@@ -484,7 +484,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.sent.map(({ a }) => a)).toMatchObject([
       { do: 'npc', op: 'hold', group: 'fuehrung' },
       { do: 'prompt', action: 'crouch', touch: 'Langsam heranpirschen' },
-      { do: 'objective', id: 'tour', x: 698, z: -773 },
+      { do: 'objective', id: 'tour.reh', x: 698, z: -773 },
     ]);
     expect(h.said).toEqual([]);
   });

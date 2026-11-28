@@ -482,6 +482,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   });
   expect(instructions).toMatchObject({ blocked: 'dialog', opened: false, ready: true });
   expect(instructions.shown.filter((id) => id === 'imhoff.t.reh1' || id === 'imhoff.t.reh2')).toEqual(['imhoff.t.reh1', 'imhoff.t.reh2']);
+  await expect(page.locator('.kq-toast:visible').filter({ hasText: 'Laufschritt' })).toHaveCount(0);
   const opened = await page.evaluate(() => {
     const k = window.kq!;
     const targets = k.photo!.targets();

@@ -245,6 +245,13 @@ export class CardDirector {
     this.release('toast');
   };
 
+  /** Remove a queued or visible toast when its instruction no longer applies. */
+  discardToast(text: string): void {
+    const queued = this.toasts.findIndex((toast) => toast.text === text);
+    if (queued >= 0) this.toasts.splice(queued, 1);
+    if (this.toast?.text === text) this.closeToast();
+  }
+
   clearToasts(): void {
     this.toasts.length = 0;
     if (this.toast) this.closeToast();

@@ -77,7 +77,7 @@ export function setupTravel() {
     era.current = state.mutable.era = to;
     events.emit('era:change', { from, to });
   };
-  const cards = { claim: vi.fn(() => true), release: vi.fn() };
+  const cards = { claim: vi.fn(() => true), release: vi.fn(), discardToast: vi.fn<(text: string) => void>() };
   const ctx = {
     events, state, player, loop, save, scene: new Scene(), era, t,
     settings: { state: { reducedMotion: true } }, params: new URLSearchParams(),

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_KEY } from '../src/core/save';
 import { serializeState } from '../src/core/state';
+import { CardDirector } from '../src/ui/cards';
+import { createStorySlice } from '../src/systems/story/engine';
 import { TRAVEL_DE } from '../src/systems/travel/strings';
 import { disposeTravel, setupTravel } from './travel-fixture';
 
@@ -169,9 +171,42 @@ describe('the outdoor sprint boost', () => {
     input.touchMode = touch;
     keys.add('forward');
     keys.add('sprint');
+    vi.mocked(ui.toast).mockImplementation((_msg, _ms, onShow) => { onShow?.(); });
     for (let i = 0; i < 6 * 60; i++) step();
     const tips = vi.mocked(ui.toast).mock.calls.filter(([msg]) => String(msg).startsWith('Laufschritt'));
-    expect(tips).toEqual([[text, 4200]]);
+    expect(tips).toEqual([[text, 4200, expect.any(Function)]]);
+  });
+
+  it.each([false, true])('removes the sprint tip when the deer goal starts (already visible: %s)', (visible) => {
+    const { cards, events, state, keys, step, ui } = setupTravel();
+    const hud = { inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+    const director = new CardDirector(hud, ui.modals);
+    cards.discardToast.mockImplementation((text) => director.discardToast(text));
+    vi.mocked(ui.toast).mockImplementation((...args) => director.enqueueToast(...args));
+    keys.add('forward');
+    keys.add('sprint');
+    for (let i = 0; i < 360; i++) step();
+    if (visible) {
+      director.tick(0.1);
+      expect(hud.showToast).toHaveBeenCalledOnce();
+    }
+
+    const objective = { id: 'tour.reh', text: 'Ricke und Kitz fotografieren: geduckt anschleichen' };
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', objective };
+    events.emit('objective:set', objective);
+    vi.mocked(ui.toast).mockClear();
+    hud.showToast.mockClear();
+    for (let i = 0; i < 360; i++) step();
+    director.tick(1);
+    expect(ui.toast).not.toHaveBeenCalled();
+    expect(hud.showToast).not.toHaveBeenCalled();
+    expect(hud.closeToast).toHaveBeenCalledTimes(visible ? 1 : 0);
+
+    state.mutable.systems.story.objective = null;
+    events.emit('objective:set', { text: null });
+    step();
+    director.tick(1);
+    expect(hud.showToast).toHaveBeenCalledTimes(visible ? 0 : 1);
   });
 
   it('loses the boost on releasing sprint even after a minute on the trail', () => {
