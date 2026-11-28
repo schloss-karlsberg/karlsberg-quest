@@ -208,7 +208,7 @@ export class Player {
   }
 
   /** The look's pitch range: narrower over the shoulder (−55° … +35°), so it never ends top-down or in the sun. */
-  private clampPitch(): void {
+  clampPitch(): void {
     if (this.rig.mode === 'third' && !this.flying) {
       this.pitch = Math.max(PITCH_MIN_3P, Math.min(PITCH_MAX_3P, this.pitch));
       return;

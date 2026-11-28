@@ -22,6 +22,8 @@ export interface WaymarkSpec {
   kind: 'zone' | 'pickup' | 'clue' | 'npc' | 'dest';
   /** Main quest (gold) or side quest (silver). */
   main: boolean;
+  /** Metres higher than usual (an animal: the distance never sits on it, TASK-080). */
+  lift?: number;
 }
 
 const ICON: Record<WaymarkSpec['kind'], string> = {
@@ -103,7 +105,7 @@ export class Waymark {
       // inside the zone it is gone; close by it fades in again as you leave
       want = Math.max(0, Math.min(1, (d - s.r * 0.7) / Math.max(3, s.r * 0.8)));
       // the mark floats over the place: higher when far, so it clears trees and slopes
-      _v.set(s.x, s.y + 2.2 + Math.min(10, d * 0.06), s.z);
+      _v.set(s.x, s.y + 2.2 + (s.lift ?? 0) + Math.min(10, d * 0.06), s.z);
       camera.getWorldDirection(_f);
       const toX = _v.x - camera.position.x;
       const toY = _v.y - camera.position.y;

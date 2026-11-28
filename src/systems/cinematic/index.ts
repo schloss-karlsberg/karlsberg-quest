@@ -6,6 +6,8 @@
  *  - The camera goes through `ctx.cinematic.takeCamera` (boot's override slot, takeover.ts): the shot
  *    runs after the rig every drawn frame, the character stays visible, the player is frozen
  *    (`lockInput`, default) and gets yaw / pitch back; the hand-back eases 0.4 s (a cut with reduced motion).
+ *    With `face` (TASK-080) a shot that is played out or skipped hands the view back facing that
+ *    target instead (the tour's deer shot ends on the doe).
  *  - The timeline runs on fixed steps: Esc (the pause menu) and any modal stop it.
  *  - Skip (skippable, default): any key / click / touch after a 0.5 s grace. Esc does not skip.
  *  - The HUD steps back (`html[data-kq-cinematic]`), subtitles and story lines stay; centre cards wait.
@@ -146,6 +148,7 @@ export class CinematicRuntime {
     const reduced = ctx.settings.state.reducedMotion === true;
     if (reduced && plan.reduced === 'skip') {
       ctx.events.emit('cinematic:start', { id: plan.id, seconds: 0 });
+      this.faceTarget(plan.face);
       ctx.events.emit('cinematic:end', { id: plan.id, skipped: true });
       return true;
     }
@@ -186,12 +189,16 @@ export class CinematicRuntime {
     return true;
   }
 
-  /** End the playing cinematic (once): give the camera and the look back, emit cinematic:end. */
-  end(skipped: boolean): void {
+  /**
+   * End the playing cinematic (once): give the camera and the look back, emit cinematic:end.
+   * `face`: the shot was played out or the player skipped it, so a plan's `face` target applies.
+   */
+  end(skipped: boolean, face = false): void {
     const c = this.cur;
     if (!c) return;
     this.cur = null;
     this.teardown(c);
+    if (face) this.faceTarget(c.plan.face);
     this.slice().playing = null;
     this.ctx.save.hold('cinematic', false);
     this.ctx.events.emit('cinematic:end', { id: c.plan.id, skipped });
@@ -208,6 +215,26 @@ export class CinematicRuntime {
     ctx.ui.cards.hold('cinematic', false);
     ctx.ui.hud.busy('stage-cinematic', false, 0);
     this.showUi(null);
+  }
+
+  /**
+   * The view handed back facing `id` (after the takeover put the old look back, so the hand-back
+   * eases onto the new one). An unknown target, or one at the player's feet, keeps the old look.
+   */
+  private faceTarget(id: CineTarget | null): void {
+    if (!id || id === 'player') return;
+    const p = this.target(id);
+    if (!p) return;
+    const pl = this.ctx.player;
+    const at = pl.renderPos ?? pl.position;
+    const dx = p.x - at.x;
+    const dz = p.z - at.z;
+    const flat = Math.hypot(dx, dz);
+    if (!(flat > 0.5) || !Number.isFinite(p.y)) return;
+    const eye = at.y + (pl.eyeHeight > 0.3 ? pl.eyeHeight : 1.62);
+    pl.yaw = Math.atan2(-dx, -dz);
+    pl.pitch = Math.atan2(p.y - eye, flat);
+    pl.clampPitch();
   }
 
   /** A load (or the game's start on a save): never replay; end what played, and what the save held. */
@@ -231,7 +258,7 @@ export class CinematicRuntime {
     const c = this.cur;
     if (!c || !c.plan.skippable || c.t < SKIP_GRACE) return false;
     if (this.ctx.ui.modals.count > 0 || this.ctx.pause.paused) return false;
-    this.end(true);
+    this.end(true, true);
     return true;
   }
 
@@ -256,7 +283,7 @@ export class CinematicRuntime {
       return;
     }
     c.t += Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
-    if (c.t >= c.T) this.end(false);
+    if (c.t >= c.T) this.end(false, true);
   }
 
   /** The source time shown now. */
@@ -400,7 +427,7 @@ export class CinematicRuntime {
         }
         return this.play(spec);
       },
-      skip: () => this.end(true),
+      skip: () => this.end(true, true),
       at: (id, t) => this.at(id, t),
       list: () => Object.keys(this.files).sort(),
       playing: () => this.playing,

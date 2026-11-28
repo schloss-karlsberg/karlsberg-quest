@@ -13,6 +13,7 @@ import forageSystem, { type ForageHooks } from '../src/systems/forage';
 import { NUT, THROW } from '../src/systems/forage/logic';
 import { SYSTEM_LOADERS } from '../src/systems';
 import { CLOSE_S, OPEN_S } from '../src/systems/photo/raise';
+import { ShotVisibility } from '../src/systems/photo/visibility';
 import photoSystem, { showViewfinder, type PhotoHooks } from '../src/systems/photo';
 import quelleSystem, { FLAG_CALL } from '../src/systems/quelle';
 import { toWorld, touchLocal, yawToWater } from '../src/systems/quelle/layout';
@@ -341,6 +342,41 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     tick('attack');
     expect(shot).toHaveBeenCalledOnce();
     expect(photo.state().lastShot?.signal).toBe(false);
+  });
+
+  it('measures visibility once per shutter from the placed phone lens', () => {
+    const { ctx, photo, rig, tick, frames } = phoneHarness(walking);
+    ctx.renderer = { domElement: { width: 0, height: 0 } } as GameContext['renderer'];
+    ctx.post = { render: vi.fn() } as unknown as GameContext['post'];
+    const cameraPositions: number[][] = [];
+    const measure = vi.spyOn(ShotVisibility.prototype, 'measure').mockImplementation((_renderer, _scene, camera) => {
+      expect(rig.photoLensPlaced).toBe(true);
+      expect(camera).toBe(ctx.camera);
+      cameraPositions.push(camera.position.toArray());
+      return new Map();
+    });
+
+    try {
+      frames(1 / 60);
+      const shoulder = ctx.camera.position.toArray();
+      tick('photo');
+      frames(0.1);
+      tick('attack'); // skip the raise
+      for (let i = 0; i < 20; i++) tick(); // expire the opening cooldown without moving the camera
+      tick('attack'); // the camera has not placed the lens yet
+      expect(measure).not.toHaveBeenCalled();
+
+      frames(1 / 60);
+      expect(rig.photoLensPlaced).toBe(true);
+      const lens = ctx.camera.position.toArray();
+      expect(lens).not.toEqual(shoulder);
+      tick('attack');
+      expect(photo.state().lastShot?.signal).toBe(true);
+      expect(measure).toHaveBeenCalledOnce();
+      expect(cameraPositions).toEqual([lens]);
+    } finally {
+      measure.mockRestore();
+    }
   });
 
   it('places the lens on the first frame that the natural glide reaches it', () => {

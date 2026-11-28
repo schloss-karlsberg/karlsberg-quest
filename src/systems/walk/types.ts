@@ -22,7 +22,11 @@ export type WalkRequest = WalkOp | GroupOp | FollowOp | GatherOp | GroupDespawnO
 /** content/routes/<id>.json: named stops along a polyline (local metres, x east, z south). */
 export interface Route {
   id: string;
-  stops: { id: string; x: number; z: number; slots?: [number, number][] }[];
+  /**
+   * `slots`: where the group stands at a stop (kept clear of props, 2 m each). `clear`: more circles
+   * (x, z, r) kept free of scattered props in today, e.g. the deer's spot below the `reh` stop (TASK-080).
+   */
+  stops: { id: string; x: number; z: number; slots?: [number, number][]; clear?: [number, number, number][] }[];
   points: [number, number][];
 }
 

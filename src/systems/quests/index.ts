@@ -102,6 +102,9 @@ interface Lead {
   movingGroup?: boolean;
 }
 
+/** m: the waymark over an animal objective floats this much higher, so „36 m“ never sits on the deer (TASK-080). */
+export const ANIMAL_MARK_LIFT = 1.5;
+
 /** The waymark's label: the objective in a few words (up to the first colon or 46 characters). */
 function shortLabel(s: string): string {
   const cut = s.split(/[:(·–]/)[0]!.trim() || s;
@@ -781,7 +784,7 @@ class QuestRuntime {
     // said where to go)
     if (lead?.target) {
       const mk = lead.target.mark;
-      ctx.ui.hud.waymark.set({ x: mk?.x ?? lead.target.x, y: mk?.y ?? ctx.world.heightAt(lead.target.x, lead.target.z), z: mk?.z ?? lead.target.z, r: lead.target.r, label: shortLabel(lead.label), kind: lead.target.kind, main: lead.quest?.kind !== 'side' });
+      ctx.ui.hud.waymark.set({ x: mk?.x ?? lead.target.x, y: mk?.y ?? ctx.world.heightAt(lead.target.x, lead.target.z), z: mk?.z ?? lead.target.z, r: lead.target.r, label: shortLabel(lead.label), kind: lead.target.kind, main: lead.quest?.kind !== 'side', ...(lead.story?.animal ? { lift: ANIMAL_MARK_LIFT } : {}) });
     } else ctx.ui.hud.waymark.set(null);
     // every other tracked quest keeps a (non-edge) compass mark too: a tracked side quest with no
     // marker at all read as "Wird verfolgt" and nowhere to go (playtest: the Irrlichter at the lake)

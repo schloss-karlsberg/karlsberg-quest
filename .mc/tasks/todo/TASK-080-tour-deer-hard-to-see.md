@@ -2,9 +2,9 @@
 id: TASK-080
 aliases:
 - TASK-080
-title: 'Tour deer are hard to see from the sneak path'
+title: Tour deer are hard to see from the sneak path
 slug: tour-deer-hard-to-see
-status: todo
+status: review
 priority: 3
 owner: ''
 projects: []
@@ -19,7 +19,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
 ---
 
 # Tour deer are hard to see from the sneak path
@@ -33,16 +33,50 @@ viewfinder at 1× they read as two small grey rocks among the ferns inside the o
 Only at 2× zoom did they read as deer (screenshot below). A first-time player sees a marker ring
 with "nothing" in it, and the game's own „Tipp“ toast appears.
 
-Screenshot at 2× (1× shows only ferns at this size):
-local screenshot `d02-deer-viewfinder-2x.jpg` (not committed)
-
-The deer meshes were present and visible (`kq.fauna.list()`: ready, visible, 0.75 / 0.68 m), so
-this is staging, not a render bug.
+The bodies were present in the scene. The problems were the view at hand-back, nearby props,
+the visibility check at the shutter, and reactions that were hard to read from the path.
 
 ## Acceptance criteria
 
-- [ ] From the point where „geduckt anschleichen“ starts, the doe is clearly recognisable in
-      third person (for example: thin the ferns around 698/−773, let the doe lift her head when the
-      player arrives, a short look-at in the t10 cinematic, or slightly warmer coat contrast).
-- [ ] The photo at 1× from about 12 m still earns at least two stars.
-- [ ] Winter coat and roe-deer look stay as designed (grey, no spots).
+- [x] The `reh` cinematic hands the view back facing the doe and the animal waymark sits above her.
+- [x] The grey winter coat has a visible white rump patch and no spots.
+- [x] The pair grazes in the 8.5 m clearing at 698 / −773, with a clip-only vigilance glance.
+- [x] The photo counts the pixels visible from the placed lens. A hidden pair scores „Verdeckt“
+  with a German tip. A clear 1× shot at about 12 m can earn two stars.
+- [x] The doe looks up at the player, steps aside, then flees if pressed. A flight prefers open
+  ground and starts a 60 s retry window.
+- [x] A chestnut landing nearby turns their heads for 8 s. A hit makes both flee.
+
+## Plan
+_Status: approved 2026-11-28_
+
+- [x] Merge main and then the contributor’s branch, keeping both parents in history.
+- [x] Keep @kniest94’s camera hand-back, seeded grazing glance, winter rump patch, waymark lift
+  and route builder support for `slots` and `clear`. Replace the duplicate clearing and head lift.
+- [x] Keep the staged reaction above the vigilance glance in pose priority. Use the route’s
+  `clear` circle for the glade and the resulting prop scatter when scoring flight endpoints.
+- [x] Keep the visibility pass and card tips, flight captions and retry, and chestnut reactions.
+  Check that position at hand-back is beyond the notice radius and the pixel pass waits for the lens.
+- [x] Regenerate the route stop and keep the authored Felsen slots and TASK-087 spring approach.
+
+## Progress
+
+- The first glance starts within 45 m, lasts 2 s and repeats after a 7–11 s grazing interval seeded
+  per deer. The fawn mirrors the doe. Once alert, the staged gaze and pose take over.
+- An upright approach triggers the head-up caption at about 27 m in clear sight. At the stop itself
+  the player is about 36 m away. An unhurried player outside 20 m is watched. A flight gets the
+  takeoff caption and story feedback. The deer look toward a nearby chestnut and flee from a hit.
+- For drawn subjects, the pixel pass measures once per shutter. Below 35% visible is „Verdeckt“.
+  The third star requires 70% visible, enough size in the frame and close range for both deer.
+- Local gates passed on 2026-11-28 (2,963 unit tests passed, 17 todo, 0 failed). Playwright
+  listed 19 tests across the animals, tour slice and photo specs. Browser execution is pending.
+- Combined PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/152
+- Contributor PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/155
+
+## Review follow-ups
+
+- A same-era load during a cinematic can restore pre-shot look angles over the saved view.
+- The flight caption is invisible while the viewfinder is up.
+- The photo card tip may overlap the shutter on short touch screens.
+- Shutter visibility measurement cost on slow GPUs is unmeasured.
+- The herd step allocates each tick.

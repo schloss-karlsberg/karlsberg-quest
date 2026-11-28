@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Scene } from 'three';
+import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
@@ -6,13 +6,15 @@ import { MemoryStorage, SaveManager, SettingsStore } from '../src/core/save';
 import { GameStateStore, createInitialState } from '../src/core/state';
 import forage from '../src/systems/forage';
 import { createProgressionSlice } from '../src/systems/progression/logic';
-import quests from '../src/systems/quests';
+import quests, { ANIMAL_MARK_LIFT } from '../src/systems/quests';
 import { ObjectiveView } from '../src/systems/story/objectives';
-import { createStorySlice } from '../src/systems/story/engine';
+import { createStorySlice, type ObjectiveState } from '../src/systems/story/engine';
 import { ENDING_SLOT, endingTitleActions } from '../src/systems/story/title/actions';
+import walk from '../src/systems/walk';
 import { Hud } from '../src/ui/hud';
 import { TitleScreen, titleHooks } from '../src/ui/title';
 import { TouchControls, type TouchDeps } from '../src/ui/touch';
+import { Waymark } from '../src/ui/waymark';
 
 class ElementStub {
   className = '';
@@ -118,6 +120,52 @@ describe('tour compass', () => {
     }
   });
 
+  it('updates the quest waymark and objective distance as Walk moves the tour group', () => {
+    const hud = new Hud();
+    const state = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const goal = { id: 'tour', text: 'Der Gruppe folgen', x: 682.9, z: -596.1 };
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't4', objective: goal };
+    const player = { position: { x: 524, z: -770 } };
+    vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720 });
+    const ctx = {
+      state, events, player, tourCrowd: {}, params: new URLSearchParams('nofind'),
+      scene: new Scene(), camera: new PerspectiveCamera(), era: { current: 'today' },
+      people: { spawn: () => ({ root: new Group(), face() {}, setSpeed() {}, setVisible() {}, dispose() {} }) },
+      world: { heightAt: () => 0, collider: { enabled: false }, nature: { props: { addClearing() {} } } },
+      settings: { state: { reducedMotion: false } },
+      ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },
+    } as unknown as GameContext;
+    walk.init(ctx);
+    quests.init(ctx);
+    try {
+      events.emit('npc:walk', { op: 'walk', npc: 'imhoff', route: 'p-fuehrung', to: 'felsen', speed: 2 });
+      events.emit('npc:walk', { op: 'group', group: 'fuehrung', leader: 'imhoff', members: [] });
+      events.emit('npc:walk', { op: 'follow', group: 'fuehrung', leader: 'imhoff' });
+      const view = new ObjectiveView(root as unknown as HTMLElement, hud);
+      view.set(goal);
+      const frame = () => {
+        quests.frame(0.1);
+        view.frame(1 / 60, player.position.x, player.position.z, 0, { compass: false, visible: true, reducedMotion: false });
+      };
+      frame();
+      expect(hud.questLead).toMatchObject({ movingGroup: true });
+      expect(hud.waymark.target).toMatchObject(player.position);
+      expect(view.line).toBe(goal.text);
+      for (let i = 0; i < 120; i++) walk.update(1 / 60);
+      frame();
+      const mark = hud.waymark.target!;
+      expect(hud.questLead?.target).toMatchObject({ x: mark.x, z: mark.z });
+      expect(mark.x).toBeLessThan(player.position.x);
+      expect(Math.hypot(mark.x - player.position.x, mark.z - player.position.z)).toBeCloseTo(6);
+      expect(view.line).toBe('Der Gruppe folgen · 6 m');
+    } finally {
+      quests.dispose();
+      walk.dispose();
+    }
+    expect(ctx.tourCrowd.lead).toBeUndefined();
+  });
+
   it('shows the moving group waypoint distance in the objective line', () => {
     const hud = new Hud();
     const goal = { id: 'tour', text: 'Der Gruppe folgen', x: 40, z: 0 };
@@ -151,6 +199,47 @@ describe('tour compass', () => {
 
     expect(needle.attributes.get('transform')).toBe('rotate(90.00 50 50)');
     expect(view.line).toBe('In die Registratur · 15 m');
+  });
+
+  it('lifts the waymark of an animal objective clear of the animal; other marks stay (TASK-080)', () => {
+    const hud = new Hud();
+    const state = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const deer: ObjectiveState = { text: 'Ricke und Kitz fotografieren: geduckt anschleichen', x: 698, z: -773, id: 'tour', animal: 'ricke' };
+    const story = Object.assign(createStorySlice(), { active: true, chapter: 'tour', beat: 't10', objective: deer });
+    state.mutable.systems.story = story;
+    vi.stubGlobal('window', { kq: {}, innerWidth: 1280, innerHeight: 720 });
+    const ctx = {
+      state, events, params: new URLSearchParams(), scene: new Scene(), camera: new PerspectiveCamera(),
+      era: { current: 'today' }, player: { position: { x: 727.4, z: -751.5 } },
+      world: { heightAt: () => 0, collider: { enabled: false } },
+      settings: { state: { reducedMotion: false } },
+      ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },
+    } as unknown as GameContext;
+    quests.init(ctx);
+    try {
+      quests.frame(1 / 60);
+      expect(hud.waymark.target).toMatchObject({ x: 698, z: -773, lift: ANIMAL_MARK_LIFT });
+      const { animal: _a, ...plain } = deer;
+      story.objective = plain;
+      events.emit('objective:set', { ...plain });
+      quests.frame(1 / 60);
+      expect(hud.waymark.target?.lift).toBeUndefined();
+    } finally {
+      quests.dispose();
+    }
+    // on screen: the lifted mark sits higher (smaller y) than the plain one over the same spot
+    const cam = new PerspectiveCamera(80, 1280 / 720, 0.1, 1000);
+    cam.position.set(0, 1.6, 36);
+    cam.lookAt(0, 0.5, 0);
+    cam.updateMatrixWorld();
+    const y = (lift?: number) => {
+      const w = new Waymark();
+      w.set({ x: 0, y: 0, z: 0, r: 6, label: 'Reh', kind: 'zone', main: true, ...(lift ? { lift } : {}) });
+      w.frame(1 / 60, cam, 0, 36, 1280, 720);
+      return Number(/translate\([\d.-]+px, ([\d.-]+)px\)/.exec(w.el.style.transform)![1]);
+    };
+    expect(y(ANIMAL_MARK_LIFT)).toBeLessThan(y() - 10);
   });
 
   it('keeps the guide on the second row when looking ahead or when both markers clamp to the same edge', () => {

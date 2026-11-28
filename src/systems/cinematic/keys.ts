@@ -52,6 +52,8 @@ export interface Plan {
   skippable: boolean;
   lockInput: boolean;
   reduced: 'stills' | 'skip';
+  /** Hand the view back facing this target (null: the look from before the shot). */
+  face: CineTarget | null;
 }
 
 /** The player and the view at the cinematic's start (frozen: the shot does not swim). */
@@ -199,6 +201,7 @@ export function normalize(raw: unknown, files: Readonly<Record<string, Cinematic
   if (raw.skippable !== undefined && typeof raw.skippable !== 'boolean') return bad('skippable must be a boolean');
   if (raw.lockInput !== undefined && typeof raw.lockInput !== 'boolean') return bad('lockInput must be a boolean');
   if (raw.reduced !== undefined && raw.reduced !== 'stills' && raw.reduced !== 'skip') return bad('reduced must be stills or skip');
+  if (raw.face !== undefined && !isTarget(raw.face)) return bad(`face "${String(raw.face)}" is not npc:<id>, animal:<id> or player`);
   let src: Record<string, unknown> = raw;
   if (raw.ref !== undefined) {
     if (typeof raw.ref !== 'string' || !ID_RE.test(raw.ref)) return bad('ref must be a file id');
@@ -213,15 +216,17 @@ export function normalize(raw: unknown, files: Readonly<Record<string, Cinematic
   const lockInput = flag('lockInput', true);
   const reduced = flag<'stills' | 'skip'>('reduced', 'stills');
   if (typeof skippable !== 'boolean' || typeof lockInput !== 'boolean' || (reduced !== 'stills' && reduced !== 'skip')) return bad('bad flags in the ref file');
+  const face = flag<unknown>('face', null);
+  if (face !== null && !isTarget(face)) return bad(`face "${String(face)}" is not npc:<id>, animal:<id> or player`);
   if (src.keys !== undefined) {
     const keys = fillKeys(src.keys);
     if (typeof keys === 'string') return bad(keys);
-    return { ok: true, plan: { id, keys, orbit: null, seconds: keys[keys.length - 1]!.t, skippable, lockInput, reduced } };
+    return { ok: true, plan: { id, keys, orbit: null, seconds: keys[keys.length - 1]!.t, skippable, lockInput, reduced, face } };
   }
   const e = checkOrbit(src.orbit);
   if (e) return bad(e);
   const orbit = { ...(src.orbit as CinematicOrbit) };
-  return { ok: true, plan: { id, keys: null, orbit, seconds: orbit.seconds, skippable, lockInput, reduced } };
+  return { ok: true, plan: { id, keys: null, orbit, seconds: orbit.seconds, skippable, lockInput, reduced, face } };
 }
 
 /** The camera eye of a key in world space (`undefined`: the camera where it was at the start). */
