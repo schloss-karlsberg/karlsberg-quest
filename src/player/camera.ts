@@ -379,7 +379,8 @@ export class CameraRig {
     let x = o.x + fx * PHOTO_AHEAD;
     let z = o.z + fz * PHOTO_AHEAD;
     // a wall right in front of the face: the phone stays at the eyes
-    if (world.blocked(x, z, 0.08)) {
+    const space = world.space?.(o.x, o.z, o.y) ?? -1;
+    if (world.blocked(x, z, 0.08) || (space !== -2 && world.space && world.space(x, z, o.y) !== space)) {
       x = o.x;
       z = o.z;
     }
@@ -470,7 +471,7 @@ export class CameraRig {
   }
 
   /** Free fraction (0..1) of the straight line a → b for the lens, with optional extra backoff and,
-   *  for outdoor shots, a terrain check along the lens heights `heights`. */
+   *  a terrain check along the lens heights `heights`. */
   private sweep(world: CameraWorld, ax: number, az: number, bx: number, bz: number, feetY: number, space0: number, backoff = STEP, heights?: readonly [number, number]): number {
     const L = Math.hypot(bx - ax, bz - az);
     const n = Math.max(1, Math.ceil(L / STEP));
@@ -706,18 +707,24 @@ export class CameraRig {
         }
       }
     } else this.lensLimit = null;
-    // the phone coming out (TASK-005): k of the way from this spot and framing into the lens and the
-    // player's own look. The lens and the boom are both clear, and the line between them runs along
-    // the swept boom, past the head.
+    // The shoulder and the lens can both be clear with an obstacle between them.
+    // Keep the shoulder framing during a blocked glide and cut to the lens at the end.
     const glide = this.photo ? this.photoBlend : 0;
-    if (glide > 0 && this.lensSpot(o, world, _lens)) {
-      px += (_lens.x - px) * glide;
-      pyC += (_lens.y - pyC) * glide;
-      pz += (_lens.z - pz) * glide;
-      let dy = o.yaw - yaw;
-      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      yaw += dy * glide;
-      pitch += (o.pitch - pitch) * glide;
+    if (glide > 0 && this.lensSpot(o, world, _lens) &&
+        this.sweep(world, px, pz, _lens.x, _lens.z, o.y, space0, 0, [pyC, _lens.y]) === 1) {
+      const x = px + (_lens.x - px) * glide;
+      const y = pyC + (_lens.y - pyC) * glide;
+      const z = pz + (_lens.z - pz) * glide;
+      // Also check the exact frame position, which may fall between sweep samples.
+      const ceiling = world.ceiling?.(x, z, o.y) ?? Infinity;
+      if (y >= world.heightAt(x, z, o.y) + CLEAR && y <= ceiling - CLEAR && this.free(world, x, z, o.y, space0)) {
+        px = x;
+        pyC = y;
+        pz = z;
+        const dy = o.yaw - yaw;
+        yaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * glide;
+        pitch += (o.pitch - pitch) * glide;
+      }
     }
     // a NaN that slipped through (the world's heights, a probe): keep the last good camera (F-15)
     if (!Number.isFinite(px + pyC + pz + pitch + yaw)) {

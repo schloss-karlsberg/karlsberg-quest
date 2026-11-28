@@ -255,6 +255,27 @@ describe('camera rig: the phone coming out (TASK-005)', () => {
     expect(rig.distance).toBe(0);
   });
 
+  it.each(['ridge', 'wall', 'room'] as const)('stays at the shoulder when a %s blocks the phone glide', (obstacle) => {
+    const across = (z: number) => z > -0.26 && z < -0.04;
+    const world: CameraWorld = {
+      heightAt: (_x, z) => obstacle === 'ridge' && across(z) ? 2 : 0,
+      blocked: (_x, z) => obstacle === 'wall' && across(z),
+      space: (_x, z) => obstacle === 'room' && across(z) ? 1 : -1,
+    };
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    rig.update(cam, input(), world, noHints());
+    const shoulder = cam.position.clone();
+    rig.setPhoto(true, true);
+    // Both endpoints are clear; the interpolated camera would be inside the strip.
+    rig.setPhotoBlend((shoulder.z + 0.16) / (shoulder.z + PHOTO_AHEAD));
+    rig.update(cam, input(), world, noHints());
+    expect(cam.position.distanceTo(shoulder)).toBeLessThan(1e-6);
+    rig.setPhotoBlend(1);
+    rig.update(cam, input(), world, noHints());
+    expect(cam.position.z).toBeCloseTo(-PHOTO_AHEAD);
+  });
+
   it('gliding out ends on the same third-person camera, with no jump when photo mode goes off', () => {
     const plain = new CameraRig();
     const camP = new PerspectiveCamera(70, 16 / 9);
