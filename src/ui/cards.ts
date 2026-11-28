@@ -17,6 +17,7 @@
  *
  * Tokens are free strings; the kind is the part before the first ':' (tests read `visible()`).
  */
+import type { EventBus } from '../core/events';
 import type { Hud } from './hud';
 import type { ModalHandle, ModalManager } from './modal';
 
@@ -449,4 +450,13 @@ export class CardDirector {
     if (vis('.kqs-choice-card.kqs-show')) out.push('choice');
     return out;
   }
+}
+
+/** Keep the shared slot held across the whole shift, including any gap in dialogue. */
+export function bindShiftNotices(events: EventBus, cards: CardDirector): void {
+  const release = () => cards.hold('shift', false);
+  events.on('shift:begin', () => cards.hold('shift', true));
+  events.on('era:change', () => cards.retireShownPickup());
+  events.on('shift:done', release);
+  events.on('save:loaded', release);
 }

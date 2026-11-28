@@ -29,6 +29,7 @@ import { EnvLight } from './render/standard';
 import { bindViewport } from './render/viewport';
 import { SYSTEM_LOADERS } from './systems';
 import { actionLabel } from './ui/actionLabel';
+import { bindShiftNotices } from './ui/cards';
 import type { BootLoader, LoadingRequest } from './ui/loader';
 import { openLicences, openPause, setAssetLicences } from './ui/menus';
 import { blockPromptsDuringScenes } from './ui/promptBlocks';
@@ -375,6 +376,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     ui.cards.clearToasts();
     restore();
   });
+  bindShiftNotices(events, ui.cards);
   // URL overrides (debug / e2e / sharing a spot)
   function applyStartOverrides(): void {
     const qEra = params.get('era');
@@ -595,7 +597,6 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     ui.loading.setEnabled(started);
   });
   events.on('era:change', ({ to }) => {
-    ui.cards.retireShownPickup();
     eraLoad?.feedback?.finish();
     const load: NonNullable<typeof eraLoad> = {};
     eraLoad = load;
