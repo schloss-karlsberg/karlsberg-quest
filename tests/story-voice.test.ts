@@ -165,6 +165,26 @@ it('shows the complete subtitle immediately in reduced motion and keeps it up un
   expect(duckGain(audio, 'ambience')).toBe(1);
 });
 
+it.each([false, true])('keeps an ended recording from replaying after a shout (reduced motion: %s)', async (reducedMotion) => {
+  const { settings, events, hooks, dialogue, ac, step } = await setupStoryVoice();
+  settings.state.reducedMotion = reducedMotion;
+  const text = 'Willkommen an der Quelle.';
+  events.emit('dialogue:say', { speaker: 'imhoff', id: recording.id, text, ms: 9000 });
+  ac.sources[0]?.end();
+  step(0.1);
+  expect(dialogue.querySelector('.kqs-typed')?.textContent).toBe(text);
+  expect(hooks.state().dialogue?.id).toBe(recording.id);
+  events.emit('photo:open', {});
+  events.emit('dialogue:say', { speaker: 'laub', id: 'test.shout', text: 'Halt!', interrupt: true });
+  events.emit('photo:close', {});
+  expect(hooks.state().dialogue?.id).toBe('test.shout');
+
+  for (let i = 0; i < 600; i++) step(1 / 60);
+  expect(hooks.state().dialogue).toBeNull();
+  expect(hooks.shown()).toEqual([recording.id, 'test.shout']);
+  expect(hooks.voice.stats().clips).toBe(1);
+});
+
 it('stops a recorded line and removes both active and queued subtitles when loading an inactive story', async () => {
   const { save, hooks, audio, ac, dialogue, step } = await setupStoryVoice();
   expect(save.save('inactive')).toBe(true);

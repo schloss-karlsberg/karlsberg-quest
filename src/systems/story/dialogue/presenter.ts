@@ -84,6 +84,7 @@ export interface PresenterOptions {
 }
 
 const CHARS_PER_S = 42;
+const MIN_READ_S = 2.2;
 /** The breath a mid-line „…“ takes (s). */
 const PAUSE_S = 0.6;
 
@@ -95,7 +96,7 @@ export function substituteName(text: string, name: string, year: number | null =
 /** Seconds a fully typed line stays (reading time). */
 export function holdSeconds(text: string, ms?: number): number {
   if (ms !== undefined) return ms / 1000;
-  return Math.min(9, Math.max(2.2, 1.4 + text.length * 0.045));
+  return Math.min(9, Math.max(MIN_READ_S, 1.4 + text.length * 0.045));
 }
 
 export class DialoguePresenter {
@@ -277,13 +278,19 @@ export class DialoguePresenter {
 
   /** An explicit item preempts the current line. Otherwise it has finished or the card is idle. */
   private next(interrupt?: DialogueItem): void {
-    this.stopClip();
     const item = interrupt ?? this.queue.take(this.o.held);
-    const previous = this.cur?.item;
-    if (item?.priority === 'now' && previous && previous.priority !== 'now') {
-      if (previous.group !== undefined) this.interruptedGroups.add(previous.group);
-      if (interrupt?.interrupt) this.queue.resume(previous);
+    const previous = this.cur;
+    if (item?.priority === 'now' && previous && previous.item.priority !== 'now') {
+      if (previous.item.group !== undefined) this.interruptedGroups.add(previous.item.group);
+      if (interrupt?.interrupt) {
+        // Check before stopping the clip so only a naturally ended recording counts as delivered.
+        const delivered = previous.clip
+          ? previous.clip.state === 'ended'
+          : previous.typed === previous.text.length && previous.shownFor >= MIN_READ_S;
+        if (!delivered) this.queue.resume(previous.item);
+      }
     }
+    this.stopClip();
     if (item?.group !== undefined) this.interruptedGroups.delete(item.group);
     if (item?.priority !== 'now') {
       for (const group of this.interruptedGroups) {

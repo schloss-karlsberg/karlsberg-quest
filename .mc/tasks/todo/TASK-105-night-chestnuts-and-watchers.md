@@ -74,3 +74,4 @@ and make the route builder reproduce the staged spring departure.
 - PR review gates passed. Vitest reported 253 files, 3,023 passed, 17 todo and 0 failed. Content
   validation reported 0 errors and 28 warnings. The build transformed 508 modules. Playwright
   listed five court tests.
+- PR review follow-up (`src/systems/npc/index.ts:175–183`). A fixed step before the newly loaded standalone body draws can miss a grazing chestnut, while a bound body becomes eligible as soon as its model resolves. A pending live replacement can also take over before the old visible body stops drawing.

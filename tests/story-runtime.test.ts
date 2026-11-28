@@ -208,6 +208,32 @@ it.each(['player', 'hit'] as const)('keeps the one-minute deer retry on Continue
   expect(game.state.state.systems.story?.beat).toBe('t11');
 });
 
+it('releases an interrupted delivered line’s waiting action exactly once', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't3' };
+  const game = await boot(initial, { reducedMotion: true });
+  const departure = vi.fn();
+  game.events.on('npc:walk', (event) => {
+    if (event.op === 'walk' && event.npc === 'imhoff' && event.to === 'abzweig') departure();
+  });
+  game.events.emit('game:start', { resumed: true });
+  const dialogue = game.dialogue();
+  for (let i = 0; i < 80 && dialogue.state().dialogue?.id !== 'imhoff.t.los'; i++) game.tick(0.25);
+  for (let i = 0; i < 10; i++) game.tick(0.25);
+  expect(dialogue.state().dialogue?.id).toBe('imhoff.t.los');
+  expect(departure).not.toHaveBeenCalled();
+
+  game.events.emit('photo:open', {});
+  game.events.emit('dialogue:say', { id: 'test.shout', speaker: 'laub', text: 'Halt!', interrupt: true });
+  game.events.emit('photo:close', {});
+  game.tick();
+  expect(dialogue.state().dialogue?.id).toBe('test.shout');
+  expect(departure).toHaveBeenCalledOnce();
+  for (let i = 0; i < 40; i++) game.tick(0.25);
+  expect(departure).toHaveBeenCalledOnce();
+  expect(dialogue.shown().filter((id) => id === 'imhoff.t.los')).toHaveLength(1);
+});
+
 describe('beat retirement in the story runtime', () => {
   async function dawn(backlogMs = 5200) {
     const initial = createInitialState();
@@ -901,11 +927,13 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
   });
 
   it.each([
-    { touchMode: false, phoneUp: false },
-    { touchMode: true, phoneUp: false },
-    { touchMode: false, phoneUp: true },
-    { touchMode: true, phoneUp: true },
-  ])('plays Liese’s shout before returning to Laub’s re-brief (touch: $touchMode, phone up: $phoneUp)', async ({ touchMode, phoneUp }) => {
+    { touchMode: false, phoneUp: false, shownFor: 1 },
+    { touchMode: true, phoneUp: false, shownFor: 1 },
+    { touchMode: false, phoneUp: true, shownFor: 1 },
+    { touchMode: false, phoneUp: true, shownFor: 8.5 },
+    { touchMode: true, phoneUp: true, shownFor: 1 },
+    { touchMode: true, phoneUp: true, shownFor: 8.5 },
+  ])('plays Liese’s shout after $shownFor s of Laub’s re-brief (touch: $touchMode, phone up: $phoneUp)', async ({ touchMode, phoneUp, shownFor }) => {
     const initial = createInitialState();
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
@@ -918,12 +946,15 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     const current = () => hooks.state().dialogue;
     for (let i = 0; i < 80 && !current()?.text.includes('Ein Rock, der nicht leuchtet'); i++) game.tick(0.25);
     expect(current()?.text).toContain('Ein Rock, der nicht leuchtet');
-    const briefing = current()!.text;
+    const briefing = current()!;
+    expect(game.storyLayer.byTestId('dialogue')?.classList.contains('kqs-speaking')).toBe(false);
+    for (let i = 0; i < shownFor * 60; i++) game.tick();
+    expect(current()).toBe(briefing);
     if (phoneUp) {
       game.events.emit('photo:open', {});
       game.events.emit('forage:impact', { x: 1004.85, y: 1, z: -870.3, on: 'body', npc: 'liese' });
       game.tick();
-      expect(current()?.text).toBe(briefing);
+      expect(current()).toBe(briefing);
       expect(hooks.shown()).not.toContain('liese.k1.sieht');
       game.events.emit('photo:close', {});
     } else {
@@ -932,8 +963,17 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     }
     expect(current()).toMatchObject({ id: 'liese.k1.sieht', text: expect.stringContaining('Finger von der Wäsche!') });
     for (let i = 0; i < 60 && current()?.id === 'liese.k1.sieht'; i++) game.tick(0.25);
-    expect(current()?.text).toContain('Ein Rock, der nicht leuchtet');
-    expect(current()?.text).toBe(briefing);
+    if (shownFor === 1) expect(current()).toBe(briefing);
+    else expect(current()).not.toBe(briefing);
+    let restarts = 0;
+    let wasBriefing = false;
+    for (let i = 0; i < 60; i++) {
+      const isBriefing = current() === briefing;
+      if (isBriefing && !wasBriefing) restarts++;
+      wasBriefing = isBriefing;
+      game.tick(0.25);
+    }
+    expect(restarts).toBe(shownFor === 1 ? 1 : 0);
   });
 
   it('shows the caught instruction in the touch dialogue footer ahead of the tracked arrival goal', async () => {

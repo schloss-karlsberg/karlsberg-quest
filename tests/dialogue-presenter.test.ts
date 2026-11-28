@@ -101,6 +101,7 @@ describe('urgent dialogue presentation', () => {
     const followup = line('followup', { beat: 'arrival', group: 1 });
     presenter.enqueue(briefing);
     presenter.enqueue(followup);
+    presenter.update(1);
     presenter.setSuspended(true);
     presenter.enqueue(line('liese', { priority: 'now', interrupt: true, group: 2, ms: 7000 }));
     presenter.update(10);
@@ -108,6 +109,7 @@ describe('urgent dialogue presentation', () => {
 
     presenter.setSuspended(false);
     expect(presenter.current?.id).toBe('liese');
+    expect(presenter.hasLine('briefing', 'arrival')).toBe(true);
     presenter.retireBeat('coat');
     presenter.update(4);
     presenter.skip();
@@ -115,9 +117,34 @@ describe('urgent dialogue presentation', () => {
     expect(presenter.current).toMatchObject({ group: 1, completesBeat: true });
     presenter.skip();
     expect(presenter.current).toBe(followup);
+    expect(presenter.hasLine('briefing', 'arrival')).toBe(false);
     presenter.skip();
     expect(presenter.busy).toBe(false);
     expect(shown).toEqual(['briefing', 'liese', 'briefing', 'followup']);
+  });
+
+  it.each([false, true])('ends a delivered line and keeps its completing group in order (touch: %s)', (touch) => {
+    const { presenter, shown } = setup(touch);
+    const briefing = line('briefing', { beat: 'arrival', group: 1, ms: 8915 });
+    const followup = line('followup', { beat: 'arrival', group: 1, priority: 'low' });
+    presenter.enqueue(briefing);
+    presenter.enqueue(followup);
+    presenter.keepCompletingGroup(1);
+    presenter.update(2.2);
+    expect(presenter.current).toBe(briefing);
+    presenter.setSuspended(true);
+    presenter.enqueue(line('liese', { priority: 'now', interrupt: true, group: 2 }));
+    presenter.setSuspended(false);
+
+    expect(presenter.current?.id).toBe('liese');
+    expect(presenter.hasLine('briefing', 'arrival')).toBe(false);
+    presenter.retireBeat('coat');
+    presenter.skip();
+    expect(presenter.current).toBe(followup);
+    expect(presenter.current).toMatchObject({ group: 1, completesBeat: true });
+    presenter.skip();
+    expect(presenter.busy).toBe(false);
+    expect(shown).toEqual(['briefing', 'liese', 'followup']);
   });
 
   it.each([false, true])('never restarts a line that finished as a waiting interruption became playable (touch: %s)', (touch) => {
