@@ -31,6 +31,7 @@ addStrings('de', {
   'court.cap.aufgefallen': '[{who} kommt auf dich zu – {tell}]',
   // a noise that is not you (a thrown chestnut lands): the watcher goes to look, or only glances
   'court.cap.noise': '[{who} horcht auf und geht nachsehen]',
+  'court.hint.noiseNear': 'War die Kastanie zu nah, schaut die Wache nur kurz auf – wirf sie ein paar Schritte weiter weg, um die Wache wegzulocken.',
   'court.cap.glance': '[{who} dreht nur kurz den Kopf]',
   'court.cap.struck': '[Getroffen! {who} sucht, wer geworfen hat]',
   'court.cap.back': '[{who} geht zurück auf den Posten]',

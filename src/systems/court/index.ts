@@ -33,6 +33,7 @@ import { EYE_SVG, h, svg } from '../../ui/dom';
 import type { Ring } from '../../world/collision';
 import { pointInRing } from '../../world/collision';
 import type { NpcPlacement, NpcWatch } from '../contracts';
+import { createForageSlice } from '../forage/logic';
 import { SightCones, type ConeSpec } from '../hunt/cones';
 import { TARGET_HEIGHT, lineOfSight } from '../hunt/perception';
 import type { NpcSlice } from '../npc';
@@ -222,7 +223,7 @@ class CourtRuntime {
   private took = false;
   private threw = false;
   // noises and struck watchers since the last tick
-  private readonly noises: Noise[] = [];
+  private readonly noises: (Noise & { by: string })[] = [];
   private readonly struck: string[] = [];
   private barkN = 0;
   private staffAgo = Infinity;
@@ -279,8 +280,8 @@ class CourtRuntime {
     });
     // chestnuts (src/systems/forage): a throw in view is a tell, a landing is a noise, a hit alerts
     ev.on('forage:throw', () => (this.threw = true));
-    ev.on('world:noise', ({ x, z, loud }) => {
-      if (this.noises.length < 8) this.noises.push({ x, z, loud });
+    ev.on('world:noise', (noise) => {
+      if (this.noises.length < 8) this.noises.push(noise);
     });
     ev.on('forage:impact', ({ npc }) => {
       if (npc) this.struck.push(npc);
@@ -590,13 +591,26 @@ class CourtRuntime {
     if (lines.length) this.ctx.ui.hud.subtitle(this.speaker(a.id), lines[this.barkN++ % lines.length]!, 2600);
   }
 
-  private onNoise(a: Active, r: WatchRt, n: Noise): void {
+  private onNoise(a: Active, r: WatchRt, n: Noise & { by: string }): void {
     // the gate's inspector keeps the gate, and a watcher in a Musterung stays
     const stay = a.w.inspector === true || this.ring?.watcher === a.id;
+    const tooClose = n.by === 'kastanie' && !stay && r.d.wary <= 0 &&
+      Math.hypot(n.x - a.hx, n.z - a.hz) < DISTRACT.short + DISTRACT.minWalk;
     const res = hearNoise(r.d, { x: a.hx, z: a.hz }, n, { stay, free: (ux, uz, want) => this.freeWay(a, ux, uz, want) });
     if (!res) return;
     if (res === 'go') this.bark(a, 'court.noise.bark');
-    else this.ctx.ui.hud.subtitle(null, t('court.cap.glance', { who: this.who(a) }), 2600);
+    else {
+      const ctx = this.ctx;
+      ctx.ui.hud.subtitle(null, t('court.cap.glance', { who: this.who(a) }), 2600);
+      if (tooClose) {
+        const hints = ctx.state.slice('forage', createForageSlice).hints;
+        if (!hints.includes('watcher-near')) {
+          hints.push('watcher-near');
+          ctx.ui.toast(t('court.hint.noiseNear'), 7000);
+          ctx.save.autosave('forage-hint');
+        }
+      }
+    }
     this.ctx.events.emit('court:distracted', { watcher: a.id, phase: r.d.phase });
   }
 

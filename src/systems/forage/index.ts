@@ -290,7 +290,7 @@ class Forage {
   }
 
   /** Where a throw from `from` lands: the target's body, else where the view meets the ground. */
-  private aimAt(from: V3): V3 {
+  private aimAt(from: V3): V3 & { watcher?: true } {
     const { ctx } = this;
     const w = ctx.world;
     const cam = ctx.camera;
@@ -335,7 +335,7 @@ class Forage {
       const d = Math.hypot(target.x - from.x, target.z - from.z);
       if (d >= THROW.minRange && d <= THROW.range) {
         // An explicit aim at a watcher takes precedence over an assisted combat target.
-        if (aim.receipt.watcher) return target;
+        if (aim.receipt.watcher) return { ...target, watcher: true };
         body = target;
       }
     }
@@ -681,7 +681,7 @@ class Forage {
       const to = this.aimAt(from);
       const v = solveThrow(from, to);
       arcPoints(from, v, v.t, ARC_N, this.arc);
-      this.visuals.aim(this.arc, ARC_N, to, ctx.loop.time, reduced);
+      this.visuals.aim(this.arc, ARC_N, to, ctx.loop.time, reduced, to.watcher ? ctx.camera.quaternion : undefined);
     } else this.visuals.aim(null, 0, null, 0, reduced);
   }
 

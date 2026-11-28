@@ -1,6 +1,6 @@
 import chapter from '../content/story/01-kapitel-1.story.json';
 import { loadPalaceData } from './interiors-fixture';
-import { Group, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { Group, type Mesh, type MeshBasicMaterial, PerspectiveCamera, type RingGeometry, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus, type GameEvents } from '../src/core/events';
@@ -89,6 +89,32 @@ describe('forage projectile collision', () => {
     s.step(120);
     expect(s.impacts).toHaveLength(1);
     expect(s.impacts[0]).toMatchObject(hit ? { on: 'body', npc: 'gardist' } : { on: 'ground' });
+  });
+
+  it('uses a static amber diamond for a watcher and a round ground marker in reduced motion', () => {
+    const s = setup();
+    s.stopCombatAim();
+    npc.init(s.ctx);
+    s.events.emit('npc:spawn', { npc: 'gardist', x: 0, z: -10, watch: { fov: 70, range: 14 } });
+    const cam = s.ctx.camera;
+    cam.position.set(0, 1.65, 0);
+    const marker = s.ctx.scene.getObjectByName('chestnut-landing-marker') as Mesh<RingGeometry, MeshBasicMaterial>;
+    s.input.simulate('KeyF', true);
+    s.step();
+    cam.lookAt(0, 1.2, -10);
+    cam.updateMatrixWorld();
+    forage.frame();
+    expect(marker.visible).toBe(true);
+    expect(marker.geometry.parameters.thetaSegments).toBe(4);
+    expect(marker.position.y).toBeGreaterThan(1);
+    expect(marker.scale.x).toBe(1);
+    const amber = marker.material.color.clone();
+    cam.lookAt(2, 0, -10);
+    cam.updateMatrixWorld();
+    forage.frame();
+    expect(marker.geometry.parameters.thetaSegments).toBe(28);
+    expect(marker.material.color.equals(amber)).toBe(false);
+    expect(marker.position.y).toBeCloseTo(THROW.radius + 0.06);
   });
 
   it('hits Liese at her placed body on the real Bleiche terrain', () => {

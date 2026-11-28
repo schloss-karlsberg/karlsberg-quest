@@ -32,6 +32,9 @@ function lin(hex: number, k = 1): Color {
   return new Color(hex).convertSRGBToLinear().multiplyScalar(k);
 }
 
+const GROUND_AIM = lin(0xfff0c8, 1.3);
+const WATCHER_AIM = lin(0xffb347, 1.3); // court's amber
+
 export type BurstKind = 'fern' | 'bush' | 'flowers' | 'grass' | 'shell' | 'splash';
 
 const PALETTES: Record<BurstKind, Color[]> = {
@@ -79,7 +82,9 @@ export class ForageVisuals {
   private readonly history: Float32Array[] = [];
   private readonly arc: Points;
   private readonly arcPos: Float32Array;
-  private readonly ring: Mesh;
+  private readonly ring: Mesh<RingGeometry, MeshBasicMaterial>;
+  private readonly groundRing: RingGeometry;
+  private readonly watcherRing: RingGeometry;
   private readonly leaves: InstancedMesh;
   private readonly live: Leaf[] = [];
   private readonly rng = mulberry32(0x4b61);
@@ -158,7 +163,10 @@ export class ForageVisuals {
     this.arc.visible = false;
     const ringGeo = keep(new RingGeometry(0.3, 0.46, 28));
     ringGeo.rotateX(-Math.PI / 2);
-    this.ring = new Mesh(ringGeo, keep(new MeshBasicMaterial({ color: lin(0xfff0c8, 1.3), transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide })));
+    this.groundRing = ringGeo;
+    this.watcherRing = keep(new RingGeometry(0.29, 0.46, 4));
+    this.ring = new Mesh(ringGeo, keep(new MeshBasicMaterial({ color: GROUND_AIM, transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide })));
+    this.ring.name = 'chestnut-landing-marker';
     this.ring.visible = false;
     this.ring.renderOrder = 3;
     this.group.add(this.arc, this.ring);
@@ -256,7 +264,7 @@ export class ForageVisuals {
   }
 
   /** The aim preview: `n` arc points (x, y, z) and the landing point; null hides it. */
-  aim(points: Float32Array | null, n: number, target: V3 | null, time: number, reduced: boolean): void {
+  aim(points: Float32Array | null, n: number, target: V3 | null, time: number, reduced: boolean, watcherView?: Quaternion): void {
     const on = !!points && !!target && n > 0;
     this.arc.visible = on;
     this.ring.visible = on;
@@ -267,7 +275,11 @@ export class ForageVisuals {
     geo.setDrawRange(0, count);
     (geo.getAttribute('position') as BufferAttribute).needsUpdate = true;
     this.ring.position.set(target!.x, target!.y + 0.06, target!.z);
-    this.ring.scale.setScalar(reduced ? 1 : 1 + 0.08 * Math.sin(time * 6));
+    this.ring.geometry = watcherView ? this.watcherRing : this.groundRing;
+    this.ring.material.color.copy(watcherView ? WATCHER_AIM : GROUND_AIM);
+    if (watcherView) this.ring.quaternion.copy(watcherView);
+    else this.ring.quaternion.identity();
+    this.ring.scale.setScalar(reduced || watcherView ? 1 : 1 + 0.08 * Math.sin(time * 6));
   }
 
   frame(dt: number): void {

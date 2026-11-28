@@ -61,7 +61,7 @@ function setup() {
   const hud = { el: dom.body, dock: vi.fn(), prompt: vi.fn(), subtitle: vi.fn() };
   const loop = { time: 0 };
   const ctx = {
-    events, state, era, player, scene: new Scene(), loop, input, world, audio: {},
+    events, state, save, era, player, scene: new Scene(), loop, input, world, audio: {},
     data: { footprints: { buildings: [] } },
     post: { uniforms: { uShift: { value: 0 }, uFlash: { value: new Color() }, uDesaturate: { value: 0 } } },
     ui: { hud, cards, modals: { count: 0 }, toast: vi.fn(), layer: () => dom.body },
@@ -321,13 +321,24 @@ describe('court runtime: a thrown chestnut (TASK-095)', () => {
   it('describes a landing at the post as a glance and keeps the watcher’s feet still', () => {
     const s = scene();
     s.player.position.set(POST.x + 9, 0, POST.z);
-    s.events.emit('world:noise', { ...NOISE, z: POST.z - 1.8 });
+    const near = { ...NOISE, by: 'kastanie', z: POST.z - 1.8 };
+    s.events.emit('world:noise', near);
     s.step();
     expect(s.watcher().distract).toBe('glance');
     s.run(4);
     expect(s.named('npc:offset')).toEqual([]);
     expect(s.captions().filter((c) => c.includes('dreht nur kurz den Kopf'))).toHaveLength(1);
     expect(s.captions().some((c) => c.includes('geht nachsehen'))).toBe(false);
+    expect(s.ctx.ui.toast).toHaveBeenCalledOnce();
+    expect(s.ctx.ui.toast).toHaveBeenCalledWith(expect.stringContaining('ein paar Schritte weiter weg'), 7000);
+    expect(s.save.save('manual')).toBe(true);
+    expect(s.save.load('manual')).toBe(true);
+    expect(s.state.state.systems.forage?.hints).toContain('watcher-near');
+    s.events.emit('world:noise', near);
+    s.step();
+    expect(s.watcher().distract).toBe('glance');
+    expect(s.ctx.ui.toast).toHaveBeenCalledOnce();
+    expect(s.captions().filter((c) => c.includes('dreht nur kurz den Kopf'))).toHaveLength(2);
   });
 
   it('out of earshot nothing happens; the gate’s inspector keeps the gate', () => {
