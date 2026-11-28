@@ -458,7 +458,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     }, 1500);
     // the HUD calm counts real play time (frames), so a fight's linger also ends in ?manual
     if (!pause.paused) ui.hud.tickCalm(frameDt);
-    ui.cards.tick(frameDt);
+    ui.cards.tick(frameDt, loop.manual || loop.resumed ? undefined : performance.now() / 1000);
     // over the shoulder the lens circles the character: the world takes the haze under the trees
     // from where they stand, so a turn on the spot does not change it
     world.frame(camera, frameDt, loop.time + titleTime, player.thirdPerson && cameraOverride.fn === null ? player.renderPos : null);

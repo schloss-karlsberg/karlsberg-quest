@@ -102,6 +102,23 @@ describe('CardDirector', () => {
 });
 
 describe('HUD toast slot', () => {
+  it('counts uncapped live time while a toast is visible, and skips the time it spent hidden', () => {
+    const { d, hud, toast } = rig();
+    d.enqueueToast('Read this', 2000);
+    d.tick(0.25, 10);
+    d.tick(0.25, 11);
+    expect(toast()).toBe('Read this');
+
+    hud.inAction = true;
+    d.tick(0.25, 11);
+    expect(toast()).toBeNull();
+    hud.inAction = false;
+    d.tick(0.25, 60);
+    expect(toast()).toBe('Read this');
+    d.tick(0.25, 61);
+    expect(toast()).toBeNull();
+  });
+
   it('drops interrupted and queued notices and clue requests when replacing the game', () => {
     const { d, toast, hud, card } = rig();
     const opened: string[] = [];

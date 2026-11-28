@@ -74,6 +74,7 @@ export class CardDirector {
   private owner: string | null = null;
   private dismissOwner: (() => void) | null = null;
   private toast: Toast | null = null;
+  private toastVisibleAt: number | undefined;
   private readonly toasts: Toast[] = [];
   /** The modal page open now (it goes in front of a slide-in card). */
   private modalOwner: string | null = null;
@@ -212,7 +213,10 @@ export class CardDirector {
     if (this.gap > 0 || this.held || this.queue.length > 0) return false;
     const replacesToast = this.owner === 'toast' && (token === 'skill' || token === 'level' || token === 'reward');
     if (this.owner !== null && !replacesToast) return false;
-    if (replacesToast) this.hud.holdToast(true);
+    if (replacesToast) {
+      this.toastVisibleAt = undefined;
+      this.hud.holdToast(true);
+    }
     this.owner = token;
     this.dismissOwner = dismiss ?? null;
     return true;
@@ -241,6 +245,7 @@ export class CardDirector {
 
   private readonly closeToast = () => {
     this.toast = null;
+    this.toastVisibleAt = undefined;
     this.hud.closeToast();
     this.release('toast');
   };
@@ -250,25 +255,34 @@ export class CardDirector {
     if (this.toast) this.closeToast();
   }
 
-  private tickToast(dt: number): void {
+  private tickToast(dt: number, now?: number): void {
     if (!this.toast) {
       if (this.toasts.length && !this.toastHold?.() && this.claim('toast', this.closeToast)) {
         this.toast = this.toasts.shift()!;
         const text = this.toast.onShow ? this.toast.onShow() : this.toast.text;
         if (text === null) this.closeToast();
-        else this.hud.showToast(text);
+        else {
+          this.toastVisibleAt = now;
+          this.hud.showToast(text);
+        }
       }
       return;
     }
     // Resume an interrupted toast only when it can be seen, leaving the slot free meanwhile.
     if (this.owner !== 'toast') {
-      if (!this.toastHold?.() && this.claim('toast', this.closeToast)) this.hud.holdToast(false);
+      if (!this.toastHold?.() && this.claim('toast', this.closeToast)) {
+        this.toastVisibleAt = now;
+        this.hud.holdToast(false);
+      }
       return;
     }
     const held = this.held || !!this.toastHold?.();
     this.hud.holdToast(held);
+    const visibleAt = this.toastVisibleAt;
+    this.toastVisibleAt = held ? undefined : now;
     if (held) return;
-    this.toast.left -= dt;
+    // Frame time is capped during rendering stalls. Charge the actual visible interval in live play.
+    this.toast.left -= now === undefined ? dt : Math.max(0, now - (visibleAt ?? now));
     if (this.toast.left <= 0) this.closeToast();
   }
 
@@ -296,8 +310,8 @@ export class CardDirector {
     return this.queue.length;
   }
 
-  /** Per frame (real seconds; also while paused, so a queued card follows a closed one). */
-  tick(dt: number): void {
+  /** Per frame, including while paused. Supply a wall-clock timestamp for live toast timing. */
+  tick(dt: number, toastNow?: number): void {
     this.clock += dt;
     for (const [k, v] of this.softs) if (v <= this.clock) this.softs.delete(k);
     if (!this.softRaw) this.softSince = -1;
@@ -306,7 +320,7 @@ export class CardDirector {
     if (this.gap > 0) this.gap = Math.max(0, this.gap - dt);
     if (this.modalHandle?.closed) this.release(this.modalOwner ?? '');
     this.pump();
-    this.tickToast(dt);
+    this.tickToast(dt, toastNow);
   }
 
   private pump(): void {
