@@ -16,10 +16,11 @@ const PAD = 1.9;
 /** Tight servant stairs: short pads, doors only on the end walls. */
 const PAD_TIGHT = 0.45;
 
-export function frameUV(f: RoomFrame, x: number, z: number): [number, number] {
+/** Floor height at a world position, without constructing a room-frame tuple. */
+export function stairHeightAt(p: StairPlan, f: RoomFrame, x: number, z: number): number | null {
   const dx = x - f.ox;
   const dz = z - f.oz;
-  return [dx * f.ux + dz * f.uz, dx * f.vx + dz * f.vz];
+  return stairHeight(p, dx * f.ux + dz * f.uz, dx * f.vx + dz * f.vz);
 }
 
 export function frameXZ(f: RoomFrame, u: number, v: number): [number, number] {

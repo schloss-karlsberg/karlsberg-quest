@@ -82,6 +82,8 @@ export interface CameraHints {
   bodies?: { x: number; z: number; r: number; top: number }[];
 }
 
+const NO_BODIES: NonNullable<CameraHints['bodies']> = [];
+
 export const cameraHints: CameraHints = { fight: [], focus: null, boss: 0, bodies: [] };
 
 export const ZOOM_MIN = 1.8;
@@ -257,6 +259,7 @@ export class CameraRig {
   /** Smoothed shoulder offset (shrinks when a wall is at the right shoulder, and in a two-shot). */
   private shoulder = SHOULDER;
   private readonly pivot = new Vector3();
+  private readonly boomSweep = { free: 0, craneK: 0 };
   private pivotInit = false;
   /** 0..1 how far a conversation's two-shot has taken over the view. */
   private focusMix = 0;
@@ -456,33 +459,40 @@ export class CameraRig {
 
   /** The boom ends at walls, room boundaries or steep ridges, and cranes over smaller slopes. */
   private sweepBoom(world: CameraWorld, feetY: number, space: number, boom: number): { free: number; craneK: number } {
-    let craneK = 0;
+    const result = this.boomSweep;
+    result.free = boom;
+    result.craneK = 0;
     const steps = Math.max(1, Math.ceil(boom / STEP));
     for (let i = 1; i <= steps; i++) {
       const t = (i / steps) * boom;
       const x = _s.x - _f.x * t;
       const y = _s.y - _f.y * t;
       const z = _s.z - _f.z * t;
-      if (!this.free(world, x, z, feetY, space)) return { free: Math.max(BOOM_MIN, t - 0.2), craneK };
+      if (!this.free(world, x, z, feetY, space)) {
+        result.free = Math.max(BOOM_MIN, t - 0.2);
+        break;
+      }
       if (t > 0.5) {
         const def = world.heightAt(x, z, feetY) + GROUND_CLEAR - y;
-        if (def > 0) craneK = Math.max(craneK, def / t);
-        if (craneK * t > CRANE_MAX) return { free: Math.max(BOOM_MIN, Math.min(t - 0.2, CRANE_MAX / craneK)), craneK };
+        if (def > 0) result.craneK = Math.max(result.craneK, def / t);
+        if (result.craneK * t > CRANE_MAX) {
+          result.free = Math.max(BOOM_MIN, Math.min(t - 0.2, CRANE_MAX / result.craneK));
+          break;
+        }
       }
     }
-    return { free: boom, craneK };
+    return result;
   }
 
-  /** Free fraction (0..1) of the straight line a → b for the lens, with optional extra backoff and,
-   *  a terrain check along the lens heights `heights`. */
-  private sweep(world: CameraWorld, ax: number, az: number, bx: number, bz: number, feetY: number, space0: number, backoff = STEP, heights?: readonly [number, number], phone = false): number {
+  /** Free fraction (0..1) of a → b, with optional backoff and height checks. */
+  private sweep(world: CameraWorld, ax: number, az: number, bx: number, bz: number, feetY: number, space0: number, backoff = STEP, ay?: number, by = ay, phone = false): number {
     const L = Math.hypot(bx - ax, bz - az);
     const n = Math.max(1, Math.ceil(L / STEP));
     for (let i = 1; i <= n; i++) {
       const t = i / n;
       const x = i === n ? bx : ax + (bx - ax) * t;
       const z = i === n ? bz : az + (bz - az) * t;
-      const y = heights && (i === n ? heights[1] : heights[0] + (heights[1] - heights[0]) * t);
+      const y = ay === undefined || by === undefined ? undefined : i === n ? by : ay + (by - ay) * t;
       const clear = phone && y !== undefined
         ? this.photoClear(world, x, y, z, feetY, space0)
         : this.free(world, x, z, feetY, space0) && (y === undefined || !(y < world.heightAt(x, z, feetY) + GROUND_CLEAR - 0.001));
@@ -619,7 +629,7 @@ export class CameraRig {
     // a big body (a boss) between the lens and the character: the boom goes over it, not through
     // it (playtest round 9: the camera sat inside the Pikeur's ghost horse)
     let needLift = 0;
-    for (const b of hints.bodies ?? []) {
+    for (const b of hints.bodies ?? NO_BODIES) {
       if (!Number.isFinite(b.x + b.z + b.r + b.top)) continue;
       for (let t = 0.6; t <= boom; t += 0.4) {
         const x = _s.x - _f.x * t;
@@ -695,7 +705,7 @@ export class CameraRig {
     // Check the sightline to that final spot, including a ridge between two clear endpoints.
     if (space0 === -1) {
       const P = this.pivot;
-      const clear = this.sweep(world, P.x, P.z, px, pz, o.y, space0, STEP, [P.y, pyC]);
+      const clear = this.sweep(world, P.x, P.z, px, pz, o.y, space0, STEP, P.y, pyC);
       const reach = Math.hypot(px - P.x, pz - P.z);
       const freeReach = reach * clear;
       if (this.lensLimit !== null && freeReach > this.lensLimit) this.lensLimit = ease(this.lensLimit, freeReach, 2.5, 2.5, dt, instant);
@@ -719,7 +729,7 @@ export class CameraRig {
     const glide = this.photo ? this.photoBlend : 0;
     if (glide > 0 && glide < 1 && this.lensSpot(o, world, _lens, playerSpace) &&
         this.photoClear(world, px, pyC, pz, o.y, playerSpace) &&
-        this.sweep(world, px, pz, _lens.x, _lens.z, o.y, playerSpace, 0, [pyC, _lens.y], true) === 1) {
+        this.sweep(world, px, pz, _lens.x, _lens.z, o.y, playerSpace, 0, pyC, _lens.y, true) === 1) {
       const x = px + (_lens.x - px) * glide;
       const y = pyC + (_lens.y - pyC) * glide;
       const z = pz + (_lens.z - pz) * glide;
@@ -762,7 +772,7 @@ export class CameraRig {
   private shotRoom(world: CameraWorld, focus: { x: number; z: number }, fy: number, side: number, feetY: number, space0: number, fov: number): number {
     const P = this.pivot;
     twoShot(P.x, P.y, P.z, focus.x, fy, focus.z, side, fov, _shot);
-    return this.sweep(world, P.x, P.z, _shot.x, _shot.z, feetY, space0, STEP, space0 === -1 ? [P.y, _shot.y] : undefined);
+    return this.sweep(world, P.x, P.z, _shot.x, _shot.z, feetY, space0, STEP, space0 === -1 ? P.y : undefined, _shot.y);
   }
 
   /** The conversation's camera (this.shot): the two-shot on the side with room, else over the shoulder. */

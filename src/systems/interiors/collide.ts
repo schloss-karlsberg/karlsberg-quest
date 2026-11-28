@@ -181,10 +181,7 @@ export class PlanQuery {
     let best: number | null = null;
     let lowest: number | null = null;
     let preferred: number | null = null;
-    const consider = (h: number) => {
-      if (lowest === null || h < lowest) lowest = h;
-      if (h <= yHint + STEP_UP && (best === null || h > best)) best = h;
-    };
+    const reachable = yHint + STEP_UP;
     for (const b of this.plan.buildings) {
       if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
       for (const ri of b.rooms) {
@@ -192,7 +189,8 @@ export class PlanQuery {
         if (!pointInPoly(x, z, r.poly)) continue;
         const h = roomFloorAt(r, x, z);
         if (h === null) continue;
-        consider(h);
+        if (lowest === null || h < lowest) lowest = h;
+        if (h <= reachable && (best === null || h > best)) best = h;
         if (prefer?.has(ri)) preferred = h;
       }
     }
@@ -201,10 +199,13 @@ export class PlanQuery {
       if (x < gb[i * 4]! || z < gb[i * 4 + 1]! || x > gb[i * 4 + 2]! || z > gb[i * 4 + 3]!) continue;
       const g = this.plan.ground[i]!;
       if (!pointInPoly(x, z, g.poly)) continue;
+      let h = g.h0;
       if (g.stoop) {
         const t = Math.min(1, Math.max(0, ((x - g.ox) * g.dx + (z - g.oz) * g.dz) / g.k));
-        consider(g.h0 + (terrain - g.h0) * t);
-      } else consider(g.h0);
+        h += (terrain - g.h0) * t;
+      }
+      if (lowest === null || h < lowest) lowest = h;
+      if (h <= reachable && (best === null || h > best)) best = h;
     }
     if (preferred !== null && yHint < (lowest ?? Infinity) - 0.6) return preferred;
     if (best === null && lowest === null) {

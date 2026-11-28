@@ -1,5 +1,5 @@
 import { PerspectiveCamera } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FixedStepLoop } from '../src/core/loop';
 import { lensDown } from '../src/systems/photo/core';
 import { CameraRig, type CameraHints, type CameraWorld, PHOTO_AHEAD, PHOTO_DROP } from '../src/player/camera';
@@ -321,6 +321,31 @@ describe('camera rig: the phone coming out (TASK-005)', () => {
     const lowering = step(0.99);
     expect(Math.max(raising.distanceTo(lens), lowering.distanceTo(lens))).toBeLessThan(0.05);
     expect(lens.z).toBeCloseTo(0);
+  });
+
+  it('passes scalar heights and reuses boom results across indoor glide frames', () => {
+    const world: CameraWorld = { ...flat, space: () => 0, ceiling: () => 3 };
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    // The hot-path contract is about how samples are passed and returned, not elapsed time.
+    const probes = rig as unknown as {
+      sweep(...args: unknown[]): number;
+      sweepBoom(...args: unknown[]): object;
+    };
+    const sweep = vi.spyOn(probes, 'sweep');
+    const boom = vi.spyOn(probes, 'sweepBoom');
+    rig.setPhoto(true, true);
+    for (const k of [0.4, 0.6]) {
+      rig.setPhotoBlend(k);
+      rig.update(cam, input(), world, noHints());
+    }
+    const phoneSweeps = sweep.mock.calls.filter((args) => args.at(-1) === true);
+    expect(phoneSweeps).toHaveLength(2);
+    for (const args of phoneSweeps) {
+      expect(args.slice(8, -1)).toEqual([expect.any(Number), expect.any(Number)]);
+    }
+    expect(boom.mock.results).toHaveLength(2);
+    expect(boom.mock.results[0]!.value).toBe(boom.mock.results[1]!.value);
   });
 
   it('gliding out ends on the same third-person camera, with no jump when photo mode goes off', () => {
