@@ -416,7 +416,7 @@
       "id": "t18",
       "title_de": "Sommer 1789",
       "enter": [
-        { "do": "flag", "set": { "k1.rock.frei": null } },
+        { "do": "flag", "set": { "k1.rock.frei": null, "tour.ende": null } },
         { "do": "objective", "id": "k1.ankunft", "text": "Laub zuhören" },
         { "do": "shift", "to": "1789", "reason": "quelle", "onResume": true },
         { "do": "say", "id": "laub.k1.brunnenstube", "speaker": "laub", "text": "Sommer 1789. Kies, Hunde, irgendwo eine Geige. Und mittendrin Sie. In Rot.", "delay": 3.5, "wait": true, "onResume": true },

@@ -343,7 +343,7 @@ class StoryRuntime {
         this.retireScheduled(b.id);
         this.presenter.retireBeat(b.id);
         // the chapter card is up: this opening beat's timeline waits for it (M-11)
-        this.gateBeat = this.gatePending && !o.resume ? b.id : null;
+        this.gateBeat = this.gatePending ? b.id : null;
         this.gatePending = false;
         // the beat's spoken lines: fetch and decode their clips now (never waits)
         this.clips?.preload(sayLineIds(b).map((id) => ({ id })));
@@ -706,6 +706,13 @@ class StoryRuntime {
     const ctx = this.ctx;
     ctx.events.emit('story:chapter', { id: f.chapter, ...(resume ? { resume: true as const } : {}), ...(replay ? { replay } : {}) });
     if (resume) {
+      const beat = this.engine.beat();
+      if (beat && ((f.chapter === 'tour' && beat.id === 't18') || (f.chapter === 'k1' && beat.id === 'k1_0'))) {
+        // Queued lines count as said in saves. Before the coat beat, replay the entire brief.
+        const brief = new Set(sayLineIds(beat));
+        this.slice.said = this.slice.said.filter((id) => !brief.has(id));
+        if (beat.id === 'k1_0') this.showChapterCard(f);
+      }
       restoreTourDeerPhoto(this.slice, ctx.state.mutable.flags);
       if (ctx.era.current === 'today') {
         for (const a of missingTourChestnuts(f, this.slice, ctx.state.state.systems.progression)) this.exec(a);
@@ -738,11 +745,13 @@ class StoryRuntime {
       const p = ctx.player.position;
       if (Math.hypot(p.x - cp.x, p.z - cp.z) > 30) this.teleport(cp.x, cp.z, cp.yaw);
     }
-    // the chapter card holds the opening beat's timeline and other sources' lines until it has faded (M-11)
-    if (!this.quietCard) {
-      this.overlays.card(f.title_de, f.sub_de, f.placeholder ? t('story.placeholder') : undefined, undefined, true);
-      this.gatePending = true;
-    }
+    if (!this.quietCard) this.showChapterCard(f);
+  }
+
+  /** Hold the opening beat's timeline and other sources' lines until the chapter card has faded. */
+  private showChapterCard(f: StoryFile): void {
+    this.overlays.card(f.title_de, f.sub_de, f.placeholder ? t('story.placeholder') : undefined, undefined, true);
+    this.gatePending = true;
   }
 
   // ------------------------------------------------------------------------------------------
@@ -756,7 +765,7 @@ class StoryRuntime {
   private run(actions: Action[], resume: boolean, scope: RunScope = { beat: this.slice.beat, where: null }, source = ''): void {
     let at = 0;
     // the opening beat's enter list while the chapter card shows: its timeline starts after the card
-    const gate = !resume && this.gateBeat !== null && scope.beat === this.gateBeat && source.endsWith(':enter') && this.overlays.holdsLines;
+    const gate = this.gateBeat !== null && scope.beat === this.gateBeat && source.endsWith(':enter') && this.overlays.holdsLines;
     if (gate) {
       this.gateBeat = null;
       if (this.slice.chapter && scope.beat) this.gatedAt = { chapter: this.slice.chapter, beat: scope.beat };

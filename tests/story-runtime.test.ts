@@ -32,6 +32,7 @@ import { pausePages } from '../src/ui/pause-pages';
 const noop = () => {};
 
 class Element {
+  readonly isConnected = true;
   readonly children: Element[] = [];
   readonly attributes = new Map<string, string>();
   readonly listeners = new Map<string, () => unknown>();
@@ -56,7 +57,7 @@ class Element {
   byTestId(id: string): Element | undefined {
     if (this.attributes.get('data-testid') === id) return this;
     for (const child of this.children) {
-      const match = child.byTestId(id);
+      const match = child instanceof Element ? child.byTestId(id) : undefined;
       if (match) return match;
     }
   }
@@ -567,6 +568,49 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.tick();
     expect(game.state.state.inventory.clues).toContain('clue.k1.rock');
     expect(game.state.state.flags['disguise.coat']).toBe(true);
+  });
+
+  it.each(['directions', 'chapter card'])('restarts the arrival presentation after a save during the %s', async (during) => {
+    const brief = ['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche', 'laub.k1.kastanie'];
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't18', said: ['test.earlier'] };
+    initial.systems.progression = createProgressionSlice();
+    initial.systems.progression.inventory['item.kastanie'] = 1;
+    const duringCard = during === 'chapter card';
+    const first = await boot(initial, { reducedMotion: duringCard });
+    const before = first.dialogue();
+    first.events.emit('game:start', { resumed: true });
+
+    if (duringCard) {
+      for (let i = 0; i < 600 && beat(first) !== 'k1/k1_0'; i++) first.tick(0.1);
+      expect(first.storyLayer.byTestId('story-card')?.textContent).toContain('Der Hof');
+      expect(first.save.peek()?.systems.story).toMatchObject({ chapter: 'k1', beat: 'k1_0', said: ['test.earlier', ...brief] });
+    } else {
+      for (let i = 0; i < 600 && before.state().dialogue?.id !== brief[2]; i++) first.tick(0.1);
+      expect(before.state().dialogue?.id).toBe(brief[2]);
+      expect(first.save.save('manual')).toBe(true);
+      expect(first.save.peek('manual')?.systems.story).toMatchObject({ chapter: 'tour', beat: 't18', said: ['test.earlier', ...brief.slice(0, 3)] });
+    }
+
+    const game = await boot(first.save.peek(duringCard ? 'auto' : 'manual')!, { withChronik: true, reducedMotion: duringCard });
+    quests.init(game.ctx);
+    const after = game.dialogue();
+    game.events.emit('game:start', { resumed: true });
+    if (duringCard) {
+      expect.soft(game.storyLayer.byTestId('story-card')?.textContent ?? '').toContain('Der Hof');
+      for (let i = 0; i < 50; i++) game.tick(0.1);
+      expect(beat(game)).toBe('k1/k1_0');
+      expect(after.shown()).toEqual([]);
+    }
+    for (let i = 0; i < 700 && beat(game) !== 'k1/k1_0b'; i++) {
+      expect(game.state.state.flags['k1.rock.frei']).toBeUndefined();
+      game.tick(0.1);
+    }
+    expect(beat(game)).toBe('k1/k1_0b');
+    expect(after.shown().filter((id) => brief.includes(id))).toEqual(brief);
+    expect(after.state().said).toContain('test.earlier');
+    expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state).toBe('active');
   });
 
   it.each(['genommen', 'geliehen'])('hides Liese’s coat topic after the coat is obtained (%s)', async (route) => {
