@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import tourPack from '../content/packs/tour.pack.json';
 import route from '../content/routes/p-fuehrung.json';
+import tour from '../content/story/00-tour.story.json';
 import { ContentDB } from '../src/content/db';
 import type { ContentPack } from '../src/content/types';
 import type { GameContext } from '../src/core/context';
@@ -11,6 +12,7 @@ import barks from '../src/systems/barks';
 import { createStorySlice } from '../src/systems/story/engine';
 import { PEOPLE_MISSING, walkBodies, type PeopleApiLike } from '../src/systems/walk/bodies';
 import { WalkRuntime, memberLooks, specFor, type Body, type BodyFactory, type BodySpawn, type WalkBus } from '../src/systems/walk/runtime';
+import { stopClearings } from '../src/systems/walk/index';
 import type { Route, WalkRequest, WalkSlice } from '../src/systems/walk/types';
 
 const ROUTE = route as Route;
@@ -588,5 +590,21 @@ describe('walk system', () => {
     expect(guide.face.length).toBeGreaterThan(0);
     s.req({ op: 'despawn', group: 'fuehrung' });
     expect(spawned.every((p) => p.disposed)).toBe(true);
+  });
+});
+
+describe('stop clearings (TASK-080)', () => {
+  it('every group slot (2 m) and every clear spot; the tour deer stand in the reh stop’s, with room for the fawn', () => {
+    const circles = stopClearings(ROUTE);
+    const slots = ROUTE.stops.flatMap((stop) => stop.slots ?? []);
+    expect(circles.filter(([, , r]) => r === 2)).toHaveLength(slots.length);
+    const reh = ROUTE.stops.find((stop) => stop.id === 'reh')!;
+    expect(reh.clear?.length).toBeGreaterThan(0);
+    // the doe's spawn in t9 lies inside a clear spot, at least the fawn's 2 m plus a body inside its edge
+    const spawn = tour.beats.find((b) => b.id === 't9')!.enter!.find((a) => (a as { look?: string }).look === 'ricke') as unknown as { x: number; z: number };
+    const inside = circles.filter(([x, z, r]) => Math.hypot(spawn.x - x, spawn.z - z) <= r - 3);
+    expect(inside.length).toBeGreaterThan(0);
+    expect(stopClearings(undefined)).toEqual([]);
+    expect(stopClearings({ id: 'x', points: [], stops: [{ id: 'a', x: 0, z: 0, clear: [[1, 2, 0], [Number.NaN, 0, 3], [4, 5, 6]] }] })).toEqual([[4, 5, 6]]);
   });
 });
