@@ -301,8 +301,8 @@ export class CardDirector {
     if (this.toast?.text === text) this.closeToast();
   }
 
-  clearPickupToasts(): void {
-    for (const toast of [...this.toasts]) if (toast.kind === 'pickup') this.discardToast(toast.text);
+  /** At an era change, retire a pickup that reached the HUD. Queued pickups still need to show. */
+  retireShownPickup(): void {
     if (this.toast?.kind === 'pickup') this.closeToast();
   }
 
@@ -320,6 +320,7 @@ export class CardDirector {
     const pickup = this.pickupWaiting;
     const covered = !pickup && !!this.toastHold?.();
     if (!this.toast) {
+      if (suspended) return;
       // A pickup puts a slide-in card aside without taking away the card's ownership.
       const mayShow = pickup ? !this.hardHeld : !covered && this.toasts.length > 0 && this.claim('toast', this.closeToast);
       if (mayShow) {

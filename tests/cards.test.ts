@@ -203,7 +203,7 @@ describe('HUD toast slot', () => {
     d.tick(0);
     expect(toast()).toBe('Eine Messing-Bussole');
     expect(d.claim('skill')).toBe(false);
-    d.clearPickupToasts(); // era change
+    d.retireShownPickup(); // era change
     expect(toast()).toBeNull();
     d.tick(2);
     expect(toast()).toBe('Old notice with a key');
@@ -226,15 +226,19 @@ describe('HUD toast slot', () => {
     expect(d.dismissNotice()).toBe(true);
   });
 
-  it('discards an era-specific pickup still waiting during the jump', () => {
+  it('shows the unseen Bussole after the jump when the curtain first clears', () => {
     const { d, toast } = rig();
-    d.dialogueOpen = () => true;
+    let curtain = true;
+    d.extraHold = () => curtain;
     d.enqueueToast('Eine Messing-Bussole', 4200, undefined, 'pickup');
     d.tick(0);
-    d.clearPickupToasts();
-    d.dialogueOpen = () => false;
+    expect(toast()).toBeNull();
+    d.retireShownPickup(); // era change before display
     d.tick(1);
     expect(toast()).toBeNull();
+    curtain = false;
+    d.tick(0);
+    expect(toast()).toBe('Eine Messing-Bussole');
   });
 
   it('drops interrupted and queued notices and clue requests when replacing the game', () => {

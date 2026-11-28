@@ -972,6 +972,7 @@ class StoryRuntime {
         const bussole = item === 'item.bussole';
         const alreadyOwned = bussole && ctx.state.state.inventory.items.includes(item);
         this.give(a.clue, a.noun, item, a.kind);
+        // The first Bussole pickup gets priority and can wait through the jump if still unseen.
         if (a.toast && !alreadyOwned) ctx.ui.toast(a.toast, 4200, undefined, bussole ? 'pickup' : 'award');
         return;
       }
