@@ -70,6 +70,8 @@ export interface Clue {
   echoDate_de?: string;
   /** Only findable with the lantern lit. */
   needsLantern?: boolean;
+  /** The E prompt for this clue instead of „Untersuchen“ (a thing you take: „Rock nehmen“). */
+  prompt_de?: string;
   /** Story chapter this clue belongs to (e.g. 'p', 'k1' … 'k4'); for tooling and story flow. */
   chapter?: string;
   /**
@@ -130,6 +132,11 @@ export interface DialogueLine {
 export interface Speaker {
   id: string;
   name_de: string;
+  /**
+   * The name after a dative preposition, as in „Mit {name} sprechen“: „dem Hofgärtner“, „einem
+   * Gardisten“. Needed when the name starts with an article or is declined; default `name_de`.
+   */
+  dative_de?: string;
   /** true for historical persons (their lines then need sources). */
   historical: boolean;
 }

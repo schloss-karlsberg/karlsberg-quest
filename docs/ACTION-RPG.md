@@ -79,7 +79,8 @@ unfinished group regain their strength).
 ## 3. Controls
 
 The guided tour uses movement, conversation, sneaking and the phone camera. Marlene lends the
-player the Messstab at the Weiher. Combat starts in Chapter 1.
+player the Messstab at the Weiher. Combat starts in Chapter 2; in the tour the Messstab already
+cuts ferns and grass, and chestnuts can be thrown from the first one picked up (§7.1).
 
 | Verb | Desktop (default, remappable) | Notes |
 | --- | --- | --- |
@@ -93,6 +94,7 @@ player the Messstab at the Weiher. Combat starts in Chapter 1.
 | **Ausweichen** (dodge roll, i-frames) | **Space** (+ direction) | Space still stands you up from crouch / prone and climbs while flying |
 | **Bannlicht** (lantern flare) | **RMB** or **G** | Cone; stuns spectral enemies, makes Irrlichter hittable, scatters the pack |
 | **Schnellgegenstand** (quick-use) | **H** | Kräuterbalsam by default. Choose the item in the Ausrüstung section. |
+| **Kastanie werfen** (§7.1) | **F**: hold shows the arc and the landing ring, letting go throws; a tap throws at once | Needs a chestnut in the pack. Touch: the „Kastanie“ button in the thumb arc, shown with the count while there are chestnuts. |
 | **Fähigkeiten** (abilities, §4.2): Ausfall · Erdstoß · Wirbel | **T** · **Z** (Y on a US layout) · **U** | Unlocked at levels 2 · 4 · 6; one row of free keys; a HUD slot each with a cooldown ring |
 | Talk / examine / pick up / listen (hold) | **E** | Accept / turn in quests in the conversation |
 | **Pause** | **Esc** or tap Pause | Aufgaben, Codex, Sammlungen (including Funde), Ausrüstung & Talente, Karte, Album and Kapitel. I opens Ausrüstung & Talente directly. |
@@ -199,8 +201,12 @@ backpack; the brass lantern hangs on the left hip and is the hunt lantern's ligh
 Messstab rides across the back and comes to hand in a fight. Upper and lower body blend apart:
 idle / walk / run / sprint by real ground speed (strafe and back-pedal while locked on), the combo
 as forehand – backhand – wide slash and the heavy from a full wind-up, scrubbed to the combat
-timing; dodge roll, hit, death, interact and wave as full-body or upper-body actions; crouch and
-prone lean the body. The body turns smoothly toward travel (or the target in a fight). Low tier
+timing; dodge roll, hit, death, interact and wave as full-body or upper-body actions. The crouch
+is a pose over whatever clip plays (`CROUCH` in `src/player/avatar.ts`): the hips sink and each
+knee bends as far as it takes to keep the foot where the clip put it (two-bone IK, `legBend.ts`),
+with a lean at the waist and the head up, so idle and walk keep their foot plants (the CC0
+surveyor, whose feet are not on its leg chain, leans and sinks). With the staff in hand the lean
+is smaller, so the staff's shoe stays out of the ground. Prone lays the body forward. The body turns smoothly toward travel (or the target in a fight). Low tier
 loads the same model (0.6 MB). `kq.avatar.state()` / `setMode()` for tests.
 
 ### 4.3 Feel ("juice")
@@ -522,7 +528,8 @@ The tour and quests grant survey skills (`skill:grant`, unlock cards and Laub’
   Feb 1793 4, Jul 1793 3, 1796 5; the spring holds one in every year), never guarded, no glow, no map
   mark, no Bussole marker, not shown by Spürsinn. Hints: a soft clink within 6 m every 8–12 s
   (captioned with its side) and a glint when the camera faces one within 15° and 12 m in light. Some
-  need a verb: a Wuchthieb shakes two out of apple trees and one out of the spring's icicles; one shows
+  need a verb: a Wuchthieb, or a thrown chestnut that strikes within 2 m of them (§7.1), shakes two
+  out of apple trees and one out of the spring's icicles; one shows
   only in lantern light at night, one only with the lantern out. E „Fläschchen aufheben“ → toast
   „Fläschchen n/24“. Pause → Sammlungen shows era counts and one bottle per find. Marlene speaks
   at 8 and Laub at 16. Finding all 24 awards the lantern glass „Flaschengrün“ and the
@@ -552,6 +559,105 @@ The tour and quests grant survey skills (`skill:grant`, unlock cards and Laub’
   trailer door in reach reveals the examine action on E and touch. The fictional surveyor's note
   unlocks „Die letzte Messung“ in Pause → Codex and appears in the discovery feed. The find grants
   no XP and has no objective, marker or campaign prerequisite.
+
+### 7.1 Foraging: throwing chestnuts, cutting plants (`src/systems/forage`, TASK-090)
+
+The loop is forage → throw → forage: the staff cuts small plants, some hide a chestnut, and a
+chestnut is thrown.
+
+**Throwing** (`THROW` in `forage/logic.ts`). F, or the touch button „Kastanie“. Holding the key
+draws the arc and a ring where it lands; letting go throws. The landing point is where the view
+meets the ground, between 2 and 22 m from the hand, or the body of the locked or soft target when
+it is within 45° of the view. The flight lasts 0.55–1.25 s under a gravity of 16 m/s², so it
+always leaves the hand upwards. One chestnut leaves the pack per throw (`item:take`); the arm is
+free again after 0.55 s, and a tap up to 0.4 s early is kept. The chestnut bounces at most twice,
+lies for a second and is gone. Water swallows it.
+
+| It strikes | What happens |
+| --- | --- |
+| A small enemy (base Lebenskraft ≤ 40, no armour, no guard, not an elite) | 4 damage, a flinch, and 0.3 s off its feet, at most once every 4 s per enemy (`PELT` in `combat/rules.ts`) |
+| Armour, a guard, an elite, a boss, the Pikeur | 1 damage, no flinch |
+| An Irrlicht before the flare, a veiled or warded body | It flies through |
+| Any enemy | It wakes: one can be pulled out of a pack. It never takes the last point of Lebenskraft: the last blow is the staff's |
+| A tree trunk, a palace wall, a placed person, a person or a dog of the tour | It bounces off and drops. Nobody is hurt (`world:pelt`: the npc system answers for placed people) |
+| A court watcher | It is alerted, not distracted (below) |
+| The ground | A noise (`world:noise`, loudness 0.7; half of that off a body, 0.5 in water) |
+| Within 2 m of a hanging Fläschchen (trunk, wall or ground) | The bottle falls, as after a Wuchthieb |
+
+Along each flight step, the first wall, trunk or body reached stops the chestnut.
+The noise is what animals and the pack hear. The tour's roe deer add it to their notice meter:
+one chestnut nearby makes them look up, two right next to them send them off, and they settle
+and graze again as after any flight. A pack on patrol that is calm or only suspicious sends its
+nearest hound within 14 m to the spot (`PackSim.noise`, `NOISE` in `hunt/sim.ts`) and listens for
+about ten seconds; the hound that went stays warier while that fades, so the next glimpse of the
+player counts for more. A pack that is searching or chasing ignores it, and so do the staged
+modes (the chapter 2 chase, the drive, the kennel finale).
+
+**Distracting a watcher** (TASK-095, `court/distract.ts`). This is what chestnuts are for at
+court: a watcher that hears one land goes to look, and the player passes behind it.
+
+- **Earshot** is 17 m × the loudness, so about 12 m for a landing chestnut. The watchers' fans
+  reach 12–14 m and a throw carries 22 m, so the player can stand outside a fan and land one
+  beyond or beside the watcher.
+- **What the watcher does:** it turns to the noise at once (0.7 s), walks towards it at 1.7 m/s,
+  never more than 8 m from its post and stopping 1.5 m short, looks around for 4 s with its head
+  swinging ±40°, and walks back. Walls, water and steep banks end the walk early; a noise less
+  than a step away is looked at from the post. Its fan points where it looks the whole time,
+  along its way home on the way back. The court's heading takes priority over looking at a nearby
+  player. From the first head turn to the post that is about 9–15 s.
+- **How it reads:** the fan on the ground swings away and travels with the figure, which walks
+  with its walk clip. Captions: „[Ein Gardist horcht auf und geht nachsehen]“ with a short line
+  from the watcher („Was war das?“), „[… geht zurück auf den Posten]“ when the window closes.
+- **Not a free pass.** Back at its post a watcher is wary for 20 s and only turns its head for
+  1.8 s („[… dreht nur kurz den Kopf]“). A watcher that is busy with one noise ignores the next.
+  The gate's inspector never leaves the gate and only glances. A watcher that reaches Misstrauen
+  breaks the search off and walks back. At Misstrauen it ignores landing noises.
+- **A chestnut that strikes a watcher** alerts it: it faces the thrower for 3 s, takes 0.55
+  suspicion at once whatever its fan saw (tell „du wirfst mit Kastanien“), and is wary for 30 s.
+- **Throwing in view** is a tell of its own: 0.45 at once for every watcher that sees the throw.
+
+The watcher's placement stays its post; the court sends the npc system where the figure stands
+for now (`npc:offset`), which is never saved. `court:distracted {watcher, phase}` reports each
+step (`turn`, `walk`, `look`, `back`, `post`, `glance`, `alert`).
+
+No throw in a scene that lowers the staff (`combat.disabled` outside the tour), in photo mode, in
+a conversation, while measuring, in the spirit view or lying flat. When another input owner mutes
+the throw, any held aim or buffered throw is cancelled. A throw animation expires while the avatar
+is hidden and is cleared on teleport.
+
+**Cutting.** Every swing reports where the staff came down (`combat:arc`: a Hieb or Wuchthieb
+mows the half-disc ahead, the Erdstoß's ring and the Wirbel the whole disc). Ferns, flower clumps
+and bushes up to 1.25 m in that circle are cut to a stub of a fifth of their height, and grass,
+meadow flowers and reeds are mown with them. They grow back over 75 s of game time, at 45 % from
+41 s and 75 % from 60 s. Rocks, logs, stumps and tall bushes stand. Cut plants are not saved.
+
+A freshly cut plant (not a stub) rolls for a chestnut: 10 %, plus 3 % for every plant in a row
+that gave nothing, at most 34 %; outside the forest the chance is halved (`DROP`,
+`rollDrop`). The roll is seeded by the plant's spot and the number of plants cut so far, so the
+same play finds the same chestnuts. The chestnut is placed as an ordinary pickup a step beyond the
+plant, outside the walk-over radius, and counts like any other.
+
+**In the guided tour** fighting is off (`combat.disabled`). With the Messstab in the pack the
+Hieb and the Wuchthieb still work there and cost no Atem (`forageOnly`: `combat.disabled` and
+`tour.slice`); the dodge, the Bannlicht and the abilities stay off. Scenes that lower the staff
+without the tour (chapter 4, the endings) keep it lowered.
+
+**Teaching.** One toast when the first chestnut is picked up („Kastanien kannst du werfen: F
+drücken. Halten zeigt die Flugbahn.“, on touch it names the button) and one when the staff first
+comes to hand. Each shows once per save, in a gap between spoken lines or after 12 s. While there
+are chestnuts the vitals dock shows a chip with the key and the count; on touch the button
+carries the count.
+
+**Feedback.** The avatar throws with the right arm over the walking legs (0.45 s, the body turns
+to the view), also with reduced motion. Procedural sounds for the throw, the landing (ground,
+wood, body, water), the cut and a find. Cut plants throw leaves in their own colours, a landing chestnut a few shell bits;
+the chestnut draws a short trail. With reduced motion there are no leaves and no trail, and the
+landing ring holds still.
+
+**State and events.** `systems.forage` holds the cut and dry-streak counters, totals and the
+hints shown. `forage:throw`, `forage:impact`, `forage:cut` and `forage:nuts` (the count for the
+touch button) are the system's own events. Debug: `kq.forage` (`state`, `throw`, `aim`, `plants`,
+`cut`, `rig`, `flying`).
 
 ## 8. Quests, Codex and how history is taught
 
@@ -908,23 +1014,28 @@ history and unpaid rewards in `src/core/legacy-prologue-quests.ts` for old saves
 | `q.p.trichter` "Nicht anfassen" | side | Marlene (after `q.p.bussole`) | find the bomb crater, **do not touch**, report it on the radio (story reaction `trichter-melden`) | — | 40 XP | rm.06 Bombentrichter, cx.35 |
 | `q.p.irrlichter` "Lichter am Weiher" | side | Laub (after `q.p.punktwolke`) | bann **3 Irrlichter** over the Karlsbergweiher (820/−869) | irrlicht ×3 | 50 XP, Lampenöl ×2 | rm.08 |
 
-### 11.1 Kapitel 1 "Der Hof" (1789, day → dusk → night) — tier 1, levels 3–6
+### 11.1 "Der Hof" (Chapter 2, 1789, day → dusk → night) — tier 1, levels 3–6
 
 As built (`content/quests/01-kapitel-1.quests.json`, `scripts/content-build/kapitel1.mjs`); ends at level 6.
 
-**Opening at the Karlsbergquelle** (owner, 2026-11-20; design `docs/IDEAS-ROUND11.md` §1, phase 1;
-story `k1_0` → `k1_0b` → `k1_0c` → `k1_1`): the chapter checkpoint is the spring (1059.3/−833.1, yaw 50: the prologue's spot, within reach of the water), so
-the chapter opens there at dawn (`k1_0` „Morgengrauen an der Quelle“, `look dawn`), not in the station
-bed. Marlene radios („Du bist ja schon weg“), Laub says why it takes a second touch: yesterday's drop
-dried in the Bussole overnight (FIKTION, cx.42). `k1_0` sets no Q anchor (Q at the spring would skip
-the touch); E at the trough → the touch → the shift to summer 1789 (exit: `look day`). `k1_0b` „Die
-Brunnenstube, Sommer“ (one Laub line) is the walk up on foot by the trail west of the Orangerie to the
-Ehrenhof gate (1200/−1116, r 14); flag `k1.vorspiel` keeps the oil meter and the return tip off until
+**Opening at the Karlsbergquelle** (owner, 2026-11-20; one-way since 2026-11-28, TASK-089;
+story `k1_0` → `k1_0b` → `k1_0c` → `k1_1`): the chapter goes on in 1789 where the tour's touch left the
+player (`continues`: no teleport, no era change at the hand-over). `k1_0` „An der Brunnenstube“ sets
+the chapter up under the card (all people, flags, the prelude's `k1.vorspiel`); in 1789 its reaction
+`k1_0.damals` plays Laub's two arrival lines after the card and ends the beat (`k1.angekommen`).
+There is no dawn, no radio line and no second touch any more; the arrival quest lost its
+„das Wasser berühren“ step. The chapter checkpoint is the trough stand in the present (the shared home
+constant `HOME.spawn`): a replay from Pause → Kapitel or a debug jump starts there, and
+`k1_0.heute` makes the spring the Q anchor. `k1_0b` „Die
+Brunnenstube, Sommer“ (the coat quest and the arrival quest, offered after Laub's lines) is the walk up on foot by the trail west of the Orangerie to the
+Ehrenhof gate (1200/−1116, r 14). Since TASK-089 the day part has no oil meter. Loading removes an obsolete
+daytime meter before Hunt's first update. The night in the Karlslust starts an oil meter
+(`oel-b`) if there is none, keeps the saved meter on Continue and shows the lantern and return tip (`lauf-zurueck`). Flag `k1.vorspiel` kept the oil meter and the return tip off until
 `k1_1` clears it. Caught or back in today on the way: you wake at the spring, and Q there (anchor
-1061/−834.5 r 10) takes you back. **Anchor rule:** Q never anchors inside the Ehrenhof before the
+1058.5/−831 r 10) takes you back. **Anchor rule:** Q never anchors inside the Ehrenhof before the
 flag `court.admitted`; `k1_1` sets it (also `k1_2`/`k1_3`, so older saves keep their anchor), and the
-`k1_1`–`k1_3` today reactions anchor at the Ehrenhof only with it, else at the spring. Old saves in `k1_0` resume at the spring (an `onResume`
-teleport) with the old Ehrenhof anchor cleared. e2e `chapter-k1-quelle.spec.ts`, unit `tests/story.test.ts`.
+`k1_1`–`k1_3` today reactions anchor at the Ehrenhof only with it, else at the spring. Old saves in `k1_0`
+that waited in the present for the second touch load in 1789 at the spring (`migrateFirstJump`). e2e `chapter-k1-quelle.spec.ts`, unit `tests/story.test.ts`.
 
 **"Unauffällig": the disguise** (round 11 phase 2, design `docs/IDEAS-ROUND11.md` §2, system §4.6 /
 `src/systems/court`). `k1_0b` „Die Brunnenstube, Sommer“ now switches the court's watch set `k1` on
@@ -1110,7 +1221,20 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| Laub's „Nur Steine“ line can expire while earlier dialogue plays (TASK-099, 2026-11-28) | Pack dialogue from the event that completes the beat keeps its place through beat retirement and the handoff into the endings. Runtime tests cover waiting and active reactions, plus ordinary retirement. |
+| Chestnut distraction review (TASK-095, 2026-11-28) | A chestnut hits the first obstacle or body along its flight. A court heading takes priority over proximity gaze, the 20 s wary period starts on arrival at the post, and Misstrauen suppresses noise feedback. Muting the throw cancels aim and buffered throws. Throw animations expire while hidden and clear on teleport. |
+| A chestnut as a free pass through the court (TASK-095, 2026-11-28) | A distracted watcher is away for 9–15 s, then wary for 20 s and only glances; the gate's inspector never leaves; a throw seen by a watcher and a chestnut that strikes one raise suspicion; a watcher that reaches Misstrauen breaks its search off. |
+| Present-day survey tripods appeared in historical eras (TASK-089, owner decision 2026-11-28) | Travel streams and activates the eleven tripods only in the present. Era changes discard their meshes and close their discovery banners. The first map tip records completion after its banner has had a chance to paint and names the active map control. A pending tip stays in the save and can appear on returning to the present. Known map destinations remain usable under the existing travel rules. `tests/travel-era.test.ts` covers every playable past era. |
+| After the spring moved to the south-west flank the arrival in 1789 faced the fountain and a wooded slope, the palace behind the player (TASK-089, 2026-11-28) | At the shift's midpoint (screen covered), after touching the water or continuing a present-day `tour/t18` save, the spring puts the player six metres from the water on the line to the Corps de logis and turns them to it (`arrivalSpot`, `PALACE_SIGHT` = the fire's centre, `ARRIVAL_PITCH`), and lets the camera go from the water. The steps are needed: turned in place at the trough, the over-the-shoulder boom was squeezed against the fountain and craned over the flank, looking down on the player's head. Computed, so it follows the spring to either flank. `tests/quelle-arrival.test.ts`; real-GPU frames from `e2e/gpu/arrival.gpu.ts`. |
+| A quest banner on the chapter card of „Der Hof“ (seen in a capture that ran the timeline under the card) | `k1_0` also waits for `k1.karte`, which only its entry list sets in an action the card holds back; so `k1_0b` and its two offers never start while the card shows, also on a replay where Laub's lines are already said. A beat jumped to directly is the opening beat and its offers are gated as before. `tests/story-card-hold.test.ts`. |
+| The coat at the Bleiche: marker 4 m off, „E Untersuchen“, and walking in upright had no consequence (playtest 2026-11-28, TASK-089) | The story objective and the quest step point at the coat (`COAT_XZ`). A clue can name its prompt (`prompt_de`: „Rock nehmen“). `k1_0b.liese-sieht`: upright inside the front of the green (3.6 m round the lines before her) clears `k1.rock.frei`, which the coat's clue requires; Liese calls out and the objective says to back off. `k1_0b.liese-ruhig` frees it once the player is 14 m away. Crouched, round behind line B, or after asking her, nothing happens. `tests/k1-disguise.test.ts`. |
+| Six minutes after the gate the lantern sent the visitor back to the present (TASK-089, 2026-11-28) | No oil meter in the day part of „Der Hof“. Load clears obsolete daytime meters before Hunt can empty a saved lantern. The story calls for the return at `k1_6` after the Zwinger. At night, the return tutorial records completion when it appears and names the keyboard binding or the touch button „Epoche“. `tests/story.test.ts`, `tests/hunt-session.test.ts`, `e2e/chapter-k1.spec.ts`. |
+| Chestnuts as a ranged weapon or a free way past the pack (TASK-090, 2026-11-28) | A throw does 4 damage (a third of a first Hieb), 1 against armour, elites and bosses, never the last point, and staggers a small enemy at most once every 4 s. Only a calm or suspicious patrol follows the noise, with one hound, and that hound is warier afterwards. The chapter 2 chase, the drive and the kennel finale ignore it. |
+| „The spring is not in the live game anymore … the spring is on the right side of the Schlucht“ (owner, TASK-087, 2026-11-28; with TASK-081) | Nothing had been deleted: the set and the water still built in every era. Three things hid it. **Title:** sets and the spring's water are built in the fixed steps, which stand still under the title, and since the spring is home every save rests there, so „Weiter“ opened on the bare hollow; the title now builds the home set and its water per frame (`TITLE_SETS`). **Side:** the set stood at the OSM node on the north-east flank, on the left of the tour path, its wall end towards the arriving group, the guide's stop behind the wall. OSM puts the node 2.3 m right of the footpath and inside its hairpin, the brook stays on that side, and the 1 m LiDAR shows the spring hollow and the channel at the foot of the south-west bank (1058.5/−830.5). `QUELLE` moved 1061.0/−834.5 facing 234° → 1058.5/−831.0 facing 24°; the trough stand 1059.3/−833.1 stays (yaw 50 → 204), so chapter checkpoints keep their place. The brook leaves the trough to the right, the trail forks off the path to the forecourt and on to the hairpin, the steps reach the path's upper leg, the guide stops on the trail left of the trough and the group stands across it (14 slots). **Water:** the brook's run is a hand wide with moving sky streaks and foam, the trough runs over at its low end in a fall of half a metre, big ferns and mossy boulders dress the shaded hollow. **Find (TASK-081):** during „Nachsehen, was im Trog glänzt“ E „Untersuchen“ is offered anywhere before the trough, whatever the view (`quelle.find` → `quelle:find`); the marker is on the forecourt the arrival trail leads to. `tests/quelle-place.test.ts` holds the side, the registration, the wakes, the stop and the markers; relief re-baked (`pnpm prepare-data --mesh-detail`) |
+| The first time travel was a look and a return: 25 s in 1789, a fade, the present again, a second touch (TASK-089, 2026-11-28) | The touch at the trough is the journey. `tour/t18` is the arrival (shift with `onResume`, no fade, completes in 1789), „Der Hof“ `continues` where the player stands, `k1_0` asks for no touch. Old saves: `migrateFirstJump` (`src/systems/story/migrate.ts`), the `k1_0.heute` anchor as a net. A room-bound NPC placed before the interiors can answer no longer gets the player's storey, so it moves into its room instead of standing on the player; the servant also has coordinates. `tests/tour-handover.test.ts`, `tests/story-runtime.test.ts`, `e2e/quelle.spec.ts`, `e2e/chapter-k1-quelle.spec.ts`. |
+| The tour guide offers a talk at his stops that opens an empty box (TASK-076, 2026-11-27) | A person takes E only while it has something to say: a greeting that can still play, a menu topic, a quest topic, or a silent figure without any lines. A forced open with nothing to say shows „(Schweigt und sieht dich an.)“. The guide's car-park greetings belong to stop 1 (flag `tour.station1.ready`). `tests/npc-talk-waits.test.ts` keeps beats from waiting for a talk with someone who has nothing to say; `tests/npc-has-words.test.ts`, `tests/npc-encounter.test.ts`, `e2e/tour-slice.spec.ts`. |
 | Photos vanish on reload and cannot be kept (TASK-006, 2026-11-26) | Every shot with signal is stored on the device: IndexedDB `kq-photos` holds a full JPEG (≤ 1920 px), a thumbnail and the shot's metadata, or memory where IndexedDB is blocked. The gallery opens with G on the phone, its „Galerie“ button on touch, or Pause → Album. It shows a grid, a full-size viewer, Löschen, Herunterladen and Teilen (the OS share sheet where files can be shared, else a download). At most 100 photos; beyond that a toast instead of a silent drop. The photos are not in the save, and the gallery says they live only on this device. `tests/photo-gallery.test.ts`, `e2e/photo.spec.ts`. |
+| Talk prompts read „Mit Der Hofgärtner sprechen“ (TASK-078, 2026-11-27) | The prompt takes the speaker's dative form (`dative_de` in the speakers pack, e.g. „dem Hofgärtner“, „einem Gardisten“), else the name. Every speaker named with an article has one; `tests/npc-prompt-name.test.ts` checks the packs and every placed person, `tests/npc-encounter.test.ts` the HUD text. |
 | Era hazards outlive their pack or target a different pack (TASK-028, 2026-11-26) | The second fire ring targets a member of the triggering pack. Despawning or dematerialising the responsible pack cancels its hazards. Regression tests cover the impact window for falling stones and both removal orders for fire rings. |
 | The phone cuts into camera mode with no sense of a real device (TASK-005, 2026-11-27) | N and the touch button take the phone out of the pocket: the upper-body Interact from the hip to the arm held out, a phone made in code in the right hand, the camera gliding from the shoulder into the lens, then the viewfinder; about 0.9 s up, 0.7 s back. N or the shutter skip to the end, every forced close (fight, cut scene, death, era change, menu) still snaps shut at once, a shot is always taken from the lens. Reduced motion, first person and flying cut to the lens. `tests/photo-raise.test.ts`, `tests/camera-photo.test.ts`, `tests/photo-hud.test.ts`, `e2e/photo.spec.ts`. |
 | Hounds follow the Warner’s prints after player prints expire (TASK-028, 2026-11-26) | Patrol and search use the same lookup for player prints, skipping story trails. |
@@ -1118,6 +1242,9 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 | The Wegweiser can draw through a wall or miss a reachable detour (TASK-026, 2026-11-26) | The solver checks grid edges during search and can try more than one approach to a free off-grid goal. It uses player clearance (less a little for a player pressed against a wall) and the wading limit to leave the start, keeps the quick straight route when clear, and stops at a reachable approach when it cannot finish. An enclosed start with no reachable leg hides the trail. |
 | Legacy garden saves can have every required objective credited after Continue without a turn-in topic (TASK-037, 2026-11-26) | After restoring counts, Continue marks the quest ready when its required objectives are complete. Hanne then offers the normal turn-in and pays once. Laub's exit lines queue first. The quests start on entry and queue their offers before the autosave. |
 | A Chapter 3 autosave can strand the player before a mandatory quest starts (TASK-037, 2026-11-26) | „Der Festsaal“ starts on entering „Hinauf“, and „Die Hunde los“ starts on entering „Zum Zwinger“, before each beat autosaves. „Hinaus“ also records the room and choice objectives on entry. Continue repairs missing quest progress proven by the saved beat. Hanne and Jost still handle turn-ins and rewards. |
+| „Vögel zwitschern.“ appears every few seconds in the forest (TASK-079, 2026-11-27) | Recurring ambience captions (birds, 1789 hooves and court) show on the first sound after the bed starts, on entering it, landing or an era change, and then at most every 30 s. The sounds keep their own rhythm. Wind and water already caption once per era or visit, and story and effect captions are unchanged (`tests/ambience.test.ts`). |
+| Captions doubled, the tracker showed one step twice, a prompt stood under the dialogue, „VAT“ unexplained (TASK-093, 2026-11-28) | `Hud.subtitle` keeps one line per speaker and text and extends it on a repeat. The tracker's „→“ line (`viaLine`, `src/systems/quests/stepText.ts`) drops a story line that differs from the quest goal only by key hints or punctuation. Conversations block HUD prompts like cinematics (`src/ui/promptBlocks.ts`). Laub's relief tier III line spells out VAT. |
+| A late pointer lock can capture the mouse over the title, a menu or the staged ending (TASK-070, 2026-11-27) | Closing the pause menu or the ending chooser requests the lock, and „Zum Titelbild“ or the staged ending opens in the same click, before the browser grants it. The game now releases a lock that lands after it let go of the mouse, and the staged ending frees the mouse, so „Weiter“ and „Überspringen“ take mouse clicks. |
 | Pointer lock can intercept Abspann after desktop Weiter (TASK-039, 2026-11-26) | Boot requests pointer lock after the startup handlers run and only when the modal stack is empty. |
 | The epilogue disappears on continue (TASK-039, 2026-11-26) | Weiter restores the saved ending's epilogue and its Abspann button. The button starts that ending's party and credits. |
 | Motion and focus regressions (TASK-032 review, 2026-11-26) | Verify shoulder clearance before extending the reduced-motion camera. Keep steady cues for the torch, reflected Bannlicht, fireworks, survey markers, loot and party lights. Both credits views honor the OS preference. Release notes open at the top, and inline pilot choices apply through the story API. |

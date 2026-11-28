@@ -1,9 +1,10 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
+import { ciScale } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
 import { expectHandover } from './helpers/tour';
-import { toWorld, yawToWater } from '../src/systems/quelle/layout';
+import { PIECES, rightOfTourPath, toLocal, toWorld, yawToWater } from '../src/systems/quelle/layout';
 
 /**
  * The tour (content/story/00-tour.story.json, the opening of a new game): a smoke run from the
@@ -15,7 +16,7 @@ import { toWorld, yawToWater } from '../src/systems/quelle/layout';
  */
 const OUT = 'test-results/tour';
 mkdirSync(OUT, { recursive: true });
-test.describe.configure({ timeout: 600_000 });
+test.describe.configure({ timeout: ciScale(600_000) });
 test.use({ isMobile: true, hasTouch: true });
 
 type K = NonNullable<typeof window.kq>;
@@ -32,6 +33,10 @@ type Push = { text: string; ageMs: number };
  * the subtitle live region and checks that record.
  */
 async function captionShown(page: Page, text: string): Promise<void> {
+  // at most two sound captions share the box (TASK-085): a third waits up to SUB_MIN_MS of wall time
+  await page
+    .waitForFunction((want) => (window as unknown as { tourCaptions: Caption[] }).tourCaptions.some((x) => x.text === want), text, { timeout: 5000 })
+    .catch(() => undefined);
   const seen = await page.evaluate((want) => {
     const caps = (window as unknown as { tourCaptions: Caption[] }).tourCaptions;
     const c = caps.find((x) => x.text === want);
@@ -66,7 +71,7 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${OUT}/tour-${name}.png` });
 }
 
-const ORDER = [...Array.from({ length: 18 }, (_, i) => `t${i + 1}`), 'k1_0'];
+const ORDER = [...Array.from({ length: 18 }, (_, i) => `t${i + 1}`), 'k1_0', 'k1_0b'];
 const beatsSoFar = (page: Page) =>
   page.evaluate(() =>
     (window as unknown as { tourRec?: { n: string; p: { beat?: string }; t: number }[] }).tourRec
@@ -151,6 +156,93 @@ test.describe('landscape phone', () => {
   });
 });
 
+/** Stand 1.6 m beside the guide, facing him; what the npc system offers there (the visible prompt only). */
+const besideGuide = (page: Page) =>
+  page.evaluate(() => {
+    const k = window.kq!;
+    const g = k.walk!.list().find((n) => n.npc === 'imhoff')!;
+    const x = g.x + 1.6;
+    const z = g.z + 1.2;
+    k.teleport(x, z, (Math.atan2(g.x - x, -(g.z - z)) * 180) / Math.PI, -4);
+    k.step(10);
+    return { near: k.npc!.state().near, prompt: document.querySelector('.kq-prompt.show')?.textContent ?? '' };
+  });
+
+test('the guide takes E at the car park only: no empty talk at the Felsenpfad, the Weiher and the Quelle (TASK-076)', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('./?notitle&nosave&fresh&manual');
+  await waitForHooks(page, ['story', 'walk', 'npc'], 120_000);
+  await page.waitForFunction(() => {
+    window.kq!.step(1);
+    return window.kq!.animals?.ready === true;
+  }, null, { timeout: 20_000 });
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.story!.start('Testerin');
+    k.step(30);
+    k.teleport(526, -773, 215, -4);
+    k.step(30);
+    for (let i = 0; i < 90 && !(k.story!.state().beat === 't2' && k.ctx.state.state.flags['tour.station1.ready']); i++) {
+      k.story!.finishTyping();
+      k.step(60);
+    }
+  });
+  expect(await beat(page)).toBe('t2');
+  expect(await page.evaluate(() => window.kq!.ctx.state.state.flags['tour.station1.ready'])).toBe(true);
+
+  // t2: the first conversation, as before (all three car-park greetings)
+  const before = await besideGuide(page);
+  expect(before.near).toBe('imhoff');
+  expect(before.prompt).toContain('Gerold Imhoff');
+  await page.evaluate(() => window.kq!.press('KeyE', 2));
+  await expect.poll(() => page.evaluate(() => window.kq!.npc!.state().open), { timeout: 15_000 }).toBe(true);
+  const greeting = await page.evaluate(() => {
+    const n = window.kq!.npc!;
+    const ids = [];
+    for (let i = 0; i < 6 && n.state().busy; i++) {
+      ids.push(n.state().line?.id);
+      n.finish();
+      n.advance();
+    }
+    n.close();
+    window.kq!.step(5);
+    return ids;
+  });
+  expect(greeting).toEqual(['imhoff.t.station1', 'imhoff.t.station1a', 'imhoff.t.station1b']);
+  // he said it all: standing next to him, E is not his any more
+  expect(await besideGuide(page)).toMatchObject({ near: null });
+
+  // the stops: he talks in the speech box; next to him no talk prompt, E opens nothing
+  for (const [b, stop] of [['t6', 'felsen'], ['t13', 'weiher'], ['t15', 'quelle']]) {
+    await page.evaluate(([bb, ss]) => {
+      const k = window.kq!;
+      k.walk!.snap('fuehrung', ss);
+      k.story!.goto('tour', bb);
+      k.step(60);
+    }, [b, stop]);
+    expect(await beat(page), stop).toBe(b);
+    const at = await besideGuide(page);
+    expect(at.near, b).toBeNull();
+    expect(at.prompt, b).not.toContain('Gerold Imhoff');
+    await page.evaluate(() => {
+      window.kq!.press('KeyE', 2);
+      window.kq!.step(5);
+    });
+    expect(await page.evaluate(() => window.kq!.npc!.state().open), b).toBe(false);
+  }
+
+  // a forced open (debug) says the silent line instead of an empty box with only „Auf Wiedersehen“
+  const forced = await page.evaluate(() => {
+    const n = window.kq!.npc!;
+    n.talk('imhoff');
+    const s = n.state();
+    n.close();
+    return { open: s.open, line: s.line?.id ?? null };
+  });
+  expect(forced).toEqual({ open: true, line: 'npc.silent' });
+  expect(errors).toEqual([]);
+});
+
 test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Weiher → Quelle → 1789 → chapter 1', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('./?notitle&fresh&manual');
@@ -206,6 +298,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   const s0 = await page.evaluate(() => window.kq!.story!.state());
   expect(s0.chapter).toBe('tour');
   expect(s0.beat).toBe('t1');
+  await expect(page.getByTestId('story-card')).toContainText('Kapitel 1 · heute, ein Novembernachmittag');
   // the animals system is the real one (main's animals system, kq.animals.ready), with the dogs at Jost's heels
   expect(await page.evaluate(() => window.kq!.animals?.ready)).toBe(true);
   await page.evaluate(() => window.kq!.step(120));
@@ -298,7 +391,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     k.step(10);
     const g = k.walk!.list().find((n) => n.npc === 'imhoff')!;
     const p = k.ctx.player.position;
-    return { d: Math.hypot(p.x - g.x, p.z - g.z), prompt: document.querySelector('.kq-prompt')?.textContent ?? '' };
+    return { d: Math.hypot(p.x - g.x, p.z - g.z), prompt: document.querySelector('.kq-prompt.show')?.textContent ?? '' };
   });
   expect(nextToGuide.d).toBeLessThan(2.8);
   expect(nextToGuide.prompt).not.toMatch(/sprechen/);
@@ -507,18 +600,45 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   });
   expect(wait).toMatchObject({ wasWaiting: false, quiet: null, waiting: true, called: false });
   expect(wait.delivered).toContainEqual({ speaker: 'imhoff', id: expect.stringMatching(/^imhoff\.bark\.wait\./) });
-  await page.evaluate(() => {
+  // 45 m from the waiting guide, off the route and 5 m ahead of him along it, on the side away from
+  // the Quelle (so not "ahead" for the leash). The follow objective leads back onto the
+  // route, to its nearest point but never past the guide (src/systems/walk/find.ts
+  // groupLeadPoint): here that is the guide himself, so both real markers share a bearing.
+  // the walked route and its Quelle stop, read from the route file (TASK-087 moved the stop)
+  const fuehrung = JSON.parse(readFileSync(new URL('../content/routes/p-fuehrung.json', import.meta.url), 'utf8')) as { points: [number, number][]; stops: { id: string; x: number; z: number }[] };
+  const quelleStop = fuehrung.stops.find((st) => st.id === 'quelle')!;
+  const strayAt = await page.evaluate(({ points, stop }) => {
     const k = window.kq!;
     const g = k.walk!.walker('imhoff')!;
-    const next = k.quests!.lead();
-    if (next?.x == null || next.z == null) throw new Error('Missing Quelle waypoint');
-    // 45 m out, on the line from the stop through the guide, so both real markers share a bearing.
-    const dx = next.x - g.x, dz = next.z - g.z;
-    const dist = Math.hypot(dx, dz);
-    const heading = (Math.atan2(dx, -dz) * 180) / Math.PI;
-    k.teleport(g.x - dx * 45 / dist, g.z - dz * 45 / dist, heading + 120, -4);
+    // the route direction at the guide's arc length
+    let s = g.s;
+    let dir = { x: 1, z: 0 };
+    for (let i = 0; i < points.length - 1; i++) {
+      const [ax, az] = points[i]!, [bx, bz] = points[i + 1]!;
+      const len = Math.hypot(bx - ax, bz - az);
+      if (s <= len || i === points.length - 2) {
+        dir = { x: (bx - ax) / len, z: (bz - az) / len };
+        break;
+      }
+      s -= len;
+    }
+    // the side away from the Quelle (on the other one the spot would be nearer the stop than the
+    // guide, which the leash counts as ahead): there it is the Karlsbergweiher's edge
+    const spots = [1, -1].map((sd) => ({ x: g.x + dir.x * 5 - dir.z * 44.7 * sd, z: g.z + dir.z * 5 + dir.x * 44.7 * sd }));
+    const spot = spots.reduce((a, b) => (Math.hypot(b.x - stop.x, b.z - stop.z) > Math.hypot(a.x - stop.x, a.z - stop.z) ? b : a));
+    const heading = (Math.atan2(g.x - spot.x, -(g.z - spot.z)) * 180) / Math.PI;
+    k.teleport(spot.x, spot.z, heading + 120, -4);
     k.step(60);
-  });
+    // the compass and the lead refresh at 10 Hz: settle them at the new position
+    k.ctx.loop.renderOnce(0.1);
+    return { guide: { x: g.x, z: g.z }, spot, waiting: k.walk!.walker('imhoff')!.waiting, lead: k.quests!.lead() };
+  }, { points: fuehrung.points, stop: { x: quelleStop.x, z: quelleStop.z } });
+  console.log(`[tour] stray lead: ${JSON.stringify(strayAt)}`);
+  // the objective sits on the route at the group, not on the Quelle stop
+  expect(strayAt.waiting).toBe(true);
+  expect(strayAt.lead?.label).toContain('hinauf zur Karlsbergquelle');
+  expect(Math.hypot(strayAt.lead!.x! - strayAt.guide.x, strayAt.lead!.z! - strayAt.guide.z)).toBeLessThan(1.5);
+  expect(Math.hypot(strayAt.lead!.x! - quelleStop.x, strayAt.lead!.z! - quelleStop.z)).toBeGreaterThan(20);
   for (let i = 0; i < 20 && !(await page.evaluate(() => window.kq!.walk!.find().called)); i++) await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
   const stray = await page.evaluate(() => ({ find: window.kq!.walk!.find(), walker: window.kq!.walk!.walker('imhoff') }));
   console.log(`[tour] stray: ${JSON.stringify(stray)}`);
@@ -577,22 +697,51 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(back.era).toBe('today');
   const strayS = (await time(page)) - tStray0;
   await follow(page, 't15', 240);
+  // TASK-087: the spring stands where the group stops, on the right of the path they came up; the
+  // guide waits before it (never on the slope behind the wall) and the way to the trough is free
+  const spring = await page.evaluate(() => {
+    const k = window.kq!;
+    k.step(120);
+    const guide = k.walk!.list().find((n) => n.npc === 'imhoff')!;
+    const people = k.walk!.list().filter((n) => n.npc !== 'imhoff').map((n) => [n.x, n.z] as [number, number]);
+    return { sets: k.scenery!.built(), water: k.quelle!.info(), guide: [guide.x, guide.z] as [number, number], people };
+  });
+  expect(spring.sets).toContain('karlsbergquelle');
+  expect(spring.water).toMatchObject({ built: 'today', visible: true, water: { look: 'today' } });
+  expect(rightOfTourPath(spring.water.water!.x, spring.water.water!.z)).toBeGreaterThan(3);
+  expect(toLocal(...spring.guide)[1]).toBeGreaterThan(PIECES.edge.w);
+  expect(spring.people.length).toBeGreaterThanOrEqual(10);
+  for (const [px, pz] of spring.people) {
+    const [pu, pw] = toLocal(px, pz);
+    // nobody on the stonework or between the trail and the water
+    expect(pw > PIECES.edge.w + 1 || Math.abs(pu) > PIECES.wall.u1 + 1, `${px.toFixed(1)}/${pz.toFixed(1)}`).toBe(true);
+  }
   await viewGroup(page, 8);
   await shot(page, '10-quelle-station4');
   await follow(page, 't16', 90);
   expect(await shown(page, 'imhoff.t.station4')).toEqual(['imhoff.t.station4', 'imhoff.t.station4a', 'imhoff.t.station4b', 'imhoff.t.station4c']);
   expect(await shown(page, 'imhoff.t.pause')).toEqual(['imhoff.t.pause']);
-  // Stay on the forecourt side, three metres from the water.
-  const [x, z] = toWorld(0.1, 4.15);
-  const yaw = -yawToWater(x, z, 'today') * 180 / Math.PI;
+  // TASK-081: beside the trough's low end, outside the walk-in zone, with the back to the water.
+  // Nothing is asked of the view: once the glint shows, E „Untersuchen“ is there and finds it.
+  const [x, z] = toWorld(1.9, 2.6);
+  const yaw = -yawToWater(x, z, 'today') * 180 / Math.PI + 180;
   await page.evaluate(({ x, z, yaw }) => {
     const k = window.kq!;
     k.teleport(x, z, yaw, -10);
     k.step(60);
   }, { x, z, yaw });
-  expect(await page.evaluate(() => window.kq!.quelle!.info().prompt)).toBe(false);
-  for (let i = 0; i < 40 && (await beat(page)) !== 't17'; i++) await page.evaluate(() => window.kq!.step(60));
+  expect(await page.evaluate(() => window.kq!.quelle!.info())).toMatchObject({ prompt: false, find: false });
+  for (let i = 0; i < 14 && !(await page.evaluate(() => window.kq!.quelle!.info().find)); i++) await page.evaluate(() => window.kq!.step(60));
+  expect(await page.evaluate(() => window.kq!.ctx.ui.hud.promptShown())).toEqual({ key: 'E', text: 'Untersuchen', owner: 'quelle' });
+  await page.evaluate(() => window.kq!.step(180));
+  expect(await beat(page)).toBe('t16');
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.press('KeyE', 2);
+    k.step(30);
+  });
   expect(await beat(page)).toBe('t17');
+  expect(await page.evaluate(() => window.kq!.quelle!.info().find)).toBe(false);
   await captionShown(page, '[Messing klirrt auf Stein]');
   await expect(page.getByTestId('objective')).toContainText('Laub zuhören');
   const laubIntro = ['laub.t.intro', 'player.q.laub', 'laub.t.intro.b', 'laub.t.quelle', 'laub.t.trog'];
@@ -607,6 +756,12 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     };
   }, laubIntro);
   expect(entrySave).toEqual({ beat: 't17', spoken: [], unlocked: false, loaded: true });
+  // the touch does ask for the view: turn round to the water (after the reload, before the autosave)
+  await page.evaluate(({ x, z, yaw }) => {
+    const k = window.kq!;
+    k.teleport(x, z, yaw, -10);
+    k.step(2);
+  }, { x, z, yaw: yaw - 180 });
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt)).toBe(false);
   const uphill = await page.evaluate(() => {
     const k = window.kq!;
@@ -663,12 +818,32 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(await page.evaluate(() => window.kq!.walk!.stats().visible)).toBe(0);
   expect(await page.evaluate(() => window.kq!.animals!.stats().visible)).toBe(0);
   await shot(page, '12-1789');
-  // a look round in 1789, then the hand-over into chapter 1 (no „Fortsetzung folgt“)
-  for (let i = 0; i < 80 && (await page.evaluate(() => window.kq!.story!.state().chapter)) === 'tour'; i++) await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
+  // the arrival lines in 1789, then the hand-over into chapter 1 right there: no fade, no way
+  // back to the present, no „Fortsetzung folgt“
+  const fades = await page.evaluate(() => {
+    const k = window.kq!;
+    let black = false;
+    for (let i = 0; i < 80 && k.story!.state().chapter === 'tour'; i++) {
+      k.story!.finishTyping();
+      for (let j = 0; j < 6; j++) {
+        k.step(10);
+        if (document.querySelector<HTMLElement>('[data-testid="story-fade"]')?.dataset['to'] === '1') black = true;
+        if (k.story!.state().era !== '1789') return { back: true, black };
+      }
+    }
+    k.step(2);
+    return { back: false, black };
+  });
+  expect(fades, 'after the touch: no fade to black, no return to the present').toEqual({ back: false, black: false });
   const s1 = await page.evaluate(() => window.kq!.story!.state());
   expect(s1.completed).toContain('tour');
   expect(s1.chapter).toBe('k1');
   expect(s1.beat).toBe('k1_0');
+  expect(s1.era).toBe('1789');
+  await expect(page.getByTestId('story-card')).toContainText('Kapitel 2 · Sommer 1789');
+  // the chapter card stands alone: no quest banner on it
+  expect(await page.evaluate(() => window.kq!.quests!.state().quests['q.k1.kleider']?.state ?? 'hidden')).toBe('hidden');
+  expect(await page.evaluate(() => window.kq!.quelle!.info().prompt), 'no second touch').toBe(false);
   expect(await page.evaluate(() => window.kq!.walk!.stats().bodies)).toBe(0);
   await expectHandover(page);
   // the deer photo is a tour-only extra on top

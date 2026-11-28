@@ -3,7 +3,7 @@ import { AssetLoader } from './assets/loader';
 import { AudioManager } from './audio/audio';
 import { loadBundledContent } from './content/db';
 import type { EraController, GameContext, PauseController } from './core/context';
-import { separateFromCrowd, type TourCrowd } from './world/crowd';
+import { slideThroughCrowd, type CrowdCircle, type TourCrowd } from './world/crowd';
 import { ERA_INFO, type Era, isEra } from './core/era';
 import { EventBus } from './core/events';
 import { FixedStepLoop, frameCap, renderRate } from './core/loop';
@@ -31,6 +31,7 @@ import { SYSTEM_LOADERS } from './systems';
 import { actionLabel } from './ui/actionLabel';
 import type { BootLoader, LoadingRequest } from './ui/loader';
 import { openLicences, openPause, setAssetLicences } from './ui/menus';
+import { blockPromptsDuringScenes } from './ui/promptBlocks';
 import { openNews } from './ui/news';
 import { createPlayDismissal } from './ui/playDismissal';
 import { TitleScreen } from './ui/title';
@@ -38,6 +39,7 @@ import { TouchControls } from './ui/touch';
 import { SKILL_IDS, skillsForLevel } from './systems/combat/rules';
 import { CameraTakeover, OverrideSlot } from './systems/cinematic/takeover';
 import { endingTitleActions } from './systems/story/title/actions';
+import { kapitelJump, startAtChapter } from './systems/story/devstart';
 import { mobileLevel } from './render/mobileDefaults';
 import { UI } from './ui/ui';
 import { atmosphere } from './world/atmosphere';
@@ -217,6 +219,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   const tourCrowd: TourCrowd = {};
   // Reused every fixed step: the player reads x / z straight away.
   const crowdBody = { x: 0, y: 0, z: 0, radius: 0 };
+  const crowdAll: CrowdCircle[] = [];
+  const crowdWalls = (x: number, z: number, r: number) => world.collider.resolve(x, z, r);
   const player = new Player(
     {
       heightAt: (x, z) => world.heightAt(x, z),
@@ -229,8 +233,12 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
         body.radius = radius;
         const visitors = tourCrowd.visitors?.();
         const dogs = tourCrowd.dogs?.();
-        if (visitors?.length) separateFromCrowd(body, visitors, from);
-        if (dogs?.length) separateFromCrowd(body, dogs, from);
+        const all = crowdAll;
+        all.length = 0;
+        if (visitors) for (const v of visitors) all.push(v);
+        if (dogs) for (const d of dogs) all.push(d);
+        // collide and slide round people and dogs; walls refuse a slide that squeezes past a person
+        if (all.length) slideThroughCrowd(body, all, from, crowdWalls);
         return body;
       },
       bounds: () => world.bounds(),
@@ -267,6 +275,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     flying: () => player.flying,
     measuring: () => state.state.flags['tools.measuring'] === true,
     stance: () => player.stance,
+    nuts: () => state.state.systems.progression?.inventory?.['item.kastanie'] ?? 0,
     skillUnlocked: (n) => skillsForLevel(state.state.systems.progression?.level ?? 1).includes(SKILL_IDS[n - 1]!),
   });
   const syncFlyPrompt = () => {
@@ -448,7 +457,9 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     // the HUD calm counts real play time (frames), so a fight's linger also ends in ?manual
     if (!pause.paused) ui.hud.tickCalm(frameDt);
     ui.cards.tick(frameDt);
-    world.frame(camera, frameDt, loop.time + titleTime);
+    // over the shoulder the lens circles the character: the world takes the haze under the trees
+    // from where they stand, so a turn on the spot does not change it
+    world.frame(camera, frameDt, loop.time + titleTime, player.thirdPerson && cameraOverride.fn === null ? player.renderPos : null);
     audio.updateListener(camera);
     ui.hud.setHeading(((-player.yaw * 180) / Math.PI + 360) % 360);
   }
@@ -552,13 +563,13 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   events.on('ui:toast', ({ text, ms }) => ui.toast(t(text), ms));
   // the character's short reactions (third person)
   events.on('player:damaged', () => avatar.react('hit'));
+  events.on('forage:throw', () => avatar.react('throw'));
   for (const ev of ['clue:found', 'item:pickup', 'measure:done', 'quelle:dip'] as const) events.on(ev, () => avatar.react('interact'));
   // the character's costume (the story's court disguise) and lantern tint (src/player/avatar.ts)
   events.on('player:costume', ({ costume }) => avatar.setCostume(costume));
   events.on('player:lantern-tint', ({ hex }) => avatar.setLanternTint(hex));
   // The shift already covers its own wait. Only offer a loader for prefetch that outlasts it.
-  events.on('cinematic:start', () => ui.hud.blockPrompts('cinematic', true));
-  events.on('cinematic:end', () => ui.hud.blockPrompts('cinematic', false));
+  blockPromptsDuringScenes(events, ui.hud);
   let shifting = false;
   let eraLoad: { feedback?: LoadingRequest } | undefined;
   const showEraLoad = () => {
@@ -652,8 +663,10 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     const self = input.takeSelfRelease();
     const locked = input.locked;
     playDismissal.pointerLockChanged(locked, self, started && modalOpen === 0, !debug);
-    // The epilogue may have requested pointer lock just before the credits appeared.
-    if (locked && !allowCreditsLock && state.state.systems.party?.credits === 'playing') input.releaseLock();
+    // A lock that lands after the game let go of the mouse goes at once: closing the pause menu or
+    // the ending chooser asks for it, and „Zum Titelbild“ or the staged ending follows in the same
+    // click. The epilogue may also have requested it just before the credits appeared.
+    if (!input.dropUnwantedLock() && locked && !allowCreditsLock && state.state.systems.party?.credits === 'playing') input.releaseLock();
     ui.hud.showClickToPlay(started && !input.locked && modalOpen === 0);
   });
   // Optional dismissal keys must reach gameplay, text entry or the focused control when in use.
@@ -784,15 +797,15 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     ready: () => Promise.all([palaceReady, surfaceReady]),
   });
 
-  // Playtesting a later chapter: ?kapitel=2|3|4 turns a NEW game into a start at that chapter,
+  // Playtesting a later chapter: ?kapitel=2|3|4|5 turns a NEW game into a start at that chapter,
   // with what the earlier chapters would have left behind (survey skills, a fitting level).
-  const kapitel = Number(params.get('kapitel'));
-  if (kapitel >= 2 && kapitel <= 4) {
+  const kapitel = kapitelJump(params);
+  if (kapitel !== null) {
     const offStart = ctx.events.on('game:start', ({ resumed }) => {
       offStart();
       if (resumed) return;
       // after the story system's own game:start handler has started the prologue
-      setTimeout(() => startAtChapter(kapitel), 0);
+      setTimeout(() => startAtChapter(window.kq, kapitel), 0);
     });
   }
   window.kq!.camera = {
@@ -851,17 +864,4 @@ export function startPlay({ events, ui, input }: Pick<GameContext, 'events' | 'u
   // A resume handler can restore a modal synchronously while pointer lock is granted asynchronously.
   events.emit('game:start', { resumed });
   if (ui.modals.count === 0) input.requestLock();
-}
-
-/** `?kapitel=N`: jump a freshly started game to chapter N (see boot). */
-function startAtChapter(n: number): void {
-  const k = window.kq;
-  if (!k?.story || !k.skills || !k.progression || !k.quests) return;
-  const skills: [string, number][] = [['relief', 2], ['kartograf', 2]];
-  if (n >= 2) skills.push(['baumeister', 1], ['spurenleser', 1]);
-  for (const [id, tier] of skills) k.skills.grant(id, tier, true);
-  k.progression.level(n * 2 + 1);
-  const earlier = new RegExp(`^q\\.(p|${Array.from({ length: n - 1 }, (_, i) => `k${i + 1}`).join('|')})\\.`);
-  for (const id of k.quests.ids()) if (earlier.test(id) && k.quests.state().quests[id]?.state !== 'done') k.quests.reset(id);
-  k.story.goto(`k${n}`, `k${n}_0`);
 }

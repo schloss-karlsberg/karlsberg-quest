@@ -1,4 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
+import { ciScale, desktopViewport, isCI } from './helpers/ci';
 import { warnIfShared } from '../scripts/dev/heavy-env.mjs';
 import { trackErrors } from './helpers/common';
 import { observeRenderFrames } from './helpers/render-pacing';
@@ -29,11 +30,16 @@ async function boot(page: Page, query: string): Promise<void> {
   await page.waitForFunction(() => window.kq?.pilot !== undefined && !!(window as unknown as { __kqReady?: Record<string, number> }).__kqReady?.ready, null, { timeout: 120_000 });
 }
 
+const timingCheck = isCI ? {
+  annotation: { type: 'skip', description: 'Wall-clock render pacing measurements require a quiet local machine.' },
+} : {};
+
 test.describe('render pacing', () => {
-  test.describe.configure({ timeout: 300_000 });
+  test.use({ viewport: desktopViewport });
+  test.describe.configure({ timeout: ciScale(300_000) });
   test.beforeAll(() => warnIfShared('framerate.spec.ts')); // frame rates need heavy.sh --exclusive
 
-  test('pause menu: at most 15 fps, and with ?idle its frame is held', async ({ page }) => {
+  test('pause menu: at most 15 fps, and with ?idle its frame is held', timingCheck, async ({ page }) => {
     const errors = trackErrors(page);
     for (const idle of [false, true]) {
       await boot(page, `notitle${idle ? '&idle' : ''}`);
@@ -59,7 +65,7 @@ test.describe('render pacing', () => {
     expect(errors).toEqual([]);
   });
 
-  test('title: at most 30 fps', async ({ page }) => {
+  test('title: at most 30 fps', timingCheck, async ({ page }) => {
     const errors = trackErrors(page);
     await boot(page, 'idle');
     await expect(page.getByRole('button', { name: 'Neues Spiel', exact: true })).toBeEnabled();
@@ -67,7 +73,7 @@ test.describe('render pacing', () => {
     expect(errors).toEqual([]);
   });
 
-  test('bullet time with ?idle: frames only on request; step, pilot and screenshotReady still draw', async ({ page }) => {
+  test('bullet time with ?idle: frames only on request; step, pilot and screenshotReady still draw', timingCheck, async ({ page }) => {
     const errors = trackErrors(page);
     await boot(page, 'notitle&manual&idle');
     expect(await page.evaluate(() => window.kq!.ctx.loop.pace())).toBe(0);
@@ -134,7 +140,7 @@ test.describe('render pacing', () => {
     expect(errors).toEqual([]);
   });
 
-  test('without ?idle (e2e default) bullet time keeps paced rendering', async ({ page }) => {
+  test('without ?idle (e2e default) bullet time keeps paced rendering', timingCheck, async ({ page }) => {
     await boot(page, 'notitle&manual');
     const policy = await page.evaluate(() => {
       const { loop } = window.kq!.ctx;
@@ -146,7 +152,12 @@ test.describe('render pacing', () => {
 
   test('settings: Bildrate 30 / 60 / unbegrenzt (default 60) and Energiesparen persist and act', async ({ page }) => {
     const errors = trackErrors(page);
-    await boot(page, 'notitle&manual&q=high');
+    // `idle`: hold the frame in Pause and bullet time, as a player's browser does (boot.ts holds it
+    // unless navigator.webdriver). Without it the paused page keeps drawing Hoch at 1280×720; on
+    // CI's software renderer that took 7–13 min before the reload and 100–140 s for the reload
+    // itself, so the test ran into its 15 min limit in 3 of 8 runs (TASK-101). Nothing here needs a
+    // fresh frame: the checks read settings, the pixel ratio and the water flag.
+    await boot(page, 'notitle&manual&idle&q=high');
     await page.keyboard.press('Escape');
     await page.getByTestId('pause-settings').click();
     await page.getByTestId('set-nav-graphics').click();
@@ -171,8 +182,9 @@ test.describe('render pacing', () => {
     expect(await page.evaluate(() => window.kq!.ctx.world.water.reflections)).toBe(true);
     // a new session reads the saved cap back
     await fps.getByLabel('30').check();
-    await page.reload();
-    await page.waitForFunction(() => window.kq?.ctx !== undefined, null, { timeout: 120_000 });
+    // bounded, so a slow reload fails in minutes with its own message instead of at the test limit
+    await page.reload({ timeout: ciScale(60_000) });
+    await page.waitForFunction(() => window.kq?.ctx !== undefined, null, { timeout: ciScale(60_000) });
     expect(await page.evaluate(() => ({ cap: window.kq!.ctx.settings.state.fpsCap, q: window.kq!.ctx.quality.capFps }))).toEqual({ cap: 30, q: 30 });
     expect(errors).toEqual([]);
   });

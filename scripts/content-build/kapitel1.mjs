@@ -19,6 +19,8 @@ export const DISGUISE = {
   bleiche: [1001.5, -876.5],
   liese: [1004.85, -870.3],
   coatReach: [1001.08, -880.9],
+  // Kaspar's coat on line B (COAT_XZ in src/systems/bleiche/layout.ts): where the marker points
+  coat: [1001.9, -880.4],
   // the Mahnbriefe blown out of Liese's linen (the favour): on the meadow north of the green, 21 m
   // from her (her talk bubble must not touch the fight, quests validator ≥ 19.4 m)
   zettel: [998, -890],
@@ -43,6 +45,8 @@ const clues = [
   // the disguise opening (k1_0b): the coat, the paper, the letter
   clue('clue.k1.rock', {
     title: 'Kaspars Rock', kind: 'object', at: DZ.coatReach, r: 1.4, era: E, chapter: ch, fiction: true,
+    // „Rock nehmen“, and only while Liese has not caught you at her lines (story k1_0b sets `k1.rock.frei`)
+    prompt: 'Rock nehmen', req: { flags: ['k1.rock.frei'] },
     text: 'Auf der hinteren Leine, zwischen Laken und Hemden, hängt ein dunkelblauer Rock mit Messingknöpfen, an den Ärmeln etwas zu lang. Liese schaut zum Weg. Hinter der zweiten Leine sieht sie dich nicht. (Fiktion: Liese, Kaspar und sein Rock sind erfunden.)',
     facts: ['cx.46'],
   }),
@@ -330,7 +334,6 @@ const dialogue = [
   say('gardist.k1.01', 'gardist', 'Nicht stehen bleiben. Hier wird nicht gestanden, hier wird gewacht.', talk('gardist', 'greet'), { once: false }),
   say('lakai.k1.01', 'lakai', 'Ich trag nur. Fragen Sie wen, der was weiß.', talk('lakai', 'greet'), { once: false }),
   // Laub
-  say('laub.k1.morgen.quelle', 'laub', 'Sie sind vor Sonnenaufgang los. Ich habe Sie nicht aufgehalten. Der Tropfen von gestern ist über Nacht in der Bussole eingetrocknet, die Nadel zeigt aufs Wasser, nicht auf den Ehrenhof. Ein zweites Mal also. Sie wissen, wie es geht.', beat('1.0'), { once: true }),
   // the disguise opening (k1_0b / k1_0c): spoken by the story (inline say actions with these ids)
   say('laub.k1.brunnenstube', 'laub', 'Sommer 1789. Kies, Hunde, irgendwo eine Geige. Und mittendrin Sie. In Orange.', beat('1.0b'), { once: true }),
   say('laub.k1.fremde', 'laub', 'Der Herzog lässt keine Fremden auf den Berg. Hundert Gardisten an den Türen, schreibt man. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat. Unten an der Bleiche hängt Wäsche.', beat('1.0b'), { once: true, src: [P('Einl. S. XXXIII (Stollreither: 100 Gardisten)')] }),
@@ -365,8 +368,6 @@ const dialogue = [
   say('laub.k1.nach_rondell', 'laub', 'Mannlich war schon am Fuß des Berges, als es geschah. Er hat das Licht gesehen und es schön gefunden. So steht es bei ihm. Das ist das Schlimmste daran.', beat('1.11-nach'), { once: true, src: [P('S. 391')] }),
   say('laub.k1.ende', 'laub', 'Februar dreiundneunzig. Da rennt einer durch die Nacht. Und hinter ihm bläst jemand zur Jagd.', beat('1.14'), { once: true }),
   // Marlene
-  // spoken by the story at the spring (k1_0, inline say actions with these ids; the '1.x' beat triggers never fire, as for laub.k1.start)
-  say('marlene.k1.morgen.quelle', 'marlene', 'Morgen, {Name}! Du bist ja schon weg. Die Brötchen liegen auf der Stufe. Ich ess deins, wenn du nicht bald zurück bist.', beat('1.0'), { once: true }),
   say('marlene.k1.abend', 'marlene', 'Du hast ja nasse Füße. Im November. Vom Weiher? Erzähl’s mir morgen.', beat('B-zurueck'), { once: true }),
   // Echos mit Mannlich-Zitaten
   ...seq(echo('clue.k1.mannlich'), [
@@ -464,17 +465,16 @@ const k1Quests = {
     {
       id: 'q.k1.ankunft', kind: 'main', era: E,
       title_de: 'Zu Fuß, außer einem',
-      summary_de: 'Die Bussole ist über Nacht trocken geworden. Ein neuer Tropfen aus der Karlsbergquelle bringt dich in den Sommer 1789. Von dort gehst du zum Hof wie alle anderen: zu Fuß, am Gitter vorbei, an dem eine Wache sehr genau weiß, wer fahren darf.',
+      summary_de: 'Ein Tropfen aus der Karlsbergquelle hat dich in den Sommer 1789 gebracht. Zum Hof gehst du wie alle anderen: zu Fuß, am Gitter vorbei, an dem eine Wache sehr genau weiß, wer fahren darf.',
       giver: { voice: 'laub' }, turnin: 'auto',
-      offer: [ln('laub', 'Erst die Quelle, dann gehen wir hinein. Zu Fuß, wie alle. Am Gitter steht eine Wache, die sehr genau weiß, wer fahren darf und wer nicht.')],
+      offer: [ln('laub', 'Wir gehen hinein. Zu Fuß, wie alle. Am Gitter steht eine Wache, die sehr genau weiß, wer fahren darf und wer nicht.')],
       turnin_lines: [ln('laub', 'Merken Sie sich die Wache. Die schreibt Sie auf, wenn Sie rennen.')],
       history: [ln('laub', 'Nur der Herzog durfte zum Schloss hinauffahren. Alle anderen gingen zu Fuß, und Singen war verboten. Ein Zeitgenosse fand die ganze Gegend „wie betäubt“.', { fact: 'cx.11', src: [src('RLS', 'P')] })],
       objectives: [
-        // the chapter opens at the Karlsbergquelle (story k1_0 → k1_0b → k1_1): touch, then walk up in 1789.
-        // `wechsel` keeps its id (saves and tests count it), only its text and place changed
-        { id: 'quelle', type: 'event', event: 'quelle:touch', text_de: 'An der Quelle: das Wasser berühren',
-          hint_de: 'Die Karlsbergquelle liegt im Hang westlich der Orangerie. Vor den Holztrog stellen, zum Wasser schauen und E drücken.' },
-        { id: 'wechsel', type: 'reach', after: ['quelle'], text_de: 'Hinauf zum Ehrenhof, zu Fuß', where: place(1200, -1116, 14) },
+        // the chapter opens in 1789 at the Karlsbergquelle, where the tour's touch brought the player
+        // (story k1_0 → k1_0b → k1_1): walk up. The old `quelle` objective (a second touch) is gone;
+        // `wechsel` keeps its id (saves and tests count it)
+        { id: 'wechsel', type: 'reach', text_de: 'Hinauf zum Ehrenhof, zu Fuß', where: place(1200, -1116, 14) },
         { id: 'wache', type: 'examine', clue: 'clue.k1.wache', text_de: 'Am Gitter: der Wache zuhören' },
         { id: 'fluegel', type: 'examine', clue: 'clue.k1.fluegel', text_de: 'Die beiden Flügel ansehen' },
       ],
@@ -491,8 +491,8 @@ const k1Quests = {
       history: [ln('laub', 'Fußnote: Wie man sich bei Hof zu kleiden hatte und wie die Wache am Gitter prüfte, steht nirgends. Liese, Kaspar und sein Rock sind erfunden. Die Wäsche, die irgendwer für den Hof gebleicht hat, nicht.', { fact: 'cx.46' })],
       objectives: [
         // set by the story (k1_0b): the coat taken from the line (clue.k1.rock) or Liese's favour done
-        { id: 'rock', type: 'manual', text_de: 'Ein Rock, der nicht leuchtet: Kaspars Rock auf Lieses Bleiche', where: place(...DZ.bleiche, 12),
-          hint_de: 'Die Bleiche liegt unten am Bach, westlich der Quelle. Hinter der zweiten Leine stehen und E drücken, solange Liese zum Weg schaut. Oder mit ihr reden.' },
+        { id: 'rock', type: 'manual', text_de: 'Ein Rock, der nicht leuchtet: Kaspars Rock auf Lieses Bleiche', where: place(...DZ.coat, 6),
+          hint_de: 'Die Bleiche liegt unten am Bach, westlich der Quelle. Der Rock hängt auf der hinteren Leine. Geduckt oder außen herum hinter die Leine, dort E. Wer aufrecht zwischen die Leinen läuft, den sieht Liese. Oder mit ihr reden.' },
         { id: 'bitte', type: 'talk', npc: 'liese', topic: 'rock', optional: true, noMarker: true, text_de: 'Oder: Liese nach dem Rock fragen' },
         {
           id: 'zettel', type: 'kill', enemy: 'mahnbrief', count: 3, optional: true, after: ['bitte'],

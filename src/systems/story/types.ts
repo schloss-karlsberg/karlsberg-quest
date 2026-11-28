@@ -329,6 +329,10 @@ export interface ToastAction extends ActionBase {
   do: 'toast';
   text: string;
   ms?: number;
+  /** Replace {key} with the current keyboard binding or touch button. */
+  action?: InputAction;
+  /** Set when the toast becomes visible. */
+  onceFlag?: string;
 }
 export interface TeleportAction extends ActionBase {
   do: 'teleport';
@@ -434,7 +438,7 @@ export interface ChoiceAction extends ActionBase {
   /** Small handwritten note under the prompt. */
   note?: string;
 }
-/** Place / remove a ghostly NPC (npc system). The tour's walk ops are `NpcWalkAction`. */
+/** Place / remove an NPC (npc system). The tour's walk ops are `NpcWalkAction`. */
 export interface NpcAction extends ActionBase {
   do: 'npc';
   op: 'spawn' | 'despawn';
@@ -447,8 +451,10 @@ export interface NpcAction extends ActionBase {
   chapter?: string;
   topics?: string[];
   mood?: 'warm' | 'eerie' | 'neutral';
-  /** 'kneel': down on one knee by something on the ground (npc system). */
+  /** 'kneel': down on one knee by something on the ground (npc system; needs `look: 'ghost'`). */
   pose?: 'kneel';
+  /** 'ghost': a translucent apparition instead of a solid, living person (the default). */
+  look?: 'ghost' | 'solid';
   /**
    * A walkable palace room (catalogue id 'B01.2.og-festsaal' or full id): x/z default to its
    * centre and the ghost stands on that room's storey (upper floors too).
@@ -751,6 +757,14 @@ export interface StoryFile {
   start: string;
   /** Where the chapter starts (teleport + era) when chosen at the map table. */
   checkpoint?: Checkpoint;
+  /**
+   * The chapter goes on where the one before it ended: when the story runs into it (its
+   * predecessor's last beat done) the checkpoint is not applied, so the player keeps their era and
+   * place. A replay or a jump still starts at the checkpoint. „Der Hof“ begins in 1789 where the
+   * tour's touch of the spring left the player, who may have walked on during Laub's lines; chosen
+   * from the chapter list it starts at the spring in the present, with Q as the way back.
+   */
+  continues?: boolean;
   /**
    * Where a caught player comes to when no beat names a `wake` (default: the checkpoint). Home at
    * the Quelle for a chapter that starts somewhere else.

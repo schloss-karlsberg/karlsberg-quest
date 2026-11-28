@@ -5,13 +5,12 @@ state machine of **beats**; `pnpm validate` and `tests/story.test.ts` check ever
 (schema: `src/systems/story/types.ts`, validator: `src/systems/story/validate.ts`).
 The [story bible](../bible/00-overview.md) holds the writing and design notes, including the
 [guided tour](../bible/01-prolog.md) and [party endings](../bible/06-enden.md). The story files
-and their generators define the shipped beats and dialogue. For Chapter 4, edit the beat and quest
-JSON directly; `scripts/content-build/kapitel4.mjs` generates the K4 clue and dialogue pack, not those
-files. Placeholders carry `"placeholder": true`.
+define the shipped beats. Edit beat JSON directly. Edit generated chapter packs and K1/K2 quests
+in `scripts/content-build/`, then run `node scripts/content-build/build.mjs`. Placeholders carry `"placeholder": true`.
 
 ```jsonc
 {
-  "chapter": "tour", "order": -1, "title_de": "Die Führung", "sub_de": "Prolog · …",
+  "chapter": "tour", "order": -1, "title_de": "Die Führung", "sub_de": "Kapitel 1 · …",
   "start": "t1", "next": "k1",                // next chapter starts when the last beat completes
   "checkpoint": { "x": 529, "z": -777, "yaw": 215, "era": "today" }, // chapter start / after being caught
   "on": [ /* chapter-wide reactions */ ],
@@ -27,6 +26,23 @@ files. Placeholders carry `"placeholder": true`.
   ]
 }
 ```
+
+## Chapter ids and the numbers on the cards
+
+The player sees five numbered chapters. The ids in files, saves, quests, clues and voice clips are
+one behind, because the tour used to be a prologue. Renaming them would touch every save.
+
+| id | file | card (`title_de` / `sub_de`) |
+| --- | --- | --- |
+| `tour` | `00-tour.story.json` | Die Führung / Kapitel 1 · heute, ein Novembernachmittag |
+| `k1` | `01-kapitel-1.story.json` | Der Hof / Kapitel 2 · Sommer 1789 |
+| `k2` | `02-kapitel-2.story.json` | Die Flucht / Kapitel 3 · Nacht vom 9. auf den 10. Februar 1793 |
+| `k3` | `03-kapitel-3.story.json` | Die Nacht / Kapitel 4 · Sonntag, 28. Juli 1793 |
+| `k4` | `04-kapitel-4.story.json` | Der Steinbruch / Kapitel 5 · 1796 → 1840 → heute |
+| `enden` | `05-enden.story.json` | Was das Feuer nicht fraß / heute · Morgengrauen |
+
+In docs and code comments "K1" … "K4" usually mean the ids. The testing aid `?kapitel=2…5`
+uses the displayed chapter numbers.
 
 ## Static progression checks
 
@@ -63,6 +79,7 @@ The small authoring fixtures and the campaign regression run in
 | `chapter`, `order`, `title_de`, `sub_de?` | id, play order, title card (5.5 s; the opening beat's `enter` timeline starts counting once it has faded, so its sounds, lines, objectives and quest offers keep their relative timing and need no extra `delay`, and its `timer` / `chapterTimer` conditions count from that moment too; only silent setup at time 0 — look, flag, npc, item, anchor, threat, shift, skill, teleport … — runs under the card; lines from other sources wait for it too) |
 | `start`, `next?`, `unlocks?` | first beat; chapter that follows; chapters unlocked at the map table |
 | `era?`, `checkpoint? {x,z,yaw?,era?}` | chapter era; start position (also where being caught returns to) |
+| `continues?` | `true`: when the story runs into the chapter from the one before, the checkpoint is not applied and the player keeps their era and place. A replay or a jump still starts at the checkpoint. „Der Hof“ goes on in 1789 where the tour's touch of the spring left the player |
 | `placeholder?` | skeleton chapter (title card says so) |
 | `test?` | test chapter (`99-test.story.json`): validated, but loaded only with `?storytest` |
 | `dev?` | dev chapter: loaded only with the URL switch of that name, and a new game then starts in it |
@@ -72,6 +89,17 @@ The small authoring fixtures and the campaign regression run in
 
 Starting or replaying a chapter resets reaction cooldowns and rising-edge state.
 
+**One journey.** The tour's `t17` ends on `quelle:touch`; `t18` shifts to 1789 (`onResume`, so a
+Continue from its autosave finishes the jump), plays the arrival lines and hands over. „Der Hof“
+`continues`: `k1_0` sets the chapter up under the card (all its people stand at once), its
+`k1_0.damals` reaction lets Laub say where you are and what is needed once the card has faded, then
+`k1_0b` follows with the quests, so nothing is offered on the chapter card.
+Started from the chapter list, `k1_0` runs in the present and its `k1_0.heute` reaction makes the
+spring the Q anchor and `k1.karte` holds the beat until its chapter card clears. The spring's
+„Wasser berühren“ is offered in `t17`. During the day in „Der Hof“, the story clears any old oil
+meter and the scripted return happens after the Zwinger. The night in the Karlslust uses the
+lantern timer. Voluntary returns and wake places still work.
+
 **Wake places.** `wake {x, z, yaw?, era: "today", text?}` on a beat: being caught or an empty
 meter while it runs brings you to the present *there* (the resumed beat's `wake` wins, else the
 running beat's, else the chapter `checkpoint`), and `text` replaces the default "Du wachst an der Quelle auf". Chapters 1 and 2 wake you at the anchor of the part you were in (Ehrenhof, Tschifflik
@@ -80,11 +108,16 @@ terrace, Parkzaun) so Q takes you straight back.
 **Beat scope.** Delayed actions belong to the beat that ran them (`exit` actions to the next beat;
 chapter reactions to none). When a new beat begins, the old beat's delayed presentation
 (`say/toast/sound/card/prompt/echo/choice`) is dropped and its delayed state changes run at once;
-waiting dialogue lines of the old beat get 6 s to start (barks are dropped).
-So a line the player must hear goes early in a reaction (short delays) or into the beat's
-`exit` (lines already said stay silent, see k4_9). A beat that completes on a clue its own script
-grants: put a `say` of the clue's triggered line right after the `grant` — it stays silent (the
-clue already said it) but reserves its reading time, so the next grant does not cut it off (k4_14).
+waiting dialogue lines of the old beat get 3 s to start (barks are dropped). Pack dialogue queued
+by the event that satisfies the beat's completion keeps its place through retirement and natural
+chapter handoffs. An active completing reaction can finish across the handoff. This covers event
+latches, clue discovery for `have.clue` and quest turn-in for `quest`. Silent events can complete the
+beat without protecting earlier dialogue. Queue limits, timeouts, place checks and presentation
+holds still apply. If the game is saved and reloaded in the few seconds while a completing
+reaction is still waiting to be shown, that line is not replayed.
+Put other lines the player needs to hear early in a reaction or into the beat's `exit`
+(lines already said stay silent, see k4_9). A scripted `grant` can be followed by a `say` of the
+clue's triggered line to reserve reading time before the next action (see the photo in k4_14).
 | `epilogue?` | fallback epilogue data (the endings pack's `epilog:line` lines win, see below) |
 
 **`sameEra` reactions.** On a chapter or beat reaction, `sameEra: true` drops the reaction's pending
@@ -150,7 +183,7 @@ except `say/shift/teleport/card/sound/toast/cue/chronik/ending/echo/grant`).
 | `look` | `time: day \| dawn \| dusk \| night, era?` | time of day (`dawn` = Morgengrauen: chapter 4's end, the endings): the present (home at the Karlsbergquelle) or, with `era`, that past era (e.g. 1789 dusk / night in the Karlslust; `day` restores the era's preset). Persisted, re-applied whenever that era is entered |
 | `cue`, `chronik`, `unlock`, `ending`, `autosave` | `cue {id, data?}` | `story:cue`, open the board, map table, endings. `cue menagerie:spawn` with `data {animal, x, z, id?, heading?, count?, era?}` places escaped animals. `menagerie:clear {id?, keepProgress?}` removes them and clears their partial flares by default. |
 | `choice` | `id, prompt, note?, options[], seconds?, fallback?, modal?` | see below |
-| `npc` | `op: spawn \| despawn, npc, x?, z?, room?, era?, yaw?, chapter?, topics?, mood?` | place / remove a ghost (`npc:spawn` / `npc:despawn`; x/z default to the player (on the player's storey), era to the current one, chapter to the running one; `room` = a palace room id: its centre and its storey, upstairs too; `npc: "*"` removes all) |
+| `npc` | `op: spawn \| despawn, npc, x?, z?, room?, era?, yaw?, chapter?, topics?, mood?, pose?, look?` | place / remove a person (`npc:spawn` / `npc:despawn`; drawn solid, `look: "ghost"` makes it a translucent apparition and is required for `pose: "kneel"`; x/z default to the player (on the player's storey), era to the current one, chapter to the running one; `room` = a palace room id: its centre and its storey, upstairs too; `npc: "*"` removes all) |
 | `meter` | `id, active, seconds?, label?, full?, text?, lossless?, still?, intensity?, center?, radius?` | see below |
 | `echo` | `id` | play a Chronik echo (`echo:play`) |
 | `memorial` | `id, active?, x?, z?, r?, era?, room?` | a memorial place: no barks there (`memorial:set`; `room` = catalogue id, full id or building) |
@@ -243,6 +276,10 @@ already arrived. Continue restores the free-play hint on completed endings with 
 `spurenleser` (1 horn meaning, 2 pack routes). Each raise shows the unlock card; Laub comments once
 `flag {set: {"story.laub": true}}` has been set. Measuring: `{event: 'measure:done', match: {building: 'KB-B06'}}`
 or `flag measured.KB-B06` (the measured distance). Chronik clue requirements use `skill: 'kartograf:3'`.
+
+Laub's eleven world tripods and their discovery triggers are present-only. For a goal in the past,
+author an objective with its own coordinates and era. Known survey points can still be map
+destinations.
 
 ## Hunt modes, snow tracks and the menagerie
 

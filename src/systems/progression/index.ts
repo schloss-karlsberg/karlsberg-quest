@@ -219,6 +219,11 @@ class Progression {
       if (got < want && !quiet) this.refuse(`Kein Platz mehr: ${this.name(item)} (${this.core.count(item)})`);
       this.changed('item');
     });
+    on('item:take', ({ item, count, receipt }) => {
+      const took = this.core.remove(item, count ?? 1);
+      if (receipt) receipt.amount = took;
+      if (took > 0) this.changed('take');
+    });
     on('item:pickup', ({ item, count, total, reason }) => {
       if (!this.core.quietNow) {
         const def = this.item(item);
@@ -313,6 +318,11 @@ class Progression {
     this.updateQuick();
     this.pages.refresh();
     if (this.started) this.ctx.save.autosave(`progression-${reason}`, force);
+  }
+
+  /** Redraw the XP bar from the slice without animation (debug level jumps). */
+  refreshXp(): void {
+    this.updateXp(false);
   }
 
   private updateXp(animate: boolean): void {
@@ -456,7 +466,7 @@ class Progression {
     const skillCard = !!document.querySelector('.kqk-card.kqk-in:not(.kqk-out):not(.kqk-held)');
     // on a landscape phone a caption shares the card's band: the card steps aside until it has gone (TASK-074)
     const captionCovered = ctx.input.touchMode && captionCoversCard(true, window.innerHeight, ctx.ui.hud?.captionLines ?? 0);
-    let hold = ctx.pause.paused || skillCard || captionCovered || ctx.ui.cards.held;
+    let hold = ctx.pause.paused || skillCard || captionCovered || ctx.ui.cards.cardHeld;
     // on touch a tap on the play surface sends the card off (CardDirector.dismissNotice); on a
     // desktop Escape keeps opening the pause menu
     const dismiss = ctx.input.touchMode ? () => this.cards.dismiss() : undefined;
@@ -483,7 +493,11 @@ export default defineSystem({
     hooks = {
       state: () => structuredClone(p.core.slice()),
       xp: (n, at) => ctx.events.emit('xp:grant', { amount: n, reason: 'debug', x: at?.x, z: at?.z }),
-      level: (n) => p.core.setLevel(n),
+      level: (n) => {
+        p.core.setLevel(n);
+        // setLevel grants no XP (no xp:gain): show the new level and XP at once (`?kapitel`, TASK-086)
+        p.refreshXp();
+      },
       grant: (item, n = 1, quiet) => ctx.events.emit('item:grant', { item, count: n, quiet }),
       equip: (item) => p.core.equip(item),
       use: (item) => p.quickUse(item),

@@ -28,9 +28,11 @@ const STORY_FLAGS = new Set([
   'flag.k2_tor', // ch. 2 choice at the gate: leuchten / dunkel
   'flag.k1_kleid', // ch. 1 Kaspar's coat: geliehen / genommen (story k1_0b)
   'disguise.coat', // ch. 1 the court coat (story k1_0b; the court system reads it)
+  'k1.rock.frei', // ch. 1 the coat can be taken: set by k1_0b, cleared while Liese has seen you at her lines
   'flag.k3_objekt', // ch. 3 rescued object: tuergriff / dukat / uhr / nichts
   'k2.wache_frei', // ch. 2 Wachhaus Irrlichter banned (story rule k2-wachfeuer-frei)
   'story.laub', // set when Laub first speaks at the spring (00-tour.story.json)
+  'tour.station1.ready', // the guide's car-park talk, set and cleared by tour beat t2 (00-tour.story.json)
   'quest.q.k1.lohn.soll', // quest mirror: Soll asked about Matthes (Hanne's 'Angewiesen' greeting)
 ]);
 /** Events from src/core/events.ts and src/systems/contracts.ts plus the custom events of the campaign. */

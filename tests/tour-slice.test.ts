@@ -265,10 +265,13 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.beat()).toBe('t18');
     expect(cleanups()).toHaveLength(0);
     expect(h.flags['quelle.call']).toBeUndefined();
-    // no „Fortsetzung folgt“: a look round in 1789, then the hand-over into chapter 1
+    // no „Fortsetzung folgt“ and no way back: the arrival in 1789, then the hand-over into chapter 1
     expect(h.sent.some((s) => s.kind === 'card')).toBe(false);
+    const arrival = h.sent.length;
     for (let i = 0; i < 80 && h.beat() === 't18'; i++) h.tick();
-    expect(h.said).toEqual(expect.arrayContaining(['player.q.wo', 'laub.t.1789']));
+    expect(h.said).toEqual(expect.arrayContaining(['player.q.wo', 'laub.t.1789', 'laub.t.seite']));
+    expect(h.sent.slice(arrival).some(({ a }) => a.do === 'fade' && a.to === 1)).toBe(false);
+    expect(h.era()).toBe('1789');
     expect(h.flags['combat.disabled']).toBeUndefined();
     expect(h.flags['tour.slice']).toBeUndefined();
     expect(h.flags['walk.find']).toBeUndefined();
@@ -279,17 +282,21 @@ describe('tour slice v0 (00-tour.story.json)', () => {
   });
 
   it('plays all three parking-lot greetings in order and can leave without an interaction or after a saved talk', () => {
-    const context = { era: 'today', flags: {}, chapter: 'tour', beat: 't2' } as const;
+    const context = { era: 'today', flags: { 'tour.station1.ready': true }, chapter: 'tour', beat: 't2' };
     const ids = ['imhoff.t.station1', 'imhoff.t.station1a', 'imhoff.t.station1b'];
     expect(answer(pack.dialogue, 'imhoff', 'tour', 'greet', context, new Set()).map((line) => line.id)).toEqual(ids);
     expect(answer(pack.dialogue, 'imhoff', 'tour', 'greet', context, new Set(ids))).toEqual([]);
+    // the car-park talk belongs to stop 1 (TASK-076): not before t2 is ready, not at the later stops
+    expect(answer(pack.dialogue, 'imhoff', 'tour', 'greet', { ...context, flags: {} }, new Set())).toEqual([]);
 
     const skipped = harness();
     skipped.engine.goto('tour', 't2');
     skipped.tick(59);
     expect(skipped.beat()).toBe('t2');
+    expect(skipped.flags['tour.station1.ready']).toBe(true);
     skipped.tick(1);
     expect(skipped.beat()).toBe('t3');
+    expect(skipped.flags['tour.station1.ready']).toBeFalsy();
 
     const resumed = harness();
     resumed.engine.goto('tour', 't2');

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
+import { ciScale, desktopViewport, isCI } from './helpers/ci';
 import { SCREENS, throughParty, trackErrors } from './helpers/common';
 import { K1_START, distTo, playK1 } from './helpers/k1';
 import { playK2 } from './helpers/k2';
@@ -36,7 +37,7 @@ import { expectHandover, throughTour } from './helpers/tour';
  * Screenshots: test-results/screens/campaign-*.png (each chapter's start, the reload, the ending).
  * CAMPAIGN_FASTSTEP=0 runs the same checks with ordinary manual drawing and voice playback.
  */
-test.describe.configure({ timeout: 4 * 3_600_000 });
+test.describe.configure({ timeout: ciScale(4 * 3_600_000) });
 const fastStep = process.env.CAMPAIGN_FASTSTEP !== '0';
 const clockParams = fastStep ? 'manual&faststep' : 'manual';
 
@@ -44,10 +45,10 @@ async function shot(page: Page, name: string): Promise<void> {
   // software WebGL on a loaded machine: a frame can stall; one retry, then go on
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      await page.setViewportSize({ width: 1280, height: 720 });
+      if (!isCI) await page.setViewportSize(desktopViewport);
       await page.evaluate(() => window.kq!.screenshotReady());
       await page.waitForTimeout(250);
-      await page.screenshot({ path: `${SCREENS}/campaign-${name}.png`, timeout: 150_000 });
+      await page.screenshot({ path: `${SCREENS}/campaign-${name}.png`, timeout: ciScale(150_000) });
       return;
     } catch (e) {
       if (attempt === 1) console.warn(`screenshot ${name} skipped: ${(e as Error).message.split('\n')[0]}`);
@@ -58,17 +59,18 @@ async function shot(page: Page, name: string): Promise<void> {
 const story = (page: Page) => page.evaluate(() => window.kq!.story!.state());
 
 /**
- * The chapter after `prev` has begun: completed list, first beat, at home (the Quelle) in the present,
+ * The chapter after `prev` has begun: completed list, first beat, at home (the Quelle) in the present
+ * (chapter 1: in 1789, where the tour's touch left the player),
  * standing, and nothing of the previous chapter still being said. (Quick: the chapter's own play
  * function checks its title card next, which fades after 5.5 s of real time; the picture is taken
  * by the chapter's 'start' hook.)
  */
-async function chapterStart(page: Page, prev: string, chapter: string, first: string): Promise<void> {
+async function chapterStart(page: Page, prev: string, chapter: string, first: string, era = 'today'): Promise<void> {
   const s = await story(page);
   expect(s.completed, `${prev} completed`).toContain(prev);
   expect(s.chapter).toBe(chapter);
   expect(s.beat, `${chapter} starts at its first beat`).toBe(first);
-  expect(s.era).toBe('today');
+  expect(s.era).toBe(era);
   expect(s.finished).toBeFalsy();
   expect(s.dialogue?.id ?? '', 'no line of the previous chapter runs on').not.toMatch(new RegExp(`\\.${prev === 'tour' ? 't' : prev}\\.`));
   expect(await page.evaluate(() => window.kq!.ctx.player.stance)).toBe('stand');
@@ -281,8 +283,8 @@ test('campaign: new game → tour → chapters 1–4 → ending → credits', as
       expect(voice.murmured).toBeGreaterThan(0);
     }
     lap('tour');
-    await chapterStart(page, 'tour', 'k1', 'k1_0');
-    // chapter 1 opens at the Karlsbergquelle (its checkpoint)
+    await chapterStart(page, 'tour', 'k1', 'k1_0', '1789');
+    // chapter 1 opens at the Karlsbergquelle (its checkpoint), in 1789
     expect(await distTo(page, K1_START.x, K1_START.z), 'k1 starts at the spring').toBeLessThan(30);
     // what the old prologue left behind, now from the tour (tests/tour-handover.test.ts)
     await expectHandover(page);
@@ -376,7 +378,7 @@ const ENDINGS = [
 ] as const;
 
 test('campaign: all three endings render their scene, epilogue and credits', async ({ page }) => {
-  test.setTimeout(1_800_000);
+  test.setTimeout(ciScale(1_800_000));
   const errors = trackErrors(page);
   for (const e of ENDINGS) {
     await page.goto(`./?notitle&nosave&fresh&${clockParams}`);

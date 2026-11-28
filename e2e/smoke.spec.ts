@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
+import { ciScale, desktopViewport, isCI } from './helpers/ci';
 import { openPause } from './helpers/pause';
 import { SCREENS } from './helpers/common';
 import { SAVE_KEY } from '../src/core/save';
@@ -132,9 +133,14 @@ test('the tour starts with audio and Continue restores the read-only autosave', 
   });
   await resume.click();
   await expect(page.getByTestId('title')).toBeHidden({ timeout: 30_000 });
-  // The v0.8.0 slot migrates from the retired prologue to K1 at the spring.
-  expect(await page.evaluate(() => window.kq!.story!.state())).toMatchObject({ chapter: 'k1', beat: 'k1_0' });
-  expect(await k1Entries.jsonValue()).toEqual([{ beat: 'k1_0', onTitle: false }]);
+  // The v0.8.0 slot migrates from the retired prologue to K1 at the spring, in 1789: the arrival
+  // beat resumes off the title and hands on to the prelude.
+  const resumed = await page.evaluate(() => window.kq!.story!.state());
+  expect(resumed).toMatchObject({ chapter: 'k1', era: '1789' });
+  expect(['k1_0', 'k1_0b']).toContain(resumed.beat);
+  const entries = await k1Entries.jsonValue();
+  expect(entries[0]).toEqual({ beat: 'k1_0', onTitle: false });
+  expect(entries.filter((entry) => entry.onTitle)).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('kq.save.v1.auto'))).toBe(stored);
   expect(errors).toEqual([]);
 });
@@ -182,11 +188,13 @@ test('the title asks before replacing an autosave that appears during name entry
   expect(await page.evaluate(() => localStorage.getItem('kq.save.v1.auto'))).toBe(stored);
   await resume.click();
   await expect(title).toBeHidden();
-  expect(await page.evaluate(() => window.kq!.story!.state())).toMatchObject({ chapter: 'k1', beat: 'k1_0', name: 'Mara' });
+  const continued = await page.evaluate(() => window.kq!.story!.state());
+  expect(continued).toMatchObject({ chapter: 'k1', era: '1789', name: 'Mara' });
+  expect(['k1_0', 'k1_0b']).toContain(continued.beat);
 });
 
 for (const view of [
-  { name: 'desktop', viewport: { width: 1280, height: 720 }, mobile: false },
+  { name: 'desktop', viewport: desktopViewport, mobile: false },
   { name: 'phone', viewport: { width: 667, height: 375 }, mobile: true },
 ]) {
   test.describe(view.name, () => {
@@ -225,7 +233,7 @@ for (const view of [
         await expect(indicator).not.toHaveAttribute('aria-valuenow', /.+/);
         await expect(needle).toHaveCSS('animation-name', view.mobile ? 'kq-needle' : 'none');
         const before = await dial.boundingBox();
-        await page.screenshot({ path: `${SCREENS}/title-first-paint-${view.name}.png`, timeout: 60_000 });
+        await page.screenshot({ path: `${SCREENS}/title-first-paint-${view.name}.png`, timeout: ciScale(60_000) });
 
         bundle.release();
         await expect(page.getByTestId('title').getByTestId('title-loading')).toBeVisible();
@@ -240,7 +248,7 @@ for (const view of [
         await expect(indicator).toHaveAttribute('aria-valuenow', '89');
         await expect(indicator).toHaveText('Gelände wird geladen … 89 %');
         expect(await dial.boundingBox()).toEqual(before);
-        await page.screenshot({ path: `${SCREENS}/title-loading-${view.name}.png`, timeout: 60_000 });
+        await page.screenshot({ path: `${SCREENS}/title-loading-${view.name}.png`, timeout: ciScale(60_000) });
 
         terrain.release();
         await expect(page.getByTestId('title-new')).toBeFocused({ timeout: 90_000 });
@@ -328,7 +336,8 @@ test.describe('world', () => {
 
   test('renders every era and scan mode without errors', async ({ page }) => {
     // twelve full-frame screenshots on SwiftShader: past 2 min when the suite runs in parallel
-    test.setTimeout(360_000);
+    test.setTimeout(ciScale(360_000));
+    if (isCI) await page.setViewportSize(desktopViewport); // Preserve the reference screenshots.
     const errors = trackErrors(page);
     // today: forest over the ruin of the main palace (POI r03-01)
     await shoot(page, 'today-ruin', { era: 'today', x: 1240, z: -1060, yaw: 250, pitch: -4 });

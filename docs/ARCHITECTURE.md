@@ -178,7 +178,7 @@ order) → player state written to `GameState` → `input.endStep()`. The fixed 
 wall clock on every animation frame, whatever the render rate (the cap never changes what the
 simulation does). The **render pacing** then decides whether this animation frame is drawn →
 `render(frameDt, alpha)` (`frameDt` = time since the previous drawn frame): camera interpolation
-→ `systems.frame` → `world.frame` (LOD, trees, transitions, shared uniforms) → audio listener →
+→ `systems.frame` → `world.frame` (LOD, trees, transitions, shared uniforms; over the shoulder boot passes the character's place as `stand`, where the haze under the trees `uUnderCanopy` is taken, so a turn on the spot does not change it) → audio listener →
 HUD compass → sun shadow map (may be re-used, §1 `shadows.ts`) → water reflection → post FX
 render. `ctx.perf.begin()/end()` wrap the render (CPU ms, draw calls and triangles of the whole
 frame incl. post; `systems.stats()` times every system's `update` and `frame`), then
@@ -388,7 +388,8 @@ above the oil gauge, top centre under the threat eye, right edge under the toast
 `setMarker(id, bearingDeg|null, color)` (compass markers),
 `prompt(key, text, owner?)` (one prompt per owner, the newest shows; clearing yours reveals the
 one below: story uses `'story'`, Chronik `'chronik'`), `subtitle(speaker, text, ms, fiction)`
-(at most three lines; a full box lets the oldest line go only after it has been up 1.5 s, newer lines
+(at most three lines, of them at most two sound captions, so an era's sound bed does not stack three
+cues over the avatar; a full box lets the oldest line go only after it has been up 1.5 s, newer lines
 wait in order meanwhile), `setThreat(0..1)`,
 `setLantern(oil|null, lit)`, `setStatus(text)`, `setStance`, `setEraLabel`, `noticeDock`,
 `stack(el, order)`. `hud.staged` is true while a boss reveal (`busy('reveal')`) or a staged climax
@@ -426,10 +427,18 @@ conversation is open (`cards.hold('talk', on)`, set by npc): nothing comes up, a
 steps aside and its clock stops. **Soft holds** (`cards.soft(reason, on)`, playtest round 5) keep
 automatic feedback back (payout, toast, level and skill), while a clue page or modal may still open. They linger
 `SOFT_LINGER` = 1.2 s after they end, but never more than `SOFT_MAX` = 8 s of unbroken holding (a
-chain of lines must not bury a card): a spoken story line that is not low priority (`dialogue`), an
-active pack outside the ending's resting tableau (`hunt`); hard holds also cover the Festsaal
+chain of lines must not bury a card). Past `SOFT_MAX` a card still waits until the line on screen is
+done (a break, or the next line taking its place: story passes the line as `cards.soft('dialogue',
+on, line)`), then stays for the rest of that spell of talk. The level card waits longer: it holds
+(`cards.cardHeld`) while any dialogue box is open, past `SOFT_MAX` too, and shows in the first moment
+without one (never dropped). The skill card keeps the plain hold so Laub's remark on an unlock comes
+with it; both sit below a raised radio line on taller layouts (TASK-085). On a short touch layout (≤ 500 px tall) a toast also
+waits, or steps aside with its clock stopped, while any line is in the subtitle box
+(`cards.toastHold`, `subtitlesCoverToast`): a long tip in the notice dock reached the captions. Soft reasons: a spoken
+story line that is not low priority (`dialogue`), an active pack outside the ending's resting
+tableau (`hunt`); hard holds also cover the Festsaal
 (`festsaal`) and a playing echo (`echo`, set on `echo:start` / `echo:end`; releasing a hold
-opens a waiting page at once). The level and skill cards also wait while `cards.held`. Slide-in cards also wait for the chapter title card / curtain and
+opens a waiting page at once). The level and skill cards also wait while `cards.held`. Slide-in cards also wait for the chapter title card (from the frame it is added until its fade has ended) / curtain and
 other modals. A clue page may open over Pause. Merging: skill
 unlocks that wait as a level card comes up ride along on it (`cards.source('skill', …)` /
 `cards.drain('skill')` → "Freigeschaltet" rows, `level-card-skill`; combat's new abilities the
@@ -510,7 +519,7 @@ listener's exception and continues delivery so that other systems can process th
 ```
 Loading merges onto defaults (new fields appear automatically, extra keys are kept, newer versions
 are rejected). Bump `STATE_VERSION` and add a migration in `deserializeState` for structural changes.
-Surveyor saves resume at the Chapter 1 checkpoint. The migration uses the archived quest history
+Surveyor saves resume at the Chapter 2 checkpoint. The migration uses the archived quest history
 and reward data in `src/core/legacy-prologue-quests.ts` to retain deeds and settle pending payouts.
 Successful writes record wall-clock time in `meta.savedAt`. The five-second autosave cooldown
 and failure backoff use a monotonic clock. The first storage failure permits an immediate retry.
@@ -570,9 +579,16 @@ autumn today, bare frosted twigs and snow 1793-02, sparse 1796 (`leafDensity`, `
 Culling (`forestCullMode`): a level view drops trees outside the horizontal sector (half-FOV + 40°,
 all within 30 m); looking steeply down keeps the full ring only more than 20 m above the ground
 (`update(camera, agl)`: flying, spirit view), on foot whole 64 m tiles outside the 3D view cone
-(`src/world/viewCone.ts`: frustum corner + 40°) are dropped.
+(`src/world/viewCone.ts`: frustum corner + 40°) are dropped. The cut is for the picture only: with
+sun shadows on (`forest.casting`), a tree the view leaves out stays a shadow caster while its
+shadow can fall into the shadow box (`castGap`) and into the picture (`shadowInSector`: a point
+of the shadow, foot to tip, within a crown and the camera's 8 m of travel of the lists' sector).
+It goes to `models.cast` instead of `models.push`; the procedural fallback keeps it in its
+batches. A tree behind the camera whose shadow points further back is still left out, so looking
+into the sun costs what it did; no shadow the picture can show depends on where the view points
+(TASK-088, `tests/forest-casters.test.ts`).
 
-Model trees (`src/world/vegetation/trees.ts`, docs/ART-DIRECTION.md §5.2): on medium / high `world.nature` loads `nature2.trees` and hands a `ModelTrees` to `forest.setModels`; the forest keeps placement, culling and LOD rings and pushes each tree to the model batches (lod0 / lod1 per variant, one InstancedBufferGeometry each) or the impostor batch (atlas baked once at load by rendering every variant from 8 azimuths into an MSAA target). All share the `atmosphere` uniforms; `uShadowPass` (set by `render/shadows.ts`) lets every vegetation shader skip lighting in the depth pass, and trees outside the shadow box collapse there. Rings (× k = preset · tree height): lod0 → lod1 at `TREE_N0` 30, lod1 → impostor at `TREE_N1` 72 (78 before tri phase B), ±5 dithered. Shadow casters (tri phase B, docs/PERFORMANCE.md §3.5): the depth pass does not draw the main batches; through `shadows.onPass` → `forest.shadowPass` → `ModelTrees.shadowPass` it draws per-variant `ShadowList`s with the lod1 geometry (lod0 trees included) and an impostor list, filled at each forest rebuild and sorted by the distance from the expected shadow focus (camera + 0.35 · box ahead); a pass draws the leading casters within box + `SHADOW_REACH` 30 m + the focus drift (`castCount`), the same limit the shaders apply, and a drift past 20 m forces a rebuild. The low tier never fetches the models.
+Model trees (`src/world/vegetation/trees.ts`, docs/ART-DIRECTION.md §5.2): on medium / high `world.nature` loads `nature2.trees` and hands a `ModelTrees` to `forest.setModels`; the forest keeps placement, culling and LOD rings and pushes each tree to the model batches (lod0 / lod1 per variant, one InstancedBufferGeometry each) or the impostor batch (atlas baked once at load by rendering every variant from 8 azimuths into an MSAA target). All share the `atmosphere` uniforms; `uShadowPass` (set by `render/shadows.ts`) lets every vegetation shader skip lighting in the depth pass, and trees whose shadow cannot fall into the shadow box collapse there (`kqCastGap`). Rings (× k = preset · tree height): lod0 → lod1 at `TREE_N0` 30, lod1 → impostor at `TREE_N1` 72 (78 before tri phase B), ±5 dithered. Shadow casters (tri phase B, docs/PERFORMANCE.md §3.5): the depth pass does not draw the main batches; through `shadows.onPass` → `forest.shadowPass` → `ModelTrees.shadowPass` it draws per-variant `ShadowList`s with the lod1 geometry (lod0 trees included) and an impostor list (the casters' own ring: impostors from `CAST_N1` 60 · k, where the picture switches at 72), filled at each forest rebuild and sorted by `castGap`: how far the tree's shadow (its foot to its tip, `height / tan(sun elevation)` × `CAST_STRETCH` 1.15 away from the sun, at most `CAST_MAX` 100 m) ends from the expected shadow focus (camera + 0.35 · box ahead). A pass draws the leading casters whose gap is within the box's radius + `SHADOW_REACH` 12 m (a crown's half width) + the focus drift (`castCount`); the vertex shaders apply the same rule to the pass's own box (`uShadowCenter`, set before the pass), so the shadows in the picture are a function of where the box is and of the sun, and a drift past 20 m or a sun that moved 2.5° forces a rebuild. Until TASK-088 the rule was a disc of box + 30 m, which under the day eras' 19–20° sun dropped trees whose 60–90 m shadows were already well inside the box. The low tier never fetches the models.
 
 Nature layers (`src/world/vegetation/`, docs/ART-DIRECTION.md §5.1): `world.nature` (`Nature`) owns
 `cover` (`GroundCover`: instanced grass / flowers / reeds, 8 m tiles; only what lies in the 3D view
@@ -610,7 +626,7 @@ Cost knobs (set by `ctx.quality` from the preset): `terrain.lodScale` scales the
 (200 / 450 / 1000 m at 1); `forest.setDistances(near, far)` sets the far ring and scales the near / mid LOD rings by
 `near / 170` (`forest.lodScale`: Hoch 60 / 180 m, Mittel ≈ 49 / 148 m, Niedrig ≈ 39 / 116 m).
 The forest culls instanced trees by sector (outside the horizontal FOV + margin, all trees within
-30 m kept, off while looking steeply down), rebuilt after 8 m of movement or a 20° turn;
+30 m kept, off while looking steeply down; shadow casters are exempt), rebuilt after 8 m of movement or a 20° turn;
 `forest.cull = false` disables it (`kq.baseline()`).
 
 ## 9. Data (`public/data`, 12.3 MiB, `pnpm prepare-data`)
@@ -712,7 +728,13 @@ placement against terrain water and room/footprint polygons). UI texts from the 
 - Karlsbergquelle (`src/systems/quelle`): `tests/quelle.test.ts` (the pure layout on a flat and a
   sloped synthetic heightfield: frame, water per era, the jet, who may touch, brook, clearings);
   `e2e/quelle.spec.ts` checks the tour interaction at the trough, including the timed scene and the
-  shift to 1789. The tour driver uses the same path (`touchSpring` in `e2e/helpers/prolog.ts`).
+  shift to 1789, and that the title backdrop of a save at home builds the spring. The tour driver
+  uses the same path (`touchSpring` in `e2e/helpers/prolog.ts`). `tests/quelle-place.test.ts`
+  (TASK-087) holds the place itself: the set is registered and builds in every era, it lies on the
+  right of the tour path (`rightOfTourPath`, against the OSM footpath and spring node), the brook
+  leaves to the right, wakes and checkpoints face the water, the tour stop and its 14 slots leave
+  the trough free, and the find (t16) has its prompt. `e2e/gpu/quelle.gpu.ts` takes the real-GPU
+  views from the path, the forecourt, the hairpin and the title.
 - Third-person camera (`e2e/camera.spec.ts`, round 10): the F-03 slope fight (low and Mittel),
   dodges below the hohe Stufe, a Streuner at the lens, the Küchenhof by the Nordflügel stairs with
   the boom zoomed out, the Registratur and a talk with Soll; asserts in-frame, lens-to-head
@@ -727,6 +749,23 @@ placement against terrain water and room/footprint polygons). UI texts from the 
   Chronik's measuring clue) → the story's pack in 1793-02 leaving snow tracks
   (`int-r2-*.png`). Unit rules of the integration: `tests/integration-round2.test.ts`.
   `KQ_E2E_PORT` picks the preview port (default 5281, or 5281 + k inside `scripts/dev/heavy.sh` slot k; an existing server on it is reused).
+- Hosted e2e (`.github/workflows/e2e.yml`) builds `dist/` once and shares it with up to 12 Linux
+  jobs (8 for the run after a merge). Each runs one Chromium worker with SwiftShader, whose Niedrig
+  preset uses pixel ratio 1, shorter LOD distances and no shadows. `playwright.config.ts` defaults
+  to a 640×360 viewport on CI. A spec can set its own viewport or tier for layout and rendering checks.
+  `scripts/ci/select-e2e.ts` decides what a run needs. A pull request runs the specs that its
+  changed paths can affect (`scripts/ci/e2e-areas.ts`: the first matching rule decides, a spec
+  selects itself, a helper selects the specs that import it), the full suite for shared code or a
+  path without a rule or a pull request from a fork, and nothing for docs, task files and unit
+  tests. The merge queue, pushes
+  to `main` and manual runs without a spec list run the full suite. The job "End-to-end tests"
+  reports the result in every case, so it can be a required check.
+  `scripts/dev/plan-e2e-shards.ts` assigns whole files by the minutes in `scripts/ci/e2e-minutes.ts`
+  (`scripts/ci/e2e-timings.ts` prints the measured minutes of every run) and sizes a selected run
+  to its work. The campaign runs alone with a 240-minute suite deadline and only with the full
+  suite. Other shards have 180 minutes. A failed test gets one retry on CI, except in the
+  campaign and in the run on `main` after a merge. Failed jobs upload `test-results/` with the HTML report, traces and screenshots.
+  `.github/workflows/gates.yml` runs the four gates on every pull request.
 - E2E (`e2e/smoke.spec.ts`, Chromium + SwiftShader WebGL): title → content note → name → paper map → "Tour starten" → game
   starts; every era and scan mode render with no console errors / failed requests; walking,
   crouch, spirit view rules and a save round trip.
@@ -1173,7 +1212,9 @@ Round-4 (polish: set dressing) integration rules:
 ### story (`src/systems/story/`) – chapters, dialogue, home base, objectives, endings
 - A new game starts with the guided tour (`content/story/00-tour.story.json`, order −1, `next: k1`).
   The engine excludes chapters marked `legacy` from play. `deserializeState` migrates saves in
-  `prolog` to `k1/k1_0` before systems restore. It retains quest history and applies the tour
+  `prolog` to `k1/k1_0` (in 1789 at the spring) before systems restore, and a `k1/k1_0` save still
+  waiting in the present for the retired second touch to the same place (`migrateFirstJump`). A
+  chapter with `continues` (K1) keeps the player's era and place when the story runs into it. It retains quest history and applies the tour
   handover as minimums. The legacy quest file still supplies the tour's page item. Design at
   `docs/design/tour/`.
 - Data in `content/story/*.story.json` (schema notes: `content/story/README.md`, checked by
@@ -1234,13 +1275,16 @@ Round-4 (polish: set dressing) integration rules:
   of queued `now` lines. A playable `now` line can interrupt ordinary dialogue directly, without
   taking a waiting slot. Further urgent lines can queue while an urgent line is showing. An
   interrupted sequence keeps its queue protection until it resumes. The queue drops barks after
-  14 s, gives lines of an ended beat or a left place `STALE_GRACE` = 3 s, beat lines
+  14 s, gives waiting lines of an ended beat `STALE_GRACE` = 3 s, beat lines
   `NORMAL_TTL` = 20 s and lore
   (`dialogue:say {lore}`, sourced lines) `LORE_TTL` = 50 s, never cuts a playing sequence; while
   `hud.acting('combat')` lore and lines over 120 chars are held (`take(held)`), barks pass; while
   `hud.acting('reveal')` (a boss's reveal, combat) every line but `now` is held; a beat's own
   non-lore line is queued ahead of waiting lore that has not started (quest history at a turn-in
-  never pushes the beat's line past its moment). Lines a
+  never pushes the beat's line past its moment). Pack dialogue from the event that satisfies beat
+  completion skips the retirement deadline and survives natural chapter handoffs, both while
+  queued and on screen. The ordinary queue
+  limits and validity checks still apply, including the place check. Lines a
   trigger fires on `story:ending` are assembled by the ending card, not spoken; the presenter is
   cleared at the credits. Reactions take `cooldown` (s, with `repeat`). Starting or replaying a
   chapter resets reaction cooldowns and rising-edge state. The `speed {gte, lte}` condition reads the
@@ -1268,10 +1312,25 @@ Round-4 (polish: set dressing) integration rules:
   costume colours per material slot (`COSTUMES`, `ACCENTS`, `slotColour`), the enemy rigs
   (`ENEMY_RIGS`, `PIKEUR_RIG`: model, height, clips, core). `rig.ts`: `Rig` (SkeletonUtils clone
   scaled to a height, `AnimationMixer` with crossfades, `hold`, additive `turnBone`, `attach` to a
-  bone) and `rigInfo` (bind-pose height, eyes, head top). `shaders.ts`: skinned ghost and spectral
+  bone) and `rigInfo` (bind-pose height, eyes, head top). A `turnBone` lasts one frame: `Rig.update`
+  first puts every turned bone back into the mixer's pose, because the mixer writes a bone only when
+  its blended value changed (a bone with a still track or none would keep the turn and add the next
+  one on top; `tests/rig-bones.test.ts`). Call `update`, then `turnBone`, every frame.
+  `rotateBone` is the same for a rotation given in world space (the avatar's leg IK). `shaders.ts`: skinned ghost and spectral
   ShaderMaterials (premultiplied, depth pre-pass twins). Models in `src/assets/manifests/characters.ts`.
 
-### npc (`src/systems/npc/`) – ghostly people, conversations
+### npc (`src/systems/npc/`) – the story's people, conversations
+- **Looks** (`look.ts`, pure, `tests/npc-look.test.ts`): a placed person is **solid** unless the
+  placement asks for `look: 'ghost'` (`figureLook`). Solid (`solid.ts` `SolidFigure`) is a living
+  person: the rigged CC0 body in the roster costume with opaque, world-lit materials (`rigged.ts`
+  `RiggedNpc`, the stand-ins' `kqStandard` recipe, shadows cast) on every quality tier, with hat,
+  prop and pike on the bones and nothing of the ghost (no silhouette, mist or motes). It waits
+  until its model is in, dithers in over `SOLID_FADE_S` = 0.35 s (`fadeToward`: linear, ends at
+  exactly 1, alphaHash so depth is written and nothing is sorted), dithers out when the placement
+  leaves or its era ends, and is not drawn beyond the people draw limit (`drawnAt`, 60 m / back at
+  58 m). A model that fails to load is a capsule. Ghost (`figure.ts` `GhostFigure`, below) is the
+  deliberate apparition and the only look that kneels (`kneels`); the story uses it once, for the
+  old Pikeur at the kennel today (k4_13). `kq.npc.list()` reports each figure's `look`.
 - `npc:spawn {npc, x, z, era?, yaw?, chapter?, topics?, mood?, room?, y?, pose?}` / `npc:despawn {npc}`
   (`pose: 'kneel'`: down on one knee — legs folded in the figure shader (`uKneel`), the figure
   lowered by the knee height; asked about `namen` he scratches the hound before him)
@@ -1298,9 +1357,13 @@ Round-4 (polish: set dressing) integration rules:
   second). Otherwise E stays free for other owners and no `npc.near` is set. The guide at the later
   tour stops speaks through the radio box only. A person with no lines at all keeps „(Schweigt und
   sieht dich an.)“, and a conversation never opens with an empty box (`tests/npc-has-words.test.ts`).
-  On medium / high the figure is replaced by a `RiggedGhost` (`rigged.ts`, models from
-  `characters/`) once the model is loaded: same shader look, idle / walk / talk / gesture clips,
-  head look at the player; the procedural figure stays for `low`, while loading and for the kneel pose.
+  `tests/npc-talk-waits.test.ts` checks that no beat or reaction waits for a talk with someone who
+  has nothing to say then. The guide's car-park greetings need `tour.station1.ready`, which t2's
+  `exit` clears, so they are not offered at a later stop.
+  On medium / high a ghost's figure is replaced by a `RiggedNpc` in the ghost look (`rigged.ts`,
+  models from `characters/`) once the model is loaded: same shader look, idle / walk / talk / gesture
+  clips, head look at the player; the procedural figure stays for `low`, while loading and for the
+  kneel pose. A solid person is the `RiggedNpc` in the solid look on every tier.
 - E within 2.8 m → conversation (modal page at the bottom; typing on the UI clock; keys 1–n,
   E/Enter/Space advance): `greet`, quest topics first (`npc:topics` from quests, ids `q:<quest>`,
   marked ! / ? / §), topics from the pack's `npc:talk` lines, `bye`. A quest offer shows the quest
@@ -1314,6 +1377,11 @@ Round-4 (polish: set dressing) integration rules:
   flag `npc.near`. Emits `npc:talk`,
   `npc:conversation`, `bark:npc-near`, `clue:grant` (first talk), flags `talked.*`, `npc.owns.<clue>`.
 - State `systems.npc {placed, said}`. Hooks `kq.npc.list/spawn/despawn/talk/ask/advance/finish/drain/close/state/mark/choose`.
+- The talk prompt „E Mit {name} sprechen“ names the person in the dative (TASK-078): the speaker's
+  `dative_de` in its pack („dem Hofgärtner“, „einem Gardisten“, „Herrn Soll“), else the display
+  name („Mit Hanne sprechen“); `speakerDative()` in `story/dialogue/speakers.ts`. Every speaker named
+  with an article needs one (`scripts/content-build/speakers.mjs`, checked by
+  `tests/npc-prompt-name.test.ts`); the dialogue box and court captions keep the name as it is.
 - Talking to people: a placement can be bound to a live person of the people system (next
   section, "Talking to people"); `kq.npc.list()` reports it as `bound` (the person id).
 
@@ -2109,7 +2177,8 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   without a party drops the live one.
 - Dev: `?party=museum|burn|keep` (parsed by the party system itself on `game:start`): era today, the
   player at the checkpoint 1200 / −1095 facing TF-01, `kq.story.look('dusk')`, `party:set`, then
-  `party:credits`. Hooks `kq.party`: `set(variant, at?)`, `credits(lines?)`, `skip()`, `clear()`,
+  `party:credits`. A new game from the title skips the tour route card and does not start the tour
+  (`src/systems/story/devstart.ts`). Hooks `kq.party`: `set(variant, at?)`, `credits(lines?)`, `skip()`, `clear()`,
   `state()`, `stats()` → `{bodies, dogs, setDrawCalls, bodyDrawCalls, dogDrawCalls}`. Tests:
   `tests/party.test.ts`, `e2e/party.spec.ts` (`test-results/party/party-*.png`).
 
@@ -2260,7 +2329,7 @@ card, sound, toast, cue, chronik, ending, echo, grant):
 | `shift` / `anchor` | `to, instant?, reason?` / `to \| null, x, z, r` | era shift now / Q allowed here |
 | `skill` | `id: relief \| kartograf \| baumeister \| roentgen \| spurenleser, tier` | unlock card (+ Laub once `story.laub`) |
 | `give` / `grant` | `clue \| noun \| item, kind?, toast?` / `clue, card?` | inventory (no nouns!) / Chronik discovery (nouns, facts); `card: true` shows the clue card |
-| `npc` | `op: spawn \| despawn, npc (hanne, jost, soll, … \| *), x?, z?, room?, era?, yaw?, chapter?, topics?, mood?` | ghost + conversation from pack `npc:talk` lines |
+| `npc` | `op: spawn \| despawn, npc (hanne, jost, soll, … \| *), x?, z?, room?, era?, yaw?, chapter?, topics?, mood?, pose?, look?` | a person (solid; `look: 'ghost'` for an apparition) + conversation from pack `npc:talk` lines |
 | `meter` | `id: oil \| smoke \| vergessen \| <custom>, active, seconds?, label?, full?: return \| caught \| none, text?, lossless?, still?, intensity?, center?, radius?` | timers on game time |
 | `echo` | `id` | play a Chronik echo |
 | `memorial` | `id, active?, x?, z?, r?, era?, room?` | no barks there |
@@ -2530,6 +2599,11 @@ Rules that came out of it:
   mouse buttons. Browser blur clears all held and queued input. `input.wasCancelled(action)`
   reports a held action dropped by either event. Combat uses it to discard the pending attack
   before it can interpret the cleared hold as a release.
+- **Pointer lock.** `requestLock()` asks for the lock for play and `releaseLock()` frees the mouse
+  for a menu, the title or the staged ending. The browser grants a lock asynchronously, so one
+  request can land after the game has already let go (closing the pause menu asks for it and
+  „Zum Titelbild“ follows in the same click). Boot calls `dropUnwantedLock()` on every
+  `pointerlockchange` and releases such a late lock at once, as the game's own release (no pause menu).
 - **Virtual presses.** `input.press(action, down, edge?)` holds a binding-independent code `@<action>`.
   Remaps and the shared-key pairs (LMB = attack + interact, Space = dodge + up) stay untouched, and
   the touch layer says per button which actions it means. `releaseVirtual()` clears virtual holds

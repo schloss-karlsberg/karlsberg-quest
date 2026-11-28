@@ -1,9 +1,10 @@
-import { Scene } from 'three';
+import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import npc from '../src/systems/npc';
+import { RiggedNpc } from '../src/systems/npc/rigged';
 
 const { say } = vi.hoisted(() => ({ say: vi.fn() }));
 vi.mock('../src/systems/npc/ui', () => ({
@@ -14,30 +15,35 @@ vi.mock('../src/systems/npc/ui', () => ({
     close() { if (this.open) { this.open = false; this.onClose?.(); } }
     say = say;
     setTopics() {}
+    tick() {}
   },
 }));
 
-afterEach(() => { npc.dispose(); vi.unstubAllGlobals(); say.mockClear(); });
+afterEach(() => { npc.dispose(); vi.unstubAllGlobals(); say.mockClear(); vi.restoreAllMocks(); });
 
-function encounter() {
-  vi.stubGlobal('window', {});
+/** `kq`: a stand-in `window.kq`, where the system installs its debug hooks (`kq.npc.talk`). */
+function encounter({ kq }: { kq?: object } = {}) {
+  vi.stubGlobal('window', kq ? { kq } : {});
   const events = new EventBus();
   const state = new GameStateStore(createInitialState());
   const clue = 'clue.k1.soll';
   const line = { id: 'test.greet', speaker: 'soll', text_de: 'Guten Tag.', once: true, trigger: { event: 'npc:talk', npc: 'soll', chapter: 'k1', topic: 'greet' } };
   const hold = vi.fn();
   const grants = vi.fn();
+  const prompt = vi.fn();
   events.on('clue:grant', grants);
   const ctx = {
+    assets: { peek: () => ({ scene: new Group(), animations: [] }) },
+    loop: { time: 0, requestRender: vi.fn() },
     events, state, scene: new Scene(), era: { current: '1789' }, quality: { level: 'low', listeners: [] },
     player: { position: { x: 0, y: 10, z: 0 } }, input: { wasPressed: () => true },
     content: { dialogue: new Map([[line.id, line]]), speakers: new Map(), clues: new Set([clue]) },
     world: { heightAt: (_x: number, _z: number, floor?: number) => floor ?? 10 },
-    ui: { layer: () => ({ style: {}, classList: { add() {}, remove() {} } }), cards: { hold }, modals: { count: 0 }, hud: { prompt() {}, el: { querySelector: () => null } } },
+    ui: { layer: () => ({ style: {}, classList: { add() {}, remove() {} } }), cards: { hold }, modals: { count: 0 }, hud: { prompt, el: { querySelector: () => null } } },
     save: { autosave() {} },
   };
   npc.init(ctx as unknown as GameContext);
-  return { events, state, clue, hold, grants, ctx };
+  return { events, state, clue, hold, grants, prompt, ctx };
 }
 
 describe('campaign NPC encounters', () => {
@@ -71,6 +77,73 @@ describe('campaign NPC encounters', () => {
     expect(state.state.systems.npc?.placed).toEqual({});
   });
 
+  it('a thrown chestnut bounces off a placed person, where it stands now (TASK-095)', () => {
+    const kq: { npc?: { list(): { npc: string; x: number; z: number }[] } } = {};
+    const { events, state } = encounter({ kq });
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 6, z: 0 });
+    npc.update(1 / 60);
+    events.emit('player:caught', { by: 'pack' });
+    const pelt = (x: number) => {
+      const q = { ax: x, ay: 11.2, az: -1, bx: x, by: 11.1, bz: 1, receipt: { hit: false } };
+      events.emit('world:pelt', q);
+      return q.receipt;
+    };
+    expect(pelt(6)).toEqual({ hit: true, npc: 'soll', at: expect.closeTo(0.32), x: 6, z: 0 });
+    expect(pelt(8).hit).toBe(false);
+    // over his head: no hit
+    const high = { ax: 6, ay: 13.5, az: -1, bx: 6, by: 13.4, bz: 1, receipt: { hit: false } };
+    events.emit('world:pelt', high);
+    expect(high.receipt.hit).toBe(false);
+    // he walks off his placement for a while (a watcher going to a noise): the body is there now
+    events.emit('npc:offset', { npc: 'soll', dx: 2, dz: 0 });
+    expect(pelt(6).hit).toBe(false);
+    expect(pelt(8)).toMatchObject({ hit: true, npc: 'soll', x: 8 });
+    expect(kq.npc!.list().find((n) => n.npc === 'soll')).toMatchObject({ x: 8, z: 0 });
+    // the placement (what is saved) is still his post
+    expect(state.state.systems.npc?.placed.soll).toMatchObject({ x: 6, z: 0 });
+    events.emit('npc:offset', { npc: 'soll', dx: 0, dz: 0 });
+    expect(pelt(6).hit).toBe(true);
+    // another era: nobody there
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 6, z: 0, era: 'today' });
+    expect(pelt(6).hit).toBe(false);
+  });
+
+  it('does not give a nearby player the rig gaze while a watcher has a court heading', () => {
+    const { events, ctx } = encounter();
+    const camera = new PerspectiveCamera();
+    Object.assign(ctx, { camera, renderer: { domElement: { height: 360 } }, settings: { state: { reducedMotion: true } } });
+    const frame = vi.spyOn(RiggedNpc.prototype, 'frame');
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 6, z: 0, watch: { fov: 70, range: 14 } });
+    npc.frame(1 / 60);
+    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ lookAt: camera.position }));
+    events.emit('npc:yaw', { npc: 'soll', yaw: 0 });
+    npc.frame(1 / 60);
+    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ lookAt: null }));
+    events.emit('npc:yaw', { npc: 'soll', yaw: null });
+    npc.frame(1 / 60);
+    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ lookAt: camera.position }));
+  });
+
+  it('once everything is said, the person no longer takes E; a forced open shows a line, never an empty box (TASK-076)', () => {
+    const kq: { npc?: { talk(npc: string): boolean; state(): { open: boolean } } } = {};
+    const { events, state, hold, prompt } = encounter({ kq });
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 1, z: 0 });
+    npc.update(1 / 60);
+    expect(say).toHaveBeenCalledTimes(1);
+    expect(say.mock.calls[0][0].map((l: { id: string }) => l.id)).toEqual(['test.greet']);
+    events.emit('player:caught', { by: 'pack' });
+    prompt.mockClear();
+    // still standing next to him, E held: the greeting was all he had, so no prompt and no conversation
+    for (let i = 0; i < 3; i++) npc.update(1 / 60);
+    expect(hold.mock.calls).toEqual([['talk', true], ['talk', false]]);
+    expect(prompt.mock.calls.filter(([key]) => key !== null)).toEqual([]);
+    expect(state.state.flags['npc.near']).toBeUndefined();
+    // a forced open (debug hook) says the silent line instead of opening an empty box
+    expect(kq.npc!.talk('soll')).toBe(true);
+    expect(say).toHaveBeenCalledTimes(2);
+    expect(say.mock.calls[1][0].map((l: { id: string }) => l.id)).toEqual(['npc.silent']);
+  });
+
   it('a placement in another era or on another floor cannot be talked to from here', () => {
     const { events, ctx, grants } = encounter();
     events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', era: '1793-02', x: 0, y: 10, z: 0 });
@@ -84,5 +157,23 @@ describe('campaign NPC encounters', () => {
     ctx.player.position.y = 10;
     npc.update(1 / 60);
     expect(grants).toHaveBeenCalledTimes(1);
+  });
+
+  it('the talk prompt puts a name with an article in the dative; other names stay as they are (TASK-078)', () => {
+    const named = encounter();
+    const prompt = vi.fn();
+    named.ctx.ui.hud.prompt = prompt;
+    named.ctx.content.speakers.set('soll', { id: 'soll', name_de: 'Der Kanzlist', dative_de: 'dem Kanzlisten', historical: false });
+    named.events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 1, z: 0 });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenCalledWith('E', 'Mit dem Kanzlisten sprechen', 'npc');
+    npc.dispose();
+
+    const plain = encounter();
+    plain.ctx.ui.hud.prompt = prompt;
+    prompt.mockClear();
+    plain.events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 1, z: 0 });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenCalledWith('E', 'Mit Kanzlist Gottlob Soll sprechen', 'npc');
   });
 });

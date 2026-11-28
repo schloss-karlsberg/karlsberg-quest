@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ciScale } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { fight, qn, qs, untilQuest } from './helpers/prolog';
 import { DISGUISE_SPOTS, boot, flags, playDisguise, shot, story, talk, upd } from './helpers/k1';
@@ -10,14 +11,14 @@ import { DISGUISE_SPOTS, boot, flags, playDisguise, shot, story, talk, upd } fro
  * other way to the coat: Liese asked, three Mahnbriefe chased out of her linen.
  * Screenshots: test-results/screens/ch-k1-0b-*.png, ch-k1-0c-*.png.
  */
-test.describe.configure({ timeout: 600_000 });
+test.describe.configure({ timeout: ciScale(600_000) });
 
 async function startInSummer(page: import('@playwright/test').Page): Promise<void> {
   await boot(page, 'k1_0b');
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.era.set('1789');
-    k.teleport(1059.3, -833.1, 50, 0);
+    k.teleport(1059.3, -833.1, 204, 0);
     k.step(4);
   });
   // A direct chapter jump shows the chapter card. Its hold includes the court cue and quest offer.
@@ -71,8 +72,8 @@ test('k1 disguise: orange is refused at the gitter; coat taken unseen, letter, M
   expect((await subs(page)).some((l) => l.includes('Hofrat Amsel'))).toBe(true);
   const f = await flags(page);
   expect(f['flag.k1_kleid']).toBe('genommen');
-  // the gate stands open; the lantern burns from the court on
-  expect(!!(await story(page)).meters.oil).toBe(true);
+  // the gate stands open; the day at the court has no oil timer (the first stay is not cut short)
+  expect(!!(await story(page)).meters.oil).toBe(false);
   await shot(page, '0c-eingelassen');
   expect(errors).toEqual([]);
 });

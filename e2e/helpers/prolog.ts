@@ -1,4 +1,5 @@
 import { type Page, expect } from '@playwright/test';
+import { ciScale } from './ci';
 import { waitForHooks } from './pause';
 import { SCREENS } from './common';
 
@@ -10,7 +11,7 @@ async function snap(page: Page, file: string): Promise<void> {
     try {
       await page.evaluate(() => window.kq!.screenshotReady());
       await page.waitForTimeout(200);
-      await page.screenshot({ path: `${SCREENS}/${file}.png`, timeout: 90_000 });
+      await page.screenshot({ path: `${SCREENS}/${file}.png`, timeout: ciScale(90_000) });
       return;
     } catch (e) {
       if (attempt === 1) console.warn(`screenshot ${file} skipped: ${(e as Error).message.split('\n')[0]}`);
@@ -209,7 +210,7 @@ export async function holdHome(page: Page): Promise<void> {
   if (log.length) console.log('[holdHome] retried:', log.join(' | '));
 }
 /** Before the Karlsbergquelle's trough, facing the water. */
-export const QUELLE_STAND = { x: 1059.3, z: -833.1, yaw: 54 } as const;
+export const QUELLE_STAND = { x: 1059.3, z: -833.1, yaw: 204 } as const;
 
 /**
  * The Karlsbergquelle (src/systems/quelle): stand before the trough facing the water,

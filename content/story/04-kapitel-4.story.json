@@ -2,11 +2,11 @@
   "chapter": "k4",
   "order": 4,
   "title_de": "Der Steinbruch",
-  "sub_de": "Kapitel 4 · 1796 → 1840 → heute",
+  "sub_de": "Kapitel 5 · 1796 → 1840 → heute",
   "era": "1796",
   "start": "k4_0",
   "next": "enden",
-  "checkpoint": { "x": 1059.3, "z": -833.1, "yaw": 50, "era": "today" },
+  "checkpoint": { "x": 1059.3, "z": -833.1, "yaw": 204, "era": "today" },
   "on": [
     {
       "id": "steinfrass",
@@ -740,7 +740,7 @@
         { "do": "quest", "op": "progress", "id": "q.k4.stellen", "objective": "zwinger", "onResume": true },
         { "do": "quest", "op": "progress", "id": "q.k4.stellen", "objective": "hinlegen", "onResume": true },
         { "do": "cue", "id": "hunt:tableau", "data": { "kind": "rest", "n": 5, "x": 1216, "z": -1571, "r": 5, "face": 30, "near": { "x": 1218.4, "z": -1565.2 }, "nearHeading": 120 }, "onResume": true },
-        { "do": "npc", "op": "spawn", "npc": "pikeur", "x": 1219, "z": -1566, "era": "today", "yaw": 210, "chapter": "k4", "mood": "warm", "pose": "kneel", "delay": 1.5 }
+        { "do": "npc", "op": "spawn", "npc": "pikeur", "x": 1219, "z": -1566, "era": "today", "yaw": 210, "chapter": "k4", "mood": "warm", "pose": "kneel", "look": "ghost", "delay": 1.5 }
       ],
       "on": [
         { "id": "erkannt", "when": { "talked": { "npc": "pikeur", "chapter": "k4" } }, "do": [{ "do": "grant", "clue": "clue.k4.jost" }] },
@@ -780,7 +780,7 @@
         { "do": "look", "time": "dawn", "delay": 1 },
         { "do": "cue", "id": "end-prints", "data": { "n": 5, "r": 1.7 } },
         { "do": "card", "title": "Morgengrauen", "sub": "An der Quelle · heute", "seconds": 3.5, "delay": 4.5 },
-        { "do": "teleport", "x": 1059.3, "z": -833.1, "yaw": 50, "delay": 0.6, "onResume": true, "onceFlag": "k4.dawn.arrived" },
+        { "do": "teleport", "x": 1059.3, "z": -833.1, "yaw": 204, "delay": 0.6, "onResume": true, "onceFlag": "k4.dawn.arrived" },
         { "do": "npc", "op": "despawn", "npc": "*" },
         { "do": "objective", "text": null },
         { "do": "say", "line": "marlene.end.morgen", "delay": 3 },

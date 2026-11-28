@@ -4,17 +4,19 @@ import k4Pack from '../content/packs/kapitel-4.pack.json';
 import { ContentDB } from '../src/content/db';
 import type { ContentPack } from '../src/content/types';
 import type { GameContext } from '../src/core/context';
+import type { KqHooks } from '../src/debug/hooks';
 import type { Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
 import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
-import { createInitialState, GameStateStore, type GameState } from '../src/core/state';
+import { createInitialState, deserializeState, GameStateStore, type GameState } from '../src/core/state';
 import type { QuestProgress } from '../src/rpg/types';
 import { createProgressionSlice } from '../src/systems/progression/logic';
 import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import story from '../src/systems/story';
 import { ENDING_SLOT } from '../src/systems/story/title/actions';
-import { createStorySlice } from '../src/systems/story/engine';
+import { createStorySlice, staysAtHandover } from '../src/systems/story/engine';
+import { HOME } from '../src/systems/story/hub/home';
 import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
 
@@ -39,10 +41,11 @@ class Element {
   remove(): void {}
 }
 
-async function boot(initial: GameState, withFx = false) {
+async function boot(initial: GameState, { withFx = false, reducedMotion = false } = {}) {
+  let pollHooks = noop;
   vi.stubGlobal('Node', Element);
   vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: () => new Element(), body: new Element() });
-  vi.stubGlobal('window', { addEventListener: noop, removeEventListener: noop, setInterval: noop, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
+  vi.stubGlobal('window', { addEventListener: noop, removeEventListener: noop, setInterval: (fn: () => void) => { pollHooks = fn; }, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
   vi.stubGlobal('requestAnimationFrame', noop);
   vi.stubGlobal('fetch', undefined);
   vi.stubGlobal('CSS', { escape: (text: string) => text });
@@ -83,7 +86,7 @@ async function boot(initial: GameState, withFx = false) {
       cards: { soft: noop, hold: noop },
     },
     input: { wasPressed: (key: string) => key === 'shift' && shiftPressed, isDown: () => false },
-    settings: { state: { reducedMotion: false } },
+    settings: { state: { reducedMotion } },
     loop: { manual: true },
     pause: { paused: false, reasons: new Set<string>() },
     systems: { get: (id: string) => id === 'fx' && withFx },
@@ -96,11 +99,108 @@ async function boot(initial: GameState, withFx = false) {
   await story.init(ctx);
   return {
     ctx, events, state, save, storage, era, player, confirm,
+    dialogue() {
+      window.kq = {} as KqHooks;
+      pollHooks();
+      return window.kq.story!;
+    },
     start: () => events.emit('game:start', { resumed: false }),
     tick(dt = 1 / 60) { story.update(dt); quests.update(dt); shiftPressed = false; },
     pressShift() { shiftPressed = true; },
   };
 }
+
+describe('beat retirement in the story runtime', () => {
+  async function dawn(backlogMs = 5200) {
+    const initial = createInitialState();
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_14' };
+    const game = await boot(initial, { reducedMotion: true });
+    game.player.teleport(1059.3, -833.1);
+    game.start();
+    const dialogue = game.dialogue();
+    game.events.emit('dialogue:say', { id: 'test.long', speaker: 'marlene', text: 'Einen Moment.', ms: backlogMs });
+    const find = (id: string) => {
+      game.state.mutable.inventory.clues.push(id);
+      game.events.emit('clue:found', { id, kind: 'dialogue' });
+      game.tick(0.25);
+    };
+    return { ...game, dialogue, find };
+  }
+
+  it('shows the completing clue reaction in order after the retirement grace passes', async () => {
+    const game = await dawn();
+    game.find('clue.k4.foto');
+    game.find('clue.k4.nur_steine');
+    expect(game.dialogue.state()).toMatchObject({ beat: 'k4_15', dialogue: { id: 'test.long' } });
+    for (let i = 0; i < 35; i++) game.tick(0.25);
+    expect(game.dialogue.shown()).toEqual(['test.long', 'laub.k4.nur_steine', 'laub.k4.x.luecken']);
+  });
+
+  it.each([8000, 15000])('keeps a completing reaction across the endings handoff (backlog: %s ms)', async (ms) => {
+    const game = await dawn(ms);
+    game.find('clue.k4.foto');
+    game.find('clue.k4.nur_steine');
+    for (let i = 0; i < 35; i++) game.tick(0.25);
+    expect(game.dialogue.state()).toMatchObject({
+      chapter: 'k4', beat: 'k4_15',
+      dialogue: { id: ms === 8000 ? 'laub.k4.nur_steine' : 'test.long' },
+    });
+    game.tick(0.25);
+    expect(game.dialogue.state()).toMatchObject({ chapter: 'enden', beat: 'e1' });
+    if (ms === 8000) {
+      expect(game.dialogue.state().dialogue?.id).toBe('laub.k4.nur_steine');
+      game.tick(0.25);
+      expect(game.dialogue.state().dialogue?.id).toBe('laub.k4.nur_steine');
+    } else expect(game.dialogue.state().pendingLines).toBe(1);
+    for (let i = 0; i < 24 && !game.dialogue.shown().includes('laub.k4.nur_steine'); i++) game.tick(0.25);
+    expect(game.dialogue.shown().filter((id) => id === 'laub.k4.nur_steine')).toHaveLength(1);
+    expect(game.dialogue.shown()).not.toContain('marlene.k4.foto');
+  });
+
+  it('keeps the story save format while a completing reaction is waiting', async () => {
+    const game = await dawn(15000);
+    game.find('clue.k4.foto');
+    game.find('clue.k4.nur_steine');
+    const saved = rawAuto(game.storage).systems.story;
+    expect(saved).toMatchObject({ chapter: 'k4', beat: 'k4_15', said: expect.arrayContaining(['laub.k4.nur_steine']) });
+    expect(saved).not.toHaveProperty('pendingCompletingDialogue');
+    expect(game.dialogue.shown()).toEqual(['test.long']);
+  });
+
+  it.each([['k4', 'k4_15'], ['enden', 'e1']])('ignores the retired pending reaction field at %s/%s', async (chapter, beat) => {
+    const game = await dawn(15000);
+    game.find('clue.k4.foto');
+    game.find('clue.k4.nur_steine');
+    if (chapter === 'enden') for (let i = 0; i < 36; i++) game.tick(0.25);
+    const saved = rawAuto(game.storage);
+    expect(saved.systems.story).toMatchObject({
+      chapter,
+      beat,
+      said: expect.arrayContaining(['laub.k4.nur_steine']),
+    });
+    expect(game.dialogue.shown()).toEqual(['test.long']);
+    const branchSave = {
+      ...saved,
+      systems: { ...saved.systems, story: { ...saved.systems.story, pendingCompletingDialogue: ['laub.k4.nur_steine'] } },
+    };
+    game.storage.setItem(SAVE_KEY('auto'), JSON.stringify(branchSave));
+    expect(game.save.load('auto')).toBe(true);
+    game.tick(0.25);
+    expect(game.dialogue.shown()).not.toContain('laub.k4.nur_steine');
+    expect(game.dialogue.state().said).toContain('laub.k4.nur_steine');
+    game.save.save('auto');
+    expect(rawAuto(game.storage).systems.story).not.toHaveProperty('pendingCompletingDialogue');
+  });
+
+  it('still expires the earlier clue reaction when it did not complete the beat', async () => {
+    const game = await dawn();
+    game.find('clue.k4.foto');
+    expect(game.dialogue.state()).toMatchObject({ beat: 'k4_14', pendingLines: 1 });
+    game.find('clue.k4.nur_steine');
+    for (let i = 0; i < 29; i++) game.tick(0.25);
+    expect(game.dialogue.shown()).not.toContain('marlene.k4.foto');
+  });
+});
 
 afterEach(() => {
   quests.dispose();
@@ -215,7 +315,7 @@ describe('optional quest windows in the story runtime', () => {
       [pacht]: { state: 'active', counts: {}, t: 0 },
       'q.k4.standpunkt': { state: 'active', counts: { brunnen: 1, echo: 1 }, t: 0 },
     } };
-    const game = await boot(initial, true);
+    const game = await boot(initial, { withFx: true });
     quests.init(game.ctx);
     game.start();
     const cues: string[] = [];
@@ -242,5 +342,107 @@ describe('optional quest windows in the story runtime', () => {
     expect(game.save.load('stale')).toBe(true);
     expect(status()).toBe('failed');
     expect(game.state.state.systems.quests?.tracked).not.toContain(pacht);
+  });
+});
+
+describe('the first time travel in the story runtime (TASK-089)', () => {
+  type Game = Awaited<ReturnType<typeof boot>>;
+  const beat = (game: Game) => `${game.state.state.systems.story?.chapter}/${game.state.state.systems.story?.beat}`;
+  const placed = (game: Game) => game.state.slice('npc', () => ({ placed: {}, said: [] })).placed as Record<string, { x: number; z: number; y?: number; room?: string }>;
+
+  it('touches the water once, keeps the player where they walked and opens „Der Hof“ in 1789', async () => {
+    const initial = createInitialState();
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't17', unlocked: ['tour'] };
+    initial.flags = { 'quelle.call': true, 'quelle.guide': true, 'story.laub': true, 'story.compass': true, 'combat.disabled': true };
+    const game = await boot(initial);
+    quests.init(game.ctx);
+    Object.assign(game.player.position, { x: HOME.spawn.x, z: HOME.spawn.z });
+    const eras: string[] = [];
+    const teleports: number[][] = [];
+    game.events.on('era:change', ({ to }) => eras.push(to));
+    const teleport = game.player.teleport.bind(game.player);
+    game.player.teleport = (x: number, z: number) => {
+      teleports.push([x, z]);
+      teleport(x, z);
+    };
+    game.events.emit('game:start', { resumed: true });
+    game.tick();
+    expect(beat(game)).toBe('tour/t17');
+    game.events.emit('quelle:touch', { era: 'today' });
+    game.tick();
+    expect(beat(game)).toBe('tour/t18');
+    expect(game.era.current).toBe('1789');
+    // free to walk on during Laub's lines: 80 m down the brook
+    Object.assign(game.player.position, { x: HOME.spawn.x - 70, z: HOME.spawn.z - 40 });
+    for (let i = 0; i < 160 && game.state.state.systems.story?.chapter === 'tour'; i++) game.tick(0.5);
+    expect(game.state.state.systems.story).toMatchObject({ chapter: 'k1', completed: ['tour'] });
+    // the people of the chapter stand while the card is still up, the prelude's too
+    game.tick(0.5);
+    expect(beat(game)).toBe('k1/k1_0');
+    expect(Object.keys(placed(game)).sort()).toEqual(['diener', 'gaertner', 'gardist', 'gardist-tor', 'hanne', 'hofgaertner', 'jost', 'lakai', 'liese', 'soll']);
+    // nothing is offered on the card: the quests wait for Laub's arrival lines
+    expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state ?? 'hidden').toBe('hidden');
+    for (let i = 0; i < 200 && beat(game) !== 'k1/k1_0b'; i++) game.tick(0.5);
+    expect(beat(game)).toBe('k1/k1_0b');
+    expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(['laub.k1.brunnenstube', 'laub.k1.fremde']));
+    // one journey: never back to the present, never moved back to the spring
+    expect(eras).toEqual(['1789']);
+    expect(teleports).toEqual([]);
+    expect(game.player.position).toMatchObject({ x: HOME.spawn.x - 70, z: HOME.spawn.z - 40 });
+    expect(game.state.state.flags['quelle.call']).toBeUndefined();
+    expect(game.state.state.flags['combat.disabled']).toBeUndefined();
+    // the people of the chapter stand where they belong, nobody on the arriving player
+    const npcs = placed(game);
+    expect(Object.keys(npcs).sort()).toEqual(['diener', 'gaertner', 'gardist', 'gardist-tor', 'hanne', 'hofgaertner', 'jost', 'lakai', 'liese', 'soll']);
+    for (const [id, p] of Object.entries(npcs)) expect(Math.hypot(p.x - HOME.spawn.x, p.z - HOME.spawn.z), id).toBeGreaterThan(40);
+    // the servant waits in the Pfeilersaal; without a storey hint the npc system keeps him in his room
+    expect(npcs.diener).toMatchObject({ room: 'B10.1.s-pfeilersaal', x: 1241.9, z: -967.1 });
+    expect(npcs.diener!.y).toBeUndefined();
+    // Laub's arrival lines, then both opening quests and the coat as the first objective
+    for (let i = 0; i < 120; i++) game.tick(0.5);
+    const book = game.state.state.systems.quests!.quests;
+    expect(book['q.k1.kleider']?.state).toBe('active');
+    expect(book['q.k1.ankunft']?.state).toBe('active');
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.rock' });
+    expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(['player.q.wo', 'laub.t.1789', 'laub.t.seite', 'laub.k1.brunnenstube', 'laub.k1.fremde']));
+  });
+
+  it('continues a save that waited for the second touch: 1789 at the spring, the prelude, no touch', async () => {
+    const old = createInitialState();
+    old.era = 'today';
+    old.flags = { 'quelle.call': true, 'quelle.guide': true, 'story.laub': true, 'story.compass': true };
+    old.systems.story = {
+      ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0', completed: ['tour'], unlocked: ['tour', 'k1'], look: 'dawn',
+      objective: { id: 'k1.quelle', text: 'An der Quelle: E – das Wasser berühren', x: HOME.spawn.x, z: HOME.spawn.z },
+    };
+    old.systems.quests = { ...createQuestSlice(), tracked: ['q.k1.ankunft'], quests: { 'q.k1.ankunft': { state: 'active', counts: {}, t: 0 } } };
+    const game = await boot(deserializeState(JSON.stringify(old)));
+    quests.init(game.ctx);
+    Object.assign(game.player.position, { x: game.state.state.player.x, z: game.state.state.player.z });
+    expect(game.era.current).toBe('1789');
+    expect(game.player.position).toMatchObject({ x: HOME.spawn.x, z: HOME.spawn.z });
+    game.events.emit('game:start', { resumed: true });
+    game.tick();
+    expect(beat(game)).toBe('k1/k1_0');
+    for (let i = 0; i < 200 && beat(game) !== 'k1/k1_0b'; i++) game.tick(0.5);
+    expect(beat(game)).toBe('k1/k1_0b');
+    expect(game.era.current).toBe('1789');
+    expect(game.state.state.flags['quelle.call']).toBeUndefined();
+    expect(game.state.state.systems.story?.look).toBe('day');
+    for (let i = 0; i < 120; i++) game.tick(0.5);
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.rock' });
+    expect(game.state.state.systems.quests!.quests['q.k1.kleider']?.state).toBe('active');
+    expect(game.state.state.systems.quests!.quests['q.k1.ankunft']?.state).toBe('active');
+  });
+
+  it('decides the hand-over place: only a continuing chapter, only from its predecessor', () => {
+    expect(staysAtHandover({ continues: true }, true)).toBe(true);
+    // a replay or debug jump starts at the checkpoint, and so does every other chapter
+    expect(staysAtHandover({ continues: true }, false)).toBe(false);
+    expect(staysAtHandover({}, true)).toBe(false);
+    expect(staysAtHandover({ continues: false }, true)).toBe(false);
+    // only „Der Hof“ continues: chapters 2 to 4 and the endings begin at the Quelle in the present
+    const files = import.meta.glob<{ chapter: string; continues?: boolean }>('../content/story/*.story.json', { eager: true, import: 'default' });
+    expect(Object.values(files).filter((f) => f.continues).map((f) => f.chapter)).toEqual(['k1']);
   });
 });

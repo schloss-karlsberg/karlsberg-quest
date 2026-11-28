@@ -117,7 +117,7 @@ declare module '../core/events' {
     /** A shift has started, before the effect takes over player movement. */
     'shift:begin': { from: Era; to: Era };
     /** Era has just been switched under cover of the effect. */
-    'shift:midpoint': { from: Era; to: Era };
+    'shift:midpoint': { from: Era; to: Era; reason?: ShiftReason };
     /** `reason` is the one from the 'shift:request' that started it (tour C4: 'return' → spring). */
     'shift:done': { from: Era; to: Era; reason?: ShiftReason };
     'fire:room': { roomId: string; state: 'smoke' | 'burning' | 'collapsed' };
@@ -183,6 +183,12 @@ declare module '../core/events' {
      */
     'npc:yaw': { npc: string; yaw: number | null };
     /**
+     * court → npc: a placed NPC stands `dx` / `dz` m off its placement for now (a watcher that
+     * walks to a noise and back). Never saved: the placement stays its post. 0 / 0 = back on it.
+     * Sent while it walks (every tick then), not otherwise.
+     */
+    'npc:offset': { npc: string; dx: number; dz: number };
+    /**
      * npc: the player asked an NPC about a topic (greet / <topic> / bye). The npc system plays the
      * dialogue lines with trigger { event: 'npc:talk', npc, chapter, topic, step? } itself.
      */
@@ -200,6 +206,19 @@ declare module '../core/events' {
     'memorial:set': { id: string; active: boolean; x?: number; z?: number; r?: number; era?: string; room?: string };
     /** Light / douse the lantern. `refill: true` fills it, a number adds that fraction of a tank. */
     'lantern:request': { lit: boolean; refill?: boolean | number };
+
+    // ---- noises that are not the player (owner: whoever makes one; forage: a chestnut lands) --
+    /**
+     * Something made a noise at x/z (`loud` 0..1). The tour's deer prick up or bolt (animals), a
+     * calm pack on patrol sends a hound to look (hunt). Never emitted for the player's own steps.
+     */
+    'world:noise': { x: number; z: number; loud: number; by: string };
+    /**
+     * forage → npc: a thrown chestnut flew from a to b this tick. The npc system fills `receipt`
+     * when a placed person stands in its way (it bounces off; `npc` = who). Nobody is hurt; the
+     * court takes a struck watcher from 'forage:impact'.
+     */
+    'world:pelt': { ax: number; ay: number; az: number; bx: number; by: number; bz: number; receipt: { hit: boolean; at?: number; x?: number; z?: number; npc?: string } };
 
     // ---- interiors (owner: interiors) -----------------------------------------------------
     /**
@@ -360,8 +379,16 @@ declare module '../core/events' {
     'xp:grant': { amount: number; reason: string; x?: number; z?: number; receipt?: { amount: number } };
     /** Put items into the inventory. Progression fills the optional receipt with the accepted count. */
     'item:grant': { item: string; count?: number; reason?: string; quiet?: boolean; receipt?: { amount: number } };
-    /** Place a glowing pickup in the world (quest collect objectives, lore, story `loot`). Idempotent by id. */
-    'loot:place': { id: string; item: string; x: number; z: number; era: Era; count?: number; y?: number; room?: string; quest?: string };
+    /**
+     * Take items out of the pack (a thrown chestnut). Progression fills the optional receipt with
+     * the count it took (0: there were none).
+     */
+    'item:take': { item: string; count?: number; reason?: string; receipt?: { amount: number } };
+    /**
+     * Place a glowing pickup in the world (quest collect objectives, lore, story `loot`). Idempotent by id.
+     * `drop`: a find that may lie there again later (not remembered as taken, capped like enemy loot).
+     */
+    'loot:place': { id: string; item: string; x: number; z: number; era: Era; count?: number; y?: number; room?: string; quest?: string; drop?: boolean };
     /** Remove pickups placed by id, or all of a quest. */
     'loot:clear': { id?: string; quest?: string };
 
@@ -406,9 +433,8 @@ export interface NpcPlacement {
   /** 'kneel': down on one knee, leaning forward (Jost by his hounds after W8). */
   pose?: 'kneel';
   /**
-   * How the figure is drawn: 'ghost' (default) or 'solid' (lit and opaque, present in the scene).
-   * 'solid' is honoured once the authored twin models land (docs/ART-DIRECTION.md §21); until
-   * then every figure is a ghost.
+   * How the figure is drawn (npc/look.ts): 'solid' (default: a living person, lit and opaque) or
+   * 'ghost' (a translucent silhouette of smoke and light; the only look that kneels).
    */
   look?: 'ghost' | 'solid';
   /** A court watcher (src/systems/court, "Unauffällig"): its sight fan and sweep. */

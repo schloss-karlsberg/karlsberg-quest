@@ -1,7 +1,7 @@
 import './styles.css';
 import './hud-restyle.css';
 import { h } from './dom';
-import { CardDirector } from './cards';
+import { CardDirector, subtitlesCoverToast } from './cards';
 import { Hud } from './hud';
 import { LoaderView, LoadingRequests } from './loader';
 import { ModalManager } from './modal';
@@ -30,13 +30,18 @@ export class UI {
     parent.append(this.root);
     this.modals = new ModalManager(this.root);
     this.cards = new CardDirector(this.hud, this.modals);
+    // a chapter title card holds the slot from the frame it is added until its fade is over (TASK-085:
+    // „Stufe IX“ came up over „Der Steinbruch“)
     this.cards.extraHold = () => !!document.querySelector(
-      '.kq-title:not(.kq-hidden):not(.fade-out), .kqs-card.kqs-show, .kqs-curtain.kqs-down, .kqs-choice-card.kqs-show, .kqt-travel-curtain, html[data-kq-rotate]',
+      '.kq-title:not(.kq-hidden):not(.fade-out), .kqs-card, .kqs-curtain.kqs-down, .kqs-choice-card.kqs-show, .kqt-travel-curtain, html[data-kq-rotate]',
     );
+    this.cards.dialogueOpen = () => !!document.querySelector('.kqs-dlg.kqs-show');
+    this.cards.toastHold = () =>
+      subtitlesCoverToast(document.documentElement.hasAttribute('data-kq-touch'), window.innerHeight, this.hud.subtitleLines);
   }
 
-  toast(text: string, ms?: number): void {
-    this.cards.enqueueToast(text, ms);
+  toast(text: string, ms?: number, onShow?: () => string | null): void {
+    this.cards.enqueueToast(text, ms, onShow);
     this.requestRender();
   }
 

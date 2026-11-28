@@ -6,6 +6,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
+import { ciScale } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 mkdirSync(SCREENS, { recursive: true });
@@ -37,7 +38,7 @@ async function shot(page: Page, name: string, hideDialogue = false): Promise<voi
     st.textContent = d ? '.kqs-dlg { display: none !important; }' : '';
   }, hideDialogue);
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.screenshot({ path: `${SCREENS}/s5-k2k4stage-${name}.png`, timeout: 150_000 });
+  await page.screenshot({ path: `${SCREENS}/s5-k2k4stage-${name}.png`, timeout: ciScale(150_000) });
 }
 
 async function place(page: Page, era: string, x: number, z: number, yaw: number, pitch = 0): Promise<void> {
@@ -63,7 +64,7 @@ async function advance(page: Page, seconds: number): Promise<void> {
 }
 
 test.describe('staged set pieces (K2 / K4 / endings)', () => {
-  test.describe.configure({ timeout: 600_000 });
+  test.describe.configure({ timeout: ciScale(600_000) });
   test.beforeEach(async ({ page }) => {
     await page.goto('./?notitle&nosave&fresh&manual');
     await page.waitForFunction(() => !!window.kq?.hunt && !!(window.kq as Any)?.stage && !!window.kq?.story && !!window.kq?.chronik, null, { timeout: 180_000 });
@@ -361,7 +362,7 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
 
   test('Endings: the burn shows its memories through the burning pages; the museum needle; the keep prints', async ({ page }) => {
     const errors = trackErrors(page);
-    await place(page, 'today', 1059.3, -833.1, 50, 0);
+    await place(page, 'today', 1059.3, -833.1, 204, 0);
     await page.evaluate(() => {
       const k = window.kq!;
       k.story!.look('night');
@@ -386,7 +387,7 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
 
   test('Endings: the museum needle settles north; the keep ending leaves prints before the step', async ({ page }) => {
     const errors = trackErrors(page);
-    await place(page, 'today', 1059.3, -833.1, 50, 0);
+    await place(page, 'today', 1059.3, -833.1, 204, 0);
     await page.evaluate(() => {
       const k = window.kq!;
       k.story!.look('dawn');
@@ -401,7 +402,7 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
     await expect(page.getByTestId('ending-next')).toBeVisible({ timeout: 30_000 });
     await page.reload();
     await page.waitForFunction(() => !!(window.kq as Any)?.stage && !!window.kq?.story, null, { timeout: 180_000 });
-    await place(page, 'today', 1059.3, -833.1, 50, -14);
+    await place(page, 'today', 1059.3, -833.1, 204, -14);
     await page.evaluate(() => {
       const k = window.kq!;
       k.story!.look('dusk');
@@ -416,7 +417,7 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
   });
   test('Bussole cues (lid, needle, ticking) and the Registratur papers; the passing frost', async ({ page }) => {
     const errors = trackErrors(page);
-    await place(page, 'today', 1059.3, -833.1, 50, 0);
+    await place(page, 'today', 1059.3, -833.1, 204, 0);
     const cue = (id: string, data: Record<string, unknown> = {}) =>
       page.evaluate(({ id, data }) => window.kq!.ctx.events.emit('story:cue', { id, data } as never), { id, data });
     // the lid springs open and a page rises out of it (the Bussole shows for the cue)

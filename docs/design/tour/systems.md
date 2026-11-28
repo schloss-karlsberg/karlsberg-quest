@@ -120,6 +120,18 @@ radio captions sit in the upper band on desktop and landscape phones. The tour b
 emulates touch to check the portrait rotate prompt and that a landscape tap advances dialogue.
 The player and dogs share the visitors' collision circles. The
 circles' ground heights are refreshed when the visitors move.
+The player collides and slides through them (TASK-082, `slideThroughCrowd` in `src/world/crowd.ts`).
+Each step is swept against the circles, so the player never tunnels through a visitor. At a
+contact the player keeps the part of the step along the visitor, at least 45 % of it, so a
+near head-on bump walks round the visitor instead of stopping dead. Such a bump goes round the
+side that no wall or other visitor shuts. Between two visitors closer than the player is wide,
+the player stops. A slide that a wall would push back into a visitor is refused. Wait slots
+beside the path (`laneSlots` in `src/systems/walk/group.ts`) keep the path open: a held group
+landed by a warp stands there, and so does a following group while the guide waits on the leash.
+They form two files 1.15 m left and right of the route line, a pair every 1.1 m behind the guide.
+On the dam (t10 → t11 holds the group and warps it to `damm` while Gerold walks on to the Weiher),
+the player walks the open lane between the files to the waiting guide. Enemy body-blocking and
+combat hits are unchanged.
 
 ---
 
@@ -308,6 +320,7 @@ declare module '../../debug/hooks' {
 - **Waiting:** `{ "event": "npc:arrived", "match": { "npc": "imhoff", "at": "felsen" } }`. A stop counts whether walked or snapped; if a beat must know, add `"match": { "skipped": false }`.
 - **The "come along" bark:** on `group:waiting`, the system asks the bark system for one line from `wait.bark`, at most every 20 s, never during a conversation. kq-story writes the lines (`imhoff.bark.wait.*`).
 - **Finding the group** (round 2, owner playtest: lost the group; `src/systems/walk/find.ts`, thresholds in `FIND`): the guide shows on the compass („Gruppe · 45 m“) beyond 24 m or when he is out of the view cone from 15 m; once per stray episode (beyond 40 m, or walking away for 10 s) the system emits `walk:bark { id: '<speaker>.bark.hier' }` (kq-story writes `imhoff.bark.hier`); after 60 s apart or beyond 80 m it offers „Zur Gruppe“: hold Q (the touch Epoche button) for 1.2 s → `group:rejoin { group, x, z, yaw }`, the story fades and places the player on the route just behind the group's tail. `group:find { group, prompt }` tells the story that Q belongs to the offer. No fail state; quiet during conversations and cinematics; off with `?nofind` or flag `walk.find` = false.
+- **The „Der Gruppe folgen“ marker** (playtest 2026-11-28: the marker sat on the next stop, and walking straight at it got the player stuck on a bank at 639 / −515): a story objective within 8 m of the stop a following group's guide walks to leads to the group instead (`WalkRuntime.leadFor`, `groupLeadPoint` in `find.ts`, thresholds in `LEAD`). The marker rides the route itself, which is walkable because the guide walks it. Behind the group it sits up to 20 m ahead of the player and never past the tail. With the group it sits on the guide. More than 10 m off the route, it first leads back to the route's nearest point, never past the guide. On the route, a player ahead of the guide, a held group and an arrived guide keep the stop's marker. The quests system reads the marker point through `ctx.tourCrowd.lead`. The marker's door and wall routing (`world.routeTo`, TASK-026) still applies on top.
 - **Persistence:** the npc slice stores per walker `{ npc, route, to, progress (m along the polyline), waiting }` and per group `{ group, leader, members, mode: 'follow'|'gather'|'hold' }`. On restore, walkers are placed at their progress and members re-slotted around the leader. No event is re-emitted on restore (latched story events are already saved).
 - **Teleport and skip:** if the player teleports (map travel, checkpoint, wake) more than 60 m from the leader, the group snaps to the route stop nearest to the player that lies **ahead** (never behind) and emits `npc:arrived { skipped: true }` for that stop only. The tour skip on replay despawns the group (`op: 'despawn'`, `npc: '*'` with `group`) and starts at t10. In the past eras the group does not exist (era `today`).
 - **Validator:** `op` is one of the listed ops. `npc` / `leader` / `members` have roster entries (warn when generic). `walk` has exactly one of `route` + `to` / `path`. `route` exists in `refs.routes` and `to` is one of its stops. A `path` has ≥ 2 points, all inside the extent (x 150…2300, z −2150…500), with consecutive points ≤ 30 m apart. `speed` is between 0.5 and 4. `wait.r` is between 8 and 60. `group` ops refer to a group created earlier in the chapter. In route files, every point is inside the extent and every stop lies within 3 m of the polyline.
@@ -376,8 +389,15 @@ declare module '../../debug/hooks' {
 ### C4. Karlsbergquelle home contract
 
 - `src/systems/story/hub/home.ts` defines `HOME` from the Quelle layout. Its center is
-  1061/−834.5, its arrival radius is 12 m, the wake pose is 1059.3/−833.1 at yaw 50° and the combat
-  safety radius is 40 m in the present.
+  1058.5/−831.0 (`QUELLE`, the spring at the foot of the south-west flank, on the right of the tour
+  path; TASK-087), its arrival radius is 12 m, the wake pose is 1059.3/−833.1 at yaw 204° (before
+  the trough, facing the water) and the combat safety radius is 40 m in the present. Take positions
+  from `QUELLE`, `HOME` and `toWorld(u, w)`, never from literals.
+- The title backdrop of a save that rests at home builds the spring's set and water per frame
+  (`TITLE_SETS` in `src/systems/scenery/index.ts`); the fixed steps stand still under the title.
+- The tour's find at the trough (t16) sets `quelle.find`: E „Untersuchen“ anywhere before the
+  trough, no facing asked, emits `quelle:find` (TASK-081). Walking up to the trough still completes
+  the beat after 10 s.
 - `story/index.ts` emits `hub:enter` and `hub:leave` when home membership changes. After a
   `shift:done` into today with reason `return`, the story teleports to `HOME.spawn` and emits
   `home:arrived { reason: 'return' }`. Being caught uses its own wake logic, with `HOME.spawn`

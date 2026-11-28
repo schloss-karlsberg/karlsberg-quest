@@ -1,4 +1,5 @@
 import { type CDPSession, type Page, devices, expect, test } from '@playwright/test';
+import { ciScale } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 import { openPause, waitForHooks } from './helpers/pause';
 
@@ -67,7 +68,7 @@ async function expectGameplayHud(page: Page, visible: boolean): Promise<void> {
 }
 
 test.describe('photo mode', () => {
-  test.describe.configure({ timeout: 240_000 });
+  test.describe.configure({ timeout: ciScale(240_000) });
 
   test('N at the car park, shoot the board: stars, then the album has one entry', async ({ page }) => {
     const errors = trackErrors(page);
@@ -389,7 +390,7 @@ test.describe('photo mode', () => {
     expect(await page.evaluate(() => window.kq!.tools!.measure.state())).toEqual(before);
   });
 
-  test('survey activation stays live and its banner waits for the phone to close', async ({ page }) => {
+  test('the first map tutorial survives a shift while the photo phone hides it', async ({ page }) => {
     await boot(page);
     await standAtBoard(page);
     const point = await page.evaluate(() => window.kq!.travel!.points().find((p) => p.id === 'taleingang')!);
@@ -405,9 +406,17 @@ test.describe('photo mode', () => {
     await expect.poll(() => page.evaluate((id) => window.kq!.travel!.state().activated.includes(id), point.id)).toBe(true);
     expect(await page.evaluate(() => window.kq!.photo!.state().open)).toBe(true);
     await expect(banner).toHaveCount(0);
-    await page.evaluate(() => window.kq!.photo!.close());
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.setEra('1789');
+      k.photo!.close();
+      k.step(2);
+    });
+    await expect(banner).toHaveCount(0);
+    await page.evaluate(() => window.kq!.setEra('today'));
     await expect(banner).toBeVisible();
     await expect(banner).toContainText(point.name);
+    await expect(banner).toContainText('Zu entdeckten Reisepunkten kannst du direkt reisen.');
   });
 });
 
@@ -430,7 +439,7 @@ async function center(page: Page, testid: string): Promise<{ x: number; y: numbe
 
 test.describe('photo mode on a phone (iPhone 13 landscape)', () => {
   test.use({ ...strip(devices['iPhone 13 landscape']) });
-  test.describe.configure({ timeout: 240_000 });
+  test.describe.configure({ timeout: ciScale(240_000) });
 
   test('the top-row camera button opens it, the attack button is the shutter', async ({ page }) => {
     const errors = trackErrors(page);

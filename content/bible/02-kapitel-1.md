@@ -9,7 +9,7 @@
 | Ära | `1789-07` (ein Sommertag; Teil A Vormittag bis Nachmittag am Schloss, Teil B Abend und Nacht in der Karlslust). Echo `1785-12` am Rondell |
 | Dauer | 30–35 min |
 | Anker | A: Ehrenhof (1216/−1114). B: Tschifflik-Terrasse (KL-B46, 1822/49), frei ab dem 1. bestätigten Satz |
-| Ölvorrat | A: 6 min je Wechsel; B: 7 min je Wechsel (sanfter Modus +50 %, Rauhnacht −30 %) |
+| Ölvorrat | A: keiner (seit TASK-089: der erste Aufenthalt wird nicht abgebrochen; früher 6 min je Wechsel); B: 7 min je Wechsel (sanfter Modus +50 %, Rauhnacht −30 %) |
 | Ziel | Hannes Frage beantworten: Warum bekommt sie den Lohn ihres Mannes nicht? Dabei lernt man den Hof, seine Kosten, seine Hunde und seine Tiere kennen und findet den Ort von 1785 |
 | Ende | Fallseite „Der Hof“ ganz bestätigt → Kapitel 2 offen |
 
@@ -21,7 +21,7 @@
 
 ### Teil A – Am Schloss (Tag)
 
-**1.1 – Ankunft.** Das Kapitel beginnt nicht in der Feldstation, sondern **an der Karlsbergquelle im Morgengrauen** (`loc.k1.quelle`, Kapitel-Checkpoint 1059,3/−833,1, Blick zum Trog). Marlene funkt („Du bist ja schon weg“, `marlene.k1.morgen.quelle`), Laub erklärt in einem Satz, warum es ein zweites Mal sein muss: Der Tropfen von gestern ist über Nacht in der Bussole eingetrocknet (`laub.k1.morgen.quelle`, FIKTION `cx.42`). E „Wasser berühren“ wie im Prolog (p3q): der Bach läuft zurück, der graue Novembermorgen wird ein warmer Sommermorgen 1789 (Beat `k1_0`). In der Brunnenstube ein Satz von Laub (`laub.k1.brunnenstube`), dann geht man **zu Fuß** den Hang hinauf, an der Orangerie vorbei, zum Ehrenhofgitter, wie alle außer dem Herzog (FAKT, `cx.11`; Beat `k1_0b` „Die Brunnenstube, Sommer“, rund 380 m). Die Laterne brennt auf diesem Weg noch nicht (Flag `k1.vorspiel`). **Unauffällig (Beat `k1_0b`/`k1_0c`, `docs/IDEAS-ROUND11.md` §2):** In Orange kommt man nicht durchs Gitter. Unter der Quelle liegt Lieses Bleiche (FIKTION `cx.46`): Man nimmt Kaspars Rock hinter der zweiten Leine von der Leine, während Liese zum Weg schaut, oder man fragt sie und jagt drei Mahnbriefe aus ihrer Wäsche (`q.k1.kleider`; Flag `flag.k1_kleid` geliehen / genommen, der Epilog erinnert sich). Auf dem Rasen der Orangerie gibt der Hofgärtner, der jeden im Auge hat, Papier und Siegellack, an seinem Tisch schreibt Laub einen Brief im Namen des erfundenen Hofrats Justus Amsel aus Celle (`q.k1.brief`, `cx.44`, `cx.43` STRITTIG, `cx.45`). Am Gitter mustert ein Gardist den Brief (Beat `k1_0c` „Die Musterung“): E halten, still stehen, das Tor geht auf (Flag `court.admitted`). Wer auffällt, wird ohne Verlust hinausbegleitet. Wer unterwegs ins Heute fällt, wacht an der Quelle auf und kehrt dort mit Q zurück. Q bringt einen erst in den Ehrenhof, wenn der Hof einen hereingelassen hat (Flag `court.admitted`, gesetzt bei der Musterung; `k1_1` setzt es für alte Spielstände nach). Am Gitter: eine Kutsche fährt bis vor das Corps de logis, die Wache (`echo.k1.wache`), Laub kommentiert die Flügel (`laub.k1.fluegel`).
+**1.1 – Ankunft.** Das Kapitel beginnt **an der Karlsbergquelle im Sommer 1789** (`loc.k1.quelle`), dort, wo die Berührung am Ende der Führung den Besucher hingebracht hat: kein Morgengrauen im Heute, keine zweite Berührung (TASK-089). Der Beat `k1_0` richtet das Kapitel unter der Kapitelkarte ein. Danach spricht Laub in der Brunnenstube (`laub.k1.brunnenstube`, `laub.k1.fremde`), erst dann bietet `k1_0b` die Aufgaben an. Das erste Ziel ist der Rock an der Bleiche, dann geht man **zu Fuß** den Hang hinauf, an der Orangerie vorbei, zum Ehrenhofgitter, wie alle außer dem Herzog (FAKT, `cx.11`; Beat `k1_0b` „Die Brunnenstube, Sommer“, rund 380 m). Die Laterne brennt auf diesem Weg noch nicht (Flag `k1.vorspiel`). **Unauffällig (Beat `k1_0b`/`k1_0c`, `docs/IDEAS-ROUND11.md` §2):** In Orange kommt man nicht durchs Gitter. Unter der Quelle liegt Lieses Bleiche (FIKTION `cx.46`): Man nimmt Kaspars Rock hinter der zweiten Leine von der Leine, während Liese zum Weg schaut, oder man fragt sie und jagt drei Mahnbriefe aus ihrer Wäsche (`q.k1.kleider`; Flag `flag.k1_kleid` geliehen / genommen, der Epilog erinnert sich). Auf dem Rasen der Orangerie gibt der Hofgärtner, der jeden im Auge hat, Papier und Siegellack, an seinem Tisch schreibt Laub einen Brief im Namen des erfundenen Hofrats Justus Amsel aus Celle (`q.k1.brief`, `cx.44`, `cx.43` STRITTIG, `cx.45`). Am Gitter mustert ein Gardist den Brief (Beat `k1_0c` „Die Musterung“): E halten, still stehen, das Tor geht auf (Flag `court.admitted`). Wer auffällt, wird ohne Verlust hinausbegleitet. Wer unterwegs ins Heute fällt, wacht an der Quelle auf und kehrt dort mit Q zurück. Q bringt einen erst in den Ehrenhof, wenn der Hof einen hereingelassen hat (Flag `court.admitted`, gesetzt bei der Musterung; `k1_1` setzt es für alte Spielstände nach). Am Gitter: eine Kutsche fährt bis vor das Corps de logis, die Wache (`echo.k1.wache`), Laub kommentiert die Flügel (`laub.k1.fluegel`).
 
 **1.2 – Die Registratur.** Im Erdgeschoss des Nordflügels sitzt Kanzlist **Gottlob Soll** (FIKTION) zwischen Regalen und zählt. Gespräch `soll.k1.*`. Auf seinem Pult liegt das Rechenbrett mit drei Zahlen (`clue.k1.rechenbrett`), im Regal die Abschrift eines Kaufbriefs (`clue.k1.kaufbrief`), in einer Schublade ein beschlagnahmtes Zeitschriftenheft (`clue.k1.schloezer`). Unter dem Hauptbuch liegt ein zweites, dünneres Buch. Soll klappt es zu, bevor man lesen kann (`clue.k1.gegenbuch`): „Das ist privat.“
 
@@ -57,7 +57,7 @@
 
 | id | Ort | Bezug | x | z | r | Ära | Trigger |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `loc.k1.quelle` | Karlsbergquelle mit Trog (heute) und Brunnenstube (1789, FIKTION `cx.42`) | OSM-KQ, LiDAR Quellmulde 1061/−835, `cx.41` | 1061 | −834,5 | 10 | heute (Morgengrauen) → 1789-07 | Kapitelstart (Checkpoint 1059,3/−833,1); E „Wasser berühren“ (`quelle:touch`); Q-Anker zurück nach 1789, solange `court.admitted` fehlt; Aufwachort in `k1_0b` |
+| `loc.k1.quelle` | Karlsbergquelle mit Trog (heute) und Brunnenstube (1789, FIKTION `cx.42`) | OSM-KQ, LiDAR Quellmulde 1058/−831, `cx.41` | 1058,5 | −831 | 10 | heute (Morgengrauen) → 1789-07 | Kapitelstart (Checkpoint 1059,3/−833,1); E „Wasser berühren“ (`quelle:touch`); Q-Anker zurück nach 1789, solange `court.admitted` fehlt; Aufwachort in `k1_0b` |
 | `loc.k1.ehrenhof` | Ehrenhof mit Gitter und Wachhäusern | TF-01, KB-B37, KB-B38, KB-B39 | 1192 | −1115 | 40 | 1789-07 | Anker A; `echo.k1.wache` beim Betreten |
 | `loc.k1.registratur` | Registratur, Nordflügel EG | B03.1.eg-registratur (KB-B03) | 1202 | −1153 | 6 (Raumpolygon) | 1789-07 | Soll |
 | `loc.k1.bauplatz` | Bauplatz am Galerie-Ostende | KB-B07 (Rotunde, 1789 im Bau), KB-B06 | 1276 | −1228 | 25 | 1789-07 | Hanne; Zeichen am Quader (1262/−1224, r 3) |
@@ -237,7 +237,6 @@
 
 **Quirin Laub (Kapitel 1)**
 
-- `laub.k1.morgen.quelle` (an der Quelle, Kapitelstart): „Sie sind vor Sonnenaufgang los. Ich habe Sie nicht aufgehalten. Der Tropfen von gestern ist über Nacht in der Bussole eingetrocknet, die Nadel zeigt aufs Wasser, nicht auf den Ehrenhof. Ein zweites Mal also. Sie wissen, wie es geht.“
 - `laub.k1.brunnenstube` (1789, nach der Berührung): „Sommer 1789. Die Bussole ist wieder nass. Zum Schloss geht es zu Fuß, den Hang hinauf, an der Orangerie vorbei. Wie alle.“
 - `laub.k1.start` (Ankunft am Ehrenhof): „1789. Der Hof auf seiner Höhe. Genießen Sie die Aussicht, sie ist bezahlt. Nicht vom Herzog, aber bezahlt.“
 - `laub.k1.fluegel`: „Rechts der Flügel der Herzogin, links der des Herzogs. Dazwischen ein Hof, damit sie sich nicht zufällig begegnen.“
@@ -336,7 +335,7 @@
 
 ## 9. Bedrohung (Notizen für Designer)
 
-**Teil A (Tag):** keine Meute. Druck entsteht nur durch den Ölvorrat. Hofleute sind Echos und sehen dich nicht. Einzige Regel mit Humor: Wer im Ehrenhof rennt (Shift), wird von der Wache mit „Langsam! Hier rennt nur das Geld davon.“ angerufen, aber nicht aufgehalten. Das ist ein Running Gag (Reaktion `wache-rennen`, Zeile `wache.k1.rennen`, höchstens alle 30 s), der beim wiederholten Rennen eskaliert und nach der vierten Zeile verstummt:
+**Teil A (Tag):** keine Meute und seit TASK-089 kein Ölvorrat als Zeitdruck (ursprünglich: Druck entsteht nur durch den Ölvorrat). Hofleute sind Echos und sehen dich nicht. Einzige Regel mit Humor: Wer im Ehrenhof rennt (Shift), wird von der Wache mit „Langsam! Hier rennt nur das Geld davon.“ angerufen, aber nicht aufgehalten. Das ist ein Running Gag (Reaktion `wache-rennen`, Zeile `wache.k1.rennen`, höchstens alle 30 s), der beim wiederholten Rennen eskaliert und nach der vierten Zeile verstummt:
   1. „Langsam! Hier rennt nur das Geld davon.“
   2. „Schon wieder? Dem Geld läuft Er so nicht hinterher. Das ist längst über alle Berge.“
   3. „Ich schreib Ihn auf. Gleich hinter die Baurechnung, da ist noch Platz.“

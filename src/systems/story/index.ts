@@ -25,24 +25,26 @@ import { VoiceClips, type VoiceClipStats } from './dialogue/voiceClips';
 import { sayLineIds } from './dialogue/voiceManifest';
 import { DialoguePresenter, holdSeconds, substituteName } from './dialogue/presenter';
 import { speakerMeta } from './dialogue/speakers';
-import { DEFAULT_VISITOR_NAME, type MeterState, StoryEngine, type StoryEnv, type StorySlice, createStorySlice, evaluate, runTeleport, runsOnResume, waitsForChapterCard } from './engine';
+import { DEFAULT_VISITOR_NAME, type MeterState, StoryEngine, type StoryEnv, type StorySlice, createStorySlice, evaluate, runTeleport, runsOnResume, staysAtHandover, waitsForChapterCard } from './engine';
 import { composeEpilogue, type Epilogue } from './endings/epilogue';
 import { endingScenes } from './endings/scenes';
 import { EndingStage } from './endings/stage';
 import { EndingScreen } from './endings/ui';
 import { HOME, atHome, bringHome } from './hub/home';
 import { migrateInterruptedHunt } from './migrate';
-import { ObjectiveView, objectivePoint } from './objectives';
+import { ObjectiveView, dialogueGoal, objectivePoint } from './objectives';
 import { StoryOverlays, cardClockDt } from './overlays';
 import { keepsOnBeatExit, retireScheduled, takeDueActions, type Scheduled } from './schedule';
 import { playStorySound, playStorySoundAction } from './sfx';
 import { acceptTourDeerPhoto, loadBundledStories, missingTourChestnuts, restoreTourDeerPhoto, storiesInPlay } from './stories';
 import { installTitleFlow } from './title/flow';
+import { partyDevVariant, skipsTourRoute } from './devstart';
 import { ENDING_SLOT } from './title/actions';
 import { pauseHooks } from '../../ui/menus';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { actionLabel } from '../../ui/actionLabel';
+import { SOFT_LINE } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import type { WalkRequest } from '../walk/types';
 import type { AnimalAction } from '../animals/types';
@@ -215,6 +217,7 @@ const ASSEMBLED_EVENTS = new Set(['epilog:line', 'story:ending']);
 interface RunScope {
   beat: string | null;
   where: { x: number; z: number; r: number } | null;
+  dialogueGroup?: number;
   /** The era visit a `sameEra` reaction belongs to. */
   eraVisit?: number;
 }
@@ -320,6 +323,7 @@ class StoryRuntime {
       run: (actions, o) =>
         this.run(actions, o.resume, { beat: o.beat ?? null, where: o.where ?? null, eraVisit: o.sameEra ? this.eraVisit : undefined }, o.source),
       chapterEntered: (f, o) => this.chapterEntered(f, o),
+      keepCompletingDialogue: (group) => this.presenter.keepCompletingGroup(group),
       beatEntered: (ch, b, o) => {
         if (ch === 'enden' && b.id === 'e1' && !o.resume) {
           const finaleLines = new Set(sayLineIds(this.engine.chapter()));
@@ -434,7 +438,7 @@ class StoryRuntime {
       stage: (id, done) => this.stage.start(id, done),
     });
 
-    installTitleFlow({ settings: ctx.settings, modals: ctx.ui.modals, onName: (n) => (this.pendingName = n) });
+    installTitleFlow({ settings: ctx.settings, modals: ctx.ui.modals, onName: (n) => (this.pendingName = n), skipRoute: skipsTourRoute(ctx.params) });
     // post-game: the pause menu offers the choice at the table again (the HUD line says so too)
     pauseHooks.extraActions = () =>
       this.slice.finished && ctx.save.has(ENDING_SLOT) ? [{ label: t('ui.menu.ending_again'), testid: 'pause-ending-again', run: () => void ctx.save.load(ENDING_SLOT) }] : [];
@@ -562,6 +566,8 @@ class StoryRuntime {
     if (this.pendingName !== null) {
       const name = this.pendingName;
       this.pendingName = null;
+      // `?party=…` from the title: the party system takes over the new game, no tour under it
+      if (!resumed && partyDevVariant(params)) return;
       this.start(name);
       return;
     }
@@ -675,7 +681,7 @@ class StoryRuntime {
     }
   }
 
-  private chapterEntered(f: StoryFile, { resume, replay }: { resume: boolean; replay?: readonly string[] }): void {
+  private chapterEntered(f: StoryFile, { resume, replay, handover }: { resume: boolean; replay?: readonly string[]; handover?: boolean }): void {
     const ctx = this.ctx;
     ctx.events.emit('story:chapter', { id: f.chapter, ...(resume ? { resume: true as const } : {}), ...(replay ? { replay } : {}) });
     if (resume) {
@@ -685,10 +691,10 @@ class StoryRuntime {
       }
       return;
     }
-    // the previous chapter's queued lines and delayed actions end with it: the new title card
-    // starts clean (in a campaign Laub's prologue rules ran on into "Der Hof")
+    // Ordinary lines and delayed actions end with the chapter. Completing reactions carry
+    // through a natural handoff, including a line that is already on screen.
     this.cancelScheduled();
-    this.presenter.clear();
+    this.presenter.clear(handover);
     // a new chapter (a new day) starts on your feet, not still prone from the last chase
     if (ctx.player.stance !== 'stand') ctx.player.setStance('stand');
     // … and with the new chapter's own objective, not the last one of the previous chapter
@@ -704,7 +710,7 @@ class StoryRuntime {
     this.choiceAction = null;
     if (ctx.state.state.flags['chronik.noLoss'] !== undefined) ctx.state.update((st) => delete st.flags['chronik.noLoss'], 'story');
     const cp = f.checkpoint;
-    if (cp) {
+    if (cp && !staysAtHandover(f, handover === true)) {
       if (cp.era && ctx.era.current !== cp.era) ctx.era.set(cp.era);
       const p = ctx.player.position;
       if (Math.hypot(p.x - cp.x, p.z - cp.z) > 30) this.teleport(cp.x, cp.z, cp.yaw);
@@ -840,7 +846,7 @@ class StoryRuntime {
     }
   }
 
-  /** Place / remove a ghostly NPC (the npc system's placements; the tour's walk ops go elsewhere). */
+  /** Place / remove an NPC (the npc system's placements; the tour's walk ops go elsewhere). */
   private placeNpc(a: NpcAction): void {
     const ctx = this.ctx;
     const s = this.slice;
@@ -850,7 +856,9 @@ class StoryRuntime {
     }
     // in a room: its centre and storey (resolved by the npc system); else at the player, on the player's storey
     const anchor = a.room ? ctx.world.roomAnchor?.(a.room) ?? null : null;
-    const atPlayer = a.x === undefined && a.z === undefined && !anchor;
+    // a room the interiors cannot answer for yet (placed from the present, the palace still loading):
+    // no storey hint, so the npc system moves the figure into its room once they can
+    const atPlayer = a.x === undefined && a.z === undefined && !a.room;
     const p: NpcPlacement = { npc: a.npc, x: a.x ?? anchor?.x ?? ctx.player.position.x, z: a.z ?? anchor?.z ?? ctx.player.position.z, era: a.era ?? ctx.era.current };
     if (a.room) p.room = a.room;
     if (atPlayer) p.y = ctx.player.position.y;
@@ -861,6 +869,7 @@ class StoryRuntime {
     if (a.topics) p.topics = a.topics;
     if (a.mood) p.mood = a.mood;
     if (a.pose) p.pose = a.pose;
+    if (a.look) p.look = a.look;
     if (a.watch) p.watch = { ...a.watch };
     ctx.events.emit('npc:spawn', p);
   }
@@ -922,11 +931,26 @@ class StoryRuntime {
         this.give(a.clue, a.noun, a.item, a.kind);
         if (a.toast) ctx.ui.toast(a.toast, 4200);
         return;
-      case 'toast':
+      case 'toast': {
+        const { action, onceFlag } = a;
+        if (action || onceFlag) {
+          const gen = this.gen;
+          const visit = this.scope?.eraVisit;
+          ctx.ui.toast(a.text, a.ms, () => {
+            if (gen !== this.gen || (visit !== undefined && visit !== this.eraVisit)) return null;
+            if (onceFlag) {
+              if (ctx.state.state.flags[onceFlag]) return null;
+              ctx.state.update((s) => (s.flags[onceFlag] = true), 'story');
+            }
+            return action ? a.text.replace('{key}', actionLabel(ctx.input, action)) : a.text;
+          });
+          return;
+        }
         // tips wait while a fight or chase is on (playtest round 2: "Halte [Q] …" over a boss kill)
         if (ctx.ui.hud.inAction) this.calmToasts.push({ text: a.text, ms: a.ms });
         else ctx.ui.toast(a.text, a.ms);
         return;
+      }
       case 'teleport':
         runTeleport(a, ctx.state.mutable.flags, (x, z, yaw) => this.teleport(x, z, yaw));
         ctx.player.writeState(ctx.state.mutable.player);
@@ -1319,23 +1343,14 @@ class StoryRuntime {
   private onEvent(name: string, payload: unknown): void {
     if (QUIET_EVENTS.has(name)) return;
     if (name === 'room:enter' || name === 'room:leave') this.onRoom(name, payload);
-    this.engine.onEvent(name, payload);
-    // ContentDB dialogue triggers (echo lines are played by the Chronik's echo director itself)
-    if (ECHO_EVENTS.has(name) || ASSEMBLED_EVENTS.has(name)) return;
-    const sys = this.ctx.systems;
-    // the npc feature plays its conversations, the barks feature its barks (rules: barks/rules.ts)
-    if (name === 'npc:talk' && sys.get('npc')) return;
-    const barks = !!sys.get('barks');
-    if (barks && name.startsWith('bark:')) return;
-    const lines = this.ctx.content.dialogueFor(name).filter((l) => !this.mutedLines.has(l.id) && !(barks && isBarkLine(l.id)));
-    if (!lines.length) return;
+    const seq = this.dialogueSequence(name, payload);
+    const group = seq.length ? ++this.lineGroup : undefined;
+    this.engine.onEvent(name, payload, this.caughtBusy ? undefined : group);
+    if (group === undefined) return;
     const s = this.slice;
-    const st = this.ctx.state.state;
-    const seq = pickSequence(lines, name, payload, { era: this.ctx.era.current, flags: st.flags, chapter: s.chapter, beat: s.beat, clues: st.inventory.clues }, new Set(s.said), this.lastSaid, this.time);
-    // a trigger's lines are about what just happened, here: one group, bound to this spot
+    // A trigger's lines are about what just happened here and share one queue group.
     const p = this.ctx.player.position;
-    const scope: RunScope = { beat: s.beat, where: { x: p.x, z: p.z, r: 0 } };
-    this.lineGroup++;
+    const scope: RunScope = { beat: s.beat, where: { x: p.x, z: p.z, r: 0 }, dialogueGroup: group };
     for (const line of seq) {
       this.lastSaid.set(line.id, this.time);
       if (line.once && !s.said.includes(line.id)) s.said.push(line.id);
@@ -1344,7 +1359,22 @@ class StoryRuntime {
       if (this.caughtBusy) this.wakeLines.push(say);
       else this.withScope(scope, () => this.ctx.events.emit('dialogue:say', say));
     }
-    if (seq.length) this.lineGroup++;
+    this.lineGroup++;
+  }
+
+  private dialogueSequence(name: string, payload: unknown) {
+    // ContentDB dialogue triggers (echo lines are played by the Chronik's echo director itself)
+    if (ECHO_EVENTS.has(name) || ASSEMBLED_EVENTS.has(name)) return [];
+    const sys = this.ctx.systems;
+    // the npc feature plays its conversations, the barks feature its barks (rules: barks/rules.ts)
+    if (name === 'npc:talk' && sys.get('npc')) return [];
+    const barks = !!sys.get('barks');
+    if (barks && name.startsWith('bark:')) return [];
+    const lines = this.ctx.content.dialogueFor(name).filter((l) => !this.mutedLines.has(l.id) && !(barks && isBarkLine(l.id)));
+    if (!lines.length) return [];
+    const s = this.slice;
+    const st = this.ctx.state.state;
+    return pickSequence(lines, name, payload, { era: this.ctx.era.current, flags: st.flags, chapter: s.chapter, beat: s.beat, clues: st.inventory.clues }, new Set(s.said), this.lastSaid, this.time);
   }
 
   /**
@@ -1397,7 +1427,7 @@ class StoryRuntime {
       beat: p.keep ? null : sc ? sc.beat : this.slice.beat,
       where,
       priority: p.priority ?? (low ? 'low' : 'normal'),
-      group: sc ? this.lineGroup : ++this.lineGroup,
+      group: sc ? sc.dialogueGroup ?? this.lineGroup : ++this.lineGroup,
       expired: this.expiry(p, line?.trigger?.event),
       // sourced lines teach history: they wait out a fight (and are dropped if it lasts too long)
       lore: p.lore || !!src || undefined,
@@ -1675,7 +1705,7 @@ class StoryRuntime {
       this.activeSpeaker = speaker;
       ctx.events.emit('dialogue:active', { speaker });
     }
-    ctx.ui.cards.soft('dialogue', !!cur && cur.priority !== 'low');
+    ctx.ui.cards.soft(SOFT_LINE, !!cur && cur.priority !== 'low', cur);
     ctx.ui.cards.hold('echo', this.echoHold);
     this.overlays.tickChoice(dt);
     if (this.caughtBusy) {
@@ -1864,6 +1894,12 @@ class StoryRuntime {
     const tx = Number(tracker?.dataset.tx), tz = Number(tracker?.dataset.tz);
     const questTarget = tracker?.dataset.tx !== undefined && Number.isFinite(tx) && Number.isFinite(tz) ? { x: tx, z: tz } : null;
     this.objectives.frame(dt, p.x, p.z, heading, { compass, visible: hudVisible, reducedMotion: ctx.settings.state.reducedMotion, questLed, questTarget });
+    // a phone's dialogue card covers the tracker: the goal rides along in its footer (TASK-085)
+    if (ctx.input.touchMode && this.presenter.current) {
+      const open = '.kqq-to:not(.kqq-done)';
+      const goalRow = tracker?.querySelector(`.kqq-tq.kqq-main ${open}`) ?? tracker?.querySelector(`.kqq-tq ${open}`);
+      this.presenter.setGoal(dialogueGoal(this.objectives.line, goalRow?.textContent ?? null));
+    }
     this.layer.classList.toggle('kqs-reduced', ctx.settings.state.reducedMotion);
     this.presenter.el.style.visibility = hudVisible && !this.echoHold && !this.talking ? '' : 'hidden';
     // a recorded line pauses with the game (pause menu, a modal) and while an echo holds it

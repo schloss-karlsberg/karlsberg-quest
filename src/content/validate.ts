@@ -125,6 +125,7 @@ export function validateContent(packs: LoadedPack[], opts: ValidateOptions = {})
     for (const fl of [...(c.requires?.flags ?? []), ...(c.reveals?.flags ?? [])]) if (!isStr(fl)) err(file, c.id, 'clue: flags must be non-empty strings');
     if (c.echoDate_de !== undefined && !isStr(c.echoDate_de)) err(file, c.id, 'clue: "echoDate_de" must be a non-empty string');
     if (c.needsLantern !== undefined && typeof c.needsLantern !== 'boolean') err(file, c.id, 'clue: "needsLantern" must be true or false');
+    if (c.prompt_de !== undefined && !isStr(c.prompt_de)) err(file, c.id, 'clue: "prompt_de" must be a non-empty string');
     if (c.chapter !== undefined && !isStr(c.chapter)) err(file, c.id, 'clue: "chapter" must be a non-empty string');
     if (c.sketch !== undefined) {
       const sk = c.sketch;
@@ -228,6 +229,7 @@ export function validateContent(packs: LoadedPack[], opts: ValidateOptions = {})
   const speakers = new Map(all.speakers.map(([, s]) => [s.id, s]));
   for (const [file, s] of all.speakers) {
     if (!isStr(s.name_de)) err(file, s.id, 'speaker: missing name_de');
+    if (s.dative_de !== undefined && !isStr(s.dative_de)) err(file, s.id, 'speaker: dative_de must be a non-empty string');
     if (typeof s.historical !== 'boolean') err(file, s.id, 'speaker: "historical" must be true or false');
   }
   for (const [file, d] of all.dialogue) {

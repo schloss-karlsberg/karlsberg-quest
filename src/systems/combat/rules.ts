@@ -4,6 +4,7 @@
  * the Bannlicht cone, the attack-token limit, leash / reset, group bookkeeping, respawn, boss
  * phases, safe zones and telegraph times. The simulation (sim.ts) only calls into this file.
  */
+import { segmentCylinderEntry } from '../../world/collision';
 import { homeSpot } from '../home';
 import { isCleared } from '../../rpg/enemy-groups';
 import type { DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState } from '../../rpg/types';
@@ -170,6 +171,27 @@ export const HITSTOP = { light: 0.06, heavy: 0.11, player: 0.08 } as const;
 export const SHAKE = { light: 0.03, heavy: 0.12, player: 0.15 } as const;
 /** Knockback distance (m) on enemies; the player is pushed 1.2 m. */
 export const KNOCK = { light: 0.4, finisher: 1.2, heavy: 2.6, player: 1.2 } as const;
+
+/**
+ * A thrown chestnut (src/systems/forage, `CombatSim.pelt`): a third of a first Hieb, never the
+ * last blow. `glance`: what armour, elites and bosses take. Bodies of at most `staggerHp` base
+ * Lebenskraft lose their footing for `stagger` s, at most once every `staggerEvery` s each.
+ */
+export const PELT = { damage: 4, glance: 1, knock: 0.25, stagger: 0.3, staggerHp: 40, staggerEvery: 4 } as const;
+
+/**
+ * The staff may swing although fighting is off: in the guided tour (`tour.slice`) the borrowed
+ * Messstab cuts ferns and grass, and nothing else is there to hit. Scripted scenes that lower the
+ * staff (`combat.disabled` alone) keep it lowered.
+ */
+export function forageOnly(flags: Readonly<Record<string, unknown>>): boolean {
+  return flags['combat.disabled'] === true && flags['tour.slice'] === true;
+}
+
+/** First contact (0..1) with an upright body, including vertical padding for the projectile. */
+export function segmentHitsBody(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, r: number, top: number): number | null {
+  return segmentCylinderEntry(ax, ay, az, bx, by, bz, cx, cz, r, cy - 0.15, cy + top + 0.15);
+}
 
 /** Enemy AI (§4.4). */
 export const AI = {

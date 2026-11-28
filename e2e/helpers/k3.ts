@@ -1,4 +1,5 @@
 import { type Page, expect } from '@playwright/test';
+import { ciScale } from './ci';
 import { stepPastSkillCards, stepToCard } from './cards';
 import { type PlayOptions, SCREENS } from './common';
 
@@ -43,7 +44,7 @@ export async function shot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => (window.kq as Any).story?.finishTyping());
   await page.evaluate(() => window.kq!.screenshotReady());
   await page.waitForTimeout(150);
-  await page.screenshot({ path: `${SCREENS}/cnb-k3-${name}.png`, timeout: 150_000 });
+  await page.screenshot({ path: `${SCREENS}/cnb-k3-${name}.png`, timeout: ciScale(150_000) });
 }
 
 /**
@@ -931,7 +932,7 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(s.beat).toBe('k3_10');
   expect((await inv(page)).items).toContain('item.k3.uhr');
   expect(await said()).toContain('laub.k3.heute.uhr');
-  await page.evaluate(() => (window as Any).k3h.look(1061, -834.5, -10));
+  await page.evaluate(() => (window as Any).k3h.look(1058.5, -831, -10));
   await shot(page, '11-tisch-uhr');
   // the chapter continues on its own
   await page.evaluate(() => {

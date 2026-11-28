@@ -36,6 +36,13 @@ the e2e test fails when a scene is over.
   baseline, `PERF_FRAMES=n` changes the frames per scene. Headless Chromium uses SwiftShader
   (a CPU rasteriser). Draw calls, triangles and bytes are suitable for e2e assertions. Frame
   and CPU milliseconds depend on the machine and its load.
+- **Hosted e2e** normally uses SwiftShader at 640×360 and Niedrig (pixel ratio 1, shorter LOD
+  distances, no shadows or MSAA). This quarters the pixel count relative to the default local
+  viewport. The draw-call and triangle budget and tier tests use 1280×720. CI also checks the
+  first-input transfer budget and retains failure screenshots with trace filmstrips disabled.
+  Run the timed cases in `e2e/framerate.spec.ts` and the walk sample in `e2e/walk.spec.ts` on a
+  quiet local machine with `scripts/dev/heavy.sh --exclusive`. Use `playwright.gpu.config.ts`
+  for the real-GPU specs.
 - **Tour group workload (TASK-050).** `e2e/walk.spec.ts` loads all 16 bodies, then samples eight
   stepped frames at the trailhead on each quality tier. Within each scene pass it draws the
   group hidden and visible at the same camera pose and tick. All 16 bodies must submit triangles
@@ -106,6 +113,19 @@ the e2e test fails when a scene is over.
   Compare `slice7-before` and `slice7-after` in the same GPU spec at all six poses on each tier.
   Recheck the Niedrig route and nine-scene bench, the Mittel and Hoch route peaks and the first-input
   bytes on Hoch (19,833,613 bytes in the slice 6 capture, 20 MiB cap). Hardware results are pending.
+
+- **Turn sweep (TASK-088).** `e2e/gpu/turn-luma.gpu.ts` turns the view through 360° on the spot
+  at 16 places (car park, Felsenpfad, Weiher, Quelle, plateau, forest and forest edge, every era)
+  on each tier, in 2° steps of one fixed tick: a steady turn each way (120° a second) and every
+  yaw after the view has rested. Per frame it reads back the mean display luminance (whole frame
+  and its thirds) and records what can explain a step: tree and ground-cover lists, the lens's
+  position and boom, the haze under the trees, the reflection, the tree casters, and the frame's
+  and the shadow pass's triangles. A picture that depends only on where the view is gives three
+  equal curves and no step larger than its neighbours. `TURN_LABEL=before|after` names the run,
+  `TURN_Q` and `TURN_SPOTS` narrow it, `TURN_CAPTURE=plateau:still:328,330` saves frames,
+  `TURN_BENCH=1` runs `kq.bench` uncapped at five fixed views instead. Results in
+  `test-results/gpu/turn-luma-<label>-<tier>.json`. Hold the exclusive lane for one tier at a
+  time (about three minutes).
 
 ## 3. Results
 
@@ -282,7 +302,13 @@ and shadow pass). Three changes, each checked with before / after look pairs:
    clump (`nature.fern.02`, ≈ 5.6 k triangles) stays within 9 m of the trough or 3 m of the trail
    through the hollow. The 10 brook-bank clumps up the ravine use the stylised forest fern
    (`nature2.ferns#fern`, 288 triangles) at the same spot, height and footprint. Together they
-   cost less than 75 % of the old triangles (`tests/quelle-ferns.test.ts`).
+   cost less than 75 % of the old triangles (`tests/quelle-ferns.test.ts`). Since TASK-087 the
+   hollow also has ten big stylised ferns (`HOLLOW_FERNS`, 288 each), four mossy boulders and the
+   trough's overflow fall: about 3.4 k triangles per pass, no new draw call for the kit parts and
+   one for the fall. To pay for them, the seven clumps on the slope more than 1.9 m behind the wall
+   (`FERN_BEHIND`) are always the stylised fern: about 37 k triangles less per pass, so 13 scanned
+   clumps remain in the hollow (20 before). The procedural stonework is ≈ 9 k triangles today and ≈ 5 k in 1789
+   (`tests/quelle-place.test.ts` caps it).
 3. **Trees** (`world/vegetation/trees.ts`): the lod1 → impostor ring moved from 78·k to 72·k.
    At 60·k and 66·k the pines across the Weiher looked flatter in an A/B flip, so it backed off to
    72. In the shadow pass the model trees draw caster lists with the lod1 geometry (lod0 trees
@@ -567,7 +593,12 @@ change and historical redraw at 667 × 375 with touch emulation and low graphics
 `node --import tsx scripts/bench-minimap.ts` for a separate Node CPU benchmark with a stub context.
 In the review checkout, that benchmark measured 7.988 ms to allocate and paint the 1,424,375-cell
 terrain buffer and 0.010 ms per warmed present-day redraw. It excludes canvas upload and compositing.
-The browser timings are pending because the sandbox blocked the preview server.
+A local headless run on 2026-11-28 (Apple Silicon, Chromium with ANGLE on SwiftShader, all six minimap
+tests passed) logged 100 Canvas 2D calls and 0.040 ms of submission per warmed redraw at the tour car
+park, about 0.4 ms per second at 10 Hz. At 667 × 375 touch, the cold era change took 18.700 ms, and the
+first historical frame took 3061.6 ms in software rendering, of which the minimap's Canvas 2D submission was
+0.200 ms. The rest of that frame is 3D work after the era change, not minimap cost.
+
 ### 3.8 Fixed-step and render hot paths (TASK-033, 2026-11-26)
 
 `src/core/loop.ts` drives a 60 Hz simulation and a separately paced render callback. In
@@ -603,6 +634,42 @@ The maximum camera range stays at 60 m. The 58 m re-entry threshold prevents tog
 limit. The story also keeps the departing group
 drawn during the Bussole beat while it is still within range. Phone frame times need a rendered
 run.
+
+### 3.9 Placed people, solid (TASK-092, 2026-11-28)
+
+Story NPCs (`src/systems/npc/`) are drawn as solid rigged bodies on every preset instead of smoke
+figures. Measured on the Apple M5 Pro (ANGLE Metal, headless Chromium, 1280×720, pixel ratio 1,
+„Bildrate: unbegrenzt“, vsync off), 240 frames per row from `kq.perf()`, the same camera in the
+Ehrenhof in 1789 (1226 / −1112, looking west) on `main` (f8a75ff; later commits
+up to a1eba05 change docs only) and on the branch. „k1 people“
+are all ten chapter 1 placements at their story positions; four of them stand within 60 m (the
+Gardist at 14 m, the Lakai at 17 m, the gate Gardist at 31 m, Soll at 49 m). The last row is not a
+story scene: all 16 roster figures in two rows 9 to 12 m ahead, as an upper bound.
+
+| Preset | Scene | Draw calls before → after (peak) | Triangles before → after | CPU ms avg before → after | Frame ms avg / p95 before → after |
+|---|---|---|---|---|---|
+| Niedrig | court, no people | 89 → 89 | 387,508 → 387,508 | 1.34 → 1.35 | 1.51 / 2.4 → 1.52 / 2.5 |
+| Niedrig | court, k1 people | 132 → 136 | 486,056 → 423,064 | 1.37 → 1.49 | 1.58 / 2.5 → 1.69 / 2.6 |
+| Niedrig | 16 figures in view | 156 → 279 | 542,336 → 509,970 | 1.40 → 1.56 | 1.60 / 2.6 → 1.78 / 2.1 |
+| Mittel | court, no people | 136 (158) → 136 (158) | 648,440 → 648,440 | 1.98 → 1.97 | 2.21 / 3.4 → 2.21 / 3.3 |
+| Mittel | court, k1 people | 384 (406) → 207 (254) | 798,435 → 701,090 | 2.08 → 2.00 | 2.39 / 3.2 → 2.36 / 3.3 |
+| Mittel | 16 figures in view | 548 (570) → 420 (538) | 891,755 → 829,366 | 2.53 → 3.01 | 2.79 / 3.2 → 3.30 / 4.3 |
+
+- **Niedrig, the busiest story scene:** 136 draw calls against the budget of 300, +0.12 ms CPU and
+  +0.11 ms frame time on this machine. The four people in range add 47 draws (about 12 each: the
+  model's material slots plus hat and prop); the smoke figures added 43, because all ten were drawn
+  at any distance (about 4 draws each). A solid body is not drawn beyond 60 m.
+- **Mittel:** the scene is cheaper than before (384 → 207 draws, the peak back under 300). The ghost
+  look drew every part twice (colour pass and depth pre-pass twin) for all ten figures at any
+  distance; the solid look draws each part once, plus the shadow pass, within 60 m only.
+- **Upper bound:** 16 solid figures in view cost about 190 draws per pass, the same as the 16 tour
+  bodies (§2, `GROUP_BUDGET`). On Mittel with the shadow pass that peaks over the 300-call budget
+  (538), as the ghost look did (570). The story places at most four people within 60 m of each
+  other; a scene with more needs merged bodies or a tighter range first.
+- A solid figure keeps the alpha-hash shader path (its 0.35 s fade); the tour stand-ins do not.
+  Their meshes are not frustum-culled within 60 m (`Rig` switches culling off).
+- Not measured: a mid-range laptop GPU and a phone. GPU time was not available (no timer query in
+  this run). SwiftShader frame times are not meaningful (§2).
 
 ### 3.9 Hosted e2e memory (TASK-075, 2026-11-27)
 
@@ -640,6 +707,111 @@ Same container, same build otherwise:
 | 14 × 45 `kq.step(1)`, one evaluate each | batches 1.0–6.3 s, stall from batch 4 (> 70 s), renderer 1.4 → 2.9 GB and browser 1.2 → 2.5 GB in 50 s, still rising (with trace: container limit of 7 GB in 140 s) | all 14 batches; 3.2–7.6 s while the boot backlog drains, then 0.09–0.19 s; browser 2.7 → 0.17 GB, renderer settles at 1.5 GB |
 | Camera sequence (3 × F-03 with shots, F-07 40 steps, 6 dodges) | screenshots 49–70 s (on the runner the growth started at F-07) | done in 144 s; F-07 0.2 s; screenshots 15–28 s; peaks renderer 2.9 GB, browser 0.9 GB, both drain |
 | One `kq.step(1)` per evaluate | 45 steps in 76–101 s, renderer up to 4.0 GB | unchanged: the rAF loop's own full draws (every frame in `?manual` under WebDriver) pace it at about 1.6 fps; memory swings up to 3.3 GB / 1 GB and drains |
+
+### 3.10 Foraging (TASK-090, 2026-11-28)
+
+Cutting plants adds no meshes and no shader code. `GroundCover` and `NatureProps` read a list of
+at most 48 mown circles (`src/world/vegetation/cuts.ts`) while they build their instance lists,
+and rebuild once when the list changes: on a cut, on each of the two growth steps and when a
+circle runs out. With the list empty the builders skip the lookup.
+
+Measured with `e2e/gpu/forage.gpu.ts` on the Felsenpfad (Apple M5 Pro, ANGLE Metal, Hoch, 1,059
+grass tufts and 197 ferns, bushes and flower clumps in the lists): `Nature.frame` takes 0.00 ms
+on a frame without a change and 0.17 ms on average (0.5 ms at most) on a frame that rebuilds
+after a cut, with 19 circles active. A swing triggers at most one rebuild.
+
+Draw calls: none while nothing flies. A chestnut in flight is one small mesh (at most four), the
+trail and the aim arc are one point list each, the landing ring one mesh, and all leaves, shell
+bits and drops share one instanced pool of 160 two-triangle cards.
+
+Niedrig draws no forest-floor props, so the nearest plants the staff can cut (at most 48 within
+20 m) show as broad-leaved clumps in one extra instanced layer of the ground cover: one draw and
+at most 4,224 triangles, no asset request, rebuilt after every 4 m walked or a change of the cut
+list. In the past eras, where Niedrig has no ground cover, this layer is the only one drawn.
+### 3.10 Turning the view: light and shadow (TASK-088, 2026-11-28)
+
+Owner report: „a visual bug sometimes when the player rotates (light/darker)“. Measured with the
+turn sweep (§2) on an Apple M5 Pro (ANGLE Metal, headless Chromium, 1280 × 720, `?manual`, so
+the shadow map is drawn every frame). Before is `f8a75ff7`. „Largest step“ is the largest change
+of the frame's mean display luminance (0..255) between two neighbouring 2° yaws in any of the
+three passes, not counting steps in which a wall or a slope moved the lens; a typical step is
+0.2–0.4. „Haze“ is the range of `uUnderCanopy` over the turn.
+
+| Place | Tier | Largest step before | after | Haze before | after | Triangles avg / peak before | after | Shadow pass avg before | after |
+|---|---|---|---|---|---|---|---|---|---|
+| Car park | Mittel | 1.4 at 164° | 1.4 | 0.45–0.50 | 0.45 | 0.85 / 1.01 M | 0.84 / 0.98 M | 206 k | 196 k |
+| Felsenpfad | Mittel | **7.6** at 110° | **3.1** | 1.00 | 1.00 | 1.17 / 1.29 M | 1.17 / 1.30 M | 348 k | 350 k |
+| Weiher | Mittel | **15.8** at 330° | **2.3** | 1.00 | 1.00 | 0.71 / 0.76 M | 0.69 / 0.76 M | 167 k | 151 k |
+| Quelle | Mittel | **5.6** at 106° | **1.5** | 1.00 | 1.00 | 1.12 / 1.30 M | 1.12 / 1.23 M | 371 k | 366 k |
+| Palace plateau | Mittel | **28.8** at 110° | **1.1** | 0.45 | 0.45 | 1.10 / 1.17 M | 1.09 / 1.17 M | 325 k | 313 k |
+| Forest at the corps de logis | Mittel | **11.9** at 330° | **1.6** | 1.00 | 1.00 | 1.05 / 1.13 M | 1.05 / 1.12 M | 311 k | 303 k |
+| Forest edge (1216 / −1052) | Mittel | **11.5** at 132° | **1.9** | 0.51–1.00 | 0.69 | 1.06 / 1.14 M | 1.04 / 1.11 M | 314 k | 295 k |
+| 1789 Ehrenhof | Mittel | 0.7 at 172° | 0.7 | 0.45 | 0.45 | 0.85 / 1.02 M | 0.85 / 1.02 M | 253 k | 253 k |
+| 1789 forest edge (912 / −616) | Mittel | 3.3 at 302° | 3.3 | 0.51–1.00 | 0.94 | 0.87 / 1.21 M | 0.86 / 1.18 M | 157 k | 154 k |
+| Car park | Hoch | 1.4 at 164° | 1.4 | 0.45–0.50 | 0.45 | 1.29 / 1.50 M | 1.27 / 1.45 M | 327 k | 310 k |
+| Felsenpfad | Hoch | **7.7** at 110° | **3.1** | 1.00 | 1.00 | 1.67 / 1.85 M | 1.67 / 1.88 M | 526 k | 529 k |
+| Weiher | Hoch | **15.8** at 330° | **2.0** | 1.00 | 1.00 | 1.33 / 1.80 M | 1.31 / 1.79 M | 286 k | 268 k |
+| Quelle | Hoch | **10.5** at 342° | **1.2** | 1.00 | 1.00 | 1.59 / 1.87 M | 1.58 / 1.77 M | 523 k | 513 k |
+| Palace plateau | Hoch | **28.5** at 330° | **1.2** | 0.45 | 0.45 | 1.72 / 1.89 M | 1.73 / 1.93 M | 510 k | 515 k |
+| Forest at the corps de logis | Hoch | **11.7** at 330° | **1.6** | 1.00 | 1.00 | 1.54 / 1.66 M | 1.52 / 1.59 M | 480 k | 462 k |
+| Forest edge (1216 / −1052) | Hoch | **11.7** at 132° | **2.2** | 0.51–1.00 | 0.69 | 1.55 / 1.66 M | 1.54 / 1.62 M | 468 k | 458 k |
+| 1789 Ehrenhof | Hoch | 0.7 at 318° | 0.7 | 0.45 | 0.45 | 1.19 / 1.38 M | 1.19 / 1.38 M | 268 k | 268 k |
+| 1789 forest edge (912 / −616) | Hoch | 3.4 at 302° | 3.4 | 0.51–1.00 | 0.94 | 1.21 / 1.56 M | 1.21 / 1.52 M | 206 k | 209 k |
+| Palace plateau | Niedrig | 0.8 at 198° | 0.8 | 0.45 | 0.45 | 257 / 292 k | 257 / 292 k | – | – |
+| Forest edge (1216 / −1052) | Niedrig | 2.8 at 190° | 1.5 | 0.51–1.00 | 0.69 | 258 / 294 k | 258 / 294 k | – | – |
+| 1796 forest edge | Niedrig | 2.7 at 100° | 1.4 | 0.51–1.00 | 0.94 | 351 / 614 k | 351 / 614 k | – | – |
+
+Three causes:
+
+1. **Trees out of view stopped casting** (Mittel and Hoch). The forest rebuilds its instance
+   lists for the view sector after every 20° of a turn, and the caster lists were filled from the
+   same cut. Under the 19° sun a tree behind the camera shades the ground in front of it, so
+   each rebuild switched those shadows on or off: one frame, 90–110° either side of the sun's
+   azimuth, on the plateau a quarter of the frame's brightness (the ground alone 63 of 255).
+   Now a tree the picture leaves out stays a caster while its shadow can fall into the shadow
+   box and into the picture.
+2. **Casters were picked by a disc of box + 30 m** (Mittel and Hoch). A 25 m tree throws its
+   shadow 70 m, so trees on the sun's side joined and left the casters with their shadow well
+   inside the box, as the box moves with the view: after 1 was fixed, a 10 m patch in front of
+   the player still flashed (plateau, 1.6). Now a tree casts while its shadow, foot to tip,
+   comes within the box's radius plus a crown (`castGap`).
+3. **The haze under the trees followed the lens** (all tiers). The lens circles the character
+   3.6 m out; at a forest edge a turn on the spot moved the haze between 0.5 and 1.0, eased over
+   about a second (89 such spots on a 4 m grid of the present-day paths; open against closed
+   cover is 2–8 of 255 on the same frame). Now it is taken where the character stands.
+
+Frame cost. The casters added by 1 are a fifth of the shadow pass where the sun stands behind
+the camera (Hoch, plateau: 510 k → 623 k triangles in the pass on average over the turn). Two
+things pay for them. Trees down-sun of the box, and trees whose shadow points away behind the
+camera, are no longer drawn. And the casters turn into impostors from 60 · k m instead of the
+picture's 72 (`CAST_N1`): look pairs at seven views per tier, same instant and camera, differ by
+0.03–0.5 of 255 on average and in 0.06–1.5 % of the pixels by more than 12 per channel; side by
+side the pictures cannot be told apart. Over the seven present-day places the frame draws 1.525 M →
+1.516 M triangles on Hoch (shadow pass 446 k → 436 k) and 1.009 M → 0.999 M on Mittel (292 k →
+282 k); the largest peak is 1.89 M → 1.93 M on Hoch (plateau, sun at the back) and unchanged on
+Mittel. Niedrig has no shadow pass and draws what it drew. Draw calls are the same within one.
+
+Frame time from `kq.bench` (`TURN_BENCH=1`: uncapped, the shadow map every frame), baseline and
+branch alternately inside one hold of the exclusive lane, three rounds on Hoch and two on Mittel
+(mean frame ms / GPU timer ms):
+
+| Scene | Hoch before | after | Mittel before | after |
+|---|---|---|---|---|
+| today-forest (turns 160° in the forest) | 4.10 / 10.3 | 4.15 / 10.2 | 2.71 / 5.5 | 2.66 / 5.7 |
+| today-fly | 3.03 / 9.2 | 2.99 / 8.7 | 2.29 / 6.5 | 2.23 / 6.4 |
+| 1789-fly | 2.40 / 5.6 | 2.43 / 5.4 | 1.99 / 4.7 | 2.03 / 4.9 |
+| 1789-ehrenhof | 2.51 / 5.3 | 2.56 / 5.2 | 1.88 / 3.6 | 1.89 / 3.6 |
+| 1796-ruin | 3.54 / 7.9 | 3.54 / 7.8 | 2.14 / 4.6 | 2.16 / 4.5 |
+
+The rounds of one build agree to about 0.1 ms, and so do the two builds. Runs in separate holds do
+not: the same scene with identical work (1789 Ehrenhof) measured 2.5 ms and 3.9 ms an hour apart
+on the shared machine, so a before / after has to be interleaved like this.
+
+What is left are steps of the scene itself, the same before and after: the lens cutting in
+where its boom meets the spring house's wall or the ravine's slope at the Quelle (up to 30 in
+1789, when the character then fills the frame), a trunk at the lens dithered away (the forest
+edges, 3–4), a signpost leaving the frame's corner at the Felsenpfad (3.1), the sun or a quest
+beacon entering the view (1–2).
 
 ## 4. Loading
 

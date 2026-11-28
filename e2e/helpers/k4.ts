@@ -1,4 +1,5 @@
 import { type Page, expect } from '@playwright/test';
+import { ciScale } from './ci';
 import { type PlayOptions, SCREENS, throughParty } from './common';
 import { type Any, clearCards, install, killGroup, questTalk, takeAll, voiceStance } from './k3';
 import { waitForHooks } from './pause';
@@ -58,7 +59,7 @@ export async function shot(page: Page, name: string): Promise<void> {
     return window.kq!.screenshotReady();
   });
   await page.waitForTimeout(150);
-  await page.screenshot({ path: `${SCREENS}/cnb-k4-${name}.png`, timeout: 150_000 });
+  await page.screenshot({ path: `${SCREENS}/cnb-k4-${name}.png`, timeout: ciScale(150_000) });
 }
 
 /** Seconds of game time (60 Hz fixed steps), in chunks so the page stays responsive. */
@@ -84,6 +85,13 @@ export async function untilLine(page: Page, id: string, maxSeconds = 40): Promis
     if ((await page.evaluate(() => window.kq!.story!.state().dialogue?.id ?? null)) === id) return true;
     await run(page, 0.5);
   }
+  // what the story was doing instead (a line dropped from the queue, a card or modal holding it)
+  const why = await page.evaluate(() => {
+    const k = window.kq!;
+    const st = k.story!.state();
+    return { beat: st.beat, dialogue: st.dialogue?.id ?? null, pending: st.pendingLines, scheduled: st.scheduled, shown: k.story!.shown().slice(-8), card: k.ctx.ui.cards.showing, modals: k.ctx.ui.modals.count };
+  });
+  console.log(`[k4] untilLine ${id} timed out: ${JSON.stringify(why)}`);
   return false;
 }
 
@@ -221,7 +229,7 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(s.era).toBe('today');
   await untilQuest(page, 'q.k4.zettel', 'active');
   await shot(page, '00-station-night');
-  await examineHere(page, 'clue.k4.marlene', 1056.4, -835.4);
+  await examineHere(page, 'clue.k4.marlene', 1062.9, -832.5);
   await run(page, 0.5);
   expect(await beat(page)).toBe('k4_1');
   await drainLines(page);
@@ -520,16 +528,16 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(await shownSince(page, shownMark, 'jost.k4.08', 20)).toBe(true);
 
   // ---- dawn at the Quelle -------------------------------------------------------------------------
+  const dawnMark = await page.evaluate(() => window.kq!.story!.shown().length);
   expect(await untilLine(page, 'marlene.end.morgen', 60)).toBe(true);
   s = await story(page);
   expect(s.beat).toBe('k4_14');
   expect((await flags(page))['combat.disabled']).toBe(true);
   await shot(page, '06-morgen');
-  expect(await untilLine(page, 'laub.k4.nur_steine', 70)).toBe(true);
+  expect(await shownSince(page, dawnMark, 'laub.k4.nur_steine', 70)).toBe(true);
   expect(await has(page, 'clue.k4.foto')).toBe(true);
 
   // ---- the last beat: Laub on the field book (deeds, no blanks) -------------------------------------
-  for (let i = 0; i < 30 && (await beat(page)) !== 'k4_15' && (await story(page)).chapter === 'k4'; i++) await run(page, 1);
   await run(page, 12);
   const fl = await page.evaluate(() => window.kq!.state().flags);
   expect(fl['quest.q.k4.zeichen']).toBe('done');
@@ -545,6 +553,10 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   await drainLines(page, 30);
   await run(page, 3);
   await expect(page.getByTestId('ending')).toBeVisible({ timeout: 30_000 });
+  const dawnLines = await page.evaluate((mark) => window.kq!.story!.shown().slice(mark), dawnMark);
+  const reaction = dawnLines.indexOf('laub.k4.nur_steine');
+  expect(reaction).toBeGreaterThanOrEqual(0);
+  expect(dawnLines.indexOf('laub.end.vorher')).toBeGreaterThan(reaction);
   await shot(page, '07-wahl');
   await o.at?.('ending:choice');
   await page.getByTestId('ending-keep').click();

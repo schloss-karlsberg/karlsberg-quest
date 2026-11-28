@@ -31,6 +31,12 @@ pnpm assets:pack <in.glb> public/assets/models/<track>/<name>.glb        # pack 
 ```
 
 On a shared machine, wrap e2e and GPU runs in `scripts/dev/heavy.sh` if present.
+CI on a pull request: "Gates" (the four gates, about a minute) and "End-to-end tests", which picks its
+specs from the changed paths (docs, tasks and unit tests: none; a feature system: its specs plus smoke;
+shared code: the full suite, 12 SwiftShader shards at 640×360). The merge bar is both green on the
+latest commit (`gh pr checks <n>`). `node scripts/ci/select-e2e.ts` shows what your branch will run; the
+rules are in `scripts/ci/e2e-areas.ts`. Run a subset with `gh workflow run e2e.yml -f specs="chapter-k2 smoke" --ref <branch>`;
+leave `specs` out, or label the pull request `full-e2e`, for the full suite.
 
 ## Rules
 
@@ -46,6 +52,9 @@ On a shared machine, wrap e2e and GPU runs in `scripts/dev/heavy.sh` if present.
   builders, then `node scripts/content-build/build.mjs` and `pnpm validate`. The tour
   (`00-tour.story.json`, `tour.pack.json`), the party pack and the `99-test` files have no builder
   and are edited directly; grep `scripts/content-build/` when unsure.
+- **Chapter numbers:** the player sees „Kapitel 1“ (the tour) to „Kapitel 5“; the ids in content,
+  saves and code are `tour`, `k1` … `k4` (so `k1` „Der Hof“ is the player's chapter 2). Table in
+  `content/story/README.md`.
 - **Gameplay** is action-RPG: quest givers, collect and kill objectives, exploration. No quizzes or word puzzles.
 - **Keep touch / mobile and reduced motion working** (`src/ui/touch.ts`, the `reducedMotion` setting).
 - Facts need a source; invented parts are labelled FIKTION. No brand names (see CONTRIBUTING.md).

@@ -32,6 +32,7 @@ import { Waymark } from '../../ui/waymark';
 import { hideWhileQuiet } from '../../core/quiet';
 import { renderCodex, renderQuests, renderSets, type PageData } from './pages';
 import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, turninOf } from './logic';
+import { viaLine } from './stepText';
 
 declare module '../../core/state' {
   interface SystemStates {
@@ -617,9 +618,9 @@ class QuestRuntime {
           .filter((o, _i, all) => first || (!o.done && o === all.find((x) => !x.done))),
         hint: this.hint?.quest === id ? this.hint.text : undefined,
         here: this.here === id,
-        // the story's own step leads (its place, its words): say it under the quest's goal
-        // (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
-        via: this.lead?.quest === q && this.lead.obj && this.lead.label !== this.lead.obj.text_de && !/\bQ\b/.test(this.lead.label) ? this.lead.label : undefined,
+        // the story's own step leads (its place, its words): say it under the quest's goal, unless
+        // it only rewords that goal (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
+        via: this.lead?.quest === q ? viaLine(this.lead.label, this.lead.obj?.text_de) : undefined,
       });
       first = false;
     }
@@ -673,8 +674,11 @@ class QuestRuntime {
     const era = deps.era;
     const tracked = this.book.tracked().map((id) => this.defs.get(id)).filter((q): q is QuestDefIn => !!q);
     const so = this.ctx.state.state.systems.story?.objective;
+    // „Der Gruppe folgen“: the tour walk leads to the group along its route, not to the next stop
+    // (playtest 2026-11-28: walking at the stop's marker got the player stuck on a bank)
+    const groupAt = so && typeof so.x === 'number' && typeof so.z === 'number' ? this.ctx.tourCrowd?.lead?.(so.x, so.z) ?? null : null;
     const storyLead = (q: QuestDefIn | null, obj: Lead['obj']): Lead | null =>
-      so && typeof so.x === 'number' && typeof so.z === 'number' && so.text ? { quest: q, obj, target: { x: so.x, z: so.z, r: 6, kind: 'zone' }, label: so.text, story: so } : null;
+      so && typeof so.x === 'number' && typeof so.z === 'number' && so.text ? { quest: q, obj, target: { x: groupAt?.x ?? so.x, z: groupAt?.z ?? so.z, r: groupAt ? 3 : 6, kind: 'zone' }, label: so.text, story: so } : null;
     for (const q of tracked) {
       // the story's own line (the main path between two main quests: „VAT (3): die Kante im Wald
       // ansehen“) comes before any side quest

@@ -8,8 +8,19 @@ const ZONE_GAP = 18;
 /** Subtitle lines on screen at once, and how long each stays before a newer line may push it out. */
 const SUB_MAX = 3;
 const SUB_MIN_MS = 1500;
+/** Sound captions on screen at once: an era's sound bed starts three cues together; more than two
+ * stacked up over the avatar (TASK-085). Further ones wait like any line. */
+const SOUND_MAX = 2;
 
-type SubtitleLine = { el: HTMLElement; ms: number; shownAt: number; timer: ReturnType<typeof setTimeout> | undefined; sound: boolean };
+type SubtitleLine = {
+  el: HTMLElement;
+  /** speaker + text + fiction mark: two calls with the same key are the same line on screen */
+  key: string;
+  ms: number;
+  shownAt: number;
+  timer: ReturnType<typeof setTimeout> | undefined;
+  sound: boolean;
+};
 
 const MOUSE_SVG = `<svg viewBox="0 0 24 32" class="kq-ctp-mouse" aria-hidden="true"><rect x="3" y="2" width="18" height="28" rx="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v10M3 12h18" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M4 11V11a8 8 0 0 1 8-8v9z" fill="currentColor" opacity="0.85"/></svg>`;
 
@@ -144,6 +155,11 @@ export class Hud {
     let n = 0;
     for (const line of this.subsShown) if (line.sound) n++;
     return n;
+  }
+
+  /** All lines in the subtitle box now, sound captions and spoken subtitles (TASK-085: toasts). */
+  get subtitleLines(): number {
+    return this.subsShown.length;
   }
 
   /** Something action-heavy is on (or just ended): keep the centre of the screen clear. */
@@ -403,10 +419,30 @@ export class Hud {
    * When it is full, the oldest line gives way only once it has been up for SUB_MIN_MS; until then
    * new lines wait in order, so a sound caption followed by a burst of dialogue stays readable and
    * no line is lost (TASK-073). A line's own time starts when it appears.
+   * The same line (speaker, text, fiction mark) is never on screen or in the queue twice: a repeat
+   * that arrives while it is still up keeps the one line and extends its time instead (TASK-093:
+   * „[Glas klirrt leise, vorn]“ stood twice in the box).
    */
   subtitle(speaker: string | null, text: string, ms = 4000, fiction = false): () => void {
+    const key = `${speaker ?? ''}\u0000${text}\u0000${fiction ? 1 : 0}`;
+    const queued = this.subsQueued.find((l) => l.key === key);
+    if (queued) {
+      queued.ms = Math.max(queued.ms, ms);
+      return () => this.dropSubtitle(queued);
+    }
+    const shown = this.subsShown.find((l) => l.key === key);
+    if (shown) {
+      const now = performance.now();
+      if (now + ms > shown.shownAt + shown.ms) {
+        shown.ms = now + ms - shown.shownAt;
+        clearTimeout(shown.timer);
+        shown.timer = setTimeout(() => this.dropSubtitle(shown), ms);
+      }
+      return () => this.dropSubtitle(shown);
+    }
     const line: SubtitleLine = {
       el: h('div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', '(Fiktion)') : null])),
+      key,
       ms,
       shownAt: 0,
       timer: undefined,
@@ -423,14 +459,18 @@ export class Hud {
     this.subsWake = undefined;
     while (this.subsQueued.length) {
       const now = performance.now();
-      if (this.subsShown.length >= SUB_MAX) {
-        const oldest = this.subsShown[0]!;
-        const wait = oldest.shownAt + SUB_MIN_MS - now;
+      const next = this.subsQueued[0]!;
+      // At the sound limit, rotate the oldest sound caption even when the whole box is full.
+      const outgoing = next.sound && this.captionLines >= SOUND_MAX
+        ? this.subsShown.find((line) => line.sound)
+        : this.subsShown.length >= SUB_MAX ? this.subsShown[0] : undefined;
+      if (outgoing) {
+        const wait = outgoing.shownAt + SUB_MIN_MS - now;
         if (wait > 0) {
           this.subsWake = setTimeout(() => this.flushSubtitles(), wait);
           return;
         }
-        this.dropSubtitle(oldest, false);
+        this.dropSubtitle(outgoing, false);
       }
       const line = this.subsQueued.shift()!;
       line.shownAt = now;
