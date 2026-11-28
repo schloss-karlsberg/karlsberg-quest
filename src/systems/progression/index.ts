@@ -134,7 +134,7 @@ class Progression {
     layer.style.pointerEvents = 'none';
     layer.classList.add('kqp-layer');
     this.hud = new ProgressionHud(ctx.ui.hud, layer);
-    this.cards = new LevelCards(layer);
+    this.cards = new LevelCards(layer, () => this.core.slice().points);
     this.cards.onStamp = (req) => levelSound(ctx.audio, req.level);
     this.cards.levelNow = () => this.core.slice().level;
     // skill unlocks waiting as the level card comes up ride along on it (src/systems/skills)
@@ -208,8 +208,8 @@ class Progression {
       this.xpDirty = true; // redrawn once per frame, after any level-ups of the same grant
       xpTick(ctx.audio);
     });
-    on('level:up', ({ level, points }) => {
-      this.cards.push(level, points);
+    on('level:up', ({ level }) => {
+      this.cards.push(level);
       this.pages.refresh();
     });
     on('item:grant', ({ item, count, reason, quiet, receipt }) => {
