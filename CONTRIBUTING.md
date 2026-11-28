@@ -280,6 +280,11 @@ These are not negotiable; pull requests that break them cannot be merged.
 - Use only **CC0 1.0** assets, downloaded from the official sites: [Poly Haven](https://polyhaven.com),
   [ambientCG](https://ambientcg.com), [Kenney](https://kenney.nl),
   [Quaternius](https://quaternius.com) and [poly.pizza](https://poly.pizza) (with the CC0 filter).
+- Your own models are welcome as CC0: model them in Blender, put the source in `art/<track>/`
+  (the `.blend` with packed textures and no local paths, best with the script that builds it),
+  and credit the file with your name and the source on GitHub. See
+  [docs/ART-DIRECTION.md §8](docs/ART-DIRECTION.md#8-assets) („Own models“) and
+  [`art/weapons/README.md`](art/weapons/README.md).
 - AI-generated assets are allowed when the generating tool's licence permits public redistribution of
   the output. Credit each file in `LICENSES.json` with the tool, model and version, date and licence;
   our own generated files are released as CC0. No likeness of a real living person without that
