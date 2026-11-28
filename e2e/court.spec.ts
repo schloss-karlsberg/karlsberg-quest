@@ -281,9 +281,10 @@ test('court: running and the staff are tells; in the coat walking is not', async
     k.progression!.grant('item.kastanie', 3, true);
     k.step(2);
     let impact: { x: number; z: number; on: string } | null = null;
-    k.ctx.events.on('forage:impact', (p) => (impact ??= { x: p.x, z: p.z, on: p.on }));
+    const stopImpact = k.ctx.events.on('forage:impact', (p) => (impact ??= { x: p.x, z: p.z, on: p.on }));
     const thrown = k.forage!.throw();
-    for (let i = 0; i < 180 && !impact; i++) k.step(1);
+    for (let i = 0; i < 180 && !impact; i++) k.ctx.loop.advance(1);
+    stopImpact();
     k.step(2);
     return { thrown, impact: impact as { x: number; z: number; on: string } | null, w: k.court!.watchers()[0]! };
   });
@@ -328,7 +329,7 @@ test('court: running and the staff are tells; in the coat walking is not', async
     let impact: { on: string; npc?: string } | undefined;
     const stopImpact = k.ctx.events.on('forage:impact', (p) => { impact ??= p; });
     const thrown = k.forage!.throw();
-    for (let i = 0; i < 90 && !impact; i++) k.step(1);
+    for (let i = 0; i < 90 && !impact; i++) k.ctx.loop.advance(1);
     stopImpact();
     k.step(2);
     return { thrown, impact, watcher: k.court!.watchers()[0]! };
