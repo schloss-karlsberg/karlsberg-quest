@@ -567,9 +567,10 @@ chestnut is thrown.
 
 **Throwing** (`THROW` in `forage/logic.ts`). F, or the touch button „Kastanie“. Holding the key
 draws the arc and a ring where it lands; letting go throws. The landing point is where the view
-meets the ground, between 2 and 22 m from the hand, or the body of the locked or soft target when
-it is within 45° of the view. The flight lasts 0.55–1.25 s under a gravity of 16 m/s², so it
-always leaves the hand upwards. One chestnut leaves the pack per throw (`item:take`); the arm is
+meets the ground, between 2 and 22 m from the hand. A crosshair on a placed person's body aims at
+that height, and a locked or soft combat target within 45° uses its existing target point. The
+swept projectile checks body height and its own radius. The flight lasts 0.55–1.25 s under a gravity
+of 16 m/s². One chestnut leaves the pack per throw (`item:take`); the arm is
 free again after 0.55 s, and a tap up to 0.4 s early is kept. The chestnut bounces at most twice,
 lies for a second and is gone. Water swallows it.
 
@@ -605,16 +606,21 @@ court: a watcher that hears one land goes to look, and the player passes behind 
   than a step away is looked at from the post. Its fan points where it looks the whole time,
   along its way home on the way back. The court's heading takes priority over looking at a nearby
   player. From the first head turn to the post that is about 9–15 s.
-- **How it reads:** the fan on the ground swings away and travels with the figure, which walks
-  with its walk clip. Captions: „[Ein Gardist horcht auf und geht nachsehen]“ with a short line
-  from the watcher („Was war das?“), „[… geht zurück auf den Posten]“ when the window closes.
+- **How it reads:** the fan travels and turns with the watcher. The first step away from the post
+  shows „[Ein Gardist horcht auf und geht nachsehen]“. A close or blocked landing that only earns
+  a glance shows „[… dreht nur kurz den Kopf]“. The return has its own caption.
 - **Not a free pass.** Back at its post a watcher is wary for 20 s and only turns its head for
   1.8 s („[… dreht nur kurz den Kopf]“). A watcher that is busy with one noise ignores the next.
   The gate's inspector never leaves the gate and only glances. A watcher that reaches Misstrauen
   breaks the search off and walks back. At Misstrauen it ignores landing noises.
 - **A chestnut that strikes a watcher** alerts it: it faces the thrower for 3 s, takes 0.55
   suspicion at once whatever its fan saw (tell „du wirfst mit Kastanien“), and is wary for 30 s.
-- **Throwing in view** is a tell of its own: 0.45 at once for every watcher that sees the throw.
+- **Throwing in view** is a tell of its own. Every watcher that sees the throw gains 0.45
+  suspicion. For Liese this also makes the landing earn only a glance.
+- **At the Bleiche**, Liese uses the same distraction phases while watching Kaspar's coat. The
+  player can cross the front of the green unseen while her attention is elsewhere. A catch turns
+  her toward the visitor and shows an eye over her head and retreat instructions in the tracker
+  until the visitor leaves the green.
 
 The watcher's placement stays its post; the court sends the npc system where the figure stands
 for now (`npc:offset`), which is never saved. `court:distracted {watcher, phase}` reports each
@@ -1020,15 +1026,16 @@ As built (`content/quests/01-kapitel-1.quests.json`, `scripts/content-build/kapi
 **Opening at the Karlsbergquelle** (owner, 2026-11-20; one-way since 2026-11-28, TASK-089;
 story `k1_0` → `k1_0b` → `k1_0c` → `k1_1`): the chapter goes on in 1789 where the tour's touch left the
 player (`continues`: no teleport, no era change at the hand-over). `k1_0` „An der Brunnenstube“ sets
-the chapter up under the card (all people, flags, the prelude's `k1.vorspiel`); in 1789 its reaction
-`k1_0.damals` plays Laub's two arrival lines after the card and ends the beat (`k1.angekommen`).
-There is no dawn, no radio line and no second touch any more; the arrival quest lost its
-„das Wasser berühren“ step. The chapter checkpoint is the trough stand in the present (the shared home
-constant `HOME.spawn`): a replay from Pause → Kapitel or a debug jump starts there, and
-`k1_0.heute` makes the spring the Q anchor. `k1_0b` „Die
+the chapter up under the card (all people, flags, the prelude's `k1.vorspiel`). Laub introduces
+the coat and papers before the Bleiche directions while the player walks in `t18`. The `k1_0.damals`
+reaction supplies the same lines after the card on direct starts and ends the beat (`k1.angekommen`).
+The chapter checkpoint is the trough stand in the present (`HOME.spawn`) for a replay from
+Pause → Kapitel, where `k1_0.heute` makes the spring the Q anchor. The `?kapitel=2` shortcut
+starts at the 1789 arrival spot with the staff, Bussole page and three chestnuts. `k1_0b` „Die
 Brunnenstube, Sommer“ (the coat quest and the arrival quest, offered after Laub's lines) is the walk up on foot by the trail west of the Orangerie to the
-Ehrenhof gate (1200/−1116, r 14). Since TASK-089 the day part has no oil meter. Loading removes an obsolete
-daytime meter before Hunt's first update. The night in the Karlslust starts an oil meter
+Ehrenhof gate (1200/−1116, r 14). The daytime visit has no story oil timer. The lantern and oil gauge stay off before the gate,
+including when Bannlicht is used. Loading removes an obsolete daytime meter before Hunt's first
+update. The night in the Karlslust starts an oil meter
 (`oel-b`) if there is none, keeps the saved meter on Continue and shows the lantern and return tip (`lauf-zurueck`). Flag `k1.vorspiel` kept the oil meter and the return tip off until
 `k1_1` clears it. Caught or back in today on the way: you wake at the spring, and Q there (anchor
 1058.5/−831 r 10) takes you back. **Anchor rule:** Q never anchors inside the Ehrenhof before the
@@ -1038,7 +1045,7 @@ that waited in the present for the second touch load in 1789 at the spring (`mig
 
 **"Unauffällig": the disguise** (round 11 phase 2, design `docs/IDEAS-ROUND11.md` §2, system §4.6 /
 `src/systems/court`). `k1_0b` „Die Brunnenstube, Sommer“ now switches the court's watch set `k1` on
-(`court:on`) and spawns Liese at her Bleiche (1004.85/−870.3, no watch block, see §14), the Hofgärtner
+(`court:on`) and spawns Liese at her Bleiche (1004.85/−870.3, local coat watch, see §7.1), the Hofgärtner
 on the Orangerie lawn (1221/−993, watch, zone `court.orangerie`, the teaching zone), the gate's
 Gardist (`gardist-tor`, 1194.6/−1111.5, watch with `inspector: true`, pike), a second Gardist
 (1218/−1100, pike) and a Lakai (1238/−1124) inside the gitter. It offers `q.k1.kleider`; when that is
@@ -1220,6 +1227,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| Slow arrival and unclear coat lockout (TASK-102, 2026-11-28) | The first shift releases movement before Laub speaks. The brief explains the coat before giving directions. A catch shows retreat instructions and an eye until the player leaves the green. Liese shares watcher distraction and takes witnessed throws or hits as tells. The pre-gate lantern stays off, watcher captions follow actual movement, and the sprint tip clears at the deer objective. |
 | Laub's „Nur Steine“ line can expire while earlier dialogue plays (TASK-099, 2026-11-28) | Pack dialogue from the event that completes the beat keeps its place through beat retirement and the handoff into the endings. Runtime tests cover waiting and active reactions, plus ordinary retirement. |
 | Chestnut distraction review (TASK-095, 2026-11-28) | A chestnut hits the first obstacle or body along its flight. A court heading takes priority over proximity gaze, the 20 s wary period starts on arrival at the post, and Misstrauen suppresses noise feedback. Muting the throw cancels aim and buffered throws. Throw animations expire while hidden and clear on teleport. |
 | A chestnut as a free pass through the court (TASK-095, 2026-11-28) | A distracted watcher is away for 9–15 s, then wary for 20 s and only glances; the gate's inspector never leaves; a throw seen by a watcher and a chestnut that strikes one raise suspicion; a watcher that reaches Misstrauen breaks its search off. |
