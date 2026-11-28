@@ -430,13 +430,24 @@ test('quests: save and load keep the task and its count; reset withdraws the wor
   expect(errors).toEqual([]);
 });
 
-test('Chapter 2 shortcut equips Marlene’s staff and lists the Bussole page in Ausrüstung', async ({ page }) => {
+test('Chapter 2 shortcut arrives in 1789 with Marlene’s staff, the Bussole page and chestnuts', async ({ page }) => {
   await page.goto('./?notitle&nosave&fresh&manual&kapitel=2');
   await waitForHooks(page, ['story', 'progression']);
   await expect.poll(() => page.evaluate(() => window.kq!.story!.state().chapter)).toBe('k1');
+  const arrival = await page.evaluate(() => {
+    const k = window.kq!;
+    k.step(2);
+    const { x, z } = k.ctx.player.position;
+    const s = k.story!.state();
+    return { x, z, era: s.era, goal: s.objective?.text };
+  });
+  expect(arrival.era).toBe('1789');
+  expect(Math.hypot(arrival.x - 1059.3, arrival.z + 833.1)).toBeLessThan(10);
+  expect(arrival.goal ?? '').not.toContain('Q an der Quelle');
   const progression = await page.evaluate(() => window.kq!.progression!.state());
   expect(progression.equipped.weapon).toBe('item.stab.esche');
   expect(progression.inventory['item.p.seite']).toBe(1);
+  expect(progression.inventory['item.kastanie']).toBe(3);
   await page.evaluate(() => window.kq!.press('KeyI', 2));
   await expect(page.getByTestId('gear-lore-item.p.seite')).toBeVisible();
 });
