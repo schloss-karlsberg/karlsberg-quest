@@ -1932,7 +1932,8 @@ class StoryRuntime {
     if (ctx.input.touchMode && this.presenter.current) {
       const open = '.kqq-to:not(.kqq-done)';
       const goalRow = tracker?.querySelector(`.kqq-tq.kqq-main ${open}`) ?? tracker?.querySelector(`.kqq-tq ${open}`);
-      this.presenter.setGoal(dialogueGoal(this.objectives.line, goalRow?.textContent ?? null));
+      const goal = this.slice.objective?.id === 'k1.rock.caught' ? t('story.objective.bleicheCaught') : this.objectives.line;
+      this.presenter.setGoal(dialogueGoal(goal, goalRow?.textContent ?? null));
     }
     this.layer.classList.toggle('kqs-reduced', ctx.settings.state.reducedMotion);
     this.presenter.el.style.visibility = hudVisible && !this.echoHold && !this.talking ? '' : 'hidden';

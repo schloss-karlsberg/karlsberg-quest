@@ -35,13 +35,31 @@ class Element {
   readonly children: Element[] = [];
   readonly attributes = new Map<string, string>();
   readonly listeners = new Map<string, () => unknown>();
-  readonly classList = { add: noop, remove: noop, toggle: noop, contains: () => false };
+  private readonly classes = new Set<string>();
+  readonly classList = {
+    add: (...tokens: string[]) => tokens.forEach((token) => this.classes.add(token)),
+    remove: (...tokens: string[]) => tokens.forEach((token) => this.classes.delete(token)),
+    contains: (token: string) => this.classes.has(token),
+    toggle: (token: string, force = !this.classes.has(token)) => {
+      if (force) this.classes.add(token);
+      else this.classes.delete(token);
+      return force;
+    },
+  };
   readonly style = { setProperty: noop };
   readonly dataset = {};
   readonly content = { firstElementChild: this };
   text = '';
   get textContent(): string { return this.text + this.children.map((child) => child.textContent).join(''); }
   set textContent(value: string) { this.text = value; }
+
+  byTestId(id: string): Element | undefined {
+    if (this.attributes.get('data-testid') === id) return this;
+    for (const child of this.children) {
+      const match = child.byTestId(id);
+      if (match) return match;
+    }
+  }
 
   addEventListener(event: string, listener: () => unknown): void { this.listeners.set(event, listener); }
   setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
@@ -85,6 +103,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   let shiftPressed = false;
   let shiftHeld = false;
   let interactPressed = false;
+  const storyLayer = new Element();
   const prompt = vi.fn();
   const confirm = vi.fn(async () => true);
   const ctx = {
@@ -101,8 +120,8 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     data: { footprints: { buildings: [] } },
     audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
     ui: {
-      layer: () => new Element(),
-      hud: { stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop },
+      layer: (id: string) => id === 'story' ? storyLayer : new Element(),
+      hud: { el: new Element(), stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop },
       toast: noop,
       modals: { count: 0, confirm, closeAll: noop },
       cards: { soft: noop, hold: noop, modal: noop },
@@ -122,7 +141,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   await story.init(ctx);
   if (withCourt) court.init(ctx);
   return {
-    prompt, ctx, events, state, save, storage, era, player, confirm,
+    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer,
     dialogue() {
       window.kq = {} as KqHooks;
       pollHooks();
@@ -748,6 +767,31 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     frame();
     expect(tracker.textContent).not.toContain('Liese hat dich gesehen');
     expect(tracker.textContent).toContain('Kaspars Rock hinter der zweiten Leine');
+  });
+
+  it('shows the caught instruction in the touch dialogue footer ahead of the tracked arrival goal', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withChronik: true });
+    quests.init(game.ctx);
+    const tracker = Object.assign(new Element(), {
+      querySelector: () => Object.assign(new Element(), { text: 'Ankunft am Hof' }),
+    });
+    vi.spyOn(document, 'querySelector').mockImplementation((selector) =>
+      selector === '.kqq-tracker' ? tracker as unknown as HTMLElement : null);
+    Object.defineProperty(game.ctx.input, 'touchMode', { value: true });
+    game.events.emit('game:start', { resumed: true });
+    game.tick();
+    game.player.teleport(...toWorld(0.3, 2.2));
+    game.tick();
+    game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock.caught');
+
+    game.state.mutable.systems.quests!.tracked = ['q.k1.ankunft', 'q.k1.kleider'];
+    quests.frame(0.1);
+    story.frame(0.1);
+    expect(game.storyLayer.byTestId('dialogue-goal')?.textContent).toBe('◆ Liese hat dich gesehen. Verlass die Bleiche.');
   });
 
   it.each([false, true])('loads a branch save with the coat clue already taken (disguise applied: %s)', async (worn) => {
