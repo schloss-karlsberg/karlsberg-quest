@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { NodeIO, getBounds } from '@gltf-transform/core';
+import { Document, NodeIO, Primitive, type Root, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -19,9 +19,38 @@ beforeAll(async () => {
   io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 });
 
+function countTriangles(root: Root): number {
+  let triangles = 0;
+  for (const mesh of root.listMeshes()) {
+    for (const primitive of mesh.listPrimitives()) {
+      expect(primitive.getMode(), 'weapons use triangle primitives').toBe(Primitive.Mode.TRIANGLES);
+      const vertices = primitive.getIndices() ?? primitive.getAttribute('POSITION');
+      triangles += (vertices?.getCount() ?? 0) / 3;
+    }
+  }
+  return triangles;
+}
+
 describe('weapons track: the TASK-003 budget', () => {
   it('has models', () => {
     expect(models.length).toBeGreaterThan(0);
+  });
+
+  it('counts indexed and non-indexed triangles together', () => {
+    const doc = new Document();
+    const indexed = doc.createPrimitive().setIndices(doc.createAccessor().setArray(new Uint16Array([0, 1, 2])));
+    const positions = doc.createAccessor().setType('VEC3').setArray(new Float32Array(4999 * 3 * 3));
+    const nonIndexed = doc.createPrimitive().setAttribute('POSITION', positions);
+    doc.createMesh().addPrimitive(indexed).addPrimitive(nonIndexed);
+
+    expect(countTriangles(doc.getRoot())).toBe(5000);
+  });
+
+  it('rejects non-triangle primitive modes', () => {
+    const doc = new Document();
+    doc.createMesh().addPrimitive(doc.createPrimitive().setMode(Primitive.Mode.TRIANGLE_STRIP));
+
+    expect(() => countTriangles(doc.getRoot())).toThrow(/triangle primitives/);
   });
 
   it.each(models.map((e) => [e.id, e] as const))('%s: triangles, materials, textures, size, axes, origin', async (_id, e) => {
@@ -45,8 +74,7 @@ describe('weapons track: the TASK-003 budget', () => {
     }
 
     // 3,000 triangles; a long weapon (a spear, a rifle) up to 4,000
-    let tris = 0;
-    for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) tris += (p.getIndices()?.getCount() ?? 0) / 3;
+    const tris = countTriangles(root);
     expect(tris).toBeGreaterThan(0);
     expect(tris).toBeLessThanOrEqual(long > 1.2 ? 4000 : 3000);
 
