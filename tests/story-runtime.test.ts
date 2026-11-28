@@ -1,4 +1,4 @@
-import { Scene } from 'three';
+import { PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import k1Pack from '../content/packs/kapitel-1.pack.json';
 import k4Pack from '../content/packs/kapitel-4.pack.json';
@@ -24,6 +24,7 @@ import story from '../src/systems/story';
 import { ENDING_SLOT } from '../src/systems/story/title/actions';
 import { createStorySlice, staysAtHandover } from '../src/systems/story/engine';
 import { HOME } from '../src/systems/story/hub/home';
+import { Waymark } from '../src/ui/waymark';
 import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
 
@@ -37,6 +38,9 @@ class Element {
   readonly style = { setProperty: noop };
   readonly dataset = {};
   readonly content = { firstElementChild: this };
+  text = '';
+  get textContent(): string { return this.text + this.children.map((child) => child.textContent).join(''); }
+  set textContent(value: string) { this.text = value; }
 
   addEventListener(event: string, listener: () => unknown): void { this.listeners.set(event, listener); }
   setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
@@ -51,7 +55,7 @@ class Element {
 async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false } = {}) {
   let pollHooks = noop;
   vi.stubGlobal('Node', Element);
-  vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: () => new Element(), body: new Element() });
+  vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, body: new Element() });
   vi.stubGlobal('window', { addEventListener: noop, removeEventListener: noop, setInterval: (fn: () => void) => { pollHooks = fn; }, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
   vi.stubGlobal('requestAnimationFrame', noop);
   vi.stubGlobal('fetch', undefined);
@@ -89,13 +93,13 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       { file: 'kapitel-4.pack.json', pack: k4Pack as ContentPack },
       ...(withChronik ? [{ file: 'kapitel-1.pack.json', pack: k1Pack as ContentPack }] : []),
     ]),
-    camera: { fov: 55 },
+    camera: new PerspectiveCamera(55),
     renderer: { domElement: { height: 360 } },
-    world: { applyLook: noop, heightAt: () => 0, forest: { invalidate: noop } },
+    world: { collider: { enabled: false }, applyLook: noop, heightAt: () => 0, forest: { invalidate: noop } },
     audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
     ui: {
       layer: () => new Element(),
-      hud: { stack: noop, dock: noop, acting: () => false, prompt, setMarker: noop, subtitle: noop },
+      hud: { stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop },
       toast: noop,
       modals: { count: 0, confirm, closeAll: noop },
       cards: { soft: noop, hold: noop, modal: noop },
@@ -571,7 +575,45 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(warning).not.toHaveBeenCalled();
     game.tick(0.2);
     expect(warning).toHaveBeenCalledTimes(stance === 'stand' ? 1 : 0);
-    expect(game.state.state.flags['k1.rock.frei']).toBe(stance === 'stand' ? undefined : true);
+    expect(game.state.state.flags['k1.rock.frei']).toBe(stance === 'stand' ? false : true);
+  });
+
+  it.each(['fresh', 'legacy save', 'caught save'])('shows and clears Liese’s warning in the quest tracker (%s)', async (mode) => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    if (mode !== 'fresh') {
+      initial.systems.story.objective = {
+        id: mode === 'legacy save' ? 'k1.rock' : 'k1.rock.caught',
+        text: 'Liese hat dich gesehen. Erst weg von der Bleiche, dann geduckt oder außen herum hinter die zweite Leine. Oder frag sie',
+      };
+      if (mode === 'caught save') initial.flags['k1.rock.frei'] = false;
+    }
+    const game = await boot(initial, { withChronik: true });
+    quests.init(game.ctx);
+    const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
+    game.player.teleport(1059.3, -833.1);
+    if (mode !== 'fresh') game.player.teleport(...toWorld(0.3, 2.2));
+    game.events.emit('game:start', { resumed: true });
+    if (mode === 'fresh') {
+      game.tick();
+      game.player.teleport(...toWorld(0.3, 2.2));
+    }
+
+    const frame = () => {
+      game.tick();
+      quests.frame(0.1, game.ctx);
+    };
+    frame();
+    expect(tracker.textContent).toContain('Liese hat dich gesehen. Erst weg von der Bleiche');
+    expect(tracker.textContent).not.toContain('Kaspars Rock hinter der zweiten Leine');
+    game.player.setStance('crouch');
+    frame();
+    expect(tracker.textContent).toContain('Liese hat dich gesehen');
+    game.player.teleport(1059.3, -833.1);
+    frame();
+    expect(tracker.textContent).not.toContain('Liese hat dich gesehen');
+    expect(tracker.textContent).toContain('Kaspars Rock hinter der zweiten Leine');
   });
 
   it.each([false, true])('loads a branch save with the coat clue already taken (disguise applied: %s)', async (worn) => {

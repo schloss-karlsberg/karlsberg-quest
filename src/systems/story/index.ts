@@ -354,10 +354,17 @@ class StoryRuntime {
           // Only the player already in Liese's circle gets the opening grace.
           const inside = !!circle && ctx.era.current === '1789' && Math.hypot(x - circle.x, z - circle.z) <= circle.r;
           ctx.state.mutable.flags['k1.rock.grace'] = inside;
-          // Beat reactions start on the following tick. Set the arrival marker now, with the pickup.
+          // Older saves recorded the warning as k1.rock and removed the free flag.
+          const warning = watch?.do.find((a) => a.do === 'objective');
+          const flags = ctx.state.mutable.flags;
+          const caught = o.resume && !flags['disguise.coat'] &&
+            (flags['k1.rock.frei'] === false || this.slice.objective?.text === warning?.text && !!warning?.text);
+          flags['k1.rock.frei'] = !caught;
+          // Beat reactions start on the following tick. Set the arrival goal now, with the pickup.
           const arrival = b.on?.find((r) => r.id === 'k1_0b.damals');
           const goal = arrival?.do.find((a) => a.do === 'objective');
-          if (arrival && goal && this.holds(arrival.when)) this.exec(goal);
+          if (caught && warning && ctx.era.current === '1789') this.exec(warning);
+          else if (arrival && goal && this.holds(arrival.when)) this.exec(goal);
         }
         ctx.events.emit('story:beat', { chapter: ch, beat: b.id, ...(o.resume ? { resume: true as const } : {}) });
         if (!o.resume) this.pendingAutosave = true;

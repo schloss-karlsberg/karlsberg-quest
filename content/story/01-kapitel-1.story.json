@@ -1220,9 +1220,15 @@
           "do": "flag",
           "set": {
             "k1.vorspiel": true,
-            "npc.owns.clue.k1.papier": true,
-            "k1.rock.frei": true
+            "npc.owns.clue.k1.papier": true
           }
+        },
+        {
+          "do": "flag",
+          "set": {
+            "k1.rock.frei": true
+          },
+          "onResume": false
         },
         {
           "do": "npc",
@@ -1365,11 +1371,47 @@
           ]
         },
         {
+          "id": "k1_0b.liese-ruhig",
+          "when": {
+            "all": [
+              {
+                "not": {
+                  "flag": "k1.rock.frei"
+                }
+              },
+              {
+                "not": {
+                  "flag": "disguise.coat"
+                }
+              },
+              {
+                "leave": {
+                  "x": 1001.5,
+                  "z": -876.5,
+                  "r": 14
+                }
+              }
+            ]
+          },
+          "repeat": true,
+          "do": [
+            {
+              "do": "flag",
+              "set": {
+                "k1.rock.frei": true
+              }
+            }
+          ]
+        },
+        {
           "id": "k1_0b.damals",
           "when": {
             "all": [
               {
                 "era": "1789"
+              },
+              {
+                "flag": "k1.rock.frei"
               },
               {
                 "not": {
@@ -1473,8 +1515,13 @@
             {
               "do": "flag",
               "set": {
-                "k1.rock.frei": null
+                "k1.rock.frei": false
               }
+            },
+            {
+              "do": "objective",
+              "id": "k1.rock.caught",
+              "text": "Liese hat dich gesehen. Erst weg von der Bleiche, dann geduckt oder außen herum hinter die zweite Leine. Oder frag sie"
             },
             {
               "do": "say",
@@ -1485,53 +1532,6 @@
                 "Ich seh Ihn doch. Da vorn zwischen den Leinen hat Er nichts verloren."
               ],
               "repeat": true
-            },
-            {
-              "do": "objective",
-              "id": "k1.rock",
-              "text": "Liese hat dich gesehen. Erst weg von der Bleiche, dann geduckt oder außen herum hinter die zweite Leine. Oder frag sie",
-              "x": 1001.08,
-              "z": -880.9
-            }
-          ]
-        },
-        {
-          "id": "k1_0b.liese-ruhig",
-          "when": {
-            "all": [
-              {
-                "not": {
-                  "flag": "k1.rock.frei"
-                }
-              },
-              {
-                "not": {
-                  "flag": "disguise.coat"
-                }
-              },
-              {
-                "leave": {
-                  "x": 1001.5,
-                  "z": -876.5,
-                  "r": 14
-                }
-              }
-            ]
-          },
-          "repeat": true,
-          "do": [
-            {
-              "do": "flag",
-              "set": {
-                "k1.rock.frei": true
-              }
-            },
-            {
-              "do": "objective",
-              "id": "k1.rock",
-              "text": "Ein Rock, der nicht leuchtet: hinunter zur Bleiche am Bach",
-              "x": 1001.08,
-              "z": -880.9
             }
           ]
         },

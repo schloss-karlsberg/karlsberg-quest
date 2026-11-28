@@ -27,6 +27,7 @@ import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText
 import { enemyDef } from '../../rpg/enemies';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
+import type { ObjectiveState } from '../story/engine';
 import { Feed, RewardNotice, showBanner, Tracker, type RewardView, type TrackerQuest } from './hud';
 import { Waymark } from '../../ui/waymark';
 import { hideWhileQuiet } from '../../core/quiet';
@@ -97,7 +98,7 @@ interface Lead {
   obj: QuestDefIn['objectives'][number] | null;
   target: WayPoint | null;
   label: string;
-  story?: { x?: number; z?: number };
+  story?: ObjectiveState;
   movingGroup?: boolean;
 }
 
@@ -612,7 +613,7 @@ class QuestRuntime {
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            return { id: o.id, text: o.text_de, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
+            return { id: o.id, text: lead && this.lead?.story?.id === 'k1.rock.caught' ? this.lead.label : o.text_de, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)
@@ -621,7 +622,7 @@ class QuestRuntime {
         here: this.here === id,
         // the story's own step leads (its place, its words): say it under the quest's goal, unless
         // it only rewords that goal (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
-        via: this.lead?.quest === q ? viaLine(this.lead.label, this.lead.obj?.text_de) : undefined,
+        via: this.lead?.quest === q && this.lead.story?.id !== 'k1.rock.caught' ? viaLine(this.lead.label, this.lead.obj?.text_de) : undefined,
       });
       first = false;
     }
@@ -701,6 +702,9 @@ class QuestRuntime {
       }
       if (st !== 'active') continue;
       const open = this.book.openObjectives(q).filter((o) => !o.optional);
+      if (so?.id === 'k1.rock.caught' && q.id === 'q.k1.kleider') {
+        return { quest: q, obj: open.find((o) => o.id === 'rock') ?? null, target: null, label: so.text, story: so };
+      }
       for (const o of open) {
         const tg = this.targetOf(q, o, deps);
         if (tg) return { quest: q, obj: o, target: tg, label: o.text_de };
@@ -830,6 +834,7 @@ class QuestRuntime {
     for (const q of this.book.running()) {
       if (this.book.state(q.id) !== 'active') continue;
       for (const o of this.book.openObjectives(q)) {
+        if (lead?.story?.id === 'k1.rock.caught' && lead.quest === q && lead.obj === o) continue;
         const tg = this.targetOf(q, o, deps);
         if (!tg) continue;
         const isLead = lead?.obj === o && lead.quest === q && lead.target?.x === tg.x && lead.target?.z === tg.z;
