@@ -8,8 +8,9 @@
  * - `lens` (0..1): the camera's glide from the third-person spot into the phone (CameraRig);
  * - `ui` (0..1): the viewfinder fading in at the very end.
  *
- * A "cut" (reduced motion, first person, a test hook) has no arm and no glide: the lens is there
- * at once and only the viewfinder fades. Wall-clock frame time drives it; pure, no three.js.
+ * A "cut" (reduced motion, first person, a test hook) skips the arm movement and the glide:
+ * the lens and raised pose are there at once and only the viewfinder fades.
+ * Presentation frame time drives it.
  */
 
 /** Seconds of the opening: hand to the pocket and out, the raise with the camera glide, the viewfinder. */
@@ -57,7 +58,7 @@ export class PhoneRaise {
   /** 0 = in the pocket, 1 = camera mode. */
   p = 0;
   phase: RaisePhase = 'closed';
-  /** This move has no arm and no glide (reduced motion, first person, a test hook). */
+  /** This move skips the arm movement and glide (reduced motion, first person, a test hook). */
   cut = false;
 
   /** Start (or turn round to) opening. `cut`: no arm, no glide. */
@@ -76,7 +77,7 @@ export class PhoneRaise {
     this.phase = 'closing';
   }
 
-  /** Jump to the end of the move under way (N or the shutter during it). */
+  /** Jump to the end of the move under way (the shutter during the raise). */
   skip(): void {
     if (this.phase === 'opening') this.snapOpen();
     else if (this.phase === 'closing') this.snapShut();

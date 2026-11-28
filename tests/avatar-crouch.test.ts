@@ -152,6 +152,28 @@ it.each(['mpfb', 'surveyor'] as const)('the phone takes the right arm from a thr
   }
 });
 
+it.each(['mpfb', 'surveyor'] as const)('applies the open phone pose to the hidden %s rig after a view switch', async (which) => {
+  const { avatar, player, frame } = await fixture(which);
+  try {
+    player.cameraMode = 'first';
+    player.rig.setPhoto(true);
+    frame();
+    expect(avatar.debug).toMatchObject({ visible: false, phone: false });
+
+    player.cameraMode = 'third';
+    Object.assign(phonePose, { raise: 1, inHand: true });
+    frame();
+    expect(avatar.debug).toMatchObject({ visible: false, upper: 'phone', phone: true });
+
+    player.cameraMode = 'first';
+    Object.assign(phonePose, { raise: 0, inHand: false });
+    frame();
+    expect(avatar.debug).toMatchObject({ visible: false, phone: false });
+  } finally {
+    avatar.dispose();
+  }
+});
+
 // The knees bend only on a leg chain that carries its foot: the MPFB player (the default avatar).
 // The CC0 surveyor's feet are baked IK targets under the root; it leans and sinks (CROUCH.sink).
 describe('avatar crouch on the mpfb model: the legs', () => {

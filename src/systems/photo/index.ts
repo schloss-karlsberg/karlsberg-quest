@@ -579,8 +579,7 @@ class Photo {
     const r = this.raise;
     const o = r.out;
     this.ctx.player.rig.setPhotoBlend(o.lens);
-    phonePose.raise = r.cut ? 0 : o.raise;
-    phonePose.inHand = !r.cut && o.inHand;
+    this.applyPhonePose(o);
     // the viewfinder fades in at the end of the opening and out at the start of the closing
     const op = r.moving ? String(o.ui) : '';
     this.el.style.opacity = op;
@@ -591,6 +590,13 @@ class Photo {
       this.finderShown = false;
     }
     if (!this.isOpen && this.lensUp && r.phase === 'closed') this.finishClose(false);
+  }
+
+  /** Camera cuts skip the glide. The hand still holds the phone in third person. */
+  private applyPhonePose({ raise, inHand }: PhonePose): void {
+    const third = this.ctx.player.cameraMode === 'third';
+    phonePose.raise = third ? raise : 0;
+    phonePose.inHand = third && inHand;
   }
 
   setZoom(k: 1 | 2): void {
@@ -649,16 +655,14 @@ class Photo {
     const pl = this.ctx.player;
     core.tick(dt, this.ctx.era.current, pl.position);
     if (this.closeIfBlocked()) return;
-    this.resolveCut();
     if (!skippedClose && inp.wasPressed('photo')) {
-      // N during the move: straight to its end (camera mode, or the phone away)
-      if (this.raise.moving) {
-        this.raise.skip();
-        this.applyRaise();
-      } else if (this.isOpen) this.close();
+      // N reverses a raise and finishes a lowering, all the way back to the pocket.
+      if (this.raise.phase === 'closing') this.finishClose(false);
+      else if (this.isOpen) this.close();
       else this.open();
       return;
     }
+    this.resolveCut();
     if (!this.isOpen) return;
     if (inp.wasPressed('bannlicht', true) || inp.wasPressed('pause', true)) {
       this.close();
@@ -679,6 +683,9 @@ class Photo {
     if (this.raise.moving) {
       this.raise.tick(dt);
       this.applyRaise();
+    } else if (this.isOpen) {
+      // An already placed lens stays put on a view switch, but the avatar's pose changes.
+      this.applyPhonePose(this.raise.out);
     }
   }
 

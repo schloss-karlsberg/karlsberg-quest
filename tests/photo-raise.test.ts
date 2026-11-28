@@ -1,6 +1,6 @@
 /**
  * TASK-005: the phone comes out of the pocket — reach, phone in hand, raise, camera glide,
- * viewfinder — in about a second; closing plays it backwards; N / the shutter skip; forced closes
+ * viewfinder — in about a second; closing plays it backwards; the shutter skips the raise; forced closes
  * snap; reduced motion and first person cut straight to the lens.
  */
 import { describe, expect, it } from 'vitest';
@@ -58,7 +58,7 @@ describe('the phone raise', () => {
     expect(raiseAt(0.4, false).raise).toBeGreaterThan(HAND_OUT);
   });
 
-  it('N or the shutter during the move jumps to its end', () => {
+  it('can jump to the end of either move', () => {
     const r = new PhoneRaise();
     r.open(false);
     run(r, 0.2);
