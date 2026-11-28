@@ -111,27 +111,26 @@ test('HUD: the top-left column, skill cards, dialogue and subtitles do not overl
     [1024, 768],
   ] as const) {
     await page.setViewportSize({ width: vw, height: vh });
-    await page.evaluate(() => {
+    const nextLine = 'Und schau dir die Siegel an. Eines ist frisch, die anderen sind alt und brüchig.';
+    await page.evaluate((nextLine) => {
       const k = window.kq!;
-      // a skill unlock card (not quiet), a Laub line and a captioned sound at once
+      // Start each size with a fresh slot, including the dialogue wait clock.
+      k.ctx.ui.cards.clear();
       k.skills!.grant('spurenleser', 1);
       k.story!.say('laub', 'Hier hat er gesessen. Zähl die Fächer, bevor du den Kasten aufmachst; der Kanzlist hat das auch getan.');
-      k.step(20);
-      // a fresh unlock settles for 0.45 s of fixed updates before it asks for the centre slot
-      // (src/ui/cards.ts: one card at a time, unlocks that come together share one card); Laub's
-      // line holds it back as a soft reason; past SOFT_MAX (8 s on the slot's frame clock) the card
-      // waits for the line on screen to end or turn (TASK-085), so a second line follows after 9 s
-      // and the card comes up beside it. The clock is pushed on a little per step, without 480 slow
-      // SwiftShader frames
-      for (let i = 0; i < 80 && !document.querySelector('.kqk-card'); i++) {
-        if (i === 45) k.ctx.events.emit('dialogue:say', { speaker: 'laub', priority: 'now', text: 'Und schau dir die Siegel an. Eines ist frisch, die anderen sind alt und brüchig.' });
-        k.ctx.ui.cards.tick(0.2);
-        k.step(1);
-      }
+      k.step(30); // the unlock settles for 0.45 s of fixed updates before it claims the slot
+      // Age only the slot clock past the dialogue wait. The card is released when the next line
+      // takes over, without running hundreds of frames or letting the first line time out.
+      k.ctx.ui.cards.tick(13);
+      k.ctx.events.emit('dialogue:say', { speaker: 'laub', priority: 'now', text: nextLine });
+      k.step(1); // report the new line and let the slot yield on the presentation frame
+      k.step(1); // the skill update can now claim the slot
       k.story!.finishTyping();
-    });
+    }, nextLine);
     await expect(page.getByTestId('room-tag')).toBeVisible();
     await expect(page.getByTestId('dialogue')).toHaveClass(/kqs-show/);
+    await expect(page.getByTestId('dialogue')).toContainText(nextLine);
+    await expect(page.locator('.kqk-card.kqk-in:not(.kqk-held):not(.kqk-out)')).toHaveCSS('opacity', '1');
     // the real-time parts last, measured at once (the vitals dock always shows the XP bar)
     const bs = await boxes(page, true);
     expect(bs.map((b) => b.name)).toEqual(expect.arrayContaining(['dialogue', 'subtitles']));

@@ -595,19 +595,23 @@ describe('CardDirector soft holds (playtest round 5)', () => {
     expect(toast()).toBeNull();
   });
 
-  it('yields for a held non-modal card even without a waiting toast', () => {
+  it('lets a waiting skill card share the dialogue box after a line turns past 12 seconds', () => {
     const { d } = rig();
     d.dialogueOpen = () => true;
     d.soft('dialogue', true, 'a');
-    for (let t = 0; t < 13; t++) {
-      expect(d.claim('reward')).toBe(false);
-      d.tick(1);
-    }
+    expect(d.claim('skill')).toBe(false);
+    d.tick(0);
+    d.tick(9);
     d.soft('dialogue', true, 'b');
-    d.tick(0.1);
-    expect(d.claim('reward')).toBe(true);
+    d.tick(0);
+    expect(d.claim('skill')).toBe(false); // the old soft limit has passed
+    d.tick(4);
+    expect(d.claim('skill')).toBe(false); // the current line still has the screen
+    d.soft('dialogue', true, 'c');
+    d.tick(0);
+    expect(d.claim('skill')).toBe(true);
+    expect(d.showing).toBe('skill');
     expect(d.held).toBe(false);
-    expect(d.pending).toBe(0);
   });
 
   it('a pack out (no line) still lets cards through after SOFT_MAX', () => {
