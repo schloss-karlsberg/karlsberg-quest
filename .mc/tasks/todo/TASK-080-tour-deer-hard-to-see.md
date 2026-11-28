@@ -88,7 +88,7 @@ The deer's spot, the shot's camera and the photo targets stay as they are.
   - `docs/PRD.md` changelog.
 
 **Steps:**
-- [ ] 1. Cinematic `face`:
+- [x] 1. Cinematic `face`:
   - When the shot ends, the player's yaw and pitch point at the target. The pitch is clamped to the rig's range.
   - The existing 0.4 s hand-back eases onto that view; reduced motion cuts to it.
   - A missing target keeps today's behaviour.
@@ -149,3 +149,4 @@ The deer's spot, the shot's camera and the photo targets stay as they are.
 
 - Branch: `fix/task-080-tour-deer-visible`
 - 2026-11-28: plan approved. Before screenshots (real GPU, 1280 × 720) in `test-results/contribute/TASK-080/`: `before-handback`, `before-stop-3p`, `before-25-3p`, `before-20-3p`, `before-14-3p`, `before-12-1x` (judge: 3 stars for both); scripts `deer-shots.mjs`, `handback.mjs`, `occlusion.mjs`, `viewfinder.mjs`.
+- 2026-11-28: step 1 done - `CinematicPlay.face` (`types.ts`, checked in `keys.ts` `normalize`, so `pnpm validate` checks the files too): a shot that is played out or skipped (by the player or `kq.cinematic.skip()`) hands the view back facing the target. The player's yaw and pitch are set after the takeover restored the old look, so the 0.4 s hand-back eases onto the new view; the pitch stays in the over-the-shoulder range. Forced ends (era change, death, a load, another shot) keep the old look; reduced motion `skip` turns the view at once. `content/cinematics/reh.json`: `"face": "animal:ricke"`. `tests/cinematic-system.test.ts` (+5).
