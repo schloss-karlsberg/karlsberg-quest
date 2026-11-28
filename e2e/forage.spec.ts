@@ -100,11 +100,14 @@ test('forage: the staff cuts a fern, a chestnut drops, is picked up and thrown (
   await expect(chip).toContainText('×1');
   await expect(chip.locator('kbd')).toHaveText('F');
 
-  // one hint for the staff, later one for the throw (each once, when nobody speaks)
+  // This test swings as soon as it equips the staff. The pickup teaches F immediately,
+  // while the staff tip is still waiting for a quiet moment in the tour.
+  await expect(page.getByTestId('first-throw-hint')).toBeVisible();
+  await expect(page.getByTestId('first-throw-hint')).toContainText('F drücken');
   await page.evaluate(() => window.kq!.forage!.rig(0));
   const hints = async () => (await forage(page)).hints;
   for (let i = 0; i < 90 && (await hints()).length < 2; i++) await step(page, 60);
-  expect(await hints()).toEqual(['cut', 'throw']);
+  expect(await hints()).toEqual(['throw', 'cut']);
 
   // F throws it: the count goes down at once, it flies, lands and makes its noise
   await page.evaluate(({ x, z }) => window.kq!.teleport(x, z + 6, 0, -12), plant);
@@ -197,7 +200,7 @@ test('forage: the staff cuts a fern, a chestnut drops, is picked up and thrown (
   await waitForHooks(page, ['story', 'progression', 'forage']);
   await step(page, 5);
   expect(await count(page)).toBe(4);
-  expect(await forage(page)).toMatchObject({ thrown: 4, cuts: before.cuts, found: before.found, hints: ['cut', 'throw'], circles: 0 });
+  expect(await forage(page)).toMatchObject({ thrown: 4, cuts: before.cuts, found: before.found, hints: before.hints, circles: 0 });
   await expect(page.getByTestId('hud-nuts')).toContainText('×4');
   await openPause(page);
   await page.getByTestId('pause-controls').click();

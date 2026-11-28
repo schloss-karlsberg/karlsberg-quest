@@ -848,6 +848,11 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(await page.evaluate(() => window.kq!.walk!.stats().visible)).toBe(0);
   expect(await page.evaluate(() => window.kq!.animals!.stats().visible)).toBe(0);
   await shot(page, '12-1789');
+  // Laub gives the Bleiche brief during t18, before the chapter card and the coat objective.
+  const briefShown = () => page.evaluate(() => window.kq!.story!.shown().includes('laub.k1.bleiche'));
+  for (let i = 0; i < 10 && !(await briefShown()); i++) await page.evaluate(() => window.kq!.step(60));
+  expect(await beat(page)).toBe('t18');
+  expect(await briefShown()).toBe(true);
   // the arrival lines in 1789, then the hand-over into chapter 2 right there: no fade, no way
   // back to the present, no „Fortsetzung folgt“
   const fades = await page.evaluate(() => {
@@ -872,7 +877,6 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(s1.era).toBe('1789');
   expect(s1.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
   await expect(page.getByTestId('story-card')).toContainText('Kapitel 2 · Sommer 1789');
-  expect(await page.evaluate(() => window.kq!.story!.shown())).toContain('laub.k1.bleiche');
   // the chapter card stands alone: no quest banner on it
   expect(await page.evaluate(() => window.kq!.quests!.state().quests['q.k1.kleider']?.state ?? 'hidden')).toBe('hidden');
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt), 'no second touch').toBe(false);
