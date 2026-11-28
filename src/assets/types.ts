@@ -109,13 +109,28 @@ export interface VoiceCredit {
 
 /**
  * Own-work models (TASK-003): CC0, built in this repository, their record's source is the file in
- * `art/` on GitHub (tests/assets.test.ts checks that the file exists).
+ * `art/` on GitHub (tests/assets.test.ts checks the file and its Git tracking).
  */
 export const OWN_WORK_SOURCE = 'https://github.com/schloss-karlsberg/karlsberg-quest/blob/main/';
 
-/** Sources the art pipeline may download from (docs/ART-DIRECTION.md §8), and own work. */
+/** Return the repository-relative file named by a canonical own-work source URL. */
+export function ownWorkPath(source: string): string | undefined {
+  if (!source.startsWith(OWN_WORK_SOURCE)) return;
+  const parts = source.slice(OWN_WORK_SOURCE.length).split('/');
+  if (parts.length < 3 || parts[0] !== 'art') return;
+  try {
+    const decoded = parts.map((part) => decodeURIComponent(part));
+    if (decoded.some((part, i) =>
+      !part || part === '.' || part === '..' || /[\\/?#\x00-\x1f\x7f]/.test(part) || encodeURI(part) !== parts[i]
+    )) return;
+    return decoded.join('/');
+  } catch {
+    return;
+  }
+}
+
+/** Sources the art pipeline may download from (docs/ART-DIRECTION.md §8). */
 export const ALLOWED_SOURCES = [
-  OWN_WORK_SOURCE,
   'https://polyhaven.com/',
   'https://ambientcg.com/',
   'https://kenney.nl/',
@@ -148,7 +163,7 @@ export function checkManifest(entries: AssetEntry[], licences: LicencesFile): st
     }
   }
   for (const r of licences.assets) {
-    if (!ALLOWED_SOURCES.some((s) => r.source.startsWith(s))) out.push(`${r.id}: source ${r.source} is not an allowed site`);
+    if (!ownWorkPath(r.source) && !ALLOWED_SOURCES.some((s) => r.source.startsWith(s))) out.push(`${r.id}: source ${r.source} is not an allowed site`);
     if (r.licence !== 'CC0-1.0') out.push(`${r.id}: licence ${r.licence} is not CC0-1.0`);
   }
   return out;

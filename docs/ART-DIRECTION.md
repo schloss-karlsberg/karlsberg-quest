@@ -329,7 +329,9 @@ browsers keep the working folder) and, best, the Python script that builds it, s
 rebuilt and reviewed. Blender's glTF export can write WebP textures, which `pnpm assets:pack`
 keeps. The `LICENSES.json` record names the author and, as source, the file on GitHub
 (`https://github.com/schloss-karlsberg/karlsberg-quest/blob/main/art/…`, `OWN_WORK_SOURCE` in
-`src/assets/types.ts`); `tests/assets.test.ts` checks that the file exists. In the game, fully
+`src/assets/types.ts`). Use a canonical `art/<track>/…` path with no empty, `.` or `..` segments,
+query or fragment. `tests/assets.test.ts` checks that the source is a regular file that resolves
+inside `art/` and is tracked by Git. In the game, fully
 metallic surfaces read dark (the sky IBL is 0.45, the hemisphere ambient does most of the
 fill): keep metalness about 0.7 to 0.75, like the avatar's brass. The first track is
 `art/weapons/` (`README.md` there: how to rebuild, sources, references; budget in
