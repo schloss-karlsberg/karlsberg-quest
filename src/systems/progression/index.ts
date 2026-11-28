@@ -466,12 +466,12 @@ class Progression {
     const skillCard = !!document.querySelector('.kqk-card.kqk-in:not(.kqk-out):not(.kqk-held)');
     // on a landscape phone a caption shares the card's band: the card steps aside until it has gone (TASK-074)
     const captionCovered = ctx.input.touchMode && captionCoversCard(true, window.innerHeight, ctx.ui.hud?.captionLines ?? 0);
-    let hold = ctx.pause.paused || skillCard || captionCovered || ctx.ui.cards.held;
+    let hold = ctx.pause.paused || skillCard || captionCovered;
     // on touch a tap on the play surface sends the card off (CardDirector.dismissNotice); on a
     // desktop Escape keeps opening the pause menu
     const dismiss = ctx.input.touchMode ? () => this.cards.dismiss() : undefined;
     if (!hold && !ctx.ui.cards.claim('level', dismiss)) hold = true;
-    this.cards.frame(dt, ctx.settings.state.reducedMotion, hold);
+    this.cards.frame(dt, ctx.settings.state.reducedMotion, hold || ctx.ui.cards.held);
     if (!this.cards.wants) ctx.ui.cards.release('level');
   }
 

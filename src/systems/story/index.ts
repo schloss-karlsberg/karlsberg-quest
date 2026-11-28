@@ -371,7 +371,7 @@ class StoryRuntime {
         this.clearPrompt();
       },
       chapterCompleted: (f) => {
-        if (f.unlocks?.length || f.next) ctx.ui.toast(t('story.chapter.done') + ': ' + f.title_de, 3500);
+        if (f.unlocks?.length || f.next) ctx.ui.toast(t('story.chapter.done') + ': ' + f.title_de, 3500, undefined, 'award');
         if (f.chapter === 'enden') this.pendingAutosave = true;
       },
     });
@@ -965,14 +965,14 @@ class StoryRuntime {
       case 'skill':
         ctx.state.update((st) => (st.skills[a.id] = Math.max(st.skills[a.id] ?? 0, a.tier)), 'story');
         // the skills system shows its unlock card for every raise: the toast would say it twice
-        if (a.toast && !ctx.systems.get('skills')) ctx.ui.toast(a.toast);
+        if (a.toast && !ctx.systems.get('skills')) ctx.ui.toast(a.toast, undefined, undefined, 'award');
         return;
       case 'give': {
         const { item } = a;
         const bussole = item === 'item.bussole';
         const alreadyOwned = bussole && ctx.state.state.inventory.items.includes(item);
         this.give(a.clue, a.noun, item, a.kind);
-        if (a.toast && !alreadyOwned) ctx.ui.toast(a.toast, 4200, undefined, bussole);
+        if (a.toast && !alreadyOwned) ctx.ui.toast(a.toast, 4200, undefined, bussole ? 'pickup' : 'award');
         return;
       }
       case 'toast': {
