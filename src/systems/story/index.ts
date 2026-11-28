@@ -209,7 +209,7 @@ const METER_THREAT: Record<string, ThreatKind> = { smoke: 'fire', vergessen: 'ob
 const END_CARD_FLAG = 'story.endcard';
 
 const ECHO_EVENTS = new Set(['echo:start', 'echo:play', 'echo:end']);
-const QUIET_EVENTS = new Set(['player:step', 'dialogue:say', 'hunt:alert', 'lantern:oil', 'fire:progress', 'oblivion:progress']);
+const QUIET_EVENTS = new Set(['player:step', 'dialogue:say', 'hunt:alert', 'lantern:oil', 'fire:progress', 'oblivion:progress', 'court:bleiche-cover']);
 /** Pack lines of these events are never spoken by the trigger runner (assembled elsewhere). */
 const ASSEMBLED_EVENTS = new Set(['epilog:line', 'story:ending']);
 
