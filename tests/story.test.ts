@@ -687,8 +687,8 @@ describe('story files', () => {
     step({ era: '1789', ...SPRING, flags: { 'k1.vorspiel': true } });
     expect(slice.beat).toBe('k1_0');
     // (the chapter's `oel-tag` also stops a day oil meter here, should an old save carry one)
-    expect(all().filter((a) => a.do !== 'meter').map((a) => (a.do === 'say' ? a.id : a.do))).toEqual(['laub.k1.brunnenstube', 'objective', 'laub.k1.fremde', 'flag']);
-    expect(all().find((a) => a.do === 'objective')).toMatchObject({ id: 'k1.rock', text: 'Ein Rock, der nicht leuchtet: hinunter zur Bleiche am Bach' });
+    expect(all().filter((a) => a.do !== 'meter').map((a) => (a.do === 'say' ? a.id : a.do))).toEqual(['objective', 'laub.k1.brunnenstube', 'laub.k1.fremde', 'flag']);
+    expect(all().find((a) => a.do === 'objective')).toMatchObject({ id: 'k1.ankunft', text: 'Laub zuhören' });
     expect(all().at(-1)).toEqual({ do: 'flag', set: { 'k1.angekommen': true } });
     // … and only once the chapter card has let go (`k1.karte`, set by the entry list after the card)
     step({ era: '1789', ...SPRING, flags: { 'k1.vorspiel': true, 'k1.angekommen': true } });
