@@ -76,6 +76,13 @@ export class LineQueue<T extends QueuedLine> {
     this.clock += dt;
   }
 
+  /** Return an interrupted line ahead of other ordinary lines, keeping its original age. */
+  resume(item: T): void {
+    let at = 0;
+    while (at < this.items.length && this.items[at]!.priority === 'now') at++;
+    this.items.splice(at, 0, item);
+  }
+
   /** Queue a line, or return an urgent line that the presenter can play immediately. */
   push(item: T, playImmediately = false): T | undefined {
     item.queuedAt = this.clock;

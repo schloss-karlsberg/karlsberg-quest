@@ -879,6 +879,26 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.flags['k1.rock.frei']).toBe(false);
   });
 
+  it.each([false, true])('plays Liese’s shout before returning to Laub’s re-brief (touch: %s)', async (touchMode) => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withChronik: true, reducedMotion: true });
+    quests.init(game.ctx);
+    Object.defineProperty(game.ctx.input, 'touchMode', { value: touchMode });
+    game.player.teleport(1059.3, -833.1);
+    game.events.emit('game:start', { resumed: true });
+    const hooks = game.dialogue();
+    const current = () => hooks.state().dialogue;
+    for (let i = 0; i < 80 && !current()?.text.includes('Ein Rock, der nicht leuchtet'); i++) game.tick(0.25);
+    expect(current()?.text).toContain('Ein Rock, der nicht leuchtet');
+    game.player.teleport(...toWorld(0.3, 2.2));
+    game.tick();
+    expect(current()).toMatchObject({ id: 'liese.k1.sieht', text: expect.stringContaining('Finger von der Wäsche!') });
+    for (let i = 0; i < 60 && current()?.id === 'liese.k1.sieht'; i++) game.tick(0.25);
+    expect(current()?.text).toContain('Ein Rock, der nicht leuchtet');
+  });
+
   it('shows the caught instruction in the touch dialogue footer ahead of the tracked arrival goal', async () => {
     const initial = createInitialState();
     initial.era = '1789';

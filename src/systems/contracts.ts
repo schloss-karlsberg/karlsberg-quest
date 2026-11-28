@@ -87,6 +87,8 @@ declare module '../core/events' {
       id?: string;
       /** 'now': a tutorial for the action at hand cuts in (default: the line queues). */
       priority?: 'now' | 'normal' | 'low';
+      /** A scene interruption speaks first and returns the interrupted line to the queue. */
+      interrupt?: boolean;
       /** Put the phone away and keep it down until this line finishes. */
       phoneDown?: boolean;
       /** A story Condition (story/types.ts): once it holds, the line is no longer worth saying. */

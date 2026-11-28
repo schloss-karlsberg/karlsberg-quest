@@ -933,7 +933,7 @@ class StoryRuntime {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
         } else if (id && !s.said.includes(id)) s.said.push(id);
-        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown });
+        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt });
         return;
       }
       case 'objective': {
@@ -1471,7 +1471,8 @@ class StoryRuntime {
       raised: this.slice.chapter === 'tour' && (sc?.beat ?? this.slice.beat) === 't6',
       beat: p.keep ? null : sc ? sc.beat : this.slice.beat,
       where,
-      priority: p.priority ?? (low ? 'low' : 'normal'),
+      priority: p.interrupt ? 'now' : p.priority ?? (low ? 'low' : 'normal'),
+      interrupt: p.interrupt,
       group: sc ? sc.dialogueGroup ?? this.lineGroup : ++this.lineGroup,
       expired: this.expiry(p, line?.trigger?.event),
       // sourced lines teach history: they wait out a fight (and are dropped if it lasts too long)

@@ -19,6 +19,7 @@ import type { ClipProvider } from './voiceClips';
 export { LORE_TTL, LOW_TTL, MAX_QUEUE, NORMAL_TTL, STALE_GRACE } from './queue';
 
 export interface DialogueItem extends QueuedLine {
+  interrupt?: boolean;
   id?: string;
   speaker: string;
   text: string;
@@ -271,6 +272,7 @@ export class DialoguePresenter {
     const previous = this.cur?.item;
     if (item?.priority === 'now' && previous?.priority !== 'now' && previous?.group !== undefined) {
       this.interruptedGroups.add(previous.group);
+      if (item.interrupt) this.queue.resume(previous);
     }
     if (item?.group !== undefined) this.interruptedGroups.delete(item.group);
     if (item?.priority !== 'now') {
