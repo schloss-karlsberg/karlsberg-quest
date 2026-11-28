@@ -500,7 +500,7 @@ class Photo {
 
   /**
    * Phone up. The player's N / touch button plays the move out of the pocket (TASK-005); `instant`
-   * (the `kq.photo.open()` test hook), reduced motion, first person and flying cut to the lens.
+   * (the `kq.photo.open()` test hook), reduced motion and first person cut to the lens.
    */
   open(instant = false): boolean {
     if (this.isOpen) return true;
@@ -513,7 +513,7 @@ class Photo {
     this.cooldown = 0.25;
     this.steady.reset();
     const pl = this.ctx.player;
-    const cut = instant || pl.reducedMotion === true || pl.thirdPerson !== true || pl.flying === true;
+    const cut = instant || this.requiresCut();
     pl.rig.setPhoto(true, !cut);
     this.lensUp = true;
     this.raise.open(cut);
@@ -598,6 +598,20 @@ class Photo {
     if (carrier) carrier.textContent = off ? t('photo.nonet') : '';
   }
 
+  private requiresCut(): boolean {
+    const pl = this.ctx.player;
+    return pl.reducedMotion || pl.cameraMode === 'first';
+  }
+
+  private resolveCut(): void {
+    if (!this.raise.moving || this.raise.cut || !this.requiresCut()) return;
+    if (!this.isOpen) this.finishClose(true);
+    else {
+      this.raise.snapOpen(true);
+      this.applyRaise();
+    }
+  }
+
   private closeIfBlocked(): boolean {
     if (!this.lensUp) return false;
     const blocker = this.blocked();
@@ -613,6 +627,7 @@ class Photo {
     const pl = this.ctx.player;
     core.tick(dt, this.ctx.era.current, pl.position);
     if (this.closeIfBlocked()) return;
+    this.resolveCut();
     if (inp.wasPressed('photo')) {
       // N during the move: straight to its end (camera mode, or the phone away)
       if (this.raise.moving) {
@@ -638,6 +653,7 @@ class Photo {
 
   beforeCamera(dt: number): void {
     if (this.closeIfBlocked()) return;
+    this.resolveCut();
     if (this.raise.moving) {
       this.raise.tick(dt);
       this.applyRaise();

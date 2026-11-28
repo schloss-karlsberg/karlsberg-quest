@@ -5,6 +5,7 @@ import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { CameraRig, cameraHints } from '../src/player/camera';
 import { Input, type Action } from '../src/player/input';
+import type { Player } from '../src/player/player';
 import { phonePose } from '../src/player/pose';
 import forageSystem, { type ForageHooks } from '../src/systems/forage';
 import { NUT } from '../src/systems/forage/logic';
@@ -36,8 +37,8 @@ class TestElement extends EventTarget {
   getContext = () => null;
 }
 
-/** `player`: extra player fields (thirdPerson, reducedMotion, …); `pressed`: the actions pressed this tick. */
-function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789' = 'today') {
+/** `player`: extra player fields (reducedMotion, flying, …). */
+function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 'cameraMode' | 'reducedMotion' | 'flying'>> = {}, era: 'today' | '1789' = 'today') {
   const root = new TestElement();
   const win = Object.assign(new EventTarget(), { kq: {} as { photo: PhotoHooks; forage: ForageHooks }, setTimeout: vi.fn(), clearTimeout: vi.fn() });
   vi.stubGlobal('window', win);
@@ -51,11 +52,12 @@ function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789
   vi.stubGlobal('requestAnimationFrame', vi.fn());
   const events = new EventBus();
   const rig = new CameraRig();
+  rig.mode = cameraMode;
   const input = new Input(new TestElement() as unknown as HTMLElement);
   const modals = { count: 0 } as ModalManager;
   const camera = new PerspectiveCamera();
   const world = { heightAt: () => 0, blocked: () => false, forest: { trunksNear: vi.fn() }, nature: {} };
-  const pl = { rig, position: { x: 0, y: 0, z: 0 }, frozen: false, ...player };
+  const pl = { rig, get cameraMode() { return rig.mode; }, position: { x: 0, y: 0, z: 0 }, frozen: false, reducedMotion: false, flying: false, ...player };
   const uiRoot = new TestElement();
   const state = { meta: { playSeconds: 0 }, flags: {}, systems: { progression: { inventory: { [NUT]: 1 } } } };
   const ctx = {
@@ -86,7 +88,7 @@ function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789
   const frames = (seconds: number) => {
     for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
       photoSystem.beforeCamera!(1 / 60);
-      rig.update(camera, { x: 0, y: 0, z: 0, eye: 1.7, yaw: 0, pitch: 0, dt: 1 / 60, reducedMotion: false, flying: false }, world);
+      rig.update(camera, { x: 0, y: 0, z: 0, eye: 1.7, yaw: 0, pitch: 0, dt: 1 / 60, reducedMotion: pl.reducedMotion, flying: pl.flying }, world);
       photoSystem.frame!(1 / 60);
     }
   };
@@ -249,7 +251,7 @@ it('suspends the measuring scene and ignores picks without clearing the first en
 });
 
 describe('the phone comes out of the pocket (TASK-005)', () => {
-  const walking = { thirdPerson: true, reducedMotion: false, flying: false };
+  const walking = { reducedMotion: false, flying: false };
 
   it('N plays the move: the hand out of the pocket, the camera glides in, then camera mode', () => {
     const { photo, rig, tick, frames } = phoneHarness(walking);
@@ -450,8 +452,40 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     }
   });
 
+  it('keeps the cut when switching to first person and back during the raise', () => {
+    const { photo, rig, tick, frames } = phoneHarness(walking);
+    tick('photo');
+    frames(0.5);
+    expect(rig.photoGlide).toBeLessThan(1);
+    rig.mode = 'first';
+    tick();
+    rig.mode = 'third';
+    frames(1 / 60);
+    expect(photo.state().phase).toBe('open');
+    expect(rig.photoGlide).toBe(1);
+    expect(rig.photoLensPlaced).toBe(true);
+    expect(phonePose.inHand).toBe(false);
+  });
+
+  it.each(['opening', 'closing'] as const)('cuts when reduced motion is enabled during %s', (phase) => {
+    const { photo, rig, tick, frames, pl } = phoneHarness(walking);
+    tick('photo');
+    if (phase === 'closing') {
+      frames(OPEN_S + 0.1);
+      tick('photo');
+    }
+    frames(phase === 'opening' ? 0.5 : 0.25);
+    expect(photo.state().phase).toBe(phase);
+    expect(phonePose.inHand).toBe(true);
+    pl.reducedMotion = true;
+    frames(1 / 60);
+    expect(photo.state().phase).toBe(phase === 'opening' ? 'open' : 'closed');
+    expect(rig.photoLensPlaced).toBe(phase === 'opening');
+    expect(phonePose.inHand).toBe(false);
+  });
+
   it('reduced motion and first person cut straight to the lens, with no phone in hand', () => {
-    for (const player of [{ ...walking, reducedMotion: true }, { ...walking, thirdPerson: false }]) {
+    for (const player of [{ ...walking, reducedMotion: true }, { ...walking, cameraMode: 'first' as const }]) {
       const { rig, tick } = phoneHarness(player);
       tick('photo');
       expect(rig.photoMode).toBe(true);
