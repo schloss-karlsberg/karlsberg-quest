@@ -23,7 +23,7 @@ path to chapter 1: `throughTour(page)` (`e2e/helpers/tour.ts`).
 | t4 fade 1 | „Kommt, wir kürzen ab.“ → fade → `warp` to `einstieg` → player teleported behind the group → fade in. |
 | t5–t6 Felsenpfad | Station 2: Buntsandstein, no climbing; quarrying by the duke: **offen** („Ehrlich: Das weiß man nicht.“), Hohenburg as quarry (cx.31). `player.t.fuehrer`. |
 | t7–t8 Wind | At `wind`: gust (synth wind, caption), both dogs bolt barking uphill and come back (`animal:run` with `back`), a 6 s skippable cinematic on the dogs, `player.t.wind`, Jost, `player.t.hunde`, Gerold „Wildschweine, wahrscheinlich. Oder Rehe.“ |
-| t9–t10 Reh | The `reh` stop is at 727.4/−751.5. Ricke and Kitz graze 36 m down the slope at 698/−773 (FIKTION). t10 opens with the skippable `reh` shot (`content/cinematics/reh.json`, camera 2.5 m ahead of the stop, fov 40 → 18 on Kitz, then Ricke, 6 s). The sneak prompt uses the current crouch binding or touch button label. The prompt and objective appear after the cinematic, including after a skip or reduced-motion stills, and immediately on Continue. Photo prompt [N]. A good photo gets praise, and Gerold says „Sie hat dich angesehen. Gutes Bild.“ when the doe is alert in the shot. Flight within 16 m triggers „Und weg.“ / „Zu schnell.“ and the tour continues after 45 s. The beat advances after 180 s anyway. |
+| t9–t10 Reh | The `reh` stop is at 727.4/−751.5. Ricke and Kitz graze 36 m down the slope at 698/−773 (FIKTION). t10 opens with the skippable `reh` shot (`content/cinematics/reh.json`, camera 2.5 m ahead of the stop, fov 40 → 18 on Kitz, then Ricke, 6 s). The sneak prompt uses the current crouch binding or touch button label. The prompt and objective appear after the cinematic, including after a skip or reduced-motion stills, and immediately on Continue. Photo prompt [N]. A good photo gets praise, and Gerold says „Sie hat dich angesehen. Gutes Bild.“ when the doe is alert in the shot. Flight within 16 m triggers „Und weg.“ / „Zu schnell.“ and the tour continues after 45 s. The beat advances after 180 s anyway. The shot, played out or skipped, hands the view back facing the doe (TASK-080). |
 | t11 fade 2 | „Weiter zum Weiher.“ → fade → `warp` to `damm`, deer despawned, player behind the group. |
 | t12–t13 | Marlene calls out at the dam and lends the Messstab at the Weiher in t13. The pickup feed confirms the loan and the staff is visible once equipped. Station 3: date and purpose **offen**. |
 | t14–t15 Quelle | Station 4: Quelle, Bach, Wassertretbecken „in der Nähe“; supply / Fassung **offen**. „Ruh dich kurz aus, wir sind oben am Plateau.“ The group walks off on `p-aufstieg`. |
@@ -53,6 +53,18 @@ Story schema additions (kq-story): look `tour`; `StoryFile.dev`; actions `{do:'n
   unfinished reaction and the tour waits for it to finish. The phone prompt comes up within 26 m
   horizontally of the spawn or after 20 s while awaiting a good shot. On Continue, the objective
   points to the doe's restored position, including in saves with the old clearing.
+
+## Seeing the deer (TASK-080)
+
+The playtest found the pair hard to see: after the shot the view went back along the route, head-down grey bodies read as rocks, the „36 m“ waymark sat on them, and a grey boulder stood beside the fawn. Now:
+
+- The `reh` shot hands the view back facing the doe (`"face": "animal:ricke"`, `content/cinematics/reh.json`).
+- Grazing within 45 m of the player, the deer lift their heads for 2 s every 7–11 s (the calm idle pose; meter, states and events unchanged), the first time as the player comes into range.
+- Their white rump patch has its winter size (it is more pronounced in winter, [sources](sources.md#roe-deer-t9t10)).
+- The `reh` stop keeps 8.5 m round 698/−773 free of rocks, ferns, logs and stumps in today (`clear` in the route spec); the grass stays. They graze in a small glade.
+- The waymark of the deer objective floats 1.5 m higher.
+
+From the stop (36 m) the pair is in view after the shot but still small in the haze (about 35 px each at 1280 × 720); on the sneak path at 11–14 m they read clearly. A crouched 1× photo from 12 m earns at least two stars (three in the test runs; `e2e/animals.spec.ts` (e)).
 
 ## Chestnuts along the way (TASK-002)
 
