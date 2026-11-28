@@ -87,10 +87,12 @@ walker made her bolt at 20 m without a word, and the pair landed behind a row of
 by the coordinator; decision 7 (the first wow moment, the sneak tutorial, grey winter coat, no
 fail state) stands.
 
-- **Seeing them.** The grazing spot (698 / −773) is a glade: no ferns or bushes within 9 m, on
-  every graphics tier that draws them (`glades` on the `reh` stop of `p-fuehrung`). The doe lifts
-  her head for 2.4 s every 9 s while grazing.
-- **Her reactions, in the order they escalate.** Each has a sound caption.
+- **Seeing them.** The `reh` cinematic hands the view back facing the doe. The `reh` stop’s
+  `clear` circle keeps scattered props out of the 8.5 m glade around 698 / −773. The white winter
+  rump patch is larger, and the animal waymark floats 1.5 m higher. Within 45 m, grazing deer
+  lift their heads for 2 s with 7–11 s between glances. The staged reaction takes over the pose
+  as soon as the doe goes on alert.
+- **Her reactions, in the order they escalate.**
   1. Head up, a look at the player: „[Die Ricke hebt den Kopf]“. Upright and walking: from about
      27 m. Crouched and slow: from about 10 m. Outside 20 m she only watches, however long.
   2. One step aside, away from the player, and she watches again.
@@ -99,7 +101,7 @@ fail state) stands.
   Standing still when she looks up ends the alert, as the guide says. The pair stops 25 m on, on
   open ground where there is some, and grazes again; the stop waits 60 s after a flight before the
   tour moves on (180 s without one, 260 s at the latest).
-- **The photo counts what is in it.** A shot is measured at the shutter: an animal of which less
+- **The photo counts what is in it.** A shot is measured once at the shutter from the placed phone lens: an animal of which less
   than 35 % shows is „Verdeckt“ and the shot is not good. „Perfekt!“ needs both animals at least
   70 % in the open, closer than 16 m and big in the frame, which from the sneak path means the 2×
   zoom. The card says in one sentence what to change. Between about 10 and 17 m the wide lens
@@ -108,8 +110,8 @@ fail state) stands.
   („[Die Ricke horcht auf]“): a photo in that time is the one Gerold praises with „Sie hat dich
   angesehen.“ One that hits a deer sends both running („Und weg.“). A toast says so once, when the
   player stalks the deer with a chestnut in the pack.
-- **Not done.** No new spoken lines (they need voice clips). The coat stays grey; at 1× the pair is
-  still small in a wide picture.
+- At 1× the pair is still small in a wide picture.
+
 ## First 15 minutes (2026-11-28, TASK-100)
 
 - The car-park gathering leaves room to pass between visitors from either side of the arcs. On the path, the goal line and its world marker both measure to the moving group waypoint.

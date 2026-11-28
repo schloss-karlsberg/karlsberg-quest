@@ -1,6 +1,7 @@
 {
   "id": "reh",
   "skippable": true,
+  "face": "animal:ricke",
   "keys": [
     { "t": 0, "eye": { "x": 725.8, "z": -753.4, "y": 1.6 }, "look": { "target": "animal:kitz" }, "fov": 40 },
     { "t": 2.5, "fov": 18 },

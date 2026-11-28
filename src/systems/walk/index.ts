@@ -89,6 +89,19 @@ export function loadRoutes(): Map<string, Route> {
   return out;
 }
 
+/**
+ * Circles kept free of scattered props (rocks, ferns, logs) in today along a route: every group slot
+ * (2 m) and every `clear` spot of its stops (TASK-080: no boulder or fern beside the tour's deer).
+ */
+export function stopClearings(route: Route | undefined): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  for (const stop of route?.stops ?? []) {
+    for (const [x, z] of stop.slots ?? []) out.push([x, z, 2]);
+    for (const [x, z, r] of stop.clear ?? []) if (Number.isFinite(x) && Number.isFinite(z) && r > 0) out.push([x, z, r]);
+  }
+  return out;
+}
+
 /** Compass marker id of the guide (find.ts). */
 const GUIDE_MARKER = 'walk.guide';
 /** Line-group id suffix of the call-out („Hier drüben!“): '<speaker>.bark.hier'. */
@@ -112,12 +125,8 @@ class WalkSystem {
     const routes = loadRoutes();
     const bodies = walkBodies(() => peopleOf(ctx));
     const forest = ctx.world.forest;
-    // The authored trail slots stay clear at every graphics tier, including scattered boulders.
-    for (const stop of routes.get('p-fuehrung')?.stops ?? []) {
-      for (const [x, z] of stop.slots ?? []) ctx.world.nature.props.addClearing(x, z, 2, ['today']);
-      // … and what a stop is about can be seen from the path (the deer's grazing spot)
-      for (const [x, z, r] of stop.glades ?? []) ctx.world.nature.props.addClearing(x, z, r, ['today']);
-    }
+    // The authored trail slots and the stops' clear spots stay clear at every graphics tier, including scattered boulders.
+    for (const [x, z, r] of stopClearings(routes.get('p-fuehrung'))) ctx.world.nature.props.addClearing(x, z, r, ['today']);
     this.rt = new WalkRuntime({
       bus: ctx.events as unknown as WalkBus,
       bodies,
@@ -136,7 +145,6 @@ class WalkSystem {
       },
     });
     ctx.tourCrowd.visitors = () => this.rt.tourVisitors();
-    ctx.tourCrowd.lead = (x, z) => this.rt.leadFor(x, z);
     ctx.events.on('save:loaded', () => this.rt.restore());
     ctx.events.on('cinematic:play', () => (this.cinematic = true));
     ctx.events.on('cinematic:end', () => (this.cinematic = false));
@@ -258,7 +266,6 @@ class WalkSystem {
 
   dispose(): void {
     delete this.ctx.tourCrowd.visitors;
-    delete this.ctx.tourCrowd.lead;
     this.rt.clear();
   }
 

@@ -74,6 +74,14 @@ The path and rock name are documented at this stop. In the recording script, the
 
 At the trough, the story has room for quiet before the compass clink. Give Laub the first voice after the clink.
 
+## Roe deer (`t9`–`t10`)
+
+The deer scene is **FIKTION** (the spot, the pair, their behaviour). Their look follows sources:
+
+- **FAKT** In winter roe deer are light to dark grey („Im Winter sind Rehe eher hell- bis dunkelgrau“), and the rump patch, the „Spiegel“ (yellowish white in summer, per Wikipedia below), is more pronounced then („Der Spiegel ist dann stärker ausgeprägt“). Source: Deutsche Wildtier Stiftung, „Reh“, https://www.deutschewildtierstiftung.de/wildtiere/reh (read 2026-11-28).
+- **FAKT** The winter coat varies between light and dark grey; a fawn's spots are gone by about two months of age. Source: Wikipedia, „Reh“, https://de.wikipedia.org/wiki/Reh (read 2026-11-28).
+- Neither source names white throat patches in winter; the stand-in's pale throat is a placeholder of the art (`src/systems/fauna/specs.ts`).
+
 ## Timing and recording
 
 A temporary German text-to-speech read-through at 145 words per minute gave about 10 s for the welcome, 21 s for the parking-lot lines, 18 s at the Felsenpfad, 18 s at the pond and 22 s at the spring. These totals cover Gerold's words only. The longest subtitle is 89 characters. Allow time for the other speakers and the group to settle, then use the selected recordings to verify the cue timing on keyboard and touch.

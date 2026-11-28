@@ -9,8 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { DialogueLine } from '../src/content/types';
 import { createInitialState, deserializeState, serializeState } from '../src/core/state';
-import { createDeer } from '../src/systems/animals/deer';
+import { DEER, createDeer, stepDeer } from '../src/systems/animals/deer';
 import { restoreAnimals, serializeAnimals } from '../src/systems/animals/save';
+import { toRequest } from '../src/systems/animals/types';
 import type { CinematicFile } from '../src/systems/cinematic/types';
 import { answer } from '../src/systems/npc/logic';
 import { type StoryEnv, type StorySlice, StoryEngine, createStorySlice, runsOnResume } from '../src/systems/story/engine';
@@ -520,6 +521,25 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     const cine = h.sent.find((s) => s.kind === 'cinematic')?.a as { ref?: string; skippable?: boolean } | undefined;
     expect(cine).toMatchObject({ ref: 'reh', skippable: true });
     expect(kinds.indexOf('cinematic')).toBeLessThan(kinds.indexOf('prompt'));
+  });
+
+  it('hands back at the deer stop before the first staged reaction', () => {
+    const shot = JSON.parse(readFileSync(`${ROOT}content/cinematics/reh.json`, 'utf8')) as CinematicFile;
+    const stop = route.stops.find((s) => s.id === 'reh')!;
+    const spawn = tour.beats.find((b) => b.id === 't9')!.enter!
+      .find((a) => a.do === 'animal' && a.op === 'spawn' && a.id === 'ricke');
+    const request = spawn?.do === 'animal' ? toRequest(spawn) : null;
+    if (request?.op !== 'spawn') throw new Error('Missing tour doe');
+    const doe = createDeer(request);
+    const distance = Math.hypot(stop.x - doe.x, stop.z - doe.z);
+    expect(shot.face).toBe(`animal:${doe.id}`);
+    expect(distance).toBeGreaterThan(doe.shy.notice);
+    expect(distance).toBeLessThan(DEER.GLANCE_RANGE);
+
+    const player = { x: stop.x, z: stop.z, speed: 0, stance: 'stand' } as const;
+    for (let i = 0; i < 60; i++) expect(stepDeer(doe, 1 / 60, { player })).toEqual([]);
+    expect(doe.state).toBe('graze');
+    expect(doe.motion).toMatchObject({ clip: 'idle', gaze: null });
   });
 
   it('t10 prepares the sneak prompt and objective at once, including on Continue', () => {

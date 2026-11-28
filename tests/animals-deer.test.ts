@@ -1,7 +1,7 @@
 /** Tour C5: the shy roe deer core (src/systems/animals/deer.ts). */
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { GameEvents } from '../src/core/events';
-import { DEER, calmHerd, createDeer, grazeClip, headingOf, hitDeer, isSneaking, leaveDeer, noticeRadius, restoreDeer, serializeDeer, startleDeer, stepDeerHerd, type Deer, type DeerInput, type DeerPlayer } from '../src/systems/animals/deer';
+import { DEER, calmHerd, createDeer, glanceFrac, headingOf, hitDeer, isSneaking, leaveDeer, noticeRadius, restoreDeer, serializeDeer, startleDeer, stepDeerHerd, type Deer, type DeerInput, type DeerPlayer } from '../src/systems/animals/deer';
 import { restoreAnimals, serializeAnimals } from '../src/systems/animals/save';
 import { toRequest, type AnimalAction, type AnimalEvent } from '../src/systems/animals/types';
 
@@ -212,22 +212,27 @@ describe('deer: reactions a watcher can read (TASK-080)', () => {
     return Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
   };
 
-  it('grazing: the head comes up for a look around every few seconds, and nothing else changes', () => {
-    expect(grazeClip(0)).toBe('graze');
-    expect(grazeClip(DEER.GLANCE_EVERY - DEER.GLANCE_S + 0.1)).toBe('idle');
-    expect(grazeClip(DEER.GLANCE_EVERY + 0.1)).toBe('graze');
+  it('the staged reaction holds the head and pauses the vigilance rhythm', () => {
     const h = herd();
-    run(h, 3, () => far); // the fawn walks to its place behind her
-    const clips = new Set<string>();
-    const log = run(h, 2 * DEER.GLANCE_EVERY, () => far, {}, (hh) => {
-      clips.add(hh[0]!.motion.clip);
-      expect(hh[1]!.motion.clip).toBe(hh[0]!.motion.clip);
+    const doe = h[0]!;
+    const player: DeerPlayer = { x: 0, z: 24, speed: 0, stance: 'stand' };
+    stepDeerHerd(h, DT, { player });
+    expect(doe.motion).toMatchObject({ clip: 'idle', gaze: null });
+    let next: number | undefined;
+    const glances = doe.glances;
+
+    player.speed = 3.2;
+    const log = run(h, DEER.GLANCE_MAX + DEER.GLANCE_S, () => player, {}, () => {
+      if (doe.state !== 'alert') return;
+      expect(doe.glance).toBe(0);
+      next ??= doe.nextGlance;
+      expect(doe.nextGlance).toBe(next);
+      expect(doe.glances).toBe(glances);
+      expect(doe.motion).toMatchObject({ clip: 'alert', gaze: { x: player.x, z: player.z } });
+      expect(h[1]!.motion.gaze).toEqual(doe.motion.gaze);
     });
-    expect([...clips].sort()).toEqual(['graze', 'idle']);
-    expect(log.events).toEqual([]);
-    expect(h.map((d) => [d.state, d.meter])).toEqual([['graze', 0], ['graze', 0]]);
-    expect([h[0]!.x, h[0]!.z, h[0]!.yaw]).toEqual([0, 0, 0]);
-    expect(h[0]!.motion.gaze).toBeNull();
+    expect(count(log.events, 'animal:alert', 'ricke')).toBe(1);
+    expect(doe.state).toBe('alert');
   });
 
   it('an upright walker is noticed early: head up beyond 26 m, flight only inside the flee radius, 2 s later or more', () => {
@@ -537,5 +542,72 @@ describe('deer: save', () => {
     expect(cycle.map((deer) => deer.state)).toEqual(['gone', 'gone', 'gone']);
     run(cycle, 1, watcher);
     expect(cycle.map((deer) => deer.state)).toEqual(['gone', 'gone', 'gone']);
+  });
+});
+
+describe('deer: the vigilance glance (TASK-080)', () => {
+  it('grazing with the player in range: head up for GLANCE_S, every GLANCE_MIN–GLANCE_MAX s; the fawn mirrors; meter and events untouched', () => {
+    const h = herd();
+    const p: DeerPlayer = { x: 0, z: 40, speed: 0, stance: 'crouch' };
+    const starts: number[] = [];
+    const lens: number[] = [];
+    let up = -1;
+    const events: AnimalEvent[] = [];
+    for (let i = 0; i < Math.round(60 / DT); i++) {
+      events.push(...stepDeerHerd(h, DT, { player: p }));
+      const t = (i + 1) * DT;
+      const head = h[0]!.motion.clip === 'idle';
+      // the fawn mirrors the doe once it stands in its slot
+      if (h[1]!.motion.speed < 0.2) expect(h[1]!.motion.clip).toBe(h[0]!.motion.clip);
+      if (head && up < 0) {
+        up = t;
+        starts.push(t);
+      } else if (!head && up >= 0) {
+        lens.push(t - up);
+        up = -1;
+      }
+    }
+    // the first as the player is in range, then the rhythm
+    expect(starts[0]).toBeLessThan(2 * DT);
+    expect(starts.length).toBeGreaterThanOrEqual(5);
+    for (const l of lens) expect(l).toBeCloseTo(DEER.GLANCE_S, 1);
+    for (let i = 1; i < starts.length; i++) {
+      const gap = starts[i]! - starts[i - 1]!;
+      expect(gap).toBeGreaterThanOrEqual(DEER.GLANCE_S + DEER.GLANCE_MIN - 2 * DT);
+      expect(gap).toBeLessThanOrEqual(DEER.GLANCE_S + DEER.GLANCE_MAX + 2 * DT);
+    }
+    expect(events).toEqual([]);
+    expect(h.map((d) => [d.state, d.meter])).toEqual([['graze', 0], ['graze', 0]]);
+  });
+
+  it('the same rhythm in every run, another per deer; out of range no glance, coming into range one at once', () => {
+    const rhythm = (id: string) => [0, 1, 2, 3, 4].map((n) => glanceFrac(id, n));
+    expect(rhythm('ricke')).toEqual(rhythm('ricke'));
+    expect(rhythm('ricke')).not.toEqual(rhythm('kitz'));
+    for (const v of [...rhythm('ricke'), ...rhythm('kitz'), glanceFrac('', 0)]) {
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThan(1);
+    }
+    const h = herd();
+    const far: DeerPlayer = { x: 0, z: DEER.GLANCE_RANGE + 15, speed: 0, stance: 'stand' };
+    for (let i = 0; i < 20 / DT; i++) {
+      stepDeerHerd(h, DT, { player: far });
+      expect(h[0]!.motion.clip).toBe('graze');
+    }
+    stepDeerHerd(h, DT, { player: { ...far, z: DEER.GLANCE_RANGE - 1 } });
+    expect(h[0]!.motion.clip).toBe('idle');
+  });
+
+  it('an alert ends the glance and shows the alert pose; the glance is not saved', () => {
+    const h = herd();
+    const log = run(h, 6, approach('stand', 3.2));
+    expect(count(log.events, 'animal:alert', 'ricke')).toBe(1);
+    expect(['alert', 'flee', 'settled']).toContain(h[0]!.state);
+    expect(h[0]!.glance).toBe(0);
+    expect(h[0]!.motion.clip).not.toBe('idle');
+    const s = serializeDeer(h[0]!);
+    expect(Object.keys(s)).not.toContain('glance');
+    expect(restoreDeer(s)).toMatchObject({ glance: 0, glances: 0 });
+    expect(Number.isNaN(restoreDeer(s).nextGlance)).toBe(true);
   });
 });

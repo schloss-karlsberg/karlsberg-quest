@@ -136,6 +136,7 @@ class AnimalsSystem {
         },
         walkable: walkableFor(ctx),
         clutter: (x, z) => {
+          // The scatter already honors the walk route’s clear circles, including the deer glade.
           let n = 0;
           w.nature.props.forEachCuttable(x, z, CLUTTER_R, () => n++);
           return n;

@@ -10,6 +10,7 @@ import { loadBundledCinematics } from '../src/systems/cinematic/data';
 import { CameraTakeover, HANDBACK_S, OverrideSlot } from '../src/systems/cinematic/takeover';
 import { registeredTarget } from '../src/systems/cinematic/targets';
 import type { CinematicFile } from '../src/systems/cinematic/types';
+import { PITCH_MIN_3P } from '../src/player/camera';
 import { ERA_LOOKS } from '../src/world/eraPresets';
 import '../src/systems/contracts';
 import reh from '../content/cinematics/reh.json';
@@ -683,4 +684,100 @@ describe('cinematic system', () => {
   });
 
   it.todo('decide whether Continue should resume or skip a shot suspended by returning to the title');
+});
+
+describe('face: the view handed back facing a target (TASK-080)', () => {
+  // the player stands at 100 / 200 (feet y 10, eye 11.6); the doe 30 m west and 20 m north, 8 m lower
+  const DOE = { x: 70, y: 3.6, z: 180 };
+  const SHOT = { id: 'face-test', keys: [{ t: 0, eye: { x: 0, z: 0 } }, { t: 2 }], face: 'animal:face-doe' };
+  const yaw = Math.atan2(30, 20);
+  const pitch = Math.atan2(3.6 - 11.6, Math.hypot(30, 20));
+
+  it('played out: the player faces the target, the hand-back eases onto it', () => {
+    const off = registerTarget('animal:face-doe', () => DOE);
+    try {
+      const s = setup();
+      expect(s.rt.play(SHOT)).toBe(true);
+      s.render();
+      s.steps(200);
+      expect(s.named('cinematic:end')).toEqual([{ id: 'face-test', skipped: false }]);
+      expect(s.player.frozen).toBe(false);
+      expect(s.player.yaw).toBeCloseTo(yaw);
+      expect(s.player.pitch).toBeCloseTo(pitch);
+    } finally {
+      off();
+    }
+  });
+
+  it('skipped by the player (and the debug skip): the same; a forced end keeps the old look', () => {
+    const off = registerTarget('animal:face-doe', () => DOE);
+    try {
+      const a = setup();
+      a.rt.play(SHOT);
+      a.render();
+      a.steps(Math.ceil(SKIP_GRACE / DT) + 1);
+      expect(a.rt.userSkip()).toBe(true);
+      expect(a.player.yaw).toBeCloseTo(yaw);
+      expect(a.player.pitch).toBeCloseTo(pitch);
+      for (const force of [(s: ReturnType<typeof setup>) => s.events.emit('era:change', { from: 'today', to: '1789' }), (s: ReturnType<typeof setup>) => s.events.emit('player:died', {} as never)]) {
+        const b = setup();
+        b.rt.play(SHOT);
+        b.render();
+        b.steps(30);
+        force(b);
+        expect(b.rt.playing).toBeNull();
+        expect(b.player.yaw).toBeCloseTo(0.4);
+        expect(b.player.pitch).toBeCloseTo(-0.2);
+      }
+    } finally {
+      off();
+    }
+  });
+
+  it('an unknown target keeps the old look; the pitch stays in the over-the-shoulder range', () => {
+    const s = setup();
+    s.rt.play({ ...SHOT, face: 'animal:nobody-here' });
+    s.render();
+    s.steps(200);
+    expect(s.player.yaw).toBeCloseTo(0.4);
+    expect(s.player.pitch).toBeCloseTo(-0.2);
+    const off = registerTarget('animal:face-doe', () => ({ x: 100, y: -200, z: 190 }));
+    try {
+      const d = setup();
+      d.rt.play(SHOT);
+      d.render();
+      d.steps(200);
+      expect(d.player.yaw).toBeCloseTo(0);
+      expect(d.player.pitch).toBeCloseTo(PITCH_MIN_3P);
+    } finally {
+      off();
+    }
+  });
+
+  it('reduced motion: stills end on the target; "skip" turns the view at once', () => {
+    const off = registerTarget('animal:face-doe', () => DOE);
+    try {
+      const a = setup({ reduced: true });
+      a.rt.play(SHOT);
+      a.render();
+      a.steps(400);
+      expect(a.named('cinematic:end')).toEqual([{ id: 'face-test', skipped: false }]);
+      expect(a.player.yaw).toBeCloseTo(yaw);
+      const b = setup({ reduced: true });
+      b.rt.play({ ...SHOT, reduced: 'skip' });
+      expect(b.named('cinematic:end')).toEqual([{ id: 'face-test', skipped: true }]);
+      expect(b.player.yaw).toBeCloseTo(yaw);
+      expect(b.player.pitch).toBeCloseTo(pitch);
+    } finally {
+      off();
+    }
+  });
+
+  it('a bad face is rejected; the bundled deer shot faces the doe', () => {
+    const s = setup();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(s.rt.play({ ...SHOT, face: 'tree' })).toBe(false);
+    expect(s.named('cinematic:end')).toEqual([{ id: 'face-test', skipped: true }]);
+    expect((reh as { face?: string }).face).toBe('animal:ricke');
+  });
 });

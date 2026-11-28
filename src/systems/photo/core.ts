@@ -3,8 +3,8 @@
  * drafts' systems.md §1). No three.js, no DOM: tests/photo.test.ts drives it with a synthetic view
  * and world.
  *
- * A shot is judged **geometrically**, never by pixels. For every registered target of the current
- * era its bounding sphere is projected into the frame; the target is "good" when all of these hold:
+ * A shot combines geometric checks with pixel visibility for drawn subjects. The bounding sphere of each target
+ * registered for the current era is projected into the frame. A target is "good" when these hold:
  *
  * 1. **in the middle third**: the projected centre lies within |x|, |y| ≤ 1/3 (NDC, the frame is the
  *    whole view; the phone bezel is drawn around it);

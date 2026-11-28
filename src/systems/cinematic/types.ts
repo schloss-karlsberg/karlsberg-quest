@@ -66,6 +66,12 @@ export interface CinematicPlay {
   lockInput?: boolean;
   /** Reduced motion: 'stills' (first and last key, cross-fade, ≤ 3 s; default) or 'skip'. */
   reduced?: 'stills' | 'skip';
+  /**
+   * Hand the view back facing this target (TASK-080): when the shot is played out or the player
+   * skips it, the player's yaw and pitch point at it, and the hand-back eases onto that view. An
+   * ending forced from outside (era change, death, a load, another shot) keeps the old look.
+   */
+  face?: CineTarget;
 }
 
 /** A file in content/cinematics/: a play spec without `ref` (id defaults to the file name). */

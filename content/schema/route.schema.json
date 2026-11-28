@@ -25,8 +25,8 @@
             "type": "array",
             "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
           },
-          "glades": {
-            "description": "Circles [x, z, r] near the stop that stay free of forest-floor props (ferns, bushes) today, so what the stop is about can be seen from the path. r ≤ 12 m, centre ≤ 60 m from the stop.",
+          "clear": {
+            "description": "Circles [x, z, r] near the stop that stay free of scattered props (rocks, ferns, logs, stumps) today, so what the stop is about can be seen from the path. r ≤ 12 m, centre ≤ 60 m from the stop.",
             "type": "array",
             "items": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
           }

@@ -23,11 +23,10 @@ export type WalkRequest = WalkOp | GroupOp | FollowOp | GatherOp | GroupDespawnO
 export interface Route {
   id: string;
   /**
-   * `slots`: authored standing places of the group at this stop. `glades`: circles [x, z, r] near the
-   * stop that stay free of forest-floor props (ferns, bushes) today, so what the stop is about can
-   * be seen from the path (the deer's grazing spot, TASK-080).
+   * `slots`: where the group stands at a stop (kept clear of props, 2 m each). `clear`: more circles
+   * (x, z, r) kept free of scattered props in today, e.g. the deer's spot below the `reh` stop (TASK-080).
    */
-  stops: { id: string; x: number; z: number; slots?: [number, number][]; glades?: [number, number, number][] }[];
+  stops: { id: string; x: number; z: number; slots?: [number, number][]; clear?: [number, number, number][] }[];
   points: [number, number][];
 }
 

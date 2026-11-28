@@ -379,7 +379,7 @@ Rules
 | `era` | `current`, `info` (`terrain`, `palace`, `spiritView`, `night`), `set(era)` |
 | `content` | `ContentDB`: `facts/nouns/clues/cases/speakers/dialogue/hints` maps, `cluesAt(x,z,era)`, `dialogueFor(event)` |
 | `systems, loop, pause` | registry, loop (`time`, `tick`, `step`, `advance`, `renderOnce`, `requestRender(n)`, `pace`, `manual`, `paused`; §3), pause stack |
-| `cinematic` | Camera takeover (boot's override slot, `src/systems/cinematic/takeover.ts`): `takeCamera(owner, fn, { showAvatar = true, freeze = true, onRelease })` → false while another owner holds it; `releaseCamera(owner)`; `cameraOwner`. `fn(cam)` runs every drawn frame after the rig; released automatically on `shift:done` / `era:change` / `player:died` / `save:loaded`; the hand-back eases the last shot into the rig's placement over 0.4 s (a cut with reduced motion); `freeze` sets `frozen` + `lookLocked` and restores them and yaw / pitch. `camera:override { active }` on every change of the slot (also the debug `setCamera`). Never write `camera.position` from a `frame()` outside it |
+| `cinematic` | Camera takeover (boot's override slot, `src/systems/cinematic/takeover.ts`): `takeCamera(owner, fn, { showAvatar = true, freeze = true, onRelease })` → false while another owner holds it; `releaseCamera(owner)`; `cameraOwner`. `fn(cam)` runs every drawn frame after the rig; released automatically on `shift:done` / `era:change` / `player:died` / `save:loaded`; the hand-back eases the last shot into the rig's placement over 0.4 s (a cut with reduced motion); `freeze` sets `frozen` + `lookLocked` and restores them and yaw / pitch. A play spec's `face` target (TASK-080) applies when the shot is played out or skipped: after that restore the player's yaw / pitch point at it (pitch in the over-the-shoulder range), so the hand-back eases onto it; forced ends (era change, death, a load, another shot) keep the old look. `camera:override { active }` on every change of the slot (also the debug `setCamera`). Never write `camera.position` from a `frame()` outside it |
 | `debug, params, t` | `?debug`, URL params, i18n |
 
 HUD slots (`ctx.ui.hud`): `dock('vitals' | 'boss' | 'feed', el, order)` (Action-RPG docks: bottom-left
@@ -1660,9 +1660,11 @@ stand-ins, the **authored meshes later behind the same interface**.
 Tour contract C5 (`docs/design/tour/systems.md` §4 / C5), the behaviour layer over the fauna bodies.
 Pure core: `types.ts` (`AnimalAction`, `toRequest`, `specIdFor`, events, save types), `deer.ts`
 (shy state machine graze → alert (1.5 s tell) → flee (bound `shy.settle` m) → settled → graze;
-leave → gone; the fawn mirrors the doe within 2 m; TASK-080: glances while grazing, the look at
-the player or at a noise (`motion.gaze` → the body's `lookAt`), one step aside, the hold outside
-the flee radius, flights that end on open ground (`clutter`), `hitDeer`), `dogs.ts` (follow slots, sniff, sit, the bolt
+leave → gone; the fawn mirrors the doe within 2 m; TASK-080: the clip-only vigilance glance
+lifts the head for 2 s within 45 m, with 7–11 s between glances in a rhythm per id. An alert
+takes over the pose and looks at the player or a noise (`motion.gaze` → the body’s `lookAt`),
+with one step aside, a hold outside the flee radius, open-ground flights (`clutter`) and
+`hitDeer`), `dogs.ts` (follow slots, sniff, sit, the bolt
 with bark and `back`, lie / sleep), `save.ts`; `runtime.ts` (the system, headless: requests, the
 step, bodies, events, era, save, targets; tests use fakes); `photoBridge.ts` (optional photo and
 cinematic bridges); `index.ts` (wiring, hooks). Runs `after: ['fauna', 'people']`. Animals exist
@@ -2035,7 +2037,10 @@ pause the logic.
   (`restoreWalker`) and lands members in their slots around the leader; no event is re-emitted and
   a waiting walker barks only after the usual 20 s.
 - Routes: `content/routes/<id>.json` (bundled with `import.meta.glob`; built by
-  `scripts/content-build/routes.mjs`), e.g. `p-fuehrung` car park → Quelle.
+  `scripts/content-build/routes.mjs` from `scripts/content-build/routes/<id>.spec.json`), e.g. `p-fuehrung` car park → Quelle.
+  A stop's `slots` (where the group stands) and `clear` circles (x, z, r) pass through from the spec;
+  at boot both are kept free of scattered props in today (`stopClearings`; the `reh` stop's clears the
+  deer's glade, TASK-080).
 - Hooks `kq.walk.go(npc, route, to, {speed?, wait?})`, `snap(group, stop)`, `groups()` → `{group,
   leader, at, waiting}[]`, `demo({to?, speed?, r?})` (guide + 14 members at the car park, group,
   follow, walk to `abzweig` at 1.9 m/s with `wait {r: 25, bark: 'imhoff.bark.wait'}`), `stats()` →
@@ -2490,7 +2495,8 @@ Each RPG track adds its own subsection here when it fills its system in.
   the tablet's nominal spot is no place: playtest round 10, F-25; a `reach` place is `anyEra`: shown
   from every era, so „Im Ehrenhof: Q – in den Juli 1793“ has its marker in the present, TASK-083), `hintFor` / `storyHint`, `StallWatch`
   (60 s). `index.ts` picks the lead (`computeLead`: main quest, else the story objective, else side
-  quests), drives compass + `hud.waymark` (`src/ui/waymark.ts`) + beacons and the stall hint;
+  quests), drives compass + `hud.waymark` (`src/ui/waymark.ts`) + beacons and the stall hint (a story
+  objective that follows an animal lifts its waymark `ANIMAL_MARK_LIFT` = 1.5 m, so the distance never sits on it, TASK-080);
   a goal behind walls leads door by door (`world.routeTo`, set by interiors: breadth-first over the
   plan's doors, out of a building by the outer door nearest the goal; label „Eingang: …“ / „Tür:
   …“); a second, smaller waymark (`waymark-side`) shows the nearest other tracked goal within 90 m;

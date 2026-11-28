@@ -204,7 +204,8 @@ describe('animals runtime (C5)', () => {
     expect(fled).toEqual({ id: 'ricke', by: 'player', dist: expect.any(Number) });
     expect(fled.type).toBeUndefined();
     const doe = spawned[0]!;
-    expect(doe.clips.slice(0, 3)).toEqual(['graze', 'alert', 'run']);
+    // the doe looks up as the player comes into range (the vigilance glance, TASK-080), grazes, notices, bolts
+    expect(doe.clips.slice(0, 4)).toEqual(['idle', 'graze', 'alert', 'run']);
     // no clip repeated back to back
     for (let i = 1; i < doe.clips.length; i++) expect(doe.clips[i]).not.toBe(doe.clips[i - 1]);
     expect(Math.max(...doe.speeds)).toBe(8);

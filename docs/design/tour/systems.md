@@ -234,6 +234,8 @@ export interface CinematicAction extends ActionBase {
   lockInput?: boolean;       // default true (move, look, attack, E frozen; Esc pauses the timeline)
   /** Reduced motion: 'stills' (first and last key, cross-fade, ≤ 3 s; default) or 'skip'. */
   reduced?: 'stills' | 'skip';
+  /** Played out or skipped: hand the view back facing this target (TASK-080; the deer shot faces the doe). */
+  face?: 'player' | `npc:${string}` | `animal:${string}`;
 }
 
 // src/systems/cinematic/index.ts (kq-systems)

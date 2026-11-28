@@ -6,13 +6,14 @@ import { MemoryStorage, SaveManager, SettingsStore } from '../src/core/save';
 import { GameStateStore, createInitialState } from '../src/core/state';
 import forage from '../src/systems/forage';
 import { createProgressionSlice } from '../src/systems/progression/logic';
-import quests from '../src/systems/quests';
+import quests, { ANIMAL_MARK_LIFT } from '../src/systems/quests';
 import { ObjectiveView } from '../src/systems/story/objectives';
-import { createStorySlice } from '../src/systems/story/engine';
+import { createStorySlice, type ObjectiveState } from '../src/systems/story/engine';
 import { ENDING_SLOT, endingTitleActions } from '../src/systems/story/title/actions';
 import { Hud } from '../src/ui/hud';
 import { TitleScreen, titleHooks } from '../src/ui/title';
 import { TouchControls, type TouchDeps } from '../src/ui/touch';
+import { Waymark } from '../src/ui/waymark';
 
 class ElementStub {
   className = '';
@@ -151,6 +152,47 @@ describe('tour compass', () => {
 
     expect(needle.attributes.get('transform')).toBe('rotate(90.00 50 50)');
     expect(view.line).toBe('In die Registratur · 15 m');
+  });
+
+  it('lifts the waymark of an animal objective clear of the animal; other marks stay (TASK-080)', () => {
+    const hud = new Hud();
+    const state = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const deer: ObjectiveState = { text: 'Ricke und Kitz fotografieren: geduckt anschleichen', x: 698, z: -773, id: 'tour', animal: 'ricke' };
+    const story = Object.assign(createStorySlice(), { active: true, chapter: 'tour', beat: 't10', objective: deer });
+    state.mutable.systems.story = story;
+    vi.stubGlobal('window', { kq: {}, innerWidth: 1280, innerHeight: 720 });
+    const ctx = {
+      state, events, params: new URLSearchParams(), scene: new Scene(), camera: new PerspectiveCamera(),
+      era: { current: 'today' }, player: { position: { x: 727.4, z: -751.5 } },
+      world: { heightAt: () => 0, collider: { enabled: false } },
+      settings: { state: { reducedMotion: false } },
+      ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },
+    } as unknown as GameContext;
+    quests.init(ctx);
+    try {
+      quests.frame(1 / 60);
+      expect(hud.waymark.target).toMatchObject({ x: 698, z: -773, lift: ANIMAL_MARK_LIFT });
+      const { animal: _a, ...plain } = deer;
+      story.objective = plain;
+      events.emit('objective:set', { ...plain });
+      quests.frame(1 / 60);
+      expect(hud.waymark.target?.lift).toBeUndefined();
+    } finally {
+      quests.dispose();
+    }
+    // on screen: the lifted mark sits higher (smaller y) than the plain one over the same spot
+    const cam = new PerspectiveCamera(80, 1280 / 720, 0.1, 1000);
+    cam.position.set(0, 1.6, 36);
+    cam.lookAt(0, 0.5, 0);
+    cam.updateMatrixWorld();
+    const y = (lift?: number) => {
+      const w = new Waymark();
+      w.set({ x: 0, y: 0, z: 0, r: 6, label: 'Reh', kind: 'zone', main: true, ...(lift ? { lift } : {}) });
+      w.frame(1 / 60, cam, 0, 36, 1280, 720);
+      return Number(/translate\([\d.-]+px, ([\d.-]+)px\)/.exec(w.el.style.transform)![1]);
+    };
+    expect(y(ANIMAL_MARK_LIFT)).toBeLessThan(y() - 10);
   });
 
   it('keeps the guide on the second row when looking ahead or when both markers clamp to the same edge', () => {
