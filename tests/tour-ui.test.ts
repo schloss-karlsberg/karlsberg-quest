@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Scene } from 'three';
+import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
@@ -10,6 +10,7 @@ import quests, { ANIMAL_MARK_LIFT } from '../src/systems/quests';
 import { ObjectiveView } from '../src/systems/story/objectives';
 import { createStorySlice, type ObjectiveState } from '../src/systems/story/engine';
 import { ENDING_SLOT, endingTitleActions } from '../src/systems/story/title/actions';
+import walk from '../src/systems/walk';
 import { Hud } from '../src/ui/hud';
 import { TitleScreen, titleHooks } from '../src/ui/title';
 import { TouchControls, type TouchDeps } from '../src/ui/touch';
@@ -117,6 +118,52 @@ describe('tour compass', () => {
     } finally {
       quests.dispose();
     }
+  });
+
+  it('updates the quest waymark and objective distance as Walk moves the tour group', () => {
+    const hud = new Hud();
+    const state = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const goal = { id: 'tour', text: 'Der Gruppe folgen', x: 682.9, z: -596.1 };
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't4', objective: goal };
+    const player = { position: { x: 524, z: -770 } };
+    vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720 });
+    const ctx = {
+      state, events, player, tourCrowd: {}, params: new URLSearchParams('nofind'),
+      scene: new Scene(), camera: new PerspectiveCamera(), era: { current: 'today' },
+      people: { spawn: () => ({ root: new Group(), face() {}, setSpeed() {}, setVisible() {}, dispose() {} }) },
+      world: { heightAt: () => 0, collider: { enabled: false }, nature: { props: { addClearing() {} } } },
+      settings: { state: { reducedMotion: false } },
+      ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },
+    } as unknown as GameContext;
+    walk.init(ctx);
+    quests.init(ctx);
+    try {
+      events.emit('npc:walk', { op: 'walk', npc: 'imhoff', route: 'p-fuehrung', to: 'felsen', speed: 2 });
+      events.emit('npc:walk', { op: 'group', group: 'fuehrung', leader: 'imhoff', members: [] });
+      events.emit('npc:walk', { op: 'follow', group: 'fuehrung', leader: 'imhoff' });
+      const view = new ObjectiveView(root as unknown as HTMLElement, hud);
+      view.set(goal);
+      const frame = () => {
+        quests.frame(0.1);
+        view.frame(1 / 60, player.position.x, player.position.z, 0, { compass: false, visible: true, reducedMotion: false });
+      };
+      frame();
+      expect(hud.questLead).toMatchObject({ movingGroup: true });
+      expect(hud.waymark.target).toMatchObject(player.position);
+      expect(view.line).toBe(goal.text);
+      for (let i = 0; i < 120; i++) walk.update(1 / 60);
+      frame();
+      const mark = hud.waymark.target!;
+      expect(hud.questLead?.target).toMatchObject({ x: mark.x, z: mark.z });
+      expect(mark.x).toBeLessThan(player.position.x);
+      expect(Math.hypot(mark.x - player.position.x, mark.z - player.position.z)).toBeCloseTo(6);
+      expect(view.line).toBe('Der Gruppe folgen · 6 m');
+    } finally {
+      quests.dispose();
+      walk.dispose();
+    }
+    expect(ctx.tourCrowd.lead).toBeUndefined();
   });
 
   it('shows the moving group waypoint distance in the objective line', () => {
