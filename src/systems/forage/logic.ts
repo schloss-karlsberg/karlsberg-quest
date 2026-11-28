@@ -123,9 +123,9 @@ export function stepNut(n: Nut, dt: number, ground: (x: number, z: number) => nu
     n.alive = false;
     return 'gone';
   }
-  n.vy -= g * dt;
   n.x += n.vx * dt;
-  n.y += n.vy * dt;
+  n.y += (n.vy - 0.5 * g * dt) * dt;
+  n.vy -= g * dt;
   n.z += n.vz * dt;
   const floor = ground(n.x, n.z) + THROW.radius;
   if (n.y > floor || n.vy > 0) return null;

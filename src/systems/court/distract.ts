@@ -112,6 +112,10 @@ export function hearNoise(d: Distract, post: { x: number; z: number }, n: Noise,
       d.gz = uz * walk;
     }
   }
+  if (d.gx === 0 && d.gz === 0) {
+    d.phase = 'glance';
+    return 'glance';
+  }
   d.phase = 'turn';
   return 'go';
 }
@@ -166,7 +170,7 @@ export function stepDistract(d: Distract, dt: number): DistractPhase | null {
   switch (d.phase) {
     case 'turn':
       if (d.t >= DISTRACT.turn) {
-        d.phase = d.gx !== 0 || d.gz !== 0 ? 'walk' : 'look';
+        d.phase = 'walk';
         d.t = 0;
       }
       break;

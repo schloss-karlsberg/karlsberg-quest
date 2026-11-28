@@ -27,6 +27,7 @@ import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText
 import { enemyDef } from '../../rpg/enemies';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
+import type { ObjectiveState } from '../story/engine';
 import { Feed, RewardNotice, showBanner, Tracker, type RewardView, type TrackerQuest } from './hud';
 import { Waymark } from '../../ui/waymark';
 import { hideWhileQuiet } from '../../core/quiet';
@@ -97,7 +98,8 @@ interface Lead {
   obj: QuestDefIn['objectives'][number] | null;
   target: WayPoint | null;
   label: string;
-  story?: { x?: number; z?: number };
+  story?: ObjectiveState;
+  movingGroup?: boolean;
 }
 
 /** The waymark's label: the objective in a few words (up to the first colon or 46 characters). */
@@ -611,7 +613,7 @@ class QuestRuntime {
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            return { id: o.id, text: o.text_de, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
+            return { id: o.id, text: lead && this.lead?.story?.id === 'k1.rock.caught' ? this.lead.label : o.text_de, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)
@@ -620,7 +622,7 @@ class QuestRuntime {
         here: this.here === id,
         // the story's own step leads (its place, its words): say it under the quest's goal, unless
         // it only rewords that goal (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
-        via: this.lead?.quest === q ? viaLine(this.lead.label, this.lead.obj?.text_de) : undefined,
+        via: this.lead?.quest === q && this.lead.story?.id !== 'k1.rock.caught' ? viaLine(this.lead.label, this.lead.obj?.text_de) : undefined,
       });
       first = false;
     }
@@ -674,11 +676,19 @@ class QuestRuntime {
     const era = deps.era;
     const tracked = this.book.tracked().map((id) => this.defs.get(id)).filter((q): q is QuestDefIn => !!q);
     const so = this.ctx.state.state.systems.story?.objective;
+    // The withdrawal instruction takes the coat row even if another main quest is tracked first.
+    if (so?.id === 'k1.rock.caught') {
+      const quest = tracked.find((q) => q.id === 'q.k1.kleider');
+      const obj = quest && this.book.openObjectives(quest).find((o) => o.id === 'rock');
+      return obj && quest
+        ? { quest, obj, target: null, label: so.text, story: so }
+        : { quest: null, obj: null, target: null, label: so.text };
+    }
     // „Der Gruppe folgen“: the tour walk leads to the group along its route, not to the next stop
     // (playtest 2026-11-28: walking at the stop's marker got the player stuck on a bank)
     const groupAt = so && typeof so.x === 'number' && typeof so.z === 'number' ? this.ctx.tourCrowd?.lead?.(so.x, so.z) ?? null : null;
     const storyLead = (q: QuestDefIn | null, obj: Lead['obj']): Lead | null =>
-      so && typeof so.x === 'number' && typeof so.z === 'number' && so.text ? { quest: q, obj, target: { x: groupAt?.x ?? so.x, z: groupAt?.z ?? so.z, r: groupAt ? 3 : 6, kind: 'zone' }, label: so.text, story: so } : null;
+      so && typeof so.x === 'number' && typeof so.z === 'number' && so.text ? { quest: q, obj, target: { x: groupAt?.x ?? so.x, z: groupAt?.z ?? so.z, r: groupAt ? 3 : 6, kind: 'zone' }, label: so.text, story: so, movingGroup: !!groupAt } : null;
     for (const q of tracked) {
       // the story's own line (the main path between two main quests: „VAT (3): die Kante im Wald
       // ansehen“) comes before any side quest
@@ -829,6 +839,7 @@ class QuestRuntime {
     for (const q of this.book.running()) {
       if (this.book.state(q.id) !== 'active') continue;
       for (const o of this.book.openObjectives(q)) {
+        if (lead?.story?.id === 'k1.rock.caught' && lead.quest === q && lead.obj === o) continue;
         const tg = this.targetOf(q, o, deps);
         if (!tg) continue;
         const isLead = lead?.obj === o && lead.quest === q && lead.target?.x === tg.x && lead.target?.z === tg.z;

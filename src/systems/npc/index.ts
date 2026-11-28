@@ -43,7 +43,8 @@ import { ConversationView, questCardEl, type TalkLine, type TalkTopic } from './
 import { GiverGlyphs } from './glyphs';
 import type { Person } from '../people/types';
 import { type BodySpot, bodySpot, faceYaw, talkCues } from './bind';
-import { segmentHitsBody } from '../combat/rules';
+import { segmentCylinderEntry } from '../../world/collision';
+import { THROW } from '../forage/logic';
 
 addStrings('de', {
   'npc.prompt': 'Mit {name} sprechen',
@@ -174,7 +175,9 @@ class NpcRuntime {
       for (const [id, f] of this.figs) {
         if (!this.visible(f)) continue;
         const b = this.spot(id, f);
-        const at = segmentHitsBody(q.ax, q.ay, q.az, q.bx, q.by, q.bz, b.x, b.floor, b.z, 0.36, b.tall);
+        // Aiming uses the body itself. In flight its surface meets the edge of the chestnut.
+        const pad = q.aim ? 0 : THROW.radius;
+        const at = segmentCylinderEntry(q.ax, q.ay, q.az, q.bx, q.by, q.bz, b.x, b.z, 0.36 + pad, b.floor - pad, b.floor + b.tall + pad);
         if (at !== null && at < bestT) {
           bestT = at;
           best = id;
@@ -211,7 +214,7 @@ class NpcRuntime {
     });
     ev.on('npc:marker', ({ npc, mark }) => {
       this.marks.set(npc, mark);
-      this.glyphs.set(npc, mark);
+      if (npc !== 'liese') this.glyphs.set(npc, mark);
     });
     ev.on('npc:follow', ({ npc, follow }) => {
       if (follow) this.follow.add(npc);
@@ -696,6 +699,8 @@ class NpcRuntime {
       talker.face(faceYaw(talker.root.position.x, talker.root.position.z, p.x, p.z), reduced);
       talker.lookAt(face);
     }
+    const lieseCaught = ctx.era.current === '1789' && ctx.state.state.systems.story?.objective?.id === 'k1.rock.caught';
+    this.glyphs.set('liese', lieseCaught ? 'caught' : this.marks.get('liese') ?? null);
     for (const [id, f] of this.figs) {
       // bound to a person: the figure fades away at its placement (and comes back when unbound)
       const vis = this.visible(f) && !this.person(id);
@@ -709,7 +714,7 @@ class NpcRuntime {
       // looking at a player who comes close, the procedural figure (no head look) turns slowly instead
       const d = Math.hypot(p.x - fx, p.z - fz);
       f.faceT = Math.max(0, (f.faceT ?? 0) - dt);
-      const talkTo = this.talking?.npc === id || (f.faceT > 0 && d < 10);
+      const talkTo = this.talking?.npc === id || (f.faceT > 0 && d < 10) || (id === 'liese' && lieseCaught && d < 14);
       const nearTo = !talkTo && d < 8 && !f.fig.isRigged;
       // a watcher (court) keeps its own heading close up: it turns its head by 'npc:yaw', not by proximity
       const watching = !!f.p.watch && !talkTo;

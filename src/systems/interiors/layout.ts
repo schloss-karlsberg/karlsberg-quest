@@ -37,7 +37,7 @@ import {
   seedOf,
   signedArea,
 } from './geom';
-import { frameUV, stairConfigs, stairHeight } from './stairs';
+import { stairConfigs, stairHeightAt } from './stairs';
 import type { BuildingPlan, Door, InteriorMode, IRoom, Plan, RoomFrame, RoomKind, ShellOpening, StairPlan, Win } from './types';
 
 export interface LayoutInput {
@@ -189,8 +189,7 @@ export function ruinTop(building: string, x: number, z: number, low = false): nu
 /** Floor height of a room at x/z (stair ramps), or null if outside the room's zones. */
 export function roomFloorAt(r: IRoom, x: number, z: number): number | null {
   if (!r.stair) return r.floor;
-  const [u, v] = frameUV(r.frame, x, z);
-  return stairHeight(r.stair, u, v);
+  return stairHeightAt(r.stair, r.frame, x, z);
 }
 
 interface Conn {
@@ -795,14 +794,12 @@ function solveStair(s: PlanRoom, conns: Conn[], low: number, high: number): { pl
           // the threshold must be level across the door; a flight may start right behind it
           for (const t of [-0.5, 0, 0.5]) {
             const [px, pz] = along(e, sc + t * width);
-            const [u, v] = frameUV(frame, px - e.nx * 0.25, pz - e.nz * 0.25);
-            const h = stairHeight(cfg, u, v);
+            const h = stairHeightAt(cfg, frame, px - e.nx * 0.25, pz - e.nz * 0.25);
             if (h === null || Math.abs(h - c.h) > 0.12) return false;
           }
           {
             const [px, pz] = along(e, sc);
-            const [u, v] = frameUV(frame, px - e.nx * 0.9, pz - e.nz * 0.9);
-            const h = stairHeight(cfg, u, v);
+            const h = stairHeightAt(cfg, frame, px - e.nx * 0.9, pz - e.nz * 0.9);
             if (h === null || Math.abs(h - c.h) > 0.6) return false;
           }
           // no other door on this edge too close

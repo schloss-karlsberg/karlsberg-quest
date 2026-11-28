@@ -1,5 +1,6 @@
-import { Scene } from 'three';
+import { PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import k1Pack from '../content/packs/kapitel-1.pack.json';
 import k4Pack from '../content/packs/kapitel-4.pack.json';
 import { ContentDB } from '../src/content/db';
 import type { ContentPack } from '../src/content/types';
@@ -9,27 +10,57 @@ import type { Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
 import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, type GameState } from '../src/core/state';
+import { STANCES } from '../src/player/stance';
+import { COAT_REACH, LIESE, toWorld } from '../src/systems/bleiche/layout';
+import chronik from '../src/systems/chronik';
+import court from '../src/systems/court';
 import type { QuestProgress } from '../src/rpg/types';
 import { createProgressionSlice } from '../src/systems/progression/logic';
+import { SHIFT_DURATION, SHIFT_DURATION_REDUCED, SHIFT_MID, SHIFT_MID_REDUCED } from '../src/systems/fx/shift/timeline';
+import { arrivalSpot } from '../src/systems/quelle/layout';
+import { availableTopics, talkLines } from '../src/systems/npc/logic';
 import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import story from '../src/systems/story';
 import { ENDING_SLOT } from '../src/systems/story/title/actions';
 import { createStorySlice, staysAtHandover } from '../src/systems/story/engine';
 import { HOME } from '../src/systems/story/hub/home';
+import { Waymark } from '../src/ui/waymark';
 import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
 
 const noop = () => {};
 
 class Element {
+  readonly isConnected = true;
   readonly children: Element[] = [];
   readonly attributes = new Map<string, string>();
   readonly listeners = new Map<string, () => unknown>();
-  readonly classList = { add: noop, remove: noop, toggle: noop, contains: () => false };
+  private readonly classes = new Set<string>();
+  readonly classList = {
+    add: (...tokens: string[]) => tokens.forEach((token) => this.classes.add(token)),
+    remove: (...tokens: string[]) => tokens.forEach((token) => this.classes.delete(token)),
+    contains: (token: string) => this.classes.has(token),
+    toggle: (token: string, force = !this.classes.has(token)) => {
+      if (force) this.classes.add(token);
+      else this.classes.delete(token);
+      return force;
+    },
+  };
   readonly style = { setProperty: noop };
   readonly dataset = {};
-  readonly content = { firstElementChild: null };
+  readonly content = { firstElementChild: this };
+  text = '';
+  get textContent(): string { return this.text + this.children.map((child) => child.textContent).join(''); }
+  set textContent(value: string) { this.text = value; }
+
+  byTestId(id: string): Element | undefined {
+    if (this.attributes.get('data-testid') === id) return this;
+    for (const child of this.children) {
+      const match = child instanceof Element ? child.byTestId(id) : undefined;
+      if (match) return match;
+    }
+  }
 
   addEventListener(event: string, listener: () => unknown): void { this.listeners.set(event, listener); }
   setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
@@ -41,10 +72,10 @@ class Element {
   remove(): void {}
 }
 
-async function boot(initial: GameState, { withFx = false, reducedMotion = false } = {}) {
+async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false } = {}) {
   let pollHooks = noop;
   vi.stubGlobal('Node', Element);
-  vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: () => new Element(), body: new Element() });
+  vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, body: new Element() });
   vi.stubGlobal('window', { addEventListener: noop, removeEventListener: noop, setInterval: (fn: () => void) => { pollHooks = fn; }, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
   vi.stubGlobal('requestAnimationFrame', noop);
   vi.stubGlobal('fetch', undefined);
@@ -65,48 +96,70 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false 
   const player = {
     position: { x: 1300, y: 0, z: -1490 },
     stance: 'stand',
+    setStance(stance: string) { this.stance = stance; },
     stats: { lanternLit: false, speed: 0 },
     teleport(x: number, z: number) { Object.assign(this.position, { x, z }); },
     writeState(target: { x: number; z: number }) { Object.assign(target, { x: this.position.x, z: this.position.z }); },
   };
   let shiftPressed = false;
+  let shiftHeld = false;
+  let interactPressed = false;
+  const storyLayer = new Element();
+  const prompt = vi.fn();
   const confirm = vi.fn(async () => true);
   const ctx = {
     events, state, save, era, player, scene: new Scene(),
     assets: { licences: async () => null },
     params: new URLSearchParams(),
-    content: new ContentDB([{ file: 'kapitel-4.pack.json', pack: k4Pack as ContentPack }]),
-    world: { applyLook: noop, heightAt: () => 0, forest: { invalidate: noop } },
+    content: new ContentDB([
+      { file: 'kapitel-4.pack.json', pack: k4Pack as ContentPack },
+      ...(withChronik ? [{ file: 'kapitel-1.pack.json', pack: k1Pack as ContentPack }] : []),
+    ]),
+    camera: new PerspectiveCamera(55),
+    renderer: { domElement: { height: 360 } },
+    world: { collider: { enabled: false }, applyLook: noop, heightAt: () => 0, heightfield: { slopeDeg: () => 0 }, surfaceAt: () => 'meadow', coverAt: () => 0, forest: { invalidate: noop } },
+    data: { footprints: { buildings: [] } },
     audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
     ui: {
-      layer: () => new Element(),
-      hud: { stack: noop, dock: noop, acting: () => false, prompt: noop, setMarker: noop, subtitle: noop },
+      layer: (id: string) => id === 'story' ? storyLayer : new Element(),
+      hud: { el: new Element(), stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop },
       toast: noop,
       modals: { count: 0, confirm, closeAll: noop },
-      cards: { soft: noop, hold: noop },
+      cards: { soft: noop, hold: noop, modal: noop },
     },
-    input: { wasPressed: (key: string) => key === 'shift' && shiftPressed, isDown: () => false },
+    input: { wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' && shiftHeld },
     settings: { state: { reducedMotion } },
-    loop: { manual: true },
+    loop: { manual: true, time: 0 },
     pause: { paused: false, reasons: new Set<string>() },
-    systems: { get: (id: string) => id === 'fx' && withFx },
+    systems: { get: (id: string) => (id === 'fx' && withFx) || (id === 'chronik' && withChronik) },
   } as unknown as GameContext;
   // Stand in for the NPC renderer while keeping the authored placement events and real quest offers.
   events.on('npc:spawn', (placement) => {
     const npc = state.slice('npc', () => ({ placed: {}, said: [] }));
     npc.placed[placement.npc] = { ...placement, era: placement.era ?? era.current };
   });
+  if (withChronik) await chronik.init(ctx);
   await story.init(ctx);
+  if (withCourt) court.init(ctx);
   return {
-    ctx, events, state, save, storage, era, player, confirm,
+    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer,
     dialogue() {
       window.kq = {} as KqHooks;
       pollHooks();
       return window.kq.story!;
     },
     start: () => events.emit('game:start', { resumed: false }),
-    tick(dt = 1 / 60) { story.update(dt); quests.update(dt); shiftPressed = false; },
+    tick(dt = 1 / 60) {
+      if (withChronik) chronik.update(dt, ctx);
+      story.update(dt);
+      quests.update(dt);
+      if (withCourt) court.update(dt);
+      if (withChronik) chronik.frame(dt, ctx);
+      interactPressed = shiftPressed = false;
+    },
+    pressInteract() { interactPressed = true; },
     pressShift() { shiftPressed = true; },
+    holdShift(held: boolean) { shiftHeld = held; },
   };
 }
 
@@ -203,7 +256,9 @@ describe('beat retirement in the story runtime', () => {
 });
 
 afterEach(() => {
+  chronik.dispose();
   quests.dispose();
+  court.dispose();
   story.dispose();
   vi.unstubAllGlobals();
 });
@@ -352,9 +407,10 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
 
   it('touches the water once, keeps the player where they walked and opens „Der Hof“ in 1789', async () => {
     const initial = createInitialState();
-    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't17', unlocked: ['tour'] };
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't17', unlocked: ['tour'], objective: { id: 'tour', text: 'Am Trog das Wasser berühren' } };
     initial.flags = { 'quelle.call': true, 'quelle.guide': true, 'story.laub': true, 'story.compass': true, 'combat.disabled': true };
-    const game = await boot(initial);
+    const game = await boot(initial, { withChronik: true });
+    game.dialogue();
     quests.init(game.ctx);
     Object.assign(game.player.position, { x: HOME.spawn.x, z: HOME.spawn.z });
     const eras: string[] = [];
@@ -372,13 +428,22 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.tick();
     expect(beat(game)).toBe('tour/t18');
     expect(game.era.current).toBe('1789');
+    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
+    expect(window.kq!.chronik!.status('clue.k1.rock')).toBe('hidden');
     // free to walk on during Laub's lines: 80 m down the brook
     Object.assign(game.player.position, { x: HOME.spawn.x - 70, z: HOME.spawn.z - 40 });
+    game.holdShift(true);
+    for (let i = 0; i < 4; i++) game.tick(0.5);
+    game.holdShift(false);
+    expect(game.era.current).toBe('1789');
+    expect(beat(game)).toBe('tour/t18');
     for (let i = 0; i < 160 && game.state.state.systems.story?.chapter === 'tour'; i++) game.tick(0.5);
     expect(game.state.state.systems.story).toMatchObject({ chapter: 'k1', completed: ['tour'] });
     // the people of the chapter stand while the card is still up, the prelude's too
     game.tick(0.5);
     expect(beat(game)).toBe('k1/k1_0');
+    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
+    expect(window.kq!.chronik!.status('clue.k1.rock')).toBe('hidden');
     expect(Object.keys(placed(game)).sort()).toEqual(['diener', 'gaertner', 'gardist', 'gardist-tor', 'hanne', 'hofgaertner', 'jost', 'lakai', 'liese', 'soll']);
     // nothing is offered on the card: the quests wait for Laub's arrival lines
     expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state ?? 'hidden').toBe('hidden');
@@ -404,7 +469,415 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(book['q.k1.kleider']?.state).toBe('active');
     expect(book['q.k1.ankunft']?.state).toBe('active');
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.rock' });
-    expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(['player.q.wo', 'laub.t.1789', 'laub.t.seite', 'laub.k1.brunnenstube', 'laub.k1.fremde']));
+    expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche']));
+
+    // The ordinary hold-to-return and spring anchor are available in Der Hof.
+    game.holdShift(true);
+    for (let i = 0; i < 4; i++) game.tick(0.5);
+    game.holdShift(false);
+    expect(game.era.current).toBe('today');
+    expect(game.player.position).toMatchObject({ x: HOME.spawn.x, z: HOME.spawn.z });
+    game.tick();
+    game.pressShift();
+    game.tick();
+    expect(game.era.current).toBe('1789');
+    expect(beat(game)).toBe('k1/k1_0b');
+  });
+
+  it.each([false, true])('explains the coat before the brief, with the coat gated while moving (reduced motion: %s)', async (reducedMotion) => {
+    const initial = createInitialState();
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't17', unlocked: ['tour'] };
+    if (reducedMotion) {
+      initial.systems.progression = createProgressionSlice();
+      initial.systems.progression.inventory['item.kastanie'] = 3;
+    }
+    const game = await boot(initial, { withFx: true, reducedMotion, withChronik: true });
+    quests.init(game.ctx);
+    Object.assign(game.player.position, { x: HOME.spawn.x, z: HOME.spawn.z });
+    game.events.on('shift:request', ({ to }) => game.events.emit('shift:begin', { to, from: 'today' }));
+    game.events.emit('game:start', { resumed: true });
+    const dialogue = game.dialogue();
+    game.tick();
+    game.events.emit('quelle:touch', { era: 'today' });
+    game.tick();
+    expect(beat(game)).toBe('tour/t18');
+    const midpoint = reducedMotion ? SHIFT_MID_REDUCED : SHIFT_MID;
+    const duration = reducedMotion ? SHIFT_DURATION_REDUCED : SHIFT_DURATION;
+    let elapsed = 0;
+    const tickFor = (seconds: number) => {
+      elapsed += seconds;
+      for (let i = 0; i < Math.round(seconds * 60); i++) game.tick();
+    };
+    tickFor(midpoint);
+    game.era.set('1789');
+    Object.assign(game.player.position, arrivalSpot(HOME.spawn.x, HOME.spawn.z));
+    tickFor(duration - midpoint);
+    if (!reducedMotion) {
+      // Rendering can lag the story clock. Keep the first arrival line behind the shift.
+      tickFor(0.25);
+      expect(dialogue.shown()).not.toContain('laub.k1.brunnenstube');
+    }
+    game.events.emit('shift:done', { from: 'today', to: '1789', reason: 'quelle' });
+
+    // Follow the trail down the brook and round the right end of line B at standing sprint speed.
+    const p = game.player.position;
+    const runTo = (x: number, z: number) => {
+      const start = { x: p.x, z: p.z };
+      const duration = Math.hypot(x - start.x, z - start.z) / STANCES.stand.sprint;
+      elapsed += duration;
+      const steps = Math.ceil(duration * 60);
+      for (let i = 1; i <= steps; i++) {
+        p.x = start.x + (x - start.x) * i / steps;
+        p.z = start.z + (z - start.z) * i / steps;
+        game.tick(duration / steps);
+      }
+    };
+    const trail = [
+      [1055.6, -838.1], [1047, -845], [1035.7, -855.1], [1018, -866],
+      [1013.9, -867.5], [1010.5, -879], [1008.6, -882.8],
+    ] as const;
+    for (const [x, z] of trail) runTo(x, z);
+    expect(dialogue.shown()).toContain('laub.k1.fremde');
+    runTo(1003.9, -883.8);
+    runTo(COAT_REACH.x, COAT_REACH.z);
+    expect(p).toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
+
+    expect(beat(game)).toBe('tour/t18');
+    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
+    expect(window.kq!.chronik!.target()).not.toBe('clue.k1.rock');
+    expect(game.prompt).not.toHaveBeenCalledWith('E', 'Rock nehmen', 'chronik');
+    game.pressInteract();
+    game.tick();
+    expect(game.state.state.inventory.clues).not.toContain('clue.k1.rock');
+
+    while (elapsed < 42 && beat(game) !== 'k1/k1_0b') tickFor(0.25);
+    expect(beat(game)).toBe('k1/k1_0b');
+    expect(dialogue.shown().filter((id) => id?.startsWith('laub.k1.'))).toEqual([
+      'laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche',
+      ...(reducedMotion ? ['laub.k1.kastanie'] : []),
+    ]);
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.rock', x: COAT_REACH.x, z: COAT_REACH.z });
+    expect(p).toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
+    expect(window.kq!.chronik!.target()).toBe('clue.k1.rock');
+    expect(game.prompt).toHaveBeenLastCalledWith('E', 'Rock nehmen', 'chronik');
+
+    // Liese is watching from the opening tick. The reach spot is behind her circle.
+    expect(game.state.state.flags['k1.rock.frei']).toBe(true);
+    expect(game.state.state.flags['k1.rock.grace']).toBe(false);
+    game.pressInteract();
+    game.tick();
+    expect(game.state.state.inventory.clues).toContain('clue.k1.rock');
+    expect(game.state.state.flags['disguise.coat']).toBe(true);
+  });
+
+  it.each(['directions', 'chapter card'])('restarts the arrival presentation after a save during the %s', async (during) => {
+    const brief = ['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche', 'laub.k1.kastanie'];
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't18', said: ['test.earlier'] };
+    initial.systems.progression = createProgressionSlice();
+    initial.systems.progression.inventory['item.kastanie'] = 1;
+    const duringCard = during === 'chapter card';
+    const first = await boot(initial, { reducedMotion: duringCard });
+    const before = first.dialogue();
+    first.events.emit('game:start', { resumed: true });
+
+    if (duringCard) {
+      for (let i = 0; i < 600 && beat(first) !== 'k1/k1_0'; i++) first.tick(0.1);
+      expect(first.storyLayer.byTestId('story-card')?.textContent).toContain('Der Hof');
+      expect(first.save.peek()?.systems.story).toMatchObject({ chapter: 'k1', beat: 'k1_0', said: ['test.earlier', ...brief] });
+    } else {
+      for (let i = 0; i < 600 && before.state().dialogue?.id !== brief[2]; i++) first.tick(0.1);
+      expect(before.state().dialogue?.id).toBe(brief[2]);
+      expect(first.save.save('manual')).toBe(true);
+      expect(first.save.peek('manual')?.systems.story).toMatchObject({ chapter: 'tour', beat: 't18', said: ['test.earlier', ...brief.slice(0, 3)] });
+    }
+
+    const game = await boot(first.save.peek(duringCard ? 'auto' : 'manual')!, { withChronik: true, reducedMotion: duringCard });
+    quests.init(game.ctx);
+    const after = game.dialogue();
+    game.events.emit('game:start', { resumed: true });
+    if (duringCard) {
+      expect.soft(game.storyLayer.byTestId('story-card')?.textContent ?? '').toContain('Der Hof');
+      for (let i = 0; i < 50; i++) game.tick(0.1);
+      expect(beat(game)).toBe('k1/k1_0');
+      expect(after.shown()).toEqual([]);
+    }
+    for (let i = 0; i < 700 && beat(game) !== 'k1/k1_0b'; i++) {
+      expect(game.state.state.flags['k1.rock.frei']).toBeUndefined();
+      game.tick(0.1);
+    }
+    expect(beat(game)).toBe('k1/k1_0b');
+    expect(after.shown().filter((id) => brief.includes(id))).toEqual(brief);
+    expect(after.state().said).toContain('test.earlier');
+    expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state).toBe('active');
+  });
+
+  it.each(['genommen', 'geliehen'])('hides Liese’s coat topic after the coat is obtained (%s)', async (route) => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0', unlocked: ['tour', 'k1'] };
+    const game = await boot(initial, { withChronik: true });
+    game.dialogue();
+    quests.init(game.ctx);
+    game.events.emit('game:start', { resumed: true });
+    for (let i = 0; i < 200 && beat(game) !== 'k1/k1_0b'; i++) game.tick(0.25);
+    expect(beat(game)).toBe('k1/k1_0b');
+
+    const lines = talkLines(game.ctx.content.dialogue.values(), 'liese', 'k1');
+    const topics = () => availableTopics(lines, 'liese', 'k1', {
+      era: game.era.current, chapter: 'k1', beat: null,
+      flags: game.state.state.flags, clues: game.state.state.inventory.clues,
+    });
+    expect(topics()).toContain('rock');
+
+    if (route === 'genommen') {
+      game.player.teleport(COAT_REACH.x, COAT_REACH.z);
+      game.tick(0.25);
+      expect(window.kq!.chronik!.target()).toBe('clue.k1.rock');
+      game.pressInteract();
+    } else {
+      game.events.emit('npc:talk', { npc: 'liese', chapter: 'k1', topic: 'rock' });
+      for (let i = 0; i < 3; i++) {
+        game.events.emit('enemy:killed', {
+          id: `zettel.${i}`, group: 'q.k1.kleider.zettel', kind: 'mahnbrief',
+          quest: 'q.k1.kleider', objective: 'zettel', era: '1789', boss: false, by: 'light', x: 0, z: 0,
+        });
+      }
+    }
+    game.tick();
+
+    expect(game.state.state.flags['flag.k1_kleid']).toBe(route);
+    expect(game.state.state.systems.quests?.quests['q.k1.kleider']).toMatchObject({ state: 'done', counts: { rock: 1 } });
+    expect(topics()).not.toContain('rock');
+  });
+
+  it('requires the coat for both the Hofgärtner’s paper topic and the clue grant', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withChronik: true });
+    quests.init(game.ctx);
+    game.events.emit('game:start', { resumed: true });
+
+    const lines = talkLines(game.ctx.content.dialogue.values(), 'hofgaertner', 'k1');
+    const topics = () => availableTopics(lines, 'hofgaertner', 'k1', {
+      era: game.era.current, chapter: 'k1', beat: null,
+      flags: game.state.state.flags, clues: game.state.state.inventory.clues,
+    });
+    expect.soft(topics()).not.toContain('papier');
+    // An earlier save can already have recorded the conversation.
+    game.state.mutable.flags['talked.k1.hofgaertner.papier'] = true;
+    game.tick();
+    expect.soft(game.state.state.inventory.clues).not.toContain('clue.k1.papier');
+
+    game.state.mutable.flags['disguise.coat'] = true;
+    expect(topics()).toContain('papier');
+    game.tick();
+    expect(game.state.state.inventory.clues).toContain('clue.k1.papier');
+  });
+
+  it.each(['stand', 'crouch'])('gives a player already inside Liese’s circle time to react (%s)', async (stance) => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0', unlocked: ['tour', 'k1'] };
+    const game = await boot(initial);
+    quests.init(game.ctx);
+    game.player.teleport(...toWorld(0.3, 2.2));
+    game.player.setStance(stance);
+    const warning = vi.fn();
+    game.events.on('dialogue:say', ({ id }) => { if (id === 'liese.k1.sieht') warning(); });
+    game.events.emit('game:start', { resumed: true });
+
+    for (let i = 0; i < 200 && beat(game) !== 'k1/k1_0b'; i++) {
+      expect(game.state.state.flags['k1.rock.frei']).toBeUndefined();
+      game.tick(0.25);
+    }
+    expect(beat(game)).toBe('k1/k1_0b');
+    expect(warning).not.toHaveBeenCalled();
+    game.tick();
+    expect(warning).not.toHaveBeenCalled();
+    expect(game.state.state.flags['k1.rock.frei']).toBe(true);
+    game.tick(1.9);
+    expect(warning).not.toHaveBeenCalled();
+    game.tick(0.2);
+    expect(warning).toHaveBeenCalledTimes(stance === 'stand' ? 1 : 0);
+    expect(game.state.state.flags['k1.rock.frei']).toBe(stance === 'stand' ? false : true);
+  });
+
+  async function startBleiche() {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withChronik: true, withCourt: true });
+    quests.init(game.ctx);
+    game.player.teleport(LIESE.x - 5, LIESE.z - 5);
+    game.events.emit('game:start', { resumed: true });
+    game.dialogue();
+    game.tick();
+    return { game, liese: () => window.kq!.court!.watchers().find((w) => w.npc === 'liese')! };
+  }
+
+  it('lets an unseen chestnut lead Liese out, around and back', async () => {
+    const { game, liese } = await startBleiche();
+    const noise = { x: LIESE.x, z: LIESE.z - 6, loud: 0.7, by: 'kastanie' };
+    const phases: string[] = [];
+    game.events.on('court:distracted', ({ watcher, phase }) => { if (watcher === 'liese') phases.push(phase); });
+    game.events.emit('world:noise', noise);
+    game.tick();
+    expect(liese().distract).toBe('turn');
+    for (let i = 0; i < 700 && liese().distract !== 'post'; i++) game.tick();
+    expect(phases).toEqual(['turn', 'walk', 'look', 'back', 'post']);
+    expect(liese()).toMatchObject({ x: 1004.85, z: -870.3, yaw: 120 });
+    game.events.emit('world:noise', noise);
+    game.tick();
+    expect(liese().distract).toBe('glance');
+  });
+
+  it('lets the player cross the watch circle upright and take the coat behind distracted Liese', async () => {
+    const { game, liese } = await startBleiche();
+    game.events.emit('world:noise', { x: LIESE.x, z: LIESE.z + 6, loud: 0.7, by: 'kastanie' });
+    for (let i = 0; i < 80; i++) game.tick();
+    expect(liese().distract).toBe('walk');
+    game.player.teleport(...toWorld(0.3, 2.2));
+    const cover = { unseen: false };
+    game.events.emit('court:bleiche-cover', cover);
+    expect(cover.unseen).toBe(true);
+    game.tick();
+    game.tick();
+    expect(game.state.state.flags['k1.rock.frei']).toBe(true);
+    game.player.teleport(COAT_REACH.x, COAT_REACH.z);
+    game.tick(0.25);
+    expect(game.prompt).toHaveBeenCalledWith('E', 'Rock nehmen', 'chronik');
+    game.pressInteract();
+    game.tick();
+    expect(game.state.state.flags['disguise.coat']).toBe(true);
+  });
+
+  it.each(['witnessed', 'hit'])('counts a %s throw against the player at the Bleiche', async (kind) => {
+    const { game, liese } = await startBleiche();
+    if (kind === 'hit') {
+      game.events.emit('forage:impact', { x: LIESE.x, z: LIESE.z, y: 1, on: 'body', npc: 'liese' });
+    } else {
+      game.player.teleport(LIESE.x + 6, LIESE.z + 3);
+      game.events.emit('forage:throw', { x: LIESE.x + 6, z: LIESE.z + 3, y: 1, tx: LIESE.x, tz: LIESE.z - 6, ty: 0, left: 2 });
+    }
+    game.tick();
+    expect(liese()).toMatchObject({ stage: 'blick', tell: 'throw', distract: kind === 'hit' ? 'alert' : 'post' });
+    game.events.emit('world:noise', { x: LIESE.x, z: LIESE.z - 6, loud: 0.7, by: 'kastanie' });
+    game.tick();
+    expect(liese().distract).toBe(kind === 'hit' ? 'alert' : 'glance');
+    const cover = { unseen: false };
+    game.events.emit('court:bleiche-cover', cover);
+    expect(cover.unseen).toBe(false);
+  });
+
+  it.each(['fresh', 'legacy save', 'caught save'])('shows and clears Liese’s warning in the quest tracker (%s)', async (mode) => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    if (mode !== 'fresh') {
+      initial.systems.story.objective = {
+        id: mode === 'legacy save' ? 'k1.rock' : 'k1.rock.caught',
+        text: 'Liese hat dich gesehen. Erst weg von der Bleiche, dann geduckt oder außen herum hinter die zweite Leine. Oder frag sie',
+      };
+      if (mode === 'caught save') initial.flags['k1.rock.frei'] = false;
+    }
+    const game = await boot(initial, { withChronik: true });
+    quests.init(game.ctx);
+    const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
+    game.player.teleport(1059.3, -833.1);
+    if (mode !== 'fresh') game.player.teleport(...toWorld(0.3, 2.2));
+    game.events.emit('game:start', { resumed: true });
+    if (mode === 'fresh') {
+      game.tick();
+      game.player.teleport(...toWorld(0.3, 2.2));
+    }
+
+    const frame = () => {
+      game.tick();
+      quests.frame(0.1);
+    };
+    frame();
+    expect(tracker.textContent).toContain('Liese hat dich gesehen. Erst weg von der Bleiche');
+    expect(tracker.textContent).not.toContain('Kaspars Rock hinter der zweiten Leine');
+    game.state.mutable.systems.quests!.tracked = ['q.k1.ankunft', 'q.k1.kleider'];
+    frame();
+    expect(tracker.textContent).toContain('Liese hat dich gesehen');
+    game.player.setStance('crouch');
+    frame();
+    expect(tracker.textContent).toContain('Liese hat dich gesehen');
+    game.player.teleport(1059.3, -833.1);
+    frame();
+    expect(tracker.textContent).not.toContain('Liese hat dich gesehen');
+    expect(tracker.textContent).toContain('Kaspars Rock hinter der zweiten Leine');
+  });
+
+  it('shows the caught instruction in the touch dialogue footer ahead of the tracked arrival goal', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withChronik: true });
+    quests.init(game.ctx);
+    const tracker = Object.assign(new Element(), {
+      querySelector: () => Object.assign(new Element(), { text: 'Ankunft am Hof' }),
+    });
+    vi.spyOn(document, 'querySelector').mockImplementation((selector) =>
+      selector === '.kqq-tracker' ? tracker as unknown as HTMLElement : null);
+    Object.defineProperty(game.ctx.input, 'touchMode', { value: true });
+    game.events.emit('game:start', { resumed: true });
+    game.tick();
+    game.player.teleport(...toWorld(0.3, 2.2));
+    game.tick();
+    game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock.caught');
+
+    game.state.mutable.systems.quests!.tracked = ['q.k1.ankunft', 'q.k1.kleider'];
+    quests.frame(0.1);
+    story.frame(0.1);
+    expect(game.storyLayer.byTestId('dialogue-goal')?.textContent).toBe('◆ Liese hat dich gesehen. Verlass die Bleiche.');
+  });
+
+  it.each([false, true])('loads a branch save with the coat clue already taken (disguise applied: %s)', async (worn) => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = {
+      ...createStorySlice(), active: true, chapter: 'tour', beat: 't18', unlocked: ['tour'],
+      objective: { id: 'k1.rock', text: 'Ein Rock, der nicht leuchtet', ...COAT_REACH },
+    };
+    initial.inventory.clues.push('clue.k1.rock');
+    initial.flags['k1.rock.frei'] = true;
+    if (worn) Object.assign(initial.flags, { 'disguise.coat': true, 'flag.k1_kleid': 'genommen' });
+    const game = await boot(deserializeState(JSON.stringify(initial)));
+    quests.init(game.ctx);
+    game.events.emit('game:start', { resumed: true });
+    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
+    expect(game.state.state.flags['k1.rock.frei']).toBeUndefined();
+
+    for (let i = 0; i < 200 && beat(game) !== 'k1/k1_0b'; i++) game.tick(0.5);
+    game.tick();
+    game.tick();
+    expect(beat(game)).toBe('k1/k1_0b');
+    expect(game.state.state.flags['flag.k1_kleid']).toBe('genommen');
+    expect(game.state.state.systems.quests?.quests['q.k1.kleider']).toMatchObject({ state: 'done', counts: { rock: 1 } });
+    expect(game.state.state.systems.quests?.quests['q.k1.brief']?.state).toBe('active');
+  });
+
+  it('queues Laub’s fallback brief on approach when resuming the coat beat', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b', unlocked: ['tour', 'k1'] };
+    const game = await boot(initial);
+    game.events.emit('game:start', { resumed: true });
+    game.player.teleport(1038, -854);
+    game.tick();
+    expect(game.state.state.systems.story?.said).not.toContain('laub.k1.bleiche');
+
+    game.player.teleport(1023, -864);
+    game.tick();
+    expect(beat(game)).toBe('k1/k1_0b');
+    expect(game.state.state.systems.story?.said).toContain('laub.k1.bleiche');
+    expect(game.state.state.flags['disguise.coat']).toBeUndefined();
   });
 
   it('continues a save that waited for the second touch: 1789 at the spring, the prelude, no touch', async () => {

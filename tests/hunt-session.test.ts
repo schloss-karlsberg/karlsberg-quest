@@ -79,6 +79,32 @@ afterEach(() => {
 });
 
 describe('the lantern during exploration', () => {
+  it.each(['t18', 'k1_0', 'k1_0b', 'k1_0c'])('keeps the lantern and oil gauge off during the daylight approach (%s)', (beat) => {
+    const { ctx, element, events, era, state, step, lamp } = setup();
+    Object.assign(document, { body: element() });
+    era.set('1789');
+    lamp.setOil(0.5);
+    events.emit('lantern:request', { lit: true });
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: beat === 't18' ? 'tour' : 'k1', beat };
+    step(1);
+    expect(lamp.state()).toMatchObject({ lit: false, oil: 0.5 });
+    vi.spyOn(ctx.input, 'wasPressed').mockImplementation((action) => action === 'lantern');
+    events.emit('lantern:request', { lit: true }); // Bannlicht's lighting request
+    step(1);
+    hunt.frame(1 / 60);
+    expect(lamp.state()).toMatchObject({ lit: false, oil: 0.5 });
+    expect(ctx.ui.hud.setLantern).toHaveBeenLastCalledWith(null, false);
+
+    vi.mocked(ctx.input.wasPressed).mockReturnValue(false);
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_7' };
+    state.mutable.flags['k1.b'] = true;
+    events.emit('lantern:request', { lit: true });
+    step(1);
+    hunt.frame(1 / 60);
+    expect(lamp.state().oil).toBeLessThan(0.5);
+    expect(ctx.ui.hud.setLantern).toHaveBeenLastCalledWith(lamp.state().oil, true);
+  });
+
   it('burns only on active time in the past, at half speed indoors', () => {
     const { events, era, modals, ceilingAt, step, lamp } = setup();
     lamp.setSeconds(100);

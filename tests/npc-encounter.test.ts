@@ -88,7 +88,7 @@ describe('campaign NPC encounters', () => {
       events.emit('world:pelt', q);
       return q.receipt;
     };
-    expect(pelt(6)).toEqual({ hit: true, npc: 'soll', at: expect.closeTo(0.32), x: 6, z: 0 });
+    expect(pelt(6)).toEqual({ hit: true, npc: 'soll', at: expect.closeTo(0.285), x: 6, z: 0 });
     expect(pelt(8).hit).toBe(false);
     // over his head: no hit
     const high = { ax: 6, ay: 13.5, az: -1, bx: 6, by: 13.4, bz: 1, receipt: { hit: false } };

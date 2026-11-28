@@ -687,8 +687,8 @@ describe('story files', () => {
     step({ era: '1789', ...SPRING, flags: { 'k1.vorspiel': true } });
     expect(slice.beat).toBe('k1_0');
     // (the chapter's `oel-tag` also stops a day oil meter here, should an old save carry one)
-    expect(all().filter((a) => a.do !== 'meter').map((a) => (a.do === 'say' ? a.id : a.do))).toEqual(['laub.k1.brunnenstube', 'objective', 'laub.k1.fremde', 'flag']);
-    expect(all().find((a) => a.do === 'objective')).toMatchObject({ id: 'k1.rock', text: 'Ein Rock, der nicht leuchtet: hinunter zur Bleiche am Bach' });
+    expect(all().filter((a) => a.do !== 'meter').map((a) => (a.do === 'say' ? a.id : a.do))).toEqual(['objective', 'laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche', 'laub.k1.kastanie', 'flag']);
+    expect(all().find((a) => a.do === 'objective')).toMatchObject({ id: 'k1.ankunft', text: 'Laub zuhören' });
     expect(all().at(-1)).toEqual({ do: 'flag', set: { 'k1.angekommen': true } });
     // … and only once the chapter card has let go (`k1.karte`, set by the entry list after the card)
     step({ era: '1789', ...SPRING, flags: { 'k1.vorspiel': true, 'k1.angekommen': true } });
@@ -718,10 +718,10 @@ describe('story files', () => {
     const spawns = k0bEnter.filter((a): a is NpcAction => a.do === 'npc' && 'npc' in a);
     expect(spawns.map((a) => a.npc).sort()).toEqual(['gardist', 'gardist-tor', 'hofgaertner', 'lakai', 'liese']);
     expect(spawns.find((a) => a.npc === 'liese')).toMatchObject({ x: 1004.85, z: -870.3, era: '1789' });
-    expect(spawns.find((a) => a.npc === 'liese')!.watch).toBeUndefined();
+    expect(spawns.find((a) => a.npc === 'liese')!.watch).toMatchObject({ who: 'Liese' });
     expect(spawns.find((a) => a.npc === 'gardist-tor')!.watch).toMatchObject({ inspector: true, set: 'k1' });
     expect(spawns.find((a) => a.npc === 'hofgaertner')!.watch).toMatchObject({ set: 'k1', zone: 'court.orangerie' });
-    for (const a of spawns) if (a.watch) expect(a.watch.set).toBe('k1');
+    for (const a of spawns) if (a.watch && a.npc !== 'liese') expect(a.watch.set).toBe('k1');
     // walking up to the gate in orange no longer lets you in: the Musterung does
     runs.length = 0;
     step({ era: '1789', x: 1195, z: -1116, flags: { 'k1.vorspiel': true } }, 4);

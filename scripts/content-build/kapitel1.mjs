@@ -19,8 +19,6 @@ export const DISGUISE = {
   bleiche: [1001.5, -876.5],
   liese: [1004.85, -870.3],
   coatReach: [1001.08, -880.9],
-  // Kaspar's coat on line B (COAT_XZ in src/systems/bleiche/layout.ts): where the marker points
-  coat: [1001.9, -880.4],
   // the Mahnbriefe blown out of Liese's linen (the favour): on the meadow north of the green, 21 m
   // from her (her talk bubble must not touch the fight, quests validator ≥ 19.4 m)
   zettel: [998, -890],
@@ -313,7 +311,7 @@ const dialogue = [
   say('liese.k1.01', 'liese', 'Jesses, wie sieht Er denn aus? Wie ein Feuersalamander.', talk('liese', 'greet'), { once: true }),
   say('liese.k1.dank.greet', 'liese', 'Steht Ihm besser als Kaspar. Sag Er keinem, woher.', { ...talk('liese', 'greet'), flag: 'flag.k1_kleid', value: 'geliehen' }, { priority: 5 }),
   say('liese.k1.weg.greet', 'liese', 'Kaspars Rock ist weg. Der Wind war’s, sagt der Wind. Ich sag nichts. Ich wasch.', { ...talk('liese', 'greet'), flag: 'flag.k1_kleid', value: 'genommen' }, { priority: 5 }),
-  ...seq(talk('liese', 'rock'), [
+  ...seq({ ...talk('liese', 'rock'), flag: 'quest.q.k1.kleider', value: 'active' }, [
     ['liese.k1.02', 'liese', 'Einen Rock? Auf der hinteren Leine hängt Kaspars. Der Lakai liegt seit drei Wochen mit Fieber, der braucht ihn grad nicht.'],
     ['liese.k1.03', 'liese', 'Aber erst helf Er mir. Die Zettel da fliegen mir in die Wäsche, und sie beißen. Wäschelohn: angewiesen. Steht auf allen.'],
   ], { once: false }),
@@ -323,7 +321,7 @@ const dialogue = [
   // the Hofgärtner (the Orangerie lawn, the teaching zone): paper and seal wax, no questions
   say('hofgaertner.k1.01', 'hofgaertner', 'Sieh an, Kaspars Rock. Und wer steckt drin? Sag Er’s nicht. Ich will’s nicht wissen.', { ...talk('hofgaertner', 'greet'), flag: 'disguise.coat' }, { once: true }),
   say('hofgaertner.k1.02', 'hofgaertner', 'Er gehört nicht hierher. Das sieht man bis zur Kaskade.', talk('hofgaertner', 'greet'), { priority: -1 }),
-  ...seq(talk('hofgaertner', 'papier'), [
+  ...seq({ ...talk('hofgaertner', 'papier'), flag: 'disguise.coat' }, [
     ['hofgaertner.k1.03', 'hofgaertner', 'Papier? Wozu braucht ein Lakai Papier? … Gut. Ich frag nicht.'],
     ['hofgaertner.k1.04', 'hofgaertner', 'Am Tisch da hinten liegt meins, für die Schildchen an den Kübeln. Siegellack auch. Nehm Er sich, was Er braucht. Ich hab nichts gesehen. Ich hab Rasen.'],
   ], { once: false }),
@@ -335,9 +333,9 @@ const dialogue = [
   say('lakai.k1.01', 'lakai', 'Ich trag nur. Fragen Sie wen, der was weiß.', talk('lakai', 'greet'), { once: false }),
   // Laub
   // the disguise opening (k1_0b / k1_0c): spoken by the story (inline say actions with these ids)
-  say('laub.k1.brunnenstube', 'laub', 'Sommer 1789. Kies, Hunde, irgendwo eine Geige. Und mittendrin Sie. In Orange.', beat('1.0b'), { once: true }),
-  say('laub.k1.fremde', 'laub', 'Der Herzog lässt keine Fremden auf den Berg. Hundert Gardisten an den Türen, schreibt man. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat. Unten an der Bleiche hängt Wäsche.', beat('1.0b'), { once: true, src: [P('Einl. S. XXXIII (Stollreither: 100 Gardisten)')] }),
-  say('laub.k1.bleiche', 'laub', 'Die Bleiche. Die Wäscherin schaut zum Weg, nicht auf die Leine. Hinten herum, hinter der zweiten Leine, sieht sie Sie nicht. Oder Sie fragen sie. Fragen soll auch eine Methode sein.', beat('1.0b-bleiche'), { once: true }),
+  say('laub.k1.brunnenstube', 'laub', 'Sommer 1789. Kies, Hunde, irgendwo eine Geige. Und mittendrin Sie. In Rot.', beat('1.0b'), { once: true }),
+  say('laub.k1.fremde', 'laub', 'Der Herzog lässt keine Fremden auf den Berg. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat.', beat('1.0b'), { once: true }),
+  say('laub.k1.bleiche', 'laub', 'An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie.', beat('1.0b-bleiche'), { once: true }),
   say('laub.k1.rock.genommen', 'laub', 'Genommen. Im Dienst der Wissenschaft. Ich trage es ein, unter „geliehen, ohne zu fragen“.', beat('1.0b-rock'), { once: true }),
   say('liese.k1.dank', 'liese', 'Da, nimm Er ihn. Steht Ihm besser als Kaspar. Sag Er keinem, woher, und bring Er ihn mir sauber wieder.', beat('1.0b-rock'), { once: true }),
   say('laub.k1.rock.geliehen', 'laub', 'Ehrlich erworben. Das wird der Hof nie begreifen.', beat('1.0b-rock'), { once: true }),
@@ -484,14 +482,14 @@ const k1Quests = {
     {
       id: 'q.k1.kleider', kind: 'main', era: E,
       title_de: 'Kleider machen Leute',
-      summary_de: 'In Orange kommt niemand an den Hof. Unten am Karlsbergbach bleicht die Wäscherin Liese die Wäsche des Hofes, und auf ihrer hinteren Leine hängt der Rock eines kranken Lakaien. Man kann ihn nehmen, solange sie zum Weg schaut. Oder man fragt.',
+      summary_de: 'In Rot kommt niemand an den Hof. Unten am Karlsbergbach bleicht die Wäscherin Liese die Wäsche des Hofes, und auf ihrer hinteren Leine hängt der Rock eines kranken Lakaien. Man kann ihn nehmen, solange sie zum Weg schaut. Oder man fragt.',
       giver: { voice: 'laub' }, turnin: 'auto',
       offer: [ln('laub', 'Ein Rock, der nicht leuchtet. Unten an der Bleiche hängt einer. Fragen oder nehmen, das überlasse ich Ihnen. Ich bin nur eine Stimme.')],
-      turnin_lines: [ln('laub', 'Dunkelblau. Das Orange ist darunter, aber das weiß nur ich.')],
+      turnin_lines: [ln('laub', 'Dunkelblau. Die rote Jacke ist darunter, aber das weiß nur ich.')],
       history: [ln('laub', 'Fußnote: Wie man sich bei Hof zu kleiden hatte und wie die Wache am Gitter prüfte, steht nirgends. Liese, Kaspar und sein Rock sind erfunden. Die Wäsche, die irgendwer für den Hof gebleicht hat, nicht.', { fact: 'cx.46' })],
       objectives: [
         // set by the story (k1_0b): the coat taken from the line (clue.k1.rock) or Liese's favour done
-        { id: 'rock', type: 'manual', text_de: 'Ein Rock, der nicht leuchtet: Kaspars Rock auf Lieses Bleiche', where: place(...DZ.coat, 6),
+        { id: 'rock', type: 'manual', text_de: 'Ein Rock, der nicht leuchtet: Kaspars Rock hinter der zweiten Leine', where: place(...DZ.coatReach, 1.4),
           hint_de: 'Die Bleiche liegt unten am Bach, westlich der Quelle. Der Rock hängt auf der hinteren Leine. Geduckt oder außen herum hinter die Leine, dort E. Wer aufrecht zwischen die Leinen läuft, den sieht Liese. Oder mit ihr reden.' },
         { id: 'bitte', type: 'talk', npc: 'liese', topic: 'rock', optional: true, noMarker: true, text_de: 'Oder: Liese nach dem Rock fragen' },
         {

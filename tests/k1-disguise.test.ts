@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { COAT_REACH, COAT_XZ, LIESE, toWorld } from '../src/systems/bleiche/layout';
+import { BLEICHE, COAT_REACH, COAT_XZ, LIESE, toWorld } from '../src/systems/bleiche/layout';
 import { clueStatus } from '../src/systems/chronik/logic';
 import type { ChronikClue } from '../src/systems/chronik/types';
 import { ZONES, inZoneGround } from '../src/systems/court/zones';
@@ -19,7 +19,7 @@ import type { Action, StoryFile } from '../src/systems/story/types';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = <T>(f: string): T => JSON.parse(readFileSync(`${ROOT}/${f}`, 'utf8')) as T;
 const quests = read<{ quests: QuestDef[] }>('content/quests/01-kapitel-1.quests.json').quests;
-const pack = read<{ clues: { id: string; where: { x: number; z: number; radius: number }; requires?: { clues?: string[]; flags?: string[] }; prompt_de?: string }[]; dialogue: { id: string; speaker: string }[] }>('content/packs/kapitel-1.pack.json');
+const pack = read<{ clues: { id: string; where: { x: number; z: number; radius: number }; requires?: { clues?: string[]; flags?: string[] }; prompt_de?: string }[]; dialogue: { id: string; speaker: string; text_de: string }[] }>('content/packs/kapitel-1.pack.json');
 const codex = read<{ facts: { id: string; tags: string[]; contested_de?: string; fiction: boolean; text_de: string }[] }>('content/packs/codex.pack.json').facts;
 const q = (id: string) => quests.find((x) => x.id === id)!;
 const clue = (id: string) => pack.clues.find((c) => c.id === id)!;
@@ -29,7 +29,7 @@ describe('k1 disguise: quests', () => {
     const k = q('q.k1.kleider');
     expect(k).toMatchObject({ kind: 'main', era: '1789', giver: { voice: 'laub' }, turnin: 'auto' });
     const ob = Object.fromEntries(k.objectives.map((o) => [o.id, o]));
-    expect(ob.rock).toMatchObject({ type: 'manual' });
+    expect(ob.rock).toMatchObject({ type: 'manual', where: { x: COAT_REACH.x, z: COAT_REACH.z } });
     expect(ob.rock!.optional).toBeUndefined();
     expect(ob.bitte).toMatchObject({ type: 'talk', npc: 'liese', topic: 'rock', optional: true });
     expect(ob.zettel).toMatchObject({ type: 'kill', enemy: 'mahnbrief', count: 3, optional: true, after: ['bitte'] });
@@ -74,6 +74,15 @@ describe('k1 disguise: places', () => {
     for (const z of ZONES) expect(inZoneGround(z, LIESE.x, LIESE.z)).toBe(false);
   });
 
+  it('keeps the chapter’s fallback brief on the approach', () => {
+    const file = read<StoryFile>('content/story/01-kapitel-1.story.json');
+    const brief = file.on?.find((r) => r.id === 'k1_0b.bleiche');
+    expect(brief?.when).toMatchObject({ all: expect.arrayContaining([
+      { enter: { x: BLEICHE.x, z: BLEICHE.z, r: 30, era: '1789' } },
+    ]) });
+    expect(brief?.do).toContainEqual(expect.objectContaining({ do: 'say', id: 'laub.k1.bleiche' }));
+  });
+
   it('the guard’s echo plays only inside the gitter (never over the Musterung outside)', () => {
     const w = clue('clue.k1.wache');
     // the gitter line at the gate is at x ≈ 1192.4
@@ -87,6 +96,15 @@ describe('k1 disguise: places', () => {
 });
 
 describe('k1 disguise: lines and codex', () => {
+  it('describes the default red jacket in Laub’s arrival and the coat quest', () => {
+    const file = read<StoryFile>('content/story/01-kapitel-1.story.json');
+    const lines = file.beats[0]?.on?.flatMap((r) => r.do);
+    const arrival = lines?.find((a) => a.do === 'say' && a.id === 'laub.k1.brunnenstube');
+    expect(arrival).toMatchObject({ text: expect.stringContaining('Und mittendrin Sie. In Rot.') });
+    expect(pack.dialogue.find((line) => line.id === 'laub.k1.brunnenstube')?.text_de).toBe(arrival?.do === 'say' ? arrival.text : undefined);
+    expect(q('q.k1.kleider').summary_de).toContain('In Rot kommt niemand an den Hof.');
+  });
+
   it('the court lines override the system placeholders (court-k1 loads after court/strings)', () => {
     expect(t('court.inspect.ok')).toBe(COURT_K1_DE['court.inspect.ok']);
     expect(t('court.inspect.ok')).toContain('Hofrat Amsel');
@@ -122,13 +140,17 @@ describe('k1 disguise: the coat is findable, promptable and the sneak has stakes
   const zone = (sees.when as { all: { enter?: { x: number; z: number; r: number } }[] }).all[0]!.enter!;
   const inZone = (x: number, z: number) => Math.hypot(x - zone.x, z - zone.z) < zone.r;
 
-  it('the marker is on the coat and the prompt says „Rock nehmen“', () => {
-    const marks = [...k1.beats[0]!.on!, ...k0b.on!].flatMap((r) => r.do).filter((a): a is Extract<Action, { do: 'objective' }> => a.do === 'objective' && a.id === 'k1.rock');
-    // the arrival beat sets it while Laub speaks, the prelude keeps it, Liese's two reactions restate it
-    expect(marks.length).toBe(4);
-    for (const m of marks) expect(Math.hypot(m.x! - COAT_XZ[0], m.z! - COAT_XZ[1]), m.text ?? '').toBeLessThan(0.1);
+  it('the marker points behind the line and the prompt says „Rock nehmen“', () => {
+    const tour = read<StoryFile>('content/story/00-tour.story.json');
+    for (const arrival of [tour.beats.find((b) => b.id === 't18'), k1.beats[0]]) {
+      const actions = [...(arrival?.enter ?? []), ...(arrival?.on ?? []).flatMap((r) => r.do)];
+      expect(actions.some((a) => a.do === 'objective' && a.id === 'k1.rock')).toBe(false);
+    }
+    const marks = k0b.on!.flatMap((r) => r.do).filter((a): a is Extract<Action, { do: 'objective' }> => a.do === 'objective' && a.id === 'k1.rock');
+    expect(marks).toHaveLength(1);
+    for (const m of marks) expect(m, m.text ?? '').toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
     const where = q('q.k1.kleider').objectives.find((o) => o.id === 'rock')!.where!;
-    expect(Math.hypot(where.x - COAT_XZ[0], where.z - COAT_XZ[1])).toBeLessThan(0.1);
+    expect(where).toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
     // standing at the coat on either side of the line you are inside the pickup's reach or a step from it
     expect(Math.hypot(COAT_XZ[0] - COAT_REACH.x, COAT_XZ[1] - COAT_REACH.z)).toBeLessThan(clue('clue.k1.rock').where.radius);
     expect(clue('clue.k1.rock')).toMatchObject({ prompt_de: 'Rock nehmen', requires: { flags: ['k1.rock.frei'] } });
@@ -139,8 +161,8 @@ describe('k1 disguise: the coat is findable, promptable and the sneak has stakes
     const e = { found: [], flags: {}, skills: {}, scanMode: 0, lanternLit: false };
     expect(clueStatus(c, e)).toBe('hidden');
     expect(clueStatus(c, { ...e, flags: { 'k1.rock.frei': true } })).toBe('available');
-    // the beat frees it on entry and on every resume (flags repeat), so no save starts locked
-    expect(k0b.enter!.find((a) => a.do === 'flag')).toMatchObject({ set: { 'k1.rock.frei': true } });
+    // A fresh entry frees it. Continuing a save keeps the catch until the player retreats.
+    expect(k0b.enter).toContainEqual({ do: 'flag', set: { 'k1.rock.frei': true }, onResume: false });
   });
 
   it('her eyes are on the front of the green: the lines before her, not the way round behind line B', () => {
@@ -189,11 +211,11 @@ describe('k1 disguise: the coat is findable, promptable and the sneak has stakes
     // upright: she calls out, the coat is hers to watch, the objective says what to do
     const seen = at(zone.x, zone.z, 'stand');
     expect(seen.find((a) => a.do === 'say')).toMatchObject({ id: 'liese.k1.sieht', speaker: 'liese' });
-    expect(seen.find((a) => a.do === 'objective')).toMatchObject({ id: 'k1.rock', text: expect.stringContaining('Liese hat dich gesehen') });
-    expect(flags['k1.rock.frei']).toBeUndefined();
+    expect(seen.find((a) => a.do === 'objective')).toMatchObject({ id: 'k1.rock.caught', text: expect.stringContaining('Liese hat dich gesehen') });
+    expect(flags['k1.rock.frei']).toBe(false);
     // going round behind the line now does not help
     expect(at(COAT_REACH.x, COAT_REACH.z, 'crouch')).toEqual([]);
-    expect(flags['k1.rock.frei']).toBeUndefined();
+    expect(flags['k1.rock.frei']).toBe(false);
     // off the green: she turns back to the trail, the objective is the coat again
     const back = at(1035.7, -855.1, 'stand');
     expect(flags['k1.rock.frei']).toBe(true);
