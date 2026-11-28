@@ -6,12 +6,12 @@
  * row of ferns scored „Perfekt!“. For targets that have a drawn body (`registerSubject`) the photo
  * system measures instead, once per shot and only while such a body is in the world:
  *
- *  1. the subjects alone, each in its own flat colour → the pixels of each whole silhouette;
+ *  1. one isolated pass per subject, in its own flat colour → the pixels of each whole silhouette;
  *  2. the scene without the subjects, as it is drawn (alpha tests, wind, graphics tier) → depth;
- *  3. the subjects again, depth-tested against 2 → the pixels of each that nothing hides.
+ *  3. the subjects again, depth-tested against each other and 2 → the pixels of each that nothing hides.
  *
  * `share` = 3 ÷ 1 per subject. Glows, light shafts and particles do not write depth, so they hide
- * nothing. All three passes go to one small target (`SEEN.height` px high); nothing here runs per
+ * nothing. All passes go to one small target (`SEEN.height` px high); nothing here runs per
  * tick or per frame. The pure half (counting, the rules' numbers, the German tips) has no three.js
  * state and is tested in tests/photo-visibility.test.ts.
  */
@@ -148,7 +148,7 @@ interface Swapped {
   mask: number;
 }
 
-/** The three passes. One instance per photo system; `dispose` frees the target and materials. */
+/** The shutter passes. One instance per photo system; `dispose` frees the target and materials. */
 export class ShotVisibility {
   private target: WebGLRenderTarget | null = null;
   private readonly mats: MeshBasicMaterial[] = [];
@@ -189,9 +189,10 @@ export class ShotVisibility {
     const prevColor = renderer.getClearColor(scratch).getHex();
     const prevMask = camera.layers.mask;
     const prevBg = scene.background;
-    const idPass = (on: boolean): void => {
+    const idPass = (on: boolean, only?: number): void => {
       if (on) {
         live.forEach(({ object }, i) => {
+          if (only !== undefined && only !== i) return;
           object.traverse((o) => {
             const mesh = o as Mesh;
             if (!mesh.isMesh) return;
@@ -215,13 +216,15 @@ export class ShotVisibility {
     try {
       renderer.setRenderTarget(rt);
       renderer.setClearColor(0x000000, 0);
-      // 1. the subjects alone
-      idPass(true);
+      // 1. Each subject alone. Other subjects must not cut into its denominator.
       renderer.autoClear = true;
-      renderer.render(scene, camera);
-      renderer.readRenderTargetPixels(rt, 0, 0, w, h, this.px);
-      const whole = countIds(this.px, live.length);
-      idPass(false);
+      const whole = live.map((_, i) => {
+        idPass(true, i);
+        renderer.render(scene, camera);
+        renderer.readRenderTargetPixels(rt, 0, 0, w, h, this.px);
+        idPass(false);
+        return countIds(this.px, live.length)[i]!;
+      });
       // 2. the scene without them: its depth stays in the target
       for (const { object } of live) {
         object.visible = false;
@@ -242,7 +245,8 @@ export class ShotVisibility {
       this.runs++;
       const out = new Map<string, Seen>();
       live.forEach(({ id }, i) => {
-        const s = seenFrom(whole[i]!, visible[i]!, w * h);
+        // A successful read with zero visible pixels must never be overridden by sight rays.
+        const s = visible[i] === 0 ? { share: 0, area: 0 } : seenFrom(whole[i]!, visible[i]!, w * h);
         if (s) out.set(id, s);
       });
       return out;

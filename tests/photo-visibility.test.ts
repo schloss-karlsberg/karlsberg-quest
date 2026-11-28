@@ -1,7 +1,7 @@
 /** Photo mode, the pixel test of a shot (src/systems/photo/visibility.ts, TASK-080). */
 import { Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, type WebGLRenderTarget, type WebGLRenderer } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type ShotResult, type TargetJudgement, type Verdict, VERDICT_DE } from '../src/systems/photo/core';
+import { type ShotResult, type TargetJudgement, type Verdict, type PhotoTargetDef, VERDICT_DE, judgeShot } from '../src/systems/photo/core';
 import { MAX_SUBJECTS, SEEN, ShotVisibility, TIP_BIGGER_DE, TIP_DE, TIP_PARTLY_DE, countIds, liveSubjects, registerSubject, seenFrom, shotTip } from '../src/systems/photo/visibility';
 
 /** An RGBA8 buffer with `counts[i]` pixels of subject i and `empty` cleared pixels. */
@@ -128,7 +128,7 @@ interface Pass {
 }
 
 /** A renderer that records what each pass would draw and answers the read-backs from a script. */
-function fakeRenderer(reads: Uint8Array[], failAt = -1) {
+function fakeRenderer(reads: Uint8Array[] | ((pass: Pass) => Uint8Array), failAt = -1) {
   const passes: Pass[] = [];
   let target: WebGLRenderTarget | null = null;
   const r = {
@@ -153,13 +153,13 @@ function fakeRenderer(reads: Uint8Array[], failAt = -1) {
     },
     readRenderTargetPixels: (_t: unknown, _x: number, _y: number, _w: number, _h: number, out: Uint8Array) => {
       out.fill(0);
-      out.set(reads.shift()!);
+      out.set(typeof reads === 'function' ? reads(passes.at(-1)!) : reads.shift()!);
     },
   };
   return { r: r as unknown as WebGLRenderer & { clears: number }, passes };
 }
 
-describe('photo visibility: the three passes', () => {
+describe('photo visibility: shutter passes', () => {
   const offs: (() => void)[] = [];
   afterEach(() => {
     for (const off of offs.splice(0)) off();
@@ -180,24 +180,23 @@ describe('photo visibility: the three passes', () => {
 
   it('whole silhouettes, the scene without the subjects, then the subjects against its depth', () => {
     const { scene, camera, coat, fern, doe, fawn } = stage();
-    const { r, passes } = fakeRenderer([buffer([400, 300]), buffer([80, 300])]);
+    const { r, passes } = fakeRenderer([buffer([400]), buffer([0, 300]), buffer([80, 300])]);
     const vis = new ShotVisibility();
     const seen = vis.measure(r, scene, camera)!;
     expect(seen.get('reh.ricke')!.share).toBeCloseTo(0.2);
     expect(seen.get('reh.kitz')!.share).toBe(1);
     expect(vis.runs).toBe(1);
     const one = SEEN.step;
-    expect(passes).toHaveLength(3);
-    // 1 and 3: only the subjects, in their id colours, on the private layer, without the sky
-    for (const p of [passes[0]!, passes[2]!]) {
-      expect(p.ids).toEqual([one, one, one * 2]);
+    expect(passes).toHaveLength(4);
+    expect(passes.map((p) => p.ids)).toEqual([[one, one], [one * 2], [255], [one, one, one * 2]]);
+    for (const p of [passes[0]!, passes[1]!, passes[3]!]) {
       expect(p.background).toBeNull();
       expect(p.layer).toBe(1 << SEEN.layer);
     }
     // 2: everything else as it is drawn (the fern), the two subjects hidden
-    expect(passes[1]).toMatchObject({ ids: [255], hidden: 2, layer: 1, autoClear: true });
-    expect((passes[1]!.background as Color).getHex()).toBe(0x335577);
-    expect(passes[2]!.autoClear).toBe(false);
+    expect(passes[2]).toMatchObject({ ids: [255], hidden: 2, layer: 1, autoClear: true });
+    expect((passes[2]!.background as Color).getHex()).toBe(0x335577);
+    expect(passes[3]!.autoClear).toBe(false);
     expect(r.clears).toBe(1);
     // nothing is left changed
     expect([...doe.children, ...fawn.children].every((m) => (m as Mesh).material === coat && m.layers.mask === 1)).toBe(true);
@@ -207,6 +206,27 @@ describe('photo visibility: the three passes', () => {
     expect(r.autoClear).toBe(true);
     expect(r.getRenderTarget()).toBeNull();
     vis.dispose();
+  });
+
+  it.each([0, 120])('judges a fawn with %i visible pixels against its own silhouette', (fawnPixels) => {
+    const { scene, camera } = stage();
+    const { r } = fakeRenderer(({ ids }) => {
+      const doe = ids.includes(SEEN.step);
+      const fawn = ids.includes(2 * SEEN.step);
+      return buffer([doe ? 400 : 0, fawn ? (doe ? fawnPixels : 300) : 0]);
+    });
+    const seen = new ShotVisibility().measure(r, scene, camera);
+    const ids = ['reh.ricke', 'reh.kitz'];
+    const targets: PhotoTargetDef[] = ids.map((id, i) => ({
+      id, kind: 'animal', era: 'today', label_de: id, at: () => ({ x: 0, y: 1, z: -10 - i * 1.5 }),
+      r: 0.6, minFrac: 0.02, maxDist: 32, needAll: ids.filter((other) => other !== id),
+    }));
+    const result = judgeShot(targets, 'today',
+      { x: 0, y: 1, z: 0, yaw: 0, pitch: 0, fovV: 30, aspect: camera.aspect, angularSpeed: 0 },
+      { heightAt: () => -5, seen: (id) => seen?.get(id) });
+    expect(result.details[1]).toMatchObject({ seen: fawnPixels / 300, verdict: fawnPixels ? 'gut' : 'verdeckt' });
+    expect(result.good).toEqual(fawnPixels ? ids : []);
+    expect(result.stars).toBe(fawnPixels ? 2 : 1);
   });
 
   it('draws nothing when no subject is in the world', () => {
@@ -219,20 +239,20 @@ describe('photo visibility: the three passes', () => {
   it('a failing pass gives no measurement and still restores the scene', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { scene, camera, coat, doe, fawn } = stage();
-    for (const failAt of [0, 1, 2]) {
-      const { r } = fakeRenderer([buffer([400, 300]), buffer([80, 300])], failAt);
+    for (const failAt of [0, 1, 2, 3]) {
+      const { r } = fakeRenderer([buffer([400]), buffer([0, 300]), buffer([80, 300])], failAt);
       expect(new ShotVisibility().measure(r, scene, camera)).toBeNull();
       expect([...doe.children, ...fawn.children].every((m) => (m as Mesh).material === coat && m.layers.mask === 1)).toBe(true);
       expect([doe.visible, fawn.visible, camera.layers.mask, r.autoClear]).toEqual([true, true, 1, true]);
       expect(scene.background).not.toBeNull();
     }
-    expect(warn).toHaveBeenCalledTimes(3);
+    expect(warn).toHaveBeenCalledTimes(4);
     warn.mockRestore();
   });
 
   it('a silhouette of a few pixels is left to the geometric rules', () => {
     const { scene, camera } = stage();
-    const { r } = fakeRenderer([buffer([SEEN.minPx - 4, 300]), buffer([2, 150])]);
+    const { r } = fakeRenderer([buffer([SEEN.minPx - 4]), buffer([0, 300]), buffer([2, 150])]);
     const seen = new ShotVisibility().measure(r, scene, camera)!;
     expect(seen.has('reh.ricke')).toBe(false);
     expect(seen.get('reh.kitz')!.share).toBe(0.5);
