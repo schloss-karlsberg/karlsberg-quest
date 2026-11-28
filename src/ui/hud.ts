@@ -441,7 +441,7 @@ export class Hud {
       return () => this.dropSubtitle(shown);
     }
     const line: SubtitleLine = {
-      el: h('div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', '(Fiktion)') : null])),
+      el: h('div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
       key,
       ms,
       shownAt: 0,

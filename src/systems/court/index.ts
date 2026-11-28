@@ -83,6 +83,8 @@ declare module '../../core/events' {
     'court:suspicion': { watcher: string; level: number; stage: StageName; tell: TellId | null };
     /** The gate inspection was passed (flag court.admitted). */
     'court:admitted': { watcher: string };
+    /** A watcher is suspicious or the player is being escorted out. */
+    'court:alert': { active: boolean };
     /** Escorted out (lossless): `n` = court.ejected after this one. */
     'court:ejected': { zone: string; n: number; tell: TellId | null };
     /** The inspection refused you: no letter (stay), or no coat (escorted out next). */
@@ -239,6 +241,7 @@ class CourtRuntime {
   private ejectN = 0;
   private obstacles = new Map<string, Ring[]>();
   private meterShown = false;
+  private alertShown = false;
 
   constructor(private readonly ctx: GameContext) {
     const ev = ctx.events;
@@ -812,12 +815,18 @@ class CourtRuntime {
     this.coneList.length = 0;
     let max = 0;
     let nearest = Infinity;
+    let alert = this.eject !== null;
     for (const a of watchers) {
-      if (a.id === 'liese') continue;
       const r = this.rtOf(a.id);
+      alert ||= r.stage >= 2 || r.d.phase === 'alert';
+      if (a.id === 'liese') continue;
       max = Math.max(max, r.level);
       nearest = Math.min(nearest, Math.hypot(p.x - a.x, p.z - a.z));
       this.coneList.push({ x: a.x, z: a.z, yaw: -(a.yaw * Math.PI) / 180, range: a.w.range, fov: (a.w.fov * Math.PI) / 180, level: r.level, rgb: fanColour(r.level) });
+    }
+    if (this.alertShown !== alert) {
+      this.alertShown = alert;
+      ctx.events.emit('court:alert', { active: alert });
     }
     this.cones.update(this.coneList.length ? this.coneList : null, ctx.loop.time, dt, (x, z) => ctx.world.heightAt(x, z));
     // the meter
