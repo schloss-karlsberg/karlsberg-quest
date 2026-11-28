@@ -1,0 +1,45 @@
+---
+id: TASK-104
+aliases:
+- TASK-104
+title: Fix night playtest rendering and HUD
+slug: night-render-and-hud
+status: in-progress
+priority: 3
+owner: ''
+projects: []
+customers: []
+tags:
+- bug
+- dev
+- ux
+sprint: ''
+milestone: ''
+depends_on: []
+due_date: ''
+created: 2026-11-28
+updated: 2026-11-28
+---
+
+# Fix night playtest rendering and HUD
+
+## Goal
+
+Address the selected findings from the 2026-11-28 night playtest on the train-4 base.
+
+## Acceptance criteria and plan
+
+- [x] F-N1. Restore temporary shadow visibility after every pass and audit other render paths.
+- [ ] F-N5. Hold arrival cards and notices for dialogue and deliver the Bussole pickup promptly.
+- [ ] F-N7. Keep the caught marker clear of touch HUD panels.
+- [ ] F-N10. Hide the touch lantern action when unavailable.
+- [ ] F-N11. Free the view and resolve HUD overlaps on short landscape screens.
+- [ ] F-N3. Reverse the closing phone at its current pose.
+- [ ] F-N13. Space the fiction label and suppress the sprint tip during stealth.
+- [ ] Verify and document which story content is generated.
+- [ ] Pass the four gates and list the affected browser specs.
+
+## Progress
+
+- Branch `fix/night-render-and-hud` from `f2642daf`.
+- F-N1. The outer shadow pass owns temporary visibility, restores it on errors, and rejects nested updates. Runtime tests cover throws, re-entry, and pre-hidden objects. The frame draws reflections after shadows. Photo visibility and capture draw synchronously outside that pass, cinematics use the main frame, and survey and minimap draw their own UI. The warm-up uses a stand-in scene before the frame draws shadows. No live trigger was proved.

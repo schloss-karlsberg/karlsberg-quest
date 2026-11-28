@@ -565,6 +565,8 @@ shadowed (terrain, trees, palace, scenery, characters); the terrain's blanket ca
 custom shaders get shadows for free through `kqLight`; objects that must not cast set
 `userData.noShadow = true` (points, sprites, lines, transparent and depth-write-off materials
 never cast).
+A depth draw restores the original visibility of non-casters and the render target even if the
+draw throws. A nested shadow update leaves the active pass in charge of that state.
 
 Forest (`src/world/forest.ts`, procedural; CC0 asset additions via `ctx.assets`): 3 species (beech, spruce, oak — oak picked
 by a second noise in `generateTrees`) × 3 LODs = at most 9 instanced batches
