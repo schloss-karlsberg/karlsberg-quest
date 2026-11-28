@@ -72,3 +72,11 @@ _Status: approved 2026-11-28_
   listed 19 tests across the animals, tour slice and photo specs. Browser execution is pending.
 - Combined PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/152
 - Contributor PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/155
+
+## Review follow-ups
+
+- A same-era load during a cinematic can restore pre-shot look angles over the saved view.
+- The flight caption is invisible while the viewfinder is up.
+- The photo card tip may overlap the shutter on short touch screens.
+- Shutter visibility measurement cost on slow GPUs is unmeasured.
+- The herd step allocates each tick.

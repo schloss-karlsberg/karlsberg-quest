@@ -11,6 +11,9 @@ import { CameraTakeover, HANDBACK_S, OverrideSlot } from '../src/systems/cinemat
 import { registeredTarget } from '../src/systems/cinematic/targets';
 import type { CinematicFile } from '../src/systems/cinematic/types';
 import { PITCH_MIN_3P } from '../src/player/camera';
+import type { Input } from '../src/player/input';
+import { Player } from '../src/player/player';
+import { STANCES } from '../src/player/stance';
 import { ERA_LOOKS } from '../src/world/eraPresets';
 import '../src/systems/contracts';
 import reh from '../content/cinematics/reh.json';
@@ -36,7 +39,18 @@ function setup(opts: {
   const state = new GameStateStore(createInitialState());
   const save = new SaveManager(state, opts.storage ?? memStorage(), events, () => 100_000);
   const camera = new PerspectiveCamera(70, 1, 0.2, 7000);
-  const player = { position: new Vector3(100, 10, 200), renderPos: new Vector3(100, 10, 200), yaw: 0.4, pitch: -0.2, eyeHeight: 1.6, frozen: false, lookLocked: false };
+  const player = new Player({
+    heightAt: opts.heightAt ?? (() => 10),
+    collide: (x, z) => ({ x, z, hit: false }),
+    bounds: () => ({ x0: 0, x1: 2000, z0: 0, z1: 2000 }),
+    surfaceAt: () => 'meadow',
+    coverAt: () => 0,
+    canFly: () => false,
+  }, {} as Input, events);
+  player.position.set(100, 10, 200);
+  player.renderPos.copy(player.position);
+  player.yaw = 0.4;
+  player.pitch = -0.2;
   let now = 0;
   const slot = new OverrideSlot((active) => events.emit('camera:override', { active }));
   const settings = { state: { reducedMotion: opts.reduced === true } };
@@ -687,11 +701,11 @@ describe('cinematic system', () => {
 });
 
 describe('face: the view handed back facing a target (TASK-080)', () => {
-  // the player stands at 100 / 200 (feet y 10, eye 11.6); the doe 30 m west and 20 m north, 8 m lower
+  // the player stands at 100 / 200 (feet y 10); the doe 30 m west and 20 m north, 8 m lower
   const DOE = { x: 70, y: 3.6, z: 180 };
   const SHOT = { id: 'face-test', keys: [{ t: 0, eye: { x: 0, z: 0 } }, { t: 2 }], face: 'animal:face-doe' };
   const yaw = Math.atan2(30, 20);
-  const pitch = Math.atan2(3.6 - 11.6, Math.hypot(30, 20));
+  const pitch = Math.atan2(3.6 - (10 + STANCES.stand.eye), Math.hypot(30, 20));
 
   it('played out: the player faces the target, the hand-back eases onto it', () => {
     const off = registerTarget('animal:face-doe', () => DOE);
@@ -749,6 +763,22 @@ describe('face: the view handed back facing a target (TASK-080)', () => {
       d.steps(200);
       expect(d.player.yaw).toBeCloseTo(0);
       expect(d.player.pitch).toBeCloseTo(PITCH_MIN_3P);
+    } finally {
+      off();
+    }
+  });
+
+  it('hands back a steep first-person look within the current stance limits', () => {
+    const off = registerTarget('animal:face-doe', () => ({ x: 100, y: -200, z: 190 }));
+    try {
+      const s = setup({ reduced: true });
+      s.player.cameraMode = 'first';
+      s.rt.play({ ...SHOT, reduced: 'skip' });
+      expect(s.player.pitch).toBeCloseTo(-1.45);
+
+      s.player.stance = 'prone';
+      s.rt.play({ ...SHOT, reduced: 'skip' });
+      expect(s.player.pitch).toBeCloseTo(-0.9);
     } finally {
       off();
     }

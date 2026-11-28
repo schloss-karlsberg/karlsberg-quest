@@ -24,7 +24,6 @@ import { Color } from 'three';
 import type { GameContext } from '../../core/context';
 import { defineSystem } from '../../core/systems';
 import { addStrings, t } from '../../i18n';
-import { PITCH_MAX_3P, PITCH_MIN_3P } from '../../player/camera';
 import { h } from '../../ui/dom';
 import type { EraLook } from '../../world/eraPresets';
 import './cinematic.css';
@@ -234,7 +233,8 @@ export class CinematicRuntime {
     if (!(flat > 0.5) || !Number.isFinite(p.y)) return;
     const eye = at.y + (pl.eyeHeight > 0.3 ? pl.eyeHeight : 1.62);
     pl.yaw = Math.atan2(-dx, -dz);
-    pl.pitch = Math.max(PITCH_MIN_3P, Math.min(PITCH_MAX_3P, Math.atan2(p.y - eye, flat)));
+    pl.pitch = Math.atan2(p.y - eye, flat);
+    pl.clampPitch();
   }
 
   /** A load (or the game's start on a save): never replay; end what played, and what the save held. */
