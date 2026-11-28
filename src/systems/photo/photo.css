@@ -138,6 +138,9 @@
   background: rgba(20, 20, 22, 0.55);
   pointer-events: auto;
 }
+.kq-photo-zoom[inert] {
+  pointer-events: none;
+}
 .kq-photo-zoom.kq-hidden {
   display: none;
 }

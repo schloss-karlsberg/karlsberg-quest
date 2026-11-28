@@ -279,8 +279,10 @@ class Photo {
     if (e.code === 'KeyG' && !e.repeat) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      this.ctx.input.releaseLock();
-      this.openGallery();
+      if (this.raise.phase === 'open') {
+        this.ctx.input.releaseLock();
+        this.openGallery();
+      }
       return;
     }
     if (e.code !== 'Escape') return;
@@ -315,7 +317,7 @@ class Photo {
     this.flash = h('div.kq-photo-flash', { 'aria-hidden': 'true' });
     this.card = h('div.kq-photo-card.kq-hidden', { 'data-testid': 'photo-card', role: 'status', 'aria-live': 'polite' });
     this.galleryBtn = h('button.kq-photo-gallery-btn', { type: 'button', 'data-testid': 'photo-gallery', onclick: () => this.openGallery() }, t('photo.gallery'));
-    this.zoomBar = h('div.kq-photo-zoom.kq-hidden', [h('span.kq-photo-zoomset', { role: 'group', 'aria-label': t('photo.zoom') }, this.zoomBtns), this.galleryBtn]);
+    this.zoomBar = h('div.kq-photo-zoom.kq-hidden', { inert: true }, [h('span.kq-photo-zoomset', { role: 'group', 'aria-label': t('photo.zoom') }, this.zoomBtns), this.galleryBtn]);
     ctx.ui.root.append(this.el, this.zoomBar, this.flash, this.card);
     this.library = openPhotoStore().then((s) => new PhotoLibrary(s));
     this.gallery = new GalleryView({
@@ -540,6 +542,7 @@ class Photo {
       return;
     }
     this.isOpen = false;
+    this.ctx.player.rig.photoInput = false;
     for (const a of MUTED) this.ctx.input.muted.delete(a);
     this.ctx.ui.cards.hold('photo', false);
     if (forced) this.finishClose(true);
@@ -574,6 +577,7 @@ class Photo {
     const op = r.moving ? String(o.ui) : '';
     this.el.style.opacity = op;
     this.zoomBar.style.opacity = op;
+    this.zoomBar.inert = r.phase !== 'open';
     if (this.finderShown && !this.isOpen && (o.ui <= 0 || r.phase === 'closed')) {
       showViewfinder(false, document.documentElement, this.el, this.zoomBar);
       this.finderShown = false;

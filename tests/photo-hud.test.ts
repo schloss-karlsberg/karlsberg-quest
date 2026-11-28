@@ -19,6 +19,8 @@ import type { Picker } from '../src/systems/tools/picker';
 import type { ModalManager } from '../src/ui/modal';
 
 class TestElement extends EventTarget {
+  className = '';
+  inert = false;
   classList = { add: vi.fn(), remove: vi.fn(), toggle: vi.fn() };
   dataset = {};
   style = {};
@@ -54,6 +56,7 @@ function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789
   const camera = new PerspectiveCamera();
   const world = { heightAt: () => 0, blocked: () => false, forest: { trunksNear: vi.fn() }, nature: {} };
   const pl = { rig, position: { x: 0, y: 0, z: 0 }, frozen: false, ...player };
+  const uiRoot = new TestElement();
   const state = { meta: { playSeconds: 0 }, flags: {}, systems: { progression: { inventory: { [NUT]: 1 } } } };
   const ctx = {
     events,
@@ -61,7 +64,7 @@ function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789
     player: pl,
     input,
     pause: { paused: false },
-    ui: { root: new TestElement(), modals, cards: { hold: vi.fn() }, toast: vi.fn(), hud: { dock: vi.fn() } },
+    ui: { root: uiRoot, modals, cards: { hold: vi.fn() }, toast: vi.fn(), hud: { dock: vi.fn() } },
     world,
     state: { subscribe: vi.fn(() => () => {}), state, mutable: state, slice: (_id: string, make: () => unknown) => make() },
     quality: { level: 'high', listeners: [] },
@@ -87,7 +90,8 @@ function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789
       photoSystem.frame!(1 / 60);
     }
   };
-  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl, input, ctx, win };
+  const zoomBar = uiRoot.append.mock.calls[0]!.find((el: TestElement) => el.className.includes('kq-photo-zoom')) as TestElement;
+  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl, input, ctx, win, zoomBar };
 }
 
 afterEach(() => {
@@ -376,6 +380,37 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     tick('photo');
     expect(photo.state().phase).toBe('closed');
     expect(rig.photoMode).toBe(false);
+  });
+
+  it('routes the wheel back to the boom while the phone lowers', () => {
+    const { rig, tick, frames } = phoneHarness(walking);
+    const shoulderZoom = rig.zoom;
+    tick('photo');
+    frames(OPEN_S + 0.1);
+    rig.addZoom(-1);
+    expect(rig.fovWanted).toBe(2);
+    expect(rig.zoom).toBe(shoulderZoom);
+    tick('photo');
+    expect(rig.photoMode).toBe(true);
+    rig.addZoom(-1);
+    expect(rig.fovWanted).toBe(1);
+    expect(rig.zoom).toBeLessThan(shoulderZoom);
+  });
+
+  it('keeps the zoom and gallery bar inert until the viewfinder is ready', () => {
+    const { photo, tick, frames, win, zoomBar } = phoneHarness(walking);
+    tick('photo');
+    expect(zoomBar.inert).toBe(true);
+    const gallery = Object.assign(new Event('keydown', { cancelable: true }), { code: 'KeyG', repeat: false });
+    win.dispatchEvent(gallery);
+    expect(gallery.defaultPrevented).toBe(true);
+    expect(photo.state().phase).toBe('opening');
+
+    frames(OPEN_S + 0.1);
+    expect(zoomBar.inert).toBe(false);
+    tick('photo');
+    expect(photo.state().phase).toBe('closing');
+    expect(zoomBar.inert).toBe(true);
   });
 
   it('N in camera mode plays it backwards; the phone is gone and photo mode off at the end', () => {

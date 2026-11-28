@@ -280,6 +280,8 @@ export class CameraRig {
   private goodInit = false;
   /** Photo mode (src/systems/photo): the lens at the phone, the character hidden. */
   private photo = false;
+  /** Photo input ends as soon as lowering starts, even while its camera glide is active. */
+  photoInput = false;
   private lensPlaced = false;
   /** How far the camera has glided into the phone's lens (1 = there; TASK-005). */
   private photoBlend = 1;
@@ -297,6 +299,7 @@ export class CameraRig {
    */
   setPhoto(on: boolean, glide = false): void {
     this.lensPlaced = false;
+    this.photoInput = on;
     if (on === this.photo) return;
     this.photo = on;
     if (!glide) this.pivotInit = false;
@@ -414,7 +417,7 @@ export class CameraRig {
   addZoom(notches: number): void {
     if (!notches || !Number.isFinite(notches)) return;
     // photo mode: the wheel is the phone's 1× / 2× (away from you = 2×); the boom keeps its length
-    if (this.photo) {
+    if (this.photoInput) {
       this.setFovScale(notches < 0 ? 2 : 1);
       return;
     }
