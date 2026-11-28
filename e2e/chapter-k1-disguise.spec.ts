@@ -174,3 +174,39 @@ test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed',
     ));
   }).toBe(true);
 });
+
+test('640×360 keyboard: long dialogue clears the vitals at both court meter anchors', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await startInSummer(page);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.settings.update((s) => (s.touchControls = 'off'), 'touchControls');
+    k.teleport(1217.6, -1098.5, 0, 0);
+    k.step(6);
+    k.ctx.events.emit('dialogue:say', {
+      speaker: 'laub', priority: 'now', ms: 9000,
+      text: 'Schau dir die Bleiche genau an. Zwischen den Tüchern kannst du ungesehen den Weg zum Wasser finden. '.repeat(5).trim(),
+    });
+    k.step(1);
+    k.story!.finishTyping();
+  });
+  await expect(page.locator('html[data-kq-touch]')).toHaveCount(0);
+  const meter = page.getByTestId('court-meter');
+  const dialogue = page.getByTestId('dialogue');
+  const vitals = page.getByTestId('hud-vitals');
+  await expect(meter).not.toHaveClass(/kq-court-off/);
+  await expect(dialogue).toHaveClass(/kqs-show/);
+  await expect(dialogue).toContainText('Zwischen den Tüchern');
+  await expect(vitals).toBeVisible();
+  for (const bottom of [82, 12]) {
+    if (bottom === 12) {
+      // Exercise both CSS anchors on the same frame and line.
+      await meter.evaluate((el) => el.classList.add('kq-court-off'));
+    }
+    await expect.poll(async () => {
+      const [line, bars] = await Promise.all([dialogue.boundingBox(), vitals.boundingBox()]);
+      return !!line && !!bars && line.x >= bars.x + bars.width &&
+        line.y > 180 && Math.abs(360 - line.y - line.height - bottom) < 1;
+    }).toBe(true);
+  }
+});

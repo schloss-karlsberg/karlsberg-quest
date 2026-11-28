@@ -673,7 +673,10 @@ html[data-kq-contrast] .kq-wm-dist {
   html:not([data-kq-touch]) .kq-root .kqs-dlg.kqs-dlg-raised {
     top: auto;
     bottom: 12px;
-    width: min(420px, 50vw);
+    /* Keep the 18 + 190 px vitals column clear, with 4 px between panels. */
+    --kq-short-dialogue-width: min(420px, 50vw, calc(100vw - 224px));
+    left: max(50%, calc(212px + var(--kq-short-dialogue-width) / 2));
+    width: var(--kq-short-dialogue-width);
   }
   html:not([data-kq-touch]) .kq-root:has(.kq-court-meter:not(.kq-court-off)) .kqs-dlg {
     bottom: 82px;
