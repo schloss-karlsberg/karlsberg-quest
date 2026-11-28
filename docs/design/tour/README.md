@@ -130,8 +130,9 @@ fail state) stands.
   the caption text with a space.
 
 On short landscape screens, desktop dialogue sits at the bottom and touch dialogue stays in the
-upper-left. The attention meter sits below the marker distances and the desktop vitals leave room
-for the era label above.
+upper-left. On narrow phones the dialogue gets 84 px back and notices move up when a lit action
+hides the minimap. The attention meter sits below the marker distances and the desktop vitals
+leave room for the era label above.
 
 ## Phone and HUD polish (2026-11-28, TASK-103)
 
