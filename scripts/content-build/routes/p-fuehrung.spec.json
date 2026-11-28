@@ -10,6 +10,12 @@
     { "id": "reh", "x": 727.4, "z": -751.5, "ref": "tour slice v0: the deer stop. The doe and fawn graze 36 m down the slope to the SW (698/-773, t9). clear: their glade, no rock or fern beside them (TASK-080)", "clear": [[698,-773,8.5]] },
     { "id": "damm", "x": 837, "z": -840, "ref": "t11 end of the Felsenpfad, west end of the dam" },
     { "id": "weiher", "x": 898, "z": -840, "ref": "t13 station 3, benches on the north shore" },
-    { "id": "quelle", "x": 1059.3, "z": -833.1, "ref": "t15 station 4, trough stand at the Karlsbergquelle (home spawn). Past 1046.6/−848.4 the last leg is staged by hand in content/routes (TASK-087): down the trail's fork to the forecourt of the spring, the stop on the trail left of the trough, the group's slots across the trail. Re-add it after a rebuild." }
+    {
+      "id": "quelle", "x": 1059.3, "z": -833.1,
+      "ref": "t15 station 4, with a hand-staged approach from the trail fork to the forecourt left of the trough (TASK-087)",
+      "approach": { "from": [1046.6,-848.4], "points": [[1052.1,-842.4],[1056.3,-837.2],[1062.3,-833.6]] },
+      "slots": [[1063.96,-834.26],[1062.72,-834.98],[1061.38,-835.5],[1060.08,-836.11],[1058.76,-836.7],[1063.92,-835.79],[1062.63,-836.41],[1061.31,-836.99],[1060.01,-837.6],[1058.7,-838.18],[1057.26,-838.1],[1056.6,-839.39],[1055.7,-840.51],[1058.1,-839.8]],
+      "slotsPerLine": 5
+    }
   ]
 }

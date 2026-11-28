@@ -7,7 +7,9 @@
 //
 // Spec: { id, note?, stops: [{ id, x, z, ref?, offGraph?, slots?, clear? }], roadFactor?, maxStep?, minStep?, tolerance? }.
 // `slots` ([x, z] where the group stands) and `clear` ([x, z, r] circles kept free of props, TASK-080)
-// are authored and pass through unchanged.
+// are authored and pass through unchanged. The final stop may set `approach: { from, points }`
+// to replace the rounded graph path after `from`. Its last authored point is the actual stop.
+// `slotsPerLine` controls how the authored slots are wrapped in the output.
 // Input: public/data/paths.json (kq-paths-v1: nodes = flat [x, y, z] triples, edges = flat
 // [a, b, kind, length_m] quads, kinds = path / track / road). Each stop is projected onto its
 // nearest graph edge (a virtual node splits the edge); consecutive stops are joined by the
@@ -241,8 +243,14 @@ export function buildRoute(spec, g) {
   }
   if (tail) points.push(...resample([points[points.length - 1], tail], minStep, maxStep).slice(1));
   const rounded = points.map(([x, z]) => [r1(x), r1(z)]).filter((p, k, a) => k === 0 || p[0] !== a[k - 1][0] || p[1] !== a[k - 1][1]);
-  const stops = snaps.map((s) => {
-    const q = spur(s) ?? s.q;
+  const approach = spec.stops[last].approach;
+  if (approach) {
+    const join = rounded.findLastIndex(([x, z]) => x === approach.from[0] && z === approach.from[1]);
+    if (join < 0 || !approach.points.length) throw new Error(`${spec.id}: invalid authored final approach`);
+    rounded.splice(join + 1, rounded.length, ...approach.points);
+  }
+  const stops = snaps.map((s, i) => {
+    const q = i === last && approach ? rounded.at(-1) : spur(s) ?? s.q;
     return { id: s.stop.id, x: r1(q[0]), z: r1(q[1]), ...(s.stop.slots ? { slots: s.stop.slots } : {}), ...(s.stop.clear ? { clear: s.stop.clear } : {}) };
   });
   // checks: stops on the line and in order, step lengths, extent
@@ -271,6 +279,20 @@ export function buildRoute(spec, g) {
   return { route: { id: spec.id, stops, points: rounded }, report, length, minStep: minSeen, maxStep: maxSeen, problems };
 }
 
+export function formatRoute(route, spec) {
+  const stops = route.stops.map(({ slots, ...stop }, i) => {
+    if (!slots?.length) return `    ${JSON.stringify(route.stops[i])}`;
+    const groups = [];
+    const perLine = spec.stops[i].slotsPerLine ?? 4;
+    for (let j = 0; j < slots.length; j += perLine) {
+      groups.push(slots.slice(j, j + perLine).map((slot) => JSON.stringify(slot)).join(','));
+    }
+    return `    ${JSON.stringify(stop).slice(0, -1)},"slots":[\n      ${groups.join(',\n      ')}\n    ]}`;
+  });
+  const points = route.points.map((p) => `    ${JSON.stringify(p)}`);
+  return `{\n  "id": ${JSON.stringify(route.id)},\n  "stops": [\n${stops.join(',\n')}\n  ],\n  "points": [\n${points.join(',\n')}\n  ]\n}\n`;
+}
+
 function specFiles(args) {
   const named = args.filter((a) => !a.startsWith('--'));
   if (!named.length) return readdirSync(SPEC_DIR).filter((f) => f.endsWith('.spec.json')).sort().map((f) => `${SPEC_DIR}/${f}`);
@@ -294,9 +316,7 @@ function main(args) {
     if (!check) {
       mkdirSync(OUT_DIR, { recursive: true });
       const out = `${OUT_DIR}/${spec.id}.json`;
-      // compact points (one pair per line) keep the diff readable
-      const json = `{\n  "id": ${JSON.stringify(r.route.id)},\n  "stops": [\n${r.route.stops.map((s) => `    ${JSON.stringify(s)}`).join(',\n')}\n  ],\n  "points": [\n${r.route.points.map((p) => `    ${JSON.stringify(p)}`).join(',\n')}\n  ]\n}\n`;
-      writeFileSync(out, json);
+      writeFileSync(out, formatRoute(r.route, spec));
       console.log(`  → ${out.slice(ROOT.length + 1)}`);
     }
   }

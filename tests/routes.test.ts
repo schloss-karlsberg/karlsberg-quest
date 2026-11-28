@@ -1,10 +1,23 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+// @ts-expect-error The route builder is a Node.js script.
+import { buildRoute, formatRoute, loadGraph } from '../scripts/content-build/routes.mjs';
 
 interface Route { id: string; stops: { id: string; x: number; z: number }[]; points: [number, number][] }
 
 const DIR = new URL('../content/routes/', import.meta.url);
 const files = readdirSync(DIR).filter((f) => f.endsWith('.json'));
+
+const SPEC_DIR = new URL('../scripts/content-build/routes/', import.meta.url);
+// p-aufstieg already drifts: its checked-in first point and spring stop are hand-staged.
+const specs = readdirSync(SPEC_DIR).filter((f) => f.endsWith('.spec.json') && f !== 'p-aufstieg.spec.json');
+
+it.each(specs)('%s reproduces the checked-in route byte for byte', (file) => {
+  const spec = JSON.parse(readFileSync(new URL(file, SPEC_DIR), 'utf8'));
+  const { route, problems } = buildRoute(spec, loadGraph(undefined, spec.roadFactor));
+  expect(problems).toEqual([]);
+  expect(formatRoute(route, spec)).toBe(readFileSync(new URL(`${spec.id}.json`, DIR), 'utf8'));
+});
 
 /** Distance from q to the polyline and the arc length of its projection. */
 function project(pts: [number, number][], q: [number, number]): { d: number; s: number } {
