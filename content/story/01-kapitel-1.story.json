@@ -1712,10 +1712,17 @@
         {
           "id": "k1_0b.papier",
           "when": {
-            "talked": {
-              "npc": "hofgaertner",
-              "topic": "papier"
-            }
+            "all": [
+              {
+                "flag": "disguise.coat"
+              },
+              {
+                "talked": {
+                  "npc": "hofgaertner",
+                  "topic": "papier"
+                }
+              }
+            ]
           },
           "do": [
             {

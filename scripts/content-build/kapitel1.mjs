@@ -321,7 +321,7 @@ const dialogue = [
   // the Hofgärtner (the Orangerie lawn, the teaching zone): paper and seal wax, no questions
   say('hofgaertner.k1.01', 'hofgaertner', 'Sieh an, Kaspars Rock. Und wer steckt drin? Sag Er’s nicht. Ich will’s nicht wissen.', { ...talk('hofgaertner', 'greet'), flag: 'disguise.coat' }, { once: true }),
   say('hofgaertner.k1.02', 'hofgaertner', 'Er gehört nicht hierher. Das sieht man bis zur Kaskade.', talk('hofgaertner', 'greet'), { priority: -1 }),
-  ...seq(talk('hofgaertner', 'papier'), [
+  ...seq({ ...talk('hofgaertner', 'papier'), flag: 'disguise.coat' }, [
     ['hofgaertner.k1.03', 'hofgaertner', 'Papier? Wozu braucht ein Lakai Papier? … Gut. Ich frag nicht.'],
     ['hofgaertner.k1.04', 'hofgaertner', 'Am Tisch da hinten liegt meins, für die Schildchen an den Kübeln. Siegellack auch. Nehm Er sich, was Er braucht. Ich hab nichts gesehen. Ich hab Rasen.'],
   ], { once: false }),

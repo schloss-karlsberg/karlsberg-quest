@@ -589,6 +589,31 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(topics()).not.toContain('rock');
   });
 
+  it('requires the coat for both the Hofgärtner’s paper topic and the clue grant', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withChronik: true });
+    quests.init(game.ctx);
+    game.events.emit('game:start', { resumed: true });
+
+    const lines = talkLines(game.ctx.content.dialogue.values(), 'hofgaertner', 'k1');
+    const topics = () => availableTopics(lines, 'hofgaertner', 'k1', {
+      era: game.era.current, chapter: 'k1', beat: null,
+      flags: game.state.state.flags, clues: game.state.state.inventory.clues,
+    });
+    expect.soft(topics()).not.toContain('papier');
+    // An earlier save can already have recorded the conversation.
+    game.state.mutable.flags['talked.k1.hofgaertner.papier'] = true;
+    game.tick();
+    expect.soft(game.state.state.inventory.clues).not.toContain('clue.k1.papier');
+
+    game.state.mutable.flags['disguise.coat'] = true;
+    expect(topics()).toContain('papier');
+    game.tick();
+    expect(game.state.state.inventory.clues).toContain('clue.k1.papier');
+  });
+
   it.each(['stand', 'crouch'])('gives a player already inside Liese’s circle time to react (%s)', async (stance) => {
     const initial = createInitialState();
     initial.era = '1789';

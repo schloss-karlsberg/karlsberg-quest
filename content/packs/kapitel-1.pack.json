@@ -1583,6 +1583,7 @@
         "npc": "hofgaertner",
         "chapter": "k1",
         "topic": "papier",
+        "flag": "disguise.coat",
         "step": 1
       },
       "once": false
@@ -1596,6 +1597,7 @@
         "npc": "hofgaertner",
         "chapter": "k1",
         "topic": "papier",
+        "flag": "disguise.coat",
         "step": 2
       },
       "once": false
