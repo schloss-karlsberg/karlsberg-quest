@@ -1882,6 +1882,11 @@ class StoryRuntime {
       else if (a || ctx.state.state.flags['shift.allowed'] === false) ctx.ui.toast(t('story.shift.notHere'), 2200);
       return;
     }
+    // The tour's first crossing still needs 1789 until it hands over to Der Hof.
+    if (this.slice.active && this.slice.chapter === 'tour' && this.slice.beat === 't18') {
+      this.qHold = 0;
+      return;
+    }
     if (ctx.input.isDown('shift')) {
       // bible rule (Laub, prologue): "Es geht nicht, solange Sie jemand ansieht" — no way home
       // while the pack is on you: chasing state from hunt:alert, or alert ≥ 0.8 (mid-catch);

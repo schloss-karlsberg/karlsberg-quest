@@ -83,6 +83,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     writeState(target: { x: number; z: number }) { Object.assign(target, { x: this.position.x, z: this.position.z }); },
   };
   let shiftPressed = false;
+  let shiftHeld = false;
   let interactPressed = false;
   const prompt = vi.fn();
   const confirm = vi.fn(async () => true);
@@ -106,7 +107,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       modals: { count: 0, confirm, closeAll: noop },
       cards: { soft: noop, hold: noop, modal: noop },
     },
-    input: { wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: () => false },
+    input: { wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' && shiftHeld },
     settings: { state: { reducedMotion } },
     loop: { manual: true, time: 0 },
     pause: { paused: false, reasons: new Set<string>() },
@@ -138,6 +139,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     },
     pressInteract() { interactPressed = true; },
     pressShift() { shiftPressed = true; },
+    holdShift(held: boolean) { shiftHeld = held; },
   };
 }
 
@@ -410,6 +412,11 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(window.kq!.chronik!.status('clue.k1.rock')).toBe('hidden');
     // free to walk on during Laub's lines: 80 m down the brook
     Object.assign(game.player.position, { x: HOME.spawn.x - 70, z: HOME.spawn.z - 40 });
+    game.holdShift(true);
+    for (let i = 0; i < 4; i++) game.tick(0.5);
+    game.holdShift(false);
+    expect(game.era.current).toBe('1789');
+    expect(beat(game)).toBe('tour/t18');
     for (let i = 0; i < 160 && game.state.state.systems.story?.chapter === 'tour'; i++) game.tick(0.5);
     expect(game.state.state.systems.story).toMatchObject({ chapter: 'k1', completed: ['tour'] });
     // the people of the chapter stand while the card is still up, the prelude's too
@@ -443,6 +450,18 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(book['q.k1.ankunft']?.state).toBe('active');
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.rock' });
     expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche']));
+
+    // The ordinary hold-to-return and spring anchor are available in Der Hof.
+    game.holdShift(true);
+    for (let i = 0; i < 4; i++) game.tick(0.5);
+    game.holdShift(false);
+    expect(game.era.current).toBe('today');
+    expect(game.player.position).toMatchObject({ x: HOME.spawn.x, z: HOME.spawn.z });
+    game.tick();
+    game.pressShift();
+    game.tick();
+    expect(game.era.current).toBe('1789');
+    expect(beat(game)).toBe('k1/k1_0b');
   });
 
   it.each([false, true])('explains the coat before the brief, with the coat gated while moving (reduced motion: %s)', async (reducedMotion) => {
