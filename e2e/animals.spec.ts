@@ -355,7 +355,17 @@ test('animals (e): after the reh shot the view faces the deer: both show in the 
   const own = await deerShares(page);
   console.log(`[animals e] own view after the shot at the stop: ${JSON.stringify(own)}`);
   expect(own).toHaveLength(2);
-  for (const share of own) expect(share).toBeGreaterThan(0.00002);
+  // at 36 m in the haze each deer is a few dozen pixels (0 before TASK-080): both drawn, the doe near the middle
+  for (const share of own) expect(share).toBeGreaterThan(0.000005);
+  const ndc = await page.evaluate(() => {
+    const k = window.kq!;
+    const doe = k.animals!.list().find((a) => a.id === 'ricke')!;
+    const v = k.ctx.camera.position.clone().set(doe.x, k.ctx.world.heightAt(doe.x, doe.z) + 0.5, doe.z).project(k.ctx.camera);
+    return { x: v.x, y: v.y, z: v.z };
+  });
+  expect(Math.abs(ndc.x)).toBeLessThan(0.35);
+  expect(Math.abs(ndc.y)).toBeLessThan(0.6);
+  expect(ndc.z).toBeLessThan(1);
   await shot(page, 'deer-handback-stop');
   mark('measured');
   expect(errors).toEqual([]);
