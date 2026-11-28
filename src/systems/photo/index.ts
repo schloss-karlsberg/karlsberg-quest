@@ -71,6 +71,7 @@ addStrings('de', {
   'photo.gallery.deleted': 'Foto gelöscht.',
   'photo.gallery.back': 'Alle Fotos',
   'photo.nonet': 'Kein Netz',
+  'photo.toast.clearance': 'Hier ist kein Platz für die Handy-Kamera.',
   'photo.toast.nonet': 'Kein Netz. Das Foto wird nichts.',
   'photo.toast.dialog': 'Nicht während eines Gesprächs.',
   'photo.toast.combat': 'Nicht im Kampf. Erst die Hände frei.',
@@ -661,6 +662,10 @@ class Photo {
   }
 
   frame(dt: number): void {
+    if (this.isOpen && this.raise.phase === 'open' && !this.ctx.player.rig.photoLensPlaced) {
+      this.close(true);
+      this.ctx.ui.toast(t('photo.toast.clearance'));
+    }
     const now = performance.now() / 1000;
     const cam = this.ctx.camera;
     if (this.isOpen) {

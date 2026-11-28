@@ -56,7 +56,7 @@ function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 
   const input = new Input(new TestElement() as unknown as HTMLElement);
   const modals = { count: 0 } as ModalManager;
   const camera = new PerspectiveCamera();
-  const world = { heightAt: () => 0, blocked: () => false, forest: { trunksNear: vi.fn() }, nature: {} };
+  const world = { heightAt: () => 0, blocked: () => false, ceiling: (): number | null => null, forest: { trunksNear: vi.fn() }, nature: {} };
   const pl = { rig, get cameraMode() { return rig.mode; }, position: { x: 0, y: 0, z: 0 }, frozen: false, reducedMotion: false, flying: false, ...player };
   const uiRoot = new TestElement();
   const state = { meta: { playSeconds: 0 }, flags: {}, systems: { progression: { inventory: { [NUT]: 1 } } } };
@@ -93,7 +93,7 @@ function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 
     }
   };
   const zoomBar = uiRoot.append.mock.calls[0]!.find((el: TestElement) => el.className.includes('kq-photo-zoom')) as TestElement;
-  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl, input, ctx, win, zoomBar };
+  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl, input, ctx, win, zoomBar, world };
 }
 
 afterEach(() => {
@@ -358,6 +358,19 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(thrown).not.toHaveBeenCalled();
     expect(win.kq.forage.state()).toMatchObject({ holding: false, nuts: 1, thrown: 0 });
     input.dispose();
+  });
+
+  it.each([false, true])('puts away an obstructed phone and restores the HUD (reduced motion %s)', (reducedMotion) => {
+    const { photo, rig, tick, frames, root, ctx, world } = phoneHarness({ ...walking, reducedMotion });
+    world.ceiling = () => 1.5;
+    tick('photo');
+    frames(OPEN_S + 0.1);
+    expect(photo.state().phase).toBe('closed');
+    expect(rig.photoLensPlaced).toBe(false);
+    expect(phonePose.inHand).toBe(false);
+    expect(root.toggleAttribute).toHaveBeenLastCalledWith('data-kq-photo', false);
+    expect(ctx.ui.toast).toHaveBeenCalledWith('Hier ist kein Platz für die Handy-Kamera.');
+    expect(photo.shoot()).toBeNull();
   });
 
   it('frees the phone arm immediately for a throw during lowering', () => {

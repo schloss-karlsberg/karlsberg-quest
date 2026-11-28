@@ -47,6 +47,19 @@ describe('camera rig: photo mode hook', () => {
     expect(cam.position.z).toBeCloseTo(0);
   });
 
+  it.each([
+    { name: 'a low ceiling', world: { ...flat, ceiling: () => 1.5 } },
+    { name: 'a floor too close to the ceiling', world: { ...flat, heightAt: () => 1.5, ceiling: () => 1.95 } },
+    { name: 'a wall at both lens positions', world: { ...flat, blocked: () => true } },
+    { name: 'a point in the wall mass', world: { ...flat, space: () => -2 } },
+  ])('keeps the shutter off at $name', ({ world }) => {
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    rig.setPhoto(true);
+    rig.update(cam, input(), world, noHints());
+    expect(rig.photoLensPlaced).toBe(false);
+  });
+
   it('setFovScale(2) doubles the focal length, and 1 gives the settings fov back', () => {
     const rig = new CameraRig();
     const cam = new PerspectiveCamera(70, 16 / 9);
@@ -274,6 +287,21 @@ describe('camera rig: the phone coming out (TASK-005)', () => {
     rig.setPhotoBlend(1);
     rig.update(cam, input(), world, noHints());
     expect(cam.position.z).toBeCloseTo(-PHOTO_AHEAD);
+  });
+
+  it('checks the ceiling along the sweep before gliding through a low beam', () => {
+    const world: CameraWorld = { ...flat, ceiling: (_x, z) => z > 0.5 && z < 1 ? 1.5 : null };
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    rig.update(cam, input(), world, noHints());
+    const shoulder = cam.position.clone();
+    rig.setPhoto(true, true);
+    rig.setPhotoBlend(0.5);
+    rig.update(cam, input(), world, noHints());
+    expect(cam.position.distanceTo(shoulder)).toBeLessThan(1e-6);
+    rig.setPhotoBlend(1);
+    rig.update(cam, input(), world, noHints());
+    expect(rig.photoLensPlaced).toBe(true);
   });
 
   it('raises and lowers continuously at the lens endpoint near a wall', () => {
