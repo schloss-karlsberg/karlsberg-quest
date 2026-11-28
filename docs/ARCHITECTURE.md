@@ -2199,7 +2199,9 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   time: 0.3 s the hand to the hip pocket and out, 0.45 s the raise with the camera glide
   (`CameraRig.setPhotoBlend`), and 0.15 s for the viewfinder to fade in. The rig sweeps from the
   shoulder to the phone against terrain, walls and room boundaries. A blocked path keeps the
-  shoulder framing until the cut to the lens.
+  shoulder framing until the cut to the lens. At a doorway the rig checks the lens destination
+  independently. The boom zoom is clamped to 1.8–8 m, and paths that need more than 40 sweep
+  samples at 0.25 m maximum spacing use a cut.
   Closing (0.7 s) is the same curve backwards. The avatar reads `phonePose` (`src/player/pose.ts`):
   the upper-body `Interact` scrubbed from 0.04 (hand at the pocket) to 0.55 (arm held out, phone
   upright), and a phone made in code in the right hand's grip. `photo:open` / `photo:close` and

@@ -2,7 +2,7 @@ import { PerspectiveCamera } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { FixedStepLoop } from '../src/core/loop';
 import { lensDown } from '../src/systems/photo/core';
-import { CameraRig, type CameraHints, type CameraWorld, PHOTO_AHEAD, PHOTO_DROP } from '../src/player/camera';
+import { CameraRig, type CameraHints, type CameraWorld, PHOTO_AHEAD, PHOTO_DROP, ZOOM_MAX, ZOOM_MIN } from '../src/player/camera';
 
 /** The photo-mode hook of the camera rig (src/systems/photo): additive, nothing changes while off. */
 const flat: CameraWorld = { heightAt: () => 0, blocked: () => false };
@@ -343,6 +343,42 @@ describe('camera rig: the phone coming out (TASK-005)', () => {
     const lowering = step(0.99);
     expect(Math.max(raising.distanceTo(lens), lowering.distanceTo(lens))).toBeLessThan(0.05);
     expect(lens.z).toBeCloseTo(0);
+  });
+
+  it.each([
+    { saved: 1000, expected: ZOOM_MAX },
+    { saved: 0.1, expected: ZOOM_MIN },
+  ])('clamps a restored boom zoom of $saved at assignment', ({ saved, expected }) => {
+    const rig = new CameraRig();
+    rig.zoom = saved;
+    expect(rig.zoom).toBe(expected);
+  });
+
+  it('bounds phone glide probes and cuts when the remaining combat pull makes the path too long', () => {
+    const rig = new CameraRig();
+    const reference = new CameraRig();
+    const cam = new PerspectiveCamera();
+    const shoulder = new PerspectiveCamera();
+    const ceiling = vi.fn(() => null);
+    const world: CameraWorld = { ...flat, ceiling };
+    const fight = { ...noHints(), boss: 10 };
+    const snap = input({ reducedMotion: true });
+    rig.zoom = reference.zoom = ZOOM_MAX;
+    rig.update(cam, snap, world, fight);
+    reference.update(shoulder, snap, world, fight);
+    reference.update(shoulder, input(), world, noHints());
+    ceiling.mockClear();
+
+    rig.setPhoto(true, true);
+    rig.setPhotoBlend(0.5);
+    rig.update(cam, input(), world, noHints());
+    // Only the player's, lens's and shoulder's ceiling probes. No sweep samples.
+    expect(ceiling).toHaveBeenCalledTimes(3);
+    expect(cam.position.distanceTo(shoulder.position)).toBeLessThan(1e-6);
+    rig.setPhotoBlend(1);
+    rig.update(cam, input(), world, noHints());
+    expect(rig.photoLensPlaced).toBe(true);
+    expect(cam.position.z).toBeCloseTo(-PHOTO_AHEAD);
   });
 
   it('passes scalar heights and reuses boom results across indoor glide frames', () => {

@@ -119,6 +119,8 @@ const INDOOR_SHOULDER = 0.5;
 export const ENEMY_CLEAR = 1.3;
 /** Sweep step along the boom (m): thinner than twice the probe radius, so no wall slips through. */
 const STEP = 0.25;
+/** Keep phone sweeps within 10 m at the same spacing as the boom. */
+const PHONE_SWEEP_MAX_STEPS = 40;
 /** Photo mode: the phone a hand ahead of the eyes (m, horizontal) and a little below them. */
 export const PHOTO_AHEAD = 0.32;
 export const PHOTO_DROP = 0.06;
@@ -246,7 +248,11 @@ export interface RigDebug {
 export class CameraRig {
   mode: CameraMode = 'third';
   /** Boom length the player chose (wheel). */
-  zoom = 3.6;
+  private boomZoom = 3.6;
+  get zoom(): number { return this.boomZoom; }
+  set zoom(value: number) {
+    this.boomZoom = Number.isFinite(value) ? Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, value)) : 3.6;
+  }
   /** Current boom length after collision and smoothing (m; 0 in first person). */
   distance = 0;
   /** Outdoor sightline limit measured from the pivot after framing. Null while unrestricted. */
@@ -490,6 +496,7 @@ export class CameraRig {
   private sweep(world: CameraWorld, ax: number, az: number, bx: number, bz: number, feetY: number, space0: number, backoff = STEP, ay?: number, by = ay, phone = false): number {
     const L = Math.hypot(bx - ax, bz - az);
     const n = Math.max(1, Math.ceil(L / STEP));
+    if (phone && n > PHONE_SWEEP_MAX_STEPS) return 0;
     for (let i = 1; i <= n; i++) {
       const t = i / n;
       const x = i === n ? bx : ax + (bx - ax) * t;
@@ -524,7 +531,6 @@ export class CameraRig {
     const third = this.mode === 'third' && !o.flying;
     this.thirdPerson = third;
     this.lensPlaced = false;
-    if (!Number.isFinite(this.zoom)) this.zoom = 3.6;
     // a broken input (NaN feet or look): hold the last good camera rather than pass it on (F-15)
     if (!Number.isFinite(o.x + o.y + o.z + o.yaw + o.pitch + o.eye)) {
       this.fallBack(camera);
