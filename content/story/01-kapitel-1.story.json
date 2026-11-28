@@ -15,6 +15,38 @@
   "continues": true,
   "on": [
     {
+      "id": "k1_0b.bleiche",
+      "when": {
+        "all": [
+          {
+            "flag": "k1.vorspiel"
+          },
+          {
+            "enter": {
+              "x": 1001.5,
+              "z": -876.5,
+              "r": 30,
+              "era": "1789"
+            }
+          },
+          {
+            "not": {
+              "flag": "disguise.coat"
+            }
+          }
+        ]
+      },
+      "do": [
+        {
+          "do": "say",
+          "id": "laub.k1.bleiche",
+          "speaker": "laub",
+          "text": "Die Bleiche. Die Wäscherin schaut zum Weg, nicht auf die Leine. Hinten herum, hinter der zweiten Leine, sieht sie Sie nicht. Oder Sie fragen sie. Fragen soll auch eine Methode sein."
+        }
+      ],
+      "sameEra": true
+    },
+    {
       "id": "oel-tag",
       "when": {
         "all": [
@@ -947,6 +979,8 @@
             "quelle.call": null,
             "k1.vorspiel": true,
             "npc.owns.clue.k1.papier": true,
+            "k1.rock.frei": null,
+            "k1.rock.grace": false,
             "k1.angekommen": null,
             "k1.karte": null
           }
@@ -1118,19 +1152,17 @@
           },
           "do": [
             {
+              "do": "objective",
+              "id": "k1.ankunft",
+              "text": "Laub zuhören"
+            },
+            {
               "do": "say",
               "id": "laub.k1.brunnenstube",
               "speaker": "laub",
               "delay": 1,
               "wait": true,
-              "text": "Sommer 1789. Kies, Hunde, irgendwo eine Geige. Und mittendrin Sie. In Orange."
-            },
-            {
-              "do": "objective",
-              "id": "k1.rock",
-              "text": "Ein Rock, der nicht leuchtet: hinunter zur Bleiche am Bach",
-              "x": 1001.9,
-              "z": -880.4
+              "text": "Sommer 1789. Kies, Hunde, irgendwo eine Geige. Und mittendrin Sie. In Rot."
             },
             {
               "do": "say",
@@ -1358,8 +1390,8 @@
               "do": "objective",
               "id": "k1.rock",
               "text": "Ein Rock, der nicht leuchtet: hinunter zur Bleiche am Bach",
-              "x": 1001.9,
-              "z": -880.4
+              "x": 1001.08,
+              "z": -880.9
             }
           ]
         },
@@ -1410,6 +1442,12 @@
                 }
               },
               {
+                "any": [
+                  { "not": { "flag": "k1.rock.grace" } },
+                  { "timer": 2 }
+                ]
+              },
+              {
                 "stance": "stand"
               },
               {
@@ -1452,8 +1490,8 @@
               "do": "objective",
               "id": "k1.rock",
               "text": "Liese hat dich gesehen. Erst weg von der Bleiche, dann geduckt oder außen herum hinter die zweite Leine. Oder frag sie",
-              "x": 1001.9,
-              "z": -880.4
+              "x": 1001.08,
+              "z": -880.9
             }
           ]
         },
@@ -1492,36 +1530,8 @@
               "do": "objective",
               "id": "k1.rock",
               "text": "Ein Rock, der nicht leuchtet: hinunter zur Bleiche am Bach",
-              "x": 1001.9,
-              "z": -880.4
-            }
-          ]
-        },
-        {
-          "id": "k1_0b.bleiche",
-          "when": {
-            "all": [
-              {
-                "enter": {
-                  "x": 1001.5,
-                  "z": -876.5,
-                  "r": 18,
-                  "era": "1789"
-                }
-              },
-              {
-                "not": {
-                  "flag": "disguise.coat"
-                }
-              }
-            ]
-          },
-          "do": [
-            {
-              "do": "say",
-              "id": "laub.k1.bleiche",
-              "speaker": "laub",
-              "text": "Die Bleiche. Die Wäscherin schaut zum Weg, nicht auf die Leine. Hinten herum, hinter der zweiten Leine, sieht sie Sie nicht. Oder Sie fragen sie. Fragen soll auch eine Methode sein."
+              "x": 1001.08,
+              "z": -880.9
             }
           ]
         },
@@ -1535,9 +1545,15 @@
                 }
               },
               {
-                "not": {
-                  "flag": "disguise.coat"
-                }
+                "any": [
+                  { "not": { "flag": "disguise.coat" } },
+                  {
+                    "all": [
+                      { "flag": "flag.k1_kleid", "eq": "genommen" },
+                      { "quest": { "id": "q.k1.kleider", "state": "active" } }
+                    ]
+                  }
+                ]
               }
             ]
           },
