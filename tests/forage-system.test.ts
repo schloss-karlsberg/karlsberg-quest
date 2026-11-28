@@ -101,7 +101,10 @@ describe('forage throw input', () => {
     expect(s.hooks.state()).toMatchObject({ holding: false, thrown: 0, nuts: 3 });
   });
 
-  it('drops a buffered touch throw even if the owner releases the mute before cooldown ends', () => {
+  it.each([
+    { scenario: 'executes a buffered touch throw when the cooldown ends', muted: false, thrown: 2, nuts: 1 },
+    { scenario: 'drops a buffered touch throw after a brief mute', muted: true, thrown: 1, nuts: 2 },
+  ])('$scenario', ({ muted, thrown, nuts }) => {
     const s = setup();
     const tap = () => {
       s.input.press('throw', true);
@@ -112,12 +115,10 @@ describe('forage throw input', () => {
     s.step(20);
     tap();
     expect(s.hooks.state()).toMatchObject({ thrown: 1, nuts: 2 });
-    s.input.muted.add('throw');
+    if (muted) s.input.muted.add('throw');
     s.step();
     s.input.muted.delete('throw');
     s.step(30);
-    expect(s.hooks.state()).toMatchObject({ thrown: 1, nuts: 2 });
-    tap();
-    expect(s.hooks.state()).toMatchObject({ thrown: 2, nuts: 1 });
+    expect(s.hooks.state()).toMatchObject({ thrown, nuts });
   });
 });

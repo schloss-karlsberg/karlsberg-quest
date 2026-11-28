@@ -113,6 +113,14 @@ describe('FootprintCollider', () => {
     expect(col.footprintAt(-3, 5)).toBe(-1);
   });
 
+  it('reports a wall entry only in the entering direction from either boundary', () => {
+    expect(col.footprintEntry(0, 5, -1, 5)).toBeNull();
+    expect(col.footprintEntry(10, 5, 11, 5)).toBeNull();
+    expect(col.footprintEntry(0, 5, 1, 5)).toBe(0);
+    expect(col.footprintEntry(10, 5, 9, 5)).toBe(0);
+    expect(col.footprintEntry(-1, 5, 11, 5)).toBeCloseTo(1 / 12);
+  });
+
   it('pushes a circle out of walls and out of the interior', () => {
     const a = col.resolve(-0.2, 5, 0.4);
     expect(a.hit).toBe(true);
