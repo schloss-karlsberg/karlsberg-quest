@@ -383,7 +383,7 @@ export class CameraRig {
     let z = o.z + fz * PHOTO_AHEAD;
     // a wall right in front of the face: the phone stays at the eyes
     const space = world.space?.(o.x, o.z, o.y) ?? -1;
-    if (world.blocked(x, z, 0.08) || (space !== -2 && world.space && world.space(x, z, o.y) !== space)) {
+    if (!this.free(world, x, z, o.y, space)) {
       x = o.x;
       z = o.z;
     }

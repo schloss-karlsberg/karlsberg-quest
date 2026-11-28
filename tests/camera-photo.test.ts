@@ -276,6 +276,25 @@ describe('camera rig: the phone coming out (TASK-005)', () => {
     expect(cam.position.z).toBeCloseTo(-PHOTO_AHEAD);
   });
 
+  it('raises and lowers continuously at the lens endpoint near a wall', () => {
+    const world: CameraWorld = { ...flat, blocked: (_x, z, r) => z - r < -0.48 };
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    const step = (k: number) => {
+      rig.setPhotoBlend(k);
+      rig.update(cam, input(), world, noHints());
+      return cam.position.clone();
+    };
+    step(0);
+    rig.setPhoto(true, true);
+    const raising = step(0.99);
+    const lens = step(1);
+    expect(rig.photoLensPlaced).toBe(true);
+    const lowering = step(0.99);
+    expect(Math.max(raising.distanceTo(lens), lowering.distanceTo(lens))).toBeLessThan(0.05);
+    expect(lens.z).toBeCloseTo(0);
+  });
+
   it('gliding out ends on the same third-person camera, with no jump when photo mode goes off', () => {
     const plain = new CameraRig();
     const camP = new PerspectiveCamera(70, 16 / 9);
