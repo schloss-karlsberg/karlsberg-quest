@@ -32,7 +32,11 @@ async function packFixture(maxSize: number, withoutCwebp = false) {
     await io.write(input, doc);
     execFileSync(process.execPath, [
       '--import', 'tsx', 'scripts/assets/pack-gltf.ts', input, output, '--no-meshopt', '--tex', String(maxSize),
-    ], { cwd: REPO, env: { ...process.env, TMPDIR: tmp, PATH: withoutCwebp ? tmp : process.env.PATH }, stdio: 'pipe' });
+    ], {
+      cwd: REPO,
+      env: { ...process.env, TMPDIR: tmp, TEMP: tmp, TMP: tmp, PATH: withoutCwebp ? tmp : process.env.PATH },
+      stdio: 'pipe',
+    });
 
     const textures = (await io.read(output)).getRoot().listTextures();
     expect(textures).toHaveLength(1);

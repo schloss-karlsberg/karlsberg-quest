@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,9 +25,27 @@ function checkOwnWorkFile(repo: string, file: string): void {
 }
 
 function checkTracked(repo: string, file: string): void {
-  const result = spawnSync('git', ['--literal-pathspecs', 'ls-files', '--error-unmatch', '--', file], { cwd: repo });
-  if (result.error) throw result.error;
-  expect(result.status, `${file} is not tracked: ${result.stderr.toString().trim()}`).toBe(0);
+  const entries = execFileSync('git', ['--literal-pathspecs', 'ls-files', '--stage', '-z', '--', file], {
+    cwd: repo, encoding: 'utf8',
+  });
+  const tracked = entries.split('\0').some((entry) => {
+    const tab = entry.indexOf('\t');
+    if (tab === -1 || entry.slice(tab + 1) !== file) return false;
+    const [mode, , stage] = entry.slice(0, tab).split(' ');
+    return stage === '0' && (mode === '100644' || mode === '100755');
+  });
+  expect(tracked, `${file} is not tracked as a regular stage-0 file`).toBe(true);
+}
+
+function withGitFixture(run: (repo: string, file: string) => void): void {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'kq-own-work-'));
+  try {
+    execFileSync('git', ['init', '--quiet'], { cwd: repo });
+    fs.mkdirSync(path.join(repo, 'art/weapons'), { recursive: true });
+    run(repo, 'art/weapons/source.blend');
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
 }
 
 describe('asset manifest (CC0 pipeline)', () => {
@@ -120,18 +138,41 @@ describe('asset manifest (CC0 pipeline)', () => {
   });
 
   it.skipIf(!hasGitCheckout)('rejects an untracked own-work source (requires a Git checkout)', () => {
-    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'kq-own-work-'));
-    try {
-      const file = 'art/weapons/source.blend';
-      fs.mkdirSync(path.join(repo, 'art/weapons'), { recursive: true });
+    withGitFixture((repo, file) => {
       fs.writeFileSync(path.join(repo, file), '');
-      execFileSync('git', ['init', '--quiet'], { cwd: repo });
       expect(() => checkTracked(repo, file)).toThrow(/not tracked/);
       execFileSync('git', ['add', '--', file], { cwd: repo });
       expect(() => checkTracked(repo, file)).not.toThrow();
-    } finally {
-      fs.rmSync(repo, { recursive: true, force: true });
-    }
+    });
+  });
+
+  it.skipIf(!hasGitCheckout)('rejects an indexed symlink checked out as a regular file', () => {
+    withGitFixture((repo, file) => {
+      execFileSync('git', ['config', 'core.symlinks', 'false'], { cwd: repo });
+      const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], {
+        cwd: repo, input: 'target.blend', encoding: 'utf8',
+      }).trim();
+      execFileSync('git', ['update-index', '--add', '--cacheinfo', `120000,${blob},${file}`], { cwd: repo });
+      execFileSync('git', ['checkout-index', '--', file], { cwd: repo });
+
+      expect(() => checkOwnWorkFile(repo, file)).not.toThrow();
+      expect(() => checkTracked(repo, file)).toThrow(/not tracked/);
+    });
+  });
+
+  it.skipIf(!hasGitCheckout)('rejects an untracked own-work source with a tracked child path', () => {
+    withGitFixture((repo, file) => {
+      const dir = path.join(repo, file);
+      const child = `${file}/child.blend`;
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(repo, child), '');
+      execFileSync('git', ['add', '--', child], { cwd: repo });
+      fs.rmSync(dir, { recursive: true });
+      fs.writeFileSync(dir, '');
+
+      expect(() => checkOwnWorkFile(repo, file)).not.toThrow();
+      expect(() => checkTracked(repo, file)).toThrow(/not tracked/);
+    });
   });
 
   it('stays inside the download budgets (whole folder, first playable load)', () => {

@@ -174,3 +174,4 @@ The script writes the `.blend` (textures packed) and a raw GLB with WebP texture
   Prunkwaffe (parade weapon).
 - See also TASK-004 (surviving Karlsberg treasures) for the non-weapon pieces.
 - Museum named, not linked: the URL of the museum's online collection was not checked.
+- Follow-up: add `cwebp` to GitHub Actions Gates to run the WebP resize regression, which is currently skipped there.
