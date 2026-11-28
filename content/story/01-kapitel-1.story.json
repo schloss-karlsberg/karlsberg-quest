@@ -42,6 +42,13 @@
           "id": "laub.k1.bleiche",
           "speaker": "laub",
           "text": "Die Bleiche. Die Wäscherin schaut zum Weg, nicht auf die Leine. Hinten herum, hinter der zweiten Leine, sieht sie Sie nicht. Oder Sie fragen sie. Fragen soll auch eine Methode sein."
+        },
+        {
+          "do": "say",
+          "id": "laub.k1.kastanie",
+          "speaker": "laub",
+          "text": "Eine Kastanie neben die Wäscherin. Wenn sie nachsieht, gehen Sie hinter ihr vorbei.",
+          "requiresItem": "item.kastanie"
         }
       ],
       "sameEra": true
@@ -1238,7 +1245,12 @@
           "z": -870.3,
           "era": "1789",
           "chapter": "k1",
-          "yaw": 120
+          "yaw": 120,
+          "watch": {
+            "fov": 80,
+            "range": 13,
+            "who": "Liese"
+          }
         },
         {
           "do": "npc",
@@ -1491,6 +1503,9 @@
               },
               {
                 "stance": "stand"
+              },
+              {
+                "not": { "flag": "k1.rock.unwatched" }
               },
               {
                 "flag": "k1.rock.frei"

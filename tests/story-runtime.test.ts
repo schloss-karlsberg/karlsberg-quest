@@ -11,8 +11,9 @@ import { EventBus } from '../src/core/events';
 import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, type GameState } from '../src/core/state';
 import { STANCES } from '../src/player/stance';
-import { COAT_REACH, toWorld } from '../src/systems/bleiche/layout';
+import { COAT_REACH, LIESE, toWorld } from '../src/systems/bleiche/layout';
 import chronik from '../src/systems/chronik';
+import court from '../src/systems/court';
 import type { QuestProgress } from '../src/rpg/types';
 import { createProgressionSlice } from '../src/systems/progression/logic';
 import { SHIFT_DURATION, SHIFT_DURATION_REDUCED, SHIFT_MID, SHIFT_MID_REDUCED } from '../src/systems/fx/shift/timeline';
@@ -52,7 +53,7 @@ class Element {
   remove(): void {}
 }
 
-async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false } = {}) {
+async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false } = {}) {
   let pollHooks = noop;
   vi.stubGlobal('Node', Element);
   vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, body: new Element() });
@@ -95,7 +96,8 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     ]),
     camera: new PerspectiveCamera(55),
     renderer: { domElement: { height: 360 } },
-    world: { collider: { enabled: false }, applyLook: noop, heightAt: () => 0, forest: { invalidate: noop } },
+    world: { collider: { enabled: false }, applyLook: noop, heightAt: () => 0, heightfield: { slopeDeg: () => 0 }, surfaceAt: () => 'meadow', coverAt: () => 0, forest: { invalidate: noop } },
+    data: { footprints: { buildings: [] } },
     audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
     ui: {
       layer: () => new Element(),
@@ -106,7 +108,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     },
     input: { wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: () => false },
     settings: { state: { reducedMotion } },
-    loop: { manual: true },
+    loop: { manual: true, time: 0 },
     pause: { paused: false, reasons: new Set<string>() },
     systems: { get: (id: string) => (id === 'fx' && withFx) || (id === 'chronik' && withChronik) },
   } as unknown as GameContext;
@@ -117,6 +119,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   });
   if (withChronik) await chronik.init(ctx);
   await story.init(ctx);
+  if (withCourt) court.init(ctx);
   return {
     prompt, ctx, events, state, save, storage, era, player, confirm,
     dialogue() {
@@ -129,6 +132,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       if (withChronik) chronik.update(dt, ctx);
       story.update(dt);
       quests.update(dt);
+      if (withCourt) court.update(dt);
       if (withChronik) chronik.frame(dt, ctx);
       interactPressed = shiftPressed = false;
     },
@@ -232,6 +236,7 @@ describe('beat retirement in the story runtime', () => {
 afterEach(() => {
   chronik.dispose();
   quests.dispose();
+  court.dispose();
   story.dispose();
   vi.unstubAllGlobals();
 });
@@ -578,6 +583,73 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.flags['k1.rock.frei']).toBe(stance === 'stand' ? false : true);
   });
 
+  async function startBleiche() {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withChronik: true, withCourt: true });
+    quests.init(game.ctx);
+    game.player.teleport(LIESE.x - 5, LIESE.z - 5);
+    game.events.emit('game:start', { resumed: true });
+    game.dialogue();
+    game.tick();
+    return { game, liese: () => window.kq!.court!.watchers().find((w) => w.npc === 'liese')! };
+  }
+
+  it('lets an unseen chestnut lead Liese out, around and back', async () => {
+    const { game, liese } = await startBleiche();
+    const noise = { x: LIESE.x, z: LIESE.z - 6, loud: 0.7, by: 'kastanie' };
+    const phases: string[] = [];
+    game.events.on('court:distracted', ({ watcher, phase }) => { if (watcher === 'liese') phases.push(phase); });
+    game.events.emit('world:noise', noise);
+    game.tick();
+    expect(liese().distract).toBe('turn');
+    for (let i = 0; i < 700 && liese().distract !== 'post'; i++) game.tick();
+    expect(phases).toEqual(['turn', 'walk', 'look', 'back', 'post']);
+    expect(liese()).toMatchObject({ x: 1004.85, z: -870.3, yaw: 120 });
+    game.events.emit('world:noise', noise);
+    game.tick();
+    expect(liese().distract).toBe('glance');
+  });
+
+  it('lets the player cross the watch circle upright and take the coat behind distracted Liese', async () => {
+    const { game, liese } = await startBleiche();
+    game.events.emit('world:noise', { x: LIESE.x, z: LIESE.z + 6, loud: 0.7, by: 'kastanie' });
+    for (let i = 0; i < 80; i++) game.tick();
+    expect(liese().distract).toBe('walk');
+    game.player.teleport(...toWorld(0.3, 2.2));
+    const cover = { unseen: false };
+    game.events.emit('court:bleiche-cover', cover);
+    expect(cover.unseen).toBe(true);
+    game.tick();
+    game.tick();
+    expect(game.state.state.flags['k1.rock.frei']).toBe(true);
+    game.player.teleport(COAT_REACH.x, COAT_REACH.z);
+    game.tick(0.25);
+    expect(game.prompt).toHaveBeenCalledWith('E', 'Rock nehmen', 'chronik');
+    game.pressInteract();
+    game.tick();
+    expect(game.state.state.flags['disguise.coat']).toBe(true);
+  });
+
+  it.each(['witnessed', 'hit'])('counts a %s throw against the player at the Bleiche', async (kind) => {
+    const { game, liese } = await startBleiche();
+    if (kind === 'hit') {
+      game.events.emit('forage:impact', { x: LIESE.x, z: LIESE.z, y: 1, on: 'body', npc: 'liese' });
+    } else {
+      game.player.teleport(LIESE.x + 6, LIESE.z + 3);
+      game.events.emit('forage:throw', { x: LIESE.x + 6, z: LIESE.z + 3, y: 1, tx: LIESE.x, tz: LIESE.z - 6, ty: 0, left: 2 });
+    }
+    game.tick();
+    expect(liese()).toMatchObject({ stage: 'blick', tell: 'throw', distract: kind === 'hit' ? 'alert' : 'post' });
+    game.events.emit('world:noise', { x: LIESE.x, z: LIESE.z - 6, loud: 0.7, by: 'kastanie' });
+    game.tick();
+    expect(liese().distract).toBe(kind === 'hit' ? 'alert' : 'glance');
+    const cover = { unseen: false };
+    game.events.emit('court:bleiche-cover', cover);
+    expect(cover.unseen).toBe(false);
+  });
+
   it.each(['fresh', 'legacy save', 'caught save'])('shows and clears Liese’s warning in the quest tracker (%s)', async (mode) => {
     const initial = createInitialState();
     initial.era = '1789';
@@ -602,7 +674,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
 
     const frame = () => {
       game.tick();
-      quests.frame(0.1, game.ctx);
+      quests.frame(0.1);
     };
     frame();
     expect(tracker.textContent).toContain('Liese hat dich gesehen. Erst weg von der Bleiche');

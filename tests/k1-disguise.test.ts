@@ -147,7 +147,7 @@ describe('k1 disguise: the coat is findable, promptable and the sneak has stakes
       expect(actions.some((a) => a.do === 'objective' && a.id === 'k1.rock')).toBe(false);
     }
     const marks = k0b.on!.flatMap((r) => r.do).filter((a): a is Extract<Action, { do: 'objective' }> => a.do === 'objective' && a.id === 'k1.rock');
-    expect(marks.length).toBe(3);
+    expect(marks).toHaveLength(1);
     for (const m of marks) expect(m, m.text ?? '').toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
     const where = q('q.k1.kleider').objectives.find((o) => o.id === 'rock')!.where!;
     expect(where).toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
@@ -161,8 +161,8 @@ describe('k1 disguise: the coat is findable, promptable and the sneak has stakes
     const e = { found: [], flags: {}, skills: {}, scanMode: 0, lanternLit: false };
     expect(clueStatus(c, e)).toBe('hidden');
     expect(clueStatus(c, { ...e, flags: { 'k1.rock.frei': true } })).toBe('available');
-    // the beat frees it on entry and on every resume (flags repeat), so no save starts locked
-    expect(k0b.enter!.find((a) => a.do === 'flag')).toMatchObject({ set: { 'k1.rock.frei': true } });
+    // A fresh entry frees it. Continuing a save keeps the catch until the player retreats.
+    expect(k0b.enter).toContainEqual({ do: 'flag', set: { 'k1.rock.frei': true }, onResume: false });
   });
 
   it('her eyes are on the front of the green: the lines before her, not the way round behind line B', () => {
@@ -211,11 +211,11 @@ describe('k1 disguise: the coat is findable, promptable and the sneak has stakes
     // upright: she calls out, the coat is hers to watch, the objective says what to do
     const seen = at(zone.x, zone.z, 'stand');
     expect(seen.find((a) => a.do === 'say')).toMatchObject({ id: 'liese.k1.sieht', speaker: 'liese' });
-    expect(seen.find((a) => a.do === 'objective')).toMatchObject({ id: 'k1.rock', text: expect.stringContaining('Liese hat dich gesehen') });
-    expect(flags['k1.rock.frei']).toBeUndefined();
+    expect(seen.find((a) => a.do === 'objective')).toMatchObject({ id: 'k1.rock.caught', text: expect.stringContaining('Liese hat dich gesehen') });
+    expect(flags['k1.rock.frei']).toBe(false);
     // going round behind the line now does not help
     expect(at(COAT_REACH.x, COAT_REACH.z, 'crouch')).toEqual([]);
-    expect(flags['k1.rock.frei']).toBeUndefined();
+    expect(flags['k1.rock.frei']).toBe(false);
     // off the green: she turns back to the trail, the objective is the coat again
     const back = at(1035.7, -855.1, 'stand');
     expect(flags['k1.rock.frei']).toBe(true);

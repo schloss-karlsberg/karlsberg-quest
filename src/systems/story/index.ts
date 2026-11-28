@@ -784,6 +784,10 @@ class StoryRuntime {
 
   /** The text a say action would speak now, or null if it stays silent (said once, variants used up). */
   private sayText(a: Extract<Action, { do: 'say' }>): string | null {
+    if (a.requiresItem) {
+      const state = this.ctx.state.state;
+      if (!(state.systems.progression?.inventory[a.requiresItem] ?? state.inventory.items.includes(a.requiresItem))) return null;
+    }
     const id = a.id ?? a.line;
     if (a.variants?.length) {
       const n = this.slice.sayCount?.[a.id ?? ''] ?? 0;
@@ -1821,11 +1825,13 @@ class StoryRuntime {
   private env(): StoryEnv {
     const ctx = this.ctx;
     const s = ctx.state.state;
+    const cover = { unseen: false };
+    if (this.slice.beat === 'k1_0b') ctx.events.emit('court:bleiche-cover', cover);
     return {
       era: ctx.era.current,
       x: ctx.player.position.x,
       z: ctx.player.position.z,
-      flags: s.flags,
+      flags: cover.unseen ? { ...s.flags, 'k1.rock.unwatched': true } : s.flags,
       inventory: s.inventory,
       chronik: s.chronik,
       scan: ctx.world.scanMode,
