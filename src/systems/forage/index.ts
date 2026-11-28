@@ -32,6 +32,7 @@ import { CUT, plantCuts } from '../../world/vegetation/cuts';
 import { BRUSH_MAX } from '../../world/vegetation/groundcover';
 import { hash2 } from '../../world/vegetation/scatter';
 import { forageOnly, segmentHitsBody } from '../combat/rules';
+import { deferThrowForPhoto } from '../photo';
 import { iconFor } from '../progression/icons';
 import { cutSound, findSound, landSound, splashSound, swishSound, throwSound } from './audio';
 import { type ForageSlice, NUT, type Nut, THROW, type V3, arcPoints, clampAim, createForageSlice, createNut, deflectNut, mowCircle, normalizeForage, plantKey, rollDrop, solveThrow, stepNut } from './logic';
@@ -190,6 +191,10 @@ class Forage {
       ev.on('equip:change', ({ slot, item }) => {
         if (slot === 'weapon' && item) this.wantHint('cut');
       }),
+      ev.on('photo:open', () => {
+        this.holding = false;
+        this.buffered = 0;
+      }),
       ev.on('combat:arc', (a) => this.mow(a.x, a.z, a.yaw, a.reach, a.arcDeg, a.heavy)),
       ev.on('npc:conversation', ({ open }) => (this.talking = open)),
       ev.on('dialogue:active', ({ speaker }) => (this.speaking = speaker !== null)),
@@ -340,8 +345,12 @@ class Forage {
   }
 
   private throwNow(): boolean {
-    const { ctx } = this;
     if (this.cooldown > 0 || !this.allowed()) return false;
+    return this.commitThrow();
+  }
+
+  private commitThrow(): boolean {
+    const { ctx } = this;
     const receipt = { amount: 0 };
     ctx.events.emit('item:take', { item: NUT, count: 1, reason: 'throw', receipt });
     if (receipt.amount < 1) {
@@ -366,6 +375,13 @@ class Forage {
     return true;
   }
 
+  private throwFromInput(): void {
+    // Eligibility was checked at the forage slot. Only a successful phone open cancels this throw.
+    const input = this.ctx.input;
+    if (input.wasPressed('photo') && deferThrowForPhoto(input, () => this.commitThrow())) return;
+    this.commitThrow();
+  }
+
   private tickThrow(dt: number): void {
     const inp = this.ctx.input;
     this.cooldown = Math.max(0, this.cooldown - dt);
@@ -378,7 +394,7 @@ class Forage {
       if (!inp.isDown('throw')) {
         this.holding = false;
         if (this.cooldown > 0) this.buffered = THROW_BUFFER;
-        else this.throwNow();
+        else this.throwFromInput();
       }
       return;
     }
@@ -388,7 +404,7 @@ class Forage {
     if (!pressed) {
       if (this.buffered > 0 && this.cooldown <= 0) {
         this.buffered = 0;
-        this.throwNow();
+        this.throwFromInput();
       }
       return;
     }
@@ -399,7 +415,7 @@ class Forage {
     // a tap that was already let go throws at once; a hold aims until it is let go
     if (inp.isDown('throw')) this.holding = true;
     else if (this.cooldown > 0) this.buffered = THROW_BUFFER;
-    else this.throwNow();
+    else this.throwFromInput();
   }
 
   // ---- chestnuts in flight --------------------------------------------------------------------

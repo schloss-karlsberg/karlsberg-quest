@@ -3,7 +3,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import k2 from '../content/story/02-kapitel-2.story.json';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
-import type { GameSystem } from '../src/core/systems';
+import { sortByDeps, type GameSystem } from '../src/core/systems';
+import { t } from '../src/i18n';
 import { CameraRig, cameraHints } from '../src/player/camera';
 import { Input, type Action } from '../src/player/input';
 import type { Player } from '../src/player/player';
@@ -13,6 +14,8 @@ import { NUT, THROW } from '../src/systems/forage/logic';
 import { SYSTEM_LOADERS } from '../src/systems';
 import { CLOSE_S, OPEN_S } from '../src/systems/photo/raise';
 import photoSystem, { showViewfinder, type PhotoHooks } from '../src/systems/photo';
+import quelleSystem, { FLAG_CALL } from '../src/systems/quelle';
+import { toWorld, touchLocal, yawToWater } from '../src/systems/quelle/layout';
 import { DialoguePresenter } from '../src/systems/story/dialogue/presenter';
 import { speakerMeta } from '../src/systems/story/dialogue/speakers';
 import { StoryOverlays } from '../src/systems/story/overlays';
@@ -39,14 +42,16 @@ class TestElement extends EventTarget {
   getContext = () => null;
 }
 
-let phoneAndForage: GameSystem[];
+let fixedSystems: GameSystem[];
 beforeAll(async () => {
   const modules = await Promise.all(SYSTEM_LOADERS.map((load) => load()));
-  phoneAndForage = modules.map((m) => m.default).filter((s) => s.id === 'photo' || s.id === 'forage');
+  fixedSystems = sortByDeps(modules.map(({ default: sys }) => ({ sys })))
+    .map(({ sys }) => sys)
+    .filter((s) => s.id === 'photo' || s.id === 'forage' || s.id === 'quelle');
 });
 
 /** `player`: extra player fields (reducedMotion, flying, …). */
-function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 'cameraMode' | 'reducedMotion' | 'flying'>> = {}, era: 'today' | '1789' = 'today') {
+function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 'cameraMode' | 'reducedMotion' | 'flying'>> = {}, era: 'today' | '1789' = 'today', atSpring = false) {
   const root = new TestElement();
   const win = Object.assign(new EventTarget(), { kq: {} as { photo: PhotoHooks; forage: ForageHooks }, setTimeout: vi.fn(), clearTimeout: vi.fn() });
   vi.stubGlobal('window', win);
@@ -64,19 +69,20 @@ function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 
   const input = new Input(new TestElement() as unknown as HTMLElement);
   const modals = { count: 0 } as ModalManager;
   const camera = new PerspectiveCamera();
-  const world = { heightAt: () => 0, blocked: () => false, ceiling: (): number | null => null, surfaceAt: () => 'meadow', collider: { enabled: false }, forest: { trunksNear: vi.fn() }, nature: {} };
+  const world = { heightAt: () => 0, heightfield: { heightAt: () => 0 }, blocked: () => false, ceiling: (): number | null => null, surfaceAt: () => 'meadow', collider: { enabled: false }, forest: { trunksNear: vi.fn() }, nature: {} };
   const pl = { rig, get cameraMode() { return rig.mode; }, position: { x: 0, y: 0, z: 0 }, stance: 'stand', yaw: 0, frozen: false, reducedMotion: false, flying: false, ...player };
   const uiRoot = new TestElement();
   const state = { meta: { playSeconds: 0 }, flags: {}, systems: { progression: { inventory: { [NUT]: 1 } } } };
   const ctx = {
     events,
+    t,
     audio: { bus: () => null },
     tourCrowd: {},
     era: { current: era },
     player: pl,
     input,
     pause: { paused: false },
-    ui: { root: uiRoot, modals, cards: { hold: vi.fn() }, toast: vi.fn(), hud: { dock: vi.fn() } },
+    ui: { root: uiRoot, modals, cards: { hold: vi.fn() }, toast: vi.fn(), hud: { dock: vi.fn(), prompt: vi.fn(), blockPrompts: vi.fn() } },
     world,
     state: { subscribe: vi.fn(() => () => {}), state, mutable: state, slice: (_id: string, make: () => unknown) => make() },
     quality: { level: 'high', listeners: [] },
@@ -89,7 +95,9 @@ function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 
   /** One game tick with these actions pressed, using the production system order. */
   const tick = (...actions: Action[]) => {
     for (const a of actions) input.press(a, true);
-    for (const system of phoneAndForage) system.update!(1 / 60, ctx);
+    for (const system of fixedSystems) {
+      if (system.id !== 'quelle' || atSpring) system.update!(1 / 60, ctx);
+    }
     for (const a of actions) input.press(a, false);
     input.endStep();
   };
@@ -406,6 +414,71 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     tick();
     expect(photo.state().open).toBe(true);
     expect(win.kq.forage.state()).toMatchObject({ thrown: spent, nuts: 2 - spent, holding: false });
+  });
+
+  it('throws a ready F release before the spring scene freezes the player', () => {
+    const { ctx, pl, events, input, tick } = phoneHarness(walking, 'today', true);
+    const [u, w] = touchLocal('today');
+    const [x, z] = toWorld(u, w + 1);
+    Object.assign(pl.position, { x, z });
+    pl.yaw = yawToWater(x, z, 'today');
+    ctx.state.mutable.flags[FLAG_CALL] = true;
+    forageSystem.init(ctx);
+    const frozenAtThrow = vi.fn(() => pl.frozen);
+    events.on('item:take', ({ receipt }) => { if (receipt) receipt.amount = 1; });
+    events.on('forage:throw', frozenAtThrow);
+
+    try {
+      input.simulate('KeyF', true);
+      tick();
+      input.simulate('KeyF', false);
+      tick('listen');
+
+      expect(pl.frozen).toBe(true);
+      expect(frozenAtThrow).toHaveBeenCalledTimes(1);
+      expect(frozenAtThrow).toHaveReturnedWith(false);
+    } finally {
+      quelleSystem.dispose!();
+    }
+  });
+
+  it('keeps a fresh throw muted on the fixed-step phone-close tick', () => {
+    const { photo, events, input, tick, ctx } = phoneHarness(walking);
+    const thrown = vi.fn();
+    forageSystem.init(ctx);
+    events.on('item:take', ({ receipt }) => { if (receipt) receipt.amount = 1; });
+    events.on('forage:throw', thrown);
+    photo.open();
+    const tapThrow = () => {
+      input.press('throw', true);
+      input.press('throw', false);
+    };
+
+    tapThrow();
+    tick('photo');
+    expect(photo.state().phase).toBe('closing');
+    expect(thrown).not.toHaveBeenCalled();
+
+    tapThrow();
+    tick();
+    expect(thrown).toHaveBeenCalledTimes(1);
+    expect(photo.state().phase).toBe('closed');
+  });
+
+  it('commits a ready F release if N cannot open the phone', () => {
+    const { photo, events, input, tick, ctx } = phoneHarness(walking);
+    const thrown = vi.fn();
+    forageSystem.init(ctx);
+    events.on('item:take', ({ receipt }) => { if (receipt) receipt.amount = 1; });
+    events.on('forage:throw', thrown);
+
+    input.simulate('KeyF', true);
+    tick();
+    input.simulate('KeyF', false);
+    cameraHints.boss = 1;
+    tick('photo');
+    expect(photo.state().open).toBe(false);
+    expect(thrown).toHaveBeenCalledTimes(1);
   });
 
   it.each([false, true])('puts away an obstructed phone and restores the HUD (reduced motion %s)', (reducedMotion) => {

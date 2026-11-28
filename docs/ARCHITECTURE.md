@@ -2206,8 +2206,10 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   the upper-body `Interact` scrubbed from 0.04 (hand at the pocket) to 0.55 (arm held out, phone
   upright), and a phone made in code in the right hand's grip. `photo:open` / `photo:close` and
   the input mutes switch at the start. Opening cancels an in-progress throw pose and mutes the
-  throw action, so forage cancels a held aim. A chestnut thrown once gameplay input returns puts
-  the phone away immediately and takes over the arm. N skips an active move. The shutter skips
+  throw action, so forage cancels a held aim. A ready throw on the opening press waits for photo
+  input to resolve, and a successful open cancels the throw before it spends a chestnut. A chestnut
+  thrown once gameplay input returns puts the phone away immediately and takes over the arm.
+  N skips an active move. The shutter skips
   the raise and waits for both the open phase and successful lens placement before accepting a
   shot. The timeline advances before camera placement. The wheel zooms the shoulder again as the
   phone goes down, and the zoom and gallery bar is inert until the viewfinder is ready.

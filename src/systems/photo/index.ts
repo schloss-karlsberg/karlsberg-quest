@@ -28,7 +28,7 @@ import type { GameContext } from '../../core/context';
 import { ERA_INFO } from '../../core/era';
 import { defineSystem } from '../../core/systems';
 import { addStrings, t } from '../../i18n';
-import type { Action } from '../../player/input';
+import type { Action, Input } from '../../player/input';
 import { cameraHints } from '../../player/camera';
 import { phonePose, type PhonePose } from '../../player/pose';
 import { h } from '../../ui/dom';
@@ -252,6 +252,7 @@ class Photo {
   private white: string | null = null;
   private lastShot: ShotResult | null = null;
   private cooldown = 0;
+  private pendingThrow: (() => void) | null = null;
   private conversation = false;
   private inlineChoice = false;
   private storyDialogue = false;
@@ -511,6 +512,7 @@ class Photo {
       return false;
     }
     this.isOpen = true;
+    this.pendingThrow = null;
     this.cooldown = 0.25;
     this.steady.reset();
     const pl = this.ctx.player;
@@ -620,6 +622,18 @@ class Photo {
     if (this.isOpen && blocker !== 'menu') this.ctx.ui.toast(t(`photo.toast.${blocker}`));
     this.close(true);
     return true;
+  }
+
+  deferThrow(input: Input, commit: () => void): boolean {
+    if (input !== this.ctx.input || this.isOpen || this.raise.moving) return false;
+    this.pendingThrow = commit;
+    return true;
+  }
+
+  resolveThrow(): void {
+    const commit = this.pendingThrow;
+    this.pendingThrow = null;
+    commit?.();
   }
 
   update(dt: number): void {
@@ -884,6 +898,11 @@ class Photo {
 let photo: Photo | null = null;
 let hooks: PhotoHooks | null = null;
 
+/** A ready throw competing with an opening press waits for photo's fixed-step update. */
+export function deferThrowForPhoto(input: Input, commit: () => void): boolean {
+  return photo?.deferThrow(input, commit) ?? false;
+}
+
 export default defineSystem({
   id: 'photo',
   init(ctx) {
@@ -895,7 +914,11 @@ export default defineSystem({
   },
   update(dt) {
     if (hooks && window.kq && window.kq.photo !== hooks) window.kq.photo = hooks;
-    photo?.update(dt);
+    try {
+      photo?.update(dt);
+    } finally {
+      photo?.resolveThrow();
+    }
   },
   beforeCamera(dt) {
     photo?.beforeCamera(dt);
