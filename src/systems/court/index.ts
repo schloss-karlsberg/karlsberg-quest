@@ -251,7 +251,9 @@ class CourtRuntime {
 
   constructor(private readonly ctx: GameContext) {
     const ev = ctx.events;
+    this.cones.object.name = 'court-sight-fans';
     ctx.scene.add(this.cones.object);
+    ev.on('photo:open', () => (this.cones.object.visible = false));
     const rg = new RingGeometry(0.92, 1, 64);
     rg.rotateX(-Math.PI / 2);
     this.ringMesh = new Mesh(rg, new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.85, depthWrite: false }));
@@ -863,6 +865,8 @@ class CourtRuntime {
       this.coneList.push({ x: a.x, z: a.z, yaw: -(a.yaw * Math.PI) / 180, range: a.w.range, fov: (a.w.fov * Math.PI) / 180, level: r.level, rgb: fanColour(r.level) });
     }
     this.cones.update(this.coneList.length ? this.coneList : null, ctx.loop.time, dt, (x, z) => ctx.world.heightAt(x, z));
+    // The rig owns the lens through lowering too, after photo:close ends shutter input.
+    if (ctx.player.rig.photoMode) this.cones.object.visible = false;
     // the meter
     const show = !!this.eject || max > 0.01 || nearest < METER_NEAR;
     this.meterShown = show;

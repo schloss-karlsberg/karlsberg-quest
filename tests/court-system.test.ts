@@ -96,6 +96,27 @@ afterEach(() => {
 });
 
 describe('court runtime', () => {
+  it('hides sight fans as soon as the phone opens and keeps them hidden until the rig releases the lens', () => {
+    const s = setup();
+    s.setNpc('gardist', 1222, IN_COURT.z);
+    s.activate();
+    s.player.teleport(1100, IN_COURT.z);
+    const fans = s.ctx.scene.getObjectByName('court-sight-fans')!;
+    court.frame(0.1);
+    expect(fans.visible).toBe(true);
+    s.player.rig.setPhoto(true);
+    s.events.emit('photo:open', {});
+    expect(fans.visible).toBe(false);
+    court.frame(0.1);
+    expect(fans.visible).toBe(false);
+    s.events.emit('photo:close', {});
+    court.frame(0.1);
+    expect(fans.visible).toBe(false);
+    s.player.rig.setPhoto(false);
+    court.frame(0.1);
+    expect(fans.visible).toBe(true);
+  });
+
   it('offers the inspection to the player, requires a continuous hold and opens the gate once', () => {
     const s = setup();
     s.setNpc(INSPECTOR, GATE.x, GATE.z, true);
