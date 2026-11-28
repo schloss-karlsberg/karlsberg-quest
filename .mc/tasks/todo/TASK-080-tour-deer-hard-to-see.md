@@ -4,7 +4,7 @@ aliases:
 - TASK-080
 title: 'Tour deer are hard to see from the sneak path'
 slug: tour-deer-hard-to-see
-status: todo
+status: in-progress
 priority: 3
 owner: ''
 projects: []
@@ -19,7 +19,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
 ---
 
 # Tour deer are hard to see from the sneak path
@@ -46,3 +46,106 @@ this is staging, not a render bug.
       player arrives, a short look-at in the t10 cinematic, or slightly warmer coat contrast).
 - [ ] The photo at 1× from about 12 m still earns at least two stars.
 - [ ] Winter coat and roe-deer look stay as designed (grey, no spots).
+
+## Plan
+_Status: approved 2026-11-28_
+
+**Approach:** Measured on `main` a1eba058 with the real GPU, on medium and high. Standing, ferns and grass in the line of sight hide under 3 % of the deer's pixels from 25, 20, 14 and 11 m. Four things do hide the pair:
+1. After the `reh` shot the view goes back to wherever the player looked before. Coming along the route, the deer are then off screen: 0 deer pixels in the player's own view at the stop.
+2. Grazing with the head down, the grey bodies read as rocks in the haze.
+3. At the stop the waymark's distance pill („36 m“) sits right on top of them.
+4. Through the viewfinder at 1× from 12 m, crouched, the fawn stands beside a grey, mossy boulder, and a fern stands at the doe's chest. That is the playtest's „two grey rocks among the ferns“. The judge still gives 3 stars („perfekt“), because it checks only size and line of sight.
+
+The fix has five parts:
+- The shot hands the view back facing the doe, through a generic `face` option for cinematics.
+- While grazing, the deer lift their heads now and then, as roe deer do. This is visual only: the notice meter and the sneak rules stay.
+- The roe's white field marks (rump patch, throat patch) get their winter size. Coat grey, no spots.
+- The deer's spot is kept free of rocks, ferns, logs and stumps in today (the props only; the grass stays).
+- The waymark of an animal objective floats clear of the animal.
+
+The deer's spot, the shot's camera and the photo targets stay as they are.
+
+**Files to touch:**
+- `src/systems/cinematic/types.ts`, `src/systems/cinematic/index.ts`: `CinematicPlay.face` (a target). When the shot ends, played out or skipped, the player's yaw and pitch point at it.
+- `content/cinematics/reh.json`: `"face": "animal:ricke"`.
+- `src/systems/animals/deer.ts`: the vigilance glance while grazing (pure, deterministic, seeded per deer; the fawn mirrors the doe).
+- `src/systems/fauna/specs.ts`: `roe()`, a larger rump patch and throat patch.
+- `content/routes/p-fuehrung.json`, `src/systems/walk/types.ts`, `src/systems/walk/index.ts`: a route stop may name spots kept free of props (`clear: [x, z, r][]`), like its group slots. The `reh` stop clears the deer's spot.
+- `src/ui/waymark.ts`, `src/systems/quests/index.ts`: `WaymarkSpec.lift` (m), set for a story objective that tracks an animal.
+- Tests:
+  - `tests/cinematic-system.test.ts`;
+  - `tests/animals-deer.test.ts`;
+  - `tests/fauna.test.ts`;
+  - the walk system's test for the stop clearings;
+  - `tests/quests-tracker.test.ts` (or the waymark's own test);
+  - `e2e/animals.spec.ts`.
+- Docs:
+  - `docs/design/tour/systems.md` §2 (`face`);
+  - `docs/ARCHITECTURE.md`;
+  - `docs/design/tour/slice-v0.md` (the t9–t10 row);
+  - `docs/design/tour/sources.md` (the source for the winter field marks);
+  - `docs/ACTION-RPG.md` §14;
+  - `docs/PRD.md` changelog.
+
+**Steps:**
+- [ ] 1. Cinematic `face`:
+  - When the shot ends, the player's yaw and pitch point at the target. The pitch is clamped to the rig's range.
+  - The existing 0.4 s hand-back eases onto that view; reduced motion cuts to it.
+  - A missing target keeps today's behaviour.
+  - `reh.json` faces `animal:ricke`.
+  - Tests: played out, skipped, reduced motion, an unknown target.
+- [ ] 2. Vigilance glance in `deer.ts`:
+  - While grazing with the player within about 45 m, a deer lifts its head for about 2 s, every 7 to 11 s. The pose is the calm `idle` clip, and the deer keeps its heading.
+  - The first glance comes when the player first comes within range (the group arriving above).
+  - Visual only: the meter, the states and the `animal:alert` event are unchanged.
+  - Tests: the cycle, the same result from the same seed, the meter untouched, the fawn mirroring the doe, no glance in other states.
+- [ ] 3. Field marks:
+  - In `roe()`, the white rump patch and the throat patch get their winter size. The coat stays grey, with no spots.
+  - Check a source first and note it in `docs/design/tour/sources.md`.
+  - `tests/fauna.test.ts` paint test.
+- [ ] 4. The deer's spot in the open:
+  - A route stop's `clear` spots are kept free of scattered props in today, at boot, the same way as the stop slots.
+  - The `reh` stop clears about 5 m round 698/−773: no boulder or fern next to the pair. The grass stays.
+  - Test: the props system gets the clearing from the route.
+- [ ] 5. Waymark lift:
+  - `WaymarkSpec.lift` (m, default 0).
+  - The quests system sets about 1.5 m when the story objective has `animal`, so the distance pill clears the deer at 36 m.
+  - Test that the mark of an animal objective floats higher and other marks don't move.
+- [ ] 6. e2e, `e2e/animals.spec.ts` (d):
+  - After the `reh` shot (skipped, and played out), both deer cover a measurable share of the player's own view, from the stop and from 23 m back.
+  - A photo at 1× from about 12 m, crouched, earns at least two stars.
+  - Run `e2e/animals.spec.ts`, `e2e/tour-slice.spec.ts` and `e2e/photo.spec.ts` with `--workers=1`.
+- [ ] 7. After screenshots with the real GPU. The same views as before:
+  - the stop right after the shot;
+  - 20 m and 14 m on the sneak line;
+  - the viewfinder at 1× from 12 m.
+- [ ] 8. Docs: the files listed above.
+- [ ] 9. Gates: `pnpm typecheck`, `pnpm test`, `pnpm validate`, `pnpm build`.
+
+**Test plan:**
+- Unit tests as in steps 1 to 5. e2e as in step 6.
+- Manual check:
+  1. `pnpm dev`, then open `http://localhost:5280/?debug&nosave&fresh&notitle` and run `kq.story.goto('tour','t9')`.
+  2. Follow Gerold to the stop. When the shot ends (or after X), your own view faces Ricke and Kitz below.
+  3. They lift their heads now and then. No rock or fern stands next to them. The „36 m“ pill floats above them, not on them.
+  4. Sneak down crouched and take a photo at 1× from about 12 m: two or three stars.
+- Screenshot views (before taken now, real GPU, 1280 × 720, `test-results/contribute/TASK-080/`):
+  - `before-handback.png`: the player's view right after the shot, arriving facing along the route;
+  - `before-stop-3p.png` / `before-20-3p.png` / `before-14-3p.png`: the sneak line, facing the deer;
+  - `before-12-1x.png`: the 1× viewfinder at 12 m, crouched. The judge's verdict there: 3 stars for both.
+
+**Risks:**
+- Facing the deer moves the player's view without input. It happens only at the end of a shot that already took the camera, with the usual ease.
+- The glance could read as the alert tell („hebt die Ricke den Kopf: geduckt stillhalten“). It uses the calm idle pose, not the alert one. Holding still then costs nothing, because the meter only rises on movement.
+- `tests/animals-deer.test.ts` may expect `clip: 'graze'` throughout the grazing state, and needs the glance there.
+- The waymark lift only applies to objectives with `animal`, so other marks do not move.
+- The clearing is a fixed spot. If the deer flee and settle elsewhere, that spot is not cleared. That is fine: the photo happens at the spot.
+- Out of scope: the judge's 3 stars for a subject that barely shows (contrast is not part of the judgement). A possible follow-up.
+
+**Open questions:**
+- Is the 45 m glance range right, or should the deer only glance while someone watches (photo mode or the shot)? Plan: always within 45 m, because it is the cheapest way to look alive.
+
+## Progress
+
+- Branch: `fix/task-080-tour-deer-visible`
+- 2026-11-28: plan approved. Before screenshots (real GPU, 1280 × 720) in `test-results/contribute/TASK-080/`: `before-handback`, `before-stop-3p`, `before-25-3p`, `before-20-3p`, `before-14-3p`, `before-12-1x` (judge: 3 stars for both); scripts `deer-shots.mjs`, `handback.mjs`, `occlusion.mjs`, `viewfinder.mjs`.
