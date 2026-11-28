@@ -286,20 +286,42 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(phonePose).toEqual({ raise: 1, inHand: true });
   });
 
-  it('N or the shutter during the move skips to camera mode; the shutter takes no picture then', () => {
-    const a = phoneHarness(walking);
-    a.tick('photo');
-    a.frames(0.2);
-    a.tick('photo');
-    expect(a.rig.photoGlide).toBe(1);
-    expect(a.photo.state().open).toBe(true);
-    photoSystem.dispose();
-    const b = phoneHarness(walking);
-    b.tick('photo');
-    b.frames(0.2);
-    b.tick('attack');
-    expect(b.rig.photoGlide).toBe(1);
-    expect(b.photo.state().lastShot).toBeNull();
+  it.each(['keyboard', 'touch', 'keyboard with view switch'] as const)('%s reverses opening and skips lowering', (control) => {
+    const { photo, rig, tick, frames, win } = phoneHarness(walking);
+    const toggle = () => {
+      if (control === 'touch') {
+        tick('photo');
+      } else {
+        for (const type of ['keydown', 'keyup']) win.dispatchEvent(Object.assign(new Event(type), { code: 'KeyN' }));
+        tick();
+      }
+    };
+    toggle();
+    frames(0.5);
+    const glide = rig.photoGlide;
+    expect(glide).toBeGreaterThan(0);
+    expect(glide).toBeLessThan(1);
+    toggle();
+    expect(photo.state()).toMatchObject({ open: false, phase: 'closing' });
+    expect(rig.photoGlide).toBe(glide);
+    frames(0.05);
+    expect(rig.photoGlide).toBeLessThan(glide);
+
+    if (control === 'keyboard with view switch') rig.mode = 'first';
+    toggle();
+    expect(photo.state()).toMatchObject({ open: false, phase: 'closed', pose: { raise: 0, inHand: false } });
+    expect(rig.photoMode).toBe(false);
+    tick();
+    expect(photo.state().phase).toBe('closed');
+  });
+
+  it('the shutter during the move skips to camera mode without taking a picture', () => {
+    const { photo, rig, tick, frames } = phoneHarness(walking);
+    tick('photo');
+    frames(0.2);
+    tick('attack');
+    expect(rig.photoGlide).toBe(1);
+    expect(photo.state().lastShot).toBeNull();
   });
 
   it('does not judge a skipped raise until the rig has placed the phone lens', () => {
@@ -347,6 +369,20 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(photo.state().phase).toBe('closed');
     expect(rig.photoMode).toBe(false);
     expect(phonePose.inHand).toBe(false);
+  });
+
+  it.each([false, true])('restores the raised pose on each third-person switch with the lens already open (reduced motion %s)', (reducedMotion) => {
+    const { photo, rig, tick, frames } = phoneHarness({ cameraMode: 'first', reducedMotion });
+    tick('photo');
+    frames(OPEN_S);
+    expect(photo.state()).toMatchObject({ phase: 'open', pose: { raise: 0, inHand: false } });
+    for (const mode of ['third', 'first', 'third'] as const) {
+      rig.mode = mode;
+      frames(1 / 60);
+      expect(photo.state()).toMatchObject({ phase: 'open', pose: { raise: mode === 'third' ? 1 : 0, inHand: mode === 'third' } });
+      expect(rig.photoLensPlaced).toBe(true);
+      expect(rig.photoGlide).toBe(1);
+    }
   });
 
   it('cancels a held F aim when the phone opens and does not throw on physical release', () => {
@@ -632,7 +668,7 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(photo.state().phase).toBe('open');
     expect(rig.photoGlide).toBe(1);
     expect(rig.photoLensPlaced).toBe(true);
-    expect(phonePose.inHand).toBe(false);
+    expect(phonePose).toEqual({ raise: 1, inHand: true });
   });
 
   it.each(['opening', 'closing'] as const)('cuts when reduced motion is enabled during %s', (phase) => {
@@ -649,16 +685,16 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     frames(1 / 60);
     expect(photo.state().phase).toBe(phase === 'opening' ? 'open' : 'closed');
     expect(rig.photoLensPlaced).toBe(phase === 'opening');
-    expect(phonePose.inHand).toBe(false);
+    expect(phonePose.inHand).toBe(phase === 'opening');
   });
 
-  it('reduced motion and first person cut straight to the lens, with no phone in hand', () => {
-    for (const player of [{ ...walking, reducedMotion: true }, { ...walking, cameraMode: 'first' as const }]) {
+  it('reduced motion and first person cut straight to the lens with a static pose in third person', () => {
+    for (const player of [{ ...walking, reducedMotion: true, cameraMode: 'third' as const }, { ...walking, cameraMode: 'first' as const }]) {
       const { rig, tick } = phoneHarness(player);
       tick('photo');
       expect(rig.photoMode).toBe(true);
       expect(rig.photoGlide).toBe(1);
-      expect(phonePose.inHand).toBe(false);
+      expect(phonePose.inHand).toBe(player.cameraMode === 'third');
       photoSystem.dispose();
     }
   });

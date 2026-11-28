@@ -165,7 +165,7 @@ test.describe('photo mode', () => {
     expect(errors).toEqual([]);
   });
 
-  test('N takes the phone out of the pocket: hand, glide, viewfinder; N skips; an era change mid-move snaps shut (TASK-005)', async ({ page }) => {
+  test('N raises, reverses and pockets the phone, and the pose follows F5 (TASK-005, TASK-103)', async ({ page }) => {
     const errors = trackErrors(page);
     // frame time only through kq.step: one 1/60 s frame per tick, so the move is the same on any machine
     await bootManual(page);
@@ -198,6 +198,27 @@ test.describe('photo mode', () => {
     await ticks(page, 1);
     expect(await look(page)).toMatchObject({ phase: 'closed', lens: false, phone: false });
     await expect(page.getByTestId('photo')).toBeHidden();
+    // Open from first person, then switch back with the lens still placed.
+    await page.keyboard.press('F5');
+    await ticks(page, 1);
+    await page.keyboard.press('KeyN');
+    await ticks(page, 12);
+    expect(await look(page)).toMatchObject({ phase: 'open', glide: 1, lens: true, phone: false });
+    await page.keyboard.press('F5');
+    await ticks(page, 1);
+    expect(await look(page)).toMatchObject({ phase: 'open', glide: 1, lens: true, phone: true, upper: 'phone' });
+    await page.keyboard.press('KeyN');
+    await ticks(page, 12);
+    // N reverses a partial raise, then another N finishes lowering.
+    await page.keyboard.press('KeyN');
+    await ticks(page, 25);
+    expect(await look(page)).toMatchObject({ phase: 'opening', phone: true });
+    await page.keyboard.press('KeyN');
+    await ticks(page, 1);
+    expect(await look(page)).toMatchObject({ phase: 'closing' });
+    await page.keyboard.press('KeyN');
+    await ticks(page, 1);
+    expect(await look(page)).toMatchObject({ phase: 'closed', lens: false, phone: false });
     // the shutter while it comes up: camera mode at once, no picture
     await page.keyboard.press('KeyN');
     await ticks(page, 6);
@@ -225,7 +246,7 @@ test.describe('photo mode', () => {
     expect(errors).toEqual([]);
   });
 
-  test('reduced motion: N cuts straight to camera mode, no glide and no phone in hand (TASK-005)', async ({ page }) => {
+  test('reduced motion: N cuts straight to camera mode and a static pose (TASK-005)', async ({ page }) => {
     const errors = trackErrors(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await bootManual(page);
@@ -234,7 +255,7 @@ test.describe('photo mode', () => {
     await ticks(page, 30);
     await page.keyboard.press('KeyN');
     await ticks(page, 1);
-    expect(await look(page)).toMatchObject({ glide: 1, lens: true, phone: false, visible: false });
+    expect(await look(page)).toMatchObject({ glide: 1, lens: true, phone: true, visible: false });
     await ticks(page, 12);
     expect((await look(page)).phase).toBe('open');
     expect(errors).toEqual([]);

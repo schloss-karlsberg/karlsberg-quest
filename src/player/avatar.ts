@@ -819,7 +819,10 @@ export class Avatar {
     this.debug.visible = show;
     if (show && !this.wasShown) this.facing = pl.yaw;
     this.wasShown = show;
-    if (!show) {
+    // The phone lens hides the body, but a third-person avatar still holds the phone.
+    if (!show && (f.hidden || !pl.thirdPerson || phonePose.raise === 0)) {
+      this.phone.visible = this.debug.phone = false;
+      if (this.debug.upper === 'phone') this.debug.upper = '';
       lanternPose.anchor = null;
       this.trail.clear();
       this.resetMotion();
@@ -1049,6 +1052,12 @@ export class Avatar {
     // ---- the phone in hand (TASK-005): never with the staff in the same hand
     this.phone.visible = phonePose.inHand && this.staff?.parent !== this.staffHand;
     this.debug.phone = this.phone.visible;
+    if (!show) {
+      lanternPose.anchor = null;
+      this.trail.clear();
+      this.resetMotion();
+      return;
+    }
     // swing trail: the shoe end of the staff in world space
     if (this.staff?.parent === this.staffHand) {
       const active = (!!A.swing && A.swing.t / A.swing.dur > 0.1 && A.swing.t / A.swing.dur < 0.7) || (!!A.skill && A.skill.t / A.skill.dur < 0.9);
