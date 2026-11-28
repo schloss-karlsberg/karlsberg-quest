@@ -716,7 +716,10 @@ class StoryRuntime {
     ctx.events.emit('story:chapter', { id: f.chapter, ...(resume ? { resume: true as const } : {}), ...(replay ? { replay } : {}) });
     if (resume) {
       const beat = this.engine.beat();
-      if (beat && ((f.chapter === 'tour' && beat.id === 't18') || (f.chapter === 'k1' && beat.id === 'k1_0'))) {
+      const saved = ctx.state.state;
+      const ownsCoat = saved.flags['disguise.coat'] === true || saved.inventory.clues.includes('clue.k1.rock');
+      if (saved.era === '1789' && !ownsCoat && beat &&
+        ((f.chapter === 'tour' && beat.id === 't18') || (f.chapter === 'k1' && beat.id === 'k1_0'))) {
         // Queued lines count as said in saves. Before the coat beat, replay the entire brief.
         const brief = new Set(sayLineIds(beat));
         this.slice.said = this.slice.said.filter((id) => !brief.has(id));

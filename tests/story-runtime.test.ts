@@ -615,6 +615,27 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.flags['disguise.coat']).toBe(true);
   });
 
+  it.each([
+    ['tour', 't18', 'today', false, false],
+    ['k1', 'k1_0', 'today', false, false],
+    ['tour', 't18', '1789', false, true],
+    ['k1', 'k1_0', '1789', true, false],
+  ] as const)('keeps the arrival brief said on Continue at %s/%s in %s (coat: %s, clue: %s)', async (chapter, beat, era, coat, clue) => {
+    const initial = createInitialState();
+    const brief = ['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche', 'laub.k1.kastanie'];
+    initial.era = era;
+    initial.flags['disguise.coat'] = coat;
+    if (clue) initial.inventory.clues.push('clue.k1.rock');
+    initial.systems.story = { ...createStorySlice(), active: true, chapter, beat, said: [...brief] };
+    const game = await boot(initial, { reducedMotion: true });
+    const hooks = game.dialogue();
+    game.events.emit('game:start', { resumed: true });
+    expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(brief));
+    expect(game.storyLayer.byTestId('story-card')).toBeUndefined();
+    for (let i = 0; i < 25; i++) game.tick(0.25);
+    expect(hooks.shown().filter((id) => brief.includes(id))).toEqual([]);
+  });
+
   it.each(['directions', 'chapter card'])('restarts the arrival presentation after a save during the %s', async (during) => {
     const brief = ['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche', 'laub.k1.kastanie'];
     const initial = createInitialState();
