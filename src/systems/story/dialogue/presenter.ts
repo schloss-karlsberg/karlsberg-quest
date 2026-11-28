@@ -19,6 +19,7 @@ import type { ClipProvider } from './voiceClips';
 export { LORE_TTL, LOW_TTL, MAX_QUEUE, NORMAL_TTL, STALE_GRACE } from './queue';
 
 export interface DialogueItem extends QueuedLine {
+  interrupt?: boolean;
   id?: string;
   speaker: string;
   text: string;
@@ -83,6 +84,7 @@ export interface PresenterOptions {
 }
 
 const CHARS_PER_S = 42;
+const MIN_READ_S = 2.2;
 /** The breath a mid-line „…“ takes (s). */
 const PAUSE_S = 0.6;
 
@@ -94,7 +96,7 @@ export function substituteName(text: string, name: string, year: number | null =
 /** Seconds a fully typed line stays (reading time). */
 export function holdSeconds(text: string, ms?: number): number {
   if (ms !== undefined) return ms / 1000;
-  return Math.min(9, Math.max(2.2, 1.4 + text.length * 0.045));
+  return Math.min(9, Math.max(MIN_READ_S, 1.4 + text.length * 0.045));
 }
 
 export class DialoguePresenter {
@@ -188,7 +190,11 @@ export class DialoguePresenter {
     if (this.o.clips) this.o.clips.preload([{ id: item.id, text: [item.text, substituteName(item.text, this.o.name())], speaker: this.o.meta(item.speaker).id }]);
     if (this.suspended) return;
     if (interrupt) this.next(interrupt);
-    else if (!this.cur || (canInterrupt && this.queue.urgent)) this.next();
+    else if (!this.cur) this.next();
+    else if (canInterrupt && this.queue.urgent) {
+      const waiting = this.queue.take(this.o.held, (line) => line.priority === 'now');
+      if (waiting) this.next(waiting);
+    }
   }
 
   /** A beat began: waiting lines of other beats retire (./queue.ts). */
@@ -242,7 +248,12 @@ export class DialoguePresenter {
 
   /** The viewfinder hides the presenter. Freeze the current line and leave new lines queued. */
   setSuspended(suspended: boolean): void {
+    const wasSuspended = this.suspended;
     this.suspended = suspended;
+    if (wasSuspended && !suspended && this.cur && this.cur.item.priority !== 'now') {
+      const interrupt = this.queue.take(this.o.held, (line) => line.priority === 'now' && line.interrupt === true);
+      if (interrupt) this.next(interrupt);
+    }
     this.syncClip();
   }
 
@@ -265,13 +276,21 @@ export class DialoguePresenter {
     }
   }
 
+  /** An explicit item preempts the current line. Otherwise it has finished or the card is idle. */
   private next(interrupt?: DialogueItem): void {
-    this.stopClip();
     const item = interrupt ?? this.queue.take(this.o.held);
-    const previous = this.cur?.item;
-    if (item?.priority === 'now' && previous?.priority !== 'now' && previous?.group !== undefined) {
-      this.interruptedGroups.add(previous.group);
+    const previous = this.cur;
+    if (item?.priority === 'now' && previous && previous.item.priority !== 'now') {
+      if (previous.item.group !== undefined) this.interruptedGroups.add(previous.item.group);
+      if (interrupt?.interrupt) {
+        // Check before stopping the clip so only a naturally ended recording counts as delivered.
+        const delivered = previous.clip
+          ? previous.clip.state === 'ended'
+          : previous.typed === previous.text.length && previous.shownFor >= MIN_READ_S;
+        if (!delivered) this.queue.resume(previous.item);
+      }
     }
+    this.stopClip();
     if (item?.group !== undefined) this.interruptedGroups.delete(item.group);
     if (item?.priority !== 'now') {
       for (const group of this.interruptedGroups) {

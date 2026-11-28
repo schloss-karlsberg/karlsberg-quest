@@ -47,7 +47,7 @@ declare module '../../core/state' {
 declare module '../../core/events' {
   interface GameEvents {
     /** A chestnut left the hand towards t; `left` are still in the pack. */
-    'forage:throw': { x: number; y: number; z: number; tx: number; ty: number; tz: number; left: number };
+    'forage:throw': { x: number; y: number; z: number; tx: number; ty: number; tz: number; left: number; throwId?: number };
     /** A thrown chestnut struck something (its first impact). */
     'forage:impact': { x: number; y: number; z: number; on: 'ground' | 'water' | 'enemy' | 'body' | 'wood' | 'wall'; /** The placed person it struck ('body'). */ npc?: string };
     /** The staff cut plants in a circle: how many, and how many chestnuts lay under them. */
@@ -116,6 +116,7 @@ class Forage {
   private hintWait = 0;
   private cutHintPending = false;
   private throwHintUntil = 0;
+  private throwHintTouch = false;
   private refusedAt = -99;
   // Niedrig stand-ins
   private readonly brush = new Float32Array(BRUSH_MAX * 6);
@@ -223,6 +224,7 @@ class Forage {
     const input = this.ctx.input;
     const key = actionLabel(input, 'throw');
     this.chipKey.textContent = key;
+    this.throwHintTouch = input.touchMode;
     if (!this.throwHint.hidden) this.throwHint.textContent = input.touchMode ? t('forage.hint.throw.touch') : t('forage.hint.throw', { key });
   }
 
@@ -290,22 +292,12 @@ class Forage {
   }
 
   /** Where a throw from `from` lands: the target's body, else where the view meets the ground. */
-  private aimAt(from: V3): V3 {
+  private aimAt(from: V3): V3 & { watcher?: true } {
     const { ctx } = this;
     const w = ctx.world;
     const cam = ctx.camera;
     const dir = cam.getWorldDirection(this.dir);
     const o = cam.position;
-    const q = { receipt: { found: false, x: 0, y: 0, z: 0 } };
-    ctx.events.emit('combat:aim', q);
-    if (q.receipt.found) {
-      const dx = q.receipt.x - from.x;
-      const dz = q.receipt.z - from.z;
-      const d = Math.hypot(dx, dz);
-      const hl = Math.hypot(dir.x, dir.z) || 1;
-      // in front of the view (±45°) and in range: go for it
-      if (d <= THROW.range && d > 0.5 && (dx * dir.x + dz * dir.z) / (d * hl) > 0.7) return { x: q.receipt.x, y: q.receipt.y, z: q.receipt.z };
-    }
     // march the view ray, starting level with the player (the ground between the lens and the
     // character is not the aim)
     const t0 = Math.max(0, (from.x - o.x) * dir.x + (from.y - o.y) * dir.y + (from.z - o.z) * dir.z);
@@ -329,8 +321,8 @@ class Forage {
       }
       prev = s;
     }
-    // Only a crosshair ray that intersects a body can aim a throw at its height. The
-    // projectile still has to reach it through the same scenery and moving bodies as any throw.
+    // Aim and flight query the same NPC bodies through world:pelt. A crosshair hit on a
+    // drawn watcher can take priority over combat assist, and scenery can still stop the throw.
     const aim: GameEvents['world:pelt'] = {
       aim: true,
       ax: o.x + dir.x * t0, ay: o.y + dir.y * t0, az: o.z + dir.z * t0,
@@ -338,12 +330,28 @@ class Forage {
       receipt: { hit: false },
     };
     ctx.events.emit('world:pelt', aim);
+    let body: V3 | null = null;
     if (aim.receipt.hit && aim.receipt.at !== undefined) {
       const at = t0 + aim.receipt.at * (rayEnd - t0);
       const target = { x: o.x + dir.x * at, y: o.y + dir.y * at, z: o.z + dir.z * at };
       const d = Math.hypot(target.x - from.x, target.z - from.z);
-      if (d >= THROW.minRange && d <= THROW.range) return target;
+      if (d >= THROW.minRange && d <= THROW.range) {
+        // An explicit aim at a watcher takes precedence over an assisted combat target.
+        if (aim.receipt.watcher) return { ...target, watcher: true };
+        body = target;
+      }
     }
+    const q = { receipt: { found: false, x: 0, y: 0, z: 0 } };
+    ctx.events.emit('combat:aim', q);
+    if (q.receipt.found) {
+      const dx = q.receipt.x - from.x;
+      const dz = q.receipt.z - from.z;
+      const d = Math.hypot(dx, dz);
+      const hl = Math.hypot(dir.x, dir.z) || 1;
+      // in front of the view (±45°) and in range: go for it
+      if (d <= THROW.range && d > 0.5 && (dx * dir.x + dz * dir.z) / (d * hl) > 0.7) return { x: q.receipt.x, y: q.receipt.y, z: q.receipt.z };
+    }
+    if (body) return body;
     if (!hit) {
       // into the sky: as far as it goes, along the view
       let hx = dir.x;
@@ -391,12 +399,12 @@ class Forage {
     if (live.length >= 4) live[0]!.alive = false;
     let slot = this.nuts.findIndex((n) => !n.alive);
     if (slot < 0) slot = this.nuts.length;
-    this.nuts[slot] = createNut(from, v);
+    const throwId = ++this.slice.thrown;
+    this.nuts[slot] = { ...createNut(from, v), throwId };
     this.cooldown = THROW.cooldown;
-    this.slice.thrown++;
     this.syncCount();
     throwSound(ctx.audio);
-    ctx.events.emit('forage:throw', { x: from.x, y: from.y, z: from.z, tx: to.x, ty: to.y, tz: to.z, left: this.count });
+    ctx.events.emit('forage:throw', { x: from.x, y: from.y, z: from.z, tx: to.x, ty: to.y, tz: to.z, left: this.count, throwId });
     return true;
   }
 
@@ -471,7 +479,7 @@ class Forage {
     ctx.events.emit('forage:impact', { x: n.x, y: n.y, z: n.z, on, ...(npc ? { npc } : {}) });
     // a chestnut on a coat is a dull thud, one in the water a plop: both carry less far
     const loud = on === 'body' ? THROW.loud * 0.5 : on === 'water' ? THROW.loud * 0.7 : THROW.loud;
-    ctx.events.emit('world:noise', { x: n.x, z: n.z, loud, by: 'kastanie' });
+    ctx.events.emit('world:noise', { x: n.x, z: n.z, loud, by: 'kastanie', throwId: n.throwId });
   }
 
   /** Something upright on the way from a to the chestnut's new place? It turns back and is spent. */
@@ -668,6 +676,8 @@ class Forage {
 
   frame(): void {
     const { ctx } = this;
+    // Auto touch mode can activate on the first touch without a settings or inventory change.
+    if (!this.throwHint.hidden && this.throwHintTouch !== ctx.input.touchMode) this.syncKey();
     const reduced = ctx.settings.state.reducedMotion;
     this.visuals.setNuts(this.nuts, reduced);
     if (this.holding && this.allowed() && this.inPack() > 0) {
@@ -675,7 +685,7 @@ class Forage {
       const to = this.aimAt(from);
       const v = solveThrow(from, to);
       arcPoints(from, v, v.t, ARC_N, this.arc);
-      this.visuals.aim(this.arc, ARC_N, to, ctx.loop.time, reduced);
+      this.visuals.aim(this.arc, ARC_N, to, ctx.loop.time, reduced, to.watcher ? ctx.camera.quaternion : undefined);
     } else this.visuals.aim(null, 0, null, 0, reduced);
   }
 

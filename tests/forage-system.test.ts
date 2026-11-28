@@ -1,17 +1,22 @@
-import { Group, PerspectiveCamera, Scene, Vector3 } from 'three';
+import chapter from '../content/story/01-kapitel-1.story.json';
+import { loadPalaceData } from './interiors-fixture';
+import { Group, type Mesh, type MeshBasicMaterial, PerspectiveCamera, type RingGeometry, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { LoadedModel } from '../src/assets/loader';
 import type { GameContext } from '../src/core/context';
 import { EventBus, type GameEvents } from '../src/core/events';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import forage from '../src/systems/forage';
 import { NUT, THROW } from '../src/systems/forage/logic';
+import type { StoryFile } from '../src/systems/story/types';
 import npc from '../src/systems/npc';
+import people from '../src/systems/people';
 import { createProgressionSlice } from '../src/systems/progression/logic';
 import { FootprintCollider } from '../src/world/collision';
 import { inputSurface, PLAYER_DT } from './player-fixture';
 import { stubSetPieceDom } from './set-piece-dom';
 
-vi.mock('../src/systems/npc/ui', () => ({ ConversationView: class { close() {} } }));
+vi.mock('../src/systems/npc/ui', () => ({ ConversationView: class { close() {} tick() {} } }));
 
 function setup(collider = new FootprintCollider([]), trunkZ?: number) {
   const { input } = inputSurface();
@@ -27,17 +32,20 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
   });
   const stopCombatAim = events.on('combat:aim', ({ receipt }) => Object.assign(receipt, { found: true, x: THROW.handRight, y: 1, z: -5 }));
   const impacts: GameEvents['forage:impact'][] = [];
+  const dock = vi.fn();
   events.on('forage:impact', (hit) => impacts.push(hit));
   const ctx = {
-    events, state, input,
+    events, state, input, params: new URLSearchParams(),
+    content: { clues: new Set() },
     player: { position: new Vector3(), yaw: 0, stance: 'stand' },
-    scene: new Scene(), camera: new PerspectiveCamera(),
+    scene: new Scene(), camera: new PerspectiveCamera(), renderer: { domElement: { height: 360 } },
     assets: { peek: () => ({ scene: new Group(), animations: [] }) },
     loop: { requestRender() {} },
     era: { current: '1789' },
     audio: { bus: () => null },
     quality: { level: 'high', listeners: [] },
     settings: { state: { reducedMotion: true } },
+    save: { autosave: vi.fn() },
     world: {
       heightAt: () => 0, surfaceAt: () => 'meadow', collider, nature: {},
       forest: {
@@ -46,7 +54,7 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
         },
       },
     },
-    ui: { layer: () => dom.body, modals: { count: 0 }, hud: { dock() {} } },
+    ui: { layer: () => dom.body, modals: { count: 0 }, hud: { dock } },
   } as unknown as GameContext;
   forage.init(ctx);
   forage.frame();
@@ -56,12 +64,13 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
       input.endStep();
     }
   };
-  return { ctx, events, input, impacts, step, stopCombatAim, hooks: window.kq!.forage! };
+  return { ctx, events, input, impacts, dock, step, stopCombatAim, hooks: window.kq!.forage! };
 }
 
 afterEach(() => {
   forage.dispose();
   npc.dispose();
+  people.dispose();
   vi.unstubAllGlobals();
 });
 
@@ -81,10 +90,121 @@ describe('forage projectile collision', () => {
     s.ctx.camera.position.set(0, 1.65, 0);
     s.ctx.camera.lookAt(offset, height, -distance);
     s.ctx.camera.updateMatrixWorld();
+    npc.frame(0.1);
     expect(s.hooks.throw()).toBe(true);
     s.step(120);
     expect(s.impacts).toHaveLength(1);
     expect(s.impacts[0]).toMatchObject(hit ? { on: 'body', npc: 'gardist' } : { on: 'ground' });
+  });
+
+  it('aims past a loading watcher and only blocks a chestnut once its body is drawn', async () => {
+    const s = setup();
+    let resolveModel!: (loaded: LoadedModel) => void;
+    const model = new Promise<LoadedModel>((resolve) => { resolveModel = resolve; });
+    s.ctx.assets.peek = () => null;
+    s.ctx.assets.model = () => model;
+    npc.init(s.ctx);
+    const x = THROW.handRight;
+    s.ctx.camera.position.set(x, 1.2, 0);
+    s.ctx.camera.lookAt(x, 1, -5);
+    s.ctx.camera.updateMatrixWorld();
+    s.events.emit('npc:spawn', { npc: 'gardist', x, z: -4, watch: { fov: 70, range: 14 } });
+    npc.frame(0.1);
+
+    expect.soft(s.hooks.aim().to).toEqual({ x, y: 1, z: -5 });
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect.soft(s.impacts).toEqual([expect.objectContaining({ on: 'ground' })]);
+
+    resolveModel({ scene: new Group(), animations: [] });
+    await model;
+    npc.frame(0.1);
+    expect(s.hooks.aim().to.z).toBeCloseTo(-3.64);
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect(s.impacts[1]).toMatchObject({ on: 'body', npc: 'gardist' });
+  });
+
+  it('uses the live bound body for aim and flight as it is shown and hidden', () => {
+    const s = setup();
+    const x = THROW.handRight;
+    people.init(s.ctx);
+    const person = s.ctx.people!.spawn('extra.1', { x, z: -4, speaker: 'gardist' });
+    npc.init(s.ctx);
+    s.events.emit('npc:spawn', { npc: 'gardist', x: x + 8, z: -4, watch: { fov: 70, range: 14 } });
+    npc.frame(0.1);
+    s.ctx.camera.position.set(x, 1.2, 0);
+    s.ctx.camera.lookAt(x, 1, -5);
+    s.ctx.camera.updateMatrixWorld();
+
+    expect(s.hooks.aim().to.z).toBeCloseTo(-3.64);
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect(s.impacts[0]).toMatchObject({ on: 'body', npc: 'gardist' });
+
+    person.setVisible(false);
+    expect.soft(s.hooks.aim().to).toEqual({ x, y: 1, z: -5 });
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect.soft(s.impacts[1]).toMatchObject({ on: 'ground' });
+  });
+
+  it('uses a static amber diamond for a watcher and a round ground marker in reduced motion', () => {
+    const s = setup();
+    s.stopCombatAim();
+    npc.init(s.ctx);
+    s.events.emit('npc:spawn', { npc: 'gardist', x: 0, z: -10, watch: { fov: 70, range: 14 } });
+    const cam = s.ctx.camera;
+    cam.position.set(0, 1.65, 0);
+    const marker = s.ctx.scene.getObjectByName('chestnut-landing-marker') as Mesh<RingGeometry, MeshBasicMaterial>;
+    s.input.simulate('KeyF', true);
+    s.step();
+    cam.lookAt(0, 1.2, -10);
+    cam.updateMatrixWorld();
+    npc.frame(0.1);
+    forage.frame();
+    expect(marker.visible).toBe(true);
+    expect(marker.geometry.parameters.thetaSegments).toBe(4);
+    expect(marker.position.y).toBeGreaterThan(1);
+    expect(marker.scale.x).toBe(1);
+    const amber = marker.material.color.clone();
+    cam.lookAt(2, 0, -10);
+    cam.updateMatrixWorld();
+    forage.frame();
+    expect(marker.geometry.parameters.thetaSegments).toBe(28);
+    expect(marker.material.color.equals(amber)).toBe(false);
+    expect(marker.position.y).toBeCloseTo(THROW.radius + 0.06);
+  });
+
+  it('hits Liese at her placed body on the real Bleiche terrain', () => {
+    const s = setup();
+    const { h1789 } = loadPalaceData();
+    s.ctx.world.heightAt = (x, z) => h1789.heightAt(x, z);
+    s.stopCombatAim();
+    npc.init(s.ctx);
+    const placement = (chapter as StoryFile).beats.find((b) => b.id === 'k1_0b')!.enter!.find((a) => 'npc' in a && a.npc === 'liese' && a.do === 'npc')!;
+    if (placement.do !== 'npc' || placement.op !== 'spawn' || placement.x === undefined || placement.z === undefined) throw new Error('Expected the Bleiche placement');
+    const { x, z } = placement;
+    s.events.emit('npc:spawn', { ...placement, npc: 'liese', x, z });
+    const px = 996.8;
+    const pz = -865.4;
+    const floor = s.ctx.world.heightAt(x, z);
+    s.ctx.player.position.set(px, s.ctx.world.heightAt(px, pz), pz);
+    s.ctx.player.stance = 'crouch';
+    s.ctx.player.yaw = Math.atan2(px - x!, pz - z!);
+    s.ctx.camera.position.copy(s.ctx.player.position);
+    s.ctx.camera.position.y += 0.9;
+    s.ctx.camera.lookAt(x!, floor + 1, z!);
+    s.ctx.camera.updateMatrixWorld();
+    npc.frame(0.1);
+    // A nearby combat target in the same direction cannot steal a crosshair hit.
+    s.events.on('combat:aim', ({ receipt }) => Object.assign(receipt, {
+      found: true, x: x + 2, y: floor + 1, z: z - 2,
+    }));
+    expect(s.hooks.aim().to).toMatchObject({ x: expect.closeTo(x - 0.31, 1), y: expect.closeTo(floor + 1, 0) });
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect(s.impacts).toEqual([expect.objectContaining({ on: 'body', npc: 'liese' })]);
   });
 
   it.each([
@@ -96,6 +216,7 @@ describe('forage projectile collision', () => {
     const s = setup(collider, trunkZ);
     npc.init(s.ctx);
     s.events.emit('npc:spawn', { npc: 'gardist', x: THROW.handRight, z: -0.92, watch: { fov: 70, range: 14 } });
+    npc.frame(0.1);
 
     expect(s.hooks.throw()).toBe(true);
     s.step(1);
@@ -108,6 +229,19 @@ describe('forage projectile collision', () => {
 });
 
 describe('forage throw input', () => {
+  it('updates a visible throw hint when auto touch mode activates after pickup', () => {
+    const s = setup();
+    const hint = s.dock.mock.calls.find(([, , order]) => order === 44)![1] as HTMLElement;
+    s.events.emit('item:pickup', { item: NUT, count: 1, total: 3, reason: 'pickup' });
+    expect(hint.textContent).toContain('F drücken');
+    s.input.touchMode = true;
+    forage.frame();
+    expect(hint.textContent).toContain('Tippe auf die Kastanie');
+    s.input.touchMode = false;
+    forage.frame();
+    expect(hint.textContent).toContain('F drücken');
+  });
+
   it('cancels a held F aim when another input owner mutes throw', () => {
     const s = setup();
     s.input.simulate('KeyF', true);
