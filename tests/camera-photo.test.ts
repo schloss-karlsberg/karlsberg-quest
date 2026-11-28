@@ -1,8 +1,8 @@
 import { PerspectiveCamera } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FixedStepLoop } from '../src/core/loop';
 import { lensDown } from '../src/systems/photo/core';
-import { CameraRig, type CameraHints, type CameraWorld, PHOTO_AHEAD, PHOTO_DROP } from '../src/player/camera';
+import { CameraRig, type CameraHints, type CameraWorld, PHOTO_AHEAD, PHOTO_DROP, ZOOM_MAX, ZOOM_MIN } from '../src/player/camera';
 
 /** The photo-mode hook of the camera rig (src/systems/photo): additive, nothing changes while off. */
 const flat: CameraWorld = { heightAt: () => 0, blocked: () => false };
@@ -45,6 +45,41 @@ describe('camera rig: photo mode hook', () => {
     rig.setPhoto(true);
     rig.update(cam, input(), { heightAt: () => 0, blocked: (_x, z) => z < -0.2 }, noHints());
     expect(cam.position.z).toBeCloseTo(0);
+  });
+
+  it.each([false, true])('checks the lens destination from a doorway (obstruction %s)', (obstruction) => {
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    const world: CameraWorld = {
+      ...flat,
+      space: (_x, z) => z < -0.2 ? 0 : z > 0.2 ? -1 : -2,
+      ceiling: (_x, z) => z < -0.2 ? 3 : null,
+      blocked: (_x, z, radius) => obstruction && Math.abs(z + 0.16) < radius,
+    };
+    rig.update(cam, input(), world, noHints());
+    const shoulder = cam.position.clone();
+    rig.setPhoto(true, true);
+    rig.setPhotoBlend(0.5);
+    rig.update(cam, input(), world, noHints());
+    expect(cam.position.distanceTo(shoulder)).toBeLessThan(1e-6);
+
+    rig.setPhotoBlend(1);
+    rig.update(cam, input(), world, noHints());
+    expect(rig.photoLensPlaced).toBe(!obstruction);
+    if (!obstruction) expect(cam.position.z).toBeCloseTo(-PHOTO_AHEAD);
+  });
+
+  it.each([
+    { name: 'a low ceiling', world: { ...flat, ceiling: () => 1.5 } },
+    { name: 'a floor too close to the ceiling', world: { ...flat, heightAt: () => 1.5, ceiling: () => 1.95 } },
+    { name: 'a wall at both lens positions', world: { ...flat, blocked: () => true } },
+    { name: 'a point in the wall mass', world: { ...flat, space: () => -2 } },
+  ])('keeps the shutter off at $name', ({ world }) => {
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    rig.setPhoto(true);
+    rig.update(cam, input(), world, noHints());
+    expect(rig.photoLensPlaced).toBe(false);
   });
 
   it('setFovScale(2) doubles the focal length, and 1 gives the settings fov back', () => {
@@ -214,5 +249,203 @@ describe('camera rig: photo mode hook', () => {
     cam.fov = baseFov;
     rig.update(cam, input(), flat, noHints());
     expect(cam.fov).toBe(70);
+  });
+});
+
+describe('camera rig: the phone coming out (TASK-005)', () => {
+  const settle = (rig: CameraRig, cam: PerspectiveCamera, n = 120) => {
+    for (let i = 0; i < n; i++) rig.update(cam, input({ x: 3, z: 4, yaw: 0.4, pitch: -0.05 }), flat, noHints());
+  };
+
+  it('glide 0 is the third-person camera, 1 the lens, and in between on the line from one to the other', () => {
+    const plain = new CameraRig();
+    const camP = new PerspectiveCamera(70, 16 / 9);
+    settle(plain, camP);
+    const third = camP.position.clone();
+    const lensRig = new CameraRig();
+    const camL = new PerspectiveCamera(70, 16 / 9);
+    lensRig.setPhoto(true);
+    settle(lensRig, camL, 2);
+    const lens = camL.position.clone();
+
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera(70, 16 / 9);
+    settle(rig, cam);
+    rig.setPhoto(true, true);
+    rig.setPhotoBlend(0);
+    settle(rig, cam, 1);
+    expect(cam.position.distanceTo(third)).toBeLessThan(1e-6);
+    // half way: between the two, and the character is still drawn (the boom keeps its length)
+    rig.setPhotoBlend(0.5);
+    settle(rig, cam, 1);
+    const mid = third.clone().lerp(lens, 0.5);
+    expect(cam.position.distanceTo(mid)).toBeLessThan(1e-6);
+    expect(rig.distance).toBeGreaterThan(1);
+    // there: the lens, looking along the player's view, the character hidden
+    rig.setPhotoBlend(1);
+    settle(rig, cam, 1);
+    expect(cam.position.distanceTo(lens)).toBeLessThan(1e-6);
+    expect(cam.rotation.x).toBeCloseTo(-0.05);
+    expect(cam.rotation.y).toBeCloseTo(0.4);
+    expect(rig.distance).toBe(0);
+  });
+
+  it.each(['ridge', 'wall', 'room'] as const)('stays at the shoulder when a %s blocks the phone glide', (obstacle) => {
+    const across = (z: number) => z > -0.26 && z < -0.04;
+    const world: CameraWorld = {
+      heightAt: (_x, z) => obstacle === 'ridge' && across(z) ? 2 : 0,
+      blocked: (_x, z) => obstacle === 'wall' && across(z),
+      space: (_x, z) => obstacle === 'room' && across(z) ? 1 : -1,
+    };
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    rig.update(cam, input(), world, noHints());
+    const shoulder = cam.position.clone();
+    rig.setPhoto(true, true);
+    // Both endpoints are clear; the interpolated camera would be inside the strip.
+    rig.setPhotoBlend((shoulder.z + 0.16) / (shoulder.z + PHOTO_AHEAD));
+    rig.update(cam, input(), world, noHints());
+    expect(cam.position.distanceTo(shoulder)).toBeLessThan(1e-6);
+    rig.setPhotoBlend(1);
+    rig.update(cam, input(), world, noHints());
+    expect(cam.position.z).toBeCloseTo(-PHOTO_AHEAD);
+  });
+
+  it('checks the ceiling along the sweep before gliding through a low beam', () => {
+    const world: CameraWorld = { ...flat, ceiling: (_x, z) => z > 0.5 && z < 1 ? 1.5 : null };
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    rig.update(cam, input(), world, noHints());
+    const shoulder = cam.position.clone();
+    rig.setPhoto(true, true);
+    rig.setPhotoBlend(0.5);
+    rig.update(cam, input(), world, noHints());
+    expect(cam.position.distanceTo(shoulder)).toBeLessThan(1e-6);
+    rig.setPhotoBlend(1);
+    rig.update(cam, input(), world, noHints());
+    expect(rig.photoLensPlaced).toBe(true);
+  });
+
+  it('raises and lowers continuously at the lens endpoint near a wall', () => {
+    const world: CameraWorld = { ...flat, blocked: (_x, z, r) => z - r < -0.48 };
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    const step = (k: number) => {
+      rig.setPhotoBlend(k);
+      rig.update(cam, input(), world, noHints());
+      return cam.position.clone();
+    };
+    step(0);
+    rig.setPhoto(true, true);
+    const raising = step(0.99);
+    const lens = step(1);
+    expect(rig.photoLensPlaced).toBe(true);
+    const lowering = step(0.99);
+    expect(Math.max(raising.distanceTo(lens), lowering.distanceTo(lens))).toBeLessThan(0.05);
+    expect(lens.z).toBeCloseTo(0);
+  });
+
+  it.each([
+    { saved: 1000, expected: ZOOM_MAX },
+    { saved: 0.1, expected: ZOOM_MIN },
+  ])('clamps a restored boom zoom of $saved at assignment', ({ saved, expected }) => {
+    const rig = new CameraRig();
+    rig.zoom = saved;
+    expect(rig.zoom).toBe(expected);
+  });
+
+  it('bounds phone glide probes and cuts when the remaining combat pull makes the path too long', () => {
+    const rig = new CameraRig();
+    const reference = new CameraRig();
+    const cam = new PerspectiveCamera();
+    const shoulder = new PerspectiveCamera();
+    const ceiling = vi.fn(() => null);
+    const world: CameraWorld = { ...flat, ceiling };
+    const fight = { ...noHints(), boss: 10 };
+    const snap = input({ reducedMotion: true });
+    rig.zoom = reference.zoom = ZOOM_MAX;
+    rig.update(cam, snap, world, fight);
+    reference.update(shoulder, snap, world, fight);
+    reference.update(shoulder, input(), world, noHints());
+    ceiling.mockClear();
+
+    rig.setPhoto(true, true);
+    rig.setPhotoBlend(0.5);
+    rig.update(cam, input(), world, noHints());
+    // Only the player's, lens's and shoulder's ceiling probes. No sweep samples.
+    expect(ceiling).toHaveBeenCalledTimes(3);
+    expect(cam.position.distanceTo(shoulder.position)).toBeLessThan(1e-6);
+    rig.setPhotoBlend(1);
+    rig.update(cam, input(), world, noHints());
+    expect(rig.photoLensPlaced).toBe(true);
+    expect(cam.position.z).toBeCloseTo(-PHOTO_AHEAD);
+  });
+
+  it('passes scalar heights and reuses boom results across indoor glide frames', () => {
+    const world: CameraWorld = { ...flat, space: () => 0, ceiling: () => 3 };
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    // The hot-path contract is about how samples are passed and returned, not elapsed time.
+    const probes = rig as unknown as {
+      sweep(...args: unknown[]): number;
+      sweepBoom(...args: unknown[]): object;
+    };
+    const sweep = vi.spyOn(probes, 'sweep');
+    const boom = vi.spyOn(probes, 'sweepBoom');
+    rig.setPhoto(true, true);
+    for (const k of [0.4, 0.6]) {
+      rig.setPhotoBlend(k);
+      rig.update(cam, input(), world, noHints());
+    }
+    const phoneSweeps = sweep.mock.calls.filter((args) => args.at(-1) === true);
+    expect(phoneSweeps).toHaveLength(2);
+    for (const args of phoneSweeps) {
+      expect(args.slice(8, -1)).toEqual([expect.any(Number), expect.any(Number)]);
+    }
+    expect(boom.mock.results).toHaveLength(2);
+    expect(boom.mock.results[0]!.value).toBe(boom.mock.results[1]!.value);
+  });
+
+  it('gliding out ends on the same third-person camera, with no jump when photo mode goes off', () => {
+    const plain = new CameraRig();
+    const camP = new PerspectiveCamera(70, 16 / 9);
+    settle(plain, camP);
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera(70, 16 / 9);
+    settle(rig, cam);
+    rig.setPhoto(true, true);
+    for (let i = 0; i <= 30; i++) {
+      rig.setPhotoBlend(i / 30);
+      settle(rig, cam, 1);
+    }
+    for (let i = 30; i >= 0; i--) {
+      rig.setPhotoBlend(i / 30);
+      settle(rig, cam, 1);
+    }
+    const before = cam.position.clone();
+    rig.setPhoto(false, true);
+    settle(rig, cam, 1);
+    expect(cam.position.distanceTo(before)).toBeLessThan(1e-3);
+    settle(plain, camP, 32);
+    expect(cam.position.distanceTo(camP.position)).toBeLessThan(1e-3);
+  });
+
+  it('first person cuts to the lens whatever the glide', () => {
+    const rig = new CameraRig();
+    rig.mode = 'first';
+    const cam = new PerspectiveCamera(70, 16 / 9);
+    rig.setPhoto(true, true);
+    rig.setPhotoBlend(0.2);
+    rig.update(cam, input({ x: 5, z: 5 }), flat, noHints());
+    expect(cam.position.x).toBeCloseTo(5);
+    expect(cam.position.z).toBeCloseTo(5 - PHOTO_AHEAD);
+  });
+
+  it('a broken glide value means the lens', () => {
+    const rig = new CameraRig();
+    rig.setPhotoBlend(Number.NaN);
+    expect(rig.photoGlide).toBe(1);
+    rig.setPhotoBlend(-2);
+    expect(rig.photoGlide).toBe(0);
   });
 });

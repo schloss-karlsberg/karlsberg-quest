@@ -14,6 +14,8 @@ export interface GameSystem {
   init?(ctx: GameContext): void | Promise<void>;
   /** Fixed-step update (60 Hz, deterministic; not called while paused). */
   update?(dt: number, ctx: GameContext): void;
+  /** Once per frame preparation, before the player camera is placed. */
+  beforeCamera?(dt: number, ctx: GameContext): void;
   /** Once per rendered frame, before rendering (visual-only work; dt = real frame time). */
   frame?(dt: number, ctx: GameContext): void;
   dispose?(): void;
@@ -97,6 +99,18 @@ export class SystemRegistry {
         console.error(`[systems] '${e.sys.id}' threw in update and is disabled`, err);
       }
       e.ms = e.ms * 0.95 + (performance.now() - t0) * 0.05;
+    }
+  }
+
+  beforeCamera(dt: number, ctx: GameContext): void {
+    for (const e of this.ordered) {
+      if (e.failed || !e.sys.beforeCamera) continue;
+      try {
+        e.sys.beforeCamera(dt, ctx);
+      } catch (err) {
+        e.failed = true;
+        console.error(`[systems] '${e.sys.id}' threw before camera placement and is disabled`, err);
+      }
     }
   }
 

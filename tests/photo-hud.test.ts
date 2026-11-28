@@ -1,10 +1,21 @@
 import { PerspectiveCamera, Scene } from 'three';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import k2 from '../content/story/02-kapitel-2.story.json';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
-import { CameraRig } from '../src/player/camera';
+import { sortByDeps, type GameSystem } from '../src/core/systems';
+import { t } from '../src/i18n';
+import { CameraRig, cameraHints } from '../src/player/camera';
+import { Input, type Action } from '../src/player/input';
+import type { Player } from '../src/player/player';
+import { phonePose } from '../src/player/pose';
+import forageSystem, { type ForageHooks } from '../src/systems/forage';
+import { NUT, THROW } from '../src/systems/forage/logic';
+import { SYSTEM_LOADERS } from '../src/systems';
+import { CLOSE_S, OPEN_S } from '../src/systems/photo/raise';
 import photoSystem, { showViewfinder, type PhotoHooks } from '../src/systems/photo';
+import quelleSystem, { FLAG_CALL } from '../src/systems/quelle';
+import { toWorld, touchLocal, yawToWater } from '../src/systems/quelle/layout';
 import { DialoguePresenter } from '../src/systems/story/dialogue/presenter';
 import { speakerMeta } from '../src/systems/story/dialogue/speakers';
 import { StoryOverlays } from '../src/systems/story/overlays';
@@ -14,6 +25,8 @@ import type { Picker } from '../src/systems/tools/picker';
 import type { ModalManager } from '../src/ui/modal';
 
 class TestElement extends EventTarget {
+  className = '';
+  inert = false;
   classList = { add: vi.fn(), remove: vi.fn(), toggle: vi.fn() };
   dataset = {};
   style = {};
@@ -29,38 +42,81 @@ class TestElement extends EventTarget {
   getContext = () => null;
 }
 
-function phoneHarness() {
+let fixedSystems: GameSystem[];
+beforeAll(async () => {
+  const modules = await Promise.all(SYSTEM_LOADERS.map((load) => load()));
+  fixedSystems = sortByDeps(modules.map(({ default: sys }) => ({ sys })))
+    .map(({ sys }) => sys)
+    .filter((s) => s.id === 'photo' || s.id === 'forage' || s.id === 'quelle');
+});
+
+/** `player`: extra player fields (reducedMotion, flying, …). */
+function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 'cameraMode' | 'reducedMotion' | 'flying'>> = {}, era: 'today' | '1789' = 'today', atSpring = false) {
   const root = new TestElement();
-  const win = Object.assign(new EventTarget(), { kq: {} as { photo: PhotoHooks }, setTimeout: vi.fn() });
+  const win = Object.assign(new EventTarget(), { kq: {} as { photo: PhotoHooks; forage: ForageHooks }, setTimeout: vi.fn(), clearTimeout: vi.fn() });
   vi.stubGlobal('window', win);
-  vi.stubGlobal('document', {
+  vi.stubGlobal('document', Object.assign(new EventTarget(), {
     body: new TestElement(),
     documentElement: root,
     createElement: () => new TestElement(),
     createTextNode: () => new TestElement(),
-  });
+  }));
   vi.stubGlobal('Node', TestElement);
   vi.stubGlobal('requestAnimationFrame', vi.fn());
   const events = new EventBus();
   const rig = new CameraRig();
+  rig.mode = cameraMode;
+  const input = new Input(new TestElement() as unknown as HTMLElement);
   const modals = { count: 0 } as ModalManager;
-  photoSystem.init({
+  const camera = new PerspectiveCamera();
+  const world = { heightAt: () => 0, heightfield: { heightAt: () => 0 }, blocked: () => false, ceiling: (): number | null => null, surfaceAt: () => 'meadow', collider: { enabled: false }, forest: { trunksNear: vi.fn() }, nature: {} };
+  const pl = { rig, get cameraMode() { return rig.mode; }, position: { x: 0, y: 0, z: 0 }, stance: 'stand', yaw: 0, frozen: false, reducedMotion: false, flying: false, ...player };
+  const uiRoot = new TestElement();
+  const state = { meta: { playSeconds: 0 }, flags: {}, systems: { progression: { inventory: { [NUT]: 1 } } } };
+  const ctx = {
     events,
-    era: { current: 'today' },
-    player: { rig },
-    input: { enabled: true, muted: new Set() },
+    t,
+    audio: { bus: () => null },
+    tourCrowd: {},
+    era: { current: era },
+    player: pl,
+    input,
     pause: { paused: false },
-    ui: { root: new TestElement(), modals, cards: { hold: vi.fn() }, toast: vi.fn() },
-    world: { heightAt: () => 0 },
-    state: { subscribe: vi.fn() },
+    ui: { root: uiRoot, modals, cards: { hold: vi.fn() }, toast: vi.fn(), hud: { dock: vi.fn(), prompt: vi.fn(), blockPrompts: vi.fn() } },
+    world,
+    state: { subscribe: vi.fn(() => () => {}), state, mutable: state, slice: (_id: string, make: () => unknown) => make() },
+    quality: { level: 'high', listeners: [] },
+    settings: { state: {} },
+    loop: { time: 0 },
     scene: new Scene(),
-    camera: new PerspectiveCamera(),
-  } as unknown as GameContext);
-  return { photo: win.kq.photo, events, rig, root, modals };
+    camera,
+  } as unknown as GameContext;
+  photoSystem.init(ctx);
+  /** One game tick with these actions pressed, using the production system order. */
+  const tick = (...actions: Action[]) => {
+    for (const a of actions) input.press(a, true);
+    for (const system of fixedSystems) {
+      if (system.id !== 'quelle' || atSpring) system.update!(1 / 60, ctx);
+    }
+    for (const a of actions) input.press(a, false);
+    input.endStep();
+  };
+  /** Frames of wall-clock time. */
+  const frames = (seconds: number) => {
+    for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
+      photoSystem.beforeCamera!(1 / 60);
+      rig.update(camera, { x: 0, y: 0, z: 0, eye: 1.7, yaw: 0, pitch: 0, dt: 1 / 60, reducedMotion: pl.reducedMotion, flying: pl.flying }, world);
+      photoSystem.frame!(1 / 60);
+    }
+  };
+  const zoomBar = uiRoot.append.mock.calls[0]!.find((el: TestElement) => el.className.includes('kq-photo-zoom')) as TestElement;
+  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl, input, ctx, win, zoomBar, world };
 }
 
 afterEach(() => {
   photoSystem.dispose();
+  forageSystem.dispose();
+  cameraHints.boss = 0;
   vi.unstubAllGlobals();
 });
 
@@ -209,4 +265,407 @@ it('suspends the measuring scene and ignores picks without clearing the first en
   } finally {
     measure.dispose();
   }
+});
+
+describe('the phone comes out of the pocket (TASK-005)', () => {
+  const walking = { reducedMotion: false, flying: false };
+
+  it('N plays the move: the hand out of the pocket, the camera glides in, then camera mode', () => {
+    const { photo, rig, tick, frames } = phoneHarness(walking);
+    tick('photo');
+    expect(photo.state().open).toBe(true);
+    expect(rig.photoMode).toBe(true);
+    expect(rig.photoGlide).toBe(0);
+    expect(phonePose.inHand).toBe(false);
+    frames(0.45);
+    expect(phonePose.inHand).toBe(true);
+    expect(rig.photoGlide).toBeGreaterThan(0);
+    expect(rig.photoGlide).toBeLessThan(1);
+    frames(OPEN_S);
+    expect(rig.photoGlide).toBe(1);
+    expect(phonePose).toEqual({ raise: 1, inHand: true });
+  });
+
+  it('N or the shutter during the move skips to camera mode; the shutter takes no picture then', () => {
+    const a = phoneHarness(walking);
+    a.tick('photo');
+    a.frames(0.2);
+    a.tick('photo');
+    expect(a.rig.photoGlide).toBe(1);
+    expect(a.photo.state().open).toBe(true);
+    photoSystem.dispose();
+    const b = phoneHarness(walking);
+    b.tick('photo');
+    b.frames(0.2);
+    b.tick('attack');
+    expect(b.rig.photoGlide).toBe(1);
+    expect(b.photo.state().lastShot).toBeNull();
+  });
+
+  it('does not judge a skipped raise until the rig has placed the phone lens', () => {
+    const { photo, rig, tick, frames, events } = phoneHarness(walking, '1789');
+    const shot = vi.fn();
+    events.on('photo:shot', shot);
+    tick('photo');
+    frames(0.1);
+    tick('attack');
+    expect(photo.state().phase).toBe('open');
+    for (let i = 0; i < 20; i++) tick();
+    tick('attack');
+    expect(shot).not.toHaveBeenCalled();
+    expect(photo.state().lastShot).toBeNull();
+    frames(1 / 60);
+    expect(rig.photoLensPlaced).toBe(true);
+    tick('attack');
+    expect(shot).toHaveBeenCalledOnce();
+    expect(photo.state().lastShot?.signal).toBe(false);
+  });
+
+  it('places the lens on the first frame that the natural glide reaches it', () => {
+    const { rig, tick, frames } = phoneHarness(walking);
+    tick('photo');
+    for (let i = 0; i < Math.ceil(OPEN_S * 60) + 2; i++) {
+      frames(1 / 60);
+      if (rig.photoGlide === 1) {
+        expect(rig.photoLensPlaced).toBe(true);
+        return;
+      }
+    }
+    expect.fail('the raise did not complete');
+  });
+
+  it.each(['combat', 'scene'] as const)('a %s starting during lowering immediately releases the lens', (blocker) => {
+    const { photo, rig, tick, frames, pl } = phoneHarness(walking);
+    tick('photo');
+    frames(OPEN_S + 0.1);
+    tick('photo');
+    frames(0.15);
+    expect(photo.state().phase).toBe('closing');
+    if (blocker === 'combat') cameraHints.boss = 1;
+    else pl.frozen = true;
+    tick();
+    expect(photo.state().phase).toBe('closed');
+    expect(rig.photoMode).toBe(false);
+    expect(phonePose.inHand).toBe(false);
+  });
+
+  it('cancels a held F aim when the phone opens and does not throw on physical release', () => {
+    const { photo, events, input, tick, ctx, win } = phoneHarness(walking);
+    forageSystem.init(ctx);
+    forageSystem.frame!();
+    const take = vi.fn();
+    const thrown = vi.fn();
+    events.on('item:take', take);
+    events.on('forage:throw', thrown);
+
+    input.simulate('KeyF', true);
+    tick();
+    expect(win.kq.forage.state()).toMatchObject({ holding: true, nuts: 1 });
+    tick('photo');
+    expect(photo.state().open).toBe(true);
+    expect(input.isDown('throw', true)).toBe(true);
+    expect(input.isDown('throw')).toBe(false);
+    tick();
+    expect(win.kq.forage.state().holding).toBe(false);
+
+    photo.close();
+    input.simulate('KeyF', false);
+    tick();
+    expect(take).not.toHaveBeenCalled();
+    expect(thrown).not.toHaveBeenCalled();
+    expect(win.kq.forage.state()).toMatchObject({ holding: false, nuts: 1, thrown: 0 });
+    input.dispose();
+  });
+
+  it.each(['buffered touch throw', 'F release'] as const)('gives N priority over a same-tick %s', (gesture) => {
+    const { photo, events, input, tick, ctx, win } = phoneHarness(walking);
+    const inventory = ctx.state.mutable.systems.progression!.inventory;
+    inventory[NUT] = 2;
+    events.on('item:take', ({ item, receipt }) => {
+      if (item !== NUT || !receipt) return;
+      inventory[NUT]!--;
+      receipt.amount = 1;
+    });
+    forageSystem.init(ctx);
+    forageSystem.frame!();
+    const touchThrow = () => {
+      input.press('throw', true);
+      input.press('throw', false);
+      tick();
+    };
+
+    let spent: number;
+    if (gesture === 'buffered touch throw') {
+      touchThrow();
+      // The first throw's cooldown reaches zero on tick 34. Queue another tap on tick 33.
+      for (let i = 1; i < Math.floor(THROW.cooldown * 60); i++) tick();
+      touchThrow();
+      spent = 1;
+    } else {
+      input.simulate('KeyF', true);
+      tick();
+      expect(win.kq.forage.state().holding).toBe(true);
+      input.simulate('KeyF', false);
+      spent = 0;
+    }
+    expect(win.kq.forage.state()).toMatchObject({ thrown: spent, nuts: 2 - spent });
+
+    input.simulate('KeyN', true);
+    tick();
+    expect(photo.state().open).toBe(true);
+    expect(win.kq.forage.state()).toMatchObject({ thrown: spent, nuts: 2 - spent, holding: false });
+  });
+
+  it('throws a ready F release before the spring scene freezes the player', () => {
+    const { ctx, pl, events, input, tick } = phoneHarness(walking, 'today', true);
+    const [u, w] = touchLocal('today');
+    const [x, z] = toWorld(u, w + 1);
+    Object.assign(pl.position, { x, z });
+    pl.yaw = yawToWater(x, z, 'today');
+    ctx.state.mutable.flags[FLAG_CALL] = true;
+    forageSystem.init(ctx);
+    const frozenAtThrow = vi.fn(() => pl.frozen);
+    events.on('item:take', ({ receipt }) => { if (receipt) receipt.amount = 1; });
+    events.on('forage:throw', frozenAtThrow);
+
+    try {
+      input.simulate('KeyF', true);
+      tick();
+      input.simulate('KeyF', false);
+      tick('listen');
+
+      expect(pl.frozen).toBe(true);
+      expect(frozenAtThrow).toHaveBeenCalledTimes(1);
+      expect(frozenAtThrow).toHaveReturnedWith(false);
+    } finally {
+      quelleSystem.dispose!();
+    }
+  });
+
+  it('keeps a fresh throw muted on the fixed-step phone-close tick', () => {
+    const { photo, events, input, tick, ctx } = phoneHarness(walking);
+    const thrown = vi.fn();
+    forageSystem.init(ctx);
+    events.on('item:take', ({ receipt }) => { if (receipt) receipt.amount = 1; });
+    events.on('forage:throw', thrown);
+    photo.open();
+    const tapThrow = () => {
+      input.press('throw', true);
+      input.press('throw', false);
+    };
+
+    tapThrow();
+    tick('photo');
+    expect(photo.state().phase).toBe('closing');
+    expect(thrown).not.toHaveBeenCalled();
+
+    tapThrow();
+    tick();
+    expect(thrown).toHaveBeenCalledTimes(1);
+    expect(photo.state().phase).toBe('closed');
+  });
+
+  it('commits a ready F release if N cannot open the phone', () => {
+    const { photo, events, input, tick, ctx } = phoneHarness(walking);
+    const thrown = vi.fn();
+    forageSystem.init(ctx);
+    events.on('item:take', ({ receipt }) => { if (receipt) receipt.amount = 1; });
+    events.on('forage:throw', thrown);
+
+    input.simulate('KeyF', true);
+    tick();
+    input.simulate('KeyF', false);
+    cameraHints.boss = 1;
+    tick('photo');
+    expect(photo.state().open).toBe(false);
+    expect(thrown).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([false, true])('puts away an obstructed phone and restores the HUD (reduced motion %s)', (reducedMotion) => {
+    const { photo, rig, tick, frames, root, ctx, world } = phoneHarness({ ...walking, reducedMotion });
+    world.ceiling = () => 1.5;
+    tick('photo');
+    frames(OPEN_S + 0.1);
+    expect(photo.state().phase).toBe('closed');
+    expect(rig.photoLensPlaced).toBe(false);
+    expect(phonePose.inHand).toBe(false);
+    expect(root.toggleAttribute).toHaveBeenLastCalledWith('data-kq-photo', false);
+    expect(ctx.ui.toast).toHaveBeenCalledWith('Hier ist kein Platz für die Handy-Kamera.');
+    expect(photo.shoot()).toBeNull();
+  });
+
+  it('frees the phone arm immediately for a throw during lowering', () => {
+    const { photo, events, rig, tick, frames } = phoneHarness(walking);
+    tick('photo');
+    frames(OPEN_S + 0.1);
+    tick('photo');
+    frames(0.2);
+    expect(photo.state().phase).toBe('closing');
+    expect(phonePose.inHand).toBe(true);
+    events.emit('forage:throw', { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 1, left: 0 });
+    expect(photo.state().phase).toBe('closed');
+    expect(rig.photoMode).toBe(false);
+    expect(phonePose.inHand).toBe(false);
+  });
+
+  it('keeps N as skip-to-closed when a ready throw finishes lowering on the same tick', () => {
+    const { photo, events, rig, tick, frames, input, ctx, win } = phoneHarness(walking);
+    forageSystem.init(ctx);
+    forageSystem.frame!();
+    events.on('item:take', ({ receipt }) => {
+      if (receipt) {
+        receipt.amount = 1;
+        ctx.state.mutable.systems.progression!.inventory[NUT] = 0;
+      }
+    });
+    tick('photo');
+    frames(OPEN_S + 0.1);
+    tick('photo');
+    frames(0.2);
+    expect(photo.state().phase).toBe('closing');
+    expect(phonePose.inHand).toBe(true);
+
+    input.simulate('KeyF', true);
+    tick();
+    input.simulate('KeyF', false);
+    input.simulate('KeyN', true);
+    tick();
+
+    expect(win.kq.forage.state()).toMatchObject({ thrown: 1, nuts: 0 });
+    expect(photo.state().phase).toBe('closed');
+    expect(rig.photoMode).toBe(false);
+    expect(phonePose.inHand).toBe(false);
+
+    input.simulate('KeyN', false);
+    input.simulate('KeyN', true);
+    tick();
+    expect(photo.state().phase).toBe('opening');
+  });
+
+  it('checks blockers before a button press can finish the raise', () => {
+    const { photo, rig, tick, frames, pl } = phoneHarness(walking);
+    tick('photo');
+    frames(0.5);
+    pl.frozen = true;
+    tick('photo');
+    expect(photo.state().phase).toBe('closed');
+    expect(rig.photoMode).toBe(false);
+  });
+
+  it('routes the wheel back to the boom while the phone lowers', () => {
+    const { rig, tick, frames } = phoneHarness(walking);
+    const shoulderZoom = rig.zoom;
+    tick('photo');
+    frames(OPEN_S + 0.1);
+    rig.addZoom(-1);
+    expect(rig.fovWanted).toBe(2);
+    expect(rig.zoom).toBe(shoulderZoom);
+    tick('photo');
+    expect(rig.photoMode).toBe(true);
+    rig.addZoom(-1);
+    expect(rig.fovWanted).toBe(1);
+    expect(rig.zoom).toBeLessThan(shoulderZoom);
+  });
+
+  it('keeps the zoom and gallery bar inert until the viewfinder is ready', () => {
+    const { photo, tick, frames, win, zoomBar } = phoneHarness(walking);
+    tick('photo');
+    expect(zoomBar.inert).toBe(true);
+    const gallery = Object.assign(new Event('keydown', { cancelable: true }), { code: 'KeyG', repeat: false });
+    win.dispatchEvent(gallery);
+    expect(gallery.defaultPrevented).toBe(true);
+    expect(photo.state().phase).toBe('opening');
+
+    frames(OPEN_S + 0.1);
+    expect(zoomBar.inert).toBe(false);
+    tick('photo');
+    expect(photo.state().phase).toBe('closing');
+    expect(zoomBar.inert).toBe(true);
+  });
+
+  it('N in camera mode plays it backwards; the phone is gone and photo mode off at the end', () => {
+    const { photo, events, rig, root, tick, frames } = phoneHarness(walking);
+    const closed = vi.fn();
+    events.on('photo:close', closed);
+    tick('photo');
+    frames(OPEN_S + 0.05);
+    tick('photo');
+    expect(photo.state().open).toBe(false);
+    expect(closed).toHaveBeenCalledOnce();
+    // still gliding out
+    expect(rig.photoMode).toBe(true);
+    frames(0.3);
+    expect(rig.photoGlide).toBeLessThan(1);
+    expect(root.toggleAttribute).toHaveBeenLastCalledWith('data-kq-photo', false);
+    frames(CLOSE_S);
+    expect(rig.photoMode).toBe(false);
+    expect(phonePose).toEqual({ raise: 0, inHand: false });
+  });
+
+  it('a forced close in the middle of either move snaps shut in the same call', () => {
+    for (const mid of ['opening', 'closing'] as const) {
+      const { events, rig, root, tick, frames } = phoneHarness(walking);
+      tick('photo');
+      if (mid === 'closing') {
+        frames(OPEN_S + 0.05);
+        tick('photo');
+      }
+      frames(0.3);
+      expect(rig.photoMode).toBe(true);
+      events.emit('era:change', { from: 'today', to: '1789' });
+      expect(rig.photoMode).toBe(false);
+      expect(phonePose).toEqual({ raise: 0, inHand: false });
+      expect(root.toggleAttribute).toHaveBeenLastCalledWith('data-kq-photo', false);
+      photoSystem.dispose();
+    }
+  });
+
+  it('keeps the cut when switching to first person and back during the raise', () => {
+    const { photo, rig, tick, frames } = phoneHarness(walking);
+    tick('photo');
+    frames(0.5);
+    expect(rig.photoGlide).toBeLessThan(1);
+    rig.mode = 'first';
+    tick();
+    rig.mode = 'third';
+    frames(1 / 60);
+    expect(photo.state().phase).toBe('open');
+    expect(rig.photoGlide).toBe(1);
+    expect(rig.photoLensPlaced).toBe(true);
+    expect(phonePose.inHand).toBe(false);
+  });
+
+  it.each(['opening', 'closing'] as const)('cuts when reduced motion is enabled during %s', (phase) => {
+    const { photo, rig, tick, frames, pl } = phoneHarness(walking);
+    tick('photo');
+    if (phase === 'closing') {
+      frames(OPEN_S + 0.1);
+      tick('photo');
+    }
+    frames(phase === 'opening' ? 0.5 : 0.25);
+    expect(photo.state().phase).toBe(phase);
+    expect(phonePose.inHand).toBe(true);
+    pl.reducedMotion = true;
+    frames(1 / 60);
+    expect(photo.state().phase).toBe(phase === 'opening' ? 'open' : 'closed');
+    expect(rig.photoLensPlaced).toBe(phase === 'opening');
+    expect(phonePose.inHand).toBe(false);
+  });
+
+  it('reduced motion and first person cut straight to the lens, with no phone in hand', () => {
+    for (const player of [{ ...walking, reducedMotion: true }, { ...walking, cameraMode: 'first' as const }]) {
+      const { rig, tick } = phoneHarness(player);
+      tick('photo');
+      expect(rig.photoMode).toBe(true);
+      expect(rig.photoGlide).toBe(1);
+      expect(phonePose.inHand).toBe(false);
+      photoSystem.dispose();
+    }
+  });
+
+  it('the kq.photo.open() hook stays instant for tests', () => {
+    const { photo, rig } = phoneHarness(walking);
+    expect(photo.open()).toBe(true);
+    expect(rig.photoGlide).toBe(1);
+  });
 });

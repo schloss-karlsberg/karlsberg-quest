@@ -32,7 +32,10 @@ import { finiteOr, safeDt } from './guards';
  *
  * **Photo mode** (src/systems/photo, additive; nothing changes while it is off): `setPhoto(true)`
  * puts the lens where the phone is held, at the eyes and a hand ahead of the face (`PHOTO_AHEAD`),
- * and hides the character (boom 0); `setFovScale(k)` narrows the field of view k-fold (the phone's
+ * and hides the character (boom 0). `setPhotoBlend(k)` (TASK-005, the phone coming out) glides the
+ * third-person camera into that lens: k < 1 places the camera as usual and then moves it k of the
+ * way to the lens (the caller eases k), so the character stays in view until the end; first
+ * person always cuts to the lens. `setFovScale(k)` narrows the field of view k-fold (the phone's
  * 2× zoom: the focal length doubles), eased unless reduced motion. `snapFov(camera)` ends the
  * zoom at once (a forced close: a cut scene, a fight, death): the base fov is written in the same
  * frame and the rig lets go of `camera.fov` — while the scale is 1 and nothing is easing, the rig
@@ -65,6 +68,8 @@ export interface CameraWorld {
    * character's space. Without it everything is one space.
    */
   space?(x: number, z: number, feetY: number): number;
+  /** Lintel height inside an open door passage, or null outside one. */
+  doorCeiling?(x: number, z: number, feetY: number): number | null;
 }
 
 /** Written by systems each frame (one frame late is fine): what the camera should frame. */
@@ -78,6 +83,8 @@ export interface CameraHints {
   /** Big bodies (bosses) the boom may not pass through: it goes over them instead (x, z, r, top above ground). */
   bodies?: { x: number; z: number; r: number; top: number }[];
 }
+
+const NO_BODIES: NonNullable<CameraHints['bodies']> = [];
 
 export const cameraHints: CameraHints = { fight: [], focus: null, boss: 0, bodies: [] };
 
@@ -114,6 +121,8 @@ const INDOOR_SHOULDER = 0.5;
 export const ENEMY_CLEAR = 1.3;
 /** Sweep step along the boom (m): thinner than twice the probe radius, so no wall slips through. */
 const STEP = 0.25;
+/** Keep phone sweeps within 10 m at the same spacing as the boom. */
+const PHONE_SWEEP_MAX_STEPS = 40;
 /** Photo mode: the phone a hand ahead of the eyes (m, horizontal) and a little below them. */
 export const PHOTO_AHEAD = 0.32;
 export const PHOTO_DROP = 0.06;
@@ -122,6 +131,7 @@ const _f = new Vector3();
 const _r = new Vector3();
 const _s = new Vector3();
 const _c = new Vector3();
+const _lens = new Vector3();
 const _shot = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
 
 const smooth01 = (a: number, b: number, x: number): number => {
@@ -240,7 +250,11 @@ export interface RigDebug {
 export class CameraRig {
   mode: CameraMode = 'third';
   /** Boom length the player chose (wheel). */
-  zoom = 3.6;
+  private boomZoom = 3.6;
+  get zoom(): number { return this.boomZoom; }
+  set zoom(value: number) {
+    this.boomZoom = Number.isFinite(value) ? Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, value)) : 3.6;
+  }
   /** Current boom length after collision and smoothing (m; 0 in first person). */
   distance = 0;
   /** Outdoor sightline limit measured from the pivot after framing. Null while unrestricted. */
@@ -253,6 +267,7 @@ export class CameraRig {
   /** Smoothed shoulder offset (shrinks when a wall is at the right shoulder, and in a two-shot). */
   private shoulder = SHOULDER;
   private readonly pivot = new Vector3();
+  private readonly boomSweep = { free: 0, craneK: 0 };
   private pivotInit = false;
   /** 0..1 how far a conversation's two-shot has taken over the view. */
   private focusMix = 0;
@@ -276,6 +291,11 @@ export class CameraRig {
   private goodInit = false;
   /** Photo mode (src/systems/photo): the lens at the phone, the character hidden. */
   private photo = false;
+  /** Photo input ends as soon as lowering starts, even while its camera glide is active. */
+  photoInput = false;
+  private lensPlaced = false;
+  /** How far the camera has glided into the phone's lens (1 = there; TASK-005). */
+  private photoBlend = 1;
   /** Wanted and current field-of-view narrowing (1 = the settings' fov, 2 = the phone's 2×). */
   private fovWant = 1;
   private fovK = 1;
@@ -283,11 +303,31 @@ export class CameraRig {
   private fovBase = 0;
   private fovSet = -1;
 
-  /** Photo mode on / off (src/systems/photo). Off restores the boom from scratch. */
-  setPhoto(on: boolean): void {
+  /**
+   * Photo mode on / off (src/systems/photo). Off restores the boom from scratch. `glide` (the
+   * phone coming out or going back, TASK-005): the third-person boom keeps running, because the
+   * camera glides in from it (on) or has just glided out onto it (off).
+   */
+  setPhoto(on: boolean, glide = false): void {
+    this.lensPlaced = false;
+    this.photoInput = on;
     if (on === this.photo) return;
     this.photo = on;
-    this.pivotInit = false;
+    if (!glide) this.pivotInit = false;
+  }
+
+  /** How far (0..1, eased by the caller) the third-person camera has glided into the phone's lens. */
+  setPhotoBlend(k: number): void {
+    this.photoBlend = Number.isFinite(k) ? Math.max(0, Math.min(1, k)) : 1;
+    if (this.photoBlend < 1) this.lensPlaced = false;
+  }
+
+  get photoGlide(): number {
+    return this.photoBlend;
+  }
+
+  get photoLensPlaced(): boolean {
+    return this.lensPlaced;
   }
 
   get photoMode(): boolean {
@@ -345,24 +385,29 @@ export class CameraRig {
     this.fovSet = this.fovK === 1 && this.fovWant === 1 ? -1 : camera.fov;
   }
 
-  /** Photo mode: the lens at the phone (eyes, a hand ahead), looking along the player's view. */
-  private placePhoto(camera: PerspectiveCamera, o: RigInput, world: CameraWorld): void {
-    const fx = -Math.sin(o.yaw);
-    const fz = -Math.cos(o.yaw);
-    let x = o.x + fx * PHOTO_AHEAD;
-    let z = o.z + fz * PHOTO_AHEAD;
-    // a wall right in front of the face: the phone stays at the eyes
-    if (world.blocked(x, z, 0.08)) {
-      x = o.x;
-      z = o.z;
+  /** Find an eye-level phone position, trying in front of the face before the player's spot. */
+  private lensSpot(o: RigInput, world: CameraWorld, out: Vector3, space: number): boolean {
+    const eye = o.y + Math.max(0.5, o.eye - PHOTO_DROP);
+    const dx = -Math.sin(o.yaw) * PHOTO_AHEAD;
+    const dz = -Math.cos(o.yaw) * PHOTO_AHEAD;
+    for (let ahead = 1; ahead >= 0; ahead--) {
+      const x = o.x + dx * ahead;
+      const z = o.z + dz * ahead;
+      const floor = world.heightAt(x, z, o.y);
+      const y = Math.max(eye, floor + CLEAR);
+      // A doorway reveal shares the wall-mass marker. Check the destination's space there.
+      const lensSpace = space === -2 ? world.space?.(x, z, o.y) ?? -1 : space;
+      const lintel = lensSpace === -2 ? world.doorCeiling?.(x, z, o.y) ?? null : null;
+      if (!this.photoClear(world, x, y, z, o.y, lensSpace, floor, lintel)) continue;
+      out.set(x, y, z);
+      return true;
     }
-    let y = o.y + Math.max(0.5, o.eye - PHOTO_DROP);
-    y = Math.max(y, world.heightAt(x, z, o.y) + CLEAR);
-    if (!Number.isFinite(x + y + z)) {
-      this.fallBack(camera);
-      return;
-    }
-    camera.position.set(x, y, z);
+    return false;
+  }
+
+  private placePhoto(camera: PerspectiveCamera, o: RigInput): void {
+    camera.position.copy(_lens);
+    this.lensPlaced = true;
     camera.rotation.set(o.pitch, o.yaw, 0, 'YXZ');
     this.distance = 0;
     this.pivotInit = false;
@@ -380,7 +425,7 @@ export class CameraRig {
   addZoom(notches: number): void {
     if (!notches || !Number.isFinite(notches)) return;
     // photo mode: the wheel is the phone's 1× / 2× (away from you = 2×); the boom keeps its length
-    if (this.photo) {
+    if (this.photoInput) {
       this.setFovScale(notches < 0 ? 2 : 1);
       return;
     }
@@ -398,6 +443,13 @@ export class CameraRig {
     if (world.blocked(x, z, CLEAR * 0.8)) return false;
     if (world.space && space0 !== -2 && world.space(x, z, feetY) !== space0) return false;
     return true;
+  }
+
+  private photoClear(world: CameraWorld, x: number, y: number, z: number, feetY: number, space: number, floor = world.heightAt(x, z, feetY), lintel: number | null = null): boolean {
+    if ((space === -2 && lintel === null) || !Number.isFinite(x + y + z)) return false;
+    const ceiling = world.ceiling?.(x, z, feetY) ?? Infinity;
+    return y >= floor + CLEAR && y <= Math.min(ceiling, lintel ?? Infinity) - CLEAR &&
+      this.free(world, x, z, feetY, space);
   }
 
   /** The shoulder offset for this boom length: shrinks as the boom gets short (a short boom at full
@@ -419,34 +471,45 @@ export class CameraRig {
 
   /** The boom ends at walls, room boundaries or steep ridges, and cranes over smaller slopes. */
   private sweepBoom(world: CameraWorld, feetY: number, space: number, boom: number): { free: number; craneK: number } {
-    let craneK = 0;
+    const result = this.boomSweep;
+    result.free = boom;
+    result.craneK = 0;
     const steps = Math.max(1, Math.ceil(boom / STEP));
     for (let i = 1; i <= steps; i++) {
       const t = (i / steps) * boom;
       const x = _s.x - _f.x * t;
       const y = _s.y - _f.y * t;
       const z = _s.z - _f.z * t;
-      if (!this.free(world, x, z, feetY, space)) return { free: Math.max(BOOM_MIN, t - 0.2), craneK };
+      if (!this.free(world, x, z, feetY, space)) {
+        result.free = Math.max(BOOM_MIN, t - 0.2);
+        break;
+      }
       if (t > 0.5) {
         const def = world.heightAt(x, z, feetY) + GROUND_CLEAR - y;
-        if (def > 0) craneK = Math.max(craneK, def / t);
-        if (craneK * t > CRANE_MAX) return { free: Math.max(BOOM_MIN, Math.min(t - 0.2, CRANE_MAX / craneK)), craneK };
+        if (def > 0) result.craneK = Math.max(result.craneK, def / t);
+        if (result.craneK * t > CRANE_MAX) {
+          result.free = Math.max(BOOM_MIN, Math.min(t - 0.2, CRANE_MAX / result.craneK));
+          break;
+        }
       }
     }
-    return { free: boom, craneK };
+    return result;
   }
 
-  /** Free fraction (0..1) of the straight line a → b for the lens, with optional extra backoff and,
-   *  for outdoor shots, a terrain check along the lens heights `heights`. */
-  private sweep(world: CameraWorld, ax: number, az: number, bx: number, bz: number, feetY: number, space0: number, backoff = STEP, heights?: readonly [number, number]): number {
+  /** Free fraction (0..1) of a → b, with optional backoff and height checks. */
+  private sweep(world: CameraWorld, ax: number, az: number, bx: number, bz: number, feetY: number, space0: number, backoff = STEP, ay?: number, by = ay, phone = false): number {
     const L = Math.hypot(bx - ax, bz - az);
     const n = Math.max(1, Math.ceil(L / STEP));
+    if (phone && n > PHONE_SWEEP_MAX_STEPS) return 0;
     for (let i = 1; i <= n; i++) {
       const t = i / n;
-      const x = ax + (bx - ax) * t;
-      const z = az + (bz - az) * t;
-      const below = heights && heights[0] + (heights[1] - heights[0]) * t < world.heightAt(x, z, feetY) + GROUND_CLEAR - 0.001;
-      if (below || !this.free(world, x, z, feetY, space0)) return Math.max(0, (i - 1) / n - backoff / Math.max(L, STEP));
+      const x = i === n ? bx : ax + (bx - ax) * t;
+      const z = i === n ? bz : az + (bz - az) * t;
+      const y = ay === undefined || by === undefined ? undefined : i === n ? by : ay + (by - ay) * t;
+      const clear = phone && y !== undefined
+        ? this.photoClear(world, x, y, z, feetY, space0)
+        : this.free(world, x, z, feetY, space0) && (y === undefined || !(y < world.heightAt(x, z, feetY) + GROUND_CLEAR - 0.001));
+      if (!clear) return Math.max(0, (i - 1) / n - backoff / Math.max(L, STEP));
     }
     return 1;
   }
@@ -471,15 +534,18 @@ export class CameraRig {
     const dt = safeDt(o.dt);
     const third = this.mode === 'third' && !o.flying;
     this.thirdPerson = third;
-    if (!Number.isFinite(this.zoom)) this.zoom = 3.6;
+    this.lensPlaced = false;
     // a broken input (NaN feet or look): hold the last good camera rather than pass it on (F-15)
     if (!Number.isFinite(o.x + o.y + o.z + o.yaw + o.pitch + o.eye)) {
       this.fallBack(camera);
       return third;
     }
     this.applyFov(camera, dt, o.reducedMotion);
-    if (this.photo && !o.flying) {
-      this.placePhoto(camera, o, world);
+    // photo mode: the lens at the phone; while the phone comes out (third person) the camera glides
+    // there from its usual spot below
+    const playerSpace = (third || (this.photo && !o.flying)) ? world.space?.(o.x, o.z, o.y) ?? -1 : -1;
+    if (this.photo && !o.flying && (!third || this.photoBlend >= 1) && this.lensSpot(o, world, _lens, playerSpace)) {
+      this.placePhoto(camera, o);
       return third;
     }
     camera.rotation.set(o.pitch, o.yaw, 0, 'YXZ');
@@ -516,7 +582,7 @@ export class CameraRig {
     this.indoor = ease(this.indoor, ceil !== null ? 1 : 0, 3, 3, dt, instant);
     const ind = this.indoor;
     // the character's walkable space (a door's reveal counts as the side the boom comes from)
-    let space0 = world.space?.(o.x, o.z, o.y) ?? -1;
+    let space0 = playerSpace;
     // fight framing: pull back until every enemy near the player fits, and lift the view
     let wantPull = 0;
     let wantLift = 0;
@@ -575,7 +641,7 @@ export class CameraRig {
     // a big body (a boss) between the lens and the character: the boom goes over it, not through
     // it (playtest round 9: the camera sat inside the Pikeur's ghost horse)
     let needLift = 0;
-    for (const b of hints.bodies ?? []) {
+    for (const b of hints.bodies ?? NO_BODIES) {
       if (!Number.isFinite(b.x + b.z + b.r + b.top)) continue;
       for (let t = 0.6; t <= boom; t += 0.4) {
         const x = _s.x - _f.x * t;
@@ -651,7 +717,7 @@ export class CameraRig {
     // Check the sightline to that final spot, including a ridge between two clear endpoints.
     if (space0 === -1) {
       const P = this.pivot;
-      const clear = this.sweep(world, P.x, P.z, px, pz, o.y, space0, STEP, [P.y, pyC]);
+      const clear = this.sweep(world, P.x, P.z, px, pz, o.y, space0, STEP, P.y, pyC);
       const reach = Math.hypot(px - P.x, pz - P.z);
       const freeReach = reach * clear;
       if (this.lensLimit !== null && freeReach > this.lensLimit) this.lensLimit = ease(this.lensLimit, freeReach, 2.5, 2.5, dt, instant);
@@ -670,6 +736,25 @@ export class CameraRig {
         }
       }
     } else this.lensLimit = null;
+    // The shoulder and the lens can both be clear with an obstacle between them.
+    // Keep the shoulder framing during a blocked glide and cut to the lens at the end.
+    const glide = this.photo ? this.photoBlend : 0;
+    if (glide > 0 && glide < 1 && this.lensSpot(o, world, _lens, playerSpace) &&
+        this.photoClear(world, px, pyC, pz, o.y, playerSpace) &&
+        this.sweep(world, px, pz, _lens.x, _lens.z, o.y, playerSpace, 0, pyC, _lens.y, true) === 1) {
+      const x = px + (_lens.x - px) * glide;
+      const y = pyC + (_lens.y - pyC) * glide;
+      const z = pz + (_lens.z - pz) * glide;
+      // Also check the exact frame position, which may fall between sweep samples.
+      if (this.photoClear(world, x, y, z, o.y, playerSpace)) {
+        px = x;
+        pyC = y;
+        pz = z;
+        const dy = o.yaw - yaw;
+        yaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * glide;
+        pitch += (o.pitch - pitch) * glide;
+      }
+    }
     // a NaN that slipped through (the world's heights, a probe): keep the last good camera (F-15)
     if (!Number.isFinite(px + pyC + pz + pitch + yaw)) {
       this.fallBack(camera);
@@ -699,7 +784,7 @@ export class CameraRig {
   private shotRoom(world: CameraWorld, focus: { x: number; z: number }, fy: number, side: number, feetY: number, space0: number, fov: number): number {
     const P = this.pivot;
     twoShot(P.x, P.y, P.z, focus.x, fy, focus.z, side, fov, _shot);
-    return this.sweep(world, P.x, P.z, _shot.x, _shot.z, feetY, space0, STEP, space0 === -1 ? [P.y, _shot.y] : undefined);
+    return this.sweep(world, P.x, P.z, _shot.x, _shot.z, feetY, space0, STEP, space0 === -1 ? P.y : undefined, _shot.y);
   }
 
   /** The conversation's camera (this.shot): the two-shot on the side with room, else over the shoulder. */

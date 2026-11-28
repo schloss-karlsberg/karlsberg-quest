@@ -254,6 +254,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
         trunks: (x, z, r, fn) => world.forest.trunksNear(x, z, r, fn),
         ceiling: (x, z, y) => world.ceilingAt?.(x, z, y) ?? null,
         space: (x, z, y) => world.spaceAt?.(x, z, y) ?? -1,
+        doorCeiling: (x, z, y) => world.doorCeilingAt?.(x, z, y) ?? null,
       },
     },
     input,
@@ -432,6 +433,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
 
   function prepareFrame(frameDt: number, alpha: number): void {
     if (!pause.paused) player.look();
+    systems.beforeCamera(frameDt, ctx);
     player.applyCamera(camera, alpha, frameDt);
     cameraOverride.fn?.(camera);
     const titleActive = reasons.has('title');
