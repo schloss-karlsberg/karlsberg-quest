@@ -225,7 +225,8 @@ class CourtRuntime {
   private attacked = false;
   private took = false;
   private threw = false;
-  private throwId: number | undefined;
+  /** Shared with impact noises so a launch and landing in the same tick still have witnesses. */
+  private readonly launchedWitnesses: Set<string>[] = [];
   /** Witnesses per recent projectile, kept until its first impact. */
   private readonly throwWitnesses = new Map<number, Set<string>>();
   // noises and struck watchers since the last tick
@@ -289,11 +290,12 @@ class CourtRuntime {
     // chestnuts (src/systems/forage): a throw in view is a tell, a landing is a noise, a hit alerts
     ev.on('forage:throw', ({ throwId }) => {
       this.threw = true;
-      this.throwId = throwId;
       if (throwId === undefined) return;
       // Only four chestnuts may be live. Also bound entries for those discarded in flight.
       if (this.throwWitnesses.size >= 8) this.throwWitnesses.delete(this.throwWitnesses.keys().next().value!);
-      this.throwWitnesses.set(throwId, new Set());
+      const witnesses = new Set<string>();
+      this.throwWitnesses.set(throwId, witnesses);
+      this.launchedWitnesses.push(witnesses);
     });
     ev.on('world:noise', (noise) => {
       const id = noise.throwId;
@@ -396,6 +398,7 @@ class CourtRuntime {
 
   private resetAll(): void {
     this.throwWitnesses.clear();
+    this.launchedWitnesses.length = 0;
     for (const [id, r] of this.rt) {
       if (r.turned !== null) this.ctx.events.emit('npc:yaw', { npc: id, yaw: null });
       if (r.sentX !== 0 || r.sentZ !== 0) this.ctx.events.emit('npc:offset', { npc: id, dx: 0, dz: 0 });
@@ -502,8 +505,7 @@ class CourtRuntime {
     this.attacked = false;
     this.took = false;
     this.threw = false;
-    const witnesses = this.throwId === undefined ? undefined : this.throwWitnesses.get(this.throwId);
-    this.throwId = undefined;
+    const launched = this.launchedWitnesses.splice(0);
     const noises = this.noises.splice(0);
     const struck = this.struck.splice(0);
     this.staffAgo += dt;
@@ -536,7 +538,7 @@ class CourtRuntime {
       const step = stepSuspicion(r.level, liese ? hits.filter((h) => h.id === 'throw') : hits, s.sees, s.dist, mul, dt);
       const witnessed = signals.threw && s.sees;
       if (witnessed) {
-        witnesses?.add(a.id);
+        for (const witnesses of launched) witnesses.add(a.id);
         r.witnessT = WITNESSED_HOLD;
         ctx.ui.hud.subtitle(null, t('court.cap.witnessed', { who: this.who(a) }), 3800);
       } else r.witnessT = Math.max(0, r.witnessT - dt);
@@ -548,8 +550,11 @@ class CourtRuntime {
       if (this.eject) return;
       // it has made the player out: the search for the noise is over
       if ((caught || witnessed || r.stage >= 2) && d.phase !== 'alert') abort(d);
-      else if (!caught && !hit && r.witnessT <= 0 && r.stage < 2) {
-        const heard = noises.find((n) => !n.witnesses?.has(a.id) && hears(a.x, a.z, n));
+      else if (!caught && !hit && r.stage < 2) {
+        // During the hold, only an unwitnessed projectile can draw attention, and only
+        // while the player is out of sight.
+        const heard = noises.find((n) => !n.witnesses?.has(a.id) &&
+          (r.witnessT <= 0 || (n.witnesses !== undefined && !s.sees)) && hears(a.x, a.z, n));
         if (heard) this.onNoise(a, r, heard);
       }
       const leavingPost = d.phase === 'walk' && d.ox === 0 && d.oz === 0;
@@ -569,7 +574,7 @@ class CourtRuntime {
           r.turned = want;
           ctx.events.emit('npc:yaw', { npc: a.id, yaw: want });
         }
-      } else if (r.witnessT <= 0 && distracted(d)) {
+      } else if (distracted(d)) {
         const want = distractYaw(d, { x: a.hx, z: a.hz });
         if (want !== null && (r.turned === null || yawGap(r.turned, want) > LOOK_GAP)) {
           r.turned = want;

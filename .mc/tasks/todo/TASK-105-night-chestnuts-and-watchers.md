@@ -67,3 +67,5 @@ and make the route builder reproduce the staged spring departure.
 - PR: <https://github.com/schloss-karlsberg/karlsberg-quest/pull/160>.
 - PR review, round 1. The queued shout plays when the phone closes. Only a cut-short line
   restarts, with its original group and completion marker. Desktop and touch tests cover both.
+- PR review, round 1. A separate chestnut thrown from cover can lure a watcher during the
+  witnessed-throw hold if the watcher cannot see the player when it lands.

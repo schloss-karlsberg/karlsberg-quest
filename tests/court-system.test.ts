@@ -435,6 +435,32 @@ describe('court runtime: a thrown chestnut (TASK-095)', () => {
     expect(s.watcher().distract).toBe('turn');
   });
 
+  it.each([false, true])('responds to an unseen projectile during the earlier throw’s hold only if the player is hidden (visible: %s)', (visible) => {
+    const s = scene();
+    const launch = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, left: 3 };
+    s.events.emit('forage:throw', { ...launch, throwId: 1 });
+    s.step();
+    const level = s.watcher().level;
+    expect(s.watcher()).toMatchObject({ sees: true, tell: 'throw', stage: 'blick' });
+
+    // A bank blocks the sight line while the player stays inside the fan.
+    let behindCover = true;
+    s.ctx.world.heightAt = (x) => behindCover && x > POST.x - 5 && x < POST.x - 3 ? 2 : 0;
+    s.events.emit('forage:throw', { ...launch, throwId: 2 });
+    s.step();
+    expect(s.watcher()).toMatchObject({ sees: false, level });
+    s.events.emit('world:noise', { ...NOISE, throwId: 1 });
+    s.step();
+    expect(s.watcher()).toMatchObject({ distract: 'post', level });
+
+    behindCover = !visible;
+    s.events.emit('world:noise', { ...NOISE, throwId: 2 });
+    s.step();
+    expect(s.watcher()).toMatchObject({ sees: visible, distract: visible ? 'post' : 'turn' });
+    if (!visible) expect(s.watcher().level).toBe(level);
+    expect(yawGap(s.watcher().yaw, visible ? 270 : 0)).toBeLessThan(0.01);
+  });
+
   it('throwing where a watcher sees it is a tell; a throw from behind is not', () => {
     const seen = scene();
     seen.state.mutable.flags['disguise.coat'] = true;
