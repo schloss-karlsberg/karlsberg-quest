@@ -269,9 +269,9 @@
           "id": "zu-schnell",
           "when": { "event": "animal:fled", "match": { "id": "ricke", "by": "player" } },
           "do": [
+            { "do": "flag", "set": { "tour.reh.weg": true } },
             { "do": "say", "id": "player.photo.weg", "speaker": "player", "text": "Und weg." },
             { "do": "say", "id": "imhoff.t.reh.schnell", "speaker": "imhoff", "text": "Zu schnell." },
-            { "do": "flag", "set": { "tour.reh.weg": true } },
             { "do": "flag", "set": { "tour.reh.aus": true }, "delay": 60 }
           ]
         },
@@ -279,8 +279,8 @@
           "id": "getroffen",
           "when": { "event": "animal:fled", "match": { "id": "ricke", "by": "hit" } },
           "do": [
-            { "do": "say", "id": "player.photo.weg", "speaker": "player", "text": "Und weg.", "repeat": true },
             { "do": "flag", "set": { "tour.reh.weg": true } },
+            { "do": "say", "id": "player.photo.weg", "speaker": "player", "text": "Und weg.", "repeat": true },
             { "do": "flag", "set": { "tour.reh.aus": true }, "delay": 60 }
           ]
         }

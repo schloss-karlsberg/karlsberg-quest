@@ -187,6 +187,27 @@ it.each([true, false])('restarts the one-minute deer retry on load (title Contin
   expect(game.state.state.systems.story?.beat).toBe('t11');
 });
 
+it.each(['player', 'hit'] as const)('keeps the one-minute deer retry on Continue after a %s flight', async (by) => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10' };
+  const game = await boot(initial, { reducedMotion: true });
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('animal:fled', { id: 'ricke', by, dist: 14 });
+  game.tick(0.25);
+  expect(game.dialogue().state().dialogue?.id).toBe('player.photo.weg');
+  expect(game.save.save('manual')).toBe(true);
+
+  game.pauseReasons.add('title');
+  expect(game.save.load('manual')).toBe(true);
+  game.pauseReasons.delete('title');
+  game.events.emit('game:start', { resumed: true });
+
+  for (let i = 0; i < 239; i++) game.tick(0.25);
+  expect(game.state.state.systems.story?.beat).toBe('t10');
+  game.tick(0.25);
+  expect(game.state.state.systems.story?.beat).toBe('t11');
+});
+
 describe('beat retirement in the story runtime', () => {
   async function dawn(backlogMs = 5200) {
     const initial = createInitialState();
