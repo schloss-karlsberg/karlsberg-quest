@@ -107,6 +107,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   const storyLayer = new Element();
   const prompt = vi.fn();
   const confirm = vi.fn(async () => true);
+  const pauseReasons = new Set<string>();
   const ctx = {
     events, state, save, era, player, scene: new Scene(),
     assets: { licences: async () => null },
@@ -127,10 +128,10 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       modals: { count: 0, confirm, closeAll: noop },
       cards: { soft: noop, hold: noop, modal: noop },
     },
-    input: { wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' && shiftHeld },
+    input: { bindings: { crouch: ['KeyC'] }, wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' && shiftHeld },
     settings: { state: { reducedMotion } },
     loop: { manual: true, time: 0 },
-    pause: { paused: false, reasons: new Set<string>() },
+    pause: { paused: false, reasons: pauseReasons },
     systems: { get: (id: string) => (id === 'fx' && withFx) || (id === 'chronik' && withChronik) },
   } as unknown as GameContext;
   // Stand in for the NPC renderer while keeping the authored placement events and real quest offers.
@@ -142,7 +143,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   await story.init(ctx);
   if (withCourt) court.init(ctx);
   return {
-    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer,
+    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer, pauseReasons,
     dialogue() {
       window.kq = {} as KqHooks;
       pollHooks();
@@ -162,6 +163,29 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     holdShift(held: boolean) { shiftHeld = held; },
   };
 }
+
+it.each([true, false])('restarts the one-minute deer retry on load (title Continue: %s)', async (title) => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10' };
+  const game = await boot(initial, { reducedMotion: true });
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('animal:fled', { id: 'ricke', by: 'hit', dist: 14 });
+  // Save well into the retry so that reusing the outgoing timer would leave too early.
+  for (let i = 0; i < 80; i++) game.tick(0.25);
+  expect(game.state.state.flags['tour.reh.weg']).toBe(true);
+  expect(game.state.state.flags['tour.reh.aus']).toBeUndefined();
+  expect(game.save.save('manual')).toBe(true);
+  if (title) game.pauseReasons.add('title');
+  expect(game.save.load('manual')).toBe(true);
+  if (title) {
+    game.pauseReasons.delete('title');
+    game.events.emit('game:start', { resumed: true });
+  }
+  for (let i = 0; i < 239; i++) game.tick(0.25);
+  expect(game.state.state.systems.story?.beat).toBe('t10');
+  game.tick(0.25);
+  expect(game.state.state.systems.story?.beat).toBe('t11');
+});
 
 describe('beat retirement in the story runtime', () => {
   async function dawn(backlogMs = 5200) {
