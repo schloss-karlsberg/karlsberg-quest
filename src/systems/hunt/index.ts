@@ -532,8 +532,20 @@ class Hunt {
 
   // ---- lantern ------------------------------------------------------------------------------
 
+  private lanternUnavailable(): boolean {
+    const { era, state } = this.ctx;
+    if (era.current !== '1789') return false;
+    const { story } = state.state.systems;
+    if (!story?.active) return false;
+    if (story.chapter === 'tour') return story.beat === 't18';
+    const flags = state.state.flags;
+    return story.chapter === 'k1' && !flags['k1.b'] && !flags['court.admitted'] &&
+      (story.beat === 'k1_0' || story.beat === 'k1_0b' || story.beat === 'k1_0c');
+  }
+
   private syncLantern(force = false): void {
     const L = this.slice().lantern;
+    if (L.lit && this.lanternUnavailable()) L.lit = false;
     this.ctx.player.stats.lanternLit = L.lit;
     if (force || L.lit !== this.lastLit) {
       this.lastLit = L.lit;
@@ -542,6 +554,7 @@ class Hunt {
   }
 
   setLit(on: boolean, user: boolean): boolean {
+    if (on && this.lanternUnavailable()) return false;
     const L = this.slice().lantern;
     const r = toggle(L, on);
     if (r === null) {
@@ -563,6 +576,10 @@ class Hunt {
   private updateLantern(dt: number): void {
     const ctx = this.ctx;
     const L = this.slice().lantern;
+    if (this.lanternUnavailable()) {
+      this.setLit(false, false);
+      return;
+    }
     if (ctx.input.wasPressed('lantern') && this.caughtT < 0) {
       const lit = this.setLit(!L.lit, true);
       ctx.ui.toast(ctx.t(lit ? 'lantern.on' : 'lantern.off'), 1400);
@@ -1569,11 +1586,12 @@ class Hunt {
     // lantern
     const L = this.slice().lantern;
     const pl = ctx.player;
+    const lanternAvailable = !this.lanternUnavailable();
     this.lanternView.frame({
       dt,
       time: ctx.loop.time + (snap ? 0 : performance.now() / 1000) * 0,
       camera: ctx.camera,
-      lit: L.lit,
+      lit: lanternAvailable && L.lit,
       oil: L.oil,
       fog: ctx.era.current === '1793-02',
       prone: pl.stance === 'prone',
@@ -1582,7 +1600,7 @@ class Hunt {
       reducedFlash: ctx.settings.state.reducedFlash,
       snap,
     });
-    const showGauge = L.lit || L.oil < 0.999 || !!sim || ctx.era.info.night;
+    const showGauge = lanternAvailable && (L.lit || L.oil < 0.999 || !!sim || ctx.era.info.night);
     ctx.ui.hud.setLantern(showGauge ? L.oil : null, L.lit);
     this.overlay.frame({ dt, alert: this.hudAlert, reducedMotion, caught: this.caughtT, handoff: this.storyOwnsCaught(), showArrows: ctx.settings.state.soundIndicators !== false && !ctx.ui.hud.staged });
   }

@@ -49,6 +49,9 @@ test('k1 disguise: modern clothes are refused at the gitter; coat taken unseen, 
   await startInSummer(page);
   await recordSubs(page);
   expect((await story(page)).objective).toMatchObject({ id: 'k1.rock', x: COAT_REACH.x, z: COAT_REACH.z });
+  await page.evaluate(() => window.kq!.press('KeyG', 2));
+  expect(await page.evaluate(() => window.kq!.lantern!.state().lit)).toBe(false);
+  await expect(page.locator('.kq-oil')).toBeHidden();
   const npcs = await page.evaluate(() => window.kq!.npc!.list().map((n) => n.npc));
   for (const id of ['liese', 'hofgaertner', 'gardist-tor', 'gardist', 'lakai']) expect(npcs).toContain(id);
   await page.evaluate(() => {
