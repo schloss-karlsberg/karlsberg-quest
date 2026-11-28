@@ -467,6 +467,11 @@ class StoryRuntime {
     // ---- events
     ctx.events.onAny((name, payload) => this.onEvent(name, payload));
     ctx.events.on('dialogue:say', (p) => this.showLine(p));
+    ctx.events.on('court:bleiche-hit', () => {
+      if (this.slice.beat !== 'k1_0b') return;
+      const caught = this.engine.beat()?.on?.find((r) => r.id === 'k1_0b.liese-sieht');
+      if (caught) this.run(caught.do, false);
+    });
     ctx.events.on('photo:open', () => this.presenter.setSuspended(true));
     ctx.events.on('photo:close', () => this.presenter.setSuspended(false));
     ctx.events.on('photo:good', (shot) => {

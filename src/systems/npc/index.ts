@@ -185,7 +185,7 @@ class NpcRuntime {
           bz = b.z;
         }
       }
-      if (best) Object.assign(q.receipt, { hit: true, npc: best, at: bestT, x: bx, z: bz });
+      if (best) Object.assign(q.receipt, { hit: true, npc: best, at: bestT, x: bx, z: bz, ...(q.aim && this.figs.get(best)?.p.watch ? { watcher: true } : {}) });
     });
     // a kneeling figure asked about the hounds' names scratches the one at his knee
     ev.on('npc:talk', ({ npc, topic }) => {

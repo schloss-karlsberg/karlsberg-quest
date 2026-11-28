@@ -858,6 +858,27 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(tracker.textContent).toContain('Kaspars Rock hinter der zweiten Leine');
   });
 
+  it('a body hit catches a crouched thrower at the Bleiche', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withCourt: true });
+    game.player.teleport(996.8, -865.4);
+    game.player.setStance('crouch');
+    game.events.emit('game:start', { resumed: true });
+    game.dialogue();
+    game.tick();
+    expect(game.state.state.flags['k1.rock.frei']).toBe(true);
+    game.events.emit('forage:impact', { x: 1004.85, y: 1, z: -870.3, on: 'body', npc: 'liese' });
+    game.tick();
+    expect(window.kq!.court!.watchers().find((w) => w.npc === 'liese')).toMatchObject({
+      yaw: expect.closeTo(238.7, 0), tell: 'throw',
+    });
+    game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock.caught');
+    expect(game.state.state.flags['k1.rock.frei']).toBe(false);
+  });
+
   it('shows the caught instruction in the touch dialogue footer ahead of the tracked arrival goal', async () => {
     const initial = createInitialState();
     initial.era = '1789';

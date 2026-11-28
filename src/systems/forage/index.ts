@@ -296,16 +296,6 @@ class Forage {
     const cam = ctx.camera;
     const dir = cam.getWorldDirection(this.dir);
     const o = cam.position;
-    const q = { receipt: { found: false, x: 0, y: 0, z: 0 } };
-    ctx.events.emit('combat:aim', q);
-    if (q.receipt.found) {
-      const dx = q.receipt.x - from.x;
-      const dz = q.receipt.z - from.z;
-      const d = Math.hypot(dx, dz);
-      const hl = Math.hypot(dir.x, dir.z) || 1;
-      // in front of the view (±45°) and in range: go for it
-      if (d <= THROW.range && d > 0.5 && (dx * dir.x + dz * dir.z) / (d * hl) > 0.7) return { x: q.receipt.x, y: q.receipt.y, z: q.receipt.z };
-    }
     // march the view ray, starting level with the player (the ground between the lens and the
     // character is not the aim)
     const t0 = Math.max(0, (from.x - o.x) * dir.x + (from.y - o.y) * dir.y + (from.z - o.z) * dir.z);
@@ -338,12 +328,28 @@ class Forage {
       receipt: { hit: false },
     };
     ctx.events.emit('world:pelt', aim);
+    let body: V3 | null = null;
     if (aim.receipt.hit && aim.receipt.at !== undefined) {
       const at = t0 + aim.receipt.at * (rayEnd - t0);
       const target = { x: o.x + dir.x * at, y: o.y + dir.y * at, z: o.z + dir.z * at };
       const d = Math.hypot(target.x - from.x, target.z - from.z);
-      if (d >= THROW.minRange && d <= THROW.range) return target;
+      if (d >= THROW.minRange && d <= THROW.range) {
+        // An explicit aim at a watcher takes precedence over an assisted combat target.
+        if (aim.receipt.watcher) return target;
+        body = target;
+      }
     }
+    const q = { receipt: { found: false, x: 0, y: 0, z: 0 } };
+    ctx.events.emit('combat:aim', q);
+    if (q.receipt.found) {
+      const dx = q.receipt.x - from.x;
+      const dz = q.receipt.z - from.z;
+      const d = Math.hypot(dx, dz);
+      const hl = Math.hypot(dir.x, dir.z) || 1;
+      // in front of the view (±45°) and in range: go for it
+      if (d <= THROW.range && d > 0.5 && (dx * dir.x + dz * dir.z) / (d * hl) > 0.7) return { x: q.receipt.x, y: q.receipt.y, z: q.receipt.z };
+    }
+    if (body) return body;
     if (!hit) {
       // into the sky: as far as it goes, along the view
       let hx = dir.x;

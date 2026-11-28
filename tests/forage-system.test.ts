@@ -1,3 +1,5 @@
+import chapter from '../content/story/01-kapitel-1.story.json';
+import { loadPalaceData } from './interiors-fixture';
 import { Group, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
@@ -5,6 +7,7 @@ import { EventBus, type GameEvents } from '../src/core/events';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import forage from '../src/systems/forage';
 import { NUT, THROW } from '../src/systems/forage/logic';
+import type { StoryFile } from '../src/systems/story/types';
 import npc from '../src/systems/npc';
 import { createProgressionSlice } from '../src/systems/progression/logic';
 import { FootprintCollider } from '../src/world/collision';
@@ -30,6 +33,7 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
   events.on('forage:impact', (hit) => impacts.push(hit));
   const ctx = {
     events, state, input,
+    content: { clues: new Set() },
     player: { position: new Vector3(), yaw: 0, stance: 'stand' },
     scene: new Scene(), camera: new PerspectiveCamera(),
     assets: { peek: () => ({ scene: new Group(), animations: [] }) },
@@ -85,6 +89,36 @@ describe('forage projectile collision', () => {
     s.step(120);
     expect(s.impacts).toHaveLength(1);
     expect(s.impacts[0]).toMatchObject(hit ? { on: 'body', npc: 'gardist' } : { on: 'ground' });
+  });
+
+  it('hits Liese at her placed body on the real Bleiche terrain', () => {
+    const s = setup();
+    const { h1789 } = loadPalaceData();
+    s.ctx.world.heightAt = (x, z) => h1789.heightAt(x, z);
+    s.stopCombatAim();
+    npc.init(s.ctx);
+    const placement = (chapter as StoryFile).beats.find((b) => b.id === 'k1_0b')!.enter!.find((a) => 'npc' in a && a.npc === 'liese' && a.do === 'npc')!;
+    if (placement.do !== 'npc' || placement.op !== 'spawn' || placement.x === undefined || placement.z === undefined) throw new Error('Expected the Bleiche placement');
+    const { x, z } = placement;
+    s.events.emit('npc:spawn', { ...placement, npc: 'liese', x, z });
+    const px = 996.8;
+    const pz = -865.4;
+    const floor = s.ctx.world.heightAt(x, z);
+    s.ctx.player.position.set(px, s.ctx.world.heightAt(px, pz), pz);
+    s.ctx.player.stance = 'crouch';
+    s.ctx.player.yaw = Math.atan2(px - x!, pz - z!);
+    s.ctx.camera.position.copy(s.ctx.player.position);
+    s.ctx.camera.position.y += 0.9;
+    s.ctx.camera.lookAt(x!, floor + 1, z!);
+    s.ctx.camera.updateMatrixWorld();
+    // A nearby combat target in the same direction cannot steal a crosshair hit.
+    s.events.on('combat:aim', ({ receipt }) => Object.assign(receipt, {
+      found: true, x: x + 2, y: floor + 1, z: z - 2,
+    }));
+    expect(s.hooks.aim().to).toMatchObject({ x: expect.closeTo(x - 0.31, 1), y: expect.closeTo(floor + 1, 0) });
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect(s.impacts).toEqual([expect.objectContaining({ on: 'body', npc: 'liese' })]);
   });
 
   it.each([

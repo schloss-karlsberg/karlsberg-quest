@@ -95,6 +95,8 @@ declare module '../../core/events' {
      * 'back') or stands at its post again ('post').
      */
     'court:distracted': { watcher: string; phase: DistractPhase };
+    /** A direct hit while Liese is watching the unclaimed coat. */
+    'court:bleiche-hit': Record<string, never>;
     'court:bleiche-cover': { unseen: boolean };
   }
 }
@@ -517,8 +519,8 @@ class CourtRuntime {
       if (stage !== r.stage) this.stageChanged(a, r, stage);
       if (this.eject) return;
       // it has made the player out: the search for the noise is over
-      if (caught || (r.stage >= 2 && d.phase !== 'alert')) abort(d);
-      else if (!hit && r.stage < 2) {
+      if ((caught || r.stage >= 2) && d.phase !== 'alert') abort(d);
+      else if (!caught && !hit && r.stage < 2) {
         const heard = noises.find((n) => hears(a.x, a.z, n));
         if (heard) this.onNoise(a, r, heard);
       }
@@ -605,7 +607,9 @@ class CourtRuntime {
     r.tell = 'throw';
     this.ctx.ui.hud.subtitle(null, t('court.cap.struck', { who: this.who(a) }), 3200);
     this.bark(a, 'court.struck.bark');
-    this.ctx.events.emit('court:distracted', { watcher: a.id, phase: 'alert' });
+    const ctx = this.ctx;
+    ctx.events.emit('court:distracted', { watcher: a.id, phase: 'alert' });
+    if (a.id === 'liese' && ctx.state.state.flags['k1.rock.frei'] === true) ctx.events.emit('court:bleiche-hit', {});
   }
 
   private phaseChanged(a: Active, phase: DistractPhase): void {
