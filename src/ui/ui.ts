@@ -1,7 +1,7 @@
 import './styles.css';
 import './hud-restyle.css';
 import { h } from './dom';
-import { CardDirector, subtitlesCoverToast } from './cards';
+import { CardDirector, subtitlesCoverToast, type NoticeKind } from './cards';
 import { Hud } from './hud';
 import { LoaderView, LoadingRequests } from './loader';
 import { ModalManager } from './modal';
@@ -40,8 +40,8 @@ export class UI {
       subtitlesCoverToast(document.documentElement.hasAttribute('data-kq-touch'), window.innerHeight, this.hud.subtitleLines);
   }
 
-  toast(text: string, ms?: number, onShow?: () => string | null): void {
-    this.cards.enqueueToast(text, ms, onShow);
+  toast(text: string, ms?: number, onShow?: () => string | null, kind?: NoticeKind): void {
+    this.cards.enqueueToast(text, ms, onShow, kind);
     this.requestRender();
   }
 

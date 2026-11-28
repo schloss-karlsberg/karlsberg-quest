@@ -134,7 +134,7 @@ class Progression {
     layer.style.pointerEvents = 'none';
     layer.classList.add('kqp-layer');
     this.hud = new ProgressionHud(ctx.ui.hud, layer);
-    this.cards = new LevelCards(layer);
+    this.cards = new LevelCards(layer, () => this.core.slice().points);
     this.cards.onStamp = (req) => levelSound(ctx.audio, req.level);
     this.cards.levelNow = () => this.core.slice().level;
     // skill unlocks waiting as the level card comes up ride along on it (src/systems/skills)
@@ -208,8 +208,8 @@ class Progression {
       this.xpDirty = true; // redrawn once per frame, after any level-ups of the same grant
       xpTick(ctx.audio);
     });
-    on('level:up', ({ level, points }) => {
-      this.cards.push(level, points);
+    on('level:up', ({ level }) => {
+      this.cards.push(level);
       this.pages.refresh();
     });
     on('item:grant', ({ item, count, reason, quiet, receipt }) => {
@@ -466,12 +466,12 @@ class Progression {
     const skillCard = !!document.querySelector('.kqk-card.kqk-in:not(.kqk-out):not(.kqk-held)');
     // on a landscape phone a caption shares the card's band: the card steps aside until it has gone (TASK-074)
     const captionCovered = ctx.input.touchMode && captionCoversCard(true, window.innerHeight, ctx.ui.hud?.captionLines ?? 0);
-    let hold = ctx.pause.paused || skillCard || captionCovered || ctx.ui.cards.cardHeld;
+    let hold = ctx.pause.paused || skillCard || captionCovered;
     // on touch a tap on the play surface sends the card off (CardDirector.dismissNotice); on a
     // desktop Escape keeps opening the pause menu
     const dismiss = ctx.input.touchMode ? () => this.cards.dismiss() : undefined;
     if (!hold && !ctx.ui.cards.claim('level', dismiss)) hold = true;
-    this.cards.frame(dt, ctx.settings.state.reducedMotion, hold);
+    this.cards.frame(dt, ctx.settings.state.reducedMotion, hold || ctx.ui.cards.held);
     if (!this.cards.wants) ctx.ui.cards.release('level');
   }
 

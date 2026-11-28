@@ -1,8 +1,8 @@
 /**
  * The level-up stamp card ("Stufe IV"): a field-book slip, a brass medal whose ring draws itself
  * around the level numeral, the gains in ink and a red "Aufgestiegen" stamp that lands with a
- * chime — no flash. Several level-ups at once become one card (the highest level, the sum of the
- * points). Like the skills' unlock cards (docs/ARCHITECTURE.md §5) it counts game time and steps
+ * chime — no flash. Several level-ups at once become one card with the highest level and
+ * the current unspent talent points. Like the skills' unlock cards (docs/ARCHITECTURE.md §5) it counts game time and steps
  * aside (`kqp-held`, its clock stops) while a story title card, the curtain, a modal or a skill
  * unlock card is on screen. Skill unlocks that wait while the level card comes up ride along on it
  * (`absorb`, playtest round 4: one card, not two): "Freigeschaltet: Relief-Blick II · [2] …".
@@ -47,7 +47,7 @@ export function dismissedClock(t: number, duration: number): number {
 
 export class LevelCards {
   readonly root: HTMLElement;
-  private queued: LevelCardRequest | null = null;
+  private queued: Omit<LevelCardRequest, 'points'> | null = null;
   private current: { el: HTMLElement; t: number; req: LevelCardRequest } | null = null;
   private stamped = false;
   static readonly DURATION = 5.6;
@@ -60,14 +60,14 @@ export class LevelCards {
   absorb: (() => MergedSkillRow[]) | null = null;
   private duration = LevelCards.DURATION;
 
-  constructor(parent: HTMLElement) {
+  constructor(parent: HTMLElement, private readonly pointsNow: () => number) {
     this.root = h('div.kqp-cards', { 'aria-live': 'polite' });
     parent.append(this.root);
   }
 
-  push(level: number, points: number): void {
+  push(level: number): void {
     const q = this.queued;
-    this.queued = { level: Math.max(level, q?.level ?? 0), gained: (q?.gained ?? 0) + 1, points };
+    this.queued = { level: Math.max(level, q?.level ?? 0), gained: (q?.gained ?? 0) + 1 };
   }
 
   get showing(): LevelCardRequest | null {
@@ -87,7 +87,7 @@ export class LevelCards {
   frame(dt: number, reduced: boolean, hold: boolean): void {
     if (!this.current) {
       if (hold || !this.queued) return;
-      const req = this.queued;
+      const req = { ...this.queued, points: this.pointsNow() };
       this.queued = null;
       // playtest round 5: a held card said "Stufe V" while the HUD said 7
       const now = this.levelNow?.();

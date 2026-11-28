@@ -156,6 +156,8 @@ class Travel {
   private inCombat = false;
   private hunt = 'calm';
   private caughtPending = false;
+  private courtAlert = false;
+  private sprintQuietUntil = -Infinity;
   private wakeAt = -1;
   /** Live quest / story spawns (not route caches): cache guards keep clear of them. */
   private readonly questSpawns = new Map<string, { x: number; z: number; era: string }>();
@@ -725,7 +727,19 @@ class Travel {
   // ---- Laufschritt -------------------------------------------------------------------------------
 
   private sprintTipBlocked(): boolean {
-    return this.ctx.state.state.systems.story?.objective?.id === 'tour.reh';
+    const id = this.ctx.state.state.systems.story?.objective?.id;
+    return this.caughtPending || this.courtAlert || this.time < this.sprintQuietUntil ||
+      id === 'tour.reh' || id === 'k1.rock.caught';
+  }
+
+  private clearSprintTip(): void {
+    this.ctx.ui.cards.discardToast(TRAVEL_DE.sprint);
+    this.ctx.ui.cards.discardToast(TRAVEL_DE.sprintTouch);
+  }
+
+  private quietSprintTip(): void {
+    this.sprintQuietUntil = this.time + 4;
+    this.clearSprintTip();
   }
 
   private sprintBoost(dt: number): void {
@@ -985,8 +999,14 @@ class Travel {
     ev.on('hunt:end', () => {
       this.packOut = false;
     });
+    ev.on('court:alert', ({ active }) => {
+      this.courtAlert = active;
+      this.quietSprintTip();
+    });
+    ev.on('court:ejected', () => this.quietSprintTip());
     ev.on('player:caught', () => {
       this.caughtPending = true;
+      this.quietSprintTip();
       this.closeMap();
       for (const id of [...this.guards]) {
         const poi = this.pois.find((p) => p.id === id);
@@ -1009,6 +1029,7 @@ class Travel {
       if (!this.caughtPending) return;
       this.caughtPending = false;
       this.wakeAt = 1.5;
+      this.quietSprintTip();
     });
     ev.on('enemy:cleared', ({ group }) => {
       const poi = this.pois.find((p) => p.id === group);
@@ -1016,10 +1037,8 @@ class Travel {
     });
     ev.on('objective:set', ({ x, z, id }) => {
       this.goalStory = typeof x === 'number' && typeof z === 'number' ? { x, z } : null;
-      if (id === 'tour.reh') {
-        ctx.ui.cards.discardToast(TRAVEL_DE.sprint);
-        ctx.ui.cards.discardToast(TRAVEL_DE.sprintTouch);
-      }
+      if (id === 'tour.reh') this.clearSprintTip();
+      if (id === 'k1.rock.caught') this.quietSprintTip();
     });
     ev.on('era:change', () => {
       this.pendingActivations.length = 0;
@@ -1032,6 +1051,7 @@ class Travel {
       this.trail.clear();
     });
     const reload = (): void => {
+      this.sprintQuietUntil = -Infinity;
       this.endJourney();
       this.slice = this.loadSlice();
       this.pendingActivations.length = 0;

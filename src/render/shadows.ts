@@ -75,6 +75,8 @@ export class ShadowReuse {
   }
 }
 
+type ShadowPassHook = (on: boolean, focus: Vector3, range: number) => void;
+
 /**
  * Sun (or moon) shadows for every shader that uses `kqLight` (terrain, trees, palace, scenery,
  * characters, patched glTF materials). One fitted orthographic shadow camera follows the player,
@@ -107,7 +109,7 @@ export class SunShadows {
    * extent: layers that draw their casters differently (the model trees: lod1 geometry, CPU
    * distance cut) swap their meshes here.
    */
-  readonly onPass = new Set<(on: boolean, focus: Vector3, range: number) => void>();
+  readonly onPass = new Set<ShadowPassHook>();
   private skip: Object3D[] = [];
   private skipAge = 1e9;
   private readonly tmpM = new Matrix4();
@@ -115,6 +117,7 @@ export class SunShadows {
   private readonly v = new Vector3();
   private readonly origin = new Vector3();
   private vis: boolean[] = [];
+  private inPass = false;
   private readonly up = new Vector3(0, 1, 0);
 
   get enabled(): boolean {
@@ -145,6 +148,8 @@ export class SunShadows {
 
   /** Render the shadow map around `focus` (the player / camera); `dt` = seconds since the previous frame. */
   update(renderer: WebGLRenderer, scene: Scene, focus: Vector3, dt = 0): void {
+    // A render hook can request another update. The outer pass owns the camera and hides.
+    if (this.inPass) return;
     const a = atmosphere;
     if (!this.target || this.strength <= 0 || a.uSunDir.value.y < 0.03) {
       a.uShadowParams.value.x = 0;
@@ -158,7 +163,6 @@ export class SunShadows {
       a.uShadowParams.value.w = this.strength;
       return;
     }
-    this.stats.drawn++;
     const cam = this.camera;
     cam.left = -r;
     cam.right = r;
@@ -183,26 +187,39 @@ export class SunShadows {
     // depth pass with every caster's own material; no material may sample the map it writes
     if (++this.skipAge > 30) this.collectSkips(scene);
     const skip = this.skip;
-    this.vis.length = skip.length;
-    for (let i = 0; i < skip.length; i++) {
-      this.vis[i] = skip[i]!.visible;
-      skip[i]!.visible = false;
-    }
-    a.uShadowParams.value.x = 0;
-    a.uShadowMap.value = NO_SHADOW_TEX;
-    // the box of this pass, before it: casters cut themselves to it (trees.ts `kqCastGap`)
-    a.uShadowCenter.value.set(focus.x, focus.y, focus.z, r * 0.98);
     const prev = renderer.getRenderTarget();
-    renderer.setRenderTarget(this.target);
-    renderer.clear(true, true, false);
-    a.uShadowPass.value = 1;
-    for (const f of this.onPass) f(true, focus, r);
-    renderer.render(scene, cam);
-    for (const f of this.onPass) f(false, focus, r);
-    a.uShadowPass.value = 0;
-    renderer.setRenderTarget(prev);
-    for (let i = 0; i < skip.length; i++) skip[i]!.visible = this.vis[i]!;
+    const entered: ShadowPassHook[] = [];
+    this.vis.length = skip.length;
+    this.inPass = true;
+    try {
+      for (let i = 0; i < skip.length; i++) {
+        this.vis[i] = skip[i]!.visible;
+        skip[i]!.visible = false;
+      }
+      a.uShadowParams.value.x = 0;
+      a.uShadowMap.value = NO_SHADOW_TEX;
+      // the box of this pass, before it: casters cut themselves to it (trees.ts `kqCastGap`)
+      a.uShadowCenter.value.set(focus.x, focus.y, focus.z, r * 0.98);
+      renderer.setRenderTarget(this.target);
+      renderer.clear(true, true, false);
+      a.uShadowPass.value = 1;
+      try {
+        for (const f of this.onPass) {
+          entered.push(f);
+          f(true, focus, r);
+        }
+        renderer.render(scene, cam);
+      } finally {
+        for (const f of entered) f(false, focus, r);
+      }
+    } finally {
+      for (let i = 0; i < skip.length; i++) skip[i]!.visible = this.vis[i]!;
+      a.uShadowPass.value = 0;
+      this.inPass = false;
+      renderer.setRenderTarget(prev);
+    }
 
+    this.stats.drawn++;
     a.uShadowMap.value = this.target.depthTexture!;
     a.uShadowMatrix.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     a.uShadowParams.value.set(1, 1 / this.size, this.taps, this.strength);
@@ -214,19 +231,21 @@ export class SunShadows {
    * show. The map is overwritten: the next `update` renders it again.
    */
   warm(renderer: WebGLRenderer, scene: Scene): void {
-    if (!this.target) return;
+    if (!this.target || this.inPass) return;
     const a = atmosphere;
     const params = a.uShadowParams.value.x;
     const map = a.uShadowMap.value;
     a.uShadowParams.value.x = 0;
     a.uShadowMap.value = NO_SHADOW_TEX;
     const prev = renderer.getRenderTarget();
-    renderer.setRenderTarget(this.target);
-    a.uShadowPass.value = 1;
+    this.inPass = true;
     try {
+      renderer.setRenderTarget(this.target);
+      a.uShadowPass.value = 1;
       renderer.render(scene, this.camera);
     } finally {
       a.uShadowPass.value = 0;
+      this.inPass = false;
       renderer.setRenderTarget(prev);
       a.uShadowParams.value.x = params;
       a.uShadowMap.value = map;

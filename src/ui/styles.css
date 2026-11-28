@@ -426,7 +426,6 @@ body.kq-in-combat .kq-prompt.show {
   font-family: var(--hand);
   font-size: 0.75em;
   opacity: 0.7;
-  margin-left: 8px;
 }
 @keyframes kq-in {
   from {

@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '../src/core/events';
 import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, GameStateStore, STATE_VERSION } from '../src/core/state';
+import { DEFAULT_BINDINGS } from '../src/player/input';
+import { createProgressionSlice } from '../src/systems/progression/logic';
 import { createStorySlice } from '../src/systems/story/engine';
+import { CardDirector } from '../src/ui/cards';
+import { bindTalentPointNotice } from '../src/ui/talentNotice';
 import { type TitleAction, TitleScreen, titleHooks } from '../src/ui/title';
 
 let extraActions: (() => TitleAction[]) | undefined;
@@ -94,6 +98,30 @@ describe('title actions', () => {
     });
     await clicks.get('title-continue')!();
     expect(onStart).toHaveBeenCalledExactlyOnceWith('continue');
+  });
+
+  it.each([
+    { points: 2, touchMode: false, notice: '2 Talentpunkte frei · I → Ausrüstung & Talente' },
+    { points: 1, touchMode: true, notice: '1 Talentpunkt frei · Pause → Ausrüstung & Talente' },
+    { points: 0, touchMode: false, notice: null },
+  ])('Continue presents the talent reminder once when points are free ($points points, touch: $touchMode)', async ({ points, touchMode, notice }) => {
+    const current = createInitialState();
+    current.systems.progression = { ...createProgressionSlice(), points };
+    const { events, onStart, state } = setup(true, JSON.stringify(current));
+    const hud = { inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+    const cards = new CardDirector(hud, { count: 0 });
+    events.on('save:loaded', () => cards.clearToasts());
+    bindTalentPointNotice(events, cards, state, { bindings: DEFAULT_BINDINGS, touchMode });
+    onStart.mockImplementation(() => events.emit('game:start', { resumed: true }));
+    cards.tick(0);
+    expect(hud.showToast).not.toHaveBeenCalled();
+
+    await clicks.get('title-continue')!();
+    for (let i = 0; i < 8; i++) cards.enqueueToast(`Routine ${i}`);
+    for (let i = 0; i < 16; i++) cards.tick(5);
+    const talentNotices = hud.showToast.mock.calls.map(([text]) => text).filter((text) => text.includes('Talentpunkt'));
+    expect(talentNotices).toEqual(notice ? [notice] : []);
+    if (notice) expect(hud.showToast).toHaveBeenNthCalledWith(1, notice);
   });
 
   it('loads the autosave before Continue starts play, even after a read-only new game', async () => {
