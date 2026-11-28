@@ -615,7 +615,10 @@ court: a watcher that hears one land goes to look, and the player passes behind 
   player. From the first head turn to the post that is about 9–15 s.
 - **How it reads:** the fan travels and turns with the watcher. The first step away from the post
   shows „[Ein Gardist horcht auf und geht nachsehen]“. A close or blocked landing that only earns
-  a glance shows „[… dreht nur kurz den Kopf]“. The return has its own caption.
+  a glance shows „[… dreht nur kurz den Kopf]“. The first chestnut too close to lure a watcher
+  also shows a saved hint to aim a few steps farther away. The return has its own caption.
+- **Aimed throws:** the ground circle becomes a static amber diamond on a watcher’s body, including
+  in reduced motion. The phone hides the sight fans for the viewfinder and capture.
 - **Not a free pass.** Back at its post a watcher is wary for 20 s and only turns its head for
   1.8 s („[… dreht nur kurz den Kopf]“). A watcher that is busy with one noise ignores the next.
   The gate's inspector never leaves the gate and only glances. A watcher that reaches Misstrauen
@@ -623,11 +626,13 @@ court: a watcher that hears one land goes to look, and the player passes behind 
 - **A chestnut that strikes a watcher** alerts it: it faces the thrower for 3 s, takes 0.55
   suspicion at once whatever its fan saw (tell „du wirfst mit Kastanien“), and is wary for 30 s.
 - **Throwing in view** is a tell of its own. Every watcher that sees the throw gains 0.45
-  suspicion. For Liese this also makes the landing earn only a glance.
+  suspicion. The watcher keeps looking at the thrower and holds suspicion for three seconds
+  before ordinary decay. It ignores that chestnut’s landing. The caption describes the reaction.
 - **At the Bleiche**, Liese uses the same distraction phases while watching Kaspar's coat. The
   player can cross the front of the green unseen while her attention is elsewhere. A catch turns
   her toward the visitor and shows an eye over her head and retreat instructions in the tracker
-  until the visitor leaves the green.
+  until the visitor leaves the green. A direct hit also catches the visitor. Liese’s shout takes
+  priority, and interrupted dialogue resumes afterward.
 
 The watcher's placement stays its post; the court sends the npc system where the figure stands
 for now (`npc:offset`), which is never saved. `court:distracted {watcher, phase}` reports each
@@ -1234,6 +1239,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| Turns, throws and framing in the night playtest (TASK-105, 2026-11-28) | The body aim and close-landing hint explain the difference between a hit and a lure. Aim and flight use the drawn watcher body, including a live character bound to the placement. Witnessed throws hold suspicion and cannot lure that watcher. A separate throw made from cover can still lure the watcher during the hold if the player is out of sight at impact. Liese’s shout cuts in on both layouts, including when lowering the phone. A cut-short line restarts with its original dialogue group and completion marker. A line counts as delivered once its recording ends or its unvoiced text has been fully visible for at least 2.2 seconds. The phone hides sight fans through lowering. |
 | Own-work model credits (TASK-003, 2026-11-28) | Release original models as CC0 and name the author in `public/assets/LICENSES.json`. Link to the Git-tracked editable source under `art/<track>/` on the repository's GitHub `main` branch. |
 | Slow arrival and unclear coat lockout (TASK-102, 2026-11-28) | The first shift releases movement before Laub speaks. The brief explains the coat before giving directions. A catch shows retreat instructions and an eye until the player leaves the green. Liese shares watcher distraction and takes witnessed throws or hits as tells. The pre-gate lantern stays off, watcher captions follow actual movement, and the sprint tip clears at the deer objective. |
 | Laub's „Nur Steine“ line can expire while earlier dialogue plays (TASK-099, 2026-11-28) | Pack dialogue from the event that completes the beat keeps its place through beat retirement and the handoff into the endings. Runtime tests cover waiting and active reactions, plus ordinary retirement. |

@@ -104,6 +104,11 @@ test('forage: the staff cuts a fern, a chestnut drops, is picked up and thrown (
   // while the staff tip is still waiting for a quiet moment in the tour.
   await expect(page.getByTestId('first-throw-hint')).toBeVisible();
   await expect(page.getByTestId('first-throw-hint')).toContainText('F drücken');
+  await page.evaluate(() => window.kq!.ctx.settings.update((d) => (d.touchControls = 'on'), 'touchControls'));
+  await step(page, 1);
+  await expect(page.getByTestId('first-throw-hint')).toContainText('Tippe auf die Kastanie');
+  await page.evaluate(() => window.kq!.ctx.settings.update((d) => (d.touchControls = 'off'), 'touchControls'));
+  await step(page, 1);
   await page.evaluate(() => window.kq!.forage!.rig(0));
   const hints = async () => (await forage(page)).hints;
   for (let i = 0; i < 90 && (await hints()).length < 2; i++) await step(page, 60);

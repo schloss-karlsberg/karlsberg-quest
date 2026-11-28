@@ -76,6 +76,13 @@ export class LineQueue<T extends QueuedLine> {
     this.clock += dt;
   }
 
+  /** Return an interrupted line ahead of other ordinary lines, keeping its original age. */
+  resume(item: T): void {
+    let at = 0;
+    while (at < this.items.length && this.items[at]!.priority === 'now') at++;
+    this.items.splice(at, 0, item);
+  }
+
   /** Queue a line, or return an urgent line that the presenter can play immediately. */
   push(item: T, playImmediately = false): T | undefined {
     item.queuedAt = this.clock;
@@ -139,11 +146,16 @@ export class LineQueue<T extends QueuedLine> {
 
   /**
    * The next line still worth saying (stale / invalid ones are dropped on the way). `held`: lines
-   * that must wait now (lore in a fight) stay in the queue; the first line that may play is taken.
+   * that must wait now (lore in a fight) stay in the queue. An optional filter limits selection
+   * when looking for an interruption while a line is still active.
    */
-  take(held?: (item: T) => boolean): T | undefined {
+  take(held?: (item: T) => boolean, matches?: (item: T) => boolean): T | undefined {
     for (let i = 0; i < this.items.length; ) {
       const item = this.items[i]!;
+      if (matches && !matches(item)) {
+        i++;
+        continue;
+      }
       if (!this.fresh(item)) {
         this.items.splice(i, 1);
         this.dropped++;
