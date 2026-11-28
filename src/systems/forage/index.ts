@@ -310,6 +310,7 @@ class Forage {
     // character is not the aim)
     const t0 = Math.max(0, (from.x - o.x) * dir.x + (from.y - o.y) * dir.y + (from.z - o.z) * dir.z);
     let hit: V3 | null = null;
+    let rayEnd = t0 + THROW.range + 1;
     let prev = t0;
     for (let s = t0 + 0.5; s <= t0 + 45; s += 0.5) {
       const x = o.x + dir.x * s;
@@ -322,10 +323,26 @@ class Forage {
           if (o.y + dir.y * m <= w.heightAt(o.x + dir.x * m, o.z + dir.z * m)) b = m;
           else a = m;
         }
+        rayEnd = Math.min(rayEnd, b);
         hit = { x: o.x + dir.x * b, y: 0, z: o.z + dir.z * b };
         break;
       }
       prev = s;
+    }
+    // Only a crosshair ray that intersects a body can aim a throw at its height. The
+    // projectile still has to reach it through the same scenery and moving bodies as any throw.
+    const aim: GameEvents['world:pelt'] = {
+      aim: true,
+      ax: o.x + dir.x * t0, ay: o.y + dir.y * t0, az: o.z + dir.z * t0,
+      bx: o.x + dir.x * rayEnd, by: o.y + dir.y * rayEnd, bz: o.z + dir.z * rayEnd,
+      receipt: { hit: false },
+    };
+    ctx.events.emit('world:pelt', aim);
+    if (aim.receipt.hit && aim.receipt.at !== undefined) {
+      const at = t0 + aim.receipt.at * (rayEnd - t0);
+      const target = { x: o.x + dir.x * at, y: o.y + dir.y * at, z: o.z + dir.z * at };
+      const d = Math.hypot(target.x - from.x, target.z - from.z);
+      if (d >= THROW.minRange && d <= THROW.range) return target;
     }
     if (!hit) {
       // into the sky: as far as it goes, along the view

@@ -43,7 +43,8 @@ import { ConversationView, questCardEl, type TalkLine, type TalkTopic } from './
 import { GiverGlyphs } from './glyphs';
 import type { Person } from '../people/types';
 import { type BodySpot, bodySpot, faceYaw, talkCues } from './bind';
-import { segmentHitsBody } from '../combat/rules';
+import { segmentCylinderEntry } from '../../world/collision';
+import { THROW } from '../forage/logic';
 
 addStrings('de', {
   'npc.prompt': 'Mit {name} sprechen',
@@ -174,7 +175,9 @@ class NpcRuntime {
       for (const [id, f] of this.figs) {
         if (!this.visible(f)) continue;
         const b = this.spot(id, f);
-        const at = segmentHitsBody(q.ax, q.ay, q.az, q.bx, q.by, q.bz, b.x, b.floor, b.z, 0.36, b.tall);
+        // Aiming uses the body itself. In flight its surface meets the edge of the chestnut.
+        const pad = q.aim ? 0 : THROW.radius;
+        const at = segmentCylinderEntry(q.ax, q.ay, q.az, q.bx, q.by, q.bz, b.x, b.z, 0.36 + pad, b.floor - pad, b.floor + b.tall + pad);
         if (at !== null && at < bestT) {
           bestT = at;
           best = id;
