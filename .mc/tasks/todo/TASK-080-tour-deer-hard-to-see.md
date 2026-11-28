@@ -4,7 +4,7 @@ aliases:
 - TASK-080
 title: 'Tour deer are hard to see from the sneak path'
 slug: tour-deer-hard-to-see
-status: in-progress
+status: review
 priority: 3
 owner: ''
 projects: []
@@ -161,3 +161,4 @@ The deer's spot, the shot's camera and the photo targets stay as they are.
 - 2026-11-28: step 9 done, gates green - `pnpm typecheck`, `pnpm validate` (28 warnings, none new), `pnpm build` green. `pnpm test`: 2,403 passed; failing locally: the known Windows-only files (`content-packs`, `save-fuzz`, `voice-moss`, `voice-assets`, `voice-service`, also on `main`), and `i18n-text` / `flaschen` under load (both pass alone, 15/15). Reviewed the diff: no debug output, no stray files; the saved story objective's new `animal` key passes `story/migrate.ts` (it checks only `text`).
 - 2026-11-28: e2e round - quests 4/4, photo 7/8 (the known red „N at the car park“: the pack catches the player, also red on `main`), animals 5/6: (e) missed its pixel threshold once (the doe 18 px, threshold 18.4); it now asks for each deer drawn (> 0.0005 %) and the doe near the middle of the view (projected), green (3.6 min). cinematic (orbit) and tour-slice time out at screenshots / a story wait; the hidden browser pane had the game open at :5280 and reloaded it on every edit, so it was closed and both rerun: still timing out, now being checked on untouched `main` in a worktree.
 - 2026-11-28: on untouched `main` a1eba058 in a worktree on this machine, cinematic (orbit: `page.screenshot` past 240 s) and tour-slice (past 600 s at a story wait; 2 of 3 green) fail the same way, so these two are this machine, not the change; the worktree is removed. e2e for this task: animals 6/6 (with (e) rerun), quests 4/4, photo 7/8 (the known car-park case), cinematic and tour-slice as on `main`.
+- 2026-11-28: shipped - PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/155 (status review).
