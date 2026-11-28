@@ -724,6 +724,10 @@ class Travel {
 
   // ---- Laufschritt -------------------------------------------------------------------------------
 
+  private sprintTipBlocked(): boolean {
+    return this.ctx.state.state.systems.story?.objective?.id === 'tour.reh';
+  }
+
   private sprintBoost(dt: number): void {
     const ctx = this.ctx;
     const pl = ctx.player;
@@ -745,9 +749,12 @@ class Travel {
       this.sprint = 0;
     }
     if (this.sprint < 0.002) this.sprint = 0;
-    if (this.sprint > 0.3 && !this.slice.tips.includes('sprint')) {
-      this.slice.tips.push('sprint');
-      ctx.ui.toast(inp.touchMode ? TRAVEL_DE.sprintTouch : TRAVEL_DE.sprint, 4200);
+    if (this.sprint > 0.3 && !this.slice.tips.includes('sprint') && !this.sprintTipBlocked()) {
+      ctx.ui.toast(inp.touchMode ? TRAVEL_DE.sprintTouch : TRAVEL_DE.sprint, 4200, () => {
+        if (this.sprintTipBlocked() || this.slice.tips.includes('sprint')) return null;
+        this.slice.tips.push('sprint');
+        return inp.touchMode ? TRAVEL_DE.sprintTouch : TRAVEL_DE.sprint;
+      });
     }
     this.lastBase = base;
     this.lastWritten = base * (1 + this.sprint);
@@ -1007,8 +1014,12 @@ class Travel {
       const poi = this.pois.find((p) => p.id === group);
       if (poi && poi.kind === 'cache') this.openCache(poi);
     });
-    ev.on('objective:set', ({ x, z }) => {
+    ev.on('objective:set', ({ x, z, id }) => {
       this.goalStory = typeof x === 'number' && typeof z === 'number' ? { x, z } : null;
+      if (id === 'tour.reh') {
+        ctx.ui.cards.discardToast(TRAVEL_DE.sprint);
+        ctx.ui.cards.discardToast(TRAVEL_DE.sprintTouch);
+      }
     });
     ev.on('era:change', () => {
       this.pendingActivations.length = 0;

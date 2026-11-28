@@ -165,7 +165,7 @@ describe('real content', () => {
   it('maps the guided tour’s spring beats to their inline lines', () => {
     const of = (b: string) => lines.filter((l) => l.beats.includes(b)).map((l) => l.id);
     expect(of('tour:t17')).toEqual(['laub.t.intro', 'player.q.laub', 'laub.t.intro.b', 'laub.t.quelle', 'laub.t.trog']);
-    expect(of('tour:t18')).toEqual(['laub.k1.bleiche', 'player.q.wo', 'laub.t.1789', 'laub.t.seite']);
+    expect(of('tour:t18')).toEqual(['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche', 'laub.k1.kastanie']);
   });
   it('ids are unique; inline story lines and quest lines are included; test chapters are excluded', () => {
     expect(byId.size).toBe(lines.length);
@@ -180,9 +180,9 @@ describe('real content', () => {
       'laub.t.intro.b',
       'laub.t.quelle',
       'laub.t.trog',
+      'laub.k1.brunnenstube',
+      'laub.k1.fremde',
       'laub.k1.bleiche',
-      'laub.t.1789',
-      'laub.t.seite',
     ]);
     expect(new Set(sel.map((s) => s.line.speaker))).toEqual(new Set(['laub', 'marlene', 'player']));
   });
@@ -196,7 +196,6 @@ describe('real content', () => {
       'player.photo.weg',
       'player.q.fund',
       'player.q.laub',
-      'player.q.wo',
     ]);
   });
 });

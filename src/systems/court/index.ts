@@ -95,6 +95,7 @@ declare module '../../core/events' {
      * 'back') or stands at its post again ('post').
      */
     'court:distracted': { watcher: string; phase: DistractPhase };
+    'court:bleiche-cover': { unseen: boolean };
   }
 }
 
@@ -268,6 +269,12 @@ class CourtRuntime {
       if (inCombat) this.staffAgo = 0;
     });
     ev.on('court:take', () => (this.took = true));
+    ev.on('court:bleiche-cover', (receipt) => {
+      const r = this.rt.get('liese');
+      if (!r || r.stage !== 0 || !['turn', 'walk', 'look', 'back'].includes(r.d.phase) || this.shifting) return;
+      const liese = this.active().find((a) => a.id === 'liese');
+      if (liese) receipt.unseen = !this.sees(liese, true, false).sees;
+    });
     // chestnuts (src/systems/forage): a throw in view is a tell, a landing is a noise, a hit alerts
     ev.on('forage:throw', () => (this.threw = true));
     ev.on('world:noise', ({ x, z, loud }) => {
@@ -345,12 +352,14 @@ class CourtRuntime {
 
   /** Watchers standing in the current era whose set is on. */
   private active(): Active[] {
-    const placed = (this.ctx.state.state.systems.npc as NpcSlice | undefined)?.placed ?? {};
+    const state = this.ctx.state.state;
+    const placed = (state.systems.npc as NpcSlice | undefined)?.placed ?? {};
     const era = this.ctx.era.current;
     const out: Active[] = [];
     for (const [id, p] of Object.entries(placed)) {
       const w = p.watch;
       if (!w || p.era !== era || !this.setActive(w)) continue;
+      if (id === 'liese' && (state.systems.story?.beat !== 'k1_0b' || state.flags['disguise.coat'])) continue;
       const r = this.rtOf(id);
       const yaw = r.turned ?? sweepYaw(w, p.yaw, this.ctx.loop.time);
       out.push({ id, p, w, x: p.x + r.d.ox, z: p.z + r.d.oz, hx: p.x, hz: p.z, yaw, zone: watcherZone(p.x, p.z, era, w.zone) });
@@ -493,32 +502,38 @@ class CourtRuntime {
     for (const a of watchers) {
       const r = this.rtOf(a.id);
       const d = r.d;
+      const liese = a.id === 'liese';
+      const caught = liese && flags['k1.rock.frei'] === false;
       const hit = struck.includes(a.id);
       if (hit) this.onStruck(a, r);
-      const s = this.sees(a, zone !== null, ringed);
+      const s = this.sees(a, liese || zone !== null, ringed);
       r.sees = s.sees;
-      const step = stepSuspicion(r.level, hits, s.sees, s.dist, mul, dt);
+      const step = stepSuspicion(r.level, liese ? hits.filter((h) => h.id === 'throw') : hits, s.sees, s.dist, mul, dt);
+      // A witnessed throw at the Bleiche earns suspicion and its landing can only earn a glance.
+      if (liese && step.tell === 'throw') d.wary = Math.max(d.wary, DISTRACT.wary);
       r.level = step.level;
       if (step.tell) r.tell = step.tell;
       const stage = stageOf(r.level, r.stage);
       if (stage !== r.stage) this.stageChanged(a, r, stage);
       if (this.eject) return;
       // it has made the player out: the search for the noise is over
-      if (r.stage >= 2 && d.phase !== 'alert') abort(d);
+      if (caught || (r.stage >= 2 && d.phase !== 'alert')) abort(d);
       else if (!hit && r.stage < 2) {
         const heard = noises.find((n) => hears(a.x, a.z, n));
         if (heard) this.onNoise(a, r, heard);
       }
+      const leavingPost = d.phase === 'walk' && d.ox === 0 && d.oz === 0;
       const phase = stepDistract(d, dt);
       if (phase) this.phaseChanged(a, phase);
       if (d.ox !== r.sentX || d.oz !== r.sentZ) {
+        if (leavingPost) ctx.ui.hud.subtitle(null, t('court.cap.noise', { who: this.who(a) }), 3200);
         r.sentX = d.ox;
         r.sentZ = d.oz;
         ctx.events.emit('npc:offset', { npc: a.id, dx: d.ox, dz: d.oz });
       }
       // the head follows a player it is suspicious of, or one whose chestnut struck it; a
       // distracted watcher looks at the noise, and its fan with it
-      if ((r.stage >= 1 && s.sees) || d.phase === 'alert') {
+      if (caught || (r.stage >= 1 && s.sees) || d.phase === 'alert') {
         const want = yawDegToward(a.x, a.z, p.x, p.z);
         if (r.turned === null || yawGap(r.turned, want) > TURN_GAP) {
           r.turned = want;
@@ -530,7 +545,7 @@ class CourtRuntime {
           r.turned = want;
           ctx.events.emit('npc:yaw', { npc: a.id, yaw: want });
         }
-      } else if (phase === 'post' && r.stage === 0 && r.turned !== null) {
+      } else if (r.stage === 0 && r.turned !== null) {
         r.turned = null;
         ctx.events.emit('npc:yaw', { npc: a.id, yaw: null });
       }
@@ -541,6 +556,7 @@ class CourtRuntime {
       if (watchers.some((a) => a.id === id)) continue;
       // (one that was away from its post stands on it again)
       if (r.sentX !== 0 || r.sentZ !== 0) ctx.events.emit('npc:offset', { npc: id, dx: 0, dz: 0 });
+      if (r.turned !== null) ctx.events.emit('npc:yaw', { npc: id, yaw: null });
       this.rt.delete(id);
     }
     this.stepInspection(dt, watchers);
@@ -577,11 +593,8 @@ class CourtRuntime {
     const stay = a.w.inspector === true || this.ring?.watcher === a.id;
     const res = hearNoise(r.d, { x: a.hx, z: a.hz }, n, { stay, free: (ux, uz, want) => this.freeWay(a, ux, uz, want) });
     if (!res) return;
-    const hud = this.ctx.ui.hud;
-    if (res === 'go') {
-      hud.subtitle(null, t('court.cap.noise', { who: this.who(a) }), 3200);
-      this.bark(a, 'court.noise.bark');
-    } else hud.subtitle(null, t('court.cap.glance', { who: this.who(a) }), 2600);
+    if (res === 'go') this.bark(a, 'court.noise.bark');
+    else this.ctx.ui.hud.subtitle(null, t('court.cap.glance', { who: this.who(a) }), 2600);
     this.ctx.events.emit('court:distracted', { watcher: a.id, phase: r.d.phase });
   }
 
@@ -620,7 +633,7 @@ class CourtRuntime {
       const lines = variants('court.bark');
       if (lines.length) ctx.ui.hud.subtitle(this.speaker(a.id), lines[(this.ejectN + a.id.length) % lines.length]!, 3200);
     }
-    if (stage === 3) this.startEject(a.zone ?? watcherZone(a.x, a.z, ctx.era.current) ?? ZONES[1]!, r.tell, a.id);
+    if (stage === 3 && a.id !== 'liese') this.startEject(a.zone ?? watcherZone(a.x, a.z, ctx.era.current) ?? ZONES[1]!, r.tell, a.id);
   }
 
   // ---- Hinausbegleitet ----------------------------------------------------------------------
@@ -800,6 +813,7 @@ class CourtRuntime {
     let max = 0;
     let nearest = Infinity;
     for (const a of watchers) {
+      if (a.id === 'liese') continue;
       const r = this.rtOf(a.id);
       max = Math.max(max, r.level);
       nearest = Math.min(nearest, Math.hypot(p.x - a.x, p.z - a.z));

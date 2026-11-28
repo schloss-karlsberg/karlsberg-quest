@@ -318,17 +318,16 @@ test('court: running and the staff are tells; in the coat walking is not', async
   expect(await phases()).toEqual(['turn', 'walk', 'look', 'back', 'post', 'glance']);
   // a real chestnut fired from behind hits him and makes him look for the thrower
   await step(page, 60 * 3);
-  await place(page, back.postX + 3, back.postZ, 270);
+  await place(page, back.postX + 6, back.postZ, 270);
   const direct = await page.evaluate(() => {
     const k = window.kq!;
     const w = k.court!.watchers()[0]!;
     const fig = k.npc!.list().find((n) => n.npc === w.npc)!;
-    const stopAim = k.ctx.events.on('combat:aim', ({ receipt }) =>
-      Object.assign(receipt, { found: true, x: fig.x, y: fig.y + 0.9, z: fig.z }));
+    k.ctx.camera.lookAt(fig.x, fig.y + 0.9, fig.z);
+    k.ctx.camera.updateMatrixWorld();
     let impact: { on: string; npc?: string } | undefined;
     const stopImpact = k.ctx.events.on('forage:impact', (p) => { impact ??= p; });
     const thrown = k.forage!.throw();
-    stopAim();
     for (let i = 0; i < 90 && !impact; i++) k.step(1);
     stopImpact();
     k.step(2);

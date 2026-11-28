@@ -246,6 +246,8 @@ export interface SayAction extends ActionBase {
   speaker?: string;
   text?: string;
   line?: string;
+  /** Play this line only while the item is in the pack. */
+  requiresItem?: string;
   /** Display time override (ms). */
   ms?: number;
   /** Start the rest of this action list once this line has finished or been skipped. Needs `id` or `line`. */

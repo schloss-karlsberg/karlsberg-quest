@@ -9,11 +9,12 @@
  * while that NPC's conversation is open.
  */
 import { type Camera, Vector3 } from 'three';
-import { h } from '../../ui/dom';
+import { EYE_SVG, h, svg } from '../../ui/dom';
 import type { GiverMark } from '../../rpg/types';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const MAX_D = 70;
+type NpcGlyph = GiverMark | 'caught';
 
 function glyphSvg(mark: Exclude<GiverMark, null>): SVGSVGElement {
   const s = document.createElementNS(SVG_NS, 'svg');
@@ -28,7 +29,7 @@ function glyphSvg(mark: Exclude<GiverMark, null>): SVGSVGElement {
 
 interface Glyph {
   el: HTMLElement;
-  mark: GiverMark;
+  mark: NpcGlyph;
   t: number;
   shown: boolean;
 }
@@ -44,7 +45,7 @@ export class GiverGlyphs {
     layer.style.pointerEvents = 'none';
   }
 
-  set(npc: string, mark: GiverMark): void {
+  set(npc: string, mark: NpcGlyph): void {
     let g = this.list.get(npc);
     if (!mark) {
       if (g) {
@@ -54,7 +55,7 @@ export class GiverGlyphs {
       return;
     }
     if (g && g.mark === mark) return;
-    const el = h(`div.kqn-glyph.kqn-glyph-${mark}`, { dataset: { npc, mark, testid: `npc-glyph-${npc}` } }, [glyphSvg(mark)]);
+    const el = h(`div.kqn-glyph.kqn-glyph-${mark}`, { dataset: { npc, mark, testid: `npc-glyph-${npc}` } }, [mark === 'caught' ? svg(EYE_SVG) : glyphSvg(mark)]);
     el.style.display = 'none';
     if (g) {
       g.el.replaceWith(el);

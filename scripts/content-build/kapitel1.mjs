@@ -321,7 +321,7 @@ const dialogue = [
   // the Hofgärtner (the Orangerie lawn, the teaching zone): paper and seal wax, no questions
   say('hofgaertner.k1.01', 'hofgaertner', 'Sieh an, Kaspars Rock. Und wer steckt drin? Sag Er’s nicht. Ich will’s nicht wissen.', { ...talk('hofgaertner', 'greet'), flag: 'disguise.coat' }, { once: true }),
   say('hofgaertner.k1.02', 'hofgaertner', 'Er gehört nicht hierher. Das sieht man bis zur Kaskade.', talk('hofgaertner', 'greet'), { priority: -1 }),
-  ...seq(talk('hofgaertner', 'papier'), [
+  ...seq({ ...talk('hofgaertner', 'papier'), flag: 'disguise.coat' }, [
     ['hofgaertner.k1.03', 'hofgaertner', 'Papier? Wozu braucht ein Lakai Papier? … Gut. Ich frag nicht.'],
     ['hofgaertner.k1.04', 'hofgaertner', 'Am Tisch da hinten liegt meins, für die Schildchen an den Kübeln. Siegellack auch. Nehm Er sich, was Er braucht. Ich hab nichts gesehen. Ich hab Rasen.'],
   ], { once: false }),
@@ -334,8 +334,8 @@ const dialogue = [
   // Laub
   // the disguise opening (k1_0b / k1_0c): spoken by the story (inline say actions with these ids)
   say('laub.k1.brunnenstube', 'laub', 'Sommer 1789. Kies, Hunde, irgendwo eine Geige. Und mittendrin Sie. In Rot.', beat('1.0b'), { once: true }),
-  say('laub.k1.fremde', 'laub', 'Der Herzog lässt keine Fremden auf den Berg. Hundert Gardisten an den Türen, schreibt man. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat. Unten an der Bleiche hängt Wäsche.', beat('1.0b'), { once: true, src: [P('Einl. S. XXXIII (Stollreither: 100 Gardisten)')] }),
-  say('laub.k1.bleiche', 'laub', 'Die Bleiche. Die Wäscherin schaut zum Weg, nicht auf die Leine. Hinten herum, hinter der zweiten Leine, sieht sie Sie nicht. Oder Sie fragen sie. Fragen soll auch eine Methode sein.', beat('1.0b-bleiche'), { once: true }),
+  say('laub.k1.fremde', 'laub', 'Der Herzog lässt keine Fremden auf den Berg. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat.', beat('1.0b'), { once: true }),
+  say('laub.k1.bleiche', 'laub', 'An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie.', beat('1.0b-bleiche'), { once: true }),
   say('laub.k1.rock.genommen', 'laub', 'Genommen. Im Dienst der Wissenschaft. Ich trage es ein, unter „geliehen, ohne zu fragen“.', beat('1.0b-rock'), { once: true }),
   say('liese.k1.dank', 'liese', 'Da, nimm Er ihn. Steht Ihm besser als Kaspar. Sag Er keinem, woher, und bring Er ihn mir sauber wieder.', beat('1.0b-rock'), { once: true }),
   say('laub.k1.rock.geliehen', 'laub', 'Ehrlich erworben. Das wird der Hof nie begreifen.', beat('1.0b-rock'), { once: true }),

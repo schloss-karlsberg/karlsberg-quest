@@ -22,7 +22,7 @@ import type { RuntimeWorld, StoryInput } from './catalog';
 import { leaves, presentation, type ScheduledAction } from './timeline';
 
 const legacyFlags = new Set(legacyPrologueQuests.map(q => 'quest.' + q.id));
-const runtimeFlags = new Set(['court.admitted', 'interior.room', 'interior.building', 'festsaal.took',
+const runtimeFlags = new Set(['court.admitted', 'k1.rock.unwatched', 'interior.room', 'interior.building', 'festsaal.took',
   'story.credits', 'story.party', 'flag.end', 'rpg.level', 'shift.allowed', 'shift.target', 'shift.x', 'shift.z', 'shift.r']);
 const endingOptions = Object.values(endingScenes());
 const droppedItems = new Set(LOOT.flatMap(t => t.entries.filter(e => e.chance > 0).map(e => e.item)));
