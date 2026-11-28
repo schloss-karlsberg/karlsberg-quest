@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { COAT_REACH } from '../src/systems/bleiche/layout';
+import { COAT_REACH, LIESE } from '../src/systems/bleiche/layout';
 import { ciScale } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { fight, qn, qs, untilQuest } from './helpers/prolog';
@@ -54,13 +54,16 @@ test('k1 disguise: modern clothes are refused at the gitter; coat taken unseen, 
   await expect(page.locator('.kq-oil')).toBeHidden();
   const npcs = await page.evaluate(() => window.kq!.npc!.list().map((n) => n.npc));
   for (const id of ['liese', 'hofgaertner', 'gardist-tor', 'gardist', 'lakai']) expect(npcs).toContain(id);
-  await page.evaluate(() => {
+  await page.evaluate(({ x, z }) => {
     const k = window.kq!;
     k.teleport(1003.6, -875.7, 0, 0);
+    (window as unknown as { __k1: { face(x: number, z: number): void } }).__k1.face(x, z);
     k.step(6);
-  });
+  }, LIESE);
   await expect(page.getByTestId('quest-tracker')).toContainText('Liese hat dich gesehen');
-  await expect(page.getByTestId('npc-glyph-liese')).toHaveAttribute('data-mark', 'caught');
+  const glyph = page.getByTestId('npc-glyph-liese');
+  await expect(glyph).toHaveAttribute('data-mark', 'caught');
+  await expect(glyph.locator('svg')).toBeVisible();
   await page.evaluate(() => {
     const k = window.kq!;
     k.teleport(1035.7, -855.1, 0, 0);

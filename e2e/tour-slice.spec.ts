@@ -890,8 +890,10 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(s1.beat).toBe('k1_0');
   expect(s1.era).toBe('1789');
   expect(s1.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
-  await expect(page.getByTestId('story-card')).toContainText('Kapitel 2 · Sommer 1789');
-  // the chapter card stands alone: no quest banner on it
+  const chapterCard = page.getByTestId('story-card');
+  await expect(chapterCard).toContainText('Kapitel 2 · Sommer 1789');
+  await expect(chapterCard).toHaveClass(/\bkqs-show\b/);
+  await expect(page.getByTestId('quest-banner')).toBeHidden();
   expect(await page.evaluate(() => window.kq!.quests!.state().quests['q.k1.kleider']?.state ?? 'hidden')).toBe('hidden');
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt), 'no second touch').toBe(false);
   expect(await page.evaluate(() => window.kq!.walk!.stats().bodies)).toBe(0);
