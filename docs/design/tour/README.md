@@ -123,7 +123,7 @@ fail state) stands.
   missed the Bleiche brief. The coat marker points behind the second line. Liese can lend the coat
   through her favour.
 - At the Bleiche, Liese turns toward a caught visitor, with an eye overhead and retreat instructions
-  in the tracker until the visitor leaves the green. A chestnut can draw her away for a sneak, and
+  in the tracker until the visitor leaves the green. On touch, overhead glyphs move to the nearest free position around the dialogue and vitals panels. A chestnut can draw her away for a sneak, and
   Laub mentions this when the visitor has one.
 - The lantern and oil gauge stay off before the gate on the daytime visit. At the deer stop,
   the sprint tip clears while the active goal asks the visitor to crouch.

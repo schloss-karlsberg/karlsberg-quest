@@ -750,6 +750,7 @@ class NpcRuntime {
       }),
       p,
       reduced,
+      ctx.input.touchMode,
     );
   }
 

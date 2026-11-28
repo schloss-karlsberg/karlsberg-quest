@@ -132,3 +132,28 @@ test('k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen
   expect(await untilQuest(page, 'q.k1.brief', 'active', 10)).toBe('active');
   expect(errors).toEqual([]);
 });
+
+test('touch Bleiche keeps the eye clear of story dialogue and vitals', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await startInSummer(page);
+  await page.evaluate(({ x, z }) => {
+    const k = window.kq!;
+    k.ctx.settings.update((s) => (s.touchControls = 'on'), 'touchControls');
+    k.teleport(1003.6, -875.7, 0, 0);
+    (window as unknown as { __k1: { face(x: number, z: number): void } }).__k1.face(x, z);
+    k.step(6);
+  }, LIESE);
+  const glyph = page.getByTestId('npc-glyph-liese');
+  const dialogue = page.getByTestId('dialogue');
+  const vitals = page.getByTestId('hud-vitals');
+  await expect(glyph).toHaveAttribute('data-mark', 'caught');
+  await expect(dialogue).toHaveClass(/kqs-show/);
+  await expect(vitals).toBeVisible();
+  await expect.poll(async () => {
+    const [eye, line, bars] = await Promise.all([glyph.boundingBox(), dialogue.boundingBox(), vitals.boundingBox()]);
+    return !!eye && [line, bars].every((panel) => !!panel && (
+      eye.x + eye.width <= panel.x || eye.x >= panel.x + panel.width ||
+      eye.y + eye.height <= panel.y || eye.y >= panel.y + panel.height
+    ));
+  }).toBe(true);
+});
