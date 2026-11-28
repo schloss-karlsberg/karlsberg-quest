@@ -128,6 +128,10 @@ fail state) stands.
 - The lantern, oil gauge and Laterne touch button stay off before the gate on the daytime visit. At the deer stop,
   the sprint tip clears while the active goal asks the visitor to crouch.
 
+On short landscape screens, desktop dialogue sits at the bottom and touch dialogue stays in the
+upper-left. The attention meter sits below the marker distances and the desktop vitals leave room
+for the era label above.
+
 ## Phone and HUD polish (2026-11-28, TASK-103)
 
 - N and the touch camera button reverse the raise and finish an ongoing lowering immediately. A

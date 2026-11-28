@@ -421,7 +421,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   await expect(card).toHaveCSS('opacity', '1');
   await expect.poll(async () => {
     const box = await card.boundingBox();
-    return !!box && box.x >= 0 && box.y >= 0 && box.x + box.width <= landscape.width && box.y + box.height < landscape.height / 2;
+    return !!box && box.x >= 0 && box.y >= 0 && box.x + box.width < landscape.width / 2 && box.y + box.height < landscape.height / 2;
   }).toBe(true);
   const line = await page.evaluate(() => {
     const story = window.kq!.story!;
@@ -438,8 +438,15 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   });
   await expect.poll(async () => {
     const box = await card.boundingBox();
-    return !!box && box.y + box.height < desktop.height / 2;
+    const shortLandscape = desktop.width > desktop.height && desktop.width <= 950 && desktop.height <= 430;
+    return !!box && (shortLandscape ? box.y > desktop.height / 2 : box.y + box.height < desktop.height / 2);
   }).toBe(true);
+  await page.setViewportSize({ width: 844, height: 367 });
+  await expect.poll(async () => {
+    const box = await card.boundingBox();
+    return !!box && box.y > 367 / 2 && box.y + box.height <= 367 && box.width <= 422;
+  }).toBe(true);
+  await page.setViewportSize(desktop);
   await shot(page, '04-felsenpfad-station2');
   await follow(page, 't8', 200);
   expect(await shown(page, 'imhoff.t.station2')).toEqual(['imhoff.t.station2', 'imhoff.t.station2a', 'imhoff.t.station2b', 'imhoff.t.station2c']);

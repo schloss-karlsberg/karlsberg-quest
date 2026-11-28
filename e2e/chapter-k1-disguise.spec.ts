@@ -133,9 +133,24 @@ test('k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen
   expect(errors).toEqual([]);
 });
 
-test('touch Bleiche keeps the eye clear of story dialogue and vitals', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
+test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 367 });
   await startInSummer(page);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.teleport(1217.6, -1098.5, 0, 0);
+    k.step(6);
+  });
+  const meter = page.getByTestId('court-meter');
+  const era = page.locator('.kq-era-label');
+  const stamina = page.locator('.kqc-st');
+  await expect(meter).toBeVisible();
+  await expect.poll(async () => {
+    const [label, bar, attention] = await Promise.all([era.boundingBox(), stamina.boundingBox(), meter.boundingBox()]);
+    // World-distance chips end at most 112 px from the bottom, and compass chips are higher.
+    return !!label && !!bar && !!attention && label.y + label.height <= bar.y && attention.y > 367 - 112;
+  }).toBe(true);
+  await page.setViewportSize({ width: 844, height: 390 });
   await page.evaluate(({ x, z }) => {
     const k = window.kq!;
     k.ctx.settings.update((s) => (s.touchControls = 'on'), 'touchControls');
