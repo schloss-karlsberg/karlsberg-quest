@@ -44,12 +44,13 @@ describe('camera against the palace plan (round 10)', () => {
     expect([-2, ...plan.rooms.filter((r) => r.building === 'KB-B03').map((r) => r.index)]).toContain(q.spaceAt(mid.x, mid.z, door.floor));
   });
 
-  it.each(['clear', 'wall', 'low lintel'] as const)('checks both phone lens candidates in the 1789 Vestibül reveal (%s)', (condition) => {
+  it.each(['clear', 'wall', 'low lintel', 'closed door'] as const)('checks both phone lens candidates in the 1789 Vestibül reveal (%s)', (condition) => {
     const vestibule = plan.rooms.find((r) => r.roomId === 'B01.1.eg-vestibuel')!;
     const door = plan.doors.find((d) => d.kind === 'outer' && d.a === vestibule.index)!;
     const query = condition === 'low lintel'
       ? new PlanQuery({ ...plan, doors: plan.doors.map((d) => d === door ? { ...d, top: d.floor + 1.8 } : d) })
-      : q;
+      : condition === 'closed door' ? new PlanQuery(plan) : q;
+    if (condition === 'closed door') query.setRoomBlocked(vestibule.index, true);
     const w = world(() => door.floor, query);
     const side = condition === 'wall' ? door.width / 2 - 0.1 : 0;
     const point = (depth: number) => ({
@@ -61,7 +62,8 @@ describe('camera against the palace plan (round 10)', () => {
     const lens = point(depth + PHOTO_AHEAD);
     for (const { x, z } of [feet, lens]) {
       expect(w.space!(x, z, door.floor)).toBe(-2);
-      expect(w.blocked(x, z, 0.224)).toBe(condition === 'wall');
+      if (condition === 'closed door') expect(w.doorCeiling!(x, z, door.floor)).toBeNull();
+      else expect(w.blocked(x, z, 0.224)).toBe(condition === 'wall');
     }
     const rig = new CameraRig();
     const cam = new PerspectiveCamera();
