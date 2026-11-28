@@ -61,7 +61,7 @@ export interface LicenceRecord {
   /** Asset name as on the source site. */
   name: string;
   author: string;
-  /** Page of the asset on the official site (polyhaven.com, ambientcg.com, kenney.nl, quaternius.com, poly.pizza, MakeHuman / MPFB2). */
+  /** Page of the asset on the official site (polyhaven.com, ambientcg.com, kenney.nl, quaternius.com, poly.pizza, MakeHuman / MPFB2); own work: its source file in `art/` on GitHub (OWN_WORK_SOURCE). */
   source: string;
   /** SPDX id: always 'CC0-1.0' for art assets. */
   licence: string;
@@ -69,7 +69,7 @@ export interface LicenceRecord {
   files: string[];
   /** What we changed (resize, recompression, merge …). */
   modified?: string;
-  /** Download date (YYYY-MM-DD). */
+  /** Download date (YYYY-MM-DD); own work: the date it was made. */
   retrieved: string;
 }
 
@@ -107,8 +107,15 @@ export interface VoiceCredit {
   note: string;
 }
 
-/** Sources the art pipeline may download from (docs/ART-DIRECTION.md §8). */
+/**
+ * Own-work models (TASK-003): CC0, built in this repository, their record's source is the file in
+ * `art/` on GitHub (tests/assets.test.ts checks that the file exists).
+ */
+export const OWN_WORK_SOURCE = 'https://github.com/schloss-karlsberg/karlsberg-quest/blob/main/';
+
+/** Sources the art pipeline may download from (docs/ART-DIRECTION.md §8), and own work. */
 export const ALLOWED_SOURCES = [
+  OWN_WORK_SOURCE,
   'https://polyhaven.com/',
   'https://ambientcg.com/',
   'https://kenney.nl/',

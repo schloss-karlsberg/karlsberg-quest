@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ASSETS } from '../src/assets/manifest';
-import { ASSET_BUDGET, type LicencesFile, checkManifest } from '../src/assets/types';
+import { ASSET_BUDGET, type LicencesFile, OWN_WORK_SOURCE, checkManifest } from '../src/assets/types';
 
 const ROOT = path.resolve(__dirname, '../public/assets');
 const licences = JSON.parse(fs.readFileSync(path.join(ROOT, 'LICENSES.json'), 'utf8')) as LicencesFile;
@@ -44,6 +44,17 @@ describe('asset manifest (CC0 pipeline)', () => {
       source,
     }));
     expect(fs.existsSync(path.resolve(ROOT, '../..', source))).toBe(true);
+  });
+
+  it('own-work records (TASK-003) name a source file that is in the repository', () => {
+    const own = licences.assets.filter((r) => r.source.startsWith(OWN_WORK_SOURCE));
+    expect(own.length).toBeGreaterThan(0);
+    for (const r of own) {
+      const file = r.source.slice(OWN_WORK_SOURCE.length);
+      expect(file, r.id).toMatch(/^art\//);
+      expect(fs.existsSync(path.resolve(ROOT, '../..', file)), `${r.id}: ${file}`).toBe(true);
+      expect(r.author.trim(), r.id).not.toBe('');
+    }
   });
 
   it('stays inside the download budgets (whole folder, first playable load)', () => {

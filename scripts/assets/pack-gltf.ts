@@ -7,7 +7,9 @@
  * - dedup + prune + weld, optional meshoptimizer simplify (ratio of triangles to keep; --error
  *   is the allowed deviation relative to the mesh size, default 0.002: raise it for scans),
  * - every texture → WebP (EXT_texture_webp) via the `cwebp` CLI, longest side ≤ --tex
- *   (default 1024; use 2048 only for hero / terrain sets, docs/ART-DIRECTION.md §8),
+ *   (default 1024; use 2048 only for hero / terrain sets, docs/ART-DIRECTION.md §8); a texture
+ *   that is already WebP within --tex (Blender's glTF export of an own model, art/) is kept as it
+ *   is: no second lossy pass, and no `cwebp` needed,
  * - `--anims`: keep only these animation clips (matched on the name after the last '|', so
  *   'CharacterArmature|Walk' is 'Walk'), renamed to that short name; duplicates are dropped,
  * - meshopt compression (EXT_meshopt_compression) with quantised attributes (over the whole
@@ -66,10 +68,15 @@ await doc.transform(prune());
 // textures → WebP through cwebp (resize keeps the aspect: 0 for the other side)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kq-pack-'));
 let converted = 0;
+let kept = 0;
 for (const t of doc.getRoot().listTextures()) {
   const img = t.getImage();
   if (!img) continue;
   const size = t.getSize() ?? [0, 0];
+  if (t.getMimeType() === 'image/webp' && size[0] > 0 && Math.max(size[0], size[1]) <= maxTex) {
+    kept++;
+    continue;
+  }
   const ext = t.getMimeType() === 'image/png' ? 'png' : t.getMimeType() === 'image/webp' ? 'webp' : 'jpg';
   const src = path.join(tmp, `t${converted}.${ext}`);
   const dst = path.join(tmp, `t${converted}.webp`);
@@ -85,7 +92,7 @@ for (const t of doc.getRoot().listTextures()) {
   t.setURI(t.getURI().replace(/\.(png|jpe?g)$/i, '.webp'));
   converted++;
 }
-if (converted) doc.createExtension(EXTTextureWebP).setRequired(true);
+if (converted || kept) doc.createExtension(EXTTextureWebP).setRequired(true);
 
 if (!process.argv.includes('--no-meshopt')) {
   // skinned meshes that share one skin (outfit pieces on one rig) keep sharing it: quantising each
@@ -101,4 +108,4 @@ fs.mkdirSync(path.dirname(output), { recursive: true });
 await io.write(output, doc);
 fs.rmSync(tmp, { recursive: true, force: true });
 const bytes = fs.statSync(output).size;
-console.log(JSON.stringify({ output, bytes, textures: converted }));
+console.log(JSON.stringify({ output, bytes, textures: converted, kept }));
