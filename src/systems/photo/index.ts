@@ -253,6 +253,7 @@ class Photo {
   private lastShot: ShotResult | null = null;
   private cooldown = 0;
   private pendingThrow: (() => void) | null = null;
+  private skippedCloseOnThrow = false;
   private conversation = false;
   private inlineChoice = false;
   private storyDialogue = false;
@@ -398,7 +399,11 @@ class Photo {
       ev.on('player:died', () => this.close(true)),
       // Throw input is available again during lowering. Free the arm before the throw is drawn.
       ev.on('forage:throw', () => {
-        if (this.lensUp && !this.isOpen) this.close(true);
+        if (this.lensUp && !this.isOpen) {
+          // A simultaneous photo press already means skip to the end of lowering.
+          this.skippedCloseOnThrow = this.ctx.input.wasPressed('photo');
+          this.close(true);
+        }
       }),
       ev.on('era:change', () => {
         this.syncSignal();
@@ -638,12 +643,14 @@ class Photo {
 
   update(dt: number): void {
     const inp = this.ctx.input;
+    const skippedClose = this.skippedCloseOnThrow;
+    this.skippedCloseOnThrow = false;
     this.cooldown = Math.max(0, this.cooldown - dt);
     const pl = this.ctx.player;
     core.tick(dt, this.ctx.era.current, pl.position);
     if (this.closeIfBlocked()) return;
     this.resolveCut();
-    if (inp.wasPressed('photo')) {
+    if (!skippedClose && inp.wasPressed('photo')) {
       // N during the move: straight to its end (camera mode, or the phone away)
       if (this.raise.moving) {
         this.raise.skip();

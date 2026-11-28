@@ -508,6 +508,40 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(phonePose.inHand).toBe(false);
   });
 
+  it('keeps N as skip-to-closed when a ready throw finishes lowering on the same tick', () => {
+    const { photo, events, rig, tick, frames, input, ctx, win } = phoneHarness(walking);
+    forageSystem.init(ctx);
+    forageSystem.frame!();
+    events.on('item:take', ({ receipt }) => {
+      if (receipt) {
+        receipt.amount = 1;
+        ctx.state.mutable.systems.progression!.inventory[NUT] = 0;
+      }
+    });
+    tick('photo');
+    frames(OPEN_S + 0.1);
+    tick('photo');
+    frames(0.2);
+    expect(photo.state().phase).toBe('closing');
+    expect(phonePose.inHand).toBe(true);
+
+    input.simulate('KeyF', true);
+    tick();
+    input.simulate('KeyF', false);
+    input.simulate('KeyN', true);
+    tick();
+
+    expect(win.kq.forage.state()).toMatchObject({ thrown: 1, nuts: 0 });
+    expect(photo.state().phase).toBe('closed');
+    expect(rig.photoMode).toBe(false);
+    expect(phonePose.inHand).toBe(false);
+
+    input.simulate('KeyN', false);
+    input.simulate('KeyN', true);
+    tick();
+    expect(photo.state().phase).toBe('opening');
+  });
+
   it('checks blockers before a button press can finish the raise', () => {
     const { photo, rig, tick, frames, pl } = phoneHarness(walking);
     tick('photo');
