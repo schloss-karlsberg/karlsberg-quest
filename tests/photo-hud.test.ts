@@ -4,7 +4,10 @@ import k2 from '../content/story/02-kapitel-2.story.json';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { CameraRig, cameraHints } from '../src/player/camera';
+import { Input, type Action } from '../src/player/input';
 import { phonePose } from '../src/player/pose';
+import forageSystem, { type ForageHooks } from '../src/systems/forage';
+import { NUT } from '../src/systems/forage/logic';
 import { CLOSE_S, OPEN_S } from '../src/systems/photo/raise';
 import photoSystem, { showViewfinder, type PhotoHooks } from '../src/systems/photo';
 import { DialoguePresenter } from '../src/systems/story/dialogue/presenter';
@@ -34,40 +37,47 @@ class TestElement extends EventTarget {
 /** `player`: extra player fields (thirdPerson, reducedMotion, …); `pressed`: the actions pressed this tick. */
 function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789' = 'today') {
   const root = new TestElement();
-  const win = Object.assign(new EventTarget(), { kq: {} as { photo: PhotoHooks }, setTimeout: vi.fn(), clearTimeout: vi.fn() });
+  const win = Object.assign(new EventTarget(), { kq: {} as { photo: PhotoHooks; forage: ForageHooks }, setTimeout: vi.fn(), clearTimeout: vi.fn() });
   vi.stubGlobal('window', win);
-  vi.stubGlobal('document', {
+  vi.stubGlobal('document', Object.assign(new EventTarget(), {
     body: new TestElement(),
     documentElement: root,
     createElement: () => new TestElement(),
     createTextNode: () => new TestElement(),
-  });
+  }));
   vi.stubGlobal('Node', TestElement);
   vi.stubGlobal('requestAnimationFrame', vi.fn());
   const events = new EventBus();
   const rig = new CameraRig();
-  const pressed = new Set<string>();
+  const input = new Input(new TestElement() as unknown as HTMLElement);
   const modals = { count: 0 } as ModalManager;
   const camera = new PerspectiveCamera();
-  const world = { heightAt: () => 0, blocked: () => false, forest: { trunksNear: vi.fn() } };
+  const world = { heightAt: () => 0, blocked: () => false, forest: { trunksNear: vi.fn() }, nature: {} };
   const pl = { rig, position: { x: 0, y: 0, z: 0 }, frozen: false, ...player };
-  photoSystem.init({
+  const state = { meta: { playSeconds: 0 }, flags: {}, systems: { progression: { inventory: { [NUT]: 1 } } } };
+  const ctx = {
     events,
     era: { current: era },
     player: pl,
-    input: { enabled: true, muted: new Set(), wasPressed: (a: string) => pressed.has(a) },
+    input,
     pause: { paused: false },
-    ui: { root: new TestElement(), modals, cards: { hold: vi.fn() }, toast: vi.fn() },
+    ui: { root: new TestElement(), modals, cards: { hold: vi.fn() }, toast: vi.fn(), hud: { dock: vi.fn() } },
     world,
-    state: { subscribe: vi.fn(), state: { meta: { playSeconds: 0 } }, slice: (_id: string, make: () => unknown) => make() },
+    state: { subscribe: vi.fn(() => () => {}), state, mutable: state, slice: (_id: string, make: () => unknown) => make() },
+    quality: { level: 'high', listeners: [] },
+    settings: { state: {} },
+    loop: { time: 0 },
     scene: new Scene(),
     camera,
-  } as unknown as GameContext);
-  /** One game tick with these actions pressed. */
-  const tick = (...actions: string[]) => {
-    for (const a of actions) pressed.add(a);
+  } as unknown as GameContext;
+  photoSystem.init(ctx);
+  /** One game tick with these actions pressed, using the production system order. */
+  const tick = (...actions: Action[]) => {
+    for (const a of actions) input.press(a, true);
+    forageSystem.update!(1 / 60);
     photoSystem.update!(1 / 60);
-    pressed.clear();
+    for (const a of actions) input.press(a, false);
+    input.endStep();
   };
   /** Frames of wall-clock time. */
   const frames = (seconds: number) => {
@@ -77,11 +87,12 @@ function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789
       photoSystem.frame!(1 / 60);
     }
   };
-  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl };
+  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl, input, ctx, win };
 }
 
 afterEach(() => {
   photoSystem.dispose();
+  forageSystem.dispose();
   cameraHints.boss = 0;
   vi.unstubAllGlobals();
 });
@@ -310,6 +321,48 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     if (blocker === 'combat') cameraHints.boss = 1;
     else pl.frozen = true;
     tick();
+    expect(photo.state().phase).toBe('closed');
+    expect(rig.photoMode).toBe(false);
+    expect(phonePose.inHand).toBe(false);
+  });
+
+  it('cancels a held F aim when the phone opens and does not throw on physical release', () => {
+    const { photo, events, input, tick, ctx, win } = phoneHarness(walking);
+    forageSystem.init(ctx);
+    forageSystem.frame!();
+    const take = vi.fn();
+    const thrown = vi.fn();
+    events.on('item:take', take);
+    events.on('forage:throw', thrown);
+
+    input.simulate('KeyF', true);
+    tick();
+    expect(win.kq.forage.state()).toMatchObject({ holding: true, nuts: 1 });
+    tick('photo');
+    expect(photo.state().open).toBe(true);
+    expect(input.isDown('throw', true)).toBe(true);
+    expect(input.isDown('throw')).toBe(false);
+    tick();
+    expect(win.kq.forage.state().holding).toBe(false);
+
+    photo.close();
+    input.simulate('KeyF', false);
+    tick();
+    expect(take).not.toHaveBeenCalled();
+    expect(thrown).not.toHaveBeenCalled();
+    expect(win.kq.forage.state()).toMatchObject({ holding: false, nuts: 1, thrown: 0 });
+    input.dispose();
+  });
+
+  it('frees the phone arm immediately for a throw during lowering', () => {
+    const { photo, events, rig, tick, frames } = phoneHarness(walking);
+    tick('photo');
+    frames(OPEN_S + 0.1);
+    tick('photo');
+    frames(0.2);
+    expect(photo.state().phase).toBe('closing');
+    expect(phonePose.inHand).toBe(true);
+    events.emit('forage:throw', { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 1, left: 0 });
     expect(photo.state().phase).toBe('closed');
     expect(rig.photoMode).toBe(false);
     expect(phonePose.inHand).toBe(false);
