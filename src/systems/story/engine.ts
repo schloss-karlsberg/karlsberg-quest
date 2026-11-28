@@ -15,6 +15,8 @@ export interface ObjectiveState {
   x?: number;
   z?: number;
   id?: string;
+  /** The objective is an animal (its id): its waymark floats clear of it (TASK-080). */
+  animal?: string;
 }
 
 export const DEFAULT_VISITOR_NAME = 'Alex';

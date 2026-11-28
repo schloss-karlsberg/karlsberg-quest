@@ -888,7 +888,7 @@ class StoryRuntime {
         const text = a.id === 'end.frei' && !ctx.save.has(ENDING_SLOT) ? a.text?.split(' · ')[0] : a.text;
         const { x, z } = objectivePoint(a, ctx.state.state.systems.animals);
         if (!text) s.objective = null;
-        else s.objective = { text, ...(x !== undefined && z !== undefined ? { x, z } : {}), ...(a.id ? { id: a.id } : {}) };
+        else s.objective = { text, ...(x !== undefined && z !== undefined ? { x, z } : {}), ...(a.id ? { id: a.id } : {}), ...(a.animal ? { animal: a.animal } : {}) };
         this.objectives.set(s.objective);
         ctx.events.emit('objective:set', { text: text ?? null, x, z, id: a.id });
         return;
