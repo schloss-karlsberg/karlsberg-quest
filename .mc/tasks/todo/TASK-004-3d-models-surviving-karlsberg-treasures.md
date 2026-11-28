@@ -73,9 +73,10 @@ linked (URLs not checked).
 - **Source file (proposal):** `art/treasures/<name>.blend`, packed textures, no external or personal paths, under ~10 MB.
 - **Manifest:** a new `src/assets/manifests/treasures.ts`, same shape as `src/assets/manifests/architecture.ts`.
 - **Credits:** a record in `public/assets/LICENSES.json`; `tests/assets.test.ts` must pass.
-  - **Open point:** `ALLOWED_SOURCES` in `src/assets/types.ts` lists only the download sites. Own
-    models (see TASK-003) and Wikimedia / museum PD images are not on it yet, so the first PR of
-    each kind must add the source, with the owner's OK.
+  - **Sources:** own models are allowed since the first TASK-003 PR: the record's `source` is your
+    `.blend` on GitHub (`OWN_WORK_SOURCE` in `src/assets/types.ts`, example `art/weapons/README.md`).
+    Wikimedia / museum PD images are not on `ALLOWED_SOURCES` yet, so the first PR that uses one
+    must add the source, with the owner's OK.
 - **Budget (proposal, nothing official yet):**
   - small objects (walking stick, a pipe, a box): ≤ 3,000 triangles, one material, one 1024 px texture set, GLB < 500 KB;
   - a stove: ≤ 12,000 triangles, ≤ 2 materials, one 1024 px set (2048 only with the owner's OK), GLB < 1.5 MB;

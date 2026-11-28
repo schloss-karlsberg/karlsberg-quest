@@ -61,7 +61,7 @@ export interface LicenceRecord {
   /** Asset name as on the source site. */
   name: string;
   author: string;
-  /** Page of the asset on the official site (polyhaven.com, ambientcg.com, kenney.nl, quaternius.com, poly.pizza, MakeHuman / MPFB2). */
+  /** Page of the asset on the official site (polyhaven.com, ambientcg.com, kenney.nl, quaternius.com, poly.pizza, MakeHuman / MPFB2); own work: its source file in `art/` on GitHub (OWN_WORK_SOURCE). */
   source: string;
   /** SPDX id: always 'CC0-1.0' for art assets. */
   licence: string;
@@ -69,7 +69,7 @@ export interface LicenceRecord {
   files: string[];
   /** What we changed (resize, recompression, merge …). */
   modified?: string;
-  /** Download date (YYYY-MM-DD). */
+  /** Download date (YYYY-MM-DD); own work: the date it was made. */
   retrieved: string;
 }
 
@@ -107,6 +107,28 @@ export interface VoiceCredit {
   note: string;
 }
 
+/**
+ * Own-work models (TASK-003): CC0, built in this repository, their record's source is the file in
+ * `art/` on GitHub (tests/assets.test.ts checks the file and its Git tracking).
+ */
+export const OWN_WORK_SOURCE = 'https://github.com/schloss-karlsberg/karlsberg-quest/blob/main/';
+
+/** Return the repository-relative file named by a canonical own-work source URL. */
+export function ownWorkPath(source: string): string | undefined {
+  if (!source.startsWith(OWN_WORK_SOURCE)) return;
+  const parts = source.slice(OWN_WORK_SOURCE.length).split('/');
+  if (parts.length < 3 || parts[0] !== 'art') return;
+  try {
+    const decoded = parts.map((part) => decodeURIComponent(part));
+    if (decoded.some((part, i) =>
+      !part || part === '.' || part === '..' || /[\\/?#\x00-\x1f\x7f]/.test(part) || encodeURI(part) !== parts[i]
+    )) return;
+    return decoded.join('/');
+  } catch {
+    return;
+  }
+}
+
 /** Sources the art pipeline may download from (docs/ART-DIRECTION.md §8). */
 export const ALLOWED_SOURCES = [
   'https://polyhaven.com/',
@@ -141,7 +163,7 @@ export function checkManifest(entries: AssetEntry[], licences: LicencesFile): st
     }
   }
   for (const r of licences.assets) {
-    if (!ALLOWED_SOURCES.some((s) => r.source.startsWith(s))) out.push(`${r.id}: source ${r.source} is not an allowed site`);
+    if (!ownWorkPath(r.source) && !ALLOWED_SOURCES.some((s) => r.source.startsWith(s))) out.push(`${r.id}: source ${r.source} is not an allowed site`);
     if (r.licence !== 'CC0-1.0') out.push(`${r.id}: licence ${r.licence} is not CC0-1.0`);
   }
   return out;

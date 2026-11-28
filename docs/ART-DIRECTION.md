@@ -266,7 +266,7 @@ forest / palace views, frame ≈ 10–15 ms).
 
 **Licence: CC0 1.0 only**, downloaded only from the official sites / APIs: polyhaven.com
 (api.polyhaven.com, dl.polyhaven.org), ambientcg.com, kenney.nl, quaternius.com, poly.pizza
-(CC0 filter). Never anything from, or imitating, a commercial game. Every asset gets a record in
+(CC0 filter), or own work made in this repository (below, „Own models“). Never anything from, or imitating, a commercial game. Every asset gets a record in
 `public/assets/LICENSES.json` (name, author, source URL, licence, files, what we changed, date);
 the in-game „Lizenzen & Quellen“ screen lists it. `tests/assets.test.ts` fails on a file without
 a record, a record that is not CC0 or not from an allowed site, a wrong byte count, or a budget
@@ -283,7 +283,8 @@ scratchpad), copy out only the model / texture files, never run anything from it
 
 ```
 pnpm assets:pack <in.gltf|glb> public/assets/models/<track>/<name>.glb [--tex 1024] [--simplify 0.5]
-    # dedup / weld / prune, optional meshopt simplify, textures → WebP (cwebp, ≤ --tex px),
+    # dedup / weld / prune, optional meshopt simplify, textures → WebP (cwebp, ≤ --tex px;
+    # a texture that is already WebP within --tex is kept as it is, no cwebp needed),
     # EXT_meshopt_compression; prints { bytes } for the manifest
 pnpm assets:tex <in.jpg|png> public/assets/textures/<set>/<name>.webp [--size 1024]
 pnpm assets:strip <out.webp> [--nh] [--size 1024] in1 in2 …   # layers stacked vertically for a texture array
@@ -320,6 +321,21 @@ ctx.assets.peek('nature.stump.01');                         // sync, null until 
 opens (`era:change`). Ids are dotted lower-case `<track>.<thing>[.<variant>]`.
 Credit own-work runtime geometry in the `procedural` list of `public/assets/LICENSES.json`,
 using the repo-relative source file.
+
+**Own models (TASK-003, 2026-11-28):** contributors may model a piece in Blender themselves and
+release it as CC0. The source lives in `art/<track>/`: the `.blend` (textures packed, no local
+paths or user names; a scene written with `bpy.data.libraries.write` carries no UI, whose file
+browsers keep the working folder) and, best, the Python script that builds it, so it can be
+rebuilt and reviewed. Blender's glTF export can write WebP textures, which `pnpm assets:pack`
+keeps. The `LICENSES.json` record names the author and, as source, the file on GitHub
+(`https://github.com/schloss-karlsberg/karlsberg-quest/blob/main/art/…`, `OWN_WORK_SOURCE` in
+`src/assets/types.ts`). Use a canonical `art/<track>/…` path with no empty, `.` or `..` segments,
+query or fragment. `tests/assets.test.ts` checks that the source is a regular file that resolves
+inside `art/` and is tracked by Git. In the game, fully
+metallic surfaces read dark (the sky IBL is 0.45, the hemisphere ambient does most of the
+fill): keep metalness about 0.7 to 0.75, like the avatar's brass. The first track is
+`art/weapons/` (`README.md` there: how to rebuild, sources, references; budget in
+`tests/weapons.test.ts`).
 
 ### 8.1 Shopping list per track (CC0, to be fetched by the tracks)
 

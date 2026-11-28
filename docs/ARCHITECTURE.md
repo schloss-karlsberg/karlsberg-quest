@@ -2713,6 +2713,7 @@ Rules that came out of it:
 Code: project licence. Fonts: IM Fell English (Igino Marini) and Caveat, SIL OFL 1.1 (texts in
 `src/ui/fonts`). Data: © GeoBasis-DE/LVGL-SL dl-de/by-2-0 (DTM, CHM, historic maps), OSM ODbL,
 palace reconstruction from the sister project; all listed in-game under „Lizenzen & Quellen“.
-Art assets (D-009): CC0 1.0 only, each recorded in `public/assets/LICENSES.json` (read by
+Art assets (D-009): CC0 1.0 only (downloads from the allowed sites, or own work whose source is in
+`art/`, TASK-003), each recorded in `public/assets/LICENSES.json` (read by
 `ctx.assets.licences()` at boot, shown in „Lizenzen & Quellen“ under „Grafik“, checked by
 `tests/assets.test.ts`); the Draco / Basis decoders bundled from three.js examples are Apache-2.0.

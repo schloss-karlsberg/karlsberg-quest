@@ -27,3 +27,6 @@ public/**/*TEST-synthetic*
 # Python bytecode (Blender build scripts)
 __pycache__/
 *.pyc
+
+# Blender backups (art/: own-work .blend sources)
+*.blend1
