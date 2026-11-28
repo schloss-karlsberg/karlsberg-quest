@@ -116,6 +116,7 @@ class Forage {
   private hintWait = 0;
   private cutHintPending = false;
   private throwHintUntil = 0;
+  private throwHintTouch = false;
   private refusedAt = -99;
   // Niedrig stand-ins
   private readonly brush = new Float32Array(BRUSH_MAX * 6);
@@ -223,6 +224,7 @@ class Forage {
     const input = this.ctx.input;
     const key = actionLabel(input, 'throw');
     this.chipKey.textContent = key;
+    this.throwHintTouch = input.touchMode;
     if (!this.throwHint.hidden) this.throwHint.textContent = input.touchMode ? t('forage.hint.throw.touch') : t('forage.hint.throw', { key });
   }
 
@@ -674,6 +676,8 @@ class Forage {
 
   frame(): void {
     const { ctx } = this;
+    // Auto touch mode can activate on the first touch without a settings or inventory change.
+    if (!this.throwHint.hidden && this.throwHintTouch !== ctx.input.touchMode) this.syncKey();
     const reduced = ctx.settings.state.reducedMotion;
     this.visuals.setNuts(this.nuts, reduced);
     if (this.holding && this.allowed() && this.inPack() > 0) {

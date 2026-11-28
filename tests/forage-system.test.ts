@@ -30,6 +30,7 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
   });
   const stopCombatAim = events.on('combat:aim', ({ receipt }) => Object.assign(receipt, { found: true, x: THROW.handRight, y: 1, z: -5 }));
   const impacts: GameEvents['forage:impact'][] = [];
+  const dock = vi.fn();
   events.on('forage:impact', (hit) => impacts.push(hit));
   const ctx = {
     events, state, input,
@@ -42,6 +43,7 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
     audio: { bus: () => null },
     quality: { level: 'high', listeners: [] },
     settings: { state: { reducedMotion: true } },
+    save: { autosave: vi.fn() },
     world: {
       heightAt: () => 0, surfaceAt: () => 'meadow', collider, nature: {},
       forest: {
@@ -50,7 +52,7 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
         },
       },
     },
-    ui: { layer: () => dom.body, modals: { count: 0 }, hud: { dock() {} } },
+    ui: { layer: () => dom.body, modals: { count: 0 }, hud: { dock } },
   } as unknown as GameContext;
   forage.init(ctx);
   forage.frame();
@@ -60,7 +62,7 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
       input.endStep();
     }
   };
-  return { ctx, events, input, impacts, step, stopCombatAim, hooks: window.kq!.forage! };
+  return { ctx, events, input, impacts, dock, step, stopCombatAim, hooks: window.kq!.forage! };
 }
 
 afterEach(() => {
@@ -168,6 +170,19 @@ describe('forage projectile collision', () => {
 });
 
 describe('forage throw input', () => {
+  it('updates a visible throw hint when auto touch mode activates after pickup', () => {
+    const s = setup();
+    const hint = s.dock.mock.calls.find(([, , order]) => order === 44)![1] as HTMLElement;
+    s.events.emit('item:pickup', { item: NUT, count: 1, total: 3, reason: 'pickup' });
+    expect(hint.textContent).toContain('F drücken');
+    s.input.touchMode = true;
+    forage.frame();
+    expect(hint.textContent).toContain('Tippe auf die Kastanie');
+    s.input.touchMode = false;
+    forage.frame();
+    expect(hint.textContent).toContain('F drücken');
+  });
+
   it('cancels a held F aim when another input owner mutes throw', () => {
     const s = setup();
     s.input.simulate('KeyF', true);
