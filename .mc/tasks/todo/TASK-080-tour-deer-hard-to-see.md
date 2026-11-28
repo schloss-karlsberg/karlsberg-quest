@@ -94,7 +94,7 @@ The deer's spot, the shot's camera and the photo targets stay as they are.
   - A missing target keeps today's behaviour.
   - `reh.json` faces `animal:ricke`.
   - Tests: played out, skipped, reduced motion, an unknown target.
-- [ ] 2. Vigilance glance in `deer.ts`:
+- [x] 2. Vigilance glance in `deer.ts`:
   - While grazing with the player within about 45 m, a deer lifts its head for about 2 s, every 7 to 11 s. The pose is the calm `idle` clip, and the deer keeps its heading.
   - The first glance comes when the player first comes within range (the group arriving above).
   - Visual only: the meter, the states and the `animal:alert` event are unchanged.
@@ -150,3 +150,4 @@ The deer's spot, the shot's camera and the photo targets stay as they are.
 - Branch: `fix/task-080-tour-deer-visible`
 - 2026-11-28: plan approved. Before screenshots (real GPU, 1280 × 720) in `test-results/contribute/TASK-080/`: `before-handback`, `before-stop-3p`, `before-25-3p`, `before-20-3p`, `before-14-3p`, `before-12-1x` (judge: 3 stars for both); scripts `deer-shots.mjs`, `handback.mjs`, `occlusion.mjs`, `viewfinder.mjs`.
 - 2026-11-28: step 1 done - `CinematicPlay.face` (`types.ts`, checked in `keys.ts` `normalize`, so `pnpm validate` checks the files too): a shot that is played out or skipped (by the player or `kq.cinematic.skip()`) hands the view back facing the target. The player's yaw and pitch are set after the takeover restored the old look, so the 0.4 s hand-back eases onto the new view; the pitch stays in the over-the-shoulder range. Forced ends (era change, death, a load, another shot) keep the old look; reduced motion `skip` turns the view at once. `content/cinematics/reh.json`: `"face": "animal:ricke"`. `tests/cinematic-system.test.ts` (+5).
+- 2026-11-28: step 2 done - `src/systems/animals/deer.ts`: the vigilance glance. Grazing with the player within `GLANCE_RANGE` (45 m), a deer shows the calm `idle` clip (head up, heading kept) for `GLANCE_S` (2 s): at once when the player comes into range, then every 7 to 11 s after each glance, in a rhythm per deer id (`glanceFrac`, deterministic). Only the clip changes: meter, states and events are untouched; the fawn mirrors the doe's clip when it stands in its slot; not saved (`glance`, `nextGlance`, `glances` start fresh on restore). `tests/animals-deer.test.ts` (+3); `tests/animals-system.test.ts`: the doe's clip sequence now starts with the glance (`idle`, `graze`, `alert`, `run`).

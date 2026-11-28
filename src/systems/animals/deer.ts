@@ -14,6 +14,11 @@
  * `flee`. Standing still inside `flee` still builds suspicion. Freezing farther out, holding
  * still in a low stance or backing away lets it decay. Fleeing deer stop again and graze.
  *
+ * Vigilance (TASK-080): grazing with the player within GLANCE_RANGE, a deer lifts its head for
+ * GLANCE_S now and then (the calm `idle` pose, the heading kept), the first time when the player
+ * comes into range, then every GLANCE_MIN–GLANCE_MAX s in a rhythm of its own. Only the clip changes:
+ * the meter, the states and the events do not, so the sneak works as before.
+ *
  * A fawn (`follow: 'animal:<doe>'`) mirrors the doe's state and keeps a slot behind her, never
  * farther than FAWN_MAX. `stepDeerHerd` steps doe(s) first, then followers.
  *
@@ -73,6 +78,11 @@ export const DEER = {
   FAWN_MAX: 2,
   /** leave(): walk this far calmly, then gone. */
   LEAVE_DIST: 30,
+  /** Vigilance glance while grazing: in this range of the player, GLANCE_S head up every GLANCE_MIN–GLANCE_MAX s. */
+  GLANCE_RANGE: 45,
+  GLANCE_S: 2,
+  GLANCE_MIN: 7,
+  GLANCE_MAX: 11,
 } as const;
 
 export type DeerState = 'graze' | 'alert' | 'flee' | 'settled' | 'leave' | 'gone';
@@ -102,6 +112,10 @@ export interface Deer {
   /** Player distance last step (NaN = unknown) for the back-off test. */
   lastDist: number;
   motion: AnimalMotion;
+  /** Vigilance (not saved): seconds of head up left; seconds to the next glance (NaN: the player not in range yet); glances so far. */
+  glance: number;
+  nextGlance: number;
+  glances: number;
 }
 
 export interface DeerPlayer {
@@ -158,8 +172,39 @@ export function createDeer(op: AnimalSpawnOp, at?: { x: number; z: number; yaw?:
     away: null,
     lastDist: NaN,
     motion: { tx: x, tz: z, speed: 0, yaw, clip: 'graze' },
+    glance: 0,
+    nextGlance: NaN,
+    glances: 0,
   };
   return d;
+}
+
+/** 0..1 from a deer id and a counter: each deer glances in its own rhythm, the same in every run. */
+export function glanceFrac(id: string, n: number): number {
+  let h = 2166136261 ^ n;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** The vigilance glance: it runs only while grazing with the player in range; any other state ends it. */
+function glanceStep(d: Deer, dt: number, dist: number): void {
+  const near = dist <= DEER.GLANCE_RANGE;
+  if (!near) d.nextGlance = NaN;
+  if (d.state !== 'graze' || !near) {
+    d.glance = 0;
+    return;
+  }
+  if (d.glance > 0) {
+    d.glance = Math.max(0, d.glance - dt);
+    return;
+  }
+  d.nextGlance = Number.isNaN(d.nextGlance) ? 0 : d.nextGlance - dt;
+  if (d.nextGlance <= 0) {
+    d.glance = DEER.GLANCE_S;
+    d.nextGlance = DEER.GLANCE_MIN + (DEER.GLANCE_MAX - DEER.GLANCE_MIN) * glanceFrac(d.id, d.glances++);
+  }
 }
 
 /** Radii from a spawn op or a save: each missing or non-positive radius takes its default. */
@@ -329,6 +374,7 @@ export function stepDeer(d: Deer, dt: number, input: DeerInput, out: AnimalEvent
     }
   }
   d.calm = Math.max(0, d.calm - dt);
+  glanceStep(d, dt, dist);
   updateMotion(d, p);
   return out;
 }
@@ -346,7 +392,7 @@ function updateMotion(d: Deer, p: { x: number; z: number }): void {
   m.speed = 0;
   switch (d.state) {
     case 'graze':
-      m.clip = 'graze';
+      m.clip = d.glance > 0 ? 'idle' : 'graze';
       break;
     case 'alert':
       d.yaw = headingOf(p.x - d.x, p.z - d.z);
