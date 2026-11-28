@@ -123,7 +123,11 @@ fail state) stands.
   through her favour.
 - At the Bleiche, Liese turns toward a caught visitor, with an eye overhead and retreat instructions
   in the tracker until the visitor leaves the green. A chestnut can draw her away for a sneak, and
-  Laub mentions this when the visitor has one.
+  Laub mentions this when the visitor has one. A clear aim at her body changes the landing circle
+  to an amber diamond. A hit makes her look for the thrower and triggers the same catch as being
+  seen. Her shout takes priority over Laub’s re-brief on both desktop and touch. A watcher that
+  saw a throw keeps looking at the visitor, and a too-close landing teaches the spacing once.
+- Continue replays the arrival brief in 1789 while the visitor still needs the coat.
 - The lantern and oil gauge stay off before the gate on the daytime visit. At the deer stop,
   the sprint tip clears while the active goal asks the visitor to crouch.
 
@@ -132,7 +136,8 @@ fail state) stands.
 - N and the touch camera button reverse the raise and finish an ongoing lowering immediately. A
   ready chestnut throw on the same tick as that last press leaves the phone closed.
 - An open viewfinder keeps its lens when F5 changes the view. The avatar holds the phone in third
-  person on both rigs. Reduced motion cuts straight to the lens and a static pose.
+  person on both rigs. Reduced motion cuts straight to the lens and a static pose. Court sight fans
+  stay hidden until the camera has handed the lens back.
 - Sound captions expire on browser timers. Live toasts start timing after a chance to paint and
   spend up to 250 ms per foreground frame. The clock stops while hidden, paused or held. In
   bullet time the toast clock advances with presentation frames.

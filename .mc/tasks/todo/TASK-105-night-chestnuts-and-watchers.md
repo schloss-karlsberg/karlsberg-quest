@@ -1,0 +1,67 @@
+---
+id: TASK-105
+aliases:
+- TASK-105
+title: Fix chestnuts and watchers from the night playtest
+slug: night-chestnuts-and-watchers
+status: review
+priority: 3
+owner: ''
+projects: []
+customers: []
+tags:
+- bug
+- dev
+- ux
+sprint: ''
+milestone: ''
+depends_on: []
+due_date: ''
+created: 2026-11-28
+updated: 2026-11-28
+---
+
+# Fix chestnuts and watchers from the night playtest
+
+## Goal
+
+Address the Bleiche and court findings from the 2026-11-28 night playtest, guard the arrival replay,
+and make the route builder reproduce the staged spring departure.
+
+## Acceptance criteria and plan
+
+- [x] Verify a body hit at Liese’s authored placement and use the existing caught reaction.
+- [x] Show a distinct body marker and save the first close-landing hint.
+- [x] Keep witnesses watching the thrower and ignore the witnessed projectile’s landing.
+- [x] Play Liese’s shout ahead of Laub’s coat re-brief on desktop and touch.
+- [x] Refresh the throw hint when touch mode activates.
+- [x] Hide watcher fans while the phone owns the lens.
+- [x] Restrict Continue replay to 1789 before getting the coat.
+- [x] Advance both court browser flight loops without drawing.
+- [x] Reproduce the staged spring departure byte for byte.
+- [x] Run the four gates and list the affected Playwright specs.
+
+## Progress
+
+- Branch `fix/night-chestnut-and-watchers`, based on `f2642daf` from `integrate/train-4`.
+- F-N4. A watcher’s existing body intersection takes precedence over combat aim assist. The
+  projectile is tested against Liese’s authored placement on the 1789 terrain. A direct hit runs
+  the coat’s existing caught actions and keeps her looking toward the thrower.
+- F-N4/F-N9. A static amber diamond marks a body intersection. A close landing keeps the glance
+  caption and adds a one-time German toast, saved with the forage hints.
+- F-N8. The old 0.25/s decay consumed the throw’s suspicion in under two seconds. The watcher now
+  holds suspicion for three seconds, keeps watching the player and ignores that projectile’s noise.
+- F-N7. Laub’s quest offer could already be playing or queued when the catch used ordinary dialogue
+  priority. Liese’s shout now cuts in, then the interrupted line restarts.
+- F-N10. A visible throw hint follows the actual input mode, including auto touch after pickup.
+- F-N12. The court hides its fan mesh on photo open and throughout the camera’s lens ownership.
+- TASK-102 follow-up. The Continue replay checks the saved era and both representations of coat
+  ownership, the disguise flag and the coat clue.
+- TASK-095 follow-up. Both chestnut flight loops advance fixed ticks without drawing.
+- Route builder. The spec supplies the hand-staged departure. The checked-in JSON passes the same
+  byte-for-byte test as the other routes.
+- Follow-up. F-N7’s touch eye-marker overlap belongs to the separate HUD work. Browser execution and
+  screenshots are pending. Playwright is used locally only to list specs.
+- All four gates passed. Vitest reported 253 files, 3,013 passed, 17 todo and 0 failed. Content
+  validation reported 0 errors and 28 warnings. Playwright listed 19 tests in five specs.
+- PR: <https://github.com/schloss-karlsberg/karlsberg-quest/pull/160>.
