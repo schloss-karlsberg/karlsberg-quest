@@ -19,7 +19,7 @@
       "when": {
         "all": [
           {
-            "flag": "k1.vorspiel"
+            "flag": "k1.rock.frei"
           },
           {
             "enter": {
@@ -41,7 +41,7 @@
           "do": "say",
           "id": "laub.k1.bleiche",
           "speaker": "laub",
-          "text": "Die Bleiche. Die Wäscherin schaut zum Weg, nicht auf die Leine. Hinten herum, hinter der zweiten Leine, sieht sie Sie nicht. Oder Sie fragen sie. Fragen soll auch eine Methode sein."
+          "text": "An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie."
         },
         {
           "do": "say",
@@ -1175,9 +1175,23 @@
               "do": "say",
               "id": "laub.k1.fremde",
               "speaker": "laub",
-              "delay": 0.4,
               "wait": true,
-              "text": "Der Herzog lässt keine Fremden auf den Berg. Hundert Gardisten an den Türen, schreibt man. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat. Unten an der Bleiche hängt Wäsche."
+              "text": "Der Herzog lässt keine Fremden auf den Berg. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat."
+            },
+            {
+              "do": "say",
+              "id": "laub.k1.bleiche",
+              "speaker": "laub",
+              "wait": true,
+              "text": "An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie."
+            },
+            {
+              "do": "say",
+              "id": "laub.k1.kastanie",
+              "speaker": "laub",
+              "wait": true,
+              "text": "Eine Kastanie neben die Wäscherin. Wenn sie nachsieht, gehen Sie hinter ihr vorbei.",
+              "requiresItem": "item.kastanie"
             },
             {
               "do": "flag",

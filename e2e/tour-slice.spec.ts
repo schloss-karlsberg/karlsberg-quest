@@ -848,11 +848,24 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(await page.evaluate(() => window.kq!.walk!.stats().visible)).toBe(0);
   expect(await page.evaluate(() => window.kq!.animals!.stats().visible)).toBe(0);
   await shot(page, '12-1789');
-  // Laub gives the Bleiche brief during t18, before the chapter card and the coat objective.
+  // Walk with Laub's arrival dialogue still running. The purpose precedes the directions.
+  const welcome = () => page.evaluate(() => window.kq!.story!.shown().includes('laub.k1.brunnenstube'));
+  for (let i = 0; i < 10 && !(await welcome()); i++) await page.evaluate(() => window.kq!.step(60));
+  expect(await welcome()).toBe(true);
+  const moved = await page.evaluate(() => {
+    const k = window.kq!;
+    const start = k.ctx.player.position.clone();
+    k.press('KeyS', 30);
+    return k.ctx.player.position.distanceTo(start);
+  });
+  expect(moved).toBeGreaterThan(0.5);
   const briefShown = () => page.evaluate(() => window.kq!.story!.shown().includes('laub.k1.bleiche'));
-  for (let i = 0; i < 10 && !(await briefShown()); i++) await page.evaluate(() => window.kq!.step(60));
+  for (let i = 0; i < 35 && !(await briefShown()); i++) await page.evaluate(() => window.kq!.step(60));
   expect(await beat(page)).toBe('t18');
   expect(await briefShown()).toBe(true);
+  const arrivalLines = await page.evaluate(() => window.kq!.story!.shown().filter((id) => id === 'laub.k1.fremde' || id === 'laub.k1.bleiche'));
+  expect(arrivalLines).toEqual(['laub.k1.fremde', 'laub.k1.bleiche']);
+  expect(await page.evaluate(() => window.kq!.chronik!.status('clue.k1.rock'))).toBe('hidden');
   // the arrival lines in 1789, then the hand-over into chapter 2 right there: no fade, no way
   // back to the present, no „Fortsetzung folgt“
   const fades = await page.evaluate(() => {

@@ -51,6 +51,19 @@ test('k1 disguise: modern clothes are refused at the gitter; coat taken unseen, 
   expect((await story(page)).objective).toMatchObject({ id: 'k1.rock', x: COAT_REACH.x, z: COAT_REACH.z });
   const npcs = await page.evaluate(() => window.kq!.npc!.list().map((n) => n.npc));
   for (const id of ['liese', 'hofgaertner', 'gardist-tor', 'gardist', 'lakai']) expect(npcs).toContain(id);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.teleport(1003.6, -875.7, 0, 0);
+    k.step(6);
+  });
+  await expect(page.getByTestId('quest-tracker')).toContainText('Liese hat dich gesehen');
+  await expect(page.getByTestId('npc-glyph-liese')).toHaveAttribute('data-mark', 'caught');
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.teleport(1035.7, -855.1, 0, 0);
+    k.step(10);
+  });
+  await expect(page.getByTestId('quest-tracker')).not.toContainText('Liese hat dich gesehen');
   // in the modern jacket at the gate: the Gardist sees the costume and escorts you to the forecourt
   await page.evaluate((g) => {
     const k = window.kq!;

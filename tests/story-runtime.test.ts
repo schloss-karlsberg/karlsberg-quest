@@ -442,12 +442,16 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(book['q.k1.kleider']?.state).toBe('active');
     expect(book['q.k1.ankunft']?.state).toBe('active');
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.rock' });
-    expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(['player.q.wo', 'laub.t.1789', 'laub.t.seite', 'laub.k1.brunnenstube', 'laub.k1.fremde']));
+    expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche']));
   });
 
-  it.each([false, true])('starts the Bleiche brief before a continuous run reaches the sheets (reduced motion: %s)', async (reducedMotion) => {
+  it.each([false, true])('explains the coat before the brief, with the coat gated while moving (reduced motion: %s)', async (reducedMotion) => {
     const initial = createInitialState();
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't17', unlocked: ['tour'] };
+    if (reducedMotion) {
+      initial.systems.progression = createProgressionSlice();
+      initial.systems.progression.inventory['item.kastanie'] = 3;
+    }
     const game = await boot(initial, { withFx: true, reducedMotion, withChronik: true });
     quests.init(game.ctx);
     Object.assign(game.player.position, { x: HOME.spawn.x, z: HOME.spawn.z });
@@ -460,7 +464,9 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(beat(game)).toBe('tour/t18');
     const midpoint = reducedMotion ? SHIFT_MID_REDUCED : SHIFT_MID;
     const duration = reducedMotion ? SHIFT_DURATION_REDUCED : SHIFT_DURATION;
+    let elapsed = 0;
     const tickFor = (seconds: number) => {
+      elapsed += seconds;
       for (let i = 0; i < Math.round(seconds * 60); i++) game.tick();
     };
     tickFor(midpoint);
@@ -474,6 +480,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     const runTo = (x: number, z: number) => {
       const start = { x: p.x, z: p.z };
       const duration = Math.hypot(x - start.x, z - start.z) / STANCES.stand.sprint;
+      elapsed += duration;
       const steps = Math.ceil(duration * 60);
       for (let i = 1; i <= steps; i++) {
         p.x = start.x + (x - start.x) * i / steps;
@@ -486,7 +493,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       [1013.9, -867.5], [1010.5, -879], [1008.6, -882.8],
     ] as const;
     for (const [x, z] of trail) runTo(x, z);
-    expect(dialogue.shown()).toContain('laub.k1.bleiche');
+    expect(dialogue.shown()).toContain('laub.k1.fremde');
     runTo(1003.9, -883.8);
     runTo(COAT_REACH.x, COAT_REACH.z);
     expect(p).toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
@@ -499,9 +506,12 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.tick();
     expect(game.state.state.inventory.clues).not.toContain('clue.k1.rock');
 
-    for (let i = 0; i < 200 && beat(game) !== 'k1/k1_0b'; i++) game.tick(0.25);
+    while (elapsed < 42 && beat(game) !== 'k1/k1_0b') tickFor(0.25);
     expect(beat(game)).toBe('k1/k1_0b');
-    expect(dialogue.shown().filter((id) => id === 'laub.k1.bleiche')).toHaveLength(1);
+    expect(dialogue.shown().filter((id) => id?.startsWith('laub.k1.'))).toEqual([
+      'laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche',
+      ...(reducedMotion ? ['laub.k1.kastanie'] : []),
+    ]);
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.rock', x: COAT_REACH.x, z: COAT_REACH.z });
     expect(p).toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
     expect(window.kq!.chronik!.target()).toBe('clue.k1.rock');
@@ -713,10 +723,10 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.systems.quests?.quests['q.k1.brief']?.state).toBe('active');
   });
 
-  it('queues Laub’s Bleiche brief on the approach even during the spring arrival beat', async () => {
+  it('queues Laub’s fallback brief on approach when resuming the coat beat', async () => {
     const initial = createInitialState();
     initial.era = '1789';
-    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0', unlocked: ['tour', 'k1'] };
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b', unlocked: ['tour', 'k1'] };
     const game = await boot(initial);
     game.events.emit('game:start', { resumed: true });
     game.player.teleport(1038, -854);
@@ -725,7 +735,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
 
     game.player.teleport(1023, -864);
     game.tick();
-    expect(beat(game)).toBe('k1/k1_0');
+    expect(beat(game)).toBe('k1/k1_0b');
     expect(game.state.state.systems.story?.said).toContain('laub.k1.bleiche');
     expect(game.state.state.flags['disguise.coat']).toBeUndefined();
   });

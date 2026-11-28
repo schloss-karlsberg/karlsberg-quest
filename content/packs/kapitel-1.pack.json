@@ -1672,25 +1672,18 @@
     {
       "id": "laub.k1.fremde",
       "speaker": "laub",
-      "text_de": "Der Herzog lässt keine Fremden auf den Berg. Hundert Gardisten an den Türen, schreibt man. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat. Unten an der Bleiche hängt Wäsche.",
+      "text_de": "Der Herzog lässt keine Fremden auf den Berg. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k1",
         "beat": "1.0b"
       },
-      "once": true,
-      "sources": [
-        {
-          "url": "https://archive.org/details/eindeutschermale00mann",
-          "label": "M1910: Mannlich, Ein deutscher Maler und Hofmann (hg. Stollreither, 1910)",
-          "note": "P · Einl. S. XXXIII (Stollreither: 100 Gardisten)"
-        }
-      ]
+      "once": true
     },
     {
       "id": "laub.k1.bleiche",
       "speaker": "laub",
-      "text_de": "Die Bleiche. Die Wäscherin schaut zum Weg, nicht auf die Leine. Hinten herum, hinter der zweiten Leine, sieht sie Sie nicht. Oder Sie fragen sie. Fragen soll auch eine Methode sein.",
+      "text_de": "An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k1",
