@@ -379,6 +379,10 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
 html[data-kq-touch] .kq-hud {
   inset: var(--kq-safe-t) var(--kq-safe-r) var(--kq-safe-b) var(--kq-safe-l);
 }
+html[data-kq-touch] .kqn-glyph-caught {
+  translate: var(--kq-eye-offset, none);
+  visibility: var(--kq-eye-visibility, visible);
+}
 html[data-kq-touch] .kq-hud .kq-toasts {
   --kq-t-notice-base-right: 18px;
   /* The tall layout puts the map above the dock and the three skill buttons to its right. */

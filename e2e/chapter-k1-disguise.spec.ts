@@ -173,6 +173,20 @@ test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed',
       eye.y + eye.height <= panel.y || eye.y >= panel.y + panel.height
     ));
   }).toBe(true);
+  const safe = await glyph.evaluate((el) => {
+    const { left, right } = el.getBoundingClientRect();
+    // Move a safe edge into the projected glyph while leaving room on the other side.
+    const fromLeft = (left + right) / 2 < window.innerWidth / 2;
+    const edge = fromLeft ? Math.ceil(left) + 12 : Math.floor(right) - 12;
+    const inset = fromLeft ? edge : window.innerWidth - edge;
+    document.documentElement.style.setProperty(fromLeft ? '--kq-safe-l' : '--kq-safe-r', `${inset}px`);
+    window.kq!.step(0);
+    return { fromLeft, edge };
+  });
+  const safeEye = await glyph.boundingBox();
+  expect(safeEye).not.toBeNull();
+  if (safe.fromLeft) expect(safeEye!.x).toBeGreaterThanOrEqual(safe.edge + 3);
+  else expect(safeEye!.x + safeEye!.width).toBeLessThanOrEqual(safe.edge - 3);
 });
 
 test('640×360 keyboard: long dialogue clears the vitals at both court meter anchors', async ({ page }) => {
