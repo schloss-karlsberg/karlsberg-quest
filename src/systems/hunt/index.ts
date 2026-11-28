@@ -532,6 +532,8 @@ class Hunt {
 
   // ---- lantern ------------------------------------------------------------------------------
 
+  private lastLanternAvailable: boolean | undefined;
+
   private lanternUnavailable(): boolean {
     const { era, state } = this.ctx;
     if (era.current !== '1789') return false;
@@ -1587,6 +1589,10 @@ class Hunt {
     const L = this.slice().lantern;
     const pl = ctx.player;
     const lanternAvailable = !this.lanternUnavailable();
+    if (this.lastLanternAvailable !== lanternAvailable) {
+      this.lastLanternAvailable = lanternAvailable;
+      ctx.events.emit('lantern:availability', { available: lanternAvailable });
+    }
     this.lanternView.frame({
       dt,
       time: ctx.loop.time + (snap ? 0 : performance.now() / 1000) * 0,

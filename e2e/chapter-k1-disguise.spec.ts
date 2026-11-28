@@ -147,6 +147,8 @@ test('touch Bleiche keeps the eye clear of story dialogue and vitals', async ({ 
   const dialogue = page.getByTestId('dialogue');
   const vitals = page.getByTestId('hud-vitals');
   await expect(glyph).toHaveAttribute('data-mark', 'caught');
+  await expect(page.getByTestId('touch')).toBeVisible();
+  await expect(page.getByTestId('touch-lantern')).toBeHidden();
   await expect(dialogue).toHaveClass(/kqs-show/);
   await expect(vitals).toBeVisible();
   await expect.poll(async () => {

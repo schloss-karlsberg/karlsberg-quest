@@ -130,6 +130,7 @@ declare module '../core/events' {
     /** mode: the pack mode that blew it (patrol / drive / finale / parforce); dialogue triggers may match it. */
     'hunt:horn': { signal: 'search' | 'found' | 'lost' | 'call-off'; x: number; z: number; mode?: string };
     'lantern:toggle': { lit: boolean };
+    'lantern:availability': { available: boolean };
     'lantern:oil': { oil: number };
     'lantern:empty': Record<string, never>;
 

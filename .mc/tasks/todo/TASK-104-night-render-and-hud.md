@@ -32,7 +32,7 @@ Address the selected findings from the 2026-11-28 night playtest on the train-4 
 - [x] F-N1. Restore temporary shadow visibility after every pass and audit other render paths.
 - [x] F-N5. Hold arrival cards and notices for dialogue and deliver the Bussole pickup promptly.
 - [x] F-N7. Keep the caught marker clear of touch HUD panels.
-- [ ] F-N10. Hide the touch lantern action when unavailable.
+- [x] F-N10. Hide the touch lantern action when unavailable.
 - [ ] F-N11. Free the view and resolve HUD overlaps on short landscape screens.
 - [ ] F-N3. Reverse the closing phone at its current pose.
 - [ ] F-N13. Space the fiction label and suppress the sprint tip during stealth.
@@ -45,3 +45,4 @@ Address the selected findings from the 2026-11-28 night playtest on the train-4 
 - F-N1. The outer shadow pass owns temporary visibility, restores it on errors, and rejects nested updates. Runtime tests cover throws, re-entry, and pre-hidden objects. The frame draws reflections after shadows. Photo visibility and capture draw synchronously outside that pass, cinematics use the main frame, and survey and minimap draw their own UI. The warm-up uses a stand-in scene before the frame draws shadows. No live trigger was proved.
 - F-N5. The shared card hold lasts through successive story lines. Skill, level, payout and toast presentation uses one slot, with no movement pause. The Bussole joined the routine toast backlog, and the bullet-time toast clock counted presentation frames rather than the simulated route time. It now takes priority in that slot, waits for a visible line to clear and expires on the jump. The unit fixture reproduces the queue delay mechanism without measuring the reported 52 seconds.
 - F-N7. Touch NPC glyphs fit around the real dialogue and vitals rectangles. The geometry test covers a blocked 844 × 390 position and the disguise spec checks both live rectangles.
+- F-N10. The hunt system publishes the same availability it uses for the lantern action and oil gauge. The touch button follows it in both directions.
