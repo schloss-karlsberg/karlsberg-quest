@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function setup() {
+function setup(touch = false, held?: (item: DialogueItem) => boolean) {
   const shown: Array<string | undefined> = [];
   const presenter = new DialoguePresenter({
     layer: new ElementStub() as unknown as HTMLElement,
@@ -30,6 +30,8 @@ function setup() {
     voice: null,
     reducedMotion: () => true,
     name: () => '',
+    touch: () => touch,
+    held,
     onShow: (item) => shown.push(item.id),
   });
   return { presenter, shown };
@@ -91,6 +93,48 @@ describe('urgent dialogue presentation', () => {
     presenter.skip();
     presenter.skip();
     expect(shown).toEqual(['opening', 'first-tip', 'second-tip', 'story']);
+  });
+
+  it.each([false, true])('restarts a cut-short line once with its group and completion marker (touch: %s)', (touch) => {
+    const { presenter, shown } = setup(touch);
+    const briefing = line('briefing', { beat: 'arrival', group: 1, completesBeat: true });
+    const followup = line('followup', { beat: 'arrival', group: 1 });
+    presenter.enqueue(briefing);
+    presenter.enqueue(followup);
+    presenter.setSuspended(true);
+    presenter.enqueue(line('liese', { priority: 'now', interrupt: true, group: 2, ms: 7000 }));
+    presenter.update(10);
+    expect(shown).toEqual(['briefing']);
+
+    presenter.setSuspended(false);
+    expect(presenter.current?.id).toBe('liese');
+    presenter.retireBeat('coat');
+    presenter.update(4);
+    presenter.skip();
+    expect(presenter.current).toBe(briefing);
+    expect(presenter.current).toMatchObject({ group: 1, completesBeat: true });
+    presenter.skip();
+    expect(presenter.current).toBe(followup);
+    presenter.skip();
+    expect(presenter.busy).toBe(false);
+    expect(shown).toEqual(['briefing', 'liese', 'briefing', 'followup']);
+  });
+
+  it.each([false, true])('never restarts a line that finished as a waiting interruption became playable (touch: %s)', (touch) => {
+    let holdShout = true;
+    const { presenter, shown } = setup(touch, (item) => item.interrupt === true && holdShout);
+    presenter.enqueue(line('briefing', { group: 1, completesBeat: true, ms: 100 }));
+    presenter.setSuspended(true);
+    presenter.enqueue(line('liese', { priority: 'now', interrupt: true, group: 2 }));
+    presenter.setSuspended(false);
+    expect(presenter.current?.id).toBe('briefing');
+
+    holdShout = false;
+    presenter.update(0.1);
+    expect(presenter.current?.id).toBe('liese');
+    presenter.skip();
+    expect(presenter.busy).toBe(false);
+    expect(shown).toEqual(['briefing', 'liese']);
   });
 
   it('leaves the current line playing when an urgent line has expired', () => {

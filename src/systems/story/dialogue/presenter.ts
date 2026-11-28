@@ -189,7 +189,11 @@ export class DialoguePresenter {
     if (this.o.clips) this.o.clips.preload([{ id: item.id, text: [item.text, substituteName(item.text, this.o.name())], speaker: this.o.meta(item.speaker).id }]);
     if (this.suspended) return;
     if (interrupt) this.next(interrupt);
-    else if (!this.cur || (canInterrupt && this.queue.urgent)) this.next();
+    else if (!this.cur) this.next();
+    else if (canInterrupt && this.queue.urgent) {
+      const waiting = this.queue.take(this.o.held, (line) => line.priority === 'now');
+      if (waiting) this.next(waiting);
+    }
   }
 
   /** A beat began: waiting lines of other beats retire (./queue.ts). */
@@ -243,7 +247,12 @@ export class DialoguePresenter {
 
   /** The viewfinder hides the presenter. Freeze the current line and leave new lines queued. */
   setSuspended(suspended: boolean): void {
+    const wasSuspended = this.suspended;
     this.suspended = suspended;
+    if (wasSuspended && !suspended && this.cur && this.cur.item.priority !== 'now') {
+      const interrupt = this.queue.take(this.o.held, (line) => line.priority === 'now' && line.interrupt === true);
+      if (interrupt) this.next(interrupt);
+    }
     this.syncClip();
   }
 
@@ -266,13 +275,14 @@ export class DialoguePresenter {
     }
   }
 
+  /** An explicit item preempts the current line. Otherwise it has finished or the card is idle. */
   private next(interrupt?: DialogueItem): void {
     this.stopClip();
     const item = interrupt ?? this.queue.take(this.o.held);
     const previous = this.cur?.item;
-    if (item?.priority === 'now' && previous?.priority !== 'now' && previous?.group !== undefined) {
-      this.interruptedGroups.add(previous.group);
-      if (item.interrupt) this.queue.resume(previous);
+    if (item?.priority === 'now' && previous && previous.priority !== 'now') {
+      if (previous.group !== undefined) this.interruptedGroups.add(previous.group);
+      if (interrupt?.interrupt) this.queue.resume(previous);
     }
     if (item?.group !== undefined) this.interruptedGroups.delete(item.group);
     if (item?.priority !== 'now') {

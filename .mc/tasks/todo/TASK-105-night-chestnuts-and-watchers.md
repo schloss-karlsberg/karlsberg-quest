@@ -65,3 +65,5 @@ and make the route builder reproduce the staged spring departure.
 - All four gates passed. Vitest reported 253 files, 3,013 passed, 17 todo and 0 failed. Content
   validation reported 0 errors and 28 warnings. Playwright listed 19 tests in five specs.
 - PR: <https://github.com/schloss-karlsberg/karlsberg-quest/pull/160>.
+- PR review, round 1. The queued shout plays when the phone closes. Only a cut-short line
+  restarts, with its original group and completion marker. Desktop and touch tests cover both.
