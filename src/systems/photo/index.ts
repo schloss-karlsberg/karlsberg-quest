@@ -594,11 +594,21 @@ class Photo {
     if (carrier) carrier.textContent = off ? t('photo.nonet') : '';
   }
 
+  private closeIfBlocked(): boolean {
+    if (!this.lensUp) return false;
+    const blocker = this.blocked();
+    if (!blocker) return false;
+    if (this.isOpen && blocker !== 'menu') this.ctx.ui.toast(t(`photo.toast.${blocker}`));
+    this.close(true);
+    return true;
+  }
+
   update(dt: number): void {
     const inp = this.ctx.input;
     this.cooldown = Math.max(0, this.cooldown - dt);
     const pl = this.ctx.player;
     core.tick(dt, this.ctx.era.current, pl.position);
+    if (this.closeIfBlocked()) return;
     if (inp.wasPressed('photo')) {
       // N during the move: straight to its end (camera mode, or the phone away)
       if (this.raise.moving) {
@@ -609,12 +619,6 @@ class Photo {
       return;
     }
     if (!this.isOpen) return;
-    const b = this.blocked();
-    if (b) {
-      if (b !== 'menu') this.ctx.ui.toast(t(`photo.toast.${b}`));
-      this.close(true);
-      return;
-    }
     if (inp.wasPressed('bannlicht', true) || inp.wasPressed('pause', true)) {
       this.close();
       return;
@@ -629,6 +633,7 @@ class Photo {
   }
 
   beforeCamera(dt: number): void {
+    if (this.closeIfBlocked()) return;
     if (this.raise.moving) {
       this.raise.tick(dt);
       this.applyRaise();

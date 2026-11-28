@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import k2 from '../content/story/02-kapitel-2.story.json';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
-import { CameraRig } from '../src/player/camera';
+import { CameraRig, cameraHints } from '../src/player/camera';
 import { phonePose } from '../src/player/pose';
 import { CLOSE_S, OPEN_S } from '../src/systems/photo/raise';
 import photoSystem, { showViewfinder, type PhotoHooks } from '../src/systems/photo';
@@ -50,10 +50,11 @@ function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789
   const modals = { count: 0 } as ModalManager;
   const camera = new PerspectiveCamera();
   const world = { heightAt: () => 0, blocked: () => false, forest: { trunksNear: vi.fn() } };
+  const pl = { rig, position: { x: 0, y: 0, z: 0 }, frozen: false, ...player };
   photoSystem.init({
     events,
     era: { current: era },
-    player: { rig, position: { x: 0, y: 0, z: 0 }, ...player },
+    player: pl,
     input: { enabled: true, muted: new Set(), wasPressed: (a: string) => pressed.has(a) },
     pause: { paused: false },
     ui: { root: new TestElement(), modals, cards: { hold: vi.fn() }, toast: vi.fn() },
@@ -76,11 +77,12 @@ function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789
       photoSystem.frame!(1 / 60);
     }
   };
-  return { photo: win.kq.photo, events, rig, root, modals, tick, frames };
+  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl };
 }
 
 afterEach(() => {
   photoSystem.dispose();
+  cameraHints.boss = 0;
   vi.unstubAllGlobals();
 });
 
@@ -296,6 +298,31 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
       }
     }
     expect.fail('the raise did not complete');
+  });
+
+  it.each(['combat', 'scene'] as const)('a %s starting during lowering immediately releases the lens', (blocker) => {
+    const { photo, rig, tick, frames, pl } = phoneHarness(walking);
+    tick('photo');
+    frames(OPEN_S + 0.1);
+    tick('photo');
+    frames(0.15);
+    expect(photo.state().phase).toBe('closing');
+    if (blocker === 'combat') cameraHints.boss = 1;
+    else pl.frozen = true;
+    tick();
+    expect(photo.state().phase).toBe('closed');
+    expect(rig.photoMode).toBe(false);
+    expect(phonePose.inHand).toBe(false);
+  });
+
+  it('checks blockers before a button press can finish the raise', () => {
+    const { photo, rig, tick, frames, pl } = phoneHarness(walking);
+    tick('photo');
+    frames(0.5);
+    pl.frozen = true;
+    tick('photo');
+    expect(photo.state().phase).toBe('closed');
+    expect(rig.photoMode).toBe(false);
   });
 
   it('N in camera mode plays it backwards; the phone is gone and photo mode off at the end', () => {
