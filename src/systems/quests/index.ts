@@ -676,6 +676,14 @@ class QuestRuntime {
     const era = deps.era;
     const tracked = this.book.tracked().map((id) => this.defs.get(id)).filter((q): q is QuestDefIn => !!q);
     const so = this.ctx.state.state.systems.story?.objective;
+    // The withdrawal instruction takes the coat row even if another main quest is tracked first.
+    if (so?.id === 'k1.rock.caught') {
+      const quest = tracked.find((q) => q.id === 'q.k1.kleider');
+      const obj = quest && this.book.openObjectives(quest).find((o) => o.id === 'rock');
+      return obj && quest
+        ? { quest, obj, target: null, label: so.text, story: so }
+        : { quest: null, obj: null, target: null, label: so.text };
+    }
     // „Der Gruppe folgen“: the tour walk leads to the group along its route, not to the next stop
     // (playtest 2026-11-28: walking at the stop's marker got the player stuck on a bank)
     const groupAt = so && typeof so.x === 'number' && typeof so.z === 'number' ? this.ctx.tourCrowd?.lead?.(so.x, so.z) ?? null : null;
@@ -702,9 +710,6 @@ class QuestRuntime {
       }
       if (st !== 'active') continue;
       const open = this.book.openObjectives(q).filter((o) => !o.optional);
-      if (so?.id === 'k1.rock.caught' && q.id === 'q.k1.kleider') {
-        return { quest: q, obj: open.find((o) => o.id === 'rock') ?? null, target: null, label: so.text, story: so };
-      }
       for (const o of open) {
         const tg = this.targetOf(q, o, deps);
         if (tg) return { quest: q, obj: o, target: tg, label: o.text_de };

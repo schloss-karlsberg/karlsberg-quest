@@ -694,6 +694,9 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     frame();
     expect(tracker.textContent).toContain('Liese hat dich gesehen. Erst weg von der Bleiche');
     expect(tracker.textContent).not.toContain('Kaspars Rock hinter der zweiten Leine');
+    game.state.mutable.systems.quests!.tracked = ['q.k1.ankunft', 'q.k1.kleider'];
+    frame();
+    expect(tracker.textContent).toContain('Liese hat dich gesehen');
     game.player.setStance('crouch');
     frame();
     expect(tracker.textContent).toContain('Liese hat dich gesehen');
