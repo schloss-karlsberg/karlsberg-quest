@@ -212,8 +212,15 @@ test.describe('photo mode', () => {
     await page.keyboard.press('KeyN');
     await ticks(page, 30);
     expect((await look(page)).phase).toBe('opening');
-    await page.evaluate(() => window.kq!.setEra('1789'));
-    expect(await look(page)).toMatchObject({ phase: 'closed', lens: false, phone: false });
+    const closed = await page.evaluate(() => {
+      const k = window.kq!;
+      k.setEra('1789');
+      const { phase, pose } = k.photo!.state();
+      return { phase, pose, lens: k.ctx.player.rig.photoMode, glide: k.ctx.player.rig.photoGlide };
+    });
+    expect(closed).toEqual({ phase: 'closed', pose: { raise: 0, inHand: false }, lens: false, glide: 0 });
+    await ticks(page, 1);
+    expect((await look(page)).phone).toBe(false);
     await expect(page.getByTestId('photo')).toBeHidden();
     expect(errors).toEqual([]);
   });

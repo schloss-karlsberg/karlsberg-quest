@@ -74,16 +74,16 @@ takes the smartphone out of a pocket and raises it, then the view moves smoothly
 - First-person camera setting (`?cam=first`): no avatar visible, so only the phone raise / UI fade applies.
 
 ## Acceptance Criteria
-- [ ] Opening the phone plays reach → phone in hand → raise → camera blend → UI, in about 1 s or less
-- [ ] Closing plays the reverse; the phone mesh is gone afterwards
-- [ ] Pressing N / the button again during the animation skips to the end state
-- [ ] Forced closes (combat, cut scene, death, era change) are instant and never leave the camera half-blended
-- [ ] With reduced motion on, there is no camera blend
-- [ ] Works on touch (button, shutter) and in first-person camera mode
-- [ ] Works with both avatars (MPFB player and `?avatar=surveyor`)
-- [ ] Any new clip or phone mesh is CC0 / own work, packed with `pnpm assets:pack`, credited in `public/assets/LICENSES.json`
-- [ ] Tests updated or added (`tests/camera-photo.test.ts`, `tests/photo.test.ts`, `e2e/photo.spec.ts`)
-- [ ] `pnpm typecheck`, `pnpm test`, `pnpm validate`, `pnpm build` pass
+- [x] Opening the phone plays reach → phone in hand → raise → camera blend → UI, in about 1 s or less
+- [x] Closing plays the reverse; the phone mesh is gone afterwards
+- [x] Pressing N / the button again during the animation skips to the end state
+- [x] Forced closes (combat, cut scene, death, era change) are instant and never leave the camera half-blended
+- [x] With reduced motion on, there is no camera blend
+- [x] Works on touch (button, shutter) and in first-person camera mode
+- [x] Works with both avatars (MPFB player and `?avatar=surveyor`)
+- [x] Any new clip or phone mesh is CC0 / own work, packed with `pnpm assets:pack`, credited in `public/assets/LICENSES.json` (the procedural phone uses the existing Interact clip and adds no asset file)
+- [x] Tests updated or added (`tests/camera-photo.test.ts`, `tests/photo-raise.test.ts`, `tests/photo-hud.test.ts`, `e2e/photo.spec.ts`)
+- [x] `pnpm typecheck`, `pnpm test`, `pnpm validate`, `pnpm build` pass
 
 ## Plan
 _Status: approved 2026-11-27_
@@ -149,3 +149,4 @@ _Status: approved 2026-11-27_
 - 2026-11-27: step 7 done - `docs/ARCHITECTURE.md` (photo: the move, `PhoneRaise`, the glide, `phonePose`, skip and snap rules, the instant hooks), a row in `docs/ACTION-RPG.md` §14 and in the `docs/PRD.md` changelog (placed away from the rows the open PRs #126 / #127 add).
 - 2026-11-27: step 8 done, gates green - `pnpm typecheck`, `pnpm validate` (28 warnings, none new), `pnpm build` green. `pnpm test`: 2,394 passed; failing locally: the known Windows-only files (`content-packs`, `save-fuzz`, `voice-moss`, `voice-assets`, `voice-service`, also on `main`), `i18n-text` (its cold-start timeout), and `camera-palace` / `flaschen`, which ran next to the GPU screenshots and pass alone (12/12). After screenshots (real GPU) in `test-results/contribute/TASK-005/`: `after-f00…f48` (0, 0.2, 0.4, 0.6, 0.8 s after N), `after-surveyor-f24/f36`, `after-first-f01…f12`, `after-phone-landscape-f36/f48`, `after-phone-portrait-f36`.
 - 2026-11-28: PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/146 (status review)
+- 2026-11-28: PR review fixes stacked on the contributor branch. Both rigs also have unit coverage for the phone taking over a throw pose. Touch and first-person browser checks above are from the contributor run.

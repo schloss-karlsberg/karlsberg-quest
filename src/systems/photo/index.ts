@@ -30,7 +30,7 @@ import { defineSystem } from '../../core/systems';
 import { addStrings, t } from '../../i18n';
 import type { Action } from '../../player/input';
 import { cameraHints } from '../../player/camera';
-import { phonePose } from '../../player/pose';
+import { phonePose, type PhonePose } from '../../player/pose';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { addControlKeys } from '../../ui/menus';
@@ -123,7 +123,7 @@ export interface PhotoAlbumRow {
 export interface PhotoHooks {
   open(): boolean;
   close(): void;
-  /** Take a picture now (as a click would). Null when the phone is down. */
+  /** Take a picture now (as a click would). Null until the phone lens is ready. */
   shoot(): ShotResult | null;
   album(): PhotoAlbumRow[];
   /** A good shot of that target exists (survives the album cap). */
@@ -132,7 +132,7 @@ export interface PhotoHooks {
   /** Judge one target against the current view without shooting (null if unknown). */
   judge(id: string): TargetJudgement | null;
   /** `phase`: the phone coming out / going back (TASK-005); a shot needs 'open'. */
-  state(): { open: boolean; phase: RaisePhase; zoom: number; signal: boolean; steady: number; blocked: string | null; lastShot: ShotResult | null };
+  state(): { open: boolean; phase: RaisePhase; pose: PhonePose; zoom: number; signal: boolean; steady: number; blocked: string | null; lastShot: ShotResult | null };
   zoom(k: 1 | 2): void;
   /** Photo cards unlocked. */
   cards(): string[];
@@ -845,7 +845,7 @@ class Photo {
         const r = core.judge(this.ctx.era.current, this.view(), this.world);
         return r.details.find((d) => d.id === id) ?? null;
       },
-      state: () => ({ open: this.isOpen, phase: this.raise.phase, zoom: this.zoomK, signal: this.ctx.era.current === 'today', steady: this.steady.speed(performance.now() / 1000), blocked: this.blocked(), lastShot: this.lastShot }),
+      state: () => ({ open: this.isOpen, phase: this.raise.phase, pose: { ...phonePose }, zoom: this.zoomK, signal: this.ctx.era.current === 'today', steady: this.steady.speed(performance.now() / 1000), blocked: this.blocked(), lastShot: this.lastShot }),
       zoom: (k) => this.setZoom(k),
       cards: () => [...slice().cards],
       gallery: {

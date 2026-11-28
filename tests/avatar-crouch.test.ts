@@ -11,12 +11,13 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LoadedModel } from '../src/assets/loader';
 import { AVATAR_HEIGHT, Avatar } from '../src/player/avatar';
-import { actionPose } from '../src/player/pose';
+import { actionPose, phonePose } from '../src/player/pose';
 import { PLAYER_DT, playerFixture } from './player-fixture';
 
 const restPose = { ...actionPose };
 afterEach(() => {
   Object.assign(actionPose, restPose);
+  Object.assign(phonePose, { raise: 0, inHand: false });
   vi.unstubAllGlobals();
 });
 
@@ -124,6 +125,31 @@ describe.each(['mpfb', 'surveyor'] as const)('avatar crouch on the %s model', (w
       avatar.dispose();
     }
   });
+});
+
+it.each(['mpfb', 'surveyor'] as const)('the phone takes the right arm from a throw on the %s model', async (which) => {
+  const { avatar, player, frame } = await fixture(which);
+  try {
+    avatar.react('throw');
+    frame();
+    expect(avatar.debug.upper).toMatch(/^throw:/);
+    player.rig.setPhoto(true, true);
+    player.rig.setPhotoBlend(0.5);
+    Object.assign(phonePose, { raise: 0.6, inHand: true });
+    frame();
+    expect(avatar.debug).toMatchObject({ upper: 'phone', phone: true });
+
+    player.rig.setPhoto(false, true);
+    Object.assign(phonePose, { raise: 0, inHand: false });
+    frame();
+    expect(avatar.debug.upper).not.toMatch(/^throw:/);
+    avatar.react('throw');
+    frame();
+    expect(avatar.debug.upper).toMatch(/^throw:/);
+    expect(avatar.debug.phone).toBe(false);
+  } finally {
+    avatar.dispose();
+  }
 });
 
 // The knees bend only on a leg chain that carries its foot: the MPFB player (the default avatar).

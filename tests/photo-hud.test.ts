@@ -305,7 +305,7 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
   });
 
   it('places the lens on the first frame that the natural glide reaches it', () => {
-    const { photo, rig, tick, frames } = phoneHarness(walking);
+    const { rig, tick, frames } = phoneHarness(walking);
     tick('photo');
     for (let i = 0; i < Math.ceil(OPEN_S * 60) + 2; i++) {
       frames(1 / 60);

@@ -2197,17 +2197,23 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
 - **The phone comes out** (TASK-005): N and the touch button play the move instead of cutting.
   `PhoneRaise` (`raise.ts`, pure, `tests/photo-raise.test.ts`) runs one progress value on frame
   time: 0.3 s the hand to the hip pocket and out, 0.45 s the raise with the camera glide
-  (`CameraRig.setPhotoBlend`: the usual third-person spot, then k of the way to the lens; the
-  character fades as the lens passes the head and hides at the end), 0.15 s the viewfinder fading in.
+  (`CameraRig.setPhotoBlend`), and 0.15 s for the viewfinder to fade in. The rig sweeps from the
+  shoulder to the phone against terrain, walls and room boundaries. A blocked path keeps the
+  shoulder framing until the cut to the lens.
   Closing (0.7 s) is the same curve backwards. The avatar reads `phonePose` (`src/player/pose.ts`):
   the upper-body `Interact` scrubbed from 0.04 (hand at the pocket) to 0.55 (arm held out, phone
   upright), and a phone made in code in the right hand's grip. `photo:open` / `photo:close` and
-  the input mutes switch at the start, as before. N during a move jumps to its end; the shutter
-  during the opening jumps to camera mode and takes no picture (`shoot()` needs the phase 'open',
-  so a shot always judges from the lens). Every forced close snaps shut in the same call, also mid-move
-  (`finishClose`). Reduced motion, first person and flying cut to the lens (only the viewfinder
-  fades); the `kq.photo.open()` / `close()` test hooks are instant. `kq.photo.state().phase`,
-  `kq.avatar.state().phone`; `tests/photo-hud.test.ts`, `e2e/photo.spec.ts`.
+  the input mutes switch at the start. Opening cancels an in-progress throw pose and mutes the
+  throw action, so forage cancels a held aim. A chestnut thrown once gameplay input returns puts
+  the phone away immediately and takes over the arm. N skips an active move. The shutter skips
+  the raise and waits for both the open phase and successful lens placement before accepting a
+  shot. The timeline advances before camera placement. The wheel zooms the shoulder again as the
+  phone goes down, and the zoom and gallery bar is inert until the viewfinder is ready.
+  Combat, scenes and other blockers release the lens even while lowering. Reduced motion and
+  first person cut to the lens with a short fade at entry. Switching to either during a glide
+  completes the move with a cut. The `kq.photo.open()` and `close()` test hooks snap the timeline.
+  `kq.photo.state()` exposes the phase and current pose, and `kq.avatar.state().phone` reports the
+  last rendered phone mesh.
 - The **viewfinder** uses `html[data-kq-photo]` to hide the gameplay HUD, prompts, waymarks, minimap,
   measuring UI and quest giver glyphs while the phone is up. Touch keeps the phone toggle and
   shutter visible and accepts movement and look gestures. The measuring scene and surface taps
