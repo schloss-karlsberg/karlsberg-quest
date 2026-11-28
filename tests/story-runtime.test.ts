@@ -811,7 +811,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(liese()).toMatchObject({ stage: 'blick', tell: 'throw', distract: kind === 'hit' ? 'alert' : 'post' });
     game.events.emit('world:noise', { x: LIESE.x, z: LIESE.z - 6, loud: 0.7, by: 'kastanie' });
     game.tick();
-    expect(liese().distract).toBe(kind === 'hit' ? 'alert' : 'glance');
+    expect(liese().distract).toBe(kind === 'hit' ? 'alert' : 'post');
     const cover = { unseen: false };
     game.events.emit('court:bleiche-cover', cover);
     expect(cover.unseen).toBe(false);

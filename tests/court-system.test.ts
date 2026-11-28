@@ -397,15 +397,41 @@ describe('court runtime: a thrown chestnut (TASK-095)', () => {
     expect(s.hooks.state().ejecting).toBe(false);
   });
 
+  it('ignores a witnessed landing even after the hold but follows an unseen projectile', () => {
+    const s = scene();
+    const launch = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, left: 3 };
+    s.events.emit('forage:throw', { ...launch, throwId: 1 });
+    s.step();
+    s.player.position.set(POST.x + 9, 0, POST.z);
+    s.events.emit('forage:throw', { ...launch, throwId: 2 });
+    s.step();
+    s.run(4);
+    s.events.emit('world:noise', { ...NOISE, throwId: 1 });
+    s.step();
+    expect(s.watcher().distract).toBe('post');
+    s.events.emit('world:noise', { ...NOISE, throwId: 2 });
+    s.step();
+    expect(s.watcher().distract).toBe('turn');
+  });
+
   it('throwing where a watcher sees it is a tell; a throw from behind is not', () => {
     const seen = scene();
     seen.state.mutable.flags['disguise.coat'] = true;
     seen.hooks.set(0);
     seen.step();
     expect(seen.watcher()).toMatchObject({ sees: true, level: 0 });
-    seen.events.emit('forage:throw', { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, left: 3 });
+    seen.events.emit('forage:throw', { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, left: 3, throwId: 1 });
     seen.step();
     expect(seen.watcher()).toMatchObject({ tell: 'throw', stage: 'blick' });
+    const level = seen.watcher().level;
+    expect(seen.captions().some((c) => c.includes('behält dich im Blick'))).toBe(true);
+    seen.events.emit('world:noise', { ...NOISE, throwId: 1 });
+    seen.run(2.5);
+    expect(seen.watcher()).toMatchObject({ distract: 'post', level, yaw: 270 });
+    expect(seen.named('npc:offset')).toEqual([]);
+    seen.run(1);
+    expect(seen.watcher().level).toBeGreaterThan(0);
+    expect(seen.watcher().level).toBeLessThan(level);
     court.dispose();
 
     const unseen = scene();

@@ -212,7 +212,7 @@ declare module '../core/events' {
      * Something made a noise at x/z (`loud` 0..1). The tour's deer prick up or bolt (animals), a
      * calm pack on patrol sends a hound to look (hunt). Never emitted for the player's own steps.
      */
-    'world:noise': { x: number; z: number; loud: number; by: string };
+    'world:noise': { x: number; z: number; loud: number; by: string; throwId?: number };
     /**
      * forage → npc: a thrown chestnut flew from a to b this tick. The npc system fills `receipt`
      * when a placed person stands in its way (it bounces off; `npc` = who). Nobody is hurt; the

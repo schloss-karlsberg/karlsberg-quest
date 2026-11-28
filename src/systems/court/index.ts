@@ -168,6 +168,8 @@ interface WatchRt {
   /** Head turn (degrees) sent to the npc system, or null (sweep / placement yaw). */
   turned: number | null;
   sees: boolean;
+  /** Seconds of attention held by a witnessed throw. */
+  witnessT: number;
   /** A noise took its attention (./distract.ts). */
   d: Distract;
   /** The offset last sent to the npc system. */
@@ -201,6 +203,7 @@ const RING_LEAVE = 2.5;
 const SEE_THROUGH = new Set(['KB-B39']);
 /** The meter shows while a watcher is this close (m) or any suspicion is up. */
 const METER_NEAR = 40;
+const WITNESSED_HOLD = 3;
 
 function variants(prefix: string): string[] {
   const out: string[] = [];
@@ -222,8 +225,11 @@ class CourtRuntime {
   private attacked = false;
   private took = false;
   private threw = false;
+  private throwId: number | undefined;
+  /** Witnesses per recent projectile, kept until its first impact. */
+  private readonly throwWitnesses = new Map<number, Set<string>>();
   // noises and struck watchers since the last tick
-  private readonly noises: (Noise & { by: string })[] = [];
+  private readonly noises: (Noise & { by: string; witnesses?: ReadonlySet<string> })[] = [];
   private readonly struck: string[] = [];
   private barkN = 0;
   private staffAgo = Infinity;
@@ -279,9 +285,19 @@ class CourtRuntime {
       if (liese) receipt.unseen = !this.sees(liese, true, false).sees;
     });
     // chestnuts (src/systems/forage): a throw in view is a tell, a landing is a noise, a hit alerts
-    ev.on('forage:throw', () => (this.threw = true));
+    ev.on('forage:throw', ({ throwId }) => {
+      this.threw = true;
+      this.throwId = throwId;
+      if (throwId === undefined) return;
+      // Only four chestnuts may be live. Also bound entries for those discarded in flight.
+      if (this.throwWitnesses.size >= 8) this.throwWitnesses.delete(this.throwWitnesses.keys().next().value!);
+      this.throwWitnesses.set(throwId, new Set());
+    });
     ev.on('world:noise', (noise) => {
-      if (this.noises.length < 8) this.noises.push(noise);
+      const id = noise.throwId;
+      const witnesses = id === undefined ? undefined : this.throwWitnesses.get(id);
+      if (this.noises.length < 8) this.noises.push({ ...noise, witnesses });
+      if (id !== undefined) this.throwWitnesses.delete(id);
     });
     ev.on('forage:impact', ({ npc }) => {
       if (npc) this.struck.push(npc);
@@ -372,11 +388,12 @@ class CourtRuntime {
 
   private rtOf(id: string): WatchRt {
     let r = this.rt.get(id);
-    if (!r) this.rt.set(id, (r = { level: 0, stage: 0, tell: null, turned: null, sees: false, d: createDistract(), sentX: 0, sentZ: 0 }));
+    if (!r) this.rt.set(id, (r = { level: 0, stage: 0, tell: null, turned: null, sees: false, witnessT: 0, d: createDistract(), sentX: 0, sentZ: 0 }));
     return r;
   }
 
   private resetAll(): void {
+    this.throwWitnesses.clear();
     for (const [id, r] of this.rt) {
       if (r.turned !== null) this.ctx.events.emit('npc:yaw', { npc: id, yaw: null });
       if (r.sentX !== 0 || r.sentZ !== 0) this.ctx.events.emit('npc:offset', { npc: id, dx: 0, dz: 0 });
@@ -387,6 +404,7 @@ class CourtRuntime {
       r.tell = null;
       r.turned = null;
       r.sees = false;
+      r.witnessT = 0;
     }
     this.ring = null;
     this.hold = 0;
@@ -482,6 +500,8 @@ class CourtRuntime {
     this.attacked = false;
     this.took = false;
     this.threw = false;
+    const witnesses = this.throwId === undefined ? undefined : this.throwWitnesses.get(this.throwId);
+    this.throwId = undefined;
     const noises = this.noises.splice(0);
     const struck = this.struck.splice(0);
     this.staffAgo += dt;
@@ -512,17 +532,22 @@ class CourtRuntime {
       const s = this.sees(a, liese || zone !== null, ringed);
       r.sees = s.sees;
       const step = stepSuspicion(r.level, liese ? hits.filter((h) => h.id === 'throw') : hits, s.sees, s.dist, mul, dt);
-      // A witnessed throw at the Bleiche earns suspicion and its landing can only earn a glance.
-      if (liese && step.tell === 'throw') d.wary = Math.max(d.wary, DISTRACT.wary);
-      r.level = step.level;
+      const witnessed = signals.threw && s.sees;
+      if (witnessed) {
+        witnesses?.add(a.id);
+        r.witnessT = WITNESSED_HOLD;
+        ctx.ui.hud.subtitle(null, t('court.cap.witnessed', { who: this.who(a) }), 3800);
+      } else r.witnessT = Math.max(0, r.witnessT - dt);
+      // Hold the throw's suspicion, then use the ordinary decay rate.
+      if (r.witnessT <= 0 || step.tell) r.level = step.level;
       if (step.tell) r.tell = step.tell;
       const stage = stageOf(r.level, r.stage);
-      if (stage !== r.stage) this.stageChanged(a, r, stage);
+      if (stage !== r.stage) this.stageChanged(a, r, stage, witnessed);
       if (this.eject) return;
       // it has made the player out: the search for the noise is over
-      if ((caught || r.stage >= 2) && d.phase !== 'alert') abort(d);
-      else if (!caught && !hit && r.stage < 2) {
-        const heard = noises.find((n) => hears(a.x, a.z, n));
+      if ((caught || witnessed || r.stage >= 2) && d.phase !== 'alert') abort(d);
+      else if (!caught && !hit && r.witnessT <= 0 && r.stage < 2) {
+        const heard = noises.find((n) => !n.witnesses?.has(a.id) && hears(a.x, a.z, n));
         if (heard) this.onNoise(a, r, heard);
       }
       const leavingPost = d.phase === 'walk' && d.ox === 0 && d.oz === 0;
@@ -536,13 +561,13 @@ class CourtRuntime {
       }
       // the head follows a player it is suspicious of, or one whose chestnut struck it; a
       // distracted watcher looks at the noise, and its fan with it
-      if (caught || (r.stage >= 1 && s.sees) || d.phase === 'alert') {
+      if (caught || (s.sees && (r.stage >= 1 || r.witnessT > 0)) || d.phase === 'alert') {
         const want = yawDegToward(a.x, a.z, p.x, p.z);
         if (r.turned === null || yawGap(r.turned, want) > TURN_GAP) {
           r.turned = want;
           ctx.events.emit('npc:yaw', { npc: a.id, yaw: want });
         }
-      } else if (distracted(d)) {
+      } else if (r.witnessT <= 0 && distracted(d)) {
         const want = distractYaw(d, { x: a.hx, z: a.hz });
         if (want !== null && (r.turned === null || yawGap(r.turned, want) > LOOK_GAP)) {
           r.turned = want;
@@ -631,7 +656,7 @@ class CourtRuntime {
     this.ctx.events.emit('court:distracted', { watcher: a.id, phase });
   }
 
-  private stageChanged(a: Active, r: WatchRt, stage: Stage): void {
+  private stageChanged(a: Active, r: WatchRt, stage: Stage, witnessed = false): void {
     const ctx = this.ctx;
     const up = stage > r.stage;
     r.stage = stage;
@@ -646,7 +671,7 @@ class CourtRuntime {
     if (!up) return;
     const who = a.w.who ?? t('court.who');
     const tell = r.tell ? t(`court.tell.${r.tell}`) : '';
-    ctx.ui.hud.subtitle(null, t(`court.cap.${name}`, { who, tell }), 3800);
+    if (!witnessed || stage !== 1) ctx.ui.hud.subtitle(null, t(`court.cap.${name}`, { who, tell }), 3800);
     if (stage === 2) {
       const lines = variants('court.bark');
       if (lines.length) ctx.ui.hud.subtitle(this.speaker(a.id), lines[(this.ejectN + a.id.length) % lines.length]!, 3200);

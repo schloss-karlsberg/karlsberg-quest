@@ -47,7 +47,7 @@ declare module '../../core/state' {
 declare module '../../core/events' {
   interface GameEvents {
     /** A chestnut left the hand towards t; `left` are still in the pack. */
-    'forage:throw': { x: number; y: number; z: number; tx: number; ty: number; tz: number; left: number };
+    'forage:throw': { x: number; y: number; z: number; tx: number; ty: number; tz: number; left: number; throwId?: number };
     /** A thrown chestnut struck something (its first impact). */
     'forage:impact': { x: number; y: number; z: number; on: 'ground' | 'water' | 'enemy' | 'body' | 'wood' | 'wall'; /** The placed person it struck ('body'). */ npc?: string };
     /** The staff cut plants in a circle: how many, and how many chestnuts lay under them. */
@@ -397,12 +397,12 @@ class Forage {
     if (live.length >= 4) live[0]!.alive = false;
     let slot = this.nuts.findIndex((n) => !n.alive);
     if (slot < 0) slot = this.nuts.length;
-    this.nuts[slot] = createNut(from, v);
+    const throwId = ++this.slice.thrown;
+    this.nuts[slot] = { ...createNut(from, v), throwId };
     this.cooldown = THROW.cooldown;
-    this.slice.thrown++;
     this.syncCount();
     throwSound(ctx.audio);
-    ctx.events.emit('forage:throw', { x: from.x, y: from.y, z: from.z, tx: to.x, ty: to.y, tz: to.z, left: this.count });
+    ctx.events.emit('forage:throw', { x: from.x, y: from.y, z: from.z, tx: to.x, ty: to.y, tz: to.z, left: this.count, throwId });
     return true;
   }
 
@@ -477,7 +477,7 @@ class Forage {
     ctx.events.emit('forage:impact', { x: n.x, y: n.y, z: n.z, on, ...(npc ? { npc } : {}) });
     // a chestnut on a coat is a dull thud, one in the water a plop: both carry less far
     const loud = on === 'body' ? THROW.loud * 0.5 : on === 'water' ? THROW.loud * 0.7 : THROW.loud;
-    ctx.events.emit('world:noise', { x: n.x, z: n.z, loud, by: 'kastanie' });
+    ctx.events.emit('world:noise', { x: n.x, z: n.z, loud, by: 'kastanie', throwId: n.throwId });
   }
 
   /** Something upright on the way from a to the chestnut's new place? It turns back and is spent. */
