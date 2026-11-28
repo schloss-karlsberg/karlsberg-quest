@@ -1,5 +1,5 @@
 /** Photo mode, the pixel test of a shot (src/systems/photo/visibility.ts, TASK-080). */
-import { Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, type WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, WebGLRenderTarget, type WebGLRenderer } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ShotResult, type TargetJudgement, type Verdict, type PhotoTargetDef, VERDICT_DE, judgeShot } from '../src/systems/photo/core';
 import { MAX_SUBJECTS, SEEN, ShotVisibility, TIP_BIGGER_DE, TIP_DE, TIP_PARTLY_DE, countIds, liveSubjects, registerSubject, seenFrom, shotTip } from '../src/systems/photo/visibility';
@@ -131,7 +131,14 @@ interface Pass {
 function fakeRenderer(reads: Uint8Array[] | ((pass: Pass) => Uint8Array), failAt = -1) {
   const passes: Pass[] = [];
   let target: WebGLRenderTarget | null = null;
+  const gl = {
+    FRAMEBUFFER: 0x8d40,
+    FRAMEBUFFER_COMPLETE: 0x8cd5,
+    isContextLost: vi.fn(() => false),
+    checkFramebufferStatus: vi.fn(() => 0x8cd5),
+  };
   const r = {
+    getContext: () => gl,
     autoClear: true,
     clears: 0,
     getRenderTarget: () => target,
@@ -152,11 +159,10 @@ function fakeRenderer(reads: Uint8Array[] | ((pass: Pass) => Uint8Array), failAt
       passes.push({ ids, hidden, background: scene.background, layer: camera.layers.mask, autoClear: r.autoClear });
     },
     readRenderTargetPixels: (_t: unknown, _x: number, _y: number, _w: number, _h: number, out: Uint8Array) => {
-      out.fill(0);
       out.set(typeof reads === 'function' ? reads(passes.at(-1)!) : reads.shift()!);
     },
   };
-  return { r: r as unknown as WebGLRenderer & { clears: number }, passes };
+  return { r: r as unknown as WebGLRenderer & { clears: number }, passes, gl };
 }
 
 describe('photo visibility: shutter passes', () => {
@@ -248,6 +254,59 @@ describe('photo visibility: shutter passes', () => {
     }
     expect(warn).toHaveBeenCalledTimes(4);
     warn.mockRestore();
+  });
+
+  it('falls back if the context is lost before a shot or during readback', () => {
+    const { scene, camera } = stage();
+    const vis = new ShotVisibility();
+    const initial = fakeRenderer([buffer([400]), buffer([0, 300]), buffer([400, 300])]);
+    expect(vis.measure(initial.r, scene, camera)?.get('reh.kitz')?.share).toBe(1);
+
+    initial.gl.isContextLost.mockReturnValue(true);
+    expect(vis.measure(initial.r, scene, camera)).toBeNull();
+    expect(initial.passes).toHaveLength(4);
+
+    const interrupted = fakeRenderer(() => {
+      interrupted.gl.isContextLost.mockReturnValue(true);
+      return buffer([], 0);
+    });
+    expect(vis.measure(interrupted.r, scene, camera)).toBeNull();
+    expect(interrupted.passes).toHaveLength(1);
+    expect(interrupted.r.getRenderTarget()).toBeNull();
+  });
+
+  it('falls back if the framebuffer is incomplete before a pixel read', () => {
+    const { scene, camera } = stage();
+    const { r, gl } = fakeRenderer([buffer([400]), buffer([0, 300]), buffer([400, 300])]);
+    gl.checkFramebufferStatus.mockReturnValueOnce(gl.FRAMEBUFFER_COMPLETE).mockReturnValue(0x8cd6);
+    const vis = new ShotVisibility();
+    expect(vis.measure(r, scene, camera)).toBeNull();
+    expect(vis.runs).toBe(0);
+    expect(r.getRenderTarget()).toBeNull();
+  });
+
+  it('clears the reused pixel buffer before every read', () => {
+    const { scene, camera } = stage();
+    const { r } = fakeRenderer([buffer([400]), buffer([0, 300]), buffer([], 0)]);
+    const seen = new ShotVisibility().measure(r, scene, camera)!;
+    expect([...seen.values()]).toEqual([{ share: 0, area: 0 }, { share: 0, area: 0 }]);
+  });
+
+  it('falls back if resizing the measuring target fails', () => {
+    const { scene, camera } = stage();
+    const { r } = fakeRenderer([buffer([400]), buffer([0, 300]), buffer([400, 300])]);
+    const vis = new ShotVisibility();
+    expect(vis.measure(r, scene, camera)).not.toBeNull();
+    const resize = vi.spyOn(WebGLRenderTarget.prototype, 'setSize').mockImplementationOnce(() => { throw new Error('target resize'); });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      camera.aspect = 1;
+      expect(vis.measure(r, scene, camera)).toBeNull();
+      expect(r.getRenderTarget()).toBeNull();
+    } finally {
+      resize.mockRestore();
+      warn.mockRestore();
+    }
   });
 
   it('a silhouette of a few pixels is left to the geometric rules', () => {

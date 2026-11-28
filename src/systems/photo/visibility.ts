@@ -168,7 +168,7 @@ export class ShotVisibility {
 
   /**
    * Measure every live subject against the current view. Null when there is none (no pass is
-   * drawn), or when the context cannot do it; subjects too small to tell are left out of the map.
+   * drawn), or when the context cannot do it. Tiny, partially visible silhouettes use the ray judge.
    */
   measure(renderer: WebGLRenderer, scene: Scene, camera: Camera): Map<string, Seen> | null {
     const live = liveSubjects(scene);
@@ -176,11 +176,6 @@ export class ShotVisibility {
     const aspect = (camera as PerspectiveCamera).aspect || 16 / 9;
     const h = SEEN.height;
     const w = Math.max(16, Math.min(SEEN.maxWidth, Math.round(h * aspect)));
-    if (!this.target) this.target = new WebGLRenderTarget(w, h, { depthBuffer: true });
-    else if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h);
-    if (this.px.length !== w * h * 4) this.px = new Uint8Array(w * h * 4);
-    const rt = this.target;
-
     const swapped: Swapped[] = [];
     const hidden: Object3D[] = [];
     const prevTarget = renderer.getRenderTarget();
@@ -214,17 +209,31 @@ export class ShotVisibility {
       }
     };
     try {
+      const gl = renderer.getContext();
+      if (gl.isContextLost()) return null;
+      if (!this.target) this.target = new WebGLRenderTarget(w, h, { depthBuffer: true });
+      else if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h);
+      if (this.px.length !== w * h * 4) this.px = new Uint8Array(w * h * 4);
+      const rt = this.target;
+      const readIds = (): number[] | null => {
+        if (gl.isContextLost() || gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return null;
+        this.px.fill(0);
+        renderer.readRenderTargetPixels(rt, 0, 0, w, h, this.px);
+        return gl.isContextLost() ? null : countIds(this.px, live.length);
+      };
       renderer.setRenderTarget(rt);
       renderer.setClearColor(0x000000, 0);
       // 1. Each subject alone. Other subjects must not cut into its denominator.
       renderer.autoClear = true;
-      const whole = live.map((_, i) => {
+      const whole: number[] = [];
+      for (let i = 0; i < live.length; i++) {
         idPass(true, i);
         renderer.render(scene, camera);
-        renderer.readRenderTargetPixels(rt, 0, 0, w, h, this.px);
+        const ids = readIds();
+        if (!ids) return null;
+        whole.push(ids[i]!);
         idPass(false);
-        return countIds(this.px, live.length)[i]!;
-      });
+      }
       // 2. the scene without them: its depth stays in the target
       for (const { object } of live) {
         object.visible = false;
@@ -240,8 +249,8 @@ export class ShotVisibility {
       renderer.setClearColor(0x000000, 0);
       renderer.clear(true, false, false);
       renderer.render(scene, camera);
-      renderer.readRenderTargetPixels(rt, 0, 0, w, h, this.px);
-      const visible = countIds(this.px, live.length);
+      const visible = readIds();
+      if (!visible) return null;
       this.runs++;
       const out = new Map<string, Seen>();
       live.forEach(({ id }, i) => {
