@@ -79,8 +79,9 @@ function roe(coat: number, shade: number): Pick<FaunaSpec, 'palette' | 'paint' |
   return {
     palette: { Main: coat, Main_Dark: shade, Main_Light: 0x9a9286, Muzzle: 0x16130f, Hooves: 0x2a2620, Eye_Black: 0x0c0a08, Eye_White: 0x2a2018, Hair: coat },
     paint: [
-      // the white rump patch round the tail stump
-      { colour: 0xece6da, slots: ['Main'], z: [0, 0.05], y: [0.55, 1.05] },
+      // the white rump patch round the tail stump, at its winter size (TASK-080): in winter the
+      // „Spiegel“ is more pronounced (Deutsche Wildtier Stiftung, „Reh“), down the back of the thighs
+      { colour: 0xece6da, slots: ['Main'], z: [0, 0.08], y: [0.42, 1.05] },
       { colour: 0xe4ddd0, slots: ['Main'], bones: ['Tail1'] },
       // a pale belly line and the white throat patch
       { colour: 0x8e867a, slots: ['Main'], y: [0, 0.6], z: [0.25, 0.7], ax: [0, 0.55] },

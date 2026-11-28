@@ -59,7 +59,7 @@ _Status: approved 2026-11-28_
 The fix has five parts:
 - The shot hands the view back facing the doe, through a generic `face` option for cinematics.
 - While grazing, the deer lift their heads now and then, as roe deer do. This is visual only: the notice meter and the sneak rules stay.
-- The roe's white field marks (rump patch, throat patch) get their winter size. Coat grey, no spots.
+- The roe's white rump patch („Spiegel“) gets its winter size. Coat grey, no spots.
 - The deer's spot is kept free of rocks, ferns, logs and stumps in today (the props only; the grass stays).
 - The waymark of an animal objective floats clear of the animal.
 
@@ -69,7 +69,7 @@ The deer's spot, the shot's camera and the photo targets stay as they are.
 - `src/systems/cinematic/types.ts`, `src/systems/cinematic/index.ts`: `CinematicPlay.face` (a target). When the shot ends, played out or skipped, the player's yaw and pitch point at it.
 - `content/cinematics/reh.json`: `"face": "animal:ricke"`.
 - `src/systems/animals/deer.ts`: the vigilance glance while grazing (pure, deterministic, seeded per deer; the fawn mirrors the doe).
-- `src/systems/fauna/specs.ts`: `roe()`, a larger rump patch and throat patch.
+- `src/systems/fauna/specs.ts`: `roe()`, a larger rump patch.
 - `content/routes/p-fuehrung.json`, `src/systems/walk/types.ts`, `src/systems/walk/index.ts`: a route stop may name spots kept free of props (`clear: [x, z, r][]`), like its group slots. The `reh` stop clears the deer's spot.
 - `src/ui/waymark.ts`, `src/systems/quests/index.ts`: `WaymarkSpec.lift` (m), set for a story objective that tracks an animal.
 - Tests:
@@ -83,7 +83,7 @@ The deer's spot, the shot's camera and the photo targets stay as they are.
   - `docs/design/tour/systems.md` §2 (`face`);
   - `docs/ARCHITECTURE.md`;
   - `docs/design/tour/slice-v0.md` (the t9–t10 row);
-  - `docs/design/tour/sources.md` (the source for the winter field marks);
+  - `docs/design/tour/sources.md` (the source for the winter rump patch);
   - `docs/ACTION-RPG.md` §14;
   - `docs/PRD.md` changelog.
 
@@ -99,8 +99,8 @@ The deer's spot, the shot's camera and the photo targets stay as they are.
   - The first glance comes when the player first comes within range (the group arriving above).
   - Visual only: the meter, the states and the `animal:alert` event are unchanged.
   - Tests: the cycle, the same result from the same seed, the meter untouched, the fawn mirroring the doe, no glance in other states.
-- [ ] 3. Field marks:
-  - In `roe()`, the white rump patch and the throat patch get their winter size. The coat stays grey, with no spots.
+- [x] 3. Field marks:
+  - In `roe()`, the white rump patch gets its winter size. The coat stays grey, with no spots. (Plan change: the throat patch stays as it is, see Progress.)
   - Check a source first and note it in `docs/design/tour/sources.md`.
   - `tests/fauna.test.ts` paint test.
 - [ ] 4. The deer's spot in the open:
@@ -151,3 +151,4 @@ The deer's spot, the shot's camera and the photo targets stay as they are.
 - 2026-11-28: plan approved. Before screenshots (real GPU, 1280 × 720) in `test-results/contribute/TASK-080/`: `before-handback`, `before-stop-3p`, `before-25-3p`, `before-20-3p`, `before-14-3p`, `before-12-1x` (judge: 3 stars for both); scripts `deer-shots.mjs`, `handback.mjs`, `occlusion.mjs`, `viewfinder.mjs`.
 - 2026-11-28: step 1 done - `CinematicPlay.face` (`types.ts`, checked in `keys.ts` `normalize`, so `pnpm validate` checks the files too): a shot that is played out or skipped (by the player or `kq.cinematic.skip()`) hands the view back facing the target. The player's yaw and pitch are set after the takeover restored the old look, so the 0.4 s hand-back eases onto the new view; the pitch stays in the over-the-shoulder range. Forced ends (era change, death, a load, another shot) keep the old look; reduced motion `skip` turns the view at once. `content/cinematics/reh.json`: `"face": "animal:ricke"`. `tests/cinematic-system.test.ts` (+5).
 - 2026-11-28: step 2 done - `src/systems/animals/deer.ts`: the vigilance glance. Grazing with the player within `GLANCE_RANGE` (45 m), a deer shows the calm `idle` clip (head up, heading kept) for `GLANCE_S` (2 s): at once when the player comes into range, then every 7 to 11 s after each glance, in a rhythm per deer id (`glanceFrac`, deterministic). Only the clip changes: meter, states and events are untouched; the fawn mirrors the doe's clip when it stands in its slot; not saved (`glance`, `nextGlance`, `glances` start fresh on restore). `tests/animals-deer.test.ts` (+3); `tests/animals-system.test.ts`: the doe's clip sequence now starts with the glance (`idle`, `graze`, `alert`, `run`).
+- 2026-11-28: step 3 done - sources: Deutsche Wildtier Stiftung, „Reh“ (deutschewildtierstiftung.de/wildtiere/reh): in winter roe deer are „hell- bis dunkelgrau“, and „Der Spiegel ist dann stärker ausgeprägt“; de.wikipedia „Reh“: winter coat between light and dark grey, the Spiegel yellowish-white in summer. Neither mentions white throat patches, so plan change: only the rump patch grows (`src/systems/fauna/specs.ts` `roe()`: z 0–0.05 → 0–0.08 of the length, y 0.55–1.05 → 0.42–1.05 of the shoulder height, down the back of the thighs); the existing throat patch, the grey coat and the no-spots rule stay. Side views at 5 and 12 m (`coat-before-*` / `coat-after-*`, `cmp-coat-side-5.png`): the doe's rear now reads white. `tests/fauna.test.ts`: the winter size, not onto the flank.

@@ -183,6 +183,9 @@ describe('spec table v0', () => {
       const s = resolveFaunaSpec(id).spec;
       expect(s.paint!.some((r) => r.patches !== undefined)).toBe(false); // no spots on the fawn either
       expect(paintColour(s, v({ fz: 0.02, fy: 0.8 }))).toBe(0xece6da); // rump patch
+      // its winter size (TASK-080): down the back of the thighs, but not onto the flank
+      expect(paintColour(s, v({ fz: 0.07, fy: 0.45 }))).toBe(0xece6da);
+      expect(paintColour(s, v({ fz: 0.12, fy: 0.8 }))).toBe(s.palette.Main);
       expect(paintColour(s, v({}))).toBe(s.palette.Main); // grey flank
       expect(s.hideSlots).toContain('Hair'); // no mane, no horse tail
     }
