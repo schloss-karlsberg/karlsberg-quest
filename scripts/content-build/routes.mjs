@@ -243,6 +243,9 @@ export function buildRoute(spec, g) {
   }
   if (tail) points.push(...resample([points[points.length - 1], tail], minStep, maxStep).slice(1));
   const rounded = points.map(([x, z]) => [r1(x), r1(z)]).filter((p, k, a) => k === 0 || p[0] !== a[k - 1][0] || p[1] !== a[k - 1][1]);
+  // A staged departure replaces the graph's first point while keeping the graph join.
+  const departure = spec.stops[0].departure;
+  if (departure) rounded[0] = departure;
   const approach = spec.stops[last].approach;
   if (approach) {
     const join = rounded.findLastIndex(([x, z]) => x === approach.from[0] && z === approach.from[1]);
@@ -250,7 +253,7 @@ export function buildRoute(spec, g) {
     rounded.splice(join + 1, rounded.length, ...approach.points);
   }
   const stops = snaps.map((s, i) => {
-    const q = i === last && approach ? rounded.at(-1) : spur(s) ?? s.q;
+    const q = (i === 0 ? departure : i === last && approach ? rounded.at(-1) : undefined) ?? spur(s) ?? s.q;
     return { id: s.stop.id, x: r1(q[0]), z: r1(q[1]), ...(s.stop.slots ? { slots: s.stop.slots } : {}), ...(s.stop.clear ? { clear: s.stop.clear } : {}) };
   });
   // checks: stops on the line and in order, step lengths, extent
