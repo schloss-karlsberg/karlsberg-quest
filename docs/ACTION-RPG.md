@@ -1227,6 +1227,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| Own-work model credits (TASK-003, 2026-11-28) | Release original models as CC0 and name the author in `public/assets/LICENSES.json`. Link to the Git-tracked editable source under `art/<track>/` on the repository's GitHub `main` branch. |
 | Slow arrival and unclear coat lockout (TASK-102, 2026-11-28) | The first shift releases movement before Laub speaks. The brief explains the coat before giving directions. A catch shows retreat instructions and an eye until the player leaves the green. Liese shares watcher distraction and takes witnessed throws or hits as tells. The pre-gate lantern stays off, watcher captions follow actual movement, and the sprint tip clears at the deer objective. |
 | Laub's „Nur Steine“ line can expire while earlier dialogue plays (TASK-099, 2026-11-28) | Pack dialogue from the event that completes the beat keeps its place through beat retirement and the handoff into the endings. Runtime tests cover waiting and active reactions, plus ordinary retirement. |
 | Chestnut distraction review (TASK-095, 2026-11-28) | A chestnut hits the first obstacle or body along its flight. A court heading takes priority over proximity gaze, the 20 s wary period starts on arrival at the post, and Misstrauen suppresses noise feedback. Muting the throw cancels aim and buffered throws. Throw animations expire while hidden and clear on teleport. |
