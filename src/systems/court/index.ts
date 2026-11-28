@@ -522,9 +522,11 @@ class CourtRuntime {
         const heard = noises.find((n) => hears(a.x, a.z, n));
         if (heard) this.onNoise(a, r, heard);
       }
+      const leavingPost = d.phase === 'walk' && d.ox === 0 && d.oz === 0;
       const phase = stepDistract(d, dt);
       if (phase) this.phaseChanged(a, phase);
       if (d.ox !== r.sentX || d.oz !== r.sentZ) {
+        if (leavingPost) ctx.ui.hud.subtitle(null, t('court.cap.noise', { who: this.who(a) }), 3200);
         r.sentX = d.ox;
         r.sentZ = d.oz;
         ctx.events.emit('npc:offset', { npc: a.id, dx: d.ox, dz: d.oz });
@@ -591,11 +593,8 @@ class CourtRuntime {
     const stay = a.w.inspector === true || this.ring?.watcher === a.id;
     const res = hearNoise(r.d, { x: a.hx, z: a.hz }, n, { stay, free: (ux, uz, want) => this.freeWay(a, ux, uz, want) });
     if (!res) return;
-    const hud = this.ctx.ui.hud;
-    if (res === 'go') {
-      hud.subtitle(null, t('court.cap.noise', { who: this.who(a) }), 3200);
-      this.bark(a, 'court.noise.bark');
-    } else hud.subtitle(null, t('court.cap.glance', { who: this.who(a) }), 2600);
+    if (res === 'go') this.bark(a, 'court.noise.bark');
+    else this.ctx.ui.hud.subtitle(null, t('court.cap.glance', { who: this.who(a) }), 2600);
     this.ctx.events.emit('court:distracted', { watcher: a.id, phase: r.d.phase });
   }
 

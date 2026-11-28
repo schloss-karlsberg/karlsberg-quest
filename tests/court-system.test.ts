@@ -286,12 +286,13 @@ describe('court runtime: a thrown chestnut (TASK-095)', () => {
     s.step();
     expect(s.watcher()).toMatchObject({ distract: 'turn', postX: POST.x, postZ: POST.z });
     expect(yawGap(s.watcher().yaw, 0)).toBeLessThan(0.01);
-    expect(s.captions().some((c) => c.includes('horcht auf und geht nachsehen'))).toBe(true);
+    expect(s.captions().some((c) => c.includes('horcht auf und geht nachsehen'))).toBe(false);
     expect(s.named('court:distracted')).toEqual([{ watcher: 'gardist', phase: 'turn' }]);
     // he walks: the npc system is told where he stands, the placement stays his post
     s.run(3);
     const w = s.watcher();
     expect(w.distract).toBe('walk');
+    expect(s.captions().filter((c) => c.includes('horcht auf und geht nachsehen'))).toHaveLength(1);
     expect(w.z).toBeLessThan(POST.z - 3);
     expect(s.named('npc:offset').at(-1)).toMatchObject({ npc: 'gardist', dz: expect.closeTo(w.z - POST.z, 6) });
     expect((s.state.state.systems.npc as NpcSlice).placed.gardist).toMatchObject({ x: POST.x, z: POST.z });
@@ -315,6 +316,18 @@ describe('court runtime: a thrown chestnut (TASK-095)', () => {
     expect(s.captions().some((c) => c.includes('dreht nur kurz den Kopf'))).toBe(true);
     s.run(3);
     expect(s.watcher()).toMatchObject({ distract: 'post', x: POST.x, z: POST.z });
+  });
+
+  it('describes a landing at the post as a glance and keeps the watcher’s feet still', () => {
+    const s = scene();
+    s.player.position.set(POST.x + 9, 0, POST.z);
+    s.events.emit('world:noise', { ...NOISE, z: POST.z - 1.8 });
+    s.step();
+    expect(s.watcher().distract).toBe('glance');
+    s.run(4);
+    expect(s.named('npc:offset')).toEqual([]);
+    expect(s.captions().filter((c) => c.includes('dreht nur kurz den Kopf'))).toHaveLength(1);
+    expect(s.captions().some((c) => c.includes('geht nachsehen'))).toBe(false);
   });
 
   it('out of earshot nothing happens; the gate’s inspector keeps the gate', () => {
