@@ -171,6 +171,23 @@ export class PlanQuery {
     return found >= 0 ? found : inside ? -2 : -1;
   }
 
+  /** Lintel height inside an open door passage on the current storey. */
+  doorCeilingAt(x: number, z: number, feetY: number): number | null {
+    let top: number | null = null;
+    let nearest = STEP_UP;
+    for (const door of this.plan.doors) {
+      const dy = Math.abs(feetY - door.floor);
+      if (dy >= nearest || this.blockedDoors.has(door.index)) continue;
+      const dx = x - door.cx;
+      const dz = z - door.cz;
+      const depth = dx * door.nx + dz * door.nz;
+      if (depth < 0 || depth > door.depth || Math.abs(dx * door.tx + dz * door.tz) >= door.width / 2) continue;
+      top = door.top;
+      nearest = dy;
+    }
+    return top;
+  }
+
   /**
    * Floor height at x/z for someone at height `yHint`: the highest floor reachable from there
    * (stacked storeys), or null outside every room / passage / step. `prefer` (room indices)

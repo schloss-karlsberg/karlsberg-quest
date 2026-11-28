@@ -68,6 +68,8 @@ export interface CameraWorld {
    * character's space. Without it everything is one space.
    */
   space?(x: number, z: number, feetY: number): number;
+  /** Lintel height inside an open door passage, or null outside one. */
+  doorCeiling?(x: number, z: number, feetY: number): number | null;
 }
 
 /** Written by systems each frame (one frame late is fine): what the camera should frame. */
@@ -395,7 +397,8 @@ export class CameraRig {
       const y = Math.max(eye, floor + CLEAR);
       // A doorway reveal shares the wall-mass marker. Check the destination's space there.
       const lensSpace = space === -2 ? world.space?.(x, z, o.y) ?? -1 : space;
-      if (!this.photoClear(world, x, y, z, o.y, lensSpace, floor)) continue;
+      const lintel = lensSpace === -2 ? world.doorCeiling?.(x, z, o.y) ?? null : null;
+      if (!this.photoClear(world, x, y, z, o.y, lensSpace, floor, lintel)) continue;
       out.set(x, y, z);
       return true;
     }
@@ -442,10 +445,11 @@ export class CameraRig {
     return true;
   }
 
-  private photoClear(world: CameraWorld, x: number, y: number, z: number, feetY: number, space: number, floor = world.heightAt(x, z, feetY)): boolean {
+  private photoClear(world: CameraWorld, x: number, y: number, z: number, feetY: number, space: number, floor = world.heightAt(x, z, feetY), lintel: number | null = null): boolean {
+    if ((space === -2 && lintel === null) || !Number.isFinite(x + y + z)) return false;
     const ceiling = world.ceiling?.(x, z, feetY) ?? Infinity;
-    return space !== -2 && Number.isFinite(x + y + z) &&
-      y >= floor + CLEAR && y <= ceiling - CLEAR && this.free(world, x, z, feetY, space);
+    return y >= floor + CLEAR && y <= Math.min(ceiling, lintel ?? Infinity) - CLEAR &&
+      this.free(world, x, z, feetY, space);
   }
 
   /** The shoulder offset for this boom length: shrinks as the boom gets short (a short boom at full

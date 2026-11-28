@@ -233,6 +233,8 @@ export class World {
    * walkable building but in no room. The third-person camera never leaves the player's space.
    */
   spaceAt: ((x: number, z: number, y: number) => number) | null = null;
+  /** Optional lintel height lookup for an open door passage. */
+  doorCeilingAt: ((x: number, z: number, y: number) => number | null) | null = null;
   /** Optional surface override (interiors: parquet / stone floors), null = land cover. */
   surfaceOverride: ((x: number, z: number) => string | null) | null = null;
   /**
