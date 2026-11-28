@@ -17,6 +17,7 @@
  *
  * Tokens are free strings; the kind is the part before the first ':' (tests read `visible()`).
  */
+import type { EventBus } from '../core/events';
 import type { Hud } from './hud';
 import type { ModalHandle, ModalManager } from './modal';
 
@@ -33,13 +34,13 @@ const MAX_TOAST_FRAME = 0.25;
 export const SOFT_LINGER = 1.2;
 /**
  * Longest a soft reason keeps a waiting card back in one go (s): a chain of lines must not bury it.
- * Past it a card still waits until the line on screen is done (TASK-085: the level card came up over
- * Laub's line), a break or the next line taking its place; once through, it stays for the rest of
- * that spell of talk (it sits clear of the dialogue card on every layout).
+ * The soft reason can release between lines or once the line changes.
  */
 export const SOFT_MAX = 8;
 /** The soft reason for a line being spoken (story): past SOFT_MAX cards wait for a break in it. */
 export const SOFT_LINE = 'dialogue';
+/** How long waiting notices give an uninterrupted story dialogue box the screen. */
+const DIALOGUE_NOTICE_WAIT = 12;
 
 /** Tallest viewport (CSS px) that uses the short touch layout of touch.css (`max-height: 500px`). */
 export const SHORT_LAYOUT_MAX_H = 500;
@@ -64,9 +65,12 @@ export function subtitlesCoverToast(touch: boolean, viewportH: number, subtitleL
   return touch && viewportH <= SHORT_LAYOUT_MAX_H && subtitleLines > 0;
 }
 
+export type NoticeKind = 'routine' | 'award' | 'pickup';
+
 interface Toast {
   text: string;
   left: number;
+  kind: NoticeKind;
   /** Resolve the text at display time, or return null to discard a stale notice. */
   onShow?: () => string | null;
 }
@@ -91,8 +95,11 @@ export class CardDirector {
    * screen with the subtitle box: on a landscape phone a long tip reaches the captions (TASK-085).
    */
   toastHold: (() => boolean) | null = null;
-  /** A dialogue box is open (story line, bark, echo): the level card waits for it (TASK-085). */
+  /** A story dialogue box is on screen. */
   dialogueOpen: (() => boolean) | null = null;
+  private dialogueWait = 0;
+  private dialogueYielded = false;
+  private readonly requestedAwards = new Set<string>();
 
   constructor(
     private readonly hud: Pick<Hud, 'inAction' | 'showToast' | 'holdToast' | 'closeToast'>,
@@ -129,9 +136,9 @@ export class CardDirector {
    */
   soft(reason: string, on: boolean, line?: unknown): void {
     if (reason === SOFT_LINE) {
-      // `line` names the line on screen: the next one taking its place is a break too (past SOFT_MAX)
-      const key = on ? line : undefined;
-      if (key !== undefined && this.lineKey !== undefined && key !== this.lineKey) this.lineTurned = true;
+      // A change is a boundary even for a low-priority line that does not activate the soft hold.
+      const key = line ?? undefined;
+      if (this.lineKey !== undefined && key !== this.lineKey) this.lineTurned = true;
       this.lineKey = key;
     }
     if (on) this.softs.set(reason, Infinity);
@@ -156,7 +163,11 @@ export class CardDirector {
   }
 
   private get softBusy(): boolean {
-    return this.softRaw && !this.softReleased;
+    if (this.softReleased) return false;
+    for (const [reason, until] of this.softs) {
+      if (until > this.clock && !(reason === SOFT_LINE && this.dialogueYielded)) return true;
+    }
+    return false;
   }
 
   /** A line is on screen now (not only lingering after one). */
@@ -168,7 +179,22 @@ export class CardDirector {
   private updateSoftRelease(): void {
     if (!this.softRaw) this.softReleased = false;
     else if (!this.softReleased && this.softSince >= 0 && this.clock - this.softSince >= SOFT_MAX && (!this.lineUp || this.lineTurned)) this.softReleased = true;
-    this.lineTurned = false;
+  }
+
+  private get dialogueHeld(): boolean {
+    return !this.dialogueYielded && !!this.dialogueOpen?.();
+  }
+
+  private updateDialogueWait(dt: number): void {
+    const waiting = this.requestedAwards.size > 0 || this.toast !== null || this.toasts.length > 0;
+    if (!this.dialogueOpen?.() || !waiting) {
+      this.dialogueWait = 0;
+      this.dialogueYielded = false;
+    } else {
+      this.dialogueWait += dt;
+      // Keep the slot available while this backlog drains. The next line can start normally.
+      if (this.lineTurned && this.dialogueWait >= DIALOGUE_NOTICE_WAIT) this.dialogueYielded = true;
+    }
   }
 
   /** Is the slot held (fight, chase, reveal, being knocked down, conversation …)? */
@@ -178,27 +204,26 @@ export class CardDirector {
 
   /** Must a slide-in card step aside now (held, a soft reason, or a field-book page in front of it)? */
   get held(): boolean {
-    return this.busy || this.softBusy || this.modalOwner !== null || this.modals.count > 0 || !!this.extraHold?.();
+    return this.hardHeld || this.softBusy || this.pickupWaiting;
   }
 
-  /**
-   * Must the level card wait or step aside now? `held`, and also while any dialogue box is
-   * open, past SOFT_MAX too: on the desktop and in 1789's arrival the card lay over Laub's lines
-   * (TASK-085). It is never dropped; it shows in the first moment without a box.
-   */
-  get cardHeld(): boolean {
-    return this.held || !!this.dialogueOpen?.();
+  private get pickupWaiting(): boolean {
+    return (this.toast ?? this.toasts[0])?.kind === 'pickup';
+  }
+
+  private get hardHeld(): boolean {
+    return this.busy || this.modalOwner !== null || this.modals.count > 0 || !!this.extraHold?.() || this.dialogueHeld;
   }
 
   /** Why it is held (tests / debug). */
   holdReasons(): string[] {
     const soft = [...this.softs].filter(([, v]) => v > this.clock).map(([k]) => `soft:${k}`);
-    return [...this.holds, ...soft, ...(this.hud.inAction ? ['action'] : []), ...(this.extraHold?.() ? ['story'] : []), ...(this.dialogueOpen?.() ? ['dialogue-box'] : [])];
+    return [...this.holds, ...soft, ...(this.hud.inAction ? ['action'] : []), ...(this.extraHold?.() ? ['story'] : []), ...(this.dialogueHeld ? ['dialogue-box'] : []), ...(this.pickupWaiting ? ['pickup'] : [])];
   }
 
   /** The token on screen now (null: none). */
   get showing(): string | null {
-    return this.modalOwner ?? this.owner;
+    return this.modalOwner ?? (this.toast?.kind === 'pickup' ? 'toast' : this.owner);
   }
 
   /**
@@ -207,13 +232,15 @@ export class CardDirector {
    * Quest payouts and unlock cards can take the slot from a routine toast.
    */
   claim(token: string, dismiss?: () => void): boolean {
+    const isAward = token === 'skill' || token === 'level' || token === 'reward';
+    if (isAward) this.requestedAwards.add(token);
     if (this.owner === token) {
       // The touch UI can switch on while the card shows (a touch laptop's first tap): follow it.
       this.dismissOwner = dismiss ?? null;
       return true;
     }
     if (this.gap > 0 || this.held || this.queue.length > 0) return false;
-    const replacesToast = this.owner === 'toast' && (token === 'skill' || token === 'level' || token === 'reward');
+    const replacesToast = this.owner === 'toast' && isAward;
     if (this.owner !== null && !replacesToast) return false;
     if (replacesToast) {
       this.toastVisibleAt = undefined;
@@ -226,26 +253,42 @@ export class CardDirector {
 
   /** Dismiss only the notice the player can currently see. */
   dismissNotice(): boolean {
+    if (this.toast?.kind === 'pickup' && !this.hardHeld) {
+      this.closeToast();
+      return true;
+    }
     if (!this.dismissOwner || this.held) return false;
     this.dismissOwner();
     return true;
   }
 
-  enqueueToast(text: string, ms = 2600, onShow?: () => string | null): void {
+  enqueueToast(text: string, ms = 2600, onShow?: () => string | null, kind: NoticeKind = 'routine'): void {
     if (this.toast?.text === text) return;
     const queued = this.toasts.find((toast) => toast.text === text);
     if (queued) {
       if (onShow) queued.onShow = onShow;
       return;
     }
-    this.toasts.push({ text, left: ms / 1000, onShow });
+    const notice = { text, left: ms / 1000, onShow, kind };
+    if (kind === 'pickup') {
+      // A pickup goes ahead of routine notices and keeps their remaining reading time.
+      if (this.toast && this.toast.kind !== 'pickup') {
+        this.toasts.unshift(this.toast);
+        this.hud.holdToast(true);
+        this.closeToast();
+      }
+      const firstNonPickup = this.toasts.findIndex((toast) => toast.kind !== 'pickup');
+      this.toasts.splice(firstNonPickup < 0 ? this.toasts.length : firstNonPickup, 0, notice);
+    } else this.toasts.push(notice);
     if (this.toasts.length > 6) {
-      const routine = this.toasts.findIndex((toast) => !toast.onShow);
-      this.toasts.splice(Math.max(0, routine), 1);
+      // The limit applies to routine toasts. A burst of awards may fill the slot's queue.
+      const routine = this.toasts.findIndex((toast) => toast.kind === 'routine');
+      if (routine >= 0) this.toasts.splice(routine, 1);
     }
   }
 
   private readonly closeToast = () => {
+    if (this.toast?.kind === 'pickup' && this.owner === null) this.gap = CARD_GAP;
     this.toast = null;
     this.toastVisibleAt = undefined;
     this.hud.closeToast();
@@ -259,6 +302,11 @@ export class CardDirector {
     if (this.toast?.text === text) this.closeToast();
   }
 
+  /** At an era change, retire a pickup that reached the HUD. Queued pickups still need to show. */
+  retireShownPickup(): void {
+    if (this.toast?.kind === 'pickup') this.closeToast();
+  }
+
   clearToasts(): void {
     this.toasts.length = 0;
     if (this.toast) this.closeToast();
@@ -270,21 +318,30 @@ export class CardDirector {
   }
 
   private tickToast(dt: number, now: number | undefined, suspended: boolean): void {
+    const pickup = this.pickupWaiting;
+    const covered = !pickup && !!this.toastHold?.();
     if (!this.toast) {
-      if (this.toasts.length && !this.toastHold?.() && this.claim('toast', this.closeToast)) {
+      if (suspended) return;
+      // A pickup puts a slide-in card aside without taking away the card's ownership.
+      const mayShow = pickup ? !this.hardHeld : !covered && this.toasts.length > 0 && this.claim('toast', this.closeToast);
+      if (mayShow) {
         this.toast = this.toasts.shift()!;
         const text = this.toast.onShow ? this.toast.onShow() : this.toast.text;
         if (text === null) this.closeToast();
-        else this.hud.showToast(text);
+        else {
+          // An interrupted notice has already validated and resolved its text once.
+          this.toast.onShow = () => text;
+          this.hud.showToast(text);
+        }
       }
       return;
     }
     // Resume an interrupted toast only when it can be seen, leaving the slot free meanwhile.
-    if (this.owner !== 'toast') {
-      if (!this.toastHold?.() && this.claim('toast', this.closeToast)) this.hud.holdToast(false);
+    if (!pickup && this.owner !== 'toast') {
+      if (!covered && this.claim('toast', this.closeToast)) this.hud.holdToast(false);
       return;
     }
-    const held = this.held || !!this.toastHold?.();
+    const held = pickup ? this.hardHeld : this.held || covered;
     this.hud.holdToast(held);
     if (held || suspended) {
       this.resetToastClock();
@@ -299,6 +356,7 @@ export class CardDirector {
 
   /** The card is gone: the slot frees after a short gap. */
   release(token: string): void {
+    this.requestedAwards.delete(token);
     if (this.modalOwner !== null && this.modalOwner === token) {
       this.modalOwner = null;
       this.modalHandle = null;
@@ -328,6 +386,8 @@ export class CardDirector {
     if (!this.softRaw) this.softSince = -1;
     else if (this.softSince < 0) this.softSince = this.clock;
     this.updateSoftRelease();
+    this.updateDialogueWait(toastSuspended ? 0 : dt);
+    this.lineTurned = false;
     if (this.gap > 0) this.gap = Math.max(0, this.gap - dt);
     if (this.modalHandle?.closed) this.release(this.modalOwner ?? '');
     this.pump();
@@ -367,6 +427,9 @@ export class CardDirector {
     this.softReleased = false;
     this.lineKey = undefined;
     this.lineTurned = false;
+    this.dialogueWait = 0;
+    this.dialogueYielded = false;
+    this.requestedAwards.clear();
   }
 
   /** The kinds of cards and notices visible in the DOM now (tests: never more than one). */
@@ -387,4 +450,13 @@ export class CardDirector {
     if (vis('.kqs-choice-card.kqs-show')) out.push('choice');
     return out;
   }
+}
+
+/** Keep the shared slot held across the whole shift, including any gap in dialogue. */
+export function bindShiftNotices(events: EventBus, cards: CardDirector): void {
+  const release = () => cards.hold('shift', false);
+  events.on('shift:begin', () => cards.hold('shift', true));
+  events.on('era:change', () => cards.retireShownPickup());
+  events.on('shift:done', release);
+  events.on('save:loaded', release);
 }

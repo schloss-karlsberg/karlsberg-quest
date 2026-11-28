@@ -429,10 +429,9 @@ automatic feedback back (payout, toast, level and skill), while a clue page or m
 `SOFT_LINGER` = 1.2 s after they end, but never more than `SOFT_MAX` = 8 s of unbroken holding (a
 chain of lines must not bury a card). Past `SOFT_MAX` a card still waits until the line on screen is
 done (a break, or the next line taking its place: story passes the line as `cards.soft('dialogue',
-on, line)`), then stays for the rest of that spell of talk. The level card waits longer: it holds
-(`cards.cardHeld`) while any dialogue box is open, past `SOFT_MAX` too, and shows in the first moment
-without one (never dropped). The skill card keeps the plain hold so Laub's remark on an unlock comes
-with it; both sit below a raised radio line on taller layouts (TASK-085). On a short touch layout (≤ 500 px tall) a toast also
+on, line)`), then stays for the rest of that spell of talk. A visible story dialogue box holds the non-modal slot until the box
+closes or until a line boundary after 12 s of waiting notices. At that boundary the next line
+starts normally while the backlog drains. On a short touch layout (≤ 500 px tall) a toast also
 waits, or steps aside with its clock stopped, while any line is in the subtitle box
 (`cards.toastHold`, `subtitlesCoverToast`): a long tip in the notice dock reached the captions. Soft reasons: a spoken
 story line that is not low priority (`dialogue`), an active pack outside the ending's resting
@@ -446,8 +445,8 @@ same way through `cards.source('ability', …)`), unlocks that arrive together
 share one skill card (`skill-card-also`), and a fresh unlock waits 0.45 s (`SETTLE`) so a reward's
 XP and skill land on one card. The payout (`RewardNotice.push`) and HUD toasts share the same slot
 and right-edge dock. The payout times out after 5 s or goes away after a short reading interval
-when the player has moved 4.5 m. Toasts use a bounded queue of six waiting messages and deduplicate
-by text. Payouts and unlock cards can take the slot from a toast. It resumes ahead of waiting
+when the player has moved 4.5 m. Toasts deduplicate by text. Above six waiting messages, the oldest routine notice
+is evicted, and awards and unlocks stay queued. Payouts and unlock cards can take the slot from a toast. It resumes ahead of waiting
 toasts when the slot frees. In free play, Escape or a completed outside touch tap calls
 `cards.dismissNotice()`. The quest tracker strikes a done goal
 through and folds it away after 2.6 s (`DONE_LINGER_MS`). Tests: `tests/cards.test.ts`,
@@ -565,6 +564,8 @@ shadowed (terrain, trees, palace, scenery, characters); the terrain's blanket ca
 custom shaders get shadows for free through `kqLight`; objects that must not cast set
 `userData.noShadow = true` (points, sprites, lines, transparent and depth-write-off materials
 never cast).
+A depth draw restores the original visibility of non-casters and the render target even if the
+draw throws. A nested shadow update leaves the active pass in charge of that state.
 
 Forest (`src/world/forest.ts`, procedural; CC0 asset additions via `ctx.assets`): 3 species (beech, spruce, oak — oak picked
 by a second noise in `generateTrees`) × 3 LODs = at most 9 instanced batches

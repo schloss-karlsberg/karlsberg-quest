@@ -108,3 +108,13 @@ describe('touch prompt cues', () => {
     expect(label()).toBe('Zeitsprung (halten: zurück zur Quelle)');
   });
 });
+
+it('only shows the lantern button while the lantern action is available', () => {
+  const { button, events } = rig();
+  const lantern = button('lantern');
+  expect(lantern.classList.contains('kq-hidden')).toBe(true);
+  events.emit('lantern:availability', { available: true });
+  expect(lantern.classList.contains('kq-hidden')).toBe(false);
+  events.emit('lantern:availability', { available: false });
+  expect(lantern.classList.contains('kq-hidden')).toBe(true);
+});

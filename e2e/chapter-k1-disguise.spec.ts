@@ -132,3 +132,95 @@ test('k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen
   expect(await untilQuest(page, 'q.k1.brief', 'active', 10)).toBe('active');
   expect(errors).toEqual([]);
 });
+
+test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 367 });
+  await startInSummer(page);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.teleport(1217.6, -1098.5, 0, 0);
+    k.step(6);
+  });
+  const meter = page.getByTestId('court-meter');
+  const era = page.locator('.kq-era-label');
+  const stamina = page.locator('.kqc-st');
+  await expect(meter).toBeVisible();
+  await expect.poll(async () => {
+    const [label, bar, attention] = await Promise.all([era.boundingBox(), stamina.boundingBox(), meter.boundingBox()]);
+    // World-distance chips end at most 112 px from the bottom, and compass chips are higher.
+    return !!label && !!bar && !!attention && label.y + label.height <= bar.y && attention.y > 367 - 112;
+  }).toBe(true);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.evaluate(({ x, z }) => {
+    const k = window.kq!;
+    k.ctx.settings.update((s) => (s.touchControls = 'on'), 'touchControls');
+    k.teleport(1003.6, -875.7, 0, 0);
+    (window as unknown as { __k1: { face(x: number, z: number): void } }).__k1.face(x, z);
+    k.step(6);
+  }, LIESE);
+  const glyph = page.getByTestId('npc-glyph-liese');
+  const dialogue = page.getByTestId('dialogue');
+  const vitals = page.getByTestId('hud-vitals');
+  await expect(glyph).toHaveAttribute('data-mark', 'caught');
+  await expect(page.getByTestId('touch')).toBeVisible();
+  await expect(page.getByTestId('touch-lantern')).toBeHidden();
+  await expect(dialogue).toHaveClass(/kqs-show/);
+  await expect(vitals).toBeVisible();
+  await expect.poll(async () => {
+    const [eye, line, bars] = await Promise.all([glyph.boundingBox(), dialogue.boundingBox(), vitals.boundingBox()]);
+    return !!eye && [line, bars].every((panel) => !!panel && (
+      eye.x + eye.width <= panel.x || eye.x >= panel.x + panel.width ||
+      eye.y + eye.height <= panel.y || eye.y >= panel.y + panel.height
+    ));
+  }).toBe(true);
+  const safe = await glyph.evaluate((el) => {
+    const { left, right } = el.getBoundingClientRect();
+    // Move a safe edge into the projected glyph while leaving room on the other side.
+    const fromLeft = (left + right) / 2 < window.innerWidth / 2;
+    const edge = fromLeft ? Math.ceil(left) + 12 : Math.floor(right) - 12;
+    const inset = fromLeft ? edge : window.innerWidth - edge;
+    document.documentElement.style.setProperty(fromLeft ? '--kq-safe-l' : '--kq-safe-r', `${inset}px`);
+    window.kq!.step(0);
+    return { fromLeft, edge };
+  });
+  const safeEye = await glyph.boundingBox();
+  expect(safeEye).not.toBeNull();
+  if (safe.fromLeft) expect(safeEye!.x).toBeGreaterThanOrEqual(safe.edge + 3);
+  else expect(safeEye!.x + safeEye!.width).toBeLessThanOrEqual(safe.edge - 3);
+});
+
+test('640×360 keyboard: long dialogue clears the vitals at both court meter anchors', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await startInSummer(page);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.settings.update((s) => (s.touchControls = 'off'), 'touchControls');
+    k.teleport(1217.6, -1098.5, 0, 0);
+    k.step(6);
+    k.ctx.events.emit('dialogue:say', {
+      speaker: 'laub', priority: 'now', ms: 9000,
+      text: 'Schau dir die Bleiche genau an. Zwischen den Tüchern kannst du ungesehen den Weg zum Wasser finden. '.repeat(5).trim(),
+    });
+    k.step(1);
+    k.story!.finishTyping();
+  });
+  await expect(page.locator('html[data-kq-touch]')).toHaveCount(0);
+  const meter = page.getByTestId('court-meter');
+  const dialogue = page.getByTestId('dialogue');
+  const vitals = page.getByTestId('hud-vitals');
+  await expect(meter).not.toHaveClass(/kq-court-off/);
+  await expect(dialogue).toHaveClass(/kqs-show/);
+  await expect(dialogue).toContainText('Zwischen den Tüchern');
+  await expect(vitals).toBeVisible();
+  for (const bottom of [82, 12]) {
+    if (bottom === 12) {
+      // Exercise both CSS anchors on the same frame and line.
+      await meter.evaluate((el) => el.classList.add('kq-court-off'));
+    }
+    await expect.poll(async () => {
+      const [line, bars] = await Promise.all([dialogue.boundingBox(), vitals.boundingBox()]);
+      return !!line && !!bars && line.x >= bars.x + bars.width &&
+        line.y > 180 && Math.abs(360 - line.y - line.height - bottom) < 1;
+    }).toBe(true);
+  }
+});

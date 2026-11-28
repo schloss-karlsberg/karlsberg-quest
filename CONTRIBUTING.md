@@ -327,21 +327,20 @@ messages are English.
 
 ## Story content
 
-Most story packs in `content/` (`content/packs`, `content/quests`, `content/story`) are
-**generated and committed**. Do not edit the generated JSON by hand. (Exceptions without a builder,
-edited directly: the tour, `content/story/00-tour.story.json` and `content/packs/tour.pack.json`,
-the party pack and the `99-test` files.) Instead:
+Edit chapter beats in `content/story/` directly. The generated content is committed alongside the
+builders in [`scripts/content-build/`](scripts/content-build/). Edit the builders for generated packs
+(for example, `kapitel1.mjs` or `codex.mjs`), the K1/K2 quest files, and the generated objective and
+fallback epilogue in `05-enden.story.json`. Edit the tour and party packs, other quest files and
+`99-test` files directly.
 
-1. Edit the builders in [`scripts/content-build/`](scripts/content-build/) (e.g. `kapitel1.mjs`
-   and `codex.mjs`).
-2. Re-run all builders:
+```sh
+node scripts/content-build/build.mjs
+node scripts/content-build/routes.mjs  # separately, after changing a route spec
+```
 
-   ```sh
-   node scripts/content-build/build.mjs
-   ```
-
-3. Run `pnpm validate` (and `pnpm test`), then commit the builder changes together with the
-   regenerated packs.
+The regular build updates the ending objective. Add `--story` to sync the ending's fallback
+epilogue as well. The route builder writes the routes with a spec in `scripts/content-build/routes/`.
+Run `pnpm validate` and `pnpm test` and commit changed builder inputs with the outputs.
 
 ## Documentation
 

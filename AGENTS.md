@@ -47,11 +47,12 @@ leave `specs` out, or label the pull request `full-e2e`, for the full suite.
 - **Assets:** CC0 from the allowed sites, own work, or AI output whose licence allows redistribution;
   every file credited in `public/assets/LICENSES.json` (checked by `tests/assets.test.ts`).
   See `docs/ART-DIRECTION.md` §8 and CONTRIBUTING.md.
-- **Generated content:** most of `content/packs/`, `content/quests/` and `content/story/` is written
-  by `scripts/content-build/` (chapters 1-4, endings, codex, speakers, voices). Edit the
-  builders, then `node scripts/content-build/build.mjs` and `pnpm validate`. The tour
-  (`00-tour.story.json`, `tour.pack.json`), the party pack and the `99-test` files have no builder
-  and are edited directly; grep `scripts/content-build/` when unsure.
+- **Generated content:** edit the chapter beats in `content/story/` directly. `node scripts/content-build/build.mjs`
+  rebuilds the generated packs in `content/packs/` and the K1/K2 quest files, and updates the generated
+  objective in `05-enden.story.json`. Pass `--story` to also sync that file's fallback epilogue.
+  The tour and party packs, other quest files and `99-test` files are edited directly. Run
+  `node scripts/content-build/routes.mjs` separately to rebuild routes that have a spec in
+  `scripts/content-build/routes/`. Run `pnpm validate` after content changes.
 - **Chapter numbers:** the player sees „Kapitel 1“ (the tour) to „Kapitel 5“; the ids in content,
   saves and code are `tour`, `k1` … `k4` (so `k1` „Der Hof“ is the player's chapter 2). Table in
   `content/story/README.md`.

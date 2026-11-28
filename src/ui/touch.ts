@@ -256,6 +256,9 @@ export class TouchControls {
     deps.events.on('photo:close', () => this.setPhoto(false, photo.el));
     this.skillBtns = ([1, 2, 3] as const).map((n) => btn(`skill${n}`, I.skill, t(`touch.skill${n}`), [`skill${n}`], h('span.kq-t-num', String(n))).el);
     const skills = h('div.kq-t-skills', this.skillBtns);
+    const lantern = btn('lantern', I.lantern, t('touch.lantern'), TOUCH_BUTTON_ACTIONS.lantern).el;
+    lantern.classList.add('kq-hidden');
+    deps.events.on('lantern:availability', ({ available }) => lantern.classList.toggle('kq-hidden', !available));
     const arc = h('div.kq-t-arc', [
       attack.el,
       this.dodgeBtn.el,
@@ -265,7 +268,7 @@ export class TouchControls {
       shift.el,
       this.crouchBtn.el,
       this.proneBtn,
-      btn('lantern', I.lantern, t('touch.lantern'), TOUCH_BUTTON_ACTIONS.lantern).el,
+      lantern,
       this.nutBtn,
       this.interactBtn.el,
     ]);
