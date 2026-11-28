@@ -116,7 +116,8 @@ fail state) stands.
 
 - The car-park gathering leaves room to pass between visitors from either side of the arcs. On the path, the goal line and its world marker both measure to the moving group waypoint.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
-- At the trough, the tour hands over the Bussole when the visitor approaches after the pause or presses E during „Untersuchen“.
+- At the trough, the tour hands over the Bussole when the visitor approaches after the pause or presses E during „Untersuchen“. The pickup notice goes ahead of routine notices when the dialogue box is clear and expires on the jump.
+- Arrival cards and completion and unlock notices wait for a pause in dialogue, then use the shared slot one at a time. Visitors can keep walking.
 - The glass clink at the 1789 spring is captioned on its first sound and at least 30 seconds apart thereafter.
 - The full goal is visible as soon as it changes. Chapter 2 has a 30 m fallback for arrivals that
   missed the Bleiche brief. The coat marker points behind the second line. Liese can lend the coat

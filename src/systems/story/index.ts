@@ -967,10 +967,14 @@ class StoryRuntime {
         // the skills system shows its unlock card for every raise: the toast would say it twice
         if (a.toast && !ctx.systems.get('skills')) ctx.ui.toast(a.toast);
         return;
-      case 'give':
-        this.give(a.clue, a.noun, a.item, a.kind);
-        if (a.toast) ctx.ui.toast(a.toast, 4200);
+      case 'give': {
+        const { item } = a;
+        const bussole = item === 'item.bussole';
+        const alreadyOwned = bussole && ctx.state.state.inventory.items.includes(item);
+        this.give(a.clue, a.noun, item, a.kind);
+        if (a.toast && !alreadyOwned) ctx.ui.toast(a.toast, 4200, undefined, bussole);
         return;
+      }
       case 'toast': {
         const { action, onceFlag } = a;
         if (action || onceFlag) {

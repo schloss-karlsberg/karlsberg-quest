@@ -593,6 +593,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     ui.loading.setEnabled(started);
   });
   events.on('era:change', ({ to }) => {
+    ui.cards.clearPickupToasts();
     eraLoad?.feedback?.finish();
     const load: NonNullable<typeof eraLoad> = {};
     eraLoad = load;

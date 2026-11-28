@@ -183,6 +183,60 @@ describe('HUD toast slot', () => {
     expect(toast()).toBeNull();
   });
 
+  it.each([true, false])('shows the pickup ahead of old notices at the first clear frame (line running: %s)', (line) => {
+    const { d, toast } = rig();
+    let box = false;
+    d.dialogueOpen = () => box;
+    let shown = 0;
+    d.enqueueToast('Old notice', 2000, () => ++shown === 1 ? 'Old notice with a key' : null);
+    d.tick(0);
+    d.tick(0.75);
+    box = line;
+    d.soft('dialogue', line, 'a');
+    d.enqueueToast('Eine Messing-Bussole', 4200, undefined, true);
+    if (line) {
+      d.tick(1);
+      expect(toast()).toBeNull();
+      box = false;
+      d.soft('dialogue', false);
+    }
+    d.tick(0);
+    expect(toast()).toBe('Eine Messing-Bussole');
+    expect(d.claim('skill')).toBe(false);
+    d.clearPickupToasts(); // era change
+    expect(toast()).toBeNull();
+    d.tick(2);
+    expect(toast()).toBe('Old notice with a key');
+    d.tick(1.25);
+    expect(toast()).toBeNull();
+  });
+
+  it('puts a slide-in card aside for the pickup and gives it back the slot afterwards', () => {
+    const { d, toast } = rig();
+    const dismiss = () => d.release('reward');
+    expect(d.claim('reward', dismiss)).toBe(true);
+    d.enqueueToast('Eine Messing-Bussole', 4200, undefined, true);
+    expect(d.held).toBe(true);
+    d.tick(0.1);
+    expect(d.showing).toBe('toast');
+    expect(toast()).toBe('Eine Messing-Bussole');
+    expect(d.dismissNotice()).toBe(true);
+    expect(d.showing).toBe('reward');
+    expect(d.held).toBe(false);
+    expect(d.dismissNotice()).toBe(true);
+  });
+
+  it('discards an era-specific pickup still waiting during the jump', () => {
+    const { d, toast } = rig();
+    d.dialogueOpen = () => true;
+    d.enqueueToast('Eine Messing-Bussole', 4200, undefined, true);
+    d.tick(0);
+    d.clearPickupToasts();
+    d.dialogueOpen = () => false;
+    d.tick(1);
+    expect(toast()).toBeNull();
+  });
+
   it('drops interrupted and queued notices and clue requests when replacing the game', () => {
     const { d, toast, hud, card } = rig();
     const opened: string[] = [];
@@ -437,19 +491,36 @@ describe('CardDirector soft holds (playtest round 5)', () => {
     expect(d.held).toBe(true);
   });
 
-  it('the level card waits while any dialogue box is open, past SOFT_MAX too (cardHeld)', () => {
-    const { d } = rig();
+  it('keeps cards and notices out of successive dialogue lines past the soft hold limit', () => {
+    const { d, toast } = rig();
     let box = true;
     d.dialogueOpen = () => box;
+    d.enqueueToast('Abgeschlossen: Die Führung');
+    d.enqueueToast('Neue Fähigkeit: Ausfall');
     d.soft('dialogue', true, 'a');
     for (let t = 0; t < SOFT_MAX + 2; t += 0.5) d.tick(0.5);
     d.soft('dialogue', true, 'b');
     d.tick(0.05);
-    expect(d.held).toBe(false); // a toast or payout may come now
-    expect(d.cardHeld).toBe(true);
-    expect(d.holdReasons()).toContain('dialogue-box');
+    expect(d.held).toBe(true);
+    expect(d.pending).toBe(0);
+    for (const token of ['skill', 'level', 'reward']) expect(d.claim(token)).toBe(false);
+    expect(toast()).toBeNull();
     box = false;
-    expect(d.cardHeld).toBe(false);
+    d.soft('dialogue', false);
+    expect(d.claim('skill')).toBe(true);
+    expect(d.claim('level')).toBe(false);
+    d.tick(1);
+    expect(toast()).toBeNull();
+    d.release('skill');
+    d.tick(CARD_GAP);
+    expect(d.claim('level')).toBe(true);
+    expect(toast()).toBeNull();
+    d.release('level');
+    d.tick(CARD_GAP);
+    expect(toast()).toBe('Abgeschlossen: Die Führung');
+    d.tick(3);
+    d.tick(CARD_GAP);
+    expect(toast()).toBe('Neue Fähigkeit: Ausfall');
   });
 
   it('a pack out (no line) still lets cards through after SOFT_MAX', () => {

@@ -862,6 +862,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     console.log(`[tour] no shift: era ${era}, ctx era ${await page.evaluate(() => window.kq!.ctx.era.current)}; last events ${tail.join(' | ')}`);
   }
   expect(era).toBe('1789');
+  await expect(page.locator('.kq-toast:not(.kq-notice-out)', { hasText: 'Eine Messing-Bussole' })).toHaveCount(0);
   const arrivalGoal = await page.evaluate(() => {
     window.kq!.step(1);
     const objective = document.querySelector<HTMLElement>('[data-testid="objective"]')!;
@@ -906,18 +907,24 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   const fades = await page.evaluate(() => {
     const k = window.kq!;
     let black = false;
+    let noticeOverDialogue = false;
     for (let i = 0; i < 80 && k.story!.state().chapter === 'tour'; i++) {
       k.story!.finishTyping();
       for (let j = 0; j < 6; j++) {
         k.step(10);
         if (document.querySelector<HTMLElement>('[data-testid="story-fade"]')?.dataset['to'] === '1') black = true;
-        if (k.story!.state().era !== '1789') return { back: true, black };
+        if (document.querySelector('.kqs-dlg.kqs-show') && document.querySelector(
+          '.kqk-card.kqk-in:not(.kqk-held):not(.kqk-out), .kqp-card.kqp-in:not(.kqp-held):not(.kqp-out), .kq-toast:not([hidden]):not(.kq-notice-out)',
+        )) noticeOverDialogue = true;
+        if (k.story!.state().era !== '1789') return { back: true, black, noticeOverDialogue };
       }
     }
     k.step(2);
-    return { back: false, black };
+    return { back: false, black, noticeOverDialogue };
   });
-  expect(fades, 'after the touch: no fade to black, no return to the present').toEqual({ back: false, black: false });
+  expect(fades, 'after the touch: a clear dialogue and continuous arrival in 1789').toEqual({
+    back: false, black: false, noticeOverDialogue: false,
+  });
   const s1 = await page.evaluate(() => window.kq!.story!.state());
   expect(s1.completed).toContain('tour');
   expect(s1.chapter).toBe('k1');
