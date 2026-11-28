@@ -91,8 +91,11 @@ describe('the phone raise', () => {
     const p = r.p;
     r.close();
     expect(r.p).toBe(p);
+    run(r, 0.1);
+    const lowering = r.out;
     r.open(false);
     expect(r.phase).toBe('opening');
+    expect(r.out).toEqual(lowering);
     run(r, OPEN_S);
     expect(r.phase).toBe('open');
   });

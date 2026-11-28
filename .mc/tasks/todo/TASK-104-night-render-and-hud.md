@@ -34,7 +34,7 @@ Address the selected findings from the 2026-11-28 night playtest on the train-4 
 - [x] F-N7. Keep the caught marker clear of touch HUD panels.
 - [x] F-N10. Hide the touch lantern action when unavailable.
 - [x] F-N11. Free the view and resolve HUD overlaps on short landscape screens.
-- [ ] F-N3. Reverse the closing phone at its current pose.
+- [x] F-N3. Reverse the closing phone at its current pose.
 - [ ] F-N13. Space the fiction label and suppress the sprint tip during stealth.
 - [ ] Verify and document which story content is generated.
 - [ ] Pass the four gates and list the affected browser specs.
@@ -47,3 +47,4 @@ Address the selected findings from the 2026-11-28 night playtest on the train-4 
 - F-N7. Touch NPC glyphs fit around the real dialogue and vitals rectangles. The geometry test covers a blocked 844 × 390 position and the disguise spec checks both live rectangles.
 - F-N10. The hunt system publishes the same availability it uses for the lantern action and oil gauge. The touch button follows it in both directions.
 - F-N11. Short landscape dialogue uses the lower band with keyboard and a narrower upper-left box on touch. Compact vitals leave room for the era label, and the court meter sits below the distance labels. The tour and disguise specs assert the layout at 844 × 367 and 844 × 390.
+- F-N3. Keyboard and touch reverse a lowering at its current progress. Reduced motion keeps the cut and a simultaneous completed throw still takes precedence. Phone runtime tests and photo spec assertions cover the reversal.

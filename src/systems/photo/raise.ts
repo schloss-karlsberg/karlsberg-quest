@@ -64,7 +64,7 @@ export class PhoneRaise {
   /** Start (or turn round to) opening. `cut`: no arm, no glide. */
   open(cut: boolean): void {
     if (this.phase === 'open' || this.phase === 'opening') return;
-    // turning round mid-close keeps the arm where it is; a cut lands on the lens at once
+    // Keep the same progress on reversal, including the viewfinder fade on a cut.
     if (this.phase === 'closed') this.cut = cut;
     else this.cut = this.cut || cut;
     this.phase = 'opening';

@@ -287,7 +287,7 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(phonePose).toEqual({ raise: 1, inHand: true });
   });
 
-  it.each(['keyboard', 'touch', 'keyboard with view switch'] as const)('%s reverses opening and skips lowering', (control) => {
+  it.each(['keyboard', 'touch', 'keyboard with view switch'] as const)('%s reverses opening and lowering at the current pose', (control) => {
     const { photo, rig, tick, frames, win } = phoneHarness(walking);
     const toggle = () => {
       if (control === 'touch') {
@@ -309,11 +309,37 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(rig.photoGlide).toBeLessThan(glide);
 
     if (control === 'keyboard with view switch') rig.mode = 'first';
+    const lowering = { pose: photo.state().pose, glide: rig.photoGlide };
     toggle();
-    expect(photo.state()).toMatchObject({ open: false, phase: 'closed', pose: { raise: 0, inHand: false } });
-    expect(rig.photoMode).toBe(false);
-    tick();
-    expect(photo.state().phase).toBe('closed');
+    expect(photo.state()).toMatchObject({ open: true, phase: 'opening' });
+    expect(rig.photoMode).toBe(true);
+    if (control === 'keyboard with view switch') {
+      expect(rig.photoGlide).toBe(1);
+      expect(phonePose.inHand).toBe(false);
+    } else {
+      expect(photo.state().pose).toEqual(lowering.pose);
+      expect(rig.photoGlide).toBe(lowering.glide);
+      frames(0.1);
+      expect(rig.photoGlide).toBeGreaterThan(lowering.glide);
+    }
+    frames(OPEN_S);
+    expect(photo.state().phase).toBe('open');
+  });
+
+  it('keeps the reduced-motion cut while reversing the viewfinder fade', () => {
+    const { photo, rig, tick, frames } = phoneHarness({ ...walking, reducedMotion: true });
+    tick('photo');
+    frames(OPEN_S);
+    tick('photo');
+    frames(0.05);
+    expect(photo.state().phase).toBe('closing');
+    expect(rig.photoGlide).toBe(1);
+    tick('photo');
+    expect(photo.state().phase).toBe('opening');
+    expect(rig.photoGlide).toBe(1);
+    expect(phonePose).toEqual({ raise: 1, inHand: true });
+    frames(0.15);
+    expect(photo.state().phase).toBe('open');
   });
 
   it('the shutter during the move skips to camera mode without taking a picture', () => {
@@ -580,7 +606,7 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(phonePose.inHand).toBe(false);
   });
 
-  it('keeps N as skip-to-closed when a ready throw finishes lowering on the same tick', () => {
+  it('keeps the phone closed when a ready throw finishes lowering on the same tick as N', () => {
     const { photo, events, rig, tick, frames, input, ctx, win } = phoneHarness(walking);
     forageSystem.init(ctx);
     forageSystem.frame!();
