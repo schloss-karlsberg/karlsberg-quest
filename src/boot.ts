@@ -35,6 +35,7 @@ import { openLicences, openPause, setAssetLicences } from './ui/menus';
 import { blockPromptsDuringScenes } from './ui/promptBlocks';
 import { openNews } from './ui/news';
 import { createPlayDismissal } from './ui/playDismissal';
+import { bindTalentPointNotice } from './ui/talentNotice';
 import { TitleScreen } from './ui/title';
 import { TouchControls } from './ui/touch';
 import { fitTouchEyes } from './ui/touch-eye';
@@ -369,14 +370,14 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     era.set(s.era);
     player.readState(s.player);
   };
-  if (!params.has('fresh') && save.has()) save.load();
-  restore();
   // Loads from the title or during play put the world where the loaded state is.
   events.on('save:loaded', () => {
     ui.cards.clearToasts();
     restore();
   });
   bindShiftNotices(events, ui.cards);
+  bindTalentPointNotice(events, ui.cards, state, input);
+  if (params.has('fresh') || !save.has() || !save.load()) restore();
   // URL overrides (debug / e2e / sharing a spot)
   function applyStartOverrides(): void {
     const qEra = params.get('era');
