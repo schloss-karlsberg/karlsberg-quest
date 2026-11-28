@@ -409,6 +409,8 @@ class StoryRuntime {
       // so does a chapter's title card while it shows and fades: the opening beat's own timeline
       // waits for it (run / releaseGate), this holds lines of other sources (a quest offer, barks)
       held: (item) =>
+        // Start the arrival voice once the shift has returned movement to the player.
+        (item.beat === 't18' && this.shifting) ||
         (item.priority !== 'now' && (ctx.ui.hud.acting('reveal') || this.overlays.holdsLines)) ||
         (ctx.ui.hud.acting('combat') && item.priority !== 'now' && item.priority !== 'low' && (!!item.lore || item.text.length > COMBAT_LINE_MAX)),
     });

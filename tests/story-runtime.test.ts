@@ -473,6 +473,11 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.era.set('1789');
     Object.assign(game.player.position, arrivalSpot(HOME.spawn.x, HOME.spawn.z));
     tickFor(duration - midpoint);
+    if (!reducedMotion) {
+      // Rendering can lag the story clock. Keep the first arrival line behind the shift.
+      tickFor(0.25);
+      expect(dialogue.shown()).not.toContain('laub.k1.brunnenstube');
+    }
     game.events.emit('shift:done', { from: 'today', to: '1789', reason: 'quelle' });
 
     // Follow the trail down the brook and round the right end of line B at standing sprint speed.
