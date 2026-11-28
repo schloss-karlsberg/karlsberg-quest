@@ -94,8 +94,9 @@ are pending; PRD D-012.
   ready chestnut throw on the same tick as that last press leaves the phone closed.
 - An open viewfinder keeps its lens when F5 changes the view. The avatar holds the phone in third
   person on both rigs. Reduced motion cuts straight to the lens and a static pose.
-- Sound captions expire on browser timers. Toasts count visible wall time in live play, including
-  slow frames. In bullet time the toast clock advances with presentation frames.
+- Sound captions expire on browser timers. Live toasts start timing after a chance to paint and
+  spend up to 250 ms per foreground frame. The clock stops while hidden, paused or held. In
+  bullet time the toast clock advances with presentation frames.
 
 ## Decisions (owner, 2026-11-20)
 

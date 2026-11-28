@@ -41,7 +41,7 @@ Address the phone and HUD findings from the evening playtest on main at 1b1086f7
 - Branch `fix/phone-and-caption-polish`.
 - F-E7. The open phone pose follows view switches on both avatar rigs. Reduced motion places a static pose in third person.
 - F-E6. Keyboard and touch reverse the raise and skip lowering. A ready throw finishing the same lowering still leaves the phone closed.
-- F-E9. Sound captions use browser timers and manual toasts use presentation time. Live toasts now count uncapped wall time while visible, with a regression for slow frames and a long hold.
+- F-E9. Sound captions use browser timers and manual toasts use presentation time. Live toasts count up to 250 ms per foreground frame after a chance to paint, with regressions for slow frames, a first-paint stall, a hidden-tab gap, a game pause and a HUD hold.
 - TASK-005. The 1789 Vestibül regression uses a blocked room to close the reveal and checks that neither lens candidate is accepted.
 - TASK-095. A throw starting on a footprint edge can leave it, and the touch buffer test checks both delivery after cooldown and cancellation on mute.
 - Browser verification is pending for `e2e/photo.spec.ts`.

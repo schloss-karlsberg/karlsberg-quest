@@ -27,6 +27,8 @@ interface QueuedModal {
 
 /** Seconds between one card leaving and the next one coming (the eye needs a beat). */
 export const CARD_GAP = 0.35;
+/** Longest wall-clock interval charged to a toast for one foreground frame (s). */
+const MAX_TOAST_FRAME = 0.25;
 /** A soft hold (a line being spoken, a hunt) keeps cards back this long after it ends. */
 export const SOFT_LINGER = 1.2;
 /**
@@ -255,34 +257,36 @@ export class CardDirector {
     if (this.toast) this.closeToast();
   }
 
-  private tickToast(dt: number, now?: number): void {
+  /** Discard the interval spanning a visibility or pause transition, even between ticks. */
+  resetToastClock(): void {
+    this.toastVisibleAt = undefined;
+  }
+
+  private tickToast(dt: number, now: number | undefined, suspended: boolean): void {
     if (!this.toast) {
       if (this.toasts.length && !this.toastHold?.() && this.claim('toast', this.closeToast)) {
         this.toast = this.toasts.shift()!;
         const text = this.toast.onShow ? this.toast.onShow() : this.toast.text;
         if (text === null) this.closeToast();
-        else {
-          this.toastVisibleAt = now;
-          this.hud.showToast(text);
-        }
+        else this.hud.showToast(text);
       }
       return;
     }
     // Resume an interrupted toast only when it can be seen, leaving the slot free meanwhile.
     if (this.owner !== 'toast') {
-      if (!this.toastHold?.() && this.claim('toast', this.closeToast)) {
-        this.toastVisibleAt = now;
-        this.hud.holdToast(false);
-      }
+      if (!this.toastHold?.() && this.claim('toast', this.closeToast)) this.hud.holdToast(false);
       return;
     }
     const held = this.held || !!this.toastHold?.();
     this.hud.holdToast(held);
+    if (held || suspended) {
+      this.resetToastClock();
+      return;
+    }
     const visibleAt = this.toastVisibleAt;
-    this.toastVisibleAt = held ? undefined : now;
-    if (held) return;
-    // Frame time is capped during rendering stalls. Charge the actual visible interval in live play.
-    this.toast.left -= now === undefined ? dt : Math.max(0, now - (visibleAt ?? now));
+    this.toastVisibleAt = now;
+    // The next foreground tick anchors the clock after the toast has had a chance to paint.
+    this.toast.left -= now === undefined ? dt : Math.min(MAX_TOAST_FRAME, Math.max(0, now - (visibleAt ?? now)));
     if (this.toast.left <= 0) this.closeToast();
   }
 
@@ -311,7 +315,7 @@ export class CardDirector {
   }
 
   /** Per frame, including while paused. Supply a wall-clock timestamp for live toast timing. */
-  tick(dt: number, toastNow?: number): void {
+  tick(dt: number, toastNow?: number, toastSuspended = false): void {
     this.clock += dt;
     for (const [k, v] of this.softs) if (v <= this.clock) this.softs.delete(k);
     if (!this.softRaw) this.softSince = -1;
@@ -320,7 +324,7 @@ export class CardDirector {
     if (this.gap > 0) this.gap = Math.max(0, this.gap - dt);
     if (this.modalHandle?.closed) this.release(this.modalOwner ?? '');
     this.pump();
-    this.tickToast(dt, toastNow);
+    this.tickToast(dt, toastNow, toastSuspended);
   }
 
   private pump(): void {
