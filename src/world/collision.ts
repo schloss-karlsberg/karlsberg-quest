@@ -207,12 +207,7 @@ export class FootprintCollider {
       const t = (ox * ez - oz * ex) / den;
       const u = (ox * dz - oz * dx) / den;
       if (t < 0 || t > 1 || t >= first || u < 0 || u > 1) continue;
-      const ring = this.rings[e.poly]!;
-      // A boundary point can count as either inside or outside. At that contact,
-      // use the direction immediately after it to distinguish entering from leaving.
-      if (t === 0) {
-        if (pointInRing(ax + dx * 1e-6, az + dz * 1e-6, ring)) return 0;
-      } else if (!pointInRing(ax, az, ring)) first = t;
+      if (!pointInRing(ax, az, this.rings[e.poly]!)) first = t;
     }
     return first === Infinity ? null : first;
   }

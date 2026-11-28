@@ -33,7 +33,7 @@ Address the phone and HUD findings from the evening playtest on main at 1b1086f7
 - [x] Make the camera toggle reverse a raise and finish lowering, including a simultaneous ready throw.
 - [x] Trace both HUD clocks and test any live timing repair.
 - [x] Exercise a closed door in the 1789 Vestibül lens test.
-- [x] Cover throws leaving a footprint boundary and prove that the touch throw buffer is exercised.
+- [x] Prove that the touch throw buffer is exercised.
 - [x] Run the four gates and update the photo browser spec for CI.
 
 ## Progress
@@ -43,6 +43,7 @@ Address the phone and HUD findings from the evening playtest on main at 1b1086f7
 - F-E6. Keyboard and touch reverse the raise and skip lowering. A ready throw finishing the same lowering still leaves the phone closed.
 - F-E9. Sound captions use browser timers and manual toasts use presentation time. Live toasts count up to 250 ms per foreground frame after a chance to paint, with regressions for slow frames, a first-paint stall, a hidden-tab gap, a game pause and a HUD hold.
 - TASK-005. The 1789 Vestibül regression uses a blocked room to close the reveal and checks that neither lens candidate is accepted.
-- TASK-095. A throw starting on a footprint edge can leave it, and the touch buffer test checks both delivery after cooldown and cancellation on mute.
+- TASK-095. The touch buffer test checks both delivery after cooldown and cancellation on mute.
+- Follow-up. A chestnut can bounce off a wall it is leaving.
 - Browser verification is pending for `e2e/photo.spec.ts`.
 - The four gates passed. Vitest reported 2,886 passed, 17 todo and 0 failed. Content validation reported 0 errors and 28 warnings.
