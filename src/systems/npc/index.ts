@@ -174,6 +174,9 @@ class NpcRuntime {
       let bz = 0;
       for (const [id, f] of this.figs) {
         if (!this.visible(f)) continue;
+        // A bound placement uses the live person's draw state instead of the fading figure.
+        const body = this.person(id)?.root ?? f.fig.object;
+        if (!body.visible) continue;
         const b = this.spot(id, f);
         // Aiming uses the body itself. In flight its surface meets the edge of the chestnut.
         const pad = q.aim ? 0 : THROW.radius;
@@ -325,6 +328,7 @@ class NpcRuntime {
     const look = lookFor(p.npc, p.mood);
     const fig: NpcFigure = figureLook(p) === 'ghost' ? new GhostFigure(look, this.ctx.era.current) : new SolidFigure(look);
     fig.alpha = 0;
+    fig.object.visible = false;
     this.ctx.scene.add(fig.object);
     this.figs.set(p.npc, { p, fig, yaw: yawRad(p.yaw), nearT: 0, barked: false, kneel: kneels(p) ? 1 : 0 });
     this.rigFor(p.npc, fig);

@@ -321,8 +321,8 @@ class Forage {
       }
       prev = s;
     }
-    // Only a crosshair ray that intersects a body can aim a throw at its height. The
-    // projectile still has to reach it through the same scenery and moving bodies as any throw.
+    // Aim and flight query the same NPC bodies through world:pelt. A crosshair hit on a
+    // drawn watcher can take priority over combat assist, and scenery can still stop the throw.
     const aim: GameEvents['world:pelt'] = {
       aim: true,
       ax: o.x + dir.x * t0, ay: o.y + dir.y * t0, az: o.z + dir.z * t0,

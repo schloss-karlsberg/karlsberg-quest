@@ -2,6 +2,7 @@ import chapter from '../content/story/01-kapitel-1.story.json';
 import { loadPalaceData } from './interiors-fixture';
 import { Group, type Mesh, type MeshBasicMaterial, PerspectiveCamera, type RingGeometry, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { LoadedModel } from '../src/assets/loader';
 import type { GameContext } from '../src/core/context';
 import { EventBus, type GameEvents } from '../src/core/events';
 import { createInitialState, GameStateStore } from '../src/core/state';
@@ -9,12 +10,13 @@ import forage from '../src/systems/forage';
 import { NUT, THROW } from '../src/systems/forage/logic';
 import type { StoryFile } from '../src/systems/story/types';
 import npc from '../src/systems/npc';
+import people from '../src/systems/people';
 import { createProgressionSlice } from '../src/systems/progression/logic';
 import { FootprintCollider } from '../src/world/collision';
 import { inputSurface, PLAYER_DT } from './player-fixture';
 import { stubSetPieceDom } from './set-piece-dom';
 
-vi.mock('../src/systems/npc/ui', () => ({ ConversationView: class { close() {} } }));
+vi.mock('../src/systems/npc/ui', () => ({ ConversationView: class { close() {} tick() {} } }));
 
 function setup(collider = new FootprintCollider([]), trunkZ?: number) {
   const { input } = inputSurface();
@@ -33,10 +35,10 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
   const dock = vi.fn();
   events.on('forage:impact', (hit) => impacts.push(hit));
   const ctx = {
-    events, state, input,
+    events, state, input, params: new URLSearchParams(),
     content: { clues: new Set() },
     player: { position: new Vector3(), yaw: 0, stance: 'stand' },
-    scene: new Scene(), camera: new PerspectiveCamera(),
+    scene: new Scene(), camera: new PerspectiveCamera(), renderer: { domElement: { height: 360 } },
     assets: { peek: () => ({ scene: new Group(), animations: [] }) },
     loop: { requestRender() {} },
     era: { current: '1789' },
@@ -68,6 +70,7 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
 afterEach(() => {
   forage.dispose();
   npc.dispose();
+  people.dispose();
   vi.unstubAllGlobals();
 });
 
@@ -87,10 +90,63 @@ describe('forage projectile collision', () => {
     s.ctx.camera.position.set(0, 1.65, 0);
     s.ctx.camera.lookAt(offset, height, -distance);
     s.ctx.camera.updateMatrixWorld();
+    npc.frame(0.1);
     expect(s.hooks.throw()).toBe(true);
     s.step(120);
     expect(s.impacts).toHaveLength(1);
     expect(s.impacts[0]).toMatchObject(hit ? { on: 'body', npc: 'gardist' } : { on: 'ground' });
+  });
+
+  it('aims past a loading watcher and only blocks a chestnut once its body is drawn', async () => {
+    const s = setup();
+    let resolveModel!: (loaded: LoadedModel) => void;
+    const model = new Promise<LoadedModel>((resolve) => { resolveModel = resolve; });
+    s.ctx.assets.peek = () => null;
+    s.ctx.assets.model = () => model;
+    npc.init(s.ctx);
+    const x = THROW.handRight;
+    s.ctx.camera.position.set(x, 1.2, 0);
+    s.ctx.camera.lookAt(x, 1, -5);
+    s.ctx.camera.updateMatrixWorld();
+    s.events.emit('npc:spawn', { npc: 'gardist', x, z: -4, watch: { fov: 70, range: 14 } });
+    npc.frame(0.1);
+
+    expect.soft(s.hooks.aim().to).toEqual({ x, y: 1, z: -5 });
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect.soft(s.impacts).toEqual([expect.objectContaining({ on: 'ground' })]);
+
+    resolveModel({ scene: new Group(), animations: [] });
+    await model;
+    npc.frame(0.1);
+    expect(s.hooks.aim().to.z).toBeCloseTo(-3.64);
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect(s.impacts[1]).toMatchObject({ on: 'body', npc: 'gardist' });
+  });
+
+  it('uses the live bound body for aim and flight as it is shown and hidden', () => {
+    const s = setup();
+    const x = THROW.handRight;
+    people.init(s.ctx);
+    const person = s.ctx.people!.spawn('extra.1', { x, z: -4, speaker: 'gardist' });
+    npc.init(s.ctx);
+    s.events.emit('npc:spawn', { npc: 'gardist', x: x + 8, z: -4, watch: { fov: 70, range: 14 } });
+    npc.frame(0.1);
+    s.ctx.camera.position.set(x, 1.2, 0);
+    s.ctx.camera.lookAt(x, 1, -5);
+    s.ctx.camera.updateMatrixWorld();
+
+    expect(s.hooks.aim().to.z).toBeCloseTo(-3.64);
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect(s.impacts[0]).toMatchObject({ on: 'body', npc: 'gardist' });
+
+    person.setVisible(false);
+    expect.soft(s.hooks.aim().to).toEqual({ x, y: 1, z: -5 });
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect.soft(s.impacts[1]).toMatchObject({ on: 'ground' });
   });
 
   it('uses a static amber diamond for a watcher and a round ground marker in reduced motion', () => {
@@ -105,6 +161,7 @@ describe('forage projectile collision', () => {
     s.step();
     cam.lookAt(0, 1.2, -10);
     cam.updateMatrixWorld();
+    npc.frame(0.1);
     forage.frame();
     expect(marker.visible).toBe(true);
     expect(marker.geometry.parameters.thetaSegments).toBe(4);
@@ -139,6 +196,7 @@ describe('forage projectile collision', () => {
     s.ctx.camera.position.y += 0.9;
     s.ctx.camera.lookAt(x!, floor + 1, z!);
     s.ctx.camera.updateMatrixWorld();
+    npc.frame(0.1);
     // A nearby combat target in the same direction cannot steal a crosshair hit.
     s.events.on('combat:aim', ({ receipt }) => Object.assign(receipt, {
       found: true, x: x + 2, y: floor + 1, z: z - 2,
@@ -158,6 +216,7 @@ describe('forage projectile collision', () => {
     const s = setup(collider, trunkZ);
     npc.init(s.ctx);
     s.events.emit('npc:spawn', { npc: 'gardist', x: THROW.handRight, z: -0.92, watch: { fov: 70, range: 14 } });
+    npc.frame(0.1);
 
     expect(s.hooks.throw()).toBe(true);
     s.step(1);

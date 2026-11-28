@@ -69,3 +69,8 @@ and make the route builder reproduce the staged spring departure.
   restarts, with its original group and completion marker. Desktop and touch tests cover both.
 - PR review, round 1. A separate chestnut thrown from cover can lure a watcher during the
   witnessed-throw hold if the watcher cannot see the player when it lands.
+- PR review, round 1. Aim and flight both check the drawn body, including the live figure
+  bound to a placement. Loading and hidden watchers leave combat aim and flight clear.
+- PR review gates passed. Vitest reported 253 files, 3,023 passed, 17 todo and 0 failed. Content
+  validation reported 0 errors and 28 warnings. The build transformed 508 modules. Playwright
+  listed five court tests.
