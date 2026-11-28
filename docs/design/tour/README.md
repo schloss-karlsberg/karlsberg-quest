@@ -88,6 +88,15 @@ are pending; PRD D-012.
   after the jump. Chapter 2 has a 30 m fallback for arrivals that missed it. The coat marker
   points to the reachable side behind the second washing line. Liese can lend the coat through her favour.
 
+## Phone and HUD polish (2026-11-28, TASK-103)
+
+- N and the touch camera button reverse the raise and finish an ongoing lowering immediately. A
+  ready chestnut throw on the same tick as that last press leaves the phone closed.
+- An open viewfinder keeps its lens when F5 changes the view. The avatar holds the phone in third
+  person on both rigs. Reduced motion cuts straight to the lens and a static pose.
+- Sound captions expire on browser timers. Toasts count visible wall time in live play, including
+  slow frames. In bullet time the toast clock advances with presentation frames.
+
 ## Decisions (owner, 2026-11-20)
 
 The owner's answers to the open questions, plus the earlier rulings:
