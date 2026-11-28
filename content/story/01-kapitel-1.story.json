@@ -19,7 +19,7 @@
       "when": {
         "all": [
           {
-            "flag": "k1.vorspiel"
+            "flag": "k1.rock.frei"
           },
           {
             "enter": {
@@ -41,7 +41,14 @@
           "do": "say",
           "id": "laub.k1.bleiche",
           "speaker": "laub",
-          "text": "Die Bleiche. Die Wäscherin schaut zum Weg, nicht auf die Leine. Hinten herum, hinter der zweiten Leine, sieht sie Sie nicht. Oder Sie fragen sie. Fragen soll auch eine Methode sein."
+          "text": "An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie."
+        },
+        {
+          "do": "say",
+          "id": "laub.k1.kastanie",
+          "speaker": "laub",
+          "text": "Eine Kastanie neben die Wäscherin. Wenn sie nachsieht, gehen Sie hinter ihr vorbei.",
+          "requiresItem": "item.kastanie"
         }
       ],
       "sameEra": true
@@ -1168,9 +1175,23 @@
               "do": "say",
               "id": "laub.k1.fremde",
               "speaker": "laub",
-              "delay": 0.4,
               "wait": true,
-              "text": "Der Herzog lässt keine Fremden auf den Berg. Hundert Gardisten an den Türen, schreibt man. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat. Unten an der Bleiche hängt Wäsche."
+              "text": "Der Herzog lässt keine Fremden auf den Berg. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat."
+            },
+            {
+              "do": "say",
+              "id": "laub.k1.bleiche",
+              "speaker": "laub",
+              "wait": true,
+              "text": "An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie."
+            },
+            {
+              "do": "say",
+              "id": "laub.k1.kastanie",
+              "speaker": "laub",
+              "wait": true,
+              "text": "Eine Kastanie neben die Wäscherin. Wenn sie nachsieht, gehen Sie hinter ihr vorbei.",
+              "requiresItem": "item.kastanie"
             },
             {
               "do": "flag",
@@ -1220,9 +1241,15 @@
           "do": "flag",
           "set": {
             "k1.vorspiel": true,
-            "npc.owns.clue.k1.papier": true,
-            "k1.rock.frei": true
+            "npc.owns.clue.k1.papier": true
           }
+        },
+        {
+          "do": "flag",
+          "set": {
+            "k1.rock.frei": true
+          },
+          "onResume": false
         },
         {
           "do": "npc",
@@ -1232,7 +1259,12 @@
           "z": -870.3,
           "era": "1789",
           "chapter": "k1",
-          "yaw": 120
+          "yaw": 120,
+          "watch": {
+            "fov": 80,
+            "range": 13,
+            "who": "Liese"
+          }
         },
         {
           "do": "npc",
@@ -1365,11 +1397,47 @@
           ]
         },
         {
+          "id": "k1_0b.liese-ruhig",
+          "when": {
+            "all": [
+              {
+                "not": {
+                  "flag": "k1.rock.frei"
+                }
+              },
+              {
+                "not": {
+                  "flag": "disguise.coat"
+                }
+              },
+              {
+                "leave": {
+                  "x": 1001.5,
+                  "z": -876.5,
+                  "r": 14
+                }
+              }
+            ]
+          },
+          "repeat": true,
+          "do": [
+            {
+              "do": "flag",
+              "set": {
+                "k1.rock.frei": true
+              }
+            }
+          ]
+        },
+        {
           "id": "k1_0b.damals",
           "when": {
             "all": [
               {
                 "era": "1789"
+              },
+              {
+                "flag": "k1.rock.frei"
               },
               {
                 "not": {
@@ -1451,6 +1519,9 @@
                 "stance": "stand"
               },
               {
+                "not": { "flag": "k1.rock.unwatched" }
+              },
+              {
                 "flag": "k1.rock.frei"
               },
               {
@@ -1473,8 +1544,13 @@
             {
               "do": "flag",
               "set": {
-                "k1.rock.frei": null
+                "k1.rock.frei": false
               }
+            },
+            {
+              "do": "objective",
+              "id": "k1.rock.caught",
+              "text": "Liese hat dich gesehen. Erst weg von der Bleiche, dann geduckt oder außen herum hinter die zweite Leine. Oder frag sie"
             },
             {
               "do": "say",
@@ -1485,53 +1561,6 @@
                 "Ich seh Ihn doch. Da vorn zwischen den Leinen hat Er nichts verloren."
               ],
               "repeat": true
-            },
-            {
-              "do": "objective",
-              "id": "k1.rock",
-              "text": "Liese hat dich gesehen. Erst weg von der Bleiche, dann geduckt oder außen herum hinter die zweite Leine. Oder frag sie",
-              "x": 1001.08,
-              "z": -880.9
-            }
-          ]
-        },
-        {
-          "id": "k1_0b.liese-ruhig",
-          "when": {
-            "all": [
-              {
-                "not": {
-                  "flag": "k1.rock.frei"
-                }
-              },
-              {
-                "not": {
-                  "flag": "disguise.coat"
-                }
-              },
-              {
-                "leave": {
-                  "x": 1001.5,
-                  "z": -876.5,
-                  "r": 14
-                }
-              }
-            ]
-          },
-          "repeat": true,
-          "do": [
-            {
-              "do": "flag",
-              "set": {
-                "k1.rock.frei": true
-              }
-            },
-            {
-              "do": "objective",
-              "id": "k1.rock",
-              "text": "Ein Rock, der nicht leuchtet: hinunter zur Bleiche am Bach",
-              "x": 1001.08,
-              "z": -880.9
             }
           ]
         },
@@ -1683,10 +1712,17 @@
         {
           "id": "k1_0b.papier",
           "when": {
-            "talked": {
-              "npc": "hofgaertner",
-              "topic": "papier"
-            }
+            "all": [
+              {
+                "flag": "disguise.coat"
+              },
+              {
+                "talked": {
+                  "npc": "hofgaertner",
+                  "topic": "papier"
+                }
+              }
+            ]
           },
           "do": [
             {

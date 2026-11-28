@@ -170,7 +170,8 @@ export class ObjectiveView {
     const o = this.obj;
     // one "what to do" line: while the quest tracker leads with a main quest, the story's own line
     // (and its compass mark) steps back, unless it tells the way through time (Q)
-    const dup = !!opts.questLed && !!o && !/\bQ\b/.test(o.text);
+    const caughtFallback = o?.id === 'k1.rock.caught' && this.hud.questLead?.story !== o;
+    const dup = !!opts.questLed && !!o && !caughtFallback && !/\bQ\b/.test(o.text);
     this.el.classList.toggle('kqs-dup', dup);
     this.hud.storyTarget = opts.visible && !dup ? o : null;
     let target: number | null = null;

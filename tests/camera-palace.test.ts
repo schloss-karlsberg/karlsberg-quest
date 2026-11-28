@@ -1,6 +1,6 @@
 import { PerspectiveCamera } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CameraRig, type CameraWorld } from '../src/player/camera';
+import { CameraRig, PHOTO_AHEAD, type CameraWorld } from '../src/player/camera';
 import { PlanQuery } from '../src/systems/interiors/collide';
 import { type FullPlan, buildPlan } from '../src/systems/interiors/layout';
 import { loadPalaceData } from './interiors-fixture';
@@ -20,15 +20,16 @@ beforeAll(() => {
 });
 
 /** The camera world the game wires in boot.ts, on the plan alone (walls, spaces, ceilings, floors). */
-function world(feet: () => number): CameraWorld {
+function world(feet: () => number, query = q): CameraWorld {
   return {
-    heightAt: (x, z, y) => q.floorAt(x, z, y ?? feet(), t89(x, z)) ?? t89(x, z),
-    blocked: (x, z, r) => q.hits(x, z, r, feet() + 0.45, feet() + 3.4),
+    heightAt: (x, z, y) => query.floorAt(x, z, y ?? feet(), t89(x, z)) ?? t89(x, z),
+    blocked: (x, z, r) => query.hits(x, z, r, feet() + 0.45, feet() + 3.4),
     ceiling: (x, z, y) => {
-      const ri = q.roomAt(x, z, y);
+      const ri = query.roomAt(x, z, y);
       return ri < 0 ? null : plan.rooms[ri]!.ceiling;
     },
-    space: (x, z, y) => q.spaceAt(x, z, y),
+    space: (x, z, y) => query.spaceAt(x, z, y),
+    doorCeiling: (x, z, y) => query.doorCeilingAt(x, z, y),
   };
 }
 
@@ -41,6 +42,42 @@ describe('camera against the palace plan (round 10)', () => {
     expect(door).toBeTruthy();
     const mid = { x: door.cx + door.nx * (door.depth / 2), z: door.cz + door.nz * (door.depth / 2) };
     expect([-2, ...plan.rooms.filter((r) => r.building === 'KB-B03').map((r) => r.index)]).toContain(q.spaceAt(mid.x, mid.z, door.floor));
+  });
+
+  it.each(['clear', 'wall', 'low lintel', 'closed door'] as const)('checks both phone lens candidates in the 1789 Vestibül reveal (%s)', (condition) => {
+    const vestibule = plan.rooms.find((r) => r.roomId === 'B01.1.eg-vestibuel')!;
+    const door = plan.doors.find((d) => d.kind === 'outer' && d.a === vestibule.index)!;
+    const query = condition === 'low lintel'
+      ? new PlanQuery({ ...plan, doors: plan.doors.map((d) => d === door ? { ...d, top: d.floor + 1.8 } : d) })
+      : condition === 'closed door' ? new PlanQuery(plan) : q;
+    if (condition === 'closed door') query.setRoomBlocked(vestibule.index, true);
+    const w = world(() => door.floor, query);
+    const side = condition === 'wall' ? door.width / 2 - 0.1 : 0;
+    const point = (depth: number) => ({
+      x: door.cx + door.nx * depth + door.tx * side,
+      z: door.cz + door.nz * depth + door.tz * side,
+    });
+    const depth = (door.depth - PHOTO_AHEAD) / 2;
+    const feet = point(depth);
+    const lens = point(depth + PHOTO_AHEAD);
+    for (const { x, z } of [feet, lens]) {
+      expect(w.space!(x, z, door.floor)).toBe(-2);
+      if (condition === 'closed door') expect(w.doorCeiling!(x, z, door.floor)).toBeNull();
+      else expect(w.blocked(x, z, 0.224)).toBe(condition === 'wall');
+    }
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    rig.setPhoto(true);
+    rig.update(cam, {
+      ...feet, y: door.floor, eye: 1.65, yaw: Math.atan2(-door.nx, -door.nz),
+      pitch: 0, dt: 1 / 60, reducedMotion: false, flying: false,
+    }, w);
+
+    expect(rig.photoLensPlaced).toBe(condition === 'clear');
+    if (condition === 'clear') {
+      expect(cam.position.x).toBeCloseTo(lens.x);
+      expect(cam.position.z).toBeCloseTo(lens.z);
+    }
   });
 
   it('F-35: in the Küchenhof by the Nordflügel stairs the lens never ends up inside the wing', () => {

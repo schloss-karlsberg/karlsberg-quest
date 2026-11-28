@@ -209,7 +209,7 @@ const METER_THREAT: Record<string, ThreatKind> = { smoke: 'fire', vergessen: 'ob
 const END_CARD_FLAG = 'story.endcard';
 
 const ECHO_EVENTS = new Set(['echo:start', 'echo:play', 'echo:end']);
-const QUIET_EVENTS = new Set(['player:step', 'dialogue:say', 'hunt:alert', 'lantern:oil', 'fire:progress', 'oblivion:progress']);
+const QUIET_EVENTS = new Set(['player:step', 'dialogue:say', 'hunt:alert', 'lantern:oil', 'fire:progress', 'oblivion:progress', 'court:bleiche-cover']);
 /** Pack lines of these events are never spoken by the trigger runner (assembled elsewhere). */
 const ASSEMBLED_EVENTS = new Set(['epilog:line', 'story:ending']);
 
@@ -343,7 +343,7 @@ class StoryRuntime {
         this.retireScheduled(b.id);
         this.presenter.retireBeat(b.id);
         // the chapter card is up: this opening beat's timeline waits for it (M-11)
-        this.gateBeat = this.gatePending && !o.resume ? b.id : null;
+        this.gateBeat = this.gatePending ? b.id : null;
         this.gatePending = false;
         // the beat's spoken lines: fetch and decode their clips now (never waits)
         this.clips?.preload(sayLineIds(b).map((id) => ({ id })));
@@ -354,10 +354,17 @@ class StoryRuntime {
           // Only the player already in Liese's circle gets the opening grace.
           const inside = !!circle && ctx.era.current === '1789' && Math.hypot(x - circle.x, z - circle.z) <= circle.r;
           ctx.state.mutable.flags['k1.rock.grace'] = inside;
-          // Beat reactions start on the following tick. Set the arrival marker now, with the pickup.
+          // Older saves recorded the warning as k1.rock and removed the free flag.
+          const warning = watch?.do.find((a) => a.do === 'objective');
+          const flags = ctx.state.mutable.flags;
+          const caught = o.resume && !flags['disguise.coat'] &&
+            (flags['k1.rock.frei'] === false || this.slice.objective?.text === warning?.text && !!warning?.text);
+          flags['k1.rock.frei'] = !caught;
+          // Beat reactions start on the following tick. Set the arrival goal now, with the pickup.
           const arrival = b.on?.find((r) => r.id === 'k1_0b.damals');
           const goal = arrival?.do.find((a) => a.do === 'objective');
-          if (arrival && goal && this.holds(arrival.when)) this.exec(goal);
+          if (caught && warning && ctx.era.current === '1789') this.exec(warning);
+          else if (arrival && goal && this.holds(arrival.when)) this.exec(goal);
         }
         ctx.events.emit('story:beat', { chapter: ch, beat: b.id, ...(o.resume ? { resume: true as const } : {}) });
         if (!o.resume) this.pendingAutosave = true;
@@ -402,6 +409,8 @@ class StoryRuntime {
       // so does a chapter's title card while it shows and fades: the opening beat's own timeline
       // waits for it (run / releaseGate), this holds lines of other sources (a quest offer, barks)
       held: (item) =>
+        // Start the arrival voice once the shift has returned movement to the player.
+        (item.beat === 't18' && this.shifting) ||
         (item.priority !== 'now' && (ctx.ui.hud.acting('reveal') || this.overlays.holdsLines)) ||
         (ctx.ui.hud.acting('combat') && item.priority !== 'now' && item.priority !== 'low' && (!!item.lore || item.text.length > COMBAT_LINE_MAX)),
     });
@@ -697,6 +706,13 @@ class StoryRuntime {
     const ctx = this.ctx;
     ctx.events.emit('story:chapter', { id: f.chapter, ...(resume ? { resume: true as const } : {}), ...(replay ? { replay } : {}) });
     if (resume) {
+      const beat = this.engine.beat();
+      if (beat && ((f.chapter === 'tour' && beat.id === 't18') || (f.chapter === 'k1' && beat.id === 'k1_0'))) {
+        // Queued lines count as said in saves. Before the coat beat, replay the entire brief.
+        const brief = new Set(sayLineIds(beat));
+        this.slice.said = this.slice.said.filter((id) => !brief.has(id));
+        if (beat.id === 'k1_0') this.showChapterCard(f);
+      }
       restoreTourDeerPhoto(this.slice, ctx.state.mutable.flags);
       if (ctx.era.current === 'today') {
         for (const a of missingTourChestnuts(f, this.slice, ctx.state.state.systems.progression)) this.exec(a);
@@ -729,11 +745,13 @@ class StoryRuntime {
       const p = ctx.player.position;
       if (Math.hypot(p.x - cp.x, p.z - cp.z) > 30) this.teleport(cp.x, cp.z, cp.yaw);
     }
-    // the chapter card holds the opening beat's timeline and other sources' lines until it has faded (M-11)
-    if (!this.quietCard) {
-      this.overlays.card(f.title_de, f.sub_de, f.placeholder ? t('story.placeholder') : undefined, undefined, true);
-      this.gatePending = true;
-    }
+    if (!this.quietCard) this.showChapterCard(f);
+  }
+
+  /** Hold the opening beat's timeline and other sources' lines until the chapter card has faded. */
+  private showChapterCard(f: StoryFile): void {
+    this.overlays.card(f.title_de, f.sub_de, f.placeholder ? t('story.placeholder') : undefined, undefined, true);
+    this.gatePending = true;
   }
 
   // ------------------------------------------------------------------------------------------
@@ -747,7 +765,7 @@ class StoryRuntime {
   private run(actions: Action[], resume: boolean, scope: RunScope = { beat: this.slice.beat, where: null }, source = ''): void {
     let at = 0;
     // the opening beat's enter list while the chapter card shows: its timeline starts after the card
-    const gate = !resume && this.gateBeat !== null && scope.beat === this.gateBeat && source.endsWith(':enter') && this.overlays.holdsLines;
+    const gate = this.gateBeat !== null && scope.beat === this.gateBeat && source.endsWith(':enter') && this.overlays.holdsLines;
     if (gate) {
       this.gateBeat = null;
       if (this.slice.chapter && scope.beat) this.gatedAt = { chapter: this.slice.chapter, beat: scope.beat };
@@ -777,6 +795,10 @@ class StoryRuntime {
 
   /** The text a say action would speak now, or null if it stays silent (said once, variants used up). */
   private sayText(a: Extract<Action, { do: 'say' }>): string | null {
+    if (a.requiresItem) {
+      const state = this.ctx.state.state;
+      if (!(state.systems.progression?.inventory[a.requiresItem] ?? state.inventory.items.includes(a.requiresItem))) return null;
+    }
     const id = a.id ?? a.line;
     if (a.variants?.length) {
       const n = this.slice.sayCount?.[a.id ?? ''] ?? 0;
@@ -1814,11 +1836,13 @@ class StoryRuntime {
   private env(): StoryEnv {
     const ctx = this.ctx;
     const s = ctx.state.state;
+    const cover = { unseen: false };
+    if (this.slice.beat === 'k1_0b') ctx.events.emit('court:bleiche-cover', cover);
     return {
       era: ctx.era.current,
       x: ctx.player.position.x,
       z: ctx.player.position.z,
-      flags: s.flags,
+      flags: cover.unseen ? { ...s.flags, 'k1.rock.unwatched': true } : s.flags,
       inventory: s.inventory,
       chronik: s.chronik,
       scan: ctx.world.scanMode,
@@ -1867,6 +1891,11 @@ class StoryRuntime {
       else if (a || ctx.state.state.flags['shift.allowed'] === false) ctx.ui.toast(t('story.shift.notHere'), 2200);
       return;
     }
+    // The tour's first crossing still needs 1789 until it hands over to Der Hof.
+    if (this.slice.active && this.slice.chapter === 'tour' && this.slice.beat === 't18') {
+      this.qHold = 0;
+      return;
+    }
     if (ctx.input.isDown('shift')) {
       // bible rule (Laub, prologue): "Es geht nicht, solange Sie jemand ansieht" — no way home
       // while the pack is on you: chasing state from hunt:alert, or alert ≥ 0.8 (mid-catch);
@@ -1912,7 +1941,8 @@ class StoryRuntime {
     if (ctx.input.touchMode && this.presenter.current) {
       const open = '.kqq-to:not(.kqq-done)';
       const goalRow = tracker?.querySelector(`.kqq-tq.kqq-main ${open}`) ?? tracker?.querySelector(`.kqq-tq ${open}`);
-      this.presenter.setGoal(dialogueGoal(this.objectives.line, goalRow?.textContent ?? null));
+      const goal = this.slice.objective?.id === 'k1.rock.caught' ? t('story.objective.bleicheCaught') : this.objectives.line;
+      this.presenter.setGoal(dialogueGoal(goal, goalRow?.textContent ?? null));
     }
     this.layer.classList.toggle('kqs-reduced', ctx.settings.state.reducedMotion);
     this.presenter.el.style.visibility = hudVisible && !this.echoHold && !this.talking ? '' : 'hidden';

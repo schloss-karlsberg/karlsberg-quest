@@ -119,6 +119,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     const was = loopRef?.paused ?? false;
     if (loopRef) loopRef.paused = reasons.size > 0;
     if (loopRef && was !== loopRef.paused) {
+      ui.cards.resetToastClock();
       events.emit('game:pause', { paused: loopRef.paused });
       audio.setPaused(loopRef.paused);
     }
@@ -254,6 +255,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
         trunks: (x, z, r, fn) => world.forest.trunksNear(x, z, r, fn),
         ceiling: (x, z, y) => world.ceilingAt?.(x, z, y) ?? null,
         space: (x, z, y) => world.spaceAt?.(x, z, y) ?? -1,
+        doorCeiling: (x, z, y) => world.doorCeilingAt?.(x, z, y) ?? null,
       },
     },
     input,
@@ -432,6 +434,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
 
   function prepareFrame(frameDt: number, alpha: number): void {
     if (!pause.paused) player.look();
+    systems.beforeCamera(frameDt, ctx);
     player.applyCamera(camera, alpha, frameDt);
     cameraOverride.fn?.(camera);
     const titleActive = reasons.has('title');
@@ -456,7 +459,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     }, 1500);
     // the HUD calm counts real play time (frames), so a fight's linger also ends in ?manual
     if (!pause.paused) ui.hud.tickCalm(frameDt);
-    ui.cards.tick(frameDt);
+    if (loop.resumed) ui.cards.resetToastClock();
+    ui.cards.tick(frameDt, loop.manual ? undefined : performance.now() / 1000, document.hidden || pause.paused);
     // over the shoulder the lens circles the character: the world takes the haze under the trees
     // from where they stand, so a turn on the spot does not change it
     world.frame(camera, frameDt, loop.time + titleTime, player.thirdPerson && cameraOverride.fn === null ? player.renderPos : null);
@@ -701,6 +705,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     }
   });
   document.addEventListener('visibilitychange', () => {
+    ui.cards.resetToastClock();
     if (document.hidden && started) save.flushAutosave('hidden');
     perf.resetClock();
     quality.hold();

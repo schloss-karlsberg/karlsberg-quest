@@ -25,7 +25,7 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
     pack[NUT]! -= count;
     receipt.amount = count;
   });
-  events.on('combat:aim', ({ receipt }) => Object.assign(receipt, { found: true, x: THROW.handRight, y: 1, z: -5 }));
+  const stopCombatAim = events.on('combat:aim', ({ receipt }) => Object.assign(receipt, { found: true, x: THROW.handRight, y: 1, z: -5 }));
   const impacts: GameEvents['forage:impact'][] = [];
   events.on('forage:impact', (hit) => impacts.push(hit));
   const ctx = {
@@ -56,7 +56,7 @@ function setup(collider = new FootprintCollider([]), trunkZ?: number) {
       input.endStep();
     }
   };
-  return { ctx, events, input, impacts, step, hooks: window.kq!.forage! };
+  return { ctx, events, input, impacts, step, stopCombatAim, hooks: window.kq!.forage! };
 }
 
 afterEach(() => {
@@ -67,6 +67,27 @@ afterEach(() => {
 
 describe('forage projectile collision', () => {
   it.each([
+    [5, 0, 1.0, true],
+    [10, 0, 1.3, true],
+    [10, 0.7, 0.3, false],
+    [5, 0.7, 1.3, false],
+    [8, 0, 2.1, false],
+  ] as const)('aims at a watcher %s m away with offset %s m and height %s m (hit: %s)', (distance, offset, height, hit) => {
+    const s = setup();
+    s.stopCombatAim();
+    npc.init(s.ctx);
+    s.events.emit('npc:spawn', { npc: 'gardist', x: 0, z: -distance, watch: { fov: 70, range: 14 } });
+    // Aim down a real camera ray, with the hand to its right as in game.
+    s.ctx.camera.position.set(0, 1.65, 0);
+    s.ctx.camera.lookAt(offset, height, -distance);
+    s.ctx.camera.updateMatrixWorld();
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect(s.impacts).toHaveLength(1);
+    expect(s.impacts[0]).toMatchObject(hit ? { on: 'body', npc: 'gardist' } : { on: 'ground' });
+  });
+
+  it.each([
     { wallZ: -0.46, trunkZ: undefined, on: 'wall', z: -0.46 },
     { wallZ: undefined, trunkZ: -0.83, on: 'wood', z: -0.46 },
     { wallZ: -0.51, trunkZ: undefined, on: 'body', z: -0.49 },
@@ -74,7 +95,7 @@ describe('forage projectile collision', () => {
     const collider = new FootprintCollider(wallZ === undefined ? [] : [[[-1, wallZ], [1, wallZ], [1, wallZ - 1], [-1, wallZ - 1]]]);
     const s = setup(collider, trunkZ);
     npc.init(s.ctx);
-    s.events.emit('npc:spawn', { npc: 'gardist', x: THROW.handRight, z: -0.85, watch: { fov: 70, range: 14 } });
+    s.events.emit('npc:spawn', { npc: 'gardist', x: THROW.handRight, z: -0.92, watch: { fov: 70, range: 14 } });
 
     expect(s.hooks.throw()).toBe(true);
     s.step(1);
@@ -101,7 +122,10 @@ describe('forage throw input', () => {
     expect(s.hooks.state()).toMatchObject({ holding: false, thrown: 0, nuts: 3 });
   });
 
-  it('drops a buffered touch throw even if the owner releases the mute before cooldown ends', () => {
+  it.each([
+    { scenario: 'executes a buffered touch throw when the cooldown ends', muted: false, thrown: 2, nuts: 1 },
+    { scenario: 'drops a buffered touch throw after a brief mute', muted: true, thrown: 1, nuts: 2 },
+  ])('$scenario', ({ muted, thrown, nuts }) => {
     const s = setup();
     const tap = () => {
       s.input.press('throw', true);
@@ -112,12 +136,10 @@ describe('forage throw input', () => {
     s.step(20);
     tap();
     expect(s.hooks.state()).toMatchObject({ thrown: 1, nuts: 2 });
-    s.input.muted.add('throw');
+    if (muted) s.input.muted.add('throw');
     s.step();
     s.input.muted.delete('throw');
     s.step(30);
-    expect(s.hooks.state()).toMatchObject({ thrown: 1, nuts: 2 });
-    tap();
-    expect(s.hooks.state()).toMatchObject({ thrown: 2, nuts: 1 });
+    expect(s.hooks.state()).toMatchObject({ thrown, nuts });
   });
 });

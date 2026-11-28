@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import type { KqHooks } from '../src/debug/hooks';
+import { HOME } from '../src/systems/story/hub/home';
+import { ARRIVAL_PITCH, arrivalSpot } from '../src/systems/quelle/layout';
 import { itemDef } from '../src/rpg/items';
 import { createProgressionSlice, ProgressionCore } from '../src/systems/progression/logic';
 import type { SettingsStore } from '../src/core/save';
@@ -29,21 +31,23 @@ describe('dev start flags', () => {
     expect(kapitelJump(p(''))).toBeNull();
   });
 
-  it('starts Chapter 2 with the tour staff equipped and the page in Ausrüstung', () => {
+  it('starts Chapter 2 from the spring in 1789 with the tour equipment and chestnuts', () => {
     const state = new GameStateStore(createInitialState());
     const progression = state.slice('progression', createProgressionSlice);
     const core = new ProgressionCore(() => progression, {
       emit: vi.fn(), item: itemDef, statOptions: () => ({}), setMembers: () => [], setLevelFlag: vi.fn(),
     });
     const goto = vi.fn();
+    const set = vi.fn();
+    const player = { teleport: vi.fn(), pitch: 0 };
     const hooks = {
-      ctx: { state },
+      ctx: { state, era: { set }, player },
       story: { goto },
       skills: { grant: vi.fn() },
       progression: { grant: (item, count, quiet) => core.grantItem(item, count, { quiet }), level: vi.fn() },
       quests: { ids: () => [] },
     } satisfies {
-      ctx: Pick<KqHooks['ctx'], 'state'>;
+      ctx: Pick<KqHooks['ctx'], 'state'> & { era: Pick<KqHooks['ctx']['era'], 'set'>; player: Pick<KqHooks['ctx']['player'], 'teleport' | 'pitch'> };
       story: Pick<NonNullable<KqHooks['story']>, 'goto'>;
       skills: Pick<NonNullable<KqHooks['skills']>, 'grant'>;
       progression: Pick<NonNullable<KqHooks['progression']>, 'grant' | 'level'>;
@@ -51,10 +55,14 @@ describe('dev start flags', () => {
     };
     startAtChapter(hooks as unknown as KqHooks, kapitelJump(p('kapitel=2'))!);
     expect(goto).toHaveBeenCalledExactlyOnceWith('k1', 'k1_0');
+    const { x, z, yaw } = arrivalSpot(HOME.spawn.x, HOME.spawn.z);
+    expect(set).toHaveBeenCalledExactlyOnceWith('1789');
+    expect(player.teleport).toHaveBeenCalledExactlyOnceWith(x, z, yaw);
+    expect(player.pitch).toBe(ARRIVAL_PITCH);
     expect(state.state.flags['story.compass']).toBe(true);
     expect(state.state.inventory.items).toEqual(['item.bussole']);
     expect(progression.equipped.weapon).toBe('item.stab.esche');
-    expect(progression.inventory).toMatchObject({ 'item.stab.esche': 1, 'item.p.seite': 1, 'item.balsam': 4, 'item.lampenoel': 1 });
+    expect(progression.inventory).toMatchObject({ 'item.stab.esche': 1, 'item.p.seite': 1, 'item.balsam': 4, 'item.lampenoel': 1, 'item.kastanie': 3 });
   });
 
   it('reads ?party=museum|burn|keep only', () => {

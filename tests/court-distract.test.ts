@@ -76,12 +76,12 @@ describe('a noise in earshot', () => {
 
     // a noise at its feet, or a way that is blocked at once: it looks from where it stands
     const atFeet = createDistract();
-    hearNoise(atFeet, POST, { x: POST.x + 1.8, z: POST.z, loud: 1 });
+    expect(hearNoise(atFeet, POST, { x: POST.x + 1.8, z: POST.z, loud: 1 })).toBe('glance');
     const blocked = createDistract();
-    hearNoise(blocked, POST, EAST, { free: () => 0.4 });
+    expect(hearNoise(blocked, POST, EAST, { free: () => 0.4 })).toBe('glance');
     for (const d of [atFeet, blocked]) {
       expect(d.gx).toBe(0);
-      expect(run(d, 'post').phases).toEqual(['look', 'post']);
+      expect(run(d, 'post').phases).toEqual(['post']);
       expect(d.ox).toBe(0);
     }
   });

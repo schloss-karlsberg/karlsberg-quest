@@ -32,6 +32,7 @@ import { CUT, plantCuts } from '../../world/vegetation/cuts';
 import { BRUSH_MAX } from '../../world/vegetation/groundcover';
 import { hash2 } from '../../world/vegetation/scatter';
 import { forageOnly, segmentHitsBody } from '../combat/rules';
+import { deferThrowForPhoto } from '../photo';
 import { iconFor } from '../progression/icons';
 import { cutSound, findSound, landSound, splashSound, swishSound, throwSound } from './audio';
 import { type ForageSlice, NUT, type Nut, THROW, type V3, arcPoints, clampAim, createForageSlice, createNut, deflectNut, mowCircle, normalizeForage, plantKey, rollDrop, solveThrow, stepNut } from './logic';
@@ -197,6 +198,10 @@ class Forage {
       ev.on('equip:change', ({ slot, item }) => {
         if (slot === 'weapon' && item && !this.slice.hints.includes('cut')) this.cutHintPending = true;
       }),
+      ev.on('photo:open', () => {
+        this.holding = false;
+        this.buffered = 0;
+      }),
       ev.on('combat:arc', (a) => this.mow(a.x, a.z, a.yaw, a.reach, a.arcDeg, a.heavy)),
       ev.on('npc:conversation', ({ open }) => (this.talking = open)),
       ev.on('dialogue:active', ({ speaker }) => (this.speaking = speaker !== null)),
@@ -305,6 +310,7 @@ class Forage {
     // character is not the aim)
     const t0 = Math.max(0, (from.x - o.x) * dir.x + (from.y - o.y) * dir.y + (from.z - o.z) * dir.z);
     let hit: V3 | null = null;
+    let rayEnd = t0 + THROW.range + 1;
     let prev = t0;
     for (let s = t0 + 0.5; s <= t0 + 45; s += 0.5) {
       const x = o.x + dir.x * s;
@@ -317,10 +323,26 @@ class Forage {
           if (o.y + dir.y * m <= w.heightAt(o.x + dir.x * m, o.z + dir.z * m)) b = m;
           else a = m;
         }
+        rayEnd = Math.min(rayEnd, b);
         hit = { x: o.x + dir.x * b, y: 0, z: o.z + dir.z * b };
         break;
       }
       prev = s;
+    }
+    // Only a crosshair ray that intersects a body can aim a throw at its height. The
+    // projectile still has to reach it through the same scenery and moving bodies as any throw.
+    const aim: GameEvents['world:pelt'] = {
+      aim: true,
+      ax: o.x + dir.x * t0, ay: o.y + dir.y * t0, az: o.z + dir.z * t0,
+      bx: o.x + dir.x * rayEnd, by: o.y + dir.y * rayEnd, bz: o.z + dir.z * rayEnd,
+      receipt: { hit: false },
+    };
+    ctx.events.emit('world:pelt', aim);
+    if (aim.receipt.hit && aim.receipt.at !== undefined) {
+      const at = t0 + aim.receipt.at * (rayEnd - t0);
+      const target = { x: o.x + dir.x * at, y: o.y + dir.y * at, z: o.z + dir.z * at };
+      const d = Math.hypot(target.x - from.x, target.z - from.z);
+      if (d >= THROW.minRange && d <= THROW.range) return target;
     }
     if (!hit) {
       // into the sky: as far as it goes, along the view
@@ -348,8 +370,12 @@ class Forage {
   }
 
   private throwNow(): boolean {
-    const { ctx } = this;
     if (this.cooldown > 0 || !this.allowed()) return false;
+    return this.commitThrow();
+  }
+
+  private commitThrow(): boolean {
+    const { ctx } = this;
     const receipt = { amount: 0 };
     ctx.events.emit('item:take', { item: NUT, count: 1, reason: 'throw', receipt });
     if (receipt.amount < 1) {
@@ -374,6 +400,13 @@ class Forage {
     return true;
   }
 
+  private throwFromInput(): void {
+    // Eligibility was checked at the forage slot. Only a successful phone open cancels this throw.
+    const input = this.ctx.input;
+    if (input.wasPressed('photo') && deferThrowForPhoto(input, () => this.commitThrow())) return;
+    this.commitThrow();
+  }
+
   private tickThrow(dt: number): void {
     const inp = this.ctx.input;
     this.cooldown = Math.max(0, this.cooldown - dt);
@@ -386,7 +419,7 @@ class Forage {
       if (!inp.isDown('throw')) {
         this.holding = false;
         if (this.cooldown > 0) this.buffered = THROW_BUFFER;
-        else this.throwNow();
+        else this.throwFromInput();
       }
       return;
     }
@@ -396,7 +429,7 @@ class Forage {
     if (!pressed) {
       if (this.buffered > 0 && this.cooldown <= 0) {
         this.buffered = 0;
-        this.throwNow();
+        this.throwFromInput();
       }
       return;
     }
@@ -407,7 +440,7 @@ class Forage {
     // a tap that was already let go throws at once; a hold aims until it is let go
     if (inp.isDown('throw')) this.holding = true;
     else if (this.cooldown > 0) this.buffered = THROW_BUFFER;
-    else this.throwNow();
+    else this.throwFromInput();
   }
 
   // ---- chestnuts in flight --------------------------------------------------------------------

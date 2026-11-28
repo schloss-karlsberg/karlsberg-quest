@@ -1,0 +1,49 @@
+---
+id: TASK-103
+aliases:
+- TASK-103
+title: Polish phone controls and HUD lifetimes
+slug: phone-and-caption-polish
+status: review
+priority: 3
+owner: ''
+projects: []
+customers: []
+tags:
+- bug
+- dev
+- ux
+sprint: ''
+milestone: ''
+depends_on: []
+due_date: ''
+created: 2026-11-28
+updated: 2026-11-28
+---
+
+# Polish phone controls and HUD lifetimes
+
+## Goal
+
+Address the phone and HUD findings from the evening playtest on main at 1b1086f7 and cover the camera and chestnut review cases.
+
+## Acceptance criteria and plan
+
+- [x] Cover both camera directions and both avatar rigs while the phone is open.
+- [x] Make the camera toggle reverse a raise and finish lowering, including a simultaneous ready throw.
+- [x] Trace both HUD clocks and test any live timing repair.
+- [x] Exercise a closed door in the 1789 Vestibül lens test.
+- [x] Prove that the touch throw buffer is exercised.
+- [x] Run the four gates and update the photo browser spec for CI.
+
+## Progress
+
+- Branch `fix/phone-and-caption-polish`.
+- F-E7. The open phone pose follows view switches on both avatar rigs. Reduced motion places a static pose in third person.
+- F-E6. Keyboard and touch reverse the raise and skip lowering. A ready throw finishing the same lowering still leaves the phone closed.
+- F-E9. Sound captions use browser timers and manual toasts use presentation time. Live toasts count up to 250 ms per foreground frame after a chance to paint, with regressions for slow frames, a first-paint stall, a hidden-tab gap, a game pause and a HUD hold.
+- TASK-005. The 1789 Vestibül regression uses a blocked room to close the reveal and checks that neither lens candidate is accepted.
+- TASK-095. The touch buffer test checks both delivery after cooldown and cancellation on mute.
+- Follow-up. A chestnut can bounce off a wall it is leaving.
+- Browser verification is pending for `e2e/photo.spec.ts`.
+- The four gates passed. Vitest reported 2,886 passed, 17 todo and 0 failed. Content validation reported 0 errors and 28 warnings.

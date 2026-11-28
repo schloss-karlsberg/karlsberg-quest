@@ -28,8 +28,9 @@ import type { GameContext } from '../../core/context';
 import { ERA_INFO } from '../../core/era';
 import { defineSystem } from '../../core/systems';
 import { addStrings, t } from '../../i18n';
-import type { Action } from '../../player/input';
+import type { Action, Input } from '../../player/input';
 import { cameraHints } from '../../player/camera';
+import { phonePose, type PhonePose } from '../../player/pose';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { addControlKeys } from '../../ui/menus';
@@ -41,6 +42,7 @@ import { type PhotoMeta, openPhotoStore, requestPersist } from './store';
 import { type AlbumEntry, type PhotoSlice, type PhotoTargetDef, type PhotoView, type PhotoWorld, type PhotoLiveBinding, type ShotResult, type TargetJudgement, type Vec3, PhotoCore, debugDeerBlocker, goodEvents, lensDown, SteadyMeter, emptySlice, normaliseSlice } from './core';
 import { type PhotoTargetData, type PhotoTargetFile, targetFromData } from './data';
 import { DebugDeer, buildBoard } from './demo';
+import { PhoneRaise, type RaisePhase } from './raise';
 import targetsFile from '../../../content/photo/targets.json';
 
 addStrings('de', {
@@ -69,6 +71,7 @@ addStrings('de', {
   'photo.gallery.deleted': 'Foto gelöscht.',
   'photo.gallery.back': 'Alle Fotos',
   'photo.nonet': 'Kein Netz',
+  'photo.toast.clearance': 'Hier ist kein Platz für die Handy-Kamera.',
   'photo.toast.nonet': 'Kein Netz. Das Foto wird nichts.',
   'photo.toast.dialog': 'Nicht während eines Gesprächs.',
   'photo.toast.combat': 'Nicht im Kampf. Erst die Hände frei.',
@@ -121,7 +124,7 @@ export interface PhotoAlbumRow {
 export interface PhotoHooks {
   open(): boolean;
   close(): void;
-  /** Take a picture now (as a click would). Null when the phone is down. */
+  /** Take a picture now (as a click would). Null until the phone lens is ready. */
   shoot(): ShotResult | null;
   album(): PhotoAlbumRow[];
   /** A good shot of that target exists (survives the album cap). */
@@ -129,7 +132,8 @@ export interface PhotoHooks {
   targets(): { id: string; era: string; label_de: string; placeholder: boolean; inWorld: boolean; at: Vec3 | null }[];
   /** Judge one target against the current view without shooting (null if unknown). */
   judge(id: string): TargetJudgement | null;
-  state(): { open: boolean; zoom: number; signal: boolean; steady: number; blocked: string | null; lastShot: ShotResult | null };
+  /** `phase`: the phone coming out / going back (TASK-005); a shot needs 'open'. */
+  state(): { open: boolean; phase: RaisePhase; pose: PhonePose; zoom: number; signal: boolean; steady: number; blocked: string | null; lastShot: ShotResult | null };
   zoom(k: 1 | 2): void;
   /** Photo cards unlocked. */
   cards(): string[];
@@ -236,12 +240,20 @@ type Block = 'dialog' | 'combat' | 'fly' | 'scene' | 'menu';
 
 class Photo {
   isOpen = false;
+  /** The phone coming out of the pocket and going back (TASK-005); `isOpen` flips at the start of either. */
+  private readonly raise = new PhoneRaise();
+  /** The rig is in photo mode (from the start of the opening to the end of the closing). */
+  private lensUp = false;
+  /** The viewfinder is switched on (it fades with the raise's `ui`). */
+  private finderShown = false;
   private zoomK: 1 | 2 = 1;
   private readonly steady = new SteadyMeter();
   private readonly thumbs = new Map<string, string>();
   private white: string | null = null;
   private lastShot: ShotResult | null = null;
   private cooldown = 0;
+  private pendingThrow: (() => void) | null = null;
+  private skippedCloseOnThrow = false;
   private conversation = false;
   private inlineChoice = false;
   private storyDialogue = false;
@@ -270,8 +282,10 @@ class Photo {
     if (e.code === 'KeyG' && !e.repeat) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      this.ctx.input.releaseLock();
-      this.openGallery();
+      if (this.raise.phase === 'open') {
+        this.ctx.input.releaseLock();
+        this.openGallery();
+      }
       return;
     }
     if (e.code !== 'Escape') return;
@@ -306,7 +320,7 @@ class Photo {
     this.flash = h('div.kq-photo-flash', { 'aria-hidden': 'true' });
     this.card = h('div.kq-photo-card.kq-hidden', { 'data-testid': 'photo-card', role: 'status', 'aria-live': 'polite' });
     this.galleryBtn = h('button.kq-photo-gallery-btn', { type: 'button', 'data-testid': 'photo-gallery', onclick: () => this.openGallery() }, t('photo.gallery'));
-    this.zoomBar = h('div.kq-photo-zoom.kq-hidden', [h('span.kq-photo-zoomset', { role: 'group', 'aria-label': t('photo.zoom') }, this.zoomBtns), this.galleryBtn]);
+    this.zoomBar = h('div.kq-photo-zoom.kq-hidden', { inert: true }, [h('span.kq-photo-zoomset', { role: 'group', 'aria-label': t('photo.zoom') }, this.zoomBtns), this.galleryBtn]);
     ctx.ui.root.append(this.el, this.zoomBar, this.flash, this.card);
     this.library = openPhotoStore().then((s) => new PhotoLibrary(s));
     this.gallery = new GalleryView({
@@ -383,6 +397,14 @@ class Photo {
       }),
       ev.on('game:pause', ({ paused }) => paused && this.close(true)),
       ev.on('player:died', () => this.close(true)),
+      // Throw input is available again during lowering. Free the arm before the throw is drawn.
+      ev.on('forage:throw', () => {
+        if (this.lensUp && !this.isOpen) {
+          // A simultaneous photo press already means skip to the end of lowering.
+          this.skippedCloseOnThrow = this.ctx.input.wasPressed('photo');
+          this.close(true);
+        }
+      }),
       ev.on('era:change', () => {
         this.syncSignal();
         this.close(true);
@@ -483,7 +505,11 @@ class Photo {
     return null;
   }
 
-  open(): boolean {
+  /**
+   * Phone up. The player's N / touch button plays the move out of the pocket (TASK-005); `instant`
+   * (the `kq.photo.open()` test hook), reduced motion and first person cut to the lens.
+   */
+  open(instant = false): boolean {
     if (this.isOpen) return true;
     const b = this.blocked();
     if (b) {
@@ -491,13 +517,20 @@ class Photo {
       return false;
     }
     this.isOpen = true;
+    this.pendingThrow = null;
     this.cooldown = 0.25;
     this.steady.reset();
     const pl = this.ctx.player;
-    pl.rig.setPhoto(true);
+    const cut = instant || this.requiresCut();
+    pl.rig.setPhoto(true, !cut);
+    this.lensUp = true;
+    this.raise.open(cut);
+    if (instant) this.raise.snapOpen(true);
     this.setZoom(1);
     for (const a of MUTED) this.ctx.input.muted.add(a);
     showViewfinder(true, document.documentElement, this.el, this.zoomBar);
+    this.finderShown = true;
+    this.applyRaise();
     // level, skill and reward cards wait while the phone is up: not in the viewfinder (M-18)
     this.ctx.ui.cards.hold('photo', true);
     this.syncSignal();
@@ -506,15 +539,64 @@ class Photo {
     return true;
   }
 
-  /** Phone down. `forced` (anything but the player's own N / Esc / right click): the lens snaps to 1×. */
+  /**
+   * Phone down. The player's own N / Esc / right click plays the move back into the pocket;
+   * `forced` (a fight, a cut scene, death, an era change, a menu, …) snaps everything shut in this
+   * call, also in the middle of a move: the lens back at the shoulder at 1×, no phone in hand.
+   */
   close(forced = false): void {
-    if (!this.isOpen) return;
+    if (!this.isOpen) {
+      if (forced && this.lensUp) this.finishClose(true);
+      return;
+    }
     this.isOpen = false;
-    lensDown(this.ctx.player.rig, this.ctx.camera, forced);
+    this.ctx.player.rig.photoInput = false;
     for (const a of MUTED) this.ctx.input.muted.delete(a);
-    showViewfinder(false, document.documentElement, this.el, this.zoomBar);
     this.ctx.ui.cards.hold('photo', false);
+    if (forced) this.finishClose(true);
+    else {
+      // the HUD is back at once (listeners of photo:close read it), the viewfinder fades out over it;
+      // the zoom eases back meanwhile, then the camera glides out
+      document.documentElement.toggleAttribute('data-kq-photo', false);
+      this.ctx.player.rig.setFovScale(1);
+      this.raise.close();
+      this.applyRaise();
+    }
     this.ctx.events.emit('photo:close', {});
+  }
+
+  /** The phone is in the pocket: photo mode off, viewfinder away, nothing in hand. */
+  private finishClose(forced: boolean): void {
+    this.raise.snapShut();
+    // a forced close restores the boom from scratch; after the glide out it is already running
+    if (this.lensUp) lensDown(this.ctx.player.rig, this.ctx.camera, forced, !forced);
+    this.lensUp = false;
+    this.applyRaise();
+  }
+
+  /** Hand the raise's look to the camera, the avatar and the viewfinder. */
+  private applyRaise(): void {
+    const r = this.raise;
+    const o = r.out;
+    this.ctx.player.rig.setPhotoBlend(o.lens);
+    this.applyPhonePose(o);
+    // the viewfinder fades in at the end of the opening and out at the start of the closing
+    const op = r.moving ? String(o.ui) : '';
+    this.el.style.opacity = op;
+    this.zoomBar.style.opacity = op;
+    this.zoomBar.inert = r.phase !== 'open';
+    if (this.finderShown && !this.isOpen && (o.ui <= 0 || r.phase === 'closed')) {
+      showViewfinder(false, document.documentElement, this.el, this.zoomBar);
+      this.finderShown = false;
+    }
+    if (!this.isOpen && this.lensUp && r.phase === 'closed') this.finishClose(false);
+  }
+
+  /** Camera cuts skip the glide. The hand still holds the phone in third person. */
+  private applyPhonePose({ raise, inHand }: PhonePose): void {
+    const third = this.ctx.player.cameraMode === 'third';
+    phonePose.raise = third ? raise : 0;
+    phonePose.inHand = third && inHand;
   }
 
   setZoom(k: 1 | 2): void {
@@ -530,31 +612,88 @@ class Photo {
     if (carrier) carrier.textContent = off ? t('photo.nonet') : '';
   }
 
+  private requiresCut(): boolean {
+    const pl = this.ctx.player;
+    return pl.reducedMotion || pl.cameraMode === 'first';
+  }
+
+  private resolveCut(): void {
+    if (!this.raise.moving || this.raise.cut || !this.requiresCut()) return;
+    if (!this.isOpen) this.finishClose(true);
+    else {
+      this.raise.snapOpen(true);
+      this.applyRaise();
+    }
+  }
+
+  private closeIfBlocked(): boolean {
+    if (!this.lensUp) return false;
+    const blocker = this.blocked();
+    if (!blocker) return false;
+    if (this.isOpen && blocker !== 'menu') this.ctx.ui.toast(t(`photo.toast.${blocker}`));
+    this.close(true);
+    return true;
+  }
+
+  deferThrow(input: Input, commit: () => void): boolean {
+    if (input !== this.ctx.input || this.isOpen || this.raise.moving) return false;
+    this.pendingThrow = commit;
+    return true;
+  }
+
+  resolveThrow(): void {
+    const commit = this.pendingThrow;
+    this.pendingThrow = null;
+    commit?.();
+  }
+
   update(dt: number): void {
     const inp = this.ctx.input;
+    const skippedClose = this.skippedCloseOnThrow;
+    this.skippedCloseOnThrow = false;
     this.cooldown = Math.max(0, this.cooldown - dt);
     const pl = this.ctx.player;
     core.tick(dt, this.ctx.era.current, pl.position);
-    if (inp.wasPressed('photo')) {
-      if (this.isOpen) this.close();
+    if (this.closeIfBlocked()) return;
+    if (!skippedClose && inp.wasPressed('photo')) {
+      // N reverses a raise and finishes a lowering, all the way back to the pocket.
+      if (this.raise.phase === 'closing') this.finishClose(false);
+      else if (this.isOpen) this.close();
       else this.open();
       return;
     }
+    this.resolveCut();
     if (!this.isOpen) return;
-    const b = this.blocked();
-    if (b) {
-      if (b !== 'menu') this.ctx.ui.toast(t(`photo.toast.${b}`));
-      this.close(true);
-      return;
-    }
     if (inp.wasPressed('bannlicht', true) || inp.wasPressed('pause', true)) {
       this.close();
       return;
     }
-    if (inp.wasPressed('attack', true) || inp.wasPressed('interact', true)) this.shoot();
+    if (inp.wasPressed('attack', true) || inp.wasPressed('interact', true)) {
+      // the shutter while the phone comes up: camera mode now (the next press takes the picture)
+      if (this.raise.phase === 'opening') {
+        this.raise.skip();
+        this.applyRaise();
+      } else this.shoot();
+    }
+  }
+
+  beforeCamera(dt: number): void {
+    if (this.closeIfBlocked()) return;
+    this.resolveCut();
+    if (this.raise.moving) {
+      this.raise.tick(dt);
+      this.applyRaise();
+    } else if (this.isOpen) {
+      // An already placed lens stays put on a view switch, but the avatar's pose changes.
+      this.applyPhonePose(this.raise.out);
+    }
   }
 
   frame(dt: number): void {
+    if (this.isOpen && this.raise.phase === 'open' && !this.ctx.player.rig.photoLensPlaced) {
+      this.close(true);
+      this.ctx.ui.toast(t('photo.toast.clearance'));
+    }
     const now = performance.now() / 1000;
     const cam = this.ctx.camera;
     if (this.isOpen) {
@@ -586,7 +725,8 @@ class Photo {
   }
 
   shoot(): ShotResult | null {
-    if (!this.isOpen || this.cooldown > 0) return null;
+    // no picture from half way up: the lens is not at the phone yet
+    if (!this.isOpen || this.cooldown > 0 || this.raise.phase !== 'open' || !this.ctx.player.rig.photoLensPlaced) return null;
     this.cooldown = 0.6;
     const ctx = this.ctx;
     const r = core.judge(ctx.era.current, this.view(), this.world);
@@ -716,8 +856,13 @@ class Photo {
 
   hooks(): PhotoHooks {
     return {
-      open: () => this.open(),
-      close: () => this.close(),
+      open: () => this.open(true),
+      // the test hook puts the phone away at once (as `open` brings it up at once)
+      close: () => {
+        this.close();
+        this.raise.skip();
+        this.applyRaise();
+      },
       shoot: () => {
         this.cooldown = 0;
         return this.shoot();
@@ -733,7 +878,7 @@ class Photo {
         const r = core.judge(this.ctx.era.current, this.view(), this.world);
         return r.details.find((d) => d.id === id) ?? null;
       },
-      state: () => ({ open: this.isOpen, zoom: this.zoomK, signal: this.ctx.era.current === 'today', steady: this.steady.speed(performance.now() / 1000), blocked: this.blocked(), lastShot: this.lastShot }),
+      state: () => ({ open: this.isOpen, phase: this.raise.phase, pose: { ...phonePose }, zoom: this.zoomK, signal: this.ctx.era.current === 'today', steady: this.steady.speed(performance.now() / 1000), blocked: this.blocked(), lastShot: this.lastShot }),
       zoom: (k) => this.setZoom(k),
       cards: () => [...slice().cards],
       gallery: {
@@ -767,6 +912,11 @@ class Photo {
 let photo: Photo | null = null;
 let hooks: PhotoHooks | null = null;
 
+/** A ready throw competing with an opening press waits for photo's fixed-step update. */
+export function deferThrowForPhoto(input: Input, commit: () => void): boolean {
+  return photo?.deferThrow(input, commit) ?? false;
+}
+
 export default defineSystem({
   id: 'photo',
   init(ctx) {
@@ -778,7 +928,14 @@ export default defineSystem({
   },
   update(dt) {
     if (hooks && window.kq && window.kq.photo !== hooks) window.kq.photo = hooks;
-    photo?.update(dt);
+    try {
+      photo?.update(dt);
+    } finally {
+      photo?.resolveThrow();
+    }
+  },
+  beforeCamera(dt) {
+    photo?.beforeCamera(dt);
   },
   frame(dt) {
     photo?.frame(dt);

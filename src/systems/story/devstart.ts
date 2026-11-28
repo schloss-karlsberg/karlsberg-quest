@@ -5,6 +5,9 @@
  * want the tour at all.
  */
 import type { KqHooks } from '../../debug/hooks';
+import { NUT } from '../forage/logic';
+import { ARRIVAL_PITCH, arrivalSpot } from '../quelle/layout';
+import { HOME } from './hub/home';
 import { PARTY_VARIANTS, type PartyVariant } from '../party/types';
 
 /** `?kapitel=N`: resolve the displayed chapter number to a K1–K4 index, or null. */
@@ -40,8 +43,17 @@ export function startAtChapter(k: Pick<KqHooks, 'ctx' | 'story' | 'skills' | 'pr
     k.progression.grant('item.p.seite', 1, true);
     k.progression.grant('item.balsam', 4, true);
     k.progression.grant('item.lampenoel', 1, true);
+    k.progression.grant(NUT, 3, true);
   }
   const earlier = new RegExp(`^q\\.(p|${Array.from({ length: n - 1 }, (_, i) => `k${i + 1}`).join('|')})\\.`);
   for (const id of k.quests.ids()) if (earlier.test(id) && k.quests.state().quests[id]?.state !== 'done') k.quests.reset(id);
   k.story.goto(`k${n}`, `k${n}_0`);
+  if (n === 1) {
+    // Pause → Kapitel has its own replay checkpoint. The URL shortcut starts after the first shift.
+    const { era, player } = k.ctx;
+    const { x, z, yaw } = arrivalSpot(HOME.spawn.x, HOME.spawn.z);
+    era.set('1789');
+    player.pitch = ARRIVAL_PITCH;
+    player.teleport(x, z, yaw);
+  }
 }

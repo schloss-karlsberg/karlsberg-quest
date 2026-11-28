@@ -27,6 +27,8 @@ interface QueuedModal {
 
 /** Seconds between one card leaving and the next one coming (the eye needs a beat). */
 export const CARD_GAP = 0.35;
+/** Longest wall-clock interval charged to a toast for one foreground frame (s). */
+const MAX_TOAST_FRAME = 0.25;
 /** A soft hold (a line being spoken, a hunt) keeps cards back this long after it ends. */
 export const SOFT_LINGER = 1.2;
 /**
@@ -74,6 +76,7 @@ export class CardDirector {
   private owner: string | null = null;
   private dismissOwner: (() => void) | null = null;
   private toast: Toast | null = null;
+  private toastVisibleAt: number | undefined;
   private readonly toasts: Toast[] = [];
   /** The modal page open now (it goes in front of a slide-in card). */
   private modalOwner: string | null = null;
@@ -212,7 +215,10 @@ export class CardDirector {
     if (this.gap > 0 || this.held || this.queue.length > 0) return false;
     const replacesToast = this.owner === 'toast' && (token === 'skill' || token === 'level' || token === 'reward');
     if (this.owner !== null && !replacesToast) return false;
-    if (replacesToast) this.hud.holdToast(true);
+    if (replacesToast) {
+      this.toastVisibleAt = undefined;
+      this.hud.holdToast(true);
+    }
     this.owner = token;
     this.dismissOwner = dismiss ?? null;
     return true;
@@ -241,16 +247,29 @@ export class CardDirector {
 
   private readonly closeToast = () => {
     this.toast = null;
+    this.toastVisibleAt = undefined;
     this.hud.closeToast();
     this.release('toast');
   };
+
+  /** Remove a queued or visible toast when its instruction no longer applies. */
+  discardToast(text: string): void {
+    const queued = this.toasts.findIndex((toast) => toast.text === text);
+    if (queued >= 0) this.toasts.splice(queued, 1);
+    if (this.toast?.text === text) this.closeToast();
+  }
 
   clearToasts(): void {
     this.toasts.length = 0;
     if (this.toast) this.closeToast();
   }
 
-  private tickToast(dt: number): void {
+  /** Discard the interval spanning a visibility or pause transition, even between ticks. */
+  resetToastClock(): void {
+    this.toastVisibleAt = undefined;
+  }
+
+  private tickToast(dt: number, now: number | undefined, suspended: boolean): void {
     if (!this.toast) {
       if (this.toasts.length && !this.toastHold?.() && this.claim('toast', this.closeToast)) {
         this.toast = this.toasts.shift()!;
@@ -267,8 +286,14 @@ export class CardDirector {
     }
     const held = this.held || !!this.toastHold?.();
     this.hud.holdToast(held);
-    if (held) return;
-    this.toast.left -= dt;
+    if (held || suspended) {
+      this.resetToastClock();
+      return;
+    }
+    const visibleAt = this.toastVisibleAt;
+    this.toastVisibleAt = now;
+    // The next foreground tick anchors the clock after the toast has had a chance to paint.
+    this.toast.left -= now === undefined ? dt : Math.min(MAX_TOAST_FRAME, Math.max(0, now - (visibleAt ?? now)));
     if (this.toast.left <= 0) this.closeToast();
   }
 
@@ -296,8 +321,8 @@ export class CardDirector {
     return this.queue.length;
   }
 
-  /** Per frame (real seconds; also while paused, so a queued card follows a closed one). */
-  tick(dt: number): void {
+  /** Per frame, including while paused. Supply a wall-clock timestamp for live toast timing. */
+  tick(dt: number, toastNow?: number, toastSuspended = false): void {
     this.clock += dt;
     for (const [k, v] of this.softs) if (v <= this.clock) this.softs.delete(k);
     if (!this.softRaw) this.softSince = -1;
@@ -306,7 +331,7 @@ export class CardDirector {
     if (this.gap > 0) this.gap = Math.max(0, this.gap - dt);
     if (this.modalHandle?.closed) this.release(this.modalOwner ?? '');
     this.pump();
-    this.tickToast(dt);
+    this.tickToast(dt, toastNow, toastSuspended);
   }
 
   private pump(): void {

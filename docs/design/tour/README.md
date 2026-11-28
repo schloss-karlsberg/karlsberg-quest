@@ -53,16 +53,16 @@ are pending; PRD D-012.
 
 - **Chapter numbers.** The tour is chapter 1, „Der Hof“ is chapter 2, and the remaining chapters
   are numbered 3–5. The testing aid `?kapitel=2…5` follows those numbers.
-- **One touch.** The touch ends `t17`. Laub opens the `t18` arrival with the Bleiche brief, followed
-  by `player.q.wo`, `laub.t.1789` and `laub.t.seite`. The player can move as soon as the shift is
-  done. The tracker switches to „Laub zuhören“ and keeps it through the chapter card and arrival
-  dialogue.
+- **One touch.** The touch ends `t17`. Movement returns when the shift finishes. During `t18`,
+  Laub introduces the summer of 1789, explains why a coat and papers are needed, then gives the
+  Bleiche directions. The directions finish in about 40 seconds from the touch. The tracker shows
+  „Laub zuhören“ through the dialogue and chapter card.
 - **„Der Hof“ continues where the visitor stands** (`continues` in the story file). Its first beat
-  `k1_0` sets up the chapter under the card, then Laub explains what the player needs for the court.
-  `k1_0b` opens the coat quest, the marker and Bussole bearing, the „Rock nehmen“ prompt and
-  Liese’s watch together. Anyone already inside her watch circle has two seconds of game time to
-  crouch or move out before she can spot them. Chosen from Pause → Kapitel, the chapter starts at
-  the spring in the present, where Q leads into the summer.
+  `k1_0` sets up the chapter under the card and supplies the same brief for a direct start.
+  `k1_0b` opens the coat quest, marker, Bussole bearing, „Rock nehmen“ and Liese’s watch together.
+  Anyone already inside her watch circle has two seconds to crouch or move out. Pause → Kapitel
+  starts a replay at the spring in the present, where Q leads into the summer. The `?kapitel=2` testing aid
+  starts at the 1789 arrival spot with the staff, Bussole page and three chestnuts.
 - **Arrival spot:** the spring itself, the invented Brunnenstube (cx.42), about 310 m from the
   palace gate. Positions come from the shared home constant (`src/systems/story/hub/home.ts`).
 - **Arrival view:** during the shift the visitor takes six steps from the water and turns to the
@@ -84,9 +84,24 @@ are pending; PRD D-012.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
 - At the trough, the tour hands over the Bussole when the visitor approaches after the pause or presses E during „Untersuchen“.
 - The glass clink at the 1789 spring is captioned on its first sound and at least 30 seconds apart thereafter.
-- The full goal is visible as soon as it changes. Laub gives the Bleiche brief as the first line
-  after the jump. Chapter 2 has a 30 m fallback for arrivals that missed it. The coat marker
-  points to the reachable side behind the second washing line. Liese can lend the coat through her favour.
+- The full goal is visible as soon as it changes. Chapter 2 has a 30 m fallback for arrivals that
+  missed the Bleiche brief. The coat marker points behind the second line. Liese can lend the coat
+  through her favour.
+- At the Bleiche, Liese turns toward a caught visitor, with an eye overhead and retreat instructions
+  in the tracker until the visitor leaves the green. A chestnut can draw her away for a sneak, and
+  Laub mentions this when the visitor has one.
+- The lantern and oil gauge stay off before the gate on the daytime visit. At the deer stop,
+  the sprint tip clears while the active goal asks the visitor to crouch.
+
+## Phone and HUD polish (2026-11-28, TASK-103)
+
+- N and the touch camera button reverse the raise and finish an ongoing lowering immediately. A
+  ready chestnut throw on the same tick as that last press leaves the phone closed.
+- An open viewfinder keeps its lens when F5 changes the view. The avatar holds the phone in third
+  person on both rigs. Reduced motion cuts straight to the lens and a static pose.
+- Sound captions expire on browser timers. Live toasts start timing after a chance to paint and
+  spend up to 250 ms per foreground frame. The clock stops while hidden, paused or held. In
+  bullet time the toast clock advances with presentation frames.
 
 ## Decisions (owner, 2026-11-20)
 

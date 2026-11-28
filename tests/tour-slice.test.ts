@@ -269,7 +269,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.sent.some((s) => s.kind === 'card')).toBe(false);
     const arrival = h.sent.length;
     for (let i = 0; i < 80 && h.beat() === 't18'; i++) h.tick();
-    expect(h.said).toEqual(expect.arrayContaining(['player.q.wo', 'laub.t.1789', 'laub.t.seite']));
+    expect(h.said).toEqual(expect.arrayContaining(['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche']));
     expect(h.sent.slice(arrival).some(({ a }) => a.do === 'fade' && a.to === 1)).toBe(false);
     expect(h.era()).toBe('1789');
     expect(h.flags['combat.disabled']).toBeUndefined();
@@ -484,7 +484,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.sent.map(({ a }) => a)).toMatchObject([
       { do: 'npc', op: 'hold', group: 'fuehrung' },
       { do: 'prompt', action: 'crouch', touch: 'Langsam heranpirschen' },
-      { do: 'objective', id: 'tour', x: 698, z: -773 },
+      { do: 'objective', id: 'tour.reh', x: 698, z: -773 },
     ]);
     expect(h.said).toEqual([]);
   });

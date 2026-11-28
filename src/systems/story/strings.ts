@@ -21,6 +21,7 @@ addStrings('de', {
 
   // objectives
   'story.objective': 'Ziel',
+  'story.objective.bleicheCaught': 'Liese hat dich gesehen. Verlass die Bleiche.',
 
   // caught
   'story.caught.pack': 'Die Meute hat dich gestellt.',

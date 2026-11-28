@@ -102,6 +102,87 @@ describe('CardDirector', () => {
 });
 
 describe('HUD toast slot', () => {
+  it('discards a hidden-tab gap even when no frame ran between hide and show', () => {
+    const { d, toast } = rig();
+    d.enqueueToast('Read this', 2000);
+    d.tick(0.25, 0);
+    d.tick(0.25, 0.25);
+    for (let frame = 2; frame <= 8; frame++) d.tick(0.25, frame / 4);
+
+    d.resetToastClock(); // visibilitychange: hidden
+    d.resetToastClock(); // visibilitychange: visible, ten seconds later
+    d.tick(0.25, 12);
+    expect(toast()).toBe('Read this');
+    d.tick(0.25, 12.25);
+    expect(toast()).toBeNull();
+  });
+
+  it('spends nothing on a stall immediately after inserting a toast', () => {
+    const { d, toast } = rig();
+    d.enqueueToast('Read this', 2000);
+    d.tick(0.25, 0);
+    d.tick(0.25, 10);
+    for (let frame = 1; frame <= 7; frame++) d.tick(0.25, 10 + frame / 4);
+    expect(toast()).toBe('Read this');
+    d.tick(0.25, 12);
+    expect(toast()).toBeNull();
+  });
+
+  it('caps a foreground stall after the first paint at 250 ms', () => {
+    const { d, toast } = rig();
+    d.enqueueToast('Read this', 500);
+    d.tick(0.25, 0);
+    d.tick(0.25, 0.25);
+    d.tick(0.25, 10);
+    expect(toast()).toBe('Read this');
+    d.tick(0.25, 10.25);
+    expect(toast()).toBeNull();
+  });
+
+  it('uses live elapsed time through normal slow frames', () => {
+    const { d, toast } = rig();
+    d.enqueueToast('Read this', 2000);
+    d.tick(1 / 64, 0);
+    d.tick(1 / 64, 1 / 64);
+    for (let frame = 1; frame <= 15; frame++) d.tick(1 / 16, 1 / 64 + frame / 8);
+    expect(toast()).toBe('Read this');
+    d.tick(1 / 16, 1 / 64 + 2);
+    expect(toast()).toBeNull();
+  });
+
+  it('freezes an active toast during a pause without a modal', () => {
+    const { d, toast } = rig();
+    d.enqueueToast('Read this', 500);
+    d.tick(0.25, 0);
+    d.tick(0.25, 0.25);
+    d.tick(0.25, 0.5);
+    d.resetToastClock(); // game paused
+    d.tick(0.25, 1, true);
+    d.tick(0.25, 2, true);
+    expect(toast()).toBe('Read this');
+    d.resetToastClock(); // game resumed
+    d.tick(0.25, 10);
+    expect(toast()).toBe('Read this');
+    d.tick(0.25, 10.25);
+    expect(toast()).toBeNull();
+  });
+
+  it('reanchors the live clock after a HUD action hold', () => {
+    const { d, hud, toast } = rig();
+    d.enqueueToast('Read this', 500);
+    d.tick(0.25, 0);
+    d.tick(0.25, 0.25);
+    d.tick(0.25, 0.5);
+    hud.inAction = true;
+    d.tick(0.25, 1);
+    expect(toast()).toBeNull();
+    hud.inAction = false;
+    d.tick(0.25, 10);
+    expect(toast()).toBe('Read this');
+    d.tick(0.25, 10.25);
+    expect(toast()).toBeNull();
+  });
+
   it('drops interrupted and queued notices and clue requests when replacing the game', () => {
     const { d, toast, hud, card } = rig();
     const opened: string[] = [];

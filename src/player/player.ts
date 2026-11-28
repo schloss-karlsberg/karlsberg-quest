@@ -2,7 +2,7 @@ import { type PerspectiveCamera, Vector3 } from 'three';
 import type { EventBus } from '../core/events';
 import type { PlayerState } from '../core/state';
 import { PLAYER_RADIUS } from '../world/crowd';
-import { CameraRig, type CameraMode, type CameraWorld, PITCH_MAX_3P, PITCH_MIN_3P, PITCH_REST_3P } from './camera';
+import { CameraRig, type CameraMode, type CameraWorld, type RigInput, PITCH_MAX_3P, PITCH_MIN_3P, PITCH_REST_3P } from './camera';
 import type { Input } from './input';
 import { KEY_TURN_RATE, type KeyTurnRates, stepKeyTurn } from './keyTurn';
 import { STANCES, type Stance } from './stance';
@@ -87,6 +87,7 @@ export class Player {
   /** Third-person action camera (or the first-person eye). */
   readonly rig = new CameraRig();
   private camWorld: CameraWorld;
+  private readonly rigInput: RigInput = { x: 0, y: 0, z: 0, eye: 0, yaw: 0, pitch: 0, dt: 0, reducedMotion: false, flying: false };
   readonly stats: PlayerStats = { noise: 0, visibility: 1, speed: 0, lanternLit: false, noiseBoost: 0, onSlopeLimit: false };
   /** Freeze movement (cut-scenes, menus). Mouse look still works unless `lookLocked`. */
   frozen = false;
@@ -130,6 +131,7 @@ export class Player {
       trunks: w.camera?.trunks,
       ceiling: w.camera?.ceiling,
       space: w.camera?.space,
+      doorCeiling: w.camera?.doorCeiling,
     };
   }
 
@@ -452,7 +454,17 @@ export class Player {
     const y = this.prev.y + (this.position.y - this.prev.y) * alpha;
     const z = this.prev.z + (this.position.z - this.prev.z) * alpha;
     this.renderPos.set(x, y, z);
-    const third = this.rig.update(camera, { x, y, z, eye: this.eye, yaw: this.yaw, pitch: this.pitch, dt: frameDt, reducedMotion: this.reducedMotion, flying: this.flying }, this.camWorld);
+    const o = this.rigInput;
+    o.x = x;
+    o.y = y;
+    o.z = z;
+    o.eye = this.eye;
+    o.yaw = this.yaw;
+    o.pitch = this.pitch;
+    o.dt = frameDt;
+    o.reducedMotion = this.reducedMotion;
+    o.flying = this.flying;
+    const third = this.rig.update(camera, o, this.camWorld);
     if (!third) {
       // first person: the walking bob
       const bobAmp = this.reducedMotion || this.flying ? 0 : this.stance === 'stand' ? 0.035 : 0.015;

@@ -789,6 +789,7 @@ function installWorldHooks(ctx: GameContext): void {
     if (!cur || !rt || rt.mode === 'today') return -1;
     return cur.query.spaceAt(x, z, y);
   };
+  w.doorCeilingAt = (x, z, y) => walkPlan()?.query.doorCeilingAt(x, z, y) ?? null;
   w.roomAnchor = (id) => {
     const cur = current();
     const ri = findRoom(id);
@@ -1132,6 +1133,7 @@ export default defineSystem({
     ctx.world.groundOverride = null;
     ctx.world.ceilingAt = null;
     ctx.world.spaceAt = null;
+    ctx.world.doorCeilingAt = null;
     ctx.world.surfaceOverride = null;
     ctx.world.roomAnchor = null;
     ctx.world.entranceFor = null;
