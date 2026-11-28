@@ -47,6 +47,28 @@ describe('camera rig: photo mode hook', () => {
     expect(cam.position.z).toBeCloseTo(0);
   });
 
+  it.each([false, true])('checks the lens destination from a doorway (obstruction %s)', (obstruction) => {
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    const world: CameraWorld = {
+      ...flat,
+      space: (_x, z) => z < -0.2 ? 0 : z > 0.2 ? -1 : -2,
+      ceiling: (_x, z) => z < -0.2 ? 3 : null,
+      blocked: (_x, z, radius) => obstruction && Math.abs(z + 0.16) < radius,
+    };
+    rig.update(cam, input(), world, noHints());
+    const shoulder = cam.position.clone();
+    rig.setPhoto(true, true);
+    rig.setPhotoBlend(0.5);
+    rig.update(cam, input(), world, noHints());
+    expect(cam.position.distanceTo(shoulder)).toBeLessThan(1e-6);
+
+    rig.setPhotoBlend(1);
+    rig.update(cam, input(), world, noHints());
+    expect(rig.photoLensPlaced).toBe(!obstruction);
+    if (!obstruction) expect(cam.position.z).toBeCloseTo(-PHOTO_AHEAD);
+  });
+
   it.each([
     { name: 'a low ceiling', world: { ...flat, ceiling: () => 1.5 } },
     { name: 'a floor too close to the ceiling', world: { ...flat, heightAt: () => 1.5, ceiling: () => 1.95 } },

@@ -387,7 +387,9 @@ export class CameraRig {
       const z = o.z + dz * ahead;
       const floor = world.heightAt(x, z, o.y);
       const y = Math.max(eye, floor + CLEAR);
-      if (!this.photoClear(world, x, y, z, o.y, space, floor)) continue;
+      // A doorway reveal shares the wall-mass marker. Check the destination's space there.
+      const lensSpace = space === -2 ? world.space?.(x, z, o.y) ?? -1 : space;
+      if (!this.photoClear(world, x, y, z, o.y, lensSpace, floor)) continue;
       out.set(x, y, z);
       return true;
     }
