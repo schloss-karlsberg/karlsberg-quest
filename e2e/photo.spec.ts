@@ -29,7 +29,10 @@ async function bootManual(page: Page): Promise<void> {
 
 /** N / the touch button: wait until the phone is up (camera mode), as a shot needs. */
 async function phoneUp(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate(() => window.kq!.photo!.state().phase)).toBe('open');
+  await expect.poll(() => page.evaluate(() => {
+    const k = window.kq!;
+    return k.photo!.state().phase === 'open' && k.ctx.player.rig.photoLensPlaced;
+  })).toBe(true);
 }
 
 /** `?manual`: n fixed ticks, one 1/60 s frame each (the phone's move runs on frame time). */
@@ -132,6 +135,7 @@ test.describe('photo mode', () => {
       await window.kq!.screenshotReady();
     });
     expect(await page.evaluate(() => window.kq!.photo!.open())).toBe(true);
+    await phoneUp(page);
     await expect(page.getByTestId('photo-nonet')).toBeVisible();
     await expect(page.getByTestId('photo-nonet')).toHaveText('Kein Netz');
     await page.waitForTimeout(400);

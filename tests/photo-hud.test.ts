@@ -32,9 +32,9 @@ class TestElement extends EventTarget {
 }
 
 /** `player`: extra player fields (thirdPerson, reducedMotion, …); `pressed`: the actions pressed this tick. */
-function phoneHarness(player: Record<string, unknown> = {}) {
+function phoneHarness(player: Record<string, unknown> = {}, era: 'today' | '1789' = 'today') {
   const root = new TestElement();
-  const win = Object.assign(new EventTarget(), { kq: {} as { photo: PhotoHooks }, setTimeout: vi.fn() });
+  const win = Object.assign(new EventTarget(), { kq: {} as { photo: PhotoHooks }, setTimeout: vi.fn(), clearTimeout: vi.fn() });
   vi.stubGlobal('window', win);
   vi.stubGlobal('document', {
     body: new TestElement(),
@@ -48,17 +48,19 @@ function phoneHarness(player: Record<string, unknown> = {}) {
   const rig = new CameraRig();
   const pressed = new Set<string>();
   const modals = { count: 0 } as ModalManager;
+  const camera = new PerspectiveCamera();
+  const world = { heightAt: () => 0, blocked: () => false, forest: { trunksNear: vi.fn() } };
   photoSystem.init({
     events,
-    era: { current: 'today' },
+    era: { current: era },
     player: { rig, position: { x: 0, y: 0, z: 0 }, ...player },
     input: { enabled: true, muted: new Set(), wasPressed: (a: string) => pressed.has(a) },
     pause: { paused: false },
     ui: { root: new TestElement(), modals, cards: { hold: vi.fn() }, toast: vi.fn() },
-    world: { heightAt: () => 0 },
+    world,
     state: { subscribe: vi.fn(), state: { meta: { playSeconds: 0 } }, slice: (_id: string, make: () => unknown) => make() },
     scene: new Scene(),
-    camera: new PerspectiveCamera(),
+    camera,
   } as unknown as GameContext);
   /** One game tick with these actions pressed. */
   const tick = (...actions: string[]) => {
@@ -68,7 +70,11 @@ function phoneHarness(player: Record<string, unknown> = {}) {
   };
   /** Frames of wall-clock time. */
   const frames = (seconds: number) => {
-    for (let t = 0; t < seconds - 1e-9; t += 1 / 60) photoSystem.frame!(1 / 60);
+    for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
+      photoSystem.beforeCamera!(1 / 60);
+      rig.update(camera, { x: 0, y: 0, z: 0, eye: 1.7, yaw: 0, pitch: 0, dt: 1 / 60, reducedMotion: false, flying: false }, world);
+      photoSystem.frame!(1 / 60);
+    }
   };
   return { photo: win.kq.photo, events, rig, root, modals, tick, frames };
 }
@@ -258,6 +264,38 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     b.tick('attack');
     expect(b.rig.photoGlide).toBe(1);
     expect(b.photo.state().lastShot).toBeNull();
+  });
+
+  it('does not judge a skipped raise until the rig has placed the phone lens', () => {
+    const { photo, rig, tick, frames, events } = phoneHarness(walking, '1789');
+    const shot = vi.fn();
+    events.on('photo:shot', shot);
+    tick('photo');
+    frames(0.1);
+    tick('attack');
+    expect(photo.state().phase).toBe('open');
+    for (let i = 0; i < 20; i++) tick();
+    tick('attack');
+    expect(shot).not.toHaveBeenCalled();
+    expect(photo.state().lastShot).toBeNull();
+    frames(1 / 60);
+    expect(rig.photoLensPlaced).toBe(true);
+    tick('attack');
+    expect(shot).toHaveBeenCalledOnce();
+    expect(photo.state().lastShot?.signal).toBe(false);
+  });
+
+  it('places the lens on the first frame that the natural glide reaches it', () => {
+    const { photo, rig, tick, frames } = phoneHarness(walking);
+    tick('photo');
+    for (let i = 0; i < Math.ceil(OPEN_S * 60) + 2; i++) {
+      frames(1 / 60);
+      if (rig.photoGlide === 1) {
+        expect(rig.photoLensPlaced).toBe(true);
+        return;
+      }
+    }
+    expect.fail('the raise did not complete');
   });
 
   it('N in camera mode plays it backwards; the phone is gone and photo mode off at the end', () => {

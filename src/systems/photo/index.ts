@@ -628,11 +628,14 @@ class Photo {
     }
   }
 
-  frame(dt: number): void {
+  beforeCamera(dt: number): void {
     if (this.raise.moving) {
       this.raise.tick(dt);
       this.applyRaise();
     }
+  }
+
+  frame(dt: number): void {
     const now = performance.now() / 1000;
     const cam = this.ctx.camera;
     if (this.isOpen) {
@@ -665,7 +668,7 @@ class Photo {
 
   shoot(): ShotResult | null {
     // no picture from half way up: the lens is not at the phone yet
-    if (!this.isOpen || this.cooldown > 0 || this.raise.phase !== 'open') return null;
+    if (!this.isOpen || this.cooldown > 0 || this.raise.phase !== 'open' || !this.ctx.player.rig.photoLensPlaced) return null;
     this.cooldown = 0.6;
     const ctx = this.ctx;
     const r = core.judge(ctx.era.current, this.view(), this.world);
@@ -863,6 +866,9 @@ export default defineSystem({
   update(dt) {
     if (hooks && window.kq && window.kq.photo !== hooks) window.kq.photo = hooks;
     photo?.update(dt);
+  },
+  beforeCamera(dt) {
+    photo?.beforeCamera(dt);
   },
   frame(dt) {
     photo?.frame(dt);

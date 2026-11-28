@@ -280,6 +280,7 @@ export class CameraRig {
   private goodInit = false;
   /** Photo mode (src/systems/photo): the lens at the phone, the character hidden. */
   private photo = false;
+  private lensPlaced = false;
   /** How far the camera has glided into the phone's lens (1 = there; TASK-005). */
   private photoBlend = 1;
   /** Wanted and current field-of-view narrowing (1 = the settings' fov, 2 = the phone's 2×). */
@@ -295,6 +296,7 @@ export class CameraRig {
    * camera glides in from it (on) or has just glided out onto it (off).
    */
   setPhoto(on: boolean, glide = false): void {
+    this.lensPlaced = false;
     if (on === this.photo) return;
     this.photo = on;
     if (!glide) this.pivotInit = false;
@@ -303,10 +305,15 @@ export class CameraRig {
   /** How far (0..1, eased by the caller) the third-person camera has glided into the phone's lens. */
   setPhotoBlend(k: number): void {
     this.photoBlend = Number.isFinite(k) ? Math.max(0, Math.min(1, k)) : 1;
+    if (this.photoBlend < 1) this.lensPlaced = false;
   }
 
   get photoGlide(): number {
     return this.photoBlend;
+  }
+
+  get photoLensPlaced(): boolean {
+    return this.lensPlaced;
   }
 
   get photoMode(): boolean {
@@ -388,6 +395,7 @@ export class CameraRig {
       return;
     }
     camera.position.copy(_lens);
+    this.lensPlaced = true;
     camera.rotation.set(o.pitch, o.yaw, 0, 'YXZ');
     this.distance = 0;
     this.pivotInit = false;
@@ -496,6 +504,7 @@ export class CameraRig {
     const dt = safeDt(o.dt);
     const third = this.mode === 'third' && !o.flying;
     this.thirdPerson = third;
+    this.lensPlaced = false;
     if (!Number.isFinite(this.zoom)) this.zoom = 3.6;
     // a broken input (NaN feet or look): hold the last good camera rather than pass it on (F-15)
     if (!Number.isFinite(o.x + o.y + o.z + o.yaw + o.pitch + o.eye)) {

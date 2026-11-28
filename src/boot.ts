@@ -432,6 +432,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
 
   function prepareFrame(frameDt: number, alpha: number): void {
     if (!pause.paused) player.look();
+    systems.beforeCamera(frameDt, ctx);
     player.applyCamera(camera, alpha, frameDt);
     cameraOverride.fn?.(camera);
     const titleActive = reasons.has('title');
