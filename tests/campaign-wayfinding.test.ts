@@ -1,3 +1,4 @@
+import { Group } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import k1 from '../content/quests/01-kapitel-1.quests.json';
 import k2 from '../content/quests/02-kapitel-2.quests.json';
@@ -73,6 +74,16 @@ function grounds(era: Era, gateOpen: boolean) {
     w.collider.setSolids(set.id, builder.build(set.id).solids);
   }
   interiors.frame(0, g.ctx);
+  if (mode === 'intact') {
+    // Warm the palace interiors so the follower also meets their streamed furniture colliders.
+    Object.assign(g.ctx, { assets: { model: async () => ({ scene: new Group(), animations: [] }) } });
+    const original = g.player.position.clone();
+    for (const [x, z] of [[1221, -1140], [1200, -1185], [1245, -960], [1300, -1220]] as const) {
+      g.player.position.set(x, w.heightfield.heightAt(x, z), z);
+      g.hooks.build();
+    }
+    g.player.position.copy(original);
+  }
   return w;
 }
 

@@ -39,7 +39,8 @@ updated: 2026-11-29
 - Branch `fix/night-route-marker` from integration train 6.
 - The 60 Hz follower reaches Hanne from the Registratur, the carriage passage and the courtyard stairs.
   It also follows the west approach to the Ehrenhof and takes both directions between the
-  Registratur and the Küchenhof. The Nordflügel camera test covers normal and reduced motion.
+  Registratur and the Küchenhof. The marked quest legs also pass with streamed interior
+  furniture colliders loaded. The Nordflügel camera test covers normal and reduced motion.
 - Review PR #168: https://github.com/schloss-karlsberg/karlsberg-quest/pull/168
 - Ready turn-ins open on the hand-in card, and the extended indoor approach gives nearby
   documents priority until the turn-in is ready. The NPC and campaign specs use E directly.
