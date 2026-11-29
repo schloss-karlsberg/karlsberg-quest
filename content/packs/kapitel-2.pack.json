@@ -1633,13 +1633,24 @@
     {
       "id": "laub.k2.lauf",
       "speaker": "laub",
-      "text_de": "Gut, dann laufen Sie. Aber richtig. Bis zur Mauer der Orangerie, da kommen sie nicht hinauf.",
+      "text_de": "Jetzt laufen Sie. Erst hinter die Hecke. Wenn die Hunde abziehen, weiter zur Orangerie.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k2",
         "beat": "2.2-lauf"
       },
       "once": true
+    },
+    {
+      "id": "laub.k2.patrouille-gestellt",
+      "speaker": "laub",
+      "text_de": "Die Hunde haben Sie gestellt. Folgen Sie der Nadel zum Parkzaun. Dort geht es zurück in die Nacht.",
+      "trigger": {
+        "event": "story:beat",
+        "chapter": "k2",
+        "beat": "2.2-gestellt"
+      },
+      "once": false
     },
     {
       "id": "laub.k2.gitter",

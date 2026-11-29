@@ -622,6 +622,7 @@
       "id": "k4_9",
       "title_de": "Die Meute treibt",
       "enter": [
+        { "do": "objective", "text": null },
         { "do": "look", "time": "night" },
         { "do": "anchor", "to": null },
         { "do": "flag", "set": { "chronik.noLoss": true, "k4.frass": false, "barks.quiet": true } },

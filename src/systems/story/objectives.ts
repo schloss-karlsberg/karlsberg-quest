@@ -158,51 +158,49 @@ export class ObjectiveView {
 
   /** The objective line as the HUD shows it (text and distance), or null while it is hidden or steps back. */
   get line(): string | null {
-    if (!this.obj || this.el.style.display === 'none' || this.el.classList.contains('kqs-dup')) return null;
+    if (!this.el.classList.contains('kqs-show') || this.el.style.display === 'none' || this.el.classList.contains('kqs-dup')) return null;
     return `${this.textEl.textContent ?? ''}${this.distEl.textContent ?? ''}`;
   }
 
   /** Per frame. heading = view heading (deg, clockwise from north). */
-  frame(dt: number, px: number, pz: number, heading: number, opts: { compass: boolean; visible: boolean; reducedMotion: boolean; shiftLabel?: string; questLed?: boolean; questTarget?: { x: number; z: number } | null }): void {
+  frame(dt: number, px: number, pz: number, heading: number, opts: { compass: boolean; visible: boolean; reducedMotion: boolean; shiftLabel?: string }): void {
     this.el.style.display = opts.visible ? '' : 'none';
     const cueing = this.cueLeft > 0;
     if (cueing) this.cueLeft -= dt;
     else if (this.bussole.classList.contains('kqs-open') || this.bussole.classList.contains('kqs-jolt')) this.bussole.classList.remove('kqs-open', 'kqs-jolt');
     this.bussole.classList.toggle('kqs-show', (opts.compass || cueing) && opts.visible);
     const o = this.obj;
-    if (opts.shiftLabel && opts.shiftLabel !== this.shiftLabel) {
-      this.shiftLabel = opts.shiftLabel;
-      if (o) this.textEl.textContent = objectiveInputText(o.text, opts.shiftLabel);
-    }
-    // one "what to do" line: while the quest tracker leads with a main quest, the story's own line
-    // (and its compass mark) steps back, unless it tells the way through time (Q)
-    const caughtFallback = o?.id === 'k1.rock.caught' && this.hud.questLead?.story !== o;
-    const dup = !!opts.questLed && !!o && !caughtFallback && !/\bQ\b/.test(o.text);
+    const lead = this.hud.questLead;
+    this.shiftLabel = opts.shiftLabel ?? this.shiftLabel;
+    const label = lead?.shift || (o && lead?.story === o) ? lead.label : o?.text;
+    const text = label ? objectiveInputText(label, this.shiftLabel) : '';
+    if (this.textEl.textContent !== text) this.textEl.textContent = text;
+    const caughtFallback = o?.id === 'k1.rock.caught' && lead?.story !== o;
+    const dup = !!lead?.tracker && !caughtFallback;
+    this.el.classList.toggle('kqs-show', !!label);
     this.el.classList.toggle('kqs-dup', dup);
-    this.hud.storyTarget = opts.visible && !dup ? o : null;
+    this.hud.storyTarget = opts.visible && !lead ? o : null;
     let target: number | null = null;
-    if (opts.questLed && opts.questTarget && (dup || !o)) {
-      // the story line stepped back for the quest tracker: the needle follows the tracked goal
-      this.hud.setMarker('objective', null);
-      this.distEl.textContent = '';
-      target = angleDiff(bearingDeg(px, pz, opts.questTarget.x, opts.questTarget.z), heading);
-    } else if (o && o.x !== undefined && o.z !== undefined) {
-      const lead = this.hud.questLead?.story === o ? this.hud.questLead : null;
-      // Door routes can draw the marker in the doorway while navigation leads to the steps.
-      const x = lead?.target?.x ?? o.x;
-      const z = lead?.target?.z ?? o.z;
+    const point = lead ? lead.target : o;
+    if (point && point.x !== undefined && point.z !== undefined) {
+      const { x, z } = point;
       const b = bearingDeg(px, pz, x, z);
       const d = Math.hypot(x - px, z - pz);
-      this.hud.setMarker('objective', dup || lead ? null : b, '#e9c46a', { kind: 'obj' });
+      this.hud.setMarker('objective', lead ? null : b, '#e9c46a', { kind: 'obj' });
       const waymark = lead?.movingGroup ? this.hud.waymark.target : null;
-      if (waymark) {
+      if (dup || caughtFallback) {
+        this.distEl.textContent = '';
+      } else if (waymark) {
         // The tour's moving lead can be close. Use the world marker's range and rounding.
         this.distEl.textContent = d <= waymark.r * 0.7 ? '' : ` · ${waymarkDistance(d)}`;
       } else {
-        this.distEl.textContent = (lead && !lead.target) || d < 8 ? '' : ` · ${d < 1000 ? `${Math.round(d / 5) * 5} m` : waymarkDistance(d)}`;
+        this.distEl.textContent = d < 8 ? '' : ` · ${waymarkDistance(d)}`;
       }
-      target = lead && !lead.target ? null : angleDiff(b, heading);
-    } else this.distEl.textContent = '';
+      target = angleDiff(b, heading);
+    } else {
+      this.hud.setMarker('objective', null);
+      this.distEl.textContent = '';
+    }
     if (!opts.compass && !cueing) return;
     // a cue's place leads the needle while it lasts
     if (cueing && this.cueGoal) target = angleDiff(bearingDeg(px, pz, this.cueGoal.x, this.cueGoal.z), heading);

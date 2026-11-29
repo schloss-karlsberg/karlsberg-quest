@@ -251,13 +251,13 @@ describe('tour compass', () => {
     view.set(goal);
     const group = { x: 3, z: 4, y: 0, r: 3, kind: 'zone', main: true, label: goal.text } as const;
     hud.waymark.set(group);
-    hud.questLead = { target: group, story: goal, movingGroup: true };
+    hud.questLead = { target: group, story: goal, label: goal.text, tracker: false, shift: false, movingGroup: true };
     view.frame(1 / 60, 0, 0, 0, { compass: false, visible: true, reducedMotion: false });
     expect(view.line).toBe('Der Gruppe folgen · 5 m');
 
     const closer = { ...group, x: 0, z: 1 };
     hud.waymark.set(closer);
-    hud.questLead = { target: closer, story: goal, movingGroup: true };
+    hud.questLead = { target: closer, story: goal, label: goal.text, tracker: false, shift: false, movingGroup: true };
     view.frame(1 / 60, 0, 0, 0, { compass: false, visible: true, reducedMotion: false });
     expect(view.line).toBe('Der Gruppe folgen');
   });
@@ -270,21 +270,21 @@ describe('tour compass', () => {
     const goal = { id: 'registratur', text: 'In die Registratur', x: 0, z: -20 };
     const view = new ObjectiveView(root as unknown as HTMLElement, hud);
     view.set(goal);
-    hud.questLead = { target: { x: 13.4, z: 0 }, story: goal };
+    hud.questLead = { target: { x: 13.4, z: 0 }, story: goal, label: goal.text, tracker: false, shift: false };
     hud.waymark.set({ x: 13.4, y: 2, z: 0, r: 0, kind: 'zone', main: true, label: goal.text });
 
     view.frame(1 / 60, 0, 0, 0, { compass: true, visible: true, reducedMotion: true });
 
     expect(needle.attributes.get('transform')).toBe('rotate(90.00 50 50)');
-    expect(view.line).toBe('In die Registratur · 15 m');
+    expect(view.line).toBe('In die Registratur · 13 m');
     expect(hud.objectiveTarget).toEqual({ x: 13.4, z: 0 });
 
     const markers = vi.spyOn(hud, 'setMarker');
-    hud.questLead = { target: null, story: goal };
+    hud.questLead = { target: null, story: goal, label: goal.text, tracker: false, shift: false };
     view.frame(1 / 60, 0, 0, 0, { compass: true, visible: true, reducedMotion: true });
     expect(hud.objectiveTarget).toBeNull();
     expect(view.line).toBe('In die Registratur');
-    expect(markers).toHaveBeenLastCalledWith('objective', null, '#e9c46a', { kind: 'obj' });
+    expect(markers).toHaveBeenLastCalledWith('objective', null);
   });
 
   it('lifts the waymark of an animal objective clear of the animal; other marks stay (TASK-080)', () => {

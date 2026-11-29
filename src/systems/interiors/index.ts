@@ -844,7 +844,7 @@ function installWorldHooks(ctx: GameContext): void {
     const plan = cur.plan;
     // the goal's room: the one whose outline holds it (lowest storey); −1 = out of doors
     let goal = room ? findRoom(room) : -1;
-    if (goal < 0) {
+    if (goal < 0 && room !== null) {
       for (const r of plan.rooms) if (pointInPoly(x, z, r.poly) && (goal < 0 || r.storey < plan.rooms[goal]!.storey)) goal = r.index;
     }
     let from = cur.query.roomAt(fx, fz, fy);

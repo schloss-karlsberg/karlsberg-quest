@@ -25,6 +25,7 @@ addStrings('de', {
 
   // caught
   'story.caught.pack': 'Die Meute hat dich gestellt.',
+  'story.caught.frost': 'Die Hunde haben dich gestellt.',
   'story.caught.fire': 'Das Feuer hat dich zurückgeworfen.',
   'story.caught.oblivion': 'Der Berg hat dich beinahe vergessen.',
   'story.caught.combat': 'Der Nebel hat dich niedergeworfen.',

@@ -46,6 +46,7 @@ import { addPausePage } from '../../ui/pause-pages';
 import { actionLabel } from '../../ui/actionLabel';
 import { SOFT_LINE } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
+import { anchorInRange, isReturnHold, shiftAnchor } from './shiftAnchor';
 import type { WalkRequest } from '../walk/types';
 import type { AnimalAction } from '../animals/types';
 import type { CinematicPlay } from '../cinematic/types';
@@ -281,6 +282,7 @@ class StoryRuntime {
   private rejoin: { t: number; x: number; z: number; yaw: number } | null = null;
   /** The pack is chasing the player (hunt:alert): holding Q does not bring you home (bible: "nicht, solange Sie jemand ansieht"). */
   private packChasing = false;
+  private frostCatchPending = false;
   private blockedToastAt = -99;
   /** An fx transition is running (between shift:begin and shift:done). */
   private shifting = false;
@@ -503,10 +505,16 @@ class StoryRuntime {
       if (this.started && !ctx.pause.reasons.has('title') && this.slice.active) this.resume();
     });
     ctx.events.on('player:caught', ({ by, soft, family, boss }) => {
+      if (this.caughtBusy) return;
       const p = this.ctx.player.position;
       this.caughtAt = { x: p.x, z: p.z, by, boss: boss === true };
       const key = family ? `story.caught.combat.${family}` : '';
-      this.caught(by, { soft: soft === true, ...(key && hasString(key) ? { text: t(key) } : {}), ...(by === 'combat' ? { sub: t('story.caught.sub.combat') } : {}) });
+      const frost = by === 'pack' && this.slice.beat === 'k2_2';
+      this.caught(by, {
+        soft: soft === true,
+        text: frost ? t('story.caught.frost') : key && hasString(key) ? t(key) : undefined,
+        sub: by === 'combat' ? t('story.caught.sub.combat') : undefined,
+      });
     });
     // an echo shows its own date in the era label (playtest round 3: "Heute · 2025" over 1840)
     ctx.events.on('echo:start', ({ id }) => {
@@ -515,6 +523,7 @@ class StoryRuntime {
     });
     ctx.events.on('echo:end', () => ctx.ui.hud.setEraLabel(t(ERA_INFO[ctx.era.current].labelKey)));
     ctx.events.on('era:change', ({ to }) => {
+      this.frostCatchPending = false;
       this.leaveEraVisit();
       this.slice.room = null;
       this.dropShiftObjective(to);
@@ -556,6 +565,9 @@ class StoryRuntime {
     ctx.events.on('chronik:fill', ({ caseId, entryId }) => this.mirrorReading(caseId, entryId));
     ctx.events.on('npc:conversation', ({ open }) => (this.talking = open));
     ctx.events.on('hunt:alert', ({ state }) => (this.packChasing = state === 'chasing'));
+    ctx.events.on('hunt:catch-start', ({ mode }) => {
+      if (mode === 'patrol' && this.slice.beat === 'k2_2') this.frostCatchPending = true;
+    });
     ctx.events.on('hunt:end', () => (this.packChasing = false));
     // wrapped meters mirror their feature's value
     ctx.events.on('lantern:oil', ({ oil }) => this.mirrorMeter('oil', 1 - oil));
@@ -1659,6 +1671,7 @@ class StoryRuntime {
    */
   caught(by: ThreatKind, opts: { text?: string; sub?: string; soft?: boolean } = {}): void {
     if (this.caughtBusy) return;
+    this.frostCatchPending = false;
     this.caughtBusy = true;
     this.ctx.ui.hud.busy('caught', true);
     const ctx = this.ctx;
@@ -1681,6 +1694,7 @@ class StoryRuntime {
 
   /** A load or new game under the curtain: drop the pending wake (teleport, meter reset, shift home, wake lines). */
   private cancelCaught(): void {
+    this.frostCatchPending = false;
     this.wakeLines = [];
     this.caughtAt = null;
     this.caughtCombat = false;
@@ -1704,9 +1718,9 @@ class StoryRuntime {
     // … unless the way back into the past starts somewhere else: then wake at that anchor, so the
     // player does not walk half the map back (playtest: K3 garden, K4 Ehrenhof, K2 after anchor B)
     let wake = this.wakePlace();
-    const anchor = this.anchorFromFlags();
+    const anchor = shiftAnchor(ctx.state.state.flags)?.point;
     let atAnchor = false;
-    if (anchor && !anchor.anywhere && (!wake || Math.hypot(wake.x - anchor.x, wake.z - anchor.z) > 150)) {
+    if (anchor && (!wake || Math.hypot(wake.x - anchor.x, wake.z - anchor.z) > 150)) {
       wake = { x: anchor.x + 3, z: anchor.z + 3, yaw: wake?.yaw ?? 0, text: t('story.caught.wakeAnchor') };
       atAnchor = true;
     }
@@ -1717,6 +1731,7 @@ class StoryRuntime {
     // walk (playtest round 4: death was a free fast travel to the Karlslust 1300 m on, and the K4
     // stockpile woke you 270 m away at the Westblick). Bosses and the story's threats keep their wake.
     const at = this.caughtAt;
+    const frostCatch = this.slice.beat === 'k2_2' && at?.by === 'pack';
     this.caughtAt = null;
     if (at && at.by === 'combat' && !at.boss) {
       const near = nearestSurveyed(this.ctx.state.state.systems.travel, at.x, at.z);
@@ -1752,6 +1767,10 @@ class StoryRuntime {
     const lines = this.wakeLines;
     this.wakeLines = [];
     for (const l of lines) ctx.events.emit('dialogue:say', l);
+    const frostLine = frostCatch && ctx.content.dialogue.get('laub.k2.patrouille-gestellt');
+    if (frostLine) ctx.events.emit('dialogue:say', {
+      speaker: frostLine.speaker, id: frostLine.id, text: frostLine.text_de, priority: 'now',
+    });
   }
 
   /**
@@ -1762,7 +1781,7 @@ class StoryRuntime {
   private dropShiftObjective(to: Era): void {
     const o = this.slice.objective;
     if (!o?.text || !/\bQ\b/.test(o.text)) return;
-    const home = /Heute|Quelle|Gegenwart/.test(o.text);
+    const home = isReturnHold(o.text);
     if ((to === 'today') !== home) return;
     this.slice.objective = null;
     this.objectives.set(null);
@@ -1819,6 +1838,8 @@ class StoryRuntime {
       // under the curtain the story stands still (as the paused game did before)
       if (this.caughtBusy) return;
     }
+    // Reaching the hedge on the same tick as a bite cannot clear a catch already in progress.
+    if (this.frostCatchPending) return;
     if ((this.gated.length || this.gatedAt) && !this.overlays.holdsLines) this.releaseGate();
     if (this.queue.length) for (const d of takeDueActions(this.queue, this.time)) if (d.gen === this.gen) d.fn();
     // fx did not answer the shift request → switch directly
@@ -1930,19 +1951,6 @@ class StoryRuntime {
   }
 
   /**
-   * The shift anchor lives in the state flags (persisted; the same protocol fx documents):
-   * shift.allowed === true, shift.target = era, optional shift.x/z/r (no x/z: anywhere).
-   */
-  private anchorFromFlags(): { to: Era; x: number; z: number; r: number; anywhere: boolean } | null {
-    const f = this.ctx.state.state.flags;
-    const to = f['shift.target'];
-    if (f['shift.allowed'] !== true || !isEra(to)) return null;
-    const x = f['shift.x'] === undefined ? NaN : Number(f['shift.x']);
-    const z = f['shift.z'] === undefined ? NaN : Number(f['shift.z']);
-    return { to, x, z, r: Number(f['shift.r']) || 30, anywhere: !Number.isFinite(x) || !Number.isFinite(z) };
-  }
-
-  /**
    * Q (the story owns the key; fx only performs the transition): press at the anchor to cross,
    * hold in the past to return.
    */
@@ -1961,8 +1969,8 @@ class StoryRuntime {
       this.qHold = 0;
       // „Zur Gruppe“ is on offer: the hold is the walk system's
       if (this.findPrompt || !ctx.input.wasPressed('shift')) return;
-      const a = this.anchorFromFlags();
-      if (a && (a.anywhere || Math.hypot(p.x - a.x, p.z - a.z) <= a.r)) this.requestShift(a.to, 'anchor');
+      const a = shiftAnchor(ctx.state.state.flags);
+      if (a && anchorInRange(a, p)) this.requestShift(a.to, 'anchor');
       else if (a || ctx.state.state.flags['shift.allowed'] === false) ctx.ui.toast(t('story.shift.notHere'), 2200);
       return;
     }
@@ -2007,11 +2015,7 @@ class StoryRuntime {
     const inv = ctx.state.state.inventory;
     const compass = inv.items.includes('item.bussole') || !!ctx.state.state.flags['story.compass'];
     const tracker = typeof document !== 'undefined' ? document.querySelector<HTMLElement>('.kqq-tracker') : null;
-    const questLed = !!tracker?.querySelector('.kqq-tq.kqq-main');
-    // the headline follows the tracker: its main goal (quests puts it on the tracker) leads the Bussole
-    const tx = Number(tracker?.dataset.tx), tz = Number(tracker?.dataset.tz);
-    const questTarget = tracker?.dataset.tx !== undefined && Number.isFinite(tx) && Number.isFinite(tz) ? { x: tx, z: tz } : null;
-    this.objectives.frame(dt, p.x, p.z, heading, { compass, visible: hudVisible, reducedMotion: ctx.settings.state.reducedMotion, shiftLabel: actionLabel(ctx.input, 'shift', 0, 'KeyQ'), questLed, questTarget });
+    this.objectives.frame(dt, p.x, p.z, heading, { compass, visible: hudVisible, reducedMotion: ctx.settings.state.reducedMotion, shiftLabel: actionLabel(ctx.input, 'shift', 0, 'KeyQ') });
     // a phone's dialogue card covers the tracker: the goal rides along in its footer (TASK-085)
     if (ctx.input.touchMode && this.presenter.current) {
       const open = '.kqq-to:not(.kqq-done)';

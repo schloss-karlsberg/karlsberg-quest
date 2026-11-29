@@ -31,7 +31,11 @@
           },
           {
             "not": {
-              "flag": "disguise.coat"
+            "any": [
+              { "flag": "disguise.coat" },
+              { "talked": { "npc": "liese", "topic": "rock" } },
+              { "quest": { "id": "q.k1.kleider", "objective": "bitte" } }
+            ]
             }
           }
         ]
@@ -41,12 +45,14 @@
           "do": "say",
           "id": "laub.k1.bleiche",
           "speaker": "laub",
+          "until": { "any": [{ "flag": "disguise.coat" }, { "talked": { "npc": "liese", "topic": "rock" } }, { "quest": { "id": "q.k1.kleider", "objective": "bitte" } }] },
           "text": "An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie."
         },
         {
           "do": "say",
           "id": "laub.k1.kastanie",
           "speaker": "laub",
+          "until": { "any": [{ "flag": "disguise.coat" }, { "talked": { "npc": "liese", "topic": "rock" } }, { "quest": { "id": "q.k1.kleider", "objective": "bitte" } }] },
           "text": "Eine Kastanie neben die Wäscherin. Wenn sie nachsieht, gehen Sie hinter ihr vorbei.",
           "requiresItem": "item.kastanie"
         }
@@ -1218,6 +1224,7 @@
               "do": "say",
               "id": "laub.k1.bleiche",
               "speaker": "laub",
+              "until": { "any": [{ "flag": "disguise.coat" }, { "talked": { "npc": "liese", "topic": "rock" } }, { "quest": { "id": "q.k1.kleider", "objective": "bitte" } }] },
               "wait": true,
               "text": "An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie."
             },
@@ -1225,6 +1232,7 @@
               "do": "say",
               "id": "laub.k1.kastanie",
               "speaker": "laub",
+              "until": { "any": [{ "flag": "disguise.coat" }, { "talked": { "npc": "liese", "topic": "rock" } }, { "quest": { "id": "q.k1.kleider", "objective": "bitte" } }] },
               "wait": true,
               "text": "Eine Kastanie neben die Wäscherin. Wenn sie nachsieht, gehen Sie hinter ihr vorbei.",
               "requiresItem": "item.kastanie"
@@ -1899,19 +1907,17 @@
         },
         {
           "id": "k1_0c.gitter",
-          "when": {
-            "enter": {
-              "x": 1191,
-              "z": -1113,
-              "r": 14,
-              "era": "1789"
-            }
-          },
+          "when": { "all": [
+            { "enter": { "x": 1191, "z": -1113, "r": 14, "era": "1789" } },
+            { "not": { "flag": "court.admitted" } }
+          ] },
+          "sameEra": true,
           "do": [
             {
               "do": "say",
               "id": "laub.k1.musterung",
               "speaker": "laub",
+              "until": { "any": [{ "flag": "court.admitted" }, { "not": { "era": "1789" } }] },
               "text": "Jetzt ruhig. Stab weg, Laterne aus, und stehen bleiben, wenn er schaut. Die Wache liest nicht. Sie schaut aufs Wachs."
             }
           ]

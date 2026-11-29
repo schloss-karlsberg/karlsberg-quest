@@ -72,14 +72,10 @@ export class Hud {
   readonly waymark = new Waymark();
   /** World coordinates behind the story and quest compass markers, for the minimap. */
   storyTarget: MapTarget | null = null;
-  questLead: { target: Readonly<{ x: number; z: number }> | null; story?: MapTarget; movingGroup?: boolean } | null = null;
+  questLead: { target: Readonly<{ x: number; z: number; room?: string | null }> | null; story?: MapTarget; label: string; tracker: boolean; shift: boolean; movingGroup?: boolean } | null = null;
 
   get objectiveTarget() {
-    const story = this.storyTarget;
-    const lead = this.questLead;
-    // A lead derived from this story objective may have been routed through a door.
-    if (story?.x !== undefined && story.z !== undefined && lead?.story !== story) return story;
-    return lead?.target ?? null;
+    return this.questLead ? this.questLead.target : this.storyTarget;
   }
 
   /** Top-left column: era label, status, then feature lines (room, objective, gauges) — never overlapping. */

@@ -360,7 +360,7 @@
           "id": "k2_2-sicher",
           "when": { "all": [{ "flag": "k2.augen" }, { "enter": { "x": 1478, "z": -584, "r": 7, "era": "1793-02" } }] },
           "do": [
-            { "do": "flag", "set": { "k2.augen": null, "hunt.cones": null, "k2.patrol_clear": true } },
+            { "do": "flag", "set": { "k2.augen": null, "hunt.cones": null, "chronik.noLoss": null, "k2.patrol_clear": true } },
             { "do": "threat", "kind": "pack", "active": false },
             { "do": "toast", "text": "Sicher. Aufstehen.", "ms": 3500 },
             { "do": "say", "line": "laub.k2.aufstehen", "delay": 0.4 }
@@ -377,12 +377,12 @@
           "when": { "all": [{ "era": "1793-02" }, { "flag": "k2.augen" }, { "event": "hunt:alert", "match": { "state": "chasing" } }] },
           "repeat": true,
           "do": [
-            { "do": "objective", "id": "k2.lauf", "text": "Lauf! Bis zur Mauer der Orangerie", "x": 1275, "z": -960 },
+            { "do": "objective", "id": "k2.lauf", "text": "Lauf! Erst hinter die Hecke, dann zur Orangerie", "x": 1478, "z": -584 },
             { "do": "say", "line": "laub.k2.lauf" }
           ]
         }
       ],
-      "complete": { "enter": { "x": 1275, "z": -960, "r": 34, "era": "1793-02" } },
+      "complete": { "all": [{ "flag": "k2.patrol_clear" }, { "enter": { "x": 1275, "z": -960, "r": 34, "era": "1793-02" } }] },
       "exit": [{ "do": "threat", "kind": "pack", "active": false }, { "do": "flag", "set": { "chronik.noLoss": null, "k2.augen": null, "hunt.cones": null } }]
     },
     {
@@ -916,7 +916,7 @@
               "burst": 1.15,
               "keepPace": true
             },
-            { "do": "objective", "id": "k2.jagd", "text": "Lauf! Durch die Durchfahrt im Südflügel auf die Terrasse", "x": 1235, "z": -1084 },
+            { "do": "objective", "id": "k2.jagd", "text": "Lauf! Durch die Durchfahrt im Südflügel auf die Terrasse", "x": 1237, "z": -1066 },
             { "do": "say", "line": "laub.k2.pikeur", "delay": 3 }
           ]
         },
@@ -961,6 +961,17 @@
           "do": [{ "do": "grant", "clue": "clue.k2.landremont" }, { "do": "grant", "clue": "clue.k2.laterne", "delay": 1.5 }]
         },
         { "id": "k2_10-keller", "when": { "room": "B10.1.s-pfeilersaal" }, "do": [{ "do": "say", "line": "laub.k2.keller" }] },
+        {
+          "id": "k2_10-hang-ost",
+          "when": {
+            "all": [
+              { "flag": "k2.jagd_laeuft" }, { "flag": "k2.w4" },
+              { "enter": { "x": 1320, "z": -940, "r": 9, "era": "1793-02" } }
+            ]
+          },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k2.hang", "text": "Am Nordende der Orangerie nach Westen den Hang hinab", "x": 1250, "z": -915 }]
+        },
         {
           "id": "k2_10-hang",
           "when": {

@@ -47,10 +47,10 @@ import { cacheGuardSpawn, generatePois } from '../src/systems/travel/pois';
 import { WORLD_SETS } from '../src/systems/scenery/worldsets';
 import { OPEN_GROUND, OPEN_SOLIDS, RUIN_KEEP } from '../src/world/palace';
 import { loadPalaceFootprints } from './interiors-fixture';
-import { interiorGame } from './interiors-runtime-fixture';
+import { cataloguePlan, interiorGame } from './interiors-runtime-fixture';
 import { loadWorldData } from './world-data';
 
-type Spot = { x: number; z: number; room?: string };
+type Spot = { x: number; z: number; room?: string | null };
 type Arrival = (player: Vector3, world: ReturnType<typeof grounds>) => boolean;
 const inRange = (point: Spot, radius: number): Arrival =>
   (player) => Math.hypot(player.x - point.x, player.z - point.z) <= radius;
@@ -131,7 +131,7 @@ function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
 
 afterEach(() => interiors.dispose());
 
-function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival, onStep?: (player: Player) => void) {
+function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival, onStep?: (player: Player) => void, avoid?: (x: number, z: number) => boolean) {
   const route = new QuestRoute();
   const waterDepth = (x: number, z: number) => w.surfaceOverride?.(x, z) ? -Infinity : w.water.depthInside(x, z);
   const player = new Player({
@@ -160,11 +160,11 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   let kindReversals = 0;
   let lastKind = '';
   let beforeKind = '';
-  let lead = questNavigation(route, w, p, goal, 'test', 0);
+  let lead = questNavigation(route, w, p, goal, 'test', 0, undefined, avoid);
   // Refresh at the HUD's 10 Hz and move on the real player's 60 Hz physics tick.
   for (let i = 0; i < 40000 && !close(); i++) {
     if (i % 6 === 0) {
-      lead = questNavigation(route, w, p, goal, 'test', i / 60);
+      lead = questNavigation(route, w, p, goal, 'test', i / 60, undefined, avoid);
       expect(lead.point).toBeDefined();
       const tag = `${lead.kind} ${lead.point.x.toFixed(2)},${lead.point.z.toFixed(2)}`;
       if (leads.at(-1) !== tag) {
@@ -229,7 +229,7 @@ describe('story checkpoints reached by the displayed marker', () => {
     { story: k1Story, beat: 'k1_11', from: { x: 1852, z: 248 }, era: '1789', marker: 'k1.rondell', flags: { 'quest.q.k1.karlslust.lichter': 5 } },
     { story: k1Story, beat: 'k1_14', from: { x: 1811, z: 363 }, era: '1789', marker: 'k1.flucht' },
     { story: k1Story, beat: 'k1_14c', from: { x: 1810, z: 274 }, era: '1789', marker: 'k1.wasser' },
-    { story: k2Story, beat: 'k2_2', from: { x: 1478, z: -584 }, era: '1793-02', marker: 'k2.orangerie' },
+    { story: k2Story, beat: 'k2_2', from: { x: 1478, z: -584 }, era: '1793-02', marker: 'k2.orangerie', flags: { 'k2.patrol_clear': true } },
     { story: k2Story, beat: 'k2_7', from: { x: 1268.3, z: -1113.5, room: 'B01.1.eg-schlafzimmer' }, era: '1793-02', marker: 'k2.abfahrt' },
     { story: k3Story, beat: 'k3_3', from: { x: 1225, z: -1118 }, era: '1793-07', marker: 'k3.festsaal', room: 'B01.2.og-festsaal' },
     { story: k3Story, beat: 'k3_5', from: { x: 1265.8, z: -1126.8, room: 'B01.2.og-festsaal' }, era: '1793-07', marker: 'k3.hinaus' },
@@ -342,6 +342,20 @@ describe('quest route updates', () => {
     expect(searches).toHaveBeenCalledTimes(1);
   });
 
+  it('holds the final leg through the waypoint corridor boundary', () => {
+    const route = new QuestRoute();
+    const goal = { x: 12, z: 0 };
+    const blocked = (x: number, z: number) => x > 4 && x < 8 && Math.abs(z) < 2;
+    expect(route.next({ x: 0, z: 0 }, goal, 'walk', blocked)).not.toEqual(goal);
+    // The player reaches the far bend and the goal becomes visible. Small excursions either
+    // side of the old 3.2 m corridor must not take them back to the previous waypoint.
+    expect(route.next({ x: 10, z: 0 }, goal, 'walk', blocked, undefined, undefined, 1)).toEqual(goal);
+    for (let i = 0; i < 10; i++) {
+      expect(route.next({ x: 10 + i * 0.1, z: i % 2 ? 3.3 : 3.1 }, goal, 'walk',
+        blocked, () => false, undefined, 1.1 + i * 0.1)).toEqual(goal);
+    }
+  });
+
   it('uses the objective marker when the search budget is spent', () => {
     const route = new QuestRoute();
     const goal = { x: 4, z: 0 };
@@ -357,6 +371,39 @@ describe('quest route updates', () => {
 });
 
 describe('campaign markers on the shipped collision data', () => {
+  it('takes the east approach around the courtyard and leads out from the Südflügel window', { timeout: 20000 }, () => {
+    const w = grounds('1789', false);
+    const goal = { ...questMarker(k1, 'q.k1.ankunft', 'wechsel'), r: 2 };
+    const avoid = (x: number, z: number) => pointInRing(x, z, EHRENHOF_COURTYARD);
+    const east = follow(w, { x: 1267, z: -1092 }, goal, undefined,
+      ({ position }) => expect(avoid(position.x, position.z)).toBe(false), avoid);
+    expect(east.reached && east.valid, east.trace).toBe(true);
+    const outside = { x: 1191.5, z: -1112.5, room: null };
+    const location = { x: 1236, z: -1100 };
+    const position = { ...location, y: w.heightAt(location.x, location.z) };
+    const locationLead = questNavigation(new QuestRoute(), w, position, outside, '1789', 0, () => false, avoid);
+    expect(locationLead.kind).toBe('door');
+    expect(locationLead.point).not.toBe(outside);
+  });
+
+  it('starts an outdoor objective through the doors of every walkable palace room', () => {
+    const w = grounds('1789', true);
+    const outside = { x: 1300, z: -1070, room: null };
+    const disconnected: string[] = [];
+    for (const room of cataloguePlan.rooms) {
+      const anchor = w.roomAnchor!(room.roomId)!;
+      const p = { ...anchor, y: w.heightAt(anchor.x, anchor.z, anchor.y) };
+      if (room.kind === 'passage' || w.spaceAt?.(p.x, p.z, p.y) !== room.index) continue;
+      const nav = questNavigation(new QuestRoute(), w, p, outside, '1789', 0, () => false);
+      if (nav.kind === 'door') continue;
+      disconnected.push(room.roomId);
+      // These upper shells have no stair landing. They are inaccessible from the playable palace.
+      const enter = w.routeTo!(p.x, p.z, outside.x, outside.z, w.heightAt(outside.x, outside.z), room.roomId);
+      expect(enter, room.roomId).toBeNull();
+    }
+    expect(disconnected).toEqual(['B01.2.og-wintergarten', 'B01.2.og-durchgang-nord']);
+  });
+
   it('follows the west marker into inspection range and visits the arrival beats in order', () => {
     const story = k1Story as StoryFile;
     const save = createInitialState();
@@ -496,6 +543,22 @@ describe('campaign markers on the shipped collision data', () => {
     expect(contacts).toEqual([]);
   });
 
+  it('walks through the Parforce terrace and Orangerie marker handoffs', { timeout: 20000 }, () => {
+    const w = grounds('1793-02', false);
+    const beat = (k2Story as StoryFile).beats.find((b) => b.id === 'k2_10')!;
+    let position: Spot = { x: 1222, z: -1118 };
+    const steps = ['horn', 'terrasse', 'ost', 'w4', 'hang-ost', 'hang'];
+    for (const [index, step] of steps.entries()) {
+      const reaction = beat.on!.find((r) => r.id === `k2_10-${step}`)!;
+      const goal = reaction.do.find((a) => a.do === 'objective')!;
+      const next = beat.on!.find((r) => r.id === `k2_10-${steps[index + 1]}`);
+      const area = next && 'all' in next.when ? next.when.all.find((c) => 'enter' in c) : null;
+      const reached = area && 'enter' in area ? inRange(area.enter, area.enter.r) : undefined;
+      const result = expectWalk(w, position, { x: goal.x!, z: goal.z!, r: 6 }, reached);
+      position = result.end;
+    }
+  });
+
   it('walks from the Hofgärtner’s table to the inspection point around the west end', () => {
     const w = grounds('1789', false);
     const from = { x: 1226, z: -1003 };
@@ -582,7 +645,7 @@ describe('campaign markers on the shipped collision data', () => {
               const n = point(id);
               return n?.x !== undefined && n?.z !== undefined ? { x: n.x, z: n.z, room: n.room, era } : null;
             },
-            pickups: () => pickup ? [pickup] : o.drop ? [player] : [],
+            pickups: () => pickup ? [{ ...pickup, room: pickup.room ?? undefined }] : o.drop ? [{ ...player, room: player.room ?? undefined }] : [],
           });
           const targets = o.type === 'collect' && o.place?.length ? o.place.map((p) => objectiveTarget(q, o, deps(prev, p))) : [objectiveTarget(q, o, deps(prev))];
           for (const target of targets) {

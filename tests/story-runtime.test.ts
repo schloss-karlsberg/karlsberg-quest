@@ -1,6 +1,7 @@
-import { PerspectiveCamera, Scene } from 'three';
+import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import k1Pack from '../content/packs/kapitel-1.pack.json';
+import k2Pack from '../content/packs/kapitel-2.pack.json';
 import k4Pack from '../content/packs/kapitel-4.pack.json';
 import { ContentDB } from '../src/content/db';
 import type { ContentPack } from '../src/content/types';
@@ -28,11 +29,15 @@ import { HOME } from '../src/systems/story/hub/home';
 import { Waymark } from '../src/ui/waymark';
 import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
+import walk from '../src/systems/walk';
+import { t } from '../src/i18n';
+import { runMarkedCampaign } from './marked-campaign';
 
 const noop = () => {};
 
 class Element {
   readonly isConnected = true;
+  private parent: Element | null = null;
   readonly children: Element[] = [];
   readonly attributes = new Map<string, string>();
   readonly listeners = new Map<string, () => unknown>();
@@ -51,6 +56,8 @@ class Element {
   readonly dataset = {};
   readonly content = { firstElementChild: this };
   text = '';
+  get childElementCount(): number { return this.children.length; }
+  get firstElementChild(): Element | null { return this.children[0] ?? null; }
   get textContent(): string { return this.text + this.children.map((child) => child.textContent).join(''); }
   set textContent(value: string) { this.text = value; }
 
@@ -64,19 +71,42 @@ class Element {
 
   addEventListener(event: string, listener: () => unknown): void { this.listeners.set(event, listener); }
   setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
-  append(...children: Element[]): void { this.children.push(...children); }
+  removeAttribute(name: string): void { this.attributes.delete(name); }
+  append(...children: Element[]): void {
+    for (const child of children) {
+      child.remove();
+      child.parent = this;
+      this.children.push(child);
+    }
+  }
   appendChild(child: Element): void { this.append(child); }
   prepend(child: Element): void { this.children.unshift(child); }
   replaceChildren(...children: Element[]): void { this.children.splice(0, this.children.length, ...children); }
-  querySelector(): null { return null; }
-  remove(): void {}
+  querySelector(selector?: string): Element | null {
+    return selector === '.kqs-b-needle' ? this.needle : null;
+  }
+  private get needle() {
+    let needle = this.children.find((child) => child instanceof Element && child.attributes.has('data-needle'));
+    if (!needle) {
+      needle = new Element();
+      needle.setAttribute('data-needle', '');
+      this.children.push(needle);
+    }
+    return needle;
+  }
+  remove(): void {
+    const siblings = this.parent?.children;
+    const i = siblings?.indexOf(this) ?? -1;
+    if (i >= 0) siblings!.splice(i, 1);
+    this.parent = null;
+  }
 }
 
-async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false } = {}) {
+async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false } = {}) {
   let pollHooks = noop;
   vi.stubGlobal('Node', Element);
-  vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, body: new Element() });
-  vi.stubGlobal('window', { addEventListener: noop, removeEventListener: noop, setInterval: (fn: () => void) => { pollHooks = fn; }, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
+  vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, removeEventListener: noop, body: new Element() });
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: noop, removeEventListener: noop, setInterval: (fn: () => void) => { pollHooks = fn; }, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
   vi.stubGlobal('requestAnimationFrame', noop);
   vi.stubGlobal('fetch', undefined);
   vi.stubGlobal('CSS', { escape: (text: string) => text });
@@ -95,6 +125,8 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   };
   const player = {
     position: { x: 1300, y: 0, z: -1490 },
+    yaw: 0,
+    frozen: false,
     stance: 'stand',
     setStance(stance: string) { this.stance = stance; },
     stats: { lanternLit: false, speed: 0 },
@@ -106,30 +138,47 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   let interactPressed = false;
   const storyLayer = new Element();
   const questBannerDock = new Element();
+  const modalLayer = new Element();
+  let modal: Element | null = null;
   const prompt = vi.fn();
   const confirm = vi.fn(async () => true);
   const pauseReasons = new Set<string>();
   const ctx = {
-    events, state, save, era, player, scene: new Scene(),
+    events, state, save, era, player, scene: new Scene(), t,
     assets: { licences: async () => null },
-    params: new URLSearchParams(),
-    content: new ContentDB([
+    params: new URLSearchParams(campaign ? 'nofind&faststep' : ''),
+    content: campaign ? new ContentDB(Object.entries(import.meta.glob<ContentPack>('/content/packs/*.pack.json', { eager: true, import: 'default' }))
+      .map(([file, pack]) => ({ file, pack }))) : new ContentDB([
+      { file: 'kapitel-2.pack.json', pack: k2Pack as ContentPack },
       { file: 'kapitel-4.pack.json', pack: k4Pack as ContentPack },
       ...(withChronik ? [{ file: 'kapitel-1.pack.json', pack: k1Pack as ContentPack }] : []),
     ]),
     camera: new PerspectiveCamera(55),
     renderer: { domElement: { height: 360 } },
-    world: { collider: { enabled: false }, applyLook: noop, heightAt: () => 0, heightfield: { slopeDeg: () => 0 }, surfaceAt: () => 'meadow', coverAt: () => 0, forest: { invalidate: noop } },
+    world: { collider: { enabled: false }, applyLook: noop, heightAt: () => 0, heightfield: { slopeDeg: () => 0 }, surfaceAt: () => 'meadow', coverAt: () => 0, forest: { invalidate: noop, addClearing: noop, trunksNear: noop }, nature: { props: { addClearing: noop } } },
+    people: { spawn: () => ({ root: new Group(), face: noop, setSpeed: noop, setVisible: noop, dispose: noop }) },
+    tourCrowd: {},
+    cinematic: { start: () => false, cameraOwner: null },
     data: { footprints: { buildings: [] } },
     audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
     ui: {
       layer: (id: string) => id === 'story' ? storyLayer : new Element(),
-      hud: { el: new Element(), questBannerDock, stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop, busy: noop },
+      hud: { el: new Element(), questBannerDock, stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false,
+        prompt, show: noop, setEraLabel: noop, setMarker: campaign ? vi.fn() : noop, subtitle: noop, busy: noop },
       toast: noop,
-      modals: { count: 0, confirm, closeAll: noop },
-      cards: { soft: noop, hold: noop, modal: noop },
+      modals: {
+        get count() { return Number(!!modal); }, confirm, closeAll: () => { modal = null; modalLayer.replaceChildren(); },
+        open: () => {
+          const el = new Element();
+          modalLayer.replaceChildren(el);
+          modal = el;
+          return { el, get open() { return modal === el; }, setBody: (children: Element[]) => el.replaceChildren(...children),
+            close: () => { if (modal === el) { modal = null; modalLayer.replaceChildren(); } } };
+        },
+      },
+      cards: { soft: noop, hold: noop, modal: noop, claim: () => false, release: noop },
     },
-    input: { bindings: { crouch: ['KeyC'] }, wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' && shiftHeld },
+    input: { releaseLock: noop, bindings: { crouch: ['KeyC'] }, wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' && shiftHeld },
     settings: { state: { reducedMotion } },
     loop: { manual: true, time: 0 },
     pause: { paused: false, reasons: pauseReasons },
@@ -144,7 +193,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   await story.init(ctx);
   if (withCourt) court.init(ctx);
   return {
-    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer, questBannerDock, pauseReasons,
+    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer, questBannerDock, pauseReasons, modalLayer,
     dialogue() {
       window.kq = {} as KqHooks;
       pollHooks();
@@ -152,6 +201,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     },
     start: () => events.emit('game:start', { resumed: false }),
     tick(dt = 1 / 60) {
+      if (campaign) walk.update(dt);
       if (withChronik) chronik.update(dt, ctx);
       story.update(dt);
       quests.update(dt);
@@ -164,6 +214,13 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     holdShift(held: boolean) { shiftHeld = held; },
   };
 }
+
+export type CampaignGame = Awaited<ReturnType<typeof boot>>;
+
+it('follows the campaign lead from the tour to credits with chapter-start Continues', { timeout: 60000 }, async () => {
+  const game = await boot(createInitialState(), { campaign: true, reducedMotion: true });
+  await runMarkedCampaign(game);
+});
 
 describe('the frost patrol on Continue', () => {
   function frostSave() {
@@ -222,6 +279,34 @@ describe('the frost patrol on Continue', () => {
     expect(packs).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'pack', active: true }));
   });
 
+  it('explains a committed catch and lets Q retry the patrol from the marked Parkzaun', async () => {
+    const game = await boot(frostSave(), { reducedMotion: true });
+    Object.assign(game.state.mutable.flags, {
+      'shift.allowed': true, 'shift.target': '1793-02', 'shift.x': 1680, 'shift.z': -400, 'shift.r': 30,
+    });
+    game.player.teleport(1500, -542);
+    game.events.emit('game:start', { resumed: true });
+    game.tick();
+    game.events.emit('hunt:alert', { state: 'chasing', level: 1 });
+    game.tick();
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.lauf', x: 1478, z: -584 });
+    game.events.emit('hunt:catch-start', { mode: 'patrol' });
+    game.player.teleport(1478, -584);
+    game.tick();
+    expect(game.state.state.flags['k2.patrol_clear']).toBeUndefined();
+    game.events.emit('player:caught', { by: 'pack' });
+    expect(game.storyLayer.byTestId('story-curtain')?.textContent).toContain('Die Hunde haben dich gestellt.');
+    for (let i = 0; i < 240; i++) game.tick();
+    expect(game.era.current).toBe('today');
+    expect(game.dialogue().shown()).toContain('laub.k2.patrouille-gestellt');
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.heim', x: 1680, z: -400 });
+    game.player.teleport(1680, -400);
+    game.pressShift();
+    game.tick();
+    expect(game.era.current).toBe('1793-02');
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.allee' });
+  });
+
   it('retains a legacy clear on Continue even if a visit to the present replaced its marker', async () => {
     const initial = frostSave();
     initial.era = 'today';
@@ -243,6 +328,37 @@ describe('the frost patrol on Continue', () => {
     expect(game.state.state.systems.story?.objective?.id).toBe('k2.orangerie');
     expect(packs).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'pack', active: true }));
   });
+});
+
+it('drops queued inspection advice as soon as the guard admits the player', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
+  const game = await boot(initial);
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('dialogue:say', { speaker: 'laub', text: 'Der Brief.', id: 'test.blocking-line', ms: 4000 });
+  game.player.teleport(1191, -1113);
+  game.tick();
+  game.state.mutable.flags['court.admitted'] = true;
+  game.player.teleport(1202, -1150);
+  for (let i = 0; i < 720; i++) game.tick();
+  expect(game.state.state.systems.story?.beat).toBe('k1_1');
+  expect(game.dialogue().shown()).not.toContain('laub.k1.musterung');
+});
+
+it('drops queued coat directions when Liese gives the favour', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+  const game = await boot(initial);
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('dialogue:say', { speaker: 'laub', text: 'Ein Rock.', id: 'test.blocking-line', ms: 3000 });
+  game.player.teleport(1004.85, -870.3);
+  game.tick();
+  expect(game.state.state.systems.story?.said).toContain('laub.k1.bleiche');
+  game.state.mutable.flags['quest.q.k1.kleider.bitte'] = 1;
+  for (let i = 0; i < 600; i++) game.tick();
+  expect(game.dialogue().shown()).not.toContain('laub.k1.bleiche');
 });
 
 it.each([true, false])('restarts the one-minute deer retry on load (title Continue: %s)', async (title) => {
