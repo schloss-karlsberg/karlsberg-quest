@@ -153,6 +153,9 @@ it.each([false, true])('teaches the chestnut throw at the deer stop and clears i
     expect(prompt).not.toHaveBeenCalled();
     state.mutable.systems.story!.beat = 't10';
     seconds();
+    expect(prompt).not.toHaveBeenCalled();
+    state.mutable.flags['tour.reh.briefed'] = true;
+    animals.update(DT);
     expect(prompt).toHaveBeenLastCalledWith(expect.any(String), expect.stringContaining('Kastanie neben die Rehe'), 'deer-nut');
     state.mutable.systems.story!.beat = 't11';
     animals.update(DT);

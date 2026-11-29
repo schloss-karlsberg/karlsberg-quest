@@ -203,7 +203,7 @@ class AnimalsSystem {
     }
     if (flags[NUT_HINT_FLAG] === true || this.rt.paused) return;
     // While the group is leading the tour, the throw lesson belongs to the actual photo stop.
-    if (story?.chapter === 'tour' && !atTourStop) return;
+    if (story?.chapter === 'tour' && (!atTourStop || !flags['tour.reh.briefed'])) return;
     const near = this.rt.deer.some((d) => (d.state === 'graze' || d.state === 'alert') &&
       Math.hypot(d.x - pl.position.x, d.z - pl.position.z) <= (atTourStop ? 40 : NUT_HINT_R));
     if (!near || nuts <= 0 || this.phoneUp || pl.frozen || pl.flying || ctx.ui.modals.count > 0) {
@@ -211,7 +211,7 @@ class AnimalsSystem {
       return;
     }
     this.nutHintT += dt;
-    if (this.nutHintT < NUT_HINT_S) return;
+    if (!atTourStop && this.nutHintT < NUT_HINT_S) return;
     ctx.state.mutable.flags[NUT_HINT_FLAG] = true;
     if (atTourStop) {
       const key = actionLabel(ctx.input, 'throw');

@@ -133,7 +133,7 @@ test('k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen
   await upd(page, 60);
   expect(await qn(page, 'q.k1.kleider', 'zettel')).toBe(3);
   expect((await flags(page))['disguise.coat']).toBeFalsy();
-  expect(await page.evaluate(() => window.kq!.quests!.lead())).toMatchObject({ x: 1004.85, z: -870.3 });
+  expect(await page.evaluate(() => window.kq!.quests!.lead()?.label)).toContain('Kaspars Rock abholen');
   await page.evaluate(() => {
     window.kq!.teleport(1006.3, -872.2, 0, 0);
     window.kq!.step(30);

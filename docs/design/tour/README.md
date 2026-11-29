@@ -94,7 +94,7 @@ fail state) stands.
   as soon as the doe goes on alert.
 - **Room to approach.** At the deer stop the group gathers on the east side of the guide. The
   authored slots and clearings leave the view and crouch lane downhill toward the doe open.
-  A visitor carrying a chestnut gets the throw prompt at this stop, before leaving for the Weiher.
+  A visitor carrying a chestnut gets the throw prompt as soon as Gerold has finished the briefing, while the deer are still at the stop.
 - **Her reactions, in the order they escalate.**
   1. Head up, a look at the player: „[Die Ricke hebt den Kopf]“. Upright and walking: from about
      27 m. Crouched and slow: from about 10 m. Outside 20 m she only watches, however long.
