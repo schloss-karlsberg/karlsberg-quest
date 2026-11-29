@@ -312,15 +312,14 @@ test('animals (d): t10 opens on the deer with the reh shot, from the stop and fr
       const camera = page.getByTestId('touch-photo');
       const shutter = page.getByTestId('touch-attack');
       const photoPrompt = page.locator('.kq-prompt').filter({ hasText: 'Fotomodus öffnen' });
+      await page.evaluate(() => {
+        const k = window.kq!;
+        const ready = () => k.photo!.state().blocked === null && k.ctx.ui.hud.promptShown()?.text === 'Fotomodus öffnen';
+        for (let i = 0; i < 12 && !ready(); i++) k.step(120, { draw: false });
+      });
+      expect(await page.evaluate(() => window.kq!.photo!.state().blocked)).toBeNull();
       await expect(photoPrompt).toBeVisible();
       await expect(camera).toHaveClass(/\bcue\b/);
-      // Gerold's phone-down briefing (imhoff.t.reh2) holds the scene; the camera opens once it ends
-      await expect
-        .poll(async () => {
-          await step(page, 15);
-          return page.evaluate(() => window.kq!.photo!.state().blocked);
-        }, { timeout: 30_000 })
-        .toBeNull();
       expect(await page.evaluate(() => window.kq!.photo!.open())).toBe(true);
       await expect(shutter).toHaveClass(/\bcue\b/);
       await expect(shutter).toHaveAccessibleName('Auslöser: Foto machen');

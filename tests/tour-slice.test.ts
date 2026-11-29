@@ -518,14 +518,21 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(kinds.indexOf('cinematic')).toBeLessThan(kinds.indexOf('prompt'));
   });
 
-  it('leaves on-screen deer directions and displays the configured photo control', () => {
+  it('leaves on-screen deer directions and cues the configured photo control after the briefing', () => {
+    const t10 = tour.beats.find((beat) => beat.id === 't10')!;
+    const brief = t10.enter?.findIndex((action) => action.do === 'say' && action.id === 'imhoff.t.reh2') ?? -1;
+    expect(t10.enter?.[brief]).toMatchObject({ phoneDown: true, wait: true });
+    expect(t10.enter?.[brief + 1]).toMatchObject({ set: { 'tour.reh.briefed': true } });
     const h = harness();
     h.engine.goto('tour', 't10');
     expect(h.objective()?.text).toContain('geduckt an der Gruppe vorbei');
+    h.flags['tour.reh.briefed'] = false;
     for (let i = 0; i < 50; i++) h.tick();
-    expect(h.sent.map(({ a }) => a)).toContainEqual(expect.objectContaining({
-      do: 'prompt', action: 'photo', touch: 'Fotomodus öffnen',
-    }));
+    const photoPrompt = expect.objectContaining({ do: 'prompt', action: 'photo', touch: 'Fotomodus öffnen' });
+    expect(h.sent.map(({ a }) => a)).not.toContainEqual(photoPrompt);
+    h.flags['tour.reh.briefed'] = true;
+    h.tick();
+    expect(h.sent.map(({ a }) => a)).toContainEqual(photoPrompt);
   });
 
   it('hands back at the deer stop before the first staged reaction', () => {
@@ -551,7 +558,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     const enter = tour.beats.find((b) => b.id === 't10')!.enter!;
     // The cinematic hides the HUD until it ends. A delayed line would also delay later actions.
     const setup = enter.slice(0, enter.findIndex((a) => a.do === 'say'));
-    expect(setup.map((a) => a.do)).toEqual(['npc', 'sound', 'cinematic', 'prompt', 'objective']);
+    expect(setup.map((a) => a.do)).toEqual(['flag', 'npc', 'sound', 'cinematic', 'prompt', 'objective']);
     expect(setup.every((a) => (a.delay ?? 0) === 0)).toBe(true);
     expect(setup.find((a) => a.do === 'prompt')).toMatchObject({ action: 'crouch' });
 
