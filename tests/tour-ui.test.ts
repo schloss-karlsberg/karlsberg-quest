@@ -346,6 +346,22 @@ describe('tour compass', () => {
     expect(guide.classList.contains('kq-compass-label-second')).toBe(true);
   });
 
+  it('keeps the tracked target visible near the edge of a wide compass', () => {
+    const hud = new Hud();
+    hud.setHeading(0);
+    hud.setMarker('objective', 74, undefined, { kind: 'obj', edge: true, dist: 36 });
+    hud.setMarker('side', 74, undefined, { kind: 'obj', dist: 36 });
+    const el = hud.el as unknown as ElementStub;
+    const objective = el.find((node) => node.dataset.marker === 'objective')!;
+    const side = el.find((node) => node.dataset.marker === 'side')!;
+    expect(objective.style.display).toBe('');
+    expect(objective.dataset.side).toBeUndefined();
+    expect(side.style.display).toBe('none');
+    hud.setHeading(355);
+    expect(objective.style.display).toBe('');
+    expect(objective.dataset.side).toBe('r');
+  });
+
   it('writes the marker classes only when its kind or row changes', () => {
     const hud = new Hud();
     hud.setMarker('guide', 25, undefined, { kind: 'obj', edge: true, labelRow: 2 });

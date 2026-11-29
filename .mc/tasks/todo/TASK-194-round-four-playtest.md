@@ -65,6 +65,7 @@ updated: 2026-11-29
 ## Round-five follow-up
 
 - [x] Share the live Q anchor across the tracker, compass, minimap and world marker.
+- [x] Keep the active trail marker visible in the wide compass’s outer band.
 - [x] Keep the frost patrol at the hedge until it resolves and explain a catch on the curtain and on waking.
 - [x] Expire the inspection and coat instructions after admission or Liese's favour.
 - [x] Route the east approach to the exterior inspection point and route an indoor start through a door.

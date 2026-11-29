@@ -340,7 +340,7 @@ export class Hud {
     }
     delete m.dataset.side;
     m.style.left = `${w / 2 + d * PX_PER_DEG}px`;
-    m.style.display = Math.abs(d) > 70 ? 'none' : '';
+    m.style.display = !m.dataset.edge && Math.abs(d) > 70 ? 'none' : '';
   }
 
   /**
