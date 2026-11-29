@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_KEY } from '../src/core/save';
 import { serializeState } from '../src/core/state';
 import { CardDirector } from '../src/ui/cards';
+import { createProgressionSlice } from '../src/systems/progression/logic';
 import { createStorySlice } from '../src/systems/story/engine';
 import { TRAVEL_DE } from '../src/systems/travel/strings';
 import { disposeTravel, setupTravel } from './travel-fixture';
@@ -129,6 +130,51 @@ describe('travel discoveries', () => {
     expect(hooks.pois().find(p => p.id === lore.id)).toMatchObject({ state: 'done', built: false });
     step();
     expect(xp).toHaveBeenCalledTimes(2);
+  });
+
+  it('moves the pending supplies from an opened frost cache on Continue without granting loot twice', () => {
+    const { hooks, events, save, state } = setupTravel();
+    const cache = hooks.pois().find((p) => p.id === 'poi.k2-allee.1')!;
+    const pickup = { id: `${cache.id}.0`, item: 'item.balsam', count: 1, x: 1590.8, z: -456, era: '1793-02' as const };
+    state.mutable.systems.travel!.done = [cache.id];
+    state.mutable.systems.progression = { ...createProgressionSlice(), taken: [`${cache.id}.1`], placed: { [pickup.id]: pickup } };
+    const loot = vi.fn();
+    const xp = vi.fn();
+    events.on('loot:place', (p) => {
+      state.mutable.systems.progression!.placed![p.id] = p;
+      loot(p);
+    });
+    events.on('xp:grant', xp);
+    expect(save.save('frost')).toBe(true);
+    expect(save.load('frost')).toBe(true);
+    events.emit('game:start', { resumed: true });
+    expect(loot).toHaveBeenCalledExactlyOnceWith({
+      ...pickup, x: cache.x + Math.cos(0.6) * 1.3, z: cache.z + Math.sin(0.6) * 1.3,
+    });
+    expect(state.state.systems.progression?.taken).toEqual([`${cache.id}.1`]);
+    expect(xp).not.toHaveBeenCalled();
+  });
+
+  it('opens a relocated frost cache when an older save recorded the last guard before paying out', () => {
+    const { hooks, events, player, save, state, shift, step } = setupTravel();
+    const cache = hooks.pois().find((p) => p.id === 'poi.k2-allee.4')!;
+    shift('1793-02');
+    state.mutable.systems.story = { ...createStorySlice(), chapter: 'k2' };
+    state.mutable.systems.progression = { ...createProgressionSlice(), equipped: { weapon: 'item.stab.esche', charms: [] } };
+    state.mutable.systems.combat = { hp: 100, stamina: 100, bann: 100, deaths: 0, groups: {
+      [cache.id]: { group: cache.id, kind: 'nebelling', x: 1459.5, z: -801.2, era: '1793-02', count: 3, killed: 3 },
+    } };
+    const xp = vi.fn();
+    events.on('xp:grant', xp);
+    expect(save.save('cleared')).toBe(true);
+    expect(save.load('cleared')).toBe(true);
+    step();
+    expect(xp).not.toHaveBeenCalled();
+    player.teleport(cache.x, cache.z);
+    step();
+    step();
+    expect(xp).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reason: 'poi', x: cache.x, z: cache.z }));
+    expect(hooks.pois().find((p) => p.id === cache.id)?.state).toBe('done');
   });
 
   it('uses saved play seconds for a shrine cooldown, including a first heal at time zero', () => {

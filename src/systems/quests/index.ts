@@ -87,7 +87,8 @@ const BEACON_RANGE = 200;
 /** A tracked side goal this close (m) gets its own silver waymark. */
 const SIDE_MARK_RANGE = 90;
 
-const COAT_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen']);
+const PATROL_ROUTE_STEPS = new Set(['k2.leise', 'k2.lauf']);
+const STORY_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen', ...PATROL_ROUTE_STEPS]);
 const HUNT_ROUTE_STEPS = new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm']);
 
 /** Rough reading time of a spoken line (game seconds). */
@@ -657,7 +658,7 @@ class QuestRuntime {
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            const text = lead && COAT_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
+            const text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
             return { id: o.id, text: objectiveInputText(text, this.shiftLabel), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
@@ -667,7 +668,7 @@ class QuestRuntime {
         here: this.here === id,
         // the story's own step leads (its place, its words): say it under the quest's goal, unless
         // it only rewords that goal (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
-        via: this.lead?.quest === q && !COAT_TRACKER_STEPS.has(this.lead.story?.id ?? '') ? viaLine(this.rawLead?.label ?? this.lead.label, this.lead.obj?.text_de) : undefined,
+        via: this.lead?.quest === q && !STORY_TRACKER_STEPS.has(this.lead.story?.id ?? '') ? viaLine(this.rawLead?.label ?? this.lead.label, this.lead.obj?.text_de) : undefined,
       });
       first = false;
     }
@@ -765,7 +766,7 @@ class QuestRuntime {
       if (st !== 'active') continue;
       const open = this.primaryObjectives(q);
       if ((q.id === 'q.k1.kleider' && so?.id === 'k1.rock.abholen') ||
-        (q.id === 'q.k2.spur' && (so?.id === 'k2.leise' || so?.id === 'k2.lauf')) ||
+        (q.id === 'q.k2.spur' && PATROL_ROUTE_STEPS.has(so?.id ?? '')) ||
         (q.id === 'q.k2.parforce' && HUNT_ROUTE_STEPS.has(so?.id ?? ''))) {
         const step = storyLead(q, open[0] ?? null);
         if (step) return step;
@@ -902,7 +903,7 @@ class QuestRuntime {
     for (const q of this.book.running()) {
       if (this.book.state(q.id) !== 'active') continue;
       for (const o of this.book.openObjectives(q)) {
-        if (COAT_TRACKER_STEPS.has(lead?.story?.id ?? '') && lead?.quest === q && lead.obj === o) continue;
+        if (STORY_TRACKER_STEPS.has(lead?.story?.id ?? '') && lead?.quest === q && lead.obj === o) continue;
         const tg = this.targetOf(q, o, deps);
         if (!tg) continue;
         const isLead = this.rawLead?.obj === o && this.rawLead.quest === q && this.rawLead.target?.x === tg.x && this.rawLead.target?.z === tg.z;

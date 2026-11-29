@@ -51,7 +51,7 @@ export function cacheGuardSpawn(poi: Poi): SpawnRequest {
     group: poi.id, kind: poi.enemy ?? 'nebelling', x: poi.x, z: poi.z, era: poi.era,
     count: poi.count ?? 2, radius: 4.5, tier: CHAPTER_TIER[poi.chapter],
     leash: frost ? 22 : 30,
-    ...(frost ? { escorts: [], wave: [] } : {}),
+    ...(poi.id === 'poi.k2-allee.1' ? { escorts: [], wave: [] } : {}),
   };
 }
 

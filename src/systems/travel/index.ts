@@ -25,9 +25,9 @@
 import { skipRealTimeWaits } from '../../core/bullet';
 import { type Group, Group as ThreeGroup } from 'three';
 import type { GameContext } from '../../core/context';
-import type { Era } from '../../core/era';
 import { defineSystem } from '../../core/systems';
 import { PLAYER_RADIUS, WADE_LIMIT_M } from '../../player/player';
+import { isCleared } from '../../rpg/enemy-groups';
 import type { QuestDef, QuestObjective, QuestSlice } from '../../rpg/types';
 import { actionLabel } from '../../ui/actionLabel';
 import { h } from '../../ui/dom';
@@ -108,6 +108,8 @@ declare module '../../debug/hooks' {
     travel?: TravelHooks;
   }
 }
+
+const isFrostCache = (poi: Poi): boolean => poi.kind === 'cache' && poi.id.startsWith('poi.k2-allee.');
 
 const POI_BUILD = 190;
 const POI_DROP = 230;
@@ -537,6 +539,12 @@ class Travel {
       }
       if (d < 45 && !this.slice.seen.includes(poi.id)) this.slice.seen.push(poi.id);
       if (poi.kind === 'cache' && !done) {
+        const saved = ctx.state.state.systems.combat?.groups[poi.id];
+        // Older autosaves could record the last guard's kill before the cache payout.
+        if (d < GUARD_SPAWN && isFrostCache(poi) && saved && isCleared(saved)) {
+          this.openCache(poi);
+          continue;
+        }
         // a set piece (a pack out: the par force hunt, the stand, a patrol) owns the night: no
         // cache guards rise into it, and those already up go back into the fog
         if (!this.guards.has(poi.id) && d < GUARD_SPAWN && armed && !this.packOut && this.guardsMayRise(poi)) this.spawnGuards(poi);
@@ -570,6 +578,11 @@ class Travel {
     this.ctx.events.emit('enemy:despawn', { group: poi.id });
   }
 
+  private cacheLootPoint(poi: Poi, index: number, count: number): { x: number; z: number } {
+    const a = (index / count) * Math.PI * 2 + 0.6;
+    return { x: poi.x + Math.cos(a) * 1.3, z: poi.z + Math.sin(a) * 1.3 };
+  }
+
   private openCache(poi: Poi): void {
     if (this.slice.done.includes(poi.id)) return;
     const ctx = this.ctx;
@@ -579,10 +592,8 @@ class Travel {
     try {
       this.slice.done.push(poi.id);
       this.guards.delete(poi.id);
-      const items = cacheLoot(poi.id);
-      items.forEach((item, i) => {
-        const a = (i / items.length) * Math.PI * 2 + 0.6;
-        ctx.events.emit('loot:place', { id: `${poi.id}.${i}`, item, x: poi.x + Math.cos(a) * 1.3, z: poi.z + Math.sin(a) * 1.3, era: poi.era as Era });
+      cacheLoot(poi.id).forEach((item, i, items) => {
+        ctx.events.emit('loot:place', { id: `${poi.id}.${i}`, item, ...this.cacheLootPoint(poi, i, items.length), era: poi.era });
       });
       ctx.events.emit('xp:grant', { amount: poiXp('cache', this.tier()), reason: 'poi', x: poi.x, z: poi.z });
       ctx.events.emit('travel:poi', { id: poi.id, kind: 'cache' });
@@ -1054,12 +1065,22 @@ class Travel {
       this.hideCard();
       this.dropAllVisuals();
       this.guards.clear();
-      // Old saves can contain live guards from before a cache moved.
-      const groups = this.ctx.state.state.systems.combat?.groups;
+      // Bring saved guards and uncollected supplies along with the two moved caches.
+      const { combat, progression } = this.ctx.state.state.systems;
       for (const poi of this.pois) {
-        const group = groups?.[poi.id];
-        if (poi.kind === 'cache' && poi.id.startsWith('poi.k2-allee.') && group &&
-          (group.x !== poi.x || group.z !== poi.z)) this.spawnGuards(poi);
+        if (!isFrostCache(poi)) continue;
+        if (this.slice.done.includes(poi.id)) {
+          cacheLoot(poi.id).forEach((_item, i, items) => {
+            const pickup = progression?.placed?.[`${poi.id}.${i}`];
+            if (!pickup) return;
+            const at = this.cacheLootPoint(poi, i, items.length);
+            if (pickup.x !== at.x || pickup.z !== at.z) ev.emit('loot:place', { ...pickup, ...at });
+          });
+        } else {
+          const group = combat?.groups[poi.id];
+          if (!group) continue;
+          if (group.x !== poi.x || group.z !== poi.z) ev.emit('enemy:spawn', cacheGuardSpawn(poi));
+        }
       }
       this.trail.clear();
       this.trailFor = '';

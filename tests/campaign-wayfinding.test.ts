@@ -26,6 +26,7 @@ import interiors from '../src/systems/interiors';
 import { QuestRoute, questGrade, questGroundBlocked, questNavigation, visibleLeg, WAYPOINT_RADIUS } from '../src/systems/quests/routeLead';
 import { objectiveTarget, type WayDeps, type WayPoint } from '../src/systems/quests/wayfinding';
 import { CombatSim } from '../src/systems/combat/sim';
+import { escortsOf, openingPackSize, waveOf } from '../src/systems/combat/packs';
 import { upsertGroup } from '../src/systems/combat/rules';
 import { deriveStats } from '../src/rpg/stats';
 import type { EnemyGroupState } from '../src/rpg/types';
@@ -245,6 +246,10 @@ describe('campaign markers on the shipped collision data', () => {
     for (const s of extra.spawn!) upsertGroup(groups, { ...s, group: s.group!, quest: 'q.k2.spur', objective: extra.id, tier: 2 });
     // Stand the guards up before the walk. This includes a save with the guards already present.
     for (const cache of caches) upsertGroup(groups, cacheGuardSpawn(cache));
+    const mist = groups['poi.k2-allee.4']!;
+    expect(openingPackSize(mist.group, mist.count)).toBe(mist.count);
+    expect(escortsOf(mist)).toEqual([{ kind: 'nebelweber', n: 1 }, { kind: 'foliant', n: 1 }]);
+    expect(waveOf(mist)).toEqual([{ kind: 'nebelling', n: 2 }]);
     const sim = new CombatSim({ heightAt: (x, z) => w.heightfield.heightAt(x, z) }, groups, {
       gentle: false, reducedMotion: false, sweep: false, konter: false, waerme: false, dritter: false,
       stats: deriveStats({ level: 5, talents: {}, equipped: { weapon: 'item.stab.eisen', charms: [] } }, {}),

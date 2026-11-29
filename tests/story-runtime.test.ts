@@ -124,7 +124,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
     ui: {
       layer: (id: string) => id === 'story' ? storyLayer : new Element(),
-      hud: { el: new Element(), questBannerDock, stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop },
+      hud: { el: new Element(), questBannerDock, stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop, busy: noop },
       toast: noop,
       modals: { count: 0, confirm, closeAll: noop },
       cards: { soft: noop, hold: noop, modal: noop },
@@ -164,6 +164,86 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     holdShift(held: boolean) { shiftHeld = held; },
   };
 }
+
+describe('the frost patrol on Continue', () => {
+  function frostSave() {
+    const initial = createInitialState();
+    initial.era = '1793-02';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2' };
+    return initial;
+  }
+
+  it('restores the hedge and an interrupted patrol spawn, then keeps the Orangerie lead through a knockout', async () => {
+    const initial = frostSave();
+    initial.flags['k2.augen'] = true;
+    initial.flags['hunt.cones'] = true;
+    initial.systems.story!.objective = { id: 'k2.leise', text: 'Laterne aus', x: 1478, z: -584 };
+    const game = await boot(initial, { reducedMotion: true });
+    const packs = vi.fn();
+    game.events.on('threat:configure', packs);
+    game.player.teleport(1495, -564);
+    game.events.emit('game:start', { resumed: true });
+    expect(packs).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: 'pack', active: true, mode: 'patrol' }));
+    game.tick();
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.leise', x: 1478, z: -584 });
+
+    game.events.emit('hunt:alert', { level: 1, state: 'chasing' });
+    game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k2.lauf');
+    game.player.teleport(1478, -584);
+    game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k2.orangerie');
+    expect(game.state.state.flags['hunt.cones']).toBeUndefined();
+
+    packs.mockClear();
+    game.events.emit('player:caught', { by: 'combat' });
+    for (let i = 0; i < 240; i++) game.tick();
+    expect(game.era.current).toBe('today');
+    expect(game.state.state.systems.story?.objective?.id).toBe('k2.heim');
+    game.era.set('1793-02');
+    game.player.teleport(1500, -542);
+    for (let i = 0; i < 420; i++) game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k2.orangerie');
+    expect(packs).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'pack', active: true }));
+  });
+
+  it('does not spawn the patrol behind the player when they reach the hedge during the warning', async () => {
+    const game = await boot(frostSave());
+    const packs = vi.fn();
+    game.events.on('threat:configure', packs);
+    game.player.teleport(1500, -542);
+    game.events.emit('game:start', { resumed: true });
+    game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k2.leise');
+    game.player.teleport(1478, -584);
+    game.tick();
+    for (let i = 0; i < 420; i++) game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k2.orangerie');
+    expect(packs).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'pack', active: true }));
+  });
+
+  it('retains a legacy clear on Continue even if a visit to the present replaced its marker', async () => {
+    const initial = frostSave();
+    initial.era = 'today';
+    initial.systems.story!.fired = ['b:k2_2-augen', 'b:k2_2-sicher'];
+    initial.systems.story!.objective = { id: 'k2.heim', text: 'Zum Parkzaun', x: 1680, z: -400 };
+    const game = await boot(initial);
+    const packs = vi.fn();
+    game.events.on('threat:configure', packs);
+    expect(game.save.save('patrol')).toBe(true);
+    game.pauseReasons.add('title');
+    expect(game.save.load('patrol')).toBe(true);
+    game.pauseReasons.delete('title');
+    game.events.emit('game:start', { resumed: true });
+    game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k2.heim');
+    game.era.set('1793-02');
+    game.player.teleport(1500, -542);
+    for (let i = 0; i < 420; i++) game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k2.orangerie');
+    expect(packs).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'pack', active: true }));
+  });
+});
 
 it.each([true, false])('restarts the one-minute deer retry on load (title Continue: %s)', async (title) => {
   const initial = createInitialState();

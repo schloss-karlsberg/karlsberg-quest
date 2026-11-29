@@ -7,7 +7,7 @@ import { GameStateStore, createInitialState } from '../src/core/state';
 import { itemDef } from '../src/rpg/items';
 import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
 import quests, { createQuestSlice } from '../src/systems/quests';
-import { RewardNotice } from '../src/systems/quests/hud';
+import { RewardNotice, Tracker } from '../src/systems/quests/hud';
 import { createStorySlice } from '../src/systems/story/engine';
 import { h } from '../src/ui/dom';
 
@@ -199,9 +199,14 @@ describe('actionable quest markers', () => {
     state.mutable.systems.story = story;
     events.emit('quest:command', { op: 'offer', id });
     for (const objective of ['zaun', 'fetzen', 'allee']) events.emit('quest:command', { op: 'progress', id, objective });
+    const render = vi.spyOn(Tracker.prototype, 'render');
     story.objective = { id: 'k2.leise', text: 'Licht aus, bis zur Hecke', x: 1478, z: -584 };
     quests.frame(0.11);
     expect(kq.quests?.lead()).toMatchObject({ quest: id, x: 1478, z: -584, label: 'Licht aus, bis zur Hecke' });
+    expect(render.mock.lastCall![0][0]?.objectives.find((o) => o.lead)?.text).toBe('Licht aus, bis zur Hecke');
+    story.objective = { id: 'k2.lauf', text: 'Lauf! Bis zur Mauer der Orangerie', x: 1275, z: -960 };
+    quests.frame(0.11);
+    expect(render.mock.lastCall![0][0]?.objectives.find((o) => o.lead)?.text).toBe('Lauf! Bis zur Mauer der Orangerie');
     story.objective = { id: 'k2.orangerie', text: 'Bis zur Orangerie', x: 1275, z: -960 };
     quests.frame(0.11);
     expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: 'orangerie', x: 1275, z: -960 });

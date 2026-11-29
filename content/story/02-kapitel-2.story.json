@@ -171,6 +171,7 @@
       "title_de": "An der Quelle",
       "enter": [
         { "do": "look", "time": "day" },
+        { "do": "flag", "set": { "k2.patrol_clear": null }, "onResume": false },
         { "do": "quest", "op": "offer", "id": "q.k2.spur", "onResume": true },
         { "do": "item", "item": "item.stab.esche", "quiet": true },
         { "do": "npc", "op": "spawn", "npc": "diener", "x": 1268, "z": -950, "era": "1793-02", "chapter": "k2", "yaw": 200 },
@@ -261,16 +262,12 @@
         }
       ],
       "complete": { "have": { "clue": "clue.k2.zaun" } },
-      "exit": [
-        { "do": "say", "line": "laub.k2.richtung", "delay": 2 },
-        { "do": "objective", "id": "k2.allee", "text": "Der Spur im Raureif folgen, die Apfelallee hinauf", "x": 1500, "z": -542, "delay": 0.5 }
-      ]
+      "exit": [{ "do": "say", "line": "laub.k2.richtung", "delay": 2 }]
     },
     {
       "id": "k2_2",
       "title_de": "Augen im Nebel",
       "wake": { "x": 1676, "z": -392, "yaw": 200, "era": "today", "text": "Du kommst am Parkzaun zu dir, im Heute. Nichts ist verloren." },
-      "enter": [{ "do": "objective", "id": "k2.allee", "text": "Der Spur im Raureif folgen, die Apfelallee hinauf", "x": 1500, "z": -542 }],
       "on": [
         {
           "id": "k2_2-heim-a",
@@ -295,19 +292,37 @@
           "do": [{ "do": "objective", "id": "k2.heim", "text": "Zurück in die Nacht: zum Ehrenhof (mit Geisterblick), dort Q", "x": 1222, "z": -1118 }]
         },
         {
+          "id": "k2_2-patrol-away",
+          "when": { "all": [{ "era": "today" }, { "flag": "k2.augen" }] },
+          "repeat": true,
+          "do": [
+            { "do": "flag", "set": { "chronik.noLoss": null, "k2.augen": null, "hunt.cones": null } },
+            { "do": "threat", "kind": "pack", "active": false }
+          ]
+        },
+        {
           "id": "k2_2-nacht",
-          "when": { "era": "1793-02" },
+          "when": {
+            "all": [{ "era": "1793-02" }, { "not": { "flag": "k2.augen" } }, { "not": { "flag": "k2.patrol_clear" } }]
+          },
           "repeat": true,
           "do": [{ "do": "objective", "id": "k2.allee", "text": "Der Spur im Raureif folgen, die Apfelallee hinauf", "x": 1500, "z": -542 }]
         },
         {
           "id": "k2_2-augen",
-          "when": { "enter": { "x": 1500, "z": -542, "r": 16, "era": "1793-02" } },
+          "when": {
+            "all": [
+              { "not": { "flag": "k2.augen" } },
+              { "not": { "flag": "k2.patrol_clear" } },
+              { "enter": { "x": 1500, "z": -542, "r": 16, "era": "1793-02" } }
+            ]
+          },
+          "repeat": true,
+          "sameEra": true,
           "do": [
             { "do": "flag", "set": { "chronik.noLoss": true, "k2.augen": true, "hunt.cones": true } },
             { "do": "sound", "sound": "horn", "signal": "anblasen", "x": 1560, "z": -470, "caption": "[Horn]" },
             { "do": "say", "line": "laub.k2.augen", "delay": 0.4 },
-            { "do": "objective", "id": "k2.leise", "text": "Licht aus (L), ducken (C): zwischen den Hunden durch bis zur Hecke", "x": 1478, "z": -584 },
             {
               "do": "threat",
               "kind": "pack",
@@ -329,6 +344,12 @@
           ]
         },
         {
+          "id": "k2_2-leise",
+          "when": { "all": [{ "era": "1793-02" }, { "flag": "k2.augen" }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k2.leise", "text": "Laterne aus. Geduckt zwischen den Hunden bis zur Hecke", "x": 1478, "z": -584 }]
+        },
+        {
           "id": "k2_2-weg",
           "when": {
             "all": [{ "flag": "k2.augen" }, { "lantern": false }, { "any": [{ "stance": "crouch" }, { "stance": "prone" }] }]
@@ -339,19 +360,25 @@
           "id": "k2_2-sicher",
           "when": { "all": [{ "flag": "k2.augen" }, { "enter": { "x": 1478, "z": -584, "r": 7, "era": "1793-02" } }] },
           "do": [
-            { "do": "flag", "set": { "k2.augen": null, "hunt.cones": null } },
+            { "do": "flag", "set": { "k2.augen": null, "hunt.cones": null, "k2.patrol_clear": true } },
             { "do": "threat", "kind": "pack", "active": false },
             { "do": "toast", "text": "Sicher. Aufstehen.", "ms": 3500 },
-            { "do": "say", "line": "laub.k2.aufstehen", "delay": 0.4 },
-            { "do": "objective", "id": "k2.orangerie", "text": "Der Spur folgen, bis zur Orangerie", "x": 1275, "z": -960 }
+            { "do": "say", "line": "laub.k2.aufstehen", "delay": 0.4 }
           ]
         },
         {
+          "id": "k2_2-weiter",
+          "when": { "all": [{ "era": "1793-02" }, { "flag": "k2.patrol_clear" }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k2.orangerie", "text": "Der Spur folgen, bis zur Orangerie", "x": 1275, "z": -960 }]
+        },
+        {
           "id": "k2_2-gehetzt",
-          "when": { "event": "hunt:alert", "match": { "state": "chasing" } },
+          "when": { "all": [{ "era": "1793-02" }, { "flag": "k2.augen" }, { "event": "hunt:alert", "match": { "state": "chasing" } }] },
+          "repeat": true,
           "do": [
-            { "do": "say", "line": "laub.k2.lauf" },
-            { "do": "objective", "id": "k2.lauf", "text": "Lauf! Bis zur Mauer der Orangerie", "x": 1275, "z": -960 }
+            { "do": "objective", "id": "k2.lauf", "text": "Lauf! Bis zur Mauer der Orangerie", "x": 1275, "z": -960 },
+            { "do": "say", "line": "laub.k2.lauf" }
           ]
         }
       ],

@@ -503,15 +503,16 @@ export class QuestBook {
 
   /** After a load: re-declare the spawns and pickups of every running objective. */
   reassert(combat?: CombatSlice, progression?: ProgressionSlice): void {
-    if (combat?.groups) this.recoverChapterOneCombat(combat.groups, progression);
+    if (combat?.groups) this.recoverCombat(combat.groups, progression);
     for (const q of this.running()) for (const o of this.openObjectives(q)) this.requestWorld(q, o);
   }
 
-  private recoverChapterOneCombat(groups: CombatSlice['groups'], progression?: ProgressionSlice): void {
+  private recoverCombat(groups: CombatSlice['groups'], progression?: ProgressionSlice): void {
     for (const quest of this.running()) {
-      if (quest.chapter !== 'k1') continue;
-      for (const objective of this.openObjectives(quest)) {
-        if (objective.type !== 'kill') continue;
+      // Older autosaves could record a pack's kills before all its quest events had run.
+      if (quest.chapter !== 'k1' && !['q.k2.spur', 'q.k2.wachbuch', 'q.k4.graeben'].includes(quest.id)) continue;
+      for (const objective of quest.objectives) {
+        if (objective.type !== 'kill' || !this.objectiveActive(quest, objective) || this.objectiveDone(quest, objective)) continue;
         const killed = (objective.spawn ?? []).reduce((total, spawn, index) => {
           const group = groups[spawnGroup(quest, objective, spawn, index)];
           if (group?.quest !== quest.id || group.objective !== objective.id) return total;

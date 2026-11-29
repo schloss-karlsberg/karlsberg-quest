@@ -153,6 +153,46 @@ describe('Chapter 2 Pikeur credit', () => {
 });
 
 const k1File = JSON.parse(readFileSync(new URL('../content/quests/01-kapitel-1.quests.json', import.meta.url), 'utf8')) as QuestFile;
+it('pays the Raureif bonus once when an older save recorded the final hound first', () => {
+  const { b, of } = book((k2Quests as QuestFile).quests, 'k2');
+  const id = 'q.k2.spur';
+  b.offer(id);
+  b.progress(id, 'zaun', 1, true);
+  b.progress(id, 'fetzen', 1, true);
+  b.progress(id, 'streuner', 2);
+  const combat = { hp: 100, stamina: 100, bann: 100, deaths: 0, groups: {
+    'k2.spur': { group: 'k2.spur', kind: 'streuner', era: '1793-02' as const, x: 1400, z: -805, count: 3,
+      killed: 3, quest: id, objective: 'streuner' },
+  } };
+  b.reassert(combat);
+  b.reassert(combat);
+  expect(b.count(id, 'streuner')).toBe(3);
+  expect(of('xp:grant')).toEqual([{ amount: 40, reason: `quest:${id}:streuner` }]);
+});
+
+it('recovers old trench kills in order when combat was saved before the quest events', () => {
+  const file = JSON.parse(readFileSync(new URL('../content/quests/04-kapitel-4.quests.json', import.meta.url), 'utf8')) as QuestFile;
+  const { b } = book(file.quests, 'k4');
+  const id = 'q.k4.graeben';
+  b.accept(id);
+  b.progress(id, 'west', 4);
+  b.progress(id, 'nord', 4, true);
+  b.progress(id, 'sued', 2, true);
+  const state = createInitialState();
+  state.systems.quests = b.slice;
+  const groups = Object.fromEntries(['west', 'nord', 'sued'].map((objective) => {
+    const group = `${id}.${objective}`;
+    return [group, { group, kind: 'grusling', era: '1796' as const, x: 1232, z: -1188, count: 5,
+      killed: objective === 'sued' ? 3 : 5, quest: id, objective }];
+  }));
+  state.systems.combat = { hp: 100, stamina: 100, bann: 100, deaths: 0, groups };
+  const saved = deserializeState(serializeState(state));
+  b.slice = saved.systems.quests!;
+  for (let i = 0; i < 2; i++) b.reassert(saved.systems.combat);
+  expect(['west', 'nord', 'sued'].map((objective) => b.count(id, objective))).toEqual([5, 5, 3]);
+  expect(b.openObjectives(b.def(id)!).map((o) => o.id)).toEqual(['sued']);
+});
+
 describe('Chapter 1 save recovery', () => {
   it('reconciles an autosave with the Registratur pack cleared one kill ahead of the quest', () => {
     const { b, of } = book(k1File.quests, 'k1');
