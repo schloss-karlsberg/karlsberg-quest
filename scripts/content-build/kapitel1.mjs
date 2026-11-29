@@ -472,7 +472,7 @@ const k1Quests = {
       objectives: [
         // Keep wechsel's saved id, but credit it only when the guard passes the inspection.
         { id: 'wechsel', type: 'event', event: 'court:admitted', text_de: 'Zu Fuß zum Ehrenhofgitter, westlich um die Schlossmauern', where: place(1191.5, -1112.5, 0.6),
-          hint_de: 'Geh vor das Ehrenhofgitter zur Markierung. Halte dort die Steuerung für „Lauschen“ gedrückt, um den Brief vorzuzeigen.' },
+          hint_de: 'Geh vor das Ehrenhofgitter zur Markierung. Halte dort „Brief vorzeigen“ gedrückt.' },
         { id: 'wache', type: 'echo', clue: 'clue.k1.wache', text_de: 'Am Gitter: der Wache zuhören', after: ['wechsel'] },
         { id: 'fluegel', type: 'examine', clue: 'clue.k1.fluegel', text_de: 'Die beiden Flügel ansehen', after: ['wache'] },
       ],

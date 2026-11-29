@@ -940,6 +940,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
 
   const rec = await page.evaluate(() => (window as unknown as { tourRec: { n: string; p: { beat?: string }; t: number }[] }).tourRec);
   const beats = rec.filter((r) => r.n === 'story:beat').map((r) => ({ beat: r.p.beat, t: +(r.t - t0).toFixed(1) }));
+  expect(beats.map((b) => b.beat)).toEqual([...Array.from({ length: 18 }, (_, i) => `t${i + 1}`), 'k1_0']);
   const out = { beats, deerStart: +(tDeer0 - t0).toFixed(1), deerPhoto: +(tDeer - t0).toFixed(1), touch: +(tTouch - t0 - strayS).toFixed(1), strayS: +strayS.toFixed(1), barks: rec.filter((r) => r.n === 'walk:bark').map((r) => (r.p as unknown as { id: string }).id) };
   writeFileSync(`${OUT}/timings.json`, JSON.stringify(out, null, 2));
   console.log(`[tour] timings ${JSON.stringify(out)}`);

@@ -1083,6 +1083,11 @@ through a service passage or loading a save inside sends the visitor to the fore
 echo needs admission and precedes Laub's wings clue. Continue repairs progress that older builds
 awarded before the inspection.
 
+The marker remains visible into narrow clue ranges. Scripted pursuit and patrol directions have
+priority while those scenes run. At the Karlslust the marker goes to Die Enge before the
+water. In the frost chapter the first patrol trigger and the quest's Apfelallee step use the
+same 16 m radius, then the hedge or escape direction takes over.
+
 **Die Enge** (`k1_14b`, Kaskade in 1789): three Streuner are followed by four reinforcements.
 On resume, if the first group is cleared and the second is missing, the story schedules the
 reinforcements using the saved kill counts. When the player resumes at the present-day wake point,

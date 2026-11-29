@@ -30,6 +30,13 @@ describe('objectiveTarget', () => {
     expect(t!.r).toBeLessThan(6);
   });
 
+  it('keeps narrow clue markers visible until the player reaches the prompt', () => {
+    const d = deps({ clue: () => ({ x: 10, z: -20, r: 1.3, eras: ['today'] }) });
+    const examine = obj({ type: 'examine', clue: 'clue.a' });
+    expect(objectiveTarget(Q, examine, d)?.r).toBe(1.3);
+    expect(objectiveTarget(Q, { ...examine, where: { x: 10, z: -20, r: 3 } }, d)?.r).toBe(1.3);
+  });
+
   it('a portable clue gives no world target', () => {
     const clue = () => ({ x: 760, z: -915, r: 1, eras: ['today'], anchor: 'portable' });
     expect(objectiveTarget(Q, obj({ type: 'examine', clue: 'clue.k2.laterne' }), deps({ player: { x: 1150, z: -1000 }, clue }))).toBeNull();

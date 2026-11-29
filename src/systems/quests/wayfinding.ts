@@ -84,8 +84,11 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
     }
     case 'examine':
     case 'echo': {
-      if (o.where) return zone(o.where, 'clue');
       const c = o.clue ? d.clue(o.clue) : null;
+      if (o.where) {
+        const target = zone(o.where, 'clue');
+        return c ? { ...target, r: Math.min(target.r, c.r) } : target;
+      }
       if (!c) return null;
       // a portable clue (the tablet, the Bussole's page: `anchor: "portable"`) has no place in the
       // world, its `where` is only a nominal spot (in the spring's wall, set by the story). Pointing there sent the player
@@ -93,7 +96,7 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
       if (c.anchor === 'portable') return null;
       const era = c.eras.includes(d.era) ? d.era : (c.eras[0] ?? q.era);
       // the exact spot: story triggers for clues are 6–9 m, the clue radius (15 m) would hide the mark too soon
-      return { x: c.x, z: c.z, r: 4, era, room: /(?:^|\/)B\d+[a-z]?\.\d+\./.test(c.anchor ?? '') ? c.anchor : undefined, kind: 'clue' };
+      return { x: c.x, z: c.z, r: Math.min(4, c.r), era, room: /(?:^|\/)B\d+[a-z]?\.\d+\./.test(c.anchor ?? '') ? c.anchor : undefined, kind: 'clue' };
     }
     case 'room':
       return o.where ? { ...zone(o.where), room: o.room ?? o.where.room } : null;
@@ -107,6 +110,11 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
       }
       return null;
   }
+}
+
+/** The guide's moving marker and the Quelle interaction need to stay visible up close. */
+export function storyMarkerRadius(chapter: string | null | undefined, beat: string | null | undefined, movingGroup: boolean): number {
+  return movingGroup || (chapter === 'tour' && (beat === 't16' || beat === 't17')) ? 3 : 6;
 }
 
 /** Is this target shown in the current era (including room objectives reachable through a door)? */

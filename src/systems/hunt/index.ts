@@ -36,7 +36,7 @@ import { LanternView } from './lantern';
 import { type LanternState, drain, newLantern, refill, toggle } from './lanternLogic';
 import { type ArrowKind, HuntOverlay } from './overlay';
 import type { PlayerSense } from './perception';
-import { KennelGate, gateFrame } from './kennelGate';
+import { KENNEL_GATE_NEAR, KENNEL_YARD, KennelGate, gateFrame, kennelPromptAt } from './kennelGate';
 import { DriveMode, FinaleMode, KENNEL_DOOR_S, KennelMode, ParforceMode, StandMode, makeMode } from './modes';
 import { hashSeed } from './rng';
 import { type Agent, type HornSignal, MAX_HOUNDS, type PackMode, type PackOptions, PackSim, type PackState, type SimEvent, type SimWorld, type XZ, headingTo } from './sim';
@@ -152,13 +152,6 @@ declare module '../../core/events' {
     'hunt:read': { kind: 'paw' | 'hoof'; age: number; count: number; heading: number };
   }
 }
-
-/** K3 Zwinger: the yard (footprint id) and the pack's first waypoint just outside its gate. */
-const KENNEL_YARD = 'KB-B23';
-const KENNEL_GATE_NEAR: XZ = { x: 1252, z: -1579 };
-/** Distance band (m) from the gate in which E opens it. */
-export const KENNEL_PROMPT_MIN = 3;
-export const KENNEL_PROMPT_MAX = 7.5;
 
 export type HuntEndReason = 'configure' | 'caught' | 'hub' | 'era' | 'escaped' | 'debug';
 
@@ -1001,14 +994,8 @@ class Hunt {
   private updateGate(sim: PackSim | null): void {
     const c = sim?.ctl;
     const f = this.gate.frame;
-    let want = false;
-    if (c instanceof KennelMode && c.phase === 'pen' && f && this.ctx.ui.modals.count === 0) {
-      const p = this.ctx.player.position;
-      const dx = p.x - f.x;
-      const dz = p.z - f.z;
-      const d = Math.hypot(dx, dz);
-      want = d >= KENNEL_PROMPT_MIN && d <= KENNEL_PROMPT_MAX && dx * f.nx + dz * f.nz > 0.5;
-    }
+    const want = c instanceof KennelMode && c.phase === 'pen' && !!f &&
+      this.ctx.ui.modals.count === 0 && kennelPromptAt(f, this.ctx.player.position);
     this.setGatePrompt(want);
     if (want && this.ctx.input.wasPressed('listen')) this.releaseKennel('player');
   }

@@ -124,7 +124,7 @@ fail state) stands.
   remaining briefing lines, and the cue uses the camera button on touch even if the keyboard
   key was rebound.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
-- At the trough, approaching from the forecourt after the glint hands over the Bussole. Laub's instructions then make „Wasser berühren“ available from the same area, in any facing direction. The pickup notice goes ahead of routine notices when the dialogue box clears.
+- At the trough, approaching from the forecourt after the glint hands over the Bussole. Laub's instructions then make „Wasser berühren“ available from the same area, in any facing direction. The marker stays visible into interaction range. The pickup notice goes ahead of routine notices when the dialogue box clears.
 - Arrival cards and completion and unlock notices wait for a pause in dialogue, then use the shared slot one at a time. Visitors can keep walking.
 - The glass clink at the 1789 spring is captioned on its first sound and at least 30 seconds apart thereafter.
 - The full goal is visible as soon as it changes. Chapter 2 has a 30 m fallback for arrivals that

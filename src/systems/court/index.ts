@@ -446,10 +446,6 @@ class CourtRuntime {
   private sendToForecourt(line: 'court.travel.outside' | 'court.entry.outside'): void {
     const ctx = this.ctx;
     ctx.player.teleport(EHRENHOF_OUTSIDE.x, EHRENHOF_OUTSIDE.z, -(EHRENHOF_OUTSIDE.yaw * Math.PI) / 180);
-    this.resetAll();
-    this.nearInspector = null;
-    this.hush(null);
-    this.setPrompt(false);
     ctx.ui.toast(t(line), 4200);
   }
 
@@ -544,6 +540,10 @@ class CourtRuntime {
         (story.beat === 'k1_0' || story.beat === 'k1_0b' || story.beat === 'k1_0c') &&
         pointInRing(p.x, p.z, EHRENHOF_COURTYARD)) {
       this.sendToForecourt('court.entry.outside');
+      this.resetAll();
+      this.nearInspector = null;
+      this.hush(null);
+      this.setPrompt(false);
       return;
     }
     const watchers = this.active();

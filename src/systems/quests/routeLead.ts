@@ -104,6 +104,9 @@ export class QuestRoute {
         for (let i = this.path.length - 1; i > this.cursor; i--) {
           const point = this.path[i]!;
           if ((isGoal(point) || distance(from, point) > WAYPOINT_RADIUS) && visible(point)) {
+            // The shortcut starts here. The old incoming segment can be several metres
+            // away, which would invalidate this clear leg on the next marker refresh.
+            this.path[i - 1] = { x: from.x, z: from.z };
             this.cursor = i;
             this.approach = null;
             return isGoal(point) ? goal : point;

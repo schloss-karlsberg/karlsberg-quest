@@ -65,7 +65,15 @@ exterior coordinate, so it missed the route through the service approach and the
 - [x] Use the real quest marker outside the west gate, within the inspector's prompt range.
 - [x] Turn unadmitted visitors back to the forecourt from the courtyard.
 - [x] Require a passed inspection before the gate echo and repair premature progress on Continue.
-- [ ] Audit interaction and trigger ranges along the rest of the campaign.
+- [x] Check authored quest marker walks against clue, talk, pickup and gate ranges across K1–K4.
+- [x] Check the Tour trough and the story's spatial checkpoint conditions against the follower.
+- [x] Keep narrow markers visible, preserve new route shortcuts and keep the scripted patrol and
+  Karlslust pursuit directions in front of the active quest markers.
 
 The marker follower verifies the exterior approach. Court and story tests cover the turnback,
 arrival order and old-save recovery. The disguise browser spec covers entry through the east side.
+
+PR #169 adds the existing Tour and campaign specs' beat-order assertions. The Vitest follower
+drives the gate and the Tour handover steps in order and exercises the other positional
+checkpoints individually. Follow-up: drive full chapters from the live marker in one simulation,
+including moving NPCs, combat, and the timing of dialogue and cinematic triggers.
