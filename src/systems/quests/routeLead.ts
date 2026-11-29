@@ -15,8 +15,8 @@ export function questGroundBlocked(world: World, feet?: number, stairFloor?: (x:
     const routedY = stairFloor?.(x, z);
     if (routedY === null) return true;
     const y = routedY ?? heightAt(x, z);
-    return world.collider.resolve(x, z, CLEARANCE, y).hit ||
-      (!world.surfaceOverride?.(x, z) && world.water.depthInside(x, z) > WADE_LIMIT_M);
+    return world.collider.hits(x, z, CLEARANCE, y) ||
+      (world.water.depthInside(x, z) > WADE_LIMIT_M && !world.surfaceOverride?.(x, z));
   };
 }
 
@@ -38,7 +38,7 @@ export function questGrade(heightAt: (x: number, z: number) => number): Edge {
     const samples = Math.ceil(dist / 0.3);
     for (let i = 0; i < samples; i++) {
       const t0 = i / samples;
-      const t1 = Math.min(1, t0 + 0.6 / dist);
+      const t1 = t0 + 0.6 / dist;
       const h0 = heightAt(ax + t0 * (bx - ax), az + t0 * (bz - az));
       const h1 = heightAt(ax + t1 * (bx - ax), az + t1 * (bz - az));
       if (h1 - h0 > riseLimit) return false;
@@ -53,20 +53,40 @@ export class QuestRoute {
   private path: Leg[] = [];
   private start: Point | null = null;
   private retry = 0;
+  private checked: { key: string; x: number; z: number; result: Point; direct: boolean; reuse: number } | null = null;
 
-  next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge): Point | null {
-    if (visibleLeg(from, goal, blocked, edgeFree)) return goal;
+  next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge, canSearch = () => true): Point | null {
     const key = `${scope}/${goal.x}/${goal.z}`;
+    const checked = this.checked;
+    if (checked?.key === key && checked.x === from.x && checked.z === from.z && checked.reuse-- > 0) {
+      return checked.direct ? goal : checked.result;
+    }
+    this.checked = null;
+    const remember = (result: Point) => {
+      this.checked = { key, x: from.x, z: from.z, result, direct: result === goal, reuse: 4 };
+      return result;
+    };
+    if (visibleLeg(from, goal, blocked, edgeFree)) {
+      this.path = [];
+      this.start = null;
+      return remember(goal);
+    }
     if (this.key === key) {
       // Later path points are shortcuts only when the whole segment remains walkable.
       for (let i = this.path.length - 1; i >= 0; i--) {
         const [x, z] = this.path[i]!;
-        if (Math.hypot(x - from.x, z - from.z) < 0.2 || !visibleLeg(from, { x, z }, blocked, edgeFree)) continue;
+        const point = { x, z };
+        if (!visibleLeg(from, point, blocked, edgeFree)) continue;
+        const d = Math.hypot(x - from.x, z - from.z);
+        // Keep the current bend until a later leg is clear, even inside its arrival radius.
+        // At an exhausted partial route, search again instead of pointing at the player's feet.
+        if (i === this.path.length - 1 && d < 0.2) break;
         this.path.splice(0, i);
-        return { x, z };
+        return remember(point);
       }
       if (this.start && Math.hypot(from.x - this.start.x, from.z - this.start.z) < 0.6 && !this.path.length && this.retry-- > 0) return null;
     }
+    if (!canSearch()) return null;
     // A player's actual position can be up against a wall. The first edge still checks clearance.
     const near = Math.hypot(goal.x - from.x, goal.z - from.z) < 180;
     const result = findRoute(from.x, from.z, goal.x, goal.z, blocked, {
@@ -86,6 +106,6 @@ export class QuestRoute {
       this.path = [];
       return null;
     }
-    return { x: first[0], z: first[1] };
+    return remember({ x: first[0], z: first[1] });
   }
 }

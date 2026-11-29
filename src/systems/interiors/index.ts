@@ -228,9 +228,10 @@ function walkOverlay(ctx: GameContext, plan: FullPlan): void {
     },
     // the third-person camera's probes: walls from the knee up to over the lens (a lintel over a
     // door stops a raised camera too)
-    hits: (x, z, r) => {
+    hits: (x, z, r, feetY) => {
       const c = walkPlan();
       if (!c) return false;
+      if (feetY !== undefined) return c.query.walkHits(x, z, r, feetY);
       const y = playerY(ctx);
       return c.query.hits(x, z, r, y + 0.45, y + 3.4);
     },
@@ -909,11 +910,8 @@ function installWorldHooks(ctx: GameContext): void {
       const out = d.depth + (d.stoop?.length ?? 0) + 1.2;
       const ox = d.cx + d.nx * out;
       const oz = d.cz + d.nz * out;
-      // the mark floats in the opening itself (playtest round 9: over the foot of the steps it
-      // read as "on the blank wall left of the door"); the zone stays at the foot of the steps
-      const mark = { x: d.cx, y: d.floor - 0.9, z: d.cz };
-      if (Math.hypot(ox - fx, oz - fz) > 3 && Math.hypot(d.cx - fx, d.cz - fz) > out + 0.5) return { x: ox, z: oz, door: true, mark };
-      return { x: d.cx - d.nx * 1.2, z: d.cz - d.nz * 1.2, door: true, mark };
+      if (Math.hypot(ox - fx, oz - fz) > 3 && Math.hypot(d.cx - fx, d.cz - fz) > out + 0.5) return { x: ox, z: oz, door: true };
+      return { x: d.cx - d.nx * 1.2, z: d.cz - d.nz * 1.2, door: true };
     }
     const k = fromA ? d.depth + (d.b === -1 ? (d.stoop?.length ?? 0) + 1.2 : 1) : -1;
     const roomFrom = plan.rooms[from];

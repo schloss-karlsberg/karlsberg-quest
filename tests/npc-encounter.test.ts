@@ -38,7 +38,7 @@ function encounter({ kq }: { kq?: object } = {}) {
     camera: new PerspectiveCamera(), renderer: { domElement: { height: 360 } },
     settings: { state: { reducedMotion: true } },
     events, state, scene: new Scene(), era: { current: '1789' }, quality: { level: 'low', listeners: [] },
-    player: { position: { x: 0, y: 10, z: 0 } }, input: { wasPressed: () => true },
+    player: { position: { x: 0, y: 10, z: 0 } }, input: { bindings: {}, wasPressed: () => true },
     content: { dialogue: new Map([[line.id, line]]), speakers: new Map(), clues: new Set([clue]) },
     world: { heightAt: (_x: number, _z: number, floor?: number) => floor ?? 10 },
     ui: { layer: () => ({ style: {}, classList: { add() {}, remove() {} } }), cards: { hold }, modals: { count: 0 }, hud: { prompt, el: { querySelector: () => null } } },
@@ -88,6 +88,12 @@ describe('campaign NPC encounters', () => {
     npc.update(1 / 60);
     expect(prompt).toHaveBeenLastCalledWith('E', expect.stringContaining('Liese'), 'npc');
     expect(state.state.flags['npc.near']).toBe('liese');
+    Object.assign(ctx.input, { bindings: { listen: ['KeyR'] } });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('R', expect.stringContaining('Liese'), 'npc');
+    Object.assign(ctx.input, { touchMode: true });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('Aktion', expect.stringContaining('Liese'), 'npc');
   });
 
   it.each(['B03.1.eg-registratur', undefined])('leaves E free at Soll’s document and permits close conversation (room: %s)', (room) => {

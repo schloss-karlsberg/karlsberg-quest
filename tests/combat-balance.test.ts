@@ -103,6 +103,14 @@ describe('combat balance per content encounter', () => {
     });
   }
 
+  it('a level-1 player with the Eschenstab can finish Liese’s three Mahnbriefe with the Foliant present', () => {
+    const bleiche = all.find((x) => x.id === 'q.k1.kleider.zettel')!;
+    const result = fight({ level: 1, weapon: 'item.stab.esche' }, bleiche.enc, 'skilled');
+    expect(result.kinds).toContain('foliant');
+    expect(result.dead, JSON.stringify(result)).toBe(false);
+    expect(result.killed, JSON.stringify(result)).toBe(3);
+  });
+
   it('every regular fight: the skilled bot wins with a third left, within 75 s', () => {
     const bad: string[] = [];
     for (const c of regular) {

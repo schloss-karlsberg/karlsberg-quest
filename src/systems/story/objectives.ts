@@ -187,15 +187,15 @@ export class ObjectiveView {
       const z = lead?.target?.z ?? o.z;
       const b = bearingDeg(px, pz, x, z);
       const d = Math.hypot(x - px, z - pz);
-      this.hud.setMarker('objective', dup || lead?.target ? null : b, '#e9c46a', { kind: 'obj' });
+      this.hud.setMarker('objective', dup || lead ? null : b, '#e9c46a', { kind: 'obj' });
       const waymark = lead?.movingGroup ? this.hud.waymark.target : null;
       if (waymark) {
         // The tour's moving lead can be close. Use the world marker's range and rounding.
         this.distEl.textContent = d <= waymark.r * 0.7 ? '' : ` · ${waymarkDistance(d)}`;
       } else {
-        this.distEl.textContent = d < 8 ? '' : ` · ${d < 1000 ? `${Math.round(d / 5) * 5} m` : waymarkDistance(d)}`;
+        this.distEl.textContent = (lead && !lead.target) || d < 8 ? '' : ` · ${d < 1000 ? `${Math.round(d / 5) * 5} m` : waymarkDistance(d)}`;
       }
-      target = angleDiff(b, heading);
+      target = lead && !lead.target ? null : angleDiff(b, heading);
     } else this.distEl.textContent = '';
     if (!opts.compass && !cueing) return;
     // a cue's place leads the needle while it lasts

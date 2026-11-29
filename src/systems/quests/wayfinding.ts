@@ -27,7 +27,7 @@ export interface WayPoint {
    * The spot is the same in both eras; hidden, it left the chapter 3 and 4 openers without a marker (TASK-083).
    */
   anyEra?: boolean;
-  /** Where the floating mark sits when it is not over x/z (a door: in the opening, not over the foot of its steps). */
+  /** World height of a routed point, including the stair landing or storey it uses. */
   mark?: { x: number; y: number; z: number };
 }
 

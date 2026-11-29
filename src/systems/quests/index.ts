@@ -138,6 +138,12 @@ class QuestRuntime {
   private lead: Lead | null = null;
   /** Reuse the walking path for each visible lead as the player follows it. */
   private readonly routes = new Map<string, QuestRoute>();
+  private routeSearchReady = true;
+  private readonly startRouteSearch = () => {
+    if (!this.routeSearchReady) return false;
+    this.routeSearchReady = false;
+    return true;
+  };
   private leadDetour = false;
   private rawLead: Lead | null = null;
   private readonly stall = new StallWatch(STALL_SECONDS);
@@ -237,9 +243,10 @@ class QuestRuntime {
         this.dirty = true;
       }),
       ev.on('objective:set', () => { this.markIn = 0; }),
+      ev.on('player:teleport', () => this.resetRoutes()),
       ev.on('era:change', () => {
         this.availIn = 0;
-        this.markIn = 0;
+        this.resetRoutes();
         this.dirty = true;
       }),
       ev.on('story:beat', () => (this.availIn = 0)),
@@ -328,8 +335,14 @@ class QuestRuntime {
     return normaliseSlice(this.ctx.state.slice('quests', createQuestSlice));
   }
 
+  private resetRoutes(): void {
+    this.routes.clear();
+    this.markIn = 0;
+  }
+
   /** Load / init: slice → book, flag mirror, spawns and pickups re-declared, npc topics re-sent. */
   restore(): void {
+    this.resetRoutes();
     this.book.slice = this.slice();
     this.book.mirror();
     const { combat, progression } = this.ctx.state.state.systems;
@@ -350,6 +363,7 @@ class QuestRuntime {
   }
 
   private changed(why: string): void {
+    this.markIn = 0;
     this.dirty = true;
     // conversations read their topics at once (accept → progress topic in the same menu)
     this.syncNpcs();
@@ -577,7 +591,9 @@ class QuestRuntime {
     const refreshMarkers = (this.markIn -= dt) <= 0;
     if (refreshMarkers) {
       this.markIn = 0.1;
+      this.routeSearchReady = true;
       this.syncCompass();
+      this.syncBeacons();
       this.stallTick(0.1);
       // the lead line's distance, refreshed with the markers (the tracker re-renders on change only)
       const tg = this.lead?.target ?? null;
@@ -588,7 +604,6 @@ class QuestRuntime {
         this.dirty = true;
       }
     }
-    if (refreshMarkers || this.dirty) this.syncBeacons();
     if (this.dirty) {
       this.dirty = false;
       this.renderTracker();
@@ -758,20 +773,22 @@ class QuestRuntime {
     if (!tg || player.flying || !w.water || lead.movingGroup) return lead;
     const p = player.position;
     const room = state.state.flags['interior.room'];
+    const space = w.spaceAt?.(p.x, p.z, p.y) ?? -1;
     const door = w.routeTo?.(tg.x, tg.z, p.x, p.z, p.y, tg.room);
     const goal = door ?? tg;
-    const feet = room || w.spaceAt?.(p.x, p.z, p.y) === -2 ? p.y : undefined;
+    const feet = space === -1 ? undefined : p.y;
     const blocked = questGroundBlocked(w, feet, door?.stairFloor);
     let route = this.routes.get(key);
     if (!route) this.routes.set(key, route = new QuestRoute());
-    const grade = questGrade(questRouteHeight(w, feet, door?.stairFloor));
-    const next = route.next(p, goal, `${era.current}/${room ?? ''}`, blocked, grade);
+    const height = questRouteHeight(w, feet, door?.stairFloor);
+    const grade = questGrade(height);
+    const next = route.next(p, goal, `${era.current}/${space}`, blocked, grade, this.startRouteSearch);
     if (!next) return { ...lead, target: null };
     if (next === tg) return lead;
     const throughDoor = next === door;
     return {
       ...lead,
-      target: { ...tg, x: next.x, z: next.z, r: 0.65, kind: 'zone', mark: throughDoor ? door.mark : undefined },
+      target: { ...tg, x: next.x, z: next.z, r: 0, kind: 'zone', mark: { ...next, y: height(next.x, next.z) } },
       label: throughDoor ? t(room ? 'quest.viaInner' : 'quest.viaDoor', { label: lead.label }) : t('quest.viaPath', { label: lead.label }),
     };
   }
@@ -821,7 +838,7 @@ class QuestRuntime {
     // every other tracked quest keeps a (non-edge) compass mark too: a tracked side quest with no
     // marker at all read as "Wird verfolgt" and nowhere to go (playtest: the Irrlichter at the lake)
     const deps = this.wayDeps();
-    let side: { x: number; z: number; r: number; d: number; label: string; kind: WayPoint['kind'] } | null = null;
+    let side: (WayPoint & { d: number; label: string }) | null = null;
     let here: string | null = null;
     for (const id of this.book.tracked()) {
       const q = this.defs.get(id);
@@ -832,7 +849,7 @@ class QuestRuntime {
         const d = Math.hypot(tg.x - p.x, tg.z - p.z);
         if (!here && d <= Math.max(tg.r, 12) + 6) here = q.id;
         if (q === lead?.quest) break;
-        const routed = this.navigate({ quest: q, obj: o, target: tg, label: o.text_de }, q.id);
+        const routed = this.navigate({ quest: q, obj: o, target: tg, label: o.text_de }, `${q.id}.${o.id}`);
         const next = routed.target;
         if (next) {
           want.set(`kqq:trk:${q.id}`, { kind: 'obj', x: next.x, z: next.z, dist: Math.hypot(next.x - p.x, next.z - p.z) });
@@ -845,7 +862,7 @@ class QuestRuntime {
       this.here = here;
       this.dirty = true;
     }
-    this.sideMark.set(side ? { x: side.x, y: ctx.world.heightAt(side.x, side.z), z: side.z, r: side.r, label: shortLabel(side.label), kind: side.kind, main: false } : null);
+    this.sideMark.set(side ? { x: side.x, y: side.mark?.y ?? ctx.world.heightAt(side.x, side.z), z: side.z, r: side.r, label: shortLabel(side.label), kind: side.kind, main: false } : null);
     if (!this.sideMark.el.isConnected) ctx.ui.hud.waymark.el.parentElement?.append(this.sideMark.el);
     for (const npc of this.book.npcs()) {
       const mark = this.book.markFor(npc);
@@ -885,17 +902,17 @@ class QuestRuntime {
         const isLead = this.rawLead?.obj === o && this.rawLead.quest === q && this.rawLead.target?.x === tg.x && this.rawLead.target?.z === tg.z;
         if (isLead) {
           const next = lead?.target;
-          if (next) specs.push({ id: `${q.id}.${o.id}`, x: next.x, z: next.z, r: next.r, era, lead: true });
+          if (next) specs.push({ id: `${q.id}.${o.id}`, x: next.x, z: next.z, r: next.r, y: next.mark?.y, era, lead: true });
           continue;
         }
         if (q === lead?.quest && q.id === 'q.k1.kleider' && lead.obj?.id === 'zettel') continue;
         if (Math.hypot(p.x - tg.x, p.z - tg.z) > BEACON_RANGE + 30) continue;
         const next = this.navigate({ quest: q, obj: o, target: tg, label: o.text_de }, `${q.id}.${o.id}`).target;
-        if (next) specs.push({ id: `${q.id}.${o.id}`, x: next.x, z: next.z, r: next.r, era, lead: false });
+        if (next) specs.push({ id: `${q.id}.${o.id}`, x: next.x, z: next.z, r: next.r, y: next.mark?.y, era, lead: false });
       }
     }
     // A story objective or ready turn-in can lead without an open quest objective at that place.
-    if (lead?.target && (lead.target.kind !== 'npc' || this.leadDetour) && !specs.some((x) => x.lead)) specs.push({ id: 'kqq:lead', x: lead.target.x, z: lead.target.z, r: lead.target.r, era, lead: true });
+    if (lead?.target && (lead.target.kind !== 'npc' || this.leadDetour) && !specs.some((x) => x.lead)) specs.push({ id: 'kqq:lead', x: lead.target.x, z: lead.target.z, r: lead.target.r, y: lead.target.mark?.y, era, lead: true });
     this.beacons.sync(specs);
   }
 

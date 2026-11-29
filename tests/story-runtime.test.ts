@@ -814,12 +814,20 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       game.player.teleport(998, -890);
       quests.frame(0.2);
       expect(window.kq!.quests!.lead()).toMatchObject({ objective: 'zettel', x: 998, z: -890 });
-      for (let i = 0; i < 3; i++) {
-        game.events.emit('enemy:killed', {
-          id: `zettel.${i}`, group: 'q.k1.kleider.zettel', kind: 'mahnbrief',
-          quest: 'q.k1.kleider', objective: 'zettel', era: '1789', boss: false, by: 'light', x: 0, z: 0,
-        });
-      }
+      const kill = (index: number, escort = false) => game.events.emit('enemy:killed', {
+        id: `zettel.${index}`, group: escort ? 'q.k1.kleider.zettel+escort' : 'q.k1.kleider.zettel',
+        kind: escort ? 'foliant' : 'mahnbrief', escort,
+        quest: 'q.k1.kleider', objective: 'zettel', era: '1789', boss: false, by: 'light', x: 998, z: -890,
+      });
+      kill(1);
+      kill(2);
+      kill(0, true);
+      expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.counts.zettel).toBe(2);
+      game.player.writeState(game.state.mutable.player);
+      expect(game.save.save('manual')).toBe(true);
+      expect(game.save.load('manual')).toBe(true);
+      expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.counts.zettel).toBe(2);
+      kill(3);
       game.tick();
       expect(game.state.state.flags['disguise.coat']).toBeUndefined();
       quests.frame(0.2);

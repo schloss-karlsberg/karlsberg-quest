@@ -19,6 +19,7 @@
  * Debug/test API: window.kq.npc (see NpcHooks).
  */
 import { lineFree } from '../../world/route';
+import { actionLabel } from '../../ui/actionLabel';
 import { Vector3 as _V3 } from 'three';
 import { cameraHints } from '../../player/camera';
 import '../contracts';
@@ -156,6 +157,7 @@ class NpcRuntime {
   private inQuest = false;
   private near: string | null = null;
   private prompt: string | null = null;
+  private promptKey = '';
   /** Who has something to say (TASK-076), re-checked a few times a second: npc → [checked at, yes]. */
   private readonly words = new Map<string, [number, boolean]>();
   private clock = 0;
@@ -634,7 +636,7 @@ class NpcRuntime {
       // nothing to say (the guide at the later tour stops, TASK-076): no prompt, E stays free
       // The opening's two conversations have open approaches. Elsewhere the short range
       // leaves E free for nearby documents, including Soll's shelf and the Pachtbrief.
-      const openingNpc = id === 'liese' || id === 'hofgaertner';
+      const openingNpc = f.p.chapter === 'k1' && (id === 'liese' || id === 'hofgaertner');
       const extended = openingNpc && d >= TALK_R && d < QUEST_TALK_R && (!ctx.world.collider?.enabled || lineFree(
         p.x, p.z, body.x, body.z, (x, z) => ctx.world.collider.resolve(x, z, 0.1, p.y).hit, 0.25,
       ));
@@ -665,9 +667,11 @@ class NpcRuntime {
       // E belongs to the nearest ghost: (re)claim the prompt when it changes or another owner took it
       // the name in the dative: „Mit dem Hofgärtner sprechen“, not „Mit Der Hofgärtner“ (TASK-078)
       const who = speakerDative(best!, ctx.content);
-      if (this.prompt !== best || ctx.ui.hud.promptOwner?.() !== 'npc') {
-        ctx.ui.hud.prompt('E', t('npc.prompt', { name: who }), 'npc');
+      const key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
+      if (this.prompt !== best || this.promptKey !== key || ctx.ui.hud.promptOwner?.() !== 'npc') {
+        ctx.ui.hud.prompt(key, t('npc.prompt', { name: who }), 'npc');
         this.prompt = best;
+        this.promptKey = key;
       }
       if (ctx.input.wasPressed('listen')) this.open(best!);
     } else if (this.prompt) {

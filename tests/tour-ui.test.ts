@@ -234,12 +234,20 @@ describe('tour compass', () => {
     const view = new ObjectiveView(root as unknown as HTMLElement, hud);
     view.set(goal);
     hud.questLead = { target: { x: 13.4, z: 0 }, story: goal };
-    hud.waymark.set({ x: 0, y: 2, z: -14, r: 1.5, kind: 'zone', main: true, label: goal.text });
+    hud.waymark.set({ x: 13.4, y: 2, z: 0, r: 0, kind: 'zone', main: true, label: goal.text });
 
     view.frame(1 / 60, 0, 0, 0, { compass: true, visible: true, reducedMotion: true });
 
     expect(needle.attributes.get('transform')).toBe('rotate(90.00 50 50)');
     expect(view.line).toBe('In die Registratur · 15 m');
+    expect(hud.objectiveTarget).toEqual({ x: 13.4, z: 0 });
+
+    const markers = vi.spyOn(hud, 'setMarker');
+    hud.questLead = { target: null, story: goal };
+    view.frame(1 / 60, 0, 0, 0, { compass: true, visible: true, reducedMotion: true });
+    expect(hud.objectiveTarget).toBeNull();
+    expect(view.line).toBe('In die Registratur');
+    expect(markers).toHaveBeenLastCalledWith('objective', null, '#e9c46a', { kind: 'obj' });
   });
 
   it('lifts the waymark of an animal objective clear of the animal; other marks stay (TASK-080)', () => {
