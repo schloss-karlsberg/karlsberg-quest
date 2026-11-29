@@ -138,7 +138,9 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
     const k = window.kq!;
     k.story!.flush();
     k.story!.finishTyping();
-    k.ctx.events.emit('story:cue', { id: 'court:off', data: { set: 'k1' } });
+    // The test echo exists in both eras. Hear it in the present while K1 is still
+    // in the prelude, so the caught check below can exercise its spring checkpoint.
+    k.ctx.era.set('today');
     k.ctx.ui.modals.closeAll();
     k.teleport(1214, -1113, 90, 4);
     // Chronik refreshes nearby clues on presentation frames. In idle manual mode a batch
@@ -174,6 +176,7 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   // ---- 8. the pack: threat:configure (as the story's chapter beats send it) → hunt ------------
   await page.evaluate(() => {
     const k = window.kq!;
+    k.ctx.era.set('1789');
     k.teleport(1452, -640, 330, 0); // the avenue north-east of the palace
     k.step(2);
     const p = k.ctx.player.position;

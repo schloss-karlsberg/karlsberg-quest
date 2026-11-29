@@ -81,3 +81,6 @@ including moving NPCs, combat, and the timing of dialogue and cinematic triggers
 The initial hosted run caught a deer photo test stepping without drawing through the
 camera hand-back. The animals spec now waits for the override to clear on a rendered frame,
 as the Tour spec already does.
+
+The cross-system integration spec listens to the present-day version of its test echo while
+K1 is still in the prelude. This keeps the spring wake assertion and respects the admission rule.
