@@ -77,3 +77,7 @@ PR #169 adds the existing Tour and campaign specs' beat-order assertions. The Vi
 drives the gate and the Tour handover steps in order and exercises the other positional
 checkpoints individually. Follow-up: drive full chapters from the live marker in one simulation,
 including moving NPCs, combat, and the timing of dialogue and cinematic triggers.
+
+The initial hosted run caught a deer photo test stepping without drawing through the
+camera hand-back. The animals spec now waits for the override to clear on a rendered frame,
+as the Tour spec already does.
