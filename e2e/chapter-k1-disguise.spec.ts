@@ -110,6 +110,12 @@ test('k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen
     (window as unknown as { __k1: { face(x: number, z: number): void } }).__k1.face(1004.85, -870.3);
     k.step(6);
   });
+  // The teleport brings her into draw distance. Let the rendered body enter talk range on the next tick.
+  await expect.poll(() => page.evaluate(() => {
+    const k = window.kq!;
+    k.step(1, { draw: false });
+    return k.npc!.state().near;
+  })).toBe('liese');
   const offered = await talk(page, 'liese', ['rock']);
   expect(offered).toContain('rock');
   await upd(page, 30);
