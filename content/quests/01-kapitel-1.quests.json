@@ -1006,7 +1006,14 @@
               "era": "1789",
               "count": 5,
               "radius": 9,
-              "leash": 40
+              "leash": 40,
+              "escorts": [
+                {
+                  "kind": "nebelling",
+                  "n": 1
+                }
+              ],
+              "wave": []
             }
           ]
         },

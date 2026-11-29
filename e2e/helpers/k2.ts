@@ -470,10 +470,12 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(zurWache.reached, JSON.stringify({ ...zurWache, enemies: await page.evaluate(() => window.kq!.combat!.enemies().map((e) => `${e.kind}:${e.group}@${Math.round(e.x)},${Math.round(e.z)}`)), hunt: await page.evaluate(() => window.kq!.hunt!.state()?.mode ?? null) })).toBe(true);
   await page.evaluate(() => {
     const k = window.kq!;
-    (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().filter((e) => e.group === 'k2.wache').length >= 4, 10);
+    (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().some((e) => e.group === 'k2.wache'), 10);
   });
   expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBeFalsy(); // no memory while the lights dance
-  expect(await bigFight(page, 'k2.wache', 'k2-wachfeuer-irrlichter')).toBe(4);
+  expect(await bigFight(page, 'k2.wache', 'k2-wachfeuer-irrlichter')).toBe(2);
+  expect(await bigFight(page, 'k2.wache')).toBe(2);
+  expect(await qn(page, 'q.k2.wachbuch', 'lichter')).toBe(4);
   await page.evaluate(() => {
     const k = window.kq!;
     k.teleport(1184, -1113, 200, 0);

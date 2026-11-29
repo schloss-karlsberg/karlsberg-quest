@@ -25,9 +25,15 @@ import type { QuestDef } from '../src/rpg/types';
 import interiors from '../src/systems/interiors';
 import { QuestRoute, questGrade, questGroundBlocked, questNavigation, visibleLeg, WAYPOINT_RADIUS } from '../src/systems/quests/routeLead';
 import { objectiveTarget, type WayDeps, type WayPoint } from '../src/systems/quests/wayfinding';
+import { CombatSim } from '../src/systems/combat/sim';
+import { upsertGroup } from '../src/systems/combat/rules';
+import { deriveStats } from '../src/rpg/stats';
+import type { EnemyGroupState } from '../src/rpg/types';
+import { cacheGuardSpawn, generatePois } from '../src/systems/travel/pois';
 import { SetBuilder } from '../src/systems/scenery/builder';
 import { passageCollision, passageFloor } from '../src/systems/scenery/passage';
 import { GATE_CENTER, SETS } from '../src/systems/scenery/sets';
+import { WORLD_SETS } from '../src/systems/scenery/worldsets';
 import { FootprintCollider } from '../src/world/collision';
 import { OPEN_GROUND, OPEN_SOLIDS, RUIN_KEEP } from '../src/world/palace';
 import { interiorGame } from './interiors-runtime-fixture';
@@ -68,7 +74,8 @@ function grounds(era: Era, gateOpen: boolean) {
   }
   const heightAt = w.heightAt.bind(w);
   w.heightAt = (x, z, y) => w.floorPatch?.(x, z, w.heightfield.heightAt(x, z)) ?? heightAt(x, z, y);
-  for (const set of SETS.filter((s) => s.eras.includes(era))) {
+  const sets = era === '1793-02' ? [...SETS, ...WORLD_SETS.filter((set) => set.id === 'apfelallee')] : SETS;
+  for (const set of sets.filter((s) => s.eras.includes(era))) {
     const builder = new SetBuilder((x, z) => w.heightfield.heightAt(x, z));
     set.build(builder, { era, gateOpen: Number(gateOpen) });
     w.collider.setSolids(set.id, builder.build(set.id).solids);
@@ -89,7 +96,7 @@ function grounds(era: Era, gateOpen: boolean) {
 
 afterEach(() => interiors.dispose());
 
-function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }) {
+function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, onStep?: (player: Player) => void) {
   const route = new QuestRoute();
   const waterDepth = (x: number, z: number) => w.surfaceOverride?.(x, z) ? -Infinity : w.water.depthInside(x, z);
   const player = new Player({
@@ -141,6 +148,7 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
     const { x, z } = p;
     player.yaw = Math.atan2(x - lead.point.x, z - lead.point.z);
     player.update(1 / 60);
+    onStep?.(player);
     if (i % 180 === 179) {
       if (Math.hypot(p.x - checkpoint.x, p.z - checkpoint.z) < 0.4) break;
       checkpoint = { x: p.x, z: p.z };
@@ -213,6 +221,47 @@ describe('quest route updates', () => {
 });
 
 describe('campaign markers on the shipped collision data', () => {
+  it('walks the frost trail without aggro from the quest detour or either cache', () => {
+    const era = '1793-02';
+    const w = grounds(era, false);
+    const terrain = loadWorldData();
+    const pois = generatePois(undefined, { blocked: (x, z) =>
+      terrain.footprints.footprintAt(x, z) >= 0 || terrain.h1789.slopeDeg(x, z) > 26 || terrain.water(x, z) });
+    const caches = pois.filter((p) => p.kind === 'cache' && p.id.startsWith('poi.k2-allee.'));
+    expect(caches.map((p) => p.id)).toEqual(['poi.k2-allee.1', 'poi.k2-allee.4']);
+    const groups: Record<string, EnemyGroupState> = {};
+    const extra = (k2.quests as QuestDef[]).find((q) => q.id === 'q.k2.spur')!.objectives.find((o) => o.id === 'streuner')!;
+    expect(extra.optional).toBe(true);
+    for (const s of extra.spawn!) upsertGroup(groups, { ...s, group: s.group!, quest: 'q.k2.spur', objective: extra.id, tier: 2 });
+    // Stand the guards up before the walk. This includes a save with the guards already present.
+    for (const cache of caches) upsertGroup(groups, cacheGuardSpawn(cache));
+    const sim = new CombatSim({ heightAt: (x, z) => w.heightfield.heightAt(x, z) }, groups, {
+      gentle: false, reducedMotion: false, sweep: false, konter: false, waerme: false, dritter: false,
+      stats: deriveStats({ level: 5, talents: {}, equipped: { weapon: 'item.stab.eisen', charms: [] } }, {}),
+    });
+    const contacts: string[] = [];
+    const seen = new Set<string>();
+    const step = ({ position: { x, y, z }, yaw }: Player) => {
+      for (const event of sim.step(1 / 60, { x, y, z, yaw, moveX: 0, moveZ: 0, attackDown: false, attackPressed: false, bannPressed: false, dodgePressed: false, running: false, blocked: false, safe: null, era, time: 'night' })) {
+        if (event.type === 'spawned') seen.add(event.e.group);
+        if (event.type === 'aggro' && event.on) contacts.push(`${event.e.group} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      }
+    };
+    const goals = [
+      { x: 1500, z: -542, r: 16 },
+      { x: 1478, z: -584, r: 7 },
+      { x: 1275, z: -960, r: 34 },
+    ];
+    let from = { x: 1672, z: -408 };
+    for (const goal of goals) {
+      const result = follow(w, from, goal, step);
+      expect(result.reached, result.trace).toBe(true);
+      from = result.end;
+    }
+    expect([...seen].sort()).toEqual(['k2.spur', 'poi.k2-allee.1']);
+    expect(contacts).toEqual([]);
+  });
+
   it('walks from the Hofgärtner’s table to the inspection point around the west end', () => {
     const w = grounds('1789', false);
     const from = { x: 1226, z: -1003 };

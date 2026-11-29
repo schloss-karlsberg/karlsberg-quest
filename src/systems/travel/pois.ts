@@ -7,6 +7,7 @@
  * places, every Fundstück used once).
  */
 import { QUELLE } from '../quelle/layout';
+import type { SpawnRequest } from '../combat/rules';
 import { LORE } from './lore';
 
 export type PoiKind = 'cache' | 'lore' | 'shrine';
@@ -36,6 +37,22 @@ export interface Poi {
   count?: number;
   /** lore: the Fundstück. */
   lore?: string;
+}
+
+// Keep the saved cache IDs and their loot while moving the guards clear of the frost trail.
+const FROST_CACHES: Readonly<Record<string, { x: number; z: number }>> = {
+  'poi.k2-allee.1': { x: 1635, z: -507 },
+  'poi.k2-allee.4': { x: 1504, z: -802 },
+};
+
+export function cacheGuardSpawn(poi: Poi): SpawnRequest {
+  const frost = !!FROST_CACHES[poi.id];
+  return {
+    group: poi.id, kind: poi.enemy ?? 'nebelling', x: poi.x, z: poi.z, era: poi.era,
+    count: poi.count ?? 2, radius: 4.5, tier: CHAPTER_TIER[poi.chapter],
+    leash: frost ? 22 : 30,
+    ...(frost ? { escorts: [], wave: [] } : {}),
+  };
 }
 
 /** The walks (local frame), per chapter and era. */
@@ -219,6 +236,9 @@ export function generatePois(routes: readonly Route[] = ROUTES, opts: PoiOptions
         poi.count = count;
       }
       if (lore) poi.lore = lore;
+      const detour = kind === 'cache' ? FROST_CACHES[poi.id] : undefined;
+      if (detour && !clear(detour.x, detour.z, route.era, route.gap)) continue;
+      if (detour) Object.assign(poi, detour);
       out.push(poi);
     }
   }

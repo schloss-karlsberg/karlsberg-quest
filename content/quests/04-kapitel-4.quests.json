@@ -989,6 +989,7 @@
           "id": "nord",
           "type": "kill",
           "text_de": "Graben am Küchenhof: die Nordseite",
+          "after": ["west"],
           "count": 5,
           "where": {
             "x": 1236,
@@ -1011,6 +1012,7 @@
           "id": "sued",
           "type": "kill",
           "text_de": "Graben am Küchenhof: die Südseite",
+          "after": ["nord"],
           "count": 5,
           "where": {
             "x": 1226,

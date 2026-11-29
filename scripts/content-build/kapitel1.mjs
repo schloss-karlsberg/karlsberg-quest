@@ -645,7 +645,7 @@ const k1Quests = {
           id: 'lichter', type: 'kill', enemy: 'irrlicht', count: 5, after: ['baeren'],
           text_de: 'Irrlichter über dem Schwanenweiher bannen',
           where: place(...KS.schwanufer, 30),
-          spawn: [spawn('irrlicht', KS.schwanufer, 5, 9, { leash: 40 })],
+          spawn: [spawn('irrlicht', KS.schwanufer, 5, 9, { leash: 40, escorts: [{ kind: 'nebelling', n: 1 }], wave: [] })],
         },
         { id: 'rondell', type: 'examine', clue: 'clue.k1.feuerwerk', text_de: 'Das Rondell, wo die Kaskade beginnt: still sein und zuhören' },
         { id: 'seite', type: 'examine', clue: 'clue.k1.seite', text_de: 'Auf den Stufen des Tempelplatzes liegt etwas (Laterne an)' },

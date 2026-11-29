@@ -627,12 +627,13 @@ class QuestRuntime {
     let first = true;
     // no main quest runs: the main quest on offer heads the tracker (playtest round 10, F-30 /
     // F-41: between two main quests the tracker showed side quests only). Not `main` on purpose:
-    // the story's own line (above the tracker) still leads the way to its giver.
+    // The offer leads when its giver is reachable in this era.
     const offer = this.book.mainOffer(this.chapter());
     if (offer) {
       const g = giverId(offer);
       const name = this.ctx.content.speakers.get(g)?.name_de ?? t('common.unknownPerson');
-      list.push({ id: offer.id, title: offer.title_de, main: false, offer: true, ready: false, objectives: [{ id: 'offer', text: t('quest.offerAt', { name }), count: 0, need: 1, done: false, optional: false }] });
+      const lead = this.lead?.quest === offer;
+      list.push({ id: offer.id, title: offer.title_de, main: lead, offer: true, ready: false, objectives: [{ id: 'offer', text: t('quest.offerAt', { name }), count: 0, need: 1, done: false, optional: false, lead, dist: lead ? this.leadDist : undefined }] });
       first = false;
     }
     for (const id of this.book.tracked()) {
@@ -708,6 +709,13 @@ class QuestRuntime {
     return targetVisible(tg, deps.era, q.era) ? tg : null;
   }
 
+  private npcLead(q: QuestDefIn, npc: string, label: 'quest.offerAt' | 'quest.readyAt'): Lead | null {
+    const n = this.npcPlaced(npc);
+    if (!n || n.era !== this.ctx.era.current) return null;
+    const name = this.ctx.content.speakers.get(npc)?.name_de ?? t('common.unknownPerson');
+    return { quest: q, obj: null, target: { ...n, r: 2.5, kind: 'npc' }, label: t(label, { name }) };
+  }
+
   /**
    * The goal the HUD leads to: the first tracked quest (main first) with an open objective that has
    * a place in this era; a ready quest leads to its turn-in npc. When the leading main quest has no
@@ -716,7 +724,6 @@ class QuestRuntime {
    */
   private computeLead(): Lead | null {
     const deps = this.wayDeps();
-    const era = deps.era;
     const tracked = this.book.tracked().map((id) => this.defs.get(id)).filter((q): q is QuestDefIn => !!q);
     const so = this.ctx.state.state.systems.story?.objective;
     // The withdrawal instruction takes the coat row even if another main quest is tracked first.
@@ -732,6 +739,12 @@ class QuestRuntime {
     const groupAt = so && typeof so.x === 'number' && typeof so.z === 'number' ? this.ctx.tourCrowd?.lead?.(so.x, so.z) ?? null : null;
     const storyLead = (q: QuestDefIn | null, obj: Lead['obj']): Lead | null =>
       so && typeof so.x === 'number' && typeof so.z === 'number' && so.text ? { quest: q, obj, target: { x: groupAt?.x ?? so.x, z: groupAt?.z ?? so.z, r: groupAt ? 3 : 6, kind: 'zone' }, label: so.text, story: so, movingGroup: !!groupAt } : null;
+    const chapter = this.chapter();
+    const offer = this.book.mainOffer(chapter);
+    if (offer && offer.chapter === chapter && 'npc' in offer.giver && !/\bQ\b/.test(so?.text ?? '')) {
+      const at = this.npcLead(offer, offer.giver.npc, 'quest.offerAt');
+      if (at) return at;
+    }
     for (const q of tracked) {
       // the story's own line (the main path between two main quests: „VAT (3): die Kante im Wald
       // ansehen“) comes before any side quest
@@ -743,17 +756,15 @@ class QuestRuntime {
       if (st === 'ready') {
         const ti = turninOf(q);
         if (typeof ti === 'object' && 'npc' in ti) {
-          const n = this.npcPlaced(ti.npc);
-          if (n && n.era === era) {
-            const name = this.ctx.content.speakers.get(ti.npc)?.name_de ?? t('common.unknownPerson');
-            return { quest: q, obj: null, target: { x: n.x, z: n.z, r: 2.5, era: n.era, room: n.room, kind: 'npc' }, label: t('quest.readyAt', { name }) };
-          }
+          const at = this.npcLead(q, ti.npc, 'quest.readyAt');
+          if (at) return at;
         }
         continue;
       }
       if (st !== 'active') continue;
       const open = this.primaryObjectives(q);
       if ((q.id === 'q.k1.kleider' && so?.id === 'k1.rock.abholen') ||
+        (q.id === 'q.k2.spur' && (so?.id === 'k2.leise' || so?.id === 'k2.lauf')) ||
         (q.id === 'q.k2.parforce' && HUNT_ROUTE_STEPS.has(so?.id ?? ''))) {
         const step = storyLead(q, open[0] ?? null);
         if (step) return step;

@@ -850,7 +850,8 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
     (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().filter((e) => e.kind === 'irrlicht').length >= 5, 10);
   });
   expect(await page.evaluate(() => window.kq!.hunt!.state())).toBeNull(); // no pack during the fight
-  await fight(page, 'irrlicht', { hits: 5, shot: 'k1-irrlichter-schwanenweiher' });
+  await fight(page, 'q.k1.karlslust.lichter', { hits: 5, shot: 'k1-irrlichter-schwanenweiher' });
+  await fight(page, 'q.k1.karlslust.lichter', { hits: 5 });
   expect(await qn(page, 'q.k1.karlslust', 'lichter')).toBe(5);
   expect(
     await page.evaluate(() => {

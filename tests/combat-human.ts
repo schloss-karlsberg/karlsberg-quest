@@ -36,6 +36,7 @@ import { DODGE, HEAVY, SKILLS, type SkillId, forwardOf, headingOf, inCone, isFro
 import { BOSS_INTRO, CombatSim, type Enemy, type SimInput } from '../src/systems/combat/sim';
 import { BOSS_BOUNCE_AFTER } from '../src/systems/combat/strings';
 import type { Build, Encounter } from './combat-bots';
+import { approachEncounter } from './combat-approach';
 
 export interface HumanProfile {
   /** Reaction time (s) and its Gaussian jitter (σ, s). */
@@ -174,18 +175,21 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
   const skills = skillsForLevel(Math.min(MAX_LEVEL, build.level));
   const isBoss = ['schuldbuch', 'pikeur', 'strohmann', 'steinbrecher'].includes(enc.kind);
   // the Pikeur's arena: a dam with an overflow, here a 2 m strip of running water at x = 7
-  const water = enc.kind === 'pikeur' ? (x: number) => Math.abs(x - 7) < 1 : null;
+  const water = enc.kind === 'pikeur' ? (x: number) => Math.abs(x - (enc.field?.x ?? 0) - 7) < 1 : null;
   const world = { heightAt: () => 0, ...(water ? { isWater: (x: number) => water(x) } : {}) };
   const sim = new CombatSim(world, groups, { gentle: false, reducedMotion: false, stats, sweep: build.weapon === 'item.stab.lot', konter: (t['stab.konter'] ?? 0) > 0, waerme: (t['laterne.waerme'] ?? 0) > 0, dritter: (t['stab.dritter'] ?? 0) > 0, skills });
   // the approach varies: 8–12 m, ±25° off straight ahead
   const dist = (enc.dist ?? 10) + (R() - 0.5) * 4;
   const ang = (R() - 0.5) * 0.9;
-  upsertGroup(groups, { radius: 3, ...enc.extra, group: enc.group ?? 'g', kind: enc.kind, era: enc.era as never, x: Math.sin(ang) * dist, z: -Math.cos(ang) * dist, count: enc.count, tier: enc.tier, ...(isBoss ? { boss: true } : {}) });
+  upsertGroup(groups, { radius: 3, ...enc.extra, group: enc.group ?? 'g', kind: enc.kind, era: enc.era as never, x: enc.field?.x ?? Math.sin(ang) * dist, z: enc.field?.z ?? -Math.cos(ang) * dist, count: enc.count, tier: enc.tier, ...(isBoss ? { boss: true } : {}) });
   const log = new FightLog();
   const dt = 1 / 30;
-  let px = 0;
-  let pz = 0;
-  let camYaw = 0;
+  const time = enc.field?.time ?? (enc.era === '1789' && isBoss ? 'dusk' : 'night');
+  const arrival = enc.field && approachEncounter(sim, enc.era, enc.field, ang);
+  sim.setNovice(build.level <= 2);
+  let px = arrival?.x ?? 0;
+  let pz = arrival?.z ?? 0;
+  let camYaw = arrival?.yaw ?? 0;
   let push = { vx: 0, vz: 0, t: 0, dur: 1 };
   let aimErr = 0;
   let aimT = 0;
@@ -202,7 +206,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
   const armoured = new Set<string>();
   const mirrors = new Set<string>();
   let wayIn: number | null = null;
-  let hintAt = -1;
+  let hintAt = arrival && isBoss ? sim.time + BOSS_INTRO : -1;
   let bounces = 0;
   let bounced = 0;
   let bossImmune = 0;
@@ -276,7 +280,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
   for (; sec < limit; sec += dt) {
     const L = live();
     if (sec > 1 && !L.length && !sim.enemies.some((e) => e.state !== 'dissolve')) {
-      won = true;
+      won = !enc.field || !!arrival;
       break;
     }
     const pull = pullFor(sim, px, pz);
@@ -443,7 +447,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
       const dy = wrapAngle(want - camYaw);
       camYaw = wrapAngle(camYaw + Math.max(-7 * dt, Math.min(7 * dt, dy)));
     }
-    const inp: SimInput = { x: px, y: 0, z: pz, yaw: camYaw, moveX, moveZ, attackDown: down, attackPressed: press, bannPressed: bann, dodgePressed: dodge, running, blocked: false, safe: null, era: enc.era, time: enc.era === '1789' && isBoss ? 'dusk' : 'night', skill };
+    const inp: SimInput = { x: px, y: 0, z: pz, yaw: camYaw, moveX, moveZ, attackDown: down, attackPressed: press, bannPressed: bann, dodgePressed: dodge, running, blocked: false, safe: null, era: enc.era, time, skill };
     const evs = sim.step(dt, inp);
     log.observe(dt, evs, { sim, onScreen, feedback: { sound: true, particles: true, shake: true, numbers: true } });
     for (const ev of evs) {

@@ -4,9 +4,10 @@
  * Gnadenstoß.
  */
 import { describe, expect, it } from 'vitest';
+import k4 from '../content/quests/04-kapitel-4.quests.json';
 import { ELITES, ENEMIES, enemyDef } from '../src/rpg/enemies';
 import { deriveStats } from '../src/rpg/stats';
-import type { EnemyGroupState } from '../src/rpg/types';
+import type { EnemyGroupState, QuestFile } from '../src/rpg/types';
 import { eliteIndex, escortsOf, packWorthy } from '../src/systems/combat/packs';
 import { telegraphTime, upsertGroup } from '../src/systems/combat/rules';
 import { BOSS_INTRO, CombatSim, type SimEvent, type SimInput, reforms } from '../src/systems/combat/sim';
@@ -127,6 +128,46 @@ describe('packs: elites and escorts', () => {
 });
 
 describe('the pack fights together', () => {
+  it('keeps later trench packs dormant on older saves with all three groups already spawned', () => {
+    const { s, groups } = sim();
+    const q = (k4 as QuestFile).quests.find((q) => q.id === 'q.k4.graeben')!;
+    for (const o of q.objectives) {
+      if (!o.spawn) continue;
+      const group = `${q.id}.${o.id}`;
+      upsertGroup(groups, { ...o.spawn[0]!, group, tier: 4 });
+      if (o.id === 'nord') groups[group]!.killed = 2;
+    }
+    const roots = () => [...new Set(s.live().map((e) => e.group.split('+')[0]))];
+    const sync = () => s.sync('1796', 'day', 1232, -1188);
+    sync();
+    expect(roots()).toEqual(['q.k4.graeben.west']);
+    s.killNow('q.k4.graeben.west');
+    sync();
+    expect(roots()).toContain('q.k4.graeben.nord');
+    expect(roots()).not.toContain('q.k4.graeben.sued');
+    expect(s.live().filter((e) => e.group === 'q.k4.graeben.nord')).toHaveLength(3);
+    s.killNow('q.k4.graeben.nord');
+    sync();
+    expect(roots()).toContain('q.k4.graeben.sued');
+  });
+
+  it.each([0, 1, 2])('rebuilds the frost detour after a knockout with %i saved kills and no extra hounds', (kills) => {
+    const { s, groups } = sim(5);
+    upsertGroup(groups, { group: 'k2.spur', kind: 'streuner', era: '1793-02', x: 0, z: -10, count: 3, tier: 2, leash: 22, escorts: [], wave: [] });
+    const rebuilt = () => run(s, 0.1);
+    rebuilt();
+    for (const e of s.live().slice(0, kills)) s.killNow(e.id);
+    rebuilt();
+    s.p.dead = true;
+    s.dematerialise();
+    s.sync('today', 'day', 0, 0);
+    s.restore();
+    rebuilt();
+    expect(groups['k2.spur']!.killed).toBe(kills);
+    expect(s.live()).toHaveLength(kills === 0 ? 2 : 1);
+    expect(s.live().every((e) => e.elite === (kills === 2))).toBe(true);
+  });
+
   it('surrounds: four Nebelinge round a still player come from at least three sides', () => {
     const { s, groups } = sim();
     upsertGroup(groups, { group: 'n', kind: 'nebelling', era: 'today', x: 0, z: -9, count: 4, radius: 1.5, tier: 1 });

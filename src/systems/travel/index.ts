@@ -41,7 +41,7 @@ import { type MapModel, injectTravelCss, renderMap } from './map';
 import { SURVEY_POINTS, TRIPOD_SEED_BASE, type SurveyPoint, announceFor, cardMayTakeE, knownPoints, mayActivate, nearestPoint, isOpenWater, pointById, travelBlock, wayLineBlocked, wayStartBlocked } from './points';
 import { type QuietGate, hideWhileQuiet } from '../../core/quiet';
 import { LAUF_DELAY, LAUF_RISE, laufschrittTarget } from './laufschritt';
-import { CHAPTER_TIER, type Poi, cacheLoot, generatePois, poiXp } from './pois';
+import { CHAPTER_TIER, type Poi, cacheGuardSpawn, cacheLoot, generatePois, poiXp } from './pois';
 import { TRAVEL_DE } from './strings';
 import { Trail } from './trail';
 import { registerEraMaterials } from '../fx/shift/prewarm';
@@ -562,17 +562,7 @@ class Travel {
 
   private spawnGuards(poi: Poi): void {
     this.guards.add(poi.id);
-    this.ctx.events.emit('enemy:spawn', {
-      group: poi.id,
-      kind: poi.enemy ?? 'nebelling',
-      x: poi.x,
-      z: poi.z,
-      era: poi.era as Era,
-      count: poi.count ?? 2,
-      radius: 4.5,
-      tier: this.tier(),
-      leash: 30,
-    });
+    this.ctx.events.emit('enemy:spawn', cacheGuardSpawn(poi));
   }
 
   private despawnGuards(poi: Poi): void {
@@ -1064,6 +1054,13 @@ class Travel {
       this.hideCard();
       this.dropAllVisuals();
       this.guards.clear();
+      // Old saves can contain live guards from before a cache moved.
+      const groups = this.ctx.state.state.systems.combat?.groups;
+      for (const poi of this.pois) {
+        const group = groups?.[poi.id];
+        if (poi.kind === 'cache' && poi.id.startsWith('poi.k2-allee.') && group &&
+          (group.x !== poi.x || group.z !== poi.z)) this.spawnGuards(poi);
+      }
       this.trail.clear();
       this.trailFor = '';
     };
