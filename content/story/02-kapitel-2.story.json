@@ -216,7 +216,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k2.weg2",
+              "id": "laub.k2.weg2", "until": {"not": {"era": "today"}},
               "speaker": "laub",
               "text": "Wenn wir drüben sind: schauen Sie auf den Boden. Raureif verrät jeden Schritt. Seine. Und Ihre auch.",
               "ms": 6000
@@ -230,7 +230,7 @@
       "id": "k2_1",
       "title_de": "Der Parkzaun",
       "wake": { "x": 1676, "z": -392, "yaw": 200, "era": "today", "text": "Du kommst am Parkzaun zu dir, im Heute. Nichts ist verloren." },
-      "enter": [{ "do": "objective", "id": "k2.zaun", "text": "Am Zaun hängt etwas (L: Laterne, E: untersuchen)", "x": 1672, "z": -408 }],
+      "enter": [{ "do": "objective", "id": "k2.zaun", "text": "Am Zaun die Laterne anzünden ({lantern}) und den Fetzen untersuchen", "x": 1672, "z": -408 }],
       "on": [
         {
           "id": "k2_1-heim-a",
@@ -258,11 +258,11 @@
           "id": "k2_1-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.zaun", "text": "Am Zaun hängt etwas (L: Laterne, E: untersuchen)", "x": 1672, "z": -408 }]
+          "do": [{ "do": "objective", "id": "k2.zaun", "text": "Am Zaun die Laterne anzünden ({lantern}) und den Fetzen untersuchen", "x": 1672, "z": -408 }]
         }
       ],
       "complete": { "have": { "clue": "clue.k2.zaun" } },
-      "exit": [{ "do": "say", "line": "laub.k2.richtung", "delay": 2 }]
+      "exit": [{ "do": "say", "line": "laub.k2.richtung", "until": {"any": [{"flag": "k2.augen"}, {"flag": "k2.patrol_clear"}, {"not": {"era": "1793-02"}}]}, "delay": 2 }]
     },
     {
       "id": "k2_2",
@@ -322,7 +322,7 @@
           "do": [
             { "do": "flag", "set": { "chronik.noLoss": true, "k2.augen": true, "hunt.cones": true } },
             { "do": "sound", "sound": "horn", "signal": "anblasen", "x": 1560, "z": -470, "caption": "[Horn]" },
-            { "do": "say", "line": "laub.k2.augen", "delay": 0.4 },
+            { "do": "say", "line": "laub.k2.augen", "until": {"any": [{"flag": "k2.patrol_clear"}, {"not": {"era": "1793-02"}}]}, "delay": 0.4 },
             {
               "do": "threat",
               "kind": "pack",
@@ -347,14 +347,14 @@
           "id": "k2_2-leise",
           "when": { "all": [{ "era": "1793-02" }, { "flag": "k2.augen" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.leise", "text": "Laterne aus. Geduckt zwischen den Hunden bis zur Hecke", "x": 1478, "z": -584 }]
+          "do": [{ "do": "objective", "id": "k2.leise", "text": "Laterne aus ({lantern}). Geduckt ({crouch}) zwischen den Hunden bis zur Hecke", "x": 1478, "z": -584 }]
         },
         {
           "id": "k2_2-weg",
           "when": {
             "all": [{ "flag": "k2.augen" }, { "lantern": false }, { "any": [{ "stance": "crouch" }, { "stance": "prone" }] }]
           },
-          "do": [{ "do": "say", "line": "laub.k2.weg", "delay": 0.5 }]
+          "do": [{ "do": "say", "line": "laub.k2.weg", "until": {"any": [{"flag": "k2.patrol_clear"}, {"not": {"era": "1793-02"}}]}, "delay": 0.5 }]
         },
         {
           "id": "k2_2-sicher",
@@ -378,7 +378,7 @@
           "repeat": true,
           "do": [
             { "do": "objective", "id": "k2.lauf", "text": "Lauf! Erst hinter die Hecke, dann zur Orangerie", "x": 1478, "z": -584 },
-            { "do": "say", "line": "laub.k2.lauf" }
+            { "do": "say", "line": "laub.k2.lauf", "until": {"any": [{"flag": "k2.patrol_clear"}, {"not": {"era": "1793-02"}}]} }
           ]
         }
       ],
@@ -512,7 +512,7 @@
             { "do": "say", "line": "laub.k2.spur_ende" },
             {
               "do": "say",
-              "id": "laub.k2.irrlichter",
+              "id": "laub.k2.irrlichter", "until": {"any": [{"flag": "k2.wache_frei"}, {"not": {"era": "1793-02"}}]},
               "speaker": "laub",
               "text": "Und um das Feuer tanzt, was kein Funke ist. Solange die Lichter da sind, erinnert sich hier niemand. Löschen Sie sie.",
               "delay": 0.6,
@@ -692,7 +692,7 @@
       "id": "k2_8",
       "title_de": "Die Wahl am Tor",
       "wake": { "x": 1226, "z": -1122, "yaw": 270, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
-      "enter": [{ "do": "objective", "id": "k2.tor", "text": "Die Wagen fahren ab. Laterne an oder aus (L)?", "x": 1222, "z": -1118 }],
+      "enter": [{ "do": "objective", "id": "k2.tor", "text": "Die Wagen fahren ab. Laterne an oder aus ({lantern})?", "x": 1222, "z": -1118 }],
       "on": [
         {
           "id": "k2_8-wagen",
@@ -709,7 +709,7 @@
               "seconds": 60,
               "fallback": 1,
               "prompt": "Die Wagen fahren an dir vorbei.",
-              "note": "L: Laterne an (leuchten) oder aus (im Dunkeln stehen)",
+              "note": "Laterne an zum Leuchten, aus zum Verbergen.",
               "options": [
                 {
                   "label": "Ihnen leuchten (Laterne an)",

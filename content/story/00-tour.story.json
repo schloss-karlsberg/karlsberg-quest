@@ -236,7 +236,7 @@
         { "do": "sound", "sound": "deer-rustle", "x": 704, "z": -779, "caption": "[Leises Rascheln im Laub]" },
         { "do": "cinematic", "id": "tour.reh", "ref": "reh", "skippable": true },
         { "do": "prompt", "action": "crouch", "text": "Schleichen: geduckt und langsam heran · hebt die Ricke den Kopf: geduckt stillhalten", "touch": "Langsam heranpirschen" },
-        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz fotografieren: geduckt den Hang hinunter", "animal": "ricke", "x": 698, "z": -773 }
+        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz fotografieren: geduckt den Hang hinunter, stillhalten, wenn die Ricke schaut", "animal": "ricke", "x": 698, "z": -773 }
       ],
       "on": [
         {
@@ -251,7 +251,7 @@
         {
           "id": "handy",
           "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },
-          "do": [{ "do": "prompt", "action": "photo", "text": "Fotomodus · freie Sicht auf beide Tiere suchen · Klick: Foto", "touch": "Fotomodus öffnen" }]
+          "do": [{ "do": "prompt", "action": "photo", "text": "Geduckt bleiben · freie Sicht auf beide Tiere suchen · Klick: Foto", "touch": "Fotomodus öffnen" }]
         },
         {
           "id": "foto-alert",
@@ -421,7 +421,7 @@
             { "do": "say", "id": "player.q.laub", "speaker": "player", "text": "…Hat der Kompass gerade geredet?", "wait": true },
             { "do": "say", "id": "laub.t.intro.b", "speaker": "laub", "text": "Laub, Quirin, königlich bayerischer Geometer, abgeordnet zur Landesaufnahme im Rheinkreis. Seit November 1840 verwaltungstechnisch verschollen. Sie haben mich aus dem Wasser gezogen. Danke. Es war kalt, und es war lang.", "wait": true },
             { "do": "say", "id": "laub.t.quelle", "speaker": "laub", "text": "Hören Sie das? Nein, natürlich nicht. Das Wasser. Es erinnert sich an etwas.", "wait": true },
-            { "do": "say", "id": "laub.t.trog", "speaker": "laub", "text": "Halten Sie die Hand hinein. Nein, das ist nicht hygienisch. Tun Sie es trotzdem.", "wait": true },
+            { "do": "say", "id": "laub.t.trog", "until": {"not": {"era": "today"}}, "speaker": "laub", "text": "Halten Sie die Hand hinein. Nein, das ist nicht hygienisch. Tun Sie es trotzdem.", "wait": true },
             { "do": "flag", "set": { "quelle.guide": true, "quelle.call": true } },
             { "do": "objective", "id": "tour", "text": "Am Trog das Wasser berühren", "x": 1059.6, "z": -833.8 },
             { "do": "autosave" }

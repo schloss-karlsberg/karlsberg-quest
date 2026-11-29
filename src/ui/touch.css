@@ -494,6 +494,10 @@ html[data-kq-touch] .kq-crosshair {
   html[data-kq-touch] .kq-hud {
     zoom: var(--kq-t-hud-zoom);
   }
+  /* Below the map when its slot is occupied. Convert the physical inset to HUD coordinates. */
+  html[data-kq-touch] .kq-hud .kq-bullet-time {
+    top: max(54px, calc((120px + var(--kq-safe-t)) * var(--kq-minimap-slot, 0) / var(--kq-t-hud-zoom)));
+  }
   /* Use the empty lantern space for vitals on the shortest screens. */
   @media (max-height: 390px) {
     html[data-kq-touch] .kq-hud:has(.kq-oil.kq-hidden) .kq-dock-vitals {

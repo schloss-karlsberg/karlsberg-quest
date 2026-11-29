@@ -66,7 +66,7 @@ addStrings('de', {
   'court.hint.how.take': 'Nimm nichts, solange dich jemand sieht: Warte, bis der Blick wegschwenkt.',
   // inspection (Musterung)
   'court.inspect.prompt': 'Brief vorzeigen (halten)',
-  'court.inspect.ring': '[Die Wache mustert dich – jetzt ganz ruhig]',
+  'court.inspect.ring': '[Die Wache mustert dich – stillstehen, nicht zielen oder schlagen]',
   'court.refused.letter.1': 'Ohne Schreiben kommt hier keiner rein.',
   'court.refused.letter.2': 'Kein Brief, kein Hof. Geh Er.',
   'court.inspect.coat': 'In dem Aufzug? Hinaus!',

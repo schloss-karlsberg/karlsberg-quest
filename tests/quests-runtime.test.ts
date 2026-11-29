@@ -75,6 +75,7 @@ function setup(stranded = false) {
     questBannerDock: h('div'), questBannerVisible: bannerVisible,
   };
   const cards = new CardDirector(hud, modals);
+  const world: Pick<GameContext['world'], 'heightAt'> & Partial<GameContext['world']> = { heightAt: () => 0 };
   let dialogueOpen = false;
   cards.dialogueOpen = () => dialogueOpen;
   quests.init({
@@ -83,7 +84,7 @@ function setup(stranded = false) {
     params: new URLSearchParams(),
     pause: { reasons, get paused() { return reasons.size > 0; } },
     scene: new Scene(),
-    world: { heightAt: () => 0 },
+    world,
     player: { position },
     input: { touchMode: false },
     camera: { position: { y: 0 } },
@@ -102,7 +103,7 @@ function setup(stranded = false) {
     events.emit('game:start', { resumed });
   };
   return {
-    events, state, save, dialogue, pushReward, payout, start, era, hud, position, cards, bannerVisible,
+    events, state, save, dialogue, pushReward, payout, start, era, hud, position, world, cards, bannerVisible,
     setCombat: (on: boolean) => { hud.inAction = on; },
     setDialogue: (open: boolean) => { dialogueOpen = open; },
     unpause: () => reasons.clear(),
@@ -268,6 +269,28 @@ describe('actionable quest markers', () => {
     expect(sollSteps).toHaveBeenLastCalledWith([{ chapter: 'k1', topic: 'matthes' }]);
     events.emit('npc:talk', { npc: 'soll', chapter: 'k1', topic: 'matthes' });
     expect(sollSteps).toHaveBeenLastCalledWith([]);
+  });
+
+  it('names the Ehrenhofgitter while leading out from the Südflügel window', () => {
+    const { events, state, position, world } = setup();
+    const kq = {} as KqHooks;
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    Object.assign(position, { x: 1237, z: -1100 });
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
+    const exit = { x: 1236, z: -1096, door: true, exiting: true };
+    Object.assign(world, {
+      routeTo: () => exit,
+      heightfield: { heightAt: () => 0 },
+      water: { depthInside: () => 0 },
+      collider: { hits: () => false },
+    });
+    events.emit('quest:command', { op: 'start', id: 'q.k1.ankunft' });
+    quests.attachDebug(kq);
+    quests.frame(0.11);
+    expect(kq.quests?.lead()).toMatchObject({
+      objective: 'wechsel', x: exit.x, z: exit.z, label: 'Um die Schlossmauern zum Ehrenhofgitter',
+    });
   });
 
   it('keeps the frost patrol instruction ahead of the later Orangerie goal', () => {

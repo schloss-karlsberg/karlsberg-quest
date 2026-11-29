@@ -108,6 +108,7 @@ export interface StoryHooks {
   voice: {
     stats(): VoiceClipStats & { clips: number; murmured: number; lastClip: string | null; playing: boolean; ctx: string };
     preload(ids: string[]): void;
+    cached(id: string): boolean;
   };
   /** Complete typing of the current line (screenshots). */
   finishTyping(): void;
@@ -292,7 +293,7 @@ class StoryRuntime {
   private echoHold = false;
   private caughtBusy = false;
   /** Story toasts held back until the action calms down. */
-  private calmToasts: { text: string; ms?: number }[] = [];
+  private calmToasts: { text: string; ms?: number; valid?: () => boolean }[] = [];
   private lastSaid = new Map<string, number>();
   /** Dialogue that is never spoken by the trigger runner (example packs, placeholder packs). */
   private readonly mutedLines: Set<string>;
@@ -422,7 +423,7 @@ class StoryRuntime {
         (item.priority !== 'now' && (ctx.ui.hud.acting('reveal') || this.overlays.holdsLines)) ||
         (ctx.ui.hud.acting('combat') && item.priority !== 'now' && item.priority !== 'low' && (!!item.lore || item.text.length > COMBAT_LINE_MAX)),
     });
-    this.objectives = new ObjectiveView(this.layer, ctx.ui.hud);
+    this.objectives = new ObjectiveView(this.layer, ctx.ui.hud, ctx.input);
     // the Bussole's own cues (the needle flung round, ticking back, the lid springing open)
     ctx.events.on('story:cue', ({ id, data }) => {
       if (id.startsWith('bussole:')) this.objectives.cue(id, data ?? {}, ctx.settings.state.reducedMotion);
@@ -879,6 +880,7 @@ class StoryRuntime {
   private leaveEraVisit(): void {
     const visit = this.eraVisit++;
     this.queue = this.queue.filter((action) => action.eraVisit !== visit);
+    this.presenter.expire();
   }
 
   private schedule(delay: number, fn: () => void, scope: RunScope | null = null, keep = true, ready?: () => boolean): void {
@@ -970,6 +972,7 @@ class StoryRuntime {
     const s = this.slice;
     switch (a.do) {
       case 'say': {
+        if (a.until && this.holds(a.until)) return;
         const line = a.line ? ctx.content.dialogue.get(a.line) : undefined;
         const text = this.sayText(a);
         const speaker = a.speaker ?? line?.speaker;
@@ -1031,22 +1034,27 @@ class StoryRuntime {
       }
       case 'toast': {
         const { action, onceFlag } = a;
+        const where = this.scope?.where;
+        const visit = where ? this.eraVisit : this.scope?.eraVisit;
+        const valid = visit === undefined ? undefined : () => {
+          const p = ctx.player.position;
+          return visit === this.eraVisit && (!where || Math.hypot(p.x - where.x, p.z - where.z) <= where.r);
+        };
         if (action || onceFlag) {
           const gen = this.gen;
-          const visit = this.scope?.eraVisit;
           ctx.ui.toast(a.text, a.ms, () => {
-            if (gen !== this.gen || (visit !== undefined && visit !== this.eraVisit)) return null;
+            if (gen !== this.gen) return null;
             if (onceFlag) {
               if (ctx.state.state.flags[onceFlag]) return null;
               ctx.state.update((s) => (s.flags[onceFlag] = true), 'story');
             }
             return action ? a.text.replace('{key}', actionLabel(ctx.input, action)) : a.text;
-          });
+          }, undefined, valid);
           return;
         }
         // tips wait while a fight or chase is on (playtest round 2: "Halte [Q] …" over a boss kill)
-        if (ctx.ui.hud.inAction) this.calmToasts.push({ text: a.text, ms: a.ms });
-        else ctx.ui.toast(a.text, a.ms);
+        if (ctx.ui.hud.inAction) this.calmToasts.push({ text: a.text, ms: a.ms, valid });
+        else ctx.ui.toast(a.text, a.ms, undefined, undefined, valid);
         return;
       }
       case 'teleport':
@@ -1562,12 +1570,14 @@ class StoryRuntime {
    */
   private expiry(p: GameEvents['dialogue:say'], trigger?: string): (() => boolean) | undefined {
     const until = p.until ? this.latch(p.until as Condition) : null;
+    const visit = this.scope?.eraVisit;
     const era = this.ctx.era.current;
     const bound = era !== 'today' && (ERA_BOUND_IDS.has(p.id ?? '') || /^(lantern:|hunt:|threat:)/.test(trigger ?? '') || /^laub\.(story\.oil|bark\.lantern|bark\.hounds)/.test(p.id ?? ''));
     const oil = this.slice.meters['oil'];
     const oilAt = /oil|lantern/.test(p.id ?? '') && oil ? oil.value : null;
-    if (!until && !bound) return undefined;
-    return () => (until?.() ?? false) || (bound && this.ctx.era.current !== era) || (oilAt !== null && !!oil && Math.abs(oil.value - oilAt) > 0.12);
+    if (!until && !bound && visit === undefined) return undefined;
+    return () => (until?.() ?? false) || (visit !== undefined && this.eraVisit !== visit) ||
+      (bound && this.ctx.era.current !== era) || (oilAt !== null && !!oil && Math.abs(oil.value - oilAt) > 0.12);
   }
 
   /** Once a line's `until` held it stays expired (scan 1 pressed and released again). */
@@ -1760,15 +1770,15 @@ class StoryRuntime {
     // the wake spot") — the wake line under „Niedergeworfen. Nicht verloren.“
     this.overlays.curtainUp(wake?.text ?? t('story.caught.wake'), this.caughtCombat ? t('story.caught.sub.combat') : undefined);
     this.caughtCombat = false;
+    if (frostCatch && ctx.era.current === 'today') {
+      const line = atAnchor ? undefined : ctx.content.dialogue.get(FROST_CATCH_LINE);
+      this.withScope({ beat: null, where: null, eraVisit: this.eraVisit }, () => ctx.events.emit('dialogue:say', {
+        speaker: 'laub', id: line?.id, text: line?.text_de ?? t('story.caught.frostReturn'), priority: 'now',
+      }));
+    }
     const lines = this.wakeLines;
     this.wakeLines = [];
     for (const l of lines) ctx.events.emit('dialogue:say', l);
-    if (frostCatch) {
-      const line = atAnchor ? undefined : ctx.content.dialogue.get(FROST_CATCH_LINE);
-      ctx.events.emit('dialogue:say', {
-        speaker: 'laub', id: line?.id, text: line?.text_de ?? t('story.caught.frostReturn'), priority: 'now',
-      });
-    }
   }
 
   /**
@@ -1865,7 +1875,7 @@ class StoryRuntime {
     if (this.storyPrompt && (this.promptShown?.touch || this.promptShown?.action) && ctx.input.touchMode !== this.promptTouch) this.renderPrompt();
     if (this.calmToasts.length && !ctx.ui.hud.inAction) {
       const tt = this.calmToasts.shift()!;
-      ctx.ui.toast(tt.text, tt.ms);
+      if (tt.valid?.() !== false) ctx.ui.toast(tt.text, tt.ms, undefined, undefined, tt.valid);
     }
     const env = this.env();
     this.tickMeters(dt);
@@ -2017,7 +2027,7 @@ class StoryRuntime {
     if (ctx.input.touchMode && this.presenter.current) {
       const lead = ctx.ui.hud.questLead;
       const goal = this.slice.objective?.id === 'k1.rock.caught' ? t('story.objective.bleicheCaught') : this.objectives.line;
-      this.presenter.setGoal(dialogueGoal(goal, lead ? objectiveInputText(lead.label, shiftLabel) : null));
+      this.presenter.setGoal(dialogueGoal(goal, lead ? objectiveInputText(lead.label, shiftLabel, ctx.input) : null));
     }
     this.layer.classList.toggle('kqs-reduced', ctx.settings.state.reducedMotion);
     this.presenter.el.style.visibility = hudVisible && !this.echoHold && !this.talking ? '' : 'hidden';
@@ -2053,6 +2063,7 @@ class StoryRuntime {
           ctx: this.ctx.audio.ctx?.state ?? 'locked',
         }),
         preload: (ids) => this.clips?.preload(ids.map((id) => ({ id }))),
+        cached: (id) => this.clips?.cached(id) === true,
       },
       finishTyping: () => this.presenter.finishTyping(),
       flush: () => this.flush(),

@@ -45,11 +45,13 @@ import { pausePageHandle } from '../../ui/pause-pages';
 import { openClueCard } from './ui/card';
 import { chronikUniforms } from './world/gfx';
 import { ClueMarkers } from './world/markers';
+import { actionLabel } from '../../ui/actionLabel';
 import { hideWhileQuiet } from '../../core/quiet';
 
 /** Seconds E must be held to start listening to an echo. */
 export const HOLD_SECONDS = 0.9;
 const MARKER_RANGE = 95;
+const RONDELL_ECHO = 'clue.k1.feuerwerk';
 
 export interface ChronikHooks {
   /** Opens Codex via `chronik:open`. */
@@ -102,7 +104,9 @@ let markers: ClueMarkers | null = null;
 let director: EchoDirector | null = null;
 let hud: HTMLElement | null = null;
 let holdRing: SVGSVGElement | null = null;
-let lanternLit = false;
+let shifting = false;
+let rondellWait = 0;
+let rondellReminded = false;
 let refreshIn = 0;
 /** A measuring clue waiting for its card (game seconds, so the tape shows first). */
 let measured: { clue: ChronikClue; t: number } | null = null;
@@ -157,7 +161,7 @@ function env(ctx: GameContext) {
     flags: s.flags,
     skills: s.skills,
     scanMode: ctx.world.scanMode,
-    lanternLit: lanternLit || ctx.player.stats.lanternLit,
+    lanternLit: ctx.player.stats.lanternLit,
     chapters: reachedChapters(ctx),
   };
 }
@@ -211,10 +215,6 @@ function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, tran
 
 function examine(ctx: GameContext, clue: ChronikClue): boolean {
   const st = statusOf(ctx, clue);
-  if (st === 'needs-lantern') {
-    ctx.ui.toast(ctx.t('chronik.prompt.dark'));
-    return false;
-  }
   if (st !== 'available') return false;
   if (clue.kind === 'echo') return startEcho(ctx, clue);
   const d = doDiscover(ctx, clue);
@@ -364,7 +364,7 @@ function refreshMarkers(ctx: GameContext): void {
     const c = content.clues.get(raw.id);
     if (!c || npcOwnsTalk(ctx, c)) continue;
     const st = statusOf(ctx, c, e);
-    if (st !== 'available' && st !== 'needs-lantern') continue;
+    if (st !== 'available' && st !== 'needs-lantern' && st !== 'needs-dark') continue;
     // overlapping clues: the running chapter's come first (an earlier echo missed on the Ehrenhof
     // must not take E from chapter 1's guard echo at the gate, nor keep that one from starting)
     const other = running !== null && c.chapter !== undefined && c.chapter !== running ? 1 : 0;
@@ -381,7 +381,7 @@ function refreshMarkers(ctx: GameContext): void {
     if (id) nearTwinkle(ctx.audio);
   }
   // auto echoes start by themselves
-  if (target?.clue.kind === 'echo' && target.clue.auto && target.status === 'available' && echoFree(target.clue) && ctx.ui.modals.count === 0) startEcho(ctx, target.clue);
+  if (!shifting && target?.clue.kind === 'echo' && target.clue.auto && target.status === 'available' && echoFree(target.clue) && ctx.ui.modals.count === 0) startEcho(ctx, target.clue);
 }
 
 /** No echo is playing in front of you (one heard while walking on leaves the world free, but not its own spot). */
@@ -393,11 +393,18 @@ function echoFree(clue?: ChronikClue): boolean {
 function updatePrompt(ctx: GameContext): void {
   let key = '';
   let text = '';
-  if (!holding && target && echoFree(target.clue) && ctx.ui.modals.count === 0 && !((ctx.state.state.flags['npc.near'] || ctx.state.state.flags['e.owner']) && target.clue.kind !== 'echo')) {
+  const { x, z } = ctx.player.position;
+  if (!shifting && !holding && target && ctx.ui.modals.count === 0 && echoFree(target.clue) &&
+      clueDistance(target.clue, x, z) <= target.clue.where.radius &&
+      (target.clue.kind === 'echo' || !(ctx.state.state.flags['npc.near'] || ctx.state.state.flags['e.owner']))) {
     key = 'E';
-    if (target.status === 'needs-lantern') text = ctx.t('chronik.prompt.dark');
-    else if (target.clue.kind === 'echo') text = ctx.t('chronik.prompt.listen');
-    else {
+    if (target.status === 'needs-lantern' || target.status === 'needs-dark') {
+      key = actionLabel(ctx.input, 'lantern', 0, 'KeyL');
+      text = ctx.t(target.status === 'needs-lantern' ? 'chronik.prompt.dark' : 'chronik.prompt.light');
+    } else if (target.clue.kind === 'echo') {
+      key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
+      text = ctx.t('chronik.prompt.listen');
+    } else {
       // an echo close by as well → offer both
       const p = ctx.player.position;
       const echoNear = ctx.content.cluesAt(p.x, p.z, ctx.era.current).some((c) => c.kind === 'echo' && content.clues.has(c.id) && statusOf(ctx, c as ChronikClue) === 'available');
@@ -492,6 +499,12 @@ export default defineSystem({
   init(ctx) {
     ctxRef = ctx;
     measured = null;
+    target = null;
+    promptKey = '';
+    shifting = false;
+    rondellWait = 0;
+    rondellReminded = false;
+    refreshIn = 0;
     const include = !hasRealContent(ctx.content.packs) || ctx.params.has('placeholder');
     content = buildContent(ctx.content.packs, include);
     ctx.chronikTapAvailable = () => {
@@ -520,25 +533,36 @@ export default defineSystem({
 
     const ev = ctx.events;
     offs.push(
-      ev.on('lantern:toggle', ({ lit }) => {
-        lanternLit = lit;
-        refreshIn = 0;
-      }),
+      ev.on('lantern:toggle', () => (refreshIn = 0)),
       ev.on('era:change', () => {
+        rondellWait = 0;
+        rondellReminded = false;
         holding = null;
+        target = null;
+        updatePrompt(ctx);
         director?.finish(true);
         markers?.clear();
         refreshIn = 0;
       }),
       ev.on('shift:begin', () => {
+        shifting = true;
+        rondellWait = 0;
         holding = null;
+        updatePrompt(ctx);
         director?.finish(true);
+      }),
+      ev.on('shift:done', () => {
+        shifting = false;
+        refreshIn = 0;
       }),
       ev.on('scan:mode', () => (refreshIn = 0)),
       ev.on('story:beat', () => (refreshIn = 0)),
       ctx.state.subscribe((_state, reason) => {
         if (reason !== 'load' && reason !== 'new') return;
         director?.finish(true);
+        shifting = false;
+        rondellWait = 0;
+        rondellReminded = false;
         holding = null;
         measured = null;
         target = null;
@@ -569,7 +593,19 @@ export default defineSystem({
   },
 
   update(dt, ctx) {
+    if (shifting) return;
     const inp = ctx.input;
+    const rondell = target?.clue.id === RONDELL_ECHO ? target.clue : null;
+    const player = ctx.player.position;
+    if (!rondell || !ctx.player.stats.lanternLit || ctx.ui.modals.count > 0 ||
+        clueDistance(rondell, player.x, player.z) > rondell.where.radius) rondellWait = 0;
+    else if (!rondellReminded && (rondellWait += dt) >= 3) {
+      rondellReminded = true;
+      ctx.events.emit('dialogue:say', {
+        id: 'laub.k1.rondell-licht', speaker: 'laub', text: ctx.t('chronik.rondell.reminder'),
+        until: { any: [{ lantern: false }, { leave: { x: rondell.where.x, z: rondell.where.z, r: rondell.where.radius } }, { not: { era: ctx.era.current } }] },
+      });
+    }
     if (measured && (measured.t -= dt) <= 0 && ctx.ui.modals.count === 0) {
       const c = measured.clue;
       measured = null;

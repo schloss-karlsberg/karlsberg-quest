@@ -480,9 +480,9 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   // frames without simulating, so the guide's lines do not advance while the camera settles.
   await page.waitForFunction(() => {
     const k = window.kq!;
-    k.ctx.loop.requestRender();
+    k.ctx.loop.renderOnce(0);
     return k.photo!.state().blocked !== 'scene';
-  });
+  }, null, { timeout: ciScale(30_000) });
   const instructions = await page.evaluate(() => {
     const k = window.kq!;
     const blocked = k.photo!.state().blocked;

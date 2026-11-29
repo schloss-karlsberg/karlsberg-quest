@@ -113,7 +113,10 @@ terrace, Parkzaun) so Q takes you straight back.
 stall hint lead through walkable corners and interior doors on the way there. Give room objectives
 their catalogue room id when storeys overlap. Place the destination on the player's side of
 a barrier for prompts such as a door-spy echo or a clue read from outside an enclosure. Use landmarks
-for directions that the player can follow from different approaches.
+for directions that the player can follow from different approaches. Objective placeholders
+`{lantern}`, `{listen}` and `{crouch}` display the current control. Clues with
+`requires.lantern` state whether the lantern must be lit (`true`) or extinguished (`false`).
+Chronik offers the corresponding control when the player is at the clue.
 
 **Beat scope.** Delayed actions belong to the beat that ran them (`exit` actions to the next beat;
 chapter reactions to none). When a new beat begins, the old beat's delayed presentation
@@ -132,7 +135,7 @@ clue's triggered line to reserve reading time before the next action (see the ph
 
 **`sameEra` reactions.** On a chapter or beat reaction, `sameEra: true` drops the reaction's pending
 (delayed) actions when a shift starts or the era changes, instead of running them in the other era.
-Lines already on screen play out. K2 uses it for Jost's horn lead-in and the Ehrenhof retry, so the
+Queued and active lines from those reactions also expire. K2 uses it for Jost's horn lead-in and the Ehrenhof retry, so the
 parforce pack never spawns in the present.
 
 **Chapter 3 recovery.** The Festsaal restages its objects while the choice is still open in July

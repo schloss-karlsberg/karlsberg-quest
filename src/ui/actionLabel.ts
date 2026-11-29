@@ -22,7 +22,10 @@ export function actionLabel(input: ActionLabelInput, action: Action, slot = 0, f
   return code ? keyLabel(code) : '';
 }
 
-/** Authored objectives use the default era key. The display uses the current binding or control. */
-export function objectiveInputText(text: string, shiftLabel: string): string {
-  return text.replace(/\bQ\b(?: \/ „Epoche“)?/g, () => shiftLabel);
+/** Resolve controls in authored objective text using the active input mode. */
+export function objectiveInputText(text: string, shiftLabel: string, input: ActionLabelInput = { touchMode: false }): string {
+  return text.replace(/\bQ\b(?: \/ „Epoche“)?/g, () => shiftLabel)
+    .replace(/\{lantern\}/g, () => actionLabel(input, 'lantern', 0, 'KeyL'))
+    .replace(/\{listen\}/g, () => actionLabel(input, 'listen', 0, 'KeyE'))
+    .replace(/\{crouch\}/g, () => actionLabel(input, 'crouch', 0, 'KeyC'));
 }

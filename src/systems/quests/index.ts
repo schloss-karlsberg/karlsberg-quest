@@ -435,14 +435,19 @@ class QuestRuntime {
     this.bannerQ.push(() => {
       // A saved calm can finish the quest on acceptance: no "Nebenaufgabe" banner after its payout.
       if (!this.bannerApplies(id)) return null;
-      const sub = [first && objectiveInputText(first.text_de, this.shiftLabel), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ');
+      const sub = [first && objectiveInputText(first.text_de, this.shiftLabel, this.ctx.input), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ');
       const el = questBanner(q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
       return { id, el, left: sub ? 4.2 : 3.4 };
     });
     // voice givers speak their request (the dialogue presenter queues it)
     // (they lose their point once the first step is done: "Geh zum Damm" while you stand on it)
-    const firstDone = first ? { quest: { id: q.id, objective: first.id, gte: first.count ?? 1 } } : undefined;
-    const until = q.id === 'q.k1.kleider' && firstDone ? { any: [firstDone, { flag: 'talked.k1.liese.rock' }] } : firstDone;
+    const until = {
+      any: [
+        ...(first ? [{ quest: { id, objective: first.id, gte: first.count ?? 1 } }] : []),
+        { quest: { id, state: 'ready' } },
+        { not: { quest: { id, state: 'active' } } },
+      ],
+    };
     // The gate briefing can wait if the papers are still attacking at the Bleiche.
     if ('voice' in q.giver) for (const l of q.offer) this.say(l, until, id === 'q.k1.ankunft');
     this.dirty = true;
@@ -724,7 +729,7 @@ class QuestRuntime {
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
             const text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
-            return { id: o.id, text: objectiveInputText(text, this.shiftLabel), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
+            return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)
@@ -898,7 +903,7 @@ class QuestRuntime {
     return {
       ...lead,
       target: { ...tg, x: point.x, z: point.z, r: WAYPOINT_RADIUS, kind: 'zone', mark: { x: point.x, y, z: point.z } },
-      label: t(kind === 'door' ? 'quest.viaInner' : kind === 'entrance' ? 'quest.viaDoor' : 'quest.viaPath', { label: lead.label }),
+      label: avoidCourt ? t('quest.viaGate') : t(kind === 'door' ? 'quest.viaInner' : kind === 'entrance' ? 'quest.viaDoor' : 'quest.viaPath', { label: lead.label }),
     };
   }
 
@@ -1054,7 +1059,7 @@ class QuestRuntime {
       ? t('quest.detourHint', { where: whereText(lead.target, p) })
       : q && o
         ? hintFor(o, this.hintContext(q, o, lead.target))
-        : storyHint(objectiveInputText(lead.label, this.shiftLabel), lead.target, p);
+        : storyHint(objectiveInputText(lead.label, this.shiftLabel, this.ctx.input), lead.target, p);
     this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text, touch, shift: this.shiftLabel };
     this.dirty = true;
     if (!due) return;

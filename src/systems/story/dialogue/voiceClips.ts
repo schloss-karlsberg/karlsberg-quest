@@ -120,6 +120,11 @@ export class VoiceClips implements ClipProvider {
     }
   }
 
+  cached(id: string): boolean {
+    const entry = this.manifest?.lines[id];
+    return !!entry && this.cache.has(entryKey(entry));
+  }
+
   stats(): VoiceClipStats {
     return {
       manifest: this.state,

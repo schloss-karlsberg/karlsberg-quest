@@ -40,8 +40,8 @@ export class UI {
       subtitlesCoverToast(document.documentElement.hasAttribute('data-kq-touch'), window.innerHeight, this.hud.subtitleLines);
   }
 
-  toast(text: string, ms?: number, onShow?: () => string | null, kind?: NoticeKind): void {
-    this.cards.enqueueToast(text, ms, onShow, kind);
+  toast(text: string, ms?: number, onShow?: () => string | null, kind?: NoticeKind, valid?: () => boolean): void {
+    this.cards.enqueueToast(text, ms, onShow, kind, valid);
     this.requestRender();
   }
 

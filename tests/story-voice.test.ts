@@ -285,3 +285,17 @@ it('drops a queued recorded warning after leaving its era', async () => {
 
 it.todo('Choose whether an era-bound warning that already started should finish its recording after a shift.');
 it.todo('Choose the murmur cadence for reduced motion, where fallback subtitles render all at once.');
+
+it('starts the recording on the first unpaused frame when a line became current during a pause', async () => {
+  const { hooks, pause, take, frame, step } = await setupStoryVoice();
+  pause.paused = true;
+  frame();
+  hooks.say('imhoff', 'Willkommen!', recording.id);
+  step(0.1);
+  expect(hooks.shown()).toContain(recording.id);
+  expect(take).not.toHaveBeenCalled();
+  pause.paused = false;
+  frame();
+  expect(take).toHaveBeenCalledOnce();
+  expect(hooks.voice.stats()).toMatchObject({ lastClip: recording.id, playing: true, murmured: 0 });
+});

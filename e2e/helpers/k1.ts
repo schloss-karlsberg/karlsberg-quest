@@ -886,6 +886,25 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
     window.kq!.step(10);
   });
   await cna(page, 'k1-rondell');
+  await page.evaluate(() => {
+    const k = window.kq!;
+    if (!k.ctx.player.stats.lanternLit) k.press('KeyL', 2);
+    k.step(10);
+  });
+  await expect.poll(() => page.evaluate(() => window.kq!.ctx.ui.hud.promptShown())).toMatchObject({
+    key: 'L', text: expect.stringContaining('Laterne löschen'),
+  });
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.press('KeyE', 70);
+    k.step(75);
+  });
+  expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBeNull();
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.press('KeyL', 2);
+    k.step(10);
+  });
   await listen(page, 'clue.k1.feuerwerk');
   expect(await beat(page)).toBe('k1_13');
   await walk(page, [[1811, 361.5]], { tol: 0.4 });

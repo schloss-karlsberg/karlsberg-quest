@@ -663,7 +663,8 @@ class Photo {
 
   private toastBlocker(reason: Block): void {
     const text = t(`photo.toast.${reason}`);
-    this.ctx.ui.toast(text, 2200, () => this.blocked() === reason ? text : null);
+    const era = this.ctx.era.current;
+    this.ctx.ui.toast(text, 2200, undefined, undefined, () => this.ctx.era.current === era && this.blocked() === reason);
   }
 
   deferThrow(input: Input, commit: () => void): boolean {

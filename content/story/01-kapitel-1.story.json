@@ -1756,7 +1756,7 @@
             },
             {
               "do": "say",
-              "id": "laub.k1.papier",
+              "id": "laub.k1.papier", "until": {"any": [{"flag": "disguise.letter"}, {"talked": {"npc": "hofgaertner", "topic": "papier"}}, {"not": {"era": "1789"}}]},
               "speaker": "laub",
               "delay": 2,
               "text": "Einen Rock haben wir. Jetzt Papier und Siegel. Vor der Orangerie schneidet der Hofgärtner Rasen. Ab da schaut der Hof: langsam gehen, Stab weg. Die hellen Fächer am Boden, das sind Blicke."
@@ -1899,7 +1899,7 @@
             {
               "do": "objective",
               "id": "k1.musterung",
-              "text": "Vor dem Ehrenhofgitter den Brief vorzeigen. Bei der Musterung stillstehen, nicht zielen oder schlagen.",
+              "text": "Vor dem Ehrenhofgitter den Brief vorzeigen. Laterne aus ({lantern}) und stillstehen, ohne zu zielen oder zu schlagen.",
               "x": 1191.5,
               "z": -1112.5
             }
@@ -2173,7 +2173,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k1.registratur",
+              "id": "laub.k1.registratur", "until": {"any": [{"talked": {"npc": "soll"}}, {"quest": {"id": "q.k1.registratur", "state": "done"}}, {"not": {"era": "1789"}}]},
               "speaker": "laub",
               "text": "Eine Registratur. Mein natürlicher Lebensraum. Halten Sie sich an den Mann mit den Ärmelschonern."
             },
@@ -2554,7 +2554,7 @@
         },
         {
           "do": "say",
-          "id": "laub.k1.nacht",
+          "id": "laub.k1.nacht", "until": {"era": "today"},
           "speaker": "laub",
           "text": "Heute Nacht laufen sie in der Karlslust, sagt der Junge. Das ist der Teil des Tages, den der Hof nicht bezahlt hat. Gehen wir erst nach Hause.",
           "delay": 1
@@ -3304,7 +3304,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k1.dunkel",
+              "id": "laub.k1.dunkel", "until": {"any": [{"have": {"clue": "clue.k1.feuerwerk"}}, {"enter": {"x": 1815, "z": 348, "r": 20, "era": "1789"}}, {"not": {"era": "1789"}}]},
               "speaker": "laub",
               "text": "Die Lichter sind aus. Hören Sie das? Jetzt laufen sie. Gehen Sie leise und bleiben Sie am Wasser.",
               "delay": 1.5
@@ -3447,7 +3447,7 @@
             {
               "do": "objective",
               "id": "k1.feuerwerk",
-              "text": "Das Rondell: E halten",
+              "text": "Am Rondell die Laterne löschen ({lantern}), dann lauschen ({listen} halten)",
               "x": 1815,
               "z": 348
             }
@@ -3512,7 +3512,7 @@
             {
               "do": "objective",
               "id": "k1.seite",
-              "text": "Auf den Stufen des Tempelplatzes liegt etwas. Laterne an [L]",
+              "text": "Auf den Stufen des Tempelplatzes die Laterne anzünden ({lantern}) und die Seite lesen",
               "x": 1811,
               "z": 363
             }
@@ -3661,7 +3661,7 @@
         },
         {
           "do": "say",
-          "id": "laub.k1.enge",
+          "id": "laub.k1.enge", "until": { "any": [{ "enter": { "x": 1812, "z": 203, "r": 10, "era": "1789" } }, { "not": { "era": "1789" } }] },
           "speaker": "laub",
           "text": "Sie stellen Sie. Die Meute schlägt man nicht, aber die Streuner sind aus Fleisch genug für den Stab. Rücken an die Bäume.",
           "delay": 0.6
@@ -3811,7 +3811,7 @@
       "enter": [
         {
           "do": "say",
-          "id": "laub.k1.wasser",
+          "id": "laub.k1.wasser", "until": {"any": [{"enter": {"x": 1812, "z": 203, "r": 10, "era": "1789"}}, {"not": {"era": "1789"}}]},
           "speaker": "laub",
           "text": "Jetzt! Zum Wasser, bevor sie sich sammeln!"
         }

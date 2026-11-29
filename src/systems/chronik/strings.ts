@@ -75,7 +75,9 @@ export const CHRONIK_DE: Record<string, string> = {
 
   'chronik.prompt.examine': 'Untersuchen',
   'chronik.prompt.listen': 'halten – Lauschen',
-  'chronik.prompt.dark': 'Zu dunkel zum Lesen – Laterne anzünden (L)',
+  'chronik.prompt.dark': 'Zum Lesen die Laterne anzünden',
+  'chronik.prompt.light': 'Zum Lauschen die Laterne löschen',
+  'chronik.rondell.reminder': 'Löschen Sie die Laterne. Dann können wir hier lauschen.',
   'chronik.prompt.both': 'Untersuchen · gedrückt halten – Lauschen',
   'chronik.echo.abort': 'Die Erinnerung verweht.',
   'chronik.echo.walk': '[Die Stimmen gehen mit dir]',

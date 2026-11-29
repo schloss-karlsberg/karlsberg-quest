@@ -1,6 +1,7 @@
 import ascent from '../../../content/routes/p-aufstieg.json';
 import tour from '../../../content/routes/p-fuehrung.json';
 import type { Era } from '../../core/era';
+import { ERA_LOOKS, type EraLook } from '../../world/eraPresets';
 
 const dam = tour.stops.find((stop) => stop.id === 'damm')!;
 const pond = tour.stops.find((stop) => stop.id === 'weiher')!;
@@ -28,17 +29,19 @@ const ERA_MIX = {
 export const PLATEAU = { x: plateau.x, z: plateau.z };
 
 /** Continuous outdoor mix around the tour stops, with forest as the surrounding bed. */
-export function ambienceAt(era: Era, x: number, z: number) {
+export function ambienceAt(era: Era, x: number, z: number, look: EraLook = ERA_LOOKS[era]) {
   const mix = ERA_MIX[era];
+  const daylight = look.disc === 'sun' && look.sky.stars < 0.6 && look.sun.elevation > 0;
+  const winter = look.season >= 2;
   const waterside = weight(x, z, shore, 108, 72);
   const ravine = weight(x, z, spring, 73, 74);
   const exposed = weight(x, z, plateau, 145, 205);
   return {
     wind: mix.wind + waterside * 0.07 - ravine * 0.12 + exposed * 0.21,
-    birds: mix.birds * (1 - waterside * 0.38 - ravine * 0.50 - exposed * 0.63),
-    pond: mix.pond * waterside,
-    brook: mix.brook * ravine,
-    court: era === '1789' ? exposed : 0,
+    birds: Number(daylight && !winter) * mix.birds * (1 - waterside * 0.38 - ravine * 0.50 - exposed * 0.63),
+    pond: winter ? 0 : mix.pond * waterside,
+    brook: winter ? 0 : mix.brook * ravine,
+    court: daylight && !winter && era === '1789' ? exposed : 0,
     dread: mix.dread,
   };
 }

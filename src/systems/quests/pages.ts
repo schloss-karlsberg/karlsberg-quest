@@ -68,7 +68,7 @@ export function renderQuests(el: HTMLElement, d: PageData): void {
   const active = journalRunning(all, (id) => d.progress(id));
   // no main quest in the list: the story's own line is the main step (F-30: „nothing under Hauptaufgabe“)
   const storyStep = d.storyStep?.();
-  const step = storyStep && !active.some((q) => q.kind === 'main') ? objectiveInputText(storyStep, shift) : null;
+  const step = storyStep && !active.some((q) => q.kind === 'main') ? objectiveInputText(storyStep, shift, d.ctx.input) : null;
   const done = all.filter((q) => st(q) === 'done' || st(q) === 'failed').sort((a, b) => (d.progress(b.id)?.t ?? 0) - (d.progress(a.id)?.t ?? 0));
   if (!selQuest || ![...active, ...done].some((q) => q.id === selQuest)) selQuest = active[0]?.id ?? done[0]?.id ?? null;
   const unseen = new Set(d.unseen());
@@ -129,7 +129,7 @@ export function renderQuests(el: HTMLElement, d: PageData): void {
           const ok = n >= target || (s === 'done' && !o.optional);
           return h(`li${ok ? '.kqj-ok' : ''}${o.optional ? '.kqj-opt' : ''}`, [
             h('span.kqq-box', { 'aria-hidden': 'true' }, ok ? '✓' : ''),
-            objectiveInputText(o.text_de, shift),
+            objectiveInputText(o.text_de, shift, d.ctx.input),
             target > 1 ? h('span.kqj-n', ` ${Math.min(n, target)}/${target}`) : null,
             o.optional ? h('span.kqj-tag', o.bonus_xp ? `${t('quest.bonus')} +${o.bonus_xp} EP` : t('quest.optional')) : null,
           ]);

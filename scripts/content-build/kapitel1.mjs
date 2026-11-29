@@ -164,8 +164,8 @@ const clues = [
   }),
   clue('clue.k1.feuerwerk', {
     title: 'Erinnerung: Das Feuerwerk', kind: 'echo', at: RONDELL, r: 20, era: E, anchor: 'TF-36', chapter: ch, fiction: true,
-    echoDate: '19. Dezember 1785',
-    text: 'E halten am Rondell. Der Sommer wird zu Winter, Lämpchen am Hang, eine Menge ist zu hören, aber nicht zu sehen. Keine Bilder von Verletzten, keine Stimme der Opfer. Gedenkort: sichere Zone, solange das Echo läuft. (Enthält auch clue.k1.kanonen.)',
+    echoDate: '19. Dezember 1785', req: { lantern: false },
+    text: 'Laterne löschen und am Rondell lauschen. Der Sommer wird zu Winter, Lämpchen am Hang, eine Menge ist zu hören, aber nicht zu sehen. Keine Bilder von Verletzten, keine Stimme der Opfer. Gedenkort: sichere Zone, solange das Echo läuft. (Enthält auch clue.k1.kanonen.)',
     nouns: ['n.einziges_geruest', 'n.karlslust', 'n.zwoelf'], facts: ['entry.k1.gedenk'],
   }),
   clue('clue.k1.seite', {
@@ -484,7 +484,8 @@ const k1Quests = {
       title_de: 'Kleider machen Leute',
       summary_de: 'In Rot kommt niemand an den Hof. Unten am Karlsbergbach bleicht die Wäscherin Liese die Wäsche des Hofes, und auf ihrer hinteren Leine hängt der Rock eines kranken Lakaien. Man kann ihn nehmen, solange sie zum Weg schaut. Oder man fragt.',
       giver: { voice: 'laub' }, turnin: 'auto',
-      offer: [ln('laub', 'Ein Rock, der nicht leuchtet. Unten an der Bleiche hängt einer. Fragen oder nehmen, das überlasse ich Ihnen. Ich bin nur eine Stimme.')],
+      // The approach is explained by the arrival briefing. Starting the favour is Liese's turn to speak.
+      offer: [],
       history: [ln('laub', 'Fußnote: Wie man sich bei Hof zu kleiden hatte und wie die Wache am Gitter prüfte, steht nirgends. Liese, Kaspar und sein Rock sind erfunden. Die Wäsche, die irgendwer für den Hof gebleicht hat, nicht.', { fact: 'cx.46' })],
       objectives: [
         // set by the story (k1_0b): the coat taken from the line (clue.k1.rock) or Liese's favour done
@@ -647,7 +648,7 @@ const k1Quests = {
           where: place(...KS.schwanufer, 30),
           spawn: [spawn('irrlicht', KS.schwanufer, 5, 9, { leash: 40, escorts: [{ kind: 'nebelling', n: 1 }], wave: [] })],
         },
-        { id: 'rondell', type: 'examine', clue: 'clue.k1.feuerwerk', text_de: 'Das Rondell, wo die Kaskade beginnt: still sein und zuhören' },
+        { id: 'rondell', type: 'examine', clue: 'clue.k1.feuerwerk', text_de: 'Am Rondell die Laterne löschen ({lantern}), dann lauschen ({listen} halten)' },
         { id: 'seite', type: 'examine', clue: 'clue.k1.seite', after: ['rondell'], text_de: 'Auf den Stufen des Tempelplatzes liegt etwas (Laterne an)' },
         { id: 'flucht', type: 'reach', after: ['seite'], text_de: 'Hinunter zum Tosbecken! Wasser verwischt die Spur', where: place(1812, 203, 12) },
         { id: 'heim', type: 'event', event: 'era:change', match: { to: 'today' }, after: ['flucht'], text_de: 'Q halten: zurück ins Heute' },

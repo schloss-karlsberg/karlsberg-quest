@@ -610,6 +610,7 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
     new URL('../src/systems/court/court.css', import.meta.url),
     new URL('../src/systems/quests/quests.css', import.meta.url),
     new URL('../src/systems/photo/photo.css', import.meta.url),
+    new URL('../src/systems/minimap/minimap.css', import.meta.url),
   ]) {
     await page.addStyleTag({ content: readFileSync(file, 'utf8') });
   }
@@ -732,11 +733,37 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
     }
   }
 
+  // The live minimap selector must reserve a band for the debug chip, with or without radio.
+  await page.evaluate(() => {
+    const root = document.querySelector('.kq-root')!;
+    root.insertAdjacentHTML('beforeend', '<canvas class="kq-minimap"></canvas>');
+    document.documentElement.style.removeProperty('--kq-minimap-slot');
+    document.querySelector<HTMLElement>('.kqs-card')!.hidden = true;
+    document.querySelector('.kq-t-btn.interact')!.classList.remove('lit');
+  });
+  for (const [width, height] of [[844, 390], [640, 360]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const radio of [false, true]) {
+      await page.locator('.kqs-dlg').evaluate((el, show) => el.classList.toggle('kqs-show', show), radio);
+      const protectedAreas = ['.kq-bullet-time', '.kq-compass-clip', '.kq-dock-vitals'];
+      const otherAreas = ['.kq-minimap', '.kq-court-meter', '.kq-subtitles .line', ...(radio ? ['.kqs-dlg-body'] : [])];
+      for (const [i, selector] of protectedAreas.entries()) {
+        const a = await box(selector);
+        for (const other of [...protectedAreas.slice(i + 1), ...otherAreas]) {
+          const b = await box(other);
+          expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y,
+            `${selector} and ${other} at ${width}×${height} (radio=${radio})`).toBe(true);
+        }
+      }
+    }
+  }
+
   // On the narrowest layout, hiding the minimap returns its full slot to the dialogue.
   await page.setViewportSize({ width: 568, height: 320 });
   await page.evaluate(() => {
     const root = document.documentElement;
     root.removeAttribute('data-kq-photo');
+    root.style.setProperty('--kq-minimap-slot', '1');
     for (const edge of ['l', 'r', 't', 'b']) root.style.setProperty(`--kq-safe-${edge}`, '0px');
   });
   const withMap = await box('.kqs-dlg');

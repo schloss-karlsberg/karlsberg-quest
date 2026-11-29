@@ -124,6 +124,7 @@ export function validateContent(packs: LoadedPack[], opts: ValidateOptions = {})
     if (c.requires?.scanMode !== undefined && ![1, 2, 3].includes(c.requires.scanMode)) err(file, c.id, 'clue: requires.scanMode must be 1, 2 or 3');
     for (const fl of [...(c.requires?.flags ?? []), ...(c.reveals?.flags ?? [])]) if (!isStr(fl)) err(file, c.id, 'clue: flags must be non-empty strings');
     if (c.echoDate_de !== undefined && !isStr(c.echoDate_de)) err(file, c.id, 'clue: "echoDate_de" must be a non-empty string');
+    if (c.requires?.lantern !== undefined && typeof c.requires.lantern !== 'boolean') err(file, c.id, 'clue: requires.lantern must be a boolean');
     if (c.needsLantern !== undefined && typeof c.needsLantern !== 'boolean') err(file, c.id, 'clue: "needsLantern" must be true or false');
     if (c.prompt_de !== undefined && !isStr(c.prompt_de)) err(file, c.id, 'clue: "prompt_de" must be a non-empty string');
     if (c.chapter !== undefined && !isStr(c.chapter)) err(file, c.id, 'clue: "chapter" must be a non-empty string');

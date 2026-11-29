@@ -73,6 +73,8 @@ interface Toast {
   kind: NoticeKind;
   /** Resolve the text at display time, or return null to discard a stale notice. */
   onShow?: () => string | null;
+  /** The instruction still applies to the player's current location or state. */
+  valid?: () => boolean;
 }
 
 export class CardDirector {
@@ -264,14 +266,15 @@ export class CardDirector {
     return true;
   }
 
-  enqueueToast(text: string, ms = 2600, onShow?: () => string | null, kind: NoticeKind = 'routine'): void {
+  enqueueToast(text: string, ms = 2600, onShow?: () => string | null, kind: NoticeKind = 'routine', valid?: () => boolean): void {
+    this.pruneToasts();
     if (this.toast?.text === text) return;
     const queued = this.toasts.find((toast) => toast.text === text);
     if (queued) {
       if (onShow) queued.onShow = onShow;
       return;
     }
-    const notice = { text, left: ms / 1000, onShow, kind };
+    const notice = { text, left: ms / 1000, onShow, kind, valid };
     if (kind === 'pickup') {
       // A pickup goes ahead of routine notices and keeps their remaining reading time.
       if (this.toast && this.toast.kind !== 'pickup') {
@@ -296,6 +299,13 @@ export class CardDirector {
     this.hud.closeToast();
     this.release('toast');
   };
+
+  private pruneToasts(): void {
+    for (let i = this.toasts.length - 1; i >= 0; i--) {
+      if (this.toasts[i]?.valid?.() === false) this.toasts.splice(i, 1);
+    }
+    if (this.toast?.valid?.() === false) this.closeToast();
+  }
 
   /** Remove a queued or visible toast when its instruction no longer applies. */
   discardToast(text: string): void {
@@ -394,6 +404,7 @@ export class CardDirector {
     this.lastFrameAt = toastNow;
     if (this.gap > 0) this.gap = Math.max(0, this.gap - gapDt);
     if (this.modalHandle?.closed) this.release(this.modalOwner ?? '');
+    this.pruneToasts();
     this.pump();
     this.tickToast(dt, toastNow, toastSuspended);
   }

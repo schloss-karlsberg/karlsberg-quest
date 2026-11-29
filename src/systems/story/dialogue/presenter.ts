@@ -242,7 +242,9 @@ export class DialoguePresenter {
   }
 
   setPaused(paused: boolean): void {
+    const wasPaused = this.paused;
     this.paused = paused;
+    if (wasPaused && !paused && this.cur?.age === 0 && !this.cur.clip) this.startVoice(this.cur);
     this.syncClip();
   }
 
@@ -306,17 +308,7 @@ export class DialoguePresenter {
     const meta = this.o.meta(item.speaker);
     const text = substituteName(item.text, this.o.name());
     this.cur = { item, meta, text, typed: this.o.reducedMotion() ? text.length : 0, hold: holdSeconds(text, item.ms), shownFor: 0, starts: syllableStarts(text), acc: 0, rate: CHARS_PER_S, clip: null, clipS: 0, age: 0 };
-    // a recorded clip when it is decoded and the context runs (never waits for one)
-    const ready = this.paused ? null : (this.o.clips?.take(item.id, [item.text, text], meta.id) ?? null);
-    const clip = ready && this.o.voice ? this.o.voice.playClip(ready.buffer, meta.voice) : null;
-    if (clip && ready) {
-      this.cur.clip = clip;
-      this.cur.clipS = ready.seconds;
-      // the reveal ends about when the voice does
-      this.cur.rate = Math.max(4, text.length / Math.max(0.3, ready.seconds));
-      this.voiceStats.clips++;
-      this.voiceStats.lastClip = ready.id;
-    } else this.voiceStats.murmured++;
+    if (!this.paused) this.startVoice(this.cur);
     this.hideTimer = 0;
     if (this.lastPortrait !== meta.portrait + meta.id) {
       this.lastPortrait = meta.portrait + meta.id;
@@ -340,6 +332,28 @@ export class DialoguePresenter {
     this.o.onShow?.(item);
   }
 
+  private startVoice(line: Active): void {
+    const { item, meta, text } = line;
+    const ready = this.o.clips?.take(item.id, [item.text, text], meta.id);
+    const clip = ready && this.o.voice?.playClip(ready.buffer, meta.voice);
+    if (clip && ready) {
+      line.clip = clip;
+      line.clipS = ready.seconds;
+      line.rate = Math.max(4, text.length / Math.max(0.3, ready.seconds));
+      this.voiceStats.clips++;
+      this.voiceStats.lastClip = ready.id;
+    } else this.voiceStats.murmured++;
+  }
+
+  /** Drop instructions as soon as they stop applying, including when a shift starts. */
+  expire(): void {
+    this.queue.prune();
+    if (!this.cur?.item.expired?.()) return;
+    this.stopClip();
+    this.cur = null;
+    this.el.classList.remove('kqs-show', 'kqs-speaking');
+  }
+
   /** „Enter weiter“, or „Tippen: weiter“ in touch mode (rebuilt only when the mode changed). */
   private skipHint(): void {
     const touch = this.o.touch?.() === true;
@@ -359,12 +373,11 @@ export class DialoguePresenter {
 
   /** Advance typing / hold (seconds of game time). */
   update(dt: number): void {
-    if (this.suspended) return;
+    if (this.suspended || this.paused) return;
     this.queue.tick(dt);
     this.prune += dt;
     if (this.prune >= 0.25) {
       this.prune = 0;
-      this.queue.prune();
       // a history line that a fight (or a boss's reveal) now holds steps back and plays again after
       // it (playtest round 5: the Baumagazin lecture sat over four Steinfresser)
       const h = this.cur;
@@ -376,13 +389,7 @@ export class DialoguePresenter {
         this.hideTimer = 0.2;
         return;
       }
-      // the line on screen lost its moment: let it go soon
-      const c = this.cur;
-      if (c && c.item.expired?.()) {
-        c.typed = c.text.length;
-        c.hold = Math.min(c.hold, c.shownFor + 0.8);
-        this.render();
-      }
+      this.expire();
     }
     if (this.mouthTimer > 0) {
       this.mouthTimer -= dt;

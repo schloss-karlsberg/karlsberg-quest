@@ -756,3 +756,19 @@ describe('level card dismissal', () => {
     expect(dismissedClock(1, LevelCards.DURATION + 1.6)).toBeCloseTo(end + 1.6);
   });
 });
+
+it.each([false, true])('drops scoped notices on departure even if the card was visible (%s)', (visible) => {
+  const { d, toast } = rig();
+  let near = true;
+  d.extraHold = () => !visible && near;
+  d.enqueueToast('Am Brunnen nachsehen', 2500, undefined, 'routine', () => near);
+  d.tick(0.1);
+  expect(toast()).toBe(visible ? 'Am Brunnen nachsehen' : null);
+  near = false;
+  d.tick(0.1);
+  near = true;
+  d.extraHold = null;
+  d.enqueueToast('Tagebuch aktualisiert', 2500, undefined, 'award');
+  d.tick(CARD_GAP);
+  expect(toast()).toBe('Tagebuch aktualisiert');
+});
