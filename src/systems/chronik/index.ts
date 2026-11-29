@@ -108,7 +108,7 @@ let refreshIn = 0;
 let measured: { clue: ChronikClue; t: number } | null = null;
 let target: { clue: ChronikClue; status: ClueStatus } | null = null;
 let promptKey = '';
-let holding: { t: number; clue: ChronikClue | null; tap: ChronikClue | null } | null = null;
+let holding: { t: number; clue: ChronikClue; tap: ChronikClue | null } | null = null;
 let nearId: string | null = null;
 const offs: (() => void)[] = [];
 
@@ -251,6 +251,7 @@ function onMeasured(ctx: GameContext, m: { a: { x: number; z: number }; b: { x: 
 
 function startEcho(ctx: GameContext, clue: ChronikClue): boolean {
   if (!director || !echoFree(clue)) return false;
+  holding = null;
   ctx.ui.hud.prompt(null, undefined, 'chronik');
   promptKey = '';
   director.start(clue);
@@ -392,7 +393,7 @@ function echoFree(clue?: ChronikClue): boolean {
 function updatePrompt(ctx: GameContext): void {
   let key = '';
   let text = '';
-  if (target && echoFree(target.clue) && ctx.ui.modals.count === 0 && !((ctx.state.state.flags['npc.near'] || ctx.state.state.flags['e.owner']) && target.clue.kind !== 'echo')) {
+  if (!holding && target && echoFree(target.clue) && ctx.ui.modals.count === 0 && !((ctx.state.state.flags['npc.near'] || ctx.state.state.flags['e.owner']) && target.clue.kind !== 'echo')) {
     key = 'E';
     if (target.status === 'needs-lantern') text = ctx.t('chronik.prompt.dark');
     else if (target.clue.kind === 'echo') text = ctx.t('chronik.prompt.listen');
@@ -411,9 +412,12 @@ function updatePrompt(ctx: GameContext): void {
 }
 
 function echoTargetNear(ctx: GameContext): ChronikClue | null {
-  if (target?.clue.kind === 'echo' && target.status === 'available') return target.clue;
   const p = ctx.player.position;
-  for (const raw of ctx.content.cluesAt(p.x, p.z, ctx.era.current)) {
+  const nearby = ctx.content.cluesAt(p.x, p.z, ctx.era.current);
+  const preferred = target?.clue;
+  if (preferred?.kind === 'echo' && nearby.some((c) => c.id === preferred.id) &&
+      statusOf(ctx, preferred) === 'available') return preferred;
+  for (const raw of nearby) {
     const c = content.clues.get(raw.id);
     if (c?.kind === 'echo' && statusOf(ctx, c) === 'available') return c;
   }
@@ -521,11 +525,15 @@ export default defineSystem({
         refreshIn = 0;
       }),
       ev.on('era:change', () => {
+        holding = null;
         director?.finish(true);
         markers?.clear();
         refreshIn = 0;
       }),
-      ev.on('shift:begin', () => director?.finish(true)),
+      ev.on('shift:begin', () => {
+        holding = null;
+        director?.finish(true);
+      }),
       ev.on('scan:mode', () => (refreshIn = 0)),
       ev.on('story:beat', () => (refreshIn = 0)),
       ctx.state.subscribe((_state, reason) => {
@@ -543,6 +551,7 @@ export default defineSystem({
       }),
       // caught: the echo stops; nothing is lost any more (docs/ACTION-RPG.md §12)
       ev.on('player:caught', () => {
+        holding = null;
         director?.finish(true);
         refreshIn = 0;
       }),
@@ -578,18 +587,15 @@ export default defineSystem({
       else if (tap) examine(ctx, tap);
     }
     if (holding) {
-      if (inp.isDown('listen')) {
-        holding.t += dt;
-        if (holding.clue && holding.t >= HOLD_SECONDS) {
-          startEcho(ctx, holding.clue);
-          holding = null;
-        }
-      } else {
-        if (holding.t < HOLD_SECONDS) {
-          if (holding.tap) examine(ctx, holding.tap);
-          else ctx.ui.toast(ctx.t('chronik.listen.tap'));
-        }
+      const attempt = holding;
+      const stillNear = echoTargetNear(ctx)?.id === attempt.clue.id && echoFree(attempt.clue);
+      if (!stillNear || inp.wasCancelled('listen')) holding = null;
+      else if (!inp.isDown('listen')) {
         holding = null;
+        if (attempt.tap) examine(ctx, attempt.tap);
+      } else {
+        attempt.t += dt;
+        if (attempt.t >= HOLD_SECONDS) startEcho(ctx, attempt.clue);
       }
     }
   },

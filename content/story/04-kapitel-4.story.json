@@ -308,8 +308,7 @@
       "checkpoint": "k4_1",
       "enter": [
         { "do": "quest", "op": "start", "id": "q.k4.karren", "onResume": true, "delay": 1 },
-        { "do": "say", "line": "laub.k4.taleingang", "delay": 1.5 },
-        { "do": "echo", "id": "clue.k4.karren", "delay": 3 }
+        { "do": "say", "line": "laub.k4.taleingang", "delay": 1.5 }
       ],
       "on": [
         {

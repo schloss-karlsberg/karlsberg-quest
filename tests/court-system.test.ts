@@ -244,6 +244,8 @@ describe('court runtime', () => {
     s.step(0.75);
     s.keys.delete('listen');
     s.step();
+    expect(s.hooks.state()).toMatchObject({ hold: 0, inspector: INSPECTOR });
+    expect(s.hud.prompt).toHaveBeenLastCalledWith('E', expect.any(String), 'court');
     s.keys.add('listen');
     s.step(0.5);
     expect(s.hooks.state().hold).toBeCloseTo(0.5);
