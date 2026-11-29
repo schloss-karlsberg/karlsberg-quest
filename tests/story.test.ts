@@ -516,14 +516,14 @@ describe('story files', () => {
     expect(book.state('q.k1.registratur')).toBe('offered');
   });
 
-  it('repairs a save that heard the guard before admission and credits arrival objectives in order', () => {
+  it.each(['k1_0b', 'k1_0c'])('restores the inspection objective and keeps the journal on Continue at %s', (beat) => {
     const state = createInitialState();
     state.era = '1789';
     state.player.x = 1222;
     state.player.z = -1116;
     state.flags['disguise.coat'] = true;
     state.flags['disguise.letter'] = true;
-    state.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
+    state.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat };
     state.systems.quests = createQuestSlice();
     const id = 'q.k1.ankunft';
     state.systems.quests.quests[id] = { state: 'active', counts: { wechsel: 1, wache: 1 }, t: 0 };
@@ -534,8 +534,9 @@ describe('story files', () => {
     const { engine, book, story, tick } = chapterOne(loaded);
     engine.resume();
     tick();
+    tick();
     expect(story.beat).toBe('k1_0c');
-    expect(loaded.inventory.clues).toEqual(['clue.k1.brief']);
+    expect(loaded.inventory.clues).toEqual(['clue.k1.wache', 'clue.k1.brief']);
     expect(loaded.flags[`quest.${id}.wache`]).toBe(0);
     expect(book.openObjectives(book.def(id)!).map((o) => o.id)).toEqual(['wechsel']);
     book.tick(1, { x: 1222, z: -1116, era: '1789' }, () => Infinity);
@@ -545,13 +546,44 @@ describe('story files', () => {
     book.handle('court:admitted', { watcher: 'gardist-tor' });
     tick();
     expect(story.beat).toBe('k1_1');
-    expect(book.openObjectives(book.def(id)!).map((o) => o.id)).toEqual(['wache']);
-    loaded.inventory.clues.push('clue.k1.wache');
-    book.handle('echo:end', { id: 'clue.k1.wache' });
+    expect(book.count(id, 'wache')).toBe(1);
+    expect(book.openObjectives(book.def(id)!).map((o) => o.id)).toEqual(['fluegel']);
     tick();
     tick();
     expect(book.state(id)).toBe('done');
     expect(story.beat).toBe('k1_2');
+  });
+
+  it.each([
+    ['k1', 'k1_0c', true, 'active'],
+    ['k1', 'k1_0c', false, 'done'],
+    ['k1', 'k1_1', false, 'ready'],
+    ['k2', 'k2_0', false, 'done'],
+    ['k3', 'k3_0', false, 'done'],
+    ['k4', 'k4_0', false, 'done'],
+    ['enden', 'e1', false, 'done'],
+  ] as const)('keeps saved arrival progress in %s/%s (admitted %s, quest %s)', (chapter, beat, admitted, status) => {
+    const state = createInitialState();
+    state.flags['court.admitted'] = admitted;
+    state.systems.story = { ...createStorySlice(), active: true, chapter, beat };
+    const id = 'q.k1.ankunft';
+    state.systems.quests = createQuestSlice();
+    state.systems.quests.quests[id] = { state: status, counts: { wechsel: 1, wache: 1, fluegel: 1 }, t: 42 };
+    state.inventory.clues.push('clue.k1.wache', 'clue.k1.fluegel');
+    state.inventory.items.push('item.stab.esche');
+    state.codex.facts.push('cx.11');
+
+    const loaded = deserializeState(serializeState(state));
+    expect(loaded.systems.quests).toEqual(state.systems.quests);
+    expect(loaded.inventory).toEqual(state.inventory);
+    expect(loaded.codex).toEqual(state.codex);
+  });
+
+  it('handles an arrival save before the quest slice was populated', () => {
+    const state = createInitialState();
+    state.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
+    state.systems.quests = {} as NonNullable<GameState['systems']['quests']>;
+    expect(() => deserializeState(serializeState(state))).not.toThrow();
   });
 
   it('clears both completed Die Enge packs on a chapter replay, not on resume', () => {

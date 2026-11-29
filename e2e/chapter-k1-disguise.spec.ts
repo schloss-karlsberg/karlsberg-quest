@@ -81,14 +81,14 @@ test('k1 disguise: modern clothes are refused at the gitter; coat taken unseen, 
   });
   await expect(page.getByTestId('quest-tracker')).not.toContainText('Liese hat dich gesehen');
   // Land just inside the service approach, where an old save or a gap in collision can put us.
-  const forecourt = await page.evaluate(() => {
+  await page.evaluate(() => window.kq!.teleport(1232, -1102, 0, 0));
+  // Finish any spoken lines before the guard turns the player back.
+  await expect.poll(() => page.evaluate(() => {
     const k = window.kq!;
-    k.teleport(1232, -1102, 0, 0);
-    k.step(4);
+    k.step(120);
     const { x, z } = k.ctx.player.position;
     return { x, z, admitted: k.court!.state().admitted };
-  });
-  expect(forecourt).toEqual({ x: 1180, z: -1112, admitted: false });
+  })).toEqual({ x: 1180, z: -1112, admitted: false });
   expect(await qn(page, 'q.k1.ankunft', 'wechsel')).toBe(0);
   expect(await qn(page, 'q.k1.ankunft', 'wache')).toBe(0);
   expect((await story(page)).beat).toBe('k1_0b');

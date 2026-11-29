@@ -1079,9 +1079,11 @@ e2e `chapter-k1-disguise.spec.ts` (helper `playDisguise`, used by `playK1` and t
 
 The arrival quest completes its gate step on admission. Its marker is inside the exterior
 inspection range, west of the closed gitter. During the 1789 prelude, approaching the courtyard
-through a service passage or loading a save inside sends the visitor to the forecourt. The gate
-echo needs admission and precedes Laub's wings clue. Continue repairs progress that older builds
-awarded before the inspection.
+through a service passage or loading a save inside sends the visitor to the forecourt once the
+player has control and any conversation or fight has ended. The gate echo needs admission and
+precedes Laub's wings clue. Continue restores the inspection as the first unfinished arrival
+step for older saves that skipped it. Journal entries stay available and count once the player
+passes the inspection.
 
 The marker remains visible into narrow clue ranges. Scripted pursuit and patrol directions have
 priority while those scenes run. At the Karlslust the marker goes to Die Enge before the

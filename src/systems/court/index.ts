@@ -241,6 +241,9 @@ class CourtRuntime {
   private attackHeld = 0;
   // ejection (game time; deterministic with kq.step)
   private shifting = false;
+  private talking = false;
+  private speaking = false;
+  private inCombat = false;
   private eject: { t: number; zone: CourtZone; tell: TellId | null; by: string; moved: boolean; froze: boolean } | null = null;
   // inspection
   private hold = 0;
@@ -283,8 +286,11 @@ class CourtRuntime {
     ev.on('combat:swing', () => (this.attacked = true));
     ev.on('combat:bann', () => (this.attacked = true));
     ev.on('combat:state', ({ inCombat }) => {
+      this.inCombat = inCombat;
       if (inCombat) this.staffAgo = 0;
     });
+    ev.on('npc:conversation', ({ open }) => (this.talking = open));
+    ev.on('dialogue:active', ({ speaker }) => (this.speaking = speaker !== null));
     ev.on('court:take', () => (this.took = true));
     ev.on('court:bleiche-cover', (receipt) => {
       const r = this.rt.get('liese');
@@ -539,6 +545,8 @@ class CourtRuntime {
     if (era === '1789' && !this.admitted && story?.active && story.chapter === 'k1' &&
         (story.beat === 'k1_0' || story.beat === 'k1_0b' || story.beat === 'k1_0c') &&
         pointInRing(p.x, p.z, EHRENHOF_COURTYARD)) {
+      if (this.talking || this.speaking || this.inCombat || ctx.player.frozen || ctx.player.flying ||
+          ctx.cinematic.cameraOwner || ctx.ui.modals.count > 0 || ctx.pause.paused) return;
       this.sendToForecourt('court.entry.outside');
       this.resetAll();
       this.nearInspector = null;
