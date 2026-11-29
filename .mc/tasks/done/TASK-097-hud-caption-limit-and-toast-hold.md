@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Keep dialogue visible and interrupted toasts clear of subtitles
@@ -60,3 +60,8 @@ Restore the two HUD fixes reverted after the Bildrate settings test timed out in
 ## Outcome
 
 The base contains both HUD repairs and the targeted framerate CI sweep passed six times, as recorded in TASK-101.
+
+### Night gameplay follow-up
+
+The train contains both HUD fixes and their regressions. The four locked local framerate runs
+remain unverified. Package A uses the hosted `framerate` spec.

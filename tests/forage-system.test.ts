@@ -207,6 +207,18 @@ describe('forage projectile collision', () => {
     expect(s.impacts).toEqual([expect.objectContaining({ on: 'body', npc: 'liese' })]);
   });
 
+  it.each([false, true])('lets a nut leave a wall edge in either polygon winding (%s reversed)', (reverse) => {
+    const at = -THROW.handFwd;
+    const ring: [number, number][] = [[-1, at], [1, at], [1, at + 1], [-1, at + 1]];
+    if (reverse) ring.reverse();
+    const collider = new FootprintCollider([ring]);
+    const s = setup(collider);
+    expect(collider.footprintEntry(0, at, 0, at + 0.3)).toBe(0);
+    expect(s.hooks.throw()).toBe(true);
+    s.step(120);
+    expect(s.impacts).toEqual([expect.objectContaining({ on: 'ground' })]);
+  });
+
   it.each([
     { wallZ: -0.46, trunkZ: undefined, on: 'wall', z: -0.46 },
     { wallZ: undefined, trunkZ: -0.83, on: 'wood', z: -0.46 },

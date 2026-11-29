@@ -183,6 +183,8 @@ interface Active {
   id: string;
   p: NpcPlacement & { era: string };
   w: NpcWatch;
+  floor?: number;
+  bound?: boolean;
   /** Where it stands now (its post, or on its way to a noise and back). */
   x: number;
   z: number;
@@ -377,7 +379,7 @@ class CourtRuntime {
   }
 
   /** Watchers standing in the current era whose set is on. */
-  private active(): Active[] {
+  private active({ drawnOnly = true } = {}): Active[] {
     const state = this.ctx.state.state;
     const placed = (state.systems.npc as NpcSlice | undefined)?.placed ?? {};
     const era = this.ctx.era.current;
@@ -385,10 +387,15 @@ class CourtRuntime {
     for (const [id, p] of Object.entries(placed)) {
       const w = p.watch;
       if (!w || p.era !== era || !this.setActive(w)) continue;
+      const body = drawnOnly ? this.ctx.npcWatcherBody?.(id) : undefined;
+      if (body === null) continue;
       if (id === 'liese' && (state.systems.story?.beat !== 'k1_0b' || state.flags['disguise.coat'])) continue;
       const r = this.rtOf(id);
       const yaw = r.turned ?? sweepYaw(w, p.yaw, this.ctx.loop.time);
-      out.push({ id, p, w, x: p.x + r.d.ox, z: p.z + r.d.oz, hx: p.x, hz: p.z, yaw, zone: watcherZone(p.x, p.z, era, w.zone) });
+      const hx = body?.bound ? body.x : p.x;
+      const hz = body?.bound ? body.z : p.z;
+      out.push({ id, p, w, x: body?.x ?? hx + r.d.ox, z: body?.z ?? hz + r.d.oz, hx, hz, yaw,
+        floor: body?.floor, bound: body?.bound, zone: watcherZone(hx, hz, era, w.zone) });
     }
     return out;
   }
@@ -432,7 +439,8 @@ class CourtRuntime {
   private travelRule(id: string): void {
     const ctx = this.ctx;
     if (id !== 'ehrenhof' || ctx.era.current !== '1789' || this.admitted) return;
-    if (!this.active().length) return;
+    // Admission follows the post assignment. The camera can still be at the travel origin.
+    if (!this.active({ drawnOnly: false }).length) return;
     ctx.player.teleport(EHRENHOF_OUTSIDE.x, EHRENHOF_OUTSIDE.z, -(EHRENHOF_OUTSIDE.yaw * Math.PI) / 180);
     ctx.ui.toast(t('court.travel.outside'), 4200);
   }
@@ -474,7 +482,7 @@ class CourtRuntime {
     // the building the player stands in is not a wall between them (doorways, arcades)
     const rings = this.blockers(a).filter((r) => !pointInRing(p.x, p.z, r));
     const indoorsSame = (ctx.state.state.flags['interior.building'] ?? '') !== '';
-    const eyeY = w.heightAt(a.x, a.z, a.p.y) + 1.6;
+    const eyeY = (a.floor ?? w.heightAt(a.x, a.z, a.p.y)) + 1.6;
     const ty = p.y + TARGET_HEIGHT[ctx.player.stance];
     const sense = {
       heightAt: (x: number, z: number) => w.heightAt(x, z),
@@ -628,7 +636,7 @@ class CourtRuntime {
 
   private onNoise(a: Active, r: WatchRt, n: Noise & { by: string }): void {
     // the gate's inspector keeps the gate, and a watcher in a Musterung stays
-    const stay = a.w.inspector === true || this.ring?.watcher === a.id;
+    const stay = a.bound || a.w.inspector === true || this.ring?.watcher === a.id;
     const tooClose = n.by === 'kastanie' && !stay && r.d.wary <= 0 &&
       Math.hypot(n.x - a.hx, n.z - a.hz) < DISTRACT.short + DISTRACT.minWalk;
     const res = hearNoise(r.d, { x: a.hx, z: a.hz }, n, { stay, free: (ux, uz, want) => this.freeWay(a, ux, uz, want) });
@@ -755,12 +763,16 @@ class CourtRuntime {
     if (this.ring) {
       // walking (or running) off in the middle of a Musterung: that is answer enough
       const insp = watchers.find((a) => a.id === this.ring!.watcher);
-      if (!insp || Math.hypot(p.x - insp.x, p.z - insp.z) > INSPECT_R + RING_LEAVE) {
+      if (!insp) {
+        this.ring = null;
+        return;
+      }
+      if (Math.hypot(p.x - insp.x, p.z - insp.z) > INSPECT_R + RING_LEAVE) {
         const by = this.ring.watcher;
         const r = this.rtOf(by);
         r.level = 1;
         r.tell = ctx.player.stats.speed >= RUN_SPEED ? 'running' : 'linger';
-        this.startEject(insp?.zone ?? zoneById('court.ehrenhof')!, r.tell === 'linger' ? null : r.tell, by);
+        this.startEject(insp.zone ?? zoneById('court.ehrenhof')!, r.tell === 'linger' ? null : r.tell, by);
         return;
       }
       this.ring.t += dt;

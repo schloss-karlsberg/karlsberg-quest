@@ -154,7 +154,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
       expect(associatedBeats, id).toBeDefined();
       const actions = associatedBeats!.flatMap((beatId) => {
         const beat = tour.beats.find((beat) => beat.id === beatId)!;
-        return [...(beat.enter ?? []), ...(beat.exit ?? [])];
+        return [...(beat.enter ?? []), ...(beat.on ?? []).flatMap((reaction) => reaction.do), ...(beat.exit ?? [])];
       });
       expect(actions.some((a) => a.do === 'say' && a.speaker === 'imhoff' && Boolean(a.text?.trim())), id).toBe(true);
     }
@@ -267,6 +267,9 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(canTouch(x, z, yawToWater(x, z, 'today'), 'today', TOUR_REACH)).toBe(true);
     expect(h.flags['quelle.call']).toBeUndefined();
     for (let i = 0; i < 25; i++) h.tick();
+    expect(h.beat()).toBe('t16');
+    expect(h.flags['quelle.find']).toBe(true);
+    h.ev('quelle:find', { era: 'today' });
     expect(h.beat()).toBe('t17');
     expect(h.sent.map(({ a }) => a)).toContainEqual({ do: 'sound', sound: 'compass', caption: '[Messing klirrt auf Stein]' });
     const cleanups = () => h.sent.slice(departing).filter(({ a }) =>
@@ -275,6 +278,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(cleanups()).toHaveLength(0);
     expect(h.flags['walk.find']).toBe(false);
     expect(h.flags['story.compass']).toBe(true);
+    h.tick();
     expect(h.flags['quelle.call']).toBe(true);
     expect(h.said).toEqual(expect.arrayContaining(['player.q.fund', 'laub.t.intro', 'player.q.laub', 'laub.t.trog']));
     h.ev('quelle:touch', {});
@@ -514,6 +518,27 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(kinds.indexOf('cinematic')).toBeLessThan(kinds.indexOf('prompt'));
   });
 
+  it('leaves on-screen deer directions and cues the configured photo control after the briefing', () => {
+    const t10 = tour.beats.find((beat) => beat.id === 't10')!;
+    const briefing = t10.on?.find((reaction) => reaction.id === 'briefing');
+    expect(briefing?.do.slice(-2)).toMatchObject([
+      { do: 'say', id: 'imhoff.t.reh2', phoneDown: true, wait: true },
+      { do: 'flag', set: { 'tour.reh.briefed': true } },
+    ]);
+    const h = harness(undefined, undefined, true);
+    h.engine.goto('tour', 't10');
+    expect(h.objective()?.text).toContain('geduckt an der Gruppe vorbei');
+    for (let i = 0; i < 50; i++) h.tick();
+    const photoPrompt = expect.objectContaining({ do: 'prompt', action: 'photo', touch: 'Fotomodus öffnen' });
+    expect(h.sent.map(({ a }) => a)).not.toContainEqual(photoPrompt);
+    h.finishLine();
+    h.tick();
+    expect(h.sent.map(({ a }) => a)).not.toContainEqual(photoPrompt);
+    h.finishLine();
+    h.tick();
+    expect(h.sent.map(({ a }) => a)).toContainEqual(photoPrompt);
+  });
+
   it('hands back at the deer stop before the first staged reaction', () => {
     const shot = JSON.parse(readFileSync(`${ROOT}content/cinematics/reh.json`, 'utf8')) as CinematicFile;
     const stop = route.stops.find((s) => s.id === 'reh')!;
@@ -534,10 +559,8 @@ describe('tour slice v0 (00-tour.story.json)', () => {
   });
 
   it('t10 prepares the sneak prompt and objective at once, including on Continue', () => {
-    const enter = tour.beats.find((b) => b.id === 't10')!.enter!;
-    // The cinematic hides the HUD until it ends. A delayed line would also delay later actions.
-    const setup = enter.slice(0, enter.findIndex((a) => a.do === 'say'));
-    expect(setup.map((a) => a.do)).toEqual(['npc', 'sound', 'cinematic', 'prompt', 'objective']);
+    const setup = tour.beats.find((b) => b.id === 't10')!.enter!;
+    expect(setup.map((a) => a.do)).toEqual(['flag', 'npc', 'sound', 'cinematic', 'prompt', 'objective']);
     expect(setup.every((a) => (a.delay ?? 0) === 0)).toBe(true);
     expect(setup.find((a) => a.do === 'prompt')).toMatchObject({ action: 'crouch' });
 

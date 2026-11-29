@@ -28,6 +28,15 @@ async function startInSummer(page: import('@playwright/test').Page): Promise<voi
   expect(await page.evaluate(() => window.kq!.court!.state().sets)).toContain('k1');
 }
 
+async function waitForLieseCatch(page: import('@playwright/test').Page): Promise<void> {
+  // The teleport's draw brings Liese into view. A subsequent fixed step can trigger her warning.
+  await expect.poll(() => page.evaluate(() => {
+    const k = window.kq!;
+    k.step(2);
+    return k.story!.state().objective?.id;
+  })).toBe('k1.rock.caught');
+}
+
 /** Every subtitle shown since `recordSubs` (lines last 3–4 s; the checks come later). */
 type SubW = { __subs?: string[] };
 const recordSubs = (page: import('@playwright/test').Page) =>
@@ -60,6 +69,7 @@ test('k1 disguise: modern clothes are refused at the gitter; coat taken unseen, 
     (window as unknown as { __k1: { face(x: number, z: number): void } }).__k1.face(x, z);
     k.step(6);
   }, LIESE);
+  await waitForLieseCatch(page);
   await expect(page.getByTestId('quest-tracker')).toContainText('Liese hat dich gesehen');
   const glyph = page.getByTestId('npc-glyph-liese');
   await expect(glyph).toHaveAttribute('data-mark', 'caught');
@@ -110,6 +120,12 @@ test('k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen
     (window as unknown as { __k1: { face(x: number, z: number): void } }).__k1.face(1004.85, -870.3);
     k.step(6);
   });
+  // The teleport brings her into draw distance. Let the rendered body enter talk range on the next tick.
+  await expect.poll(() => page.evaluate(() => {
+    const k = window.kq!;
+    k.step(1, { draw: false });
+    return k.npc!.state().near;
+  })).toBe('liese');
   const offered = await talk(page, 'liese', ['rock']);
   expect(offered).toContain('rock');
   await upd(page, 30);
@@ -158,6 +174,7 @@ test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed',
     (window as unknown as { __k1: { face(x: number, z: number): void } }).__k1.face(x, z);
     k.step(6);
   }, LIESE);
+  await waitForLieseCatch(page);
   const glyph = page.getByTestId('npc-glyph-liese');
   const dialogue = page.getByTestId('dialogue');
   const vitals = page.getByTestId('hud-vitals');

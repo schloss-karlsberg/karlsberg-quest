@@ -187,9 +187,38 @@ it.each([true, false])('restarts the one-minute deer retry on load (title Contin
   expect(game.state.state.systems.story?.beat).toBe('t11');
 });
 
+it.each([false, true])('finishes the deer briefing on Continue before cueing the camera (touch: %s)', async (touchMode) => {
+  const first = 'imhoff.t.reh1';
+  const second = 'imhoff.t.reh2';
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: [first] };
+  const game = await boot(initial, { reducedMotion: true });
+  Object.defineProperty(game.ctx.input, 'touchMode', { value: touchMode });
+  game.ctx.input.bindings.photo = ['KeyP'];
+  game.player.teleport(698, -773);
+  const cinematic = vi.fn();
+  game.events.on('cinematic:play', cinematic);
+  const hooks = game.dialogue();
+  const cue = expect.stringContaining(touchMode ? 'Fotomodus öffnen' : 'freie Sicht auf beide Tiere');
+
+  game.events.emit('game:start', { resumed: true });
+  game.tick();
+  expect(hooks.state().dialogue?.id).toBe(second);
+  expect(game.prompt).not.toHaveBeenCalledWith(expect.anything(), cue, 'story');
+  for (let i = 0; i < 80 && !game.state.state.flags['tour.reh.briefed']; i++) game.tick(0.25);
+  expect(game.prompt).toHaveBeenLastCalledWith(touchMode ? 'Fotomodus' : 'P', cue, 'story');
+
+  expect(game.save.save('manual')).toBe(true);
+  expect(game.save.load('manual')).toBe(true);
+  game.tick();
+  expect(game.prompt).toHaveBeenLastCalledWith(touchMode ? 'Fotomodus' : 'P', cue, 'story');
+  expect(hooks.shown().filter((id) => id === first || id === second)).toEqual([second]);
+  expect(cinematic).not.toHaveBeenCalled();
+});
+
 it.each(['player', 'hit'] as const)('keeps the one-minute deer retry on Continue after a %s flight', async (by) => {
   const initial = createInitialState();
-  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10' };
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: ['imhoff.t.reh1', 'imhoff.t.reh2'] };
   const game = await boot(initial, { reducedMotion: true });
   game.events.emit('game:start', { resumed: true });
   game.events.emit('animal:fled', { id: 'ricke', by, dist: 14 });
@@ -286,34 +315,58 @@ describe('beat retirement in the story runtime', () => {
     game.find('clue.k4.foto');
     game.find('clue.k4.nur_steine');
     const saved = rawAuto(game.storage).systems.story;
-    expect(saved).toMatchObject({ chapter: 'k4', beat: 'k4_15', said: expect.arrayContaining(['laub.k4.nur_steine']) });
+    expect(saved).toMatchObject({ chapter: 'k4', beat: 'k4_15' });
+    expect(saved?.said).not.toContain('laub.k4.nur_steine');
     expect(saved).not.toHaveProperty('pendingCompletingDialogue');
     expect(game.dialogue.shown()).toEqual(['test.long']);
   });
 
-  it.each([['k4', 'k4_15'], ['enden', 'e1']])('ignores the retired pending reaction field at %s/%s', async (chapter, beat) => {
+  it.each([['k4', 'k4_15'], ['enden', 'e1']])('resumes an unheard completing line once at %s/%s', async (chapter, beat) => {
     const game = await dawn(15000);
     game.find('clue.k4.foto');
     game.find('clue.k4.nur_steine');
     if (chapter === 'enden') for (let i = 0; i < 36; i++) game.tick(0.25);
+    const line = 'laub.k4.nur_steine';
     const saved = rawAuto(game.storage);
-    expect(saved.systems.story).toMatchObject({
-      chapter,
-      beat,
-      said: expect.arrayContaining(['laub.k4.nur_steine']),
-    });
-    expect(game.dialogue.shown()).toEqual(['test.long']);
-    const branchSave = {
-      ...saved,
-      systems: { ...saved.systems, story: { ...saved.systems.story, pendingCompletingDialogue: ['laub.k4.nur_steine'] } },
-    };
-    game.storage.setItem(SAVE_KEY('auto'), JSON.stringify(branchSave));
+    expect(saved.systems.story).toMatchObject({ chapter, beat });
+    expect(saved.systems.story?.said).not.toContain(line);
+
+    expect(game.save.load('auto')).toBe(true);
+    for (let i = 0; i < 40 && !game.dialogue.shown().includes(line); i++) game.tick(0.25);
+    expect(game.dialogue.shown().filter((id) => id === line)).toHaveLength(1);
+    expect(game.dialogue.state().said).toContain(line);
+    // Continue from the same beat after the line appeared. An old extra field is also ignored.
+    const delivered = game.dialogue.state().said;
+    const legacy = { ...saved, systems: { ...saved.systems, story: {
+      ...saved.systems.story, said: delivered, pendingCompletingDialogue: [line],
+    } } };
+    game.storage.setItem(SAVE_KEY('auto'), JSON.stringify(legacy));
     expect(game.save.load('auto')).toBe(true);
     game.tick(0.25);
-    expect(game.dialogue.shown()).not.toContain('laub.k4.nur_steine');
-    expect(game.dialogue.state().said).toContain('laub.k4.nur_steine');
+    expect(game.dialogue.shown().filter((id) => id === line)).toHaveLength(1);
     game.save.save('auto');
     expect(rawAuto(game.storage).systems.story).not.toHaveProperty('pendingCompletingDialogue');
+  });
+
+  it.each([false, true])('finishes Laub’s reaction before opening the ending choice (reload: %s)', async (reload) => {
+    const game = await dawn(15000);
+    const reaction = 'laub.k4.nur_steine';
+    game.find('clue.k4.nur_steine');
+    if (reload) {
+      expect(game.save.save('manual')).toBe(true);
+      expect(game.save.load('manual')).toBe(true);
+    }
+    game.find('clue.k4.foto');
+    const open = vi.fn(() => ({ el: new Element() as unknown as HTMLElement, closed: false, setBody: noop, close: noop }));
+    game.ctx.ui.modals.open = open;
+    for (let i = 0; i < 100 && !open.mock.calls.length; i++) {
+      if (game.dialogue.state().dialogue?.id === reaction) expect(open).not.toHaveBeenCalled();
+      game.tick(0.25);
+    }
+    expect(open).toHaveBeenCalledOnce();
+    expect(game.dialogue.state().dialogue?.id).not.toBe(reaction);
+    expect(game.dialogue.shown().filter((id) => id === reaction)).toEqual([reaction]);
+    expect(JSON.parse(game.storage.getItem(SAVE_KEY(ENDING_SLOT))!).systems.story.said).toContain(reaction);
   });
 
   it('still expires the earlier clue reaction when it did not complete the beat', async () => {
@@ -652,13 +705,13 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.era = era;
     initial.flags['disguise.coat'] = coat;
     if (clue) initial.inventory.clues.push('clue.k1.rock');
-    initial.systems.story = { ...createStorySlice(), active: true, chapter, beat, said: [...brief] };
+    initial.systems.story = { ...createStorySlice(), active: true, chapter, beat, said: coat || clue ? brief.slice(0, 1) : [...brief] };
     const game = await boot(initial, { reducedMotion: true });
     const hooks = game.dialogue();
     game.events.emit('game:start', { resumed: true });
     expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(brief));
     expect(game.storyLayer.byTestId('story-card')).toBeUndefined();
-    for (let i = 0; i < 25; i++) game.tick(0.25);
+    for (let i = 0; i < 160; i++) game.tick(0.25);
     expect(hooks.shown().filter((id) => brief.includes(id))).toEqual([]);
   });
 
@@ -924,6 +977,25 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.tick();
     expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock.caught');
     expect(game.state.state.flags['k1.rock.frei']).toBe(false);
+  });
+
+  it('waits for Liese’s body before her scripted catch', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withCourt: true });
+    let drawn = false;
+    game.ctx.npcWatcherBody = () => drawn ? { x: LIESE.x, z: LIESE.z, y: null, floor: 0, height: null, bound: false } : null;
+    game.events.emit('game:start', { resumed: true });
+    game.player.teleport(...toWorld(0.3, 2.2));
+    for (let i = 0; i < 12; i++) game.tick(0.25);
+    expect(game.state.state.flags['k1.rock.frei']).toBe(true);
+    expect(game.state.state.flags).not.toHaveProperty('k1.rock.watcher-pending');
+
+    drawn = true;
+    game.tick();
+    expect(game.state.state.flags['k1.rock.frei']).toBe(false);
+    expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock.caught');
   });
 
   it.each([

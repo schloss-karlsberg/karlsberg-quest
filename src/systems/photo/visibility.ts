@@ -125,17 +125,20 @@ function shown(o: Object3D): boolean {
 }
 
 /** The subjects that are in the scene and drawn right now. */
-export function liveSubjects(scene: Object3D): { id: string; object: Object3D }[] {
+export function liveSubjects(scene: Object3D, unseen?: Map<string, Seen>): { id: string; object: Object3D }[] {
   const out: { id: string; object: Object3D }[] = [];
   for (const [id, list] of subjects) {
+    let drawn = false;
     for (let i = list.length - 1; i >= 0; i--) {
       const o = list[i]!();
       if (!o) continue;
       let root: Object3D = o;
       while (root.parent) root = root.parent;
-      if (root === scene && shown(o)) out.push({ id, object: o });
+      drawn = root === scene && shown(o);
+      if (drawn) out.push({ id, object: o });
       break;
     }
+    if (!drawn) unseen?.set(id, { share: 0, area: 0 });
   }
   return out.slice(0, MAX_SUBJECTS);
 }
@@ -171,8 +174,11 @@ export class ShotVisibility {
    * drawn), or when the context cannot do it. Tiny, partially visible silhouettes use the ray judge.
    */
   measure(renderer: WebGLRenderer, scene: Scene, camera: Camera): Map<string, Seen> | null {
-    const live = liveSubjects(scene);
-    if (!live.length) return null;
+    // A hidden or unstreamed registered body cannot earn a score through the geometric fallback.
+    const out = new Map<string, Seen>();
+    const fallback = () => out.size ? out : null;
+    const live = liveSubjects(scene, out);
+    if (!live.length) return fallback();
     const aspect = (camera as PerspectiveCamera).aspect || 16 / 9;
     const h = SEEN.height;
     const w = Math.max(16, Math.min(SEEN.maxWidth, Math.round(h * aspect)));
@@ -210,7 +216,7 @@ export class ShotVisibility {
     };
     try {
       const gl = renderer.getContext();
-      if (gl.isContextLost()) return null;
+      if (gl.isContextLost()) return fallback();
       if (!this.target) this.target = new WebGLRenderTarget(w, h, { depthBuffer: true });
       else if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h);
       if (this.px.length !== w * h * 4) this.px = new Uint8Array(w * h * 4);
@@ -230,7 +236,7 @@ export class ShotVisibility {
         idPass(true, i);
         renderer.render(scene, camera);
         const ids = readIds();
-        if (!ids) return null;
+        if (!ids) return fallback();
         whole.push(ids[i]!);
         idPass(false);
       }
@@ -250,9 +256,8 @@ export class ShotVisibility {
       renderer.clear(true, false, false);
       renderer.render(scene, camera);
       const visible = readIds();
-      if (!visible) return null;
+      if (!visible) return fallback();
       this.runs++;
-      const out = new Map<string, Seen>();
       live.forEach(({ id }, i) => {
         // A successful read with zero visible pixels must never be overridden by sight rays.
         const s = visible[i] === 0 ? { share: 0, area: 0 } : seenFrom(whole[i]!, visible[i]!, w * h);
@@ -261,7 +266,7 @@ export class ShotVisibility {
       return out;
     } catch (err) {
       console.warn('[photo] visibility test failed', err);
-      return null;
+      return fallback();
     } finally {
       for (const o of hidden) o.visible = true;
       idPass(false);

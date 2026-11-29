@@ -47,7 +47,7 @@ test('Karlsbergquelle: E at the trough, the still moment, the one shift to 1789,
   // Far from the spring, nothing is built and there is no prompt.
   expect(await info0()).toMatchObject({ prompt: false, scene: null });
 
-  // ---- the prompt: only in front of the trough, facing the water --------------------------------
+  // ---- the prompt: available from the forecourt in either facing direction --------------------------------
   const at = (x: number, z: number, yaw: number) =>
     page.evaluate(
       ([x, z, yaw]) => {
@@ -61,19 +61,17 @@ test('Karlsbergquelle: E at the trough, the still moment, the one shift to 1789,
       },
       [x, z, yaw] as const,
     );
-  // facing away (the way the spring's own front looks): no
-  expect((await at(QUELLE_STAND.x, QUELLE_STAND.z, QUELLE_STAND.yaw + 180)).prompt).toBe(false);
-  // Pressing E while facing away leaves the world view in place.
-  await page.evaluate(() => window.kq!.press('KeyE', 2));
-  await expect(page.getByRole('dialog')).toHaveCount(0);
   // on the slope behind the wall, turned to the water (+w = the spring's facing), within reach: no (the wall is between)
   const behind = await at(...toWorld(touchLocal('today')[0], PIECES.wall.w - PIECES.wall.thick - 0.45), QUELLE.facing);
   const [bu, bw] = toLocal(behind.x, behind.z);
   expect(bw).toBeLessThan(PIECES.wall.w - PIECES.wall.thick);
   expect(Math.hypot(bu - touchLocal('today')[0], bw - touchLocal('today')[1])).toBeLessThan(REACH);
   expect(behind.prompt).toBe(false);
-  // before the trough, facing it: yes
-  const front = await at(QUELLE_STAND.x, QUELLE_STAND.z, QUELLE_STAND.yaw);
+  await page.evaluate(() => window.kq!.press('KeyE', 2));
+  expect(await qlog()).toEqual([]);
+  expect((await at(QUELLE_STAND.x, QUELLE_STAND.z, QUELLE_STAND.yaw)).prompt).toBe(true);
+  // Start the scene facing away, from the same spot that accepts the Bussole handoff.
+  const front = await at(QUELLE_STAND.x, QUELLE_STAND.z, QUELLE_STAND.yaw + 180);
   expect(front).toMatchObject({ prompt: true, built: 'today', look: 'today' });
   expect(Math.abs(front.dy)).toBeLessThan(2.5);
   await expect(page.locator('.kq-prompt')).toContainText('Wasser berühren');

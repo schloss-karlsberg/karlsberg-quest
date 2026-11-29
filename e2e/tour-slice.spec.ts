@@ -779,7 +779,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(await shown(page, 'imhoff.t.station4')).toEqual(['imhoff.t.station4', 'imhoff.t.station4a', 'imhoff.t.station4b', 'imhoff.t.station4c']);
   expect(await shown(page, 'imhoff.t.pause')).toEqual(['imhoff.t.pause']);
   // TASK-081: beside the trough's low end, outside the walk-in zone, with the back to the water.
-  // Nothing is asked of the view: once the glint shows, E „Untersuchen“ is there and finds it.
+  // Approaching the glint hands over the Bussole whichever way the player looks.
   const [x, z] = toWorld(1.9, 2.6);
   const yaw = -yawToWater(x, z, 'today') * 180 / Math.PI + 180;
   await page.evaluate(({ x, z, yaw }) => {
@@ -788,15 +788,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     k.step(60);
   }, { x, z, yaw });
   expect(await page.evaluate(() => window.kq!.quelle!.info())).toMatchObject({ prompt: false, find: false });
-  for (let i = 0; i < 14 && !(await page.evaluate(() => window.kq!.quelle!.info().find)); i++) await page.evaluate(() => window.kq!.step(60));
-  expect(await page.evaluate(() => window.kq!.ctx.ui.hud.promptShown())).toEqual({ key: 'E', text: 'Untersuchen', owner: 'quelle' });
-  await page.evaluate(() => window.kq!.step(180));
-  expect(await beat(page)).toBe('t16');
-  await page.evaluate(() => {
-    const k = window.kq!;
-    k.press('KeyE', 2);
-    k.step(30);
-  });
+  for (let i = 0; i < 14 && (await beat(page)) === 't16'; i++) await page.evaluate(() => window.kq!.step(60));
   expect(await beat(page)).toBe('t17');
   expect(await page.evaluate(() => window.kq!.quelle!.info().find)).toBe(false);
   await captionShown(page, '[Messing klirrt auf Stein]');
@@ -813,12 +805,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     };
   }, laubIntro);
   expect(entrySave).toEqual({ beat: 't17', spoken: [], unlocked: false, loaded: true });
-  // the touch does ask for the view: turn round to the water (after the reload, before the autosave)
-  await page.evaluate(({ x, z, yaw }) => {
-    const k = window.kq!;
-    k.teleport(x, z, yaw, -10);
-    k.step(2);
-  }, { x, z, yaw: yaw - 180 });
+  // Still facing away after Continue. The water prompt waits for Laub's instruction.
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt)).toBe(false);
   const uphill = await page.evaluate(() => {
     const k = window.kq!;

@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Fix chestnuts and watchers from the night playtest
@@ -80,3 +80,11 @@ and make the route builder reproduce the staged spring departure.
   validation reported 0 errors and 28 warnings. The build transformed 508 modules. Playwright
   listed five court tests.
 - PR review follow-up (`src/systems/npc/index.ts:175–183`). A fixed step before the newly loaded standalone body draws can miss a grazing chestnut, while a bound body becomes eligible as soon as its model resolves. A pending live replacement can also take over before the old visible body stops drawing.
+
+### Night gameplay follow-up
+
+Watcher readiness now gates court sight, inspection, aiming and flight contact. Loaded standalone
+bodies get their placement and opacity before the next fixed step. A bound replacement takes
+over together with its visible body at the presentation frame. Tests cover the load boundary,
+the pending replacement and the inspector prompt. The Ehrenhof travel rule still checks an assigned post beyond draw range. The train already has the amber target on a
+body (F-N9), Liese's direct hit, the close-landing hint, witness behaviour and touch throw text.

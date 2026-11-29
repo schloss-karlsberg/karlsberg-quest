@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Fix the first 15 minutes of the guided tour
@@ -74,3 +74,17 @@ Address the fresh-game playtest on main at db8b1b8d, through the first visit to 
 - Exercise saving and resuming the arrival just after the chapter card with the card mounted. The runtime fixture does not render a connected card.
 - Review Laub’s „In Rot“ and coat instruction when loading a branch save with the disguise already applied. The regular arrival plays those lines before coat pickup is available.
 - Reproduce early access to Liese’s favour using a save from an unmerged PR #151 revision with her NPC placement saved in `t18`, and use an exact filtered-list assertion in `tests/tour-handover.test.ts` to require exactly one resumable shift.
+
+### Night gameplay follow-up
+
+At the car park, Diane and Bijou settle in two spots outside the visitors' gaps, then resume
+following Jost on departure. The crowd regression now simulates all 17 collision circles, takes
+the playtest approach, traverses the ring from 16 directions and checks exits from the middle.
+The deer objective routes the player around the crowd and the phone prompt asks for a clear
+view of both deer. The phone cue waits for Gerold’s phone-down briefing to end. The shot judge also treats a registered hidden or unstreamed body as unseen.
+
+The Marlene and guide conversation idea (after-merge F13) needs new optional dialogue.
+The sprint and fiction-caption reports (F-N13) have train regressions. The single report of a
+slow final phone pose needs timing from a real-time run. Continue during the arrival chapter
+card, including a coat already owned, has runtime coverage. A fresh sprint with rendered
+collision and recorded speech remains a manual verification case.

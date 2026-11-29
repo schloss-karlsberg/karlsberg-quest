@@ -67,7 +67,7 @@ visitor occupies a run waypoint, a dog can round it from the edge of the collisi
 
 ## 3. Tour group that follows the guide
 
-**What it does.** Gerold walks the route stop by stop. Fourteen visitors follow him in a loose cluster, and two dogs follow Jost. At each stop the group gathers around the guide. Gerold speaks when the player is within 12 m. If the player falls more than 25 m behind, the group waits and Gerold requests a wait bark. After the Quelle stop the group continues towards the plateau through the Bussole beat. The era shift hides today's group and the tour's chapter cleanup disposes of it.
+**What it does.** Gerold walks the route stop by stop. Fourteen visitors follow him in a loose cluster, and two dogs follow Jost after the car-park gathering. They sit off the edge of the group at the car park so the visitor gaps stay clear. At each stop the group gathers around the guide. Gerold speaks when the player is within 12 m. If the player falls more than 25 m behind, the group waits and Gerold requests a wait bark. After the Quelle stop the group continues towards the plateau through the Bussole beat. The era shift hides today's group and the tour's chapter cleanup disposes of it.
 
 The guide's compass marker uses the gold objective diamond. Its distance label has its own row on
 the strip and at either edge. As soon as the Weiher dialogue ends, the next HUD frame points to
@@ -167,8 +167,9 @@ destination. Entering the 12 m home ring on foot emits `hub:enter` for healing, 
 oil refill, free respec and arrival dialogue. Leaving emits `hub:leave`.
 
 Interaction at the trough is „Wasser berühren“ when the story sets `quelle.call` and the player
-is within reach and facing the water. Pause provides the Codex, saving, collections and chapter
-selection. See [C4](#c4-karlsbergquelle-home-contract) for the runtime contract and tests.
+is within reach. The tour accepts any facing direction in the forecourt. On later visits the
+player faces the water. Pause provides the Codex, saving, collections and chapter selection.
+See [C4](#c4-karlsbergquelle-home-contract) for the runtime contract and tests.
 
 ---
 
@@ -397,9 +398,9 @@ declare module '../../debug/hooks' {
   from `QUELLE`, `HOME` and `toWorld(u, w)`, never from literals.
 - The title backdrop of a save that rests at home builds the spring's set and water per frame
   (`TITLE_SETS` in `src/systems/scenery/index.ts`); the fixed steps stand still under the title.
-- The tour's find at the trough (t16) sets `quelle.find`: E „Untersuchen“ anywhere before the
-  trough, no facing asked, emits `quelle:find` (TASK-081). Walking up to the trough still completes
-  the beat after 10 s.
+- The glint at the trough (t16) enables `quelle.find`. The forecourt then emits `quelle:find`
+  on approach in any facing direction. The Bussole comes up immediately. After Laub explains the
+  spring, „Wasser berühren“ uses the same forecourt reach and still takes an interaction.
 - `story/index.ts` emits `hub:enter` and `hub:leave` when home membership changes. After a
   `shift:done` into today with reason `return`, the story teleports to `HOME.spawn` and emits
   `home:arrived { reason: 'return' }`. Being caught uses its own wake logic, with `HOME.spawn`
@@ -409,10 +410,10 @@ declare module '../../debug/hooks' {
   up.
 - The tour detects the Bussole from the forecourt in front of the trough. On pickup, the objective
   immediately changes to „Laub zuhören“. Once Laub finishes his instruction, the tour offers
-  „Wasser berühren“ from up to 3.25 m away, facing the water. Continuing a save in this beat plays
-  the remaining lines from the saved dialogue progress. The water unlock and its objective are
-  saved together as soon as the instruction ends. Marlene's ambient radio is quiet from the
-  approach to the first shift.
+  „Wasser berühren“ from the forecourt up to 3.25 m away, in any facing direction. Continuing a
+  save in this beat plays the remaining lines from the saved dialogue progress. The water unlock
+  and its objective are saved together as soon as the instruction ends. Marlene's ambient radio
+  is quiet from the approach to the first shift.
 - The spring scene, time shifts and in-game cinematics hide interaction prompts. The chapter card's
   usual 5.5 s hold also has an elapsed-time cap during slow rendering. Game pauses and hidden tabs
   suspend both clocks.

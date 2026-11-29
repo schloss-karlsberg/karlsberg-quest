@@ -25,7 +25,7 @@ export const deContent: Record<string, string> = {
   'ui.keys.map': 'Karte vergleichen: 1840 oder 1935 über das Gelände legen',
   'ui.keys.listen': 'Sprechen oder untersuchen. Zum Lauschen gedrückt halten.',
   'ui.keys.examine': 'Untersuchen',
-  'ui.keys.shift': 'Zeitsprung am Ankerpunkt. [Q] gedrückt halten, um zur Quelle zurückzukehren, sobald die Meute dich aus den Augen verloren hat.',
+  'ui.keys.shift': 'Zeitsprung am Ankerpunkt. [Q] gedrückt halten, um ins Heute zur Quelle zurückzukehren, sobald die Meute dich aus den Augen verloren hat.',
   'ui.keys.lantern': 'Laterne an / aus. Licht hilft beim Lesen, aber es lockt die Meute.',
   'ui.keys.inventory': 'Ausrüstung & Talente öffnen',
   'ui.keys.measure': 'Messen: Strecke und Höhenprofil (ab Kapitel 3)',
@@ -42,7 +42,7 @@ export const deContent: Record<string, string> = {
   'ui.tut.map': 'Drücke [M]: Lege die Karte von 1840 über das Gelände. Merkst du den Versatz?',
   'ui.tut.fill': 'Ziehe ein Wort in eine Lücke. Drei richtige Sätze werden zusammen bestätigt.',
   'ui.tut.shift': 'Hier erinnert sich das Land. Drücke [Q], um die Zeit zu wechseln.',
-  'ui.tut.return': 'Halte [Q] 3 Sekunden, um zur Quelle zurückzukehren.',
+  'ui.tut.return': 'Halte [Q] 3 Sekunden, um ins Heute zur Quelle zurückzukehren.',
   'ui.tut.listen': 'Halte [E], um zu lauschen.',
   'ui.tut.lantern': '[L]: Laterne. Das Öl reicht nicht ewig.',
   'ui.tut.sneak': '[C]: Schleichen. [X]: Hinlegen. Wasser, Hohlwege und große Steine verbergen dich.',
@@ -217,7 +217,7 @@ export const deContent: Record<string, string> = {
   'ui.tip.17': 'Mannlich hat Jahre später geschrieben. Wer zeitnah schrieb, irrte sich seltener im Datum.',
   'ui.tip.18': 'Gestellt ist nicht gerissen.',
   'ui.tip.19': '1789 gibt es keinen Wald auf dem Berg. Den hat man erst später gepflanzt.',
-  'ui.tip.20': 'Q gedrückt halten, um zur Quelle zurückzukehren, solange dich niemand sieht.',
+  'ui.tip.20': 'Q gedrückt halten, um ins Heute zur Quelle zurückzukehren, solange dich niemand sieht.',
 
   // 13. Mitwirkende, Quellen und Lizenzen (minimum version; exact data attributions come from the data manifests)
   'ui.credits.title': 'Karlsberg Quest – ein Spiel über einen Ort, den es nicht mehr gibt.',

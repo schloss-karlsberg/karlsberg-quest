@@ -25,7 +25,7 @@ import {
   type DeerInput,
   type DeerNoise,
 } from './deer';
-import { applyDogRequest, createDog, DOGS, dogSlot, relocateDog, stepDog, type Dog, type DogTarget } from './dogs';
+import { applyDogRequest, createDog, DOGS, dogSlot, relocateDog, TOUR_PARK_DOG_SLOTS, stepDog, type Dog, type DogTarget } from './dogs';
 import { createCinematicBridge, createPhotoBridge, type CinematicBridge, type P3, type PhotoBridge } from './photoBridge';
 import { restoreAnimals, serializeAnimals } from './save';
 import { specIdFor, toRequest, type AnimalAction, type AnimalEvent, type AnimalKind, type AnimalRequest, type AnimalSave } from './types';
@@ -107,6 +107,7 @@ export interface AnimalsWorld {
   /** How overgrown the ground is at x/z (0 = open): where a flight should end. */
   clutter?(x: number, z: number): number;
   tourVisitors?(): readonly CrowdCircle[];
+  atTourCarPark?(): boolean;
   /** Can the deer at (ax, az) see the player at (bx, bz) in this stance? Default: yes. */
   los?(ax: number, az: number, bx: number, bz: number, stance: Stance): boolean;
   /** Live people (ctx.people.list()). */
@@ -508,7 +509,8 @@ export class AnimalsRuntime {
       const speed = Math.hypot(vx, vz);
       let yaw = at.yaw ?? prev?.yaw ?? 0;
       if (at.yaw === undefined && speed > 0.3) yaw = headingOf(vx, vz);
-      out = { x: at.x, z: at.z, yaw, speed, vx, vz, idle, jumped };
+      const slots = ref === 'npc:double.jost' && this.deps.world.atTourCarPark?.() ? TOUR_PARK_DOG_SLOTS : undefined;
+      out = { x: at.x, z: at.z, yaw, speed: slots ? 0 : speed, vx, vz, idle, jumped, slots };
     }
     this.tickRefs.set(ref, out);
     return out;

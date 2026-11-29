@@ -16,7 +16,7 @@
  *  - `quelle.guide` (the story, while Laub leads you here): motes drift down the brook and hover
  *    over the water, so the place calls from afar;
  *  - `quelle.find` (the tour's break, t16: something glints in the trough): anywhere before the
- *    trough, whichever way the player looks, E „Untersuchen“ → `quelle:find` (TASK-081);
+ *    trough, approaching it automatically emits `quelle:find` (TASK-081);
  *  - under the title the fixed steps stand still: the water is built and runs per frame there, so
  *    the backdrop of a save that rests at the spring shows the spring (TASK-087).
  *
@@ -29,12 +29,12 @@ import type { Era } from '../../core/era';
 import { defineSystem } from '../../core/systems';
 import { cameraHints } from '../../player/camera';
 import { addStrings } from '../../i18n';
-import { ARRIVAL_PITCH, arrivalSpot, brookLine, canFind, canTouch, clearings, lookFor, outlet, overflow, QUELLE, toWorld, touchLocal, TOUR_REACH, TRAIL, trailLine, waterSpec, yawToWater, type WaterSpec } from './layout';
+import { ARRIVAL_PITCH, arrivalSpot, brookLine, canFind, canTouch, clearings, lookFor, outlet, overflow, QUELLE, toWorld, touchLocal, TRAIL, trailLine, waterSpec, yawToWater, type WaterSpec } from './layout';
 import { inTourQuelle } from './tour';
 import { springSound, type SpringSound } from './sound';
 import { applyLook, brookMesh, glowSprite, motes, poolMesh, streamMesh, trailMesh, waterUniforms, type Motes } from './water';
 
-addStrings('de', { 'quelle.touch': 'Wasser berühren', 'quelle.find': 'Untersuchen' });
+addStrings('de', { 'quelle.touch': 'Wasser berühren' });
 
 declare module '../../core/events' {
   interface GameEvents {
@@ -42,7 +42,7 @@ declare module '../../core/events' {
     'quelle:dip': { era: Era };
     /** The touch is done (the moment stood still, the brook ran back): the story shifts. */
     'quelle:touch': { era: Era };
-    /** E „Untersuchen“ before the trough while `quelle.find` is set (the tour's find, t16). */
+    /** Proximity to the forecourt while `quelle.find` is set (the tour's find, t16). */
     'quelle:find': { era: Era };
   }
 }
@@ -127,7 +127,7 @@ let scene: Scene | null = null;
 /** Seconds since the moment was let go (the new era's water thaws, the magic fades), or null. */
 let after: number | null = null;
 let held: number | null = null;
-let promptOn: 'touch' | 'find' | null = null;
+let promptOn = false;
 let focusSet = false;
 let sound: SpringSound | null = null;
 const offs: (() => void)[] = [];
@@ -210,11 +210,11 @@ function showWater(ctx: GameContext): void {
   if (group) group.visible = near;
 }
 
-function setPrompt(ctx: GameContext, on: 'touch' | 'find' | null): void {
+function setPrompt(ctx: GameContext, on: boolean): void {
   const flags = ctx.state.mutable.flags;
   if (on !== promptOn) {
     promptOn = on;
-    ctx.ui.hud.prompt(on ? 'E' : null, on ? ctx.t(`quelle.${on}`) : undefined, OWNER);
+    ctx.ui.hud.prompt(on ? 'E' : null, on ? ctx.t('quelle.touch') : undefined, OWNER);
     if (on) flags['e.owner'] = OWNER;
   }
   // A save from the water can carry an interaction claim even when its prompt is no longer up.
@@ -242,7 +242,7 @@ function startScene(ctx: GameContext): void {
   after = null;
   pl.frozen = true;
   pl.lookLocked = true;
-  setPrompt(ctx, null);
+  setPrompt(ctx, false);
   ctx.ui.hud.blockPrompts(OWNER, true);
 }
 
@@ -341,8 +341,8 @@ function installHooks(ctx: GameContext): void {
       built,
       visible: !!group?.visible,
       water: spec ? { ...spec } : null,
-      prompt: promptOn === 'touch',
-      find: promptOn === 'find',
+      prompt: promptOn,
+      find: ctx.state.state.flags[FLAG_FIND] === true,
       scene: scene ? scene.t : null,
       magic,
       freeze,
@@ -416,12 +416,12 @@ export default defineSystem({
     const tour = inTourQuelle(systems.story);
     const tourTouch = tour && systems.story?.beat === 't17' && era === 'today';
     const free = !scene && !!spec && !pl.flying && !pl.frozen && ctx.input.enabled && ctx.ui.modals.count === 0 && Math.abs(p.y - spec.y) < 2.5;
-    const can = free && flags[FLAG_CALL] === true && (!tour || tourTouch) && canTouch(p.x, p.z, pl.yaw, era, tourTouch ? TOUR_REACH : undefined);
+    const atTourTrough = tour && era === 'today' && canFind(p.x, p.z, era);
+    const can = free && flags[FLAG_CALL] === true && (tour ? tourTouch && atTourTrough : canTouch(p.x, p.z, pl.yaw, era));
     // the tour's find: no facing asked (the player may stand at the trough looking after the group)
-    const find = free && !can && tour && era === 'today' && flags[FLAG_FIND] === true && canFind(p.x, p.z, era);
-    setPrompt(ctx, can ? 'touch' : find ? 'find' : null);
+    setPrompt(ctx, can);
     if (can && ctx.input.wasPressed('listen')) startScene(ctx);
-    else if (find && ctx.input.wasPressed('listen')) ctx.events.emit('quelle:find', { era });
+    else if (free && atTourTrough && systems.story?.beat === 't16' && flags[FLAG_FIND] === true) ctx.events.emit('quelle:find', { era });
     stepVisuals(dt, flags[FLAG_GUIDE] === true);
   },
 

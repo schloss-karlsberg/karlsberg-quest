@@ -80,6 +80,9 @@ export const DOGS = {
   SNAP_FAR: 12,
 } as const;
 
+/** Beside the parking-lot gathering, clear of the gaps between visitor circles. */
+export const TOUR_PARK_DOG_SLOTS = [{ x: 520, z: -775.5 }, { x: 518.65, z: -775.2 }] as const;
+
 export type DogState = 'idle' | 'follow' | 'sit' | 'bolt' | 'return' | 'lie';
 
 export interface DogTarget {
@@ -90,6 +93,7 @@ export interface DogTarget {
   speed: number;
   /** The target jumped this tick (teleport, warp, snap); the caller detects it. */
   jumped?: boolean;
+  slots?: readonly { x: number; z: number }[];
 }
 /** Resolve 'npc:double.jost' / 'player' / 'animal:<id>' to a live pose, or null when absent. */
 export type DogResolve = (ref: string) => DogTarget | null;
@@ -173,7 +177,10 @@ export function createDog(op: AnimalSpawnOp, slot?: number, at?: { x: number; z:
 
 /** The dog's slot beside / behind a target. */
 export function dogSlot(target: DogTarget, slot: number, spacing: number): { x: number; z: number } {
-  const o = DOGS.SLOTS[((slot % DOGS.SLOTS.length) + DOGS.SLOTS.length) % DOGS.SLOTS.length]!;
+  const index = ((slot % DOGS.SLOTS.length) + DOGS.SLOTS.length) % DOGS.SLOTS.length;
+  const parked = target.slots?.[index];
+  if (parked) return parked;
+  const o = DOGS.SLOTS[index]!;
   const fx = -Math.sin(target.yaw);
   const fz = -Math.cos(target.yaw);
   const rx = Math.cos(target.yaw);

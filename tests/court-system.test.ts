@@ -117,6 +117,46 @@ describe('court runtime', () => {
     expect(fans.visible).toBe(true);
   });
 
+  it('keeps the post inactive and the inspection prompt hidden until its body is drawable', () => {
+    const s = setup();
+    let drawn = false;
+    s.ctx.npcWatcherBody = () => drawn ? { x: GATE.x - 10, z: GATE.z, y: 0, floor: 0, height: 1.7, bound: true } : null;
+    s.setNpc(INSPECTOR, GATE.x, GATE.z, true);
+    s.player.position.set(GATE.x - 10, 0, GATE.z);
+    s.activate();
+    s.step();
+    expect(s.hooks.watchers()).toEqual([]);
+    expect(s.hud.prompt).not.toHaveBeenCalled();
+
+    drawn = true;
+    s.step();
+    expect(s.hooks.watchers()).toEqual([expect.objectContaining({ npc: INSPECTOR, x: GATE.x - 10, z: GATE.z })]);
+    expect(s.hud.prompt).toHaveBeenLastCalledWith('E', expect.stringContaining('Brief vorzeigen'), 'court');
+
+    s.state.mutable.flags['disguise.letter'] = true;
+    expect(s.hooks.inspect()).toBe('ring');
+    drawn = false;
+    s.step();
+    expect(s.hooks.state().ring).toBeNull();
+    expect(s.hooks.state().ejecting).toBe(false);
+    expect(s.state.state.flags['court.admitted']).toBeUndefined();
+  });
+
+  it('redirects fast travel outside the Ehrenhof while the assigned post is off screen', () => {
+    const s = setup();
+    s.ctx.npcWatcherBody = () => null;
+    s.setNpc(INSPECTOR, GATE.x, GATE.z, true);
+    s.activate();
+    expect(s.hooks.watchers()).toEqual([]);
+    s.events.emit('travel:arrived', { id: 'ehrenhof', from: { x: 1000, z: -800 } });
+    expect(s.player.position).toMatchObject(EXIT);
+
+    s.state.mutable.flags['court.admitted'] = true;
+    s.player.teleport(IN_COURT.x, IN_COURT.z);
+    s.events.emit('travel:arrived', { id: 'ehrenhof', from: EXIT });
+    expect(s.player.position).toMatchObject(IN_COURT);
+  });
+
   it('offers the inspection to the player, requires a continuous hold and opens the gate once', () => {
     const s = setup();
     s.setNpc(INSPECTOR, GATE.x, GATE.z, true);
