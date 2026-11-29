@@ -379,7 +379,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   });
   bindShiftNotices(events, ui.cards);
   bindTalentPointNotice(events, ui.cards, state, input);
-  if (params.has('fresh') || !save.has() || !save.load()) restore();
+  const loadedAtBoot = restoreAtBoot(save, params, restore);
   // URL overrides (debug / e2e / sharing a spot)
   function applyStartOverrides(): void {
     const qEra = params.get('era');
@@ -765,8 +765,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     updateSurfaceQuality();
     touch.setPlaying(modalOpen === 0);
     pause.pop('title');
-    // Title restores have already loaded a slot, including old saves without a timestamp.
-    const resumed = mode === 'restore' || (mode === 'direct' && state.state.meta.savedAt !== null);
+    const resumed = mode === 'restore' || (mode === 'direct' && loadedAtBoot);
     startPlay(ctx, resumed, kapitel === null ? undefined : () => startAtChapter(hooks, kapitel));
     // the first click into the picture takes the mouse (pointer lock): say so until it has it
     // (playtest 2026-11-19: the view did not turn and nothing said why)
@@ -862,6 +861,13 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     );
   }
   return ctx;
+}
+
+/** A valid legacy save can load without having a savedAt timestamp. */
+export function restoreAtBoot(save: Pick<SaveManager, 'load'>, params: URLSearchParams, restore: () => void): boolean {
+  const loaded = !params.has('fresh') && save.load();
+  if (!loaded) restore();
+  return loaded;
 }
 
 export function startPlay(
