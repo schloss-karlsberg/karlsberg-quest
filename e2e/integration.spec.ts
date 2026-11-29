@@ -134,15 +134,21 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   await shot(page, '08-1789');
 
   // ---- 7. an echo: the Chronik plays its lines, the story does not repeat them ---------------
-  await page.evaluate(() => {
+  const echoPrompt = await page.evaluate(() => {
     const k = window.kq!;
     k.story!.flush();
     k.story!.finishTyping();
     k.ctx.events.emit('story:cue', { id: 'court:off', data: { set: 'k1' } });
     k.ctx.ui.modals.closeAll();
     k.teleport(1214, -1113, 90, 4);
-    k.step(10);
+    // Chronik refreshes nearby clues on presentation frames. In idle manual mode a batch
+    // of fixed updates presents a single frame, so give it time to pick the new target.
+    const canListen = () => k.chronik!.target() === 'ct.echo.diener' &&
+      document.querySelector('.kq-prompt.show')?.textContent?.includes('Lauschen');
+    for (let i = 0; i < 120 && !canListen(); i++) k.step(1);
+    return { target: k.chronik!.target(), prompt: document.querySelector('.kq-prompt.show')?.textContent };
   });
+  expect(echoPrompt).toMatchObject({ target: 'ct.echo.diener', prompt: expect.stringContaining('Lauschen') });
   await expect(page.locator('.kq-prompt')).toContainText('Lauschen');
   await page.evaluate(() => {
     const k = window.kq!;
@@ -157,9 +163,10 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   // the story's presenter waits out of sight while the echo speaks
   await expect(page.getByTestId('dialogue')).toBeHidden();
   await shot(page, '09-echo');
+  await page.evaluate(() => window.kq!.chronik!.advanceEcho(60));
+  await waitForCluePage(page, 'ct.echo.diener');
   await page.evaluate(() => {
     const k = window.kq!;
-    k.chronik!.advanceEcho(60);
     k.ctx.ui.modals.closeAll();
     k.step(2);
   });

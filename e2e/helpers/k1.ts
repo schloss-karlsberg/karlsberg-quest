@@ -891,11 +891,24 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
     window.kq!.ctx.player.pitch = -0.4;
     window.kq!.step(4);
   });
-  await examine(page, 'clue.k1.seite');
-  expect(await page.evaluate(() => window.kq!.progression!.state().inventory['item.k1.seite'])).toBe(1);
-  await upd(page, 20);
-  expect(await beat(page)).toBe('k1_14');
-  expect(await page.evaluate(() => window.kq!.hunt!.state()?.mode)).toBe('parforce');
+  const chase = await page.evaluate(() => {
+    const k = window.kq!;
+    const target = k.chronik!.target();
+    k.press('KeyE', 1);
+    // Picking up the page starts the hunt. Put it away if it opens, and leave as soon as
+    // the pack starts. Waiting for a page held by the pack lets the hounds reach the player.
+    for (let i = 0; i <= 60; i++) {
+      if (document.querySelector('[data-testid="chronik-card"][data-clue="clue.k1.seite"]')) k.ctx.ui.modals.closeAll();
+      if (k.hunt!.state()?.mode === 'parforce' || i === 60) break;
+      k.step(1);
+    }
+    return {
+      target, pickedUp: k.state().inventory.clues.includes('clue.k1.seite'),
+      item: k.progression!.state().inventory['item.k1.seite'],
+      beat: k.story!.state().beat, era: k.ctx.era.current, hunt: k.hunt!.state()?.mode,
+    };
+  });
+  expect(chase).toEqual({ target: 'clue.k1.seite', pickedUp: true, item: 1, beat: 'k1_14', era: '1789', hunt: 'parforce' });
   // the par force hunt: eight hounds, the rider far up the slope, flankers that spring — down the
   // cascade to the narrows, where the pack stands you; two waves of strays; then the dash to the water
   w = await walk(page, [
