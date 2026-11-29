@@ -51,3 +51,5 @@ updated: 2026-11-29
   of the sprint tip on a small touch screen. The controller and UI tests cover the underlying behaviour.
 - Local gates passed with 256 test files, 3,172 passing tests, and 17 existing TODOs.
   Content validation reported 25 warnings and zero errors. The production build passed.
+- CI iteration 1: the five-start Hanne follower took 6.8 seconds on the hosted runner. Its
+  Vitest timeout now allows for runner speed while the in-game step and stall limits stay in force.

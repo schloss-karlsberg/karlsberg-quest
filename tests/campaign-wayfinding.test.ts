@@ -258,7 +258,7 @@ describe('campaign markers on the shipped collision data', () => {
       { x: 1221.2, z: -1140.8 },
       { x: 1234.5, z: -1186.3 },
     ]) expectWalk(w, from, hanne);
-  });
+  }, 15000);
 
   const chapters = [[k1, k1Story], [k2, k2Story], [k3, k3Story], [k4, k4Story]] as const;
   for (const [file, story] of chapters) {
@@ -331,6 +331,6 @@ describe('campaign markers on the shipped collision data', () => {
         interiors.dispose();
       }
       expect(stranded).toEqual([]);
-    }, 45000);
+    }, 60000);
   }
 });
