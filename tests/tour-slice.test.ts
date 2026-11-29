@@ -521,11 +521,22 @@ describe('tour slice v0 (00-tour.story.json)', () => {
   it('leaves on-screen deer directions and displays the configured photo control', () => {
     const h = harness();
     h.engine.goto('tour', 't10');
-    expect(h.objective()?.text).toContain('geduckt an der Gruppe vorbei');
+    expect(h.objective()?.text).toContain('geduckt den Hang hinunter');
     for (let i = 0; i < 50; i++) h.tick();
     expect(h.sent.map(({ a }) => a)).toContainEqual(expect.objectContaining({
       do: 'prompt', action: 'photo', touch: 'Fotomodus öffnen',
     }));
+  });
+
+  it('leaves the downhill photo and crouch corridor open at the deer stop', () => {
+    const stop = route.stops.find((s) => s.id === 'reh')!;
+    expect(stop.slots).toHaveLength(14);
+    for (const [x, z] of stop.slots!) {
+      expect(x).toBeGreaterThan(stop.x + 2);
+      expect(Math.hypot(x - stop.x, z - stop.z)).toBeGreaterThan(2);
+    }
+    const enter = tour.beats.find((b) => b.id === 't10')!.enter!;
+    expect(enter).toContainEqual({ do: 'npc', op: 'gather', group: 'fuehrung', face: { x: 698, z: -773 } });
   });
 
   it('hands back at the deer stop before the first staged reaction', () => {
@@ -562,7 +573,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     h.engine.resume();
     expect(h.beat()).toBe('t10');
     expect(h.sent.map(({ a }) => a)).toMatchObject([
-      { do: 'npc', op: 'hold', group: 'fuehrung' },
+      { do: 'npc', op: 'gather', group: 'fuehrung' },
       { do: 'prompt', action: 'crouch', touch: 'Langsam heranpirschen' },
       { do: 'objective', id: 'tour.reh', x: 698, z: -773 },
     ]);

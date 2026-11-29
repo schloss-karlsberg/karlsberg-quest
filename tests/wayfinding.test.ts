@@ -64,9 +64,9 @@ describe('objectiveTarget', () => {
     expect(objectiveTarget(Q, obj({ type: 'kill', where: { x: 1, z: 1 }, noMarker: true } as never), deps())).toBeNull();
   });
 
-  it('a target in another era or in a room is not shown', () => {
+  it('a room target routes in its own era', () => {
     expect(targetVisible({ x: 0, z: 0, r: 4, era: '1789', kind: 'zone' }, 'today')).toBe(false);
-    expect(targetVisible({ x: 0, z: 0, r: 4, room: 'saal', kind: 'zone' }, 'today')).toBe(false);
+    expect(targetVisible({ x: 0, z: 0, r: 4, room: 'saal', era: '1789', kind: 'zone' }, '1789')).toBe(true);
     expect(targetVisible({ x: 0, z: 0, r: 4, kind: 'zone' }, 'today')).toBe(true);
   });
 

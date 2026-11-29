@@ -408,7 +408,7 @@
         {
           "do": "objective",
           "id": "k2.wachhaus",
-          "text": "Die Spur biegt nach Norden ab: zum Wachhaus am Ehrenhof",
+          "text": "Westlich um die Schlossmauern zum Wachhaus vor dem Ehrenhofgitter",
           "x": 1180,
           "z": -1120,
           "delay": 1
@@ -421,7 +421,7 @@
       "wake": { "x": 1676, "z": -392, "yaw": 200, "era": "today", "text": "Du kommst am Parkzaun zu dir, im Heute. Nichts ist verloren." },
       "enter": [
         { "do": "quest", "op": "offer", "id": "q.k2.wachbuch", "onResume": true },
-        { "do": "objective", "id": "k2.wachhaus", "text": "Die Spur biegt nach Norden ab: zum Wachhaus am Ehrenhof", "x": 1180, "z": -1120 }
+        { "do": "objective", "id": "k2.wachhaus", "text": "Westlich um die Schlossmauern zum Wachhaus vor dem Ehrenhofgitter", "x": 1180, "z": -1120 }
       ],
       "on": [
         {
@@ -450,7 +450,7 @@
           "id": "k2_4-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.wachhaus", "text": "Die Spur biegt nach Norden ab: zum Wachhaus am Ehrenhof", "x": 1180, "z": -1120 }]
+          "do": [{ "do": "objective", "id": "k2.wachhaus", "text": "Westlich um die Schlossmauern zum Wachhaus vor dem Ehrenhofgitter", "x": 1180, "z": -1120 }]
         },
         {
           "id": "k2_4-wache",
@@ -566,8 +566,8 @@
               "do": "objective",
               "id": "k2.kabinett",
               "text": "Durch die Zimmer bis zur angelehnten Tür des Kabinetts (E halten: lauschen)",
-              "x": 1268.5,
-              "z": -1110
+              "x": 1268.3,
+              "z": -1113.5
             }
           ]
         },
@@ -586,7 +586,7 @@
       "id": "k2_6",
       "title_de": "Der Abschied",
       "wake": { "x": 1226, "z": -1122, "yaw": 270, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
-      "enter": [{ "do": "objective", "id": "k2.abschied", "text": "Durch den anderen Türspalt: der Abschied (E halten)", "x": 1268.5, "z": -1110, "delay": 2 }],
+      "enter": [{ "do": "objective", "id": "k2.abschied", "text": "Durch den anderen Türspalt: der Abschied (E halten)", "x": 1268.3, "z": -1113.5, "delay": 2 }],
       "on": [
         {
           "id": "k2_6-heim-a",
@@ -614,7 +614,7 @@
           "id": "k2_6-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.abschied", "text": "Durch den anderen Türspalt: der Abschied (E halten)", "x": 1268.5, "z": -1110 }]
+          "do": [{ "do": "objective", "id": "k2.abschied", "text": "Durch den anderen Türspalt: der Abschied (E halten)", "x": 1268.3, "z": -1113.5 }]
         }
       ],
       "complete": {

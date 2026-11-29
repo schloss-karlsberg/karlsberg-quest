@@ -3,6 +3,7 @@ import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { createInitialState, type GameState, GameStateStore } from '../src/core/state';
 import skills from '../src/systems/skills';
+import { UnlockCards } from '../src/systems/skills/card';
 import { CardDirector } from '../src/ui/cards';
 
 const { element } = vi.hoisted(() => {
@@ -110,6 +111,27 @@ describe('survey skill grants and cards', () => {
     t.step(70);
     expect(t.shown()).toBe(0);
     expect(t.cards.showing).toBeNull();
+  });
+
+  it('presents the Relief-Blick III card before Laub explains VAT', () => {
+    const t = setupSkills();
+    const remarks = vi.fn();
+    t.events.on('dialogue:say', remarks);
+    expect(t.cards.claim('level')).toBe(true);
+    t.events.emit('skill:grant', { skill: 'relief', level: 3 });
+    expect(t.cards.drain('skill')).toEqual([]);
+    t.step(8);
+    expect(t.shown()).toBe(0);
+    expect(remarks).not.toHaveBeenCalled();
+
+    t.cards.release('level');
+    t.step(6);
+    expect(t.shown()).toBe(1);
+    t.step(15);
+    expect(remarks).not.toHaveBeenCalled();
+    t.step(Math.ceil(UnlockCards.DURATION * 10));
+    expect(t.shown()).toBe(0);
+    expect(remarks).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'laub.skill.relief.3' }));
   });
 
   it('clears the active and queued unlocks on load and applies a higher saved tier silently', () => {

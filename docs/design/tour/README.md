@@ -92,6 +92,9 @@ fail state) stands.
   rump patch is larger, and the animal waymark floats 1.5 m higher. Within 45 m, grazing deer
   lift their heads for 2 s with 7–11 s between glances. The staged reaction takes over the pose
   as soon as the doe goes on alert.
+- **Room to approach.** At the deer stop the group gathers on the east side of the guide. The
+  authored slots and clearings leave the view and crouch lane downhill toward the doe open.
+  A visitor carrying a chestnut gets the throw prompt at this stop, before leaving for the Weiher.
 - **Her reactions, in the order they escalate.**
   1. Head up, a look at the player: „[Die Ricke hebt den Kopf]“. Upright and walking: from about
      27 m. Crouched and slow: from about 10 m. Outside 20 m she only watches, however long.
@@ -122,6 +125,10 @@ fail state) stands.
 - The full goal is visible as soon as it changes. Chapter 2 has a 30 m fallback for arrivals that
   missed the Bleiche brief. The coat marker points behind the second line. Liese can lend the coat
   through her favour.
+- Once asked, Liese sends the player to the Mahnbriefe and their Foliant escort. The tracker
+  follows the fight, then Liese herself for the handover. The Hofgärtner recognises the coat at the
+  next conversation. The gold marker leads around the west of the walls to the Ehrenhofgitter,
+  then through the North Wing's carriage passage to the Registratur.
 - At the Bleiche, Liese turns toward a caught visitor, with an eye overhead and retreat instructions
   in the tracker until the visitor leaves the green. On touch, overhead glyphs move to the nearest
   free position around the dialogue and vitals panels. A chestnut can draw her away for a sneak, and

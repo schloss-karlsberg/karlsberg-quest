@@ -79,6 +79,17 @@ describe('campaign NPC encounters', () => {
     expect(state.state.systems.npc?.placed).toEqual({});
   });
 
+  it('shows Liese’s interaction from 4.7 m during a radio line', () => {
+    const { ctx, events, prompt, state } = encounter();
+    Object.assign(ctx.input, { wasPressed: () => false });
+    ctx.content.speakers.set('liese', { id: 'liese', name_de: 'Liese', fiction: true });
+    events.emit('npc:spawn', { npc: 'liese', chapter: 'k1', x: 4.7, z: 0 });
+    events.emit('dialogue:active', { speaker: 'laub' });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('E', expect.stringContaining('Liese'), 'npc');
+    expect(state.state.flags['npc.near']).toBe('liese');
+  });
+
   it('a thrown chestnut bounces off a placed person, where it stands now (TASK-095)', () => {
     const kq: { npc?: { list(): { npc: string; x: number; z: number }[] } } = {};
     const { events, state } = encounter({ kq });

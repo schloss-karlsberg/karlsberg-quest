@@ -132,7 +132,7 @@ describe('tour compass', () => {
       state, events, player, tourCrowd: {}, params: new URLSearchParams('nofind'),
       scene: new Scene(), camera: new PerspectiveCamera(), era: { current: 'today' },
       people: { spawn: () => ({ root: new Group(), face() {}, setSpeed() {}, setVisible() {}, dispose() {} }) },
-      world: { heightAt: () => 0, collider: { enabled: false }, nature: { props: { addClearing() {} } } },
+      world: { heightAt: () => 0, collider: { enabled: false }, nature: { props: { addClearing() {} } }, forest: { addClearing() {}, trunksNear() {} } },
       settings: { state: { reducedMotion: false } },
       ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },
     } as unknown as GameContext;

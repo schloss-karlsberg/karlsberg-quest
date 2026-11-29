@@ -783,12 +783,8 @@ class Travel {
     // the interiors' walls are height-aware (tested at the player's feet): probe each point at
     // the ground-floor height there, so a door with a step up (the Durchfahrten) reads open
     // wherever the player stands.
-    const pl = ctx.player.position;
-    const feet = pl.y;
-    if (c.overlay) pl.y = ctx.world.heightAt(x, z, ctx.world.heightfield.heightAt(x, z) + 0.6);
-    const hit = c.resolve(x, z, radius).hit;
-    pl.y = feet;
-    return hit;
+    const feet = c.overlay ? ctx.world.heightAt(x, z, ctx.world.heightfield.heightAt(x, z) + 0.6) : undefined;
+    return c.resolve(x, z, radius, feet).hit;
   };
 
   private waterAt = (x: number, z: number): boolean => isOpenWater(this.ctx.world.surfaceAt(x, z), this.ctx.world.water.isFrozen);
@@ -816,7 +812,10 @@ class Travel {
 
   private updateTrail(dt: number): void {
     const ctx = this.ctx;
-    const goal = this.currentGoal();
+    // The quest marker has already resolved the next reachable corner/door. Following the raw
+    // story goal here could point at the coat during Liese's favour or through the palace facade.
+    const lead = ctx.ui.hud.questLead;
+    const goal = lead ? lead.target : this.currentGoal();
     const p = ctx.player.position;
     if (!goal || ctx.player.flying) {
       this.trail.visibleFor = 0;

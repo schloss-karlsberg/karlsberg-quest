@@ -53,6 +53,8 @@ const CAPTION_GAP = 2.5;
 /** Undergrowth within this many metres of a spot counts against ending a flight there. */
 const CLUTTER_R = 2.2;
 /** The chestnut hint: shown once (this flag), after `NUT_HINT_S` s within `NUT_HINT_R` m of calm deer with a chestnut in the pack. */
+const TOUR_NUT_PROMPT = 'deer-nut';
+const TOUR_NUT_PROMPT_SECONDS = 9;
 const NUT_HINT_FLAG = 'animals.hint.nut';
 const NUT_HINT_R = 26;
 const NUT_HINT_S = 3;
@@ -107,6 +109,7 @@ class AnimalsSystem {
   private said: 'alert' | 'heard' | 'fled' | null = null;
   private saidAt = -Infinity;
   private nutHintT = 0;
+  private tourNutLeft = 0;
   /** The phone is up: the HUD is behind the viewfinder, so captions and the hint wait or are skipped. */
   private phoneUp = false;
   private readonly offs: (() => void)[] = [];
@@ -179,7 +182,7 @@ class AnimalsSystem {
     const t0 = performance.now();
     this.rt.update(dt);
     this.caption();
-    if (this.rt.deer.length) this.nutHint(dt);
+    if (this.rt.deer.length || this.tourNutLeft > 0) this.nutHint(dt);
     this.ms = performance.now() - t0;
   }
 
@@ -187,10 +190,22 @@ class AnimalsSystem {
   private nutHint(dt: number): void {
     const { ctx } = this;
     const flags = ctx.state.state.flags;
-    if (flags[NUT_HINT_FLAG] === true || this.rt.paused) return;
+    const story = ctx.state.state.systems.story;
+    const atTourStop = story?.chapter === 'tour' && story.beat === 't10' && !flags['tour.reh.photo'];
     const pl = ctx.player;
-    const near = this.rt.deer.some((d) => (d.state === 'graze' || d.state === 'alert') && Math.hypot(d.x - pl.position.x, d.z - pl.position.z) <= NUT_HINT_R);
     const nuts = ctx.state.state.systems.progression?.inventory?.[NUT] ?? 0;
+    if (this.tourNutLeft > 0) {
+      this.tourNutLeft -= dt;
+      if (!atTourStop || this.phoneUp || this.tourNutLeft <= 0 || !nuts) {
+        ctx.ui.hud.prompt(null, undefined, TOUR_NUT_PROMPT);
+        this.tourNutLeft = 0;
+      }
+    }
+    if (flags[NUT_HINT_FLAG] === true || this.rt.paused) return;
+    // While the group is leading the tour, the throw lesson belongs to the actual photo stop.
+    if (story?.chapter === 'tour' && !atTourStop) return;
+    const near = this.rt.deer.some((d) => (d.state === 'graze' || d.state === 'alert') &&
+      Math.hypot(d.x - pl.position.x, d.z - pl.position.z) <= (atTourStop ? 40 : NUT_HINT_R));
     if (!near || nuts <= 0 || this.phoneUp || pl.frozen || pl.flying || ctx.ui.modals.count > 0) {
       this.nutHintT = 0;
       return;
@@ -198,6 +213,12 @@ class AnimalsSystem {
     this.nutHintT += dt;
     if (this.nutHintT < NUT_HINT_S) return;
     ctx.state.mutable.flags[NUT_HINT_FLAG] = true;
+    if (atTourStop) {
+      const key = actionLabel(ctx.input, 'throw');
+      ctx.ui.hud.prompt(key, t('animals.hint.nut.touch'), TOUR_NUT_PROMPT);
+      this.tourNutLeft = TOUR_NUT_PROMPT_SECONDS;
+      return;
+    }
     ctx.ui.toast(ctx.input.touchMode ? t('animals.hint.nut.touch') : t('animals.hint.nut', { key: actionLabel(ctx.input, 'throw') }), 7000);
   }
 
@@ -281,6 +302,7 @@ class AnimalsSystem {
   }
 
   dispose(): void {
+    if (this.tourNutLeft > 0) this.ctx.ui.hud.prompt(null, undefined, TOUR_NUT_PROMPT);
     delete this.ctx.tourCrowd.dogs;
     for (const off of this.offs) off();
     this.rt.dispose();

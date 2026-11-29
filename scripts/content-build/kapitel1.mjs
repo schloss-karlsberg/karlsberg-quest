@@ -319,7 +319,7 @@ const dialogue = [
   say('liese.k1.05', 'liese', 'Kaspar trägt die Schüsseln von der Küche hinauf ins Schloss. Seit er krank ist, trägt sie ein anderer. Den Rock wasch ich ihm, bis er wiederkommt.', talk('liese', 'kaspar')),
   say('liese.k1.bye', 'liese', 'Und tret Er mir nicht aufs Laken.', talk('liese', 'bye')),
   // the Hofgärtner (the Orangerie lawn, the teaching zone): paper and seal wax, no questions
-  say('hofgaertner.k1.01', 'hofgaertner', 'Sieh an, Kaspars Rock. Und wer steckt drin? Sag Er’s nicht. Ich will’s nicht wissen.', { ...talk('hofgaertner', 'greet'), flag: 'disguise.coat' }, { once: true }),
+  say('hofgaertner.k1.01', 'hofgaertner', 'Sieh an, Kaspars Rock. Und wer steckt drin? Sag Er’s nicht. Ich will’s nicht wissen.', { ...talk('hofgaertner', 'greet'), flag: 'disguise.coat', value: true }, { priority: 5 }),
   say('hofgaertner.k1.02', 'hofgaertner', 'Er gehört nicht hierher. Das sieht man bis zur Kaskade.', talk('hofgaertner', 'greet'), { priority: -1 }),
   ...seq({ ...talk('hofgaertner', 'papier'), flag: 'disguise.coat' }, [
     ['hofgaertner.k1.03', 'hofgaertner', 'Papier? Wozu braucht ein Lakai Papier? … Gut. Ich frag nicht.'],
@@ -472,7 +472,7 @@ const k1Quests = {
         // the chapter opens in 1789 at the Karlsbergquelle, where the tour's touch brought the player
         // (story k1_0 → k1_0b → k1_1): walk up. The old `quelle` objective (a second touch) is gone;
         // `wechsel` keeps its id (saves and tests count it)
-        { id: 'wechsel', type: 'reach', text_de: 'Hinauf zum Ehrenhof, zu Fuß', where: place(1200, -1116, 14) },
+        { id: 'wechsel', type: 'reach', text_de: 'Zu Fuß zum Ehrenhofgitter, westlich um die Schlossmauern', where: place(1200, -1116, 14) },
         { id: 'wache', type: 'examine', clue: 'clue.k1.wache', text_de: 'Am Gitter: der Wache zuhören' },
         { id: 'fluegel', type: 'examine', clue: 'clue.k1.fluegel', text_de: 'Die beiden Flügel ansehen' },
       ],
@@ -485,7 +485,6 @@ const k1Quests = {
       summary_de: 'In Rot kommt niemand an den Hof. Unten am Karlsbergbach bleicht die Wäscherin Liese die Wäsche des Hofes, und auf ihrer hinteren Leine hängt der Rock eines kranken Lakaien. Man kann ihn nehmen, solange sie zum Weg schaut. Oder man fragt.',
       giver: { voice: 'laub' }, turnin: 'auto',
       offer: [ln('laub', 'Ein Rock, der nicht leuchtet. Unten an der Bleiche hängt einer. Fragen oder nehmen, das überlasse ich Ihnen. Ich bin nur eine Stimme.')],
-      turnin_lines: [ln('laub', 'Dunkelblau. Die rote Jacke ist darunter, aber das weiß nur ich.')],
       history: [ln('laub', 'Fußnote: Wie man sich bei Hof zu kleiden hatte und wie die Wache am Gitter prüfte, steht nirgends. Liese, Kaspar und sein Rock sind erfunden. Die Wäsche, die irgendwer für den Hof gebleicht hat, nicht.', { fact: 'cx.46' })],
       objectives: [
         // set by the story (k1_0b): the coat taken from the line (clue.k1.rock) or Liese's favour done
@@ -496,7 +495,7 @@ const k1Quests = {
           id: 'zettel', type: 'kill', enemy: 'mahnbrief', count: 3, optional: true, after: ['bitte'],
           text_de: 'Für Liese: die Zettel aus der Wäsche jagen',
           where: place(...DZ.zettel, 10),
-          spawn: [spawn('mahnbrief', DZ.zettel, 3, 3, { leash: 22, escorts: [], wave: [] })],
+          spawn: [spawn('mahnbrief', DZ.zettel, 3, 3, { leash: 22, escorts: [{ kind: 'foliant', n: 1 }], wave: [] })],
         },
       ],
       rewards: { xp: 60, items: [{ item: 'item.k1.rock' }] },
@@ -640,7 +639,7 @@ const k1Quests = {
       ],
       objectives: [
         { id: 'terrasse', type: 'reach', text_de: 'Auf der Tschifflik-Terrasse: Q – die Karlslust 1789', where: place(1822, 70, 16) },
-        { id: 'rund', type: 'examine', clue: 'clue.k1.amphitheater', text_de: 'Einmal um das Rund: die Häuschen zählen' },
+        { id: 'rund', type: 'examine', clue: 'clue.k1.amphitheater', text_de: 'Am Westrand des Runds: die Häuschen zählen', where: place(1899, 87, 6) },
         { id: 'baeren', type: 'examine', clue: 'clue.k1.baerenkaesten', text_de: 'Oben an den Terrassen: die Bären-Kästen' },
         {
           id: 'lichter', type: 'kill', enemy: 'irrlicht', count: 5, after: ['baeren'],

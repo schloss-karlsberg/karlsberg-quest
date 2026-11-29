@@ -18,6 +18,7 @@
  * Persistent: placements and spoken once-lines (slice `npc`).
  * Debug/test API: window.kq.npc (see NpcHooks).
  */
+import { lineFree } from '../../world/route';
 import { Vector3 as _V3 } from 'three';
 import { cameraHints } from '../../player/camera';
 import '../contracts';
@@ -113,6 +114,7 @@ declare module '../../debug/hooks' {
 
 /** Talk radius (m), linger radius for the near-bark (m), time to linger (s). */
 const TALK_R = 2.8;
+const QUEST_TALK_R = 4.8;
 const NEAR_R = 9;
 const NEAR_T = 2.5;
 
@@ -606,7 +608,7 @@ class NpcRuntime {
     this.clock += dt;
     for (const id of this.follow) this.followStep(id, dt);
     let best: string | null = null;
-    let bestD = TALK_R;
+    let bestD = QUEST_TALK_R;
     for (const [id, f] of this.figs) {
       // placed in a room before the interiors could answer: move to the room once they can
       if (f.p.room && f.p.y === undefined) {
@@ -627,7 +629,11 @@ class NpcRuntime {
       // `npc.hush` = id: this ghost does not take E (the Festsaal: the handle in Hanne's hand is the choice)
       const d = dy > 2.4 || ctx.state.state.flags['npc.hush'] === id ? Infinity : Math.hypot(p.x - body.x, p.z - body.z);
       // nothing to say (the guide at the later tour stops, TASK-076): no prompt, E stays free
-      if (d < bestD && this.canTalk(id, f.p.chapter ?? '')) {
+      const questNpc = id === 'liese' || !!this.questTopics.get(id)?.some((topic) => topic.main);
+      const extended = questNpc && d < QUEST_TALK_R && (!ctx.world.collider?.enabled || lineFree(
+        p.x, p.z, body.x, body.z, (x, z) => ctx.world.collider.resolve(x, z, 0.1, p.y).hit, 0.25,
+      ));
+      if (d < bestD && (d < TALK_R || extended) && this.canTalk(id, f.p.chapter ?? '')) {
         bestD = d;
         best = id;
       }
@@ -654,7 +660,7 @@ class NpcRuntime {
       // E belongs to the nearest ghost: (re)claim the prompt when it changes or another owner took it
       // the name in the dative: „Mit dem Hofgärtner sprechen“, not „Mit Der Hofgärtner“ (TASK-078)
       const who = speakerDative(best!, ctx.content);
-      if (this.prompt !== best || ctx.ui.hud.el.querySelector('.kq-prompt')?.textContent?.indexOf(who) === -1) {
+      if (this.prompt !== best || ctx.ui.hud.promptOwner?.() !== 'npc') {
         ctx.ui.hud.prompt('E', t('npc.prompt', { name: who }), 'npc');
         this.prompt = best;
       }

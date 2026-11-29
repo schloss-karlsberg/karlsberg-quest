@@ -134,7 +134,7 @@ export class FootprintCollider {
    */
   overlay: {
     passable: ReadonlySet<number>;
-    resolve(x: number, z: number, radius: number): { x: number; z: number; hit: boolean };
+    resolve(x: number, z: number, radius: number, feetY?: number): { x: number; z: number; hit: boolean };
     /** Allocation-free overlap test (the camera's probes); falls back to `resolve(…).hit`. */
     hits?(x: number, z: number, radius: number): boolean;
   } | null = null;
@@ -291,7 +291,7 @@ export class FootprintCollider {
   }
 
   /** Push a circle (x, z, radius) out of all footprints (then out of the overlay's walls). */
-  resolve(x: number, z: number, radius: number): { x: number; z: number; hit: boolean } {
+  resolve(x: number, z: number, radius: number, feetY?: number): { x: number; z: number; hit: boolean } {
     const o = this.overlay;
     let base = this.resolveRings(x, z, radius, o?.passable);
     if (this.solids.size) {
@@ -299,7 +299,7 @@ export class FootprintCollider {
       if (s.hit) base = { x: s.x, z: s.z, hit: true };
     }
     if (!o) return base;
-    const r = o.resolve(base.x, base.z, radius);
+    const r = o.resolve(base.x, base.z, radius, feetY);
     return { x: r.x, z: r.z, hit: base.hit || r.hit };
   }
 

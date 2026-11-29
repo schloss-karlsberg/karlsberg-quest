@@ -109,6 +109,12 @@ meter while it runs brings you to the present *there* (the resumed beat's `wake`
 running beat's, else the chapter `checkpoint`), and `text` replaces the default "Du wachst an der Quelle auf". Chapters 1 and 2 wake you at the anchor of the part you were in (Ehrenhof, Tschifflik
 terrace, Parkzaun) so Q takes you straight back.
 
+**Objective directions.** The authored position is the destination. The marker, beam, compass and
+stall hint lead through walkable corners and interior doors on the way there. Give room objectives
+their catalogue room id when storeys overlap. Place the destination on the player's side of
+a barrier for prompts such as a door-spy echo or a clue read from outside an enclosure. Use landmarks
+for directions that the player can follow from different approaches.
+
 **Beat scope.** Delayed actions belong to the beat that ran them (`exit` actions to the next beat;
 chapter reactions to none). When a new beat begins, the old beat's delayed presentation
 (`say/toast/sound/card/prompt/echo/choice`) is dropped and its delayed state changes run at once;

@@ -584,7 +584,7 @@
       "kind": "main",
       "era": "1796",
       "title_de": "Standpunkt siebzehn",
-      "summary_de": "Laub will zum Brunnen am alten Forsthaus, nach Südosten. Standpunkt siebzehn, November 1840: die Nacht, in der er nicht liegen blieb.",
+      "summary_de": "Laub will zum Brunnen am alten Forsthaus, nach Nordosten. Standpunkt siebzehn, November 1840: die Nacht, in der er nicht liegen blieb.",
       "giver": {
         "voice": "laub"
       },
@@ -592,7 +592,7 @@
       "offer": [
         {
           "speaker": "laub",
-          "text": "Ich muss woanders hin. Nach Südosten, zum Brunnen am alten Forsthaus. Standpunkt siebzehn. Kommen Sie mit? Das war eine rhetorische Frage."
+          "text": "Ich muss woanders hin. Nach Nordosten, zum Brunnen am alten Forsthaus. Standpunkt siebzehn. Kommen Sie mit? Das war eine rhetorische Frage."
         }
       ],
       "turnin_lines": [
