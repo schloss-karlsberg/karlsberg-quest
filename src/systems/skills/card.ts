@@ -51,6 +51,8 @@ export interface CardRequest {
  * Seconds a fresh unlock waits before its card comes up: a quest reward pays XP and a skill in the
  * same moment, and a level-up then takes the unlock onto its own card (src/ui/cards.ts).
  */
+const hasCardExplanation = ({ skill, level }: CardRequest): boolean => skill === 'relief' && level === 3;
+
 export const SETTLE = 0.45;
 
 /**
@@ -95,8 +97,12 @@ export class UnlockCards {
 
   /** Take every waiting unlock (the level card shows them instead). */
   drain(): CardRequest[] {
-    this.waited = 0;
-    return this.queue.splice(0);
+    // VAT has a spoken explanation; keep its own card so it can play as the card closes.
+    const standalone = this.queue.filter(hasCardExplanation);
+    const shared = this.queue.filter((req) => !hasCardExplanation(req));
+    this.queue.splice(0, this.queue.length, ...standalone);
+    if (!this.queue.length) this.waited = 0;
+    return shared;
   }
 
   get showing(): CardRequest | null {
@@ -135,6 +141,7 @@ export class UnlockCards {
     if (c.t >= c.dur) {
       c.el.remove();
       this.current = null;
+      for (const req of [c.req, ...c.extra]) if (hasCardExplanation(req)) this.onRemark?.(req);
     }
   }
 
@@ -152,7 +159,7 @@ export class UnlockCards {
     this.announced = true;
     for (const req of [c.req, ...c.extra]) {
       if (stamp) this.onStamp?.(req);
-      this.onRemark?.(req);
+      if (!hasCardExplanation(req)) this.onRemark?.(req);
     }
   }
 

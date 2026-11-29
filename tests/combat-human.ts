@@ -180,7 +180,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
   // the approach varies: 8–12 m, ±25° off straight ahead
   const dist = (enc.dist ?? 10) + (R() - 0.5) * 4;
   const ang = (R() - 0.5) * 0.9;
-  upsertGroup(groups, { radius: 3, ...enc.extra, group: 'g', kind: enc.kind, era: enc.era as never, x: Math.sin(ang) * dist, z: -Math.cos(ang) * dist, count: enc.count, tier: enc.tier, ...(isBoss ? { boss: true } : {}) });
+  upsertGroup(groups, { radius: 3, ...enc.extra, group: enc.group ?? 'g', kind: enc.kind, era: enc.era as never, x: Math.sin(ang) * dist, z: -Math.cos(ang) * dist, count: enc.count, tier: enc.tier, ...(isBoss ? { boss: true } : {}) });
   const log = new FightLog();
   const dt = 1 / 30;
   let px = 0;

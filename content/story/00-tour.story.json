@@ -7,7 +7,7 @@
   "start": "t1",
   "next": "k1",
   "leave": [
-    { "do": "flag", "set": { "combat.disabled": null, "laub.silent": null, "tour.slice": null, "tour.ende": null, "tour.welcome": null, "tour.station1.ready": null, "quelle.call": null, "quelle.guide": null, "quelle.find": null, "walk.find": null } },
+    { "do": "flag", "set": { "combat.disabled": null, "laub.silent": null, "tour.slice": null, "tour.ende": null, "tour.welcome": null, "tour.station1.ready": null, "tour.reh.briefed": null, "quelle.call": null, "quelle.guide": null, "quelle.find": null, "walk.find": null } },
     { "do": "npc", "op": "despawn", "group": "fuehrung" },
     { "do": "npc", "op": "despawn", "npc": "imhoff" },
     { "do": "npc", "op": "despawn", "npc": "marlene" },
@@ -126,7 +126,7 @@
         { "do": "fade", "to": 1, "seconds": 0.8 },
         { "do": "npc", "op": "walk", "npc": "imhoff", "route": "p-fuehrung", "to": "felsen", "speed": 1.9, "wait": { "for": "player", "r": 25, "bark": "imhoff.bark.wait" }, "delay": 0.9 },
         { "do": "npc", "op": "warp", "group": "fuehrung", "to": "einstieg", "route": "p-fuehrung" },
-        { "do": "teleport", "x": 622.4, "z": -479.0, "yaw": 8 },
+        { "do": "teleport", "x": 622.4, "z": -479.0, "yaw": 8, "onResume": true, "onceFlag": "tour.abkuerzung.arrived" },
         { "do": "fade", "to": 0, "seconds": 0.9, "delay": 0.6 },
         { "do": "objective", "id": "tour", "text": "Der Gruppe folgen: zum Felsenpfad", "x": 682.9, "z": -596.1 },
         { "do": "flag", "set": { "tour.abkuerzung": true }, "delay": 0.5 }
@@ -231,19 +231,27 @@
       "id": "t10",
       "title_de": "Ricke und Kitz",
       "enter": [
-        { "do": "npc", "op": "hold", "group": "fuehrung" },
+        { "do": "flag", "set": { "tour.reh.briefed": null }, "onResume": false },
+        { "do": "npc", "op": "gather", "group": "fuehrung", "face": { "x": 698, "z": -773 } },
         { "do": "sound", "sound": "deer-rustle", "x": 704, "z": -779, "caption": "[Leises Rascheln im Laub]" },
         { "do": "cinematic", "id": "tour.reh", "ref": "reh", "skippable": true },
         { "do": "prompt", "action": "crouch", "text": "Schleichen: geduckt und langsam heran · hebt die Ricke den Kopf: geduckt stillhalten", "touch": "Langsam heranpirschen" },
-        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz fotografieren: geduckt anschleichen", "animal": "ricke", "x": 698, "z": -773 },
-        { "do": "say", "id": "imhoff.t.reh1", "speaker": "imhoff", "text": "Pssst. Da unten. Nicht bewegen.", "phoneDown": true, "wait": true },
-        { "do": "say", "id": "imhoff.t.reh2", "speaker": "imhoff", "text": "Wer ein gutes Foto will: ganz langsam. Geduckt. Und stillhalten, wenn sie guckt.", "phoneDown": true }
+        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz fotografieren: geduckt den Hang hinunter", "animal": "ricke", "x": 698, "z": -773 }
       ],
       "on": [
         {
+          "id": "briefing",
+          "when": { "all": [{ "not": { "flag": "tour.reh.briefed" } }, { "not": { "flag": "tour.reh.photo" } }] },
+          "do": [
+            { "do": "say", "id": "imhoff.t.reh1", "speaker": "imhoff", "text": "Pssst. Da unten. Nicht bewegen.", "phoneDown": true, "wait": true },
+            { "do": "say", "id": "imhoff.t.reh2", "speaker": "imhoff", "text": "Wer ein gutes Foto will: ganz langsam. Geduckt. Und stillhalten, wenn sie guckt.", "phoneDown": true, "wait": true },
+            { "do": "flag", "set": { "tour.reh.briefed": true } }
+          ]
+        },
+        {
           "id": "handy",
-          "when": { "all": [{ "not": { "flag": "tour.reh.photo" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },
-          "do": [{ "do": "prompt", "key": "N", "text": "Fotomodus · Klick: Foto · beide Tiere in die Bildmitte", "touch": "Fotomodus öffnen" }]
+          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },
+          "do": [{ "do": "prompt", "action": "photo", "text": "Fotomodus · freie Sicht auf beide Tiere suchen · Klick: Foto", "touch": "Fotomodus öffnen" }]
         },
         {
           "id": "foto-alert",
@@ -294,7 +302,11 @@
           ] }
         ]
       },
-      "exit": [{ "do": "prompt", "key": null, "text": null }]
+      "exit": [
+        { "do": "flag", "set": { "tour.reh.briefed": null } },
+        { "do": "prompt", "key": null, "text": null },
+        { "do": "npc", "op": "hold", "group": "fuehrung" }
+      ]
     },
     {
       "id": "t11",
@@ -306,7 +318,7 @@
         { "do": "npc", "op": "warp", "group": "fuehrung", "to": "damm", "route": "p-fuehrung" },
         { "do": "animal", "op": "despawn", "id": "ricke" },
         { "do": "animal", "op": "despawn", "id": "kitz" },
-        { "do": "teleport", "x": 829.5, "z": -838.7, "yaw": 90 },
+        { "do": "teleport", "x": 829.5, "z": -838.7, "yaw": 90, "onResume": true, "onceFlag": "tour.weiher.arrived" },
         { "do": "fade", "to": 0, "seconds": 0.9, "delay": 0.6 },
         { "do": "objective", "id": "tour", "text": "Der Gruppe folgen: zum Karlsbergweiher", "x": 897.2, "z": -845.3 },
         { "do": "flag", "set": { "tour.weiher.fade": true }, "delay": 0.5 }
@@ -385,10 +397,10 @@
         {
           "id": "glanz",
           "when": { "timer": 9 },
-          "do": [{ "do": "flag", "set": { "quelle.find": true } }, { "do": "objective", "id": "tour", "text": "Nachsehen, was im Trog glänzt", "x": 1059.6, "z": -833.8 }]
+          "do": [{ "do": "flag", "set": { "quelle.find": true } }, { "do": "objective", "id": "tour", "text": "Vorn an den Trog treten: Was glänzt im Wasser?", "x": 1059.6, "z": -833.8 }]
         }
       ],
-      "complete": { "any": [{ "event": "quelle:find" }, { "all": [{ "enter": { "x": 1059.6, "z": -833.8, "r": 1.45, "era": "today" } }, { "timer": 10 }] }] },
+      "complete": { "event": "quelle:find" },
       "exit": [{ "do": "flag", "set": { "quelle.find": null } }]
     },
     {

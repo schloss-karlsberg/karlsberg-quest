@@ -67,7 +67,7 @@ visitor occupies a run waypoint, a dog can round it from the edge of the collisi
 
 ## 3. Tour group that follows the guide
 
-**What it does.** Gerold walks the route stop by stop. Fourteen visitors follow him in a loose cluster, and two dogs follow Jost. At each stop the group gathers around the guide. Gerold speaks when the player is within 12 m. If the player falls more than 25 m behind, the group waits and Gerold requests a wait bark. After the Quelle stop the group continues towards the plateau through the Bussole beat. The era shift hides today's group and the tour's chapter cleanup disposes of it.
+**What it does.** Gerold walks the route stop by stop. Fourteen visitors follow him in a loose cluster, and two dogs follow Jost after the car-park gathering. They sit off the edge of the group at the car park so the visitor gaps stay clear. At each stop the group gathers around the guide. Gerold speaks when the player is within 12 m. If the player falls more than 25 m behind, the group waits and Gerold requests a wait bark. After the Quelle stop the group continues towards the plateau through the Bussole beat. The era shift hides today's group and the tour's chapter cleanup disposes of it.
 
 The guide's compass marker uses the gold objective diamond. Its distance label has its own row on
 the strip and at either edge. As soon as the Weiher dialogue ends, the next HUD frame points to
@@ -167,8 +167,9 @@ destination. Entering the 12 m home ring on foot emits `hub:enter` for healing, 
 oil refill, free respec and arrival dialogue. Leaving emits `hub:leave`.
 
 Interaction at the trough is „Wasser berühren“ when the story sets `quelle.call` and the player
-is within reach and facing the water. Pause provides the Codex, saving, collections and chapter
-selection. See [C4](#c4-karlsbergquelle-home-contract) for the runtime contract and tests.
+is within reach. The tour accepts any facing direction in the forecourt. On later visits the
+player faces the water. Pause provides the Codex, saving, collections and chapter selection.
+See [C4](#c4-karlsbergquelle-home-contract) for the runtime contract and tests.
 
 ---
 
@@ -322,7 +323,7 @@ declare module '../../debug/hooks' {
 - **Waiting:** `{ "event": "npc:arrived", "match": { "npc": "imhoff", "at": "felsen" } }`. A stop counts whether walked or snapped; if a beat must know, add `"match": { "skipped": false }`.
 - **The "come along" bark:** on `group:waiting`, the system asks the bark system for one line from `wait.bark`, at most every 20 s, never during a conversation. kq-story writes the lines (`imhoff.bark.wait.*`).
 - **Finding the group** (round 2, owner playtest: lost the group; `src/systems/walk/find.ts`, thresholds in `FIND`): the guide shows on the compass („Gruppe · 45 m“) beyond 24 m or when he is out of the view cone from 15 m; once per stray episode (beyond 40 m, or walking away for 10 s) the system emits `walk:bark { id: '<speaker>.bark.hier' }` (kq-story writes `imhoff.bark.hier`); after 60 s apart or beyond 80 m it offers „Zur Gruppe“: hold Q (the touch Epoche button) for 1.2 s → `group:rejoin { group, x, z, yaw }`, the story fades and places the player on the route just behind the group's tail. `group:find { group, prompt }` tells the story that Q belongs to the offer. No fail state; quiet during conversations and cinematics; off with `?nofind` or flag `walk.find` = false.
-- **The „Der Gruppe folgen“ marker** (playtest 2026-11-28: the marker sat on the next stop, and walking straight at it got the player stuck on a bank at 639 / −515): a story objective within 8 m of the stop a following group's guide walks to leads to the group instead (`WalkRuntime.leadFor`, `groupLeadPoint` in `find.ts`, thresholds in `LEAD`). The marker rides the route itself, which is walkable because the guide walks it. Behind the group it sits up to 20 m ahead of the player and never past the tail. With the group it sits on the guide. More than 10 m off the route, it first leads back to the route's nearest point, never past the guide. On the route, a player ahead of the guide, a held group and an arrived guide keep the stop's marker. The quests system reads the marker point through `ctx.tourCrowd.lead`. The marker's door and wall routing (`world.routeTo`, TASK-026) still applies on top.
+- **The „Der Gruppe folgen“ marker** (playtest 2026-11-28: the marker sat on the next stop, and walking straight at it got the player stuck on a bank at 639 / −515): a story objective within 8 m of the stop a following group's guide walks to leads to the group instead (`WalkRuntime.leadFor`, `groupLeadPoint` in `find.ts`, thresholds in `LEAD`). The marker rides the route itself, which is walkable because the guide walks it. Behind the group it sits up to 20 m ahead of the player and never past the tail. With the group it sits on the guide. More than 10 m off the route, it first leads back to the route's nearest point, never past the guide. On the route, a player ahead of the guide, a held group and an arrived guide keep the stop's marker. The quests system reads the marker point through `ctx.tourCrowd.lead`. Campaign markers use the room graph (`world.routeTo`) and the collision route solver. The tour's moving lead follows its own walkable polyline (TASK-107).
 - **Persistence:** the npc slice stores per walker `{ npc, route, to, progress (m along the polyline), waiting }` and per group `{ group, leader, members, mode: 'follow'|'gather'|'hold' }`. On restore, walkers are placed at their progress and members re-slotted around the leader. No event is re-emitted on restore (latched story events are already saved).
 - **Teleport and skip:** if the player teleports (map travel, checkpoint, wake) more than 60 m from the leader, the group snaps to the route stop nearest to the player that lies **ahead** (never behind) and emits `npc:arrived { skipped: true }` for that stop only. The tour skip on replay despawns the group (`op: 'despawn'`, `npc: '*'` with `group`) and starts at t10. In the past eras the group does not exist (era `today`).
 - **Validator:** `op` is one of the listed ops. `npc` / `leader` / `members` have roster entries (warn when generic). `walk` has exactly one of `route` + `to` / `path`. `route` exists in `refs.routes` and `to` is one of its stops. A `path` has ≥ 2 points, all inside the extent (x 150…2300, z −2150…500), with consecutive points ≤ 30 m apart. `speed` is between 0.5 and 4. `wait.r` is between 8 and 60. `group` ops refer to a group created earlier in the chapter. In route files, every point is inside the extent and every stop lies within 3 m of the polyline.
@@ -397,9 +398,9 @@ declare module '../../debug/hooks' {
   from `QUELLE`, `HOME` and `toWorld(u, w)`, never from literals.
 - The title backdrop of a save that rests at home builds the spring's set and water per frame
   (`TITLE_SETS` in `src/systems/scenery/index.ts`); the fixed steps stand still under the title.
-- The tour's find at the trough (t16) sets `quelle.find`: E „Untersuchen“ anywhere before the
-  trough, no facing asked, emits `quelle:find` (TASK-081). Walking up to the trough still completes
-  the beat after 10 s.
+- The glint at the trough (t16) enables `quelle.find`. The forecourt then emits `quelle:find`
+  on approach in any facing direction. The Bussole comes up immediately. After Laub explains the
+  spring, „Wasser berühren“ uses the same forecourt reach and still takes an interaction.
 - `story/index.ts` emits `hub:enter` and `hub:leave` when home membership changes. After a
   `shift:done` into today with reason `return`, the story teleports to `HOME.spawn` and emits
   `home:arrived { reason: 'return' }`. Being caught uses its own wake logic, with `HOME.spawn`
@@ -409,10 +410,10 @@ declare module '../../debug/hooks' {
   up.
 - The tour detects the Bussole from the forecourt in front of the trough. On pickup, the objective
   immediately changes to „Laub zuhören“. Once Laub finishes his instruction, the tour offers
-  „Wasser berühren“ from up to 3.25 m away, facing the water. Continuing a save in this beat plays
-  the remaining lines from the saved dialogue progress. The water unlock and its objective are
-  saved together as soon as the instruction ends. Marlene's ambient radio is quiet from the
-  approach to the first shift.
+  „Wasser berühren“ from the forecourt up to 3.25 m away, in any facing direction. Continuing a
+  save in this beat plays the remaining lines from the saved dialogue progress. The water unlock
+  and its objective are saved together as soon as the instruction ends. Marlene's ambient radio
+  is quiet from the approach to the first shift.
 - The spring scene, time shifts and in-game cinematics hide interaction prompts. The chapter card's
   usual 5.5 s hold also has an elapsed-time cap during slow rendering. Game pauses and hidden tabs
   suspend both clocks.

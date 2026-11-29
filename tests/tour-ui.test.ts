@@ -15,6 +15,7 @@ import { Hud } from '../src/ui/hud';
 import { TitleScreen, titleHooks } from '../src/ui/title';
 import { TouchControls, type TouchDeps } from '../src/ui/touch';
 import { Waymark } from '../src/ui/waymark';
+import { FootprintCollider } from '../src/world/collision';
 
 class ElementStub {
   className = '';
@@ -94,7 +95,7 @@ describe('tour compass', () => {
     vi.stubGlobal('window', { kq: hooks, innerWidth: 1280, innerHeight: 720 });
     const ctx = {
       state, events, params: new URLSearchParams(), scene: new Scene(), camera: new PerspectiveCamera(),
-      era: { current: 'today' }, player: { position: { x: 890, z: -830 } },
+      input: { touchMode: false }, era: { current: 'today' }, player: { position: { x: 890, z: -830 } },
       world: { heightAt: () => 0, collider: { enabled: false } },
       settings: { state: { reducedMotion: false } },
       ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },
@@ -120,6 +121,83 @@ describe('tour compass', () => {
     }
   });
 
+  it('moves the compass, world marker, beam and stall hint to the same clear leg', () => {
+    const hud = new Hud();
+    const state = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const goal = { id: 'k1.registratur', text: 'Zur Registratur', x: 6, z: 0 };
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_2', objective: goal };
+    const player = { position: { x: -6, y: 0, z: 0 } };
+    const collider = new FootprintCollider([[[-1, -3], [1, -3], [1, 3], [-1, 3]]]);
+    const hooks: { quests?: NonNullable<typeof window.kq>['quests'] } = {};
+    vi.stubGlobal('window', { kq: hooks, innerWidth: 1280, innerHeight: 720 });
+    const heightAt = () => 0;
+    const ctx = {
+      state, events, player, input: { touchMode: false }, params: new URLSearchParams(), scene: new Scene(), camera: new PerspectiveCamera(),
+      era: { current: '1789' },
+      world: { heightAt, heightfield: { heightAt }, collider, water: { depthInside: () => -Infinity } },
+      settings: { state: { reducedMotion: false } },
+      ui: { hud, layer: () => new ElementStub(), modals: { count: 0 }, toast: vi.fn() },
+    } as unknown as GameContext;
+    quests.init(ctx);
+    try {
+      quests.frame(0.1);
+      const mark = hud.waymark.target!;
+      expect(Math.abs(mark.z)).toBeGreaterThan(3);
+      expect(hooks.quests?.lead()).toMatchObject({ x: mark.x, z: mark.z });
+      expect(hud.questLead?.target).toMatchObject({ x: mark.x, z: mark.z });
+      expect(hooks.quests?.markers()).toContainEqual(expect.objectContaining({ id: 'kqq:obj', bearing: expect.any(Number) }));
+      expect(hooks.quests?.markers().find(({ id }) => id === 'kqq:obj')?.bearing).not.toBe(90);
+      expect(hooks.quests?.beacons()).toContainEqual(expect.objectContaining({ id: 'kqq:lead', lead: true }));
+      expect(hooks.quests?.stall(61)).toContain('zum nächsten Wegpunkt');
+      for (let i = 0; i < 4 && player.position.x !== goal.x; i++) {
+        const next = hud.waymark.target!;
+        Object.assign(player.position, { x: next.x, z: next.z });
+        quests.frame(0.1);
+      }
+      expect(hud.waymark.target).toMatchObject({ x: goal.x, z: goal.z });
+    } finally {
+      quests.dispose();
+    }
+  });
+
+  it('updates an existing story hint and its queued toast when touch takes over', () => {
+    const hud = new Hud();
+    const state = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const start = { text: 'Q halten: zurück ins Heute', x: 900, z: -850 };
+    const story = Object.assign(createStorySlice(), { active: true, chapter: 'tour', beat: 't13', objective: start });
+    state.mutable.systems.story = story;
+    const hooks: { quests?: NonNullable<typeof window.kq>['quests'] } = {};
+    vi.stubGlobal('window', { kq: hooks, innerWidth: 1280, innerHeight: 720 });
+    const input = { touchMode: false };
+    const toast = vi.fn<(...args: Parameters<GameContext['ui']['toast']>) => void>();
+    const ctx = {
+      state, events, params: new URLSearchParams(), scene: new Scene(), camera: new PerspectiveCamera(),
+      input, era: { current: 'today' }, player: { position: { x: 890, z: -830 } },
+      world: { heightAt: () => 0, collider: { enabled: false } },
+      settings: { state: { reducedMotion: false } },
+      ui: { hud, toast, layer: () => new ElementStub(), modals: { count: 0 } },
+    } as unknown as GameContext;
+    quests.init(ctx);
+    try {
+      quests.frame(0.2);
+      expect(hooks.quests?.stall(61)).toContain('Q halten');
+      const show = toast.mock.calls[0]?.[2];
+      input.touchMode = true;
+      quests.frame(0.2);
+      expect(hooks.quests?.hint()).toContain('Epoche halten');
+      expect(show?.()).toContain('Epoche halten');
+      expect(toast).toHaveBeenCalledOnce();
+      story.objective = { text: 'Zum Weiher', x: 960, z: -850 };
+      events.emit('objective:set', { ...story.objective, id: 'tour' });
+      quests.frame(0.2);
+      expect(show?.()).toBeNull();
+    } finally {
+      quests.dispose();
+    }
+  });
+
   it('updates the quest waymark and objective distance as Walk moves the tour group', () => {
     const hud = new Hud();
     const state = new GameStateStore(createInitialState());
@@ -129,10 +207,10 @@ describe('tour compass', () => {
     const player = { position: { x: 524, z: -770 } };
     vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720 });
     const ctx = {
-      state, events, player, tourCrowd: {}, params: new URLSearchParams('nofind'),
+      state, events, player, input: { touchMode: false }, tourCrowd: {}, params: new URLSearchParams('nofind'),
       scene: new Scene(), camera: new PerspectiveCamera(), era: { current: 'today' },
       people: { spawn: () => ({ root: new Group(), face() {}, setSpeed() {}, setVisible() {}, dispose() {} }) },
-      world: { heightAt: () => 0, collider: { enabled: false }, nature: { props: { addClearing() {} } } },
+      world: { heightAt: () => 0, collider: { enabled: false }, nature: { props: { addClearing() {} } }, forest: { addClearing() {}, trunksNear() {} } },
       settings: { state: { reducedMotion: false } },
       ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },
     } as unknown as GameContext;
@@ -193,12 +271,20 @@ describe('tour compass', () => {
     const view = new ObjectiveView(root as unknown as HTMLElement, hud);
     view.set(goal);
     hud.questLead = { target: { x: 13.4, z: 0 }, story: goal };
-    hud.waymark.set({ x: 0, y: 2, z: -14, r: 1.5, kind: 'zone', main: true, label: goal.text });
+    hud.waymark.set({ x: 13.4, y: 2, z: 0, r: 0, kind: 'zone', main: true, label: goal.text });
 
     view.frame(1 / 60, 0, 0, 0, { compass: true, visible: true, reducedMotion: true });
 
     expect(needle.attributes.get('transform')).toBe('rotate(90.00 50 50)');
     expect(view.line).toBe('In die Registratur · 15 m');
+    expect(hud.objectiveTarget).toEqual({ x: 13.4, z: 0 });
+
+    const markers = vi.spyOn(hud, 'setMarker');
+    hud.questLead = { target: null, story: goal };
+    view.frame(1 / 60, 0, 0, 0, { compass: true, visible: true, reducedMotion: true });
+    expect(hud.objectiveTarget).toBeNull();
+    expect(view.line).toBe('In die Registratur');
+    expect(markers).toHaveBeenLastCalledWith('objective', null, '#e9c46a', { kind: 'obj' });
   });
 
   it('lifts the waymark of an animal objective clear of the animal; other marks stay (TASK-080)', () => {
@@ -211,7 +297,7 @@ describe('tour compass', () => {
     vi.stubGlobal('window', { kq: {}, innerWidth: 1280, innerHeight: 720 });
     const ctx = {
       state, events, params: new URLSearchParams(), scene: new Scene(), camera: new PerspectiveCamera(),
-      era: { current: 'today' }, player: { position: { x: 727.4, z: -751.5 } },
+      input: { touchMode: false }, era: { current: 'today' }, player: { position: { x: 727.4, z: -751.5 } },
       world: { heightAt: () => 0, collider: { enabled: false } },
       settings: { state: { reducedMotion: false } },
       ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },

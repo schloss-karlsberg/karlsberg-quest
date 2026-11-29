@@ -34,7 +34,8 @@ vi.mock('../src/systems/story/stories', async (importOriginal) => ({
   }],
 }));
 vi.mock('../src/systems/story/dialogue/portraits', () => ({ ensurePortraitDefs: vi.fn() }));
-vi.mock('../src/systems/story/objectives', () => ({
+vi.mock('../src/systems/story/objectives', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../src/systems/story/objectives')>(),
   ObjectiveView: class { set() {} frame() {} },
 }));
 
@@ -76,6 +77,22 @@ afterEach(() => {
   story.dispose();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it('holds cards from the start of the Karlslust chase, even before the pack is alert', () => {
+  const { ctx, era, pack, step } = setup();
+  era.set('1789');
+  pack.configure({
+    active: true, mode: 'parforce', from: { x: 0, z: 150 }, target: { x: 0, z: -150 }, headStart: 6,
+  });
+  expect(pack.state()!.alert).toBeLessThan(0.5);
+  expect(ctx.ui.hud.busy).toHaveBeenLastCalledWith('hunt', true, 3);
+  step(1 / 60);
+  expect(ctx.ui.hud.busy).toHaveBeenLastCalledWith('hunt', true, 3);
+
+  era.set('today');
+  step(1 / 60);
+  expect(ctx.ui.hud.busy).toHaveBeenLastCalledWith('hunt', false, 3);
 });
 
 describe('the lantern during exploration', () => {
@@ -364,4 +381,20 @@ it.each(['retune', 'switch mode'])('saves the effective pack configuration after
   save.load('encounter');
   step(1 / 60);
   expect(pack.sim()?.opt).toMatchObject(expected);
+});
+
+it('restores an opened kennel without restarting the saved release', () => {
+  const { events, state, save, era, step, pack } = setup();
+  era.set('1793-07');
+  events.emit('threat:configure', {
+    kind: 'pack', active: true, mode: 'kennel', center: { x: 1222, z: -1572 },
+    target: { x: 1220, z: -1572 },
+  });
+  expect(pack.mode()?.mode).toBe('kennel');
+  state.mutable.systems.hunt!.kennelOpen = true;
+  save.save('open');
+  expect(save.load('open')).toBe(true);
+  step(1 / 60);
+  expect(pack.mode()).toBeNull();
+  expect(state.state.systems.hunt).toMatchObject({ kennelOpen: true, pack: null });
 });

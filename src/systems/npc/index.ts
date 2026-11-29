@@ -18,6 +18,8 @@
  * Persistent: placements and spoken once-lines (slice `npc`).
  * Debug/test API: window.kq.npc (see NpcHooks).
  */
+import { lineFree } from '../../world/route';
+import { actionLabel } from '../../ui/actionLabel';
 import { Vector3 as _V3 } from 'three';
 import { cameraHints } from '../../player/camera';
 import '../contracts';
@@ -66,6 +68,13 @@ export interface NpcSlice {
   said: string[];
 }
 
+declare module '../../core/context' {
+  interface GameContext {
+    /** The drawable body used for this watcher's interactions, or null while it is hidden. */
+    npcWatcherBody?: (id: string) => (BodySpot & { floor: number }) | null;
+  }
+}
+
 declare module '../../core/state' {
   interface SystemStates {
     npc: NpcSlice;
@@ -106,6 +115,7 @@ declare module '../../debug/hooks' {
 
 /** Talk radius (m), linger radius for the near-bark (m), time to linger (s). */
 const TALK_R = 2.8;
+const QUEST_TALK_R = 4.8;
 const NEAR_R = 9;
 const NEAR_T = 2.5;
 
@@ -121,6 +131,8 @@ interface Placed {
   scratch?: number;
   /** Seconds left of facing the player for a story line this person speaks (`dialogue:say`). */
   faceT?: number;
+  /** The watcher binding chosen in the last presentation frame. */
+  watchPerson?: Person;
   /** Idle heading set by 'npc:yaw' (degrees; the court's head turns), over the sweep / placement yaw. */
   yawOverride?: number;
   /** Metres off the placement for now ('npc:offset': a watcher walking to a noise). Never saved. */
@@ -145,6 +157,7 @@ class NpcRuntime {
   private inQuest = false;
   private near: string | null = null;
   private prompt: string | null = null;
+  private promptKey = '';
   /** Who has something to say (TASK-076), re-checked a few times a second: npc → [checked at, yes]. */
   private readonly words = new Map<string, [number, boolean]>();
   private clock = 0;
@@ -153,6 +166,10 @@ class NpcRuntime {
   private talker: Person | null = null;
 
   constructor(private readonly ctx: GameContext) {
+    ctx.npcWatcherBody = (id) => {
+      const f = this.figs.get(id);
+      return f && this.visible(f) && this.drawn(f) ? this.spot(id, f) : null;
+    };
     this.voice = new Voice(ctx.audio);
     this.view = new ConversationView(ctx.ui.modals, this.voice, () => ctx.settings.state.reducedMotion, ctx.input);
     const ev = ctx.events;
@@ -174,9 +191,7 @@ class NpcRuntime {
       let bz = 0;
       for (const [id, f] of this.figs) {
         if (!this.visible(f)) continue;
-        // A bound placement uses the live person's draw state instead of the fading figure.
-        const body = this.person(id)?.root ?? f.fig.object;
-        if (!body.visible) continue;
+        if (!this.drawn(f, id)) continue;
         const b = this.spot(id, f);
         // Aiming uses the body itself. In flight its surface meets the edge of the chestnut.
         const pad = q.aim ? 0 : THROW.radius;
@@ -247,6 +262,7 @@ class NpcRuntime {
     const build = (m: LoadedModel) => {
       if (!live() || procedural()) return;
       fig.setRigged(new RiggedNpc(fig.look, m, fig.tint, fig.kind));
+      this.prepareWatcher(id, fig);
       this.ctx.loop.requestRender(2);
     };
     const ready = this.ctx.assets.peek<LoadedModel>(model);
@@ -254,8 +270,34 @@ class NpcRuntime {
     else
       this.ctx.assets.model(model).then(build, (e: unknown) => {
         console.warn('[npc] model failed', e);
-        if (live()) fig.fail?.();
+        if (live()) {
+          fig.fail?.();
+          this.prepareWatcher(id, fig);
+          this.ctx.loop.requestRender(2);
+        }
       });
+  }
+
+  /** Publish the loaded body with its pose and opacity set, even between presentation frames. */
+  private prepareWatcher(id: string, fig: NpcFigure): void {
+    const f = this.figs.get(id);
+    if (!f?.p.watch || f.watchPerson || !this.visible(f)) return;
+    const ctx = this.ctx;
+    const body = this.spot(id, f);
+    fig.object.position.set(body.x, body.floor, body.z);
+    fig.object.rotation.y = f.yaw;
+    fig.alpha = fig.target = 1;
+    fig.frame(0, {
+      reducedMotion: ctx.settings.state.reducedMotion,
+      reducedFlash: ctx.settings.state.reducedFlash,
+      dist: ctx.camera.position.distanceTo(fig.object.position),
+      px: 0, face: 0,
+    });
+  }
+
+  private drawn(f: Placed, id?: string): boolean {
+    const person = f.p.watch ? f.watchPerson : id ? this.person(id) : undefined;
+    return (person?.root ?? f.fig.object).visible;
   }
 
   get slice(): NpcSlice {
@@ -322,7 +364,10 @@ class NpcRuntime {
       if (old.fig.look.mood !== (p.mood ?? lookFor(p.npc).mood) || old.fig.kind !== figureLook(p)) {
         old.fig.dispose();
         this.figs.delete(p.npc);
-      } else return;
+      } else {
+        this.prepareWatcher(p.npc, old.fig);
+        return;
+      }
     }
     // people are solid; a ghost only where the placement asks for one (./look.ts)
     const look = lookFor(p.npc, p.mood);
@@ -346,7 +391,7 @@ class NpcRuntime {
 
   /** Where a placement's body is now: the bound person, else the placement (./bind.ts). */
   private spot(id: string, f: Placed): BodySpot & { floor: number; tall: number } {
-    const s = bodySpot(f.p, this.person(id));
+    const s = bodySpot(f.p, f.p.watch ? f.watchPerson : this.person(id));
     // a figure of its own may stand off its placement for a while ('npc:offset')
     if (!s.bound && f.off) {
       s.x += f.off.x;
@@ -433,6 +478,11 @@ class NpcRuntime {
       const clue = clueFor(chapter, npc);
       if (ctx.content.clues.has(clue)) ctx.events.emit('clue:grant', { id: clue });
     }
+    const ready = this.questTopics.get(npc)?.find((topic) => topic.kind === 'turnin');
+    if (ready) {
+      this.offerTurnin(ready, true);
+      return true;
+    }
     const greet = answer(lines, npc, chapter, GREET, this.trig(), new Set(this.slice.said));
     this.remember(greet);
     const say = greet.map((l) => this.toTalk(l));
@@ -511,20 +561,36 @@ class NpcRuntime {
       });
       return true;
     }
-    // turn-in: thanks, the card, hand over (reward card), then the history as a short moment
+    this.offerTurnin(tp);
+    return true;
+  }
+
+  private offerTurnin(tp: QuestTopic, opening = false): void {
+    const c = this.talking!;
     this.inQuest = true;
-    const told = (tp.history ?? []).slice(0, 1).map(hist);
-    this.view.say(lines.length ? lines : [{ id: 'npc.thanks', speaker: speakerMeta(c.npc, this.ctx.content), text: t('npc.thanks') }], () => {
-      if (tp.card) this.view.setCard(questCardEl(tp.card, 'turnin'));
-      this.view.setTopics([{ id: `qt:${questId}`, label: t('quest.card.hand'), asked: false, mark: 'accept' }], () => {
+    if (tp.card) this.view.setCard(questCardEl(tp.card, 'turnin'));
+    const choices: TalkTopic[] = [{ id: `qt:${tp.quest}`, label: t('quest.card.hand'), asked: false, mark: 'accept' }];
+    if (opening) choices.push({ id: 'later', label: t('npc.later'), asked: false, mark: 'decline' });
+    this.view.setTopics(choices, (id) => {
+      this.view.setCard(null);
+      if (id === 'later') {
         this.inQuest = false;
-        this.view.setCard(null);
-        ev.emit('quest:turnin', { id: questId, npc: c.npc });
-        if (told.length) this.view.say(told, () => this.menu());
-        else this.menu();
+        this.menu();
+        return;
+      }
+      this.ctx.events.emit('quest:turnin', { id: tp.quest, npc: c.npc });
+      const thanks = tp.lines.length ? tp.lines.map((line, i) => this.questLine(line, i)) :
+        [{ id: 'npc.thanks', speaker: speakerMeta(c.npc, this.ctx.content), text: t('npc.thanks') }];
+      const history = tp.history?.[0];
+      if (history) {
+        const fact = history.fact ? this.ctx.content.facts.get(history.fact) : undefined;
+        thanks.push(this.questLine(history, 100, { history: true, note: fact ? t('npc.codex', { title: fact.title_de }) : undefined }));
+      }
+      this.view.say(thanks, () => {
+        this.inQuest = false;
+        this.menu();
       });
     });
-    return true;
   }
 
   ask(topic: string): boolean {
@@ -568,7 +634,7 @@ class NpcRuntime {
     this.clock += dt;
     for (const id of this.follow) this.followStep(id, dt);
     let best: string | null = null;
-    let bestD = TALK_R;
+    let bestD = QUEST_TALK_R;
     for (const [id, f] of this.figs) {
       // placed in a room before the interiors could answer: move to the room once they can
       if (f.p.room && f.p.y === undefined) {
@@ -579,7 +645,7 @@ class NpcRuntime {
           f.p.y = a.y;
         }
       }
-      if (!this.visible(f)) {
+      if (!this.visible(f) || (f.p.watch && !this.drawn(f))) {
         f.nearT = 0;
         continue;
       }
@@ -589,7 +655,18 @@ class NpcRuntime {
       // `npc.hush` = id: this ghost does not take E (the Festsaal: the handle in Hanne's hand is the choice)
       const d = dy > 2.4 || ctx.state.state.flags['npc.hush'] === id ? Infinity : Math.hypot(p.x - body.x, p.z - body.z);
       // nothing to say (the guide at the later tour stops, TASK-076): no prompt, E stays free
-      if (d < bestD && this.canTalk(id, f.p.chapter ?? '')) {
+      const openingNpc = f.p.chapter === 'k1' && (id === 'liese' || id === 'hofgaertner');
+      const topics = this.questTopics.get(id);
+      const room = f.p.room || (ctx.world.spaceAt?.(body.x, body.z, body.floor) ?? -1) >= 0;
+      const questNpc = !!topics?.length || !!this.marks.get(id);
+      const extended = openingNpc || (room && questNpc);
+      const ready = topics?.some((topic) => topic.kind === 'turnin') === true;
+      const inRange = d < TALK_R || (extended && d < QUEST_TALK_R && (ready || !ctx.chronikTapAvailable?.()));
+      const collider = ctx.world.collider;
+      const needsSight = (room && questNpc) || d >= TALK_R;
+      if (d < bestD && inRange && this.canTalk(id, f.p.chapter ?? '') && (!needsSight || !collider || lineFree(
+        p.x, p.z, body.x, body.z, (x, z) => collider.hits(x, z, 0.08, p.y), 0.2,
+      ))) {
         bestD = d;
         best = id;
       }
@@ -616,9 +693,11 @@ class NpcRuntime {
       // E belongs to the nearest ghost: (re)claim the prompt when it changes or another owner took it
       // the name in the dative: „Mit dem Hofgärtner sprechen“, not „Mit Der Hofgärtner“ (TASK-078)
       const who = speakerDative(best!, ctx.content);
-      if (this.prompt !== best || ctx.ui.hud.el.querySelector('.kq-prompt')?.textContent?.indexOf(who) === -1) {
-        ctx.ui.hud.prompt('E', t('npc.prompt', { name: who }), 'npc');
+      const key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
+      if (this.prompt !== best || this.promptKey !== key || ctx.ui.hud.promptOwner?.() !== 'npc') {
+        ctx.ui.hud.prompt(key, t('npc.prompt', { name: who }), 'npc');
         this.prompt = best;
+        this.promptKey = key;
       }
       if (ctx.input.wasPressed('listen')) this.open(best!);
     } else if (this.prompt) {
@@ -691,7 +770,7 @@ class NpcRuntime {
     const face = ctx.player.thirdPerson ? _face.set(p.x, p.y + ctx.player.eyeHeight, p.z) : cam.position;
     // people contract v0.1: a bound person turns to the player, looks at the eyes and talks while the
     // conversation is open, then goes back to idle (locomotion by itself when it walks on)
-    const talker = (this.talking && this.person(this.talking.npc)) || null;
+    const talker = (this.talking && (tf?.p.watch ? tf.watchPerson : this.person(this.talking.npc))) || null;
     const cue = talkCues(this.talker, talker);
     if (cue.end) {
       cue.end.play('idle');
@@ -707,8 +786,16 @@ class NpcRuntime {
     this.glyphs.set('liese', lieseCaught ? 'caught' : this.marks.get('liese') ?? null);
     for (const [id, f] of this.figs) {
       // bound to a person: the figure fades away at its placement (and comes back when unbound)
-      const vis = this.visible(f) && !this.person(id);
+      const person = this.person(id);
+      if (f.p.watch) {
+        // A pending live person does not replace the drawable placement. Switch together at frame time.
+        if (person?.root.visible) f.watchPerson = person;
+        else if (!person || !f.watchPerson?.root.visible) delete f.watchPerson;
+        if (!f.watchPerson && this.visible(f)) f.fig.alpha = 1;
+      }
+      const vis = this.visible(f) && !(f.p.watch ? f.watchPerson : person);
       f.fig.target = vis ? 1 : 0;
+      if (f.p.watch && !vis) f.fig.alpha = 0;
       const o = f.fig.object;
       const fx = f.p.x + (f.off?.x ?? 0);
       const fz = f.p.z + (f.off?.z ?? 0);
@@ -750,7 +837,7 @@ class NpcRuntime {
       cam,
       [...this.figs.entries()].map(([id, f]) => {
         const b = this.spot(id, f);
-        return { npc: id, x: b.x, y: b.floor, z: b.z, visible: this.visible(f) && (b.bound || f.fig.alpha > 0.2) && this.talking?.npc !== id };
+        return { npc: id, x: b.x, y: b.floor, z: b.z, visible: this.visible(f) && (f.p.watch ? this.drawn(f) : b.bound || f.fig.alpha > 0.2) && this.talking?.npc !== id };
       }),
       p,
       reduced,
@@ -818,6 +905,7 @@ class NpcRuntime {
     const i = this.ctx.quality.listeners.indexOf(this.onQuality);
     if (i >= 0) this.ctx.quality.listeners.splice(i, 1);
     this.view.close();
+    delete this.ctx.npcWatcherBody;
     this.glyphs.dispose();
     for (const f of this.figs.values()) f.fig.dispose();
     this.figs.clear();

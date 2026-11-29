@@ -11,7 +11,7 @@ import { ELITES, ENEMIES, enemyDef } from '../../rpg/enemies';
 import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState } from '../../rpg/types';
-import { callOf, eliteIndex, escortHost, escortsOf, hazardOf, packWorthy, waveOf } from './packs';
+import { callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, waveOf } from './packs';
 import { BOSS_TURN, type BossView, bossCooldown, bossHitMul, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
@@ -823,7 +823,9 @@ export class CombatSim {
         } else continue;
       }
       if (d > AI.materialise && !live.length) continue;
-      let need = remaining(g) - live.length;
+      const opening = openingPackSize(g.group, g.count);
+      const available = g.killed < opening ? opening - g.killed : remaining(g);
+      let need = available - live.length;
       while (need > 0 && this.live().length < AI.maxActive) {
         this.makeMember(g);
         need--;

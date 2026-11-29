@@ -41,7 +41,7 @@ one behind, because the tour used to be a prologue. Renaming them would touch ev
 | `tour` | `00-tour.story.json` | Die Führung / Kapitel 1 · heute, ein Novembernachmittag |
 | `k1` | `01-kapitel-1.story.json` | Der Hof / Kapitel 2 · Sommer 1789 |
 | `k2` | `02-kapitel-2.story.json` | Die Flucht / Kapitel 3 · Nacht vom 9. auf den 10. Februar 1793 |
-| `k3` | `03-kapitel-3.story.json` | Die Nacht / Kapitel 4 · Sonntag, 28. Juli 1793 |
+| `k3` | `03-kapitel-3.story.json` | Der Nachmittag / Kapitel 4 · Sonntag, 28. Juli 1793 |
 | `k4` | `04-kapitel-4.story.json` | Der Steinbruch / Kapitel 5 · 1796 → 1840 → heute |
 | `enden` | `05-enden.story.json` | Was das Feuer nicht fraß / heute · Morgengrauen |
 
@@ -109,6 +109,12 @@ meter while it runs brings you to the present *there* (the resumed beat's `wake`
 running beat's, else the chapter `checkpoint`), and `text` replaces the default "Du wachst an der Quelle auf". Chapters 1 and 2 wake you at the anchor of the part you were in (Ehrenhof, Tschifflik
 terrace, Parkzaun) so Q takes you straight back.
 
+**Objective directions.** The authored position is the destination. The marker, beam, compass and
+stall hint lead through walkable corners and interior doors on the way there. Give room objectives
+their catalogue room id when storeys overlap. Place the destination on the player's side of
+a barrier for prompts such as a door-spy echo or a clue read from outside an enclosure. Use landmarks
+for directions that the player can follow from different approaches.
+
 **Beat scope.** Delayed actions belong to the beat that ran them (`exit` actions to the next beat;
 chapter reactions to none). When a new beat begins, the old beat's delayed presentation
 (`say/toast/sound/card/prompt/echo/choice`) is dropped and its delayed state changes run at once;
@@ -136,6 +142,20 @@ completed choice and its original charm payout. The choice beat releases Hanne f
 turn-in when it exits. The garden, gate and kennel beats reassert the same jaguar spawn in July
 1793, even when continued from the present. Leaving Chapter 3 for replay elsewhere removes the
 jaguar with `keepProgress: true`.
+
+**Campaign recovery.** The tour's Felsenpfad and Weiher teleports use a saved arrival flag.
+Continue completes the transfer if necessary and keeps a pose already reached. The dam beat can
+play Landremont's memory again at the Orangerie-Parterre until discovered, even after the departure
+echo was interrupted. Holding the interaction control still works if the automatic echo was blocked.
+Loading a slot discards the outgoing echo and its pending interaction. After a shift, the Festsaal
+choice instructions resume on returning to the room.
+
+In July 1793 the kennel pack appears only before the gate is opened. Continue credits the opening
+from the saved gate if the release arrived too late to be counted. While players are in the present,
+the story points to the current return anchor. The Westblick rewind returns a saved 1789 view to
+1796 at the saved location. The scripted rewind controls era shifts until it returns to 1796.
+A defeat at the Baumagazin resumes at that beat. The Zwinger waypoint remains available in the
+present after the drive.
 
 ## Conditions
 

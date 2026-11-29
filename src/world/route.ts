@@ -19,6 +19,10 @@ export interface RouteOptions {
   maxExpand?: number;
   /** Collision probe at the exact start and on its first search edge (defaults to `blocked`). */
   startBlocked?: (x: number, z: number) => boolean;
+  /** Maximum spacing between samples when testing a straight edge. */
+  sampleStep?: number;
+  /** Additional directed clearance along an edge, such as an uphill grade limit. */
+  edgeFree?: (ax: number, az: number, bx: number, bz: number) => boolean;
   /**
    * Cost factor of the ground at x/z (1 = plain ground; below 1 = preferred, e.g. 0.5 on an OSM
    * path, so the route follows the real Waldweg). Must be ≥ `minCost`. Without it every free cell
@@ -62,9 +66,11 @@ export function findRoute(sx: number, sz: number, gx: number, gz: number, blocke
   const startBlocked = opts.startBlocked ?? blocked;
   if (startBlocked(sx, sz)) return { points: [[sx, sz]], complete: false, straight: false, expanded: 0 };
   const goalFree = !blocked(gx, gz);
+  const edge = (ax: number, az: number, bx: number, bz: number, probe = blocked): boolean =>
+    lineFree(ax, az, bx, bz, probe, opts.sampleStep ?? ROUTE_SAMPLE_STEP) && (opts.edgeFree?.(ax, az, bx, bz) ?? true);
   // Take a free straight line as is, even with ground costs. Search and path preference apply
   // when there is an obstacle to go around, such as the Weiher.
-  if (goalFree && lineFree(sx, sz, gx, gz, blocked, ROUTE_SAMPLE_STEP)) {
+  if (goalFree && edge(sx, sz, gx, gz)) {
     return { points: [[sx, sz], [gx, gz]], complete: true, straight: true, expanded: 0 };
   }
   const cell = opts.cell ?? 2;
@@ -221,7 +227,7 @@ export function findRoute(sx: number, sz: number, gx: number, gz: number, blocke
     const curX = cx(cur);
     const curZ = cz(cur);
     const edgeBlocked = cur === start ? startBlocked : blocked;
-    if (offGridGoal && hc <= Math.SQRT2 * cell && lineFree(curX, curZ, gx, gz, edgeBlocked, ROUTE_SAMPLE_STEP)) {
+    if (offGridGoal && hc <= Math.SQRT2 * cell && edge(curX, curZ, gx, gz, edgeBlocked)) {
       const total = g[cur]! + (costAt ? segmentCost(curX, curZ, gx, gz, costAt) : hc);
       if (total < goalCost) {
         goalCost = total;
@@ -240,7 +246,7 @@ export function findRoute(sx: number, sz: number, gx: number, gz: number, blocke
       // no corner cutting
       if (di && dj && (!isFree(cj * W + ni) || !isFree(nj * W + ci))) continue;
       const ng = g[cur]! + c * cell * (cc ? (cellCost(cur) + cellCost(n)) * 0.5 : 1);
-      if (ng < g[n]! && lineFree(curX, curZ, cx(n), cz(n), edgeBlocked, ROUTE_SAMPLE_STEP)) {
+      if (ng < g[n]! && edge(curX, curZ, cx(n), cz(n), edgeBlocked)) {
         g[n] = ng;
         from[n] = cur;
         push(ng + h(n) * hScale, n);
@@ -256,7 +262,7 @@ export function findRoute(sx: number, sz: number, gx: number, gz: number, blocke
   cells.reverse();
   const raw: [number, number][] = cells.map((i) => [cx(i), cz(i)]);
   if (goalConnector >= 0) raw.push([gx, gz]);
-  const points = simplify(raw, blocked, costAt);
+  const points = simplify(raw, edge, costAt);
   const [lastX, lastZ] = points[points.length - 1]!;
   return { points, complete: goalFree && lastX === gx && lastZ === gz, straight: false, expanded };
 }
@@ -278,12 +284,12 @@ function segmentCost(ax: number, az: number, bx: number, bz: number, cost: (x: n
  * must also be no dearer than the stretch it replaces, so a route along a path is not pulled
  * straight across the forest beside it. Adjacent legs already passed clearance checks in A*.
  */
-function simplify(pts: [number, number][], blocked: (x: number, z: number) => boolean, cost?: (x: number, z: number) => number): [number, number][] {
+function simplify(pts: [number, number][], edge: NonNullable<RouteOptions['edgeFree']>, cost?: (x: number, z: number) => number): [number, number][] {
   if (pts.length <= 2) return pts;
   // cost along the raw polyline up to each point
   const acc = [0];
   if (cost) for (let k = 1; k < pts.length; k++) acc.push(acc[k - 1]! + segmentCost(pts[k - 1]![0], pts[k - 1]![1], pts[k]![0], pts[k]![1], cost));
-  const free = (i: number, j: number): boolean => lineFree(pts[i]![0], pts[i]![1], pts[j]![0], pts[j]![1], blocked, ROUTE_SAMPLE_STEP);
+  const free = (i: number, j: number): boolean => edge(pts[i]![0], pts[i]![1], pts[j]![0], pts[j]![1]);
   const shortcut = (i: number, j: number): boolean => free(i, j)
     && (!cost || segmentCost(pts[i]![0], pts[i]![1], pts[j]![0], pts[j]![1], cost) <= (acc[j]! - acc[i]!) * 1.02 + 0.5);
   const out: [number, number][] = [pts[0]!];

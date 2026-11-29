@@ -64,9 +64,9 @@ describe('objectiveTarget', () => {
     expect(objectiveTarget(Q, obj({ type: 'kill', where: { x: 1, z: 1 }, noMarker: true } as never), deps())).toBeNull();
   });
 
-  it('a target in another era or in a room is not shown', () => {
+  it('a room target routes in its own era', () => {
     expect(targetVisible({ x: 0, z: 0, r: 4, era: '1789', kind: 'zone' }, 'today')).toBe(false);
-    expect(targetVisible({ x: 0, z: 0, r: 4, room: 'saal', kind: 'zone' }, 'today')).toBe(false);
+    expect(targetVisible({ x: 0, z: 0, r: 4, room: 'saal', era: '1789', kind: 'zone' }, '1789')).toBe(true);
     expect(targetVisible({ x: 0, z: 0, r: 4, kind: 'zone' }, 'today')).toBe(true);
   });
 
@@ -76,7 +76,7 @@ describe('objectiveTarget', () => {
     expect(targetVisible(t, 'today')).toBe(true);
     expect(targetVisible(t, '1793-07')).toBe(true);
     const h = hintFor(o, { target: t, player: { x: 1200, z: -800 }, otherEra: '1793-07' });
-    expect(h).toMatch(/^Zur Markierung gehen \(.*Norden.*\), dort Q halten/);
+    expect(h).toMatch(/^Zur Markierung gehen \(.*Norden.*\), dort Q drücken/);
     // other kinds still hide in another era
     expect(targetVisible(objectiveTarget(Q, obj({ type: 'kill', where: { x: 1, z: 1, era: '1789' } } as never), deps()), 'today')).toBe(false);
   });
@@ -98,8 +98,28 @@ describe('hint text', () => {
     expect(h).toContain('Taste 2');
     expect(h).toContain('Norden');
     expect(hintFor(obj({ type: 'kill' }), { target: t, player: { x: 0, z: 0 }, needsBann: true })).toContain('Bannlicht');
-    expect(hintFor(obj({ type: 'kill' }), { target: t, player: { x: 0, z: 0 }, otherEra: '1789' })).toContain('Q halten');
+    expect(hintFor(obj({ type: 'kill' }), { target: t, player: { x: 0, z: 0 }, otherEra: '1789' })).toContain('Q drücken');
   });
+});
+
+it('names touch controls in stalled quest help, including authored action tips', () => {
+  const h = { target: null, player: { x: 0, z: 0 }, touch: true };
+  expect(hintFor(obj({ type: 'kill' }), { ...h, otherEra: 'today' })).toContain('„Epoche“ halten');
+  expect(hintFor(obj({ type: 'kill' }), { ...h, otherEra: '1789', currentEra: 'today' })).toContain('„Epoche“ antippen');
+  expect(hintFor(obj({ type: 'kill' }), { ...h, otherEra: '1789', currentEra: '1796' }))
+    .toBe('Zuerst „Epoche“ halten, um zur Quelle im Heute zurückzukehren. Zum Ankerpunkt gehen, dort „Epoche“ antippen, um in den Sommer 1789 zu wechseln.');
+  expect(hintFor(obj({ type: 'kill' }), { ...h, needsBann: true })).toBe('Erst „Bannlicht“ antippen, dann mit „Hieb“ zuschlagen.');
+  expect(hintFor(obj({ type: 'collect' }), h)).toContain('„Aktion“ antippen');
+  expect(hintFor(obj({ type: 'talk' }), h)).toContain('„Aktion“ antippen');
+  expect(hintFor(obj({ type: 'examine' }), { ...h, scan: 2 })).toContain('Unter „Erkunden“');
+  expect(hintFor(obj({ type: 'examine' }), { ...h, scan: 1 })).toContain('„Schummerung“ wählen');
+  expect(hintFor(obj({ type: 'echo' }), { ...h, scan: 3 })).toContain('„Aktion“ zum Lauschen gedrückt halten');
+  expect(hintFor(obj({ type: 'echo' }), { ...h, touch: false })).toContain('E zum Lauschen gedrückt halten');
+  expect(hintFor(obj({ type: 'event', event: 'era:change' }), h)).toContain('„Epoche“');
+  expect(hintFor(obj({ type: 'calm' }), h)).toContain('„Ausweichen“ antippen');
+  expect(hintFor(obj({ type: 'photo' }), h)).toContain('„Fotomodus“ öffnen');
+  expect(hintFor({ ...obj({ type: 'collect' }), hint_de: 'Hinter die Leine, dort E.' }, h))
+    .toBe('Hinter die Leine, dort „Aktion“ antippen.');
 });
 
 describe('StallWatch', () => {

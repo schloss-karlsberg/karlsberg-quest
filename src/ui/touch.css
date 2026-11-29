@@ -244,14 +244,14 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
   text-overflow: ellipsis;
   pointer-events: none;
 }
-/* the pill is the only prompt on touch (the HUD pill steps aside): a long one wraps to two lines
-   instead of being cut */
+/* The action pill can hold three short lines of German at its existing touch height. */
 .kq-t-btn.interact.lit .kq-t-label {
   white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-height: 1.1;
+  -webkit-line-clamp: 3;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
   text-align: left;
 }
 
@@ -431,8 +431,13 @@ html[data-kq-touch] .kq-crosshair {
   html[data-kq-touch] {
     /* Safe right edge of the notice band, including the fully expanded Aktion pill. */
     --kq-phone-notice-right: calc(282px + var(--kq-safe-r));
-    --kq-phone-dialogue-cap: clamp(84px, calc(var(--kq-bl-top, 100vh) - 14px - var(--kq-safe-t)), 36vh);
+    --kq-phone-dialogue-cap: clamp(0px, calc(var(--kq-bl-top, 100vh) - 14px - var(--kq-safe-t)), 36vh);
     --kq-phone-notice-top: calc(12px + var(--kq-safe-t) + var(--kq-phone-dialogue-cap));
+    --kq-phone-dialogue-width: min(410px, 46vw);
+    /* Leave 4 px above the 52 px Aktion pill, which sits 184 px up the scaled arc. */
+    --kq-t-skills-top: min(calc(64px + var(--kq-safe-t)),
+      calc(100dvh - var(--kq-safe-b) - 18px - 236px * var(--kq-t-arc-scale) - 48px));
+    --kq-t-top-inset: clamp(var(--kq-safe-t), calc(var(--kq-t-skills-top) - 48px), calc(10px + var(--kq-safe-t)));
   }
   /* every tap target stays >= 44 CSS px after the arc's scale (M-12, M-16) */
   .kq-touch {
@@ -444,7 +449,8 @@ html[data-kq-touch] .kq-crosshair {
     transform-origin: right bottom;
   }
   .kq-t-btn.balm,
-  .kq-t-btn.lock {
+  .kq-t-btn.lock,
+  .kq-t-btn.throw {
     width: 50px;
     height: 50px;
   }
@@ -455,7 +461,7 @@ html[data-kq-touch] .kq-crosshair {
      band and the survey menu make room for both (below). Every slot sits clear of the centre of the
      screen, the subtitles and the HUD prompt pill. */
   .kq-t-survey {
-    top: calc(10px + var(--kq-safe-t));
+    top: var(--kq-t-top-inset);
     right: calc(112px + var(--kq-safe-r));
   }
   /* the menu opens below the top row, over the skill row and the top of the arc (both step back
@@ -468,7 +474,7 @@ html[data-kq-touch] .kq-crosshair {
     visibility: hidden;
   }
   .kq-t-skills {
-    top: calc(64px + var(--kq-safe-t));
+    top: var(--kq-t-skills-top);
     right: calc(12px + var(--kq-safe-r));
     bottom: auto;
     gap: 6px;
@@ -478,6 +484,7 @@ html[data-kq-touch] .kq-crosshair {
     height: 44px;
   }
   .kq-t-top {
+    top: var(--kq-t-top-inset);
     gap: 6px;
   }
   .kq-t-top .kq-t-btn {
@@ -486,6 +493,12 @@ html[data-kq-touch] .kq-crosshair {
   }
   html[data-kq-touch] .kq-hud {
     zoom: var(--kq-t-hud-zoom);
+  }
+  /* Use the empty lantern space for vitals on the shortest screens. */
+  @media (max-height: 390px) {
+    html[data-kq-touch] .kq-hud:has(.kq-oil.kq-hidden) .kq-dock-vitals {
+      bottom: 58px;
+    }
   }
   /* Reserve the vitals on the left and Balsam and Ausweichen on the right.
      Convert the physical offsets to the HUD's zoomed coordinates. */
@@ -677,8 +690,9 @@ html[data-kq-touch] .kqp-q-key {
   }
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-body {
     min-width: 0;
-    /* ends above the bottom-left zone (vitals: „Lebenskraft“), whose top edge the HUD publishes
-       as --kq-bl-top; never more than 36vh, never less than 84 px (then it scrolls inside) */
+    /* Let speech scroll first, keeping the goal and advance button in view where space permits. */
+    display: flex;
+    flex-direction: column;
     max-height: var(--kq-phone-dialogue-cap);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -696,29 +710,29 @@ html[data-kq-touch] .kqp-q-key {
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-text {
     font-size: clamp(14px, calc(var(--sub-size) * 0.7), 22px);
     line-height: 1.32;
+    min-height: 1.32em;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
   }
-  /* the „weiter“ hint (and a source) stays in view: a footer stuck to the card's lower edge while
-     a long line scrolls under it (the body's 5 px bottom padding is pulled in) */
+  html[data-kq-touch] body .kqs-dlg :is(.kqs-dlg-head, .kqs-dlg-foot) {
+    flex: none;
+  }
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-foot {
-    position: sticky;
-    bottom: -5px;
-    margin: 1px 0 -5px;
-    padding: 2px 0 5px;
+    align-items: center;
+    gap: 6px;
+    margin: 1px 0 0;
     font-size: 12px;
-    background: var(--paper);
-    box-shadow: 0 -5px 5px -3px var(--paper);
   }
-  /* TASK-085: the card covers the tracker, so the current goal rides along as one line in the
+  /* TASK-085: the card covers the tracker, so the current goal rides along in the
      footer, left of „Tippen: weiter“ (the story fills it from the objective or the tracker) */
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal:not(:empty) {
-    /* one line, on the row of „Tippen: weiter“: a second line took the room of the spoken text
-       in the capped card and hid its end (TASK-085) */
+    /* Keep the full retreat instruction beside „Tippen: weiter“, even when it wraps. */
     display: block;
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
     font-family: var(--serif);
     font-style: normal;
     font-size: 12px;
@@ -745,6 +759,20 @@ html[data-kq-touch] .kqp-q-key {
   /* the tracker under the card steps back while a line is up (it would show through the edges) */
   html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kqq-tracker {
     opacity: 0;
+  }
+}
+
+/* Narrower phones need the whole band, including the minimap's slot when it is hidden. */
+@media (orientation: landscape) and (600px < width <= 950px) and (max-height: 430px) {
+  html[data-kq-touch] body .kq-root .kqs-dlg {
+    max-width: var(--kq-phone-dialogue-width);
+  }
+  /* Put the compass between the paper and the top-row buttons while a line is up. */
+  html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-compass {
+    left: calc((16px + var(--kq-safe-l) + var(--kq-phone-dialogue-width)) / var(--kq-t-hud-zoom) - var(--kq-safe-l));
+    right: calc((164px + var(--kq-safe-r)) / var(--kq-t-hud-zoom) - var(--kq-safe-r));
+    width: auto;
+    transform: none;
   }
 }
 
@@ -775,11 +803,29 @@ html[data-kq-touch] .kqp-q-key {
   html[data-kq-touch] .kqs-card .kqs-card-note {
     font-size: 15px;
   }
-  /* the HUD is zoomed 0.78 on phones: 196 px land at about 153 px, under the dialogue band (6 + 36vh) */
-  html[data-kq-touch] .kq-hud .kqq-banner {
-    top: 196px;
+  /* Put the banner just above the caption box in normal flow, including while it fades out. */
+  html[data-kq-touch]:not([data-kq-photo]) .kq-hud .kq-caption-stack:has(.kqq-banner) {
+    display: grid;
+    position: absolute;
     left: 44%;
-    max-width: 62vw;
+    bottom: 96px;
+    width: min(380px, 60%);
+    gap: 6px;
+    transform: translateX(-50%);
+  }
+  html[data-kq-touch] .kq-caption-stack:has(.kqq-banner) :is(.kqq-layer, .kqq-banner),
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root .kq-caption-stack:has(.kqq-banner) .kq-subtitles {
+    position: static;
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
+  html[data-kq-touch] .kq-caption-stack .kqq-banner {
+    padding-inline: 12px;
+    animation-name: kqq-touch-banner-in;
+  }
+  @keyframes kqq-touch-banner-in {
+    from { opacity: 0; }
   }
   /* the travel banner („Vermessungspunkt eingemessen“, src/systems/travel) sat at 64 px, on the
      top row; mid-screen it covered the vitals and the Aktion pill. It takes the dialogue card's
@@ -988,6 +1034,11 @@ html[data-kq-touch] .kqs-bussole {
     width: 60px;
     height: 60px;
     bottom: calc(6px + var(--kq-safe-b));
+  }
+}
+@media (max-height: 390px) {
+  html[data-kq-touch] .kq-root:has(.kq-oil.kq-hidden) .kqs-bussole {
+    left: calc(174px + var(--kq-safe-l));
   }
 }
 
@@ -1272,10 +1323,9 @@ html[data-kq-touch][data-kq-photo] .kq-t-arc .kq-t-btn:not(.attack) {
   display: none;
 }
 
-/* Keep the centre clear on wider phones. Narrow phones need the full dialogue band, which
-   already grows toward the touch controls when the minimap is hidden. */
-@media (orientation: landscape) and (600px < width <= 950px) and (max-height: 430px) {
-  html[data-kq-touch] body .kq-root .kqs-dlg {
-    max-width: min(410px, 46vw);
-  }
+/* Keep the dialogue advance affordance full size even in compact dialogue. */
+html[data-kq-touch] .kqs-dlg .kqs-skip {
+  min-width: 44px;
+  min-height: 44px;
+  align-self: center;
 }

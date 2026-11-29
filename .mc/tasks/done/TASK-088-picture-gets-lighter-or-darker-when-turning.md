@@ -4,7 +4,7 @@ aliases:
 - TASK-088
 title: 'The picture gets lighter or darker when the view turns'
 slug: picture-gets-lighter-or-darker-when-turning
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -124,3 +124,7 @@ Niedrig; on Mittel a rebuild of the tree lists leaves the frame as it was: 0.03 
 the old behaviour as the control, SwiftShader). Tool: `e2e/gpu/turn-luma.gpu.ts`
 (`docs/PERFORMANCE.md` §2). Docs: `docs/ARCHITECTURE.md` (forest culling, model trees),
 `docs/PERFORMANCE.md` §3.10.
+
+## Outcome
+
+PR #144 fixed turn-dependent brightness and added unit and GPU probes for the identified causes.

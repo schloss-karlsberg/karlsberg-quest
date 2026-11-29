@@ -152,7 +152,7 @@
         {
           "id": "wechsel",
           "type": "reach",
-          "text_de": "Hinauf zum Ehrenhof, zu Fuß",
+          "text_de": "Zu Fuß zum Ehrenhofgitter, westlich um die Schlossmauern",
           "where": {
             "x": 1200,
             "z": -1116,
@@ -191,12 +191,6 @@
         {
           "speaker": "laub",
           "text": "Ein Rock, der nicht leuchtet. Unten an der Bleiche hängt einer. Fragen oder nehmen, das überlasse ich Ihnen. Ich bin nur eine Stimme."
-        }
-      ],
-      "turnin_lines": [
-        {
-          "speaker": "laub",
-          "text": "Dunkelblau. Die rote Jacke ist darunter, aber das weiß nur ich."
         }
       ],
       "history": [
@@ -253,7 +247,12 @@
               "count": 3,
               "radius": 3,
               "leash": 22,
-              "escorts": [],
+              "escorts": [
+                {
+                  "kind": "foliant",
+                  "n": 1
+                }
+              ],
               "wave": []
             }
           ]
@@ -506,12 +505,7 @@
                   "n": 1
                 }
               ],
-              "wave": [
-                {
-                  "kind": "mahnbrief",
-                  "n": 2
-                }
-              ]
+              "wave": []
             }
           ]
         }
@@ -975,7 +969,13 @@
           "id": "rund",
           "type": "examine",
           "clue": "clue.k1.amphitheater",
-          "text_de": "Einmal um das Rund: die Häuschen zählen"
+          "text_de": "Am Westrand des Runds: die Häuschen zählen",
+          "where": {
+            "x": 1899,
+            "z": 87,
+            "r": 6,
+            "era": "1789"
+          }
         },
         {
           "id": "baeren",

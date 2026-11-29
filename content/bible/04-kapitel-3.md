@@ -1,4 +1,4 @@
-# Kapitel 3 „Die Nacht“
+# Chapter 4 „Der Nachmittag“
 
 > The chapter outline retains the original case-page and surveyor-era staging. Mentions of the
 > Feldstation, old opening and confirmed sentences are historical. For the playable progression,

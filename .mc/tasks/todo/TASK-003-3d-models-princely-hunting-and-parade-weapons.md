@@ -27,6 +27,11 @@ updated: 2026-11-28
 > **one** weapon, models it in Blender, opens a PR, and adds a line to "Models so far" below.
 > Don't move it to `done` yourself; leave it in `todo` (or put it back there after your PR).
 
+## Current work
+
+- Keep accepting additional CC0 weapon models against the existing per-model checklist.
+- Gates installs the WebP encoder so the oversized-texture regression can exercise the real packer on Linux.
+
 ## Description
 
 Duke Karl II. August of Pfalz-Zweibrücken, who built the Karlsberg, was notorious for his
@@ -174,4 +179,3 @@ The script writes the `.blend` (textures packed) and a raw GLB with WebP texture
   Prunkwaffe (parade weapon).
 - See also TASK-004 (surviving Karlsberg treasures) for the non-weapon pieces.
 - Museum named, not linked: the URL of the museum's online collection was not checked.
-- Follow-up: add `cwebp` to GitHub Actions Gates to run the WebP resize regression, which is currently skipped there.

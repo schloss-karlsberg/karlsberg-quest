@@ -1,5 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 import { ciScale, desktopViewport, isCI } from './helpers/ci';
+import { waitForCluePage } from './helpers/cards';
 import { waitForHooks } from './helpers/pause';
 import { SCREENS, throughParty, trackErrors } from './helpers/common';
 import { boot as bootK1, ensureHelpers, flush, story, upd, walk } from './helpers/k1';
@@ -186,10 +187,13 @@ test('chapter 1: the guard calls out a runner; caught in Teil B → awake at the
     w.__said = [];
     window.kq!.ctx.events.on('dialogue:say', (p) => w.__said.push(`${p.id}|${p.text}`));
   });
-  // sprint across the court
+  const guardLines = () => page.evaluate(() => (window as unknown as { __said: string[] }).__said
+    .filter((line) => line.startsWith('wache.k1.rennen|')));
+  // Sprint across the court and hear the once-per-playthrough warning.
   await walk(page, [[1196, -1117]], { sprint: true, tol: 2 });
-  expect(await page.evaluate(() => window.kq!.story!.state().sayCount?.['wache.k1.rennen'])).toBe(1);
-  expect(await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).toContain('wache.k1.rennen|Langsam! Hier rennt nur das Geld davon.');
+  expect(await page.evaluate(() => window.kq!.ctx.state.state.flags['k1.wache-rennen'])).toBe(true);
+  const warning = ['wache.k1.rennen|Langsam! Hier rennt nur das Geld davon.'];
+  expect(await guardLines()).toEqual(warning);
   // show it: skip the lines queued before it with Enter, as a player does (waiting out their
   // holds on game time raced a fixed budget: Laub's two lines alone hold ~11 s)
   for (let i = 0; i < 16; i++) {
@@ -216,9 +220,10 @@ test('chapter 1: the guard calls out a runner; caught in Teil B → awake at the
   // (the chapter card counts rendered frames; the walk ran on fixed updates)
   await page.evaluate(() => document.querySelectorAll('.kqs-card').forEach((el) => el.remove()));
   await shot(page, 'k1-wache-rennen');
-  // walking back: no second call (walking is fine; and the cooldown)
-  await walk(page, [[1236, -1117]], { tol: 2 });
-  expect(await page.evaluate(() => window.kq!.story!.state().sayCount?.['wache.k1.rennen'])).toBe(1);
+  // A sprint back after the old cooldown still gives no second warning.
+  await page.evaluate(() => window.kq!.step(31 * 60));
+  await walk(page, [[1236, -1117]], { sprint: true, tol: 2 });
+  expect(await guardLines()).toEqual(warning);
 
   // Teil B, the chase: caught → the present, at the terrace
   await page.evaluate(() => {
@@ -263,7 +268,7 @@ test('the printout card sketches the palace site', async ({ page }) => {
     k.step(4);
   });
   const card = page.getByTestId('chronik-card');
-  await expect(card).toHaveAttribute('data-clue', 'ct.clue.lageplan');
+  await waitForCluePage(page, 'ct.clue.lageplan');
   // the sketch is centred on the palace site (Corps de logis), away from the printout’s find spot
   // (round 3: the caption names the place, never raw coordinates)
   await expect(card.locator('figcaption')).toContainText('der Ort, um den es geht');

@@ -83,6 +83,7 @@ interface Beacon {
   x: number;
   z: number;
   r: number;
+  y?: number;
   lead: boolean;
   alpha: number;
   want: number;
@@ -94,6 +95,7 @@ export interface BeaconSpec {
   x: number;
   z: number;
   r: number;
+  y?: number;
   era: Era;
   /** The tracked goal: gold, taller, brighter. */
   lead?: boolean;
@@ -124,6 +126,7 @@ export class Beacons {
       b.x = s.x;
       b.z = s.z;
       b.r = s.r;
+      b.y = s.y;
       b.lead = !!s.lead;
       // HDR: the post pass tone-maps; the lead beam is bright enough to bloom softly at its core
       const c = new Color(s.lead ? LEAD : (TINT[s.era] ?? LEAD)).convertSRGBToLinear().multiplyScalar(s.lead ? 1.6 : 1.1);
@@ -173,7 +176,7 @@ export class Beacons {
         this.list.delete(id);
         continue;
       }
-      const y = this.heightAt(b.x, b.z);
+      const y = b.y ?? this.heightAt(b.x, b.z);
       // the beam widens a little with distance so it never shrinks to a hair line far away
       const cr = Math.max(0.9, Math.min(2.6, b.r * 0.12)) * (1 + Math.min(1.6, d / 160));
       const tall = b.lead ? 90 : 55;

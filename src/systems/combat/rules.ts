@@ -93,7 +93,7 @@ export function keepsWounds(e: { boss: boolean; tier: number; quest?: string; es
  * Irrlicht stays down, it needs the flare to be hit at all), an enemy flared again within `repeat`
  * seconds is held for half as long, and a charge takes 11 s (BASE_STATS.bannRecharge).
  */
-export const BANN = { damageMul: 1.3, flare: 0.45, sealOpen: 4, repeat: 8, repeatMul: 0.5 } as const;
+export const BANN = { damageMul: 1.3, flare: 0.45, sealOpen: 5.5, repeat: 8, repeatMul: 0.5 } as const;
 
 // ---- combat variety pass (2026-11-17): guard, veil, mirror, caller, waves, hazards -------------
 

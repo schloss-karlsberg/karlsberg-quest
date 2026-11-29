@@ -7,6 +7,7 @@ import { throughTour } from './helpers/tour';
 import { story } from './helpers/prolog';
 import { openPause, waitForHooks } from './helpers/pause';
 import { SCREENS } from './helpers/common';
+import { expectChapterCard, watchChapterCards } from './helpers/cards';
 
 /**
  * Story feature: new-game flow, dialogue presenter, home at the Quelle (day/night), Pause chapters,
@@ -77,6 +78,7 @@ test('story: new game flow (warning → name → tour map) starts the tour', asy
   const tourStart = map.getByTestId('start-tour');
   await expect(tourStart).toBeVisible();
   await page.screenshot({ path: `${SCREENS}/story-tour-map.png` });
+  await watchChapterCards(page);
   await tourStart.click();
   await expect(page.getByTestId('title')).toBeHidden({ timeout: 30_000 });
   const s = await page.evaluate(() => window.kq!.story!.state());
@@ -87,9 +89,8 @@ test('story: new game flow (warning → name → tour map) starts the tour', asy
   // the tour starts at the Wanderparkplatz (its checkpoint), with its own title card, once
   const p = await page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));
   expect(Math.hypot(p.x - 529, p.z + 777)).toBeLessThan(5);
-  await expect(page.getByTestId('story-card')).toContainText('Die Führung');
+  await expectChapterCard(page, 'Die Führung');
   expect(await page.evaluate(() => window.kq!.state().flags['combat.disabled'])).toBe(true);
-  await page.waitForTimeout(1800);
   await page.screenshot({ path: `${SCREENS}/story-tour-card.png` });
   expect(errors).toEqual([]);
 });

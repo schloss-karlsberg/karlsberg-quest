@@ -143,6 +143,11 @@ export class PlanQuery {
     return false;
   }
 
+  /** Check the same body cylinder as resolve without computing a push-out. */
+  walkHits(x: number, z: number, radius: number, feetY: number): boolean {
+    return this.hits(x, z, radius, feetY + BODY_LOW, feetY + BODY_HIGH);
+  }
+
   /**
    * The walkable space at x/z for someone at about height y (third-person camera, round 10): the
    * room (index) whose floor there is nearest y (within 2 m), −2 inside a building's ring but in no
@@ -169,6 +174,20 @@ export class PlanQuery {
       }
     }
     return found >= 0 ? found : inside ? -2 : -1;
+  }
+
+  /** The carriage passage shares the courtyard's camera space at its open archways. */
+  cameraSpaceAt(x: number, z: number, y: number): number {
+    const space = this.spaceAt(x, z, y);
+    if (this.plan.rooms[space]?.kind === 'passage') return -1;
+    if (space === -2 && this.plan.doors.some((d) => {
+      if (d.b !== -1 || this.plan.rooms[d.a]?.kind !== 'passage' ||
+        this.blockedDoors.has(d.index) || Math.abs(y - d.floor) > 1.2) return false;
+      const dx = x - d.cx, dz = z - d.cz;
+      const depth = dx * d.nx + dz * d.nz;
+      return depth >= -0.15 && depth <= d.depth + 0.15 && Math.abs(dx * d.tx + dz * d.tz) < d.width / 2;
+    })) return -1;
+    return space;
   }
 
   /** Lintel height inside an open door passage on the current storey. */
@@ -219,7 +238,10 @@ export class PlanQuery {
       let h = g.h0;
       if (g.stoop) {
         const t = Math.min(1, Math.max(0, ((x - g.ox) * g.dx + (z - g.oz) * g.dz) / g.k));
-        h += (terrain - g.h0) * t;
+        // Use the same fixed toe height as the drawn steps. Sampling the ground under every
+        // tread lets a dip in the terrain beneath the stairs turn into an invisible steep lip.
+        const toe = this.plan.doors[g.door]?.stoop?.ground ?? terrain;
+        h += (toe - g.h0) * t;
       }
       if (lowest === null || h < lowest) lowest = h;
       if (h <= reachable && (best === null || h > best)) best = h;

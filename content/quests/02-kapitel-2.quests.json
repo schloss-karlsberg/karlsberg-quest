@@ -120,22 +120,22 @@
           "after": [
             "fetzen"
           ],
-          "text_de": "Bonus: drei Streuner auf der Spur zurückschlagen",
+          "text_de": "Bonus: drei Streuner abseits der Spur zurückschlagen",
           "where": {
-            "x": 1347,
-            "z": -817,
+            "x": 1400,
+            "z": -805,
             "r": 26,
             "era": "1793-02"
           },
           "spawn": [
             {
               "kind": "streuner",
-              "x": 1347,
-              "z": -817,
+              "x": 1400,
+              "z": -805,
               "era": "1793-02",
               "count": 3,
-              "radius": 6,
-              "leash": 40,
+              "radius": 4,
+              "leash": 24,
               "group": "k2.spur",
               "escorts": [
                 {
@@ -143,12 +143,7 @@
                   "n": 1
                 }
               ],
-              "wave": [
-                {
-                  "kind": "nebelling",
-                  "n": 2
-                }
-              ]
+              "wave": []
             }
           ]
         }
@@ -208,7 +203,7 @@
         {
           "id": "wachhaus",
           "type": "reach",
-          "text_de": "Die Spur biegt nach Norden ab: zum Wachhaus am Ehrenhof",
+          "text_de": "Westlich um die Schlossmauern zum Wachhaus vor dem Ehrenhofgitter",
           "where": {
             "x": 1182,
             "z": -1122,
@@ -341,13 +336,27 @@
           "id": "tuer",
           "type": "examine",
           "clue": "clue.k2.warnung",
-          "text_de": "Durch den Türspalt des Kabinetts sehen (E halten, A/D: anderer Spalt)"
+          "text_de": "Durch den Türspalt des Kabinetts sehen (E halten, A/D: anderer Spalt)",
+          "where": {
+            "x": 1268.3,
+            "z": -1113.5,
+            "r": 2,
+            "era": "1793-02",
+            "room": "B01.1.eg-schlafzimmer"
+          }
         },
         {
           "id": "abschied",
           "type": "examine",
           "clue": "clue.k2.abschied",
-          "text_de": "Durch den anderen Spalt: der Abschied (E halten)"
+          "text_de": "Durch den anderen Spalt: der Abschied (E halten)",
+          "where": {
+            "x": 1268.3,
+            "z": -1113.5,
+            "r": 2,
+            "era": "1793-02",
+            "room": "B01.1.eg-schlafzimmer"
+          }
         }
       ],
       "rewards": {

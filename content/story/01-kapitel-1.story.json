@@ -129,35 +129,19 @@
       "id": "wache-rennen",
       "when": {
         "all": [
-          {
-            "enter": {
-              "x": 1212,
-              "z": -1116,
-              "r": 36,
-              "era": "1789"
-            }
-          },
-          {
-            "speed": {
-              "gte": 4.8
-            }
-          }
+          { "not": { "flag": "k1.wache-rennen" } },
+          { "enter": { "x": 1212, "z": -1116, "r": 36, "era": "1789" } },
+          { "speed": { "gte": 4.8 } }
         ]
       },
-      "repeat": true,
-      "cooldown": 30,
       "do": [
+        { "do": "flag", "set": { "k1.wache-rennen": true } },
         {
           "do": "say",
           "id": "wache.k1.rennen",
           "speaker": "wache",
           "ms": 4200,
-          "variants": [
-            "Langsam! Hier rennt nur das Geld davon.",
-            "Schon wieder? Dem Geld läuft Er so nicht hinterher. Das ist längst über alle Berge.",
-            "Ich schreib Ihn auf. Gleich hinter die Baurechnung, da ist noch Platz.",
-            "Renn Er nur. Ich steh hier seit sechs Uhr, ich hab Zeit."
-          ]
+          "text": "Langsam! Hier rennt nur das Geld davon."
         }
       ]
     },
@@ -1439,6 +1423,7 @@
               {
                 "flag": "k1.rock.frei"
               },
+              { "not": { "any": [{ "talked": { "npc": "liese", "topic": "rock" } }, { "quest": { "id": "q.k1.kleider", "objective": "bitte" } }] } },
               {
                 "not": {
                   "flag": "disguise.coat"
@@ -1518,6 +1503,7 @@
               {
                 "stance": "stand"
               },
+              { "not": { "flag": "k1.rock.watcher-pending" } },
               {
                 "not": { "flag": "k1.rock.unwatched" }
               },
@@ -1531,10 +1517,10 @@
               },
               {
                 "not": {
-                  "talked": {
-                    "npc": "liese",
-                    "topic": "rock"
-                  }
+                  "any": [
+                    { "talked": { "npc": "liese", "topic": "rock" } },
+                    { "quest": { "id": "q.k1.kleider", "objective": "bitte" } }
+                  ]
                 }
               }
             ]
@@ -1556,6 +1542,8 @@
               "do": "say",
               "id": "liese.k1.sieht",
               "interrupt": true,
+              "phoneDown": true,
+              "until": { "any": [{ "flag": "k1.rock.frei" }, { "quest": { "id": "q.k1.kleider", "objective": "bitte" } }] },
               "speaker": "liese",
               "variants": [
                 "He! Finger von der Wäsche! Die ist für den Hof, nicht für Feuersalamander.",
@@ -1627,21 +1615,41 @@
           ]
         },
         {
+          "id": "k1_0b.zettel",
+          "when": {
+            "all": [
+              { "era": "1789" },
+              { "quest": { "id": "q.k1.kleider", "objective": "bitte" } },
+              { "not": { "quest": { "id": "q.k1.kleider", "objective": "zettel", "gte": 3 } } },
+              { "not": { "flag": "disguise.coat" } }
+            ]
+          },
+          "repeat": true,
+          "do": [
+            { "do": "objective", "id": "k1.rock.zettel", "text": "Für Liese: die Zettel aus der Wäsche jagen", "x": 998, "z": -890 }
+          ]
+        },
+        {
+          "id": "k1_0b.rock-abholen",
+          "when": {
+            "all": [
+              { "era": "1789" },
+              { "quest": { "id": "q.k1.kleider", "objective": "zettel", "gte": 3 } },
+              { "not": { "flag": "disguise.coat" } }
+            ]
+          },
+          "repeat": true,
+          "do": [
+            { "do": "objective", "id": "k1.rock.abholen", "text": "Zurück zu Liese: Kaspars Rock abholen", "x": 1004.85, "z": -870.3 }
+          ]
+        },
+        {
           "id": "k1_0b.rock-geliehen",
           "when": {
             "all": [
-              {
-                "quest": {
-                  "id": "q.k1.kleider",
-                  "objective": "zettel",
-                  "gte": 3
-                }
-              },
-              {
-                "not": {
-                  "flag": "disguise.coat"
-                }
-              }
+              { "enter": { "x": 1004.85, "z": -870.3, "r": 4.5, "era": "1789" } },
+              { "quest": { "id": "q.k1.kleider", "objective": "zettel", "gte": 3 } },
+              { "not": { "flag": "disguise.coat" } }
             ]
           },
           "do": [
@@ -1652,30 +1660,15 @@
                 "flag.k1_kleid": "geliehen"
               }
             },
-            {
-              "do": "cue",
-              "id": "scenery:coat",
-              "data": {
-                "visible": false
-              }
-            },
-            {
-              "do": "grant",
-              "clue": "clue.k1.rock"
-            },
-            {
-              "do": "quest",
-              "op": "progress",
-              "id": "q.k1.kleider",
-              "objective": "rock",
-              "n": 1,
-              "onResume": true
-            },
+            { "do": "cue", "id": "scenery:coat", "data": { "visible": false } },
+            { "do": "grant", "clue": "clue.k1.rock" },
+            { "do": "quest", "op": "progress", "id": "q.k1.kleider", "objective": "rock", "n": 1, "onResume": true },
             {
               "do": "say",
               "id": "liese.k1.dank",
               "speaker": "liese",
-              "delay": 0.6,
+              "interrupt": true,
+              "phoneDown": true,
               "text": "Da, nimm Er ihn. Steht Ihm besser als Kaspar. Sag Er keinem, woher, und bring Er ihn mir sauber wieder."
             },
             {
@@ -1846,7 +1839,7 @@
             {
               "do": "objective",
               "id": "k1.musterung",
-              "text": "Am Gitter: E halten, den Brief vorzeigen, dann still stehen",
+              "text": "Am Gitter den Brief vorzeigen. Bei der Musterung stillstehen, nicht zielen oder schlagen.",
               "x": 1191,
               "z": -1113
             }
@@ -2108,7 +2101,7 @@
             {
               "do": "objective",
               "id": "k1.registratur",
-              "text": "Die Registratur im Nordflügel (durch die Durchfahrt links)",
+              "text": "Zur Registratur: durch die Durchfahrt im Nordflügel, darin zur Tür auf der Westseite",
               "x": 1202,
               "z": -1153
             }

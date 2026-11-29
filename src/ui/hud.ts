@@ -62,6 +62,7 @@ export class Hud {
   private readonly statusEl: HTMLElement;
   private readonly stanceEl: HTMLElement;
   readonly noticeDock: HTMLElement;
+  readonly questBannerDock: HTMLElement;
   private toastEl: HTMLElement | null = null;
   private readonly clickEl: HTMLElement;
   /** "⏸ Bullet-Time" chip while the simulation only advances by `kq.step` / `kq.pilot` (?manual). */
@@ -200,6 +201,7 @@ export class Hud {
     this.compass = h('div.kq-compass', [h('div.kq-compass-clip', this.strip), h('div.kq-compass-needle')]);
     this.promptEl = h('div.kq-prompt');
     this.subsEl = h('div.kq-subtitles', { 'aria-live': 'polite' });
+    this.questBannerDock = h('div.kqq-layer', { 'data-layer': 'quests' });
     this.threatEl = h('div.kq-threat', { title: t('hud.threat') }, svg(EYE_SVG));
     this.threatEdge = h('div.kq-threat-edge');
     this.oilFill = h('div.kq-oil-fill');
@@ -257,6 +259,7 @@ export class Hud {
       const ro = new ResizeObserver(fit);
       ro.observe(this.docks.vitals);
       ro.observe(this.tl);
+      ro.observe(this.oilEl);
       new MutationObserver(fit).observe(this.tl, { childList: true, subtree: true });
       window.addEventListener('resize', fit);
     }
@@ -270,7 +273,7 @@ export class Hud {
       this.threatEl,
       this.tl,
       h('div.kq-crosshair'),
-      this.subsEl,
+      h('div.kq-caption-stack', [this.questBannerDock, this.subsEl]),
       this.promptEl,
       this.oilEl,
       this.stanceEl,
@@ -363,7 +366,8 @@ export class Hud {
   private renderPrompt(): void {
     // A low-priority prompt such as opening the spring hub yields to a nearby interaction.
     const all = this.promptBlocks.size ? [] : [...this.prompts.entries()];
-    const topEntry = all.filter(([, p]) => !p.low).pop() ?? all.pop();
+    // The NPC owns E while its offer is in reach. Ambient or tutorial prompts can wait below it.
+    const topEntry = all.find(([owner]) => owner === 'npc') ?? all.filter(([, p]) => !p.low).pop() ?? all.pop();
     this.promptTop = topEntry?.[0] ?? null;
     const top = topEntry?.[1];
     this.onPrompt?.(top?.key ?? null, top ? top.text || null : null);
@@ -423,7 +427,7 @@ export class Hud {
    * that arrives while it is still up keeps the one line and extends its time instead (TASK-093:
    * „[Glas klirrt leise, vorn]“ stood twice in the box).
    */
-  subtitle(speaker: string | null, text: string, ms = 4000, fiction = false): () => void {
+  subtitle(speaker: string | null, text: string, ms = 4000, fiction = false, inViewfinder = false): () => void {
     const key = `${speaker ?? ''}\u0000${text}\u0000${fiction ? 1 : 0}`;
     const queued = this.subsQueued.find((l) => l.key === key);
     if (queued) {
@@ -441,7 +445,7 @@ export class Hud {
       return () => this.dropSubtitle(shown);
     }
     const line: SubtitleLine = {
-      el: h('div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
+      el: h(inViewfinder ? 'div.kq-finder-caption' : 'div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
       key,
       ms,
       shownAt: 0,

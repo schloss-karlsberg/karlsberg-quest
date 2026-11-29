@@ -207,6 +207,7 @@ const METER_THREAT: Record<string, ThreatKind> = { smoke: 'fire', vergessen: 'ob
  * cannot be told apart); with it the epilogue opens directly. Cleared by a new choice and on e1.
  */
 const END_CARD_FLAG = 'story.endcard';
+const STONES_LINE = 'laub.k4.nur_steine';
 
 const ECHO_EVENTS = new Set(['echo:start', 'echo:play', 'echo:end']);
 const QUIET_EVENTS = new Set(['player:step', 'dialogue:say', 'hunt:alert', 'lantern:oil', 'fire:progress', 'oblivion:progress', 'court:bleiche-cover']);
@@ -403,6 +404,8 @@ class StoryRuntime {
       onShow: (item) => {
         if (!item.id) return;
         this.shownIds.push(item.id);
+        // The clue and current beat can restore this line until it reaches the player.
+        if (item.id === STONES_LINE && !this.slice.said.includes(STONES_LINE)) this.slice.said.push(STONES_LINE);
       },
       // history and long remarks wait out a fight; barks and short calls go on (playtest round 3)
       // a boss's reveal (combat: title card, camera, sting) holds everything but 'now' lines;
@@ -618,6 +621,21 @@ class StoryRuntime {
     this.engine.resume(useCheckpoint);
     const s = this.slice;
     const flags = this.ctx.state.state.flags;
+    // The open gate can reach a save before its release event is processed by the story.
+    if (s.chapter === 'k3' && s.beat === 'k3_8' && this.ctx.state.state.systems.hunt?.kennelOpen) {
+      this.exec({ do: 'grant', clue: 'clue.k3.jost' });
+    }
+    // The Westblick's return shift was queued by the preceding beat and is gone after a load.
+    if (s.chapter === 'k4' && s.beat === 'k4_4') {
+      this.exec({ do: 'flag', set: { 'barks.quiet': false, 'k4.westblick.pending': null } });
+      if (this.ctx.era.current === '1789') this.requestShift('1796', 'echo', true);
+    }
+    const atDawn = (s.chapter === 'k4' && (s.beat === 'k4_14' || s.beat === 'k4_15')) || (s.chapter === 'enden' && s.beat === 'e1');
+    if (atDawn) {
+      // A reload skips the outgoing chapter card, even if it was still up in play.
+      if (s.chapter === 'enden') this.overlays.dropCard();
+      this.restoreStonesLine();
+    }
     // Loads clear the action queue. A saved flight that still owes its end flag gets a fresh minute.
     if (!useCheckpoint && s.chapter === 'tour' && s.beat === 't10' && flags['tour.reh.weg'] && !flags['tour.reh.aus']) {
       this.run([{ do: 'flag', set: { 'tour.reh.aus': true }, delay: 60 }], false);
@@ -628,6 +646,13 @@ class StoryRuntime {
       else this.endings.show(s.ending);
     }
     if (this.inPartyBeat() && flags['story.credits'] === true) this.finish();
+  }
+
+  private restoreStonesLine(): void {
+    if (!this.ctx.state.state.inventory.clues.includes('clue.k4.nur_steine') || this.slice.said.includes(STONES_LINE) ||
+        this.presenter.hasLine(STONES_LINE, null)) return;
+    const line = this.ctx.content.dialogue.get(STONES_LINE);
+    if (line) this.ctx.events.emit('dialogue:say', { id: line.id, speaker: line.speaker, text: line.text_de });
   }
 
   private inPartyBeat(): boolean {
@@ -718,12 +743,16 @@ class StoryRuntime {
       const beat = this.engine.beat();
       const saved = ctx.state.state;
       const ownsCoat = saved.flags['disguise.coat'] === true || saved.inventory.clues.includes('clue.k1.rock');
-      if (saved.era === '1789' && !ownsCoat && beat &&
-        ((f.chapter === 'tour' && beat.id === 't18') || (f.chapter === 'k1' && beat.id === 'k1_0'))) {
-        // Queued lines count as said in saves. Before the coat beat, replay the entire brief.
+      if (beat && ((f.chapter === 'tour' && beat.id === 't18') || (f.chapter === 'k1' && beat.id === 'k1_0'))) {
         const brief = new Set(sayLineIds(beat));
-        this.slice.said = this.slice.said.filter((id) => !brief.has(id));
-        if (beat.id === 'k1_0') this.showChapterCard(f);
+        if (ownsCoat) {
+          // A legacy save can already have the coat without having queued every arrival line.
+          this.slice.said = [...new Set([...this.slice.said, ...brief])];
+        } else if (saved.era === '1789') {
+          // Queued lines count as said in saves. Before the coat beat, replay the entire brief.
+          this.slice.said = this.slice.said.filter((id) => !brief.has(id));
+          if (beat.id === 'k1_0') this.showChapterCard(f);
+        }
       }
       restoreTourDeerPhoto(this.slice, ctx.state.mutable.flags);
       if (ctx.era.current === 'today') {
@@ -1048,8 +1077,16 @@ class StoryRuntime {
         if (!s.unlocked.includes(a.chapter)) s.unlocked.push(a.chapter);
         return;
       case 'ending':
-        // the save before the choice: "Ende noch einmal wählen" in the main menu loads it
-        if (!s.ending) ctx.save.save(ENDING_SLOT, 'ending-choice');
+        if (!s.ending) {
+          // The choice pauses dialogue, so let the dawn reaction finish before opening it.
+          this.restoreStonesLine();
+          if (this.presenter.hasLine(STONES_LINE, null)) {
+            this.schedule(0, () => this.exec(a, resume), this.scope, false, () => !this.presenter.hasLine(STONES_LINE, null));
+            return;
+          }
+          // „Ende noch einmal wählen“ loads this point before the choice.
+          ctx.save.save(ENDING_SLOT, 'ending-choice');
+        }
         this.overlays.dropCard();
         this.endings.show(s.ending ?? undefined);
         return;
@@ -1406,7 +1443,7 @@ class StoryRuntime {
     const scope: RunScope = { beat: s.beat, where: { x: p.x, z: p.z, r: 0 }, dialogueGroup: group };
     for (const line of seq) {
       this.lastSaid.set(line.id, this.time);
-      if (line.once && !s.said.includes(line.id)) s.said.push(line.id);
+      if (line.once && line.id !== STONES_LINE && !s.said.includes(line.id)) s.said.push(line.id);
       const say = { speaker: line.speaker, text: line.text_de, id: line.id };
       // lines about being caught wait until the curtain lifts
       if (this.caughtBusy) this.wakeLines.push(say);
@@ -1460,13 +1497,15 @@ class StoryRuntime {
   }
 
   private showLine(p: GameEvents['dialogue:say']): void {
+    const stones = p.id === STONES_LINE;
+    if (stones && (this.slice.said.includes(STONES_LINE) || this.presenter.hasLine(STONES_LINE, null))) return;
     const line = p.id ? this.ctx.content.dialogue.get(p.id) : undefined;
     const src = line?.sources?.[0];
     // tag the line: its beat, the place it is about, its priority (barks / hints of other features: low)
     const sc = this.scope;
     const low = isLowLine(p.id);
     const pos = this.ctx.player.position;
-    const where = sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
+    const where = stones ? null : sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
     if (p.phoneDown) this.setPhoneBlocked(true);
     this.presenter.enqueue({
       id: p.id,
@@ -1477,7 +1516,8 @@ class StoryRuntime {
       phoneDown: p.phoneDown,
       source: src ? (src.label ?? src.url) : undefined,
       raised: this.slice.chapter === 'tour' && (sc?.beat ?? this.slice.beat) === 't6',
-      beat: p.keep ? null : sc ? sc.beat : this.slice.beat,
+      beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,
+      completesBeat: stones || undefined,
       where,
       priority: p.interrupt ? 'now' : p.priority ?? (low ? 'low' : 'normal'),
       interrupt: p.interrupt,
@@ -1855,12 +1895,14 @@ class StoryRuntime {
     const ctx = this.ctx;
     const s = ctx.state.state;
     const cover = { unseen: false };
-    if (this.slice.beat === 'k1_0b') ctx.events.emit('court:bleiche-cover', cover);
+    const atBleiche = this.slice.beat === 'k1_0b';
+    if (atBleiche) ctx.events.emit('court:bleiche-cover', cover);
+    const watcherPending = atBleiche && ctx.npcWatcherBody?.('liese') === null;
     return {
       era: ctx.era.current,
       x: ctx.player.position.x,
       z: ctx.player.position.z,
-      flags: cover.unseen ? { ...s.flags, 'k1.rock.unwatched': true } : s.flags,
+      flags: cover.unseen || watcherPending ? { ...s.flags, 'k1.rock.unwatched': cover.unseen, 'k1.rock.watcher-pending': watcherPending } : s.flags,
       inventory: s.inventory,
       chronik: s.chronik,
       scan: ctx.world.scanMode,
@@ -1894,7 +1936,10 @@ class StoryRuntime {
    */
   private updateShiftKey(dt: number): void {
     const ctx = this.ctx;
-    if (this.caughtBusy || this.shiftPending || this.shifting) {
+    // The Westblick schedules both halves of its rewind. A manual shift would compete with them.
+    const westblick = this.slice.chapter === 'k4' && this.slice.beat === 'k4_4' &&
+      ctx.state.state.flags['k4.westblick.pending'] === true;
+    if (this.caughtBusy || this.shiftPending || this.shifting || westblick) {
       this.qHold = 0;
       return;
     }
@@ -1954,7 +1999,7 @@ class StoryRuntime {
     // the headline follows the tracker: its main goal (quests puts it on the tracker) leads the Bussole
     const tx = Number(tracker?.dataset.tx), tz = Number(tracker?.dataset.tz);
     const questTarget = tracker?.dataset.tx !== undefined && Number.isFinite(tx) && Number.isFinite(tz) ? { x: tx, z: tz } : null;
-    this.objectives.frame(dt, p.x, p.z, heading, { compass, visible: hudVisible, reducedMotion: ctx.settings.state.reducedMotion, questLed, questTarget });
+    this.objectives.frame(dt, p.x, p.z, heading, { compass, visible: hudVisible, reducedMotion: ctx.settings.state.reducedMotion, shiftLabel: actionLabel(ctx.input, 'shift', 0, 'KeyQ'), questLed, questTarget });
     // a phone's dialogue card covers the tracker: the goal rides along in its footer (TASK-085)
     if (ctx.input.touchMode && this.presenter.current) {
       const open = '.kqq-to:not(.kqq-done)';

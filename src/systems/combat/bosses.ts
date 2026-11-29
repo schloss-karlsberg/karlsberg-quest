@@ -2,7 +2,7 @@
  * The four bosses (docs/ACTION-RPG.md §5.2) — pure behaviour helpers used by sim.ts. Each boss has
  * three phases (thresholds in src/rpg/enemies.ts) and one mechanic the player learns:
  *
- *  - Das Schuldbuch: armoured by its seal; the Bannlicht breaks the seal open for 4 s (×1.6).
+ *  - Das Schuldbuch: armoured by its seal; the Bannlicht breaks the seal open for 5.5 s (×1.6).
  *  - Der Pikeur: never undone — at 12 % he blows "verloren" and rides into the fog; his charge
  *    balks at running water (lure him onto the overflow: a long stagger).
  *  - Der Strohmann: hard straw in front, soft at the back where the bundles are tied (×1.6); turns
@@ -107,13 +107,13 @@ export function bossHitMul(b: BossView, from: { x: number; z: number }, kind: 'l
 export function summonOf(kind: string, phase: number): { kind: string; n: number } {
   switch (kind) {
     case 'schuldbuch':
-      return { kind: 'mahnbrief', n: 1 + phase };
+      return { kind: 'mahnbrief', n: phase };
     case 'pikeur':
       return { kind: 'streuner', n: phase >= 3 ? 2 : 1 };
     case 'strohmann':
       return { kind: 'glutling', n: phase >= 3 ? 3 : 2 };
     case 'steinbrecher':
-      return { kind: 'grusling', n: 2 + phase };
+      return { kind: 'grusling', n: 1 + phase };
     default:
       return { kind: 'nebelling', n: 1 };
   }

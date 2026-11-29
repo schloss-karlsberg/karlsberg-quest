@@ -440,18 +440,19 @@ describe('chapter content using the flow features', () => {
     expect(pick(env({ era: 'today', flags: passed, lantern: false }))).toBe('dunkel');
   });
 
-  it('k1: the guard calls out runners in the 1789 Ehrenhof, at most every 30 s, with escalating lines', () => {
+  it('k1: the guard warns a runner once at the 1789 Ehrenhof and stays quiet on Continue', () => {
     const r = k1.on!.find((x) => x.id === 'wache-rennen')!;
-    expect(r.repeat).toBe(true);
-    expect(r.cooldown).toBe(30);
-    const a = r.do[0] as Extract<Action, { do: 'say' }>;
-    expect(a.variants![0]).toBe('Langsam! Hier rennt nur das Geld davon.');
-    expect(a.variants!.length).toBeGreaterThanOrEqual(3);
-    const at = (x: number, z: number, speed: number, era = '1789') => evaluate(r.when, env({ x, z, speed, era: era as StoryEnv['era'] }), {}, 'k', 0);
-    expect(at(1205, -1116, 6.2)).toBe(true);
-    expect(at(1205, -1116, 3.2)).toBe(false); // walking is fine
-    expect(at(1205, -1116, 6.2, 'today')).toBe(false);
-    expect(at(1600, -400, 6.2)).toBe(false);
+    expect(r.repeat).toBeFalsy();
+    expect(r.do).toEqual([
+      { do: 'flag', set: { 'k1.wache-rennen': true } },
+      expect.objectContaining({ do: 'say', text: 'Langsam! Hier rennt nur das Geld davon.' }),
+    ]);
+    const at = (over: Partial<StoryEnv> = {}) => evaluate(r.when, env({ x: 1205, z: -1116, speed: 6.2, era: '1789', ...over }), {}, 'k', 0);
+    expect(at()).toBe(true);
+    expect(at({ speed: 3.2 })).toBe(false);
+    expect(at({ era: 'today' })).toBe(false);
+    expect(at({ x: 1600, z: -400 })).toBe(false);
+    expect(at({ flags: { 'k1.wache-rennen': true } })).toBe(false);
   });
 
   it('k1 / k2: being caught wakes you at the part of the chapter you were in, in the present', () => {

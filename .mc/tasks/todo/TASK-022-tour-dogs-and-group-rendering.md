@@ -20,7 +20,7 @@ depends_on:
 - TASK-016
 due_date: ''
 created: 2026-11-26
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Tour dogs and group rendering
@@ -144,3 +144,15 @@ The code and the uncommitted review batch shipped in PR #101; the tour, animals 
 in the hosted e2e suite on main (`f8a75ff7`). Left: the visual check. Look at the tour crowd at
 5–20 m on a phone viewport (touch, Niedrig) and watch the group and dogs leave the Bussole through
 the era shift; fix only what looks wrong.
+
+## Nov 29 follow-up
+
+- Short landscape HUD states were measured in Chromium at 844 × 390, 667 × 375
+  and 640 × 360, including simulated notch insets and reduced motion.
+- A 667 × 375 Niedrig game preview showed the full group at about 10 m and a
+  clear deer approach. During the Bussole beat the guide advanced 7.6 m in four
+  game seconds, with 15 people and two dogs in the departure systems. The
+  preview reached 1789 with no visible tour animals. A physical phone check
+  is still open.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

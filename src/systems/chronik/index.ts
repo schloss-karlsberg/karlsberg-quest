@@ -81,6 +81,13 @@ export interface ChronikHooks {
   isOpen(): boolean;
 }
 
+declare module '../../core/context' {
+  interface GameContext {
+    /** Whether a nearby world clue can use a tap of the shared interaction button. */
+    chronikTapAvailable?: () => boolean;
+  }
+}
+
 declare module '../../debug/hooks' {
   interface KqHooks {
     chronik?: ChronikHooks;
@@ -155,8 +162,15 @@ function env(ctx: GameContext) {
   };
 }
 
-function statusOf(ctx: GameContext, c: ChronikClue): ClueStatus {
-  return clueStatus(c, env(ctx));
+function statusOf(ctx: GameContext, c: ChronikClue, e = env(ctx)): ClueStatus {
+  // At the dam the departure is over. Keep Lauschen available even if another echo was
+  // playing when the story tried to start Landremont, or the departure was interrupted.
+  const story = ctx.state.state.systems.story;
+  if (c.id === 'clue.k2.landremont' && story?.active && story.chapter === 'k2' && story.beat === 'k2_11' &&
+    !e.found.has('clue.k2.fackeln')) {
+    return clueStatus(c, { ...e, found: new Set([...e.found, 'clue.k2.fackeln']) });
+  }
+  return clueStatus(c, e);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -338,7 +352,7 @@ function refreshMarkers(ctx: GameContext): void {
     // a past chapter's clue left unfound: no marker any more (E on the spot still works)
     if (clueRetired(c, running)) continue;
     if (clueDistance(c, p.x, p.z) > MARKER_RANGE + c.where.radius) continue;
-    list.push({ clue: c, status: clueStatus(c, e) });
+    list.push({ clue: c, status: statusOf(ctx, c, e) });
   }
   markers.sync(list);
   // interaction target: the nearest usable clue whose radius contains the player
@@ -348,7 +362,7 @@ function refreshMarkers(ctx: GameContext): void {
   for (const raw of ctx.content.cluesAt(p.x, p.z, era)) {
     const c = content.clues.get(raw.id);
     if (!c || npcOwnsTalk(ctx, c)) continue;
-    const st = clueStatus(c, e);
+    const st = statusOf(ctx, c, e);
     if (st !== 'available' && st !== 'needs-lantern') continue;
     // overlapping clues: the running chapter's come first (an earlier echo missed on the Ehrenhof
     // must not take E from chapter 1's guard echo at the gate, nor keep that one from starting)
@@ -476,6 +490,16 @@ export default defineSystem({
     measured = null;
     const include = !hasRealContent(ctx.content.packs) || ctx.params.has('placeholder');
     content = buildContent(ctx.content.packs, include);
+    ctx.chronikTapAvailable = () => {
+      const p = ctx.player.position;
+      const nearby = ctx.content.cluesAt(p.x, p.z, ctx.era.current);
+      if (!nearby.length) return false;
+      const e = env(ctx);
+      return nearby.some((raw) => {
+        const c = content.clues.get(raw.id);
+        return !!c && c.kind !== 'echo' && !npcOwnsTalk(ctx, c) && echoFree(c) && statusOf(ctx, c, e) === 'available';
+      });
+    };
     slice(ctx);
     markers = new ClueMarkers((x, z) => ctx.world.heightAt(x, z));
     ctx.scene.add(markers.group);
@@ -504,7 +528,12 @@ export default defineSystem({
       ev.on('shift:begin', () => director?.finish(true)),
       ev.on('scan:mode', () => (refreshIn = 0)),
       ev.on('story:beat', () => (refreshIn = 0)),
-      ev.on('save:loaded', () => {
+      ctx.state.subscribe((_state, reason) => {
+        if (reason !== 'load' && reason !== 'new') return;
+        director?.finish(true);
+        holding = null;
+        measured = null;
+        target = null;
         markers?.clear();
         refreshIn = 0;
       }),
@@ -592,7 +621,10 @@ export default defineSystem({
     director?.dispose();
     markers?.dispose();
     hud?.remove();
-    if (ctxRef && window.kq) delete window.kq.chronik;
+    if (ctxRef) {
+      delete ctxRef.chronikTapAvailable;
+      if (window.kq) delete window.kq.chronik;
+    }
     ctxRef = null;
   },
 });

@@ -27,7 +27,7 @@ vi.mock('../src/systems/story/endings/stage', () => ({ EndingStage: class { disp
 vi.mock('../src/systems/story/dialogue/voiceClips', () => ({ VoiceClips: class { init() {} preload() {} } }));
 vi.mock('../src/systems/story/dialogue/presenter', async (original) => ({
   ...await original<typeof import('../src/systems/story/dialogue/presenter')>(),
-  DialoguePresenter: class { clear() {} retireBeat() {} update() {} enqueue() {} },
+  DialoguePresenter: class { clear() {} retireBeat() {} update() {} enqueue() {} hasLine() { return false; } },
 }));
 vi.mock('../src/systems/story/objectives', async (original) => ({
   ...await original<typeof import('../src/systems/story/objectives')>(),
@@ -63,7 +63,7 @@ async function setup(initial: GameState, o: { inPlayLoads?: boolean } = {}) {
     audio: { bindVoiceEmitter: () => () => {} }, settings: { state: {} },
     assets: { async licences() { return { assets: [] }; } }, data: { attribution: { items: [] } },
     content: { packs: [], cases: new Map(), dialogue: new Map(), dialogueFor: () => [] },
-    systems: { get() {} }, loop: { manual: true }, pause: { paused: false, ...(o.inPlayLoads ? { reasons: new Set<string>() } : {}) }, input: { wasPressed: () => false },
+    systems: { get() {} }, loop: { manual: true }, pause: { paused: false, reasons: new Set(o.inPlayLoads ? [] : ['title']) }, input: { wasPressed: () => false },
     ui: { layer: () => ({ classList: { remove() {} } }), hud: {}, cards: { hold() {}, soft() {} }, toast() {} },
   } as unknown as GameContext;
   const browser = { kq: {} as { story?: StoryHooks }, addEventListener() {}, removeEventListener() {}, setInterval: vi.fn(), clearInterval() {} };

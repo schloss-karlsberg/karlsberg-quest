@@ -258,6 +258,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
         trunks: (x, z, r, fn) => world.forest.trunksNear(x, z, r, fn),
         ceiling: (x, z, y) => world.ceilingAt?.(x, z, y) ?? null,
         space: (x, z, y) => world.spaceAt?.(x, z, y) ?? -1,
+        walkSpace: (x, z, y) => world.cameraSpaceAt?.(x, z, y) ?? world.spaceAt?.(x, z, y) ?? -1,
         doorCeiling: (x, z, y) => world.doorCeilingAt?.(x, z, y) ?? null,
       },
     },
@@ -338,14 +339,14 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   applySettings();
 
   // ---- era controller
-  const era: EraController = {
+  const era = {
     get current() {
       return world.currentEra;
     },
     get info() {
       return ERA_INFO[world.currentEra];
     },
-    set(e: Era) {
+    set(e: Era, restoring = false) {
       const from = world.currentEra;
       world.setEra(e);
       if (player.flying && !ERA_INFO[e].spiritView) player.setFlying(false);
@@ -358,16 +359,16 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
         if (ERA_INFO[e].palace !== 'hidden') void loadPalace();
         updateSurfaceQuality();
         quality.hold();
-        events.emit('era:change', { from, to: e });
-        if (started) save.autosave('era', true);
+        events.emit('era:change', restoring ? { from, to: e, restoring: true } : { from, to: e });
+        if (started && !restoring) save.autosave('era', true);
       }
     },
-  };
+  } satisfies EraController;
 
   // ---- state: continue a save or start fresh
   const restore = () => {
     const s = state.state;
-    era.set(s.era);
+    era.set(s.era, true);
     player.readState(s.player);
   };
   // Loads from the title or during play put the world where the loaded state is.

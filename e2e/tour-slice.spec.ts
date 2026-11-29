@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
+import { expectChapterCard, watchChapterCards } from './helpers/cards';
 import { trackErrors } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
 import { expectHandover } from './helpers/tour';
@@ -266,6 +267,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     console.log(`[tour] boot: kq has ${have}; errors ${JSON.stringify(errors)}`);
     throw e;
   }
+  await watchChapterCards(page);
   await page.evaluate(() => {
     const w = window as unknown as { tourRec: { n: string; p: unknown; t: number }[] };
     w.tourRec = [];
@@ -307,7 +309,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   const s0 = await page.evaluate(() => window.kq!.story!.state());
   expect(s0.chapter).toBe('tour');
   expect(s0.beat).toBe('t1');
-  await expect(page.getByTestId('story-card')).toContainText('Kapitel 1 · heute, ein Novembernachmittag');
+  await expectChapterCard(page, 'Kapitel 1 · heute, ein Novembernachmittag');
   // the animals system is the real one (main's animals system, kq.animals.ready), with the dogs at Jost's heels
   expect(await page.evaluate(() => window.kq!.animals?.ready)).toBe(true);
   await page.evaluate(() => window.kq!.step(120));
@@ -551,8 +553,8 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     screen.rotation.y = Math.atan2(dx, dz);
     screen.visible = true;
     scene.add(screen);
-    const seen = k.photo!.seen();
-    const r = k.photo!.shoot();
+    const r = k.photo!.shoot(true);
+    const seen = Object.fromEntries(r!.details.map(({ id, seen }) => [id, seen]));
     const tip = document.querySelector('[data-testid="photo-card-tip"]')?.textContent ?? null;
     scene.remove(screen);
     return { seen, shot: r && { good: r.good, stars: r.stars, verdict: r.verdict }, tip, has: k.photo!.has('reh.ricke') };
@@ -560,8 +562,8 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(hidden.shot, JSON.stringify(hidden)).toEqual({ good: [], stars: 1, verdict: 'verdeckt' });
   expect(hidden.tip).toBe('Etwas steht davor. Such dir eine freie Sicht.');
   expect(hidden.has).toBe(false);
-  for (const id of ['reh.ricke', 'reh.kitz']) expect(hidden.seen[id]?.share ?? 0, `${id} behind the screen`).toBeLessThan(0.35);
-  const res = await page.evaluate(() => window.kq!.photo!.shoot());
+  for (const id of ['reh.ricke', 'reh.kitz']) expect(hidden.seen[id], `${id} behind the screen`).toBeLessThan(0.35);
+  const res = await page.evaluate(() => window.kq!.photo!.shoot(true));
   expect(res, JSON.stringify(res)).toMatchObject({ good: ['reh.ricke', 'reh.kitz'], stars: 2 });
   // … and in the open most of both animals is in the picture
   for (const d of res!.details.filter((x) => x.id.startsWith('reh.'))) expect(d.seen, `${d.id} in the open`).toBeGreaterThan(0.5);
@@ -777,7 +779,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(await shown(page, 'imhoff.t.station4')).toEqual(['imhoff.t.station4', 'imhoff.t.station4a', 'imhoff.t.station4b', 'imhoff.t.station4c']);
   expect(await shown(page, 'imhoff.t.pause')).toEqual(['imhoff.t.pause']);
   // TASK-081: beside the trough's low end, outside the walk-in zone, with the back to the water.
-  // Nothing is asked of the view: once the glint shows, E „Untersuchen“ is there and finds it.
+  // Approaching the glint hands over the Bussole whichever way the player looks.
   const [x, z] = toWorld(1.9, 2.6);
   const yaw = -yawToWater(x, z, 'today') * 180 / Math.PI + 180;
   await page.evaluate(({ x, z, yaw }) => {
@@ -786,15 +788,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     k.step(60);
   }, { x, z, yaw });
   expect(await page.evaluate(() => window.kq!.quelle!.info())).toMatchObject({ prompt: false, find: false });
-  for (let i = 0; i < 14 && !(await page.evaluate(() => window.kq!.quelle!.info().find)); i++) await page.evaluate(() => window.kq!.step(60));
-  expect(await page.evaluate(() => window.kq!.ctx.ui.hud.promptShown())).toEqual({ key: 'E', text: 'Untersuchen', owner: 'quelle' });
-  await page.evaluate(() => window.kq!.step(180));
-  expect(await beat(page)).toBe('t16');
-  await page.evaluate(() => {
-    const k = window.kq!;
-    k.press('KeyE', 2);
-    k.step(30);
-  });
+  for (let i = 0; i < 14 && (await beat(page)) === 't16'; i++) await page.evaluate(() => window.kq!.step(60));
   expect(await beat(page)).toBe('t17');
   expect(await page.evaluate(() => window.kq!.quelle!.info().find)).toBe(false);
   await captionShown(page, '[Messing klirrt auf Stein]');
@@ -811,12 +805,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     };
   }, laubIntro);
   expect(entrySave).toEqual({ beat: 't17', spoken: [], unlocked: false, loaded: true });
-  // the touch does ask for the view: turn round to the water (after the reload, before the autosave)
-  await page.evaluate(({ x, z, yaw }) => {
-    const k = window.kq!;
-    k.teleport(x, z, yaw, -10);
-    k.step(2);
-  }, { x, z, yaw: yaw - 180 });
+  // Still facing away after Continue. The water prompt waits for Laub's instruction.
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt)).toBe(false);
   const uphill = await page.evaluate(() => {
     const k = window.kq!;
@@ -938,9 +927,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(s1.beat).toBe('k1_0');
   expect(s1.era).toBe('1789');
   expect(s1.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
-  const chapterCard = page.getByTestId('story-card');
-  await expect(chapterCard).toContainText('Kapitel 2 · Sommer 1789');
-  await expect(chapterCard).toHaveClass(/\bkqs-show\b/);
+  await expectChapterCard(page, 'Kapitel 2 · Sommer 1789');
   await expect(page.getByTestId('quest-banner')).toBeHidden();
   expect(await page.evaluate(() => window.kq!.quests!.state().quests['q.k1.kleider']?.state ?? 'hidden')).toBe('hidden');
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt), 'no second touch').toBe(false);

@@ -22,7 +22,7 @@ function journal() {
   const quests = testPack.quests.map(quest => ({ ...quest, chapter: testPack.chapter }) as QuestDefIn);
   const items = testPack.items as ItemDef[];
   const data: PageData = {
-    ctx: { content: { facts }, state: { state: { codex } } } as GameContext,
+    ctx: { input: { touchMode: false }, content: { facts }, state: { state: { codex } } } as GameContext,
     quests: () => quests, progress: id => progress[id], count: (id, obj) => progress[id]?.counts[obj] ?? 0,
     objectiveVisible: () => true, tracked: () => [], track: vi.fn(),
     item: id => itemDef(id) ?? items.find(item => item.id === id), questItems: () => items, owned: id => owned[id] ?? 0,
@@ -63,6 +63,22 @@ it('marks the displayed quest as read without clearing unread siblings', () => {
   expect(root.byId('journal-quest-detail').dataset.quest).toBe('q.test.irrlichter');
   expect(unread.size).toBe(0);
   expect(fresh('q.test.irrlichter')).toBe(0);
+});
+
+it('shows the current era control in the journal without changing the quest objective', () => {
+  const { root, data, progress } = journal();
+  const quest = data.quests()[0]!;
+  const objective = { id: 'heim', type: 'event' as const, event: 'era:change', text_de: 'Q halten: zurück ins Heute' };
+  const quests = () => [{ ...quest, objectives: [objective] }];
+  progress[quest.id] = { state: 'active', t: 1, counts: {} };
+  data.ctx.input.touchMode = true;
+  renderQuests(root.element, { ...data, quests });
+  expect(root.byId('journal-quest-detail').textContent).toContain('Epoche halten: zurück ins Heute');
+  data.ctx.input.touchMode = false;
+  data.ctx.input.bindings = { shift: ['KeyR'] } as typeof data.ctx.input.bindings;
+  renderQuests(root.element, { ...data, quests });
+  expect(root.byId('journal-quest-detail').textContent).toContain('R halten: zurück ins Heute');
+  expect(objective.text_de).toBe('Q halten: zurück ins Heute');
 });
 
 it.each([

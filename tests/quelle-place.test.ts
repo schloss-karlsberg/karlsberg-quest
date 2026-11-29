@@ -244,7 +244,7 @@ describe('what hangs on the position', () => {
     for (let i = 0; i < slots.length; i++) for (let j = i + 1; j < slots.length; j++) expect(Math.hypot(slots[i]![0] - slots[j]![0], slots[i]![1] - slots[j]![1])).toBeGreaterThan(1.1);
   });
 
-  it('the tour\'s markers at the trough are reachable and the find has a prompt (TASK-081)', () => {
+  it('the tour’s markers are reachable and the glint enables the proximity pickup (TASK-081)', () => {
     interface Beat { id: string; enter?: unknown[]; exit?: unknown[]; on?: { do: unknown[] }[]; complete?: unknown }
     const tour = json<{ beats: Beat[]; wake: { x: number; z: number; yaw: number }; leave: unknown[] }>('content/story/00-tour.story.json');
     expect(tour.wake).toMatchObject(HOME.spawn);
@@ -262,15 +262,15 @@ describe('what hangs on the position', () => {
       // and on the trail side: a straight walk from the guide's stop reaches it
       expect(rightOfTourPath(m.x, m.z), m.text).toBeGreaterThan(0);
     }
-    // the find: the glint sets the flag the E prompt needs; E or walking up completes it
+    // The glint enables the proximity handoff at the forecourt.
     const t16 = beat('t16');
     expect(JSON.stringify(t16.on)).toContain('"quelle.find":true');
-    expect(t16.complete).toMatchObject({ any: [{ event: 'quelle:find' }, { all: [{ enter: { r: 1.45, era: 'today' } }, { timer: 10 }] }] });
+    expect(t16.complete).toEqual({ event: 'quelle:find' });
     expect(JSON.stringify(t16.exit)).toContain('"quelle.find":null');
     expect(JSON.stringify(tour.leave)).toContain('"quelle.find":null');
   });
 
-  it('the find prompt asks for no facing: anywhere before the trough, never from behind the wall', () => {
+  it('the handoff and tour water prompt share the facing-independent reach: anywhere before the trough, never from behind the wall', () => {
     const [tu, tw] = touchLocal('today');
     for (const [du, dw] of [[0, 1.1], [1.6, 1.2], [-1.8, 1.0], [0, TOUR_REACH - 0.1], [2.2, 2.2]] as const) {
       const [x, z] = toWorld(tu + du, tw + dw);

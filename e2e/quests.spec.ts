@@ -243,12 +243,8 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
     window.kq!.press('KeyE', 1);
   });
   await expect(page.getByTestId('npc-talk')).toBeVisible();
-  await page.evaluate(() => window.kq!.npc!.drain());
-  await expect(page.getByTestId(`npc-topic-q:${Q}`).locator('.kqn-qg-ready')).toHaveText('?');
-  await page.getByTestId(`npc-topic-q:${Q}`).click();
-  await expect(page.locator('.kqn-typed')).toContainText('Angewiesen. Nicht ausgezahlt.');
-  await page.evaluate(() => window.kq!.npc!.drain());
-  // the turn-in card: every goal ticked, the reward, one button — no stance, no quiz
+  expect(await page.evaluate(() => window.kq!.npc!.state().topics[0])).toBe(`qt:${Q}`);
+  // The turn-in card opens on E, with every goal ticked and the reward shown.
   const turnCard = page.getByTestId('quest-card-turnin');
   await expect(turnCard).toBeVisible();
   await expect(turnCard.locator('.kqn-qc-done')).toHaveCount(3);
@@ -263,6 +259,8 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
     return k.progression!.feed().filter((line) => line === '+ Kräuterbalsam').length;
   });
   await page.getByTestId(`npc-topic-qt:${Q}`).click();
+  await page.evaluate(() => window.kq!.npc!.finish());
+  await expect(page.locator('.kqn-typed')).toContainText('Angewiesen. Nicht ausgezahlt.');
   expect((await flags(page))['flag.test_lohn']).toBeUndefined();
 
   // ---- the payout -----------------------------------------------------------------------------
@@ -288,8 +286,8 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   await expect(reward).toHaveCount(0);
   expect(await page.evaluate(() => window.kq!.quests!.rewardPending())).toBe(1);
   await expect(page.getByTestId('npc-talk')).toBeVisible();
-  // the turn-in moment: ONE history line, with its source and codex card (no four-line lecture)
-  await page.evaluate(() => window.kq!.npc!.finish());
+  // the turn-in moment: one history line, with its source and codex card
+  await page.evaluate(() => { window.kq!.npc!.advance(); window.kq!.npc!.finish(); });
   await expect(page.locator('.kqn-typed')).toContainText('zwei Tage für einen Gulden');
   await expect(page.locator('.kqn-src')).toHaveText('Quelle: en.wikipedia: Karlsberg Castle');
   await expect(page.getByTestId('npc-note')).toContainText('Zwei Tage für einen Gulden');

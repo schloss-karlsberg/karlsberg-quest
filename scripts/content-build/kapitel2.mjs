@@ -325,7 +325,7 @@ const spawn = (kind, [x, z], count, radius, extra = {}) => ({ kind, x, z, era: E
 // Terrain-checked spots (probe.mjs / terrain.mjs, 2026-11-16), all walkable in 1793-02 and outside
 // every footprint of that era.
 export const K2_SPOTS = {
-  allee: [1347, -817], // the Apfelallee on the runner's trail
+  allee: [1400, -805], // the optional hounds hold off the runner's trail
   wachhaus: [1182, -1122], // in front of the north guardhouse KB-B38
   galerie: [1205, -1205], // under the gallery windows (KB-B06)
   lichter: [[1138, -931], [1040, -902], [1232, -872]], // the lights on the slope below the Orangerie
@@ -363,9 +363,9 @@ const k2Quests = {
         { id: 'wagen', type: 'echo', clue: 'clue.k2.orangerie', text_de: 'In Mannlichs Fenstern brennt Licht: zuhören' },
         {
           id: 'streuner', type: 'kill', enemy: 'streuner', group: 'k2.spur', count: 3, optional: true, bonus_xp: 40, after: ['fetzen'],
-          text_de: 'Bonus: drei Streuner auf der Spur zurückschlagen',
+          text_de: 'Bonus: drei Streuner abseits der Spur zurückschlagen',
           where: place(...KS2.allee, 26),
-          spawn: [spawn('streuner', KS2.allee, 3, 6, { leash: 40, group: 'k2.spur', escorts: [{ kind: 'nebelling', n: 1 }], wave: [{ kind: 'nebelling', n: 2 }] })],
+          spawn: [spawn('streuner', KS2.allee, 3, 4, { leash: 24, group: 'k2.spur', escorts: [{ kind: 'nebelling', n: 1 }], wave: [] })],
         },
       ],
       rewards: { xp: 200, skills: [{ id: 'spurenleser', tier: 2 }] },
@@ -382,7 +382,7 @@ const k2Quests = {
         ln('laub', 'Der Regierungsrat Horstmann hat Flucht und Ankunft notiert, in der Nacht des 9. Februar 1793. Die ADB sagt der dritte, Mannlich erinnert sich an Ende Februar. Wir folgen Horstmann. Er schrieb, als es geschah.', { fact: 'cx.17', src: [src('M1910', 'S. 427 Anm. 1'), src('ADB')] }),
       ],
       objectives: [
-        { id: 'wachhaus', type: 'reach', text_de: 'Die Spur biegt nach Norden ab: zum Wachhaus am Ehrenhof', where: place(...KS2.wachhaus, 14) },
+        { id: 'wachhaus', type: 'reach', text_de: 'Westlich um die Schlossmauern zum Wachhaus vor dem Ehrenhofgitter', where: place(...KS2.wachhaus, 14) },
         {
           id: 'lichter', type: 'kill', enemy: 'irrlicht', count: 4, group: 'k2.wache', after: ['wachhaus'],
           text_de: 'Die Irrlichter am Wachfeuer bannen',
@@ -409,8 +409,8 @@ const k2Quests = {
       ],
       objectives: [
         { id: 'hof', type: 'reach', text_de: 'In den Ehrenhof, durch die Durchfahrt im Südflügel', where: place(1222, -1118, 22) },
-        { id: 'tuer', type: 'examine', clue: 'clue.k2.warnung', text_de: 'Durch den Türspalt des Kabinetts sehen (E halten, A/D: anderer Spalt)' },
-        { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', text_de: 'Durch den anderen Spalt: der Abschied (E halten)' },
+        { id: 'tuer', type: 'examine', clue: 'clue.k2.warnung', text_de: 'Durch den Türspalt des Kabinetts sehen (E halten, A/D: anderer Spalt)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
+        { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', text_de: 'Durch den anderen Spalt: der Abschied (E halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
       ],
       rewards: { xp: 200 },
     },

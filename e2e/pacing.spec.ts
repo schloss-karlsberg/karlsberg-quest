@@ -13,26 +13,39 @@ async function shot(page: import('@playwright/test').Page, name: string): Promis
   await page.screenshot({ path: `${SCREENS}/s5-pacing-${name}.png`, timeout: ciScale(90_000) }).catch(() => undefined);
 }
 
+type OpeningMovement = { moved: number; seconds: number; combat: boolean; chapter: string | null };
+type OpeningProbe = Window & { kqTestOpeningMovement?: OpeningMovement };
+
 test('the tour gives the player movement during its opening card', async ({ page }) => {
   const errors = trackErrors(page);
-  await newGame(page, 'Mara');
-  await expect(page.getByTestId('story-card')).toContainText('Die Führung');
-  const opening = await page.evaluate(() => {
-    const k = window.kq!;
-    const p = k.ctx.player.position.clone();
-    const t = k.ctx.loop.time;
-    k.press('KeyW', 60);
-    return {
-      moved: Math.hypot(k.ctx.player.position.x - p.x, k.ctx.player.position.z - p.z),
-      seconds: k.ctx.loop.time - t,
-      combat: k.combat!.state().inCombat,
-      chapter: k.story!.state().chapter,
-    };
+  // Press W when the browser shows the card. A separate Playwright round trip can run
+  // before the class is applied or after the card expires on a slow renderer.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver((records) => {
+      const shown = records.some(({ target }) => target instanceof HTMLElement &&
+        target.matches('[data-testid="story-card"].kqs-show') &&
+        target.textContent?.includes('Die Führung'));
+      if (!shown) return;
+      observer.disconnect();
+      const k = window.kq!;
+      const p = k.ctx.player.position.clone();
+      const t = k.ctx.loop.time;
+      k.press('KeyW', 60);
+      (window as OpeningProbe).kqTestOpeningMovement = {
+        moved: Math.hypot(k.ctx.player.position.x - p.x, k.ctx.player.position.z - p.z),
+        seconds: k.ctx.loop.time - t,
+        combat: k.combat!.state().inCombat,
+        chapter: k.story!.state().chapter,
+      };
+    });
+    observer.observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
   });
-  expect(opening.chapter).toBe('tour');
-  expect(opening.seconds).toBeLessThanOrEqual(1.1);
-  expect(opening.moved).toBeGreaterThan(0.5);
-  expect(opening.combat).toBe(false);
+  await newGame(page, 'Mara', false, './?nosave&fresh&manual&idle');
+  const result = await page.waitForFunction(() => (window as OpeningProbe).kqTestOpeningMovement, null, { timeout: ciScale(30_000) });
+  const opening = await result.jsonValue();
+  expect(opening).toMatchObject({ chapter: 'tour', combat: false });
+  expect(opening?.seconds).toBeLessThanOrEqual(1.1);
+  expect(opening?.moved).toBeGreaterThan(0.5);
   await shot(page, '01-tour-control');
   expect(errors).toEqual([]);
 });

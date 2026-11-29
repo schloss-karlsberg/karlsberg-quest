@@ -186,10 +186,10 @@
               "wave": [
                 {
                   "kind": "grusling",
-                  "n": 3
+                  "n": 1
                 }
               ],
-              "tier": 3
+              "tier": 2
             }
           ]
         },
@@ -362,16 +362,17 @@
               "era": "1796",
               "count": 3,
               "radius": 6,
+              "tier": 2,
               "escorts": [
                 {
                   "kind": "grusling",
-                  "n": 2
+                  "n": 1
                 }
               ],
               "wave": [
                 {
                   "kind": "grusling",
-                  "n": 2
+                  "n": 1
                 },
                 {
                   "kind": "rufer",
@@ -584,7 +585,7 @@
       "kind": "main",
       "era": "1796",
       "title_de": "Standpunkt siebzehn",
-      "summary_de": "Laub will zum Brunnen am alten Forsthaus, nach Südosten. Standpunkt siebzehn, November 1840: die Nacht, in der er nicht liegen blieb.",
+      "summary_de": "Laub will zum Brunnen am alten Forsthaus, nach Nordosten. Standpunkt siebzehn, November 1840: die Nacht, in der er nicht liegen blieb.",
       "giver": {
         "voice": "laub"
       },
@@ -592,7 +593,7 @@
       "offer": [
         {
           "speaker": "laub",
-          "text": "Ich muss woanders hin. Nach Südosten, zum Brunnen am alten Forsthaus. Standpunkt siebzehn. Kommen Sie mit? Das war eine rhetorische Frage."
+          "text": "Ich muss woanders hin. Nach Nordosten, zum Brunnen am alten Forsthaus. Standpunkt siebzehn. Kommen Sie mit? Das war eine rhetorische Frage."
         }
       ],
       "turnin_lines": [
@@ -646,7 +647,13 @@
         {
           "id": "treiben",
           "type": "event",
-          "text_de": "Nicht ins Grau. Dahin, wohin die Meute dich treibt",
+          "text_de": "Zum Zwinger, heute Nacht. Folge der Meute, wenn sie noch da ist",
+          "where": {
+            "x": 1216,
+            "z": -1571,
+            "r": 22,
+            "era": "today"
+          },
           "event": "hunt:goal",
           "match": {
             "mode": "drive"

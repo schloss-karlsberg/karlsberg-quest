@@ -238,7 +238,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     plural_de: 'Schuldbücher',
     family: 'paper',
     eras: ['1789'],
-    hp: 420,
+    hp: 390,
     speed: 2.4,
     bannStun: 4,
     attacks: [
@@ -302,7 +302,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     plural_de: 'Steinbrecher',
     family: 'stone',
     eras: ['1796'],
-    hp: 950,
+    hp: 900,
     speed: 2,
     armor: 0.45,
     armorFrontal: true,

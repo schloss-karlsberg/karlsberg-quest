@@ -845,7 +845,7 @@ describe('story files', () => {
       ['tour', 'Die Führung', 'Kapitel 1 · heute, ein Novembernachmittag'],
       ['k1', 'Der Hof', 'Kapitel 2 · Sommer 1789'],
       ['k2', 'Die Flucht', 'Kapitel 3 · Nacht vom 9. auf den 10. Februar 1793'],
-      ['k3', 'Die Nacht', 'Kapitel 4 · Sonntag, 28. Juli 1793'],
+      ['k3', 'Der Nachmittag', 'Kapitel 4 · Sonntag, 28. Juli 1793'],
       ['k4', 'Der Steinbruch', 'Kapitel 5 · 1796 → 1840 → heute'],
       ['enden', 'Was das Feuer nicht fraß', 'heute · Morgengrauen'],
     ]);

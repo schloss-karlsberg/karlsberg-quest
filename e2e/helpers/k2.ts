@@ -9,7 +9,7 @@ import { type QW, cna, fight, holdHome, installQuestPlay, putAwayPages, qn, qs, 
  * through window.kq with the real content:
  *
  *   station → "Die Spur im Raureif" (Q at the park fence, the scrap of wool, the trail, eyes in the
- *   fog: lantern off and crouch, three Streuner on the trail, the Orangerie's memory) → "Das
+ *   fog: lantern off and crouch, optional Streuner off the trail, the Orangerie's memory) → "Das
  *   Wachbuch" (Irrlichter round the guard fire, then the memory, then the book) → "Die Warnung"
  *   (walked into the palace, the Kabinett door twice, the stance "warum?") → the departure at the
  *   gate (lantern) → Jost's "Die Parforcejagd" (the hunt is run, never fought; W4 "Das sind
@@ -79,13 +79,37 @@ export async function shiftAt(page: Page, x: number, z: number, yaw: number): Pr
       const k = window.kq!;
       k.teleport(x, z, yaw, 0);
       k.step(4);
-      k.press('KeyQ', 1);
-      k.fx!.shiftAt(3.6);
-      k.fx!.freeze(false);
-      k.step(8);
     },
     [x, z, yaw] as const,
   );
+  await putAwayPages(page);
+  const result = await page.evaluate(() => {
+    const k = window.kq!;
+    const { cards, modals } = k.ctx.ui;
+    const from = k.ctx.era.current;
+    const started = () => k.fx!.state().shift.active || k.ctx.era.current !== from;
+    // A held clue page can come up as the anchor's presentation settles. Put it away
+    // and send a fresh press only while the transition is still waiting to start.
+    for (let attempt = 0; attempt < 3 && !started() && !k.story!.choice(); attempt++) {
+      modals.closeAll();
+      k.press('KeyQ', 1);
+      for (let i = 0; i < 30 && !started() && modals.count === 0; i++) k.step(1);
+    }
+    const requested = started();
+    if (requested) {
+      k.fx!.shiftAt(3.6);
+      k.fx!.freeze(false);
+      k.step(8);
+    }
+    const { position } = k.ctx.player;
+    const flags = k.state().flags;
+    return {
+      requested, from, era: k.ctx.era.current, position: [position.x, position.z],
+      anchor: [flags['shift.target'], flags['shift.x'], flags['shift.z']], input: k.ctx.input.enabled,
+      pause: [...k.ctx.pause.reasons], pendingPages: cards.pending, holds: cards.holdReasons(),
+    };
+  });
+  expect(result.requested, `Q at the anchor: ${JSON.stringify(result)}`).toBe(true);
 }
 
 /** Hold Q in the past (return home). */
@@ -381,15 +405,29 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(await page.evaluate(() => window.kq!.ctx.state.state.flags['hunt.cones'] ?? null)).toBeNull();
   await page.evaluate(() => window.kq!.press('KeyC', 1));
 
-  // ---- three Streuner on the trail (bonus), the Orangerie, its echo ----------------------------------
-  await page.evaluate(() => {
+  // ---- the bonus detour: two Streuner, then the Leithund -------------------------------------------
+  const opening = await page.evaluate(() => {
     const k = window.kq!;
+    const combat = k.combat!;
+    const group = combat.groups()['k2.spur']!;
+    const live = () => combat.enemies().filter((e) => e.group === 'k2.spur' && e.state !== 'dissolve');
     k.lantern!.toggle(true);
-    k.teleport(1352, -808, 210, -2);
-    (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().filter((e) => e.group === 'k2.spur').length >= 3, 10);
+    k.teleport(group.x + 5, group.z + 9, 210, -2);
+    (window as unknown as QW).__cna.until(() => live().length > 0, 10);
+    return live().map(({ id, max }) => ({ id, max }));
   });
-  expect(await bigFight(page, 'k2.spur')).toBe(3);
+  expect(opening).toHaveLength(2);
+  const closing = await page.evaluate((first) => {
+    const k = window.kq!;
+    for (const { id } of first) k.combat!.kill(id);
+    k.step(18);
+    return k.combat!.enemies().filter((e) => e.group === 'k2.spur' && e.state !== 'dissolve').map((e) => e.max);
+  }, opening);
+  expect(closing).toHaveLength(1);
+  expect(closing[0]).toBeGreaterThan(Math.max(...opening.map((e) => e.max)));
+  await bigFight(page, 'k2.spur');
   expect(await qn(page, 'q.k2.spur', 'streuner')).toBe(3);
+  await page.evaluate(() => window.kq!.teleport(1352, -808, 210, -2));
   const mauer = await walk(page, [
     [1300, -905],
     [1320, -940],

@@ -126,7 +126,10 @@ class WalkSystem {
     const bodies = walkBodies(() => peopleOf(ctx));
     const forest = ctx.world.forest;
     // The authored trail slots and the stops' clear spots stay clear at every graphics tier, including scattered boulders.
-    for (const [x, z, r] of stopClearings(routes.get('p-fuehrung'))) ctx.world.nature.props.addClearing(x, z, r, ['today']);
+    const tour = routes.get('p-fuehrung');
+    for (const [x, z, r] of stopClearings(tour)) ctx.world.nature.props.addClearing(x, z, r, ['today']);
+    const deerStop = tour?.stops.find((stop) => stop.id === 'reh');
+    for (const [x, z, r] of deerStop?.clear ?? []) forest.addClearing(x, z, r, ['today']);
     this.rt = new WalkRuntime({
       bus: ctx.events as unknown as WalkBus,
       bodies,

@@ -4,7 +4,7 @@ aliases:
 - TASK-091
 title: Crouched idle folds the avatar in half
 slug: crouched-idle-folds-the-avatar
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -85,3 +85,7 @@ the ground.
   0.93), ankles at their standing height (0.10 m), head height within 5 mm over 4 s of real time.
   Crouch walk in node: hip bob 5.4 cm (standing walk 5.6 cm), no foot below its standing height.
   The surveyor leans without folding; its feet stand 0.2 m in the ground as before (fallback).
+
+## Outcome
+
+PR #141 shipped the stable crouch pose with unit, browser and real-GPU coverage of both rigs.

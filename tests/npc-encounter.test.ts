@@ -3,10 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { createInitialState, GameStateStore } from '../src/core/state';
+import '../src/systems/quests/strings';
 import npc from '../src/systems/npc';
 import { RiggedNpc } from '../src/systems/npc/rigged';
 
-const { say } = vi.hoisted(() => ({ say: vi.fn() }));
+const { say, setTopics, setCard } = vi.hoisted(() => ({ say: vi.fn(), setTopics: vi.fn(), setCard: vi.fn() }));
 vi.mock('../src/systems/npc/ui', () => ({
   ConversationView: class {
     open = false;
@@ -14,12 +15,13 @@ vi.mock('../src/systems/npc/ui', () => ({
     show(_title: string, onClose: () => void) { this.open = true; this.onClose = onClose; }
     close() { if (this.open) { this.open = false; this.onClose?.(); } }
     say = say;
-    setTopics() {}
+    setTopics = setTopics;
+    setCard = setCard;
     tick() {}
   },
 }));
 
-afterEach(() => { npc.dispose(); vi.unstubAllGlobals(); say.mockClear(); vi.restoreAllMocks(); });
+afterEach(() => { npc.dispose(); vi.unstubAllGlobals(); say.mockClear(); setTopics.mockClear(); setCard.mockClear(); vi.restoreAllMocks(); });
 
 /** `kq`: a stand-in `window.kq`, where the system installs its debug hooks (`kq.npc.talk`). */
 function encounter({ kq }: { kq?: object } = {}) {
@@ -38,7 +40,7 @@ function encounter({ kq }: { kq?: object } = {}) {
     camera: new PerspectiveCamera(), renderer: { domElement: { height: 360 } },
     settings: { state: { reducedMotion: true } },
     events, state, scene: new Scene(), era: { current: '1789' }, quality: { level: 'low', listeners: [] },
-    player: { position: { x: 0, y: 10, z: 0 } }, input: { wasPressed: () => true },
+    player: { position: { x: 0, y: 10, z: 0 } }, input: { bindings: {}, wasPressed: () => true },
     content: { dialogue: new Map([[line.id, line]]), speakers: new Map(), clues: new Set([clue]) },
     world: { heightAt: (_x: number, _z: number, floor?: number) => floor ?? 10 },
     ui: { layer: () => ({ style: {}, classList: { add() {}, remove() {} } }), cards: { hold }, modals: { count: 0 }, hud: { prompt, el: { querySelector: () => null } } },
@@ -79,6 +81,66 @@ describe('campaign NPC encounters', () => {
     expect(state.state.systems.npc?.placed).toEqual({});
   });
 
+  it('shows Liese’s interaction from 4.7 m during a radio line', () => {
+    const { ctx, events, prompt, state } = encounter();
+    Object.assign(ctx.input, { wasPressed: () => false });
+    ctx.content.speakers.set('liese', { id: 'liese', name_de: 'Liese', fiction: true });
+    events.emit('npc:spawn', { npc: 'liese', chapter: 'k1', x: 4.7, z: 0 });
+    events.emit('dialogue:active', { speaker: 'laub' });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('E', expect.stringContaining('Liese'), 'npc');
+    expect(state.state.flags['npc.near']).toBe('liese');
+    Object.assign(ctx.input, { bindings: { listen: ['KeyR'] } });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('R', expect.stringContaining('Liese'), 'npc');
+    Object.assign(ctx.input, { touchMode: true });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('Aktion', expect.stringContaining('Liese'), 'npc');
+  });
+
+  it('leaves a document available, reaches Soll on a clear indoor approach, and stops at walls', () => {
+    const { ctx, events, prompt, state } = encounter();
+    const hits = vi.fn(() => false);
+    let documentNear = true;
+    Object.assign(ctx, { chronikTapAvailable: () => documentNear });
+    Object.assign(ctx.world, { collider: { hits } });
+    Object.assign(ctx.input, { wasPressed: () => false });
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 4.3, y: 10, z: 0, room: 'B03.1.eg-registratur' });
+    events.emit('npc:topics', { npc: 'soll', topics: [{ quest: 'q.k1.registratur', kind: 'progress', label: 'Der Kanzlist zählt', main: true, lines: [] }] });
+    npc.update(1 / 60);
+    expect(state.state.flags['npc.near']).toBeUndefined();
+
+    documentNear = false;
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('E', expect.any(String), 'npc');
+    expect(state.state.flags['npc.near']).toBe('soll');
+
+    ctx.player.position.x = 2;
+    hits.mockReturnValue(true);
+    npc.update(1 / 60);
+    expect(state.state.flags['npc.near']).toBeUndefined();
+  });
+
+  it.each(['soll', 'hanne', 'jost'])('offers %s’s ready hand-in immediately on E, before any greeting', (id) => {
+    const { ctx, events } = encounter();
+    const turnedIn = vi.fn();
+    events.on('quest:turnin', turnedIn);
+    events.emit('npc:spawn', { npc: id, chapter: 'k1', x: 4.3, y: 10, z: 0, room: 'B03.1.eg-registratur' });
+    events.emit('npc:topics', { npc: id, topics: [
+      { quest: 'q.offer', kind: 'offer', label: 'Eine Aufgabe', main: true, lines: [] },
+      { quest: 'q.ready', kind: 'turnin', label: 'Die Zahlen', main: true, lines: [{ speaker: id, text: 'Danke.' }] },
+    ] });
+    Object.assign(ctx, { chronikTapAvailable: () => true });
+    npc.update(1 / 60);
+    expect(say).not.toHaveBeenCalled();
+    const [topics, choose] = setTopics.mock.lastCall!;
+    expect(topics[0]).toMatchObject({ id: 'qt:q.ready', label: expect.stringContaining('Übergeben') });
+    expect(turnedIn).not.toHaveBeenCalled();
+    choose(topics[0].id);
+    expect(turnedIn).toHaveBeenCalledExactlyOnceWith({ id: 'q.ready', npc: id });
+    expect(say.mock.lastCall?.[0][0]).toMatchObject({ text: 'Danke.' });
+  });
+
   it('a thrown chestnut bounces off a placed person, where it stands now (TASK-095)', () => {
     const kq: { npc?: { list(): { npc: string; x: number; z: number }[] } } = {};
     const { events, state } = encounter({ kq });
@@ -109,6 +171,64 @@ describe('campaign NPC encounters', () => {
     // another era: nobody there
     events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 6, z: 0, era: 'today' });
     expect(pelt(6).hit).toBe(false);
+  });
+
+  it('makes a loading watcher drawable and hittable in the same step and keeps it during a pending replacement', async () => {
+    const { events, ctx } = encounter();
+    const asCtx = ctx as unknown as GameContext;
+    let finishLoad!: (model: { scene: Group; animations: [] }) => void;
+    asCtx.assets.peek = () => null;
+    asCtx.assets.model = () => new Promise((resolve) => { finishLoad = resolve; });
+    const pelt = (x: number) => {
+      const q = { ax: x, ay: 11.2, az: -1, bx: x, by: 11.1, bz: 1, receipt: { hit: false } };
+      events.emit('world:pelt', q);
+      return q.receipt.hit;
+    };
+    events.emit('npc:spawn', { npc: 'soll', x: 6, z: 0, watch: { fov: 70, range: 14 } });
+    npc.frame(1 / 60);
+    expect(asCtx.npcWatcherBody?.('soll')).toBeNull();
+    expect(pelt(6)).toBe(false);
+
+    finishLoad({ scene: new Group(), animations: [] });
+    await Promise.resolve();
+    const placed = ctx.scene.getObjectByName('npc-soll')!;
+    expect(placed.position.x).toBe(6);
+    expect(placed.visible).toBe(true);
+    expect(asCtx.npcWatcherBody?.('soll')).toMatchObject({ x: 6, z: 0, bound: false });
+    expect(pelt(6)).toBe(true);
+
+    const root = new Group();
+    root.position.set(8, 10, 0);
+    root.visible = false;
+    let person = { root, info: { height: 1.7 } };
+    asCtx.people = { bySpeaker: () => person } as unknown as GameContext['people'];
+    npc.frame(1 / 60);
+    expect(pelt(6)).toBe(true);
+    expect(pelt(8)).toBe(false);
+    root.visible = true;
+    expect(pelt(6)).toBe(true);
+    expect(pelt(8)).toBe(false);
+    npc.frame(1 / 60);
+    expect(placed.visible).toBe(false);
+    expect(pelt(6)).toBe(false);
+    expect(pelt(8)).toBe(true);
+
+    const replacement = new Group();
+    replacement.position.set(10, 10, 0);
+    replacement.visible = false;
+    person = { root: replacement, info: { height: 1.7 } };
+    npc.frame(1 / 60);
+    expect(asCtx.npcWatcherBody?.('soll')).toMatchObject({ x: 8, bound: true });
+    expect(pelt(8)).toBe(true);
+    expect(pelt(10)).toBe(false);
+    root.visible = false;
+    replacement.visible = true;
+    npc.frame(1 / 60);
+    expect(asCtx.npcWatcherBody?.('soll')).toMatchObject({ x: 10, bound: true });
+    expect(pelt(10)).toBe(true);
+    replacement.visible = false;
+    npc.frame(1 / 60);
+    expect(pelt(6)).toBe(true);
   });
 
   it('does not give a nearby player the rig gaze while a watcher has a court heading', () => {

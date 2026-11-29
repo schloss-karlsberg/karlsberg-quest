@@ -4,7 +4,7 @@ aliases:
 - TASK-005
 title: 'Smartphone: pull-out animation into camera mode'
 slug: smartphone-pull-out-animation-into-camera-mode
-status: review
+status: done
 priority: 3
 owner: ''
 projects: []
@@ -19,7 +19,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-23
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Smartphone: pull-out animation into camera mode
@@ -150,3 +150,16 @@ _Status: approved 2026-11-27_
 - 2026-11-27: step 8 done, gates green - `pnpm typecheck`, `pnpm validate` (28 warnings, none new), `pnpm build` green. `pnpm test`: 2,394 passed; failing locally: the known Windows-only files (`content-packs`, `save-fuzz`, `voice-moss`, `voice-assets`, `voice-service`, also on `main`), `i18n-text` (its cold-start timeout), and `camera-palace` / `flaschen`, which ran next to the GPU screenshots and pass alone (12/12). After screenshots (real GPU) in `test-results/contribute/TASK-005/`: `after-f00…f48` (0, 0.2, 0.4, 0.6, 0.8 s after N), `after-surveyor-f24/f36`, `after-first-f01…f12`, `after-phone-landscape-f36/f48`, `after-phone-portrait-f36`.
 - 2026-11-28: PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/146 (status review)
 - 2026-11-28: PR review fixes stacked on the contributor branch. Both rigs also have unit coverage for the phone taking over a throw pose. Touch and first-person browser checks above are from the contributor run.
+
+## Outcome
+
+The phone pull-out, lens clearance and hand-back shipped through the commits included in the base and the refinements in PR #157.
+
+## Nov 29 follow-up
+
+- Forward placement sweeps the lens path. The eye-position fallback tucks the
+  phone hand away, and the glide hides the avatar body before entering it.
+  Combat engagement cuts back to gameplay immediately. Both avatars and control
+  directions have regression coverage.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

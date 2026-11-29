@@ -4,7 +4,7 @@ aliases:
 - TASK-095
 title: 'Chestnuts distract watchers: they hear it land, walk over, and the player sneaks past'
 slug: chestnuts-distract-watchers
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -109,3 +109,7 @@ hidden and clears on teleport.
 - [x] A throw shakes down a hanging Fläschchen.
 - [x] The avatar throws; reduced motion and touch still work.
 - [x] The chapter 2 hound lure is unchanged.
+
+## Outcome
+
+PRs #148 and #160 shipped watcher distractions, with both court projectile checks driving fixed ticks without rendering.

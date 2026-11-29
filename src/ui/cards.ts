@@ -88,6 +88,7 @@ export class CardDirector {
   private readonly queue: QueuedModal[] = [];
   private readonly holds = new Set<string>();
   private gap = 0;
+  private lastFrameAt: number | undefined;
   /** A screen that covers the card or notice, such as a title card or a curtain. */
   extraHold: (() => boolean) | null = null;
   /**
@@ -104,6 +105,7 @@ export class CardDirector {
   constructor(
     private readonly hud: Pick<Hud, 'inAction' | 'showToast' | 'holdToast' | 'closeToast'>,
     private readonly modals: Pick<ModalManager, 'count'>,
+    private readonly talkPromptShown?: () => boolean,
   ) {}
 
   private readonly sources = new Map<string, () => unknown[]>();
@@ -338,7 +340,7 @@ export class CardDirector {
     }
     // Resume an interrupted toast only when it can be seen, leaving the slot free meanwhile.
     if (!pickup && this.owner !== 'toast') {
-      if (!covered && this.claim('toast', this.closeToast)) this.hud.holdToast(false);
+      if (!suspended && !covered && this.claim('toast', this.closeToast)) this.hud.holdToast(false);
       return;
     }
     const held = pickup ? this.hardHeld : this.held || covered;
@@ -388,7 +390,9 @@ export class CardDirector {
     this.updateSoftRelease();
     this.updateDialogueWait(toastSuspended ? 0 : dt);
     this.lineTurned = false;
-    if (this.gap > 0) this.gap = Math.max(0, this.gap - dt);
+    const gapDt = toastNow === undefined || this.lastFrameAt === undefined ? dt : Math.max(dt, toastNow - this.lastFrameAt);
+    this.lastFrameAt = toastNow;
+    if (this.gap > 0) this.gap = Math.max(0, this.gap - gapDt);
     if (this.modalHandle?.closed) this.release(this.modalOwner ?? '');
     this.pump();
     this.tickToast(dt, toastNow, toastSuspended);
@@ -397,6 +401,7 @@ export class CardDirector {
   private pump(): void {
     // A clue page may open over Pause or a slide-in card. Fights and conversations hold the queue.
     if (!this.queue.length || this.modalOwner !== null || this.gap > 0 || this.busy) return;
+    if (this.queue[0]!.token.startsWith('clue:') && this.talkPromptShown?.()) return;
     const next = this.queue.shift()!;
     this.modalOwner = next.token;
     const handle = next.open();

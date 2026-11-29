@@ -29,6 +29,7 @@ function world(feet: () => number, query = q): CameraWorld {
       return ri < 0 ? null : plan.rooms[ri]!.ceiling;
     },
     space: (x, z, y) => query.spaceAt(x, z, y),
+    walkSpace: (x, z, y) => query.cameraSpaceAt(x, z, y),
     doorCeiling: (x, z, y) => query.doorCeilingAt(x, z, y),
   };
 }
@@ -78,6 +79,21 @@ describe('camera against the palace plan (round 10)', () => {
       expect(cam.position.x).toBeCloseTo(lens.x);
       expect(cam.position.z).toBeCloseTo(lens.z);
     }
+  });
+
+  it.each([false, true])('keeps the view behind the player entering the open Nordflügel passage (reduced motion: %s)', (reducedMotion) => {
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera(70, 16 / 9, 0.2, 1000);
+    const x = 1221.2;
+    const z = -1140.8;
+    const y = q.floorAt(x, z, t89(x, z), t89(x, z)) ?? t89(x, z);
+    expect(plan.rooms[q.roomAt(x, z, y)]?.kind).toBe('passage');
+    const w = world(() => y);
+    for (let i = 0; i < 120; i++) rig.update(cam, { x, y, z, eye: 1.65, yaw: 0, pitch: -0.2, dt: 1 / 60, reducedMotion, flying: false }, w);
+    expect(rig.debug.indoor).toBe(0);
+    expect(rig.debug.distance).toBeGreaterThan(2);
+    expect(cam.rotation.x).toBeGreaterThan(-0.6);
+    expect(cam.position.y).toBeLessThan(w.ceiling!(x, z, y)!);
   });
 
   it('F-35: in the Küchenhof by the Nordflügel stairs the lens never ends up inside the wing', () => {

@@ -2,6 +2,7 @@ import { type Page, expect } from '@playwright/test';
 import { ciScale } from './ci';
 import { waitForHooks } from './pause';
 import { SCREENS } from './common';
+import { watchChapterCards } from './cards';
 
 // Shared opening, spring and quest controls for the chapter playthroughs.
 async function snap(page: Page, file: string): Promise<void> {
@@ -120,13 +121,13 @@ export async function talkQuest(page: Page, npc: string, quest: string, value?: 
     ([npc, quest, value]) => {
       const k = window.kq!;
       const n = k.npc!;
-      n.talk(npc);
+      if (!n.talk(npc)) throw new Error(`${npc}: could not open the conversation for ${quest}`);
       n.drain();
-      n.ask(`q:${quest}`);
-      for (let i = 0; i < 40 && n.state().busy; i++) n.drain();
+      if (!n.state().topics.includes(`qt:${quest}`) && !n.ask(`q:${quest}`)) throw new Error(`${npc}: missing q:${quest} in ${n.state().topics.join(', ')}`);
       n.drain();
-      if (n.state().topics.includes(`qa:${quest}`)) n.choose(`qa:${quest}`);
-      else if (n.state().topics.includes(`qt:${quest}`)) n.choose(`qt:${quest}`);
+      const { topics } = n.state();
+      const answer = topics.find((topic) => topic === `qa:${quest}` || topic === `qt:${quest}`);
+      if (!answer || !n.choose(answer)) throw new Error(`${npc}: missing a quest answer for ${quest} in ${topics.join(', ')}`);
       void value;
       for (let i = 0; i < 20; i++) n.drain();
       if (n.state().open) n.close();
@@ -287,6 +288,7 @@ export async function newGame(page: Page, name: string, shots = false, url = './
   await page.getByTestId('name-confirm').click();
   await expect(page.getByTestId('start-tour')).toBeVisible();
   if (shots) await snap(page, 'opening-00c-tour-map');
+  await watchChapterCards(page);
   await page.getByTestId('start-tour').click();
   await expect(page.getByTestId('title')).toBeHidden({ timeout: 30_000 });
   await installQuestPlay(page);
@@ -300,13 +302,17 @@ export async function putAwayPages(page: Page): Promise<void> {
   await page.evaluate(() => {
     const k = window.kq!;
     const { cards, modals } = k.ctx.ui;
-    // what keeps the queue shut (soft reasons and the story's extra hold only delay slide-in cards)
-    const blocked = () => cards.holdReasons().some((r) => !r.startsWith('soft:') && r !== 'story');
+    // These holds delay slide-in cards while clue pages can still take the next interaction.
+    const blocksPage = (r: string) => !r.startsWith('soft:') && !['story', 'dialogue-box', 'pickup'].includes(r);
+    const needsClose = () => modals.count > 0 || (cards.pending > 0 && !cards.holdReasons().some(blocksPage));
     // one frame per step: the card gap runs on presented frames (drawn or only prepared, see
     // src/debug/stepGate.ts), so k.step(10) opened one page at most
-    for (let i = 0; i < 240 && (modals.count > 0 || (cards.pending > 0 && !blocked())) && !k.story?.choice(); i++) {
+    for (let i = 0; i < 240 && needsClose() && !k.story?.choice(); i++) {
       modals.closeAll();
       k.step(1);
     }
+    if (needsClose() && !k.story?.choice()) throw new Error(`Could not put away field-book pages: ${JSON.stringify({
+      pending: cards.pending, showing: cards.showing, modals: modals.count, holds: cards.holdReasons(),
+    })}`);
   });
 }

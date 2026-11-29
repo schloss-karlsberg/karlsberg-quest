@@ -751,7 +751,7 @@ placement against terrain water and room/footprint polygons). UI texts from the 
   (`int-r2-*.png`). Unit rules of the integration: `tests/integration-round2.test.ts`.
   `KQ_E2E_PORT` picks the preview port (default 5281, or 5281 + k inside `scripts/dev/heavy.sh` slot k; an existing server on it is reused).
 - Hosted e2e (`.github/workflows/e2e.yml`) builds `dist/` once and shares it with up to 12 Linux
-  jobs (8 for the run after a merge). Each runs one Chromium worker with SwiftShader, whose Niedrig
+  jobs (8 in the merge queue and on `main`). Each runs one Chromium worker with SwiftShader, whose Niedrig
   preset uses pixel ratio 1, shorter LOD distances and no shadows. `playwright.config.ts` defaults
   to a 640×360 viewport on CI. A spec can set its own viewport or tier for layout and rendering checks.
   `scripts/ci/select-e2e.ts` decides what a run needs. A pull request runs the specs that its
@@ -1007,7 +1007,8 @@ Round-4 (polish: set dressing) integration rules:
   fairness checked by simulated runs in `tests/hunt-ext.test.ts`; `headStart`, `heel` (gap they
   settle at, default 9 m), `burst` (rubber band beyond the heel, default 1) and `keepPace` (at the
   heel they match a runner's pace and falter when you stop; Ch. 1's first chase, checked in
-  `tests/hunt-k1.test.ts`) tune it; `flankers` (the last n hounds run wide and ahead to cut off
+  `tests/hunt-k1.test.ts`) tune it. The Karlslust sprint holds queued clue pages from the head
+  start until the chase ends. `flankers` (the last n hounds run wide and ahead to cut off
   the route, never catch), `lunges` (a hound crouches — eyes flare, growl, caption — then leaps
   where you will be; dodging [Leertaste] in the leap makes it miss, a hit is a bite: a shove, a
   jolt, 1.4 s of grace; `maxBites` (3, gentle 5) bites = caught; sim events `lunge`/`bite`, contract
@@ -2214,9 +2215,10 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   time: 0.3 s the hand to the hip pocket and out, 0.45 s the raise with the camera glide
   (`CameraRig.setPhotoBlend`), and 0.15 s for the viewfinder to fade in. The rig sweeps from the
   shoulder to the phone against terrain, walls and room boundaries. A blocked path keeps the
-  shoulder framing until the cut to the lens. At a doorway the rig checks the lens destination
-  independently. The boom zoom is clamped to 1.8–8 m, and paths that need more than 40 sweep
-  samples at 0.25 m maximum spacing use a cut.
+  shoulder framing until the cut to the lens. The forward offset and glide both check the
+  doorway and its lintel along their paths. An eye-position fallback folds the hand away, and
+  the avatar body hides before the gliding lens can enter its mesh. The boom zoom is clamped
+  to 1.8–8 m, and paths needing more than 40 samples at 0.125 m spacing use a cut.
   Closing (0.7 s) is the same curve backwards. The avatar reads `phonePose` (`src/player/pose.ts`):
   the upper-body `Interact` scrubbed from 0.04 (hand at the pocket) to 0.55 (arm held out, phone
   upright), and a phone made in code in the right hand's grip. `photo:open` / `photo:close` and
@@ -2224,17 +2226,20 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   throw action, so forage cancels a held aim. A ready throw on the opening press waits for photo
   input to resolve, and a successful open cancels the throw before it spends a chestnut. A chestnut
   thrown once gameplay input returns puts the phone away immediately and takes over the arm.
-  N skips an active move. The shutter skips
+  The toggle reverses an active move and keeps the selected zoom. The shutter skips
   the raise and waits for both the open phase and successful lens placement before accepting a
   shot. The timeline advances before camera placement. The wheel zooms the shoulder again as the
   phone goes down, and the zoom and gallery bar is inert until the viewfinder is ready.
-  Combat, scenes and other blockers release the lens even while lowering. Reduced motion and
+  Combat engagement releases the lens immediately on the simulation step, even while lowering.
+  Activation is blocked during combat, and the click or touch shutter never doubles as a swing.
+  Scenes and other blockers release the lens as well. Reduced motion and
   first person cut to the lens with a short fade at entry. Switching to either during a glide
   completes the move with a cut. The `kq.photo.open()` and `close()` test hooks snap the timeline.
   `kq.photo.state()` exposes the phase and current pose, and `kq.avatar.state().phone` reports the
   last rendered phone mesh.
 - The **viewfinder** uses `html[data-kq-photo]` to hide the gameplay HUD, prompts, waymarks, minimap,
-  measuring UI and quest giver glyphs while the phone is up. Touch keeps the phone toggle and
+  measuring UI and quest giver glyphs while the phone is up. The deer flight caption remains
+  readable inside the viewfinder. Touch keeps the phone toggle and
   shutter visible and accepts movement and look gestures. The measuring scene and surface taps
   pause with endpoints intact. Scene marker roots follow `photo:open` / `photo:close` alongside
   the independent `world:quiet` reasons. Tripods still activate, with their banners queued until
@@ -2248,17 +2253,19 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   recorded voice while the viewfinder is up.
 - **What the lens sees** (`visibility.ts`, TASK-080; `tests/photo-visibility.test.ts`): sight rays
   do not see plants, so targets with a drawn body (`registerSubject(id, () => Object3D)`: the deer
-  through the animals bridge, the `?debug` test deer) are measured once per shot. Three draws into
-  one target 360 px high: the subjects alone in flat id colours on a private layer (whole
+  through the animals bridge, the `?debug` test deer) can be measured at the shutter. The passes use
+  one target 180 px high: the subjects alone in flat id colours on a private layer (whole
   silhouettes), the scene without them as it is drawn (its depth), the subjects again against that
   depth (what nothing hides). `share` = visible ÷ whole pixels per subject; a silhouette under
-  24 px is left to the rays. Glows, shafts and particles write no depth and hide nothing. The
+  6 px is left to the rays. Glows, shafts and particles write no depth and hide nothing. The
   judge reads it as `PhotoWorld.seen(id)`: under `SEEN_MIN` (35 %) the target is „Verdeckt“, the
   third star needs `SEEN_CLEAR` (70 %) and `BIG_STAR` (1.8) × `minFrac` of the frame
   (`TargetJudgement.short`: cover, size or far), and a `needAll` group takes the stars of its
-  weakest member. Nothing runs per tick: no body in the world, no draw. `shotTip` gives the card
-  one German sentence for a weak shot (`photo-card-tip`). `kq.photo.seen()` runs the test on the
-  current view; `kq.photo.judge(id)` judges as a shot does.
+  weakest member. Gameplay attempts the measurement at most once per 1.5 s of real time, with no
+  per-frame work. After 64 ms of cumulative render/readback time it stops further passes and uses
+  rays for subsequent shutters in the session. A completed measurement still scores that shot.
+  For animals the fallback can earn two stars. Three stars require measured visibility.
+  `shotTip` explains a weak shot in German. Diagnostic hooks can force the measurement for fixtures.
 - **Judging** (`core.ts`, pure, `tests/photo.test.ts`): geometric for targets without a drawn body.
   Per target of the era: project the bounding sphere; good = centre in the middle third (`centre: 'any'` allowed),
   diameter ≥ `minFrac` of the frame height, and a majority of sample rays clear. The rays aim at
@@ -2277,7 +2284,7 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   0.6 × `maxDist`. German verdicts („Perfekt!“, „Gutes Foto“, „Nicht mittig“, „Verdeckt“, „Zu weit
   weg“, „Zu klein im Bild“, „Unscharf“, „Aufgeschreckt“, „Nicht alle im Bild“ …).
 - **Past eras:** the phone still opens and the viewfinder shows „Kein Netz“. The shutter produces
-  a white picture and a toast. The shot is recorded as
+  a white picture with a result card. The shot is recorded as
   `photo:shot { targets: [], good: [], stars: 0, noSignal: true }` and stays out of the album.
 - **Events:** `photo:open`, `photo:close`, `photo:shot { targets, good, stars, noSignal }`, and one
   `photo:good { id, stars }` per good target (scalar: the story waits with
@@ -2498,9 +2505,14 @@ Each RPG track adds its own subsection here when it fills its system in.
   (60 s). `index.ts` picks the lead (`computeLead`: main quest, else the story objective, else side
   quests), drives compass + `hud.waymark` (`src/ui/waymark.ts`) + beacons and the stall hint (a story
   objective that follows an animal lifts its waymark `ANIMAL_MARK_LIFT` = 1.5 m, so the distance never sits on it, TASK-080);
-  a goal behind walls leads door by door (`world.routeTo`, set by interiors: breadth-first over the
-  plan's doors, out of a building by the outer door nearest the goal; label „Eingang: …“ / „Tür:
-  …“); a second, smaller waymark (`waymark-side`) shows the nearest other tracked goal within 90 m;
+  `routeLead.ts` keeps a forward cursor on the walking path. Waypoints use a 1.6 m ring, and a
+  player who reaches the ring or passes a bend advances along the path. Tight turns retain the
+  incoming bearing until the outgoing leg opens. Search retries are paced and off-route movement
+  can trigger a new search. A failed search keeps the direct objective marker in view.
+  The indoor door graph (`world.routeTo`) leads to the next entrance, room or stair. The open
+  carriage passage is part of the ground route for outdoor goals. The third-person camera boom
+  can follow that passage through the archways while keeping the walls and ceiling as limits.
+  A second, smaller waymark (`waymark-side`) shows the nearest other tracked goal within 90 m;
   when the lead is the story's step before the quest goal (another era), the tracker shows it under
   the goal (`quest-via`). In a fight only the quest whose zone the player stands in stays listed
   (`quest:hint`). Hooks `kq.quests.lead/hint/stall`. Compass markers `kqq:obj`, `kqq:npc:<npc>` (offer / offer-main / ready

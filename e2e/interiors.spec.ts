@@ -49,7 +49,7 @@ async function enter(page: Page, era: string, room: string, o: EnterOpts): Promi
 test.describe('interiors', () => {
   test.describe.configure({ timeout: ciScale(300_000) });
   test.beforeEach(async ({ page }) => {
-    await page.goto('./?notitle&nosave&fresh&manual');
+    await page.goto('./?notitle&nosave&fresh&manual&idle');
     await page.waitForFunction(() => window.kq?.interiors !== undefined, null, { timeout: 90_000 });
   });
 
@@ -92,22 +92,30 @@ test.describe('interiors', () => {
     });
     await shot(page, 'festsaal-fire');
     for (const graphics of ['medium', 'high', 'low'] as const) {
-      const active = await page.evaluate(async (graphics) => {
+      const active = await test.step(`warm up and draw the fire on ${graphics}`, () => page.evaluate(async (graphics) => {
         const k = window.kq!;
         k.ctx.settings.update((s) => { s.graphics = graphics; }, 'graphics');
         await k.screenshotReady();
         // both fire batches must still be drawn after the switch (count real draws of each mesh)
         const drawn: Record<string, number> = {};
-        const meshes = ['flames', 'smoke'].map((batch) => {
+        const meshes = ['flames', 'smoke'].flatMap((batch) => {
           const m = k.ctx.scene.getObjectByName(`interior-KB-B01-${batch}`);
           drawn[batch] = 0;
-          if (m) m.onBeforeRender = () => { drawn[batch]!++; };
-          return m;
+          if (!m) return [];
+          const original = m.onBeforeRender;
+          m.onBeforeRender = function (...args) {
+            drawn[batch]!++;
+            original.apply(this, args);
+          };
+          return [{ m, original }];
         });
-        await k.screenshotReady();
-        for (const m of meshes) if (m) m.onBeforeRender = () => {};
+        try {
+          k.step(1, { draw: true });
+        } finally {
+          for (const { m, original } of meshes) m.onBeforeRender = original;
+        }
         return { graphics: k.ctx.quality.level, room: k.interiors!.room()?.roomId, flames: drawn.flames! > 0, smoke: drawn.smoke! > 0 };
-      }, graphics);
+      }, graphics), { timeout: ciScale(120_000) });
       expect(active).toEqual({ graphics, room: 'B01.2.og-festsaal', flames: true, smoke: true });
     }
     // a collapsed room blocks its doors once the player is out

@@ -15,8 +15,14 @@
  *    Lebenskraft left) in a fight that still takes a while.
  */
 import { describe, expect, it } from 'vitest';
+import k2Quests from '../content/quests/02-kapitel-2.quests.json';
+import k2Story from '../content/story/02-kapitel-2.story.json';
+import type { QuestDef } from '../src/rpg/types';
+import { AI, segmentDistance } from '../src/systems/combat/rules';
+import type { StoryFile } from '../src/systems/story/types';
 import { CHAPTERS, fight } from './combat-bots';
 import { FIRST, contentEncounters } from './combat-encounters';
+import { humanFight } from './combat-human';
 
 describe('combat balance per chapter: mashing hurts, skill wins', () => {
   for (const [ch, { build, enc }] of Object.entries(CHAPTERS)) {
@@ -103,6 +109,42 @@ describe('combat balance per content encounter', () => {
     });
   }
 
+  it.each([
+    ['q.k1.registratur.briefe', 3, 'item.stab.esche', 5, 4, 'foliant'],
+    ['q.k2.spur.streuner', 5, 'item.stab.eisen', 3, 2, 'streuner*'],
+  ])('%s stages the elite and leaves a level-%i masher breathing room', (id, level, weapon, peak, eliteAfter, kind) => {
+    const { enc } = all.find((x) => x.id === id)!;
+    const r = fight({ level, weapon }, enc, 'masher');
+    expect(r.dead, JSON.stringify(r)).toBe(false);
+    expect(r.killed, JSON.stringify(r)).toBe(enc.count);
+    expect(r.max - r.lost, JSON.stringify(r)).toBeGreaterThanOrEqual(r.max * 0.18);
+    expect(r.peak).toBeLessThanOrEqual(peak);
+    expect(r.killsBeforeElite).toBe(eliteAfter);
+    expect(r.kinds).toContain(kind);
+  });
+
+  it('keeps the optional Raureif pack outside aggro range of the authored frost trail', () => {
+    const quest = (k2Quests.quests as QuestDef[]).find((q) => q.id === 'q.k2.spur')!;
+    const objective = quest.objectives.find((o) => o.id === 'streuner')!;
+    const spawn = objective.spawn?.[0];
+    expect(objective).toMatchObject({ optional: true, text_de: expect.stringMatching(/^Bonus:/) });
+    expect(spawn).toBeDefined();
+    const cue = (k2Story as StoryFile).on?.find((r) => r.id === 'k2-spur')?.do[0];
+    const trail = cue?.do === 'cue' ? String(cue.data?.path).split(' ').map((p) => p.split(',').map(Number)) : [];
+    expect(trail.length).toBeGreaterThan(2);
+    const d = Math.min(...trail.slice(1).map(([x, z], i) =>
+      segmentDistance(trail[i]![0]!, trail[i]![1]!, x!, z!, spawn!.x, spawn!.z).d));
+    expect(d).toBeGreaterThan(AI.aggro + (spawn!.radius ?? 0) + 5);
+  });
+
+  it('a level-1 player with the Eschenstab can finish Liese’s three Mahnbriefe with the Foliant present', () => {
+    const bleiche = all.find((x) => x.id === 'q.k1.kleider.zettel')!;
+    const result = fight({ level: 1, weapon: 'item.stab.esche' }, bleiche.enc, 'skilled');
+    expect(result.kinds).toContain('foliant');
+    expect(result.dead, JSON.stringify(result)).toBe(false);
+    expect(result.killed, JSON.stringify(result)).toBe(3);
+  });
+
   it('every regular fight: the skilled bot wins with a third left, within 75 s', () => {
     const bad: string[] = [];
     for (const c of regular) {
@@ -140,5 +182,37 @@ describe('combat balance per content encounter', () => {
     // the masher flares and then wins
     const m = fight(build, veiled, 'masher');
     expect(m.killed).toBe(1);
+  });
+});
+
+describe('required campaign fights with main-quest gear and unspent talents', () => {
+  // Lower bounds from the tour and preceding mandatory payouts and kills. Each level is specified
+  // before the encounter's XP, without side quests, bonuses, drops or Codex XP.
+  const encounters = new Map(contentEncounters().map((encounter) => [encounter.id, encounter]));
+  it.each([
+    ['q.k1.kleider.zettel', 3, 'item.stab.esche'],
+    ['q.k1.registratur.briefe', 3, 'item.stab.esche'],
+    ['q.k1.lohn.buch', 4, 'item.stab.esche'],
+    ['q.k1.zwinger.streuner', 5, 'item.stab.eisen'],
+    ['q.k1.karlslust.lichter', 5, 'item.stab.eisen'],
+    ['k1:k1_14b.k1.enge', 5, 'item.stab.eisen'],
+    ['k1:k1_14b.k1.enge.2', 5, 'item.stab.eisen'],
+    ['q.k2.wachbuch.lichter', 5, 'item.stab.eisen'],
+    ['k2:k2_11.k2.pikeur', 6, 'item.stab.eisen'],
+    ['q.k3.nachmittag.schatten', 7, 'item.stab.silber'],
+    ['q.k3.buch.schatten', 8, 'item.stab.silber'],
+    ['q.k3.strohmann.strohmann', 8, 'item.stab.silber'],
+    ['q.k3.hunde.streuner', 9, 'item.stab.silber'],
+    ['q.k4.karren.fresser', 9, 'item.stab.bann'],
+    ['q.k4.baumagazin.fresser', 9, 'item.stab.bann'],
+    ['q.k4.steinplatz.brecher', 10, 'item.stab.bann'],
+  ])('%s is winnable at level %i with %s', (id, level, weapon) => {
+    const encounter = encounters.get(id)!;
+    const balsam = encounter.boss ? 2 : 1;
+    const seeds = 24;
+    const wins = Array.from({ length: seeds }, (_, i) =>
+      humanFight({ level, weapon }, encounter.enc, i + 1, { profile: { balsam } }),
+    ).filter((result) => result.won).length;
+    expect(wins).toBeGreaterThanOrEqual(18);
   });
 });

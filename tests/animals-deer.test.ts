@@ -1,7 +1,7 @@
 /** Tour C5: the shy roe deer core (src/systems/animals/deer.ts). */
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { GameEvents } from '../src/core/events';
-import { DEER, calmHerd, createDeer, glanceFrac, headingOf, hitDeer, isSneaking, leaveDeer, noticeRadius, restoreDeer, serializeDeer, startleDeer, stepDeerHerd, type Deer, type DeerInput, type DeerPlayer } from '../src/systems/animals/deer';
+import { DEER, DeerHerdStep, calmHerd, createDeer, glanceFrac, headingOf, hitDeer, isSneaking, leaveDeer, noticeRadius, restoreDeer, serializeDeer, startleDeer, stepDeerHerd, type Deer, type DeerInput, type DeerPlayer } from '../src/systems/animals/deer';
 import { restoreAnimals, serializeAnimals } from '../src/systems/animals/save';
 import { toRequest, type AnimalAction, type AnimalEvent } from '../src/systems/animals/types';
 
@@ -470,6 +470,24 @@ describe('deer: fawn', () => {
     const log = run([kitz], 20, approach('stand', 3.2));
     expect(count(log.events, 'animal:fled', 'kitz')).toBe(1);
   });
+});
+
+it('reuses herd scratch and alert gaze across ticks, including a replaced leader', () => {
+  const step = new DeerHerdStep();
+  const [doe, fawn] = herd() as [Deer, Deer];
+  const input: DeerInput = { player: { x: 0, z: 25, speed: 2, stance: 'stand' } };
+  const events: AnimalEvent[] = [];
+  for (let i = 0; i < 60; i++) step.step([fawn, doe], DT, input, events);
+  expect(doe.state).toBe('alert');
+  const gaze = doe.motion.gaze;
+  expect(fawn.motion.gaze).toBe(gaze);
+  input.player.x = 1;
+  step.step([fawn, doe], DT, input, events);
+  expect(doe.motion.gaze).toBe(gaze);
+  expect(gaze?.x).toBe(1);
+  const [replacement] = herd();
+  step.step([fawn, replacement!], DT, input, events);
+  expect(fawn.motion.gaze).toBe(replacement!.motion.gaze);
 });
 
 describe('deer: save', () => {
