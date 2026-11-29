@@ -187,9 +187,38 @@ it.each([true, false])('restarts the one-minute deer retry on load (title Contin
   expect(game.state.state.systems.story?.beat).toBe('t11');
 });
 
+it.each([false, true])('finishes the deer briefing on Continue before cueing the camera (touch: %s)', async (touchMode) => {
+  const first = 'imhoff.t.reh1';
+  const second = 'imhoff.t.reh2';
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: [first] };
+  const game = await boot(initial, { reducedMotion: true });
+  Object.defineProperty(game.ctx.input, 'touchMode', { value: touchMode });
+  game.ctx.input.bindings.photo = ['KeyP'];
+  game.player.teleport(698, -773);
+  const cinematic = vi.fn();
+  game.events.on('cinematic:play', cinematic);
+  const hooks = game.dialogue();
+  const cue = expect.stringContaining(touchMode ? 'Fotomodus öffnen' : 'freie Sicht auf beide Tiere');
+
+  game.events.emit('game:start', { resumed: true });
+  game.tick();
+  expect(hooks.state().dialogue?.id).toBe(second);
+  expect(game.prompt).not.toHaveBeenCalledWith(expect.anything(), cue, 'story');
+  for (let i = 0; i < 80 && !game.state.state.flags['tour.reh.briefed']; i++) game.tick(0.25);
+  expect(game.prompt).toHaveBeenLastCalledWith(touchMode ? 'Fotomodus' : 'P', cue, 'story');
+
+  expect(game.save.save('manual')).toBe(true);
+  expect(game.save.load('manual')).toBe(true);
+  game.tick();
+  expect(game.prompt).toHaveBeenLastCalledWith(touchMode ? 'Fotomodus' : 'P', cue, 'story');
+  expect(hooks.shown().filter((id) => id === first || id === second)).toEqual([second]);
+  expect(cinematic).not.toHaveBeenCalled();
+});
+
 it.each(['player', 'hit'] as const)('keeps the one-minute deer retry on Continue after a %s flight', async (by) => {
   const initial = createInitialState();
-  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10' };
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: ['imhoff.t.reh1', 'imhoff.t.reh2'] };
   const game = await boot(initial, { reducedMotion: true });
   game.events.emit('game:start', { resumed: true });
   game.events.emit('animal:fled', { id: 'ricke', by, dist: 14 });
@@ -317,6 +346,27 @@ describe('beat retirement in the story runtime', () => {
     expect(game.dialogue.shown().filter((id) => id === line)).toHaveLength(1);
     game.save.save('auto');
     expect(rawAuto(game.storage).systems.story).not.toHaveProperty('pendingCompletingDialogue');
+  });
+
+  it.each([false, true])('finishes Laub’s reaction before opening the ending choice (reload: %s)', async (reload) => {
+    const game = await dawn(15000);
+    const reaction = 'laub.k4.nur_steine';
+    game.find('clue.k4.nur_steine');
+    if (reload) {
+      expect(game.save.save('manual')).toBe(true);
+      expect(game.save.load('manual')).toBe(true);
+    }
+    game.find('clue.k4.foto');
+    const open = vi.fn(() => ({ el: new Element() as unknown as HTMLElement, closed: false, setBody: noop, close: noop }));
+    game.ctx.ui.modals.open = open;
+    for (let i = 0; i < 100 && !open.mock.calls.length; i++) {
+      if (game.dialogue.state().dialogue?.id === reaction) expect(open).not.toHaveBeenCalled();
+      game.tick(0.25);
+    }
+    expect(open).toHaveBeenCalledOnce();
+    expect(game.dialogue.state().dialogue?.id).not.toBe(reaction);
+    expect(game.dialogue.shown().filter((id) => id === reaction)).toEqual([reaction]);
+    expect(JSON.parse(game.storage.getItem(SAVE_KEY(ENDING_SLOT))!).systems.story.said).toContain(reaction);
   });
 
   it('still expires the earlier clue reaction when it did not complete the beat', async () => {
@@ -927,6 +977,25 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.tick();
     expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock.caught');
     expect(game.state.state.flags['k1.rock.frei']).toBe(false);
+  });
+
+  it('waits for Liese’s body before her scripted catch', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withCourt: true });
+    let drawn = false;
+    game.ctx.npcWatcherBody = () => drawn ? { x: LIESE.x, z: LIESE.z, y: null, floor: 0, height: null, bound: false } : null;
+    game.events.emit('game:start', { resumed: true });
+    game.player.teleport(...toWorld(0.3, 2.2));
+    for (let i = 0; i < 12; i++) game.tick(0.25);
+    expect(game.state.state.flags['k1.rock.frei']).toBe(true);
+    expect(game.state.state.flags).not.toHaveProperty('k1.rock.watcher-pending');
+
+    drawn = true;
+    game.tick();
+    expect(game.state.state.flags['k1.rock.frei']).toBe(false);
+    expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock.caught');
   });
 
   it.each([

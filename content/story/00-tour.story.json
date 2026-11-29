@@ -231,17 +231,23 @@
       "id": "t10",
       "title_de": "Ricke und Kitz",
       "enter": [
-        { "do": "flag", "set": { "tour.reh.briefed": null } },
+        { "do": "flag", "set": { "tour.reh.briefed": null }, "onResume": false },
         { "do": "npc", "op": "hold", "group": "fuehrung" },
         { "do": "sound", "sound": "deer-rustle", "x": 704, "z": -779, "caption": "[Leises Rascheln im Laub]" },
         { "do": "cinematic", "id": "tour.reh", "ref": "reh", "skippable": true },
         { "do": "prompt", "action": "crouch", "text": "Schleichen: geduckt und langsam heran · hebt die Ricke den Kopf: geduckt stillhalten", "touch": "Langsam heranpirschen" },
-        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz fotografieren: geduckt an der Gruppe vorbei", "animal": "ricke", "x": 698, "z": -773 },
-        { "do": "say", "id": "imhoff.t.reh1", "speaker": "imhoff", "text": "Pssst. Da unten. Nicht bewegen.", "phoneDown": true, "wait": true },
-        { "do": "say", "id": "imhoff.t.reh2", "speaker": "imhoff", "text": "Wer ein gutes Foto will: ganz langsam. Geduckt. Und stillhalten, wenn sie guckt.", "phoneDown": true, "wait": true },
-        { "do": "flag", "set": { "tour.reh.briefed": true } }
+        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz fotografieren: geduckt an der Gruppe vorbei", "animal": "ricke", "x": 698, "z": -773 }
       ],
       "on": [
+        {
+          "id": "briefing",
+          "when": { "all": [{ "not": { "flag": "tour.reh.briefed" } }, { "not": { "flag": "tour.reh.photo" } }] },
+          "do": [
+            { "do": "say", "id": "imhoff.t.reh1", "speaker": "imhoff", "text": "Pssst. Da unten. Nicht bewegen.", "phoneDown": true, "wait": true },
+            { "do": "say", "id": "imhoff.t.reh2", "speaker": "imhoff", "text": "Wer ein gutes Foto will: ganz langsam. Geduckt. Und stillhalten, wenn sie guckt.", "phoneDown": true, "wait": true },
+            { "do": "flag", "set": { "tour.reh.briefed": true } }
+          ]
+        },
         {
           "id": "handy",
           "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },

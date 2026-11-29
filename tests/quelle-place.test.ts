@@ -244,7 +244,7 @@ describe('what hangs on the position', () => {
     for (let i = 0; i < slots.length; i++) for (let j = i + 1; j < slots.length; j++) expect(Math.hypot(slots[i]![0] - slots[j]![0], slots[i]![1] - slots[j]![1])).toBeGreaterThan(1.1);
   });
 
-  it('the tour\'s markers at the trough are reachable and the find has a prompt (TASK-081)', () => {
+  it('the tour’s markers are reachable and the glint enables the proximity pickup (TASK-081)', () => {
     interface Beat { id: string; enter?: unknown[]; exit?: unknown[]; on?: { do: unknown[] }[]; complete?: unknown }
     const tour = json<{ beats: Beat[]; wake: { x: number; z: number; yaw: number }; leave: unknown[] }>('content/story/00-tour.story.json');
     expect(tour.wake).toMatchObject(HOME.spawn);

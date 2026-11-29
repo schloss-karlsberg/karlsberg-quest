@@ -68,8 +68,8 @@ export interface NpcSlice {
 
 declare module '../../core/context' {
   interface GameContext {
-    /** Whether the NPC system has a drawable body at this watcher's post. */
-    npcWatcherDrawn?: (id: string) => boolean;
+    /** The drawable body used for this watcher's interactions, or null while it is hidden. */
+    npcWatcherBody?: (id: string) => (BodySpot & { floor: number }) | null;
   }
 }
 
@@ -162,9 +162,9 @@ class NpcRuntime {
   private talker: Person | null = null;
 
   constructor(private readonly ctx: GameContext) {
-    ctx.npcWatcherDrawn = (id) => {
+    ctx.npcWatcherBody = (id) => {
       const f = this.figs.get(id);
-      return !!f && this.visible(f) && this.drawn(f);
+      return f && this.visible(f) && this.drawn(f) ? this.spot(id, f) : null;
     };
     this.voice = new Voice(ctx.audio);
     this.view = new ConversationView(ctx.ui.modals, this.voice, () => ctx.settings.state.reducedMotion, ctx.input);
@@ -360,7 +360,10 @@ class NpcRuntime {
       if (old.fig.look.mood !== (p.mood ?? lookFor(p.npc).mood) || old.fig.kind !== figureLook(p)) {
         old.fig.dispose();
         this.figs.delete(p.npc);
-      } else return;
+      } else {
+        this.prepareWatcher(p.npc, old.fig);
+        return;
+      }
     }
     // people are solid; a ghost only where the placement asks for one (./look.ts)
     const look = lookFor(p.npc, p.mood);
@@ -729,7 +732,7 @@ class NpcRuntime {
     const face = ctx.player.thirdPerson ? _face.set(p.x, p.y + ctx.player.eyeHeight, p.z) : cam.position;
     // people contract v0.1: a bound person turns to the player, looks at the eyes and talks while the
     // conversation is open, then goes back to idle (locomotion by itself when it walks on)
-    const talker = (this.talking && this.person(this.talking.npc)) || null;
+    const talker = (this.talking && (tf?.p.watch ? tf.watchPerson : this.person(this.talking.npc))) || null;
     const cue = talkCues(this.talker, talker);
     if (cue.end) {
       cue.end.play('idle');
@@ -749,7 +752,7 @@ class NpcRuntime {
       if (f.p.watch) {
         // A pending live person does not replace the drawable placement. Switch together at frame time.
         if (person?.root.visible) f.watchPerson = person;
-        else if (f.watchPerson !== person) delete f.watchPerson;
+        else if (!person || !f.watchPerson?.root.visible) delete f.watchPerson;
         if (!f.watchPerson && this.visible(f)) f.fig.alpha = 1;
       }
       const vis = this.visible(f) && !(f.p.watch ? f.watchPerson : person);
@@ -864,7 +867,7 @@ class NpcRuntime {
     const i = this.ctx.quality.listeners.indexOf(this.onQuality);
     if (i >= 0) this.ctx.quality.listeners.splice(i, 1);
     this.view.close();
-    delete this.ctx.npcWatcherDrawn;
+    delete this.ctx.npcWatcherBody;
     this.glyphs.dispose();
     for (const f of this.figs.values()) f.fig.dispose();
     this.figs.clear();

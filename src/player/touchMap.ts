@@ -159,6 +159,7 @@ const KEY_ICON: Record<string, TouchIcon> = {
   HINLEGEN: 'prone',
   LATERNE: 'lantern',
   PAUSE: 'pause',
+  FOTOMODUS: 'photo',
   KASTANIE: 'throw',
 };
 
@@ -204,6 +205,7 @@ const TOUCH_NAMES: Partial<Record<Action, string>> = {
   prone: 'Hinlegen',
   lantern: 'Laterne',
   pause: 'Pause',
+  photo: 'Fotomodus',
   throw: 'Kastanie',
   skill1: '1',
   skill2: '2',

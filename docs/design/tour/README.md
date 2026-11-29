@@ -116,7 +116,9 @@ fail state) stands.
 
 - The car-park gathering leaves room to pass between visitors from either side of the arcs. On the path, the goal line and its world marker both measure to the moving group waypoint.
 - At the deer stop, the crouch cue and the objective point past the group. The photo cue
-  appears when Gerold's briefing ends and the phone is available.
+  appears when Gerold's briefing ends and the phone is available. Continue can play the
+  remaining briefing lines, and the cue uses the camera button on touch even if the keyboard
+  key was rebound.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
 - At the trough, approaching from the forecourt after the glint hands over the Bussole. Laub's instructions then make „Wasser berühren“ available from the same area, in any facing direction. The pickup notice goes ahead of routine notices when the dialogue box clears.
 - Arrival cards and completion and unlock notices wait for a pause in dialogue, then use the shared slot one at a time. Visitors can keep walking.
@@ -124,7 +126,8 @@ fail state) stands.
 - The full goal is visible as soon as it changes. Chapter 2 has a 30 m fallback for arrivals that
   missed the Bleiche brief. The coat marker points behind the second line. Liese can lend the coat
   through her favour.
-- At the Bleiche, Liese turns toward a caught visitor, with an eye overhead and retreat instructions
+- At the Bleiche, Liese can catch a visitor once her body is available. She then turns toward them,
+  with an eye overhead and retreat instructions
   in the tracker until the visitor leaves the green. On touch, overhead glyphs move to the nearest
   free position around the dialogue and vitals panels. A chestnut can draw her away for a sneak, and
   Laub mentions this when the visitor has one. A clear aim at her body changes the landing circle

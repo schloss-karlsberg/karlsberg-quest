@@ -167,8 +167,9 @@ destination. Entering the 12 m home ring on foot emits `hub:enter` for healing, 
 oil refill, free respec and arrival dialogue. Leaving emits `hub:leave`.
 
 Interaction at the trough is „Wasser berühren“ when the story sets `quelle.call` and the player
-is within reach and facing the water. Pause provides the Codex, saving, collections and chapter
-selection. See [C4](#c4-karlsbergquelle-home-contract) for the runtime contract and tests.
+is within reach. The tour accepts any facing direction in the forecourt. On later visits the
+player faces the water. Pause provides the Codex, saving, collections and chapter selection.
+See [C4](#c4-karlsbergquelle-home-contract) for the runtime contract and tests.
 
 ---
 
@@ -409,10 +410,10 @@ declare module '../../debug/hooks' {
   up.
 - The tour detects the Bussole from the forecourt in front of the trough. On pickup, the objective
   immediately changes to „Laub zuhören“. Once Laub finishes his instruction, the tour offers
-  „Wasser berühren“ from up to 3.25 m away, facing the water. Continuing a save in this beat plays
-  the remaining lines from the saved dialogue progress. The water unlock and its objective are
-  saved together as soon as the instruction ends. Marlene's ambient radio is quiet from the
-  approach to the first shift.
+  „Wasser berühren“ from the forecourt up to 3.25 m away, in any facing direction. Continuing a
+  save in this beat plays the remaining lines from the saved dialogue progress. The water unlock
+  and its objective are saved together as soon as the instruction ends. Marlene's ambient radio
+  is quiet from the approach to the first shift.
 - The spring scene, time shifts and in-game cinematics hide interaction prompts. The chapter card's
   usual 5.5 s hold also has an elapsed-time cap during slow rendering. Game pauses and hidden tabs
   suspend both clocks.
