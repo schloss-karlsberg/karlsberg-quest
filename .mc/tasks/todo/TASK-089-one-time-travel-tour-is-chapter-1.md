@@ -25,6 +25,11 @@ updated: 2026-11-28
 
 # Story structure: travel in time once and stay; the tour is chapter 1, „Der Hof“ is chapter 2
 
+## Current work
+
+- Verify the one-shift handover, legacy slots and present-only survey points against the integrated browser suite. The flow, labels, save migration and docs shipped through PRs #138 and #149.
+- Review later chapter dialogue that still implies multiple days. The separate alternate flows below remain historical proposals.
+
 ## Goal
 
 Owner feedback (2026-11-28, verbatim): "we need to revise the first 'timetravel' thing. it does

@@ -23,6 +23,11 @@ updated: 2026-11-28
 
 # Fix chestnuts and watchers from the night playtest
 
+## Current work
+
+- Check watcher replacement and the first fixed update after a standalone body loads for grazing chestnut contacts.
+- Verify the landed projectile and watcher transitions in hosted court and disguise runs. The fixed-step flight change is already on the base.
+
 ## Goal
 
 Address the Bleiche and court findings from the 2026-11-28 night playtest, guard the arrival replay,

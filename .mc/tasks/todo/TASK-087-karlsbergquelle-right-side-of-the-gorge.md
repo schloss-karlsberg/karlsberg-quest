@@ -23,6 +23,10 @@ updated: 2026-11-28
 
 # The Karlsbergquelle: back in view, on the right side of the gorge
 
+## Current work
+
+- Owner: confirm the spring is on the intended flank and review the look on a real GPU. PR #139 shipped the layout, prompt and regression coverage.
+
 ## Goal
 
 Owner feedback (2026-11-28): „the 'spring' is not in the live game anymore (some agent did

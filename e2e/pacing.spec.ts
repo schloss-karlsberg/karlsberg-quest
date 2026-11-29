@@ -15,10 +15,10 @@ async function shot(page: import('@playwright/test').Page, name: string): Promis
 
 test('the tour gives the player movement during its opening card', async ({ page }) => {
   const errors = trackErrors(page);
-  await newGame(page, 'Mara');
-  await expect(page.getByTestId('story-card')).toContainText('Die Führung');
+  await newGame(page, 'Mara', false, './?nosave&fresh&manual&idle');
   const opening = await page.evaluate(() => {
     const k = window.kq!;
+    const card = document.querySelector('[data-testid="story-card"].kqs-show')?.textContent;
     const p = k.ctx.player.position.clone();
     const t = k.ctx.loop.time;
     k.press('KeyW', 60);
@@ -27,9 +27,11 @@ test('the tour gives the player movement during its opening card', async ({ page
       seconds: k.ctx.loop.time - t,
       combat: k.combat!.state().inCombat,
       chapter: k.story!.state().chapter,
+      card,
     };
   });
   expect(opening.chapter).toBe('tour');
+  expect(opening.card).toContain('Die Führung');
   expect(opening.seconds).toBeLessThanOrEqual(1.1);
   expect(opening.moved).toBeGreaterThan(0.5);
   expect(opening.combat).toBe(false);

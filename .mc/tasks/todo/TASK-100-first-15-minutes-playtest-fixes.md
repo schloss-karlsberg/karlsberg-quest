@@ -23,6 +23,12 @@ updated: 2026-11-28
 
 # Fix the first 15 minutes of the guided tour
 
+## Current work
+
+- Check that dogs keep the car-park passages open after the group settles.
+- Play the sprint from the first shift to the linen with collision and audio, then test Continue just after the chapter card.
+- Exercise legacy coat ownership and early favour placement from PR #151 review saves.
+
 ## Goal
 
 Address the fresh-game playtest on main at db8b1b8d, through the first visit to the Bleiche.

@@ -1,4 +1,26 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+
+/** Subscribe before the action that opens a chapter. Its title also expires on wall time in
+ * manual mode, so a slow browser can show and remove it between two Playwright commands. */
+export async function watchChapterCards(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const shown: string[] = [];
+    Object.assign(window, { kqTestChapterCards: shown });
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (target instanceof HTMLElement && target.matches('[data-testid="story-card"].kqs-show')) {
+          shown.push(target.textContent ?? '');
+        }
+      }
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+}
+
+export async function expectChapterCard(page: Page, text: string): Promise<void> {
+  await expect.poll(() => page.evaluate(() => (
+    window as unknown as { kqTestChapterCards: string[] }
+  ).kqTestChapterCards)).toEqual(expect.arrayContaining([expect.stringContaining(text)]));
+}
 
 type CardTarget = { selector: string; state: 'present' | 'absent' } | 'skills idle';
 
@@ -19,13 +41,19 @@ async function advanceTo(page: Page, target: CardTarget): Promise<void> {
   }
   const blocking = await page.evaluate(() => {
     const { ui, pause } = window.kq!.ctx;
-    return { slot: ui.cards.showing, holds: ui.cards.holdReasons(), pause: [...pause.reasons] };
+    return { slot: ui.cards.showing, queuedPages: ui.cards.pending, holds: ui.cards.holdReasons(), pause: [...pause.reasons] };
   });
   throw new Error(`Expected ${JSON.stringify(target)} within ${budget} ticks. ${JSON.stringify(blocking)}`);
 }
 
 export function stepToCard(page: Page, selector: string, state: 'present' | 'absent'): Promise<void> {
   return advanceTo(page, { selector, state });
+}
+
+export async function waitForCluePage(page: Page, id: string): Promise<void> {
+  const selector = `[data-testid="chronik-card"][data-clue="${id}"]`;
+  await stepToCard(page, selector, 'present');
+  await expect(page.locator(selector)).toBeVisible();
 }
 
 export function stepPastSkillCards(page: Page): Promise<void> {

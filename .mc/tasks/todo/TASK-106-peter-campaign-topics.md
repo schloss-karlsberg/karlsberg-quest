@@ -22,6 +22,11 @@ updated: 2026-11-29
 
 # Clear the queued armchair clue before talking to Peter in the campaign
 
+## Current work
+
+- Verify the Peter conversation in the hosted campaign. The PR #162 helper is included in the stability branch.
+- Investigate whether to defer a queued clue page while the player can talk, as recorded in review.
+
 ## Problem
 
 The full campaign occasionally fails at the first Peter exchange with an empty list

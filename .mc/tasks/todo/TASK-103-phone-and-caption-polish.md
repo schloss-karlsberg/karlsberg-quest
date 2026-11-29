@@ -23,6 +23,10 @@ updated: 2026-11-28
 
 # Polish phone controls and HUD lifetimes
 
+## Current work
+
+- Investigate a chestnut bouncing off a wall it is already leaving. The phone, caption and buffer fixes shipped in PR #157.
+
 ## Goal
 
 Address the phone and HUD findings from the evening playtest on main at 1b1086f7 and cover the camera and chestnut review cases.

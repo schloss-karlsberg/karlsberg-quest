@@ -10,6 +10,7 @@ import { trackErrors } from './helpers/common';
 import { newGame, story } from './helpers/prolog';
 import { waitForHooks } from './helpers/pause';
 import { expectHandover } from './helpers/tour';
+import { expectChapterCard } from './helpers/cards';
 
 test.describe.configure({ timeout: ciScale(600_000) });
 
@@ -17,7 +18,7 @@ test('an old classic bookmark starts the tour and the legacy chapter is unavaila
   const errors = trackErrors(page);
   await newGame(page, 'Mara', false, './?classic&nosave&fresh&manual&q=low');
   expect(await story(page)).toMatchObject({ chapter: 'tour', beat: 't1', name: 'Mara', era: 'today' });
-  await expect(page.getByTestId('story-card')).toContainText('Die Führung');
+  await expectChapterCard(page, 'Die Führung');
   const jump = await page.evaluate(() => {
     try {
       window.kq!.story!.goto('prolog', 'p1');

@@ -1,14 +1,14 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
-import { stepPastSkillCards, stepToCard } from './helpers/cards';
+import { expectChapterCard, stepPastSkillCards, stepToCard, waitForCluePage, watchChapterCards } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
 import { installQuestPlay, touchSpring } from './helpers/prolog';
 import { SCREENS } from './helpers/common';
 
 // Cross-system play on the tour and K1, with the Chronik test pack enabled.
 mkdirSync(SCREENS, { recursive: true });
-const URL = './?nosave&fresh&manual&placeholder';
+const URL = './?nosave&fresh&manual&idle&placeholder';
 
 const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
 
@@ -43,7 +43,6 @@ const payloads = async (page: Page, name: string) => (await events(page, name)).
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SCREENS}/int-${name}.png`, timeout: ciScale(150_000) });
 }
 
@@ -64,13 +63,14 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   await page.getByTestId('warning-accept').click();
   await page.getByTestId('player-name').fill('Alex');
   await page.getByTestId('name-confirm').click();
+  await watchChapterCards(page);
   await page.getByTestId('start-tour').click();
   await expect(page.getByTestId('title')).toBeHidden({ timeout: 30_000 });
   await page.evaluate(() => window.kq!.step(30));
+  await expectChapterCard(page, 'Die Führung');
   const s = await story(page);
   expect(s).toMatchObject({ active: true, chapter: 'tour', beat: 't1', name: 'Alex', era: 'today' });
   expect(await payloads(page, 'story:chapter')).toEqual([{ id: 'tour' }]);
-  await expect(page.getByTestId('story-card')).toContainText('Die Führung');
   await shot(page, '01-new-game');
 
   // The tour's spring break enters the home ring before the water is called.
@@ -104,8 +104,7 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   expect(await page.evaluate(() => window.kq!.chronik!.status('ct.clue.hohlweg'))).toBe('available');
   await expect(page.locator('.kq-prompt')).toContainText('Untersuchen');
   await page.evaluate(() => window.kq!.press('KeyE', 2));
-  const card = page.getByTestId('chronik-card');
-  await expect(card).toHaveAttribute('data-clue', 'ct.clue.hohlweg');
+  await waitForCluePage(page, 'ct.clue.hohlweg');
   expect(await payloads(page, 'clue:found')).toContainEqual({ id: 'ct.clue.hohlweg', kind: 'relief' });
   await shot(page, '06-clue');
 
@@ -211,7 +210,7 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   const huntTitle = await page.evaluate(() => Number(getComputedStyle(document.querySelector('.kq-hunt-caught h2')!).opacity));
   expect(huntTitle).toBe(0);
   // the curtain stays down 2.4 s of game time (manual mode: until the loop steps)
-  await page.waitForTimeout(900);
+  await expect(page.getByTestId('story-curtain')).toHaveCSS('opacity', '1');
   await page.screenshot({ path: `${SCREENS}/int-12-caught.png` });
   await page.evaluate(() => window.kq!.step(150));
   expect(await page.evaluate(() => window.kq!.story!.state().era)).toBe('today');
@@ -233,7 +232,7 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   // nothing is lost when caught any more (docs/ACTION-RPG.md §12)
   expect(await payloads(page, 'chronik:lost')).toEqual([]);
   expect(await page.evaluate(() => window.kq!.state().inventory.clues)).toContain('ct.clue.hohlweg');
-  await page.waitForTimeout(2600); // the curtain lifts
+  await expect(page.getByTestId('story-curtain')).toBeHidden();
   await page.evaluate(() => window.kq!.teleport(1053, -828, 51, -3));
   await shot(page, '13-home');
 
@@ -412,10 +411,7 @@ test('integration: round 2 tour (interiors, npc, skills/tools, snow tracks)', as
   expect(await page.evaluate(() => window.kq!.ctx.era.current)).toBe('1793-07');
   await shot(page, 'r2-04-measure-gallery');
   // the Chronik's measuring clue: its card comes 1.2 s (game time) after the tape
-  await page.evaluate(() => window.kq!.step(90));
-  const card = page.getByTestId('chronik-card');
-  await expect(card).toBeVisible({ timeout: 20_000 });
-  await expect(card).toHaveAttribute('data-clue', 'clue.k3.messen');
+  await waitForCluePage(page, 'clue.k3.messen');
   expect(await payloads(page, 'clue:found')).toContainEqual({ id: 'clue.k3.messen', kind: 'object' });
   await shot(page, 'r2-05-measure-clue');
   await page.evaluate(() => window.kq!.ctx.ui.modals.closeAll());

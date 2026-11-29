@@ -24,6 +24,12 @@ updated: 2026-11-28
 
 # Tour deer are hard to see from the sneak path
 
+## Current work
+
+- Check same-era load during the deer cinematic for a camera-angle overwrite.
+- Check flight feedback from the viewfinder and the retry tip beside the shutter on short touch screens.
+- Measure shutter visibility on a slow GPU and check the herd-step allocations.
+
 ## Goal
 
 Found in the finish-line playtest (2026-11-27, main 6796810, real GPU, desktop 1309x688). The

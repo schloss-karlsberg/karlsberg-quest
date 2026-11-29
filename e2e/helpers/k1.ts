@@ -2,7 +2,8 @@ import { type Page, expect } from '@playwright/test';
 import { ciScale } from './ci';
 import { type PlayOptions, SCREENS } from './common';
 import { waitForHooks } from './pause';
-import { cna, fight, flag, holdHome, installQuestPlay, pickUp, qn, qs, talkQuest, until, untilQuest } from './prolog';
+import { expectChapterCard, waitForCluePage, watchChapterCards } from './cards';
+import { cna, fight, flag, holdHome, installQuestPlay, pickUp, putAwayPages, qn, qs, talkQuest, until, untilQuest } from './prolog';
 import { QUELLE } from '../../src/systems/quelle/layout';
 import { HOME } from '../../src/systems/story/hub/home';
 
@@ -181,16 +182,14 @@ export async function examine(page: Page, id: string): Promise<void> {
   const held = await page.evaluate(() => {
     const k = window.kq!;
     const reasons = k.ctx.ui.cards.holdReasons();
-    if (!document.querySelector('[data-testid="chronik-card"]') && reasons.length) {
+    if (!document.querySelector('[data-testid="chronik-card"]') && reasons.includes('action')) {
       const p = k.ctx.player.position;
-      if (reasons.includes('action'))
-        for (const e of k.combat?.enemies() ?? []) if (e.state !== 'idle' && e.state !== 'notice' && Math.hypot(e.x - p.x, e.z - p.z) < 30) k.combat!.kill(e.id);
-      for (let i = 0; i < 240 && !document.querySelector('[data-testid="chronik-card"]'); i++) k.step(1);
+      for (const e of k.combat?.enemies() ?? []) if (e.state !== 'idle' && e.state !== 'notice' && Math.hypot(e.x - p.x, e.z - p.z) < 30) k.combat!.kill(e.id);
     }
     return reasons;
   });
   if (held.length) console.log(`[k1] ${id}: the page waited for ${held.join(', ')}`);
-  await expect(page.getByTestId('chronik-card')).toHaveAttribute('data-clue', id);
+  await waitForCluePage(page, id);
   await page.evaluate(() => {
     window.kq!.ctx.ui.modals.closeAll();
     window.kq!.step(2);
@@ -212,35 +211,26 @@ export async function listen(page: Page, id: string, screenshot?: string): Promi
     window.kq!.chronik!.advanceEcho(240);
     window.kq!.step(2);
   });
-  await closeEchoCard(page);
+  await putAwayPages(page);
   expect((await inv(page)).clues).toContain(id);
-}
-/**
- * Close an echo's card. It queues behind a dialogue line (src/ui/cards.ts: one centre card at a
- * time; a soft hold lasts at most SOFT_MAX on the slot's frame clock) and would open over the next
- * walk. Push that clock on until the queue is empty, then close what opened.
- */
-async function closeEchoCard(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const k = window.kq!;
-    for (let i = 0; i < 80 && k.ctx.ui.cards.pending > 0; i++) {
-      k.ctx.ui.cards.tick(0.2);
-      k.step(1);
-    }
-    k.ctx.ui.modals.closeAll();
-    k.step(2);
-  });
 }
 /** E near an NPC → conversation; ask topics (in order), then goodbye. Returns the offered topics. */
 export async function talk(page: Page, npc: string, topics: string[]): Promise<string[]> {
+  await putAwayPages(page);
   expect(await page.evaluate(() => window.kq!.npc!.state().near)).toBe(npc);
   // never both: talking and examining share E
   expect(await page.evaluate(() => window.kq!.chronik!.target())).toBeNull();
   await page.evaluate(() => window.kq!.press('KeyE', 1));
   await expect(page.getByTestId('npc-talk')).toBeVisible();
-  await page.evaluate(() => window.kq!.npc!.drain());
-  const offered = (await page.evaluate(() => window.kq!.npc!.state())).topics as string[];
+  const menu = await page.evaluate(() => {
+    const n = window.kq!.npc!;
+    n.drain();
+    return n.state();
+  });
+  expect(menu).toMatchObject({ open: true, npc, busy: false });
+  const offered = menu.topics;
   for (const tp of topics) {
+    await expect(page.getByTestId(`npc-topic-${tp}`)).toBeVisible();
     await page.evaluate((tp) => {
       window.kq!.npc!.ask(tp);
       window.kq!.npc!.drain();
@@ -266,6 +256,7 @@ export async function boot(page: Page, b?: string): Promise<void> {
   await waitForHooks(page, ['story', 'chronik', 'npc', 'hunt', 'menagerie', 'quests', 'combat', 'quelle', 'skills', 'fx', 'court']);
   await ensureHelpers(page);
   await installQuestPlay(page);
+  await watchChapterCards(page);
   await page.evaluate((b) => {
     const k = window.kq!;
     // deterministic screenshots: no random barks
@@ -575,7 +566,7 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   // starts at the Karlsbergquelle in the present (its checkpoint)
   expect(s.chapter).toBe('k1');
   expect(await distTo(page, K1_START.x, K1_START.z), 'k1 starts at the spring').toBeLessThan(30);
-  await expect(page.getByTestId('story-card')).toContainText('Der Hof');
+  await expectChapterCard(page, 'Der Hof');
   await o.at?.('k1:start');
   await ensureHelpers(page);
   await installQuestPlay(page);
@@ -607,7 +598,7 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
     window.kq!.chronik!.advanceEcho(120);
     window.kq!.step(2);
   });
-  await closeEchoCard(page);
+  await putAwayPages(page);
   await page.evaluate(() => window.kq!.step(2));
   expect(await untilQuest(page, 'q.k1.ankunft', 'done', 12)).toBe('done');
   expect(await until(page, 'k1_2', 6)).toBe('k1_2');

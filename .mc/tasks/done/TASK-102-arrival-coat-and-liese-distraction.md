@@ -4,7 +4,7 @@ aliases:
 - TASK-102
 title: Fix the 1789 arrival, coat lockout and chestnut distraction
 slug: arrival-coat-and-liese-distraction
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -45,3 +45,7 @@ Address the evening playtest of main at 1b1086f7, from the deer stop to the Ehre
 - Unit regressions cover all eight items. Updated the tour, disguise, court and quest browser specs for CI.
 - Four gates passed. Vitest reported 250 files, 2,894 passing tests, 17 todo and zero failures. Content validation reported 0 errors and 28 warnings. The production build transformed 506 modules.
 - Playwright collected 15 tests across the four updated specs. Browser execution is pending in CI.
+
+## Outcome
+
+PR #158 shipped the Bleiche arrival and watcher changes. PR #160 tightened the Continue replay and added body-hit coverage.

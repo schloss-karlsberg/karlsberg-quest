@@ -1,5 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 import { ciScale, desktopViewport, isCI } from './helpers/ci';
+import { waitForCluePage } from './helpers/cards';
 import { waitForHooks } from './helpers/pause';
 import { SCREENS, throughParty, trackErrors } from './helpers/common';
 import { boot as bootK1, ensureHelpers, flush, story, upd, walk } from './helpers/k1';
@@ -263,7 +264,7 @@ test('the printout card sketches the palace site', async ({ page }) => {
     k.step(4);
   });
   const card = page.getByTestId('chronik-card');
-  await expect(card).toHaveAttribute('data-clue', 'ct.clue.lageplan');
+  await waitForCluePage(page, 'ct.clue.lageplan');
   // the sketch is centred on the palace site (Corps de logis), away from the printout’s find spot
   // (round 3: the caption names the place, never raw coordinates)
   await expect(card.locator('figcaption')).toContainText('der Ort, um den es geht');

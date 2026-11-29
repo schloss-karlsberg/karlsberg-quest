@@ -4,7 +4,7 @@ aliases:
 - TASK-090
 title: 'Throw chestnuts; the stick cuts small plants and sometimes finds a chestnut'
 slug: throw-chestnuts-and-cut-plants-with-the-stick
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -123,3 +123,7 @@ without it. Cut plants and chestnuts in flight are not saved.
 - [x] The touch button appears only with chestnuts; Pause → Steuerung lists the key.
 - [x] Saves round-trip; older saves load.
 - [x] Reduced motion: no flying leaves, no trail.
+
+## Outcome
+
+PR #140 shipped plant cutting and aimed throws, and PR #148 added court distractions and hanging bottle impacts.

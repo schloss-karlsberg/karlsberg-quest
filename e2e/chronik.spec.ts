@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
+import { waitForCluePage } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
 import { SCREENS } from './helpers/common';
 
@@ -85,8 +86,7 @@ test.describe('chronik', () => {
 
     await page.evaluate(() => window.kq!.press('KeyE', 2));
     const card = page.getByTestId('chronik-card');
-    await expect(card).toBeVisible();
-    await expect(card).toHaveAttribute('data-clue', 'ct.clue.lageplan');
+    await waitForCluePage(page, 'ct.clue.lageplan');
     await expect(card).toContainText('Ehrenhof');
     await shot(page, 'card');
     expect(await events(page, 'clue:found')).toEqual([{ id: 'ct.clue.lageplan', kind: 'document' }]);
@@ -139,7 +139,7 @@ test.describe('chronik', () => {
     await shot(page, 'echo');
     await page.evaluate(() => window.kq!.chronik!.advanceEcho(60));
     expect(await events(page, 'echo:end')).toEqual([{ id: 'ct.echo.diener' }]);
-    await expect(card).toHaveAttribute('data-clue', 'ct.echo.diener');
+    await waitForCluePage(page, 'ct.echo.diener');
     await expect(card).toContainText('Serenissimus');
     await shot(page, 'echo-card');
     await page.evaluate(() => window.kq!.ctx.ui.modals.closeAll());
@@ -172,8 +172,8 @@ test.describe('chronik', () => {
       window.kq!.step(2);
       return window.kq!.chronik!.target();
     }), { timeout: 30_000 }).toBe('ct.clue.laubblatt');
-    await page.keyboard.press('KeyE');
-    await page.evaluate(() => window.kq!.step(1));
+    await page.evaluate(() => window.kq!.press('KeyE', 1));
+    await waitForCluePage(page, 'ct.clue.laubblatt');
     const card = page.getByTestId('chronik-card');
     await expect(card).toContainText('Neu im Codex');
     await page.getByRole('button', { name: 'Codex öffnen' }).click();

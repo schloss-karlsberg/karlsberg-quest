@@ -8,6 +8,7 @@ import { playK3 } from './helpers/k3';
 import { playK4 } from './helpers/k4';
 import { waitForHooks } from './helpers/pause';
 import { newGame } from './helpers/prolog';
+import { watchChapterCards } from './helpers/cards';
 import { expectHandover, throughTour } from './helpers/tour';
 
 /**
@@ -221,6 +222,7 @@ async function resumeFrom(page: Page, chapter: string): Promise<void> {
     const level: Record<string, number> = { k1: 3, k2: 5, k3: 8, k4: 10 };
     await page.goto(`./?notitle&fresh&${clockParams}`);
     await waitForHooks(page, ['story', 'chronik', 'hunt', 'npc', 'menagerie']);
+    await watchChapterCards(page);
     await page.evaluate(
       ({ c, lvl }) => {
         const k = window.kq!;
@@ -246,6 +248,7 @@ async function resumeFrom(page: Page, chapter: string): Promise<void> {
   const cont = page.getByTestId('title-continue');
   await expect(cont).toBeEnabled({ timeout: 180_000 });
   await waitForHooks(page, ['story', 'chronik', 'hunt', 'npc', 'menagerie']);
+  await watchChapterCards(page);
   await cont.click();
   await expect(page.getByTestId('title')).toBeHidden({ timeout: 30_000 });
   await page.evaluate((c) => {

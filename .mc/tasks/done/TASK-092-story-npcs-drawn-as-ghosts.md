@@ -4,7 +4,7 @@ aliases:
 - TASK-092
 title: Story NPCs are drawn semi-transparent like ghosts
 slug: story-npcs-drawn-as-ghosts
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -111,3 +111,7 @@ with the shadow pass (538; the ghost look: 570); the story never places that man
   lawn, all 16 roster figures in two rows, the chapter 1 court, the kneeling Pikeur today (still a
   ghost). After: every drawn part of a solid figure is a standard material, not transparent,
   opacity 1. `e2e/npc.spec.ts` passes locally on SwiftShader (Niedrig).
+
+## Outcome
+
+PR #142 shipped opaque story NPCs while retaining the explicitly ghostly Pikeur.
