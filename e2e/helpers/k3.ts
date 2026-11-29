@@ -339,7 +339,7 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
   const r = await page.evaluate(
     ({ npc, id, answer }) => {
       const k = window.kq!;
-      const { loop, pause, ui: { cards, modals } } = k.ctx;
+      const { loop, pause, ui: { cards, hud, modals } } = k.ctx;
       const conversation = k.npc!;
       const heard: string[] = [];
       const drain = () => {
@@ -356,12 +356,13 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
       // slot is busy: a hard hold (talk, echo, cinematic, photo, festsaal, shift) or the HUD's
       // action. Soft reasons, the story's title card, the dialogue box and a pickup only keep the
       // non-modal slide-in cards back, and a slide-in card (reward, level, skill) never takes E.
-      // A page held back stays queued: the talk hold keeps it back while the conversation is open.
+      // In K3 the queued pages are clues. The NPC prompt keeps them queued before E, and the
+      // talk hold keeps them queued while the conversation is open.
       const NOT_MODAL_HOLDS = new Set(['story', 'dialogue-box', 'pickup']);
       const modalHeld = () => cards.holdReasons().some((r) => !r.startsWith('soft:') && !NOT_MODAL_HOLDS.has(r));
       // k.step(10) advances the card clock by only one frame: advance both clocks until a page
       // that is free to open has opened and been put away, as a player closes it.
-      const blocked = () => modals.count > 0 || (cards.pending > 0 && !modalHeld());
+      const blocked = () => modals.count > 0 || (cards.pending > 0 && hud.promptOwner() !== 'npc' && !modalHeld());
       const batch = 10;
       for (let i = 0; i <= 12 && blocked() && !k.story!.choice(); i++) {
         modals.closeAll();
