@@ -234,6 +234,28 @@ describe('Hud subtitles', () => {
     expect(shown()).toEqual([]);
   });
 
+  it('shows the fight cue first and caps background captions while the fight and banner take turns', () => {
+    const hud = new Hud();
+    const shown = subtitleBox(hud);
+    hud.ambientCaption('Wind rauscht.', 4000);
+    hud.ambientCaption('Ein Bach plätschert.', 4000);
+    expect(shown()).toHaveLength(2);
+
+    hud.busy('combat', true);
+    expect(shown()).toEqual([]);
+    for (const n of [1, 2, 3, 4]) hud.ambientCaption(`[Wind ${n}]`, 4000);
+    hud.subtitle(null, '[Ein Angriff!]', 1000);
+    expect(shown()).toEqual(['[Ein Angriff!]']);
+    vi.advanceTimersByTime(1000);
+    hud.busy('combat', false);
+    hud.questBannerVisible(true);
+    hud.tickCalm(3);
+    expect(shown()).toEqual([]);
+
+    hud.questBannerVisible(false);
+    expect(shown()).toEqual(['[Wind 3]', '[Wind 4]']);
+  });
+
   it('removes a queued line when its owner cancels it, and lets a freed slot take the next line', () => {
     const hud = new Hud();
     const shown = subtitleBox(hud);

@@ -9,7 +9,7 @@
  *  - **Escorts**: the same packs bring company of another kind — a Nebelweber that throws frost
  *    from behind the melee, Nebelinge that shield the Irrlichter, Glutlinge round the Raffschatten,
  *    Gruslinge at the Steinfresser's feet. Escorts are not part of the group (they never count for
- *    an objective, they are rebuilt with it) and drift off into the fog once the group is undone.
+ *    an objective), and drift off into the fog once the group is undone.
  *
  * Pure functions; the simulation (sim.ts) calls them when a group materialises.
  */

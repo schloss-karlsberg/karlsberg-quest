@@ -354,11 +354,11 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
       // Only a modal page (a clue page) takes the E press: one that is open, or one queued that
       // the next presentation frame may open. CardDirector.pump opens a queued page unless the
       // slot is busy: a hard hold (talk, echo, cinematic, photo, festsaal, shift) or the HUD's
-      // action. Soft reasons, the story's title card, the dialogue box and a pickup only keep the
-      // non-modal slide-in cards back, and a slide-in card (reward, level, skill) never takes E.
+      // action or an active chapter card. Soft reasons, the dialogue box and a pickup only keep
+      // the non-modal slide-in cards back, and a slide-in card (reward, level, skill) never takes E.
       // In K3 the queued pages are clues. The NPC prompt keeps them queued before E, and the
       // talk hold keeps them queued while the conversation is open.
-      const NOT_MODAL_HOLDS = new Set(['story', 'dialogue-box', 'pickup']);
+      const NOT_MODAL_HOLDS = new Set(['dialogue-box', 'pickup']);
       const modalHeld = () => cards.holdReasons().some((r) => !r.startsWith('soft:') && !NOT_MODAL_HOLDS.has(r));
       // k.step(10) advances the card clock by only one frame: advance both clocks until a page
       // that is free to open has opened and been put away, as a player closes it.

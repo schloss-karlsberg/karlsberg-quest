@@ -769,12 +769,20 @@ html[data-kq-touch] .kqp-q-key {
   html[data-kq-touch] body .kq-root .kqs-dlg {
     max-width: var(--kq-phone-dialogue-width);
   }
-  /* Put the compass between the paper and the top-row buttons while a line is up. */
+  /* The compass and the debug chip share the band between radio and touch controls. */
+  html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud {
+    --kq-radio-band-left: calc((18px + var(--kq-safe-l) + var(--kq-phone-dialogue-width)) / var(--kq-t-hud-zoom) - var(--kq-safe-l));
+    --kq-radio-band-right: calc((164px + var(--kq-safe-r)) / var(--kq-t-hud-zoom) - var(--kq-safe-r));
+  }
   html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-compass {
-    left: calc((16px + var(--kq-safe-l) + var(--kq-phone-dialogue-width)) / var(--kq-t-hud-zoom) - var(--kq-safe-l));
-    right: calc((164px + var(--kq-safe-r)) / var(--kq-t-hud-zoom) - var(--kq-safe-r));
+    left: var(--kq-radio-band-left);
+    right: var(--kq-radio-band-right);
     width: auto;
     transform: none;
+  }
+  html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-bullet-time {
+    left: calc((100% + var(--kq-radio-band-left) - var(--kq-radio-band-right)) / 2);
+    padding-inline: 6px;
   }
 }
 
@@ -804,7 +812,7 @@ html[data-kq-touch] .kqp-q-key {
     font-size: 15px;
   }
   /* Put the banner just above the caption box in normal flow, including while it fades out. */
-  html[data-kq-touch]:not([data-kq-photo]) .kq-hud .kq-caption-stack:has(.kqq-banner) {
+  html[data-kq-touch]:not([data-kq-photo]) .kq-hud .kq-caption-stack:has(.kqq-banner:not([hidden])) {
     display: grid;
     position: absolute;
     left: 44%;
@@ -813,8 +821,8 @@ html[data-kq-touch] .kqp-q-key {
     gap: 6px;
     transform: translateX(-50%);
   }
-  html[data-kq-touch] .kq-caption-stack:has(.kqq-banner) :is(.kqq-layer, .kqq-banner),
-  html[data-kq-touch]:not([data-kq-photo]) .kq-root .kq-caption-stack:has(.kqq-banner) .kq-subtitles {
+  html[data-kq-touch] .kq-caption-stack:has(.kqq-banner:not([hidden])) :is(.kqq-layer, .kqq-banner),
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root .kq-caption-stack:has(.kqq-banner:not([hidden])) .kq-subtitles {
     position: static;
     width: auto;
     max-width: none;

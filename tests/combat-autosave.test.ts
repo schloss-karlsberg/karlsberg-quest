@@ -2,15 +2,22 @@ import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
-import { SaveManager, defaultSettings } from '../src/core/save';
+import { MemoryStorage, SaveManager, defaultSettings } from '../src/core/save';
 import { GameStateStore, createInitialState } from '../src/core/state';
 import type { KqHooks } from '../src/debug/hooks';
 import { itemDef } from '../src/rpg/items';
 import { LEVEL_XP } from '../src/rpg/stats';
 import combatSystem from '../src/systems/combat';
 import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
+import { loadBundledQuests, questsInPlay } from '../src/systems/quests/data';
+import { QuestBook, createQuestSlice, seededRng } from '../src/systems/quests/logic';
 
-vi.mock('../src/systems/combat/hud', () => ({ CombatHud: class {} }));
+vi.mock('../src/systems/combat/hud', () => ({ CombatHud: class {
+  caption() {}
+  clearWorld() {}
+  hideTitle() {}
+  hurt() {}
+} }));
 vi.mock('../src/systems/combat/targeting', () => ({ Targeting: class {
   update() {}
   aimYaw() { return null; }
@@ -21,6 +28,30 @@ afterEach(() => {
   combatSystem.dispose();
   vi.unstubAllGlobals();
 });
+
+function startCombat(state: GameStateStore, events: EventBus, save: SaveManager, position = new Vector3(), startEra: GameContext['era']['current'] = '1789') {
+  const debug: Pick<KqHooks, 'combat'> = {};
+  vi.stubGlobal('window', { kq: debug });
+  const era = { current: startEra, info: { night: false } };
+  const ctx = {
+    state, events, save, scene: new Scene(), camera: new PerspectiveCamera(), audio: { unlocked: false, noise: () => null },
+    settings: { state: { ...defaultSettings(), damageNumbers: false, soundIndicators: false } }, quality: { level: 'low', listeners: [] },
+    player: { position, yaw: 0, stats: { speed: 0 }, impulse() {} },
+    input: { enabled: true, isDown: () => false, wasPressed: () => false, wasCancelled: () => false },
+    era, loop: { tick: 0, time: 0 },
+    world: {
+      heightAt: () => 0, surfaceAt: () => 'grass', collider: { enabled: false },
+      heightfield: { slopeDeg: () => 0 }, look: { sky: { stars: 0 }, sun: { elevation: 30 } },
+    },
+    ui: { layer: () => null, hud: { busy() {} }, modals: { count: 0 }, cards: { source() {} } },
+    renderer: { domElement: { addEventListener() {} } },
+  } as unknown as GameContext;
+  combatSystem.init(ctx);
+  const step = (frames = 1) => { for (let i = 0; i < frames; i++) combatSystem.update(1 / 60); };
+  step();
+  const combat = debug.combat!;
+  return { combat, sim: combat.sim()!, era, step };
+}
 
 it('writes updated HP, stamina and Bannlicht in the autosave from a level-up kill', () => {
   const state = new GameStateStore(createInitialState());
@@ -38,30 +69,13 @@ it('writes updated HP, stamina and Bannlicht in the autosave from a level-up kil
     progression.grantXp(amount, reason);
     save.autosave('progression-xp');
   });
-  const debug: Pick<KqHooks, 'combat'> = {};
-  vi.stubGlobal('window', { kq: debug });
-  const ctx = {
-    state, events, save, scene: new Scene(), camera: new PerspectiveCamera(), audio: { unlocked: false, noise: () => null },
-    settings: { state: defaultSettings() }, quality: { level: 'low', listeners: [] },
-    player: { position: new Vector3(), yaw: 0, stats: { speed: 0 }, impulse() {} },
-    input: { enabled: true, isDown: () => false, wasPressed: () => false, wasCancelled: () => false },
-    era: { current: '1789', info: { night: false } }, loop: { tick: 0, time: 0 },
-    world: {
-      heightAt: () => 0, surfaceAt: () => 'grass', collider: { enabled: false },
-      heightfield: { slopeDeg: () => 0 }, look: { sky: { stars: 0 }, sun: { elevation: 30 } },
-    },
-    ui: { layer: () => null, modals: { count: 0 }, cards: { source() {} } },
-    renderer: { domElement: { addEventListener() {} } },
-  } as unknown as GameContext;
-  combatSystem.init(ctx);
-  combatSystem.update(1 / 60);
-  const group = debug.combat!.spawn('streuner', { x: 0, z: -6 });
-  const sim = debug.combat!.sim()!;
+  const { combat, sim, step } = startCombat(state, events, save);
+  const group = combat.spawn('streuner', { x: 0, z: -6 });
   expect(sim.p.hp).toBe(sim.p.max);
   sim.p.st.stamina = 60;
   sim.p.bann = 1;
-  expect(debug.combat!.kill(group)).toBe(1);
-  combatSystem.update(1 / 60);
+  expect(combat.kill(group)).toBe(1);
+  step();
 
   expect(write).toHaveBeenCalledTimes(1);
   const snapshot = JSON.parse(write.mock.calls[0]![1]);
@@ -69,4 +83,67 @@ it('writes updated HP, stamina and Bannlicht in the autosave from a level-up kil
   expect(snapshot.systems.combat).toMatchObject({ hp: 112, stamina: 60, bann: 1 });
   expect(snapshot.systems.combat.groups[group].killed).toBe(1);
   expect(hold.mock.calls.every(([reason]) => reason === 'combat:step')).toBe(true);
+});
+
+it('keeps the Wachhaus escort down through the combat knockout, wake, shift and Continue', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-02';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const id = 'q.k2.wachbuch';
+  const { quests } = questsInPlay(loadBundledQuests(), false);
+  const book = new QuestBook(quests, state.slice('quests', createQuestSlice), {
+    flags: state.mutable.flags, codex: [], emit: (name, event) => events.emit(name, event), now: () => 0, rng: seededRng(1),
+  });
+  const at = new Vector3(1182, 0, -1122);
+  const position = at.clone();
+  const { combat, sim, era, step } = startCombat(state, events, save, position, '1793-02');
+  events.on('enemy:killed', (event) => book.handle('enemy:killed', event));
+  events.on('save:loaded', () => {
+    book.slice = state.slice('quests', createQuestSlice);
+    book.reassert(state.state.systems.combat);
+  });
+  book.accept(id);
+  book.progress(id, 'wachhaus');
+  step();
+  const kinds = () => sim.live().map((e) => e.kind).sort();
+  expect(kinds()).toEqual(['irrlicht', 'irrlicht', 'nebelling']);
+  expect(combat.kill(sim.live().find((e) => e.escort)!.id)).toBe(1);
+  step();
+  expect(save.has()).toBe(true);
+  expect(book.count(id, 'lichter')).toBe(0);
+
+  const shift = (to: typeof era.current) => {
+    const from = era.current;
+    era.current = state.mutable.era = to;
+    events.emit('era:change', { from, to });
+  };
+  const wake = vi.fn(() => {
+    shift('today');
+    position.set(1222, 0, -1118);
+    events.emit('player:teleport', { x: position.x, z: position.z });
+    book.reassert(state.state.systems.combat);
+  });
+  events.on('player:caught', wake);
+  sim.p.hp = 1;
+  sim.hurtPlayer(10_000, 'irrlicht', at);
+  step(60);
+  expect(wake).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ by: 'combat' }));
+  expect(sim.p.hp).toBe(sim.p.max);
+  expect(kinds()).toEqual([]);
+  shift('1793-02');
+  position.copy(at);
+  step();
+  expect(kinds()).toEqual(['irrlicht', 'irrlicht']);
+
+  expect(save.load()).toBe(true);
+  events.emit('game:start', { resumed: true });
+  step();
+  expect(kinds()).toEqual(['irrlicht', 'irrlicht']);
+  for (const enemy of sim.live()) combat.kill(enemy.id);
+  step();
+  for (const enemy of sim.live()) combat.kill(enemy.id);
+  step();
+  expect(book.count(id, 'lichter')).toBe(4);
+  expect(book.openObjectives(book.def(id)!).map((objective) => objective.id)).toContain('feuer');
 });

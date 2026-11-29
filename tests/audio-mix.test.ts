@@ -342,10 +342,10 @@ describe('tour sounds', () => {
     audio.unlock();
     const position = { x: 897.2, y: 280, z: -845.3 };
     const { sources } = audio.ctx as unknown as Context;
-    const subtitle = vi.fn(() => () => {});
+    const ambientCaption = vi.fn(() => () => {});
     const era = { current: 'today' };
     ambience.init({ audio, era, player: { position, flying: false }, world: { heightAt: () => 280 },
-      settings: { state: { subtitles: true } }, t, ui: { hud: { subtitle } } } as unknown as GameContext);
+      settings: { state: { subtitles: true } }, t, ui: { hud: { ambientCaption } } } as unknown as GameContext);
     try {
       ambience.update(0.2);
       expect(sources.filter((node) => reaches(node, bus(audio, 'ambience')))).toHaveLength(3); // Wind, pond and brook.
@@ -356,7 +356,7 @@ describe('tour sounds', () => {
       Object.assign(position, { x: 1216, z: -1114 });
       era.current = '1789';
       ambience.update(3.2);
-      expect(subtitle).toHaveBeenCalledWith(null, 'In der Ferne klappern Hufe.', 3500, true);
+      expect(ambientCaption).toHaveBeenCalledWith('In der Ferne klappern Hufe.', 3500, true);
       const activity = sources.slice(before);
       expect(activity.length).toBeGreaterThan(0);
       expect(activity.every((node) => reaches(node, bus(audio, 'ambience')))).toBe(true);

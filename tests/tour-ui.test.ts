@@ -101,6 +101,7 @@ describe('tour compass', () => {
       ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },
     } as unknown as GameContext;
     quests.init(ctx);
+    if (window.kq) quests.attachDebug(window.kq);
     try {
       quests.frame(1 / 60);
       expect(hooks.quests?.lead()?.label).toBe(weiher.text);
@@ -140,6 +141,7 @@ describe('tour compass', () => {
       ui: { hud, layer: () => new ElementStub(), modals: { count: 0 }, toast: vi.fn() },
     } as unknown as GameContext;
     quests.init(ctx);
+    if (window.kq) quests.attachDebug(window.kq);
     try {
       quests.frame(0.1);
       const mark = hud.waymark.target!;
@@ -180,6 +182,7 @@ describe('tour compass', () => {
       ui: { hud, toast, layer: () => new ElementStub(), modals: { count: 0 } },
     } as unknown as GameContext;
     quests.init(ctx);
+    if (window.kq) quests.attachDebug(window.kq);
     try {
       quests.frame(0.2);
       expect(hooks.quests?.stall(61)).toContain('Q halten');
@@ -216,6 +219,7 @@ describe('tour compass', () => {
     } as unknown as GameContext;
     walk.init(ctx);
     quests.init(ctx);
+    if (window.kq) quests.attachDebug(window.kq);
     try {
       events.emit('npc:walk', { op: 'walk', npc: 'imhoff', route: 'p-fuehrung', to: 'felsen', speed: 2 });
       events.emit('npc:walk', { op: 'group', group: 'fuehrung', leader: 'imhoff', members: [] });
@@ -303,6 +307,7 @@ describe('tour compass', () => {
       ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },
     } as unknown as GameContext;
     quests.init(ctx);
+    if (window.kq) quests.attachDebug(window.kq);
     try {
       quests.frame(1 / 60);
       expect(hud.waymark.target).toMatchObject({ x: 698, z: -773, lift: ANIMAL_MARK_LIFT });

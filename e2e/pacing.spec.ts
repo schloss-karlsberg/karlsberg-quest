@@ -96,6 +96,8 @@ test('queued clue pages open one at a time above Pause', async ({ page }) => {
   const errors = trackErrors(page);
   await newGame(page, 'Alex', false, './?nosave&fresh&manual&placeholder');
   await waitForHooks(page, ['chronik']);
+  // Pause freezes the opening chapter card, and clue pages wait for it to leave.
+  await stepToCard(page, '[data-testid="story-card"]', 'absent');
   await openPause(page);
   const pause = page.getByTestId('pause-menu');
   await page.evaluate(() => {

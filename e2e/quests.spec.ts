@@ -48,7 +48,7 @@ async function boot(page: Page): Promise<void> {
     new MutationObserver(() => {
       // the old Chronik board must never show up again
       if (document.querySelector('.ck-board')) w.board = true;
-      // a „Neue Aufgabe“ stamp leaves after 3.4–4.2 s of wall clock: read each one as it appears
+      // read each „Neue Aufgabe“ stamp when it appears
       for (const b of document.querySelectorAll('[data-testid="quest-banner"]')) {
         if (seen.has(b)) continue;
         seen.add(b);
@@ -58,7 +58,7 @@ async function boot(page: Page): Promise<void> {
   });
 }
 
-/** Texts of the quest banners shown since boot (src/systems/quests/hud.ts `showBanner`). */
+/** Texts of the quest banners shown since boot (src/systems/quests/index.ts `tickBanner`). */
 async function banners(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { banners: string[] }).banners);
 }
@@ -170,14 +170,15 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   expect(await events(page, 'quest:accepted')).toEqual([{ id: Q }]);
   expect(await events(page, 'enemy:spawn')).toEqual([expect.objectContaining({ group: `${Q}.briefe`, kind: 'mahnbrief', count: 3, quest: Q, objective: 'briefe', era: '1789' })]);
   expect(((await events(page, 'loot:place')) as { id: string }[]).map((p) => p.id)).toEqual([`${Q}.marke.0`]);
-  // (a few slow software frames for the round trips above outlast the stamp itself)
-  await expect.poll(() => banners(page)).toContainEqual(expect.stringContaining('TEST: Der Lohnzettel'));
+  expect(await banners(page)).not.toContainEqual(expect.stringContaining('TEST: Der Lohnzettel'));
   // back in the menu: the task now answers with progress lines (grey ?)
   await expect(page.getByTestId(`npc-topic-q:${Q}`).locator('.kqn-qg-active')).toHaveText('?');
   await page.evaluate(() => window.kq!.npc!.ask('bye'));
   await page.evaluate(() => window.kq!.npc!.drain());
   await page.evaluate(() => window.kq!.npc!.close());
   await expect(page.getByTestId('npc-talk')).toBeHidden();
+  await stepToCard(page, '[data-testid="quest-banner"]:not([hidden])', 'present');
+  await expect.poll(() => banners(page)).toContainEqual(expect.stringContaining('TEST: Der Lohnzettel'));
 
   // ---- the tracker ----------------------------------------------------------------------------
   const tracker = page.getByTestId('quest-tracker');
@@ -431,7 +432,7 @@ test('quests: save and load keep the task and its count; reset withdraws the wor
 test('Chapter 2 shortcut arrives in 1789 with Marlene’s staff, the Bussole page and chestnuts', async ({ page }) => {
   await page.goto('./?notitle&nosave&fresh&manual&kapitel=2');
   await waitForHooks(page, ['story', 'progression']);
-  await expect.poll(() => page.evaluate(() => window.kq!.story!.state().chapter)).toBe('k1');
+  expect(await page.evaluate(() => window.kq!.story!.state().chapter)).toBe('k1');
   const arrival = await page.evaluate(() => {
     const k = window.kq!;
     k.step(2);

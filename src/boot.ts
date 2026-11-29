@@ -62,6 +62,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   (window as unknown as { __kqReady: Record<string, number> }).__kqReady = ready;
   const mark = (k: string) => (ready[k] = Math.round(performance.now()));
   const skipTitle = debug || params.has('notitle');
+  const kapitel = kapitelJump(params);
   const storage = defaultStorage();
   const settings = new SettingsStore(storage);
   document.documentElement.toggleAttribute('data-kq-reduced-motion', settings.state.reducedMotion);
@@ -378,7 +379,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   });
   bindShiftNotices(events, ui.cards);
   bindTalentPointNotice(events, ui.cards, state, input);
-  if (params.has('fresh') || !save.has() || !save.load()) restore();
+  const loadedAtBoot = restoreAtBoot(save, params, restore);
   // URL overrides (debug / e2e / sharing a spot)
   function applyStartOverrides(): void {
     const qEra = params.get('era');
@@ -764,12 +765,12 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     updateSurfaceQuality();
     touch.setPlaying(modalOpen === 0);
     pause.pop('title');
-    // Title restores have already loaded a slot, including old saves without a timestamp.
-    startPlay(ctx, mode === 'restore' || (mode === 'direct' && state.state.meta.savedAt !== null));
+    const resumed = mode === 'restore' || (mode === 'direct' && loadedAtBoot);
+    startPlay(ctx, resumed, kapitel === null ? undefined : () => startAtChapter(hooks, kapitel));
     // the first click into the picture takes the mouse (pointer lock): say so until it has it
     // (playtest 2026-11-19: the view did not turn and nothing said why)
     window.setTimeout(() => ui.hud.showClickToPlay(started && !input.locked && modalOpen === 0), 900);
-    save.autosave('start', true);
+    if (resumed || kapitel === null) save.autosave('start', true);
   }
 
   function toTitle(): void {
@@ -800,7 +801,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   await systems.initAll(ctx);
   mark('systems');
 
-  installDebug(ctx, {
+  const hooks = installDebug(ctx, {
     frames: () => frames,
     perf,
     quality,
@@ -808,17 +809,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     ready: () => Promise.all([palaceReady, surfaceReady]),
   });
 
-  // Playtesting a later chapter: ?kapitel=2|3|4|5 turns a NEW game into a start at that chapter,
-  // with what the earlier chapters would have left behind (survey skills, a fitting level).
-  const kapitel = kapitelJump(params);
-  if (kapitel !== null) {
-    const offStart = ctx.events.on('game:start', ({ resumed }) => {
-      offStart();
-      if (resumed) return;
-      // after the story system's own game:start handler has started the prologue
-      setTimeout(() => startAtChapter(window.kq, kapitel), 0);
-    });
-  }
+  // Chapter shortcuts use these hooks before the first fixed step or start autosave.
+  systems.attachDebug(hooks);
   window.kq!.camera = {
     state: () => ({ ...player.rig.debug, mode: player.cameraMode, third: player.thirdPerson, see: atmosphere.uSeeCam.value.w > 0, seeTarget: atmosphere.uSeeT.value.w > 0, fightHints: cameraHints.fight.length }),
   };
@@ -871,8 +863,30 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   return ctx;
 }
 
-export function startPlay({ events, ui, input }: Pick<GameContext, 'events' | 'ui' | 'input'>, resumed: boolean): void {
+/** A valid legacy save can load without having a savedAt timestamp. */
+export function restoreAtBoot(save: Pick<SaveManager, 'load'>, params: URLSearchParams, restore: () => void): boolean {
+  const loaded = !params.has('fresh') && save.load();
+  if (!loaded) restore();
+  return loaded;
+}
+
+export function startPlay(
+  { events, ui, input, player, save, state }: Pick<GameContext, 'events' | 'ui' | 'input' | 'player' | 'save' | 'state'>,
+  resumed: boolean,
+  startChapter?: () => void,
+): void {
   // A resume handler can restore a modal synchronously while pointer lock is granted asynchronously.
-  events.emit('game:start', { resumed });
+  const jump = resumed ? undefined : startChapter;
+  if (jump) save.hold('start-chapter', true);
+  try {
+    events.emit('game:start', { resumed });
+    if (jump) {
+      jump();
+      player.writeState(state.mutable.player);
+      save.autosave('start', true);
+    }
+  } finally {
+    if (jump) save.hold('start-chapter', false);
+  }
   if (ui.modals.count === 0) input.requestLock();
 }

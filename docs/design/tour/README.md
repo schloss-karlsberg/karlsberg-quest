@@ -161,6 +161,10 @@ Laub’s directions to the coat remain useful until Liese gives the paper fight 
 the coat. The Laufschritt tip appears on the first eligible outdoor sprint and expires if held
 behind another notice. The Ehrenhof guard gives his running warning once.
 
+- At the Bleiche, combat callouts have the screen during the fight. Laub's gate briefing waits for
+  calm, and the next quest banner waits for the shared notice slot. Background sound captions
+  return in pairs at most. Compact landscape radio leaves room for the compass and debug chip.
+
 ## Phone and HUD polish (2026-11-28, TASK-103)
 
 - N and the touch camera button reverse the phone from its current pose in either direction. A

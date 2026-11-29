@@ -1,4 +1,5 @@
 import type { GameContext } from './context';
+import type { KqHooks } from '../debug/hooks';
 
 /**
  * The extension contract for feature systems (hunt, chronik, fire, …).
@@ -12,6 +13,8 @@ export interface GameSystem {
   after?: string[];
   /** Called once after the world, player, UI and audio exist (audio may still be locked). */
   init?(ctx: GameContext): void | Promise<void>;
+  /** Publish hooks needed during boot, after initialisation and before play starts. */
+  attachDebug?(hooks: KqHooks): void;
   /** Fixed-step update (60 Hz, deterministic; not called while paused). */
   update?(dt: number, ctx: GameContext): void;
   /** Once per frame preparation, before the player camera is placed. */
@@ -72,6 +75,10 @@ export class SystemRegistry {
       }
     }
     this.initialised = true;
+  }
+
+  attachDebug(hooks: KqHooks): void {
+    for (const e of this.ordered) if (!e.failed) e.sys.attachDebug?.(hooks);
   }
 
   /** Register + init a system after boot (e.g. lazy chapter systems). */

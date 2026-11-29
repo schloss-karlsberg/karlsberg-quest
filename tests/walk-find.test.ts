@@ -56,6 +56,7 @@ describe('finding the group (walk/find.ts)', () => {
     // a short press does nothing; the hold fills and rejoins once
     expect(run(s, 0.5, { dist: 45, holding: true }).last.rejoin).toBe(false);
     run(s, 0.1, { dist: 45 });
+    expect(run(s, 0.1, { dist: 45, holding: false }).last).toMatchObject({ prompt: true, progress: 0 });
     const held = run(s, FIND.hold + 0.2, { dist: 45, holding: true });
     expect(held.outs.filter((o) => o.rejoin)).toHaveLength(1);
     expect(held.outs.find((o) => o.rejoin)!.prompt).toBe(false);

@@ -151,7 +151,7 @@
         {
           "id": "karren",
           "type": "echo",
-          "text_de": "Die Karren am Taleingang (E halten)",
+          "text_de": "Den Karren am Taleingang lauschen",
           "clue": "clue.k4.karren",
           "where": {
             "x": 497,

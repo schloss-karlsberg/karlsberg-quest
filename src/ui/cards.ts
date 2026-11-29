@@ -100,7 +100,7 @@ export class CardDirector {
   dialogueOpen: (() => boolean) | null = null;
   private dialogueWait = 0;
   private dialogueYielded = false;
-  private readonly requestedAwards = new Set<string>();
+  private readonly requestedCards = new Set<string>();
 
   constructor(
     private readonly hud: Pick<Hud, 'inAction' | 'showToast' | 'holdToast' | 'closeToast'>,
@@ -188,7 +188,7 @@ export class CardDirector {
   }
 
   private updateDialogueWait(dt: number): void {
-    const waiting = this.requestedAwards.size > 0 || this.toast !== null || this.toasts.length > 0;
+    const waiting = this.requestedCards.size > 0 || this.toast !== null || this.toasts.length > 0;
     if (!this.dialogueOpen?.() || !waiting) {
       this.dialogueWait = 0;
       this.dialogueYielded = false;
@@ -231,18 +231,18 @@ export class CardDirector {
   /**
    * A non-modal card asks for the slot. True when it owns it (keep showing) or just got it.
    * A card that already owns the slot keeps it while held (it steps aside itself).
-   * Quest payouts and unlock cards can take the slot from a routine toast.
+   * Quest notices and unlock cards can take the slot from a routine toast.
    */
   claim(token: string, dismiss?: () => void): boolean {
-    const isAward = token === 'skill' || token === 'level' || token === 'reward';
-    if (isAward) this.requestedAwards.add(token);
+    const priority = token === 'skill' || token === 'level' || token === 'reward' || token === 'quest-banner';
+    if (priority) this.requestedCards.add(token);
     if (this.owner === token) {
       // The touch UI can switch on while the card shows (a touch laptop's first tap): follow it.
       this.dismissOwner = dismiss ?? null;
       return true;
     }
-    if (this.gap > 0 || this.held || this.queue.length > 0) return false;
-    const replacesToast = this.owner === 'toast' && isAward;
+    if (this.gap > 0 || this.held || this.nextModal()) return false;
+    const replacesToast = this.owner === 'toast' && priority;
     if (this.owner !== null && !replacesToast) return false;
     if (replacesToast) {
       this.toastVisibleAt = undefined;
@@ -358,7 +358,7 @@ export class CardDirector {
 
   /** The card is gone: the slot frees after a short gap. */
   release(token: string): void {
-    this.requestedAwards.delete(token);
+    this.requestedCards.delete(token);
     if (this.modalOwner !== null && this.modalOwner === token) {
       this.modalOwner = null;
       this.modalHandle = null;
@@ -400,8 +400,7 @@ export class CardDirector {
 
   private pump(): void {
     // A clue page may open over Pause or a slide-in card. Fights and conversations hold the queue.
-    if (!this.queue.length || this.modalOwner !== null || this.gap > 0 || this.busy) return;
-    if (this.queue[0]!.token.startsWith('clue:') && this.talkPromptShown?.()) return;
+    if (this.modalOwner !== null || this.gap > 0 || this.busy || this.extraHold?.() || !this.nextModal()) return;
     const next = this.queue.shift()!;
     this.modalOwner = next.token;
     const handle = next.open();
@@ -416,6 +415,12 @@ export class CardDirector {
       close();
       this.release(next.token);
     };
+  }
+
+  private nextModal(): QueuedModal | undefined {
+    const next = this.queue[0];
+    if (next?.token.startsWith('clue:') && this.talkPromptShown?.()) return undefined;
+    return next;
   }
 
   /** Forget everything (a new game, a load). */
@@ -434,7 +439,7 @@ export class CardDirector {
     this.lineTurned = false;
     this.dialogueWait = 0;
     this.dialogueYielded = false;
-    this.requestedAwards.clear();
+    this.requestedCards.clear();
   }
 
   /** The kinds of cards and notices visible in the DOM now (tests: never more than one). */

@@ -38,7 +38,7 @@ import { lanternPose } from '../hunt/lantern';
 import { CombatAudio } from './audio';
 import { FightLog, type FightReport, type FightView } from './fightlog';
 import { CombatHud, type PipTarget, type SkillSlot } from './hud';
-import { DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, groupsToReset, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
+import { DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
 import { CombatSim, type Enemy, canReform, KINDS, type SimEvent, type SimInput, type TimeOfDay, touchable } from './sim';
 import { BOSS_BOUNCE, BOSS_BOUNCE_AFTER, BOSS_GUARD, BOSS_HINT, BOSS_TITLE, TELL, reformLessonKey } from './strings';
 import { CombatVisuals, type DissolveKind, hullDistance } from './visuals';
@@ -223,6 +223,7 @@ class Combat {
       },
       this.slice().groups,
       { gentle: ctx.settings.state.gentleMode, reducedMotion: ctx.settings.state.reducedMotion, stats: this.computeStats(), sweep: false, konter: false, waerme: false, dritter: false },
+      ctx.state.mutable.flags,
     );
     this.applyStats();
     this.loadResources();
@@ -405,8 +406,7 @@ class Combat {
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
     ev.on('save:loaded', () => {
       this.statsFromProgression = null;
-      this.sim.groups = this.slice().groups;
-      this.sim.dematerialise();
+      this.sim.loadGroups(this.slice().groups, ctx.state.mutable.flags);
       this.applyStats();
       this.loadResources();
       this.sim.p.dead = false;
@@ -415,8 +415,7 @@ class Combat {
     });
     ev.on('game:start', ({ resumed }) => {
       if (!resumed) {
-        this.sim.groups = this.slice().groups;
-        this.sim.dematerialise();
+        this.sim.loadGroups(this.slice().groups, ctx.state.mutable.flags);
         this.sim.restore();
       }
     });
@@ -654,13 +653,11 @@ class Combat {
       if (this.deadT > 0.9 && !this.caughtSent) {
         this.caughtSent = true;
         this.slice().deaths++;
-        // nothing is lost: unfinished groups come back whole, bosses at phase 1
-        for (const g of groupsToReset(this.slice().groups)) this.sim.dematerialise(g);
-        this.sim.dematerialise();
         // the curtain names what threw you down (by family: mist, paper, stone ...)
         const def = enemyDef(this.sim.lastHitBy);
         const fam = def?.family;
         const boss = def?.boss === true || this.sim.live().some((e) => e.boss && e.aggro);
+        this.sim.dematerialise();
         this.emit('player:caught', { by: 'combat', ...(fam ? { family: fam } : {}), ...(boss ? { boss: true } : {}) });
       }
       // no story to wake us (or it never teleports): get up after a while
@@ -879,6 +876,7 @@ class Combat {
         // escorts give XP too; nothing for what drifted off or burst by itself
         // …but nothing for what a Rufer called out of the fog (no farming a caller)
         if ((!e.add || e.escort) && !e.called && ev.by !== 'env' && e.def.xp > 0) this.emit('xp:grant', { amount: Math.round(e.def.xp), reason: `enemy:${e.kind}`, x: e.x, z: e.z });
+        if (ev.fixedDefeat) ctx.save.autosave('encounter-reinforcement', true);
         break;
       }
       case 'cleared':

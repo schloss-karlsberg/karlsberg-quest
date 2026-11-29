@@ -1,5 +1,6 @@
 import { Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { KqHooks } from '../src/debug/hooks';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { MemoryStorage, SaveManager } from '../src/core/save';
@@ -10,6 +11,7 @@ import quests, { createQuestSlice } from '../src/systems/quests';
 import { RewardNotice, Tracker } from '../src/systems/quests/hud';
 import { createStorySlice } from '../src/systems/story/engine';
 import { h } from '../src/ui/dom';
+import { CardDirector } from '../src/ui/cards';
 
 // Only the DOM nodes are stubbed. Quest, reward queue, events and saves use the real code.
 vi.mock('../src/ui/dom', async (importOriginal) => ({
@@ -59,6 +61,13 @@ function setup(stranded = false) {
   }
   const pushReward = vi.spyOn(RewardNotice.prototype, 'push');
   const era = { current: '1789' };
+  const bannerDock = h('div');
+  const bannerVisible = vi.fn();
+  const modals = { count: 0 };
+  const hud = { inAction: false, showToast() {}, closeToast() {}, holdToast() {} };
+  const cards = new CardDirector(hud, modals);
+  let dialogueOpen = false;
+  cards.dialogueOpen = () => dialogueOpen;
   quests.init({
     events, state, save,
     era,
@@ -74,8 +83,8 @@ function setup(stranded = false) {
     content: { speakers: new Map([['hanne', { name_de: 'Hanne' }]]), clues: new Map() },
     ui: {
       hud: { stack() {}, dock() {}, setMarker() {}, acting: () => false,
-        waymark: { set() {}, frame() {}, el: {} }, noticeDock: {}, questBannerDock: h('div') },
-      modals: { count: 0 },
+        waymark: { set() {}, frame() {}, el: {} }, noticeDock: h('div'), questBannerDock: bannerDock, questBannerVisible: bannerVisible },
+      cards, modals,
       layer: () => ({ classList: { add() {}, remove() {} }, style: {} }),
     },
   } as unknown as GameContext);
@@ -85,7 +94,12 @@ function setup(stranded = false) {
     reasons.delete('title');
     events.emit('game:start', { resumed });
   };
-  return { events, state, save, dialogue, pushReward, payout, start, era };
+  return {
+    events, state, save, dialogue, pushReward, payout, start, era, cards, bannerVisible,
+    setCombat: (on: boolean) => { hud.inAction = on; },
+    setDialogue: (open: boolean) => { dialogueOpen = open; },
+    unpause: () => reasons.clear(),
+  };
 }
 
 beforeEach(() => {
@@ -168,6 +182,7 @@ describe('actionable quest markers', () => {
     const sollSteps = vi.fn();
     events.on('npc:topics', ({ npc, objectives }) => { if (npc === 'soll') sollSteps(objectives); });
     events.emit('quest:command', { op: 'offer', id });
+    quests.attachDebug(kq as KqHooks);
     quests.frame(0.11);
     expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: null, x: 1287, z: -1228, label: 'Bei Hanne annehmen' });
     expect(kq.quests?.beacons().some((b) => b.id === `${id}.buch`)).toBe(false);
@@ -201,6 +216,7 @@ describe('actionable quest markers', () => {
     for (const objective of ['zaun', 'fetzen', 'allee']) events.emit('quest:command', { op: 'progress', id, objective });
     const render = vi.spyOn(Tracker.prototype, 'render');
     story.objective = { id: 'k2.leise', text: 'Licht aus, bis zur Hecke', x: 1478, z: -584 };
+    quests.attachDebug(kq as KqHooks);
     quests.frame(0.11);
     expect(kq.quests?.lead()).toMatchObject({ quest: id, x: 1478, z: -584, label: 'Licht aus, bis zur Hecke' });
     expect(render.mock.lastCall![0][0]?.objectives.find((o) => o.lead)?.text).toBe('Licht aus, bis zur Hecke');
@@ -211,4 +227,60 @@ describe('actionable quest markers', () => {
     quests.frame(0.11);
     expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: 'orangerie', x: 1275, z: -960 });
   });
+});
+
+
+it('delays the court task banner through combat and radio, and pauses it when combat resumes', () => {
+  vi.stubGlobal('document', { querySelector: () => null });
+  vi.stubGlobal('window', { innerWidth: 800, innerHeight: 600 });
+  const { events, cards, bannerVisible, setCombat, setDialogue, unpause } = setup();
+  const line = vi.fn();
+  events.on('dialogue:say', line);
+  unpause();
+  setCombat(true);
+  events.emit('quest:command', { op: 'start', id: 'q.k1.ankunft' });
+  quests.frame(0.1);
+  expect(line).toHaveBeenCalledWith(expect.objectContaining({ speaker: 'laub', lore: true }));
+  expect(cards.showing).toBeNull();
+  expect(bannerVisible).not.toHaveBeenCalled();
+
+  setCombat(false);
+  setDialogue(true);
+  quests.frame(0.1);
+  expect(cards.showing).toBeNull();
+  setDialogue(false);
+  quests.frame(0.1);
+  expect(cards.showing).toBe('quest-banner');
+  expect(bannerVisible).toHaveBeenLastCalledWith(true);
+
+  setCombat(true);
+  for (let i = 0; i < 50; i++) quests.frame(0.1);
+  expect(bannerVisible).toHaveBeenLastCalledWith(false);
+  setCombat(false);
+  quests.frame(0.1);
+  expect(bannerVisible).toHaveBeenLastCalledWith(true);
+  for (let i = 0; i < 50; i++) quests.frame(0.1);
+  expect(cards.showing).toBeNull();
+  expect(bannerVisible).toHaveBeenLastCalledWith(false);
+});
+
+
+it('retires a shown task banner if the quest finishes during a fight', () => {
+  vi.stubGlobal('document', { querySelector: () => null, documentElement: { hasAttribute: () => true } });
+  vi.stubGlobal('window', { innerWidth: 800, innerHeight: 600 });
+  const { events, cards, bannerVisible, setCombat, unpause } = setup();
+  const id = 'q.k1.ankunft';
+  unpause();
+  events.emit('quest:command', { op: 'start', id });
+  quests.frame(0.1);
+  expect(cards.showing).toBe('quest-banner');
+  setCombat(true);
+  events.emit('quest:command', { op: 'complete', id });
+  quests.frame(0.1);
+  expect(bannerVisible).toHaveBeenLastCalledWith(false);
+  expect(cards.showing).toBeNull();
+  setCombat(false);
+  cards.tick(0.5);
+  quests.frame(0.1);
+  expect(cards.showing).toBe('reward');
 });

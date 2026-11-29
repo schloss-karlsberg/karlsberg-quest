@@ -6,6 +6,7 @@
  * Talks to other features only through events (contracts.ts + the story-private events below)
  * and `ctx.state`.
  */
+import type { KqHooks } from '../../debug/hooks';
 import './story.css';
 import './strings';
 import { fastManualSteps } from '../../core/bullet';
@@ -292,7 +293,6 @@ class StoryRuntime {
   private lastSaid = new Map<string, number>();
   /** Dialogue that is never spoken by the trigger runner (example packs, placeholder packs). */
   private readonly mutedLines: Set<string>;
-  private hooksInstalled = false;
   private quietCard = false;
   /** Seconds the caught curtain has been down (game time); hold = caughtHold / 1000. */
   private caughtT = 0;
@@ -566,13 +566,6 @@ class StoryRuntime {
       if (m && ctx.era.current !== 'today') this.meterFull(m);
     });
     window.addEventListener('keydown', this.onKey);
-    // window.kq appears right after all systems are initialised
-    const iv = window.setInterval(() => {
-      if (window.kq) {
-        if (!this.hooksInstalled) this.installHooks();
-        window.clearInterval(iv);
-      }
-    }, 25);
   }
 
   get slice(): StorySlice {
@@ -1995,7 +1988,6 @@ class StoryRuntime {
 
   frame(dt: number): void {
     const ctx = this.ctx;
-    if (!this.hooksInstalled && window.kq) this.installHooks();
     // The chapter card has a wall-clock cap even when slow rendering starves the fixed steps.
     this.overlays.tickCard(cardClockDt('frame', ctx.loop.manual, ctx.pause.paused, dt), performance.now());
     // a modal choice pauses the game: its fuse burns on in real time (kq.step drives it headless)
@@ -2027,10 +2019,7 @@ class StoryRuntime {
     this.stage.frame();
   }
 
-  private installHooks(): void {
-    const kq = window.kq;
-    if (!kq) return;
-    this.hooksInstalled = true;
+  attachDebug(kq: KqHooks): void {
     kq.story = {
       goto: (chapter, beat) => this.goto(chapter, beat),
       state: () => ({
@@ -2117,6 +2106,9 @@ export default defineSystem({
   after: ['walk'],
   async init(ctx) {
     rt = new StoryRuntime(ctx, creditSections(await ctx.assets.licences()));
+  },
+  attachDebug(hooks: KqHooks) {
+    rt?.attachDebug(hooks);
   },
   update(dt) {
     rt?.update(dt);

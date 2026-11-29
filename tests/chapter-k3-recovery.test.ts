@@ -72,7 +72,7 @@ async function game(beat: string, withStory = false) {
     ui: {
       layer: () => new Element(),
       modals: { count: 0 },
-      cards: { hold() {}, soft() {} },
+      cards: { hold() {}, soft() {}, release() {} },
       hud: {
         questBannerDock: new Element(),
         stack() {}, dock() {}, prompt() {}, busy() {}, setMarker() {}, setEraLabel() {}, subtitle() {}, acting: () => false,
@@ -82,9 +82,10 @@ async function game(beat: string, withStory = false) {
   } as unknown as GameContext;
   if (withStory) {
     await story.init(ctx);
-    vi.advanceTimersByTime(25);
+    story.attachDebug(window.kq!);
   }
   quests.init(ctx);
+  quests.attachDebug(window.kq!);
   function step(seconds: number) {
     for (let tick = 0; tick < Math.round(seconds / DT); tick++) {
       story.update(DT);

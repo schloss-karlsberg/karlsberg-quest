@@ -94,7 +94,7 @@ async function setup(chapter = 'k2', beat = 'k2_10', initialEra: Era = night) {
     },
   } as unknown as GameContext;
   await storySystem.init(ctx);
-  vi.advanceTimersByTime(25);
+  storySystem.attachDebug(hooks as KqHooks);
   const story = hooks.story!;
   const start = () => events.emit('game:start', { resumed: true });
   start();
@@ -237,6 +237,26 @@ describe('Campaign transitions', () => {
     expect(position).toMatchObject({ x: 1222, z: -1118 });
     step(2);
     expect(state.state.flags).toMatchObject({ 'shift.target': '1796', 'shift.x': 470, 'shift.z': -902 });
+  });
+
+  it('leaves the Taleingang echo for the player and resets an early release of the return hold', async () => {
+    const { events, step, shiftHeld, position } = await setup('k4', 'k4_2', '1796');
+    Object.assign(position, { x: 497, z: -900 });
+    const echo = vi.fn();
+    const shifts = vi.fn();
+    events.on('echo:play', echo);
+    events.on('shift:request', shifts);
+    step(10);
+    expect(echo).not.toHaveBeenCalled();
+    shiftHeld.mockReturnValue(true);
+    step(0.8);
+    shiftHeld.mockReturnValue(false);
+    step();
+    shiftHeld.mockReturnValue(true);
+    step(0.8);
+    expect(shifts).not.toHaveBeenCalled();
+    step(0.5);
+    expect(shifts).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
   });
 
   it('finishes the Westblick despite held shift input and does not replay it after defeat', async () => {

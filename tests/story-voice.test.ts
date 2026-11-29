@@ -80,6 +80,7 @@ async function setupStoryVoice() {
   // Boot restores the player's pose on save:loaded before the story resumes.
   events.on('save:loaded', () => Object.assign(position, { x: state.state.player.x, z: state.state.player.z }));
   await story.init(ctx);
+  story.attachDebug(window.kq!);
   const frame = () => story.frame(0);
   frame();
   events.emit('game:start', { resumed: false });

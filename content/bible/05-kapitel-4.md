@@ -137,7 +137,7 @@
 
 ## 4. Echos
 
-**`echo.k4.karren`** – Taleingang, automatisch. Erinnerung (Fiktion).
+**`echo.k4.karren`** – Taleingang, E oder „Aktion“ halten. Erinnerung (Fiktion).
 - FUHRMANN 1: „Hü! Für das Fenstergewände da kriegt der Bäcker in Homburg eine neue Haustür.“
 - FUHRMANN 2: „Und der Schmied einen Kamin. Und ich krieg zwei Kreuzer.“
 - FUHRMANN 1: „Mehr als der Herzog je gezahlt hat.“

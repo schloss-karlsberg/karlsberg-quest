@@ -507,17 +507,6 @@ export function shouldRespawn(g: EnemyGroupState, clearedAt: number | undefined,
   return now - clearedAt >= g.respawn;
 }
 
-/**
- * After the player is undone: nothing is lost. Unfinished groups keep their kills and come back
- * at full strength (the runtime members are rebuilt; bosses at phase 1); cleared groups stay
- * cleared. Returns the ids of the groups to rebuild.
- */
-export function groupsToReset(groups: Record<string, EnemyGroupState>): string[] {
-  return Object.values(groups)
-    .filter((g) => !isCleared(g))
-    .map((g) => g.group);
-}
-
 /** Is a group shown now: its era, and its time of day ('dusk' also holds at night). */
 export function groupActive(g: Pick<EnemyGroupState, 'era' | 'time'>, era: string, time: 'day' | 'dusk' | 'night'): boolean {
   if (g.era !== era) return false;

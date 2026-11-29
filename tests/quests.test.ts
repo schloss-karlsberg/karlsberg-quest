@@ -193,6 +193,29 @@ it('recovers old trench kills in order when combat was saved before the quest ev
   expect(b.openObjectives(b.def(id)!).map((o) => o.id)).toEqual(['sued']);
 });
 
+it.each([false, true])('credits spent Prunktreppe Glutlinge when loading an older save: %s', (reload) => {
+  const id = 'q.k3.festsaal';
+  const objective = 'glut';
+  const quest = (k3Quests as QuestFile).quests.find((q) => q.id === id)!;
+  const step = quest.objectives.find((o) => o.id === objective)!;
+  const group = spawnGroup(quest, step, step.spawn![0]!, 0);
+  const { b, of } = book([quest], 'k3');
+  b.accept(id);
+  if (reload) {
+    b.reassert({ hp: 100, stamina: 100, bann: 1, deaths: 0, groups: {
+      [group]: { group, kind: 'glutling', era: '1793-07', x: 1258.5, z: -1130, count: 4, killed: 3, quest: id, objective },
+    } });
+  } else {
+    for (let i = 0; i < 3; i++) kill(b, { kind: 'glutling', group, quest: id, objective, by: 'env' });
+  }
+  expect(b.count(id, objective)).toBe(3);
+  kill(b, { kind: 'glutling', group: 'other', era: '1793-07', x: 1258, z: -1138, by: 'env' });
+  expect(b.count(id, objective)).toBe(3);
+  kill(b, { kind: 'glutling', group, quest: id, objective, by: 'env' });
+  expect(b.count(id, objective)).toBe(4);
+  expect(of('xp:grant').filter((grant) => grant.amount === 80)).toHaveLength(1);
+});
+
 describe('Chapter 1 save recovery', () => {
   it('reconciles an autosave with the Registratur pack cleared one kill ahead of the quest', () => {
     const { b, of } = book(k1File.quests, 'k1');

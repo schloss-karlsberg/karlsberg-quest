@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { restoreAtBoot, startPlay } from '../src/boot';
+import { EventBus } from '../src/core/events';
+import { SystemRegistry } from '../src/core/systems';
+import type { GameContext } from '../src/core/context';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import type { KqHooks } from '../src/debug/hooks';
 import { HOME } from '../src/systems/story/hub/home';
 import { ARRIVAL_PITCH, arrivalSpot } from '../src/systems/quelle/layout';
 import { itemDef } from '../src/rpg/items';
 import { createProgressionSlice, ProgressionCore } from '../src/systems/progression/logic';
-import type { SettingsStore } from '../src/core/save';
+import { MemoryStorage, SAVE_KEY, SaveManager, type SettingsStore } from '../src/core/save';
 import { kapitelJump, partyDevVariant, skipsTourRoute, startAtChapter } from '../src/systems/story/devstart';
 import { runNewGameFlow } from '../src/systems/story/title/flow';
 import type { ModalManager } from '../src/ui/modal';
@@ -63,6 +67,66 @@ describe('dev start flags', () => {
     expect(state.state.inventory.items).toEqual(['item.bussole']);
     expect(progression.equipped.weapon).toBe('item.stab.esche');
     expect(progression.inventory).toMatchObject({ 'item.stab.esche': 1, 'item.p.seite': 1, 'item.balsam': 4, 'item.lampenoel': 1, 'item.kastanie': 3 });
+  });
+
+  it('writes the chapter shortcut pose in the first save and leaves Continue at its saved chapter', async () => {
+    const registry = new SystemRegistry();
+    const order: string[] = [];
+    const state = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const save = new SaveManager(state, new MemoryStorage(), events);
+    const writes = vi.fn();
+    const story = { goto: vi.fn(() => {
+      order.push('jump');
+      state.mutable.era = '1789';
+      save.autosave('era', true);
+    }) };
+    registry.registerSystem({
+      id: 'chapter',
+      async init() { order.push('init'); },
+      attachDebug(kq) { kq.story = story as unknown as KqHooks['story']; },
+      frame() { order.push('frame'); },
+    });
+    events.on('game:start', ({ resumed }) => {
+      order.push(resumed ? 'resume' : 'new');
+      if (!resumed) save.autosave('prologue', true);
+    });
+    events.on('save:written', () => { order.push('save'); writes(save.peek()); });
+    const ctx = {
+      state, events, save, ui: { modals: { count: 0 } }, input: { requestLock: () => order.push('lock') },
+      player: { writeState: (pose: { x: number; z: number }) => Object.assign(pose, { x: 1050, z: -822 }) },
+    } as unknown as GameContext;
+    await registry.initAll(ctx);
+    const hooks = { ctx } as KqHooks;
+    registry.attachDebug(hooks);
+    const jump = () => hooks.story!.goto('k1', 'k1_0');
+    startPlay(ctx, false, jump);
+    startPlay(ctx, true, jump);
+    expect(order).toEqual(['init', 'new', 'jump', 'save', 'lock', 'resume', 'lock']);
+    expect(writes).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      era: '1789', player: expect.objectContaining({ x: 1050, z: -822 }),
+    }));
+    expect(story.goto).toHaveBeenCalledExactlyOnceWith('k1', 'k1_0');
+  });
+
+  it('resumes an older save with no timestamp when a chapter shortcut is in the URL', () => {
+    const state = new GameStateStore(createInitialState());
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY('auto'), JSON.stringify({ era: '1796', player: { x: 497, z: -900 } }));
+    const events = new EventBus();
+    const save = new SaveManager(state, storage, events);
+    const restore = vi.fn();
+    const jump = vi.fn();
+    const start = vi.fn();
+    events.on('game:start', start);
+    const ctx = { state, save, events, ui: { modals: { count: 0 } }, input: { requestLock() {} } } as unknown as GameContext;
+    const resumed = restoreAtBoot(save, p('notitle&kapitel=2'), restore);
+    startPlay(ctx, resumed, jump);
+    expect(state.state.meta.savedAt).toBeNull();
+    expect(state.state).toMatchObject({ era: '1796', player: { x: 497, z: -900 } });
+    expect(restore).not.toHaveBeenCalled();
+    expect(jump).not.toHaveBeenCalled();
+    expect(start).toHaveBeenCalledExactlyOnceWith({ resumed: true });
   });
 
   it('reads ?party=museum|burn|keep only', () => {

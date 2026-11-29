@@ -554,6 +554,7 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
     <div class="kq-root">
       <div class="kq-hud">
         <div class="kq-compass"><div class="kq-compass-clip"><div class="kq-compass-strip">W</div></div></div>
+        <div class="kq-bullet-time">Bullet-Time</div>
         <div class="kq-dock kq-dock-vitals"><div style="height:228px">Lebenskraft</div></div>
         <div class="kq-oil kq-hidden"></div>
         <div class="kq-dock kq-dock-boss">
@@ -690,6 +691,9 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
           });
           const banner = await box('.kqq-banner');
           expect(banner.y + banner.height).toBeLessThan((await box('.kq-subtitles .line')).y);
+          await page.locator('.kqq-banner').evaluate((el: HTMLElement) => { el.hidden = true; });
+          await expect(page.locator('.kqq-banner')).toBeHidden();
+          await expect(page.locator('.kq-subtitles')).toHaveCSS('position', 'absolute');
           await page.locator('.kqq-layer').evaluate((el) => el.replaceChildren());
         }
       }
@@ -712,12 +716,20 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
       captions.innerHTML = '<div><span class="line">[Wind rauscht.]</span></div><div><span class="line">[Ein Bach plätschert.]</span></div>';
       document.querySelector('.kqs-dlg-text')!.textContent = 'Sommer 1789. ' + 'Kies unter den Schuhen. '.repeat(15);
     });
-    const radio = await box('.kqs-dlg-body');
-    const vitals = await box('.kq-dock-vitals');
-    const chapter = await box('.kqs-card');
-    const caption = await box('.kq-subtitles .line');
-    expect(vitals.y - radio.y - radio.height, `radio and vitals at ${width}×${height}`).toBeGreaterThanOrEqual(7);
-    expect(caption.y - chapter.y - chapter.height, `chapter and caption at ${width}×${height}`).toBeGreaterThanOrEqual(8);
+    for (const raised of [false, true]) {
+      await page.locator('.kqs-dlg').evaluate((el, on) => el.classList.toggle('kqs-dlg-raised', on), raised);
+      const radio = await box('.kqs-dlg-body');
+      const vitals = await box('.kq-dock-vitals');
+      const compass = await box('.kq-compass-clip');
+      const bulletTime = await box('.kq-bullet-time');
+      const chapter = await box('.kqs-card');
+      const caption = await box('.kq-subtitles .line');
+      const layout = `${width}×${height}, raised=${raised}`;
+      expect(compass.x - radio.x - radio.width, `radio and compass at ${layout}`).toBeGreaterThanOrEqual(7);
+      expect(bulletTime.x - radio.x - radio.width, `radio and Bullet-Time at ${layout}`).toBeGreaterThanOrEqual(7);
+      expect(vitals.y - radio.y - radio.height, `radio and vitals at ${layout}`).toBeGreaterThanOrEqual(7);
+      expect(caption.y - chapter.y - chapter.height, `chapter and caption at ${layout}`).toBeGreaterThanOrEqual(8);
+    }
   }
 
   // On the narrowest layout, hiding the minimap returns its full slot to the dialogue.

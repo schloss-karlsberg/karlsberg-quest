@@ -1,3 +1,4 @@
+import type { KqHooks } from '../src/debug/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
@@ -69,7 +70,7 @@ async function setup(initial: GameState, o: { inPlayLoads?: boolean } = {}) {
   const browser = { kq: {} as { story?: StoryHooks }, addEventListener() {}, removeEventListener() {}, setInterval: vi.fn(), clearInterval() {} };
   vi.stubGlobal('window', browser);
   await storySystem.init?.(ctx);
-  browser.setInterval.mock.calls[0]![0]();
+  storySystem.attachDebug(browser.kq as KqHooks);
   const step = (count = 1) => {
     for (let step = 0; step < count; step++) {
       storySystem.update?.(1 / 60);

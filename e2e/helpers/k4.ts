@@ -245,8 +245,17 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(s.beat).toBe('k4_2');
   await run(page, 2);
   await untilQuest(page, 'q.k4.karren', 'active');
-  // the carts echo plays by itself
-  for (let i = 0; i < 20 && !(await page.evaluate(() => window.kq!.chronik!.echo().id)); i++) await run(page, 1);
+  // Release a short listen, then hold again to start the carts echo.
+  const prompt = page.locator('.kq-prompt.show');
+  await expect(prompt).toContainText('Lauschen');
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.press('KeyE', 12);
+    k.step(1);
+  });
+  expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBeNull();
+  await expect(prompt).toContainText('Lauschen');
+  await page.evaluate(() => window.kq!.press('KeyE', 60));
   expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBe('clue.k4.karren');
   for (let i = 0; i < 12 && (await page.evaluate(() => window.kq!.chronik!.echo().id)); i++) {
     await page.evaluate(() => window.kq!.chronik!.advanceEcho(6));
