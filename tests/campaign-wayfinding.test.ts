@@ -1,9 +1,10 @@
-import { Group } from 'three';
+import { Group, type Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import k1 from '../content/quests/01-kapitel-1.quests.json';
 import k2 from '../content/quests/02-kapitel-2.quests.json';
 import k3 from '../content/quests/03-kapitel-3.quests.json';
 import k4 from '../content/quests/04-kapitel-4.quests.json';
+import tourStory from '../content/story/00-tour.story.json';
 import k1Story from '../content/story/01-kapitel-1.story.json';
 import k2Story from '../content/story/02-kapitel-2.story.json';
 import k3Story from '../content/story/03-kapitel-3.story.json';
@@ -19,21 +20,55 @@ import { createInitialState } from '../src/core/state';
 import { EventBus } from '../src/core/events';
 import type { Input } from '../src/player/input';
 import { Player } from '../src/player/player';
+import { StoryEngine, createStorySlice, evaluate, type StoryEnv } from '../src/systems/story/engine';
+import type { Beat, StoryFile } from '../src/systems/story/types';
+import { canFind } from '../src/systems/quelle/layout';
 import { HOME } from '../src/systems/story/hub/home';
-import { turninOf } from '../src/systems/quests/logic';
-import type { QuestDef } from '../src/rpg/types';
+import { INSPECT_R } from '../src/systems/court/logic';
+import { EHRENHOF_COURTYARD } from '../src/systems/court/zones';
+import { QuestBook, createQuestSlice, turninOf } from '../src/systems/quests/logic';
+import type { QuestDef, QuestObjective } from '../src/rpg/types';
 import interiors from '../src/systems/interiors';
 import { QuestRoute, questGrade, questGroundBlocked, questNavigation, visibleLeg, WAYPOINT_RADIUS } from '../src/systems/quests/routeLead';
-import { objectiveTarget, type WayDeps, type WayPoint } from '../src/systems/quests/wayfinding';
+import { lineFree } from '../src/world/route';
+import { KENNEL_GATE_NEAR, KENNEL_YARD, gateFrame, kennelPromptAt } from '../src/systems/hunt/kennelGate';
+import { TALK_R } from '../src/systems/npc';
+import { PICKUP_REACH } from '../src/systems/progression';
+import { objectiveTarget, storyMarkerRadius, type WayDeps, type WayPoint } from '../src/systems/quests/wayfinding';
 import { SetBuilder } from '../src/systems/scenery/builder';
 import { passageCollision, passageFloor } from '../src/systems/scenery/passage';
 import { GATE_CENTER, SETS } from '../src/systems/scenery/sets';
-import { FootprintCollider } from '../src/world/collision';
+import { FootprintCollider, pointInRing } from '../src/world/collision';
 import { OPEN_GROUND, OPEN_SOLIDS, RUIN_KEEP } from '../src/world/palace';
+import { loadPalaceFootprints } from './interiors-fixture';
 import { interiorGame } from './interiors-runtime-fixture';
 import { loadWorldData } from './world-data';
 
 type Spot = { x: number; z: number; room?: string };
+type Arrival = (player: Vector3, world: ReturnType<typeof grounds>) => boolean;
+const inRange = (point: Spot, radius: number): Arrival =>
+  (player) => Math.hypot(player.x - point.x, player.z - point.z) <= radius;
+
+const talkRange = (npc: Spot): Arrival => (player, world) =>
+  inRange(npc, TALK_R)(player, world) &&
+  (!npc.room || lineFree(player.x, player.z, npc.x, npc.z, (x, z) => world.collider.hits(x, z, 0.08, player.y), 0.2));
+
+function objectiveArrival(q: QuestDef, o: QuestObjective, target: WayPoint): Arrival | undefined {
+  if (o.type === 'talk') return talkRange(target);
+  if (o.type === 'collect' && target.kind === 'pickup') return inRange(target, PICKUP_REACH);
+  if (o.type === 'event' && o.event === 'court:admitted') {
+    const inspector = placements(k1Story).find((p) => p.npc === 'gardist-tor')!;
+    return (player, world) => inRange({ x: inspector.x!, z: inspector.z! }, INSPECT_R)(player, world) &&
+      !pointInRing(player.x, player.z, EHRENHOF_COURTYARD);
+  }
+  if (q.id === 'q.k3.hunde' && o.id === 'tueren') {
+    const yard = loadPalaceFootprints().find((b) => b.id === KENNEL_YARD)!;
+    const gate = gateFrame(yard.ring, KENNEL_GATE_NEAR)!;
+    return (player) => kennelPromptAt(gate, player);
+  }
+  const clue = clues.get(o.clue ?? (q.id === 'q.k1.kleider' && o.id === 'rock' ? 'clue.k1.rock' : ''));
+  return clue ? inRange(clue.where, clue.where.radius) : undefined;
+}
 const spring = HOME.spawn;
 const clues = new Map(([k1Pack, k2Pack, k3Pack, k4Pack].flatMap((p) => p.clues as Clue[])).map((c) => [c.id, c]));
 
@@ -89,7 +124,7 @@ function grounds(era: Era, gateOpen: boolean) {
 
 afterEach(() => interiors.dispose());
 
-function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }) {
+function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival) {
   const route = new QuestRoute();
   const waterDepth = (x: number, z: number) => w.surfaceOverride?.(x, z) ? -Infinity : w.water.depthInside(x, z);
   const player = new Player({
@@ -104,7 +139,9 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   const p = player.position;
   const room = goal.room ? w.roomAnchor!(goal.room) : null;
   const goalSpace = room ? w.spaceAt?.(goal.x, goal.z, room.y) : undefined;
-  const close = () => Math.hypot(p.x - goal.x, p.z - goal.z) <= (goal.r ?? 1.6) &&
+  const distance = () => Math.hypot(p.x - goal.x, p.z - goal.z);
+  const close = () => distance() <= (goal.r ?? 1.6) &&
+    (!arrival || arrival(p, w)) &&
     (!room || (Math.abs(p.y - room.y) < 1.2 && w.spaceAt?.(p.x, p.z, p.y) === goalSpace));
   const leads: string[] = [];
   const legs: Spot[] = [from];
@@ -128,6 +165,9 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
         leads.push(tag);
         legs.push({ x: p.x, z: p.z });
       }
+      // A marker fades inside 70% of its target radius. If the interaction still
+      // can't be reached there, following the indicator alone has run out of guidance.
+      if (arrival && lead.kind === 'goal' && distance() <= 0.7 * (goal.r ?? 1.6)) break;
       if (lead.kind !== lastKind) {
         if (lead.kind === beforeKind) kindReversals++;
         beforeKind = lastKind;
@@ -151,11 +191,107 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   return { reached: close(), legs, end, y: p.y, trace, valid: longestNear <= 5 && reversals <= 2 && kindReversals <= 5 };
 }
 
-function expectWalk(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }) {
-  const result = follow(w, from, goal);
+function expectWalk(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival) {
+  const result = follow(w, from, goal, arrival);
   expect(result.reached && result.valid, result.trace).toBe(true);
   return result;
 }
+
+function authoredMarker(beat: Beat, id: string, chapter?: string): Spot & { r: number } {
+  const a = [...beat.enter ?? [], ...(beat.on ?? []).flatMap((r) => r.do)]
+    .find((a) => a.do === 'objective' && a.id === id && a.x !== undefined && a.z !== undefined);
+  if (a?.do !== 'objective' || a.x === undefined || a.z === undefined) throw new Error(`Missing marker ${id} in ${beat.id}`);
+  return { x: a.x, z: a.z, r: storyMarkerRadius(chapter, beat.id, false) };
+}
+
+function questMarker(file: { quests: unknown[] }, quest: string, objective: string): WayPoint {
+  const q = (file.quests as QuestDef[]).find((q) => q.id === quest)!;
+  return objectiveTarget(q, q.objectives.find((o) => o.id === objective)!, {
+    era: q.era!, player: spring, clue: () => null, npc: () => null, pickups: () => [],
+  })!;
+}
+
+describe('story checkpoints reached by the displayed marker', () => {
+  const cases: {
+    story: unknown; beat: string; from: Spot; era: Era;
+    marker: string | WayPoint; room?: string; flags?: StoryEnv['flags'];
+  }[] = [
+    { story: tourStory, beat: 't1', from: tourStory.checkpoint, era: 'today', marker: 'tour', flags: { 'tour.welcome': true } },
+    { story: k1Story, beat: 'k1_8', from: { x: 1822, z: 70 }, era: '1789', marker: 'k1.amphitheater' },
+    { story: k1Story, beat: 'k1_11', from: { x: 1852, z: 248 }, era: '1789', marker: 'k1.rondell', flags: { 'quest.q.k1.karlslust.lichter': 5 } },
+    { story: k1Story, beat: 'k1_14', from: { x: 1811, z: 363 }, era: '1789', marker: 'k1.flucht' },
+    { story: k1Story, beat: 'k1_14c', from: { x: 1810, z: 274 }, era: '1789', marker: 'k1.wasser' },
+    { story: k2Story, beat: 'k2_2', from: { x: 1478, z: -584 }, era: '1793-02', marker: 'k2.orangerie' },
+    { story: k2Story, beat: 'k2_7', from: { x: 1268.3, z: -1113.5, room: 'B01.1.eg-schlafzimmer' }, era: '1793-02', marker: 'k2.abfahrt' },
+    { story: k3Story, beat: 'k3_3', from: { x: 1225, z: -1118 }, era: '1793-07', marker: 'k3.festsaal', room: 'B01.2.og-festsaal' },
+    { story: k3Story, beat: 'k3_5', from: { x: 1265.8, z: -1126.8, room: 'B01.2.og-festsaal' }, era: '1793-07', marker: 'k3.hinaus' },
+    { story: k3Story, beat: 'k3_7', from: { x: 1270, z: -1293 }, era: '1793-07', marker: questMarker(k3, 'q.k3.hunde', 'zwinger') },
+    { story: k3Story, beat: 'k3_9', from: { x: 1072, z: -840 }, era: 'today', marker: 'k3.quelle' },
+    { story: k4Story, beat: 'k4_5', from: { x: 496, z: -842 }, era: '1796', marker: questMarker(k4, 'q.k4.steinplatz', 'hof') },
+    { story: k4Story, beat: 'k4_9', from: { x: 1386, z: -1477 }, era: 'today', marker: questMarker(k4, 'q.k4.standpunkt', 'treiben') },
+    { story: k4Story, beat: 'k4_11', from: { x: 1239, z: -1571 }, era: 'today', marker: questMarker(k4, 'q.k4.stellen', 'zwinger') },
+  ];
+
+  it('reaches the front of the Quelle for the Bussole handover and the water prompt', () => {
+    const story = tourStory as StoryFile;
+    const find = story.beats.find((b) => b.id === 't16')!;
+    const touch = story.beats.find((b) => b.id === 't17')!;
+    const w = grounds('today', false);
+    const inFront: Arrival = (p) => canFind(p.x, p.z, 'today');
+    const glint = expectWalk(w, { x: 1048, z: -836 }, authoredMarker(find, 'tour', story.chapter), inFront);
+    const water = expectWalk(w, glint.end, authoredMarker(touch, 'tour', story.chapter), inFront);
+
+    const slice = createStorySlice();
+    const engine = new StoryEngine([story], () => slice, {
+      run() {}, chapterEntered() {}, beatEntered() {}, chapterCompleted() {},
+    });
+    const tick = (p: Spot) => engine.tick(1 / 60, {
+      ...p, era: 'today', flags: {}, inventory: { items: [], nouns: [], clues: [] },
+      chronik: {}, scan: 0, map: false, stance: 'stand', lantern: false, caseFacts: () => null,
+    });
+    engine.goto('tour', find.id);
+    tick(glint.end);
+    expect(slice.beat).toBe('t16');
+    engine.onEvent('quelle:find', { era: 'today' });
+    tick(glint.end);
+    expect(slice.beat).toBe('t17');
+    engine.onEvent('quelle:touch', {});
+    tick(water.end);
+    expect(slice.beat).toBe('t18');
+    expect(slice.doneBeats).toEqual(['tour/t16', 'tour/t17']);
+  });
+
+  it.each(cases)('completes $beat and enters its next beat', ({ story: data, beat: id, from, era, marker, room, flags }) => {
+    const story = data as StoryFile;
+    const index = story.beats.findIndex((b) => b.id === id);
+    const beat = story.beats[index]!;
+    const goal = { ...(typeof marker === 'string' ? authoredMarker(beat, marker, story.chapter) : marker), room };
+    const w = grounds(era, era === '1789' && id !== 'k1_8');
+    const floor = room ? w.roomAnchor!(room) : null;
+    const goalSpace = floor ? w.spaceAt!(goal.x, goal.z, floor.y) : undefined;
+    const env = (p: { x: number; y: number; z: number }): StoryEnv => {
+      const space = w.spaceAt?.(p.x, p.z, p.y) ?? -1;
+      return {
+        x: p.x, z: p.z, era, flags: { ...flags, 'interior.building': space >= 0 ? 'palace' : '' },
+        room: room && space === goalSpace ? room : null,
+        inventory: { items: [], nouns: [], clues: [] }, chronik: {}, scan: 0, map: false, stance: 'stand',
+        lantern: false, caseFacts: () => null,
+      };
+    };
+    const slice = createStorySlice();
+    const engine = new StoryEngine([story], () => slice, {
+      run() {}, chapterEntered() {}, beatEntered() {}, chapterCompleted() {},
+    });
+    engine.goto(story.chapter, id);
+    const startY = from.room ? w.roomAnchor!(from.room)!.y : w.heightfield.heightAt(from.x, from.z);
+    engine.tick(0, env({ ...from, y: startY }));
+    expect(slice.beat).toBe(id);
+    const walk = expectWalk(w, from, goal, (p) => evaluate(beat.complete, env(p), {}, 'complete', 0));
+    engine.tick(1 / 60, env({ ...walk.end, y: walk.y }));
+    expect(slice.doneBeats).toEqual([`${story.chapter}/${id}`]);
+    expect(slice.beat).toBe(beat.next ?? story.beats[index + 1]?.id);
+  }, 15000);
+});
 
 describe('quest route updates', () => {
   it('checks the final approach with the same 0.6 m lookahead as the player', () => {
@@ -213,13 +349,88 @@ describe('quest route updates', () => {
 });
 
 describe('campaign markers on the shipped collision data', () => {
-  it('walks from the Hofgärtner’s table to the inspection point around the west end', () => {
-    const w = grounds('1789', false);
-    const from = { x: 1226, z: -1003 };
-    const to = { x: 1191, z: -1113 };
-    expect(visibleLeg(from, to, questGroundBlocked(w))).toBe(false);
-    const { legs } = expectWalk(w, from, to);
-    expect(legs.some((p) => p.x < 1199 && p.z < -1060), JSON.stringify(legs)).toBe(true);
+  it('follows the west marker into inspection range and visits the arrival beats in order', () => {
+    const story = k1Story as StoryFile;
+    const save = createInitialState();
+    const slice = createStorySlice();
+    const id = 'q.k1.ankunft';
+    const defs = (k1.quests as QuestDef[]).map((q) => [q.id, { ...q, chapter: 'k1' }] as const);
+    const book = new QuestBook(new Map(defs), createQuestSlice(), {
+      flags: save.flags, codex: [], now: () => 0, rng: () => 0,
+      emit: (event, payload) => engine.onEvent(event, payload),
+    });
+    const engine = new StoryEngine([story], () => slice, {
+      run(actions) {
+        for (const a of actions) {
+          if (a.do === 'flag') {
+            for (const [key, value] of Object.entries(a.set)) {
+              if (value === null) delete save.flags[key];
+              else save.flags[key] = value;
+            }
+          }
+          if (a.do === 'grant') {
+            save.inventory.clues.push(a.clue);
+            book.handle('clue:found', { id: a.clue });
+          }
+          if (a.do === 'quest' && a.op === 'progress' && a.objective) book.progress(a.id, a.objective, a.n, true);
+        }
+      },
+      chapterEntered() {}, beatEntered() {}, chapterCompleted() {},
+    });
+    const tick = (p: Spot) => engine.tick(1 / 60, {
+      ...p, era: '1789', flags: save.flags, inventory: save.inventory, chronik: {}, scan: 0,
+      map: false, stance: 'stand', lantern: false, caseFacts: () => null,
+    });
+    const arrival = book.def(id)!;
+    function lead(from: Spot, step: string): { target: WayPoint; reached: Arrival | undefined } {
+      const open = book.openObjectives(arrival);
+      expect(open.map((o) => o.id)).toEqual([step]);
+      const o = open[0]!;
+      const target = objectiveTarget(arrival, o, {
+        era: '1789', player: from, npc: () => null, pickups: () => [],
+        clue: (id) => {
+          const c = clues.get(id);
+          return c ? { ...c.where, r: c.where.radius, eras: [c.where.era].flat() } : null;
+        },
+      })!;
+      return { target, reached: objectiveArrival(arrival, o, target) };
+    }
+
+    book.offer(id);
+    engine.goto('k1', 'k1_0c');
+    // Even the reported distance-zero position cannot advance the arrival quest.
+    const courtyard = { x: 1222, z: -1116 };
+    book.tick(1, { ...courtyard, era: '1789' }, () => Infinity);
+    tick(courtyard);
+    expect(slice.beat).toBe('k1_0c');
+    const table = clues.get('clue.k1.brief')!.where;
+    const gate = lead(table, 'wechsel');
+    const closed = grounds('1789', false);
+    expect(visibleLeg(table, gate.target, questGroundBlocked(closed))).toBe(false);
+    const walk = expectWalk(closed, table, gate.target, gate.reached);
+    expect(walk.legs.some((p) => p.x < 1199 && p.z < -1060), walk.trace).toBe(true);
+    expect([...walk.legs, walk.end].every((p) => !pointInRing(p.x, p.z, EHRENHOF_COURTYARD)), walk.trace).toBe(true);
+    tick(walk.end);
+    expect(slice.beat).toBe('k1_0c');
+
+    // The court runtime emits this only after the hold and the inspection ring.
+    save.flags['court.admitted'] = true;
+    book.handle('court:admitted', { watcher: 'gardist-tor' });
+    tick(walk.end);
+    expect(slice.beat).toBe('k1_1');
+    interiors.dispose();
+    const open = grounds('1789', true);
+    const echo = lead(walk.end, 'wache');
+    const heard = expectWalk(open, walk.end, echo.target, echo.reached);
+    expect(pointInRing(heard.end.x, heard.end.z, EHRENHOF_COURTYARD)).toBe(true);
+    save.inventory.clues.push('clue.k1.wache');
+    book.handle('echo:end', { id: 'clue.k1.wache' });
+    tick(heard.end);
+    tick(heard.end);
+    expect(book.state(id)).toBe('done');
+    expect(book.progressOf(id)?.counts).toMatchObject({ wechsel: 1, wache: 1, fluegel: 1 });
+    expect(slice.beat).toBe('k1_2');
+    expect(slice.doneBeats).toEqual(['k1/k1_0c', 'k1/k1_1']);
   });
 
   it('walks into the Pfeilersaal from the garden without stalling on the stoop grade', () => {
@@ -265,7 +476,7 @@ describe('campaign markers on the shipped collision data', () => {
     it(`checks each ${story.chapter} quest marker leg from the preceding objective or giver`, () => {
       const authored = placements(story);
       let precedingMain: Spot = spring;
-      const byEra = new Map<Era, { quest: QuestDef; target: WayPoint; start: Spot; objective: string }[]>();
+      const byEra = new Map<Era, { quest: QuestDef; target: WayPoint; start: Spot; objective: string; arrival?: Arrival }[]>();
       for (const q of file.quests as QuestDef[]) {
         let prev: Spot = q.kind === 'main' ? precedingMain : spring;
         if (q.id === 'q.k1.kleider') prev = spring;
@@ -275,16 +486,16 @@ describe('campaign markers on the shipped collision data', () => {
           // Hanne moves from the Küchenhof to the garden gate after the Festsaal.
           return id === 'hanne' && (q.id === 'q.k3.festsaal' || q.id === 'q.k3.jaguar') ? placed.at(-1) : placed[0];
         };
-        const add = (target: WayPoint, objective: string, targetEra: Era) => {
+        const add = (target: WayPoint, objective: string, targetEra: Era, arrival?: Arrival) => {
           const legs = byEra.get(targetEra) ?? [];
-          legs.push({ quest: q, target, start: prev, objective });
+          legs.push({ quest: q, target, start: prev, objective, arrival });
           byEra.set(targetEra, legs);
           prev = target;
         };
         const giver = 'npc' in q.giver ? point(q.giver.npc) : undefined;
         if (giver?.x !== undefined && giver.z !== undefined) {
           const target: WayPoint = { x: giver.x, z: giver.z, room: giver.room, r: 2.5, kind: 'npc' };
-          if (q.kind === 'main') add(target, 'quest giver', era);
+          if (q.kind === 'main') add(target, 'quest giver', era, talkRange(target));
           else prev = target;
         }
         for (const o of q.objectives) {
@@ -307,14 +518,15 @@ describe('campaign markers on the shipped collision data', () => {
             const shiftApproach = q.id === 'q.k1.karlslust' && o.id === 'terrasse' ||
               q.id === 'q.k2.spur' && o.id === 'zaun' || q.id === 'q.k3.nachmittag' && o.id === 'ehrenhof';
             const targetEra = shiftApproach ? 'today' : (target.era ?? era) as Era;
-            add(target, o.id, targetEra);
+            add(target, o.id, targetEra, objectiveArrival(q, o, target));
           }
         }
         const turnin = turninOf(q);
         if (typeof turnin === 'object' && 'npc' in turnin) {
           const npc = point(turnin.npc);
           if (npc?.x !== undefined && npc.z !== undefined) {
-            add({ x: npc.x, z: npc.z, r: 2.5, room: npc.room, kind: 'npc' }, 'turn-in', era);
+            const target: WayPoint = { x: npc.x, z: npc.z, r: 2.5, room: npc.room, kind: 'npc' };
+            add(target, 'turn-in', era, talkRange(target));
           }
         }
         if (q.kind === 'main') precedingMain = prev;
@@ -323,8 +535,8 @@ describe('campaign markers on the shipped collision data', () => {
       const arrivals = new Map<Spot, Spot>();
       for (const [era, legs] of byEra) {
         const w = grounds(era, era === '1789');
-        for (const { quest, target, start, objective } of legs) {
-          const { end, reached, valid, trace } = follow(w, arrivals.get(start) ?? start, target);
+        for (const { quest, target, start, objective, arrival } of legs) {
+          const { end, reached, valid, trace } = follow(w, arrivals.get(start) ?? start, target, arrival);
           if (reached) arrivals.set(target, { ...end, room: target.room });
           if (!reached || !valid) stranded.push(`${quest.id}.${objective} (${era}): ${trace}`);
         }

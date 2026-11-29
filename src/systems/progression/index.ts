@@ -90,7 +90,7 @@ declare module '../../debug/hooks' {
 const WALK_R = 1.3;
 const WALK_R_DROP = 1.9;
 /** E reaches this far. */
-const REACH = 2.7;
+export const PICKUP_REACH = 2.7;
 /** Same storey: |Δy| (m). */
 const STOREY = 2.4;
 
@@ -403,7 +403,7 @@ class Progression {
           this.take(p.id);
           continue;
         }
-        if (d < REACH && (!near || d < near.d)) near = { p, d };
+        if (d < PICKUP_REACH && (!near || d < near.d)) near = { p, d };
       }
     }
     // E: only while our prompt is the one on screen (an NPC's or a clue's E wins)

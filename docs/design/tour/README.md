@@ -124,7 +124,7 @@ fail state) stands.
   remaining briefing lines, and the cue uses the camera button on touch even if the keyboard
   key was rebound.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
-- At the trough, approaching from the forecourt after the glint hands over the Bussole. Laub's instructions then make „Wasser berühren“ available from the same area, in any facing direction. The pickup notice goes ahead of routine notices when the dialogue box clears.
+- At the trough, approaching from the forecourt after the glint hands over the Bussole. Laub's instructions then make „Wasser berühren“ available from the same area, in any facing direction. The marker stays visible into interaction range. The pickup notice goes ahead of routine notices when the dialogue box clears.
 - Arrival cards and completion and unlock notices wait for a pause in dialogue, then use the shared slot one at a time. Visitors can keep walking.
 - The glass clink at the 1789 spring is captioned on its first sound and at least 30 seconds apart thereafter.
 - The full goal is visible as soon as it changes. Chapter 2 has a 30 m fallback for arrivals that
@@ -132,8 +132,10 @@ fail state) stands.
   through her favour.
 - Once asked, Liese sends the player to the Mahnbriefe and their Foliant escort. The tracker
   follows the fight, then Liese herself for the handover. The Hofgärtner recognises the coat at the
-  next conversation. The gold marker leads around the west of the walls to the Ehrenhofgitter,
-  then through the North Wing's carriage passage to the Registratur.
+  next conversation. The gold marker leads around the west of the walls to the letter inspection
+  prompt outside the Ehrenhofgitter. A guard turns unadmitted visitors back to the forecourt if
+  they reach the courtyard by a service approach. After the inspection and the gate echo the route
+  continues through the North Wing's carriage passage to the Registratur.
 - At the Bleiche, Liese can catch a visitor once her body is available. She then turns toward them,
   with an eye overhead and retreat instructions
   in the tracker until the visitor leaves the green. On touch, overhead glyphs move to the nearest

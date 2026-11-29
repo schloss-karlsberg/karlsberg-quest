@@ -114,7 +114,7 @@ declare module '../../debug/hooks' {
 }
 
 /** Talk radius (m), linger radius for the near-bark (m), time to linger (s). */
-const TALK_R = 2.8;
+export const TALK_R = 2.8;
 const QUEST_TALK_R = 4.8;
 const NEAR_R = 9;
 const NEAR_T = 2.5;

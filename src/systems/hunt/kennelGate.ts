@@ -21,6 +21,16 @@ export interface GateFrame {
   nz: number;
 }
 
+export const KENNEL_YARD = 'KB-B23';
+export const KENNEL_GATE_NEAR: XZ = { x: 1252, z: -1579 };
+/** Outside the gate, with space for the pack to rush past after it opens. */
+export function kennelPromptAt(f: GateFrame, p: XZ): boolean {
+  const dx = p.x - f.x;
+  const dz = p.z - f.z;
+  const d = Math.hypot(dx, dz);
+  return d >= 3 && d <= 7.5 && dx * f.nx + dz * f.nz > 0.5;
+}
+
 /**
  * Where the gate sits: the point of the yard outline nearest to `near` (the pack's first
  * waypoint, just outside), with the wall's tangent and the outward normal. Pure.

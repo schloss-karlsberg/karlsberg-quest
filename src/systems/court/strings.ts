@@ -74,4 +74,5 @@ addStrings('de', {
   'court.admitted': 'Eingelassen.',
   // fast travel while not admitted
   'court.travel.outside': 'Ohne Erlaubnis kein Ehrenhof – du stehst vor dem Gitter.',
+  'court.entry.outside': 'Die Wache schickt dich vor das Ehrenhofgitter zurück. Dort musst du deinen Brief vorzeigen.',
 });

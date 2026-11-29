@@ -759,6 +759,71 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state).toBe('active');
   });
 
+  it('keeps the Raureif marker on the patrol and hedge until the patrol is passed', async () => {
+    const initial = createInitialState();
+    const id = 'q.k2.spur';
+    initial.era = '1793-02';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2' };
+    initial.systems.quests = { ...createQuestSlice(), tracked: [id],
+      quests: { [id]: { state: 'active', counts: { zaun: 1, fetzen: 1 }, t: 0 } } };
+    const game = await boot(initial);
+    game.dialogue();
+    quests.init(game.ctx);
+    game.events.emit('game:start', { resumed: true });
+
+    game.player.teleport(1500, -525);
+    game.tick();
+    quests.frame(0.1);
+    expect(window.kq!.quests!.lead()).toMatchObject({ x: 1500, z: -542 });
+    expect(window.kq!.quests!.state().quests[id]?.counts.allee ?? 0).toBe(0);
+
+    game.player.teleport(1500, -527);
+    for (let i = 0; i < 10; i++) game.tick(0.25);
+    quests.frame(0.1);
+    expect(window.kq!.quests!.state().quests[id]?.counts.allee).toBe(1);
+    expect(game.state.state.flags['k2.augen']).toBe(true);
+    expect(window.kq!.quests!.lead()).toMatchObject({ x: 1478, z: -584 });
+
+    game.player.teleport(1478, -584);
+    for (let i = 0; i < 10; i++) game.tick(0.25);
+    quests.frame(0.1);
+    expect(game.state.state.flags['k2.augen']).toBeUndefined();
+    expect(window.kq!.quests!.lead()).toMatchObject({ x: 1275, z: -960 });
+  });
+
+  it('leads the Karlslust chase to Die Enge before pointing down to the water', async () => {
+    const initial = createInitialState();
+    const id = 'q.k1.karlslust';
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_14' };
+    initial.systems.quests = { ...createQuestSlice(), tracked: [id],
+      quests: { [id]: { state: 'active', counts: { terrasse: 1, rund: 1, baeren: 1, lichter: 5, rondell: 1, seite: 1 }, t: 0 } } };
+    const game = await boot(initial);
+    game.dialogue();
+    quests.init(game.ctx);
+    game.events.emit('game:start', { resumed: true });
+
+    game.player.teleport(1811, 361);
+    game.tick();
+    quests.frame(0.1);
+    expect(window.kq!.quests!.lead()).toMatchObject({ x: 1810, z: 274 });
+    expect(beat(game)).toBe('k1/k1_14');
+
+    game.player.teleport(1810, 274);
+    game.tick();
+    game.tick();
+    quests.frame(0.1);
+    expect(beat(game)).toBe('k1/k1_14b');
+    expect(window.kq!.quests!.lead()).toMatchObject({ x: 1810, z: 274 });
+
+    game.events.emit('enemy:cleared', { group: 'k1.enge.2', kind: 'streuner' });
+    game.tick();
+    game.tick();
+    quests.frame(0.1);
+    expect(beat(game)).toBe('k1/k1_14c');
+    expect(window.kq!.quests!.lead()).toMatchObject({ x: 1812, z: 203 });
+  });
+
   it('gives Liese the caught moment before showing the coat quest banner', async () => {
     const initial = createInitialState();
     initial.era = '1789';

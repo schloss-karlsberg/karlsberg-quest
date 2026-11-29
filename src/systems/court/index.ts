@@ -63,7 +63,7 @@ import {
 } from './logic';
 import './strings';
 import { DISTRACT, type Distract, type DistractPhase, type Noise, abort, createDistract, distractYaw, distracted, hearNoise, hears, stepDistract, strike } from './distract';
-import { type CourtZone, EHRENHOF_OUTSIDE, ZONES, watcherZone, zoneAt, zoneById } from './zones';
+import { type CourtZone, EHRENHOF_COURTYARD, EHRENHOF_OUTSIDE, ZONES, watcherZone, zoneAt, zoneById } from './zones';
 
 export interface CourtSlice {
   /** Watcher sets switched on by the story (cue court:on {set}). */
@@ -241,6 +241,9 @@ class CourtRuntime {
   private attackHeld = 0;
   // ejection (game time; deterministic with kq.step)
   private shifting = false;
+  private talking = false;
+  private speaking = false;
+  private inCombat = false;
   private eject: { t: number; zone: CourtZone; tell: TellId | null; by: string; moved: boolean; froze: boolean } | null = null;
   // inspection
   private hold = 0;
@@ -283,8 +286,11 @@ class CourtRuntime {
     ev.on('combat:swing', () => (this.attacked = true));
     ev.on('combat:bann', () => (this.attacked = true));
     ev.on('combat:state', ({ inCombat }) => {
+      this.inCombat = inCombat;
       if (inCombat) this.staffAgo = 0;
     });
+    ev.on('npc:conversation', ({ open }) => (this.talking = open));
+    ev.on('dialogue:active', ({ speaker }) => (this.speaking = speaker !== null));
     ev.on('court:take', () => (this.took = true));
     ev.on('court:bleiche-cover', (receipt) => {
       const r = this.rt.get('liese');
@@ -437,12 +443,16 @@ class CourtRuntime {
   // ---- fast travel --------------------------------------------------------------------------
 
   private travelRule(id: string): void {
-    const ctx = this.ctx;
-    if (id !== 'ehrenhof' || ctx.era.current !== '1789' || this.admitted) return;
+    if (id !== 'ehrenhof' || this.ctx.era.current !== '1789' || this.admitted) return;
     // Admission follows the post assignment. The camera can still be at the travel origin.
     if (!this.active({ drawnOnly: false }).length) return;
+    this.sendToForecourt('court.travel.outside');
+  }
+
+  private sendToForecourt(line: 'court.travel.outside' | 'court.entry.outside'): void {
+    const ctx = this.ctx;
     ctx.player.teleport(EHRENHOF_OUTSIDE.x, EHRENHOF_OUTSIDE.z, -(EHRENHOF_OUTSIDE.yaw * Math.PI) / 180);
-    ctx.ui.toast(t('court.travel.outside'), 4200);
+    ctx.ui.toast(t(line), 4200);
   }
 
   // ---- sight --------------------------------------------------------------------------------
@@ -526,10 +536,25 @@ class CourtRuntime {
       this.stepEject(dt);
       return;
     }
-    const watchers = this.active();
     const p = ctx.player.position;
     const era = ctx.era.current;
     const flags = ctx.state.state.flags;
+    // The service passages stay walkable. Enforce admission at their courtyard end, even
+    // while the watcher's body streams in or when Continue places the player past a boundary.
+    const story = ctx.state.state.systems.story;
+    if (era === '1789' && !this.admitted && story?.active && story.chapter === 'k1' &&
+        (story.beat === 'k1_0' || story.beat === 'k1_0b' || story.beat === 'k1_0c') &&
+        pointInRing(p.x, p.z, EHRENHOF_COURTYARD)) {
+      if (this.talking || this.speaking || this.inCombat || ctx.player.frozen || ctx.player.flying ||
+          ctx.cinematic.cameraOwner || ctx.ui.modals.count > 0 || ctx.pause.paused) return;
+      this.sendToForecourt('court.entry.outside');
+      this.resetAll();
+      this.nearInspector = null;
+      this.hush(null);
+      this.setPrompt(false);
+      return;
+    }
+    const watchers = this.active();
     const zone = zoneAt(p.x, p.z, era, String(flags['interior.room'] ?? ''), String(flags['interior.building'] ?? ''));
     const admitted = this.admitted;
     const ringed = this.ring !== null;

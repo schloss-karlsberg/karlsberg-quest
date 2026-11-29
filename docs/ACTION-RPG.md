@@ -1077,6 +1077,19 @@ spring → Bleiche → lawn → gate ≈ 430 m, about 4–5 min with the talks; 
 e2e `chapter-k1-disguise.spec.ts` (helper `playDisguise`, used by `playK1` and the long walk in
 `openAtSpring`), unit `tests/k1-disguise.test.ts`, `tests/story.test.ts`.
 
+The arrival quest completes its gate step on admission. Its marker is inside the exterior
+inspection range, west of the closed gitter. During the 1789 prelude, approaching the courtyard
+through a service passage or loading a save inside sends the visitor to the forecourt once the
+player has control and any conversation or fight has ended. The gate echo needs admission and
+precedes Laub's wings clue. Continue restores the inspection as the first unfinished arrival
+step for older saves that skipped it. Journal entries stay available and count once the player
+passes the inspection.
+
+The marker remains visible into narrow clue ranges. Scripted pursuit and patrol directions have
+priority while those scenes run. At the Karlslust the marker goes to Die Enge before the
+water. In the frost chapter the first patrol trigger and the quest's Apfelallee step use the
+same 16 m radius, then the hedge or escape direction takes over.
+
 **Die Enge** (`k1_14b`, Kaskade in 1789): three Streuner are followed by four reinforcements.
 On resume, if the first group is cleared and the second is missing, the story schedules the
 reinforcements using the saved kill counts. When the player resumes at the present-day wake point,

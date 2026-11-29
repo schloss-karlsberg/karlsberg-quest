@@ -56,3 +56,34 @@ updated: 2026-11-29
 - CI iteration 1 also found that the campaign helper still expected all three frost hounds at
   once. It now verifies two opening hounds, a stronger final hound, and credit for all three.
 - The court spec now counts the spoken warning and tests a second sprint after the old cooldown.
+
+## Ehrenhof gate regression (package G)
+
+The arrival quest targeted a point inside the fence. The west-approach test used a separate
+exterior coordinate, so it missed the route through the service approach and the premature echo.
+
+- [x] Use the real quest marker outside the west gate, within the inspector's prompt range.
+- [x] Turn unadmitted visitors back to the forecourt from the courtyard.
+- [x] Require a passed inspection before the gate echo and repair premature progress on Continue.
+- [x] Check authored quest marker walks against clue, talk, pickup and gate ranges across K1–K4.
+- [x] Check the Tour trough and the story's spatial checkpoint conditions against the follower.
+- [x] Keep narrow markers visible, preserve new route shortcuts and keep the scripted patrol and
+  Karlslust pursuit directions in front of the active quest markers.
+
+The marker follower verifies the exterior approach. Court and story tests cover the turnback,
+arrival order and old-save recovery. The disguise browser spec covers entry through the east side.
+
+PR #169 adds the existing Tour and campaign specs' beat-order assertions. The Vitest follower
+drives the gate and the Tour handover steps in order and exercises the other positional
+checkpoints individually. Follow-up: drive full chapters from the live marker in one simulation,
+including moving NPCs, combat, and the timing of dialogue and cinematic triggers.
+
+The initial hosted run caught a deer photo test stepping without drawing through the
+camera hand-back. The animals spec now waits for the override to clear on a rendered frame,
+as the Tour spec already does.
+
+The cross-system integration spec listens to the present-day version of its test echo while
+K1 is still in the prelude. This keeps the spring wake assertion and respects the admission rule.
+
+The Tour order check uses first entries. The two deliberate t17 reloads report resume events and
+remain part of the same beat.

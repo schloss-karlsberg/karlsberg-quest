@@ -24,7 +24,7 @@ import { itemDef, ITEMS } from '../../rpg/items';
 import type { GiverMark, ItemDef, QuestCard, QuestDef, QuestLine, QuestSlice, QuestTopic } from '../../rpg/types';
 import { acceptSound, objectiveSound, pageSound, readySound, tickSound, turninSound } from './audio';
 import { Beacons, type BeaconSpec } from './beacons';
-import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, targetVisible, whereText } from './wayfinding';
+import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, storyMarkerRadius, targetVisible, whereText } from './wayfinding';
 import { enemyDef } from '../../rpg/enemies';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
@@ -88,7 +88,12 @@ const BEACON_RANGE = 200;
 const SIDE_MARK_RANGE = 90;
 
 const COAT_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen']);
-const HUNT_ROUTE_STEPS = new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm']);
+const SCRIPTED_ROUTE_STEPS = new Map([
+  ['q.k1.kleider', new Set(['k1.rock.abholen'])],
+  ['q.k1.karlslust', new Set(['k1.flucht', 'k1.enge', 'k1.wasser'])],
+  ['q.k2.spur', new Set(['k2.leise', 'k2.lauf'])],
+  ['q.k2.parforce', new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm'])],
+]);
 
 /** Rough reading time of a spoken line (game seconds). */
 const lineSeconds = (s: string) => 1.6 + s.length * 0.055;
@@ -718,7 +723,8 @@ class QuestRuntime {
     const deps = this.wayDeps();
     const era = deps.era;
     const tracked = this.book.tracked().map((id) => this.defs.get(id)).filter((q): q is QuestDefIn => !!q);
-    const so = this.ctx.state.state.systems.story?.objective;
+    const story = this.ctx.state.state.systems.story;
+    const so = story?.objective;
     // The withdrawal instruction takes the coat row even if another main quest is tracked first.
     if (so && this.bleicheCaught()) {
       const quest = tracked.find((q) => q.id === 'q.k1.kleider');
@@ -730,8 +736,9 @@ class QuestRuntime {
     // „Der Gruppe folgen“: the tour walk leads to the group along its route, not to the next stop
     // (playtest 2026-11-28: walking at the stop's marker got the player stuck on a bank)
     const groupAt = so && typeof so.x === 'number' && typeof so.z === 'number' ? this.ctx.tourCrowd?.lead?.(so.x, so.z) ?? null : null;
+    const storyRadius = storyMarkerRadius(story?.chapter, story?.beat, !!groupAt);
     const storyLead = (q: QuestDefIn | null, obj: Lead['obj']): Lead | null =>
-      so && typeof so.x === 'number' && typeof so.z === 'number' && so.text ? { quest: q, obj, target: { x: groupAt?.x ?? so.x, z: groupAt?.z ?? so.z, r: groupAt ? 3 : 6, kind: 'zone' }, label: so.text, story: so, movingGroup: !!groupAt } : null;
+      so && typeof so.x === 'number' && typeof so.z === 'number' && so.text ? { quest: q, obj, target: { x: groupAt?.x ?? so.x, z: groupAt?.z ?? so.z, r: storyRadius, kind: 'zone' }, label: so.text, story: so, movingGroup: !!groupAt } : null;
     for (const q of tracked) {
       // the story's own line (the main path between two main quests: „VAT (3): die Kante im Wald
       // ansehen“) comes before any side quest
@@ -753,8 +760,7 @@ class QuestRuntime {
       }
       if (st !== 'active') continue;
       const open = this.primaryObjectives(q);
-      if ((q.id === 'q.k1.kleider' && so?.id === 'k1.rock.abholen') ||
-        (q.id === 'q.k2.parforce' && HUNT_ROUTE_STEPS.has(so?.id ?? ''))) {
+      if (so?.id && SCRIPTED_ROUTE_STEPS.get(q.id)?.has(so.id)) {
         const step = storyLead(q, open[0] ?? null);
         if (step) return step;
       }

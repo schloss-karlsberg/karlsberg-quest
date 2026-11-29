@@ -15,6 +15,7 @@ import { ShiftEffect } from '../src/systems/fx/shift/shift';
 import { SHIFT_DURATION_REDUCED, SHIFT_MID_REDUCED } from '../src/systems/fx/shift/timeline';
 import type { FxUI } from '../src/systems/fx/ui';
 import type { NpcSlice } from '../src/systems/npc';
+import { createStorySlice } from '../src/systems/story/engine';
 import { stubSetPieceDom } from './set-piece-dom';
 
 const INSPECTOR = 'gardist-tor';
@@ -60,8 +61,10 @@ function setup() {
   const cards = { modal: vi.fn() };
   const hud = { el: dom.body, dock: vi.fn(), prompt: vi.fn(), subtitle: vi.fn() };
   const loop = { time: 0 };
+  const pause = { paused: false };
+  const cinematic = { cameraOwner: null as string | null };
   const ctx = {
-    events, state, save, era, player, scene: new Scene(), loop, input, world, audio: {},
+    pause, cinematic, events, state, save, era, player, scene: new Scene(), loop, input, world, audio: {},
     data: { footprints: { buildings: [] } },
     post: { uniforms: { uShift: { value: 0 }, uFlash: { value: new Color() }, uDesaturate: { value: 0 } } },
     ui: { hud, cards, modals: { count: 0 }, toast: vi.fn(), layer: () => dom.body },
@@ -87,7 +90,7 @@ function setup() {
   const named = (name: EventName) => log.filter(([n]) => n === name).map(([, payload]) => payload);
   court.init(ctx);
   step();
-  return { ctx, state, save, era, events, player, step, setNpc, activate, startEjection, keys, cards, hud, named, hooks: dom.window.kq.court! };
+  return { ctx, state, save, era, events, player, pause, cinematic, step, setNpc, activate, startEjection, keys, cards, hud, named, hooks: dom.window.kq.court! };
 }
 
 afterEach(() => {
@@ -155,6 +158,74 @@ describe('court runtime', () => {
     s.player.teleport(IN_COURT.x, IN_COURT.z);
     s.events.emit('travel:arrived', { id: 'ehrenhof', from: EXIT });
     expect(s.player.position).toMatchObject(IN_COURT);
+  });
+
+  it('turns a visitor back from the service approach before admission, even with the post out of view', () => {
+    const s = setup();
+    s.ctx.npcWatcherBody = () => null;
+    s.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
+    s.state.mutable.flags['disguise.letter'] = true;
+    const outsideWing = { x: 1235, z: -1080 };
+    const serviceExit = { x: 1232, z: -1102 };
+    s.player.position.set(outsideWing.x, 0, outsideWing.z);
+    s.step();
+    expect(s.player.position).toMatchObject(outsideWing);
+    s.player.position.set(serviceExit.x, 0, serviceExit.z);
+    s.step();
+    expect(s.player.position).toMatchObject(EXIT);
+    expect(s.ctx.ui.toast).toHaveBeenCalledWith(expect.stringContaining('Brief vorzeigen'), 4200);
+    expect(s.named('court:admitted')).toEqual([]);
+    s.step();
+    expect(s.player.teleport).toHaveBeenCalledOnce();
+
+    s.state.mutable.flags['court.admitted'] = true;
+    s.player.position.set(serviceExit.x, 0, serviceExit.z);
+    s.step();
+    expect(s.player.position).toMatchObject(serviceExit);
+  });
+
+  it('defers a courtyard turnback until the player can move freely', () => {
+    const s = setup();
+    s.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const stillInside = () => {
+      s.step();
+      expect(s.player.position).toMatchObject(IN_COURT);
+    };
+
+    s.events.emit('npc:conversation', { open: true, npc: 'gardist' });
+    stillInside();
+    s.events.emit('npc:conversation', { open: false, npc: 'gardist' });
+    s.events.emit('dialogue:active', { speaker: 'laub' });
+    stillInside();
+    s.events.emit('dialogue:active', { speaker: null });
+    s.cinematic.cameraOwner = 'test-shot';
+    stillInside();
+    s.cinematic.cameraOwner = null;
+    s.events.emit('combat:state', { inCombat: true });
+    stillInside();
+    s.events.emit('combat:state', { inCombat: false });
+    s.player.frozen = true;
+    stillInside();
+    s.player.frozen = false;
+    s.pause.paused = true;
+    stillInside();
+    s.pause.paused = false;
+    s.events.emit('shift:begin', { from: '1789', to: 'today' });
+    stillInside();
+    s.era.set('today');
+    s.events.emit('shift:done', { from: '1789', to: 'today' });
+    stillInside();
+    s.era.set('1789');
+    s.state.mutable.systems.story.chapter = 'tour';
+    stillInside();
+    s.state.mutable.systems.story.chapter = 'k1';
+    s.state.mutable.systems.story.beat = 'k1_2';
+    stillInside();
+
+    s.state.mutable.systems.story.beat = 'k1_0b';
+    s.step();
+    expect(s.player.position).toMatchObject(EXIT);
+    expect(s.player.teleport).toHaveBeenCalledOnce();
   });
 
   it('offers the inspection to the player, requires a continuous hold and opens the gate once', () => {

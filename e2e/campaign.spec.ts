@@ -257,6 +257,18 @@ async function resumeFrom(page: Page, chapter: string): Promise<void> {
   }, chapter);
 }
 
+const PLAYED_STORIES = [
+  '01-kapitel-1', '02-kapitel-2', '03-kapitel-3', '04-kapitel-4', '05-enden',
+].map((file) => JSON.parse(readFileSync(new URL(`../content/story/${file}.story.json`, import.meta.url), 'utf8')) as {
+  chapter: string; beats: { id: string }[];
+});
+
+async function expectCompletedBeats(page: Page, chapter: string): Promise<void> {
+  const file = PLAYED_STORIES.find((f) => f.chapter === chapter)!;
+  const actual = await page.evaluate((id) => window.kq!.state().systems.story?.doneBeats.filter((beat) => beat.startsWith(id + '/')), chapter);
+  expect(actual).toEqual(file.beats.map((beat) => `${chapter}/${beat.id}`));
+}
+
 const ORDER = ['tour', 'k1', 'k2', 'k3', 'k4'] as const;
 
 test('campaign: new game → tour → chapters 1–4 → ending → credits', async ({ page }) => {
@@ -315,6 +327,7 @@ test('campaign: new game → tour → chapters 1–4 → ending → credits', as
       },
     });
     expect(reloaded).toBe(true);
+    await expectCompletedBeats(page, 'k1');
     lap('chapter 1');
     await chapterStart(page, 'k1', 'k2', 'k2_0');
   }
@@ -323,6 +336,7 @@ test('campaign: new game → tour → chapters 1–4 → ending → credits', as
   if (play('k2')) {
     await keepSave(page, 'k2');
     await playK2(page, { shots: false, at: startShot(page, 'k2:start', '03-k2-start') });
+    await expectCompletedBeats(page, 'k2');
     lap('chapter 2');
     await chapterStart(page, 'k2', 'k3', 'k3_0');
   }
@@ -331,6 +345,7 @@ test('campaign: new game → tour → chapters 1–4 → ending → credits', as
   if (play('k3')) {
     await keepSave(page, 'k3');
     await playK3(page, { shots: false, at: startShot(page, 'k3:start', '04-k3-start') });
+    if (process.env.K3_FROM !== 'strohmann') await expectCompletedBeats(page, 'k3');
     lap('chapter 3');
     await chapterStart(page, 'k3', 'k4', 'k4_0');
   }
@@ -362,6 +377,8 @@ test('campaign: new game → tour → chapters 1–4 → ending → credits', as
       }
     },
   });
+  await expectCompletedBeats(page, 'k4');
+  await expectCompletedBeats(page, 'enden');
   lap('chapter 4 and the ending');
   s = await story(page);
   expect(s.ending).toBe('keep');

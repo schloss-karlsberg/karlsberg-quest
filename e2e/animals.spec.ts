@@ -312,6 +312,13 @@ test('animals (d): t10 opens on the deer with the reh shot, from the stop and fr
       const camera = page.getByTestId('touch-photo');
       const shutter = page.getByTestId('touch-attack');
       const photoPrompt = page.locator('.kq-prompt').filter({ hasText: 'Fotomodus öffnen' });
+      // Camera hand-back uses wall time and finishes on a drawn frame. The fixed-step
+      // briefing below can run without drawing once the camera override has cleared.
+      await page.waitForFunction(() => {
+        const k = window.kq!;
+        k.ctx.loop.requestRender();
+        return k.photo!.state().blocked !== 'scene';
+      });
       await page.evaluate(() => {
         const k = window.kq!;
         const ready = () => k.photo!.state().blocked === null && k.ctx.ui.hud.promptShown()?.text === 'Fotomodus öffnen';

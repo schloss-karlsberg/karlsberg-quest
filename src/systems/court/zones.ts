@@ -75,8 +75,13 @@ export const ZONES: readonly CourtZone[] = [
   },
 ];
 
-/** Where fast travel to the `ehrenhof` survey point puts a player who is not admitted (1789). */
+/** Forecourt where the guard sends a player who is not admitted (1789). */
 export const EHRENHOF_OUTSIDE = { x: 1180, z: -1112, yaw: 90 } as const;
+
+/** The courtyard bounded by the gitter and the inner faces of KB-B02, KB-B01 and KB-B03. */
+export const EHRENHOF_COURTYARD = [
+  G0, [1257.16, -1104.63], [1250.41, -1144.97], G1,
+] as const;
 
 export function zoneById(id: string): CourtZone | undefined {
   return ZONES.find((z) => z.id === id);

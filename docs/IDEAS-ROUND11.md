@@ -325,9 +325,10 @@ fans (`src/systems/hunt/cones.ts` look: pale → orange → red).
 3. No letter → `gardist.k1.ohne` (refused, not ejected). No coat → `gardist.k1.orange` → ejected.
 4. Pass → `cue scenery:gate {open:true}` (the gate already opens: `src/systems/scenery/index.ts` `setGate`), flag `court.admitted`, `gardist.k1.ok`.
 
-**Back route (optional):** through the Küchenhof and the Durchfahrt past the Lakai's sweep. It works
-without the letter, but inside you stay "not admitted": tells ×1, and any Gardist inspects you when you
-pass within 4 m.
+**Service route:** the Küchenhof and the Durchfahrt remain walkable. During the 1789 prelude, a guard
+sends any unadmitted visitor who reaches the courtyard back to the forecourt with directions to show
+the letter. The quest marker points to the inspection prompt outside the west gate. Passing the
+inspection unlocks the courtyard and the gate echo, which plays before Laub describes the wings.
 
 **Saves and other systems:** flags `disguise.coat`, `disguise.letter`, `court.admitted` and
 `court.ejected` persist. Loading a save or changing eras cancels an in-progress escort and
