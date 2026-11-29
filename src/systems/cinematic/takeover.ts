@@ -86,9 +86,14 @@ export class CameraTakeover implements CinematicCamera {
   constructor(private readonly deps: TakeoverDeps) {
     this.now = deps.now ?? (() => performance.now());
     deps.events.on('shift:done', () => this.releaseAny('shift'));
-    deps.events.on('era:change', () => this.releaseAny('era'));
+    deps.events.on('era:change', ({ restoring }) => {
+      if (!restoring) this.releaseAny('era');
+    });
     deps.events.on('player:died', () => this.releaseAny('death'));
-    deps.events.on('save:loaded', () => this.releaseAny('load'));
+    deps.events.on('save:loaded', () => {
+      this.releaseAny('load');
+      if (this.blend) this.blend.dur = 0;
+    });
   }
 
   get cameraOwner(): string | null {
@@ -156,12 +161,14 @@ export class CameraTakeover implements CinematicCamera {
       const pl = this.deps.player;
       pl.frozen = s.frozen;
       pl.lookLocked = s.lookLocked;
-      pl.yaw = s.yaw;
-      pl.pitch = s.pitch;
+      if (reason !== 'load') {
+        pl.yaw = s.yaw;
+        pl.pitch = s.pitch;
+      }
     }
     if (this.deps.slot.fn === this.apply) {
       // one more pass through the slot: ease (or cut) to the rig, restore the fov, then free it
-      this.blend = { t0: this.now(), dur: this.deps.reducedMotion() || !this.hasShot ? 0 : HANDBACK_S * 1000 };
+      this.blend = { t0: this.now(), dur: reason === 'load' || this.deps.reducedMotion() || !this.hasShot ? 0 : HANDBACK_S * 1000 };
       this.deps.requestRender?.();
     }
     try {

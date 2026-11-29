@@ -1020,3 +1020,17 @@ the current defaults in the reference.
   creating pipeline states for new vertex layouts or blend states, which compiling programs ahead
   does not cover. At shift end (t ≈ 3.5 s), 36 `texSubImage2D` calls take 68–91 ms; the texture
   is not identified yet. Not measured further; it needs a GPU-side trace.
+
+
+### Deer and shutter work (2026-11-29)
+
+The animals runtime reuses its herd stepper, input, event buffer and follow-ref
+map. Deer reuse their gaze coordinates, and body sync visits the two animal
+lists directly. Event objects still carry each actual state change.
+
+A shutter visibility target is 180 px high. The live photo path attempts a
+pixel measurement at most once every 1.5 seconds and stops issuing further
+passes when a synchronous render/readback crosses 64 ms. Further shots in that
+session use sight rays. The overshoot of one already-issued WebGL pass is
+included in the measured duration. This policy was tested with a simulated
+slow readback. Device GPU time remains unmeasured.

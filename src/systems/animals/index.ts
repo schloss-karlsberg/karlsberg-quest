@@ -231,7 +231,7 @@ class AnimalsSystem {
     // through the viewfinder the player sees her head come up; a caption queued behind it would be stale
     if (what !== 'fled' && (this.phoneUp || now - this.saidAt < CAPTION_GAP)) return;
     this.saidAt = now;
-    this.ctx.ui.hud.subtitle(null, t(`animals.cap.${what}`), 2800);
+    this.ctx.ui.hud.subtitle(null, t(`animals.cap.${what}`), 2800, false, what === 'fled');
   }
 
   frame(): void {

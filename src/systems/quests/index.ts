@@ -18,6 +18,7 @@ import './quests.css';
 import type { GameContext } from '../../core/context';
 import { defineSystem } from '../../core/systems';
 import { t } from '../../i18n';
+import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { addPausePage, openPausePage, pausePageHandle, refreshPausePage } from '../../ui/pause-pages';
 import { itemDef, ITEMS } from '../../rpg/items';
 import type { GiverMark, ItemDef, QuestCard, QuestDef, QuestLine, QuestSlice, QuestTopic } from '../../rpg/types';
@@ -125,7 +126,6 @@ class QuestRuntime {
   readonly items: Map<string, ItemDef>;
   private readonly tracker = new Tracker();
   private readonly feed = new Feed();
-  private readonly layer: HTMLElement;
   private readonly reward: RewardNotice;
   private readonly restoredPayouts: QuestPayout[] = [];
   private restoring = false;
@@ -148,7 +148,8 @@ class QuestRuntime {
   private rawLead: Lead | null = null;
   private readonly stall = new StallWatch(STALL_SECONDS);
   private hintKey = '';
-  private hint: { quest: string; obj: string; text: string } | null = null;
+  private hint: { quest: string; obj: string; text: string; touch: boolean; shift: string } | null = null;
+  private shiftLabel = 'Q';
   private leadDist = '';
   /** What the tracker's lead line was last rendered from (quest / objective / label). */
   private leadKey = '';
@@ -206,12 +207,6 @@ class QuestRuntime {
     // ---- DOM ------------------------------------------------------------------------------
     ctx.ui.hud.stack(this.tracker.el, 35);
     ctx.ui.hud.dock('feed', this.feed.el, 20);
-    this.layer = ctx.ui.layer('quests');
-    this.layer.classList.remove('kq-hidden');
-    this.layer.classList.add('kqq-layer');
-    // above the HUD, below modals (pause menu, clue cards: playtest z-order)
-    this.layer.style.zIndex = '17';
-    this.layer.style.pointerEvents = 'none';
     this.reward = new RewardNotice(ctx.ui.hud.noticeDock, ctx.ui.cards);
     this.beacons = new Beacons((x, z) => ctx.world.heightAt(x, z));
     ctx.scene.add(this.beacons.group);
@@ -416,11 +411,11 @@ class QuestRuntime {
     // The banner waits until the payout notice is gone.
     const first = q.objectives.find((o) => !o.optional && !o.hidden && !(o.after ?? []).length);
     const xp = this.book.slice.replay?.quests[id] ? 0 : q.rewards?.xp ?? 0;
-    const sub = [first?.text_de, xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ');
     this.bannerQ.push(() => {
       // A saved calm can finish the quest on acceptance: no "Nebenaufgabe" banner after its payout.
       const st = this.book.state(q.id);
-      if (st === 'active' || st === 'ready') showBanner(this.layer, q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
+      const sub = [first && objectiveInputText(first.text_de, this.shiftLabel), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ');
+      if (st === 'active' || st === 'ready') showBanner(this.ctx.ui.hud.questBannerDock, q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
     });
     // voice givers speak their request (the dialogue presenter queues it)
     // (they lose their point once the first step is done: "Geh zum Damm" while you stand on it)
@@ -580,11 +575,16 @@ class QuestRuntime {
 
   frame(dt: number): void {
     const ctx = this.ctx;
+    const shift = actionLabel(ctx.input, 'shift', 0, 'KeyQ');
+    if (shift !== this.shiftLabel) {
+      this.shiftLabel = shift;
+      this.dirty = true;
+    }
     // The payout uses the UI clock. The director holds it during a conversation.
     this.reward.tick(Math.min(dt, 0.1), ctx.player.position);
     // The "Neue Aufgabe" stamp waits for the payout and the chapter title.
     const caught = this.bleicheCaught();
-    const banner = this.layer.querySelector<HTMLElement>('.kqq-banner');
+    const banner = ctx.ui.hud.questBannerDock?.querySelector<HTMLElement>('.kqq-banner');
     if (banner) banner.style.visibility = caught ? 'hidden' : '';
     if (!caught && !banner && this.bannerQ.length && !this.reward.open && !this.reward.pending && !document.querySelector('.kqs-card.kqs-show')) this.bannerQ.shift()?.();
     const p = ctx.player.position;
@@ -652,7 +652,8 @@ class QuestRuntime {
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            return { id: o.id, text: lead && COAT_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
+            const text = lead && COAT_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
+            return { id: o.id, text: objectiveInputText(text, this.shiftLabel), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)
@@ -938,11 +939,19 @@ class QuestRuntime {
         this.dirty = true;
       }
     }
-    if (!this.stall.tick(held ? 0 : dt, key, d) || !lead) return;
-    const text = this.leadDetour && lead.target ? t('quest.detourHint', { where: whereText(lead.target, p) }) : q && o ? hintFor(o, this.hintContext(q, o, lead.target)) : storyHint(lead.label, lead.target, { x: p.x, z: p.z });
-    this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text };
+    const due = this.stall.tick(held ? 0 : dt, key, d);
+    const touch = ctx.input.touchMode;
+    if (!lead || (!due && (!this.hint || (this.hint.touch === touch && this.hint.shift === this.shiftLabel)))) return;
+    const text = this.leadDetour && lead.target
+      ? t('quest.detourHint', { where: whereText(lead.target, p) })
+      : q && o
+        ? hintFor(o, this.hintContext(q, o, lead.target))
+        : storyHint(objectiveInputText(lead.label, this.shiftLabel), lead.target, p);
+    this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text, touch, shift: this.shiftLabel };
     this.dirty = true;
-    ctx.ui.toast(`${t('quest.hint')} ${text}`, 7000);
+    if (!due) return;
+    ctx.ui.toast(`${t('quest.hint')} ${text}`, 7000, () =>
+      this.hintKey === key && this.hint ? `${t('quest.hint')} ${this.hint.text}` : null);
     ctx.events.emit('quest:hint', { id: q?.id ?? '', objective: o?.id ?? '', text });
   }
 
@@ -956,6 +965,9 @@ class QuestRuntime {
     return {
       target,
       otherEra,
+      currentEra: ctx.era.current,
+      touch: ctx.input.touchMode,
+      shiftLabel: this.shiftLabel,
       player: { x: p.x, z: p.z },
       scan: clue?.requires?.scanMode,
       npcName: o.npc ? (ctx.content.speakers.get(o.npc)?.name_de ?? t('common.unknownPerson')) : undefined,

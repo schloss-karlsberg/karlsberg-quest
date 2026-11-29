@@ -58,3 +58,14 @@ A chestnut contacting an outward-facing wall edge only bounces if it travels int
 Both polygon windings and a flight that leaves the wall are covered by `tests/forage-system.test.ts`.
 The interval between notices can finish during an idle pause with no renders. Queued and
 interrupted notices still retain their foreground reading time. `tests/cards.test.ts` covers that gap.
+
+## Nov 29 follow-up
+
+- Both toggle reversals were already present on the integration base. Reversing
+  now keeps the selected zoom. Combat engagement frees the camera and attack
+  immediately in all three active phone phases.
+- Camera tests cover open and obstructed doorway reveals, low beams, walls
+  between the eye and forward lens, and concealment near the avatar. Both avatar
+  rigs are covered. Check the rendered phone motion in a real palace doorway.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

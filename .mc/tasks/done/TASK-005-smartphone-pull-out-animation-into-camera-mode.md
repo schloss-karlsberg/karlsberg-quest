@@ -19,7 +19,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-23
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Smartphone: pull-out animation into camera mode
@@ -154,3 +154,12 @@ _Status: approved 2026-11-27_
 ## Outcome
 
 The phone pull-out, lens clearance and hand-back shipped through the commits included in the base and the refinements in PR #157.
+
+## Nov 29 follow-up
+
+- Forward placement sweeps the lens path. The eye-position fallback tucks the
+  phone hand away, and the glide hides the avatar body before entering it.
+  Combat engagement cuts back to gameplay immediately. Both avatars and control
+  directions have regression coverage.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

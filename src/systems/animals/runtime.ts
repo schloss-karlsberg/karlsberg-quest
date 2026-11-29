@@ -20,7 +20,7 @@ import {
   leaveDeer,
   applyDeerRequest,
   startleDeer,
-  stepDeerHerd,
+  DeerHerdStep,
   type Deer,
   type DeerInput,
   type DeerNoise,
@@ -174,12 +174,15 @@ export class AnimalsRuntime {
   private active = true;
   /** Noises since the last tick (`world:noise`). */
   private readonly noises: DeerNoise[] = [];
+  private readonly herdStep = new DeerHerdStep();
+  private readonly stepEvents: AnimalEvent[] = [];
+  private readonly deerInput: DeerInput;
   private losT = 0;
   private los = true;
   private saveT = 0;
   /** Last known pose of each follow ref (speed / heading from the motion between ticks). */
   private readonly refs = new Map<string, RefSample>();
-  private tickRefs = new Map<string, RefSample | null>();
+  private readonly tickRefs = new Map<string, RefSample | null>();
   private dt = 1 / 60;
   private readonly log: (m: string) => void;
   /** Per-tick crowd scratch: the tour runs every fixed step, so these are reused, not allocated. */
@@ -190,6 +193,13 @@ export class AnimalsRuntime {
   private readonly dogCircles: CrowdCircle[] = [];
 
   constructor(private readonly deps: AnimalsDeps) {
+    const { world } = deps;
+    this.deerInput = {
+      player: { x: 0, z: 0, speed: 0, stance: 'stand' },
+      noise: this.noises,
+      walkable: world.walkable && ((x, z) => world.walkable!(x, z)),
+      clutter: world.clutter && ((x, z) => world.clutter!(x, z)),
+    };
     this.photo = deps.photo ?? createPhotoBridge();
     this.cinematic = deps.cinematic ?? createCinematicBridge();
     this.log = deps.log ?? ((m) => console.warn(m));
@@ -520,7 +530,7 @@ export class AnimalsRuntime {
   private sampleRefs(): void {
     this.refs.clear();
     for (const [ref, t] of this.tickRefs) if (t) this.refs.set(ref, t);
-    this.tickRefs = new Map();
+    this.tickRefs.clear();
   }
 
   // ---- per tick -------------------------------------------------------------------------------
@@ -535,19 +545,23 @@ export class AnimalsRuntime {
     if (on !== this.active) this.setActive(on);
     if (!on || dt <= 0) return;
     this.dt = dt;
-    this.tickRefs = new Map(); // poses a request resolved between ticks are stale now
+    this.tickRefs.clear(); // poses a request resolved between ticks are stale now
     const p = w.player();
-    const player = { x: p.x, z: p.z, speed: p.flying ? 0 : p.speed, stance: p.stance };
+    const input = this.deerInput;
+    input.player.x = p.x;
+    input.player.z = p.z;
+    input.player.speed = p.flying ? 0 : p.speed;
+    input.player.stance = p.stance;
     this.losT -= dt;
     if (this.losT <= 0) {
       this.losT = 1 / LOS_HZ;
       this.los = !p.flying && this.seen(p);
     }
-    const input: DeerInput = { player, los: this.los };
-    if (this.noises.length) input.noise = this.noises.splice(0);
-    if (w.walkable) input.walkable = (x, z) => w.walkable!(x, z);
-    if (w.clutter && this.deer.length) input.clutter = (x, z) => w.clutter!(x, z);
-    const evs = this.deer.length ? stepDeerHerd(this.deer, dt, input) : [];
+    input.los = this.los;
+    const evs = this.stepEvents;
+    evs.length = 0;
+    if (this.deer.length) this.herdStep.step(this.deer, dt, input, evs);
+    this.noises.length = 0;
     const visitors = this.dogs.length ? w.tourVisitors?.() : undefined;
     const blockers = visitors?.length && !p.flying ? this.withPlayer(visitors, p.x, p.y ?? w.heightAt(p.x, p.z), p.z) : visitors;
     const reachedBlocker = blockers?.length ? (dog: Dog, x: number, z: number): boolean => blockers.some((other) => {
@@ -665,39 +679,42 @@ export class AnimalsRuntime {
   /** Bodies follow the core: root on the ground, face, speed, the clip when its hint changes. */
   sync(): void {
     if (!this.active) return;
+    for (const deer of this.deer) this.syncBody(deer);
+    for (const dog of this.dogs) this.syncBody(dog);
+  }
+
+  private syncBody(a: Deer | Dog): void {
     const w = this.deps.world;
-    for (const a of [...this.deer, ...this.dogs]) {
-      const s = this.slots.get(a.id);
-      if (!s) continue;
-      this.applyVisible(s);
-      const b = s.body;
-      if (!b) continue;
-      b.root.position.set(a.x, w.heightAt(a.x, a.z), a.z);
-      const m = a.motion;
-      // `!(… <= …)`: the slot starts at NaN (no yaw sent yet), and a NaN comparison is always false;
-      // `abs(… - NaN) > 1e-3` never let a face() through, so the bodies kept their spawn yaw for good
-      if (!(Math.abs(m.yaw - s.yaw) <= 1e-3)) {
-        s.yaw = m.yaw;
-        // a dog's core turns smoothly and walks along its yaw: the body shows that yaw as it is
-        b.face(m.yaw, s.kind === 'hund' ? { seconds: 0 } : undefined);
-      }
-      if (Math.abs(m.speed - s.speed) > 0.02) {
-        s.speed = m.speed;
-        b.setSpeed(m.speed);
-      }
-      if (m.clip !== s.clip) {
-        s.clip = m.clip;
-        b.play(m.clip, { loop: true, fade: 0.25 });
-      }
-      // the head follows what she watches (the player moves: every frame while it lasts)
-      const g = m.gaze;
-      if (g) {
-        s.gazing = true;
-        b.lookAt({ x: g.x, y: w.heightAt(g.x, g.z) + g.h, z: g.z });
-      } else if (s.gazing) {
-        s.gazing = false;
-        b.lookAt(null);
-      }
+    const s = this.slots.get(a.id);
+    if (!s) return;
+    this.applyVisible(s);
+    const b = s.body;
+    if (!b) return;
+    b.root.position.set(a.x, w.heightAt(a.x, a.z), a.z);
+    const m = a.motion;
+    // `!(… <= …)`: the slot starts at NaN (no yaw sent yet), and a NaN comparison is always false;
+    // `abs(… - NaN) > 1e-3` never let a face() through, so the bodies kept their spawn yaw for good
+    if (!(Math.abs(m.yaw - s.yaw) <= 1e-3)) {
+      s.yaw = m.yaw;
+      // a dog's core turns smoothly and walks along its yaw: the body shows that yaw as it is
+      b.face(m.yaw, s.kind === 'hund' ? { seconds: 0 } : undefined);
+    }
+    if (Math.abs(m.speed - s.speed) > 0.02) {
+      s.speed = m.speed;
+      b.setSpeed(m.speed);
+    }
+    if (m.clip !== s.clip) {
+      s.clip = m.clip;
+      b.play(m.clip, { loop: true, fade: 0.25 });
+    }
+    // the head follows what she watches (the player moves: every frame while it lasts)
+    const g = m.gaze;
+    if (g) {
+      s.gazing = true;
+      b.lookAt({ x: g.x, y: w.heightAt(g.x, g.z) + g.h, z: g.z });
+    } else if (s.gazing) {
+      s.gazing = false;
+      b.lookAt(null);
     }
   }
 
@@ -718,7 +735,7 @@ export class AnimalsRuntime {
     this.deer.length = 0;
     this.dogs.length = 0;
     this.refs.clear();
-    this.tickRefs = new Map();
+    this.tickRefs.clear();
     this.active = this.deps.world.era() === ANIMAL_ERA;
     const r = restoreAnimals(this.deps.load());
     for (const d of r.deer) {

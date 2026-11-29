@@ -5,6 +5,7 @@ import { de } from '../src/i18n/de';
 import { deContent } from '../src/i18n/de.content';
 import { t, tInput } from '../src/i18n';
 import '../src/systems/court/strings';
+import { objectiveInputText } from '../src/ui/actionLabel';
 import { TRAVEL_DE } from '../src/systems/travel/strings';
 
 /**
@@ -40,6 +41,11 @@ describe('touch wording for lines that name keys', () => {
     // desktop wording unchanged
     expect(t('court.hint.how.running')).toMatch(/Umschalttaste/);
     expect(TRAVEL_DE.sprint).toMatch(/Umschalttaste/);
+  });
+
+  it('shows the active era control in an objective while keeping ordinary words intact', () => {
+    expect(objectiveInputText('Q halten: zurück ins Heute', 'Epoche')).toBe('Epoche halten: zurück ins Heute');
+    expect(objectiveInputText('An der Quelle Q drücken', 'R')).toBe('An der Quelle R drücken');
   });
 
   it('every registered string naming Shift has a touch variant', () => {

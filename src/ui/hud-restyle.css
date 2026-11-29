@@ -693,3 +693,33 @@ html[data-kq-contrast] .kq-wm-dist {
     padding: 6px 12px;
   }
 }
+
+/* The full-size court chip occupies the top centre. Dock raised radio below that band. */
+@media (min-height: 431px) or (min-width: 951px) {
+  html:not([data-kq-touch]) .kq-root:has(.kq-court-meter:not(.kq-court-off)) .kqs-dlg.kqs-dlg-raised {
+    top: max(196px, calc(56px + env(safe-area-inset-top, 0px)));
+  }
+}
+
+/* Layout changes, gauges and their decorations follow the in-game motion setting as well. */
+html[data-kq-reduced-motion] :is(
+  .kq-hud, .kq-touch, .kqp-cards, .kqk-cards,
+  .kqs-card, .kqt-card, .kqq-layer, .kqn-qcard, .kqc-tell
+),
+html[data-kq-reduced-motion] :is(
+  .kq-hud, .kq-touch, .kqp-cards, .kqk-cards,
+  .kqs-card, .kqt-card, .kqq-layer, .kqn-qcard, .kqc-tell
+) :where(*) {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+html[data-kq-reduced-motion] :is(
+  .kq-hud, .kq-touch, .kqp-cards, .kqk-cards,
+  .kqs-card, .kqt-card, .kqq-layer, .kqn-qcard, .kqc-tell
+),
+html[data-kq-reduced-motion] :is(
+  .kq-hud, .kq-touch, .kqp-cards, .kqk-cards,
+  .kqs-card, .kqt-card, .kqq-layer, .kqn-qcard, .kqc-tell
+) :where(:not(.kqp-xp-plus, .kq-t-ring)) {
+  animation: none !important;
+}

@@ -28,11 +28,11 @@ export interface Seen {
 
 export const SEEN = {
   /** The measuring target's height in px (the width follows the view's aspect). */
-  height: 360,
+  height: 180,
   /** Widest target (an ultra-wide window). */
-  maxWidth: 960,
+  maxWidth: 480,
   /** A silhouette smaller than this (px) is not measured: the geometric rules decide. */
-  minPx: 24,
+  minPx: 6,
   /** Private camera layer of the subject passes. */
   layer: 29,
   /** Subject i is drawn with red = (i + 1) × `step` (of 255). */
@@ -151,11 +151,18 @@ interface Swapped {
   mask: number;
 }
 
+/** Budget for synchronous render/readback. A slow pass stops the next one. */
+export const VISIBILITY_BUDGET_MS = 64;
+export const VISIBILITY_INTERVAL_MS = 1500;
+
 /** The shutter passes. One instance per photo system; `dispose` frees the target and materials. */
 export class ShotVisibility {
   private target: WebGLRenderTarget | null = null;
   private readonly mats: MeshBasicMaterial[] = [];
   private px = new Uint8Array(0);
+  private lastAttempt = -Infinity;
+  private slow = false;
+
   /** Measurements taken (tests and the debug hook). */
   runs = 0;
 
@@ -173,12 +180,15 @@ export class ShotVisibility {
    * Measure every live subject against the current view. Null when there is none (no pass is
    * drawn), or when the context cannot do it. Tiny, partially visible silhouettes use the ray judge.
    */
-  measure(renderer: WebGLRenderer, scene: Scene, camera: Camera): Map<string, Seen> | null {
+  measure(renderer: WebGLRenderer, scene: Scene, camera: Camera, diagnostic = false): Map<string, Seen> | null {
+    const start = performance.now();
     // A hidden or unstreamed registered body cannot earn a score through the geometric fallback.
     const out = new Map<string, Seen>();
     const fallback = () => out.size ? out : null;
     const live = liveSubjects(scene, out);
-    if (!live.length) return fallback();
+    if (!live.length || (!diagnostic && (this.slow || start - this.lastAttempt < VISIBILITY_INTERVAL_MS))) return fallback();
+    if (!diagnostic) this.lastAttempt = start;
+    const overBudget = () => !diagnostic && performance.now() - start >= VISIBILITY_BUDGET_MS;
     const aspect = (camera as PerspectiveCamera).aspect || 16 / 9;
     const h = SEEN.height;
     const w = Math.max(16, Math.min(SEEN.maxWidth, Math.round(h * aspect)));
@@ -239,6 +249,7 @@ export class ShotVisibility {
         if (!ids) return fallback();
         whole.push(ids[i]!);
         idPass(false);
+        if (overBudget()) return fallback();
       }
       // 2. the scene without them: its depth stays in the target
       for (const { object } of live) {
@@ -249,6 +260,7 @@ export class ShotVisibility {
       renderer.render(scene, camera);
       for (const o of hidden) o.visible = true;
       hidden.length = 0;
+      if (overBudget()) return fallback();
       // 3. the subjects against that depth
       idPass(true);
       renderer.autoClear = false;
@@ -268,6 +280,7 @@ export class ShotVisibility {
       console.warn('[photo] visibility test failed', err);
       return fallback();
     } finally {
+      if (overBudget()) this.slow = true;
       for (const o of hidden) o.visible = true;
       idPass(false);
       renderer.autoClear = prevAuto;

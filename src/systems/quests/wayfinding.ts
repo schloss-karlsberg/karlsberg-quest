@@ -138,7 +138,11 @@ export interface HintContext {
   target: WayPoint | null;
   /** The target lies in another era than the one the player is in. */
   otherEra?: string | null;
+  currentEra?: string;
   player: { x: number; z: number };
+  /** Use the names of the on-screen controls. */
+  touch?: boolean;
+  shiftLabel?: string;
   /** Scan mode the clue needs (examine). */
   scan?: number;
   /** Name of the npc (talk). */
@@ -170,36 +174,56 @@ export function storyHint(label: string, t: WayPoint | null, player: { x: number
  * `hint_de` wins; otherwise one is built from its type, the place and the keys.
  */
 export function hintFor(o: QuestObjective & { hint_de?: string }, h: HintContext): string {
-  if (o.hint_de) return o.hint_de;
+  const interact = h.touch ? '„Aktion“ antippen' : 'E drücken';
+  const shift = h.touch ? '„Epoche“' : (h.shiftLabel ?? 'Q');
+  const tapShift = `${shift} ${h.touch ? 'antippen' : 'drücken'}`;
+  const returnHome = `${shift} halten, um zur Quelle im Heute zurückzukehren.`;
+  if (o.hint_de) return h.touch
+    ? o.hint_de.replace(/\bdort E([.?!])/g, `dort ${interact}$1`).replace(/\(E\)/g, '(„Aktion“)')
+    : o.hint_de;
   const where = whereText(h.target, h.player);
   const go = where ? ` (${where})` : '';
-  if (h.otherEra && h.target?.anyEra) return `Zur Markierung gehen${go}, dort Q halten, um ${ERA_NAME[h.otherEra] ?? h.otherEra} zu wechseln.`;
-  if (h.otherEra) return `Das liegt in einer anderen Zeit: Q halten, um ${ERA_NAME[h.otherEra] ?? h.otherEra} zu wechseln.`;
+  if (h.otherEra === 'today') return `Das Ziel liegt im Heute. ${returnHome}`;
+  if (h.otherEra) {
+    const next = `dort ${tapShift}, um ${ERA_NAME[h.otherEra] ?? h.otherEra} zu wechseln.`;
+    const anchor = h.target?.anyEra ? `Zur Markierung gehen${go}, ${next}` : `Zum Ankerpunkt gehen, ${next}`;
+    return h.currentEra && h.currentEra !== 'today' ? `Zuerst ${returnHome} ${anchor}` : anchor;
+  }
   switch (o.type) {
     case 'kill': {
+      if (h.touch) return h.needsBann
+        ? `Erst „Bannlicht“ antippen, dann mit „Hieb“ zuschlagen${go}.`
+        : `Zur Markierung gehen${go} und „Hieb“ antippen. Halten löst einen Wuchthieb aus.`;
       if (h.needsBann) return `Erst mit dem Bannlicht blenden (Rechtsklick oder G), dann mit dem Stab zuschlagen (Klick oder K)${go}.`;
       return `Zur Markierung gehen${go} und mit dem Stab zuschlagen: Klick oder K, gehalten ein Wuchthieb.`;
     }
     case 'collect':
-      return `Der Lichtschein zeigt ${h.itemName ? `„${h.itemName}“` : 'den Gegenstand'}${go}: hingehen, dann E.`;
+      return `Der Lichtschein zeigt ${h.itemName ? `„${h.itemName}“` : 'den Gegenstand'}${go}: hingehen, dann ${h.touch ? interact : 'E'}.`;
     case 'talk':
-      return `${h.npcName ?? 'Die Person'} wartet${go}: hingehen und E drücken.`;
+      return `${h.npcName ?? 'Die Person'} wartet${go}: hingehen und ${interact}.`;
     case 'examine':
-    case 'echo':
-      if (h.scan) return `Taste ${h.scan} (${SCAN_NAME[h.scan] ?? 'Relief'}) drücken und zur Markierung gehen${go}. Steht dort „E“, untersuchen.`;
-      return `Zur Markierung gehen${go}; steht dort „E“, untersuchen (oder zuhören).`;
+    case 'echo': {
+      const action = o.type === 'echo'
+        ? `${h.touch ? '„Aktion“' : 'E'} zum Lauschen gedrückt halten`
+        : interact;
+      if (h.touch) return h.scan
+        ? `Unter „Erkunden“ → „Relief“ den Modus „${h.scan === 1 ? 'Schummerung' : SCAN_NAME[h.scan] ?? 'Relief'}“ wählen. Zur Markierung gehen${go} und ${action}.`
+        : `Zur Markierung gehen${go} und ${action}.`;
+      if (h.scan) return `Taste ${h.scan} (${SCAN_NAME[h.scan] ?? 'Relief'}) drücken, zur Markierung gehen${go} und ${action}.`;
+      return `Zur Markierung gehen${go} und ${action}.`;
+    }
     case 'event':
-      if (o.event === 'era:change') return 'Q für den Zeitsprung gedrückt halten.';
+      if (o.event === 'era:change') return o.match?.to === 'today' || (h.currentEra && h.currentEra !== 'today') ? returnHome : `Am Ankerpunkt ${tapShift}.`;
       return where ? `Zur Markierung gehen${go}.` : 'Folge der Aufgabenanzeige.';
     case 'calm':
       if (o.animal === 'jaguar' || o.animal === 'k3.jaguar') return `Laterne anlassen, den Jaguar anvisieren und das Bannlicht dreimal auslösen${go}. Nicht zuschlagen.`;
-      return `Ausweichen (Leertaste), bis es müde wird, nicht zuschlagen${go}.`;
+      return `${h.touch ? '„Ausweichen“ antippen' : 'Ausweichen (Leertaste)'}, bis es müde wird, nicht zuschlagen${go}.`;
     case 'escort':
       return `Vorausgehen, die Person folgt dir${go}.`;
     case 'room':
       return `Den Raum im Schloss finden${go}.`;
     case 'photo':
-      return `N: Fotomodus. Geh nah heran, halte das Motiv ruhig in der Bildmitte und löse aus${go}.`;
+      return `${h.touch ? '„Fotomodus“ öffnen' : 'N: Fotomodus'}. Geh nah heran, halte das Motiv ruhig in der Bildmitte und löse aus${go}.`;
     default:
       return where ? `Der Lichtstrahl zeigt das Ziel: ${where}.` : 'Folge der Aufgabenanzeige.';
   }

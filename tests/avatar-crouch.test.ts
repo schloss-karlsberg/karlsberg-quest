@@ -251,3 +251,29 @@ describe('avatar crouch on the mpfb model: the staff in hand', () => {
     }
   });
 });
+
+it.each(['mpfb', 'surveyor'] as const)('hides the %s body on a close glide and folds the hand away at a blocked lens', async (which) => {
+  const { avatar, player, frame } = await fixture(which);
+  try {
+    Object.assign(phonePose, { raise: 0.9, inHand: true });
+    player.rig.setPhoto(true, true);
+    player.rig.setPhotoBlend(0.95);
+    frame();
+    expect(avatar.debug).toMatchObject({ visible: false, phone: true });
+
+    // Isolate the avatar’s response to the rig's clearance output.
+    const original = player.rig.update.bind(player.rig);
+    vi.spyOn(player.rig, 'update').mockImplementation((...args) => {
+      const third = original(...args);
+      player.rig.photoHandBlocked = true;
+      return third;
+    });
+    player.rig.setPhotoBlend(0.4);
+    frame();
+    expect(avatar.debug.visible).toBe(true);
+    expect(avatar.debug.phone).toBe(false);
+    expect(avatar.debug.upper).not.toBe('phone');
+  } finally {
+    avatar.dispose();
+  }
+});

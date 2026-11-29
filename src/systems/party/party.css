@@ -7,7 +7,7 @@ html[data-kq-credits="static"] {
   --kq-credits-height: min(42dvh, 260px);
 }
 /* The HUD steps aside while subtitles and dialogue remain available. */
-html[data-kq-credits] .kq-hud > :not(.kq-subtitles),
+html[data-kq-credits] .kq-hud > :not(.kq-caption-stack),
 html[data-kq-credits] .kqs-bussole,
 html[data-kq-credits] .kqs-objective {
   visibility: hidden !important;

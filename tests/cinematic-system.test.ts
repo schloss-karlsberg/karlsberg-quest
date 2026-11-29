@@ -431,6 +431,54 @@ describe('cinematic system', () => {
     expect(s.takeover.cameraOwner).toBeNull();
   });
 
+  it('keeps the loaded view when dismissing a same-era shot', () => {
+    const s = setup();
+    s.player.cameraMode = 'first';
+    s.state.mutable.player.yaw = -0.8;
+    s.state.mutable.player.pitch = -0.46;
+    s.save.save('auto', 'manual');
+    // Boot restores the player before the camera takeover handles this same event.
+    const loadEvents = new EventBus();
+    const slot = new OverrideSlot(() => {});
+    loadEvents.on('save:loaded', () => s.player.readState(s.state.state.player));
+    const takeover = new CameraTakeover({ player: s.player, slot, events: loadEvents, reducedMotion: () => false });
+    expect(takeover.takeCamera('shot', (cam) => cam.position.set(2, 3, 4))).toBe(true);
+    slot.fn?.(s.camera);
+    expect(s.save.load()).toBe(true);
+    loadEvents.emit('save:loaded', { slot: 'auto' });
+    expect(s.player).toMatchObject({ yaw: -0.8, pitch: -0.46, frozen: false, lookLocked: false });
+    s.camera.position.copy(s.rig);
+    slot.fn?.(s.camera);
+    expect(s.camera.position.equals(s.rig)).toBe(true);
+    expect(slot.fn).toBeNull();
+  });
+
+  it('lets the load dismiss an outgoing cinematic after a cross-era restore', () => {
+    const s = setup();
+    s.state.mutable.era = '1789';
+    s.state.mutable.player.yaw = -0.8;
+    s.state.mutable.systems.cinematic = { playing: 'saved-shot' };
+    s.save.save('auto', 'manual');
+    s.rt.play(ORBIT);
+    s.render();
+
+    // Boot sets the era first, then restores the player before the other load handlers run.
+    s.era.current = '1789';
+    s.events.emit('era:change', { from: 'today', to: '1789', restoring: true });
+    expect(s.named('cinematic:end')).toHaveLength(0);
+    expect(s.takeover.cameraOwner).toBe(CAMERA_OWNER);
+    s.player.yaw = -0.8;
+    expect(s.save.load()).toBe(true);
+    s.render();
+    expect(s.named('cinematic:end')).toEqual([
+      { id: 'ring', skipped: true },
+      { id: 'saved-shot', skipped: true },
+    ]);
+    expect(s.player.yaw).toBe(-0.8);
+    expect(s.slot.fn).toBeNull();
+    expect(s.camera.position.equals(s.rig)).toBe(true);
+  });
+
   it('resume (game:start on a save holding a cinematic) emits end skipped', () => {
     const s = setup();
     s.state.slice('cinematic', () => ({ playing: null })).playing = 'reh';

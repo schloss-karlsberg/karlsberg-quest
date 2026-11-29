@@ -76,7 +76,6 @@ addStrings('de', {
   'photo.gallery.back': 'Alle Fotos',
   'photo.nonet': 'Kein Netz',
   'photo.toast.clearance': 'Hier ist kein Platz für die Handy-Kamera.',
-  'photo.toast.nonet': 'Kein Netz. Das Foto wird nichts.',
   'photo.toast.dialog': 'Nicht während eines Gesprächs.',
   'photo.toast.combat': 'Nicht im Kampf. Erst die Hände frei.',
   'photo.toast.fly': 'Im Geisterblick gibt es kein Handy.',
@@ -128,8 +127,8 @@ export interface PhotoAlbumRow {
 export interface PhotoHooks {
   open(): boolean;
   close(): void;
-  /** Take a picture now (as a click would). Null until the phone lens is ready. */
-  shoot(): ShotResult | null;
+  /** Take a picture now. Diagnostics can force the GPU measurement for occlusion fixtures. */
+  shoot(diagnostic?: boolean): ShotResult | null;
   album(): PhotoAlbumRow[];
   /** A good shot of that target exists (survives the album cap). */
   has(id: string): boolean;
@@ -256,6 +255,7 @@ class Photo {
   private readonly raise = new PhoneRaise();
   /** The rig is in photo mode (from the start of the opening to the end of the closing). */
   private lensUp = false;
+  private engaged = false;
   /** The viewfinder is switched on (it fades with the raise's `ui`). */
   private finderShown = false;
   private zoomK: 1 | 2 = 1;
@@ -413,6 +413,10 @@ class Photo {
       }),
       ev.on('game:pause', ({ paused }) => paused && this.close(true)),
       ev.on('player:died', () => this.close(true)),
+      ev.on('combat:state', ({ inCombat }) => {
+        this.engaged = inCombat;
+        if (inCombat) this.closeIfBlocked();
+      }),
       // Throw input is available again during lowering. Free the arm before the throw is drawn.
       ev.on('forage:throw', () => {
         if (this.lensUp && !this.isOpen) {
@@ -425,7 +429,11 @@ class Photo {
         this.syncSignal();
         this.close(true);
       }),
-      ev.on('save:loaded', () => this.thumbs.clear()),
+      ev.on('save:loaded', () => {
+        this.engaged = false;
+        this.close(true);
+        this.thumbs.clear();
+      }),
     );
     ctx.state.subscribe((_s, reason) => {
       if (reason === 'new' || reason === 'replace') this.thumbs.clear();
@@ -518,7 +526,7 @@ class Photo {
     if (ctx.pause.paused || ctx.ui.modals.count > 0 || !ctx.input.enabled) return 'menu';
     if (this.overridden || ctx.player.frozen) return 'scene';
     if (this.conversation || this.inlineChoice || this.storyDialogue || cameraHints.focus) return 'dialog';
-    if (cameraHints.fight.length > 0 || cameraHints.boss > 0) return 'combat';
+    if (this.engaged || cameraHints.fight.length > 0 || cameraHints.boss > 0) return 'combat';
     if (ctx.player.flying) return 'fly';
     return null;
   }
@@ -531,9 +539,10 @@ class Photo {
     if (this.isOpen) return true;
     const b = this.blocked();
     if (b) {
-      this.ctx.ui.toast(t(`photo.toast.${b}`));
+      this.toastBlocker(b);
       return false;
     }
+    const reversing = this.lensUp;
     this.isOpen = true;
     this.pendingThrow = null;
     this.cooldown = 0.25;
@@ -544,7 +553,7 @@ class Photo {
     this.lensUp = true;
     this.raise.open(cut);
     if (instant) this.raise.snapOpen(true);
-    this.setZoom(1);
+    this.setZoom(reversing ? this.zoomK : 1);
     for (const a of MUTED) this.ctx.input.muted.add(a);
     showViewfinder(true, document.documentElement, this.el, this.zoomBar);
     this.finderShown = true;
@@ -552,7 +561,6 @@ class Photo {
     // level, skill and reward cards wait while the phone is up: not in the viewfinder (M-18)
     this.ctx.ui.cards.hold('photo', true);
     this.syncSignal();
-    if (this.ctx.era.current !== 'today') this.ctx.ui.toast(t('photo.toast.nonet'));
     this.ctx.events.emit('photo:open', {});
     return true;
   }
@@ -648,9 +656,14 @@ class Photo {
     if (!this.lensUp) return false;
     const blocker = this.blocked();
     if (!blocker) return false;
-    if (this.isOpen && blocker !== 'menu') this.ctx.ui.toast(t(`photo.toast.${blocker}`));
+    if (this.isOpen && blocker !== 'menu') this.toastBlocker(blocker);
     this.close(true);
     return true;
+  }
+
+  private toastBlocker(reason: Block): void {
+    const text = t(`photo.toast.${reason}`);
+    this.ctx.ui.toast(text, 2200, () => this.blocked() === reason ? text : null);
   }
 
   deferThrow(input: Input, commit: () => void): boolean {
@@ -741,12 +754,12 @@ class Photo {
     };
   }
 
-  shoot(): ShotResult | null {
+  shoot(diagnostic = false): ShotResult | null {
     // no picture from half way up: the lens is not at the phone yet
     if (!this.isOpen || this.cooldown > 0 || this.raise.phase !== 'open' || !this.ctx.player.rig.photoLensPlaced) return null;
     this.cooldown = 0.6;
     const ctx = this.ctx;
-    const r = this.judgeSeen();
+    const r = this.judgeSeen(diagnostic);
     let img: string | null;
     if (!r.signal) img = this.whiteImage();
     else img = captureView(ctx, THUMB_W, THUMB_Q);
@@ -787,9 +800,9 @@ class Photo {
    * Judge the view as a shot does: bodies in the world are measured by pixels first (one small
    * extra draw of the scene, only now and only while such a body is drawn), the rest by sight rays.
    */
-  private judgeSeen(): ShotResult {
+  private judgeSeen(diagnostic = false): ShotResult {
     const { renderer, scene, camera, era } = this.ctx;
-    this.seenNow = era.current === 'today' ? this.vis.measure(renderer, scene, camera) : null;
+    this.seenNow = era.current === 'today' ? this.vis.measure(renderer, scene, camera, diagnostic) : null;
     try {
       return core.judge(era.current, this.view(), this.world);
     } finally {
@@ -907,9 +920,9 @@ class Photo {
         this.raise.skip();
         this.applyRaise();
       },
-      shoot: () => {
+      shoot: (diagnostic) => {
         this.cooldown = 0;
-        return this.shoot();
+        return this.shoot(diagnostic);
       },
       album: () => this.album(),
       has: (id) => core.has(id),
@@ -919,13 +932,13 @@ class Photo {
           return { id: x.id, era: x.era, label_de: x.label_de, placeholder: !!x.placeholder, inWorld: !!at, at: at ? { ...at } : null };
         }),
       judge: (id) => {
-        const r = this.judgeSeen();
+        const r = this.judgeSeen(true);
         return r.details.find((d) => d.id === id) ?? null;
       },
       state: () => ({ open: this.isOpen, phase: this.raise.phase, pose: { ...phonePose }, zoom: this.zoomK, signal: this.ctx.era.current === 'today', steady: this.steady.speed(performance.now() / 1000), blocked: this.blocked(), lastShot: this.lastShot }),
       zoom: (k) => this.setZoom(k),
       cards: () => [...slice().cards],
-      seen: () => Object.fromEntries(this.vis.measure(this.ctx.renderer, this.ctx.scene, this.ctx.camera) ?? []),
+      seen: () => Object.fromEntries(this.vis.measure(this.ctx.renderer, this.ctx.scene, this.ctx.camera, true) ?? []),
       gallery: {
         open: () => this.openGallery(),
         close: () => this.gallery.close(),

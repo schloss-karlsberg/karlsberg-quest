@@ -2,6 +2,7 @@
 import type { GameContext } from '../../core/context';
 import type { Confidence, Fact } from '../../content/types';
 import { t } from '../../i18n';
+import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { h } from '../../ui/dom';
 import { preserveFocus } from '../../ui/focus';
 import { pageSections } from '../../ui/pause-pages';
@@ -60,12 +61,14 @@ function label(l: string): HTMLElement {
 let selQuest: string | null = null;
 
 export function renderQuests(el: HTMLElement, d: PageData): void {
+  const shift = actionLabel(d.ctx.input, 'shift', 0, 'KeyQ');
   const all = d.quests();
   const st = (q: QuestDef) => d.progress(q.id)?.state ?? 'hidden';
   // running quests and the main quest on offer (F-41), main first
   const active = journalRunning(all, (id) => d.progress(id));
   // no main quest in the list: the story's own line is the main step (F-30: „nothing under Hauptaufgabe“)
-  const step = active.some((q) => q.kind === 'main') ? null : d.storyStep?.() ?? null;
+  const storyStep = d.storyStep?.();
+  const step = storyStep && !active.some((q) => q.kind === 'main') ? objectiveInputText(storyStep, shift) : null;
   const done = all.filter((q) => st(q) === 'done' || st(q) === 'failed').sort((a, b) => (d.progress(b.id)?.t ?? 0) - (d.progress(a.id)?.t ?? 0));
   if (!selQuest || ![...active, ...done].some((q) => q.id === selQuest)) selQuest = active[0]?.id ?? done[0]?.id ?? null;
   const unseen = new Set(d.unseen());
@@ -126,7 +129,7 @@ export function renderQuests(el: HTMLElement, d: PageData): void {
           const ok = n >= target || (s === 'done' && !o.optional);
           return h(`li${ok ? '.kqj-ok' : ''}${o.optional ? '.kqj-opt' : ''}`, [
             h('span.kqq-box', { 'aria-hidden': 'true' }, ok ? '✓' : ''),
-            o.text_de,
+            objectiveInputText(o.text_de, shift),
             target > 1 ? h('span.kqj-n', ` ${Math.min(n, target)}/${target}`) : null,
             o.optional ? h('span.kqj-tag', o.bonus_xp ? `${t('quest.bonus')} +${o.bonus_xp} EP` : t('quest.optional')) : null,
           ]);

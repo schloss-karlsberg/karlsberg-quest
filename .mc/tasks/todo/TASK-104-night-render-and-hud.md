@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Fix night playtest rendering and HUD
@@ -62,3 +62,14 @@ Address the selected findings from the 2026-11-28 night playtest on the train-4 
 - Playwright listed 52 tests in the tour, disguise, touch, photo, quests, pacing, progression, integration, skills and pol-flow specs. Browser execution is pending.
 - Second review gates. Install, typecheck, test, validation and build passed. Vitest reported 3,025 passed, 17 todo and 0 failed across 254 files. Content validation reported 0 errors and 28 warnings. The build transformed 510 modules.
 - PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/161
+
+## Nov 29 follow-up
+
+- Raised desktop radio clears the active attention meter by 13 px in the
+  1280 × 720 Chromium fixture. The touch spec covers the forced case.
+- Holding the named Epoche control returns to the present, matching the keyboard
+  wording. Authored Q objectives display the active binding or touch control.
+- The deferred camera blocker notice checks its reason when the shared slot opens,
+  and the no-signal viewfinder label replaces the duplicate delayed toast.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

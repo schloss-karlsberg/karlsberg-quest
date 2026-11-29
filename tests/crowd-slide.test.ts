@@ -360,3 +360,34 @@ it.each((route as Route).stops.filter((stop) => stop.slots))('leaves a player-wi
     for (const [ox, oz] of positions.slice(i + 1)) expect(Math.hypot(x - ox, z - oz)).toBeGreaterThan(2 * R + 0.07);
   }
 });
+
+it('stages the deer stop clear of the approach and uses the held lane for the dam departure', () => {
+  const slice: WalkSlice = { walkers: [], groups: [] };
+  const rt = new WalkRuntime({
+    bus: new EventBus() as unknown as WalkBus,
+    routes: new Map([[route.id, route as Route]]),
+    slice: () => slice,
+    log: () => {},
+    world: { heightAt: () => 0, player: () => ({ x: 723, z: -750 }), era: () => 'today', reducedMotion: () => false },
+    bodies: () => ({ setPos() {}, face() {}, setSpeed() {}, setVisible() {}, play() {}, dispose() {} }),
+  });
+  const stop = tour.beats.find((beat) => beat.id === 't10')!;
+  for (const cue of tour.beats[0]!.enter) if (cue.do === 'npc') rt.request(cue as WalkRequest);
+  rt.request({ op: 'walk', npc: 'imhoff', route: route.id, to: 'reh', speed: 1.9 });
+  rt.request({ op: 'warp', group: 'fuehrung', to: 'reh' });
+  for (const cue of stop.enter) if (cue.do === 'npc') rt.request(cue as WalkRequest);
+  for (let i = 0; i < 600; i++) rt.update(1 / 60);
+  const crowd = [...rt.tourVisitors()];
+  expect(crowd).toHaveLength(15);
+  for (const [x, z] of [[723, -750], [725.8, -753.4]] as const) {
+    const dx = 698 - x;
+    const dz = -773 - z;
+    for (const person of crowd) {
+      const t = ((person.x - x) * dx + (person.z - z) * dz) / (dx * dx + dz * dz);
+      if (t < 0 || t > 1) continue;
+      expect(Math.hypot(person.x - x - t * dx, person.z - z - t * dz)).toBeGreaterThan(R);
+    }
+  }
+  for (const cue of stop.exit ?? []) if (cue.do === 'npc') rt.request(cue as WalkRequest);
+  expect(slice.groups.find((g) => g.group === 'fuehrung')?.mode).toBe('hold');
+});

@@ -19,7 +19,7 @@ export interface GameEvents {
   /** Pause menu opened/closed (also when pointer lock is lost). */
   'game:pause': { paused: boolean };
   /** Era switched (terrain, sky, buildings already updated when this fires). */
-  'era:change': { from: Era; to: Era };
+  'era:change': { from: Era; to: Era; restoring?: true };
   /** Terrain relief scan mode changed: 0 normal, 1 hillshade, 2 local relief, 3 VAT-like. */
   'scan:mode': { mode: number };
   'player:stance': { stance: Stance; previous: Stance };

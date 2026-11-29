@@ -117,7 +117,9 @@ export class CinematicRuntime {
       this.ctx.events.emit('cinematic:end', { id, skipped: true });
     });
     ev.on('shift:done', () => this.end(true));
-    ev.on('era:change', () => this.end(true));
+    ev.on('era:change', ({ restoring }) => {
+      if (!restoring) this.end(true);
+    });
     ev.on('player:died', () => this.end(true));
   }
 

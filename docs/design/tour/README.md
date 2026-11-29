@@ -87,7 +87,8 @@ walker made her bolt at 20 m without a word, and the pair landed behind a row of
 by the coordinator; decision 7 (the first wow moment, the sneak tutorial, grey winter coat, no
 fail state) stands.
 
-- **Seeing them.** The `reh` cinematic hands the view back facing the doe. The `reh` stop’s
+- **Seeing them.** The `reh` cinematic hands the view back facing the doe. The tour group gathers
+  east of the guide, leaving the downhill approach to the glade clear. The `reh` stop’s
   `clear` circle keeps scattered props out of the 8.5 m glade around 698 / −773. The white winter
   rump patch is larger, and the animal waymark floats 1.5 m higher. Within 45 m, grazing deer
   lift their heads for 2 s with 7–11 s between glances. The staged reaction takes over the pose
@@ -100,13 +101,14 @@ fail state) stands.
      27 m. Crouched and slow: from about 10 m. Outside 20 m she only watches, however long.
   2. One step aside, away from the player, and she watches again.
   3. The flight: „[Die Rehe springen ab]“, then „Und weg.“ and Gerold's „Zu schnell.“ at any
-     distance. Upright walking inside 20 m, running, or creeping on once she has stepped aside.
+     distance. The flight caption is visible in the phone viewfinder. Upright walking inside 20 m, running, or creeping on once she has stepped aside.
   Standing still when she looks up ends the alert, as the guide says. The pair stops 25 m on, on
   open ground where there is some, and grazes again; the stop waits 60 s after a flight before the
   tour moves on (180 s without one, 260 s at the latest).
-- **The photo counts what is in it.** A shot is measured once at the shutter from the placed phone lens: an animal of which less
-  than 35 % shows is „Verdeckt“ and the shot is not good. „Perfekt!“ needs both animals at least
-  70 % in the open, closer than 16 m and big in the frame, which from the sneak path means the 2×
+- **The photo counts what is in it.** When the shutter can measure the drawn subject within its
+  time budget, less than 35 % visible is „Verdeckt“. On a slow GPU or during rapid shooting, the
+  game uses terrain, wall and tree sight rays from the same lens and awards up to two stars.
+  „Perfekt!“ needs both animals measured at least 70 % in the open, closer than 16 m and big in the frame, which from the sneak path means the 2×
   zoom. The card says in one sentence what to change. Between about 10 and 17 m the wide lens
   still gives two stars, which is all the tour asks for.
 - **Chestnuts.** One that lands within about 13 m of the pair makes them look toward it for 8 s
@@ -156,6 +158,9 @@ leave room for the era label above.
 
 - N and the touch camera button reverse the phone from its current pose in either direction. A
   ready chestnut throw on the same tick as a reversal during lowering leaves the phone closed.
+  Combat engagement puts the phone away on the same simulation step. A tight doorway can use the
+  fallback eye position with the phone hand tucked away. If the lens has no clear position, the
+  phone closes and a hint asks for more room.
 - An open viewfinder keeps its lens when F5 changes the view. The avatar holds the phone in third
   person on both rigs. Reduced motion cuts straight to the lens and a static pose. Court sight fans
   stay hidden until the camera has handed the lens back.

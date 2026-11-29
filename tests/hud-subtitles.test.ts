@@ -83,6 +83,16 @@ it('keeps a talk prompt above a hint posted while the player is near a quest giv
 });
 
 describe('Hud subtitles', () => {
+  it('marks only the requested caption for the viewfinder and expires it normally', () => {
+    const hud = new Hud();
+    hud.subtitle(null, '[Vögel zwitschern.]', 4000);
+    hud.subtitle(null, '[Die Rehe flüchten.]', 2800, false, true);
+    const box = (hud.el as unknown as El).find((el) => el.className === 'kq-subtitles')!;
+    expect(box.children.map((line) => line.className)).toEqual(['', 'kq-finder-caption']);
+    vi.advanceTimersByTime(2800);
+    expect(subtitleBox(hud)()).toEqual(['[Vögel zwitschern.]']);
+  });
+
   it('counts only sound captions (no speaker) as caption lines, so a conversation does not hold a card (TASK-074)', () => {
     const hud = new Hud();
     hud.subtitle('Imhoff', 'Hier stand das Schloss.', 4000);

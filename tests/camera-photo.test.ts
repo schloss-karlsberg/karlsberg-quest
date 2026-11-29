@@ -45,6 +45,7 @@ describe('camera rig: photo mode hook', () => {
     rig.setPhoto(true);
     rig.update(cam, input(), { heightAt: () => 0, blocked: (_x, z) => z < -0.2 }, noHints());
     expect(cam.position.z).toBeCloseTo(0);
+    expect(rig.photoHandBlocked).toBe(true);
   });
 
   it.each([false, true])('checks the lens destination from a doorway (obstruction %s)', (obstruction) => {
@@ -54,6 +55,7 @@ describe('camera rig: photo mode hook', () => {
       ...flat,
       space: (_x, z) => z < -0.2 ? 0 : z > 0.2 ? -1 : -2,
       ceiling: (_x, z) => z < -0.2 ? 3 : null,
+      doorCeiling: () => obstruction ? null : 3,
       blocked: (_x, z, radius) => obstruction && Math.abs(z + 0.16) < radius,
     };
     rig.update(cam, input(), world, noHints());
@@ -61,7 +63,7 @@ describe('camera rig: photo mode hook', () => {
     rig.setPhoto(true, true);
     rig.setPhotoBlend(0.5);
     rig.update(cam, input(), world, noHints());
-    expect(cam.position.distanceTo(shoulder)).toBeLessThan(1e-6);
+    expect(cam.position.distanceTo(shoulder) < 1e-6).toBe(obstruction);
 
     rig.setPhotoBlend(1);
     rig.update(cam, input(), world, noHints());
@@ -290,7 +292,7 @@ describe('camera rig: the phone coming out (TASK-005)', () => {
     expect(rig.distance).toBe(0);
   });
 
-  it.each(['ridge', 'wall', 'room'] as const)('stays at the shoulder when a %s blocks the phone glide', (obstacle) => {
+  it.each(['ridge', 'wall', 'room'] as const)('keeps the lens on the player’s side when a %s blocks the forward offset', (obstacle) => {
     const across = (z: number) => z > -0.26 && z < -0.04;
     const world: CameraWorld = {
       heightAt: (_x, z) => obstacle === 'ridge' && across(z) ? 2 : 0,
@@ -300,15 +302,26 @@ describe('camera rig: the phone coming out (TASK-005)', () => {
     const rig = new CameraRig();
     const cam = new PerspectiveCamera();
     rig.update(cam, input(), world, noHints());
-    const shoulder = cam.position.clone();
     rig.setPhoto(true, true);
-    // Both endpoints are clear; the interpolated camera would be inside the strip.
-    rig.setPhotoBlend((shoulder.z + 0.16) / (shoulder.z + PHOTO_AHEAD));
-    rig.update(cam, input(), world, noHints());
-    expect(cam.position.distanceTo(shoulder)).toBeLessThan(1e-6);
     rig.setPhotoBlend(1);
     rig.update(cam, input(), world, noHints());
-    expect(cam.position.z).toBeCloseTo(-PHOTO_AHEAD);
+    expect(rig.photoLensPlaced).toBe(true);
+    expect(cam.position.z).toBeCloseTo(0);
+  });
+
+  it('hides the avatar before the glide can put the near plane inside it', () => {
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    rig.update(cam, input(), flat, noHints());
+    rig.setPhoto(true, true);
+    rig.setPhotoBlend(0.9);
+    rig.update(cam, input(), flat, noHints());
+    expect(rig.distance).toBeGreaterThan(1);
+    expect(rig.photoNearBody).toBe(true);
+    expect(rig.photoLensPlaced).toBe(false);
+    rig.setPhotoBlend(0.4);
+    rig.update(cam, input(), flat, noHints());
+    expect(rig.photoNearBody).toBe(false);
   });
 
   it('checks the ceiling along the sweep before gliding through a low beam', () => {
@@ -372,8 +385,8 @@ describe('camera rig: the phone coming out (TASK-005)', () => {
     rig.setPhoto(true, true);
     rig.setPhotoBlend(0.5);
     rig.update(cam, input(), world, noHints());
-    // Only the player's, lens's and shoulder's ceiling probes. No sweep samples.
-    expect(ceiling).toHaveBeenCalledTimes(3);
+    // The short forward lens sweep still runs. No samples along the long shoulder path.
+    expect(ceiling).toHaveBeenCalledTimes(6);
     expect(cam.position.distanceTo(shoulder.position)).toBeLessThan(1e-6);
     rig.setPhotoBlend(1);
     rig.update(cam, input(), world, noHints());
@@ -398,7 +411,7 @@ describe('camera rig: the phone coming out (TASK-005)', () => {
       rig.update(cam, input(), world, noHints());
     }
     const phoneSweeps = sweep.mock.calls.filter((args) => args.at(-1) === true);
-    expect(phoneSweeps).toHaveLength(2);
+    expect(phoneSweeps).toHaveLength(4);
     for (const args of phoneSweeps) {
       expect(args.slice(8, -1)).toEqual([expect.any(Number), expect.any(Number)]);
     }

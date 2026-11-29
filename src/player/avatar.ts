@@ -814,7 +814,7 @@ export class Avatar {
     const pl = this.player;
     const A = actionPose;
     const rig = this.rig;
-    const show = !f.hidden && pl.thirdPerson && pl.rig.distance > BOOM_MIN * 0.98;
+    const show = !f.hidden && pl.thirdPerson && pl.rig.distance > BOOM_MIN * 0.98 && !pl.rig.photoNearBody;
     this.root.visible = show;
     this.debug.visible = show;
     if (show && !this.wasShown) this.facing = pl.yaw;
@@ -971,7 +971,7 @@ export class Avatar {
       set('Interact', 1, 0, 0.2 + A.drink * 0.6);
       upperW = 1;
       this.debug.upper = 'Interact';
-    } else if (phonePose.raise > 0) {
+    } else if (phonePose.raise > 0 && !pl.rig.photoHandBlocked) {
       // the phone coming out (TASK-005): the hand to the pocket, then up to the face; the legs keep walking
       const k = phonePose.raise;
       set('Interact', 1, 0, PHONE_CLIP.pocket + (PHONE_CLIP.face - PHONE_CLIP.pocket) * k);
@@ -1050,7 +1050,7 @@ export class Avatar {
       }
     } else if (this.staff?.parent) this.staff.removeFromParent();
     // ---- the phone in hand (TASK-005): never with the staff in the same hand
-    this.phone.visible = phonePose.inHand && this.staff?.parent !== this.staffHand;
+    this.phone.visible = phonePose.inHand && !pl.rig.photoHandBlocked && this.staff?.parent !== this.staffHand;
     this.debug.phone = this.phone.visible;
     if (!show) {
       lanternPose.anchor = null;

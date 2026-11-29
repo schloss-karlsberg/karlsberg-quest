@@ -4,6 +4,7 @@
  * the target and glows warm when you face it.
  */
 import { h, svg } from '../../ui/dom';
+import { objectiveInputText } from '../../ui/actionLabel';
 import type { Hud } from '../../ui/hud';
 import { waymarkDistance } from '../../ui/waymark';
 import type { AnimalSave } from '../animals/types';
@@ -65,6 +66,7 @@ export class ObjectiveView {
   readonly bussole: HTMLElement;
   private readonly needle: SVGGElement;
   private obj: ObjectiveState | null = null;
+  private shiftLabel = 'Q';
   private needleAngle = 0;
   private needleVel = 0;
   private glow = 0;
@@ -100,7 +102,7 @@ export class ObjectiveView {
       this.hud.storyTarget = null;
       return;
     }
-    this.textEl.textContent = o.text;
+    this.textEl.textContent = objectiveInputText(o.text, this.shiftLabel);
     this.el.classList.add('kqs-show');
     if (o.x === undefined) this.hud.setMarker('objective', null);
   }
@@ -157,17 +159,21 @@ export class ObjectiveView {
   /** The objective line as the HUD shows it (text and distance), or null while it is hidden or steps back. */
   get line(): string | null {
     if (!this.obj || this.el.style.display === 'none' || this.el.classList.contains('kqs-dup')) return null;
-    return `${this.obj.text}${this.distEl.textContent ?? ''}`;
+    return `${this.textEl.textContent ?? ''}${this.distEl.textContent ?? ''}`;
   }
 
   /** Per frame. heading = view heading (deg, clockwise from north). */
-  frame(dt: number, px: number, pz: number, heading: number, opts: { compass: boolean; visible: boolean; reducedMotion: boolean; questLed?: boolean; questTarget?: { x: number; z: number } | null }): void {
+  frame(dt: number, px: number, pz: number, heading: number, opts: { compass: boolean; visible: boolean; reducedMotion: boolean; shiftLabel?: string; questLed?: boolean; questTarget?: { x: number; z: number } | null }): void {
     this.el.style.display = opts.visible ? '' : 'none';
     const cueing = this.cueLeft > 0;
     if (cueing) this.cueLeft -= dt;
     else if (this.bussole.classList.contains('kqs-open') || this.bussole.classList.contains('kqs-jolt')) this.bussole.classList.remove('kqs-open', 'kqs-jolt');
     this.bussole.classList.toggle('kqs-show', (opts.compass || cueing) && opts.visible);
     const o = this.obj;
+    if (opts.shiftLabel && opts.shiftLabel !== this.shiftLabel) {
+      this.shiftLabel = opts.shiftLabel;
+      if (o) this.textEl.textContent = objectiveInputText(o.text, opts.shiftLabel);
+    }
     // one "what to do" line: while the quest tracker leads with a main quest, the story's own line
     // (and its compass mark) steps back, unless it tells the way through time (Q)
     const caughtFallback = o?.id === 'k1.rock.caught' && this.hud.questLead?.story !== o;

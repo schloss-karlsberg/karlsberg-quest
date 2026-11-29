@@ -35,7 +35,7 @@ addStrings('de', {
   'touch.balm': 'Balsam',
   'touch.interact': 'Interagieren (halten: Lauschen)',
   'touch.interact.short': 'Aktion',
-  'touch.shift': 'Zeitsprung (halten: ins Heute zur Quelle)',
+  'touch.shift': 'Epoche wechseln (halten: zur Quelle im Heute)',
   'touch.fly': 'Geisterblick',
   'touch.land': 'Landen',
   'touch.survey': 'Erkunden',

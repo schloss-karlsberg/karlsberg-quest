@@ -8,6 +8,7 @@ import { itemDef } from '../src/rpg/items';
 import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
 import quests, { createQuestSlice } from '../src/systems/quests';
 import { RewardNotice } from '../src/systems/quests/hud';
+import { h } from '../src/ui/dom';
 
 // Only the DOM nodes are stubbed. Quest, reward queue, events and saves use the real code.
 vi.mock('../src/ui/dom', async (importOriginal) => ({
@@ -65,7 +66,7 @@ function setup(stranded = false) {
     audio: { ctx: null },
     content: { speakers: new Map() },
     ui: {
-      hud: { stack() {}, dock() {}, noticeDock: {} },
+      hud: { stack() {}, dock() {}, noticeDock: {}, questBannerDock: h('div') },
       layer: () => ({ classList: { add() {}, remove() {} }, style: {} }),
     },
   } as unknown as GameContext);

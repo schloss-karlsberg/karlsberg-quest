@@ -553,8 +553,8 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     screen.rotation.y = Math.atan2(dx, dz);
     screen.visible = true;
     scene.add(screen);
-    const seen = k.photo!.seen();
-    const r = k.photo!.shoot();
+    const r = k.photo!.shoot(true);
+    const seen = Object.fromEntries(r!.details.map(({ id, seen }) => [id, seen]));
     const tip = document.querySelector('[data-testid="photo-card-tip"]')?.textContent ?? null;
     scene.remove(screen);
     return { seen, shot: r && { good: r.good, stars: r.stars, verdict: r.verdict }, tip, has: k.photo!.has('reh.ricke') };
@@ -562,8 +562,8 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(hidden.shot, JSON.stringify(hidden)).toEqual({ good: [], stars: 1, verdict: 'verdeckt' });
   expect(hidden.tip).toBe('Etwas steht davor. Such dir eine freie Sicht.');
   expect(hidden.has).toBe(false);
-  for (const id of ['reh.ricke', 'reh.kitz']) expect(hidden.seen[id]?.share ?? 0, `${id} behind the screen`).toBeLessThan(0.35);
-  const res = await page.evaluate(() => window.kq!.photo!.shoot());
+  for (const id of ['reh.ricke', 'reh.kitz']) expect(hidden.seen[id], `${id} behind the screen`).toBeLessThan(0.35);
+  const res = await page.evaluate(() => window.kq!.photo!.shoot(true));
   expect(res, JSON.stringify(res)).toMatchObject({ good: ['reh.ricke', 'reh.kitz'], stars: 2 });
   // … and in the open most of both animals is in the picture
   for (const d of res!.details.filter((x) => x.id.startsWith('reh.'))) expect(d.seen, `${d.id} in the open`).toBeGreaterThan(0.5);

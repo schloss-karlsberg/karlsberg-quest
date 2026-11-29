@@ -150,6 +150,7 @@ export interface Deer {
   stepDir: { x: number; z: number };
   stepped: boolean;
   motion: AnimalMotion;
+  readonly gaze: { x: number; z: number; h: number };
   /** Vigilance (not saved): seconds of head up left; seconds to the next glance (NaN: the player not in range yet); glances so far. */
   glance: number;
   nextGlance: number;
@@ -218,6 +219,7 @@ export function createDeer(op: AnimalSpawnOp, at?: { x: number; z: number; yaw?:
     stepDir: { x: 0, z: 0 },
     stepped: false,
     motion: { tx: x, tz: z, speed: 0, yaw, clip: 'graze', gaze: null },
+    gaze: { x, z, h: 0 },
     glance: 0,
     nextGlance: NaN,
     glances: 0,
@@ -521,9 +523,12 @@ function turnToWatch(d: Pick<Deer, 'x' | 'z' | 'yaw'>, tx: number, tz: number): 
 }
 
 /** What an alert deer looks at: the spot of a recent noise, else the player's head. */
-function gazeOf(d: Pick<Deer, 'heard'>, p: DeerPlayer): { x: number; z: number; h: number } {
-  if (d.heard) return { x: d.heard.x, z: d.heard.z, h: 0.2 };
-  return { x: p.x, z: p.z, h: STANCES[p.stance].eye };
+function gazeOf(d: Deer, p: DeerPlayer, heard = d.heard): Deer['gaze'] {
+  const gaze = d.gaze;
+  gaze.x = heard?.x ?? p.x;
+  gaze.z = heard?.z ?? p.z;
+  gaze.h = heard ? 0.2 : STANCES[p.stance].eye;
+  return gaze;
 }
 
 function updateMotion(d: Deer, p: DeerPlayer): void {
@@ -557,7 +562,7 @@ function updateMotion(d: Deer, p: DeerPlayer): void {
       break;
     case 'settled':
       m.clip = d.t < DEER.TELL_S ? 'alert' : 'idle';
-      if (d.t < DEER.TELL_S) m.gaze = gazeOf({ heard: null }, p);
+      if (d.t < DEER.TELL_S) m.gaze = gazeOf(d, p, null);
       break;
     case 'leave':
       if (d.away) {
@@ -637,31 +642,45 @@ export function leaderId(d: Pick<Deer, 'follow'>): string {
   return typeof d.follow === 'string' && d.follow.startsWith('animal:') ? d.follow.slice(7) : '';
 }
 
-/** Step all deer: self-led first, then followers whose leader has been stepped (chains allowed). */
+/** Scratch for a herd that is stepped repeatedly. Events still belong to the caller. */
+export class DeerHerdStep {
+  private readonly byId = new Map<string, Deer>();
+  private readonly done = new Set<string>();
+  private readonly pending: Deer[] = [];
+
+  step(herd: readonly Deer[], dt: number, input: DeerInput, out: AnimalEvent[]): void {
+    const { byId, done, pending } = this;
+    byId.clear();
+    done.clear();
+    pending.length = 0;
+    for (const d of herd) byId.set(d.id, d);
+    for (const d of herd) {
+      const lid = leaderId(d);
+      if (!lid || !byId.has(lid) || lid === d.id) {
+        stepDeer(d, dt, input, out);
+        done.add(d.id);
+      } else pending.push(d);
+    }
+    while (pending.length) {
+      let remaining = 0;
+      for (const f of pending) {
+        const lead = byId.get(leaderId(f))!;
+        if (done.has(lead.id)) {
+          stepFollower(f, lead, dt, input, out);
+          done.add(f.id);
+        } else pending[remaining++] = f;
+      }
+      if (remaining === pending.length) break;
+      pending.length = remaining;
+    }
+    for (const d of pending) stepDeer(d, dt, input, out); // cycles: lead themselves
+  }
+}
+
+/** Step a herd once. The runtime keeps its own reusable stepper. */
 export function stepDeerHerd(herd: readonly Deer[], dt: number, input: DeerInput): AnimalEvent[] {
   const out: AnimalEvent[] = [];
-  const byId = new Map(herd.map((d) => [d.id, d]));
-  const done = new Set<string>();
-  const pending: Deer[] = [];
-  for (const d of herd) {
-    const lid = leaderId(d);
-    if (!lid || !byId.has(lid) || lid === d.id) {
-      stepDeer(d, dt, input, out);
-      done.add(d.id);
-    } else pending.push(d);
-  }
-  let guard = pending.length + 1;
-  while (pending.length && guard-- > 0) {
-    for (let i = 0; i < pending.length; i++) {
-      const f = pending[i]!;
-      const lead = byId.get(leaderId(f))!;
-      if (!done.has(lead.id)) continue;
-      stepFollower(f, lead, dt, input, out);
-      done.add(f.id);
-      pending.splice(i--, 1);
-    }
-  }
-  for (const d of pending) stepDeer(d, dt, input, out); // cycles: lead themselves
+  new DeerHerdStep().step(herd, dt, input, out);
   return out;
 }
 
