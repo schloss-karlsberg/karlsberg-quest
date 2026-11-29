@@ -660,6 +660,7 @@ class Hunt {
         via: o.via ?? [], from: o.from, headStart: o.headStart, goalRadius: o.goalRadius,
       };
       s.switchMode({ ...changes, target: changes.target ?? null, from: changes.from ?? null, oneKey: this.oneKey() }, makeMode);
+      if (this.karlslustChase(s)) this.ctx.ui.hud.busy('hunt', true, 3);
       if (saved) Object.assign(saved.opts, changes);
       this.escapedT = -1;
       this.clearFinalePrompt();
@@ -737,6 +738,7 @@ class Hunt {
     this.clearFinalePrompt();
     // remembered for a reload (JSON only)
     this.slice().pack = { era: ctx.era.current, opts: JSON.parse(JSON.stringify({ ...o, x, z, radius, intensity, hounds, pikeur })) as HuntStartOptions };
+    if (this.karlslustChase(this.sim)) ctx.ui.hud.busy('hunt', true, 3);
     ctx.events.emit('hunt:start', { x, z, radius, hounds, pikeur });
     return this.sim;
   }
@@ -1069,9 +1071,14 @@ class Hunt {
     this.ctx.events.emit('hunt:read', { kind: r.kind, age: Math.round(r.age), count: r.count, heading: r.heading });
   }
 
+  private karlslustChase(sim: PackSim): boolean {
+    // Keep the clue page out of the scripted sprint, even during the head start.
+    return this.ctx.era.current === '1789' && sim.ctl instanceof ParforceMode && sim.ctl.phase !== 'escaped';
+  }
+
   private emitAlert(sim: PackSim): void {
     // a chase on: level / skill cards and tips wait (HUD calm)
-    this.ctx.ui.hud.busy('hunt', sim.alert >= 0.5, 3);
+    this.ctx.ui.hud.busy('hunt', this.karlslustChase(sim) || sim.alert >= 0.5, 3);
     const now = this.ctx.loop.time;
     const L = this.lastAlert;
     // the kennel pack (behind bars, then bursting out into the night) is never "on you": it does

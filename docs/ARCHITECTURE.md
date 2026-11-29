@@ -1007,7 +1007,8 @@ Round-4 (polish: set dressing) integration rules:
   fairness checked by simulated runs in `tests/hunt-ext.test.ts`; `headStart`, `heel` (gap they
   settle at, default 9 m), `burst` (rubber band beyond the heel, default 1) and `keepPace` (at the
   heel they match a runner's pace and falter when you stop; Ch. 1's first chase, checked in
-  `tests/hunt-k1.test.ts`) tune it; `flankers` (the last n hounds run wide and ahead to cut off
+  `tests/hunt-k1.test.ts`) tune it. The Karlslust sprint holds queued clue pages from the head
+  start until the chase ends. `flankers` (the last n hounds run wide and ahead to cut off
   the route, never catch), `lunges` (a hound crouches — eyes flare, growl, caption — then leaps
   where you will be; dodging [Leertaste] in the leap makes it miss, a hit is a bite: a shove, a
   jolt, 1.4 s of grace; `maxBites` (3, gentle 5) bites = caught; sim events `lunge`/`bite`, contract

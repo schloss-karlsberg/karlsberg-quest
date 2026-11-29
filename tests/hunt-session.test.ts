@@ -79,6 +79,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('holds cards from the start of the Karlslust chase, even before the pack is alert', () => {
+  const { ctx, era, pack, step } = setup();
+  era.set('1789');
+  pack.configure({
+    active: true, mode: 'parforce', from: { x: 0, z: 150 }, target: { x: 0, z: -150 }, headStart: 6,
+  });
+  expect(pack.state()!.alert).toBeLessThan(0.5);
+  expect(ctx.ui.hud.busy).toHaveBeenLastCalledWith('hunt', true, 3);
+  step(1 / 60);
+  expect(ctx.ui.hud.busy).toHaveBeenLastCalledWith('hunt', true, 3);
+
+  era.set('today');
+  step(1 / 60);
+  expect(ctx.ui.hud.busy).toHaveBeenLastCalledWith('hunt', false, 3);
+});
+
 describe('the lantern during exploration', () => {
   it.each(['t18', 'k1_0', 'k1_0b', 'k1_0c'])('keeps the lantern, touch control and oil gauge off during the daylight approach (%s)', (beat) => {
     const { ctx, element, events, era, state, step, lamp } = setup();
