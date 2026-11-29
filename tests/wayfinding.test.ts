@@ -102,6 +102,20 @@ describe('hint text', () => {
   });
 });
 
+it('names touch controls in stalled quest help, including authored action tips', () => {
+  const h = { target: null, player: { x: 0, z: 0 }, touch: true };
+  expect(hintFor(obj({ type: 'kill' }), { ...h, otherEra: 'today' })).toContain('„Epoche“ halten');
+  expect(hintFor(obj({ type: 'kill' }), { ...h, needsBann: true })).toBe('Erst „Bannlicht“ antippen, dann mit „Hieb“ zuschlagen.');
+  expect(hintFor(obj({ type: 'collect' }), h)).toContain('„Aktion“ antippen');
+  expect(hintFor(obj({ type: 'talk' }), h)).toContain('„Aktion“ antippen');
+  expect(hintFor(obj({ type: 'examine' }), { ...h, scan: 2 })).toContain('Unter „Erkunden“');
+  expect(hintFor(obj({ type: 'event', event: 'era:change' }), h)).toContain('„Epoche“');
+  expect(hintFor(obj({ type: 'calm' }), h)).toContain('„Ausweichen“ antippen');
+  expect(hintFor(obj({ type: 'photo' }), h)).toContain('„Fotomodus“ öffnen');
+  expect(hintFor({ ...obj({ type: 'collect' }), hint_de: 'Hinter die Leine, dort E.' }, h))
+    .toBe('Hinter die Leine, dort „Aktion“ antippen.');
+});
+
 describe('StallWatch', () => {
   it('fires after the limit without progress, then later again', () => {
     const w = new StallWatch(60);

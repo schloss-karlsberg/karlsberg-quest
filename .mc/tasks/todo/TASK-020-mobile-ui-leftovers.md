@@ -174,7 +174,8 @@ and skill-unlock states, and fix anything that fails.
   and without simulated notch insets. The gameplay/dialogue and photo states
   have clear measured hit targets at least 44 px across. The dialogue footer
   wraps and the action pill fits the three-line German label. The standalone
-  hosted touch test repeats these measurements.
+  hosted touch test repeats these measurements. Stalled quest help uses the
+  on-screen controls and adapts when the input mode changes.
 - The existing portrait and tablet checks for credits and skill unlocks remain
   open.
 

@@ -18,6 +18,7 @@ import './quests.css';
 import type { GameContext } from '../../core/context';
 import { defineSystem } from '../../core/systems';
 import { t } from '../../i18n';
+import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { addPausePage, openPausePage, pausePageHandle, refreshPausePage } from '../../ui/pause-pages';
 import { itemDef, ITEMS } from '../../rpg/items';
 import type { GiverMark, ItemDef, QuestCard, QuestDef, QuestLine, QuestSlice, QuestTopic } from '../../rpg/types';
@@ -136,7 +137,7 @@ class QuestRuntime {
   private leadDoor: { x: number; z: number } | null = null;
   private readonly stall = new StallWatch(STALL_SECONDS);
   private hintKey = '';
-  private hint: { quest: string; obj: string; text: string } | null = null;
+  private hint: { quest: string; obj: string; text: string; touch: boolean } | null = null;
   private leadDist = '';
   /** What the tracker's lead line was last rendered from (quest / objective / label). */
   private leadKey = '';
@@ -878,11 +879,17 @@ class QuestRuntime {
         this.dirty = true;
       }
     }
-    if (!this.stall.tick(held ? 0 : dt, key, d) || !lead) return;
-    const text = q && o ? hintFor(o, this.hintContext(q, o, lead.target)) : storyHint(lead.label, lead.target, { x: p.x, z: p.z });
-    this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text };
+    const due = this.stall.tick(held ? 0 : dt, key, d);
+    const touch = ctx.input.touchMode;
+    if (!lead || (!due && (!this.hint || this.hint.touch === touch))) return;
+    const text = q && o
+      ? hintFor(o, this.hintContext(q, o, lead.target))
+      : storyHint(objectiveInputText(lead.label, actionLabel(ctx.input, 'shift', 0, 'KeyQ')), lead.target, p);
+    this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text, touch };
     this.dirty = true;
-    ctx.ui.toast(`${t('quest.hint')} ${text}`, 7000);
+    if (!due) return;
+    ctx.ui.toast(`${t('quest.hint')} ${text}`, 7000, () =>
+      this.hintKey === key && this.hint ? `${t('quest.hint')} ${this.hint.text}` : null);
     ctx.events.emit('quest:hint', { id: q?.id ?? '', objective: o?.id ?? '', text });
   }
 
@@ -896,6 +903,7 @@ class QuestRuntime {
     return {
       target,
       otherEra,
+      touch: ctx.input.touchMode,
       player: { x: p.x, z: p.z },
       scan: clue?.requires?.scanMode,
       npcName: o.npc ? (ctx.content.speakers.get(o.npc)?.name_de ?? t('common.unknownPerson')) : undefined,

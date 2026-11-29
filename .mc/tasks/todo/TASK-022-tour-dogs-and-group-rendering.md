@@ -149,7 +149,10 @@ the era shift; fix only what looks wrong.
 
 - Short landscape HUD states were measured in Chromium at 844 × 390, 667 × 375
   and 640 × 360, including simulated notch insets and reduced motion.
-- A physical phone still needs a visual check of the crowd at 5–20 m and the
-  group and dogs leaving through the Bussole departure and era shift.
+- A 667 × 375 Niedrig game preview showed the full group at about 10 m and a
+  clear deer approach. During the Bussole beat the guide advanced 7.6 m in four
+  game seconds, with 15 people and two dogs in the departure systems. The
+  preview reached 1789 with no visible tour animals. A physical phone check
+  is still open.
 
 - Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

@@ -628,5 +628,7 @@ without 47 px side insets and a 21 px bottom inset. It measured 18 visible
 dialogue/gameplay controls and five photo controls at each size. The smallest
 target was 44 px, with no button intersections or unsafe edges. The photo card
 cleared the zoom bar by at least 12 px, and the raised radio cleared the court
-meter by 13 px. The touch spec repeats these checks in hosted Chromium. The
-physical phone check of the tour crowd and Bussole departure remains open.
+meter by 13 px. The touch spec repeats these checks in hosted Chromium. At
+667 × 375 on Niedrig, the live desktop-browser preview also checked the tour
+crowd at about 10 m, the glade approach, the flight caption and the Bussole
+departure through the era switch. A physical device check remains open.

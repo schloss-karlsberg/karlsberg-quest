@@ -5,7 +5,7 @@ import { de } from '../src/i18n/de';
 import { deContent } from '../src/i18n/de.content';
 import { t, tInput } from '../src/i18n';
 import '../src/systems/court/strings';
-import { objectiveInputText } from '../src/systems/story/objectives';
+import { objectiveInputText } from '../src/ui/actionLabel';
 import { TRAVEL_DE } from '../src/systems/travel/strings';
 
 /**

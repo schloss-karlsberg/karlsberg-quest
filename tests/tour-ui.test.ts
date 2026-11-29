@@ -94,7 +94,7 @@ describe('tour compass', () => {
     vi.stubGlobal('window', { kq: hooks, innerWidth: 1280, innerHeight: 720 });
     const ctx = {
       state, events, params: new URLSearchParams(), scene: new Scene(), camera: new PerspectiveCamera(),
-      era: { current: 'today' }, player: { position: { x: 890, z: -830 } },
+      input: { touchMode: false }, era: { current: 'today' }, player: { position: { x: 890, z: -830 } },
       world: { heightAt: () => 0, collider: { enabled: false } },
       settings: { state: { reducedMotion: false } },
       ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },
@@ -120,6 +120,43 @@ describe('tour compass', () => {
     }
   });
 
+  it('updates an existing story hint and its queued toast when touch takes over', () => {
+    const hud = new Hud();
+    const state = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const start = { text: 'Q halten: zurück ins Heute', x: 900, z: -850 };
+    const story = Object.assign(createStorySlice(), { active: true, chapter: 'tour', beat: 't13', objective: start });
+    state.mutable.systems.story = story;
+    const hooks: { quests?: NonNullable<typeof window.kq>['quests'] } = {};
+    vi.stubGlobal('window', { kq: hooks, innerWidth: 1280, innerHeight: 720 });
+    const input = { touchMode: false };
+    const toast = vi.fn<(...args: Parameters<GameContext['ui']['toast']>) => void>();
+    const ctx = {
+      state, events, params: new URLSearchParams(), scene: new Scene(), camera: new PerspectiveCamera(),
+      input, era: { current: 'today' }, player: { position: { x: 890, z: -830 } },
+      world: { heightAt: () => 0, collider: { enabled: false } },
+      settings: { state: { reducedMotion: false } },
+      ui: { hud, toast, layer: () => new ElementStub(), modals: { count: 0 } },
+    } as unknown as GameContext;
+    quests.init(ctx);
+    try {
+      quests.frame(0.2);
+      expect(hooks.quests?.stall(61)).toContain('Q halten');
+      const show = toast.mock.calls[0]?.[2];
+      input.touchMode = true;
+      quests.frame(0.2);
+      expect(hooks.quests?.hint()).toContain('Epoche halten');
+      expect(show?.()).toContain('Epoche halten');
+      expect(toast).toHaveBeenCalledOnce();
+      story.objective = { text: 'Zum Weiher', x: 960, z: -850 };
+      events.emit('objective:set', { ...story.objective, id: 'tour' });
+      quests.frame(0.2);
+      expect(show?.()).toBeNull();
+    } finally {
+      quests.dispose();
+    }
+  });
+
   it('updates the quest waymark and objective distance as Walk moves the tour group', () => {
     const hud = new Hud();
     const state = new GameStateStore(createInitialState());
@@ -129,7 +166,7 @@ describe('tour compass', () => {
     const player = { position: { x: 524, z: -770 } };
     vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720 });
     const ctx = {
-      state, events, player, tourCrowd: {}, params: new URLSearchParams('nofind'),
+      state, events, player, input: { touchMode: false }, tourCrowd: {}, params: new URLSearchParams('nofind'),
       scene: new Scene(), camera: new PerspectiveCamera(), era: { current: 'today' },
       people: { spawn: () => ({ root: new Group(), face() {}, setSpeed() {}, setVisible() {}, dispose() {} }) },
       world: { heightAt: () => 0, collider: { enabled: false }, nature: { props: { addClearing() {} } } },
@@ -211,7 +248,7 @@ describe('tour compass', () => {
     vi.stubGlobal('window', { kq: {}, innerWidth: 1280, innerHeight: 720 });
     const ctx = {
       state, events, params: new URLSearchParams(), scene: new Scene(), camera: new PerspectiveCamera(),
-      era: { current: 'today' }, player: { position: { x: 727.4, z: -751.5 } },
+      input: { touchMode: false }, era: { current: 'today' }, player: { position: { x: 727.4, z: -751.5 } },
       world: { heightAt: () => 0, collider: { enabled: false } },
       settings: { state: { reducedMotion: false } },
       ui: { hud, layer: () => new ElementStub(), modals: { count: 0 } },

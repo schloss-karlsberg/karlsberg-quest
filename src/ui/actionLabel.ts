@@ -21,3 +21,8 @@ export function actionLabel(input: ActionLabelInput, action: Action, slot = 0, f
   const code = input.bindings?.[action]?.[slot] ?? fallback;
   return code ? keyLabel(code) : '';
 }
+
+/** Authored objectives use the default era key. The display uses the current binding or control. */
+export function objectiveInputText(text: string, shiftLabel: string): string {
+  return text.replace(/\bQ\b/g, () => shiftLabel);
+}

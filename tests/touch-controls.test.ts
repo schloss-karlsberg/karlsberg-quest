@@ -101,11 +101,11 @@ describe('touch prompt cues', () => {
   it('announces regrouping for the group offer and restores the default name afterward', () => {
     const { button, events } = rig();
     const label = () => button('shift').attributes.get('aria-label');
-    expect(label()).toBe('Zeitsprung (halten: zurück ins Heute)');
+    expect(label()).toBe('Epoche wechseln (halten: zurück ins Heute)');
     events.emit('group:find', { group: 'fuehrung', prompt: true });
     expect(label()).toBe('Halten: zur Gruppe');
     events.emit('group:find', { group: 'fuehrung', prompt: false });
-    expect(label()).toBe('Zeitsprung (halten: zurück ins Heute)');
+    expect(label()).toBe('Epoche wechseln (halten: zurück ins Heute)');
   });
 });
 

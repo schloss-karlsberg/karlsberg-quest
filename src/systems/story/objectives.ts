@@ -4,6 +4,7 @@
  * the target and glows warm when you face it.
  */
 import { h, svg } from '../../ui/dom';
+import { objectiveInputText } from '../../ui/actionLabel';
 import type { Hud } from '../../ui/hud';
 import { waymarkDistance } from '../../ui/waymark';
 import type { AnimalSave } from '../animals/types';
@@ -38,11 +39,6 @@ export function angleDiff(a: number, b: number): number {
 export function dialogueGoal(story: string | null, quest: string | null): string | null {
   const line = (story ?? '').trim() || (quest ?? '').replace(/\s+/g, ' ').trim();
   return line ? `◆ ${line}` : null;
-}
-
-/** Authored objectives use the default era key. The display uses the current binding or control. */
-export function objectiveInputText(text: string, shiftLabel: string): string {
-  return text.replace(/\bQ\b/g, () => shiftLabel);
 }
 
 const BUSSOLE = `<svg viewBox="0 0 100 100" class="kqs-bussole-svg" aria-hidden="true">
