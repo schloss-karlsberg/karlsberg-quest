@@ -55,3 +55,4 @@ updated: 2026-11-29
   Vitest timeout now allows for runner speed while the in-game step and stall limits stay in force.
 - CI iteration 1 also found that the campaign helper still expected all three frost hounds at
   once. It now verifies two opening hounds, a stronger final hound, and credit for all three.
+- The court spec now counts the spoken warning and tests a second sprint after the old cooldown.
