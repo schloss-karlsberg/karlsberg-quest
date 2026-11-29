@@ -238,7 +238,7 @@ test.describe('world', () => {
     const way = await page.evaluate(() => {
       const k = window.kq!;
       k.teleport(1246, -1141, 40, 0);
-      k.ctx.events.emit('objective:set', { text: 'Hanne', x: 1287, z: -1228, id: 'test.way' });
+      k.ctx.ui.hud.questLead = { target: { x: 1287, z: -1228 }, label: 'Hanne', tracker: false, shift: false };
       k.step(80);
       return k.travel!.way();
     });
@@ -246,7 +246,11 @@ test.describe('world', () => {
     expect(way.bearing).not.toBeNull();
     expect(Math.abs(((way.bearing! - 25 + 540) % 360) - 180)).toBeGreaterThan(60);
     await look(page, '1789', 1236, -1124, 1243.5, -1139.2, 0, 20);
-    await page.evaluate(() => window.kq!.travel!.trail(true));
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.ui.hud.questLead = { target: { x: 1287, z: -1228 }, label: 'Hanne', tracker: false, shift: false };
+      k.travel!.trail(true);
+    });
     await page.evaluate(() => window.kq!.step(4));
     await shot(page, 'ehrenhof-weg');
     expect(errors).toEqual([]);

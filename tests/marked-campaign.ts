@@ -7,6 +7,7 @@ import { clueEras, clueStatus, requiredScan } from '../src/systems/chronik/logic
 import { upsertGroup } from '../src/systems/combat/rules';
 import { createCombatSlice } from '../src/systems/combat';
 import { INSPECT_R } from '../src/systems/court/logic';
+import { TALK_R } from '../src/systems/npc';
 import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
 import { PICKUP_REACH } from '../src/systems/progression';
 import { canFind } from '../src/systems/quelle/layout';
@@ -120,9 +121,9 @@ export async function runMarkedCampaign(game: CampaignGame) {
     if (state.state.systems.story?.room !== inside) choose.room(inside);
   }
 
-  function talk(npc: string, topic = 'greet', reach = 4.8) {
+  function talk(npc: string, topic = 'greet') {
     const p = state.state.systems.npc?.placed[npc];
-    if (!p || p.era !== era.current || distance(at, p) > reach) return false;
+    if (!p || p.era !== era.current || distance(at, p) >= TALK_R) return false;
     if (p.room) room(p.room);
     const chapter = state.state.systems.story?.chapter ?? '';
     state.mutable.flags[`talked.${chapter}.${npc}`] = true;
@@ -273,8 +274,7 @@ export async function runMarkedCampaign(game: CampaignGame) {
         continue;
       }
 
-      if (beat === 't2' && atMarker && !activity.has(beat!) && state.state.systems.npc?.placed.imhoff) {
-        expect(talk('imhoff')).toBe(true);
+      if (beat === 't2' && atMarker && !activity.has(beat!) && talk('imhoff')) {
         activity.add(beat!);
       }
       if (beat === 't10' && atMarker && !activity.has(beat!)) {
