@@ -188,11 +188,18 @@ describe('actionable quest markers', () => {
             const lead = kq.quests?.lead();
             const world = hud.waymark.set.mock.lastCall?.[0];
             const compass = kq.quests?.markers().find((m) => m.id === 'kqq:obj');
+            const trackerTarget = (tracker.mock.contexts.at(-1) as Tracker).el.dataset;
             if (lead?.x == null || lead.z == null) {
               expect(world, context).toBeNull();
               expect(compass, context).toBeUndefined();
+              expect(trackerTarget.tx, context).toBeUndefined();
+              expect(trackerTarget.tz, context).toBeUndefined();
               continue;
             }
+            expect(trackerTarget, context).toMatchObject({
+              tx: String(Math.round(lead.x * 10) / 10),
+              tz: String(Math.round(lead.z * 10) / 10),
+            });
             expect(world, context).toMatchObject({ x: lead.x, z: lead.z });
             expect(compass?.bearing, context).toBe(Math.round(bearingTo(position.x, position.z, lead.x, lead.z)));
             const row = tracker.mock.lastCall?.[0].flatMap((entry) => entry.objectives).find((entry) => entry.lead);
