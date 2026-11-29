@@ -285,8 +285,9 @@ These are not negotiable; pull requests that break them cannot be merged.
   and credit the file with your name and the exact GitHub `blob/main/art/<track>/…` URL in this
   repository. Use a canonical path with no empty, `.` or `..` segments, query or fragment.
   The URL must point to a Git-tracked regular file that resolves inside `art/`. See
-  [docs/ART-DIRECTION.md §8](docs/ART-DIRECTION.md#8-assets) („Own models“) and
-  [`art/weapons/README.md`](art/weapons/README.md).
+  [docs/ART-DIRECTION.md §8](docs/ART-DIRECTION.md#8-assets) („Own models“),
+  [`art/weapons/README.md`](art/weapons/README.md) and
+  [`art/treasures/README.md`](art/treasures/README.md).
 - AI-generated assets are allowed when the generating tool's licence permits public redistribution of
   the output. Credit each file in `LICENSES.json` with the tool, model and version, date and licence;
   our own generated files are released as CC0. No likeness of a real living person without that
