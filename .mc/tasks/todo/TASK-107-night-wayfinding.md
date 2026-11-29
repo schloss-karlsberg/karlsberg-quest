@@ -47,3 +47,8 @@ updated: 2026-11-29
   and walk both palace detours on touch and keyboard at natural game speed.
 - Local gates passed with 255 test files, 3,080 passing tests and 17 existing TODOs.
   Content validation reported 28 warnings and zero errors. Production build passed.
+- CI iteration 1: Soll's extended prompt took E at the Schlözer shelf in the Registratur and
+  at the Pachtbrief in the Baumagazin. Extended talk reach now applies to Liese and the
+  Hofgärtner. The NPC encounter tests cover both of Soll's document interactions.
+- Review PR #167. The HUD regression checks that the compass, world marker, beam and stall hint
+  agree on the active detour and advance to the final destination as it clears.

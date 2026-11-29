@@ -90,6 +90,22 @@ describe('campaign NPC encounters', () => {
     expect(state.state.flags['npc.near']).toBe('liese');
   });
 
+  it.each(['B03.1.eg-registratur', undefined])('leaves E free at Soll’s document and permits close conversation (room: %s)', (room) => {
+    const { ctx, events, prompt, state } = encounter();
+    Object.assign(ctx.input, { wasPressed: () => false });
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 4.3, y: 10, z: 0, room });
+    events.emit('npc:topics', { npc: 'soll', topics: [{ quest: 'q.k1.registratur', kind: 'progress', label: 'Der Kanzlist zählt', main: true, lines: [] }] });
+    if (room) state.mutable.flags['interior.room'] = room;
+    npc.update(1 / 60);
+    expect(prompt).not.toHaveBeenCalled();
+    expect(state.state.flags['npc.near']).toBeUndefined();
+
+    ctx.player.position.x = 2;
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('E', expect.any(String), 'npc');
+    expect(state.state.flags['npc.near']).toBe('soll');
+  });
+
   it('a thrown chestnut bounces off a placed person, where it stands now (TASK-095)', () => {
     const kq: { npc?: { list(): { npc: string; x: number; z: number }[] } } = {};
     const { events, state } = encounter({ kq });

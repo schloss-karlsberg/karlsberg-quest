@@ -629,8 +629,10 @@ class NpcRuntime {
       // `npc.hush` = id: this ghost does not take E (the Festsaal: the handle in Hanne's hand is the choice)
       const d = dy > 2.4 || ctx.state.state.flags['npc.hush'] === id ? Infinity : Math.hypot(p.x - body.x, p.z - body.z);
       // nothing to say (the guide at the later tour stops, TASK-076): no prompt, E stays free
-      const questNpc = id === 'liese' || !!this.questTopics.get(id)?.some((topic) => topic.main);
-      const extended = questNpc && d < QUEST_TALK_R && (!ctx.world.collider?.enabled || lineFree(
+      // The opening's two conversations have open approaches. Elsewhere the short range
+      // leaves E free for nearby documents, including Soll's shelf and the Pachtbrief.
+      const openingNpc = id === 'liese' || id === 'hofgaertner';
+      const extended = openingNpc && d >= TALK_R && d < QUEST_TALK_R && (!ctx.world.collider?.enabled || lineFree(
         p.x, p.z, body.x, body.z, (x, z) => ctx.world.collider.resolve(x, z, 0.1, p.y).hit, 0.25,
       ));
       if (d < bestD && (d < TALK_R || extended) && this.canTalk(id, f.p.chapter ?? '')) {

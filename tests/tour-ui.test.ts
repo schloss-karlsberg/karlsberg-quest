@@ -15,6 +15,7 @@ import { Hud } from '../src/ui/hud';
 import { TitleScreen, titleHooks } from '../src/ui/title';
 import { TouchControls, type TouchDeps } from '../src/ui/touch';
 import { Waymark } from '../src/ui/waymark';
+import { FootprintCollider } from '../src/world/collision';
 
 class ElementStub {
   className = '';
@@ -115,6 +116,46 @@ describe('tour compass', () => {
       expect(hud.waymark.target).toMatchObject({ x: quelle.x, z: quelle.z });
       const bearing = hooks.quests?.markers().find(({ id }) => id === 'kqq:obj')?.bearing;
       expect(bearing).toBeCloseTo(89, 0);
+    } finally {
+      quests.dispose();
+    }
+  });
+
+  it('moves the compass, world marker, beam and stall hint to the same clear leg', () => {
+    const hud = new Hud();
+    const state = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const goal = { id: 'k1.registratur', text: 'Zur Registratur', x: 6, z: 0 };
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_2', objective: goal };
+    const player = { position: { x: -6, y: 0, z: 0 } };
+    const collider = new FootprintCollider([[[-1, -3], [1, -3], [1, 3], [-1, 3]]]);
+    const hooks: { quests?: NonNullable<typeof window.kq>['quests'] } = {};
+    vi.stubGlobal('window', { kq: hooks, innerWidth: 1280, innerHeight: 720 });
+    const heightAt = () => 0;
+    const ctx = {
+      state, events, player, params: new URLSearchParams(), scene: new Scene(), camera: new PerspectiveCamera(),
+      era: { current: '1789' },
+      world: { heightAt, heightfield: { heightAt }, collider, water: { depthInside: () => -Infinity } },
+      settings: { state: { reducedMotion: false } },
+      ui: { hud, layer: () => new ElementStub(), modals: { count: 0 }, toast: vi.fn() },
+    } as unknown as GameContext;
+    quests.init(ctx);
+    try {
+      quests.frame(0.1);
+      const mark = hud.waymark.target!;
+      expect(Math.abs(mark.z)).toBeGreaterThan(3);
+      expect(hooks.quests?.lead()).toMatchObject({ x: mark.x, z: mark.z });
+      expect(hud.questLead?.target).toMatchObject({ x: mark.x, z: mark.z });
+      expect(hooks.quests?.markers()).toContainEqual(expect.objectContaining({ id: 'kqq:obj', bearing: expect.any(Number) }));
+      expect(hooks.quests?.markers().find(({ id }) => id === 'kqq:obj')?.bearing).not.toBe(90);
+      expect(hooks.quests?.beacons()).toContainEqual(expect.objectContaining({ id: 'kqq:lead', lead: true }));
+      expect(hooks.quests?.stall(61)).toContain('zum nächsten Wegpunkt');
+      for (let i = 0; i < 4 && player.position.x !== goal.x; i++) {
+        const next = hud.waymark.target!;
+        Object.assign(player.position, { x: next.x, z: next.z });
+        quests.frame(0.1);
+      }
+      expect(hud.waymark.target).toMatchObject({ x: goal.x, z: goal.z });
     } finally {
       quests.dispose();
     }
