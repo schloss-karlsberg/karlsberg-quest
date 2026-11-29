@@ -328,6 +328,25 @@ describe('the frost patrol on Continue', () => {
     expect(game.state.state.systems.story?.objective?.id).toBe('k2.orangerie');
     expect(packs).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'pack', active: true }));
   });
+
+  it('omits the Parkzaun direction when an early Orangerie clue has moved the return anchor', async () => {
+    const initial = frostSave();
+    initial.inventory.clues.push('clue.k2.orangerie');
+    const game = await boot(initial, { reducedMotion: true });
+    const radio = vi.fn();
+    game.events.on('dialogue:say', radio);
+    game.events.emit('game:start', { resumed: true });
+    game.player.teleport(1500, -542);
+    game.tick();
+    expect(game.state.state.flags['k2.anker_b']).toBe(true);
+
+    game.events.emit('player:caught', { by: 'pack' });
+    for (let i = 0; i < 240; i++) game.tick();
+    expect(game.era.current).toBe('today');
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.heim', x: 1222, z: -1118 });
+    expect(radio).toHaveBeenCalledWith(expect.objectContaining({ text: 'Die Hunde haben Sie gestellt. Folgen Sie der Nadel zurück in die Nacht.' }));
+    expect(radio).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'laub.k2.patrouille-gestellt' }));
+  });
 });
 
 it('keeps the live Parforce leg on Continue and when doubling back past the terrace', async () => {

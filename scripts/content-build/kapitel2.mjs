@@ -286,7 +286,7 @@ const dialogue = [
   // Laub, Wegweisung (erfunden, für den Spielfluss; gesprochen von der Story-Datei, beat-Trigger sind tot)
   say('laub.k2.weg', 'laub', 'So. Die suchen etwas, das leuchtet. Sehen Sie den hellen Fächer vor jedem Hund? Da hinein nicht. Unten durch, bis zur Hecke.', beat('2.2-weg'), { once: true }),
   say('laub.k2.aufstehen', 'laub', 'Jetzt. Stehen Sie auf, die sind abgezogen. Sie müssen nicht bis Zweibrücken kriechen.', beat('2.2-sicher'), { once: true, priority: 10 }),
-  say('laub.k2.lauf', 'laub', 'Gut, dann laufen Sie. Aber richtig. Bis zur Mauer der Orangerie, da kommen sie nicht hinauf.', beat('2.2-lauf'), { once: true }),
+  say('laub.k2.lauf', 'laub', 'Gut, dann laufen Sie. Aber richtig.', beat('2.2-lauf'), { once: true }),
   say('laub.k2.patrouille-gestellt', 'laub', 'Die Hunde haben Sie gestellt. Folgen Sie der Nadel zum Parkzaun. Dort geht es zurück in die Nacht.', beat('2.2-gestellt'), { once: false }),
   say('laub.k2.gitter', 'laub', 'Zu. Nachts ist das Gitter immer zu, deshalb ist er ja über den Zaun. In den Hof kommt man durch die Flügel. Der Südflügel hat eine Durchfahrt, von der Terrasse aus.', beat('2.5-gitter'), { once: true }),
   say('laub.k2.vestibuel', 'laub', 'Durchs Vestibül, dann durch die Zimmer, bis eine Tür nur angelehnt ist. Leise. Heute Nacht ist hier jeder wach.', beat('2.6'), { once: true }),

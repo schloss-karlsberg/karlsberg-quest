@@ -1770,10 +1770,12 @@ class StoryRuntime {
     const lines = this.wakeLines;
     this.wakeLines = [];
     for (const l of lines) ctx.events.emit('dialogue:say', l);
-    const frostLine = frostCatch && ctx.content.dialogue.get(FROST_CATCH_LINE);
-    if (frostLine) ctx.events.emit('dialogue:say', {
-      speaker: frostLine.speaker, id: frostLine.id, text: frostLine.text_de, priority: 'now',
-    });
+    if (frostCatch) {
+      const line = atAnchor ? undefined : ctx.content.dialogue.get(FROST_CATCH_LINE);
+      ctx.events.emit('dialogue:say', {
+        speaker: 'laub', id: line?.id, text: line?.text_de ?? t('story.caught.frostReturn'), priority: 'now',
+      });
+    }
   }
 
   /**

@@ -1633,7 +1633,7 @@
     {
       "id": "laub.k2.lauf",
       "speaker": "laub",
-      "text_de": "Gut, dann laufen Sie. Aber richtig. Bis zur Mauer der Orangerie, da kommen sie nicht hinauf.",
+      "text_de": "Gut, dann laufen Sie. Aber richtig.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k2",
