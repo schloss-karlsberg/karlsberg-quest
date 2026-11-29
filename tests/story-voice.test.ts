@@ -64,7 +64,7 @@ async function setupStoryVoice() {
   audio.unlock();
   const layer = createElement();
   const era: { current: Era } = { current: 'today' };
-  const pause = { paused: false };
+  const pause = { paused: false, reasons: new Set<string>() };
   const settings = { state: { reducedMotion: false, subtitles: false } };
   const input = { wasPressed: () => false, isDown: () => false, touchMode: false };
   const content = new ContentDB([]);
@@ -260,5 +260,27 @@ it('clears a waking curtain on load without letting its old timer hide the next 
   expect(player.frozen).toBe(true);
 });
 
-it.todo('Choose whether a recorded era-specific warning already on screen should finish speaking after a shift or cut with its expired subtitle.');
+it('drops a queued recorded warning after leaving its era', async () => {
+  const { hooks, events, era, take, content, step } = await setupStoryVoice();
+  const text = 'Das Öl wird knapp.';
+  content.dialogue.set(recording.id, {
+    id: recording.id, speaker: 'laub', text_de: text, trigger: { event: 'lantern:oil' },
+  });
+  era.current = '1789';
+  hooks.say('imhoff', 'Wartet bitte hier.', 'test.blocking');
+  hooks.say('laub', text, recording.id);
+  expect(hooks.state()).toMatchObject({ dialogue: { id: 'test.blocking' }, pendingLines: 1 });
+
+  const shift = { from: '1789', to: 'today' } as const;
+  events.emit('shift:begin', shift);
+  era.current = shift.to;
+  events.emit('era:change', shift);
+  events.emit('shift:done', shift);
+  step(0.25);
+  expect(hooks.state().pendingLines).toBe(0);
+  expect(hooks.shown()).not.toContain(recording.id);
+  expect(take.mock.calls.map(([id]) => id)).not.toContain(recording.id);
+});
+
+it.todo('Choose whether an era-bound warning that already started should finish its recording after a shift.');
 it.todo('Choose the murmur cadence for reduced motion, where fallback subtitles render all at once.');

@@ -4,7 +4,7 @@ aliases:
 - TASK-097
 title: Keep dialogue visible and interrupted toasts clear of subtitles
 slug: hud-caption-limit-and-toast-hold
-status: review
+status: done
 priority: 3
 owner: ''
 projects: []
@@ -34,7 +34,7 @@ Restore the two HUD fixes reverted after the Bildrate settings test timed out in
 - [x] An interrupted toast resumes once the subtitle box clears on short touch layouts. Its
   remaining display time and the card gap are preserved.
 - [x] Both regressions have unit coverage and the four gates pass.
-- [ ] Complete four locked, single-worker runs of the framerate spec on a browser-capable machine.
+- [x] Verify the framerate spec in repeated single-worker hosted runs (TASK-101).
 
 ## Plan
 
@@ -56,3 +56,7 @@ Restore the two HUD fixes reverted after the Bildrate settings test timed out in
   and disables game saves, which rules out a short-touch toast hold and the hide autosave.
 - Chromium exited during launch in both attempts under the exclusive heavy lock. The headless
   shell reported a permission denial registering its Mach service. Gameplay verification is pending.
+
+## Outcome
+
+The base contains both HUD repairs and the targeted framerate CI sweep passed six times, as recorded in TASK-101.

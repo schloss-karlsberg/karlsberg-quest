@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
+import { expectChapterCard, watchChapterCards } from './helpers/cards';
 import { trackErrors } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
 import { expectHandover } from './helpers/tour';
@@ -266,6 +267,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     console.log(`[tour] boot: kq has ${have}; errors ${JSON.stringify(errors)}`);
     throw e;
   }
+  await watchChapterCards(page);
   await page.evaluate(() => {
     const w = window as unknown as { tourRec: { n: string; p: unknown; t: number }[] };
     w.tourRec = [];
@@ -307,7 +309,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   const s0 = await page.evaluate(() => window.kq!.story!.state());
   expect(s0.chapter).toBe('tour');
   expect(s0.beat).toBe('t1');
-  await expect(page.getByTestId('story-card')).toContainText('Kapitel 1 · heute, ein Novembernachmittag');
+  await expectChapterCard(page, 'Kapitel 1 · heute, ein Novembernachmittag');
   // the animals system is the real one (main's animals system, kq.animals.ready), with the dogs at Jost's heels
   expect(await page.evaluate(() => window.kq!.animals?.ready)).toBe(true);
   await page.evaluate(() => window.kq!.step(120));
@@ -938,9 +940,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(s1.beat).toBe('k1_0');
   expect(s1.era).toBe('1789');
   expect(s1.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
-  const chapterCard = page.getByTestId('story-card');
-  await expect(chapterCard).toContainText('Kapitel 2 · Sommer 1789');
-  await expect(chapterCard).toHaveClass(/\bkqs-show\b/);
+  await expectChapterCard(page, 'Kapitel 2 · Sommer 1789');
   await expect(page.getByTestId('quest-banner')).toBeHidden();
   expect(await page.evaluate(() => window.kq!.quests!.state().quests['q.k1.kleider']?.state ?? 'hidden')).toBe('hidden');
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt), 'no second touch').toBe(false);

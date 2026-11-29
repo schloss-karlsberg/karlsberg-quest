@@ -79,13 +79,37 @@ export async function shiftAt(page: Page, x: number, z: number, yaw: number): Pr
       const k = window.kq!;
       k.teleport(x, z, yaw, 0);
       k.step(4);
-      k.press('KeyQ', 1);
-      k.fx!.shiftAt(3.6);
-      k.fx!.freeze(false);
-      k.step(8);
     },
     [x, z, yaw] as const,
   );
+  await putAwayPages(page);
+  const result = await page.evaluate(() => {
+    const k = window.kq!;
+    const { cards, modals } = k.ctx.ui;
+    const from = k.ctx.era.current;
+    const started = () => k.fx!.state().shift.active || k.ctx.era.current !== from;
+    // A held clue page can come up as the anchor's presentation settles. Put it away
+    // and send a fresh press only while the transition is still waiting to start.
+    for (let attempt = 0; attempt < 3 && !started() && !k.story!.choice(); attempt++) {
+      modals.closeAll();
+      k.press('KeyQ', 1);
+      for (let i = 0; i < 30 && !started() && modals.count === 0; i++) k.step(1);
+    }
+    const requested = started();
+    if (requested) {
+      k.fx!.shiftAt(3.6);
+      k.fx!.freeze(false);
+      k.step(8);
+    }
+    const { position } = k.ctx.player;
+    const flags = k.state().flags;
+    return {
+      requested, from, era: k.ctx.era.current, position: [position.x, position.z],
+      anchor: [flags['shift.target'], flags['shift.x'], flags['shift.z']], input: k.ctx.input.enabled,
+      pause: [...k.ctx.pause.reasons], pendingPages: cards.pending, holds: cards.holdReasons(),
+    };
+  });
+  expect(result.requested, `Q at the anchor: ${JSON.stringify(result)}`).toBe(true);
 }
 
 /** Hold Q in the past (return home). */

@@ -4,7 +4,7 @@ aliases:
 - TASK-101
 title: Framerate settings e2e runs into its time limit around the reload on CI
 slug: framerate-settings-test-slow-reload
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -47,4 +47,8 @@ Players are not affected: a normal browser holds the paused frame, and a GPU dra
 
 - [x] The test boots with `idle`, so Pause and bullet time hold their frame as for a player.
 - [x] The reload and the boot wait are bounded and fail with their own message.
-- [ ] Six framerate-only CI runs pass with no retry.
+- [x] Six framerate-only CI runs pass in their first workflow attempts with no failed-test artifacts.
+
+## Outcome
+
+The idle-render fix passed six targeted hosted runs (46151523350, 46151525772, 46151528405, 46151530800, 46151533131, 46151535177). The settings case now also uses the hosted viewport and separate reload and readiness waits.

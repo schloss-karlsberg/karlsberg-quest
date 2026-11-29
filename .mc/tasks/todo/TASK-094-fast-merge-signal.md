@@ -23,6 +23,11 @@ updated: 2026-11-28
 
 # Fast merge signal: gates on every PR, e2e selected by changed paths
 
+## Current work
+
+- Calibrate the spec minutes and reassess shard balance using a complete hosted run. Record its wall time and per-spec measurements.
+- Use the full runs to validate path selection and investigate the release workflow’s action-required status separately.
+
 ## Goal
 
 A typical pull request gets its merge signal in minutes. Today every pull request, including one

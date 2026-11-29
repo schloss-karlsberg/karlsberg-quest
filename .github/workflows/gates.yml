@@ -30,6 +30,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - name: Install the WebP encoder for the asset packer regression
+        run: sudo apt-get update && sudo apt-get install -y webp
       - run: pnpm test
       - run: pnpm validate
       - run: pnpm build

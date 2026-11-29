@@ -23,6 +23,11 @@ updated: 2026-11-28
 
 # Fix night playtest rendering and HUD
 
+## Current work
+
+- Check the original shadow-visibility loss on real hardware and reproduce the radio line near the court meter in normal play.
+- Play the deer scene live with the train-4 fix. See the progress log for the other package findings.
+
 ## Goal
 
 Address the selected findings from the 2026-11-28 night playtest on the train-4 base.

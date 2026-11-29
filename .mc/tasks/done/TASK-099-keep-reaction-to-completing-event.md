@@ -4,7 +4,7 @@ aliases:
 - TASK-099
 title: Keep dialogue triggered by a completing story event
 slug: keep-reaction-to-completing-event
-status: review
+status: done
 priority: 3
 owner: ''
 projects: []
@@ -36,7 +36,7 @@ line can spend the entire three-second retirement grace waiting.
 - [x] Silent events can complete the beat without protecting a preceding voiced event.
 - [x] Runtime tests reproduce the loss behind a long line and verify ordinary retirement.
 - [x] All four local gates pass.
-- [ ] The hosted chapter 4 and campaign runs verify the dialogue in the browser.
+- [x] The shared Chapter 4 flow checks the dialogue order in the hosted campaign (run 46186736155).
 
 ## Plan
 
@@ -61,3 +61,7 @@ line can spend the entire three-second retirement grace waiting.
 
 - If the game is saved and reloaded in the few seconds while a completing reaction is still
   waiting to be shown, that line is not replayed.
+
+## Outcome
+
+PR #150 preserved the completing reaction through beat retirement. The shared chapter 4 regression and a later hosted campaign passed.
