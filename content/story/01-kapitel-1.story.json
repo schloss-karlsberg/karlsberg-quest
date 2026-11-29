@@ -355,6 +355,40 @@
       ]
     },
     {
+      "id": "settle.k1.ankunft.wechsel",
+      "when": {
+        "all": [
+          {
+            "flag": "court.admitted"
+          },
+          {
+            "quest": {
+              "id": "q.k1.ankunft",
+              "state": "active"
+            }
+          },
+          {
+            "not": {
+              "quest": {
+                "id": "q.k1.ankunft",
+                "objective": "wechsel"
+              }
+            }
+          }
+        ]
+      },
+      "do": [
+        {
+          "do": "quest",
+          "op": "progress",
+          "id": "q.k1.ankunft",
+          "objective": "wechsel",
+          "n": 1,
+          "onResume": true
+        }
+      ]
+    },
+    {
       "id": "settle.k1.ankunft.wache",
       "when": {
         "all": [
@@ -363,6 +397,15 @@
               "id": "q.k1.ankunft",
               "state": "active"
             }
+          },
+          {
+            "quest": {
+              "id": "q.k1.ankunft",
+              "objective": "wechsel"
+            }
+          },
+          {
+            "flag": "court.admitted"
           },
           {
             "have": {
@@ -399,6 +442,15 @@
               "id": "q.k1.ankunft",
               "state": "active"
             }
+          },
+          {
+            "quest": {
+              "id": "q.k1.ankunft",
+              "objective": "wache"
+            }
+          },
+          {
+            "flag": "court.admitted"
           },
           {
             "have": {
@@ -1839,9 +1891,9 @@
             {
               "do": "objective",
               "id": "k1.musterung",
-              "text": "Am Gitter den Brief vorzeigen. Bei der Musterung stillstehen, nicht zielen oder schlagen.",
-              "x": 1191,
-              "z": -1113
+              "text": "Vor dem Ehrenhofgitter den Brief vorzeigen. Bei der Musterung stillstehen, nicht zielen oder schlagen.",
+              "x": 1191.5,
+              "z": -1112.5
             }
           ]
         },

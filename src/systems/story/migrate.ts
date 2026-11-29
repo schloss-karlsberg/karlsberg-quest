@@ -103,9 +103,25 @@ function migrateChapter3Quests(story: StorySlice, state: GameState): void {
 
 /** Repair quest progress and interrupted transfers implied by the saved story position. */
 export function migrateStoryQuests(story: StorySlice, state: GameState): void {
+  migrateCourtArrival(story, state);
   migrateChapter3Quests(story, state);
   migrateTourTransfer(story, state);
   migrateChapter4Dawn(story, state);
+}
+
+/** Remove arrival progress an older build could grant from inside the courtyard before inspection. */
+function migrateCourtArrival(story: StorySlice, state: GameState): void {
+  if (story.chapter !== 'k1' || story.beat !== 'k1_0c' || state.flags['court.admitted'] === true) return;
+  const id = 'q.k1.ankunft';
+  const quests = state.systems.quests;
+  const progress = quests?.replay?.quests[id] ?? quests?.quests[id];
+  if (progress?.state === 'done') return; // A paid quest must not pay again.
+  if (progress?.state === 'ready') progress.state = 'active';
+  for (const step of ['wechsel', 'wache', 'fluegel']) {
+    if (progress?.counts) delete progress.counts[step];
+    delete state.flags[`quest.${id}.${step}`];
+  }
+  state.inventory.clues = state.inventory.clues.filter((clue) => clue !== 'clue.k1.wache' && clue !== 'clue.k1.fluegel');
 }
 
 /** An older mid-transfer save can already have the player on the far side of the cut. */

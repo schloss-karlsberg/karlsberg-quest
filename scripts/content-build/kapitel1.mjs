@@ -63,11 +63,12 @@ const clues = [
   at(clue('clue.k1.wache', {
     title: 'Erinnerung: Die Wache am Gitter', kind: 'echo', at: [1199, -1115], r: 12, era: E, anchor: 'KB-B39', chapter: ch, fiction: true,
     text: 'Die Wache am Ehrenhofgitter, automatisch beim Betreten.', nouns: ['n.herzog'],
+    req: { flags: ['court.admitted'] },
   }), 1203, -1115, 8, { auto: true }),
   clue('clue.k1.fluegel', {
     title: 'Blick auf die Flügel', kind: 'dialogue', at: [1222, -1116], r: 20, era: E, anchor: 'TF-01', chapter: ch, fiction: false,
     text: 'Vom Ehrenhof nach Osten: rechts der Südflügel der Herzogin, links der Nordflügel des Herzogs, dazwischen der Hof.',
-    nouns: ['n.herzogin'],
+    nouns: ['n.herzogin'], req: { flags: ['court.admitted'], clues: ['clue.k1.wache'] },
   }),
   at(clue('clue.k1.rechenbrett', {
     title: 'Das Rechenbrett', kind: 'object', room: REG, r: 6, era: E, chapter: ch, fiction: true,
@@ -469,12 +470,11 @@ const k1Quests = {
       turnin_lines: [ln('laub', 'Merken Sie sich die Wache. Die schreibt Sie auf, wenn Sie rennen.')],
       history: [ln('laub', 'Nur der Herzog durfte zum Schloss hinauffahren. Alle anderen gingen zu Fuß, und Singen war verboten. Ein Zeitgenosse fand die ganze Gegend „wie betäubt“.', { fact: 'cx.11', src: [src('RLS', 'P')] })],
       objectives: [
-        // the chapter opens in 1789 at the Karlsbergquelle, where the tour's touch brought the player
-        // (story k1_0 → k1_0b → k1_1): walk up. The old `quelle` objective (a second touch) is gone;
-        // `wechsel` keeps its id (saves and tests count it)
-        { id: 'wechsel', type: 'reach', text_de: 'Zu Fuß zum Ehrenhofgitter, westlich um die Schlossmauern', where: place(1200, -1116, 14) },
-        { id: 'wache', type: 'examine', clue: 'clue.k1.wache', text_de: 'Am Gitter: der Wache zuhören' },
-        { id: 'fluegel', type: 'examine', clue: 'clue.k1.fluegel', text_de: 'Die beiden Flügel ansehen' },
+        // Keep wechsel's saved id, but credit it only when the guard passes the inspection.
+        { id: 'wechsel', type: 'event', event: 'court:admitted', text_de: 'Zu Fuß zum Ehrenhofgitter, westlich um die Schlossmauern', where: place(1191.5, -1112.5, 0.6),
+          hint_de: 'Geh vor das Ehrenhofgitter zur Markierung. Halte dort die Steuerung für „Lauschen“ gedrückt, um den Brief vorzuzeigen.' },
+        { id: 'wache', type: 'echo', clue: 'clue.k1.wache', text_de: 'Am Gitter: der Wache zuhören', after: ['wechsel'] },
+        { id: 'fluegel', type: 'examine', clue: 'clue.k1.fluegel', text_de: 'Die beiden Flügel ansehen', after: ['wache'] },
       ],
       rewards: { xp: 60 },
     },

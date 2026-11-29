@@ -63,7 +63,7 @@ import {
 } from './logic';
 import './strings';
 import { DISTRACT, type Distract, type DistractPhase, type Noise, abort, createDistract, distractYaw, distracted, hearNoise, hears, stepDistract, strike } from './distract';
-import { type CourtZone, EHRENHOF_OUTSIDE, ZONES, watcherZone, zoneAt, zoneById } from './zones';
+import { type CourtZone, EHRENHOF_COURTYARD, EHRENHOF_OUTSIDE, ZONES, watcherZone, zoneAt, zoneById } from './zones';
 
 export interface CourtSlice {
   /** Watcher sets switched on by the story (cue court:on {set}). */
@@ -437,12 +437,20 @@ class CourtRuntime {
   // ---- fast travel --------------------------------------------------------------------------
 
   private travelRule(id: string): void {
-    const ctx = this.ctx;
-    if (id !== 'ehrenhof' || ctx.era.current !== '1789' || this.admitted) return;
+    if (id !== 'ehrenhof' || this.ctx.era.current !== '1789' || this.admitted) return;
     // Admission follows the post assignment. The camera can still be at the travel origin.
     if (!this.active({ drawnOnly: false }).length) return;
+    this.sendToForecourt('court.travel.outside');
+  }
+
+  private sendToForecourt(line: 'court.travel.outside' | 'court.entry.outside'): void {
+    const ctx = this.ctx;
     ctx.player.teleport(EHRENHOF_OUTSIDE.x, EHRENHOF_OUTSIDE.z, -(EHRENHOF_OUTSIDE.yaw * Math.PI) / 180);
-    ctx.ui.toast(t('court.travel.outside'), 4200);
+    this.resetAll();
+    this.nearInspector = null;
+    this.hush(null);
+    this.setPrompt(false);
+    ctx.ui.toast(t(line), 4200);
   }
 
   // ---- sight --------------------------------------------------------------------------------
@@ -526,10 +534,19 @@ class CourtRuntime {
       this.stepEject(dt);
       return;
     }
-    const watchers = this.active();
     const p = ctx.player.position;
     const era = ctx.era.current;
     const flags = ctx.state.state.flags;
+    // The service passages stay walkable. Enforce admission at their courtyard end, even
+    // while the watcher's body streams in or when Continue places the player past a boundary.
+    const story = ctx.state.state.systems.story;
+    if (era === '1789' && !this.admitted && story?.active && story.chapter === 'k1' &&
+        (story.beat === 'k1_0' || story.beat === 'k1_0b' || story.beat === 'k1_0c') &&
+        pointInRing(p.x, p.z, EHRENHOF_COURTYARD)) {
+      this.sendToForecourt('court.entry.outside');
+      return;
+    }
+    const watchers = this.active();
     const zone = zoneAt(p.x, p.z, era, String(flags['interior.room'] ?? ''), String(flags['interior.building'] ?? ''));
     const admitted = this.admitted;
     const ringed = this.ring !== null;

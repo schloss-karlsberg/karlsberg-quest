@@ -1077,6 +1077,12 @@ spring → Bleiche → lawn → gate ≈ 430 m, about 4–5 min with the talks; 
 e2e `chapter-k1-disguise.spec.ts` (helper `playDisguise`, used by `playK1` and the long walk in
 `openAtSpring`), unit `tests/k1-disguise.test.ts`, `tests/story.test.ts`.
 
+The arrival quest completes its gate step on admission. Its marker is inside the exterior
+inspection range, west of the closed gitter. During the 1789 prelude, approaching the courtyard
+through a service passage or loading a save inside sends the visitor to the forecourt. The gate
+echo needs admission and precedes Laub's wings clue. Continue repairs progress that older builds
+awarded before the inspection.
+
 **Die Enge** (`k1_14b`, Kaskade in 1789): three Streuner are followed by four reinforcements.
 On resume, if the first group is cleared and the second is missing, the story schedules the
 reinforcements using the saved kill counts. When the player resumes at the present-day wake point,

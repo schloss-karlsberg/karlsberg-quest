@@ -87,6 +87,10 @@ describe('k1 disguise: places', () => {
     const w = clue('clue.k1.wache');
     // the gitter line at the gate is at x ≈ 1192.4
     expect(w.where.x - w.where.radius).toBeGreaterThan(1192.5);
+    expect(w.requires?.flags).toContain('court.admitted');
+    expect(clue('clue.k1.fluegel').requires).toMatchObject({
+      flags: ['court.admitted'], clues: ['clue.k1.wache'],
+    });
   });
 
   it('no spectral enemy spawns in a court zone before the k1 watchers stop (k1_2: registratur and earlier)', () => {
@@ -102,7 +106,7 @@ describe('k1 disguise: lines and codex', () => {
     const goal = inspection.on?.find((r) => r.id === 'k1_0c.damals')?.do.find((a) => a.do === 'objective');
     expect(goal).toMatchObject({
       id: 'k1.musterung',
-      text: 'Am Gitter den Brief vorzeigen. Bei der Musterung stillstehen, nicht zielen oder schlagen.',
+      text: 'Vor dem Ehrenhofgitter den Brief vorzeigen. Bei der Musterung stillstehen, nicht zielen oder schlagen.',
     });
   });
 

@@ -20,6 +20,8 @@ import { EventBus } from '../src/core/events';
 import type { Input } from '../src/player/input';
 import { Player } from '../src/player/player';
 import { HOME } from '../src/systems/story/hub/home';
+import { INSPECT_R } from '../src/systems/court/logic';
+import { EHRENHOF_COURTYARD } from '../src/systems/court/zones';
 import { turninOf } from '../src/systems/quests/logic';
 import type { QuestDef } from '../src/rpg/types';
 import interiors from '../src/systems/interiors';
@@ -28,7 +30,7 @@ import { objectiveTarget, type WayDeps, type WayPoint } from '../src/systems/que
 import { SetBuilder } from '../src/systems/scenery/builder';
 import { passageCollision, passageFloor } from '../src/systems/scenery/passage';
 import { GATE_CENTER, SETS } from '../src/systems/scenery/sets';
-import { FootprintCollider } from '../src/world/collision';
+import { FootprintCollider, pointInRing } from '../src/world/collision';
 import { OPEN_GROUND, OPEN_SOLIDS, RUIN_KEEP } from '../src/world/palace';
 import { interiorGame } from './interiors-runtime-fixture';
 import { loadWorldData } from './world-data';
@@ -215,11 +217,17 @@ describe('quest route updates', () => {
 describe('campaign markers on the shipped collision data', () => {
   it('walks from the Hofgärtner’s table to the inspection point around the west end', () => {
     const w = grounds('1789', false);
-    const from = { x: 1226, z: -1003 };
-    const to = { x: 1191, z: -1113 };
+    const from = clues.get('clue.k1.brief')!.where;
+    const arrival = k1.quests.find((q) => q.id === 'q.k1.ankunft')! as QuestDef;
+    const to = objectiveTarget(arrival, arrival.objectives[0]!, {
+      era: '1789', player: from, clue: () => null, npc: () => null, pickups: () => [],
+    })!;
+    const inspector = placements(k1Story).find((p) => p.npc === 'gardist-tor')!;
     expect(visibleLeg(from, to, questGroundBlocked(w))).toBe(false);
-    const { legs } = expectWalk(w, from, to);
+    const { legs, end } = expectWalk(w, from, to);
     expect(legs.some((p) => p.x < 1199 && p.z < -1060), JSON.stringify(legs)).toBe(true);
+    expect([...legs, end].every((p) => !pointInRing(p.x, p.z, EHRENHOF_COURTYARD)), JSON.stringify(legs)).toBe(true);
+    expect(Math.hypot(end.x - inspector.x!, end.z - inspector.z!)).toBeLessThanOrEqual(INSPECT_R);
   });
 
   it('walks into the Pfeilersaal from the garden without stalling on the stoop grade', () => {

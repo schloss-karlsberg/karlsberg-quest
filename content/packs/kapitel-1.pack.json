@@ -288,6 +288,11 @@
           "n.herzog"
         ]
       },
+      "requires": {
+        "flags": [
+          "court.admitted"
+        ]
+      },
       "fiction": true,
       "chapter": "k1",
       "auto": true
@@ -307,6 +312,14 @@
       "reveals": {
         "nouns": [
           "n.herzogin"
+        ]
+      },
+      "requires": {
+        "flags": [
+          "court.admitted"
+        ],
+        "clues": [
+          "clue.k1.wache"
         ]
       },
       "fiction": false,

@@ -56,3 +56,16 @@ updated: 2026-11-29
 - CI iteration 1 also found that the campaign helper still expected all three frost hounds at
   once. It now verifies two opening hounds, a stronger final hound, and credit for all three.
 - The court spec now counts the spoken warning and tests a second sprint after the old cooldown.
+
+## Ehrenhof gate regression (package G)
+
+The arrival quest targeted a point inside the fence. The west-approach test used a separate
+exterior coordinate, so it missed the route through the service approach and the premature echo.
+
+- [x] Use the real quest marker outside the west gate, within the inspector's prompt range.
+- [x] Turn unadmitted visitors back to the forecourt from the courtyard.
+- [x] Require a passed inspection before the gate echo and repair premature progress on Continue.
+- [ ] Audit interaction and trigger ranges along the rest of the campaign.
+
+The marker follower verifies the exterior approach. Court and story tests cover the turnback,
+arrival order and old-save recovery. The disguise browser spec covers entry through the east side.

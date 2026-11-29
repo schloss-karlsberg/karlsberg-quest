@@ -132,8 +132,10 @@ fail state) stands.
   through her favour.
 - Once asked, Liese sends the player to the Mahnbriefe and their Foliant escort. The tracker
   follows the fight, then Liese herself for the handover. The Hofgärtner recognises the coat at the
-  next conversation. The gold marker leads around the west of the walls to the Ehrenhofgitter,
-  then through the North Wing's carriage passage to the Registratur.
+  next conversation. The gold marker leads around the west of the walls to the letter inspection
+  prompt outside the Ehrenhofgitter. A guard turns unadmitted visitors back to the forecourt if
+  they reach the courtyard by a service approach. After the inspection and the gate echo the route
+  continues through the North Wing's carriage passage to the Registratur.
 - At the Bleiche, Liese can catch a visitor once her body is available. She then turns toward them,
   with an eye overhead and retreat instructions
   in the tracker until the visitor leaves the green. On touch, overhead glyphs move to the nearest

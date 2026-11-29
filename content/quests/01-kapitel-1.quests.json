@@ -151,26 +151,34 @@
       "objectives": [
         {
           "id": "wechsel",
-          "type": "reach",
+          "type": "event",
+          "event": "court:admitted",
           "text_de": "Zu Fuß zum Ehrenhofgitter, westlich um die Schlossmauern",
           "where": {
-            "x": 1200,
-            "z": -1116,
-            "r": 14,
+            "x": 1191.5,
+            "z": -1112.5,
+            "r": 0.6,
             "era": "1789"
-          }
+          },
+          "hint_de": "Geh vor das Ehrenhofgitter zur Markierung. Halte dort die Steuerung für „Lauschen“ gedrückt, um den Brief vorzuzeigen."
         },
         {
           "id": "wache",
-          "type": "examine",
+          "type": "echo",
           "clue": "clue.k1.wache",
-          "text_de": "Am Gitter: der Wache zuhören"
+          "text_de": "Am Gitter: der Wache zuhören",
+          "after": [
+            "wechsel"
+          ]
         },
         {
           "id": "fluegel",
           "type": "examine",
           "clue": "clue.k1.fluegel",
-          "text_de": "Die beiden Flügel ansehen"
+          "text_de": "Die beiden Flügel ansehen",
+          "after": [
+            "wache"
+          ]
         }
       ],
       "rewards": {
