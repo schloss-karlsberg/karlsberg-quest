@@ -29,13 +29,16 @@ import { EnvLight } from './render/standard';
 import { bindViewport } from './render/viewport';
 import { SYSTEM_LOADERS } from './systems';
 import { actionLabel } from './ui/actionLabel';
+import { bindShiftNotices } from './ui/cards';
 import type { BootLoader, LoadingRequest } from './ui/loader';
 import { openLicences, openPause, setAssetLicences } from './ui/menus';
 import { blockPromptsDuringScenes } from './ui/promptBlocks';
 import { openNews } from './ui/news';
 import { createPlayDismissal } from './ui/playDismissal';
+import { bindTalentPointNotice } from './ui/talentNotice';
 import { TitleScreen } from './ui/title';
 import { TouchControls } from './ui/touch';
+import { fitTouchEyes } from './ui/touch-eye';
 import { SKILL_IDS, skillsForLevel } from './systems/combat/rules';
 import { CameraTakeover, OverrideSlot } from './systems/cinematic/takeover';
 import { endingTitleActions } from './systems/story/title/actions';
@@ -367,13 +370,14 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     era.set(s.era);
     player.readState(s.player);
   };
-  if (!params.has('fresh') && save.has()) save.load();
-  restore();
   // Loads from the title or during play put the world where the loaded state is.
   events.on('save:loaded', () => {
     ui.cards.clearToasts();
     restore();
   });
+  bindShiftNotices(events, ui.cards);
+  bindTalentPointNotice(events, ui.cards, state, input);
+  if (params.has('fresh') || !save.has() || !save.load()) restore();
   // URL overrides (debug / e2e / sharing a spot)
   function applyStartOverrides(): void {
     const qEra = params.get('era');
@@ -445,6 +449,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       camera.rotation.x = -0.02 + Math.sin(titleTime * 0.05) * 0.02;
     }
     systems.frame(frameDt, ctx);
+    if (input.touchMode) fitTouchEyes(ui.root);
     // the character (after the systems: combat's pose of this frame, cut-scene cameras known);
     // a cinematic's takeover keeps it in the picture (showAvatar), the debug camera hides it
     avatar.frame({ dt: pause.paused && !reasons.has('title') ? 0 : frameDt, time: loop.time, camera, hidden: cameraOverride.fn !== null && !takeover.showsAvatar(cameraOverride.fn), reducedMotion: settings.state.reducedMotion, reducedFlash: settings.state.reducedFlash === true });

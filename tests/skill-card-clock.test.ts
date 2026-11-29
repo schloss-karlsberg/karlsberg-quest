@@ -71,9 +71,9 @@ it.each([true, false])('counts visible skill-card time only in fixed updates (ma
 
 it('preserves the level-card reading time and touch dismissal fade while stepped', () => {
   vi.stubGlobal('requestAnimationFrame', vi.fn());
-  const cards = new LevelCards({ append: vi.fn() } as unknown as HTMLElement);
+  const cards = new LevelCards({ append: vi.fn() } as unknown as HTMLElement, () => 1);
   cards.onStamp = vi.fn();
-  cards.push(2, 1);
+  cards.push(2);
   cards.frame(0, true, false);
   cards.frame(6, true, true);
   expect(cards.onStamp).not.toHaveBeenCalled();
@@ -84,7 +84,7 @@ it('preserves the level-card reading time and touch dismissal fade while stepped
   cards.frame(0.02, true, false);
   expect(cards.showing).toBeNull();
 
-  cards.push(3, 2);
+  cards.push(3);
   cards.frame(0, true, false);
   cards.dismiss();
   cards.frame(0.59, true, false);
@@ -92,4 +92,17 @@ it('preserves the level-card reading time and touch dismissal fade while stepped
   cards.frame(0.02, true, false);
   expect(cards.showing).toBeNull();
   expect(cards.onStamp).toHaveBeenCalledTimes(1);
+});
+
+it('shows the current unspent talent points after a level card was held', () => {
+  vi.stubGlobal('requestAnimationFrame', vi.fn());
+  let points = 2;
+  const cards = new LevelCards({ append: vi.fn() } as unknown as HTMLElement, () => points);
+  cards.push(3);
+  cards.frame(12, true, true);
+  expect(cards.showing).toBeNull();
+
+  points = 1;
+  cards.frame(0, true, false);
+  expect(cards.showing?.points).toBe(1);
 });

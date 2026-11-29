@@ -209,6 +209,42 @@ describe('the outdoor sprint boost', () => {
     expect(hud.showToast).toHaveBeenCalledTimes(visible ? 0 : 1);
   });
 
+  it.each(['liese', 'court'] as const)('suppresses the queued sprint tip during the %s warning and its aftermath', (warning) => {
+    const { cards, events, state, keys, step, ui } = setupTravel();
+    const hud = { inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+    const director = new CardDirector(hud, ui.modals);
+    cards.discardToast.mockImplementation((text) => director.discardToast(text));
+    vi.mocked(ui.toast).mockImplementation((...args) => director.enqueueToast(...args));
+    keys.add('forward');
+    keys.add('sprint');
+    for (let i = 0; i < 180; i++) step();
+    expect(ui.toast).toHaveBeenCalledWith(TRAVEL_DE.sprint, 4200, expect.any(Function));
+
+    if (warning === 'liese') {
+      const objective = { id: 'k1.rock.caught', text: 'Liese hat dich gesehen' };
+      state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b', objective };
+      events.emit('objective:set', objective);
+    } else events.emit('court:alert', { active: true });
+    vi.mocked(ui.toast).mockClear();
+    director.tick(0.1);
+    for (let i = 0; i < 360; i++) step();
+    director.tick(1);
+    expect(ui.toast).not.toHaveBeenCalled();
+    expect(hud.showToast).not.toHaveBeenCalled();
+
+    if (warning === 'liese') {
+      state.mutable.systems.story!.objective = null;
+      // A second catch followed by an immediate retreat must still suppress the queued tip.
+      events.emit('objective:set', { id: 'k1.rock.caught', text: 'Liese hat dich gesehen' });
+    } else events.emit('court:alert', { active: false });
+    for (let i = 0; i < 180; i++) step();
+    director.tick(1);
+    expect(hud.showToast).not.toHaveBeenCalled();
+    for (let i = 0; i < 90; i++) step();
+    director.tick(1);
+    expect(hud.showToast).toHaveBeenCalledOnce();
+  });
+
   it('loses the boost on releasing sprint even after a minute on the trail', () => {
     const { keys, player, step } = setupTravel();
     keys.add('forward');

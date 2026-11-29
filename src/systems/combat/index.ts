@@ -300,7 +300,7 @@ class Combat {
     if (this.pendingAbilityT < ABILITY_TOAST_AFTER) return;
     this.pendingAbility = null;
     const r = this.abilityRow(id);
-    this.ctx.ui.toast(t('combat.skill.unlock', { name: r.name, key: r.key, desc: r.desc }), 6500);
+    this.ctx.ui.toast(t('combat.skill.unlock', { name: r.name, key: r.key, desc: r.desc }), 6500, undefined, 'award');
   }
 
   private emit<K extends keyof import('../../core/events').GameEvents>(name: K, payload: import('../../core/events').GameEvents[K]): void {

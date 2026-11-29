@@ -165,7 +165,7 @@ test.describe('photo mode', () => {
     expect(errors).toEqual([]);
   });
 
-  test('N raises, reverses and pockets the phone, and the pose follows F5 (TASK-005, TASK-103)', async ({ page }) => {
+  test('N raises, reverses and pockets the phone, and the pose follows F5 (TASK-005, TASK-104)', async ({ page }) => {
     const errors = trackErrors(page);
     // frame time only through kq.step: one 1/60 s frame per tick, so the move is the same on any machine
     await bootManual(page);
@@ -190,12 +190,20 @@ test.describe('photo mode', () => {
     expect(await look(page)).toMatchObject({ phase: 'open', glide: 1, lens: true, visible: false });
     await expect(page.getByTestId('photo')).toBeVisible();
     await expect(page.getByTestId('photo')).toHaveCSS('opacity', '1');
-    // N: back into the pocket; N again during that skips to the end
+    // N lowers, a second press reverses from the current pose.
+    await page.keyboard.press('KeyN');
+    await ticks(page, 24);
+    const lowering = await look(page);
+    expect(lowering.phase).toBe('closing');
+    expect(lowering.glide).toBeLessThan(1);
     await page.keyboard.press('KeyN');
     await ticks(page, 1);
-    expect((await look(page)).phase).toBe('closing');
+    expect(await look(page)).toMatchObject({ phase: 'opening', phone: true });
+    expect((await look(page)).glide).toBeGreaterThanOrEqual(lowering.glide);
+    await ticks(page, 60);
+    expect((await look(page)).phase).toBe('open');
     await page.keyboard.press('KeyN');
-    await ticks(page, 1);
+    await ticks(page, 60);
     expect(await look(page)).toMatchObject({ phase: 'closed', lens: false, phone: false });
     await expect(page.getByTestId('photo')).toBeHidden();
     // Open from first person, then switch back with the lens still placed.
@@ -209,7 +217,7 @@ test.describe('photo mode', () => {
     expect(await look(page)).toMatchObject({ phase: 'open', glide: 1, lens: true, phone: true, upper: 'phone' });
     await page.keyboard.press('KeyN');
     await ticks(page, 12);
-    // N reverses a partial raise, then another N finishes lowering.
+    // N reverses a partial raise and reverses the direction again on the next press.
     await page.keyboard.press('KeyN');
     await ticks(page, 25);
     expect(await look(page)).toMatchObject({ phase: 'opening', phone: true });
@@ -218,10 +226,8 @@ test.describe('photo mode', () => {
     expect(await look(page)).toMatchObject({ phase: 'closing' });
     await page.keyboard.press('KeyN');
     await ticks(page, 1);
-    expect(await look(page)).toMatchObject({ phase: 'closed', lens: false, phone: false });
+    expect(await look(page)).toMatchObject({ phase: 'opening', phone: true });
     // the shutter while it comes up: camera mode at once, no picture
-    await page.keyboard.press('KeyN');
-    await ticks(page, 6);
     await page.keyboard.press('KeyK');
     await ticks(page, 1);
     expect(await look(page)).toMatchObject({ phase: 'open', glide: 1 });

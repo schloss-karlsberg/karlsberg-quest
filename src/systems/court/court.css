@@ -97,3 +97,20 @@ html[data-kq-reduced-motion] .kq-court-meter {
   opacity: 0.8;
   font-style: italic;
 }
+
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 430px) {
+  /* Below the waymark's lower inset and distance row. The boss dock starts at 108px. */
+  .kq-court-meter {
+    position: absolute;
+    top: calc((100dvh - 74px) / var(--kq-meter-hud-zoom, 1) - 108px);
+    margin: 0;
+    gap: 5px;
+    padding-block: 3px;
+  }
+  html[data-kq-touch] .kq-court-meter {
+    --kq-meter-hud-zoom: var(--kq-t-hud-zoom);
+  }
+  .kq-court-bar {
+    width: 72px;
+  }
+}

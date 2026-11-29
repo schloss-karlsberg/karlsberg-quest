@@ -79,9 +79,11 @@ afterEach(() => {
 });
 
 describe('the lantern during exploration', () => {
-  it.each(['t18', 'k1_0', 'k1_0b', 'k1_0c'])('keeps the lantern and oil gauge off during the daylight approach (%s)', (beat) => {
+  it.each(['t18', 'k1_0', 'k1_0b', 'k1_0c'])('keeps the lantern, touch control and oil gauge off during the daylight approach (%s)', (beat) => {
     const { ctx, element, events, era, state, step, lamp } = setup();
     Object.assign(document, { body: element() });
+    const availability = vi.fn();
+    events.on('lantern:availability', availability);
     era.set('1789');
     lamp.setOil(0.5);
     events.emit('lantern:request', { lit: true });
@@ -94,6 +96,7 @@ describe('the lantern during exploration', () => {
     hunt.frame(1 / 60);
     expect(lamp.state()).toMatchObject({ lit: false, oil: 0.5 });
     expect(ctx.ui.hud.setLantern).toHaveBeenLastCalledWith(null, false);
+    expect(availability).toHaveBeenLastCalledWith({ available: false });
 
     vi.mocked(ctx.input.wasPressed).mockReturnValue(false);
     state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_7' };
@@ -103,6 +106,7 @@ describe('the lantern during exploration', () => {
     hunt.frame(1 / 60);
     expect(lamp.state().oil).toBeLessThan(0.5);
     expect(ctx.ui.hud.setLantern).toHaveBeenLastCalledWith(lamp.state().oil, true);
+    expect(availability).toHaveBeenLastCalledWith({ available: true });
   });
 
   it('burns only on active time in the past, at half speed indoors', () => {

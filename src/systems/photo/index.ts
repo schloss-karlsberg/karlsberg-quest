@@ -416,7 +416,7 @@ class Photo {
       // Throw input is available again during lowering. Free the arm before the throw is drawn.
       ev.on('forage:throw', () => {
         if (this.lensUp && !this.isOpen) {
-          // A simultaneous photo press already means skip to the end of lowering.
+          // A simultaneous photo press must not raise the phone over a committed throw.
           this.skippedCloseOnThrow = this.ctx.input.wasPressed('photo');
           this.close(true);
         }
@@ -674,9 +674,8 @@ class Photo {
     core.tick(dt, this.ctx.era.current, pl.position);
     if (this.closeIfBlocked()) return;
     if (!skippedClose && inp.wasPressed('photo')) {
-      // N reverses a raise and finishes a lowering, all the way back to the pocket.
-      if (this.raise.phase === 'closing') this.finishClose(false);
-      else if (this.isOpen) this.close();
+      // N changes direction. PhoneRaise keeps the current pose through the reversal.
+      if (this.isOpen) this.close();
       else this.open();
       return;
     }

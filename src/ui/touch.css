@@ -379,6 +379,10 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
 html[data-kq-touch] .kq-hud {
   inset: var(--kq-safe-t) var(--kq-safe-r) var(--kq-safe-b) var(--kq-safe-l);
 }
+html[data-kq-touch] .kqn-glyph-caught {
+  translate: var(--kq-eye-offset, none);
+  visibility: var(--kq-eye-visibility, visible);
+}
 html[data-kq-touch] .kq-hud .kq-toasts {
   --kq-t-notice-base-right: 18px;
   /* The tall layout puts the map above the dock and the three skill buttons to its right. */
@@ -1266,4 +1270,12 @@ html[data-kq-touch][data-kq-photo] .kq-t-stick,
 html[data-kq-touch][data-kq-photo] .kq-t-skills,
 html[data-kq-touch][data-kq-photo] .kq-t-arc .kq-t-btn:not(.attack) {
   display: none;
+}
+
+/* Keep the centre clear on wider phones. Narrow phones need the full dialogue band, which
+   already grows toward the touch controls when the minimap is hidden. */
+@media (orientation: landscape) and (600px < width <= 950px) and (max-height: 430px) {
+  html[data-kq-touch] body .kq-root .kqs-dlg {
+    max-width: min(410px, 46vw);
+  }
 }

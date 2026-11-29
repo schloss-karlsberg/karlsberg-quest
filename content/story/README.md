@@ -5,8 +5,12 @@ state machine of **beats**; `pnpm validate` and `tests/story.test.ts` check ever
 (schema: `src/systems/story/types.ts`, validator: `src/systems/story/validate.ts`).
 The [story bible](../bible/00-overview.md) holds the writing and design notes, including the
 [guided tour](../bible/01-prolog.md) and [party endings](../bible/06-enden.md). The story files
-define the shipped beats. Edit beat JSON directly. Edit generated chapter packs and K1/K2 quests
-in `scripts/content-build/`, then run `node scripts/content-build/build.mjs`. Placeholders carry `"placeholder": true`.
+define the shipped beats. Edit chapter beat JSON directly. The builders in `scripts/content-build/`
+write the generated packs and K1/K2 quest files. `node scripts/content-build/build.mjs` also
+updates the generated objective in `05-enden.story.json`. Pass `--story` to sync its fallback
+epilogue, whose surrounding beats are hand-authored. Run `node scripts/content-build/routes.mjs`
+separately for routes with a spec in `scripts/content-build/routes/`. Placeholders carry
+`"placeholder": true`.
 
 ```jsonc
 {

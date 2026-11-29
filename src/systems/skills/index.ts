@@ -65,10 +65,10 @@ function tickCards(dt: number, ctx: GameContext): void {
   const stickCoversCard = ctx.input.touchMode && ctx.input.touchStickActive && window.innerHeight <= SHORT_LAYOUT_MAX_H;
   // There, a caption in the same band would be covered: the card steps aside until it has gone.
   const captionCovered = ctx.input.touchMode && captionCoversCard(true, window.innerHeight, ctx.ui.hud?.captionLines ?? 0);
-  let hold = stickCoversCard || captionCovered || ctx.pause.paused || ctx.ui.cards.held;
+  let hold = stickCoversCard || captionCovered || ctx.pause.paused;
   // One centre card at a time. A tap on the touch surface dismisses it like a level card.
   if (cards.wants && !hold && !ctx.ui.cards.claim('skill', ctx.input.touchMode ? dismissCard : undefined)) hold = true;
-  cards.frame(dt, ctx.settings.state.reducedMotion, hold);
+  cards.frame(dt, ctx.settings.state.reducedMotion, hold || ctx.ui.cards.held);
   if (!cards.wants) ctx.ui.cards.release('skill');
 }
 /** window.kq is installed after the systems' init: hooks go in on the first frame. */

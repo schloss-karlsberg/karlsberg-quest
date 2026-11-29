@@ -86,6 +86,12 @@ describe('Hud subtitles', () => {
     expect(hud.captionLines).toBe(0);
   });
 
+  it('separates a fictional ambient caption from its label with a space', () => {
+    const hud = new Hud();
+    hud.subtitle(null, 'In der Ferne klappern Hufe.', 4000, true);
+    expect(subtitleBox(hud)()).toEqual(['In der Ferne klappern Hufe. (Fiktion)']);
+  });
+
   it('keeps a sound caption up for a minimum time when a burst of dialogue lines follows it', () => {
     const hud = new Hud();
     const shown = subtitleBox(hud);

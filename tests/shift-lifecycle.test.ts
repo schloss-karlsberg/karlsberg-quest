@@ -12,6 +12,7 @@ import type { Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
 import { SunShadows } from '../src/render/shadows';
 import { Quality } from '../src/systems/fx/quality';
+import { instantShift } from '../src/systems/fx/shift/instant';
 import { ShiftEffect } from '../src/systems/fx/shift/shift';
 import { SHIFT_DURATION, SHIFT_DURATION_REDUCED, SHIFT_MID, SHIFT_MID_REDUCED } from '../src/systems/fx/shift/timeline';
 import { ShiftWarmer } from '../src/systems/fx/shift/warm';
@@ -21,6 +22,7 @@ import { ARRIVAL_PITCH, arrivalSpot } from '../src/systems/quelle/layout';
 import { createStorySlice, runsOnResume, StoryEngine } from '../src/systems/story/engine';
 import { HOME } from '../src/systems/story/hub/home';
 import type { StoryFile } from '../src/systems/story/types';
+import { bindShiftNotices, CardDirector } from '../src/ui/cards';
 import { Heightfield } from '../src/world/heightfield';
 import { disposalCounts } from './disposal-counts';
 
@@ -86,6 +88,86 @@ describe('reduced-motion shift lifecycle', () => {
     expect(era.current).toBe('today');
     expect(player.frozen).toBe(true);
     expect(meta.shifts).toBe(7);
+    effect.dispose();
+  });
+});
+
+describe('shift notice lifecycle', () => {
+  function notices() {
+    const fixture = setup();
+    const { events, era } = fixture;
+    era.current = 'today';
+    era.set = (to) => {
+      const from = era.current;
+      era.current = to;
+      events.emit('era:change', { from, to });
+    };
+    const hud = { inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+    const cards = new CardDirector(hud, { count: 0 });
+    bindShiftNotices(events, cards);
+    return { ...fixture, cards, hud };
+  }
+
+  it('shows the Bussole once in 1789 when dialogue clears before the animated midpoint', async () => {
+    const { effect, era, cards, hud } = notices();
+    let dialogue = true;
+    cards.dialogueOpen = () => dialogue;
+    const bussole = 'Eine Messing-Bussole';
+    hud.showToast.mockImplementation(() => expect(era.current).toBe('1789'));
+    cards.enqueueToast(bussole, 4200, undefined, 'pickup');
+    cards.tick(0);
+    expect(hud.showToast).not.toHaveBeenCalled();
+
+    const end = effect.start('1789', { reduced: false });
+    dialogue = false;
+    effect.setTime(SHIFT_MID - 0.01);
+    cards.tick(0.1);
+    expect(hud.showToast).not.toHaveBeenCalled();
+
+    effect.setTime(SHIFT_MID);
+    cards.tick(0.1);
+    expect(hud.showToast).not.toHaveBeenCalled();
+
+    effect.setTime(SHIFT_DURATION);
+    await end;
+    cards.tick(0.1);
+    cards.tick(5);
+    cards.tick(1);
+    expect(hud.showToast).toHaveBeenCalledExactlyOnceWith(bussole);
+    effect.dispose();
+  });
+
+  it('releases the slot when a shift is ended early or cut instantly', async () => {
+    const { cards, ctx, effect, hud } = notices();
+    const end = effect.start('1789', { reduced: true });
+    cards.enqueueToast('After early finish');
+    cards.tick(0);
+    expect(hud.showToast).not.toHaveBeenCalled();
+    effect.finish();
+    await end;
+    cards.tick(0);
+    expect(hud.showToast).toHaveBeenCalledExactlyOnceWith('After early finish');
+
+    cards.clearToasts();
+    instantShift(ctx as unknown as GameContext, 'today');
+    cards.enqueueToast('After cut');
+    cards.tick(1);
+    expect(hud.showToast).toHaveBeenLastCalledWith('After cut');
+    expect(cards.holdReasons()).not.toContain('shift');
+    effect.dispose();
+  });
+
+  it('releases the old shift hold on load even if the transition has not completed', () => {
+    const { cards, effect, events, hud } = notices();
+    void effect.start('1789', { reduced: false });
+    cards.enqueueToast('Before load');
+    cards.tick(0);
+    expect(hud.showToast).not.toHaveBeenCalled();
+    cards.clearToasts(); // Boot drops notices from the outgoing game on load.
+    events.emit('save:loaded', { slot: 'auto' });
+    cards.enqueueToast('After load');
+    cards.tick(0);
+    expect(hud.showToast).toHaveBeenCalledExactlyOnceWith('After load');
     effect.dispose();
   });
 });

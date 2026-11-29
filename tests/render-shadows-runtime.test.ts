@@ -1,4 +1,4 @@
-import { Scene, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three';
+import { Object3D, Scene, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three';
 import { expect, it, vi } from 'vitest';
 import { SunShadows } from '../src/render/shadows';
 import { atmosphere, NO_SHADOW_TEX } from '../src/world/atmosphere';
@@ -43,5 +43,63 @@ it('replaces the shadow map on a tier change and renders it before allowing reus
   } finally {
     shadows.configure(0, 0, 0);
     previous.dispose();
+  }
+});
+
+function visibilityFixture(render: () => void) {
+  const shadows = new SunShadows();
+  const scene = new Scene();
+  const objects = ['sky', 'terrain', 'scenery-hohenburg'].map((name) => {
+    const object = new Object3D();
+    object.name = name;
+    scene.add(object);
+    return object;
+  });
+  const setRenderTarget = vi.fn();
+  const renderer = { getRenderTarget: () => null, setRenderTarget, clear: vi.fn(), render } as unknown as WebGLRenderer;
+  shadows.configure(128, 10, 1);
+  return {
+    shadows, setRenderTarget, objects, visibility: () => objects.map((o) => o.visible),
+    update: () => shadows.update(renderer, scene, new Vector3()),
+    dispose: () => shadows.configure(0, 0, 0),
+  };
+}
+
+it('restores visibility, the render target and caster hooks when the shadow draw throws', () => {
+  const f = visibilityFixture(() => {
+    expect(f.visibility()).toEqual([false, false, false]);
+    throw new Error('failed depth draw');
+  });
+  const hook = vi.fn();
+  f.shadows.onPass.add(hook);
+  try {
+    expect(f.update).toThrow('failed depth draw');
+    expect(f.visibility()).toEqual([true, true, true]);
+    expect(f.setRenderTarget).toHaveBeenLastCalledWith(null);
+    expect(atmosphere.uShadowPass.value).toBe(0);
+    expect(hook.mock.calls.map(([on]) => on)).toEqual([true, false]);
+  } finally {
+    f.dispose();
+  }
+});
+
+it('keeps the outer visibility snapshot through nested and repeated updates', () => {
+  const f = visibilityFixture(() => expect(f.visibility()).toEqual([false, false, false]));
+  let nested = false;
+  f.shadows.onPass.add((on) => {
+    if (!on || nested) return;
+    nested = true;
+    f.update();
+    nested = false;
+  });
+  f.objects[1]!.visible = false;
+  try {
+    f.update();
+    expect(f.visibility()).toEqual([true, false, true]);
+    f.update();
+    expect(f.visibility()).toEqual([true, false, true]);
+    expect(f.shadows.stats.drawn).toBe(2);
+  } finally {
+    f.dispose();
   }
 });

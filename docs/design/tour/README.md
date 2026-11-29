@@ -116,25 +116,34 @@ fail state) stands.
 
 - The car-park gathering leaves room to pass between visitors from either side of the arcs. On the path, the goal line and its world marker both measure to the moving group waypoint.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
-- At the trough, the tour hands over the Bussole when the visitor approaches after the pause or presses E during „Untersuchen“.
+- At the trough, the tour hands over the Bussole when the visitor approaches after the pause or presses E during „Untersuchen“. The pickup notice goes ahead of routine notices when the dialogue box is clear and expires on the jump.
+- Arrival cards and completion and unlock notices wait for a pause in dialogue, then use the shared slot one at a time. Visitors can keep walking.
 - The glass clink at the 1789 spring is captioned on its first sound and at least 30 seconds apart thereafter.
 - The full goal is visible as soon as it changes. Chapter 2 has a 30 m fallback for arrivals that
   missed the Bleiche brief. The coat marker points behind the second line. Liese can lend the coat
   through her favour.
 - At the Bleiche, Liese turns toward a caught visitor, with an eye overhead and retreat instructions
-  in the tracker until the visitor leaves the green. A chestnut can draw her away for a sneak, and
+  in the tracker until the visitor leaves the green. On touch, overhead glyphs move to the nearest
+  free position around the dialogue and vitals panels. A chestnut can draw her away for a sneak, and
   Laub mentions this when the visitor has one. A clear aim at her body changes the landing circle
   to an amber diamond. A hit makes her look for the thrower and triggers the same catch as being
   seen. Her shout takes priority over Laub’s re-brief on both desktop and touch. A watcher that
   saw a throw keeps looking at the visitor, and a too-close landing teaches the spacing once.
 - Continue replays the arrival brief in 1789 while the visitor still needs the coat.
-- The lantern and oil gauge stay off before the gate on the daytime visit. At the deer stop,
-  the sprint tip clears while the active goal asks the visitor to crouch.
+- The lantern, oil gauge and Laterne touch button stay off before the gate on the daytime visit.
+  The sprint tip clears during the deer sneak, while Liese has caught the visitor, during court
+  alerts and briefly after a catch or alert. Fictional ambient captions separate the label from
+  the caption text with a space.
+
+On short landscape screens, desktop dialogue sits at the bottom and touch dialogue stays in the
+upper-left. On narrow phones the dialogue gets 84 px back and notices move up when a lit action
+hides the minimap. The attention meter sits below the marker distances and the desktop vitals
+leave room for the era label above.
 
 ## Phone and HUD polish (2026-11-28, TASK-103)
 
-- N and the touch camera button reverse the raise and finish an ongoing lowering immediately. A
-  ready chestnut throw on the same tick as that last press leaves the phone closed.
+- N and the touch camera button reverse the phone from its current pose in either direction. A
+  ready chestnut throw on the same tick as a reversal during lowering leaves the phone closed.
 - An open viewfinder keeps its lens when F5 changes the view. The avatar holds the phone in third
   person on both rigs. Reduced motion cuts straight to the lens and a static pose. Court sight fans
   stay hidden until the camera has handed the lens back.
