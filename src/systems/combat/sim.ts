@@ -627,6 +627,9 @@ export class CombatSim {
   private safe: SafeReason = null;
   /** Groups whose escorts are out (rebuilt with the group). */
   private readonly escorted = new Set<string>();
+  /** Fixed company and wave slots defeated during this run. Primary kills use the saved group. */
+  private readonly reinforcementSlots = new WeakMap<Enemy, string>();
+  private readonly defeatedReinforcements = new Map<string, Set<string>>();
   /** Boss groups whose reveal has played (once per session). */
   private readonly introSeen = new Set<string>();
   /** No pack wind-up starts before this time (staggered attacks). */
@@ -747,23 +750,27 @@ export class CombatSim {
   /** Remove a group without a fight ('*' = all). */
   despawn(group: string): void {
     const all = group === '*';
-    for (let i = this.enemies.length - 1; i >= 0; i--) {
-      const e = this.enemies[i];
-      if (all || e.group === group || e.group === `${group}+adds` || e.group === `${group}+escort`) this.removeEnemy(i);
-    }
-    this.clearHazards(all ? undefined : group);
+    this.dematerialise(all ? undefined : group);
     if (all) {
       for (const k of Object.keys(this.groups)) delete this.groups[k];
       this.clearedAt.clear();
-      this.escorted.clear();
+      this.defeatedReinforcements.clear();
     } else {
       delete this.groups[group];
       this.clearedAt.delete(group);
-      this.escorted.delete(group);
+      this.defeatedReinforcements.delete(group);
     }
   }
 
-  /** Drop every runtime enemy (era change, load, death): groups rebuild at full strength. */
+  /** A load restores recorded primary kills. The save has no individual reinforcement history. */
+  loadGroups(groups: Record<string, EnemyGroupState>): void {
+    this.dematerialise();
+    this.groups = groups;
+    this.clearedAt.clear();
+    this.defeatedReinforcements.clear();
+  }
+
+  /** Drop runtime bodies without undoing kills (distance, era change or knockout). */
   dematerialise(group?: string): void {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
@@ -811,17 +818,19 @@ export class CombatSim {
     for (const g of Object.values(this.groups)) {
       const active = groupActive(g, era, time) && trenchPackReady(g.group, this.groups);
       const d = Math.hypot(px - g.x, pz - g.z);
-      const live = this.enemies.filter((e) => e.group === g.group && e.state !== 'dissolve');
       if (!active || d > AI.materialiseOff) {
-        if (live.length) this.dematerialise(g.group);
+        if (this.enemies.some((e) => this.rootOf(e) === g.group)) this.dematerialise(g.group);
         continue;
       }
       if (isCleared(g)) {
         if (shouldRespawn(g, this.clearedAt.get(g.group), this.time)) {
           g.killed = 0;
+          this.dematerialise(g.group);
           this.clearedAt.delete(g.group);
+          this.defeatedReinforcements.delete(g.group);
         } else continue;
       }
+      const live = this.enemies.filter((e) => e.group === g.group && e.state !== 'dissolve');
       if (d > AI.materialise && !live.length) continue;
       const opening = openingPackSize(g.group, g.count);
       const available = g.killed < opening ? opening - g.killed : remaining(g);
@@ -831,7 +840,7 @@ export class CombatSim {
         need--;
       }
       // mixed packs: the escorts step out with the group (once per materialisation)
-      if (!this.escorted.has(g.group) && remaining(g) >= 2 && this.enemies.some((e) => e.group === g.group && e.state !== 'dissolve')) {
+      if (!this.escorted.has(g.group) && g.count >= 2 && this.enemies.some((e) => e.group === g.group && e.state !== 'dissolve')) {
         this.escorted.add(g.group);
         this.makeEscorts(g);
       }
@@ -846,12 +855,15 @@ export class CombatSim {
       const def = enemyDef(x.kind);
       if (!def) continue;
       for (let k = 0; k < x.n; k++, i++) {
+        const slot = `escort:${i}:${x.kind}`;
+        if (this.defeatedReinforcements.get(g.group)?.has(slot)) continue;
         if (this.live().length >= AI.maxActive) return;
         // casters stand back, behind the group as seen from its spawn; melee escorts mingle
         const back = KITERS.has(x.kind) ? 5.5 : 2.4;
         const a = hashStr(g.group) * 6.283 + Math.PI + ((i + 0.5) / Math.max(1, total) - 0.5) * 2.2;
         const r = (g.radius ?? 3) + back;
         const es = this.makeEnemy(def, `${g.group}+escort#${this.idSeq++}`, `${g.group}+escort`, g.x + Math.cos(a) * r, g.z + Math.sin(a) * r, { boss: false, tier: g.tier ?? 1, leash: g.leash ?? AI.leash, home: { x: g.x, z: g.z }, add: true, escort: true });
+        this.reinforcementSlots.set(es, slot);
         if (g.aggro) this.rouse(es);
       }
     }
@@ -1796,6 +1808,13 @@ export class CombatSim {
     e.aggro = false;
     this.setState(e, 'dissolve');
     this.out.push({ type: 'killed', e, by });
+    const slot = this.reinforcementSlots.get(e);
+    if (slot && by !== 'env') {
+      const root = this.rootOf(e);
+      const defeated = this.defeatedReinforcements.get(root) ?? new Set<string>();
+      defeated.add(slot);
+      this.defeatedReinforcements.set(root, defeated);
+    }
     if (!e.add) {
       const g = this.groups[e.group];
       if (g) {
@@ -2587,8 +2606,11 @@ export class CombatSim {
         let i = 0;
         for (const w of waveOf(g))
           for (let k = 0; k < w.n; k++, i++) {
+            const slot = `wave:${i}:${w.kind}`;
+            if (this.defeatedReinforcements.get(g.group)?.has(slot)) continue;
             const a = (i * 2.4 + hashStr(g.group)) % (Math.PI * 2);
-            this.fromFog(w.kind, st.x + Math.cos(a) * (0.8 + i * 0.45), st.z + Math.sin(a) * (0.8 + i * 0.45), g, g.group, { wave: true, tier: g.tier ?? 1 });
+            const e = this.fromFog(w.kind, st.x + Math.cos(a) * (0.8 + i * 0.45), st.z + Math.sin(a) * (0.8 + i * 0.45), g, g.group, { wave: true, tier: g.tier ?? 1 });
+            if (e) this.reinforcementSlots.set(e, slot);
           }
       }
     }

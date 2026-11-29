@@ -32,7 +32,6 @@ import {
   enemyDamage,
   enemyHp,
   groupActive,
-  groupsToReset,
   heavyCharge,
   hitDamage,
   inCone,
@@ -219,14 +218,6 @@ describe('combat rules: groups', () => {
     expect(shouldRespawn({ ...g, respawn: 60 }, 10, 50)).toBe(false);
     expect(shouldRespawn({ ...g, respawn: 60 }, 10, 71)).toBe(true);
     expect(shouldRespawn({ ...g, killed: 1, respawn: 60 }, 10, 71)).toBe(false);
-  });
-
-  it('death resets unfinished groups, not cleared ones', () => {
-    const groups: Record<string, EnemyGroupState> = {
-      a: { group: 'a', kind: 'nebelling', era: '1789', x: 0, z: 0, count: 3, killed: 1 },
-      b: { group: 'b', kind: 'nebelling', era: '1789', x: 0, z: 0, count: 2, killed: 2 },
-    };
-    expect(groupsToReset(groups)).toEqual(['a']);
   });
 
   it('a group shows only in its era and time of day', () => {

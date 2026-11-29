@@ -38,7 +38,7 @@ import { lanternPose } from '../hunt/lantern';
 import { CombatAudio } from './audio';
 import { FightLog, type FightReport, type FightView } from './fightlog';
 import { CombatHud, type PipTarget, type SkillSlot } from './hud';
-import { DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, groupsToReset, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
+import { DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
 import { CombatSim, type Enemy, canReform, KINDS, type SimEvent, type SimInput, type TimeOfDay, touchable } from './sim';
 import { BOSS_BOUNCE, BOSS_BOUNCE_AFTER, BOSS_GUARD, BOSS_HINT, BOSS_TITLE, TELL, reformLessonKey } from './strings';
 import { CombatVisuals, type DissolveKind, hullDistance } from './visuals';
@@ -405,8 +405,7 @@ class Combat {
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
     ev.on('save:loaded', () => {
       this.statsFromProgression = null;
-      this.sim.groups = this.slice().groups;
-      this.sim.dematerialise();
+      this.sim.loadGroups(this.slice().groups);
       this.applyStats();
       this.loadResources();
       this.sim.p.dead = false;
@@ -415,8 +414,7 @@ class Combat {
     });
     ev.on('game:start', ({ resumed }) => {
       if (!resumed) {
-        this.sim.groups = this.slice().groups;
-        this.sim.dematerialise();
+        this.sim.loadGroups(this.slice().groups);
         this.sim.restore();
       }
     });
@@ -654,13 +652,11 @@ class Combat {
       if (this.deadT > 0.9 && !this.caughtSent) {
         this.caughtSent = true;
         this.slice().deaths++;
-        // nothing is lost: unfinished groups come back whole, bosses at phase 1
-        for (const g of groupsToReset(this.slice().groups)) this.sim.dematerialise(g);
-        this.sim.dematerialise();
         // the curtain names what threw you down (by family: mist, paper, stone ...)
         const def = enemyDef(this.sim.lastHitBy);
         const fam = def?.family;
         const boss = def?.boss === true || this.sim.live().some((e) => e.boss && e.aggro);
+        this.sim.dematerialise();
         this.emit('player:caught', { by: 'combat', ...(fam ? { family: fam } : {}), ...(boss ? { boss: true } : {}) });
       }
       // no story to wake us (or it never teleports): get up after a while
