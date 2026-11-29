@@ -113,6 +113,8 @@ it('names touch controls in stalled quest help, including authored action tips',
   expect(hintFor(obj({ type: 'talk' }), h)).toContain('„Aktion“ antippen');
   expect(hintFor(obj({ type: 'examine' }), { ...h, scan: 2 })).toContain('Unter „Erkunden“');
   expect(hintFor(obj({ type: 'examine' }), { ...h, scan: 1 })).toContain('„Schummerung“ wählen');
+  expect(hintFor(obj({ type: 'echo' }), { ...h, scan: 3 })).toContain('„Aktion“ zum Lauschen gedrückt halten');
+  expect(hintFor(obj({ type: 'echo' }), { ...h, touch: false })).toContain('E zum Lauschen gedrückt halten');
   expect(hintFor(obj({ type: 'event', event: 'era:change' }), h)).toContain('„Epoche“');
   expect(hintFor(obj({ type: 'calm' }), h)).toContain('„Ausweichen“ antippen');
   expect(hintFor(obj({ type: 'photo' }), h)).toContain('„Fotomodus“ öffnen');

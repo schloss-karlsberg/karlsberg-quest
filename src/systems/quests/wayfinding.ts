@@ -200,12 +200,16 @@ export function hintFor(o: QuestObjective & { hint_de?: string }, h: HintContext
     case 'talk':
       return `${h.npcName ?? 'Die Person'} wartet${go}: hingehen und ${interact}.`;
     case 'examine':
-    case 'echo':
+    case 'echo': {
+      const action = o.type === 'echo'
+        ? `${h.touch ? '„Aktion“' : 'E'} zum Lauschen gedrückt halten`
+        : interact;
       if (h.touch) return h.scan
-        ? `Unter „Erkunden“ → „Relief“ den Modus „${h.scan === 1 ? 'Schummerung' : SCAN_NAME[h.scan] ?? 'Relief'}“ wählen. Zur Markierung gehen${go} und ${interact}.`
-        : `Zur Markierung gehen${go} und ${interact}.`;
-      if (h.scan) return `Taste ${h.scan} (${SCAN_NAME[h.scan] ?? 'Relief'}) drücken und zur Markierung gehen${go}. Steht dort „E“, untersuchen.`;
-      return `Zur Markierung gehen${go}; steht dort „E“, untersuchen (oder zuhören).`;
+        ? `Unter „Erkunden“ → „Relief“ den Modus „${h.scan === 1 ? 'Schummerung' : SCAN_NAME[h.scan] ?? 'Relief'}“ wählen. Zur Markierung gehen${go} und ${action}.`
+        : `Zur Markierung gehen${go} und ${action}.`;
+      if (h.scan) return `Taste ${h.scan} (${SCAN_NAME[h.scan] ?? 'Relief'}) drücken, zur Markierung gehen${go} und ${action}.`;
+      return `Zur Markierung gehen${go} und ${action}.`;
+    }
     case 'event':
       if (o.event === 'era:change') return o.match?.to === 'today' || (h.currentEra && h.currentEra !== 'today') ? returnHome : `Am Ankerpunkt ${tapShift}.`;
       return where ? `Zur Markierung gehen${go}.` : 'Folge der Aufgabenanzeige.';
