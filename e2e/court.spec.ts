@@ -27,6 +27,7 @@ function trackErrors(page: Page): string[] {
 }
 
 type Rec = { n: string; p: unknown }[];
+type CaptionHistory = { courtCaptions: string[] };
 
 async function boot(page: Page, { idle = false } = {}): Promise<void> {
   await page.goto(`./?notitle&nosave&fresh&manual${idle ? '&idle' : ''}`);
@@ -143,6 +144,17 @@ test('court: holding Q through the escort fade lets the player walk after the re
 test('court: a watcher sees the hi-vis vest — meter, caption, lossless ejection with the first-time hint', async ({ page }) => {
   const errors = trackErrors(page);
   await boot(page);
+  await page.evaluate(() => {
+    const history: string[] = [];
+    (window as unknown as CaptionHistory).courtCaptions = history;
+    // Captions wait for the shared HUD slot and expire on wall time, even under fixed steps.
+    // Record lines that actually reached the subtitle box while the test was stepping.
+    new MutationObserver((changes) => {
+      for (const change of changes) {
+        for (const line of change.addedNodes) history.push(line.textContent ?? '');
+      }
+    }).observe(document.querySelector('.kq-subtitles')!, { childList: true });
+  });
   await spawn(page, COURT_WATCHER);
   await place(page, 1212, -1116, 75);
   const before = await lossless(page);
@@ -156,7 +168,9 @@ test('court: a watcher sees the hi-vis vest — meter, caption, lossless ejectio
   expect(st.stage).toBe('blick');
   expect(st.meter).toBe(true);
   await expect(page.getByTestId('court-meter')).toBeVisible();
-  expect((await subs(page)).some((l) => l.includes('Ein Gardist sieht herüber') && l.includes('die Warnweste'))).toBe(true);
+  await expect.poll(() => page.evaluate(() =>
+    (window as unknown as CaptionHistory).courtCaptions.some((l) => l.includes('Ein Gardist sieht herüber') && l.includes('die Warnweste')),
+  )).toBe(true);
   // the head turns to the player (npc:yaw)
   expect((await events(page, 'npc:yaw')).length).toBeGreaterThan(0);
   await shot(page, 'blick-meter-fan-caption');
