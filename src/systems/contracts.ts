@@ -87,6 +87,8 @@ declare module '../core/events' {
       id?: string;
       /** 'now': a tutorial for the action at hand cuts in (default: the line queues). */
       priority?: 'now' | 'normal' | 'low';
+      /** A scene interruption speaks first and returns the interrupted line to the queue. */
+      interrupt?: boolean;
       /** Put the phone away and keep it down until this line finishes. */
       phoneDown?: boolean;
       /** A story Condition (story/types.ts): once it holds, the line is no longer worth saying. */
@@ -212,13 +214,13 @@ declare module '../core/events' {
      * Something made a noise at x/z (`loud` 0..1). The tour's deer prick up or bolt (animals), a
      * calm pack on patrol sends a hound to look (hunt). Never emitted for the player's own steps.
      */
-    'world:noise': { x: number; z: number; loud: number; by: string };
+    'world:noise': { x: number; z: number; loud: number; by: string; throwId?: number };
     /**
      * forage → npc: a thrown chestnut flew from a to b this tick. The npc system fills `receipt`
      * when a placed person stands in its way (it bounces off; `npc` = who). Nobody is hurt; the
      * court takes a struck watcher from 'forage:impact'.
      */
-    'world:pelt': { aim?: true; ax: number; ay: number; az: number; bx: number; by: number; bz: number; receipt: { hit: boolean; at?: number; x?: number; z?: number; npc?: string } };
+    'world:pelt': { aim?: true; ax: number; ay: number; az: number; bx: number; by: number; bz: number; receipt: { hit: boolean; at?: number; x?: number; z?: number; npc?: string; watcher?: boolean } };
 
     // ---- interiors (owner: interiors) -----------------------------------------------------
     /**

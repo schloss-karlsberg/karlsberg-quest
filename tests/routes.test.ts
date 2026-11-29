@@ -9,8 +9,7 @@ const DIR = new URL('../content/routes/', import.meta.url);
 const files = readdirSync(DIR).filter((f) => f.endsWith('.json'));
 
 const SPEC_DIR = new URL('../scripts/content-build/routes/', import.meta.url);
-// p-aufstieg already drifts: its checked-in first point and spring stop are hand-staged.
-const specs = readdirSync(SPEC_DIR).filter((f) => f.endsWith('.spec.json') && f !== 'p-aufstieg.spec.json');
+const specs = readdirSync(SPEC_DIR).filter((f) => f.endsWith('.spec.json'));
 
 it.each(specs)('%s reproduces the checked-in route byte for byte', (file) => {
   const spec = JSON.parse(readFileSync(new URL(file, SPEC_DIR), 'utf8'));

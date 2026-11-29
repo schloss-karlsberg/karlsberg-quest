@@ -82,6 +82,8 @@ export function arcPoints(from: V3, v: { vx: number; vy: number; vz: number }, t
 }
 
 export interface Nut {
+  /** Matches the launch with its first impact noise. */
+  throwId?: number;
   x: number;
   y: number;
   z: number;

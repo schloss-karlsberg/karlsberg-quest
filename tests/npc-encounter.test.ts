@@ -35,6 +35,8 @@ function encounter({ kq }: { kq?: object } = {}) {
   const ctx = {
     assets: { peek: () => ({ scene: new Group(), animations: [] }) },
     loop: { time: 0, requestRender: vi.fn() },
+    camera: new PerspectiveCamera(), renderer: { domElement: { height: 360 } },
+    settings: { state: { reducedMotion: true } },
     events, state, scene: new Scene(), era: { current: '1789' }, quality: { level: 'low', listeners: [] },
     player: { position: { x: 0, y: 10, z: 0 } }, input: { wasPressed: () => true },
     content: { dialogue: new Map([[line.id, line]]), speakers: new Map(), clues: new Set([clue]) },
@@ -83,6 +85,7 @@ describe('campaign NPC encounters', () => {
     events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 6, z: 0 });
     npc.update(1 / 60);
     events.emit('player:caught', { by: 'pack' });
+    npc.frame(0.1);
     const pelt = (x: number) => {
       const q = { ax: x, ay: 11.2, az: -1, bx: x, by: 11.1, bz: 1, receipt: { hit: false } };
       events.emit('world:pelt', q);
@@ -110,18 +113,16 @@ describe('campaign NPC encounters', () => {
 
   it('does not give a nearby player the rig gaze while a watcher has a court heading', () => {
     const { events, ctx } = encounter();
-    const camera = new PerspectiveCamera();
-    Object.assign(ctx, { camera, renderer: { domElement: { height: 360 } }, settings: { state: { reducedMotion: true } } });
     const frame = vi.spyOn(RiggedNpc.prototype, 'frame');
     events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 6, z: 0, watch: { fov: 70, range: 14 } });
     npc.frame(1 / 60);
-    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ lookAt: camera.position }));
+    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ lookAt: ctx.camera.position }));
     events.emit('npc:yaw', { npc: 'soll', yaw: 0 });
     npc.frame(1 / 60);
     expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ lookAt: null }));
     events.emit('npc:yaw', { npc: 'soll', yaw: null });
     npc.frame(1 / 60);
-    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ lookAt: camera.position }));
+    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ lookAt: ctx.camera.position }));
   });
 
   it('once everything is said, the person no longer takes E; a forced open shows a line, never an empty box (TASK-076)', () => {

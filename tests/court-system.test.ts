@@ -61,7 +61,7 @@ function setup() {
   const hud = { el: dom.body, dock: vi.fn(), prompt: vi.fn(), subtitle: vi.fn() };
   const loop = { time: 0 };
   const ctx = {
-    events, state, era, player, scene: new Scene(), loop, input, world, audio: {},
+    events, state, save, era, player, scene: new Scene(), loop, input, world, audio: {},
     data: { footprints: { buildings: [] } },
     post: { uniforms: { uShift: { value: 0 }, uFlash: { value: new Color() }, uDesaturate: { value: 0 } } },
     ui: { hud, cards, modals: { count: 0 }, toast: vi.fn(), layer: () => dom.body },
@@ -96,6 +96,27 @@ afterEach(() => {
 });
 
 describe('court runtime', () => {
+  it('hides sight fans as soon as the phone opens and keeps them hidden until the rig releases the lens', () => {
+    const s = setup();
+    s.setNpc('gardist', 1222, IN_COURT.z);
+    s.activate();
+    s.player.teleport(1100, IN_COURT.z);
+    const fans = s.ctx.scene.getObjectByName('court-sight-fans')!;
+    court.frame(0.1);
+    expect(fans.visible).toBe(true);
+    s.player.rig.setPhoto(true);
+    s.events.emit('photo:open', {});
+    expect(fans.visible).toBe(false);
+    court.frame(0.1);
+    expect(fans.visible).toBe(false);
+    s.events.emit('photo:close', {});
+    court.frame(0.1);
+    expect(fans.visible).toBe(false);
+    s.player.rig.setPhoto(false);
+    court.frame(0.1);
+    expect(fans.visible).toBe(true);
+  });
+
   it('offers the inspection to the player, requires a continuous hold and opens the gate once', () => {
     const s = setup();
     s.setNpc(INSPECTOR, GATE.x, GATE.z, true);
@@ -321,13 +342,24 @@ describe('court runtime: a thrown chestnut (TASK-095)', () => {
   it('describes a landing at the post as a glance and keeps the watcher’s feet still', () => {
     const s = scene();
     s.player.position.set(POST.x + 9, 0, POST.z);
-    s.events.emit('world:noise', { ...NOISE, z: POST.z - 1.8 });
+    const near = { ...NOISE, by: 'kastanie', z: POST.z - 1.8 };
+    s.events.emit('world:noise', near);
     s.step();
     expect(s.watcher().distract).toBe('glance');
     s.run(4);
     expect(s.named('npc:offset')).toEqual([]);
     expect(s.captions().filter((c) => c.includes('dreht nur kurz den Kopf'))).toHaveLength(1);
     expect(s.captions().some((c) => c.includes('geht nachsehen'))).toBe(false);
+    expect(s.ctx.ui.toast).toHaveBeenCalledOnce();
+    expect(s.ctx.ui.toast).toHaveBeenCalledWith(expect.stringContaining('ein paar Schritte weiter weg'), 7000);
+    expect(s.save.save('manual')).toBe(true);
+    expect(s.save.load('manual')).toBe(true);
+    expect(s.state.state.systems.forage?.hints).toContain('watcher-near');
+    s.events.emit('world:noise', near);
+    s.step();
+    expect(s.watcher().distract).toBe('glance');
+    expect(s.ctx.ui.toast).toHaveBeenCalledOnce();
+    expect(s.captions().filter((c) => c.includes('dreht nur kurz den Kopf'))).toHaveLength(2);
   });
 
   it('out of earshot nothing happens; the gate’s inspector keeps the gate', () => {
@@ -386,15 +418,67 @@ describe('court runtime: a thrown chestnut (TASK-095)', () => {
     expect(s.hooks.state().ejecting).toBe(false);
   });
 
+  it('ignores a witnessed landing even after the hold but follows an unseen projectile', () => {
+    const s = scene();
+    const launch = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, left: 3 };
+    s.events.emit('forage:throw', { ...launch, throwId: 1 });
+    s.step();
+    s.player.position.set(POST.x + 9, 0, POST.z);
+    s.events.emit('forage:throw', { ...launch, throwId: 2 });
+    s.step();
+    s.run(4);
+    s.events.emit('world:noise', { ...NOISE, throwId: 1 });
+    s.step();
+    expect(s.watcher().distract).toBe('post');
+    s.events.emit('world:noise', { ...NOISE, throwId: 2 });
+    s.step();
+    expect(s.watcher().distract).toBe('turn');
+  });
+
+  it.each([false, true])('responds to an unseen projectile during the earlier throw’s hold only if the player is hidden (visible: %s)', (visible) => {
+    const s = scene();
+    const launch = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, left: 3 };
+    s.events.emit('forage:throw', { ...launch, throwId: 1 });
+    s.step();
+    const level = s.watcher().level;
+    expect(s.watcher()).toMatchObject({ sees: true, tell: 'throw', stage: 'blick' });
+
+    // A bank blocks the sight line while the player stays inside the fan.
+    let behindCover = true;
+    s.ctx.world.heightAt = (x) => behindCover && x > POST.x - 5 && x < POST.x - 3 ? 2 : 0;
+    s.events.emit('forage:throw', { ...launch, throwId: 2 });
+    s.step();
+    expect(s.watcher()).toMatchObject({ sees: false, level });
+    s.events.emit('world:noise', { ...NOISE, throwId: 1 });
+    s.step();
+    expect(s.watcher()).toMatchObject({ distract: 'post', level });
+
+    behindCover = !visible;
+    s.events.emit('world:noise', { ...NOISE, throwId: 2 });
+    s.step();
+    expect(s.watcher()).toMatchObject({ sees: visible, distract: visible ? 'post' : 'turn' });
+    if (!visible) expect(s.watcher().level).toBe(level);
+    expect(yawGap(s.watcher().yaw, visible ? 270 : 0)).toBeLessThan(0.01);
+  });
+
   it('throwing where a watcher sees it is a tell; a throw from behind is not', () => {
     const seen = scene();
     seen.state.mutable.flags['disguise.coat'] = true;
     seen.hooks.set(0);
     seen.step();
     expect(seen.watcher()).toMatchObject({ sees: true, level: 0 });
-    seen.events.emit('forage:throw', { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, left: 3 });
+    seen.events.emit('forage:throw', { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, left: 3, throwId: 1 });
     seen.step();
     expect(seen.watcher()).toMatchObject({ tell: 'throw', stage: 'blick' });
+    const level = seen.watcher().level;
+    expect(seen.captions().some((c) => c.includes('behält dich im Blick'))).toBe(true);
+    seen.events.emit('world:noise', { ...NOISE, throwId: 1 });
+    seen.run(2.5);
+    expect(seen.watcher()).toMatchObject({ distract: 'post', level, yaw: 270 });
+    expect(seen.named('npc:offset')).toEqual([]);
+    seen.run(1);
+    expect(seen.watcher().level).toBeGreaterThan(0);
+    expect(seen.watcher().level).toBeLessThan(level);
     court.dispose();
 
     const unseen = scene();
