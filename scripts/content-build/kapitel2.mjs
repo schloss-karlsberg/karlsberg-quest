@@ -325,7 +325,7 @@ const spawn = (kind, [x, z], count, radius, extra = {}) => ({ kind, x, z, era: E
 // Terrain-checked spots (probe.mjs / terrain.mjs, 2026-11-16), all walkable in 1793-02 and outside
 // every footprint of that era.
 export const K2_SPOTS = {
-  allee: [1347, -817], // the Apfelallee on the runner's trail
+  allee: [1400, -805], // the optional hounds hold off the runner's trail
   wachhaus: [1182, -1122], // in front of the north guardhouse KB-B38
   galerie: [1205, -1205], // under the gallery windows (KB-B06)
   lichter: [[1138, -931], [1040, -902], [1232, -872]], // the lights on the slope below the Orangerie
@@ -363,9 +363,9 @@ const k2Quests = {
         { id: 'wagen', type: 'echo', clue: 'clue.k2.orangerie', text_de: 'In Mannlichs Fenstern brennt Licht: zuhören' },
         {
           id: 'streuner', type: 'kill', enemy: 'streuner', group: 'k2.spur', count: 3, optional: true, bonus_xp: 40, after: ['fetzen'],
-          text_de: 'Bonus: drei Streuner auf der Spur zurückschlagen',
+          text_de: 'Bonus: drei Streuner abseits der Spur zurückschlagen',
           where: place(...KS2.allee, 26),
-          spawn: [spawn('streuner', KS2.allee, 3, 6, { leash: 40, group: 'k2.spur', escorts: [{ kind: 'nebelling', n: 1 }], wave: [{ kind: 'nebelling', n: 2 }] })],
+          spawn: [spawn('streuner', KS2.allee, 3, 4, { leash: 24, group: 'k2.spur', escorts: [{ kind: 'nebelling', n: 1 }], wave: [] })],
         },
       ],
       rewards: { xp: 200, skills: [{ id: 'spurenleser', tier: 2 }] },

@@ -153,6 +153,12 @@ upper-left. On narrow phones the dialogue gets 84 px back and notices move up wh
 hides the minimap. The attention meter sits below the marker distances and the desktop vitals
 leave room for the era label above.
 
+## Round-three handoff (2026-11-29, TASK-192)
+
+Laub’s directions to the coat remain useful until Liese gives the paper fight or the player gets
+the coat. The Laufschritt tip appears on the first eligible outdoor sprint and expires if held
+behind another notice. The Ehrenhof guard gives his running warning once.
+
 ## Phone and HUD polish (2026-11-28, TASK-103)
 
 - N and the touch camera button reverse the phone from its current pose in either direction. A

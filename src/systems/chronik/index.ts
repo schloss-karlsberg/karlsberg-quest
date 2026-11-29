@@ -81,6 +81,13 @@ export interface ChronikHooks {
   isOpen(): boolean;
 }
 
+declare module '../../core/context' {
+  interface GameContext {
+    /** Whether a nearby world clue can use a tap of the shared interaction button. */
+    chronikTapAvailable?: () => boolean;
+  }
+}
+
 declare module '../../debug/hooks' {
   interface KqHooks {
     chronik?: ChronikHooks;
@@ -483,6 +490,16 @@ export default defineSystem({
     measured = null;
     const include = !hasRealContent(ctx.content.packs) || ctx.params.has('placeholder');
     content = buildContent(ctx.content.packs, include);
+    ctx.chronikTapAvailable = () => {
+      const p = ctx.player.position;
+      const nearby = ctx.content.cluesAt(p.x, p.z, ctx.era.current);
+      if (!nearby.length) return false;
+      const e = env(ctx);
+      return nearby.some((raw) => {
+        const c = content.clues.get(raw.id);
+        return !!c && c.kind !== 'echo' && !npcOwnsTalk(ctx, c) && echoFree(c) && statusOf(ctx, c, e) === 'available';
+      });
+    };
     slice(ctx);
     markers = new ClueMarkers((x, z) => ctx.world.heightAt(x, z));
     ctx.scene.add(markers.group);
@@ -604,7 +621,10 @@ export default defineSystem({
     director?.dispose();
     markers?.dispose();
     hud?.remove();
-    if (ctxRef && window.kq) delete window.kq.chronik;
+    if (ctxRef) {
+      delete ctxRef.chronikTapAvailable;
+      if (window.kq) delete window.kq.chronik;
+    }
     ctxRef = null;
   },
 });

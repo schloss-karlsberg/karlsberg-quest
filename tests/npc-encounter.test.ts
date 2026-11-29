@@ -3,10 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { createInitialState, GameStateStore } from '../src/core/state';
+import '../src/systems/quests/strings';
 import npc from '../src/systems/npc';
 import { RiggedNpc } from '../src/systems/npc/rigged';
 
-const { say } = vi.hoisted(() => ({ say: vi.fn() }));
+const { say, setTopics, setCard } = vi.hoisted(() => ({ say: vi.fn(), setTopics: vi.fn(), setCard: vi.fn() }));
 vi.mock('../src/systems/npc/ui', () => ({
   ConversationView: class {
     open = false;
@@ -14,12 +15,13 @@ vi.mock('../src/systems/npc/ui', () => ({
     show(_title: string, onClose: () => void) { this.open = true; this.onClose = onClose; }
     close() { if (this.open) { this.open = false; this.onClose?.(); } }
     say = say;
-    setTopics() {}
+    setTopics = setTopics;
+    setCard = setCard;
     tick() {}
   },
 }));
 
-afterEach(() => { npc.dispose(); vi.unstubAllGlobals(); say.mockClear(); vi.restoreAllMocks(); });
+afterEach(() => { npc.dispose(); vi.unstubAllGlobals(); say.mockClear(); setTopics.mockClear(); setCard.mockClear(); vi.restoreAllMocks(); });
 
 /** `kq`: a stand-in `window.kq`, where the system installs its debug hooks (`kq.npc.talk`). */
 function encounter({ kq }: { kq?: object } = {}) {
@@ -96,20 +98,47 @@ describe('campaign NPC encounters', () => {
     expect(prompt).toHaveBeenLastCalledWith('Aktion', expect.stringContaining('Liese'), 'npc');
   });
 
-  it.each(['B03.1.eg-registratur', undefined])('leaves E free at Soll’s document and permits close conversation (room: %s)', (room) => {
+  it('leaves a document available, reaches Soll on a clear indoor approach, and stops at walls', () => {
     const { ctx, events, prompt, state } = encounter();
+    const hits = vi.fn(() => false);
+    let documentNear = true;
+    Object.assign(ctx, { chronikTapAvailable: () => documentNear });
+    Object.assign(ctx.world, { collider: { hits } });
     Object.assign(ctx.input, { wasPressed: () => false });
-    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 4.3, y: 10, z: 0, room });
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 4.3, y: 10, z: 0, room: 'B03.1.eg-registratur' });
     events.emit('npc:topics', { npc: 'soll', topics: [{ quest: 'q.k1.registratur', kind: 'progress', label: 'Der Kanzlist zählt', main: true, lines: [] }] });
-    if (room) state.mutable.flags['interior.room'] = room;
     npc.update(1 / 60);
-    expect(prompt).not.toHaveBeenCalled();
     expect(state.state.flags['npc.near']).toBeUndefined();
 
-    ctx.player.position.x = 2;
+    documentNear = false;
     npc.update(1 / 60);
     expect(prompt).toHaveBeenLastCalledWith('E', expect.any(String), 'npc');
     expect(state.state.flags['npc.near']).toBe('soll');
+
+    ctx.player.position.x = 2;
+    hits.mockReturnValue(true);
+    npc.update(1 / 60);
+    expect(state.state.flags['npc.near']).toBeUndefined();
+  });
+
+  it.each(['soll', 'hanne', 'jost'])('offers %s’s ready hand-in immediately on E, before any greeting', (id) => {
+    const { ctx, events } = encounter();
+    const turnedIn = vi.fn();
+    events.on('quest:turnin', turnedIn);
+    events.emit('npc:spawn', { npc: id, chapter: 'k1', x: 4.3, y: 10, z: 0, room: 'B03.1.eg-registratur' });
+    events.emit('npc:topics', { npc: id, topics: [
+      { quest: 'q.offer', kind: 'offer', label: 'Eine Aufgabe', main: true, lines: [] },
+      { quest: 'q.ready', kind: 'turnin', label: 'Die Zahlen', main: true, lines: [{ speaker: id, text: 'Danke.' }] },
+    ] });
+    Object.assign(ctx, { chronikTapAvailable: () => true });
+    npc.update(1 / 60);
+    expect(say).not.toHaveBeenCalled();
+    const [topics, choose] = setTopics.mock.lastCall!;
+    expect(topics[0]).toMatchObject({ id: 'qt:q.ready', label: expect.stringContaining('Übergeben') });
+    expect(turnedIn).not.toHaveBeenCalled();
+    choose(topics[0].id);
+    expect(turnedIn).toHaveBeenCalledExactlyOnceWith({ id: 'q.ready', npc: id });
+    expect(say.mock.lastCall?.[0][0]).toMatchObject({ text: 'Danke.' });
   });
 
   it('a thrown chestnut bounces off a placed person, where it stands now (TASK-095)', () => {

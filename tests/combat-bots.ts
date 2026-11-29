@@ -30,6 +30,8 @@ export interface Build {
 }
 
 export interface Encounter {
+  /** Authored group id when its rules differ from a generic encounter. */
+  group?: string;
   kind: string;
   count: number;
   tier: number;
@@ -47,6 +49,8 @@ export interface FightResult {
   dead: boolean;
   /** Members of the content group undone. */
   killed: number;
+  peak: number;
+  killsBeforeElite: number | null;
   /** Everything undone (escorts, wave, called ones too). */
   undone: number;
   left: number;
@@ -147,7 +151,8 @@ export function fight(build: Build, enc: Encounter, bot: Bot, o: { seconds?: num
   const skills = skillsForLevel(Math.min(MAX_LEVEL, build.level));
   const sim = new CombatSim(flat, groups, { gentle: !!o.gentle, reducedMotion: false, stats, sweep: build.weapon === 'item.stab.lot', konter: (t['stab.konter'] ?? 0) > 0, waerme: (t['laterne.waerme'] ?? 0) > 0, dritter: (t['stab.dritter'] ?? 0) > 0, skills });
   sim.setNovice(build.level <= 2);
-  upsertGroup(groups, { radius: 3, ...enc.extra, group: 'g', kind: enc.kind, era: enc.era as never, x: 0, z: -(enc.dist ?? 10), count: enc.count, tier: enc.tier });
+  const group = enc.group ?? 'g';
+  upsertGroup(groups, { radius: 3, ...enc.extra, group, kind: enc.kind, era: enc.era as never, x: 0, z: -(enc.dist ?? 10), count: enc.count, tier: enc.tier });
   const useSkills = bot === 'skilled' && o.skills !== false;
   const dt = 1 / 30;
   let px = 0;
@@ -156,12 +161,14 @@ export function fight(build: Build, enc: Encounter, bot: Bot, o: { seconds?: num
   let cd = 0;
   let bannCd = 0;
   let hold = -1;
-  const r: FightResult = { seconds: 0, lost: 0, max: sim.p.max, dead: false, killed: 0, undone: 0, left: 0, dodges: 0, hitsTaken: 0, kinds: [], skills: {}, blocked: 0, reflected: 0, veils: 0, calls: 0, waves: 0, hazardHits: 0, hurtBy: {} };
+  const r: FightResult = { seconds: 0, lost: 0, max: sim.p.max, dead: false, killed: 0, peak: 0, killsBeforeElite: null, undone: 0, left: 0, dodges: 0, hitsTaken: 0, kinds: [], skills: {}, blocked: 0, reflected: 0, veils: 0, calls: 0, waves: 0, hazardHits: 0, hurtBy: {} };
   const kinds = new Set<string>();
   const limit = o.seconds ?? 150;
   let sec = 0;
   for (; sec < limit; sec += dt) {
     const L = live(sim);
+    r.peak = Math.max(r.peak, L.length);
+    if (r.killsBeforeElite === null && L.some((e) => e.elite && e.group === group)) r.killsBeforeElite = r.killed;
     for (const e of L) kinds.add(e.elite ? `${e.kind}*` : e.kind);
     if (sec > 1 && !L.length && !sim.enemies.some((e) => e.state !== 'dissolve')) break;
     let yaw = 0;
@@ -298,7 +305,7 @@ export function fight(build: Build, enc: Encounter, bot: Bot, o: { seconds?: num
     const inp: SimInput = { x: px, y: 0, z: pz, yaw, moveX, moveZ, attackDown: down, attackPressed: press, bannPressed: bann, dodgePressed: dodge, running, blocked: false, safe: null, era: enc.era, time: 'night', skill };
     for (const ev of sim.step(dt, inp)) {
       if (ev.type === 'killed') {
-        if (ev.e.group === 'g') r.killed++;
+        if (ev.e.group === group) r.killed++;
         if (ev.by !== 'env') r.undone++;
       }
       if (ev.type === 'dodge') push = { vx: ev.vx, vz: ev.vz, t: ev.dur, dur: ev.dur };

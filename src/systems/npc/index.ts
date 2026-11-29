@@ -478,6 +478,11 @@ class NpcRuntime {
       const clue = clueFor(chapter, npc);
       if (ctx.content.clues.has(clue)) ctx.events.emit('clue:grant', { id: clue });
     }
+    const ready = this.questTopics.get(npc)?.find((topic) => topic.kind === 'turnin');
+    if (ready) {
+      this.offerTurnin(ready, true);
+      return true;
+    }
     const greet = answer(lines, npc, chapter, GREET, this.trig(), new Set(this.slice.said));
     this.remember(greet);
     const say = greet.map((l) => this.toTalk(l));
@@ -556,20 +561,36 @@ class NpcRuntime {
       });
       return true;
     }
-    // turn-in: thanks, the card, hand over (reward card), then the history as a short moment
+    this.offerTurnin(tp);
+    return true;
+  }
+
+  private offerTurnin(tp: QuestTopic, opening = false): void {
+    const c = this.talking!;
     this.inQuest = true;
-    const told = (tp.history ?? []).slice(0, 1).map(hist);
-    this.view.say(lines.length ? lines : [{ id: 'npc.thanks', speaker: speakerMeta(c.npc, this.ctx.content), text: t('npc.thanks') }], () => {
-      if (tp.card) this.view.setCard(questCardEl(tp.card, 'turnin'));
-      this.view.setTopics([{ id: `qt:${questId}`, label: t('quest.card.hand'), asked: false, mark: 'accept' }], () => {
+    if (tp.card) this.view.setCard(questCardEl(tp.card, 'turnin'));
+    const choices: TalkTopic[] = [{ id: `qt:${tp.quest}`, label: t('quest.card.hand'), asked: false, mark: 'accept' }];
+    if (opening) choices.push({ id: 'later', label: t('npc.later'), asked: false, mark: 'decline' });
+    this.view.setTopics(choices, (id) => {
+      this.view.setCard(null);
+      if (id === 'later') {
         this.inQuest = false;
-        this.view.setCard(null);
-        ev.emit('quest:turnin', { id: questId, npc: c.npc });
-        if (told.length) this.view.say(told, () => this.menu());
-        else this.menu();
+        this.menu();
+        return;
+      }
+      this.ctx.events.emit('quest:turnin', { id: tp.quest, npc: c.npc });
+      const thanks = tp.lines.length ? tp.lines.map((line, i) => this.questLine(line, i)) :
+        [{ id: 'npc.thanks', speaker: speakerMeta(c.npc, this.ctx.content), text: t('npc.thanks') }];
+      const history = tp.history?.[0];
+      if (history) {
+        const fact = history.fact ? this.ctx.content.facts.get(history.fact) : undefined;
+        thanks.push(this.questLine(history, 100, { history: true, note: fact ? t('npc.codex', { title: fact.title_de }) : undefined }));
+      }
+      this.view.say(thanks, () => {
+        this.inQuest = false;
+        this.menu();
       });
     });
-    return true;
   }
 
   ask(topic: string): boolean {
@@ -634,13 +655,18 @@ class NpcRuntime {
       // `npc.hush` = id: this ghost does not take E (the Festsaal: the handle in Hanne's hand is the choice)
       const d = dy > 2.4 || ctx.state.state.flags['npc.hush'] === id ? Infinity : Math.hypot(p.x - body.x, p.z - body.z);
       // nothing to say (the guide at the later tour stops, TASK-076): no prompt, E stays free
-      // The opening's two conversations have open approaches. Elsewhere the short range
-      // leaves E free for nearby documents, including Soll's shelf and the Pachtbrief.
       const openingNpc = f.p.chapter === 'k1' && (id === 'liese' || id === 'hofgaertner');
-      const extended = openingNpc && d >= TALK_R && d < QUEST_TALK_R && (!ctx.world.collider?.enabled || lineFree(
-        p.x, p.z, body.x, body.z, (x, z) => ctx.world.collider.resolve(x, z, 0.1, p.y).hit, 0.25,
-      ));
-      if (d < bestD && (d < TALK_R || extended) && this.canTalk(id, f.p.chapter ?? '')) {
+      const topics = this.questTopics.get(id);
+      const room = f.p.room || (ctx.world.spaceAt?.(body.x, body.z, body.floor) ?? -1) >= 0;
+      const questNpc = !!topics?.length || !!this.marks.get(id);
+      const extended = openingNpc || (room && questNpc);
+      const ready = topics?.some((topic) => topic.kind === 'turnin') === true;
+      const inRange = d < TALK_R || (extended && d < QUEST_TALK_R && (ready || !ctx.chronikTapAvailable?.()));
+      const collider = ctx.world.collider;
+      const needsSight = (room && questNpc) || d >= TALK_R;
+      if (d < bestD && inRange && this.canTalk(id, f.p.chapter ?? '') && (!needsSight || !collider || lineFree(
+        p.x, p.z, body.x, body.z, (x, z) => collider.hits(x, z, 0.08, p.y), 0.2,
+      ))) {
         bestD = d;
         best = id;
       }

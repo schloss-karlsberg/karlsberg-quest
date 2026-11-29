@@ -4,7 +4,7 @@ import { stepPastSkillCards, stepToCard } from './cards';
 import { type PlayOptions, SCREENS } from './common';
 
 /**
- * Chapter 3 "Die Nacht" as a chain of quests, played through headless (`?manual`, driven through
+ * Chapter 4 "Der Nachmittag" as a chain of quests, played through headless (`?manual`, driven through
  * window.kq), with the real content (story 03-kapitel-3 + quests 03-kapitel-3 + kapitel-3 pack):
  *
  *   Karlsbergquelle → Q at the Ehrenhof → q.k3.nachmittag (straw echo, the armchair, five Raffschatten
@@ -381,7 +381,8 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
       drain();
       const menu = conversation.state();
       const topic = `q:${id}`;
-      if (!menu.open || menu.npc !== npc || !menu.topics.includes(topic)) {
+      const ready = menu.topics.includes(`qt:${id}`);
+      if (!menu.open || menu.npc !== npc || (!ready && !menu.topics.includes(topic))) {
         const story = k.story!.state();
         throw new Error(`${npc}: expected ${topic} in the open conversation (${JSON.stringify({
           menu, quest: k.quests!.state().quests[id]?.state, era: story.era,
@@ -389,7 +390,7 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
           showingCard: cards.showing, modals: modals.count,
         })})`);
       }
-      const asked = conversation.ask(topic);
+      const asked = ready || conversation.ask(topic);
       drain();
       const topics1 = conversation.state().topics;
       let chose = true;

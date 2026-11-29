@@ -4,7 +4,7 @@ aliases:
 - TASK-192
 title: Fix campaign wayfinding and round-three playtest regressions
 slug: round-three-campaign-playtest
-status: in-progress
+status: review
 priority: 1
 owner: ''
 projects: []
@@ -28,10 +28,11 @@ updated: 2026-11-29
 - [x] Advance route leads through the ring and keep direction stable through bends, doors and open passages.
 - [x] Walk the reported palace stalls with the real player controller and check the camera at the Nordflügel arch.
 - [x] Simulate the campaign's marked quest legs and NPC return trips.
-- [ ] Offer ready turn-ins on E and extend quest dialogue reach on a clear indoor approach.
-- [ ] Reduce simultaneous pressure in the Küchenhof and on the Raureif trail, with level-appropriate combat simulations.
-- [ ] Retire obsolete coat and sprint hints, limit the guard bark and align the Chapter 4 opening card.
-- [ ] Verify gates and hosted Playwright checks.
+- [x] Offer ready turn-ins on E and extend quest dialogue reach on a clear indoor approach.
+- [x] Reduce simultaneous pressure in the Küchenhof and on the Raureif trail, with level-appropriate combat simulations.
+- [x] Retire obsolete coat and sprint hints, limit the guard bark and align the Chapter 4 opening card.
+- [x] Pass the local gates.
+- [ ] Verify the hosted Playwright checks.
 
 ## Progress
 
@@ -39,3 +40,13 @@ updated: 2026-11-29
 - The 60 Hz follower reaches Hanne from the Registratur, the carriage passage and the courtyard stairs.
   It also follows the west approach to the Ehrenhof and takes both directions between the
   Registratur and the Küchenhof. The Nordflügel camera test covers normal and reduced motion.
+- Review PR #168: https://github.com/schloss-karlsberg/karlsberg-quest/pull/168
+- Ready turn-ins open on the hand-in card, and the extended indoor approach gives nearby
+  documents priority until the turn-in is ready. The NPC and campaign specs use E directly.
+- The staged combat keeps six counted letters and three counted hounds. The optional frost pack
+  is off the main trail and its elite arrives last. The balance tests use level 3 and level 5
+  with the main-quest weapons and unspent talents.
+- Follow-up for the owner playthrough: check the archway framing at natural speed and the timing
+  of the sprint tip on a small touch screen. The controller and UI tests cover the underlying behaviour.
+- Local gates passed with 256 test files, 3,172 passing tests, and 17 existing TODOs.
+  Content validation reported 25 warnings and zero errors. The production build passed.

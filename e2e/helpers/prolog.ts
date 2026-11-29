@@ -123,7 +123,7 @@ export async function talkQuest(page: Page, npc: string, quest: string, value?: 
       const n = k.npc!;
       if (!n.talk(npc)) throw new Error(`${npc}: could not open the conversation for ${quest}`);
       n.drain();
-      if (!n.ask(`q:${quest}`)) throw new Error(`${npc}: missing q:${quest} in ${n.state().topics.join(', ')}`);
+      if (!n.state().topics.includes(`qt:${quest}`) && !n.ask(`q:${quest}`)) throw new Error(`${npc}: missing q:${quest} in ${n.state().topics.join(', ')}`);
       n.drain();
       const { topics } = n.state();
       const answer = topics.find((topic) => topic === `qa:${quest}` || topic === `qt:${quest}`);

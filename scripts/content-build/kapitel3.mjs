@@ -170,7 +170,7 @@ const nouns = [
 const f1 = (id, factId, text, b) => ({ id, kind: 'fact', factId, text_de: text, blanks: Array.isArray(b) ? b : [b] });
 const cases = [{
   id: 'case.k3',
-  title_de: 'Die Nacht',
+  title_de: 'Der Nachmittag',
   intro_de: 'Sonntag, 28. Juli 1793. Was geschah mit dem Schloss und seinen Sammlungen?',
   entries: [
     f1('entry.k3.1', 'cx.22', 'Der Karlsberg wurde am Sonntag, dem {wann} 1793, angezündet.',

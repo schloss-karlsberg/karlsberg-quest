@@ -420,7 +420,8 @@ class QuestRuntime {
     });
     // voice givers speak their request (the dialogue presenter queues it)
     // (they lose their point once the first step is done: "Geh zum Damm" while you stand on it)
-    const until = first ? { quest: { id: q.id, objective: first.id, gte: first.count ?? 1 } } : undefined;
+    const firstDone = first ? { quest: { id: q.id, objective: first.id, gte: first.count ?? 1 } } : undefined;
+    const until = q.id === 'q.k1.kleider' && firstDone ? { any: [firstDone, { flag: 'talked.k1.liese.rock' }] } : firstDone;
     if ('voice' in q.giver) for (const l of q.offer) this.say(l, until);
     this.dirty = true;
   }

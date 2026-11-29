@@ -1102,6 +1102,32 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(restarts).toBe(shownFor === 1 ? 1 : 0);
   });
 
+  it.each([false, true])('queues Laub’s coat directions only while the favour remains unaccepted (accepted: %s)', async (accepted) => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { reducedMotion: true });
+    quests.init(game.ctx);
+    game.player.teleport(1059.3, -833.1);
+    game.events.emit('game:start', { resumed: true });
+    const hooks = game.dialogue();
+    game.events.emit('dialogue:say', { speaker: 'laub', text: 'Wir sind an der Quelle.', ms: 12500, interrupt: true });
+    game.events.emit('quest:command', { op: 'start', id: 'q.k1.kleider' });
+    expect(hooks.state().pendingLines).toBeGreaterThan(0);
+
+    if (accepted) {
+      game.state.mutable.flags['talked.k1.liese.rock'] = true;
+      game.events.emit('npc:talk', { npc: 'liese', chapter: 'k1', topic: 'rock' });
+    }
+    let heard = false;
+    for (let i = 0; i < 120; i++) {
+      game.tick(0.25);
+      heard ||= hooks.state().dialogue?.text.includes('Ein Rock, der nicht leuchtet.') === true;
+    }
+    expect(heard).toBe(!accepted);
+    expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.counts.bitte ?? 0).toBe(Number(accepted));
+  });
+
   it('shows the caught instruction in the touch dialogue footer ahead of the tracked arrival goal', async () => {
     const initial = createInitialState();
     initial.era = '1789';

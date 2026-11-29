@@ -129,35 +129,19 @@
       "id": "wache-rennen",
       "when": {
         "all": [
-          {
-            "enter": {
-              "x": 1212,
-              "z": -1116,
-              "r": 36,
-              "era": "1789"
-            }
-          },
-          {
-            "speed": {
-              "gte": 4.8
-            }
-          }
+          { "not": { "flag": "k1.wache-rennen" } },
+          { "enter": { "x": 1212, "z": -1116, "r": 36, "era": "1789" } },
+          { "speed": { "gte": 4.8 } }
         ]
       },
-      "repeat": true,
-      "cooldown": 30,
       "do": [
+        { "do": "flag", "set": { "k1.wache-rennen": true } },
         {
           "do": "say",
           "id": "wache.k1.rennen",
           "speaker": "wache",
           "ms": 4200,
-          "variants": [
-            "Langsam! Hier rennt nur das Geld davon.",
-            "Schon wieder? Dem Geld läuft Er so nicht hinterher. Das ist längst über alle Berge.",
-            "Ich schreib Ihn auf. Gleich hinter die Baurechnung, da ist noch Platz.",
-            "Renn Er nur. Ich steh hier seit sechs Uhr, ich hab Zeit."
-          ]
+          "text": "Langsam! Hier rennt nur das Geld davon."
         }
       ]
     },

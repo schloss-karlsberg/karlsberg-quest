@@ -1,5 +1,5 @@
 /**
- * K3 "Die Nacht" staged in the engine (playtest round 4: climaxes shown, not captioned). Owned by
+ * K3 "Der Nachmittag" staged in the engine (playtest round 4: climaxes shown, not captioned). Owned by
  * fx; it draws, it does not decide the story:
  *
  *  - the Ehrenhof crowd (k3-crowd: unloading in the afternoon, the crowd at dusk, the plunderers in

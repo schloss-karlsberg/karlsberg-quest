@@ -5,12 +5,12 @@ import { type Any, flags, install, playK3, story } from './helpers/k3';
 import { openPause, waitForHooks } from './helpers/pause';
 
 /**
- * Chapter 3 "Die Nacht" as a quest chain, played through headless (`?manual`, driven through window.kq), with the
+ * Chapter 4 "Der Nachmittag" as a quest chain, played through headless (`?manual`, driven through window.kq), with the
  * real content (story 03-kapitel-3.story.json + kapitel-3 pack). The playthrough lives in
  * e2e/helpers/k3.ts (shared with e2e/campaign.spec.ts).
  * Screenshots: test-results/screens/cnb-k3-*.png.
  */
-test('chapter 3 "Die Nacht": played through', async ({ page }) => {
+test('chapter 4 "Der Nachmittag": played through', async ({ page }) => {
   test.setTimeout(ciScale(3_600_000));
   const errors = trackErrors(page);
   await page.goto('./?notitle&nosave&fresh&manual');

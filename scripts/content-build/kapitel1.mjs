@@ -549,7 +549,7 @@ const k1Quests = {
           id: 'briefe', type: 'kill', enemy: 'mahnbrief', count: 6, after: ['rechenbrett', 'kaufbrief', 'heft'],
           text_de: 'Die entflogenen Mahnbriefe im Küchenhof zerreißen',
           where: place(...KS.kuechenhof, 18),
-          spawn: [spawn('mahnbrief', KS.kuechenhof, 6, 7, { leash: 35, escorts: [{ kind: 'foliant', n: 1 }], wave: [{ kind: 'mahnbrief', n: 2 }] })],
+          spawn: [spawn('mahnbrief', KS.kuechenhof, 6, 7, { leash: 35, escorts: [{ kind: 'foliant', n: 1 }], wave: [] })],
         },
       ],
       rewards: { xp: 100, items: [{ item: 'item.charm.rechenpfennig' }] },

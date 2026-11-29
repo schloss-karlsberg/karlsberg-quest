@@ -20,6 +20,14 @@ export interface Escort {
   n: number;
 }
 
+/** Counted enemies arrive in two groups at these campaign encounters. Kills already
+ * saved for the encounter determine which group is due when the player comes back. */
+export function openingPackSize(group: string, count: number): number {
+  if (group === 'q.k1.registratur.briefe') return Math.min(count, 4);
+  if (group === 'k2.spur') return Math.min(count, 2);
+  return count;
+}
+
 /** A group large enough for an elite and escorts: three or more, not a boss, not the present. */
 export function packWorthy(g: Pick<EnemyGroupState, 'count' | 'boss' | 'era' | 'tier'>): boolean {
   if (g.boss) return false;

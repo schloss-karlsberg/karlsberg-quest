@@ -172,9 +172,30 @@ describe('the outdoor sprint boost', () => {
     keys.add('forward');
     keys.add('sprint');
     vi.mocked(ui.toast).mockImplementation((_msg, _ms, onShow) => { onShow?.(); });
+    step();
+    expect(ui.toast).toHaveBeenCalledWith(text, 4200, expect.any(Function));
     for (let i = 0; i < 6 * 60; i++) step();
     const tips = vi.mocked(ui.toast).mock.calls.filter(([msg]) => String(msg).startsWith('Laufschritt'));
     expect(tips).toEqual([[text, 4200, expect.any(Function)]]);
+  });
+
+  it('drops blocked advice after the player has already reached Laufschritt and retries on a fresh sprint', () => {
+    const { keys, step, ui, state } = setupTravel();
+    keys.add('forward');
+    keys.add('sprint');
+    step();
+    const delayed = vi.mocked(ui.toast).mock.lastCall?.[2];
+    expect(delayed).toBeTypeOf('function');
+    for (let i = 0; i < 180; i++) step();
+    expect(delayed?.()).toBeNull();
+    expect(state.state.systems.travel?.tips).not.toContain('sprint');
+
+    keys.delete('sprint');
+    for (let i = 0; i < 60; i++) step();
+    keys.add('sprint');
+    step();
+    expect(vi.mocked(ui.toast).mock.lastCall?.[2]?.()).toBe(TRAVEL_DE.sprint);
+    expect(state.state.systems.travel?.tips).toContain('sprint');
   });
 
   it.each([false, true])('removes the sprint tip when the deer goal starts (already visible: %s)', (visible) => {
@@ -185,7 +206,7 @@ describe('the outdoor sprint boost', () => {
     vi.mocked(ui.toast).mockImplementation((...args) => director.enqueueToast(...args));
     keys.add('forward');
     keys.add('sprint');
-    for (let i = 0; i < 360; i++) step();
+    step();
     if (visible) {
       director.tick(0.1);
       expect(hud.showToast).toHaveBeenCalledOnce();
@@ -204,6 +225,9 @@ describe('the outdoor sprint boost', () => {
 
     state.mutable.systems.story.objective = null;
     events.emit('objective:set', { text: null });
+    keys.delete('sprint');
+    for (let i = 0; i < 60; i++) step();
+    keys.add('sprint');
     step();
     director.tick(1);
     expect(hud.showToast).toHaveBeenCalledTimes(visible ? 0 : 1);
@@ -241,6 +265,12 @@ describe('the outdoor sprint boost', () => {
     director.tick(1);
     expect(hud.showToast).not.toHaveBeenCalled();
     for (let i = 0; i < 90; i++) step();
+    director.tick(1);
+    expect(hud.showToast).not.toHaveBeenCalled();
+    keys.delete('sprint');
+    for (let i = 0; i < 60; i++) step();
+    keys.add('sprint');
+    step();
     director.tick(1);
     expect(hud.showToast).toHaveBeenCalledOnce();
   });

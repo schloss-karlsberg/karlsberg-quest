@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { EnemyGroupState } from '../src/rpg/types';
+import { openingPackSize } from '../src/systems/combat/packs';
 import { CHAPTER_TIER } from '../src/systems/quests/logic';
 import type { Build, Encounter } from './combat-bots';
 import { CHAPTERS } from './combat-bots';
@@ -25,7 +26,7 @@ export interface ContentEncounter {
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BOSSES = new Set(['schuldbuch', 'pikeur', 'strohmann', 'steinbrecher']);
-const PICK = ['escorts', 'wave', 'aggro', 'veiled'] as const;
+const PICK = ['escorts', 'wave', 'aggro', 'veiled', 'leash'] as const;
 
 /** The build a player has in each chapter. */
 export function buildOf(chapter: string): Build {
@@ -55,13 +56,17 @@ export function contentEncounters(): ContentEncounter[] {
         (o.spawn ?? []).forEach((s, i) => {
           const kind = String(s.kind);
           const boss = s.boss === true || BOSSES.has(kind);
+          const id = `${q.id}.${o.id}${i ? `.${i}` : ''}`;
+          const count = Number(s.count ?? 1);
+          const groupId = String(s.group ?? id);
+          const group = openingPackSize(groupId, count) < count ? groupId : undefined;
           out.push({
-            id: `${q.id}.${o.id}${i ? `.${i}` : ''}`,
+            id,
             chapter,
             build: buildOf(chapter),
             boss,
             first: false,
-            enc: { kind, count: Number(s.count ?? 1), tier: Number(s.tier ?? (boss ? 1 : CHAPTER_TIER[chapter])), era: String(s.era), extra: extra(s, q.id) },
+            enc: { group, kind, count, tier: Number(s.tier ?? (boss ? 1 : CHAPTER_TIER[chapter])), era: String(s.era), extra: extra(s, q.id) },
           });
         });
   }

@@ -165,6 +165,7 @@ class Travel {
   /** A pack is out (hunt:start … hunt:end): no sprint boost. */
   private packOut = false;
   private sprintT = 0;
+  private sprintTipRequested = false;
   private sprint = 0;
   private lastWritten = Number.NaN;
   private lastBase = 1;
@@ -753,8 +754,9 @@ class Travel {
     // hunt, the stand and the patrols are tuned to the plain sprint), never in the palace rooms
     const indoors = !!ctx.state.state.flags['interior.room'];
     const free = !this.inCombat && !this.packOut && !indoors && this.hunt !== 'chasing' && this.hunt !== 'searching' && !pl.flying && pl.stance === 'stand' && pl.canSprint;
+    const sprinting = free && moving && inp.isDown('sprint');
     if (free) {
-      if (moving && inp.isDown('sprint')) this.sprintT = Math.min(LAUF_DELAY + LAUF_RISE, this.sprintT + dt);
+      if (sprinting) this.sprintT = Math.min(LAUF_DELAY + LAUF_RISE, this.sprintT + dt);
       else this.sprintT = Math.max(0, this.sprintT - dt * 4);
       const target = laufschrittTarget(this.sprintT);
       this.sprint += (target - this.sprint) * Math.min(1, dt * 3);
@@ -763,9 +765,13 @@ class Travel {
       this.sprint = 0;
     }
     if (this.sprint < 0.002) this.sprint = 0;
-    if (this.sprint > 0.3 && !this.slice.tips.includes('sprint') && !this.sprintTipBlocked()) {
+    if (!sprinting) this.sprintTipRequested = false;
+    if (sprinting && !this.sprintTipRequested && this.sprintT <= LAUF_DELAY &&
+      !this.slice.tips.includes('sprint') && !this.sprintTipBlocked()) {
+      this.sprintTipRequested = true;
+      const freshUntil = this.time + LAUF_DELAY + 0.5;
       ctx.ui.toast(inp.touchMode ? TRAVEL_DE.sprintTouch : TRAVEL_DE.sprint, 4200, () => {
-        if (this.sprintTipBlocked() || this.slice.tips.includes('sprint')) return null;
+        if (this.time > freshUntil || this.sprintTipBlocked() || this.slice.tips.includes('sprint')) return null;
         this.slice.tips.push('sprint');
         return inp.touchMode ? TRAVEL_DE.sprintTouch : TRAVEL_DE.sprint;
       });
@@ -1051,6 +1057,7 @@ class Travel {
     });
     const reload = (): void => {
       this.sprintQuietUntil = -Infinity;
+      this.sprintTipRequested = false;
       this.endJourney();
       this.slice = this.loadSlice();
       this.pendingActivations.length = 0;

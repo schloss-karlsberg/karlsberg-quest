@@ -646,10 +646,11 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   await page.evaluate(() => {
     const k = window.kq!;
     k.teleport(1214, -1172, 180, -4);
-    (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().filter((e) => e.kind === 'mahnbrief').length >= 6, 10);
+    (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().filter((e) => e.kind === 'mahnbrief').length >= 4, 10);
   });
-  expect(await page.evaluate(() => window.kq!.combat!.enemies().filter((e) => e.kind === 'mahnbrief').length)).toBe(6);
+  expect(await page.evaluate(() => window.kq!.combat!.enemies().filter((e) => e.kind === 'mahnbrief').length)).toBe(4);
   await fight(page, 'mahnbrief', { hits: 4, shot: 'k1-mahnbriefe' });
+  await fight(page, 'mahnbrief', { hits: 4 });
   expect(await qn(page, 'q.k1.registratur', 'briefe')).toBe(6);
   expect(await qs(page, 'q.k1.registratur')).toBe('ready');
   expect(await mark(page, 'soll')).toBe('ready');
@@ -659,11 +660,9 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
     k.teleport(1200.5, -1152.6, 0, 0);
     (window as unknown as W).__k1.face(1198.8, -1152.6);
     k.step(20);
-    k.npc!.talk('soll');
-    k.npc!.drain();
-    k.npc!.ask('q:q.k1.registratur');
-    k.npc!.drain();
-    // the turn-in card: „Übergeben“, the reward card away, then the history moment
+    k.press('KeyE', 1);
+    if (k.npc!.state().topics[0] !== 'qt:q.k1.registratur') throw new Error('Soll did not offer hand-in on E');
+    // The turn-in card opens on E. Hand over, hear his thanks, then the history moment.
     k.npc!.choose('qt:q.k1.registratur');
     for (let i = 0; i < 6 && k.quests!.reward(); i++) {
       k.press('KeyE', 1);

@@ -120,22 +120,22 @@
           "after": [
             "fetzen"
           ],
-          "text_de": "Bonus: drei Streuner auf der Spur zurückschlagen",
+          "text_de": "Bonus: drei Streuner abseits der Spur zurückschlagen",
           "where": {
-            "x": 1347,
-            "z": -817,
+            "x": 1400,
+            "z": -805,
             "r": 26,
             "era": "1793-02"
           },
           "spawn": [
             {
               "kind": "streuner",
-              "x": 1347,
-              "z": -817,
+              "x": 1400,
+              "z": -805,
               "era": "1793-02",
               "count": 3,
-              "radius": 6,
-              "leash": 40,
+              "radius": 4,
+              "leash": 24,
               "group": "k2.spur",
               "escorts": [
                 {
@@ -143,12 +143,7 @@
                   "n": 1
                 }
               ],
-              "wave": [
-                {
-                  "kind": "nebelling",
-                  "n": 2
-                }
-              ]
+              "wave": []
             }
           ]
         }
