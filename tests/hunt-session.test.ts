@@ -34,7 +34,8 @@ vi.mock('../src/systems/story/stories', async (importOriginal) => ({
   }],
 }));
 vi.mock('../src/systems/story/dialogue/portraits', () => ({ ensurePortraitDefs: vi.fn() }));
-vi.mock('../src/systems/story/objectives', () => ({
+vi.mock('../src/systems/story/objectives', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../src/systems/story/objectives')>(),
   ObjectiveView: class { set() {} frame() {} },
 }));
 

@@ -87,7 +87,8 @@ vi.mock('../src/systems/story/stories', async (importOriginal) => ({
   }],
 }));
 vi.mock('../src/systems/story/dialogue/portraits', () => ({ ensurePortraitDefs: vi.fn() }));
-vi.mock('../src/systems/story/objectives', () => ({
+vi.mock('../src/systems/story/objectives', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../src/systems/story/objectives')>(),
   ObjectiveView: class { set() {} frame() {} },
 }));
 
@@ -99,7 +100,7 @@ async function notesWithStory(storedSeconds: number) {
   vi.spyOn(noteStore, 'openNoteStore').mockResolvedValue(store);
   const player = { position: new Vector3(), yaw: 0, pitch: 0, stance: 'stand', frozen: false, teleport: vi.fn() };
   const ctx = {
-    events, state, save, era, player, pause: { paused: false }, loop: { time: 0, tick: 0, manual: false },
+    events, state, save, era, player, pause: { paused: false, reasons: new Set<string>() }, loop: { time: 0, tick: 0, manual: false },
     scene: new Scene(), camera: new PerspectiveCamera(), systems: { get: vi.fn() },
     audio: { bus: () => null }, t: (key: string) => key,
     input: { wasPressed: () => false }, settings: { state: { reducedMotion: false } },

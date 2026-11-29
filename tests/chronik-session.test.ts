@@ -23,7 +23,7 @@ function setup() {
   Object.assign(document, { createElement: (tag: string) => tag === 'template' ? template : createElement(tag) });
   const scene = new Scene();
   const ctx = {
-    state, events, era, scene, content: loadBundledContent(), params: new URLSearchParams(),
+    state, events, save, era, scene, content: loadBundledContent(), params: new URLSearchParams(),
     player: { position: new Vector3(1275, 0, -960), yaw: 0, stats: { lanternLit: false } },
     input: { wasPressed: pressed, isDown: () => true },
     world: { heightAt: () => 0 }, systems: new Map(),

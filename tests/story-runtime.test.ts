@@ -105,7 +105,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   let shiftHeld = false;
   let interactPressed = false;
   const storyLayer = new Element();
-  const questLayer = new Element();
+  const questBannerDock = new Element();
   const prompt = vi.fn();
   const confirm = vi.fn(async () => true);
   const pauseReasons = new Set<string>();
@@ -123,8 +123,8 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     data: { footprints: { buildings: [] } },
     audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
     ui: {
-      layer: (id: string) => id === 'story' ? storyLayer : id === 'quests' ? questLayer : new Element(),
-      hud: { el: new Element(), questBannerDock: new Element(), stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop },
+      layer: (id: string) => id === 'story' ? storyLayer : new Element(),
+      hud: { el: new Element(), questBannerDock, stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop },
       toast: noop,
       modals: { count: 0, confirm, closeAll: noop },
       cards: { soft: noop, hold: noop, modal: noop },
@@ -144,7 +144,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   await story.init(ctx);
   if (withCourt) court.init(ctx);
   return {
-    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer, questLayer, pauseReasons,
+    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer, questBannerDock, pauseReasons,
     dialogue() {
       window.kq = {} as KqHooks;
       pollHooks();
@@ -772,7 +772,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.tick();
     quests.frame(0.1);
     expect(dialogue.state().dialogue?.id).toBe('liese.k1.sieht');
-    expect(game.questLayer.byTestId('quest-banner')).toBeUndefined();
+    expect(game.questBannerDock.byTestId('quest-banner')).toBeUndefined();
     game.tick();
     game.player.teleport(1019, -875.7);
     game.tick();
@@ -781,7 +781,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock');
     expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state).toBe('active');
     quests.frame(0.1);
-    expect(game.questLayer.children.some((child) => child.byTestId('quest-banner')?.textContent.includes('Kleider machen Leute'))).toBe(true);
+    expect(game.questBannerDock.children.some((child) => child.byTestId('quest-banner')?.textContent.includes('Kleider machen Leute'))).toBe(true);
   });
 
   it.each(['genommen', 'geliehen'])('hides Liese’s coat topic after the coat is obtained (%s)', async (route) => {
