@@ -337,54 +337,77 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
   const near = await page.evaluate((npc) => (window as Any).k3h.faceNpc(npc), npc);
   expect(near, `${npc} in reach`).toBe(npc);
   const r = await page.evaluate(
-    ({ id, answer }) => {
-      const k = window.kq as Any;
+    ({ npc, id, answer }) => {
+      const k = window.kq!;
+      const { loop, pause, ui: { cards, modals } } = k.ctx;
+      const conversation = k.npc!;
       const heard: string[] = [];
       const drain = () => {
         for (let i = 0; i < 80; i++) {
-          const l = k.npc.state().line;
+          const l = conversation.state().line;
           if (l && heard[heard.length - 1] !== l.id) heard.push(l.id);
-          if (!k.npc.state().busy) break;
-          k.npc.finish();
-          k.npc.advance();
+          if (!conversation.state().busy) break;
+          conversation.finish();
+          conversation.advance();
         }
       };
-      // a page still queued behind a fight (src/ui/cards.ts) would open over the talk: let it come, put it away
-      for (let i = 0; i < 12 && (k.ctx.ui.cards.pending > 0 || k.ctx.ui.modals.count > 0) && !k.story.choice(); i++) {
-        k.ctx.ui.modals.closeAll();
-        k.step(10);
+      // A clue page can still be queued. k.step(10) advances the card clock by only one frame.
+      // Advance both clocks until the queued pages have opened and been dismissed.
+      const blocked = () => cards.pending > 0 || modals.count > 0;
+      const batch = 10;
+      for (let i = 0; i <= 12 && blocked() && !k.story!.choice(); i++) {
+        modals.closeAll();
+        if (!blocked() || i === 12) break;
+        for (let step = 0; step < batch && !pause.paused; step++) loop.advance(1);
+        loop.renderOnce(batch * loop.dt);
       }
+      if (blocked() || k.story!.choice()) {
+        throw new Error(`${npc}: blocked before E for q:${id} (${JSON.stringify({
+          pendingCards: cards.pending, showingCard: cards.showing, modals: modals.count,
+          holds: cards.holdReasons(), pause: [...pause.reasons],
+        })})`);
+      }
+
       k.press('KeyE', 1);
       drain();
-      const topics0 = k.npc.state().topics as string[];
-      const asked = k.npc.ask(`q:${id}`);
+      const menu = conversation.state();
+      const topic = `q:${id}`;
+      if (!menu.open || menu.npc !== npc || !menu.topics.includes(topic)) {
+        const story = k.story!.state();
+        throw new Error(`${npc}: expected ${topic} in the open conversation (${JSON.stringify({
+          menu, quest: k.quests!.state().quests[id]?.state, era: story.era,
+          storyLine: story.dialogue?.id, pendingLines: story.pendingLines,
+          showingCard: cards.showing, modals: modals.count,
+        })})`);
+      }
+      const asked = conversation.ask(topic);
       drain();
-      const topics1 = k.npc.state().topics as string[];
+      const topics1 = conversation.state().topics;
       let chose = true;
-      if (answer === 'qa') chose = k.npc.choose(`qa:${id}`);
-      else if (topics1.includes(`qt:${id}`)) chose = k.npc.choose(`qt:${id}`);
+      if (answer === 'qa') chose = conversation.choose(`qa:${id}`);
+      else if (topics1.includes(`qt:${id}`)) chose = conversation.choose(`qt:${id}`);
       drain();
       k.step(2);
-      for (let i = 0; i < 6 && k.quests.reward(); i++) {
+      for (let i = 0; i < 6 && k.quests!.reward(); i++) {
         k.press('KeyE', 1);
         k.step(2);
       }
-      if (k.npc.state().open) {
-        if (k.npc.state().topics.includes('bye')) {
-          k.npc.ask('bye');
+      if (conversation.state().open) {
+        if (conversation.state().topics.includes('bye')) {
+          conversation.ask('bye');
           drain();
         }
-        k.npc.close();
+        conversation.close();
       }
       k.step(4);
-      return { heard, asked, chose, topics0, topics1 };
+      return { heard, asked, chose, topics1 };
     },
-    { id, answer },
+    { npc, id, answer },
   );
   // the reward card may come after the conversation; in play E would talk again, so click it away
   await page.evaluate(() => (window.kq as Any).step(30));
   await clearCards(page);
-  expect(r.asked, `${npc}: topic q:${id} in ${JSON.stringify(r.topics0)}`).toBe(true);
+  expect(r.asked, `${npc}: ask q:${id}`).toBe(true);
   expect(r.chose, `${npc}: ${answer} in ${JSON.stringify(r.topics1)}`).toBe(true);
   return r.heard;
 }
