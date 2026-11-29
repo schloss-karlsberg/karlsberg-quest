@@ -81,5 +81,5 @@ and make the route builder reproduce the staged spring departure.
 Watcher readiness now gates court sight, inspection, aiming and flight contact. Loaded standalone
 bodies get their placement and opacity before the next fixed step. A bound replacement takes
 over together with its visible body at the presentation frame. Tests cover the load boundary,
-the pending replacement and the inspector prompt. The train already has the amber target on a
+the pending replacement and the inspector prompt. The Ehrenhof travel rule still checks an assigned post beyond draw range. The train already has the amber target on a
 body (F-N9), Liese's direct hit, the close-landing hint, witness behaviour and touch throw text.
