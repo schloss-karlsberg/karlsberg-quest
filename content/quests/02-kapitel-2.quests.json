@@ -351,6 +351,9 @@
           "id": "abschied",
           "type": "examine",
           "clue": "clue.k2.abschied",
+          "after": [
+            "tuer"
+          ],
           "text_de": "Durch den anderen Spalt: der Abschied (E halten)",
           "where": {
             "x": 1268.3,

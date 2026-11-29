@@ -380,11 +380,12 @@ class QuestRuntime {
   private syncNpcs(): void {
     for (const npc of this.book.npcs()) {
       const topics = this.book.topicsFor(npc).map((tp) => (tp.kind === 'offer' || tp.kind === 'turnin' ? { ...tp, card: this.card(tp.quest, tp.kind === 'turnin') } : tp));
+      const objectives = this.book.talkObjectivesFor(npc);
       // the card's ticks are part of the key: a bonus done after the quest became ready shows on it
-      const key = JSON.stringify(topics.map((x) => [x.quest, x.kind, x.card?.objectives.map((o) => (o.done ? 1 : 0)).join('') ?? '', x.card?.codex ?? 0]));
+      const key = JSON.stringify([objectives, topics.map((x) => [x.quest, x.kind, x.card?.objectives.map((o) => (o.done ? 1 : 0)).join('') ?? '', x.card?.codex ?? 0])]);
       if (this.sentTopics.get(npc) !== key) {
         this.sentTopics.set(npc, key);
-        this.ctx.events.emit('npc:topics', { npc, topics });
+        this.ctx.events.emit('npc:topics', { npc, topics, objectives });
       }
       const mark = this.book.markFor(npc);
       if (this.sentMarks.get(npc) !== mark) {

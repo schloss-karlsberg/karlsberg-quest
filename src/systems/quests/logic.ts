@@ -926,13 +926,20 @@ export class QuestBook {
     return best;
   }
 
-  /** Every NPC that gives or takes back a quest in play (for the topic / marker sync). */
+  /** Existing conversation topics that advance a currently open quest step. */
+  talkObjectivesFor(npc: string): { chapter: string; topic: string }[] {
+    return this.running().flatMap((q) => this.openObjectives(q).flatMap((o) =>
+      o.type === 'talk' && o.npc === npc && o.topic ? [{ chapter: q.chapter, topic: o.topic }] : []));
+  }
+
+  /** Every NPC with a quest conversation in play (for the topic / marker sync). */
   npcs(): string[] {
     const s = new Set<string>();
     for (const q of this.defs.values()) {
       if ('npc' in q.giver) s.add(q.giver.npc);
       const ti = turninOf(q);
       if (typeof ti === 'object' && 'npc' in ti) s.add(ti.npc);
+      for (const o of q.objectives) if (o.type === 'talk' && o.npc && o.topic) s.add(o.npc);
     }
     return [...s];
   }

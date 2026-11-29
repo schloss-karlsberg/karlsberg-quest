@@ -1027,6 +1027,9 @@
           "id": "seite",
           "type": "examine",
           "clue": "clue.k1.seite",
+          "after": [
+            "rondell"
+          ],
           "text_de": "Auf den Stufen des Tempelplatzes liegt etwas (Laterne an)"
         },
         {
@@ -1318,6 +1321,9 @@
           "id": "lohn",
           "type": "examine",
           "clue": "clue.k1.mannlich_lohn",
+          "after": [
+            "mannlich"
+          ],
           "text_de": "Noch einmal am Fenster: was Mannlich über den Lohn sagt (E halten)"
         }
       ],

@@ -634,3 +634,9 @@ meter by 13 px. The touch spec repeats these checks in hosted Chromium. At
 667 × 375 on Niedrig, the live desktop-browser preview also checked the tour
 crowd at about 10 m, the glade approach, the flight caption and the Bussole
 departure through the era switch. A physical device check remains open.
+
+### Round-four playtest at 844 × 390 and 640 × 360
+
+The landscape radio leaves space for its border and shadow above the vitals. Long speech
+scrolls within that height. The chapter title sits higher so the two ambient caption lines
+have their own space. The touch layout spec checks both gaps with the three elements visible.

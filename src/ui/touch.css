@@ -431,7 +431,7 @@ html[data-kq-touch] .kq-crosshair {
   html[data-kq-touch] {
     /* Safe right edge of the notice band, including the fully expanded Aktion pill. */
     --kq-phone-notice-right: calc(282px + var(--kq-safe-r));
-    --kq-phone-dialogue-cap: clamp(0px, calc(var(--kq-bl-top, 100vh) - 14px - var(--kq-safe-t)), 36vh);
+    --kq-phone-dialogue-cap: clamp(0px, calc(var(--kq-bl-top, 100vh) - 24px - var(--kq-safe-t)), 36vh);
     --kq-phone-notice-top: calc(12px + var(--kq-safe-t) + var(--kq-phone-dialogue-cap));
     --kq-phone-dialogue-width: min(410px, 46vw);
     /* Leave 4 px above the 52 px Aktion pill, which sits 184 px up the scaled arc. */
@@ -699,6 +699,7 @@ html[data-kq-touch] .kqp-q-key {
     touch-action: pan-y;
     padding: 6px 12px 5px 14px;
     background-size: auto, auto 22px, auto;
+    box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.3), 0 2px 5px rgba(0, 0, 0, 0.45);
     transform: none;
   }
   html[data-kq-touch] body .kqs-dlg .kqs-who {
@@ -776,13 +777,11 @@ html[data-kq-touch] .kqp-q-key {
   }
 }
 
-/* ---- M-11: the first frame on a phone. The chapter card and the „Neue Aufgabe“ banner come one
-   after the other (quests wait for .kqs-card.kqs-show); on a phone both sit mid-screen, left of the
-   thumb arc and under the dialogue band, smaller, and the chapter card fades out fast so the two
-   never overlap in its fade. */
+/* ---- M-11: on phones the chapter title sits above the caption band, left of the thumb arc.
+   The „Neue Aufgabe“ banner follows after the chapter card. */
 @media (max-height: 500px) {
   html[data-kq-touch] .kqs-card {
-    top: 54%;
+    top: 36%;
     left: 44%;
     min-width: 0;
     width: max-content;

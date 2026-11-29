@@ -410,7 +410,7 @@ const k2Quests = {
       objectives: [
         { id: 'hof', type: 'reach', text_de: 'In den Ehrenhof, durch die Durchfahrt im Südflügel', where: place(1222, -1118, 22) },
         { id: 'tuer', type: 'examine', clue: 'clue.k2.warnung', text_de: 'Durch den Türspalt des Kabinetts sehen (E halten, A/D: anderer Spalt)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
-        { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', text_de: 'Durch den anderen Spalt: der Abschied (E halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
+        { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', after: ['tuer'], text_de: 'Durch den anderen Spalt: der Abschied (E halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
       ],
       rewards: { xp: 200 },
     },

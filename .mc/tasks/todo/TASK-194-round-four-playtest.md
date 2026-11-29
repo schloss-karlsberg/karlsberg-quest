@@ -28,9 +28,9 @@ updated: 2026-11-29
 - [x] Walk the frost trail with combat and both cache groups active, stage the detour, and verify retries.
 - [x] Start the authored encounters from a walking approach and address newly exposed pack overlaps.
 - [x] Lead to Hanne before acceptance and check the other main offers and objective prerequisites.
-- [ ] Mark Soll’s campaign topic.
-- [ ] Verify compact touch radio and chapter-card spacing.
-- [ ] Stabilise the return marker to Liese or record a follow-up.
+- [x] Mark Soll’s campaign topic.
+- [x] Add browser checks for compact touch radio and chapter-card spacing.
+- [x] Check the return marker to Liese and record the live verification follow-up.
 - [ ] Verify hosted gates and Playwright.
 
 ## Progress
@@ -43,3 +43,16 @@ updated: 2026-11-29
 - The main offer and its NPC now drive the marker before acceptance. The Hanne reaction that
   could point to the Quader early has been removed. The frost patrol’s active stealth or flight
   direction takes precedence over the later Orangerie goal.
+- Auditing clue requirements found three missing prerequisites for the Karlslust page, Mannlich’s
+  second memory and the Kabinett farewell. Their quest rows now follow the clue requirements.
+- Soll’s existing “Nach Matthes fragen” topic gets its quest glyph while the objective is open.
+  The layout spec checks a long radio line above full vitals and “Der Hof” above two ambient
+  captions at 844 × 390 and 640 × 360.
+- Follow-up for the next human playthrough: record the player’s approach path and final kill
+  position if “Zurück zu Liese” flickers again. The collision-backed follower entered Liese’s
+  interaction range without a waypoint-to-goal reversal from three different fight positions.
+  No navigation hysteresis was added.
+- Draft PR #170. The first push passed all four gates locally with 256 test files, 3,179 passing
+  tests and 17 existing TODOs. Content validation had 25 warnings and zero errors.
+- CI iteration 1: the new frost-trail walk exceeded Vitest’s five-second default on the hosted
+  runner. The test has a 20-second budget. Its walking and collision limits are unchanged.

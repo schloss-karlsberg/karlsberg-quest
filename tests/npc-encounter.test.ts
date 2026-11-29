@@ -121,6 +121,26 @@ describe('campaign NPC encounters', () => {
     expect(state.state.flags['npc.near']).toBeUndefined();
   });
 
+  it('marks Soll’s Matthes question while it advances the quest and keeps the dialogue topic ID', () => {
+    const { events, ctx } = encounter();
+    const asked = vi.fn();
+    events.on('npc:talk', ({ topic }) => asked(topic));
+    const line = { id: 'test.matthes', speaker: 'soll', text_de: 'Angewiesen.', once: false,
+      trigger: { event: 'npc:talk', npc: 'soll', chapter: 'k1', topic: 'matthes' } };
+    ctx.content.dialogue.set(line.id, line);
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 1, z: 0 });
+    events.emit('npc:topics', { npc: 'soll', topics: [], objectives: [{ chapter: 'k1', topic: 'matthes' }] });
+    npc.update(1 / 60);
+    say.mock.lastCall![1]();
+    const [topics, choose] = setTopics.mock.lastCall!;
+    expect(topics).toContainEqual({ id: 'matthes', label: 'Nach Matthes fragen', asked: false, mark: 'offer' });
+    choose('matthes');
+    expect(asked).toHaveBeenLastCalledWith('matthes');
+    events.emit('npc:topics', { npc: 'soll', topics: [] });
+    say.mock.lastCall![1]();
+    expect(setTopics.mock.lastCall![0]).toContainEqual({ id: 'matthes', label: 'Nach Matthes fragen', asked: true });
+  });
+
   it.each(['soll', 'hanne', 'jost'])('offers %s’s ready hand-in immediately on E, before any greeting', (id) => {
     const { ctx, events } = encounter();
     const turnedIn = vi.fn();

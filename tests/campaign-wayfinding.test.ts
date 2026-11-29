@@ -51,7 +51,7 @@ function placements(node: unknown): Placement[] {
   return p.do === 'npc' && p.npc && p.era && (p.x !== undefined || p.room) ? [p] : Object.values(p).flatMap(placements);
 }
 
-function grounds(era: Era, gateOpen: boolean) {
+function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
   const initial = createInitialState();
   initial.era = era;
   const g = interiorGame(initial);
@@ -74,7 +74,7 @@ function grounds(era: Era, gateOpen: boolean) {
   }
   const heightAt = w.heightAt.bind(w);
   w.heightAt = (x, z, y) => w.floorPatch?.(x, z, w.heightfield.heightAt(x, z)) ?? heightAt(x, z, y);
-  const sets = era === '1793-02' ? [...SETS, ...WORLD_SETS.filter((set) => set.id === 'apfelallee')] : SETS;
+  const sets = [...SETS, ...WORLD_SETS.filter((set) => set.id === extraSet)];
   for (const set of sets.filter((s) => s.eras.includes(era))) {
     const builder = new SetBuilder((x, z) => w.heightfield.heightAt(x, z));
     set.build(builder, { era, gateOpen: Number(gateOpen) });
@@ -156,7 +156,7 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   }
   const end = { x: p.x, z: p.z };
   const trace = JSON.stringify({ from, goal, end, y: p.y, leads: leads.slice(-10), legs: legs.slice(-10), room: w.spaceAt?.(p.x, p.z, p.y), reversals, kindReversals, longestNear });
-  return { reached: close(), legs, end, y: p.y, trace, valid: longestNear <= 5 && reversals <= 2 && kindReversals <= 5 };
+  return { reached: close(), legs, end, y: p.y, trace, kindReversals, valid: longestNear <= 5 && reversals <= 2 && kindReversals <= 5 };
 }
 
 function expectWalk(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }) {
@@ -221,9 +221,19 @@ describe('quest route updates', () => {
 });
 
 describe('campaign markers on the shipped collision data', () => {
-  it('walks the frost trail without aggro from the quest detour or either cache', () => {
+  it('follows the marker back to Liese after the Bleiche fight', () => {
+    const w = grounds('1789', false, 'bleiche');
+    const goal = { x: 1004.85, z: -870.3, r: 4.5 };
+    for (const from of [{ x: 998, z: -890 }, { x: 1006, z: -895 }, { x: 991, z: -897 }]) {
+      const result = follow(w, from, goal);
+      expect(result.reached, result.trace).toBe(true);
+      expect(result.kindReversals, result.trace).toBe(0);
+    }
+  });
+
+  it('walks the frost trail without aggro from the quest detour or either cache', { timeout: 20000 }, () => {
     const era = '1793-02';
-    const w = grounds(era, false);
+    const w = grounds(era, false, 'apfelallee');
     const terrain = loadWorldData();
     const pois = generatePois(undefined, { blocked: (x, z) =>
       terrain.footprints.footprintAt(x, z) >= 0 || terrain.h1789.slopeDeg(x, z) > 26 || terrain.water(x, z) });

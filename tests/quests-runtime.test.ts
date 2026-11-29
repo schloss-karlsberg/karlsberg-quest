@@ -16,7 +16,7 @@ vi.mock('../src/ui/dom', async (importOriginal) => ({
   ...await importOriginal<typeof import('../src/ui/dom')>(),
   h: () => ({
     classList: { add() {}, remove() {}, toggle() {} },
-    dataset: {}, style: {}, append() {}, remove() {}, replaceChildren() {}, querySelector: () => null,
+    dataset: {}, style: { setProperty() {} }, append() {}, remove() {}, replaceChildren() {}, querySelector: () => null,
   }),
   svg: () => ({}),
 }));
@@ -165,10 +165,13 @@ describe('actionable quest markers', () => {
       soll: { npc: 'soll', x: 1202, z: -1150, era: '1789' },
     } };
     const id = 'q.k1.lohn';
+    const sollSteps = vi.fn();
+    events.on('npc:topics', ({ npc, objectives }) => { if (npc === 'soll') sollSteps(objectives); });
     events.emit('quest:command', { op: 'offer', id });
     quests.frame(0.11);
     expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: null, x: 1287, z: -1228, label: 'Bei Hanne annehmen' });
     expect(kq.quests?.beacons().some((b) => b.id === `${id}.buch`)).toBe(false);
+    expect(sollSteps).not.toHaveBeenCalledWith([{ chapter: 'k1', topic: 'matthes' }]);
     era.current = 'today';
     story.objective = { id: 'k1.zurueck-a', text: 'Q am Ehrenhof', x: 1222, z: -1119 };
     quests.frame(0.11);
@@ -179,5 +182,8 @@ describe('actionable quest markers', () => {
     quests.frame(0.11);
     expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: 'soll', x: 1202, z: -1150 });
     expect(kq.quests?.beacons().some((b) => b.id === `${id}.buch`)).toBe(false);
+    expect(sollSteps).toHaveBeenLastCalledWith([{ chapter: 'k1', topic: 'matthes' }]);
+    events.emit('npc:talk', { npc: 'soll', chapter: 'k1', topic: 'matthes' });
+    expect(sollSteps).toHaveBeenLastCalledWith([]);
   });
 });

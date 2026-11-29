@@ -61,6 +61,19 @@ function book(extra: QuestDef[] = [], chapter = 'test', seed = 7) {
 
 const kill = (b: QuestBook, p: Record<string, unknown>) => b.handle('enemy:killed', { id: `e${Math.random()}`, group: 'g', kind: 'mahnbrief', x: 1271, z: -1214, era: '1789', boss: false, by: 'light', ...p });
 
+it.each([
+  ['q.k1.karlslust', 'rondell', 'seite', k1Quests],
+  ['q.k1.festplaene', 'mannlich', 'lohn', k1Quests],
+  ['q.k2.warnung', 'tuer', 'abschied', k2Quests],
+] as const)('%s exposes %s before %s', (id, before, after, file) => {
+  const q = (file as QuestFile).quests.find((q) => q.id === id)!;
+  const { b } = book([q], file.chapter);
+  b.slice.quests[id] = { state: 'active', counts: {}, t: 0 };
+  expect(b.openObjectives(q).map((o) => o.id)).not.toContain(after);
+  expect(b.progress(id, before, 1, true)).toBe(true);
+  expect(b.openObjectives(q).map((o) => o.id)).toContain(after);
+});
+
 describe('Chapter 2 Pikeur credit', () => {
   const id = 'q.k2.parforce';
   const clue = 'clue.k2.landremont';

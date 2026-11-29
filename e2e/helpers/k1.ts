@@ -703,6 +703,10 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
     k.step(20);
     k.npc!.talk('soll');
     k.npc!.drain();
+  });
+  await expect(page.getByTestId('npc-topic-matthes').locator('.kqn-qg')).toHaveText('!');
+  await page.evaluate(() => {
+    const k = window.kq!;
     k.npc!.ask('matthes');
     k.npc!.drain();
     k.npc!.close();
@@ -847,11 +851,11 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
     const k = window.kq!;
     k.lantern!.setOil(1);
     k.teleport(1846, 236, 30, -2);
-    (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().filter((e) => e.kind === 'irrlicht').length >= 5, 10);
+    (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().some((e) => e.group === 'q.k1.karlslust.lichter'), 10);
   });
   expect(await page.evaluate(() => window.kq!.hunt!.state())).toBeNull(); // no pack during the fight
-  await fight(page, 'q.k1.karlslust.lichter', { hits: 5, shot: 'k1-irrlichter-schwanenweiher' });
-  await fight(page, 'q.k1.karlslust.lichter', { hits: 5 });
+  expect(await fight(page, 'q.k1.karlslust.lichter', { hits: 5, shot: 'k1-irrlichter-schwanenweiher' })).toBe(3);
+  expect(await fight(page, 'q.k1.karlslust.lichter', { hits: 5 })).toBe(2);
   expect(await qn(page, 'q.k1.karlslust', 'lichter')).toBe(5);
   expect(
     await page.evaluate(() => {
