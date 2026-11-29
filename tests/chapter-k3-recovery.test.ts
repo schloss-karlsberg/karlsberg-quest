@@ -161,6 +161,40 @@ describe('Chapter 3 quest recovery', () => {
     expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.soll' });
   });
 
+  it('guides players back to the Festsaal and cancels delayed choice instructions on shift', async () => {
+    const { state, events, era, hooks, step } = await game('k3_4', true);
+    const choiceLines = vi.fn();
+    events.on('dialogue:say', ({ id }) => {
+      if (id === 'hanne.k3.05' || id === 'laub.k3.festsaal_wahl') choiceLines(id);
+    });
+
+    const enterFestsaal = () => {
+      state.mutable.flags['interior.room'] = 'B01.2.og-festsaal';
+      hooks.story!.room('B01.2.og-festsaal');
+    };
+    events.emit('game:start', { resumed: true });
+    enterFestsaal();
+    step(2);
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.wahl' });
+
+    events.emit('shift:begin', { from: '1793-07', to: 'today' });
+    delete state.mutable.flags['interior.room'];
+    era.set('today');
+    step(22);
+    expect(choiceLines).not.toHaveBeenCalled();
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.ehrenhof-anker' });
+
+    era.set('1793-07');
+    step(8);
+    expect(choiceLines).not.toHaveBeenCalled();
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.festsaal' });
+
+    enterFestsaal();
+    step(25);
+    expect(choiceLines.mock.calls.flat()).toEqual(['hanne.k3.05', 'laub.k3.festsaal_wahl']);
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.wahl' });
+  });
+
   it('offers and accepts Hanne’s turn-in after the saved clock choice finishes the retry’s beat in one tick', async () => {
     const { state, events, position, era, hooks, step } = await game('k3_3', true);
     let hanne: QuestTopic[] = [];

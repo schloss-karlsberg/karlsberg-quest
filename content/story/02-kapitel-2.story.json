@@ -978,7 +978,7 @@
           "repeat": true,
           "do": [
             { "do": "anchor", "to": "1793-02", "x": 819, "z": -875, "r": 30 },
-            { "do": "objective", "id": "k2.heim", "text": "Zurück auf den Damm: Q – der Pikeur wartet noch", "x": 819, "z": -875 }
+            { "do": "objective", "id": "k2.heim", "text": "Zum Damm. Dort mit Q / „Epoche“ zurück in den Februar 1793", "x": 819, "z": -875 }
           ]
         },
         {
@@ -999,7 +999,7 @@
           },
           "repeat": true,
           "do": [
-            { "do": "objective", "id": "k2.parterre", "text": "Die Erinnerung fehlt noch. Geh zum Orangerie-Parterre und hör Landremonts Reitern zu.", "x": 1275, "z": -960 }
+            { "do": "objective", "id": "k2.parterre", "text": "Zum Orangerie-Parterre und Landremonts Reitern zuhören", "x": 1275, "z": -960 }
           ]
         },
         {

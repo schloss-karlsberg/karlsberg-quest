@@ -310,7 +310,7 @@
             ]
           },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.soll", "text": "Mit Soll in der Registratur im Nordflügel sprechen (E)", "x": 1202.2, "z": -1150.5 }]
+          "do": [{ "do": "objective", "id": "k3.soll", "text": "Mit Soll in der Registratur im Nordflügel sprechen", "x": 1202.2, "z": -1150.5 }]
         },
         {
           "id": "soll-angenommen",
@@ -408,7 +408,7 @@
             {
               "do": "objective",
               "id": "k3.festsaal",
-              "text": "Hinauf in den Festsaal: durchs Vestibül, die Prunktreppe. Geduckt (C): weniger Rauch",
+              "text": "Durchs Vestibül und über die Prunktreppe zum Festsaal. Geduckt gehen schützt vor Rauch.",
               "x": 1265.8,
               "z": -1126.8
             }
@@ -426,8 +426,7 @@
         { "do": "memorial", "id": "k3.festsaal", "room": "B01.2.og-festsaal" },
         { "do": "npc", "op": "spawn", "npc": "hanne", "room": "B01.2.og-festsaal", "era": "1793-07", "chapter": "k3h", "yaw": 250, "mood": "warm" },
         { "do": "flag", "set": { "npc.hush": "hanne" } },
-        { "do": "grant", "clue": "clue.k3.festsaal", "onResume": true, "delay": 0.5 },
-        { "do": "objective", "id": "k3.wahl", "text": "Der Festsaal. Hanne steht in der Mitte" }
+        { "do": "grant", "clue": "clue.k3.festsaal", "onResume": true, "delay": 0.5 }
       ],
       "timerWhile": { "all": [{ "era": "1793-07" }, { "room": "B01.2.og-festsaal" }] },
       "on": [
@@ -439,9 +438,15 @@
         },
         {
           "id": "festsaal",
-          "when": { "era": "1793-07" },
+          "when": { "all": [{ "era": "1793-07" }, { "not": { "flag": "interior.room", "eq": "B01.2.og-festsaal" } }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.festsaal", "text": "Hinauf in den Festsaal: durchs Vestibül und die Prunktreppe", "x": 1265.8, "z": -1126.8 }]
+          "do": [{ "do": "objective", "id": "k3.festsaal", "text": "Durchs Vestibül und über die Prunktreppe zum Festsaal", "x": 1265.8, "z": -1126.8 }]
+        },
+        {
+          "id": "im-festsaal",
+          "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Rette den Türgriff, den Dukaten oder die Uhr. Oder geh zur Tür." }]
         },
         {
           "id": "requisiten",
@@ -453,16 +458,17 @@
           "id": "wahl",
           "when": { "all": [{ "era": "1793-07" }, { "room": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.took" } }, { "timer": 1 }] },
           "repeat": true,
+          "sameEra": true,
           "do": [
-            { "do": "say", "line": "hanne.k3.05", "delay": 7 },
-            { "do": "say", "line": "laub.k3.festsaal_wahl", "delay": 0.8 },
+            { "do": "say", "line": "hanne.k3.05", "delay": 7, "until": { "not": { "era": "1793-07" } } },
+            { "do": "say", "line": "laub.k3.festsaal_wahl", "delay": 0.8, "until": { "not": { "era": "1793-07" } } },
             {
               "do": "toast",
-              "text": "Drei Dinge sind zu retten. Tragen kannst du eines. Hingehen, ansehen, [E]. Oder nichts nehmen: zur Tür.",
+              "text": "Drei Dinge sind zu retten. Geh hin und sieh dir eines an, um es mitzunehmen. Oder geh zur Tür.",
+              "onceFlag": "k3.festsaal.wahl.tip",
               "ms": 7000,
               "delay": 2
-            },
-            { "do": "objective", "id": "k3.wahl", "text": "Nimm eines mit [E]: Türgriff, Dukat, Uhr. Oder nichts: zur Tür", "delay": 2 }
+            }
           ]
         },
         {

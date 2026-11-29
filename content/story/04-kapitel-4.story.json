@@ -383,7 +383,7 @@
       ],
       "complete": { "quest": { "id": "q.k4.karren", "state": "done" } },
       "exit": [
-        { "do": "flag", "set": { "barks.quiet": true } },
+        { "do": "flag", "set": { "barks.quiet": true, "k4.westblick.pending": true } },
         { "do": "sound", "sound": "compass", "caption": "[Die Bussole tickt]" },
         { "do": "cue", "id": "bussole:tick", "data": { "hold": 2 } },
         { "do": "teleport", "x": 202, "z": -904, "yaw": 78, "delay": 0.4 },
@@ -396,6 +396,7 @@
           "delay": 2.5
         },
         { "do": "shift", "to": "1796", "reason": "echo", "delay": 2.5 },
+        { "do": "flag", "set": { "k4.westblick.pending": null } },
         { "do": "toast", "text": "Wandernde Steine 3/4 – von der Burg aufs Schloss, vom Schloss in die Stadt", "ms": 4200, "delay": 2.2 },
         {
           "do": "say",
@@ -410,7 +411,6 @@
     {
       "id": "k4_4",
       "title_de": "Das Baumagazin",
-      "checkpoint": "k4_1",
       "enter": [
         { "do": "npc", "op": "spawn", "npc": "soll", "x": 496, "z": -842, "era": "1796", "yaw": 250, "chapter": "k4" },
         { "do": "npc", "op": "spawn", "npc": "peter", "x": 494, "z": -826, "era": "1796", "yaw": 160, "chapter": "k4" },
@@ -428,7 +428,7 @@
           "id": "zu-soll",
           "when": { "all": [{ "era": "1796" }, { "quest": { "id": "q.k4.baumagazin", "state": "offered" } }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k4.baumagazin", "text": "Im Baumagazin mit Soll sprechen (E)", "x": 496, "z": -842 }]
+          "do": [{ "do": "objective", "id": "k4.baumagazin", "text": "Im Baumagazin mit Soll sprechen", "x": 496, "z": -842 }]
         },
         { "id": "hof", "when": { "enter": { "x": 500, "z": -836, "r": 30, "era": "1796" } }, "do": [{ "do": "grant", "clue": "clue.k4.baumagazin" }] },
         {

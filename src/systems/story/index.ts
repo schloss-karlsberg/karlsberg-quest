@@ -624,7 +624,7 @@ class StoryRuntime {
     }
     // The Westblick's return shift was queued by the preceding beat and is gone after a load.
     if (s.chapter === 'k4' && s.beat === 'k4_4') {
-      this.exec({ do: 'flag', set: { 'barks.quiet': false } });
+      this.exec({ do: 'flag', set: { 'barks.quiet': false, 'k4.westblick.pending': null } });
       if (this.ctx.era.current === '1789') this.requestShift('1796', 'echo', true);
     }
     // Loads clear the action queue. A saved flight that still owes its end flag gets a fresh minute.
@@ -1903,7 +1903,10 @@ class StoryRuntime {
    */
   private updateShiftKey(dt: number): void {
     const ctx = this.ctx;
-    if (this.caughtBusy || this.shiftPending || this.shifting) {
+    // The Westblick schedules both halves of its rewind. A manual shift would compete with them.
+    const westblick = this.slice.chapter === 'k4' && this.slice.beat === 'k4_4' &&
+      ctx.state.state.flags['k4.westblick.pending'] === true;
+    if (this.caughtBusy || this.shiftPending || this.shifting || westblick) {
       this.qHold = 0;
       return;
     }
