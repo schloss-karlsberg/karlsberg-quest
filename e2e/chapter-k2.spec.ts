@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
+import { stepToCard } from './helpers/cards';
 import { trackErrors } from './helpers/common';
 import { boot, clues, payloads, playK2, shiftAt, story } from './helpers/k2';
 import { qs } from './helpers/prolog';
@@ -60,6 +61,10 @@ test('chapter 2: caught in the hunt → home, nothing lost, anchor B back into t
     const k = window.kq!;
     k.story!.goto('k2', 'k2_10');
     k.step(4);
+  });
+  await stepToCard(page, '[data-testid="story-card"]', 'absent');
+  await page.evaluate(() => {
+    const k = window.kq!;
     // as if played: the Wachbuch read → anchor B free; Jost's quest taken
     k.chronik!.examine('clue.k2.wachbuch');
     k.ctx.ui.modals.closeAll();
