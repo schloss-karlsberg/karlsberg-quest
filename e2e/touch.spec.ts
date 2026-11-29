@@ -690,4 +690,15 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
       }
     }
   }
+
+  // On the narrowest layout, hiding the minimap returns its full slot to the dialogue.
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    root.removeAttribute('data-kq-photo');
+    for (const edge of ['l', 'r', 't', 'b']) root.style.setProperty(`--kq-safe-${edge}`, '0px');
+  });
+  const withMap = await box('.kqs-dlg');
+  await page.evaluate(() => document.documentElement.style.setProperty('--kq-minimap-slot', '0'));
+  expect((await box('.kqs-dlg')).width - withMap.width).toBe(84);
 });
