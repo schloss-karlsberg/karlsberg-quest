@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForCluePage } from './helpers/cards';
 import { ciScale } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { boot, inv, playK1, shiftToPast, shot, story, upd } from './helpers/k1';
@@ -54,8 +55,10 @@ test('chapter 1: no oil timer by day; caught in Teil A or by the pack in Teil B 
     window.kq!.step(2);
   });
   await shiftToPast(page);
+  await page.evaluate(() => window.kq!.chronik!.examine('clue.k1.zeichen'));
+  // The shared card slot can defer the page. Read it before resuming the day and night checks.
+  await waitForCluePage(page, 'clue.k1.zeichen');
   await page.evaluate(() => {
-    window.kq!.chronik!.examine('clue.k1.zeichen');
     window.kq!.ctx.ui.modals.closeAll();
     window.kq!.lantern!.setOil(0.002);
     window.kq!.ctx.events.emit('lantern:request', { lit: true });
