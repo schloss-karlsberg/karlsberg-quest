@@ -27,7 +27,7 @@ export interface WayPoint {
    * The spot is the same in both eras; hidden, it left the chapter 3 and 4 openers without a marker (TASK-083).
    */
   anyEra?: boolean;
-  /** Where the floating mark sits when it is not over x/z (a door: in the opening, not over the foot of its steps). */
+  /** World height of a routed point, including the stair landing or storey it uses. */
   mark?: { x: number; y: number; z: number };
 }
 
@@ -37,9 +37,9 @@ export interface WayDeps {
   /** A clue's place (content packs): eras it exists in. */
   clue(id: string): { x: number; z: number; r: number; eras: string[]; scan?: number; anchor?: string } | null;
   /** Where an npc stands now (npc system's placed map). */
-  npc(id: string): { x: number; z: number; era: string } | null;
+  npc(id: string): { x: number; z: number; era: string; room?: string } | null;
   /** Pickups of a collect objective still lying in the world. */
-  pickups(quest: string, objective: string): { x: number; z: number; era?: string }[];
+  pickups(quest: string, objective: string): { x: number; z: number; era?: string; room?: string }[];
 }
 
 const inEra = (p: { era?: string } | undefined, era: string, fallback?: string) => !p || !(p.era ?? fallback) || (p.era ?? fallback) === era;
@@ -73,13 +73,13 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
     case 'collect': {
       const left = d.pickups(q.id, o.id);
       const p = nearest(left, d);
-      if (p) return { x: p.x, z: p.z, r: 1.6, era: p.era ?? o.place?.[0]?.era, kind: 'pickup' };
+      if (p) return { x: p.x, z: p.z, r: 1.6, era: p.era ?? o.place?.[0]?.era, room: p.room ?? o.place?.[0]?.room, kind: 'pickup' };
       if (o.where) return zone(o.where);
       return null;
     }
     case 'talk': {
       const n = o.npc ? d.npc(o.npc) : null;
-      if (n) return { x: n.x, z: n.z, r: 2.5, era: n.era, kind: 'npc' };
+      if (n) return { x: n.x, z: n.z, r: 2.5, era: n.era, room: n.room, kind: 'npc' };
       return o.where ? zone(o.where) : null;
     }
     case 'examine':
@@ -93,8 +93,10 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
       if (c.anchor === 'portable') return null;
       const era = c.eras.includes(d.era) ? d.era : (c.eras[0] ?? q.era);
       // the exact spot: story triggers for clues are 6–9 m, the clue radius (15 m) would hide the mark too soon
-      return { x: c.x, z: c.z, r: 4, era, kind: 'clue' };
+      return { x: c.x, z: c.z, r: 4, era, room: /(?:^|\/)B\d+[a-z]?\.\d+\./.test(c.anchor ?? '') ? c.anchor : undefined, kind: 'clue' };
     }
+    case 'room':
+      return o.where ? { ...zone(o.where), room: o.room ?? o.where.room } : null;
     case 'reach':
       return o.where && !o.where.room ? { ...zone(o.where), anyEra: true } : o.where ? zone(o.where) : null;
     default:
@@ -107,9 +109,9 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
   }
 }
 
-/** Is this target shown in the current era (and not inside a palace room)? */
+/** Is this target shown in the current era (including room objectives reachable through a door)? */
 export function targetVisible(t: WayPoint | null, era: string, questEra?: string): t is WayPoint {
-  return !!t && !t.room && (!!t.anyEra || inEra(t, era, questEra));
+  return !!t && (!!t.anyEra || inEra(t, era, questEra));
 }
 
 const DIRS = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];

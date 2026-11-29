@@ -18,6 +18,8 @@
  * Persistent: placements and spoken once-lines (slice `npc`).
  * Debug/test API: window.kq.npc (see NpcHooks).
  */
+import { lineFree } from '../../world/route';
+import { actionLabel } from '../../ui/actionLabel';
 import { Vector3 as _V3 } from 'three';
 import { cameraHints } from '../../player/camera';
 import '../contracts';
@@ -113,6 +115,7 @@ declare module '../../debug/hooks' {
 
 /** Talk radius (m), linger radius for the near-bark (m), time to linger (s). */
 const TALK_R = 2.8;
+const QUEST_TALK_R = 4.8;
 const NEAR_R = 9;
 const NEAR_T = 2.5;
 
@@ -154,6 +157,7 @@ class NpcRuntime {
   private inQuest = false;
   private near: string | null = null;
   private prompt: string | null = null;
+  private promptKey = '';
   /** Who has something to say (TASK-076), re-checked a few times a second: npc → [checked at, yes]. */
   private readonly words = new Map<string, [number, boolean]>();
   private clock = 0;
@@ -609,7 +613,7 @@ class NpcRuntime {
     this.clock += dt;
     for (const id of this.follow) this.followStep(id, dt);
     let best: string | null = null;
-    let bestD = TALK_R;
+    let bestD = QUEST_TALK_R;
     for (const [id, f] of this.figs) {
       // placed in a room before the interiors could answer: move to the room once they can
       if (f.p.room && f.p.y === undefined) {
@@ -630,7 +634,13 @@ class NpcRuntime {
       // `npc.hush` = id: this ghost does not take E (the Festsaal: the handle in Hanne's hand is the choice)
       const d = dy > 2.4 || ctx.state.state.flags['npc.hush'] === id ? Infinity : Math.hypot(p.x - body.x, p.z - body.z);
       // nothing to say (the guide at the later tour stops, TASK-076): no prompt, E stays free
-      if (d < bestD && this.canTalk(id, f.p.chapter ?? '')) {
+      // The opening's two conversations have open approaches. Elsewhere the short range
+      // leaves E free for nearby documents, including Soll's shelf and the Pachtbrief.
+      const openingNpc = f.p.chapter === 'k1' && (id === 'liese' || id === 'hofgaertner');
+      const extended = openingNpc && d >= TALK_R && d < QUEST_TALK_R && (!ctx.world.collider?.enabled || lineFree(
+        p.x, p.z, body.x, body.z, (x, z) => ctx.world.collider.resolve(x, z, 0.1, p.y).hit, 0.25,
+      ));
+      if (d < bestD && (d < TALK_R || extended) && this.canTalk(id, f.p.chapter ?? '')) {
         bestD = d;
         best = id;
       }
@@ -657,9 +667,11 @@ class NpcRuntime {
       // E belongs to the nearest ghost: (re)claim the prompt when it changes or another owner took it
       // the name in the dative: „Mit dem Hofgärtner sprechen“, not „Mit Der Hofgärtner“ (TASK-078)
       const who = speakerDative(best!, ctx.content);
-      if (this.prompt !== best || ctx.ui.hud.el.querySelector('.kq-prompt')?.textContent?.indexOf(who) === -1) {
-        ctx.ui.hud.prompt('E', t('npc.prompt', { name: who }), 'npc');
+      const key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
+      if (this.prompt !== best || this.promptKey !== key || ctx.ui.hud.promptOwner?.() !== 'npc') {
+        ctx.ui.hud.prompt(key, t('npc.prompt', { name: who }), 'npc');
         this.prompt = best;
+        this.promptKey = key;
       }
       if (ctx.input.wasPressed('listen')) this.open(best!);
     } else if (this.prompt) {

@@ -530,7 +530,7 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
       const h = (window as Any).k3h;
       h.faceNpc('peter');
       k.step(30);
-      const w = h.walk([[1197, -1110], [1192, -1113, 1.2]], { chunk: 6 });
+      const w = h.walk([[1197, -1110], [1196, -1112.7, 1.2]], { chunk: 6 });
       for (let i = 0; i < 20 && k.quests.state().quests['q.k3.lehnstuhl'].state !== 'ready'; i++) k.step(30);
       const n = k.npc.list().find((f: Any) => f.npc === 'peter');
       return { w, state: k.quests.state().quests['q.k3.lehnstuhl'].state, peter: n && Math.hypot(n.x - k.ctx.player.position.x, n.z - k.ctx.player.position.z) };

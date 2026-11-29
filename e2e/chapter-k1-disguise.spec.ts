@@ -113,7 +113,7 @@ test('k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen
   const errors = trackErrors(page);
   await startInSummer(page);
   expect(await qs(page, 'q.k1.kleider')).toBe('active');
-  // in front of Liese (her talk radius is 2.8 m)
+  // in front of Liese (within her talk radius)
   await page.evaluate(() => {
     const k = window.kq!;
     k.teleport(1006.3, -872.2, 0, 0);
@@ -130,16 +130,24 @@ test('k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen
   expect(offered).toContain('rock');
   await upd(page, 30);
   expect(await qn(page, 'q.k1.kleider', 'bitte')).toBe(1);
-  // the Mahnbriefe rise on the meadow north of the green
+  expect(await page.evaluate(() => window.kq!.quests!.lead())).toMatchObject({ objective: 'zettel' });
+  // the Mahnbriefe rise on the meadow southwest of Liese
   await page.evaluate(() => {
     const k = window.kq!;
     k.teleport(998, -886, 180, 0);
     k.step(30);
   });
   expect(await page.evaluate(() => window.kq!.combat!.enemies().filter((e) => e.kind === 'mahnbrief').length)).toBe(3);
+  expect(await page.evaluate(() => window.kq!.combat!.enemies().some((e) => e.group === 'q.k1.kleider.zettel+escort' && e.kind === 'foliant'))).toBe(true);
   await fight(page, 'mahnbrief', { hits: 3 });
   await upd(page, 60);
   expect(await qn(page, 'q.k1.kleider', 'zettel')).toBe(3);
+  expect((await flags(page))['disguise.coat']).toBeFalsy();
+  expect(await page.evaluate(() => window.kq!.quests!.lead()?.label)).toContain('Kaspars Rock abholen');
+  await page.evaluate(() => {
+    window.kq!.teleport(1006.3, -872.2, 0, 0);
+    window.kq!.step(30);
+  });
   const f = await flags(page);
   expect(f['disguise.coat']).toBe(true);
   expect(f['flag.k1_kleid']).toBe('geliehen');

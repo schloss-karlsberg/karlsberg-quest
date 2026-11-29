@@ -23,7 +23,7 @@ import { itemDef, ITEMS } from '../../rpg/items';
 import type { GiverMark, ItemDef, QuestCard, QuestDef, QuestLine, QuestSlice, QuestTopic } from '../../rpg/types';
 import { acceptSound, objectiveSound, pageSound, readySound, tickSound, turninSound } from './audio';
 import { Beacons, type BeaconSpec } from './beacons';
-import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, targetVisible } from './wayfinding';
+import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, targetVisible, whereText } from './wayfinding';
 import { enemyDef } from '../../rpg/enemies';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
@@ -34,6 +34,7 @@ import { hideWhileQuiet } from '../../core/quiet';
 import { renderCodex, renderQuests, renderSets, type PageData } from './pages';
 import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, turninOf } from './logic';
 import { viaLine } from './stepText';
+import { QuestRoute, questGrade, questGroundBlocked, questRouteHeight } from './routeLead';
 
 declare module '../../core/state' {
   interface SystemStates {
@@ -85,6 +86,9 @@ const BEACON_RANGE = 200;
 /** A tracked side goal this close (m) gets its own silver waymark. */
 const SIDE_MARK_RANGE = 90;
 
+const COAT_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen']);
+const HUNT_ROUTE_STEPS = new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm']);
+
 /** Rough reading time of a spoken line (game seconds). */
 const lineSeconds = (s: string) => 1.6 + s.length * 0.055;
 
@@ -132,8 +136,16 @@ class QuestRuntime {
   private readonly compass = new Map<string, { kind: CompassKind; bearing: number }>();
   private readonly following = new Set<string>();
   private lead: Lead | null = null;
-  /** The door the marker leads to first (a goal inside a building, the player outside). */
-  private leadDoor: { x: number; z: number } | null = null;
+  /** Reuse the walking path for each visible lead as the player follows it. */
+  private readonly routes = new Map<string, QuestRoute>();
+  private routeSearchReady = true;
+  private readonly startRouteSearch = () => {
+    if (!this.routeSearchReady) return false;
+    this.routeSearchReady = false;
+    return true;
+  };
+  private leadDetour = false;
+  private rawLead: Lead | null = null;
   private readonly stall = new StallWatch(STALL_SECONDS);
   private hintKey = '';
   private hint: { quest: string; obj: string; text: string } | null = null;
@@ -231,9 +243,10 @@ class QuestRuntime {
         this.dirty = true;
       }),
       ev.on('objective:set', () => { this.markIn = 0; }),
+      ev.on('player:teleport', () => this.resetRoutes()),
       ev.on('era:change', () => {
         this.availIn = 0;
-        this.markIn = 0;
+        this.resetRoutes();
         this.dirty = true;
       }),
       ev.on('story:beat', () => (this.availIn = 0)),
@@ -322,8 +335,14 @@ class QuestRuntime {
     return normaliseSlice(this.ctx.state.slice('quests', createQuestSlice));
   }
 
+  private resetRoutes(): void {
+    this.routes.clear();
+    this.markIn = 0;
+  }
+
   /** Load / init: slice → book, flag mirror, spawns and pickups re-declared, npc topics re-sent. */
   restore(): void {
+    this.resetRoutes();
     this.book.slice = this.slice();
     this.book.mirror();
     const { combat, progression } = this.ctx.state.state.systems;
@@ -344,6 +363,7 @@ class QuestRuntime {
   }
 
   private changed(why: string): void {
+    this.markIn = 0;
     this.dirty = true;
     // conversations read their topics at once (accept → progress topic in the same menu)
     this.syncNpcs();
@@ -530,13 +550,24 @@ class QuestRuntime {
     }
   }
 
+  private bleicheCaught(): boolean {
+    return this.ctx.era.current === '1789' && this.ctx.state.state.systems.story?.objective?.id === 'k1.rock.caught' &&
+      !this.ctx.state.state.flags['talked.k1.liese.rock'] && this.book.count('q.k1.kleider', 'bitte') === 0;
+  }
+
+  private primaryObjectives(q: QuestDefIn) {
+    const open = this.book.openObjectives(q);
+    const favour = q.id === 'q.k1.kleider' && open.find((o) => o.id === 'zettel');
+    return favour ? [favour] : open.filter((o) => !o.optional);
+  }
+
   private chapter(): string | null {
     const s = (this.ctx.state.state.systems as Record<string, unknown>).story as { active?: boolean; chapter?: string | null } | undefined;
     return s?.chapter ?? null;
   }
 
-  private npcPlaced(npc: string): { x: number; z: number; era: string } | null {
-    const s = (this.ctx.state.state.systems as Record<string, unknown>).npc as { placed?: Record<string, { x: number; z: number; era: string }> } | undefined;
+  private npcPlaced(npc: string): { x: number; z: number; era: string; room?: string } | null {
+    const s = (this.ctx.state.state.systems as Record<string, unknown>).npc as { placed?: Record<string, { x: number; z: number; era: string; room?: string }> } | undefined;
     return s?.placed?.[npc] ?? null;
   }
 
@@ -552,12 +583,17 @@ class QuestRuntime {
     // The payout uses the UI clock. The director holds it during a conversation.
     this.reward.tick(Math.min(dt, 0.1), ctx.player.position);
     // The "Neue Aufgabe" stamp waits for the payout and the chapter title.
-    if (this.bannerQ.length && !this.reward.open && !this.reward.pending && !document.querySelector('.kqs-card.kqs-show')) this.bannerQ.shift()?.();
+    const caught = this.bleicheCaught();
+    const banner = this.layer.querySelector<HTMLElement>('.kqq-banner');
+    if (banner) banner.style.visibility = caught ? 'hidden' : '';
+    if (!caught && !banner && this.bannerQ.length && !this.reward.open && !this.reward.pending && !document.querySelector('.kqs-card.kqs-show')) this.bannerQ.shift()?.();
     const p = ctx.player.position;
     const refreshMarkers = (this.markIn -= dt) <= 0;
     if (refreshMarkers) {
       this.markIn = 0.1;
+      this.routeSearchReady = true;
       this.syncCompass();
+      this.syncBeacons();
       this.stallTick(0.1);
       // the lead line's distance, refreshed with the markers (the tracker re-renders on change only)
       const tg = this.lead?.target ?? null;
@@ -568,7 +604,6 @@ class QuestRuntime {
         this.dirty = true;
       }
     }
-    if (refreshMarkers || this.dirty) this.syncBeacons();
     if (this.dirty) {
       this.dirty = false;
       this.renderTracker();
@@ -613,10 +648,11 @@ class QuestRuntime {
         // the running objectives (done ones keep their tick); once ready only the open bonus ones
         objectives: q.objectives
           .filter((o) => this.book.objectiveActive(q, o) && !(o.hidden && this.book.objectiveDone(q, o)))
+          .filter((o) => q.id !== 'q.k1.kleider' || this.lead?.quest !== q || this.lead.obj?.id !== 'zettel' || o.id === 'zettel')
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            return { id: o.id, text: lead && this.lead?.story?.id === 'k1.rock.caught' ? this.lead.label : o.text_de, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
+            return { id: o.id, text: lead && COAT_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)
@@ -625,7 +661,7 @@ class QuestRuntime {
         here: this.here === id,
         // the story's own step leads (its place, its words): say it under the quest's goal, unless
         // it only rewords that goal (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
-        via: this.lead?.quest === q && this.lead.story?.id !== 'k1.rock.caught' ? viaLine(this.lead.label, this.lead.obj?.text_de) : undefined,
+        via: this.lead?.quest === q && !COAT_TRACKER_STEPS.has(this.lead.story?.id ?? '') ? viaLine(this.rawLead?.label ?? this.lead.label, this.lead.obj?.text_de) : undefined,
       });
       first = false;
     }
@@ -680,7 +716,7 @@ class QuestRuntime {
     const tracked = this.book.tracked().map((id) => this.defs.get(id)).filter((q): q is QuestDefIn => !!q);
     const so = this.ctx.state.state.systems.story?.objective;
     // The withdrawal instruction takes the coat row even if another main quest is tracked first.
-    if (so?.id === 'k1.rock.caught') {
+    if (so && this.bleicheCaught()) {
       const quest = tracked.find((q) => q.id === 'q.k1.kleider');
       const obj = quest && this.book.openObjectives(quest).find((o) => o.id === 'rock');
       return obj && quest
@@ -706,13 +742,18 @@ class QuestRuntime {
           const n = this.npcPlaced(ti.npc);
           if (n && n.era === era) {
             const name = this.ctx.content.speakers.get(ti.npc)?.name_de ?? t('common.unknownPerson');
-            return { quest: q, obj: null, target: { x: n.x, z: n.z, r: 2.5, era: n.era, kind: 'npc' }, label: t('quest.readyAt', { name }) };
+            return { quest: q, obj: null, target: { x: n.x, z: n.z, r: 2.5, era: n.era, room: n.room, kind: 'npc' }, label: t('quest.readyAt', { name }) };
           }
         }
         continue;
       }
       if (st !== 'active') continue;
-      const open = this.book.openObjectives(q).filter((o) => !o.optional);
+      const open = this.primaryObjectives(q);
+      if ((q.id === 'q.k1.kleider' && so?.id === 'k1.rock.abholen') ||
+        (q.id === 'q.k2.parforce' && HUNT_ROUTE_STEPS.has(so?.id ?? ''))) {
+        const step = storyLead(q, open[0] ?? null);
+        if (step) return step;
+      }
       for (const o of open) {
         const tg = this.targetOf(q, o, deps);
         if (tg) return { quest: q, obj: o, target: tg, label: o.text_de };
@@ -725,30 +766,31 @@ class QuestRuntime {
     return storyLead(null, null);
   }
 
-  /**
-   * A goal inside a building while the player is outside: the marker leads to the door first
-   * (playtest: the Registratur marker pointed straight through the north wing's facade, four
-   * runs into the wall). Inside, or once at the door, the room itself leads again.
-   */
-  private viaEntrance(lead: Lead | null): Lead | null {
-    const w = this.ctx.world;
-    const tg = lead?.target;
-    if (!lead || !tg || !w.collider.enabled) return lead;
-    const p = this.ctx.player.position;
-    // through the rooms door by door (playtest round 7: past the Durchfahrt's mouth the marker
-    // still pointed back at it; inside it pointed through the wall at the Registratur)
-    if (w.routeTo) {
-      const step = w.routeTo(tg.x, tg.z, p.x, p.z, p.y);
-      if (!step) return lead;
-      const inside = !!this.ctx.state.state.flags['interior.room'];
-      return { ...lead, target: { ...tg, x: step.x, z: step.z, r: 1.5, kind: 'zone', ...(step.mark ? { mark: step.mark } : {}) }, label: t(inside ? 'quest.viaInner' : 'quest.viaDoor', { label: lead.label }) };
-    }
-    if (!w.entranceFor) return lead;
-    if (this.ctx.state.state.flags['interior.room'] || w.collider.footprintAt(p.x, p.z) >= 0) return lead;
-    if (w.collider.footprintAt(tg.x, tg.z) < 0) return lead;
-    const door = w.entranceFor(tg.x, tg.z, p.x, p.z);
-    if (!door || Math.hypot(door.x - p.x, door.z - p.z) < 2.5) return lead;
-    return { ...lead, target: { ...tg, x: door.x, z: door.z, r: 2, kind: 'zone' }, label: t('quest.viaDoor', { label: lead.label }) };
+  /** Door/stair transitions first, then a clear straight leg to that transition or the objective. */
+  private navigate(lead: Lead, key: string): Lead {
+    const { world: w, player, era, state } = this.ctx;
+    const tg = lead.target;
+    if (!tg || player.flying || !w.water || lead.movingGroup) return lead;
+    const p = player.position;
+    const room = state.state.flags['interior.room'];
+    const space = w.spaceAt?.(p.x, p.z, p.y) ?? -1;
+    const door = w.routeTo?.(tg.x, tg.z, p.x, p.z, p.y, tg.room);
+    const goal = door ?? tg;
+    const feet = space === -1 ? undefined : p.y;
+    const blocked = questGroundBlocked(w, feet, door?.stairFloor);
+    let route = this.routes.get(key);
+    if (!route) this.routes.set(key, route = new QuestRoute());
+    const height = questRouteHeight(w, feet, door?.stairFloor);
+    const grade = questGrade(height);
+    const next = route.next(p, goal, `${era.current}/${space}`, blocked, grade, this.startRouteSearch);
+    if (!next) return { ...lead, target: null };
+    if (next === tg) return lead;
+    const throughDoor = next === door;
+    return {
+      ...lead,
+      target: { ...tg, x: next.x, z: next.z, r: 0, kind: 'zone', mark: { ...next, y: height(next.x, next.z) } },
+      label: throughDoor ? t(room ? 'quest.viaInner' : 'quest.viaDoor', { label: lead.label }) : t('quest.viaPath', { label: lead.label }),
+    };
   }
 
   private syncCompass(): void {
@@ -757,15 +799,22 @@ class QuestRuntime {
     const era = ctx.era.current;
     const p = ctx.player.position;
     const lead0 = this.computeLead();
-    this.lead = lead0;
+    this.rawLead = lead0;
+    const lead = lead0 && this.navigate(lead0, 'main');
+    const detour = !!lead?.target && lead !== lead0;
+    if (detour !== this.leadDetour || (detour && (lead.target?.x !== this.lead?.target?.x || lead.target?.z !== this.lead?.target?.z))) {
+      this.stall.reset();
+      this.hint = null;
+      this.dirty = true;
+    }
+    this.lead = lead;
+    this.leadDetour = detour;
     // the tracker's „→“ line reads the lead, which can change without a quest event
     const leadKey = lead0 ? `${lead0.quest?.id ?? ''}/${lead0.obj?.id ?? ''}/${lead0.label}` : '';
     if (leadKey !== this.leadKey) {
       this.leadKey = leadKey;
       this.dirty = true;
     }
-    const lead = this.viaEntrance(lead0);
-    this.leadDoor = lead !== lead0 && lead?.target ? { x: lead.target.x, z: lead.target.z } : null;
     if (lead?.target) want.set('kqq:obj', { kind: 'obj', x: lead.target.x, z: lead.target.z, dist: Math.hypot(lead.target.x - p.x, lead.target.z - p.z), edge: true });
     // the headline follows the tracker (playtest round 3): the lead goal is where the Bussole
     // points (story reads it from the tracker's data-tx / data-tz)
@@ -789,19 +838,23 @@ class QuestRuntime {
     // every other tracked quest keeps a (non-edge) compass mark too: a tracked side quest with no
     // marker at all read as "Wird verfolgt" and nowhere to go (playtest: the Irrlichter at the lake)
     const deps = this.wayDeps();
-    let side: { x: number; z: number; r: number; d: number; label: string; kind: WayPoint['kind'] } | null = null;
+    let side: (WayPoint & { d: number; label: string }) | null = null;
     let here: string | null = null;
     for (const id of this.book.tracked()) {
       const q = this.defs.get(id);
       if (!q || this.book.state(q.id) !== 'active') continue;
-      for (const o of this.book.openObjectives(q).filter((x) => !x.optional)) {
+      for (const o of this.primaryObjectives(q)) {
         const tg = this.targetOf(q, o, deps);
         if (!tg) continue;
         const d = Math.hypot(tg.x - p.x, tg.z - p.z);
         if (!here && d <= Math.max(tg.r, 12) + 6) here = q.id;
         if (q === lead?.quest) break;
-        want.set(`kqq:trk:${q.id}`, { kind: 'obj', x: tg.x, z: tg.z, dist: d });
-        if (d < SIDE_MARK_RANGE && (!side || d < side.d) && !(lead?.target && Math.hypot(lead.target.x - tg.x, lead.target.z - tg.z) < 4)) side = { x: tg.x, z: tg.z, r: tg.r, d, label: o.text_de, kind: tg.kind };
+        const routed = this.navigate({ quest: q, obj: o, target: tg, label: o.text_de }, `${q.id}.${o.id}`);
+        const next = routed.target;
+        if (next) {
+          want.set(`kqq:trk:${q.id}`, { kind: 'obj', x: next.x, z: next.z, dist: Math.hypot(next.x - p.x, next.z - p.z) });
+          if (d < SIDE_MARK_RANGE && (!side || d < side.d) && !(lead?.target && Math.hypot(lead.target.x - next.x, lead.target.z - next.z) < 4)) side = { ...next, d, label: routed.label };
+        }
         break;
       }
     }
@@ -809,7 +862,7 @@ class QuestRuntime {
       this.here = here;
       this.dirty = true;
     }
-    this.sideMark.set(side ? { x: side.x, y: ctx.world.heightAt(side.x, side.z), z: side.z, r: side.r, label: shortLabel(side.label), kind: side.kind, main: false } : null);
+    this.sideMark.set(side ? { x: side.x, y: side.mark?.y ?? ctx.world.heightAt(side.x, side.z), z: side.z, r: side.r, label: shortLabel(side.label), kind: side.kind, main: false } : null);
     if (!this.sideMark.el.isConnected) ctx.ui.hud.waymark.el.parentElement?.append(this.sideMark.el);
     for (const npc of this.book.npcs()) {
       const mark = this.book.markFor(npc);
@@ -817,7 +870,8 @@ class QuestRuntime {
       const n = this.npcPlaced(npc);
       if (!n || n.era !== era) continue;
       if (mark !== 'ready' && Math.hypot(p.x - n.x, p.z - n.z) > OFFER_RANGE) continue;
-      want.set(`kqq:npc:${npc}`, { kind: mark, x: n.x, z: n.z });
+      const next = this.navigate({ quest: null, obj: null, target: { ...n, r: 2, kind: 'npc' }, label: '' }, npc).target;
+      if (next) want.set(`kqq:npc:${npc}`, { kind: mark, x: next.x, z: next.z });
     }
     for (const id of [...this.compass.keys()])
       if (!want.has(id)) {
@@ -842,17 +896,23 @@ class QuestRuntime {
     for (const q of this.book.running()) {
       if (this.book.state(q.id) !== 'active') continue;
       for (const o of this.book.openObjectives(q)) {
-        if (lead?.story?.id === 'k1.rock.caught' && lead.quest === q && lead.obj === o) continue;
+        if (COAT_TRACKER_STEPS.has(lead?.story?.id ?? '') && lead?.quest === q && lead.obj === o) continue;
         const tg = this.targetOf(q, o, deps);
         if (!tg) continue;
-        const isLead = lead?.obj === o && lead.quest === q && lead.target?.x === tg.x && lead.target?.z === tg.z;
-        if (!isLead && Math.hypot(p.x - tg.x, p.z - tg.z) > BEACON_RANGE + 30) continue;
-        specs.push({ id: `${q.id}.${o.id}`, x: tg.x, z: tg.z, r: tg.r, era, lead: isLead });
+        const isLead = this.rawLead?.obj === o && this.rawLead.quest === q && this.rawLead.target?.x === tg.x && this.rawLead.target?.z === tg.z;
+        if (isLead) {
+          const next = lead?.target;
+          if (next) specs.push({ id: `${q.id}.${o.id}`, x: next.x, z: next.z, r: next.r, y: next.mark?.y, era, lead: true });
+          continue;
+        }
+        if (q === lead?.quest && q.id === 'q.k1.kleider' && lead.obj?.id === 'zettel') continue;
+        if (Math.hypot(p.x - tg.x, p.z - tg.z) > BEACON_RANGE + 30) continue;
+        const next = this.navigate({ quest: q, obj: o, target: tg, label: o.text_de }, `${q.id}.${o.id}`).target;
+        if (next) specs.push({ id: `${q.id}.${o.id}`, x: next.x, z: next.z, r: next.r, y: next.mark?.y, era, lead: false });
       }
     }
-    // a lead that is no quest objective's own place (the story's line) gets its beam too
-    if (lead?.target && lead.target.kind !== 'npc' && !specs.some((x) => x.lead)) specs.push({ id: 'kqq:lead', x: lead.target.x, z: lead.target.z, r: lead.target.r, era, lead: true });
-    if (this.leadDoor) specs.push({ id: 'kqq:door', x: this.leadDoor.x, z: this.leadDoor.z, r: 2, era, lead: true });
+    // A story objective or ready turn-in can lead without an open quest objective at that place.
+    if (lead?.target && (lead.target.kind !== 'npc' || this.leadDetour) && !specs.some((x) => x.lead)) specs.push({ id: 'kqq:lead', x: lead.target.x, z: lead.target.z, r: lead.target.r, y: lead.target.mark?.y, era, lead: true });
     this.beacons.sync(specs);
   }
 
@@ -879,7 +939,7 @@ class QuestRuntime {
       }
     }
     if (!this.stall.tick(held ? 0 : dt, key, d) || !lead) return;
-    const text = q && o ? hintFor(o, this.hintContext(q, o, lead.target)) : storyHint(lead.label, lead.target, { x: p.x, z: p.z });
+    const text = this.leadDetour && lead.target ? t('quest.detourHint', { where: whereText(lead.target, p) }) : q && o ? hintFor(o, this.hintContext(q, o, lead.target)) : storyHint(lead.label, lead.target, { x: p.x, z: p.z });
     this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text };
     this.dirty = true;
     ctx.ui.toast(`${t('quest.hint')} ${text}`, 7000);

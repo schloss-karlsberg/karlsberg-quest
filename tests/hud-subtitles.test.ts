@@ -73,6 +73,15 @@ function subtitleBox(hud: Hud) {
   return () => box.children.map((line) => line.textContent);
 }
 
+it('keeps a talk prompt above a hint posted while the player is near a quest giver', () => {
+  const hud = new Hud();
+  hud.prompt('E', 'Mit Liese sprechen', 'npc');
+  hud.prompt('Q', 'Zur Quelle', 'story');
+  expect(hud.promptShown()).toEqual({ owner: 'npc', key: 'E', text: 'Mit Liese sprechen' });
+  hud.prompt(null, undefined, 'npc');
+  expect(hud.promptOwner()).toBe('story');
+});
+
 describe('Hud subtitles', () => {
   it('counts only sound captions (no speaker) as caption lines, so a conversation does not hold a card (TASK-074)', () => {
     const hud = new Hud();

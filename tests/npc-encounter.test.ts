@@ -38,7 +38,7 @@ function encounter({ kq }: { kq?: object } = {}) {
     camera: new PerspectiveCamera(), renderer: { domElement: { height: 360 } },
     settings: { state: { reducedMotion: true } },
     events, state, scene: new Scene(), era: { current: '1789' }, quality: { level: 'low', listeners: [] },
-    player: { position: { x: 0, y: 10, z: 0 } }, input: { wasPressed: () => true },
+    player: { position: { x: 0, y: 10, z: 0 } }, input: { bindings: {}, wasPressed: () => true },
     content: { dialogue: new Map([[line.id, line]]), speakers: new Map(), clues: new Set([clue]) },
     world: { heightAt: (_x: number, _z: number, floor?: number) => floor ?? 10 },
     ui: { layer: () => ({ style: {}, classList: { add() {}, remove() {} } }), cards: { hold }, modals: { count: 0 }, hud: { prompt, el: { querySelector: () => null } } },
@@ -77,6 +77,39 @@ describe('campaign NPC encounters', () => {
     expect(state.state.flags[`npc.owns.${clue}`]).toBeUndefined();
     events.emit('npc:despawn', { npc: '*' });
     expect(state.state.systems.npc?.placed).toEqual({});
+  });
+
+  it('shows Liese’s interaction from 4.7 m during a radio line', () => {
+    const { ctx, events, prompt, state } = encounter();
+    Object.assign(ctx.input, { wasPressed: () => false });
+    ctx.content.speakers.set('liese', { id: 'liese', name_de: 'Liese', fiction: true });
+    events.emit('npc:spawn', { npc: 'liese', chapter: 'k1', x: 4.7, z: 0 });
+    events.emit('dialogue:active', { speaker: 'laub' });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('E', expect.stringContaining('Liese'), 'npc');
+    expect(state.state.flags['npc.near']).toBe('liese');
+    Object.assign(ctx.input, { bindings: { listen: ['KeyR'] } });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('R', expect.stringContaining('Liese'), 'npc');
+    Object.assign(ctx.input, { touchMode: true });
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('Aktion', expect.stringContaining('Liese'), 'npc');
+  });
+
+  it.each(['B03.1.eg-registratur', undefined])('leaves E free at Soll’s document and permits close conversation (room: %s)', (room) => {
+    const { ctx, events, prompt, state } = encounter();
+    Object.assign(ctx.input, { wasPressed: () => false });
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 4.3, y: 10, z: 0, room });
+    events.emit('npc:topics', { npc: 'soll', topics: [{ quest: 'q.k1.registratur', kind: 'progress', label: 'Der Kanzlist zählt', main: true, lines: [] }] });
+    if (room) state.mutable.flags['interior.room'] = room;
+    npc.update(1 / 60);
+    expect(prompt).not.toHaveBeenCalled();
+    expect(state.state.flags['npc.near']).toBeUndefined();
+
+    ctx.player.position.x = 2;
+    npc.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('E', expect.any(String), 'npc');
+    expect(state.state.flags['npc.near']).toBe('soll');
   });
 
   it('a thrown chestnut bounces off a placed person, where it stands now (TASK-095)', () => {

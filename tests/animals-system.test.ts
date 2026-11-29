@@ -1,6 +1,12 @@
 /** Tour C5: the animal system's runtime (src/systems/animals/runtime.ts) with a fake fauna, bus and world. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import tour from '../content/story/00-tour.story.json';
+import type { GameContext } from '../src/core/context';
+import { EventBus } from '../src/core/events';
+import { createInitialState, GameStateStore } from '../src/core/state';
+import animals from '../src/systems/animals';
+import { createProgressionSlice } from '../src/systems/progression/logic';
+import { createStorySlice } from '../src/systems/story/engine';
 import type { Stance } from '../src/player/stance';
 import type { Animal, AnimalSpawnOpts } from '../src/systems/fauna/types';
 import { createCinematicBridge, createPhotoBridge, type PhotoTargetHooks } from '../src/systems/animals/photoBridge';
@@ -121,6 +127,45 @@ function setup(opts: { save?: AnimalSave; photoMods?: Record<string, unknown>; p
 
 const RICKE: AnimalAction = { do: 'animal', op: 'spawn', kind: 'reh', look: 'ricke', id: 'ricke', x: 0, z: 0, yaw: 0, era: 'today', shy: { notice: 30, flee: 20, settle: 25 } };
 const KITZ: AnimalAction = { do: 'animal', op: 'spawn', kind: 'reh', look: 'kitz', id: 'kitz', follow: 'animal:ricke', spacing: 1.5, era: 'today' };
+
+it.each([false, true])('teaches the chestnut throw at the deer stop and clears it on departure (touch: %s)', (touchMode) => {
+  vi.stubGlobal('window', {});
+  const state = new GameStateStore(createInitialState());
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't9' };
+  state.slice('progression', createProgressionSlice).inventory['item.kastanie'] = 1;
+  const events = new EventBus();
+  const prompt = vi.fn();
+  const toast = vi.fn();
+  const ctx = {
+    events, state, era: { current: 'today' }, tourCrowd: {},
+    player: { position: { x: 36, y: 300, z: 0 }, stats: { speed: 0 }, stance: 'stand' },
+    world: { heightAt: () => 300, coverAt: () => 0, surfaceAt: () => 'meadow', collider: { enabled: false }, heightfield: { slopeDeg: () => 0 } },
+    settings: { state: { reducedMotion: true } },
+    ui: { hud: { prompt, subtitle: vi.fn() }, toast, modals: { count: 0 } },
+    input: { touchMode, bindings: { throw: ['KeyF'] } },
+    loop: { time: 0 },
+  } as unknown as GameContext;
+  try {
+    animals.init(ctx);
+    events.emit('animal:request', { ...RICKE, id: 'tour-doe' });
+    const seconds = () => { for (let i = 0; i < 240; i++) animals.update(DT); };
+    seconds();
+    expect(prompt).not.toHaveBeenCalled();
+    state.mutable.systems.story!.beat = 't10';
+    seconds();
+    expect(prompt).not.toHaveBeenCalled();
+    state.mutable.flags['tour.reh.briefed'] = true;
+    animals.update(DT);
+    expect(prompt).toHaveBeenLastCalledWith(expect.any(String), expect.stringContaining('Kastanie neben die Rehe'), 'deer-nut');
+    state.mutable.systems.story!.beat = 't11';
+    animals.update(DT);
+    expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'deer-nut');
+    expect(toast).not.toHaveBeenCalled();
+  } finally {
+    animals.dispose();
+    vi.unstubAllGlobals();
+  }
+});
 
 describe('animals runtime (C5)', () => {
   it('pushes a tour dog clear of a visitor before syncing the body', () => {

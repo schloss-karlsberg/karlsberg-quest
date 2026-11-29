@@ -45,7 +45,7 @@ export interface PlayerStats {
   deepWater?: boolean;
 }
 
-const SLOPE_LIMIT_DEG = 42;
+export const SLOPE_LIMIT_DEG = 42;
 /** Wading stops this far into a lake (m from the shore line); deeper water blocks like a wall. */
 export const WADE_LIMIT_M = 0.8;
 /** The player's footprint radius (shared with the tour crowd). */

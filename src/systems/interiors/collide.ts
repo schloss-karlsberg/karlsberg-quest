@@ -143,6 +143,11 @@ export class PlanQuery {
     return false;
   }
 
+  /** Check the same body cylinder as resolve without computing a push-out. */
+  walkHits(x: number, z: number, radius: number, feetY: number): boolean {
+    return this.hits(x, z, radius, feetY + BODY_LOW, feetY + BODY_HIGH);
+  }
+
   /**
    * The walkable space at x/z for someone at about height y (third-person camera, round 10): the
    * room (index) whose floor there is nearest y (within 2 m), −2 inside a building's ring but in no
@@ -219,7 +224,10 @@ export class PlanQuery {
       let h = g.h0;
       if (g.stoop) {
         const t = Math.min(1, Math.max(0, ((x - g.ox) * g.dx + (z - g.oz) * g.dz) / g.k));
-        h += (terrain - g.h0) * t;
+        // Use the same fixed toe height as the drawn steps. Sampling the ground under every
+        // tread lets a dip in the terrain beneath the stairs turn into an invisible steep lip.
+        const toe = this.plan.doors[g.door]?.stoop?.ground ?? terrain;
+        h += (toe - g.h0) * t;
       }
       if (lowest === null || h < lowest) lowest = h;
       if (h <= reachable && (best === null || h > best)) best = h;

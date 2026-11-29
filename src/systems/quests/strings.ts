@@ -7,6 +7,8 @@ export const QUESTS_DE: Record<string, string> = {
   'quest.ready': 'Bereit zur Abgabe',
   'quest.readyAt': 'Zurück zu {name}',
   'quest.offerAt': 'Bei {name} annehmen',
+  'quest.viaPath': 'Wegpunkt: {label}',
+  'quest.detourHint': 'Folge dem Lichtstrahl zum nächsten Wegpunkt: {where}.',
   'quest.viaDoor': 'Eingang: {label}',
   'quest.viaInner': 'Tür: {label}',
   'quest.hint': 'Tipp:',

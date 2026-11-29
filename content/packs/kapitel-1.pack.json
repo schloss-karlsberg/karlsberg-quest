@@ -1558,9 +1558,10 @@
         "npc": "hofgaertner",
         "chapter": "k1",
         "topic": "greet",
-        "flag": "disguise.coat"
+        "flag": "disguise.coat",
+        "value": true
       },
-      "once": true
+      "priority": 5
     },
     {
       "id": "hofgaertner.k1.02",

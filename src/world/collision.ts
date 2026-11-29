@@ -134,9 +134,9 @@ export class FootprintCollider {
    */
   overlay: {
     passable: ReadonlySet<number>;
-    resolve(x: number, z: number, radius: number): { x: number; z: number; hit: boolean };
+    resolve(x: number, z: number, radius: number, feetY?: number): { x: number; z: number; hit: boolean };
     /** Allocation-free overlap test (the camera's probes); falls back to `resolve(…).hit`. */
-    hits?(x: number, z: number, radius: number): boolean;
+    hits?(x: number, z: number, radius: number, feetY?: number): boolean;
   } | null = null;
   /** The same edges keyed by number (allocation-free lookups in `hits`). */
   private readonly cellsN = new Map<number, Edge[]>();
@@ -240,13 +240,14 @@ export class FootprintCollider {
    * far from every edge, is not reported), but without allocating: the third-person camera
    * sweeps its boom with it every frame.
    */
-  hits(x: number, z: number, radius: number): boolean {
+  hits(x: number, z: number, radius: number, feetY?: number): boolean {
     if (this.enabled || this.keep.size) {
       const s = this.cellSize;
       const passable = this.overlay?.passable;
       const r2 = radius * radius;
-      for (let cz = Math.floor((z - radius) / s); cz <= Math.floor((z + radius) / s); cz++)
-        for (let cx = Math.floor((x - radius) / s); cx <= Math.floor((x + radius) / s); cx++) {
+      const reach = feetY === undefined ? radius : radius + 0.5;
+      for (let cz = Math.floor((z - reach) / s); cz <= Math.floor((z + reach) / s); cz++)
+        for (let cx = Math.floor((x - reach) / s); cx <= Math.floor((x + reach) / s); cx++) {
           const l = this.cellsN.get(cellKey(cx, cz));
           if (!l) continue;
           for (const e of l) {
@@ -257,8 +258,8 @@ export class FootprintCollider {
             const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - e.ax) * dx + (z - e.az) * dz) / L2)) : 0;
             const ex = e.ax + t * dx - x;
             const ez = e.az + t * dz - z;
-            if (ex * ex + ez * ez >= r2 || this.inZone(e.poly, x, z)) continue;
-            return true;
+            const overlaps = ex * ex + ez * ez < r2;
+            if ((overlaps || (feetY !== undefined && pointInRing(x, z, this.rings[e.poly]!))) && !this.inZone(e.poly, x, z)) return true;
           }
         }
     }
@@ -269,7 +270,8 @@ export class FootprintCollider {
     }
     const o = this.overlay;
     if (!o) return false;
-    return o.hits ? o.hits(x, z, radius) : o.resolve(x, z, radius).hit;
+    if (o.hits) return o.hits(x, z, radius, feetY);
+    return (feetY === undefined ? o.resolve(x, z, radius) : o.resolve(x, z, radius, feetY)).hit;
   }
 
   /** A gate of footprint `poly` contains the point. */
@@ -291,7 +293,7 @@ export class FootprintCollider {
   }
 
   /** Push a circle (x, z, radius) out of all footprints (then out of the overlay's walls). */
-  resolve(x: number, z: number, radius: number): { x: number; z: number; hit: boolean } {
+  resolve(x: number, z: number, radius: number, feetY?: number): { x: number; z: number; hit: boolean } {
     const o = this.overlay;
     let base = this.resolveRings(x, z, radius, o?.passable);
     if (this.solids.size) {
@@ -299,7 +301,7 @@ export class FootprintCollider {
       if (s.hit) base = { x: s.x, z: s.z, hit: true };
     }
     if (!o) return base;
-    const r = o.resolve(base.x, base.z, radius);
+    const r = o.resolve(base.x, base.z, radius, feetY);
     return { x: r.x, z: r.z, hit: base.hit || r.hit };
   }
 

@@ -18,7 +18,7 @@ import type { QuestProgress } from '../src/rpg/types';
 import { createProgressionSlice } from '../src/systems/progression/logic';
 import { SHIFT_DURATION, SHIFT_DURATION_REDUCED, SHIFT_MID, SHIFT_MID_REDUCED } from '../src/systems/fx/shift/timeline';
 import { arrivalSpot } from '../src/systems/quelle/layout';
-import { availableTopics, talkLines } from '../src/systems/npc/logic';
+import { answer, availableTopics, talkLines } from '../src/systems/npc/logic';
 import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import story from '../src/systems/story';
@@ -105,6 +105,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   let shiftHeld = false;
   let interactPressed = false;
   const storyLayer = new Element();
+  const questLayer = new Element();
   const prompt = vi.fn();
   const confirm = vi.fn(async () => true);
   const pauseReasons = new Set<string>();
@@ -122,7 +123,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     data: { footprints: { buildings: [] } },
     audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
     ui: {
-      layer: (id: string) => id === 'story' ? storyLayer : new Element(),
+      layer: (id: string) => id === 'story' ? storyLayer : id === 'quests' ? questLayer : new Element(),
       hud: { el: new Element(), stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop },
       toast: noop,
       modals: { count: 0, confirm, closeAll: noop },
@@ -143,7 +144,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   await story.init(ctx);
   if (withCourt) court.init(ctx);
   return {
-    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer, pauseReasons,
+    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer, questLayer, pauseReasons,
     dialogue() {
       window.kq = {} as KqHooks;
       pollHooks();
@@ -758,12 +759,37 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state).toBe('active');
   });
 
+  it('gives Liese the caught moment before showing the coat quest banner', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    quests.init(game.ctx);
+    game.events.emit('game:start', { resumed: true });
+    game.events.emit('dialogue:say', { speaker: 'laub', text: 'Eine Weile Zeit.', id: 'test.ambient', priority: 'low' });
+    game.player.teleport(1003.6, -875.7);
+    game.tick();
+    quests.frame(0.1);
+    expect(dialogue.state().dialogue?.id).toBe('liese.k1.sieht');
+    expect(game.questLayer.byTestId('quest-banner')).toBeUndefined();
+    game.tick();
+    game.player.teleport(1019, -875.7);
+    game.tick();
+    game.tick();
+    quests.frame(0.1);
+    expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock');
+    expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state).toBe('active');
+    quests.frame(0.1);
+    expect(game.questLayer.children.some((child) => child.byTestId('quest-banner')?.textContent.includes('Kleider machen Leute'))).toBe(true);
+  });
+
   it.each(['genommen', 'geliehen'])('hides Liese’s coat topic after the coat is obtained (%s)', async (route) => {
     const initial = createInitialState();
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0', unlocked: ['tour', 'k1'] };
     const game = await boot(initial, { withChronik: true });
-    game.dialogue();
+    const dialogue = game.dialogue();
     quests.init(game.ctx);
     game.events.emit('game:start', { resumed: true });
     for (let i = 0; i < 200 && beat(game) !== 'k1/k1_0b'; i++) game.tick(0.25);
@@ -782,13 +808,36 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       expect(window.kq!.chronik!.target()).toBe('clue.k1.rock');
       game.pressInteract();
     } else {
+      const order: string[] = [];
+      game.events.on('dialogue:say', ({ id }) => { if (id) order.push(id); });
       game.events.emit('npc:talk', { npc: 'liese', chapter: 'k1', topic: 'rock' });
-      for (let i = 0; i < 3; i++) {
-        game.events.emit('enemy:killed', {
-          id: `zettel.${i}`, group: 'q.k1.kleider.zettel', kind: 'mahnbrief',
-          quest: 'q.k1.kleider', objective: 'zettel', era: '1789', boss: false, by: 'light', x: 0, z: 0,
-        });
-      }
+      game.player.teleport(998, -890);
+      quests.frame(0.2);
+      expect(window.kq!.quests!.lead()).toMatchObject({ objective: 'zettel', x: 998, z: -890 });
+      const kill = (index: number, escort = false) => game.events.emit('enemy:killed', {
+        id: `zettel.${index}`, group: escort ? 'q.k1.kleider.zettel+escort' : 'q.k1.kleider.zettel',
+        kind: escort ? 'foliant' : 'mahnbrief', escort,
+        quest: 'q.k1.kleider', objective: 'zettel', era: '1789', boss: false, by: 'light', x: 998, z: -890,
+      });
+      kill(1);
+      kill(2);
+      kill(0, true);
+      expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.counts.zettel).toBe(2);
+      game.player.writeState(game.state.mutable.player);
+      expect(game.save.save('manual')).toBe(true);
+      expect(game.save.load('manual')).toBe(true);
+      expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.counts.zettel).toBe(2);
+      kill(3);
+      game.tick();
+      expect(game.state.state.flags['disguise.coat']).toBeUndefined();
+      quests.frame(0.2);
+      expect(window.kq!.quests!.lead()).toMatchObject({ x: 1004.85, z: -870.3 });
+      game.player.teleport(1005, -873);
+      game.tick();
+      expect(dialogue.state().dialogue?.id).toBe('liese.k1.dank');
+      for (let i = 0; i < 48; i++) game.tick(0.25);
+      expect(order.filter((id) => ['liese.k1.dank', 'laub.k1.rock.geliehen'].includes(id)))
+        .toEqual(['liese.k1.dank', 'laub.k1.rock.geliehen']);
     }
     game.tick();
 
@@ -810,6 +859,10 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       era: game.era.current, chapter: 'k1', beat: null,
       flags: game.state.state.flags, clues: game.state.state.inventory.clues,
     });
+    const greeting = () => answer(lines, 'hofgaertner', 'k1', 'greet', {
+      era: '1789', chapter: 'k1', beat: null, flags: game.state.state.flags,
+    }, new Set(['hofgaertner.k1.01'])).map((line) => line.id);
+    expect(greeting()).toEqual(['hofgaertner.k1.02']);
     expect.soft(topics()).not.toContain('papier');
     // An earlier save can already have recorded the conversation.
     game.state.mutable.flags['talked.k1.hofgaertner.papier'] = true;
@@ -818,6 +871,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
 
     game.state.mutable.flags['disguise.coat'] = true;
     expect(topics()).toContain('papier');
+    expect(greeting()).toEqual(['hofgaertner.k1.01']);
     game.tick();
     expect(game.state.state.inventory.clues).toContain('clue.k1.papier');
   });
