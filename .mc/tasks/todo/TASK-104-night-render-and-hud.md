@@ -66,3 +66,5 @@ Address the selected findings from the 2026-11-28 night playtest on the train-4 
   wording. Authored Q objectives display the active binding or touch control.
 - The deferred camera blocker notice checks its reason when the shared slot opens,
   and the no-signal viewfinder label replaces the duplicate delayed toast.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

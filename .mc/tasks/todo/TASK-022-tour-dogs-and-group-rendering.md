@@ -151,3 +151,5 @@ the era shift; fix only what looks wrong.
   and 640 × 360, including simulated notch insets and reduced motion.
 - A physical phone still needs a visual check of the crowd at 5–20 m and the
   group and dogs leaving through the Bussole departure and era shift.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

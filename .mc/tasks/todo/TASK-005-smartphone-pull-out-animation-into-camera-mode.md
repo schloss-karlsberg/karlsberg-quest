@@ -157,3 +157,5 @@ _Status: approved 2026-11-27_
   phone hand away, and the glide hides the avatar body before entering it.
   Combat engagement cuts back to gameplay immediately. Both avatars and control
   directions have regression coverage.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

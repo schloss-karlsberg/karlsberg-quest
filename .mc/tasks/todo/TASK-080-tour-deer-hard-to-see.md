@@ -89,5 +89,9 @@ _Status: approved 2026-11-28_
   temporary collections and gaze objects.
 - The shutter caps GPU attempts at one per 1.5 s, uses a half-height target, and
   falls back to rays after a 64 ms pass budget. Tests model the slow readback and
-  verify scene restoration. Measure the first real shutter on a slower device
-  and inspect sightlines from behind the live tour group.
+  verify scene restoration. Measure the first shutter on a slower device.
+- A phone-sized game preview reproduced visitors blocking the glade approach.
+  The deer beat now gathers them uphill. The crowd regression checks the
+  approach and cinematic sightlines plus the held departure to the dam.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

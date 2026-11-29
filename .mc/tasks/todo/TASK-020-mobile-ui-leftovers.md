@@ -177,3 +177,5 @@ and skill-unlock states, and fix anything that fails.
   hosted touch test repeats these measurements.
 - The existing portrait and tablet checks for credits and skill unlocks remain
   open.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

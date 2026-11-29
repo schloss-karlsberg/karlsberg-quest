@@ -87,7 +87,8 @@ walker made her bolt at 20 m without a word, and the pair landed behind a row of
 by the coordinator; decision 7 (the first wow moment, the sneak tutorial, grey winter coat, no
 fail state) stands.
 
-- **Seeing them.** The `reh` cinematic hands the view back facing the doe. The `reh` stop’s
+- **Seeing them.** The `reh` cinematic hands the view back facing the doe. The tour group gathers
+  uphill of the path during the photo stop, leaving the approach to the glade free. The `reh` stop’s
   `clear` circle keeps scattered props out of the 8.5 m glade around 698 / −773. The white winter
   rump patch is larger, and the animal waymark floats 1.5 m higher. Within 45 m, grazing deer
   lift their heads for 2 s with 7–11 s between glances. The staged reaction takes over the pose

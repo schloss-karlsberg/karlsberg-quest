@@ -56,3 +56,5 @@ Address the phone and HUD findings from the evening playtest on main at 1b1086f7
 - Camera tests cover open and obstructed doorway reveals, low beams, walls
   between the eye and forward lens, and concealment near the avatar. Both avatar
   rigs are covered. Check the rendered phone motion in a real palace doorway.
+
+- Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).

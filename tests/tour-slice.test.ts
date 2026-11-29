@@ -548,7 +548,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     h.engine.resume();
     expect(h.beat()).toBe('t10');
     expect(h.sent.map(({ a }) => a)).toMatchObject([
-      { do: 'npc', op: 'hold', group: 'fuehrung' },
+      { do: 'npc', op: 'gather', group: 'fuehrung' },
       { do: 'prompt', action: 'crouch', touch: 'Langsam heranpirschen' },
       { do: 'objective', id: 'tour.reh', x: 698, z: -773 },
     ]);
