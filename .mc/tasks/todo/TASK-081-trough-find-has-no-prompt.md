@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # „Nachsehen, was im Trog glänzt“ gives no prompt and only fires when facing the trough
@@ -63,3 +63,10 @@ Done together with TASK-087 (same spot, same PR).
 ## Progress
 
 - 2026-11-28: steps 1 to 4 done in the TASK-087 branch.
+
+### Night gameplay follow-up
+
+The forecourt marker and facing-independent reach were already present on the train. The
+Bussole now comes directly from approaching after the glint. Laub then introduces the water
+interaction. Its separate „Wasser berühren“ prompt uses the same reach at the tour stop.
+`tests/quelle-place.test.ts`, `tests/tour-slice.test.ts` and `e2e/tour-slice.spec.ts` cover both steps.

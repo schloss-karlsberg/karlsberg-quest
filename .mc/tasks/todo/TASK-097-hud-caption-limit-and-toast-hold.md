@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Keep dialogue visible and interrupted toasts clear of subtitles
@@ -56,3 +56,8 @@ Restore the two HUD fixes reverted after the Bildrate settings test timed out in
   and disables game saves, which rules out a short-touch toast hold and the hide autosave.
 - Chromium exited during launch in both attempts under the exclusive heavy lock. The headless
   shell reported a permission denial registering its Mach service. Gameplay verification is pending.
+
+### Night gameplay follow-up
+
+The train contains both HUD fixes and their regressions. The four locked local framerate runs
+remain unverified. Package A uses the hosted `framerate` spec.

@@ -111,6 +111,46 @@ describe('campaign NPC encounters', () => {
     expect(pelt(6).hit).toBe(false);
   });
 
+  it('makes a loading watcher drawable and hittable in the same step and keeps it during a pending replacement', async () => {
+    const { events, ctx } = encounter();
+    const asCtx = ctx as unknown as GameContext;
+    let finishLoad!: (model: { scene: Group; animations: [] }) => void;
+    asCtx.assets.peek = () => null;
+    asCtx.assets.model = () => new Promise((resolve) => { finishLoad = resolve; });
+    const pelt = (x: number) => {
+      const q = { ax: x, ay: 11.2, az: -1, bx: x, by: 11.1, bz: 1, receipt: { hit: false } };
+      events.emit('world:pelt', q);
+      return q.receipt.hit;
+    };
+    events.emit('npc:spawn', { npc: 'soll', x: 6, z: 0, watch: { fov: 70, range: 14 } });
+    npc.frame(1 / 60);
+    expect(asCtx.npcWatcherDrawn?.('soll')).toBe(false);
+    expect(pelt(6)).toBe(false);
+
+    finishLoad({ scene: new Group(), animations: [] });
+    await Promise.resolve();
+    const placed = ctx.scene.getObjectByName('npc-soll')!;
+    expect(placed.position.x).toBe(6);
+    expect(placed.visible).toBe(true);
+    expect(asCtx.npcWatcherDrawn?.('soll')).toBe(true);
+    expect(pelt(6)).toBe(true);
+
+    const root = new Group();
+    root.position.set(8, 10, 0);
+    root.visible = false;
+    asCtx.people = { bySpeaker: () => ({ root, info: { height: 1.7 } }) } as unknown as GameContext['people'];
+    npc.frame(1 / 60);
+    expect(pelt(6)).toBe(true);
+    expect(pelt(8)).toBe(false);
+    root.visible = true;
+    expect(pelt(6)).toBe(true);
+    expect(pelt(8)).toBe(false);
+    npc.frame(1 / 60);
+    expect(placed.visible).toBe(false);
+    expect(pelt(6)).toBe(false);
+    expect(pelt(8)).toBe(true);
+  });
+
   it('does not give a nearby player the rig gaze while a watcher has a court heading', () => {
     const { events, ctx } = encounter();
     const frame = vi.spyOn(RiggedNpc.prototype, 'frame');

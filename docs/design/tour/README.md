@@ -116,7 +116,7 @@ fail state) stands.
 
 - The car-park gathering leaves room to pass between visitors from either side of the arcs. On the path, the goal line and its world marker both measure to the moving group waypoint.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
-- At the trough, the tour hands over the Bussole when the visitor approaches after the pause or presses E during „Untersuchen“. The pickup notice goes ahead of routine notices when the dialogue box is clear and expires on the jump.
+- At the trough, approaching from the forecourt after the glint hands over the Bussole. Laub's instructions then make „Wasser berühren“ available from the same area, in any facing direction. The pickup notice goes ahead of routine notices when the dialogue box clears.
 - Arrival cards and completion and unlock notices wait for a pause in dialogue, then use the shared slot one at a time. Visitors can keep walking.
 - The glass clink at the 1789 spring is captioned on its first sound and at least 30 seconds apart thereafter.
 - The full goal is visible as soon as it changes. Chapter 2 has a 30 m fallback for arrivals that
@@ -129,7 +129,7 @@ fail state) stands.
   to an amber diamond. A hit makes her look for the thrower and triggers the same catch as being
   seen. Her shout takes priority over Laub’s re-brief on both desktop and touch. A watcher that
   saw a throw keeps looking at the visitor, and a too-close landing teaches the spacing once.
-- Continue replays the arrival brief in 1789 while the visitor still needs the coat.
+- Continue replays the arrival brief in 1789 while the visitor still needs the coat. An arrival save that already has it skips the rest of the brief.
 - The lantern, oil gauge and Laterne touch button stay off before the gate on the daytime visit.
   The sprint tip clears during the deer sneak, while Liese has caught the visitor, during court
   alerts and briefly after a catch or alert. Fictional ambient captions separate the label from

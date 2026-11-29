@@ -718,12 +718,16 @@ class StoryRuntime {
       const beat = this.engine.beat();
       const saved = ctx.state.state;
       const ownsCoat = saved.flags['disguise.coat'] === true || saved.inventory.clues.includes('clue.k1.rock');
-      if (saved.era === '1789' && !ownsCoat && beat &&
-        ((f.chapter === 'tour' && beat.id === 't18') || (f.chapter === 'k1' && beat.id === 'k1_0'))) {
-        // Queued lines count as said in saves. Before the coat beat, replay the entire brief.
+      if (beat && ((f.chapter === 'tour' && beat.id === 't18') || (f.chapter === 'k1' && beat.id === 'k1_0'))) {
         const brief = new Set(sayLineIds(beat));
-        this.slice.said = this.slice.said.filter((id) => !brief.has(id));
-        if (beat.id === 'k1_0') this.showChapterCard(f);
+        if (ownsCoat) {
+          // A legacy save can already have the coat without having queued every arrival line.
+          this.slice.said = [...new Set([...this.slice.said, ...brief])];
+        } else if (saved.era === '1789') {
+          // Queued lines count as said in saves. Before the coat beat, replay the entire brief.
+          this.slice.said = this.slice.said.filter((id) => !brief.has(id));
+          if (beat.id === 'k1_0') this.showChapterCard(f);
+        }
       }
       restoreTourDeerPhoto(this.slice, ctx.state.mutable.flags);
       if (ctx.era.current === 'today') {

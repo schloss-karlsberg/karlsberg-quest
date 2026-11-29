@@ -117,6 +117,23 @@ describe('court runtime', () => {
     expect(fans.visible).toBe(true);
   });
 
+  it('keeps the post inactive and the inspection prompt hidden until its body is drawable', () => {
+    const s = setup();
+    let drawn = false;
+    s.ctx.npcWatcherDrawn = () => drawn;
+    s.setNpc(INSPECTOR, GATE.x, GATE.z, true);
+    s.player.position.set(GATE.x - 3, 0, GATE.z);
+    s.activate();
+    s.step();
+    expect(s.hooks.watchers()).toEqual([]);
+    expect(s.hud.prompt).not.toHaveBeenCalled();
+
+    drawn = true;
+    s.step();
+    expect(s.hooks.watchers()).toEqual([expect.objectContaining({ npc: INSPECTOR })]);
+    expect(s.hud.prompt).toHaveBeenLastCalledWith('E', expect.stringContaining('Brief vorzeigen'), 'court');
+  });
+
   it('offers the inspection to the player, requires a continuous hold and opens the gate once', () => {
     const s = setup();
     s.setNpc(INSPECTOR, GATE.x, GATE.z, true);

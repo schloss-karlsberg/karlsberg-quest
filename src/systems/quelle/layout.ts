@@ -259,7 +259,7 @@ export function canTouch(px: number, pz: number, yaw: number, era: Era, reach = 
 
 /**
  * Is a player at x/z close enough before the trough to look into it, whichever way they face
- * (the tour's find, E „Untersuchen“)? Only from the front, like `canTouch`.
+ * (the tour's find and water prompt)? Only from the front, like `canTouch`.
  */
 export function canFind(px: number, pz: number, era: Era, reach = TOUR_REACH): boolean {
   if (toLocal(px, pz)[1] < PIECES.wall.w) return false;

@@ -652,13 +652,13 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.era = era;
     initial.flags['disguise.coat'] = coat;
     if (clue) initial.inventory.clues.push('clue.k1.rock');
-    initial.systems.story = { ...createStorySlice(), active: true, chapter, beat, said: [...brief] };
+    initial.systems.story = { ...createStorySlice(), active: true, chapter, beat, said: coat || clue ? brief.slice(0, 1) : [...brief] };
     const game = await boot(initial, { reducedMotion: true });
     const hooks = game.dialogue();
     game.events.emit('game:start', { resumed: true });
     expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(brief));
     expect(game.storyLayer.byTestId('story-card')).toBeUndefined();
-    for (let i = 0; i < 25; i++) game.tick(0.25);
+    for (let i = 0; i < 160; i++) game.tick(0.25);
     expect(hooks.shown().filter((id) => brief.includes(id))).toEqual([]);
   });
 

@@ -66,6 +66,13 @@ export interface NpcSlice {
   said: string[];
 }
 
+declare module '../../core/context' {
+  interface GameContext {
+    /** Whether the NPC system has a drawable body at this watcher's post. */
+    npcWatcherDrawn?: (id: string) => boolean;
+  }
+}
+
 declare module '../../core/state' {
   interface SystemStates {
     npc: NpcSlice;
@@ -121,6 +128,8 @@ interface Placed {
   scratch?: number;
   /** Seconds left of facing the player for a story line this person speaks (`dialogue:say`). */
   faceT?: number;
+  /** The watcher binding chosen in the last presentation frame. */
+  watchPerson?: Person;
   /** Idle heading set by 'npc:yaw' (degrees; the court's head turns), over the sweep / placement yaw. */
   yawOverride?: number;
   /** Metres off the placement for now ('npc:offset': a watcher walking to a noise). Never saved. */
@@ -153,6 +162,10 @@ class NpcRuntime {
   private talker: Person | null = null;
 
   constructor(private readonly ctx: GameContext) {
+    ctx.npcWatcherDrawn = (id) => {
+      const f = this.figs.get(id);
+      return !!f && this.visible(f) && this.drawn(f);
+    };
     this.voice = new Voice(ctx.audio);
     this.view = new ConversationView(ctx.ui.modals, this.voice, () => ctx.settings.state.reducedMotion, ctx.input);
     const ev = ctx.events;
@@ -174,9 +187,7 @@ class NpcRuntime {
       let bz = 0;
       for (const [id, f] of this.figs) {
         if (!this.visible(f)) continue;
-        // A bound placement uses the live person's draw state instead of the fading figure.
-        const body = this.person(id)?.root ?? f.fig.object;
-        if (!body.visible) continue;
+        if (!this.drawn(f, id)) continue;
         const b = this.spot(id, f);
         // Aiming uses the body itself. In flight its surface meets the edge of the chestnut.
         const pad = q.aim ? 0 : THROW.radius;
@@ -247,6 +258,7 @@ class NpcRuntime {
     const build = (m: LoadedModel) => {
       if (!live() || procedural()) return;
       fig.setRigged(new RiggedNpc(fig.look, m, fig.tint, fig.kind));
+      this.prepareWatcher(id, fig);
       this.ctx.loop.requestRender(2);
     };
     const ready = this.ctx.assets.peek<LoadedModel>(model);
@@ -254,8 +266,34 @@ class NpcRuntime {
     else
       this.ctx.assets.model(model).then(build, (e: unknown) => {
         console.warn('[npc] model failed', e);
-        if (live()) fig.fail?.();
+        if (live()) {
+          fig.fail?.();
+          this.prepareWatcher(id, fig);
+          this.ctx.loop.requestRender(2);
+        }
       });
+  }
+
+  /** Publish the loaded body with its pose and opacity set, even between presentation frames. */
+  private prepareWatcher(id: string, fig: NpcFigure): void {
+    const f = this.figs.get(id);
+    if (!f?.p.watch || f.watchPerson || !this.visible(f)) return;
+    const ctx = this.ctx;
+    const body = this.spot(id, f);
+    fig.object.position.set(body.x, body.floor, body.z);
+    fig.object.rotation.y = f.yaw;
+    fig.alpha = fig.target = 1;
+    fig.frame(0, {
+      reducedMotion: ctx.settings.state.reducedMotion,
+      reducedFlash: ctx.settings.state.reducedFlash,
+      dist: ctx.camera.position.distanceTo(fig.object.position),
+      px: 0, face: 0,
+    });
+  }
+
+  private drawn(f: Placed, id?: string): boolean {
+    const person = f.p.watch ? f.watchPerson : id ? this.person(id) : undefined;
+    return (person?.root ?? f.fig.object).visible;
   }
 
   get slice(): NpcSlice {
@@ -346,7 +384,7 @@ class NpcRuntime {
 
   /** Where a placement's body is now: the bound person, else the placement (./bind.ts). */
   private spot(id: string, f: Placed): BodySpot & { floor: number; tall: number } {
-    const s = bodySpot(f.p, this.person(id));
+    const s = bodySpot(f.p, f.p.watch ? f.watchPerson : this.person(id));
     // a figure of its own may stand off its placement for a while ('npc:offset')
     if (!s.bound && f.off) {
       s.x += f.off.x;
@@ -579,7 +617,7 @@ class NpcRuntime {
           f.p.y = a.y;
         }
       }
-      if (!this.visible(f)) {
+      if (!this.visible(f) || (f.p.watch && !this.drawn(f))) {
         f.nearT = 0;
         continue;
       }
@@ -707,8 +745,16 @@ class NpcRuntime {
     this.glyphs.set('liese', lieseCaught ? 'caught' : this.marks.get('liese') ?? null);
     for (const [id, f] of this.figs) {
       // bound to a person: the figure fades away at its placement (and comes back when unbound)
-      const vis = this.visible(f) && !this.person(id);
+      const person = this.person(id);
+      if (f.p.watch) {
+        // A pending live person does not replace the drawable placement. Switch together at frame time.
+        if (person?.root.visible) f.watchPerson = person;
+        else if (f.watchPerson !== person) delete f.watchPerson;
+        if (!f.watchPerson && this.visible(f)) f.fig.alpha = 1;
+      }
+      const vis = this.visible(f) && !(f.p.watch ? f.watchPerson : person);
       f.fig.target = vis ? 1 : 0;
+      if (f.p.watch && !vis) f.fig.alpha = 0;
       const o = f.fig.object;
       const fx = f.p.x + (f.off?.x ?? 0);
       const fz = f.p.z + (f.off?.z ?? 0);
@@ -750,7 +796,7 @@ class NpcRuntime {
       cam,
       [...this.figs.entries()].map(([id, f]) => {
         const b = this.spot(id, f);
-        return { npc: id, x: b.x, y: b.floor, z: b.z, visible: this.visible(f) && (b.bound || f.fig.alpha > 0.2) && this.talking?.npc !== id };
+        return { npc: id, x: b.x, y: b.floor, z: b.z, visible: this.visible(f) && (f.p.watch ? this.drawn(f) : b.bound || f.fig.alpha > 0.2) && this.talking?.npc !== id };
       }),
       p,
       reduced,
@@ -818,6 +864,7 @@ class NpcRuntime {
     const i = this.ctx.quality.listeners.indexOf(this.onQuality);
     if (i >= 0) this.ctx.quality.listeners.splice(i, 1);
     this.view.close();
+    delete this.ctx.npcWatcherDrawn;
     this.glyphs.dispose();
     for (const f of this.figs.values()) f.fig.dispose();
     this.figs.clear();

@@ -235,7 +235,7 @@
         { "do": "sound", "sound": "deer-rustle", "x": 704, "z": -779, "caption": "[Leises Rascheln im Laub]" },
         { "do": "cinematic", "id": "tour.reh", "ref": "reh", "skippable": true },
         { "do": "prompt", "action": "crouch", "text": "Schleichen: geduckt und langsam heran · hebt die Ricke den Kopf: geduckt stillhalten", "touch": "Langsam heranpirschen" },
-        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz fotografieren: geduckt anschleichen", "animal": "ricke", "x": 698, "z": -773 },
+        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz fotografieren: geduckt an der Gruppe vorbei", "animal": "ricke", "x": 698, "z": -773 },
         { "do": "say", "id": "imhoff.t.reh1", "speaker": "imhoff", "text": "Pssst. Da unten. Nicht bewegen.", "phoneDown": true, "wait": true },
         { "do": "say", "id": "imhoff.t.reh2", "speaker": "imhoff", "text": "Wer ein gutes Foto will: ganz langsam. Geduckt. Und stillhalten, wenn sie guckt.", "phoneDown": true }
       ],
@@ -243,7 +243,7 @@
         {
           "id": "handy",
           "when": { "all": [{ "not": { "flag": "tour.reh.photo" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },
-          "do": [{ "do": "prompt", "key": "N", "text": "Fotomodus · Klick: Foto · beide Tiere in die Bildmitte", "touch": "Fotomodus öffnen" }]
+          "do": [{ "do": "prompt", "action": "photo", "text": "Fotomodus · freie Sicht auf beide Tiere suchen · Klick: Foto", "touch": "Fotomodus öffnen" }]
         },
         {
           "id": "foto-alert",
@@ -385,10 +385,10 @@
         {
           "id": "glanz",
           "when": { "timer": 9 },
-          "do": [{ "do": "flag", "set": { "quelle.find": true } }, { "do": "objective", "id": "tour", "text": "Nachsehen, was im Trog glänzt", "x": 1059.6, "z": -833.8 }]
+          "do": [{ "do": "flag", "set": { "quelle.find": true } }, { "do": "objective", "id": "tour", "text": "Vorn an den Trog treten: Was glänzt im Wasser?", "x": 1059.6, "z": -833.8 }]
         }
       ],
-      "complete": { "any": [{ "event": "quelle:find" }, { "all": [{ "enter": { "x": 1059.6, "z": -833.8, "r": 1.45, "era": "today" } }, { "timer": 10 }] }] },
+      "complete": { "event": "quelle:find" },
       "exit": [{ "do": "flag", "set": { "quelle.find": null } }]
     },
     {

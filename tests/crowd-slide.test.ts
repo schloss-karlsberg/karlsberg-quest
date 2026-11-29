@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import tour from '../content/story/00-tour.story.json';
 import route from '../content/routes/p-fuehrung.json';
 import { EventBus } from '../src/core/events';
+import { dogSlot } from '../src/systems/animals/dogs';
+import { AnimalsRuntime, type AnimalsBus } from '../src/systems/animals/runtime';
+import { toRequest, type AnimalAction } from '../src/systems/animals/types';
+import type { Animal } from '../src/systems/fauna/types';
 import { Player, type PlayerWorld } from '../src/player/player';
 import { laneSlots, LANE_OFFSET, straightBehind } from '../src/systems/walk/group';
 import { buildRoute } from '../src/systems/walk/route';
@@ -27,7 +31,7 @@ function walk(start: { x: number; z: number }, dx: number, dz: number, circles: 
 }
 
 function expectNeverInside(path: { x: number; z: number }[], circles: CrowdCircle[]) {
-  for (const p of path) for (const c of circles) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(R - 1e-6);
+  for (const p of path) for (const c of circles) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(PLAYER_RADIUS + c.radius - 1e-6);
 }
 
 /** Direction changes of the sideways motion (jitter shows as many sign flips). */
@@ -171,7 +175,7 @@ describe('player against a standing person (TASK-082)', () => {
     for (const k of down) keys.add(k);
     for (let i = 0; i < 240; i++) {
       player.update(1 / 60);
-      expect(Math.hypot(player.position.x - c[0]!.x, player.position.z - c[0]!.z)).toBeGreaterThan(R - 1e-6);
+      expect(Math.hypot(player.position.x - c[0]!.x, player.position.z - c[0]!.z)).toBeGreaterThan(PLAYER_RADIUS + c[0]!.radius - 1e-6);
     }
     expect(player.position.z).toBeLessThan(-3 - R);
   });
@@ -294,8 +298,37 @@ describe('the car park gathering (F2)', () => {
       if (action === 'npc') rt.request(op as WalkRequest);
     }
     for (let i = 0; i < 60 * 10; i++) rt.update(1 / 60);
-    const circles = [...rt.tourVisitors()];
-    expect(circles).toHaveLength(15);
+    const jost = rt.npcs.get('double.jost')!;
+    const bus = new EventBus();
+    let parked = true;
+    const animals = new AnimalsRuntime({
+      bus: bus as unknown as AnimalsBus,
+      fauna: () => ({ spawn: () => ({}) as Animal }),
+      load: () => undefined,
+      save: () => {},
+      world: {
+        heightAt: () => 0,
+        player: () => ({ ...player, speed: 0, stance: 'stand' }),
+        era: () => 'today',
+        people: () => [{ specId: 'double.jost', root: { position: jost, rotation: { y: jost.yaw } } }],
+        tourVisitors: () => rt.tourVisitors(),
+        atTourCarPark: () => parked,
+      },
+    });
+    for (const action of tour.beats[0]!.enter) {
+      if (action.do !== 'animal') continue;
+      const request = toRequest(action as AnimalAction);
+      if (request) bus.emit('animal:request', request);
+    }
+    for (let i = 0; i < 60 * 4; i++) animals.update(1 / 60);
+    const visitors = rt.tourVisitors();
+    const dogs = animals.tourDogs();
+    expect(visitors).toHaveLength(15);
+    expect(dogs).toHaveLength(2);
+    for (const dog of dogs) for (const visitor of visitors) {
+      expect(Math.hypot(dog.x - visitor.x, dog.z - visitor.z)).toBeGreaterThan(2 * PLAYER_RADIUS + dog.radius + visitor.radius);
+    }
+    const circles = [...visitors, ...dogs];
 
     const check = (start: { x: number; z: number }, dx: number, dz: number, distance: number) => {
       const path = walk(start, dx * STEP, dz * STEP, circles, 360);
@@ -312,6 +345,12 @@ describe('the car park gathering (F2)', () => {
       check({ x: center.x - dx * 9, z: center.z - dz * 9 }, dx, dz, 17);
       check(center, dx, dz, 8);
     }
+    parked = false;
+    for (let i = 0; i < 60 * 8; i++) animals.update(1 / 60);
+    for (const dog of animals.dogs) expect(dog.motion).toMatchObject({
+      tx: expect.closeTo(dogSlot({ ...jost, speed: 0 }, dog.slot, dog.spacing).x),
+      tz: expect.closeTo(dogSlot({ ...jost, speed: 0 }, dog.slot, dog.spacing).z),
+    });
   });
 });
 

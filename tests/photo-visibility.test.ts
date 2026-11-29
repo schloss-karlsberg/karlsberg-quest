@@ -116,6 +116,20 @@ describe('photo visibility: subjects', () => {
     off();
     expect(liveSubjects(scene)).toEqual([{ id: 'reh.ricke', object: doe }]);
   });
+
+  it('scores hidden and still-loading registered bodies as unseen without drawing', () => {
+    const scene = new Scene();
+    const doe = new Group();
+    scene.add(doe);
+    doe.visible = false;
+    offs.push(registerSubject('reh.ricke', () => doe), registerSubject('reh.kitz', () => null));
+    const renderer = {} as WebGLRenderer;
+    expect(new ShotVisibility().measure(renderer, scene, new PerspectiveCamera())).toEqual(new Map([
+      ['reh.ricke', { share: 0, area: 0 }],
+      ['reh.kitz', { share: 0, area: 0 }],
+    ]));
+  });
+
 });
 
 interface Pass {

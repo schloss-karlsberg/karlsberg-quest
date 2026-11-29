@@ -29,7 +29,7 @@ export class UI {
     this.root.append(this.hud.el, loader.el);
     parent.append(this.root);
     this.modals = new ModalManager(this.root);
-    this.cards = new CardDirector(this.hud, this.modals);
+    this.cards = new CardDirector(this.hud, this.modals, () => this.hud.promptOwner() === 'npc');
     // a chapter title card holds the slot from the frame it is added until its fade is over (TASK-085:
     // „Stufe IX“ came up over „Der Steinbruch“)
     this.cards.extraHold = () => !!document.querySelector(

@@ -142,6 +142,10 @@ class AnimalsSystem {
           return n;
         },
         tourVisitors: () => ctx.tourCrowd.visitors?.() ?? [],
+        atTourCarPark: () => {
+          const story = ctx.state.state.systems.story;
+          return story?.chapter === 'tour' && (story.beat === 't1' || story.beat === 't2');
+        },
         los: (ax, az, bx, bz, stance) =>
           lineOfSight(sense, ax, w.heightAt(ax, az) + DEER_EYE, az, bx, w.heightAt(bx, bz) + TARGET_HEIGHT[stance], bz) > 0.15,
         people: () => ctx.people?.list() ?? [],

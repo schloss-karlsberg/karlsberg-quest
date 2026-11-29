@@ -10,6 +10,7 @@ interface Edge {
   bx: number;
   bz: number;
   poly: number;
+  winding: number;
 }
 
 export function pointInRing(x: number, z: number, ring: Ring): boolean {
@@ -148,10 +149,14 @@ export class FootprintCollider {
     private readonly cellSize = 16,
   ) {
     rings.forEach((ring, poly) => {
+      const winding = Math.sign(ring.reduce((area, a, i) => {
+        const b = ring[(i + 1) % ring.length]!;
+        return area + a[0] * b[1] - a[1] * b[0];
+      }, 0));
       for (let i = 0; i < ring.length; i++) {
         const a = ring[i]!;
         const b = ring[(i + 1) % ring.length]!;
-        const e: Edge = { ax: a[0], az: a[1], bx: b[0], bz: b[1], poly };
+        const e: Edge = { ax: a[0], az: a[1], bx: b[0], bz: b[1], poly, winding };
         const x0 = Math.floor(Math.min(a[0], b[0]) / cellSize);
         const x1 = Math.floor(Math.max(a[0], b[0]) / cellSize);
         const z0 = Math.floor(Math.min(a[1], b[1]) / cellSize);
@@ -201,13 +206,16 @@ export class FootprintCollider {
       const ex = e.bx - e.ax;
       const ez = e.bz - e.az;
       const den = dx * ez - dz * ex;
-      if (den === 0) continue;
+      // A throw starting flush with an edge can leave it without striking the wall.
+      if (den * e.winding >= 0) continue;
       const ox = e.ax - ax;
       const oz = e.az - az;
       const t = (ox * ez - oz * ex) / den;
       const u = (ox * dz - oz * dx) / den;
       if (t < 0 || t > 1 || t >= first || u < 0 || u > 1) continue;
-      if (!pointInRing(ax, az, this.rings[e.poly]!)) first = t;
+      const ring = this.rings[e.poly]!;
+      if (t === 0 && (u === 0 || u === 1) && !pointInRing(ax + dx * 1e-5, az + dz * 1e-5, ring)) continue;
+      if (t === 0 || !pointInRing(ax, az, ring)) first = t;
     }
     return first === Infinity ? null : first;
   }

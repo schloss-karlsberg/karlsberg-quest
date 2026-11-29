@@ -4,7 +4,7 @@ import { CARD_GAP, CardDirector, SOFT_MAX, subtitlesCoverToast } from '../src/ui
 import type { ModalHandle } from '../src/ui/modal';
 
 /** Card discipline (playtest round 4): one centre card at a time, held in fights and conversations. */
-function rig() {
+function rig(talkPromptShown?: () => boolean) {
   let toast: string | null = null;
   let toastHeld = false;
   const hud = {
@@ -15,7 +15,7 @@ function rig() {
   };
   const open: ModalHandle[] = [];
   const modals = { get count() { return open.filter((m) => !m.closed).length; } };
-  const d = new CardDirector(hud, modals);
+  const d = new CardDirector(hud, modals, talkPromptShown);
   const card = (log: string[], name: string) => () => {
     let closed = false;
     const m: ModalHandle = {
@@ -64,6 +64,23 @@ describe('CardDirector', () => {
     expect(log).toEqual([]);
     d.hold('talk', false);
     d.tick(1);
+    expect(log).toEqual(['a']);
+  });
+
+  it.each([false, true])('defers a clue page while an NPC prompt is shown (conversation opened: %s)', (talk) => {
+    let prompt = true;
+    const { d, card } = rig(() => prompt);
+    const log: string[] = [];
+    d.modal('clue:a', card(log, 'a'));
+    d.tick(CARD_GAP);
+    expect(d.pending).toBe(1);
+    expect(log).toEqual([]);
+
+    if (talk) d.hold('talk', true);
+    prompt = false;
+    d.tick(CARD_GAP);
+    expect(log).toEqual(talk ? [] : ['a']);
+    if (talk) d.hold('talk', false);
     expect(log).toEqual(['a']);
   });
 
@@ -164,6 +181,27 @@ describe('HUD toast slot', () => {
     d.tick(0.25, 10);
     expect(toast()).toBe('Read this');
     d.tick(0.25, 10.25);
+    expect(toast()).toBeNull();
+  });
+
+  it('lets a long idle pause cover the gap without spending a queued toast’s reading time', () => {
+    const { d, toast } = rig();
+    d.enqueueToast('First', 250);
+    d.enqueueToast('Second', 250);
+    d.tick(0.25, 0);
+    d.tick(0.25, 0.25);
+    d.tick(0.25, 0.5);
+    expect(toast()).toBeNull();
+
+    d.resetToastClock();
+    d.tick(1 / 60, 0.52, true);
+    expect(toast()).toBeNull();
+    d.resetToastClock();
+    d.tick(1 / 60, 40);
+    expect(toast()).toBe('Second');
+    d.tick(0.25, 40.25);
+    expect(toast()).toBe('Second');
+    d.tick(0.25, 40.5);
     expect(toast()).toBeNull();
   });
 

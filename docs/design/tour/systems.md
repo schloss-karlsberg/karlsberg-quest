@@ -67,7 +67,7 @@ visitor occupies a run waypoint, a dog can round it from the edge of the collisi
 
 ## 3. Tour group that follows the guide
 
-**What it does.** Gerold walks the route stop by stop. Fourteen visitors follow him in a loose cluster, and two dogs follow Jost. At each stop the group gathers around the guide. Gerold speaks when the player is within 12 m. If the player falls more than 25 m behind, the group waits and Gerold requests a wait bark. After the Quelle stop the group continues towards the plateau through the Bussole beat. The era shift hides today's group and the tour's chapter cleanup disposes of it.
+**What it does.** Gerold walks the route stop by stop. Fourteen visitors follow him in a loose cluster, and two dogs follow Jost after the car-park gathering. They sit off the edge of the group at the car park so the visitor gaps stay clear. At each stop the group gathers around the guide. Gerold speaks when the player is within 12 m. If the player falls more than 25 m behind, the group waits and Gerold requests a wait bark. After the Quelle stop the group continues towards the plateau through the Bussole beat. The era shift hides today's group and the tour's chapter cleanup disposes of it.
 
 The guide's compass marker uses the gold objective diamond. Its distance label has its own row on
 the strip and at either edge. As soon as the Weiher dialogue ends, the next HUD frame points to
@@ -397,9 +397,9 @@ declare module '../../debug/hooks' {
   from `QUELLE`, `HOME` and `toWorld(u, w)`, never from literals.
 - The title backdrop of a save that rests at home builds the spring's set and water per frame
   (`TITLE_SETS` in `src/systems/scenery/index.ts`); the fixed steps stand still under the title.
-- The tour's find at the trough (t16) sets `quelle.find`: E „Untersuchen“ anywhere before the
-  trough, no facing asked, emits `quelle:find` (TASK-081). Walking up to the trough still completes
-  the beat after 10 s.
+- The glint at the trough (t16) enables `quelle.find`. The forecourt then emits `quelle:find`
+  on approach in any facing direction. The Bussole comes up immediately. After Laub explains the
+  spring, „Wasser berühren“ uses the same forecourt reach and still takes an interaction.
 - `story/index.ts` emits `hub:enter` and `hub:leave` when home membership changes. After a
   `shift:done` into today with reason `return`, the story teleports to `HOME.spawn` and emits
   `home:arrived { reason: 'return' }`. Being caught uses its own wake logic, with `HOME.spawn`

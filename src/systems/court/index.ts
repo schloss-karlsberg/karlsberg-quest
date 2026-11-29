@@ -384,7 +384,7 @@ class CourtRuntime {
     const out: Active[] = [];
     for (const [id, p] of Object.entries(placed)) {
       const w = p.watch;
-      if (!w || p.era !== era || !this.setActive(w)) continue;
+      if (!w || p.era !== era || !this.setActive(w) || this.ctx.npcWatcherDrawn?.(id) === false) continue;
       if (id === 'liese' && (state.systems.story?.beat !== 'k1_0b' || state.flags['disguise.coat'])) continue;
       const r = this.rtOf(id);
       const yaw = r.turned ?? sweepYaw(w, p.yaw, this.ctx.loop.time);

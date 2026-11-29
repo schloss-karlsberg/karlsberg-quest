@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Keep dialogue triggered by a completing story event
@@ -61,3 +61,10 @@ line can spend the entire three-second retirement grace waiting.
 
 - If the game is saved and reloaded in the few seconds while a completing reaction is still
   waiting to be shown, that line is not replayed.
+
+### Night gameplay follow-up
+
+The train preserves the completing line through the live transition and the handoff to the ending.
+`tests/story-runtime.test.ts` and the shared chapter 4 / campaign flow assert the order. A reload
+during the short pending window still loses the line. The existing save writes it as said when
+queued, so it cannot distinguish those saves from ones where it appeared.

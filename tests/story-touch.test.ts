@@ -55,7 +55,7 @@ describe('story prompts on a touch screen', () => {
   });
 
   it('first sends touch players to the Fotomodus button during the deer encounter', () => {
-    expect(prompts.find((p) => p.key === 'N')?.touch).toBe('Fotomodus öffnen');
+    expect(prompts.find((p) => p.action === 'photo')?.touch).toBe('Fotomodus öffnen');
   });
 
   it('validator: touch must be a text, a long one warns', () => {

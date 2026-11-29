@@ -267,6 +267,9 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(canTouch(x, z, yawToWater(x, z, 'today'), 'today', TOUR_REACH)).toBe(true);
     expect(h.flags['quelle.call']).toBeUndefined();
     for (let i = 0; i < 25; i++) h.tick();
+    expect(h.beat()).toBe('t16');
+    expect(h.flags['quelle.find']).toBe(true);
+    h.ev('quelle:find', { era: 'today' });
     expect(h.beat()).toBe('t17');
     expect(h.sent.map(({ a }) => a)).toContainEqual({ do: 'sound', sound: 'compass', caption: '[Messing klirrt auf Stein]' });
     const cleanups = () => h.sent.slice(departing).filter(({ a }) =>
@@ -275,6 +278,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(cleanups()).toHaveLength(0);
     expect(h.flags['walk.find']).toBe(false);
     expect(h.flags['story.compass']).toBe(true);
+    h.tick();
     expect(h.flags['quelle.call']).toBe(true);
     expect(h.said).toEqual(expect.arrayContaining(['player.q.fund', 'laub.t.intro', 'player.q.laub', 'laub.t.trog']));
     h.ev('quelle:touch', {});
@@ -512,6 +516,16 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     const cine = h.sent.find((s) => s.kind === 'cinematic')?.a as { ref?: string; skippable?: boolean } | undefined;
     expect(cine).toMatchObject({ ref: 'reh', skippable: true });
     expect(kinds.indexOf('cinematic')).toBeLessThan(kinds.indexOf('prompt'));
+  });
+
+  it('leaves on-screen deer directions and displays the configured photo control', () => {
+    const h = harness();
+    h.engine.goto('tour', 't10');
+    expect(h.objective()?.text).toContain('geduckt an der Gruppe vorbei');
+    for (let i = 0; i < 50; i++) h.tick();
+    expect(h.sent.map(({ a }) => a)).toContainEqual(expect.objectContaining({
+      do: 'prompt', action: 'photo', touch: 'Fotomodus öffnen',
+    }));
   });
 
   it('hands back at the deer stop before the first staged reaction', () => {

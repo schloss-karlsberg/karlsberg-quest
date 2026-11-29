@@ -96,6 +96,16 @@ describe('k1 disguise: places', () => {
 });
 
 describe('k1 disguise: lines and codex', () => {
+  it('keeps the inspection instructions on the objective after Laub’s line is skipped', () => {
+    const file = read<StoryFile>('content/story/01-kapitel-1.story.json');
+    const inspection = file.beats.find((b) => b.id === 'k1_0c')!;
+    const goal = inspection.on?.find((r) => r.id === 'k1_0c.damals')?.do.find((a) => a.do === 'objective');
+    expect(goal).toMatchObject({
+      id: 'k1.musterung',
+      text: 'Am Gitter den Brief vorzeigen: Stab wegstecken und bei der Musterung stillstehen',
+    });
+  });
+
   it('describes the default red jacket in Laub’s arrival and the coat quest', () => {
     const file = read<StoryFile>('content/story/01-kapitel-1.story.json');
     const lines = file.beats[0]?.on?.flatMap((r) => r.do);

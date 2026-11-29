@@ -122,16 +122,17 @@ test(`tour arrival at the Quelle (${GRAPHICS})`, async ({ page }) => {
   log.push(await page.evaluate(() => ({ npcs: window.kq!.walk!.list().map((w) => ({ npc: w.npc, x: w.x, z: w.z })), player: window.kq!.ctx.player.position })));
   for (let i = 0; i < 90 && (await beat()) === 't15'; i++) await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
   await shoot('t16');
-  // the find: the prompt beside the trough, the back to the water
+  // the proximity handoff beside the trough, the back to the water
   const beside = local(1.9, 2.6, 6, 6, -6);
   const find = await page.evaluate(({ x, z, yaw, pitch }) => {
     const k = window.kq!;
     k.teleport(x, z, yaw, pitch);
-    for (let i = 0; i < 14 && !k.quelle!.info().find; i++) k.step(60);
+    for (let i = 0; i < 14 && k.story!.state().beat === 't16'; i++) k.step(60);
     return { find: k.quelle!.info().find, prompt: k.ctx.ui.hud.promptShown(), beat: k.story!.state().beat };
   }, beside);
+  expect(find).toMatchObject({ find: false, beat: 't17' });
   log.push(find);
-  await shoot('t16-find');
+  await shoot('t17-find');
   writeFileSync(`${OUT}/${GRAPHICS}-tour.json`, JSON.stringify(log, null, 2));
   expect(errors).toEqual([]);
 });
