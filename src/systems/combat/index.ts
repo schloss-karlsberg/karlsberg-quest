@@ -223,6 +223,7 @@ class Combat {
       },
       this.slice().groups,
       { gentle: ctx.settings.state.gentleMode, reducedMotion: ctx.settings.state.reducedMotion, stats: this.computeStats(), sweep: false, konter: false, waerme: false, dritter: false },
+      ctx.state.mutable.flags,
     );
     this.applyStats();
     this.loadResources();
@@ -405,7 +406,7 @@ class Combat {
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
     ev.on('save:loaded', () => {
       this.statsFromProgression = null;
-      this.sim.loadGroups(this.slice().groups);
+      this.sim.loadGroups(this.slice().groups, ctx.state.mutable.flags);
       this.applyStats();
       this.loadResources();
       this.sim.p.dead = false;
@@ -414,7 +415,7 @@ class Combat {
     });
     ev.on('game:start', ({ resumed }) => {
       if (!resumed) {
-        this.sim.loadGroups(this.slice().groups);
+        this.sim.loadGroups(this.slice().groups, ctx.state.mutable.flags);
         this.sim.restore();
       }
     });
@@ -875,6 +876,7 @@ class Combat {
         // escorts give XP too; nothing for what drifted off or burst by itself
         // …but nothing for what a Rufer called out of the fog (no farming a caller)
         if ((!e.add || e.escort) && !e.called && ev.by !== 'env' && e.def.xp > 0) this.emit('xp:grant', { amount: Math.round(e.def.xp), reason: `enemy:${e.kind}`, x: e.x, z: e.z });
+        if (ev.fixedDefeat) ctx.save.autosave('encounter-reinforcement', true);
         break;
       }
       case 'cleared':

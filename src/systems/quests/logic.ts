@@ -195,11 +195,12 @@ function placeEra(q: QuestDef, o: QuestObjective, p: QuestPlace | undefined): Er
 
 /** Whether a real kill event credits a kill objective. */
 export function killMatches(q: QuestDef, o: QuestObjective, p: Record<string, unknown>): boolean {
-  // undone by nobody (a Glutling bursting by itself, a boss's adds fading with it)
-  if (p.by === 'env') return false;
   // a pack's escort gives XP, never a quest kill (combat packs.ts)
   if (p.escort === true || (typeof p.group === 'string' && p.group.endsWith('+escort'))) return false;
+  // A primary Glutling can spend itself in the fight. Its slot is gone, so credit its own
+  // objective even when the player dodged the burst. Incidental kills still need a player hit.
   if (p.quest === q.id && p.objective === o.id) return true;
+  if (p.by === 'env') return false;
   if (o.group && p.group === o.group) return true;
   if (!o.enemy || p.kind !== o.enemy || o.group) return false;
   // A kill of the right kind that is not one of the objective's own spawns (quest /
@@ -510,7 +511,7 @@ export class QuestBook {
   private recoverCombat(groups: CombatSlice['groups'], progression?: ProgressionSlice): void {
     for (const quest of this.running()) {
       // Older autosaves could record a pack's kills before all its quest events had run.
-      if (quest.chapter !== 'k1' && !['q.k2.spur', 'q.k2.wachbuch', 'q.k4.graeben'].includes(quest.id)) continue;
+      if (quest.chapter !== 'k1' && !['q.k2.spur', 'q.k2.wachbuch', 'q.k3.festsaal', 'q.k4.graeben'].includes(quest.id)) continue;
       for (const objective of quest.objectives) {
         if (objective.type !== 'kill' || !this.objectiveActive(quest, objective) || this.objectiveDone(quest, objective)) continue;
         const killed = (objective.spawn ?? []).reduce((total, spawn, index) => {

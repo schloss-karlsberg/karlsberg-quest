@@ -84,6 +84,57 @@ describe('CardDirector', () => {
     expect(log).toEqual(['a']);
   });
 
+  it('waits for a chapter card and lets awards through while an NPC prompt defers a clue', () => {
+    let prompt = false;
+    let chapterCard = true;
+    const { d, card, top } = rig(() => prompt);
+    const opened: string[] = [];
+    d.extraHold = () => chapterCard;
+    d.modal('clue:a', card(opened, 'Clue'));
+    d.tick(4);
+    expect(opened).toEqual([]);
+
+    chapterCard = false;
+    prompt = true;
+    d.tick(4);
+    expect(d.claim('reward')).toBe(true);
+    expect(d.pending).toBe(1);
+
+    prompt = false;
+    d.tick(0.1);
+    expect(opened).toEqual(['Clue']);
+    expect(d.showing).toBe('clue:a');
+    top().close();
+    expect(d.showing).toBe('reward');
+  });
+
+  it('lets a quest banner through at a dialogue boundary and resumes the toast it interrupted', () => {
+    const { d, toast } = rig();
+    let line = true;
+    d.dialogueOpen = () => line;
+    d.soft('dialogue', true, 'first');
+    expect(d.claim('quest-banner')).toBe(false);
+    d.tick(13);
+    d.soft('dialogue', true, 'second');
+    d.tick(0.1);
+    expect(d.claim('quest-banner')).toBe(true);
+    d.release('quest-banner');
+
+    line = false;
+    d.soft('dialogue', false);
+    d.enqueueToast('Walk');
+    d.tick(2);
+    expect(toast()).toBe('Walk');
+    d.toastHold = () => true;
+    d.tick(2);
+    expect(toast()).toBeNull();
+    expect(d.claim('quest-banner')).toBe(true);
+    d.release('quest-banner');
+    d.toastHold = () => false;
+    d.tick(CARD_GAP);
+    expect(toast()).toBe('Walk');
+  });
+
   it('a slide-in card owns the slot until it releases it; a page the player asked for goes in front', () => {
     const { d, card, top } = rig();
     const log: string[] = [];

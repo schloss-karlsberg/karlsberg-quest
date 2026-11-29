@@ -9,7 +9,7 @@ import { HOME } from '../src/systems/story/hub/home';
 import { ARRIVAL_PITCH, arrivalSpot } from '../src/systems/quelle/layout';
 import { itemDef } from '../src/rpg/items';
 import { createProgressionSlice, ProgressionCore } from '../src/systems/progression/logic';
-import type { SettingsStore } from '../src/core/save';
+import { MemoryStorage, SaveManager, type SettingsStore } from '../src/core/save';
 import { kapitelJump, partyDevVariant, skipsTourRoute, startAtChapter } from '../src/systems/story/devstart';
 import { runNewGameFlow } from '../src/systems/story/title/flow';
 import type { ModalManager } from '../src/ui/modal';
@@ -69,26 +69,43 @@ describe('dev start flags', () => {
     expect(progression.inventory).toMatchObject({ 'item.stab.esche': 1, 'item.p.seite': 1, 'item.balsam': 4, 'item.lampenoel': 1, 'item.kastanie': 3 });
   });
 
-  it('attaches chapter hooks before the first frame and starts only fresh games before pointer lock', async () => {
+  it('writes the chapter shortcut pose in the first save and leaves Continue at its saved chapter', async () => {
     const registry = new SystemRegistry();
     const order: string[] = [];
-    const story = { goto: vi.fn(() => order.push('jump')) };
+    const state = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const save = new SaveManager(state, new MemoryStorage(), events);
+    const writes = vi.fn();
+    const story = { goto: vi.fn(() => {
+      order.push('jump');
+      state.mutable.era = '1789';
+      save.autosave('era', true);
+    }) };
     registry.registerSystem({
       id: 'chapter',
       async init() { order.push('init'); },
       attachDebug(kq) { kq.story = story as unknown as KqHooks['story']; },
       frame() { order.push('frame'); },
     });
-    const events = new EventBus();
-    events.on('game:start', ({ resumed }) => order.push(resumed ? 'resume' : 'new'));
-    const ctx = { events, ui: { modals: { count: 0 } }, input: { requestLock: () => order.push('lock') } } as unknown as GameContext;
+    events.on('game:start', ({ resumed }) => {
+      order.push(resumed ? 'resume' : 'new');
+      if (!resumed) save.autosave('prologue', true);
+    });
+    events.on('save:written', () => { order.push('save'); writes(save.peek()); });
+    const ctx = {
+      state, events, save, ui: { modals: { count: 0 } }, input: { requestLock: () => order.push('lock') },
+      player: { writeState: (pose: { x: number; z: number }) => Object.assign(pose, { x: 1050, z: -822 }) },
+    } as unknown as GameContext;
     await registry.initAll(ctx);
     const hooks = { ctx } as KqHooks;
     registry.attachDebug(hooks);
     const jump = () => hooks.story!.goto('k1', 'k1_0');
     startPlay(ctx, false, jump);
     startPlay(ctx, true, jump);
-    expect(order).toEqual(['init', 'new', 'jump', 'lock', 'resume', 'lock']);
+    expect(order).toEqual(['init', 'new', 'jump', 'save', 'lock', 'resume', 'lock']);
+    expect(writes).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      era: '1789', player: expect.objectContaining({ x: 1050, z: -822 }),
+    }));
     expect(story.goto).toHaveBeenCalledExactlyOnceWith('k1', 'k1_0');
   });
 

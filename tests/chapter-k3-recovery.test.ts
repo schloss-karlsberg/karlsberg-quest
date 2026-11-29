@@ -72,7 +72,7 @@ async function game(beat: string, withStory = false) {
     ui: {
       layer: () => new Element(),
       modals: { count: 0 },
-      cards: { hold() {}, soft() {} },
+      cards: { hold() {}, soft() {}, release() {} },
       hud: {
         questBannerDock: new Element(),
         stack() {}, dock() {}, prompt() {}, busy() {}, setMarker() {}, setEraLabel() {}, subtitle() {}, acting: () => false,

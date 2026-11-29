@@ -643,14 +643,14 @@ class QuestRuntime {
     if (!this.banner && !this.bannerQ.length) return;
     const { ui: { cards, hud }, pause } = this.ctx;
     const payout = this.reward.open || this.reward.pending;
-    const held = cards.held || pause.paused || this.bleicheCaught() || payout;
+    const held = pause.paused || this.bleicheCaught() || payout;
     if (this.banner) {
       if (!this.bannerApplies(this.banner.id)) {
         this.closeBanner();
         return;
       }
       if (payout) cards.release('quest-banner');
-      const visible = !held && cards.claim('quest-banner');
+      const visible = !held && cards.claim('quest-banner') && !cards.held;
       this.banner.el.hidden = !visible;
       hud.questBannerVisible(visible);
       if (!visible) return;
@@ -677,8 +677,10 @@ class QuestRuntime {
   }
 
   private clearBanner(): void {
+    if (!this.banner && this.bannerQ.length === 0) return;
     this.bannerQ.length = 0;
-    this.closeBanner();
+    if (this.banner) this.closeBanner();
+    else this.ctx.ui.cards?.release('quest-banner');
   }
 
   // ---- HUD ----------------------------------------------------------------------------------

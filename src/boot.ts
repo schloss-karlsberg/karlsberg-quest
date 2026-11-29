@@ -766,12 +766,12 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     touch.setPlaying(modalOpen === 0);
     pause.pop('title');
     // Title restores have already loaded a slot, including old saves without a timestamp.
-    startPlay(ctx, mode === 'restore' || (mode === 'direct' && state.state.meta.savedAt !== null),
-      kapitel === null ? undefined : () => startAtChapter(hooks, kapitel));
+    const resumed = mode === 'restore' || (mode === 'direct' && state.state.meta.savedAt !== null);
+    startPlay(ctx, resumed, kapitel === null ? undefined : () => startAtChapter(hooks, kapitel));
     // the first click into the picture takes the mouse (pointer lock): say so until it has it
     // (playtest 2026-11-19: the view did not turn and nothing said why)
     window.setTimeout(() => ui.hud.showClickToPlay(started && !input.locked && modalOpen === 0), 900);
-    save.autosave('start', true);
+    if (resumed || kapitel === null) save.autosave('start', true);
   }
 
   function toTitle(): void {
@@ -865,12 +865,22 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
 }
 
 export function startPlay(
-  { events, ui, input }: Pick<GameContext, 'events' | 'ui' | 'input'>,
+  { events, ui, input, player, save, state }: Pick<GameContext, 'events' | 'ui' | 'input' | 'player' | 'save' | 'state'>,
   resumed: boolean,
   startChapter?: () => void,
 ): void {
   // A resume handler can restore a modal synchronously while pointer lock is granted asynchronously.
-  events.emit('game:start', { resumed });
-  if (!resumed) startChapter?.();
+  const jump = resumed ? undefined : startChapter;
+  if (jump) save.hold('start-chapter', true);
+  try {
+    events.emit('game:start', { resumed });
+    if (jump) {
+      jump();
+      player.writeState(state.mutable.player);
+      save.autosave('start', true);
+    }
+  } finally {
+    if (jump) save.hold('start-chapter', false);
+  }
   if (ui.modals.count === 0) input.requestLock();
 }

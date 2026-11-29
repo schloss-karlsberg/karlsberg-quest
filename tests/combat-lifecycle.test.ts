@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createInitialState, deserializeState, serializeState } from '../src/core/state';
 import type { EnemyGroupState } from '../src/rpg/types';
 import { CombatSim, type SimEvent, type SimInput } from '../src/systems/combat/sim';
 import { upsertGroup } from '../src/systems/combat/rules';
@@ -15,7 +16,8 @@ const scripted = contentEncounters();
 
 describe('scripted encounter retries', () => {
   it.each(scripted)('$id keeps defeated members out after knockout, era shift and Continue', ({ enc }) => {
-    const sim = new CombatSim({ heightAt: () => 0 }, {});
+    const state = createInitialState();
+    const sim = new CombatSim({ heightAt: () => 0 }, {}, undefined, state.flags);
     const location = { x: enc.field?.x || 0, z: enc.field?.z || 0 };
     const request = {
       ...enc.extra, group: enc.group!, kind: enc.kind, count: enc.count, tier: enc.tier,
@@ -58,7 +60,14 @@ describe('scripted encounter retries', () => {
     sync();
     check();
 
-    sim.loadGroups(structuredClone(sim.groups));
+    state.systems.combat = { groups: sim.groups, hp: 100, stamina: 100, bann: 1, deaths: 1 };
+    const saved = deserializeState(serializeState(state));
+    sim.loadGroups(saved.systems.combat!.groups, saved.flags);
+    upsertGroup(sim.groups, request);
+    sync();
+    check();
+
+    sim.loadGroups(structuredClone(saved.systems.combat!.groups), {});
     upsertGroup(sim.groups, request);
     sync();
     expect(primary()).toHaveLength(expectedPrimary);
@@ -67,25 +76,38 @@ describe('scripted encounter retries', () => {
   });
 
   it('does not bring back a defeated second-wave member or double the survivors', () => {
-    const sim = new CombatSim({ heightAt: () => 0 }, {});
+    const state = createInitialState();
+    const sim = new CombatSim({ heightAt: () => 0 }, {}, undefined, state.flags);
     const group = sim.spawnAt('irrlicht', 0, 0, { group: 'wave', era: input.era, count: 3 })!;
     group.aggro = true;
     group.escorts = [];
     group.wave = [{ kind: 'nebelling', n: 2 }];
     sim.p.god = true;
     const waves = () => sim.live().filter((e) => e.wave);
-    const fight = () => { for (let i = 0; i < 960; i++) sim.step(DT, input); };
-    fight();
+    const fight = () => {
+      const announced: number[] = [];
+      for (let i = 0; i < 960; i++) {
+        for (const event of sim.step(DT, input)) if (event.type === 'waveIncoming') announced.push(event.n);
+      }
+      return announced;
+    };
+    expect(fight()).toEqual([2]);
     expect(waves()).toHaveLength(2);
     expect(sim.killNow(waves()[0]!.id)).toBe(1);
     sim.dematerialise();
-    fight();
+    expect(fight()).toEqual([1]);
     expect(waves()).toHaveLength(1);
     expect(sim.groups.wave?.killed).toBe(0);
+    expect(sim.killNow(waves()[0]!.id)).toBe(1);
+    state.systems.combat = { groups: sim.groups, hp: 100, stamina: 100, bann: 1, deaths: 0 };
+    const saved = deserializeState(serializeState(state));
+    sim.loadGroups(saved.systems.combat!.groups, saved.flags);
+    expect(fight()).toEqual([]);
+    expect(waves()).toHaveLength(0);
     // Resetting the encounter starts a fresh attempt.
     sim.despawn('wave');
     upsertGroup(sim.groups, group);
-    fight();
+    expect(fight()).toEqual([2]);
     expect(waves()).toHaveLength(2);
   });
 });

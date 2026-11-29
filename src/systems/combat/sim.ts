@@ -10,7 +10,7 @@
 import { ELITES, ENEMIES, enemyDef } from '../../rpg/enemies';
 import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
-import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState } from '../../rpg/types';
+import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
 import { callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
 import { BOSS_TURN, type BossView, bossCooldown, bossHitMul, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
 import {
@@ -77,6 +77,7 @@ import {
 export type EnemyState = 'idle' | 'notice' | 'intro' | 'approach' | 'circle' | 'retreat' | 'windup' | 'strike' | 'recover' | 'gebannt' | 'stagger' | 'flee' | 'return' | 'roar' | 'leave' | 'dissolve';
 export type KillBy = 'light' | 'heavy' | 'bann' | 'item' | 'env' | 'skill' | 'hazard';
 export type TimeOfDay = 'day' | 'dusk' | 'night';
+const REINFORCEMENT_FLAG = 'combat.defeated.';
 
 export interface Enemy {
   id: string;
@@ -334,7 +335,7 @@ export type SimEvent =
   | { type: 'reform'; e: Enemy }
   /** An elite fresh into the fight shrugs the Bannlicht off. */
   | { type: 'resist'; e: Enemy }
-  | { type: 'killed'; e: Enemy; by: KillBy }
+  | { type: 'killed'; e: Enemy; by: KillBy; fixedDefeat?: true }
   | { type: 'cleared'; group: string; kind: string }
   | { type: 'playerHit'; damage: number; by: string; x: number; z: number; pushX: number; pushZ: number; heavy: boolean; src?: string; attack?: string }
   /** The player stands inside a big body (a boss, a Steinfresser): push them out (m/s). */
@@ -627,9 +628,8 @@ export class CombatSim {
   private safe: SafeReason = null;
   /** Groups whose escorts are out (rebuilt with the group). */
   private readonly escorted = new Set<string>();
-  /** Fixed company and wave slots defeated during this run. Primary kills use the saved group. */
+  /** Fixed company and wave slots. Their defeats use existing save flags. */
   private readonly reinforcementSlots = new WeakMap<Enemy, string>();
-  private readonly defeatedReinforcements = new Map<string, Set<string>>();
   /** Boss groups whose reveal has played (once per session). */
   private readonly introSeen = new Set<string>();
   /** No pack wind-up starts before this time (staggered attacks). */
@@ -651,6 +651,7 @@ export class CombatSim {
     /** Persisted groups (the combat slice's `groups`). */
     public groups: Record<string, EnemyGroupState>,
     public opt: SimOptions = { gentle: false, reducedMotion: false, stats: { ...BASE_STATS }, sweep: false, konter: false, waerme: false, dritter: false },
+    private flags: Record<string, FlagValue> = {},
   ) {
     this.tokens = new AttackTokens(attackTokens(opt.gentle));
     const s = opt.stats;
@@ -754,20 +755,25 @@ export class CombatSim {
     if (all) {
       for (const k of Object.keys(this.groups)) delete this.groups[k];
       this.clearedAt.clear();
-      this.defeatedReinforcements.clear();
+      for (const flag of Object.keys(this.flags)) if (flag.startsWith(REINFORCEMENT_FLAG)) delete this.flags[flag];
     } else {
       delete this.groups[group];
       this.clearedAt.delete(group);
-      this.defeatedReinforcements.delete(group);
+      delete this.flags[REINFORCEMENT_FLAG + group];
     }
   }
 
-  /** A load restores recorded primary kills. The save has no individual reinforcement history. */
-  loadGroups(groups: Record<string, EnemyGroupState>): void {
+  /** Use the loaded group's progress and its reinforcement flags. */
+  loadGroups(groups: Record<string, EnemyGroupState>, flags: Record<string, FlagValue> = {}): void {
     this.dematerialise();
     this.groups = groups;
     this.clearedAt.clear();
-    this.defeatedReinforcements.clear();
+    this.flags = flags;
+  }
+
+  private defeatedSlots(group: string): string[] {
+    const saved = this.flags[REINFORCEMENT_FLAG + group];
+    return typeof saved === 'string' ? saved.split(',') : [];
   }
 
   /** Drop runtime bodies without undoing kills (distance, era change or knockout). */
@@ -827,7 +833,7 @@ export class CombatSim {
           g.killed = 0;
           this.dematerialise(g.group);
           this.clearedAt.delete(g.group);
-          this.defeatedReinforcements.delete(g.group);
+          delete this.flags[REINFORCEMENT_FLAG + g.group];
         } else continue;
       }
       const live = this.enemies.filter((e) => e.group === g.group && e.state !== 'dissolve');
@@ -849,6 +855,7 @@ export class CombatSim {
 
   private makeEscorts(g: EnemyGroupState): void {
     const list = escortsOf(g);
+    const defeated = this.defeatedSlots(g.group);
     let i = 0;
     const total = list.reduce((n, x) => n + x.n, 0);
     for (const x of list) {
@@ -856,7 +863,7 @@ export class CombatSim {
       if (!def) continue;
       for (let k = 0; k < x.n; k++, i++) {
         const slot = `escort:${i}:${x.kind}`;
-        if (this.defeatedReinforcements.get(g.group)?.has(slot)) continue;
+        if (defeated.includes(slot)) continue;
         if (this.live().length >= AI.maxActive) return;
         // casters stand back, behind the group as seen from its spawn; melee escorts mingle
         const back = KITERS.has(x.kind) ? 5.5 : 2.4;
@@ -1807,14 +1814,13 @@ export class CombatSim {
     e.dash = null;
     e.aggro = false;
     this.setState(e, 'dissolve');
-    this.out.push({ type: 'killed', e, by });
     const slot = this.reinforcementSlots.get(e);
-    if (slot && by !== 'env') {
+    const fixedDefeat = !!slot && by !== 'env';
+    if (fixedDefeat) {
       const root = this.rootOf(e);
-      const defeated = this.defeatedReinforcements.get(root) ?? new Set<string>();
-      defeated.add(slot);
-      this.defeatedReinforcements.set(root, defeated);
+      this.flags[REINFORCEMENT_FLAG + root] = [...this.defeatedSlots(root), slot].join(',');
     }
+    this.out.push({ type: 'killed', e, by, ...(fixedDefeat ? { fixedDefeat } : {}) });
     if (!e.add) {
       const g = this.groups[e.group];
       if (g) {
@@ -2359,7 +2365,7 @@ export class CombatSim {
         }
         this.dropRings(e);
         if (e.kind === 'glutling') {
-          // it bursts itself: the player's kill only if the staff had already struck it
+          // An untouched Glutling bursts without paying kill XP.
           this.out.push({ type: 'burst', e });
           this.kill(e, e.hp < e.maxHp ? e.by : 'env');
         }
@@ -2583,6 +2589,11 @@ export class CombatSim {
       if (!fighting && st.due < 0) continue;
       st.t += dt;
       if (st.due < 0 && (st.t >= WAVE.after || g.killed > st.killed0)) {
+        const n = this.waveReinforcements(g).length;
+        if (n === 0) {
+          this.waveDone.add(g.group);
+          continue;
+        }
         // from the side away from where the pack stands
         let sx = 0;
         let sz = 0;
@@ -2599,21 +2610,31 @@ export class CombatSim {
         st.due = this.time + WAVE.delay;
         st.x = pt.x;
         st.z = pt.z;
-        this.out.push({ type: 'waveIncoming', group: g.group, x: pt.x, z: pt.z, n: waveOf(g).reduce((n, w) => n + w.n, 0) });
+        this.out.push({ type: 'waveIncoming', group: g.group, x: pt.x, z: pt.z, n });
       }
       if (st.due >= 0 && this.time >= st.due) {
         this.waveDone.add(g.group);
-        let i = 0;
-        for (const w of waveOf(g))
-          for (let k = 0; k < w.n; k++, i++) {
-            const slot = `wave:${i}:${w.kind}`;
-            if (this.defeatedReinforcements.get(g.group)?.has(slot)) continue;
-            const a = (i * 2.4 + hashStr(g.group)) % (Math.PI * 2);
-            const e = this.fromFog(w.kind, st.x + Math.cos(a) * (0.8 + i * 0.45), st.z + Math.sin(a) * (0.8 + i * 0.45), g, g.group, { wave: true, tier: g.tier ?? 1 });
-            if (e) this.reinforcementSlots.set(e, slot);
-          }
+        for (const { kind, index, slot } of this.waveReinforcements(g)) {
+          const a = (index * 2.4 + hashStr(g.group)) % (Math.PI * 2);
+          const r = 0.8 + index * 0.45;
+          const e = this.fromFog(kind, st.x + Math.cos(a) * r, st.z + Math.sin(a) * r, g, g.group, { wave: true, tier: g.tier ?? 1 });
+          if (e) this.reinforcementSlots.set(e, slot);
+        }
       }
     }
+  }
+
+  private waveReinforcements(g: EnemyGroupState): { kind: string; index: number; slot: string }[] {
+    const defeated = this.defeatedSlots(g.group);
+    const wave = [];
+    let index = 0;
+    for (const { kind, n } of waveOf(g)) {
+      for (let k = 0; k < n; k++, index++) {
+        const slot = `wave:${index}:${kind}`;
+        if (!defeated.includes(slot)) wave.push({ kind, index, slot });
+      }
+    }
+    return wave;
   }
 
   /** The first eligible pack fighting the player. Boss fights suppress era hazards. */
