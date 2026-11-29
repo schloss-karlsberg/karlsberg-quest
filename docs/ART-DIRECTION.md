@@ -333,9 +333,12 @@ keeps. The `LICENSES.json` record names the author and, as source, the file on G
 query or fragment. `tests/assets.test.ts` checks that the source is a regular file that resolves
 inside `art/` and is tracked by Git. In the game, fully
 metallic surfaces read dark (the sky IBL is 0.45, the hemisphere ambient does most of the
-fill): keep metalness about 0.7 to 0.75, like the avatar's brass. The first track is
-`art/weapons/` (`README.md` there: how to rebuild, sources, references; budget in
-`tests/weapons.test.ts`).
+fill): keep metalness about 0.7 to 0.75, like the avatar's brass. The tracks so far are
+`art/weapons/` (TASK-003) and `art/treasures/` (TASK-004); each has a `README.md` (how to
+rebuild, sources, references) and a budget test (`tests/weapons.test.ts`,
+`tests/treasures.test.ts`). A model after a surviving piece that has no free photo (the
+Karlsberg treasures in Munich) follows the museum's catalogue text, and the parts it has to
+invent are labelled FIKTION.
 
 ### 8.1 Shopping list per track (CC0, to be fetched by the tracks)
 
