@@ -699,6 +699,8 @@ html[data-kq-touch] .kqp-q-key {
     touch-action: pan-y;
     padding: 6px 12px 5px 14px;
     background-size: auto, auto 22px, auto;
+    /* Keep the shadow inside the gap above the vitals and leave space for the dialogue footer. */
+    box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.3), 0 1px 3px rgba(0, 0, 0, 0.45);
     transform: none;
   }
   html[data-kq-touch] body .kqs-dlg .kqs-who {
@@ -776,13 +778,11 @@ html[data-kq-touch] .kqp-q-key {
   }
 }
 
-/* ---- M-11: the first frame on a phone. The chapter card and the „Neue Aufgabe“ banner come one
-   after the other (quests wait for .kqs-card.kqs-show); on a phone both sit mid-screen, left of the
-   thumb arc and under the dialogue band, smaller, and the chapter card fades out fast so the two
-   never overlap in its fade. */
+/* ---- M-11: on phones the chapter title sits above the caption band, left of the thumb arc.
+   The „Neue Aufgabe“ banner follows after the chapter card. */
 @media (max-height: 500px) {
   html[data-kq-touch] .kqs-card {
-    top: 54%;
+    top: 36%;
     left: 44%;
     min-width: 0;
     width: max-content;

@@ -503,15 +503,16 @@ export class QuestBook {
 
   /** After a load: re-declare the spawns and pickups of every running objective. */
   reassert(combat?: CombatSlice, progression?: ProgressionSlice): void {
-    if (combat?.groups) this.recoverChapterOneCombat(combat.groups, progression);
+    if (combat?.groups) this.recoverCombat(combat.groups, progression);
     for (const q of this.running()) for (const o of this.openObjectives(q)) this.requestWorld(q, o);
   }
 
-  private recoverChapterOneCombat(groups: CombatSlice['groups'], progression?: ProgressionSlice): void {
+  private recoverCombat(groups: CombatSlice['groups'], progression?: ProgressionSlice): void {
     for (const quest of this.running()) {
-      if (quest.chapter !== 'k1') continue;
-      for (const objective of this.openObjectives(quest)) {
-        if (objective.type !== 'kill') continue;
+      // Older autosaves could record a pack's kills before all its quest events had run.
+      if (quest.chapter !== 'k1' && !['q.k2.spur', 'q.k2.wachbuch', 'q.k4.graeben'].includes(quest.id)) continue;
+      for (const objective of quest.objectives) {
+        if (objective.type !== 'kill' || !this.objectiveActive(quest, objective) || this.objectiveDone(quest, objective)) continue;
         const killed = (objective.spawn ?? []).reduce((total, spawn, index) => {
           const group = groups[spawnGroup(quest, objective, spawn, index)];
           if (group?.quest !== quest.id || group.objective !== objective.id) return total;
@@ -926,13 +927,20 @@ export class QuestBook {
     return best;
   }
 
-  /** Every NPC that gives or takes back a quest in play (for the topic / marker sync). */
+  /** Existing conversation topics that advance a currently open quest step. */
+  talkObjectivesFor(npc: string): { chapter: string; topic: string }[] {
+    return this.running().flatMap((q) => this.openObjectives(q).flatMap((o) =>
+      o.type === 'talk' && o.npc === npc && o.topic ? [{ chapter: q.chapter, topic: o.topic }] : []));
+  }
+
+  /** Every NPC with a quest conversation in play (for the topic / marker sync). */
   npcs(): string[] {
     const s = new Set<string>();
     for (const q of this.defs.values()) {
       if ('npc' in q.giver) s.add(q.giver.npc);
       const ti = turninOf(q);
       if (typeof ti === 'object' && 'npc' in ti) s.add(ti.npc);
+      for (const o of q.objectives) if (o.type === 'talk' && o.npc && o.topic) s.add(o.npc);
     }
     return [...s];
   }

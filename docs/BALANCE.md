@@ -1,5 +1,11 @@
 # Karlsberg Quest — combat balance by numbers
 
+The round-four campaign checks walk into authored combat groups with their real spawn IDs,
+positions, times of day, and pack rules. The bots start fighting at the first aggro event.
+The frost-trail regression also runs combat during marker-following with the terrain and player
+controller, including both generated cache groups. Their guards and the quest detour are out of
+reach of the trail. The earlier counts below describe the balance runs made at those revisions.
+
 Living document (started 2026-11-20, docs/NEXT-SESSION.md §3.2). It holds the **fight metrics**
 the game records, the **headless human-like bot** that plays every enemy family and every boss
 about 50 times through the game's own combat simulation, the latest results, and the balance

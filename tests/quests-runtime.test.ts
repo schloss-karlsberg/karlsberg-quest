@@ -7,7 +7,8 @@ import { GameStateStore, createInitialState } from '../src/core/state';
 import { itemDef } from '../src/rpg/items';
 import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
 import quests, { createQuestSlice } from '../src/systems/quests';
-import { RewardNotice } from '../src/systems/quests/hud';
+import { RewardNotice, Tracker } from '../src/systems/quests/hud';
+import { createStorySlice } from '../src/systems/story/engine';
 import { h } from '../src/ui/dom';
 
 // Only the DOM nodes are stubbed. Quest, reward queue, events and saves use the real code.
@@ -15,7 +16,7 @@ vi.mock('../src/ui/dom', async (importOriginal) => ({
   ...await importOriginal<typeof import('../src/ui/dom')>(),
   h: () => ({
     classList: { add() {}, remove() {}, toggle() {} },
-    dataset: {}, style: {}, append() {}, remove() {}, replaceChildren() {}, querySelector: () => null,
+    dataset: {}, style: { setProperty() {} }, append() {}, remove() {}, replaceChildren() {}, querySelector: () => null,
   }),
   svg: () => ({}),
 }));
@@ -57,16 +58,24 @@ function setup(stranded = false) {
     save.load();
   }
   const pushReward = vi.spyOn(RewardNotice.prototype, 'push');
+  const era = { current: '1789' };
   quests.init({
     events, state, save,
+    era,
     params: new URLSearchParams(),
     pause: { reasons, get paused() { return reasons.size > 0; } },
     scene: new Scene(),
     world: { heightAt: () => 0 },
+    player: { position: { x: 1250, y: 0, z: -1200 } },
+    input: { touchMode: false },
+    camera: { position: { y: 0 } },
+    settings: { state: { reducedMotion: true } },
     audio: { ctx: null },
-    content: { speakers: new Map() },
+    content: { speakers: new Map([['hanne', { name_de: 'Hanne' }]]), clues: new Map() },
     ui: {
-      hud: { stack() {}, dock() {}, noticeDock: {}, questBannerDock: h('div') },
+      hud: { stack() {}, dock() {}, setMarker() {}, acting: () => false,
+        waymark: { set() {}, frame() {}, el: {} }, noticeDock: {}, questBannerDock: h('div') },
+      modals: { count: 0 },
       layer: () => ({ classList: { add() {}, remove() {} }, style: {} }),
     },
   } as unknown as GameContext);
@@ -76,7 +85,7 @@ function setup(stranded = false) {
     reasons.delete('title');
     events.emit('game:start', { resumed });
   };
-  return { events, state, save, dialogue, pushReward, payout, start };
+  return { events, state, save, dialogue, pushReward, payout, start, era };
 }
 
 beforeEach(() => {
@@ -139,5 +148,67 @@ describe('jaguar quest runtime', () => {
     expect(payout()).toEqual({ xp: 0, oil: 0 });
     expect(dialogue).toEqual([]);
     expect(pushReward).not.toHaveBeenCalled();
+  });
+});
+
+describe('actionable quest markers', () => {
+  it('routes an offered main quest to Hanne even if a saved story line points to the Quader', () => {
+    const { events, state, era } = setup();
+    const kq: { quests?: import('../src/systems/quests').QuestsHooks } = {};
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    const story = { ...createStorySlice(), chapter: 'k1', beat: 'k1_3',
+      objective: { id: 'k1.zeichen', text: 'Hannes Hinweis', x: 1262, z: -1218.5 } };
+    state.mutable.systems.story = story;
+    state.mutable.systems.npc = { said: [], placed: {
+      hanne: { npc: 'hanne', x: 1287, z: -1228, era: '1789' },
+      soll: { npc: 'soll', x: 1202, z: -1150, era: '1789' },
+    } };
+    const id = 'q.k1.lohn';
+    const sollSteps = vi.fn();
+    events.on('npc:topics', ({ npc, objectives }) => { if (npc === 'soll') sollSteps(objectives); });
+    events.emit('quest:command', { op: 'offer', id });
+    quests.frame(0.11);
+    expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: null, x: 1287, z: -1228, label: 'Bei Hanne annehmen' });
+    expect(kq.quests?.beacons().some((b) => b.id === `${id}.buch`)).toBe(false);
+    expect(sollSteps).not.toHaveBeenCalledWith([{ chapter: 'k1', topic: 'matthes' }]);
+    era.current = 'today';
+    story.objective = { id: 'k1.zurueck-a', text: 'Q am Ehrenhof', x: 1222, z: -1119 };
+    quests.frame(0.11);
+    expect(kq.quests?.lead()).toMatchObject({ quest: null, x: 1222, z: -1119 });
+    era.current = '1789';
+    story.objective = { id: 'k1.bauplatz', text: 'Hanne', x: 1287, z: -1228 };
+    events.emit('quest:accept', { id, npc: 'hanne' });
+    quests.frame(0.11);
+    expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: 'soll', x: 1202, z: -1150 });
+    expect(kq.quests?.beacons().some((b) => b.id === `${id}.buch`)).toBe(false);
+    expect(sollSteps).toHaveBeenLastCalledWith([{ chapter: 'k1', topic: 'matthes' }]);
+    events.emit('npc:talk', { npc: 'soll', chapter: 'k1', topic: 'matthes' });
+    expect(sollSteps).toHaveBeenLastCalledWith([]);
+  });
+
+  it('keeps the frost patrol instruction ahead of the later Orangerie goal', () => {
+    const { events, state, era } = setup();
+    const kq: { quests?: import('../src/systems/quests').QuestsHooks } = {};
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    era.current = '1793-02';
+    const id = 'q.k2.spur';
+    const story = createStorySlice();
+    Object.assign(story, { chapter: 'k2', beat: 'k2_2' });
+    state.mutable.systems.story = story;
+    events.emit('quest:command', { op: 'offer', id });
+    for (const objective of ['zaun', 'fetzen', 'allee']) events.emit('quest:command', { op: 'progress', id, objective });
+    const render = vi.spyOn(Tracker.prototype, 'render');
+    story.objective = { id: 'k2.leise', text: 'Licht aus, bis zur Hecke', x: 1478, z: -584 };
+    quests.frame(0.11);
+    expect(kq.quests?.lead()).toMatchObject({ quest: id, x: 1478, z: -584, label: 'Licht aus, bis zur Hecke' });
+    expect(render.mock.lastCall![0][0]?.objectives.find((o) => o.lead)?.text).toBe('Licht aus, bis zur Hecke');
+    story.objective = { id: 'k2.lauf', text: 'Lauf! Bis zur Mauer der Orangerie', x: 1275, z: -960 };
+    quests.frame(0.11);
+    expect(render.mock.lastCall![0][0]?.objectives.find((o) => o.lead)?.text).toBe('Lauf! Bis zur Mauer der Orangerie');
+    story.objective = { id: 'k2.orangerie', text: 'Bis zur Orangerie', x: 1275, z: -960 };
+    quests.frame(0.11);
+    expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: 'orangerie', x: 1275, z: -960 });
   });
 });

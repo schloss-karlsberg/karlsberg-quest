@@ -27,7 +27,7 @@ import { HOME } from '../src/systems/story/hub/home';
 import { INSPECT_R } from '../src/systems/court/logic';
 import { EHRENHOF_COURTYARD } from '../src/systems/court/zones';
 import { QuestBook, createQuestSlice, turninOf } from '../src/systems/quests/logic';
-import type { QuestDef, QuestObjective } from '../src/rpg/types';
+import type { EnemyGroupState, QuestDef, QuestObjective } from '../src/rpg/types';
 import interiors from '../src/systems/interiors';
 import { QuestRoute, questGrade, questGroundBlocked, questNavigation, visibleLeg, WAYPOINT_RADIUS } from '../src/systems/quests/routeLead';
 import { lineFree } from '../src/world/route';
@@ -39,6 +39,12 @@ import { SetBuilder } from '../src/systems/scenery/builder';
 import { passageCollision, passageFloor } from '../src/systems/scenery/passage';
 import { GATE_CENTER, SETS } from '../src/systems/scenery/sets';
 import { FootprintCollider, pointInRing } from '../src/world/collision';
+import { CombatSim } from '../src/systems/combat/sim';
+import { escortsOf, openingPackSize, waveOf } from '../src/systems/combat/packs';
+import { upsertGroup } from '../src/systems/combat/rules';
+import { deriveStats } from '../src/rpg/stats';
+import { cacheGuardSpawn, generatePois } from '../src/systems/travel/pois';
+import { WORLD_SETS } from '../src/systems/scenery/worldsets';
 import { OPEN_GROUND, OPEN_SOLIDS, RUIN_KEEP } from '../src/world/palace';
 import { loadPalaceFootprints } from './interiors-fixture';
 import { interiorGame } from './interiors-runtime-fixture';
@@ -80,7 +86,7 @@ function placements(node: unknown): Placement[] {
   return p.do === 'npc' && p.npc && p.era && (p.x !== undefined || p.room) ? [p] : Object.values(p).flatMap(placements);
 }
 
-function grounds(era: Era, gateOpen: boolean) {
+function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
   const initial = createInitialState();
   initial.era = era;
   const g = interiorGame(initial);
@@ -103,7 +109,8 @@ function grounds(era: Era, gateOpen: boolean) {
   }
   const heightAt = w.heightAt.bind(w);
   w.heightAt = (x, z, y) => w.floorPatch?.(x, z, w.heightfield.heightAt(x, z)) ?? heightAt(x, z, y);
-  for (const set of SETS.filter((s) => s.eras.includes(era))) {
+  const sets = [...SETS, ...WORLD_SETS.filter((set) => set.id === extraSet)];
+  for (const set of sets.filter((s) => s.eras.includes(era))) {
     const builder = new SetBuilder((x, z) => w.heightfield.heightAt(x, z));
     set.build(builder, { era, gateOpen: Number(gateOpen) });
     w.collider.setSolids(set.id, builder.build(set.id).solids);
@@ -124,7 +131,7 @@ function grounds(era: Era, gateOpen: boolean) {
 
 afterEach(() => interiors.dispose());
 
-function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival) {
+function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival, onStep?: (player: Player) => void) {
   const route = new QuestRoute();
   const waterDepth = (x: number, z: number) => w.surfaceOverride?.(x, z) ? -Infinity : w.water.depthInside(x, z);
   const player = new Player({
@@ -181,6 +188,7 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
     const { x, z } = p;
     player.yaw = Math.atan2(x - lead.point.x, z - lead.point.z);
     player.update(1 / 60);
+    onStep?.(player);
     if (i % 180 === 179) {
       if (Math.hypot(p.x - checkpoint.x, p.z - checkpoint.z) < 0.4) break;
       checkpoint = { x: p.x, z: p.z };
@@ -188,7 +196,7 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   }
   const end = { x: p.x, z: p.z };
   const trace = JSON.stringify({ from, goal, end, y: p.y, leads: leads.slice(-10), legs: legs.slice(-10), room: w.spaceAt?.(p.x, p.z, p.y), reversals, kindReversals, longestNear });
-  return { reached: close(), legs, end, y: p.y, trace, valid: longestNear <= 5 && reversals <= 2 && kindReversals <= 5 };
+  return { reached: close(), legs, end, y: p.y, trace, kindReversals, valid: longestNear <= 5 && reversals <= 2 && kindReversals <= 5 };
 }
 
 function expectWalk(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival) {
@@ -431,6 +439,70 @@ describe('campaign markers on the shipped collision data', () => {
     expect(book.progressOf(id)?.counts).toMatchObject({ wechsel: 1, wache: 1, fluegel: 1 });
     expect(slice.beat).toBe('k1_2');
     expect(slice.doneBeats).toEqual(['k1/k1_0c', 'k1/k1_1']);
+  });
+
+  it('follows the marker back to Liese after the Bleiche fight', () => {
+    const w = grounds('1789', false, 'bleiche');
+    const goal = { x: 1004.85, z: -870.3, r: 4.5 };
+    for (const from of [{ x: 998, z: -890 }, { x: 1006, z: -895 }, { x: 991, z: -897 }]) {
+      const result = follow(w, from, goal);
+      expect(result.reached, result.trace).toBe(true);
+      expect(result.kindReversals, result.trace).toBe(0);
+    }
+  });
+
+  it('walks the frost trail without aggro from the quest detour or either cache', { timeout: 20000 }, () => {
+    const era = '1793-02';
+    const w = grounds(era, false, 'apfelallee');
+    const terrain = loadWorldData();
+    const pois = generatePois(undefined, { blocked: (x, z) =>
+      terrain.footprints.footprintAt(x, z) >= 0 || terrain.h1789.slopeDeg(x, z) > 26 || terrain.water(x, z) });
+    const caches = pois.filter((p) => p.kind === 'cache' && p.id.startsWith('poi.k2-allee.'));
+    expect(caches.map((p) => p.id)).toEqual(['poi.k2-allee.1', 'poi.k2-allee.4']);
+    const groups: Record<string, EnemyGroupState> = {};
+    const extra = (k2.quests as QuestDef[]).find((q) => q.id === 'q.k2.spur')!.objectives.find((o) => o.id === 'streuner')!;
+    expect(extra.optional).toBe(true);
+    for (const s of extra.spawn!) upsertGroup(groups, { ...s, group: s.group!, quest: 'q.k2.spur', objective: extra.id, tier: 2 });
+    // Stand the guards up before the walk. This includes a save with the guards already present.
+    for (const cache of caches) upsertGroup(groups, cacheGuardSpawn(cache));
+    const mist = groups['poi.k2-allee.4']!;
+    expect(openingPackSize(mist.group, mist.count)).toBe(mist.count);
+    expect(escortsOf(mist)).toEqual([{ kind: 'nebelweber', n: 1 }, { kind: 'foliant', n: 1 }]);
+    expect(waveOf(mist)).toEqual([{ kind: 'nebelling', n: 2 }]);
+    const sim = new CombatSim({ heightAt: (x, z) => w.heightfield.heightAt(x, z) }, groups, {
+      gentle: false, reducedMotion: false, sweep: false, konter: false, waerme: false, dritter: false,
+      stats: deriveStats({ level: 5, talents: {}, equipped: { weapon: 'item.stab.eisen', charms: [] } }, {}),
+    });
+    const contacts: string[] = [];
+    const seen = new Set<string>();
+    const step = ({ position: { x, y, z }, yaw }: Player) => {
+      for (const event of sim.step(1 / 60, { x, y, z, yaw, moveX: 0, moveZ: 0, attackDown: false, attackPressed: false, bannPressed: false, dodgePressed: false, running: false, blocked: false, safe: null, era, time: 'night' })) {
+        if (event.type === 'spawned') seen.add(event.e.group);
+        if (event.type === 'aggro' && event.on) contacts.push(`${event.e.group} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      }
+    };
+    const goals = [
+      { x: 1500, z: -542, r: 16 },
+      { x: 1478, z: -584, r: 7 },
+      { x: 1275, z: -960, r: 34 },
+    ];
+    let from = { x: 1672, z: -408 };
+    for (const goal of goals) {
+      const result = follow(w, from, goal, undefined, step);
+      expect(result.reached, result.trace).toBe(true);
+      from = result.end;
+    }
+    expect([...seen].sort()).toEqual(['k2.spur', 'poi.k2-allee.1']);
+    expect(contacts).toEqual([]);
+  });
+
+  it('walks from the Hofgärtner’s table to the inspection point around the west end', () => {
+    const w = grounds('1789', false);
+    const from = { x: 1226, z: -1003 };
+    const to = { x: 1191, z: -1113 };
+    expect(visibleLeg(from, to, questGroundBlocked(w))).toBe(false);
+    const { legs } = expectWalk(w, from, to);
+    expect(legs.some((p) => p.x < 1199 && p.z < -1060), JSON.stringify(legs)).toBe(true);
   });
 
   it('walks into the Pfeilersaal from the garden without stalling on the stoop grade', () => {

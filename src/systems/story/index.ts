@@ -621,6 +621,12 @@ class StoryRuntime {
     this.engine.resume(useCheckpoint);
     const s = this.slice;
     const flags = this.ctx.state.state.flags;
+    // A save during the warning can carry the patrol objective without the delayed pack spawn.
+    if (s.chapter === 'k2' && s.beat === 'k2_2' && this.ctx.era.current === '1793-02' &&
+        flags['k2.augen'] && !this.ctx.state.state.systems.hunt?.pack) {
+      const patrol = this.engine.beat()?.on?.find((r) => r.id === 'k2_2-augen')?.do.find((a) => a.do === 'threat');
+      if (patrol) this.exec(patrol);
+    }
     // The open gate can reach a save before its release event is processed by the story.
     if (s.chapter === 'k3' && s.beat === 'k3_8' && this.ctx.state.state.systems.hunt?.kennelOpen) {
       this.exec({ do: 'grant', clue: 'clue.k3.jost' });
@@ -980,6 +986,8 @@ class StoryRuntime {
         return;
       }
       case 'threat': {
+        // The player can reach the hedge (or the Orangerie) before the warning's delayed spawn.
+        if (a.mode === 'patrol' && this.scope?.beat === 'k2_2' && !ctx.state.state.flags['k2.augen']) return;
         // every ThreatConfig field passes through (feature-declared extras: pack mode, target …)
         const { do: _do, delay: _delay, onResume: _onResume, ...cfg } = a;
         this.configureThreat(cfg);
@@ -1431,7 +1439,11 @@ class StoryRuntime {
   // ------------------------------------------------------------------------------------------
 
   private onEvent(name: string, payload: unknown): void {
-    if (QUIET_EVENTS.has(name)) return;
+    if (QUIET_EVENTS.has(name)) {
+      // Keep hunt barks in their own system, but let the story react to being spotted.
+      if (name === 'hunt:alert') this.engine.onEvent(name, payload);
+      return;
+    }
     if (name === 'room:enter' || name === 'room:leave') this.onRoom(name, payload);
     const seq = this.dialogueSequence(name, payload);
     const group = seq.length ? ++this.lineGroup : undefined;

@@ -11,7 +11,7 @@ import { ELITES, ENEMIES, enemyDef } from '../../rpg/enemies';
 import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState } from '../../rpg/types';
-import { callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, waveOf } from './packs';
+import { callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
 import { BOSS_TURN, type BossView, bossCooldown, bossHitMul, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
@@ -809,7 +809,7 @@ export class CombatSim {
   /** Materialise groups near the player in their era / time; respawn; reinforcements under the cap. */
   sync(era: string, time: TimeOfDay, px: number, pz: number): void {
     for (const g of Object.values(this.groups)) {
-      const active = groupActive(g, era, time);
+      const active = groupActive(g, era, time) && trenchPackReady(g.group, this.groups);
       const d = Math.hypot(px - g.x, pz - g.z);
       const live = this.enemies.filter((e) => e.group === g.group && e.state !== 'dissolve');
       if (!active || d > AI.materialiseOff) {

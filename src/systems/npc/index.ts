@@ -148,6 +148,7 @@ class NpcRuntime {
   private frameT = 0;
   /** Quest topics per NPC (quests → npc:topics), shown first in the menu. */
   private readonly questTopics = new Map<string, QuestTopic[]>();
+  private readonly questObjectives = new Map<string, { chapter: string; topic: string }[]>();
   /** Glyph over the head per NPC (quests → npc:marker). */
   private readonly marks = new Map<string, GiverMark>();
   /** Escorted NPCs walking after the player (quests → npc:follow). */
@@ -224,9 +225,11 @@ class NpcRuntime {
       this.rebuild();
     });
     ev.on('player:caught', () => this.view.close());
-    ev.on('npc:topics', ({ npc, topics }) => {
+    ev.on('npc:topics', ({ npc, topics, objectives }) => {
       if (topics.length) this.questTopics.set(npc, topics);
       else this.questTopics.delete(npc);
+      if (objectives?.length) this.questObjectives.set(npc, objectives);
+      else this.questObjectives.delete(npc);
       // an open menu with this NPC shows the new topics at once
       if (this.talking?.npc === npc && this.view.open && !this.view.busy && !this.inQuest) this.menu();
     });
@@ -505,7 +508,11 @@ class NpcRuntime {
       asked: false,
       mark: q.kind === 'turnin' ? 'ready' : q.kind === 'progress' ? 'active' : q.kind === 'more' ? 'more' : q.main ? 'offer-main' : 'offer',
     }));
-    const list: TalkTopic[] = [...quest, ...topics.map((id) => ({ id, label: topicLabel(id), asked: asked.has(id) }))];
+    const objectives = this.questObjectives.get(c.npc);
+    const list: TalkTopic[] = [...quest, ...topics.map((id): TalkTopic => ({
+      id, label: topicLabel(id), asked: asked.has(id),
+      ...(objectives?.some((o) => o.chapter === c.chapter && o.topic === id) ? { mark: 'offer' } : {}),
+    }))];
     list.push({ id: BYE, label: t('npc.bye'), asked: false });
     this.view.setTopics(list, (id) => this.ask(id));
   }

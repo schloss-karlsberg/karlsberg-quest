@@ -24,8 +24,17 @@ export interface Escort {
  * saved for the encounter determine which group is due when the player comes back. */
 export function openingPackSize(group: string, count: number): number {
   if (group === 'q.k1.registratur.briefe') return Math.min(count, 4);
-  if (group === 'k2.spur') return Math.min(count, 2);
+  if (group === 'q.k1.karlslust.lichter') return Math.min(count, 3);
+  if (group === 'k2.wache' || group === 'k2.spur' || group === 'poi.k2-allee.1') return Math.min(count, 2);
   return count;
+}
+
+const TRENCH_PACKS = ['q.k4.graeben.west', 'q.k4.graeben.nord', 'q.k4.graeben.sued'];
+
+/** Older saves could contain all three trench spawns before their quest objectives opened. */
+export function trenchPackReady(group: string, groups: Record<string, EnemyGroupState>): boolean {
+  const i = TRENCH_PACKS.indexOf(group);
+  return i <= 0 || TRENCH_PACKS.slice(0, i).every((id) => !groups[id] || groups[id].killed >= groups[id].count);
 }
 
 /** A group large enough for an elite and escorts: three or more, not a boss, not the present. */

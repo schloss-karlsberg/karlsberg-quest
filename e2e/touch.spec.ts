@@ -580,6 +580,11 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
           <button class="kqs-skip">Tippen: weiter</button>
         </div></div>
       </div>
+      <div class="kqs-card kqs-show" hidden>
+        <div class="kqs-card-sub">Kapitel 2 · Sommer 1789</div>
+        <div class="kqs-card-title">Der Hof</div>
+        <div class="kqs-card-rule"></div>
+      </div>
       <div class="kq-touch kq-hidden">
         <div class="kq-t-top"><button class="kq-t-btn photo"></button><button class="kq-t-btn pause"></button></div>
         <div class="kq-t-survey"><button class="kq-t-btn survey"></button></div>
@@ -689,6 +694,30 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
         }
       }
     }
+  }
+
+  // The compact radio can share the screen with a full vitals dock and two ambient captions.
+  for (const [width, height] of [[844, 390], [640, 360]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      root.removeAttribute('data-kq-photo');
+      for (const edge of ['l', 'r', 't', 'b']) root.style.setProperty(`--kq-safe-${edge}`, '0px');
+      const vitals = document.querySelector<HTMLElement>('.kq-dock-vitals > div')!;
+      vitals.style.height = '300px';
+      const top = vitals.parentElement!.getBoundingClientRect().top;
+      root.style.setProperty('--kq-bl-top', `${Math.round(top)}px`);
+      document.querySelector<HTMLElement>('.kqs-card')!.hidden = false;
+      const captions = document.querySelector('.kq-subtitles')!;
+      captions.innerHTML = '<div><span class="line">[Wind rauscht.]</span></div><div><span class="line">[Ein Bach plätschert.]</span></div>';
+      document.querySelector('.kqs-dlg-text')!.textContent = 'Sommer 1789. ' + 'Kies unter den Schuhen. '.repeat(15);
+    });
+    const radio = await box('.kqs-dlg-body');
+    const vitals = await box('.kq-dock-vitals');
+    const chapter = await box('.kqs-card');
+    const caption = await box('.kq-subtitles .line');
+    expect(vitals.y - radio.y - radio.height, `radio and vitals at ${width}×${height}`).toBeGreaterThanOrEqual(7);
+    expect(caption.y - chapter.y - chapter.height, `chapter and caption at ${width}×${height}`).toBeGreaterThanOrEqual(8);
   }
 
   // On the narrowest layout, hiding the minimap returns its full slot to the dialogue.

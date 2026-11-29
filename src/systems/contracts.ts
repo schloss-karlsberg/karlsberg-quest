@@ -279,7 +279,7 @@ declare module '../core/events' {
      * quests → npc: the quest topics this NPC offers now (replaces the previous list for that npc;
      * an empty list removes them). The npc system shows them first in the conversation menu.
      */
-    'npc:topics': { npc: string; topics: QuestTopic[] };
+    'npc:topics': { npc: string; topics: QuestTopic[]; objectives?: { chapter: string; topic: string }[] };
     /** quests → npc: the glyph over an NPC's head ("!" offer, "!" ringed main offer, "?" ready, grey "?" active). */
     'npc:marker': { npc: string; mark: GiverMark };
     /**

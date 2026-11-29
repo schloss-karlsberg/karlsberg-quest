@@ -87,11 +87,12 @@ const BEACON_RANGE = 200;
 /** A tracked side goal this close (m) gets its own silver waymark. */
 const SIDE_MARK_RANGE = 90;
 
-const COAT_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen']);
+const PATROL_ROUTE_STEPS = new Set(['k2.leise', 'k2.lauf']);
+const STORY_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen', ...PATROL_ROUTE_STEPS]);
 const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.kleider', new Set(['k1.rock.abholen'])],
   ['q.k1.karlslust', new Set(['k1.flucht', 'k1.enge', 'k1.wasser'])],
-  ['q.k2.spur', new Set(['k2.leise', 'k2.lauf'])],
+  ['q.k2.spur', PATROL_ROUTE_STEPS],
   ['q.k2.parforce', new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm'])],
 ]);
 
@@ -385,11 +386,12 @@ class QuestRuntime {
   private syncNpcs(): void {
     for (const npc of this.book.npcs()) {
       const topics = this.book.topicsFor(npc).map((tp) => (tp.kind === 'offer' || tp.kind === 'turnin' ? { ...tp, card: this.card(tp.quest, tp.kind === 'turnin') } : tp));
+      const objectives = this.book.talkObjectivesFor(npc);
       // the card's ticks are part of the key: a bonus done after the quest became ready shows on it
-      const key = JSON.stringify(topics.map((x) => [x.quest, x.kind, x.card?.objectives.map((o) => (o.done ? 1 : 0)).join('') ?? '', x.card?.codex ?? 0]));
+      const key = JSON.stringify([objectives, topics.map((x) => [x.quest, x.kind, x.card?.objectives.map((o) => (o.done ? 1 : 0)).join('') ?? '', x.card?.codex ?? 0])]);
       if (this.sentTopics.get(npc) !== key) {
         this.sentTopics.set(npc, key);
-        this.ctx.events.emit('npc:topics', { npc, topics });
+        this.ctx.events.emit('npc:topics', { npc, topics, objectives });
       }
       const mark = this.book.markFor(npc);
       if (this.sentMarks.get(npc) !== mark) {
@@ -631,13 +633,14 @@ class QuestRuntime {
     const list: TrackerQuest[] = [];
     let first = true;
     // no main quest runs: the main quest on offer heads the tracker (playtest round 10, F-30 /
-    // F-41: between two main quests the tracker showed side quests only). Not `main` on purpose:
-    // the story's own line (above the tracker) still leads the way to its giver.
+    // F-41: between two main quests the tracker showed side quests only).
+    // The offer leads when its giver is reachable in this era.
     const offer = this.book.mainOffer(this.chapter());
     if (offer) {
       const g = giverId(offer);
       const name = this.ctx.content.speakers.get(g)?.name_de ?? t('common.unknownPerson');
-      list.push({ id: offer.id, title: offer.title_de, main: false, offer: true, ready: false, objectives: [{ id: 'offer', text: t('quest.offerAt', { name }), count: 0, need: 1, done: false, optional: false }] });
+      const lead = this.lead?.quest === offer;
+      list.push({ id: offer.id, title: offer.title_de, main: lead, offer: true, ready: false, objectives: [{ id: 'offer', text: t('quest.offerAt', { name }), count: 0, need: 1, done: false, optional: false, lead, dist: lead ? this.leadDist : undefined }] });
       first = false;
     }
     for (const id of this.book.tracked()) {
@@ -660,7 +663,7 @@ class QuestRuntime {
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            const text = lead && COAT_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
+            const text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
             return { id: o.id, text: objectiveInputText(text, this.shiftLabel), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
@@ -670,7 +673,7 @@ class QuestRuntime {
         here: this.here === id,
         // the story's own step leads (its place, its words): say it under the quest's goal, unless
         // it only rewords that goal (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
-        via: this.lead?.quest === q && !COAT_TRACKER_STEPS.has(this.lead.story?.id ?? '') ? viaLine(this.rawLead?.label ?? this.lead.label, this.lead.obj?.text_de) : undefined,
+        via: this.lead?.quest === q && !STORY_TRACKER_STEPS.has(this.lead.story?.id ?? '') ? viaLine(this.rawLead?.label ?? this.lead.label, this.lead.obj?.text_de) : undefined,
       });
       first = false;
     }
@@ -713,6 +716,13 @@ class QuestRuntime {
     return targetVisible(tg, deps.era, q.era) ? tg : null;
   }
 
+  private npcLead(q: QuestDefIn, npc: string, label: 'quest.offerAt' | 'quest.readyAt'): Lead | null {
+    const n = this.npcPlaced(npc);
+    if (!n || n.era !== this.ctx.era.current) return null;
+    const name = this.ctx.content.speakers.get(npc)?.name_de ?? t('common.unknownPerson');
+    return { quest: q, obj: null, target: { ...n, r: 2.5, kind: 'npc' }, label: t(label, { name }) };
+  }
+
   /**
    * The goal the HUD leads to: the first tracked quest (main first) with an open objective that has
    * a place in this era; a ready quest leads to its turn-in npc. When the leading main quest has no
@@ -721,7 +731,6 @@ class QuestRuntime {
    */
   private computeLead(): Lead | null {
     const deps = this.wayDeps();
-    const era = deps.era;
     const tracked = this.book.tracked().map((id) => this.defs.get(id)).filter((q): q is QuestDefIn => !!q);
     const story = this.ctx.state.state.systems.story;
     const so = story?.objective;
@@ -739,6 +748,12 @@ class QuestRuntime {
     const storyRadius = storyMarkerRadius(story?.chapter, story?.beat, !!groupAt);
     const storyLead = (q: QuestDefIn | null, obj: Lead['obj']): Lead | null =>
       so && typeof so.x === 'number' && typeof so.z === 'number' && so.text ? { quest: q, obj, target: { x: groupAt?.x ?? so.x, z: groupAt?.z ?? so.z, r: storyRadius, kind: 'zone' }, label: so.text, story: so, movingGroup: !!groupAt } : null;
+    const chapter = this.chapter();
+    const offer = this.book.mainOffer(chapter);
+    if (offer && offer.chapter === chapter && 'npc' in offer.giver && !/\bQ\b/.test(so?.text ?? '')) {
+      const at = this.npcLead(offer, offer.giver.npc, 'quest.offerAt');
+      if (at) return at;
+    }
     for (const q of tracked) {
       // the story's own line (the main path between two main quests: „VAT (3): die Kante im Wald
       // ansehen“) comes before any side quest
@@ -750,11 +765,8 @@ class QuestRuntime {
       if (st === 'ready') {
         const ti = turninOf(q);
         if (typeof ti === 'object' && 'npc' in ti) {
-          const n = this.npcPlaced(ti.npc);
-          if (n && n.era === era) {
-            const name = this.ctx.content.speakers.get(ti.npc)?.name_de ?? t('common.unknownPerson');
-            return { quest: q, obj: null, target: { x: n.x, z: n.z, r: 2.5, era: n.era, room: n.room, kind: 'npc' }, label: t('quest.readyAt', { name }) };
-          }
+          const at = this.npcLead(q, ti.npc, 'quest.readyAt');
+          if (at) return at;
         }
         continue;
       }
@@ -896,7 +908,7 @@ class QuestRuntime {
     for (const q of this.book.running()) {
       if (this.book.state(q.id) !== 'active') continue;
       for (const o of this.book.openObjectives(q)) {
-        if (COAT_TRACKER_STEPS.has(lead?.story?.id ?? '') && lead?.quest === q && lead.obj === o) continue;
+        if (STORY_TRACKER_STEPS.has(lead?.story?.id ?? '') && lead?.quest === q && lead.obj === o) continue;
         const tg = this.targetOf(q, o, deps);
         if (!tg) continue;
         const isLead = this.rawLead?.obj === o && this.rawLead.quest === q && this.rawLead.target?.x === tg.x && this.rawLead.target?.z === tg.z;

@@ -122,27 +122,22 @@
           ],
           "text_de": "Bonus: drei Streuner abseits der Spur zurückschlagen",
           "where": {
-            "x": 1400,
-            "z": -805,
+            "x": 1415,
+            "z": -815,
             "r": 26,
             "era": "1793-02"
           },
           "spawn": [
             {
               "kind": "streuner",
-              "x": 1400,
-              "z": -805,
+              "x": 1415,
+              "z": -815,
               "era": "1793-02",
               "count": 3,
               "radius": 4,
-              "leash": 24,
+              "leash": 22,
               "group": "k2.spur",
-              "escorts": [
-                {
-                  "kind": "nebelling",
-                  "n": 1
-                }
-              ],
+              "escorts": [],
               "wave": []
             }
           ]
@@ -236,7 +231,14 @@
               "count": 4,
               "radius": 7,
               "leash": 30,
-              "group": "k2.wache"
+              "group": "k2.wache",
+              "escorts": [
+                {
+                  "kind": "nebelling",
+                  "n": 1
+                }
+              ],
+              "wave": []
             }
           ]
         },
@@ -349,6 +351,9 @@
           "id": "abschied",
           "type": "examine",
           "clue": "clue.k2.abschied",
+          "after": [
+            "tuer"
+          ],
           "text_de": "Durch den anderen Spalt: der Abschied (E halten)",
           "where": {
             "x": 1268.3,

@@ -16,6 +16,7 @@
  */
 import { deriveStats, MAX_LEVEL } from '../src/rpg/stats';
 import type { EnemyGroupState } from '../src/rpg/types';
+import { approachEncounter, type FieldEncounter } from './combat-approach';
 import { HEAVY, SKILLS, type SkillId, headingOf, inCone, isFrontal, skillsForLevel, upsertGroup, wrapAngle } from '../src/systems/combat/rules';
 import { CombatSim, type Enemy, type SimInput } from '../src/systems/combat/sim';
 
@@ -30,7 +31,7 @@ export interface Build {
 }
 
 export interface Encounter {
-  /** Authored group id when its rules differ from a generic encounter. */
+  /** Authored group id (also seeds the spawn positions). */
   group?: string;
   kind: string;
   count: number;
@@ -40,6 +41,7 @@ export interface Encounter {
   dist?: number;
   /** Content's pack overrides and binding (escorts, wave, aggro, veiled, quest …). */
   extra?: Partial<EnemyGroupState>;
+  field?: FieldEncounter;
 }
 
 export interface FightResult {
@@ -51,6 +53,7 @@ export interface FightResult {
   killed: number;
   peak: number;
   killsBeforeElite: number | null;
+  firstContact?: string;
   /** Everything undone (escorts, wave, called ones too). */
   undone: number;
   left: number;
@@ -152,16 +155,19 @@ export function fight(build: Build, enc: Encounter, bot: Bot, o: { seconds?: num
   const sim = new CombatSim(flat, groups, { gentle: !!o.gentle, reducedMotion: false, stats, sweep: build.weapon === 'item.stab.lot', konter: (t['stab.konter'] ?? 0) > 0, waerme: (t['laterne.waerme'] ?? 0) > 0, dritter: (t['stab.dritter'] ?? 0) > 0, skills });
   sim.setNovice(build.level <= 2);
   const group = enc.group ?? 'g';
-  upsertGroup(groups, { radius: 3, ...enc.extra, group, kind: enc.kind, era: enc.era as never, x: 0, z: -(enc.dist ?? 10), count: enc.count, tier: enc.tier });
+  const time = enc.field?.time ?? 'night';
+  upsertGroup(groups, { radius: 3, ...enc.extra, group, kind: enc.kind, era: enc.era as never, x: enc.field?.x ?? 0, z: enc.field?.z ?? -(enc.dist ?? 10), count: enc.count, tier: enc.tier });
   const useSkills = bot === 'skilled' && o.skills !== false;
   const dt = 1 / 30;
-  let px = 0;
-  let pz = 0;
+  const arrival = enc.field && approachEncounter(sim, enc.era, enc.field);
+  let px = arrival?.x ?? 0;
+  let pz = arrival?.z ?? 0;
   let push = { vx: 0, vz: 0, t: 0, dur: 1 };
   let cd = 0;
   let bannCd = 0;
   let hold = -1;
   const r: FightResult = { seconds: 0, lost: 0, max: sim.p.max, dead: false, killed: 0, peak: 0, killsBeforeElite: null, undone: 0, left: 0, dodges: 0, hitsTaken: 0, kinds: [], skills: {}, blocked: 0, reflected: 0, veils: 0, calls: 0, waves: 0, hazardHits: 0, hurtBy: {} };
+  if (arrival) r.firstContact = arrival.contact;
   const kinds = new Set<string>();
   const limit = o.seconds ?? 150;
   let sec = 0;
@@ -302,7 +308,7 @@ export function fight(build: Build, enc: Encounter, bot: Bot, o: { seconds?: num
         }
       }
     }
-    const inp: SimInput = { x: px, y: 0, z: pz, yaw, moveX, moveZ, attackDown: down, attackPressed: press, bannPressed: bann, dodgePressed: dodge, running, blocked: false, safe: null, era: enc.era, time: 'night', skill };
+    const inp: SimInput = { x: px, y: 0, z: pz, yaw, moveX, moveZ, attackDown: down, attackPressed: press, bannPressed: bann, dodgePressed: dodge, running, blocked: false, safe: null, era: enc.era, time, skill };
     for (const ev of sim.step(dt, inp)) {
       if (ev.type === 'killed') {
         if (ev.e.group === group) r.killed++;

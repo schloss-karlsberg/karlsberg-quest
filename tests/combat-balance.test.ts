@@ -111,7 +111,10 @@ describe('combat balance per content encounter', () => {
 
   it.each([
     ['q.k1.registratur.briefe', 3, 'item.stab.esche', 5, 4, 'foliant'],
-    ['q.k2.spur.streuner', 5, 'item.stab.eisen', 3, 2, 'streuner*'],
+    ['q.k1.karlslust.lichter', 5, 'item.stab.eisen', 4, 3, 'irrlicht*'],
+    ['q.k2.spur.streuner', 5, 'item.stab.eisen', 2, 2, 'streuner*'],
+    ['poi.k2-allee.1', 5, 'item.stab.eisen', 2, 2, 'streuner*'],
+    ['q.k2.wachbuch.lichter', 5, 'item.stab.eisen', 3, 2, 'irrlicht*'],
   ])('%s stages the elite and leaves a level-%i masher breathing room', (id, level, weapon, peak, eliteAfter, kind) => {
     const { enc } = all.find((x) => x.id === id)!;
     const r = fight({ level, weapon }, enc, 'masher');
@@ -121,6 +124,8 @@ describe('combat balance per content encounter', () => {
     expect(r.peak).toBeLessThanOrEqual(peak);
     expect(r.killsBeforeElite).toBe(eliteAfter);
     expect(r.kinds).toContain(kind);
+    expect(r.firstContact).toBeDefined();
+    expect(r.firstContact).not.toMatch(/\*$/);
   });
 
   it('keeps the optional Raureif pack outside aggro range of the authored frost trail', () => {
@@ -149,17 +154,15 @@ describe('combat balance per content encounter', () => {
     const bad: string[] = [];
     for (const c of regular) {
       const r = fight(c.build, c.enc, 'skilled');
-      if (r.dead || r.left > 0 || r.lost > r.max * 0.66 || r.seconds > 75) bad.push(`${c.id} ${JSON.stringify({ s: r.seconds, lost: r.lost, max: r.max, dead: r.dead, left: r.left })}`);
+      if (!r.firstContact || r.dead || r.left > 0 || r.killed !== c.enc.count || r.lost > r.max * 0.66 || r.seconds > 75) bad.push(`${c.id} ${JSON.stringify(r)}`);
     }
     expect(bad).toEqual([]);
   });
 
-  it('a pair of Irrlichter brings company: no longer over for a masher in seconds', () => {
+  it('a pair of Irrlichter has company from first contact, with waves if the fight lasts', () => {
     for (const c of regular.filter((x) => x.enc.kind === 'irrlicht' && x.enc.count === 2)) {
-      const r = fight(c.build, c.enc, 'masher');
-      // (round 9: a light the flare pressed down is reached a little further and snapped to first —
-      // "Lichter am Weiher" was lost three times — so the masher is quicker; still not a few seconds)
-      expect(r.seconds, `${c.id} ${JSON.stringify(r)}`).toBeGreaterThanOrEqual(9);
+      const r = fight(c.build, c.enc, 'tank', { seconds: 20 });
+      expect(r.peak, c.id).toBeGreaterThan(2);
       expect(r.waves, c.id).toBe(1);
     }
   });

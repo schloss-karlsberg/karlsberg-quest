@@ -228,14 +228,14 @@ export function migrateFirstJump(story: StorySlice, state: GameState): void {
   story.objective = null;
 }
 
-/**
- * Chapter 2 sets `k2.jagd_laeuft` when Jost's horn lead-in starts, but the parforce pack only
- * appears after his lines. Scheduled actions are not saved, and a title Continue discards them:
- * without a matching pack the chase would claim to run forever. Clear the start state so the
- * Ehrenhof retry (k2_10-wieder) can rearm it. Called by deserializeState and on every story resume.
- */
+/** Restore the frost patrol's clear before re-entering the beat, and rearm a lost parforce start. */
 export function migrateInterruptedHunt(story: StorySlice, state: GameState): void {
-  if (story.chapter !== 'k2' || story.beat !== 'k2_10' || !isRecord(state.flags)) return;
+  if (story.chapter !== 'k2' || !isRecord(state.flags)) return;
+  if (story.beat === 'k2_2' && (story.fired.includes('b:k2_2-sicher') || story.objective?.id === 'k2.orangerie')) {
+    state.flags['k2.patrol_clear'] = true;
+  }
+  // The horn lead-in sets the start flag before the pack appears. The pending spawn is lost on load.
+  if (story.beat !== 'k2_10') return;
   const hunt: unknown = state.systems.hunt;
   const pack = isRecord(hunt) ? hunt.pack : undefined;
   if (isRecord(pack) && pack.era === state.era && isRecord(pack.opts) && pack.opts.mode === 'parforce') return;

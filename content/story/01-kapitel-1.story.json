@@ -2372,35 +2372,6 @@
           ]
         },
         {
-          "id": "k1_3.nach-hanne",
-          "when": {
-            "all": [
-              {
-                "talked": {
-                  "npc": "hanne"
-                }
-              },
-              {
-                "not": {
-                  "have": {
-                    "clue": "clue.k1.zeichen"
-                  }
-                }
-              }
-            ]
-          },
-          "do": [
-            {
-              "do": "objective",
-              "id": "k1.zeichen",
-              "text": "Hannes Hinweis: ein Zeichen an einem Quader am Fuß der Galerie",
-              "x": 1262,
-              "z": -1218.5,
-              "delay": 1
-            }
-          ]
-        },
-        {
           "id": "k1_3.zeichen",
           "when": {
             "have": {
