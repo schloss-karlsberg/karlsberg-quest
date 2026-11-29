@@ -52,3 +52,6 @@ updated: 2026-11-29
   Hofgärtner. The NPC encounter tests cover both of Soll's document interactions.
 - Review PR #167. The HUD regression checks that the compass, world marker, beam and stall hint
   agree on the active detour and advance to the final destination as it clears.
+- CI iteration 1 also reproduced the inherited Liese test failure immediately after a debug
+  teleport. Package A's merged test waits for the drawable NPC to publish the talk
+  interaction. The favour spec then uses E and checks the fight, return marker and coat loan.
