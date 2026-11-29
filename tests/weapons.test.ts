@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Document, NodeIO, Primitive, type Root, getBounds } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { MeshoptDecoder } from 'meshoptimizer';
+import { Document, type NodeIO, Primitive, getBounds } from '@gltf-transform/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import weapons from '../src/assets/manifests/weapons';
+import { countTriangles, glbReader } from './glb-fixture';
 
 /**
  * The weapons track's budget (TASK-003, art/weapons/README.md): every packed weapon model stays
@@ -15,21 +14,8 @@ const models = weapons.filter((e) => e.kind === 'model');
 
 let io: NodeIO;
 beforeAll(async () => {
-  await MeshoptDecoder.ready;
-  io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  io = await glbReader();
 });
-
-function countTriangles(root: Root): number {
-  let triangles = 0;
-  for (const mesh of root.listMeshes()) {
-    for (const primitive of mesh.listPrimitives()) {
-      expect(primitive.getMode(), 'weapons use triangle primitives').toBe(Primitive.Mode.TRIANGLES);
-      const vertices = primitive.getIndices() ?? primitive.getAttribute('POSITION');
-      triangles += (vertices?.getCount() ?? 0) / 3;
-    }
-  }
-  return triangles;
-}
 
 describe('weapons track: the TASK-003 budget', () => {
   it('has models', () => {
