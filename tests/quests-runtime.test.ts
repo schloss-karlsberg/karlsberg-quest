@@ -11,6 +11,10 @@ import quests, { createQuestSlice } from '../src/systems/quests';
 import { RewardNotice, Tracker } from '../src/systems/quests/hud';
 import { createStorySlice } from '../src/systems/story/engine';
 import { h } from '../src/ui/dom';
+import { bearingTo, distanceText } from '../src/systems/quests/wayfinding';
+import { loadBundledQuests } from '../src/systems/quests/data';
+import { anchorInRange, shiftAnchor } from '../src/systems/story/shiftAnchor';
+import { need } from '../src/systems/quests/logic';
 import { CardDirector } from '../src/ui/cards';
 
 // Only the DOM nodes are stubbed. Quest, reward queue, events and saves use the real code.
@@ -61,10 +65,15 @@ function setup(stranded = false) {
   }
   const pushReward = vi.spyOn(RewardNotice.prototype, 'push');
   const era = { current: '1789' };
-  const bannerDock = h('div');
+  const position = { x: 1250, y: 0, z: -1200 };
   const bannerVisible = vi.fn();
   const modals = { count: 0 };
-  const hud = { inAction: false, showToast() {}, closeToast() {}, holdToast() {} };
+  const hud = {
+    inAction: false, showToast() {}, closeToast() {}, holdToast() {},
+    stack() {}, dock() {}, setMarker: vi.fn(), acting: () => false,
+    waymark: { set: vi.fn(), frame() {}, el: {} }, noticeDock: h('div'),
+    questBannerDock: h('div'), questBannerVisible: bannerVisible,
+  };
   const cards = new CardDirector(hud, modals);
   let dialogueOpen = false;
   cards.dialogueOpen = () => dialogueOpen;
@@ -75,16 +84,14 @@ function setup(stranded = false) {
     pause: { reasons, get paused() { return reasons.size > 0; } },
     scene: new Scene(),
     world: { heightAt: () => 0 },
-    player: { position: { x: 1250, y: 0, z: -1200 } },
+    player: { position },
     input: { touchMode: false },
     camera: { position: { y: 0 } },
     settings: { state: { reducedMotion: true } },
     audio: { ctx: null },
     content: { speakers: new Map([['hanne', { name_de: 'Hanne' }]]), clues: new Map() },
     ui: {
-      hud: { stack() {}, dock() {}, setMarker() {}, acting: () => false,
-        waymark: { set() {}, frame() {}, el: {} }, noticeDock: h('div'), questBannerDock: bannerDock, questBannerVisible: bannerVisible },
-      cards, modals,
+      hud, cards, modals,
       layer: () => ({ classList: { add() {}, remove() {} }, style: {} }),
     },
   } as unknown as GameContext);
@@ -95,7 +102,7 @@ function setup(stranded = false) {
     events.emit('game:start', { resumed });
   };
   return {
-    events, state, save, dialogue, pushReward, payout, start, era, cards, bannerVisible,
+    events, state, save, dialogue, pushReward, payout, start, era, hud, position, cards, bannerVisible,
     setCombat: (on: boolean) => { hud.inAction = on; },
     setDialogue: (open: boolean) => { dialogueOpen = open; },
     unpause: () => reasons.clear(),
@@ -166,6 +173,67 @@ describe('jaguar quest runtime', () => {
 });
 
 describe('actionable quest markers', () => {
+  it('publishes one tracker, compass and world target for every authored quest objective in the present and its past', () => {
+    const { state, events, era, hud, position } = setup();
+    const kq: { quests?: import('../src/systems/quests').QuestsHooks } = {};
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    quests.attachDebug(kq as KqHooks);
+    const tracker = vi.spyOn(Tracker.prototype, 'render');
+    const story = createStorySlice();
+    state.mutable.systems.story = story;
+    const slice = state.slice('quests', createQuestSlice);
+    const anchorPoint = { x: 1060, z: -835 };
+    for (const { data } of loadBundledQuests().filter(({ data }) => !data.test)) {
+      story.chapter = data.chapter;
+      for (const q of data.quests) {
+        // Pin each objective in isolation so parallel objectives cannot mask its presentation.
+        for (const o of q.objectives) {
+          slice.quests = { [q.id]: { state: 'active', counts: Object.fromEntries(q.objectives
+            .filter((x) => x !== o).map((x) => [x.id, need(x)])), t: 0 } };
+          slice.tracked = [q.id];
+          const past = q.era && q.era !== 'today' ? q.era : '1796';
+          for (const current of ['today', past]) {
+            era.current = current;
+            state.mutable.flags = { 'shift.allowed': true, 'shift.target': past, 'shift.x': anchorPoint.x,
+              'shift.z': anchorPoint.z, 'shift.r': 18 };
+            story.objective = current === 'today' ? { id: 'story.back', text: 'Am Ankerpunkt Q', ...anchorPoint } : null;
+            events.emit('objective:set', { text: story.objective?.text ?? null });
+            quests.frame(0.11);
+            const context = `${q.id}.${o.id} in ${current}`;
+            const lead = kq.quests?.lead();
+            const world = hud.waymark.set.mock.lastCall?.[0];
+            const compass = kq.quests?.markers().find((m) => m.id === 'kqq:obj');
+            const trackerTarget = (tracker.mock.contexts.at(-1) as Tracker).el.dataset;
+            if (lead?.x == null || lead.z == null) {
+              expect(world, context).toBeNull();
+              expect(compass, context).toBeUndefined();
+              expect(trackerTarget.tx, context).toBeUndefined();
+              expect(trackerTarget.tz, context).toBeUndefined();
+              continue;
+            }
+            expect(trackerTarget, context).toMatchObject({
+              tx: String(Math.round(lead.x * 10) / 10),
+              tz: String(Math.round(lead.z * 10) / 10),
+            });
+            expect(world, context).toMatchObject({ x: lead.x, z: lead.z });
+            expect(compass?.bearing, context).toBe(Math.round(bearingTo(position.x, position.z, lead.x, lead.z)));
+            const row = tracker.mock.lastCall?.[0].flatMap((entry) => entry.objectives).find((entry) => entry.lead);
+            if (row) {
+              const d = Math.hypot(lead.x - position.x, lead.z - position.z);
+              expect(row.dist, context).toBe(d >= Math.max(8, world.r) ? distanceText(d) : '');
+            }
+            if (current === 'today') {
+              const anchor = shiftAnchor(state.state.flags)!;
+              expect({ x: lead.x, z: lead.z }, context).toEqual(anchorPoint);
+              expect(anchorInRange(anchor, lead as { x: number; z: number }), context).toBe(true);
+            }
+          }
+        }
+      }
+    }
+  });
+
   it('routes an offered main quest to Hanne even if a saved story line points to the Quader', () => {
     const { events, state, era } = setup();
     const kq: { quests?: import('../src/systems/quests').QuestsHooks } = {};

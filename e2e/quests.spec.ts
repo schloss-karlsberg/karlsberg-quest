@@ -460,7 +460,7 @@ for (const [kapitel, quest, objective, before] of [
   test(`chapter ${kapitel} opener: the "there: Q" place has its marker in the present`, async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto(`./?notitle&nosave&fresh&manual&kapitel=${kapitel}`);
-    await waitForHooks(page, ['story', 'quests']);
+    await waitForHooks(page, ['story', 'quests', 'chronik']);
     // The opener starts its quest on game time: the chapter card, then a delayed cue (chapter 5:
     // about 10 s). Real time runs at most 8 fixed updates a frame, so a slow software renderer
     // stretched that past a minute. Step a fixed budget of 40 s instead.
@@ -470,16 +470,26 @@ for (const [kapitel, quest, objective, before] of [
       return k.quests!.state().quests[q]?.state;
     }, quest);
     expect(state).toBe('active');
-    if (before) await page.evaluate(([q, o]) => window.kq!.quests!.progress(q, o), [quest, before] as const);
-    await page.waitForFunction(
-      ([q, o]) => {
-        const k = window.kq!;
-        const lead = k.quests!.lead();
-        return k.ctx.era.current === 'today' && lead?.quest === q && lead.objective === o && lead.x !== null;
-      },
-      [quest, objective] as const,
-      { polling: 200, timeout: 30_000 },
-    );
+    const at = await page.evaluate(([q, o, previous]) => {
+      const k = window.kq!;
+      if (previous) {
+        k.chronik!.examine('clue.k4.marlene');
+        k.ctx.ui.modals.closeAll();
+      }
+      k.step(12);
+      const flags = k.state().flags;
+      return {
+        era: k.ctx.era.current,
+        shift: k.ctx.ui.hud.questLead?.shift,
+        mark: k.ctx.ui.hud.waymark.target,
+        anchor: { x: flags['shift.x'], z: flags['shift.z'] },
+        count: k.quests!.state().quests[q]?.counts[o] ?? 0,
+      };
+    }, [quest, objective, before] as const);
+    expect(at).toMatchObject({ era: 'today', shift: true, count: 0 });
+    // The route may show an intermediate walking waypoint. Its final goal is the active anchor.
+    expect(at.mark).not.toBeNull();
+    expect(at.anchor).toEqual(kapitel === 4 ? { x: 1210, z: -1114 } : { x: 497, z: -900 });
     // the waymark box is 0×0 (its icon, distance and label are placed around the point): check the icon
     const mark = page.getByTestId('waymark');
     await expect(mark.locator('.kq-wm-icon')).toBeVisible();

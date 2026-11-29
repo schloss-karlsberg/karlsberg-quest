@@ -48,11 +48,9 @@ test.describe('travel: the Wegweiser on the Waldweg', () => {
         if (k.ctx.era.current !== 'today') k.setEra('today');
         k.teleport(DAMM.x, DAMM.z, (Math.atan2(STUFE.x - DAMM.x, -(STUFE.z - DAMM.z)) * 180) / Math.PI, 0);
         k.step(2);
-        // the goal: the hohe Stufe as the story objective (what P3 sets)
-        const story = k.ctx.state.state.systems.story as { objective?: unknown } | undefined;
-        if (story) story.objective = { x: STUFE.x, z: STUFE.z, text: 'Zur hohen Stufe' };
-        else k.ctx.events.emit('objective:set', { text: 'Zur hohen Stufe', x: STUFE.x, z: STUFE.z, id: 'e2e.stufe' });
-        // let the Wegweiser's 1 s straight-line check run
+        // Pin the exposed walking leg for these fixed updates, with the lake blocking it.
+        k.ctx.ui.hud.questLead = { target: STUFE, label: 'Zur hohen Stufe', tracker: false, shift: false };
+        // Let the Wegweiser's 1 s straight-line check run before the next presentation frame.
         k.step(150);
         const world = k.ctx.world;
         const nearPath = (x: number, z: number) => {
@@ -80,7 +78,7 @@ test.describe('travel: the Wegweiser on the Waldweg', () => {
           return { share: all ? on / all : 0, wet, metres: all };
         };
         const way = k.travel!.way();
-        const trail = k.travel!.trail(true);
+        const trail = k.travel!.trail();
         const route = k.travel!.route(STUFE.x, STUFE.z);
         return {
           way,

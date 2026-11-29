@@ -165,6 +165,16 @@ behind another notice. The Ehrenhof guard gives his running warning once.
   calm, and the next quest banner waits for the shared notice slot. Background sound captions
   return in pairs at most. Compact landscape radio leaves room for the compass and debug chip.
 
+## Round-five campaign verification (TASK-192)
+
+The continuous follower starts at the tour and uses the active navigation lead through the credits.
+It follows the moving group, checks the Quelle approach for the Bussole handover and water touch,
+and runs Continue at every chapter start. It uses the campaign's earned level and weapon for combat
+and follows the return anchor after encounters, patrols, Parforce, empty oil, smoke and Steinfraß.
+The follower models feature interactions and walking steps at system boundaries. Separate
+collision-backed tests cover route legs, stairs, door reveals and the west-gate approach from
+the east. Browser and owner playthroughs cover camera, input, cue timing and presented audio.
+
 ## Phone and HUD polish (2026-11-28, TASK-103)
 
 - N and the touch camera button reverse the phone from its current pose in either direction. A

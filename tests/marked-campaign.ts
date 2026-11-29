@@ -1,0 +1,400 @@
+import { expect, vi } from 'vitest';
+import type { GameEvents } from '../src/core/events';
+import { enemyDef } from '../src/rpg/enemies';
+import { itemDef } from '../src/rpg/items';
+import type { QuestDef } from '../src/rpg/types';
+import { clueEras, clueStatus, requiredScan } from '../src/systems/chronik/logic';
+import { upsertGroup } from '../src/systems/combat/rules';
+import { createCombatSlice } from '../src/systems/combat';
+import { INSPECT_R } from '../src/systems/court/logic';
+import { TALK_R } from '../src/systems/npc';
+import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
+import { PICKUP_REACH } from '../src/systems/progression';
+import { canFind } from '../src/systems/quelle/layout';
+import quests from '../src/systems/quests';
+import { loadBundledQuests } from '../src/systems/quests/data';
+import { turninOf } from '../src/systems/quests/logic';
+import { bearingTo } from '../src/systems/quests/wayfinding';
+import { Tracker } from '../src/systems/quests/hud';
+import story from '../src/systems/story';
+import { anchorInRange, shiftAnchor } from '../src/systems/story/shiftAnchor';
+import { loadBundledStories, storiesInPlay } from '../src/systems/story/stories';
+import walk from '../src/systems/walk';
+import { fight, type Encounter } from './combat-bots';
+import { humanFight } from './combat-human';
+import type { CampaignGame } from './story-runtime.test';
+
+type Position = { x: number; z: number };
+const distance = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.z - b.z);
+const dt = 0.25;
+
+/**
+ * One player, following the live QuestRuntime lead on every tick. Story, walking NPCs,
+ * quest lifecycle, shifts, save/Continue and reward levels run in their shipped systems.
+ * Movement between markers and the remaining feature inputs are modeled at their event
+ * boundaries. The collision-backed tests exercise detailed terrain, stairs and doors.
+ */
+export async function runMarkedCampaign(game: CampaignGame) {
+  const { ctx, state, events, player, era, save, modalLayer } = game;
+  const defs = new Map<string, QuestDef>(loadBundledQuests().filter(({ data }) => !data.test)
+    .flatMap(({ data }) => data.quests.map((q) => [q.id, q])));
+  const progress = () => state.slice('progression', createProgressionSlice);
+  const progression = new ProgressionCore(progress, {
+    emit: (name, payload) => events.emit(name, payload), item: itemDef,
+    setMembers: () => [], statOptions: () => ({}), setLevelFlag: (level) => { state.mutable.flags['rpg.level'] = level; },
+  });
+  events.on('xp:grant', ({ amount, reason, receipt }) => {
+    const received = progression.grantXp(amount, reason);
+    if (receipt) receipt.amount = received;
+  });
+  events.on('item:grant', ({ item, count, receipt }) => {
+    const received = progression.grantItem(item, count);
+    if (receipt) receipt.amount = received;
+  });
+  events.on('skill:grant', ({ skill, level }) => { state.mutable.skills[skill] = Math.max(state.mutable.skills[skill] ?? 0, level); });
+  events.on('codex:unlocked', ({ factId }) => progression.codex(factId));
+  events.on('loot:place', (p) => progression.place({ ...p, drop: !!p.quest && !p.id.startsWith(`${p.quest}.`) }));
+  events.on('enemy:killed', (e) => progression.enemyKilled(e, enemyDef(e.kind)));
+  events.on('loot:clear', (p) => progression.clear(p));
+  const groups = new Map<string, GameEvents['enemy:spawn']>();
+  events.on('enemy:spawn', (p) => groups.set(p.group, p));
+  events.on('enemy:despawn', ({ group }) => { groups.delete(group); });
+  const firstBeats: string[] = [];
+  const continues: string[] = [];
+  let chapterStart = '';
+  events.on('story:beat', ({ chapter, beat, resume }) => {
+    if (!resume) firstBeats.push(`${chapter}/${beat}`);
+    if (firstBeats.at(-2)?.split('/')[0] !== chapter && !resume) chapterStart = chapter;
+  });
+  const pendingEchoes = new Set<string>();
+  events.on('echo:play', ({ id }) => pendingEchoes.add(id));
+  events.on('era:change', () => { pendingEchoes.clear(); room(null); });
+  const cues: GameEvents['story:cue'][] = [];
+  events.on('story:cue', (cue) => cues.push(cue));
+  let pack: GameEvents['threat:configure'] | null = null;
+  let packSpent = false;
+  const configuredPack = () => pack as GameEvents['threat:configure'] | null;
+  events.on('threat:configure', (config) => {
+    if (config.kind !== 'pack') return;
+    const removed = !!pack && !config.active;
+    pack = config.active ? config : null;
+    packSpent = false;
+    if (removed) events.emit('hunt:end', { reason: 'configure' });
+  });
+  events.on('lantern:request', ({ lit }) => { if (lit !== undefined) player.stats.lanternLit = lit; });
+  events.on('npc:despawn', ({ npc }) => { delete state.mutable.systems.npc?.placed[npc]; });
+
+  const at = player.position;
+  const marker = vi.mocked(ctx.ui.hud.setMarker);
+  const tracker = vi.spyOn(Tracker.prototype, 'render');
+  const choose = game.dialogue();
+  const discoveries = () => state.state.inventory.clues;
+  function inspect(id: string, scripted = false): boolean {
+    const c = ctx.content.clues.get(id);
+    if (!c) throw new Error(`Missing clue ${id}`);
+    if (!scripted && (distance(at, c.where) > c.where.radius || !clueEras(c).includes(era.current))) return false;
+    const known = discoveries().includes(id);
+    if (known && !scripted) return false;
+    if (!scripted) {
+      if (c.needsLantern) player.stats.lanternLit = true;
+      const status = clueStatus(c, { found: discoveries(), flags: state.state.flags, skills: state.state.skills,
+        scanMode: requiredScan(c), lanternLit: player.stats.lanternLit });
+      if (status !== 'available') return false;
+    }
+    if (!known) {
+      state.mutable.inventory.clues.push(id);
+      events.emit('clue:found', { id, kind: c.kind });
+    }
+    if (c.kind === 'echo' || scripted) events.emit('echo:end', { id });
+    return true;
+  }
+
+  function room(inside: string | null) {
+    const flags = state.mutable.flags;
+    if (inside) {
+      flags['interior.room'] = inside;
+      flags['interior.building'] = 'palace';
+    } else {
+      delete flags['interior.room'];
+      delete flags['interior.building'];
+    }
+    if (state.state.systems.story?.room !== inside) choose.room(inside);
+  }
+
+  function talk(npc: string, topic = 'greet') {
+    const p = state.state.systems.npc?.placed[npc];
+    if (!p || p.era !== era.current || distance(at, p) >= TALK_R) return false;
+    if (p.room) room(p.room);
+    const chapter = state.state.systems.story?.chapter ?? '';
+    state.mutable.flags[`talked.${chapter}.${npc}`] = true;
+    state.mutable.flags[`talked.${chapter}.${npc}.${topic}`] = true;
+    events.emit('npc:talk', { npc, chapter, topic });
+    events.emit('npc:conversation', { npc, open: false });
+    return true;
+  }
+
+  const recoveries = new Set<string>();
+  const returned = new Set<string>();
+  let wake: string | null = null;
+  function lose(id: string, cause?: GameEvents['player:caught']) {
+    expect(era.current, id).not.toBe('today');
+    recoveries.add(id);
+    wake = id;
+    if (cause) events.emit('player:caught', cause);
+    else events.emit('lantern:empty', {});
+  }
+  const battles = new Set<string>();
+  function fightAtMarker(p: GameEvents['enemy:spawn']) {
+    const { level, equipped: { weapon } } = progress();
+    expect(weapon, p.group).toBeTruthy();
+    const remaining = p.count ?? 1;
+    const combat = state.slice('combat', createCombatSlice);
+    upsertGroup(combat.groups, p);
+    const build = { level, weapon: weapon! };
+    const enc: Encounter = { group: p.group, kind: p.kind, count: remaining, tier: p.tier ?? 1,
+      era: p.era, extra: p, field: { x: p.x, z: p.z, from: { x: at.x, z: at.z },
+        time: p.time === 'dusk' || p.time === 'night' ? p.time : era.current === '1793-02' ? 'night' : 'day' } };
+    if (p.boss) {
+      const win = Array.from({ length: 24 }, (_, i) => i + 1).some((seed) => humanFight(build, enc, seed, { seconds: 210, profile: { balsam: Math.min(2, progression.count('item.balsam')) } }).won);
+      expect(win, `${p.group} at level ${level} with ${weapon}, ${progression.count('item.balsam')} balsam; ${JSON.stringify(enc)}`).toBe(true);
+    } else {
+      const result = fight(build, enc, 'skilled', { seconds: 180 });
+      expect(result.dead || result.killed < remaining ? result : null, `${p.group} at level ${level}`).toBeNull();
+    }
+    battles.add(p.group);
+    groups.delete(p.group);
+    for (let i = 0; i < remaining; i++) {
+      const id = `${p.group}:${i}`;
+      combat.groups[p.group]!.killed++;
+      events.emit('enemy:killed', { id, group: p.group, kind: p.kind, era: p.era, x: p.x, z: p.z, boss: p.boss ?? false, by: 'light',
+        quest: p.quest, objective: p.objective });
+      events.emit('xp:grant', { amount: Math.round(enemyDef(p.kind)?.xp ?? 0), reason: `enemy:${p.kind}` });
+    }
+    events.emit('enemy:cleared', { group: p.group, kind: p.kind });
+  }
+
+  walk.init(ctx);
+  game.initQuests();
+  const trail: string[] = [];
+  const activity = new Set<string>();
+  try {
+    choose.start('Mara');
+    for (let step = 0; step < 24000 && !state.state.systems.story?.finished; step++) {
+      game.tick(dt);
+      quests.frame(dt);
+      story.frame(dt);
+
+      const s = state.state.systems.story!;
+      const { chapter, beat } = s;
+      const key = `${chapter}/${beat}`;
+      if (chapterStart && !continues.includes(chapterStart)) {
+        const starting = chapterStart;
+        chapterStart = '';
+        player.writeState(state.mutable.player);
+        expect(save.save()).toBe(true);
+        game.pauseReasons.add('title');
+        expect(save.load()).toBe(true);
+        game.pauseReasons.delete('title');
+        events.emit('game:start', { resumed: true });
+        expect(state.state.systems.story).toMatchObject({ chapter, beat });
+        continues.push(starting);
+        continue;
+      }
+      const lead = window.kq?.quests?.lead();
+      const target = ctx.ui.hud.waymark.target;
+      const anchor = shiftAnchor(state.state.flags);
+      const detail = `${key} ${era.current} ${lead?.quest ?? ''} ${lead?.objective ?? ''} ${lead?.label ?? s.objective?.text ?? ''}`;
+      if (trail.at(-1) !== detail) trail.push(detail);
+      if (target) {
+        expect(lead, detail).toMatchObject({ x: target.x, z: target.z });
+        const trackerTarget = (tracker.mock.contexts.at(-1) as Tracker).el.dataset;
+        expect(Number(trackerTarget.tx), detail).toBe(Math.round(target.x * 10) / 10);
+        expect(Number(trackerTarget.tz), detail).toBe(Math.round(target.z * 10) / 10);
+        const strip = marker.mock.calls.findLast(([id]) => id === 'kqq:obj');
+        expect(strip?.[1], detail).toBeCloseTo(bearingTo(at.x, at.z, target.x, target.z));
+      } else {
+        expect(lead?.x ?? null, detail).toBeNull();
+      }
+      marker.mockClear();
+
+      if (player.frozen) continue;
+
+      const pick = modalLayer.byTestId('ending-keep');
+      if (pick) {
+        pick.listeners.get('click')?.();
+        await Promise.resolve();
+        expect(choose.stage().active).toBe(true);
+        choose.stageSkip();
+        continue;
+      }
+      const button = modalLayer.byTestId('ending-next') ?? modalLayer.byTestId('ending-credits');
+      if (button) { button.listeners.get('click')?.(); continue; }
+      if (cues.some(({ id }) => id === 'party:credits')) {
+        events.emit('credits:done', { skipped: false });
+        continue;
+      }
+
+      for (const id of pendingEchoes) {
+        pendingEchoes.delete(id);
+        inspect(id, true);
+      }
+      const q = lead?.quest ? defs.get(lead.quest) : undefined;
+      const o = q?.objectives.find(({ id }) => id === lead?.objective);
+      const near = target && distance(at, target) <= Math.max(target.r, 4.8);
+      const atMarker = target && distance(at, target) <= 3.25;
+      if (era.current === 'today' && anchor && ctx.ui.hud.questLead?.shift && anchorInRange(anchor, at)) {
+        expect(target && anchorInRange(anchor, target), detail).toBeTruthy();
+        if (wake) {
+          returned.add(wake);
+          wake = null;
+        }
+        game.pressShift();
+        continue;
+      }
+      const hold = era.current !== 'today' && /Q halten/.test(lead?.label ?? s.objective?.text ?? '');
+      game.holdShift(hold);
+      if (hold) continue;
+
+      if (beat === 'k3_3' && atMarker && o?.room && s.threats.fire?.active && !state.state.flags['fire.hold'] && !recoveries.has('smoke')) {
+        // Entering the room credits the quest immediately. Smoke can fill before the story
+        // processes the room event and puts the fire on hold for the Festsaal choice.
+        room(o.room);
+        lose('smoke', { by: 'fire' });
+        continue;
+      }
+      const oil = s.meters.oil;
+      const oilLoss = `${chapter}/oil`;
+      if (era.current !== 'today' && oil && oil.full !== 'none' && !recoveries.has(oilLoss) &&
+          (beat === 'k1_11' || beat === 'k2_2' && state.state.flags['k2.patrol_clear'] || beat === 'k3_6')) {
+        lose(oilLoss);
+        continue;
+      }
+      if (beat === 'k4_7' && era.current === '1796' && near && s.threats.oblivion?.active && !recoveries.has('vergessen')) {
+        lose('vergessen', { by: 'oblivion' });
+        continue;
+      }
+
+      if (beat === 't2' && atMarker && !activity.has(beat!) && talk('imhoff')) {
+        activity.add(beat!);
+      }
+      if (beat === 't10' && atMarker && !activity.has(beat!)) {
+        events.emit('photo:good', { id: 'reh.ricke', stars: 2, state: 'calm' });
+        activity.add(beat!);
+      }
+      const troughReady = beat === 't16' ? state.state.flags['quelle.find'] : beat === 't17' && state.state.flags['quelle.call'];
+      if (troughReady === true) {
+        expect(target, detail).not.toBeNull();
+        if (canFind(at.x, at.z, era.current)) {
+          if (beat === 't16') events.emit('quelle:find', { era: era.current });
+          else events.emit('quelle:touch', { era: era.current });
+        }
+      }
+
+      if (o?.id === 'rock') player.setStance('crouch');
+      else if (player.stance === 'crouch') player.setStance('stand');
+      if (q && near) {
+        const questState = state.state.systems.quests?.quests[q.id]?.state;
+        const turnin = turninOf(q);
+        if (questState === 'offered' && 'npc' in q.giver && talk(q.giver.npc)) events.emit('quest:accept', { id: q.id, npc: q.giver.npc });
+        else if (questState === 'ready' && typeof turnin === 'object' && 'npc' in turnin && talk(turnin.npc)) events.emit('quest:turnin', { id: q.id, npc: turnin.npc });
+        if (o?.type === 'talk' && o.npc) talk(o.npc, o.topic);
+        if (o?.type === 'room' && o.room && atMarker) room(o.room);
+        if (o?.type === 'examine' || o?.type === 'echo') {
+          if (o.clue) inspect(o.clue);
+        }
+        if (o?.event === 'court:admitted' && atMarker && !state.state.flags['court.admitted']) {
+          const guard = state.state.systems.npc?.placed['gardist-tor'];
+          expect(guard && distance(at, guard), detail).toBeLessThanOrEqual(INSPECT_R);
+          expect(state.state.flags['disguise.coat'] && state.state.flags['disguise.letter']).toBe(true);
+          state.mutable.flags['court.admitted'] = true;
+          events.emit('court:admitted', { watcher: 'gardist-tor' });
+        }
+      }
+      if (near) {
+        for (const p of progression.pickups()) {
+          if (p.era === era.current && distance(at, p) <= PICKUP_REACH) progression.take(p.id);
+        }
+        const nearby = [...groups.values()].find((p) => p.era === era.current && distance(at, p) <= 20 &&
+          (!p.quest || p.quest === q?.id && (!p.objective || p.objective === o?.id)));
+        if (nearby) {
+          if (era.current !== 'today' && !recoveries.has(nearby.group)) {
+            lose(nearby.group, { by: 'combat', boss: nearby.boss });
+          } else fightAtMarker(nearby);
+          continue;
+        }
+      }
+
+      const activePack = configuredPack();
+      if (activePack?.mode === 'finale' && !packSpent && activePack.target &&
+          distance(at, activePack.target) <= 20 && o?.event === 'hunt:finale') {
+        player.setStance('prone');
+        player.stats.lanternLit = true;
+        packSpent = true;
+        events.emit('hunt:finale', { outcome: 'calmed' });
+        events.emit('hunt:finale', { outcome: 'faded' });
+        continue;
+      }
+      if (beat === 'k3_6' && activePack?.center && activePack.radius &&
+          distance(at, activePack.center) < activePack.radius && !recoveries.has(key)) {
+        lose(key, { by: 'pack' });
+        continue;
+      }
+      if (activePack && target && distance(at, target) < 16 && !packSpent) {
+        if (activePack.mode === 'patrol' && beat === 'k2_2' && !recoveries.has(key)) {
+          events.emit('hunt:alert', { state: 'chasing', level: 1 });
+          events.emit('hunt:catch-start', { mode: 'patrol' });
+          lose(key, { by: 'pack' });
+          continue;
+        }
+        if (activePack.mode === 'parforce' && beat === 'k2_10' && !recoveries.has(key)) {
+          lose(key, { by: 'pack' });
+          continue;
+        }
+        if (chapter === 'k1' && !recoveries.has(key) && (activePack.mode === 'patrol' || activePack.mode === 'parforce')) {
+          lose(key, { by: 'pack' });
+          continue;
+        }
+        if (activePack.mode === 'parforce' && activePack.target && distance(at, activePack.target) <= (activePack.goalRadius ?? 25)) {
+          packSpent = true;
+          events.emit('hunt:goal', { mode: 'parforce', x: at.x, z: at.z });
+        }
+        if (activePack.mode === 'drive' && activePack.target && distance(at, activePack.target) <= (activePack.goalRadius ?? 22)) {
+          packSpent = true;
+          events.emit('hunt:goal', { mode: 'drive', x: at.x, z: at.z });
+        }
+      }
+
+      if (atMarker) {
+        const targetRoom = ctx.ui.hud.questLead?.target?.room;
+        if (targetRoom) room(targetRoom);
+        // The clue pages with a special interaction (worn, measured, photographed, gate) have
+        // their own controllers. Keep their actions behind the authored marker and location.
+        const clue = lead?.label.includes('Rock') && beat === 'k1_0b' ? 'clue.k1.rock' : null;
+        if (clue && o?.id === 'rock') inspect(clue);
+        if (beat === 'k3_5') room(null);
+      }
+      if (target) {
+        const d = distance(at, target);
+        if (d > 0.01) {
+          const fraction = Math.min(1, 3.2 * dt / d);
+          at.x += (target.x - at.x) * fraction;
+          at.z += (target.z - at.z) * fraction;
+        }
+      }
+    }
+
+    const final = state.state.systems.story!;
+    expect(final.finished, JSON.stringify({ trail: trail.slice(-16), at, era: era.current,
+      beatTime: final.beatTime, quests: state.state.systems.quests?.tracked, flags: Object.keys(state.state.flags).filter((key) => key.startsWith('quest.q.k1.kleider')) })).toBe(true);
+    const authored = storiesInPlay(loadBundledStories(), ctx.params);
+    expect([...new Set(firstBeats)]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
+    expect(continues).toEqual(authored.map((file) => file.chapter));
+    expect(final.ending).toBe('keep');
+    expect([...recoveries]).toEqual(expect.arrayContaining(['k1/oil', 'k2/oil', 'k2/k2_2', 'k2/k2_10', 'k3/oil', 'k3/k3_6', 'smoke', 'vergessen']));
+    expect(returned).toEqual(recoveries);
+    expect(battles.size).toBeGreaterThan(10);
+  } finally {
+    quests.dispose();
+    walk.dispose();
+  }
+}

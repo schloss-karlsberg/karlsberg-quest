@@ -7,6 +7,7 @@ type Blocked = (x: number, z: number) => boolean;
 
 export const WAYPOINT_RADIUS = 1.6;
 const OFF_ROUTE = WAYPOINT_RADIUS * 2;
+const OFF_FINAL_LEG = OFF_ROUTE + WAYPOINT_RADIUS;
 const RETRY_SECONDS = 0.8;
 const CLEARANCE = PLAYER_RADIUS + 0.06;
 
@@ -74,7 +75,7 @@ export class QuestRoute {
     if (this.key !== `${scope}/${goal.x}/${goal.z}`) return false;
     const a = this.path[this.cursor - 1];
     const b = this.path[this.cursor];
-    return !!a && !!b && projection(a, b, from).deviation <= OFF_ROUTE;
+    return !!a && !!b && projection(a, b, from).deviation <= (distance(b, goal) === 0 ? OFF_FINAL_LEG : OFF_ROUTE);
   }
 
   next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge,
@@ -96,7 +97,9 @@ export class QuestRoute {
       if (!current) return null;
       const before = this.path[this.cursor - 1]!;
       const leg = projection(before, current, from);
-      if (leg.deviation > OFF_ROUTE) return null;
+      // Keep the final leg through small deviations near a bend or a door threshold.
+      // A sustained obstruction still runs the normal stuck/replan check below.
+      if (leg.deviation > (isGoal(current) ? OFF_FINAL_LEG : OFF_ROUTE)) return null;
       if (isGoal(current)) return goal;
       const d = distance(from, current);
       if (!this.checkedAt || distance(this.checkedAt, from) >= 0.28) {
@@ -164,17 +167,21 @@ export class QuestRoute {
 }
 
 export function questNavigation(
-  route: QuestRoute, world: World, from: Point & { y: number }, goal: Point & { room?: string },
-  era: string, now: number, canSearch?: () => boolean,
+  route: QuestRoute, world: World, from: Point & { y: number }, goal: Point & { room?: string | null },
+  era: string, now: number, canSearch?: () => boolean, avoid?: Blocked,
 ) {
   const transition = world.routeTo?.(goal.x, goal.z, from.x, from.z, from.y, goal.room);
   // A ground path can skirt a stoop whose floor overlaps a room polygon. Commit to
   // the walk while the player follows it, instead of leading them back out of that room.
-  const door = transition?.exiting && route.onGroundRoute(from, goal, era) ? null : transition;
-  const feet = (world.spaceAt?.(from.x, from.z, from.y) ?? -1) === -1 ? undefined : from.y;
+  const space = world.spaceAt?.(from.x, from.z, from.y) ?? -1;
+  const scope = avoid ? `${era}/restricted` : era;
+  const door = transition?.exiting && route.onGroundRoute(from, goal, scope) ? null : transition;
+  const feet = space === -1 ? undefined : from.y;
   const height = questRouteHeight(world, feet, door?.stairFloor);
-  const blocked = questGroundBlocked(world, feet, door?.stairFloor);
-  const next = route.next(from, door ?? goal, era, blocked, questGrade(height), canSearch, now);
-  if (!next || next === goal) return { point: goal, kind: 'goal' } as const;
-  return { point: next, kind: door ? (door.entering ? 'entrance' : 'door') : 'waypoint', y: height(next.x, next.z) } as const;
+  const solid = questGroundBlocked(world, feet, door?.stairFloor);
+  const blocked: Blocked = avoid && !door ? (x, z) => avoid(x, z) || solid(x, z) : solid;
+  const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now);
+  const point = next ?? door ?? goal;
+  if (point === goal) return { point: goal, kind: 'goal' } as const;
+  return { point, kind: door ? (door.entering ? 'entrance' : 'door') : 'waypoint', y: height(point.x, point.z) } as const;
 }

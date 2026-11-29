@@ -66,21 +66,22 @@ it('projects the Registratur entrance rather than its room from the Küchenhof b
   const room = { x: 1202, z: -1153 };
   const door = { x: 1218, z: -1161 };
   hud.storyTarget = room;
-  hud.questLead = { story: room, target: door };
+  const lead = { story: room, target: door, label: 'In die Registratur', tracker: false, shift: false };
+  hud.questLead = lead;
   expect(hud.objectiveTarget).toBe(door);
   const pixel = { x: 0, y: 0 };
   const view = { cx: player.x, cz: player.z, width: MAP_SIZE, height: MAP_SIZE, mpp: MAP_MPP };
   projectMarker(pixel, view, hud.objectiveTarget!.x!, hud.objectiveTarget!.z!, 9);
   expect(pixel).toEqual({ x: 76.8, y: 76 });
 
-  // A different lead must not override a visible story objective, even at the same coordinates.
-  hud.questLead = { target: door };
-  expect(hud.objectiveTarget).toBe(room);
-  hud.questLead = { story: room, target: door };
-  hud.storyTarget = { ...room };
-  expect(hud.objectiveTarget).toBe(hud.storyTarget);
-  hud.storyTarget = { x: room.x };
+  hud.questLead = { ...lead, story: undefined };
   expect(hud.objectiveTarget).toBe(door);
+  hud.questLead = { ...lead, target: null };
+  expect(hud.objectiveTarget).toBeNull();
+  hud.questLead = null;
+  expect(hud.objectiveTarget).toEqual(room);
+  hud.storyTarget = {};
+  expect(hud.objectiveTarget).toBeNull();
 });
 
 it('submits nearby path edges, including a segment that crosses the viewport', () => {

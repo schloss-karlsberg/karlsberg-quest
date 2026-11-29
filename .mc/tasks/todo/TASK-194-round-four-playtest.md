@@ -61,3 +61,19 @@ updated: 2026-11-29
   balance tests check the opening size and the elite’s arrival for both Irrlicht encounters.
 - The touch shard also caught a clipped goal footer at 640 × 360 with simulated safe-area insets.
   The radio keeps its earlier body height and uses a short shadow above the vitals.
+
+## Round-five follow-up
+
+- [x] Share the live Q anchor across the tracker, compass, minimap and world marker.
+- [x] Keep the active trail marker visible in the wide compass’s outer band.
+- [x] Keep the frost patrol at the hedge until it resolves and explain a catch on the curtain and on waking.
+- [x] Expire the inspection and coat instructions after admission or Liese's favour.
+- [x] Route the east approach to the exterior inspection point and route an indoor start through a door.
+- [x] Hold the acquired final leg through small deviations and check Liese's three walking approaches.
+- [x] Record and preload `laub.k2.patrouille-gestellt` with the game’s MOSS voice pipeline.
+- [ ] Check the Liese handoff at walking speed and the catch radio line on the deployed build.
+
+The route hysteresis changes the final leg's corridor from 3.2 m to 4.8 m after acquisition.
+The previous three collision-backed approaches to Liese still pass. The first hosted run of
+PR #174 passed the frost catch check and both era-shift opener checks. The new boundary regression
+tests sustained movement across the old threshold.

@@ -19,12 +19,12 @@ export interface WayPoint {
   /** Zone radius (m): inside it the marker fades. */
   r: number;
   era?: string;
-  room?: string;
+  /** null forces an outdoor approach when the coordinates overlap a room's plan. */
+  room?: string | null;
   /** What kind of thing is there (marker icon, hint wording). */
   kind: 'zone' | 'pickup' | 'clue' | 'npc' | 'dest';
   /**
-   * Shown from every era: a place to walk to and shift time at („Im Ehrenhof: Q – in den Juli 1793“).
-   * The spot is the same in both eras; hidden, it left the chapter 3 and 4 openers without a marker (TASK-083).
+   * A reach objective that introduces an era shift. Show its approach in the present as well.
    */
   anyEra?: boolean;
   /** World height of a routed point, including the stair landing or storey it uses. */
@@ -100,8 +100,13 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
     }
     case 'room':
       return o.where ? { ...zone(o.where), room: o.room ?? o.where.room } : null;
+    case 'event':
+      if (o.event === 'court:admitted' && o.where) return { ...zone(o.where), room: null };
+      return o.where ? zone(o.where) : o.place?.length ? zone(nearest(o.place, d)!) : null;
     case 'reach':
-      return o.where && !o.where.room ? { ...zone(o.where), anyEra: true } : o.where ? zone(o.where) : null;
+      return o.where && !o.where.room && /\bQ\b/.test(o.text_de)
+        ? { ...zone(o.where), anyEra: true }
+        : o.where ? zone(o.where) : null;
     default:
       if (o.where) return zone(o.where);
       if (o.place?.length) {
@@ -119,7 +124,7 @@ export function storyMarkerRadius(chapter: string | null | undefined, beat: stri
 
 /** Is this target shown in the current era (including room objectives reachable through a door)? */
 export function targetVisible(t: WayPoint | null, era: string, questEra?: string): t is WayPoint {
-  return !!t && (!!t.anyEra || inEra(t, era, questEra));
+  return !!t && ((t.anyEra && era === 'today') || inEra(t, era, questEra));
 }
 
 const DIRS = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];

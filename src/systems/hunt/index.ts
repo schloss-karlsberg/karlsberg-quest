@@ -138,6 +138,8 @@ declare module '../../core/events' {
     'hunt:start': { x: number; z: number; radius: number; hounds: number; pikeur: boolean };
     /** The pack is gone (configured off, caught the player, hub, era, escaped at the goal, debug). */
     'hunt:end': { reason: HuntEndReason };
+    /** A catch has committed, before the hunt animation hands off to the story curtain. */
+    'hunt:catch-start': { mode: PackMode };
     /** Snow: the pack picked up / lost the player's trail (why: what broke it). */
     'hunt:tracking': { on: boolean; x: number; z: number; why?: 'water' | 'stone' | 'road' | 'rock' };
     /** kennel (K3): the Gittertüren swing open and the pack bursts out (E at the gate, or story cue 'hunt:release'). */
@@ -1309,6 +1311,7 @@ class Hunt {
 
   private beginCaught(soft = false): void {
     const ctx = this.ctx;
+    if (this.sim) ctx.events.emit('hunt:catch-start', { mode: this.sim.mode });
     this.caughtT = 0;
     this.ctx.ui.hud.busy('hunt-caught', true);
     this.caughtEmitted = false;

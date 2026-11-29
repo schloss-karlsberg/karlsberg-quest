@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { trackErrors } from './helpers/common';
-import { boot, clues, payloads, playK2, shiftAt, story } from './helpers/k2';
+import { boot, clues, payloads, playK2, settle, shiftAt, story } from './helpers/k2';
 import { qs } from './helpers/prolog';
 
 /**
@@ -113,5 +113,76 @@ test('chapter 2: caught in the hunt → home, nothing lost, anchor B back into t
   });
   expect(await page.evaluate(() => window.kq!.hunt!.mode()?.mode)).toBe('parforce');
   expect((await payloads(page, 'hunt:start')).length).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test('frost patrol: the catch is explained and every indicator leads back to the Parkzaun', async ({ page }) => {
+  test.setTimeout(ciScale(300_000));
+  const errors = trackErrors(page);
+  const wakeLine = 'laub.k2.patrouille-gestellt';
+  let fetched = false;
+  page.on('response', (response) => {
+    if (response.ok() && response.url().includes(`/voice/${wakeLine}.`)) fetched = true;
+  });
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      constructor(options?: AudioContextOptions) {
+        const silentOptions = { ...options, sinkId: { type: 'none' } };
+        super(silentOptions);
+      }
+    };
+  });
+  await boot(page);
+  await page.evaluate(() => window.kq!.ctx.audio.unlock());
+  const voice = () => page.evaluate(() => window.kq!.story!.voice.stats());
+  await expect.poll(async () => (await voice()).ctx).toBe('running');
+  await settle(page, 30);
+  await shiftAt(page, 1680, -400, 270);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.teleport(1674, -405.5);
+    k.chronik!.examine('clue.k2.zaun');
+    k.ctx.ui.modals.closeAll();
+    k.teleport(1500, -542);
+    k.step(15);
+    k.story!.flush();
+    k.step(15);
+  });
+  await expect.poll(async () => {
+    const { loading, queued } = await voice();
+    return fetched && loading === 0 && queued === 0;
+  }, { timeout: ciScale(30_000) }).toBe(true);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.hunt!.catch();
+    for (let i = 0; i < 20 && !document.querySelector('.kqs-curtain.kqs-down'); i++) k.step(10);
+  });
+  await expect(page.getByTestId('story-curtain')).toContainText('Die Hunde haben dich gestellt.');
+  await page.evaluate(() => {
+    const k = window.kq!;
+    for (let i = 0; i < 30 && k.ctx.era.current !== 'today'; i++) k.step(10);
+    k.teleport(1647, -404);
+    k.step(12);
+  });
+  expect(await payloads(page, 'dialogue:say')).toContainEqual(expect.objectContaining({ id: wakeLine }));
+  expect((await voice()).lastClip).toBe(wakeLine);
+  await expect(page.getByTestId('objective')).toContainText('Parkzaun');
+  const lead = await page.evaluate(() => {
+    const k = window.kq!;
+    const { objectiveTarget, waymark } = k.ctx.ui.hud;
+    const t = document.querySelector<HTMLElement>('[data-testid="quest-tracker"]')!.dataset;
+    return { objectiveTarget, map: k.travel!.state().goal, world: waymark.target, tracker: { x: Number(t.tx), z: Number(t.tz) },
+      player: { x: k.ctx.player.position.x, z: k.ctx.player.position.z },
+      compass: k.quests!.markers().filter(({ id }) => id === 'kqq:obj') };
+  });
+  expect(lead.objectiveTarget).toMatchObject({ x: lead.world?.x, z: lead.world?.z });
+  expect(lead.map).toEqual(lead.objectiveTarget);
+  expect(lead.world?.x).toBeCloseTo(lead.tracker.x, 1);
+  expect(lead.world?.z).toBeCloseTo(lead.tracker.z, 1);
+  expect(lead.compass).toHaveLength(1);
+  const bearing = Math.atan2(lead.world!.x - lead.player.x, lead.player.z - lead.world!.z) * 180 / Math.PI;
+  expect(lead.compass[0]?.bearing).toBe(Math.round((bearing + 360) % 360));
+  await shiftAt(page, 1680, -400, 270);
+  expect((await story(page)).era).toBe('1793-02');
   expect(errors).toEqual([]);
 });

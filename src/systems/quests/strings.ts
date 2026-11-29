@@ -11,6 +11,8 @@ export const QUESTS_DE: Record<string, string> = {
   'quest.detourHint': 'Folge dem Lichtstrahl zum nächsten Wegpunkt: {where}.',
   'quest.viaDoor': 'Eingang: {label}',
   'quest.viaInner': 'Tür: {label}',
+  'quest.shiftAtMarker': 'Zum Ankerpunkt gehen. Dort Q für den Zeitsprung drücken.',
+  'quest.shiftHere': 'Q für den Zeitsprung drücken.',
   'quest.hint': 'Tipp:',
   'quest.done': 'Aufgabe erfüllt',
   'quest.failed': 'Aufgabe gescheitert',
