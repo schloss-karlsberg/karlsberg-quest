@@ -101,10 +101,24 @@ function migrateChapter3Quests(story: StorySlice, state: GameState): void {
   }
 }
 
-/** Repair quest progress implied by the saved story position (needs the whole state). */
+/** Repair quest progress and interrupted transfers implied by the saved story position. */
 export function migrateStoryQuests(story: StorySlice, state: GameState): void {
   migrateChapter3Quests(story, state);
+  migrateTourTransfer(story, state);
   migrateChapter4Dawn(story, state);
+}
+
+/** An older mid-transfer save can already have the player on the far side of the cut. */
+function migrateTourTransfer(story: StorySlice, state: GameState): void {
+  if (!story.active || story.chapter !== 'tour') return;
+  const transfer = story.beat === 't4'
+    ? { complete: 'tour.abkuerzung', arrived: 'tour.abkuerzung.arrived', x: 622.4, z: -479 }
+    : story.beat === 't11'
+      ? { complete: 'tour.weiher.fade', arrived: 'tour.weiher.arrived', x: 829.5, z: -838.7 }
+      : null;
+  if (!transfer || state.flags[transfer.arrived] !== undefined) return;
+  const nearLanding = Math.hypot(state.player.x - transfer.x, state.player.z - transfer.z) < 25;
+  if (state.flags[transfer.complete] === true || nearLanding) state.flags[transfer.arrived] = true;
 }
 
 /** Older dawn saves have no arrival flag: the spring dialogue or the photo means the teleport already ran. */

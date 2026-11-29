@@ -294,6 +294,31 @@
       ],
       "on": [
         {
+          "id": "ehrenhof-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.ehrenhof-anker", "text": "Zum Ehrenhof. Q / „Epoche“ – zurück in den Juli 1793", "x": 1210, "z": -1114 }]
+        },
+        {
+          "id": "soll-wartet",
+          "when": {
+            "all": [
+              { "era": "1793-07" },
+              { "quest": { "id": "q.k3.nachmittag" } },
+              { "not": { "quest": { "id": "q.k3.buch", "state": "active" } } },
+              { "not": { "quest": { "id": "q.k3.buch" } } }
+            ]
+          },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.soll", "text": "Mit Soll in der Registratur im Nordflügel sprechen", "x": 1202.2, "z": -1150.5 }]
+        },
+        {
+          "id": "soll-angenommen",
+          "when": { "all": [{ "era": "1793-07" }, { "quest": { "id": "q.k3.buch", "state": "active" } }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "text": null }]
+        },
+        {
           "id": "zu-soll",
           "when": { "quest": { "id": "q.k3.nachmittag", "state": "done" } },
           "do": [
@@ -336,7 +361,7 @@
           "id": "heute",
           "when": { "era": "today" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.ehrenhof2", "text": "Zum Ehrenhof. Q – zurück in den Juli 1793", "x": 1210, "z": -1114 }]
+          "do": [{ "do": "objective", "id": "k3.ehrenhof2", "text": "Zum Ehrenhof. Q / „Epoche“ – zurück in den Juli 1793", "x": 1210, "z": -1114 }]
         },
         {
           "id": "kommissaer-sehen",
@@ -366,14 +391,29 @@
       "checkpoint": "k3_2",
       "enter": [
         { "do": "flag", "set": { "fire.hold": false } },
-        {
-          "do": "objective",
-          "id": "k3.festsaal",
-          "text": "Hinauf in den Festsaal: durchs Vestibül, die Prunktreppe. Geduckt (C): weniger Rauch",
-          "x": 1265.8,
-          "z": -1126.8
-        },
         { "do": "quest", "op": "start", "id": "q.k3.festsaal", "onResume": true }
+      ],
+      "on": [
+        {
+          "id": "ehrenhof-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.ehrenhof-anker", "text": "Zum Ehrenhof. Q / „Epoche“ – zurück in den Juli 1793", "x": 1210, "z": -1114 }]
+        },
+        {
+          "id": "festsaal",
+          "when": { "era": "1793-07" },
+          "repeat": true,
+          "do": [
+            {
+              "do": "objective",
+              "id": "k3.festsaal",
+              "text": "Durchs Vestibül und über die Prunktreppe zum Festsaal. Geduckt gehen schützt vor Rauch.",
+              "x": 1265.8,
+              "z": -1126.8
+            }
+          ]
+        }
       ],
       "complete": { "any": [{ "room": "B01.2.og-festsaal" }, { "chosen": "k3.objekt" }] }
     },
@@ -386,11 +426,28 @@
         { "do": "memorial", "id": "k3.festsaal", "room": "B01.2.og-festsaal" },
         { "do": "npc", "op": "spawn", "npc": "hanne", "room": "B01.2.og-festsaal", "era": "1793-07", "chapter": "k3h", "yaw": 250, "mood": "warm" },
         { "do": "flag", "set": { "npc.hush": "hanne" } },
-        { "do": "grant", "clue": "clue.k3.festsaal", "onResume": true, "delay": 0.5 },
-        { "do": "objective", "id": "k3.wahl", "text": "Der Festsaal. Hanne steht in der Mitte" }
+        { "do": "grant", "clue": "clue.k3.festsaal", "onResume": true, "delay": 0.5 }
       ],
       "timerWhile": { "all": [{ "era": "1793-07" }, { "room": "B01.2.og-festsaal" }] },
       "on": [
+        {
+          "id": "ehrenhof-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.ehrenhof-anker", "text": "Zum Ehrenhof. Q / „Epoche“ – zurück in den Juli 1793", "x": 1210, "z": -1114 }]
+        },
+        {
+          "id": "festsaal",
+          "when": { "all": [{ "era": "1793-07" }, { "not": { "flag": "interior.room", "eq": "B01.2.og-festsaal" } }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.festsaal", "text": "Durchs Vestibül und über die Prunktreppe zum Festsaal", "x": 1265.8, "z": -1126.8 }]
+        },
+        {
+          "id": "im-festsaal",
+          "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Rette den Türgriff, den Dukaten oder die Uhr. Oder geh zur Tür." }]
+        },
         {
           "id": "requisiten",
           "when": { "all": [{ "era": "1793-07" }, { "not": { "flag": "festsaal.took" } }] },
@@ -399,17 +456,19 @@
         },
         {
           "id": "wahl",
-          "when": { "all": [{ "not": { "flag": "festsaal.took" } }, { "timer": 1 }] },
+          "when": { "all": [{ "era": "1793-07" }, { "room": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.took" } }, { "timer": 1 }] },
+          "repeat": true,
+          "sameEra": true,
           "do": [
-            { "do": "say", "line": "hanne.k3.05", "delay": 7 },
-            { "do": "say", "line": "laub.k3.festsaal_wahl", "delay": 0.8 },
+            { "do": "say", "line": "hanne.k3.05", "delay": 7, "until": { "not": { "era": "1793-07" } } },
+            { "do": "say", "line": "laub.k3.festsaal_wahl", "delay": 0.8, "until": { "not": { "era": "1793-07" } } },
             {
               "do": "toast",
-              "text": "Drei Dinge sind zu retten. Tragen kannst du eines. Hingehen, ansehen, [E]. Oder nichts nehmen: zur Tür.",
+              "text": "Drei Dinge sind zu retten. Geh hin und sieh dir eines an, um es mitzunehmen. Oder geh zur Tür.",
+              "onceFlag": "k3.festsaal.wahl.tip",
               "ms": 7000,
               "delay": 2
-            },
-            { "do": "objective", "id": "k3.wahl", "text": "Nimm eines mit [E]: Türgriff, Dukat, Uhr. Oder nichts: zur Tür", "delay": 2 }
+            }
           ]
         },
         {
@@ -470,20 +529,34 @@
       "checkpoint": "k3_2",
       "enter": [
         { "do": "flag", "set": { "fire.hold": false } },
-        {
-          "do": "objective",
-          "id": "k3.hinaus",
-          "text": "Hinaus in den Garten! Nimm die Prunktreppe, solange sie hält, oder die schmale südliche Dienertreppe. Renn, dann bist du kürzer im Rauch.",
-          "x": 1285,
-          "z": -1150
-        },
         { "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "saal", "onResume": true },
         { "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "wahl", "onResume": true }
       ],
       "on": [
         {
+          "id": "ehrenhof-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.ehrenhof-anker", "text": "Zum Ehrenhof. Q / „Epoche“ – zurück in den Juli 1793", "x": 1210, "z": -1114 }]
+        },
+        {
+          "id": "hinaus",
+          "when": { "era": "1793-07" },
+          "repeat": true,
+          "do": [
+            {
+              "do": "objective",
+              "id": "k3.hinaus",
+              "text": "Hinaus in den Garten! Nimm die Prunktreppe, solange sie hält, oder die schmale südliche Dienertreppe. Renn, dann bist du kürzer im Rauch.",
+              "x": 1285,
+              "z": -1150
+            }
+          ]
+        },
+        {
           "id": "tempel",
-          "when": { "have": { "clue": "clue.k3.papier" } },
+          "when": { "all": [{ "era": "1793-07" }, { "have": { "clue": "clue.k3.papier" } }] },
+          "repeat": true,
           "do": [
             {
               "do": "objective",
@@ -609,7 +682,7 @@
           "id": "heute",
           "when": { "era": "today" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.pforte-anker", "text": "Zur Gärtnerei. Q – zurück in den Juli 1793", "x": 1272, "z": -1300 }]
+          "do": [{ "do": "objective", "id": "k3.pforte-anker", "text": "Zur Gärtnerei. Q / „Epoche“ – zurück in den Juli 1793", "x": 1272, "z": -1300 }]
         }
       ],
       "complete": { "enter": { "x": 1258, "z": -1566, "r": 14, "era": "1793-07" } },
@@ -621,27 +694,40 @@
       "checkpoint": "k3_7",
       "enter": [
         { "do": "cue", "id": "menagerie:spawn", "onResume": true, "data": { "animal": "jaguar", "x": 1276, "z": -1418, "id": "k3.jaguar", "era": "1793-07" } },
-        { "do": "npc", "op": "spawn", "npc": "jost", "x": 1250, "z": -1568, "era": "1793-07", "chapter": "k3z", "yaw": 90, "mood": "warm" },
-        {
-          "do": "threat",
-          "kind": "pack",
-          "active": true,
-          "mode": "kennel",
-          "hounds": 7,
-          "pikeur": false,
-          "intensity": 0.4,
-          "sight": 14,
-          "center": { "x": 1222, "z": -1572 },
-          "radius": 12,
-          "target": { "x": 1220, "z": -1572 },
-          "via": [{ "x": 1252, "z": -1579 }, { "x": 1272, "z": -1604 }, { "x": 1300, "z": -1650 }],
-          "seed": 53
-        },
-        { "do": "sound", "sound": "howl", "x": 1232, "z": -1572, "caption": "[Bellen hinter den Gittern]" }
+        { "do": "npc", "op": "spawn", "npc": "jost", "x": 1250, "z": -1568, "era": "1793-07", "chapter": "k3z", "yaw": 90, "mood": "warm" }
       ],
       "complete": { "quest": { "id": "q.k3.hunde", "state": "done" } },
       "exit": [{ "do": "cue", "id": "hunt:release" }],
       "on": [
+        {
+          "id": "pforte-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.pforte-anker", "text": "Zur Gärtnerei. Q / „Epoche“ – zurück in den Juli 1793", "x": 1272, "z": -1300 }]
+        },
+        {
+          "id": "zwinger-meute",
+          "when": { "all": [{ "era": "1793-07" }, { "not": { "have": { "clue": "clue.k3.jost" } } }] },
+          "repeat": true,
+          "do": [
+            {
+              "do": "threat",
+              "kind": "pack",
+              "active": true,
+              "mode": "kennel",
+              "hounds": 7,
+              "pikeur": false,
+              "intensity": 0.4,
+              "sight": 14,
+              "center": { "x": 1222, "z": -1572 },
+              "radius": 12,
+              "target": { "x": 1220, "z": -1572 },
+              "via": [{ "x": 1252, "z": -1579 }, { "x": 1272, "z": -1604 }, { "x": 1300, "z": -1650 }],
+              "seed": 53
+            },
+            { "do": "sound", "sound": "howl", "x": 1232, "z": -1572, "caption": "[Bellen hinter den Gittern]" }
+          ]
+        },
         {
           "id": "losgelassen",
           "when": { "event": "hunt:release" },
@@ -649,7 +735,15 @@
         },
         {
           "id": "jost-allein",
-          "when": { "all": [{ "timer": 75 }, { "not": { "quest": { "id": "q.k3.hunde", "objective": "tueren", "gte": 1 } } }] },
+          "when": {
+            "all": [
+              { "timer": 75 },
+              { "enter": { "x": 1238, "z": -1570, "r": 35, "era": "1793-07" } },
+              { "not": { "have": { "clue": "clue.k3.jost" } } }
+            ]
+          },
+          "repeat": true,
+          "sameEra": true,
           "do": [
             { "do": "say", "id": "jost.k3.x.allein", "speaker": "jost", "text": "Dann zieh ich allein!" },
             { "do": "cue", "id": "hunt:release", "delay": 1.5 }

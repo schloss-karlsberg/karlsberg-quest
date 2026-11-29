@@ -270,7 +270,8 @@ describe('combat rules: bosses and safe zones', () => {
     expect(bossHitMul(st, { x: 0, z: 3 }, 'light')).toMatchObject({ weak: true, mul: 1.6 });
     expect(bossHitMul(st, { x: 0, z: -3 }, 'light').armored).toBe(true);
     expect(chooseBossAttack({ ...sb, cd: {} }, 4)!.id).toBe('seitenschlag');
-    expect(summonOf('steinbrecher', 3)).toEqual({ kind: 'grusling', n: 5 });
+    expect(summonOf('schuldbuch', 3)).toEqual({ kind: 'mahnbrief', n: 3 });
+    expect(summonOf('steinbrecher', 3)).toEqual({ kind: 'grusling', n: 4 });
   });
 
   it('safe zones: home (the spring), memorials, disabled, talk, modal, NPC radius', () => {

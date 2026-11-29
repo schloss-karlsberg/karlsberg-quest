@@ -159,6 +159,7 @@
               "era": "1793-07",
               "count": 4,
               "radius": 6,
+              "tier": 2,
               "escorts": [],
               "wave": [
                 {
@@ -310,6 +311,7 @@
               "era": "1793-07",
               "count": 3,
               "radius": 3,
+              "tier": 2,
               "escorts": [
                 {
                   "kind": "scherbling",

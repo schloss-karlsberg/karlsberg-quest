@@ -194,3 +194,6 @@ These notes describe the initial design. The [prologue bible](../../../content/b
 - **First fight, Bannlicht, Meute:** a guided training in 1789 right after the touch (3 Nebelinge, 2 Mahnbriefe for the Bannlicht) before K1's k1_0b; Jost (K1 1.5) and the first Meute (K1 1.10) keep the pack tutorials; the old p9b Streuner/hounds go; Liese's Mahnbriefe become the first application, not a second tutorial.
 - **Old saves and POI ids:** a `migrate` map p1…p11 → t1/t14/t15 with grants; station positions moved to the spring; quest ids kept; POI routes kept in order and the new route appended.
 - **Pacing:** "first fight < 60 s" is replaced by: first wow ≤ 8 min, time travel ≤ 15 min, first fight ≤ 17 min (humans); bot limits 5 / 9 / 10 min (`systems.md`).
+
+Continue finishes the transfers to the Felsenpfad and the Weiher if a save preceded the move.
+Once the player has arrived, Continue keeps the saved position on that path.
