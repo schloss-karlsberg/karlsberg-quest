@@ -48,8 +48,11 @@ updated: 2026-11-29
   on combat engagement while opening, open, or lowering.
 
 - Branch `fix/round5-combat-touch` starts at `51df5842`. The four local gates pass with
-  257 unit test files, 3,275 passing tests and 17 existing TODOs. Content validation reports
+  257 unit test files, 3,276 passing tests and 17 existing TODOs. Content validation reports
   25 warnings and zero errors. The browser checks run on GitHub.
+- Draft PR #173 covers the full package. The first CI run caught the old Hanne spec assertion
+  that expected the task banner while her conversation was open. The browser spec now checks
+  that the banner waits until the conversation closes.
 
 ## Follow-up
 

@@ -691,6 +691,9 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
           });
           const banner = await box('.kqq-banner');
           expect(banner.y + banner.height).toBeLessThan((await box('.kq-subtitles .line')).y);
+          await page.locator('.kqq-banner').evaluate((el: HTMLElement) => { el.hidden = true; });
+          await expect(page.locator('.kqq-banner')).toBeHidden();
+          await expect(page.locator('.kq-subtitles')).toHaveCSS('position', 'absolute');
           await page.locator('.kqq-layer').evaluate((el) => el.replaceChildren());
         }
       }

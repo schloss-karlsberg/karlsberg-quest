@@ -126,6 +126,12 @@ function shortLabel(s: string): string {
 /** Seconds without progress before a hint (docs/ACTION-RPG.md §8.3). */
 export const STALL_SECONDS = 60;
 
+interface QuestBannerView {
+  id: string;
+  el: HTMLElement;
+  left: number;
+}
+
 class QuestRuntime {
   readonly book: QuestBook;
   readonly defs: Map<string, QuestDefIn>;
@@ -136,8 +142,8 @@ class QuestRuntime {
   private readonly reward: RewardNotice;
   private readonly restoredPayouts: QuestPayout[] = [];
   private restoring = false;
-  private readonly bannerQ: (() => { el: HTMLElement; left: number } | null)[] = [];
-  private banner: { el: HTMLElement; left: number } | null = null;
+  private readonly bannerQ: (() => QuestBannerView | null)[] = [];
+  private banner: QuestBannerView | null = null;
   private readonly beacons: Beacons;
   private readonly sentTopics = new Map<string, string>();
   private readonly sentMarks = new Map<string, GiverMark>();
@@ -424,11 +430,10 @@ class QuestRuntime {
     const xp = this.book.slice.replay?.quests[id] ? 0 : q.rewards?.xp ?? 0;
     this.bannerQ.push(() => {
       // A saved calm can finish the quest on acceptance: no "Nebenaufgabe" banner after its payout.
-      const st = this.book.state(q.id);
+      if (!this.bannerApplies(id)) return null;
       const sub = [first && objectiveInputText(first.text_de, this.shiftLabel), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ');
-      if (st !== 'active' && st !== 'ready') return null;
       const el = questBanner(q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
-      return { el, left: sub ? 4.2 : 3.4 };
+      return { id, el, left: sub ? 4.2 : 3.4 };
     });
     // voice givers speak their request (the dialogue presenter queues it)
     // (they lose their point once the first step is done: "Geh zum Damm" while you stand on it)
@@ -629,18 +634,30 @@ class QuestRuntime {
     this.sideMark.frame(Math.min(dt, 0.1), ctx.camera, p.x, p.z, cw, ch);
   }
 
+  private bannerApplies(id: string): boolean {
+    const state = this.book.state(id);
+    return state === 'active' || state === 'ready';
+  }
+
   private tickBanner(dt: number): void {
     if (!this.banner && !this.bannerQ.length) return;
     const { ui: { cards, hud }, pause } = this.ctx;
-    const held = cards.held || pause.paused || this.bleicheCaught();
+    const payout = this.reward.open || this.reward.pending;
+    const held = cards.held || pause.paused || this.bleicheCaught() || payout;
     if (this.banner) {
-      this.banner.el.hidden = held;
-      hud.questBannerVisible(!held);
-      if (held) return;
+      if (!this.bannerApplies(this.banner.id)) {
+        this.closeBanner();
+        return;
+      }
+      if (payout) cards.release('quest-banner');
+      const visible = !held && cards.claim('quest-banner');
+      this.banner.el.hidden = !visible;
+      hud.questBannerVisible(visible);
+      if (!visible) return;
       this.banner.left -= dt;
       if (this.banner.left <= 0) this.closeBanner();
       else if (this.banner.left <= 0.8) this.banner.el.classList.add('kqq-out');
-    } else if (!held && this.bannerQ.length && !this.reward.open && !this.reward.pending && cards.claim('quest-banner')) {
+    } else if (!held && cards.claim('quest-banner')) {
       this.banner = this.bannerQ.shift()!();
       if (!this.banner) {
         cards.release('quest-banner');

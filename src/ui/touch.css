@@ -812,7 +812,7 @@ html[data-kq-touch] .kqp-q-key {
     font-size: 15px;
   }
   /* Put the banner just above the caption box in normal flow, including while it fades out. */
-  html[data-kq-touch]:not([data-kq-photo]) .kq-hud .kq-caption-stack:has(.kqq-banner) {
+  html[data-kq-touch]:not([data-kq-photo]) .kq-hud .kq-caption-stack:has(.kqq-banner:not([hidden])) {
     display: grid;
     position: absolute;
     left: 44%;
@@ -821,8 +821,8 @@ html[data-kq-touch] .kqp-q-key {
     gap: 6px;
     transform: translateX(-50%);
   }
-  html[data-kq-touch] .kq-caption-stack:has(.kqq-banner) :is(.kqq-layer, .kqq-banner),
-  html[data-kq-touch]:not([data-kq-photo]) .kq-root .kq-caption-stack:has(.kqq-banner) .kq-subtitles {
+  html[data-kq-touch] .kq-caption-stack:has(.kqq-banner:not([hidden])) :is(.kqq-layer, .kqq-banner),
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root .kq-caption-stack:has(.kqq-banner:not([hidden])) .kq-subtitles {
     position: static;
     width: auto;
     max-width: none;

@@ -263,3 +263,24 @@ it('delays the court task banner through combat and radio, and pauses it when co
   expect(cards.showing).toBeNull();
   expect(bannerVisible).toHaveBeenLastCalledWith(false);
 });
+
+
+it('retires a shown task banner if the quest finishes during a fight', () => {
+  vi.stubGlobal('document', { querySelector: () => null, documentElement: { hasAttribute: () => true } });
+  vi.stubGlobal('window', { innerWidth: 800, innerHeight: 600 });
+  const { events, cards, bannerVisible, setCombat, unpause } = setup();
+  const id = 'q.k1.ankunft';
+  unpause();
+  events.emit('quest:command', { op: 'start', id });
+  quests.frame(0.1);
+  expect(cards.showing).toBe('quest-banner');
+  setCombat(true);
+  events.emit('quest:command', { op: 'complete', id });
+  quests.frame(0.1);
+  expect(bannerVisible).toHaveBeenLastCalledWith(false);
+  expect(cards.showing).toBeNull();
+  setCombat(false);
+  cards.tick(0.5);
+  quests.frame(0.1);
+  expect(cards.showing).toBe('reward');
+});
