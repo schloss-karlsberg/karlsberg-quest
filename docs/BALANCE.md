@@ -369,3 +369,21 @@ cannot push it out. Unit-tested (`tests/combat-round10.test.ts`).
 Karlslust lands at 59 % (median 56 %), one point under the 60 % aim and inside the ±5-point noise.
 The next lever, if wanted, is the no-knock-back reform above, once the older scripted gates are
 re-based.
+
+## 7. Main-route campaign audit (2026-11-29)
+
+`tests/combat-balance.test.ts` runs 24 fixed human-model seeds for each of 16 required or
+route-dependent encounters. The player has the staff available before each fight, conservative
+levels (3–5 in Der Hof, 5–6 in Die Flucht, 7–9 in Die Nacht, and 9–10 in Der Steinbruch), and
+unspent talents. The bot can use one Balsam in regular fights and two against bosses. The floor is
+18 wins per encounter. These trials start each fight at full health on open ground. Section 3
+records the earlier balance round at its original builds.
+
+- Schuldbuch health falls from 420 to 390, Bannlicht opens the seal for 5.5 seconds instead of 4,
+  and each summoning brings one fewer Mahnbrief.
+- The two mandatory Raffschatten packs in Die Nacht use tier 2. Their objective counts, escorts,
+  and second waves still follow the encounter definitions.
+- The first two Steinfresser encounters use tier 2. The Taleingang wave has one Grusling. The
+  Baumagazin has one Grusling escort and its second wave brings a Grusling and a Rufer.
+- Steinbrecher health falls from 950 to 900 and each summoning brings one fewer Grusling.
+  The Pikeur and Strohmann use their existing combat values.

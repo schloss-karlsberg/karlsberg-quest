@@ -365,3 +365,19 @@ it.each(['retune', 'switch mode'])('saves the effective pack configuration after
   step(1 / 60);
   expect(pack.sim()?.opt).toMatchObject(expected);
 });
+
+it('restores an opened kennel without restarting the saved release', () => {
+  const { events, state, save, era, step, pack } = setup();
+  era.set('1793-07');
+  events.emit('threat:configure', {
+    kind: 'pack', active: true, mode: 'kennel', center: { x: 1222, z: -1572 },
+    target: { x: 1220, z: -1572 },
+  });
+  expect(pack.mode()?.mode).toBe('kennel');
+  state.mutable.systems.hunt!.kennelOpen = true;
+  save.save('open');
+  expect(save.load('open')).toBe(true);
+  step(1 / 60);
+  expect(pack.mode()).toBeNull();
+  expect(state.state.systems.hunt).toMatchObject({ kennelOpen: true, pack: null });
+});

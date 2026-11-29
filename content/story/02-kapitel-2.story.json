@@ -953,7 +953,7 @@
       "title_de": "Am Damm",
       "enter": [
         { "do": "threat", "kind": "pack", "active": false, "delay": 1 },
-        { "do": "objective", "id": "k2.pikeur", "text": "Am Damm wartet der Pikeur. Bannlicht, dann der Stab", "x": 819, "z": -875 },
+        { "do": "quest", "op": "start", "id": "q.k2.parforce", "onResume": true },
         { "do": "say", "line": "laub.k2.damm", "delay": 1 },
         { "do": "say", "line": "laub.k2.damm.b" },
         {
@@ -989,9 +989,48 @@
           "repeat": true,
           "do": [
             { "do": "anchor", "to": null },
-            { "do": "enemy", "op": "spawn", "group": "k2.pikeur", "kind": "pikeur", "x": 826, "z": -868, "era": "1793-02", "boss": true, "leash": 60 },
-            { "do": "objective", "id": "k2.pikeur", "text": "Am Damm wartet der Pikeur. Bannlicht, dann der Stab", "x": 819, "z": -875 }
+            { "do": "enemy", "op": "spawn", "group": "k2.pikeur", "kind": "pikeur", "x": 826, "z": -868, "era": "1793-02", "boss": true, "leash": 60 }
           ]
+        },
+        {
+          "id": "k2_11-erinnerung",
+          "when": {
+            "all": [{ "era": "1793-02" }, { "not": { "have": { "clue": "clue.k2.landremont" } } }]
+          },
+          "repeat": true,
+          "do": [
+            { "do": "objective", "id": "k2.parterre", "text": "Die Erinnerung fehlt noch. Geh zum Orangerie-Parterre und hör Landremonts Reitern zu.", "x": 1275, "z": -960 }
+          ]
+        },
+        {
+          "id": "k2_11-echo",
+          "when": {
+            "all": [
+              { "enter": { "x": 1275, "z": -960, "r": 24, "era": "1793-02" } },
+              { "not": { "have": { "clue": "clue.k2.landremont" } } }
+            ]
+          },
+          "repeat": true,
+          "do": [{ "do": "echo", "id": "clue.k2.landremont" }]
+        },
+        {
+          "id": "k2_11-lichter",
+          "when": {
+            "all": [{ "have": { "clue": "clue.k2.landremont" } }, { "not": { "have": { "clue": "clue.k2.laterne" } } }]
+          },
+          "do": [{ "do": "grant", "clue": "clue.k2.laterne" }]
+        },
+        {
+          "id": "k2_11-kampf",
+          "when": {
+            "all": [
+              { "era": "1793-02" },
+              { "quest": { "id": "q.k2.parforce", "objective": "kalk" } },
+              { "not": { "quest": { "id": "q.k2.parforce", "objective": "pikeur" } } }
+            ]
+          },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k2.pikeur", "text": "Am Damm wartet der Pikeur. Bannlicht, dann der Stab", "x": 819, "z": -875 }]
         },
         {
           "id": "k2_11-weg",

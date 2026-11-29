@@ -311,6 +311,14 @@
         { "do": "say", "line": "laub.k4.taleingang", "delay": 1.5 },
         { "do": "echo", "id": "clue.k4.karren", "delay": 3 }
       ],
+      "on": [
+        {
+          "id": "tal-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k4.tal-anker", "text": "Zum Taleingang. Dort Q / „Epoche“ – zurück nach 1796", "x": 497, "z": -900 }]
+        }
+      ],
       "complete": {
         "all": [{ "quest": { "id": "q.k4.karren", "objective": "karren", "gte": 1 } }, { "quest": { "id": "q.k4.karren", "objective": "fresser", "gte": 3 } }]
       },
@@ -329,6 +337,12 @@
       "title_de": "Der Blick nach Westen",
       "checkpoint": "k4_1",
       "on": [
+        {
+          "id": "tal-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k4.tal-anker", "text": "Zum Taleingang. Dort Q / „Epoche“ – zurück nach 1796", "x": 497, "z": -900 }]
+        },
         {
           "id": "kuppe",
           "when": { "enter": { "x": 200, "z": -905, "r": 24, "era": "1796" } },
@@ -401,17 +415,21 @@
         { "do": "npc", "op": "spawn", "npc": "soll", "x": 496, "z": -842, "era": "1796", "yaw": 250, "chapter": "k4" },
         { "do": "npc", "op": "spawn", "npc": "peter", "x": 494, "z": -826, "era": "1796", "yaw": 160, "chapter": "k4" },
         { "do": "quest", "op": "offer", "id": "q.k4.baumagazin", "onResume": true, "delay": 1 },
-        { "do": "anchor", "to": "1796", "x": 470, "z": -902, "r": 26 },
-        {
-          "do": "objective",
-          "id": "k4.baumagazin",
-          "text": "Zurück ins Tal, zum Baumagazin: Soll führt Buch, Peter lädt Steine",
-          "x": 495,
-          "z": -834,
-          "delay": 1
-        }
+        { "do": "anchor", "to": "1796", "x": 470, "z": -902, "r": 26 }
       ],
       "on": [
+        {
+          "id": "baumagazin-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k4.baumagazin-anker", "text": "Zum Taleingang. Dort Q / „Epoche“ – zurück nach 1796", "x": 470, "z": -902 }]
+        },
+        {
+          "id": "zu-soll",
+          "when": { "all": [{ "era": "1796" }, { "quest": { "id": "q.k4.baumagazin", "state": "offered" } }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k4.baumagazin", "text": "Im Baumagazin mit Soll sprechen (E)", "x": 496, "z": -842 }]
+        },
         { "id": "hof", "when": { "enter": { "x": 500, "z": -836, "r": 30, "era": "1796" } }, "do": [{ "do": "grant", "clue": "clue.k4.baumagazin" }] },
         {
           "id": "soll-hint",
@@ -437,7 +455,7 @@
             }
           ]
         },
-        { "id": "angenommen", "when": { "quest": { "id": "q.k4.baumagazin", "state": "active" } }, "do": [{ "do": "objective", "text": null }] }
+        { "id": "angenommen", "when": { "all": [{ "era": "1796" }, { "quest": { "id": "q.k4.baumagazin", "state": "active" } }] }, "repeat": true, "do": [{ "do": "objective", "text": null }] }
       ],
       "complete": { "quest": { "id": "q.k4.baumagazin", "state": "done" } },
       "exit": [
@@ -459,6 +477,14 @@
         { "do": "anchor", "to": "1796", "x": 1216, "z": -1114, "r": 35 },
         { "do": "quest", "op": "start", "id": "q.k4.steinplatz", "onResume": true, "delay": 1.5 }
       ],
+      "on": [
+        {
+          "id": "hof-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k4.hof-anker", "text": "Zum Ehrenhof. Dort Q / „Epoche“ – zurück nach 1796", "x": 1216, "z": -1114 }]
+        }
+      ],
       "complete": { "enter": { "x": 1216, "z": -1114, "r": 40, "era": "1796" } }
     },
     {
@@ -468,6 +494,14 @@
       "enter": [
         { "do": "quest", "op": "start", "id": "q.k4.steinplatz", "onResume": true },
         { "do": "sound", "sound": "crowbar", "x": 1224, "z": -1116, "caption": "[Brecheisen, dann Stille]", "delay": 1 }
+      ],
+      "on": [
+        {
+          "id": "hof-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k4.hof-anker", "text": "Zum Ehrenhof. Dort Q / „Epoche“ – zurück nach 1796", "x": 1216, "z": -1114 }]
+        }
       ],
       "complete": { "quest": { "id": "q.k4.steinplatz", "objective": "brecher", "gte": 1 } },
       "exit": [
@@ -492,6 +526,12 @@
         }
       ],
       "on": [
+        {
+          "id": "hof-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k4.hof-anker", "text": "Zum Ehrenhof. Dort Q / „Epoche“ – zurück nach 1796", "x": 1216, "z": -1114 }]
+        },
         {
           "id": "graben-hint",
           "when": { "all": [{ "timer": 100 }, { "not": { "have": { "clue": "clue.k4.graben" } } }] },
@@ -527,6 +567,12 @@
         { "do": "quest", "op": "start", "id": "q.k4.standpunkt", "onResume": true }
       ],
       "on": [
+        {
+          "id": "brunnen-anker",
+          "when": { "era": "today" },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k4.brunnen-anker", "text": "Zum Brunnen am alten Forsthaus. Dort Q / „Epoche“ – zurück nach 1796", "x": 1386, "z": -1477 }]
+        },
         {
           "id": "letzte-chance",
           "when": {

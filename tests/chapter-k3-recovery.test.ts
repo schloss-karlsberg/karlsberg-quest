@@ -68,13 +68,13 @@ async function game(beat: string, withStory = false) {
       teleport: (x: number, z: number) => position.set(x, position.y, z),
     },
     world: { forest: { invalidate() {} }, heightAt: () => 0, applyLook() {} },
-    audio: { bindVoiceEmitter: () => () => {} },
+    audio: { bindVoiceEmitter: () => () => {}, createSource3D: () => null, bus: () => null },
     ui: {
       layer: () => new Element(),
       modals: { count: 0 },
       cards: { hold() {}, soft() {} },
       hud: {
-        stack() {}, dock() {}, prompt() {}, busy() {}, setMarker() {}, acting: () => false,
+        stack() {}, dock() {}, prompt() {}, busy() {}, setMarker() {}, setEraLabel() {}, subtitle() {}, acting: () => false,
       },
       toast() {},
     },
@@ -110,6 +110,57 @@ afterEach(() => {
 });
 
 describe('Chapter 3 quest recovery', () => {
+  it('restages the unreleased kennel pack when returning from the present', async () => {
+    const { state, events, era, step, position } = await game('k3_8', true);
+    const configured = vi.fn();
+    events.on('threat:configure', (config) => {
+      if (config.active && config.mode === 'kennel') configured(era.current);
+    });
+    era.set('today');
+    events.emit('game:start', { resumed: true });
+    step(80);
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.pforte-anker', x: 1272, z: -1300 });
+    expect(configured).not.toHaveBeenCalled();
+
+    era.set('1793-07');
+    position.set(1258, 0, -1566);
+    step(DT);
+    expect(configured).toHaveBeenCalledExactlyOnceWith('1793-07');
+    events.emit('hunt:release', { x: 1258, z: -1566, by: 'player' });
+    step(DT);
+    expect(state.state.inventory.clues).toContain('clue.k3.jost');
+  });
+
+  it('recovers kennel release credit from the already opened gate on Continue', async () => {
+    const { state, events, step } = await game('k3_8', true);
+    state.mutable.systems.hunt = {
+      lantern: { lit: false, oil: 1, seconds: 900 }, alert: 0, caught: 0, kennelOpen: true,
+    };
+    events.emit('quest:command', { op: 'start', id: 'q.k3.hunde' });
+    events.emit('quest:command', { op: 'progress', id: 'q.k3.hunde', objective: 'zwinger' });
+    const configured = vi.fn();
+    events.on('threat:configure', (config) => { if (config.active && config.mode === 'kennel') configured(); });
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    expect(state.state.systems.quests?.quests['q.k3.hunde']?.counts.tueren).toBe(1);
+    expect(configured).not.toHaveBeenCalled();
+  });
+
+  it('points to Soll even when his one-time introduction has already played', async () => {
+    const { state, events, era, step } = await game('k3_1', true);
+    state.mutable.systems.story!.said.push('laub.k3.x.zu_soll');
+    events.emit('quest:command', { op: 'complete', id: 'q.k3.nachmittag' });
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.soll', x: 1202.2, z: -1150.5 });
+    era.set('today');
+    step(DT);
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.ehrenhof-anker', x: 1210, z: -1114 });
+    era.set('1793-07');
+    step(DT);
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.soll' });
+  });
+
   it('offers and accepts Hanne’s turn-in after the saved clock choice finishes the retry’s beat in one tick', async () => {
     const { state, events, position, era, hooks, step } = await game('k3_3', true);
     let hanne: QuestTopic[] = [];

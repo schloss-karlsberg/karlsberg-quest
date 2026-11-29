@@ -137,6 +137,16 @@ turn-in when it exits. The garden, gate and kennel beats reassert the same jagua
 1793, even when continued from the present. Leaving Chapter 3 for replay elsewhere removes the
 jaguar with `keepProgress: true`.
 
+**Campaign recovery.** The tour's Felsenpfad and Weiher teleports use a saved arrival flag.
+Continue completes the transfer if necessary and keeps a pose already reached. The dam beat can
+play Landremont's memory again at the Orangerie-Parterre until discovered, even after the departure
+echo was interrupted. Loading a slot discards the outgoing echo and its pending interaction.
+
+In July 1793 the kennel pack appears only before the gate is opened. Continue credits the opening
+from the saved gate if the release arrived too late to be counted. While players are in the present,
+the story points to the current return anchor. The Westblick rewind returns a saved 1789 view to
+1796 at the saved location. The Zwinger waypoint remains available in the present after the drive.
+
 ## Conditions
 
 Exactly one key per condition object. Event-like conditions are latched while the beat runs.

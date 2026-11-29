@@ -618,6 +618,15 @@ class StoryRuntime {
     this.engine.resume(useCheckpoint);
     const s = this.slice;
     const flags = this.ctx.state.state.flags;
+    // The open gate can reach a save before its release event is processed by the story.
+    if (s.chapter === 'k3' && s.beat === 'k3_8' && this.ctx.state.state.systems.hunt?.kennelOpen) {
+      this.exec({ do: 'grant', clue: 'clue.k3.jost' });
+    }
+    // The Westblick's return shift was queued by the preceding beat and is gone after a load.
+    if (s.chapter === 'k4' && s.beat === 'k4_4') {
+      this.exec({ do: 'flag', set: { 'barks.quiet': false } });
+      if (this.ctx.era.current === '1789') this.requestShift('1796', 'echo', true);
+    }
     // Loads clear the action queue. A saved flight that still owes its end flag gets a fresh minute.
     if (!useCheckpoint && s.chapter === 'tour' && s.beat === 't10' && flags['tour.reh.weg'] && !flags['tour.reh.aus']) {
       this.run([{ do: 'flag', set: { 'tour.reh.aus': true }, delay: 60 }], false);

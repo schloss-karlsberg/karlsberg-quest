@@ -769,10 +769,11 @@ class Hunt {
   /** A saved pack (slice) comes back after a load, in the era it was out in. */
   private restore(): void {
     this.restorePending = false;
-    const saved = this.slice().pack;
+    const slice = this.slice();
+    const saved = slice.pack;
     if (!saved || this.sim) return;
-    if (saved.era !== this.ctx.era.current) {
-      this.slice().pack = null;
+    if (saved.era !== this.ctx.era.current || (saved.opts.mode === 'kennel' && slice.kennelOpen)) {
+      slice.pack = null;
       return;
     }
     this.start(saved.opts);

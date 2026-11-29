@@ -1,15 +1,20 @@
 import { expect, test } from '@playwright/test';
 import { trackErrors } from './helpers/common';
-import { boot, endEcho, listen, payloads, settle, story } from './helpers/k2';
+import { boot, endEcho, payloads, settle, story } from './helpers/k2';
 import { setupPikeurCredit } from './helpers/pikeur-credit';
 import { qn, qs } from './helpers/prolog';
 
-test('chapter 2 credits the Pikeur after a late echo and repairs a stalled save', async ({ page }) => {
+test('chapter 2 restores a missed chase echo, credits the early Pikeur kill and repairs a stalled save', async ({ page }) => {
   const errors = trackErrors(page);
   const quest = 'q.k2.parforce';
   const group = 'k2.pikeur';
   await boot(page);
   await page.evaluate(setupPikeurCredit, quest);
+  await page.evaluate(() => {
+    // The departure was interrupted after the lantern choice had already become available.
+    const inventory = window.kq!.ctx.state.mutable.inventory;
+    inventory.clues = inventory.clues.filter((id) => id !== 'clue.k2.fackeln');
+  });
   await settle(page, 8);
   expect(await page.evaluate((group) => window.kq!.combat!.kill(group), group)).toBe(1);
   await settle(page, 8);
@@ -22,7 +27,7 @@ test('chapter 2 credits the Pikeur after a late echo and repairs a stalled save'
     k.teleport(1275, -960);
     k.step(30);
   });
-  await listen(page, 'clue.k2.landremont');
+  expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBe('clue.k2.landremont');
   await endEcho(page);
   expect(await qn(page, quest, 'kalk')).toBe(1);
   expect(await qn(page, quest, 'pikeur')).toBe(1);

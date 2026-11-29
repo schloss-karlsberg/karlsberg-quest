@@ -186,10 +186,10 @@
               "wave": [
                 {
                   "kind": "grusling",
-                  "n": 3
+                  "n": 1
                 }
               ],
-              "tier": 3
+              "tier": 2
             }
           ]
         },
@@ -362,16 +362,17 @@
               "era": "1796",
               "count": 3,
               "radius": 6,
+              "tier": 2,
               "escorts": [
                 {
                   "kind": "grusling",
-                  "n": 2
+                  "n": 1
                 }
               ],
               "wave": [
                 {
                   "kind": "grusling",
-                  "n": 2
+                  "n": 1
                 },
                 {
                   "kind": "rufer",
@@ -646,7 +647,13 @@
         {
           "id": "treiben",
           "type": "event",
-          "text_de": "Nicht ins Grau. Dahin, wohin die Meute dich treibt",
+          "text_de": "Zum Zwinger, heute Nacht. Folge der Meute, wenn sie noch da ist",
+          "where": {
+            "x": 1216,
+            "z": -1571,
+            "r": 22,
+            "era": "today"
+          },
           "event": "hunt:goal",
           "match": {
             "mode": "drive"

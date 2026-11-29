@@ -504,7 +504,12 @@ export default defineSystem({
       ev.on('shift:begin', () => director?.finish(true)),
       ev.on('scan:mode', () => (refreshIn = 0)),
       ev.on('story:beat', () => (refreshIn = 0)),
-      ev.on('save:loaded', () => {
+      ctx.state.subscribe((_state, reason) => {
+        if (reason !== 'load' && reason !== 'new') return;
+        director?.finish(true);
+        holding = null;
+        measured = null;
+        target = null;
         markers?.clear();
         refreshIn = 0;
       }),

@@ -17,6 +17,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS, fight } from './combat-bots';
 import { FIRST, contentEncounters } from './combat-encounters';
+import { humanFight } from './combat-human';
 
 describe('combat balance per chapter: mashing hurts, skill wins', () => {
   for (const [ch, { build, enc }] of Object.entries(CHAPTERS)) {
@@ -140,5 +141,37 @@ describe('combat balance per content encounter', () => {
     // the masher flares and then wins
     const m = fight(build, veiled, 'masher');
     expect(m.killed).toBe(1);
+  });
+});
+
+describe('required campaign fights with main-quest gear and unspent talents', () => {
+  // Lower bounds from the tour and preceding mandatory payouts and kills. Each level is specified
+  // before the encounter's XP, without side quests, bonuses, drops or Codex XP.
+  const encounters = new Map(contentEncounters().map((encounter) => [encounter.id, encounter]));
+  it.each([
+    ['q.k1.kleider.zettel', 3, 'item.stab.esche'],
+    ['q.k1.registratur.briefe', 3, 'item.stab.esche'],
+    ['q.k1.lohn.buch', 4, 'item.stab.esche'],
+    ['q.k1.zwinger.streuner', 5, 'item.stab.eisen'],
+    ['q.k1.karlslust.lichter', 5, 'item.stab.eisen'],
+    ['k1:k1_14b.k1.enge', 5, 'item.stab.eisen'],
+    ['k1:k1_14b.k1.enge.2', 5, 'item.stab.eisen'],
+    ['q.k2.wachbuch.lichter', 5, 'item.stab.eisen'],
+    ['k2:k2_11.k2.pikeur', 6, 'item.stab.eisen'],
+    ['q.k3.nachmittag.schatten', 7, 'item.stab.silber'],
+    ['q.k3.buch.schatten', 8, 'item.stab.silber'],
+    ['q.k3.strohmann.strohmann', 8, 'item.stab.silber'],
+    ['q.k3.hunde.streuner', 9, 'item.stab.silber'],
+    ['q.k4.karren.fresser', 9, 'item.stab.bann'],
+    ['q.k4.baumagazin.fresser', 9, 'item.stab.bann'],
+    ['q.k4.steinplatz.brecher', 10, 'item.stab.bann'],
+  ])('%s is winnable at level %i with %s', (id, level, weapon) => {
+    const encounter = encounters.get(id)!;
+    const balsam = encounter.boss ? 2 : 1;
+    const seeds = 24;
+    const wins = Array.from({ length: seeds }, (_, i) =>
+      humanFight({ level, weapon }, encounter.enc, i + 1, { profile: { balsam } }),
+    ).filter((result) => result.won).length;
+    expect(wins).toBeGreaterThanOrEqual(18);
   });
 });

@@ -49,12 +49,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** The real story runtime in Chapter 2's hunt beat, with a stand-in hunt system that spawns the pack. */
-async function setup() {
+/** Real story actions and the save lifecycle, with a stand-in pack and player. */
+async function setup(chapter = 'k2', beat = 'k2_10', initialEra: Era = night) {
   const state = new GameStateStore(createInitialState());
   const initial = state.mutable;
-  initial.era = night;
-  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_10', said: ['marlene.k2.morgen'] };
+  initial.era = initialEra;
+  initial.systems.story = { ...createStorySlice(), active: true, chapter, beat, said: ['marlene.k2.morgen'] };
   initial.systems.hunt = { pack: null } as unknown as NonNullable<typeof initial.systems.hunt>;
   const events = new EventBus();
   let clock = 0;
@@ -65,13 +65,22 @@ async function setup() {
     state.mutable.systems.hunt!.pack = { era: state.state.era, opts: { mode: config.mode } };
     packSpawned(state.state.era);
   });
+  const position = { x: 1222, y: 0, z: -1118 };
+  const teleport = vi.fn((x: number, z: number) => Object.assign(position, { x, z }));
   const ctx = {
     state, save, events, content: loadBundledContent(), params: new URLSearchParams(),
-    era: { get current() { return state.state.era; } },
-    player: { position: { x: 1222, y: 0, z: -1118 }, stance: 'stand', stats: { lanternLit: true, speed: 0 } },
+    era: {
+      get current() { return state.state.era; },
+      set(to: Era) {
+        const from = state.state.era;
+        state.mutable.era = to;
+        events.emit('era:change', { from, to });
+      },
+    },
+    player: { position, teleport, writeState: noop, stance: 'stand', stats: { lanternLit: true, speed: 0 } },
     settings: { state: { reducedMotion: true } },
     audio: { ctx: null, bus: () => null, bindVoiceEmitter: () => noop, createSource3D: () => null },
-    world: { applyLook: noop, mapMix: 0, scanMode: 0 },
+    world: { applyLook: noop, mapMix: 0, scanMode: 0, forest: { invalidate: noop } },
     assets: { licences: async () => null },
     systems: { get: () => undefined },
     input: { enabled: true, touchMode: false, wasPressed: () => false, wasCancelled: () => false, isDown: () => false },
@@ -101,7 +110,7 @@ async function setup() {
     events.emit('era:change', { from, to });
     events.emit('shift:done', { from, to });
   };
-  return { state, save, events, story, start, step, changeEra, packSpawned };
+  return { state, save, events, story, start, step, changeEra, packSpawned, position, teleport };
 }
 
 describe('Chapter 2 story runtime: the parforce hunt', () => {
@@ -154,5 +163,79 @@ describe('Chapter 2 story runtime: the parforce hunt', () => {
     expect(state.state.flags['k2.wieder_da']).toBe(true);
     step(40);
     expect(packSpawned).toHaveBeenCalledExactlyOnceWith(night);
+  });
+});
+
+describe('Campaign transitions', () => {
+  it.each([
+    ['t4', 't5', 'tour.abkuerzung.arrived', 622.4, -479],
+    ['t11', 't12', 'tour.weiher.arrived', 829.5, -838.7],
+  ])('finishes the interrupted %s transfer once and preserves the pose after it', async (from, to, flag, x, z) => {
+    const { state, story, start, step, position, teleport } = await setup('tour', from, 'today');
+    step(1);
+    expect(state.state.flags[flag]).toBe(true);
+    expect(position).toMatchObject({ x, z });
+    expect(teleport).toHaveBeenCalledOnce();
+    expect(story.state().beat).toBe(from);
+
+    Object.assign(position, { x: x + 1, z: z - 1 });
+    start();
+    step(3);
+    expect(position).toMatchObject({ x: x + 1, z: z - 1 });
+    expect(teleport).toHaveBeenCalledOnce();
+    expect(story.state().beat).toBe(to);
+  });
+
+  it('reoffers the missed Landremont echo in February, even without the departure clue', async () => {
+    const { state, events, story, step, position, changeEra } = await setup('k2', 'k2_11');
+    const echoes = vi.fn();
+    events.on('echo:play', echoes);
+    step();
+    expect(story.state().objective).toMatchObject({ id: 'k2.parterre', x: 1275, z: -960 });
+    expect(state.state.inventory.clues).not.toContain('clue.k2.fackeln');
+    expect(echoes).not.toHaveBeenCalled();
+
+    changeEra('today');
+    Object.assign(position, { x: 1275, z: -960 });
+    step();
+    expect(echoes).not.toHaveBeenCalled();
+    changeEra(night);
+    step();
+    expect(echoes).toHaveBeenCalledExactlyOnceWith({ id: 'clue.k2.landremont' });
+
+    state.mutable.inventory.clues.push('clue.k2.landremont');
+    state.mutable.flags['quest.q.k2.parforce.kalk'] = 1;
+    step();
+    expect(story.state().objective).toMatchObject({ id: 'k2.pikeur', x: 819, z: -875 });
+    expect(echoes).toHaveBeenCalledOnce();
+    expect(state.state.inventory.clues).toContain('clue.k2.laterne');
+  });
+
+  it('returns a Westblick save to 1796 at the saved pose without replaying the rewind', async () => {
+    const { state, story, step, position, teleport } = await setup('k4', 'k4_4', '1789');
+    expect(state.state.era).toBe('1796');
+    expect(state.state.flags['barks.quiet']).toBe(false);
+    expect(teleport).not.toHaveBeenCalled();
+    expect(story.state().beat).toBe('k4_4');
+    expect(position).toMatchObject({ x: 1222, z: -1118 });
+    step(2);
+    expect(state.state.flags).toMatchObject({ 'shift.target': '1796', 'shift.x': 470, 'shift.z': -902 });
+  });
+
+  it.each([
+    ['k3', 'k3_3', 'k3.ehrenhof-anker', 1210, -1114],
+    ['k3', 'k3_4', 'k3.ehrenhof-anker', 1210, -1114],
+    ['k3', 'k3_5', 'k3.ehrenhof-anker', 1210, -1114],
+    ['k4', 'k4_2', 'k4.tal-anker', 497, -900],
+    ['k4', 'k4_3', 'k4.tal-anker', 497, -900],
+    ['k4', 'k4_4', 'k4.baumagazin-anker', 470, -902],
+    ['k4', 'k4_5', 'k4.hof-anker', 1216, -1114],
+    ['k4', 'k4_6', 'k4.hof-anker', 1216, -1114],
+    ['k4', 'k4_7', 'k4.hof-anker', 1216, -1114],
+    ['k4', 'k4_8', 'k4.brunnen-anker', 1386, -1477],
+  ])('shows the way back when continuing %s/%s in the present', async (chapter, beat, id, x, z) => {
+    const { story, step } = await setup(chapter, beat, 'today');
+    step();
+    expect(story.state().objective).toMatchObject({ id, x, z });
   });
 });

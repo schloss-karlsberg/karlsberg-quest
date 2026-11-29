@@ -10,6 +10,7 @@ import { createInitialState, GameStateStore } from '../src/core/state';
 import type { QuestFile } from '../src/rpg/types';
 import { questsInPlay } from '../src/systems/quests/data';
 import { createQuestSlice, QuestBook, seededRng } from '../src/systems/quests/logic';
+import { objectiveTarget, targetVisible } from '../src/systems/quests/wayfinding';
 import { holdSeconds } from '../src/systems/story/dialogue/presenter';
 import { createStorySlice, runTeleport, runsOnResume, StoryEngine } from '../src/systems/story/engine';
 import { HOME } from '../src/systems/story/hub/home';
@@ -390,4 +391,15 @@ describe('Chapter 4 progress across beat autosaves', () => {
     expect(resumed.state.inventory.clues).toEqual(expect.arrayContaining([photo, finalClue]));
     expect(resumed.slice.beat).toBe('k4_15');
   });
+});
+
+it('marks the Zwinger in the present even without an active drive pack', () => {
+  const quest = defs.get(standpunkt)!;
+  const objective = quest.objectives.find(({ id }) => id === 'treiben')!;
+  const target = objectiveTarget(quest, objective, {
+    era: 'today', player: HOME.spawn, clue: () => null, npc: () => null, pickups: () => [],
+  });
+  expect(target).toMatchObject({ ...kennel, era: 'today' });
+  expect(targetVisible(target, 'today', quest.era)).toBe(true);
+  expect(targetVisible(target, '1796', quest.era)).toBe(false);
 });
