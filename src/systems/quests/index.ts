@@ -122,7 +122,6 @@ class QuestRuntime {
   readonly items: Map<string, ItemDef>;
   private readonly tracker = new Tracker();
   private readonly feed = new Feed();
-  private readonly layer: HTMLElement;
   private readonly reward: RewardNotice;
   private readonly restoredPayouts: QuestPayout[] = [];
   private restoring = false;
@@ -137,7 +136,8 @@ class QuestRuntime {
   private leadDoor: { x: number; z: number } | null = null;
   private readonly stall = new StallWatch(STALL_SECONDS);
   private hintKey = '';
-  private hint: { quest: string; obj: string; text: string; touch: boolean } | null = null;
+  private hint: { quest: string; obj: string; text: string; touch: boolean; shift: string } | null = null;
+  private shiftLabel = 'Q';
   private leadDist = '';
   /** What the tracker's lead line was last rendered from (quest / objective / label). */
   private leadKey = '';
@@ -195,12 +195,6 @@ class QuestRuntime {
     // ---- DOM ------------------------------------------------------------------------------
     ctx.ui.hud.stack(this.tracker.el, 35);
     ctx.ui.hud.dock('feed', this.feed.el, 20);
-    this.layer = ctx.ui.layer('quests');
-    this.layer.classList.remove('kq-hidden');
-    this.layer.classList.add('kqq-layer');
-    // above the HUD, below modals (pause menu, clue cards: playtest z-order)
-    this.layer.style.zIndex = '17';
-    this.layer.style.pointerEvents = 'none';
     this.reward = new RewardNotice(ctx.ui.hud.noticeDock, ctx.ui.cards);
     this.beacons = new Beacons((x, z) => ctx.world.heightAt(x, z));
     ctx.scene.add(this.beacons.group);
@@ -397,11 +391,11 @@ class QuestRuntime {
     // The banner waits until the payout notice is gone.
     const first = q.objectives.find((o) => !o.optional && !o.hidden && !(o.after ?? []).length);
     const xp = this.book.slice.replay?.quests[id] ? 0 : q.rewards?.xp ?? 0;
-    const sub = [first?.text_de, xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ');
     this.bannerQ.push(() => {
       // A saved calm can finish the quest on acceptance: no "Nebenaufgabe" banner after its payout.
       const st = this.book.state(q.id);
-      if (st === 'active' || st === 'ready') showBanner(this.layer, q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
+      const sub = [first && objectiveInputText(first.text_de, this.shiftLabel), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ');
+      if (st === 'active' || st === 'ready') showBanner(this.ctx.ui.hud.questBannerDock, q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
     });
     // voice givers speak their request (the dialogue presenter queues it)
     // (they lose their point once the first step is done: "Geh zum Damm" while you stand on it)
@@ -550,6 +544,11 @@ class QuestRuntime {
 
   frame(dt: number): void {
     const ctx = this.ctx;
+    const shift = actionLabel(ctx.input, 'shift', 0, 'KeyQ');
+    if (shift !== this.shiftLabel) {
+      this.shiftLabel = shift;
+      this.dirty = true;
+    }
     // The payout uses the UI clock. The director holds it during a conversation.
     this.reward.tick(Math.min(dt, 0.1), ctx.player.position);
     // The "Neue Aufgabe" stamp waits for the payout and the chapter title.
@@ -617,7 +616,8 @@ class QuestRuntime {
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            return { id: o.id, text: lead && this.lead?.story?.id === 'k1.rock.caught' ? this.lead.label : o.text_de, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
+            const text = lead && this.lead?.story?.id === 'k1.rock.caught' ? this.lead.label : o.text_de;
+            return { id: o.id, text: objectiveInputText(text, this.shiftLabel), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)
@@ -881,11 +881,11 @@ class QuestRuntime {
     }
     const due = this.stall.tick(held ? 0 : dt, key, d);
     const touch = ctx.input.touchMode;
-    if (!lead || (!due && (!this.hint || this.hint.touch === touch))) return;
+    if (!lead || (!due && (!this.hint || (this.hint.touch === touch && this.hint.shift === this.shiftLabel)))) return;
     const text = q && o
       ? hintFor(o, this.hintContext(q, o, lead.target))
-      : storyHint(objectiveInputText(lead.label, actionLabel(ctx.input, 'shift', 0, 'KeyQ')), lead.target, p);
-    this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text, touch };
+      : storyHint(objectiveInputText(lead.label, this.shiftLabel), lead.target, p);
+    this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text, touch, shift: this.shiftLabel };
     this.dirty = true;
     if (!due) return;
     ctx.ui.toast(`${t('quest.hint')} ${text}`, 7000, () =>
@@ -903,7 +903,9 @@ class QuestRuntime {
     return {
       target,
       otherEra,
+      currentEra: ctx.era.current,
       touch: ctx.input.touchMode,
+      shiftLabel: this.shiftLabel,
       player: { x: p.x, z: p.z },
       scan: clue?.requires?.scanMode,
       npcName: o.npc ? (ctx.content.speakers.get(o.npc)?.name_de ?? t('common.unknownPerson')) : undefined,

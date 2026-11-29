@@ -74,6 +74,7 @@ async function game(beat: string, withStory = false) {
       modals: { count: 0 },
       cards: { hold() {}, soft() {} },
       hud: {
+        questBannerDock: new Element(),
         stack() {}, dock() {}, prompt() {}, busy() {}, setMarker() {}, acting: () => false,
       },
       toast() {},

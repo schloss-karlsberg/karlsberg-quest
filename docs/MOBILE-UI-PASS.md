@@ -619,9 +619,11 @@ done
 At 844 × 390, 667 × 375 and 640 × 360 the photo result sits to the left of the
 shutter and above the zoom bar. The camera controls and result respect the device
 insets. The full touch arc and the dialogue advance button have 44 CSS px tap
-targets or larger, and the action pill can show three short lines. The dialogue
-footer wraps the current goal. With the court meter visible at 1280 × 720, raised
-radio sits below the meter.
+targets or larger, and the action pill can show three short lines. While dialogue
+is up, the compass fits between the paper and the top-row buttons. The dialogue
+ends above the vitals, and the footer keeps the full current goal visible while
+long speech scrolls. Quest banners and sound captions stack with a gap. With the
+court meter visible at 1280 × 720, raised radio sits below the meter.
 
 The standalone Chromium fixture exercised dialogue and photo states with and
 without 47 px side insets and a 21 px bottom inset. It measured 18 visible

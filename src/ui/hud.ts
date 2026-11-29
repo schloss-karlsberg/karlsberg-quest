@@ -62,6 +62,7 @@ export class Hud {
   private readonly statusEl: HTMLElement;
   private readonly stanceEl: HTMLElement;
   readonly noticeDock: HTMLElement;
+  readonly questBannerDock: HTMLElement;
   private toastEl: HTMLElement | null = null;
   private readonly clickEl: HTMLElement;
   /** "⏸ Bullet-Time" chip while the simulation only advances by `kq.step` / `kq.pilot` (?manual). */
@@ -200,6 +201,7 @@ export class Hud {
     this.compass = h('div.kq-compass', [h('div.kq-compass-clip', this.strip), h('div.kq-compass-needle')]);
     this.promptEl = h('div.kq-prompt');
     this.subsEl = h('div.kq-subtitles', { 'aria-live': 'polite' });
+    this.questBannerDock = h('div.kqq-layer', { 'data-layer': 'quests' });
     this.threatEl = h('div.kq-threat', { title: t('hud.threat') }, svg(EYE_SVG));
     this.threatEdge = h('div.kq-threat-edge');
     this.oilFill = h('div.kq-oil-fill');
@@ -257,6 +259,7 @@ export class Hud {
       const ro = new ResizeObserver(fit);
       ro.observe(this.docks.vitals);
       ro.observe(this.tl);
+      ro.observe(this.oilEl);
       new MutationObserver(fit).observe(this.tl, { childList: true, subtree: true });
       window.addEventListener('resize', fit);
     }
@@ -270,7 +273,7 @@ export class Hud {
       this.threatEl,
       this.tl,
       h('div.kq-crosshair'),
-      this.subsEl,
+      h('div.kq-caption-stack', [this.questBannerDock, this.subsEl]),
       this.promptEl,
       this.oilEl,
       this.stanceEl,

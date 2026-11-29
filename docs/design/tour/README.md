@@ -104,8 +104,8 @@ fail state) stands.
   tour moves on (180 s without one, 260 s at the latest).
 - **The photo counts what is in it.** When the shutter can measure the drawn subject within its
   time budget, less than 35 % visible is „Verdeckt“. On a slow GPU or during rapid shooting, the
-  game uses terrain, wall and tree sight rays from the same lens. „Perfekt!“ needs both animals at least
-  70 % in the open, closer than 16 m and big in the frame, which from the sneak path means the 2×
+  game uses terrain, wall and tree sight rays from the same lens and awards up to two stars.
+  „Perfekt!“ needs both animals measured at least 70 % in the open, closer than 16 m and big in the frame, which from the sneak path means the 2×
   zoom. The card says in one sentence what to change. Between about 10 and 17 m the wide lens
   still gives two stars, which is all the tour asks for.
 - **Chestnuts.** One that lands within about 13 m of the pair makes them look toward it for 8 s

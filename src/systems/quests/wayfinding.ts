@@ -136,9 +136,11 @@ export interface HintContext {
   target: WayPoint | null;
   /** The target lies in another era than the one the player is in. */
   otherEra?: string | null;
+  currentEra?: string;
   player: { x: number; z: number };
   /** Use the names of the on-screen controls. */
   touch?: boolean;
+  shiftLabel?: string;
   /** Scan mode the clue needs (examine). */
   scan?: number;
   /** Name of the npc (talk). */
@@ -171,14 +173,20 @@ export function storyHint(label: string, t: WayPoint | null, player: { x: number
  */
 export function hintFor(o: QuestObjective & { hint_de?: string }, h: HintContext): string {
   const interact = h.touch ? '„Aktion“ antippen' : 'E drücken';
-  const shift = h.touch ? '„Epoche“' : 'Q';
+  const shift = h.touch ? '„Epoche“' : (h.shiftLabel ?? 'Q');
+  const tapShift = `${shift} ${h.touch ? 'antippen' : 'drücken'}`;
+  const returnHome = `${shift} halten, um zur Quelle im Heute zurückzukehren.`;
   if (o.hint_de) return h.touch
     ? o.hint_de.replace(/\bdort E([.?!])/g, `dort ${interact}$1`).replace(/\(E\)/g, '(„Aktion“)')
     : o.hint_de;
   const where = whereText(h.target, h.player);
   const go = where ? ` (${where})` : '';
-  if (h.otherEra && h.target?.anyEra) return `Zur Markierung gehen${go}, dort ${shift} halten, um ${ERA_NAME[h.otherEra] ?? h.otherEra} zu wechseln.`;
-  if (h.otherEra) return `Das liegt in einer anderen Zeit: ${shift} halten, um ${ERA_NAME[h.otherEra] ?? h.otherEra} zu wechseln.`;
+  if (h.otherEra === 'today') return `Das Ziel liegt im Heute. ${returnHome}`;
+  if (h.otherEra) {
+    const next = `dort ${tapShift}, um ${ERA_NAME[h.otherEra] ?? h.otherEra} zu wechseln.`;
+    const anchor = h.target?.anyEra ? `Zur Markierung gehen${go}, ${next}` : `Zum Ankerpunkt gehen, ${next}`;
+    return h.currentEra && h.currentEra !== 'today' ? `Zuerst ${returnHome} ${anchor}` : anchor;
+  }
   switch (o.type) {
     case 'kill': {
       if (h.touch) return h.needsBann
@@ -194,12 +202,12 @@ export function hintFor(o: QuestObjective & { hint_de?: string }, h: HintContext
     case 'examine':
     case 'echo':
       if (h.touch) return h.scan
-        ? `Unter „Erkunden“ auf „Relief“ tippen, bis „${SCAN_NAME[h.scan] ?? 'Relief'}“ aktiv ist. Zur Markierung gehen${go} und ${interact}.`
+        ? `Unter „Erkunden“ → „Relief“ den Modus „${h.scan === 1 ? 'Schummerung' : SCAN_NAME[h.scan] ?? 'Relief'}“ wählen. Zur Markierung gehen${go} und ${interact}.`
         : `Zur Markierung gehen${go} und ${interact}.`;
       if (h.scan) return `Taste ${h.scan} (${SCAN_NAME[h.scan] ?? 'Relief'}) drücken und zur Markierung gehen${go}. Steht dort „E“, untersuchen.`;
       return `Zur Markierung gehen${go}; steht dort „E“, untersuchen (oder zuhören).`;
     case 'event':
-      if (o.event === 'era:change') return `${shift} für den Zeitsprung gedrückt halten.`;
+      if (o.event === 'era:change') return o.match?.to === 'today' || (h.currentEra && h.currentEra !== 'today') ? returnHome : `Am Ankerpunkt ${tapShift}.`;
       return where ? `Zur Markierung gehen${go}.` : 'Folge der Aufgabenanzeige.';
     case 'calm':
       if (o.animal === 'jaguar' || o.animal === 'k3.jaguar') return `Laterne anlassen, den Jaguar anvisieren und das Bannlicht dreimal auslösen${go}. Nicht zuschlagen.`;

@@ -254,6 +254,19 @@ describe('photo visibility: shutter passes', () => {
     }
   });
 
+  it('can complete the deer photo with rays without claiming pixel-perfect visibility', () => {
+    const ids = ['reh.ricke', 'reh.kitz'];
+    const targets: PhotoTargetDef[] = ids.map((id, i) => ({
+      id, kind: 'animal', era: 'today', label_de: id, at: () => ({ x: i - 0.5, y: 1, z: -10 }),
+      r: 0.6, minFrac: 0.02, maxDist: 32, needAll: ids.filter((other) => other !== id),
+    }));
+    const view = { x: 0, y: 1, z: 0, yaw: 0, pitch: 0, fovV: 30, aspect: 16 / 9, angularSpeed: 0 };
+    const heightAt = () => -5;
+    const unmeasured = judgeShot(targets, 'today', view, { heightAt, seen: () => undefined });
+    expect(unmeasured).toMatchObject({ good: ids, stars: 2, verdict: 'gut' });
+    expect(judgeShot(targets, 'today', view, { heightAt, seen: () => ({ share: 1 }) }).stars).toBe(3);
+  });
+
   it('stops after a slow readback, restores the scene and uses rays on later shutters', () => {
     const { scene, camera, coat, doe } = stage();
     let now = 0;

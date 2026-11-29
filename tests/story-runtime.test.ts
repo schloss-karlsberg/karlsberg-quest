@@ -123,7 +123,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
     ui: {
       layer: (id: string) => id === 'story' ? storyLayer : new Element(),
-      hud: { el: new Element(), stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop },
+      hud: { el: new Element(), questBannerDock: new Element(), stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop },
       toast: noop,
       modals: { count: 0, confirm, closeAll: noop },
       cards: { soft: noop, hold: noop, modal: noop },

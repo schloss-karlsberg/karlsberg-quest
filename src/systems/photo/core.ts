@@ -122,7 +122,8 @@ export interface PhotoWorld {
   trunks?(x: number, z: number, r: number, fn: (tx: number, tz: number, tr: number, top: number) => void): void;
   /**
    * What a pixel test saw of that target in this very view (visibility.ts): `share` 0..1 of its
-   * silhouette that nothing hides. Undefined = not measured; the sight rays decide.
+   * silhouette that nothing hides. Undefined = not measured; sight rays can still earn two stars
+   * for animals. Callers without a pixel judge use rays for the whole rating.
    */
   seen?(id: string): { share: number } | undefined;
 }
@@ -320,7 +321,8 @@ export function judgeTarget(t: PhotoTargetDef, v: PhotoView, w: PhotoWorld, fall
         else if (frac < BIG_STAR * t.minFrac) out.short = 'size';
         else if (!close) out.short = 'far';
       }
-      out.stars = close && !out.short ? 3 : 2;
+      const canVerifyPerfect = t.kind !== 'animal' || !w.seen || seen !== undefined;
+      out.stars = close && !out.short && canVerifyPerfect ? 3 : 2;
       out.verdict = out.stars === 3 ? 'perfekt' : 'gut';
     }
   }

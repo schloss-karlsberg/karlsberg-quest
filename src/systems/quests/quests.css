@@ -296,6 +296,9 @@ html[data-kq-reduced-motion] .kqq-to.kqq-folding {
 
 /* ---------- quest acceptance banner ---------- */
 .kqq-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 17;
   pointer-events: none;
 }
 .kqq-banner {

@@ -2263,6 +2263,7 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   weakest member. Gameplay attempts the measurement at most once per 1.5 s of real time, with no
   per-frame work. After 64 ms of cumulative render/readback time it stops further passes and uses
   rays for subsequent shutters in the session. A completed measurement still scores that shot.
+  For animals the fallback can earn two stars. Three stars require measured visibility.
   `shotTip` explains a weak shot in German. Diagnostic hooks can force the measurement for fixtures.
 - **Judging** (`core.ts`, pure, `tests/photo.test.ts`): geometric for targets without a drawn body.
   Per target of the era: project the bounding sphere; good = centre in the middle third (`centre: 'any'` allowed),

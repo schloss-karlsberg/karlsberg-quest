@@ -399,6 +399,9 @@ body.kq-in-combat .kq-prompt.show {
   padding: 0 6px;
   margin-right: 6px;
 }
+.kq-caption-stack {
+  display: contents;
+}
 .kq-subtitles {
   position: absolute;
   bottom: 96px;

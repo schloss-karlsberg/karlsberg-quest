@@ -86,7 +86,9 @@ export class CameraTakeover implements CinematicCamera {
   constructor(private readonly deps: TakeoverDeps) {
     this.now = deps.now ?? (() => performance.now());
     deps.events.on('shift:done', () => this.releaseAny('shift'));
-    deps.events.on('era:change', () => this.releaseAny('era'));
+    deps.events.on('era:change', ({ restoring }) => {
+      if (!restoring) this.releaseAny('era');
+    });
     deps.events.on('player:died', () => this.releaseAny('death'));
     deps.events.on('save:loaded', () => {
       this.releaseAny('load');

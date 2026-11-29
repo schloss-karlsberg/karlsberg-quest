@@ -46,7 +46,7 @@ it('tells a stalled jaguar quest player to aim the Bannlicht, not to dodge', () 
   const context = { target: null, player: { x: 1276, z: -1418 } };
   expect(hintFor(objective, context)).toMatch(/Bannlicht.*dreimal/);
   expect(hintFor(objective, context)).not.toContain('Ausweichen');
-  expect(hintFor(objective, { ...context, otherEra: '1793-07' })).toMatch(/Q halten/);
+  expect(hintFor(objective, { ...context, currentEra: 'today', otherEra: '1793-07' })).toMatch(/Q drücken/);
 });
 
 describe('contentB: the shape of the chapters', () => {

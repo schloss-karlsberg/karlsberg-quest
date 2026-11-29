@@ -224,11 +224,6 @@ body .kqs-dlg.kqs-dlg-raised {
 .kqs-dlg.kqs-dlg-raised .kqs-dlg-body::before {
   display: none;
 }
-@media (max-height: 500px) {
-  html[data-kq-touch] body .kqs-dlg.kqs-dlg-raised .kqs-dlg-body {
-    max-height: 24vh;
-  }
-}
 .kqs-dlg.kqs-echo .kqs-dlg-body {
   background:
     radial-gradient(ellipse at 50% 50%, rgba(255, 250, 235, 0.15), transparent 70%),

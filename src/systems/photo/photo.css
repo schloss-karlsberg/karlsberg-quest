@@ -486,7 +486,7 @@ html[data-kq-photo] .kq-root > .kq-hud {
   visibility: hidden;
   z-index: 13;
 }
-html[data-kq-photo] .kq-hud > :not(.kq-subtitles),
+html[data-kq-photo] .kq-hud > :not(.kq-caption-stack),
 html[data-kq-photo] .kq-subtitles > :not(.kq-finder-caption) {
   display: none;
 }

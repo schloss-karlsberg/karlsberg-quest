@@ -553,19 +553,30 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
   await page.setContent(`
     <div class="kq-root">
       <div class="kq-hud">
+        <div class="kq-compass"><div class="kq-compass-clip"><div class="kq-compass-strip">W</div></div></div>
+        <div class="kq-dock kq-dock-vitals"><div style="height:228px">Lebenskraft</div></div>
+        <div class="kq-oil kq-hidden"></div>
         <div class="kq-dock kq-dock-boss">
           <div class="kq-court-meter"><span class="kq-court-eye"><svg></svg></span>
             <span class="kq-court-bar"></span><span>Aufmerksamkeit</span>
           </div>
         </div>
-        <div class="kq-subtitles"><div class="kq-finder-caption"><span class="line">[Die Rehe springen ab]</span></div></div>
+        <div class="kq-caption-stack">
+          <div class="kqq-layer"></div>
+          <div class="kq-subtitles">
+            <div><span class="line">Vögel zwitschern.</span></div>
+            <div class="kq-finder-caption"><span class="line">[Die Rehe springen ab]</span></div>
+          </div>
+        </div>
       </div>
       <div class="kqs-dlg kqs-dlg-raised kqs-show">
         <div class="kqs-portrait"></div>
-        <div class="kqs-dlg-body"><div class="kqs-who">Laub</div><div class="kqs-dlg-text">
+        <div class="kqs-dlg-body"><div class="kqs-dlg-head"><span class="kqs-who">Quirin Laub</span><span class="kqs-tag">Fiktion</span></div><div class="kqs-dlg-text">
           Die Bleiche. Die Wäscherin schaut zum Weg. Hinter der zweiten Leine sieht sie Sie nicht.
+          Der Herzog lässt keine Fremden auf den Berg. Wir brauchen zwei Dinge.
         </div><div class="kqs-dlg-foot">
           <span class="kqs-dlg-goal">◆ Liese hat dich gesehen. Verlass die Bleiche.</span>
+          <span class="kqs-src"></span>
           <button class="kqs-skip">Tippen: weiter</button>
         </div></div>
       </div>
@@ -591,11 +602,12 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
     new URL('../src/ui/touch.css', import.meta.url),
     new URL('../src/systems/story/story.css', import.meta.url),
     new URL('../src/systems/court/court.css', import.meta.url),
+    new URL('../src/systems/quests/quests.css', import.meta.url),
     new URL('../src/systems/photo/photo.css', import.meta.url),
   ]) {
     await page.addStyleTag({ content: readFileSync(file, 'utf8') });
   }
-  const box = async (s: string) => (await page.locator(s).boundingBox())!;
+  const box = async (s: string) => (await page.locator(s).first().boundingBox())!;
   await page.setViewportSize({ width: 1280, height: 720 });
   expect((await box('.kqs-dlg')).y).toBeGreaterThan((await box('.kq-court-meter')).y + (await box('.kq-court-meter')).height);
 
@@ -603,47 +615,78 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
     const root = document.documentElement;
     root.setAttribute('data-kq-touch', '');
     root.setAttribute('data-kq-reduced-motion', '');
-    root.style.setProperty('--kq-safe-l', '47px');
-    root.style.setProperty('--kq-safe-r', '47px');
-    root.style.setProperty('--kq-safe-b', '21px');
     document.querySelector('.kq-touch')!.classList.remove('kq-hidden');
   });
   for (const [width, height] of [[844, 390], [667, 375], [640, 360]] as const) {
     await page.setViewportSize({ width, height });
-    for (const photo of [false, true]) {
-      await page.evaluate((up) => {
-        document.documentElement.toggleAttribute('data-kq-photo', up);
-        for (const el of document.querySelectorAll('.kq-photo, .kq-photo-zoom, .kq-photo-card')) {
-          el.classList.toggle('kq-hidden', !up);
+    for (const inset of [false, true]) {
+      await page.evaluate((notch) => {
+        const root = document.documentElement;
+        root.style.setProperty('--kq-safe-l', notch ? '47px' : '0px');
+        root.style.setProperty('--kq-safe-r', notch ? '47px' : '0px');
+        root.style.setProperty('--kq-safe-t', notch ? '10px' : '0px');
+        root.style.setProperty('--kq-safe-b', notch ? '21px' : '0px');
+        root.style.setProperty('--kq-minimap-slot', '1');
+      }, inset);
+      for (const photo of [false, true]) {
+        await page.evaluate((up) => {
+          document.documentElement.toggleAttribute('data-kq-photo', up);
+          for (const el of document.querySelectorAll('.kq-photo, .kq-photo-zoom, .kq-photo-card')) {
+            el.classList.toggle('kq-hidden', !up);
+          }
+          if (!up) {
+            const vitals = document.querySelector('.kq-dock-vitals')!;
+            document.documentElement.style.setProperty('--kq-bl-top', `${Math.round(vitals.getBoundingClientRect().top)}px`);
+          }
+        }, photo);
+        const buttons = await page.locator('button:visible').evaluateAll((elements) =>
+          elements.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+        );
+        expect(buttons).toHaveLength(photo ? 5 : 18);
+        for (const [i, b] of buttons.entries()) {
+          expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+          expect(b.left).toBeGreaterThanOrEqual(inset ? 47 : 0);
+          expect(b.right).toBeLessThanOrEqual(width - (inset ? 47 : 0));
+          expect(b.top).toBeGreaterThanOrEqual(inset ? 10 : 0);
+          expect(b.bottom).toBeLessThanOrEqual(height - (inset ? 21 : 0));
+          expect(buttons.slice(i + 1).every((c) =>
+            b.right <= c.left || b.left >= c.right || b.bottom <= c.top || b.top >= c.bottom,
+          )).toBe(true);
         }
-      }, photo);
-      const buttons = await page.locator('button:visible').evaluateAll((elements) =>
-        elements.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
-      );
-      expect(buttons).toHaveLength(photo ? 5 : 18);
-      for (const [i, b] of buttons.entries()) {
-        expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
-        expect(b.left).toBeGreaterThanOrEqual(47);
-        expect(b.right).toBeLessThanOrEqual(width - 47);
-        expect(b.top).toBeGreaterThanOrEqual(0);
-        expect(b.bottom).toBeLessThanOrEqual(height - 21);
-        expect(buttons.slice(i + 1).every((c) =>
-          b.right <= c.left || b.left >= c.right || b.bottom <= c.top || b.top >= c.bottom,
-        )).toBe(true);
-      }
-      if (photo) {
-        const card = await box('.kq-photo-card');
-        const shutter = await box('.attack');
-        const zoom = await box('.kq-photo-zoom');
-        expect(card.x + card.width).toBeLessThan(shutter.x);
-        expect(card.y + card.height).toBeLessThan(zoom.y);
-        await expect(page.locator('.kq-finder-caption')).toBeVisible();
-        await expect(page.locator('.kq-photo-card')).toHaveCSS('animation-name', 'none');
-      } else {
-        const label = page.locator('.kq-t-label');
-        expect(await label.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
-        await expect(page.locator('.kq-court-meter')).toHaveCSS('animation-name', 'none');
-        await expect(page.locator('.kq-court-meter')).toHaveCSS('transition-duration', '0s');
+        if (photo) {
+          const card = await box('.kq-photo-card');
+          const shutter = await box('.attack');
+          const zoom = await box('.kq-photo-zoom');
+          expect(card.x + card.width).toBeLessThan(shutter.x);
+          expect(card.y + card.height).toBeLessThan(zoom.y);
+          await expect(page.locator('.kq-finder-caption')).toBeVisible();
+          await expect(page.locator('.kq-photo-card')).toHaveCSS('animation-name', 'none');
+        } else {
+          const label = page.locator('.kq-t-label');
+          expect(await label.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+          await expect(page.locator('.kq-court-meter')).toHaveCSS('animation-name', 'none');
+          await expect(page.locator('.kq-court-meter')).toHaveCSS('transition-duration', '0s');
+          const dialogue = await box('.kqs-dlg-body');
+          expect(dialogue.y + dialogue.height).toBeLessThan((await box('.kq-dock-vitals')).y);
+          expect(dialogue.x + dialogue.width).toBeLessThan((await box('.kq-compass')).x);
+          const goal = page.getByText('◆ Liese hat dich gesehen. Verlass die Bleiche.', { exact: true });
+          expect(await goal.evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const text = range.getBoundingClientRect();
+            const paper = el.closest('.kqs-dlg-body')!.getBoundingClientRect();
+            const next = el.parentElement!.querySelector('.kqs-skip')!.getBoundingClientRect();
+            return text.top >= paper.top && text.bottom <= paper.bottom
+              && text.left >= paper.left && text.right <= next.left && next.bottom <= paper.bottom;
+          })).toBe(true);
+          expect((await box('.kqs-dlg-text')).height).toBeGreaterThan(0);
+          await page.locator('.kqq-layer').evaluate((el) => {
+            el.innerHTML = '<div class="kqq-banner"><div class="kqq-b-kick">Neue Aufgabe</div><div class="kqq-b-title">Kleider machen Leute</div><div class="kqq-b-rule"></div><div class="kqq-b-sub">Ein Rock, der nicht leuchtet: Kaspars Rock hinter der zweiten Leine · +60 EP</div></div>';
+          });
+          const banner = await box('.kqq-banner');
+          expect(banner.y + banner.height).toBeLessThan((await box('.kq-subtitles .line')).y);
+          await page.locator('.kqq-layer').evaluate((el) => el.replaceChildren());
+        }
       }
     }
   }
