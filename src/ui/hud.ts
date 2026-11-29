@@ -20,6 +20,7 @@ type SubtitleLine = {
   shownAt: number;
   timer: ReturnType<typeof setTimeout> | undefined;
   sound: boolean;
+  ambient: boolean;
 };
 
 const MOUSE_SVG = `<svg viewBox="0 0 24 32" class="kq-ctp-mouse" aria-hidden="true"><rect x="3" y="2" width="18" height="28" rx="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v10M3 12h18" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M4 11V11a8 8 0 0 1 8-8v9z" fill="currentColor" opacity="0.85"/></svg>`;
@@ -94,10 +95,28 @@ export class Hud {
   private readonly action = new Map<string, number>();
   private calmClock = 0;
 
+  private ambientHeld = false;
+  private bannerVisible = false;
+
+  /** Keep background captions clear while a quest banner uses their space. */
+  questBannerVisible(visible: boolean): void {
+    this.bannerVisible = visible;
+    this.syncAmbientHold();
+  }
+
+  private syncAmbientHold(): void {
+    const held = this.bannerVisible || this.acting('combat') || this.acting('reveal');
+    if (held === this.ambientHeld) return;
+    this.ambientHeld = held;
+    if (held) for (const line of [...this.subsShown]) if (line.ambient) this.dropSubtitle(line, false);
+    this.flushSubtitles();
+  }
+
   /** Mark (or clear) an action reason; cleared ones keep the screen busy for `linger` seconds. */
   busy(reason: string, on: boolean, linger = 3): void {
     if (on) this.action.set(reason, Infinity);
     else if (this.action.get(reason) === Infinity) this.action.set(reason, this.calmClock + linger);
+    this.syncAmbientHold();
   }
 
   /** Advance the linger clock (seconds). */
@@ -105,6 +124,7 @@ export class Hud {
     this.calmClock += dt;
     for (const [k, v] of this.action) if (v !== Infinity && v <= this.calmClock) this.action.delete(k);
     this.applyMode();
+    this.syncAmbientHold();
   }
 
   /** Re-fit the zones (set once the observers exist). */
@@ -418,6 +438,11 @@ export class Hud {
     return !top || top.low;
   }
 
+  /** Background audio cues share the subtitle queue and yield to combat and quest banners. */
+  ambientCaption(text: string, ms: number, fiction = false): () => void {
+    return this.subtitle(null, text, ms, fiction, false, true);
+  }
+
   /**
    * Show a subtitle line; returns a function that removes it early. The box holds SUB_MAX lines.
    * When it is full, the oldest line gives way only once it has been up for SUB_MIN_MS; until then
@@ -427,7 +452,7 @@ export class Hud {
    * that arrives while it is still up keeps the one line and extends its time instead (TASK-093:
    * „[Glas klirrt leise, vorn]“ stood twice in the box).
    */
-  subtitle(speaker: string | null, text: string, ms = 4000, fiction = false, inViewfinder = false): () => void {
+  subtitle(speaker: string | null, text: string, ms = 4000, fiction = false, inViewfinder = false, ambient = false): () => void {
     const key = `${speaker ?? ''}\u0000${text}\u0000${fiction ? 1 : 0}`;
     const queued = this.subsQueued.find((l) => l.key === key);
     if (queued) {
@@ -451,7 +476,13 @@ export class Hud {
       shownAt: 0,
       timer: undefined,
       sound: speaker === null,
+      ambient,
     };
+    if (ambient && this.ambientHeld) {
+      // Keep the most recent background cues while the fight or banner owns the HUD.
+      const queued = this.subsQueued.filter((l) => l.ambient);
+      if (queued.length >= SOUND_MAX) this.dropSubtitle(queued[0]!);
+    }
     this.subsQueued.push(line);
     this.flushSubtitles();
     return () => this.dropSubtitle(line);
@@ -463,7 +494,9 @@ export class Hud {
     this.subsWake = undefined;
     while (this.subsQueued.length) {
       const now = performance.now();
-      const next = this.subsQueued[0]!;
+      const index = this.ambientHeld ? this.subsQueued.findIndex((line) => !line.ambient) : 0;
+      if (index < 0) return;
+      const next = this.subsQueued[index]!;
       // At the sound limit, rotate the oldest sound caption even when the whole box is full.
       const outgoing = next.sound && this.captionLines >= SOUND_MAX
         ? this.subsShown.find((line) => line.sound)
@@ -476,7 +509,8 @@ export class Hud {
         }
         this.dropSubtitle(outgoing, false);
       }
-      const line = this.subsQueued.shift()!;
+      this.subsQueued.splice(index, 1);
+      const line = next;
       line.shownAt = now;
       this.subsShown.push(line);
       this.subsEl.append(line.el);

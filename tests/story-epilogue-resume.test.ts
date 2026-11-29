@@ -81,6 +81,7 @@ async function boot(ending: EndingId, flags: Record<string, string | boolean> = 
   vi.stubGlobal('fetch', undefined);
   vi.stubGlobal('requestAnimationFrame', () => 1);
   await story.init(ctx);
+  story.attachDebug(window.kq!);
   return { ctx, events, state, save, modal, open, requestLock, hooks };
 }
 

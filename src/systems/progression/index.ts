@@ -21,6 +21,7 @@
  * State: `state.systems.progression` (ProgressionSlice, src/rpg/types.ts), placed pickups included.
  * Debug: `window.kq.progression` (ProgressionHooks).
  */
+import type { KqHooks } from '../../debug/hooks';
 import '../contracts';
 import './progression.css';
 import type { GameContext } from '../../core/context';
@@ -94,7 +95,6 @@ export const PICKUP_REACH = 2.7;
 /** Same storey: |Δy| (m). */
 const STOREY = 2.4;
 
-/** window.kq is installed after the systems' init: the hooks go in on the first frame. */
 let hooks: ProgressionHooks | null = null;
 let disposeFns: (() => void)[] = [];
 
@@ -517,8 +517,10 @@ export default defineSystem({
   update(dt) {
     sys?.update(dt);
   },
+  attachDebug(kq: KqHooks) {
+    if (hooks) kq.progression = hooks;
+  },
   frame(dt) {
-    if (hooks && typeof window !== 'undefined' && window.kq && window.kq.progression !== hooks) window.kq.progression = hooks;
     sys?.frame(dt);
   },
   dispose() {

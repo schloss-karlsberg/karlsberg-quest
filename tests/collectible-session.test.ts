@@ -35,6 +35,7 @@ function setup() {
     audio: {},
   } as unknown as GameContext;
   progression.init(ctx);
+  progression.attachDebug(window.kq!);
   const frame = () => { loop.time += 1; progression.frame(1); };
   frame();
   return { state, events, save, era, frame, hooks: window.kq!.progression! };

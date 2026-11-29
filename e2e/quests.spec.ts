@@ -431,7 +431,7 @@ test('quests: save and load keep the task and its count; reset withdraws the wor
 test('Chapter 2 shortcut arrives in 1789 with Marlene’s staff, the Bussole page and chestnuts', async ({ page }) => {
   await page.goto('./?notitle&nosave&fresh&manual&kapitel=2');
   await waitForHooks(page, ['story', 'progression']);
-  await expect.poll(() => page.evaluate(() => window.kq!.story!.state().chapter)).toBe('k1');
+  expect(await page.evaluate(() => window.kq!.story!.state().chapter)).toBe('k1');
   const arrival = await page.evaluate(() => {
     const k = window.kq!;
     k.step(2);

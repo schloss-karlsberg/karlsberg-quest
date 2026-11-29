@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import type { KqHooks } from '../src/debug/hooks';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { GameStateStore, createInitialState } from '../src/core/state';
@@ -34,7 +35,7 @@ it.each([true, false])('counts visible skill-card time only in fixed updates (ma
     audio: { bus: () => null }, t: () => 'Test', save: { autosave: vi.fn() },
   } as unknown as GameContext;
   skills.init(ctx);
-  skills.frame(0, ctx);
+  skills.attachDebug(kq as KqHooks);
   const card = kq.skills!;
   const step = (n: number) => {
     for (let i = 0; i < n; i++) skills.update(1 / 60, ctx);

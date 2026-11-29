@@ -96,7 +96,7 @@ class Ambience {
 
   private caption(cue: string, ms: number, fiction = false): (() => void) | null {
     const { settings, t, ui } = this.ctx;
-    return settings.state.subtitles !== false ? ui.hud.subtitle(null, t(`ambience.${cue}`), ms, fiction) : null;
+    return settings.state.subtitles !== false ? ui.hud.ambientCaption(t(`ambience.${cue}`), ms, fiction) : null;
   }
 
   private playBirds(level: number): void {

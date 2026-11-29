@@ -12,6 +12,7 @@
  * `quest` condition. The state machine is the pure ./logic.ts (tests/quests.test.ts).
  * State: `state.systems.quests` (QuestSlice, src/rpg/types.ts).
  */
+import type { KqHooks } from '../../debug/hooks';
 import '../contracts';
 import './strings';
 import './quests.css';
@@ -29,7 +30,7 @@ import { enemyDef } from '../../rpg/enemies';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
 import type { ObjectiveState } from '../story/engine';
-import { Feed, RewardNotice, showBanner, Tracker, type RewardView, type TrackerQuest } from './hud';
+import { Feed, RewardNotice, questBanner, Tracker, type RewardView, type TrackerQuest } from './hud';
 import { Waymark } from '../../ui/waymark';
 import { hideWhileQuiet } from '../../core/quiet';
 import { renderCodex, renderQuests, renderSets, type PageData } from './pages';
@@ -135,7 +136,8 @@ class QuestRuntime {
   private readonly reward: RewardNotice;
   private readonly restoredPayouts: QuestPayout[] = [];
   private restoring = false;
-  private bannerQ: (() => void)[] = [];
+  private readonly bannerQ: (() => { el: HTMLElement; left: number } | null)[] = [];
+  private banner: { el: HTMLElement; left: number } | null = null;
   private readonly beacons: Beacons;
   private readonly sentTopics = new Map<string, string>();
   private readonly sentMarks = new Map<string, GiverMark>();
@@ -268,6 +270,7 @@ class QuestRuntime {
       // commands that must land in the loaded slice, not in the one being replaced)
       ctx.state.subscribe((_s, reason) => {
         if (reason !== 'new' && reason !== 'replace' && reason !== 'load') return;
+        this.clearBanner();
         // „Weiter“ reloads the slot that boot already recovered (and autosaved): keep its payouts.
         if (reason !== 'load' || !this.ctx.pause.reasons.has('title')) {
           this.restoredPayouts.length = 0;
@@ -416,20 +419,23 @@ class QuestRuntime {
     const q = this.defs.get(id);
     if (!q) return;
     acceptSound(this.ctx.audio);
-    // The banner waits until the payout notice is gone.
+    // Resolve the banner when the shared slot is free and the quest still applies.
     const first = q.objectives.find((o) => !o.optional && !o.hidden && !(o.after ?? []).length);
     const xp = this.book.slice.replay?.quests[id] ? 0 : q.rewards?.xp ?? 0;
     this.bannerQ.push(() => {
       // A saved calm can finish the quest on acceptance: no "Nebenaufgabe" banner after its payout.
       const st = this.book.state(q.id);
       const sub = [first && objectiveInputText(first.text_de, this.shiftLabel), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ');
-      if (st === 'active' || st === 'ready') showBanner(this.ctx.ui.hud.questBannerDock, q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
+      if (st !== 'active' && st !== 'ready') return null;
+      const el = questBanner(q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
+      return { el, left: sub ? 4.2 : 3.4 };
     });
     // voice givers speak their request (the dialogue presenter queues it)
     // (they lose their point once the first step is done: "Geh zum Damm" while you stand on it)
     const firstDone = first ? { quest: { id: q.id, objective: first.id, gte: first.count ?? 1 } } : undefined;
     const until = q.id === 'q.k1.kleider' && firstDone ? { any: [firstDone, { flag: 'talked.k1.liese.rock' }] } : firstDone;
-    if ('voice' in q.giver) for (const l of q.offer) this.say(l, until);
+    // The gate briefing can wait if the papers are still attacking at the Bleiche.
+    if ('voice' in q.giver) for (const l of q.offer) this.say(l, until, id === 'q.k1.ankunft');
     this.dirty = true;
   }
 
@@ -591,11 +597,7 @@ class QuestRuntime {
     }
     // The payout uses the UI clock. The director holds it during a conversation.
     this.reward.tick(Math.min(dt, 0.1), ctx.player.position);
-    // The "Neue Aufgabe" stamp waits for the payout and the chapter title.
-    const caught = this.bleicheCaught();
-    const banner = ctx.ui.hud.questBannerDock?.querySelector<HTMLElement>('.kqq-banner');
-    if (banner) banner.style.visibility = caught ? 'hidden' : '';
-    if (!caught && !banner && this.bannerQ.length && !this.reward.open && !this.reward.pending && !document.querySelector('.kqs-card.kqs-show')) this.bannerQ.shift()?.();
+    this.tickBanner(Math.min(dt, 0.1));
     const p = ctx.player.position;
     this.routeTime += dt;
     const refreshMarkers = (this.markIn -= dt) <= 0;
@@ -625,6 +627,41 @@ class QuestRuntime {
     const ch = canvas?.clientHeight || window.innerHeight;
     ctx.ui.hud.waymark.frame(Math.min(dt, 0.1), ctx.camera, p.x, p.z, cw, ch);
     this.sideMark.frame(Math.min(dt, 0.1), ctx.camera, p.x, p.z, cw, ch);
+  }
+
+  private tickBanner(dt: number): void {
+    if (!this.banner && !this.bannerQ.length) return;
+    const { ui: { cards, hud }, pause } = this.ctx;
+    const held = cards.held || pause.paused || this.bleicheCaught();
+    if (this.banner) {
+      this.banner.el.hidden = held;
+      hud.questBannerVisible(!held);
+      if (held) return;
+      this.banner.left -= dt;
+      if (this.banner.left <= 0) this.closeBanner();
+      else if (this.banner.left <= 0.8) this.banner.el.classList.add('kqq-out');
+    } else if (!held && this.bannerQ.length && !this.reward.open && !this.reward.pending && cards.claim('quest-banner')) {
+      this.banner = this.bannerQ.shift()!();
+      if (!this.banner) {
+        cards.release('quest-banner');
+        return;
+      }
+      hud.questBannerDock.append(this.banner.el);
+      hud.questBannerVisible(true);
+    }
+  }
+
+  private closeBanner(): void {
+    if (!this.banner) return;
+    this.banner.el.remove();
+    this.banner = null;
+    this.ctx.ui.hud.questBannerVisible(false);
+    this.ctx.ui.cards.release('quest-banner');
+  }
+
+  private clearBanner(): void {
+    this.bannerQ.length = 0;
+    this.closeBanner();
   }
 
   // ---- HUD ----------------------------------------------------------------------------------
@@ -1084,6 +1121,7 @@ class QuestRuntime {
     for (const off of this.offs.splice(0)) off();
     for (const id of ['quests', 'codex', 'sets']) pausePageHandle(id)?.close();
     this.reward.clear();
+    this.clearBanner();
     this.beacons.dispose();
     this.sideMark.el.remove();
     this.tracker.el.remove();
@@ -1097,7 +1135,6 @@ function giverOf(q: QuestDef): string {
 }
 
 let rt: QuestRuntime | null = null;
-/** window.kq is installed after the systems' init: the hooks go in on the first frame. */
 let hooks: QuestsHooks | null = null;
 
 export default defineSystem({
@@ -1110,8 +1147,10 @@ export default defineSystem({
   update(dt) {
     rt?.update(dt);
   },
+  attachDebug(kq: KqHooks) {
+    if (hooks) kq.quests = hooks;
+  },
   frame(dt) {
-    if (hooks && typeof window !== 'undefined' && window.kq && window.kq.quests !== hooks) window.kq.quests = hooks;
     rt?.frame(dt);
   },
   dispose() {

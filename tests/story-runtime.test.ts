@@ -73,10 +73,9 @@ class Element {
 }
 
 async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false } = {}) {
-  let pollHooks = noop;
   vi.stubGlobal('Node', Element);
   vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, body: new Element() });
-  vi.stubGlobal('window', { addEventListener: noop, removeEventListener: noop, setInterval: (fn: () => void) => { pollHooks = fn; }, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
+  vi.stubGlobal('window', { addEventListener: noop, removeEventListener: noop, setInterval: noop, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
   vi.stubGlobal('requestAnimationFrame', noop);
   vi.stubGlobal('fetch', undefined);
   vi.stubGlobal('CSS', { escape: (text: string) => text });
@@ -124,12 +123,12 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
     ui: {
       layer: (id: string) => id === 'story' ? storyLayer : new Element(),
-      hud: { el: new Element(), questBannerDock, stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop, busy: noop },
+      hud: { el: new Element(), questBannerDock, questBannerVisible: noop, stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false, prompt, setMarker: noop, subtitle: noop, busy: noop },
       toast: noop,
       modals: { count: 0, confirm, closeAll: noop },
-      cards: { soft: noop, hold: noop, modal: noop },
+      cards: { soft: noop, hold: noop, modal: noop, claim: () => true, release: noop },
     },
-    input: { bindings: { crouch: ['KeyC'] }, wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' && shiftHeld },
+    input: { wasCancelled: () => false, bindings: { crouch: ['KeyC'] }, wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' && shiftHeld },
     settings: { state: { reducedMotion } },
     loop: { manual: true, time: 0 },
     pause: { paused: false, reasons: pauseReasons },
@@ -145,9 +144,14 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   if (withCourt) court.init(ctx);
   return {
     prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer, questBannerDock, pauseReasons,
+    initQuests() {
+      quests.init(ctx);
+      if (window.kq) quests.attachDebug(window.kq);
+    },
     dialogue() {
       window.kq = {} as KqHooks;
-      pollHooks();
+      story.attachDebug(window.kq);
+      quests.attachDebug(window.kq);
       return window.kq.story!;
     },
     start: () => events.emit('game:start', { resumed: false }),
@@ -520,7 +524,7 @@ describe('optional quest windows in the story runtime', () => {
     initial.systems.quests = { ...createQuestSlice(), quests: { [afternoon]: done, [book]: done, [boss]: done, [hall]: done } };
     initial.systems.progression = { ...createProgressionSlice(), taken: [`${afternoon}.korb.0`] };
     const game = await boot(initial);
-    quests.init(game.ctx);
+    game.initQuests();
     game.start();
     const page = new Element();
     pausePages().find(({ id }) => id === 'chapters')!.render(page as unknown as HTMLElement);
@@ -576,7 +580,7 @@ describe('optional quest windows in the story runtime', () => {
       'q.k4.standpunkt': { state: 'active', counts: { brunnen: 1, echo: 1 }, t: 0 },
     } };
     const game = await boot(initial, { withFx: true });
-    quests.init(game.ctx);
+    game.initQuests();
     game.start();
     const cues: string[] = [];
     game.events.on('dialogue:say', ({ id }) => { if (id === 'laub.k4.gestaendnis_2') cues.push('line'); });
@@ -616,7 +620,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.flags = { 'quelle.call': true, 'quelle.guide': true, 'story.laub': true, 'story.compass': true, 'combat.disabled': true };
     const game = await boot(initial, { withChronik: true });
     game.dialogue();
-    quests.init(game.ctx);
+    game.initQuests();
     Object.assign(game.player.position, { x: HOME.spawn.x, z: HOME.spawn.z });
     const eras: string[] = [];
     const teleports: number[][] = [];
@@ -697,7 +701,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       initial.systems.progression.inventory['item.kastanie'] = 3;
     }
     const game = await boot(initial, { withFx: true, reducedMotion, withChronik: true });
-    quests.init(game.ctx);
+    game.initQuests();
     Object.assign(game.player.position, { x: HOME.spawn.x, z: HOME.spawn.z });
     game.events.on('shift:request', ({ to }) => game.events.emit('shift:begin', { to, from: 'today' }));
     game.events.emit('game:start', { resumed: true });
@@ -820,7 +824,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     }
 
     const game = await boot(first.save.peek(duringCard ? 'auto' : 'manual')!, { withChronik: true, reducedMotion: duringCard });
-    quests.init(game.ctx);
+    game.initQuests();
     const after = game.dialogue();
     game.events.emit('game:start', { resumed: true });
     if (duringCard) {
@@ -848,7 +852,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       quests: { [id]: { state: 'active', counts: { zaun: 1, fetzen: 1 }, t: 0 } } };
     const game = await boot(initial);
     game.dialogue();
-    quests.init(game.ctx);
+    game.initQuests();
     game.events.emit('game:start', { resumed: true });
 
     game.player.teleport(1500, -525);
@@ -880,7 +884,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       quests: { [id]: { state: 'active', counts: { terrasse: 1, rund: 1, baeren: 1, lichter: 5, rondell: 1, seite: 1 }, t: 0 } } };
     const game = await boot(initial);
     game.dialogue();
-    quests.init(game.ctx);
+    game.initQuests();
     game.events.emit('game:start', { resumed: true });
 
     game.player.teleport(1811, 361);
@@ -910,7 +914,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
     const game = await boot(initial, { reducedMotion: true });
     const dialogue = game.dialogue();
-    quests.init(game.ctx);
+    game.initQuests();
     game.events.emit('game:start', { resumed: true });
     game.events.emit('dialogue:say', { speaker: 'laub', text: 'Eine Weile Zeit.', id: 'test.ambient', priority: 'low' });
     game.player.teleport(1003.6, -875.7);
@@ -925,7 +929,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     quests.frame(0.1);
     expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock');
     expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state).toBe('active');
-    quests.frame(0.1);
+    for (let i = 0; i < 60; i++) quests.frame(0.1);
     expect(game.questBannerDock.children.some((child) => child.byTestId('quest-banner')?.textContent.includes('Kleider machen Leute'))).toBe(true);
   });
 
@@ -935,7 +939,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0', unlocked: ['tour', 'k1'] };
     const game = await boot(initial, { withChronik: true });
     const dialogue = game.dialogue();
-    quests.init(game.ctx);
+    game.initQuests();
     game.events.emit('game:start', { resumed: true });
     for (let i = 0; i < 200 && beat(game) !== 'k1/k1_0b'; i++) game.tick(0.25);
     expect(beat(game)).toBe('k1/k1_0b');
@@ -996,7 +1000,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
     const game = await boot(initial, { withChronik: true });
-    quests.init(game.ctx);
+    game.initQuests();
     game.events.emit('game:start', { resumed: true });
 
     const lines = talkLines(game.ctx.content.dialogue.values(), 'hofgaertner', 'k1');
@@ -1026,7 +1030,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0', unlocked: ['tour', 'k1'] };
     const game = await boot(initial);
-    quests.init(game.ctx);
+    game.initQuests();
     game.player.teleport(...toWorld(0.3, 2.2));
     game.player.setStance(stance);
     const warning = vi.fn();
@@ -1054,7 +1058,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
     const game = await boot(initial, { withChronik: true, withCourt: true });
-    quests.init(game.ctx);
+    game.initQuests();
     game.player.teleport(LIESE.x - 5, LIESE.z - 5);
     game.events.emit('game:start', { resumed: true });
     game.dialogue();
@@ -1128,7 +1132,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       if (mode === 'caught save') initial.flags['k1.rock.frei'] = false;
     }
     const game = await boot(initial, { withChronik: true });
-    quests.init(game.ctx);
+    game.initQuests();
     const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
     game.player.teleport(1059.3, -833.1);
     if (mode !== 'fresh') game.player.teleport(...toWorld(0.3, 2.2));
@@ -1209,7 +1213,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
     const game = await boot(initial, { withChronik: true, withCourt: phoneUp, reducedMotion: true });
-    quests.init(game.ctx);
+    game.initQuests();
     Object.defineProperty(game.ctx.input, 'touchMode', { value: touchMode });
     game.player.teleport(1059.3, -833.1);
     game.events.emit('game:start', { resumed: true });
@@ -1252,7 +1256,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
     const game = await boot(initial, { reducedMotion: true });
-    quests.init(game.ctx);
+    game.initQuests();
     game.player.teleport(1059.3, -833.1);
     game.events.emit('game:start', { resumed: true });
     const hooks = game.dialogue();
@@ -1278,7 +1282,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
     const game = await boot(initial, { withChronik: true });
-    quests.init(game.ctx);
+    game.initQuests();
     const tracker = Object.assign(new Element(), {
       querySelector: () => Object.assign(new Element(), { text: 'Ankunft am Hof' }),
     });
@@ -1309,7 +1313,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.flags['k1.rock.frei'] = true;
     if (worn) Object.assign(initial.flags, { 'disguise.coat': true, 'flag.k1_kleid': 'genommen' });
     const game = await boot(deserializeState(JSON.stringify(initial)));
-    quests.init(game.ctx);
+    game.initQuests();
     game.events.emit('game:start', { resumed: true });
     expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
     expect(game.state.state.flags['k1.rock.frei']).toBeUndefined();
@@ -1350,7 +1354,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     };
     old.systems.quests = { ...createQuestSlice(), tracked: ['q.k1.ankunft'], quests: { 'q.k1.ankunft': { state: 'active', counts: {}, t: 0 } } };
     const game = await boot(deserializeState(JSON.stringify(old)));
-    quests.init(game.ctx);
+    game.initQuests();
     Object.assign(game.player.position, { x: game.state.state.player.x, z: game.state.state.player.z });
     expect(game.era.current).toBe('1789');
     expect(game.player.position).toMatchObject({ x: HOME.spawn.x, z: HOME.spawn.z });

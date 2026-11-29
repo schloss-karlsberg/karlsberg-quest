@@ -44,7 +44,7 @@ it('a debug level jump shows the new level and XP in the XP widget at once', () 
     audio: {},
   } as unknown as GameContext;
   progression.init(ctx);
-  progression.frame(1); // installs window.kq.progression
+  progression.attachDebug(window.kq!);
   setXp.mockClear();
   window.kq!.progression!.level(9);
   // no frame in between: the bar is current straight after the jump

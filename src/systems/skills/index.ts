@@ -16,6 +16,7 @@
  * Debug: window.kq.skills (see SkillsHooks). URL: `?skills=all` (every tool open),
  * `?skills=strict` (gating even without a story).
  */
+import type { KqHooks } from '../../debug/hooks';
 import './strings';
 import './skills.css';
 import type { GameContext } from '../../core/context';
@@ -71,7 +72,6 @@ function tickCards(dt: number, ctx: GameContext): void {
   cards.frame(dt, ctx.settings.state.reducedMotion, hold || ctx.ui.cards.held);
   if (!cards.wants) ctx.ui.cards.release('skill');
 }
-/** window.kq is installed after the systems' init: hooks go in on the first frame. */
 let skillHooks: SkillsHooks | null = null;
 let snapshot: Record<string, number> = {};
 const said: string[] = [];
@@ -187,8 +187,10 @@ export default defineSystem({
   update(dt, ctx) {
     tickCards(ctx.pause.paused ? 0 : dt, ctx);
   },
+  attachDebug(kq: KqHooks) {
+    if (skillHooks) kq.skills = skillHooks;
+  },
   frame(_dt, ctx) {
-    if (skillHooks && typeof window !== 'undefined' && window.kq && window.kq.skills !== skillHooks) window.kq.skills = skillHooks;
     if (ctx.pause.paused) tickCards(0, ctx);
   },
   dispose() {

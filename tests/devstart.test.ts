@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { startPlay } from '../src/boot';
+import { EventBus } from '../src/core/events';
+import { SystemRegistry } from '../src/core/systems';
+import type { GameContext } from '../src/core/context';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import type { KqHooks } from '../src/debug/hooks';
 import { HOME } from '../src/systems/story/hub/home';
@@ -63,6 +67,29 @@ describe('dev start flags', () => {
     expect(state.state.inventory.items).toEqual(['item.bussole']);
     expect(progression.equipped.weapon).toBe('item.stab.esche');
     expect(progression.inventory).toMatchObject({ 'item.stab.esche': 1, 'item.p.seite': 1, 'item.balsam': 4, 'item.lampenoel': 1, 'item.kastanie': 3 });
+  });
+
+  it('attaches chapter hooks before the first frame and starts only fresh games before pointer lock', async () => {
+    const registry = new SystemRegistry();
+    const order: string[] = [];
+    const story = { goto: vi.fn(() => order.push('jump')) };
+    registry.registerSystem({
+      id: 'chapter',
+      async init() { order.push('init'); },
+      attachDebug(kq) { kq.story = story as unknown as KqHooks['story']; },
+      frame() { order.push('frame'); },
+    });
+    const events = new EventBus();
+    events.on('game:start', ({ resumed }) => order.push(resumed ? 'resume' : 'new'));
+    const ctx = { events, ui: { modals: { count: 0 } }, input: { requestLock: () => order.push('lock') } } as unknown as GameContext;
+    await registry.initAll(ctx);
+    const hooks = { ctx } as KqHooks;
+    registry.attachDebug(hooks);
+    const jump = () => hooks.story!.goto('k1', 'k1_0');
+    startPlay(ctx, false, jump);
+    startPlay(ctx, true, jump);
+    expect(order).toEqual(['init', 'new', 'jump', 'lock', 'resume', 'lock']);
+    expect(story.goto).toHaveBeenCalledExactlyOnceWith('k1', 'k1_0');
   });
 
   it('reads ?party=museum|burn|keep only', () => {

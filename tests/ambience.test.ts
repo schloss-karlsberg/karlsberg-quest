@@ -206,7 +206,7 @@ function captionScene() {
     settings,
     world: { heightAt: () => 0 },
     t,
-    ui: { hud: { subtitle: (_speaker: null, text: string, _ms: number, fiction?: boolean) => {
+    ui: { hud: { ambientCaption: (text: string, _ms: number, fiction?: boolean) => {
       if (text === 'Wind rauscht.' || text === 'Vögel zwitschern.') {
         outdoor.push(text);
         return () => {};

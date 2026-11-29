@@ -62,6 +62,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   (window as unknown as { __kqReady: Record<string, number> }).__kqReady = ready;
   const mark = (k: string) => (ready[k] = Math.round(performance.now()));
   const skipTitle = debug || params.has('notitle');
+  const kapitel = kapitelJump(params);
   const storage = defaultStorage();
   const settings = new SettingsStore(storage);
   document.documentElement.toggleAttribute('data-kq-reduced-motion', settings.state.reducedMotion);
@@ -765,7 +766,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     touch.setPlaying(modalOpen === 0);
     pause.pop('title');
     // Title restores have already loaded a slot, including old saves without a timestamp.
-    startPlay(ctx, mode === 'restore' || (mode === 'direct' && state.state.meta.savedAt !== null));
+    startPlay(ctx, mode === 'restore' || (mode === 'direct' && state.state.meta.savedAt !== null),
+      kapitel === null ? undefined : () => startAtChapter(hooks, kapitel));
     // the first click into the picture takes the mouse (pointer lock): say so until it has it
     // (playtest 2026-11-19: the view did not turn and nothing said why)
     window.setTimeout(() => ui.hud.showClickToPlay(started && !input.locked && modalOpen === 0), 900);
@@ -800,7 +802,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   await systems.initAll(ctx);
   mark('systems');
 
-  installDebug(ctx, {
+  const hooks = installDebug(ctx, {
     frames: () => frames,
     perf,
     quality,
@@ -808,17 +810,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     ready: () => Promise.all([palaceReady, surfaceReady]),
   });
 
-  // Playtesting a later chapter: ?kapitel=2|3|4|5 turns a NEW game into a start at that chapter,
-  // with what the earlier chapters would have left behind (survey skills, a fitting level).
-  const kapitel = kapitelJump(params);
-  if (kapitel !== null) {
-    const offStart = ctx.events.on('game:start', ({ resumed }) => {
-      offStart();
-      if (resumed) return;
-      // after the story system's own game:start handler has started the prologue
-      setTimeout(() => startAtChapter(window.kq, kapitel), 0);
-    });
-  }
+  // Chapter shortcuts use these hooks before the first fixed step or start autosave.
+  systems.attachDebug(hooks);
   window.kq!.camera = {
     state: () => ({ ...player.rig.debug, mode: player.cameraMode, third: player.thirdPerson, see: atmosphere.uSeeCam.value.w > 0, seeTarget: atmosphere.uSeeT.value.w > 0, fightHints: cameraHints.fight.length }),
   };
@@ -871,8 +864,13 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   return ctx;
 }
 
-export function startPlay({ events, ui, input }: Pick<GameContext, 'events' | 'ui' | 'input'>, resumed: boolean): void {
+export function startPlay(
+  { events, ui, input }: Pick<GameContext, 'events' | 'ui' | 'input'>,
+  resumed: boolean,
+  startChapter?: () => void,
+): void {
   // A resume handler can restore a modal synchronously while pointer lock is granted asynchronously.
   events.emit('game:start', { resumed });
+  if (!resumed) startChapter?.();
   if (ui.modals.count === 0) input.requestLock();
 }

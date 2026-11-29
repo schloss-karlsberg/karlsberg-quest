@@ -143,17 +143,13 @@ export class Feed {
 }
 
 /** "Neue Aufgabe — <title>" (+ the first step and the reward): an ink stamp that settles and fades (UI time). */
-export function showBanner(layer: HTMLElement, kicker: string, title: string, main: boolean, sub = ''): void {
-  layer.querySelector('.kqq-banner')?.remove();
-  const el = h(`div.kqq-banner${main ? '.kqq-main' : ''}`, { 'data-testid': 'quest-banner', role: 'status' }, [
+export function questBanner(kicker: string, title: string, main: boolean, sub: string): HTMLElement {
+  return h(`div.kqq-banner${main ? '.kqq-main' : ''}`, { 'data-testid': 'quest-banner', role: 'status' }, [
     h('div.kqq-b-kick', kicker),
     h('div.kqq-b-title', title),
     h('div.kqq-b-rule'),
     sub ? h('div.kqq-b-sub', sub) : null,
   ]);
-  layer.append(el);
-  setTimeout(() => el.classList.add('kqq-out'), sub ? 3400 : 2600);
-  setTimeout(() => el.remove(), sub ? 4200 : 3400);
 }
 
 export interface RewardView {
