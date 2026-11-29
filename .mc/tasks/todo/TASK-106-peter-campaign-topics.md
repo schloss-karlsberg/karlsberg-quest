@@ -50,8 +50,11 @@ line uses a separate presenter. The card gap and one-frame debug stepping
 predate #158. Passing runs include the merge of #158, so the runs do not
 establish a regression from that PR.
 
-Advance simulation and presentation clocks together while modal cards are pending.
-Close the pages as they appear, and fail with card and pause state if they cannot
+Advance simulation and presentation clocks together while a modal page is open,
+or queued with nothing holding it back (no hard hold such as `talk` or the HUD's
+action). A page held back stays queued and does not take the E press, and a
+slide-in card (reward, level, skill) never does, so neither of them blocks. Close
+the pages as they appear, and fail with card and pause state if they cannot
 be cleared within the two-second simulated budget. Send one E press and check
 the actual NPC and topic immediately after draining the greeting.
 
@@ -67,3 +70,7 @@ the actual NPC and topic immediately after draining the greeting.
   `smoke` and `touch`. Playwright game execution was unavailable locally. The
   train-5b failure has no snapshot of the modal state, and the separate tour
   title-card failure remains undiagnosed.
+
+## Follow-up
+
+- A queued clue page could wait while a talk prompt is on screen, so it never opens under the player's finger (review of #162, not blocking).
