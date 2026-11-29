@@ -146,6 +146,23 @@ test('HUD: the top-left column, skill cards, dialogue and subtitles do not overl
       k.skills!.grant('baumeister', 1, true);
       k.story!.flush();
     });
+    // Clear the dialogue box like a player, with Enter. flush() leaves this size's 'now' line up.
+    // Another 'now' line cannot interrupt it, so the next size's line would only queue behind it,
+    // the line would never change, and the held card would never get its line boundary.
+    for (let i = 0; i < 20; i++) {
+      const up = await page.evaluate(() => {
+        const k = window.kq!;
+        k.step(1);
+        const s = k.story!.state();
+        if (!s.dialogue && s.pendingLines === 0) return false;
+        k.story!.finishTyping();
+        return true;
+      });
+      if (!up) break;
+      await page.keyboard.press('Enter');
+    }
+    await page.evaluate(() => window.kq!.step(30)); // the empty box fades out over 0.35 s of game time
+    await expect(page.getByTestId('dialogue')).not.toHaveClass(/kqs-show/);
   }
   await page.setViewportSize({ width: 1280, height: 720 });
   expect(errors).toEqual([]);
