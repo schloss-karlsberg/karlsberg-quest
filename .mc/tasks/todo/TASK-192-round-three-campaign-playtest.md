@@ -53,3 +53,5 @@ updated: 2026-11-29
   Content validation reported 25 warnings and zero errors. The production build passed.
 - CI iteration 1: the five-start Hanne follower took 6.8 seconds on the hosted runner. Its
   Vitest timeout now allows for runner speed while the in-game step and stall limits stay in force.
+- CI iteration 1 also found that the campaign helper still expected all three frost hounds at
+  once. It now verifies two opening hounds, a stronger final hound, and credit for all three.
