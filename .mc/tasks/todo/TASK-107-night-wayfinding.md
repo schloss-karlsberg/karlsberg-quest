@@ -55,3 +55,6 @@ updated: 2026-11-29
 - CI iteration 1 also reproduced the inherited Liese test failure immediately after a debug
   teleport. Package A's merged test waits for the drawable NPC to publish the talk
   interaction. The favour spec then uses E and checks the fight, return marker and coat loan.
+- The first full run also hit the inherited Quelle and court failures. Package A's merge brings
+  those corrections. The minimap spec now checks that its lead agrees with the quest guidance
+  and that the leg clears the shipped colliders from the kitchen side.

@@ -1,4 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
+import { PLAYER_RADIUS } from '../src/world/crowd';
 import { openPause, waitForHooks } from './helpers/pause';
 
 const PLAY = './?notitle&nosave&fresh&manual';
@@ -96,7 +97,7 @@ test('minimap measures local Canvas 2D draws, routes the Registratur lead and yi
   expect(calls.lineTo).toBe(42 * frames); // 36 path edges, three footprint edges and three arrow edges
   expect(calls.fillText).toBe(frames);
 
-  const approach = await page.evaluate(() => {
+  const approach = await page.evaluate((radius) => {
     const k = window.kq!;
     k.story!.goto('k1', 'k1_2');
     k.setEra('1789');
@@ -106,19 +107,39 @@ test('minimap measures local Canvas 2D draws, routes the Registratur lead and yi
     const { x, y, z } = k.ctx.player.position;
     const hud = k.ctx.ui.hud;
     const goal = hud.objectiveTarget;
+    const lead = k.quests!.lead();
+    const world = k.ctx.world;
+    const goalX = goal?.x;
+    const goalZ = goal?.z;
+    let clear = false;
+    if (goalX !== undefined && goalZ !== undefined) {
+      clear = true;
+      const steps = Math.ceil(Math.hypot(goalX - x, goalZ - z) / 0.22);
+      for (let index = 1; index <= steps; index++) {
+        const px = x + (goalX - x) * index / steps;
+        const pz = z + (goalZ - z) * index / steps;
+        const feet = world.heightAt(px, pz, world.heightfield.heightAt(px, pz) + 0.6);
+        if (world.collider.resolve(px, pz, radius, feet).hit) clear = false;
+      }
+    }
     return {
       story: k.story!.state().objective,
-      quest: k.quests!.lead()?.quest,
+      quest: lead?.quest,
+      lead: lead && { x: lead.x, z: lead.z },
+      clear,
       interior: !!k.ctx.state.state.flags['interior.room'],
       door: k.ctx.world.routeTo?.(1202, -1153, x, z, y),
       goal: goal && { x: goal.x, z: goal.z },
     };
-  });
+  }, PLAYER_RADIUS);
   expect(approach.story).toMatchObject({ id: 'k1.registratur', x: 1202, z: -1153 });
   expect(approach.quest).toBeNull();
   expect(approach.interior).toBe(false);
   expect(approach.door).toMatchObject({ door: true });
-  expect(approach.goal).toEqual({ x: approach.door!.x, z: approach.door!.z });
+  // The goal can be a corner before the door. The minimap must show the same reachable leg
+  // as the quest guidance, including when the player comes from the kitchen side.
+  expect(approach.goal).toEqual(approach.lead);
+  expect(approach.clear).toBe(true);
   expect(approach.goal).not.toEqual({ x: 1202, z: -1153 });
   const past = await sampleMinimap(page, 1);
   expect(past.calls.drawImage).toBe(2); // survey sheet and terrain paths
