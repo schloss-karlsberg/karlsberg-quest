@@ -470,6 +470,9 @@ describe('toast vs the subtitle box (TASK-085)', () => {
     expect(d.showing).toBeNull();
     expect(d.dismissNotice()).toBe(false);
     caption = false;
+    d.tick(5, undefined, true);
+    expect(toast()).toBeNull();
+    expect(d.showing).toBeNull();
     d.tick(5);
     expect(toast()).toBe('Laufschritt');
     d.tick(1.25);

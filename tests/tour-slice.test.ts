@@ -154,7 +154,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
       expect(associatedBeats, id).toBeDefined();
       const actions = associatedBeats!.flatMap((beatId) => {
         const beat = tour.beats.find((beat) => beat.id === beatId)!;
-        return [...(beat.enter ?? []), ...(beat.exit ?? [])];
+        return [...(beat.enter ?? []), ...(beat.on ?? []).flatMap((reaction) => reaction.do), ...(beat.exit ?? [])];
       });
       expect(actions.some((a) => a.do === 'say' && a.speaker === 'imhoff' && Boolean(a.text?.trim())), id).toBe(true);
     }
@@ -520,17 +520,21 @@ describe('tour slice v0 (00-tour.story.json)', () => {
 
   it('leaves on-screen deer directions and cues the configured photo control after the briefing', () => {
     const t10 = tour.beats.find((beat) => beat.id === 't10')!;
-    const brief = t10.enter?.findIndex((action) => action.do === 'say' && action.id === 'imhoff.t.reh2') ?? -1;
-    expect(t10.enter?.[brief]).toMatchObject({ phoneDown: true, wait: true });
-    expect(t10.enter?.[brief + 1]).toMatchObject({ set: { 'tour.reh.briefed': true } });
-    const h = harness();
+    const briefing = t10.on?.find((reaction) => reaction.id === 'briefing');
+    expect(briefing?.do.slice(-2)).toMatchObject([
+      { do: 'say', id: 'imhoff.t.reh2', phoneDown: true, wait: true },
+      { do: 'flag', set: { 'tour.reh.briefed': true } },
+    ]);
+    const h = harness(undefined, undefined, true);
     h.engine.goto('tour', 't10');
     expect(h.objective()?.text).toContain('geduckt den Hang hinunter');
-    h.flags['tour.reh.briefed'] = false;
     for (let i = 0; i < 50; i++) h.tick();
     const photoPrompt = expect.objectContaining({ do: 'prompt', action: 'photo', touch: 'Fotomodus öffnen' });
     expect(h.sent.map(({ a }) => a)).not.toContainEqual(photoPrompt);
-    h.flags['tour.reh.briefed'] = true;
+    h.finishLine();
+    h.tick();
+    expect(h.sent.map(({ a }) => a)).not.toContainEqual(photoPrompt);
+    h.finishLine();
     h.tick();
     expect(h.sent.map(({ a }) => a)).toContainEqual(photoPrompt);
   });
@@ -566,9 +570,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
   });
 
   it('t10 prepares the sneak prompt and objective at once, including on Continue', () => {
-    const enter = tour.beats.find((b) => b.id === 't10')!.enter!;
-    // The cinematic hides the HUD until it ends. A delayed line would also delay later actions.
-    const setup = enter.slice(0, enter.findIndex((a) => a.do === 'say'));
+    const setup = tour.beats.find((b) => b.id === 't10')!.enter!;
     expect(setup.map((a) => a.do)).toEqual(['flag', 'npc', 'sound', 'cinematic', 'prompt', 'objective']);
     expect(setup.every((a) => (a.delay ?? 0) === 0)).toBe(true);
     expect(setup.find((a) => a.do === 'prompt')).toMatchObject({ action: 'crouch' });

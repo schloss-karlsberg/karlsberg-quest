@@ -1519,6 +1519,7 @@
               {
                 "stance": "stand"
               },
+              { "not": { "flag": "k1.rock.watcher-pending" } },
               {
                 "not": { "flag": "k1.rock.unwatched" }
               },

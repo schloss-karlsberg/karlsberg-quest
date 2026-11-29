@@ -86,6 +86,11 @@ describe('prompt key → touch icon', () => {
     expect(touchIconFor('Ducken')).toBe('crouch');
     expect(touchIconFor('Sinken')).toBe('crouch');
   });
+  it('cues the touch camera and shutter with a rebound desktop photo key', () => {
+    const key = actionLabel({ bindings: { ...DEFAULT_BINDINGS, photo: ['KeyP'] }, touchMode: true }, 'photo');
+    expect(touchPromptIcon(key, 'Fotomodus öffnen')).toBe('photo');
+    expect(touchPromptIcon(key, 'Foto machen', true)).toBe('attack');
+  });
   it('maps the finale hints to the prone and lantern controls', () => {
     expect(touchIconFor('X')).toBe('prone');
     expect(touchIconFor('L')).toBe('lantern');

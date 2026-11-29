@@ -151,7 +151,7 @@ describe('campaign NPC encounters', () => {
     };
     events.emit('npc:spawn', { npc: 'soll', x: 6, z: 0, watch: { fov: 70, range: 14 } });
     npc.frame(1 / 60);
-    expect(asCtx.npcWatcherDrawn?.('soll')).toBe(false);
+    expect(asCtx.npcWatcherBody?.('soll')).toBeNull();
     expect(pelt(6)).toBe(false);
 
     finishLoad({ scene: new Group(), animations: [] });
@@ -159,13 +159,14 @@ describe('campaign NPC encounters', () => {
     const placed = ctx.scene.getObjectByName('npc-soll')!;
     expect(placed.position.x).toBe(6);
     expect(placed.visible).toBe(true);
-    expect(asCtx.npcWatcherDrawn?.('soll')).toBe(true);
+    expect(asCtx.npcWatcherBody?.('soll')).toMatchObject({ x: 6, z: 0, bound: false });
     expect(pelt(6)).toBe(true);
 
     const root = new Group();
     root.position.set(8, 10, 0);
     root.visible = false;
-    asCtx.people = { bySpeaker: () => ({ root, info: { height: 1.7 } }) } as unknown as GameContext['people'];
+    let person = { root, info: { height: 1.7 } };
+    asCtx.people = { bySpeaker: () => person } as unknown as GameContext['people'];
     npc.frame(1 / 60);
     expect(pelt(6)).toBe(true);
     expect(pelt(8)).toBe(false);
@@ -176,6 +177,23 @@ describe('campaign NPC encounters', () => {
     expect(placed.visible).toBe(false);
     expect(pelt(6)).toBe(false);
     expect(pelt(8)).toBe(true);
+
+    const replacement = new Group();
+    replacement.position.set(10, 10, 0);
+    replacement.visible = false;
+    person = { root: replacement, info: { height: 1.7 } };
+    npc.frame(1 / 60);
+    expect(asCtx.npcWatcherBody?.('soll')).toMatchObject({ x: 8, bound: true });
+    expect(pelt(8)).toBe(true);
+    expect(pelt(10)).toBe(false);
+    root.visible = false;
+    replacement.visible = true;
+    npc.frame(1 / 60);
+    expect(asCtx.npcWatcherBody?.('soll')).toMatchObject({ x: 10, bound: true });
+    expect(pelt(10)).toBe(true);
+    replacement.visible = false;
+    npc.frame(1 / 60);
+    expect(pelt(6)).toBe(true);
   });
 
   it('does not give a nearby player the rig gaze while a watcher has a court heading', () => {
