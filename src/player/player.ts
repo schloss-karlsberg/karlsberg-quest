@@ -131,6 +131,7 @@ export class Player {
       trunks: w.camera?.trunks,
       ceiling: w.camera?.ceiling,
       space: w.camera?.space,
+      walkSpace: w.camera?.walkSpace,
       doorCeiling: w.camera?.doorCeiling,
     };
   }

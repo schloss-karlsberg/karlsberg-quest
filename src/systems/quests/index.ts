@@ -35,7 +35,7 @@ import { hideWhileQuiet } from '../../core/quiet';
 import { renderCodex, renderQuests, renderSets, type PageData } from './pages';
 import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, turninOf } from './logic';
 import { viaLine } from './stepText';
-import { QuestRoute, questGrade, questGroundBlocked, questRouteHeight } from './routeLead';
+import { QuestRoute, questNavigation, WAYPOINT_RADIUS } from './routeLead';
 
 declare module '../../core/state' {
   interface SystemStates {
@@ -139,6 +139,7 @@ class QuestRuntime {
   /** Reuse the walking path for each visible lead as the player follows it. */
   private readonly routes = new Map<string, QuestRoute>();
   private routeSearchReady = true;
+  private routeTime = 0;
   private readonly startRouteSearch = () => {
     if (!this.routeSearchReady) return false;
     this.routeSearchReady = false;
@@ -588,6 +589,7 @@ class QuestRuntime {
     if (banner) banner.style.visibility = caught ? 'hidden' : '';
     if (!caught && !banner && this.bannerQ.length && !this.reward.open && !this.reward.pending && !document.querySelector('.kqs-card.kqs-show')) this.bannerQ.shift()?.();
     const p = ctx.player.position;
+    this.routeTime += dt;
     const refreshMarkers = (this.markIn -= dt) <= 0;
     if (refreshMarkers) {
       this.markIn = 0.1;
@@ -769,28 +771,18 @@ class QuestRuntime {
 
   /** Door/stair transitions first, then a clear straight leg to that transition or the objective. */
   private navigate(lead: Lead, key: string): Lead {
-    const { world: w, player, era, state } = this.ctx;
+    const { world: w, player, era } = this.ctx;
     const tg = lead.target;
     if (!tg || player.flying || !w.water || lead.movingGroup) return lead;
-    const p = player.position;
-    const room = state.state.flags['interior.room'];
-    const space = w.spaceAt?.(p.x, p.z, p.y) ?? -1;
-    const door = w.routeTo?.(tg.x, tg.z, p.x, p.z, p.y, tg.room);
-    const goal = door ?? tg;
-    const feet = space === -1 ? undefined : p.y;
-    const blocked = questGroundBlocked(w, feet, door?.stairFloor);
     let route = this.routes.get(key);
     if (!route) this.routes.set(key, route = new QuestRoute());
-    const height = questRouteHeight(w, feet, door?.stairFloor);
-    const grade = questGrade(height);
-    const next = route.next(p, goal, `${era.current}/${space}`, blocked, grade, this.startRouteSearch);
-    if (!next) return { ...lead, target: null };
-    if (next === tg) return lead;
-    const throughDoor = next === door;
+    const nav = questNavigation(route, w, player.position, tg, era.current, this.routeTime, this.startRouteSearch);
+    if (nav.kind === 'goal') return lead;
+    const { point, kind, y } = nav;
     return {
       ...lead,
-      target: { ...tg, x: next.x, z: next.z, r: 0, kind: 'zone', mark: { ...next, y: height(next.x, next.z) } },
-      label: throughDoor ? t(room ? 'quest.viaInner' : 'quest.viaDoor', { label: lead.label }) : t('quest.viaPath', { label: lead.label }),
+      target: { ...tg, x: point.x, z: point.z, r: WAYPOINT_RADIUS, kind: 'zone', mark: { x: point.x, y, z: point.z } },
+      label: t(kind === 'door' ? 'quest.viaInner' : kind === 'entrance' ? 'quest.viaDoor' : 'quest.viaPath', { label: lead.label }),
     };
   }
 

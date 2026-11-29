@@ -791,6 +791,10 @@ function installWorldHooks(ctx: GameContext): void {
     if (!cur || !rt || rt.mode === 'today') return -1;
     return cur.query.spaceAt(x, z, y);
   };
+  w.cameraSpaceAt = (x, z, y) => {
+    const cur = current();
+    return cur && rt && rt.mode !== 'today' ? cur.query.cameraSpaceAt(x, z, y) : -1;
+  };
   w.doorCeilingAt = (x, z, y) => walkPlan()?.query.doorCeilingAt(x, z, y) ?? null;
   w.roomAnchor = (id) => {
     const cur = current();
@@ -854,7 +858,9 @@ function installWorldHooks(ctx: GameContext): void {
       });
       if (reveal) from = reveal.a;
     }
-    if (from === goal) return null;
+    // An outdoor goal routes across the carriage passage with the same ground search as the
+    // courtyards. The room graph still leads to its side doors when entering or leaving a room.
+    if (from === goal || (goal < 0 && plan.rooms[from]?.kind === 'passage')) return null;
     // breadth-first over the doors (rooms + outside = −1)
     const prev = new Map<number, { door: number; room: number }>();
     const hops = new Map<number, number>([[from, 0]]);
@@ -910,8 +916,8 @@ function installWorldHooks(ctx: GameContext): void {
       const out = d.depth + (d.stoop?.length ?? 0) + 1.2;
       const ox = d.cx + d.nx * out;
       const oz = d.cz + d.nz * out;
-      if (Math.hypot(ox - fx, oz - fz) > 3 && Math.hypot(d.cx - fx, d.cz - fz) > out + 0.5) return { x: ox, z: oz, door: true };
-      return { x: d.cx - d.nx * 1.2, z: d.cz - d.nz * 1.2, door: true };
+      if (Math.hypot(ox - fx, oz - fz) > 3 && Math.hypot(d.cx - fx, d.cz - fz) > out + 0.5) return { x: ox, z: oz, door: true, entering: true };
+      return { x: d.cx - d.nx * 1.2, z: d.cz - d.nz * 1.2, door: true, entering: true };
     }
     const k = fromA ? d.depth + (d.b === -1 ? (d.stoop?.length ?? 0) + 1.2 : 1) : -1;
     const roomFrom = plan.rooms[from];
@@ -927,7 +933,7 @@ function installWorldHooks(ctx: GameContext): void {
       return normal >= Math.min(0, k) - 0.1 && normal <= Math.max(d.depth, k) + 0.1 &&
         Math.abs(tangent) < d.width / 2 ? d.floor : null;
     } : undefined;
-    return { x: d.cx + d.nx * k, z: d.cz + d.nz * k, door: true, stairFloor };
+    return { x: d.cx + d.nx * k, z: d.cz + d.nz * k, door: true, exiting: goal < 0, stairFloor };
   };
   w.surfaceOverride = (x, z) => {
     const cur = current();
@@ -1161,6 +1167,7 @@ export default defineSystem({
     ctx.world.groundOverride = null;
     ctx.world.ceilingAt = null;
     ctx.world.spaceAt = null;
+    ctx.world.cameraSpaceAt = null;
     ctx.world.doorCeilingAt = null;
     ctx.world.surfaceOverride = null;
     ctx.world.roomAnchor = null;

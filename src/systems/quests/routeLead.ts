@@ -3,9 +3,11 @@ import { findRoute, lineFree } from '../../world/route';
 import type { World } from '../../world/world';
 
 interface Point { x: number; z: number }
-type Leg = [number, number];
 type Blocked = (x: number, z: number) => boolean;
 
+export const WAYPOINT_RADIUS = 1.6;
+const OFF_ROUTE = WAYPOINT_RADIUS * 2;
+const RETRY_SECONDS = 0.8;
 const CLEARANCE = PLAYER_RADIUS + 0.06;
 
 /** Use the walking collider, including its height-aware interior overlay and scenery solids. */
@@ -47,65 +49,129 @@ export function questGrade(heightAt: (x: number, z: number) => number): Edge {
   };
 }
 
-/** Retain a route between marker refreshes. Revalidate its next leg against live doors and props. */
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+
+function projection(a: Point, b: Point, p: Point): { progress: number; deviation: number } {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const length = Math.hypot(dx, dz);
+  if (!length) return { progress: 0, deviation: distance(a, p) };
+  const progress = ((p.x - a.x) * dx + (p.z - a.z) * dz) / length;
+  const t = Math.max(0, Math.min(1, progress / length));
+  return { progress, deviation: Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t) };
+}
+
+/** A route's cursor moves forward until the player leaves its corridor or the route ends. */
 export class QuestRoute {
   private key = '';
-  private path: Leg[] = [];
-  private start: Point | null = null;
-  private retry = 0;
-  private checked: { key: string; x: number; z: number; result: Point; direct: boolean; reuse: number } | null = null;
+  private path: Point[] = [];
+  private cursor = 1;
+  private checkedAt: Point | null = null;
+  private retryAt = 0;
+  private approach: Point | null = null;
+  private progress: (Point & { at: number }) | null = null;
 
-  next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge, canSearch = () => true): Point | null {
+  onGroundRoute(from: Point, goal: Point, scope: string): boolean {
+    if (this.key !== `${scope}/${goal.x}/${goal.z}`) return false;
+    const a = this.path[this.cursor - 1];
+    const b = this.path[this.cursor];
+    return !!a && !!b && projection(a, b, from).deviation <= OFF_ROUTE;
+  }
+
+  next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge,
+    canSearch = () => true, now = 0): Point | null {
     const key = `${scope}/${goal.x}/${goal.z}`;
-    const checked = this.checked;
-    if (checked?.key === key && checked.x === from.x && checked.z === from.z && checked.reuse-- > 0) {
-      return checked.direct ? goal : checked.result;
-    }
-    this.checked = null;
-    const remember = (result: Point) => {
-      this.checked = { key, x: from.x, z: from.z, result, direct: result === goal, reuse: 4 };
-      return result;
-    };
-    if (visibleLeg(from, goal, blocked, edgeFree)) {
+    if (this.key !== key) {
+      this.key = key;
       this.path = [];
-      this.start = null;
-      return remember(goal);
+      this.checkedAt = null;
+      this.retryAt = 0;
+      this.approach = null;
+      this.progress = null;
     }
-    if (this.key === key) {
-      // Later path points are shortcuts only when the whole segment remains walkable.
-      for (let i = this.path.length - 1; i >= 0; i--) {
-        const [x, z] = this.path[i]!;
-        const point = { x, z };
-        if (!visibleLeg(from, point, blocked, edgeFree)) continue;
-        const d = Math.hypot(x - from.x, z - from.z);
-        // Keep the current bend until a later leg is clear, even inside its arrival radius.
-        // At an exhausted partial route, search again instead of pointing at the player's feet.
-        if (i === this.path.length - 1 && d < 0.2) break;
-        this.path.splice(0, i);
-        return remember(point);
+
+    const visible = (point: Point) => visibleLeg(from, point, blocked, edgeFree);
+    const isGoal = (point: Point) => point.x === goal.x && point.z === goal.z;
+    const leadOnPath = (): Point | null => {
+      const current = this.path[this.cursor];
+      if (!current) return null;
+      const before = this.path[this.cursor - 1]!;
+      const leg = projection(before, current, from);
+      if (leg.deviation > OFF_ROUTE) return null;
+      if (isGoal(current)) return goal;
+      const d = distance(from, current);
+      if (!this.checkedAt || distance(this.checkedAt, from) >= 0.28) {
+        this.checkedAt = { x: from.x, z: from.z };
+        for (let i = this.path.length - 1; i > this.cursor; i--) {
+          const point = this.path[i]!;
+          if ((isGoal(point) || distance(from, point) > WAYPOINT_RADIUS) && visible(point)) {
+            this.cursor = i;
+            this.approach = null;
+            return isGoal(point) ? goal : point;
+          }
+        }
       }
-      if (this.start && Math.hypot(from.x - this.start.x, from.z - this.start.z) < 0.6 && !this.path.length && this.retry-- > 0) return null;
+      const ahead = this.path[this.cursor + 1];
+      if (d <= 0.18 || (leg.progress >= distance(before, current) && leg.deviation < WAYPOINT_RADIUS)) {
+        this.cursor++;
+        this.checkedAt = null;
+        this.approach = null;
+        return leadOnPath();
+      }
+      if (d > WAYPOINT_RADIUS) return current;
+      // A tight turn can be inside the ring before there is room to cut the corner. Keep the
+      // bearing down the incoming leg until the next leg opens, with the lead beyond the ring.
+      if (ahead && (!this.approach || distance(from, this.approach) <= WAYPOINT_RADIUS)) {
+        const length = WAYPOINT_RADIUS * 2 + 0.2;
+        this.approach = { x: from.x + (current.x - from.x) * length / d, z: from.z + (current.z - from.z) * length / d };
+      }
+      return this.approach;
+    };
+    if (!this.progress || distance(this.progress, from) >= 0.4) {
+      this.progress = { x: from.x, z: from.z, at: now };
     }
-    if (!canSearch()) return null;
-    // A player's actual position can be up against a wall. The first edge still checks clearance.
-    const near = Math.hypot(goal.x - from.x, goal.z - from.z) < 180;
+    const retained = leadOnPath();
+    const obstructed = retained && now - this.progress.at >= RETRY_SECONDS &&
+      distance(from, retained) > WAYPOINT_RADIUS && !visible(retained);
+    if (retained && (!obstructed || now < this.retryAt)) return retained;
+
+    if (visible(goal)) {
+      this.path = [{ x: from.x, z: from.z }, goal];
+      this.cursor = 1;
+      return goal;
+    }
+    if (now < this.retryAt || !canSearch()) return retained;
+    const d = distance(from, goal);
+    const near = d < 180;
     const result = findRoute(from.x, from.z, goal.x, goal.z, blocked, {
-      cell: Math.hypot(goal.x - from.x, goal.z - from.z) < 18 ? 0.4 : near ? 0.75 : 2,
+      cell: d < 18 || (obstructed && near) ? 0.4 : near ? 0.75 : 2,
       margin: near ? 55 : 45,
       maxExpand: near ? 50000 : 35000,
       edgeFree,
       sampleStep: 0.22,
       startBlocked: (x, z) => (x !== from.x || z !== from.z) && blocked(x, z),
     });
-    this.key = key;
-    this.start = { x: from.x, z: from.z };
-    this.retry = 9;
-    this.path = result.points.slice(1);
-    const first = this.path[0];
-    if (!first || !visibleLeg(from, { x: first[0], z: first[1] }, blocked, edgeFree)) {
-      this.path = [];
-      return null;
-    }
-    return remember({ x: first[0], z: first[1] });
+    this.path = result.points.map(([x, z]) => ({ x, z }));
+    this.cursor = 1;
+    this.checkedAt = null;
+    this.retryAt = now + RETRY_SECONDS;
+    this.progress = { x: from.x, z: from.z, at: now };
+    this.approach = null;
+    return leadOnPath();
   }
+}
+
+export function questNavigation(
+  route: QuestRoute, world: World, from: Point & { y: number }, goal: Point & { room?: string },
+  era: string, now: number, canSearch?: () => boolean,
+) {
+  const transition = world.routeTo?.(goal.x, goal.z, from.x, from.z, from.y, goal.room);
+  // A ground path can skirt a stoop whose floor overlaps a room polygon. Commit to
+  // the walk while the player follows it, instead of leading them back out of that room.
+  const door = transition?.exiting && route.onGroundRoute(from, goal, era) ? null : transition;
+  const feet = (world.spaceAt?.(from.x, from.z, from.y) ?? -1) === -1 ? undefined : from.y;
+  const height = questRouteHeight(world, feet, door?.stairFloor);
+  const blocked = questGroundBlocked(world, feet, door?.stairFloor);
+  const next = route.next(from, door ?? goal, era, blocked, questGrade(height), canSearch, now);
+  if (!next || next === goal) return { point: goal, kind: 'goal' } as const;
+  return { point: next, kind: door ? (door.entering ? 'entrance' : 'door') : 'waypoint', y: height(next.x, next.z) } as const;
 }

@@ -68,6 +68,8 @@ export interface CameraWorld {
    * character's space. Without it everything is one space.
    */
   space?(x: number, z: number, feetY: number): number;
+  /** Third-person space can connect open archways to outdoors. */
+  walkSpace?(x: number, z: number, feetY: number): number;
   /** Lintel height inside an open door passage, or null outside one. */
   doorCeiling?(x: number, z: number, feetY: number): number | null;
 }
@@ -447,9 +449,10 @@ export class CameraRig {
   }
 
   /** Is (x, z) at height y free for the lens: no wall, and in the character's walkable space? */
-  private free(world: CameraWorld, x: number, z: number, feetY: number, space0: number): boolean {
+  private free(world: CameraWorld, x: number, z: number, feetY: number, space0: number, photo = false): boolean {
     if (world.blocked(x, z, CLEAR * 0.8)) return false;
-    if (world.space && space0 !== -2 && world.space(x, z, feetY) !== space0) return false;
+    const space = photo ? world.space : world.walkSpace ?? world.space;
+    if (space && space0 !== -2 && space(x, z, feetY) !== space0) return false;
     return true;
   }
 
@@ -457,7 +460,7 @@ export class CameraRig {
     if ((space === -2 && lintel === null) || !Number.isFinite(x + y + z)) return false;
     const ceiling = world.ceiling?.(x, z, feetY) ?? Infinity;
     return y >= floor + CLEAR && y <= Math.min(ceiling, lintel ?? Infinity) - CLEAR &&
-      this.free(world, x, z, feetY, space);
+      this.free(world, x, z, feetY, space, true);
   }
 
   private photoClearAt(world: CameraWorld, x: number, y: number, z: number, feetY: number, space: number): boolean {
@@ -595,12 +598,14 @@ export class CameraRig {
     }
     const instant = o.reducedMotion || snap;
     // a room over the character: the closer, higher indoor preset (F-31)
+    const walkSpace = world.walkSpace ?? world.space;
+    const walkingSpace = walkSpace?.(o.x, o.z, o.y) ?? -1;
     const ceilAt = world.ceiling?.(o.x, o.z, o.y) ?? null;
     const ceil = ceilAt !== null && Number.isFinite(ceilAt) ? ceilAt : null;
-    this.indoor = ease(this.indoor, ceil !== null ? 1 : 0, 3, 3, dt, instant);
+    this.indoor = ease(this.indoor, ceil !== null && (!world.walkSpace || walkingSpace !== -1) ? 1 : 0, 3, 3, dt, instant);
     const ind = this.indoor;
     // the character's walkable space (a door's reveal counts as the side the boom comes from)
-    let space0 = playerSpace;
+    let space0 = walkingSpace;
     // fight framing: pull back until every enemy near the player fits, and lift the view
     let wantPull = 0;
     let wantLift = 0;
@@ -642,9 +647,9 @@ export class CameraRig {
     const cp = Math.cos(o.pitch);
     _f.set(-sy * cp, Math.sin(o.pitch), -cy * cp);
     _r.set(cy, 0, -sy);
-    if (space0 === -2 && world.space) {
+    if (space0 === -2 && walkSpace) {
       // standing in a doorway: the side behind the character is the space the boom keeps to
-      space0 = world.space(o.x + sy * 0.9, o.z + cy * 0.9, o.y);
+      space0 = walkSpace(o.x + sy * 0.9, o.z + cy * 0.9, o.y);
     }
     // the shoulder: shrink it when a wall stands right beside the head, and as the boom gets short.
     // A shoulder wider than the wall allows is pulled in at once; widening eases.
@@ -795,7 +800,7 @@ export class CameraRig {
     d.indoor = ind;
     d.focus = this.focusMix;
     d.space = space0;
-    d.lensSpace = world.space?.(px, pz, o.y) ?? -1;
+    d.lensSpace = walkSpace?.(px, pz, o.y) ?? -1;
     return true;
   }
 

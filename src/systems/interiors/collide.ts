@@ -176,6 +176,20 @@ export class PlanQuery {
     return found >= 0 ? found : inside ? -2 : -1;
   }
 
+  /** The carriage passage shares the courtyard's camera space at its open archways. */
+  cameraSpaceAt(x: number, z: number, y: number): number {
+    const space = this.spaceAt(x, z, y);
+    if (this.plan.rooms[space]?.kind === 'passage') return -1;
+    if (space === -2 && this.plan.doors.some((d) => {
+      if (d.b !== -1 || this.plan.rooms[d.a]?.kind !== 'passage' ||
+        this.blockedDoors.has(d.index) || Math.abs(y - d.floor) > 1.2) return false;
+      const dx = x - d.cx, dz = z - d.cz;
+      const depth = dx * d.nx + dz * d.nz;
+      return depth >= -0.15 && depth <= d.depth + 0.15 && Math.abs(dx * d.tx + dz * d.tz) < d.width / 2;
+    })) return -1;
+    return space;
+  }
+
   /** Lintel height inside an open door passage on the current storey. */
   doorCeilingAt(x: number, z: number, feetY: number): number | null {
     let top: number | null = null;

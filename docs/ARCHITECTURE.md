@@ -2505,9 +2505,14 @@ Each RPG track adds its own subsection here when it fills its system in.
   (60 s). `index.ts` picks the lead (`computeLead`: main quest, else the story objective, else side
   quests), drives compass + `hud.waymark` (`src/ui/waymark.ts`) + beacons and the stall hint (a story
   objective that follows an animal lifts its waymark `ANIMAL_MARK_LIFT` = 1.5 m, so the distance never sits on it, TASK-080);
-  a goal behind walls leads door by door (`world.routeTo`, set by interiors: breadth-first over the
-  plan's doors, out of a building by the outer door nearest the goal; label „Eingang: …“ / „Tür:
-  …“); a second, smaller waymark (`waymark-side`) shows the nearest other tracked goal within 90 m;
+  `routeLead.ts` keeps a forward cursor on the walking path. Waypoints use a 1.6 m ring, and a
+  player who reaches the ring or passes a bend advances along the path. Tight turns retain the
+  incoming bearing until the outgoing leg opens. Search retries are paced and off-route movement
+  can trigger a new search. A failed search keeps the direct objective marker in view.
+  The indoor door graph (`world.routeTo`) leads to the next entrance, room or stair. The open
+  carriage passage is part of the ground route for outdoor goals. The third-person camera boom
+  can follow that passage through the archways while keeping the walls and ceiling as limits.
+  A second, smaller waymark (`waymark-side`) shows the nearest other tracked goal within 90 m;
   when the lead is the story's step before the quest goal (another era), the tracker shows it under
   the goal (`quest-via`). In a fight only the quest whose zone the player stands in stays listed
   (`quest:hint`). Hooks `kq.quests.lead/hint/stall`. Compass markers `kqq:obj`, `kqq:npc:<npc>` (offer / offer-main / ready
