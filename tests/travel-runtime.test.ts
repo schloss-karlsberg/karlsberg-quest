@@ -2,12 +2,28 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_KEY } from '../src/core/save';
 import { serializeState } from '../src/core/state';
 import { CardDirector } from '../src/ui/cards';
+import { Hud } from '../src/ui/hud';
 import { createProgressionSlice } from '../src/systems/progression/logic';
 import { createStorySlice } from '../src/systems/story/engine';
 import { TRAVEL_DE } from '../src/systems/travel/strings';
 import { disposeTravel, setupTravel } from './travel-fixture';
 
 afterEach(disposeTravel);
+
+it('uses the shared walking leg on the full map when the saved story coordinates differ', () => {
+  const { hooks, state, ui } = setupTravel();
+  const objective = { text: 'Zur Orangerie', x: 1275, z: -960 };
+  state.mutable.systems.story = { ...createStorySlice(), objective };
+  const hud = Object.create(Hud.prototype) as Hud;
+  hud.storyTarget = objective;
+  Object.defineProperty(ui.hud, 'objectiveTarget', { get: () => hud.objectiveTarget });
+  const target = { x: 1678, z: -405 };
+  hud.questLead = { target, destination: { x: 1680, z: -400 }, label: 'Zum Parkzaun, dort Q', tracker: false, shift: true };
+  expect(hooks.state().goal).toEqual(target);
+
+  hud.questLead = { ...hud.questLead, target: null, destination: null };
+  expect(hooks.state().goal).toBeNull();
+});
 
 describe('travel discoveries', () => {
   it.each(['photo', 'another card'])('shows the first map tip once after it was blocked by %s', (blocker) => {

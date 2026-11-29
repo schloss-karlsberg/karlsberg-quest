@@ -166,11 +166,12 @@ test('frost patrol: the catch is explained and every indicator leads back to the
     const k = window.kq!;
     const { objectiveTarget, waymark } = k.ctx.ui.hud;
     const t = document.querySelector<HTMLElement>('[data-testid="quest-tracker"]')!.dataset;
-    return { objectiveTarget, world: waymark.target, tracker: { x: Number(t.tx), z: Number(t.tz) },
+    return { objectiveTarget, map: k.travel!.state().goal, world: waymark.target, tracker: { x: Number(t.tx), z: Number(t.tz) },
       player: { x: k.ctx.player.position.x, z: k.ctx.player.position.z },
       compass: k.quests!.markers().filter(({ id }) => id === 'kqq:obj') };
   });
   expect(lead.objectiveTarget).toMatchObject({ x: lead.world?.x, z: lead.world?.z });
+  expect(lead.map).toEqual(lead.objectiveTarget);
   expect(lead.world?.x).toBeCloseTo(lead.tracker.x, 1);
   expect(lead.world?.z).toBeCloseTo(lead.tracker.z, 1);
   expect(lead.compass).toHaveLength(1);

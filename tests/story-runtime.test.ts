@@ -330,6 +330,50 @@ describe('the frost patrol on Continue', () => {
   });
 });
 
+it('keeps the live Parforce leg on Continue and when doubling back past the terrace', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.flags['k2.jagd_laeuft'] = true;
+  initial.flags['k2.w4'] = true;
+  initial.inventory.clues.push('clue.k2.landremont');
+  initial.systems.hunt = { pack: { era: initial.era, opts: { mode: 'parforce' } } };
+  const objective = { id: 'k2.hang', text: 'Weiter um die Orangerie-Mauer', x: 1320, z: -940 };
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_10', objective };
+  const game = await boot(initial);
+  const echo = vi.fn();
+  game.events.on('echo:play', echo);
+  game.player.teleport(1302, -975);
+  game.pauseReasons.add('title');
+  expect(game.save.save()).toBe(true);
+  expect(game.save.load()).toBe(true);
+  game.pauseReasons.delete('title');
+  game.events.emit('game:start', { resumed: true });
+  game.tick();
+  expect(game.state.state.systems.story?.objective).toEqual(objective);
+
+  for (const [x, z] of [[1290, -1018], [1237, -1066]] as const) {
+    game.player.teleport(x, z);
+    game.tick();
+    expect(game.state.state.systems.story?.objective).toEqual(objective);
+  }
+  expect(echo).not.toHaveBeenCalled();
+  game.player.teleport(1320, -940);
+  game.tick();
+  expect(game.state.state.systems.story?.objective).toMatchObject({ x: 1250, z: -915 });
+});
+
+it('shows the resolved walking leg in the touch dialogue footer during a tracked quest', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  Object.defineProperty(game.ctx.input, 'touchMode', { value: true });
+  game.ctx.ui.hud.questLead = { target: { x: 1250, z: -915 }, tracker: true, shift: false,
+    label: 'Am Nordende der Orangerie nach Westen den Hang hinab' };
+  game.events.emit('dialogue:say', { speaker: 'laub', text: 'Weiter.' });
+  game.tick();
+  story.frame(0.1);
+  expect(game.storyLayer.byTestId('dialogue-goal')?.textContent)
+    .toBe('◆ Am Nordende der Orangerie nach Westen den Hang hinab');
+});
+
 it('drops queued inspection advice as soon as the guard admits the player', async () => {
   const initial = createInitialState();
   initial.era = '1789';

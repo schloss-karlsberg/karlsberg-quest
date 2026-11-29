@@ -797,7 +797,7 @@
       "id": "k2_10",
       "title_de": "Die Parforcejagd",
       "wake": { "x": 1226, "z": -1122, "yaw": 270, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
-      "enter": [{ "do": "objective", "id": "k2.jagd", "text": "Im Ehrenhof", "x": 1222, "z": -1118 }],
+      "enter": [{ "do": "objective", "id": "k2.jagd", "text": "Im Ehrenhof", "x": 1222, "z": -1118, "onResume": false }],
       "on": [
         {
           "id": "k2_10-heim-a",
@@ -823,7 +823,7 @@
         },
         {
           "id": "k2_10-nacht",
-          "when": { "era": "1793-02" },
+          "when": { "all": [{ "era": "1793-02" }, { "not": { "flag": "k2.jagd_laeuft" } }] },
           "repeat": true,
           "do": [{ "do": "objective", "id": "k2.jagd", "text": "Im Ehrenhof", "x": 1222, "z": -1118 }]
         },
@@ -923,7 +923,7 @@
         {
           "id": "k2_10-terrasse",
           "when": {
-            "all": [{ "flag": "k2.jagd_laeuft" }, { "enter": { "x": 1237, "z": -1066, "r": 16, "era": "1793-02" } }]
+            "all": [{ "flag": "k2.jagd_laeuft" }, { "not": { "flag": "k2.w4" } }, { "enter": { "x": 1237, "z": -1066, "r": 16, "era": "1793-02" } }]
           },
           "repeat": true,
           "do": [{ "do": "objective", "id": "k2.mauer", "text": "Hinunter zur Orangerie: um die Mauer im Osten herum", "x": 1290, "z": -1018 }]
@@ -931,7 +931,7 @@
         {
           "id": "k2_10-ost",
           "when": {
-            "all": [{ "flag": "k2.jagd_laeuft" }, { "enter": { "x": 1290, "z": -1018, "r": 14, "era": "1793-02" } }]
+            "all": [{ "flag": "k2.jagd_laeuft" }, { "not": { "flag": "k2.w4" } }, { "enter": { "x": 1290, "z": -1018, "r": 14, "era": "1793-02" } }]
           },
           "repeat": true,
           "do": [{ "do": "objective", "id": "k2.parterre", "text": "Zum Orangerie-Parterre", "x": 1272, "z": -968 }]
@@ -945,7 +945,6 @@
           "do": [
             { "do": "flag", "set": { "k2.w4": true } },
             { "do": "cue", "id": "hunt:hold", "data": { "seconds": 8 } },
-            { "do": "echo", "id": "clue.k2.landremont" },
             {
               "do": "objective",
               "id": "k2.hang",
@@ -954,6 +953,12 @@
               "z": -940
             }
           ]
+        },
+        {
+          "id": "k2_10-landremont",
+          "when": { "all": [{ "era": "1793-02" }, { "flag": "k2.w4" }, { "not": { "have": { "clue": "clue.k2.landremont" } } }] },
+          "repeat": true,
+          "do": [{ "do": "echo", "id": "clue.k2.landremont" }]
         },
         {
           "id": "k2_10-lichter",

@@ -79,7 +79,7 @@ it('projects the Registratur entrance rather than its room from the Küchenhof b
   hud.questLead = { ...lead, target: null };
   expect(hud.objectiveTarget).toBeNull();
   hud.questLead = null;
-  expect(hud.objectiveTarget).toBe(room);
+  expect(hud.objectiveTarget).toEqual(room);
   hud.storyTarget = {};
   expect(hud.objectiveTarget).toBeNull();
 });

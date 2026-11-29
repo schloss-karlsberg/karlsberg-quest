@@ -28,11 +28,9 @@ import type { GameContext } from '../../core/context';
 import { defineSystem } from '../../core/systems';
 import { PLAYER_RADIUS, WADE_LIMIT_M } from '../../player/player';
 import { isCleared } from '../../rpg/enemy-groups';
-import type { QuestDef, QuestObjective, QuestSlice } from '../../rpg/types';
 import { actionLabel } from '../../ui/actionLabel';
 import { h } from '../../ui/dom';
 import { addPageSection, addPausePage, openPausePage, pausePageHandle } from '../../ui/pause-pages';
-import { loadBundledQuests, questsInPlay } from '../quests/data';
 import { PATH_COST, findRoute, pathGroundCost } from '../../world/route';
 import { type MapLayer, gateFrom, nextMap } from '../skills/logic';
 import { cacheOpen, chimeActivate, paper, shrineHum, travelSwell } from './audio';
@@ -174,7 +172,6 @@ class Travel {
   private curtain: HTMLElement | null = null;
   private journeyTimer?: ReturnType<typeof setTimeout>;
   private fadingCurtain?: { element: HTMLElement; timer: ReturnType<typeof setTimeout> };
-  private goalStory: { x: number; z: number } | null = null;
   readonly trail = new Trail();
   private deepToastAt = -1e9;
   private trailFor = '';
@@ -254,40 +251,13 @@ class Travel {
     return b ? (TRAVEL_DE.block[b] ?? TRAVEL_DE.block.busy!) : null;
   }
 
-  // ---- the goal (story objective, else the tracked quest's) ---------------------------------
-
-  private questDefs: Map<string, QuestDef> | null = null;
-
-  /** The tracked quest's first open objective with a place in this era (as the quests' compass). */
-  private questGoal(): { x: number; z: number } | null {
-    const ctx = this.ctx;
-    const qs = ctx.state.state.systems.quests as QuestSlice | undefined;
-    if (!qs?.tracked?.length) return null;
-    this.questDefs ??= questsInPlay(loadBundledQuests(), ctx.params.has('storytest')).quests;
-    const era = ctx.era.current;
-    for (const id of qs.tracked) {
-      const q = this.questDefs.get(id);
-      const prog = qs.quests[id];
-      if (!q || prog?.state !== 'active') continue;
-      const done = (o: QuestObjective) => (prog.counts[o.id] ?? 0) >= Math.max(1, Math.round((o.type === 'survive' ? (o.seconds ?? o.count) : o.count) ?? 1));
-      for (const o of q.objectives) {
-        if (o.noMarker || done(o)) continue;
-        if (!(o.after ?? []).every((a) => {
-          const pre = q.objectives.find((x) => x.id === a);
-          return !pre || done(pre);
-        })) continue;
-        const at = o.type === 'escort' && o.to ? o.to : (o.where ?? o.place?.[0] ?? o.to);
-        if (at && (!at.era || at.era === era) && !at.room) return { x: at.x, z: at.z };
-      }
-    }
-    return null;
+  currentGoal(): { x: number; z: number } | null {
+    return this.ctx.ui.hud.objectiveTarget;
   }
 
-  currentGoal(): { x: number; z: number } | null {
-    const st = this.ctx.state.state.systems.story as { objective?: { x?: number; z?: number; text?: string | null } | null } | undefined;
-    const o = st?.objective;
-    if (o && typeof o.x === 'number' && typeof o.z === 'number' && o.text) return { x: o.x, z: o.z };
-    return this.goalStory ?? this.questGoal();
+  /** Survey points can help with the whole journey, beyond the next bend or door. */
+  private destination(): { x: number; z: number } | null {
+    return this.ctx.ui.hud.questLead?.destination ?? this.currentGoal();
   }
 
   // ---- survey points -----------------------------------------------------------------------
@@ -397,7 +367,7 @@ class Travel {
     requestAnimationFrame(() => curtain.classList.add('on'));
     const arrive = (): void => {
       // stand beside the tripod, facing the goal (or away from the tripod)
-      const goal = this.currentGoal();
+      const goal = this.destination();
       const ox = p.x + 2.2;
       const oz = p.z + 2.2;
       const tx = goal ? goal.x - ox : ox - p.x;
@@ -821,8 +791,7 @@ class Travel {
     const ctx = this.ctx;
     // The quest marker has already resolved the next reachable corner/door. Following the raw
     // story goal here could point at the coat during Liese's favour or through the palace facade.
-    const lead = ctx.ui.hud.questLead;
-    const goal = lead ? lead.target : this.currentGoal();
+    const goal = this.currentGoal();
     const p = ctx.player.position;
     if (!goal || ctx.player.flying) {
       this.trail.visibleFor = 0;
@@ -912,7 +881,7 @@ class Travel {
 
   private wakeHint(): void {
     const ctx = this.ctx;
-    const goal = this.currentGoal();
+    const goal = this.destination();
     if (!goal) return;
     const p = ctx.player.position;
     const dWake = Math.hypot(goal.x - p.x, goal.z - p.z);
@@ -946,7 +915,7 @@ class Travel {
     this.sprintBoost(dt);
     this.updateTrail(dt);
     // Laub announces the point beside a far goal
-    const ann = announceFor(this.currentGoal(), ctx.player.position, [...this.slice.activated, ...this.slice.announced]);
+    const ann = announceFor(this.destination(), ctx.player.position, [...this.slice.activated, ...this.slice.announced]);
     if (ann && !this.caughtPending && !this.quiet.quiet) {
       this.slice.announced.push(ann.id);
       ctx.events.emit('dialogue:say', { speaker: 'laub', text: TRAVEL_DE.announced(ann.name), priority: 'low' });
@@ -1041,8 +1010,7 @@ class Travel {
       const poi = this.pois.find((p) => p.id === group);
       if (poi && poi.kind === 'cache') this.openCache(poi);
     });
-    ev.on('objective:set', ({ x, z, id }) => {
-      this.goalStory = typeof x === 'number' && typeof z === 'number' ? { x, z } : null;
+    ev.on('objective:set', ({ id }) => {
       if (id === 'tour.reh') this.clearSprintTip();
       if (id === 'k1.rock.caught') this.quietSprintTip();
     });
@@ -1121,7 +1089,7 @@ class Travel {
       },
       trail: (show) => {
         if (show) {
-          const g = this.currentGoal();
+          const g = this.destination();
           if (g) {
             this.trail.setPath(this.routeTo(g.x, g.z));
             this.trail.visibleFor = 20;

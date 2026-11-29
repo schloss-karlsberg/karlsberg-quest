@@ -72,12 +72,12 @@ export class Hud {
   readonly waymark = new Waymark();
   /** World coordinates behind the story and quest compass markers, for the minimap. */
   storyTarget: MapTarget | null = null;
-  questLead: { target: Readonly<{ x: number; z: number; room?: string | null }> | null; story?: MapTarget; label: string; tracker: boolean; shift: boolean; movingGroup?: boolean } | null = null;
+  questLead: { target: Readonly<{ x: number; z: number; room?: string | null }> | null; destination?: Readonly<{ x: number; z: number }> | null; story?: MapTarget; label: string; tracker: boolean; shift: boolean; movingGroup?: boolean } | null = null;
 
-  get objectiveTarget() {
+  get objectiveTarget(): Readonly<{ x: number; z: number }> | null {
     if (this.questLead) return this.questLead.target;
-    const story = this.storyTarget;
-    return story?.x !== undefined && story.z !== undefined ? story : null;
+    const { x, z } = this.storyTarget ?? {};
+    return x !== undefined && z !== undefined ? { x, z } : null;
   }
 
   /** Top-left column: era label, status, then feature lines (room, objective, gauges) — never overlapping. */

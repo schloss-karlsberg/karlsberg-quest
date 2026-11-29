@@ -75,7 +75,7 @@ export class QuestRoute {
     if (this.key !== `${scope}/${goal.x}/${goal.z}`) return false;
     const a = this.path[this.cursor - 1];
     const b = this.path[this.cursor];
-    return !!a && !!b && projection(a, b, from).deviation <= OFF_ROUTE;
+    return !!a && !!b && projection(a, b, from).deviation <= (distance(b, goal) === 0 ? OFF_FINAL_LEG : OFF_ROUTE);
   }
 
   next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge,

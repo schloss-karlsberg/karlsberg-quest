@@ -354,6 +354,11 @@ describe('quest route updates', () => {
       expect(route.next({ x: 10 + i * 0.1, z: i % 2 ? 3.3 : 3.1 }, goal, 'walk',
         blocked, () => false, undefined, 1.1 + i * 0.1)).toEqual(goal);
     }
+    const search = vi.fn(() => true);
+    const replanned = route.next({ x: 2, z: 4.9 }, goal, 'walk', blocked,
+      (ax, az, bx, bz) => !(ax === 2 && az === 4.9 && bx === goal.x && bz === goal.z), search, 2.2);
+    expect(search).toHaveBeenCalledOnce();
+    expect(replanned).not.toEqual(goal);
   });
 
   it('uses the objective marker when the search budget is spent', () => {

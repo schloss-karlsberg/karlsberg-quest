@@ -43,7 +43,7 @@ import { ENDING_SLOT } from './title/actions';
 import { pauseHooks } from '../../ui/menus';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
-import { actionLabel } from '../../ui/actionLabel';
+import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { SOFT_LINE } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, isReturnHold, shiftAnchor } from './shiftAnchor';
@@ -2017,14 +2017,13 @@ class StoryRuntime {
     const hudVisible = !ctx.ui.hud.el.classList.contains('kq-hidden');
     const inv = ctx.state.state.inventory;
     const compass = inv.items.includes('item.bussole') || !!ctx.state.state.flags['story.compass'];
-    const tracker = typeof document !== 'undefined' ? document.querySelector<HTMLElement>('.kqq-tracker') : null;
-    this.objectives.frame(dt, p.x, p.z, heading, { compass, visible: hudVisible, reducedMotion: ctx.settings.state.reducedMotion, shiftLabel: actionLabel(ctx.input, 'shift', 0, 'KeyQ') });
+    const shiftLabel = actionLabel(ctx.input, 'shift', 0, 'KeyQ');
+    this.objectives.frame(dt, p.x, p.z, heading, { compass, visible: hudVisible, reducedMotion: ctx.settings.state.reducedMotion, shiftLabel });
     // a phone's dialogue card covers the tracker: the goal rides along in its footer (TASK-085)
     if (ctx.input.touchMode && this.presenter.current) {
-      const open = '.kqq-to:not(.kqq-done)';
-      const goalRow = tracker?.querySelector(`.kqq-tq.kqq-main ${open}`) ?? tracker?.querySelector(`.kqq-tq ${open}`);
+      const lead = ctx.ui.hud.questLead;
       const goal = this.slice.objective?.id === 'k1.rock.caught' ? t('story.objective.bleicheCaught') : this.objectives.line;
-      this.presenter.setGoal(dialogueGoal(goal, goalRow?.textContent ?? null));
+      this.presenter.setGoal(dialogueGoal(goal, lead ? objectiveInputText(lead.label, shiftLabel) : null));
     }
     this.layer.classList.toggle('kqs-reduced', ctx.settings.state.reducedMotion);
     this.presenter.el.style.visibility = hudVisible && !this.echoHold && !this.talking ? '' : 'hidden';

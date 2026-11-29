@@ -746,8 +746,8 @@ class QuestRuntime {
     const anchorLead = (): Lead | null => {
       if (!toPast) return null;
       const point = toPast.point;
-      const label = so && timeInstruction && !holdToReturn &&
-        (!point || (so.x !== undefined && so.z !== undefined && anchorInRange(toPast, { x: so.x, z: so.z })))
+      const label = so && point && timeInstruction && !holdToReturn &&
+        so.x !== undefined && so.z !== undefined && anchorInRange(toPast, { x: so.x, z: so.z })
         ? so.text : t(point ? 'quest.shiftAtMarker' : 'quest.shiftHere');
       return { quest: null, obj: null, target: point ? { ...point, r: Math.min(6, toPast.r), kind: 'zone' } : null,
         label, story: { text: label, ...point }, shift: true };
@@ -811,7 +811,7 @@ class QuestRuntime {
       for (const o of open) {
         const tg = this.targetOf(q, o, deps);
         if (tg) {
-          if (q.kind === 'main' && tg.anyEra && tg.era === toPast?.to) return anchorLead();
+          if (q.kind === 'main' && tg.anyEra && toPast && (tg.era ?? q.era) === toPast.to) return anchorLead();
           return { quest: q, obj: o, target: tg, label: o.text_de };
         }
       }
@@ -869,10 +869,8 @@ class QuestRuntime {
       this.dirty = true;
     }
     if (lead?.target) want.set('kqq:obj', { kind: 'obj', x: lead.target.x, z: lead.target.z, dist: Math.hypot(lead.target.x - p.x, lead.target.z - p.z), edge: true });
-    // the headline follows the tracker (playtest round 3): the lead goal is where the Bussole
-    // points (story reads it from the tracker's data-tx / data-tz)
     const tx = lead?.target ?? null;
-    ctx.ui.hud.questLead = lead && { ...lead, tracker: !!lead.quest, shift: !!lead.shift };
+    ctx.ui.hud.questLead = lead && { ...lead, destination: lead0?.target, tracker: !!lead.quest, shift: !!lead.shift };
     const tel = this.tracker.el;
     if (tx) {
       tel.dataset.tx = String(Math.round(tx.x * 10) / 10);

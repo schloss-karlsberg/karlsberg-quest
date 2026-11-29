@@ -281,8 +281,14 @@ export async function runMarkedCampaign(game: CampaignGame) {
         events.emit('photo:good', { id: 'reh.ricke', stars: 2, state: 'calm' });
         activity.add(beat!);
       }
-      if (beat === 't16' && canFind(at.x, at.z, era.current)) events.emit('quelle:find', { era: era.current });
-      if (beat === 't17' && canFind(at.x, at.z, era.current)) events.emit('quelle:touch', { era: era.current });
+      const troughReady = beat === 't16' ? state.state.flags['quelle.find'] : beat === 't17' && state.state.flags['quelle.call'];
+      if (troughReady === true) {
+        expect(target, detail).not.toBeNull();
+        if (canFind(at.x, at.z, era.current)) {
+          if (beat === 't16') events.emit('quelle:find', { era: era.current });
+          else events.emit('quelle:touch', { era: era.current });
+        }
+      }
 
       if (o?.id === 'rock') player.setStance('crouch');
       else if (player.stance === 'crouch') player.setStance('stand');
