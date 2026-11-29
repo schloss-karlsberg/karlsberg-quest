@@ -112,8 +112,25 @@ test('chapter 2: caught in the hunt → home, nothing lost, anchor B back into t
 });
 
 test('frost patrol: the catch is explained and every indicator leads back to the Parkzaun', async ({ page }) => {
+  test.setTimeout(ciScale(300_000));
   const errors = trackErrors(page);
+  const wakeLine = 'laub.k2.patrouille-gestellt';
+  let fetched = false;
+  page.on('response', (response) => {
+    if (response.ok() && response.url().includes(`/voice/${wakeLine}.`)) fetched = true;
+  });
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      constructor(options?: AudioContextOptions) {
+        const silentOptions = { ...options, sinkId: { type: 'none' } };
+        super(silentOptions);
+      }
+    };
+  });
   await boot(page);
+  await page.evaluate(() => window.kq!.ctx.audio.unlock());
+  const voice = () => page.evaluate(() => window.kq!.story!.voice.stats());
+  await expect.poll(async () => (await voice()).ctx).toBe('running');
   await settle(page, 30);
   await shiftAt(page, 1680, -400, 270);
   await page.evaluate(() => {
@@ -125,6 +142,13 @@ test('frost patrol: the catch is explained and every indicator leads back to the
     k.step(15);
     k.story!.flush();
     k.step(15);
+  });
+  await expect.poll(async () => {
+    const { loading, queued } = await voice();
+    return fetched && loading === 0 && queued === 0;
+  }, { timeout: ciScale(30_000) }).toBe(true);
+  await page.evaluate(() => {
+    const k = window.kq!;
     k.hunt!.catch();
     for (let i = 0; i < 20 && !document.querySelector('.kqs-curtain.kqs-down'); i++) k.step(10);
   });
@@ -135,7 +159,8 @@ test('frost patrol: the catch is explained and every indicator leads back to the
     k.teleport(1647, -404);
     k.step(12);
   });
-  expect(await payloads(page, 'dialogue:say')).toContainEqual(expect.objectContaining({ id: 'laub.k2.patrouille-gestellt' }));
+  expect(await payloads(page, 'dialogue:say')).toContainEqual(expect.objectContaining({ id: wakeLine }));
+  expect((await voice()).lastClip).toBe(wakeLine);
   await expect(page.getByTestId('objective')).toContainText('Parkzaun');
   const lead = await page.evaluate(() => {
     const k = window.kq!;

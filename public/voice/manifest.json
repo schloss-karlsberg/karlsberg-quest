@@ -2446,6 +2446,29 @@
       "serviceKey": "d6c2dfdee92dd18cb5d8e72cce2fa6cca0a9d4da3594d31a0f1f716f55fed40a",
       "sha256Raw": "0ff68200fbf0c2012c9f0ac6c1aa9edb2e7ae82d45f308816054baa530880182"
     },
+    "laub.k2.patrouille-gestellt": {
+      "files": {
+        "opus": "laub.k2.patrouille-gestellt.01e27249.webm",
+        "aac": "laub.k2.patrouille-gestellt.28e0c536.m4a"
+      },
+      "textHash": "0f0c40bb",
+      "speechHash": "0f0c40bb",
+      "speaker": "laub",
+      "provider": "moss",
+      "voiceId": "moss:laub:537c2310:102",
+      "model": "MOSS-TTS-v1.5@cdd3b91",
+      "licence": "apache-2.0-model",
+      "date": "2026-11-29T16:54:53.253Z",
+      "chars": 98,
+      "credits": 0,
+      "durationMs": 6718,
+      "attribution": "MOSS-TTS-v1.5, OpenMOSS, Apache-2.0",
+      "engine": {
+        "model": "MOSS-TTS-v1.5@cdd3b911b1585e3f2dbc7775ef10f9926f58850a",
+        "tokenizer": "MOSS-Audio-Tokenizer@3cd226ba2947efa357ef453bcad111b6eafba782",
+        "warmup": "v1"
+      }
+    },
     "laub.k2.pikeur": {
       "files": {
         "opus": "laub.k2.pikeur.c9663e5c.webm",

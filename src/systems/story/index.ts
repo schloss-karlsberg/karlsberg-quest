@@ -198,6 +198,7 @@ function pageDocument(): Document | null {
   return typeof document !== 'undefined' && typeof document.addEventListener === 'function' ? document : null;
 }
 
+const FROST_CATCH_LINE = 'laub.k2.patrouille-gestellt';
 const CAUGHT_KEY: Record<ThreatKind, string> = { pack: 'story.caught.pack', fire: 'story.caught.fire', oblivion: 'story.caught.oblivion', combat: 'story.caught.combat' };
 /** Wrapped meter → the threat it starts (oil drives hunt's lantern via lantern:request). */
 const METER_THREAT: Record<string, ThreatKind> = { smoke: 'fire', vergessen: 'oblivion' };
@@ -349,7 +350,9 @@ class StoryRuntime {
         this.gateBeat = this.gatePending ? b.id : null;
         this.gatePending = false;
         // the beat's spoken lines: fetch and decode their clips now (never waits)
-        this.clips?.preload(sayLineIds(b).map((id) => ({ id })));
+        const clipIds = sayLineIds(b);
+        if (b.id === 'k2_2') clipIds.push(FROST_CATCH_LINE);
+        this.clips?.preload(clipIds.map((id) => ({ id })));
         if (ch === 'k1' && b.id === 'k1_0b') {
           const watch = b.on?.find((r) => r.id === 'k1_0b.liese-sieht');
           const circle = watch && whereOf(watch.when);
@@ -1767,7 +1770,7 @@ class StoryRuntime {
     const lines = this.wakeLines;
     this.wakeLines = [];
     for (const l of lines) ctx.events.emit('dialogue:say', l);
-    const frostLine = frostCatch && ctx.content.dialogue.get('laub.k2.patrouille-gestellt');
+    const frostLine = frostCatch && ctx.content.dialogue.get(FROST_CATCH_LINE);
     if (frostLine) ctx.events.emit('dialogue:say', {
       speaker: frostLine.speaker, id: frostLine.id, text: frostLine.text_de, priority: 'now',
     });

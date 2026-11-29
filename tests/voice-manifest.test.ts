@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import k2Pack from '../content/packs/kapitel-2.pack.json';
+import publishedManifest from '../public/voice/manifest.json';
 import {
   Lru,
   clipForLine,
@@ -97,6 +99,14 @@ describe('voice manifest: parse / validate', () => {
 });
 
 describe('voice manifest: selection and stale detection', () => {
+  it('selects the shipped frost patrol recording for the authored wake line', () => {
+    const id = 'laub.k2.patrouille-gestellt';
+    const line = k2Pack.dialogue.find((candidate) => candidate.id === id);
+    expect(line).toBeDefined();
+    const manifest = parseVoiceManifest(publishedManifest);
+    expect(lookupClip(manifest, id, line!.text_de, line!.speaker)).toMatchObject({ kind: 'clip', id });
+  });
+
   const m = parseVoiceManifest({ version: 1, lines: { 'laub.a': entry('  Grüß   Gott, Herr Laub. ') } });
 
   it('selects the clip when the displayed text matches', () => {

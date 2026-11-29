@@ -69,8 +69,8 @@ updated: 2026-11-29
 - [x] Expire the inspection and coat instructions after admission or Liese's favour.
 - [x] Route the east approach to the exterior inspection point and route an indoor start through a door.
 - [x] Hold the acquired final leg through small deviations and check Liese's three walking approaches.
-- [ ] Record `laub.k2.patrouille-gestellt` with the game’s MOSS voice pipeline and check the Liese handoff at walking speed in the live build.
-  The catch uses the hunt cue and the dialogue presenter’s fallback audio until the clip is recorded.
+- [x] Record and preload `laub.k2.patrouille-gestellt` with the game’s MOSS voice pipeline.
+- [ ] Check the Liese handoff at walking speed and the catch radio line on the deployed build.
 
 The route hysteresis changes the final leg's corridor from 3.2 m to 4.8 m after acquisition.
 The previous three collision-backed approaches to Liese still pass. The first hosted run of
