@@ -286,32 +286,35 @@ describe('beat retirement in the story runtime', () => {
     game.find('clue.k4.foto');
     game.find('clue.k4.nur_steine');
     const saved = rawAuto(game.storage).systems.story;
-    expect(saved).toMatchObject({ chapter: 'k4', beat: 'k4_15', said: expect.arrayContaining(['laub.k4.nur_steine']) });
+    expect(saved).toMatchObject({ chapter: 'k4', beat: 'k4_15' });
+    expect(saved?.said).not.toContain('laub.k4.nur_steine');
     expect(saved).not.toHaveProperty('pendingCompletingDialogue');
     expect(game.dialogue.shown()).toEqual(['test.long']);
   });
 
-  it.each([['k4', 'k4_15'], ['enden', 'e1']])('ignores the retired pending reaction field at %s/%s', async (chapter, beat) => {
+  it.each([['k4', 'k4_15'], ['enden', 'e1']])('resumes an unheard completing line once at %s/%s', async (chapter, beat) => {
     const game = await dawn(15000);
     game.find('clue.k4.foto');
     game.find('clue.k4.nur_steine');
     if (chapter === 'enden') for (let i = 0; i < 36; i++) game.tick(0.25);
+    const line = 'laub.k4.nur_steine';
     const saved = rawAuto(game.storage);
-    expect(saved.systems.story).toMatchObject({
-      chapter,
-      beat,
-      said: expect.arrayContaining(['laub.k4.nur_steine']),
-    });
-    expect(game.dialogue.shown()).toEqual(['test.long']);
-    const branchSave = {
-      ...saved,
-      systems: { ...saved.systems, story: { ...saved.systems.story, pendingCompletingDialogue: ['laub.k4.nur_steine'] } },
-    };
-    game.storage.setItem(SAVE_KEY('auto'), JSON.stringify(branchSave));
+    expect(saved.systems.story).toMatchObject({ chapter, beat });
+    expect(saved.systems.story?.said).not.toContain(line);
+
+    expect(game.save.load('auto')).toBe(true);
+    for (let i = 0; i < 40 && !game.dialogue.shown().includes(line); i++) game.tick(0.25);
+    expect(game.dialogue.shown().filter((id) => id === line)).toHaveLength(1);
+    expect(game.dialogue.state().said).toContain(line);
+    // Continue from the same beat after the line appeared. An old extra field is also ignored.
+    const delivered = game.dialogue.state().said;
+    const legacy = { ...saved, systems: { ...saved.systems, story: {
+      ...saved.systems.story, said: delivered, pendingCompletingDialogue: [line],
+    } } };
+    game.storage.setItem(SAVE_KEY('auto'), JSON.stringify(legacy));
     expect(game.save.load('auto')).toBe(true);
     game.tick(0.25);
-    expect(game.dialogue.shown()).not.toContain('laub.k4.nur_steine');
-    expect(game.dialogue.state().said).toContain('laub.k4.nur_steine');
+    expect(game.dialogue.shown().filter((id) => id === line)).toHaveLength(1);
     game.save.save('auto');
     expect(rawAuto(game.storage).systems.story).not.toHaveProperty('pendingCompletingDialogue');
   });

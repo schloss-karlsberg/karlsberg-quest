@@ -52,4 +52,4 @@ The train guards arrival replay by the saved era and checks both coat representa
 older saves at the arrival that already have the coat, any remaining coat directions are
 skipped as well, even when only part of the brief was queued. `tests/story-runtime.test.ts`
 covers both arrival beats, the disguise flag, the legacy clue and Continue from today.
-The gate objective keeps the staff and stand-still directions in view even if Laub is skipped.
+The gate objective keeps the stand-still directions in view even if Laub is skipped and names the actions that would raise suspicion.

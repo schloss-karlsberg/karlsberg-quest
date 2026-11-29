@@ -207,6 +207,7 @@ const METER_THREAT: Record<string, ThreatKind> = { smoke: 'fire', vergessen: 'ob
  * cannot be told apart); with it the epilogue opens directly. Cleared by a new choice and on e1.
  */
 const END_CARD_FLAG = 'story.endcard';
+const STONES_LINE = 'laub.k4.nur_steine';
 
 const ECHO_EVENTS = new Set(['echo:start', 'echo:play', 'echo:end']);
 const QUIET_EVENTS = new Set(['player:step', 'dialogue:say', 'hunt:alert', 'lantern:oil', 'fire:progress', 'oblivion:progress', 'court:bleiche-cover']);
@@ -403,6 +404,8 @@ class StoryRuntime {
       onShow: (item) => {
         if (!item.id) return;
         this.shownIds.push(item.id);
+        // The clue and current beat can restore this line until it reaches the player.
+        if (item.id === STONES_LINE && !this.slice.said.includes(STONES_LINE)) this.slice.said.push(STONES_LINE);
       },
       // history and long remarks wait out a fight; barks and short calls go on (playtest round 3)
       // a boss's reveal (combat: title card, camera, sting) holds everything but 'now' lines;
@@ -617,7 +620,17 @@ class StoryRuntime {
     migrateInterruptedHunt(this.slice, this.ctx.state.mutable);
     this.engine.resume(useCheckpoint);
     const s = this.slice;
-    const flags = this.ctx.state.state.flags;
+    const { flags, inventory } = this.ctx.state.state;
+    const atDawn = (s.chapter === 'k4' && s.beat === 'k4_15') || (s.chapter === 'enden' && s.beat === 'e1');
+    if (atDawn && inventory.clues.includes('clue.k4.nur_steine') && !s.said.includes(STONES_LINE) &&
+        !this.presenter.hasLine(STONES_LINE, null)) {
+      const line = this.ctx.content.dialogue.get(STONES_LINE);
+      if (line) {
+        // An in-play load may leave the outgoing chapter card up. The resumed ending has its own cue.
+        this.overlays.dropCard();
+        this.ctx.events.emit('dialogue:say', { id: line.id, speaker: line.speaker, text: line.text_de, keep: true });
+      }
+    }
     // Loads clear the action queue. A saved flight that still owes its end flag gets a fresh minute.
     if (!useCheckpoint && s.chapter === 'tour' && s.beat === 't10' && flags['tour.reh.weg'] && !flags['tour.reh.aus']) {
       this.run([{ do: 'flag', set: { 'tour.reh.aus': true }, delay: 60 }], false);
@@ -1410,7 +1423,7 @@ class StoryRuntime {
     const scope: RunScope = { beat: s.beat, where: { x: p.x, z: p.z, r: 0 }, dialogueGroup: group };
     for (const line of seq) {
       this.lastSaid.set(line.id, this.time);
-      if (line.once && !s.said.includes(line.id)) s.said.push(line.id);
+      if (line.once && line.id !== STONES_LINE && !s.said.includes(line.id)) s.said.push(line.id);
       const say = { speaker: line.speaker, text: line.text_de, id: line.id };
       // lines about being caught wait until the curtain lifts
       if (this.caughtBusy) this.wakeLines.push(say);
