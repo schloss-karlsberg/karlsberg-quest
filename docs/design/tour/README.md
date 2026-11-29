@@ -118,6 +118,8 @@ fail state) stands.
 ## First 15 minutes (2026-11-28, TASK-100)
 
 - The car-park gathering leaves room to pass between visitors from either side of the arcs. On the path, the goal line and its world marker both measure to the moving group waypoint.
+- At the deer stop, the crouch cue and the objective point past the group. The photo cue
+  appears when Gerold's briefing ends and the phone is available.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
 - At the trough, approaching from the forecourt after the glint hands over the Bussole. Laub's instructions then make „Wasser berühren“ available from the same area, in any facing direction. The pickup notice goes ahead of routine notices when the dialogue box clears.
 - Arrival cards and completion and unlock notices wait for a pause in dialogue, then use the shared slot one at a time. Visitors can keep walking.

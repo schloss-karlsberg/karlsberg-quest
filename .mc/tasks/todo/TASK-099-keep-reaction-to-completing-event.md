@@ -59,12 +59,13 @@ line can spend the entire three-second retirement grace waiting.
 
 ## Follow-ups
 
-- If the game is saved and reloaded in the few seconds while a completing reaction is still
-  waiting to be shown, that line is not replayed.
+- Older saves marked a completing line as said when queued. This can be ambiguous if the player
+  saved during the waiting window.
 
 ### Night gameplay follow-up
 
 The train preserves the completing line through the live transition and the handoff to the ending.
-`tests/story-runtime.test.ts` and the shared chapter 4 / campaign flow assert the order. A reload
-during the short pending window still loses the line. The existing save writes it as said when
-queued, so it cannot distinguish those saves from ones where it appeared.
+`tests/story-runtime.test.ts` and the shared chapter 4 / campaign flow assert the order. New saves
+record this line as said when its subtitle appears. Continue can restore an unheard line from
+the owned clue at Lücken or the opening of the ending, using the existing story save fields.
+Older saves that already recorded the line as said keep their history.

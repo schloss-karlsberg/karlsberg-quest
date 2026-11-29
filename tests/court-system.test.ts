@@ -134,6 +134,21 @@ describe('court runtime', () => {
     expect(s.hud.prompt).toHaveBeenLastCalledWith('E', expect.stringContaining('Brief vorzeigen'), 'court');
   });
 
+  it('redirects fast travel outside the Ehrenhof while the assigned post is off screen', () => {
+    const s = setup();
+    s.ctx.npcWatcherDrawn = () => false;
+    s.setNpc(INSPECTOR, GATE.x, GATE.z, true);
+    s.activate();
+    expect(s.hooks.watchers()).toEqual([]);
+    s.events.emit('travel:arrived', { id: 'ehrenhof', from: { x: 1000, z: -800 } });
+    expect(s.player.position).toMatchObject(EXIT);
+
+    s.state.mutable.flags['court.admitted'] = true;
+    s.player.teleport(IN_COURT.x, IN_COURT.z);
+    s.events.emit('travel:arrived', { id: 'ehrenhof', from: EXIT });
+    expect(s.player.position).toMatchObject(IN_COURT);
+  });
+
   it('offers the inspection to the player, requires a continuous hold and opens the gate once', () => {
     const s = setup();
     s.setNpc(INSPECTOR, GATE.x, GATE.z, true);

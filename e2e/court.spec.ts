@@ -166,8 +166,11 @@ test('court: a watcher sees the hi-vis vest — meter, caption, lossless ejectio
   expect(st.stage).toBe('misstrauen');
   await shot(page, 'misstrauen');
   // Aufgefallen → the fade → outside the gitter
-  await step(page, 20);
-  st = await court(page);
+  st = await page.evaluate(() => {
+    const k = window.kq!;
+    for (let i = 0; i < 26 && !k.court!.state().ejecting; i++) k.step(1, { draw: false });
+    return k.court!.state();
+  });
   expect(st.ejecting).toBe(true);
   await step(page, 40);
   const p = await page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));

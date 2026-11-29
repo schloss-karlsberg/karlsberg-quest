@@ -377,14 +377,15 @@ class CourtRuntime {
   }
 
   /** Watchers standing in the current era whose set is on. */
-  private active(): Active[] {
+  private active({ drawnOnly = true } = {}): Active[] {
     const state = this.ctx.state.state;
     const placed = (state.systems.npc as NpcSlice | undefined)?.placed ?? {};
     const era = this.ctx.era.current;
     const out: Active[] = [];
     for (const [id, p] of Object.entries(placed)) {
       const w = p.watch;
-      if (!w || p.era !== era || !this.setActive(w) || this.ctx.npcWatcherDrawn?.(id) === false) continue;
+      if (!w || p.era !== era || !this.setActive(w)) continue;
+      if (drawnOnly && this.ctx.npcWatcherDrawn?.(id) === false) continue;
       if (id === 'liese' && (state.systems.story?.beat !== 'k1_0b' || state.flags['disguise.coat'])) continue;
       const r = this.rtOf(id);
       const yaw = r.turned ?? sweepYaw(w, p.yaw, this.ctx.loop.time);
@@ -432,7 +433,8 @@ class CourtRuntime {
   private travelRule(id: string): void {
     const ctx = this.ctx;
     if (id !== 'ehrenhof' || ctx.era.current !== '1789' || this.admitted) return;
-    if (!this.active().length) return;
+    // Admission follows the post assignment. The camera can still be at the travel origin.
+    if (!this.active({ drawnOnly: false }).length) return;
     ctx.player.teleport(EHRENHOF_OUTSIDE.x, EHRENHOF_OUTSIDE.z, -(EHRENHOF_OUTSIDE.yaw * Math.PI) / 180);
     ctx.ui.toast(t('court.travel.outside'), 4200);
   }

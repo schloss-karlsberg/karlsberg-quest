@@ -75,7 +75,7 @@ At the car park, Diane and Bijou settle in two spots outside the visitors' gaps,
 following Jost on departure. The crowd regression now simulates all 17 collision circles, takes
 the playtest approach, traverses the ring from 16 directions and checks exits from the middle.
 The deer objective routes the player around the crowd and the phone prompt asks for a clear
-view of both deer. The shot judge also treats a registered hidden or unstreamed body as unseen.
+view of both deer. The phone cue waits for Gerold’s phone-down briefing to end. The shot judge also treats a registered hidden or unstreamed body as unseen.
 
 The Marlene and guide conversation idea (after-merge F13) needs new optional dialogue.
 The sprint and fiction-caption reports (F-N13) have train regressions. The single report of a

@@ -37,3 +37,4 @@ screen. The press can dismiss the page or be lost before the conversation gets i
 - Branch `fix/night-gameplay-bundle`.
 - The page waits while the NPC prompt owns the HUD and opens when it clears, or when the
   conversation ends. `tests/cards.test.ts` covers both release paths.
+- PR https://github.com/schloss-karlsberg/karlsberg-quest/pull/164.
