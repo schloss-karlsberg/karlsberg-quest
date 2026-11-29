@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { type CDPSession, type Page, devices, expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
@@ -546,4 +547,104 @@ test.describe('touch: title and settings by tap', () => {
     await expect(rotate).toBeHidden();
     await expect(page.getByTestId('touch')).toBeVisible();
   });
+});
+
+test('HUD stays in the safe area with the full touch arc and a viewfinder result', async ({ page }) => {
+  await page.setContent(`
+    <div class="kq-root">
+      <div class="kq-hud">
+        <div class="kq-dock kq-dock-boss">
+          <div class="kq-court-meter"><span class="kq-court-eye"><svg></svg></span>
+            <span class="kq-court-bar"></span><span>Aufmerksamkeit</span>
+          </div>
+        </div>
+        <div class="kq-subtitles"><div class="kq-finder-caption"><span class="line">[Die Rehe springen ab]</span></div></div>
+      </div>
+      <div class="kqs-dlg kqs-dlg-raised kqs-show">
+        <div class="kqs-portrait"></div>
+        <div class="kqs-dlg-body"><div class="kqs-who">Laub</div><div class="kqs-dlg-text">
+          Die Bleiche. Die Wäscherin schaut zum Weg. Hinter der zweiten Leine sieht sie Sie nicht.
+        </div><div class="kqs-dlg-foot">
+          <span class="kqs-dlg-goal">◆ Liese hat dich gesehen. Verlass die Bleiche.</span>
+          <button class="kqs-skip">Tippen: weiter</button>
+        </div></div>
+      </div>
+      <div class="kq-touch kq-hidden">
+        <div class="kq-t-top"><button class="kq-t-btn photo"></button><button class="kq-t-btn pause"></button></div>
+        <div class="kq-t-survey"><button class="kq-t-btn survey"></button></div>
+        <div class="kq-t-skills"><button class="kq-t-btn"></button><button class="kq-t-btn"></button><button class="kq-t-btn"></button></div>
+        <div class="kq-t-arc">
+          ${['attack', 'dodge', 'bannlicht', 'lock', 'balm', 'shift', 'crouch', 'prone', 'lantern', 'throw']
+            .map((action) => `<button class="kq-t-btn ${action}"></button>`).join('')}
+          <button class="kq-t-btn interact lit"><svg></svg><span class="kq-t-label">Hinter der zweiten Wäscheleine nachsehen</span></button>
+        </div>
+      </div>
+      <div class="kq-photo"><div class="kq-photo-body"></div></div>
+      <div class="kq-photo-zoom"><button>1×</button><button>2×</button><button>Galerie</button></div>
+      <div class="kq-photo-card"><img alt=""><span class="kq-photo-stars">★☆☆</span>
+        <div>Verdeckt</div><div class="kq-photo-tip">Etwas steht davor. Such dir eine freie Sicht.</div>
+      </div>
+    </div>`);
+  for (const file of [
+    new URL('../src/ui/styles.css', import.meta.url),
+    new URL('../src/ui/hud-restyle.css', import.meta.url),
+    new URL('../src/ui/touch.css', import.meta.url),
+    new URL('../src/systems/story/story.css', import.meta.url),
+    new URL('../src/systems/court/court.css', import.meta.url),
+    new URL('../src/systems/photo/photo.css', import.meta.url),
+  ]) {
+    await page.addStyleTag({ content: readFileSync(file, 'utf8') });
+  }
+  const box = async (s: string) => (await page.locator(s).boundingBox())!;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  expect((await box('.kqs-dlg')).y).toBeGreaterThan((await box('.kq-court-meter')).y + (await box('.kq-court-meter')).height);
+
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-kq-touch', '');
+    root.setAttribute('data-kq-reduced-motion', '');
+    root.style.setProperty('--kq-safe-l', '47px');
+    root.style.setProperty('--kq-safe-r', '47px');
+    root.style.setProperty('--kq-safe-b', '21px');
+    document.querySelector('.kq-touch')!.classList.remove('kq-hidden');
+  });
+  for (const [width, height] of [[844, 390], [667, 375], [640, 360]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const photo of [false, true]) {
+      await page.evaluate((up) => {
+        document.documentElement.toggleAttribute('data-kq-photo', up);
+        for (const el of document.querySelectorAll('.kq-photo, .kq-photo-zoom, .kq-photo-card')) {
+          el.classList.toggle('kq-hidden', !up);
+        }
+      }, photo);
+      const buttons = await page.locator('button:visible').evaluateAll((elements) =>
+        elements.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+      );
+      expect(buttons).toHaveLength(photo ? 5 : 18);
+      for (const [i, b] of buttons.entries()) {
+        expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+        expect(b.left).toBeGreaterThanOrEqual(47);
+        expect(b.right).toBeLessThanOrEqual(width - 47);
+        expect(b.top).toBeGreaterThanOrEqual(0);
+        expect(b.bottom).toBeLessThanOrEqual(height - 21);
+        expect(buttons.slice(i + 1).every((c) =>
+          b.right <= c.left || b.left >= c.right || b.bottom <= c.top || b.top >= c.bottom,
+        )).toBe(true);
+      }
+      if (photo) {
+        const card = await box('.kq-photo-card');
+        const shutter = await box('.attack');
+        const zoom = await box('.kq-photo-zoom');
+        expect(card.x + card.width).toBeLessThan(shutter.x);
+        expect(card.y + card.height).toBeLessThan(zoom.y);
+        await expect(page.locator('.kq-finder-caption')).toBeVisible();
+        await expect(page.locator('.kq-photo-card')).toHaveCSS('animation-name', 'none');
+      } else {
+        const label = page.locator('.kq-t-label');
+        expect(await label.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+        await expect(page.locator('.kq-court-meter')).toHaveCSS('animation-name', 'none');
+        await expect(page.locator('.kq-court-meter')).toHaveCSS('transition-duration', '0s');
+      }
+    }
+  }
 });

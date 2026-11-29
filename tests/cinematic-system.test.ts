@@ -431,6 +431,28 @@ describe('cinematic system', () => {
     expect(s.takeover.cameraOwner).toBeNull();
   });
 
+  it('keeps the loaded view when dismissing a same-era shot', () => {
+    const s = setup();
+    s.player.cameraMode = 'first';
+    s.state.mutable.player.yaw = -0.8;
+    s.state.mutable.player.pitch = -0.46;
+    s.save.save('auto', 'manual');
+    // Boot restores the player before the camera takeover handles this same event.
+    const loadEvents = new EventBus();
+    const slot = new OverrideSlot(() => {});
+    loadEvents.on('save:loaded', () => s.player.readState(s.state.state.player));
+    const takeover = new CameraTakeover({ player: s.player, slot, events: loadEvents, reducedMotion: () => false });
+    expect(takeover.takeCamera('shot', (cam) => cam.position.set(2, 3, 4))).toBe(true);
+    slot.fn?.(s.camera);
+    expect(s.save.load()).toBe(true);
+    loadEvents.emit('save:loaded', { slot: 'auto' });
+    expect(s.player).toMatchObject({ yaw: -0.8, pitch: -0.46, frozen: false, lookLocked: false });
+    s.camera.position.copy(s.rig);
+    slot.fn?.(s.camera);
+    expect(s.camera.position.equals(s.rig)).toBe(true);
+    expect(slot.fn).toBeNull();
+  });
+
   it('resume (game:start on a save holding a cinematic) emits end skipped', () => {
     const s = setup();
     s.state.slice('cinematic', () => ({ playing: null })).playing = 'reh';

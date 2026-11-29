@@ -191,8 +191,8 @@ html[data-kq-touch] .kq-photo-hint {
 }
 /* Gameplay overlays keep their state behind the viewfinder. */
 html[data-kq-photo] :is(
-  .kq-hud, .kqq-layer, .kqs-bussole, .kqs-card, .kqs-dlg, .kqs-choice-card,
-  .kq-minimap, .kqt-card, [data-testid="minimap"], [data-layer="chronik-hud"],
+  .kqq-layer, .kqs-bussole, .kqs-card, .kqs-dlg, .kqs-choice-card,
+  .kq-minimap, .kqt-card, .kqp-cards, .kqk-cards, [data-testid="minimap"], [data-layer="chronik-hud"],
   [data-layer="tools"], [data-layer="npc-glyphs"]
 ) {
   display: none;
@@ -478,5 +478,53 @@ img.kq-gallery-full {
 @media (max-height: 500px) {
   img.kq-gallery-full {
     height: 52vh;
+  }
+}
+
+/* Keep the live wildlife cue above the finder while the other HUD panels step aside. */
+html[data-kq-photo] .kq-root > .kq-hud {
+  visibility: hidden;
+  z-index: 13;
+}
+html[data-kq-photo] .kq-hud > :not(.kq-subtitles),
+html[data-kq-photo] .kq-subtitles > :not(.kq-finder-caption) {
+  display: none;
+}
+html[data-kq-photo] .kq-hud .kq-subtitles {
+  inset: 58px 16% auto;
+  width: auto;
+  transform: none;
+}
+html[data-kq-photo] .kq-finder-caption {
+  visibility: visible;
+}
+html[data-kq-reduced-motion] .kq-photo .kq-photo-focus {
+  transform: none;
+  transition: none;
+}
+
+html[data-kq-touch] .kq-photo-body {
+  inset: calc(4px + var(--kq-safe-t)) calc(4px + var(--kq-safe-r))
+    calc(4px + var(--kq-safe-b)) calc(4px + var(--kq-safe-l));
+}
+html[data-kq-touch] .kq-photo-zoom {
+  bottom: calc(14px + var(--kq-safe-b));
+  left: calc(50% + (var(--kq-safe-l) - var(--kq-safe-r)) / 2);
+}
+html[data-kq-touch] .kq-hud .kq-subtitles:has(.kq-finder-caption) {
+  overflow-wrap: anywhere;
+}
+html[data-kq-touch] .kq-photo-card {
+  right: calc(34px + var(--kq-safe-r));
+  bottom: calc(106px + var(--kq-safe-b));
+}
+@media (max-height: 500px) {
+  html[data-kq-touch] .kq-photo-card {
+    left: calc(24px + var(--kq-safe-l));
+    right: auto;
+    bottom: calc(78px + var(--kq-safe-b));
+    box-sizing: border-box;
+    width: min(192px, 38vw);
+    overflow-wrap: anywhere;
   }
 }

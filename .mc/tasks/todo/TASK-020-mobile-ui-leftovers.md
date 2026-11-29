@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-26
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Mobile UI leftovers
@@ -167,3 +167,13 @@ The code shipped in PR #107. The merge review ran party, smoke, skills, touch an
 `scripts/dev/mobile-tour.ts` (phone portrait and the tablets, MOBILE-UI-PASS §8.5) for the credits
 and skill-unlock states, and fix anything that fails.
 %% mc-links: [[SPR-001]] %%
+
+## Nov 29 follow-up
+
+- The standalone Chromium fixture covers 844 × 390, 667 × 375 and 640 × 360 with
+  and without simulated notch insets. The gameplay/dialogue and photo states
+  have clear measured hit targets at least 44 px across. The dialogue footer
+  wraps and the action pill fits the three-line German label. The standalone
+  hosted touch test repeats these measurements.
+- The existing portrait and tablet checks for credits and skill unlocks remain
+  open.

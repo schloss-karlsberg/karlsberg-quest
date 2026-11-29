@@ -613,3 +613,20 @@ done
   static list scrolls through to the end. Drag outside the crawl to take back the camera while the
   credits continue. Check the controls return after Skip, and that portrait phones show the rotate
   prompt. Read each unit's `findings.json` alongside the shots.
+
+### 8.6 Short landscape HUD and phone camera (2026-11-29)
+
+At 844 × 390, 667 × 375 and 640 × 360 the photo result sits to the left of the
+shutter and above the zoom bar. The camera controls and result respect the device
+insets. The full touch arc and the dialogue advance button have 44 CSS px tap
+targets or larger, and the action pill can show three short lines. The dialogue
+footer wraps the current goal. With the court meter visible at 1280 × 720, raised
+radio sits below the meter.
+
+The standalone Chromium fixture exercised dialogue and photo states with and
+without 47 px side insets and a 21 px bottom inset. It measured 18 visible
+dialogue/gameplay controls and five photo controls at each size. The smallest
+target was 44 px, with no button intersections or unsafe edges. The photo card
+cleared the zoom bar by at least 12 px, and the raised radio cleared the court
+meter by 13 px. The touch spec repeats these checks in hosted Chromium. The
+physical phone check of the tour crowd and Bussole departure remains open.

@@ -1954,7 +1954,7 @@ class StoryRuntime {
     // the headline follows the tracker: its main goal (quests puts it on the tracker) leads the Bussole
     const tx = Number(tracker?.dataset.tx), tz = Number(tracker?.dataset.tz);
     const questTarget = tracker?.dataset.tx !== undefined && Number.isFinite(tx) && Number.isFinite(tz) ? { x: tx, z: tz } : null;
-    this.objectives.frame(dt, p.x, p.z, heading, { compass, visible: hudVisible, reducedMotion: ctx.settings.state.reducedMotion, questLed, questTarget });
+    this.objectives.frame(dt, p.x, p.z, heading, { compass, visible: hudVisible, reducedMotion: ctx.settings.state.reducedMotion, shiftLabel: actionLabel(ctx.input, 'shift', 0, 'KeyQ'), questLed, questTarget });
     // a phone's dialogue card covers the tracker: the goal rides along in its footer (TASK-085)
     if (ctx.input.touchMode && this.presenter.current) {
       const open = '.kqq-to:not(.kqq-done)';

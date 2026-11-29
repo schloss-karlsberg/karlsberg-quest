@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Polish phone controls and HUD lifetimes
@@ -47,3 +47,12 @@ Address the phone and HUD findings from the evening playtest on main at 1b1086f7
 - Follow-up. A chestnut can bounce off a wall it is leaving.
 - Browser verification is pending for `e2e/photo.spec.ts`.
 - The four gates passed. Vitest reported 2,886 passed, 17 todo and 0 failed. Content validation reported 0 errors and 28 warnings.
+
+## Nov 29 follow-up
+
+- Both toggle reversals were already present on the integration base. Reversing
+  now keeps the selected zoom. Combat engagement frees the camera and attack
+  immediately in all three active phone phases.
+- Camera tests cover open and obstructed doorway reveals, low beams, walls
+  between the eye and forward lens, and concealment near the avatar. Both avatar
+  rigs are covered. Check the rendered phone motion in a real palace doorway.

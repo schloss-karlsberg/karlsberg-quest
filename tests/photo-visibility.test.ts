@@ -2,7 +2,7 @@
 import { Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, WebGLRenderTarget, type WebGLRenderer } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ShotResult, type TargetJudgement, type Verdict, type PhotoTargetDef, VERDICT_DE, judgeShot } from '../src/systems/photo/core';
-import { MAX_SUBJECTS, SEEN, ShotVisibility, TIP_BIGGER_DE, TIP_DE, TIP_PARTLY_DE, countIds, liveSubjects, registerSubject, seenFrom, shotTip } from '../src/systems/photo/visibility';
+import { MAX_SUBJECTS, SEEN, ShotVisibility, VISIBILITY_BUDGET_MS, VISIBILITY_INTERVAL_MS, TIP_BIGGER_DE, TIP_DE, TIP_PARTLY_DE, countIds, liveSubjects, registerSubject, seenFrom, shotTip } from '../src/systems/photo/visibility';
 
 /** An RGBA8 buffer with `counts[i]` pixels of subject i and `empty` cleared pixels. */
 function buffer(counts: number[], empty = 5): Uint8Array {
@@ -235,6 +235,48 @@ describe('photo visibility: shutter passes', () => {
     expect(result.stars).toBe(fawnPixels ? 2 : 1);
   });
 
+  it('uses rays between samples instead of reusing another shot’s visibility', () => {
+    const { scene, camera } = stage();
+    const { r, passes } = fakeRenderer(() => buffer([400, 300]));
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      const vis = new ShotVisibility();
+      expect(vis.measure(r, scene, camera)).not.toBeNull();
+      now = VISIBILITY_INTERVAL_MS - 1;
+      expect(vis.measure(r, scene, camera)).toBeNull();
+      expect(passes).toHaveLength(4);
+      now++;
+      expect(vis.measure(r, scene, camera)).not.toBeNull();
+      expect(passes).toHaveLength(8);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('stops after a slow readback, restores the scene and uses rays on later shutters', () => {
+    const { scene, camera, coat, doe } = stage();
+    let now = 0;
+    const { r, passes } = fakeRenderer(() => {
+      now += VISIBILITY_BUDGET_MS;
+      return buffer([400]);
+    });
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      const vis = new ShotVisibility();
+      expect(vis.measure(r, scene, camera)).toBeNull();
+      expect(passes).toHaveLength(1);
+      expect(camera.layers.mask).toBe(1);
+      expect((doe.children[0] as Mesh).material).toBe(coat);
+      expect(r.getRenderTarget()).toBeNull();
+      now += 10 * VISIBILITY_INTERVAL_MS;
+      expect(vis.measure(r, scene, camera)).toBeNull();
+      expect(passes).toHaveLength(1);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('draws nothing when no subject is in the world', () => {
     const scene = new Scene();
     const { r, passes } = fakeRenderer([]);
@@ -263,14 +305,14 @@ describe('photo visibility: shutter passes', () => {
     expect(vis.measure(initial.r, scene, camera)?.get('reh.kitz')?.share).toBe(1);
 
     initial.gl.isContextLost.mockReturnValue(true);
-    expect(vis.measure(initial.r, scene, camera)).toBeNull();
+    expect(vis.measure(initial.r, scene, camera, true)).toBeNull();
     expect(initial.passes).toHaveLength(4);
 
     const interrupted = fakeRenderer(() => {
       interrupted.gl.isContextLost.mockReturnValue(true);
       return buffer([], 0);
     });
-    expect(vis.measure(interrupted.r, scene, camera)).toBeNull();
+    expect(vis.measure(interrupted.r, scene, camera, true)).toBeNull();
     expect(interrupted.passes).toHaveLength(1);
     expect(interrupted.r.getRenderTarget()).toBeNull();
   });

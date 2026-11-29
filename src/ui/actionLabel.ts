@@ -5,7 +5,7 @@ import { keyLabel } from './settings';
 /** What `actionLabel` needs of the input (src/player/input.ts `Input` fits). */
 export interface ActionLabelInput {
   touchMode: boolean;
-  bindings: Record<Action, string[]>;
+  bindings?: Record<Action, string[]>;
 }
 
 /**
@@ -18,6 +18,6 @@ export function actionLabel(input: ActionLabelInput, action: Action, slot = 0, f
     const name = touchName(action);
     if (name) return name;
   }
-  const code = input.bindings[action]?.[slot] ?? fallback;
+  const code = input.bindings?.[action]?.[slot] ?? fallback;
   return code ? keyLabel(code) : '';
 }

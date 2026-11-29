@@ -294,6 +294,10 @@ export class CameraRig {
   /** Photo input ends as soon as lowering starts, even while its camera glide is active. */
   photoInput = false;
   private lensPlaced = false;
+  /** A gliding lens close enough to see through the avatar's near side. */
+  photoNearBody = false;
+  /** The forward lens position also needs space for the raised hand and phone. */
+  photoHandBlocked = false;
   /** How far the camera has glided into the phone's lens (1 = there; TASK-005). */
   private photoBlend = 1;
   /** Wanted and current field-of-view narrowing (1 = the settings' fov, 2 = the phone's 2×). */
@@ -310,6 +314,8 @@ export class CameraRig {
    */
   setPhoto(on: boolean, glide = false): void {
     this.lensPlaced = false;
+    this.photoNearBody = false;
+    this.photoHandBlocked = false;
     this.photoInput = on;
     if (on === this.photo) return;
     this.photo = on;
@@ -399,6 +405,8 @@ export class CameraRig {
       const lensSpace = space === -2 ? world.space?.(x, z, o.y) ?? -1 : space;
       const lintel = lensSpace === -2 ? world.doorCeiling?.(x, z, o.y) ?? null : null;
       if (!this.photoClear(world, x, y, z, o.y, lensSpace, floor, lintel)) continue;
+      // A clear destination can still sit past a wall or beneath a shallower part of a lintel.
+      if (ahead && this.sweep(world, o.x, o.z, x, z, o.y, space, 0, eye, y, true) < 1) continue;
       out.set(x, y, z);
       return true;
     }
@@ -452,6 +460,12 @@ export class CameraRig {
       this.free(world, x, z, feetY, space);
   }
 
+  private photoClearAt(world: CameraWorld, x: number, y: number, z: number, feetY: number, space: number): boolean {
+    const at = space === -2 ? world.space?.(x, z, feetY) ?? -1 : space;
+    const lintel = at === -2 ? world.doorCeiling?.(x, z, feetY) ?? null : null;
+    return this.photoClear(world, x, y, z, feetY, at, undefined, lintel);
+  }
+
   /** The shoulder offset for this boom length: shrinks as the boom gets short (a short boom at full
    *  offset would park the lens beside the ear). */
   private shoulderOffset(width: number, distance: number): number {
@@ -499,7 +513,7 @@ export class CameraRig {
   /** Free fraction (0..1) of a → b, with optional backoff and height checks. */
   private sweep(world: CameraWorld, ax: number, az: number, bx: number, bz: number, feetY: number, space0: number, backoff = STEP, ay?: number, by = ay, phone = false): number {
     const L = Math.hypot(bx - ax, bz - az);
-    const n = Math.max(1, Math.ceil(L / STEP));
+    const n = Math.max(1, Math.ceil(L / (phone ? STEP / 2 : STEP)));
     if (phone && n > PHONE_SWEEP_MAX_STEPS) return 0;
     for (let i = 1; i <= n; i++) {
       const t = i / n;
@@ -507,7 +521,7 @@ export class CameraRig {
       const z = i === n ? bz : az + (bz - az) * t;
       const y = ay === undefined || by === undefined ? undefined : i === n ? by : ay + (by - ay) * t;
       const clear = phone && y !== undefined
-        ? this.photoClear(world, x, y, z, feetY, space0)
+        ? this.photoClearAt(world, x, y, z, feetY, space0)
         : this.free(world, x, z, feetY, space0) && (y === undefined || !(y < world.heightAt(x, z, feetY) + GROUND_CLEAR - 0.001));
       if (!clear) return Math.max(0, (i - 1) / n - backoff / Math.max(L, STEP));
     }
@@ -535,6 +549,8 @@ export class CameraRig {
     const third = this.mode === 'third' && !o.flying;
     this.thirdPerson = third;
     this.lensPlaced = false;
+    this.photoNearBody = false;
+    this.photoHandBlocked = false;
     // a broken input (NaN feet or look): hold the last good camera rather than pass it on (F-15)
     if (!Number.isFinite(o.x + o.y + o.z + o.yaw + o.pitch + o.eye)) {
       this.fallBack(camera);
@@ -544,7 +560,9 @@ export class CameraRig {
     // photo mode: the lens at the phone; while the phone comes out (third person) the camera glides
     // there from its usual spot below
     const playerSpace = (third || (this.photo && !o.flying)) ? world.space?.(o.x, o.z, o.y) ?? -1 : -1;
-    if (this.photo && !o.flying && (!third || this.photoBlend >= 1) && this.lensSpot(o, world, _lens, playerSpace)) {
+    const photoLensClear = this.photo && !o.flying && this.lensSpot(o, world, _lens, playerSpace);
+    if (this.photo) this.photoHandBlocked = !photoLensClear || (_lens.x === o.x && _lens.z === o.z);
+    if (photoLensClear && (!third || this.photoBlend >= 1)) {
       this.placePhoto(camera, o);
       return third;
     }
@@ -739,17 +757,18 @@ export class CameraRig {
     // The shoulder and the lens can both be clear with an obstacle between them.
     // Keep the shoulder framing during a blocked glide and cut to the lens at the end.
     const glide = this.photo ? this.photoBlend : 0;
-    if (glide > 0 && glide < 1 && this.lensSpot(o, world, _lens, playerSpace) &&
-        this.photoClear(world, px, pyC, pz, o.y, playerSpace) &&
+    if (glide > 0 && glide < 1 && photoLensClear &&
+        this.photoClearAt(world, px, pyC, pz, o.y, playerSpace) &&
         this.sweep(world, px, pz, _lens.x, _lens.z, o.y, playerSpace, 0, pyC, _lens.y, true) === 1) {
       const x = px + (_lens.x - px) * glide;
       const y = pyC + (_lens.y - pyC) * glide;
       const z = pz + (_lens.z - pz) * glide;
       // Also check the exact frame position, which may fall between sweep samples.
-      if (this.photoClear(world, x, y, z, o.y, playerSpace)) {
+      if (this.photoClearAt(world, x, y, z, o.y, playerSpace)) {
         px = x;
         pyC = y;
         pz = z;
+        this.photoNearBody = Math.hypot(px - o.x, pz - o.z) < BOOM_MIN + CLEAR / 2;
         const dy = o.yaw - yaw;
         yaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * glide;
         pitch += (o.pitch - pitch) * glide;

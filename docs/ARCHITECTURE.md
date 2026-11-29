@@ -2214,9 +2214,10 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   time: 0.3 s the hand to the hip pocket and out, 0.45 s the raise with the camera glide
   (`CameraRig.setPhotoBlend`), and 0.15 s for the viewfinder to fade in. The rig sweeps from the
   shoulder to the phone against terrain, walls and room boundaries. A blocked path keeps the
-  shoulder framing until the cut to the lens. At a doorway the rig checks the lens destination
-  independently. The boom zoom is clamped to 1.8–8 m, and paths that need more than 40 sweep
-  samples at 0.25 m maximum spacing use a cut.
+  shoulder framing until the cut to the lens. The forward offset and glide both check the
+  doorway and its lintel along their paths. An eye-position fallback folds the hand away, and
+  the avatar body hides before the gliding lens can enter its mesh. The boom zoom is clamped
+  to 1.8–8 m, and paths needing more than 40 samples at 0.125 m spacing use a cut.
   Closing (0.7 s) is the same curve backwards. The avatar reads `phonePose` (`src/player/pose.ts`):
   the upper-body `Interact` scrubbed from 0.04 (hand at the pocket) to 0.55 (arm held out, phone
   upright), and a phone made in code in the right hand's grip. `photo:open` / `photo:close` and
@@ -2224,17 +2225,20 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   throw action, so forage cancels a held aim. A ready throw on the opening press waits for photo
   input to resolve, and a successful open cancels the throw before it spends a chestnut. A chestnut
   thrown once gameplay input returns puts the phone away immediately and takes over the arm.
-  N skips an active move. The shutter skips
+  The toggle reverses an active move and keeps the selected zoom. The shutter skips
   the raise and waits for both the open phase and successful lens placement before accepting a
   shot. The timeline advances before camera placement. The wheel zooms the shoulder again as the
   phone goes down, and the zoom and gallery bar is inert until the viewfinder is ready.
-  Combat, scenes and other blockers release the lens even while lowering. Reduced motion and
+  Combat engagement releases the lens immediately on the simulation step, even while lowering.
+  Activation is blocked during combat, and the click or touch shutter never doubles as a swing.
+  Scenes and other blockers release the lens as well. Reduced motion and
   first person cut to the lens with a short fade at entry. Switching to either during a glide
   completes the move with a cut. The `kq.photo.open()` and `close()` test hooks snap the timeline.
   `kq.photo.state()` exposes the phase and current pose, and `kq.avatar.state().phone` reports the
   last rendered phone mesh.
 - The **viewfinder** uses `html[data-kq-photo]` to hide the gameplay HUD, prompts, waymarks, minimap,
-  measuring UI and quest giver glyphs while the phone is up. Touch keeps the phone toggle and
+  measuring UI and quest giver glyphs while the phone is up. The deer flight caption remains
+  readable inside the viewfinder. Touch keeps the phone toggle and
   shutter visible and accepts movement and look gestures. The measuring scene and surface taps
   pause with endpoints intact. Scene marker roots follow `photo:open` / `photo:close` alongside
   the independent `world:quiet` reasons. Tripods still activate, with their banners queued until
@@ -2248,17 +2252,18 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   recorded voice while the viewfinder is up.
 - **What the lens sees** (`visibility.ts`, TASK-080; `tests/photo-visibility.test.ts`): sight rays
   do not see plants, so targets with a drawn body (`registerSubject(id, () => Object3D)`: the deer
-  through the animals bridge, the `?debug` test deer) are measured once per shot. Three draws into
-  one target 360 px high: the subjects alone in flat id colours on a private layer (whole
+  through the animals bridge, the `?debug` test deer) can be measured at the shutter. The passes use
+  one target 180 px high: the subjects alone in flat id colours on a private layer (whole
   silhouettes), the scene without them as it is drawn (its depth), the subjects again against that
   depth (what nothing hides). `share` = visible ÷ whole pixels per subject; a silhouette under
-  24 px is left to the rays. Glows, shafts and particles write no depth and hide nothing. The
+  6 px is left to the rays. Glows, shafts and particles write no depth and hide nothing. The
   judge reads it as `PhotoWorld.seen(id)`: under `SEEN_MIN` (35 %) the target is „Verdeckt“, the
   third star needs `SEEN_CLEAR` (70 %) and `BIG_STAR` (1.8) × `minFrac` of the frame
   (`TargetJudgement.short`: cover, size or far), and a `needAll` group takes the stars of its
-  weakest member. Nothing runs per tick: no body in the world, no draw. `shotTip` gives the card
-  one German sentence for a weak shot (`photo-card-tip`). `kq.photo.seen()` runs the test on the
-  current view; `kq.photo.judge(id)` judges as a shot does.
+  weakest member. Gameplay attempts the measurement at most once per 1.5 s of real time, with no
+  per-frame work. After 64 ms of cumulative render/readback time it stops further passes and uses
+  rays for subsequent shutters in the session. A completed measurement still scores that shot.
+  `shotTip` explains a weak shot in German. Diagnostic hooks can force the measurement for fixtures.
 - **Judging** (`core.ts`, pure, `tests/photo.test.ts`): geometric for targets without a drawn body.
   Per target of the era: project the bounding sphere; good = centre in the middle third (`centre: 'any'` allowed),
   diameter ≥ `minFrac` of the frame height, and a majority of sample rays clear. The rays aim at
@@ -2277,7 +2282,7 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   0.6 × `maxDist`. German verdicts („Perfekt!“, „Gutes Foto“, „Nicht mittig“, „Verdeckt“, „Zu weit
   weg“, „Zu klein im Bild“, „Unscharf“, „Aufgeschreckt“, „Nicht alle im Bild“ …).
 - **Past eras:** the phone still opens and the viewfinder shows „Kein Netz“. The shutter produces
-  a white picture and a toast. The shot is recorded as
+  a white picture with a result card. The shot is recorded as
   `photo:shot { targets: [], good: [], stars: 0, noSignal: true }` and stays out of the album.
 - **Events:** `photo:open`, `photo:close`, `photo:shot { targets, good, stars, noSignal }`, and one
   `photo:good { id, stars }` per good target (scalar: the story waits with

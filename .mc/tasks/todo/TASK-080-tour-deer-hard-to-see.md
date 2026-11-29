@@ -19,7 +19,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Tour deer are hard to see from the sneak path
@@ -80,3 +80,14 @@ _Status: approved 2026-11-28_
 - The photo card tip may overlap the shutter on short touch screens.
 - Shutter visibility measurement cost on slow GPUs is unmeasured.
 - The herd step allocates each tick.
+
+## Nov 29 follow-up
+
+- Same-era loads dismiss the outgoing camera shot and keep the loaded view. The
+  flight caption stays visible in the finder. The short touch result card has a
+  dedicated clear corner. Reused herd step scratch and gaze storage remove hot-loop
+  temporary collections and gaze objects.
+- The shutter caps GPU attempts at one per 1.5 s, uses a half-height target, and
+  falls back to rays after a 64 ms pass budget. Tests model the slow readback and
+  verify scene restoration. Measure the first real shutter on a slower device
+  and inspect sightlines from behind the live tour group.

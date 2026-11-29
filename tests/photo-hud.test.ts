@@ -182,6 +182,25 @@ it('lowers the phone for required dialogue and blocks reopening until it finishe
   expect(photo.open()).toBe(true);
 });
 
+it('drops a blocked-camera message that was queued behind the conversation', () => {
+  const { ctx, photo, events } = phoneHarness();
+  events.emit('story:phone-block', { active: true });
+  expect(photo.open()).toBe(false);
+  const [, , onShow] = vi.mocked(ctx.ui.toast).mock.calls[0]!;
+  expect(onShow?.()).toBe(t('photo.toast.dialog'));
+  events.emit('story:phone-block', { active: false });
+  expect(onShow?.()).toBeNull();
+});
+
+it('puts a same-era loaded game back into play with the phone down', () => {
+  const { photo, rig, events, input } = phoneHarness();
+  expect(photo.open()).toBe(true);
+  events.emit('save:loaded', { slot: 'auto' });
+  expect(photo.state().phase).toBe('closed');
+  expect(rig.photoMode).toBe(false);
+  expect(input.muted.has('attack')).toBe(false);
+});
+
 it('reports the camera hand-back after a cinematic as scene, then the guide line as dialog', () => {
   // The tour deer cinematic queues the guide's phone-down lines while it still holds the camera.
   // Its 0.4 s hand-back keeps the override slot until a drawn frame frees it (e2e/tour-slice).
@@ -648,6 +667,38 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     tick('photo');
     expect(photo.state().phase).toBe('closed');
     expect(rig.photoMode).toBe(false);
+  });
+
+  it.each(['opening', 'open', 'closing'] as const)('gives combat the camera from %s and keeps the shutter muted until the phone is away', (phase) => {
+    const { ctx, photo, rig, tick, frames, events, input } = phoneHarness(walking);
+    tick('photo');
+    frames(phase === 'opening' ? 0.45 : 1);
+    if (phase === 'closing') {
+      tick('photo');
+      frames(0.1);
+    }
+    expect(photo.state().phase).toBe(phase);
+    expect(input.muted.has('attack')).toBe(phase !== 'closing');
+    events.emit('combat:state', { inCombat: true });
+    expect(photo.state()).toMatchObject({ phase: 'closed', pose: { inHand: false } });
+    expect(rig.photoMode).toBe(false);
+    expect(input.muted.has('attack')).toBe(false);
+    expect(ctx.ui.toast).toHaveBeenCalledTimes(phase === 'closing' ? 0 : 1);
+    expect(photo.open()).toBe(false);
+    events.emit('combat:state', { inCombat: false });
+    expect(photo.open()).toBe(true);
+  });
+
+  it('keeps the selected zoom across a change of direction', () => {
+    const { photo, rig, tick, frames } = phoneHarness(walking);
+    tick('photo');
+    frames(1);
+    photo.zoom(2);
+    tick('photo');
+    frames(0.1);
+    expect(rig.fovWanted).toBe(1);
+    tick('photo');
+    expect(rig.fovWanted).toBe(2);
   });
 
   it('routes the wheel back to the boom while the phone lowers', () => {

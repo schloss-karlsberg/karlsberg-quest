@@ -244,14 +244,14 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
   text-overflow: ellipsis;
   pointer-events: none;
 }
-/* the pill is the only prompt on touch (the HUD pill steps aside): a long one wraps to two lines
-   instead of being cut */
+/* The action pill can hold three short lines of German at its existing touch height. */
 .kq-t-btn.interact.lit .kq-t-label {
   white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-height: 1.1;
+  -webkit-line-clamp: 3;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
   text-align: left;
 }
 
@@ -444,7 +444,8 @@ html[data-kq-touch] .kq-crosshair {
     transform-origin: right bottom;
   }
   .kq-t-btn.balm,
-  .kq-t-btn.lock {
+  .kq-t-btn.lock,
+  .kq-t-btn.throw {
     width: 50px;
     height: 50px;
   }
@@ -701,6 +702,8 @@ html[data-kq-touch] .kqp-q-key {
      a long line scrolls under it (the body's 5 px bottom padding is pulled in) */
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-foot {
     position: sticky;
+    align-items: center;
+    gap: 6px;
     bottom: -5px;
     margin: 1px 0 -5px;
     padding: 2px 0 5px;
@@ -711,14 +714,11 @@ html[data-kq-touch] .kqp-q-key {
   /* TASK-085: the card covers the tracker, so the current goal rides along as one line in the
      footer, left of „Tippen: weiter“ (the story fills it from the objective or the tracker) */
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal:not(:empty) {
-    /* one line, on the row of „Tippen: weiter“: a second line took the room of the spoken text
-       in the capped card and hid its end (TASK-085) */
+    /* Keep the full retreat instruction beside „Tippen: weiter“, even when it wraps. */
     display: block;
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
     font-family: var(--serif);
     font-style: normal;
     font-size: 12px;
@@ -1278,4 +1278,11 @@ html[data-kq-touch][data-kq-photo] .kq-t-arc .kq-t-btn:not(.attack) {
   html[data-kq-touch] body .kq-root .kqs-dlg {
     max-width: min(410px, 46vw);
   }
+}
+
+/* Keep the dialogue advance affordance full size even in compact dialogue. */
+html[data-kq-touch] .kqs-dlg .kqs-skip {
+  min-width: 44px;
+  min-height: 44px;
+  align-self: center;
 }

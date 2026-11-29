@@ -423,7 +423,7 @@ export class Hud {
    * that arrives while it is still up keeps the one line and extends its time instead (TASK-093:
    * „[Glas klirrt leise, vorn]“ stood twice in the box).
    */
-  subtitle(speaker: string | null, text: string, ms = 4000, fiction = false): () => void {
+  subtitle(speaker: string | null, text: string, ms = 4000, fiction = false, inViewfinder = false): () => void {
     const key = `${speaker ?? ''}\u0000${text}\u0000${fiction ? 1 : 0}`;
     const queued = this.subsQueued.find((l) => l.key === key);
     if (queued) {
@@ -441,7 +441,7 @@ export class Hud {
       return () => this.dropSubtitle(shown);
     }
     const line: SubtitleLine = {
-      el: h('div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
+      el: h(inViewfinder ? 'div.kq-finder-caption' : 'div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
       key,
       ms,
       shownAt: 0,
