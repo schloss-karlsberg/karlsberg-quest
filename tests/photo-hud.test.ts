@@ -669,6 +669,29 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(rig.photoMode).toBe(false);
   });
 
+  it('gives one immediate combat notice for keyboard and touch photo attempts, with a cooldown', () => {
+    const { photo, tick, events, win, input, ctx } = phoneHarness(walking);
+    const notice = vi.fn();
+    events.on('photo:combat-blocked', notice);
+    events.emit('combat:state', { inCombat: true });
+    const key = (type: string) => win.dispatchEvent(Object.assign(new Event(type), { code: 'KeyN', repeat: false }));
+    key('keydown');
+    tick();
+    expect(notice).toHaveBeenCalledExactlyOnceWith({ text: 'Nicht im Kampf. Erst die Hände frei.' });
+    key('keyup');
+    input.touchMode = true;
+    tick('photo');
+    expect(notice).toHaveBeenCalledOnce();
+    for (let i = 0; i < 140; i++) tick();
+    tick('photo');
+    expect(notice).toHaveBeenCalledTimes(2);
+    expect(ctx.ui.toast).not.toHaveBeenCalled();
+    expect(photo.state().phase).toBe('closed');
+    events.emit('combat:state', { inCombat: false });
+    tick('photo');
+    expect(photo.state().phase).toBe('opening');
+  });
+
   it.each(['opening', 'open', 'closing'] as const)('gives combat the camera from %s and keeps the shutter muted until the phone is away', (phase) => {
     const { ctx, photo, rig, tick, frames, events, input } = phoneHarness(walking);
     tick('photo');

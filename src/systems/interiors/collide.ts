@@ -3,9 +3,10 @@
  * ramps, door passages, outdoor steps), which room the player stands in. A spatial hash keeps
  * every query to the walls of a few 4 m cells. Collapsed rooms (fire) block their doors.
  */
+import { PLAYER_RADIUS } from '../../world/crowd';
 import { closestOnSeg, pointInPoly } from './geom';
 import { roomFloorAt } from './layout';
-import type { Plan, Wall } from './types';
+import type { Door, Plan, Wall } from './types';
 
 /** Body above the feet that walls block: knee to head (low rubble and sills under 0.45 m are stepped over). */
 const BODY_LOW = 0.45;
@@ -34,6 +35,7 @@ export class PlanQuery {
   /** Prop outlines of the built buildings (tables, crates, tubs …), by building. */
   private readonly solids = new Map<string, Wall[]>();
   private solidList: Wall[] = [];
+  private readonly doorLanes = new Map<number, number | null>();
 
   /** Bounds of the ground rects (door passages, steps) for a cheap rejection. */
   private readonly groundBox: Float64Array;
@@ -276,6 +278,35 @@ export class PlanQuery {
     return found;
   }
 
+  /**
+   * A graph edge needs room for the walking body all the way through its reveal. A stair
+   * landing, furniture or a wall from an adjacent shell can cover a nominal opening.
+   */
+  walkingLane(door: Door): number | null {
+    const known = this.doorLanes.get(door.index);
+    if (known !== undefined) return known;
+    const radius = PLAYER_RADIUS + 0.06;
+    const width = Math.max(0, door.width / 2 - radius);
+    const steps = Math.ceil((door.depth + 0.3) / 0.12);
+    for (const offset of [0, -width * 0.5, width * 0.5, -width, width]) {
+      let clear = true;
+      for (let step = 0; step <= steps; step++) {
+        const n = -0.15 + step * (door.depth + 0.3) / steps;
+        const x = door.cx + n * door.nx + offset * door.tx;
+        const z = door.cz + n * door.nz + offset * door.tz;
+        if (!this.walkHits(x, z, radius, door.floor)) continue;
+        clear = false;
+        break;
+      }
+      if (clear) {
+        this.doorLanes.set(door.index, offset);
+        return offset;
+      }
+    }
+    this.doorLanes.set(door.index, null);
+    return null;
+  }
+
   /** Block (or reopen) every door of a room, e.g. when it collapses in the fire. */
   setRoomBlocked(room: number, blocked: boolean): void {
     if (blocked) this.blockedRooms.add(room);
@@ -287,11 +318,13 @@ export class PlanQuery {
     if (walls.length) this.solids.set(building, walls);
     else this.solids.delete(building);
     this.solidList = [...this.solids.values()].flat();
+    this.doorLanes.clear();
   }
 
   clearSolids(): void {
     this.solids.clear();
     this.solidList = [];
+    this.doorLanes.clear();
   }
 
   clearBlocks(): void {
@@ -306,6 +339,7 @@ export class PlanQuery {
   private rebuildDynamic(): void {
     this.dynamic = [];
     this.blockedDoors.clear();
+    this.doorLanes.clear();
     for (const d of this.plan.doors) {
       if (!this.blockedRooms.has(d.a) && !this.blockedRooms.has(d.b)) continue;
       this.blockedDoors.add(d.index);

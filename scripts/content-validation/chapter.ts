@@ -114,6 +114,9 @@ export class Chapter {
   private time = 0;
   private beatTime = 0;
   private readonly scheduled: ScheduledAction[] = [];
+  private readonly dialogue = new Map<Action, { where: string; handled: boolean }>();
+  private readonly scriptedFlags = new Set<string>();
+  private scriptedEra: Era | undefined;
   private choice?: { action: ChoiceAction; key: string; where: string; at: number; conditional: boolean };
   private nextOccurrence = 0;
   private festsaalRoom?: string;
@@ -501,10 +504,17 @@ export class Chapter {
     }
   }
 
+  private noteLine(action: Action, where: string) {
+    if (action.do === 'say' && !this.dialogue.has(action)) {
+      this.dialogue.set(action, { where, handled: false });
+    }
+  }
+
   private actions(list: Action[] | undefined, where: string, conditional = false, scope: string | null = this.beatId) {
     let at = this.time;
     for (const action of list ?? []) {
       at += action.delay ?? 0;
+      if (scope !== null) this.noteLine(action, where);
       const entry = { action, at, where, conditional, scope };
       if (at <= this.time) this.execute(entry);
       else this.scheduled.push(entry);
@@ -521,6 +531,7 @@ export class Chapter {
         for (const [k, v] of Object.entries(a.set)) {
           if (conditional && !this.flag(k) && v) this.save.optionalFlags.set(k, where);
           this.writeFlag(k, v, conditional);
+          if (!conditional) this.scriptedFlags.add(k);
         }
         break;
       case 'choice': {
@@ -529,7 +540,12 @@ export class Chapter {
         else this.applyChoice(a, this.choose(key, a.options.map((_, i) => i)), where, conditional);
         break;
       }
-      case 'say': if (a.until) this.laterReads.set(a.until, where); break;
+      case 'say': {
+        const line = this.dialogue.get(a);
+        if (line) line.handled = true;
+        if (a.until) this.laterReads.set(a.until, where);
+        break;
+      }
       case 'skill': this.save.skills[a.id] = Math.max(this.save.skills[a.id] ?? 0, a.tier); break;
       case 'anchor':
         for (const [key, value] of Object.entries({
@@ -537,7 +553,7 @@ export class Chapter {
           z: a.to === null ? null : a.z ?? this.save.z, r: a.to === null ? null : a.r ?? 30,
         })) this.writeFlag('shift.' + key, value, false);
         break;
-      case 'shift': this.moveToEra(a.to); break;
+      case 'shift': this.scriptedEra = a.to; this.moveToEra(a.to); break;
       case 'teleport': this.save.x = a.x; this.save.z = a.z; break;
       case 'xp': this.emit('xp:grant', { amount: a.amount, reason: a.reason }); break;
       case 'unlock': if (!this.unlocks.has(a.chapter)) this.unlocks.set(a.chapter, structuredClone(this.save)); break;
@@ -931,10 +947,50 @@ export class Chapter {
         this.activities(beat);
         if (!this.changed) this.turnins(beat);
       } while (this.changed);
-      if (canLeave) return true;
+      if (canLeave) {
+        this.checkDialogueDeadline(beat);
+        return true;
+      }
       const next = this.nextTime(beat, reactions);
       if (!Number.isFinite(next)) return false;
       this.time = next;
+    }
+  }
+
+  /**
+   * The progression search satisfies spatial and interaction gates as soon as they become
+   * possible. Players can wait before doing those things. Only an automatic deadline proves
+   * that a scheduled line cannot play, even when the player stays to listen.
+   */
+  private checkDialogueDeadline(beat: Beat) {
+    const forcedAt = (c: Condition): number => {
+      if ('all' in c) return Math.max(...c.all.map(forcedAt));
+      if ('any' in c) return Math.min(...c.any.map(forcedAt));
+      if ('timer' in c) return this.beatTime + c.timer;
+      if ('chapterTimer' in c) return c.chapterTimer;
+      if ('flag' in c && this.scriptedFlags.has(c.flag) && this.possible(c)) return this.time;
+      if ('era' in c && c.era === this.scriptedEra) return this.time;
+      return Infinity;
+    };
+    const deadline = forcedAt(beat.complete);
+    if (Number.isFinite(deadline)) {
+      const earliest = (c: Condition): number => {
+        if ('all' in c) return Math.max(...c.all.map(earliest));
+        if ('any' in c) return Math.min(...c.any.map(earliest));
+        if ('timer' in c) return this.beatTime + c.timer;
+        if ('chapterTimer' in c) return c.chapterTimer;
+        return this.beatTime;
+      };
+      for (const reaction of beat.on ?? []) {
+        if (earliest(reaction.when) <= deadline) continue;
+        const where = `${this.input.story.chapter}/${beat.id}/${reaction.id}`;
+        for (const action of reaction.do) this.noteLine(action, where);
+      }
+    }
+    for (const { action, scope, at } of this.scheduled) {
+      if (scope !== beat.id || action.do !== 'say' || at > deadline) continue;
+      const line = this.dialogue.get(action);
+      if (line) line.handled = true;
     }
   }
 
@@ -971,6 +1027,7 @@ export class Chapter {
       const where = story.chapter + '/' + beat.id;
       this.visited.add(beat.id);
       this.beatId = beat.id;
+      this.scriptedEra = undefined;
       this.beatStart = this.history.length;
       this.beatTime = this.time;
       const stale = this.scheduled.filter(a => a.scope !== null && a.scope !== beat!.id);
@@ -1017,6 +1074,17 @@ export class Chapter {
     }
     this.actions(story.leave, story.chapter + '/leave', false, null);
     return true;
+  }
+
+  checkDialogue() {
+    const { file, story } = this.input;
+    for (const [line, { where, handled }] of this.dialogue) {
+      if (line.do !== 'say') continue;
+      this.findings.observe({
+        level: story.test ? 'warning' : 'error', file, id: where,
+        message: `authored line '${line.id ?? line.line ?? line.text}' cannot play before its beat ends`,
+      }, handled);
+    }
   }
 
   checkObjectives() {

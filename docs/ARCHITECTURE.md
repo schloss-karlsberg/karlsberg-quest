@@ -367,7 +367,7 @@ Rules
 | `world` | `heightAt(x,z)`, `surfaceAt` (meadow/forest/water/…), `coverAt`, `bounds()`, `heightfield` (`slopeDeg`, `normalAt`), `collider.footprintAt` / `setSolids(owner, list)` / `setPassZones(owner, list)` / `solidAt` / `keep`, `palace.setMode`, `palace.uniforms.uRuin/uChar`, `setScanMode`, `setScanArea`, `setMapMix`, `forest`, `sky` |
 | `data` | `meta`, `heights`, `ground`, `canopy`, `footprints`, `rooms` (114 room polygons), `pois`, `paths` (graph), `attribution` |
 | `state` | `GameStateStore`: `.state` (readonly), `.mutable`, `.update(fn, reason)`, `.subscribe`, `.slice(id, init)` |
-| `settings` | `SettingsStore` persisted at `kq.settings.v1` (older saves gain new fields with defaults): `volume {master, music, sfx, voice, ambience}`, `mouseSensitivity`, `invertY/invertX`, `fov`, `subtitleSize s/m/l/xl`, `subtitleBg`, `gentleMode`, `reducedMotion`, `reducedFlash`, `highContrast`, `colorblind`, `fpsCap` („Bildrate“ 30 / 60 / 0 = unbegrenzt, default 60), `powerSave` („Energiesparen“), `powerHint` (battery toast shown once), `graphics low/medium/high`, `resolutionScale`, `autoQuality`, `perfHud`, `cameraMode` (`third`), `cameraZoom` (3.6 m), `bindings` (see §4). `reducedMotion`/`reducedFlash` default to `prefers-reduced-motion`, `highContrast` to `prefers-contrast: more` |
+| `settings` | `SettingsStore` persisted at `kq.settings.v1` (older saves gain new fields with defaults). With `?nosave`, it loads saved values and stores updates in memory only. Fields include `volume {master, music, sfx, voice, ambience}`, `mouseSensitivity`, `invertY/invertX`, `fov`, `subtitleSize s/m/l/xl`, `subtitleBg`, `gentleMode`, `reducedMotion`, `reducedFlash`, `highContrast`, `colorblind`, `fpsCap` („Bildrate“ 30 / 60 / 0 = unbegrenzt, default 60), `powerSave` („Energiesparen“), `powerHint` (battery toast shown once), `graphics low/medium/high`, `resolutionScale`, `autoQuality`, `perfHud`, `cameraMode` (`third`), `cameraZoom` (3.6 m), `bindings` (see §4). `reducedMotion`/`reducedFlash` default to `prefers-reduced-motion`, `highContrast` to `prefers-contrast: more` |
 | `perf` | `PerfMonitor`: `summary()` (frame/CPU/GPU ms percentiles, calls, triangles), `recentFrameMs`, `onFrame`; `renderer.info.autoReset` is off, counts cover the whole frame |
 | `quality` | `QualityManager`: `level` (= `override` ?? `settings.graphics` ?? `fallback`), `preset`, `apply()`, `listeners` (called with the preset after each apply), `hold(seconds)` (pause the auto-downgrade around loads / shifts), `capFps` (the render cap; the slow threshold follows it). `override` comes from `?q=` or a software renderer and is cleared when the player picks a level |
 | `assets` | `AssetLoader` (docs/ART-DIRECTION.md §8): `instance(id)` (model clone, PBR patched to the world light), `model(id)`, `texture(id)`, `loadArea(area, onProgress)`, `prefetchEra(era)` (boot calls it on `era:change`), `peek(id)`, `list(area?, era?)`, `licences()` |
@@ -2509,8 +2509,12 @@ Each RPG track adds its own subsection here when it fills its system in.
   player who reaches the ring or passes a bend advances along the path. Tight turns retain the
   incoming bearing until the outgoing leg opens. Search retries are paced and off-route movement
   can trigger a new search. A failed search keeps the direct objective marker in view.
-  The indoor door graph (`world.routeTo`) leads to the next entrance, room or stair. The open
-  carriage passage is part of the ground route for outdoor goals. The third-person camera boom
+  The indoor door graph (`world.routeTo`) leads to the next entrance, room or stair. Outside
+  approaches prefer doors of the destination building connected to the target room. A doorway
+  keeps its crossing direction through the reveal, and a room route stays in the room and its
+  selected opening. A door covered by walking collision is excluded. An open carriage passage
+  can carry a ground leg across the courtyard network. Approaches to another wing look for a
+  way around its passage first. The third-person camera boom
   can follow that passage through the archways while keeping the walls and ceiling as limits.
   A second, smaller waymark (`waymark-side`) shows the nearest other tracked goal within 90 m;
   when the lead is the story's step before the quest goal (another era), the tracker shows it under

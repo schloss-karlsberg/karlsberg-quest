@@ -404,6 +404,7 @@ class Combat {
       else this.npcs.delete(npc);
     });
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
+    ev.on('photo:combat-blocked', ({ text }) => this.hud.caption(text, 'info'));
     ev.on('save:loaded', () => {
       this.statsFromProgression = null;
       this.sim.loadGroups(this.slice().groups, ctx.state.mutable.flags);

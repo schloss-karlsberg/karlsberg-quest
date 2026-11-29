@@ -791,6 +791,7 @@ describe('optional quest windows in the story runtime', () => {
 describe('the first time travel in the story runtime (TASK-089)', () => {
   type Game = Awaited<ReturnType<typeof boot>>;
   const beat = (game: Game) => `${game.state.state.systems.story?.chapter}/${game.state.state.systems.story?.beat}`;
+  const arrivalLines = ['player.q.wo', 'laub.t.1789', 'laub.t.seite'];
   const placed = (game: Game) => game.state.slice('npc', () => ({ placed: {}, said: [] })).placed as Record<string, { x: number; z: number; y?: number; room?: string }>;
 
   it('touches the water once, keeps the player where they walked and opens „Der Hof“ in 1789', async () => {
@@ -872,7 +873,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(beat(game)).toBe('k1/k1_0b');
   });
 
-  it.each([false, true])('explains the coat before the brief, with the coat gated while moving (reduced motion: %s)', async (reducedMotion) => {
+  it.each([false, true])('plays the tour arrival before opening Der Hof and gates the coat while moving (reduced motion: %s)', async (reducedMotion) => {
     const initial = createInitialState();
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't17', unlocked: ['tour'] };
     if (reducedMotion) {
@@ -903,7 +904,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     if (!reducedMotion) {
       // Rendering can lag the story clock. Keep the first arrival line behind the shift.
       tickFor(0.25);
-      expect(dialogue.shown()).not.toContain('laub.k1.brunnenstube');
+      expect(dialogue.shown()).not.toContain(arrivalLines[0]);
     }
     game.events.emit('shift:done', { from: 'today', to: '1789', reason: 'quelle' });
 
@@ -925,7 +926,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       [1013.9, -867.5], [1010.5, -879], [1008.6, -882.8],
     ] as const;
     for (const [x, z] of trail) runTo(x, z);
-    expect(dialogue.shown()).toContain('laub.k1.fremde');
+    expect(dialogue.shown()).toContain(arrivalLines[0]);
     runTo(1003.9, -883.8);
     runTo(COAT_REACH.x, COAT_REACH.z);
     expect(p).toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
@@ -938,7 +939,10 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.tick();
     expect(game.state.state.inventory.clues).not.toContain('clue.k1.rock');
 
-    while (elapsed < 42 && beat(game) !== 'k1/k1_0b') tickFor(0.25);
+    while (elapsed < 60 && beat(game) === 'tour/t18') tickFor(0.25);
+    expect(beat(game)).toBe('k1/k1_0');
+    expect(dialogue.shown().filter((id) => arrivalLines.includes(id))).toEqual(arrivalLines);
+    while (elapsed < 70 && beat(game) !== 'k1/k1_0b') tickFor(0.25);
     expect(beat(game)).toBe('k1/k1_0b');
     expect(dialogue.shown().filter((id) => id?.startsWith('laub.k1.'))).toEqual([
       'laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche',
@@ -994,12 +998,12 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     if (duringCard) {
       for (let i = 0; i < 600 && beat(first) !== 'k1/k1_0'; i++) first.tick(0.1);
       expect(first.storyLayer.byTestId('story-card')?.textContent).toContain('Der Hof');
-      expect(first.save.peek()?.systems.story).toMatchObject({ chapter: 'k1', beat: 'k1_0', said: ['test.earlier', ...brief] });
+      expect(first.save.peek()?.systems.story).toMatchObject({ chapter: 'k1', beat: 'k1_0', said: ['test.earlier', ...arrivalLines, ...brief] });
     } else {
       for (let i = 0; i < 600 && before.state().dialogue?.id !== brief[2]; i++) first.tick(0.1);
       expect(before.state().dialogue?.id).toBe(brief[2]);
       expect(first.save.save('manual')).toBe(true);
-      expect(first.save.peek('manual')?.systems.story).toMatchObject({ chapter: 'tour', beat: 't18', said: ['test.earlier', ...brief.slice(0, 3)] });
+      expect(first.save.peek('manual')?.systems.story).toMatchObject({ chapter: 'tour', beat: 't18', said: ['test.earlier', ...arrivalLines, ...brief.slice(0, 3)] });
     }
 
     const game = await boot(first.save.peek(duringCard ? 'auto' : 'manual')!, { withChronik: true, reducedMotion: duringCard });

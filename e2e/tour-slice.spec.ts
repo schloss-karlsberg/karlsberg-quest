@@ -881,7 +881,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(await page.evaluate(() => window.kq!.animals!.stats().visible)).toBe(0);
   await shot(page, '12-1789');
   // Walk with Laub's arrival dialogue still running. The purpose precedes the directions.
-  const welcome = () => page.evaluate(() => window.kq!.story!.shown().includes('laub.k1.brunnenstube'));
+  const welcome = () => page.evaluate(() => window.kq!.story!.shown().includes('player.q.wo'));
   for (let i = 0; i < 10 && !(await welcome()); i++) await page.evaluate(() => window.kq!.step(60));
   expect(await welcome()).toBe(true);
   const moved = await page.evaluate(() => {
@@ -892,7 +892,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   });
   expect(moved).toBeGreaterThan(0.5);
   const briefShown = () => page.evaluate(() => window.kq!.story!.shown().includes('laub.k1.bleiche'));
-  for (let i = 0; i < 35 && !(await briefShown()); i++) await page.evaluate(() => window.kq!.step(60));
+  for (let i = 0; i < 55 && !(await briefShown()); i++) await page.evaluate(() => window.kq!.step(60));
   expect(await beat(page)).toBe('t18');
   expect(await briefShown()).toBe(true);
   const arrivalLines = await page.evaluate(() => window.kq!.story!.shown().filter((id) => id === 'laub.k1.fremde' || id === 'laub.k1.bleiche'));
@@ -922,6 +922,8 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     back: false, black: false, noticeOverDialogue: false,
   });
   const s1 = await page.evaluate(() => window.kq!.story!.state());
+  const arrival = ['player.q.wo', 'laub.t.1789', 'laub.t.seite'];
+  expect((await page.evaluate(() => window.kq!.story!.shown())).filter((id) => arrival.includes(id))).toEqual(arrival);
   expect(s1.completed).toContain('tour');
   expect(s1.chapter).toBe('k1');
   expect(s1.beat).toBe('k1_0');

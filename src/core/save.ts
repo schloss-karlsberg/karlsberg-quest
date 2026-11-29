@@ -126,7 +126,7 @@ export function defaultSettings(): Settings {
 }
 
 export class SettingsStore extends Store<Settings> {
-  constructor(private readonly storage: KeyValueStorage) {
+  constructor(storage: KeyValueStorage, persist = true) {
     const base = defaultSettings();
     let loaded: Partial<Settings> & { bindingsVersion?: number } = {};
     try {
@@ -141,9 +141,10 @@ export class SettingsStore extends Store<Settings> {
     let bindings = version < 1 ? migrateSurveyBindings(savedBindings) : { ...savedBindings };
     if (version < 2) bindings = yieldNewDefaults(bindings);
     super({ ...base, ...settings, volume: { ...base.volume, ...settings.volume }, bindings });
+    if (!persist) return;
     this.subscribe((s) => {
       try {
-        this.storage.setItem(SETTINGS_KEY, JSON.stringify({ ...s, bindingsVersion: BINDINGS_VERSION }));
+        storage.setItem(SETTINGS_KEY, JSON.stringify({ ...s, bindingsVersion: BINDINGS_VERSION }));
       } catch {
         /* quota */
       }

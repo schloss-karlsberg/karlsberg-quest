@@ -1,6 +1,6 @@
 import { PLAYER_RADIUS, SLOPE_LIMIT_DEG, WADE_LIMIT_M } from '../../player/player';
 import { findRoute, lineFree } from '../../world/route';
-import type { World } from '../../world/world';
+import type { DoorTraversal, RoomRoute, World } from '../../world/world';
 
 interface Point { x: number; z: number }
 type Blocked = (x: number, z: number) => boolean;
@@ -64,12 +64,31 @@ function projection(a: Point, b: Point, p: Point): { progress: number; deviation
 /** A route's cursor moves forward until the player leaves its corridor or the route ends. */
 export class QuestRoute {
   private key = '';
+  private roomGoal = '';
+  private doorTraversal: DoorTraversal | undefined;
+  private indoorApproach: RoomRoute | undefined;
   private path: Point[] = [];
   private cursor = 1;
   private checkedAt: Point | null = null;
   private retryAt = 0;
   private approach: Point | null = null;
+  private usingPassage = false;
   private progress: (Point & { at: number }) | null = null;
+
+  transition(world: World, from: Point & { y: number }, goal: Point & { room?: string | null }, era: string) {
+    const key = `${era}/${goal.x}/${goal.z}/${goal.room}`;
+    if (key !== this.roomGoal) {
+      this.roomGoal = key;
+      this.doorTraversal = undefined;
+      this.indoorApproach = undefined;
+    }
+    const approach = this.indoorApproach;
+    const entry = approach && this.onGroundRoute(from, approach, era) ? approach.traversal?.index : undefined;
+    const door = world.routeTo?.(goal.x, goal.z, from.x, from.z, from.y, goal.room, this.doorTraversal, entry);
+    this.doorTraversal = door?.outdoorApproach ? undefined : door?.traversal;
+    this.indoorApproach = door?.outdoorApproach ? door : undefined;
+    return door;
+  }
 
   onGroundRoute(from: Point, goal: Point, scope: string): boolean {
     if (this.key !== `${scope}/${goal.x}/${goal.z}`) return false;
@@ -79,18 +98,22 @@ export class QuestRoute {
   }
 
   next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge,
-    canSearch = () => true, now = 0): Point | null {
+    canSearch = () => true, now = 0, prefer?: Blocked): Point | null {
     const key = `${scope}/${goal.x}/${goal.z}`;
     if (this.key !== key) {
       this.key = key;
       this.path = [];
       this.checkedAt = null;
       this.retryAt = 0;
+      this.usingPassage = false;
       this.approach = null;
       this.progress = null;
     }
 
-    const visible = (point: Point) => visibleLeg(from, point, blocked, edgeFree);
+    const preferred: Blocked = prefer ? (x, z) => blocked(x, z) || prefer(x, z) : blocked;
+    // Apply the same passage preference to shortcuts as to search. Keep the fallback's
+    // collision query when a safe ground approach must use a passage.
+    const visible = (point: Point) => visibleLeg(from, point, this.usingPassage ? blocked : preferred, edgeFree);
     const isGoal = (point: Point) => point.x === goal.x && point.z === goal.z;
     const leadOnPath = (): Point | null => {
       const current = this.path[this.cursor];
@@ -148,14 +171,17 @@ export class QuestRoute {
     if (now < this.retryAt || !canSearch()) return retained;
     const d = distance(from, goal);
     const near = d < 180;
-    const result = findRoute(from.x, from.z, goal.x, goal.z, blocked, {
+    const search = (probe: Blocked) => findRoute(from.x, from.z, goal.x, goal.z, probe, {
       cell: d < 18 || (obstructed && near) ? 0.4 : near ? 0.75 : 2,
       margin: near ? 55 : 45,
       maxExpand: near ? 50000 : 35000,
       edgeFree,
       sampleStep: 0.22,
-      startBlocked: (x, z) => (x !== from.x || z !== from.z) && blocked(x, z),
+      startBlocked: (x, z) => (x !== from.x || z !== from.z) && probe(x, z),
     });
+    let result = search(preferred);
+    this.usingPassage = !!prefer && near && !result.complete;
+    if (this.usingPassage) result = search(blocked);
     this.path = result.points.map(([x, z]) => ({ x, z }));
     this.cursor = 1;
     this.checkedAt = null;
@@ -170,18 +196,22 @@ export function questNavigation(
   route: QuestRoute, world: World, from: Point & { y: number }, goal: Point & { room?: string | null },
   era: string, now: number, canSearch?: () => boolean, avoid?: Blocked,
 ) {
-  const transition = world.routeTo?.(goal.x, goal.z, from.x, from.z, from.y, goal.room);
+  const transition = route.transition(world, from, goal, era);
   // A ground path can skirt a stoop whose floor overlaps a room polygon. Commit to
   // the walk while the player follows it, instead of leading them back out of that room.
   const space = world.spaceAt?.(from.x, from.z, from.y) ?? -1;
   const scope = avoid ? `${era}/restricted` : era;
   const door = transition?.exiting && route.onGroundRoute(from, goal, scope) ? null : transition;
-  const feet = space === -1 ? undefined : from.y;
+  const feet = space === -1 || door?.outdoorApproach ? undefined : from.y;
   const height = questRouteHeight(world, feet, door?.stairFloor);
   const solid = questGroundBlocked(world, feet, door?.stairFloor);
-  const blocked: Blocked = avoid && !door ? (x, z) => avoid(x, z) || solid(x, z) : solid;
-  const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now);
+  const outsideRoom = door?.withinRoom && ((x: number, z: number) => !door.withinRoom!(x, z));
+  const extraBlocked = door ? outsideRoom : avoid;
+  const blocked: Blocked = extraBlocked ? (x, z) => extraBlocked(x, z) || solid(x, z) : solid;
+  const avoidPassages = door?.avoidPassages;
+  const prefer = avoidPassages && ((x: number, z: number) => avoidPassages(x, z, height(x, z)));
+  const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now, prefer);
   const point = next ?? door ?? goal;
   if (point === goal) return { point: goal, kind: 'goal' } as const;
-  return { point, kind: door ? (door.entering ? 'entrance' : 'door') : 'waypoint', y: height(point.x, point.z) } as const;
+  return { point, kind: door && !door.outdoorApproach ? (door.entering ? 'entrance' : 'door') : 'waypoint', y: height(point.x, point.z) } as const;
 }

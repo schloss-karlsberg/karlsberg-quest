@@ -88,6 +88,7 @@ export function validateProgression(
         other => pending.push({ save, options: other }));
       const finished = run.run();
       run.checkObjectives();
+      run.checkDialogue();
       for (const id of run.visited) visited.add(id);
       if (finished) for (const next of [story.next, ...story.unlocks ?? []]) if (next) run.unlocks.set(next, run.save);
       for (const [next, state] of run.unlocks) {

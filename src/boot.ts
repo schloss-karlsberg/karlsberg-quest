@@ -63,8 +63,9 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   const mark = (k: string) => (ready[k] = Math.round(performance.now()));
   const skipTitle = debug || params.has('notitle');
   const kapitel = kapitelJump(params);
+  const readOnly = params.has('nosave');
   const storage = defaultStorage();
-  const settings = new SettingsStore(storage);
+  const settings = new SettingsStore(storage, !readOnly);
   document.documentElement.toggleAttribute('data-kq-reduced-motion', settings.state.reducedMotion);
 
   // ---- renderer, scene, camera
@@ -93,7 +94,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   const events = new EventBus();
   const state = new GameStateStore(createInitialState());
   const save = new SaveManager(state, storage, events);
-  if (params.has('nosave')) save.enabled = false;
+  save.enabled = !readOnly;
   const audio = new AudioManager();
   const ui = new UI(document.body, loader.compass, () => loopRef?.requestRender());
   assets.onAreaLoad = () => ui.loading.begin(t('loader.area'));
