@@ -49,6 +49,8 @@ interface Active {
   rate: number;
   /** The recorded clip of this line (null: murmur). */
   clip: VoiceClip | null;
+  /** This line became current while audio was paused. */
+  voicePending: boolean;
   /** Clip length (s) and the game time the line has been up. */
   clipS: number;
   age: number;
@@ -242,9 +244,8 @@ export class DialoguePresenter {
   }
 
   setPaused(paused: boolean): void {
-    const wasPaused = this.paused;
     this.paused = paused;
-    if (wasPaused && !paused && this.cur?.age === 0 && !this.cur.clip) this.startVoice(this.cur);
+    if (!paused && this.cur?.voicePending) this.startVoice(this.cur);
     this.syncClip();
   }
 
@@ -307,7 +308,7 @@ export class DialoguePresenter {
     }
     const meta = this.o.meta(item.speaker);
     const text = substituteName(item.text, this.o.name());
-    this.cur = { item, meta, text, typed: this.o.reducedMotion() ? text.length : 0, hold: holdSeconds(text, item.ms), shownFor: 0, starts: syllableStarts(text), acc: 0, rate: CHARS_PER_S, clip: null, clipS: 0, age: 0 };
+    this.cur = { item, meta, text, typed: this.o.reducedMotion() ? text.length : 0, hold: holdSeconds(text, item.ms), shownFor: 0, starts: syllableStarts(text), acc: 0, rate: CHARS_PER_S, clip: null, voicePending: this.paused, clipS: 0, age: 0 };
     if (!this.paused) this.startVoice(this.cur);
     this.hideTimer = 0;
     if (this.lastPortrait !== meta.portrait + meta.id) {
@@ -333,6 +334,7 @@ export class DialoguePresenter {
   }
 
   private startVoice(line: Active): void {
+    line.voicePending = false;
     const { item, meta, text } = line;
     const ready = this.o.clips?.take(item.id, [item.text, text], meta.id);
     const clip = ready && this.o.voice?.playClip(ready.buffer, meta.voice);
@@ -373,7 +375,7 @@ export class DialoguePresenter {
 
   /** Advance typing / hold (seconds of game time). */
   update(dt: number): void {
-    if (this.suspended || this.paused) return;
+    if (this.suspended) return;
     this.queue.tick(dt);
     this.prune += dt;
     if (this.prune >= 0.25) {
@@ -431,7 +433,7 @@ export class DialoguePresenter {
         if (c.starts.has(i)) {
           const prev = c.text[i - 1];
           const stress = i === 0 || prev === undefined || /[.!?]\s*$/.test(c.text.slice(Math.max(0, i - 3), i)) ? 1 : /[A-ZÄÖÜ]/.test(c.text[i]!) ? 0.5 : 0;
-          if (!c.clip) this.o.voice?.blip(c.meta.voice, stress);
+          if (!c.clip && !c.voicePending) this.o.voice?.blip(c.meta.voice, stress);
           this.portraitEl.classList.add('kqs-m');
           this.mouthTimer = 0.085;
           break;

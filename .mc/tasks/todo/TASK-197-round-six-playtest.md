@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Fix the round-six campaign playtest findings
@@ -33,13 +33,15 @@ updated: 2026-11-29
 
 ## Progress
 
-- Branch `fix/round6-playtest`. [Pull request for this branch](https://github.com/schloss-karlsberg/karlsberg-quest/pulls?q=is%3Apr+head%3Afix%2Fround6-playtest). The interaction audit covers the campaign's placed echoes,
+- Branch `fix/round6-playtest`. [PR #175](https://github.com/schloss-karlsberg/karlsberg-quest/pull/175). The interaction audit covers the campaign's placed echoes,
   both lantern states, and the other prerequisites below. The marker-only campaign follower
   handles a lantern change at the destination.
 - Train 8 reported the catch event and failed on the recording assertion. The hosted spec now
   waits for the decoded clip by ID before committing the catch and checks both subtitle and voice.
   A paused presenter starts a deferred recording on its first unpaused frame.
-- The current condition and instruction are paired in the campaign audit.
+- The first hosted campaign run reached the Westblick. Its transcript opened while the next line
+  was queued. The test now dismisses that transcript, and manual steps can advance subtitles
+  while a recording waits for an unpaused frame.
 
 | Step | Condition | Guidance |
 | --- | --- | --- |

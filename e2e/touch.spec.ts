@@ -610,7 +610,6 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
     new URL('../src/systems/court/court.css', import.meta.url),
     new URL('../src/systems/quests/quests.css', import.meta.url),
     new URL('../src/systems/photo/photo.css', import.meta.url),
-    new URL('../src/systems/minimap/minimap.css', import.meta.url),
   ]) {
     await page.addStyleTag({ content: readFileSync(file, 'utf8') });
   }
@@ -734,6 +733,7 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
   }
 
   // The live minimap selector must reserve a band for the debug chip, with or without radio.
+  await page.addStyleTag({ content: readFileSync(new URL('../src/systems/minimap/minimap.css', import.meta.url), 'utf8') });
   await page.evaluate(() => {
     const root = document.querySelector('.kq-root')!;
     root.insertAdjacentHTML('beforeend', '<canvas class="kq-minimap"></canvas>');
@@ -763,10 +763,9 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
   await page.evaluate(() => {
     const root = document.documentElement;
     root.removeAttribute('data-kq-photo');
-    root.style.setProperty('--kq-minimap-slot', '1');
     for (const edge of ['l', 'r', 't', 'b']) root.style.setProperty(`--kq-safe-${edge}`, '0px');
   });
   const withMap = await box('.kqs-dlg');
-  await page.evaluate(() => document.documentElement.style.setProperty('--kq-minimap-slot', '0'));
+  await page.locator('.kq-minimap').evaluate((canvas: HTMLCanvasElement) => { canvas.hidden = true; });
   expect((await box('.kqs-dlg')).width - withMap.width).toBe(84);
 });

@@ -287,12 +287,13 @@ it.todo('Choose whether an era-bound warning that already started should finish 
 it.todo('Choose the murmur cadence for reduced motion, where fallback subtitles render all at once.');
 
 it('starts the recording on the first unpaused frame when a line became current during a pause', async () => {
-  const { hooks, pause, take, frame, step } = await setupStoryVoice();
+  const { hooks, pause, take, frame, step, dialogue } = await setupStoryVoice();
   pause.paused = true;
   frame();
   hooks.say('imhoff', 'Willkommen!', recording.id);
   step(0.1);
   expect(hooks.shown()).toContain(recording.id);
+  expect(dialogue.querySelector('.kqs-typed')?.textContent).toBe('Will');
   expect(take).not.toHaveBeenCalled();
   pause.paused = false;
   frame();
