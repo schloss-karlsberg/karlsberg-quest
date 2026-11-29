@@ -111,8 +111,10 @@ describe('combat balance per content encounter', () => {
 
   it.each([
     ['q.k1.registratur.briefe', 3, 'item.stab.esche', 5, 4, 'foliant'],
+    ['q.k1.karlslust.lichter', 5, 'item.stab.eisen', 4, 3, 'irrlicht*'],
     ['q.k2.spur.streuner', 5, 'item.stab.eisen', 2, 2, 'streuner*'],
     ['poi.k2-allee.1', 5, 'item.stab.eisen', 2, 2, 'streuner*'],
+    ['q.k2.wachbuch.lichter', 5, 'item.stab.eisen', 3, 2, 'irrlicht*'],
   ])('%s stages the elite and leaves a level-%i masher breathing room', (id, level, weapon, peak, eliteAfter, kind) => {
     const { enc } = all.find((x) => x.id === id)!;
     const r = fight({ level, weapon }, enc, 'masher');

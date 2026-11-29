@@ -56,3 +56,8 @@ updated: 2026-11-29
   tests and 17 existing TODOs. Content validation had 25 warnings and zero errors.
 - CI iteration 1: the new frost-trail walk exceeded Vitest’s five-second default on the hosted
   runner. The test has a 20-second budget. Its walking and collision limits are unchanged.
+- CI iteration 2: the campaign helper sometimes cleared both Schwanenweiher groups in one call.
+  The chapter helpers now check all quest kills and run the final fight if targets remain. The
+  balance tests check the opening size and the elite’s arrival for both Irrlicht encounters.
+- The touch shard also caught a clipped goal footer at 640 × 360 with simulated safe-area insets.
+  The radio keeps its earlier body height and uses a short shadow above the vitals.

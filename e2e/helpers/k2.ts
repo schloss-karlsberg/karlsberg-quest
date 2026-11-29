@@ -474,7 +474,7 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
   });
   expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBeFalsy(); // no memory while the lights dance
   expect(await bigFight(page, 'k2.wache', 'k2-wachfeuer-irrlichter')).toBe(2);
-  expect(await bigFight(page, 'k2.wache')).toBe(2);
+  if (await qn(page, 'q.k2.wachbuch', 'lichter') < 4) await bigFight(page, 'k2.wache');
   expect(await qn(page, 'q.k2.wachbuch', 'lichter')).toBe(4);
   await page.evaluate(() => {
     const k = window.kq!;

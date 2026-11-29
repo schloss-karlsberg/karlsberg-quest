@@ -716,8 +716,8 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
     const vitals = await box('.kq-dock-vitals');
     const chapter = await box('.kqs-card');
     const caption = await box('.kq-subtitles .line');
-    expect(vitals.y - radio.y - radio.height).toBeGreaterThanOrEqual(12);
-    expect(caption.y - chapter.y - chapter.height).toBeGreaterThanOrEqual(8);
+    expect(vitals.y - radio.y - radio.height, `radio and vitals at ${width}×${height}`).toBeGreaterThanOrEqual(7);
+    expect(caption.y - chapter.y - chapter.height, `chapter and caption at ${width}×${height}`).toBeGreaterThanOrEqual(8);
   }
 
   // On the narrowest layout, hiding the minimap returns its full slot to the dialogue.

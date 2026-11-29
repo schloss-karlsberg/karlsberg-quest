@@ -855,7 +855,8 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   });
   expect(await page.evaluate(() => window.kq!.hunt!.state())).toBeNull(); // no pack during the fight
   expect(await fight(page, 'q.k1.karlslust.lichter', { hits: 5, shot: 'k1-irrlichter-schwanenweiher' })).toBe(3);
-  expect(await fight(page, 'q.k1.karlslust.lichter', { hits: 5 })).toBe(2);
+  // The five swings and hook cleanup can reach the final pair in the same helper call.
+  if (await qn(page, 'q.k1.karlslust', 'lichter') < 5) await fight(page, 'q.k1.karlslust.lichter', { hits: 5 });
   expect(await qn(page, 'q.k1.karlslust', 'lichter')).toBe(5);
   expect(
     await page.evaluate(() => {

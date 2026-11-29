@@ -627,7 +627,7 @@ class QuestRuntime {
     const list: TrackerQuest[] = [];
     let first = true;
     // no main quest runs: the main quest on offer heads the tracker (playtest round 10, F-30 /
-    // F-41: between two main quests the tracker showed side quests only). Not `main` on purpose:
+    // F-41: between two main quests the tracker showed side quests only).
     // The offer leads when its giver is reachable in this era.
     const offer = this.book.mainOffer(this.chapter());
     if (offer) {

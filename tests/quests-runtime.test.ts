@@ -186,4 +186,24 @@ describe('actionable quest markers', () => {
     events.emit('npc:talk', { npc: 'soll', chapter: 'k1', topic: 'matthes' });
     expect(sollSteps).toHaveBeenLastCalledWith([]);
   });
+
+  it('keeps the frost patrol instruction ahead of the later Orangerie goal', () => {
+    const { events, state, era } = setup();
+    const kq: { quests?: import('../src/systems/quests').QuestsHooks } = {};
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    era.current = '1793-02';
+    const id = 'q.k2.spur';
+    const story = createStorySlice();
+    Object.assign(story, { chapter: 'k2', beat: 'k2_2' });
+    state.mutable.systems.story = story;
+    events.emit('quest:command', { op: 'offer', id });
+    for (const objective of ['zaun', 'fetzen', 'allee']) events.emit('quest:command', { op: 'progress', id, objective });
+    story.objective = { id: 'k2.leise', text: 'Licht aus, bis zur Hecke', x: 1478, z: -584 };
+    quests.frame(0.11);
+    expect(kq.quests?.lead()).toMatchObject({ quest: id, x: 1478, z: -584, label: 'Licht aus, bis zur Hecke' });
+    story.objective = { id: 'k2.orangerie', text: 'Bis zur Orangerie', x: 1275, z: -960 };
+    quests.frame(0.11);
+    expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: 'orangerie', x: 1275, z: -960 });
+  });
 });
