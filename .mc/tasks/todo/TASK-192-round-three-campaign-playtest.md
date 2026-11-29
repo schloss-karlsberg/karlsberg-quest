@@ -84,3 +84,6 @@ as the Tour spec already does.
 
 The cross-system integration spec listens to the present-day version of its test echo while
 K1 is still in the prelude. This keeps the spring wake assertion and respects the admission rule.
+
+The Tour order check uses first entries. The two deliberate t17 reloads report resume events and
+remain part of the same beat.
