@@ -75,7 +75,9 @@ export class Hud {
   questLead: { target: Readonly<{ x: number; z: number; room?: string | null }> | null; story?: MapTarget; label: string; tracker: boolean; shift: boolean; movingGroup?: boolean } | null = null;
 
   get objectiveTarget() {
-    return this.questLead ? this.questLead.target : this.storyTarget;
+    if (this.questLead) return this.questLead.target;
+    const story = this.storyTarget;
+    return story?.x !== undefined && story.z !== undefined ? story : null;
   }
 
   /** Top-left column: era label, status, then feature lines (room, objective, gauges) — never overlapping. */

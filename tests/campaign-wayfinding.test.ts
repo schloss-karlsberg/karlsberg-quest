@@ -384,6 +384,8 @@ describe('campaign markers on the shipped collision data', () => {
     const locationLead = questNavigation(new QuestRoute(), w, position, outside, '1789', 0, () => false, avoid);
     expect(locationLead.kind).toBe('door');
     expect(locationLead.point).not.toBe(outside);
+    const exit = follow(w, location, goal, undefined, undefined, avoid);
+    expect(exit.reached && exit.valid, exit.trace).toBe(true);
   });
 
   it('starts an outdoor objective through the doors of every walkable palace room', () => {

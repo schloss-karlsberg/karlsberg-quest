@@ -135,11 +135,12 @@ export async function runMarkedCampaign(game: CampaignGame) {
   const recoveries = new Set<string>();
   const returned = new Set<string>();
   let wake: string | null = null;
-  function lose(id: string, cause: GameEvents['player:caught']) {
+  function lose(id: string, cause?: GameEvents['player:caught']) {
     expect(era.current, id).not.toBe('today');
     recoveries.add(id);
     wake = id;
-    events.emit('player:caught', cause);
+    if (cause) events.emit('player:caught', cause);
+    else events.emit('lantern:empty', {});
   }
   const battles = new Set<string>();
   function fightAtMarker(p: GameEvents['enemy:spawn']) {
@@ -177,7 +178,7 @@ export async function runMarkedCampaign(game: CampaignGame) {
   const activity = new Set<string>();
   try {
     choose.start('Mara');
-    for (let step = 0; step < 18000 && !state.state.systems.story?.finished; step++) {
+    for (let step = 0; step < 24000 && !state.state.systems.story?.finished; step++) {
       game.tick(dt);
       quests.frame(dt);
       story.frame(dt);
@@ -253,8 +254,18 @@ export async function runMarkedCampaign(game: CampaignGame) {
       game.holdShift(hold);
       if (hold) continue;
 
-      if (beat === 'k3_4' && era.current === '1793-07' && s.threats.fire?.active && !recoveries.has('smoke')) {
+      if (beat === 'k3_3' && atMarker && o?.room && s.threats.fire?.active && !state.state.flags['fire.hold'] && !recoveries.has('smoke')) {
+        // Entering the room credits the quest immediately. Smoke can fill before the story
+        // processes the room event and puts the fire on hold for the Festsaal choice.
+        room(o.room);
         lose('smoke', { by: 'fire' });
+        continue;
+      }
+      const oil = s.meters.oil;
+      const oilLoss = `${chapter}/oil`;
+      if (era.current !== 'today' && oil && oil.full !== 'none' && !recoveries.has(oilLoss) &&
+          (beat === 'k1_11' || beat === 'k2_2' && state.state.flags['k2.patrol_clear'] || beat === 'k3_6')) {
+        lose(oilLoss);
         continue;
       }
       if (beat === 'k4_7' && era.current === '1796' && near && s.threats.oblivion?.active && !recoveries.has('vergessen')) {
@@ -317,6 +328,11 @@ export async function runMarkedCampaign(game: CampaignGame) {
         events.emit('hunt:finale', { outcome: 'faded' });
         continue;
       }
+      if (beat === 'k3_6' && activePack?.center && activePack.radius &&
+          distance(at, activePack.center) < activePack.radius && !recoveries.has(key)) {
+        lose(key, { by: 'pack' });
+        continue;
+      }
       if (activePack && target && distance(at, target) < 16 && !packSpent) {
         if (activePack.mode === 'patrol' && beat === 'k2_2' && !recoveries.has(key)) {
           events.emit('hunt:alert', { state: 'chasing', level: 1 });
@@ -368,7 +384,7 @@ export async function runMarkedCampaign(game: CampaignGame) {
     expect([...new Set(firstBeats)]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
     expect(continues).toEqual(authored.map((file) => file.chapter));
     expect(final.ending).toBe('keep');
-    expect([...recoveries]).toEqual(expect.arrayContaining(['k2/k2_2', 'k2/k2_10', 'smoke', 'vergessen']));
+    expect([...recoveries]).toEqual(expect.arrayContaining(['k1/oil', 'k2/oil', 'k2/k2_2', 'k2/k2_10', 'k3/oil', 'k3/k3_6', 'smoke', 'vergessen']));
     expect(returned).toEqual(recoveries);
     expect(battles.size).toBeGreaterThan(10);
   } finally {

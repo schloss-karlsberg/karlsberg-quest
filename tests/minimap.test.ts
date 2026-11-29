@@ -80,6 +80,8 @@ it('projects the Registratur entrance rather than its room from the Küchenhof b
   expect(hud.objectiveTarget).toBeNull();
   hud.questLead = null;
   expect(hud.objectiveTarget).toBe(room);
+  hud.storyTarget = {};
+  expect(hud.objectiveTarget).toBeNull();
 });
 
 it('submits nearby path edges, including a segment that crosses the viewport', () => {

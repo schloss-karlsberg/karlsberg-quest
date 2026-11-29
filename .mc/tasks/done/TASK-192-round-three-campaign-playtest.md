@@ -4,7 +4,7 @@ aliases:
 - TASK-192
 title: Fix campaign wayfinding and round-three playtest regressions
 slug: round-three-campaign-playtest
-status: review
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -92,15 +92,18 @@ remain part of the same beat.
 
 - Branch `fix/round5-playtest` from `51df5842`.
 - [x] Follow the live lead in one simulation from the moving tour group through every chapter and the Keep credits.
-- [x] Continue at each chapter start and recover from main-route knockouts, patrol and Parforce catches, smoke and Steinfraß.
+- [x] Continue at each chapter start and recover from main-route knockouts, patrol, garden and Parforce catches, empty oil, smoke and Steinfraß.
 - [x] Exercise authored marker legs against the shipped walking collider in the separate wayfinding suite.
 - [x] Fix the two Parforce marker handoffs, retain the upper-storey Festsaal direction after smoke and clear the outdated trench direction after the drive.
-- [ ] Verify the hosted browser checks and owner playthrough.
+- [x] Verify the hosted tour-to-credits campaign and all three endings in PR #174.
+- [ ] Check real input, camera and audio in the owner playthrough.
 
 The continuous test advances the real story, quest book, tour walkers, Q input gate and progression.
 It uses the existing combat simulation at the earned level and weapon. Echoes, feature interaction
 events, catches, collision-free movement and the ending presentation are modeled. The collision
 suite tests the doors and terrain independently. Two disconnected upper shells, Wintergarten and
-Durchgang Nord, remain outside the walkable palace. Follow up with a live first-person or
-third-person walk of the Parforce handoffs and the Festsaal retry, including early camera and
+Durchgang Nord, remain outside the walkable palace. Follow up with a live walk of the Parforce handoffs and the Festsaal retry, including camera and
 input handoffs. Check actual watch timing and audio on the deployed build.
+
+The first hosted run caught a text-only arrival instruction exposed as a map coordinate. The
+HUD now requires both coordinates when it falls back to the story objective.
