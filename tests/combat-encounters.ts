@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { EnemyGroupState, QuestFile } from '../src/rpg/types';
+import { CAMPAIGN_BOSS_BALMS } from '../src/systems/combat/rules';
 import { CHAPTER_TIER, spawnGroup } from '../src/systems/quests/logic';
 import { cacheGuardSpawn, generatePois } from '../src/systems/travel/pois';
 import type { Build, Encounter } from './combat-bots';
@@ -127,3 +128,26 @@ export function contentEncounters(): ContentEncounter[] {
 
 /** The first regular fight of each chapter on the main path. */
 export const FIRST = ['q.k1.registratur.briefe', 'q.k2.wachbuch.lichter', 'q.k3.nachmittag.schatten', 'q.k4.karren.fresser'];
+
+/** Gear from mandatory payouts before the fight, with no spent talents or optional equipment. */
+export function markerRouteFights() {
+  const encounters = new Map(contentEncounters().map((encounter) => [encounter.id, encounter]));
+  return ([
+    ['q.k1.lohn.buch', 'Schuldbuch', 4, 'esche'],
+    ['k2:k2_11.k2.pikeur', 'Pikeur', 6, 'eisen'],
+    ['q.k3.strohmann.strohmann', 'Strohmann', 8, 'silber'],
+    ['q.k4.steinplatz.brecher', 'Steinbrecher', 10, 'bann'],
+    ['q.k3.nachmittag.schatten', 'Küchenhof (Nachmittag)', 7, 'silber'],
+    ['q.k3.buch.schatten', 'Küchenhof (Buch)', 8, 'silber'],
+    ['q.k3.kabinett.schatten', 'Küchenhof (Kabinett)', 8, 'silber'],
+    ['q.k3.festsaal.glut', 'Prunktreppe', 8, 'silber'],
+    ['q.k4.karren.fresser', 'Steinfresser (Karren)', 9, 'bann'],
+    ['q.k4.baumagazin.fresser', 'Steinfresser (Baumagazin)', 9, 'bann'],
+  ] as const).map(([id, name, level, staff]) => {
+    const encounter = encounters.get(id);
+    if (!encounter) throw new Error(`Missing marker-route encounter ${id}`);
+    const balsam = encounter.boss ? CAMPAIGN_BOSS_BALMS[encounter.enc.group!] : 1;
+    if (!balsam) throw new Error(`Missing guaranteed supply for ${id}`);
+    return { ...encounter, name, build: { level, weapon: `item.stab.${staff}` }, balsam };
+  });
+}

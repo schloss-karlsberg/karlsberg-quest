@@ -61,28 +61,19 @@ export const BOSS_TITLE: Record<string, [string, string]> = {
   steinbrecher: ['Der Steinbrecher', 'Was von den Mauern blieb'],
 };
 
-/** Boss bar hint (the mechanic to learn) by kind. */
-export const BOSS_HINT: Record<string, string> = {
-  schuldbuch: 'Das Bannlicht bricht das Siegel.',
-  pikeur: 'Er kann nicht über fließendes Wasser.',
-  strohmann: 'Weich am Rücken, wo die Garben gebunden sind.',
-  steinbrecher: 'Triff die Fugen – von der Seite, von hinten.',
+export const BOSS_OPENING_LABEL: Record<string, string> = {
+  schuldbuch: 'Siegel offen',
+  pikeur: 'Deckung offen',
+  strohmann: 'Knoten frei',
+  steinbrecher: 'Fugen frei',
 };
 
-/**
- * What a boss's armour or seal says after `BOSS_BOUNCE_AFTER` bounces in a row (balance round
- * 2026-11-20, docs/BALANCE.md): per boss and true to its rule — the Schuldbuch's seal holds from
- * every side (no "front"), the Strohmann and the Steinbrecher are hard in front only. The Pikeur
- * has no armour and never bounces.
- */
-export const BOSS_BOUNCE: Record<string, string> = {
-  schuldbuch: 'Das Siegel hält jeden Schlag ab – Bannlicht!',
-  strohmann: 'Vorne ist das Stroh zu dicht. Geh ihm in den Rücken, wo die Garben gebunden sind.',
-  steinbrecher: 'Vorne prallt alles ab. Triff die Fugen – von der Seite, von hinten.',
-};
-
-/** Bounces in a row before the boss's way in is said (was 4). */
-export const BOSS_BOUNCE_AFTER = 2;
+export function bossOpeningLesson(kind: string, bulletTime: boolean): string {
+  const line = kind === 'schuldbuch'
+    ? 'Weich aus, dann triff das offene Siegel. Bannlicht öffnet es auch.'
+    : 'Weich dem Angriff aus, dann schlag zu, sobald die Raute erscheint.';
+  return bulletTime ? `${line} Bullet-Time hilft beim Timing.` : line;
+}
 
 /**
  * A blow during a boss's reveal or phase roar (`bossGuard`): it cannot be hurt for that moment.
@@ -105,7 +96,11 @@ addStrings('de', {
   'combat.immune': 'Der Stab geht hindurch – erst das Bannlicht ({key}).',
   'combat.immune.touch': 'Der Stab geht hindurch – erst das Bannlicht.',
   'combat.bounce': 'Abgeprallt',
-  'combat.bossWayFirst': 'Der Weg hinein: {hint}',
+  'combat.bossOpening': '◆ {label} – jetzt zuschlagen!',
+  'combat.open': 'Schwachstelle offen',
+  'combat.weak': 'Schwachstelle getroffen!',
+  'combat.dodged': 'Ausgewichen',
+  'combat.hurt': 'Du wurdest getroffen.',
   'combat.tut.dodge': 'Er duckt sich, gleich springt er. {key} – zur Seite!',
   'combat.tut.dodge.hint': 'Er holt aus – [{key}]: zur Seite ausweichen!',
   'combat.safe': 'Hier wird nicht gekämpft.',
@@ -123,11 +118,9 @@ addStrings('de', {
   'combat.tired': 'Kein Atem.',
   'combat.perfect': 'Im letzten Moment!',
   'combat.seal': 'Das Siegel ist aufgebrochen!',
-  'combat.seal.sub': 'Das Siegel ist offen – jetzt!',
   'combat.balk': 'Der Pikeur scheut vor dem Wasser!',
   'combat.leave': 'Der Pikeur bläst „verloren“ und reitet in den Nebel.',
   'combat.block': 'Ein Quader fliegt nach Westen – nach Homburg.',
-  'combat.back': 'Am Rücken ist er weich.',
   'combat.phase': '{name} – Phase {n}',
   'combat.hounds': 'Die Meute schlägt man nicht. Man entkommt ihr.',
   'combat.animals': 'Der Stab geht an den Tieren vorbei. Sie sind nicht der Feind.',

@@ -495,6 +495,9 @@ The present-day Bauwagen is a fictional optional discovery beside the forest tra
 ### 6.4 Replayability and fairness
 
 - Three endings, plus readings that change the epilogue.
+- Each boss rests after a damaging attack. A diamond, a sound and a caption mark the moment to
+  hit its weak point from any side. Dodging its telegraph buys more time. Two reduced hits teach
+  the window once. The cue works with reduced motion and the existing touch controls.
 - Hidden echoes and a "Chronik complete" percentage.
 - **Gentle mode:** slower hunt, no loss of clues, correct entries shown. **Rauhnacht mode** (Twelve Nights, a hard mode): faster hunt, less lantern oil.
 - No streaks, daily rewards or FOMO mechanics (L9).

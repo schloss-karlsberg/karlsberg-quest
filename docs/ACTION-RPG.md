@@ -155,9 +155,9 @@ Abilities cost Atem too: Ausfall 15 · Erdstoß 25 · Wirbel 28.
 - **Input buffer** (playtest round 10, `INPUT_BUFFER`): an attack or dodge press is kept 0.25 s — through
   hit-stop, a swing's recovery or a roll still rolling — and fires as soon as it can. During an ability
   presses are dropped.
-- **Wuchthieb**: hold 0.45–1.0 s (move speed ×0.5, `player.moveScale`), release: ×2.2 damage (talents
-  more), breaks frontal armour (Steinfresser, Strohmann's bundles), big stagger. The Steinbrecher's
-  front stays hard even to a Wuchthieb (×0.35): its joints are at the sides and the back.
+- **Wuchthieb**: hold 0.45–1.0 s (move speed ×0.5, `player.moveScale`), release for ×2.2 damage
+  before talents, a big stagger and broken frontal armour on the Steinfresser. Bosses use their
+  own armour and openings (§5.2).
   Losing pointer lock or browser focus cancels a dropped attack hold without spending Atem.
 - **Cleave** (2026-11-16, playtest): a swing hits the nearest enemy in its arc fully and the next
   ones at 50 %, at most 2 (Hieb) / 3 (Wuchthieb) / 4 (Laubs Lot sweep) targets (`CLEAVE`, rules.ts).
@@ -229,6 +229,12 @@ beating heart, „Gnadenstoß“ on its bar): one Wuchthieb then ends it — the
 Hit-stop never uses the global pause stack (`ctx.pause`): combat freezes its own simulation and
 viewmodel for the duration. Optional floating damage numbers (handwritten, small): setting
 "Schadenszahlen" (combat adds the row under "Spiel", default on).
+
+Armour, guard, mirror glass and wards use a clank and a brief „Abgeprallt“ or the relevant guard
+caption. Reduced hits use muted numbers. A weak-point hit has a diamond beside its number and an
+extra low note. Numbers merge only with the same hit quality. Reduced motion keeps the damage
+numbers still, skips the hit flashes and replaces the hit vignette with „Du wurdest getroffen.“
+The dodge whoosh and „Ausgewichen“ distinguish a roll from the staff's impact and the damage breath.
 
 ### 4.4 Enemy telegraphs and AI
 
@@ -325,6 +331,37 @@ All invented, all spectral, all with German names. Data: `src/rpg/enemies.ts` (i
 | 3 | **Der Strohmann** (`strohmann`) — the straw of the hundred wagons, risen with arms | Ehrenhof straw carts, 1793-07 dusk (1210/−1114), before the torch | 3 | flail sweeps, spark rain (glowing ground rings), Glutlinge; soft at the back where the bundles are tied | collapses into ash and smoke — the fire still comes (history doesn't change) |
 | 4 | **Der Steinbrecher** (`steinbrecher`) — a giant of robbed-out blocks | Ehrenhof as stone yard, 1796 (1216/−1114) | 3 | block throws, quake rings, Gruslinge; hits on the joints knock blocks loose that **fly west towards Homburg** | falls apart into the empty court → the Steinfraß (W7) takes over |
 | Finale | — (W8: lie down, light the lantern) | Zwinger, today night | — | no fight; combat is disabled | the hounds lie down |
+
+**Decisions the owner can reverse**
+
+- A boss holds its facing after a damaging attack resolves. The opening lasts **3.2 / 2.7 / 2.2 s**
+  by phase. A full roll against the same attack in its last **0.32 s**, or a roll that evades its
+  damage, adds **1.2 s**. The opening starts when the dash or projectile finishes. Melee reach
+  rings disappear on impact. Summons leave the boss in ordinary recovery. A new phase ends the
+  preceding opening and begins with a roar.
+- A steady, outlined white diamond over the boss, the same shape in the boss bar, an ascending
+  two-note sound and a caption signal the opening. The bar reads „Siegel offen“, „Deckung offen“,
+  „Knoten frei“ or „Fugen frei“. Any angle deals weak-point damage during that window. Both
+  diamond cues work in reduced motion and the message uses the existing caption channel.
+- During a closed window the frontal light/heavy factors are **0.30 / 0.50** for the Schuldbuch
+  (its seal holds from any angle), **0.45 / 0.65** for the Pikeur, **0.35 / 0.55** for the
+  Strohmann and **0.25 / 0.35** for the Steinbrecher. The opening factor is **×1.25** except
+  the Strohmann's **×1.1**. The Strohmann's rear and Steinbrecher's joints still give **×1.6**
+  and **×1.3** respectively outside the opening. Bannlicht opens the seal for **5.5 s**.
+- Phase two mixes ranged attacks or spark rain into the close attack rotation as well as calling
+  reinforcements. Phase three builds on that pattern with quicker cooldowns, larger fans and ring
+  groups where applicable, and Pikeur charges from beyond **4.6 m** instead of **7 m**. The
+  Schuldbuch's seal fan lands at most one hit per cast. The Strohmann's sweep and rain wind-ups
+  last **1.25 s** and **1.4 s**. The sweep has a **5 s** base cooldown. Boss HP is 390, 520,
+  560 and 900.
+- Two reduced hits prompt „Weich dem Angriff aus, dann schlag zu, sobald die Raute erscheint.“
+  The Schuldbuch gets „Weich aus, dann triff das offene Siegel. Bannlicht öffnet es auch.“
+  Active Bullet-Time adds „Bullet-Time hilft beim Timing.“ A lesson or the first weak-point hit
+  records the tip as handled in the existing flags.
+- The marker-route check uses open ground, earned gear and unspent talents. Across the 50 fixed
+  seeds per fight, novice boss attempts last 71–124 seconds rounded to the nearest second.
+  The competent profile wins first try. The three Küchenhof fights, the Prunktreppe and both
+  Steinfresser groups meet the win targets with their current numbers. See [BALANCE.md](BALANCE.md).
 
 **Reveal (fun pass):** the first time a boss notices you in a session it **reveals itself** for 2.6 s
 (`BOSS_INTRO`, state `intro`): it rises, throws up its arms and flares; the view turns to it and pulls

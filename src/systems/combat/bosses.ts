@@ -2,7 +2,7 @@
  * The four bosses (docs/ACTION-RPG.md §5.2) — pure behaviour helpers used by sim.ts. Each boss has
  * three phases (thresholds in src/rpg/enemies.ts) and one mechanic the player learns:
  *
- *  - Das Schuldbuch: armoured by its seal; the Bannlicht breaks the seal open for 5.5 s (×1.6).
+ *  - Das Schuldbuch: armoured by its seal; the Bannlicht breaks the seal open for 5.5 s.
  *  - Der Pikeur: never undone — at 12 % he blows "verloren" and rides into the fog; his charge
  *    balks at running water (lure him onto the overflow: a long stagger).
  *  - Der Strohmann: hard straw in front, soft at the back where the bundles are tied (×1.6); turns
@@ -20,7 +20,9 @@ export interface BossView {
   heading: number;
   phase: number;
   sealOpen: number;
+  exposed: number;
   stun: number;
+  lastAttack: string | null;
   cd: Record<string, number>;
   attacks: readonly EnemyAttackDef[];
   /** Adds of this boss still standing. */
@@ -29,6 +31,19 @@ export interface BossView {
 
 export const BOSS_TURN: Record<string, number> = { schuldbuch: 1.4, pikeur: 2.6, strohmann: 1.0, steinbrecher: 1.1 };
 
+export const BOSS_OPENING = { seconds: [3.2, 2.7, 2.2], dodgeBonus: 1.2, dodgeLead: 0.32 } as const;
+export const BOSS_BOUNCE_AFTER = 2;
+const OPEN_HIT = { mul: 1.25, weak: true, armored: false } as const;
+const OPEN_STRAW = { ...OPEN_HIT, mul: 1.1 } as const;
+
+export function bossOpeningTime(phase: number, dodged: boolean): number {
+  return BOSS_OPENING.seconds[phase - 1]! + (dodged ? BOSS_OPENING.dodgeBonus : 0);
+}
+
+export function bossOpeningVisible(b: { state: string; exposed: number; sealOpen: number }): boolean {
+  return b.exposed > 0 || (b.sealOpen > 0 && b.state !== 'roar' && b.state !== 'intro' && b.state !== 'dissolve');
+}
+
 /** Pick the boss's next attack for the player at distance `d` (null = keep closing in). */
 export function chooseBossAttack(b: BossView, d: number): EnemyAttackDef | null {
   const ready = (id: string) => {
@@ -36,13 +51,14 @@ export function chooseBossAttack(b: BossView, d: number): EnemyAttackDef | null 
     return a && (b.cd[id] ?? 0) <= 0 ? a : null;
   };
   const maxAdds = b.phase + 1;
+  const alternate = (near: string, far: string) => b.phase >= 2 && b.lastAttack === near ? ready(far) ?? ready(near) : ready(near) ?? ready(far);
   switch (b.kind) {
     case 'schuldbuch':
       if (b.adds < maxAdds && b.phase >= 2) {
         const s = ready('mahnung');
         if (s) return s;
       }
-      if (d < 6.5) return ready('seitenschlag') ?? ready('siegel');
+      if (d < 6.5) return alternate('seitenschlag', 'siegel');
       return ready('siegel') ?? (b.adds < maxAdds ? ready('mahnung') : null);
     case 'pikeur':
       if (b.adds < Math.min(3, b.phase) && b.phase >= 2) {
@@ -50,21 +66,21 @@ export function chooseBossAttack(b: BossView, d: number): EnemyAttackDef | null 
         if (s) return s;
       }
       if (d < 4.6) return ready('peitsche');
-      if (d > 7) return ready('anreiten');
+      if (d > (b.phase >= 3 ? 4.6 : 7)) return ready('anreiten');
       return null;
     case 'strohmann':
       if (b.adds < maxAdds) {
         const s = ready('glut');
         if (s && b.phase >= 2) return s;
       }
-      if (d < 5.2) return ready('garbe') ?? ready('funkenregen');
+      if (d < 5.2) return alternate('garbe', 'funkenregen');
       return ready('funkenregen');
     case 'steinbrecher':
       if (b.adds < maxAdds + 1 && b.phase >= 2) {
         const s = ready('gruslinge');
         if (s) return s;
       }
-      if (d < 6) return ready('beben') ?? ready('quaderwurf');
+      if (d < 6) return alternate('beben', 'quaderwurf');
       return ready('quaderwurf');
     default:
       return null;
@@ -81,14 +97,15 @@ export function bossCooldown(base: number, phase: number): number {
  * `from` = the player.
  */
 export function bossHitMul(b: BossView, from: { x: number; z: number }, kind: 'light' | 'heavy'): { mul: number; weak: boolean; armored: boolean } {
+  if (b.exposed > 0) return b.kind === 'strohmann' ? OPEN_STRAW : OPEN_HIT;
   switch (b.kind) {
     case 'schuldbuch':
-      if (b.sealOpen > 0) return { mul: 1.6, weak: true, armored: false };
+      if (b.sealOpen > 0) return OPEN_HIT;
       return { mul: kind === 'heavy' ? 0.5 : 0.3, weak: false, armored: true };
     case 'strohmann': {
       const front = isFrontal(b, from);
       if (!front) return { mul: 1.6, weak: true, armored: false };
-      return { mul: kind === 'heavy' ? 0.8 : 0.35, weak: false, armored: kind !== 'heavy' };
+      return { mul: kind === 'heavy' ? 0.55 : 0.35, weak: false, armored: true };
     }
     case 'steinbrecher': {
       const front = isFrontal(b, from);
@@ -96,8 +113,11 @@ export function bossHitMul(b: BossView, from: { x: number; z: number }, kind: 'l
       if (!front) return { mul: 1.3, weak: true, armored: false };
       return { mul: kind === 'heavy' ? 0.35 : 0.25, weak: false, armored: true };
     }
-    case 'pikeur':
-      return { mul: b.stun > 0 ? 1.5 : 1, weak: b.stun > 0, armored: false };
+    case 'pikeur': {
+      if (b.stun > 0) return { mul: 1.5, weak: true, armored: false };
+      const front = isFrontal(b, from);
+      return { mul: front ? (kind === 'heavy' ? 0.65 : 0.45) : 1, weak: false, armored: front };
+    }
     default:
       return { mul: 1, weak: false, armored: false };
   }

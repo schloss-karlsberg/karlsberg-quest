@@ -1,4 +1,3 @@
-import { CAMPAIGN_BOSS_BALMS } from '../src/systems/combat/rules';
 /**
  * Combat balance at the intended build of each chapter (fun pass 2026-11-16, combat variety pass
  * 2026-11-17; docs/ACTION-RPG.md §5.4–§5.5). Bots from `combat-bots.ts` fight a chapter's standard
@@ -22,8 +21,8 @@ import type { QuestDef } from '../src/rpg/types';
 import { AI, segmentDistance } from '../src/systems/combat/rules';
 import type { StoryFile } from '../src/systems/story/types';
 import { CHAPTERS, fight } from './combat-bots';
-import { FIRST, contentEncounters } from './combat-encounters';
-import { humanFight } from './combat-human';
+import { FIRST, contentEncounters, markerRouteFights } from './combat-encounters';
+import { COMPETENT, NOVICE, humanAttempts, humanFight } from './combat-human';
 
 describe('combat balance per chapter: mashing hurts, skill wins', () => {
   for (const [ch, { build, enc }] of Object.entries(CHAPTERS)) {
@@ -190,32 +189,19 @@ describe('combat balance per content encounter', () => {
 });
 
 describe('required campaign fights with main-quest gear and unspent talents', () => {
-  it.each([
-    ['q.k1.lohn.buch', 4, 'item.stab.esche'],
-    ['k2:k2_11.k2.pikeur', 6, 'item.stab.eisen'],
-    ['q.k3.strohmann.strohmann', 8, 'item.stab.silber'],
-    ['q.k4.steinplatz.brecher', 10, 'item.stab.bann'],
-  ])('%s has a survival margin with its guaranteed supply at level %i', (id, level, weapon) => {
-    const { enc } = contentEncounters().find((encounter) => encounter.id === id)!;
-    const balsam = CAMPAIGN_BOSS_BALMS[enc.group!]!;
-    expect(balsam).toBeGreaterThanOrEqual(2);
-    const results = Array.from({ length: 50 }, (_, i) =>
-      humanFight({ level, weapon }, enc, i + 1, { profile: { balsam } }));
-    expect(results.filter((r) => r.won)).toHaveLength(50);
-    expect(results.filter((r) => r.won && r.hp >= r.max / 4).length).toBeGreaterThanOrEqual(45);
-  });
-
-  it.each([
-    ['q.k3.nachmittag.schatten', 7],
-    ['q.k3.buch.schatten', 8],
-    ['q.k3.kabinett.schatten', 8],
-    ['q.k3.festsaal.glut', 8],
-  ])('%s leaves a margin comparable to the other courtyard fights at level %i', (id, level) => {
-    const { enc } = contentEncounters().find((encounter) => encounter.id === id)!;
-    const results = Array.from({ length: 50 }, (_, i) =>
-      humanFight({ level, weapon: 'item.stab.silber' }, enc, i + 1, { profile: { balsam: 1 } }));
-    expect(results.filter((r) => r.won)).toHaveLength(50);
-    expect(results.filter((r) => r.hp >= r.max / 4).length).toBeGreaterThanOrEqual(40);
+  it.each(markerRouteFights())('$name lets a novice win within three tries and rewards practiced play', ({ build, enc, boss, balsam }) => {
+    const seeds = Array.from({ length: 50 }, (_, i) => i + 1);
+    const novice = seeds.map((seed) => humanAttempts(build, enc, seed, { ...NOVICE, balsam }));
+    const competent = seeds.map((seed) => humanAttempts(build, enc, seed, { ...COMPETENT, balsam }, 1)[0]!);
+    const missed = novice.flatMap((r, i) => r.at(-1)?.won ? [] : [{ seed: i + 1, times: r.map((a) => a.seconds) }]);
+    expect(missed).toEqual([]);
+    expect(competent.flatMap((r, i) => r.won ? [] : [i + 1])).toEqual([]);
+    expect(competent.filter((r) => r.hp >= r.max / 4).length).toBeGreaterThanOrEqual(boss ? 45 : 40);
+    if (!boss) return;
+    expect(novice.flatMap((r, i) => r.filter((a) => Math.round(a.seconds) < 60 || a.seconds > 150).map((a) => [i + 1, a.seconds]))).toEqual([]);
+    expect(novice.every((r) => r.at(-1)!.weakHits > 0)).toBe(true);
+    expect(competent.every((r) => r.seconds >= 30 && r.weakHits > 0)).toBe(true);
+    expect(competent.filter((r) => r.hitsTaken + r.dodgesOk >= 3).length).toBeGreaterThanOrEqual(45);
   });
 
   // Lower bounds from the tour and preceding mandatory payouts and kills. Each level is specified

@@ -79,8 +79,8 @@ async function center(page: Page, testid: string): Promise<{ x: number; y: numbe
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-async function bootField(page: Page): Promise<void> {
-  await page.goto('./?notitle&nosave&fresh');
+async function bootField(page: Page, manual = false): Promise<void> {
+  await page.goto(manual ? './?notitle&nosave&fresh&manual&q=low' : './?notitle&nosave&fresh');
   await page.waitForFunction(() => window.kq?.combat !== undefined && window.kq?.ctx.loop !== undefined, null, { timeout: 90_000 });
   await page.evaluate(async (at) => {
     const k = window.kq!;
@@ -94,6 +94,58 @@ async function bootField(page: Page): Promise<void> {
   }, FIELD);
   await expect(page.getByTestId('touch')).toBeVisible();
 }
+
+test.describe('boss opening on touch', () => {
+  test.use({ ...DEVICES['iphone-13'], reducedMotion: 'reduce' });
+
+  test('a real dodge and front hit work at both short landscape sizes', async ({ page }) => {
+    test.setTimeout(ciScale(240_000));
+    await bootField(page, true);
+    const finger = new Finger(await page.context().newCDPSession(page), 1);
+    const bossBar = page.getByTestId('combat-boss');
+    for (const viewport of [{ width: 640, height: 360 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(viewport);
+      const group = await page.evaluate(({ x, z, yaw }) => {
+        const k = window.kq!;
+        const c = k.combat!;
+        c.kill();
+        k.setEra('1793-07');
+        k.teleport(x, z, yaw, -7);
+        k.step(2);
+        const id = c.spawn('strohmann', { dist: 4.5 });
+        c.windup(id, 'funkenregen', 0.88);
+        k.step(1, { draw: true });
+        return id;
+      }, FIELD);
+      const roll = await center(page, 'touch-dodge');
+      await finger.start(roll.x, roll.y);
+      await page.evaluate(() => window.kq!.step(2));
+      await finger.end();
+      const opened = await page.evaluate(({ group, at }) => {
+        const k = window.kq!;
+        k.step(40);
+        k.teleport(at.x, at.z, at.yaw, -7);
+        k.step(1, { draw: true });
+        return {
+          left: k.combat!.sim()!.live().find((e) => e.group === group)?.exposed,
+          marker: k.ctx.scene.getObjectByName('combat-boss-opening')?.visible,
+        };
+      }, { group, at: FIELD });
+      expect(opened.left).toBeGreaterThan(3.2);
+      expect(opened.marker).toBe(true);
+      await expect(bossBar).toContainText('◆ Knoten frei');
+      await expect(bossBar).toBeInViewport({ ratio: 1 });
+
+      const atk = await center(page, 'touch-attack');
+      await finger.start(atk.x, atk.y);
+      await page.evaluate(() => window.kq!.step(2));
+      await finger.end();
+      await page.evaluate(() => window.kq!.step(22, { draw: true }));
+      await expect(page.locator('.kqc-num.weak')).toBeVisible();
+      await expect(page.locator('.kqc-vignette')).toHaveCSS('opacity', '0');
+    }
+  });
+});
 
 for (const [name, device] of Object.entries(DEVICES)) {
   test.describe(`touch on ${name}`, () => {

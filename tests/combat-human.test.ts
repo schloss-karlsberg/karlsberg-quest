@@ -9,9 +9,9 @@ import { FightLog, REACTION_S } from '../src/systems/combat/fightlog';
 import { upsertGroup } from '../src/systems/combat/rules';
 import { CombatSim, type SimInput } from '../src/systems/combat/sim';
 import { CHAPTERS } from './combat-bots';
-import { contentEncounters } from './combat-encounters';
-import { cameraModel, humanFight } from './combat-human';
-import { BOSS_BOUNCE, BOSS_BOUNCE_AFTER, BOSS_GUARD } from '../src/systems/combat/strings';
+import { contentEncounters, markerRouteFights } from './combat-encounters';
+import { NOVICE, cameraModel, humanAttempts, humanFight } from './combat-human';
+import { BOSS_GUARD, bossOpeningLesson } from '../src/systems/combat/strings';
 import { sealClosedPulse } from '../src/systems/combat/visuals';
 
 const feedback = { sound: true, particles: true, shake: true, numbers: true };
@@ -91,6 +91,14 @@ describe('fight metrics (FightLog)', () => {
 });
 
 describe('human-like bot (smoke)', () => {
+  it('retries a real loss at the reached phase with the spent boss Balsam returned', () => {
+    const { build, enc } = markerRouteFights().find((c) => c.name === 'Steinbrecher')!;
+    const tries = humanAttempts(build, enc, 3, { ...NOVICE, misread: 1, readHint: 0.6, balsam: 1 });
+    expect(tries).toHaveLength(2);
+    expect(tries[0]).toMatchObject({ dead: true, phaseStart: 1, phaseReached: 2, balsamAtStart: 1, balsamUsed: 1 });
+    expect(tries[1]).toMatchObject({ won: true, phaseStart: 2, phaseReached: 3, balsamAtStart: 1, balsamUsed: 1 });
+  });
+
   it('fights the K1 Zwinger pack and a boss through the real simulation, deterministically per seed', () => {
     const enc = contentEncounters().find((c) => c.id === 'q.k1.zwinger.streuner')!;
     const a = humanFight(enc.build, enc.enc, 1);
@@ -107,18 +115,16 @@ describe('human-like bot (smoke)', () => {
 });
 
 describe('balance round 2026-11-20 (docs/BALANCE.md §5)', () => {
-  it('a blow into a boss reveal is a bossGuard, never the Bannlicht "immune" line; per-boss bounce lines; the closed seal throbs', () => {
+  it('a blow into a boss reveal is a bossGuard, the lesson names available tools and the closed seal throbs', () => {
     const r = humanFight(CHAPTERS.k2!.build, { kind: 'pikeur', count: 1, tier: 1, era: '1793-02' }, 1, { seconds: 20 });
     expect(r.bossImmune).toBeGreaterThan(0);
     for (const k of ['schuldbuch', 'pikeur', 'strohmann', 'steinbrecher']) {
       expect(BOSS_GUARD[k]).toBeTruthy();
       expect(BOSS_GUARD[k]).not.toMatch(/Bannlicht/);
     }
-    // the Pikeur has no armour: no bounce line; the Schuldbuch's names the seal, not a front
-    expect(BOSS_BOUNCE.pikeur).toBeUndefined();
-    expect(BOSS_BOUNCE.schuldbuch).toMatch(/Siegel/);
-    expect(BOSS_BOUNCE.schuldbuch).not.toMatch(/[Vv]orne/);
-    expect(BOSS_BOUNCE_AFTER).toBe(2);
+    expect(bossOpeningLesson('pikeur', false)).toMatch(/Raute/);
+    expect(bossOpeningLesson('schuldbuch', true)).toMatch(/Siegel.*Bannlicht.*Bullet-Time/);
+    expect(bossOpeningLesson('schuldbuch', false)).not.toMatch(/Bullet-Time/);
     const v = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2].map((t) => sealClosedPulse(t));
     expect(Math.max(...v) - Math.min(...v)).toBeGreaterThan(0.5);
   });

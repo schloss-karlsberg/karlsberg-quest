@@ -419,3 +419,36 @@ With one balm, the two required Küchenhof approaches won 50 / 50 at levels seve
 The optional Kabinett pack won 23 / 50 at level eight before tuning. Bringing it to the other
 Küchenhof packs' tier and removing the Glutling escort brought it to 50 / 50 with 44% mean HP.
 The test compares those three fights with the Festsaal fight.
+
+### Readable boss openings and marker-route players
+
+Run `pnpm sim:combat --marker-route` for the fixed seeds and per-profile ranges. Each fight uses the
+content roster and the staff earned from mandatory payouts. The four boss fights use their guaranteed
+supplies. For the regular fights the model starts with one Balsam in the pack.
+
+The novice reacts in 520 ms ± 120 ms, misreads 32 percent of telegraphs, aims with σ 18° error and
+drinks Balsam below 28 percent health. It attacks from where it approaches. After it learns the opening
+cue it generally commits one strike per opportunity. The competent profile reacts in 250 ms ± 60 ms,
+misreads 15 percent of telegraphs, aims with σ 10° error and reaches for Balsam below 50 percent health.
+It takes additional swings during an opening. Either profile learns from the real sim's lesson and
+opening events. A knockout rematerialises enemies from their recorded group, preserves a boss phase
+and restores the starting boss Balsam count. The clock measures the attempt from the arena approach.
+
+| Encounter | Level | Novice first try → by third | Novice attempts (s) | Competent first try | Competent attempts (s) | Competent mean HP left |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Schuldbuch | 4 | 50/50 → 50/50 | 86–124 | 50/50 | 32–65 | 66% |
+| Pikeur | 6 | 50/50 → 50/50 | 75–112 | 50/50 | 34–64 | 72% |
+| Strohmann | 8 | 50/50 → 50/50 | 71–116 | 50/50 | 32–42 | 88% |
+| Steinbrecher | 10 | 50/50 → 50/50 | 76–118 | 50/50 | 35–66 | 83% |
+| Küchenhof (Nachmittag) | 7 | 50/50 → 50/50 | 16–33 | 50/50 | 16–29 | 61% |
+| Küchenhof (Buch) | 8 | 50/50 → 50/50 | 13–31 | 50/50 | 13–32 | 62% |
+| Küchenhof (Kabinett) | 8 | 50/50 → 50/50 | 11–36 | 50/50 | 16–35 | 55% |
+| Prunktreppe | 8 | 50/50 → 50/50 | 9–21 | 50/50 | 9–28 | 70% |
+| Steinfresser (Karren) | 9 | 50/50 → 50/50 | 8–35 | 50/50 | 8–28 | 76% |
+| Steinfresser (Baumagazin) | 9 | 50/50 → 50/50 | 10–42 | 50/50 | 13–48 | 68% |
+
+Times are rounded to the nearest second. The competent profile spends at least 30 seconds per boss
+and handles or takes three attacks in at least 45 trials per boss. A separate forced-miss trial
+exercises a loss and successful retry at the Steinbrecher. The ground model omits camera occlusion
+and stair collision in the Prunktreppe and does not model its room fire. Those runs measure the
+Glutling encounter. The hosted touch spec checks combat input and opening feedback in the browser.

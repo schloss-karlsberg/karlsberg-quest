@@ -101,6 +101,7 @@ html[data-kq-contrast] .kqc-skills { background: #0d0a07; opacity: 1; border: 1p
 .kqc-num.heavy { font-size: clamp(18px, 3.8vh, 29px); color: #ffd27a; }
 .kqc-num.weak { color: #ffe58a; }
 .kqc-num.armored { color: #c9c2b4; font-size: clamp(15px, 2.8vh, 20px); }
+.kqc-num.weak::after { content: " ◆"; }
 .kqc-num.player { color: #ffb08a; font-size: clamp(16px, 3.2vh, 24px); }
 .kqc-num.heal { color: #cfe9ff; font-size: clamp(15px, 3vh, 22px); }
 .kqc-num.merged { font-size: clamp(17px, 3.5vh, 27px); }
