@@ -11,8 +11,42 @@ export interface MenuDeps {
   modals: ModalManager;
   settings: SettingsStore;
   attribution: () => AttributionItem[];
-  save: () => boolean;
+  save: () => ManualSave;
   toTitle: () => void;
+}
+
+/**
+ * What Pause > Speichern did: written now, waiting for a hold (a crossing, a cinematic, a knockout)
+ * to end, refused by the browser's storage, or switched off (`?nosave` writes nothing at all).
+ */
+export type ManualSave = 'saved' | 'pending' | 'failed' | 'off';
+
+/** The confirmation a manual save shows in the pause menu (round-ten F-Y6: every press answers). */
+export function manualSaveMessage(result: ManualSave): string | null {
+  if (result === 'saved') return t('pause.saved');
+  if (result === 'pending') return t('pause.savePending');
+  if (result === 'failed') return t('save.unavailable');
+  return null;
+}
+
+/** The manual save's outcome from the save manager's state after `flushAutosave('manual')`. */
+export function manualSaveOutcome(written: boolean, save: { enabled: boolean; held: boolean }): ManualSave {
+  if (written) return 'saved';
+  if (!save.enabled) return 'off';
+  return save.held ? 'pending' : 'failed';
+}
+
+/**
+ * Pause > Speichern: the pause menu answers a failed write itself, so `quiet.on` tells the global
+ * `save:unavailable` toast not to repeat the warning once the menu closes.
+ */
+export function manualSave(flush: () => boolean, save: { enabled: boolean; held: boolean }, quiet: { on: boolean }): ManualSave {
+  quiet.on = true;
+  try {
+    return manualSaveOutcome(flush(), save);
+  } finally {
+    quiet.on = false;
+  }
 }
 
 export { SETTINGS_SECTIONS, type SettingsRow, type SettingsSection, addSettingsRows, settingsForm } from './settings';
@@ -223,7 +257,10 @@ export function openPause(deps: MenuDeps, onClose: () => void): ModalHandle {
         destinations(),
         h('button.kq-btn', { 'data-testid': 'pause-settings', onclick: () => sub(t('settings.title'), settingsForm(deps.settings), 'pause-settings') }, t('pause.settings')),
         h('button.kq-btn', { 'data-testid': 'pause-controls', onclick: () => sub(t('controls.title'), controlsBody(deps.settings), 'pause-controls') }, t('pause.controls')),
-        h('button.kq-btn', { 'data-testid': 'pause-save', onclick: () => deps.save() && deps.modals.open({ body: t('pause.saved'), backdrop: 'still', actions: [{ label: t('modal.ok') }] }) }, t('pause.save')),
+        h('button.kq-btn', { 'data-testid': 'pause-save', onclick: () => {
+          const body = manualSaveMessage(deps.save());
+          if (body) deps.modals.open({ body, backdrop: 'still', actions: [{ label: t('modal.ok') }] });
+        } }, t('pause.save')),
         ...notesButtons(),
         h('button.kq-btn', { 'data-testid': 'pause-licences', onclick: () => sub(t('licences.title'), licencesBody(deps.attribution()), 'pause-licences') }, t('pause.licences')),
         h('button.kq-link', { onclick: () => { m.close(); deps.toTitle(); } }, t('pause.toTitle')),

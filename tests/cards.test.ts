@@ -115,6 +115,26 @@ describe('CardDirector', () => {
     expect(log).toEqual(['examined', 'note', 'memory']);
   });
 
+  it.each(['level', 'reward'])('a %s card on screen never delays the page the player asked for at a prompt (round ten)', (token) => {
+    // CI, chapter 2: „Stufe VI“ was up while E at the fence was pressed. Background pages yield to
+    // an active prompt; a slide-in card must not hold back the page the press asked for either.
+    const { d, card, top } = rig(() => 'chronik');
+    const log: string[] = [];
+    expect(d.claim(token)).toBe(true);
+    d.modal('clue:k2.zaun', card(log, 'zaun'), () => false);
+    expect(log).toEqual(['zaun']);
+    // the card steps aside while the page is up, and keeps its slot for afterwards
+    expect(d.held).toBe(true);
+    top().close();
+    d.tick(CARD_GAP + 0.01);
+    expect(d.claim(token)).toBe(true);
+    // the card leaving at the moment of the press only delays the page by the short gap
+    d.release(token);
+    d.modal('clue:k2.fetzen', card(log, 'fetzen'), () => false);
+    d.tick(CARD_GAP + 0.01);
+    expect(log).toEqual(['zaun', 'fetzen']);
+  });
+
   it('delivers an explicitly examined page at its source even after another world prompt appears', () => {
     let prompt: string | null = 'chronik';
     let moved = false;

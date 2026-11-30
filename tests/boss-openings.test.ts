@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FlagValue } from '../src/rpg/types';
-import { BOSS_OPENING, bossHitMul, bossOpeningTime } from '../src/systems/combat/bosses';
+import { BOSS_OPENING, BOSS_OPENING_TAUGHT, bossHitMul, bossOpeningTime } from '../src/systems/combat/bosses';
 import { headingOf } from '../src/systems/combat/rules';
 import { CombatSim, type SimEvent, type SimInput } from '../src/systems/combat/sim';
 
@@ -168,9 +168,22 @@ describe('boss openings', () => {
     expect([...tap(sim), ...tap(sim)].filter((e) => e.type === 'bossLesson')).toHaveLength(0);
   });
 
-  it('a weak-point strike before the lesson keeps the lesson quiet', () => {
-    const { sim, boss } = setup('strohmann', 4.5, 'funkenregen');
-    waitFor(sim, 'bossOpening');
+  it('the first opening of the first boss states the rule once, even before any hit (F-Y5)', () => {
+    const { sim, flags } = setup('strohmann', 4.5, 'funkenregen');
+    const opening: SimEvent[] = [];
+    for (let i = 0; i < 600 && !opening.some((e) => e.type === 'bossOpening'); i++) opening.push(...sim.step(DT, input));
+    expect(opening.find((e) => e.type === 'bossLesson')).toMatchObject({ announce: true });
+    expect(flags[BOSS_OPENING_TAUGHT]).toBe(true);
+    // Continue: the same flags, the next opening says nothing
+    sim.loadGroups(sim.groups, flags);
+    sim.sync(input.era, input.time, 0, 0);
+    expect(steps(sim, 900).filter((e) => e.type === 'bossLesson')).toHaveLength(0);
+  });
+
+  it('a later boss stays quiet on a weak-point strike once the rule was said', () => {
+    const { sim, boss, flags } = setup('strohmann', 4.5, 'funkenregen');
+    flags[BOSS_OPENING_TAUGHT] = true;
+    expect(waitFor(sim, 'bossOpening')).toBeTruthy();
     const at = { ...input, yaw: headingOf(boss.x, boss.z) };
     expect(tap(sim, at).find((e) => e.type === 'hit')).toMatchObject({ weak: true, armored: false });
     boss.state = 'stagger';

@@ -89,6 +89,15 @@ describe('campaign text authoring', () => {
       .toBe('„Epoche“ antippen oder Epoche halten.');
   });
 
+  it('the hunt catch at the Brunnen says why to follow the waymarks, within 72 characters', () => {
+    // Round-ten playtest: „Wieder am Brunnen. Folge den Wegpunkten …“ said what, not why.
+    const k4 = JSON.parse(readFileSync('content/story/04-kapitel-4.story.json', 'utf8')) as { beats: { id: string; wake?: { text?: string } }[] };
+    const text = k4.beats.find((b) => b.id === 'k4_9')?.wake?.text ?? '';
+    expect(text).toMatch(/Meute/);
+    expect(text).toMatch(/Wegpunkt/);
+    expect([...text].length).toBeLessThanOrEqual(72);
+  });
+
   it('resolves dialogue templates with a name and with the default name', () => {
     const bad = lines.flatMap(({ id, text }) => ['Ada', ''].some(name =>
       /[{}]/.test(fillText(text, { name, year: null, fallbackName: 'Gast' }))) ? [id] : []);

@@ -4,6 +4,7 @@ import { de } from '../src/i18n/de';
 import { deContent } from '../src/i18n/de.content';
 import { REBINDABLE } from '../src/player/input';
 import { SYSTEM_LOADERS } from '../src/systems';
+import { SURVEY_POINTS } from '../src/systems/travel/points';
 import { TRAVEL_DE } from '../src/systems/travel/strings';
 
 const englishUi = /(?<!\p{L})(?:build|cancel|close|continue|cooldown|debug|failed|loading|loot|mouse|quickslot|respawn|save|settings|shift|skip|slot|stick|tracker|unknown)(?!\p{L})/iu;
@@ -69,6 +70,16 @@ describe('German player-facing text', () => {
       }),
     );
     expect(offending).toEqual([]);
+  });
+
+  it('quotes a travel point name after „Reisepunkt“, so two nouns never run together (F-Y7)', async () => {
+    await import('../src/systems/story/strings');
+    for (const { name } of SURVEY_POINTS) {
+      for (const text of [TRAVEL_DE.announced(name), i18n.t('story.caught.wakePoint', { name })]) {
+        expect(text).toContain(`Reisepunkt „${name}“`);
+      }
+    }
+    expect(TRAVEL_DE.announced('Standpunkt über dem Zwinger')).not.toContain('Reisepunkt Standpunkt');
   });
 
   it('tells players that gallery photos stay on this device without naming a browser', async () => {

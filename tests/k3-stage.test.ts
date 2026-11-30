@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pickColumns } from '../src/systems/fx/k3-blaze';
-import { AFTERNOON, COURT, DUSK, FIRE, cartAt, court, pathLength, walkerAt } from '../src/systems/fx/k3-crowd';
+import { AFTERNOON, C0_AFTER, COURT, DUSK, FIRE, STROH_CART, STROH_CART_SHOVE, cartAt, court, pathLength, strohCartRoll, walkerAt } from '../src/systems/fx/k3-crowd';
 import { FLIGHT, courtWindows, igniteOrder, nearestWindow, toCourt, torchArc } from '../src/systems/fx/k3-torch';
 import { gateFrame, leafAngle } from '../src/systems/hunt/kennelGate';
 import { KENNEL_DOOR_S, KENNEL_PASS, type KennelMode, kennelRoute, makeMode } from '../src/systems/hunt/modes';
@@ -47,6 +47,23 @@ describe('Ehrenhof crowd (k3-crowd)', () => {
       }
       for (const st of sc.standers) expect(Math.abs(st.at[1])).toBeLessThan(21);
     }
+  });
+
+  it('the empty Strohmann cart rolls out of the fight once the boss has burst from it (F-Y4)', () => {
+    const dusk = DUSK.carts.find((c) => c.id === 'c0')!;
+    const fire = FIRE.carts.find((c) => c.id === 'c0')!;
+    expect(strohCartRoll(0, -1, false)).toBe(0);
+    expect(strohCartRoll(1, 0.2, false)).toBeGreaterThan(0);
+    expect(strohCartRoll(1, 0.2, false)).toBeLessThan(1);
+    expect(strohCartRoll(1, 5, false)).toBe(1);
+    expect(strohCartRoll(1, -1, false)).toBe(1);
+    expect(strohCartRoll(1, 0.1, true)).toBe(1);
+    // rolled back, the dusk cart stands where the fire scene keeps it (no jump at the scene change)
+    expect(cartAt(dusk, 0).u + STROH_CART_SHOVE).toBe(C0_AFTER[0]);
+    expect(cartAt(fire, 0)).toMatchObject({ u: C0_AFTER[0], w: C0_AFTER[1] });
+    // its bed (about 2.5 m behind the cart's point, the horse in front) clears the boss body
+    // (2.8 m) plus the player's reach around it at the spawn
+    expect(C0_AFTER[0] - 2.5 - STROH_CART[0]).toBeGreaterThanOrEqual(3.3);
   });
 
   it('the rolling straw cart comes in, stops to unload (load shrinks) and leaves', () => {

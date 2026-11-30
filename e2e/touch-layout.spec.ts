@@ -351,7 +351,7 @@ test.describe('production phone layout', () => {
       }
     }, safe);
     const sizes = [[640, 360], [667, 375], [844, 390], [932, 430]] as const;
-    const fits = async (state: string, elements: Locator[], buttons: Locator[] = [], separated = false) => {
+    const fits = async (state: string, elements: Locator[], buttons: Locator[] = [], separated = false, atSize?: (width: number, height: number) => Promise<void>) => {
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
@@ -383,6 +383,7 @@ test.describe('production phone layout', () => {
             ).toBe(true);
           }
         }
+        await atSize?.(width, height);
       }
     };
     const id = (name: string) => page.getByTestId(name);
@@ -508,6 +509,46 @@ test.describe('production phone layout', () => {
     await expect(id('touch-interact')).toHaveCSS('--kq-action-progress', '60%');
     await fits('boss, long action and refusal',
       [boss, compass, id('combat-vitals'), id('quest-tracker'), notice, prompt], combatControls, true);
+    // Round ten (844×390, Steinbrecher): the boss bar touched the minimap. The map is not in the
+    // list above because the shortest layout hides it beside a long action; wherever it shows, the
+    // bar keeps clear of it. The „Bullet-Time“ chip is a ?manual debug badge players never see.
+    const minimap = page.locator('.kq-minimap');
+    const apart = async (state: string, a: Locator, b: Locator, gap: number) => {
+      let measured = 0;
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+        if (!(await b.isVisible())) continue;
+        const [ba, bb] = [await a.boundingBox(), await b.boundingBox()];
+        if (!ba || !bb) throw new Error(`Missing ${state} box`);
+        const dx = Math.max(bb.x - (ba.x + ba.width), ba.x - (bb.x + bb.width));
+        const dy = Math.max(bb.y - (ba.y + ba.height), ba.y - (bb.y + bb.height));
+        expect.soft(Math.max(dx, dy), `${state} at ${width}×${height}`).toBeGreaterThanOrEqual(gap);
+        measured++;
+      }
+      expect(measured, `${state}: measured at some size`).toBeGreaterThan(0);
+    };
+    await page.evaluate(() => {
+      const { ui } = window.kq!.ctx;
+      ui.hud.prompt(null, undefined, 'layout-action');
+      window.kq!.step(1, { draw: true });
+    });
+    // Why this state never measured the map before round ten: the frozen boss keeps its reveal
+    // („staged“ HUD, no map), and the skipped cinematic hands the camera back over 0.4 s of wall
+    // time in drawn frames. In play the fight follows the reveal with the map on screen.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect.poll(() => page.evaluate(() => {
+      window.kq!.ctx.ui.hud.busy('reveal', false, 0);
+      window.kq!.step(1, { draw: true });
+      return !document.querySelector<HTMLCanvasElement>('.kq-minimap')!.hidden;
+    }), { intervals: [250] }).toBe(true);
+    await apart('boss bar and minimap', boss, minimap, 6);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.ui.hud.prompt('E', 'Zum Lesen des Schreibens die Aktion gedrückt halten', 'layout-action', { objective: true });
+      k.ctx.ui.hud.promptProgress('layout-action', 0.6);
+      k.step(1, { draw: true });
+    });
 
     await page.evaluate((text) => {
       const k = window.kq!;
@@ -517,7 +558,13 @@ test.describe('production phone layout', () => {
     }, bossOpeningLesson('pikeur', false));
     const lesson = id('dialogue').locator('.kqs-dlg-body');
     await expect(lesson).toContainText('Raute');
-    await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], combatControls, true);
+    // The card lies over the tracker, which steps back: the goal must ride along in the card's
+    // footer in a fight too (round ten: Laub's radio covered the objective at 844×390). Checked in
+    // the same pass over the sizes (each resize costs a software-rendered frame on CI).
+    await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], combatControls, true, async (width, height) => {
+      await expect(id('dialogue-goal'), `goal in the fight's radio at ${width}×${height}`).toBeVisible();
+      await expect(id('dialogue-goal')).not.toBeEmpty();
+    });
     await page.evaluate(() => {
       const { ui } = window.kq!.ctx;
       ui.hud.prompt(null, undefined, 'layout-action');

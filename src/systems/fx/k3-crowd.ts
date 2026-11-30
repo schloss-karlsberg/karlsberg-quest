@@ -92,6 +92,23 @@ const B03D: UW = [32.6, -18.6];
 const OUT: UW = [-24, 0];
 /** Where the Strohmann rises (its spawn, 1222/−1114): the load of cart C0. */
 export const STROH_CART: UW = [30, 5.3];
+/** Cart C0 before the burst: the Strohmann's load sits on its bed. */
+const C0_AT: UW = [STROH_CART[0] + 1, STROH_CART[1]];
+/**
+ * When the Strohmann bursts out, the empty cart rolls back this far toward the Corps de logis: left
+ * where it stood, it took the space beside the boss, the player snagged on the boss there and the
+ * cart hid them (round-ten playtest F-Y4). The ghost cart has no collider.
+ */
+export const STROH_CART_SHOVE = 6;
+/** Cart C0 after the burst (the fire scene keeps it there). */
+export const C0_AFTER: UW = [C0_AT[0] + STROH_CART_SHOVE, C0_AT[1]];
+/** How far (0..1) the empty cart has rolled back, `since` seconds after the burst (< 0: burst before this scene). */
+export function strohCartRoll(burst: number, since: number, reduced: boolean): number {
+  if (burst < 1) return 0;
+  if (since < 0 || reduced) return 1;
+  const k = Math.min(1, since / 0.9);
+  return k * k * (3 - 2 * k);
+}
 /** The commissioner's cart; he stands on its bed (bible 3.7: "auf einem Karren"). */
 export const KOMMISSAR_CART: UW = [36.5, -3];
 
@@ -155,7 +172,7 @@ export const DUSK: Scene = {
   carts: [
     { id: 'p1', at: P1, face: [1, -0.15], load: 1 },
     { id: 'p2', at: P2, face: [1, 0.1], load: 1 },
-    { id: 'c0', at: [STROH_CART[0] + 1, STROH_CART[1]], face: [1, 0], load: 1 },
+    { id: 'c0', at: C0_AT, face: [1, 0], load: 1 },
     { id: 'k', at: [KOMMISSAR_CART[0], KOMMISSAR_CART[1] + 1], face: [0, -1], load: 0.25 },
   ],
   walkers: [],
@@ -175,7 +192,7 @@ export const FIRE: Scene = {
   carts: [
     { id: 'p1', at: P1, face: [1, -0.15], load: 0.3 },
     { id: 'p2', at: P2, face: [1, 0.1], load: 0.25 },
-    { id: 'c0', at: [STROH_CART[0] + 1, STROH_CART[1]], face: [1, 0], load: 0 },
+    { id: 'c0', at: C0_AFTER, face: [1, 0], load: 0 },
     { id: 'k', at: [KOMMISSAR_CART[0], KOMMISSAR_CART[1] + 1], face: [0, -1], load: 0.1 },
   ],
   walkers: [
@@ -511,6 +528,7 @@ export class Crowd {
       for (const c of scene.carts) {
         const pl = cartAt(c, T);
         if (pl.fade <= 0) continue;
+        if (c.id === 'c0' && c.at === C0_AT) pl.u += STROH_CART_SHOVE * strohCartRoll(inp.strohBurst, inp.strohT, inp.reducedMotion);
         const p = court(pl.u, pl.w);
         let load = pl.load;
         if (c.id === 'c0') {

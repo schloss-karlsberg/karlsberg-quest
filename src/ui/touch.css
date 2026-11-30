@@ -741,6 +741,15 @@ html[data-kq-touch] .kqp-q-key {
     display: contents;
     font-size: 12px;
   }
+  /* In a fight the card still lies over the tracker (Laub's lesson in a boss fight, round-ten
+     playtest F-Y2): the goal rides along there too; the source and the advance target stay away. */
+  html[data-kq-touch] body.kq-in-combat .kqs-dlg .kqs-dlg-foot {
+    display: contents;
+    font-size: 12px;
+  }
+  html[data-kq-touch] body.kq-in-combat .kqs-dlg :is(.kqs-src, .kqs-skip) {
+    display: none;
+  }
   html[data-kq-touch] body .kqs-dlg .kqs-skip {
     grid-area: 2 / 2 / 5;
     margin: 0;
@@ -1447,7 +1456,8 @@ html[data-kq-touch] .kqs-end-choices {
   }
   html[data-kq-touch] .kq-hud .kq-dock-boss:has(.kqc-boss:not([style*='display: none'])) {
     left: max(var(--kq-compact-l), var(--kq-radio-band-left, 0px));
-    right: calc((168px + 82px * var(--kq-minimap-slot, 0)) / var(--kq-t-hud-zoom));
+    /* the 72 px map sits 174 px from the edge: keep 12 px clear of it (round ten: the bar touched it) */
+    right: calc((168px + 90px * var(--kq-minimap-slot, 0)) / var(--kq-t-hud-zoom));
     top: 96px;
     width: auto;
     transform: none;

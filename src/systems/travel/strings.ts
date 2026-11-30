@@ -23,7 +23,8 @@ export const TRAVEL_DE = {
   } as Record<string, string>,
   activated: (name: string) => `Reisepunkt entdeckt: ${name}`,
   activatedSub: 'Von jetzt an bringt dich die Karte hierher (M).',
-  announced: (name: string) => `Marlene hat den Reisepunkt ${name} schon auf der Karte markiert. Drücken Sie M und wählen Sie Ihr Ziel.`,
+  // the name in quotes: „den Reisepunkt Standpunkt über dem Zwinger“ read as two nouns (round-ten F-Y7)
+  announced: (name: string) => `Marlene hat den Reisepunkt „${name}“ schon auf der Karte markiert. Drücken Sie M und wählen Sie Ihr Ziel.`,
   travelTo: (name: string) => name,
   travelSub: 'Laub peilt an. Die Bussole dreht sich.',
   arrived: (name: string) => `${name}.`,

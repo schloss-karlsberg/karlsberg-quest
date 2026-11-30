@@ -12,14 +12,14 @@ import { ProgressionCore, createProgressionSlice } from '../src/systems/progress
 import { loadBundledQuests, questsInPlay } from '../src/systems/quests/data';
 import { QuestBook, createQuestSlice, seededRng } from '../src/systems/quests/logic';
 
-const { bossBar, caption, title } = vi.hoisted(() => ({ bossBar: vi.fn(), caption: vi.fn(), title: vi.fn() }));
+const { bossBar, caption, hideTitle, title } = vi.hoisted(() => ({ bossBar: vi.fn(), caption: vi.fn(), hideTitle: vi.fn(), title: vi.fn() }));
 vi.mock('../src/systems/combat/hud', () => ({ CombatHud: class {
   caption = caption;
   title = title;
   setBoss = bossBar;
   clearWorld() {}
   clearBossTell() {}
-  hideTitle() {}
+  hideTitle = hideTitle;
   hurt() {}
   setVitals() {}
   setSkills() {}
@@ -324,6 +324,23 @@ it('keeps the live character in place and Continues from outside a campaign boss
   step();
   expect(sim.bossFightActive()).toBe(false);
   expect(sim.live().find((e) => e.group === group)?.phase).toBe(2);
+});
+
+it('fades the boss title on game time, so the supply notice also shows under ?manual stepping', () => {
+  // Round-ten playtest F-X1: the title counted rendered frames, which ?manual stepping does not
+  // advance; the supply notice waits for the title and never came.
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1796';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { sim, step } = startCombat(state, events, save, new Vector3(), '1796');
+  events.emit('enemy:spawn', { group: 'q.k4.steinplatz.brecher', kind: 'steinbrecher', era: '1796', x: 0, z: -6, count: 1, boss: true });
+  step();
+  expect(sim.live()[0]?.state).toBe('intro');
+  expect(title).toHaveBeenCalledTimes(1);
+  hideTitle.mockClear();
+  step(60 * 8); // updates only, no frame()
+  expect(hideTitle).toHaveBeenCalled();
 });
 
 it.each([

@@ -1055,7 +1055,7 @@ it('answers Q during the present-day drive and restarts a soft catch beside the 
   expect(game.storyLayer.textContent).toContain('Die Meute hat dich heimgebracht');
   for (let i = 0; i < 20; i++) game.tick(0.25);
   expect(game.player.position).toMatchObject({ x: 1383, z: -1477 });
-  expect(game.storyLayer.textContent).toContain('Wieder am Brunnen. Folge den Wegpunkten zum Zwinger.');
+  expect(game.storyLayer.textContent).toContain('Wieder am Brunnen. Die Meute sperrt die Abkürzung. Folge den Wegpunkten.');
   expect(configure).toHaveBeenLastCalledWith(expect.objectContaining({ active: true, mode: 'drive' }));
   for (let i = 0; i < 30; i++) game.tick(0.25);
   expect(dialogue.mock.calls.filter(([line]) => line.id === 'laub.k4.erkenntnis')).toHaveLength(1);
