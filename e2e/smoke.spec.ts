@@ -65,7 +65,7 @@ async function show(page: Page, v: View): Promise<void> {
     k.step(2);
     if (v.fly) p.position.y = k.ctx.world.heightAt(v.x, v.z) + v.fly;
   }, v);
-  await page.evaluate(() => window.kq!.screenshotReady());
+  await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
 }
 
 async function shoot(page: Page, name: string, v: View): Promise<void> {

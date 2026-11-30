@@ -247,6 +247,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(s.beat).toBe('k4_2');
   await run(page, 2);
   await untilQuest(page, 'q.k4.karren', 'active');
+  await putAwayPages(page);
   const prompt = page.locator('.kq-prompt.show');
   await page.evaluate(() => {
     const k = window.kq!;

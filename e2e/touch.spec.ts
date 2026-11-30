@@ -164,6 +164,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
     test.use({ ...device });
 
     test('walk, look, hit and navigate Pause', async ({ page }) => {
+      await logicPage(page);
       test.setTimeout(ciScale(240_000));
       const errors = trackErrors(page);
       await bootField(page);
@@ -311,6 +312,7 @@ test.describe('survey tools on a landscape phone', () => {
   });
 
   test('opens one survey menu and uses relief, measurement and spirit view by touch', async ({ page }) => {
+    await logicPage(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await bootField(page);
     await page.evaluate(() => {
@@ -391,6 +393,7 @@ test.describe('notices on a small landscape phone', () => {
   test.use({ ...DEVICES['iphone-13'], viewport: { width: 667, height: 375 } });
 
   test('outside taps dismiss, while drags, action buttons and modal scrolling still work', async ({ page }) => {
+    await logicPage(page);
     test.setTimeout(ciScale(240_000));
     await bootField(page);
     const finger = new Finger(await page.context().newCDPSession(page), 1);

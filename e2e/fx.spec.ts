@@ -25,7 +25,7 @@ function trackErrors(page: Page): string[] {
 }
 
 async function ready(page: Page): Promise<void> {
-  await page.evaluate(() => window.kq!.screenshotReady());
+  await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
 }
 
 async function shot(page: Page, name: string): Promise<void> {

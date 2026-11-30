@@ -15,7 +15,7 @@ mkdirSync(OUT, { recursive: true });
 test.describe.configure({ timeout: ciScale(300_000) });
 
 type Rec = { n: string; p: any }[];
-const REC = /^(party:|credits:|cinematic:)/;
+const REC = /^(party:|credits:|cinematic:|camera:override$)/;
 
 async function boot(page: Page, variant: string): Promise<void> {
   await page.goto(`./?notitle&nosave&fresh&manual&party=${variant}`);
@@ -97,6 +97,7 @@ test('party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the
   await expect(page.locator('[data-testid="party-credits-skip"]')).toBeVisible();
 
   // moving hands the orbit camera back: no skip, the strip runs on, the player moved
+  const cameraEvents = (await events(page, 'camera:override')).length;
   const w0 = await page.evaluate(() => ({ ...window.kq!.ctx.player.position }));
   await page.evaluate(() => window.kq!.press('KeyW', 60));
   const w1 = await page.evaluate(() => ({ ...window.kq!.ctx.player.position }));
@@ -104,11 +105,9 @@ test('party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the
   expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBeNull();
   expect(await events(page, 'credits:done')).toEqual([]);
   expect(await page.evaluate(() => window.kq!.party!.state().credits)).toBe('playing');
-  // the 0.4 s hand-back runs on drawn frames
-  for (let i = 0; i < 6; i++) {
-    await page.evaluate(() => window.kq!.screenshotReady());
-    await page.waitForTimeout(150);
-  }
+  // Wait for the camera blend itself to finish on the browser's animation clock.
+  await expect.poll(async () => (await events(page, 'camera:override')).slice(cameraEvents))
+    .toContainEqual({ active: false });
   expect(await page.evaluate(() => window.kq!.ctx.cinematic.cameraOwner)).toBeNull();
   expect(await page.locator('[data-testid="party-credits"]').isVisible()).toBe(true);
   await expect(page.getByTestId('party-credits-hint')).toHaveText('Enter / Esc: Überspringen');
