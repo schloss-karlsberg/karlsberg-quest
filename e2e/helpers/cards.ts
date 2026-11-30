@@ -33,7 +33,8 @@ async function advanceTo(page: Page, target: CardTarget): Promise<void> {
     const reached = await page.evaluate(({ target, steps }) => {
       const { loop, pause } = window.kq!.ctx;
       for (let i = 0; i < steps && !pause.paused; i++) loop.advance(1);
-      if (steps) loop.renderOnce(steps * loop.dt);
+      if (steps && loop.prepareSteps) loop.prepareOnce(steps * loop.dt);
+      else if (steps) loop.renderOnce(steps * loop.dt);
       if (target === 'skills idle') return !window.kq!.skills!.cardsBusy();
       return !!document.querySelector(target.selector) === (target.state === 'present');
     }, { target, steps: ticks ? batch : 0 });

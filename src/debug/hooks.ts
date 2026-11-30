@@ -95,6 +95,7 @@ function nanWatchFor(ctx: GameContext, info: DebugInfo): NanWatchApi {
 export function installDebug(ctx: GameContext, info: DebugInfo): KqHooks {
   const hud = new PerfHud(ctx, info.perf, info.quality);
   const drawStep = !fastManualSteps(ctx.params);
+  ctx.loop.prepareSteps = !drawStep && ctx.params.has('idle');
   const gl = ctx.renderer.getContext();
   const gate = new StepDrawGate('fenceSync' in gl ? gl : null);
   // a fence from before a context loss never signals after the restore
@@ -103,7 +104,7 @@ export function installDebug(ctx: GameContext, info: DebugInfo): KqHooks {
   canvas.addEventListener('webglcontextrestored', () => gate.reset());
   const stepAndDraw = (n: number, force = false) => {
     const draw = force || (drawStep && gate.ready());
-    ctx.loop.step(n, draw);
+    ctx.loop.step(n, draw || (ctx.loop.prepareSteps ? 'prepare' : false));
     if (draw) gate.drew();
   };
   let benchRunning = false;

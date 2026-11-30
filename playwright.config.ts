@@ -8,7 +8,7 @@ import { slotDir, slotPort } from './scripts/dev/heavy-env.mjs';
 // start) is test-results/artifacts in slot 0 and test-results/artifacts-slot<k> in slot k, so two
 // jobs from the same checkout never wipe each other's.
 const PORT = slotPort(5281, 'KQ_E2E_PORT');
-const shardMinutes = process.env.KQ_E2E_CAMPAIGN === '1' ? 240 : 180;
+const shardMinutes = process.env.KQ_E2E_CAMPAIGN === '1' ? 115 : process.env.KQ_E2E_QUICK === '1' ? 4 : 36;
 
 export default defineConfig({
   testDir: 'e2e',

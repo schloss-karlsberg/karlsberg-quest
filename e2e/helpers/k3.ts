@@ -374,7 +374,8 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
         modals.closeAll();
         if (!blocked() || i === 12) break;
         for (let step = 0; step < batch && !pause.paused; step++) loop.advance(1);
-        loop.renderOnce(batch * loop.dt);
+        if (loop.prepareSteps) loop.prepareOnce(batch * loop.dt);
+        else loop.renderOnce(batch * loop.dt);
       }
       if (blocked() || k.story!.choice()) {
         throw new Error(`${npc}: blocked before E for q:${id} (${JSON.stringify({

@@ -15,7 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { posix } from 'node:path';
-import { describeShards, planE2eShards, specName } from '../dev/plan-e2e-shards.ts';
+import { describeShards, planE2eShards, SLOW_SPEC, specName } from '../dev/plan-e2e-shards.ts';
 import { ALWAYS_SPECS, AREA_RULES, FULL_LABEL, QUICK_SPECS, type AreaRule } from './e2e-areas.ts';
 
 export type Mode = 'none' | 'selected' | 'full';
@@ -234,7 +234,7 @@ export function selectE2e(input: SelectInput): Selection {
 
 export function checkout(root: string): RepoView {
   // Names end up in the job outputs, one per word: plain file names only.
-  const specs = readdirSync(posix.join(root, 'e2e')).filter((file) => /^[\w.-]+\.spec\.ts$/.test(file)).map(specName).sort();
+  const specs = readdirSync(posix.join(root, 'e2e')).filter((file) => /^[\w.-]+\.spec\.ts$/.test(file)).map(specName).filter((name) => name !== SLOW_SPEC).sort();
   return {
     specs,
     read(path) {
@@ -252,12 +252,11 @@ function lines(text: string): string[] {
   return text.split('\n').map((line) => line.trim()).filter(Boolean);
 }
 
-/** The matrix a selection gets, estimated from the spec minutes without asking Playwright. */
+/** The matrix a selection gets, estimated per file without asking Playwright. */
 export function planSelection(selection: Selection, repo: RepoView, options: { maxShards?: number; shardMinutes?: number } = {}) {
   if (selection.mode === 'none') return [];
-  const files = repo.specs.map((name) => ({ file: `${name}.spec.ts`, specs: [{ tests: [{ expectedStatus: 'passed' }] }] }));
-  const shardMinutes = selection.mode === 'selected' ? options.shardMinutes : undefined;
-  return planE2eShards(files, selection.specs.join(' '), { maxShards: options.maxShards, shardMinutes }).include;
+  const files = repo.specs.map((name) => ({ file: `${name}.spec.ts`, specs: [{ title: '(file estimate)', tests: [{ expectedStatus: 'passed' }] }] }));
+  return planE2eShards(files, selection.specs.join(' '), options).include;
 }
 
 function summarize(selection: Selection): string {

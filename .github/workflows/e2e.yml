@@ -1,6 +1,6 @@
 # Hosted Playwright runs (CONTRIBUTING.md "What runs on a pull request").
 #
-# Pull request: the specs its changed paths can affect, plus smoke (scripts/ci/e2e-areas.ts). Shared
+# Pull request: quick checks and the specs its changed paths can affect, plus smoke (scripts/ci/e2e-areas.ts). Shared
 #   code runs the full suite; docs, task files and unit tests run nothing. The `full-e2e` label
 #   forces the full suite.
 # Merge queue (`merge_group`): the full suite on the merge result, once for every queued pull
@@ -16,7 +16,8 @@ name: End-to-end tests
 # queue already passed on the same commit, and finds the full manual run by this name.
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch'
-  && (inputs.specs == '' && 'End-to-end tests (full suite, manual)' || format('End-to-end tests ({0})', inputs.specs))
+  && (inputs.campaign && 'Uninterrupted campaign (manual)'
+  || inputs.specs == '' && 'End-to-end tests (full suite, manual)' || format('End-to-end tests ({0})', inputs.specs))
   || '' }}
 
 on:
@@ -31,6 +32,10 @@ on:
         description: Space-separated spec names (for example chapter-k2 smoke). Leave blank for the full suite.
         required: false
         type: string
+      campaign:
+        description: Run the uninterrupted campaign on its own and upload the handoff saves.
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -50,7 +55,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  campaign:
+    if: github.event_name == 'workflow_dispatch' && inputs.campaign
+    uses: ./.github/workflows/campaign.yml
+    with:
+      fixtures: true
+
   plan:
+    if: github.event_name != 'workflow_dispatch' || !inputs.campaign
     name: Select specs and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -66,11 +78,9 @@ jobs:
         with:
           # A pull request is checked out as its merge into the base; the first parent is the base.
           fetch-depth: 2
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
       - name: List the changed paths
         if: github.event_name == 'pull_request'
         run: |
@@ -123,40 +133,52 @@ jobs:
             exit 0
           fi
           node scripts/ci/select-e2e.ts
-      # Also when no spec runs: setup-node's cache step fails after the job if the store is missing.
-      - run: pnpm install --frozen-lockfile
-      - name: Plan file-level shards
+      - if: steps.select.outputs.mode != 'none'
+        uses: pnpm/action-setup@v4
+      - if: steps.select.outputs.mode != 'none'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - if: steps.select.outputs.mode != 'none'
+        run: pnpm install --frozen-lockfile
+      - name: Plan test-level shards
         id: shards
         env:
           MODE: ${{ steps.select.outputs.mode }}
           KQ_E2E_SPECS: ${{ steps.select.outputs.specs }}
-          # The account runs 20 hosted jobs at once. Eight shards take as long as twelve, because
-          # the campaign alone sets the wall time. A pull request gets twelve for shorter shards
-          # that fail sooner; runs on main and in the merge queue get eight, so that two queue
-          # entries can run side by side.
-          KQ_E2E_MAX_SHARDS: ${{ (github.event_name == 'push' || github.event_name == 'merge_group') && '8' || '12' }}
-          # A selected run gets as many runners as it has work for.
-          KQ_E2E_SHARD_MINUTES: ${{ steps.select.outputs.mode == 'selected' && '8' || '' }}
+          # Two merge groups can fit in the 20-runner pool. Other runs can use two extra runners.
+          KQ_E2E_MAX_SHARDS: ${{ (github.event_name == 'push' || github.event_name == 'merge_group') && '10' || '12' }}
         run: |
           if [[ "$MODE" == none ]]; then
-            echo 'matrix={"include":[{"shard":0,"specs":"","campaign":false,"minutes":0}]}' >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/e2e-discovery.json"
           pnpm exec playwright test --list --reporter=json
           node scripts/dev/plan-e2e-shards.ts < "$PLAYWRIGHT_JSON_OUTPUT_FILE" > "$RUNNER_TEMP/matrix.txt"
+          sed -n 's/^matrix=//p' "$RUNNER_TEMP/matrix.txt" > "$RUNNER_TEMP/matrix.json"
+          jq -r '.include[].tests' "$RUNNER_TEMP/matrix.json" > "$RUNNER_TEMP/planned.txt"
+          planned=$(wc -l < "$RUNNER_TEMP/planned.txt")
+          # Verify the filters against Playwright itself before scheduling the runners.
+          PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/filtered.json" \
+            pnpm exec playwright test --list --reporter=json --test-list "$RUNNER_TEMP/planned.txt"
+          listed=$(jq '[.. | objects | .expectedStatus? // empty] | length' "$RUNNER_TEMP/filtered.json")
+          if [[ "$planned" -ne "$listed" ]]; then
+            echo "::error::The shard filters selected $listed of $planned planned tests."
+            exit 1
+          fi
           if [[ "$MODE" == full ]]; then
-            # Checked here and not in the planner: the full suite is every spec file.
-            planned=$(sed -n 's/^matrix=//p' "$RUNNER_TEMP/matrix.txt" | jq -r '.include[].specs' | grep -c '\.spec\.ts$' || true)
-            present=$(find e2e -maxdepth 1 -name '*.spec.ts' | wc -l)
-            if [[ "$planned" -ne "$present" ]]; then
-              echo "::error::The full suite must run every spec file: $planned of $present are planned."
+            present=$(find e2e -maxdepth 1 -name '*.spec.ts' ! -name campaign.spec.ts | wc -l)
+            files=$(jq -r '.include[].specs' "$RUNNER_TEMP/matrix.json" | tr ' ' '\n' | sort -u | wc -l)
+            if [[ "$files" -ne "$present" ]]; then
+              echo "::error::The full suite must run every regular spec file: $files of $present are planned."
               exit 1
             fi
           fi
           cat "$RUNNER_TEMP/matrix.txt" >> "$GITHUB_OUTPUT"
       - if: steps.select.outputs.mode != 'none'
-        run: pnpm build
+        run: pnpm exec vite build
       - if: steps.select.outputs.mode != 'none'
         uses: actions/upload-artifact@v4
         with:
@@ -167,12 +189,11 @@ jobs:
           overwrite: true
 
   e2e:
-    name: Playwright shard ${{ matrix.shard }}
+    name: ${{ matrix.quick && 'Quick browser checks' || format('Playwright shard {0}', matrix.shard) }}
     needs: plan
     if: needs.plan.outputs.mode != 'none'
     runs-on: ubuntu-latest
-    # Playwright has 180 minutes, or 240 for the campaign. Reserve time for setup and upload.
-    timeout-minutes: ${{ matrix.campaign && 270 || 205 }}
+    timeout-minutes: ${{ matrix.quick && 6 || 40 }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -224,7 +245,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --no-shell chromium
       - name: Install the voice spec's encoder
         if: contains(matrix.specs, 'voice.spec.ts')
         run: |
@@ -233,12 +254,13 @@ jobs:
           fi
       - name: Run Playwright
         env:
-          SPEC_FILES: ${{ matrix.specs }}
-          KQ_E2E_CAMPAIGN: ${{ matrix.campaign && '1' || '0' }}
-          # No retry after a merge: a flaky test turns main red and opens the issue.
-          KQ_E2E_RETRIES: ${{ github.event_name == 'push' && '0' || '1' }}
+          TEST_LIST: ${{ matrix.tests }}
+          KQ_E2E_QUICK: ${{ matrix.quick && '1' || '0' }}
+          DEBUG: pw:webserver
+          # Quick reports the first result. On main even a flaky test opens an issue.
+          KQ_E2E_RETRIES: ${{ (matrix.quick || github.event_name == 'push') && '0' || '1' }}
         run: |
-          printf '%s\n' "$SPEC_FILES" > "$RUNNER_TEMP/e2e-specs.txt"
+          printf '%s\n' "$TEST_LIST" > "$RUNNER_TEMP/e2e-specs.txt"
           # Resource trace: hosted runners have been lost mid-run ("shutdown signal"); log memory and
           # the biggest processes every 20 s so the cause shows up in the job log.
           ( tick=0
@@ -281,13 +303,6 @@ jobs:
             node scripts/ci/e2e-timings.ts test-results/e2e-report.json "$RUNNER_TEMP/timings-$SHARD.tsv"
           fi
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.specs == 'campaign' }}
-        with:
-          name: campaign-handoffs
-          path: test-results/campaign-saves/*.json
-          if-no-files-found: error
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: e2e-timings-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
@@ -310,7 +325,7 @@ jobs:
     # fails, and GitHub counts a skipped check as passing. It reports a failure for a cancelled
     # run, a cancelled or timed-out shard and a shard that stopped itself. It is in no concurrency
     # group, so it never makes the run of a newer commit wait.
-    if: always()
+    if: always() && (github.event_name != 'workflow_dispatch' || !inputs.campaign)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -412,7 +427,7 @@ jobs:
           # A cancelled run says nothing about main.
           if [[ "$RESULT" != failure ]]; then exit 0; fi
           failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "failure" and (.name | startswith("Playwright"))) | "- [\(.name)](\(.html_url))"') || failed=
+            --jq '.jobs[] | select(.conclusion == "failure" and ((.name | startswith("Playwright")) or .name == "Quick browser checks")) | "- [\(.name)](\(.html_url))"') || failed=
           body=$(printf '%s\n' \
             "The full suite failed on \`main\` at $GITHUB_SHA." \
             "" \

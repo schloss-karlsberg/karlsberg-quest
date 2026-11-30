@@ -8,8 +8,8 @@
  *   unit tests, tooling). The Gates workflow still covers it.
  * - `full`: shared code. Everything can break, so everything runs.
  * - a spec list: the specs that exercise the area. `smoke` is always added. The release campaign
- *   never appears in a list: it runs with the full suite (merge queue, pushes to main, the
- *   `full-e2e` label and manual full runs).
+ *   runs separately after a merge or on demand. The
+ *   quick tier also runs with every automatic browser selection.
  *
  * `e2e/*.spec.ts` and `e2e/helpers/**` are handled in select-e2e.ts: a spec selects itself, and a
  * helper selects every spec that imports it. A file that a spec imports or reads (a game module,
@@ -23,10 +23,10 @@ export type AreaTarget = 'none' | 'full' | readonly string[];
 export type AreaRule = { paths: readonly string[]; run: AreaTarget; why: string };
 
 /** Added to every selection that runs at least one spec. */
-export const ALWAYS_SPECS: readonly string[] = ['smoke'];
+export const ALWAYS_SPECS: readonly string[] = ['quick', 'smoke'];
 
 /** Specs that only run with the full suite. */
-export const FULL_ONLY_SPECS: readonly string[] = ['campaign'];
+export const FULL_ONLY_SPECS: readonly string[] = ['campaign', 'campaign-tour', 'campaign-endings'];
 
 /** A pull request with this label always runs the full suite. */
 export const FULL_LABEL = 'full-e2e';

@@ -199,13 +199,13 @@ describe('e2e selection for the other events', () => {
 describe('shard plan of a selection', () => {
   const minutes = (selection: ReturnType<typeof pr>, shardMinutes = 8) => planSelection(selection, repo, { shardMinutes });
 
-  it('sizes a selected run by its work and gives the full suite every allowed shard', () => {
+  it('sizes a selected run by its work and excludes the uninterrupted campaign from the full plan', () => {
     expect(minutes(pr(['docs/PRD.md']))).toEqual([]);
     const small = minutes(pr(['src/systems/minimap/draw.ts']));
     expect(small.map((shard) => shard.specs)).toEqual(['smoke.spec.ts', 'minimap.spec.ts']);
     const full = planSelection(pr(['src/boot.ts']), repo, { maxShards: 4, shardMinutes: 8 });
     expect(full).toHaveLength(4);
-    expect(full[0]).toMatchObject({ specs: 'campaign.spec.ts', campaign: true });
+    expect(full.flatMap(({ specs }) => specs.split(' '))).not.toContain('campaign.spec.ts');
   });
 });
 
