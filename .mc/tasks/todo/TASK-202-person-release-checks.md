@@ -98,3 +98,8 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
 - [ ] Chronik prompt priority (TASK-108, TASK-205): use E and touch with a clue page
   waiting behind a conversation or cart-echo prompt. Check that the first action goes to
   the visible prompt and that the queued page opens after the interaction releases it.
+- [ ] Boss openings and late encounters (TASK-206): hand-play Strohmann and Steinbrecher
+  on a physical touch device with unspent talents. Compare roll-to-staff range and the
+  fight length with the 60–150 second simulation target. Check the opening chime against
+  combat music on speakers with sound indicators off. Fight the Goldraffer in the
+  Küchenhof and on the Prunktreppe with the live camera, smoke and collisions.

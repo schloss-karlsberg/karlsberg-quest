@@ -1,7 +1,7 @@
 ---
-id: TASK-220
+id: TASK-206
 aliases:
-- TASK-220
+- TASK-206
 title: Make boss attack openings readable on the marker route
 slug: readable-boss-openings
 status: review
@@ -30,10 +30,4 @@ updated: 2026-11-30
 - [x] Compare 50 marker-route seeds for both profiles across the four bosses and six regular encounters. Exercise a knockout and phase retry with returned Balsam.
 - [x] Add the reduced-motion browser regression at 640 × 360 and 844 × 390.
 
-## Follow-up
-
-- Hand-play both late bosses on a physical touch device with no spent talents. Compare the practical
-  time to re-enter staff range after rolling with the 60–150 second simulation target.
-- Hand-play the Goldraffer in the Küchenhof and the Prunktreppe with the live camera, smoke and
-  collision. The balance simulation covers their encounter rosters on flat ground.
-- Check the opening chime against combat music on speakers and with sound indicators off.
+Manual combat and audio verification is tracked in TASK-202.
