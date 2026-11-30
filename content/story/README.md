@@ -179,7 +179,7 @@ the story points to the current return anchor. The Westblick rewind returns a sa
 1796 at the saved location. The scripted rewind controls era shifts until it returns to 1796.
 A defeat at the Baumagazin resumes at that beat. After the crossing at the Brunnen, the drive
 marker follows the pack's current `via` point and then the Zwinger. The destination stays marked
-after the pack leaves. A soft catch explains the return and restarts the drive beside the Brunnen.
+after the pack leaves. Laub’s earlier lines stay heard on retry. The pack warns about taking the old shortcut and a soft catch restarts the drive beside the Brunnen. Continue uses the saved position to find the active leg.
 
 ## Conditions
 

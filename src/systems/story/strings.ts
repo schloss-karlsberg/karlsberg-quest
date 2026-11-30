@@ -26,6 +26,9 @@ addStrings('de', {
   // caught
   'story.caught.pack': 'Die Meute hat dich gestellt.',
   'story.caught.frost': 'Die Hunde haben dich gestellt.',
+  'story.caught.frostRoute': 'Die Hunde bewachen die Allee. Folge dem Wegpunkt um die Patrouille.',
+  'story.caught.driveRoute': 'Die Meute sperrt die Abkürzung. Am Brunnen beginnt der markierte Weg.',
+  'story.caught.chaseRoute': 'Bleib auf dem markierten Weg. Wenn du zu lange anhältst, holt dich die Meute ein.',
   'story.caught.frostReturn': 'Die Hunde haben Sie gestellt. Folgen Sie der Nadel zurück in die Nacht.',
   'story.caught.fire': 'Das Feuer hat dich zurückgeworfen.',
   'story.caught.oblivion': 'Der Berg hat dich beinahe vergessen.',

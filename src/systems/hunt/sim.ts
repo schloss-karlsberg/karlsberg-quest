@@ -169,6 +169,7 @@ export type SimEvent =
   | { type: 'horn'; signal: HornSignal; x: number; z: number }
   | { type: 'bay'; idx: number; kind: 'howl' | 'bark' | 'growl' }
   | { type: 'caught'; by: number; soft?: boolean }
+  | { type: 'drive-retreat' }
   /** Snow: the pack picked up / lost your trail. */
   | { type: 'tracking'; on: boolean; x: number; z: number; why?: Exclude<TrailBreak, null> }
   /** drive / parforce: you reached the target (parforce: the hunt ends at the water). */
@@ -182,7 +183,7 @@ export type SimEvent =
   /** A hound crouches to lunge (the telegraph) / its leap went past a dodging player. */
   | { type: 'lunge'; idx: number; phase: 'wind' | 'dodged' }
   /** A lunge landed: teeth in the coat, the player stumbles (n of max bites; max = caught). */
-  | { type: 'bite'; idx: number; n: number; max: number; dx: number; dz: number };
+  | { type: 'bite'; idx: number; n: number; max: number; dx: number; dz: number; guided?: true };
 
 export interface Tuning {
   speed: { patrol: number; follow: number; trot: number; search: number; chase: number; track: number };
@@ -1169,9 +1170,11 @@ export class PackSim {
             this.lungeStats.dodged++;
             this.pending.push({ type: 'lunge', idx: this.agents.indexOf(a), phase: 'dodged' });
           } else {
-            this.bites++;
+            const canCatch = this.mode !== 'parforce' || this.ctl?.mayCatch?.() !== false;
+            this.bites = Math.min(this.bites + 1, this.maxBites - Number(!canCatch));
             const idx = this.agents.indexOf(a);
-            this.pending.push({ type: 'bite', idx, n: this.bites, max: this.maxBites, dx: L.dx, dz: L.dz });
+            this.pending.push({ type: 'bite', idx, n: this.bites, max: this.maxBites, dx: L.dx, dz: L.dz,
+              ...(canCatch ? {} : { guided: true }) });
             if (this.bites >= this.maxBites) {
               a.lunge = null;
               this.setState('chasing', true);

@@ -952,11 +952,17 @@ class QuestRuntime {
     if (!lead.target || lead.target.engaged || !w.water || lead.movingGroup) return lead;
     const drive = lead.obj?.event === 'hunt:goal' && lead.obj.match?.mode === 'drive'
       ? this.ctx.huntDriveWaypoint?.() : null;
+    const p = player.position;
+    // Leave the apple avenue before turning up the outer side of the sentries.
+    const frost = (lead.story?.id === 'k2.leise' || lead.story?.id === 'k2.lauf') && p.z > -569
+      ? (p.x > 1466 && p.z > -554 ? { x: 1460, z: -542, r: 6 } : { x: 1456, z: -573, r: 6 })
+      : null;
     // The pack treats increasing distance to its active waypoint as retreat. Show this same
     // waypoint on the compass and in the world, retaining the final destination for the map.
-    const tg = drive ? { ...lead.target, ...drive } : lead.target;
-    const markerLabel = drive ? t('quest.driveVia') : t('quest.viaPath', { label: lead.label });
-    if (player.flying) return drive ? { ...lead, target: tg, markerLabel } : lead;
+    const via = drive ?? frost;
+    const tg = via ? { ...lead.target, ...via } : lead.target;
+    const markerLabel = drive ? t('quest.driveVia') : frost ? t('quest.frostVia') : t('quest.viaPath', { label: lead.label });
+    if (player.flying) return via ? { ...lead, target: tg, markerLabel } : lead;
     // Once the shift is actionable, guidance resolves straight to the same anchor as Q.
     if (lead.shift) {
       const anchor = shiftAnchor(this.ctx.state.state.flags);
@@ -968,7 +974,7 @@ class QuestRuntime {
     const avoidCourt = tg.room === null && lead.obj?.event === 'court:admitted'
       ? (x: number, z: number) => pointInRing(x, z, EHRENHOF_COURTYARD) : undefined;
     const nav = questNavigation(route, w, player.position, tg, era.current, this.routeTime, this.startRouteSearch, avoidCourt);
-    if (nav.kind === 'goal') return drive || nav.waypointLabel ? { ...lead, target: tg, markerLabel } : lead;
+    if (nav.kind === 'goal') return via || nav.waypointLabel ? { ...lead, target: tg, markerLabel } : lead;
     const { point, kind, y } = nav;
     return {
       ...lead,

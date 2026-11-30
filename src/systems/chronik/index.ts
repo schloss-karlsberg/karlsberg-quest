@@ -105,6 +105,7 @@ let ctxRef: GameContext | null = null;
 let content: ChronikContent;
 let markers: ClueMarkers | null = null;
 let director: EchoDirector | null = null;
+let automaticEcho = false;
 let hud: HTMLElement | null = null;
 let holdRing: SVGSVGElement | null = null;
 let shifting = false;
@@ -260,11 +261,12 @@ function onMeasured(ctx: GameContext, m: { a: { x: number; z: number }; b: { x: 
   }
 }
 
-function startEcho(ctx: GameContext, clue: ChronikClue, scripted = false): boolean {
+function startEcho(ctx: GameContext, clue: ChronikClue, scripted = false, automatic = scripted || clue.auto === true): boolean {
   if (!director || !echoFree(clue) || (!scripted && statusOf(ctx, clue) !== 'available')) return false;
   holding = null;
   ctx.ui.hud.prompt(null, undefined, 'chronik');
   promptKey = '';
+  automaticEcho = automatic;
   director.start(clue);
   return true;
 }
@@ -275,7 +277,7 @@ function echoDone(ctx: GameContext, clue: ChronikClue, transcript: TranscriptLin
   const d = doDiscover(ctx, clue);
   // heard while walking on: no card that stops you mid-stride, the Codex has the transcript
   if (walked) ctx.ui.toast(ctx.t('chronik.echo.noted', { title: clue.title_de }), 3200);
-  else showCard(ctx, clue, d, transcript);
+  else showCard(ctx, clue, d, transcript, automaticEcho);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -500,7 +502,7 @@ function installHooks(ctx: GameContext): void {
     examine: (id) => {
       const c = getClue(id);
       if (!c) return false;
-      if (c.kind === 'echo') return startEcho(ctx, c, true);
+      if (c.kind === 'echo') return startEcho(ctx, c, true, false);
       const d = doDiscover(ctx, c);
       showCard(ctx, c, d);
       return true;

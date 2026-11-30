@@ -522,10 +522,14 @@ class StoryRuntime {
       this.caughtAt = { x: p.x, z: p.z, by, boss: boss === true };
       const key = family ? `story.caught.combat.${family}` : '';
       const frost = by === 'pack' && this.slice.beat === 'k2_2';
+      const chase = by === 'pack' && this.slice.threats.pack?.mode === 'parforce';
       this.caught(by, {
         soft: soft === true,
         text: frost ? t('story.caught.frost') : key && hasString(key) ? t(key) : undefined,
-        sub: by === 'combat' ? t('story.caught.sub.combat') : undefined,
+        sub: by === 'combat' ? t('story.caught.sub.combat') :
+          frost ? t('story.caught.frostRoute') :
+          by === 'pack' && soft && this.slice.beat === 'k4_9' ? t('story.caught.driveRoute') :
+          chase ? t('story.caught.chaseRoute') : undefined,
       });
     });
     // an echo shows its own date in the era label (playtest round 3: "Heute · 2025" over 1840)
@@ -635,9 +639,22 @@ class StoryRuntime {
   private resume(useCheckpoint = false): void {
     // a title Continue keeps the live state but drops the queue that would spawn Jost's pack (TASK-042)
     migrateInterruptedHunt(this.slice, this.ctx.state.mutable);
+    const driveStarted = this.slice.beat === 'k4_9' && this.slice.fired.includes('b:treiben');
     this.engine.resume(useCheckpoint);
     const s = this.slice;
     const flags = this.ctx.state.state.flags;
+    if (driveStarted && s.beat === 'k4_9' && this.ctx.era.current === 'today') {
+      s.fired.push('b:treiben');
+      const beat = this.engine.beat();
+      const drive = beat?.on?.find((r) => r.id === 'treiben');
+      const savedPack = this.ctx.state.state.systems.hunt?.pack;
+      // Older saves made under the catch curtain already dropped their pack.
+      if (!savedPack && !useCheckpoint && beat?.wake) {
+        this.teleport(beat.wake.x, beat.wake.z, beat.wake.yaw);
+      }
+      // Requeue only owed lines. An active saved pack restores its waypoint from the player position.
+      if (drive) this.run(drive.do.filter((a) => a.do === 'threat' ? !savedPack : a.do === 'say' && !!this.sayText(a)), false);
+    }
     // A save during the warning can carry the patrol objective without the delayed pack spawn.
     if (s.chapter === 'k2' && s.beat === 'k2_2' && this.ctx.era.current === '1793-02' &&
         flags['k2.augen'] && !this.ctx.state.state.systems.hunt?.pack) {

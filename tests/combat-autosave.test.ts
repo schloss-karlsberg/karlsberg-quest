@@ -264,4 +264,5 @@ it.each([
   expect(sim.live().find((e) => e.group === group)).toMatchObject({ phase: 1, state: 'notice' });
   expect(inventory()[balm]).toBe(0);
   expect(grant).toHaveBeenCalledTimes(1);
+  expect(actionAward).toHaveBeenCalledTimes(1);
 });

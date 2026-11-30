@@ -174,6 +174,7 @@ for (const touch of [false, true]) {
         const radio = page.locator('.kqs-dlg.kqs-show');
         const title = page.getByTestId('combat-title');
         const notice = page.locator('.kq-action-notice');
+        const compass = page.locator('.kq-compass');
         await expect(radio).toBeVisible();
         await expect(title).toHaveClass(/\bshow\b/);
         expect(await page.evaluate(() => window.kq!.state().systems.progression?.inventory['item.balsam'])).toBe(4);
@@ -185,8 +186,8 @@ for (const touch of [false, true]) {
         await expect(notice).toHaveText('Die Meute ist zu nah. Erst entkommen, dann reisen.');
         await expect(radio).toBeVisible();
         await expect(title).toBeVisible();
-        const clearOfRadio = async () => {
-          const [n, r] = await Promise.all([notice.boundingBox(), radio.boundingBox()]);
+        const clearOfHud = async () => {
+          const [n, r, c] = await Promise.all([notice.boundingBox(), radio.boundingBox(), compass.boundingBox()]);
           expect(n).not.toBeNull();
           expect(r).not.toBeNull();
           expect(n!.x).toBeGreaterThanOrEqual(0);
@@ -195,8 +196,10 @@ for (const touch of [false, true]) {
           expect(n!.y + n!.height).toBeLessThanOrEqual(size.height);
           expect(n!.y + n!.height <= r!.y || r!.x + r!.width <= n!.x ||
             n!.x + n!.width <= r!.x || r!.y + r!.height <= n!.y).toBe(true);
+          expect(c).not.toBeNull();
+          expect(n!.y).toBeGreaterThanOrEqual(c!.y + c!.height);
         };
-        await clearOfRadio();
+        await clearOfHud();
         // In manual mode the combat title uses at most 1/60 s per presentation frame.
         await page.evaluate(() => {
           const k = window.kq!;
@@ -206,7 +209,7 @@ for (const touch of [false, true]) {
         await run(page, 0.1);
         await expect(notice).toHaveText('Wegvorrat eingepackt (+4 Kräuterbalsam).');
         await expect(radio).toBeVisible();
-        await clearOfRadio();
+        await clearOfHud();
       });
     }
   });
@@ -242,6 +245,7 @@ test('the cart echo keeps its prompt while queued clue pages wait and an open pa
     k.step(120);
   });
   await expect(page.getByTestId('chronik-card')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Notiert' })).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.ck-card-modal .kq-modal-key')).toHaveText('Esc');
   await expect(prompt).toHaveCount(0);
   await page.keyboard.press('Escape');

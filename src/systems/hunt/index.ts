@@ -121,8 +121,7 @@ declare module '../contracts' {
     /** pack parforce: rubber-band factor beyond the heel (a short chase that must be felt, default 1). */
     burst?: number;
     /**
-     * pack parforce: at the heel the hounds keep a runner's pace instead of overtaking — whoever
-     * keeps running is not caught (chapter 1's first chase is won by running; default false).
+     * pack parforce: the hounds pace runners and give room while following marked story legs.
      */
     keepPace?: boolean;
     /** pack: snow tracks on/off (default: on in 1793-02 or a snowy look). */
@@ -803,7 +802,8 @@ class Hunt {
       slice.pack = null;
       return;
     }
-    this.start(saved.opts);
+    const sim = this.start(saved.opts);
+    if (sim.ctl instanceof DriveMode) sim.ctl.restoreAt(this.ctx.player.position);
   }
 
   /** Terrain, cover, water, buildings (as sight blockers and colliders) for the simulation. */
@@ -944,6 +944,10 @@ class Hunt {
     if (sim && !held) this.updateHold(dt, sim);
     if (sim && !held) {
       const player = this.playerSense();
+      if (sim.ctl instanceof ParforceMode) {
+        const lead = this.ctx.ui.hud.questLead;
+        sim.ctl.guidePlayer(dt, player, lead?.story ? lead.target : null, this.ctx.player.pushed);
+      }
       const evs = sim.update(dt, player);
       for (const e of evs) this.onSimEvent(e, sim);
       this.sounds(dt, sim);
@@ -1196,6 +1200,9 @@ class Hunt {
         this.beginCaught(e.soft === true);
         break;
       }
+      case 'drive-retreat':
+        ctx.ui.feedback(ctx.t('hunt.drive.retreat'), 3600);
+        break;
       case 'state':
         break;
       case 'tracking': {
@@ -1255,7 +1262,8 @@ class Hunt {
         this.audio.heartbeat(0.55);
         this.overlay.beat();
         const left = e.max - e.n;
-        if (left > 0) this.caption('bite', left === 1 ? ctx.t('hunt.bite.last') : ctx.t('hunt.bite', { left: NUM_DE[left] ?? String(left) }), 0, 2600);
+        if (e.guided) this.caption('bite-guided', ctx.t('hunt.bite.guided'), 6, 2600);
+        else if (left > 0) this.caption('bite', left === 1 ? ctx.t('hunt.bite.last') : ctx.t('hunt.bite', { left: NUM_DE[left] ?? String(left) }), 0, 2600);
         ctx.events.emit('hunt:bite', { n: e.n, max: e.max });
         break;
       }

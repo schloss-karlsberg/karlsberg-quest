@@ -905,12 +905,20 @@ describe('optional quest windows in the story runtime', () => {
 it('answers Q during the present-day drive and restarts a soft catch beside the Brunnen', async () => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_9' };
+  initial.systems.progression = createProgressionSlice();
+  initial.systems.progression.inventory['item.balsam'] = 2;
+  initial.systems.hunt = { lantern: { oil: 0.37, lit: false, seconds: 420 } };
+  initial.inventory.clues.push('clue.k4.brunnen');
   const game = await boot(initial);
   game.player.teleport(1387, -1479);
   const shift = vi.fn();
   const configure = vi.fn();
+  const oil = vi.fn();
+  const dialogue = vi.fn();
   game.events.on('shift:request', shift);
   game.events.on('threat:configure', configure);
+  game.events.on('lantern:request', oil);
+  game.events.on('dialogue:say', dialogue);
   game.start();
   game.tick();
   game.pressShift();
@@ -919,6 +927,8 @@ it('answers Q during the present-day drive and restarts a soft catch beside the 
   expect(shift).not.toHaveBeenCalled();
   expect(configure).toHaveBeenLastCalledWith(expect.objectContaining({ active: true, mode: 'drive' }));
 
+  for (let i = 0; i < 30; i++) game.tick(0.25);
+  expect(dialogue.mock.calls.filter(([line]) => line.id === 'laub.k4.erkenntnis')).toHaveLength(1);
   game.player.teleport(1277, -1537);
   game.events.emit('player:caught', { by: 'pack', soft: true });
   expect(game.storyLayer.textContent).toContain('Die Meute hat dich heimgebracht');
@@ -926,6 +936,26 @@ it('answers Q during the present-day drive and restarts a soft catch beside the 
   expect(game.player.position).toMatchObject({ x: 1383, z: -1477 });
   expect(game.storyLayer.textContent).toContain('Wieder am Brunnen. Folge den Wegpunkten zum Zwinger.');
   expect(configure).toHaveBeenLastCalledWith(expect.objectContaining({ active: true, mode: 'drive' }));
+  for (let i = 0; i < 30; i++) game.tick(0.25);
+  expect(dialogue.mock.calls.filter(([line]) => line.id === 'laub.k4.erkenntnis')).toHaveLength(1);
+  expect(game.state.state.inventory.clues).toContain('clue.k4.brunnen');
+  expect(game.state.state.systems.progression?.inventory['item.balsam']).toBe(2);
+  expect(game.state.state.systems.hunt?.lantern?.oil).toBe(0.37);
+  expect(oil).not.toHaveBeenCalled();
+});
+
+it('continues at the Brunnen if an older save has already dismissed the caught pack', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_9', fired: ['b:treiben'] };
+  initial.systems.hunt = { pack: null };
+  const game = await boot(initial);
+  game.player.teleport(1277, -1537);
+  const configure = vi.fn();
+  game.events.on('threat:configure', configure);
+  game.events.emit('game:start', { resumed: true });
+  game.tick();
+  expect(game.player.position).toMatchObject({ x: 1383, z: -1477 });
+  expect(configure).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ active: true, mode: 'drive' }));
 });
 
 describe('the first time travel in the story runtime (TASK-089)', () => {

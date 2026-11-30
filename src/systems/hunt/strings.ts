@@ -30,6 +30,8 @@ addStrings('de', {
   // brought home (Kapitel 4, die Meute treibt; texts: 09-ui-texte ui.homed.*)
   'hunt.homed.title': 'Die Meute hat dich heimgebracht …',
   'hunt.homed.sub': 'Nichts verloren. Nur zurückgebracht.',
+  'hunt.drive.retreat': 'Die Meute sperrt die Abkürzung. Geh zum markierten Wegpunkt.',
+  'hunt.bite.guided': 'Ein Hund hat dich erwischt. Bleib auf dem markierten Weg.',
   'hunt.sound.homed': '[Die Meute schließt den Kreis]',
   // snow tracks (Kapitel 2, Spur im Raureif)
   'hunt.track.on': '[Die Hunde nehmen deine Spur auf]',

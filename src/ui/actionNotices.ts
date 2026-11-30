@@ -20,6 +20,7 @@ export class ActionNotices {
   }
 
   feedback(text: string, ms: number): void {
+    if (this.response?.text === text) return;
     this.response = { text, left: ms / 1000 };
     this.render();
   }

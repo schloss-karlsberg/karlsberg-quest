@@ -137,6 +137,27 @@ describe('CardDirector', () => {
     expect(log).toEqual(['document', 'note']);
   });
 
+  it('rechecks queued page priority when the first world prompt appears after examination', () => {
+    let prompt: string | null = null;
+    const { d, card, top, hud } = rig(() => prompt);
+    const log: string[] = [];
+    hud.inAction = true;
+    d.modal('clue:background', card(log, 'background'), () => true);
+    d.modal('clue:examined', card(log, 'examined'));
+    hud.inAction = false;
+    prompt = 'chronik';
+    d.tick(1);
+    expect(log).toEqual(['examined']);
+    top().close();
+    const other = card(log, 'pause')();
+    prompt = null;
+    d.tick(1);
+    expect(log).toEqual(['examined', 'pause']);
+    other.close();
+    d.tick(1);
+    expect(log).toEqual(['examined', 'pause', 'background']);
+  });
+
   it('waits for a chapter card and lets awards through while an NPC prompt defers a clue', () => {
     let prompt = false;
     let chapterCard = true;

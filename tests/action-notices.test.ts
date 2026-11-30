@@ -20,7 +20,9 @@ it('answers an action during the title and preserves the whole reading time of a
   notices.feedback('Die Meute ist zu nah.', 2200);
   expect(notices.el.hidden).toBe(false);
   expect(notices.el.textContent).toBe('Die Meute ist zu nah.');
-  notices.tick(2.3, false);
+  notices.tick(1.2, false);
+  notices.feedback('Die Meute ist zu nah.', 2200);
+  notices.tick(1.1, false);
   expect(notices.el.hidden).toBe(true);
 
   title = false;
