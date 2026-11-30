@@ -71,6 +71,13 @@ describe('German player-facing text', () => {
     expect(offending).toEqual([]);
   });
 
+  it('tells players that gallery photos stay on this device without naming a browser', async () => {
+    await import('../src/systems/photo');
+    const hint = i18n.t('photo.gallery.device');
+    expect(hint).toContain('nur auf diesem Gerät');
+    expect(hint).not.toMatch(/Safari|Chrome|Firefox|Edge/);
+  });
+
   it('checks authored prompts for English UI words and preserves allowed fictional surveyor terms', () => {
     const content = import.meta.glob<unknown>('/content/{packs,quests,story}/*.json', { eager: true, import: 'default' });
     expect(Object.entries(content).flatMap(([file, data]) => contentLeftovers(data, file))).toEqual([]);

@@ -59,7 +59,10 @@ matched to the corrected subtitle. A short label may also appear in the tracker 
   routes byte for byte.
 - 2026-11-30: All four gates passed on Node 24. 260 test files, 3,623 tests passed,
   17 design todos and zero content validation errors.
-- [Pull request for this branch](https://github.com/schloss-karlsberg/karlsberg-quest/pulls?q=is%3Apr+head%3Afix%2Fgerman-text-pass)
+- [PR #182](https://github.com/schloss-karlsberg/karlsberg-quest/pull/182). The branch run passed
+  29 Playwright tests across six specs. The first PR run found an old stop label in the tour-map
+  assertion. The test now expects „Karlsbergweiher“ in both the map and its accessible name.
+  The gallery hint explicitly says photos stay on this device while keeping the language browser-neutral.
 
 ## Follow-ups
 

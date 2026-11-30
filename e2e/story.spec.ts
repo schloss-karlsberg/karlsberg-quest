@@ -72,7 +72,7 @@ test('story: new game flow (warning → name → tour map) starts the tour', asy
   await page.screenshot({ path: `${SCREENS}/story-name.png` });
   await page.getByTestId('name-confirm').click();
   const map = page.getByTestId('tour-map');
-  const stops = ['Karlsberger Hof', 'Felsenpfad', 'Weiher', 'Karlsbergquelle'];
+  const stops = ['Karlsberger Hof', 'Felsenpfad', 'Karlsbergweiher', 'Karlsbergquelle'];
   await expect(map.getByRole('img', { name: stops.join(' → ') })).toBeVisible();
   await expect(map.locator('[data-stop]')).toHaveText(stops);
   const tourStart = map.getByTestId('start-tour');
