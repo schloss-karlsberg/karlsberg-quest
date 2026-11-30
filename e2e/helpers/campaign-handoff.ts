@@ -65,7 +65,7 @@ export async function startFromHandoff(page: Page, chapter: Handoff): Promise<vo
     }
   }, raw);
   await page.goto(`./?${logicParams}`);
-  await waitForHooks(page, ['story', 'chronik', 'npc', 'hunt', 'menagerie', 'quests', 'combat', 'quelle', 'skills', 'fx', 'court', 'interiors', 'tools']);
+  await waitForHooks(page, ['story']);
   await watchChapterCards(page);
   await page.getByTestId('title-continue').click({ timeout: 60_000 });
   await expect(page.getByTestId('title')).toBeHidden();
@@ -73,6 +73,8 @@ export async function startFromHandoff(page: Page, chapter: Handoff): Promise<vo
     chapter, beat: expected.systems.story!.beat, name: expected.systems.story!.name,
     completed: expected.systems.story!.completed, era: expected.era,
   });
+  // The title can load in the present without the palace systems. Continue starts their load.
+  await waitForHooks(page, ['chronik', 'npc', 'hunt', 'menagerie', 'quests', 'combat', 'quelle', 'skills', 'fx', 'court', 'interiors', 'tools']);
   if (chapter === 'k2' || chapter === 'k3') {
     await page.evaluate((chapter) => {
       window.kq!.story!.goto(chapter);
