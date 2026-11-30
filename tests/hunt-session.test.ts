@@ -2,6 +2,7 @@ import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import chapter1 from '../content/story/01-kapitel-1.story.json';
 import type { GameContext } from '../src/core/context';
+import { SystemRegistry } from '../src/core/systems';
 import hunt from '../src/systems/hunt';
 import story from '../src/systems/story';
 import { DEFAULT_BINDINGS } from '../src/player/input';
@@ -67,7 +68,7 @@ function setup() {
   } as unknown as GameContext;
   events.on('save:loaded', () => player.teleport(state.state.player.x, state.state.player.z));
   hunt.init(ctx);
-  const step = (dt: number) => { loop.time += dt; loop.tick++; hunt.update(dt); };
+  const step = (dt: number) => { loop.time += dt; loop.tick++; hunt.update(dt); hunt.lateUpdate(dt); };
   step(0);
   return { ctx, element, events, state, save, era, modals, player, ceilingAt, step, pack: window.kq!.hunt!, lamp: window.kq!.lantern! };
 }
@@ -397,4 +398,43 @@ it('restores an opened kennel without restarting the saved release', () => {
   step(1 / 60);
   expect(pack.mode()).toBeNull();
   expect(state.state.systems.hunt).toMatchObject({ kennelOpen: true, pack: null });
+});
+
+it.each(['schuldbuch', 'pikeur', 'strohmann', 'steinbrecher'])('holds the last oil through the %s reveal and opening seconds', (kind) => {
+  const { ctx, era, events, lamp } = setup();
+  era.set('1793-07');
+  lamp.setSeconds(1);
+  lamp.setOil(0.001);
+  events.emit('lantern:request', { lit: true });
+  const empty = vi.fn();
+  events.on('lantern:empty', empty);
+  let staged = true;
+  let active = false;
+  Object.defineProperty(ctx.ui.hud, 'staged', { get: () => staged });
+  ctx.storySpeech = { get active() { return active; }, holdsBarks: false };
+  const dt = 1 / 60;
+  const systems = new SystemRegistry();
+  systems.registerSystem(hunt);
+  let opening = false;
+  systems.registerSystem({ id: 'encounter', update: () => {
+    if (opening) events.emit('enemy:aggro', { id: kind, kind, on: true });
+    else events.emit('enemy:spawn', { group: kind, kind, era: '1793-07', x: 0, z: 0, boss: true });
+  } });
+  // The quest spawns after combat has stepped. It aggros and starts the reveal next tick.
+  staged = false;
+  systems.update(dt, ctx);
+  expect(lamp.state().oil).toBe(0.001);
+  opening = staged = true;
+  systems.update(dt, ctx);
+  hunt.lateUpdate(4);
+  expect(lamp.state().oil).toBe(0.001);
+  staged = false;
+  active = true;
+  hunt.lateUpdate(8);
+  expect(lamp.state().oil).toBe(0.001);
+  active = false;
+  hunt.lateUpdate(3);
+  expect(empty).not.toHaveBeenCalled();
+  hunt.lateUpdate(dt);
+  expect(empty).toHaveBeenCalledOnce();
 });

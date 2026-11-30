@@ -33,7 +33,7 @@ function setupBarks() {
     player: { position: { x: 0, z: 0 }, yaw: 0, pitch: 0 }, ui: { modals, hud: { subtitle } } } as unknown as GameContext;
   barks.init(ctx);
   barks.frame();
-  return { window, events, state, save, line, modals, subtitle, idle, said, hooks: kq.barks!, step: (dt: number) => barks.update(dt) };
+  return { ctx, window, events, state, save, line, modals, subtitle, idle, said, hooks: kq.barks!, step: (dt: number) => barks.update(dt) };
 }
 
 afterEach(() => {
@@ -171,4 +171,18 @@ it('restarts the bark deadlines when a new game replaces the state', () => {
   state.replace(createInitialState(), 'new');
   events.emit('game:start', { resumed: false });
   expect(hooks.state()).toMatchObject({ t: 0, quiet: null });
+});
+
+it('holds a bark during an authored pause between lines', () => {
+  const { ctx, events, line, step, said, hooks } = setupBarks();
+  line('laub.bark.scan.1', 'scan:mode');
+  let pendingLine = true;
+  ctx.storySpeech = { active: false, get holdsBarks() { return pendingLine; } };
+  events.emit('scan:mode', { mode: 1 });
+  step(3);
+  expect(hooks.state()).toMatchObject({ pending: ['scan:mode'], quiet: 'dialogue' });
+  expect(said).not.toHaveBeenCalled();
+  pendingLine = false;
+  step(1);
+  expect(said).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'laub.bark.scan.1' }));
 });

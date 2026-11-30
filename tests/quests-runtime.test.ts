@@ -11,10 +11,11 @@ import quests, { createQuestSlice } from '../src/systems/quests';
 import { Feed, RewardNotice, Tracker } from '../src/systems/quests/hud';
 import { createStorySlice } from '../src/systems/story/engine';
 import { h } from '../src/ui/dom';
-import { bearingTo, distanceText } from '../src/systems/quests/wayfinding';
+import { bearingTo, distanceText, objectiveTarget } from '../src/systems/quests/wayfinding';
 import { loadBundledQuests } from '../src/systems/quests/data';
 import { anchorInRange, shiftAnchor } from '../src/systems/story/shiftAnchor';
-import { need } from '../src/systems/quests/logic';
+import { need, spawnGroup } from '../src/systems/quests/logic';
+import type { EncounterTarget } from '../src/systems/quests/wayfinding';
 import { CardDirector } from '../src/ui/cards';
 
 // Only the DOM nodes are stubbed. Quest, reward queue, events and saves use the real code.
@@ -77,10 +78,11 @@ function setup(stranded = false) {
   const cards = new CardDirector(hud, modals);
   const world: Pick<GameContext['world'], 'heightAt'> & Partial<GameContext['world']> = { heightAt: () => 0 };
   let dialogueOpen = false;
+  let enemies: readonly EncounterTarget[] = [];
   cards.dialogueOpen = () => dialogueOpen;
   quests.init({
     events, state, save,
-    era,
+    era, combatTargets: () => enemies,
     params: new URLSearchParams(),
     pause: { reasons, get paused() { return reasons.size > 0; } },
     scene: new Scene(),
@@ -105,6 +107,7 @@ function setup(stranded = false) {
   return {
     events, state, save, dialogue, pushReward, payout, start, era, hud, position, world, cards, bannerVisible,
     setCombat: (on: boolean) => { hud.inAction = on; },
+    setEnemies: (targets: readonly EncounterTarget[]) => { enemies = targets; },
     setDialogue: (open: boolean) => { dialogueOpen = open; },
     unpause: () => reasons.clear(),
   };
@@ -241,6 +244,59 @@ describe('actionable quest markers', () => {
         }
       }
     }
+  });
+
+  it('follows the living objective enemy for each shipped kill objective, then the nearest survivor', () => {
+    const { position, state, events, era, hud, setEnemies } = setup();
+    const kq = {} as KqHooks;
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    quests.attachDebug(kq);
+    const story = createStorySlice();
+    state.mutable.systems.story = story;
+    const slice = state.slice('quests', createQuestSlice);
+    const bosses: string[] = [];
+    let audited = 0;
+    for (const { data } of loadBundledQuests().filter(({ data }) => /^k[1-4]$/.test(data.chapter ?? ''))) {
+      story.chapter = data.chapter;
+      for (const q of data.quests) for (const o of q.objectives.filter((obj) => obj.type === 'kill')) {
+        audited++;
+        const id = `${q.id}/${o.id}`;
+        const spawn = o.spawn?.[0];
+        const group = spawn ? spawnGroup(q, o, spawn, 0) : o.group!;
+        const kind = spawn?.kind ?? o.enemy!;
+        const boss = spawn?.boss === true || kind === 'pikeur';
+        if (boss) bosses.push(kind);
+        const x = o.where!.x, z = o.where!.z;
+        Object.assign(position, { x, z });
+        era.current = q.era!;
+        slice.quests = { [q.id]: { state: 'active', counts: Object.fromEntries(q.objectives
+          .filter((obj) => obj !== o).map((obj) => [obj.id, need(obj)])), t: 0 } };
+        slice.tracked = [q.id];
+        const enemy = { group, kind, x: x + 10, y: 4, z, boss, aggro: true };
+        const other = { ...enemy, x: x + (boss ? 3 : 18), boss: false };
+        const bodies = [other, enemy, { ...enemy, x: x + 1, group: 'unrelated' }, { ...enemy, x: x + 2, escort: true }];
+        if (o.optional && q.id !== 'q.k1.kleider') {
+          // A bonus still resolves its own live target, while the main marker keeps the required goal.
+          expect(objectiveTarget(q, o, { era: q.era!, player: position, enemies: bodies,
+            clue: () => null, npc: () => null, pickups: () => [] }), id).toMatchObject({ x: enemy.x, z, liveEnemy: true });
+          continue;
+        }
+        setEnemies(bodies);
+        events.emit('objective:set', { text: null });
+        quests.frame(0.11);
+        expect(kq.quests?.lead(), id).toMatchObject({ quest: q.id, objective: o.id, x: enemy.x, z });
+        expect(hud.waymark.set.mock.lastCall?.[0], id).toMatchObject({ x: enemy.x, y: enemy.y, z });
+        setEnemies([other]);
+        quests.frame(0.11);
+        expect(kq.quests?.lead(), id).toMatchObject({ x: other.x, z });
+        setEnemies([]);
+        quests.frame(0.11);
+        expect(kq.quests?.lead(), id).toMatchObject({ x, z });
+      }
+    }
+    expect(audited).toBeGreaterThanOrEqual(25);
+    expect(bosses.sort()).toEqual(['pikeur', 'schuldbuch', 'steinbrecher', 'strohmann']);
   });
 
   it('routes an offered main quest to Hanne even if a saved story line points to the Quader', () => {

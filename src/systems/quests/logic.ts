@@ -184,17 +184,17 @@ export function isVoice(q: QuestDef): boolean {
 }
 
 /** Spawn group of the i-th spawn of an objective (default `<quest>.<objective>[.<i>]`). */
-export function spawnGroup(q: QuestDef, o: QuestObjective, s: SpawnSpec, i: number): string {
+export function spawnGroup(q: Pick<QuestDef, 'id'>, o: QuestObjective, s: SpawnSpec, i: number): string {
   return s.group ?? (i === 0 ? `${q.id}.${o.id}` : `${q.id}.${o.id}.${i}`);
 }
 
 /** Era of a place: its own, the objective's zone, the quest's. */
-function placeEra(q: QuestDef, o: QuestObjective, p: QuestPlace | undefined): Era {
+function placeEra(q: Pick<QuestDef, 'era'>, o: QuestObjective, p: QuestPlace | undefined): Era {
   return (p?.era ?? o.where?.era ?? q.era ?? 'today') as Era;
 }
 
 /** Whether a real kill event credits a kill objective. */
-export function killMatches(q: QuestDef, o: QuestObjective, p: Record<string, unknown>): boolean {
+export function killMatches(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjective, p: Record<string, unknown>): boolean {
   // a pack's escort gives XP, never a quest kill (combat packs.ts)
   if (p.escort === true || (typeof p.group === 'string' && p.group.endsWith('+escort'))) return false;
   // A primary Glutling can spend itself in the fight. Its slot is gone, so credit its own

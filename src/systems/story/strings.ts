@@ -49,6 +49,7 @@ addStrings('de', {
   'story.meter.returnSub': 'Das Licht reicht nicht weiter.',
 
   // shift fallback (when no era-shift feature is installed)
+  'story.shift.backPast': 'Zurück in die Vergangenheit',
   'story.shift.notHere': 'Die Nadel steht nicht hier.',
 
   // choices

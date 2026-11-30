@@ -526,8 +526,9 @@ class Photo {
   blocked(): Block | null {
     const ctx = this.ctx;
     if (ctx.pause.paused || ctx.ui.modals.count > 0 || !ctx.input.enabled) return 'menu';
+    if (this.engaged) return 'combat';
     if (this.overridden || ctx.player.frozen) return 'scene';
-    if (this.engaged || cameraHints.fight.length > 0 || cameraHints.boss > 0) return 'combat';
+    if (cameraHints.fight.length > 0 || cameraHints.boss > 0) return 'combat';
     if (this.conversation || this.inlineChoice || this.storyDialogue || cameraHints.focus) return 'dialog';
     if (ctx.player.flying) return 'fly';
     return null;

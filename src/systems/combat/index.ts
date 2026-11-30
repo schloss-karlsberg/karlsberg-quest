@@ -52,6 +52,13 @@ declare module '../../core/state' {
   }
 }
 
+declare module '../../core/context' {
+  interface GameContext {
+    /** Living combat bodies in the current era, for the encounter's navigation lead. */
+    combatTargets?: () => readonly import('../quests/wayfinding').EncounterTarget[];
+  }
+}
+
 declare module '../../core/save' {
   interface Settings {
     /** Floating damage numbers ("Schadenszahlen", default on). */
@@ -404,7 +411,7 @@ class Combat {
       else this.npcs.delete(npc);
     });
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
-    ev.on('photo:combat-blocked', ({ text }) => this.hud.caption(text, 'info'));
+    ev.on('photo:combat-blocked', ({ text }) => this.hud.caption(text, 'info', 2200, true));
     ev.on('save:loaded', () => {
       this.statsFromProgression = null;
       this.sim.loadGroups(this.slice().groups, ctx.state.mutable.flags);
@@ -594,6 +601,10 @@ class Combat {
       out.push({ id: e.id, x: e.x, y: e.y, z: e.z, r: Math.max(e.radius, Math.min(hull.r, hull.f + 0.4)), top: this.visuals.topOf(e), boss: e.boss, windup: e.state === 'windup', aggro: e.aggro, open: touchable(e), pinned: e.stun > 0 && !e.boss });
     }
     return out;
+  }
+
+  targets(): Enemy[] {
+    return this.sim.live().filter((e) => !e.add && e.hp > 0 && e.state !== 'leave');
   }
 
   /** Blows in a row a boss's armour threw back (the way in is said after four). */
@@ -1641,7 +1652,8 @@ export default defineSystem({
   id: 'combat',
   after: ['hunt', 'menagerie', 'progression'],
   init(ctx: GameContext) {
-    sys = new Combat(ctx);
+    const combat = (sys = new Combat(ctx));
+    ctx.combatTargets = () => combat.targets();
   },
   update(dt) {
     sys?.update(dt);

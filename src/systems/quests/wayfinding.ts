@@ -12,6 +12,20 @@
  *    and not getting closer to the marker).
  */
 import type { QuestDef, QuestObjective, QuestPlace } from '../../rpg/types';
+import { killMatches, spawnGroup } from './logic';
+
+export interface EncounterTarget {
+  x: number;
+  y: number;
+  z: number;
+  group: string;
+  kind: string;
+  boss: boolean;
+  aggro: boolean;
+  quest?: string;
+  objective?: string;
+  escort?: boolean;
+}
 
 export interface WayPoint {
   x: number;
@@ -27,6 +41,9 @@ export interface WayPoint {
    * A reach objective that introduces an era shift. Show its approach in the present as well.
    */
   anyEra?: boolean;
+  /** An engaged enemy is an aim point, even if it is off the walking route. */
+  engaged?: boolean;
+  liveEnemy?: boolean;
   /** World height of a routed point, including the stair landing or storey it uses. */
   mark?: { x: number; y: number; z: number };
 }
@@ -40,6 +57,7 @@ export interface WayDeps {
   npc(id: string): { x: number; z: number; era: string; room?: string } | null;
   /** Pickups of a collect objective still lying in the world. */
   pickups(quest: string, objective: string): { x: number; z: number; era?: string; room?: string }[];
+  enemies?: readonly EncounterTarget[];
 }
 
 const inEra = (p: { era?: string } | undefined, era: string, fallback?: string) => !p || !(p.era ?? fallback) || (p.era ?? fallback) === era;
@@ -61,6 +79,27 @@ function nearest<T extends { x: number; z: number; era?: string }>(list: T[], d:
 
 const zone = (p: QuestPlace, kind: WayPoint['kind'] = 'zone', r = 6): WayPoint => ({ x: p.x, z: p.z, r: p.r ?? r, era: p.era, room: p.room, kind });
 
+function killTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjective, d: WayDeps): WayPoint | null {
+  const groups = o.spawn?.map((spawn, index) => spawnGroup(q, o, spawn, index)) ?? [];
+  if (o.group) groups.push(o.group);
+  let living: EncounterTarget | null = null;
+  let best = Infinity;
+  for (const enemy of d.enemies ?? []) {
+    if (enemy.escort || enemy.group.endsWith('+escort')) continue;
+    const matches = groups.includes(enemy.group) || (enemy.quest === q.id && enemy.objective === o.id) ||
+      (groups.length === 0 && killMatches(q, o, { ...enemy, era: d.era }));
+    if (!matches || (living?.boss && !enemy.boss)) continue;
+    const distance = Math.hypot(enemy.x - d.player.x, enemy.z - d.player.z);
+    if (distance >= best && (!enemy.boss || living?.boss)) continue;
+    living = enemy;
+    best = distance;
+  }
+  return living ? {
+    x: living.x, z: living.z, r: 2, era: d.era,
+    kind: 'dest', mark: { x: living.x, y: living.y, z: living.z }, liveEnemy: true, engaged: living.aggro,
+  } : null;
+}
+
 /**
  * The place of an objective, or null (no marker: `noMarker`, an event like "Q halten", a manual
  * step). The era is the place's own (the caller hides markers of another era).
@@ -68,6 +107,13 @@ const zone = (p: QuestPlace, kind: WayPoint['kind'] = 'zone', r = 6): WayPoint =
 export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjective, d: WayDeps): WayPoint | null {
   if (o.noMarker) return null;
   switch (o.type) {
+    case 'kill': {
+      const live = inEra(o.where, d.era, q.era) ? killTarget(q, o, d) : null;
+      if (live) return live;
+      if (o.where) return zone(o.where);
+      const fallback = nearest(o.place ?? [], d);
+      return fallback ? zone(fallback) : null;
+    }
     case 'escort':
       return o.to ? zone(o.to, 'dest') : o.where ? zone(o.where) : null;
     case 'collect': {

@@ -23,6 +23,7 @@ import type { Input } from '../src/player/input';
 import { PLAYER_RADIUS, Player } from '../src/player/player';
 import { StoryEngine, createStorySlice, evaluate, type StoryEnv } from '../src/systems/story/engine';
 import type { Action, Beat, StoryFile } from '../src/systems/story/types';
+import chronik from '../src/systems/chronik';
 import { canFind } from '../src/systems/quelle/layout';
 import { HOME } from '../src/systems/story/hub/home';
 import { INSPECT_R } from '../src/systems/court/logic';
@@ -55,6 +56,7 @@ import { OPEN_GROUND, OPEN_SOLIDS, Palace, RUIN_KEEP } from '../src/world/palace
 import { loadPalaceData, loadPalaceFootprints } from './interiors-fixture';
 import { cataloguePlan, interiorGame } from './interiors-runtime-fixture';
 import { loadWorldData } from './world-data';
+import { chronikSession } from './chronik-fixture';
 
 type Spot = { x: number; z: number; y?: number; room?: string | null };
 type Arrival = (player: Vector3, world: ReturnType<typeof grounds>) => boolean;
@@ -507,6 +509,22 @@ describe('quest route updates', () => {
     expect(replanned).not.toEqual(goal);
   });
 
+  it('keeps the waypoint label through an inconclusive refresh near a route change', () => {
+    const route = new QuestRoute();
+    const goal = { x: 12, z: 0 };
+    const blocked = (x: number, z: number) => x > 4 && x < 8 && Math.abs(z) < 2;
+    const w = {
+      heightAt: () => 0, heightfield: { heightAt: () => 0 },
+      collider: { hits: blocked }, water: { depthInside: () => -Infinity },
+    } as unknown as ReturnType<typeof grounds>;
+    expect(questNavigation(route, w, { x: 0, y: 0, z: 0 }, goal, '1793-07', 0).kind).toBe('waypoint');
+    const offRoute = { x: 0, y: 0, z: -4 };
+    expect(questNavigation(route, w, offRoute, goal, '1793-07', 0.2, () => false))
+      .toEqual({ point: goal, kind: 'goal', waypointLabel: true });
+    expect(questNavigation(route, w, { x: 10, y: 0, z: 0 }, goal, '1793-07', 0.3))
+      .toEqual({ point: goal, kind: 'goal', waypointLabel: false });
+  });
+
   it('uses the objective marker when the search budget is spent', () => {
     const route = new QuestRoute();
     const goal = { x: 4, z: 0 };
@@ -516,12 +534,58 @@ describe('quest route updates', () => {
       water: { depthInside: () => -Infinity },
     } as unknown as ReturnType<typeof grounds>;
     expect(questNavigation(route, w, { x: 0, y: 0, z: 0 }, goal, '1789', 0, () => false))
-      .toEqual({ point: goal, kind: 'goal' });
+      .toEqual({ point: goal, kind: 'goal', waypointLabel: false });
   });
 
 });
 
 describe('campaign markers on the shipped collision data', () => {
+  it('takes the optional Küchenhof listen while following the markers to the upstairs crates', { timeout: 20000 }, () => {
+    const w = grounds('1793-07', false);
+    const { ctx, events, state, pressed, held, prompt } = chronikSession();
+    const listened = vi.fn();
+    const memory = 'clue.k3.kuechenhof';
+    const cupboard = 'clue.k3.kisten';
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+    state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((id) => ![memory, cupboard, 'clue.k3.waffen'].includes(id));
+    events.on('echo:start', listened);
+    ctx.era.set('1793-07');
+    const interact = (hold: boolean) => {
+      held.mockReturnValue(hold);
+      pressed.mockReturnValueOnce(true);
+      for (let i = 0; i < (hold ? 55 : 1); i++) chronik.update(1 / 60, ctx);
+      held.mockReturnValue(false);
+    };
+    const visit = (position: Spot) => {
+      ctx.player.position.set(position.x, position.y ?? w.heightAt(position.x, position.z), position.z);
+      chronik.update(1 / 60, ctx);
+      chronik.frame(1 / 60, ctx);
+      const [key, text] = prompt.mock.lastCall ?? [];
+      if (key === 'E' && (text === 'chronik.prompt.listen' || text === 'chronik.prompt.both')) interact(true);
+    };
+    try {
+      const from = { x: 1212, z: -1180 };
+      visit(from);
+      expect(listened).toHaveBeenCalledExactlyOnceWith({ id: memory });
+      const walk = (start: Spot, goal: WayPoint, id: string) => {
+        const { where } = ctx.content.clues.get(id)!;
+        const result = follow(w, start, goal, inRange(where, where.radius), (p) => visit(p.position));
+        expect(result.reached, result.trace).toBe(true);
+        visit(result.end);
+        interact(false);
+        return result;
+      };
+      const weapons = walk(from, questMarker(k3, 'q.k3.buch', 'waffen'), 'clue.k3.waffen');
+      expect(state.state.inventory.clues).toContain('clue.k3.waffen');
+      walk(weapons.end, questMarker(k3, 'q.k3.buch', 'kisten'), cupboard);
+      expect(state.state.inventory.clues).toContain(cupboard);
+    } finally {
+      chronik.dispose();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('leads around B03 to the Waffensammlung from either end of its passage', { timeout: 30000 }, () => {
     const w = grounds('1793-07', false);
     const target = questMarker(k3, 'q.k3.buch', 'waffen');

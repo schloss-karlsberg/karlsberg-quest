@@ -64,6 +64,8 @@ function projection(a: Point, b: Point, p: Point): { progress: number; deviation
 /** A route's cursor moves forward until the player leaves its corridor or the route ends. */
 export class QuestRoute {
   private key = '';
+  private groundGoal = '';
+  private groundWaypoint = false;
   private roomGoal = '';
   private doorTraversal: DoorTraversal | undefined;
   private indoorApproach: RoomRoute | undefined;
@@ -95,6 +97,17 @@ export class QuestRoute {
     const a = this.path[this.cursor - 1];
     const b = this.path[this.cursor];
     return !!a && !!b && projection(a, b, from).deviation <= (distance(b, goal) === 0 ? OFF_FINAL_LEG : OFF_ROUTE);
+  }
+
+  /** Keep the label from the committed walking leg while a replacement route is pending. */
+  labelAsWaypoint(goal: Point, scope: string, next: Point | null): boolean {
+    const key = `${scope}/${goal.x}/${goal.z}`;
+    if (key !== this.groundGoal) {
+      this.groundGoal = key;
+      this.groundWaypoint = false;
+    }
+    if (next) this.groundWaypoint = next !== goal;
+    return this.groundWaypoint;
   }
 
   next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge,
@@ -212,6 +225,7 @@ export function questNavigation(
   const prefer = avoidPassages && ((x: number, z: number) => avoidPassages(x, z, height(x, z)));
   const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now, prefer);
   const point = next ?? door ?? goal;
-  if (point === goal) return { point: goal, kind: 'goal' } as const;
+  const waypointLabel = !door && route.labelAsWaypoint(goal, scope, next);
+  if (point === goal) return { point: goal, kind: 'goal', waypointLabel } as const;
   return { point, kind: door && !door.outdoorApproach ? (door.entering ? 'entrance' : 'door') : 'waypoint', y: height(point.x, point.z) } as const;
 }

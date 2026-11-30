@@ -1,0 +1,42 @@
+---
+id: TASK-199
+aliases:
+- TASK-199
+title: Fix the round-seven campaign playtest findings
+slug: round-seven-playtest
+status: review
+priority: 1
+owner: ''
+projects: []
+customers: []
+tags:
+- bug
+- ux
+sprint: ''
+milestone: ''
+depends_on: []
+due_date: ''
+created: 2026-11-30
+updated: 2026-11-30
+---
+
+# Fix the round-seven campaign playtest findings
+
+## Plan
+
+- [x] Keep echo clocks on game time and make prompts and E use the same live eligibility. Audit each echo and its next clue. Run the full marker follower with the real listen hold.
+- [x] Hold oil through boss openings, dialogue and cinematics. Use the same return anchor for the Q prompt, tracker and marker, including after oil and combat returns.
+- [x] Point kill leads at living encounter targets. Preserve the committed walking label during a pending replan.
+- [x] Give authored sequences priority over barks and keep the first combat phone refusal readable.
+
+## Progress
+
+- Branch `fix/round7-playtest`, based on train 9. [Branch pull request](https://github.com/schloss-karlsberg/karlsberg-quest/pulls?q=is%3Apr+head%3Afix%2Fround7-playtest).
+- The old marker follower only credited the active quest clue and directly emitted completion events. It missed the optional Küchenhof listen and skipped the runtime E gate. It now takes the offered hold and presses E through Chronik.
+- The walking state had no speed multiplier. Echo progression consumed one render delta per presentation frame, so batched gameplay or a starved render clock left the memory behind. Discovery and cues now use the fixed clock.
+- Regression coverage includes every shipped echo across 20 successor cases, all four boss openings, the authored kill objectives, and the forced crossing paths in the marker follower.
+
+## Follow-ups
+
+- In the next hand playtest, walk from Küchenhof through the Waffensammlung on a low-frame-rate device. Check the live mix and the prompt at the upstairs crates while an echo is still audible.
+- On touch hardware, check the return prompt and first phone refusal on the short HUD layout, and the waypoint label on the straw-cart approach.

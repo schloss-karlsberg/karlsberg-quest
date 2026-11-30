@@ -423,6 +423,11 @@ class StoryRuntime {
         (item.priority !== 'now' && (ctx.ui.hud.acting('reveal') || this.overlays.holdsLines)) ||
         (ctx.ui.hud.acting('combat') && item.priority !== 'now' && item.priority !== 'low' && (!!item.lore || item.text.length > COMBAT_LINE_MAX)),
     });
+    const story = this;
+    ctx.storySpeech = {
+      get active() { return story.presenter.current !== null; },
+      get holdsBarks() { return story.holdsBarks(); },
+    };
     this.objectives = new ObjectiveView(this.layer, ctx.ui.hud, ctx.input);
     // the Bussole's own cues (the needle flung round, ticking back, the lid springing open)
     ctx.events.on('story:cue', ({ id, data }) => {
@@ -846,11 +851,12 @@ class StoryRuntime {
           // The tour arrival resumes at the interrupted line. Persist it only once it advances.
           if (scope.beat === 't18' && !this.slice.said.includes(waitFor)) this.slice.said.push(waitFor);
           this.run(rest, resume, scope);
-        }, scope, false, ready);
+        }, scope, false, ready, rest.some((next) => next.do === 'say'));
       };
-      if (gate && waitsForChapterCard(a, at)) this.gated.push({ at, gen: this.gen, fn: () => this.withScope(scope, exec), beat: scope.beat, keep: keepsOnBeatExit(a) });
+      const speech = a.do === 'say';
+      if (gate && waitsForChapterCard(a, at)) this.gated.push({ at, gen: this.gen, fn: () => this.withScope(scope, exec), beat: scope.beat, keep: keepsOnBeatExit(a), speech });
       else if (at <= 0) this.withScope(scope, exec);
-      else this.schedule(at, exec, scope, keepsOnBeatExit(a));
+      else this.schedule(at, exec, scope, keepsOnBeatExit(a), undefined, speech);
       if (rest) return;
       if (text && a.do === 'say') at += text.length / 42 + holdSeconds(text, a.ms) + 0.4;
     }
@@ -890,8 +896,13 @@ class StoryRuntime {
     this.presenter.expire();
   }
 
-  private schedule(delay: number, fn: () => void, scope: RunScope | null = null, keep = true, ready?: () => boolean): void {
-    this.queue.push({ at: this.time + delay, gen: this.gen, fn: () => this.withScope(scope, fn), beat: scope?.beat ?? null, keep, ready, eraVisit: scope?.eraVisit });
+  private schedule(delay: number, fn: () => void, scope: RunScope | null = null, keep = true, ready?: () => boolean, speech = false): void {
+    this.queue.push({ at: this.time + delay, gen: this.gen, fn: () => this.withScope(scope, fn), beat: scope?.beat ?? null, keep, ready, speech, eraVisit: scope?.eraVisit });
+  }
+
+  private holdsBarks(): boolean {
+    return (this.slice.chapter === 'tour' && this.slice.beat === 't18') ||
+      this.presenter.authoredSpeech || this.queue.some((action) => action.speech) || this.gated.some((action) => action.speech);
   }
 
   /**
@@ -1539,6 +1550,9 @@ class StoryRuntime {
     // tag the line: its beat, the place it is about, its priority (barks / hints of other features: low)
     const sc = this.scope;
     const low = isLowLine(p.id);
+    const bark = p.id !== undefined && isBarkLine(p.id);
+    if (bark && this.holdsBarks()) return;
+    const expired = this.expiry(p, line?.trigger?.event);
     const pos = this.ctx.player.position;
     const where = stones ? null : sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
     if (p.phoneDown) this.setPhoneBlocked(true);
@@ -1556,11 +1570,13 @@ class StoryRuntime {
       where,
       priority: p.interrupt ? 'now' : p.priority ?? (low ? 'low' : 'normal'),
       interrupt: p.interrupt,
+      authored: !!sc && !bark,
       group: sc ? sc.dialogueGroup ?? this.lineGroup : ++this.lineGroup,
-      expired: this.expiry(p, line?.trigger?.event),
+      expired: bark ? () => this.holdsBarks() || expired?.() === true : expired,
       // sourced lines teach history: they wait out a fight (and are dropped if it lasts too long)
       lore: p.lore || !!src || undefined,
     });
+    if (sc && !bark) this.presenter.expire();
   }
 
   private setPhoneBlocked(active: boolean): void {
@@ -1965,16 +1981,36 @@ class StoryRuntime {
     };
   }
 
+  private anchorPromptKey = '';
+
+  private shiftBlocked(): boolean {
+    // The Westblick schedules both halves of its rewind.
+    const westblick = this.slice.chapter === 'k4' && this.slice.beat === 'k4_4' &&
+      this.ctx.state.state.flags['k4.westblick.pending'] === true;
+    return this.caughtBusy || !!this.shiftPending || this.shifting || westblick;
+  }
+
+  private syncAnchorPrompt(): void {
+    const ctx = this.ctx;
+    const anchor = shiftAnchor(ctx.state.state.flags);
+    const objective = this.slice.objective?.text ?? '';
+    const goal = ctx.ui.hud.questLead?.shift || (/\bQ\b/.test(objective) && !isReturnHold(objective));
+    const available = ctx.era.current === 'today' && goal && anchor && anchor.to !== 'today' &&
+      !this.shiftBlocked() && !this.findPrompt && !ctx.player.frozen && !ctx.pause.paused &&
+      ctx.input.enabled !== false && ctx.ui.modals.count === 0 && anchorInRange(anchor, ctx.player.position);
+    const key = available ? actionLabel(ctx.input, 'shift', 0, 'KeyQ') : '';
+    if (key === this.anchorPromptKey) return;
+    this.anchorPromptKey = key;
+    ctx.ui.hud.prompt(key || null, key ? t('story.shift.backPast') : undefined, 'shift-anchor');
+  }
+
   /**
    * Q (the story owns the key; fx only performs the transition): press at the anchor to cross,
    * hold in the past to return.
    */
   private updateShiftKey(dt: number): void {
     const ctx = this.ctx;
-    // The Westblick schedules both halves of its rewind. A manual shift would compete with them.
-    const westblick = this.slice.chapter === 'k4' && this.slice.beat === 'k4_4' &&
-      ctx.state.state.flags['k4.westblick.pending'] === true;
-    if (this.caughtBusy || this.shiftPending || this.shifting || westblick) {
+    if (this.shiftBlocked()) {
       this.qHold = 0;
       return;
     }
@@ -2029,6 +2065,7 @@ class StoryRuntime {
     const inv = ctx.state.state.inventory;
     const compass = inv.items.includes('item.bussole') || !!ctx.state.state.flags['story.compass'];
     const shiftLabel = actionLabel(ctx.input, 'shift', 0, 'KeyQ');
+    this.syncAnchorPrompt();
     this.objectives.frame(dt, p.x, p.z, heading, { compass, visible: hudVisible, reducedMotion: ctx.settings.state.reducedMotion, shiftLabel });
     // a phone's dialogue card covers the tracker: the goal rides along in its footer (TASK-085)
     if (ctx.input.touchMode && this.presenter.current) {
@@ -2112,6 +2149,8 @@ class StoryRuntime {
   }
 
   dispose(): void {
+    delete this.ctx.storySpeech;
+    if (this.anchorPromptKey) this.ctx.ui.hud.prompt(null, undefined, 'shift-anchor');
     window.removeEventListener('keydown', this.onKey);
     this.overlays.closeChoice();
     this.unwatchState();

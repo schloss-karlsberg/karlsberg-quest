@@ -20,6 +20,7 @@ export { LORE_TTL, LOW_TTL, MAX_QUEUE, NORMAL_TTL, STALE_GRACE } from './queue';
 
 export interface DialogueItem extends QueuedLine {
   interrupt?: boolean;
+  authored?: boolean;
   id?: string;
   speaker: string;
   text: string;
@@ -165,6 +166,10 @@ export class DialoguePresenter {
 
   get pending(): number {
     return this.queue.length;
+  }
+
+  get authoredSpeech(): boolean {
+    return this.cur?.item.authored === true || this.queue.some((item) => item.authored === true);
   }
 
   get needsPhoneDown(): boolean {

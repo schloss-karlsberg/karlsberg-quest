@@ -5,6 +5,8 @@ export interface Scheduled {
   gen: number;
   fn: () => void;
   ready?: () => boolean;
+  /** This action is a line or a continuation containing authored speech. */
+  speech?: boolean;
   /** Chapter-wide actions have no beat scope. */
   beat: string | null;
   /** Run this state change immediately when its beat ends. */

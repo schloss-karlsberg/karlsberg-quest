@@ -115,6 +115,7 @@ interface Lead {
   label: string;
   story?: ObjectiveState;
   movingGroup?: boolean;
+  markerLabel?: string;
   shift?: boolean;
 }
 
@@ -702,6 +703,14 @@ class QuestRuntime {
     // F-41: between two main quests the tracker showed side quests only).
     // The offer leads when its giver is reachable in this era.
     const offer = this.book.mainOffer(this.chapter());
+    const returning = this.lead?.shift && this.ctx.era.current === 'today' ? this.lead : null;
+    if (returning) {
+      const text = objectiveInputText(this.rawLead?.label ?? returning.label, this.shiftLabel, this.ctx.input);
+      const row = { id: 'shift', text, count: 0, need: 1, done: false, optional: false, lead: true, dist: this.leadDist };
+      const quest = returning.quest;
+      this.tracker.render(quest ? [{ id: quest.id, title: quest.title_de, main: true, ready: false, objectives: [row] }] : []);
+      return;
+    }
     if (offer) {
       const g = giverId(offer);
       const name = this.ctx.content.speakers.get(g)?.name_de ?? t('common.unknownPerson');
@@ -760,6 +769,7 @@ class QuestRuntime {
     return {
       era: ctx.era.current,
       player: { x: p.x, z: p.z },
+      enemies: ctx.combatTargets?.(),
       clue: (id) => {
         const c = ctx.content.clues.get(id);
         if (!c) return null;
@@ -811,7 +821,8 @@ class QuestRuntime {
       const label = so && point && timeInstruction && !holdToReturn &&
         so.x !== undefined && so.z !== undefined && anchorInRange(toPast, { x: so.x, z: so.z })
         ? so.text : t(point ? 'quest.shiftAtMarker' : 'quest.shiftHere');
-      return { quest: null, obj: null, target: point ? { ...point, r: Math.min(6, toPast.r), kind: 'zone' } : null,
+      const quest = tracked.find((q) => q.kind === 'main' && q.era === toPast.to) ?? null;
+      return { quest, obj: null, target: point ? { ...point, r: Math.min(6, toPast.r), kind: 'zone' } : null,
         label, story: { text: label, ...point }, shift: true };
     };
     // A return instruction and the Q action use the same anchor, including after a checkpoint
@@ -866,6 +877,11 @@ class QuestRuntime {
       }
       if (st !== 'active') continue;
       const open = this.primaryObjectives(q);
+      const first = open[0];
+      if (first?.type === 'kill') {
+        const living = this.targetOf(q, first, deps);
+        if (living?.liveEnemy) return { quest: q, obj: first, target: living, label: first.text_de };
+      }
       if (so?.id && SCRIPTED_ROUTE_STEPS.get(q.id)?.has(so.id)) {
         const step = storyLead(q, open[0] ?? null);
         if (step) return step;
@@ -892,14 +908,19 @@ class QuestRuntime {
   private navigate(lead: Lead, key: string): Lead {
     const { world: w, player, era } = this.ctx;
     const tg = lead.target;
-    if (!tg || player.flying || !w.water || lead.movingGroup) return lead;
+    if (!tg || tg.engaged || player.flying || !w.water || lead.movingGroup) return lead;
+    // Once the shift is actionable, guidance resolves straight to the same anchor as Q.
+    if (lead.shift && this.ctx.era.current === 'today') {
+      const anchor = shiftAnchor(this.ctx.state.state.flags);
+      if (anchor && anchorInRange(anchor, player.position)) return lead;
+    }
     let route = this.routes.get(key);
     if (!route) this.routes.set(key, route = new QuestRoute());
     // Before inspection, any route through the courtyard sends the player back out.
     const avoidCourt = tg.room === null && lead.obj?.event === 'court:admitted'
       ? (x: number, z: number) => pointInRing(x, z, EHRENHOF_COURTYARD) : undefined;
     const nav = questNavigation(route, w, player.position, tg, era.current, this.routeTime, this.startRouteSearch, avoidCourt);
-    if (nav.kind === 'goal') return lead;
+    if (nav.kind === 'goal') return nav.waypointLabel ? { ...lead, markerLabel: t('quest.viaPath', { label: lead.label }) } : lead;
     const { point, kind, y } = nav;
     return {
       ...lead,
@@ -916,7 +937,7 @@ class QuestRuntime {
     const lead0 = this.computeLead();
     this.rawLead = lead0;
     const lead = lead0 && this.navigate(lead0, 'main');
-    const detour = !!lead?.target && lead !== lead0;
+    const detour = !!lead?.target && lead.target !== lead0?.target;
     if (detour !== this.leadDetour || (detour && (lead.target?.x !== this.lead?.target?.x || lead.target?.z !== this.lead?.target?.z))) {
       this.stall.reset();
       this.hint = null;
@@ -946,7 +967,7 @@ class QuestRuntime {
     // said where to go)
     if (lead?.target) {
       const mk = lead.target.mark;
-      ctx.ui.hud.waymark.set({ x: mk?.x ?? lead.target.x, y: mk?.y ?? ctx.world.heightAt(lead.target.x, lead.target.z), z: mk?.z ?? lead.target.z, r: lead.target.r, label: shortLabel(lead.label), kind: lead.target.kind, main: lead.quest?.kind !== 'side', ...(lead.story?.animal ? { lift: ANIMAL_MARK_LIFT } : {}) });
+      ctx.ui.hud.waymark.set({ x: mk?.x ?? lead.target.x, y: mk?.y ?? ctx.world.heightAt(lead.target.x, lead.target.z), z: mk?.z ?? lead.target.z, r: lead.target.r, label: shortLabel(lead.markerLabel ?? lead.label), kind: lead.target.kind, main: lead.quest?.kind !== 'side', ...(lead.story?.animal ? { lift: ANIMAL_MARK_LIFT } : {}) });
     } else ctx.ui.hud.waymark.set(null);
     // every other tracked quest keeps a (non-edge) compass mark too: a tracked side quest with no
     // marker at all read as "Wird verfolgt" and nowhere to go (playtest: the Irrlichter at the lake)

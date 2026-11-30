@@ -82,14 +82,8 @@ export class EchoDirector {
     return { t: this.t, total: this.total, line: this.cues.findIndex((c) => this.t >= c.start && this.t < c.start + c.dur), walking: this.detached };
   }
 
-  /** The player walked on while it played (the card waits; a feed line says it was noted). */
-  get walking(): boolean {
-    return this.detached;
-  }
-
   start(clue: ChronikClue): void {
-    // a memory still whispering as you walk on counts as heard when the next one begins
-    if (this.clue) this.finish(!this.detached);
+    this.finishAsHeard();
     const ctx = this.ctx;
     this.clue = clue;
     this.t = 0;
@@ -176,7 +170,7 @@ export class EchoDirector {
     ctx.events.emit('echo:start', { id: clue.id });
   }
 
-  /** Per rendered frame (dt real seconds; not called while paused). */
+  /** Per fixed game tick (never paced by rendering). */
   update(dt: number): void {
     const clue = this.clue;
     if (!clue) return;
@@ -192,6 +186,36 @@ export class EchoDirector {
       this.detachAt = t;
       ctx.ui.hud.subtitle(null, ctx.t('chronik.echo.walk'), 2000);
     }
+    const outro = this.staging.outro ?? OUTRO;
+    const linesEnd = this.total - outro;
+    // cues → subtitles + whispers
+    for (const c of this.cues) {
+      if (c.shown || t < c.start) continue;
+      c.shown = true;
+      ctx.events.emit('echo:line', { id: clue.id, line: c.id, i: this.cues.indexOf(c), dur: c.dur });
+      const name = c.speaker ? (ctx.content.speakers.get(c.speaker)?.name_de ?? c.speaker) : null;
+      ctx.ui.hud.subtitle(name, c.text, c.dur * 1000, !!c.speaker && (clue.fiction ?? true));
+      const fig = this.figures[c.figure];
+      if (fig && c.speaker) {
+        const src = ctx.audio.createSource3D('voice', { refDistance: 2.5 });
+        if (src) {
+          // walked on: the whisper comes along, at your shoulder
+          const w = this.detached ? p : fig.pos;
+          src.setPosition(w.x, ctx.world.heightAt(w.x, w.z) + 1.6, w.z);
+          whisper(ctx.audio, src.input, c.dur * 0.75, c.start * 13 + c.figure, 0.2);
+          setTimeout(() => src.dispose(), (c.dur + 1) * 1000);
+        }
+      }
+    }
+    if (t >= this.total || (this.detached && t >= linesEnd)) this.finish(false);
+  }
+
+  /** Pose and fade on render frames, without advancing the interaction clock. */
+  frame(dt: number): void {
+    if (!this.clue) return;
+    const ctx = this.ctx;
+    const t = this.t;
+    const p = ctx.player.position;
     const outro = this.staging.outro ?? OUTRO;
     const intro = this.staging.intro ?? INTRO;
     const linesEnd = this.total - outro;
@@ -237,26 +261,6 @@ export class EchoDirector {
     const desat = 0.55 * Math.min(fadeIn, fadeOut);
     ctx.post.uniforms.uDesaturate!.value = Math.max(this.desat0, desat);
     this.breath?.setLevel(Math.min(fadeIn, fadeOut));
-    // cues → subtitles + whispers
-    for (const c of this.cues) {
-      if (c.shown || t < c.start) continue;
-      c.shown = true;
-      ctx.events.emit('echo:line', { id: clue.id, line: c.id, i: this.cues.indexOf(c), dur: c.dur });
-      const name = c.speaker ? (ctx.content.speakers.get(c.speaker)?.name_de ?? c.speaker) : null;
-      ctx.ui.hud.subtitle(name, c.text, c.dur * 1000, !!c.speaker && (clue.fiction ?? true));
-      const fig = this.figures[c.figure];
-      if (fig && c.speaker) {
-        const src = ctx.audio.createSource3D('voice', { refDistance: 2.5 });
-        if (src) {
-          // walked on: the whisper comes along, at your shoulder
-          const w = this.detached ? p : fig.pos;
-          src.setPosition(w.x, ctx.world.heightAt(w.x, w.z) + 1.6, w.z);
-          whisper(ctx.audio, src.input, c.dur * 0.75, c.start * 13 + c.figure, 0.2);
-          setTimeout(() => src.dispose(), (c.dur + 1) * 1000);
-        }
-      }
-    }
-    if (t >= this.total || (this.detached && t >= linesEnd)) this.finish(false);
   }
 
   /** Jump to the end (debug). */
@@ -265,6 +269,13 @@ export class EchoDirector {
     for (const c of this.cues) c.shown = true;
     this.t = this.total;
     this.update(0);
+  }
+
+  /** The next interaction takes over. Keep the transcript without stacking an echo card. */
+  finishAsHeard(): void {
+    if (!this.clue) return;
+    this.detached = true;
+    this.finish(false);
   }
 
   /** Stop now; `aborted` skips the discovery. */

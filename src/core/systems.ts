@@ -17,6 +17,8 @@ export interface GameSystem {
   attachDebug?(hooks: KqHooks): void;
   /** Fixed-step update (60 Hz, deterministic; not called while paused). */
   update?(dt: number, ctx: GameContext): void;
+  /** Fixed-step work that needs the results of this tick’s other systems. */
+  lateUpdate?(dt: number, ctx: GameContext): void;
   /** Once per frame preparation, before the player camera is placed. */
   beforeCamera?(dt: number, ctx: GameContext): void;
   /** Once per rendered frame, before rendering (visual-only work; dt = real frame time). */
@@ -96,16 +98,22 @@ export class SystemRegistry {
   }
 
   update(dt: number, ctx: GameContext): void {
+    this.tick('update', dt, ctx);
+    this.tick('lateUpdate', dt, ctx);
+  }
+
+  private tick(phase: 'update' | 'lateUpdate', dt: number, ctx: GameContext): void {
     for (const e of this.ordered) {
-      if (e.failed || !e.sys.update) continue;
+      if (e.failed || !e.sys[phase]) continue;
       const t0 = performance.now();
       try {
-        e.sys.update(dt, ctx);
+        e.sys[phase](dt, ctx);
       } catch (err) {
         e.failed = true;
-        console.error(`[systems] '${e.sys.id}' threw in update and is disabled`, err);
+        console.error(`[systems] '${e.sys.id}' threw in ${phase} and is disabled`, err);
       }
-      e.ms = e.ms * 0.95 + (performance.now() - t0) * 0.05;
+      const elapsed = performance.now() - t0;
+      e.ms = phase === 'update' || !e.sys.update ? e.ms * 0.95 + elapsed * 0.05 : e.ms + elapsed * 0.05;
     }
   }
 

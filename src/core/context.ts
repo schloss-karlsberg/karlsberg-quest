@@ -93,6 +93,8 @@ export interface GameContext {
   pause: PauseController;
   /** Camera takeover for cut-scenes (`takeCamera` / `releaseCamera`). */
   cinematic: CinematicCamera;
+  /** Current story speech and the dialogue timeline reserved for authored lines. */
+  storySpeech?: { readonly active: boolean; readonly holdsBarks: boolean };
   /** `?debug` URL flag. */
   debug: boolean;
   /** URL query flags (e.g. `?era=1789&x=…`). */
