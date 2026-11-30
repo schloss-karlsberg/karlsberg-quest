@@ -176,9 +176,9 @@ export class SaveManager {
   private warnedOnWrite = false;
   private readonly unreadSlots = new Set<string>();
   /** Reasons that hold autosaves back (a cinematic plays); see `hold`. */
-  private readonly holds = new Set<string>();
+  private readonly holds = new Map<string, boolean>();
   /** An autosave asked for while held: written when the last hold ends. */
-  private heldReason: string | null = null;
+  private heldReason: { reason: string; force: boolean } | null = null;
   /** The latest forced checkpoint awaiting a successful write. */
   private retryReason: string | null = null;
 
@@ -252,19 +252,18 @@ export class SaveManager {
   }
 
   /**
-   * Hold autosaves back while `reason` is on (a cinematic: the save never holds a half-played shot).
-   * The last request becomes a checkpoint when the last hold ends, overriding the normal throttle.
-   * Storage failure backoff still applies. Manual saves still write.
+   * Defer autosaves until the last hold ends. Scene holds checkpoint the settled state even when
+   * the ordinary throttle is active. Synchronous batches can keep the caller's original throttle.
    */
-  hold(reason: string, on: boolean): void {
+  hold(reason: string, on: boolean, checkpointAfter = true): void {
     if (on) {
-      this.holds.add(reason);
+      this.holds.set(reason, checkpointAfter);
       return;
     }
     if (!this.holds.delete(reason) || this.holds.size > 0 || this.heldReason === null) return;
     const pending = this.heldReason;
     this.heldReason = null;
-    this.autosave(pending, true);
+    this.autosave(pending.reason, pending.force);
   }
 
   get held(): boolean {
@@ -296,7 +295,10 @@ export class SaveManager {
   private checkpoint(reason: string, force: boolean, flush = false): boolean {
     if (!this.enabled) return false;
     if (this.held) {
-      this.heldReason = reason;
+      this.heldReason = {
+        reason,
+        force: force || this.heldReason?.force === true || [...this.holds.values()].includes(true),
+      };
       return false;
     }
     if (force) this.retryReason = reason;

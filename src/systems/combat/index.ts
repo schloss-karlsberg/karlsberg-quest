@@ -717,7 +717,7 @@ class Combat {
     const evs = this.frozenAI ? this.stepFrozen(dt * slowK, inp) : this.sim.step(dt * slowK, inp);
     // One step's events land in one autosave: a last guard's kill XP must not persist a cleared
     // cache group before travel opens the cache on enemy:cleared.
-    ctx.save.hold('combat:step', true);
+    ctx.save.hold('combat:step', true, false);
     try {
       for (const e of evs) this.onEvent(e, inp);
       // that autosave carries the vitals after this step's hits and kill rewards (a level-up heals)

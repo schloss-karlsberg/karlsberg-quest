@@ -1,7 +1,7 @@
 ---
-id: TASK-202
+id: TASK-207
 aliases:
-- TASK-202
+- TASK-207
 title: Continue through the campaign with real saves
 slug: continue-everywhere
 status: in-progress
@@ -45,12 +45,4 @@ _Status: approved 2026-11-30 (Package U brief)_
 - The Continue browser cases live in the existing epilogue spec. The gallery persistence
   test now uses writable boot. The read-only news badge clears in session memory.
 
-## Follow-ups
-
-- Run a manual desktop and phone Continue pass with real storage. The headless marker follower
-  models movement and some feature inputs, so it does not prove the full collision and UI path
-  from every saved point.
-- Check gallery image durability when a tab closes during asynchronous image encoding. The
-  in-save album and quest credit are checkpointed synchronously.
-- Check historical or edited saves with a pose inside solid scenery. The room matrix covers
-  legitimate occupied rooms on the intact plan.
+Hands-on verification is tracked in TASK-202.

@@ -538,8 +538,8 @@ telemetry, photos and release-note acknowledgements for the session.
 | Moment | What gets saved |
 | --- | --- |
 | Start, Continue, story beats, authored checkpoint actions | The live player pose, era, story state and system slices |
-| Era shift, knockout | Keep the preceding checkpoint while the transition runs. Write the destination after arrival or wake actions. |
-| Cinematic | Ordinary autosaves wait for hand-back. Navigation preserves the existing shot ID so Continue can complete it as skipped. |
+| Era shift, knockout | Keep the preceding checkpoint on page exit during a transition. Write the destination after arrival or wake actions. Returning to the title settles an active crossing first. |
+| Cinematic | Ordinary autosaves wait for hand-back. Navigation preserves the existing shot ID at a safe pose. Continue clears that ID and saves after its completion handlers have run. |
 | Quest accept, full objectives, finish or fail | The objective or quest state after its consequences. Partial progress keeps its normal throttle. |
 | Clues, completed echoes, album entries, Chronik confirmation | Earned discoveries, quest credit and associated progression |
 | Combat | Reached boss phases, reveal and supply records, the Pikeur's committed departure, fixed reinforcement defeats and the existing kill and reward checkpoints |

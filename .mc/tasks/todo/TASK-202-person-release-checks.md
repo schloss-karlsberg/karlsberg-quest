@@ -103,3 +103,8 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
   fight length with the 60–150 second simulation target. Check the opening chime against
   combat music on speakers with sound indicators off. Fight the Goldraffer in the
   Küchenhof and on the Prunktreppe with the live camera, smoke and collisions.
+- [ ] Continue with real browser storage (TASK-207): walk the marker route from the saved
+  positions on desktop and phone. Check the last safe pose after closing during a crossing or
+  knockout. Try a historical or edited save with its player pose inside solid scenery. Close
+  a tab while a gallery image is encoding and compare the stored image with album and quest
+  credit after Continue.

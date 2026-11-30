@@ -198,9 +198,14 @@ export class CinematicRuntime {
     this.cur = null;
     this.teardown(c);
     if (face) this.faceTarget(c.plan.face);
+    this.completeShot(c.plan.id, skipped);
+  }
+
+  private completeShot(id: string, skipped: boolean): void {
+    this.ctx.save.hold('cinematic', true);
     this.slice().playing = null;
     try {
-      this.ctx.events.emit('cinematic:end', { id: c.plan.id, skipped });
+      this.ctx.events.emit('cinematic:end', { id, skipped });
       this.ctx.save.autosave('cinematic-end', true);
     } finally {
       // A handoff may have started another shot synchronously.
@@ -251,11 +256,8 @@ export class CinematicRuntime {
   }
 
   private completeSavedShot(): void {
-    const s = this.slice();
-    if (!s.playing) return;
-    const id = s.playing;
-    s.playing = null;
-    this.ctx.events.emit('cinematic:end', { id, skipped: true });
+    const id = this.slice().playing;
+    if (id) this.completeShot(id, true);
   }
 
   /** A player's key / click / touch: skips after the grace (if skippable). */
@@ -453,7 +455,6 @@ export class CinematicRuntime {
     if (this.cur) this.ctx.save.clearPendingAutosaves();
     this.suspend();
   }
-
 }
 
 let runtime: CinematicRuntime | null = null;

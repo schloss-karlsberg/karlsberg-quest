@@ -613,8 +613,8 @@ describe('cinematic system', () => {
     s.rt.play({ id: 'reh', ref: 'reh' });
     s.save.save('during-reh');
     s.rt.end(true);
-    const beforeRing = s.save.peek();
     s.rt.play(ORBIT);
+    s.state.mutable.flags['outgoing'] = true;
     s.save.autosave('hidden', true);
     expect(s.save.load('during-reh')).toBe(true);
     expect(s.named('cinematic:start').map((p) => (p as { id: string }).id)).toEqual(['reh', 'ring']);
@@ -622,10 +622,9 @@ describe('cinematic system', () => {
       { id: 'reh', skipped: true },
       { id: 'reh', skipped: true },
     ]);
-    // Loading drops the autosave held during the discarded shot.
-    expect(s.save.peek()).toEqual(beforeRing);
+    // The new checkpoint contains the loaded completion and none of the discarded shot's progress.
+    expect(s.save.peek()?.flags['outgoing']).toBeUndefined();
     expect(s.save.held).toBe(false);
-    expect(s.save.autosave('after-load', true)).toBe(true);
     expect(s.save.peek()?.systems.cinematic?.playing).toBeNull();
     expect(s.player).toMatchObject({ frozen: false, lookLocked: false });
     expect(s.holds.size).toBe(0);
@@ -738,8 +737,21 @@ describe('cinematic system', () => {
     expect(resumed.save.load()).toBe(true);
     expect(resumed.state.state.era).toBe('today');
     expect(resumed.named('cinematic:end')).toEqual([]);
+    resumed.save.capturePlayer = (pose) => resumed.player.writeState(pose);
+    resumed.events.on('cinematic:end', () => {
+      resumed.state.mutable.flags['completion.count'] = Number(resumed.state.state.flags['completion.count'] ?? 0) + 1;
+      resumed.save.autosave('reward', true);
+      expect(resumed.save.peek()?.flags['completion.count']).toBeUndefined();
+    });
+    resumed.events.on('cinematic:end', () => resumed.player.teleport(400, 500));
     resumed.pause.reasons.delete('title');
     resumed.events.emit('game:start', { resumed: true });
+    resumed.events.emit('game:start', { resumed: true });
+    expect(resumed.save.peek()).toMatchObject({
+      flags: { 'completion.count': 1 },
+      player: { x: 400, z: 500 },
+      systems: { cinematic: { playing: null } },
+    });
     expect(resumed.named('cinematic:end')).toEqual([{ id: 'ring', skipped: true }]);
     expect(resumed.named('cinematic:start')).toEqual([]);
     expect(resumed.state.state.systems.cinematic?.playing).toBeNull();

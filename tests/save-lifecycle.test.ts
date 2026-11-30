@@ -8,6 +8,24 @@ import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
 
 describe('checkpoint lifecycle', () => {
+  it('throttles partial combat writes and still commits completed progress at the end of the batch', () => {
+    const store = new GameStateStore(createInitialState());
+    const saves = new SaveManager(store, new MemoryStorage(), undefined, () => 0, () => 1);
+    expect(saves.autosave('start')).toBe(true);
+    saves.hold('combat:step', true, false);
+    store.mutable.flags['partial'] = true;
+    expect(saves.autosave('partial')).toBe(false);
+    saves.hold('combat:step', false);
+    expect(saves.peek()?.flags['partial']).toBeUndefined();
+
+    saves.hold('combat:step', true, false);
+    expect(saves.autosave('phase', true)).toBe(false);
+    store.mutable.flags['reward'] = true;
+    expect(saves.autosave('reward')).toBe(false);
+    saves.hold('combat:step', false);
+    expect(saves.peek()?.flags).toMatchObject({ partial: true, reward: true });
+  });
+
   it('opens a read-only session without probing storage or writing a held checkpoint', () => {
     const storage = new MemoryStorage();
     const write = vi.spyOn(storage, 'setItem');
