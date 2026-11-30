@@ -80,8 +80,10 @@ call-out bypasses the 45 s bark gap. Its two variants share a 15 s cooldown, and
 for open dialogue and modals to clear.
 
 **Reusable code (audit §8).** **No NPC path-walk exists**: only `spawn`/`despawn` (`story/types.ts:424`). Templates:
-- `npc:follow` escort (`src/systems/npc/index.ts:122–165`, `:512` `followStep`, 2.4 m behind) — follower logic for the group around the guide.
-- quests `escort` objective (`quests/index.ts:383–385`, `rpg/types.ts:99, :150`) — the "wait for the player" leash.
+- `npc:follow` escorts follow the player 2.4 m behind on clear outdoor ground in their own era.
+  Peter waits at his saved position beyond a doorway, an era shift or the 12 m rejoin range.
+  The tour group uses the walk system and stays with Gerold in the present.
+- A quest escort marker leads back to the waiting follower and then to the destination. Both must reach the destination.
 - `src/systems/scenery/convoy.ts` (`CONVOY_ROAD` polyline, speed, a walking carter) — walking a polyline with foot placement on the terrain.
 - `src/systems/fx/k3-crowd.ts` (scene-clock choreography) — cheap extras.
 - Twins API (`src/systems/npc/twins.ts`, `roster.ts`, `NpcPlacement.look`) — the doubles as `look: 'solid'` modern figures (the duke's and Mannlich's roster ids exist; the doubles get **separate** roster ids, e.g. `double.herzog`, so the historical rule "the duke is never seen" stays intact).

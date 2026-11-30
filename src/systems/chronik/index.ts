@@ -87,6 +87,7 @@ declare module '../../core/context' {
   interface GameContext {
     /** Whether a nearby world clue can use a tap of the shared interaction button. */
     chronikTapAvailable?: () => boolean;
+    chronikClaimsListen?: () => boolean;
   }
 }
 
@@ -356,24 +357,7 @@ function refreshMarkers(ctx: GameContext): void {
     list.push({ clue: c, status: statusOf(ctx, c, e) });
   }
   markers.sync(list);
-  // interaction target: the nearest usable clue whose radius contains the player
-  // (ctx.content.cluesAt is the shared spatial query; our content view filters placeholder packs)
-  target = null;
-  let best = Infinity;
-  for (const raw of ctx.content.cluesAt(p.x, p.z, era)) {
-    const c = content.clues.get(raw.id);
-    if (!c || npcOwnsTalk(ctx, c)) continue;
-    const st = statusOf(ctx, c, e);
-    if (st !== 'available' && st !== 'needs-lantern' && st !== 'needs-dark') continue;
-    // overlapping clues: the running chapter's come first (an earlier echo missed on the Ehrenhof
-    // must not take E from chapter 1's guard echo at the gate, nor keep that one from starting)
-    const other = running !== null && c.chapter !== undefined && c.chapter !== running ? 1 : 0;
-    const d = clueDistance(c, p.x, p.z) / c.where.radius + other;
-    if (d < best) {
-      best = d;
-      target = { clue: c, status: st };
-    }
-  }
+  refreshTarget(ctx);
   const id = target?.clue.id ?? null;
   if (id !== nearId) {
     nearId = id;
@@ -382,6 +366,38 @@ function refreshMarkers(ctx: GameContext): void {
   }
   // auto echoes start by themselves
   if (!shifting && target?.clue.kind === 'echo' && target.clue.auto && target.status === 'available' && echoFree(target.clue) && ctx.ui.modals.count === 0) startEcho(ctx, target.clue);
+}
+
+function refreshTarget(ctx: GameContext): void {
+  if (shifting || ctx.ui.modals.count > 0) {
+    target = null;
+    return;
+  }
+  const era = ctx.era.current;
+  const p = ctx.player.position;
+  const nearby = ctx.content.cluesAt(p.x, p.z, era);
+  target = null;
+  if (!nearby.length) return;
+  const e = env(ctx);
+  const running = runningChapter(ctx);
+  // interaction target: the nearest usable clue whose radius contains the player
+  // (ctx.content.cluesAt is the shared spatial query; our content view filters placeholder packs)
+  let best = Infinity;
+  for (const raw of nearby) {
+    const c = content.clues.get(raw.id);
+    if (!c || npcOwnsTalk(ctx, c) || !echoFree(c)) continue;
+    const st = statusOf(ctx, c, e);
+    if (st !== 'available' && st !== 'needs-lantern' && st !== 'needs-dark') continue;
+    // overlapping clues: the running chapter's come first (an earlier echo missed on the Ehrenhof
+    // must not take E from chapter 1's guard echo at the gate, nor keep that one from starting)
+    const other = running !== null && c.chapter !== undefined && c.chapter !== running ? 1 : 0;
+    const objective = ctx.questClueActive?.(c.id) ? 0 : 2;
+    const d = clueDistance(c, p.x, p.z) / c.where.radius + other + objective;
+    if (d < best) {
+      best = d;
+      target = { clue: c, status: st };
+    }
+  }
 }
 
 /** No echo is playing in front of you (one heard while walking on leaves the world free, but not its own spot). */
@@ -393,10 +409,11 @@ function echoFree(clue?: ChronikClue): boolean {
 function updatePrompt(ctx: GameContext): void {
   let key = '';
   let text = '';
+  const objective = !!target && !!ctx.questClueActive?.(target.clue.id);
   const { x, z } = ctx.player.position;
   if (!shifting && !holding && target && ctx.ui.modals.count === 0 && echoFree(target.clue) &&
       clueDistance(target.clue, x, z) <= target.clue.where.radius &&
-      (target.clue.kind === 'echo' || !(ctx.state.state.flags['npc.near'] || ctx.state.state.flags['e.owner']))) {
+      !ctx.state.state.flags['e.owner'] && (objective || !ctx.state.state.flags['npc.near'])) {
     key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
     if (target.status === 'needs-lantern' || target.status === 'needs-dark') {
       key = actionLabel(ctx.input, 'lantern', 0, 'KeyL');
@@ -405,27 +422,28 @@ function updatePrompt(ctx: GameContext): void {
       text = ctx.t('chronik.prompt.listen');
     } else {
       // an echo close by as well → offer both
-      const p = ctx.player.position;
-      const echoNear = ctx.content.cluesAt(p.x, p.z, ctx.era.current).some((c) => c.kind === 'echo' && content.clues.has(c.id) && statusOf(ctx, c as ChronikClue) === 'available');
+      const echoNear = !!echoTargetNear(ctx, objective);
       text = echoNear ? ctx.t('chronik.prompt.both') : target.clue.prompt_de ?? ctx.t('chronik.prompt.examine');
     }
   }
-  const k = `${key}|${text}`;
+  const k = `${key}|${text}|${objective}`;
   if (k === promptKey) return;
-  if (key) ctx.ui.hud.prompt(key, text, 'chronik');
+  if (key && objective) ctx.ui.hud.prompt(key, text, 'chronik', { objective: true });
+  else if (key) ctx.ui.hud.prompt(key, text, 'chronik');
   else if (promptKey) ctx.ui.hud.prompt(null, undefined, 'chronik');
   promptKey = key ? k : '';
 }
 
-function echoTargetNear(ctx: GameContext): ChronikClue | null {
+function echoTargetNear(ctx: GameContext, objectiveOnly = false): ChronikClue | null {
   const p = ctx.player.position;
   const nearby = ctx.content.cluesAt(p.x, p.z, ctx.era.current);
   const preferred = target?.clue;
   if (preferred?.kind === 'echo' && nearby.some((c) => c.id === preferred.id) &&
-      statusOf(ctx, preferred) === 'available') return preferred;
+      echoFree(preferred) && statusOf(ctx, preferred) === 'available') return preferred;
   for (const raw of nearby) {
     const c = content.clues.get(raw.id);
-    if (c?.kind === 'echo' && statusOf(ctx, c) === 'available') return c;
+    if (c?.kind === 'echo' && (!objectiveOnly || ctx.questClueActive?.(c.id)) &&
+        echoFree(c) && statusOf(ctx, c) === 'available') return c;
   }
   return null;
 }
@@ -506,6 +524,8 @@ export default defineSystem({
     refreshIn = 0;
     const include = !hasRealContent(ctx.content.packs) || ctx.params.has('placeholder');
     content = buildContent(ctx.content.packs, include);
+    ctx.chronikClaimsListen = () => !!holding || (!!target && echoFree(target.clue) &&
+      ctx.questClueActive?.(target.clue.id) === true);
     ctx.chronikTapAvailable = () => {
       const p = ctx.player.position;
       const nearby = ctx.content.cluesAt(p.x, p.z, ctx.era.current);
@@ -593,6 +613,7 @@ export default defineSystem({
 
   update(dt, ctx) {
     if (shifting) return;
+    refreshTarget(ctx);
     const inp = ctx.input;
     const rondell = target?.clue.id === RONDELL_ECHO ? target.clue : null;
     const player = ctx.player.position;
@@ -612,14 +633,16 @@ export default defineSystem({
     }
     // E: tap = examine, hold = listen (when both are near, the tap waits for the release)
     const pressE = inp.wasPressed('listen');
-    // an echo heard while walking on (only its voices left) does not take E away from the world
-    if ((pressE || (inp.wasPressed('interact') && inp.locked)) && echoFree(target?.clue)) {
-      const echo = echoTargetNear(ctx);
-      // a ghost within talk range owns E (npc flag npc.near), or a thing in the room (`e.owner`, the Festsaal):
-      // the conversation / the pickup, not the clue under her feet
-      const tap = target && target.clue.kind !== 'echo' && !ctx.state.state.flags['npc.near'] && !ctx.state.state.flags['e.owner'] ? target.clue : null;
-      if (pressE && echo) holding = { t: 0, clue: echo, tap };
-      else if (tap) examine(ctx, tap);
+    const flags = ctx.state.state.flags;
+    const objective = !!target && ctx.questClueActive?.(target.clue.id) === true;
+    if ((pressE || (inp.wasPressed('interact') && inp.locked)) && target &&
+        !flags['e.owner'] && (objective || !flags['npc.near'])) {
+      const echo = pressE ? echoTargetNear(ctx, objective) : null;
+      const tap = target.clue.kind !== 'echo' && target.status === 'available' ? target.clue : null;
+      if (echo) {
+        inp.consumePress('listen');
+        holding = { t: 0, clue: echo, tap };
+      } else if (tap && examine(ctx, tap) && pressE) inp.consumePress('listen');
     }
     if (holding) {
       const attempt = holding;
@@ -633,6 +656,7 @@ export default defineSystem({
         if (attempt.t >= HOLD_SECONDS) startEcho(ctx, attempt.clue);
       }
     }
+    updatePrompt(ctx);
   },
 
   frame(dt, ctx) {
@@ -664,6 +688,7 @@ export default defineSystem({
     hud?.remove();
     if (ctxRef) {
       delete ctxRef.chronikTapAvailable;
+      delete ctxRef.chronikClaimsListen;
       if (window.kq) delete window.kq.chronik;
     }
     ctxRef = null;

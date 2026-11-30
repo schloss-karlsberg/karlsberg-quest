@@ -853,7 +853,8 @@ class CourtRuntime {
   private setPrompt(on: boolean): void {
     if (on === this.prompted) return;
     this.prompted = on;
-    this.ctx.ui.hud.prompt(on ? 'E' : null, on ? t('court.inspect.prompt') : undefined, 'court');
+    if (on) this.ctx.ui.hud.prompt('E', t('court.inspect.prompt'), 'court', { objective: true });
+    else this.ctx.ui.hud.prompt(null, undefined, 'court');
   }
 
   showLetter(watcher: string): 'eject' | 'refuse' | 'ring' {

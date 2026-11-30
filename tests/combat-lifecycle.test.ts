@@ -277,6 +277,36 @@ describe('combat encounter lifecycle', () => {
     expect(sim.projectiles).toHaveLength(0);
   });
 
+  it.each(['schuldbuch', 'pikeur', 'strohmann', 'steinbrecher'])(
+    '%s restarts the reached phase after body removal, era return and Continue',
+    (kind) => {
+      const sim = new CombatSim({ heightAt: () => 0 }, {});
+      const at = { ...input, era: '1793-07' as const };
+      sim.spawnAt(kind, 0, -2.5, { group: 'boss', era: at.era });
+      sim.sync(at.era, at.time, 0, 0);
+      const boss = sim.live()[0]!;
+      const threshold = boss.def.phases![0]!;
+      boss.state = 'stagger';
+      boss.stagger = 10;
+      boss.sealOpen = 10;
+      boss.hp = Math.floor(boss.maxHp * threshold) + 1;
+      sim.step(DT, { ...at, attackPressed: true });
+      for (let i = 0; i < 26; i++) sim.step(DT, at);
+      expect(boss.phase).toBe(2);
+      const check = () => {
+        sim.sync(at.era, at.time, 0, 0);
+        expect(sim.live()[0]).toMatchObject({ phase: 2, hp: Math.round(boss.maxHp * threshold) });
+      };
+      sim.dematerialise(); // Combat removes runtime bodies when the player is knocked out.
+      check();
+      sim.sync('today', at.time, 0, 0); // Forces the body out without changing saved progress.
+      expect(sim.live()).toHaveLength(0);
+      check();
+      sim.loadGroups(JSON.parse(JSON.stringify(sim.groups)));
+      check();
+    },
+  );
+
   // An in-flight lob currently outlives a defeated caster even though its landing ring is removed.
   it.todo('decide whether a lob should land with its warning after the caster is defeated');
 });

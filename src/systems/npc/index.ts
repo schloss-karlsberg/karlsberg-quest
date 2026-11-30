@@ -39,7 +39,7 @@ import { GhostFigure, type NpcFigure } from './figure';
 import { figureLook, kneels, loadedPlacement } from './look';
 import { RiggedNpc } from './rigged';
 import { SolidFigure } from './solid';
-import { BYE, GREET, IDLE_TURN_S, NEAR_TURN_S, TALK_TURN_S, answer, approachYaw, askedTopics, availableTopics, clueFor, hasWords, sweepYaw, talkLines, talkedFlag, yawToward } from './logic';
+import { BYE, ESCORT_REJOIN_R, GREET, IDLE_TURN_S, NEAR_TURN_S, TALK_TURN_S, answer, approachYaw, askedTopics, availableTopics, clueFor, facesNpc, hasWords, sweepYaw, talkLines, talkedFlag, yawToward } from './logic';
 import { lookFor, topicLabel } from './roster';
 import { ConversationView, questCardEl, type TalkLine, type TalkTopic } from './ui';
 import { GiverGlyphs } from './glyphs';
@@ -50,6 +50,8 @@ import { THROW } from '../forage/logic';
 
 addStrings('de', {
   'npc.prompt': 'Mit {name} sprechen',
+  'npc.prompt.handIn': 'Bei {name} übergeben',
+  'npc.prompt.topics': 'Worüber möchtest du sprechen?',
   'npc.next': 'weiter',
   'npc.tag.fiction': 'erfunden',
   'npc.tag.historical': 'historisch',
@@ -72,6 +74,8 @@ declare module '../../core/context' {
   interface GameContext {
     /** The drawable body used for this watcher's interactions, or null while it is hidden. */
     npcWatcherBody?: (id: string) => (BodySpot & { floor: number }) | null;
+    /** An escort can walk to the player across nearby clear ground in the same era. */
+    npcEscortNear?: (id: string) => boolean;
   }
 }
 
@@ -171,6 +175,10 @@ class NpcRuntime {
       const f = this.figs.get(id);
       return f && this.visible(f) && this.drawn(f) ? this.spot(id, f) : null;
     };
+    ctx.npcEscortNear = (id) => {
+      const f = this.figs.get(id);
+      return !!f && this.escortCanReach(f);
+    };
     this.voice = new Voice(ctx.audio);
     this.view = new ConversationView(ctx.ui.modals, this.voice, () => ctx.settings.state.reducedMotion, ctx.input);
     const ev = ctx.events;
@@ -226,6 +234,7 @@ class NpcRuntime {
     });
     ev.on('player:caught', () => this.view.close());
     ev.on('npc:topics', ({ npc, topics, objectives }) => {
+      this.words.delete(npc);
       if (topics.length) this.questTopics.set(npc, topics);
       else this.questTopics.delete(npc);
       if (objectives?.length) this.questObjectives.set(npc, objectives);
@@ -406,7 +415,21 @@ class NpcRuntime {
   private rebuild(): void {
     for (const f of this.figs.values()) f.fig.dispose();
     this.figs.clear();
-    for (const p of Object.values(this.slice.placed)) this.place(loadedPlacement(p));
+    for (const p of Object.values(this.slice.placed)) {
+      // Old saves could leave Peter in the present, in an unrelated part of the map, or indoors.
+      if (p.npc === 'peter' && p.chapter === 'k3' && (p.era !== '1793-07' ||
+          Math.hypot(p.x - 1202, p.z + 1104) > 30 ||
+          (this.ctx.world.spaceAt?.(p.x, p.z, this.ctx.world.heightAt(p.x, p.z, p.y)) ?? -1) !== -1)) {
+        Object.assign(p, { x: 1202, z: -1104, era: '1793-07' });
+        delete p.room;
+        delete p.y;
+      }
+      // The July placement used to occupy the Registratur door.
+      if (p.npc === 'soll' && p.chapter === 'k3' && p.x === 1202.2 && p.z === -1150.5) {
+        Object.assign(p, { x: 1198.8, z: -1152.6, yaw: 90 });
+      }
+      this.place(loadedPlacement(p));
+    }
   }
 
   private visible(f: Placed): boolean {
@@ -429,9 +452,9 @@ class NpcRuntime {
   // ---- conversation -------------------------------------------------------------------------
 
   /** Has this person anything to say now (a greeting, a topic, a quest topic)? Without it no talk prompt. */
-  private canTalk(npc: string, chapter: string): boolean {
+  private canTalk(npc: string, chapter: string, cached = true): boolean {
     const hit = this.words.get(npc);
-    if (hit && this.clock - hit[0] < 0.25) return hit[1];
+    if (cached && hit && this.clock - hit[0] < 0.25) return hit[1];
     const ctx = this.ctx;
     const s = ctx.state.state;
     const c: TriggerContext = { era: ctx.era.current, flags: s.flags, chapter, beat: null, clues: s.inventory.clues };
@@ -458,12 +481,13 @@ class NpcRuntime {
     for (const l of lines) if (l.once && !s.said.includes(l.id)) s.said.push(l.id);
   }
 
-  open(npc: string): boolean {
+  open(npc: string, force = false): boolean {
     const f = this.figs.get(npc);
     if (!f || this.view.open || this.ctx.ui.modals.count > 0) return false;
     const ctx = this.ctx;
     const chapter = f.p.chapter ?? '';
     const lines = talkLines(ctx.content.dialogue.values(), npc, chapter);
+    if (!force && !this.canTalk(npc, chapter, false)) return false;
     this.talking = { npc, chapter, lines };
     this.frameT = 1.1;
     const meta = speakerMeta(npc, ctx.content);
@@ -486,21 +510,23 @@ class NpcRuntime {
       this.offerTurnin(ready, true);
       return true;
     }
-    const greet = answer(lines, npc, chapter, GREET, this.trig(), new Set(this.slice.said));
+    const said = new Set(this.slice.said);
+    const greet = answer(lines, npc, chapter, GREET, this.trig(), said);
     this.remember(greet);
     const say = greet.map((l) => this.toTalk(l));
-    // never an empty box: no greeting, no topic, no quest topic → the silent look (TASK-076)
-    if (!say.length && !availableTopics(lines, npc, chapter, this.trig()).length && !this.questTopics.get(npc)?.length) say.push({ id: 'npc.silent', speaker: meta, text: t('npc.silent') });
+    if (!say.length && !availableTopics(lines, npc, chapter, this.trig(), undefined, said).length && !this.questTopics.get(npc)?.length) {
+      say.push({ id: 'npc.silent', speaker: meta, text: t('npc.silent') });
+    }
     if (say.length) this.view.say(say, () => this.menu());
-    else this.menu();
+    else this.menu(t('npc.prompt.topics'));
     return true;
   }
 
-  private menu(): void {
+  private menu(header?: string): void {
     const c = this.talking;
     if (!c || !this.view.open) return;
     const order = this.figs.get(c.npc)?.p.topics;
-    const topics = availableTopics(c.lines, c.npc, c.chapter, this.trig(), order);
+    const topics = availableTopics(c.lines, c.npc, c.chapter, this.trig(), order, new Set(this.slice.said));
     const asked = askedTopics(this.ctx.state.state.flags, c.chapter, c.npc, topics);
     const quest: TalkTopic[] = (this.questTopics.get(c.npc) ?? []).map((q) => ({
       id: `q:${q.quest}`,
@@ -514,7 +540,7 @@ class NpcRuntime {
       ...(objectives?.some((o) => o.chapter === c.chapter && o.topic === id) ? { mark: 'offer' } : {}),
     }))];
     list.push({ id: BYE, label: t('npc.bye'), asked: false });
-    this.view.setTopics(list, (id) => this.ask(id));
+    this.view.setTopics(list, (id) => this.ask(id), header);
   }
 
   private questLine(l: QuestLine, i: number, extra: Partial<TalkLine> = {}): TalkLine {
@@ -535,6 +561,7 @@ class NpcRuntime {
     const tp = (this.questTopics.get(c.npc) ?? []).find((x) => x.quest === questId);
     if (!tp) return false;
     const ev = this.ctx.events;
+    ev.emit('npc:talk', { npc: c.npc, chapter: c.chapter, topic: `q:${questId}` });
     const lines = tp.lines.map((l, i) => this.questLine(l, i));
     const facts = this.ctx.content.facts;
     const hist = (l: QuestLine, i: number) => {
@@ -639,18 +666,14 @@ class NpcRuntime {
     if (!this.hooks && window.kq) this.installHooks();
     const p = ctx.player.position;
     this.clock += dt;
-    for (const id of this.follow) this.followStep(id, dt);
     let best: string | null = null;
     let bestD = QUEST_TALK_R;
+    let bestRank = -1;
     for (const [id, f] of this.figs) {
       // placed in a room before the interiors could answer: move to the room once they can
       if (f.p.room && f.p.y === undefined) {
         const a = ctx.world.roomAnchor?.(f.p.room);
-        if (a) {
-          f.p.x = a.x;
-          f.p.z = a.z;
-          f.p.y = a.y;
-        }
+        if (a) f.p.y = a.y;
       }
       if (!this.visible(f) || (f.p.watch && !this.drawn(f))) {
         f.nearT = 0;
@@ -668,13 +691,19 @@ class NpcRuntime {
       const questNpc = !!topics?.length || !!this.marks.get(id);
       const extended = openingNpc || (room && questNpc);
       const ready = topics?.some((topic) => topic.kind === 'turnin') === true;
-      const inRange = d < TALK_R || (extended && d < QUEST_TALK_R && (ready || !ctx.chronikTapAvailable?.()));
+      const objectiveTalk = ready || topics?.some((topic) => topic.kind === 'offer' && topic.main) ||
+        this.questObjectives.get(id)?.some((o) => o.chapter === f.p.chapter);
+      const rank = topics?.some((topic) => topic.kind === 'turnin' && topic.main) ? 3 :
+        objectiveTalk && !ready ? 2 : ready ? 1 : 0;
+      const inRange = d < TALK_R || (extended && d < QUEST_TALK_R && (objectiveTalk || !ctx.chronikTapAvailable?.()));
+      const facing = inRange && facesNpc(ctx.player.yaw, body.x - p.x, body.z - p.z, d);
       const collider = ctx.world.collider;
       const needsSight = (room && questNpc) || d >= TALK_R;
-      if (d < bestD && inRange && this.canTalk(id, f.p.chapter ?? '') && (!needsSight || !collider || lineFree(
+      if (facing && (rank > bestRank || (rank === bestRank && d < bestD)) && this.canTalk(id, f.p.chapter ?? '') && (!needsSight || !collider || lineFree(
         p.x, p.z, body.x, body.z, (x, z) => collider.hits(x, z, 0.08, p.y), 0.2,
       ))) {
         bestD = d;
+        bestRank = rank;
         best = id;
       }
       // lingering nearby (not talking): one bark per approach
@@ -689,8 +718,9 @@ class NpcRuntime {
         f.barked = false;
       }
     }
+    if (ctx.player.frozen || ctx.ui.hud.objectivePrompt?.() || ctx.chronikClaimsListen?.()) best = null;
     this.near = best;
-    // a ghost within talk range owns E: the Chronik leaves its examine prompt to the conversation
+    // Ambient interactions can yield to the actual talk target.
     if ((ctx.state.state.flags['npc.near'] ?? '') !== (best ?? '')) {
       if (best) ctx.state.mutable.flags['npc.near'] = best;
       else delete ctx.state.mutable.flags['npc.near'];
@@ -701,9 +731,11 @@ class NpcRuntime {
       // the name in the dative: „Mit dem Hofgärtner sprechen“, not „Mit Der Hofgärtner“ (TASK-078)
       const who = speakerDative(best!, ctx.content);
       const key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
-      if (this.prompt !== best || this.promptKey !== key || ctx.ui.hud.promptOwner?.() !== 'npc') {
-        ctx.ui.hud.prompt(key, t('npc.prompt', { name: who }), 'npc');
-        this.prompt = best;
+      const ready = this.questTopics.get(best!)?.some((topic) => topic.kind === 'turnin');
+      const text = t(ready ? 'npc.prompt.handIn' : 'npc.prompt', { name: who });
+      if (this.prompt !== text || this.promptKey !== key || ctx.ui.hud.promptOwner?.() !== 'npc') {
+        ctx.ui.hud.prompt(key, text, 'npc');
+        this.prompt = text;
         this.promptKey = key;
       }
       if (ctx.input.wasPressed('listen')) this.open(best!);
@@ -713,28 +745,35 @@ class NpcRuntime {
     }
   }
 
-  /** Escort: walk after the player (2.4 m behind, a little faster than walking), into their era. */
+  followEscorts(dt: number): void {
+    for (const id of this.follow) this.followStep(id, dt);
+  }
+
+  private escortCanReach(f: Placed): boolean {
+    const { era, player, world } = this.ctx;
+    const p = player.position;
+    if (f.p.era !== era.current || f.p.room || Math.hypot(p.x - f.p.x, p.z - f.p.z) >= ESCORT_REJOIN_R) return false;
+    const outside = (x: number, z: number, y: number) => (world.spaceAt?.(x, z, y) ?? -1) === -1;
+    const y = this.figY(f);
+    return outside(p.x, p.z, p.y) && outside(f.p.x, f.p.z, y) &&
+      lineFree(f.p.x, f.p.z, p.x, p.z, (x, z) =>
+        !outside(x, z, y) || (world.collider?.hits(x, z, 0.28, y) ?? false), 0.35);
+  }
+
+  /** Walk after the player outdoors in the follower's own era. The saved placement is where they wait. */
   private followStep(id: string, dt: number): void {
     const f = this.figs.get(id);
-    // a bound person is moved by whoever spawned it
-    if (!f || this.person(id)) return;
-    const ctx = this.ctx;
-    const p = ctx.player.position;
-    if (f.p.era !== ctx.era.current) f.p.era = ctx.era.current;
-    const dx = p.x - f.p.x;
-    const dz = p.z - f.p.z;
+    const { player } = this.ctx;
+    // A bound person is moved by whoever spawned it.
+    if (!f || player.frozen || this.person(id) || !this.escortCanReach(f)) return;
+    const dx = player.position.x - f.p.x;
+    const dz = player.position.z - f.p.z;
     const d = Math.hypot(dx, dz);
-    if (d > 40) {
-      // left far behind (a shift, a run): catch up out of sight
-      f.p.x = p.x - (dx / d) * 3;
-      f.p.z = p.z - (dz / d) * 3;
-    } else if (d > 2.4) {
-      const step = Math.min(d - 2.4, dt * (d > 8 ? 6.5 : 4.2));
-      f.p.x += (dx / d) * step;
-      f.p.z += (dz / d) * step;
-    }
+    if (d <= 2.4) return;
+    const step = Math.min(d - 2.4, dt * (d > 8 ? 6.5 : 4.2));
+    f.p.x += (dx / d) * step;
+    f.p.z += (dz / d) * step;
     delete f.p.y;
-    delete f.p.room;
   }
 
   frame(dt: number): void {
@@ -875,7 +914,7 @@ class NpcRuntime {
         }),
       spawn: (p) => this.spawn(p),
       despawn: (n) => this.despawn(n),
-      talk: (n) => this.open(n),
+      talk: (n) => this.open(n, true),
       ask: (tp) => this.ask(tp),
       advance: () => this.view.advance(),
       finish: () => this.view.finish(),
@@ -913,6 +952,7 @@ class NpcRuntime {
     if (i >= 0) this.ctx.quality.listeners.splice(i, 1);
     this.view.close();
     delete this.ctx.npcWatcherBody;
+    delete this.ctx.npcEscortNear;
     this.glyphs.dispose();
     for (const f of this.figs.values()) f.fig.dispose();
     this.figs.clear();
@@ -934,6 +974,9 @@ export default defineSystem({
     rt = new NpcRuntime(ctx);
   },
   update(dt) {
+    rt?.followEscorts(dt);
+  },
+  lateUpdate(dt) {
     rt?.update(dt);
   },
   frame(dt) {

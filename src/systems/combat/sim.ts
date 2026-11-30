@@ -2922,6 +2922,10 @@ export class CombatSim {
       }
   }
 
+  bossFightActive(): boolean {
+    return this.enemies.some((e) => e.boss && e.aggro && e.hp > 0 && e.state !== 'leave' && e.state !== 'dissolve');
+  }
+
   /** Boss currently fought (engaged, nearest) for the boss bar. */
   boss(): Enemy | null {
     let best: Enemy | null = null;

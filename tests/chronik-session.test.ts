@@ -28,13 +28,13 @@ function setup() {
   const ctx = {
     state, events, save, era, scene, content: loadBundledContent(), params: new URLSearchParams(),
     player: { position: new Vector3(1275, 0, -960), yaw: 0, stats: { lanternLit: false } },
-    input: { wasPressed: pressed, isDown: held, wasCancelled: () => false },
+    input: { wasPressed: pressed, consumePress: () => true, isDown: held, wasCancelled: () => false },
     camera: { fov: 55 }, renderer: { domElement: { height: 360 } },
     pause: { paused: false }, settings: { state: { reducedMotion: true } },
     world: { heightAt: () => 0 }, systems: new Map(),
     post: { uniforms: { uDesaturate: { value: 0 } } },
     audio: { createSource3D: () => null, bus: () => null, noise: () => null },
-    ui: { layer: element, modals: { count: 0 }, hud: { prompt, subtitle() {} } },
+    ui: { layer: element, modals: { count: 0 }, cards: { modal() {} }, hud: { prompt, subtitle() {} } },
     t: (key: string) => key,
   } as unknown as GameContext;
   chronik.init(ctx);
@@ -177,6 +177,34 @@ it.each(listeningSteps)('%s %s gives the %s instruction at the clue', (beat, id,
     events.emit('lantern:toggle', { lit: !lit });
     chronik.frame(0.2, ctx);
     expect(prompt).toHaveBeenLastCalledWith('Aktion', lit ? 'chronik.prompt.listen' : 'chronik.prompt.examine', 'chronik');
+  }
+});
+
+it.each([
+  ['clue.k3.lehnstuhl', 'chronik.prompt.examine'],
+  ['clue.k3.galerie', 'chronik.prompt.listen'],
+])('the active %s interaction wins over Peter and over nearby ambient clues', (id, hint) => {
+  const { ctx, events, state, pressed, prompt } = setup();
+  const clue = ctx.content.clues.get(id)!;
+  ctx.era.set('1793-07');
+  ctx.player.position.set(clue.where.x, 0, clue.where.z);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  state.mutable.flags['npc.near'] = 'peter';
+  ctx.questClueActive = (candidate) => candidate === id;
+  const started = vi.fn();
+  events.on('echo:start', started);
+  chronik.frame(0.2, ctx);
+  expect(prompt).toHaveBeenLastCalledWith('E', hint, 'chronik', { objective: true });
+  expect(ctx.chronikClaimsListen?.()).toBe(true);
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1 / 60, ctx);
+  if (clue.kind === 'echo') {
+    expect(started).not.toHaveBeenCalled();
+    chronik.update(1, ctx);
+    expect(started).toHaveBeenCalledExactlyOnceWith({ id });
+  } else {
+    expect(started).not.toHaveBeenCalled();
+    expect(state.state.inventory.clues).toContain(id);
   }
 });
 

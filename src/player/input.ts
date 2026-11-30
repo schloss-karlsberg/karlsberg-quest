@@ -388,6 +388,14 @@ export class Input {
     return this.matches(a, this.pressedCodes);
   }
 
+  /** Spend a press so a later reader cannot take the same action after its prompt clears. */
+  consumePress(a: Action): boolean {
+    if (!this.wasPressed(a)) return false;
+    this.pressedCodes.delete(virtualCode(a));
+    for (const code of this.bindings[a]) this.pressedCodes.delete(code);
+    return true;
+  }
+
   private matches(action: Action, codes: ReadonlySet<string>): boolean {
     if (codes.size === 0) return false;
     if (codes.has(virtualCode(action))) return true;

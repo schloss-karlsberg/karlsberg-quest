@@ -214,7 +214,8 @@ function setPrompt(ctx: GameContext, on: boolean): void {
   const flags = ctx.state.mutable.flags;
   if (on !== promptOn) {
     promptOn = on;
-    ctx.ui.hud.prompt(on ? 'E' : null, on ? ctx.t('quelle.touch') : undefined, OWNER);
+    if (on) ctx.ui.hud.prompt('E', ctx.t('quelle.touch'), OWNER, { objective: true });
+    else ctx.ui.hud.prompt(null, undefined, OWNER);
     if (on) flags['e.owner'] = OWNER;
   }
   // A save from the water can carry an interaction claim even when its prompt is no longer up.
@@ -420,7 +421,7 @@ export default defineSystem({
     const can = free && flags[FLAG_CALL] === true && (tour ? tourTouch && atTourTrough : canTouch(p.x, p.z, pl.yaw, era));
     // the tour's find: no facing asked (the player may stand at the trough looking after the group)
     setPrompt(ctx, can);
-    if (can && ctx.input.wasPressed('listen')) startScene(ctx);
+    if (can && ctx.input.consumePress('listen')) startScene(ctx);
     else if (free && atTourTrough && systems.story?.beat === 't16' && flags[FLAG_FIND] === true) ctx.events.emit('quelle:find', { era });
     stepVisuals(dt, flags[FLAG_GUIDE] === true);
   },

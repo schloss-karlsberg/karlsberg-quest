@@ -215,7 +215,7 @@ class WalkSystem {
     if (prompt !== this.promptUp) {
       this.promptUp = prompt;
       const touch = this.ctx.input.touchMode;
-      if (prompt) hud.prompt(actionLabel(this.ctx.input, 'shift', 0, 'KeyQ'), touch ? t('action.regroup.hold') : 'Gedrückt halten: zur Gruppe', 'walk');
+      if (prompt) hud.prompt(actionLabel(this.ctx.input, 'shift', 0, 'KeyQ'), touch ? t('action.regroup.hold') : 'Gedrückt halten: zur Gruppe', 'walk', { objective: true });
       else hud.prompt(null, undefined, 'walk');
       this.ctx.events.emit('group:find', { group, prompt });
     }

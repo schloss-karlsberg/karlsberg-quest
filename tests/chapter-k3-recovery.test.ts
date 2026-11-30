@@ -148,13 +148,48 @@ describe('Chapter 3 quest recovery', () => {
     expect(configured).not.toHaveBeenCalled();
   });
 
+  it.each(['examination', 'Peter’s quest topic'])('credits the chair objective from %s', async (action) => {
+    const { state, events, step } = await game('k3_1', true);
+    const id = 'q.k3.nachmittag';
+    const chair = 'clue.k3.lehnstuhl';
+    events.on('clue:grant', ({ id }) => {
+      if (id === chair) {
+        state.mutable.inventory.clues.push(id);
+        events.emit('clue:found', { id, kind: 'object' });
+      }
+    });
+    events.emit('quest:command', { op: 'start', id });
+    events.emit('quest:command', { op: 'progress', id, objective: 'ehrenhof' });
+    expect(state.state.systems.quests?.quests[id]?.counts.stuhl ?? 0).toBe(0);
+    if (action === 'examination') events.emit('clue:grant', { id: chair });
+    else events.emit('npc:talk', { npc: 'peter', chapter: 'k3', topic: 'q:q.k3.lehnstuhl' });
+    step(DT);
+    expect(state.state.inventory.clues).toContain(chair);
+    expect(state.state.systems.quests?.quests[id]?.counts.stuhl).toBe(1);
+  });
+
+  it('wakes beside the Ehrenhof anchor for another Strohmann attempt', async () => {
+    const { state, events, era, step, position } = await game('k3_2', true);
+    events.emit('game:start', { resumed: true });
+    step(3);
+    events.emit('player:caught', { by: 'combat', boss: true });
+    step(4);
+    expect(era.current).toBe('today');
+    expect(position).toMatchObject({ x: 1213, z: -1111 });
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.ehrenhof2', x: 1210, z: -1114 });
+    era.set('1793-07');
+    step(DT);
+    expect(state.state.systems.quests?.quests['q.k3.strohmann']?.state).toBe('active');
+    expect(state.state.systems.story?.objective?.id).not.toBe('k3.ehrenhof2');
+  });
+
   it('points to Soll even when his one-time introduction has already played', async () => {
     const { state, events, era, step } = await game('k3_1', true);
     state.mutable.systems.story!.said.push('laub.k3.x.zu_soll');
     events.emit('quest:command', { op: 'complete', id: 'q.k3.nachmittag' });
     events.emit('game:start', { resumed: true });
     step(DT);
-    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.soll', x: 1202.2, z: -1150.5 });
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.soll', x: 1198.8, z: -1152.6 });
     era.set('today');
     step(DT);
     expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.ehrenhof-anker', x: 1210, z: -1114 });

@@ -570,24 +570,27 @@ class Hunt {
     this.ctx.events.emit('lantern:oil', { oil: L.oil });
   }
 
-  private updateLantern(dt: number): void {
+  private updateLanternInput(): void {
     const ctx = this.ctx;
-    const L = this.slice().lantern;
     if (this.lanternUnavailable()) {
       this.setLit(false, false);
       return;
     }
     if (ctx.input.wasPressed('lantern') && this.caughtT < 0) {
-      const lit = this.setLit(!L.lit, true);
+      const lit = this.setLit(!this.slice().lantern.lit, true);
       ctx.ui.toast(ctx.t(lit ? 'lantern.on' : 'lantern.off'), 1400);
     }
-    // the oil is the timer of the past: in the present the lantern burns for free
-    // playtest round 9 (the Registratur: finding the door ate half the oil, the visit ended mid-
-    // conversation): no burn while someone talks or a page is open, half burn under a roof
+  }
+
+  burnOil(dt: number): void {
+    const ctx = this.ctx;
+    if (this.lanternUnavailable() || ctx.era.current === 'today' || this.talking ||
+        ctx.ui.modals.count > 0 || ctx.player.frozen || ctx.combatBossActive?.()) return;
+    const L = this.slice().lantern;
+    // The clock burns at half speed under a roof.
     const p = ctx.player.position;
     const indoors = ctx.world.ceilingAt?.(p.x, p.z, p.y) != null;
-    const burnK = this.talking || ctx.ui.modals.count > 0 ? 0 : indoors ? 0.5 : 1;
-    const r = ctx.era.current === 'today' || burnK === 0 ? { emptied: false, percentChanged: false } : drain(L, dt * burnK, this.mode());
+    const r = drain(L, dt * (indoors ? 0.5 : 1), this.mode());
     if (r.percentChanged) ctx.events.emit('lantern:oil', { oil: L.oil });
     if (r.emptied) {
       ctx.events.emit('lantern:toggle', { lit: false });
@@ -899,7 +902,7 @@ class Hunt {
     // a card or conversation on screen (echo transcript, clue card, talk): the oil and the pack
     // wait (playtest round 2: reading a transcript cost a fifth of the prologue's oil)
     const held = this.ctx.ui.modals.count > 0 && this.caughtT < 0;
-    if (!held) this.updateLantern(dt);
+    if (!held) this.updateLanternInput();
     // the dodge roll (combat rolls the player; its i-frames are what a lunge must beat)
     this.dodgeT = Math.max(0, this.dodgeT - dt);
     if (this.ctx.input.wasPressed('dodge')) this.dodgeT = 0.36;
@@ -986,7 +989,8 @@ class Hunt {
   private setGatePrompt(on: boolean): void {
     if (on === this.gatePrompt) return;
     this.gatePrompt = on;
-    this.ctx.ui.hud.prompt(on ? 'E' : null, on ? this.ctx.t('hunt.kennel.prompt') : undefined, 'hunt-gate');
+    if (on) this.ctx.ui.hud.prompt('E', this.ctx.t('hunt.kennel.prompt'), 'hunt-gate', { objective: true });
+    else this.ctx.ui.hud.prompt(null, undefined, 'hunt-gate');
     const flags = this.ctx.state.mutable.flags;
     if (on) flags['e.owner'] = 'hunt-gate';
     else if (flags['e.owner'] === 'hunt-gate') delete flags['e.owner'];
@@ -999,7 +1003,7 @@ class Hunt {
     const want = c instanceof KennelMode && c.phase === 'pen' && !!f &&
       this.ctx.ui.modals.count === 0 && kennelPromptAt(f, this.ctx.player.position);
     this.setGatePrompt(want);
-    if (want && this.ctx.input.wasPressed('listen')) this.releaseKennel('player');
+    if (want && this.ctx.input.consumePress('listen')) this.releaseKennel('player');
   }
 
   /** Finale prompt, bringing the player back into the circle, the end of a par force hunt. */
@@ -1816,6 +1820,10 @@ export default defineSystem({
   },
   update(dt) {
     hunt?.update(dt);
+  },
+  // A boss can aggro on the exact tick that would have exhausted the lantern.
+  lateUpdate(dt) {
+    hunt?.burnOil(dt);
   },
   frame(dt) {
     hunt?.frame(dt);

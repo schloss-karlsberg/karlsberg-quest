@@ -8,6 +8,11 @@
   "next": "k4",
   "checkpoint": { "x": 1059.3, "z": -833.1, "yaw": 204, "era": "today" },
   "on": [
+    {
+      "id": "peter-erzaehlt-vom-stuhl",
+      "when": { "event": "npc:talk", "match": { "npc": "peter", "chapter": "k3", "topic": "q:q.k3.lehnstuhl" } },
+      "do": [{ "do": "grant", "clue": "clue.k3.lehnstuhl" }]
+    },
     { "id": "teil-b", "when": { "have": { "clue": "clue.k3.chronik" } }, "do": [{ "do": "flag", "set": { "flag.k3_teil_b": true } }] },
     {
       "id": "horstmann",
@@ -286,10 +291,10 @@
       "title_de": "Der Nachmittag",
       "checkpoint": "k3_0",
       "enter": [
-        { "do": "meter", "id": "oil", "active": true, "seconds": 420, "text": "Die Laterne ist leer. Die Erinnerung lässt dich los …" },
+        { "do": "meter", "id": "oil", "active": true, "seconds": 720, "text": "Die Laterne ist leer. Die Erinnerung lässt dich los …" },
         { "do": "npc", "op": "spawn", "npc": "hanne", "x": 1216, "z": -1190, "era": "1793-07", "chapter": "k3", "yaw": 200, "mood": "warm" },
-        { "do": "npc", "op": "spawn", "npc": "soll", "room": "B03.1.eg-registratur", "x": 1202.2, "z": -1150.5, "era": "1793-07", "chapter": "k3", "yaw": 180 },
-        { "do": "npc", "op": "spawn", "npc": "peter", "x": 1202, "z": -1104, "era": "1793-07", "chapter": "k3", "yaw": 240 },
+        { "do": "npc", "op": "spawn", "npc": "soll", "room": "B03.1.eg-registratur", "x": 1198.8, "z": -1152.6, "era": "1793-07", "chapter": "k3", "yaw": 90 },
+        { "do": "npc", "op": "spawn", "npc": "peter", "x": 1202, "z": -1104, "era": "1793-07", "chapter": "k3", "yaw": 240, "onResume": false },
         { "do": "say", "line": "laub.k3.ehrenhof", "delay": 3 }
       ],
       "on": [
@@ -310,7 +315,7 @@
             ]
           },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.soll", "text": "Mit Soll in der Registratur im Nordflügel sprechen", "x": 1202.2, "z": -1150.5 }]
+          "do": [{ "do": "objective", "id": "k3.soll", "text": "Mit Soll in der Registratur im Nordflügel sprechen", "x": 1198.8, "z": -1152.6 }]
         },
         {
           "id": "soll-angenommen",
@@ -350,10 +355,11 @@
       "id": "k3_2",
       "title_de": "Der Strohmann",
       "checkpoint": "k3_2",
+      "wake": { "x": 1213, "z": -1111, "yaw": 315, "era": "today" },
       "enter": [
         { "do": "look", "time": "dusk", "era": "1793-07" },
         { "do": "anchor", "to": "1793-07", "x": 1210, "z": -1114, "r": 35 },
-        { "do": "meter", "id": "oil", "active": true, "seconds": 420, "text": "Die Laterne ist leer. Die Erinnerung lässt dich los …" },
+        { "do": "meter", "id": "oil", "active": true, "seconds": 720, "text": "Die Laterne ist leer. Die Erinnerung lässt dich los …" },
         { "do": "quest", "op": "start", "id": "q.k3.strohmann", "onResume": true, "delay": 2 }
       ],
       "on": [

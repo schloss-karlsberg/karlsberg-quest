@@ -31,7 +31,7 @@ export function payloadFor(npc: string, chapter: string, topic: string): { npc: 
 }
 
 /** Topics of the menu (pack order, or `order` first), only those with a line the player may hear now. */
-export function availableTopics(lines: DialogueLine[], npc: string, chapter: string, c: TriggerContext, order?: string[]): string[] {
+export function availableTopics(lines: DialogueLine[], npc: string, chapter: string, c: TriggerContext, order?: string[], said: ReadonlySet<string> = new Set()): string[] {
   const topics: string[] = [];
   for (const l of lines) {
     const tp = String(l.trigger.topic ?? '');
@@ -39,7 +39,10 @@ export function availableTopics(lines: DialogueLine[], npc: string, chapter: str
     topics.push(tp);
   }
   if (order?.length) topics.sort((a, b) => rank(order, a) - rank(order, b));
-  return topics.filter((tp) => lines.some((l) => l.trigger.topic === tp && matchTrigger(l, 'npc:talk', payloadFor(npc, chapter, tp), c) && !isFollowUp(l)));
+  return topics.filter((tp) => lines.some((l) =>
+    l.trigger.topic === tp && !(l.once && said.has(l.id)) && !isFollowUp(l) &&
+    matchTrigger(l, 'npc:talk', payloadFor(npc, chapter, tp), c),
+  ));
 }
 
 const rank = (order: string[], t: string) => {
@@ -69,7 +72,7 @@ export function answer(lines: DialogueLine[], npc: string, chapter: string, topi
  */
 export function hasWords(lines: DialogueLine[], npc: string, chapter: string, c: TriggerContext, said: ReadonlySet<string>, questTopics: number): boolean {
   if (questTopics > 0 || !lines.length) return true;
-  return answer(lines, npc, chapter, GREET, c, said).length > 0 || availableTopics(lines, npc, chapter, c).length > 0;
+  return answer(lines, npc, chapter, GREET, c, said).length > 0 || availableTopics(lines, npc, chapter, c, undefined, said).length > 0;
 }
 
 export function talkedFlag(chapter: string, npc: string, topic?: string): string {
@@ -84,6 +87,13 @@ export function clueFor(chapter: string, npc: string): string {
 export function askedTopics(flags: Readonly<Record<string, unknown>>, chapter: string, npc: string, topics: string[]): Set<string> {
   return new Set(topics.filter((tp) => !!flags[talkedFlag(chapter, npc, tp)]));
 }
+
+/** Nearby people have to be in front of the player. Close overlap has no bearing. */
+export function facesNpc(yaw: number, dx: number, dz: number, distance: number): boolean {
+  return distance < 0.4 || (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / distance >= 0.45;
+}
+
+export const ESCORT_REJOIN_R = 12;
 
 // ---- turning to the player (playtest round 10, F-33: Soll talked with his back to the player) ----
 

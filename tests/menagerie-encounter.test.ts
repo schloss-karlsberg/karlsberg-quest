@@ -19,7 +19,7 @@ function pen() {
     state, events, era, scene: new Scene(), loop: { tick: 0, time: 0 }, audio: { unlocked: false },
     settings: { state: { subtitles: false, gentleMode: false } }, t: (key: string) => key,
     ui: { layer: () => ({ append() {} }), hud: { prompt() {} } },
-    player: { position, stats: { lanternLit: false, speed: 0 }, stance: 'stand' }, input: { wasPressed: interact },
+    player: { position, stats: { lanternLit: false, speed: 0 }, stance: 'stand' }, input: { wasPressed: interact, consumePress: interact },
     world: { heightAt: () => 0, surfaceAt: () => 'meadow', collider: { enabled: false, solidAt: () => false }, heightfield: { slopeDeg: () => 50 } },
   };
   menagerie.init(ctx as unknown as GameContext);

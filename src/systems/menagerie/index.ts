@@ -331,9 +331,9 @@ class MenagerieSystem {
       if (Math.hypot(a.x - pl.x, a.z - pl.z) < 3.5) near = a;
     }
     if (near && !ctx.player.frozen) {
-      if (!this.leadPrompt) ctx.ui.hud.prompt('E', ctx.t('menagerie.cassowary.lead'), 'menagerie');
+      if (!this.leadPrompt) ctx.ui.hud.prompt('E', ctx.t('menagerie.cassowary.lead'), 'menagerie', { objective: true });
       this.leadPrompt = true;
-      if (ctx.input.wasPressed('listen')) {
+      if (ctx.input.consumePress('listen')) {
         this.calm(near.id, 'cassowary');
         this.caption('cas-home', ctx.t('menagerie.cassowary.home'), 2, 3600);
       }

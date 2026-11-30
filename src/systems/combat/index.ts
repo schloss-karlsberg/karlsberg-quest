@@ -142,6 +142,12 @@ declare module '../../debug/hooks' {
   }
 }
 
+declare module '../../core/context' {
+  interface GameContext {
+    combatBossActive?: () => boolean;
+  }
+}
+
 export function createCombatSlice(): CombatSlice {
   return { hp: 100, stamina: 100, bann: 2, groups: {}, deaths: 0 };
 }
@@ -168,6 +174,8 @@ class Combat {
   private safe: SafeReason = null;
   private deadT = -1;
   private caughtSent = false;
+  private bossAttempt: { group: string; balms: number } | null = null;
+  private wakeBalms = 0;
   private trauma = 0;
   private shakeNow = 0;
   private bannFx: { t: number; x: number; z: number; yaw: number; range: number; angle: number } | null = null;
@@ -373,7 +381,9 @@ class Combat {
       if (key === 'gentleMode' || key === 'rauhnacht' || key === 'reducedMotion') this.applyStats();
       if (key === 'graphics') this.visuals.setQuality(ctx.quality.level);
     });
+    ctx.combatBossActive = () => this.sim.bossFightActive();
     ev.on('era:change', ({ from, to }) => {
+      this.bossAttempt = null;
       // a shift into the past is a fresh start: Lebenskraft and Bannlicht full (playtest round 4:
       // the third try at the Pikeur began at 61/172)
       if (from === 'today' && to !== 'today' && !this.sim.p.dead) this.restore('shift');
@@ -406,6 +416,8 @@ class Combat {
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
     ev.on('photo:combat-blocked', ({ text }) => this.hud.caption(text, 'info'));
     ev.on('save:loaded', () => {
+      this.bossAttempt = null;
+      this.wakeBalms = 0;
       this.statsFromProgression = null;
       this.sim.loadGroups(this.slice().groups, ctx.state.mutable.flags);
       this.applyStats();
@@ -416,6 +428,8 @@ class Combat {
     });
     ev.on('game:start', ({ resumed }) => {
       if (!resumed) {
+        this.bossAttempt = null;
+        this.wakeBalms = 0;
         this.sim.loadGroups(this.slice().groups, ctx.state.mutable.flags);
         this.sim.restore();
       }
@@ -438,6 +452,11 @@ class Combat {
     addSettingsRows(damageRows);
   }
 
+  dispose(): void {
+    delete this.ctx.combatBossActive;
+    this.visuals.dispose();
+  }
+
   /** Full heal: the home base (the spring, on hub:enter), anchors, waking up. */
   restore(by: string): void {
     const p = this.sim.p;
@@ -447,10 +466,17 @@ class Combat {
     if (amt > 0) this.emit('player:healed', { amount: amt, hp: p.hp, max: p.max, by });
   }
 
+  private balmCount(): number {
+    return this.ctx.state.state.systems.progression?.inventory?.['item.balsam'] ?? 0;
+  }
+
   private revive(): void {
     this.deadT = -1;
     this.caughtSent = false;
     this.restore('wake');
+    const missing = this.wakeBalms - this.balmCount();
+    this.wakeBalms = 0;
+    if (missing > 0) this.emit('item:grant', { item: 'item.balsam', count: missing, quiet: true, reason: 'combat:wake' });
     this.viewmodel.jolt();
   }
 
@@ -716,6 +742,10 @@ class Combat {
         break;
       }
       case 'aggro':
+        if (ev.e.boss) {
+          if (ev.on) this.bossAttempt = { group: ev.e.group, balms: this.balmCount() };
+          else if (this.bossAttempt?.group === ev.e.group) this.bossAttempt = null;
+        }
         this.emit('enemy:aggro', { id: ev.e.id, kind: ev.e.kind, on: ev.on });
         break;
       case 'telegraph': {
@@ -905,6 +935,8 @@ class Combat {
         this.audio.evade();
         break;
       case 'died':
+        this.wakeBalms = this.sim.bossFightActive() ? this.bossAttempt?.balms ?? 0 : 0;
+        this.bossAttempt = null;
         this.deadT = 0;
         this.emit('player:died', { by: ev.by });
         break;
@@ -1650,7 +1682,7 @@ export default defineSystem({
     sys?.frame(dt);
   },
   dispose() {
-    sys?.visuals.dispose();
+    sys?.dispose();
     sys?.viewmodel.dispose();
     sys?.targeting.dispose();
     sys = null;

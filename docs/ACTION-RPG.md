@@ -264,7 +264,11 @@ Lebenskraft 0 → `player:died` → `player:caught {by:'combat'}` → the story'
 dich niedergeworfen.") → wake at the beat's `wake` place / the chapter checkpoint (as for the pack).
 Quest progress, items and XP carry through a knockout. Only surviving encounter members can
 rematerialise after a knockout or era shift. Surviving regular enemies can return at full health.
-Bosses keep their recorded phase. Continue restores primary kills and boss phases from the save.
+Bosses rematerialise at the start of the recorded phase after a knockout or era return. Continue
+restores primary kills and boss phases from the save. During an active boss fight the lantern
+keeps its oil and Laub holds oil warnings. On a boss knockout the player wakes with at least the
+Balsam they held on engagement. The attempt inventory baseline lasts for that session. The marker
+points to the return anchor in the present, then to the encounter after the shift.
 Fixed escort and second-wave defeats carry through Continue using the existing save flags.
 Older saves keep the encounter progress they recorded.
 
@@ -732,11 +736,18 @@ No stance cards, no answer grids: see §8.6.
 **Always know what to do (2026-11-19, `src/systems/quests/wayfinding.ts`, `src/ui/waymark.ts`):**
 
 - **The lead** is the first tracked quest (main first) with a place: `objectiveTarget()` resolves
-  every type (escort → `to`, collect → the nearest pickup left, talk → the npc, examine / echo →
+  every type (escort → waiting follower or destination, collect → the nearest pickup left, talk → the npc, examine / echo →
   `where` or the clue's own place from the content pack, else `where` / `place`). A ready quest
   leads to its turn-in npc. When the main quest has no place, the story's objective leads, never
   a side quest. One lead drives the compass diamond (`kqq:obj`, with distance), the waymark and
   the gold beacon, and the tracker shows its distance.
+- **Interaction priority:** in-range objective clues, echo holds, gate actions and shift prompts
+  take precedence over nearby talk. A quest hand-in takes precedence over ambient talk and opens
+  the hand-in choices on E. Talk requires facing the speaker with a clear approach indoors.
+  Closing a conversation requires a fresh interaction press to open it again.
+- **Escorts** follow on nearby clear outdoor ground in their own era. They wait at their saved
+  position if the player goes inside, shifts or walks out of reach. The side marker leads to the
+  waiting escort, then to the destination when rejoined. Both must reach the destination.
 - **Objective text** says what and where ("Am Damm: Taste 2 (Lokales Relief) drücken, dann zur
   Markierung gehen"); objectives may carry `hint_de`.
 - **Stall hint:** no progress for `STALL_SECONDS` (60 s; then every 90 s) → a "Tipp" under the
@@ -1152,14 +1163,20 @@ return. The combat payout belongs to the original fight.
 
 | Id | Kind | Giver → turn-in | Objectives (place) | Enemies | Rewards | History taught |
 | --- | --- | --- | --- | --- | --- | --- |
-| `q.k3.nachmittag` "Der Nachmittag" | main | Laub → Hanne | Q at the Ehrenhof (1210/−1114); the straw echo (`clue.k3.stroh`); the man with the gilded armchair (`clue.k3.lehnstuhl`); Küchenhof (1212/−1180): **5 Raffschatten** snatch Hanne's basket — drive them off, bring the basket back | raffschatten ×5 | 350 XP; stance `flag.k3_pluenderer` | cx.23 Die Plünderung, cx.22 (straw from Metz) |
-| `q.k3.buch` "Das graue Buch" | main | Soll (empty Registratur, 1202.2/−1150.5) → auto | Waffensammlung (B04.1.eg-waffensammlung, empty); Naturalienkabinett crates (B04.2.og-naturalienkabinett, `clue.k3.kisten`, bonus `clue.k3.koenig`); the gallery (W6, `clue.k3.galerie`); bonus: **measure the gallery** (R, `clue.k3.messen`), the Tempelzimmer (`clue.k3.papier`); the loose board (`clue.k3.falltuer`) → the grey book (`clue.k3.chronik`) → pick up **the one page** (`item.k3.seite`, Chronikseiten) | raffschatten ×3 at the Durchfahrt (1201/−1163: the gallery floor is above the terrain, no fights up there) | 400 XP, Baumeister 1 + 2 | cx.20 Rettung der Sammlungen, cx.21 Das abbestellte Naturalienkabinett, cx.24 Bibliothek (STRITTIG), cx.25, cx.26 |
+| `q.k3.nachmittag` "Der Nachmittag" | main | Laub → Hanne | Q at the Ehrenhof (1210/−1114); the straw echo (`clue.k3.stroh`); examine the gilded armchair or ask Peter about it (`clue.k3.lehnstuhl`); Küchenhof (1212/−1180): **5 Raffschatten** snatch Hanne's basket — drive them off, bring the basket back | raffschatten ×5 | 350 XP; stance `flag.k3_pluenderer` | cx.23 Die Plünderung, cx.22 (straw from Metz) |
+| `q.k3.buch` "Das graue Buch" | main | Soll (empty Registratur, inside by the desk at 1198.8/−1152.6) → auto | Waffensammlung (B04.1.eg-waffensammlung, empty); Naturalienkabinett crates (B04.2.og-naturalienkabinett, `clue.k3.kisten`, bonus `clue.k3.koenig`); the gallery (W6, `clue.k3.galerie`); bonus: **measure the gallery** (R, `clue.k3.messen`), the Tempelzimmer (`clue.k3.papier`); the loose board (`clue.k3.falltuer`) → the grey book (`clue.k3.chronik`) → pick up **the one page** (`item.k3.seite`, Chronikseiten) | raffschatten ×3 at the Durchfahrt (1201/−1163: the gallery floor is above the terrain, no fights up there) | 400 XP, Baumeister 1 + 2 | cx.20 Rettung der Sammlungen, cx.21 Das abbestellte Naturalienkabinett, cx.24 Bibliothek (STRITTIG), cx.25, cx.26 |
 | `q.k3.strohmann` "Der Strohmann" | main | Laub → auto | dusk: the straw carts in the Ehrenhof (1214/−1110) rise as **Der Strohmann** — defeat it; then the commissioner's torch (`clue.k3.fackel`, 1225/−1118): the fire starts | **strohmann** (boss; its own Glutlinge) | 350 XP | cx.22 Der Brand |
 | `q.k3.festsaal` "Der Festsaal" | main | Laub (voice, at the torch) → Hanne (at the Gärtnerei gate 1270/−1293) | up the Prunktreppe under the smoke meter, bonus: **Glutlinge** on the stairs (1258/−1138; not in the Festsaal: memorial); W5 — **choose the object** (`k3.objekt`: Türgriff / Dukat / Uhr / nichts → charm, given by the choice); out by (a) / (b) / (c) (the Tempelzimmer passage); sneak through the garden (the pack by ear) to the gate | glutling ×4 (bonus) | 500 XP, the chosen charm | cx.27 Ein Türgriff, ein Dukat, eine Uhr; cx.28 Was schnell gebaut wurde (paper marble) |
 | `q.k3.hunde` "Die Hunde los" | main | Laub (voice, at the gate) → Jost (Zwinger, 1250/−1568) | north past Marstall and Remisen (the pack by ear), **3 Streuner** on the road (1263/−1520), the Zwinger (1258/−1566); Jost and the cages (`clue.k3.jost`) | streuner ×3, the pack (threat) | 300 XP, **Messstab IV (Bannkerben)**, Röntgenblick | cx.06 (the kennel, its end) |
 | `q.k3.jaguar` "Der Jaguar" | side | Hanne (at the gate, after `q.k3.festsaal`; the gardener has no roster figure yet) → auto (Laub) | the jaguar (1276/−1418) circles outside your light: keep the lantern lit, **three Bannlicht flares** drive it home — never hurt it | — (menagerie) | 200 XP | cx.12 (the menagerie's end) |
 | `q.k3.kabinett` "Abbestellt" | side | Soll (after `q.k3.buch`) → Soll (Registratur, later at the gate) | 4 Raffschatten in the Küchenhof (1222/−1172) drop the 4 specimen labels (`item.k3.etikett`) | raffschatten ×4 | 200 XP | cx.21 (the cabinet sold to Holland, then cancelled — `clue.k3.holandre`) |
-| `q.k3.lehnstuhl` "Der vergoldete Lehnstuhl" | side | Peter, Hanne's boy, with one of the chairs (Ehrenhof 1202/−1104; `mann` has no roster figure yet) → Peter | three Raffschatten (1195/−1097) want the chair: drive them off, then **escort** Peter to the court gate (1192/−1113) | raffschatten ×3 | 150 XP | cx.23 (what the villages took — and why), comic-dark |
+| `q.k3.lehnstuhl` "Der vergoldete Lehnstuhl" | side | Peter, Hanne's boy, with one of the chairs (Ehrenhof 1202/−1104; `mann` has no roster figure yet) → Peter | three Raffschatten (1195/−1097) want the chair: drive them off, then **escort** Peter to the court gate (1196/−1112.7) | raffschatten ×3 | 150 XP | cx.23 (what the villages took — and why), comic-dark |
+
+The July entry and Strohmann beats allow 720 seconds of outdoor oil on a full tank. There is no
+required oil pickup or reward before the Strohmann. The boss quest awards one bottle after the
+torch and the following beat starts a full 900-second stage for the fire, garden and kennel route.
+Soll leaves the Registratur doorway clear while he briefs the player. Peter waits outdoors until
+the existing chair quest deadline at the end of the Strohmann beat.
 
 ### 11.4 Kapitel 4 "Der Steinbruch" (1796 → 1840 echo → today) — tier 4, levels 10–12
 
