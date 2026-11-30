@@ -2724,7 +2724,7 @@ Rules that came out of it:
     touch mode.
   - `e2e/touch.spec.ts`: iPhone 13, Pixel 7 and iPad Pro 11 in landscape, CDP touch events. Walk,
     look, use two fingers, hit, open Pause, and start the tour by taps. Survey actions include relief,
-    measuring and flight with reduced motion enabled. The layout matrix checks four compact
+    measuring and flight with reduced motion enabled. `e2e/touch-layout.spec.ts` checks four compact
     landscape sizes, portrait title and settings, and asymmetric safe areas. Screens: `touch-*.png`.
 - **Phase 2 (open):**
   - analog movement

@@ -13,7 +13,7 @@ updated: 2026-11-30
 - [x] Compact HUD and campaign pages are usable at the supported landscape sizes and safe-area insets.
 - [x] Campaign controls work with one or two fingers, including holds and dismissals.
 - [x] Hidden tabs, rotation, interrupted WebGL rendering and slow first paint have usable recovery paths.
-- [ ] Run the four gates and hosted touch checks on one branch and one PR.
+- [ ] Run the four gates and hosted touch and touch-layout checks on one branch and one PR.
 
 ## Plan
 
@@ -28,7 +28,7 @@ _Status: approved 2026-11-30_
 - [x] Pause on phone interruptions and report loading or renderer recovery.
 - [x] Expand the HUD and page layout matrix and repair compact styles.
 
-**Test plan:** Input and lifecycle unit tests, four local gates, and the hosted touch spec.
+**Test plan:** Input and lifecycle unit tests, four local gates, and the hosted touch and touch-layout specs.
 
 ## Progress
 
@@ -36,3 +36,4 @@ _Status: approved 2026-11-30_
 - Input and lifecycle unit tests cover gesture cancellation, browser resize and interrupted frame clocks. The touch spec covers real multi-touch and production-CSS layout fixtures.
 - Follow-up: play the full campaign on a physical iPhone and Android phone. Measure frame pacing at the first-run graphics tier and exercise WebGL restoration, background/foreground audio, and browser bars.
 - Audit: player combat has no separate block action. The block mechanic belongs to enemies. Bullet-Time is a deterministic debug stepping mode. The Festsaal campaign choice is an in-world Aktion prompt.
+- Hosted run 46422243421 passed 12 cases. Corrected three failures in the listening prompt, radio advance slot, and tracker/vitals spacing after inspecting hosted screenshots.

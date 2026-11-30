@@ -426,7 +426,11 @@ function updatePrompt(ctx: GameContext): void {
   let key = '';
   let text = '';
   const objective = !!target && ctx.questClueActive?.(target.clue.id) === true;
-  if (clueInputAvailable(ctx) && !holding && target && echoFree(target.clue) && clueHasInput(ctx, target.clue) &&
+  if (ctx.input.touchMode && holding && clueInputAvailable(ctx)) {
+    // Aktion owns the hold meter and stays visible until the attempt finishes.
+    key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
+    text = ctx.t('chronik.prompt.listen');
+  } else if (clueInputAvailable(ctx) && !holding && target && echoFree(target.clue) && clueHasInput(ctx, target.clue) &&
       (target.status !== 'available' || target.clue.kind !== 'echo' || !target.clue.auto)) {
     key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
     if (target.status === 'needs-scan') {

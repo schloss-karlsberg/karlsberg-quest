@@ -643,7 +643,7 @@ html[data-kq-reduced-motion] .kq-t-btn {
   transition: none;
 }
 html[data-kq-reduced-motion] .kq-t-btn.down .kq-t-ring {
-  animation-timing-function: steps(1, end);
+  animation-timing-function: steps(5, end);
   background: conic-gradient(rgba(217, 130, 43, 0.9) var(--kq-fill, 0%), rgba(217, 130, 43, 0.3) 0);
 }
 
@@ -698,14 +698,16 @@ html[data-kq-touch] .kqp-q-key {
   }
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-body {
     min-width: 0;
-    /* Let speech scroll first, keeping the goal and advance button in view where space permits. */
-    display: flex;
-    flex-direction: column;
+    /* Share the lower rows with the advance target, which has a dedicated column. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(1.25em, 1fr) auto auto;
+    gap: 2px 6px;
     max-height: var(--kq-phone-dialogue-cap);
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    padding: 6px 12px 5px 14px;
+    padding: 4px 8px 4px 12px;
     background-size: auto, auto 22px, auto;
     /* Keep the shadow inside the gap above the vitals and leave space for the dialogue footer. */
     box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.3), 0 1px 3px rgba(0, 0, 0, 0.45);
@@ -718,28 +720,41 @@ html[data-kq-touch] .kqp-q-key {
     font-size: 14px;
   }
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-text {
+    grid-area: 2 / 1;
     font-size: clamp(14px, calc(var(--sub-size) * 0.7), 22px);
-    line-height: 1.32;
-    min-height: 1.32em;
+    line-height: 1.25;
+    min-height: 1.25em;
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
   }
-  html[data-kq-touch] body .kqs-dlg :is(.kqs-dlg-head, .kqs-dlg-foot) {
-    flex: none;
+  html[data-kq-touch] body .kqs-dlg :is(.kqs-dlg-head, .kqs-src) {
+    grid-column: 1;
+    margin: 0;
   }
-  html[data-kq-touch] body .kqs-dlg .kqs-dlg-foot {
-    align-items: center;
+  html[data-kq-touch] body .kqs-dlg .kqs-dlg-head {
+    grid-column: 1 / -1;
     gap: 6px;
-    margin: 1px 0 0;
+    flex-wrap: wrap;
+  }
+  html[data-kq-touch] body:not(.kq-in-combat) .kqs-dlg .kqs-dlg-foot {
+    display: contents;
     font-size: 12px;
+  }
+  html[data-kq-touch] body .kqs-dlg .kqs-skip {
+    grid-area: 2 / 2 / 5;
+    margin: 0;
+    padding: 0 4px;
+  }
+  html[data-kq-touch] body .kqs-dlg .kqs-src:empty {
+    display: none;
   }
   /* TASK-085: the card covers the tracker, so the current goal rides along in the
      footer, left of „Tippen: weiter“ (the story fills it from the objective or the tracker) */
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal:not(:empty) {
     /* Keep the full retreat instruction beside „Tippen: weiter“, even when it wraps. */
     display: block;
-    flex: 1 1 auto;
+    grid-area: 3 / 1;
     min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -748,12 +763,6 @@ html[data-kq-touch] .kqp-q-key {
     font-size: 12px;
     line-height: 1.25;
     color: var(--ink);
-  }
-  html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal:not(:empty) ~ .kqs-src:empty {
-    display: none;
-  }
-  html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal:not(:empty) ~ .kqs-skip {
-    flex: none;
   }
   /* The dialogue card is in the top band here, so a caption stays at its place above the prompt
      instead of moving up to the middle of the screen, where the notice dock's tip toasts reach
@@ -1415,13 +1424,20 @@ html[data-kq-touch] .kqs-end-choices {
 @media (max-height: 500px) {
   /* Keep the compass between the tracker and the touch buttons even with no radio line. */
   html[data-kq-touch] .kq-hud {
-    --kq-compact-side: clamp(154px, 24vw, 202px);
+    --kq-compact-side: clamp(186px, 28vw, 236px);
     --kq-compact-l: calc(var(--kq-compact-side) / var(--kq-t-hud-zoom));
     --kq-compact-r: calc(168px / var(--kq-t-hud-zoom));
   }
   html[data-kq-touch] .kq-hud .kq-tl {
-    max-width: calc(var(--kq-compact-l) - 28px);
+    max-width: calc(var(--kq-compact-l) - 20px);
     overflow-wrap: anywhere;
+  }
+  html[data-kq-touch] .kq-hud .kqq-tq {
+    padding-inline: 6px;
+  }
+  html[data-kq-touch] .kq-hud .kqq-to {
+    gap: 4px;
+    line-height: 1.18;
   }
   html[data-kq-touch] .kq-hud .kq-compass {
     left: var(--kq-compact-l);

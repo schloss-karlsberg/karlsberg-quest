@@ -55,7 +55,7 @@ const hudAndMenus = [
   'accessibility', 'pacing', 'pol-flow', 'readability', 'touch', 'minimap', 'perf', 'skills', 'chronik', 'notes',
   'progression', 'story', 'photo', 'party', 'quests', 'npc', 'tour-slice', 'chapter-prolog', 'kastanien', 'bauwagen', 'framerate',
 ];
-const touchUi = ['touch', 'minimap', 'photo', 'party', 'tour-slice', 'chapter-prolog', 'kastanien', 'bauwagen', 'pol-flow', 'readability'];
+const touchUi = ['touch', 'touch-layout', 'minimap', 'photo', 'party', 'tour-slice', 'chapter-prolog', 'kastanien', 'bauwagen', 'pol-flow', 'readability'];
 const fights = [
   'combat', 'combat-variety', 'fun-combat', 'readability', 'camera', 'pilot', 'progression', 'enge-save', 'jaguar-quest',
   'pikeur-credit', 'world', 'pacing', 'touch', 'chapter-k1', 'chapter-k4',

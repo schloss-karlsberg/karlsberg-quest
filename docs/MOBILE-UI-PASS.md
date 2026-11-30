@@ -643,7 +643,7 @@ have their own space. The touch layout spec checks both gaps with the three elem
 
 ## Campaign regression matrix (TASK-220)
 
-The hosted touch spec checks 640 × 360, 667 × 375, 844 × 390 and 932 × 430 with a left notch,
+The hosted `touch-layout` spec checks 640 × 360, 667 × 375, 844 × 390 and 932 × 430 with a left notch,
 a right notch and no inset. Its DOM fixture reads the longest objective and radio copy and the
 largest topic set from shipped content. The game tests exercise the actual touch and Pause pages,
 a drifting hold, portrait-to-landscape recovery, two-finger input, and a stalled entry request.
