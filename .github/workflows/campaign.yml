@@ -7,7 +7,7 @@ on:
   workflow_call:
     inputs:
       fixtures:
-        description: Publish the campaign saves used to refresh handoff fixtures.
+        description: Publish diagnostic saves from the campaign.
         type: boolean
         default: false
 
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: campaign-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  group: campaign-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -40,7 +40,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-
       - run: pnpm exec playwright install --no-shell chromium
       - run: pnpm exec playwright test e2e/campaign.spec.ts --workers=1
       - uses: actions/upload-artifact@v4
@@ -56,3 +57,28 @@ jobs:
           name: campaign-failure-${{ github.run_attempt }}
           path: test-results/
           retention-days: 7
+
+  report-main-failure:
+    name: Report a failing main campaign
+    needs: campaign
+    if: always() && github.event_name == 'push' && needs.campaign.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Announce the regression
+        run: |
+          title="The uninterrupted campaign is red on main"
+          echo "::error title=$title::The title-to-credits run failed on $GITHUB_SHA. $RUN_URL"
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number,title \
+            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          body="The uninterrupted title-to-credits campaign failed on main at $GITHUB_SHA. [Run and diagnostics]($RUN_URL)."
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi

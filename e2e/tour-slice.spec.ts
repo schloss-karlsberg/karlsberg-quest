@@ -736,6 +736,11 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   for (let i = 0; i < 80 && !(await page.evaluate(() => window.kq!.walk!.find().prompt)); i++) await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
   expect(await page.evaluate(() => window.kq!.walk!.find().prompt)).toBe(true);
   await shot(page, '09c-zur-gruppe');
+  expect(await page.evaluate(() => {
+    const k = window.kq!;
+    k.step(15);
+    return k.walk!.find().prompt;
+  }), 'the return prompt stays available until Q').toBe(true);
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.input.simulate('KeyQ', true);

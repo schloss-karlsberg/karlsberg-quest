@@ -25,8 +25,8 @@ let SHOTS = true;
 
 
 
-export async function boot(page: Page): Promise<void> {
-  await page.goto('./?notitle&nosave&fresh&manual');
+export async function boot(page: Page, url = './?notitle&nosave&fresh&manual'): Promise<void> {
+  await page.goto(url);
   await waitForHooks(page, ['story', 'chronik', 'hunt', 'npc']);
   await recordEvents(page);
 }

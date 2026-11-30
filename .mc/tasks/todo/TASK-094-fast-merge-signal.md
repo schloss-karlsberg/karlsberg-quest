@@ -30,6 +30,29 @@ updated: 2026-11-28
 - Use full runs to validate path selection. Investigate the release workflow’s action-required
   status separately.
 
+## Wave 3 timing follow-up
+
+- Run 46461262988 took 24m 39s excluding queues and used 244 runner-minutes. Its 251
+  first-attempt passes added up to 235.2 Playwright minutes, including 1.1 for quick. The
+  longest shard took 24m 06s in the job. Playwright took 23m 46s for 21 passes and five
+  skips, with no capture chain on that shard. The longest individual cases across the run
+  were the frame cap and power-saving check (5.7m), the quality-presets check (5.1m)
+  and K4 (4.9m).
+- With 13 regular branch slots, the measured regular work requires at least 18 minutes
+  before setup. With nine regular merge-queue slots it requires at least 26 minutes.
+  At nine slots, reserve roughly 1.5 minutes for setup and reporting. The 15-minute target
+  then allows about 121.5 regular Playwright minutes, a 48% reduction. The eight-minute
+  shard target allows 72 regular minutes, a 69% reduction. The new same-run campaign chain
+  must also be measured and fit the critical-path budget on its own.
+- Start with the expensive groups: touch (21.7m), perf (10.1m), camera (9.1m), photo
+  (7.2m) and animals (7.0m). Measure startup versus fixed updates versus SwiftShader
+  draws inside those cases. Reuse a boot for repeated setups where test isolation still
+  holds, then use prepare-only steps for logic and request exact real frames for pixel and
+  frame-pacing assertions. Keep the browser coverage and failure artifacts in the merge suite.
+- Recalibrate from the resulting hosted case report and measure one full run with the ten-job
+  queue cap. Record test minutes, wall time and queue time separately. Sample narrowly targeted
+  PRs separately from changes that require a full game or campaign check.
+
 ## Goal
 
 A typical pull request gets its merge signal in minutes. Today every pull request, including one
@@ -41,7 +64,7 @@ runners are shared by all open pull requests, and pull requests wait for hours. 
 
 - [x] Measure the current flow before changing it (below).
 - [x] A `Gates` check runs the four gates on every pull request.
-- [x] Docs, task files and unit tests skip e2e, and the check "End-to-end tests" still reports.
+- [x] Docs, task files and unit tests run the quick check and get an "End-to-end tests" result.
 - [x] Runtime changes run the specs their paths can affect plus smoke; shared code and unmapped
       paths run the full suite. The matrix is sized to the selected work.
 - [x] The full suite runs on every push to `main`, in the merge queue (`merge_group`) and on demand
@@ -313,8 +336,8 @@ older one (`gh run cancel <run-id>`). CONTRIBUTING carries the same note.
   The “Quick browser checks” job reports independently and runs real title, dialogue, era shift,
   combat, Continue and touch flows.
 - The uninterrupted campaign is a separate post-merge workflow. Run it on demand with
-  `gh workflow run e2e.yml -f campaign=true --ref <branch>`. Refresh handoff fixtures with its
-  artifact and `scripts/dev/update-campaign-handoffs.ts` when durable campaign state changes.
+  `gh workflow run e2e.yml -f campaign=true --ref <branch>`. The run can upload diagnostic saves.
+  The merge suite itself loads fresh handoffs produced during the same browser test.
 - Use the [coverage inventory and hosted measurements](../../../docs/e2e-ci-coverage.md) to
   compare case counts and queue-excluded timings.
 - A macOS agent sandbox allowed loopback but both Chromium builds failed Mach service

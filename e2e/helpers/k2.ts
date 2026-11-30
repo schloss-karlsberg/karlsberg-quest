@@ -263,8 +263,8 @@ export async function walk(page: Page, pts: [number, number][], o: { sprint?: bo
   );
 }
 
-export async function boot(page: Page): Promise<void> {
-  await page.goto(URL);
+export async function boot(page: Page, url = URL): Promise<void> {
+  await page.goto(url);
   await waitForHooks(page, ['story', 'chronik', 'hunt', 'fx', 'npc', 'lantern', 'skills', 'quests', 'combat']);
   await recordEvents(page);
   await installQuestPlay(page);

@@ -1,7 +1,7 @@
 # Hosted Playwright runs (CONTRIBUTING.md "What runs on a pull request").
 #
 # Pull request: quick checks and the specs its changed paths can affect, plus smoke (scripts/ci/e2e-areas.ts). Shared
-#   code runs the full suite; docs, task files and unit tests run nothing. The `full-e2e` label
+#   code runs the full suite; docs, task files and unit tests run the quick tier. The `full-e2e` label
 #   forces the full suite.
 # Merge queue (`merge_group`): the full suite on the merge result, once for every queued pull
 #   request together with the ones ahead of it. `main` only moves to a commit that passed it.
@@ -42,22 +42,23 @@ permissions:
   actions: read # find an earlier full run of a pushed commit
   pull-requests: read # read the full-e2e label
 
-# Runs on main share one group and are never cancelled: GitHub keeps one running and one waiting,
-# so the waiting run covers every merge that arrived in between. Every other run has a group of
-# its own at this level.
+# Every main and merge-group run has its own group, including while waiting for a runner.
 #
 # A new push to a pull request replaces the old run job by job instead (the `concurrency` of the
 # jobs "plan" and "e2e"). The job "End-to-end tests" is in no group: it has to run after a
 # cancellation to report a failure, and a run that still has a job to run would keep a
 # workflow-level group, so the run of the new commit would wait for a runner twice.
 concurrency:
-  group: e2e-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  group: e2e-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   campaign:
     if: github.event_name == 'workflow_dispatch' && inputs.campaign
     uses: ./.github/workflows/campaign.yml
+    permissions:
+      contents: read
+      issues: write
     with:
       fixtures: true
 
@@ -122,9 +123,6 @@ jobs:
           KQ_E2E_SPECS: ${{ inputs.specs }}
           # A fork can change the rules it is tested with, so it always gets the full suite.
           KQ_E2E_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
-          # Unset: shared code runs the full suite on the pull request. `quick`: a cross-section,
-          # for when the full suite passes before every merge anyway (CONTRIBUTING.md).
-          KQ_E2E_SHARED_CODE: ${{ vars.E2E_SHARED_CODE }}
         run: |
           if [[ -n "$KQ_E2E_GUARD" ]]; then
             { echo "mode=full"; echo "specs="; echo "reason=$KQ_E2E_GUARD"; } >> "$GITHUB_OUTPUT"
@@ -157,6 +155,10 @@ jobs:
           node scripts/dev/plan-e2e-shards.ts < "$PLAYWRIGHT_JSON_OUTPUT_FILE" > "$RUNNER_TEMP/matrix.txt"
           sed -n 's/^matrix=//p' "$RUNNER_TEMP/matrix.txt" > "$RUNNER_TEMP/matrix.json"
           jq -r '.include[].tests' "$RUNNER_TEMP/matrix.json" > "$RUNNER_TEMP/planned.txt"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && ! jq -e '.include | any(.quick)' "$RUNNER_TEMP/matrix.json" > /dev/null; then
+            echo "::error::The quick browser check must run on every pull request."
+            exit 1
+          fi
           planned=$(wc -l < "$RUNNER_TEMP/planned.txt")
           # Verify the filters against Playwright itself before scheduling the runners.
           PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/filtered.json" \
@@ -242,7 +244,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-
       - run: pnpm exec playwright install --no-shell chromium
       - name: Install the voice spec's encoder
         if: contains(matrix.specs, 'voice.spec.ts')

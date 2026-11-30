@@ -1,5 +1,4 @@
-import { clockParams, expectCompletedBeats, keepEndingChecks } from './helpers/campaign';
-import { expectHandoffFixture, startFromHandoff } from './helpers/campaign-handoff';
+import { clockParams } from './helpers/campaign';
 import { expect, test } from '@playwright/test';
 import { ciScale, reviewShots } from './helpers/ci';
 import { SAVE_KEY } from '../src/core/save';
@@ -45,12 +44,16 @@ test('Continue recovers a kennel save with a remembered echo and no well credit'
 
 test('chapter 4: Der Steinbruch, from the station to the kennel, and the endings', async ({ page }) => {
   const errors = trackErrors(page);
-  // The kennel finale gathers the pack and presents the stance cue on animation frames.
-  await startFromHandoff(page, 'k4', clockParams);
-  await playK4(page, { shots: reviewShots, stopAtChoice: true });
-  await expectCompletedBeats(page, 'k4');
-  await keepEndingChecks(page, 'ending:choice', ['tour', 'k1', 'k2', 'k3', 'k4']);
-  await expectHandoffFixture(page, 'enden');
+  await boot(page, `./?notitle&nosave&fresh&${clockParams}`);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    // a player arriving at chapter 4 has the survey skills of the earlier chapters
+    k.skills!.all(true);
+    k.story!.start('Alex');
+    k.story!.goto('k4');
+  });
+  await run(page, 1);
+  await playK4(page, { shots: reviewShots });
   expect(errors).toEqual([]);
 });
 

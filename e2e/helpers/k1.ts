@@ -262,8 +262,8 @@ export async function ensureHelpers(page: Page): Promise<void> {
   if (!(await page.evaluate(() => !!(window as unknown as Partial<W>).__k1))) await page.evaluate(HELPERS);
 }
 
-export async function boot(page: Page, b?: string): Promise<void> {
-  await page.goto(URL);
+export async function boot(page: Page, b?: string, url = URL): Promise<void> {
+  await page.goto(url);
   await waitForHooks(page, ['story', 'chronik', 'npc', 'hunt', 'menagerie', 'quests', 'combat', 'quelle', 'skills', 'fx', 'court']);
   await ensureHelpers(page);
   await installQuestPlay(page);

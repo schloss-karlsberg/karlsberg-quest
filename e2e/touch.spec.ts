@@ -122,10 +122,14 @@ for (const [name, device] of Object.entries(DEVICES)) {
       expect(await page.evaluate(() => window.kq!.ctx.input.isDown('forward'))).toBe(true);
       await expect(page.locator('.kq-t-stick')).toBeVisible();
       if (reviewShots) await page.screenshot({ path: `${SCREENS}/touch-${name}-stick.png` });
-      await expect.poll(() => page.evaluate(({ x, z }) => {
-        const p = window.kq!.ctx.player.position;
-        return Math.hypot(p.x - x, p.z - z);
-      }, p0)).toBeGreaterThan(0.5);
+      // Require movement on successive updates with the finger still held.
+      const movingFrom = (from: typeof p0) => page.evaluate(({ x, z }) => {
+        const { player, input } = window.kq!.ctx;
+        return input.isDown('forward') ? Math.hypot(player.position.x - x, player.position.z - z) : 0;
+      }, from);
+      await expect.poll(() => movingFrom(p0)).toBeGreaterThan(0.5);
+      const mid = await page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));
+      await expect.poll(() => movingFrom(mid)).toBeGreaterThan(0.25);
       await stick.end();
       expect(await page.evaluate(() => window.kq!.ctx.input.isDown('forward'))).toBe(false);
       const p1 = await page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));

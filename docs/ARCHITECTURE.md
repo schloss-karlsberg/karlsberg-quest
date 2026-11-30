@@ -959,14 +959,11 @@ Round-3 (campaign) integration rules:
   `chasing`) or the alert is ≥ 0.8 (one check, one throttled toast).
 - **Saves**: `deserializeState` lets a `null` default take the saved value (`meta.savedAt`), so
   "Fortsetzen" reports `game:start {resumed:true}` and the story re-enters the saved beat.
-- **Tests**: the merge suite plays the Tour and each chapter in separate cases and compares the
-  resulting chapter, era, clues, quests and progression with an actual saved handoff in
-  `e2e/fixtures/campaign/`. Each next leg loads that save through Continue. The K1 walkthrough
-  also reloads mid-chapter. The final leg starts from the actual ending choice save, and the
-  other ending cases test all three routes individually. The uninterrupted campaign uses the
-  same chapter helpers and writes its starting saves to `test-results/campaign-saves/`.
-  Regenerate fixtures using `scripts/dev/update-campaign-handoffs.ts` and the hosted campaign
-  capture. See [the test inventory and timings](e2e-ci-coverage.md).
+- **Tests**: the merge suite continues the autosave produced by the preceding chapter on
+  the same commit. It compares saved and restored progress before resume actions run, reloads
+  mid-K1, and plays to credits from the earned ending choice. Independent specs cover each
+  chapter and all three endings. The separate uninterrupted campaign writes its starting
+  saves to `test-results/campaign-saves/`. See [the test inventory and timings](e2e-ci-coverage.md).
 
 Round-4 (polish: set dressing) integration rules:
 - **Extra solids**: set dressing registers circles / oriented boxes per owner with

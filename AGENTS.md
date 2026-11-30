@@ -31,16 +31,22 @@ pnpm assets:pack <in.glb> public/assets/models/<track>/<name>.glb        # pack 
 ```
 
 On a shared machine, wrap e2e and GPU runs in `scripts/dev/heavy.sh` if present.
-CI runs "Gates" on every pull request. "End-to-end tests" selects browser tests from the changed
-paths and runs "Quick browser checks" alongside the selected tests. Shared code runs the full
-merge suite, which includes every campaign leg. Both required checks must be green on the latest
-commit (`gh pr checks <n>`). Use `node scripts/ci/select-e2e.ts` for a selection preview.
+Every PR runs "Gates" and "Quick browser checks". The quick check takes about 2 minutes on
+hosted runners, excluding queues. "End-to-end tests" also runs covering specs for feature
+changes. Shared code, unknown paths and the merge queue run the full suite. The previous
+full run took about 25 minutes before queues. Preview a selection with
+`node scripts/ci/select-e2e.ts` and check the latest head with `gh pr checks <n>`.
 
-Use hosted CI when Chromium launch is blocked in an agent sandbox. On macOS the sandbox can
-allow the preview server's loopback port while denying Chromium's Mach service registration
-(`bootstrap_check_in` error 1100). The browser exits before navigating. Run a small selection with
-`gh workflow run e2e.yml -f specs="quick chapter-k2" --ref <branch>`. Omit `specs` for the full
-merge suite or use `-f campaign=true` for the separate uninterrupted run and handoff captures.
+If the sandbox blocks Chromium, get a hosted result on your pushed branch:
+
+```sh
+gh workflow run e2e.yml -f specs=quick --ref <branch>
+gh workflow run e2e.yml -f specs="quick chapter-k2" --ref <branch>
+```
+
+A small targeted run usually needs several minutes. Use the full suite (omit `specs`) when
+shared code or cross-system coverage needs verification. Use `-f campaign=true` for the
+separate title-to-credits run, which takes about 44 minutes before queues.
 
 ## Rules
 

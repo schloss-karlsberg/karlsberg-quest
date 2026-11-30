@@ -148,7 +148,7 @@ decides:
 
 | The pull request changes | Browser coverage |
 | --- | --- |
-| Only docs, `.mc/` task files, unit tests or developer tooling | The result job reports without starting a browser |
+| Only docs, `.mc/` task files, unit tests or developer tooling | Quick browser checks |
 | A feature system, content, a spec or an e2e helper | Quick browser checks, smoke and covering tests |
 | Shared code, a workflow, CI scripts or a path without a rule | Full merge suite, with quick checks reporting first |
 | Anything, from a fork | Full merge suite and quick checks |
@@ -158,9 +158,10 @@ decides:
   summary of the job "Select specs and build" lists every changed path with its rule.
 - Force the full suite on a pull request: add the label `full-e2e`, then push or re-run the run
   (`gh run rerun <run-id>`). Or start it by hand on the branch: `gh workflow run e2e.yml --ref <branch>`.
-- The merge suite covers the campaign in parallel through the Tour, K1–K4 and the endings.
-  `.github/workflows/campaign.yml` runs one uninterrupted campaign after merges to `main`.
-  Dispatch it on any branch using `gh workflow run e2e.yml -f campaign=true --ref <branch>`.
+- The merge suite plays through the Tour, K1–K4 and the earned ending, using Continue at
+  each boundary with the autosave from the preceding leg. The chapter and ending specs can
+  also run independently. The uninterrupted campaign runs after pushes to `main` and opens
+  or updates an issue on failure. Dispatch it with `gh workflow run e2e.yml -f campaign=true --ref <branch>`.
 - A changed spec selects itself. A changed file in `e2e/helpers/` selects every spec that imports it.
   A file that a spec imports or reads with `new URL('../…', import.meta.url)` (a game module, a
   save fixture in `tests/fixtures/`) selects that spec too. Load files in specs only in these two
@@ -189,15 +190,8 @@ The full suite runs before every merge:
   one run.
 - **On a push to `main`**, on up to 10 runners, when the commit did not come through the queue (the
   release pull request, merged by an admin). A commit that already passed in the queue or in a
-  manual full run is not tested again. Runs on `main` are never cancelled. One runs and one
-  waits, and the waiting run covers every merge that arrived in the meantime.
+  manual full run is not tested again. Each push and merge group has its own concurrency group.
 - **By hand**: `gh workflow run e2e.yml --ref <branch>` without `specs`.
-
-Because the queue runs the full suite before every merge, the repository variable
-`E2E_SHARED_CODE=quick` lets a pull request that changes shared code run a cross-section of the
-game on the pull request (`QUICK_SPECS` in `scripts/ci/e2e-areas.ts`) and leaves the full suite to
-the queue. Without the variable, shared code runs the full suite twice: on the pull request and
-in the queue.
 
 #### When main is red
 
@@ -236,7 +230,7 @@ A newer run cancels the previous run for the same PR. Failed shards upload their
 the JSON report and screenshots as an `e2e-results-*` artifact.
 
 A regular hosted test gets one retry on pull requests and manual selections. The early check,
-the uninterrupted campaign and tests on `main` run once. A test that passes on its retry is reported as flaky (see "When main is red"). Local
+the campaign cases and tests on `main` run once. A test that passes on its retry is reported as flaky (see "When main is red"). Local
 runs never retry. The default test and
 assertion timeouts and explicit test and screenshot timeouts are tripled through `ciScale` in
 `e2e/helpers/ci.ts`. The quick tier has a four-minute Playwright deadline. The remaining merge-suite shards
@@ -252,13 +246,18 @@ clear. Software frames also take up to a second, so wall-clock waits stretch:
 - Give CDP touch events their own `timestamp` (`Finger` in `e2e/touch.spec.ts`). Otherwise a slow
   acknowledgement stretches a tap past the 450 ms tap window.
 
-Use the Actions tab or the command below to run selected spec names on a branch. Leave `specs`
-blank to run the full suite. A run of selected specs reports as "End-to-end tests (manual
-selection)", so it never stands in for the pull request's own check.
+Run the quick check or a targeted selection on a pushed branch when local Chromium is
+unavailable. Quick took about 2 minutes and a small targeted selection takes several minutes,
+excluding runner queues. Check the selection estimate with `node scripts/ci/select-e2e.ts`.
 
 ```sh
-gh workflow run e2e.yml -f specs="chapter-k2 smoke" --ref <branch>
+gh workflow run e2e.yml -f specs=quick --ref <branch>
+gh workflow run e2e.yml -f specs="quick chapter-k2" --ref <branch>
 ```
+
+Omit `specs` for the full suite when shared code or multiple systems change. The previous
+full run took about 25 minutes excluding queues. A targeted dispatch reports as
+"End-to-end tests (manual selection)".
 
 Wall-clock framerate checks and the walk performance sample run locally on a quiet machine.
 The real-GPU suite and mobile UI tour have their own local configs. CI still runs the walk
@@ -270,12 +269,9 @@ can request frames explicitly. Recorded voice
 and frame-pacing tests use their own settings. Optional review images are enabled locally
 and can be enabled with `KQ_E2E_SCREENSHOTS=1` when running with `CI=1`. Use ordinary `?manual` for recorded audio.
 
-The end of each campaign leg checks the durable progress consumed by the next leg's Continue.
-To refresh handoffs after an intentional campaign change, dispatch the uninterrupted run with
-`-f campaign=true`, download its `campaign-handoffs` artifact and run
-`node scripts/dev/update-campaign-handoffs.ts <artifact-directory>`. Review the fixture diff
-with the gameplay change, then run the affected legs. The importer requires saves made in order
-from a new game through the ending choice.
+The chapter transitions in `campaign-handoffs.spec.ts` open Continue on a fresh page and
+check the saved story, position, inventory, discoveries, quests, XP, equipment and choices.
+The on-demand uninterrupted run also uploads diagnostic saves at the chapter boundaries.
 
 ```sh
 pnpm e2e --workers=1

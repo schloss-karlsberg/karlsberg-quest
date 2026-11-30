@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { expectFinished, keepEndingChecks, logicParams, shot as campaignShot } from './helpers/campaign';
-import { startFromHandoff } from './helpers/campaign-handoff';
-import { finishKeepEnding } from './helpers/k4';
-import { ciScale, reviewShots } from './helpers/ci';
+import { logicParams, shot as campaignShot } from './helpers/campaign';
+import { ciScale } from './helpers/ci';
 import { throughParty, trackErrors } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
 
@@ -81,15 +79,3 @@ for (const e of ENDINGS) {
     expect(errors).toEqual([]);
   });
 }
-
-test('campaign: the earned Keep choice reaches the epilogue and credits', async ({ page }) => {
-  test.setTimeout(ciScale(180_000));
-  const errors = trackErrors(page);
-  await startFromHandoff(page, 'enden');
-  await page.evaluate(() => window.kq!.step(180));
-  await expect(page.getByTestId('ending')).toBeVisible();
-  await keepEndingChecks(page, 'ending:choice', ['tour', 'k1', 'k2', 'k3', 'k4']);
-  await finishKeepEnding(page, { shots: reviewShots, at: (label) => keepEndingChecks(page, label, []) });
-  await expectFinished(page);
-  expect(errors).toEqual([]);
-});

@@ -2,13 +2,15 @@
 
 ## Coverage inventory
 
-Playwright discovery at `e8c26a4c` registered 251 cases in 64 specs. The updated discovery registers
-257 cases in 67 specs. The merge suite runs 256 registered cases in 66 specs. The uninterrupted
-campaign is the remaining case. Platform-dependent skips still follow the existing test rules.
+Playwright discovery at `e8c26a4c` registered 251 cases in 64 specs. The reviewed merge suite
+registers 255 cases in 66 specs. The separately configured uninterrupted campaign adds one
+case. Platform-dependent skips follow the existing test rules.
 
-The chapter walkthroughs retain their names and share their existing play helpers with the
-continuous run. Their inputs now come from the preceding leg. The four choice-to-credits
-cases cover the three authored endings and the earned Keep outcome.
+The chapter walkthroughs retain their names and share their helpers with both campaign modes.
+The merge suite compares the autosave produced by each leg against the progress loaded by
+Continue before resume actions run. It retains the Tour start and handover assertions, the K1
+mid-chapter reload, the completed-beat checks for K1–K4 and the ending, and all of the earned
+Keep, epilogue and credits assertions. The three authored choices also run individually.
 
 ### Changed cases
 
@@ -16,11 +18,10 @@ cases cover the three authored endings and the earned Keep outcome.
 | --- | --- | --- |
 | Before | `campaign.spec.ts` | campaign: new game → tour → chapters 1–4 → ending → credits |
 | Before | `campaign.spec.ts` | campaign: all three endings render their scene, epilogue and credits |
-| After merge suite | `campaign-tour.spec.ts` | campaign: new game through the Tour to Der Hof |
+| After merge suite | `campaign-handoffs.spec.ts` | campaign: each chapter continues the preceding chapter’s autosave through to credits |
 | After merge suite | `campaign-endings.spec.ts` | campaign: the museum ending renders its scene, epilogue and credits |
 | After merge suite | `campaign-endings.spec.ts` | campaign: the burn ending renders its scene, epilogue and credits |
 | After merge suite | `campaign-endings.spec.ts` | campaign: the keep ending renders its scene, epilogue and credits |
-| After merge suite | `campaign-endings.spec.ts` | campaign: the earned Keep choice reaches the epilogue and credits |
 | After quick tier | `quick.spec.ts` | quick: start from the title, hear Laub, cross eras, fight, then Continue |
 | After quick tier | `quick.spec.ts` | quick on a landscape phone › boots with the touch controls and reduced motion |
 | After slow lane | `campaign.spec.ts` | campaign: new game → tour → chapters 1–4 → ending → credits |
@@ -476,7 +477,7 @@ Times use actual job durations and exclude waits for a runner.
 | [46411918908](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46411918908) | Before, full at `e8c26a4c` | 60m 50s | 354.2 |
 | [46422156978](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46422156978) | Quick, Tour and three endings | 2m 37s | 3.9 |
 | Same selection | Early check alone from plan start | 1m 45s | 1.8 |
-| [46420249623](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46420249623) | Uninterrupted run that produced the checked-in handoffs | 43m 53s in Playwright job | 43.9 |
+| [46420249623](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46420249623) | Uninterrupted run from the initial split | 43m 53s in Playwright job | 43.9 |
 
 The six-spec [stress run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46423236153)
 passed all 39 cases. Test time was 47.7 runner-minutes, down from 81.0 for those specs in the
