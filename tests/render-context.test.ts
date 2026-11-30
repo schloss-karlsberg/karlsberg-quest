@@ -287,7 +287,9 @@ describe('WebGL context restoration', () => {
     expect(lose()).toBe(false); // cancel the browser default so the context can be restored
     loop.frame(8);
     loop.step(9, false);
+    loop.step(9, 'prepare');
     loop.advance(9);
+    loop.prepareOnce();
     loop.renderOnce();
     expect(fixed).toHaveBeenCalledOnce();
     expect(drawn).toHaveBeenCalledOnce();
