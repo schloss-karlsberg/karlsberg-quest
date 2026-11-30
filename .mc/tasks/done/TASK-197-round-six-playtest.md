@@ -4,7 +4,7 @@ aliases:
 - TASK-197
 title: Fix the round-six campaign playtest findings
 slug: round-six-playtest
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -61,3 +61,11 @@ updated: 2026-11-30
 ## Follow-up
 
 - Check the exact Rondell visit and compact HUD on a physical touch device during the next hand playtest.
+
+## Closing audit (2026-11-30)
+
+Done. #175 shipped the prerequisites and guidance, notice expiry, season and lighting cues,
+and compact layout. `tests/campaign-conditions.test.ts`, `tests/story-runtime.test.ts` and
+`tests/campaign-wayfinding.test.ts` check the shipped echo and objective conditions, including
+the lantern. `e2e/chapter-k2.spec.ts` and `e2e/tour-slice.spec.ts` cover the catch voice and
+the deer camera's rendered hand-back. The Rondell and compact HUD phone check is in TASK-202.

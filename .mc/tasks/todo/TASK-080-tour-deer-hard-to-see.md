@@ -19,7 +19,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-27
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Tour deer are hard to see from the sneak path
@@ -101,3 +101,14 @@ _Status: approved 2026-11-28_
   approach and cinematic sightlines plus the held departure to the dam.
 
 - Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).
+
+## Current starting point (2026-11-30)
+
+PR #152 (`6393430d`) and the follow-ups in #165 and #167 landed. The glade, winter models,
+reaction priority, same-era camera hand-back, touch feedback and photo scoring are covered by
+`tests/animals-deer.test.ts`, `tests/campaign-wayfinding.test.ts`, `tests/photo-visibility.test.ts`
+and the deer camera case in `e2e/tour-slice.spec.ts`. The first real shutter sample is still open
+in TASK-202. If it hitches, measure the readback and the fallback separately in
+`src/systems/photo/visibility.ts` (64 ms budget). If the glade is obscured from the live view,
+start with the `reh` stop in `scripts/content-build/routes/p-fuehrung.spec.json` and the `reh` cinematic
+in `src/systems/cinematic/`. Preserve the current downhill sightline and flight behavior.

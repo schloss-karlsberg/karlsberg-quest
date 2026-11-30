@@ -4,7 +4,7 @@ aliases:
 - TASK-191
 title: Follow up on lower-priority campaign audit findings
 slug: campaign-audit-follow-ups
-status: backlog
+status: todo
 priority: 3
 owner: ''
 projects: []
@@ -18,18 +18,20 @@ depends_on:
 - TASK-190
 due_date: ''
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Follow up on lower-priority campaign audit findings
 
-1. **P3, deferred.** At the July kennel the 75-second fallback keeps counting during time spent
-   away. Returning late can trigger Jost’s automatic release line as soon as the player is back at
-   the kennel. Give the player a short interaction window on that visit. Either route currently
-   credits the same gate objective.
-2. **P3, deferred.** Saving just before the Westblick rewind can omit the brief 1789 view on
-   Continue. The Baumagazin is accessible in 1796. Preserve the optional view when interrupted
-   before its first shift, with a test that distinguishes this state from an already watched view.
-3. **P4, deferred.** After an early exit from the February chase, the recovery marker points
-   directly from the dam to the Orangerie-Parterre. Check the reverse walk on terrain and add
-   intermediate directions if the direct bearing leads into a wall or steep slope.
+Package U:
+
+- [ ] On Continue, show the short Westblick view when a save was written before its first
+  shift. `src/systems/story/index.ts` currently clears `k4.westblick.pending` on entering
+  `k4_4` after a load. Use the persisted pending flag and era to distinguish before the view,
+  during the view and after the return. Preserve the current recovery from 1789 and use the
+  existing save fields. Extend the Westblick cases in `tests/chapter-k2-runtime.test.ts`.
+
+Done in Package Y: Jost's 75-second clock counts time near the July kennel using the existing
+story timer. `tests/chapter-k3-recovery.test.ts` checks departure, return, the player's release
+and the timed fallback. The February recovery lead from the dam to the Orangerie already
+routes around obstacles. `tests/campaign-wayfinding.test.ts` walks it on the shipped terrain.

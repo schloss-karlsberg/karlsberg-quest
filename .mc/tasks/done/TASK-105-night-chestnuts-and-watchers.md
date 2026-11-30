@@ -4,7 +4,7 @@ aliases:
 - TASK-105
 title: Fix chestnuts and watchers from the night playtest
 slug: night-chestnuts-and-watchers
-status: review
+status: done
 priority: 3
 owner: ''
 projects: []
@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Fix chestnuts and watchers from the night playtest
@@ -88,3 +88,14 @@ bodies get their placement and opacity before the next fixed step. A bound repla
 over together with its visible body at the presentation frame. Tests cover the load boundary,
 the pending replacement and the inspector prompt. The Ehrenhof travel rule still checks an assigned post beyond draw range. The train already has the amber target on a
 body (F-N9), Liese's direct hit, the close-landing hint, witness behaviour and touch throw text.
+
+## Closing audit (2026-11-30)
+
+Done. PR #160 (`f1830484`) and integration #164 cover Liese's body hit, amber diamond, saved
+close-landing hint, witness behavior, shout order, touch hint and photo fan ownership. See
+`tests/forage-system.test.ts`, `tests/npc-encounter.test.ts`, `tests/story-runtime.test.ts`,
+`e2e/court.spec.ts` and `e2e/chapter-k1-disguise.spec.ts`. The readiness regression covers the
+first fixed step and the pending live replacement. Continue requires the 1789 arrival era and a missing
+coat (either the coat flag or clue suppresses the replay).
+Both court flight loops step without drawing. `tests/routes.test.ts` and the route rebuild
+confirm the staged spring departure round-trips.

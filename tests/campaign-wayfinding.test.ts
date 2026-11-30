@@ -917,6 +917,15 @@ describe('campaign markers on the shipped collision data', () => {
     }
   });
 
+  it('walks back from the dam to Landremont’s missed memory', { timeout: 20000 }, () => {
+    const w = grounds('1793-02', false);
+    const beat = (k2Story as StoryFile).beats.find((b) => b.id === 'k2_11')!;
+    const recovery = beat.on!.find((r) => r.id === 'k2_11-erinnerung')!.do[0]!;
+    expect(recovery.do).toBe('objective');
+    if (recovery.do !== 'objective') throw new Error('Missing recovery objective');
+    expectWalk(w, { x: 819, z: -875 }, { x: recovery.x!, z: recovery.z!, r: 24 });
+  });
+
   it('walks from the Hofgärtner’s table to the inspection point around the west end', () => {
     const w = grounds('1789', false);
     const from = { x: 1226, z: -1003 };

@@ -4,7 +4,7 @@ aliases:
 - TASK-199
 title: Fix the round-seven campaign playtest findings
 slug: round-seven-playtest
-status: review
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -44,3 +44,12 @@ updated: 2026-11-30
 
 - In the next hand playtest, walk from Küchenhof through the Waffensammlung on a low-frame-rate device. Check the live mix and the prompt at the upstairs crates both before and after the echo’s staging boundary.
 - On touch hardware, check the return prompt and first phone refusal on the short HUD layout, and the waypoint label on the straw-cart approach.
+
+## Closing audit (2026-11-30)
+
+Done. #177 landed fixed-clock echo progression, transcript filing on departure, shared return
+anchors, boss oil holds, live kill leads, held waypoint labels and authored audio precedence.
+`tests/campaign-conditions.test.ts`, `tests/campaign-wayfinding.test.ts`,
+`tests/chapter-k2-runtime.test.ts`, `tests/hunt-session.test.ts` and
+`tests/story-runtime.test.ts` cover the campaign conditions. The chapter and lantern browser
+fixes landed with that train. The slower-device mix and short touch HUD are in TASK-202.

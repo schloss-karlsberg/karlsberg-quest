@@ -13,26 +13,11 @@ import { LORE_TTL, LOW_TTL, LineQueue, MAX_QUEUE, NORMAL_TTL, type QueuedLine, S
 import { type RunOptions, type StoryEnv, type StorySlice, StoryEngine, createStorySlice, evaluate, whereOf } from '../src/systems/story/engine';
 import type { Action, Condition, StoryFile } from '../src/systems/story/types';
 import { validateStories } from '../src/systems/story/validate';
+import { storyEnv as env } from './story-env';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const storyFile = (name: string) => JSON.parse(readFileSync(`${ROOT}content/story/${name}.story.json`, 'utf8')) as StoryFile;
 
-function env(over: Partial<StoryEnv> = {}): StoryEnv {
-  return {
-    era: 'today',
-    x: 0,
-    z: 0,
-    flags: {},
-    inventory: { clues: [], nouns: [], items: [] },
-    chronik: {},
-    scan: 0,
-    map: false,
-    stance: 'stand',
-    lantern: false,
-    caseFacts: () => null,
-    ...over,
-  };
-}
 const say = (text: string, extra: Record<string, unknown> = {}) => ({ do: 'say', speaker: 'laub', text, ...extra }) as Action;
 
 function engineWith(...files: StoryFile[]) {

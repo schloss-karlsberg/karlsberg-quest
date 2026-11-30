@@ -4,7 +4,7 @@ aliases:
 - TASK-103
 title: Polish phone controls and HUD lifetimes
 slug: phone-and-caption-polish
-status: review
+status: done
 priority: 3
 owner: ''
 projects: []
@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Polish phone controls and HUD lifetimes
@@ -69,3 +69,13 @@ interrupted notices still retain their foreground reading time. `tests/cards.tes
   rigs are covered. Check the rendered phone motion in a real palace doorway.
 
 - Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).
+
+## Closing audit (2026-11-30)
+
+Done. Phone toggle/reversal, both camera directions and rigs, the Vestibül lens and the touch
+throw buffer shipped in #157 and #165. See `tests/photo-raise.test.ts`, `tests/camera-photo.test.ts`
+and `tests/touch-controls.test.ts`. `tests/forage-system.test.ts` covers an outward-moving
+chestnut at a wall in both footprint windings. `tests/cards.test.ts` covers slow frames, hidden
+and paused time, and the end of a notice gap during a long idle pause. `e2e/pacing.spec.ts` now
+exercises the real visibility handler with deterministic clock steps. The live doorway and
+phone pose checks are in TASK-202.

@@ -73,8 +73,9 @@ are pending; PRD D-012.
   quest's „das Wasser berühren“ step. The next-morning framing also broke the one-afternoon rule.
 - **How far "stay" reaches:** the first jump is one-way and the day part of „Der Hof“ has no oil
   eviction, so the first return is the story's own („Gehen wir erst nach Hause“ after the Zwinger).
-  Holding Q and waking at the Quelle after a defeat work as before. Not built: a chapter or a game
-  without the present (wake in the past, no Q home); see TASK-089, follow-ups.
+  Holding Q returns to the present once the opening transfer finishes, including during a court
+  escort. The active return marker and the Q or „Epoche“ prompt use the same named anchor for
+  the next shift when one is available. See TASK-089 for the original design follow-ups.
 - **Survey tripods (owner, 2026-11-28).** The eleven tripods, their beams and walk-up discovery
   belong to the present. Known survey points still serve as map destinations. Story and quest
   markers in the past come from their own objectives.
@@ -127,6 +128,8 @@ fail state) stands.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
 - At the trough, approaching from the forecourt after the glint hands over the Bussole. Laub's instructions then make „Wasser berühren“ available from the same area, in any facing direction. The marker stays visible into interaction range. The pickup notice goes ahead of routine notices when the dialogue box clears.
 - Arrival cards and completion and unlock notices wait for a pause in dialogue, then use the shared slot one at a time. Visitors can keep walking.
+- An eligible clue takes interaction priority over a nearby talk prompt. A queued field-book page
+  waits for the talk prompt or conversation to clear.
 - The glass clink at the 1789 spring is captioned on its first sound and at least 30 seconds apart thereafter.
 - The full goal is visible as soon as it changes. Chapter 2 has a 30 m fallback for arrivals that
   missed the Bleiche brief. The coat marker points behind the second line. Liese can lend the coat
@@ -169,6 +172,8 @@ behind another notice. The Ehrenhof guard gives his running warning once.
 ## Round-five campaign verification (TASK-192)
 
 The continuous follower starts at the tour and uses the active navigation lead through the credits.
+The tracker, compass, minimap and world marker use that same target, including intermediate bends
+and doorway approaches.
 It follows the moving group, checks the Quelle approach for the Bussole handover and water touch,
 and runs Continue at every chapter start. It uses the campaign's earned level and weapon for combat
 and follows the return anchor after encounters, patrols, Parforce, empty oil, smoke and Steinfraß.

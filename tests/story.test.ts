@@ -22,25 +22,9 @@ import { validateStories } from '../src/systems/story/validate';
 import { loadStoryFiles } from '../src/systems/story/validate-cli';
 import { questsInPlay } from '../src/systems/quests/data';
 import { createQuestSlice, QuestBook } from '../src/systems/quests/logic';
+import { storyEnv as env } from './story-env';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-
-function env(over: Partial<StoryEnv> = {}): StoryEnv {
-  return {
-    era: 'today',
-    x: 0,
-    z: 0,
-    flags: {},
-    inventory: { clues: [], nouns: [], items: [] },
-    chronik: {},
-    scan: 0,
-    map: false,
-    stance: 'stand',
-    lantern: false,
-    caseFacts: () => null,
-    ...over,
-  };
-}
 
 interface Rec {
   runs: { source: string; resume: boolean; kinds: string[] }[];

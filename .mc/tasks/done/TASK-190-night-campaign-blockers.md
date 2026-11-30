@@ -4,7 +4,7 @@ aliases:
 - TASK-190
 title: Audit and fix campaign blockers from the title to the credits
 slug: night-campaign-blockers
-status: review
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Audit and fix campaign blockers from the title to the credits
@@ -41,7 +41,7 @@ simulation to check required fights at their main-route level and with the staff
 - [x] Restore the Steinbruch rewind and mark the way to the finale.
 - [x] Verify the main-route combat curve and review the three ending and credits paths.
 - [x] Run the four local gates.
-- [ ] Verify the selected campaign specs in GitHub Actions.
+- [x] Verify the selected campaign specs in GitHub Actions.
 
 **Test plan:** Unit regressions for each change and browser verification via the chapter specs, the
 campaign spec and the integration and smoke specs.
@@ -64,3 +64,12 @@ campaign spec and the integration and smoke specs.
 - Local gates passed. Vitest reported 3,092 passed and 17 todo. Content validation reported
   28 warnings and zero errors.
 - [Pull request for the campaign audit branch](https://github.com/schloss-karlsberg/karlsberg-quest/pulls?q=is%3Apr+head%3Afix%2Fnight-campaign-blockers).
+
+## Closing audit (2026-11-30)
+
+Done. The recovery changes shipped in #166 (`626cd112`) with regression coverage in
+`tests/chapter-k2-runtime.test.ts`, `tests/chapter-k3-recovery.test.ts`,
+`tests/hunt-session.test.ts`, `tests/k4-resume.test.ts` and `tests/chronik-session.test.ts`.
+`tests/combat-balance.test.ts` exercises the main-route combat curve, and the shared campaign
+and epilogue paths cover the three endings through credits. The remaining optional rewind
+interruption is in TASK-191, and the latest finale lead belongs to Package P.

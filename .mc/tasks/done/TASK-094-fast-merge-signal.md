@@ -4,7 +4,7 @@ aliases:
 - TASK-094
 title: 'Fast merge signal: gates on every PR, e2e selected by changed paths'
 slug: fast-merge-signal
-status: review
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-30
 ---
 
 # Fast merge signal: gates on every PR, e2e selected by changed paths
@@ -50,8 +50,8 @@ runners are shared by all open pull requests, and pull requests wait for hours. 
 - [x] CONTRIBUTING, AGENTS, the architecture notes and both copies of the contribute skill describe the flow.
 - [x] The pull request's own run shows the gates job and the selection (full suite, because it
       changes the workflow): see "Hosted runs of this pull request".
-- [ ] Record the time of a complete full run and the per-spec timings here.
-- [ ] Replace the estimated minutes in `scripts/ci/e2e-minutes.ts` with the measured ones.
+- [x] Record the time of a complete full run and the per-spec timings here.
+- [x] Replace the estimated minutes in `scripts/ci/e2e-minutes.ts` with the measured ones.
 
 ## Measurements (2026-11-27 and 2026-11-28, `gh run list`, `gh api .../actions/runs/<id>/jobs`)
 
@@ -122,7 +122,7 @@ copies of the contribute skill.
 - [x] 3. Workflow: gates, selection, sized matrix, always-reporting result job, `merge_group`,
       non-cancelling runs on `main` with an issue on failure, per-spec timings.
 - [x] 4. Docs.
-- [ ] 5. Read the pull request's own run, calibrate the minutes, record the results.
+- [x] 5. Read the pull request's own run, calibrate the minutes, record the results.
 
 **Test plan:** `pnpm exec vitest run tests/e2e-select.test.ts tests/e2e-shards.test.ts`, the four
 gates, a YAML parse and `bash -n` of every workflow step, a local run of the select and plan steps
@@ -304,3 +304,13 @@ older one (`gh run cancel <run-id>`). CONTRIBUTING carries the same note.
   candidates by estimate). The campaign has two tests; if both are long, give each its own runner.
 - Widen or narrow rules in `scripts/ci/e2e-areas.ts` as full runs show what selections miss.
 - The release pull request (#22) never gets checks: its workflow runs end as `action_required`.
+
+## Closing audit (2026-11-30)
+
+Done. Selection and required-result behavior shipped in `59fdc18d` and `2a6eb951`, with
+`tests/e2e-select.test.ts` and `tests/e2e-shards.test.ts` covering docs-only, affected paths,
+shared changes, forks and named manual dispatch. The original estimates were superseded by the
+per-spec timing table in `scripts/ci/e2e-minutes.ts` from successful full run 46104995434 (62 specs,
+304 minutes of spec time). GitHub reports 2 h 40 min 24 s end to end, including runner queues.
+The slowest launched shard ran 45 min 27 s. Changes to spec structure and future calibration
+belong to Package Q. TASK-098 tracks live merge-queue activation.

@@ -4,7 +4,7 @@ aliases:
 - TASK-099
 title: Keep dialogue triggered by a completing story event
 slug: keep-reaction-to-completing-event
-status: todo
+status: done
 priority: 3
 owner: ''
 projects: []
@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Keep dialogue triggered by a completing story event
@@ -73,3 +73,12 @@ Older saves that already recorded the line as said keep their history.
 ## Outcome
 
 PR #150 preserved the completing reaction through beat retirement. The shared chapter 4 regression and a later hosted campaign passed.
+
+## Closing audit (2026-11-30)
+
+Done. PR #150 and the later `4a4f9b66` recovery keep the completing event's line through beat
+retirement and the endings handoff. `tests/story-flow.test.ts` distinguishes a silent completing
+event from a preceding voiced event. `tests/story-runtime.test.ts` checks queue order, ordinary
+retirement, recovery of an unheard line and no replay once it reached the player. The shared
+Chapter 4 flow checked the order in run 46186736155. Older saves that already marked the line
+said keep their recorded history.

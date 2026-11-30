@@ -4,7 +4,7 @@ aliases:
 - TASK-201
 title: Resolve the round-eight campaign playtest findings
 slug: round-eight-playtest
-status: review
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -36,3 +36,14 @@ updated: 2026-11-30
 
 - On a phone, walk beyond the Brunnen after the 1840 memory, follow the return marker and tap „Epoche“. At the Zwinger, tap „Hinlegen“ and „Laterne“ while the pack gathers.
 - In a hand playtest, arrive at the first two boss approaches with an empty bag. Check that the supply notice is readable with the reveal and that the refill on knockout matches the starting count.
+
+## Closing audit (2026-11-30)
+
+Done. #179 passed Gates and End-to-end tests before `e8c26a4c`. The shipped clue prerequisites
+and gestures, Brunnen Q agreement, garden turn-in and Galerie boundary are covered by
+`tests/campaign-conditions.test.ts`, `tests/story-touch.test.ts`,
+`tests/campaign-wayfinding.test.ts` and `tests/chapter-k3-recovery.test.ts`. Boss supplies,
+retry reveals and Küchenhof balance are covered by `tests/combat-autosave.test.ts` and
+`tests/combat-balance.test.ts`. The guard escort Q hold is covered in the court browser flow.
+Physical phone and empty-bag checks move to TASK-202. The remaining Zwinger lead revision is
+Package P's work.

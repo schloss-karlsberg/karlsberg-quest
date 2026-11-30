@@ -4,7 +4,7 @@ aliases:
 - TASK-194
 title: Fix the remaining round-four campaign playtest findings
 slug: round-four-playtest
-status: review
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Fix the remaining round-four campaign playtest findings
@@ -31,7 +31,7 @@ updated: 2026-11-29
 - [x] Mark Soll’s campaign topic.
 - [x] Add browser checks for compact touch radio and chapter-card spacing.
 - [x] Check the return marker to Liese and record the live verification follow-up.
-- [ ] Verify hosted gates and Playwright.
+- [x] Verify hosted gates and Playwright.
 
 ## Progress
 
@@ -71,9 +71,20 @@ updated: 2026-11-29
 - [x] Route the east approach to the exterior inspection point and route an indoor start through a door.
 - [x] Hold the acquired final leg through small deviations and check Liese's three walking approaches.
 - [x] Record and preload `laub.k2.patrouille-gestellt` with the game’s MOSS voice pipeline.
-- [ ] Check the Liese handoff at walking speed and the catch radio line on the deployed build.
+- Manual verification of the Liese handoff and deployed catch audio moved to TASK-202.
 
 The route hysteresis changes the final leg's corridor from 3.2 m to 4.8 m after acquisition.
 The previous three collision-backed approaches to Liese still pass. The first hosted run of
 PR #174 passed the frost catch check and both era-shift opener checks. The new boundary regression
 tests sustained movement across the old threshold.
+
+## Closing audit (2026-11-30)
+
+Done. The frost packs, ordered enemy waves, main-offer routing, prerequisite gates, Soll's
+topic and compact HUD shipped in #170. Its Gates and End-to-end tests passed.
+`tests/campaign-wayfinding.test.ts`, `tests/combat-balance.test.ts`,
+`tests/campaign-conditions.test.ts`, `tests/npc-encounter.test.ts` and
+`e2e/touch.spec.ts` cover those acceptance points. The live Q anchor, wide compass,
+catch instruction/recording, inspection approach and return-leg retention shipped in #174 with
+`tests/chapter-k2-runtime.test.ts` and the collision-backed Liese walks. Deployed audio and
+the natural-speed Liese check are in TASK-202.
