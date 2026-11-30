@@ -33,6 +33,7 @@ function setup(opts: {
   files?: Record<string, CinematicFile>;
   heightAt?: () => number;
   storage?: ReturnType<typeof memStorage>;
+  touch?: boolean;
 } = {}) {
   const events = new EventBus();
   const log: [string, unknown][] = [];
@@ -71,7 +72,8 @@ function setup(opts: {
     settings,
     world,
     era,
-    ui: { cards: { hold: (r: string, on: boolean) => (on ? holds.add(r) : holds.delete(r)) }, hud: { busy }, modals },
+    input: { touchMode: !!opts.touch },
+    ui: { root: typeof document === 'undefined' ? undefined : document.body, cards: { hold: (r: string, on: boolean) => (on ? holds.add(r) : holds.delete(r)) }, hud: { busy }, modals },
     pause,
     cinematic: takeover,
   } as unknown as GameContext;
@@ -145,15 +147,15 @@ describe('cinematic system', () => {
   });
 
   it('exposes whether a cinematic locks input to the touch layout and clears it on end', () => {
-    const s = setup();
     const attributes = new Map<string, string>();
-    class ElementStub {
+    class ElementStub extends EventTarget {
       classList = { add: vi.fn(), remove: vi.fn() };
       dataset = {};
       style = {};
       offsetWidth = 0;
       setAttribute() {}
       appendChild() {}
+      append() {}
       remove() {}
     }
     vi.stubGlobal('Node', ElementStub);
@@ -168,6 +170,7 @@ describe('cinematic system', () => {
       body: new ElementStub(),
     });
     try {
+      const s = setup();
       s.rt.play(ORBIT);
       expect(attributes.get('data-kq-cinematic')).toBe('locked');
       s.rt.play({ ...ORBIT, lockInput: false });
@@ -558,11 +561,26 @@ describe('cinematic system', () => {
     expect(s.player.lookLocked).toBe(false);
   });
 
+  it('offers a touch Skip button after the grace and leaves a drag alone', () => {
+    const dom = stubSetPieceDom();
+    const s = setup({ touch: true });
+    s.rt.play(ORBIT);
+    const button = [...dom.body.children].find((el) => el.attributes.get('data-testid') === 'cinematic-touch-skip')!;
+    expect(button.hidden).toBe(true);
+    s.steps(31);
+    s.rt.frame();
+    expect(button.hidden).toBe(false);
+    dom.window.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch' }));
+    expect(s.rt.playing).toBe('ring');
+    button.dispatchEvent(new Event('click'));
+    expect(s.named('cinematic:end')).toEqual([{ id: 'ring', skipped: true }]);
+  });
+
   it('dips to black between the reduced-motion stills and clears the overlay on exit', () => {
     const dom = stubSetPieceDom();
     const s = setup({ reduced: true });
     s.rt.play({ id: 'stills', keys: [{ t: 0, fov: 40 }, { t: 8, fov: 18 }], lockInput: false, skippable: false });
-    const overlay = [...dom.body.children][0]!;
+    const overlay = [...dom.body.children].find((el) => el.attributes.get('data-testid') === 'cinematic')!;
     const fade = [...overlay.children].find((child) => child.attributes.get('data-testid') === 'cinematic-fade')!;
     s.render();
     s.rt.frame();

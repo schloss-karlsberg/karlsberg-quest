@@ -492,8 +492,9 @@ it('leaves ambient interaction input to a currently facing speaker, even when th
 
 it.each(['keyboard', 'touch'] as const)('requires a fresh %s press for an echo after dialogue closes', (source) => {
   const { input } = inputSurface();
-  const { ctx, state, events } = setup();
+  const { ctx, state, events, prompt } = setup();
   ctx.input = input;
+  input.touchMode = source === 'touch';
   ctx.era.set('1796');
   ctx.player.position.set(497, 0, -900);
   state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_2' };
@@ -519,6 +520,7 @@ it.each(['keyboard', 'touch'] as const)('requires a fresh %s press for an echo a
   chronik.update(1 / 60, ctx);
   input.endStep();
   expect(input.isDown('listen')).toBe(true);
+  if (source === 'touch') expect(prompt).toHaveBeenLastCalledWith('Aktion', 'chronik.prompt.listen', 'chronik');
   expect(start).not.toHaveBeenCalled();
   chronik.update(1, ctx);
   expect(start).toHaveBeenCalledExactlyOnceWith({ id: 'clue.k4.karren' });

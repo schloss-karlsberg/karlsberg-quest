@@ -104,7 +104,7 @@ export function isTouchSetting(v: unknown): v is TouchSetting {
  * is answered with it). 'Maus' (look / aim) has no button: it gets the neutral swipe hint ('look'),
  * never the interact hand.
  */
-export type TouchIcon = 'interact' | 'attack' | 'dodge' | 'bannlicht' | 'shift' | 'fly' | 'map' | 'balm' | 'lock' | 'crouch' | 'prone' | 'lantern' | 'relief' | 'pause' | 'photo' | 'look' | 'throw';
+export type TouchIcon = 'interact' | 'attack' | 'dodge' | 'bannlicht' | 'shift' | 'fly' | 'map' | 'balm' | 'lock' | 'crouch' | 'prone' | 'lantern' | 'relief' | 'pause' | 'photo' | 'look' | 'throw' | 'inventory' | 'camera-mode';
 
 /** Virtual actions for the stance and lantern controls. */
 export const TOUCH_BUTTON_ACTIONS = {
@@ -143,6 +143,8 @@ const KEY_ICON: Record<string, TouchIcon> = {
   '^': 'relief',
   ESC: 'pause',
   P: 'pause',
+  I: 'inventory',
+  F5: 'camera-mode',
   // touch mode: prompts may carry the touch button's name instead of a key (`touchName`)
   HIEB: 'attack',
   AUSWEICHEN: 'dodge',
@@ -154,6 +156,8 @@ const KEY_ICON: Record<string, TouchIcon> = {
   KARTE: 'map',
   FLIEGEN: 'fly',
   GEISTERBLICK: 'fly',
+  LANDEN: 'fly',
+  STEIGEN: 'dodge',
   SINKEN: 'crouch',
   DUCKEN: 'crouch',
   HINLEGEN: 'prone',
@@ -162,6 +166,8 @@ const KEY_ICON: Record<string, TouchIcon> = {
   PAUSE: 'pause',
   FOTOMODUS: 'photo',
   KASTANIE: 'throw',
+  'AUSRÜSTUNG UND TALENTE': 'inventory',
+  'KAMERA WECHSELN': 'camera-mode',
 };
 
 export function touchIconFor(key: string): TouchIcon {
@@ -195,6 +201,8 @@ const TOUCH_NAMES: Partial<Record<Action, string>> = {
   listen: 'Aktion',
   shift: 'Epoche',
   map: 'Karte',
+  inventory: 'Ausrüstung und Talente',
+  cameraMode: 'Kamera wechseln',
   fly: 'Geisterblick',
   measure: 'Messen',
   xray: 'Röntgenblick',
@@ -215,6 +223,25 @@ const TOUCH_NAMES: Partial<Record<Action, string>> = {
 
 export function touchName(action: Action): string | null {
   return TOUCH_NAMES[action] ?? null;
+}
+
+const PROMPT_ACTIONS: Record<Exclude<TouchIcon, 'look'>, Action> = {
+  interact: 'listen', attack: 'attack', dodge: 'dodge', bannlicht: 'bannlicht', shift: 'shift',
+  fly: 'fly', map: 'map', balm: 'quickUse', lock: 'lockOn', crouch: 'crouch', prone: 'prone',
+  lantern: 'lantern', relief: 'scan', pause: 'pause', photo: 'photo', throw: 'throw',
+  inventory: 'inventory', 'camera-mode': 'cameraMode',
+};
+
+/** The visible name beside a touch prompt icon. */
+export function touchPromptName(icon: TouchIcon, state: { photoOpen: boolean; flying: boolean }): string {
+  if (icon === 'look') return 'Umsehen';
+  if (icon === 'attack' && state.photoOpen) return 'Auslöser';
+  if (state.flying) {
+    if (icon === 'fly') return 'Landen';
+    if (icon === 'dodge') return TOUCH_NAMES.up!;
+    if (icon === 'crouch') return TOUCH_NAMES.down!;
+  }
+  return TOUCH_NAMES[PROMPT_ACTIONS[icon]]!;
 }
 
 /**

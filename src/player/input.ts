@@ -267,7 +267,7 @@ export class Input {
         if (!this.enabled) return;
         const ev = e as WheelEvent;
         const px = ev.deltaMode === 1 ? ev.deltaY * 40 : ev.deltaMode === 2 ? ev.deltaY * 800 : ev.deltaY;
-        this.wheel += Math.max(-3, Math.min(3, px / 100));
+        this.addWheel(Math.max(-3, Math.min(3, px / 100)));
         ev.preventDefault();
       },
       { passive: false },
@@ -294,6 +294,11 @@ export class Input {
     this.pressedCodes.clear();
     this.shiftedCodes.clear();
     this.mdx = this.mdy = this.wheel = 0;
+  }
+
+  /** Drop contacts that may never deliver a release after the view is interrupted. */
+  cancelHeldInput(): void {
+    this.cancelInput();
   }
 
   private cancelInput(mouseOnly = false): void {
@@ -450,15 +455,27 @@ export class Input {
    * Uses a virtual code (`@attack`), so remapped keys and the shared-key pairs stay untouched.
    */
   press(a: Action, down: boolean, edge = true): void {
+    if (down && edge) this.cancelledActions.delete(a);
     this.simulate(virtualCode(a), down, edge);
   }
 
   /** Cancel virtual holds and undelivered taps when the touch overlay stops accepting input. */
-  releaseVirtual(): void {
-    for (const codes of [this.down, this.pressedCodes, this.shiftedCodes]) {
-      for (const code of codes) if (code.startsWith('@')) codes.delete(code);
+  releaseVirtual(actions?: readonly Action[]): void {
+    for (const action of actions ?? Object.keys(this.bindings) as Action[]) {
+      const code = virtualCode(action);
+      if (this.down.has(code) && !this.bindings[action].some((binding) => this.down.has(binding))) {
+        this.cancelledActions.add(action);
+      }
+      this.down.delete(code);
+      this.pressedCodes.delete(code);
+      this.shiftedCodes.delete(code);
     }
-    this.touchStickActive = false;
+    if (!actions) this.touchStickActive = false;
+  }
+
+  /** Queue camera zoom in wheel notches, including virtual touch controls. */
+  addWheel(notches: number): void {
+    this.wheel += notches;
   }
 
   /**

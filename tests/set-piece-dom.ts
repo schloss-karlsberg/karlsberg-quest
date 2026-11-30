@@ -2,7 +2,8 @@ import { vi } from 'vitest';
 
 /** The DOM operations the set pieces need, plus an event target for their input listeners. */
 export function stubSetPieceDom() {
-  class ElementStub {
+  class ElementStub extends EventTarget {
+    hidden = false;
     readonly dataset: Record<string, string> = {};
     readonly style: Record<string, string> = {};
     readonly attributes = new Map<string, string>();
@@ -22,6 +23,7 @@ export function stubSetPieceDom() {
     }
 
     toggleAttribute(name: string, on: boolean) {
+      if (name === 'hidden') this.hidden = on;
       if (on) this.attributes.set(name, '');
       else this.attributes.delete(name);
     }

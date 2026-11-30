@@ -55,9 +55,9 @@ describe('settings controls', () => {
   });
 
   it('uses the requested custom key slot if there is no touch button, and leaves an unbound hint empty', () => {
-    const input = { touchMode: true, bindings: effectiveBindings({ lookDown: ['KeyJ', 'Numpad2'], inventory: [] }) };
+    const input = { touchMode: true, bindings: effectiveBindings({ lookDown: ['KeyJ', 'Numpad2'], lookUp: [] }) };
     expect(actionLabel(input, 'lookDown', 1)).toBe('Num 2');
     expect(actionLabel(input, 'lookDown', 2, 'PageDown')).toBe('Bild↓');
-    expect(actionLabel(input, 'inventory')).toBe('');
+    expect(actionLabel(input, 'lookUp')).toBe('');
   });
 });

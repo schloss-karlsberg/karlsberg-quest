@@ -953,6 +953,7 @@ class CourtRuntime {
       this.ringMesh.scale.setScalar(rad);
       (this.ringMesh.material as MeshBasicMaterial).opacity = 0.55 + 0.4 * Math.sin(ctx.loop.time * 8) ** 2;
     } else this.ringMesh.visible = false;
+    ctx.ui.hud.promptProgress?.('court', this.hold / INSPECT_HOLD);
     // hold progress on the prompt
     const promptEl = ctx.ui.hud.el.querySelector<HTMLElement>('.kq-prompt');
     if (promptEl && this.prompted) promptEl.style.setProperty('--kq-court-hold', String(this.hold / INSPECT_HOLD));

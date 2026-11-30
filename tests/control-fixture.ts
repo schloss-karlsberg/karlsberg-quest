@@ -12,8 +12,9 @@ export function recordControls() {
       getAttribute(key: string) { return this.attributes.get(key) ?? null; },
       scrollIntoView: vi.fn(),
       append() {}, replaceChildren() {}, setPointerCapture() {},
+      getBoundingClientRect: () => ({ top: 0, left: 0, right: 44, bottom: 44 }),
       matches: () => false, querySelector: () => null, querySelectorAll: () => [],
-      classList: { add() {}, remove() {}, toggle() {} },
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     });
   }
   const build = (_selector: string, props?: Record<string, unknown>) => {

@@ -310,7 +310,7 @@ for (const hasEnding of [false, true]) {
 test('title screen clears busy state if terrain loading fails', async ({ page }) => {
   await page.route('**/data/terrain/meta.json', (route) => route.fulfill({ status: 503 }));
   await page.goto('./?nosave&fresh');
-  await expect(page.getByTestId('title').getByRole('alert')).toHaveText('Das Spiel konnte nicht geladen werden.');
+  await expect(page.getByTestId('title').getByRole('alert')).toHaveText('Das Spiel konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.');
   await expect(page.locator('#boot-loader')).not.toHaveAttribute('aria-busy', /.+/);
   await expect(page.getByTestId('title-new')).toBeDisabled();
 });
@@ -324,7 +324,7 @@ test('title screen startup reports a renderer error before the title mounts', as
   });
   await page.goto('./?nosave&fresh');
   await expect(page.getByTestId('title')).toHaveCount(0);
-  await expect(page.getByRole('alert')).toHaveText('Das Spiel konnte nicht geladen werden.');
+  await expect(page.getByRole('alert')).toHaveText('Das Spiel konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.');
   await expect(page.locator('#boot-loader')).not.toHaveAttribute('aria-busy', /.+/);
 });
 

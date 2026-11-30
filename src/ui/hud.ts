@@ -268,7 +268,9 @@ export class Hud {
         // the phone dialogue card ends above this zone too (touch.css reads --kq-bl-top)
         document.documentElement.style.setProperty('--kq-bl-top', `${Math.round(top)}px`);
         const tlTop = this.tl.getBoundingClientRect().top || 12;
-        this.tl.style.maxHeight = `${Math.max(80, Math.round(top - ZONE_GAP - tlTop))}px`;
+        const zoom = parseFloat(getComputedStyle(this.el).zoom) || 1;
+        const floor = zoom === 1 ? 80 : 0;
+        this.tl.style.maxHeight = `${Math.max(floor, Math.floor((top - ZONE_GAP - tlTop) / zoom))}px`;
         this.tl.classList.remove('kq-tl-tight');
         if (this.tl.scrollHeight > this.tl.clientHeight + 1) this.tl.classList.add('kq-tl-tight');
         this.tl.classList.toggle('kq-tl-clipped', this.tl.scrollHeight > this.tl.clientHeight + 1);
@@ -388,7 +390,9 @@ export class Hud {
     const topEntry = all.find(([owner]) => owner === 'shift-anchor') ??
       all.filter(([, p]) => p.objective).pop() ?? all.find(([owner]) => owner === 'npc') ??
       all.filter(([, p]) => !p.low).pop() ?? all.pop();
+    const previous = this.promptTop;
     this.promptTop = topEntry?.[0] ?? null;
+    if (previous !== this.promptTop) this.onPromptProgress?.(0);
     const top = topEntry?.[1];
     this.onPrompt?.(top?.key ?? null, top ? top.text || null : null);
     if (!top) {
@@ -396,24 +400,34 @@ export class Hud {
       this.promptEl.classList.remove('show');
       return;
     }
-    // touch mode: the key cap becomes the icon of the touch button that answers it (src/ui/touch.ts)
-    const icon = top.key && this.touchIcon?.(top.key);
+    // On touch the icon and name identify the control that answers this prompt.
+    const control = top.key && this.touchIcon?.(top.key);
     const cap = this.touchIcon
-      ? (icon ? h('kbd.kq-touch-key', { 'data-key': top.key }, svg(icon)) : null)
+      ? (control ? h('span.kq-touch-key', { 'aria-hidden': 'true' }, svg(control.svg)) : null)
       : (top.key ? h('kbd', top.key) : null);
-    this.promptEl.replaceChildren(...(cap ? [cap] : []), top.text);
+    const name = control && !top.text.toLocaleLowerCase('de').includes(control.name.toLocaleLowerCase('de'))
+      ? h('strong.kq-touch-name', `${control.name} · `)
+      : null;
+    this.promptEl.replaceChildren(...(cap ? [cap] : []), h('span.kq-prompt-copy', [name, top.text]));
     this.promptEl.classList.add('show');
   }
 
-  /** Touch mode: prompt keys as touch icons (null: key caps); also hides the pointer-lock chip. */
-  setTouchIcons(fn: ((key: string) => string | null) | null): void {
+  /** Touch mode: identify the answering controls and hide the pointer-lock chip. */
+  setTouchIcons(fn: ((key: string) => { svg: string; name: string } | null) | null): void {
     this.touchIcon = fn;
     if (fn) this.clickEl.classList.add('kq-hidden');
     this.renderPrompt();
   }
-  private touchIcon: ((key: string) => string | null) | null = null;
+  private touchIcon: ((key: string) => { svg: string; name: string } | null) | null = null;
   /** Called with the shown prompt's key and text (null: none) whenever it changes (touch buttons). */
   onPrompt: ((key: string | null, text: string | null) => void) | null = null;
+  onPromptProgress: ((progress: number) => void) | null = null;
+
+  /** A hold belongs to the prompt currently on screen. */
+  promptProgress(owner: string, progress: number): void {
+    if (owner === this.promptTop) this.onPromptProgress?.(Math.min(1, Math.max(0, progress)));
+  }
+
   private readonly promptBlocks = new Set<string>();
   private readonly prompts = new Map<string, { key: string | null; text: string; low: boolean; objective: boolean }>();
   private promptTop: string | null = null;

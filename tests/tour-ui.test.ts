@@ -421,7 +421,7 @@ it.each([true, false])('uses the touch HUD on a 667 × 375 viewport with a coars
   vi.stubGlobal('window', { innerWidth: 667, innerHeight: 375, addEventListener() {} });
   vi.stubGlobal('MutationObserver', class { observe(): void {} });
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: coarse && query === '(pointer: coarse)' }));
-  const input = { touchMode: false, releaseVirtual() {} };
+  const input = { touchMode: false, releaseVirtual() {}, takeMouse() {} };
   const controls = new TouchControls({
     input: input as TouchDeps['input'],
     settings: new SettingsStore(new MemoryStorage()),

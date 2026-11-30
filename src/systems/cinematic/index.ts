@@ -37,6 +37,7 @@ export type { CineTarget, CinematicFile, CinematicKey, CinematicOrbit, Cinematic
 export { registerTarget } from './targets';
 
 addStrings('de', {
+  'cinematic.skip.touch': 'Überspringen',
   'cinematic.skip': 'Zum Überspringen tippen oder eine Taste drücken',
 });
 
@@ -79,7 +80,7 @@ interface Playing {
 /** The cinematic player (one at a time). Exported for tests (a fake ctx works: no DOM needed). */
 export class CinematicRuntime {
   private cur: Playing | null = null;
-  private ui: { root: HTMLElement; fade: HTMLElement; skip: HTMLElement } | null = null;
+  private ui: { root: HTMLElement; fade: HTMLElement; skip: HTMLElement; touchSkip: HTMLButtonElement } | null = null;
   private hooked = false;
   private readonly env: Env;
 
@@ -325,7 +326,9 @@ export class CinematicRuntime {
     if (!c) return;
     if (this.ui) {
       this.ui.fade.style.opacity = c.fade.toFixed(3);
-      this.ui.skip.classList.toggle('on', c.plan.skippable && c.t >= SKIP_GRACE);
+      const canSkip = c.plan.skippable && c.t >= SKIP_GRACE;
+      this.ui.skip.classList.toggle('on', canSkip);
+      this.ui.touchSkip.hidden = !canSkip;
     }
     if (c.look0) this.applyLook(c, c.look0);
   }
@@ -390,6 +393,7 @@ export class CinematicRuntime {
   };
 
   private readonly onPointer = (): void => {
+    if (this.ctx.input.touchMode) return;
     this.userSkip();
   };
 
@@ -401,11 +405,16 @@ export class CinematicRuntime {
         const fade = h('div.kq-cine-fade', { 'data-testid': 'cinematic-fade' });
         const skip = h('div.kq-cine-skip', { 'data-testid': 'cinematic-skip' }, t('cinematic.skip'));
         const root = h('div.kq-cine', { 'data-testid': 'cinematic' }, [h('div.kq-cine-bar.top'), h('div.kq-cine-bar.bottom'), fade, skip]);
-        this.ui = { root, fade, skip };
+        const touchSkip = h('button.kq-cine-touch-skip', {
+          type: 'button', hidden: true, 'data-testid': 'cinematic-touch-skip', onclick: () => this.userSkip(),
+        }, t('cinematic.skip.touch'));
+        this.ui = { root, fade, skip, touchSkip };
       }
       this.ui.root.dataset.id = c.plan.id;
       this.ui.fade.style.opacity = '0';
       this.ui.skip.classList.remove('on');
+      this.ui.touchSkip.hidden = true;
+      this.ctx.ui.root.append(this.ui.touchSkip);
       document.body.appendChild(this.ui.root);
       void this.ui.root.offsetWidth;
       this.ui.root.classList.add('on');
@@ -415,6 +424,7 @@ export class CinematicRuntime {
       document.documentElement.removeAttribute('data-kq-cinematic');
       this.ui?.root.classList.remove('on');
       this.ui?.root.remove();
+      this.ui?.touchSkip.remove();
       window.removeEventListener('keydown', this.onKey, true);
       window.removeEventListener('pointerdown', this.onPointer, true);
     }

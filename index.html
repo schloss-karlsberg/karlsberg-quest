@@ -23,8 +23,8 @@
       }
       .kq-loader[hidden] { display: none; }
       .kq-loader--boot {
-        width: min(300px, calc(100% - 32px));
-        left: 50%;
+        width: min(300px, calc(100% - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+        left: calc(50% + (env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 2);
         bottom: calc(12px + env(safe-area-inset-bottom, 0px));
         transform: translateX(-50%);
       }
@@ -71,5 +71,15 @@
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
+    <script>
+      document.querySelector('script[type="module"]').addEventListener('error', () => {
+        const loader = document.getElementById('boot-loader');
+        const display = loader.querySelector('.kq-loader-display');
+        loader.removeAttribute('aria-busy');
+        display.removeAttribute('aria-label');
+        display.setAttribute('role', 'alert');
+        display.querySelector('span').textContent = 'Das Spiel konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.';
+      });
+    </script>
   </body>
 </html>

@@ -3,7 +3,7 @@ import type { EventBus } from '../core/events';
 import type { SettingsStore } from '../core/save';
 import { addStrings, t } from '../i18n';
 import type { Action, Input } from '../player/input';
-import { TOUCH, TOUCH_BUTTON_ACTIONS, TOUCH_SETTINGS, type TouchSetting, diffHeld, isTouchSetting, lookDelta, crouchButtonMode, rotateWanted, stickToMove, touchActive, touchPromptIcon } from '../player/touchMap';
+import { TOUCH_BUTTON_ACTIONS, TOUCH_SETTINGS, type TouchSetting, diffHeld, isTouchSetting, lookDelta, crouchButtonMode, rotateWanted, stickToMove, touchActive, touchPromptIcon, touchPromptName } from '../player/touchMap';
 import { h, svg } from './dom';
 import type { Hud } from './hud';
 import { PointerTap } from './pointerTap';
@@ -52,6 +52,11 @@ addStrings('de', {
   'touch.relief.1': 'Schummerung',
   'touch.relief.2': 'Lokales Relief',
   'touch.relief.3': 'VAT',
+  'touch.zoom.in': 'Näher',
+  'touch.zoom.out': 'Weiter weg',
+  'touch.cameraMode': 'Kamera wechseln',
+  'touch.inventory': 'Ausrüstung und Talente',
+  'touch.journal': 'Aufgabenbuch',
   'touch.survey.back': 'Zurück',
   'touch.skill1': 'Ausfall',
   'touch.skill2': 'Erdstoß',
@@ -74,8 +79,9 @@ const ROTATE_SVG = `<svg viewBox="0 0 96 96" aria-hidden="true" fill="none" stro
  * finger by then. A button that opens a page (Pause, Karte) put that page's × or a menu
  * entry under the finger, and the click closed it again at once. Swallow that one click.
  */
-function swallowNextClick(from: HTMLElement): void {
+function swallowNextClick(from: HTMLElement, up: PointerEvent): void {
   const stop = (e: MouseEvent) => {
+    if (e.detail === 0 || Math.hypot(e.clientX - up.clientX, e.clientY - up.clientY) > 12) return;
     window.removeEventListener('click', stop, true);
     clearTimeout(timer);
     if (from.contains(e.target as Node)) return;
@@ -110,6 +116,8 @@ export interface TouchDeps {
   /** Where the overlay goes (ui.root). */
   root: HTMLElement;
   openPause(): void;
+  openJournal?(): void;
+  onRotate?(on: boolean): void;
   dismissNoticeAt(x: number, y: number): void;
   canFly(): boolean;
   flying(): boolean;
@@ -163,6 +171,7 @@ export class TouchControls {
   private wanted = false;
   /** Gameplay running without a modal (boot decides). */
   private playing = false;
+  private rotated = false;
   private touchSeen = false;
   private photoOpen = false;
   private readonly coarse: boolean;
@@ -173,6 +182,7 @@ export class TouchControls {
   private surfaceTap: PointerTap | null = null;
   /** The button held by each active pointer. */
   private readonly btnHeld = new Map<number, Btn>();
+  private readonly tapContacts = new Map<HTMLElement, PointerTap>();
   /** Brief holds from keyboard or assistive technology activation. */
   private readonly btnTaps = new Map<Btn, number>();
   /** Called whenever the active state flips (boot: pointer lock, click-to-play chip). */
@@ -190,6 +200,7 @@ export class TouchControls {
     this.stick = h('div.kq-t-stick.kq-hidden', { 'aria-hidden': 'true' }, (this.knob = h('div.kq-t-knob')));
     this.interactText = h('span.kq-t-label', t('touch.interact.short'));
     this.interactBtn = btn('interact', I.interact, t('touch.interact'), ['listen'], this.interactText);
+    this.interactBtn.el.append(h('i.kq-t-hold'));
     this.dodgeBtn = btn('dodge', I.dodge, t('touch.dodge'), ['dodge', 'up']);
     // 'crouch' toggles the stance on foot (the player ignores it while flying), 'down' sinks while
     // flying (nothing reads it on foot): the same pair as C
@@ -209,7 +220,9 @@ export class TouchControls {
     const chip = (id: string, text: string) => h('button.kq-t-chip', { type: 'button', 'data-testid': `touch-${id}` }, text);
     const surveyAction = (id: string, label: string, action: Action): Btn => {
       const b = { el: chip(id, label), actions: [action] };
-      this.wire(b, () => {
+      this.tap(b.el, () => {
+        this.deps.input.press(action, true);
+        this.deps.input.press(action, false);
         if (document.activeElement === b.el) this.surveyBtn.focus();
         this.setSurveyMenu(null);
       });
@@ -231,10 +244,23 @@ export class TouchControls {
       this.setSurveyMenu('relief');
       if (document.activeElement === scanBtn) this.scanPop.querySelector('button')?.focus();
     });
+    const zoom = (direction: 'in' | 'out', delta: number) => {
+      const el = chip(`zoom-${direction}`, t(`touch.zoom.${direction}`));
+      this.tap(el, () => this.deps.input.addWheel(delta));
+      return el;
+    };
+    const journal = chip('journal', t('touch.journal'));
+    this.tap(journal, () => {
+      this.setSurveyMenu(null);
+      this.deps.openJournal?.();
+    });
     this.surveyTools = h('div.kq-t-survey-list', [
       this.flyBtn.el, scanBtn, surveyAction('measure', t('touch.measure'), 'measure').el,
       surveyAction('xray', t('touch.xray'), 'xray').el, surveyAction('plans', t('touch.plans'), 'plans').el,
-      surveyAction('map', t('touch.map'), 'map').el,
+      surveyAction('map', t('touch.map'), 'map').el, journal,
+      surveyAction('inventory', t('touch.inventory'), 'inventory').el,
+      surveyAction('camera-mode', t('touch.cameraMode'), 'cameraMode').el,
+      zoom('in', -1), zoom('out', 1),
     ]);
     this.surveyPop = h('div.kq-t-pop.kq-hidden', { id: 'touch-survey-pop', 'data-testid': 'touch-survey-pop' }, [this.surveyTools, this.scanPop]);
     this.surveyPop.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -302,6 +328,7 @@ export class TouchControls {
     watchTitle();
     window.addEventListener('resize', () => this.syncRotate());
     window.addEventListener('orientationchange', () => this.syncRotate());
+    window.visualViewport?.addEventListener('resize', () => this.syncRotate());
 
     // auto mode: the first real touch anywhere turns the touch UI on (touch laptops)
     window.addEventListener(
@@ -318,6 +345,20 @@ export class TouchControls {
     document.addEventListener('visibilitychange', () => document.hidden && this.releaseAll());
     deps.settings.subscribe((_, key) => key === 'touchControls' && this.refresh());
     deps.hud.onPrompt = (key, text) => this.setPrompt(key, text);
+    deps.hud.onPromptProgress = (progress) => {
+      this.interactBtn.el.style.setProperty('--kq-action-progress', `${progress * 100}%`);
+    };
+    deps.events.on('game:pause', ({ paused }) => {
+      if (paused && this.wanted) this.releaseAll();
+    });
+    deps.events.on('cinematic:start', () => {
+      if (this.wanted && document.documentElement.getAttribute('data-kq-cinematic') === 'locked') this.releaseAll();
+    });
+    for (const event of ['shift:begin', 'shift:done', 'player:died', 'save:loaded'] as const) {
+      deps.events.on(event, () => {
+        if (this.wanted) this.releaseAll();
+      });
+    }
     deps.events.on('player:fly', () => this.syncFly());
     deps.events.on('era:change', () => this.syncFly());
     deps.events.on('player:stance', ({ stance }) => {
@@ -350,16 +391,26 @@ export class TouchControls {
     this.wanted = touchActive(this.deps.settings.state.touchControls, this.coarse, this.touchSeen);
     this.deps.input.touchMode = this.wanted;
     document.documentElement.toggleAttribute('data-kq-touch', this.wanted);
-    this.deps.hud.setTouchIcons(this.wanted ? (key) => {
-      const icon = touchPromptIcon(key, null);
-      return icon ? TOUCH_ICONS[icon] : null;
-    } : null);
+    this.syncPromptControls();
     if (!this.wanted) this.releaseAll();
     this.syncVisible();
     this.syncFly();
     this.syncSkills();
     if (this.deps.nuts) this.setNuts(this.deps.nuts());
     if (was !== this.wanted) this.onActiveChange?.(this.wanted);
+  }
+
+  private syncPromptControls(): void {
+    this.deps.hud.setTouchIcons(this.wanted ? (key) => {
+      const icon = touchPromptIcon(key, null, this.photoOpen);
+      if (!icon) return null;
+      const state = { photoOpen: this.photoOpen, flying: this.deps.flying() };
+      let svgKey: keyof typeof TOUCH_ICONS = icon;
+      if (state.photoOpen && icon === 'attack') svgKey = 'shutter';
+      if (state.flying && icon === 'dodge') svgKey = 'up';
+      if (state.flying && icon === 'crouch') svgKey = 'down';
+      return { svg: TOUCH_ICONS[svgKey], name: touchPromptName(icon, state) };
+    } : null);
   }
 
   /** The title screen (or its new-game flow) is up. */
@@ -372,6 +423,11 @@ export class TouchControls {
   private syncRotate(): void {
     const on = rotateWanted({ touch: this.wanted, width: window.innerWidth, height: window.innerHeight, inGame: !this.titleUp() });
     document.documentElement.toggleAttribute('data-kq-rotate', on);
+    if (on !== this.rotated) {
+      this.rotated = on;
+      if (on) this.releaseAll();
+      this.deps.onRotate?.(on);
+    }
     this.rotateEl?.setAttribute('aria-hidden', String(!on));
   }
 
@@ -391,14 +447,12 @@ export class TouchControls {
   /** Photo mode: the attack button becomes the shutter, the camera button lights up. */
   private setPhoto(on: boolean, photoBtn: HTMLElement): void {
     this.photoOpen = on;
-    if (on) {
-      this.setSurveyMenu(null);
-      this.surfaceTap = null;
-    }
+    if (on && this.wanted) this.releaseAll();
     photoBtn.classList.toggle('on', on);
     this.attackBtn.classList.toggle('shutter', on);
     this.attackBtn.replaceChildren(svg(on ? TOUCH_ICONS.shutter : TOUCH_ICONS.attack), h('i.kq-t-ring'));
     this.attackBtn.setAttribute('aria-label', t(on ? 'touch.shutter' : 'touch.attack'));
+    this.syncPromptControls();
     const prompt = this.deps.hud.promptShown();
     this.setPrompt(prompt?.key ?? null, prompt?.text ?? null);
   }
@@ -443,15 +497,19 @@ export class TouchControls {
   setPrompt(key: string | null, text: string | null): void {
     const icon = touchPromptIcon(key, text, this.attackBtn.classList.contains('shutter'));
     const mine = icon === 'interact' && !!text?.trim();
-    this.interactText.textContent = mine ? text! : t('touch.interact.short');
+    // Give long prompts the separate HUD lane; keep the answer on the same button.
+    const long = mine && text!.length > 48;
+    this.interactText.textContent = mine && !long ? text! : t('touch.interact.short');
+    this.interactBtn.el.setAttribute('aria-label', mine ? `${t('touch.interact.short')} – ${text}` : t('touch.interact'));
+    this.interactBtn.el.classList.toggle('kq-t-long', long);
     this.interactBtn.el.classList.toggle('lit', mine);
     for (const b of this.el.querySelectorAll('.cue')) b.classList.remove('cue');
     if (icon && icon !== 'interact') this.el.querySelector(`[data-testid="touch-${icon}"]`)?.classList.add('cue');
-    if (icon === 'fly' || icon === 'relief' || icon === 'map') this.surveyBtn.classList.add('cue');
+    if (icon === 'fly' || icon === 'relief' || icon === 'map' || icon === 'inventory' || icon === 'camera-mode') this.surveyBtn.classList.add('cue');
   }
 
   /** A pressable button: holds its actions while the finger is down. */
-  private wire(b: Btn, after?: () => void): void {
+  private wire(b: Btn): void {
     const pointerHeld = () => [...this.btnHeld.values()].includes(b);
     const held = () => this.btnTaps.has(b) || pointerHeld();
     const press = () => {
@@ -478,25 +536,29 @@ export class TouchControls {
       e.stopPropagation();
       if (this.btnHeld.get(e.pointerId) !== b) return;
       this.btnHeld.delete(e.pointerId);
-      if (e.type === 'pointerup') swallowNextClick(b.el);
+      if (e.type === 'pointerup') swallowNextClick(b.el, e);
       if (pointerHeld()) return;
-      release();
+      if (!this.btnTaps.has(b) && e.type !== 'pointerup') this.deps.input.releaseVirtual(b.actions);
+      else release();
       b.el.classList.remove('down');
-      after?.();
     };
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.el.addEventListener(ev, up);
-    b.el.addEventListener('pointermove', (e) => e.stopPropagation());
+    b.el.addEventListener('pointermove', (e) => {
+      e.stopPropagation();
+      if (this.btnHeld.get(e.pointerId) !== b) return;
+      const { left, right, top, bottom } = b.el.getBoundingClientRect();
+      if (e.clientX < left || e.clientX >= right || e.clientY < top || e.clientY >= bottom) up(e);
+    });
     // keyboard / screen-reader activation still works as a tap
     b.el.addEventListener('click', (e) => {
-      if ((e as PointerEvent).pointerType || e.detail > 0) return;
+      if ((e as PointerEvent).pointerType || e.detail > 0 || !this.playing || this.rotated) return;
       const tap = this.btnTaps.get(b);
       if (tap !== undefined) clearTimeout(tap);
-      const pressed = press();
+      press();
       this.btnTaps.set(b, window.setTimeout(() => {
         this.btnTaps.delete(b);
         release();
       }, 60));
-      if (pressed) after?.();
     });
   }
 
@@ -505,14 +567,27 @@ export class TouchControls {
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (this.tapContacts.has(el)) return;
+      this.tapContacts.set(el, new PointerTap(e));
+      if (e.isTrusted) el.setPointerCapture(e.pointerId);
     });
-    el.addEventListener('pointerup', (e) => {
+    el.addEventListener('pointermove', (e) => {
       e.stopPropagation();
-      swallowNextClick(el);
-      fn();
+      const contact = this.tapContacts.get(el);
+      if (contact?.id === e.pointerId && !contact.withinSlop(e)) this.tapContacts.delete(el);
     });
+    const finish = (e: PointerEvent) => {
+      e.stopPropagation();
+      const contact = this.tapContacts.get(el);
+      if (contact?.id !== e.pointerId) return;
+      this.tapContacts.delete(el);
+      if (!contact.completes(e) || !this.playing || this.rotated) return;
+      swallowNextClick(el, e);
+      fn();
+    };
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(name, finish);
     el.addEventListener('click', (e) => {
-      if (e.detail === 0) fn();
+      if (!(e as PointerEvent).pointerType && e.detail === 0 && this.playing && !this.rotated) fn();
     });
   }
 
@@ -530,10 +605,9 @@ export class TouchControls {
       this.stickId = e.pointerId;
       this.deps.input.touchStickActive = true;
       // keep the base on screen (safe areas and edges)
-      const r = TOUCH.stickRadius;
-      this.stickOrigin = { x: Math.max(r + 12, e.clientX), y: Math.min(window.innerHeight - r - 12, Math.max(r + 70, e.clientY)) };
-      this.stick.style.left = `${this.stickOrigin.x}px`;
-      this.stick.style.top = `${this.stickOrigin.y}px`;
+      this.stickOrigin = { x: e.clientX, y: e.clientY };
+      this.stick.style.left = `clamp(calc(58px + var(--kq-safe-l)), ${e.clientX}px, calc(100% - 58px - var(--kq-safe-r)))`;
+      this.stick.style.top = `clamp(calc(58px + var(--kq-safe-t)), ${e.clientY}px, calc(100% - 58px - var(--kq-safe-b)))`;
       this.stick.classList.remove('kq-hidden');
       this.moveStick(e.clientX, e.clientY);
     } else {
@@ -591,15 +665,17 @@ export class TouchControls {
   /** Let go of everything (modal, pause, blur, touch off). */
   releaseAll(): void {
     this.setSurveyMenu(null);
-    this.setHeld([]);
+    this.held = [];
     this.stickId = null;
     this.stick.classList.add('kq-hidden');
     this.looks.clear();
     this.surfaceTap = null;
     this.btnHeld.clear();
+    this.tapContacts.clear();
     for (const tap of this.btnTaps.values()) clearTimeout(tap);
     this.btnTaps.clear();
     for (const b of this.el.querySelectorAll('.down')) b.classList.remove('down');
     this.deps.input.releaseVirtual();
+    this.deps.input.takeMouse();
   }
 }

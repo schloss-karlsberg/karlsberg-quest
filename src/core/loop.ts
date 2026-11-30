@@ -222,6 +222,14 @@ export class FixedStepLoop {
     this.caf_(this.raf);
   }
 
+  /** A browser interruption owes neither simulation catch-up nor elapsed presentation time. */
+  resetFrameClock(): void {
+    this.last = -1;
+    this.lastRender = -1;
+    this.acc = 0;
+    this.pacer.restart();
+  }
+
   /** Something the pacing depends on changed (modal, pause, settings, visibility): resume a parked loop. */
   wake(): void {
     if (!this.running || !this.parked || !this.frameFn) return;

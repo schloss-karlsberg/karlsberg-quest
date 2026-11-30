@@ -112,7 +112,6 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
   pointer-events: none;
 }
 .kq-t-btn.down {
-  transform: scale(0.92);
   background: rgba(181, 139, 61, 0.6);
 }
 .kq-t-btn.cue {
@@ -247,9 +246,6 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
 /* The action pill can hold three short lines of German at its existing touch height. */
 .kq-t-btn.interact.lit .kq-t-label {
   white-space: normal;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
   line-height: 1.06;
   overflow-wrap: anywhere;
   text-align: left;
@@ -401,10 +397,10 @@ html[data-kq-touch] .kq-hud .kq-prompt {
   bottom: 18px;
 }
 /* The touch action already shows the interaction text, so hide the duplicate HUD prompt. */
-html[data-kq-touch]:has(.kq-touch:not(.kq-hidden) .kq-t-btn.interact.lit) .kq-hud .kq-prompt {
+html[data-kq-touch]:has(.kq-touch:not(.kq-hidden) .kq-t-btn.interact.lit:not(.kq-t-long)) .kq-hud .kq-prompt {
   display: none;
 }
-html[data-kq-touch] .kq-prompt kbd.kq-touch-key {
+html[data-kq-touch] .kq-prompt .kq-touch-key {
   display: inline-grid;
   place-items: center;
   width: 30px;
@@ -414,7 +410,7 @@ html[data-kq-touch] .kq-prompt kbd.kq-touch-key {
   vertical-align: middle;
   background: rgba(20, 17, 13, 0.5);
 }
-html[data-kq-touch] .kq-prompt kbd.kq-touch-key svg {
+html[data-kq-touch] .kq-prompt .kq-touch-key svg {
   width: 20px;
   height: 20px;
 }
@@ -433,7 +429,7 @@ html[data-kq-touch] .kq-crosshair {
     --kq-phone-notice-right: calc(282px + var(--kq-safe-r));
     --kq-phone-dialogue-cap: clamp(0px, calc(var(--kq-bl-top, 100vh) - 14px - var(--kq-safe-t)), 36vh);
     --kq-phone-notice-top: calc(12px + var(--kq-safe-t) + var(--kq-phone-dialogue-cap));
-    --kq-phone-dialogue-width: min(410px, 46vw);
+    --kq-phone-dialogue-width: min(410px, 46vw, calc(100vw - var(--kq-safe-l) - var(--kq-safe-r) - 290px));
     /* Leave 4 px above the 52 px Aktion pill, which sits 184 px up the scaled arc. */
     --kq-t-skills-top: min(calc(64px + var(--kq-safe-t)),
       calc(100dvh - var(--kq-safe-b) - 18px - 236px * var(--kq-t-arc-scale) - 48px));
@@ -493,6 +489,8 @@ html[data-kq-touch] .kq-crosshair {
   }
   html[data-kq-touch] .kq-hud {
     zoom: var(--kq-t-hud-zoom);
+    inset: calc(var(--kq-safe-t) / var(--kq-t-hud-zoom)) calc(var(--kq-safe-r) / var(--kq-t-hud-zoom))
+      calc(var(--kq-safe-b) / var(--kq-t-hud-zoom)) calc(var(--kq-safe-l) / var(--kq-t-hud-zoom));
   }
   /* Below the map when its slot is occupied. Convert the physical inset to HUD coordinates. */
   html[data-kq-touch] .kq-hud .kq-bullet-time {
@@ -500,8 +498,14 @@ html[data-kq-touch] .kq-crosshair {
   }
   /* Use the empty lantern space for vitals on the shortest screens. */
   @media (max-height: 390px) {
-    html[data-kq-touch] .kq-hud:has(.kq-oil.kq-hidden) .kq-dock-vitals {
-      bottom: 58px;
+    html[data-kq-touch] .kq-hud .kq-dock-vitals {
+      bottom: 60px;
+    }
+    html[data-kq-touch] .kq-oil {
+      bottom: 12px;
+    }
+    html[data-kq-touch] .kq-oil-gauge {
+      height: 38px;
     }
   }
   /* Reserve the vitals on the left and Balsam and Ausweichen on the right.
@@ -518,7 +522,7 @@ html[data-kq-touch] .kq-crosshair {
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  html[data-kq-touch] .kq-prompt kbd {
+  html[data-kq-touch] .kq-prompt .kq-touch-key {
     flex: none;
   }
   /* The combat callout is below the dialogue band, left of the Aktion pill and right of the
@@ -559,7 +563,7 @@ html[data-kq-touch] .kq-crosshair {
 html[data-kq-touch][data-kq-rotate] .kq-rotate {
   position: fixed;
   inset: 0;
-  z-index: 29;
+  z-index: 32;
   display: grid;
   place-items: center;
   padding: calc(24px + var(--kq-safe-t)) calc(24px + var(--kq-safe-r)) calc(24px + var(--kq-safe-b)) calc(24px + var(--kq-safe-l));
@@ -639,7 +643,7 @@ html[data-kq-reduced-motion] .kq-t-btn {
   transition: none;
 }
 html[data-kq-reduced-motion] .kq-t-btn.down .kq-t-ring {
-  animation-timing-function: steps(1, end);
+  animation-timing-function: steps(5, end);
   background: conic-gradient(rgba(217, 130, 43, 0.9) var(--kq-fill, 0%), rgba(217, 130, 43, 0.3) 0);
 }
 
@@ -694,14 +698,16 @@ html[data-kq-touch] .kqp-q-key {
   }
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-body {
     min-width: 0;
-    /* Let speech scroll first, keeping the goal and advance button in view where space permits. */
-    display: flex;
-    flex-direction: column;
+    /* Share the lower rows with the advance target, which has a dedicated column. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(1.25em, 1fr) auto auto;
+    gap: 2px 6px;
     max-height: var(--kq-phone-dialogue-cap);
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    padding: 6px 12px 5px 14px;
+    padding: 4px 8px 4px 12px;
     background-size: auto, auto 22px, auto;
     /* Keep the shadow inside the gap above the vitals and leave space for the dialogue footer. */
     box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.3), 0 1px 3px rgba(0, 0, 0, 0.45);
@@ -714,28 +720,41 @@ html[data-kq-touch] .kqp-q-key {
     font-size: 14px;
   }
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-text {
+    grid-area: 2 / 1;
     font-size: clamp(14px, calc(var(--sub-size) * 0.7), 22px);
-    line-height: 1.32;
-    min-height: 1.32em;
+    line-height: 1.25;
+    min-height: 1.25em;
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
   }
-  html[data-kq-touch] body .kqs-dlg :is(.kqs-dlg-head, .kqs-dlg-foot) {
-    flex: none;
+  html[data-kq-touch] body .kqs-dlg :is(.kqs-dlg-head, .kqs-src) {
+    grid-column: 1;
+    margin: 0;
   }
-  html[data-kq-touch] body .kqs-dlg .kqs-dlg-foot {
-    align-items: center;
+  html[data-kq-touch] body .kqs-dlg .kqs-dlg-head {
+    grid-column: 1 / -1;
     gap: 6px;
-    margin: 1px 0 0;
+    flex-wrap: wrap;
+  }
+  html[data-kq-touch] body:not(.kq-in-combat) .kqs-dlg .kqs-dlg-foot {
+    display: contents;
     font-size: 12px;
+  }
+  html[data-kq-touch] body .kqs-dlg .kqs-skip {
+    grid-area: 2 / 2 / 5;
+    margin: 0;
+    padding: 0 4px;
+  }
+  html[data-kq-touch] body .kqs-dlg .kqs-src:empty {
+    display: none;
   }
   /* TASK-085: the card covers the tracker, so the current goal rides along in the
      footer, left of „Tippen: weiter“ (the story fills it from the objective or the tracker) */
   html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal:not(:empty) {
     /* Keep the full retreat instruction beside „Tippen: weiter“, even when it wraps. */
     display: block;
-    flex: 1 1 auto;
+    grid-area: 3 / 1;
     min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -744,12 +763,6 @@ html[data-kq-touch] .kqp-q-key {
     font-size: 12px;
     line-height: 1.25;
     color: var(--ink);
-  }
-  html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal:not(:empty) ~ .kqs-src:empty {
-    display: none;
-  }
-  html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal:not(:empty) ~ .kqs-skip {
-    flex: none;
   }
   /* The dialogue card is in the top band here, so a caption stays at its place above the prompt
      instead of moving up to the middle of the screen, where the notice dock's tip toasts reach
@@ -775,8 +788,8 @@ html[data-kq-touch] .kqp-q-key {
   }
   /* The compass and the debug chip share the band between radio and touch controls. */
   html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud {
-    --kq-radio-band-left: calc((18px + var(--kq-safe-l) + var(--kq-phone-dialogue-width)) / var(--kq-t-hud-zoom) - var(--kq-safe-l));
-    --kq-radio-band-right: calc((164px + var(--kq-safe-r)) / var(--kq-t-hud-zoom) - var(--kq-safe-r));
+    --kq-radio-band-left: calc((18px + var(--kq-phone-dialogue-width)) / var(--kq-t-hud-zoom));
+    --kq-radio-band-right: calc(164px / var(--kq-t-hud-zoom));
   }
   html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-compass {
     left: var(--kq-radio-band-left);
@@ -939,7 +952,7 @@ html[data-kq-touch] .kqp-q-key {
     line-height: 1.25;
   }
   html[data-kq-touch] .kqp-card-skill-kick {
-    font-size: 9.5px;
+    font-size: 11px;
     letter-spacing: 0.1em;
   }
   /* a long description keeps to two lines */
@@ -1325,9 +1338,6 @@ html[data-kq-touch] .kq-title {
    its place (the others keep their room, so the toggle does not jump away from the thumb) and clear
    of the frame's clock and battery at the ends. The shutter stays and the play surface still
    accepts drag to look and move. */
-html[data-kq-touch][data-kq-photo] .kq-t-top .kq-t-btn:not(.photo) {
-  visibility: hidden;
-}
 html[data-kq-touch][data-kq-photo] .kq-t-survey,
 html[data-kq-touch][data-kq-photo] .kq-t-stick,
 html[data-kq-touch][data-kq-photo] .kq-t-skills,
@@ -1340,4 +1350,280 @@ html[data-kq-touch] .kqs-dlg .kqs-skip {
   min-width: 44px;
   min-height: 44px;
   align-self: center;
+}
+
+/* A hold meter follows game time even when rendering is slow or motion is reduced. */
+.kq-t-hold {
+  position: absolute;
+  inset: auto 12px 3px;
+  height: 3px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: linear-gradient(to right, #f4bf6b var(--kq-action-progress, 0%), transparent 0);
+}
+html[data-kq-rotate] .kq-touch,
+html[data-kq-touch]:has(.kq-t-btn.survey[aria-expanded='true']) .kq-t-arc {
+  visibility: hidden;
+}
+html[data-kq-touch] .kq-t-pop {
+  max-height: calc(100dvh - var(--kq-t-top-inset, 64px) - 62px - var(--kq-safe-b));
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+html[data-kq-touch] .kq-t-chip {
+  touch-action: pan-y;
+}
+html[data-kq-touch] .kq-title {
+  padding: calc(8px + var(--kq-safe-t)) calc(12px + var(--kq-safe-r))
+    calc(8px + var(--kq-safe-b)) calc(12px + var(--kq-safe-l));
+}
+html[data-kq-touch] .kq-title:has(> .kq-loader:not([hidden])) {
+  padding-bottom: calc(64px + var(--kq-safe-b));
+}
+html[data-kq-touch] .kq-title-page {
+  max-width: 100%;
+  transform: none;
+  overflow-wrap: anywhere;
+}
+html[data-kq-touch] .kq-modal-layer > .kq-modal {
+  max-height: min(100%, calc(100dvh - 12px - var(--kq-safe-t) - var(--kq-safe-b)));
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+html[data-kq-touch] .kq-modal :is(button, select, summary, input:not([type='checkbox'], [type='radio'])),
+html[data-kq-touch] .kq-modal .kq-form > label:has(+ input[type='checkbox']),
+html[data-kq-touch] .kq-title :is(button, .kq-link),
+html[data-kq-touch] .kqs-choice-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+html[data-kq-touch] .kq-modal :is(button, select) {
+  max-width: 100%;
+}
+html[data-kq-touch] .kq-modal h2 {
+  padding-right: 38px;
+}
+html[data-kq-touch] .kq-modal input[type='checkbox'] {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+html[data-kq-touch] .kq-modal select {
+  min-width: 0;
+}
+html[data-kq-touch] .kq-modal.kqs-ending:not(.kqs-end-credits) .kq-modal-body > .actions {
+  position: static;
+  margin: 10px 0 0;
+  padding: 0;
+}
+html[data-kq-touch] .kqs-end-choices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-height: 500px) {
+  /* Keep the compass between the tracker and the touch buttons even with no radio line. */
+  html[data-kq-touch] .kq-hud {
+    --kq-compact-side: clamp(186px, 28vw, 236px);
+    --kq-compact-l: calc(var(--kq-compact-side) / var(--kq-t-hud-zoom));
+    --kq-compact-r: calc(168px / var(--kq-t-hud-zoom));
+  }
+  html[data-kq-touch] .kq-hud .kq-tl {
+    max-width: calc(var(--kq-compact-l) - 20px);
+    overflow-wrap: anywhere;
+  }
+  html[data-kq-touch] .kq-hud .kqq-tq {
+    padding-inline: 6px;
+  }
+  html[data-kq-touch] .kq-hud .kqq-to {
+    gap: 4px;
+    line-height: 1.18;
+  }
+  html[data-kq-touch] .kq-hud .kq-compass {
+    left: var(--kq-compact-l);
+    right: var(--kq-compact-r);
+    width: auto;
+    transform: none;
+  }
+  html[data-kq-touch] .kq-hud .kq-dock-boss:has(.kqc-boss:not([style*='display: none'])) {
+    left: max(var(--kq-compact-l), var(--kq-radio-band-left, 0px));
+    right: calc((168px + 82px * var(--kq-minimap-slot, 0)) / var(--kq-t-hud-zoom));
+    top: 96px;
+    width: auto;
+    transform: none;
+  }
+  html[data-kq-touch] .kq-hud .kqc-boss {
+    overflow-wrap: anywhere;
+  }
+  html[data-kq-touch] .kq-hud .kqc-boss .sub {
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  /* The zoomed HUD uses at least 15px in its local coordinates (11.7 CSS px on screen). */
+  html[data-kq-touch] .kq-hud :is(
+    .kq-era-label, .kq-status, .kq-bullet-time, .kq-oil-label, .kqq-glyph, .kqq-tq-title,
+    .kqp-xp-num, .kqp-q-name, .kqp-q-count, .kq-wm-dist, .kqs-obj-dist, .kqs-obj-mark,
+    .kqc-row .lbl, .kqc-row .num, .kqc-bann .lbl, .kq-subtitles .fiction
+  ) {
+    font-size: 15px;
+  }
+  html[data-kq-touch] .kq-hud .kq-tl > .kqs-objective :is(.kqs-obj-mark, .kqs-obj-dist),
+  html[data-kq-touch] .kq-dock-vitals :is(.kqc-row .lbl, .kqc-row .num, .kqc-bann .lbl, .kqp-xp-num, .kqp-q-name, .kqp-q-count) {
+    font-size: 15px;
+  }
+  html[data-kq-touch] .kq-hud .kq-tl .kqq-tq-title {
+    font-size: max(15px, 1em);
+  }
+  html[data-kq-touch] .kq-hud .kq-compass-marker[data-dist]::after {
+    font-size: 15px;
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-hud .kq-subtitles {
+    --kq-caption-left: calc(174px / var(--kq-t-hud-zoom));
+    --kq-caption-right: calc(236px / var(--kq-t-hud-zoom));
+    left: var(--kq-caption-left);
+    right: var(--kq-caption-right);
+    width: auto;
+    transform: none;
+    font-size: max(15px, var(--sub-size));
+    overflow-wrap: anywhere;
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-hud .kq-subtitles .line {
+    padding-inline: 7px;
+  }
+  html[data-kq-touch] .kq-hud .kq-dock-feed {
+    display: none;
+  }
+  html[data-kq-touch] .kqs-choice-card {
+    inset: calc(var(--kq-safe-t) + 8px) calc(var(--kq-safe-r) + 166px) auto calc(var(--kq-safe-l) + 8px);
+    max-width: 440px;
+    width: auto;
+    transform: none;
+  }
+  html[data-kq-touch] .kqs-choice-card.kqs-show {
+    transform: none;
+  }
+  html[data-kq-touch] .kq-modal.kq-pause .kq-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  html[data-kq-touch] .kq-pause-destinations {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.kq-cine-touch-skip {
+  display: none;
+}
+html[data-kq-touch] .kq-cine-skip {
+  display: none;
+}
+html[data-kq-touch]:not([data-kq-rotate], [data-kq-credits]) .kq-cine-touch-skip:not([hidden]) {
+  display: block;
+  position: fixed;
+  z-index: 16;
+  top: calc(10px + var(--kq-safe-t));
+  right: calc(170px + var(--kq-safe-r));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #d8b575;
+  border-radius: 6px;
+  background: #211b14;
+  color: #f0e1c2;
+  font: 16px var(--serif);
+}
+html[data-kq-touch][data-kq-cinematic='locked']:not([data-kq-rotate], [data-kq-credits]) .kq-touch .pause {
+  visibility: visible;
+}
+html[data-kq-touch][data-kq-cinematic='locked'] .kq-cine-touch-skip:not([hidden]) {
+  top: var(--kq-t-top-inset, calc(10px + var(--kq-safe-t)));
+  right: calc(66px + var(--kq-safe-r));
+}
+
+@media (max-height: 500px) {
+  html[data-kq-touch] body .kqp-cards,
+  html[data-kq-touch] body:has(.kq-dock-boss:not(:empty)) .kqp-cards,
+  html[data-kq-touch] body .kqk-cards,
+  html[data-kq-touch] body:has(.kq-dock-boss > :not(.kq-court-off):not([style*='display: none'])) .kqk-cards {
+    left: calc(174px + var(--kq-safe-l));
+  }
+  html[data-kq-touch] .kq-hud .kq-toasts {
+    left: var(--kq-compact-l);
+    width: max-content;
+    max-width: calc(100% - var(--kq-compact-l) - var(--kq-t-notice-right));
+    margin-inline-start: auto;
+  }
+  html[data-kq-touch] .kq-hud .kq-notice {
+    overflow-wrap: anywhere;
+  }
+  html[data-kq-touch] .kq-hud .kqq-to > :last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  html[data-kq-touch] .kq-hud .kq-court-meter {
+    font-size: 15px;
+    gap: 4px;
+  }
+}
+
+/* The pause control remains accessible in the viewfinder. Give the battery its own slot. */
+html[data-kq-touch] .kq-photo-status {
+  right: 102px;
+}
+
+html[data-kq-touch] .kqt-map-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+html[data-kq-touch] .kqt-map-zoom {
+  display: flex;
+  gap: 6px;
+}
+html[data-kq-touch] .kqt-map-zoom .kq-btn {
+  padding: 2px 10px;
+  min-width: 44px;
+}
+html[data-kq-touch] .kqt-map-pick {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  html[data-kq-touch] .kqt-map-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  html[data-kq-touch] .kqt-map-canvas {
+    max-width: min(100%, calc((100dvh - 184px - var(--kq-safe-t) - var(--kq-safe-b)) * 640 / 520));
+  }
+  html[data-kq-touch] .kqt-map-side {
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal {
+    max-height: 5em;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+}
+
+.kq-prompt-copy {
+  min-width: 0;
+}
+.kq-touch-name {
+  color: #ffdf9a;
+  font-weight: normal;
+}
+
+
+html[data-kq-touch] .kqs-curtain {
+  padding: calc(12px + var(--kq-safe-t)) calc(12px + var(--kq-safe-r))
+    calc(12px + var(--kq-safe-b)) calc(12px + var(--kq-safe-l));
 }

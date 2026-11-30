@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { type CDPSession, type Page, devices, expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
@@ -218,7 +217,19 @@ for (const [name, device] of Object.entries(DEVICES)) {
         window.kq!.ctx.events.on('combat:swing' as never, () => w.__swings++);
       });
       const atk = await center(page, 'touch-attack');
-      await new Finger(cdp, 3).tap(atk.x, atk.y);
+      const strike = new Finger(cdp, 3);
+      await stick.start(sx, sy);
+      await stick.move(sx, sy - 45);
+      await look.start(vp.width * 0.55, vp.height * 0.35);
+      await strike.start(atk.x, atk.y);
+      await strike.move(atk.x + 7, atk.y - 5, 1);
+      const beforeStrikeLook = await page.evaluate(() => window.kq!.ctx.player.yaw);
+      await look.move(vp.width * 0.55 - 55, vp.height * 0.35, 4);
+      expect(await page.evaluate(() => window.kq!.ctx.input.isDown('attack') && window.kq!.ctx.input.isDown('forward'))).toBe(true);
+      await expect.poll(() => page.evaluate(() => window.kq!.ctx.player.yaw)).not.toBeCloseTo(beforeStrikeLook, 2);
+      await strike.end();
+      await look.end();
+      await stick.end();
       await expect.poll(() => page.evaluate(() => (window as unknown as { __swings: number }).__swings), { timeout: 10_000 }).toBeGreaterThan(0);
 
       await page.evaluate(() => window.kq!.ctx.settings.update((s) => (s.reducedMotion = true), 'reducedMotion'));
@@ -280,7 +291,12 @@ test.describe('survey tools on a landscape phone', () => {
     const action = await center(page, 'touch-interact');
     const finger = new Finger(await page.context().newCDPSession(page), 1);
     await finger.start(action.x, action.y);
-    await page.evaluate(() => window.kq!.step(60));
+    await page.evaluate(() => window.kq!.step(30));
+    const progress = await page.getByTestId('touch-interact').evaluate((el) => parseFloat(el.style.getPropertyValue('--kq-action-progress')));
+    expect(progress).toBeGreaterThan(25);
+    expect(progress).toBeLessThan(100);
+    await finger.move(action.x + 8, action.y + 5);
+    await page.evaluate(() => window.kq!.step(30));
     await finger.end();
     expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBe('clue.k1.feuerwerk');
   });
@@ -611,7 +627,7 @@ test.describe('touch: title and settings by tap', () => {
 
   test('portrait keeps title menus usable and shows the rotate overlay during play', async ({ page }) => {
     test.setTimeout(ciScale(240_000));
-    await page.setViewportSize({ width: 375, height: 667 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./?nosave&fresh');
     const start = page.getByTestId('title-new');
@@ -633,229 +649,28 @@ test.describe('touch: title and settings by tap', () => {
     await expect(page.getByTestId('title')).toBeHidden();
     await expect(page.getByTestId('title')).not.toHaveClass(/fade-out/);
     await expect(rotate).toBeVisible();
+    await expect(rotate).toContainText('Bitte das Gerät quer halten.');
+    expect(await page.evaluate(() => window.kq!.ctx.pause.reasons.has('portrait'))).toBe(true);
     await page.setViewportSize({ width: 667, height: 375 });
     await expect(rotate).toBeHidden();
     await expect(page.getByTestId('touch')).toBeVisible();
-  });
-});
+    expect(await page.evaluate(() => window.kq!.ctx.pause.reasons.has('portrait'))).toBe(false);
 
-test('HUD stays in the safe area with the full touch arc and a viewfinder result', async ({ page }) => {
-  await page.setContent(`
-    <div class="kq-root">
-      <div class="kq-hud">
-        <div class="kq-compass"><div class="kq-compass-clip"><div class="kq-compass-strip">W</div></div></div>
-        <div class="kq-bullet-time">Bullet-Time</div>
-        <div class="kq-dock kq-dock-vitals"><div style="height:228px">Lebenskraft</div></div>
-        <div class="kq-oil kq-hidden"></div>
-        <div class="kq-dock kq-dock-boss">
-          <div class="kq-court-meter"><span class="kq-court-eye"><svg></svg></span>
-            <span class="kq-court-bar"></span><span>Aufmerksamkeit</span>
-          </div>
-        </div>
-        <div class="kq-caption-stack">
-          <div class="kqq-layer"></div>
-          <div class="kq-subtitles">
-            <div><span class="line">Vögel zwitschern.</span></div>
-            <div class="kq-finder-caption"><span class="line">[Die Rehe springen ab]</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="kqs-dlg kqs-dlg-raised kqs-show">
-        <div class="kqs-portrait"></div>
-        <div class="kqs-dlg-body"><div class="kqs-dlg-head"><span class="kqs-who">Quirin Laub</span><span class="kqs-tag">Fiktion</span></div><div class="kqs-dlg-text">
-          Die Bleiche. Die Wäscherin schaut zum Weg. Hinter der zweiten Leine sieht sie Sie nicht.
-          Der Herzog lässt keine Fremden auf den Berg. Wir brauchen zwei Dinge.
-        </div><div class="kqs-dlg-foot">
-          <span class="kqs-dlg-goal">◆ Liese hat dich gesehen. Verlass die Bleiche.</span>
-          <span class="kqs-src"></span>
-          <button class="kqs-skip">Tippen: weiter</button>
-        </div></div>
-      </div>
-      <div class="kqs-card kqs-show" hidden>
-        <div class="kqs-card-sub">Kapitel 2 · Sommer 1789</div>
-        <div class="kqs-card-title">Der Hof</div>
-        <div class="kqs-card-rule"></div>
-      </div>
-      <div class="kq-touch kq-hidden">
-        <div class="kq-t-top"><button class="kq-t-btn photo"></button><button class="kq-t-btn pause"></button></div>
-        <div class="kq-t-survey"><button class="kq-t-btn survey"></button></div>
-        <div class="kq-t-skills"><button class="kq-t-btn"></button><button class="kq-t-btn"></button><button class="kq-t-btn"></button></div>
-        <div class="kq-t-arc">
-          ${['attack', 'dodge', 'bannlicht', 'lock', 'balm', 'shift', 'crouch', 'prone', 'lantern', 'throw']
-            .map((action) => `<button class="kq-t-btn ${action}"></button>`).join('')}
-          <button class="kq-t-btn interact lit"><svg></svg><span class="kq-t-label">Hinter der zweiten Wäscheleine nachsehen</span></button>
-        </div>
-      </div>
-      <div class="kq-photo"><div class="kq-photo-body"></div></div>
-      <div class="kq-photo-zoom"><button>1×</button><button>2×</button><button>Galerie</button></div>
-      <div class="kq-photo-card"><img alt=""><span class="kq-photo-stars">★☆☆</span>
-        <div>Verdeckt</div><div class="kq-photo-tip">Etwas steht davor. Such dir eine freie Sicht.</div>
-      </div>
-    </div>`);
-  for (const file of [
-    new URL('../src/ui/styles.css', import.meta.url),
-    new URL('../src/ui/hud-restyle.css', import.meta.url),
-    new URL('../src/ui/touch.css', import.meta.url),
-    new URL('../src/systems/story/story.css', import.meta.url),
-    new URL('../src/systems/court/court.css', import.meta.url),
-    new URL('../src/systems/quests/quests.css', import.meta.url),
-    new URL('../src/systems/photo/photo.css', import.meta.url),
-  ]) {
-    await page.addStyleTag({ content: readFileSync(file, 'utf8') });
-  }
-  const box = async (s: string) => (await page.locator(s).first().boundingBox())!;
-  await page.setViewportSize({ width: 1280, height: 720 });
-  expect((await box('.kqs-dlg')).y).toBeGreaterThan((await box('.kq-court-meter')).y + (await box('.kq-court-meter')).height);
-
-  await page.evaluate(() => {
-    const root = document.documentElement;
-    root.setAttribute('data-kq-touch', '');
-    root.setAttribute('data-kq-reduced-motion', '');
-    document.querySelector('.kq-touch')!.classList.remove('kq-hidden');
-  });
-  for (const [width, height] of [[844, 390], [667, 375], [640, 360]] as const) {
-    await page.setViewportSize({ width, height });
-    for (const inset of [false, true]) {
-      await page.evaluate((notch) => {
-        const root = document.documentElement;
-        root.style.setProperty('--kq-safe-l', notch ? '47px' : '0px');
-        root.style.setProperty('--kq-safe-r', notch ? '47px' : '0px');
-        root.style.setProperty('--kq-safe-t', notch ? '10px' : '0px');
-        root.style.setProperty('--kq-safe-b', notch ? '21px' : '0px');
-        root.style.setProperty('--kq-minimap-slot', '1');
-      }, inset);
-      for (const photo of [false, true]) {
-        await page.evaluate((up) => {
-          document.documentElement.toggleAttribute('data-kq-photo', up);
-          for (const el of document.querySelectorAll('.kq-photo, .kq-photo-zoom, .kq-photo-card')) {
-            el.classList.toggle('kq-hidden', !up);
-          }
-          if (!up) {
-            const vitals = document.querySelector('.kq-dock-vitals')!;
-            document.documentElement.style.setProperty('--kq-bl-top', `${Math.round(vitals.getBoundingClientRect().top)}px`);
-          }
-        }, photo);
-        const buttons = await page.locator('button:visible').evaluateAll((elements) =>
-          elements.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
-        );
-        expect(buttons).toHaveLength(photo ? 5 : 18);
-        for (const [i, b] of buttons.entries()) {
-          expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
-          expect(b.left).toBeGreaterThanOrEqual(inset ? 47 : 0);
-          expect(b.right).toBeLessThanOrEqual(width - (inset ? 47 : 0));
-          expect(b.top).toBeGreaterThanOrEqual(inset ? 10 : 0);
-          expect(b.bottom).toBeLessThanOrEqual(height - (inset ? 21 : 0));
-          expect(buttons.slice(i + 1).every((c) =>
-            b.right <= c.left || b.left >= c.right || b.bottom <= c.top || b.top >= c.bottom,
-          )).toBe(true);
-        }
-        if (photo) {
-          const card = await box('.kq-photo-card');
-          const shutter = await box('.attack');
-          const zoom = await box('.kq-photo-zoom');
-          expect(card.x + card.width).toBeLessThan(shutter.x);
-          expect(card.y + card.height).toBeLessThan(zoom.y);
-          await expect(page.locator('.kq-finder-caption')).toBeVisible();
-          await expect(page.locator('.kq-photo-card')).toHaveCSS('animation-name', 'none');
-        } else {
-          const label = page.locator('.kq-t-label');
-          expect(await label.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
-          await expect(page.locator('.kq-court-meter')).toHaveCSS('animation-name', 'none');
-          await expect(page.locator('.kq-court-meter')).toHaveCSS('transition-duration', '0s');
-          const dialogue = await box('.kqs-dlg-body');
-          expect(dialogue.y + dialogue.height).toBeLessThan((await box('.kq-dock-vitals')).y);
-          expect(dialogue.x + dialogue.width).toBeLessThan((await box('.kq-compass')).x);
-          const goal = page.getByText('◆ Liese hat dich gesehen. Verlass die Bleiche.', { exact: true });
-          expect(await goal.evaluate((el) => {
-            const range = document.createRange();
-            range.selectNodeContents(el);
-            const text = range.getBoundingClientRect();
-            const paper = el.closest('.kqs-dlg-body')!.getBoundingClientRect();
-            const next = el.parentElement!.querySelector('.kqs-skip')!.getBoundingClientRect();
-            return text.top >= paper.top && text.bottom <= paper.bottom
-              && text.left >= paper.left && text.right <= next.left && next.bottom <= paper.bottom;
-          })).toBe(true);
-          expect((await box('.kqs-dlg-text')).height).toBeGreaterThan(0);
-          await page.locator('.kqq-layer').evaluate((el) => {
-            el.innerHTML = '<div class="kqq-banner"><div class="kqq-b-kick">Neue Aufgabe</div><div class="kqq-b-title">Kleider machen Leute</div><div class="kqq-b-rule"></div><div class="kqq-b-sub">Ein Rock, der nicht leuchtet: Kaspars Rock hinter der zweiten Leine · +60 EP</div></div>';
-          });
-          const banner = await box('.kqq-banner');
-          expect(banner.y + banner.height).toBeLessThan((await box('.kq-subtitles .line')).y);
-          await page.locator('.kqq-banner').evaluate((el: HTMLElement) => { el.hidden = true; });
-          await expect(page.locator('.kqq-banner')).toBeHidden();
-          await expect(page.locator('.kq-subtitles')).toHaveCSS('position', 'absolute');
-          await page.locator('.kqq-layer').evaluate((el) => el.replaceChildren());
-        }
-      }
-    }
-  }
-
-  // The compact radio can share the screen with a full vitals dock and two ambient captions.
-  for (const [width, height] of [[844, 390], [640, 360]] as const) {
-    await page.setViewportSize({ width, height });
-    await page.evaluate(() => {
-      const root = document.documentElement;
-      root.removeAttribute('data-kq-photo');
-      for (const edge of ['l', 'r', 't', 'b']) root.style.setProperty(`--kq-safe-${edge}`, '0px');
-      const vitals = document.querySelector<HTMLElement>('.kq-dock-vitals > div')!;
-      vitals.style.height = '300px';
-      const top = vitals.parentElement!.getBoundingClientRect().top;
-      root.style.setProperty('--kq-bl-top', `${Math.round(top)}px`);
-      document.querySelector<HTMLElement>('.kqs-card')!.hidden = false;
-      const captions = document.querySelector('.kq-subtitles')!;
-      captions.innerHTML = '<div><span class="line">[Wind rauscht.]</span></div><div><span class="line">[Ein Bach plätschert.]</span></div>';
-      document.querySelector('.kqs-dlg-text')!.textContent = 'Sommer 1789. ' + 'Kies unter den Schuhen. '.repeat(15);
+    const hidden = await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.input.press('listen', true);
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      return { paused: k.ctx.pause.reasons.has('hidden'), holding: k.ctx.input.isDown('listen'), tick: k.ctx.loop.tick };
     });
-    for (const raised of [false, true]) {
-      await page.locator('.kqs-dlg').evaluate((el, on) => el.classList.toggle('kqs-dlg-raised', on), raised);
-      const radio = await box('.kqs-dlg-body');
-      const vitals = await box('.kq-dock-vitals');
-      const compass = await box('.kq-compass-clip');
-      const bulletTime = await box('.kq-bullet-time');
-      const chapter = await box('.kqs-card');
-      const caption = await box('.kq-subtitles .line');
-      const layout = `${width}×${height}, raised=${raised}`;
-      expect(compass.x - radio.x - radio.width, `radio and compass at ${layout}`).toBeGreaterThanOrEqual(7);
-      expect(bulletTime.x - radio.x - radio.width, `radio and Bullet-Time at ${layout}`).toBeGreaterThanOrEqual(7);
-      expect(vitals.y - radio.y - radio.height, `radio and vitals at ${layout}`).toBeGreaterThanOrEqual(7);
-      expect(caption.y - chapter.y - chapter.height, `chapter and caption at ${layout}`).toBeGreaterThanOrEqual(8);
-    }
-  }
-
-  // The live minimap selector must reserve a band for the debug chip, with or without radio.
-  await page.addStyleTag({ content: readFileSync(new URL('../src/systems/minimap/minimap.css', import.meta.url), 'utf8') });
-  await page.evaluate(() => {
-    const root = document.querySelector('.kq-root')!;
-    root.insertAdjacentHTML('beforeend', '<canvas class="kq-minimap"></canvas>');
-    document.documentElement.style.removeProperty('--kq-minimap-slot');
-    document.querySelector<HTMLElement>('.kqs-card')!.hidden = true;
-    document.querySelector('.kq-t-btn.interact')!.classList.remove('lit');
+    expect(hidden).toMatchObject({ paused: true, holding: false });
+    await expect(page.getByTestId('touch')).toBeHidden();
+    expect(await page.evaluate(() => window.kq!.ctx.loop.tick)).toBe(hidden.tick);
+    await page.evaluate(() => {
+      Reflect.deleteProperty(document, 'hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.getByTestId('touch')).toBeVisible();
+    expect(await page.evaluate(() => window.kq!.ctx.pause.reasons.has('hidden'))).toBe(false);
   });
-  for (const [width, height] of [[844, 390], [640, 360]] as const) {
-    await page.setViewportSize({ width, height });
-    for (const radio of [false, true]) {
-      await page.locator('.kqs-dlg').evaluate((el, show) => el.classList.toggle('kqs-show', show), radio);
-      const protectedAreas = ['.kq-bullet-time', '.kq-compass-clip', '.kq-dock-vitals'];
-      const otherAreas = ['.kq-minimap', '.kq-court-meter', '.kq-subtitles .line', ...(radio ? ['.kqs-dlg-body'] : [])];
-      for (const [i, selector] of protectedAreas.entries()) {
-        const a = await box(selector);
-        for (const other of [...protectedAreas.slice(i + 1), ...otherAreas]) {
-          const b = await box(other);
-          expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y,
-            `${selector} and ${other} at ${width}×${height} (radio=${radio})`).toBe(true);
-        }
-      }
-    }
-  }
-
-  // On the narrowest layout, hiding the minimap returns its full slot to the dialogue.
-  await page.setViewportSize({ width: 568, height: 320 });
-  await page.evaluate(() => {
-    const root = document.documentElement;
-    root.removeAttribute('data-kq-photo');
-    for (const edge of ['l', 'r', 't', 'b']) root.style.setProperty(`--kq-safe-${edge}`, '0px');
-  });
-  const withMap = await box('.kqs-dlg');
-  await page.locator('.kq-minimap').evaluate((canvas: HTMLCanvasElement) => { canvas.hidden = true; });
-  expect((await box('.kqs-dlg')).width - withMap.width).toBe(84);
 });

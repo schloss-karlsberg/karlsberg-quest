@@ -32,6 +32,8 @@ import { actionLabel } from './ui/actionLabel';
 import { bindShiftNotices } from './ui/cards';
 import { type BootLoader, LoaderView, type LoadingRequest } from './ui/loader';
 import { openLicences, openPause, setAssetLicences } from './ui/menus';
+import { openPausePage } from './ui/pause-pages';
+import { bindPhoneVisibility } from './ui/phoneLifecycle';
 import { blockPromptsDuringScenes } from './ui/promptBlocks';
 import { openNews } from './ui/news';
 import { createPlayDismissal } from './ui/playDismissal';
@@ -133,6 +135,19 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     loopRef?.requestRender();
   };
   pause.push('title');
+  let onInterruption = () => {};
+  bindPhoneVisibility(document, (hidden) => {
+    if (hidden && started) save.flushAutosave('hidden');
+    audio.setHidden(hidden || renderLost);
+    setInterruption('hidden', hidden);
+  });
+
+  function setInterruption(reason: 'hidden' | 'render-context' | 'portrait', active: boolean): void {
+    if (reasons.has(reason) === active) return;
+    if (active) pause.push(reason);
+    else pause.pop(reason);
+    onInterruption();
+  }
 
   // ---- title screen (shown immediately while data loads)
   let ctxRef: GameContext | null = null;
@@ -273,6 +288,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     events,
     root: ui.root,
     openPause: () => openPauseMenu(),
+    openJournal: () => openPausePage(ui.modals, 'quests'),
+    onRotate: (on) => setInterruption('portrait', on),
     dismissNoticeAt: (x, y) => {
       const rect = ui.hud.noticeDock.getBoundingClientRect();
       if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) dismissPlayNotice();
@@ -284,11 +301,6 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     nuts: () => state.state.systems.progression?.inventory?.['item.kastanie'] ?? 0,
     skillUnlocked: (n) => skillsForLevel(state.state.systems.progression?.level ?? 1).includes(SKILL_IDS[n - 1]!),
   });
-  function syncGameInput(): void {
-    input.enabled = started && modalOpen === 0 && !renderLost;
-    renderer.domElement.inert = !input.enabled;
-    touch.setPlaying(input.enabled);
-  }
   const renderNotice = LoaderView.inGame(loader.compass);
   renderNotice.el.classList.add('kq-loader--context');
   document.body.append(renderNotice.el);
@@ -309,17 +321,15 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     setLost: (lost) => {
       renderLost = lost;
       if (loopRef) loopRef.suspended = lost;
-      syncGameInput();
       audio.setHidden(lost || document.hidden);
       if (lost) {
         input.releaseLock();
         renderNotice.show(t('loader.contextRecovering'));
-        pause.push('render-context');
       } else {
         renderNotice.hide();
-        if (started && modalOpen === 0) ui.hud.showClickToPlay(!input.locked);
-        pause.pop('render-context');
       }
+      setInterruption('render-context', lost);
+      if (!lost && input.enabled) ui.hud.showClickToPlay(!input.locked);
     },
     restoreFailed: () => renderNotice.fail(t('loader.contextFailed')),
   });
@@ -449,6 +459,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       input.endStep();
     },
     render: (frameDt, alpha, pass) => {
+      if (document.hidden) return;
       // the first frame after a held view (menu, bullet time), or a bullet-time frame long after
       // the last one: the idle gap is no frame time
       if (pass !== 'prepare') {
@@ -529,7 +540,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   loop.pace = () =>
     renderRate({
       cap: capFps,
-      hidden: document.hidden,
+      hidden: reasons.has('hidden') || reasons.has('portrait'),
       manual: loop.manual,
       hold: holdIdle,
       title: reasons.has('title'),
@@ -657,6 +668,24 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     });
   });
 
+  const interrupted = () => renderLost || reasons.has('hidden') || reasons.has('portrait');
+  const syncPlayInput = () => {
+    const playing = started && modalOpen === 0 && !interrupted();
+    renderer.domElement.inert = !playing;
+    input.enabled = playing;
+    touch.setPlaying(started && modalOpen === 0 && !reasons.has('hidden') && !renderLost);
+  };
+  onInterruption = () => {
+    input.cancelHeldInput();
+    touch.releaseAll();
+    ui.cards.resetToastClock();
+    perf.resetClock();
+    quality.hold();
+    loop.resetFrameClock();
+    syncPlayInput();
+  };
+  syncPlayInput();
+
   // ---- modals pause the game and free the mouse
   ui.modals.onChange = (n) => {
     modalOpen = n;
@@ -664,7 +693,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     if (!started) title.el.inert = n > 0;
     modalChanged = performance.now();
     loop.requestRender();
-    syncGameInput();
+    syncPlayInput();
     if (n > 0) {
       pause.push('modal');
       input.releaseLock();
@@ -752,7 +781,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     }
   });
   renderer.domElement.addEventListener('click', () => {
-    if (started && modalOpen === 0 && !renderLost) {
+    if (input.enabled) {
       allowCreditsLock = true;
       input.requestLock();
     }
@@ -762,15 +791,6 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     // Keep a cached scene live and leave an interrupted crossing at its preceding checkpoint.
     if (event.persisted || shifting) save.flushAutosave('pagehide');
     else checkpointSession('pagehide');
-  });
-  document.addEventListener('visibilitychange', () => {
-    ui.cards.resetToastClock();
-    if (document.hidden && started) save.flushAutosave('hidden');
-    perf.resetClock();
-    quality.hold();
-    // a hidden tab draws nothing (rAF stops anyway) and its sound stops too (HRTF, wind, drones)
-    audio.setHidden(document.hidden || renderLost);
-    if (!document.hidden) loop.requestRender();
   });
   // „Energiesparen“: a one-time hint when the game runs on battery (Battery API, Chromium only;
   // never under WebDriver), a while after the start so it does not crowd the opening lines
@@ -811,10 +831,10 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     title.hide(settings.state.reducedMotion);
     ui.loading.setEnabled(!shifting);
     ui.hud.show(true);
-    syncGameInput();
     loadTerrainDetail();
     void loadPalace();
     updateSurfaceQuality();
+    syncPlayInput();
     pause.pop('title');
     const resumed = mode === 'restore' || (mode === 'direct' && loadedAtBoot);
     startPlay(ctx, resumed, kapitel === null ? undefined : () => startAtChapter(hooks, kapitel));
@@ -839,7 +859,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     checkpointSession('title');
     started = false;
     ui.loading.setEnabled(false);
-    syncGameInput();
+    syncPlayInput();
     input.releaseLock();
     ui.cards.clearToasts();
     ui.actionNotices.clear();

@@ -23,9 +23,9 @@ function mapPage(distance: number, block: string | null = null) {
   };
   const travel = vi.fn();
   const close = renderMap({} as GameContext, root.element, () => model, { travel, layer: vi.fn() });
-  const pick = () => {
+  const pick = (x = 320) => {
     for (const type of ['pointerdown', 'pointerup']) {
-      canvas.dispatchEvent(Object.assign(new Event(type), { clientX: 320, clientY: 260, pointerId: 1 }));
+      canvas.dispatchEvent(Object.assign(new Event(type), { clientX: x, clientY: 260, pointerId: 1 }));
     }
   };
   const enter = () => {
@@ -68,5 +68,16 @@ it('keeps blocked destinations selectable for inspection but not travel', () => 
   expect(page.root.byId('travel-go-near').disabled).toBe(true);
   page.enter();
   expect(page.travel).not.toHaveBeenCalled();
+  page.close();
+});
+
+it('zooms the map around the middle using its touch controls', () => {
+  const page = mapPage(200);
+  const selected = () => page.root.byId('travel-go-near').parentElement?.className;
+  page.root.byId('travel-map-zoom-in').dispatchEvent(new Event('click'));
+  page.pick(403);
+  expect(selected()).not.toBe('sel');
+  page.pick(424);
+  expect(selected()).toBe('sel');
   page.close();
 });

@@ -433,7 +433,11 @@ function updatePrompt(ctx: GameContext): void {
   let key = '';
   let text = '';
   const objective = !!target && ctx.questClueActive?.(target.clue.id) === true;
-  if (clueInputAvailable(ctx) && !holding && target && echoFree(target.clue) && clueHasInput(ctx, target.clue) &&
+  if (ctx.input.touchMode && holding && clueInputAvailable(ctx)) {
+    // Aktion owns the hold meter and stays visible until the attempt finishes.
+    key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
+    text = ctx.t('chronik.prompt.listen');
+  } else if (clueInputAvailable(ctx) && !holding && target && echoFree(target.clue) && clueHasInput(ctx, target.clue) &&
       (target.status !== 'available' || target.clue.kind !== 'echo' || !target.clue.auto)) {
     key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
     if (target.status === 'needs-scan') {
@@ -725,9 +729,11 @@ export default defineSystem({
     markers?.frame(dt);
     director?.frame(ctx.pause.paused ? 0 : dt);
     updatePrompt(ctx);
+    // Touch shows the same simulation progress on Aktion.
+    ctx.ui.hud.promptProgress?.('chronik', (holding?.t ?? 0) / HOLD_SECONDS);
     // hold-to-listen ring
     if (holdRing) {
-      const show = !!holding?.clue && holding.t > 0.08;
+      const show = !ctx.input.touchMode && !!holding?.clue && holding.t > 0.08;
       holdRing.classList.toggle('show', show);
       const fg = holdRing.querySelector('.fg') as SVGCircleElement | null;
       fg?.setAttribute('stroke-dashoffset', String(138.2 * (1 - Math.min(1, (holding?.t ?? 0) / HOLD_SECONDS))));
