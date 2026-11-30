@@ -10,9 +10,9 @@ updated: 2026-11-30
 
 ## Acceptance Criteria
 
-- [ ] Compact HUD and campaign pages are usable at the supported landscape sizes and safe-area insets.
-- [ ] Campaign controls work with one or two fingers, including holds and dismissals.
-- [ ] Hidden tabs, rotation, interrupted WebGL rendering and slow first paint have usable recovery paths.
+- [x] Compact HUD and campaign pages are usable at the supported landscape sizes and safe-area insets.
+- [x] Campaign controls work with one or two fingers, including holds and dismissals.
+- [x] Hidden tabs, rotation, interrupted WebGL rendering and slow first paint have usable recovery paths.
 - [ ] Run the four gates and hosted touch checks on one branch and one PR.
 
 ## Plan

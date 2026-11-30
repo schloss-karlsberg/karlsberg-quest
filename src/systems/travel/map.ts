@@ -61,7 +61,20 @@ export function renderMap(ctx: GameContext, root: HTMLElement, model: () => MapM
   canvas.setAttribute('aria-label', TRAVEL_DE.mapAria);
   canvas.tabIndex = 0;
   const side = el('div', 'kqt-map-side');
-  wrap.append(canvas, side);
+  const mapPane = el('div', 'kqt-map-pane');
+  const controls = el('div', 'kqt-map-zoom');
+  const addZoomButton = (direction: 'in' | 'out', factor: number, symbol: string, label: string) => {
+    const button = el('button', 'kq-btn', symbol);
+    button.type = 'button';
+    button.dataset.testid = `travel-map-zoom-${direction}`;
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', () => zoomAt(factor, W / 2, H / 2));
+    controls.append(button);
+  };
+  addZoomButton('in', 1 / 1.25, '+', 'Karte vergrößern');
+  addZoomButton('out', 1.25, '−', 'Karte verkleinern');
+  mapPane.append(canvas, controls);
+  wrap.append(mapPane, side);
   root.append(wrap);
   const W = 640;
   const H = 520;
@@ -262,24 +275,28 @@ export function renderMap(ctx: GameContext, root: HTMLElement, model: () => MapM
     }
   }
 
-  // interaction: wheel zoom, drag pan, click select
-  let drag: { x: number; y: number; cx: number; cz: number; moved: boolean } | null = null;
+  function zoomAt(factor: number, px: number, py: number): void {
+    const [wx, wz] = toWorld(px, py);
+    const mpp = Math.max(0.6, Math.min(5, view.mpp * factor));
+    view = { ...view, mpp, cx: wx - (px - W / 2) * mpp, cz: wz - (py - H / 2) * mpp };
+  }
+
+  // One map contact owns a pan or selection. Other fingers can use the surrounding controls.
+  let drag: { id: number; x: number; y: number; cx: number; cz: number; moved: boolean } | null = null;
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const r = canvas.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * W;
     const py = ((e.clientY - r.top) / r.height) * H;
-    const [wx, wz] = toWorld(px, py);
-    const k = e.deltaY > 0 ? 1.18 : 1 / 1.18;
-    const mpp = Math.max(0.6, Math.min(5, view.mpp * k));
-    view = { ...view, mpp, cx: wx - (px - W / 2) * mpp, cz: wz - (py - H / 2) * mpp };
+    zoomAt(e.deltaY > 0 ? 1.18 : 1 / 1.18, px, py);
   });
   canvas.addEventListener('pointerdown', (e) => {
-    drag = { x: e.clientX, y: e.clientY, cx: view.cx, cz: view.cz, moved: false };
+    if (drag) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: view.cx, cz: view.cz, moved: false };
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (drag?.id !== e.pointerId) return;
     const r = canvas.getBoundingClientRect();
     const dx = ((e.clientX - drag.x) / r.width) * W;
     const dy = ((e.clientY - drag.y) / r.height) * H;
@@ -288,8 +305,9 @@ export function renderMap(ctx: GameContext, root: HTMLElement, model: () => MapM
   });
   canvas.addEventListener('pointerup', (e) => {
     const d = drag;
+    if (d?.id !== e.pointerId) return;
     drag = null;
-    if (!d || d.moved) return;
+    if (d.moved) return;
     const r = canvas.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * W;
     const py = ((e.clientY - r.top) / r.height) * H;
@@ -308,6 +326,11 @@ export function renderMap(ctx: GameContext, root: HTMLElement, model: () => MapM
       renderSide();
     }
   });
+  for (const event of ['pointercancel', 'lostpointercapture'] as const) {
+    canvas.addEventListener(event, (e) => {
+      if (drag?.id === e.pointerId) drag = null;
+    });
+  }
   const onKey = (e: KeyboardEvent): void => {
     if (!root.isConnected) return;
     const n = Number(e.key);
@@ -323,7 +346,7 @@ export function renderMap(ctx: GameContext, root: HTMLElement, model: () => MapM
       e.stopPropagation();
       act.travel(selected);
     } else if (e.key === '+' || e.key === '-') {
-      view = { ...view, mpp: Math.max(0.6, Math.min(5, view.mpp * (e.key === '+' ? 1 / 1.25 : 1.25))) };
+      zoomAt(e.key === '+' ? 1 / 1.25 : 1.25, W / 2, H / 2);
     }
   };
   const modal = root.closest<HTMLElement>('.kq-modal');
@@ -345,6 +368,8 @@ function niceBar(m: number): number {
 const CSS = `
 .kq-modal.kqt-map-modal { width: min(1080px, 97vw); padding: 22px 26px 18px 58px; }
 .kq-modal.kqt-map-modal h2 { font-size: 30px; margin-bottom: 8px; }
+.kqt-map-pane { display: contents; }
+.kqt-map-zoom { display: none; }
 .kqt-map-wrap { display: flex; gap: 18px; align-items: flex-start; }
 .kqt-map-canvas { flex: 0 1 auto; max-width: min(640px, 62vw); height: auto; border: 1.5px solid var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,0.25); cursor: grab; touch-action: none; background: #e8dcc0; }
 .kqt-map-side { flex: 1 1 220px; min-width: 200px; max-height: 520px; overflow: auto; font-size: 15px; }

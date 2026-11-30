@@ -223,6 +223,20 @@ export function touchName(action: Action): string | null {
   return TOUCH_NAMES[action] ?? null;
 }
 
+const PROMPT_ACTIONS: Record<Exclude<TouchIcon, 'look'>, Action> = {
+  interact: 'listen', attack: 'attack', dodge: 'dodge', bannlicht: 'bannlicht', shift: 'shift',
+  fly: 'fly', map: 'map', balm: 'quickUse', lock: 'lockOn', crouch: 'crouch', prone: 'prone',
+  lantern: 'lantern', relief: 'scan', pause: 'pause', photo: 'photo', throw: 'throw',
+  inventory: 'inventory', 'camera-mode': 'cameraMode',
+};
+
+/** The visible name beside a touch prompt icon. */
+export function touchPromptName(icon: TouchIcon, photoOpen: boolean): string {
+  if (icon === 'look') return 'Umsehen';
+  if (icon === 'attack' && photoOpen) return 'Auslöser';
+  return TOUCH_NAMES[PROMPT_ACTIONS[icon]]!;
+}
+
 /**
  * The crouch button in the thumb arc (one button, two jobs, like C on the keyboard): on foot a
  * tap toggles crouching (sneaking; active while crouched), in the spirit view it is held to sink.

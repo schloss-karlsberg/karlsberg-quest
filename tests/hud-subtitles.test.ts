@@ -73,6 +73,22 @@ function subtitleBox(hud: Hud) {
   return () => box.children.map((line) => line.textContent);
 }
 
+it('names the touch control and drops progress when another prompt wins', () => {
+  const hud = new Hud();
+  const progress = vi.fn();
+  hud.onPromptProgress = progress;
+  hud.setTouchIcons((key) => key === 'Q' ? { svg: '<svg/>', name: 'Epoche' } : null);
+  hud.prompt('Q', 'Zur Quelle zurückkehren', 'walk');
+  const prompt = (hud.el as unknown as El).find((el) => el.className === 'kq-prompt')!;
+  expect(prompt.textContent).toBe('Epoche · Zur Quelle zurückkehren');
+
+  hud.promptProgress('walk', 0.5);
+  expect(progress).toHaveBeenLastCalledWith(0.5);
+  hud.prompt('E', 'Mit Liese sprechen', 'npc');
+  hud.promptProgress('walk', 0.75);
+  expect(progress).toHaveBeenLastCalledWith(0);
+});
+
 it('keeps a talk prompt above a hint posted while the player is near a quest giver', () => {
   const hud = new Hud();
   hud.prompt('E', 'Mit Liese sprechen', 'npc');

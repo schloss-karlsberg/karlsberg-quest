@@ -81,6 +81,7 @@ export function layoutIssues({ selectors, inset, hitTargets = false }: {
     }
     if (el.scrollWidth - el.clientWidth > 1) issues.push(`${label} overflows horizontally`);
     const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
     while (text.nextNode()) {
       const node = text.currentNode;
       const parent = node.parentElement!;
@@ -89,6 +90,14 @@ export function layoutIssues({ selectors, inset, hitTargets = false }: {
       for (let p: HTMLElement | null = parent; p; p = p.parentElement) zoom *= parseFloat(getComputedStyle(p).zoom) || 1;
       const font = parseFloat(getComputedStyle(parent).fontSize) * zoom;
       if (font < 11) issues.push(`${label} text at ${font.toFixed(1)}px: ${node.textContent.trim().slice(0, 60)}`);
+      range.selectNodeContents(node);
+      for (const bounds of range.getClientRects()) {
+        if (bounds.width === 0) continue;
+        // Compass tick labels scroll behind the strip's mask. Modal and radio content can scroll.
+        if (!parent.closest('.kq-compass-clip') && (bounds.left < r.left - 2 || bounds.right > r.right + 2)) {
+          issues.push(`${label} text overruns its box: ${node.textContent.trim().slice(0, 60)}`);
+        }
+      }
     }
   }
   return [...new Set(issues)];

@@ -88,6 +88,16 @@ describe('touch prompt cues', () => {
     expect(shutter.classList.contains('cue')).toBe(false);
   });
 
+  it('keeps the full interaction name available when the pill carries only Aktion', () => {
+    const { button, prompt } = rig();
+    const action = button('interact');
+    const long = 'Noch einmal hinter der zweiten Wäscheleine nach dem Mantel sehen';
+    prompt('E', long);
+    expect(action.querySelector('.kq-t-label')?.textContent).toBe('Aktion');
+    expect(action.classList.contains('kq-t-long')).toBe(true);
+    expect(action.attributes.get('aria-label')).toContain(long);
+  });
+
   it('clears the Aktion highlight when the sprint hint replaces an interaction prompt', () => {
     const { button, prompt } = rig();
     const action = button('interact');

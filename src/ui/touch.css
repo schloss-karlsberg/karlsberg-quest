@@ -400,7 +400,7 @@ html[data-kq-touch] .kq-hud .kq-prompt {
 html[data-kq-touch]:has(.kq-touch:not(.kq-hidden) .kq-t-btn.interact.lit:not(.kq-t-long)) .kq-hud .kq-prompt {
   display: none;
 }
-html[data-kq-touch] .kq-prompt kbd.kq-touch-key {
+html[data-kq-touch] .kq-prompt .kq-touch-key {
   display: inline-grid;
   place-items: center;
   width: 30px;
@@ -410,7 +410,7 @@ html[data-kq-touch] .kq-prompt kbd.kq-touch-key {
   vertical-align: middle;
   background: rgba(20, 17, 13, 0.5);
 }
-html[data-kq-touch] .kq-prompt kbd.kq-touch-key svg {
+html[data-kq-touch] .kq-prompt .kq-touch-key svg {
   width: 20px;
   height: 20px;
 }
@@ -522,7 +522,7 @@ html[data-kq-touch] .kq-crosshair {
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  html[data-kq-touch] .kq-prompt kbd {
+  html[data-kq-touch] .kq-prompt .kq-touch-key {
     flex: none;
   }
   /* The combat callout is below the dialogue band, left of the Aktion pill and right of the
@@ -1547,4 +1547,57 @@ html[data-kq-touch][data-kq-cinematic='locked'] .kq-cine-touch-skip:not([hidden]
     font-size: 15px;
     gap: 4px;
   }
+}
+
+/* The pause control remains accessible in the viewfinder. Give the battery its own slot. */
+html[data-kq-touch] .kq-photo-status {
+  right: 102px;
+}
+
+html[data-kq-touch] .kqt-map-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+html[data-kq-touch] .kqt-map-zoom {
+  display: flex;
+  gap: 6px;
+}
+html[data-kq-touch] .kqt-map-zoom .kq-btn {
+  padding: 2px 10px;
+  min-width: 44px;
+}
+html[data-kq-touch] .kqt-map-pick {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  html[data-kq-touch] .kqt-map-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  html[data-kq-touch] .kqt-map-canvas {
+    max-width: min(100%, calc((100dvh - 184px - var(--kq-safe-t) - var(--kq-safe-b)) * 640 / 520));
+  }
+  html[data-kq-touch] .kqt-map-side {
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal {
+    max-height: 5em;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+}
+
+.kq-prompt-copy {
+  min-width: 0;
+}
+.kq-touch-name {
+  color: #ffdf9a;
+  font-weight: normal;
 }

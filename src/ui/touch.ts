@@ -3,7 +3,7 @@ import type { EventBus } from '../core/events';
 import type { SettingsStore } from '../core/save';
 import { addStrings, t } from '../i18n';
 import type { Action, Input } from '../player/input';
-import { TOUCH_BUTTON_ACTIONS, TOUCH_SETTINGS, type TouchSetting, diffHeld, isTouchSetting, lookDelta, crouchButtonMode, rotateWanted, stickToMove, touchActive, touchPromptIcon } from '../player/touchMap';
+import { TOUCH_BUTTON_ACTIONS, TOUCH_SETTINGS, type TouchSetting, diffHeld, isTouchSetting, lookDelta, crouchButtonMode, rotateWanted, stickToMove, touchActive, touchPromptIcon, touchPromptName } from '../player/touchMap';
 import { h, svg } from './dom';
 import type { Hud } from './hud';
 import { PointerTap } from './pointerTap';
@@ -182,6 +182,7 @@ export class TouchControls {
   private surfaceTap: PointerTap | null = null;
   /** The button held by each active pointer. */
   private readonly btnHeld = new Map<number, Btn>();
+  private readonly tapContacts = new Map<HTMLElement, PointerTap>();
   /** Brief holds from keyboard or assistive technology activation. */
   private readonly btnTaps = new Map<Btn, number>();
   /** Called whenever the active state flips (boot: pointer lock, click-to-play chip). */
@@ -377,16 +378,22 @@ export class TouchControls {
     this.wanted = touchActive(this.deps.settings.state.touchControls, this.coarse, this.touchSeen);
     this.deps.input.touchMode = this.wanted;
     document.documentElement.toggleAttribute('data-kq-touch', this.wanted);
-    this.deps.hud.setTouchIcons(this.wanted ? (key) => {
-      const icon = touchPromptIcon(key, null);
-      return icon ? TOUCH_ICONS[icon] : null;
-    } : null);
+    this.syncPromptControls();
     if (!this.wanted) this.releaseAll();
     this.syncVisible();
     this.syncFly();
     this.syncSkills();
     if (this.deps.nuts) this.setNuts(this.deps.nuts());
     if (was !== this.wanted) this.onActiveChange?.(this.wanted);
+  }
+
+  private syncPromptControls(): void {
+    this.deps.hud.setTouchIcons(this.wanted ? (key) => {
+      const icon = touchPromptIcon(key, null, this.photoOpen);
+      if (!icon) return null;
+      const svgKey = icon === 'attack' && this.photoOpen ? 'shutter' : icon;
+      return { svg: TOUCH_ICONS[svgKey], name: touchPromptName(icon, this.photoOpen) };
+    } : null);
   }
 
   /** The title screen (or its new-game flow) is up. */
@@ -431,6 +438,7 @@ export class TouchControls {
     this.attackBtn.classList.toggle('shutter', on);
     this.attackBtn.replaceChildren(svg(on ? TOUCH_ICONS.shutter : TOUCH_ICONS.attack), h('i.kq-t-ring'));
     this.attackBtn.setAttribute('aria-label', t(on ? 'touch.shutter' : 'touch.attack'));
+    this.syncPromptControls();
     const prompt = this.deps.hud.promptShown();
     this.setPrompt(prompt?.key ?? null, prompt?.text ?? null);
   }
@@ -478,6 +486,7 @@ export class TouchControls {
     // Give long prompts the separate HUD lane; keep the answer on the same button.
     const long = mine && text!.length > 48;
     this.interactText.textContent = mine && !long ? text! : t('touch.interact.short');
+    this.interactBtn.el.setAttribute('aria-label', mine ? `${t('touch.interact.short')} – ${text}` : t('touch.interact'));
     this.interactBtn.el.classList.toggle('kq-t-long', long);
     this.interactBtn.el.classList.toggle('lit', mine);
     for (const b of this.el.querySelectorAll('.cue')) b.classList.remove('cue');
@@ -538,21 +547,24 @@ export class TouchControls {
 
   /** A button with a plain action on release. */
   private tap(el: HTMLElement, fn: () => void): void {
-    let contact: PointerTap | null = null;
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (contact) return;
-      contact = new PointerTap(e);
-      el.setPointerCapture?.(e.pointerId);
+      if (this.tapContacts.has(el)) return;
+      this.tapContacts.set(el, new PointerTap(e));
+      el.setPointerCapture(e.pointerId);
     });
-    el.addEventListener('pointermove', (e) => e.stopPropagation());
+    el.addEventListener('pointermove', (e) => {
+      e.stopPropagation();
+      const contact = this.tapContacts.get(el);
+      if (contact?.id === e.pointerId && !contact.withinSlop(e)) this.tapContacts.delete(el);
+    });
     const finish = (e: PointerEvent) => {
       e.stopPropagation();
+      const contact = this.tapContacts.get(el);
       if (contact?.id !== e.pointerId) return;
-      const tapped = contact.completes(e);
-      contact = null;
-      if (!tapped || !this.playing || this.rotated) return;
+      this.tapContacts.delete(el);
+      if (!contact.completes(e) || !this.playing || this.rotated) return;
       swallowNextClick(el, e);
       fn();
     };
@@ -642,6 +654,7 @@ export class TouchControls {
     this.looks.clear();
     this.surfaceTap = null;
     this.btnHeld.clear();
+    this.tapContacts.clear();
     for (const tap of this.btnTaps.values()) clearTimeout(tap);
     this.btnTaps.clear();
     for (const b of this.el.querySelectorAll('.down')) b.classList.remove('down');

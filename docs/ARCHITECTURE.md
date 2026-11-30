@@ -2690,7 +2690,7 @@ Rules that came out of it:
       progress to the pill via the currently visible prompt owner.
     - Epoche → `shift`. Holding it returns; the ring fills in 1.2 s.
     - Top row: phone and Pause. Erkunden contains the survey tools, Aufgabenbuch, Ausrüstung und
-      Talente, and the camera mode and zoom controls. Relief has
+      Talente, and the camera mode and zoom controls. The map has its own zoom controls. Relief has
       direct choices (`scan1–3` / `scan0`). Geisterblick appears in the present and becomes Landen
       while flying. A tap on the play surface sets a measuring point while measuring.
 - **Detection.** The setting "Touch-Steuerung" (`settings.touchControls`: `auto` | `on` | `off`, in

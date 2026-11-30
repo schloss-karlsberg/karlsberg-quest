@@ -659,7 +659,7 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
           <button class="kq-t-btn interact lit"><svg></svg><span class="kq-t-label">Hinter der zweiten Wäscheleine nachsehen</span></button>
         </div>
       </div>
-      <div class="kq-photo"><div class="kq-photo-body"></div></div>
+      <div class="kq-photo"><div class="kq-photo-body"><div class="kq-photo-status"><span>14:32</span><span class="kq-photo-batt"></span></div></div></div>
       <div class="kq-photo-zoom"><button>1×</button><button>2×</button><button>Galerie</button></div>
       <div class="kq-photo-card"><img alt=""><span class="kq-photo-stars">★☆☆</span>
         <div>Verdeckt</div><div class="kq-photo-tip">Etwas steht davor. Such dir eine freie Sicht.</div>
@@ -725,6 +725,8 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
         }
         if (photo) {
           const card = await box('.kq-photo-card');
+          const battery = await box('.kq-photo-batt');
+          expect(battery.x + battery.width).toBeLessThan((await box('.kq-t-top .photo')).x);
           const shutter = await box('.attack');
           const zoom = await box('.kq-photo-zoom');
           expect(card.x + card.width).toBeLessThan(shutter.x);
@@ -848,7 +850,7 @@ test('compact HUD and paper pages fit campaign text and asymmetric safe areas', 
     clue: modal('Eine Seite aus dem Schuldbuch', `<p>${escape(shipped.objective)}</p><div class="actions">${button('Schließen')}</div>`, 'ck-clue-modal'),
     dialogue: modal('Peter', `<div class="kqn-talk"><div class="kqn-who">Peter</div><div class="kqn-text">Was willst du wissen?</div><div class="kqn-topics">${topicButtons}</div></div>`, 'kqn-modal'),
     journal: modal('Aufgabenbuch', `<div class="kqq-tq-title">Entkomm dem Feuer</div><p>${escape(shipped.objective)}</p>${button('Verfolgen')}`, 'kq-pause-page'),
-    map: modal('Karte', `<div class="kqt-map"><canvas aria-label="Karte" width="280" height="120"></canvas></div>${button('Zurück')}`, 'kq-pause-page kqt-map-modal'),
+    map: modal('Karte', `<div class="kqt-map kqt-map-wrap"><div class="kqt-map-pane"><canvas class="kqt-map-canvas" width="280" height="120"></canvas><div class="kqt-map-zoom">${button('+')}${button('−')}</div></div><div class="kqt-map-side">${button('Taleingang')}</div></div>`, 'kq-pause-page kqt-map-modal'),
     inventory: modal('Ausrüstung', `<section class="kqp-g-sec"><h3>Vorräte</h3><p>Kräuterbalsam</p>${button('Benutzen')}</section>`, 'kq-pause-page'),
     talents: modal('Talente', `<section class="kqp-g-sec"><h3>Laterne</h3><p>Eine Ladung Bannlicht mehr</p>${button('Lernen')}</section>`, 'kq-pause-page'),
     pause: modal('Pause', `<div class="kq-menu">${button('Weiterspielen')}<div class="kq-pause-destinations">${['Aufgabenbuch', 'Karte', 'Ausrüstung und Talente', 'Album'].map(button).join('')}</div>${button('Einstellungen')}</div>`, 'kq-pause'),
@@ -876,8 +878,9 @@ test('compact HUD and paper pages fit campaign text and asymmetric safe areas', 
     'systems/quests/quests.css', 'systems/story/story.css', 'systems/npc/npc.css',
     'systems/minimap/minimap.css', 'systems/party/party.css', 'systems/progression/progression.css',
   ].map((path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')).join('\n');
-  const combat = readFileSync(new URL('../src/systems/combat/hud.ts', import.meta.url), 'utf8').split('const CSS = `')[1]!.split('`;')[0];
-  await page.setContent(`<style>${css}\n${combat}</style><div id="fixture"></div>`);
+  const systemStyles = ['combat/hud.ts', 'travel/map.ts'].map((file) =>
+    readFileSync(new URL(`../src/systems/${file}`, import.meta.url), 'utf8').split('const CSS = `')[1]!.split('`;')[0]).join('\n');
+  await page.setContent(`<style>${css}\n${systemStyles}</style><div id="fixture"></div>`);
   await page.evaluate(() => {
     document.documentElement.setAttribute('data-kq-touch', '');
     document.documentElement.setAttribute('data-kq-reduced-motion', '');
@@ -887,7 +890,8 @@ test('compact HUD and paper pages fit campaign text and asymmetric safe areas', 
     exploring: hud(''),
     boss: hud('<div class="kq-dock kq-dock-boss"><div class="kqc-boss"><div class="name">Der Pikeur</div><div class="kqc-track"></div><div class="sub">Zweite Phase · Warte auf seine Öffnung</div></div></div>'),
     notice: hud('<div class="kq-toasts"><div class="kq-notice">Die Meute sieht dich. Such Deckung und versuch es erneut.</div></div>'),
-    hold: hud('<div class="kq-prompt show"><kbd class="kq-touch-key">◈</kbd>Epoche halten und zur Quelle im Heute zurückkehren</div>'),
+    hold: hud('<div class="kq-prompt show"><span class="kq-touch-key">◈</span><span class="kq-prompt-copy"><strong class="kq-touch-name">Epoche · </strong>zur Quelle im Heute zurückkehren</span></div>'),
+    level: root('<div class="kqp-cards"><div class="kqp-card kqp-in kqp-reduced"><div class="kqp-card-medal"></div><div class="kqp-card-body"><div class="kqp-card-kicker">Stufe VIII</div><div class="kqp-card-title">Du wirst stärker</div><div class="kqp-card-points">Ein Talentpunkt frei</div></div></div></div>'),
   };
   for (const [width, height] of [[640, 360], [667, 375], [844, 390], [932, 430], [390, 844]]) {
     await page.setViewportSize({ width, height });
@@ -904,7 +908,7 @@ test('compact HUD and paper pages fit campaign text and asymmetric safe areas', 
         }, { inset, state, html });
         const isHud = Object.hasOwn(hudStates, state);
         const selectors = isHud
-          ? '.kq-tl, .kq-compass, .kq-minimap, .kq-dock-vitals, .kqc-boss, .kq-subtitles .line, .kq-notice, .kq-prompt.show'
+          ? '.kq-tl, .kq-compass, .kq-minimap, .kq-dock-vitals, .kqc-boss, .kq-subtitles .line, .kq-notice, .kq-prompt.show, .kqp-card'
           : '.kq-modal, .kq-title-page, .kq-party-strip, button:not(:disabled), select';
         expect(await page.evaluate(layoutIssues, { selectors, inset, hitTargets: !isHud }), `${state} ${width}×${height}, notch ${side}`).toEqual([]);
       }
