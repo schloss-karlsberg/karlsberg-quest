@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-11-30 | **Continue checkpoints (TASK-202).** The game saves the live pose after a completed crossing or wake, objective completions, photographs, clues and finished memories. Continue at the first arrival skips the chapter card and still gives the coat briefing. Leaving during a crossing, knockout or cinematic keeps the preceding safe checkpoint. The Pikeur's committed departure survives a reload. A failed new-game write preserves both saved slots, and unavailable browser storage shows a German message. |
 | unreleased | 2026-11-30 | **Round-eight playtest (TASK-201).** Clue prompts show the usable lantern or relief control. At the Brunnen, the return lead and Q action point to the same place. The garden tracker advances from escape to turn-in. Outdoor quest leads stay out of enclosed rooms and the chair marker points to Peter in the Ehrenhof. Stance controls accept a tap on keyboard and touch. The four main-path boss approaches supply a once-per-boss minimum of four, three, two and four Kräuterbalsam, respectively. Continue opens at the saved boss phase and skips a reveal already played. |
 | unreleased | 2026-11-30 | **Round-seven playtest (TASK-199).** Echoes advance in game time and file their transcripts on departure, silencing the scene and freeing dialogue, cards and the next clue. At a return anchor, the tracker uses the return step and the HUD gives its control priority over talk prompts. Oil waits through dialogue, cinematics, boss reveals and the whole boss fight, with a minimum three-second opening pause after a reveal. Kill leads follow the living boss or the closest remaining objective enemy. Ground waypoint labels stay on the committed route leg while a new leg is pending. Authored lines reserve their place ahead of ambient barks, and the first blocked phone attempt has a combat caption. |
 | unreleased | 2026-11-30 | **Interior leads and tour handoff (TASK-198).** Indoor objectives guide the player to a reachable entrance, keep the lead through its doorway and use the next walkable room or stair. The tour plays the player's question, Laub's answer and the Bussole page line before „Der Hof“. Read-only playtests load saved settings and apply changes for the session. Trying to raise the phone in combat shows a brief caption on keyboard and touch. |
@@ -323,7 +324,12 @@ older saves that can be migrated. If the autosave is unreadable or comes from a 
 the title explains why „Weiter“ is unavailable. „Neues Spiel“ can replace an occupied slot after
 the player completes the new-game flow and confirms replacement of the current autosave. If the
 slot changes during setup, the title asks before replacing the current save.
-A cancelled or failed setup preserves the autosave.
+A cancelled setup or failed first write preserves the autosave. The pre-choice ending slot remains
+available for „Ende noch einmal wählen“ when the title has an ending selection or no autosave.
+Tab hide, page exit and returning to the title request a checkpoint. A crossing, cinematic or
+knockout holds the write until the next safe pose. A save captures the floors, era and earned
+progress supported by its fields. Open presentation returns to play, and an interrupted memory
+can be listened to again. See [checkpoint behavior](ARCHITECTURE.md#checkpoint-behavior).
 
 ### 3.2 Verbs and controls
 
