@@ -1,5 +1,6 @@
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { ciScale, reviewShots } from './helpers/ci';
 import { openPause, waitForHooks } from './helpers/pause';
 import { SCREENS, trackErrors } from './helpers/common';
 import { FLASCHENGRUEN } from '../src/player/cosmetics';
@@ -90,8 +91,10 @@ test.describe('Fläschchen', () => {
         },
         { s0, v },
       );
-      await page.evaluate(() => window.kq!.screenshotReady());
-      await page.screenshot({ path: `${SCREENS}/fl-${s0.id.replace(/^fl\./, '')}.png` });
+      if (reviewShots) {
+        await page.evaluate(() => window.kq!.screenshotReady());
+        await page.screenshot({ path: `${SCREENS}/fl-${s0.id.replace(/^fl\./, '')}.png` });
+      }
       report.push(`${info.id} ${info.era} built=${info.built} visible=${info.visible} y=${info.y.toFixed(2)} ground=${info.ground.toFixed(2)} hanging=${info.hanging}`);
       expect(info.built, info.id).toBe(true);
       expect(info.visible, info.id).toBe(true);
@@ -125,7 +128,7 @@ test.describe('Fläschchen', () => {
     expect(st.found).toEqual([id]);
     expect(st.count).toBe(1);
     await expect(page.getByText('Fläschchen 1/24')).toBeVisible();
-    await page.screenshot({ path: `${SCREENS}/fl-pickup-toast.png` });
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/fl-pickup-toast.png` });
     // the bottle is gone from the world
     expect((await page.evaluate((id) => window.kq!.flaschen!.spots().find((x) => x.id === id)!.built, id))).toBe(false);
     // saved in the state slice
@@ -140,7 +143,7 @@ test.describe('Fläschchen', () => {
     const shelf = row.getByTestId('flaschen-shelf');
     await expect(shelf).toBeVisible();
     await expect(shelf.locator('.kqf-shelf-bottle')).toHaveCount(1);
-    await page.screenshot({ path: `${SCREENS}/fl-sammlungen-row.png` });
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/fl-sammlungen-row.png` });
     await page.getByTestId('page-sets').getByRole('button', { name: 'Zurück', exact: true }).click();
     await page.getByTestId('resume').click();
     // all 24 (debug hook): the lantern glass turns Flaschengrün through the player:lantern-tint event

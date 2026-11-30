@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { SAVE_KEY } from '../src/core/save';
 import { createInitialState } from '../src/core/state';
 import { createQuestSlice } from '../src/systems/quests/logic';

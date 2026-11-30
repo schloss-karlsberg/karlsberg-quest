@@ -1,5 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
+// The photo judge and capture still submit real GPU work directly.
+import { logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale } from './helpers/ci';
 import { expectChapterCard, watchChapterCards } from './helpers/cards';
 import { trackErrors } from './helpers/common';

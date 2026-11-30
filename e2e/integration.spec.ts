@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale } from './helpers/ci';
 import { expectChapterCard, stepPastSkillCards, stepToCard, waitForCluePage, watchChapterCards } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';

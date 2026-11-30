@@ -1,5 +1,5 @@
 import { type Page, expect } from '@playwright/test';
-import { ciScale } from './ci';
+import { ciScale, reviewShots } from './ci';
 import { type PlayOptions, SCREENS, throughParty } from './common';
 import { type Any, clearCards, install, killGroup, questTalk, takeAll, voiceStance } from './k3';
 import { waitForHooks } from './pause';
@@ -49,7 +49,7 @@ export const events = (page: Page, name: string) =>
   page.evaluate((name) => (window as unknown as { k4Events: [string, unknown][] }).k4Events.filter(([n]) => n === name).map(([, p]) => p), name);
 
 export async function shot(page: Page, name: string): Promise<void> {
-  if (!SHOTS) {
+  if (!SHOTS || !reviewShots) {
     await page.evaluate(() => window.kq!.story!.finishTyping());
     return;
   }
