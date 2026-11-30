@@ -360,6 +360,7 @@ test('campaign: new game → tour → chapters 1–4 → ending → credits', as
         s = await story(page);
         expect(s.completed).toEqual(expect.arrayContaining(from === 'tour' ? ['tour', 'k1', 'k2', 'k3', 'k4'] : ['k4']));
         expect(s.chapter).toBe('enden');
+        await keepSave(page, 'enden');
         await shot(page, '06-ending-choice');
       } else if (label === 'ending:epilogue') {
         // the epilogue is told from this run's deeds: side quests done, the saved object of chapter 3 …

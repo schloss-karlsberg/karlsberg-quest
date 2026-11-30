@@ -281,6 +281,13 @@ jobs:
             node scripts/ci/e2e-timings.ts test-results/e2e-report.json "$RUNNER_TEMP/timings-$SHARD.tsv"
           fi
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.specs == 'campaign' }}
+        with:
+          name: campaign-handoffs
+          path: test-results/campaign-saves/*.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: e2e-timings-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
