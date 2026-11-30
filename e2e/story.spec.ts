@@ -1,7 +1,5 @@
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import winter from '../content/story/02-kapitel-2.story.json';
-import tour from '../content/story/00-tour.story.json';
 import { ciScale } from './helpers/ci';
 import { SAVE_KEY } from '../src/core/save';
 import { DEFAULT_BINDINGS } from '../src/player/input';
@@ -58,9 +56,11 @@ async function typed(page: Page): Promise<void> {
 
 test('story: campaign HUD copy fits its rendered boxes at 640×360', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  const patrol = (winter as StoryFile).beats.find((beat) => beat.id === 'k2_2')!;
+  const winter = JSON.parse(readFileSync(new URL('../content/story/02-kapitel-2.story.json', import.meta.url), 'utf8')) as StoryFile;
+  const tour = JSON.parse(readFileSync(new URL('../content/story/00-tour.story.json', import.meta.url), 'utf8')) as StoryFile;
+  const patrol = winter.beats.find((beat) => beat.id === 'k2_2')!;
   const objective = patrol.on!.find((rule) => rule.id === 'k2_2-leise')!.do[0]!;
-  const deer = (tour as StoryFile).beats.find((beat) => beat.id === 't10')!.enter!.find((action) => action.do === 'prompt')!;
+  const deer = tour.beats.find((beat) => beat.id === 't10')!.enter!.find((action) => action.do === 'prompt')!;
   if (objective.do !== 'objective' || deer.do !== 'prompt') throw new Error('Missing campaign HUD copy');
   const styles = readFileSync('dist/index.html', 'utf8').match(/<link\b[^>]*\brel="stylesheet"[^>]*>/g);
   expect(styles?.length).toBeGreaterThan(0);
