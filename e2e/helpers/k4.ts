@@ -513,7 +513,16 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   await drainLines(page, 30);
   await page.evaluate(() => window.kq!.teleport(1217.5, -1568, 35));
   await run(page, 1);
-  expect(await page.evaluate(() => window.kq!.npc!.state().near)).toBe('pikeur');
+  const near = await page.evaluate(() => {
+    const k = window.kq!;
+    const rider = k.npc!.list().find((n) => n.npc === 'pikeur');
+    if (!rider) return null;
+    const p = k.ctx.player.position;
+    k.ctx.player.yaw = Math.atan2(p.x - rider.x, p.z - rider.z);
+    k.step(1);
+    return k.npc!.state().near;
+  });
+  expect(near).toBe('pikeur');
   await page.evaluate(() => {
     const k = window.kq!;
     k.npc!.talk('pikeur');

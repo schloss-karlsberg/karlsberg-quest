@@ -217,9 +217,18 @@ export async function listen(page: Page, id: string, screenshot?: string): Promi
 /** E near an NPC → conversation; ask topics (in order), then goodbye. Returns the offered topics. */
 export async function talk(page: Page, npc: string, topics: string[]): Promise<string[]> {
   await putAwayPages(page);
-  expect(await page.evaluate(() => window.kq!.npc!.state().near)).toBe(npc);
-  // never both: talking and examining share E
-  expect(await page.evaluate(() => window.kq!.chronik!.target())).toBeNull();
+  const interaction = await page.evaluate((id) => {
+    const k = window.kq!;
+    // Test helpers can turn using render-only steps. Refresh facing and the live action before E.
+    k.step(1);
+    return {
+      near: k.npc!.state().near,
+      prompt: k.ctx.ui.hud.promptShown(),
+      speaker: k.npc!.list().find((n) => n.npc === id),
+      player: { ...k.ctx.player.position, yaw: k.ctx.player.yaw, frozen: k.ctx.player.frozen },
+    };
+  }, npc);
+  expect(interaction, `${npc}'s interaction at ${JSON.stringify(interaction.player)}`).toMatchObject({ near: npc, prompt: { owner: 'npc' } });
   await page.evaluate(() => window.kq!.press('KeyE', 1));
   await expect(page.getByTestId('npc-talk')).toBeVisible();
   const menu = await page.evaluate(() => {
