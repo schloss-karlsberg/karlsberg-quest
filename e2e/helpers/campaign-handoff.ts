@@ -45,7 +45,11 @@ export async function continueHandoff(page: Page, chapter: string, params: strin
   const { live, flushed } = await page.evaluate(() => {
     const k = window.kq!;
     const save = k.ctx.save;
-    return { flushed: save.flushAutosave('hidden') && save.readRaw(), live: k.state() };
+    // A save writes the player's live pose (#184), which can be ahead of the store's copy from the
+    // last fixed update (a turn applied between steps). Compare against that same pose.
+    const live = structuredClone(k.state());
+    save.capturePlayer?.(live.player);
+    return { flushed: save.flushAutosave('hidden') && save.readRaw(), live };
   });
   expect(flushed, `${chapter}: the current autosave was flushed`).toBeTruthy();
   const saved = JSON.parse(flushed as string) as GameState;

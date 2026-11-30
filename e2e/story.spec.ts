@@ -62,13 +62,19 @@ test('story: campaign HUD copy fits its rendered boxes at 640×360', async ({ pa
   const objective = patrol.on!.find((rule) => rule.id === 'k2_2-leise')!.do[0]!;
   const deer = tour.beats.find((beat) => beat.id === 't10')!.enter!.find((action) => action.do === 'prompt')!;
   if (objective.do !== 'objective' || deer.do !== 'prompt') throw new Error('Missing campaign HUD copy');
-  const styles = readFileSync('dist/index.html', 'utf8').match(/<link\b[^>]*\brel="stylesheet"[^>]*>/g);
-  expect(styles?.length).toBeGreaterThan(0);
+  // The page's own links, plus the game bundle's sheet: main.ts loads boot lazily (#185), so its
+  // CSS arrives with that chunk instead of a link in index.html.
+  const bootStyles = readdirSync('dist/app').filter((file) => /^boot-.+\.css$/.test(file));
+  expect(bootStyles).toHaveLength(1);
+  const styles = [
+    ...(readFileSync('dist/index.html', 'utf8').match(/<link\b[^>]*\brel="stylesheet"[^>]*>/g) ?? []),
+    ...bootStyles.map((file) => `<link rel="stylesheet" href="./app/${file}">`),
+  ];
   const featureStyles = readdirSync('dist/app').filter((file) => /^(quests|story)-.+\.css$/.test(file));
   expect(featureStyles).toHaveLength(2);
   // Load the production stylesheet and fonts without booting WebGL.
   await page.route('**/campaign-text-layout.html', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html>
-    <html lang="de" data-kq-reduced-motion><head>${styles!.join('')}
+    <html lang="de" data-kq-reduced-motion><head>${styles.join('')}
     ${featureStyles.map((file) => `<link rel="stylesheet" href="./app/${file}">`).join('')}</head><body><div class="kq-root">
     <div class="kq-hud"><div class="kq-tl"><div class="kqq-tracker"><div class="kqq-tq kqq-main">
       <div class="kqq-to"><span class="kqq-box"></span><span class="kqq-tt"></span><span class="kqq-dist">120 m</span></div>
