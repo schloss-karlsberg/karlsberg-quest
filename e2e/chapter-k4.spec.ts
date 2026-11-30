@@ -197,12 +197,12 @@ for (const touch of [false, true]) {
             n!.x + n!.width <= r!.x || r!.y + r!.height <= n!.y).toBe(true);
         };
         await clearOfRadio();
-        // Advance the presentation clock through the reveal and the title's fade.
+        // In manual mode the combat title uses at most 1/60 s per presentation frame.
         await page.evaluate(() => {
           const k = window.kq!;
-          for (let i = 0; i < 12; i++) k.ctx.loop.renderOnce(0.25);
+          for (let i = 0; i < 160; i++) k.step(1, { draw: false });
         });
-        await expect(title).toHaveCount(0);
+        await expect(title).toHaveCount(0, { timeout: ciScale(8000) });
         await run(page, 0.1);
         await expect(notice).toHaveText('Wegvorrat eingepackt (+4 Kräuterbalsam).');
         await expect(radio).toBeVisible();

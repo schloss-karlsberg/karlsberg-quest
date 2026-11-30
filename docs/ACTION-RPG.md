@@ -1006,8 +1006,7 @@ When a payout, level or skill card is ready, it can take the slot from a routine
 resumes with its remaining reading time after the card.
 
 Action refusals use a short notice clear of the radio. The boss supply award uses that space after
-the title fades. Its reading time starts when it appears and resumes if interrupted. Pending
-clue pages yield to world prompts. An open page hides the prompt and shows „Notiert“ and the
+the title fades. Its reading time starts when it appears and resumes if interrupted. Background clue pages yield to world prompts. A page the player requested stays eligible at its source. An open page hides the prompt and shows „Notiert“ and the
 keyboard's Esc hint.
 
 The payout names the quest and summarizes earned EP, items that fit in the inventory, skill gains

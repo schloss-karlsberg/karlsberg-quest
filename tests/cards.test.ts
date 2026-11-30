@@ -80,10 +80,7 @@ describe('CardDirector', () => {
     prompt = false;
     d.tick(CARD_GAP);
     expect(log).toEqual(talk ? [] : ['a']);
-    if (talk) {
-      d.hold('talk', false);
-      d.tick(0);
-    }
+    if (talk) d.hold('talk', false);
     expect(log).toEqual(['a']);
   });
 
@@ -91,13 +88,14 @@ describe('CardDirector', () => {
     let prompt: string | null = null;
     const { d, card, top } = rig(() => prompt);
     const log: string[] = [];
-    d.modal('clue:note', card(log, 'note'), { automatic: true });
-    d.modal('clue:memory', card(log, 'memory'), { automatic: true });
+    d.modal('clue:note', card(log, 'note'), () => true);
+    d.modal('clue:memory', card(log, 'memory'), () => true);
     // The interaction is published later in the update that queued the pages.
     prompt = 'chronik';
     d.tick(1);
     expect(log).toEqual([]);
     expect(d.pending).toBe(2);
+    expect(d.holdReasons()).toContain('world-prompt');
 
     d.modal('clue:examined', card(log, 'examined'));
     expect(log).toEqual(['examined']);
@@ -115,6 +113,28 @@ describe('CardDirector', () => {
     prompt = null;
     d.tick(1);
     expect(log).toEqual(['examined', 'note', 'memory']);
+  });
+
+  it('delivers an explicitly examined page at its source even after another world prompt appears', () => {
+    let prompt: string | null = 'chronik';
+    let moved = false;
+    const { d, hud, card, top } = rig(() => prompt);
+    const log: string[] = [];
+    hud.inAction = true;
+    d.modal('clue:document', card(log, 'document'), () => moved);
+    expect(log).toEqual([]);
+    hud.inAction = false;
+    d.tick(1);
+    expect(log).toEqual(['document']);
+
+    d.modal('clue:note', card(log, 'note'), () => moved);
+    moved = true;
+    top().close();
+    d.tick(1);
+    expect(log).toEqual(['document']);
+    prompt = null;
+    d.tick(1);
+    expect(log).toEqual(['document', 'note']);
   });
 
   it('waits for a chapter card and lets awards through while an NPC prompt defers a clue', () => {

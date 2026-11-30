@@ -24,7 +24,7 @@ import type { ModalHandle, ModalManager } from './modal';
 interface QueuedModal {
   token: string;
   open: () => ModalHandle;
-  automatic: boolean;
+  background?: () => boolean;
 }
 
 /** Seconds between one card leaving and the next one coming (the eye needs a beat). */
@@ -222,8 +222,13 @@ export class CardDirector {
 
   /** Why it is held (tests / debug). */
   holdReasons(): string[] {
-    const soft = [...this.softs].filter(([, v]) => v > this.clock).map(([k]) => `soft:${k}`);
-    return [...this.holds, ...soft, ...(this.hud.inAction ? ['action'] : []), ...(this.extraHold?.() ? ['story'] : []), ...(this.dialogueHeld ? ['dialogue-box'] : []), ...(this.pickupWaiting ? ['pickup'] : [])];
+    const reasons = [...this.holds, ...[...this.softs].filter(([, v]) => v > this.clock).map(([k]) => `soft:${k}`)];
+    if (this.hud.inAction) reasons.push('action');
+    if (this.extraHold?.()) reasons.push('story');
+    if (this.dialogueHeld) reasons.push('dialogue-box');
+    if (this.pickupWaiting) reasons.push('pickup');
+    if (this.queue.length && !this.nextModal()) reasons.push('world-prompt');
+    return reasons;
   }
 
   /** The token on screen now (null: none). */
@@ -385,15 +390,13 @@ export class CardDirector {
   }
 
   /** A modal card (it pauses the game): opened at once when the slot is free, else queued. */
-  modal(token: string, open: () => ModalHandle, { automatic = false } = {}): void {
-    const page = { token, open, automatic };
+  modal(token: string, open: () => ModalHandle, background?: () => boolean): void {
+    const page = { token, open, background };
     const prompt = this.worldPromptOwner?.();
     // A newly examined clue can open while the prompt defers background pages.
-    if (!automatic && prompt && prompt !== 'npc' && this.queue[0]?.automatic) this.queue.unshift(page);
+    if (!background?.() && prompt && prompt !== 'npc' && this.queue[0]?.background?.()) this.queue.unshift(page);
     else this.queue.push(page);
     this.pump();
-    // Anything left waiting must yield to the next world interaction.
-    page.automatic = true;
   }
 
   /** Modal cards waiting (tests). */
@@ -420,9 +423,9 @@ export class CardDirector {
   }
 
   private pump(afterPrompts = false): void {
-    // Check automatic pages after the gameplay systems have published this frame's prompts.
+    // Check background pages after the gameplay systems have published this frame's prompts.
     const next = this.nextModal();
-    if (!next || (next.automatic && !afterPrompts) ||
+    if (!next || (!afterPrompts && next.background?.()) ||
         this.modalOwner !== null || this.gap > 0 || this.busy || this.extraHold?.()) return;
     this.queue.shift();
     this.modalOwner = next.token;
@@ -443,7 +446,7 @@ export class CardDirector {
   private nextModal(): QueuedModal | undefined {
     const next = this.queue[0];
     const prompt = next?.token.startsWith('clue:') ? this.worldPromptOwner?.() : null;
-    if (prompt && (prompt === 'npc' || next?.automatic)) return undefined;
+    if (prompt && (prompt === 'npc' || next?.background?.())) return undefined;
     return next;
   }
 

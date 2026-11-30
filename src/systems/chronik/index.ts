@@ -202,7 +202,12 @@ function doDiscover(ctx: GameContext, clue: ChronikClue, quiet = false): Discove
 }
 
 function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, transcript?: TranscriptLine[], automatic = false): void {
-  // one centre card at a time (src/ui/cards.ts): queued behind another card, held in a fight / a talk
+  const era = ctx.era.current;
+  const { x, z } = ctx.player.position;
+  // A requested page stays eligible at its source. Once the player has moved on, its
+  // delivery must yield to the interaction they are approaching.
+  const background = () => automatic || ctx.era.current !== era ||
+    Math.hypot(ctx.player.position.x - x, ctx.player.position.z - z) > 3;
   ctx.ui.cards.modal(`clue:${clue.id}`, () => openClueCard(
     {
       t: ctx.t,
@@ -215,7 +220,7 @@ function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, tran
     clue,
     d,
     transcript,
-  ), { automatic });
+  ), background);
 }
 
 function examine(ctx: GameContext, clue: ChronikClue): boolean {

@@ -295,8 +295,8 @@ export async function newGame(page: Page, name: string, shots = false, url = './
 }
 
 /**
- * A field-book page held back by a fight or a staged moment (src/ui/cards.ts) comes up a little
- * later; before pressing E on something new a player reads it and puts it away.
+ * Read and close a page that can open here. A background page held by the current world prompt
+ * stays queued while the player uses that interaction.
  */
 export async function putAwayPages(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -304,9 +304,7 @@ export async function putAwayPages(page: Page): Promise<void> {
     const { cards, hud, modals } = k.ctx.ui;
     // These holds delay slide-in cards while clue pages can still take the next interaction.
     const blocksPage = (r: string) => !r.startsWith('soft:') && !['dialogue-box', 'pickup'].includes(r);
-    // The talk prompt owns E. A queued field-book page only opens after the player talks or moves away.
-    const needsClose = () => modals.count > 0 ||
-      (cards.pending > 0 && hud.promptOwner() !== 'npc' && !cards.holdReasons().some(blocksPage));
+    const needsClose = () => modals.count > 0 || (cards.pending > 0 && !cards.holdReasons().some(blocksPage));
     // one frame per step: the card gap runs on presented frames (drawn or only prepared, see
     // src/debug/stepGate.ts), so k.step(10) opened one page at most
     for (let i = 0; i < 240 && needsClose() && !k.story?.choice(); i++) {

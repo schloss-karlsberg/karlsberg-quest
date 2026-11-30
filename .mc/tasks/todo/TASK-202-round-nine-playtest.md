@@ -28,7 +28,8 @@ updated: 2026-11-30
 - [x] Reproduce the active Zwinger drive on campaign terrain, align its marker and pack, and verify the retry and other chases.
 - [x] Show a refused crossing immediately and hold boss supplies until the title leaves.
 - [x] Keep queued clue pages clear of world interaction prompts and show their close hint.
-- [ ] Pass the four gates and the full hosted Playwright suite.
+- [x] Pass the four gates.
+- [ ] Pass the full hosted Playwright suite.
 
 ## Progress
 
@@ -42,3 +43,11 @@ updated: 2026-11-30
   the cone-aware route and the Parkzaun recovery.
 - Action notices have room beside the radio. Chapter 5's hosted spec exercises both landscape
   sizes and both input modes, and the cart echo checks the two waiting clue pages.
+- Draft PR https://github.com/schloss-karlsberg/karlsberg-quest/pull/180. The campaign caught a
+  requested Registratur page waiting indefinitely beside another document. A requested page
+  remains eligible at its source, then defers to world prompts once the player moves on.
+- The Chapter 3 helper uses the reported world-prompt hold when deciding whether to close a
+  pending clue page before the next interaction. The card test covers that hold.
+- The first hosted Chapter 5 run confirmed the refusal text and layout in all four viewport
+  and input combinations. The award check now advances the title through its manual-mode
+  frame clock before checking the new notice.
