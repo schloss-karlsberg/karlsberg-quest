@@ -640,3 +640,12 @@ departure through the era switch. A physical device check remains open.
 The landscape radio leaves space for its border and shadow above the vitals. Long speech
 scrolls within that height. The chapter title sits higher so the two ambient caption lines
 have their own space. The touch layout spec checks both gaps with the three elements visible.
+
+## Campaign regression matrix (TASK-220)
+
+The hosted touch spec checks 640 × 360, 667 × 375, 844 × 390 and 932 × 430 with a left notch,
+a right notch and no inset. Its DOM fixture reads the longest objective and radio copy and the
+largest topic set from shipped content. The game tests exercise the actual touch and Pause pages,
+a drifting hold, portrait-to-landscape recovery, two-finger input, and a stalled entry request.
+The portrait fixture checks title and settings at 390 × 844. Repeat the campaign on a physical
+phone to measure GPU frame times and confirm rotation, browser bars and interruptions in Safari.

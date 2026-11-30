@@ -2685,9 +2685,12 @@ Rules that came out of it:
     - Bannlicht, Ziel (`lockOn`), Balsam (`quickUse`), abilities 1–3. An ability button stays hidden
       until it is learnt (`skillUnlocked(n)` from boot: `skillsForLevel(progression.level)`, re-checked
       on `level:up`, `stats:changed`, `game:start` and `save:loaded`).
-    - Interagieren → `listen`. Holding it is Lauschen; the pill carries the prompt's text.
+    - Aktion → `listen`. Brief prompts appear on the pill. Longer prompts use the HUD prompt lane
+      while Aktion stays highlighted. Echo listening and letter inspection send their fixed-step
+      progress to the pill via the currently visible prompt owner.
     - Epoche → `shift`. Holding it returns; the ring fills in 1.2 s.
-    - Top row: phone and Pause. The separate Erkunden button opens six survey controls. Relief has
+    - Top row: phone and Pause. Erkunden contains the survey tools, Aufgabenbuch, Ausrüstung und
+      Talente, and the camera mode and zoom controls. Relief has
       direct choices (`scan1–3` / `scan0`). Geisterblick appears in the present and becomes Landen
       while flying. A tap on the play surface sets a measuring point while measuring.
 - **Detection.** The setting "Touch-Steuerung" (`settings.touchControls`: `auto` | `on` | `off`, in
@@ -2697,7 +2700,11 @@ Rules that came out of it:
   - When active, boot sets `html[data-kq-touch]`. The CSS (`touch.css`) then disables pinch, swipe
     and selection, applies the `env(safe-area-inset-*)` insets to the HUD, and zooms the HUD to 0.78
     on screens under 500 px tall.
-  - It also asks to turn a phone held in portrait.
+  - Portrait phone gameplay pauses beneath the rotate hint. Title and setup remain usable upright.
+    Rotation, tab visibility and WebGL loss use independent pause reasons. The game clears held
+    input and restarts its frame clock after an interruption. WebGL recovery redraws the scene
+    and its offscreen passes. While the context is lost, the page tells the player how to recover.
+  - The entry document paints the loader before the game and its CSS download.
 - **Key names in text.** `actionLabel(input, action, slot?, fallback?)` (`src/ui/actionLabel.ts`)
   fills a caption's or toast's `{key}`: the key label on desktop, the touch button's German name in
   touch mode (`touchName`: Hieb, Ausweichen, Bannlicht, Ziel, Balsam, Aktion, Epoche, and the survey
@@ -2717,7 +2724,8 @@ Rules that came out of it:
     touch mode.
   - `e2e/touch.spec.ts`: iPhone 13, Pixel 7 and iPad Pro 11 in landscape, CDP touch events. Walk,
     look, use two fingers, hit, open Pause, and start the tour by taps. Survey actions include relief,
-    measuring and flight with reduced motion enabled. Screens: `touch-*.png`.
+    measuring and flight with reduced motion enabled. The layout matrix checks four compact
+    landscape sizes, portrait title and settings, and asymmetric safe areas. Screens: `touch-*.png`.
 - **Phase 2 (open):**
   - analog movement
   - captions and toasts that still name keys ("Maus rechts", "G")

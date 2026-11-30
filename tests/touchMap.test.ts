@@ -3,7 +3,7 @@ import { EventBus } from '../src/core/events';
 import { DEFAULT_BINDINGS, Input, virtualCode } from '../src/player/input';
 import { Player } from '../src/player/player';
 import { STANCES } from '../src/player/stance';
-import { TOUCH, TOUCH_BUTTON_ACTIONS, crouchButtonMode, diffHeld, isTouchSetting, lookDelta, rotateWanted, stickToMove, touchActive, touchIconFor, touchName, touchPromptIcon } from '../src/player/touchMap';
+import { TOUCH, TOUCH_BUTTON_ACTIONS, crouchButtonMode, diffHeld, isTouchSetting, lookDelta, rotateWanted, stickToMove, touchActive, touchIconFor, touchPromptIcon } from '../src/player/touchMap';
 import { actionLabel } from '../src/ui/actionLabel';
 import { mobileLevel } from '../src/render/mobileDefaults';
 
@@ -281,9 +281,10 @@ describe('touch names in text (actionLabel)', () => {
     expect(actionLabel(touch, 'lantern')).toBe('Laterne');
     expect(actionLabel(touch, 'skill2')).toBe('2');
   });
-  it('keeps the key for actions without a button', () => {
-    expect(touchName('inventory')).toBeNull();
-    expect(actionLabel(touch, 'inventory')).toBe(actionLabel(desk, 'inventory'));
+  it('names the equipment and camera controls in Erkunden', () => {
+    expect(actionLabel(touch, 'inventory')).toBe('Ausrüstung und Talente');
+    expect(touchIconFor(actionLabel(touch, 'inventory'))).toBe('inventory');
+    expect(touchIconFor(actionLabel(touch, 'cameraMode'))).toBe('camera-mode');
   });
   it('maps touch names in prompts back to their button', () => {
     expect(touchIconFor('Aktion')).toBe('interact');

@@ -388,7 +388,9 @@ export class Hud {
     const topEntry = all.find(([owner]) => owner === 'shift-anchor') ??
       all.filter(([, p]) => p.objective).pop() ?? all.find(([owner]) => owner === 'npc') ??
       all.filter(([, p]) => !p.low).pop() ?? all.pop();
+    const previous = this.promptTop;
     this.promptTop = topEntry?.[0] ?? null;
+    if (previous !== this.promptTop) this.onPromptProgress?.(0);
     const top = topEntry?.[1];
     this.onPrompt?.(top?.key ?? null, top ? top.text || null : null);
     if (!top) {
@@ -414,6 +416,13 @@ export class Hud {
   private touchIcon: ((key: string) => string | null) | null = null;
   /** Called with the shown prompt's key and text (null: none) whenever it changes (touch buttons). */
   onPrompt: ((key: string | null, text: string | null) => void) | null = null;
+  onPromptProgress: ((progress: number) => void) | null = null;
+
+  /** A hold belongs to the prompt currently on screen. */
+  promptProgress(owner: string, progress: number): void {
+    if (owner === this.promptTop) this.onPromptProgress?.(Math.min(1, Math.max(0, progress)));
+  }
+
   private readonly promptBlocks = new Set<string>();
   private readonly prompts = new Map<string, { key: string | null; text: string; low: boolean; objective: boolean }>();
   private promptTop: string | null = null;

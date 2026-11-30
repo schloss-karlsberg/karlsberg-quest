@@ -10,8 +10,9 @@ export function bindViewport(
   let height = 0;
   let ratio = 0;
   const resize = () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const view = window.visualViewport;
+    const w = view?.scale === 1 ? Math.round(view.width) : window.innerWidth;
+    const h = view?.scale === 1 ? Math.round(view.height) : window.innerHeight;
     if (w <= 0 || h <= 0) return;
     const dpr = pixelRatio();
     if (w === width && h === height && dpr === ratio) return;
@@ -33,6 +34,7 @@ export function bindViewport(
   };
   watchDensity();
   window.addEventListener('resize', resize);
+  window.visualViewport?.addEventListener('resize', resize);
   resize();
   return resize;
 }

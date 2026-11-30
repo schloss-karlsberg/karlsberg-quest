@@ -118,3 +118,30 @@ it('drops queued touch actions when controls switch off between ticks and still 
   expect(input.wasPressed('map')).toBe(true);
   expect(input.isDown('map')).toBe(true);
 });
+
+it('cancels an interrupted charge or throw without delivering an attack or cast', () => {
+  const { input, pointer } = touchOverlay();
+  for (const [button, action] of [['attack', 'attack'], ['interact', 'listen'], ['throw', 'throw']] as const) {
+    pointer(button, 'pointerdown', 1);
+    expect(input.isDown(action)).toBe(true);
+    pointer(button, 'pointercancel', 1);
+    expect(input.isDown(action)).toBe(false);
+    expect(input.wasPressed(action)).toBe(false);
+    expect(input.wasCancelled(action)).toBe(true);
+    input.endStep();
+  }
+});
+
+it('opens the survey controls without injecting look and queues camera zoom', () => {
+  const { input, activate } = touchOverlay();
+  activate('survey');
+  activate('zoom-in');
+  expect(input.takeWheel()).toBe(-1);
+  expect(input.takeMouse()).toEqual({ dx: 0, dy: 0 });
+  activate('zoom-out');
+  expect(input.takeWheel()).toBe(1);
+  activate('inventory');
+  expect(input.wasPressed('inventory')).toBe(true);
+  activate('camera-mode');
+  expect(input.wasPressed('cameraMode')).toBe(true);
+});

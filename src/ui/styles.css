@@ -82,6 +82,24 @@ body {
   display: none !important;
 }
 
+.kq-root > .kq-graphics-status {
+  position: fixed;
+  z-index: 33;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  width: max-content;
+  max-width: min(480px, calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  margin-inline: auto;
+  padding: 12px;
+  border: 1px solid var(--brass);
+  border-radius: 6px;
+  background: var(--night);
+  color: var(--paper);
+  font-size: 16px;
+  pointer-events: none;
+}
+
 /* ---------- paper ---------- */
 .kq-paper {
   background-color: var(--paper);

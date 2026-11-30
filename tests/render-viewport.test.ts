@@ -10,6 +10,7 @@ function viewport() {
   const queries = new Map<string, EventTarget>();
   const win = Object.assign(new EventTarget(), {
     innerWidth: 200, innerHeight: 100, devicePixelRatio: 1,
+    visualViewport: Object.assign(new EventTarget(), { width: 200, height: 100, scale: 2 }),
     matchMedia(query: string) {
       const result = new EventTarget();
       queries.set(query, result);
@@ -64,6 +65,17 @@ describe('render viewport', () => {
     win.dispatchEvent(new Event('resize'));
     expect(camera.aspect).toBe(4);
     expect(post.target.width).toBe(320);
+  });
+
+  it('resizes for browser chrome at scale 1 and leaves pinch zoom to the browser', () => {
+    const { win, camera, renderer } = viewport();
+    win.visualViewport.height = 76.8;
+    win.visualViewport.dispatchEvent(new Event('resize'));
+    expect(camera.aspect).toBe(2);
+    win.visualViewport.scale = 1;
+    win.visualViewport.dispatchEvent(new Event('resize'));
+    expect(renderer.setDrawingBufferSize).toHaveBeenLastCalledWith(200, 77, 0.8);
+    expect(camera.aspect).toBeCloseTo(200 / 77);
   });
 
   it('tracks successive DPR-only display moves under the active tier and resolution slider', () => {

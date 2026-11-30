@@ -32,6 +32,9 @@ import { actionLabel } from './ui/actionLabel';
 import { bindShiftNotices } from './ui/cards';
 import type { BootLoader, LoadingRequest } from './ui/loader';
 import { openLicences, openPause, setAssetLicences } from './ui/menus';
+import { h } from './ui/dom';
+import { openPausePage } from './ui/pause-pages';
+import { bindPhoneLifecycle } from './ui/phoneLifecycle';
 import { blockPromptsDuringScenes } from './ui/promptBlocks';
 import { openNews } from './ui/news';
 import { createPlayDismissal } from './ui/playDismissal';
@@ -132,6 +135,28 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     loopRef?.requestRender();
   };
   pause.push('title');
+  let onInterruption = () => {};
+  const graphicsStatus = h('div.kq-graphics-status', { hidden: true, role: 'alert', 'data-testid': 'graphics-status' },
+    t('loader.graphicsLost'));
+  ui.root.append(graphicsStatus);
+  bindPhoneLifecycle(document, renderer.domElement, {
+    visibility(hidden) {
+      if (hidden && started) save.flushAutosave('hidden');
+      audio.setHidden(hidden);
+      setInterruption('hidden', hidden);
+    },
+    contextLost(lost) {
+      graphicsStatus.hidden = !lost;
+      setInterruption('graphics', lost);
+    },
+  });
+
+  function setInterruption(reason: 'hidden' | 'graphics' | 'portrait', active: boolean): void {
+    if (reasons.has(reason) === active) return;
+    if (active) pause.push(reason);
+    else pause.pop(reason);
+    onInterruption();
+  }
 
   // ---- title screen (shown immediately while data loads)
   let ctxRef: GameContext | null = null;
@@ -275,6 +300,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     events,
     root: ui.root,
     openPause: () => openPauseMenu(),
+    openJournal: () => openPausePage(ui.modals, 'quests'),
+    onRotate: (on) => setInterruption('portrait', on),
     dismissNoticeAt: (x, y) => {
       const rect = ui.hud.noticeDock.getBoundingClientRect();
       if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) dismissPlayNotice();
@@ -406,6 +433,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       input.endStep();
     },
     render: (frameDt, alpha, pass) => {
+      if (document.hidden || reasons.has('graphics')) return;
       // the first frame after a held view (menu, bullet time), or a bullet-time frame long after
       // the last one: the idle gap is no frame time
       if (pass !== 'prepare') {
@@ -484,7 +512,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   loop.pace = () =>
     renderRate({
       cap: capFps,
-      hidden: document.hidden,
+      hidden: document.hidden || reasons.has('graphics') || reasons.has('portrait'),
       manual: loop.manual,
       hold: holdIdle,
       title: reasons.has('title'),
@@ -611,15 +639,31 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     });
   });
 
+  const interrupted = () => reasons.has('hidden') || reasons.has('graphics') || reasons.has('portrait');
+  const syncPlayInput = () => {
+    const playing = started && modalOpen === 0 && !interrupted();
+    renderer.domElement.inert = !playing;
+    input.enabled = playing;
+    touch.setPlaying(started && modalOpen === 0 && !reasons.has('hidden') && !reasons.has('graphics'));
+  };
+  onInterruption = () => {
+    input.cancelHeldInput();
+    touch.releaseAll();
+    ui.cards.resetToastClock();
+    perf.resetClock();
+    quality.hold();
+    loop.resetFrameClock();
+    syncPlayInput();
+  };
+  syncPlayInput();
+
   // ---- modals pause the game and free the mouse
   ui.modals.onChange = (n) => {
     modalOpen = n;
-    renderer.domElement.inert = n > 0 || !started;
     if (!started) title.el.inert = n > 0;
     modalChanged = performance.now();
     loop.requestRender();
-    input.enabled = n === 0 && started;
-    touch.setPlaying(n === 0 && started);
+    syncPlayInput();
     if (n > 0) {
       pause.push('modal');
       input.releaseLock();
@@ -712,15 +756,6 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       input.requestLock();
     }
   });
-  document.addEventListener('visibilitychange', () => {
-    ui.cards.resetToastClock();
-    if (document.hidden && started) save.flushAutosave('hidden');
-    perf.resetClock();
-    quality.hold();
-    // a hidden tab draws nothing (rAF stops anyway) and its sound stops too (HRTF, wind, drones)
-    audio.setHidden(document.hidden);
-    if (!document.hidden) loop.requestRender();
-  });
   // „Energiesparen“: a one-time hint when the game runs on battery (Battery API, Chromium only;
   // never under WebDriver), a while after the start so it does not crowd the opening lines
   events.on('game:start', () => {
@@ -756,15 +791,13 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       events.emit('save:loaded', { slot: 'new' });
     }
     started = true;
-    renderer.domElement.inert = modalOpen > 0;
     title.hide(settings.state.reducedMotion);
     ui.loading.setEnabled(!shifting);
     ui.hud.show(true);
-    input.enabled = true;
     loadTerrainDetail();
     void loadPalace();
     updateSurfaceQuality();
-    touch.setPlaying(modalOpen === 0);
+    syncPlayInput();
     pause.pop('title');
     const resumed = mode === 'restore' || (mode === 'direct' && loadedAtBoot);
     startPlay(ctx, resumed, kapitel === null ? undefined : () => startAtChapter(hooks, kapitel));

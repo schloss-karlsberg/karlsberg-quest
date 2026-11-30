@@ -13,7 +13,7 @@ export function recordControls() {
       scrollIntoView: vi.fn(),
       append() {}, replaceChildren() {}, setPointerCapture() {},
       matches: () => false, querySelector: () => null, querySelectorAll: () => [],
-      classList: { add() {}, remove() {}, toggle() {} },
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     });
   }
   const build = (_selector: string, props?: Record<string, unknown>) => {

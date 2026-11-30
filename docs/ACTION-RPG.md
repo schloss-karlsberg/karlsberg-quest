@@ -1926,3 +1926,10 @@ fight (seen in the K1 Rund shot); the carts echo does not yet turn your view to 
   figure: k1 `clue.k1.mannlich`, `clue.k1.mannlich_lohn`, `echo.k1.mannlich_menagerie`,
   `clue.k1.feuerwerk`; k2 `clue.k2.warnung` (seated), `clue.k2.abschied`; k3 `clue.k3.koenig`,
   `clue.k3.galerie`, `clue.k3.fackel`. Tests: tests/echo-twins.test.ts, e2e/twins-echo.spec.ts.
+
+### Phone campaign (TASK-220)
+
+Erkunden opens the quest journal and equipment and includes view controls. Phone gameplay pauses
+beneath the rotate hint and while the tab is hidden or WebGL is unavailable. Held inputs are
+canceled on interruption. Listening and letter inspection show progress on Aktion. Cinematics
+use a visible skip control on touch.

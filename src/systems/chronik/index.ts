@@ -713,9 +713,11 @@ export default defineSystem({
     markers?.frame(dt);
     director?.frame(ctx.pause.paused ? 0 : dt);
     updatePrompt(ctx);
+    // Touch shows the same simulation progress on Aktion.
+    ctx.ui.hud.promptProgress?.('chronik', (holding?.t ?? 0) / HOLD_SECONDS);
     // hold-to-listen ring
     if (holdRing) {
-      const show = !!holding?.clue && holding.t > 0.08;
+      const show = !ctx.input.touchMode && !!holding?.clue && holding.t > 0.08;
       holdRing.classList.toggle('show', show);
       const fg = holdRing.querySelector('.fg') as SVGCircleElement | null;
       fg?.setAttribute('stroke-dashoffset', String(138.2 * (1 - Math.min(1, (holding?.t ?? 0) / HOLD_SECONDS))));

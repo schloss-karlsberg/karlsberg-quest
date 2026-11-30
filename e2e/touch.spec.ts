@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { type CDPSession, type Page, devices, expect, test } from '@playwright/test';
+import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
+import { topicLabel } from '../src/systems/npc/roster';
 import { ciScale } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 import { run } from './helpers/k4';
@@ -154,7 +156,17 @@ for (const [name, device] of Object.entries(DEVICES)) {
         window.kq!.ctx.events.on('combat:swing' as never, () => w.__swings++);
       });
       const atk = await center(page, 'touch-attack');
-      await new Finger(cdp, 3).tap(atk.x, atk.y);
+      const strike = new Finger(cdp, 3);
+      await stick.start(sx, sy);
+      await stick.move(sx, sy - 45);
+      const beforeStrike = await page.evaluate(() => window.kq!.ctx.player.yaw);
+      await strike.start(atk.x, atk.y);
+      await strike.move(atk.x + 7, atk.y - 5, 1);
+      expect(await page.evaluate(() => window.kq!.ctx.input.isDown('attack') && window.kq!.ctx.input.isDown('forward'))).toBe(true);
+      await strike.end();
+      await stick.end();
+      const afterStrike = await page.evaluate(() => window.kq!.ctx.player.yaw);
+      expect(afterStrike).toBeCloseTo(beforeStrike, 2);
       await expect.poll(() => page.evaluate(() => (window as unknown as { __swings: number }).__swings), { timeout: 10_000 }).toBeGreaterThan(0);
 
       await page.evaluate(() => window.kq!.ctx.settings.update((s) => (s.reducedMotion = true), 'reducedMotion'));
@@ -216,7 +228,12 @@ test.describe('survey tools on a landscape phone', () => {
     const action = await center(page, 'touch-interact');
     const finger = new Finger(await page.context().newCDPSession(page), 1);
     await finger.start(action.x, action.y);
-    await page.evaluate(() => window.kq!.step(60));
+    await page.evaluate(() => window.kq!.step(30));
+    const progress = await page.getByTestId('touch-interact').evaluate((el) => parseFloat(el.style.getPropertyValue('--kq-action-progress')));
+    expect(progress).toBeGreaterThan(25);
+    expect(progress).toBeLessThan(100);
+    await finger.move(action.x + 8, action.y + 5);
+    await page.evaluate(() => window.kq!.step(30));
     await finger.end();
     expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBe('clue.k1.feuerwerk');
   });
@@ -547,7 +564,7 @@ test.describe('touch: title and settings by tap', () => {
 
   test('portrait keeps title menus usable and shows the rotate overlay during play', async ({ page }) => {
     test.setTimeout(ciScale(240_000));
-    await page.setViewportSize({ width: 375, height: 667 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./?nosave&fresh');
     const start = page.getByTestId('title-new');
@@ -569,9 +586,29 @@ test.describe('touch: title and settings by tap', () => {
     await expect(page.getByTestId('title')).toBeHidden();
     await expect(page.getByTestId('title')).not.toHaveClass(/fade-out/);
     await expect(rotate).toBeVisible();
+    await expect(rotate).toContainText('Bitte das Gerät quer halten.');
+    expect(await page.evaluate(() => window.kq!.ctx.pause.reasons.has('portrait'))).toBe(true);
     await page.setViewportSize({ width: 667, height: 375 });
     await expect(rotate).toBeHidden();
     await expect(page.getByTestId('touch')).toBeVisible();
+    expect(await page.evaluate(() => window.kq!.ctx.pause.reasons.has('portrait'))).toBe(false);
+
+    const hidden = await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.input.press('listen', true);
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      return { paused: k.ctx.pause.reasons.has('hidden'), holding: k.ctx.input.isDown('listen'), tick: k.ctx.loop.tick };
+    });
+    expect(hidden).toMatchObject({ paused: true, holding: false });
+    await expect(page.getByTestId('touch')).toBeHidden();
+    expect(await page.evaluate(() => window.kq!.ctx.loop.tick)).toBe(hidden.tick);
+    await page.evaluate(() => {
+      Reflect.deleteProperty(document, 'hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.getByTestId('touch')).toBeVisible();
+    expect(await page.evaluate(() => window.kq!.ctx.pause.reasons.has('hidden'))).toBe(false);
   });
 });
 
@@ -649,15 +686,16 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
     root.setAttribute('data-kq-reduced-motion', '');
     document.querySelector('.kq-touch')!.classList.remove('kq-hidden');
   });
-  for (const [width, height] of [[844, 390], [667, 375], [640, 360]] as const) {
+  for (const [width, height] of [[932, 430], [844, 390], [667, 375], [640, 360]] as const) {
     await page.setViewportSize({ width, height });
-    for (const inset of [false, true]) {
-      await page.evaluate((notch) => {
+    for (const side of ['none', 'left', 'right'] as const) {
+      const inset = { left: side === 'left' ? 47 : 0, right: side === 'right' ? 47 : 0, top: side === 'none' ? 0 : 10, bottom: side === 'none' ? 0 : 21 };
+      await page.evaluate((safe) => {
         const root = document.documentElement;
-        root.style.setProperty('--kq-safe-l', notch ? '47px' : '0px');
-        root.style.setProperty('--kq-safe-r', notch ? '47px' : '0px');
-        root.style.setProperty('--kq-safe-t', notch ? '10px' : '0px');
-        root.style.setProperty('--kq-safe-b', notch ? '21px' : '0px');
+        root.style.setProperty('--kq-safe-l', `${safe.left}px`);
+        root.style.setProperty('--kq-safe-r', `${safe.right}px`);
+        root.style.setProperty('--kq-safe-t', `${safe.top}px`);
+        root.style.setProperty('--kq-safe-b', `${safe.bottom}px`);
         root.style.setProperty('--kq-minimap-slot', '1');
       }, inset);
       for (const photo of [false, true]) {
@@ -674,13 +712,13 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
         const buttons = await page.locator('button:visible').evaluateAll((elements) =>
           elements.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
         );
-        expect(buttons).toHaveLength(photo ? 5 : 18);
+        expect(buttons).toHaveLength(photo ? 6 : 18);
         for (const [i, b] of buttons.entries()) {
           expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
-          expect(b.left).toBeGreaterThanOrEqual(inset ? 47 : 0);
-          expect(b.right).toBeLessThanOrEqual(width - (inset ? 47 : 0));
-          expect(b.top).toBeGreaterThanOrEqual(inset ? 10 : 0);
-          expect(b.bottom).toBeLessThanOrEqual(height - (inset ? 21 : 0));
+          expect(b.left).toBeGreaterThanOrEqual(inset.left);
+          expect(b.right).toBeLessThanOrEqual(width - inset.right);
+          expect(b.top).toBeGreaterThanOrEqual(inset.top);
+          expect(b.bottom).toBeLessThanOrEqual(height - inset.bottom);
           expect(buttons.slice(i + 1).every((c) =>
             b.right <= c.left || b.left >= c.right || b.bottom <= c.top || b.top >= c.bottom,
           )).toBe(true);
@@ -742,6 +780,7 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
       captions.innerHTML = '<div><span class="line">[Wind rauscht.]</span></div><div><span class="line">[Ein Bach plätschert.]</span></div>';
       document.querySelector('.kqs-dlg-text')!.textContent = 'Sommer 1789. ' + 'Kies unter den Schuhen. '.repeat(15);
     });
+    await page.locator('.kqs-dlg-text').evaluate((el, text) => { el.textContent = text; }, longestShippedHudText().radio);
     for (const raised of [false, true]) {
       await page.locator('.kqs-dlg').evaluate((el, on) => el.classList.toggle('kqs-dlg-raised', on), raised);
       const radio = await box('.kqs-dlg-body');
@@ -794,4 +833,97 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
   const withMap = await box('.kqs-dlg');
   await page.locator('.kq-minimap').evaluate((canvas: HTMLCanvasElement) => { canvas.hidden = true; });
   expect((await box('.kqs-dlg')).width - withMap.width).toBe(84);
+});
+
+test('compact HUD and paper pages fit campaign text and asymmetric safe areas', async ({ page }) => {
+  test.setTimeout(ciScale(90_000));
+  const shipped = longestShippedHudText();
+  const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  const topicButtons = shipped.topics.map((id) => `<button class="kqn-topic">${escape(topicLabel(id))}</button>`).join('');
+  const button = (text: string) => `<button class="kq-btn">${text}</button>`;
+  const modal = (name: string, body: string, className = '') =>
+    `<div class="kq-modal-layer"><section class="kq-modal kq-paper wide ${className}"><h2>${name}</h2><button class="close">×</button><div class="kq-modal-body">${body}</div></section></div>`;
+  const root = (content: string) => `<div class="kq-root">${content}</div>`;
+  const pages = {
+    clue: modal('Eine Seite aus dem Schuldbuch', `<p>${escape(shipped.objective)}</p><div class="actions">${button('Schließen')}</div>`, 'ck-clue-modal'),
+    dialogue: modal('Peter', `<div class="kqn-talk"><div class="kqn-who">Peter</div><div class="kqn-text">Was willst du wissen?</div><div class="kqn-topics">${topicButtons}</div></div>`, 'kqn-modal'),
+    journal: modal('Aufgabenbuch', `<div class="kqq-tq-title">Entkomm dem Feuer</div><p>${escape(shipped.objective)}</p>${button('Verfolgen')}`, 'kq-pause-page'),
+    map: modal('Karte', `<div class="kqt-map"><canvas aria-label="Karte" width="280" height="120"></canvas></div>${button('Zurück')}`, 'kq-pause-page kqt-map-modal'),
+    inventory: modal('Ausrüstung', `<section class="kqp-g-sec"><h3>Vorräte</h3><p>Kräuterbalsam</p>${button('Benutzen')}</section>`, 'kq-pause-page'),
+    talents: modal('Talente', `<section class="kqp-g-sec"><h3>Laterne</h3><p>Eine Ladung Bannlicht mehr</p>${button('Lernen')}</section>`, 'kq-pause-page'),
+    pause: modal('Pause', `<div class="kq-menu">${button('Weiterspielen')}<div class="kq-pause-destinations">${['Aufgabenbuch', 'Karte', 'Ausrüstung und Talente', 'Album'].map(button).join('')}</div>${button('Einstellungen')}</div>`, 'kq-pause'),
+    settings: modal('Einstellungen', `<div class="kq-settings"><nav class="kq-set-nav"><button class="kq-chip">Steuerung</button><button class="kq-chip">Grafik</button></nav><div class="kq-form"><label for="quality">Grafikqualität</label><select id="quality"><option>Niedrig</option></select></div></div>`),
+    ending: modal('Was bleibt?', `<div class="kqs-end-choices">${['Ins Museum geben', 'Verbrennen', 'Behalten'].map((text) => `<button class="kqs-end-choice">${text}</button>`).join('')}</div>`, 'kqs-ending'),
+    title: `<div class="kq-title"><div class="kq-title-page kq-paper"><h1>Karlsberg Quest</h1><p class="note">Mit Kopfhörern spielen</p><div class="actions">${button('Weiterspielen')}${button('Neues Spiel')}${button('Einstellungen')}</div><div class="kq-title-links"><button class="kq-link">Neuigkeiten</button></div></div></div>`,
+    credits: `<div class="kq-party-strip"><ul class="kq-party-track"><li>Karlsberg Quest</li></ul></div><div class="kq-party-bar"><button class="kq-party-skip">Überspringen</button></div>`,
+  };
+  const vitals = '<div class="kq-dock kq-dock-vitals"><div class="kqc-vitals"><div class="kqc-row"><span class="lbl">Lebenskraft</span><span class="num">100 / 100</span></div><div class="kqc-track"></div></div></div>';
+  const hud = (extra: string) => root(`
+    <div class="kq-hud">
+      <div class="kq-tl"><div class="kq-era-label">1793 · Karlsberg</div><div class="kqq-tracker"><div class="kqq-tq kqq-main">
+        <div class="kqq-tq-title"><span class="kqq-tq-name">Entkomm dem Feuer</span></div>
+        <div class="kqq-to kqq-lead"><span class="kqq-box"></span><span>${escape(shipped.objective)}</span></div>
+      </div></div></div>
+      <div class="kq-compass"><div class="kq-compass-clip"><div class="kq-compass-strip"><span style="left:76px">N</span></div></div></div>
+      ${vitals}
+      <div class="kq-caption-stack"><div class="kq-subtitles"><div><span class="line">[Wind rauscht.]</span></div><div><span class="line">[Vögel zwitschern.]</span></div></div></div>
+      ${extra}
+    </div>
+    <canvas class="kq-minimap"></canvas>
+  `);
+  const css = [
+    'ui/styles.css', 'ui/hud-restyle.css', 'ui/touch.css',
+    'systems/quests/quests.css', 'systems/story/story.css', 'systems/npc/npc.css',
+    'systems/minimap/minimap.css', 'systems/party/party.css', 'systems/progression/progression.css',
+  ].map((path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')).join('\n');
+  const combat = readFileSync(new URL('../src/systems/combat/hud.ts', import.meta.url), 'utf8').split('const CSS = `')[1]!.split('`;')[0];
+  await page.setContent(`<style>${css}\n${combat}</style><div id="fixture"></div>`);
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-kq-touch', '');
+    document.documentElement.setAttribute('data-kq-reduced-motion', '');
+  });
+
+  const hudStates = {
+    exploring: hud(''),
+    boss: hud('<div class="kq-dock kq-dock-boss"><div class="kqc-boss"><div class="name">Der Pikeur</div><div class="kqc-track"></div><div class="sub">Zweite Phase · Warte auf seine Öffnung</div></div></div>'),
+    notice: hud('<div class="kq-toasts"><div class="kq-notice">Die Meute sieht dich. Such Deckung und versuch es erneut.</div></div>'),
+    hold: hud('<div class="kq-prompt show"><kbd class="kq-touch-key">◈</kbd>Epoche halten und zur Quelle im Heute zurückkehren</div>'),
+  };
+  for (const [width, height] of [[640, 360], [667, 375], [844, 390], [932, 430], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    for (const side of ['none', 'left', 'right']) {
+      const inset = { left: side === 'left' ? 47 : 0, top: side === 'none' ? 0 : 10, right: side === 'right' ? 47 : 0, bottom: side === 'none' ? 0 : 21 };
+      const states = width < height ? { title: pages.title, settings: pages.settings } : { ...hudStates, ...pages };
+      for (const [state, html] of Object.entries(states)) {
+        await page.evaluate(({ inset, state, html }) => {
+          const root = document.documentElement;
+          for (const [edge, amount] of Object.entries(inset)) root.style.setProperty(`--kq-safe-${edge[0]}`, `${amount}px`);
+          if (state === 'credits') root.setAttribute('data-kq-credits', 'static');
+          else root.removeAttribute('data-kq-credits');
+          document.getElementById('fixture')!.innerHTML = html.includes('kq-root') ? html : `<div class="kq-root">${html}</div>`;
+        }, { inset, state, html });
+        const isHud = Object.hasOwn(hudStates, state);
+        const selectors = isHud
+          ? '.kq-tl, .kq-compass, .kq-minimap, .kq-dock-vitals, .kqc-boss, .kq-subtitles .line, .kq-notice, .kq-prompt.show'
+          : '.kq-modal, .kq-title-page, .kq-party-strip, button:not(:disabled), select';
+        expect(await page.evaluate(layoutIssues, { selectors, inset, hitTargets: !isHud }), `${state} ${width}×${height}, notch ${side}`).toEqual([]);
+      }
+    }
+  }
+});
+
+test('first paint explains loading even when the entry script stalls', async ({ page }) => {
+  let unblock!: () => void;
+  const pending = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route('**/app/*.js', async (route) => {
+    await pending;
+    await route.abort();
+  });
+  try {
+    await page.goto('./', { waitUntil: 'commit' });
+    await expect(page.getByRole('progressbar', { name: 'Lädt …' })).toBeVisible();
+  } finally {
+    unblock();
+  }
+  await expect(page.getByRole('alert')).toContainText('lade die Seite neu');
 });

@@ -21,6 +21,8 @@ export const TOUCH_ICONS: Record<TouchIcon | 'skill' | 'up' | 'down' | 'shutter'
   fly: S('<path d="M5 19 15 9"/><path d="M8.5 15.5C7 10 11 4 19 4c0 8-6 12-11.5 11.5z"/><path d="M11 13h3.5M13 10.5h3"/>'),
   // a folded map
   map: S('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>'),
+  inventory: S('<path d="M9 6V4h6v2M5 6h14v14H5zM5 10h14M10 10v3h4v-3"/>'),
+  'camera-mode': S('<path d="M3 7h11v10H3zM14 10l7-4v12l-7-4"/>'),
   // a chestnut leaving the hand along an arc
   throw: S('<path d="M15.5 7.2c-.7.7-1.7 1.2-2.9 1.8-1.7.8-2.6 2.1-2.6 3.6 0 2 2.4 3.4 5.5 3.4s5.5-1.4 5.5-3.4c0-1.5-.9-2.8-2.6-3.6-1.2-.6-2.2-1.1-2.9-1.8z"/><path d="M15.5 7.2V5.2"/><path d="M3 18.5c.8-3.5 2.6-6.3 5.4-8.2" stroke-dasharray="1.5 2.4"/>'),
   // a balm jar
