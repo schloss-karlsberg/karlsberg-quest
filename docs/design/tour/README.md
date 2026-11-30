@@ -236,3 +236,7 @@ These notes describe the initial design. The [prologue bible](../../../content/b
 
 Continue finishes the transfers to the Felsenpfad and the Weiher if a save preceded the move.
 Once the player has arrived, Continue keeps the saved position on that path.
+
+## German copy
+
+The deer objective names the two animals and where to photograph them. The crouch cue and Gerold’s briefing teach the approach. After an alert photo, Gerold acknowledges the shot alone. The alternate shot keeps the player’s reaction and Gerold’s aside. See the [German glossary](../glossary.md).

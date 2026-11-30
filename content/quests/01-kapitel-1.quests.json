@@ -153,14 +153,14 @@
           "id": "wechsel",
           "type": "event",
           "event": "court:admitted",
-          "text_de": "Zu Fuß zum Ehrenhofgitter, westlich um die Schlossmauern",
+          "text_de": "Am Ehrenhofgitter: Laterne aus, stillstehen, „Brief vorzeigen“ halten",
           "where": {
             "x": 1191.5,
             "z": -1112.5,
             "r": 0.6,
             "era": "1789"
           },
-          "hint_de": "Geh vor das Ehrenhofgitter zur Markierung. Halte dort „Brief vorzeigen“ gedrückt."
+          "hint_de": "Geh zu Fuß westlich um das Schloss zum Ehrenhofgitter. Mach die Laterne aus, bleib stehen und halte „Brief vorzeigen“ gedrückt, ohne zu zielen oder zuzuschlagen."
         },
         {
           "id": "wache",
@@ -207,14 +207,14 @@
         {
           "id": "rock",
           "type": "manual",
-          "text_de": "Ein Rock, der nicht leuchtet: Kaspars Rock hinter der zweiten Leine",
+          "text_de": "Kaspars Rock an der Bleiche holen",
           "where": {
             "x": 1001.08,
             "z": -880.9,
             "r": 1.4,
             "era": "1789"
           },
-          "hint_de": "Die Bleiche liegt unten am Bach, westlich der Quelle. Der Rock hängt auf der hinteren Leine. Geduckt oder außen herum hinter die Leine, dort E. Wer aufrecht zwischen die Leinen läuft, den sieht Liese. Oder mit ihr reden."
+          "hint_de": "Die Bleiche liegt am Bach westlich der Quelle. Schleich geduckt zur hinteren Leine und nimm Kaspars Rock. Du kannst auch außen herumgehen oder Liese nach dem Rock fragen."
         },
         {
           "id": "bitte",
@@ -345,8 +345,8 @@
           "type": "talk",
           "npc": "hofgaertner",
           "topic": "papier",
-          "text_de": "Papier und Siegellack: den Hofgärtner vor der Orangerie fragen",
-          "hint_de": "Der Hofgärtner steht auf dem Rasen vor der Westseite der Orangerie. Im Rock hingehen, langsam, den Stab weg, und mit ihm reden (E)."
+          "text_de": "Den Hofgärtner vor der Orangerie nach Papier und Siegel fragen",
+          "hint_de": "Der Hofgärtner steht auf dem Rasen vor der Westseite der Orangerie. Zieh den Rock an, steck den Messstab weg und geh langsam zu ihm."
         },
         {
           "id": "schreiben",
@@ -355,7 +355,7 @@
           "after": [
             "papier"
           ],
-          "text_de": "Am Tisch des Hofgärtners: Laub schreibt den Brief (E)"
+          "text_de": "Am Tisch des Hofgärtners den Brief schreiben lassen"
         }
       ],
       "rewards": {
@@ -382,7 +382,7 @@
       "offer": [
         {
           "speaker": "soll",
-          "text": "Sie stehen im Licht. Wenn Sie schon hier sind: Ich zähle. Was der Hof hat, was er ausgibt, was er schuldig bleibt. Das Letzte ist das Längste."
+          "text": "Sie stehen im Licht. Wenn Sie schon hier sind: Ich zähle. Was der Hof hat, was er ausgibt und was er schuldig bleibt. Das Letzte ist das Längste."
         },
         {
           "speaker": "soll",
@@ -392,7 +392,7 @@
       "progress": [
         {
           "speaker": "soll",
-          "text": "Die Briefe! Sie flattern im Küchenhof herum, hinter dem Nordflügel. Wenn einer davon beim Herzog ankommt, bin ich die längste Zeit Kanzlist gewesen."
+          "text": "Die Briefe! Sie flattern im Küchenhof herum, hinter dem Nordflügel. Kommt auch nur einer beim Herzog an, bin ich die längste Zeit Kanzlist gewesen."
         }
       ],
       "turnin_lines": [
@@ -486,7 +486,7 @@
             "kaufbrief",
             "heft"
           ],
-          "text_de": "Die entflogenen Mahnbriefe im Küchenhof zerreißen",
+          "text_de": "Die Mahnbriefe im Küchenhof zerreißen",
           "where": {
             "x": 1212,
             "z": -1180,
@@ -548,7 +548,7 @@
       "progress": [
         {
           "speaker": "hanne",
-          "text": "Hat er was gesagt? Angewiesen, ja? Das sagt er immer. Angewiesen kann ich nicht essen."
+          "text": "Hat er was gesagt? „Angewiesen“, ja? Dann frag ihn, wo ich es abholen kann."
         }
       ],
       "turnin_lines": [
@@ -623,7 +623,7 @@
           "id": "zeichen",
           "type": "examine",
           "clue": "clue.k1.zeichen",
-          "text_de": "Matthes’ Zeichen am Quader unten an der Galerie"
+          "text_de": "Matthes’ Zeichen am Quader bei der Galerie untersuchen"
         },
         {
           "id": "buch",
@@ -634,7 +634,8 @@
             "soll",
             "zeichen"
           ],
-          "text_de": "In der Dämmerung am Bauplatz: das Schuldbuch bezwingen (Bannlicht bricht das Siegel)",
+          "text_de": "Das Schuldbuch am Bauplatz bezwingen",
+          "hint_de": "Am Bauplatz in der Dämmerung: Brich das Siegel mit Bannlicht und schlag dann mit dem Messstab zu.",
           "where": {
             "x": 1297,
             "z": -1247,
@@ -696,7 +697,7 @@
         },
         {
           "speaker": "jost",
-          "text": "Und frag mich, wie man sich versteckt. Das brauchst du heut Nacht. Glaub mir."
+          "text": "Die Hunde kennen meine Schritte. Deine hören sie zum ersten Mal."
         }
       ],
       "progress": [
@@ -754,7 +755,7 @@
           "type": "talk",
           "npc": "jost",
           "topic": "verstecken",
-          "text_de": "Jost fragen, wie man sich versteckt"
+          "text_de": "Jost am Zwinger fragen, wie man sich versteckt"
         },
         {
           "id": "fleisch",
@@ -812,7 +813,7 @@
           "after": [
             "bringen"
           ],
-          "text_de": "Vier Streuner an der Allee, bevor die Meute sie hört",
+          "text_de": "Die Streuner an der Allee abwehren",
           "where": {
             "x": 1169,
             "z": -1636,
@@ -859,7 +860,7 @@
       "kind": "main",
       "era": "1789",
       "title_de": "Die Karlslust bei Nacht",
-      "summary_de": "In der Karlslust, eine gute Stunde zu Fuß im Süden, standen die Tiere des Herzogs, die Bären-Kästen, die Kaskade. Und oberhalb der Kaskade ein stiller Ort: das Rondell, wo im Dezember 1785 ein Feuerwerk explodierte. Heute Nacht laufen dort die Hunde.",
+      "summary_de": "In der Karlslust, eine gute Stunde zu Fuß im Süden, standen die Tiere des Herzogs, die Bärenkästen, die Kaskade. Und oberhalb der Kaskade ein stiller Ort: das Rondell, wo im Dezember 1785 ein Feuerwerk explodierte. Heute Nacht laufen dort die Hunde.",
       "giver": {
         "voice": "laub"
       },
@@ -910,7 +911,7 @@
         },
         {
           "speaker": "laub",
-          "text": "„Bärenzwinger“, sagen die Leute heute zum Rund. Wahrscheinlich war es eine Voliere. Die eisernen Bären-Kästen von 1786 standen oben auf den Terrassen. Ob je ein Bär darin saß, ist nicht sicher belegt.",
+          "text": "„Bärenzwinger“, sagen die Leute heute zum Rund. Wahrscheinlich war es eine Voliere. Die eisernen Bärenkästen von 1786 standen oben auf den Terrassen. Ob je ein Bär darin saß, ist nicht sicher belegt.",
           "fact": "cx.13",
           "sources": [
             {
@@ -960,7 +961,7 @@
         {
           "id": "terrasse",
           "type": "reach",
-          "text_de": "Auf der Tschifflik-Terrasse: Q – die Karlslust 1789",
+          "text_de": "Zur Tschifflik-Terrasse. Dort Q drücken.",
           "where": {
             "x": 1822,
             "z": 70,
@@ -984,7 +985,7 @@
           "id": "baeren",
           "type": "examine",
           "clue": "clue.k1.baerenkaesten",
-          "text_de": "Oben an den Terrassen: die Bären-Kästen"
+          "text_de": "Die Bärenkästen auf den Terrassen untersuchen"
         },
         {
           "id": "lichter",
@@ -1024,7 +1025,7 @@
           "id": "rondell",
           "type": "examine",
           "clue": "clue.k1.feuerwerk",
-          "text_de": "Am Rondell die Laterne löschen ({lantern}), dann lauschen ({listen} halten)",
+          "text_de": "Am Rondell Laterne löschen ({lantern}), lauschen ({listen} halten)",
           "hint_de": "Am Rondell die Laterne löschen ({lantern}) und zum Lauschen {listen} gedrückt halten."
         },
         {
@@ -1034,8 +1035,8 @@
           "after": [
             "rondell"
           ],
-          "text_de": "Auf den Stufen des Tempelplatzes die Laterne anzünden ({lantern}) und die Seite lesen",
-          "hint_de": "Auf den Stufen des Tempelplatzes die Laterne anzünden ({lantern}), dann die Seite untersuchen ({listen})."
+          "text_de": "Auf den Tempelstufen Laterne anzünden ({lantern}) und die Seite lesen",
+          "hint_de": "An den Stufen des Tempelplatzes die Laterne anzünden ({lantern}), dann die Seite untersuchen ({listen})."
         },
         {
           "id": "flucht",
@@ -1061,7 +1062,7 @@
           "after": [
             "flucht"
           ],
-          "text_de": "Q halten: zurück ins Heute"
+          "text_de": "Q halten: zurück zur Quelle"
         }
       ],
       "rewards": {
@@ -1320,7 +1321,7 @@
           "id": "mannlich",
           "type": "examine",
           "clue": "clue.k1.mannlich",
-          "text_de": "Im Pfeilersaal am Fenster: Mannlich zuhören (E halten)"
+          "text_de": "Am Pfeilersaalfenster Mannlich zuhören ({listen} halten)"
         },
         {
           "id": "lohn",
@@ -1329,7 +1330,7 @@
           "after": [
             "mannlich"
           ],
-          "text_de": "Noch einmal am Fenster: was Mannlich über den Lohn sagt (E halten)"
+          "text_de": "Am Pfeilersaalfenster erneut lauschen ({listen} halten)"
         }
       ],
       "rewards": {

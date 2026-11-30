@@ -108,6 +108,6 @@ describe('echo lifecycle', () => {
     expect(scene.getObjectByName('chronik-echo')).toBeUndefined();
     d.dispose();
     expect(ends).toEqual([mode === 'abort' ? { id, aborted: true } : { id }]);
-    expect(heard).toEqual(mode === 'abort' ? [] : [{ id, transcript: [{ speaker: 'hanne', text: 'Ein Satz.' }] }]);
+    expect(heard).toEqual(mode === 'abort' ? [] : [{ id, transcript: [{ speaker: 'Hanne', text: 'Ein Satz.' }] }]);
   });
 });

@@ -17,6 +17,7 @@ import { ERA_LOOKS } from '../src/world/eraPresets';
 class ElementStub extends EventTarget {
   readonly dataset: Record<string, string> = {};
   readonly style = {};
+  hidden = false;
   readonly classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
   constructor(readonly selector = '', readonly props: Record<string, unknown> = {}, readonly children: unknown[] = []) {
     super();
@@ -67,7 +68,7 @@ async function boot(ending: EndingId, flags: Record<string, string | boolean> = 
     camera: new PerspectiveCamera(),
     loop: { manual: true },
     pause: { paused: false },
-    audio: { bindVoiceEmitter: () => () => {} },
+    audio: { ctx: null, bus: () => null, bindVoiceEmitter: () => () => {} },
     input: { touchMode: false, requestLock, releaseLock() {}, wasPressed: () => false },
     ui: {
       layer: () => new ElementStub(),
@@ -163,11 +164,18 @@ describe('continuing a saved epilogue', () => {
 
   it.each(['active', 'finished'] as const)('leaves the ending card available when the skip hook runs with the scene %s', async (scene) => {
     const { hooks, modal } = await boot('museum');
-    vi.stubGlobal('document', Object.assign(new EventTarget(), { body: { appendChild() {} }, querySelector: () => null }));
+    const appendChild = vi.fn<(stage: ElementStub) => void>();
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { body: { appendChild }, querySelector: () => null }));
     story.frame(0);
     const debugStory = hooks.story!;
     debugStory.ending('museum', true);
     expect(debugStory.stage().active).toBe(true);
+    const stage = appendChild.mock.lastCall![0];
+    const caption = (stage.children as Array<ElementStub | null>).find(node => node?.selector === 'div.kq-subtitles.kqs-stage-caption');
+    expect((caption?.children[0] as ElementStub).children).toEqual(['[Ein fallender Hornruf]']);
+    debugStory.stageHold(4);
+    story.frame(0);
+    expect(caption?.hidden).toBe(true);
 
     if (scene === 'finished') {
       debugStory.stageHold(STAGE_SECONDS_REDUCED);

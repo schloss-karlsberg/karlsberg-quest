@@ -71,12 +71,12 @@ const clues = [
     nouns: ['n.herzogin'], req: { flags: ['court.admitted'], clues: ['clue.k1.wache'] },
   }),
   at(clue('clue.k1.rechenbrett', {
-    title: 'Das Rechenbrett', kind: 'object', room: REG, r: 6, era: E, chapter: ch, fiction: true,
+    title: 'Das Rechenbrett', prompt: 'Rechenbrett lesen', kind: 'object', room: REG, r: 6, era: E, chapter: ch, fiction: true,
     text: 'Eine Schiefertafel mit drei Zahlen in Kreide, ohne Beschriftung: „35 000“, „800 000“, „14 000 000“. Beim dritten steht ein Fragezeichen.',
     nouns: ['n.zahl_35000', 'n.zahl_800000', 'n.zahl_14mio'],
   }), 1204.1, -1155, 1.3, { prop: 'tablet' }),
   at(clue('clue.k1.kaufbrief', {
-    title: 'Abschrift eines Kaufbriefs', kind: 'document', room: REG, r: 6, era: E, chapter: ch, fiction: true,
+    title: 'Der Kaufbrief', prompt: 'Kaufbrief lesen', kind: 'document', room: REG, r: 6, era: E, chapter: ch, fiction: true,
     text: '„Abschrift. Kauf des Louisenhofes auf dem Buchenberg, den 27. Julii 1777: fünfunddreißigtausend Gulden und sechzig neue Louis d’or.“ (Wortlaut erfunden, Inhalt nach de.wikipedia und homburg-im-bild.)',
     nouns: ['n.zahl_35000', 'n.louisdor'], facts: ['cx.02'],
   }), 1205.4, -1151.5, 1.4, { prop: 'paper' }),
@@ -85,12 +85,12 @@ const clues = [
     text: 'Soll erklärt die mittlere Zahl auf dem Rechenbrett.', nouns: ['n.zahl_800000'], req: { clues: ['clue.k1.rechenbrett'] },
   }),
   at(clue('clue.k1.schloezer', {
-    title: 'Ein beschlagnahmtes Heft', kind: 'document', room: REG, r: 6, era: E, chapter: ch, fiction: false,
+    title: 'Das beschlagnahmte Heft', prompt: 'Beschlagnahmtes Heft lesen', kind: 'document', room: REG, r: 6, era: E, chapter: ch, fiction: false,
     text: 'Ein Heft der Stats-Anzeigen von 1782. Unterstrichen: „ganz und gar gleichsam ein einziges JagdRevier“ und „ganze Regimenter JagdHunde“.',
     nouns: ['n.jagdrevier'],
   }), 1201.6, -1155.8, 1.2, { prop: 'book' }),
   at(clue('clue.k1.gegenbuch', {
-    title: 'Das graue Buch', kind: 'object', room: REG, r: 6, era: E, chapter: ch, fiction: true,
+    title: 'Das graue Buch', prompt: 'Graues Buch ansehen', kind: 'object', room: REG, r: 6, era: E, chapter: ch, fiction: true,
     text: 'Ein dünnes Buch in grauem Pappband unter dem Hauptbuch. Auf der ersten Seite steht „Was der Hof schuldig blieb“, dieselbe Überschrift wie auf der Seite in der Bussole. Soll klappt es zu: „Das ist privat.“',
     flags: ['flag.k1_gegenbuch_gesehen'],
   }), 1202.9, -1155.7, 1.2, { prop: 'book' }),
@@ -119,12 +119,12 @@ const clues = [
   }),
   at(clue('clue.k1.mannlich', {
     title: 'Erinnerung: Mannlichs Bauliste', kind: 'echo', room: PFS, r: 10, era: E, chapter: ch, fiction: true,
-    text: 'E halten. Mannlich als Silhouette am Fenster, ruhig, ein wenig müde. Zitate aus seinen Lebenserinnerungen.',
+    text: 'Mannlich als Silhouette am Fenster, ruhig, ein wenig müde. Zitate aus seinen Lebenserinnerungen.',
     nouns: ['n.baudirektor', 'n.tausend', 'n.sechshundert'], facts: ['cx.04'],
   }), 1245.4, -958.5, 3.5),
   at(clue('clue.k1.mannlich_lohn', {
     title: 'Erinnerung: Der unbezahlte Lohn', kind: 'echo', room: PFS, r: 10, era: E, chapter: ch, fiction: true,
-    text: 'Zweites E halten. Mannlich über den Herzog und die Untergebenen, „denen man ihren Lohn nicht bezahlte“.',
+    text: 'Mannlich spricht über den Herzog und die Untergebenen, „denen man ihren Lohn nicht bezahlte“.',
     nouns: ['n.r_getaeuscht'], req: { clues: ['clue.k1.mannlich'] },
   }), 1245.4, -958.5, 3.5),
   clue('clue.k1.jost', {
@@ -139,7 +139,7 @@ const clues = [
   // Teil B – Karlslust
   clue('echo.k1.mannlich_menagerie', {
     title: 'Erinnerung: Die Menagerie', kind: 'echo', at: AMPH, r: 42, era: E, anchor: 'KL-B40', chapter: ch, fiction: true,
-    text: 'E halten am Amphitheater. Mannlich erinnert sich an einen Rundgang mit dem Herzog.', nouns: ['n.amphitheater'],
+    text: 'Mannlich erinnert sich an einen Rundgang mit dem Herzog.', nouns: ['n.amphitheater'],
   }),
   // counted on a walk around the Rund (story k1_9): Laub keeps the tally, so it is his line
   clue('clue.k1.amphitheater', {
@@ -153,8 +153,8 @@ const clues = [
   }),
   // at the upper edge of the terraces KL-B43 (six rows of animal houses on open ground, no wall)
   clue('clue.k1.baerenkaesten', {
-    title: 'Die Bären-Kästen', kind: 'object', at: [1958, 146], r: 4, era: E, anchor: 'KL-B43', chapter: ch, fiction: false,
-    text: 'Am oberen Rand der Terrassen, vor der ersten Reihe Tierhäuser: mehrere Kästen aus Eisen mit Gittertür. An der Außenseite jedes Kastens sitzt eine kleine Feuerluke. (Eiserne „Bären-Kästen“, 1786, von außen beheizt; nach Saarpfalz-Touristik.)',
+    title: 'Die Bärenkästen', kind: 'object', at: [1958, 146], r: 4, era: E, anchor: 'KL-B43', chapter: ch, fiction: false,
+    text: 'Am oberen Rand der Terrassen, vor der ersten Reihe Tierhäuser: mehrere Kästen aus Eisen mit Gittertür. An der Außenseite jedes Kastens sitzt eine kleine Feuerluke. (Eiserne „Bärenkästen“, 1786, von außen beheizt; nach Saarpfalz-Touristik.)',
     nouns: ['n.herzogsterrassen'],
   }),
   clue('clue.k1.kasuar', {
@@ -231,7 +231,7 @@ const cases = [{
         labels_de: { 'n.jagdrevier': 'ein einziges JagdRevier', 'n.thiergarten': 'ein einziger Thiergarten', 'n.feenschloss': 'ein einziges Feen-Schloß' } }),
     fact('entry.k1.6', 'cx.12', 'Die Tiere der Menagerie lebten in {wieviel} kleinen Häusern im Kreis um einen Wassergraben.',
       { id: 'wieviel', category: 'other', correct: 'n.neunzehn', accepts: ['n.neunzehn', 'n.zwoelf', 'n.tausend'] }),
-    fact('entry.k1.7', 'cx.13', 'Die eisernen Bären-Kästen von 1786 standen auf {wo}.',
+    fact('entry.k1.7', 'cx.13', 'Die eisernen Bärenkästen von 1786 standen auf {wo}.',
       { id: 'wo', category: 'place', correct: 'n.herzogsterrassen', accepts: ['n.herzogsterrassen', 'n.amphitheater', 'n.insel'] }),
     fact('entry.k1.8', 'cx.14', 'Im Dezember 1785 explodierte das Feuerwerk {wo}.',
       { id: 'wo', category: 'place', correct: 'n.karlslust', accepts: ['n.karlslust', 'n.orangeriehof', 'n.zweibruecken'],
@@ -334,7 +334,7 @@ const dialogue = [
   say('lakai.k1.01', 'lakai', 'Ich trag nur. Fragen Sie wen, der was weiß.', talk('lakai', 'greet'), { once: false }),
   // Laub
   // the disguise opening (k1_0b / k1_0c): spoken by the story (inline say actions with these ids)
-  say('laub.k1.brunnenstube', 'laub', 'Sommer 1789. Kies, Hunde, irgendwo eine Geige. Und mittendrin Sie. In Rot.', beat('1.0b'), { once: true }),
+  say('laub.k1.brunnenstube', 'laub', 'Kies, Hunde, irgendwo eine Geige. Wissen Sie, was hier am meisten auffällt? Ihre rote Jacke.', beat('1.0b'), { once: true }),
   say('laub.k1.fremde', 'laub', 'Der Herzog lässt keine Fremden auf den Berg. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat.', beat('1.0b'), { once: true }),
   say('laub.k1.bleiche', 'laub', 'An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie.', beat('1.0b-bleiche'), { once: true }),
   say('laub.k1.rock.genommen', 'laub', 'Genommen. Im Dienst der Wissenschaft. Ich trage es ein, unter „geliehen, ohne zu fragen“.', beat('1.0b-rock'), { once: true }),
@@ -344,7 +344,7 @@ const dialogue = [
   say('laub.k1.brief', 'laub', 'Wir schreiben im Namen des Hofrats Justus Amsel aus Celle. Er reist, er schreibt Bücher, eins heißt „Vom Betragen bei Hofe“. Sie sind sein Sekretär, vorausgeschickt. Den Hofrat gibt es nicht. Das weiß die Wache nicht. Ich weiß es. Ich sage es nur Ihnen.', beat('1.0b-brief'), { once: true }),
   say('laub.k1.erlaubnis', 'laub', 'Ohne ausdrückliche Erlaubnis des Herzogs kommt keiner hier herauf. Und jeder, der mitkommt, muss mit Namen drinstehen. Also schreiben wir Sie hinein.', beat('1.0b-brief'), { once: true, src: [src('KNIGGE-BRIEFE', 'P · S. 26 f.'), P('S. 355')] }),
   say('laub.k1.umgang', 'laub', 'Ein echtes Buch über den Umgang mit Menschen gibt es schon, vom Freiherrn Knigge, letztes Jahr erschienen. Seinen Namen leihen wir uns nicht.', beat('1.0b-brief'), { once: true, src: [src('ADB-KNIGGE', 'Umgang 1788')] }),
-  say('laub.k1.musterung', 'laub', 'Jetzt ruhig. Stab weg, Laterne aus, und stehen bleiben, wenn er schaut. Die Wache liest nicht. Sie schaut aufs Wachs.', beat('1.0c'), { once: true }),
+  say('laub.k1.musterung', 'laub', 'Jetzt ruhig. Stab weg, Laterne aus und stehen bleiben, wenn er schaut. Die Wache liest nicht. Sie schaut aufs Wachs.', beat('1.0c'), { once: true }),
   say('laub.k1.wahrhaftig', 'laub', 'Knigge schreibt, in einer späteren Auflage: „Sey ernsthaft, bescheiden, höflich, ruhig, wahrhaftig!“ Vier von fünf haben wir geschafft.', beat('1.0c-drin'), { once: true, src: [src('KNIGGE-UMGANG-1790', 'Z · Teil 3, Kap. 3, Abschn. 3, S. 53 f.; ob schon in der Ausgabe von 1788: nicht geprüft')] }),
   say('laub.k1.start', 'laub', '1789. Der Hof auf seiner Höhe. Genießen Sie die Aussicht, sie ist bezahlt. Nicht vom Herzog, aber bezahlt.', beat('1.1'), { once: true, priority: 10 }),
   say('laub.k1.fluegel', 'laub', 'Rechts der Flügel der Herzogin, links der des Herzogs. Dazwischen ein Hof, damit sie sich nicht zufällig begegnen.', found('clue.k1.fluegel'), { once: true }),
@@ -352,17 +352,17 @@ const dialogue = [
   say('laub.k1.gegenbuch', 'laub', 'Haben Sie die Überschrift gesehen? … Ich auch.', found('clue.k1.gegenbuch'), { once: true }),
   say('laub.k1.bauplatz', 'laub', 'Die Galerie ist nagelneu und schon wird angebaut. Ein Schloss, das nie fertig wird, ist die teuerste Art, eines zu haben.', beat('1.3'), { once: true, src: [src('SKD', 'Das Schloss wurde nie fertig')] }),
   say('laub.k1.orangerie', 'laub', 'Hier hat der Baudirektor gewohnt. Über den Orangen. Ein Maler, der Ställe bauen musste. Ich mag ihn. Er hat auch nie bekommen, was ihm zustand.', beat('1.4'), { once: true, src: [src('M1910', 'S. 421: Leibrente ab 1791 nicht gezahlt')] }),
-  say('laub.k1.feenschloss', 'laub', 'Ein Reisender nennt das alles 1792 ein ‚Feen-Schloß‘. Er hat die Rechnungen nicht gesehen.', found('clue.k1.feenschloss'), { once: true, src: [src('KNIGGE-BRIEFE', 'Z · S. 28 f.; Brief vom 11. Mai [1792], Schreiber ungenannt, Knigge als Herausgeber'), Z('Einl. S. XXXIV (zitiert den Brief)')] }),
-  say('laub.k1.gagern', 'laub', 'Ein Herr von Gagern hat es später so aufgeschrieben: ‚tausend Pferde im Marstall, noch mehr Hunde in den Zwingern, das ganze Land ein Thiergarten zum Verderben der Unterthanen!‘ Er war Diplomat. Das ist für einen Diplomaten sehr deutlich.', found('clue.k1.gagern'), { once: true, src: [Z('Einl. S. XXXV (Gagern)')] }),
+  say('laub.k1.feenschloss', 'laub', 'Ein Reisender nennt das alles 1792 ein „Feen-Schloß“. Er hat die Rechnungen nicht gesehen.', found('clue.k1.feenschloss'), { once: true, src: [src('KNIGGE-BRIEFE', 'Z · S. 28 f.; Brief vom 11. Mai [1792], Schreiber ungenannt, Knigge als Herausgeber'), Z('Einl. S. XXXIV (zitiert den Brief)')] }),
+  say('laub.k1.gagern', 'laub', 'Ein Herr von Gagern hat es später so aufgeschrieben: „tausend Pferde im Marstall, noch mehr Hunde in den Zwingern, das ganze Land ein Thiergarten zum Verderben der Unterthanen!“ Er war Diplomat. Das ist für einen Diplomaten sehr deutlich.', found('clue.k1.gagern'), { once: true, src: [Z('Einl. S. XXXV (Gagern)')] }),
   // spoken by the story on the way home after the Zwinger (k1_6); the Chronik batches are gone
   ...seq(beat('1.5-flug'), [
     ['laub.k1.flug', 'laub', 'Die Karlslust liegt eine gute Stunde zu Fuß im Süden. Im Heute fliegen Sie. Taste F. Ich hasse es.'],
-    ['marlene.k1.flug', 'marlene', 'Die Karlslust? Das ist da, wo heute der Bärenzwinger ist und die Schwanenweiher. Schöne Ecke. Nimm den Überflug, zu Fuß bist du ewig unterwegs.'],
+    ['marlene.k1.flug', 'marlene', 'Die Karlslust? Die liegt beim Bärenzwinger und den Schwanenweihern. Mit dem Geisterblick kommst du schneller hin als zu Fuß.'],
   ]),
-  say('marlene.k1.baerenzwinger', 'marlene', 'Die Leute sagen Bärenzwinger. Ob da je Bären drin waren, weiß keiner so genau.', beat('1.6'), { once: true }),
+  say('marlene.k1.baerenzwinger', 'marlene', 'Das Rund hier heißt Bärenzwinger. Ob darin je Bären waren, weiß niemand genau.', beat('1.6'), { once: true }),
   say('laub.k1.karlslust', 'laub', 'Von hier hat der Hof zugesehen. Im Dezember 1785.', beat('1.7'), { once: true, src: [P('S. 389 ff.: „von dem gegenüberliegenden Pavillon auf dem Berge“')] }),
   say('laub.k1.insel', 'laub', 'Auf der Insel stand ein Pavillon. Seine Grundmauern hat man 2016 wiedergefunden. Ich hätte ihn 1840 finden können, wenn man mich gelassen hätte.', found('clue.k1.insel'), { once: true, src: [src('SPT', 'Fund 2016')] }),
-  say('laub.k1.baerenkaesten', 'laub', 'Bären-Kästen. Geheizt von außen, damit der Bär nicht friert und der Heizer nicht gefressen wird. Das ist die einzige Stelle am Hof, an der jemand an alle gedacht hat.', found('clue.k1.baerenkaesten'), { once: true }),
+  say('laub.k1.baerenkaesten', 'laub', 'Bärenkästen. Geheizt von außen, damit der Bär nicht friert und der Heizer nicht gefressen wird. Das ist die einzige Stelle am Hof, an der jemand an alle gedacht hat.', found('clue.k1.baerenkaesten'), { once: true }),
   say('laub.k1.kasuar', 'laub', 'Der Kasuar. Das einzige Lebewesen am Hof, das dem Herzog nicht gehorcht hat. Vermutlich.', found('clue.k1.kasuar'), { once: true }),
   say('laub.k1.nach_rondell', 'laub', 'Mannlich war schon am Fuß des Berges, als es geschah. Er hat das Licht gesehen und es schön gefunden. So steht es bei ihm. Das ist das Schlimmste daran.', beat('1.11-nach'), { once: true, src: [P('S. 391')] }),
   say('laub.k1.ende', 'laub', 'Februar dreiundneunzig. Da rennt einer durch die Nacht. Und hinter ihm bläst jemand zur Jagd.', beat('1.14'), { once: true }),
@@ -471,8 +471,8 @@ const k1Quests = {
       history: [ln('laub', 'Nur der Herzog durfte zum Schloss hinauffahren. Alle anderen gingen zu Fuß, und Singen war verboten. Ein Zeitgenosse fand die ganze Gegend „wie betäubt“.', { fact: 'cx.11', src: [src('RLS', 'P')] })],
       objectives: [
         // Keep wechsel's saved id, but credit it only when the guard passes the inspection.
-        { id: 'wechsel', type: 'event', event: 'court:admitted', text_de: 'Zu Fuß zum Ehrenhofgitter, westlich um die Schlossmauern', where: place(1191.5, -1112.5, 0.6),
-          hint_de: 'Geh vor das Ehrenhofgitter zur Markierung. Halte dort „Brief vorzeigen“ gedrückt.' },
+        { id: 'wechsel', type: 'event', event: 'court:admitted', text_de: 'Am Ehrenhofgitter: Laterne aus, stillstehen, „Brief vorzeigen“ halten', where: place(1191.5, -1112.5, 0.6),
+          hint_de: 'Geh zu Fuß westlich um das Schloss zum Ehrenhofgitter. Mach die Laterne aus, bleib stehen und halte „Brief vorzeigen“ gedrückt, ohne zu zielen oder zuzuschlagen.' },
         { id: 'wache', type: 'echo', clue: 'clue.k1.wache', text_de: 'Am Gitter: der Wache zuhören', after: ['wechsel'] },
         { id: 'fluegel', type: 'examine', clue: 'clue.k1.fluegel', text_de: 'Die beiden Flügel ansehen', after: ['wache'] },
       ],
@@ -489,8 +489,8 @@ const k1Quests = {
       history: [ln('laub', 'Fußnote: Wie man sich bei Hof zu kleiden hatte und wie die Wache am Gitter prüfte, steht nirgends. Liese, Kaspar und sein Rock sind erfunden. Die Wäsche, die irgendwer für den Hof gebleicht hat, nicht.', { fact: 'cx.46' })],
       objectives: [
         // set by the story (k1_0b): the coat taken from the line (clue.k1.rock) or Liese's favour done
-        { id: 'rock', type: 'manual', text_de: 'Ein Rock, der nicht leuchtet: Kaspars Rock hinter der zweiten Leine', where: place(...DZ.coatReach, 1.4),
-          hint_de: 'Die Bleiche liegt unten am Bach, westlich der Quelle. Der Rock hängt auf der hinteren Leine. Geduckt oder außen herum hinter die Leine, dort E. Wer aufrecht zwischen die Leinen läuft, den sieht Liese. Oder mit ihr reden.' },
+        { id: 'rock', type: 'manual', text_de: 'Kaspars Rock an der Bleiche holen', where: place(...DZ.coatReach, 1.4),
+          hint_de: 'Die Bleiche liegt am Bach westlich der Quelle. Schleich geduckt zur hinteren Leine und nimm Kaspars Rock. Du kannst auch außen herumgehen oder Liese nach dem Rock fragen.' },
         { id: 'bitte', type: 'talk', npc: 'liese', topic: 'rock', optional: true, noMarker: true, text_de: 'Oder: Liese nach dem Rock fragen' },
         {
           id: 'zettel', type: 'kill', enemy: 'mahnbrief', count: 3, optional: true, after: ['bitte'],
@@ -514,9 +514,9 @@ const k1Quests = {
         ln('laub', 'Einen falschen Prinzen hat der Hof schon gehabt, Ende 1777 in Zweibrücken, mit einem Empfehlungsbrief aus Straßburg. Der Hof sah ihm heimlich hinter den Jalousien zu und lachte. Danach wurde er verhaftet. Wir sind bescheidener: Wir wollen nur hinein.', { fact: 'cx.45', src: [P('S. 346–349, 356–358')] }),
       ],
       objectives: [
-        { id: 'papier', type: 'talk', npc: 'hofgaertner', topic: 'papier', text_de: 'Papier und Siegellack: den Hofgärtner vor der Orangerie fragen',
-          hint_de: 'Der Hofgärtner steht auf dem Rasen vor der Westseite der Orangerie. Im Rock hingehen, langsam, den Stab weg, und mit ihm reden (E).' },
-        { id: 'schreiben', type: 'examine', clue: 'clue.k1.brief', after: ['papier'], text_de: 'Am Tisch des Hofgärtners: Laub schreibt den Brief (E)' },
+        { id: 'papier', type: 'talk', npc: 'hofgaertner', topic: 'papier', text_de: 'Den Hofgärtner vor der Orangerie nach Papier und Siegel fragen',
+          hint_de: 'Der Hofgärtner steht auf dem Rasen vor der Westseite der Orangerie. Zieh den Rock an, steck den Messstab weg und geh langsam zu ihm.' },
+        { id: 'schreiben', type: 'examine', clue: 'clue.k1.brief', after: ['papier'], text_de: 'Am Tisch des Hofgärtners den Brief schreiben lassen' },
       ],
       rewards: { xp: 70, items: [{ item: 'item.k1.empfehlung' }] },
     },
@@ -527,11 +527,11 @@ const k1Quests = {
       giver: { npc: 'soll' }, turnin: 'giver',
       topic_de: 'Die Zahlen', accept_de: 'Zeigen Sie mir Ihre Zahlen.',
       offer: [
-        ln('soll', 'Sie stehen im Licht. Wenn Sie schon hier sind: Ich zähle. Was der Hof hat, was er ausgibt, was er schuldig bleibt. Das Letzte ist das Längste.'),
+        ln('soll', 'Sie stehen im Licht. Wenn Sie schon hier sind: Ich zähle. Was der Hof hat, was er ausgibt und was er schuldig bleibt. Das Letzte ist das Längste.'),
         ln('soll', 'Lesen Sie die Tafel, den Kaufbrief und das Heft im Regal. Dann wissen Sie, warum ich Ärmelschoner trage.'),
       ],
       progress: [
-        ln('soll', 'Die Briefe! Sie flattern im Küchenhof herum, hinter dem Nordflügel. Wenn einer davon beim Herzog ankommt, bin ich die längste Zeit Kanzlist gewesen.'),
+        ln('soll', 'Die Briefe! Sie flattern im Küchenhof herum, hinter dem Nordflügel. Kommt auch nur einer beim Herzog an, bin ich die längste Zeit Kanzlist gewesen.'),
       ],
       turnin_lines: [
         ln('soll', 'Alle sechs? Zerrissen? Gut. Unbezahlt bleiben sie trotzdem. Aber wenigstens liest sie keiner, der sich darüber ärgern könnte.'),
@@ -548,7 +548,7 @@ const k1Quests = {
         { id: 'heft', type: 'examine', clue: 'clue.k1.schloezer', text_de: 'Das beschlagnahmte Heft lesen' },
         {
           id: 'briefe', type: 'kill', enemy: 'mahnbrief', count: 6, after: ['rechenbrett', 'kaufbrief', 'heft'],
-          text_de: 'Die entflogenen Mahnbriefe im Küchenhof zerreißen',
+          text_de: 'Die Mahnbriefe im Küchenhof zerreißen',
           where: place(...KS.kuechenhof, 18),
           spawn: [spawn('mahnbrief', KS.kuechenhof, 6, 7, { leash: 35, escorts: [{ kind: 'foliant', n: 1 }], wave: [] })],
         },
@@ -566,7 +566,7 @@ const k1Quests = {
         ln('hanne', 'Sie kommen vom Kanzlisten? Dann fragen Sie ihn, wo der Lohn von meinem Matthes ist. Eine Woche steh ich hier. Mir sagt er nichts.'),
         ln('hanne', 'Und schauen Sie sich den Quader unten an der Galerie an. Da ist sein Zeichen drauf. Damit Sie wissen, dass es ihn gegeben hat.'),
       ],
-      progress: [ln('hanne', 'Hat er was gesagt? Angewiesen, ja? Das sagt er immer. Angewiesen kann ich nicht essen.')],
+      progress: [ln('hanne', 'Hat er was gesagt? „Angewiesen“, ja? Dann frag ihn, wo ich es abholen kann.')],
       turnin_lines: [
         ln('hanne', 'Das ist sein Zettel. Angewiesen. Nicht ausgezahlt. Ein Zettel, sonst nichts.'),
         ln('hanne', 'Geben Sie mir den Stab. Matthes hätte den Schuh neu beschlagen. Ich kenn den Schmied, der schuldet mir was.'),
@@ -578,10 +578,11 @@ const k1Quests = {
       ],
       objectives: [
         { id: 'soll', type: 'talk', npc: 'soll', topic: 'matthes', text_de: 'Den Kanzlisten nach Matthes fragen' },
-        { id: 'zeichen', type: 'examine', clue: 'clue.k1.zeichen', text_de: 'Matthes’ Zeichen am Quader unten an der Galerie' },
+        { id: 'zeichen', type: 'examine', clue: 'clue.k1.zeichen', text_de: 'Matthes’ Zeichen am Quader bei der Galerie untersuchen' },
         {
           id: 'buch', type: 'kill', enemy: 'schuldbuch', count: 1, after: ['soll', 'zeichen'],
-          text_de: 'In der Dämmerung am Bauplatz: das Schuldbuch bezwingen (Bannlicht bricht das Siegel)',
+          text_de: 'Das Schuldbuch am Bauplatz bezwingen',
+          hint_de: 'Am Bauplatz in der Dämmerung: Brich das Siegel mit Bannlicht und schlag dann mit dem Messstab zu.',
           where: place(1297, -1247, 32),
           spawn: [spawn('schuldbuch', KS.bauplatz, 1, 0, { boss: true, leash: 45 })],
         },
@@ -597,7 +598,7 @@ const k1Quests = {
       topic_de: 'Die Meute', accept_de: 'Ich trag mit.',
       offer: [
         ln('jost', 'Du willst zum Zwinger? Dann trag was. Fleisch liegt drüben am Jägerhaus, fünf Stück. Die Hunde fressen vor uns.'),
-        ln('jost', 'Und frag mich, wie man sich versteckt. Das brauchst du heut Nacht. Glaub mir.'),
+        ln('jost', 'Die Hunde kennen meine Schritte. Deine hören sie zum ersten Mal.'),
       ],
       progress: [ln('jost', 'Das Fleisch, zum Zwinger. Und dann hör hin. Drei sind draußen, die gehören nicht dazu.')],
       turnin_lines: [
@@ -609,12 +610,12 @@ const k1Quests = {
         ln('laub', 'Fußnote: „Hundskarl“ hat man den Herzog erst 1923 genannt, nach einem Heimatforscher. Die Geschichte, die man dazu erzählt, ist nicht belegt. Ich erzähle sie nicht.', { fact: 'cx.37', src: [src('WP-K2A'), src('RLS')] }),
       ],
       objectives: [
-        { id: 'lehre', type: 'talk', npc: 'jost', topic: 'verstecken', text_de: 'Jost fragen, wie man sich versteckt' },
+        { id: 'lehre', type: 'talk', npc: 'jost', topic: 'verstecken', text_de: 'Jost am Zwinger fragen, wie man sich versteckt' },
         { id: 'fleisch', type: 'collect', item: 'item.k1.fleisch', count: 5, text_de: 'Fleisch vom Jägerhaus holen', place: KS.fleisch.map(([x, z]) => place(x, z)) },
         { id: 'bringen', type: 'reach', after: ['fleisch'], text_de: 'Das Fleisch zum Zwinger bringen', where: place(1177, -1571, 9) },
         {
           id: 'streuner', type: 'kill', enemy: 'streuner', count: 4, after: ['bringen'],
-          text_de: 'Vier Streuner an der Allee, bevor die Meute sie hört',
+          text_de: 'Die Streuner an der Allee abwehren',
           where: place(...KS.allee, 26),
           spawn: [spawn('streuner', KS.allee, 4, 6, { leash: 40, escorts: [], wave: [{ kind: 'streuner', n: 1 }] })],
         },
@@ -624,7 +625,7 @@ const k1Quests = {
     {
       id: 'q.k1.karlslust', kind: 'main', era: E,
       title_de: 'Die Karlslust bei Nacht',
-      summary_de: 'In der Karlslust, eine gute Stunde zu Fuß im Süden, standen die Tiere des Herzogs, die Bären-Kästen, die Kaskade. Und oberhalb der Kaskade ein stiller Ort: das Rondell, wo im Dezember 1785 ein Feuerwerk explodierte. Heute Nacht laufen dort die Hunde.',
+      summary_de: 'In der Karlslust, eine gute Stunde zu Fuß im Süden, standen die Tiere des Herzogs, die Bärenkästen, die Kaskade. Und oberhalb der Kaskade ein stiller Ort: das Rondell, wo im Dezember 1785 ein Feuerwerk explodierte. Heute Nacht laufen dort die Hunde.',
       giver: { voice: 'laub' }, turnin: 'auto', quiet: true,
       offer: [
         ln('laub', 'Die Karlslust. Der Teil des Tages, den der Hof nicht bezahlt hat. Wir gehen hin, solange es dämmert.'),
@@ -634,26 +635,26 @@ const k1Quests = {
       turnin_lines: [ln('laub', 'Sie sind nass bis an die Knie. Das Wasser hat Sie gerettet. Und eine Seite haben Sie mitgebracht.')],
       history: [
         ln('laub', 'Neunzehn Häuschen mit Schieferdach im Kreis um einen Wassergraben, in der Mitte eine Insel mit Pavillon. Papageien, Pelikane, Kasuare, Affen, Wölfe, zwei Dromedare. Die Tiere hatten Schieferdächer. Die Steinhauer nicht.', { fact: 'cx.12', src: [src('SPT'), src('US'), Z('S. 384')] }),
-        ln('laub', '„Bärenzwinger“, sagen die Leute heute zum Rund. Wahrscheinlich war es eine Voliere. Die eisernen Bären-Kästen von 1786 standen oben auf den Terrassen. Ob je ein Bär darin saß, ist nicht sicher belegt.', { fact: 'cx.13', src: [src('SPT'), src('SKD')] }),
+        ln('laub', '„Bärenzwinger“, sagen die Leute heute zum Rund. Wahrscheinlich war es eine Voliere. Die eisernen Bärenkästen von 1786 standen oben auf den Terrassen. Ob je ein Bär darin saß, ist nicht sicher belegt.', { fact: 'cx.13', src: [src('SPT'), src('SKD')] }),
         ln('laub', 'Am 19. Dezember 1785, zur Hochzeit des Prinzen Max, explodierte oberhalb der Kaskade das Feuerwerk. Alle Raketen lagen auf einem einzigen Gerüst, gegen den Rat des Feuerwerkers. Es traf Major Magnier und elf seiner Arbeiter. Der Major starb. Die Namen der Arbeiter hat niemand aufgeschrieben.', { fact: 'cx.14', src: [src('M1910', 'S. 386–392'), src('WP-SK')] }),
         ln('laub', 'Mannlichs Festpläne liegen heute in Darmstadt, frei für jeden. Auf einem Blatt steht am Rand: Feuerwerk in drei Abteilungen. So war es geplant.', { fact: 'cx.15', src: [src('DA85'), src('M1910', 'S. 386–391')] }),
       ],
       objectives: [
-        { id: 'terrasse', type: 'reach', text_de: 'Auf der Tschifflik-Terrasse: Q – die Karlslust 1789', where: place(1822, 70, 16) },
+        { id: 'terrasse', type: 'reach', text_de: 'Zur Tschifflik-Terrasse. Dort Q drücken.', where: place(1822, 70, 16) },
         { id: 'rund', type: 'examine', clue: 'clue.k1.amphitheater', text_de: 'Am Westrand des Runds: die Häuschen zählen', where: place(1899, 87, 6) },
-        { id: 'baeren', type: 'examine', clue: 'clue.k1.baerenkaesten', text_de: 'Oben an den Terrassen: die Bären-Kästen' },
+        { id: 'baeren', type: 'examine', clue: 'clue.k1.baerenkaesten', text_de: 'Die Bärenkästen auf den Terrassen untersuchen' },
         {
           id: 'lichter', type: 'kill', enemy: 'irrlicht', count: 5, after: ['baeren'],
           text_de: 'Irrlichter über dem Schwanenweiher bannen',
           where: place(...KS.schwanufer, 30),
           spawn: [spawn('irrlicht', KS.schwanufer, 5, 9, { leash: 40, escorts: [{ kind: 'nebelling', n: 1 }], wave: [] })],
         },
-        { id: 'rondell', type: 'examine', clue: 'clue.k1.feuerwerk', text_de: 'Am Rondell die Laterne löschen ({lantern}), dann lauschen ({listen} halten)',
+        { id: 'rondell', type: 'examine', clue: 'clue.k1.feuerwerk', text_de: 'Am Rondell Laterne löschen ({lantern}), lauschen ({listen} halten)',
           hint_de: 'Am Rondell die Laterne löschen ({lantern}) und zum Lauschen {listen} gedrückt halten.' },
-        { id: 'seite', type: 'examine', clue: 'clue.k1.seite', after: ['rondell'], text_de: 'Auf den Stufen des Tempelplatzes die Laterne anzünden ({lantern}) und die Seite lesen',
-          hint_de: 'Auf den Stufen des Tempelplatzes die Laterne anzünden ({lantern}), dann die Seite untersuchen ({listen}).' },
+        { id: 'seite', type: 'examine', clue: 'clue.k1.seite', after: ['rondell'], text_de: 'Auf den Tempelstufen Laterne anzünden ({lantern}) und die Seite lesen',
+          hint_de: 'An den Stufen des Tempelplatzes die Laterne anzünden ({lantern}), dann die Seite untersuchen ({listen}).' },
         { id: 'flucht', type: 'reach', after: ['seite'], text_de: 'Hinunter zum Tosbecken! Wasser verwischt die Spur', where: place(1812, 203, 12) },
-        { id: 'heim', type: 'event', event: 'era:change', match: { to: 'today' }, after: ['flucht'], text_de: 'Q halten: zurück ins Heute' },
+        { id: 'heim', type: 'event', event: 'era:change', match: { to: 'today' }, after: ['flucht'], text_de: 'Q halten: zurück zur Quelle' },
       ],
       rewards: { xp: 180, skills: [{ id: 'kartograf', tier: 2 }] },
     },
@@ -700,8 +701,8 @@ const k1Quests = {
           spawn: [spawn('mahnbrief', KS.festgarten, 6, 7, { leash: 30, escorts: [{ kind: 'foliant', n: 1 }, { kind: 'nebelweber', n: 1 }], wave: [] })],
         },
         ...Object.keys(PLAN).map((k, i) => ({ id: k, type: 'collect', item: `item.k1.festplan_${k}`, text_de: `${PLAN[k][0]} aufheben`, place: [place(...KS.festplaene[i])] })),
-        { id: 'mannlich', type: 'examine', clue: 'clue.k1.mannlich', text_de: 'Im Pfeilersaal am Fenster: Mannlich zuhören (E halten)' },
-        { id: 'lohn', type: 'examine', clue: 'clue.k1.mannlich_lohn', after: ['mannlich'], text_de: 'Noch einmal am Fenster: was Mannlich über den Lohn sagt (E halten)' },
+        { id: 'mannlich', type: 'examine', clue: 'clue.k1.mannlich', text_de: 'Am Pfeilersaalfenster Mannlich zuhören ({listen} halten)' },
+        { id: 'lohn', type: 'examine', clue: 'clue.k1.mannlich_lohn', after: ['mannlich'], text_de: 'Am Pfeilersaalfenster erneut lauschen ({listen} halten)' },
       ],
       rewards: { xp: 100 },
       available: { after: ['q.k1.registratur'] },

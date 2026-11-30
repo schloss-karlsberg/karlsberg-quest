@@ -548,7 +548,7 @@ it.each([false, true])('finishes the deer briefing on Continue before cueing the
   const cinematic = vi.fn();
   game.events.on('cinematic:play', cinematic);
   const hooks = game.dialogue();
-  const cue = expect.stringContaining(touchMode ? 'Fotomodus öffnen' : 'freie Sicht auf beide Tiere');
+  const cue = expect.stringContaining(touchMode ? 'Fotomodus öffnen' : 'beide Tiere ins Bild nehmen');
 
   game.events.emit('game:start', { resumed: true });
   game.tick();
@@ -768,7 +768,7 @@ describe('ending runtime saves', () => {
     game.start();
     expect(game.save.load('auto')).toBe(true);
     const objective = game.state.state.systems.story?.objective;
-    expect(objective).toMatchObject({ id: 'end.frei', text: expect.stringContaining('Pause → Sammlungen und Codex') });
+    expect(objective).toMatchObject({ id: 'end.frei', text: expect.stringContaining('Frei erkunden') });
     expect(objective?.text.includes('Ende noch einmal wählen')).toBe(withSlot);
     expect(pauseHooks.extraActions?.().length).toBe(withSlot ? 1 : 0);
   });
@@ -1210,6 +1210,30 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(window.kq!.quests!.lead()).toMatchObject({ x: 1275, z: -960 });
   });
 
+  it.each([false, true])('only gives the frost-patrol advice while it is needed (already crouched: %s)', async (crouched) => {
+    const initial = createInitialState();
+    initial.era = '1793-02';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2' };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const heard = vi.fn();
+    game.events.on('dialogue:say', heard);
+    game.player.setStance(crouched ? 'crouch' : 'stand');
+    game.player.teleport(1500, -542);
+    game.events.emit('game:start', { resumed: true });
+    for (let i = 0; i < 12; i++) game.tick(0.25);
+    expect(game.state.state.flags['k2.augen']).toBe(true);
+    const heardIds = () => heard.mock.calls.map(([line]) => line.id);
+    expect(heardIds().includes('laub.k2.augen')).toBe(!crouched);
+
+    dialogue.flush();
+    game.player.setStance('stand');
+    game.player.teleport(1478, -584);
+    for (let i = 0; i < 12; i++) game.tick(0.25);
+    expect(game.state.state.flags['k2.patrol_clear']).toBe(true);
+    expect(heardIds()).not.toContain('laub.k2.aufstehen');
+  });
+
   it('leads the Karlslust chase to Die Enge before pointing down to the water', async () => {
     const initial = createInitialState();
     const id = 'q.k1.karlslust';
@@ -1482,8 +1506,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       quests.frame(0.1);
     };
     frame();
-    expect(tracker.textContent).toContain('Liese hat dich gesehen. Erst weg von der Bleiche');
-    expect(tracker.textContent).not.toContain('Kaspars Rock hinter der zweiten Leine');
+    expect(tracker.textContent).toContain('Liese hat dich gesehen. Weg von der Bleiche.');
+    expect(tracker.textContent).not.toContain('Kaspars Rock an der Bleiche holen');
     game.state.mutable.systems.quests!.tracked = ['q.k1.ankunft', 'q.k1.kleider'];
     frame();
     expect(tracker.textContent).toContain('Liese hat dich gesehen');
@@ -1493,7 +1517,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.player.teleport(1059.3, -833.1);
     frame();
     expect(tracker.textContent).not.toContain('Liese hat dich gesehen');
-    expect(tracker.textContent).toContain('Kaspars Rock hinter der zweiten Leine');
+    expect(tracker.textContent).toContain('Kaspars Rock an der Bleiche holen');
   });
 
   it('a body hit catches a crouched thrower at the Bleiche', async () => {

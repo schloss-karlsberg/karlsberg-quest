@@ -24,7 +24,7 @@
       "offer": [
         {
           "speaker": "laub",
-          "text": "Zum Parkzaun am Carlsluster Torhaus. Dort Q. Ich will sehen, wer im Februar über einen Zaun klettert."
+          "text": "Ich will sehen, wer im Februar über einen Zaun klettert. Bei dem Frost wäre ich auf dem Weg geblieben."
         }
       ],
       "progress": [
@@ -61,7 +61,7 @@
         {
           "id": "zaun",
           "type": "reach",
-          "text_de": "Am Parkzaun beim Carlsluster Torhaus: Q – Februar 1793",
+          "text_de": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
           "where": {
             "x": 1680,
             "z": -400,
@@ -73,8 +73,8 @@
           "id": "fetzen",
           "type": "examine",
           "clue": "clue.k2.zaun",
-          "text_de": "Am Zaun die Laterne anzünden ({lantern}) und den Fetzen untersuchen",
-          "hint_de": "Am Zaun die Laterne anzünden ({lantern}), dann den Fetzen untersuchen ({listen})."
+          "text_de": "Am Parkzaun Laterne anzünden ({lantern}), Wollfetzen untersuchen",
+          "hint_de": "Am Parkzaun die Laterne anzünden ({lantern}), dann den Wollfetzen untersuchen ({listen})."
         },
         {
           "id": "allee",
@@ -114,7 +114,7 @@
             "r": 8,
             "era": "1793-02"
           },
-          "text_de": "In Mannlichs Fenstern brennt Licht: zuhören"
+          "text_de": "Zu Mannlichs Fenster an der Orangerie gehen"
         },
         {
           "id": "streuner",
@@ -205,7 +205,7 @@
         {
           "id": "wachhaus",
           "type": "reach",
-          "text_de": "Westlich um die Schlossmauern zum Wachhaus vor dem Ehrenhofgitter",
+          "text_de": "Westlich ums Schloss zum Wachhaus am Ehrenhofgitter",
           "where": {
             "x": 1182,
             "z": -1122,
@@ -256,13 +256,13 @@
           "after": [
             "lichter"
           ],
-          "text_de": "Die Wache am Feuer: zuhören"
+          "text_de": "Der Wache am Feuer zuhören"
         },
         {
           "id": "buch",
           "type": "examine",
           "clue": "clue.k2.wachbuch",
-          "text_de": "Das Wachbuch auf dem Tisch am Wachhaus (E)"
+          "text_de": "Das Wachbuch am Wachhaus lesen"
         }
       ],
       "rewards": {
@@ -333,7 +333,7 @@
         {
           "id": "hof",
           "type": "reach",
-          "text_de": "In den Ehrenhof, durch die Durchfahrt im Südflügel",
+          "text_de": "Von der Terrasse durch die Durchfahrt im Südflügel zum Ehrenhof",
           "where": {
             "x": 1222,
             "z": -1118,
@@ -345,7 +345,7 @@
           "id": "tuer",
           "type": "examine",
           "clue": "clue.k2.warnung",
-          "text_de": "Durch den Türspalt des Kabinetts sehen (E halten, A/D: anderer Spalt)",
+          "text_de": "An der Tür zum Schreibkabinett lauschen ({listen} halten)",
           "where": {
             "x": 1268.3,
             "z": -1113.5,
@@ -361,7 +361,7 @@
           "after": [
             "tuer"
           ],
-          "text_de": "Durch den anderen Spalt: der Abschied (E halten)",
+          "text_de": "Am zweiten Türspalt lauschen ({listen} halten)",
           "where": {
             "x": 1268.3,
             "z": -1113.5,
@@ -443,7 +443,7 @@
             "r": 8,
             "era": "1793-02"
           },
-          "text_de": "Am Orangerie-Parterre: der General und die Lichter"
+          "text_de": "Am Orangerie-Parterre Landremonts Reitern zuhören"
         },
         {
           "id": "pikeur",
@@ -585,7 +585,7 @@
           "id": "kerze",
           "type": "examine",
           "clue": "clue.k2.soll",
-          "text_de": "Durchs Fenster: wer kniet da bei der Kerze?"
+          "text_de": "Durchs Fenster der Galerie nach der Kerze schauen"
         }
       ],
       "rewards": {
@@ -771,7 +771,7 @@
           "id": "meiler",
           "type": "examine",
           "clue": "clue.k2.koehler",
-          "text_de": "Ein Köhlerplatz am Hang (Relief-Blick)"
+          "text_de": "Den Köhlerplatz am Hang im Relief untersuchen"
         }
       ],
       "rewards": {

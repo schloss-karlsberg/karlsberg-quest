@@ -13,7 +13,7 @@ export const ENEMIES: readonly EnemyDef[] = [
   {
     id: 'nebelling',
     name_de: 'Nebelling',
-    plural_de: 'Nebelinge',
+    plural_de: 'Nebellinge',
     family: 'mist',
     eras: ['today', '1789', '1793-02', '1796'],
     // fun pass 2026-11-16: two taps undid one before it ever lunged; now it takes a combo
@@ -24,7 +24,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     xp: 8,
     loot: 'loot.klein',
     dissolve: 'mist',
-    note_de: 'Kniehoher Nebelballen mit zwei Glutaugen. Kriecht aus Senken, wenn das Land sich erinnert. Ungefährlich, solange man ihn kommen sieht. Leert ihn ein einzelner Hieb, formt er sich einmal neu; zwei Hiebe in Folge, ein Wuchthieb oder das Bannlicht lösen ihn ganz auf – wen das Bannlicht einmal getroffen hat, der formt sich nicht mehr. (Fiktion)',
+    note_de: 'Kniehoher Nebelballen mit zwei Glutaugen. Kriecht aus Senken, wenn das Land sich erinnert. Ungefährlich, solange man ihn kommen sieht. Löst ihn ein einzelner Hieb auf, formt er sich einmal neu; zwei Hiebe in Folge, ein Wuchthieb oder das Bannlicht lösen ihn ganz auf – wen das Bannlicht einmal getroffen hat, der formt sich nicht mehr. (Fiktion)',
   },
   {
     id: 'irrlicht',
@@ -73,7 +73,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     xp: 6,
     loot: 'loot.klein',
     dissolve: 'paper',
-    note_de: 'Ein herzogliches Schreiben, das niemand bezahlt hat und das deshalb nie zur Ruhe kommt. Flattert, schneidet, mahnt. Zerreißt ihn ein einzelner Hieb, faltet er sich einmal neu; zwei Hiebe in Folge, ein Wuchthieb oder das Bannlicht machen ihn endgültig zu Fetzen – was das Bannlicht einmal getroffen hat, faltet sich nicht mehr. (Fiktion)',
+    note_de: 'Ein herzogliches Schreiben über eine offene Rechnung. Solange die Rechnung unbezahlt bleibt, kommt es nicht zur Ruhe. Flattert, schneidet, mahnt. Zerreißt ihn ein einzelner Hieb, faltet er sich einmal neu; zwei Hiebe in Folge, ein Wuchthieb oder das Bannlicht machen ihn endgültig zu Fetzen – was das Bannlicht einmal getroffen hat, faltet sich nicht mehr. (Fiktion)',
   },
   {
     id: 'raffschatten',

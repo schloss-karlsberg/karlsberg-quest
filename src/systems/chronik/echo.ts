@@ -13,6 +13,7 @@ import { type EchoMark, type EchoStaging, NO_FIGURE, echoStaging } from './stagi
 import type { ChronikClue } from './types';
 import { GhostFigure } from './world/ghosts';
 import { type EchoFigureLike, type EchoTwin, twinEcho } from '../npc/twins';
+import { speakerMeta } from '../story/dialogue/speakers';
 import { disposeTree, drapedDisc, lin, mistMaterial } from './world/gfx';
 
 export interface TranscriptLine {
@@ -196,7 +197,7 @@ export class EchoDirector {
       if (c.shown || t < c.start) continue;
       c.shown = true;
       ctx.events.emit('echo:line', { id: clue.id, line: c.id, i: this.cues.indexOf(c), dur: c.dur });
-      const name = c.speaker ? (ctx.content.speakers.get(c.speaker)?.name_de ?? c.speaker) : null;
+      const name = c.speaker ? speakerMeta(c.speaker, ctx.content).name : null;
       this.clearCaption?.();
       this.clearCaption = ctx.ui.hud.subtitle(name, c.text, c.dur * 1000, !!c.speaker && (clue.fiction ?? true));
       const fig = this.figures[c.figure];
@@ -308,7 +309,7 @@ export class EchoDirector {
     const walked = this.walked;
     this.ctx.events.emit('echo:end', aborted ? { id: clue.id, aborted: true } : { id: clue.id });
     if (!aborted) {
-      const transcript = this.cues.map((c) => ({ speaker: c.speaker ? (this.ctx.content.speakers.get(c.speaker)?.name_de ?? c.speaker) : null, text: c.text }));
+      const transcript = this.cues.map((c) => ({ speaker: c.speaker ? speakerMeta(c.speaker, this.ctx.content).name : null, text: c.text }));
       this.onDone(clue, transcript, walked);
     }
   }

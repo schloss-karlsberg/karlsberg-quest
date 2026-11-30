@@ -53,12 +53,12 @@ const clues = [
   clue('echo.k4.rueckwaerts', {
     title: 'Erinnerung: Rückwärts', kind: 'echo', at: WEST, r: 20, era: E, anchor: 'loc.k4.westblick', chapter: ch, fiction: true,
     echoDate: '1796 → 1789',
-    text: 'E halten. Die Karren auf der Straße rollen rückwärts, die Steine fahren bergauf, die Jahre laufen zurück bis etwa 1780. Ganz kurz der Karlsberg mit Gerüsten. Auf dem vordersten Karren ein Quader, dessen Zeichen immer blasser wird, bis es fehlt. Dann wieder vorwärts. Wandernde Steine 3/4.',
+    text: 'Die Karren auf der Straße rollen rückwärts, die Steine fahren bergauf, die Jahre laufen zurück bis etwa 1780. Ganz kurz der Karlsberg mit Gerüsten. Auf dem vordersten Karren ein Quader, dessen Zeichen immer blasser wird, bis es fehlt. Dann wieder vorwärts. Wandernde Steine 3/4.',
     flags: ['flag.stein_3'], req: { clues: ['clue.k4.hohenburg'] },
   }),
   clue('clue.k4.baumagazin', {
     title: 'Das Baumagazin', kind: 'dialogue', at: BAU, r: 25, era: E, anchor: 'KB-B29', chapter: ch, fiction: false,
-    text: 'Das einzige Gebäude, das ganz steht. Im Hof Steinhaufen, Holzstapel, eine Waage. (Heute Karlsberger Hof, privat: im Heute kein Trigger, nur der Blick von der Straße.)',
+    text: 'Im Hof stehen eine Waage und Holzstapel neben aufgehäuften Steinen. Heute heißt das Gebäude Karlsberger Hof. Es liegt auf Privatgrund und ist von der Straße aus zu sehen.',
     nouns: ['n.baumagazin', 'n.eiskeller'], facts: ['cx.32'],
   }),
   clue('clue.k4.pacht', {
@@ -102,7 +102,7 @@ const clues = [
   clue('clue.k4.laub_1840', {
     title: 'Erinnerung: Standpunkt siebzehn', kind: 'echo', at: BRUNNEN, r: 12, era: E, anchor: 'KB-51', chapter: ch, fiction: true,
     echoDate: 'November 1840',
-    text: 'E halten. Nacht, Wald, Novemberregen. Ein Mann im Mantel, ein Theodolit auf dem Stativ, eine Laterne auf dem Brunnenrand. (Ganz erfunden.)',
+    text: 'Nacht, Wald, Novemberregen. Ein Mann im Mantel, ein Theodolit auf dem Stativ, eine Laterne auf dem Brunnenrand. (Ganz erfunden.)',
     nouns: ['n.r_herr_suchen', 'n.r_nie_abgeblasen'], flags: ['flag.k4_kein_verlust'],
   }),
   clue('clue.k4.zwingerhaus', {
@@ -111,7 +111,7 @@ const clues = [
   }),
   clue('clue.k4.jost', {
     title: 'Der Pikeur', kind: 'dialogue', at: ZW, r: 20, era: 'today', anchor: 'KB-B23', chapter: ch, fiction: true,
-    text: 'Finale (nur nach der 2. Bestätigung). X (hinlegen) und L (Laterne an), in beliebiger Reihenfolge, kein Zeitdruck. Der Pikeur steigt ab und nimmt den Hut ab: Jost, alt. Bodendenkmal: keine Grab- oder Suchhandlung.',
+    text: 'Der Pikeur nimmt den Hut ab. Es ist Jost, alt geworden. Zu seinen Füßen kommt die Meute zur Ruhe.',
     nouns: ['n.r_heimtreiben', 'n.r_vergessen'], flags: ['flag.horn'], req: { flags: ['flag.k4_finale'] },
   }),
   clue('clue.k4.nur_steine', {
@@ -228,7 +228,7 @@ const dialogue = [
   say('marlene.k4.ruf', 'marlene', '{name}? {name}! Die Suppe wird kalt!', beat('4.4-ruf'), { once: true }),
   say('laub.k4.napoleon', 'laub', 'Ein paar Jahre später, unter Napoleon, bekommt die Witwe des Herzogs die Ruine zurück. Unter einer Bedingung: abreißen, bis auf den Grund. Wieder aufbauen wollte niemand. Verkauft wurde ohnehin schon. Und aufgeforstet hat man erst, als nichts mehr zu sehen war.', found('clue.k4.napoleon'), { once: true, src: [src('RLS', 'P')] }),
   // 4.5 Gräben
-  say('laub.k4.graben', 'laub', 'Ein Ausbruchgraben. Wenn man eine Mauer bis auf den letzten Stein herausholt, bleibt ein Graben in ihrer Form. Die ‚Mauerzüge‘, die Sie im Scan sehen, sind keine Mauern. Es sind die Löcher, in denen Mauern waren. Ich habe hier die Seite gefunden. In so einem Loch.', found('clue.k4.graben'), { once: true, src: [src('LIDAR', 'KB-06')] }),
+  say('laub.k4.graben', 'laub', 'Ein Ausbruchgraben. Wenn man eine Mauer bis auf den letzten Stein herausholt, bleibt ein Graben in ihrer Form. Die „Mauerzüge“, die Sie im Scan sehen, sind keine Mauern. Es sind die Löcher, in denen Mauern waren. Ich habe hier die Seite gefunden. In so einem Loch.', found('clue.k4.graben'), { once: true, src: [src('LIDAR', 'KB-06')] }),
   // 4.6 Brunnen, Echo 1840
   ...seq(echo('clue.k4.laub_1840'), [
     ['echo.k4.laub_1840.01', 'laub', 'Standpunkt siebzehn. Richtung Ruine, hundertneunundneunzig Grad und …'],

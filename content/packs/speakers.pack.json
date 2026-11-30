@@ -87,13 +87,20 @@
     },
     {
       "id": "gaertner",
+      "name_de": "Der Gärtner",
+      "dative_de": "dem Gärtner",
+      "historical": false
+    },
+    {
+      "id": "gaertner2",
       "name_de": "Zweiter Gärtner",
       "dative_de": "dem zweiten Gärtner",
       "historical": false
     },
     {
       "id": "wache",
-      "name_de": "Wache",
+      "name_de": "Die Wache",
+      "dative_de": "der Wache",
       "historical": false
     },
     {

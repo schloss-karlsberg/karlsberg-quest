@@ -51,7 +51,7 @@ const facts = [
     'In der Karlslust standen 19 kleine Häuser mit Schieferdach im Kreis um einen Wassergraben, in der Mitte eine Insel mit Pavillon; dessen Grundmauern wurden 2016 wiedergefunden. Dort lebten nach den Quellen unter anderem Papageien, Pelikane, Kasuare, Affen, Wölfe, kanadische Füchse, zwei Dromedare und Stachelschweine. Mannlich beschreibt ein Gebäude „wie ein antikes Amphitheater“ für „Vierfüßler und Raubvögel“.',
     [src('SPT'), src('US'), src('M1910', 'S. 384'), src('HIB')], { licence: OWNQ }),
   f('cx.13', 'Bärenzwinger oder nicht?', 'STRITTIG', 'I',
-    'Das Rund in der Karlslust heißt heute „Bärenzwinger“. Wahrscheinlich war es eher eine Voliere und Menagerie für kleinere Tiere. Die eisernen „Bären-Kästen“ von 1786, von außen beheizt, standen auf den Herzogsterrassen. Ob dort je Bären lebten, ist nicht sicher belegt.',
+    'Das Rund in der Karlslust heißt heute „Bärenzwinger“. Wahrscheinlich war es eher eine Voliere und Menagerie für kleinere Tiere. Die eisernen „Bärenkästen“ von 1786, von außen beheizt, standen auf den Herzogsterrassen. Ob dort je Bären lebten, ist nicht sicher belegt.',
     [src('SPT'), src('US'), src('WP-SK'), src('SKD')],
     { contested: 'Nutzung des Runds (Bären oder Vögel); Zweck des 1780–83 gebauten „Zwingers“ (Hunde oder Bären).' }),
   f('cx.14', 'Der 19. Dezember 1785', 'FAKT', 'D',

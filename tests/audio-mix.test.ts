@@ -285,7 +285,7 @@ it('silences echo audio before releasing the scene on departure, completion or a
     if (replacing) echo.finish();
   }
   expect(onDone).toHaveBeenCalledTimes(3);
-  expect(onDone).toHaveBeenLastCalledWith(clue, [{ speaker: 'test-fictional-speaker', text: 'Hallo.' }], true);
+  expect(onDone).toHaveBeenLastCalledWith(clue, [{ speaker: 'Unbekannte Person', text: 'Hallo.' }], true);
   echo.dispose();
 });
 

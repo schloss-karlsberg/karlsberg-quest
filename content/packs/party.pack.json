@@ -2,7 +2,7 @@
   "$schema": "../schema/pack.schema.json",
   "pack": "party",
   "speakers": [
-    { "id": "imhoff", "name_de": "Gerold Imhoff · Führung", "historical": false },
+    { "id": "imhoff", "name_de": "Gerold Imhoff", "historical": false },
     { "id": "herzogd", "name_de": "Carl Herzog", "historical": false },
     { "id": "mannd", "name_de": "Christian Mann", "historical": false },
     { "id": "hanned", "name_de": "Hanne Matz", "historical": false },
@@ -22,19 +22,19 @@
     {
       "id": "herzogd.end.nach",
       "speaker": "herzogd",
-      "text_de": "Ich steh unten an der Schranke. Soll ich dich mitnehmen? Zu Fuß ist nichts für mich.",
+      "text_de": "Mein Wagen steht unten an der Schranke. Soll ich Sie mitnehmen? Zu Fuß ist nichts für mich.",
       "trigger": { "event": "npc:talk", "npc": "herzogd", "chapter": "enden", "topic": "greet" }
     },
     {
       "id": "mannd.end.nach",
       "speaker": "mannd",
-      "text_de": "Willst du die Skizze sehen? Die Lichtung stimmt. Das Schloss hab ich dazuerfunden und dazugeschrieben.",
+      "text_de": "Willst du die Skizze sehen? Die Lichtung stimmt. Beim Schloss hab ich dazufantasiert. Das steht unter der Zeichnung.",
       "trigger": { "event": "npc:talk", "npc": "mannd", "chapter": "enden", "topic": "greet" }
     },
     {
       "id": "hanned.end.nach",
       "speaker": "hanned",
-      "text_de": "Der Quader am Weg geht mir nicht aus dem Kopf. Ein Winkel und drei Punkte. Das war ein Linkshänder.",
+      "text_de": "Der Quader am Weg geht mir nicht aus dem Kopf. Der Winkel ist spiegelverkehrt. Vielleicht war der Steinmetz Linkshänder.",
       "trigger": { "event": "npc:talk", "npc": "hanned", "chapter": "enden", "topic": "greet" }
     },
     {
@@ -46,7 +46,7 @@
     {
       "id": "jostd.end.nach",
       "speaker": "jostd",
-      "text_de": "Diane führt, Bijou glaubt, er wär ein Hirsch. Die Namen hat mein Opa ausgesucht. Keine Ahnung, woher.",
+      "text_de": "Diane kennt den Rückweg. Bijou würde noch bis morgen schnüffeln. Den muss ich nach Hause tragen.",
       "trigger": { "event": "npc:talk", "npc": "jostd", "chapter": "enden", "topic": "greet" }
     },
     {

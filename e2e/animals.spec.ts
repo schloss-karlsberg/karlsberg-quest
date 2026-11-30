@@ -254,7 +254,7 @@ test('animals (d): t10 opens on the deer with the reh shot, from the stop and fr
   ];
   for (const [i, s] of spots.entries()) {
     await page.evaluate((touch) => window.kq!.ctx.settings.update((d) => (d.touchControls = touch ? 'on' : 'off'), 'touchControls'), s.touch);
-    const sneak = page.locator('.kq-prompt').filter({ hasText: s.touch ? 'Langsam heranpirschen' : 'Schleichen: geduckt' });
+    const sneak = page.locator('.kq-prompt').filter({ hasText: s.touch ? 'Geduckt anpirschen' : 'Am Hang ducken' });
     // t9 spawns Ricke and Kitz (a jump into the chapter lands at its checkpoint first; on the first
     // jump the beat's actions wait for the chapter card to fade, on game time)
     await page.evaluate(() => window.kq!.story!.goto('tour', 't9'));

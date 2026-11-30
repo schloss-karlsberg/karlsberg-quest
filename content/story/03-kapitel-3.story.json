@@ -412,7 +412,7 @@
             {
               "do": "objective",
               "id": "k3.festsaal",
-              "text": "Durchs Vestibül und über die Prunktreppe zum Festsaal. Geduckt gehen schützt vor Rauch.",
+              "text": "Durchs Vestibül, geduckt über die Prunktreppe zum Festsaal",
               "x": 1265.8,
               "z": -1126.8
             }
@@ -551,7 +551,7 @@
             {
               "do": "objective",
               "id": "k3.hinaus",
-              "text": "Hinaus in den Garten! Nimm die Prunktreppe, solange sie hält, oder die schmale südliche Dienertreppe. Renn, dann bist du kürzer im Rauch.",
+              "text": "In den Garten fliehen: Prunktreppe oder südliche Dienertreppe",
               "x": 1285,
               "z": -1150
             }
@@ -565,7 +565,7 @@
             {
               "do": "objective",
               "id": "k3.hinaus",
-              "text": "Hinaus in den Garten! Prunktreppe, Dienertreppe Süd – oder zurück durch die Galerie zum Tempelzimmer: seine Glastüren führen in den Garten. Der längste Weg, aber die Galerie brennt zuletzt",
+              "text": "Über die Treppen oder durchs Tempelzimmer in den Garten",
               "x": 1285,
               "z": -1150
             }
@@ -626,7 +626,7 @@
           "id": "heute",
           "when": { "era": "today" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.garten-anker", "text": "Östlich vom Schloss: Q – zurück in den Garten, Juli 1793", "x": 1292, "z": -1175 }]
+          "do": [{ "do": "objective", "id": "k3.garten-anker", "text": "Östlich vom Schloss Q drücken: zurück in den Garten", "x": 1292, "z": -1175 }]
         },
         {
           "id": "an-der-pforte",
@@ -774,7 +774,7 @@
         { "do": "npc", "op": "despawn", "npc": "jost", "delay": 3.6 },
         { "do": "sound", "sound": "horn", "signal": "verloren", "x": 1150, "z": -1700, "caption": "[Horn, weit weg]", "delay": 11 },
         { "do": "say", "line": "laub.k3.alle", "delay": 14 },
-        { "do": "objective", "id": "k3.heim", "text": "Zurück ins Heute (Q halten)", "delay": 2 }
+        { "do": "objective", "id": "k3.heim", "text": "Q halten: zurück zur Quelle", "delay": 2 }
       ],
       "complete": { "era": "today" },
       "exit": [{ "do": "meter", "id": "smoke", "active": false }, { "do": "meter", "id": "oil", "active": false }]

@@ -3,7 +3,7 @@
   "order": 99,
   "test": true,
   "title_de": "Probekapitel",
-  "sub_de": "TEST · nur mit ?storytest (e2e/npc.spec.ts)",
+  "sub_de": "Testkapitel für die Spielentwicklung",
   "era": "1789",
   "start": "t1",
   "checkpoint": { "x": 1281, "z": -1219, "yaw": 150, "era": "1789" },
@@ -27,7 +27,7 @@
           "do": "choice",
           "id": "test.tor",
           "modal": false,
-          "prompt": "TEST: Am Tor – leuchten oder dunkel?",
+          "prompt": "TEST: Am Tor leuchten oder im Dunkeln bleiben?",
           "note": "Die Laterne entscheidet.",
           "seconds": 20,
           "fallback": 1,
@@ -92,7 +92,7 @@
     },
     {
       "id": "r1",
-      "title_de": "TEST: In den Festsaal (Runde 2, e2e/integration.spec.ts)",
+      "title_de": "Test: In den Festsaal",
       "enter": [
         { "do": "npc", "op": "spawn", "npc": "hanne", "room": "B01.2.og-festsaal", "era": "1789", "chapter": "k1", "yaw": 270 },
         { "do": "objective", "text": "TEST: Geh in den Festsaal.", "id": "test.festsaal" }
@@ -131,7 +131,7 @@
     },
     {
       "id": "q1",
-      "title_de": "TEST: Aufgaben (Action-RPG, docs/ACTION-RPG.md; kq.story.goto('test', 'q1'))",
+      "title_de": "Test: Aufgaben",
       "enter": [
         { "do": "npc", "op": "spawn", "npc": "hanne", "x": 1287, "z": -1228, "era": "1789", "chapter": "test", "yaw": 330 },
         { "do": "item", "item": "item.stab.esche", "quiet": true },

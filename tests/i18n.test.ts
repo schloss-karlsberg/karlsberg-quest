@@ -80,12 +80,19 @@ describe('German string lookup', () => {
     expect(t(key, { n: 2 })).toBe('Rang 2');
   });
 
-  it('fills repeated placeholders with literal values, leaving omitted values visible', async () => {
+  it('fills repeated placeholders and uses the German fallback when a value is omitted', async () => {
     const { addStrings, hasString, t } = await import('../src/i18n');
     const key = 'test.record';
     expect(hasString(key)).toBe(false);
     addStrings('de', { [key]: '{name}/{name} ({n}) {more}' });
-    expect(t(key, { name: '$&', n: 0 })).toBe('$&/$& (0) {more}');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(t(key)).toBe('Text nicht verfügbar');
+    expect(t(key, { name: '$&', n: 0 })).toBe('Text nicht verfügbar');
+    expect(t(key, { name: '$&', n: 0, more: '{literal}' })).toBe('$&/$& (0) {literal}');
+    expect(warn.mock.calls.flat()).toEqual([
+      "[i18n] missing parameter 'name' for 'test.record'",
+      "[i18n] missing parameter 'more' for 'test.record'",
+    ]);
     expect(t(key, { name: '', n: 3, more: 'fertig' })).toBe('/ (3) fertig');
   });
 
@@ -104,7 +111,7 @@ describe('German string lookup', () => {
     expect(t('toString', {})).toBe('Text nicht verfügbar');
     expect(warn).toHaveBeenCalledOnce();
     addStrings('de', { 'test.inherited': '{toString}' });
-    expect(t('test.inherited', {})).toBe('{toString}');
+    expect(t('test.inherited', {})).toBe('Text nicht verfügbar');
     expect(t('test.inherited', { toString: 'Wert' })).toBe('Wert');
   });
 

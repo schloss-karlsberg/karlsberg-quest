@@ -19,8 +19,8 @@ describe('Q-shift objectives', () => {
     const pack = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')) as { quests: { id: string; era?: string; objectives: { id: string; text_de?: string }[] }[] };
     for (const q of pack.quests) {
       for (const o of q.objectives) {
-        if (/\bQ –/.test(o.text_de ?? '')) found.push(`${f}:${q.id}/${o.id}`);
-        if (!/\bQ –/.test(o.text_de ?? '')) continue;
+        if (/\bQ (?:–|drücken)/.test(o.text_de ?? '')) found.push(`${f}:${q.id}/${o.id}`);
+        if (!/\bQ (?:–|drücken)/.test(o.text_de ?? '')) continue;
         it(`${q.id}/${o.id} has a waymark in the present`, () => {
           const t = objectiveTarget(q as never, o as never, deps);
           expect(targetVisible(t, 'today', q.era)).toBe(true);

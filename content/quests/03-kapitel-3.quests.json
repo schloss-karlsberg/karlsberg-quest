@@ -110,7 +110,7 @@
         {
           "id": "stroh",
           "type": "echo",
-          "text_de": "An den Strohkarren E halten: was die Soldaten abladen",
+          "text_de": "An den Strohkarren lauschen ({listen} halten)",
           "clue": "clue.k3.stroh",
           "after": [
             "ehrenhof"
@@ -295,7 +295,7 @@
         {
           "id": "schatten",
           "type": "kill",
-          "text_de": "Raffschatten mit Kisten an der Durchfahrt aufhalten",
+          "text_de": "Bei den Kisten an der Durchfahrt die Raffschatten vertreiben",
           "count": 3,
           "where": {
             "x": 1201,
@@ -343,7 +343,7 @@
         {
           "id": "kisten",
           "type": "examine",
-          "text_de": "Oben im Naturalienkabinett: die gepackten Kisten",
+          "text_de": "Die gepackten Kisten im Naturalienkabinett untersuchen",
           "clue": "clue.k3.kisten",
           "where": {
             "x": 1188.6,
@@ -356,7 +356,7 @@
         {
           "id": "koenig",
           "type": "echo",
-          "text_de": "Bonus: Im Naturalienkabinett E halten – wer hat die Wagen abbestellt?",
+          "text_de": "Im Naturalienkabinett lauschen ({listen} halten)",
           "clue": "clue.k3.koenig",
           "optional": true,
           "bonus_xp": 30,
@@ -365,7 +365,7 @@
         {
           "id": "galerie",
           "type": "echo",
-          "text_de": "In der leeren Galerie E halten",
+          "text_de": "In der leeren Galerie lauschen ({listen} halten)",
           "clue": "clue.k3.galerie",
           "where": {
             "x": 1215,
@@ -378,7 +378,7 @@
         {
           "id": "messen",
           "type": "examine",
-          "text_de": "Bonus: Die Galerie messen (R)",
+          "text_de": "Die Länge der Galerie messen",
           "clue": "clue.k3.messen",
           "optional": true,
           "bonus_xp": 60,
@@ -387,7 +387,7 @@
         {
           "id": "falltuer",
           "type": "examine",
-          "text_de": "Am Westende der Galerie: das lose Brett",
+          "text_de": "Das lose Brett am Westende der Galerie untersuchen",
           "clue": "clue.k3.falltuer",
           "where": {
             "x": 1201.5,
@@ -416,7 +416,7 @@
         {
           "id": "seite",
           "type": "collect",
-          "text_de": "Die eine Seite aufheben, die liegen bleibt",
+          "text_de": "Die Seite am grauen Buch aufheben",
           "item": "item.k3.seite",
           "after": [
             "buch"
@@ -433,7 +433,7 @@
         {
           "id": "tempel",
           "type": "examine",
-          "text_de": "Bonus: Das Tempelzimmer am Ostende – ein Ausgang für später",
+          "text_de": "Die Glastüren im Tempelzimmer am Ostende ansehen",
           "clue": "clue.k3.papier",
           "optional": true,
           "bonus_xp": 30,
@@ -683,7 +683,7 @@
         {
           "id": "wahl",
           "type": "manual",
-          "text_de": "Eines retten – oder nichts",
+          "text_de": "Im Festsaal ein Stück retten oder ohne Fund gehen",
           "after": [
             "saal"
           ]
@@ -699,7 +699,7 @@
         {
           "id": "pforte",
           "type": "reach",
-          "text_de": "Zur Pforte der Holländischen Gärtnerei. Leise: die Hunde jagen nach Gehör",
+          "text_de": "Leise zur Pforte der Holländischen Gärtnerei schleichen",
           "after": [
             "hinaus"
           ],
@@ -788,7 +788,7 @@
         {
           "id": "streuner",
           "type": "kill",
-          "text_de": "Streuner auf dem Weg zum Zwinger",
+          "text_de": "Die Streuner auf dem Weg zum Zwinger vertreiben",
           "count": 3,
           "where": {
             "x": 1263,
@@ -828,7 +828,7 @@
         {
           "id": "tueren",
           "type": "examine",
-          "text_de": "Mit Jost die Gittertüren aufreißen (E am Tor)",
+          "text_de": "Mit Jost am Zwinger die Gittertüren öffnen",
           "clue": "clue.k3.jost",
           "after": [
             "zwinger"
@@ -913,7 +913,7 @@
         {
           "id": "jaguar",
           "type": "calm",
-          "text_de": "Den Jaguar mit dem Bannlicht heimtreiben – nicht verletzen",
+          "text_de": "Den Jaguar am Zwinger mit dem Bannlicht heimtreiben",
           "animal": "jaguar",
           "where": {
             "x": 1276,

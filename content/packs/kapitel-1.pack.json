@@ -345,12 +345,13 @@
         ]
       },
       "fiction": true,
+      "prompt_de": "Rechenbrett lesen",
       "chapter": "k1",
       "prop": "tablet"
     },
     {
       "id": "clue.k1.kaufbrief",
-      "title_de": "Abschrift eines Kaufbriefs",
+      "title_de": "Der Kaufbrief",
       "kind": "document",
       "text_de": "„Abschrift. Kauf des Louisenhofes auf dem Buchenberg, den 27. Julii 1777: fünfunddreißigtausend Gulden und sechzig neue Louis d’or.“ (Wortlaut erfunden, Inhalt nach de.wikipedia und homburg-im-bild.)",
       "where": {
@@ -370,6 +371,7 @@
         ]
       },
       "fiction": true,
+      "prompt_de": "Kaufbrief lesen",
       "chapter": "k1",
       "prop": "paper"
     },
@@ -400,7 +402,7 @@
     },
     {
       "id": "clue.k1.schloezer",
-      "title_de": "Ein beschlagnahmtes Heft",
+      "title_de": "Das beschlagnahmte Heft",
       "kind": "document",
       "text_de": "Ein Heft der Stats-Anzeigen von 1782. Unterstrichen: „ganz und gar gleichsam ein einziges JagdRevier“ und „ganze Regimenter JagdHunde“.",
       "where": {
@@ -416,6 +418,7 @@
         ]
       },
       "fiction": false,
+      "prompt_de": "Beschlagnahmtes Heft lesen",
       "chapter": "k1",
       "prop": "book"
     },
@@ -437,6 +440,7 @@
         ]
       },
       "fiction": true,
+      "prompt_de": "Graues Buch ansehen",
       "chapter": "k1",
       "prop": "book"
     },
@@ -561,7 +565,7 @@
       "id": "clue.k1.mannlich",
       "title_de": "Erinnerung: Mannlichs Bauliste",
       "kind": "echo",
-      "text_de": "E halten. Mannlich als Silhouette am Fenster, ruhig, ein wenig müde. Zitate aus seinen Lebenserinnerungen.",
+      "text_de": "Mannlich als Silhouette am Fenster, ruhig, ein wenig müde. Zitate aus seinen Lebenserinnerungen.",
       "where": {
         "x": 1245.4,
         "z": -958.5,
@@ -586,7 +590,7 @@
       "id": "clue.k1.mannlich_lohn",
       "title_de": "Erinnerung: Der unbezahlte Lohn",
       "kind": "echo",
-      "text_de": "Zweites E halten. Mannlich über den Herzog und die Untergebenen, „denen man ihren Lohn nicht bezahlte“.",
+      "text_de": "Mannlich spricht über den Herzog und die Untergebenen, „denen man ihren Lohn nicht bezahlte“.",
       "where": {
         "x": 1245.4,
         "z": -958.5,
@@ -657,7 +661,7 @@
       "id": "echo.k1.mannlich_menagerie",
       "title_de": "Erinnerung: Die Menagerie",
       "kind": "echo",
-      "text_de": "E halten am Amphitheater. Mannlich erinnert sich an einen Rundgang mit dem Herzog.",
+      "text_de": "Mannlich erinnert sich an einen Rundgang mit dem Herzog.",
       "where": {
         "x": 1935,
         "z": 87,
@@ -716,9 +720,9 @@
     },
     {
       "id": "clue.k1.baerenkaesten",
-      "title_de": "Die Bären-Kästen",
+      "title_de": "Die Bärenkästen",
       "kind": "object",
-      "text_de": "Am oberen Rand der Terrassen, vor der ersten Reihe Tierhäuser: mehrere Kästen aus Eisen mit Gittertür. An der Außenseite jedes Kastens sitzt eine kleine Feuerluke. (Eiserne „Bären-Kästen“, 1786, von außen beheizt; nach Saarpfalz-Touristik.)",
+      "text_de": "Am oberen Rand der Terrassen, vor der ersten Reihe Tierhäuser: mehrere Kästen aus Eisen mit Gittertür. An der Außenseite jedes Kastens sitzt eine kleine Feuerluke. (Eiserne „Bärenkästen“, 1786, von außen beheizt; nach Saarpfalz-Touristik.)",
       "where": {
         "x": 1958,
         "z": 146,
@@ -936,7 +940,7 @@
           "id": "entry.k1.7",
           "kind": "fact",
           "factId": "cx.13",
-          "text_de": "Die eisernen Bären-Kästen von 1786 standen auf {wo}.",
+          "text_de": "Die eisernen Bärenkästen von 1786 standen auf {wo}.",
           "blanks": [
             {
               "id": "wo",
@@ -1680,7 +1684,7 @@
     {
       "id": "laub.k1.brunnenstube",
       "speaker": "laub",
-      "text_de": "Sommer 1789. Kies, Hunde, irgendwo eine Geige. Und mittendrin Sie. In Rot.",
+      "text_de": "Kies, Hunde, irgendwo eine Geige. Wissen Sie, was hier am meisten auffällt? Ihre rote Jacke.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k1",
@@ -1809,7 +1813,7 @@
     {
       "id": "laub.k1.musterung",
       "speaker": "laub",
-      "text_de": "Jetzt ruhig. Stab weg, Laterne aus, und stehen bleiben, wenn er schaut. Die Wache liest nicht. Sie schaut aufs Wachs.",
+      "text_de": "Jetzt ruhig. Stab weg, Laterne aus und stehen bleiben, wenn er schaut. Die Wache liest nicht. Sie schaut aufs Wachs.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k1",
@@ -1917,7 +1921,7 @@
     {
       "id": "laub.k1.feenschloss",
       "speaker": "laub",
-      "text_de": "Ein Reisender nennt das alles 1792 ein ‚Feen-Schloß‘. Er hat die Rechnungen nicht gesehen.",
+      "text_de": "Ein Reisender nennt das alles 1792 ein „Feen-Schloß“. Er hat die Rechnungen nicht gesehen.",
       "trigger": {
         "event": "clue:found",
         "id": "clue.k1.feenschloss"
@@ -1939,7 +1943,7 @@
     {
       "id": "laub.k1.gagern",
       "speaker": "laub",
-      "text_de": "Ein Herr von Gagern hat es später so aufgeschrieben: ‚tausend Pferde im Marstall, noch mehr Hunde in den Zwingern, das ganze Land ein Thiergarten zum Verderben der Unterthanen!‘ Er war Diplomat. Das ist für einen Diplomaten sehr deutlich.",
+      "text_de": "Ein Herr von Gagern hat es später so aufgeschrieben: „tausend Pferde im Marstall, noch mehr Hunde in den Zwingern, das ganze Land ein Thiergarten zum Verderben der Unterthanen!“ Er war Diplomat. Das ist für einen Diplomaten sehr deutlich.",
       "trigger": {
         "event": "clue:found",
         "id": "clue.k1.gagern"
@@ -1968,7 +1972,7 @@
     {
       "id": "marlene.k1.flug",
       "speaker": "marlene",
-      "text_de": "Die Karlslust? Das ist da, wo heute der Bärenzwinger ist und die Schwanenweiher. Schöne Ecke. Nimm den Überflug, zu Fuß bist du ewig unterwegs.",
+      "text_de": "Die Karlslust? Die liegt beim Bärenzwinger und den Schwanenweihern. Mit dem Geisterblick kommst du schneller hin als zu Fuß.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k1",
@@ -1980,7 +1984,7 @@
     {
       "id": "marlene.k1.baerenzwinger",
       "speaker": "marlene",
-      "text_de": "Die Leute sagen Bärenzwinger. Ob da je Bären drin waren, weiß keiner so genau.",
+      "text_de": "Das Rund hier heißt Bärenzwinger. Ob darin je Bären waren, weiß niemand genau.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k1",
@@ -2026,7 +2030,7 @@
     {
       "id": "laub.k1.baerenkaesten",
       "speaker": "laub",
-      "text_de": "Bären-Kästen. Geheizt von außen, damit der Bär nicht friert und der Heizer nicht gefressen wird. Das ist die einzige Stelle am Hof, an der jemand an alle gedacht hat.",
+      "text_de": "Bärenkästen. Geheizt von außen, damit der Bär nicht friert und der Heizer nicht gefressen wird. Das ist die einzige Stelle am Hof, an der jemand an alle gedacht hat.",
       "trigger": {
         "event": "clue:found",
         "id": "clue.k1.baerenkaesten"

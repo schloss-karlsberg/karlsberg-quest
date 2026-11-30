@@ -179,7 +179,7 @@
         {
           "do": "objective",
           "id": "k2.zaun",
-          "text": "Zum Parkzaun am Carlsluster Torhaus (mit Geisterblick), dort Q: Zeitsprung",
+          "text": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
           "x": 1680,
           "z": -400,
           "delay": 0.5
@@ -230,7 +230,7 @@
       "id": "k2_1",
       "title_de": "Der Parkzaun",
       "wake": { "x": 1676, "z": -392, "yaw": 200, "era": "today", "text": "Du kommst am Parkzaun zu dir, im Heute. Nichts ist verloren." },
-      "enter": [{ "do": "objective", "id": "k2.zaun", "text": "Am Zaun die Laterne anzünden ({lantern}) und den Fetzen untersuchen", "x": 1672, "z": -408 }],
+      "enter": [{ "do": "objective", "id": "k2.zaun", "text": "Am Parkzaun Laterne anzünden ({lantern}), Wollfetzen untersuchen", "x": 1672, "z": -408 }],
       "on": [
         {
           "id": "k2_1-heim-a",
@@ -242,7 +242,7 @@
             {
               "do": "objective",
               "id": "k2.heim",
-              "text": "Zurück in die Nacht: zum Parkzaun am Carlsluster Torhaus (mit Geisterblick), dort Q",
+              "text": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
               "x": 1680,
               "z": -400
             }
@@ -252,13 +252,13 @@
           "id": "k2_1-heim-b",
           "when": { "all": [{ "era": "today" }, { "flag": "k2.anker_b" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.heim", "text": "Zurück in die Nacht: zum Ehrenhof (mit Geisterblick), dort Q", "x": 1222, "z": -1118 }]
+          "do": [{ "do": "objective", "id": "k2.heim", "text": "Am Ehrenhof Q drücken, um in die Nacht zurückzukehren", "x": 1222, "z": -1118 }]
         },
         {
           "id": "k2_1-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.zaun", "text": "Am Zaun die Laterne anzünden ({lantern}) und den Fetzen untersuchen", "x": 1672, "z": -408 }]
+          "do": [{ "do": "objective", "id": "k2.zaun", "text": "Am Parkzaun Laterne anzünden ({lantern}), Wollfetzen untersuchen", "x": 1672, "z": -408 }]
         }
       ],
       "complete": { "have": { "clue": "clue.k2.zaun" } },
@@ -279,7 +279,7 @@
             {
               "do": "objective",
               "id": "k2.heim",
-              "text": "Zurück in die Nacht: zum Parkzaun am Carlsluster Torhaus (mit Geisterblick), dort Q",
+              "text": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
               "x": 1680,
               "z": -400
             }
@@ -289,7 +289,7 @@
           "id": "k2_2-heim-b",
           "when": { "all": [{ "era": "today" }, { "flag": "k2.anker_b" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.heim", "text": "Zurück in die Nacht: zum Ehrenhof (mit Geisterblick), dort Q", "x": 1222, "z": -1118 }]
+          "do": [{ "do": "objective", "id": "k2.heim", "text": "Am Ehrenhof Q drücken, um in die Nacht zurückzukehren", "x": 1222, "z": -1118 }]
         },
         {
           "id": "k2_2-patrol-away",
@@ -322,7 +322,10 @@
           "do": [
             { "do": "flag", "set": { "chronik.noLoss": true, "k2.augen": true, "hunt.cones": true } },
             { "do": "sound", "sound": "horn", "signal": "anblasen", "x": 1560, "z": -470, "caption": "[Horn]" },
-            { "do": "say", "line": "laub.k2.augen", "until": {"any": [{"flag": "k2.patrol_clear"}, {"not": {"era": "1793-02"}}]}, "delay": 0.4 },
+            { "do": "say", "line": "laub.k2.augen", "delay": 0.4, "until": { "any": [
+              { "flag": "k2.patrol_clear" }, { "not": { "era": "1793-02" } },
+              { "all": [{ "lantern": false }, { "any": [{ "stance": "crouch" }, { "stance": "prone" }] }] }
+            ] } },
             {
               "do": "threat",
               "kind": "pack",
@@ -347,7 +350,7 @@
           "id": "k2_2-leise",
           "when": { "all": [{ "era": "1793-02" }, { "flag": "k2.augen" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.leise", "text": "Laterne aus ({lantern}). Geduckt ({crouch}) zwischen den Hunden bis zur Hecke", "x": 1478, "z": -584 }]
+          "do": [{ "do": "objective", "id": "k2.leise", "text": "Laterne aus ({lantern}). Geduckt bis zur Hecke schleichen.", "x": 1478, "z": -584 }]
         },
         {
           "id": "k2_2-weg",
@@ -362,8 +365,7 @@
           "do": [
             { "do": "flag", "set": { "k2.augen": null, "hunt.cones": null, "chronik.noLoss": null, "k2.patrol_clear": true } },
             { "do": "threat", "kind": "pack", "active": false },
-            { "do": "toast", "text": "Sicher. Aufstehen.", "ms": 3500 },
-            { "do": "say", "line": "laub.k2.aufstehen", "delay": 0.4 }
+            { "do": "say", "line": "laub.k2.aufstehen", "delay": 0.4, "until": { "any": [{ "stance": "stand" }, { "not": { "era": "1793-02" } }] } }
           ]
         },
         {
@@ -391,7 +393,7 @@
       "wake": { "x": 1676, "z": -392, "yaw": 200, "era": "today", "text": "Du kommst am Parkzaun zu dir, im Heute. Nichts ist verloren." },
       "enter": [
         { "do": "quest", "op": "offer", "id": "q.k2.spur", "onResume": true },
-        { "do": "objective", "id": "k2.orangerie", "text": "In Mannlichs Fenstern brennt Licht (E halten: lauschen)", "x": 1275, "z": -960 }
+        { "do": "objective", "id": "k2.orangerie", "text": "Zu Mannlichs Fenster an der Orangerie gehen", "x": 1275, "z": -960 }
       ],
       "on": [
         {
@@ -404,7 +406,7 @@
             {
               "do": "objective",
               "id": "k2.heim",
-              "text": "Zurück in die Nacht: zum Parkzaun am Carlsluster Torhaus (mit Geisterblick), dort Q",
+              "text": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
               "x": 1680,
               "z": -400
             }
@@ -414,13 +416,13 @@
           "id": "k2_3-heim-b",
           "when": { "all": [{ "era": "today" }, { "flag": "k2.anker_b" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.heim", "text": "Zurück in die Nacht: zum Ehrenhof (mit Geisterblick), dort Q", "x": 1222, "z": -1118 }]
+          "do": [{ "do": "objective", "id": "k2.heim", "text": "Am Ehrenhof Q drücken, um in die Nacht zurückzukehren", "x": 1222, "z": -1118 }]
         },
         {
           "id": "k2_3-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.orangerie", "text": "In Mannlichs Fenstern brennt Licht (E halten: lauschen)", "x": 1275, "z": -960 }]
+          "do": [{ "do": "objective", "id": "k2.orangerie", "text": "Zu Mannlichs Fenster an der Orangerie gehen", "x": 1275, "z": -960 }]
         },
         {
           "id": "k2_3-echo",
@@ -435,7 +437,7 @@
         {
           "do": "objective",
           "id": "k2.wachhaus",
-          "text": "Westlich um die Schlossmauern zum Wachhaus vor dem Ehrenhofgitter",
+          "text": "Westlich ums Schloss zum Wachhaus am Ehrenhofgitter",
           "x": 1180,
           "z": -1120,
           "delay": 1
@@ -448,7 +450,7 @@
       "wake": { "x": 1676, "z": -392, "yaw": 200, "era": "today", "text": "Du kommst am Parkzaun zu dir, im Heute. Nichts ist verloren." },
       "enter": [
         { "do": "quest", "op": "offer", "id": "q.k2.wachbuch", "onResume": true },
-        { "do": "objective", "id": "k2.wachhaus", "text": "Westlich um die Schlossmauern zum Wachhaus vor dem Ehrenhofgitter", "x": 1180, "z": -1120 }
+        { "do": "objective", "id": "k2.wachhaus", "text": "Westlich ums Schloss zum Wachhaus am Ehrenhofgitter", "x": 1180, "z": -1120 }
       ],
       "on": [
         {
@@ -461,7 +463,7 @@
             {
               "do": "objective",
               "id": "k2.heim",
-              "text": "Zurück in die Nacht: zum Parkzaun am Carlsluster Torhaus (mit Geisterblick), dort Q",
+              "text": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
               "x": 1680,
               "z": -400
             }
@@ -471,13 +473,13 @@
           "id": "k2_4-heim-b",
           "when": { "all": [{ "era": "today" }, { "flag": "k2.anker_b" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.heim", "text": "Zurück in die Nacht: zum Ehrenhof (mit Geisterblick), dort Q", "x": 1222, "z": -1118 }]
+          "do": [{ "do": "objective", "id": "k2.heim", "text": "Am Ehrenhof Q drücken, um in die Nacht zurückzukehren", "x": 1222, "z": -1118 }]
         },
         {
           "id": "k2_4-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.wachhaus", "text": "Westlich um die Schlossmauern zum Wachhaus vor dem Ehrenhofgitter", "x": 1180, "z": -1120 }]
+          "do": [{ "do": "objective", "id": "k2.wachhaus", "text": "Westlich ums Schloss zum Wachhaus am Ehrenhofgitter", "x": 1180, "z": -1120 }]
         },
         {
           "id": "k2_4-wache",
@@ -490,7 +492,7 @@
           },
           "do": [
             { "do": "echo", "id": "clue.k2.wache", "delay": 0.5 },
-            { "do": "objective", "id": "k2.wachbuch", "text": "Das Wachbuch auf dem Tisch am Wachhaus (E)", "x": 1179.5, "z": -1123.5 }
+            { "do": "objective", "id": "k2.wachbuch", "text": "Das Wachbuch am Wachhaus lesen", "x": 1179.5, "z": -1123.5 }
           ]
         },
         {
@@ -498,7 +500,7 @@
           "when": {
             "all": [{ "enter": { "x": 1180, "z": -1120, "r": 26, "era": "1793-02" } }, { "have": { "clue": "clue.k2.wache" } }]
           },
-          "do": [{ "do": "objective", "id": "k2.wachbuch", "text": "Das Wachbuch auf dem Tisch am Wachhaus (E)", "x": 1179.5, "z": -1123.5 }]
+          "do": [{ "do": "objective", "id": "k2.wachbuch", "text": "Das Wachbuch am Wachhaus lesen", "x": 1179.5, "z": -1123.5 }]
         },
         {
           "id": "k2_4-irrlichter",
@@ -534,7 +536,7 @@
         {
           "do": "objective",
           "id": "k2.durchfahrt",
-          "text": "In den Ehrenhof: durch die Durchfahrt im Südflügel, von der Terrasse aus",
+          "text": "Von der Terrasse durch die Durchfahrt im Südflügel zum Ehrenhof",
           "x": 1235,
           "z": -1084
         },
@@ -551,7 +553,7 @@
             {
               "do": "objective",
               "id": "k2.heim",
-              "text": "Zurück in die Nacht: zum Parkzaun am Carlsluster Torhaus (mit Geisterblick), dort Q",
+              "text": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
               "x": 1680,
               "z": -400
             }
@@ -561,7 +563,7 @@
           "id": "k2_5-heim-b",
           "when": { "all": [{ "era": "today" }, { "flag": "k2.anker_b" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.heim", "text": "Zurück in die Nacht: zum Ehrenhof (mit Geisterblick), dort Q", "x": 1222, "z": -1118 }]
+          "do": [{ "do": "objective", "id": "k2.heim", "text": "Am Ehrenhof Q drücken, um in die Nacht zurückzukehren", "x": 1222, "z": -1118 }]
         },
         {
           "id": "k2_5-nacht",
@@ -571,7 +573,7 @@
             {
               "do": "objective",
               "id": "k2.durchfahrt",
-              "text": "In den Ehrenhof: durch die Durchfahrt im Südflügel, von der Terrasse aus",
+              "text": "Von der Terrasse durch die Durchfahrt im Südflügel zum Ehrenhof",
               "x": 1235,
               "z": -1084
             }
@@ -592,7 +594,7 @@
             {
               "do": "objective",
               "id": "k2.kabinett",
-              "text": "Durch die Zimmer bis zur angelehnten Tür des Kabinetts (E halten: lauschen)",
+              "text": "An der Tür zum Schreibkabinett lauschen ({listen} halten)",
               "x": 1268.3,
               "z": -1113.5
             }
@@ -603,7 +605,7 @@
           "when": { "enter": { "x": 1205, "z": -1207, "r": 22, "era": "1793-02" } },
           "do": [
             { "do": "cue", "id": "k2-candle", "data": { "x": 1203, "z": -1216 } },
-            { "do": "sound", "sound": "match", "x": 1203, "z": -1216 }
+            { "do": "sound", "sound": "match", "x": 1203, "z": -1216, "caption": "[Ein Streichholz flammt auf]" }
           ]
         }
       ],
@@ -613,7 +615,7 @@
       "id": "k2_6",
       "title_de": "Der Abschied",
       "wake": { "x": 1226, "z": -1122, "yaw": 270, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
-      "enter": [{ "do": "objective", "id": "k2.abschied", "text": "Durch den anderen Türspalt: der Abschied (E halten)", "x": 1268.3, "z": -1113.5, "delay": 2 }],
+      "enter": [{ "do": "objective", "id": "k2.abschied", "text": "Am zweiten Türspalt lauschen ({listen} halten)", "x": 1268.3, "z": -1113.5, "delay": 2 }],
       "on": [
         {
           "id": "k2_6-heim-a",
@@ -625,7 +627,7 @@
             {
               "do": "objective",
               "id": "k2.heim",
-              "text": "Zurück in die Nacht: zum Parkzaun am Carlsluster Torhaus (mit Geisterblick), dort Q",
+              "text": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
               "x": 1680,
               "z": -400
             }
@@ -635,13 +637,13 @@
           "id": "k2_6-heim-b",
           "when": { "all": [{ "era": "today" }, { "flag": "k2.anker_b" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.heim", "text": "Zurück in die Nacht: zum Ehrenhof (mit Geisterblick), dort Q", "x": 1222, "z": -1118 }]
+          "do": [{ "do": "objective", "id": "k2.heim", "text": "Am Ehrenhof Q drücken, um in die Nacht zurückzukehren", "x": 1222, "z": -1118 }]
         },
         {
           "id": "k2_6-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.abschied", "text": "Durch den anderen Türspalt: der Abschied (E halten)", "x": 1268.3, "z": -1113.5 }]
+          "do": [{ "do": "objective", "id": "k2.abschied", "text": "Am zweiten Türspalt lauschen ({listen} halten)", "x": 1268.3, "z": -1113.5 }]
         }
       ],
       "complete": {
@@ -667,7 +669,7 @@
             {
               "do": "objective",
               "id": "k2.heim",
-              "text": "Zurück in die Nacht: zum Parkzaun am Carlsluster Torhaus (mit Geisterblick), dort Q",
+              "text": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
               "x": 1680,
               "z": -400
             }
@@ -677,7 +679,7 @@
           "id": "k2_7-heim-b",
           "when": { "all": [{ "era": "today" }, { "flag": "k2.anker_b" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.heim", "text": "Zurück in die Nacht: zum Ehrenhof (mit Geisterblick), dort Q", "x": 1222, "z": -1118 }]
+          "do": [{ "do": "objective", "id": "k2.heim", "text": "Am Ehrenhof Q drücken, um in die Nacht zurückzukehren", "x": 1222, "z": -1118 }]
         },
         {
           "id": "k2_7-nacht",
@@ -752,7 +754,7 @@
         {
           "do": "objective",
           "id": "k2.reden",
-          "text": "Hanne steht am Gitter, Jost kommt vom Zwinger (E: reden)",
+          "text": "Mit Hanne und Jost am Ehrenhofgitter sprechen",
           "x": 1210,
           "z": -1122,
           "delay": 0.5
@@ -770,7 +772,7 @@
             {
               "do": "objective",
               "id": "k2.heim",
-              "text": "Zurück in die Nacht: zum Parkzaun am Carlsluster Torhaus (mit Geisterblick), dort Q",
+              "text": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
               "x": 1680,
               "z": -400
             }
@@ -780,13 +782,13 @@
           "id": "k2_9-heim-b",
           "when": { "all": [{ "era": "today" }, { "flag": "k2.anker_b" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.heim", "text": "Zurück in die Nacht: zum Ehrenhof (mit Geisterblick), dort Q", "x": 1222, "z": -1118 }]
+          "do": [{ "do": "objective", "id": "k2.heim", "text": "Am Ehrenhof Q drücken, um in die Nacht zurückzukehren", "x": 1222, "z": -1118 }]
         },
         {
           "id": "k2_9-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.reden", "text": "Hanne steht am Gitter, Jost kommt vom Zwinger (E: reden)", "x": 1210, "z": -1122 }]
+          "do": [{ "do": "objective", "id": "k2.reden", "text": "Mit Hanne und Jost am Ehrenhofgitter sprechen", "x": 1210, "z": -1122 }]
         }
       ],
       "complete": {
@@ -809,7 +811,7 @@
             {
               "do": "objective",
               "id": "k2.heim",
-              "text": "Zurück in die Nacht: zum Parkzaun am Carlsluster Torhaus (mit Geisterblick), dort Q",
+              "text": "Am Parkzaun beim Carlsluster Torhaus Q drücken",
               "x": 1680,
               "z": -400
             }
@@ -819,7 +821,7 @@
           "id": "k2_10-heim-b",
           "when": { "all": [{ "era": "today" }, { "flag": "k2.anker_b" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.heim", "text": "Zurück in die Nacht: zum Ehrenhof (mit Geisterblick), dort Q", "x": 1222, "z": -1118 }]
+          "do": [{ "do": "objective", "id": "k2.heim", "text": "Am Ehrenhof Q drücken, um in die Nacht zurückzukehren", "x": 1222, "z": -1118 }]
         },
         {
           "id": "k2_10-nacht",
@@ -841,7 +843,7 @@
             {
               "do": "objective",
               "id": "k2.jagd",
-              "text": "Hanne und Jost sind noch am Gitter (E: reden). Lange wartet der Pikeur nicht",
+              "text": "Mit Hanne und Jost am Ehrenhofgitter sprechen",
               "x": 1210,
               "z": -1122,
               "delay": 0.5
@@ -948,7 +950,7 @@
             {
               "do": "objective",
               "id": "k2.hang",
-              "text": "Weiter! Um die Orangerie-Mauer herum, dann den Hang hinab nach Westen",
+              "text": "Um die Orangeriemauer, dann den Westhang hinunterlaufen",
               "x": 1320,
               "z": -940
             }
@@ -985,7 +987,7 @@
           "repeat": true,
           "do": [
             { "do": "say", "line": "laub.k2.hang" },
-            { "do": "objective", "id": "k2.damm", "text": "Den Hang hinab zum Damm des Weihers: Wasser hält den Pikeur auf", "x": 819, "z": -875 }
+            { "do": "objective", "id": "k2.damm", "text": "Den Hang hinab zum Damm: Das Wasser hält den Pikeur auf", "x": 819, "z": -875 }
           ]
         }
       ],

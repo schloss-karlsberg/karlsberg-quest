@@ -52,7 +52,6 @@ export interface EndingDeps {
    * beat e3 and rolls the credits over it (`party:credits`). Without it the credits page plays.
    */
   party?(id: EndingId): void;
-  sound(kind: 'horn' | 'match' | 'compass'): void;
   reducedMotion(): boolean;
   name(): string;
   /**
@@ -119,7 +118,6 @@ export class EndingScreen {
       if (!ok || !this.open) return;
       this.ending = id;
       this.d.chosen(id);
-      this.d.sound(id === 'museum' ? 'horn' : id === 'burn' ? 'match' : 'compass');
       this.play();
     };
     this.page('choose', '', [

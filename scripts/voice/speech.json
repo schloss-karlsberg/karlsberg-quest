@@ -12,8 +12,28 @@
     "forText": "bfbcfca6",
     "speech": "Nach Westen treiben sie uns, dann die Allee hinauf. Da oben war der Zwinger. Sie gehen nach Hause, sehen Sie? Und wir mit."
   },
-  "laub.k4.x.brecher": {
-    "forText": "db075cf6",
-    "speech": "Hinter Ihnen. Der da ist aus der Hofmauer gemacht. Achten Sie auf die Fugen! Wo der Mörtel leuchtet."
+  "player.q.laub": {
+    "forText": "eb0d07c0",
+    "speech": "…Hat der Kompass gerade geredet?"
+  },
+  "laub.k1.gagern": {
+    "forText": "7b059c22",
+    "speech": "Ein Herr von Gagern hat es später so aufgeschrieben: ‚tausend Pferde im Marstall, noch mehr Hunde in den Zwingern, das ganze Land ein Thiergarten zum Verderben der Unterthanen!‘ Er war Diplomat. Das ist für einen Diplomaten sehr deutlich."
+  },
+  "laub.k1.feenschloss": {
+    "forText": "a83440b9",
+    "speech": "Ein Reisender nennt das alles 1792 ein ‚Feen-Schloß‘. Er hat die Rechnungen nicht gesehen."
+  },
+  "laub.k1.baerenkaesten": {
+    "forText": "a5191485",
+    "speech": "Bären-Kästen. Geheizt von außen, damit der Bär nicht friert und der Heizer nicht gefressen wird. Das ist die einzige Stelle am Hof, an der jemand an alle gedacht hat."
+  },
+  "laub.k3.messen": {
+    "forText": "64682ed3",
+    "speech": "Achtzig Meter. Hundert Fuß wären keine dreiunddreißig. Hundert Klafter wären fast zweihundert. Hundert Schritt, das kommt hin. Mannlich hat französisch geschrieben: ‚cent pas‘. Der Übersetzer von 1910 hat Fuß daraus gemacht."
+  },
+  "laub.k4.graben": {
+    "forText": "a655e057",
+    "speech": "Ein Ausbruchgraben. Wenn man eine Mauer bis auf den letzten Stein herausholt, bleibt ein Graben in ihrer Form. Die ‚Mauerzüge‘, die Sie im Scan sehen, sind keine Mauern. Es sind die Löcher, in denen Mauern waren. Ich habe hier die Seite gefunden. In so einem Loch."
   }
 }

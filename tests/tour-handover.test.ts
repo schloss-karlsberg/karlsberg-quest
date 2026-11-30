@@ -228,7 +228,7 @@ describe('saves from the old opening (a look at 1789, back to the present, a sec
     expect(game.current.flags['combat.disabled']).toBeUndefined();
     expect(game.current.flags['k1.vorspiel']).toBe(true);
     expect(game.book.state('q.k1.ankunft')).toBe('active');
-    expect(game.current.systems.story!.objective?.text).toBe('Ein Rock, der nicht leuchtet: hinunter zur Bleiche am Bach');
+    expect(game.current.systems.story!.objective?.text).toBe('Kaspars Rock an der Bleiche holen');
   });
 
   it.each(['today', '1789'] as const)('tour/t18 saved in %s (the beat autosave is written before the shift runs): Continue finishes the jump', (era) => {
@@ -271,7 +271,7 @@ describe('saves from the old opening (a look at 1789, back to the present, a sec
     expect(game.current.era).toBe('1789');
     expect(game.current.flags['quelle.call']).toBeUndefined();
     expect(game.book.state('q.k1.ankunft')).toBe('active');
-    expect(game.current.systems.story!.objective?.text).toBe('Ein Rock, der nicht leuchtet: hinunter zur Bleiche am Bach');
+    expect(game.current.systems.story!.objective?.text).toBe('Kaspars Rock an der Bleiche holen');
     // the arrival lines of the next beat are new to this save
     expect(game.ran.filter((a) => a.do === 'say').map((a) => a.id)).toEqual(expect.arrayContaining(['laub.k1.brunnenstube', 'laub.k1.fremde']));
   });

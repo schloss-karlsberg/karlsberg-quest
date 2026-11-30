@@ -20,13 +20,13 @@ const clues = [
     text: 'Marlene bringt Kaffee und erzählt von einem Bauern aus Rohrbach.', nouns: ['n.pfeiffer', 'n.3_februar'],
   }),
   clue('clue.k2.zaun', {
-    title: 'Ein Fetzen am Parkzaun', kind: 'object', at: [1672, -408], r: 5, era: E, anchor: 'KB-B84', chapter: ch, fiction: true, lantern: true,
+    title: 'Der Wollfetzen am Parkzaun', prompt: 'Wollfetzen untersuchen', kind: 'object', at: [1672, -408], r: 5, era: E, anchor: 'KB-B84', chapter: ch, fiction: true, lantern: true,
     text: 'Ein Fetzen graubrauner Wolle an einer Zaunlatte. Auf der Parkseite Fußspuren im Raureif, tief und weit auseinander: Da ist jemand gerannt. Kein Tor in der Nähe. (Die Spur leuchtet schwach im Relief-Blick; ihr Laufweg ist erfunden.)',
     nouns: ['n.parkzaun'],
   }),
   clue('clue.k2.orangerie', {
     title: 'Erinnerung: Gepackte Wagen', kind: 'echo', at: ORANG, r: 30, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
-    text: 'In Mannlichs Fenstern brennt Licht. Unten im Hof werden Kisten auf einen Wagen geladen. Automatisch auf dem Hinweg.',
+    text: 'In Mannlichs Fenstern brennt Licht. Unten im Hof werden Kisten auf einen Wagen geladen.',
     nouns: ['n.mannheim'],
   }),
   // the guardhouse KB-B38 is solid: the fire pan and the table stand at its east side, at the mouth of the court
@@ -38,7 +38,7 @@ const clues = [
     req: { flags: ['k2.wache_frei'] },
   }),
   clue('clue.k2.wachbuch', {
-    title: 'Das Wachbuch', kind: 'document', at: WACHBUCH, r: 4, era: E, anchor: 'KB-B38', chapter: ch, fiction: true,
+    title: 'Das Wachbuch', prompt: 'Wachbuch lesen', kind: 'document', at: WACHBUCH, r: 4, era: E, anchor: 'KB-B38', chapter: ch, fiction: true,
     text: 'Ein aufgeschlagenes Wachbuch. Die letzte Zeile in einer zittrigen Hand: „Sambstag d. 9ten Febr. 1793. Gegen 8 Uhr ein Bauer, außer Athem, wollte zu Serenissimo. Dem Leibjäger übergeben.“ (Wortlaut erfunden; das Datum notierte Regierungsrat Horstmann.)',
     nouns: ['n.9_februar', 'n.schuegens'],
   }),
@@ -48,12 +48,12 @@ const clues = [
   }),
   clue('clue.k2.gaertnerei', {
     title: 'Die Mauer der Gärtnerei', kind: 'object', at: [1266, -1320], r: 8, era: E, anchor: 'KB-B27', chapter: ch, fiction: true,
-    text: 'Eine mannshohe Mauer, oben glatt und vereist. Keine Spuren davor. (Nur, wenn man von der Spur abweicht.)',
+    text: 'Eine mannshohe Mauer, oben glatt und vereist. Vor der Mauer sind keine Spuren zu sehen.',
     nouns: ['n.gartenmauer'],
   }),
   clue('clue.k2.soll', {
     title: 'Kerzenlicht in der Galerie', kind: 'object', at: [1205, -1207], r: 6, era: E, anchor: 'KB-B06', chapter: ch, fiction: true,
-    text: 'Durch die Fenster der Bildergalerie fällt ein einzelnes Kerzenlicht. Drinnen kniet Gottlob Soll am Westende und hebt ein Bodenbrett neben der Falltür des Büchsenmachers an. Er legt ein graues Buch hinein und klopft das Brett mit dem Handballen fest. Er sieht dich nicht. (Optional.)',
+    text: 'Durch die Fenster der Bildergalerie fällt ein einzelnes Kerzenlicht. Drinnen kniet Gottlob Soll am Westende und hebt ein Bodenbrett neben der Falltür des Büchsenmachers an. Er legt ein graues Buch hinein und klopft das Brett mit dem Handballen fest. Er sieht dich nicht.',
     flags: ['flag.k2_versteck_gesehen'],
   }),
   clue('clue.k2.warnung', {
@@ -349,7 +349,7 @@ const k2Quests = {
       summary_de: 'Februar 1793, Nacht. Am Parkzaun hängt ein Fetzen Wolle, und im Raureif läuft eine Spur bergauf: Da ist einer gerannt. Laub will wissen, wohin. Auf halbem Weg hat die Nacht Augen.',
       giver: { voice: 'laub' }, turnin: 'auto',
       offer: [
-        ln('laub', 'Zum Parkzaun am Carlsluster Torhaus. Dort Q. Ich will sehen, wer im Februar über einen Zaun klettert.'),
+        ln('laub', 'Ich will sehen, wer im Februar über einen Zaun klettert. Bei dem Frost wäre ich auf dem Weg geblieben.'),
       ],
       progress: [ln('laub', 'Der Spur nach. Wenn Sie ein Horn hören: Licht aus, ducken. Sie kennen das.')],
       turnin_lines: [ln('laub', 'Die Spur geht weiter, zum Wachhaus. Und Mannlich packt. Wer packt, weiß etwas, das die anderen noch nicht wissen.')],
@@ -357,12 +357,12 @@ const k2Quests = {
         ln('laub', 'Ein Bauer kam atemlos auf den Berg: Französische Reiter suchten in seinem Dorf einen Führer zum Schloss. Er schlich durch seinen Garten in den Wald und kletterte über den Parkzaun. Die Ortsgeschichte nennt ihn Nikel Pfeiffer, aus Rohrbach. Von ihm selbst ist kein Wort überliefert.', { fact: 'cx.16', src: [P('S. 425–427'), src('WP-K2A')] }),
       ],
       objectives: [
-        { id: 'zaun', type: 'reach', text_de: 'Am Parkzaun beim Carlsluster Torhaus: Q – Februar 1793', where: place(1680, -400, 30) },
-        { id: 'fetzen', type: 'examine', clue: 'clue.k2.zaun', text_de: 'Am Zaun die Laterne anzünden ({lantern}) und den Fetzen untersuchen',
-          hint_de: 'Am Zaun die Laterne anzünden ({lantern}), dann den Fetzen untersuchen ({listen}).' },
+        { id: 'zaun', type: 'reach', text_de: 'Am Parkzaun beim Carlsluster Torhaus Q drücken', where: place(1680, -400, 30) },
+        { id: 'fetzen', type: 'examine', clue: 'clue.k2.zaun', text_de: 'Am Parkzaun Laterne anzünden ({lantern}), Wollfetzen untersuchen',
+          hint_de: 'Am Parkzaun die Laterne anzünden ({lantern}), dann den Wollfetzen untersuchen ({listen}).' },
         { id: 'allee', type: 'reach', after: ['fetzen'], text_de: 'Der Spur im Raureif folgen, die Apfelallee hinauf', where: place(1500, -542, 16) },
         { id: 'orangerie', type: 'reach', after: ['allee'], text_de: 'Leise weiter, bis zur Orangerie', where: place(1275, -960, 34) },
-        { id: 'wagen', type: 'echo', clue: 'clue.k2.orangerie', where: { x: 1275, z: -960, r: 8, era: E }, text_de: 'In Mannlichs Fenstern brennt Licht: zuhören' },
+        { id: 'wagen', type: 'echo', clue: 'clue.k2.orangerie', where: { x: 1275, z: -960, r: 8, era: E }, text_de: 'Zu Mannlichs Fenster an der Orangerie gehen' },
         {
           id: 'streuner', type: 'kill', enemy: 'streuner', group: 'k2.spur', count: 3, optional: true, bonus_xp: 40, after: ['fetzen'],
           text_de: 'Bonus: drei Streuner abseits der Spur zurückschlagen',
@@ -384,15 +384,15 @@ const k2Quests = {
         ln('laub', 'Der Regierungsrat Horstmann hat Flucht und Ankunft notiert, in der Nacht des 9. Februar 1793. Die ADB sagt der dritte, Mannlich erinnert sich an Ende Februar. Wir folgen Horstmann. Er schrieb, als es geschah.', { fact: 'cx.17', src: [src('M1910', 'S. 427 Anm. 1'), src('ADB')] }),
       ],
       objectives: [
-        { id: 'wachhaus', type: 'reach', text_de: 'Westlich um die Schlossmauern zum Wachhaus vor dem Ehrenhofgitter', where: place(...KS2.wachhaus, 14) },
+        { id: 'wachhaus', type: 'reach', text_de: 'Westlich ums Schloss zum Wachhaus am Ehrenhofgitter', where: place(...KS2.wachhaus, 14) },
         {
           id: 'lichter', type: 'kill', enemy: 'irrlicht', count: 4, group: 'k2.wache', after: ['wachhaus'],
           text_de: 'Die Irrlichter am Wachfeuer bannen',
           where: place(...KS2.wachhaus, 22),
           spawn: [spawn('irrlicht', KS2.wachhaus, 4, 7, { leash: 30, group: 'k2.wache', escorts: [{ kind: 'nebelling', n: 1 }], wave: [] })],
         },
-        { id: 'feuer', type: 'echo', clue: 'clue.k2.wache', after: ['lichter'], text_de: 'Die Wache am Feuer: zuhören' },
-        { id: 'buch', type: 'examine', clue: 'clue.k2.wachbuch', text_de: 'Das Wachbuch auf dem Tisch am Wachhaus (E)' },
+        { id: 'feuer', type: 'echo', clue: 'clue.k2.wache', after: ['lichter'], text_de: 'Der Wache am Feuer zuhören' },
+        { id: 'buch', type: 'examine', clue: 'clue.k2.wachbuch', text_de: 'Das Wachbuch am Wachhaus lesen' },
       ],
       rewards: { xp: 170 },
       next: 'q.k2.warnung',
@@ -410,9 +410,9 @@ const k2Quests = {
         ln('laub', 'Mannlich blieb zurück, um über die Galerie zu wachen und sie zu retten, wenn es ihm möglich sei. Gegen zehn Uhr abends fuhr der Herzog ab.', { fact: 'cx.18', src: [Z('S. 426'), P('S. 427')] }),
       ],
       objectives: [
-        { id: 'hof', type: 'reach', text_de: 'In den Ehrenhof, durch die Durchfahrt im Südflügel', where: place(1222, -1118, 22) },
-        { id: 'tuer', type: 'examine', clue: 'clue.k2.warnung', text_de: 'Durch den Türspalt des Kabinetts sehen (E halten, A/D: anderer Spalt)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
-        { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', after: ['tuer'], text_de: 'Durch den anderen Spalt: der Abschied (E halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
+        { id: 'hof', type: 'reach', text_de: 'Von der Terrasse durch die Durchfahrt im Südflügel zum Ehrenhof', where: place(1222, -1118, 22) },
+        { id: 'tuer', type: 'examine', clue: 'clue.k2.warnung', text_de: 'An der Tür zum Schreibkabinett lauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
+        { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', after: ['tuer'], text_de: 'Am zweiten Türspalt lauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
       ],
       rewards: { xp: 200 },
     },
@@ -435,7 +435,7 @@ const k2Quests = {
         ln('laub', 'Kurz nach der Abfahrt sprengte General Landremont heran und fragte nach den Feuern im Wald. Ein Handwerker antwortete im Gehen: Das sind Kalköfen. Was die Lichter waren, schreibt Mannlich nicht. Die Fackelträger der Lokalüberlieferung sind nicht belegt.', { fact: 'cx.19', src: [Z('S. 427 f.'), P('S. 428')] }),
       ],
       objectives: [
-        { id: 'kalk', type: 'echo', clue: 'clue.k2.landremont', where: { x: 1275, z: -960, r: 8, era: E }, text_de: 'Am Orangerie-Parterre: der General und die Lichter' },
+        { id: 'kalk', type: 'echo', clue: 'clue.k2.landremont', where: { x: 1275, z: -960, r: 8, era: E }, text_de: 'Am Orangerie-Parterre Landremonts Reitern zuhören' },
         {
           id: 'pikeur', type: 'kill', enemy: 'pikeur', group: 'k2.pikeur', count: 1, after: ['kalk'],
           text_de: 'Am Damm: den Pikeur zurückschlagen, bis er abdreht',
@@ -464,7 +464,7 @@ const k2Quests = {
           where: place(...KS2.galerie, 20),
           spawn: [spawn('irrlicht', KS2.galerie, 2, 5, { leash: 25, group: 'k2.galerie', escorts: [{ kind: 'nebelling', n: 1 }], wave: [{ kind: 'nebelling', n: 2 }] })],
         },
-        { id: 'kerze', type: 'examine', clue: 'clue.k2.soll', text_de: 'Durchs Fenster: wer kniet da bei der Kerze?' },
+        { id: 'kerze', type: 'examine', clue: 'clue.k2.soll', text_de: 'Durchs Fenster der Galerie nach der Kerze schauen' },
       ],
       rewards: { xp: 80 },
       available: { after: ['q.k2.wachbuch'] },
@@ -489,7 +489,7 @@ const k2Quests = {
           // second wave, and the last one a weaver (an escalating walk down the slope)
           spawn: [spawn('irrlicht', [x, z], 2, 4, { leash: 25, group: `k2.lichter.${i + 1}`, escorts: [{ kind: i === 2 ? 'nebelweber' : 'nebelling', n: 1 }], wave: i === 0 ? [{ kind: 'nebelling', n: 2 }] : [{ kind: 'nebelling', n: 2 }, { kind: 'irrlicht', n: 1 }] })],
         })),
-        { id: 'meiler', type: 'examine', clue: 'clue.k2.koehler', text_de: 'Ein Köhlerplatz am Hang (Relief-Blick)' },
+        { id: 'meiler', type: 'examine', clue: 'clue.k2.koehler', text_de: 'Den Köhlerplatz am Hang im Relief untersuchen' },
       ],
       rewards: { xp: 120, items: [{ item: 'item.kalkstaub', count: 3 }] },
       available: { after: ['q.k2.wachbuch'] },

@@ -19,7 +19,7 @@ export const ITEMS: readonly ItemDef[] = [
   // ---- charms (1 slot, 2 from level 6) -----------------------------------------------------
   { id: 'item.charm.rechenpfennig', kind: 'charm', name_de: 'Solls Rechenpfennig', text_de: 'Ein Messingpfennig vom Rechenbrett der Registratur. „Ausgezahlt“, sagt Soll, „im übertragenen Sinn.“', effect: { mods: { loot: 0.1 } } },
   { id: 'item.charm.hundemarke', kind: 'charm', name_de: 'Josts Hundemarke', text_de: 'Eine Blechmarke ohne Namen. Jost: „Für den Hund, den keiner gezählt hat.“ Streuner zögern, bevor sie springen.', effect: { mods: { damageTaken: 0.92 } } },
-  { id: 'item.charm.tuergriff', kind: 'charm', name_de: 'Der Türgriff', text_de: 'Messing, vom Festsaal. Matthes hat die Wand drumherum gemacht. Wer ihn trägt, schlägt fester zu.', effect: { mods: { stagger: 1.25 } } },
+  { id: 'item.charm.tuergriff', kind: 'charm', name_de: 'Der Türgriff', text_de: 'Messing, vom Festsaal. Matthes hat die Wand drumherum gemacht. Wer ihn trägt, bringt Gegner leichter aus dem Tritt.', effect: { mods: { stagger: 1.25 } } },
   { id: 'item.charm.dukat', kind: 'charm', name_de: 'Der Dukat', text_de: 'Ein Dukat mit dem Bild des Schlosses. Das Schloss gibt es nicht mehr, den Dukaten schon.', effect: { mods: { xp: 1.1 } } },
   { id: 'item.charm.uhr', kind: 'charm', name_de: 'Die Uhr', text_de: 'Vergoldet, Alabaster, sie tickt noch. Das Bannlicht lädt sich im Takt schneller nach.', effect: { mods: { bannRecharge: 0.8 } } },
   { id: 'item.charm.winkel', kind: 'charm', name_de: 'Matthes’ Zeichen', text_de: 'Ein Kiesel mit eingeritztem Winkel und drei Punkten. Peter hat ihn dir gegeben. Atem reicht länger.', effect: { mods: { staminaCost: 0.85 } } },
@@ -27,9 +27,9 @@ export const ITEMS: readonly ItemDef[] = [
 
   // ---- consumables (quick-use H; field-book names) -----------------------------------------
   { id: 'item.balsam', kind: 'consumable', name_de: 'Kräuterbalsam', text_de: 'Arnika und Ringelblume in Schmalz. Riecht nach Großmutter. Heilt.', stack: 9, effect: { heal: 45 } },
-  { id: 'item.riechsalz', kind: 'consumable', name_de: 'Riechsalz', text_de: 'Hirschhornsalz im Fläschchen. Einmal daran, und der Atem ist wieder da.', stack: 5, effect: { stamina: 100 } },
+  { id: 'item.riechsalz', kind: 'consumable', name_de: 'Riechsalz', text_de: 'Hirschhornsalz im Fläschchen. Einmal daran riechen, und der Atem ist wieder da.', stack: 5, effect: { stamina: 100 } },
   { id: 'item.lampenoel', kind: 'consumable', name_de: 'Lampenöl', text_de: 'Rüböl. Füllt die Laterne zur Hälfte nach und lädt das Bannlicht auf.', stack: 5, effect: { bann: 2, oil: 0.5 } },
-  { id: 'item.kalkstaub', kind: 'consumable', name_de: 'Kalkstaub', text_de: 'Eine Handvoll gebrannter Kalk aus dem Ofen am Hang. Geworfen, hält er Geister für einen Atemzug fest. „Das sind Kalköfen“, sagt Laub.', stack: 5, effect: { burst: 6 } },
+  { id: 'item.kalkstaub', kind: 'consumable', name_de: 'Kalkstaub', text_de: 'Eine Handvoll gebrannter Kalk aus dem Ofen am Hang. Wenn du ihn wirfst, hält er Geister für einen Atemzug fest. „Das sind Kalköfen“, sagt Laub.', stack: 5, effect: { burst: 6 } },
 
   // ---- tour handover (the id stays stable for older saves and the chronicle collection) ----
   {

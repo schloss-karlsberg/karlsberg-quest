@@ -5,7 +5,7 @@ import { creditLines, creditSections } from '../src/systems/party/creditContent'
 
 it('credits the approved contributors and closing line in a reusable format', () => {
   expect(contributors.people).toEqual(expect.arrayContaining([
-    expect.objectContaining({ name: 'Jan Eric Rippel', role: 'Inspiration der Tour, Stimme des Spielers' }),
+    expect.objectContaining({ name: 'Jan Eric Rippel', role: 'Inspiration für die Führung, Stimme des Spielers' }),
     expect.objectContaining({ name: 'Sebastian Heußer', role: 'Idee, Konzept und Entwicklung' }),
   ]));
   expect(contributors.closing).toBe('und alle, die noch kommen');
@@ -42,7 +42,7 @@ it('assembles the real credits in reading order and lists the voice model once',
   expect(lines[0]).toBe('Karlsberg Quest');
   const order = [
     'Mitwirkende',
-    'Jan Eric Rippel · Inspiration der Tour, Stimme des Spielers',
+    'Jan Eric Rippel · Inspiration für die Führung, Stimme des Spielers',
     'und alle, die noch kommen',
     'Modelle, Texturen und Stimmen',
     'Werkzeuge und Bibliotheken',

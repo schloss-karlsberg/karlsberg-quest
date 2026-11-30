@@ -106,7 +106,7 @@ describe('k1 disguise: lines and codex', () => {
     const goal = inspection.on?.find((r) => r.id === 'k1_0c.damals')?.do.find((a) => a.do === 'objective');
     expect(goal).toMatchObject({
       id: 'k1.musterung',
-      text: 'Vor dem Ehrenhofgitter den Brief vorzeigen. Laterne aus ({lantern}) und stillstehen, ohne zu zielen oder zu schlagen.',
+      text: 'Am Ehrenhofgitter: Laterne aus, stillstehen, „Brief vorzeigen“ halten',
     });
   });
 
@@ -114,7 +114,7 @@ describe('k1 disguise: lines and codex', () => {
     const file = read<StoryFile>('content/story/01-kapitel-1.story.json');
     const lines = file.beats[0]?.on?.flatMap((r) => r.do);
     const arrival = lines?.find((a) => a.do === 'say' && a.id === 'laub.k1.brunnenstube');
-    expect(arrival).toMatchObject({ text: expect.stringContaining('Und mittendrin Sie. In Rot.') });
+    expect(arrival).toMatchObject({ text: expect.stringContaining('Ihre rote Jacke.') });
     expect(pack.dialogue.find((line) => line.id === 'laub.k1.brunnenstube')?.text_de).toBe(arrival?.do === 'say' ? arrival.text : undefined);
     expect(q('q.k1.kleider').summary_de).toContain('In Rot kommt niemand an den Hof.');
   });
@@ -233,7 +233,7 @@ describe('k1 disguise: the coat is findable, promptable and the sneak has stakes
     // off the green: she turns back to the trail, the objective is the coat again
     const back = at(1035.7, -855.1, 'stand');
     expect(flags['k1.rock.frei']).toBe(true);
-    expect(back.find((a) => a.do === 'objective')).toMatchObject({ id: 'k1.rock', text: 'Ein Rock, der nicht leuchtet: hinunter zur Bleiche am Bach' });
+    expect(back.find((a) => a.do === 'objective')).toMatchObject({ id: 'k1.rock', text: 'Kaspars Rock an der Bleiche holen' });
     // she can catch you again
     expect(at(zone.x, zone.z, 'stand').some((a) => a.do === 'say')).toBe(true);
     // once asked for the coat she lets you walk her green (the favour's fight is next to it)

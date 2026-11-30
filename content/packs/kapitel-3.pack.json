@@ -1418,7 +1418,7 @@
     {
       "id": "laub.k3.messen",
       "speaker": "laub",
-      "text_de": "Achtzig Meter. Hundert Fuß wären keine dreiunddreißig. Hundert Klafter wären fast zweihundert. Hundert Schritt, das kommt hin. Mannlich hat französisch geschrieben: ‚cent pas‘. Der Übersetzer von 1910 hat Fuß daraus gemacht.",
+      "text_de": "Achtzig Meter. Hundert Fuß wären keine dreiunddreißig. Hundert Klafter wären fast zweihundert. Hundert Schritt, das kommt hin. Mannlich hat französisch geschrieben: „cent pas“. Der Übersetzer von 1910 hat Fuß daraus gemacht.",
       "trigger": {
         "event": "clue:found",
         "id": "clue.k3.messen"
