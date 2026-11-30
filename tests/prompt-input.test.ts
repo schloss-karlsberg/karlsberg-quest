@@ -136,7 +136,7 @@ const runtimeTap = [
 ];
 it.each([...runtimeHold, ...runtimeTap])('matches the named input gesture of %s', (label) => {
   expect(hasString(label)).toBe(true);
-  expect(namesHold(t(label))).toBe(runtimeHold.includes(label));
+  expect(namesHold(t(label, { name: 'Hanne' }))).toBe(runtimeHold.includes(label));
 });
 it.each(Object.values(FESTSAAL_LABELS).concat(FLASCHEN_DE.prompt))('uses a tap for %s', (text) => {
   expect(namesHold(text)).toBe(false);

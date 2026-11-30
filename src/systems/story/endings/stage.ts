@@ -4,7 +4,7 @@
  * the picture, then the card opens.
  *
  *  museum  dawn in the present: the camera rises over the clearing, the horn sounds
- *          "Sammeln", five hounds lie down one after another and their eyes go out, the fog lifts
+ *          the falling signal, five hounds lie down one after another and their eyes go out, the fog lifts
  *          and the sun comes up.
  *  burn    the pages burn in the air before you: they curl, glow at the edges and fall apart into
  *          embers. Then, through the hole the flame eats into one page after another, three
@@ -35,6 +35,7 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
+import { playStorySound } from '../sfx';
 import type { GameContext } from '../../../core/context';
 import { t } from '../../../i18n';
 import { h } from '../../../ui/dom';
@@ -284,6 +285,8 @@ export class EndingStage {
   private ui: HTMLElement | null = null;
   private fadeEl: HTMLElement | null = null;
   private eraEl: HTMLElement | null = null;
+  private soundCaption: HTMLElement | null = null;
+  private captionUntil = 0;
   private pages: Pages | null = null;
   private memories: MemoryShots | null = null;
   private needleEl: Element | null = null;
@@ -334,6 +337,10 @@ export class EndingStage {
     // letterbox, the skip button and the fade (DOM); the picture itself is the world
     this.fadeEl = h('div.kqs-stage-fade');
     this.eraEl = h('div.kqs-stage-era', { 'aria-live': 'polite' });
+    const duration = playStorySound(ctx.audio, id === 'museum' ? 'horn' : id === 'burn' ? 'match' : 'compass', null, 'verloren');
+    this.captionUntil = Math.max(3, duration);
+    this.soundCaption = ctx.settings.state.subtitles === false ? null : h('div.kq-subtitles.kqs-stage-caption',
+      { 'aria-live': 'polite' }, h('span.line', t(`story.end.sound.${id}`)));
     this.holeEl = id === 'burn' ? h('div.kqs-stage-hole', { 'data-testid': 'ending-memory' }) : null;
     this.ui = h('div.kqs-stage', { 'data-testid': 'ending-stage', 'data-ending': id, onclick: () => this.finish() }, [
       h('div.kqs-stage-bar.top'),
@@ -341,6 +348,7 @@ export class EndingStage {
       this.holeEl,
       this.fadeEl,
       this.eraEl,
+      this.soundCaption,
       h('button.kqs-stage-skip', { 'data-testid': 'ending-stage-skip', onclick: (e: Event) => (e.stopPropagation(), this.finish()) }, t('story.end.skip')),
     ]);
     document.body.appendChild(this.ui);
@@ -381,6 +389,7 @@ export class EndingStage {
     document.removeEventListener('keydown', this.onKey, true);
     this.ui?.remove();
     this.ui = null;
+    this.soundCaption = null;
     this.pages?.dispose();
     this.pages = null;
     this.holeEl = null;
@@ -420,6 +429,7 @@ export class EndingStage {
     const dt = Math.min(0.5, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     this.t = this.holdAt ?? this.t + dt;
+    if (this.soundCaption) this.soundCaption.hidden = this.t >= this.captionUntil;
     const id = this.id;
     const reduced = this.reduced();
     const T = reduced ? STAGE_SECONDS_REDUCED : STAGE_SECONDS[id];

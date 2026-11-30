@@ -36,7 +36,7 @@ import { migrateInterruptedHunt } from './migrate';
 import { ObjectiveView, dialogueGoal, objectivePoint } from './objectives';
 import { StoryOverlays, cardClockDt } from './overlays';
 import { keepsOnBeatExit, retireScheduled, takeDueActions, type Scheduled } from './schedule';
-import { playStorySound, playStorySoundAction } from './sfx';
+import { playStorySoundAction } from './sfx';
 import { acceptTourDeerPhoto, loadBundledStories, missingTourChestnuts, restoreTourDeerPhoto, storiesInPlay } from './stories';
 import { installTitleFlow } from './title/flow';
 import { partyDevVariant, skipsTourRoute } from './devstart';
@@ -364,8 +364,9 @@ class StoryRuntime {
           // Older saves recorded the warning as k1.rock and removed the free flag.
           const warning = watch?.do.find((a) => a.do === 'objective');
           const flags = ctx.state.mutable.flags;
-          const caught = o.resume && !flags['disguise.coat'] &&
-            (flags['k1.rock.frei'] === false || this.slice.objective?.text === warning?.text && !!warning?.text);
+          const savedGoal = this.slice.objective;
+          const caught = o.resume && !flags['disguise.coat'] && (flags['k1.rock.frei'] === false ||
+            savedGoal?.id === 'k1.rock.caught' || savedGoal?.text.startsWith('Liese hat dich gesehen.') === true);
           flags['k1.rock.frei'] = !caught;
           // Beat reactions start on the following tick. Set the arrival goal now, with the pickup.
           const arrival = b.on?.find((r) => r.id === 'k1_0b.damals');
@@ -474,7 +475,6 @@ class StoryRuntime {
       },
       finished: () => this.finish(),
       party: (id) => this.toParty(id),
-      sound: (k) => playStorySound(ctx.audio, k, null, 'verloren'),
       reducedMotion: () => ctx.settings.state.reducedMotion,
       name: () => this.slice.name,
       stage: (id, done) => this.stage.start(id, done),

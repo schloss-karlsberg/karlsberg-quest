@@ -151,7 +151,7 @@
         {
           "id": "karren",
           "type": "echo",
-          "text_de": "Den Karren am Taleingang lauschen",
+          "text_de": "Am Taleingang den Fuhrleuten lauschen",
           "clue": "clue.k4.karren",
           "where": {
             "x": 497,
@@ -196,7 +196,7 @@
         {
           "id": "kuppe",
           "type": "reach",
-          "text_de": "Den Karren nach Westen: die Kuppe am Waldrand",
+          "text_de": "Den Karren nach Westen zur Kuppe am Waldrand folgen",
           "after": [
             "karren",
             "fresser"
@@ -211,7 +211,7 @@
         {
           "id": "hohenburg",
           "type": "examine",
-          "text_de": "Von der Kuppe nach Südwesten schauen (E)",
+          "text_de": "Von der Kuppe nach Südwesten zur Hohenburg schauen",
           "clue": "clue.k4.hohenburg",
           "after": [
             "kuppe"
@@ -226,7 +226,7 @@
         {
           "id": "rueckwaerts",
           "type": "echo",
-          "text_de": "Auf der Kuppe E halten: die Karren, rückwärts",
+          "text_de": "Auf der Kuppe lauschen ({listen} halten)",
           "clue": "echo.k4.rueckwaerts",
           "after": [
             "hohenburg"
@@ -334,7 +334,7 @@
         {
           "id": "stein",
           "type": "examine",
-          "text_de": "Peters Karren: ein Stein schaut zurück",
+          "text_de": "Den Stein auf Peters Karren untersuchen",
           "clue": "clue.k4.stein_karren",
           "where": {
             "x": 496.5,
@@ -385,7 +385,7 @@
         {
           "id": "krumen",
           "type": "kill",
-          "text_de": "Bonus: Gruslinge, die danach aus dem Steinhaufen kriechen",
+          "text_de": "Die Gruslinge am Steinhaufen abwehren",
           "count": 6,
           "optional": true,
           "bonus_xp": 40,
@@ -502,7 +502,7 @@
         {
           "id": "anschlag",
           "type": "examine",
-          "text_de": "Am Pfeiler am Hofeingang: ein angeschlagenes Blatt",
+          "text_de": "Den Anschlag am Pfeiler des Hofeingangs lesen",
           "clue": "clue.k4.anschlag",
           "after": [
             "hof"
@@ -542,7 +542,7 @@
         {
           "id": "graben",
           "type": "examine",
-          "text_de": "Nach Norden, zu den Gräben am Küchenhof",
+          "text_de": "Die Gräben am Küchenhof untersuchen",
           "clue": "clue.k4.graben",
           "after": [
             "brecher"
@@ -557,7 +557,7 @@
         {
           "id": "seite",
           "type": "collect",
-          "text_de": "Im Graben: eine angesengte Seite",
+          "text_de": "Die angesengte Seite im Graben aufheben",
           "item": "item.k4.seite",
           "after": [
             "graben"
@@ -632,7 +632,7 @@
         {
           "id": "echo",
           "type": "echo",
-          "text_de": "Am Brunnen E halten: November 1840",
+          "text_de": "Am Brunnen lauschen ({listen} halten)",
           "clue": "clue.k4.laub_1840",
           "after": [
             "brunnen"
@@ -751,7 +751,7 @@
         {
           "id": "hinlegen",
           "type": "event",
-          "text_de": "Hinlegen ({prone}) und die Laterne an ({lantern}). Nicht weglaufen",
+          "text_de": "Hinlegen ({prone}), Laterne anzünden ({lantern}) und liegen bleiben",
           "event": "hunt:finale",
           "match": {
             "outcome": "calmed"
@@ -763,7 +763,7 @@
         {
           "id": "jost",
           "type": "talk",
-          "text_de": "Der Pikeur steigt ab und nimmt den Hut ab",
+          "text_de": "Mit dem Pikeur am Zwinger sprechen",
           "npc": "pikeur",
           "after": [
             "hinlegen"
@@ -834,19 +834,19 @@
         {
           "id": "eins",
           "type": "manual",
-          "text_de": "Bonus: Stein 1 – das Zeichen am Bauplatz, 1789 (wenn du es gesehen hast)",
+          "text_de": "Stein 1: Matthes’ Zeichen am Bauplatz von 1789",
           "optional": true,
           "bonus_xp": 30
         },
         {
           "id": "zwei",
           "type": "manual",
-          "text_de": "Stein 2 – auf Peters Karren"
+          "text_de": "Stein 2: Das Zeichen auf Peters Karren untersuchen"
         },
         {
           "id": "krumen",
           "type": "kill",
-          "text_de": "Gruslinge im Schutt des Ehrenhofs",
+          "text_de": "Die Gruslinge im Schutt des Ehrenhofs vertreiben",
           "count": 8,
           "where": {
             "x": 1240,
@@ -884,7 +884,7 @@
         {
           "id": "vier",
           "type": "reach",
-          "text_de": "Heute: von der Straße vor dem Karlsberger Hof schauen (Privatgrund – nur schauen)",
+          "text_de": "Den Karlsberger Hof heute von der Straße aus betrachten",
           "after": [
             "drei"
           ],
@@ -966,7 +966,7 @@
         {
           "id": "west",
           "type": "kill",
-          "text_de": "Graben am Küchenhof: die Westseite",
+          "text_de": "Die Gegner im Westgraben am Küchenhof vertreiben",
           "count": 5,
           "where": {
             "x": 1232,
@@ -988,7 +988,7 @@
         {
           "id": "nord",
           "type": "kill",
-          "text_de": "Graben am Küchenhof: die Nordseite",
+          "text_de": "Die Gegner im Nordgraben am Küchenhof vertreiben",
           "after": ["west"],
           "count": 5,
           "where": {
@@ -1011,7 +1011,7 @@
         {
           "id": "sued",
           "type": "kill",
-          "text_de": "Graben am Küchenhof: die Südseite",
+          "text_de": "Die Gegner im Südgraben am Küchenhof vertreiben",
           "after": ["nord"],
           "count": 5,
           "where": {
@@ -1034,7 +1034,7 @@
         {
           "id": "heute",
           "type": "examine",
-          "text_de": "Heute, im Relief-Blick 3: die Rinne vergleichen",
+          "text_de": "Heute die Rinne im Reliefmodus „VAT“ ansehen",
           "clue": "clue.k4.graben_heute",
           "after": [
             "west",
@@ -1120,7 +1120,7 @@
         {
           "id": "fresser",
           "type": "kill",
-          "text_de": "Steinfresser in ihren Löchern am Hang",
+          "text_de": "Die Steinfresser am Hang bezwingen",
           "count": 3,
           "spawn": [
             {

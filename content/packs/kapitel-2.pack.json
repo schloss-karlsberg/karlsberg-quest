@@ -187,7 +187,7 @@
     },
     {
       "id": "clue.k2.zaun",
-      "title_de": "Ein Fetzen am Parkzaun",
+      "title_de": "Der Wollfetzen am Parkzaun",
       "kind": "object",
       "text_de": "Ein Fetzen graubrauner Wolle an einer Zaunlatte. Auf der Parkseite Fußspuren im Raureif, tief und weit auseinander: Da ist jemand gerannt. Kein Tor in der Nähe. (Die Spur leuchtet schwach im Relief-Blick; ihr Laufweg ist erfunden.)",
       "where": {
@@ -204,13 +204,14 @@
       },
       "fiction": true,
       "needsLantern": true,
+      "prompt_de": "Wollfetzen untersuchen",
       "chapter": "k2"
     },
     {
       "id": "clue.k2.orangerie",
       "title_de": "Erinnerung: Gepackte Wagen",
       "kind": "echo",
-      "text_de": "In Mannlichs Fenstern brennt Licht. Unten im Hof werden Kisten auf einen Wagen geladen. Automatisch auf dem Hinweg.",
+      "text_de": "In Mannlichs Fenstern brennt Licht. Unten im Hof werden Kisten auf einen Wagen geladen.",
       "where": {
         "x": 1275,
         "z": -960,
@@ -271,6 +272,7 @@
         ]
       },
       "fiction": true,
+      "prompt_de": "Wachbuch lesen",
       "chapter": "k2"
     },
     {
@@ -302,7 +304,7 @@
       "id": "clue.k2.gaertnerei",
       "title_de": "Die Mauer der Gärtnerei",
       "kind": "object",
-      "text_de": "Eine mannshohe Mauer, oben glatt und vereist. Keine Spuren davor. (Nur, wenn man von der Spur abweicht.)",
+      "text_de": "Eine mannshohe Mauer, oben glatt und vereist. Vor der Mauer sind keine Spuren zu sehen.",
       "where": {
         "x": 1266,
         "z": -1320,
@@ -322,7 +324,7 @@
       "id": "clue.k2.soll",
       "title_de": "Kerzenlicht in der Galerie",
       "kind": "object",
-      "text_de": "Durch die Fenster der Bildergalerie fällt ein einzelnes Kerzenlicht. Drinnen kniet Gottlob Soll am Westende und hebt ein Bodenbrett neben der Falltür des Büchsenmachers an. Er legt ein graues Buch hinein und klopft das Brett mit dem Handballen fest. Er sieht dich nicht. (Optional.)",
+      "text_de": "Durch die Fenster der Bildergalerie fällt ein einzelnes Kerzenlicht. Drinnen kniet Gottlob Soll am Westende und hebt ein Bodenbrett neben der Falltür des Büchsenmachers an. Er legt ein graues Buch hinein und klopft das Brett mit dem Handballen fest. Er sieht dich nicht.",
       "where": {
         "x": 1205,
         "z": -1207,

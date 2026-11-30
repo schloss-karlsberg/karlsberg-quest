@@ -84,7 +84,7 @@ test('the tour starts with audio and Continue restores the read-only autosave', 
   await expect(start).toBeEnabled({ timeout: 90_000 });
   await expect(start).toHaveText('Neues Spiel');
   await expect(start.locator('svg')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Schloss Karlsberg Tour', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Karlsberg Quest', exact: true })).toBeVisible();
   await page.waitForTimeout(500); // let the backdrop draw a few frames
   await page.screenshot({ path: `${SCREENS}/title.png` });
 

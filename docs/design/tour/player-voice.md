@@ -35,7 +35,7 @@ Context column: beat ids of the tour slice (`t1` … `t18`); after the slice end
 
 | id | Text | Context / trigger | Status |
 | --- | --- | --- | --- |
-| `player.photo.gut` | „Das ist es.“ | t10 Ricke und Kitz, `photo:good` `reh.ricke` (both branches, alert / not alert) | batch 1 queued |
+| `player.photo.gut` | „Das ist es.“ | t10 Ricke und Kitz, accepted photo without an alert (Gerold acknowledges an alert photo alone) | batch 1 queued |
 | `player.photo.weg` | „Und weg.“ | t10 Ricke und Kitz, `animal:fled` `ricke` by `player` or `hit` (a thrown chestnut), at any distance | batch 1 queued |
 | `player.photo.netz` | „Kein Netz. Natürlich nicht.“ | first `photo:shot { noSignal: true }` in a past era (storyboard shot `t11-brunnenstube`); later times Laub's `laub.bark.netz.*` takes over | new |
 | `player.photo.wackel` | „Verwackelt.“ | first `photo:shot` with targets but `stars: 0`, today only, once | new |
@@ -45,7 +45,7 @@ Context column: beat ids of the tour slice (`t1` … `t18`); after the slice end
 | id | Text | Context / trigger | Status |
 | --- | --- | --- | --- |
 | `player.q.fund` | „Was liegt denn da im Wasser?“ | t16 Die Pause, enter, delay 9 s | batch 1 queued |
-| `player.q.laub` | „…Hat der Kompass gerade geredet?“ | t17 Die Bussole, after `laub.t.intro` | batch 1 queued (+ soft-start variant) |
+| `player.q.laub` | „… Hat der Kompass gerade geredet?“ | t17 Die Bussole, after `laub.t.intro` | batch 1 queued (+ soft-start variant) |
 | `player.q.kalt` | „Eiskalt.“ | `quelle:touch`, hand in the trough, before the shift | new |
 | `player.q.wo` | „Wo sind die alle hin?“ | storyboard shot `t11-brunnenstube`, first arrival in summer 1789 (the group is gone) | new |
 

@@ -1326,7 +1326,7 @@
         "opus": "laub.k1.baerenkaesten.e9d35143.webm",
         "aac": "laub.k1.baerenkaesten.fe589f1f.m4a"
       },
-      "textHash": "a8be4f7a",
+      "textHash": "a5191485",
       "speechHash": "a8be4f7a",
       "speaker": "laub",
       "provider": "moss",
@@ -1451,7 +1451,7 @@
         "opus": "laub.k1.feenschloss.f4fb252f.webm",
         "aac": "laub.k1.feenschloss.4a0d101d.m4a"
       },
-      "textHash": "b0518ea1",
+      "textHash": "a83440b9",
       "speechHash": "b0518ea1",
       "speaker": "laub",
       "provider": "moss",
@@ -1501,7 +1501,7 @@
         "opus": "laub.k1.gagern.b07edafa.webm",
         "aac": "laub.k1.gagern.f53a457c.m4a"
       },
-      "textHash": "9a0f245a",
+      "textHash": "7b059c22",
       "speechHash": "9a0f245a",
       "speaker": "laub",
       "provider": "moss",
@@ -3322,7 +3322,7 @@
         "opus": "laub.k3.messen.5cc6fbf5.webm",
         "aac": "laub.k3.messen.ba3de805.m4a"
       },
-      "textHash": "c2d66493",
+      "textHash": "64682ed3",
       "speechHash": "c2d66493",
       "speaker": "laub",
       "provider": "moss",
@@ -3747,7 +3747,7 @@
         "opus": "laub.k4.graben.c6ec69bf.webm",
         "aac": "laub.k4.graben.6f3e818b.m4a"
       },
-      "textHash": "d88a6acf",
+      "textHash": "a655e057",
       "speechHash": "d88a6acf",
       "speaker": "laub",
       "provider": "moss",
@@ -3922,7 +3922,7 @@
         "opus": "laub.k4.x.brecher.c444940b.webm",
         "aac": "laub.k4.x.brecher.85054ac5.m4a"
       },
-      "textHash": "db075cf6",
+      "textHash": "196fcc25",
       "speechHash": "196fcc25",
       "speaker": "laub",
       "provider": "moss",
@@ -4623,7 +4623,7 @@
         "opus": "player.q.laub.36246709.webm",
         "aac": "player.q.laub.c68342af.m4a"
       },
-      "textHash": "a732495e",
+      "textHash": "eb0d07c0",
       "speechHash": "a732495e",
       "speaker": "player",
       "provider": "moss",

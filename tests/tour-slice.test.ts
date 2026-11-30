@@ -401,7 +401,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
       expect(h.photo(second)).toBe(false);
       h.tick(20);
       expect(h.flags['tour.reh.photo']).toBe(first);
-      expect(h.said.slice(2)).toEqual(['player.photo.gut', reaction]);
+      expect(h.said.slice(2)).toEqual(first === 'alert' ? [reaction] : ['player.photo.gut', reaction]);
       expect(h.beat()).toBe('t10');
     },
   );
@@ -428,7 +428,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     h.resumeSaved();
     expect(h.engine.s.latched).toEqual({});
     h.tick();
-    expect(h.said.slice(0, 2)).toEqual(['player.photo.gut', 'imhoff.t.reh.alert']);
+    expect(h.said.slice(0, 1)).toEqual(['imhoff.t.reh.alert']);
     expect(h.flags['tour.reh.done']).toBe(true);
     expect(h.beat()).toBe('t11');
   });
@@ -527,7 +527,8 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     ]);
     const h = harness(undefined, undefined, true);
     h.engine.goto('tour', 't10');
-    expect(h.objective()?.text).toContain('geduckt den Hang hinunter');
+    expect(h.objective()?.text).toBe('Ricke und Kitz am Hang fotografieren');
+    expect(h.sent.map(({ a }) => a)).toContainEqual(expect.objectContaining({ do: 'prompt', action: 'crouch', touch: 'Geduckt anpirschen' }));
     for (let i = 0; i < 50; i++) h.tick();
     const photoPrompt = expect.objectContaining({ do: 'prompt', action: 'photo', touch: 'Fotomodus öffnen' });
     expect(h.sent.map(({ a }) => a)).not.toContainEqual(photoPrompt);
@@ -583,7 +584,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.beat()).toBe('t10');
     expect(h.sent.map(({ a }) => a)).toMatchObject([
       { do: 'npc', op: 'gather', group: 'fuehrung' },
-      { do: 'prompt', action: 'crouch', touch: 'Langsam heranpirschen' },
+      { do: 'prompt', action: 'crouch', touch: 'Geduckt anpirschen' },
       { do: 'objective', id: 'tour.reh', x: 698, z: -773 },
     ]);
     expect(h.said).toEqual([]);

@@ -47,7 +47,7 @@ addStrings('de', {
   'story.caught.wakePoint': 'Du kommst am Reisepunkt {name} in der Gegenwart zu dir. Nichts ist verloren.',
   'story.caught.wakeAnchor': 'Du kommst in der Gegenwart dort zu dir, wo der Zeitsprung begann. Nichts ist verloren.',
   'story.caught.backQ': 'Hier ging es hinüber: Q – zurück in die Erinnerung',
-  'story.oil.half': 'Die Hälfte vom Öl ist fort. Behalten Sie das im Auge.',
+  'story.oil.half': 'Die Hälfte des Öls ist verbraucht. Behalten Sie das im Auge.',
   'story.oil.low': 'Das Öl wird knapp. Nur noch Sekunden, dann lässt uns die Erinnerung los. Lampenöl, falls Sie welches haben.',
   'story.meter.returnSub': 'Das Licht reicht nicht weiter.',
 
@@ -78,13 +78,16 @@ addStrings('de', {
   'story.tourMap.title': 'Die Route der Führung',
   'story.tourMap.stop.hof': 'Karlsberger Hof',
   'story.tourMap.stop.felsenpfad': 'Felsenpfad',
-  'story.tourMap.stop.weiher': 'Weiher',
+  'story.tourMap.stop.weiher': 'Karlsbergweiher',
   'story.tourMap.stop.quelle': 'Karlsbergquelle',
   'story.tourMap.start': 'Tour starten',
 
   // endings
   'story.end.title': 'Was das Feuer nicht fraß',
   'story.end.intro': 'Vor dir liegt die Chronik, jetzt vollständig: die Seiten aus allen Kapiteln, die Namen, die Beträge, mit Laubs Kurrent zwischen den Zeilen. Daneben das Horn und die Bussole.',
+  'story.end.sound.museum': '[Ein fallender Hornruf]',
+  'story.end.sound.burn': '[Ein Streichholz flammt auf]',
+  'story.end.sound.keep': '[Die Bussole klingt leise nach]',
   'story.end.museum': 'Ins Museum',
   'story.end.museum.obj': 'Die graue Archivschachtel, die Marlene mitgebracht hat',
   'story.end.museum.hint': 'Die Wahrheit, mit Quellen. Die Jagd wird abgeblasen.',

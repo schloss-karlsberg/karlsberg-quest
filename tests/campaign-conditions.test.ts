@@ -44,20 +44,21 @@ const hints = [
   ['t17', 'listen before touching the water', /Laub zuhören/],
   ['t18', 'hear the first arrival briefing', /Laub zuhören/],
   ['k1_0', 'hear the chapter start briefing', /Laub zuhören/],
-  ['k1_0b', 'stand outside Liese’s sight or ask', /geduckt oder außen herum/],
+  ['k1_0b', 'stand outside Liese’s sight or ask', /Weg von der Bleiche.*schleichen oder fragen/],
   ['k1_0c', 'stand still during inspection', /Laterne aus.*stillstehen/],
   ['k1_1', 'enter the gate and listen to the guard after inspection', /Hinter dem Gitter der Wache zuhören/],
-  ['k1_2', 'reach the Registratur through the Nordflügel', /Zur Registratur: durch die Durchfahrt im Nordflügel/],
+  ['k1_2', 'reach the Registratur through the Nordflügel', /Zur Registratur: Westtür in der Durchfahrt im Nordflügel/],
   ['k1_12', 'extinguish the lantern', /Laterne löschen/],
   ['k1_13', 'light the lantern', /Laterne anzünden/],
   ['k2_1', 'light the lantern at the Parkzaun', /Laterne anzünden/],
   ['k2_2', 'dark and crouched for the stealth approach', /Laterne aus.*Geduckt/],
-  ['k2_5', 'reach the Kabinett in February 1793', /Zurück in die Nacht.*Q/],
-  ['k2_5', 'reach the inner door and listen', /Tür des Kabinetts.*lauschen/],
+  ['k2_3', 'hear the memory that starts on arrival', /Mannlichs Fenster an der Orangerie lauschen$/],
+  ['k2_5', 'reach the Kabinett in February 1793', /Q drücken, um in die Nacht zurückzukehren/],
+  ['k2_5', 'reach the inner door and listen', /Tür zum Schreibkabinett.*lauschen/],
   ['k2_8', 'choose a lantern state on departure', /Laterne an oder aus/],
-  ['k2_10', 'return to the Ehrenhof for the escape route', /Zurück in die Nacht: zum Ehrenhof/],
+  ['k2_10', 'return to the Ehrenhof for the escape route', /Am Ehrenhof Q drücken/],
   ['k3_1', 'go to the Nordflügel and speak to Soll', /Registratur im Nordflügel/],
-  ['k3_3', 'reach the upstairs Festsaal and crouch in the smoke', /Prunktreppe zum Festsaal.*Geduckt/],
+  ['k3_3', 'reach the upstairs Festsaal and crouch in the smoke', /geduckt über die Prunktreppe zum Festsaal/],
   ['k3_4', 'enter the upper Festsaal in July 1793', /Prunktreppe zum Festsaal/],
   ['k4_8', 'return to 1796 to hear the well echo', /zurück nach 1796/],
 ] as const;
@@ -81,7 +82,7 @@ it('covers authored listening waits, phone-down lines and player-controlled gate
   }
 
   const finale = k4Quests.quests.find((quest) => quest.id === 'q.k4.stellen')!;
-  expect(finale.objectives.find((objective) => objective.id === 'hinlegen')?.text_de).toMatch(/Hinlegen \(\{prone\}\).*Laterne an \(\{lantern\}\).*Nicht weglaufen/);
+  expect(finale.objectives.find((objective) => objective.id === 'hinlegen')?.text_de).toMatch(/Hinlegen \(\{prone\}\).*Laterne anzünden \(\{lantern\}\).*liegen bleiben/);
 });
 
 const gatedClues = [...loadBundledContent().clues.values()].filter((clue) =>
@@ -118,9 +119,18 @@ it('uses the touch or rebound listen control in objectives from older saves', ()
 });
 
 it.each([
+  [false, /Laterne aus \(P\).*Geduckt \(K\) am Rand zur Hecke/],
+  [true, /Laterne aus \(Laterne\).*Geduckt \(Ducken\) am Rand zur Hecke/],
+] as const)('names the frost patrol controls and safe route for touch=%s', (touchMode, controls) => {
+  const objective = actions(beats.get('k2_2')!).find((action) => action.do === 'objective' && action.id === 'k2.leise');
+  const input = { touchMode, bindings: { ...DEFAULT_BINDINGS, lantern: ['KeyP'], crouch: ['KeyK'] } };
+  expect(objective?.do === 'objective' && objectiveInputText(objective.text!, 'Q', input)).toMatch(controls);
+});
+
+it.each([
   ['q.k1.karlslust', 'rondell', /Laterne löschen \(Laterne\).*Aktion gedrückt halten/, k1Quests],
   ['q.k1.karlslust', 'seite', /Laterne anzünden \(Laterne\).*untersuchen \(Aktion\)/, k1Quests],
-  ['q.k2.spur', 'fetzen', /Laterne anzünden \(Laterne\).*untersuchen \(Aktion\)/, k2Quests],
+  ['q.k2.spur', 'fetzen', /Laterne anzünden \(Laterne\).*Wollfetzen untersuchen \(Aktion\)/, k2Quests],
 ] as const)('%s/%s has a touch hint when progress stalls', (questId, objectiveId, hint, file) => {
   const objective = (file as QuestFile).quests.find((quest) => quest.id === questId)?.objectives.find((step) => step.id === objectiveId);
   expect(objectiveInputText(objective?.hint_de ?? '', 'Epoche', { touchMode: true })).toMatch(hint);

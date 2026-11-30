@@ -47,8 +47,18 @@ Use the current text from `content/story/00-tour.story.json` with the existing c
 
 | Beat | Line ID | Speaker | Text |
 | --- | --- | --- | --- |
-| `t13` | `marlene.t.messstab` | Marlene | Hier, nimm den Messstab ruhig mit. Beim Fest gibst du ihn mir zurück. |
-| `t18` | `laub.t.seite` | Laub | Und im Deckel der Bussole steckt ein Blatt. Unten steht meine Handschrift. Sie finden es später unter Ausrüstung. |
+| `t13` | `marlene.t.messstab` | Marlene | Hier, nimm den Messstab mit. Beim Fest gibst du ihn mir zurück. |
+| `t18` | `laub.t.seite` | Laub | Im Deckel der Bussole steckt ein Blatt. Unten steht meine Handschrift. Sie finden das Blatt in Ihrer Ausrüstung. |
+
+### Re-recording requested
+
+- `laub.k4.x.relief`: The current directions in `04-kapitel-4.story.json` lead northeast to the well.
+  The recording predates that route change and is already rejected by its subtitle hash. Use the live dialogue.
+- TASK-202 refreshed six subtitle hashes for typography and matched `laub.k4.x.brecher` to the
+  words in its shipped recording. Those seven clips can stay in use.
+- When Chapter 4 is re-recorded, replace the literal E instructions in `laub.k3.x.strohmann_2`
+  and `laub.k3.x.hanne_pforte` with control-neutral advice. The current prompts name the active
+  control on keyboard and touch.
 
 ### Proposed steps
 

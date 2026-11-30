@@ -245,7 +245,7 @@
           "do": "say",
           "id": "laub.k4.x.brecher",
           "speaker": "laub",
-          "text": "Hinter Ihnen. Der da ist aus der Hofmauer gemacht. Die Fugen, {Name}! Wo der Mörtel leuchtet.",
+          "text": "Hinter Ihnen. Der da ist aus der Hofmauer gemacht. Achten Sie auf die Fugen! Wo der Mörtel leuchtet.",
           "delay": 1.5
         }
       ]
@@ -518,7 +518,7 @@
         {
           "do": "objective",
           "id": "k4.graeben",
-          "text": "Durch die Bresche im Nordflügel zu den Gräben, bevor das Grau dich hat",
+          "text": "Durch die Bresche im Nordflügel zu den Gräben laufen",
           "x": 1240,
           "z": -1193,
           "delay": 3
@@ -533,11 +533,12 @@
         },
         {
           "id": "graben-hint",
-          "when": { "all": [{ "timer": 100 }, { "not": { "have": { "clue": "clue.k4.graben" } } }] },
+          "when": { "all": [{ "era": "1796" }, { "timer": 100 }, { "not": { "have": { "clue": "clue.k4.graben" } } }] },
           "do": [
             {
               "do": "say",
               "id": "laub.k4.x.graben",
+              "until": { "any": [{ "have": { "clue": "clue.k4.graben" } }, { "not": { "era": "1796" } }] },
               "speaker": "laub",
               "text": "Lange, gerade Gräben. Da, wo eben noch eine Mauer stand. Die Männer lassen nur Splitter zurück."
             }
@@ -590,6 +591,7 @@
             {
               "do": "say",
               "id": "laub.k4.x.letzte",
+              "until": { "any": [{ "have": { "clue": "clue.k4.laub_1840" } }, { "not": { "era": "1796" } }] },
               "speaker": "laub",
               "text": "Bevor wir am Brunnen lauschen: Danach ist dieses Jahr für uns vorbei. Was Sie den Pächtern oder im Graben noch schuldig sind, erledigen Sie jetzt. Später ist es zu spät."
             }

@@ -269,7 +269,7 @@
       "id": "echo.k4.rueckwaerts",
       "title_de": "Erinnerung: Rückwärts",
       "kind": "echo",
-      "text_de": "E halten. Die Karren auf der Straße rollen rückwärts, die Steine fahren bergauf, die Jahre laufen zurück bis etwa 1780. Ganz kurz der Karlsberg mit Gerüsten. Auf dem vordersten Karren ein Quader, dessen Zeichen immer blasser wird, bis es fehlt. Dann wieder vorwärts. Wandernde Steine 3/4.",
+      "text_de": "Die Karren auf der Straße rollen rückwärts, die Steine fahren bergauf, die Jahre laufen zurück bis etwa 1780. Ganz kurz der Karlsberg mit Gerüsten. Auf dem vordersten Karren ein Quader, dessen Zeichen immer blasser wird, bis es fehlt. Dann wieder vorwärts. Wandernde Steine 3/4.",
       "where": {
         "x": 200,
         "z": -905,
@@ -295,7 +295,7 @@
       "id": "clue.k4.baumagazin",
       "title_de": "Das Baumagazin",
       "kind": "dialogue",
-      "text_de": "Das einzige Gebäude, das ganz steht. Im Hof Steinhaufen, Holzstapel, eine Waage. (Heute Karlsberger Hof, privat: im Heute kein Trigger, nur der Blick von der Straße.)",
+      "text_de": "Im Hof stehen eine Waage und Holzstapel neben aufgehäuften Steinen. Heute heißt das Gebäude Karlsberger Hof. Es liegt auf Privatgrund und ist von der Straße aus zu sehen.",
       "where": {
         "x": 503,
         "z": -836,
@@ -497,7 +497,7 @@
       "id": "clue.k4.laub_1840",
       "title_de": "Erinnerung: Standpunkt siebzehn",
       "kind": "echo",
-      "text_de": "E halten. Nacht, Wald, Novemberregen. Ein Mann im Mantel, ein Theodolit auf dem Stativ, eine Laterne auf dem Brunnenrand. (Ganz erfunden.)",
+      "text_de": "Nacht, Wald, Novemberregen. Ein Mann im Mantel, ein Theodolit auf dem Stativ, eine Laterne auf dem Brunnenrand. (Ganz erfunden.)",
       "where": {
         "x": 1386,
         "z": -1477,
@@ -542,7 +542,7 @@
       "id": "clue.k4.jost",
       "title_de": "Der Pikeur",
       "kind": "dialogue",
-      "text_de": "Finale (nur nach der 2. Bestätigung). X (hinlegen) und L (Laterne an), in beliebiger Reihenfolge, kein Zeitdruck. Der Pikeur steigt ab und nimmt den Hut ab: Jost, alt. Bodendenkmal: keine Grab- oder Suchhandlung.",
+      "text_de": "Der Pikeur nimmt den Hut ab. Es ist Jost, alt geworden. Zu seinen Füßen kommt die Meute zur Ruhe.",
       "where": {
         "x": 1216,
         "z": -1571,
@@ -1162,7 +1162,7 @@
     {
       "id": "laub.k4.graben",
       "speaker": "laub",
-      "text_de": "Ein Ausbruchgraben. Wenn man eine Mauer bis auf den letzten Stein herausholt, bleibt ein Graben in ihrer Form. Die ‚Mauerzüge‘, die Sie im Scan sehen, sind keine Mauern. Es sind die Löcher, in denen Mauern waren. Ich habe hier die Seite gefunden. In so einem Loch.",
+      "text_de": "Ein Ausbruchgraben. Wenn man eine Mauer bis auf den letzten Stein herausholt, bleibt ein Graben in ihrer Form. Die „Mauerzüge“, die Sie im Scan sehen, sind keine Mauern. Es sind die Löcher, in denen Mauern waren. Ich habe hier die Seite gefunden. In so einem Loch.",
       "trigger": {
         "event": "clue:found",
         "id": "clue.k4.graben"

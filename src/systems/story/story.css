@@ -1398,6 +1398,11 @@ html[data-kq-reduced-motion] .kqs-curtain.kqs-down {
   25% { opacity: 1; }
   100% { opacity: 0; transform: translateX(-50%) scale(0.96); }
 }
+.kqs-stage-caption {
+  bottom: max(1vh, 4px);
+  color: #f2e5d1;
+  pointer-events: none;
+}
 .kqs-stage-skip {
   position: absolute;
   right: 24px;

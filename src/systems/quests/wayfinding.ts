@@ -230,7 +230,8 @@ export function whereText(t: WayPoint | null, player: { x: number; z: number }):
 /** The hint for a goal the story sets without a quest objective (its line names the keys). */
 export function storyHint(label: string, t: WayPoint | null, player: { x: number; z: number }): string {
   const where = whereText(t, player);
-  return where ? `${label}. Die Markierung zeigt hin: ${where}.` : `${label}.`;
+  const instruction = /[.!?…]$/.test(label) ? label : `${label}.`;
+  return where ? `${instruction} Die Markierung zeigt hin: ${where}.` : instruction;
 }
 
 /**

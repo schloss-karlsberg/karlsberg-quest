@@ -304,7 +304,7 @@
         {
           "id": "p5",
           "kind": "fact",
-          "text_de": "Auf der bayerischen Karte von {wann} heißt der Ort ‚Ruine Carlsberg‘.",
+          "text_de": "Auf der bayerischen Karte von {wann} heißt der Ort „Ruine Carlsberg“.",
           "blanks": [{ "id": "wann", "category": "time", "correct": "ct.n.jahr_1840", "also": ["ct.n.jahr_1836_41"] }],
           "factId": "ct.cx.33"
         },
@@ -338,7 +338,7 @@
   ],
   "hints": [
     { "id": "ct.hint.1", "caseId": "ct.case.vermessung", "level": 1, "afterSeconds": 240, "text_de": "Ein Geometer schaut zuerst, und erst dann liest er, was andere hingeschrieben haben. Gehen Sie zu den Stellen. Danach an die Pinnwand." },
-    { "id": "ct.hint.2", "caseId": "ct.case.vermessung", "level": 2, "afterSeconds": 480, "text_de": "Der Lageplan kennt die Namen, das Gelände kennt die Formen. Legen Sie beides übereinander. Die Taste M, falls Ihnen das Wort ‚Überlagerung‘ zu modern ist." },
-    { "id": "ct.hint.3", "caseId": "ct.case.vermessung", "entryId": "p4", "level": 3, "afterSeconds": 720, "text_de": "Die Grube mit dem Ringwall liegt dort, wo der Plan ‚Eiskeller‘ schreibt. Bomben fallen selten so ordentlich." }
+    { "id": "ct.hint.2", "caseId": "ct.case.vermessung", "level": 2, "afterSeconds": 480, "text_de": "Der Lageplan kennt die Namen, das Gelände kennt die Formen. Legen Sie beides übereinander. Die Taste M, falls Ihnen das Wort „Überlagerung“ zu modern ist." },
+    { "id": "ct.hint.3", "caseId": "ct.case.vermessung", "entryId": "p4", "level": 3, "afterSeconds": 720, "text_de": "Die Grube mit dem Ringwall liegt dort, wo der Plan „Eiskeller“ schreibt. Bomben fallen selten so ordentlich." }
   ]
 }

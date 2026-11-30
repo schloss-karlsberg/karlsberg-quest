@@ -15,7 +15,7 @@ export const legacyPrologueQuests: readonly QuestDefIn[] = [
     offer: [],
     objectives: [
       { id: 'stab', type: 'collect', text_de: 'Den Messstab nehmen: er lehnt am Wegrand (hingehen, E)' },
-      { id: 'nebel', type: 'kill', count: 3, text_de: 'Unten am Damm: drei Nebelinge vertreiben (Klick oder K)' },
+      { id: 'nebel', type: 'kill', count: 3, text_de: 'Unten am Damm: drei Nebellinge vertreiben (Klick oder K)' },
     ],
     history: [
       {
@@ -125,7 +125,7 @@ export const legacyPrologueQuests: readonly QuestDefIn[] = [
       { id: 'karte', type: 'examine', text_de: 'M: Laubs Karte von 1840 über den Ehrenhof legen' },
       { id: 'hohlweg', type: 'examine', text_de: 'Zum Hohlweg westlich des Schlosses: dort Taste 2 (Lokales Relief)' },
       { id: 'grube', type: 'examine', text_de: 'Zur runden Grube östlich des Schlosses: dort Taste 3 (VAT)' },
-      { id: 'nebel', type: 'kill', count: 4, text_de: 'Nebelinge aus der Grube zurückschlagen' },
+      { id: 'nebel', type: 'kill', count: 4, text_de: 'Nebellinge aus der Grube zurückschlagen' },
     ],
     history: [
       {
@@ -214,7 +214,7 @@ export const legacyPrologueQuests: readonly QuestDefIn[] = [
       },
       {
         speaker: 'laub',
-        text: 'Damit wir uns verstehen: Mich gibt es nicht, die Meute nicht und die Nebelinge auch nicht. Den Herzog, das Schloss und die Schulden gab es. Im Codex steht, was erfunden ist.',
+        text: 'Damit wir uns verstehen: Mich gibt es nicht, die Meute nicht und die Nebellinge auch nicht. Den Herzog, das Schloss und die Schulden gab es. Im Codex steht, was erfunden ist.',
         fact: 'cx.38',
       },
     ],

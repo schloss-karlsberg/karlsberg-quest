@@ -235,8 +235,8 @@
         { "do": "npc", "op": "gather", "group": "fuehrung", "face": { "x": 698, "z": -773 } },
         { "do": "sound", "sound": "deer-rustle", "x": 704, "z": -779, "caption": "[Leises Rascheln im Laub]" },
         { "do": "cinematic", "id": "tour.reh", "ref": "reh", "skippable": true },
-        { "do": "prompt", "action": "crouch", "text": "Schleichen: geduckt und langsam heran · hebt die Ricke den Kopf: geduckt stillhalten", "touch": "Langsam heranpirschen" },
-        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz fotografieren: geduckt den Hang hinunter, stillhalten, wenn die Ricke schaut", "animal": "ricke", "x": 698, "z": -773 }
+        { "do": "prompt", "action": "crouch", "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" },
+        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz am Hang fotografieren", "animal": "ricke", "x": 698, "z": -773 }
       ],
       "on": [
         {
@@ -251,14 +251,13 @@
         {
           "id": "handy",
           "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },
-          "do": [{ "do": "prompt", "action": "photo", "text": "Geduckt bleiben · freie Sicht auf beide Tiere suchen · Klick: Foto", "touch": "Fotomodus öffnen" }]
+          "do": [{ "do": "prompt", "action": "photo", "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
         },
         {
           "id": "foto-alert",
           "when": { "all": [{ "flag": "tour.reh.photo", "eq": "alert" }, { "not": { "flag": "tour.reh.done" } }] },
           "do": [
             { "do": "prompt", "key": null, "text": null },
-            { "do": "say", "id": "player.photo.gut", "speaker": "player", "text": "Das ist es.", "phoneDown": true, "wait": true, "repeat": true },
             { "do": "say", "id": "imhoff.t.reh.alert", "speaker": "imhoff", "text": "Sie hat dich angesehen. Gutes Bild.", "phoneDown": true, "wait": true, "repeat": true },
             { "do": "flag", "set": { "tour.reh.done": true } }
           ]
@@ -288,7 +287,7 @@
           "when": { "event": "animal:fled", "match": { "id": "ricke", "by": "hit" } },
           "do": [
             { "do": "flag", "set": { "tour.reh.weg": true } },
-            { "do": "say", "id": "player.photo.weg", "speaker": "player", "text": "Und weg.", "repeat": true },
+            { "do": "say", "id": "player.photo.weg", "speaker": "player", "text": "Und weg." },
             { "do": "flag", "set": { "tour.reh.aus": true }, "delay": 60 }
           ]
         }
@@ -344,7 +343,7 @@
         { "do": "npc", "op": "gather", "group": "fuehrung", "around": "imhoff" },
         { "do": "npc", "op": "spawn", "npc": "marlene", "x": 895.5, "z": -843.5, "era": "today" },
         { "do": "item", "item": "item.stab.esche" },
-        { "do": "say", "id": "marlene.t.messstab", "speaker": "marlene", "text": "Hier, nimm den Messstab ruhig mit. Beim Fest gibst du ihn mir zurück." },
+        { "do": "say", "id": "marlene.t.messstab", "speaker": "marlene", "text": "Hier, nimm den Messstab mit. Beim Fest gibst du ihn mir zurück." },
         { "do": "say", "id": "imhoff.t.station3", "speaker": "imhoff", "text": "So. Der Karlsbergweiher hier ist von der Schlossanlage geblieben.", "wait": true, "onResume": true },
         { "do": "say", "id": "imhoff.t.station3a", "speaker": "imhoff", "text": "Seht ihr die kleine Insel? Der Damm liegt am Westende.", "wait": true, "onResume": true },
         { "do": "say", "id": "imhoff.t.station3b", "speaker": "imhoff", "text": "Wann genau man den Weiher angelegt hat? Das ist offen.", "wait": true, "onResume": true },
@@ -397,7 +396,7 @@
         {
           "id": "glanz",
           "when": { "timer": 9 },
-          "do": [{ "do": "flag", "set": { "quelle.find": true } }, { "do": "objective", "id": "tour", "text": "Vorn an den Trog treten: Was glänzt im Wasser?", "x": 1059.6, "z": -833.8 }]
+          "do": [{ "do": "flag", "set": { "quelle.find": true } }, { "do": "objective", "id": "tour", "text": "Vorn an den Trog treten und ins Wasser schauen", "x": 1059.6, "z": -833.8 }]
         }
       ],
       "complete": { "event": "quelle:find" },
@@ -418,7 +417,7 @@
           "when": { "not": { "flag": "quelle.call" } },
           "do": [
             { "do": "say", "id": "laub.t.intro", "speaker": "laub", "text": "Nicht fallen lassen. Ich bin schon einmal gefallen, das genügt.", "delay": 1.5, "wait": true },
-            { "do": "say", "id": "player.q.laub", "speaker": "player", "text": "…Hat der Kompass gerade geredet?", "wait": true },
+            { "do": "say", "id": "player.q.laub", "speaker": "player", "text": "… Hat der Kompass gerade geredet?", "wait": true },
             { "do": "say", "id": "laub.t.intro.b", "speaker": "laub", "text": "Laub, Quirin, königlich bayerischer Geometer, abgeordnet zur Landesaufnahme im Rheinkreis. Seit November 1840 verwaltungstechnisch verschollen. Sie haben mich aus dem Wasser gezogen. Danke. Es war kalt, und es war lang.", "wait": true },
             { "do": "say", "id": "laub.t.quelle", "speaker": "laub", "text": "Hören Sie das? Nein, natürlich nicht. Das Wasser. Es erinnert sich an etwas.", "wait": true },
             { "do": "say", "id": "laub.t.trog", "until": {"not": {"era": "today"}}, "speaker": "laub", "text": "Halten Sie die Hand hinein. Nein, das ist nicht hygienisch. Tun Sie es trotzdem.", "wait": true },
@@ -443,7 +442,7 @@
         { "do": "shift", "to": "1789", "reason": "quelle", "onResume": true },
         { "do": "say", "id": "player.q.wo", "speaker": "player", "text": "Wo sind die alle hin?", "delay": 0.3, "wait": true, "phoneDown": true, "onResume": true },
         { "do": "say", "id": "laub.t.1789", "speaker": "laub", "text": "Nicht fort. Nur zweihundert Jahre weiter, je nachdem, wie man rechnet. Sommer 1789. Atmen Sie.", "ms": 2200, "wait": true, "phoneDown": true, "onResume": true },
-        { "do": "say", "id": "laub.t.seite", "speaker": "laub", "text": "Und im Deckel der Bussole steckt ein Blatt. Unten steht meine Handschrift. Sie finden es später unter Ausrüstung.", "ms": 4300, "wait": true, "phoneDown": true, "onResume": true },
+        { "do": "say", "id": "laub.t.seite", "speaker": "laub", "text": "Im Deckel der Bussole steckt ein Blatt. Unten steht meine Handschrift. Sie finden das Blatt in Ihrer Ausrüstung.", "ms": 4300, "wait": true, "phoneDown": true, "onResume": true },
         { "do": "flag", "set": { "tour.ende": true }, "delay": 0.75, "onResume": true }
       ],
       "complete": { "all": [{ "flag": "tour.ende" }, { "era": "1789" }] },

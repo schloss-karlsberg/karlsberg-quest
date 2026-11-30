@@ -3,7 +3,7 @@
  * their folder via `addStrings('de', {...})` (see src/i18n/index.ts) to avoid merge conflicts here.
  */
 export const de: Record<string, string> = {
-  'game.title': 'Schloss Karlsberg Tour',
+  'game.title': 'Karlsberg Quest',
   'title.continue': 'Weiter',
   'title.newGame': 'Neues Spiel',
   'save.unavailable': 'Der Spielstand ist nicht verfügbar. Der Browserspeicher ist voll oder gesperrt.',
@@ -17,7 +17,7 @@ export const de: Record<string, string> = {
   'loader.area': 'Umgebung wird geladen …',
   'loader.era': 'Epoche wird geladen …',
   'title.licences': 'Lizenzen & Quellen',
-  'title.hint': 'WASD: gehen · Maus: umsehen · E: sprechen und interagieren · C: schleichen · N: Handy · M: Karte · Esc: Pause. Später: 1: Geisterblick · 2: Relief · 3: Messen · 4: Röntgenblick · 5: Planblatt.',
+  'title.hint': 'WASD: gehen · Maus: umsehen · E: sprechen und interagieren · C: schleichen · N: Fotomodus · M: Karte · Esc: Pause. Später: 1: Geisterblick · 2: Relief · 3: Messen · 4: Röntgenblick · 5: Planblatt.',
   'title.headphones': 'Mit Kopfhörern spielen.',
   'title.news': 'Neuigkeiten',
   'title.version': 'Version {version} · Stand {build}',
@@ -62,7 +62,7 @@ export const de: Record<string, string> = {
   'settings.gentle.help':
     'Für alle, die die Geschichte ohne Hetze erleben wollen: Gegner halten weniger aus und treffen schwächer, ihre Angriffe kündigen sich länger an, und nur einer greift zugleich an. Die Meute ist langsamer und gibt schneller auf, der Jaguar stößt dich nie um, der Rauch im Brand ist dünner. Im Finale reicht eine Taste. Die Geschichte und alle Enden bleiben dieselben.',
   'settings.reducedMotion': 'Weniger Bewegung (kein Kopfwippen, sanfte Übergänge)',
-  'settings.reducedFlash': 'Keine Lichtblitze',
+  'settings.reducedFlash': 'Weniger Lichtblitze',
   'settings.reducedFlash.help': 'Dämpft den Messingblitz beim Zeitsprung, die Blitze einstürzender Dächer im Brand und das Flackern von Feuer und Kerzen.',
   'settings.highContrast': 'Kontrastreiche Anzeige',
   'settings.highContrast.help': 'Kompass, Hinweise und Untertitel auf dunklem Grund, größeres Fadenkreuz, kräftigere Ränder.',

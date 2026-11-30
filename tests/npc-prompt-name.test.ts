@@ -47,11 +47,12 @@ describe('dative forms in the content (TASK-078)', () => {
     expect(speakerDative('hofgaertner', content)).toBe('dem Hofgärtner');
     expect(speakerDative('gardist', content)).toBe('einem Gardisten');
     expect(speakerDative('lakai', content)).toBe('einem Lakaien');
-    expect(speakerDative('gaertner', content)).toBe('dem zweiten Gärtner');
+    expect(speakerDative('gaertner', content)).toBe('dem Gärtner');
+    expect(speakerDative('gaertner2', content)).toBe('dem zweiten Gärtner');
     expect(speakerDative('diener', content)).toBe('dem Diener');
     expect(speakerDative('solld', content)).toBe('Herrn Soll');
     expect(speakerDative('hanne', content)).toBe('Hanne');
-    expect(speakerDative('imhoff', content)).toBe('Gerold Imhoff · Führung');
+    expect(speakerDative('imhoff', content)).toBe('Gerold Imhoff');
     // every placed person (story npc spawn), built-in names included
     const placed = new Set<string>();
     const walk = (v: unknown): void => {

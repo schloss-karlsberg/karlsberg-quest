@@ -24,9 +24,11 @@ export function actionLabel(input: ActionLabelInput, action: Action, slot = 0, f
 
 /** Resolve controls in authored objective text using the active input mode. */
 export function objectiveInputText(text: string, shiftLabel: string, input: ActionLabelInput = { touchMode: false }): string {
-  return text.replace(/\bQ\b(?: \/ „Epoche“)?/g, () => shiftLabel)
+  return text.replace(/\bQ drücken\b/g, () => input.touchMode ? `„${shiftLabel}“ antippen` : `${shiftLabel} drücken`)
+    .replace(/\bQ\b(?: \/ „Epoche“)?/g, () => shiftLabel)
     .replace(/\{lantern\}/g, () => actionLabel(input, 'lantern', 0, 'KeyL'))
     .replace(/\{listen\}|\bE(?= halten\b)/g, () => actionLabel(input, 'listen', 0, 'KeyE'))
     .replace(/\{prone\}/g, () => actionLabel(input, 'prone', 0, 'KeyX'))
-    .replace(/\{crouch\}/g, () => actionLabel(input, 'crouch', 0, 'KeyC'));
+    .replace(/\{crouch\}/g, () => actionLabel(input, 'crouch', 0, 'KeyC'))
+    .replace(/\{dodge\}/g, () => actionLabel(input, 'dodge', 0, 'Space'));
 }

@@ -47,8 +47,19 @@ export function t(key: string, params?: Record<string, string | number>): string
     }
     s = de['common.missingText']!;
   }
-  if (params) s = s.replace(/\{(\w+)\}/g, (m, k: string) => (Object.hasOwn(params, k) ? String(params[k]) : m));
-  return s;
+  if (!s.includes('{')) return s;
+  const values = params ?? {};
+  for (const [, name] of s.matchAll(/\{(\w+)\}/g)) {
+    if (!Object.hasOwn(values, name!)) {
+      const warning = `[i18n] missing parameter '${name}' for '${key}'`;
+      if (!warned.has(warning)) {
+        warned.add(warning);
+        console.warn(warning);
+      }
+      return de['common.missingText']!;
+    }
+  }
+  return s.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));
 }
 
 // UI texts from the content bible (09-ui-texte.md); 'ui.*' keys, registered like any feature's strings.

@@ -1,8 +1,11 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
 import { SAVE_KEY } from '../src/core/save';
+import { DEFAULT_BINDINGS } from '../src/player/input';
 import { HOME } from '../src/systems/story/hub/home';
+import type { StoryFile } from '../src/systems/story/types';
+import { actionLabel, objectiveInputText } from '../src/ui/actionLabel';
 import { throughTour } from './helpers/tour';
 import { story } from './helpers/prolog';
 import { openPause, waitForHooks } from './helpers/pause';
@@ -51,6 +54,61 @@ async function typed(page: Page): Promise<void> {
   await expect(page.getByTestId('dialogue')).toHaveClass(/kqs-show/);
 }
 
+test('story: campaign HUD copy fits its rendered boxes at 640×360', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const winter = JSON.parse(readFileSync(new URL('../content/story/02-kapitel-2.story.json', import.meta.url), 'utf8')) as StoryFile;
+  const tour = JSON.parse(readFileSync(new URL('../content/story/00-tour.story.json', import.meta.url), 'utf8')) as StoryFile;
+  const patrol = winter.beats.find((beat) => beat.id === 'k2_2')!;
+  const objective = patrol.on!.find((rule) => rule.id === 'k2_2-leise')!.do[0]!;
+  const deer = tour.beats.find((beat) => beat.id === 't10')!.enter!.find((action) => action.do === 'prompt')!;
+  if (objective.do !== 'objective' || deer.do !== 'prompt') throw new Error('Missing campaign HUD copy');
+  const styles = readFileSync('dist/index.html', 'utf8').match(/<link\b[^>]*\brel="stylesheet"[^>]*>/g);
+  expect(styles?.length).toBeGreaterThan(0);
+  const featureStyles = readdirSync('dist/app').filter((file) => /^(quests|story)-.+\.css$/.test(file));
+  expect(featureStyles).toHaveLength(2);
+  // Load the production stylesheet and fonts without booting WebGL.
+  await page.route('**/campaign-text-layout.html', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html>
+    <html lang="de" data-kq-reduced-motion><head>${styles!.join('')}
+    ${featureStyles.map((file) => `<link rel="stylesheet" href="./app/${file}">`).join('')}</head><body><div class="kq-root">
+    <div class="kq-hud"><div class="kq-tl"><div class="kqq-tracker"><div class="kqq-tq kqq-main">
+      <div class="kqq-to"><span class="kqq-box"></span><span class="kqq-tt"></span><span class="kqq-dist">120 m</span></div>
+    </div></div></div><div class="kq-toasts"><div class="kq-toast kq-notice" role="status">Die Rehe springen ab.</div></div>
+    <div class="kq-prompt show"><kbd></kbd><span></span></div>
+    <div class="kq-subtitles"><div><span class="line">[Ein Streichholz flammt auf]</span></div></div></div>
+    <div class="kqs-card"><div class="kqs-card-sub">Kapitel 3 · Februar 1793</div>
+      <div class="kqs-card-title">${winter.title_de}</div></div></div></body></html>` }));
+  await page.goto('./campaign-text-layout.html');
+  const card = page.locator('.kqs-card');
+  for (const touchMode of [false, true]) {
+    await card.evaluate((el) => el.classList.remove('kqs-show'));
+    const input = { touchMode, bindings: DEFAULT_BINDINGS };
+    await page.evaluate(async ({ touchMode, goal, key, prompt }) => {
+      document.documentElement.toggleAttribute('data-kq-touch', touchMode);
+      document.querySelector('.kqq-tt')!.textContent = goal;
+      document.querySelector('.kq-prompt kbd')!.textContent = key;
+      document.querySelector('.kq-prompt span')!.textContent = prompt;
+      await document.fonts.ready;
+    }, { touchMode, goal: objectiveInputText(objective.text!, actionLabel(input, 'shift'), input),
+      key: actionLabel(input, 'crouch'), prompt: touchMode ? deer.touch! : deer.text! });
+    for (const [copy, box] of [
+      ['.kqq-tt', '.kqq-to'], ['.kq-notice', '.kq-notice'], ['.kq-prompt span', '.kq-prompt'],
+      ['.kq-subtitles .line', '.kq-subtitles'], ['.kqs-card-title', '.kqs-card'],
+    ] as const) {
+      // The game hides notices while a chapter card is shown. Measure the HUD first.
+      if (box === '.kqs-card') await card.evaluate((el) => el.classList.add('kqs-show'));
+      await expect(page.locator(box)).toBeInViewport({ ratio: 0.99 });
+      expect(await page.locator(copy).evaluate((element, selector) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const text = range.getBoundingClientRect();
+        const area = element.closest(selector!)!.getBoundingClientRect();
+        return text.left >= area.left - 1 && text.right <= area.right + 1 &&
+          text.top >= 0 && text.bottom <= innerHeight;
+      }, box), `${copy}, touch=${touchMode}`).toBe(true);
+    }
+  }
+});
+
 test('story: new game flow (warning → name → tour map) starts the tour', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('./?nosave&fresh');
@@ -72,7 +130,7 @@ test('story: new game flow (warning → name → tour map) starts the tour', asy
   await page.screenshot({ path: `${SCREENS}/story-name.png` });
   await page.getByTestId('name-confirm').click();
   const map = page.getByTestId('tour-map');
-  const stops = ['Karlsberger Hof', 'Felsenpfad', 'Weiher', 'Karlsbergquelle'];
+  const stops = ['Karlsberger Hof', 'Felsenpfad', 'Karlsbergweiher', 'Karlsbergquelle'];
   await expect(map.getByRole('img', { name: stops.join(' → ') })).toBeVisible();
   await expect(map.locator('[data-stop]')).toHaveText(stops);
   const tourStart = map.getByTestId('start-tour');

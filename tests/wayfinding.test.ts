@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { QuestObjective } from '../src/rpg/types';
-import { StallWatch, bearingTo, directionWord, distanceText, hintFor, objectiveTarget, targetVisible, type WayDeps } from '../src/systems/quests/wayfinding';
+import { StallWatch, bearingTo, directionWord, distanceText, hintFor, objectiveTarget, storyHint, targetVisible, type WayDeps } from '../src/systems/quests/wayfinding';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -163,4 +163,10 @@ describe('chapter 1 content', () => {
       }
     }
   });
+});
+
+it('keeps existing punctuation in a fallback objective hint', () => {
+  const player = { x: 0, z: 0 };
+  expect(storyHint('Zur Quelle.', null, player)).toBe('Zur Quelle.');
+  expect(storyHint('Folge der Gruppe', null, player)).toBe('Folge der Gruppe.');
 });

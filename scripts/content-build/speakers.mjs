@@ -27,8 +27,9 @@ write('speakers', {
     // nameless extras in echoes (fiction)
     sp('diener', 'Diener', false, 'dem Diener'),
     sp('diener2', 'Zweiter Diener', false, 'dem zweiten Diener'),
-    sp('gaertner', 'Zweiter Gärtner', false, 'dem zweiten Gärtner'),
-    sp('wache', 'Wache', false),
+    sp('gaertner', 'Der Gärtner', false, 'dem Gärtner'),
+    sp('gaertner2', 'Zweiter Gärtner', false, 'dem zweiten Gärtner'),
+    sp('wache', 'Die Wache', false, 'der Wache'),
     sp('wache2', 'Zweite Wache', false, 'der zweiten Wache'),
     sp('soldat', 'Soldat', false),
     sp('soldat2', 'Zweiter Soldat', false, 'dem zweiten Soldaten'),

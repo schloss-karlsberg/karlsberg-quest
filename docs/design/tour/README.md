@@ -247,3 +247,7 @@ Continue uses the preceding checkpoint until the destination has been saved. An 
 cinematic completes as skipped on Continue. The wind stop keeps the dogs’ saved movement.
 The tour photo’s album entry and completed memories
 are checkpointed when earned.
+
+## German copy
+
+The deer objective names the two animals and where to photograph them. The crouch cue and Gerold’s briefing teach the approach. After an alert photo, Gerold acknowledges the shot alone. The alternate shot keeps the player’s reaction and Gerold’s aside. See the [German glossary](../glossary.md).
