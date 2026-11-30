@@ -494,7 +494,12 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect((await flags(page))['combat.disabled']).toBe(true);
   await untilQuest(page, 'q.k4.stellen', 'active');
   await page.evaluate(() => window.kq!.teleport(1214, -1569, 30));
-  await run(page, 16);
+  // A delayed field-book page can surface when the preceding lines release their hold. Read it
+  // as it opens so neither the pack's simulation nor the stance input stays behind a modal.
+  for (let seconds = 0; seconds < 28 && !(await events(page, 'hunt:finale')).length; seconds += 2) {
+    await putAwayPages(page);
+    await run(page, 2);
+  }
   expect(await events(page, 'hunt:finale')).toEqual([{ outcome: 'gathered' }]);
   await drainLines(page, 20);
   // the staff stays down here: no combat state, no hits
@@ -505,7 +510,11 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
     return { inCombat: k.combat.state().inCombat, hits: k.combat.events().slice(n0).filter((e: Any) => e.name === 'combat:hit' || e.name === 'combat:bann').length };
   });
   expect(safe).toEqual({ inCombat: false, hits: 0 });
-  await expect(page.locator('.kq-prompt.show')).toContainText('Hinlegen');
+  for (let seconds = 0; seconds < 12 && !(await prompt.allTextContents()).some((text) => text.includes('Hinlegen')); seconds++) {
+    await putAwayPages(page);
+    await run(page, 1);
+  }
+  await expect(prompt).toContainText('Hinlegen');
   await page.keyboard.press('x');
   await run(page, 0.1);
   expect(await page.evaluate(() => window.kq!.ctx.player.stance)).toBe('prone');
