@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
@@ -30,7 +31,7 @@ const FIELD = { x: 1452, z: -640, yaw: 330 };
 async function shot(page: Page, name: string): Promise<void> {
   if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.screenshot({ path: `${SCREENS}/fun-combat-${name}.png`, timeout: ciScale(150_000) });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/fun-combat-${name}.png`, timeout: ciScale(150_000) });
 }
 
 async function arrive(page: Page, era: string, pitch = -4): Promise<void> {
