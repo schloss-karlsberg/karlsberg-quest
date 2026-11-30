@@ -159,7 +159,7 @@ export class ConversationView {
     if (speaker) this.setSpeaker(speaker);
     const body = h('div.kqn-talk', { 'data-testid': 'npc-talk' }, [
       h('div.kqn-head', [this.portrait, h('div.kqn-names', [this.who, this.tag])]),
-      h('div.kqn-text', { 'aria-live': 'polite' }, [this.typed, this.rest]),
+      h('div.kqn-text.kqn-hidden', { 'aria-live': 'polite' }, [this.typed, this.rest]),
       this.src,
       this.note,
       this.hint,
@@ -276,6 +276,7 @@ export class ConversationView {
     this.src.textContent = line.source ? `${t('npc.source')}: ${line.source}` : '';
     this.note.textContent = line.note ?? '';
     this.note.classList.toggle('kqn-hidden', !line.note);
+    this.typed.parentElement?.classList.remove('kqn-hidden');
     this.typed.parentElement?.classList.toggle('kqn-history', !!line.history);
     this.hint.classList.remove('kqn-hidden');
     this.renderHint();
@@ -311,6 +312,12 @@ export class ConversationView {
     if (!this.open) return;
     const tg = e.target as HTMLElement | null;
     if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
+    // A held key can deliver OS repeats after a page opened or after its dismissal.
+    if (e.repeat) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     const d = /^(Digit|Numpad)(\d)$/.exec(e.code);
     if (d && !this.busy) {
       if (this.choose(Number(d[2]) - 1)) {

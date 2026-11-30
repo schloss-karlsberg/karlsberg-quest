@@ -134,7 +134,7 @@ describe('court runtime', () => {
     drawn = true;
     s.step();
     expect(s.hooks.watchers()).toEqual([expect.objectContaining({ npc: INSPECTOR, x: GATE.x - 10, z: GATE.z })]);
-    expect(s.hud.prompt).toHaveBeenLastCalledWith('E', expect.stringContaining('Brief vorzeigen'), 'court');
+    expect(s.hud.prompt).toHaveBeenLastCalledWith('E', expect.stringContaining('Brief vorzeigen'), 'court', { objective: true });
 
     s.state.mutable.flags['disguise.letter'] = true;
     expect(s.hooks.inspect()).toBe('ring');
@@ -245,7 +245,7 @@ describe('court runtime', () => {
     s.keys.delete('listen');
     s.step();
     expect(s.hooks.state()).toMatchObject({ hold: 0, inspector: INSPECTOR });
-    expect(s.hud.prompt).toHaveBeenLastCalledWith('E', expect.any(String), 'court');
+    expect(s.hud.prompt).toHaveBeenLastCalledWith('E', expect.any(String), 'court', { objective: true });
     s.keys.add('listen');
     s.step(0.5);
     expect(s.hooks.state().hold).toBeCloseTo(0.5);

@@ -189,6 +189,17 @@ describe('combat balance per content encounter', () => {
 });
 
 describe('required campaign fights with main-quest gear and unspent talents', () => {
+  it('leaves a survival margin through all Strohmann phases at level 8 with the Silberstab', () => {
+    const boss = contentEncounters().find(({ id }) => id === 'q.k3.strohmann.strohmann')!;
+    const results = Array.from({ length: 24 }, (_, index) =>
+      humanFight({ level: 8, weapon: 'item.stab.silber' }, boss.enc, index + 1, { profile: { balsam: 4 } }),
+    );
+    const wins = results.filter((r) => r.won);
+    expect(wins.length).toBeGreaterThanOrEqual(22);
+    expect(wins.filter((r) => r.hp >= r.max / 4 || r.balsamUsed <= 3).length).toBeGreaterThanOrEqual(20);
+    expect(wins.some((r) => r.bounced > 0 && r.learnt !== null)).toBe(true);
+  });
+
   // Lower bounds from the tour and preceding mandatory payouts and kills. Each level is specified
   // before the encounter's XP, without side quests, bonuses, drops or Codex XP.
   const encounters = new Map(contentEncounters().map((encounter) => [encounter.id, encounter]));

@@ -180,7 +180,12 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       },
       cards: { soft: noop, hold: noop, modal: noop, claim: () => !campaign, release: noop },
     },
-    input: { releaseLock: noop, wasCancelled: () => false, bindings: { crouch: ['KeyC'] }, wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' ? shiftHeld : key === 'listen' && listenHeld },
+    input: {
+      releaseLock: noop, wasCancelled: () => false, bindings: { crouch: ['KeyC'] },
+      consumePress: () => { const edge = interactPressed; interactPressed = false; return edge; },
+      wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed,
+      isDown: (key: string) => key === 'shift' ? shiftHeld : key === 'listen' && listenHeld,
+    },
     settings: { state: { reducedMotion } },
     loop: { manual: true, time: 0 },
     pause: { paused: false, reasons: pauseReasons },
@@ -244,7 +249,7 @@ it.each([false, true])('shows and clears the Ehrenhof return prompt at the actua
 
   player.teleport(anchor.x, anchor.z);
   story.frame(0.1);
-  expect(prompt).toHaveBeenLastCalledWith(touch ? 'Epoche' : 'Q', 'Zurück in die Vergangenheit', 'shift-anchor');
+  expect(prompt).toHaveBeenLastCalledWith(touch ? 'Epoche' : 'Q', 'Zurück in die Vergangenheit', 'shift-anchor', { objective: true });
   pressShift();
   tick();
   expect(ctx.era.current).toBe('1793-07');

@@ -586,13 +586,12 @@ class Hunt {
 
   private updateLanternInput(): void {
     const ctx = this.ctx;
-    const L = this.slice().lantern;
     if (this.lanternUnavailable()) {
       this.setLit(false, false);
       return;
     }
     if (ctx.input.wasPressed('lantern') && this.caughtT < 0) {
-      const lit = this.setLit(!L.lit, true);
+      const lit = this.setLit(!this.slice().lantern.lit, true);
       ctx.ui.toast(ctx.t(lit ? 'lantern.on' : 'lantern.off'), 1400);
     }
   }
@@ -606,7 +605,7 @@ class Hunt {
         ctx.ui.hud.staged || ctx.cinematic?.cameraOwner || ctx.player.frozen) return;
     const burnTime = Math.max(0, dt - this.bossOpeningLeft);
     this.bossOpeningLeft = Math.max(0, this.bossOpeningLeft - dt);
-    if (burnTime === 0) return;
+    if (burnTime === 0 || ctx.combatBossActive?.()) return;
     // The clock burns at half speed under a roof.
     const p = ctx.player.position;
     const indoors = ctx.world.ceilingAt?.(p.x, p.z, p.y) != null;
@@ -1009,7 +1008,8 @@ class Hunt {
   private setGatePrompt(on: boolean): void {
     if (on === this.gatePrompt) return;
     this.gatePrompt = on;
-    this.ctx.ui.hud.prompt(on ? 'E' : null, on ? this.ctx.t('hunt.kennel.prompt') : undefined, 'hunt-gate');
+    if (on) this.ctx.ui.hud.prompt('E', this.ctx.t('hunt.kennel.prompt'), 'hunt-gate', { objective: true });
+    else this.ctx.ui.hud.prompt(null, undefined, 'hunt-gate');
     const flags = this.ctx.state.mutable.flags;
     if (on) flags['e.owner'] = 'hunt-gate';
     else if (flags['e.owner'] === 'hunt-gate') delete flags['e.owner'];
@@ -1022,7 +1022,7 @@ class Hunt {
     const want = c instanceof KennelMode && c.phase === 'pen' && !!f &&
       this.ctx.ui.modals.count === 0 && kennelPromptAt(f, this.ctx.player.position);
     this.setGatePrompt(want);
-    if (want && this.ctx.input.wasPressed('listen')) this.releaseKennel('player');
+    if (want && this.ctx.input.consumePress('listen')) this.releaseKennel('player');
   }
 
   /** Finale prompt, bringing the player back into the circle, the end of a par force hunt. */
@@ -1834,6 +1834,7 @@ let hunt: Hunt | null = null;
 
 export default defineSystem({
   id: 'hunt',
+  after: ['npc'], // The oil step must see a conversation opened in this same tick.
   init(ctx) {
     hunt = new Hunt(ctx);
   },

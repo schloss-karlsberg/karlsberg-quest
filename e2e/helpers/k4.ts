@@ -153,13 +153,14 @@ export async function walk(page: Page, x: number, z: number, hop = 6): Promise<v
 export async function examineHere(page: Page, clue: string, x: number, z: number): Promise<void> {
   await page.evaluate(({ x, z }) => window.kq!.teleport(x, z), { x, z });
   await frames(page);
+  await putAwayPages(page);
   const near = await page.evaluate(() => {
     const k = window.kq!;
+    k.step(1); // The preceding clue card can have cleared Chronik's target while it was open.
     const p = k.ctx.player.position;
-    return { t: k.chronik!.target(), x: p.x, z: p.z, at: k.ctx.content.cluesAt(p.x, p.z, k.ctx.era.current).map((c) => c.id) };
+    return { t: k.chronik!.target(), x: p.x, z: p.z, modals: k.ctx.ui.modals.count, at: k.ctx.content.cluesAt(p.x, p.z, k.ctx.era.current).map((c) => c.id) };
   });
-  expect(near.t, JSON.stringify(near)).toBe(clue);
-  await putAwayPages(page);
+  expect(near, JSON.stringify(near)).toMatchObject({ t: clue, modals: 0 });
   await page.evaluate(() => window.kq!.press('KeyE', 2));
   await run(page, 0.3);
   const after = await page.evaluate((c) => {
@@ -513,7 +514,16 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   await drainLines(page, 30);
   await page.evaluate(() => window.kq!.teleport(1217.5, -1568, 35));
   await run(page, 1);
-  expect(await page.evaluate(() => window.kq!.npc!.state().near)).toBe('pikeur');
+  const near = await page.evaluate(() => {
+    const k = window.kq!;
+    const rider = k.npc!.list().find((n) => n.npc === 'pikeur');
+    if (!rider) return null;
+    const p = k.ctx.player.position;
+    k.ctx.player.yaw = Math.atan2(p.x - rider.x, p.z - rider.z);
+    k.step(1);
+    return k.npc!.state().near;
+  });
+  expect(near).toBe('pikeur');
   await page.evaluate(() => {
     const k = window.kq!;
     k.npc!.talk('pikeur');

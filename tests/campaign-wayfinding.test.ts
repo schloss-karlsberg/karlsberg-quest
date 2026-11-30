@@ -196,7 +196,9 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   let beforeKind = '';
   let lead = questNavigation(route, w, p, goal, 'test', 0, undefined, avoid);
   // Refresh at the HUD's 10 Hz and move on the real player's 60 Hz physics tick.
+  let ticks = 0;
   for (let i = 0; i < 40000 && !close(); i++) {
+    ticks++;
     if (i % 6 === 0) {
       lead = questNavigation(route, w, p, goal, 'test', i / 60, undefined, avoid);
       const building = w.interiorContext.state.state.flags['interior.building'];
@@ -240,7 +242,7 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   }
   const end = { x: p.x, z: p.z, y: p.y };
   const trace = JSON.stringify({ from, goal, end, y: p.y, leads: leads.slice(-10), legs: legs.slice(-10), room: w.spaceAt?.(p.x, p.z, p.y), loop, reversals, kindReversals, longestNear });
-  return { reached: close(), buildings, legs, entranceLegs, end, y: p.y, trace, kindReversals, valid: !loop && longestNear <= 5 && reversals <= 2 && kindReversals <= 5 };
+  return { reached: close(), seconds: ticks / 60, buildings, legs, entranceLegs, end, y: p.y, trace, kindReversals, valid: !loop && longestNear <= 5 && reversals <= 2 && kindReversals <= 5 };
 }
 
 function within(a: Spot, b: Spot, distance: number) {
@@ -584,6 +586,70 @@ describe('campaign markers on the shipped collision data', () => {
       vi.restoreAllMocks();
       vi.unstubAllGlobals();
     }
+  });
+
+  it('keeps campaign NPC placements clear of the shipped doorways and their approaches', () => {
+    const { h1789 } = loadPalaceData();
+    const conflicts: string[] = [];
+    for (const story of [tourStory, k1Story, k2Story, k3Story, k4Story]) {
+      for (const p of placements(story)) {
+        if (p.era === 'today') continue;
+        const plan = ERA_INFO[p.era as Era].palace === 'ruin' ? ruinPlan : shippedPlan;
+        const room = plan.rooms.find((r) => r.roomId === p.room || r.id === p.room);
+        const x = p.x ?? room?.cx;
+        const z = p.z ?? room?.cz;
+        if (x === undefined || z === undefined) continue;
+        const y = room?.floor ?? h1789.heightAt(x, z);
+        for (const d of plan.doors) {
+          if (Math.abs(y - d.floor) > 1.7) continue;
+          const dx = x - d.cx;
+          const dz = z - d.cz;
+          const depth = dx * d.nx + dz * d.nz;
+          const lateral = Math.abs(dx * d.tx + dz * d.tz);
+          if (depth >= -1.55 && depth <= d.depth + (d.stoop?.length ?? 0) + 1.55 && lateral <= d.width / 2 + 0.35) {
+            conflicts.push(`${story.chapter}/${p.npc} at ${x},${z} by ${plan.rooms[d.a]?.roomId}`);
+          }
+        }
+      }
+    }
+    expect(conflicts).toEqual([]);
+  });
+  it('fits the July marker route to the Strohmann in one lantern before any refill pickup', { timeout: 30000 }, () => {
+    const world = grounds('1793-07', true);
+    const [afternoon, book, boss] = ['q.k3.nachmittag', 'q.k3.buch', 'q.k3.strohmann']
+      .map((id) => (k3.quests as QuestDef[]).find((q) => q.id === id)!);
+    const spawnOf = (name: string) => placements(k3Story).find((p) => p.npc === name)! as Spot;
+    const marker = (q: QuestDef, id: string): Spot & { r?: number } => {
+      const o = q.objectives.find((objective) => objective.id === id)!;
+      return o.where ?? o.place?.[0] ?? o.spawn?.[0] ?? (() => { throw new Error(`Missing point for ${q.id}/${id}`); })();
+    };
+    const legs = [
+      marker(afternoon!, 'ehrenhof'), marker(afternoon!, 'stroh'), marker(afternoon!, 'stuhl'),
+      marker(afternoon!, 'schatten'), { ...marker(afternoon!, 'korb'), r: PICKUP_REACH },
+      { ...spawnOf('hanne'), r: TALK_R }, { ...spawnOf('soll'), r: TALK_R },
+      ...['schatten', 'waffen', 'kisten', 'galerie', 'falltuer', 'buch'].map((id) => marker(book!, id)),
+      { ...marker(book!, 'seite'), r: PICKUP_REACH }, marker(boss!, 'hof'), marker(boss!, 'strohmann'),
+    ];
+    let at: Spot = { x: 1210, z: -1114 };
+    let walk = 0;
+    for (const goal of legs) {
+      const leg = expectWalk(world, at, goal);
+      at = leg.end;
+      walk += leg.seconds;
+    }
+
+    const duration = (beat: 'k3_1' | 'k3_2') => (k3Story as StoryFile).beats.find((b) => b.id === beat)?.enter
+      ?.find((a) => a.do === 'meter' && a.id === 'oil');
+    const oil = duration('k3_1');
+    const refillsBeforeBoss = [afternoon, book].flatMap((q) => q?.rewards?.items ?? [])
+      .filter(({ item }) => item === 'item.lampenoel');
+    expect(refillsBeforeBoss).toHaveLength(0);
+    expect(duration('k3_2')).toMatchObject({ seconds: 720 });
+    // Charge every walking second at the outdoor rate. Two three-minute non-boss fights and two
+    // minutes of reading, missed turns and positioning leave a conservative marker-only allowance.
+    expect(oil).toMatchObject({ seconds: 720 });
+    if (oil?.do !== 'meter') throw new Error('No July oil meter');
+    expect(walk + 2 * 180 + 120).toBeLessThan(oil.seconds!);
   });
 
   it('leads around B03 to the Waffensammlung from either end of its passage', { timeout: 30000 }, () => {

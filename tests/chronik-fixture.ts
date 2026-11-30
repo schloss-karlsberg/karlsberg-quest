@@ -21,7 +21,7 @@ export function chronikSession() {
   const ctx = {
     state, events, save, era, scene, content: loadBundledContent(), params: new URLSearchParams(),
     player: { position: new Vector3(1275, 0, -960), yaw: 0, stats: { lanternLit: false } },
-    input: { wasPressed: pressed, isDown: held, wasCancelled: () => false },
+    input: { wasPressed: pressed, consumePress: () => true, isDown: held, wasCancelled: () => false },
     camera: { fov: 55 }, renderer: { domElement: { height: 360 } },
     pause: { paused: false }, settings: { state: { reducedMotion: true } },
     world: { heightAt: () => 0 }, systems: new Map(),

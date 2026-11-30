@@ -54,6 +54,7 @@ export interface WayDeps {
   /** A clue's place (content packs): eras it exists in. */
   clue(id: string): { x: number; z: number; r: number; eras: string[]; scan?: number; anchor?: string } | null;
   /** Where an npc stands now (npc system's placed map). */
+  escortNear?(id: string): boolean;
   npc(id: string): { x: number; z: number; era: string; room?: string } | null;
   /** Pickups of a collect objective still lying in the world. */
   pickups(quest: string, objective: string): { x: number; z: number; era?: string; room?: string }[];
@@ -114,8 +115,11 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
       const fallback = nearest(o.place ?? [], d);
       return fallback ? zone(fallback) : null;
     }
-    case 'escort':
+    case 'escort': {
+      const n = o.npc && d.escortNear?.(o.npc) === false ? d.npc(o.npc) : null;
+      if (n) return { ...n, r: 2.5, kind: 'npc' };
       return o.to ? zone(o.to, 'dest') : o.where ? zone(o.where) : null;
+    }
     case 'collect': {
       const left = d.pickups(q.id, o.id);
       const p = nearest(left, d);

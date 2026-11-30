@@ -419,10 +419,12 @@ describe('optional progress across chapter windows and saves', () => {
     expect(b.tracked()).not.toContain('q.k4.graeben');
   });
 
-  it('uses Peter’s earlier departure and preserves bonus XP across repeated attempts', () => {
+  it('leaves Peter available until the final return and preserves bonus XP across repeated attempts', () => {
     const chair = 'q.k3.lehnstuhl';
     expect(sideQuestClosed(k3Story as StoryFile, 'k3_2', chair)).toBe(false);
-    expect(sideQuestClosed(k3Story as StoryFile, 'k3_3', chair)).toBe(true);
+    expect(sideQuestClosed(k3Story as StoryFile, 'k3_3', chair)).toBe(false);
+    expect(sideQuestClosed(k3Story as StoryFile, 'k3_8', chair)).toBe(false);
+    expect(sideQuestClosed(k3Story as StoryFile, 'k3_9', chair)).toBe(true);
     expect(sideQuestClosed(k3Story as StoryFile, 'k3_3', 'q.k3.kabinett')).toBe(false);
     expect(sideQuestClosed(k4Story as StoryFile, 'k4_9', 'q.k4.pacht')).toBe(true);
     const checkpoint = book((k3Quests as QuestFile).quests, 'k3');

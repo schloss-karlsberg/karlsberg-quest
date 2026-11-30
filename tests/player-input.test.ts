@@ -160,3 +160,20 @@ describe('pointer-lock input', () => {
     expect(input.takeSelfRelease()).toBe(false);
   });
 });
+
+
+it('consumes an objective press without consuming the hold, and ignores key repeats after a modal', () => {
+  const { win, input } = inputSurface();
+  const key = (type: string, repeat = false) => Object.assign(new Event(type), { code: 'KeyE', repeat });
+  win.dispatchEvent(key('keydown'));
+  expect(input.consumePress('listen')).toBe(true);
+  expect(input.wasPressed('listen')).toBe(false);
+  expect(input.isDown('listen')).toBe(true);
+  input.enabled = false;
+  input.enabled = true;
+  win.dispatchEvent(key('keydown', true));
+  expect(input.wasPressed('listen')).toBe(false);
+  win.dispatchEvent(key('keyup'));
+  win.dispatchEvent(key('keydown'));
+  expect(input.wasPressed('listen')).toBe(true);
+});

@@ -149,6 +149,30 @@ describe('the lantern during exploration', () => {
     expect(lamp.state().oil).toBeCloseTo(0.85);
   });
 
+  it('keeps low oil and its warnings suspended throughout an active boss fight', () => {
+    const { ctx, events, era, step, lamp } = setup();
+    const empty = vi.fn();
+    events.on('lantern:empty', empty);
+    era.set('1793-07');
+    lamp.setSeconds(420);
+    lamp.setOil(0.04);
+    events.emit('lantern:request', { lit: true });
+    let fighting = true;
+    ctx.combatBossActive = () => fighting;
+    events.emit('enemy:aggro', { id: 'strohmann', kind: 'strohmann', on: true });
+    for (let i = 0; i < 240; i++) step(1);
+    expect(lamp.state()).toMatchObject({ lit: true, oil: 0.04 });
+    expect(ctx.ui.toast).not.toHaveBeenCalled();
+    expect(empty).not.toHaveBeenCalled();
+
+    fighting = false;
+    step(1);
+    expect(ctx.ui.toast).toHaveBeenCalledWith('lantern.low');
+    expect(lamp.state().oil).toBeLessThan(0.04);
+    step(20);
+    expect(empty).toHaveBeenCalledExactlyOnceWith({});
+  });
+
   it('emits one exhaustion and restores both the flame and its visibility flag on load', () => {
     const { events, state, save, era, player, step, lamp } = setup();
     const empty = vi.fn();

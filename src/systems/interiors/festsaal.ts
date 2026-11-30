@@ -271,7 +271,8 @@ export class FestsaalObjects {
   private setPrompt(k: FestsaalKey | null): void {
     if (k === this.promptOn) return;
     this.promptOn = k;
-    this.ctx.ui.hud.prompt(k ? 'E' : null, k ? FESTSAAL_LABELS[k] : undefined, 'festsaal');
+    if (k) this.ctx.ui.hud.prompt('E', FESTSAAL_LABELS[k], 'festsaal', { objective: true });
+    else this.ctx.ui.hud.prompt(null, undefined, 'festsaal');
     // while a thing is in front of you, E is ours (the Chronik leaves the clue under it alone)
     const flags = this.ctx.state.mutable.flags;
     if (k) flags['e.owner'] = 'festsaal';
@@ -304,7 +305,7 @@ export class FestsaalObjects {
       }
     }
     this.setPrompt(best);
-    if (best && this.ctx.input.wasPressed('listen')) this.take(best);
+    if (best && this.ctx.input.consumePress('listen')) this.take(best);
   }
 
   frame(dt: number): void {

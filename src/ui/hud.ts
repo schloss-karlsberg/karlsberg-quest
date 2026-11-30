@@ -368,9 +368,9 @@ export class Hud {
    * at once (`owner`, e.g. the story's "Q – Zeitwechsel" and the Chronik's "E – Untersuchen"): the
    * most recently set one is shown, and clearing yours reveals the one below instead of hiding all.
    */
-  prompt(key: string | null, text?: string, owner = '_', opts: { low?: boolean } = {}): void {
+  prompt(key: string | null, text?: string, owner = '_', opts: { low?: boolean; objective?: boolean } = {}): void {
     this.prompts.delete(owner);
-    if (key || text) this.prompts.set(owner, { key, text: text ?? '', low: !!opts.low });
+    if (key || text) this.prompts.set(owner, { key, text: text ?? '', low: !!opts.low, objective: !!opts.objective });
     this.renderPrompt();
   }
 
@@ -384,8 +384,9 @@ export class Hud {
   private renderPrompt(): void {
     // A low-priority prompt such as opening the spring hub yields to a nearby interaction.
     const all = this.promptBlocks.size ? [] : [...this.prompts.entries()];
-    // The active return objective takes priority at its anchor. Otherwise the NPC owns E.
-    const topEntry = all.find(([owner]) => owner === 'shift-anchor') ?? all.find(([owner]) => owner === 'npc') ??
+    // The return anchor takes precedence, followed by other objectives, talk and hints.
+    const topEntry = all.find(([owner]) => owner === 'shift-anchor') ??
+      all.filter(([, p]) => p.objective).pop() ?? all.find(([owner]) => owner === 'npc') ??
       all.filter(([, p]) => !p.low).pop() ?? all.pop();
     this.promptTop = topEntry?.[0] ?? null;
     const top = topEntry?.[1];
@@ -414,8 +415,12 @@ export class Hud {
   /** Called with the shown prompt's key and text (null: none) whenever it changes (touch buttons). */
   onPrompt: ((key: string | null, text: string | null) => void) | null = null;
   private readonly promptBlocks = new Set<string>();
-  private readonly prompts = new Map<string, { key: string | null; text: string; low: boolean }>();
+  private readonly prompts = new Map<string, { key: string | null; text: string; low: boolean; objective: boolean }>();
   private promptTop: string | null = null;
+
+  objectivePrompt(): boolean {
+    return this.promptTop !== null && this.prompts.get(this.promptTop)?.objective === true;
+  }
 
   /** Owner of the prompt on screen (null: none): E belongs to it. */
   promptOwner(): string | null {

@@ -15,6 +15,8 @@ import { QuestBook, createQuestSlice, seededRng } from '../src/systems/quests/lo
 vi.mock('../src/systems/combat/hud', () => ({ CombatHud: class {
   caption() {}
   clearWorld() {}
+  title() {}
+  clearBossTell() {}
   hideTitle() {}
   hurt() {}
 } }));
@@ -50,7 +52,7 @@ function startCombat(state: GameStateStore, events: EventBus, save: SaveManager,
   const step = (frames = 1) => { for (let i = 0; i < frames; i++) combatSystem.update(1 / 60); };
   step();
   const combat = debug.combat!;
-  return { combat, sim: combat.sim()!, era, step };
+  return { combat, sim: combat.sim()!, era, step, ctx };
 }
 
 it('writes updated HP, stamina and Bannlicht in the autosave from a level-up kill', () => {
@@ -146,4 +148,69 @@ it('keeps the Wachhaus escort down through the combat knockout, wake, shift and 
   step();
   expect(book.count(id, 'lichter')).toBe(4);
   expect(book.openObjectives(book.def(id)!).map((objective) => objective.id)).toContain('feuer');
+});
+
+
+it('restores the balm shortfall on a Strohmann knockout and preserves picked-up extras', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const inventory = state.slice('progression', createProgressionSlice).inventory;
+  const balms = 'item.balsam';
+  inventory[balms] = 4;
+  const grant = vi.fn(({ item, count }) => { inventory[item] = (inventory[item] ?? 0) + count; });
+  events.on('item:grant', grant);
+  const position = new Vector3(1222, 0, -1122);
+  const { sim, combat, step, era, ctx } = startCombat(state, events, save, position, '1793-07');
+  const group = combat.spawn('strohmann', { x: 1222, z: -1114 });
+  events.on('player:caught', () => {
+    const from = era.current;
+    era.current = state.mutable.era = 'today';
+    events.emit('era:change', { from, to: 'today' });
+    events.emit('player:teleport', { x: 1213, z: -1111 });
+  });
+  step();
+  expect(ctx.combatBossActive?.()).toBe(true);
+  expect(sim.live().find((e) => e.group === group)?.aggro).toBe(true);
+  inventory[balms] = 0;
+  sim.hurtPlayer(10_000, 'strohmann', position);
+  step(60);
+  expect(ctx.combatBossActive?.()).toBe(false);
+  expect(grant).toHaveBeenCalledExactlyOnceWith({ item: balms, count: 4, quiet: true, reason: 'combat:wake' });
+  expect(inventory[balms]).toBe(4);
+
+  era.current = state.mutable.era = '1793-07';
+  events.emit('era:change', { from: 'today', to: '1793-07' });
+  step();
+  inventory[balms] = 5;
+  sim.hurtPlayer(10_000, 'glutling', position);
+  step(60);
+  expect(grant).toHaveBeenCalledTimes(1);
+  expect(inventory[balms]).toBe(5);
+});
+
+
+it('checkpoints the reached Strohmann phase in the automatic Continue slot', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { combat, sim, step } = startCombat(state, events, save, new Vector3(), '1793-07');
+  const group = combat.spawn('strohmann', { x: 0, z: -2.5 });
+  step();
+  const boss = sim.live().find((e) => e.group === group)!;
+  const phase = boss.def.phases![0]!;
+  boss.hp = Math.floor(boss.maxHp * phase) + 1;
+  boss.state = 'stagger';
+  boss.stagger = 10;
+  const stepSim = sim.step.bind(sim);
+  const attack = vi.spyOn(sim, 'step');
+  attack.mockImplementationOnce((dt, input) => stepSim(dt, { ...input, attackPressed: true }));
+  step(30);
+  expect(boss.phase).toBe(2);
+  expect(save.load()).toBe(true);
+  expect(state.state.systems.combat?.groups[group]?.bossPhase).toBe(2);
+  step();
+  expect(sim.live().find((e) => e.group === group)).toMatchObject({ phase: 2, hp: Math.round(boss.maxHp * phase) });
 });

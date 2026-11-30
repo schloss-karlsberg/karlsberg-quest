@@ -4,6 +4,7 @@ import { createInitialState } from '../src/core/state';
 import chronik from '../src/systems/chronik';
 import { createStorySlice } from '../src/systems/story/engine';
 import { chronikSession as setup } from './chronik-fixture';
+import { inputSurface } from './player-fixture';
 
 afterEach(() => {
   chronik.dispose();
@@ -148,6 +149,34 @@ it.each(listeningSteps)('%s %s gives the %s instruction at the clue', (beat, id,
     events.emit('lantern:toggle', { lit: !lit });
     chronik.frame(0.2, ctx);
     expect(prompt).toHaveBeenLastCalledWith('Aktion', lit ? 'chronik.prompt.listen' : 'chronik.prompt.examine', 'chronik');
+  }
+});
+
+it.each([
+  ['clue.k3.lehnstuhl', 'chronik.prompt.examine'],
+  ['clue.k3.galerie', 'chronik.prompt.listen'],
+])('the active %s interaction wins over Peter and over nearby ambient clues', (id, hint) => {
+  const { ctx, events, state, pressed, prompt } = setup();
+  const clue = ctx.content.clues.get(id)!;
+  ctx.era.set('1793-07');
+  ctx.player.position.set(clue.where.x, 0, clue.where.z);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  state.mutable.flags['npc.near'] = 'peter';
+  ctx.questClueActive = (candidate) => candidate === id;
+  const started = vi.fn();
+  events.on('echo:start', started);
+  chronik.frame(0.2, ctx);
+  expect(prompt).toHaveBeenLastCalledWith('E', hint, 'chronik', { objective: true });
+  expect(ctx.chronikClaimsListen?.()).toBe(true);
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1 / 60, ctx);
+  if (clue.kind === 'echo') {
+    expect(started).not.toHaveBeenCalled();
+    chronik.update(1, ctx);
+    expect(started).toHaveBeenCalledExactlyOnceWith({ id });
+  } else {
+    expect(started).not.toHaveBeenCalled();
+    expect(state.state.inventory.clues).toContain(id);
   }
 });
 
@@ -371,4 +400,90 @@ it('ignores a delayed story echo after an era shift or after the memory was hear
   expect(state.state.inventory.clues).toContain(id);
   events.emit('echo:play', { id });
   expect(start).toHaveBeenCalledTimes(1);
+});
+
+it('leaves ambient interaction input to a currently facing speaker, even when the saved near flag disagrees', () => {
+  const { ctx, state, events, pressed } = setup();
+  ctx.era.set('1793-07');
+  ctx.player.position.set(1205, 0, -1110);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const id = 'clue.k3.lehnstuhl';
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id);
+  const found = vi.fn();
+  events.on('clue:found', found);
+
+  ctx.npcTalkAvailable = () => true;
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1 / 60, ctx);
+  expect(found).not.toHaveBeenCalled();
+
+  state.mutable.flags['npc.near'] = 'peter';
+  ctx.npcTalkAvailable = () => false;
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1 / 60, ctx);
+  expect(found).toHaveBeenCalledExactlyOnceWith({ id, kind: 'object' });
+});
+
+it.each(['keyboard', 'touch'] as const)('requires a fresh %s press for an echo after dialogue closes', (source) => {
+  const { input } = inputSurface();
+  const { ctx, state, events } = setup();
+  ctx.input = input;
+  ctx.era.set('1796');
+  ctx.player.position.set(497, 0, -900);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_2' };
+  const start = vi.fn();
+  events.on('echo:start', start);
+  const listen = (down: boolean) => {
+    if (source === 'keyboard') input.simulate('KeyE', down);
+    else input.press('listen', down);
+  };
+
+  listen(true);
+  input.enabled = false;
+  Object.assign(ctx.ui.modals, { count: 1 });
+  if (source === 'touch') input.releaseVirtual();
+  Object.assign(ctx.ui.modals, { count: 0 });
+  input.enabled = true;
+  chronik.update(1, ctx);
+  expect(input.isDown('listen')).toBe(source === 'keyboard'); // gate reads the held action
+  expect(start).not.toHaveBeenCalled();
+
+  listen(false);
+  listen(true);
+  chronik.update(1 / 60, ctx);
+  input.endStep();
+  expect(input.isDown('listen')).toBe(true);
+  expect(start).not.toHaveBeenCalled();
+  chronik.update(1, ctx);
+  expect(start).toHaveBeenCalledExactlyOnceWith({ id: 'clue.k4.karren' });
+});
+
+it('restores E for the grey book after the trapdoor clue card closes', () => {
+  const { ctx, state, pressed, prompt } = setup();
+  const trapdoor = 'clue.k3.falltuer';
+  const book = 'clue.k3.chronik';
+  const { x, z } = ctx.content.clues.get(book)!.where;
+  ctx.era.set('1793-07');
+  ctx.player.position.set(x, 0, z);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== trapdoor && key !== book);
+  ctx.questClueActive = (id) => id === trapdoor || id === book;
+  const press = () => {
+    pressed.mockReturnValueOnce(true);
+    chronik.update(1 / 60, ctx);
+  };
+
+  press();
+  expect(state.state.inventory.clues).toContain(trapdoor);
+  expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.examine', 'chronik', { objective: true });
+  Object.assign(ctx.ui.modals, { count: 1 });
+  press();
+  expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'chronik');
+  expect(state.state.inventory.clues).not.toContain(book);
+
+  Object.assign(ctx.ui.modals, { count: 0 });
+  chronik.update(1 / 60, ctx);
+  expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.examine', 'chronik', { objective: true });
+  press();
+  expect(state.state.inventory.clues).toContain(book);
 });

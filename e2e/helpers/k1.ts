@@ -220,9 +220,18 @@ export async function listen(page: Page, id: string, screenshot?: string): Promi
 /** E near an NPC → conversation; ask topics (in order), then goodbye. Returns the offered topics. */
 export async function talk(page: Page, npc: string, topics: string[]): Promise<string[]> {
   await putAwayPages(page);
-  expect(await page.evaluate(() => window.kq!.npc!.state().near)).toBe(npc);
-  // never both: talking and examining share E
-  expect(await page.evaluate(() => window.kq!.chronik!.target())).toBeNull();
+  const interaction = await page.evaluate((id) => {
+    const k = window.kq!;
+    // Test helpers can turn using render-only steps. Refresh facing and the live action before E.
+    k.step(1);
+    return {
+      near: k.npc!.state().near,
+      prompt: k.ctx.ui.hud.promptShown(),
+      speaker: k.npc!.list().find((n) => n.npc === id),
+      player: { ...k.ctx.player.position, yaw: k.ctx.player.yaw, frozen: k.ctx.player.frozen },
+    };
+  }, npc);
+  expect(interaction, `${npc}'s interaction at ${JSON.stringify(interaction.player)}`).toMatchObject({ near: npc, prompt: { owner: 'npc' } });
   await page.evaluate(() => window.kq!.press('KeyE', 1));
   await expect(page.getByTestId('npc-talk')).toBeVisible();
   const menu = await page.evaluate(() => {
@@ -917,15 +926,27 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   await page.evaluate(() => {
     const k = window.kq!;
     if (!k.ctx.player.stats.lanternLit) k.press('KeyL', 2);
+    // Space also rolls in combat. Stand without dodging out of the page's interaction radius.
     if (k.ctx.player.stance === 'crouch') k.press('KeyC', 2);
+    else if (k.ctx.player.stance === 'prone') k.press('KeyX', 2);
     (window as unknown as W).__k1.face(1811, 366);
     k.ctx.player.pitch = -0.4;
-    k.step(10);
+    k.step(4);
   });
+  await putAwayPages(page);
+
   await expect.poll(() => page.evaluate(() => {
     const k = window.kq!;
-    return { status: k.chronik!.status('clue.k1.seite'), prompt: k.ctx.ui.hud.promptShown(), modals: k.ctx.ui.modals.count };
-  })).toMatchObject({ status: 'available', prompt: { owner: 'chronik', key: 'E', text: 'Untersuchen' }, modals: 0 });
+    const p = k.ctx.player.position;
+    return {
+      inRange: Math.hypot(p.x - 1811, p.z - 363) < 4,
+      status: k.chronik!.status('clue.k1.seite'),
+      prompt: k.ctx.ui.hud.promptShown(),
+      modals: k.ctx.ui.modals.count,
+    };
+  })).toMatchObject({
+    inRange: true, status: 'available', prompt: { owner: 'chronik', key: 'E', text: 'Untersuchen' }, modals: 0,
+  });
   const chase = await page.evaluate(() => {
     const k = window.kq!;
     const target = k.chronik!.target();

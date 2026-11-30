@@ -49,7 +49,7 @@ export function interiorGame(initial: GameState = createInitialState(), shellRea
     },
     collider: new FootprintCollider(footprints.map(f => f.ring)), forest: { invalidate: vi.fn() },
   };
-  const input = { isDown: vi.fn<(action: string) => boolean>(() => false), wasPressed: vi.fn(() => false) };
+  const input = { isDown: vi.fn<(action: string) => boolean>(() => false), wasPressed: vi.fn(() => false), consumePress: () => input.wasPressed() };
   const player = new Player({
     heightAt: (x, z) => world.heightAt(x, z), bounds: () => h1789.bounds,
     collide: (x, z, r) => world.collider.resolve(x, z, r), canFly: () => false,

@@ -644,6 +644,20 @@ class StoryRuntime {
       const patrol = this.engine.beat()?.on?.find((r) => r.id === 'k2_2-augen')?.do.find((a) => a.do === 'threat');
       if (patrol) this.exec(patrol);
     }
+    // Older July saves removed Peter after the Strohmann. Restore the authored placement
+    // until the final return, while keeping any saved position or completed hand-in.
+    if (s.chapter === 'k3' && s.beat !== null &&
+        this.ctx.state.state.systems.quests?.quests['q.k3.lehnstuhl']?.state !== 'done' &&
+        !this.ctx.state.state.systems.npc?.placed?.peter) {
+      const beats = this.engine.chapter()?.beats ?? [];
+      const at = beats.findIndex((beat) => beat.id === s.beat);
+      const july = beats.findIndex((beat) => beat.id === 'k3_1');
+      const home = beats.findIndex((beat) => beat.id === 'k3_9');
+      if (at >= july && at < home) {
+        const peter = beats[july]?.enter?.find((action) => action.do === 'npc' && action.op === 'spawn' && action.npc === 'peter');
+        if (peter?.do === 'npc' && peter.op === 'spawn') this.placeNpc(peter);
+      }
+    }
     // The open gate can reach a save before its release event is processed by the story.
     if (s.chapter === 'k3' && s.beat === 'k3_8' && this.ctx.state.state.systems.hunt?.kennelOpen) {
       this.exec({ do: 'grant', clue: 'clue.k3.jost' });
@@ -1368,7 +1382,8 @@ class StoryRuntime {
     const before = m.value;
     m.value = Math.max(0, Math.min(1, v));
     // Laub warns while the lantern burns down (half left, a fifth left), once per filling
-    if (id === 'oil' && this.ctx.era.current !== 'today' && m.full !== 'none' && !this.caughtBusy) {
+    if (id === 'oil' && this.ctx.era.current !== 'today' && m.full !== 'none' && !this.caughtBusy &&
+        !this.ctx.combatBossActive?.()) {
       for (const [at, key] of [[0.5, 'story.oil.half'], [0.8, 'story.oil.low']] as const)
         if (before < at && m.value >= at) this.ctx.events.emit('dialogue:say', { speaker: 'laub', text: t(key), id: `laub.${key}`, priority: 'now' });
     }
@@ -1601,9 +1616,10 @@ class StoryRuntime {
     const bound = era !== 'today' && (ERA_BOUND_IDS.has(p.id ?? '') || /^(lantern:|hunt:|threat:)/.test(trigger ?? '') || /^laub\.(story\.oil|bark\.lantern|bark\.hounds)/.test(p.id ?? ''));
     const oil = this.slice.meters['oil'];
     const oilAt = /oil|lantern/.test(p.id ?? '') && oil ? oil.value : null;
+    const oilWarning = /^laub\.story\.oil\./.test(p.id ?? '');
     if (!until && !bound && visit === undefined) return undefined;
     return () => (until?.() ?? false) || (visit !== undefined && this.eraVisit !== visit) ||
-      (bound && this.ctx.era.current !== era) || (oilAt !== null && !!oil && Math.abs(oil.value - oilAt) > 0.12);
+      (bound && this.ctx.era.current !== era) || (oilWarning && !!this.ctx.combatBossActive?.()) || (oilAt !== null && !!oil && Math.abs(oil.value - oilAt) > 0.12);
   }
 
   /** Once a line's `until` held it stays expired (scan 1 pressed and released again). */
@@ -1927,7 +1943,9 @@ class StoryRuntime {
     if (!p) return;
     this.promptTouch = this.ctx.input.touchMode;
     const key = p.action ? actionLabel(this.ctx.input, p.action) : p.key;
-    this.ctx.ui.hud.prompt(key ?? null, this.promptTouch && p.touch ? p.touch : p.text ?? '', 'story');
+    const text = this.promptTouch && p.touch ? p.touch : p.text ?? '';
+    if (p.action === 'shift' || p.key === 'Q') this.ctx.ui.hud.prompt(key ?? null, text, 'story', { objective: true });
+    else this.ctx.ui.hud.prompt(key ?? null, text, 'story');
   }
 
   /** The follow pack of ending C is out (in the era it was configured in). */
@@ -2004,7 +2022,8 @@ class StoryRuntime {
     const key = available ? actionLabel(ctx.input, 'shift', 0, 'KeyQ') : '';
     if (key === this.anchorPromptKey) return;
     this.anchorPromptKey = key;
-    ctx.ui.hud.prompt(key || null, key ? t('story.shift.backPast') : undefined, 'shift-anchor');
+    if (key) ctx.ui.hud.prompt(key, t('story.shift.backPast'), 'shift-anchor', { objective: true });
+    else ctx.ui.hud.prompt(null, undefined, 'shift-anchor');
   }
 
   /**

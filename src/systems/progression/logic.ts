@@ -388,6 +388,8 @@ export class ProgressionCore {
 
   /** Roll an undone enemy's loot (seeded), emit `loot:drop` and place the pickups (`loot:place`). */
   enemyKilled(e: GameEvents['enemy:killed'], def: EnemyDef | undefined): PlacedPickup[] {
+    // Boss summons can recur without a limit while the lantern is held, even if they burst alone.
+    if (e.group.endsWith('+adds')) return [];
     const table = def?.loot ? lootTable(def.loot) : undefined;
     if (!table) return [];
     const s = this.s;

@@ -240,22 +240,28 @@ export async function examineAt(page: Page, id: string, at: [number, number], o:
         k.ctx.player.position.set(k.ctx.player.position.x, o.floor + 0.05, k.ctx.player.position.z);
       }
       const w = h.walk([[at[0], at[1], 0.6]], { chunk: 8 });
-      // the Chronik picks its E target in the render frame, every 0.2 s: each step() call renders
-      // one frame of 1/60 s, so draw 15 of them (rAF may stall on a busy software renderer)
-      for (let i = 0; i < 15; i++) k.step(1);
-      return { target: k.chronik.target() as string | null, status: k.chronik.status(id), w };
+      // A held clue page can open after the walk stops, including at the same spot as the next
+      // clue. Close it as a player would, then let Chronik rescan on an unpaused step.
+      const { modals } = k.ctx.ui;
+      for (let i = 0; i < 30; i++) {
+        if (!k.story.choice()) modals.closeAll();
+        k.step(1);
+        if (modals.count === 0 && k.chronik.target() === id) break;
+      }
+      const result = { target: k.chronik.target() as string | null, status: k.chronik.status(id), modals: modals.count, w };
+      if (result.target === id && result.status === 'available' && result.modals === 0) {
+        k.chronik.examine(id);
+        k.step(4);
+        modals.closeAll();
+        k.step(2);
+      }
+      return result;
     },
     { id, at, o },
   );
   expect(r.status, `${id} available at ${at}`).toBe('available');
+  expect(r.modals, `${id} has a clear interaction at ${at}`).toBe(0);
   expect(r.target, `${id} is the E target at ${JSON.stringify(r.w)}`).toBe(id);
-  await page.evaluate((id) => {
-    const k = window.kq as Any;
-    k.chronik.examine(id);
-    k.step(4);
-    k.ctx.ui.modals.closeAll();
-    k.step(2);
-  }, id);
   expect((await inv(page)).clues).toContain(id);
 }
 

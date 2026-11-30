@@ -84,10 +84,13 @@ it('keeps a talk prompt above a hint posted while the player is near a quest giv
 
 it.each(['Q', 'Epoche'])('keeps the %s return prompt visible over a nearby talk offer', (key) => {
   const hud = new Hud();
-  hud.prompt(key, 'Zurück in die Vergangenheit', 'shift-anchor');
+  hud.prompt(key, 'Zurück in die Vergangenheit', 'shift-anchor', { objective: true });
+  hud.prompt('E', 'Untersuchen', 'chronik', { objective: true });
   hud.prompt('E', 'Mit Peter sprechen', 'npc');
   expect(hud.promptShown()).toEqual({ owner: 'shift-anchor', key, text: 'Zurück in die Vergangenheit' });
   hud.prompt(null, undefined, 'shift-anchor');
+  expect(hud.promptOwner()).toBe('chronik');
+  hud.prompt(null, undefined, 'chronik');
   expect(hud.promptOwner()).toBe('npc');
 });
 

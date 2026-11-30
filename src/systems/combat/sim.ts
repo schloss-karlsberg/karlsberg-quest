@@ -888,19 +888,21 @@ export class CombatSim {
     const rr = r * (0.55 + 0.45 * hash01(idx + hashStr(g.group) * 97));
     const elite = idx === eliteIndex(g);
     const e = this.makeEnemy(def, `${g.group}#${n}`, g.group, g.x + Math.cos(a) * rr, g.z + Math.sin(a) * rr, { boss: g.boss === true || def.boss === true, tier: g.tier ?? 1, leash: g.leash ?? AI.leash, home: { x: g.x, z: g.z }, quest: g.quest, objective: g.objective, elite });
-    if (e.boss && (g.bossPhase ?? 1) > 1) {
-      const line = (e.def.phases ?? [])[(g.bossPhase ?? 1) - 2];
-      if (line !== undefined) {
-        e.phase = g.bossPhase!;
-        e.hp = Math.min(e.hp, Math.max(1, Math.round(e.maxHp * line)));
-      }
-    }
+    if (e.boss) this.resetBossPhase(e);
     if (g.veiled && !e.boss) {
       e.veil = true;
       e.ward = 1e4;
     }
     if (g.aggro) this.rouse(e);
     return e;
+  }
+
+  private resetBossPhase(e: Enemy): void {
+    const phase = this.groups[e.group]?.bossPhase ?? 1;
+    const threshold = e.def.phases?.[phase - 2];
+    e.phase = threshold === undefined ? 1 : phase;
+    e.hp = Math.max(1, Math.round(e.maxHp * (threshold ?? 1)));
+    e.sealOpen = 0;
   }
 
   /** An ambush: it comes out already aware of the player and closes in after a short notice. */
@@ -2002,7 +2004,7 @@ export class CombatSim {
     switch (e.state) {
       case 'idle': {
         // back home and left alone for a while: it heals slowly (quest, escort, wave and prologue ones keep their wounds)
-        if (e.t >= RESET.regenDelay && e.hp < e.maxHp && !keepsWounds(e)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * RESET.regenPerS * dt);
+        if (!e.boss && e.t >= RESET.regenDelay && e.hp < e.maxHp && !keepsWounds(e)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * RESET.regenPerS * dt);
         // drift about the spawn
         const wx = e.home.x + Math.cos(e.orbit + this.time * 0.15) * 1.5;
         const wz = e.home.z + Math.sin(e.orbit + this.time * 0.15) * 1.5;
@@ -2043,11 +2045,7 @@ export class CombatSim {
         // no healing on the way home (it used to be 50 %/s: back to full in 1.5 s)
         const left = this.moveToward(e, e.home.x, e.home.z, sp * 1.2, dt, 1);
         if (left <= 1.05 || e.t > 12) {
-          if (e.boss) {
-            e.hp = e.maxHp;
-            e.phase = 1;
-            e.sealOpen = 0;
-          }
+          if (e.boss) this.resetBossPhase(e);
           this.setState(e, 'idle');
         }
         break;
@@ -2920,6 +2918,10 @@ export class CombatSim {
         b.x += (dx / d) * push * wb;
         b.z += (dz / d) * push * wb;
       }
+  }
+
+  bossFightActive(): boolean {
+    return this.enemies.some((e) => e.boss && e.aggro && e.hp > 0 && e.state !== 'leave' && e.state !== 'dissolve');
   }
 
   /** Boss currently fought (engaged, nearest) for the boss bar. */

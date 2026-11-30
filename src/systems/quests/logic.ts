@@ -844,11 +844,11 @@ export class QuestBook {
    * survive (seconds inside the zone while the objective runs). `follower` = distance of the
    * escorted npc to the player (m), Infinity when it is not with them.
    */
-  tick(dt: number, w: QuestWhere, follower: (npc: string) => number = () => 0): void {
+  tick(dt: number, w: QuestWhere, follower: (npc: string, to: QuestPlace) => number = () => 0): void {
     for (const q of this.running()) {
       for (const o of this.openObjectives(q)) {
         if (o.type === 'reach' && o.where && inPlace(o.where, w)) this.progress(q.id, o.id, need(o));
-        else if (o.type === 'escort' && o.to && inPlace(o.to, w) && (!o.npc || follower(o.npc) < 10)) this.progress(q.id, o.id, need(o));
+        else if (o.type === 'escort' && o.to && inPlace(o.to, w) && (!o.npc || follower(o.npc, o.to) < 10)) this.progress(q.id, o.id, need(o));
         else if (o.type === 'survive') {
           if (o.where && !inPlace(o.where, w, 1.6)) continue;
           const k = `${q.id}.${o.id}`;

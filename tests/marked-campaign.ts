@@ -257,7 +257,7 @@ export async function runMarkedCampaign(game: CampaignGame) {
       if (era.current === 'today' && anchor && ctx.ui.hud.questLead?.shift && anchorInRange(anchor, at)) {
         expect(target && anchorInRange(anchor, target), detail).toBeTruthy();
         expect(game.prompt.mock.calls.findLast(([, , owner]) => owner === 'shift-anchor'), detail)
-          .toEqual(['Q', 'Zurück in die Vergangenheit', 'shift-anchor']);
+          .toEqual(['Q', 'Zurück in die Vergangenheit', 'shift-anchor', { objective: true }]);
         if (q) expect(tracker.mock.lastCall?.[0][0]?.objectives, detail).toEqual([
           expect.objectContaining({ text: lead?.label.replace(' / „Epoche“', ''), lead: true }),
         ]);

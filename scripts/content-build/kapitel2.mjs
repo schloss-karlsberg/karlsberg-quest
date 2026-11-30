@@ -362,7 +362,7 @@ const k2Quests = {
           hint_de: 'Am Zaun die Laterne anzünden ({lantern}), dann den Fetzen untersuchen ({listen}).' },
         { id: 'allee', type: 'reach', after: ['fetzen'], text_de: 'Der Spur im Raureif folgen, die Apfelallee hinauf', where: place(1500, -542, 16) },
         { id: 'orangerie', type: 'reach', after: ['allee'], text_de: 'Leise weiter, bis zur Orangerie', where: place(1275, -960, 34) },
-        { id: 'wagen', type: 'echo', clue: 'clue.k2.orangerie', text_de: 'In Mannlichs Fenstern brennt Licht: zuhören' },
+        { id: 'wagen', type: 'echo', clue: 'clue.k2.orangerie', where: { x: 1275, z: -960, r: 8, era: E }, text_de: 'In Mannlichs Fenstern brennt Licht: zuhören' },
         {
           id: 'streuner', type: 'kill', enemy: 'streuner', group: 'k2.spur', count: 3, optional: true, bonus_xp: 40, after: ['fetzen'],
           text_de: 'Bonus: drei Streuner abseits der Spur zurückschlagen',
@@ -435,7 +435,7 @@ const k2Quests = {
         ln('laub', 'Kurz nach der Abfahrt sprengte General Landremont heran und fragte nach den Feuern im Wald. Ein Handwerker antwortete im Gehen: Das sind Kalköfen. Was die Lichter waren, schreibt Mannlich nicht. Die Fackelträger der Lokalüberlieferung sind nicht belegt.', { fact: 'cx.19', src: [Z('S. 427 f.'), P('S. 428')] }),
       ],
       objectives: [
-        { id: 'kalk', type: 'echo', clue: 'clue.k2.landremont', text_de: 'Am Orangerie-Parterre: der General und die Lichter' },
+        { id: 'kalk', type: 'echo', clue: 'clue.k2.landremont', where: { x: 1275, z: -960, r: 8, era: E }, text_de: 'Am Orangerie-Parterre: der General und die Lichter' },
         {
           id: 'pikeur', type: 'kill', enemy: 'pikeur', group: 'k2.pikeur', count: 1, after: ['kalk'],
           text_de: 'Am Damm: den Pikeur zurückschlagen, bis er abdreht',

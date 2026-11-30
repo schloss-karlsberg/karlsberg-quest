@@ -22,7 +22,7 @@ import { t } from '../../i18n';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { addPausePage, openPausePage, pausePageHandle, refreshPausePage } from '../../ui/pause-pages';
 import { itemDef, ITEMS } from '../../rpg/items';
-import type { GiverMark, ItemDef, QuestCard, QuestDef, QuestLine, QuestSlice, QuestTopic } from '../../rpg/types';
+import type { GiverMark, ItemDef, QuestCard, QuestDef, QuestLine, QuestPlace, QuestSlice, QuestTopic } from '../../rpg/types';
 import { acceptSound, objectiveSound, pageSound, readySound, tickSound, turninSound } from './audio';
 import { Beacons, type BeaconSpec } from './beacons';
 import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, storyMarkerRadius, targetVisible, whereText } from './wayfinding';
@@ -40,6 +40,12 @@ import { viaLine } from './stepText';
 import { QuestRoute, questNavigation, WAYPOINT_RADIUS } from './routeLead';
 import { EHRENHOF_COURTYARD } from '../court/zones';
 import { pointInRing } from '../../world/collision';
+
+declare module '../../core/context' {
+  interface GameContext {
+    questClueActive?: (id: string) => boolean;
+  }
+}
 
 declare module '../../core/state' {
   interface SystemStates {
@@ -181,6 +187,7 @@ class QuestRuntime {
   /** The tracked quest whose open goal zone the player stands in (it heads the tracker in a fight). */
   private here: string | null = null;
   private interest = new Set<string>();
+  private readonly clueObjectives = new Map<string, (QuestPlace | undefined)[]>();
   private dirty = true;
   /** Set when a quest was accepted or an objective closed: saved actions settle next tick (Q-15). */
   private settle = false;
@@ -222,6 +229,11 @@ class QuestRuntime {
         return giverPlacedIn(ctx.state.state.systems.npc?.placed?.[npc], chapter);
       },
     });
+    ctx.questClueActive = (id) => {
+      const p = ctx.player.position;
+      return this.clueObjectives.get(id)?.some((where) => !where ||
+        ((!where.era || where.era === ctx.era.current) && Math.hypot(p.x - where.x, p.z - where.z) <= (where.r ?? 6))) === true;
+    };
     this.book.onChange = (why) => self.changed(why);
 
     // ---- DOM ------------------------------------------------------------------------------
@@ -362,8 +374,16 @@ class QuestRuntime {
   restore(): void {
     this.resetRoutes();
     this.book.slice = this.slice();
+    const { combat, progression, story } = this.ctx.state.state.systems;
+    const chair = this.book.slice.quests['q.k3.lehnstuhl'];
+    // The old Strohmann cutoff could fail an accepted escort in a save that is still in July.
+    if (chair?.state === 'failed' && chair.reason === 'story' && story?.chapter === 'k3' &&
+        this.ctx.state.state.flags['k3.fackel_gesehen'] && !this.book.env.sideClosed?.('q.k3.lehnstuhl')) {
+      chair.state = 'active';
+      delete chair.reason;
+      this.book.track('q.k3.lehnstuhl');
+    }
     this.book.mirror();
-    const { combat, progression } = this.ctx.state.state.systems;
     this.book.reassert(combat, progression);
     this.restoring = true;
     try {
@@ -381,6 +401,16 @@ class QuestRuntime {
   }
 
   private changed(why: string): void {
+    this.clueObjectives.clear();
+    for (const q of this.book.running()) {
+      for (const o of this.book.openObjectives(q)) {
+        if (o.clue && (o.type === 'examine' || o.type === 'echo')) {
+          const places = this.clueObjectives.get(o.clue) ?? [];
+          places.push(o.where);
+          this.clueObjectives.set(o.clue, places);
+        }
+      }
+    }
     this.markIn = 0;
     this.dirty = true;
     // conversations read their topics at once (accept → progress topic in the same menu)
@@ -570,7 +600,7 @@ class QuestRuntime {
       this.settle = false;
       this.settleKnown();
     }
-    this.book.tick(dt, { x: p.x, z: p.z, era: ctx.era.current, room }, (npc) => this.npcDistance(npc));
+    this.book.tick(dt, { x: p.x, z: p.z, era: ctx.era.current, room }, (npc, to) => this.npcDistance(npc, to));
     this.book.chapter = this.chapter();
     if ((this.availIn -= dt) <= 0) {
       this.availIn = 1;
@@ -599,9 +629,10 @@ class QuestRuntime {
     return s?.placed?.[npc] ?? null;
   }
 
-  private npcDistance(npc: string): number {
+  private npcDistance(npc: string, to?: { x: number; z: number; r?: number }): number {
     const n = this.npcPlaced(npc);
     if (!n || n.era !== this.ctx.era.current) return Infinity;
+    if (to && Math.hypot(n.x - to.x, n.z - to.z) > (to.r ?? 6)) return Infinity;
     const p = this.ctx.player.position;
     return Math.hypot(p.x - n.x, p.z - n.z);
   }
@@ -778,6 +809,7 @@ class QuestRuntime {
         return { x: c.where.x, z: c.where.z, r: c.where.radius, eras: Array.isArray(c.where.era) ? c.where.era : [c.where.era], scan: c.requires?.scanMode, anchor: c.where.anchor };
       },
       npc: (id) => this.npcPlaced(id),
+      escortNear: (id) => ctx.npcEscortNear?.(id) ?? true,
       pickups: (quest, obj) => {
         const pr = (ctx.state.state.systems as Record<string, unknown>).progression as { placed?: Record<string, { x: number; z: number; era?: string }> } | undefined;
         const pre = `${quest}.${obj}.`;
@@ -873,7 +905,7 @@ class QuestRuntime {
         if (typeof ti === 'object' && 'npc' in ti) {
           const at = this.npcLead(q, ti.npc, 'quest.readyAt');
           if (at) return at;
-          if (toPast && q.kind === 'main' && q.era === toPast.to) return anchorLead();
+          if (toPast && q.era === toPast.to) return anchorLead();
         }
         continue;
       }
@@ -895,6 +927,7 @@ class QuestRuntime {
           return { quest: q, obj: o, target: tg, label: o.text_de };
         }
       }
+      if (toPast && q.era === toPast.to && open.some((o) => o.type === 'escort')) return anchorLead();
       if (q.kind === 'main') {
         // the main quest's step has no place now: the story's line (if it has one) leads
         if (toPast && (q.era === toPast.to || open.some((o) => objectiveTarget(q, o, deps)?.era === toPast.to))) {
@@ -1207,6 +1240,7 @@ class QuestRuntime {
   }
 
   dispose(): void {
+    delete this.ctx.questClueActive;
     for (const off of this.offs.splice(0)) off();
     for (const id of ['quests', 'codex', 'sets']) pausePageHandle(id)?.close();
     this.reward.clear();

@@ -2,9 +2,13 @@ import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
+import { loadBundledContent } from '../src/content/db';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import '../src/systems/quests/strings';
 import npc from '../src/systems/npc';
+import { loadBundledStories } from '../src/systems/story/stories';
+import { loadBundledQuests } from '../src/systems/quests/data';
+import { turninOf } from '../src/systems/quests/logic';
 import { RiggedNpc } from '../src/systems/npc/rigged';
 
 const { say, setTopics, setCard } = vi.hoisted(() => ({ say: vi.fn(), setTopics: vi.fn(), setCard: vi.fn() }));
@@ -40,7 +44,7 @@ function encounter({ kq }: { kq?: object } = {}) {
     camera: new PerspectiveCamera(), renderer: { domElement: { height: 360 } },
     settings: { state: { reducedMotion: true } },
     events, state, scene: new Scene(), era: { current: '1789' }, quality: { level: 'low', listeners: [] },
-    player: { position: { x: 0, y: 10, z: 0 } }, input: { bindings: {}, wasPressed: () => true },
+    player: { yaw: -Math.PI / 2, position: { x: 0, y: 10, z: 0 } }, input: { bindings: {}, wasPressed: () => true },
     content: { dialogue: new Map([[line.id, line]]), speakers: new Map(), clues: new Set([clue]) },
     world: { heightAt: (_x: number, _z: number, floor?: number) => floor ?? 10 },
     ui: { layer: () => ({ style: {}, classList: { add() {}, remove() {} } }), cards: { hold }, modals: { count: 0 }, hud: { prompt, el: { querySelector: () => null } } },
@@ -50,12 +54,161 @@ function encounter({ kq }: { kq?: object } = {}) {
   return { events, state, clue, hold, grants, prompt, ctx };
 }
 
+const stepNpc = (dt: number) => {
+  npc.update(dt);
+  npc.lateUpdate(dt);
+};
+
+function campaignCast(): Set<string> {
+  const cast = new Set<string>(['peter']);
+  const collect = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return;
+    const a = node as { do?: string; npc?: string; members?: string[] };
+    if (a.do === 'npc') {
+      if (a.npc) cast.add(a.npc);
+      for (const id of a.members ?? []) cast.add(id);
+    }
+    for (const part of Object.values(node)) collect(part);
+  };
+  for (const { story } of loadBundledStories()) {
+    if (/^(tour|k[1-4])$/.test(story.chapter)) collect(story);
+  }
+  cast.delete('*');
+  return cast;
+}
+
 describe('campaign NPC encounters', () => {
+  it('prioritises every campaign quest hand-in over every nearby speaker or escort', () => {
+    const { ctx, events, state } = encounter();
+    Object.assign(ctx.input, { wasPressed: () => false });
+    for (const { data } of loadBundledQuests()) {
+      if (data.test || !/^k[1-4]$/.test(data.chapter)) continue;
+      for (const q of data.quests) {
+        const handIn = turninOf(q);
+        if (handIn === 'auto' || !('npc' in handIn)) continue;
+        const giver = handIn.npc;
+        events.emit('npc:spawn', { npc: giver, chapter: data.chapter, x: 2, z: 0 });
+        events.emit('npc:topics', { npc: giver, topics: [{ quest: q.id, kind: 'turnin', label: q.title_de, main: q.kind === 'main', lines: [] }] });
+        for (const id of campaignCast()) {
+          if (id === giver) continue;
+          events.emit('npc:spawn', { npc: id, x: 1, z: 0 });
+          if (id === 'peter') events.emit('npc:follow', { npc: id, follow: true });
+          stepNpc(1 / 60);
+          expect(state.state.flags['npc.near'], `${q.id} vs ${id}`).toBe(giver);
+          events.emit('npc:despawn', { npc: id });
+        }
+        events.emit('npc:topics', { npc: giver, topics: [] });
+        events.emit('npc:despawn', { npc: giver });
+      }
+    }
+  });
+
+  it('leaves every authored campaign clue or echo objective to Chronik with any nearby actor', () => {
+    const { ctx, events, state, prompt, hold } = encounter();
+    const content = loadBundledContent();
+    const cast = campaignCast();
+    const objectives = loadBundledQuests().filter(({ data }) => !data.test).flatMap(({ data }) =>
+      data.quests.flatMap((quest) => quest.objectives.filter((o) => o.type === 'examine' || o.type === 'echo')));
+    for (const { clue: id } of objectives) {
+      const clue = content.clues.get(id!)!;
+      if (clue.where.anchor === 'portable') continue;
+      const { x, z } = clue.where;
+      ctx.era.current = Array.isArray(clue.where.era) ? clue.where.era[0]! : clue.where.era;
+      Object.assign(ctx.player.position, { x, z });
+      Object.assign(ctx, { chronikClaimsListen: () => true });
+      for (const actor of cast) {
+        events.emit('npc:spawn', { npc: actor, x: x + 2, z });
+        if (actor === 'peter') events.emit('npc:follow', { npc: actor, follow: true });
+        stepNpc(1 / 60);
+        expect(state.state.flags['npc.near'], `${id} vs ${actor}`).toBeUndefined();
+        expect(prompt).not.toHaveBeenCalled();
+        expect(hold).not.toHaveBeenCalled();
+        events.emit('npc:despawn', { npc: actor });
+      }
+    }
+  });
+
+  it.each(['court inspection', 'kennel gate', 'Quelle', 'Festsaal choice', 'Q anchor'])(
+    'leaves an available %s prompt and its input to the objective with any actor in talk range',
+    () => {
+      const { ctx, events, state, prompt, hold } = encounter();
+      Object.assign(ctx.ui.hud, { objectivePrompt: () => true });
+      for (const actor of campaignCast()) {
+        events.emit('npc:spawn', { npc: actor, x: 2.4, z: 0 });
+        if (actor === 'peter') events.emit('npc:follow', { npc: actor, follow: true });
+        stepNpc(1 / 60);
+        expect(state.state.flags['npc.near'], actor).toBeUndefined();
+        expect(prompt).not.toHaveBeenCalled();
+        expect(hold).not.toHaveBeenCalled();
+        events.emit('npc:despawn', { npc: actor });
+      }
+    },
+  );
+
+  it('offers a conversation only while facing the speaker, and requires a fresh press after closing', () => {
+    const { ctx, events, state, hold } = encounter();
+    const press = vi.fn(() => true);
+    Object.assign(ctx.input, { wasPressed: press });
+    events.emit('npc:spawn', { npc: 'peter', x: 1, z: 0 });
+
+    ctx.player.yaw = Math.PI / 2;
+    stepNpc(1 / 60);
+    expect(state.state.flags['npc.near']).toBeUndefined();
+    expect(hold).not.toHaveBeenCalled();
+    ctx.player.yaw = -Math.PI / 2;
+    stepNpc(1 / 60);
+    expect(hold).toHaveBeenCalledOnce();
+    events.emit('player:caught', { by: 'pack' });
+    press.mockReturnValue(false);
+    stepNpc(1 / 60);
+    stepNpc(1 / 60);
+    expect(hold.mock.calls).toEqual([['talk', true], ['talk', false]]);
+    press.mockReturnValue(true);
+    stepNpc(1 / 60);
+    expect(hold.mock.calls).toEqual([['talk', true], ['talk', false], ['talk', true]]);
+  });
+
+  it('keeps Peter at his outdoor position through indoor travel, era changes, a knockout and Continue', () => {
+    const { ctx, events, state } = encounter();
+    Object.assign(ctx.input, { wasPressed: () => false });
+    Object.assign(ctx.world, { spaceAt: (x: number) => x >= 1208 ? 0 : -1 });
+    ctx.era.current = '1793-07';
+    const player = ctx.player.position;
+    Object.assign(player, { x: 1206, z: -1104 });
+    events.emit('npc:spawn', { npc: 'peter', chapter: 'k3', x: 1202, z: -1104, era: '1793-07' });
+    events.emit('npc:follow', { npc: 'peter', follow: true });
+    stepNpc(0.5);
+    const placement = () => state.state.systems.npc!.placed.peter!;
+    const waiting = { ...placement() };
+    expect(waiting.x).toBeCloseTo(1203.6);
+
+    player.x = 1209;
+    stepNpc(1);
+    expect(placement()).toEqual(waiting);
+    ctx.era.current = 'today';
+    events.emit('era:change', { from: '1793-07', to: 'today' });
+    player.x = 1059;
+    events.emit('player:caught', { by: 'combat' });
+    stepNpc(1);
+    expect(placement()).toEqual(waiting);
+    state.replace(JSON.parse(state.toJSON()));
+    events.emit('save:loaded', { slot: 'auto' });
+    stepNpc(1);
+    expect(placement()).toEqual(waiting);
+
+    ctx.era.current = '1793-07';
+    events.emit('era:change', { from: 'today', to: '1793-07' });
+    Object.assign(player, { x: 1202, z: -1109 });
+    stepNpc(0.5);
+    expect(placement().z).toBeLessThan(waiting.z);
+    expect(placement().era).toBe('1793-07');
+  });
+
   it('awards a first-talk clue and greeting once, including after reloading and replacing the placement', () => {
     const { events, state, clue, hold, grants } = encounter();
     events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 1, z: 0 });
     expect(state.state.flags[`npc.owns.${clue}`]).toBe(true);
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(grants.mock.calls).toEqual([[{ id: clue }]]);
     expect(state.state.flags['talked.k1.soll']).toBe(true);
     expect(state.state.systems.npc?.said).toEqual(['test.greet']);
@@ -65,12 +218,12 @@ describe('campaign NPC encounters', () => {
     const snapshot = state.toJSON();
     events.emit('npc:despawn', { npc: 'soll' });
     expect(state.state.systems.npc?.placed).toEqual({});
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(hold.mock.calls).toEqual([['talk', true], ['talk', false]]);
 
     state.replace(JSON.parse(snapshot));
     events.emit('save:loaded', { slot: 'auto' });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     // the greeting is said and there is no topic: no new conversation, not an empty one (TASK-076)
     expect(hold.mock.calls).toEqual([['talk', true], ['talk', false]]);
     expect(grants).toHaveBeenCalledTimes(1);
@@ -87,14 +240,14 @@ describe('campaign NPC encounters', () => {
     ctx.content.speakers.set('liese', { id: 'liese', name_de: 'Liese', fiction: true });
     events.emit('npc:spawn', { npc: 'liese', chapter: 'k1', x: 4.7, z: 0 });
     events.emit('dialogue:active', { speaker: 'laub' });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(prompt).toHaveBeenLastCalledWith('E', expect.stringContaining('Liese'), 'npc');
     expect(state.state.flags['npc.near']).toBe('liese');
     Object.assign(ctx.input, { bindings: { listen: ['KeyR'] } });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(prompt).toHaveBeenLastCalledWith('R', expect.stringContaining('Liese'), 'npc');
     Object.assign(ctx.input, { touchMode: true });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(prompt).toHaveBeenLastCalledWith('Aktion', expect.stringContaining('Liese'), 'npc');
   });
 
@@ -107,17 +260,17 @@ describe('campaign NPC encounters', () => {
     Object.assign(ctx.input, { wasPressed: () => false });
     events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 4.3, y: 10, z: 0, room: 'B03.1.eg-registratur' });
     events.emit('npc:topics', { npc: 'soll', topics: [{ quest: 'q.k1.registratur', kind: 'progress', label: 'Der Kanzlist zählt', main: true, lines: [] }] });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(state.state.flags['npc.near']).toBeUndefined();
 
     documentNear = false;
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(prompt).toHaveBeenLastCalledWith('E', expect.any(String), 'npc');
     expect(state.state.flags['npc.near']).toBe('soll');
 
     ctx.player.position.x = 2;
     hits.mockReturnValue(true);
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(state.state.flags['npc.near']).toBeUndefined();
   });
 
@@ -130,7 +283,7 @@ describe('campaign NPC encounters', () => {
     ctx.content.dialogue.set(line.id, line);
     events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 1, z: 0 });
     events.emit('npc:topics', { npc: 'soll', topics: [], objectives: [{ chapter: 'k1', topic: 'matthes' }] });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     say.mock.lastCall![1]();
     const [topics, choose] = setTopics.mock.lastCall!;
     expect(topics).toContainEqual({ id: 'matthes', label: 'Nach Matthes fragen', asked: false, mark: 'offer' });
@@ -151,7 +304,7 @@ describe('campaign NPC encounters', () => {
       { quest: 'q.ready', kind: 'turnin', label: 'Die Zahlen', main: true, lines: [{ speaker: id, text: 'Danke.' }] },
     ] });
     Object.assign(ctx, { chronikTapAvailable: () => true });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(say).not.toHaveBeenCalled();
     const [topics, choose] = setTopics.mock.lastCall!;
     expect(topics[0]).toMatchObject({ id: 'qt:q.ready', label: expect.stringContaining('Übergeben') });
@@ -165,7 +318,7 @@ describe('campaign NPC encounters', () => {
     const kq: { npc?: { list(): { npc: string; x: number; z: number }[] } } = {};
     const { events, state } = encounter({ kq });
     events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 6, z: 0 });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     events.emit('player:caught', { by: 'pack' });
     npc.frame(0.1);
     const pelt = (x: number) => {
@@ -269,13 +422,13 @@ describe('campaign NPC encounters', () => {
     const kq: { npc?: { talk(npc: string): boolean; state(): { open: boolean } } } = {};
     const { events, state, hold, prompt } = encounter({ kq });
     events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 1, z: 0 });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(say).toHaveBeenCalledTimes(1);
     expect(say.mock.calls[0][0].map((l: { id: string }) => l.id)).toEqual(['test.greet']);
     events.emit('player:caught', { by: 'pack' });
     prompt.mockClear();
     // still standing next to him, E held: the greeting was all he had, so no prompt and no conversation
-    for (let i = 0; i < 3; i++) npc.update(1 / 60);
+    for (let i = 0; i < 3; i++) stepNpc(1 / 60);
     expect(hold.mock.calls).toEqual([['talk', true], ['talk', false]]);
     expect(prompt.mock.calls.filter(([key]) => key !== null)).toEqual([]);
     expect(state.state.flags['npc.near']).toBeUndefined();
@@ -288,15 +441,15 @@ describe('campaign NPC encounters', () => {
   it('a placement in another era or on another floor cannot be talked to from here', () => {
     const { events, ctx, grants } = encounter();
     events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', era: '1793-02', x: 0, y: 10, z: 0 });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(grants).not.toHaveBeenCalled();
     ctx.era.current = '1793-02';
     ctx.player.position.y = 15;
     events.emit('era:change', { from: '1789', to: '1793-02' });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(grants).not.toHaveBeenCalled();
     ctx.player.position.y = 10;
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(grants).toHaveBeenCalledTimes(1);
   });
 
@@ -306,7 +459,7 @@ describe('campaign NPC encounters', () => {
     named.ctx.ui.hud.prompt = prompt;
     named.ctx.content.speakers.set('soll', { id: 'soll', name_de: 'Der Kanzlist', dative_de: 'dem Kanzlisten', historical: false });
     named.events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 1, z: 0 });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(prompt).toHaveBeenCalledWith('E', 'Mit dem Kanzlisten sprechen', 'npc');
     npc.dispose();
 
@@ -314,7 +467,7 @@ describe('campaign NPC encounters', () => {
     plain.ctx.ui.hud.prompt = prompt;
     prompt.mockClear();
     plain.events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', x: 1, z: 0 });
-    npc.update(1 / 60);
+    stepNpc(1 / 60);
     expect(prompt).toHaveBeenCalledWith('E', 'Mit Kanzlist Gottlob Soll sprechen', 'npc');
   });
 });
