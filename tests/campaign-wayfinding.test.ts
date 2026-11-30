@@ -30,6 +30,8 @@ import { EHRENHOF_COURTYARD } from '../src/systems/court/zones';
 import { QuestBook, createQuestSlice, turninOf } from '../src/systems/quests/logic';
 import type { EnemyGroupState, QuestDef, QuestObjective } from '../src/rpg/types';
 import interiors from '../src/systems/interiors';
+import { PlanQuery } from '../src/systems/interiors/collide';
+import { nextRoomRoute } from '../src/systems/interiors/routing';
 import { buildPlan, roomFloorAt } from '../src/systems/interiors/layout';
 import { extractOpenings, palaceMesh } from '../src/systems/interiors/shell';
 import type { IRoom } from '../src/systems/interiors/types';
@@ -534,7 +536,36 @@ describe('campaign markers on the shipped collision data', () => {
       expect(walk.entranceLegs.length).toBeGreaterThan(0);
       expect(walk.entranceLegs.every((point) => point.x < 1202)).toBe(true);
     }
-    expect(checkInteriorStarts(w, target, new Set(['KB-B03']))).toEqual([]);
+    const clue = clues.get('clue.k3.waffen')!;
+    const arrival = inRange(clue.where, clue.where.radius);
+    const plan = w.walkingPlan!;
+    for (const door of plan.doors.filter((d) => d.b === -1 && ['KB-B03', 'KB-B04'].includes(d.building))) {
+      const out = door.depth + (door.stoop?.length ?? 0) + 1.2;
+      // Continue can put the player in a reveal with no route or remembered direction.
+      for (const n of [out, door.depth / 2, -1.2]) {
+        const from = { x: door.cx + door.nx * n, y: door.floor, z: door.cz + door.nz * n };
+        expectWalk(w, from, target, arrival);
+      }
+    }
+    expect(checkInteriorStarts(w, target, new Set(['KB-B03']), arrival)).toEqual([]);
+  });
+
+  it('chooses another connected exterior door when the closest reveal has no walking lane', () => {
+    const target = questMarker(k3, 'q.k3.buch', 'waffen');
+    const query = new PlanQuery(shippedPlan);
+    const doors = shippedPlan.doors.filter((door) => door.b < 0 && door.building === 'KB-B04');
+    const door = doors.find((door) => Math.hypot(door.cx - 1197, door.cz + 1163) < 3)!;
+    const out = door.depth + (door.stoop?.length ?? 0) + 1.2;
+    const x = door.cx + door.nx * out, z = door.cz + door.nz * out;
+    const next = () => nextRoomRoute(query, target.x, target.z, x, z, door.floor, target.room)?.traversal?.index;
+    expect(next()).toBe(door.index);
+    const t = door.width / 2;
+    query.setSolids('test-obstruction', [{
+      ax: door.cx - door.tx * t, az: door.cz - door.tz * t,
+      bx: door.cx + door.tx * t, bz: door.cz + door.tz * t,
+      y0: door.floor, y1: door.top, kind: 'block', building: door.building,
+    }]);
+    expect(next()).toBe(doors.find((entry) => entry !== door)!.index);
   });
 
   it('takes the east approach around the courtyard and leads out from the Südflügel window', { timeout: 20000 }, () => {

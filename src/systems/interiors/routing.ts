@@ -88,7 +88,7 @@ export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number
     return depth >= -0.15 && depth <= d.depth + 0.15 && Math.abs(dx * d.tx + dz * d.tz) < d.width / 2;
   };
   const lastDoor = traversal && plan.doors[traversal.index];
-  const crossing = lastDoor && inReveal(lastDoor) ? traversal : undefined;
+  const crossing = lastDoor && inReveal(lastDoor) && query.walkingLane(lastDoor) !== null ? traversal : undefined;
   if (crossing) from = crossing.from;
   else if (from < 0 && query.spaceAt(fx, fz, fy) === -2) {
     // A player can resume in the reveal without an active lead.
@@ -101,7 +101,7 @@ export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number
   // The exterior is a walking leg, not a room connecting every entrance in one hop.
   // Find indoor paths in isolation, then use an exterior door only to join components.
   const { entrances: exteriorDoors, passages, adjacent } = graphOf(plan);
-  const entrances = exteriorDoors.filter((d) => !query.blocked.has(d.index));
+  const entrances = exteriorDoors.filter((d) => !query.blocked.has(d.index) && query.walkingLane(d) !== null);
   const toGoal = goal >= 0 ? searchRooms(query, adjacent, goal) : null;
   const targetBuilding = plan.rooms[goal]?.building;
   const connected = toGoal ? entrances.filter((d) => toGoal.hops.has(d.a)) : [];
@@ -136,7 +136,8 @@ export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number
       };
       return { ...p, door: true, outdoorApproach: true, avoidPassages, traversal: { index: entry.index, from: -1 } };
     }
-    return { x: entry.cx - entry.nx * 1.2, z: entry.cz - entry.nz * 1.2, door: true, entering: true,
+    const lane = query.walkingLane(entry)!;
+    return { x: entry.cx - entry.nx * 1.2 + entry.tx * lane, z: entry.cz - entry.nz * 1.2 + entry.tz * lane, door: true, entering: true,
       traversal: { index: entry.index, from: -1 } };
   }
 
@@ -162,7 +163,7 @@ export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number
     }
   }
   const d = plan.doors[doorIndex]!;
-  const lane = d.b < 0 ? 0 : query.walkingLane(d) ?? 0;
+  const lane = query.walkingLane(d) ?? 0;
   const k = d.a === from ? d.depth + (d.b === -1 ? (d.stoop?.length ?? 0) + 1.2 : 1) : -1;
   const roomFrom = plan.rooms[from];
   const stair = roomFrom?.stair;
