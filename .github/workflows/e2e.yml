@@ -421,6 +421,20 @@ jobs:
               echo
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+          # Tests that a shard never reached because it ran out of its time budget: a planning
+          # failure, which still fails the run (the coverage did not run), but is named as such.
+          not_run=0
+          if [[ -s timings/summary.tsv.not-run.txt ]]; then
+            not_run=$(wc -l < timings/summary.tsv.not-run.txt | tr -d ' ')
+            {
+              echo "#### Tests that did not run ($not_run)"
+              echo
+              echo "A shard reached its time budget before these tests started. This is a planning failure, not a test failure: recalibrate the plan from this run (\`node scripts/ci/e2e-calibrate.ts\`, see docs/e2e-ci-coverage.md) or add shards."
+              echo
+              sed 's/^/- /' timings/summary.tsv.not-run.txt
+              echo
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [[ "$PLAN" != success ]]; then
             echo "::error::Selecting the specs or building the game did not succeed ($PLAN)."
             exit 1
@@ -432,6 +446,9 @@ jobs:
           if [[ "$MODE" != none && "$E2E" == success ]]; then
             echo "End-to-end tests passed ($MODE): $REASON"
             exit 0
+          fi
+          if [[ "$not_run" -gt 0 ]]; then
+            echo "::error title=Planning failure::$not_run tests did not run because a shard reached its time budget (listed in the run summary). Rerun the failed shards and recalibrate the plan."
           fi
           echo "::error::End-to-end tests did not pass (mode ${MODE:-unknown}, shards: $E2E)."
           exit 1

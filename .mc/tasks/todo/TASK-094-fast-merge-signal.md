@@ -30,6 +30,15 @@ updated: 2026-11-30
 - Use full runs to validate path selection. Investigate the release workflow’s action-required
   status separately.
 
+## Main push budget (2026-11-30)
+
+- Push runs on `main` (10-runner cap) timed out on three commits: 300 measured runner-minutes on
+  nine regular shards is about 34 minutes per shard against a 36-minute budget, and stale weights
+  (`campaign-handoffs` 16 vs 26 measured, `touch-layout` unmeasured vs 12) hid it. Every full
+  suite now plans on 14 runners from recalibrated weights (`scripts/ci/e2e-calibrate.ts`); a
+  shard that still runs out lists its unrun tests as a planning failure. Details and run ids in
+  `docs/e2e-ci-coverage.md`.
+
 ## Wave 3 timing follow-up
 
 - Run 46461262988 took 24m 39s excluding queues and used 244 runner-minutes. Its 251
