@@ -220,7 +220,7 @@ class BarksRuntime {
     return quietReason({
       echo: this.echo,
       conversation: this.conversation,
-      dialogue: this.now < this.dialogueUntil,
+      dialogue: this.now < this.dialogueUntil || ctx.storySpeech?.holdsBarks === true,
       modal: ctx.ui.modals.count > 0,
       curtain: this.now < this.curtainUntil,
       memorial: memorialAt([...BUILTIN_MEMORIALS, ...this.slice.memorials], p.x, p.z, ctx.era.current, this.room),

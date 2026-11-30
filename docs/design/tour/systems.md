@@ -166,6 +166,9 @@ immediately while planted.
 
 ## 5. Karlsbergquelle home base
 
+The three arrival lines at the Trog form a continuous authored sequence. Ambient barks wait
+through its pauses, then the „Der Hof“ card and opening briefing follow.
+
 The spring is the present-day chapter checkpoint, fallback wake spot and Q-hold return
 destination. Entering the 12 m home ring on foot emits `hub:enter` for healing, the hunt reset,
 oil refill, free respec and arrival dialogue. Leaving emits `hub:leave`.

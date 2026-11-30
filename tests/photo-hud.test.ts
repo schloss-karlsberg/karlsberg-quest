@@ -675,11 +675,13 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     const notice = vi.fn();
     events.on('photo:combat-blocked', notice);
     events.emit('combat:state', { inCombat: true });
+    events.emit('camera:override', { active: true });
     const key = (type: string) => win.dispatchEvent(Object.assign(new Event(type), { code: 'KeyN', repeat: false }));
     key('keydown');
     tick();
     expect(notice).toHaveBeenCalledExactlyOnceWith({ text: 'Nicht im Kampf. Erst die Hände frei.' });
     key('keyup');
+    events.emit('camera:override', { active: false });
     input.touchMode = true;
     tick('photo');
     expect(notice).toHaveBeenCalledOnce();

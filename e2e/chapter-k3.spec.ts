@@ -160,3 +160,36 @@ test('chapter 3: Continue on a fresh page restores the Festsaal floor and allows
   expect((await story(page)).beat).toBe('k3_5');
   expect(errors).toEqual([]);
 });
+
+test('the Küchenhof memory gives E to the Naturalienkabinett crates', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('./?notitle&nosave&fresh&manual');
+  await waitForHooks(page, ['chronik', 'interiors']);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.setEra('1793-07');
+    k.teleport(1212, -1180);
+    k.step(6);
+  });
+  await expect(page.locator('.kq-prompt')).toContainText('Lauschen');
+  await page.evaluate(() => window.kq!.press('KeyE', 60));
+  const echo = () => page.evaluate(() => window.kq!.chronik!.echo());
+  const before = await echo();
+  expect(before.id).toBe('clue.k3.kuechenhof');
+  await page.evaluate(() => window.kq!.step(300));
+  expect((await echo()).t - before.t).toBeCloseTo(5, 1);
+
+  await page.evaluate(() => window.kq!.screenshotReady());
+  const entered = await page.evaluate(() => {
+    const k = window.kq!;
+    const ok = k.interiors!.enter('B04.2.og-naturalienkabinett', { x: 1188.4, z: -1177.9 });
+    k.step(4);
+    return ok;
+  });
+  expect(entered).toBe(true);
+  await expect(page.locator('.kq-prompt')).toContainText('Untersuchen');
+  await page.evaluate(() => window.kq!.press('KeyE', 1));
+  expect(await page.evaluate(() => window.kq!.state().inventory.clues))
+    .toEqual(expect.arrayContaining(['clue.k3.kuechenhof', 'clue.k3.kisten']));
+  expect(errors).toEqual([]);
+});

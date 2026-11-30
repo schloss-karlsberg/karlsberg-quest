@@ -56,6 +56,7 @@ describe('echo director: the twin hook is a no-op until the twin models land', (
     expect(figs).toHaveLength(1);
     expect(figs[0]!.ghost).toBeInstanceOf(GhostFigure);
     d.update(0.5);
+    d.frame(0.5);
     expect(stage(scene)).toHaveLength(1);
   });
 
@@ -69,6 +70,7 @@ describe('echo director: the twin hook is a no-op until the twin models land', (
     const figs = (d as unknown as { figures: { ghost: GhostFigure; mark?: { sit?: boolean } }[] }).figures;
     expect(figs.map((f) => f.ghost instanceof GhostFigure)).toEqual([true, true]);
     d.update(0.5);
+    d.frame(0.5);
     const duke = figs.find((f) => f.mark?.sit)!;
     // the player's storey is y = 2 (fake); marks stand on it, the seated one 0.42 lower
     expect(duke.ghost.object.position.y).toBeCloseTo(2 - 0.42, 5);
@@ -95,6 +97,7 @@ describe('echo lifecycle', () => {
     d.start(memory);
     expect(d.clue).toBe(memory);
     d.update(0.5);
+    d.frame(0.5);
     expect(ctx.post.uniforms.uDesaturate!.value).toBeGreaterThan(0.1);
     expect(ends).toEqual([]);
     if (mode === 'finish') d.update(d.progress.total);

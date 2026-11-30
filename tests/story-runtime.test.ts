@@ -7,7 +7,7 @@ import { ContentDB } from '../src/content/db';
 import type { ContentPack } from '../src/content/types';
 import type { GameContext } from '../src/core/context';
 import type { KqHooks } from '../src/debug/hooks';
-import type { Era } from '../src/core/era';
+import { ERA_INFO, type Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
 import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, type GameState } from '../src/core/state';
@@ -115,6 +115,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   const save = new SaveManager(state, storage, events, () => 0);
   const era = {
     current: initial.era,
+    get info() { return ERA_INFO[this.current]; },
     set(to: Era) {
       const from = this.current;
       if (from === to) return;
@@ -135,6 +136,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   let shiftPressed = false;
   let shiftHeld = false;
   let interactPressed = false;
+  let listenHeld = false;
   const storyLayer = new Element();
   const questBannerDock = new Element();
   const modalLayer = new Element();
@@ -153,13 +155,14 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       ...(withChronik ? [{ file: 'kapitel-1.pack.json', pack: k1Pack as ContentPack }] : []),
     ]),
     camera: new PerspectiveCamera(55),
+    post: { uniforms: { uDesaturate: { value: 0 } } },
     renderer: { domElement: { height: 360 } },
-    world: { collider: { enabled: false }, applyLook: noop, heightAt: () => 0, heightfield: { slopeDeg: () => 0 }, surfaceAt: () => 'meadow', coverAt: () => 0, forest: { invalidate: noop, addClearing: noop, trunksNear: noop }, nature: { props: { addClearing: noop } } },
+    world: { scanMode: 0, setScanMode(mode: number) { this.scanMode = mode; }, collider: { enabled: false }, applyLook: noop, heightAt: () => 0, heightfield: { slopeDeg: () => 0 }, surfaceAt: () => 'meadow', coverAt: () => 0, forest: { invalidate: noop, addClearing: noop, trunksNear: noop }, nature: { props: { addClearing: noop } } },
     people: { spawn: () => ({ root: new Group(), face: noop, setSpeed: noop, setVisible: noop, dispose: noop }) },
     tourCrowd: {},
     cinematic: { start: () => false, cameraOwner: null },
     data: { footprints: { buildings: [] } },
-    audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null },
+    audio: { ctx: null, bindVoiceEmitter: () => noop, createSource3D: () => null, bus: () => null, noise: () => null },
     ui: {
       layer: (id: string) => id === 'story' ? storyLayer : new Element(),
       hud: { el: new Element(), questBannerDock, questBannerVisible: noop, stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false,
@@ -177,7 +180,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       },
       cards: { soft: noop, hold: noop, modal: noop, claim: () => !campaign, release: noop },
     },
-    input: { releaseLock: noop, wasCancelled: () => false, bindings: { crouch: ['KeyC'] }, wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' && shiftHeld },
+    input: { releaseLock: noop, wasCancelled: () => false, bindings: { crouch: ['KeyC'] }, wasPressed: (key: string) => key === 'shift' ? shiftPressed : key === 'listen' && interactPressed, isDown: (key: string) => key === 'shift' ? shiftHeld : key === 'listen' && listenHeld },
     settings: { state: { reducedMotion } },
     loop: { manual: true, time: 0 },
     pause: { paused: false, reasons: pauseReasons },
@@ -214,6 +217,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       interactPressed = shiftPressed = false;
     },
     pressInteract() { interactPressed = true; },
+    holdListen(held: boolean) { listenHeld = held; },
     pressShift() { shiftPressed = true; },
     holdShift(held: boolean) { shiftHeld = held; },
   };
@@ -222,8 +226,38 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
 export type CampaignGame = Awaited<ReturnType<typeof boot>>;
 
 it('follows the campaign lead from the tour to credits with chapter-start Continues', { timeout: 60000 }, async () => {
-  const game = await boot(createInitialState(), { campaign: true, reducedMotion: true });
+  const game = await boot(createInitialState(), { campaign: true, reducedMotion: true, withChronik: true });
   await runMarkedCampaign(game);
+});
+
+it.each([false, true])('shows and clears the Ehrenhof return prompt at the actual Q anchor (touch: %s)', async (touch) => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_2' };
+  const { ctx, events, player, prompt, pressShift, tick } = await boot(initial);
+  Object.defineProperty(ctx.input, 'touchMode', { value: touch });
+  events.emit('game:start', { resumed: true });
+  const anchor = { x: 1210, z: -1114 };
+  player.teleport(anchor.x + 36, anchor.z);
+  tick();
+  story.frame(0.1);
+  expect(prompt).not.toHaveBeenCalledWith(expect.anything(), expect.anything(), 'shift-anchor');
+
+  player.teleport(anchor.x, anchor.z);
+  story.frame(0.1);
+  expect(prompt).toHaveBeenLastCalledWith(touch ? 'Epoche' : 'Q', 'Zurück in die Vergangenheit', 'shift-anchor');
+  pressShift();
+  tick();
+  expect(ctx.era.current).toBe('1793-07');
+  story.frame(0.1);
+  expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'shift-anchor');
+});
+
+it('holds the oil for dialogue but lets it burn through a low-oil bark', async () => {
+  const { ctx, events } = await boot(createInitialState());
+  events.emit('dialogue:say', { id: 'laub.bark.lantern_low.01', speaker: 'laub', text: 'Ihr Öl geht zur Neige.' });
+  expect(ctx.storySpeech?.active).toBe(false);
+  events.emit('dialogue:say', { id: 'laub.story.oil.low', speaker: 'laub', text: 'Das Öl wird knapp.', priority: 'now' });
+  expect(ctx.storySpeech?.active).toBe(true);
 });
 
 describe('the frost patrol on Continue', () => {
@@ -914,6 +948,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       expect(dialogue.shown()).not.toContain(arrivalLines[0]);
     }
     game.events.emit('shift:done', { from: 'today', to: '1789', reason: 'quelle' });
+    game.events.emit('dialogue:say', { id: 'laub.bark.enter_1789.01', speaker: 'laub', text: '1789. Atmen Sie ein. Es riecht nach Kalk und Geld.' });
 
     // Follow the trail down the brook and round the right end of line B at standing sprint speed.
     const p = game.player.position;
@@ -950,6 +985,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     while (elapsed < duration + 17 && beat(game) === 'tour/t18') tickFor(0.25);
     expect(beat(game)).toBe('k1/k1_0');
     expect(atCard?.lines).toEqual(arrivalLines);
+    expect(dialogue.shown()).not.toContain('laub.bark.enter_1789.01');
     expect(atCard!.elapsed).toBeLessThanOrEqual(duration + 17.25);
     while (elapsed < 70 && beat(game) !== 'k1/k1_0b') tickFor(0.25);
     expect(beat(game)).toBe('k1/k1_0b');
@@ -988,6 +1024,9 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(beat(game)).toBe('k1/k1_0');
     expect(dialogue.shown()).toEqual(arrivalLines);
     expect(game.storyLayer.byTestId('story-card')?.textContent).toContain('Der Hof');
+    expect(game.ctx.storySpeech?.holdsBarks).toBe(true);
+    for (let i = 0; i < 120; i++) game.tick(0.5);
+    expect(game.ctx.storySpeech?.holdsBarks).toBe(false);
   });
 
   it.each([

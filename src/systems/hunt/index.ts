@@ -29,6 +29,7 @@ import type { Stance } from '../../player/stance';
 import { actionLabel } from '../../ui/actionLabel';
 import { pointInRing } from '../../world/collision';
 import type { ThreatConfig } from '../contracts';
+import { enemyDef } from '../../rpg/enemies';
 import { HuntAudio } from './audio';
 import { SightCones } from './cones';
 import { PathGraph } from './graph';
@@ -282,6 +283,8 @@ class Hunt {
   private lowWarned = false;
   /** A conversation is open (the oil does not burn meanwhile). */
   private talking = false;
+  private bossOpeningLeft = 0;
+  private bossSpawning = false;
   private lastLit = false;
   private hooksInstalled = false;
   /** Prints in the snow (player trail + the pack's). */
@@ -345,6 +348,13 @@ class Hunt {
     });
     ev.on('threat:configure', (c) => this.configure(c));
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
+    // Quest updates can register a boss after combat's tick. Give it the next tick to aggro.
+    ev.on('enemy:spawn', ({ boss, era }) => {
+      if (boss && era === ctx.era.current) this.bossSpawning = true;
+    });
+    ev.on('enemy:aggro', ({ kind, on }) => {
+      if (on && enemyDef(kind)?.boss) this.bossOpeningLeft = 3;
+    });
     // round 2: the story's oil meter lights (and refills) the lantern for a timed beat
     ev.on('lantern:request', ({ lit, refill }) => {
       if (refill) this.refill(refill === true ? undefined : refill);
@@ -359,6 +369,8 @@ class Hunt {
     // the pack belongs to the era it was configured in: a shift (or the return after being caught)
     // ends it; the story re-issues threat:configure when the beat wants it again
     ev.on('era:change', ({ from }) => {
+      this.bossOpeningLeft = 0;
+      this.bossSpawning = false;
       // On a slot load the store already contains the destination era's pack.
       const slice = this.slice();
       if (slice.pack?.era === from) slice.pack = null;
@@ -367,6 +379,8 @@ class Hunt {
       this.lastStep = null;
     });
     ev.on('save:loaded', () => {
+      this.bossOpeningLeft = 0;
+      this.bossSpawning = false;
       this.syncLantern(true);
       this.endCaught();
       if (this.sim) this.dismissPack('debug', true);
@@ -570,7 +584,7 @@ class Hunt {
     this.ctx.events.emit('lantern:oil', { oil: L.oil });
   }
 
-  private updateLantern(dt: number): void {
+  private updateLanternInput(): void {
     const ctx = this.ctx;
     const L = this.slice().lantern;
     if (this.lanternUnavailable()) {
@@ -581,13 +595,22 @@ class Hunt {
       const lit = this.setLit(!L.lit, true);
       ctx.ui.toast(ctx.t(lit ? 'lantern.on' : 'lantern.off'), 1400);
     }
-    // the oil is the timer of the past: in the present the lantern burns for free
-    // playtest round 9 (the Registratur: finding the door ate half the oil, the visit ended mid-
-    // conversation): no burn while someone talks or a page is open, half burn under a roof
+  }
+
+  burnOil(dt: number): void {
+    const ctx = this.ctx;
+    const L = this.slice().lantern;
+    const spawning = this.bossSpawning;
+    this.bossSpawning = false;
+    if (spawning || this.lanternUnavailable() || ctx.era.current === 'today' || this.talking || ctx.storySpeech?.active || ctx.ui.modals.count > 0 ||
+        ctx.ui.hud.staged || ctx.cinematic?.cameraOwner || ctx.player.frozen) return;
+    const burnTime = Math.max(0, dt - this.bossOpeningLeft);
+    this.bossOpeningLeft = Math.max(0, this.bossOpeningLeft - dt);
+    if (burnTime === 0) return;
+    // The clock burns at half speed under a roof.
     const p = ctx.player.position;
     const indoors = ctx.world.ceilingAt?.(p.x, p.z, p.y) != null;
-    const burnK = this.talking || ctx.ui.modals.count > 0 ? 0 : indoors ? 0.5 : 1;
-    const r = ctx.era.current === 'today' || burnK === 0 ? { emptied: false, percentChanged: false } : drain(L, dt * burnK, this.mode());
+    const r = drain(L, burnTime * (indoors ? 0.5 : 1), this.mode());
     if (r.percentChanged) ctx.events.emit('lantern:oil', { oil: L.oil });
     if (r.emptied) {
       ctx.events.emit('lantern:toggle', { lit: false });
@@ -899,7 +922,7 @@ class Hunt {
     // a card or conversation on screen (echo transcript, clue card, talk): the oil and the pack
     // wait (playtest round 2: reading a transcript cost a fifth of the prologue's oil)
     const held = this.ctx.ui.modals.count > 0 && this.caughtT < 0;
-    if (!held) this.updateLantern(dt);
+    if (!held) this.updateLanternInput();
     // the dodge roll (combat rolls the player; its i-frames are what a lunge must beat)
     this.dodgeT = Math.max(0, this.dodgeT - dt);
     if (this.ctx.input.wasPressed('dodge')) this.dodgeT = 0.36;
@@ -1816,6 +1839,10 @@ export default defineSystem({
   },
   update(dt) {
     hunt?.update(dt);
+  },
+  // A boss can aggro on the exact tick that would have exhausted the lantern.
+  lateUpdate(dt) {
+    hunt?.burnOil(dt);
   },
   frame(dt) {
     hunt?.frame(dt);

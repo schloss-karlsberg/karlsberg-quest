@@ -1,45 +1,15 @@
-import { Scene, Vector3 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { loadBundledContent } from '../src/content/db';
-import type { GameContext } from '../src/core/context';
 import { createInitialState } from '../src/core/state';
 import chronik from '../src/systems/chronik';
 import { createStorySlice } from '../src/systems/story/engine';
-import { explorationSession } from './exploration-fixture';
+import { chronikSession as setup } from './chronik-fixture';
 
 afterEach(() => {
   chronik.dispose();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
-
-function setup() {
-  const { events, state, save, era, element } = explorationSession();
-  const pressed = vi.fn(() => false);
-  const held = vi.fn(() => true);
-  const prompt = vi.fn();
-  era.set('1793-02');
-  save.save('earlier');
-  const ring = Object.assign(element(), { querySelector: () => null });
-  const template = { content: { firstElementChild: ring } };
-  const createElement = document.createElement;
-  Object.assign(document, { createElement: (tag: string) => tag === 'template' ? template : createElement(tag) });
-  const scene = new Scene();
-  const ctx = {
-    state, events, save, era, scene, content: loadBundledContent(), params: new URLSearchParams(),
-    player: { position: new Vector3(1275, 0, -960), yaw: 0, stats: { lanternLit: false } },
-    input: { wasPressed: pressed, isDown: held, wasCancelled: () => false },
-    camera: { fov: 55 }, renderer: { domElement: { height: 360 } },
-    pause: { paused: false }, settings: { state: { reducedMotion: true } },
-    world: { heightAt: () => 0 }, systems: new Map(),
-    post: { uniforms: { uDesaturate: { value: 0 } } },
-    audio: { createSource3D: () => null, bus: () => null, noise: () => null },
-    ui: { layer: element, modals: { count: 0 }, hud: { prompt, subtitle() {} } },
-    t: (key: string) => key,
-  } as unknown as GameContext;
-  chronik.init(ctx);
-  return { ctx, events, state, save, scene, pressed, held, prompt };
-}
 
 it.each(['load', 'new'] as const)('discards an unfinished echo when replacing the game (%s)', (reason) => {
   const { events, state, save, scene } = setup();
@@ -71,10 +41,10 @@ it('offers hold to listen at the dam beat after a blocked auto-start without the
   listen();
   expect(start).toHaveBeenCalledExactlyOnceWith({ id: 'clue.k2.orangerie' });
 
-  // An earlier echo can consume the one automatic attempt on entering the Parterre.
+  // The authored cue can take over from the earlier memory. A catch can still interrupt it.
   state.mutable.systems.story.beat = 'k2_11';
   events.emit('echo:play', { id: 'clue.k2.landremont' });
-  expect(start).toHaveBeenCalledOnce();
+  expect(start).toHaveBeenCalledTimes(2);
   events.emit('player:caught', { by: 'pack' });
   events.emit('clue:grant', { id: 'clue.k2.orangerie' });
 
@@ -166,6 +136,7 @@ it.each(listeningSteps)('%s %s gives the %s instruction at the clue', (beat, id,
     state.mutable.flags['court.admitted'] = true;
     chronik.frame(0.2, ctx);
     expect(start).toHaveBeenCalledWith({ id });
+    expect(prompt.mock.lastCall?.[1]).toBeUndefined();
   } else if (condition === 'hold') {
     expect(prompt).toHaveBeenLastCalledWith('E', hint, 'chronik');
   } else {
@@ -222,4 +193,182 @@ it('times Laub’s Rondell reminder only while nearby and removes the lantern hi
   expect(prompt).toHaveBeenLastCalledWith('L', 'chronik.prompt.dark', 'chronik');
   ctx.era.set('today');
   expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'chronik');
+});
+
+// Next inspectable clue along the campaign or side-quest route. Some routes have travel,
+// fights, spoken grants or a change of era between the two interactions.
+const echoSuccessors = [
+  ['clue.k1.wache', 'clue.k1.fluegel'],
+  ['clue.k1.mannlich', 'clue.k1.mannlich_lohn'],
+  ['clue.k1.mannlich_lohn', 'clue.k1.festplan'],
+  ['echo.k1.mannlich_menagerie', 'clue.k1.baerenkaesten'],
+  ['clue.k1.feuerwerk', 'clue.k1.seite'],
+  ['clue.k2.orangerie', 'clue.k2.wache'],
+  ['clue.k2.wache', 'clue.k2.wachbuch'],
+  ['clue.k2.warnung', 'clue.k2.abschied'],
+  ['clue.k2.abschied', 'clue.k2.jagdmesser'],
+  ['clue.k2.fackeln', 'clue.k2.esebeck'],
+  ['clue.k2.landremont', 'clue.k2.laterne'],
+  ['clue.k3.stroh', 'clue.k3.lehnstuhl'],
+  ['clue.k3.kuechenhof', 'clue.k3.waffen'],
+  ['clue.k3.kuechenhof', 'clue.k3.kisten'],
+  ['clue.k3.koenig', 'clue.k3.galerie'],
+  ['clue.k3.galerie', 'clue.k3.falltuer'],
+  ['clue.k3.fackel', 'clue.k3.festsaal'],
+  ['clue.k4.karren', 'clue.k4.hohenburg'],
+  ['echo.k4.rueckwaerts', 'clue.k4.pacht'],
+  ['clue.k4.laub_1840', 'clue.k4.zwingerhaus'],
+] as const;
+
+it('audits a successor for every shipped echo in the tour and the four past chapters', () => {
+  const echoes = [...loadBundledContent().clues.values()].filter((c) =>
+    /^(tour|k[1-4])$/.test(c.chapter ?? '') && c.kind === 'echo');
+  expect([...new Set(echoSuccessors.map(([id]) => id))].sort()).toEqual(echoes.map((c) => c.id).sort());
+});
+
+it.each(echoSuccessors)('lets the next clue take E after %s → %s', (id, nextId) => {
+  const { ctx, events, state, pressed, held, prompt } = setup();
+  const echo = ctx.content.clues.get(id)!;
+  const next = ctx.content.clues.get(nextId)!;
+  const firstEra = [echo.where.era].flat()[0]!;
+  const nextEra = [next.where.era].flat()[0]!;
+  ctx.era.set(firstEra);
+  const beat = listeningSteps.find(([, key]) => key === id)![0];
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: echo.chapter!, beat };
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id && key !== nextId);
+  for (const flag of [...echo.requires?.flags ?? [], ...next.requires?.flags ?? []]) state.mutable.flags[flag] = true;
+  const start = vi.fn();
+  const end = vi.fn();
+  events.on('echo:start', start);
+  events.on('echo:end', end);
+
+  ctx.player.stats.lanternLit = (echo.requires?.lantern ?? echo.needsLantern) === true;
+  ctx.player.position.set(echo.where.x, 0, echo.where.z);
+  chronik.frame(0.2, ctx);
+  if (!start.mock.calls.length) {
+    expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.listen', 'chronik');
+    pressed.mockReturnValueOnce(true);
+    chronik.update(0.9, ctx);
+  }
+  expect(start).toHaveBeenCalledExactlyOnceWith({ id });
+
+  const sharesPlace = Math.hypot(next.where.x - echo.where.x, next.where.z - echo.where.z) <= echo.where.radius;
+  // For shared-location prerequisites, wait for the memory to finish. Leaving for a distinct
+  // clue with no prerequisite lets the player interact immediately, even inside a large leash.
+  if (firstEra !== nextEra || (sharesPlace && next.requires?.clues?.includes(id))) {
+    for (let i = 0; i < 60 * 90 && !end.mock.calls.length; i++) chronik.update(1 / 60, ctx);
+    expect(end).toHaveBeenCalledExactlyOnceWith({ id });
+  }
+  ctx.era.set(nextEra);
+  ctx.player.position.set(next.where.x, 0, next.where.z);
+  ctx.player.stats.lanternLit = (next.requires?.lantern ?? next.needsLantern) === true;
+  chronik.update(1 / 60, ctx);
+  chronik.frame(1 / 60, ctx);
+  expect(prompt.mock.lastCall?.[0]).toBe('E');
+  pressed.mockReturnValueOnce(true);
+  held.mockReturnValue(next.kind === 'echo');
+  chronik.update(0.9, ctx);
+  if (next.kind === 'echo') expect(start).toHaveBeenLastCalledWith({ id: nextId });
+  else expect(state.state.inventory.clues).toContain(nextId);
+  expect(state.state.inventory.clues).toContain(id);
+});
+
+it('advances in game time without a rendered frame and releases the scene on departure', () => {
+  const { ctx, state, events } = setup();
+  ctx.era.set('1793-07');
+  const id = 'clue.k3.kuechenhof';
+  const found = vi.fn();
+  events.on('echo:end', found);
+  ctx.player.position.set(1212, 0, -1180);
+  events.emit('echo:play', { id });
+  chronik.frame(0, ctx);
+  const hooks = window.kq!.chronik!;
+  for (let i = 0; i < 60 * 5; i++) chronik.update(1 / 60, ctx);
+  expect(hooks.echo()).toMatchObject({ id, t: expect.any(Number), walking: false });
+  expect(hooks.echo().t).toBeCloseTo(5);
+  ctx.player.position.set(1100, 0, -1180);
+  chronik.update(1 / 60, ctx);
+  expect(hooks.echo()).toMatchObject({ id: null, walking: true });
+  expect(found).toHaveBeenCalledExactlyOnceWith({ id });
+  expect(state.state.inventory.clues).toContain(id);
+  expect(ctx.ui.cards.modal).not.toHaveBeenCalled();
+});
+
+it('removes the E prompt whenever the visible clue action is blocked', () => {
+  const { ctx, events, state, pressed, prompt, modals } = setup();
+  const id = 'clue.k3.kisten';
+  ctx.era.set('1793-07');
+  ctx.player.position.set(1188.6, 0, -1178.2);
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id);
+  const tick = () => { chronik.update(1 / 60, ctx); chronik.frame(1 / 60, ctx); };
+  tick();
+  expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.examine', 'chronik');
+  for (const flag of ['npc.near', 'e.owner']) {
+    state.mutable.flags[flag] = true;
+    pressed.mockReturnValueOnce(true);
+    tick();
+    expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'chronik');
+    expect(state.state.inventory.clues).not.toContain(id);
+    delete state.mutable.flags[flag];
+    tick();
+    expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.examine', 'chronik');
+  }
+  modals.count = 1;
+  pressed.mockReturnValueOnce(true);
+  tick();
+  expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'chronik');
+  expect(state.state.inventory.clues).not.toContain(id);
+  modals.count = 0;
+  tick();
+  expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.examine', 'chronik');
+  events.emit('shift:begin', { from: '1793-07', to: 'today' });
+  expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'chronik');
+});
+
+it('leaves the gallery measurement to the survey tool instead of offering E', () => {
+  const { ctx, state, events, pressed, held, prompt } = setup();
+  const id = 'clue.k3.messen';
+  const clue = ctx.content.clues.get(id)!;
+  const { x, z } = clue.where;
+  ctx.era.set('1793-07');
+  ctx.player.position.set(x, 0, z);
+  state.mutable.skills.kartograf = 3;
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id);
+
+  chronik.frame(1 / 60, ctx);
+  expect(prompt).not.toHaveBeenCalled();
+  expect(ctx.chronikTapAvailable?.()).toBe(false);
+  held.mockReturnValue(false);
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1 / 60, ctx);
+  expect(state.state.inventory.clues).not.toContain(id);
+
+  const point = { x, y: 0, z };
+  events.emit('measure:done', { a: point, b: point, distance: 80, horizontal: 80, rise: 0 });
+  chronik.update(1.3, ctx);
+  expect(state.state.inventory.clues).toContain(id);
+});
+
+it('ignores a delayed story echo after an era shift or after the memory was heard', () => {
+  const { ctx, state, events } = setup();
+  const id = 'clue.k2.orangerie';
+  const start = vi.fn();
+  events.on('echo:start', start);
+  ctx.era.set('today');
+  events.emit('echo:play', { id });
+  expect(start).not.toHaveBeenCalled();
+
+  ctx.era.set('1793-02');
+  events.emit('shift:begin', { from: '1793-02', to: 'today' });
+  events.emit('echo:play', { id });
+  expect(start).not.toHaveBeenCalled();
+  events.emit('shift:done', { from: 'today', to: '1793-02' });
+  events.emit('echo:play', { id });
+  expect(start).toHaveBeenCalledExactlyOnceWith({ id });
+
+  ctx.player.position.set(1100, 0, -960);
+  chronik.update(1 / 60, ctx);
+  expect(state.state.inventory.clues).toContain(id);
+  events.emit('echo:play', { id });
+  expect(start).toHaveBeenCalledTimes(1);
 });

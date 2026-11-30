@@ -82,6 +82,15 @@ it('keeps a talk prompt above a hint posted while the player is near a quest giv
   expect(hud.promptOwner()).toBe('story');
 });
 
+it.each(['Q', 'Epoche'])('keeps the %s return prompt visible over a nearby talk offer', (key) => {
+  const hud = new Hud();
+  hud.prompt(key, 'Zurück in die Vergangenheit', 'shift-anchor');
+  hud.prompt('E', 'Mit Peter sprechen', 'npc');
+  expect(hud.promptShown()).toEqual({ owner: 'shift-anchor', key, text: 'Zurück in die Vergangenheit' });
+  hud.prompt(null, undefined, 'shift-anchor');
+  expect(hud.promptOwner()).toBe('npc');
+});
+
 describe('Hud subtitles', () => {
   it('marks only the requested caption for the viewfinder and expires it normally', () => {
     const hud = new Hud();

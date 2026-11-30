@@ -1,9 +1,10 @@
 import { expect, vi } from 'vitest';
 import type { GameEvents } from '../src/core/events';
+import { t } from '../src/i18n';
 import { enemyDef } from '../src/rpg/enemies';
 import { itemDef } from '../src/rpg/items';
 import type { QuestDef } from '../src/rpg/types';
-import { clueEras, clueStatus, requiredScan } from '../src/systems/chronik/logic';
+import { clueEras, requiredScan } from '../src/systems/chronik/logic';
 import { upsertGroup } from '../src/systems/combat/rules';
 import { createCombatSlice } from '../src/systems/combat';
 import { INSPECT_R } from '../src/systems/court/logic';
@@ -66,9 +67,9 @@ export async function runMarkedCampaign(game: CampaignGame) {
     if (!resume) firstBeats.push(`${chapter}/${beat}`);
     if (firstBeats.at(-2)?.split('/')[0] !== chapter && !resume) chapterStart = chapter;
   });
-  const pendingEchoes = new Set<string>();
-  events.on('echo:play', ({ id }) => pendingEchoes.add(id));
-  events.on('era:change', () => { pendingEchoes.clear(); room(null); });
+  const heard = new Set<string>();
+  events.on('echo:end', ({ id, aborted }) => { if (!aborted) heard.add(id); });
+  events.on('era:change', () => room(null));
   const cues: GameEvents['story:cue'][] = [];
   events.on('story:cue', (cue) => cues.push(cue));
   let pack: GameEvents['threat:configure'] | null = null;
@@ -88,26 +89,40 @@ export async function runMarkedCampaign(game: CampaignGame) {
   const marker = vi.mocked(ctx.ui.hud.setMarker);
   const tracker = vi.spyOn(Tracker.prototype, 'render');
   const choose = game.dialogue();
-  const discoveries = () => state.state.inventory.clues;
-  function inspect(id: string, scripted = false): boolean {
-    const c = ctx.content.clues.get(id);
-    if (!c) throw new Error(`Missing clue ${id}`);
-    if (!scripted && (distance(at, c.where) > c.where.radius || !clueEras(c).includes(era.current))) return false;
-    const known = discoveries().includes(id);
-    if (known && !scripted) return false;
-    if (!scripted) {
-      const lantern = c.requires?.lantern ?? c.needsLantern;
-      if (lantern !== undefined) player.stats.lanternLit = lantern;
-      const status = clueStatus(c, { found: discoveries(), flags: state.state.flags, skills: state.state.skills,
-        scanMode: requiredScan(c), lanternLit: player.stats.lanternLit });
-      if (status !== 'available') return false;
+  const offersListen = new Set<string>();
+  let holdTicks = 0;
+  function takeOfferedListen(): boolean {
+    if (holdTicks > 0) {
+      if (--holdTicks === 0) game.holdListen(false);
+      else return true;
     }
-    if (!known) {
-      state.mutable.inventory.clues.push(id);
-      events.emit('clue:found', { id, kind: c.kind });
-    }
-    if (c.kind === 'echo' || scripted) events.emit('echo:end', { id });
+    const prompt = game.prompt.mock.calls.findLast(([, , owner]) => owner === 'chronik');
+    const id = window.kq?.chronik?.target();
+    if (prompt?.[0] !== 'E' || !id ||
+        (prompt[1] !== t('chronik.prompt.listen') && prompt[1] !== t('chronik.prompt.both'))) return false;
+    const echo = ctx.content.cluesAt(at.x, at.z, era.current).find((c) => c.kind === 'echo' &&
+      window.kq?.chronik?.status(c.id) === 'available' && window.kq?.chronik?.echo().id !== c.id);
+    if (!echo) throw new Error(`Dead Lauschen prompt at ${id}`);
+    offersListen.add(echo.id);
+    game.pressInteract();
+    game.holdListen(true);
+    holdTicks = Math.ceil(0.9 / dt);
     return true;
+  }
+
+  function inspect(id: string) {
+    const c = ctx.content.clues.get(id)!;
+    if (state.state.inventory.clues.includes(id) || distance(at, c.where) > c.where.radius ||
+        !clueEras(c).includes(era.current)) return;
+    const lantern = c.requires?.lantern ?? c.needsLantern;
+    if (lantern !== undefined) player.stats.lanternLit = lantern;
+    ctx.world.setScanMode(requiredScan(c) as typeof ctx.world.scanMode);
+    if (c.requires?.skill === 'kartograf:3') {
+      const point = { ...c.where, y: at.y };
+      events.emit('measure:done', { a: point, b: point, distance: 0, horizontal: 0, rise: 0 });
+    } else if (c.kind !== 'echo' && holdTicks === 0) {
+      game.pressInteract();
+    }
   }
 
   function room(inside: string | null) {
@@ -235,16 +250,17 @@ export async function runMarkedCampaign(game: CampaignGame) {
         continue;
       }
 
-      for (const id of pendingEchoes) {
-        pendingEchoes.delete(id);
-        inspect(id, true);
-      }
       const q = lead?.quest ? defs.get(lead.quest) : undefined;
       const o = q?.objectives.find(({ id }) => id === lead?.objective);
       const near = target && distance(at, target) <= Math.max(target.r, 4.8);
       const atMarker = target && distance(at, target) <= 3.25;
       if (era.current === 'today' && anchor && ctx.ui.hud.questLead?.shift && anchorInRange(anchor, at)) {
         expect(target && anchorInRange(anchor, target), detail).toBeTruthy();
+        expect(game.prompt.mock.calls.findLast(([, , owner]) => owner === 'shift-anchor'), detail)
+          .toEqual(['Q', 'Zurück in die Vergangenheit', 'shift-anchor']);
+        if (q) expect(tracker.mock.lastCall?.[0][0]?.objectives, detail).toEqual([
+          expect.objectContaining({ text: lead?.label.replace(' / „Epoche“', ''), lead: true }),
+        ]);
         if (wake) {
           returned.add(wake);
           wake = null;
@@ -254,7 +270,7 @@ export async function runMarkedCampaign(game: CampaignGame) {
       }
       const hold = era.current !== 'today' && /Q halten/.test(lead?.label ?? s.objective?.text ?? '');
       game.holdShift(hold);
-      if (hold) continue;
+      if (hold || takeOfferedListen()) continue;
 
       if (beat === 'k3_3' && atMarker && o?.room && s.threats.fire?.active && !state.state.flags['fire.hold'] && !recoveries.has('smoke')) {
         // Entering the room credits the quest immediately. Smoke can fill before the story
@@ -264,9 +280,10 @@ export async function runMarkedCampaign(game: CampaignGame) {
         continue;
       }
       const oil = s.meters.oil;
-      const oilLoss = `${chapter}/oil`;
+      const bossOil = beat === 'k3_2' && o?.type === 'kill';
+      const oilLoss = `${chapter}/oil${bossOil ? '/strohmann' : ''}`;
       if (era.current !== 'today' && oil && oil.full !== 'none' && !recoveries.has(oilLoss) &&
-          (beat === 'k1_11' || beat === 'k2_2' && state.state.flags['k2.patrol_clear'] || beat === 'k3_6')) {
+          (beat === 'k1_11' || beat === 'k2_2' && state.state.flags['k2.patrol_clear'] || beat === 'k3_6' || bossOil)) {
         lose(oilLoss);
         continue;
       }
@@ -391,9 +408,11 @@ export async function runMarkedCampaign(game: CampaignGame) {
     expect([...new Set(firstBeats)]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
     expect(continues).toEqual(authored.map((file) => file.chapter));
     expect(final.ending).toBe('keep');
-    expect([...recoveries]).toEqual(expect.arrayContaining(['k1/oil', 'k2/oil', 'k2/k2_2', 'k2/k2_10', 'k3/oil', 'k3/k3_6', 'smoke', 'vergessen']));
+    expect([...recoveries]).toEqual(expect.arrayContaining(['k1/oil', 'k2/oil', 'k2/k2_2', 'k2/k2_10', 'k3/oil', 'k3/oil/strohmann', 'k3/k3_6', 'smoke', 'vergessen']));
     expect(returned).toEqual(recoveries);
     expect(battles.size).toBeGreaterThan(10);
+    expect(offersListen).toContain('clue.k3.kuechenhof');
+    expect(heard).toContain('clue.k3.kuechenhof');
   } finally {
     quests.dispose();
     walk.dispose();
