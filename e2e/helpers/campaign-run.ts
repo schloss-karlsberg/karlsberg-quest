@@ -5,14 +5,16 @@ import { trackErrors } from './common';
 import { playK1 } from './k1';
 import { playK2 } from './k2';
 import { playK3 } from './k3';
+import { logicPage } from './logic-page';
 import { finishKeepEnding, playK4 } from './k4';
 
 const ORDER = ['tour', 'k1', 'k2', 'k3', 'k4'] as const;
 
 export async function runCampaign(page: Page, handoffs: boolean): Promise<void> {
+  if (handoffs) await logicPage(page);
   const errors = trackErrors(page);
   const t0 = Date.now();
-  const lap = (what: string) => console.log(`[campaign] ${what} after ${Math.round((Date.now() - t0) / 60_000)} min`);
+  const lap = (what: string) => console.log(`[campaign] ${what} after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   const params = handoffs ? logicParams : clockParams;
   const from = (handoffs ? 'tour' : process.env.CAMPAIGN_FROM ?? 'tour') as (typeof ORDER)[number];
   expect(ORDER).toContain(from);
@@ -73,6 +75,7 @@ export async function runCampaign(page: Page, handoffs: boolean): Promise<void> 
   await playK4(page, {
     shots: false,
     stopAtChoice: handoffs,
+    profile: handoffs ? lap : undefined,
     at: async (label) => {
       await startShot(page, 'k4:start', '05-k4-start')(label);
       if (!handoffs && label === 'ending:choice') await keepSave(page, 'enden');

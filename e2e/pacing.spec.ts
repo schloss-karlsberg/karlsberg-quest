@@ -1,14 +1,17 @@
 import { expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { SCREENS, trackErrors } from './helpers/common';
+import { logicPage } from './helpers/logic-page';
 import { openPause, waitForHooks } from './helpers/pause';
 import { newGame } from './helpers/prolog';
 
 // Tour onboarding, queued clue pages and the order in which Escape dismisses UI.
+test.beforeEach(async ({ page }) => logicPage(page));
 test.describe.configure({ timeout: ciScale(600_000) });
 
 async function shot(page: import('@playwright/test').Page, name: string): Promise<void> {
+  if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady()).catch(() => undefined);
   await page.screenshot({ path: `${SCREENS}/s5-pacing-${name}.png`, timeout: ciScale(90_000) }).catch(() => undefined);
 }

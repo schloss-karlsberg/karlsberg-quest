@@ -57,6 +57,8 @@ import { World } from './world/world';
 export async function boot(container: HTMLElement, loader: BootLoader): Promise<GameContext> {
   const params = new URLSearchParams(location.search);
   const debug = params.has('debug');
+  // Set by Playwright before navigation for cases that assert game state or DOM, never pixels.
+  const prepareOnly = navigator.webdriver && (window as Window & { __kqTestPrepareOnly?: boolean }).__kqTestPrepareOnly === true;
   // load timeline (ms since navigation start) for docs/PERFORMANCE.md and e2e/perf.spec.ts
   const ready: Record<string, number> = { boot: Math.round(performance.now()) };
   (window as unknown as { __kqReady: Record<string, number> }).__kqReady = ready;
@@ -408,14 +410,14 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     render: (frameDt, alpha, pass) => {
       // the first frame after a held view (menu, bullet time), or a bullet-time frame long after
       // the last one: the idle gap is no frame time
-      if (pass !== 'prepare') {
+      if (pass !== 'prepare' && !prepareOnly) {
         const now = performance.now();
         if (loop.resumed || (loop.manual && holdIdle && now - lastRenderAt > 250)) perf.resetClock();
         lastRenderAt = now;
         perf.begin();
       }
       if (pass !== 'paint') prepareFrame(frameDt, alpha);
-      if (pass === 'prepare') {
+      if (pass === 'prepare' || prepareOnly) {
         // Keep the transforms that the renderer normally updates for the next interaction.
         scene.updateMatrixWorld();
         camera.updateMatrixWorld();

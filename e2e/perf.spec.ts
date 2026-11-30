@@ -1,10 +1,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale, ciViewport, desktopViewport, isCI } from './helpers/ci';
+import { ciScale, ciViewport, desktopViewport, isCI, reviewShots } from './helpers/ci';
 import architecture from '../src/assets/manifests/architecture';
 import { SURFACE_SETS, surfAssetId } from '../src/world/surfaces';
 import { warnIfShared } from '../scripts/dev/heavy-env.mjs';
 import { SCREENS } from './helpers/common';
+import { logicPage } from './helpers/logic-page';
 import { openPause } from './helpers/pause';
 
 /**
@@ -124,6 +125,7 @@ test.describe('performance', () => {
 
   test('quality presets: Niedrig / Mittel / Hoch change pixel ratio, MSAA, trees', async ({ page }) => {
     const errors = trackErrors(page);
+    await logicPage(page);
     await boot(page, '&idle');
     const view = () =>
       page.evaluate(() => {
@@ -144,7 +146,7 @@ test.describe('performance', () => {
       expect(q.level).toBe(level);
       if (level === 'low') expect(q).toMatchObject({ px: 1, msaa: 0, near: 110, far: 480 });
       if (level === 'high') expect(q).toMatchObject({ msaa: 4, near: 170, far: 700, lod: 1 });
-      await test.step(`settle and capture the ${level} preset`, () => shot(page, `preset-${level}`), { timeout: ciScale(120_000) });
+      if (reviewShots) await shot(page, `preset-${level}`);
     }
     // resolution scale: the 3D view renders at 60 %
     await page.evaluate(() => window.kq!.ctx.settings.update((d) => void (d.resolutionScale = 0.6), 'resolutionScale'));
