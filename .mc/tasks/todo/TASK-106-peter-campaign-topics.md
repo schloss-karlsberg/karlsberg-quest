@@ -4,7 +4,7 @@ aliases:
 - TASK-106
 title: Clear the queued armchair clue before talking to Peter in the campaign
 slug: peter-campaign-topics
-status: done
+status: todo
 priority: 2
 owner: ''
 projects: []
@@ -24,8 +24,10 @@ updated: 2026-11-30
 
 ## Current work
 
-- Verify the Peter conversation in the hosted campaign. The PR #162 helper is included in the stability branch.
-- Investigate whether to defer a queued clue page while the player can talk, as recorded in review.
+- Capture card, pause and NPC prompt state the next time the hosted campaign reports
+  `peter: topic q:q.k3.lehnstuhl in []`. Determine whether the interaction was consumed by a
+  page, Peter had yet to publish a prompt, or the topic was unavailable after the menu opened.
+- Verify the resulting fix in the hosted campaign. TASK-108 covers the related clue-page race.
 
 ## Problem
 
@@ -80,9 +82,9 @@ the actual NPC and topic immediately after draining the greeting.
 
 - A queued clue page could wait while a talk prompt is on screen, so it never opens under the player's finger (review of #162, not blocking).
 
-## Closing audit (2026-11-30)
+## Audit (2026-11-30)
 
-Done. `991d3869` and `7a2ea92d` fix the Peter fixture's presentation stepping. The shared July
+`991d3869` and `7a2ea92d` repaired the Peter fixture's presentation stepping. The shared July
 flow in `e2e/helpers/k3.ts` examines the armchair before talking to Peter and checks the live
-quest topic. The Chapter 3 and campaign paths passed during the integration rounds. The broader
-queued-input behavior has its own task (TASK-108).
+quest topic. The Chapter 3 and campaign paths passed during the integration rounds. The empty
+topic assertion still fails intermittently, so keep the task open for that remaining failure.

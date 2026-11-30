@@ -25,7 +25,7 @@ updated: 2026-11-30
 
 - [ ] During the next approved voice batch, record `laub.t.seite` for the current wording in
   `content/story/00-tour.story.json`. It has no entry in `public/voice/manifest.json`.
-  Use the existing MOSS workflow and check the manifest text hash and `tests/voice-assets.test.ts`.
+  Use the existing voice workflow and check the manifest text hash and `tests/voice-assets.test.ts`.
   The shipped subtitle and murmur fallback cover the line until the clip is available.
 
 Done on main: #176 passed Gates and End-to-end tests. `tests/campaign-wayfinding.test.ts`

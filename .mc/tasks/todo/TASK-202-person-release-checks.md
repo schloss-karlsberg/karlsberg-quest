@@ -26,6 +26,10 @@ Use the release candidate and record its SHA, browser, device, GPU, graphics tie
 setting. Play at normal speed, beginning on a physical landscape phone with touch controls.
 Repeat the marked views on the reference GPU with keyboard and mouse.
 
+- [ ] Use the phone's movement and look together, then attack, hold „Aktion“ to listen, and
+  tap or hold „Epoche“ as prompted. Open and close the field book, map and pause menu.
+  Rotate upright and back during play, then background the tab and return. The view and held
+  controls should settle without moving, attacking or advancing a held action on their own.
 - [ ] Car park and first trail bends (TASK-022, TASK-100): pass the gathering from both directions.
   Inspect the group at 5–20 m on Niedrig, including turns and the dogs' departure. Capture a clip
   if a walker disappears or a dog slides, warps or blocks a gap.
@@ -47,15 +51,25 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
   Record the first blocked-N caption during combat.
 - [ ] Schuldbuch (TASK-200, TASK-201): arrive with an empty Kräuterbalsam bag. Read the supply
   cue during the reveal. Spend some Balsam, get knocked out and verify that the next attempt
-  restores the engagement count and starts at the reached phase.
+  restores the engagement count and starts at the reached phase. Fight with ordinary controls
+  and the gear earned on the route. Repeat for the Pikeur, Strohmann and Steinbrecher.
+- [ ] Night birdsong (TASK-197): use `?kapitel=2&fresh&nosave`. Turn on subtitles for the session.
+  Listen for birds and their caption in the daylight forest. Follow the story from the
+  Bärenkästen into the 1789 night, let Laub finish speaking and listen outside for 30 seconds.
+  Check that both the birds and their caption are quiet. Compare again outdoors in daylight.
 - [ ] Karlslust and February frost (TASK-194, TASK-196, TASK-197, TASK-199): at the Rondell,
   follow the lamp-off prompt, then light it for the steps on a physical phone. At the Wachhaus,
   confirm a defeated escort stays gone after a knockout. Hear the frost-catch recording on
   waking and check the short HUD's return prompt and straw-cart waypoint label.
 - [ ] Pikeur at the dam (TASK-200, TASK-201): repeat the empty-bag, reveal and knockout check.
+- [ ] „Abbestellt“: in July, finish „Das graue Buch“, then ask Soll about „Die Etiketten“ before
+  leaving the palace. Defeat the four Raffschatten in the Küchenhof, pick up all four labels and
+  hand them to Soll. Check the journal and reward. Repeat or reload after collecting some labels
+  and check that the remaining labels are obtainable and the hand-in pays once.
 - [ ] July palace (TASK-103, TASK-107, TASK-199, TASK-200, TASK-021): walk the palace detours on
-  touch and keyboard. On the slower device, walk from Küchenhof through Waffensammlung and
-  inspect the upstairs crate prompt and audio mix on either side of the echo's staging boundary.
+  touch and keyboard. On a slower physical GPU, use `?perf&q=high` and record the displayed
+  frame rate during the walk from Küchenhof through Waffensammlung. At low frame rates, check
+  the upstairs crate prompt and audio mix on either side of the echo's staging boundary.
   In the Festsaal, find the choice before the fallback. Follow the exit through the garden and
   kennel after a smoke or pack return. For GPU acceptance, run the paired
   `e2e/gpu/palace-fire.gpu.ts` benchmark from PERFORMANCE §3.8 on the idle reference GPU.
@@ -64,5 +78,17 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
 - [ ] Westblick, Brunnen, Zwinger and endings (TASK-200, TASK-201): hand-play the brief rewind.
   Walk beyond the Brunnen after the 1840 memory, follow the shared return marker and tap
   „Epoche“. At the Zwinger tap „Hinlegen“ and „Laterne“ as the pack gathers. Read the choice,
-  epilogue and credits at human pace. Check Continue during the handoff and repeat the touch
+  epilogue and one full credit roll at normal speed. Check the return of movement and sound at
+  the end. On another run, leave during the credits, then try Continue. Repeat the touch
   sequence with reduced motion.
+- [ ] Saves and Continue: use a separate browser profile without `?nosave`. Make ordinary saves
+  by playing, then leave for the title and choose „Weiter“. Also close the tab and reopen the
+  game. Try after a quest payout, around the first era crossing, during a boss attempt, and
+  before and after the ending choice. Compare place, era, objective, items, XP and boss phase.
+  With copies of older saves available, open each in the same test profile and check that its
+  earned progress is still present after a save and reload.
+- [ ] WebGL recovery: in a disposable `?nosave` session on the reference GPU, start an action
+  with a visible timer. In the browser console run
+  `const r = kq.ctx.renderer; r.forceContextLoss(); setTimeout(() => r.forceContextRestore(), 5000)`.
+  Watch for a recovery message and a stopped game, then check the restored picture, sound,
+  controls and timer. Repeat with the pause menu open and check that it stays paused.

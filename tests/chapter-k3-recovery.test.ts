@@ -153,6 +153,25 @@ describe('Chapter 3 quest recovery', () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
+  it('gives a closed kennel a fresh local clock on Continue from an older save', async () => {
+    const { state, events, position, step } = await game('k3_8', true);
+    // Before the in-range timer, a save could record a long wait anywhere on this beat.
+    state.mutable.systems.story!.beatTime = 120;
+    state.replace(deserializeState(serializeState(state.mutable)), 'load');
+    const release = vi.fn();
+    events.on('story:cue', ({ id }) => { if (id === 'hunt:release') release(); });
+    events.emit('game:start', { resumed: true });
+    step(80);
+    position.set(1258, 0, -1566);
+    step(5);
+    expect(release).not.toHaveBeenCalled();
+
+    events.emit('hunt:release', { x: position.x, z: position.z, by: 'player' });
+    step(80);
+    expect(state.state.inventory.clues).toContain('clue.k3.jost');
+    expect(release).not.toHaveBeenCalled();
+  });
+
   it('recovers kennel release credit from the already opened gate on Continue', async () => {
     const { state, events, step } = await game('k3_8', true);
     state.mutable.systems.hunt = {
