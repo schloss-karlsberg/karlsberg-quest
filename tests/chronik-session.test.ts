@@ -310,3 +310,34 @@ it.each(['keyboard', 'touch'] as const)('requires a fresh %s press for an echo a
   chronik.update(1, ctx);
   expect(start).toHaveBeenCalledExactlyOnceWith({ id: 'clue.k4.karren' });
 });
+
+
+it('restores E for the grey book after the trapdoor clue card closes', () => {
+  const { ctx, state, pressed, prompt } = setup();
+  const trapdoor = 'clue.k3.falltuer';
+  const book = 'clue.k3.chronik';
+  const { x, z } = ctx.content.clues.get(book)!.where;
+  ctx.era.set('1793-07');
+  ctx.player.position.set(x, 0, z);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== trapdoor && key !== book);
+  ctx.questClueActive = (id) => id === trapdoor || id === book;
+  const press = () => {
+    pressed.mockReturnValueOnce(true);
+    chronik.update(1 / 60, ctx);
+  };
+
+  press();
+  expect(state.state.inventory.clues).toContain(trapdoor);
+  expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.examine', 'chronik', { objective: true });
+  Object.assign(ctx.ui.modals, { count: 1 });
+  press();
+  expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'chronik');
+  expect(state.state.inventory.clues).not.toContain(book);
+
+  Object.assign(ctx.ui.modals, { count: 0 });
+  chronik.update(1 / 60, ctx);
+  expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.examine', 'chronik', { objective: true });
+  press();
+  expect(state.state.inventory.clues).toContain(book);
+});
