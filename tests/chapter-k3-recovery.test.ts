@@ -168,6 +168,58 @@ describe('Chapter 3 quest recovery', () => {
     expect(state.state.systems.quests?.quests[id]?.counts.stuhl).toBe(1);
   });
 
+  it.each(['live', 'old save'] as const)('keeps Peter’s escort and rewards after the Strohmann (%s)', async (path) => {
+    const { state, events, era, position, step } = await game(path === 'live' ? 'k3_2' : 'k3_3', true);
+    const chair = 'q.k3.lehnstuhl';
+    const placements = () => state.slice('npc', () => ({ placed: {}, said: [] })).placed;
+    events.on('npc:spawn', (npc) => { placements()[npc.npc] = { ...npc, era: npc.era ?? era.current }; });
+    events.on('npc:despawn', ({ npc }) => { delete placements()[npc]; });
+    if (path === 'live') {
+      events.emit('npc:spawn', { npc: 'peter', chapter: 'k3', x: 1202, z: -1104, era: '1793-07' });
+    }
+    events.on('quest:command', ({ id, op }) => {
+      if (id === chair) expect(op).not.toBe('fail');
+    });
+    const payout = vi.fn();
+    events.on('quest:completed', ({ id }) => { if (id === chair) payout(); });
+    events.emit('quest:accept', { id: chair, npc: 'peter' });
+    events.emit('quest:command', { op: 'progress', id: chair, objective: 'schatten', n: 3 });
+
+    if (path === 'old save') {
+      const progress = state.mutable.systems.quests!.quests[chair]!;
+      progress.state = 'failed';
+      progress.reason = 'story';
+      state.mutable.flags['k3.fackel_gesehen'] = true;
+      state.replace(deserializeState(serializeState(state.mutable)), 'load');
+      events.emit('save:loaded', { slot: 'auto' });
+    } else {
+      events.emit('quest:command', { op: 'complete', id: 'q.k3.strohmann' });
+      step(DT);
+      expect(state.state.systems.story?.beat).toBe('k3_3');
+    }
+
+    const current = placements();
+    if (path === 'old save') expect(current.peter).toBeUndefined();
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    expect(current.peter).toMatchObject({ x: 1202, z: -1104, era: '1793-07' });
+    expect(state.state.systems.quests?.quests[chair]).toMatchObject({ state: 'active', counts: { schatten: 3 } });
+
+    position.set(1196, 0, -1112.7);
+    era.set('today');
+    step(DT);
+    expect(state.state.systems.quests?.quests[chair]?.state).toBe('active');
+    era.set('1793-07');
+    step(DT);
+    expect(state.state.systems.quests?.quests[chair]?.state).toBe('active');
+    Object.assign(current.peter!, { x: 1198, z: -1112.7 });
+    step(DT);
+    expect(state.state.systems.quests?.quests[chair]?.state).toBe('ready');
+    events.emit('quest:turnin', { id: chair, npc: 'peter' });
+    expect(state.state.systems.quests?.quests[chair]?.state).toBe('done');
+    expect(payout).toHaveBeenCalledOnce();
+  });
+
   it('wakes beside the Ehrenhof anchor for another Strohmann attempt', async () => {
     const { state, events, era, step, position } = await game('k3_2', true);
     events.emit('game:start', { resumed: true });

@@ -1815,6 +1815,7 @@ let hunt: Hunt | null = null;
 
 export default defineSystem({
   id: 'hunt',
+  after: ['npc'], // The oil step must see a conversation opened in this same tick.
   init(ctx) {
     hunt = new Hunt(ctx);
   },

@@ -1176,7 +1176,8 @@ The July entry and Strohmann beats allow 720 seconds of outdoor oil on a full ta
 required oil pickup or reward before the Strohmann. The boss quest awards one bottle after the
 torch and the following beat starts a full 900-second stage for the fire, garden and kennel route.
 Soll leaves the Registratur doorway clear while he briefs the player. Peter waits outdoors until
-the existing chair quest deadline at the end of the Strohmann beat.
+the final return to the present at the end of the July chapter. At the Orangerie, the February echoes take priority
+near the Parterre marker, leaving the nearby servant’s offer and hand-in accessible.
 
 ### 11.4 Kapitel 4 "Der Steinbruch" (1796 → 1840 echo → today) — tier 4, levels 10–12
 

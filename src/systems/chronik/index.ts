@@ -385,7 +385,7 @@ function refreshTarget(ctx: GameContext): void {
   let best = Infinity;
   for (const raw of nearby) {
     const c = content.clues.get(raw.id);
-    if (!c || npcOwnsTalk(ctx, c) || !echoFree(c)) continue;
+    if (!c || c.requires?.skill === 'kartograf:3' || npcOwnsTalk(ctx, c) || !echoFree(c)) continue;
     const st = statusOf(ctx, c, e);
     if (st !== 'available' && st !== 'needs-lantern' && st !== 'needs-dark') continue;
     // overlapping clues: the running chapter's come first (an earlier echo missed on the Ehrenhof
@@ -411,9 +411,9 @@ function updatePrompt(ctx: GameContext): void {
   let text = '';
   const objective = !!target && !!ctx.questClueActive?.(target.clue.id);
   const { x, z } = ctx.player.position;
-  if (!shifting && !holding && target && ctx.ui.modals.count === 0 && echoFree(target.clue) &&
+  if (!shifting && !holding && target && !ctx.player.frozen && ctx.input.enabled !== false && ctx.ui.modals.count === 0 && echoFree(target.clue) &&
       clueDistance(target.clue, x, z) <= target.clue.where.radius &&
-      !ctx.state.state.flags['e.owner'] && (objective || !ctx.state.state.flags['npc.near'])) {
+      !ctx.state.state.flags['e.owner'] && (objective || !(ctx.npcTalkAvailable?.() ?? ctx.state.state.flags['npc.near']))) {
     key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
     if (target.status === 'needs-lantern' || target.status === 'needs-dark') {
       key = actionLabel(ctx.input, 'lantern', 0, 'KeyL');
@@ -533,7 +533,7 @@ export default defineSystem({
       const e = env(ctx);
       return nearby.some((raw) => {
         const c = content.clues.get(raw.id);
-        return !!c && c.kind !== 'echo' && !npcOwnsTalk(ctx, c) && echoFree(c) && statusOf(ctx, c, e) === 'available';
+        return !!c && c.kind !== 'echo' && c.requires?.skill !== 'kartograf:3' && !npcOwnsTalk(ctx, c) && echoFree(c) && statusOf(ctx, c, e) === 'available';
       });
     };
     slice(ctx);
@@ -632,11 +632,16 @@ export default defineSystem({
       if (statusOf(ctx, c) === 'available') examine(ctx, c);
     }
     // E: tap = examine, hold = listen (when both are near, the tap waits for the release)
+    if (inp.enabled === false || ctx.ui.modals.count > 0 || ctx.player.frozen) {
+      holding = null;
+      updatePrompt(ctx);
+      return;
+    }
     const pressE = inp.wasPressed('listen');
     const flags = ctx.state.state.flags;
     const objective = !!target && ctx.questClueActive?.(target.clue.id) === true;
     if ((pressE || (inp.wasPressed('interact') && inp.locked)) && target &&
-        !flags['e.owner'] && (objective || !flags['npc.near'])) {
+        !flags['e.owner'] && (objective || !(ctx.npcTalkAvailable?.() ?? flags['npc.near']))) {
       const echo = pressE ? echoTargetNear(ctx, objective) : null;
       const tap = target.clue.kind !== 'echo' && target.status === 'available' ? target.clue : null;
       if (echo) {
@@ -646,11 +651,13 @@ export default defineSystem({
     }
     if (holding) {
       const attempt = holding;
-      const stillNear = echoTargetNear(ctx)?.id === attempt.clue.id && echoFree(attempt.clue);
-      if (!stillNear || inp.wasCancelled('listen')) holding = null;
+      const stillNear = clueDistance(attempt.clue, player.x, player.z) <= attempt.clue.where.radius &&
+        statusOf(ctx, attempt.clue) === 'available' && echoFree(attempt.clue);
+      if (!stillNear || flags['e.owner'] || inp.wasCancelled('listen')) holding = null;
       else if (!inp.isDown('listen')) {
         holding = null;
-        if (attempt.tap) examine(ctx, attempt.tap);
+        if (attempt.tap && attempt.tap.id === target?.clue.id &&
+            (objective || !(ctx.npcTalkAvailable?.() ?? flags['npc.near']))) examine(ctx, attempt.tap);
       } else {
         attempt.t += dt;
         if (attempt.t >= HOLD_SECONDS) startEcho(ctx, attempt.clue);

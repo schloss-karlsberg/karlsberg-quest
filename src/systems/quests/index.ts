@@ -371,8 +371,16 @@ class QuestRuntime {
   restore(): void {
     this.resetRoutes();
     this.book.slice = this.slice();
+    const { combat, progression, story } = this.ctx.state.state.systems;
+    const chair = this.book.slice.quests['q.k3.lehnstuhl'];
+    // The old Strohmann cutoff could fail an accepted escort in a save that is still in July.
+    if (chair?.state === 'failed' && chair.reason === 'story' && story?.chapter === 'k3' &&
+        this.ctx.state.state.flags['k3.fackel_gesehen'] && !this.book.env.sideClosed?.('q.k3.lehnstuhl')) {
+      chair.state = 'active';
+      delete chair.reason;
+      this.book.track('q.k3.lehnstuhl');
+    }
     this.book.mirror();
-    const { combat, progression } = this.ctx.state.state.systems;
     this.book.reassert(combat, progression);
     this.restoring = true;
     try {

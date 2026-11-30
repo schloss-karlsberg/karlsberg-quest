@@ -6,6 +6,7 @@ import { createInitialState } from '../src/core/state';
 import chronik from '../src/systems/chronik';
 import { createStorySlice } from '../src/systems/story/engine';
 import { explorationSession } from './exploration-fixture';
+import { inputSurface } from './player-fixture';
 
 afterEach(() => {
   chronik.dispose();
@@ -250,4 +251,62 @@ it('times Laub’s Rondell reminder only while nearby and removes the lantern hi
   expect(prompt).toHaveBeenLastCalledWith('L', 'chronik.prompt.dark', 'chronik');
   ctx.era.set('today');
   expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'chronik');
+});
+
+
+it('leaves ambient interaction input to a currently facing speaker, even when the saved near flag disagrees', () => {
+  const { ctx, state, events, pressed } = setup();
+  ctx.era.set('1793-07');
+  ctx.player.position.set(1205, 0, -1110);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const id = 'clue.k3.lehnstuhl';
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id);
+  const found = vi.fn();
+  events.on('clue:found', found);
+
+  ctx.npcTalkAvailable = () => true;
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1 / 60, ctx);
+  expect(found).not.toHaveBeenCalled();
+
+  state.mutable.flags['npc.near'] = 'peter';
+  ctx.npcTalkAvailable = () => false;
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1 / 60, ctx);
+  expect(found).toHaveBeenCalledExactlyOnceWith({ id, kind: 'object' });
+});
+
+
+it.each(['keyboard', 'touch'] as const)('requires a fresh %s press for an echo after dialogue closes', (source) => {
+  const { input } = inputSurface();
+  const { ctx, state, events } = setup();
+  ctx.input = input;
+  ctx.era.set('1796');
+  ctx.player.position.set(497, 0, -900);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_2' };
+  const start = vi.fn();
+  events.on('echo:start', start);
+  const listen = (down: boolean) => {
+    if (source === 'keyboard') input.simulate('KeyE', down);
+    else input.press('listen', down);
+  };
+
+  listen(true);
+  input.enabled = false;
+  Object.assign(ctx.ui.modals, { count: 1 });
+  if (source === 'touch') input.releaseVirtual();
+  Object.assign(ctx.ui.modals, { count: 0 });
+  input.enabled = true;
+  chronik.update(1, ctx);
+  expect(input.isDown('listen')).toBe(source === 'keyboard'); // gate reads the held action
+  expect(start).not.toHaveBeenCalled();
+
+  listen(false);
+  listen(true);
+  chronik.update(1 / 60, ctx);
+  input.endStep();
+  expect(input.isDown('listen')).toBe(true);
+  expect(start).not.toHaveBeenCalled();
+  chronik.update(1, ctx);
+  expect(start).toHaveBeenCalledExactlyOnceWith({ id: 'clue.k4.karren' });
 });

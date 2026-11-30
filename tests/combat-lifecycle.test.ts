@@ -297,6 +297,12 @@ describe('combat encounter lifecycle', () => {
         sim.sync(at.era, at.time, 0, 0);
         expect(sim.live()[0]).toMatchObject({ phase: 2, hp: Math.round(boss.maxHp * threshold) });
       };
+      // A retreat inside the materialisation range also returns to the same phase.
+      sim.p.god = true;
+      boss.aggro = true;
+      for (let i = 0; i < 60 * 15; i++) sim.step(DT, { ...at, x: boss.home.x + boss.leash + 20 });
+      expect(sim.bossFightActive()).toBe(false);
+      check();
       sim.dematerialise(); // Combat removes runtime bodies when the player is knocked out.
       check();
       sim.sync('today', at.time, 0, 0); // Forces the body out without changing saved progress.

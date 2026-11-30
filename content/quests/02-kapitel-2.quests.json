@@ -108,6 +108,12 @@
           "id": "wagen",
           "type": "echo",
           "clue": "clue.k2.orangerie",
+          "where": {
+            "x": 1275,
+            "z": -960,
+            "r": 8,
+            "era": "1793-02"
+          },
           "text_de": "In Mannlichs Fenstern brennt Licht: zuhören"
         },
         {
@@ -431,6 +437,12 @@
           "id": "kalk",
           "type": "echo",
           "clue": "clue.k2.landremont",
+          "where": {
+            "x": 1275,
+            "z": -960,
+            "r": 8,
+            "era": "1793-02"
+          },
           "text_de": "Am Orangerie-Parterre: der General und die Lichter"
         },
         {

@@ -189,3 +189,28 @@ it('restores the balm shortfall on a Strohmann knockout and preserves picked-up 
   expect(grant).toHaveBeenCalledTimes(1);
   expect(inventory[balms]).toBe(5);
 });
+
+
+it('checkpoints the reached Strohmann phase in the automatic Continue slot', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { combat, sim, step } = startCombat(state, events, save, new Vector3(), '1793-07');
+  const group = combat.spawn('strohmann', { x: 0, z: -2.5 });
+  step();
+  const boss = sim.live().find((e) => e.group === group)!;
+  const phase = boss.def.phases![0]!;
+  boss.hp = Math.floor(boss.maxHp * phase) + 1;
+  boss.state = 'stagger';
+  boss.stagger = 10;
+  const stepSim = sim.step.bind(sim);
+  const attack = vi.spyOn(sim, 'step');
+  attack.mockImplementationOnce((dt, input) => stepSim(dt, { ...input, attackPressed: true }));
+  step(30);
+  expect(boss.phase).toBe(2);
+  expect(save.load()).toBe(true);
+  expect(state.state.systems.combat?.groups[group]?.bossPhase).toBe(2);
+  step();
+  expect(sim.live().find((e) => e.group === group)).toMatchObject({ phase: 2, hp: Math.round(boss.maxHp * phase) });
+});

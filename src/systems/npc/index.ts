@@ -76,6 +76,8 @@ declare module '../../core/context' {
     npcWatcherBody?: (id: string) => (BodySpot & { floor: number }) | null;
     /** An escort can walk to the player across nearby clear ground in the same era. */
     npcEscortNear?: (id: string) => boolean;
+    /** A facing speaker can use E at the player’s current position. */
+    npcTalkAvailable?: () => boolean;
   }
 }
 
@@ -179,6 +181,7 @@ class NpcRuntime {
       const f = this.figs.get(id);
       return !!f && this.escortCanReach(f);
     };
+    ctx.npcTalkAvailable = () => !ctx.player.frozen && !this.view.open && ctx.ui.modals.count === 0 && this.findSpeaker() !== null;
     this.voice = new Voice(ctx.audio);
     this.view = new ConversationView(ctx.ui.modals, this.voice, () => ctx.settings.state.reducedMotion, ctx.input);
     const ev = ctx.events;
@@ -416,9 +419,8 @@ class NpcRuntime {
     for (const f of this.figs.values()) f.fig.dispose();
     this.figs.clear();
     for (const p of Object.values(this.slice.placed)) {
-      // Old saves could leave Peter in the present, in an unrelated part of the map, or indoors.
+      // Old saves could leave Peter in the present or indoors.
       if (p.npc === 'peter' && p.chapter === 'k3' && (p.era !== '1793-07' ||
-          Math.hypot(p.x - 1202, p.z + 1104) > 30 ||
           (this.ctx.world.spaceAt?.(p.x, p.z, this.ctx.world.heightAt(p.x, p.z, p.y)) ?? -1) !== -1)) {
         Object.assign(p, { x: 1202, z: -1104, era: '1793-07' });
         delete p.room;
@@ -661,11 +663,9 @@ class NpcRuntime {
 
   // ---- per tick / frame ---------------------------------------------------------------------
 
-  update(dt: number): void {
+  private findSpeaker(dt = 0): string | null {
     const ctx = this.ctx;
-    if (!this.hooks && window.kq) this.installHooks();
     const p = ctx.player.position;
-    this.clock += dt;
     let best: string | null = null;
     let bestD = QUEST_TALK_R;
     let bestRank = -1;
@@ -676,7 +676,7 @@ class NpcRuntime {
         if (a) f.p.y = a.y;
       }
       if (!this.visible(f) || (f.p.watch && !this.drawn(f))) {
-        f.nearT = 0;
+        if (dt > 0) f.nearT = 0;
         continue;
       }
       // another storey (the Festsaal above the Kabinett) is not "near"; a bound person is where it walks
@@ -707,6 +707,7 @@ class NpcRuntime {
         best = id;
       }
       // lingering nearby (not talking): one bark per approach
+      if (dt <= 0) continue;
       if (d < NEAR_R && !this.talking) {
         f.nearT += dt;
         if (f.nearT > NEAR_T && !f.barked) {
@@ -718,7 +719,15 @@ class NpcRuntime {
         f.barked = false;
       }
     }
-    if (ctx.player.frozen || ctx.ui.hud.objectivePrompt?.() || ctx.chronikClaimsListen?.()) best = null;
+    return best;
+  }
+
+  update(dt: number): void {
+    const ctx = this.ctx;
+    if (!this.hooks && window.kq) this.installHooks();
+    this.clock += dt;
+    const speaker = this.findSpeaker(dt);
+    const best = ctx.player.frozen || ctx.ui.hud.objectivePrompt?.() || ctx.chronikClaimsListen?.() ? null : speaker;
     this.near = best;
     // Ambient interactions can yield to the actual talk target.
     if ((ctx.state.state.flags['npc.near'] ?? '') !== (best ?? '')) {
@@ -953,6 +962,7 @@ class NpcRuntime {
     this.view.close();
     delete this.ctx.npcWatcherBody;
     delete this.ctx.npcEscortNear;
+    delete this.ctx.npcTalkAvailable;
     this.glyphs.dispose();
     for (const f of this.figs.values()) f.fig.dispose();
     this.figs.clear();

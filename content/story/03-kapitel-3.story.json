@@ -385,8 +385,6 @@
         { "do": "flag", "set": { "k3.fackel_gesehen": true, "fire.hold": false } },
         { "do": "meter", "id": "oil", "active": true, "seconds": 900 },
         { "do": "meter", "id": "smoke", "active": true, "seconds": 300, "lossless": true },
-        { "do": "npc", "op": "despawn", "npc": "peter" },
-        { "do": "quest", "op": "fail", "id": "q.k3.lehnstuhl" },
         { "do": "say", "line": "laub.k3.hinauf" },
         { "do": "autosave" }
       ]

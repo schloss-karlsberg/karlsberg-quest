@@ -636,6 +636,20 @@ class StoryRuntime {
       const patrol = this.engine.beat()?.on?.find((r) => r.id === 'k2_2-augen')?.do.find((a) => a.do === 'threat');
       if (patrol) this.exec(patrol);
     }
+    // Older July saves removed Peter after the Strohmann. Restore the authored placement
+    // until the final return, while keeping any saved position or completed hand-in.
+    if (s.chapter === 'k3' && s.beat !== null &&
+        this.ctx.state.state.systems.quests?.quests['q.k3.lehnstuhl']?.state !== 'done' &&
+        !this.ctx.state.state.systems.npc?.placed?.peter) {
+      const beats = this.engine.chapter()?.beats ?? [];
+      const at = beats.findIndex((beat) => beat.id === s.beat);
+      const july = beats.findIndex((beat) => beat.id === 'k3_1');
+      const home = beats.findIndex((beat) => beat.id === 'k3_9');
+      if (at >= july && at < home) {
+        const peter = beats[july]?.enter?.find((action) => action.do === 'npc' && action.op === 'spawn' && action.npc === 'peter');
+        if (peter?.do === 'npc' && peter.op === 'spawn') this.placeNpc(peter);
+      }
+    }
     // The open gate can reach a save before its release event is processed by the story.
     if (s.chapter === 'k3' && s.beat === 'k3_8' && this.ctx.state.state.systems.hunt?.kennelOpen) {
       this.exec({ do: 'grant', clue: 'clue.k3.jost' });

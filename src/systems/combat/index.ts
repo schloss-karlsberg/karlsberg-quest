@@ -972,6 +972,7 @@ class Combat {
       case 'phase': {
         const e = ev.e;
         this.emit('boss:phase', { id: e.id, kind: e.kind, phase: ev.phase, hp: e.hp });
+        ctx.save.autosave('boss-phase', true);
         this.audio.roar(this.posOf(e, 1.5));
         this.captionOnce(`phase:${e.id}:${ev.phase}`, t('combat.phase', { name: e.def.name_de, n: ev.phase }), 'boss', 0, 2200);
         this.addShake(SHAKE.heavy);
