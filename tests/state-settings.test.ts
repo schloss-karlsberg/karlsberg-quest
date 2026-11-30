@@ -64,6 +64,22 @@ describe('game state transitions', () => {
 });
 
 describe('settings defaults and migrations', () => {
+  it('loads saved settings and applies changes in memory when persistence is disabled', () => {
+    const storage = new MemoryStorage();
+    const raw = JSON.stringify({ reducedMotion: true, volume: { voice: 0.3 } });
+    storage.setItem(SETTINGS_KEY, raw);
+    const write = vi.spyOn(storage, 'setItem');
+    const settings = new SettingsStore(storage, false);
+    const changed = vi.fn();
+    settings.subscribe(changed);
+    expect(settings.state).toMatchObject({ reducedMotion: true, volume: { voice: 0.3 } });
+    settings.update((s) => { s.reducedMotion = false; });
+    expect(settings.state.reducedMotion).toBe(false);
+    expect(changed).toHaveBeenCalledOnce();
+    expect(write).not.toHaveBeenCalled();
+    expect(storage.getItem(SETTINGS_KEY)).toBe(raw);
+  });
+
   it('uses independent OS preferences on first run and preserves explicit saved choices', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' }));
     const storage = new MemoryStorage();

@@ -97,6 +97,7 @@ declare module '../../core/events' {
     'photo:open': Record<string, never>;
     /** The phone went down. */
     'photo:close': Record<string, never>;
+    'photo:combat-blocked': { text: string };
     /** One shot (summary; arrays allowed). stars = best stars in the frame, 0 = nothing. noSignal: a past era („Kein Netz“). */
     'photo:shot': { targets: string[]; good: string[]; stars: number; noSignal: boolean };
     /**
@@ -264,6 +265,7 @@ class Photo {
   private white: string | null = null;
   private lastShot: ShotResult | null = null;
   private cooldown = 0;
+  private combatNoticeCooldown = 0;
   private pendingThrow: (() => void) | null = null;
   private skippedCloseOnThrow = false;
   private conversation = false;
@@ -525,8 +527,8 @@ class Photo {
     const ctx = this.ctx;
     if (ctx.pause.paused || ctx.ui.modals.count > 0 || !ctx.input.enabled) return 'menu';
     if (this.overridden || ctx.player.frozen) return 'scene';
-    if (this.conversation || this.inlineChoice || this.storyDialogue || cameraHints.focus) return 'dialog';
     if (this.engaged || cameraHints.fight.length > 0 || cameraHints.boss > 0) return 'combat';
+    if (this.conversation || this.inlineChoice || this.storyDialogue || cameraHints.focus) return 'dialog';
     if (ctx.player.flying) return 'fly';
     return null;
   }
@@ -539,7 +541,11 @@ class Photo {
     if (this.isOpen) return true;
     const b = this.blocked();
     if (b) {
-      this.toastBlocker(b);
+      if (b !== 'combat') this.toastBlocker(b);
+      else if (this.combatNoticeCooldown === 0) {
+        this.combatNoticeCooldown = 2.2;
+        this.ctx.events.emit('photo:combat-blocked', { text: t('photo.toast.combat') });
+      }
       return false;
     }
     const reversing = this.lensUp;
@@ -684,6 +690,7 @@ class Photo {
     const skippedClose = this.skippedCloseOnThrow;
     this.skippedCloseOnThrow = false;
     this.cooldown = Math.max(0, this.cooldown - dt);
+    this.combatNoticeCooldown = Math.max(0, this.combatNoticeCooldown - dt);
     const pl = this.ctx.player;
     core.tick(dt, this.ctx.era.current, pl.position);
     if (this.closeIfBlocked()) return;

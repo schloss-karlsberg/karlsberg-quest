@@ -28,7 +28,7 @@ export function savedRoom(roomId: string): GameState {
   return slot;
 }
 
-export function interiorGame(initial: GameState = createInitialState(), shellReady = true) {
+export function interiorGame(initial: GameState = createInitialState(), shellReady = true, shippedPalace?: GameContext['world']['palace']) {
   const state = new GameStateStore(initial);
   const events = new EventBus();
   const save = new SaveManager(state, new MemoryStorage(), events);
@@ -39,7 +39,7 @@ export function interiorGame(initial: GameState = createInitialState(), shellRea
   const mesh = new Mesh(new BufferGeometry(), new ShaderMaterial());
   if (shellReady) palace.add(mesh);
   const world = {
-    palace: { object: palace, buildings: footprints.map(({ id }, index) => ({ id, index })) },
+    palace: shippedPalace ?? { object: palace, buildings: footprints.map(({ id }, index) => ({ id, index })) },
     heightfields: { '1789': h1789, '2025': h2025 },
     get heightfield() { return this.heightfields[era.info.terrain]; },
     groundOverride: null as GameContext['world']['groundOverride'],

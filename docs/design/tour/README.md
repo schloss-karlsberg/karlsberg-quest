@@ -54,11 +54,12 @@ are pending; PRD D-012.
 - **Chapter numbers.** The tour is chapter 1, „Der Hof“ is chapter 2, and the remaining chapters
   are numbered 3–5. The testing aid `?kapitel=2…5` follows those numbers.
 - **One touch.** The touch ends `t17`. Movement returns when the shift finishes. During `t18`,
-  Laub introduces the summer of 1789, explains why a coat and papers are needed, then gives the
-  Bleiche directions. The directions finish in about 40 seconds from the touch. The tracker shows
-  „Laub zuhören“ through the dialogue and chapter card.
+  the visitor asks where the group went. Laub answers and explains the page in the Bussole lid.
+  The title card waits for those three lines in both motion modes. Continue picks up at the
+  interrupted line. The tracker shows „Laub zuhören“ through the dialogue and card.
 - **„Der Hof“ continues where the visitor stands** (`continues` in the story file). Its first beat
-  `k1_0` sets up the chapter under the card and supplies the same brief for a direct start.
+  `k1_0` sets up the chapter under the card. Laub gives the coat and papers brief and Bleiche directions
+  after the card fades, including on a direct start.
   `k1_0b` opens the coat quest, marker, Bussole bearing, „Rock nehmen“ and Liese’s watch together.
   Anyone already inside her watch circle has two seconds to crouch or move out. Pause → Kapitel
   starts a replay at the spring in the present, where Q leads into the summer. The `?kapitel=2` testing aid

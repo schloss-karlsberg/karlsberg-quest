@@ -20,7 +20,6 @@
  *
  * Debug: window.kq.interiors (see InteriorHooks).
  */
-import { stairHeightAt } from './stairs';
 import { DataTexture, Group, Mesh, type ShaderMaterial, Vector3, Vector4 } from 'three';
 import { registerEraMaterials } from '../fx/shift/prewarm';
 import { GeoBuf } from './geobuf';
@@ -42,7 +41,7 @@ import { bakeLight, lightTexture } from './lightmap';
 import { MAX_LIGHTS, MAX_ROOMS, makeInteriorMaterial } from './material';
 import { type CutBox, MAX_OPEN, ShellCut, extractOpenings, palaceMesh } from './shell';
 import type { BuildingPlan, InteriorMode, IRoom, ShellOpening } from './types';
-import { pointInPoly } from './geom';
+import { findRoomIndex, nextRoomRoute } from './routing';
 import { t } from '../../i18n';
 import './strings';
 
@@ -838,102 +837,9 @@ function installWorldHooks(ctx: GameContext): void {
     }
     return door;
   };
-  w.routeTo = (x, z, fx, fz, fy, room) => {
+  w.routeTo = (x, z, fx, fz, fy, room, traversal, approach) => {
     const cur = current();
-    if (!cur || !rt || rt.mode !== 'intact') return null;
-    const plan = cur.plan;
-    // the goal's room: the one whose outline holds it (lowest storey); −1 = out of doors
-    let goal = room ? findRoom(room) : -1;
-    if (goal < 0 && room !== null) {
-      for (const r of plan.rooms) if (pointInPoly(x, z, r.poly) && (goal < 0 || r.storey < plan.rooms[goal]!.storey)) goal = r.index;
-    }
-    let from = cur.query.roomAt(fx, fz, fy);
-    if (from < 0 && cur.query.spaceAt(fx, fz, fy) === -2) {
-      // Thick walls have a door reveal between room polygons. Carry the room graph through it.
-      const reveal = plan.doors.find((d) => {
-        if (cur.query.blocked.has(d.index) || Math.abs(d.floor - fy) > 0.8) return false;
-        const dx = fx - d.cx, dz = fz - d.cz;
-        const depth = dx * d.nx + dz * d.nz;
-        return depth >= -0.15 && depth <= d.depth + 0.15 && Math.abs(dx * d.tx + dz * d.tz) < d.width / 2;
-      });
-      if (reveal) from = reveal.a;
-    }
-    // An outdoor goal routes across the carriage passage with the same ground search as the
-    // courtyards. The room graph still leads to its side doors when entering or leaving a room.
-    if (from === goal || (goal < 0 && plan.rooms[from]?.kind === 'passage')) return null;
-    // breadth-first over the doors (rooms + outside = −1)
-    const prev = new Map<number, { door: number; room: number }>();
-    const hops = new Map<number, number>([[from, 0]]);
-    const queue = [from];
-    while (queue.length) {
-      const r = queue.shift()!;
-      for (const d of plan.doors) {
-        const other = d.a === r ? d.b : d.b === r ? d.a : null;
-        if (other === null || hops.has(other) || cur.query.blocked.has(d.index)) continue;
-        // Only a stair's real landing door can take you between storeys.
-        if (other >= 0 && r >= 0 && plan.rooms[other]!.storey !== plan.rooms[r]!.storey &&
-          !plan.rooms[other]!.stair && !plan.rooms[r]!.stair) continue;
-        hops.set(other, hops.get(r)! + 1);
-        prev.set(other, { door: d.index, room: r });
-        queue.push(other);
-      }
-    }
-    let target = goal;
-    let exit = -1;
-    if (goal < 0) {
-      // out of the building to a goal outside (the Küchenhof from the Registratur): the outer door
-      // that makes the shortest walk, not the first one found
-      let best = Infinity;
-      const registratur = plan.rooms[from]?.roomId === 'B03.1.eg-registratur';
-      for (const d of plan.doors) {
-        if (d.b !== -1 || !hops.has(d.a) || cur.query.blocked.has(d.index)) continue;
-        // The Registratur's traversable access is the north-wing carriage passage.
-        const exitRoom = plan.rooms[d.a];
-        if (registratur && (exitRoom?.building !== 'KB-B03' || exitRoom.kind !== 'passage')) continue;
-        const c = hops.get(d.a)! * 5 + Math.hypot(d.cx - x, d.cz - z);
-        if (c < best) {
-          best = c;
-          exit = d.index;
-          target = d.a;
-        }
-      }
-      if (exit < 0) return null;
-    } else if (!hops.has(goal)) return null;
-    let step = { door: exit, room: target };
-    if (target !== from) {
-      let at = target;
-      step = prev.get(at)!;
-      while (step.room !== from) {
-        at = step.room;
-        step = prev.get(at)!;
-      }
-    }
-    const d = plan.doors[step.door]!;
-    // the far side of the door, seen from where the player is: outside an outer door it is the
-    // point in front of its steps until close, then a step inside
-    const fromA = d.a === from;
-    if (from < 0) {
-      const out = d.depth + (d.stoop?.length ?? 0) + 1.2;
-      const ox = d.cx + d.nx * out;
-      const oz = d.cz + d.nz * out;
-      if (Math.hypot(ox - fx, oz - fz) > 3 && Math.hypot(d.cx - fx, d.cz - fz) > out + 0.5) return { x: ox, z: oz, door: true, entering: true };
-      return { x: d.cx - d.nx * 1.2, z: d.cz - d.nz * 1.2, door: true, entering: true };
-    }
-    const k = fromA ? d.depth + (d.b === -1 ? (d.stoop?.length ?? 0) + 1.2 : 1) : -1;
-    const roomFrom = plan.rooms[from];
-    const stair = roomFrom?.stair;
-    const stairFloor = stair && roomFrom ? (px: number, pz: number) => {
-      const height = stairHeightAt(stair, roomFrom.frame, px, pz);
-      if (height !== null) return height;
-      // Leave this flight only through the selected landing's opening. Routing on the room
-      // below the upper landing would look like a shortcut and send the player back downstairs.
-      const dx = px - d.cx, dz = pz - d.cz;
-      const normal = dx * d.nx + dz * d.nz;
-      const tangent = dx * d.tx + dz * d.tz;
-      return normal >= Math.min(0, k) - 0.1 && normal <= Math.max(d.depth, k) + 0.1 &&
-        Math.abs(tangent) < d.width / 2 ? d.floor : null;
-    } : undefined;
-    return { x: d.cx + d.nx * k, z: d.cz + d.nz * k, door: true, exiting: goal < 0, stairFloor };
+    return cur && rt?.mode === 'intact' ? nextRoomRoute(cur.query, x, z, fx, fz, fy, room, traversal, approach) : null;
   };
   w.surfaceOverride = (x, z) => {
     const cur = current();
@@ -950,10 +856,7 @@ function installWorldHooks(ctx: GameContext): void {
 function findRoom(id: string): number {
   const cur = current();
   if (!cur) return -1;
-  const rs = cur.plan.rooms;
-  let i = rs.findIndex((r) => r.roomId === id || r.id === id);
-  if (i < 0) i = rs.findIndex((r) => r.roomId.endsWith(id) || r.id.endsWith(id));
-  return i;
+  return findRoomIndex(cur.plan, id);
 }
 
 function installHooks(ctx: GameContext): void {

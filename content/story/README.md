@@ -69,6 +69,10 @@ file and the chapter/beat, reaction, or quest/objective id.
 - Every occurrence of a `say` id must resolve to the same text, including pack references,
   era overrides and ordered variants. Conflicts identify both definitions. Keep the recorded
   text intact when correcting a trigger.
+- A beat-scoped line must be reachable before an automatic handoff. The check allows listening
+  time before a player-controlled gate. Reactions may be skipped by leaving their context, and
+  lines can opt out with `until`, `requiresItem` and once-only IDs. Delayed exit lines are checked
+  against the beat that receives them.
 - World movement, combat and the timing of independent reactions are approximated. The search
   warns when it reaches its limit of 64 paths in one chapter. Debug chapters also warn about
   beats intended for direct entry with `goto`.

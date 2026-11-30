@@ -32,6 +32,24 @@ export function canopyHaze(cover: number, agl: number): number {
  * The outdoor world: terrain (2025 / 1789 datasets), sky, forest, 1789 palace, footprint
  * collision and the era look. Owns no gameplay; systems talk to it through this API.
  */
+export interface DoorTraversal {
+  index: number;
+  from: number;
+}
+
+export interface RoomRoute {
+  x: number;
+  z: number;
+  door: boolean;
+  entering?: boolean;
+  exiting?: boolean;
+  outdoorApproach?: boolean;
+  avoidPassages?: (x: number, z: number, y: number) => boolean;
+  traversal?: DoorTraversal;
+  withinRoom?: (x: number, z: number) => boolean;
+  stairFloor?: (x: number, z: number) => number | null;
+}
+
 export class World {
   readonly terrain: Terrain;
   readonly sky = new Sky();
@@ -222,7 +240,7 @@ export class World {
    * outer door, inside the next door through the rooms; null when there is no door to go through
    * (the goal is in this room, outside every building, or no way is known).
    */
-  routeTo: ((x: number, z: number, fromX: number, fromZ: number, fromY: number, room?: string | null) => { x: number; z: number; door: boolean; entering?: boolean; exiting?: boolean; stairFloor?: (x: number, z: number) => number | null } | null) | null = null;
+  routeTo: ((x: number, z: number, fromX: number, fromZ: number, fromY: number, room?: string | null, traversal?: DoorTraversal, approach?: number) => RoomRoute | null) | null = null;
   /**
    * Optional ceiling lookup (interiors system): the ceiling height of the room whose floor holds
    * (x, z) at about height y, null outdoors. The third-person camera stays under it.

@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { Group, type Vector3 } from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import k1 from '../content/quests/01-kapitel-1.quests.json';
 import k2 from '../content/quests/02-kapitel-2.quests.json';
 import k3 from '../content/quests/03-kapitel-3.quests.json';
@@ -19,9 +20,9 @@ import { ERA_INFO } from '../src/core/era';
 import { createInitialState } from '../src/core/state';
 import { EventBus } from '../src/core/events';
 import type { Input } from '../src/player/input';
-import { Player } from '../src/player/player';
+import { PLAYER_RADIUS, Player } from '../src/player/player';
 import { StoryEngine, createStorySlice, evaluate, type StoryEnv } from '../src/systems/story/engine';
-import type { Beat, StoryFile } from '../src/systems/story/types';
+import type { Action, Beat, StoryFile } from '../src/systems/story/types';
 import { canFind } from '../src/systems/quelle/layout';
 import { HOME } from '../src/systems/story/hub/home';
 import { INSPECT_R } from '../src/systems/court/logic';
@@ -29,6 +30,11 @@ import { EHRENHOF_COURTYARD } from '../src/systems/court/zones';
 import { QuestBook, createQuestSlice, turninOf } from '../src/systems/quests/logic';
 import type { EnemyGroupState, QuestDef, QuestObjective } from '../src/rpg/types';
 import interiors from '../src/systems/interiors';
+import { PlanQuery } from '../src/systems/interiors/collide';
+import { nextRoomRoute } from '../src/systems/interiors/routing';
+import { buildPlan, roomFloorAt } from '../src/systems/interiors/layout';
+import { extractOpenings, palaceMesh } from '../src/systems/interiors/shell';
+import type { IRoom } from '../src/systems/interiors/types';
 import { QuestRoute, questGrade, questGroundBlocked, questNavigation, visibleLeg, WAYPOINT_RADIUS } from '../src/systems/quests/routeLead';
 import { lineFree } from '../src/world/route';
 import { KENNEL_GATE_NEAR, KENNEL_YARD, gateFrame, kennelPromptAt } from '../src/systems/hunt/kennelGate';
@@ -45,12 +51,12 @@ import { upsertGroup } from '../src/systems/combat/rules';
 import { deriveStats } from '../src/rpg/stats';
 import { cacheGuardSpawn, generatePois } from '../src/systems/travel/pois';
 import { WORLD_SETS } from '../src/systems/scenery/worldsets';
-import { OPEN_GROUND, OPEN_SOLIDS, RUIN_KEEP } from '../src/world/palace';
-import { loadPalaceFootprints } from './interiors-fixture';
+import { OPEN_GROUND, OPEN_SOLIDS, Palace, RUIN_KEEP } from '../src/world/palace';
+import { loadPalaceData, loadPalaceFootprints } from './interiors-fixture';
 import { cataloguePlan, interiorGame } from './interiors-runtime-fixture';
 import { loadWorldData } from './world-data';
 
-type Spot = { x: number; z: number; room?: string | null };
+type Spot = { x: number; z: number; y?: number; room?: string | null };
 type Arrival = (player: Vector3, world: ReturnType<typeof grounds>) => boolean;
 const inRange = (point: Spot, radius: number): Arrival =>
   (player) => Math.hypot(player.x - point.x, player.z - point.z) <= radius;
@@ -86,10 +92,27 @@ function placements(node: unknown): Placement[] {
   return p.do === 'npc' && p.npc && p.era && (p.x !== undefined || p.room) ? [p] : Object.values(p).flatMap(placements);
 }
 
+const palace = new Palace();
+let shippedPlan: ReturnType<typeof buildPlan>;
+let ruinPlan: ReturnType<typeof buildPlan>;
+beforeAll(async () => {
+  // Run the same GLB merge and door extraction as the browser once, for all route starts.
+  vi.stubGlobal('ProgressEvent', class extends Event {});
+  const glb = readFileSync(new URL('../public/data/palace/buildings.glb', import.meta.url));
+  await palace.load(`data:application/octet-stream;base64,${glb.toString('base64')}`, loadPalaceFootprints());
+  const { rooms, footprints, h1789 } = loadPalaceData();
+  const detailed = new Set(footprints.filter((f) => f.interior === 'detailed').map((f) => f.id));
+  const byIndex = new Map(palace.buildings.filter((b) => detailed.has(b.id)).map((b) => [b.index, b.id]));
+  const openings = extractOpenings(palaceMesh(palace.object)!.geometry, byIndex);
+  const inputs = { rooms, footprints, terrain: (x: number, z: number) => h1789.heightAt(x, z), openings };
+  shippedPlan = buildPlan({ ...inputs, mode: 'intact' });
+  ruinPlan = buildPlan({ ...inputs, mode: 'ruin' });
+});
+
 function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
   const initial = createInitialState();
   initial.era = era;
-  const g = interiorGame(initial);
+  const g = interiorGame(initial, true, palace);
   const w = g.ctx.world;
   const footprints = g.ctx.data.footprints.buildings;
   const index = (id: string) => footprints.findIndex((f) => f.id === id);
@@ -116,7 +139,7 @@ function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
     w.collider.setSolids(set.id, builder.build(set.id).solids);
   }
   interiors.frame(0, g.ctx);
-  if (mode === 'intact') {
+  if (mode !== 'hidden') {
     // Warm the palace interiors so the follower also meets their streamed furniture colliders.
     Object.assign(g.ctx, { assets: { model: async () => ({ scene: new Group(), animations: [] }) } });
     const original = g.player.position.clone();
@@ -126,7 +149,7 @@ function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
     }
     g.player.position.copy(original);
   }
-  return w;
+  return Object.assign(w, { interiorContext: g.ctx, walkingPlan: mode === 'intact' ? shippedPlan : mode === 'ruin' ? ruinPlan : null });
 }
 
 afterEach(() => interiors.dispose());
@@ -135,28 +158,37 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   const route = new QuestRoute();
   const waterDepth = (x: number, z: number) => w.surfaceOverride?.(x, z) ? -Infinity : w.water.depthInside(x, z);
   const player = new Player({
-    heightAt: (x, z): number => w.heightAt(x, z, player.position.y),
-    collide: (x, z, r) => w.collider.resolve(x, z, r, player.position.y),
+    heightAt: (x, z) => w.heightAt(x, z),
+    collide: (x, z, r) => w.collider.resolve(x, z, r),
     waterDepth, bounds: () => w.heightfield.bounds, coverAt: () => 0,
     surfaceAt: () => 'gravel', canFly: () => false,
   }, { isDown: (key: string) => key === 'forward', wasPressed: () => false } as unknown as Input, new EventBus());
-  const startY = from.room ? w.roomAnchor!(from.room)!.y : w.heightfield.heightAt(from.x, from.z) + 0.6;
+  const startY = from.y ?? (from.room ? w.roomAnchor!(from.room)!.y : w.heightfield.heightAt(from.x, from.z) + 0.6);
+  w.interiorContext.player = player;
   player.position.set(from.x, startY, from.z);
   player.teleport(from.x, from.z);
+  interiors.update(0, w.interiorContext);
   const p = player.position;
-  const room = goal.room ? w.roomAnchor!(goal.room) : null;
-  const goalSpace = room ? w.spaceAt?.(goal.x, goal.z, room.y) : undefined;
+  // Intact buildings require the correct storey. Ruin objectives use their authored reach
+  // and clue ranges, which can overlap the remains of several rooms.
+  const effectiveRoom = w.walkingPlan === ruinPlan && !goal.room ? undefined : roomForGoal(w, goal);
+  const room = effectiveRoom ? w.roomAnchor!(effectiveRoom.roomId) : null;
+  const buildings = new Set<string>();
+  const goalSpace = effectiveRoom?.index;
   const distance = () => Math.hypot(p.x - goal.x, p.z - goal.z);
   const close = () => distance() <= (goal.r ?? 1.6) &&
     (!arrival || arrival(p, w)) &&
-    (!room || (Math.abs(p.y - room.y) < 1.2 && w.spaceAt?.(p.x, p.z, p.y) === goalSpace));
+    (!room || w.spaceAt?.(p.x, p.z, p.y) === goalSpace);
   const leads: string[] = [];
   const legs: Spot[] = [from];
+  const entranceLegs: Spot[] = [];
   let checkpoint = { x: p.x, z: p.z };
 
   let near = 0;
   let longestNear = 0;
   let reversals = 0;
+  let loop = false;
+  const recent: { point: Spot; at: Spot }[] = [];
   let kindReversals = 0;
   let lastKind = '';
   let beforeKind = '';
@@ -165,12 +197,20 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   for (let i = 0; i < 40000 && !close(); i++) {
     if (i % 6 === 0) {
       lead = questNavigation(route, w, p, goal, 'test', i / 60, undefined, avoid);
-      expect(lead.point).toBeDefined();
+      const building = w.interiorContext.state.state.flags['interior.building'];
+      if (typeof building === 'string' && building) buildings.add(building);
       const tag = `${lead.kind} ${lead.point.x.toFixed(2)},${lead.point.z.toFixed(2)}`;
       if (leads.at(-1) !== tag) {
         if (leads.at(-2) === tag) reversals++;
+        const earlier = recent.at(-2);
+        const last = recent.at(-1);
+        if (earlier && last && within(earlier.at, p, 2.5) && within(earlier.at, last.at, 2.5) &&
+            within(earlier.point, lead.point, 0.15) && !within(last.point, lead.point, 0.15)) loop = true;
+        recent.push({ at: { x: p.x, z: p.z }, point: lead.point });
+        if (recent.length > 2) recent.shift();
         leads.push(tag);
         legs.push({ x: p.x, z: p.z });
+        if (lead.kind === 'entrance') entranceLegs.push(lead.point);
       }
       // A marker fades inside 70% of its target radius. If the interaction still
       // can't be reached there, following the indicator alone has run out of guidance.
@@ -180,6 +220,7 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
         beforeKind = lastKind;
         lastKind = lead.kind;
       }
+      if (loop || kindReversals > 5) break;
       const d = Math.hypot(lead.point.x - p.x, lead.point.z - p.z);
       near = d < WAYPOINT_RADIUS && Math.hypot(p.x - goal.x, p.z - goal.z) > Math.max(goal.r ?? 0, 3)
         ? near + 1 : 0;
@@ -188,15 +229,74 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
     const { x, z } = p;
     player.yaw = Math.atan2(x - lead.point.x, z - lead.point.z);
     player.update(1 / 60);
+    interiors.update(1 / 60, w.interiorContext);
     onStep?.(player);
     if (i % 180 === 179) {
       if (Math.hypot(p.x - checkpoint.x, p.z - checkpoint.z) < 0.4) break;
       checkpoint = { x: p.x, z: p.z };
     }
   }
-  const end = { x: p.x, z: p.z };
-  const trace = JSON.stringify({ from, goal, end, y: p.y, leads: leads.slice(-10), legs: legs.slice(-10), room: w.spaceAt?.(p.x, p.z, p.y), reversals, kindReversals, longestNear });
-  return { reached: close(), legs, end, y: p.y, trace, kindReversals, valid: longestNear <= 5 && reversals <= 2 && kindReversals <= 5 };
+  const end = { x: p.x, z: p.z, y: p.y };
+  const trace = JSON.stringify({ from, goal, end, y: p.y, leads: leads.slice(-10), legs: legs.slice(-10), room: w.spaceAt?.(p.x, p.z, p.y), loop, reversals, kindReversals, longestNear });
+  return { reached: close(), buildings, legs, entranceLegs, end, y: p.y, trace, kindReversals, valid: !loop && longestNear <= 5 && reversals <= 2 && kindReversals <= 5 };
+}
+
+function within(a: Spot, b: Spot, distance: number) {
+  return Math.hypot(a.x - b.x, a.z - b.z) <= distance;
+}
+
+function roomForGoal(w: ReturnType<typeof grounds>, goal: Spot) {
+  const plan = w.walkingPlan;
+  if (goal.room !== undefined) return plan?.rooms.find((r) => r.roomId === goal.room);
+  return plan?.rooms.find((r) => r.storey <= 1 && pointInRing(goal.x, goal.z, r.poly));
+}
+
+function roomStart(w: ReturnType<typeof grounds>, room: IRoom): Spot | undefined {
+  const f = room.frame;
+  // Furniture or a stair divider can occupy the centre. Find a legal start on this floor.
+  const samples = [0.5, 0.25, 0.75, 0.15, 0.85];
+  for (const u of samples) for (const v of samples) {
+    const x = f.ox + f.ux * f.L * u + f.vx * f.W * v;
+    const z = f.oz + f.uz * f.L * u + f.vz * f.W * v;
+    const y = roomFloorAt(room, x, z);
+    if (y === null || w.spaceAt!(x, z, y) !== room.index || w.collider.hits(x, z, PLAYER_RADIUS + 0.45, y)) continue;
+    return { x, z, y, room: room.roomId };
+  }
+}
+
+function checkInteriorStarts(w: ReturnType<typeof grounds>, goal: Spot & { r?: number }, buildingIds: Set<string>, arrival?: Arrival) {
+  const plan = w.walkingPlan;
+  const target = roomForGoal(w, goal);
+  if (!plan || !target) return [];
+  const failures: string[] = [];
+  buildingIds.add(target.building);
+  function walk(label: string, start: Spot) {
+    const result = follow(w, start, goal, arrival);
+    for (const building of result.buildings) buildingIds.add(building);
+    if (!result.reached || !result.valid) failures.push(`${label}: ${result.trace}`);
+  }
+  for (const door of plan.doors) {
+    if (door.b >= 0 || door.building !== target.building) continue;
+    const out = door.depth + (door.stoop?.length ?? 0) + 1.2;
+    walk(`outside ${plan.rooms[door.a]!.roomId} door ${door.index}`, {
+      x: door.cx + door.nx * out, z: door.cz + door.nz * out,
+    });
+  }
+  for (const building of buildingIds) {
+    for (const room of plan.rooms.filter((r) => r.building === building)) {
+      const p = roomStart(w, room);
+      if (!p) {
+        failures.push(`no standing position found in ${room.roomId}`);
+        continue;
+      }
+      const outside = { x: 1300, z: -1070 };
+      const entrance = w.routeTo!(p.x, p.z, outside.x, outside.z, w.heightAt(outside.x, outside.z), room.roomId);
+      // The two isolated upper shells have neither stairs nor an exterior door.
+      if (['B01.2.og-wintergarten', 'B01.2.og-durchgang-nord'].includes(room.roomId) && !entrance) continue;
+      walk(room.roomId, p);
+    }
+  }
+  return failures;
 }
 
 function expectWalk(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival) {
@@ -301,6 +401,52 @@ describe('story checkpoints reached by the displayed marker', () => {
   }, 15000);
 });
 
+describe('authored indoor story markers on the shipped collision data', () => {
+  const stories = [
+    [tourStory, 'today'], [k1Story, '1789'], [k2Story, '1793-02'], [k3Story, '1793-07'], [k4Story, '1796'],
+  ] as const;
+  function markers(actions: readonly Action[] = []): Extract<Action, { do: 'objective' }>[] {
+    return actions.flatMap((a) => a.do === 'objective' && a.x !== undefined && a.z !== undefined ? [a] :
+      a.do === 'choice' ? a.options.flatMap((option) => markers(option.then)) : []);
+  }
+  const roomObjectives = [k1, k2, k3, k4].flatMap((file) => (file.quests as QuestDef[]).flatMap((q) =>
+    q.objectives.filter((o) => o.type === 'room' && o.where)));
+  it.each(stories.map(([story, era]) => ({ chapter: story.chapter, story, era })))('checks room directions in $chapter', ({ story: data, era }) => {
+    if (ERA_INFO[era].palace === 'hidden') return;
+    const story = data as StoryFile;
+    const w = grounds(era, era === '1789');
+    const verified = new Set<string>();
+    const failures: string[] = [];
+    let previous: Spot = story.checkpoint ?? spring;
+    function check(actions: readonly Action[], from: Spot): Spot {
+      let last = from;
+      for (const a of markers(actions)) {
+        const x = a.x!, z = a.z!;
+        const questRoom = roomObjectives.find(({ where }) => where?.x === x && where.z === z);
+        const goal = { x, z, room: questRoom?.room ?? questRoom?.where?.room, r: 6 };
+        if (roomForGoal(w, goal)) {
+          const result = follow(w, last, goal);
+          if (!result.reached || !result.valid) failures.push(`${a.id}, preceding marker: ${result.trace}`);
+          const key = `${x}/${z}/${goal.room}`;
+          if (!verified.has(key)) {
+            verified.add(key);
+            failures.push(...checkInteriorStarts(w, goal, result.buildings).map((failure) => `${a.id}, ${failure}`));
+          }
+          last = result.reached ? result.end : goal;
+        } else last = goal;
+      }
+      return last;
+    }
+    for (const r of story.on ?? []) check(r.do, previous);
+    for (const beat of story.beats) {
+      previous = check(beat.enter ?? [], previous);
+      for (const r of beat.on ?? []) check(r.do, previous);
+      previous = check(beat.exit ?? [], previous);
+    }
+    expect(failures).toEqual([]);
+  }, 90000);
+});
+
 describe('quest route updates', () => {
   it('checks the final approach with the same 0.6 m lookahead as the player', () => {
     const grade = questGrade((x) => x >= 1 ? 1 : 0);
@@ -376,6 +522,52 @@ describe('quest route updates', () => {
 });
 
 describe('campaign markers on the shipped collision data', () => {
+  it('leads around B03 to the Waffensammlung from either end of its passage', { timeout: 30000 }, () => {
+    const w = grounds('1793-07', false);
+    const target = questMarker(k3, 'q.k3.buch', 'waffen');
+
+    const roomEntries: string[] = [];
+    w.interiorContext.events.on('room:enter', ({ roomId }) => roomEntries.push(roomId));
+    for (const from of [{ x: 1221.2, z: -1139.8 }, { x: 1218, z: -1163.6 }]) {
+      roomEntries.length = 0;
+      const walk = expectWalk(w, from, target);
+      expect(roomEntries).toContain('B04.1.eg-waffensammlung');
+      expect(roomEntries).not.toContain('B03.1.eg-durchfahrt');
+      expect(walk.entranceLegs.length).toBeGreaterThan(0);
+      expect(walk.entranceLegs.every((point) => point.x < 1202)).toBe(true);
+    }
+    const clue = clues.get('clue.k3.waffen')!;
+    const arrival = inRange(clue.where, clue.where.radius);
+    const plan = w.walkingPlan!;
+    for (const door of plan.doors.filter((d) => d.b === -1 && ['KB-B03', 'KB-B04'].includes(d.building))) {
+      const out = door.depth + (door.stoop?.length ?? 0) + 1.2;
+      // Continue can put the player in a reveal with no route or remembered direction.
+      for (const n of [out, door.depth / 2, -1.2]) {
+        const from = { x: door.cx + door.nx * n, y: door.floor, z: door.cz + door.nz * n };
+        expectWalk(w, from, target, arrival);
+      }
+    }
+    expect(checkInteriorStarts(w, target, new Set(['KB-B03']), arrival)).toEqual([]);
+  });
+
+  it('chooses another connected exterior door when the closest reveal has no walking lane', () => {
+    const target = questMarker(k3, 'q.k3.buch', 'waffen');
+    const query = new PlanQuery(shippedPlan);
+    const doors = shippedPlan.doors.filter((door) => door.b < 0 && door.building === 'KB-B04');
+    const door = doors.find((door) => Math.hypot(door.cx - 1197, door.cz + 1163) < 3)!;
+    const out = door.depth + (door.stoop?.length ?? 0) + 1.2;
+    const x = door.cx + door.nx * out, z = door.cz + door.nz * out;
+    const next = () => nextRoomRoute(query, target.x, target.z, x, z, door.floor, target.room)?.traversal?.index;
+    expect(next()).toBe(door.index);
+    const t = door.width / 2;
+    query.setSolids('test-obstruction', [{
+      ax: door.cx - door.tx * t, az: door.cz - door.tz * t,
+      bx: door.cx + door.tx * t, bz: door.cz + door.tz * t,
+      y0: door.floor, y1: door.top, kind: 'block', building: door.building,
+    }]);
+    expect(next()).toBe(doors.find((entry) => entry !== door)!.index);
+  });
+
   it('takes the east approach around the courtyard and leads out from the Südflügel window', { timeout: 20000 }, () => {
     const w = grounds('1789', false);
     const goal = { ...questMarker(k1, 'q.k1.ankunft', 'wechsel'), r: 2 };
@@ -677,14 +869,21 @@ describe('campaign markers on the shipped collision data', () => {
       const arrivals = new Map<Spot, Spot>();
       for (const [era, legs] of byEra) {
         const w = grounds(era, era === '1789');
+        const verified = new Set<string>();
         for (const { quest, target, start, objective, arrival } of legs) {
-          const { end, reached, valid, trace } = follow(w, arrivals.get(start) ?? start, target, arrival);
-          if (reached) arrivals.set(target, { ...end, room: target.room });
-          if (!reached || !valid) stranded.push(`${quest.id}.${objective} (${era}): ${trace}`);
+          const { end, reached, valid, trace, buildings } = follow(w, arrivals.get(start) ?? start, target, arrival);
+          if (reached) arrivals.set(target, end);
+          const label = `${quest.id}.${objective} (${era})`;
+          if (!reached || !valid) stranded.push(`${label}: ${trace}`);
+          const key = `${target.x}/${target.z}/${target.room}/${target.r}`;
+          if (!verified.has(key)) {
+            verified.add(key);
+            stranded.push(...checkInteriorStarts(w, target, buildings, arrival).map((failure) => `${label}, ${failure}`));
+          }
         }
         interiors.dispose();
       }
       expect(stranded).toEqual([]);
-    }, 60000);
+    }, 180000);
   }
 });

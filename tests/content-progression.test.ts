@@ -41,6 +41,25 @@ describe('static story and quest progression', () => {
     expect(errors(issues)).toEqual([]);
   });
 
+  it('rejects a line scheduled after an automatic beat handoff but allows a player to stay and listen', () => {
+    const line: Action = { do: 'say', id: 'test.late', speaker: 'laub', text: 'Warten Sie.', delay: 3.5, wait: true };
+    const fixed = beat('gate', { flag: 'ready' }, [{ ...flag, delay: 1.6 }, line]);
+    expect(errors(check([chapter([fixed])]))).toContainEqual(at('k1/gate', "authored line 'test.late' cannot play"));
+    fixed.enter = [line, flag];
+    expect(errors(check([chapter([fixed])]))).toEqual([]);
+    const walk = beat('walk', { enter: { x: 1, z: 1, r: 2 } }, [line]);
+    expect(errors(check([chapter([walk])]))).toEqual([]);
+    walk.complete = { any: [walk.complete, { timer: 3 }] };
+    expect(errors(check([chapter([walk])]))).toContainEqual(at('k1/walk', "authored line 'test.late' cannot play"));
+    const lateReaction = { ...beat('reaction'), on: [{ id: 'late', when: { timer: 2 }, do: [line] }] };
+    expect(errors(check([chapter([lateReaction])]))).toContainEqual(at('k1/reaction/late', "authored line 'test.late' cannot play"));
+    // The progression search may finish via the spatial gate before even firing this reaction.
+    // Its timer can elapse if the player waits, but the line's delay still misses the hard deadline.
+    walk.on = [{ id: 'late', when: { timer: 2 }, do: [{ ...line, delay: 2 }] }];
+    walk.enter = [];
+    expect(errors(check([chapter([walk])]))).toContainEqual(at('k1/walk/late', "authored line 'test.late' cannot play"));
+  });
+
   it('follows next and fallthrough from start, independent of declaration order', () => {
     const s = chapter([beat('unused', { timer: 1 }, [flag]), beat('gate', { flag: 'ready' }), { ...beat('first'), next: 'gate' }]);
     s.story.start = 'first';
