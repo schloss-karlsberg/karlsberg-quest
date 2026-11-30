@@ -252,6 +252,14 @@ it.each([false, true])('shows and clears the Ehrenhof return prompt at the actua
   expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'shift-anchor');
 });
 
+it('holds the oil for dialogue but lets it burn through a low-oil bark', async () => {
+  const { ctx, events } = await boot(createInitialState());
+  events.emit('dialogue:say', { id: 'laub.bark.lantern_low.01', speaker: 'laub', text: 'Ihr Öl geht zur Neige.' });
+  expect(ctx.storySpeech?.active).toBe(false);
+  events.emit('dialogue:say', { id: 'laub.story.oil.low', speaker: 'laub', text: 'Das Öl wird knapp.', priority: 'now' });
+  expect(ctx.storySpeech?.active).toBe(true);
+});
+
 describe('the frost patrol on Continue', () => {
   function frostSave() {
     const initial = createInitialState();

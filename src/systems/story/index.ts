@@ -425,7 +425,10 @@ class StoryRuntime {
     });
     const story = this;
     ctx.storySpeech = {
-      get active() { return story.presenter.current !== null; },
+      get active() {
+        const line = story.presenter.current;
+        return line !== null && line.priority !== 'low';
+      },
       get holdsBarks() { return story.holdsBarks(); },
     };
     this.objectives = new ObjectiveView(this.layer, ctx.ui.hud, ctx.input);
