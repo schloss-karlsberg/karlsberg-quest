@@ -3,6 +3,7 @@ import { ciScale, ciViewport, desktopViewport, isCI } from './helpers/ci';
 import { warnIfShared } from '../scripts/dev/heavy-env.mjs';
 import { trackErrors } from './helpers/common';
 import { observeRenderFrames } from './helpers/render-pacing';
+import { logicPage } from './helpers/logic-page';
 import { openPause } from './helpers/pause';
 
 /**
@@ -153,6 +154,7 @@ test.describe('render pacing', () => {
 
   test('settings: Bildrate 30 / 60 / unbegrenzt (default 60) and Energiesparen persist and act', async ({ page }) => {
     const errors = trackErrors(page);
+    await logicPage(page);
     if (isCI) await page.setViewportSize(ciViewport);
     // Boot and reload on Niedrig. The settings below exercise Hoch's active pixel ratio and
     // water flag with the view held during Pause.
