@@ -2,7 +2,7 @@ import { addStrings } from '../../i18n';
 
 /** German UI strings of the fx system (captions for every threat sound: accessibility). */
 addStrings('de', {
-  'fx.shift.denied': 'Die Bussole schweigt hier.',
+  'fx.shift.denied': 'Die Bussole hat hier keinen Ankerpunkt. Folge der aktuellen Aufgabe.',
   'fx.cap.shift': '[Ein hoher, reiner Ton aus der Bussole]',
   'fx.cap.fire': '[Feuer prasselt und braust]',
   'fx.cap.fireNear': '[Hitze. Das Feuer brüllt ganz nah]',

@@ -19,7 +19,7 @@ export const TRAVEL_DE = {
     hunt: 'Die Meute ist zu nah. Erst entkommen, dann reisen.',
     threat: 'Diese Erinnerung hält dich fest. Erst das hier, dann die Reise.',
     locked: 'Laub: „Nicht jetzt. Hier passiert gerade etwas.“',
-    busy: 'Gerade nicht.',
+    busy: 'Der Übergang läuft. Warte kurz und versuche es erneut.',
   } as Record<string, string>,
   activated: (name: string) => `Reisepunkt entdeckt: ${name}`,
   activatedSub: 'Von jetzt an bringt dich die Karte hierher (M).',

@@ -1,0 +1,72 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { DEFAULT_BINDINGS, type Action as InputAction } from '../src/player/input';
+import { TOUCH_BUTTON_ACTIONS } from '../src/player/touchMap';
+import { storiesInPlay, loadBundledStories } from '../src/systems/story/stories';
+import type { Action, PromptAction } from '../src/systems/story/types';
+import { objectiveInputText } from '../src/ui/actionLabel';
+import { playerFixture } from './player-fixture';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const prompts = (actions: Action[] | undefined): PromptAction[] =>
+  (actions ?? []).filter((action): action is PromptAction => action.do === 'prompt');
+const authored = storiesInPlay(loadBundledStories(), new URLSearchParams()).flatMap((story) => [
+  ...prompts(story.leave), ...story.on?.flatMap(({ do: actions }) => prompts(actions)) ?? [],
+  ...story.beats.flatMap((beat) => [
+    ...prompts(beat.enter), ...prompts(beat.exit),
+    ...beat.on?.flatMap(({ do: actions }) => prompts(actions)) ?? [],
+  ]),
+]).filter((prompt) => prompt.key || prompt.action);
+
+const defaultKey = (code: string) => code === 'ShiftLeft' ? 'Umschalt' : code.replace(/^Key/, '');
+const heldKeys = new Set(['W A S D', 'Umschalt']);
+const namesHold = (text: string) => /\b(?:gedrückt )?halten\b/i.test(text);
+
+it.each(authored)('matches the input gesture for the story prompt $text', (prompt) => {
+  const key = prompt.key ?? defaultKey(DEFAULT_BINDINGS[prompt.action!][0]!);
+  expect(namesHold(prompt.text ?? '')).toBe(heldKeys.has(key));
+  if (prompt.touch) expect(namesHold(prompt.touch)).toBe(false);
+  if (!heldKeys.has(key) && key !== 'Maus') {
+    expect(Object.values(DEFAULT_BINDINGS).flat().map(defaultKey)).toContain(key);
+  }
+});
+
+it.each([
+  ['crouch', 'KeyC', 'crouch'],
+  ['prone', 'KeyX', 'prone'],
+] as const)('accepts a keyboard and touch tap or hold for %s exactly once', (action, code, stance) => {
+  const { input, win, player, step } = playerFixture();
+  const key = (type: string, repeat = false) => win.dispatchEvent(
+    Object.assign(new Event(type), { code, repeat, shiftKey: false }));
+  player.frozen = true;
+  expect(player.canChangeStance()).toBe(false);
+  player.frozen = false;
+  expect(player.canChangeStance()).toBe(true);
+  key('keydown');
+  key('keyup'); // Both edges land before the next fixed update.
+  step();
+  expect(player.stance).toBe(stance);
+  key('keydown');
+  step(20);
+  key('keydown', true);
+  step(20);
+  expect(player.stance).toBe('stand');
+  key('keyup');
+
+  const actions = TOUCH_BUTTON_ACTIONS[action];
+  for (const virtual of actions) input.press(virtual as InputAction, true);
+  for (const virtual of actions) input.press(virtual as InputAction, false);
+  step();
+  expect(player.stance).toBe(stance);
+  for (const virtual of actions) input.press(virtual as InputAction, true);
+  step(40);
+  for (const virtual of actions) input.press(virtual as InputAction, false);
+  expect(player.stance).toBe('stand');
+});
+
+it('names the finale controls on both keyboards and touch', () => {
+  const objective = 'Hinlegen ({prone}) und die Laterne an ({lantern}). Nicht weglaufen';
+  expect(objectiveInputText(objective, 'Q')).toBe('Hinlegen (X) und die Laterne an (L). Nicht weglaufen');
+  expect(objectiveInputText(objective, 'Epoche', { touchMode: true }))
+    .toBe('Hinlegen (Hinlegen) und die Laterne an (Laterne). Nicht weglaufen');
+});

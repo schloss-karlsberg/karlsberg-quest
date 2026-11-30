@@ -33,7 +33,7 @@ const clues = [
     nouns: ['n.r_neuanfang'],
   }),
   clue('clue.k4.karren', {
-    title: 'Erinnerung: Die Karren', kind: 'echo', at: TAL, r: 25, era: E, anchor: 'KB-B63', chapter: ch, fiction: true,
+    title: 'Erinnerung: Die Karren', kind: 'echo', at: TAL, r: 25, era: E, anchor: 'KB-B63', chapter: ch, fiction: true, req: { lantern: false },
     text: 'Die Wachhäuser am Taleingang stehen noch, ohne Wache. Auf der Straße rollen Karren nach Westen, beladen mit behauenen Steinen.',
     nouns: ['n.homburg', 'n.r_steintraeger'],
   }),

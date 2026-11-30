@@ -1031,7 +1031,9 @@ class Hunt {
     const ctl = sim.ctl;
     if (ctl instanceof FinaleMode) {
       // no time pressure; after a while a quiet reminder of the keys (accessibility)
-      const action = ctl.reminder(player);
+      const reminder = ctl.reminder(player);
+      const action = ctx.player.frozen || ctx.input.enabled === false || ctx.ui.modals.count > 0 ||
+        (reminder === 'prone' && !ctx.player.canChangeStance()) ? null : reminder;
       if (action) {
         const key = actionLabel(ctx.input, action);
         if (action !== this.finalePrompt?.action || key !== this.finalePrompt.key) {

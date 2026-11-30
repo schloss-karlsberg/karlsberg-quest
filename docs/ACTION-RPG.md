@@ -1724,7 +1724,9 @@ Results: Steinbrecher win 68 → 88 %, Raffschatten pack HP left 39 → 46 %. Th
   (the quest starts first) and k4_2 (the carts quest before Laub's line, the echo 3 s after it);
   what the audit still lists is intentional (arrivals in 1789 with an echo, chapter ends, the K4
   lie-down finale and the dawn ending). Walking out of an echo files its transcript and releases
-  its holds (toast instead of the card). Hold E for 0.9 s to start an echo. *Cards* — one centre card at a time with a queue (§10), held in fights
+  its holds (toast instead of the card). Hold E for 0.9 s to start an echo. The Galerie memory follows that room's
+  walkable boundary, while outdoor memories use the distance from their staging area. A new clue
+  can take E inside the room and file the preceding echo without opening its card. *Cards* — one centre card at a time with a queue (§10), held in fights
   and conversations, level + skill merged, reward cards auto-dismiss (5 s or walking away), the
   tracker folds done goals away, two toasts at most, the quest banner waits for the chapter card.
   *The Rund* (K1 k1_9) — no lap round 19 huts: walking up to the ring (46 m) lights the doors one

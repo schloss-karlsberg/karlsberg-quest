@@ -131,6 +131,7 @@ addStrings('de', {
   'combat.phase': '{name} – Phase {n}',
   'combat.hounds': 'Die Meute schlägt man nicht. Man entkommt ihr.',
   'combat.animals': 'Der Stab geht an den Tieren vorbei. Sie sind nicht der Feind.',
+  'combat.bossSupply': 'Wegvorrat eingepackt (+{count} Kräuterbalsam).',
   'combat.burst': 'Kalkstaub!',
   'combat.elite': '{name} führt sie an!',
   'combat.enrage': '{name} rast!',

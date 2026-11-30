@@ -194,6 +194,9 @@
           "n.r_steintraeger"
         ]
       },
+      "requires": {
+        "lantern": false
+      },
       "fiction": true,
       "chapter": "k4"
     },

@@ -30,7 +30,7 @@ import { enemyDef } from '../../rpg/enemies';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
 import type { ObjectiveState } from '../story/engine';
-import { anchorInRange, isReturnHold, shiftAnchor } from '../story/shiftAnchor';
+import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from '../story/shiftAnchor';
 import { Feed, RewardNotice, questBanner, Tracker, type RewardView, type TrackerQuest } from './hud';
 import { Waymark } from '../../ui/waymark';
 import { hideWhileQuiet } from '../../core/quiet';
@@ -736,7 +736,7 @@ class QuestRuntime {
     // F-41: between two main quests the tracker showed side quests only).
     // The offer leads when its giver is reachable in this era.
     const offer = this.book.mainOffer(this.chapter());
-    const returning = this.lead?.shift && this.ctx.era.current === 'today' ? this.lead : null;
+    const returning = this.lead?.shift ? this.lead : null;
     if (returning) {
       const text = objectiveInputText(this.rawLead?.label ?? returning.label, this.shiftLabel, this.ctx.input);
       const row = { id: 'shift', text, count: 0, need: 1, done: false, optional: false, lead: true, dist: this.leadDist };
@@ -845,6 +845,13 @@ class QuestRuntime {
     const story = this.ctx.state.state.systems.story;
     const so = story?.objective;
     const flags = this.ctx.state.state.flags;
+    const returning = inPlaceReturn(flags, this.ctx.era.current);
+    if (returning?.point) {
+      const label = t('quest.shiftToPresentAtMarker');
+      const quest = tracked.find((q) => q.kind === 'main') ?? null;
+      return { quest, obj: null, target: { ...returning.point, r: Math.min(6, returning.r), kind: 'zone' },
+        label, story: { text: label, ...returning.point }, shift: true };
+    }
     const anchor = deps.era === 'today' ? shiftAnchor(flags) : null;
     const toPast = anchor && anchor.to !== 'today' ? anchor : null;
     const timeInstruction = /\bQ\b/.test(so?.text ?? '');
@@ -945,7 +952,7 @@ class QuestRuntime {
     const tg = lead.target;
     if (!tg || tg.engaged || player.flying || !w.water || lead.movingGroup) return lead;
     // Once the shift is actionable, guidance resolves straight to the same anchor as Q.
-    if (lead.shift && this.ctx.era.current === 'today') {
+    if (lead.shift) {
       const anchor = shiftAnchor(this.ctx.state.state.flags);
       if (anchor && anchorInRange(anchor, player.position)) return lead;
     }

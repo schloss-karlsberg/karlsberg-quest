@@ -767,6 +767,7 @@ export class CombatSim {
   loadGroups(groups: Record<string, EnemyGroupState>, flags: Record<string, FlagValue> = {}): void {
     this.dematerialise();
     this.groups = groups;
+    this.introSeen.clear();
     this.clearedAt.clear();
     this.flags = flags;
   }
@@ -2013,7 +2014,7 @@ export class CombatSim {
           e.aggro = true;
           if (e.boss) e.engaged = true;
           // a boss met for the first time reveals itself (camera, title card, sting)
-          if (e.boss && !this.introSeen.has(e.group)) {
+          if (e.boss && e.phase === 1 && !this.introSeen.has(e.group)) {
             this.introSeen.add(e.group);
             this.setState(e, 'intro');
             this.out.push({ type: 'intro', e, dur: BOSS_INTRO });

@@ -791,6 +791,36 @@ describe('optional quest windows in the story runtime', () => {
     expect(game.state.state.systems.story?.beat).toBe('k3_2');
   });
 
+  it.each([false, true])('keeps the garden tracker on the turn-in after escaping (Continue: %s)', async (resume) => {
+    const initial = createInitialState();
+    const stale = { id: 'k3.hinaus', text: 'Hinaus in den Garten!', x: 1285, z: -1150 };
+    initial.era = '1793-07';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: resume ? 'k3_6' : 'k3_5', objective: stale };
+    const quest = 'q.k3.festsaal';
+    initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+      [quest]: { state: resume ? 'ready' : 'active', counts: { saal: 1, wahl: 1, hinaus: resume ? 1 : 0 }, t: 0 },
+    } };
+    const game = await boot(initial);
+    game.initQuests();
+    game.dialogue();
+    game.events.emit('game:start', { resumed: true });
+    if (!resume) {
+      game.player.teleport(1284, -1229);
+      game.tick();
+    }
+    expect(game.state.state.systems.story?.beat).toBe('k3_6');
+    for (let i = 0; i < 8; i++) {
+      game.player.teleport(1270 + i, -1293);
+      game.tick(0.25);
+      quests.frame(0.25);
+      const state = game.state.state;
+      expect(window.kq!.quests!.lead(), JSON.stringify({ i, progress: state.systems.quests?.quests[quest],
+        hanne: state.systems.npc?.placed.hanne, era: game.era.current }))
+        .toMatchObject({ quest, x: 1270.5, z: -1293, label: expect.stringMatching(/^Zurück zu /) });
+      expect(game.state.state.systems.story!.objective?.id).not.toBe('k3.hinaus');
+    }
+  });
+
   it('closes Pacht after the authored line, horn and shift, and repairs a stale deadline on reload', async () => {
     const initial = createInitialState();
     const pacht = 'q.k4.pacht';
@@ -803,6 +833,7 @@ describe('optional quest windows in the story runtime', () => {
     const game = await boot(initial, { withFx: true });
     game.initQuests();
     game.start();
+    game.player.teleport(1386, -1477);
     const cues: string[] = [];
     game.events.on('dialogue:say', ({ id }) => { if (id === 'laub.k4.gestaendnis_2') cues.push('line'); });
     game.ctx.ui.hud.subtitle = () => { cues.push('horn'); return noop; };

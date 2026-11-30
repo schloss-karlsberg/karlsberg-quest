@@ -50,7 +50,11 @@ addStrings('de', {
 
   // shift fallback (when no era-shift feature is installed)
   'story.shift.backPast': 'Zurück in die Vergangenheit',
-  'story.shift.notHere': 'Die Nadel steht nicht hier.',
+  'story.shift.notHere': 'Hier ist kein Ankerpunkt. Geh zur Markierung.',
+  'story.shift.noAnchor': 'Die Bussole hat hier keinen Ankerpunkt. Folge der aktuellen Aufgabe.',
+  'story.shift.wait': 'Der Übergang läuft. Warte kurz und versuche es erneut.',
+  'story.shift.tour': 'Die Ankunft läuft noch. Hör Laub zu.',
+  'story.shift.toPresent': 'Ins Heute wechseln',
 
   // choices
   'story.choice.timer': 'Noch {s} s',

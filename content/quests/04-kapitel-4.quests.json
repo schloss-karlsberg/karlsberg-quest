@@ -751,7 +751,7 @@
         {
           "id": "hinlegen",
           "type": "event",
-          "text_de": "Hinlegen (X) und die Laterne an (L). Nicht weglaufen",
+          "text_de": "Hinlegen ({prone}) und die Laterne an ({lantern}). Nicht weglaufen",
           "event": "hunt:finale",
           "match": {
             "outcome": "calmed"

@@ -218,6 +218,10 @@ export class Player {
     this.pitch = Math.max(-lim, Math.min(lim, this.pitch));
   }
 
+  canChangeStance(): boolean {
+    return !this.frozen && !this.flying && this.input.enabled !== false;
+  }
+
   update(dt: number): void {
     this.prev.copy(this.position);
     const inp = this.input;
@@ -236,7 +240,7 @@ export class Player {
     this.lookIdle += dt;
     if (!this.frozen) {
       if (inp.wasPressed('fly')) this.setFlying(!this.flying);
-      if (!this.flying) {
+      if (this.canChangeStance()) {
         if (inp.wasPressed('crouch')) this.setStance(this.stance === 'crouch' ? 'stand' : 'crouch');
         if (inp.wasPressed('prone')) this.setStance(this.stance === 'prone' ? 'stand' : 'prone');
         if (inp.wasPressed('up') && this.stance !== 'stand') this.setStance('stand');

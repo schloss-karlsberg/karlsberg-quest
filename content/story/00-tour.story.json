@@ -62,7 +62,7 @@
         { "do": "npc", "op": "gather", "group": "fuehrung", "around": "imhoff" },
         { "do": "animal", "op": "spawn", "kind": "hund", "look": "diane", "id": "diane", "follow": "npc:double.jost", "era": "today" },
         { "do": "animal", "op": "spawn", "kind": "hund", "look": "bijou", "id": "bijou", "follow": "npc:double.jost", "era": "today" },
-        { "do": "prompt", "key": "W A S D", "text": "Gehen · ins Bild klicken, dann Maus: Schauen", "touch": "Wischen: Schauen" },
+        { "do": "prompt", "key": "W A S D", "text": "Zum Gehen halten · ins Bild klicken, dann mit der Maus schauen", "touch": "Wischen: Schauen" },
         { "do": "objective", "id": "tour", "text": "Zur Gruppe am Wanderparkplatz", "x": 524, "z": -770, "delay": 0.3 },
         { "do": "say", "id": "imhoff.t.01", "speaker": "imhoff", "text": "So. Treffpunkt am Karlsberger Hof. Schön, dass ihr da seid.", "wait": true, "onResume": true, "delay": 1.5 },
         { "do": "say", "id": "imhoff.t.01b", "speaker": "imhoff", "text": "Ich bin Gerold Imhoff. Kommt mal näher, dann hört ihr mich besser.", "wait": true, "onResume": true },
@@ -143,7 +143,7 @@
         { "do": "loot", "id": "tour.kastanie.07", "item": "item.kastanie", "x": 659.9, "z": -564.8, "era": "today", "group": "tour.kastanien" },
         { "do": "loot", "id": "tour.kastanie.08", "item": "item.kastanie", "x": 662.9, "z": -567.3, "era": "today", "group": "tour.kastanien" },
         { "do": "loot", "id": "tour.kastanie.09", "item": "item.kastanie", "x": 667.5, "z": -567.4, "era": "today", "group": "tour.kastanien" },
-        { "do": "prompt", "key": "Umschalt", "text": "Rennen, wenn die Gruppe zu weit vorn ist", "touch": "Zum Rennen ganz vor", "delay": 4 }
+        { "do": "prompt", "key": "Umschalt", "text": "Zum Rennen halten, wenn die Gruppe zu weit vorn ist", "touch": "Zum Rennen ganz vor", "delay": 4 }
       ],
       "on": [{ "id": "prompt-weg", "when": { "timer": 12 }, "do": [{ "do": "prompt", "key": null, "text": null }] }],
       "complete": { "event": "npc:arrived", "match": { "npc": "imhoff", "at": "felsen" } },

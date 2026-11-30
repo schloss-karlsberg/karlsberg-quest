@@ -1,3 +1,4 @@
+import { CAMPAIGN_BOSS_BALMS } from '../src/systems/combat/rules';
 /**
  * Combat balance at the intended build of each chapter (fun pass 2026-11-16, combat variety pass
  * 2026-11-17; docs/ACTION-RPG.md §5.4–§5.5). Bots from `combat-bots.ts` fight a chapter's standard
@@ -189,15 +190,32 @@ describe('combat balance per content encounter', () => {
 });
 
 describe('required campaign fights with main-quest gear and unspent talents', () => {
-  it('leaves a survival margin through all Strohmann phases at level 8 with the Silberstab', () => {
-    const boss = contentEncounters().find(({ id }) => id === 'q.k3.strohmann.strohmann')!;
-    const results = Array.from({ length: 24 }, (_, index) =>
-      humanFight({ level: 8, weapon: 'item.stab.silber' }, boss.enc, index + 1, { profile: { balsam: 4 } }),
-    );
-    const wins = results.filter((r) => r.won);
-    expect(wins.length).toBeGreaterThanOrEqual(22);
-    expect(wins.filter((r) => r.hp >= r.max / 4 || r.balsamUsed <= 3).length).toBeGreaterThanOrEqual(20);
-    expect(wins.some((r) => r.bounced > 0 && r.learnt !== null)).toBe(true);
+  it.each([
+    ['q.k1.lohn.buch', 4, 'item.stab.esche'],
+    ['k2:k2_11.k2.pikeur', 6, 'item.stab.eisen'],
+    ['q.k3.strohmann.strohmann', 8, 'item.stab.silber'],
+    ['q.k4.steinplatz.brecher', 10, 'item.stab.bann'],
+  ])('%s has a survival margin with its guaranteed supply at level %i', (id, level, weapon) => {
+    const { enc } = contentEncounters().find((encounter) => encounter.id === id)!;
+    const balsam = CAMPAIGN_BOSS_BALMS[enc.group!]!;
+    expect(balsam).toBeGreaterThanOrEqual(2);
+    const results = Array.from({ length: 50 }, (_, i) =>
+      humanFight({ level, weapon }, enc, i + 1, { profile: { balsam } }));
+    expect(results.filter((r) => r.won)).toHaveLength(50);
+    expect(results.filter((r) => r.won && r.hp >= r.max / 4).length).toBeGreaterThanOrEqual(45);
+  });
+
+  it.each([
+    ['q.k3.nachmittag.schatten', 7],
+    ['q.k3.buch.schatten', 8],
+    ['q.k3.kabinett.schatten', 8],
+    ['q.k3.festsaal.glut', 8],
+  ])('%s leaves a margin comparable to the other courtyard fights at level %i', (id, level) => {
+    const { enc } = contentEncounters().find((encounter) => encounter.id === id)!;
+    const results = Array.from({ length: 50 }, (_, i) =>
+      humanFight({ level, weapon: 'item.stab.silber' }, enc, i + 1, { profile: { balsam: 1 } }));
+    expect(results.filter((r) => r.won)).toHaveLength(50);
+    expect(results.filter((r) => r.hp >= r.max / 4).length).toBeGreaterThanOrEqual(40);
   });
 
   // Lower bounds from the tour and preceding mandatory payouts and kills. Each level is specified

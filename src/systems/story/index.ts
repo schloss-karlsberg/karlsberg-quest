@@ -47,7 +47,7 @@ import { addPausePage } from '../../ui/pause-pages';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { SOFT_LINE } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
-import { anchorInRange, isReturnHold, shiftAnchor } from './shiftAnchor';
+import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
 import type { WalkRequest } from '../walk/types';
 import type { AnimalAction } from '../animals/types';
 import type { CinematicPlay } from '../cinematic/types';
@@ -1047,9 +1047,14 @@ class StoryRuntime {
           }
         }, 'story');
         return;
-      case 'shift':
-        this.requestShift(a.to, a.reason, a.instant);
+      case 'shift': {
+        const anchor = inPlaceReturn(ctx.state.state.flags, ctx.era.current);
+        // The automatic return at the Brunnen uses the same place as the manual crossing.
+        if (a.reason !== 'oblivion' || !anchor || anchorInRange(anchor, ctx.player.position)) {
+          this.requestShift(a.to, a.reason, a.instant);
+        }
         return;
+      }
       case 'anchor':
         this.setAnchor(a.to === null ? null : { to: a.to, x: a.x ?? ctx.player.position.x, z: a.z ?? ctx.player.position.z, r: a.r ?? 30 });
         return;
@@ -1204,8 +1209,10 @@ class StoryRuntime {
         const cmd: { op: typeof a.op; id: string; objective?: string; n?: number } = { op: a.op, id: a.id };
         if (a.objective) cmd.objective = a.objective;
         if (a.n !== undefined) cmd.n = a.n;
-        if (a.afterShift && (this.shifting || this.shiftPending)) {
-          this.schedule(0, () => ctx.events.emit('quest:command', cmd), null, true, () => !this.shifting && !this.shiftPending);
+        const waitingForShift = () => this.shifting || this.shiftPending ||
+          inPlaceReturn(ctx.state.state.flags, ctx.era.current);
+        if (a.afterShift && waitingForShift()) {
+          this.schedule(0, () => ctx.events.emit('quest:command', cmd), null, true, () => !waitingForShift());
         } else ctx.events.emit('quest:command', cmd);
         return;
       }
@@ -2016,13 +2023,16 @@ class StoryRuntime {
     const anchor = shiftAnchor(ctx.state.state.flags);
     const objective = this.slice.objective?.text ?? '';
     const goal = (ctx.ui.hud.questLead?.shift && !isReturnHold(ctx.ui.hud.questLead.label)) || (/\bQ\b/.test(objective) && !isReturnHold(objective));
-    const available = ctx.era.current === 'today' && goal && anchor && anchor.to !== 'today' &&
+    const returning = inPlaceReturn(ctx.state.state.flags, ctx.era.current);
+    const available = anchor && ((ctx.era.current === 'today' && goal && anchor.to !== 'today') || returning) &&
       !this.shiftBlocked() && !this.findPrompt && !ctx.player.frozen && !ctx.pause.paused &&
       ctx.input.enabled !== false && ctx.ui.modals.count === 0 && anchorInRange(anchor, ctx.player.position);
     const key = available ? actionLabel(ctx.input, 'shift', 0, 'KeyQ') : '';
-    if (key === this.anchorPromptKey) return;
-    this.anchorPromptKey = key;
-    if (key) ctx.ui.hud.prompt(key, t('story.shift.backPast'), 'shift-anchor', { objective: true });
+    const label = returning ? 'story.shift.toPresent' : 'story.shift.backPast';
+    const promptKey = key && `${key}:${label}`;
+    if (promptKey === this.anchorPromptKey) return;
+    this.anchorPromptKey = promptKey;
+    if (key) ctx.ui.hud.prompt(key, t(label), 'shift-anchor', { objective: true });
     else ctx.ui.hud.prompt(null, undefined, 'shift-anchor');
   }
 
@@ -2030,10 +2040,18 @@ class StoryRuntime {
    * Q (the story owns the key; fx only performs the transition): press at the anchor to cross,
    * hold in the past to return.
    */
+  private shiftRefused(text: string): void {
+    if (this.time - this.blockedToastAt <= 3) return;
+    this.blockedToastAt = this.time;
+    this.ctx.ui.toast(t(text), 2200);
+  }
+
   private updateShiftKey(dt: number): void {
     const ctx = this.ctx;
-    if (this.shiftBlocked()) {
+    const pressed = ctx.input.wasPressed('shift');
+    if (this.shiftBlocked() || ctx.player.frozen) {
       this.qHold = 0;
+      if (pressed) this.shiftRefused('story.shift.wait');
       return;
     }
     const era = ctx.era.current;
@@ -2041,15 +2059,23 @@ class StoryRuntime {
     if (era === 'today') {
       this.qHold = 0;
       // „Zur Gruppe“ is on offer: the hold is the walk system's
-      if (this.findPrompt || !ctx.input.wasPressed('shift')) return;
+      if (this.findPrompt || !pressed) return;
       const a = shiftAnchor(ctx.state.state.flags);
       if (a && anchorInRange(a, p)) this.requestShift(a.to, 'anchor');
-      else if (a || ctx.state.state.flags['shift.allowed'] === false) ctx.ui.toast(t('story.shift.notHere'), 2200);
+      else this.shiftRefused(a?.to !== 'today' && a?.point ? 'story.shift.notHere' : 'story.shift.noAnchor');
       return;
     }
+    const returning = inPlaceReturn(ctx.state.state.flags, era);
+    if (returning && pressed) {
+      this.qHold = 0;
+      if (anchorInRange(returning, p)) this.requestShift('today', 'oblivion');
+      else this.shiftRefused('story.shift.notHere');
+    }
+    if (returning) return;
     // The tour's first crossing still needs 1789 until it hands over to Der Hof.
     if (this.slice.active && this.slice.chapter === 'tour' && this.slice.beat === 't18') {
       this.qHold = 0;
+      if (pressed) this.shiftRefused('story.shift.tour');
       return;
     }
     if (ctx.input.isDown('shift')) {
@@ -2059,10 +2085,7 @@ class StoryRuntime {
       const hunt = ctx.state.state.systems['hunt'] as { alert?: unknown } | undefined;
       if (this.packChasing || (typeof hunt?.alert === 'number' && hunt.alert >= 0.8)) {
         this.qHold = 0;
-        if (this.time - this.blockedToastAt > 3) {
-          this.blockedToastAt = this.time;
-          ctx.ui.toast(t('ui.hud.return_blocked'), 2200);
-        }
+        this.shiftRefused('ui.hud.return_blocked');
         return;
       }
       this.qHold += dt;

@@ -517,6 +517,13 @@ export function groupActive(g: Pick<EnemyGroupState, 'era' | 'time'>, era: strin
 
 // ---- bosses ----------------------------------------------------------------------------------
 
+export const CAMPAIGN_BOSS_BALMS: Readonly<Record<string, number>> = {
+  'q.k1.lohn.buch': 4,
+  'k2.pikeur': 3,
+  'q.k3.strohmann.strohmann': 2,
+  'q.k4.steinplatz.brecher': 4,
+};
+
 /** Boss phase (1-based) for an HP fraction and the thresholds (e.g. [0.66, 0.33]). */
 export function bossPhase(frac: number, thresholds: readonly number[] = []): number {
   let p = 1;

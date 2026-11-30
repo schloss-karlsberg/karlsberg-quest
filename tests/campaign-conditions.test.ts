@@ -81,7 +81,7 @@ it('covers authored listening waits, phone-down lines and player-controlled gate
   }
 
   const finale = k4Quests.quests.find((quest) => quest.id === 'q.k4.stellen')!;
-  expect(finale.objectives.find((objective) => objective.id === 'hinlegen')?.text_de).toMatch(/Hinlegen.*Laterne an.*Nicht weglaufen/);
+  expect(finale.objectives.find((objective) => objective.id === 'hinlegen')?.text_de).toMatch(/Hinlegen \(\{prone\}\).*Laterne an \(\{lantern\}\).*Nicht weglaufen/);
 });
 
 const gatedClues = [...loadBundledContent().clues.values()].filter((clue) =>

@@ -2,6 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { loadBundledContent } from '../src/content/db';
 import { createInitialState } from '../src/core/state';
 import chronik from '../src/systems/chronik';
+import { buildContent, clueStatus, requiredScan, type ClueEnv } from '../src/systems/chronik/logic';
+import { toggle } from '../src/systems/hunt/lanternLogic';
+import { stageEcho } from '../src/systems/chronik/staging';
 import { createStorySlice } from '../src/systems/story/engine';
 import { chronikSession as setup } from './chronik-fixture';
 import { inputSurface } from './player-fixture';
@@ -84,71 +87,121 @@ it('restores the Taleingang listen prompt after an early release and starts only
   expect(start).toHaveBeenCalledExactlyOnceWith({ id: 'clue.k4.karren' });
 });
 
-// Keep this table exhaustive over campaign echo and lantern clues. A newly authored gate must
-// demonstrate the prompt the player gets at its actual position before it can enter the campaign.
-const listeningSteps = [
-  ['k1_1', 'clue.k1.wache', 'admission', null],
-  ['k1_3', 'clue.k1.mannlich', 'hold', 'chronik.prompt.listen'],
-  ['k1_3', 'clue.k1.mannlich_lohn', 'hold', 'chronik.prompt.listen'],
-  ['k1_9', 'echo.k1.mannlich_menagerie', 'hold', 'chronik.prompt.listen'],
-  ['k1_12', 'clue.k1.feuerwerk', 'lantern off', 'chronik.prompt.light'],
-  ['k1_13', 'clue.k1.seite', 'lantern on', 'chronik.prompt.dark'],
-  ['k2_1', 'clue.k2.zaun', 'lantern on', 'chronik.prompt.dark'],
-  ['k2_3', 'clue.k2.orangerie', 'hold', 'chronik.prompt.listen'],
-  ['k2_4', 'clue.k2.wache', 'hold', 'chronik.prompt.listen'],
-  ['k2_5', 'clue.k2.warnung', 'hold', 'chronik.prompt.listen'],
-  ['k2_6', 'clue.k2.abschied', 'hold', 'chronik.prompt.listen'],
-  ['k2_8', 'clue.k2.fackeln', 'hold', 'chronik.prompt.listen'],
-  ['k2_11', 'clue.k2.landremont', 'hold', 'chronik.prompt.listen'],
-  ['k3_1', 'clue.k3.stroh', 'hold', 'chronik.prompt.listen'],
-  ['k3_1', 'clue.k3.kuechenhof', 'hold', 'chronik.prompt.listen'],
-  ['k3_1', 'clue.k3.koenig', 'hold', 'chronik.prompt.listen'],
-  ['k3_1', 'clue.k3.galerie', 'hold', 'chronik.prompt.listen'],
-  ['k3_2', 'clue.k3.fackel', 'hold', 'chronik.prompt.listen'],
-  ['k4_2', 'clue.k4.karren', 'hold', 'chronik.prompt.listen'],
-  ['k4_3', 'echo.k4.rueckwaerts', 'hold', 'chronik.prompt.listen'],
-  ['k4_8', 'clue.k4.laub_1840', 'hold', 'chronik.prompt.listen'],
-] as const;
+const campaignClues = [...buildContent(loadBundledContent().packs).clues.values()].filter((clue) =>
+  /^(tour|k[1-4])$/.test(clue.chapter ?? ''));
+const clueCases = campaignClues.flatMap((clue) => [clue.where.era].flat().map((era) => ({ clue, id: clue.id, era })));
 
-it('covers every tour and campaign echo or lantern gate in the interaction table', () => {
-  const clues = [...loadBundledContent().clues.values()].filter((c) =>
-    /^(tour|k[1-4])$/.test(c.chapter ?? '') && (c.kind === 'echo' || c.needsLantern || c.requires?.lantern !== undefined));
-  expect(listeningSteps.map(([, id]) => id).sort()).toEqual(clues.map((c) => c.id).sort());
-});
-
-it.each(listeningSteps)('%s %s gives the %s instruction at the clue', (beat, id, condition, hint) => {
-  const { ctx, state, events, prompt } = setup();
-  const clue = ctx.content.clues.get(id)!;
-  const era = Array.isArray(clue.where.era) ? clue.where.era[0]! : clue.where.era;
+it.each(clueCases)('$id in $era prompts for its live prerequisite and accepts the matching gesture', ({ clue, id, era }) => {
+  const { ctx, state, events, pressed, held, prompt } = setup();
   ctx.era.set(era);
   ctx.player.position.set(clue.where.x, 0, clue.where.z);
-  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: clue.chapter!, beat };
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: clue.chapter!, beat: '' };
   state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id);
-  for (const flag of clue.requires?.flags ?? []) state.mutable.flags[flag] = condition !== 'admission';
-  const lit = condition === 'lantern off';
-  ctx.player.stats.lanternLit = lit;
+  for (const flag of clue.requires?.flags ?? []) state.mutable.flags[flag] = true;
+  if (clue.requires?.skill) {
+    const [skill, level] = clue.requires.skill.split(':');
+    state.mutable.skills[skill!] = Number(level ?? 1);
+  }
+  const environment = (): ClueEnv => ({
+    found: state.state.inventory.clues, flags: state.state.flags, skills: state.state.skills,
+    scanMode: ctx.world.scanMode, lanternLit: ctx.player.stats.lanternLit,
+  });
   const start = vi.fn();
   events.on('echo:start', start);
-  chronik.frame(0.2, ctx);
-  expect(start).not.toHaveBeenCalled();
+  const step = () => { chronik.update(1 / 60, ctx); chronik.frame(1 / 60, ctx); };
+  const listen = () => pressed.mockImplementationOnce((action) => action === 'listen');
+  const clear = () => expect(state.state.inventory.clues).not.toContain(id);
 
-  if (condition === 'admission') {
+  // Progression gates keep the clue out of the interaction pool until the previous step is earned.
+  for (const flag of clue.requires?.flags ?? []) {
+    delete state.mutable.flags[flag];
+    listen();
+    step();
     expect(prompt).not.toHaveBeenCalled();
-    state.mutable.flags['court.admitted'] = true;
-    chronik.frame(0.2, ctx);
-    expect(start).toHaveBeenCalledWith({ id });
-    expect(prompt.mock.lastCall?.[1]).toBeUndefined();
-  } else if (condition === 'hold') {
-    expect(prompt).toHaveBeenLastCalledWith('E', hint, 'chronik');
-  } else {
+    clear();
+    state.mutable.flags[flag] = true;
+  }
+  for (const pre of clue.requires?.clues ?? []) {
+    const found = state.mutable.inventory.clues;
+    found.splice(found.indexOf(pre), 1);
+    chronik.frame(1 / 60, ctx);
+    expect(window.kq!.chronik!.target()).not.toBe(id);
+    listen();
+    step();
+    clear();
+    if (!found.includes(pre)) found.push(pre);
+    held.mockReturnValue(false);
+    step();
+    held.mockReturnValue(true);
+  }
+  Object.assign(ctx.world, { scanMode: requiredScan(clue) });
+  if (clue.requires?.skill === 'kartograf:3') {
+    listen();
+    step();
+    expect(prompt).not.toHaveBeenCalled();
+    clear();
+    return;
+  }
+
+  // Probe both lantern states and every lower scan mode. The runtime status determines which
+  // player-controlled prerequisite must replace the interaction.
+  for (const lanternLit of [false, true]) {
+    ctx.player.stats.lanternLit = lanternLit;
+    const status = clueStatus(clue, environment());
+    if (status !== 'needs-lantern' && status !== 'needs-dark') continue;
+    listen();
+    step();
+    const hint = status === 'needs-dark' ? 'chronik.prompt.light' : 'chronik.prompt.dark';
     expect(prompt).toHaveBeenLastCalledWith('L', hint, 'chronik');
-    Object.defineProperty(ctx.input, 'touchMode', { value: true });
-    chronik.frame(0.2, ctx);
+    expect(start).not.toHaveBeenCalled();
+    clear();
+    Object.assign(ctx.input, { touchMode: true });
+    step();
     expect(prompt).toHaveBeenLastCalledWith('Laterne', hint, 'chronik');
-    ctx.player.stats.lanternLit = !lit;
-    events.emit('lantern:toggle', { lit: !lit });
-    chronik.frame(0.2, ctx);
-    expect(prompt).toHaveBeenLastCalledWith('Aktion', lit ? 'chronik.prompt.listen' : 'chronik.prompt.examine', 'chronik');
+    Object.assign(ctx.input, { touchMode: false });
+    const lantern = { lit: lanternLit, oil: 1, seconds: 100 };
+    const result = toggle(lantern);
+    expect(result).toBe(!lanternLit);
+    ctx.player.stats.lanternLit = result!;
+    events.emit('lantern:toggle', { lit: result! });
+    expect(clueStatus(clue, environment())).toBe('available');
+  }
+
+  ctx.player.stats.lanternLit = (clue.requires?.lantern ?? clue.needsLantern) === true;
+  for (let scan = 0; scan < requiredScan(clue); scan++) {
+    Object.assign(ctx.world, { scanMode: scan });
+    expect(clueStatus(clue, environment())).toBe('needs-scan');
+    listen();
+    step();
+    expect(prompt).toHaveBeenLastCalledWith('2', `chronik.prompt.scan.${requiredScan(clue)}`, 'chronik');
+    expect(start).not.toHaveBeenCalled();
+    clear();
+  }
+  Object.assign(ctx.world, { scanMode: requiredScan(clue) });
+  expect(clueStatus(clue, environment())).toBe('available');
+  step();
+  if (clue.kind === 'echo' && clue.auto) {
+    expect(start).toHaveBeenCalledExactlyOnceWith({ id });
+    return;
+  }
+
+  const instruction = clue.kind === 'echo' ? 'chronik.prompt.listen' : clue.prompt_de ?? 'chronik.prompt.examine';
+  expect(prompt).toHaveBeenLastCalledWith('E', instruction, 'chronik');
+  listen();
+  if (clue.kind === 'echo') {
+    chronik.update(0.45, ctx);
+    expect(start).not.toHaveBeenCalled();
+    held.mockReturnValue(false);
+    step();
+    expect(start).not.toHaveBeenCalled();
+    held.mockReturnValue(true);
+    listen();
+    chronik.update(0.95, ctx);
+    expect(start).toHaveBeenCalledExactlyOnceWith({ id });
+  } else {
+    held.mockReturnValue(false);
+    step();
+    expect(state.state.inventory.clues).toContain(id);
   }
 });
 
@@ -262,8 +315,7 @@ it.each(echoSuccessors)('lets the next clue take E after %s → %s', (id, nextId
   const firstEra = [echo.where.era].flat()[0]!;
   const nextEra = [next.where.era].flat()[0]!;
   ctx.era.set(firstEra);
-  const beat = listeningSteps.find(([, key]) => key === id)![0];
-  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: echo.chapter!, beat };
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: echo.chapter!, beat: '' };
   state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id && key !== nextId);
   for (const flag of [...echo.requires?.flags ?? [], ...next.requires?.flags ?? []]) state.mutable.flags[flag] = true;
   const start = vi.fn();
@@ -486,4 +538,30 @@ it('restores E for the grey book after the trapdoor clue card closes', () => {
   expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.examine', 'chronik', { objective: true });
   press();
   expect(state.state.inventory.clues).toContain(book);
+});
+
+it('keeps the gallery memory in the room and files it on crossing the threshold', () => {
+  const { ctx, state, events } = setup();
+  const id = 'clue.k3.galerie';
+  const room = 'B06.1.bildergalerie';
+  const clue = ctx.content.clues.get(id)!;
+  const { x, z } = clue.where;
+  ctx.era.set('1793-07');
+  stageEcho(id, { roomBound: true });
+  ctx.world.roomAnchor = () => ({ x, y: 0, z, roomId: room, building: 'KB-B06' });
+  ctx.world.spaceAt = (px) => px <= x + 40 ? 5 : 6;
+  ctx.player.position.set(x, 0, z);
+  const end = vi.fn();
+  events.on('echo:end', end);
+  events.emit('echo:play', { id });
+  for (const distance of [14, 38]) {
+    ctx.player.position.x = x + distance;
+    chronik.update(1 / 60, ctx);
+    expect(end).not.toHaveBeenCalled();
+  }
+  expect(clue.where.anchor).toBe(room);
+  ctx.player.position.x = x + 41;
+  chronik.update(1 / 60, ctx);
+  expect(end).toHaveBeenCalledExactlyOnceWith({ id });
+  expect(state.state.inventory.clues).toContain(id);
 });

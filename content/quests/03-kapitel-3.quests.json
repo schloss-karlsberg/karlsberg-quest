@@ -1012,13 +1012,10 @@
               "era": "1793-07",
               "count": 4,
               "radius": 4,
+              "tier": 2,
               "escorts": [
                 {
                   "kind": "scherbling",
-                  "n": 1
-                },
-                {
-                  "kind": "glutling",
                   "n": 1
                 }
               ],

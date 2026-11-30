@@ -214,3 +214,39 @@ it('checkpoints the reached Strohmann phase in the automatic Continue slot', () 
   step();
   expect(sim.live().find((e) => e.group === group)).toMatchObject({ phase: 2, hp: Math.round(boss.maxHp * phase) });
 });
+
+it.each([
+  ['q.k1.lohn.buch', 'schuldbuch', '1789', 0, 4],
+  ['k2.pikeur', 'pikeur', '1793-02', 1, 3],
+  ['q.k3.strohmann.strohmann', 'strohmann', '1793-07', 0, 2],
+  ['q.k4.steinplatz.brecher', 'steinbrecher', '1796', 1, 4],
+] as const)('supplies %s once before attacks and preserves the receipt on Continue', (group, kind, era, before, minimum) => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = era;
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const inventory = () => state.slice('progression', createProgressionSlice).inventory;
+  const balm = 'item.balsam';
+  inventory()[balm] = before;
+  const receipt = `combat.bossSupply.${group}`;
+  const grant = vi.fn(({ item, count, reason }) => {
+    if (reason !== 'combat:boss-supply') return;
+    inventory()[item] = (inventory()[item] ?? 0) + count;
+    expect(state.state.flags[receipt]).toBe(true);
+    save.save('supply');
+  });
+  events.on('item:grant', grant);
+  const { sim, step } = startCombat(state, events, save, new Vector3(), era);
+  events.emit('enemy:spawn', { group, kind, era, x: 0, z: -6, count: 1, boss: true });
+  expect(inventory()[balm]).toBe(before);
+  step();
+  expect(sim.live().find((e) => e.group === group)?.state).toBe('intro');
+  expect(inventory()[balm]).toBe(minimum);
+  expect(grant).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ item: balm, count: minimum - before }));
+
+  expect(save.load('supply')).toBe(true);
+  inventory()[balm] = 0; // The cache has already been taken. Re-approaching cannot restock it.
+  step(2);
+  expect(inventory()[balm]).toBe(0);
+  expect(grant).toHaveBeenCalledTimes(1);
+});
