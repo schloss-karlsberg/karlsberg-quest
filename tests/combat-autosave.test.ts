@@ -12,16 +12,22 @@ import { ProgressionCore, createProgressionSlice } from '../src/systems/progress
 import { loadBundledQuests, questsInPlay } from '../src/systems/quests/data';
 import { QuestBook, createQuestSlice, seededRng } from '../src/systems/quests/logic';
 
+const { bossBar, caption, title } = vi.hoisted(() => ({ bossBar: vi.fn(), caption: vi.fn(), title: vi.fn() }));
 vi.mock('../src/systems/combat/hud', () => ({ CombatHud: class {
-  caption() {}
+  caption = caption;
+  title = title;
+  setBoss = bossBar;
   clearWorld() {}
-  title() {}
   clearBossTell() {}
   hideTitle() {}
   hurt() {}
+  setVitals() {}
+  setSkills() {}
+  frame() {}
 } }));
 vi.mock('../src/systems/combat/targeting', () => ({ Targeting: class {
   update() {}
+  frame() {}
   aimYaw() { return null; }
   dispose() {}
 } }));
@@ -29,6 +35,7 @@ vi.mock('../src/systems/combat/targeting', () => ({ Targeting: class {
 afterEach(() => {
   combatSystem.dispose();
   vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 function startCombat(state: GameStateStore, events: EventBus, save: SaveManager, position = new Vector3(), startEra: GameContext['era']['current'] = '1789') {
@@ -38,9 +45,10 @@ function startCombat(state: GameStateStore, events: EventBus, save: SaveManager,
   const ctx = {
     state, events, save, scene: new Scene(), camera: new PerspectiveCamera(), audio: { unlocked: false, noise: () => null },
     settings: { state: { ...defaultSettings(), damageNumbers: false, soundIndicators: false } }, quality: { level: 'low', listeners: [] },
-    player: { position, yaw: 0, stats: { speed: 0 }, impulse() {} },
+    player: { position, renderPos: position, yaw: 0, stats: { speed: 0 }, impulse() {} },
     input: { enabled: true, isDown: () => false, wasPressed: () => false, wasCancelled: () => false },
     era, loop: { tick: 0, time: 0 },
+    pause: { reasons: new Set() },
     world: {
       heightAt: () => 0, surfaceAt: () => 'grass', collider: { enabled: false },
       heightfield: { slopeDeg: () => 0 }, look: { sky: { stars: 0 }, sun: { elevation: 30 } },
@@ -211,8 +219,12 @@ it('checkpoints the reached Strohmann phase in the automatic Continue slot', () 
   expect(boss.phase).toBe(2);
   expect(save.load()).toBe(true);
   expect(state.state.systems.combat?.groups[group]?.bossPhase).toBe(2);
+  title.mockClear();
   step();
   expect(sim.live().find((e) => e.group === group)).toMatchObject({ phase: 2, hp: Math.round(boss.maxHp * phase) });
+  combatSystem.frame(1 / 60);
+  expect(title).not.toHaveBeenCalled();
+  expect(bossBar).toHaveBeenLastCalledWith(expect.objectContaining({ phase: 2, sub: expect.stringMatching(/^Phase 2 von /) }));
 });
 
 it.each([
@@ -243,10 +255,12 @@ it.each([
   expect(sim.live().find((e) => e.group === group)?.state).toBe('intro');
   expect(inventory()[balm]).toBe(minimum);
   expect(grant).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ item: balm, count: minimum - before }));
+  expect(caption).toHaveBeenCalledWith(`Wegvorrat eingepackt (+${minimum - before} Kräuterbalsam).`, 'info', 4200, true);
 
   expect(save.load('supply')).toBe(true);
-  inventory()[balm] = 0; // The cache has already been taken. Re-approaching cannot restock it.
+  inventory()[balm] = 0; // Re-approaching cannot restock supplies.
   step(2);
+  expect(sim.live().find((e) => e.group === group)).toMatchObject({ phase: 1, state: 'notice' });
   expect(inventory()[balm]).toBe(0);
   expect(grant).toHaveBeenCalledTimes(1);
 });

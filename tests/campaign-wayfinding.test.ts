@@ -178,8 +178,15 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   const buildings = new Set<string>();
   const goalSpace = effectiveRoom?.index;
   const distance = () => Math.hypot(p.x - goal.x, p.z - goal.z);
+  // The carriage arches connect outdoor courtyards and are open ground.
+  const isOutside = () => (w.cameraSpaceAt?.(p.x, p.z, p.y) ?? -1) < 0;
+  const startsOutside = isOutside();
+  let outdoors = startsOutside;
+  const outdoorEntries = new Set<string>();
+  const outsideGoal = goal.room === null && w.walkingPlan === shippedPlan;
   const close = () => distance() <= (goal.r ?? 1.6) &&
     (!arrival || arrival(p, w)) &&
+    (!outsideGoal || isOutside()) &&
     (!room || w.spaceAt?.(p.x, p.z, p.y) === goalSpace);
   const leads: string[] = [];
   const legs: Spot[] = [from];
@@ -201,6 +208,7 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
     ticks++;
     if (i % 6 === 0) {
       lead = questNavigation(route, w, p, goal, 'test', i / 60, undefined, avoid);
+      if (outsideGoal && outdoors && lead.kind === 'entrance') outdoorEntries.add('entrance lead');
       const building = w.interiorContext.state.state.flags['interior.building'];
       if (typeof building === 'string' && building) buildings.add(building);
       const tag = `${lead.kind} ${lead.point.x.toFixed(2)},${lead.point.z.toFixed(2)}`;
@@ -234,6 +242,11 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
     player.yaw = Math.atan2(x - lead.point.x, z - lead.point.z);
     player.update(1 / 60);
     interiors.update(1 / 60, w.interiorContext);
+    if (outsideGoal) {
+      const inside = !isOutside();
+      if (outdoors && inside) outdoorEntries.add(String(w.interiorContext.state.state.flags['interior.room']));
+      if (!inside && w.spaceAt?.(p.x, p.z, p.y) === -1) outdoors = true;
+    }
     onStep?.(player);
     if (i % 180 === 179) {
       if (Math.hypot(p.x - checkpoint.x, p.z - checkpoint.z) < 0.4) break;
@@ -241,8 +254,9 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
     }
   }
   const end = { x: p.x, z: p.z, y: p.y };
-  const trace = JSON.stringify({ from, goal, end, y: p.y, leads: leads.slice(-10), legs: legs.slice(-10), room: w.spaceAt?.(p.x, p.z, p.y), loop, reversals, kindReversals, longestNear });
-  return { reached: close(), seconds: ticks / 60, buildings, legs, entranceLegs, end, y: p.y, trace, kindReversals, valid: !loop && longestNear <= 5 && reversals <= 2 && kindReversals <= 5 };
+  const trace = JSON.stringify({ from, goal, end, y: p.y, leads: leads.slice(-10), legs: legs.slice(-10), room: w.spaceAt?.(p.x, p.z, p.y), outdoorEntries: [...outdoorEntries], loop, reversals, kindReversals, longestNear });
+  return { reached: close(), seconds: ticks / 60, buildings, legs, entranceLegs, end, y: p.y, trace, kindReversals,
+    valid: !loop && longestNear <= 5 && reversals <= 2 && kindReversals <= 5 && outdoorEntries.size === 0 };
 }
 
 function within(a: Spot, b: Spot, distance: number) {
@@ -542,6 +556,21 @@ describe('quest route updates', () => {
 });
 
 describe('campaign markers on the shipped collision data', () => {
+  it('leads to Peter with the chair outdoors from the Ehrenhof and from the vestibule', () => {
+    const w = grounds('1793-07', true);
+    const chair = questMarker(k3, 'q.k3.nachmittag', 'stuhl');
+    expect(chair.room).toBeNull();
+    const peter = placements(k3Story).find((p) => p.npc === 'peter' && p.era === '1793-07')!;
+    const withinTalkRange = talkRange({ x: peter.x!, z: peter.z! });
+    for (const from of [
+      { x: 1212, z: -1116 },
+      { x: 1197.6, z: -1086.8, room: 'B02.1.eg-kopfvestibuel' },
+    ]) {
+      const walk = expectWalk(w, from, chair, withinTalkRange);
+      expect(walk.entranceLegs).toHaveLength(0);
+    }
+  });
+
   it('takes the optional Küchenhof listen while following the markers to the upstairs crates', { timeout: 20000 }, () => {
     const w = grounds('1793-07', false);
     const { ctx, events, state, pressed, held, prompt } = chronikSession();
@@ -958,7 +987,7 @@ describe('campaign markers on the shipped collision data', () => {
         };
         const giver = 'npc' in q.giver ? point(q.giver.npc) : undefined;
         if (giver?.x !== undefined && giver.z !== undefined) {
-          const target: WayPoint = { x: giver.x, z: giver.z, room: giver.room, r: 2.5, kind: 'npc' };
+          const target: WayPoint = { x: giver.x, z: giver.z, room: giver.room ?? null, r: 2.5, kind: 'npc' };
           if (q.kind === 'main') add(target, 'quest giver', era, talkRange(target));
           else prev = target;
         }
@@ -989,7 +1018,7 @@ describe('campaign markers on the shipped collision data', () => {
         if (typeof turnin === 'object' && 'npc' in turnin) {
           const npc = point(turnin.npc);
           if (npc?.x !== undefined && npc.z !== undefined) {
-            const target: WayPoint = { x: npc.x, z: npc.z, r: 2.5, room: npc.room, kind: 'npc' };
+            const target: WayPoint = { x: npc.x, z: npc.z, r: 2.5, room: npc.room ?? null, kind: 'npc' };
             add(target, 'turn-in', era, talkRange(target));
           }
         }

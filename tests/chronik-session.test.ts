@@ -6,6 +6,7 @@ import { buildContent, clueStatus, requiredScan, type ClueEnv } from '../src/sys
 import { toggle } from '../src/systems/hunt/lanternLogic';
 import { stageEcho } from '../src/systems/chronik/staging';
 import { createStorySlice } from '../src/systems/story/engine';
+import survey from '../src/systems/survey';
 import { chronikSession as setup } from './chronik-fixture';
 import { inputSurface } from './player-fixture';
 
@@ -168,6 +169,14 @@ it.each(clueCases)('$id in $era prompts for its live prerequisite and accepts th
   }
 
   ctx.player.stats.lanternLit = (clue.requires?.lantern ?? clue.needsLantern) === true;
+  if (requiredScan(clue) > 0) {
+    Object.assign(ctx.world, { scanMode: 0, setScanMode: (mode: typeof ctx.world.scanMode) => { Object.assign(ctx.world, { scanMode: mode }); } });
+    Object.assign(ctx.input, { wasPressedWithShift: () => false });
+    delete state.mutable.skills.relief;
+    step();
+    expect(window.kq!.chronik!.target()).not.toBe(id);
+    state.mutable.skills.relief = requiredScan(clue);
+  }
   for (let scan = 0; scan < requiredScan(clue); scan++) {
     Object.assign(ctx.world, { scanMode: scan });
     expect(clueStatus(clue, environment())).toBe('needs-scan');
@@ -176,6 +185,10 @@ it.each(clueCases)('$id in $era prompts for its live prerequisite and accepts th
     expect(prompt).toHaveBeenLastCalledWith('2', `chronik.prompt.scan.${requiredScan(clue)}`, 'chronik');
     expect(start).not.toHaveBeenCalled();
     clear();
+    pressed.mockImplementation((action) => action === 'scan');
+    survey.update(1 / 60, ctx);
+    pressed.mockReset();
+    expect(ctx.world.scanMode).toBe(scan + 1);
   }
   Object.assign(ctx.world, { scanMode: requiredScan(clue) });
   expect(clueStatus(clue, environment())).toBe('available');

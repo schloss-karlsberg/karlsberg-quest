@@ -158,6 +158,7 @@ const KEY_ICON: Record<string, TouchIcon> = {
   DUCKEN: 'crouch',
   HINLEGEN: 'prone',
   LATERNE: 'lantern',
+  RELIEF: 'relief',
   PAUSE: 'pause',
   FOTOMODUS: 'photo',
   KASTANIE: 'throw',

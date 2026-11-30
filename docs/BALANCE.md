@@ -399,8 +399,8 @@ records the earlier balance round at its original builds.
 
 The main-path approach hands over only the amount needed to meet the minimum. A per-encounter
 receipt uses the existing save flags and survives Continue and repeatable summon actions. The
-knockout refill uses the amount in the bag after the handover. A cold Continue in phase two or
-later enters the normal combat notice without replaying the reveal.
+knockout refill uses the amount in the bag after the handover. Continue opens at the saved phase.
+The reveal plays once, even if the player uses Continue during phase one.
 
 The main-path gear regression uses 50 seeds per encounter with unspent talents, the chapter's
 earned level and the guaranteed supply.
@@ -411,6 +411,9 @@ earned level and the guaranteed supply.
 | Pikeur | 6 | 3 | 50 / 50 | 46% | 46 |
 | Strohmann | 8 | 2 | 50 / 50 | 52% | 50 |
 | Steinbrecher | 10 | 4 | 50 / 50 | 46% | 49 |
+
+At the Schuldbuch, two balms won 42 of 50 seeds and three won 48. Four reached 50 wins
+and the fight still averaged 56 seconds.
 
 With one balm, the two required Küchenhof approaches won 50 / 50 at levels seven and eight.
 The optional Kabinett pack won 23 / 50 at level eight before tuning. Bringing it to the other

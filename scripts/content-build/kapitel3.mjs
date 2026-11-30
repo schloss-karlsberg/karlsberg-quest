@@ -33,7 +33,7 @@ const clues = [
     text: 'Laub kennt die Akten: Regierungsrat Horstmann hat den Tag notiert, und den Brand vier Tage vorher gleich mit.', nouns: ['n.28_juli', 'n.24_juli'], req: { clues: ['clue.k3.stroh'] },
   }),
   clue('clue.k3.lehnstuhl', {
-    title: 'Der Mann mit dem Lehnstuhl', kind: 'object', at: [1205, -1110], r: 15, era: E, anchor: 'TF-01', chapter: ch, fiction: true,
+    title: 'Der Mann mit dem Lehnstuhl', kind: 'object', at: [1202, -1104], r: 15, era: E, anchor: 'TF-01', chapter: ch, fiction: true,
     text: 'Ein vergoldeter Lehnstuhl mit grünem Damastbezug und Goldfransen auf dem Kopf eines Mannes, der barfuß geht.',
     nouns: ['n.dorfbewohner'],
   }),

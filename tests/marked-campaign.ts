@@ -197,6 +197,7 @@ export async function runMarkedCampaign(game: CampaignGame) {
   game.initQuests();
   const trail: string[] = [];
   const activity = new Set<string>();
+  let checkedImhoffText = false;
   try {
     choose.start('Mara');
     for (let step = 0; step < 24000 && !state.state.systems.story?.finished; step++) {
@@ -225,6 +226,17 @@ export async function runMarkedCampaign(game: CampaignGame) {
       const anchor = shiftAnchor(state.state.flags);
       const detail = `${key} ${era.current} ${lead?.quest ?? ''} ${lead?.objective ?? ''} ${lead?.label ?? s.objective?.text ?? ''}`;
       if (trail.at(-1) !== detail) trail.push(detail);
+      if (beat === 't2' && !checkedImhoffText && s.objective?.text.includes('{listen}')) {
+        const objective = vi.mocked(ctx.ui.hud.stack).mock.calls.find(([, order]) => order === 30)?.[0];
+        expect(objective?.textContent).toContain('Gerold Imhoff zuhören (E)');
+        ctx.input.touchMode = true;
+        story.frame(0);
+        expect(objective?.textContent).toContain('Gerold Imhoff zuhören (Aktion)');
+        ctx.input.touchMode = false;
+        story.frame(0);
+        expect(target?.label).not.toMatch(/\{[^{}]+\}/);
+        checkedImhoffText = true;
+      }
       if (beat === 'k4_9') {
         quarryHandoffEras.add(era.current);
         expect(target, detail).not.toBeNull();
@@ -429,6 +441,7 @@ export async function runMarkedCampaign(game: CampaignGame) {
     expect([...new Set(firstBeats)]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
     expect(continues).toEqual(authored.map((file) => file.chapter));
     expect(final.ending).toBe('keep');
+    expect(checkedImhoffText).toBe(true);
     expect([...quarryHandoffEras]).toEqual(['1796', 'today']);
     expect([...recoveries]).toEqual(expect.arrayContaining(['k1/oil', 'k2/oil', 'k2/k2_2', 'k2/k2_10', 'k3/oil', 'k3/oil/strohmann', 'k3/k3_6', 'smoke', 'vergessen']));
     expect(returned).toEqual(recoveries);

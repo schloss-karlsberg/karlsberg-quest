@@ -425,6 +425,12 @@ class Combat {
     ev.on('save:loaded', () => {
       this.bossAttempt = null;
       this.wakeBalms = 0;
+      this.introCam = null;
+      this.titleLeft = 0;
+      this.hintAfterTitle = null;
+      this.revealLeft = 0;
+      this.hud.hideTitle(true);
+      ctx.ui.hud.busy('reveal', false, 0);
       this.statsFromProgression = null;
       this.sim.loadGroups(this.slice().groups, ctx.state.mutable.flags);
       this.applyStats();
@@ -488,7 +494,7 @@ class Combat {
     const shortfall = minimum - this.balmCount();
     if (shortfall > 0) {
       this.emit('item:grant', { item: 'item.balsam', count: shortfall, quiet: true, reason: 'combat:boss-supply' });
-      this.hud.caption(t('combat.bossSupply', { count: shortfall }), 'info', 4200);
+      this.hud.caption(t('combat.bossSupply', { count: shortfall }), 'info', 4200, true);
     } else this.ctx.save.autosave('combat-boss-supply', true);
   }
 
@@ -1063,6 +1069,7 @@ class Combat {
         break;
       case 'intro': {
         const e = ev.e;
+        ctx.save.autosave('combat-boss-reveal', true);
         const [name, epithet] = BOSS_TITLE[e.kind] ?? [e.def.name_de, ''];
         this.hud.title(name, epithet);
         this.titleLeft = ev.dur - 0.3;

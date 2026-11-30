@@ -630,8 +630,6 @@ export class CombatSim {
   private readonly escorted = new Set<string>();
   /** Fixed company and wave slots. Their defeats use existing save flags. */
   private readonly reinforcementSlots = new WeakMap<Enemy, string>();
-  /** Boss groups whose reveal has played (once per session). */
-  private readonly introSeen = new Set<string>();
   /** No pack wind-up starts before this time (staggered attacks). */
   private nextAttackAt = 0;
   /** When the last pack blow lands (s): the next lands at least ATTACK_GAP.land later — one roll each. */
@@ -767,7 +765,6 @@ export class CombatSim {
   loadGroups(groups: Record<string, EnemyGroupState>, flags: Record<string, FlagValue> = {}): void {
     this.dematerialise();
     this.groups = groups;
-    this.introSeen.clear();
     this.clearedAt.clear();
     this.flags = flags;
   }
@@ -2014,8 +2011,9 @@ export class CombatSim {
           e.aggro = true;
           if (e.boss) e.engaged = true;
           // a boss met for the first time reveals itself (camera, title card, sting)
-          if (e.boss && e.phase === 1 && !this.introSeen.has(e.group)) {
-            this.introSeen.add(e.group);
+          const reveal = `combat.bossReveal.${e.group}`;
+          if (e.boss && e.phase === 1 && this.flags[reveal] !== true) {
+            this.flags[reveal] = true;
             this.setState(e, 'intro');
             this.out.push({ type: 'intro', e, dur: BOSS_INTRO });
           } else this.setState(e, 'notice');

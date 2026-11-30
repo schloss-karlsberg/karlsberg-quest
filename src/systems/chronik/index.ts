@@ -47,6 +47,7 @@ import { openClueCard } from './ui/card';
 import { chronikUniforms } from './world/gfx';
 import { ClueMarkers } from './world/markers';
 import { actionLabel } from '../../ui/actionLabel';
+import { gateFrom, scanAllowed } from '../skills/logic';
 import { hideWhileQuiet } from '../../core/quiet';
 
 /** Seconds E must be held to start listening to an echo. */
@@ -169,6 +170,8 @@ function env(ctx: GameContext) {
 }
 
 function statusOf(ctx: GameContext, c: ChronikClue, e = env(ctx)): ClueStatus {
+  const status = clueStatus(c, e);
+  if (status === 'needs-scan' && !scanAllowed(requiredScan(c), gateFrom(ctx.state.state, ctx.params))) return 'hidden';
   // At the dam the departure is over. Keep Lauschen available even if another echo was
   // playing when the story tried to start Landremont, or the departure was interrupted.
   const story = ctx.state.state.systems.story;
@@ -176,7 +179,7 @@ function statusOf(ctx: GameContext, c: ChronikClue, e = env(ctx)): ClueStatus {
     !e.found.has('clue.k2.fackeln')) {
     return clueStatus(c, { ...e, found: new Set([...e.found, 'clue.k2.fackeln']) });
   }
-  return clueStatus(c, e);
+  return status;
 }
 
 // ---------------------------------------------------------------------------------------------

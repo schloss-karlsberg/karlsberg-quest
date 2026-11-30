@@ -34,6 +34,7 @@ class ElementStub extends EventTarget {
   replaceChildren() {}
   remove() {}
   querySelector() { return null; }
+  querySelectorAll() { return []; }
   setAttribute(key: string, value: string) { this.attributes.set(key, value); }
 }
 

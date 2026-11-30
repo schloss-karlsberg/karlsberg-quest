@@ -273,6 +273,33 @@ it('continues a Q hold through the court escort freeze', async () => {
   expect(requests).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
 });
 
+it.each([false, true])('keeps the Brunnen return reachable on Continue (touch: %s)', async (touchMode) => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_9' };
+  const game = await boot(initial, { reducedMotion: touchMode });
+  game.ctx.input.touchMode = touchMode;
+  const toast = vi.fn();
+  game.ctx.ui.toast = toast;
+  game.initQuests();
+  game.player.teleport(1465, -1450);
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 8; i++) game.tick(0.25);
+  quests.frame(0.1);
+  expect(game.ctx.ui.hud.questLead).toMatchObject({ shift: true, target: { x: 1386, z: -1477 } });
+  game.pressShift();
+  game.tick();
+  expect(toast).toHaveBeenLastCalledWith('Hier ist kein Ankerpunkt. Geh zur Markierung.', 2200);
+  expect(game.era.current).toBe('1796');
+  game.player.teleport(1386, -1477);
+  story.frame(0.1);
+  expect(game.prompt).toHaveBeenLastCalledWith(touchMode ? 'Epoche' : 'Q', 'Ins Heute wechseln', 'shift-anchor', { objective: true });
+  game.pressShift();
+  game.tick();
+  expect(game.era.current).toBe('today');
+  expect(game.player.position).toMatchObject({ x: 1386, z: -1477 });
+});
+
 it('holds the oil for dialogue but lets it burn through a low-oil bark', async () => {
   const { ctx, events } = await boot(createInitialState());
   events.emit('dialogue:say', { id: 'laub.bark.lantern_low.01', speaker: 'laub', text: 'Ihr Öl geht zur Neige.' });

@@ -239,8 +239,8 @@
       "kind": "object",
       "text_de": "Ein vergoldeter Lehnstuhl mit grünem Damastbezug und Goldfransen auf dem Kopf eines Mannes, der barfuß geht.",
       "where": {
-        "x": 1205,
-        "z": -1110,
+        "x": 1202,
+        "z": -1104,
         "radius": 15,
         "era": "1793-07",
         "anchor": "TF-01"

@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { fillText } from '../src/content/triggers';
 import { DEFAULT_BINDINGS } from '../src/player/input';
-import { TOUCH_BUTTON_ACTIONS } from '../src/player/touchMap';
+import { TOUCH_BUTTON_ACTIONS, touchPromptIcon } from '../src/player/touchMap';
 import { hasString, t } from '../src/i18n';
 import '../src/systems/chronik/strings';
 import '../src/systems/court/strings';
@@ -15,10 +16,51 @@ import { FLASCHEN_DE } from '../src/systems/flaschen/strings';
 import { FESTSAAL_LABELS } from '../src/systems/interiors/festsaal';
 import { storiesInPlay, loadBundledStories } from '../src/systems/story/stories';
 import type { Action, PromptAction } from '../src/systems/story/types';
-import { objectiveInputText } from '../src/ui/actionLabel';
+import { actionLabel, objectiveInputText } from '../src/ui/actionLabel';
 import { playerFixture } from './player-fixture';
 
 afterEach(() => vi.unstubAllGlobals());
+
+it('resolves shipped player-facing templates on keyboard and touch', () => {
+  const shipped = import.meta.glob(['/content/credits.json', '/content/{cinematics,collectibles,packs,party,photo,quests,routes,story}/**/*.json'],
+    { eager: true, import: 'default' });
+  expect(shipped).toHaveProperty('/content/story/00-tour.story.json');
+  const unresolved: string[] = [];
+  for (const [file, data] of Object.entries(shipped)) {
+    if (/\/99-test\./.test(file)) continue;
+    for (const touchMode of [false, true]) {
+      const input = { touchMode, bindings: DEFAULT_BINDINGS };
+      const shift = actionLabel(input, 'shift');
+      function visit(value: unknown, path: string[], context: Record<string, unknown> = {}) {
+        const field = path.at(-1);
+        if (typeof value === 'string') {
+          // Legacy case templates are no longer rendered in the journal. Check their
+          // authored blanks against the template, too.
+          const blanks = field === 'text_de' && Array.isArray(context.blanks) ? context.blanks as { id: string }[] : [];
+          let text = value;
+          for (const { id } of blanks) text = text.replaceAll(`{${id}}`, '…');
+          if (context.do === 'objective' && field === 'text' || file.includes('/quests/') && (field === 'text_de' || field === 'hint_de')) {
+            text = objectiveInputText(text, shift, input);
+          } else if (context.do === 'toast' && field === 'text' && typeof context.action === 'string') {
+            text = text.replace('{key}', actionLabel(input, context.action as keyof typeof DEFAULT_BINDINGS));
+          } else if (context.do === 'say' || typeof context.speaker === 'string' && field === 'text_de') {
+            text = fillText(text, { name: 'Mara', year: 2026 });
+          }
+          if (/\{[^{}]+\}/.test(text)) unresolved.push(`${file} ${path.join('.')} ${touchMode ? 'touch' : 'keyboard'}: ${text}`);
+        } else if (Array.isArray(value)) {
+          value.forEach((child, i) => visit(child, [...path, String(i)], context));
+        } else if (value && typeof value === 'object') {
+          const record = value as Record<string, unknown>;
+          const owner = field === 'text_by_era' ? context : record;
+          for (const [key, child] of Object.entries(record)) visit(child, [...path, key], owner);
+        }
+      }
+      visit(data, []);
+    }
+  }
+  expect(unresolved).toEqual([]);
+  expect(touchPromptIcon('Relief', 'VAT wählen')).toBe('relief');
+});
 
 const prompts = (actions: Action[] | undefined): PromptAction[] =>
   (actions ?? []).filter((action): action is PromptAction => action.do === 'prompt');

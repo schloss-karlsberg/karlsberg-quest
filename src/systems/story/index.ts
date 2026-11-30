@@ -2051,9 +2051,10 @@ class StoryRuntime {
     // An ordinary hold can carry through a guard escort. The court clears its own freeze when
     // that shift begins. The dedicated crossing and the approach from today still need a tap
     // while the player is free to act.
-    if (this.shiftBlocked() || (ctx.player.frozen && (era === 'today' || returning))) {
+    const transitioning = this.shiftBlocked();
+    if (transitioning || (ctx.player.frozen && (era === 'today' || returning))) {
       this.qHold = 0;
-      if (pressed) this.shiftRefused('story.shift.wait');
+      if (pressed) this.shiftRefused(transitioning ? 'story.shift.wait' : 'story.shift.frozen');
       return;
     }
     const p = ctx.player.position;
