@@ -5,7 +5,8 @@
  * compass, the burn ending's memories. Screenshots: test-results/screens/s5-k2k4stage-*.png
  */
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
@@ -39,7 +40,7 @@ async function shot(page: Page, name: string, hideDialogue = false): Promise<voi
   }, hideDialogue);
   if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.screenshot({ path: `${SCREENS}/s5-k2k4stage-${name}.png`, timeout: ciScale(150_000) });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/s5-k2k4stage-${name}.png`, timeout: ciScale(150_000) });
 }
 
 async function place(page: Page, era: string, x: number, z: number, yaw: number, pitch = 0): Promise<void> {

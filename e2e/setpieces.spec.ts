@@ -5,8 +5,9 @@
  * world before their card. Screenshots: test-results/screens/fun-setpieces-*.png
  */
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 mkdirSync(SCREENS, { recursive: true });
@@ -27,7 +28,7 @@ function trackErrors(page: Page): string[] {
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.screenshot({ path: `${SCREENS}/fun-setpieces-${name}.png`, timeout: ciScale(150_000) });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/fun-setpieces-${name}.png`, timeout: ciScale(150_000) });
 }
 
 async function place(page: Page, era: string, x: number, z: number, yaw: number, pitch = 0): Promise<void> {
