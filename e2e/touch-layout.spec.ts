@@ -477,10 +477,12 @@ test.describe('production phone layout', () => {
 
     await page.evaluate(() => {
       const { hud } = window.kq!.ctx.ui;
-      hud.subtitle(null, '[Wind rauscht.]', 15000);
-      hud.subtitle(null, '[Vögel zwitschern.]', 15000);
+      // Captions expire on wall time; a software-rendered runner needs minutes for all sizes.
+      const drops = [hud.subtitle(null, '[Wind rauscht.]', 600_000), hud.subtitle(null, '[Vögel zwitschern.]', 600_000)];
+      Object.assign(window, { kqLayoutCaptions: () => drops.forEach((drop) => drop()) });
     });
     await fits('two subtitle lines', [subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' })], [], true);
+    await page.evaluate(() => (window as unknown as { kqLayoutCaptions: () => void }).kqLayoutCaptions());
 
     await page.evaluate(() => {
       const k = window.kq!;
@@ -495,7 +497,7 @@ test.describe('production phone layout', () => {
       k.step(1, { draw: true });
       k.ctx.ui.hud.prompt('E', 'Zum Lesen des Schreibens die Aktion gedrückt halten', 'layout-action', { objective: true });
       k.ctx.ui.hud.promptProgress('layout-action', 0.6);
-      k.ctx.ui.feedback(k.ctx.t('ui.hud.return_blocked'), 30_000);
+      k.ctx.ui.feedback(k.ctx.t('ui.hud.return_blocked'), 600_000);
     });
     const boss = id('combat-boss');
     const notice = page.locator('.kq-action-notice');
@@ -509,7 +511,7 @@ test.describe('production phone layout', () => {
 
     await page.evaluate((text) => {
       const k = window.kq!;
-      k.ctx.events.emit('dialogue:say', { speaker: 'laub', text, interrupt: true, ms: 30_000 });
+      k.ctx.events.emit('dialogue:say', { speaker: 'laub', text, interrupt: true, ms: 600_000 });
       k.story!.finishTyping();
       k.step(1, { draw: true });
     }, bossOpeningLesson('pikeur', false));
@@ -539,7 +541,7 @@ test.describe('production phone layout', () => {
       // Extend the shift's own caption as it is queued, before wall time can expire it.
       hud.subtitle = (...args) => {
         if (args[1] !== text) return subtitle.apply(hud, args);
-        args[2] = 60_000;
+        args[2] = 600_000;
         clear = subtitle.apply(hud, args);
         return clear;
       };
