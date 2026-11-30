@@ -1254,7 +1254,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
-| Round-seven playtest (TASK-199, 2026-11-30) | The echo clock follows fixed updates. Moving on leaves its subtitles running, and another clue can take over E and file the old memory without a modal. The shift prompt, tracker and shared lead use the same anchor on return. The lantern drains after combat and holds through staged scenes, dialogue, the reveal and three opening seconds. An engaged kill lead follows its living target at its current height. Waypoint labels hold through inconclusive route refreshes. Authored speech suppresses barks between its lines, and early combat captions keep the phone refusal readable. |
+| Round-seven playtest (TASK-199, 2026-11-30) | The echo clock follows fixed updates. Leaving its staging area files the memory without a modal and releases dialogue and the card slot. A second clue can take E even before the player crosses the staging boundary. The shift prompt, tracker and shared lead use the same anchor on return. The lantern drains after combat and holds through staged scenes, dialogue, the reveal and three opening seconds. An engaged kill lead follows its living target at its current height. Waypoint labels hold through inconclusive route refreshes. Authored speech suppresses barks between its lines, and early combat captions keep the phone refusal readable. |
 | Doorway reversals, skipped tour arrival and playtest feedback (TASK-198, 2026-11-30) | The shared objective lead selects an entrance connected to the destination, keeps its direction through reveals and checks door clearance against the walking collider. The follower checks both palace doors and room starts on the loaded shell. The tour's three arrival lines finish before the chapter card. A blocked phone attempt uses an immediate combat caption with a short cooldown. `?nosave` keeps settings changes in memory. |
 | Unstated conditions and mistimed guidance (TASK-197, 2026-11-29) | Both input modes name the lantern condition at the Rondell and at dark documents. The Rondell reminder waits three seconds in range, then expires on compliance or departure. The admission marker names the gate throughout its approach, and offers leave existing arrival briefings in charge of the coat. Local instructions expire on departure. Bird and court loops and captions follow the active world lighting and the season. Compact touch tests exercise the visible minimap alongside the compass, vitals and Bullet-Time chip. |
 | Interrupted campaign scenes and required fights (TASK-190, 2026-11-29) | Restore tour transfers and the Westblick return from saves. Recover the February chase memory at the Orangerie and the July kennel release from the open gate. Show return anchors in the present and mark the finale approach. Use main-route combat builds to verify the mandatory encounters. |
@@ -1704,9 +1704,8 @@ Results: Steinbrecher win 68 → 88 %, Raffschatten pack HP left 39 → 46 %. Th
   the lines play while you walk in p1, p7 (back to the Ehrenhof), p11 (the bed), k1_0, k2_0, k3_0
   (the quest starts first) and k4_2 (the carts quest before Laub's line, the echo 3 s after it);
   what the audit still lists is intentional (arrivals in 1789 with an echo, chapter ends, the K4
-  lie-down finale and the dawn ending). Echoes no longer hold you: walking away lets the figures
-  fade but the voices go on as subtitles and the memory counts (toast instead of the card); E is
-  held 0.9 s to start one. *Cards* — one centre card at a time with a queue (§10), held in fights
+  lie-down finale and the dawn ending). Walking out of an echo files its transcript and releases
+  its holds (toast instead of the card). Hold E for 0.9 s to start an echo. *Cards* — one centre card at a time with a queue (§10), held in fights
   and conversations, level + skill merged, reward cards auto-dismiss (5 s or walking away), the
   tracker folds done goals away, two toasts at most, the quest banner waits for the chapter card.
   *The Rund* (K1 k1_9) — no lap round 19 huts: walking up to the ring (46 m) lights the doors one

@@ -123,8 +123,9 @@ for directions that the player can follow from different approaches. Objective p
 Chronik offers the corresponding control when the player is at the clue. A quest's authored
 `hint_de` can use the same placeholders to explain a required lantern state in a stalled hint.
 
-**Listening, fighting and crossing.** Echo duration uses fixed game ticks. Another interactable
-clue can take E while an echo is playing and file the old transcript without opening a card. A
+**Listening, fighting and crossing.** Echo duration uses fixed game ticks. Leaving the staging
+area ends the memory, saves the transcript quietly and releases its dialogue and card holds.
+Another interactable clue can take E while an echo is playing and file the old transcript. A
 prerequisite echo also files when the player leaves its place and reaches the dependent clue.
 Clues that share a location keep their authored listening order. A kill objective follows its
 boss or nearest living objective enemy when available. In the present, the tracker and Q prompt

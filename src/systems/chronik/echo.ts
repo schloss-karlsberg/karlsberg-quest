@@ -53,9 +53,9 @@ export class EchoDirector {
   private stage = new Group();
   private center = new Vector3();
   private breath: BreathLoop | null = null;
-  /** The player walked on: the stage fades, the lines go on as subtitles (seconds into the echo). */
-  private detached = false;
-  private detachAt = 0;
+  /** Finished by departure or by taking another clue, without opening a card. */
+  private walked = false;
+  private clearCaption?: () => void;
   private desat0 = 0;
   private mist: Mesh | null = null;
   private staging: EchoStaging = {};
@@ -79,7 +79,7 @@ export class EchoDirector {
 
   /** Seconds into the current echo and its total length (debug / tests). */
   get progress(): { t: number; total: number; line: number; walking: boolean } {
-    return { t: this.t, total: this.total, line: this.cues.findIndex((c) => this.t >= c.start && this.t < c.start + c.dur), walking: this.detached };
+    return { t: this.t, total: this.total, line: this.cues.findIndex((c) => this.t >= c.start && this.t < c.start + c.dur), walking: this.walked };
   }
 
   start(clue: ChronikClue): void {
@@ -87,8 +87,7 @@ export class EchoDirector {
     const ctx = this.ctx;
     this.clue = clue;
     this.t = 0;
-    this.detached = false;
-    this.detachAt = 0;
+    this.walked = false;
     const lines = this.lines(clue.id);
     const st = (this.staging = echoStaging(clue.id) ?? {});
     const speakers = figureSpeakers(lines, [...NO_FIGURE, ...(st.voices ?? [])]);
@@ -151,7 +150,7 @@ export class EchoDirector {
     this.label.textContent = ctx.t(fiction ? 'chronik.memory' : 'chronik.memory.real');
     this.label.classList.toggle('real', !fiction);
     this.label.classList.add('show');
-    ctx.ui.hud.subtitle(null, ctx.t('chronik.echo.caption'), 2600);
+    this.clearCaption = ctx.ui.hud.subtitle(null, ctx.t('chronik.echo.caption'), 2600);
     echoSwell(ctx.audio);
     const src = ctx.audio.createSource3D('sfx', { refDistance: 3 });
     if (src) {
@@ -177,37 +176,32 @@ export class EchoDirector {
     const ctx = this.ctx;
     this.t += dt;
     const t = this.t;
-    // walked on (playtest round 4: nobody should have to stand through a memory): the figures
-    // stay behind and fade, the colour comes back, but the voices go with you as subtitles and the
-    // memory still counts when its last line has been said
     const p = ctx.player.position;
-    if (!this.detached && Math.hypot(p.x - this.center.x, p.z - this.center.z) > (this.staging.leash ?? Math.max(16, clue.where.radius + 10))) {
-      this.detached = true;
-      this.detachAt = t;
-      ctx.ui.hud.subtitle(null, ctx.t('chronik.echo.walk'), 2000);
+    // Leaving the staging area files the transcript and releases the story and card slot.
+    if (Math.hypot(p.x - this.center.x, p.z - this.center.z) > (this.staging.leash ?? Math.max(16, clue.where.radius + 10))) {
+      this.finishAsHeard();
+      return;
     }
-    const outro = this.staging.outro ?? OUTRO;
-    const linesEnd = this.total - outro;
     // cues → subtitles + whispers
     for (const c of this.cues) {
       if (c.shown || t < c.start) continue;
       c.shown = true;
       ctx.events.emit('echo:line', { id: clue.id, line: c.id, i: this.cues.indexOf(c), dur: c.dur });
       const name = c.speaker ? (ctx.content.speakers.get(c.speaker)?.name_de ?? c.speaker) : null;
-      ctx.ui.hud.subtitle(name, c.text, c.dur * 1000, !!c.speaker && (clue.fiction ?? true));
+      this.clearCaption?.();
+      this.clearCaption = ctx.ui.hud.subtitle(name, c.text, c.dur * 1000, !!c.speaker && (clue.fiction ?? true));
       const fig = this.figures[c.figure];
       if (fig && c.speaker) {
         const src = ctx.audio.createSource3D('voice', { refDistance: 2.5 });
         if (src) {
-          // walked on: the whisper comes along, at your shoulder
-          const w = this.detached ? p : fig.pos;
+          const w = fig.pos;
           src.setPosition(w.x, ctx.world.heightAt(w.x, w.z) + 1.6, w.z);
           whisper(ctx.audio, src.input, c.dur * 0.75, c.start * 13 + c.figure, 0.2);
           setTimeout(() => src.dispose(), (c.dur + 1) * 1000);
         }
       }
     }
-    if (t >= this.total || (this.detached && t >= linesEnd)) this.finish(false);
+    if (t >= this.total) this.finish(false);
   }
 
   /** Pose and fade on render frames, without advancing the interaction clock. */
@@ -221,8 +215,7 @@ export class EchoDirector {
     const linesEnd = this.total - outro;
     // figures
     const fadeIn = Math.min(1, t / Math.max(0.3, intro));
-    const away = this.detached ? Math.max(0, 1 - (t - this.detachAt) / 1.6) : 1;
-    const fadeOut = Math.min(away, 1 - Math.min(1, Math.max(0, (t - linesEnd) / Math.max(0.3, outro))));
+    const fadeOut = 1 - Math.min(1, Math.max(0, (t - linesEnd) / Math.max(0.3, outro)));
     const reduced = ctx.settings.state.reducedMotion;
     this.figures.forEach((f, i) => {
       const cue = this.cues.find((c) => c.figure === i && t >= c.start && t < c.start + c.dur);
@@ -274,7 +267,7 @@ export class EchoDirector {
   /** The next interaction takes over. Keep the transcript without stacking an echo card. */
   finishAsHeard(): void {
     if (!this.clue) return;
-    this.detached = true;
+    this.walked = true;
     this.finish(false);
   }
 
@@ -294,8 +287,9 @@ export class EchoDirector {
     this.breath?.stop();
     this.breath = null;
     this.label.classList.remove('show');
-    const walked = this.detached;
-    this.detached = false;
+    this.clearCaption?.();
+    this.clearCaption = undefined;
+    const walked = this.walked;
     this.ctx.events.emit('echo:end', aborted ? { id: clue.id, aborted: true } : { id: clue.id });
     if (!aborted) {
       const transcript = this.cues.map((c) => ({ speaker: c.speaker ? (this.ctx.content.speakers.get(c.speaker)?.name_de ?? c.speaker) : null, text: c.text }));

@@ -31,12 +31,13 @@ updated: 2026-11-30
 
 ## Progress
 
-- Branch `fix/round7-playtest`, based on train 9. [Branch pull request](https://github.com/schloss-karlsberg/karlsberg-quest/pulls?q=is%3Apr+head%3Afix%2Fround7-playtest).
+- Branch `fix/round7-playtest`, based on train 9. [PR #177](https://github.com/schloss-karlsberg/karlsberg-quest/pull/177).
 - The old marker follower only credited the active quest clue and directly emitted completion events. It missed the optional Küchenhof listen and skipped the runtime E gate. It now takes the offered hold and presses E through Chronik.
-- The walking state had no speed multiplier. Echo progression consumed one render delta per presentation frame, so batched gameplay or a starved render clock left the memory behind. Discovery and cues now use the fixed clock.
+- The walking state had no speed multiplier. Echo progression consumed one render delta per presentation frame, so batched gameplay or a starved render clock left the memory behind. Discovery and cues now use the fixed clock. Departing files the transcript immediately and releases story speech and the shared card slot.
 - Regression coverage includes every shipped echo across 20 successor cases, all four boss openings, the authored kill objectives, and the forced crossing paths in the marker follower.
+- The hosted campaign exposed a page-dismissal helper waiting for a transcript while a talk prompt held E. The helper now leaves the queued page for the existing shared card slot.
 
 ## Follow-ups
 
-- In the next hand playtest, walk from Küchenhof through the Waffensammlung on a low-frame-rate device. Check the live mix and the prompt at the upstairs crates while an echo is still audible.
+- In the next hand playtest, walk from Küchenhof through the Waffensammlung on a low-frame-rate device. Check the live mix and the prompt at the upstairs crates both before and after the echo’s staging boundary.
 - On touch hardware, check the return prompt and first phone refusal on the short HUD layout, and the waypoint label on the straw-cart approach.

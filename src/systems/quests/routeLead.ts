@@ -225,7 +225,8 @@ export function questNavigation(
   const prefer = avoidPassages && ((x: number, z: number) => avoidPassages(x, z, height(x, z)));
   const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now, prefer);
   const point = next ?? door ?? goal;
-  const waypointLabel = !door && route.labelAsWaypoint(goal, scope, next);
+  const groundLeg = !door || door.outdoorApproach;
+  const waypointLabel = groundLeg && route.labelAsWaypoint(goal, scope, next ?? door ?? null);
   if (point === goal) return { point: goal, kind: 'goal', waypointLabel } as const;
   return { point, kind: door && !door.outdoorApproach ? (door.entering ? 'entrance' : 'door') : 'waypoint', y: height(point.x, point.z) } as const;
 }

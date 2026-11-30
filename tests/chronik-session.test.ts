@@ -272,21 +272,22 @@ it.each(echoSuccessors)('lets the next clue take E after %s → %s', (id, nextId
   expect(state.state.inventory.clues).toContain(id);
 });
 
-it('advances a departed memory in game time even when no frame is drawn', () => {
+it('advances in game time without a rendered frame and releases the scene on departure', () => {
   const { ctx, state, events } = setup();
   ctx.era.set('1793-07');
   const id = 'clue.k3.kuechenhof';
   const found = vi.fn();
   events.on('echo:end', found);
+  ctx.player.position.set(1212, 0, -1180);
   events.emit('echo:play', { id });
-  ctx.player.position.set(1100, 0, -1180);
   chronik.frame(0, ctx);
   const hooks = window.kq!.chronik!;
-  const seconds = hooks.echo().total;
   for (let i = 0; i < 60 * 5; i++) chronik.update(1 / 60, ctx);
-  expect(hooks.echo()).toMatchObject({ id, walking: true });
+  expect(hooks.echo()).toMatchObject({ id, t: expect.any(Number), walking: false });
   expect(hooks.echo().t).toBeCloseTo(5);
-  for (let i = 0; i < 60 * seconds; i++) chronik.update(1 / 60, ctx);
+  ctx.player.position.set(1100, 0, -1180);
+  chronik.update(1 / 60, ctx);
+  expect(hooks.echo()).toMatchObject({ id: null, walking: true });
   expect(found).toHaveBeenCalledExactlyOnceWith({ id });
   expect(state.state.inventory.clues).toContain(id);
   expect(ctx.ui.cards.modal).not.toHaveBeenCalled();
