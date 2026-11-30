@@ -317,3 +317,5 @@ older one (`gh run cancel <run-id>`). CONTRIBUTING carries the same note.
   compare case counts and queue-excluded timings.
 - A macOS agent sandbox allowed loopback but both Chromium builds failed Mach service
   registration before navigation. Hosted GitHub Actions remains the browser loop in that sandbox.
+- Continue calibrating the slow unmeasured cases from the merged `e2e-case-timings-*` artifact.
+  Track the full-suite wall time separately from the queue wait.

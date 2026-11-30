@@ -10,7 +10,8 @@ export const CASE_MINUTES: Readonly<Record<string, number>> = caseMinutes;
  * them. A spec that is missing here counts DEFAULT_TEST_MINUTES per runnable test.
  *
  * Historical fallback: run 46104995434. Quick, Tour and synthetic endings: run 46422156978.
- * Rebalanced heavy specs and case weights: run 46423236153. Every run prints a "Spec timings"
+ * Rebalanced heavy cases: 46423236153. Campaign cases: 46427867686, 46432330994, 46439737434.
+ * Every run prints a "Spec timings"
  * table and uploads `e2e-case-timings-*`. Hosted runners differ by up to a factor of two (the
  * campaign took 20 to 47 minutes for the same code), so update a number only when a spec
  * changed for good, and do not chase small differences.
