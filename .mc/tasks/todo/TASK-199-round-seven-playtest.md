@@ -38,6 +38,8 @@ updated: 2026-11-30
 - The hosted campaign and Der Hof spec exposed a page-dismissal helper waiting for a transcript while a talk prompt held E. The helper leaves the queued page for the shared card slot, and the walker puts it away once it opens beyond the talk prompt.
 - The hosted lantern spec showed that an ambient low-oil bark could pause the oil at 20%. The pause applies to dialogue, while ambient notices leave the drain running.
 
+- The Rondell browser path now lights the lantern only when needed and checks the live E prompt from a steady stance before requiring one tap to pick up the page.
+
 ## Follow-ups
 
 - In the next hand playtest, walk from Küchenhof through the Waffensammlung on a low-frame-rate device. Check the live mix and the prompt at the upstairs crates both before and after the echo’s staging boundary.

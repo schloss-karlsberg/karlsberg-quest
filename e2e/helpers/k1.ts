@@ -915,12 +915,17 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(await beat(page)).toBe('k1_13');
   await walk(page, [[1811, 361.5]], { tol: 0.4 });
   await page.evaluate(() => {
-    window.kq!.press('KeyL', 2);
-    window.kq!.press('Space', 2);
+    const k = window.kq!;
+    if (!k.ctx.player.stats.lanternLit) k.press('KeyL', 2);
+    if (k.ctx.player.stance === 'crouch') k.press('KeyC', 2);
     (window as unknown as W).__k1.face(1811, 366);
-    window.kq!.ctx.player.pitch = -0.4;
-    window.kq!.step(4);
+    k.ctx.player.pitch = -0.4;
+    k.step(10);
   });
+  await expect.poll(() => page.evaluate(() => {
+    const k = window.kq!;
+    return { status: k.chronik!.status('clue.k1.seite'), prompt: k.ctx.ui.hud.promptShown(), modals: k.ctx.ui.modals.count };
+  })).toMatchObject({ status: 'available', prompt: { owner: 'chronik', key: 'E', text: 'Untersuchen' }, modals: 0 });
   const chase = await page.evaluate(() => {
     const k = window.kq!;
     const target = k.chronik!.target();
