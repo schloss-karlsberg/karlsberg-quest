@@ -515,3 +515,41 @@ Hosted Gates probes [before](https://github.com/schloss-karlsberg/karlsberg-ques
 and [after splitting the collision-route unit tests](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46423449047).
 The route checks use the same physics and colliders and can run on separate Vitest workers.
 Moving the independent indoor checks into their own file reduced a later local unit run to 29.74s.
+
+
+## Package Q2 measurements and coverage
+
+The [#187 full run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46474508963)
+took 29m 41s excluding runner queues. The longest shard took 28m 59s and the workflow used
+251.8 runner-minutes. Setup from job start to Playwright took a median 21s across all 14 shards
+(range 14–35s). The run finished 43m 02s after dispatch.
+
+| Hosted case or segment | #187 | Q2 targeted probe |
+| --- | ---: | ---: |
+| Real autosave handoffs, including K1 reload and earned Keep credits | 25m 23s | 2m 43s |
+| K4 starts to credits, from the campaign log | 14m 51s | 44s |
+| Frame cap and power-saving settings | 3.0m | 0.3m |
+| Quality presets and resolution settings | 4.0m | 0.1m |
+| Quick browser checks, including runner setup | 1m 23s | 1m 45s |
+
+Runner results are from the [#187 full run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46474508963)
+and the [Q2 targeted probe](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46483439989).
+K4 lost the continuous SwiftShader drawing load while game and presentation clocks kept running.
+The slowest measured K4 section was the trench and page, at about 12s. The same-run chain
+already fits below eight minutes, so it still uses freshly produced saves and compares each
+boundary in sequence. The post-merge uninterrupted campaign still runs from the title.
+
+All existing browser assertions stay in their lanes. Playthrough, save/restore, quest, settings,
+and selected touch and HUD cases prepare frame-driven state while the fixture skips routine
+draws. The Tour still draws real frames for deer visibility and photo capture. Render pacing,
+pixel comparisons, real-frame smoke and draw-budget cases continue to use full rendering.
+The optional review images for quality presets, bottles and several UI flows still run with
+`KQ_E2E_SCREENSHOTS=1` or locally. Existing platform skips are unchanged.
+
+The browser fixture retains a fresh Playwright context per test. It emits `[e2e boot]`
+with the readiness marks on direct boots and at the ready title, including fresh navigations
+for Continue. The quick tier independently records real-render boot marks.
+
+Dispatch `gh workflow run e2e.yml -f specs=quick --ref <branch>` for the first browser
+signal. Add the changed specs to that input, for example `-f specs="quick chapter-k2"`.
+Use `gh run watch <run-id> --exit-status` for the final result.

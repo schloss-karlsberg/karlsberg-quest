@@ -184,11 +184,11 @@ decides:
 
 The full suite runs before every merge:
 
-- **In the merge queue** (`merge_group`), on up to 10 runners, once for every queued pull request together
+- **In the merge queue** (`merge_group`), on up to 13 runners, once for every queued pull request together
   with the ones ahead of it. GitHub does not combine these builds: three queued pull requests are
   three full runs. A train (see "How a pull request merges") is how several pull requests share
   one run.
-- **On a push to `main`**, on up to 10 runners, when the commit did not come through the queue (the
+- **On a push to `main`**, on up to 13 runners, when the commit did not come through the queue (the
   release pull request, merged by an admin). A commit that already passed in the queue or in a
   manual full run is not tested again. Each push and merge group has its own concurrency group.
 - **By hand**: `gh workflow run e2e.yml --ref <branch>` without `specs`.
@@ -213,9 +213,10 @@ The full suite runs before every merge:
 
 The GitHub Actions e2e workflow builds `dist/` once, reuses the pnpm store and caches full
 Chromium. Test-level shards each use one Chromium worker with SwiftShader. The planner sizes
-the matrix by estimated work. Full branch runs can use 14 jobs. Path-selected runs,
-`merge_group` and the fallback suite on `main` can use ten.
-It checks the generated test filters through Playwright discovery before scheduling runners.
+the matrix by estimated work. A full branch, merge-group or fallback run uses up to 13 jobs
+including Quick. A path-selected or targeted run uses up to five. That leaves two slots for
+Gates when a full and a selected run overlap. The planner checks every generated filter against
+Playwright discovery and verifies the full run includes every discovered case.
 The job "Quick browser checks" runs in parallel with the other shards. It covers the title,
 first play, dialogue, era shift, combat, Continue and a reduced-motion touch boot.
 
@@ -247,27 +248,31 @@ clear. Software frames also take up to a second, so wall-clock waits stretch:
   acknowledgement stretches a tap past the 450 ms tap window.
 
 Run the quick check or a targeted selection on a pushed branch when local Chromium is
-unavailable. Quick took about 2 minutes and a small targeted selection takes several minutes,
-excluding runner queues. Check the selection estimate with `node scripts/ci/select-e2e.ts`.
+unavailable. Quick took 1m 23s once assigned a runner. Check the selection estimate with
+`node scripts/ci/select-e2e.ts` and see the
+[hosted timing breakdown](docs/e2e-ci-coverage.md) for selected and full runs.
 
 ```sh
 gh workflow run e2e.yml -f specs=quick --ref <branch>
 gh workflow run e2e.yml -f specs="quick chapter-k2" --ref <branch>
+gh run list --workflow e2e.yml --branch <branch> --limit 3
+gh run watch <run-id> --exit-status
 ```
 
-Omit `specs` for the full suite when shared code or multiple systems change. The previous
-full run took about 25 minutes excluding queues. A targeted dispatch reports as
-"End-to-end tests (manual selection)".
+Omit `specs` for the full suite when shared code or multiple systems change. A targeted
+dispatch reports as "End-to-end tests (manual selection)".
 
 Wall-clock framerate checks and the walk performance sample run locally on a quiet machine.
 The real-GPU suite and mobile UI tour have their own local configs. CI still runs the walk
 behaviour, graphics settings, render budgets and first-input transfer budget checks.
 
-Logic-only campaign legs use `?manual&faststep&idle` to advance gameplay and prepare UI
-without painting every step. K4 keeps the animation clock for the kennel finale. Pixel checks
-can request frames explicitly. Recorded voice
-and frame-pacing tests use their own settings. Optional review images are enabled locally
-and can be enabled with `KQ_E2E_SCREENSHOTS=1` when running with `CI=1`. Use ordinary `?manual` for recorded audio.
+The hosted logic fixture keeps the real game loop, DOM, input and frame preparation. It
+bypasses routine WebGL draws in cases that assert game state or DOM. Use the regular page for
+draw-count, frame-pacing and pixel checks. The Tour's photo judge and capture draw through
+their own WebGL paths. K4 keeps the animation clock for the kennel finale. The fixture
+keeps one isolated context per case and records the game's readiness marks in the shard log.
+Optional review images are enabled locally or with `CI=1 KQ_E2E_SCREENSHOTS=1`. Use ordinary
+`?manual` for recorded audio.
 
 The chapter transitions in `campaign-handoffs.spec.ts` open Continue on a fresh page and
 check the saved story, position, inventory, discoveries, quests, XP, equipment and choices.

@@ -71,6 +71,8 @@ export interface DebugInfo {
   setCamera: (fn: ((cam: PerspectiveCamera) => void) | null) => void;
   /** Wait for the palace and architecture surface loads that are already scheduled. */
   ready: () => Promise<unknown>;
+  /** Enable real frames for the duration of an explicit capture in the WebDriver harness. */
+  requestTestDraw?: () => () => void;
 }
 
 /** The watchdog with the player-tied roots (avatar, combat viewmodel; looked up by name, cached). */
@@ -104,9 +106,14 @@ export function installDebug(ctx: GameContext, info: DebugInfo): KqHooks {
   canvas.addEventListener('webglcontextlost', () => gate.reset());
   canvas.addEventListener('webglcontextrestored', () => gate.reset());
   const stepAndDraw = (n: number, force = false) => {
-    const draw = force || (drawStep && gate.ready());
-    ctx.loop.step(n, draw || (ctx.loop.prepareSteps ? 'prepare' : false));
-    if (draw) gate.drew();
+    const draw = force || (!info.requestTestDraw && drawStep && gate.ready());
+    const release = force ? info.requestTestDraw?.() : undefined;
+    try {
+      ctx.loop.step(n, draw || (ctx.loop.prepareSteps ? 'prepare' : false));
+      if (draw) gate.drew();
+    } finally {
+      release?.();
+    }
   };
   let benchRunning = false;
   const hooks: KqHooks = {
@@ -143,9 +150,14 @@ export function installDebug(ctx: GameContext, info: DebugInfo): KqHooks {
       const f0 = info.frames();
       // three frames: instance buffers and textures uploaded, LODs settled for the current view
       // (asked for explicitly: bullet time and held menus draw only on request)
-      while (info.frames() < f0 + 3) {
-        ctx.loop.requestRender();
-        await nextFrame();
+      const release = info.requestTestDraw?.();
+      try {
+        while (info.frames() < f0 + 3) {
+          ctx.loop.requestRender();
+          await nextFrame();
+        }
+      } finally {
+        release?.();
       }
     },
     press(code, steps = 1) {

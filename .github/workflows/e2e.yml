@@ -164,6 +164,11 @@ jobs:
             exit 1
           fi
           if [[ "$MODE" == full ]]; then
+            discovered=$(jq '[.. | objects | .expectedStatus? // empty] | length' "$PLAYWRIGHT_JSON_OUTPUT_FILE")
+            if [[ "$planned" -ne "$discovered" ]]; then
+              echo "::error::The full suite must plan all $discovered discovered tests. Planned $planned."
+              exit 1
+            fi
             present=$(find e2e -maxdepth 1 -name '*.spec.ts' ! -name campaign.spec.ts | wc -l)
             files=$(jq -r '.include[].specs' "$RUNNER_TEMP/matrix.json" | tr ' ' '\n' | sort -u | wc -l)
             if [[ "$files" -ne "$present" ]]; then

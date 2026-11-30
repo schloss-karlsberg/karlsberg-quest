@@ -1,5 +1,6 @@
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale, ciViewport, desktopViewport, isCI } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { reviewShots, ciScale, ciViewport, desktopViewport, isCI } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 
 /**
@@ -24,7 +25,7 @@ async function boot(page: Page): Promise<void> {
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.screenshot({ path: `${SCREENS}/pol-art-${name}.png`, timeout: ciScale(150_000) });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/pol-art-${name}.png`, timeout: ciScale(150_000) });
 }
 
 async function view(page: Page, era: string | null, x: number, z: number, yaw: number, pitch: number, fly = 0): Promise<void> {
