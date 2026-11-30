@@ -67,11 +67,22 @@ export async function continueHandoff(page: Page, chapter: string, params: strin
       Object.assign(window, { kqLoadedHandoff: structuredClone(state) });
     });
   });
+  // Leaving the page writes the terminal pagehide checkpoint with the live pose. A look turn
+  // applied in a render frame after the flush above can change the facing, nothing else.
+  const storedRaw = await page.evaluate(() => window.kq!.ctx.save.readRaw());
+  expect(storedRaw, `${chapter}: the autosave survived the reload`).not.toBeNull();
+  const stored = JSON.parse(storedRaw!) as GameState;
+  const facingFree = (state: GameState) => {
+    const progress = handoffProgress(state);
+    return { ...progress, player: { ...progress.player, yaw: 0, pitch: 0 } };
+  };
+  expect(facingFree(stored), `${chapter}: the pagehide checkpoint kept the preceding leg's progress`)
+    .toEqual(facingFree(saved));
   await page.getByTestId('title-continue').click({ timeout: 60_000 });
   const loaded = await page.evaluate(() => (window as Window & { kqLoadedHandoff?: GameState }).kqLoadedHandoff);
   expect(loaded, `${chapter}: Continue read the autosave`).toBeDefined();
   expect(handoffProgress(loaded!), `${chapter}: Continue loaded the preceding leg's autosave`)
-    .toEqual(handoffProgress(saved));
+    .toEqual(handoffProgress(stored));
   await expect(page.getByTestId('title')).toBeHidden();
   expect(await page.evaluate(() => window.kq!.story!.state())).toMatchObject({
     chapter, beat: saved.systems.story!.beat, name: saved.systems.story!.name,
