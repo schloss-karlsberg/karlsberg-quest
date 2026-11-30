@@ -350,7 +350,7 @@
           "id": "k2_2-leise",
           "when": { "all": [{ "era": "1793-02" }, { "flag": "k2.augen" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.leise", "text": "Laterne aus ({lantern}). Geduckt bis zur Hecke schleichen.", "x": 1478, "z": -584 }]
+          "do": [{ "do": "objective", "id": "k2.leise", "text": "Laterne aus ({lantern}). Geduckt ({crouch}) am Rand zur Hecke.", "x": 1478, "z": -584 }]
         },
         {
           "id": "k2_2-weg",
@@ -393,7 +393,7 @@
       "wake": { "x": 1676, "z": -392, "yaw": 200, "era": "today", "text": "Du kommst am Parkzaun zu dir, im Heute. Nichts ist verloren." },
       "enter": [
         { "do": "quest", "op": "offer", "id": "q.k2.spur", "onResume": true },
-        { "do": "objective", "id": "k2.orangerie", "text": "Zu Mannlichs Fenster an der Orangerie gehen", "x": 1275, "z": -960 }
+        { "do": "objective", "id": "k2.orangerie", "text": "An Mannlichs Fenster an der Orangerie lauschen", "x": 1275, "z": -960 }
       ],
       "on": [
         {
@@ -422,7 +422,7 @@
           "id": "k2_3-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.orangerie", "text": "Zu Mannlichs Fenster an der Orangerie gehen", "x": 1275, "z": -960 }]
+          "do": [{ "do": "objective", "id": "k2.orangerie", "text": "An Mannlichs Fenster an der Orangerie lauschen", "x": 1275, "z": -960 }]
         },
         {
           "id": "k2_3-echo",
@@ -950,7 +950,7 @@
             {
               "do": "objective",
               "id": "k2.hang",
-              "text": "Um die Orangeriemauer, dann den Westhang hinunterlaufen",
+              "text": "Östlich um die Orangeriemauer, dann nach Westen den Hang hinab",
               "x": 1320,
               "z": -940
             }

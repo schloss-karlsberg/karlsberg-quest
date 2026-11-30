@@ -548,7 +548,7 @@ it.each([false, true])('finishes the deer briefing on Continue before cueing the
   const cinematic = vi.fn();
   game.events.on('cinematic:play', cinematic);
   const hooks = game.dialogue();
-  const cue = expect.stringContaining(touchMode ? 'Fotomodus öffnen' : 'beide Tiere ins Bild nehmen');
+  const cue = expect.stringContaining(touchMode ? 'Fotomodus öffnen' : 'beide Tiere fotografieren');
 
   game.events.emit('game:start', { resumed: true });
   game.tick();
@@ -1234,6 +1234,21 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(heardIds()).not.toContain('laub.k2.aufstehen');
   });
 
+  it('keeps the timed trench hint available after a detour through the present', async () => {
+    const initial = createInitialState();
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
+    const game = await boot(initial, { reducedMotion: true });
+    const heard = vi.fn();
+    game.events.on('dialogue:say', heard);
+    game.events.emit('game:start', { resumed: true });
+    for (let i = 0; i < 420; i++) game.tick(0.25);
+    const trenchHint = expect.objectContaining({ id: 'laub.k4.x.graben' });
+    expect(heard).not.toHaveBeenCalledWith(trenchHint);
+    game.era.set('1796');
+    for (let i = 0; i < 4; i++) game.tick(0.25);
+    expect(heard).toHaveBeenCalledWith(trenchHint);
+  });
+
   it('leads the Karlslust chase to Die Enge before pointing down to the water', async () => {
     const initial = createInitialState();
     const id = 'q.k1.karlslust';
@@ -1479,16 +1494,21 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(cover.unseen).toBe(false);
   });
 
-  it.each(['fresh', 'legacy save', 'caught save'])('shows and clears Liese’s warning in the quest tracker (%s)', async (mode) => {
+  it.each(['fresh', 'legacy save', 'caught flag', 'caught objective ID'])('shows and clears Liese’s warning in the quest tracker (%s)', async (mode) => {
     const initial = createInitialState();
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
     if (mode !== 'fresh') {
       initial.systems.story.objective = {
         id: mode === 'legacy save' ? 'k1.rock' : 'k1.rock.caught',
-        text: 'Liese hat dich gesehen. Erst weg von der Bleiche, dann geduckt oder außen herum hinter die zweite Leine. Oder frag sie',
+        text: mode === 'legacy save'
+          ? 'Liese hat dich gesehen. Erst weg von der Bleiche, dann geduckt oder außen herum hinter die zweite Leine. Oder frag sie'
+          : 'Verlass die Bleiche.',
       };
-      if (mode === 'caught save') initial.flags['k1.rock.frei'] = false;
+      if (mode === 'caught flag') {
+        initial.systems.story.objective.id = 'k1.rock';
+        initial.flags['k1.rock.frei'] = false;
+      }
     }
     const game = await boot(initial, { withChronik: true });
     game.initQuests();

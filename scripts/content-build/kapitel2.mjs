@@ -362,7 +362,7 @@ const k2Quests = {
           hint_de: 'Am Parkzaun die Laterne anzünden ({lantern}), dann den Wollfetzen untersuchen ({listen}).' },
         { id: 'allee', type: 'reach', after: ['fetzen'], text_de: 'Der Spur im Raureif folgen, die Apfelallee hinauf', where: place(1500, -542, 16) },
         { id: 'orangerie', type: 'reach', after: ['allee'], text_de: 'Leise weiter, bis zur Orangerie', where: place(1275, -960, 34) },
-        { id: 'wagen', type: 'echo', clue: 'clue.k2.orangerie', where: { x: 1275, z: -960, r: 8, era: E }, text_de: 'Zu Mannlichs Fenster an der Orangerie gehen' },
+        { id: 'wagen', type: 'echo', clue: 'clue.k2.orangerie', where: { x: 1275, z: -960, r: 8, era: E }, text_de: 'An Mannlichs Fenster an der Orangerie lauschen' },
         {
           id: 'streuner', type: 'kill', enemy: 'streuner', group: 'k2.spur', count: 3, optional: true, bonus_xp: 40, after: ['fetzen'],
           text_de: 'Bonus: drei Streuner abseits der Spur zurückschlagen',

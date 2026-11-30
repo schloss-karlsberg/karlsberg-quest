@@ -4,11 +4,11 @@ import { collectLines, loadContent, prepareTtsText, speechFor } from '../scripts
 import { fillText } from '../src/content/triggers';
 import { de } from '../src/i18n/de';
 import { deContent } from '../src/i18n/de.content';
-import type { Action } from '../src/player/input';
+import { DEFAULT_BINDINGS } from '../src/player/input';
 import { ENEMIES } from '../src/rpg/enemies';
 import { ITEMS } from '../src/rpg/items';
 import { textHash } from '../src/systems/story/dialogue/voiceManifest';
-import { objectiveInputText } from '../src/ui/actionLabel';
+import { actionLabel, objectiveInputText } from '../src/ui/actionLabel';
 
 type RecordValue = Record<string, unknown>;
 const isRecord = (value: unknown): value is RecordValue =>
@@ -69,19 +69,20 @@ describe('campaign text authoring', () => {
     expect(texts.filter(([, value]) => /\b(?:Nebelinge?|Tschiflik|Karls[lL]uster Torhaus|Bären-Kästen|Mathes|Quirinius Laub)\b/.test(value))).toEqual([]);
   });
 
-  it('keeps objective text within 72 display characters and resolves keyboard and touch control labels', () => {
+  it('enforces the authoring limit of 72 characters with the shipped control labels', () => {
     const objectives = records.flatMap(([path, value]): [string, string][] => {
       if (value.do === 'objective' && typeof value.text === 'string') return [[path, value.text]];
       if (/\.objectives\[\d+\]$/.test(path) && typeof value.text_de === 'string') return [[path, value.text_de]];
       return [];
     });
     expect(objectives.length).toBeGreaterThan(200);
-    const bad = objectives.flatMap(([path, value]) => [
-      objectiveInputText(value, 'Q'),
-      objectiveInputText(value, 'Epoche', { touchMode: true }),
-    ].filter(text => [...text].length > 72 || /[{}]/.test(text)).map(text => [path, text]));
+    const bad = objectives.flatMap(([path, value]) => [false, true].flatMap(touchMode => {
+      const input = { touchMode, bindings: DEFAULT_BINDINGS };
+      const text = objectiveInputText(value, actionLabel(input, 'shift'), input);
+      return [...text].length > 72 || /[{}]/.test(text) ? [[path, text]] : [];
+    }));
     expect(bad).toEqual([]);
-    const bindings = { listen: ['KeyF'], dodge: ['KeyR'] } as Record<Action, string[]>;
+    const bindings = { ...DEFAULT_BINDINGS, listen: ['KeyF'], dodge: ['KeyR'] };
     expect(objectiveInputText('Q drücken. Dann lauschen ({listen} halten) und ausweichen ({dodge}).', 'Z', { touchMode: false, bindings }))
       .toBe('Z drücken. Dann lauschen (F halten) und ausweichen (R).');
     expect(objectiveInputText('Q drücken oder Q halten.', 'Epoche', { touchMode: true }))

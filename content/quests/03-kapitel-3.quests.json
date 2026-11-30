@@ -913,7 +913,7 @@
         {
           "id": "jaguar",
           "type": "calm",
-          "text_de": "Den Jaguar am Zwinger mit dem Bannlicht heimtreiben",
+          "text_de": "Jaguar mit Bannlicht heimtreiben. Nicht zuschlagen.",
           "animal": "jaguar",
           "where": {
             "x": 1276,

@@ -542,7 +542,7 @@
         {
           "id": "graben",
           "type": "examine",
-          "text_de": "Die Gräben nördlich des Küchenhofs untersuchen",
+          "text_de": "Die Gräben am Küchenhof untersuchen",
           "clue": "clue.k4.graben",
           "after": [
             "brecher"

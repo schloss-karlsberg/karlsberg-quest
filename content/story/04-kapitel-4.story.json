@@ -533,7 +533,7 @@
         },
         {
           "id": "graben-hint",
-          "when": { "all": [{ "timer": 100 }, { "not": { "have": { "clue": "clue.k4.graben" } } }] },
+          "when": { "all": [{ "era": "1796" }, { "timer": 100 }, { "not": { "have": { "clue": "clue.k4.graben" } } }] },
           "do": [
             {
               "do": "say",

@@ -235,7 +235,7 @@
         { "do": "npc", "op": "gather", "group": "fuehrung", "face": { "x": 698, "z": -773 } },
         { "do": "sound", "sound": "deer-rustle", "x": 704, "z": -779, "caption": "[Leises Rascheln im Laub]" },
         { "do": "cinematic", "id": "tour.reh", "ref": "reh", "skippable": true },
-        { "do": "prompt", "action": "crouch", "text": "Am Hang ducken und langsam zur Ricke und zum Kitz schleichen", "touch": "Geduckt anpirschen" },
+        { "do": "prompt", "action": "crouch", "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" },
         { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz am Hang fotografieren", "animal": "ricke", "x": 698, "z": -773 }
       ],
       "on": [
@@ -251,7 +251,7 @@
         {
           "id": "handy",
           "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },
-          "do": [{ "do": "prompt", "action": "photo", "text": "Fotomodus öffnen, beide Tiere ins Bild nehmen, dann klicken", "touch": "Fotomodus öffnen" }]
+          "do": [{ "do": "prompt", "action": "photo", "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
         },
         {
           "id": "foto-alert",

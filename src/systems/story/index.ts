@@ -364,8 +364,9 @@ class StoryRuntime {
           // Older saves recorded the warning as k1.rock and removed the free flag.
           const warning = watch?.do.find((a) => a.do === 'objective');
           const flags = ctx.state.mutable.flags;
-          const caught = o.resume && !flags['disguise.coat'] &&
-            (flags['k1.rock.frei'] === false || this.slice.objective?.text.startsWith('Liese hat dich gesehen.') === true);
+          const savedGoal = this.slice.objective;
+          const caught = o.resume && !flags['disguise.coat'] && (flags['k1.rock.frei'] === false ||
+            savedGoal?.id === 'k1.rock.caught' || savedGoal?.text.startsWith('Liese hat dich gesehen.') === true);
           flags['k1.rock.frei'] = !caught;
           // Beat reactions start on the following tick. Set the arrival goal now, with the pickup.
           const arrival = b.on?.find((r) => r.id === 'k1_0b.damals');
