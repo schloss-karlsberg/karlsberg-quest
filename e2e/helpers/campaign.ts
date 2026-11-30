@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
-import { ciScale, desktopViewport, isCI } from './ci';
+import { ciScale, desktopViewport, isCI, reviewShots } from './ci';
 import { SCREENS } from './common';
 import { K1_START, distTo } from './k1';
 import { waitForHooks } from './pause';
@@ -13,7 +13,7 @@ export const clockParams = fastStep ? 'manual&faststep' : 'manual';
 export const logicParams = 'manual&faststep&idle';
 
 export async function shot(page: Page, name: string): Promise<void> {
-  if (isCI && process.env.CAMPAIGN_SHOTS !== '1') return;
+  if (!reviewShots) return;
   // software WebGL on a loaded machine: a frame can stall; one retry, then go on
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -172,7 +172,7 @@ export const SAVES = 'test-results/campaign-saves';
 
 /**
  * Keep the save at a chapter's start (test-results/campaign-saves/<chapter>.json). Development:
- * `CAMPAIGN_FROM=k2 pnpm exec playwright test e2e/campaign.spec.ts` continues from that save
+ * `KQ_E2E_CAMPAIGN=1 CAMPAIGN_FROM=k2 pnpm exec playwright test` continues from that save
  * instead of replaying everything before it.
  */
 export async function keepSave(page: Page, chapter: string): Promise<string> {

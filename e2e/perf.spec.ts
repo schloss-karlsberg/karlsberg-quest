@@ -93,16 +93,19 @@ test.describe('performance', () => {
     const t0 = Date.now();
     const files: { url: string; bytes: number; type: string }[] = [];
     const earlyRequests: string[] = [];
+    const pendingSizes: Promise<void>[] = [];
     let ready = false;
     page.on('request', (req) => {
       const path = new URL(req.url()).pathname;
       if (afterStartPaths.some((deferred) => path.endsWith(deferred)) || deferredScenery.test(path)) earlyRequests.push(path);
     });
-    page.on('requestfinished', async (req) => {
+    page.on('requestfinished', (req) => {
       if (ready) return;
-      const sizes = await req.sizes().catch(() => null);
-      const res = await req.response().catch(() => null);
-      files.push({ url: req.url().replace(/^https?:\/\/[^/]+\//, ''), bytes: (sizes?.responseBodySize ?? 0) + (sizes?.responseHeadersSize ?? 0), type: res?.headers()['content-type'] ?? '' });
+      pendingSizes.push((async () => {
+        const sizes = await req.sizes().catch(() => null);
+        const res = await req.response().catch(() => null);
+        files.push({ url: req.url().replace(/^https?:\/\/[^/]+\//, ''), bytes: (sizes?.responseBodySize ?? 0) + (sizes?.responseHeadersSize ?? 0), type: res?.headers()['content-type'] ?? '' });
+      })());
     });
     const url = new URL('./?nosave&fresh', test.info().project.use.baseURL);
     if (process.env.PERF_LOAD_QUALITY) url.searchParams.set('q', process.env.PERF_LOAD_QUALITY);
@@ -110,6 +113,7 @@ test.describe('performance', () => {
     await expect(page.getByRole('button', { name: 'Neues Spiel', exact: true })).toBeEnabled({ timeout: 120_000 });
     ready = true;
     const ms = Date.now() - t0;
+    await Promise.all(pendingSizes);
     const total = files.reduce((a, f) => a + f.bytes, 0);
     const timing = await page.evaluate(() => (window as unknown as { __kqReady?: Record<string, number> }).__kqReady ?? null);
     writeFileSync(`${OUT}/load-${LABEL}.json`, JSON.stringify({ totalBytes: total, ms, timing, files: files.sort((a, b) => b.bytes - a.bytes) }, null, 2));

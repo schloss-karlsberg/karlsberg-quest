@@ -124,3 +124,12 @@ release-please, and it needs its own bisection.
 - 2026-11-28: evaluated, workflow and docs prepared, minutes measured from run 46104995434
   (62 specs, 304 min; `forage` and `turn-light` are newer and count by their tests). With them a
   full run plans as 12 shards of 24 min beside the campaign, or 8 shards of 38 min.
+
+## Package Q follow-up (2026-11-30)
+
+The queue still runs Gates and the full merge suite on the combined commit. The plan now budgets
+up to ten runners per merge group, including the early browser check. The merge suite includes
+the campaign handoffs and all three endings. The single uninterrupted playthrough runs on the
+push to `main`. Measure the first real `merge_group` run against the
+[hosted baseline and branch measurements](../../../docs/e2e-ci-coverage.md); repository settings
+were outside this package.

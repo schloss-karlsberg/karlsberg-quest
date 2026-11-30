@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "era": "1789",
+  "player": {
+    "x": 1062.7199796967113,
+    "y": 286.21794520345617,
+    "z": -838.0298822373442,
+    "yaw": -0.6065017367947226,
+    "pitch": 0.05,
+    "stance": "stand",
+    "flying": false
+  },
+  "flags": {
+    "rpg.level": 3,
+    "lanternLit": false,
+    "interior.room": "",
+    "interior.building": "",
+    "story.compass": true,
+    "story.laub": true,
+    "npc.owns.clue.k1.fluegel": true,
+    "npc.owns.clue.k1.soll_einnahmen": true,
+    "npc.owns.clue.k1.feenschloss": true,
+    "npc.owns.clue.k1.gagern": true,
+    "npc.owns.clue.k1.insel": true,
+    "npc.owns.clue.k1.amphitheater": true,
+    "k1.vorspiel": true,
+    "npc.owns.clue.k1.papier": true,
+    "k1.rock.grace": false,
+    "npc.owns.clue.k1.soll": true,
+    "npc.owns.clue.k1.hanne": true,
+    "npc.owns.clue.k1.jost": true,
+    "barks.quiet": true
+  },
+  "inventory": {
+    "clues": [],
+    "nouns": [],
+    "items": [
+      "item.bussole"
+    ]
+  },
+  "codex": {
+    "facts": []
+  },
+  "chronik": {},
+  "skills": {
+    "relief": 3,
+    "kartograf": 1
+  },
+  "systems": {
+    "scenery": {
+      "windows": [],
+      "gate": 0
+    },
+    "progression": {
+      "xp": 549,
+      "level": 3,
+      "points": 2,
+      "talents": {},
+      "inventory": {
+        "item.p.seite": 1,
+        "item.balsam": 4,
+        "item.lampenoel": 1,
+        "item.stab.esche": 1
+      },
+      "equipped": {
+        "weapon": "item.stab.esche",
+        "charms": []
+      },
+      "quick": null,
+      "taken": [],
+      "completedSets": [],
+      "codexXp": [],
+      "placed": {},
+      "drops": 0,
+      "dry": 0
+    },
+    "story": {
+      "active": true,
+      "chapter": "k1",
+      "beat": "k1_0",
+      "beatTime": 0.9500000000000013,
+      "chapterTime": 0.9500000000000013,
+      "latched": {},
+      "fired": [
+        "c:oel-tag",
+        "b:k1_0.damals"
+      ],
+      "unlocked": [
+        "tour",
+        "k1"
+      ],
+      "completed": [
+        "tour"
+      ],
+      "doneBeats": [
+        "tour/t17",
+        "tour/t18"
+      ],
+      "name": "Mara",
+      "said": [
+        "laub.t.intro",
+        "player.q.laub",
+        "laub.t.intro.b",
+        "laub.t.quelle",
+        "laub.t.trog",
+        "player.q.wo",
+        "laub.t.1789",
+        "laub.t.seite"
+      ],
+      "objective": {
+        "text": "Laub zuhören",
+        "id": "k1.ankunft"
+      },
+      "threats": {},
+      "look": "day",
+      "ending": null,
+      "finished": false,
+      "meters": {},
+      "room": null,
+      "lookPast": null
+    },
+    "barks": {
+      "t": 45.23333333333205,
+      "mem": {
+        "lines": {},
+        "groups": {},
+        "last": -1000000000
+      },
+      "memorials": []
+    },
+    "quests": {
+      "quests": {},
+      "tracked": [],
+      "unseen": []
+    },
+    "travel": {
+      "activated": [],
+      "announced": [],
+      "seen": [],
+      "done": [],
+      "shrineT": {},
+      "tips": []
+    },
+    "flaschen": {
+      "found": [],
+      "dropped": [],
+      "said": []
+    },
+    "forage": {
+      "cuts": 0,
+      "dry": 0,
+      "found": 0,
+      "thrown": 0,
+      "hints": []
+    },
+    "npc": {
+      "placed": {
+        "gaertner": {
+          "npc": "gaertner",
+          "x": 1903,
+          "z": 87,
+          "era": "1789",
+          "chapter": "k1",
+          "yaw": 90
+        },
+        "diener": {
+          "npc": "diener",
+          "x": 1241.9,
+          "z": -967.1,
+          "era": "1789",
+          "room": "B10.1.s-pfeilersaal",
+          "chapter": "k1",
+          "yaw": 180,
+          "y": 340.8
+        },
+        "soll": {
+          "npc": "soll",
+          "x": 1198.8,
+          "z": -1152.6,
+          "era": "1789",
+          "room": "B03.1.eg-registratur",
+          "chapter": "k1",
+          "yaw": 90,
+          "y": 346.2
+        },
+        "hanne": {
+          "npc": "hanne",
+          "x": 1287,
+          "z": -1228,
+          "era": "1789",
+          "chapter": "k1",
+          "yaw": 300
+        },
+        "jost": {
+          "npc": "jost",
+          "x": 1177,
+          "z": -1571,
+          "era": "1789",
+          "chapter": "k1",
+          "yaw": 270
+        },
+        "liese": {
+          "npc": "liese",
+          "x": 1004.85,
+          "z": -870.3,
+          "era": "1789",
+          "chapter": "k1",
+          "yaw": 120
+        },
+        "hofgaertner": {
+          "npc": "hofgaertner",
+          "x": 1221,
+          "z": -993,
+          "era": "1789",
+          "chapter": "k1",
+          "yaw": 110,
+          "watch": {
+            "fov": 70,
+            "range": 13,
+            "sweep": [
+              20,
+              200
+            ],
+            "period": 10,
+            "set": "k1",
+            "zone": "court.orangerie",
+            "who": "Der Hofgärtner"
+          }
+        },
+        "gardist-tor": {
+          "npc": "gardist-tor",
+          "x": 1194.6,
+          "z": -1111.5,
+          "era": "1789",
+          "chapter": "k1",
+          "yaw": 270,
+          "watch": {
+            "fov": 70,
+            "range": 12,
+            "sweep": [
+              240,
+              300
+            ],
+            "period": 9,
+            "set": "k1",
+            "inspector": true,
+            "who": "Ein Gardist"
+          }
+        },
+        "gardist": {
+          "npc": "gardist",
+          "x": 1218,
+          "z": -1100,
+          "era": "1789",
+          "chapter": "k1",
+          "yaw": 210,
+          "watch": {
+            "fov": 70,
+            "range": 14,
+            "sweep": [
+              170,
+              250
+            ],
+            "period": 10,
+            "set": "k1",
+            "who": "Ein Gardist"
+          }
+        },
+        "lakai": {
+          "npc": "lakai",
+          "x": 1238,
+          "z": -1124,
+          "era": "1789",
+          "chapter": "k1",
+          "yaw": 285,
+          "watch": {
+            "fov": 70,
+            "range": 12,
+            "sweep": [
+              250,
+              320
+            ],
+            "period": 7,
+            "set": "k1",
+            "who": "Ein Lakai"
+          }
+        }
+      },
+      "said": []
+    },
+    "hunt": {
+      "alert": 0,
+      "lantern": {
+        "oil": 1,
+        "lit": false,
+        "seconds": 420
+      },
+      "caught": 0,
+      "pack": null,
+      "kennelOpen": false
+    },
+    "menagerie": {
+      "animals": []
+    },
+    "fx": {
+      "fire": null,
+      "oblivion": null
+    },
+    "walk": {
+      "walkers": [],
+      "groups": []
+    },
+    "combat": {
+      "hp": 124,
+      "stamina": 106,
+      "bann": 2,
+      "groups": {},
+      "deaths": 0
+    },
+    "cinematic": {
+      "playing": null
+    },
+    "party": {
+      "variant": null,
+      "credits": "none"
+    },
+    "animals": {
+      "v": 1,
+      "deer": [],
+      "dogs": []
+    },
+    "photo": {
+      "album": [],
+      "good": [],
+      "granted": [],
+      "cards": [],
+      "best": {},
+      "near": {}
+    },
+    "court": {
+      "sets": [],
+      "hinted": false
+    }
+  },
+  "meta": {
+    "playSeconds": 45.23333333333205,
+    "savedAt": "2000-01-01T00:00:00.000Z",
+    "shifts": 1
+  }
+}

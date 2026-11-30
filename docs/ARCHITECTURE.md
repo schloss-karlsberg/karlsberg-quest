@@ -750,23 +750,18 @@ placement against terrain water and room/footprint polygons). UI texts from the 
   Chronik's measuring clue) → the story's pack in 1793-02 leaving snow tracks
   (`int-r2-*.png`). Unit rules of the integration: `tests/integration-round2.test.ts`.
   `KQ_E2E_PORT` picks the preview port (default 5281, or 5281 + k inside `scripts/dev/heavy.sh` slot k; an existing server on it is reused).
-- Hosted e2e (`.github/workflows/e2e.yml`) builds `dist/` once and shares it with up to 12 Linux
-  jobs (8 in the merge queue and on `main`). Each runs one Chromium worker with SwiftShader, whose Niedrig
-  preset uses pixel ratio 1, shorter LOD distances and no shadows. `playwright.config.ts` defaults
-  to a 640×360 viewport on CI. A spec can set its own viewport or tier for layout and rendering checks.
-  `scripts/ci/select-e2e.ts` decides what a run needs. A pull request runs the specs that its
-  changed paths can affect (`scripts/ci/e2e-areas.ts`: the first matching rule decides, a spec
-  selects itself, a helper selects the specs that import it), the full suite for shared code or a
-  path without a rule or a pull request from a fork, and nothing for docs, task files and unit
-  tests. The merge queue, pushes
-  to `main` and manual runs without a spec list run the full suite. The job "End-to-end tests"
-  reports the result in every case, so it can be a required check.
-  `scripts/dev/plan-e2e-shards.ts` assigns whole files by the minutes in `scripts/ci/e2e-minutes.ts`
-  (`scripts/ci/e2e-timings.ts` prints the measured minutes of every run) and sizes a selected run
-  to its work. The campaign runs alone with a 240-minute suite deadline and only with the full
-  suite. Other shards have 180 minutes. A failed test gets one retry on CI, except in the
-  campaign and in the run on `main` after a merge. Failed jobs upload `test-results/` with the HTML report, traces and screenshots.
-  `.github/workflows/gates.yml` runs the four gates on every pull request.
+- Hosted e2e builds `dist/` once in `.github/workflows/e2e.yml` and runs independently
+  discovered tests in weighted shards. Chromium uses SwiftShader at 640×360 by default.
+  Visual and touch tests can specify their viewport and graphics tier. The plan caps a normal
+  run at 12 jobs and a `merge_group` or main fallback at 10. Each job runs one worker.
+  The "Quick browser checks" job runs alongside the test shards. `scripts/ci/select-e2e.ts`
+  selects covering specs for pull requests, sends shared changes to the full merge suite,
+  and reports immediately for docs, task files and unit tests. Manual selection uses exact spec
+  names. A merge group always runs the full merge suite on the combined commit.
+  The always-reporting "End-to-end tests" job checks the result and publishes timing data,
+  merged across shards by `scripts/ci/e2e-timings.ts`. The separate campaign workflow plays
+  through from title to credits after a push to `main` or on demand. The "Gates" workflow
+  runs typecheck, unit tests, content validation and a production build for PRs and merge groups.
 - E2E (`e2e/smoke.spec.ts`, Chromium + SwiftShader WebGL): title → content note → name → paper map → "Tour starten" → game
   starts; every era and scan mode render with no console errors / failed requests; walking,
   crouch, spirit view rules and a save round trip.
@@ -963,10 +958,14 @@ Round-3 (campaign) integration rules:
   `chasing`) or the alert is ≥ 0.8 (one check, one throttled toast).
 - **Saves**: `deserializeState` lets a `null` default take the saved value (`meta.savedAt`), so
   "Fortsetzen" reports `game:start {resumed:true}` and the story re-enters the saved beat.
-- **Tests**: each chapter's playthrough lives in `e2e/helpers/<chapter>.ts` (`play…(page, {shots,
-  at})`); the chapter specs boot a chapter directly, `e2e/campaign.spec.ts` chains them from the
-  title screen (with a save / reload / continue in chapter 1) and keeps each chapter's starting save
-  in `test-results/campaign-saves/` (`CAMPAIGN_FROM=k2` resumes there).
+- **Tests**: the merge suite plays the Tour and each chapter in separate cases and compares the
+  resulting chapter, era, clues, quests and progression with an actual saved handoff in
+  `e2e/fixtures/campaign/`. Each next leg loads that save through Continue. The K1 walkthrough
+  also reloads mid-chapter. The final leg starts from the actual ending choice save, and the
+  other ending cases test all three routes individually. The uninterrupted campaign uses the
+  same chapter helpers and writes its starting saves to `test-results/campaign-saves/`.
+  Regenerate fixtures using `scripts/dev/update-campaign-handoffs.ts` and the hosted campaign
+  capture. See [the test inventory and timings](e2e-ci-coverage.md).
 
 Round-4 (polish: set dressing) integration rules:
 - **Extra solids**: set dressing registers circles / oriented boxes per owner with

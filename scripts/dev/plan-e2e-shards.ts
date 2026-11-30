@@ -1,5 +1,5 @@
 import { appendFileSync, readFileSync } from 'node:fs';
-import { DEFAULT_TEST_MINUTES, SPEC_MINUTES } from '../ci/e2e-minutes.ts';
+import { CASE_MINUTES, DEFAULT_TEST_MINUTES, SPEC_MINUTES } from '../ci/e2e-minutes.ts';
 
 type ListedTest = { expectedStatus: string; projectName?: string };
 type ListedSuite = {
@@ -63,6 +63,7 @@ export function planE2eShards(files: ListedFile[], requested = '', options: Shar
   if (selected.some((file) => specName(file.file) === SLOW_SPEC)) throw new Error('Run the uninterrupted campaign with campaign.yml.');
 
   const minutes = options.minutes ?? SPEC_MINUTES;
+  const measuredCases = options.minutes ?? CASE_MINUTES;
   const cases = selected.flatMap((file) => {
     const tests = listCases(file);
     const count = tests.filter((test) => test.runnable).length;
@@ -70,14 +71,16 @@ export function planE2eShards(files: ListedFile[], requested = '', options: Shar
     return tests.map(({ filter, runnable }) => ({
       filter,
       spec,
-      weight: runnable ? minutes[filter] ?? (minutes[spec] ?? count * DEFAULT_TEST_MINUTES) / count : 0,
+      weight: runnable ? measuredCases[filter] ?? (minutes[spec] ?? count * DEFAULT_TEST_MINUTES) / count : 0,
     }));
   });
   const quick = cases.filter(({ spec }) => spec === QUICK_SPEC);
   const regular = cases.filter(({ spec }) => spec !== QUICK_SPEC);
   regular.sort((a, b) => b.weight - a.weight || a.filter.localeCompare(b.filter, 'en'));
   const total = regular.reduce((sum, test) => sum + test.weight, 0);
-  const cap = Math.max(1, (options.maxShards ?? MAX_SHARDS) - Number(quick.length > 0));
+  const maxShards = Math.max(1, Math.floor(options.maxShards ?? MAX_SHARDS));
+  if (quick.length && regular.length && maxShards === 1) throw new Error('A plan with the quick tier needs at least two shards.');
+  const cap = maxShards - Number(quick.length > 0);
   const target = Math.max(options.shardMinutes ?? TARGET_SHARD_MINUTES, regular[0]?.weight ?? 0);
   const slots = Math.min(regular.length, cap, Math.max(1, Math.ceil(total / target)));
   const bins = Array.from({ length: slots }, () => ({ cases: [] as typeof cases, weight: 0 }));

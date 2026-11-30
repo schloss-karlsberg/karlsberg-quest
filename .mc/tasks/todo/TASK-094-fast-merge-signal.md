@@ -304,3 +304,16 @@ older one (`gh run cancel <run-id>`). CONTRIBUTING carries the same note.
   candidates by estimate). The campaign has two tests; if both are long, give each its own runner.
 - Widen or narrow rules in `scripts/ci/e2e-areas.ts` as full runs show what selections miss.
 - The release pull request (#22) never gets checks: its workflow runs end as `action_required`.
+
+## Package Q follow-up (2026-11-30)
+
+- The merge suite discovers individual Playwright cases and balances them by measured runner time.
+  The “Quick browser checks” job reports independently and runs real title, dialogue, era shift,
+  combat, Continue and touch flows.
+- The uninterrupted campaign is a separate post-merge workflow. Run it on demand with
+  `gh workflow run e2e.yml -f campaign=true --ref <branch>`. Refresh handoff fixtures with its
+  artifact and `scripts/dev/update-campaign-handoffs.ts` when durable campaign state changes.
+- Use the [coverage inventory and hosted measurements](../../../docs/e2e-ci-coverage.md) to
+  compare case counts and queue-excluded timings.
+- A macOS agent sandbox allowed loopback but both Chromium builds failed Mach service
+  registration before navigation. Hosted GitHub Actions remains the browser loop in that sandbox.

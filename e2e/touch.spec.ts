@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type CDPSession, type Page, devices, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 import { run } from './helpers/k4';
 import { waitForHooks } from './helpers/pause';
@@ -110,7 +110,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
       expect(await page.evaluate(() => document.documentElement.hasAttribute('data-kq-touch'))).toBe(true);
       await expect(page.getByTestId('click-to-look')).toBeHidden();
       expect(await page.evaluate(() => window.kq!.ctx.input.touchMode)).toBe(true);
-      await page.screenshot({ path: `${SCREENS}/touch-${name}-hud.png` });
+      if (reviewShots) await page.screenshot({ path: `${SCREENS}/touch-${name}-hud.png` });
 
       // walk: push the stick forward for a moment
       const p0 = await page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));
@@ -121,7 +121,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
       await stick.move(sx, sy - 45);
       expect(await page.evaluate(() => window.kq!.ctx.input.isDown('forward'))).toBe(true);
       await expect(page.locator('.kq-t-stick')).toBeVisible();
-      await page.screenshot({ path: `${SCREENS}/touch-${name}-stick.png` });
+      if (reviewShots) await page.screenshot({ path: `${SCREENS}/touch-${name}-stick.png` });
       await expect.poll(() => page.evaluate(({ x, z }) => {
         const p = window.kq!.ctx.player.position;
         return Math.hypot(p.x - x, p.z - z);
@@ -168,7 +168,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
       await expect(pause).toBeVisible();
       await expect(page.getByTestId('touch')).toBeHidden();
       expect(await page.evaluate(() => window.kq!.ctx.pause.paused)).toBe(true);
-      await page.screenshot({ path: `${SCREENS}/touch-${name}-pause.png` });
+      if (reviewShots) await page.screenshot({ path: `${SCREENS}/touch-${name}-pause.png` });
       const destinations = ['quests', 'codex', 'sets', 'gear', 'karte', 'album', 'chapters'];
       await expect(pause.locator('.kq-pause-destinations button')).toHaveCount(destinations.length);
       for (const id of destinations) {
@@ -518,14 +518,14 @@ test.describe('touch: title and settings by tap', () => {
     const start = page.getByTestId('title-new');
     await expect(start).toBeEnabled({ timeout: 90_000 });
     await expect(start).toHaveAccessibleName('Neues Spiel');
-    await page.screenshot({ path: `${SCREENS}/touch-title.png` });
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/touch-title.png` });
     await start.tap();
     await page.getByTestId('warning-accept').tap();
     await page.getByTestId('name-confirm').tap();
     const map = page.getByTestId('tour-map');
     await expect(map).toBeInViewport({ ratio: 1 });
     await expect(map.getByTestId('start-tour')).toBeInViewport({ ratio: 1 });
-    await page.screenshot({ path: `${SCREENS}/touch-tour-map.png` });
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/touch-tour-map.png` });
     await map.getByTestId('start-tour').tap();
     await expect(page.getByTestId('title')).toBeHidden({ timeout: 30_000 });
     await expect.poll(() => page.evaluate(() => window.kq!.ctx.audio.unlocked)).toBe(true);
@@ -537,7 +537,7 @@ test.describe('touch: title and settings by tap', () => {
     await page.getByTestId('pause-settings').tap();
     const row = page.getByTestId('set-touch');
     await row.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${SCREENS}/touch-settings.png` });
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/touch-settings.png` });
     await row.getByLabel('Aus').tap();
     expect(await page.evaluate(() => window.kq!.ctx.settings.state.touchControls)).toBe('off');
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-kq-touch'))).toBe(false);
@@ -567,7 +567,7 @@ test.describe('touch: title and settings by tap', () => {
     await page.getByTestId('name-confirm').tap();
     const map = page.getByTestId('tour-map');
     await expect(map).toBeInViewport({ ratio: 1 });
-    await page.screenshot({ path: `${SCREENS}/touch-tour-map-portrait.png` });
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/touch-tour-map-portrait.png` });
     await map.getByTestId('start-tour').tap();
     await expect(page.getByTestId('title')).toBeHidden();
     await expect(page.getByTestId('title')).not.toHaveClass(/fade-out/);

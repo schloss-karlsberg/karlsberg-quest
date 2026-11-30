@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 /**
@@ -28,6 +28,7 @@ function trackErrors(page: Page): string[] {
 const FIELD = { x: 1452, z: -640, yaw: 330 };
 
 async function shot(page: Page, name: string): Promise<void> {
+  if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady());
   await page.screenshot({ path: `${SCREENS}/s5-combat-${name}.png`, timeout: ciScale(150_000) });
 }

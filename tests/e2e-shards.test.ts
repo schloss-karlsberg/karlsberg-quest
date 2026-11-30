@@ -22,6 +22,12 @@ describe('hosted e2e shard plan', () => {
     expect(include.map(({ minutes }) => minutes)).toEqual([15, 3.5]);
   });
 
+  it('never exceeds the budget to add the quick tier', () => {
+    const files = [file('quick', 'boot'), file('smoke', 'startup')];
+    expect(() => planE2eShards(files, '', { maxShards: 1 })).toThrow('needs at least two shards');
+    expect(planE2eShards(files, 'quick', { maxShards: 1 }).include).toHaveLength(1);
+  });
+
   it('sizes small runs to their work within the cap', () => {
     const files = [file('a', 'one', 'two'), file('b', 'one'), file('c', 'one')];
     const plan = (requested: string, maxShards?: number) =>

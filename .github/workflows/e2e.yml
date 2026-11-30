@@ -320,7 +320,7 @@ jobs:
   result:
     # The merge signal. A manual run of chosen specs gets another name, so that it cannot stand in
     # for the pull request's own check on the same commit.
-    name: ${{ github.event_name == 'workflow_dispatch' && inputs.specs != '' && 'End-to-end tests (manual selection)' || 'End-to-end tests' }}
+    name: ${{ github.event_name == 'workflow_dispatch' && (inputs.specs != '' || inputs.campaign) && 'End-to-end tests (manual selection)' || 'End-to-end tests' }}
     needs: [plan, e2e]
     # always(): with any other condition this job is skipped when the run is cancelled or a shard
     # fails, and GitHub counts a skipped check as passing. It reports a failure for a cancelled

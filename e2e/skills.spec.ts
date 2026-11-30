@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { stepPastSkillCards, stepToCard } from './helpers/cards';
 import { SCREENS } from './helpers/common';
 
@@ -26,6 +26,7 @@ function trackErrors(page: Page): string[] {
 }
 
 async function shot(page: Page, name: string): Promise<void> {
+  if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady());
   await page.screenshot({ path: `${SCREENS}/skills-${name}.png`, timeout: ciScale(150_000) });
 }

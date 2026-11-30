@@ -7,9 +7,8 @@
  * - `none`: the path cannot reach the built game or the hosted Playwright run (docs, task files,
  *   unit tests, tooling). The Gates workflow still covers it.
  * - `full`: shared code. Everything can break, so everything runs.
- * - a spec list: the specs that exercise the area. `smoke` is always added. The release campaign
- *   runs separately after a merge or on demand. The
- *   quick tier also runs with every automatic browser selection.
+ * - a spec list: the specs that exercise the area. Every PR selection adds quick checks and smoke.
+ *   The uninterrupted campaign runs separately after a merge or on demand.
  *
  * `e2e/*.spec.ts` and `e2e/helpers/**` are handled in select-e2e.ts: a spec selects itself, and a
  * helper selects every spec that imports it. A file that a spec imports or reads (a game module,
@@ -25,7 +24,7 @@ export type AreaRule = { paths: readonly string[]; run: AreaTarget; why: string 
 /** Added to every selection that runs at least one spec. */
 export const ALWAYS_SPECS: readonly string[] = ['quick', 'smoke'];
 
-/** Specs that only run with the full suite. */
+/** Campaign entry points without a named area rule. The planner keeps the uninterrupted run separate. */
 export const FULL_ONLY_SPECS: readonly string[] = ['campaign', 'campaign-tour', 'campaign-endings'];
 
 /** A pull request with this label always runs the full suite. */

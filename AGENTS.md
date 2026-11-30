@@ -31,12 +31,16 @@ pnpm assets:pack <in.glb> public/assets/models/<track>/<name>.glb        # pack 
 ```
 
 On a shared machine, wrap e2e and GPU runs in `scripts/dev/heavy.sh` if present.
-CI on a pull request: "Gates" (the four gates, about a minute) and "End-to-end tests", which picks its
-specs from the changed paths (docs, tasks and unit tests: none; a feature system: its specs plus smoke;
-shared code: the full suite, 12 SwiftShader shards at 640×360). Both must be green on the
-latest commit (`gh pr checks <n>`) before a PR can be queued. `node scripts/ci/select-e2e.ts` shows what your branch will run; the
-rules are in `scripts/ci/e2e-areas.ts`. Run a subset with `gh workflow run e2e.yml -f specs="chapter-k2 smoke" --ref <branch>`;
-leave `specs` out, or label the pull request `full-e2e`, for the full suite.
+CI runs "Gates" on every pull request. "End-to-end tests" selects browser tests from the changed
+paths and runs "Quick browser checks" alongside the selected tests. Shared code runs the full
+merge suite, which includes every campaign leg. Both required checks must be green on the latest
+commit (`gh pr checks <n>`). Use `node scripts/ci/select-e2e.ts` for a selection preview.
+
+Use hosted CI when Chromium launch is blocked in an agent sandbox. On macOS the sandbox can
+allow the preview server's loopback port while denying Chromium's Mach service registration
+(`bootstrap_check_in` error 1100). The browser exits before navigating. Run a small selection with
+`gh workflow run e2e.yml -f specs="quick chapter-k2" --ref <branch>`. Omit `specs` for the full
+merge suite or use `-f campaign=true` for the separate uninterrupted run and handoff captures.
 
 ## Rules
 

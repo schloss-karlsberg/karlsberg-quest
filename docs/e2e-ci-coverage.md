@@ -1,0 +1,502 @@
+# Browser coverage and CI measurements
+
+## Coverage inventory
+
+Playwright discovery at `e8c26a4c` registered 251 cases in 64 specs. The updated discovery registers
+257 cases in 67 specs. The merge suite runs 256 registered cases in 66 specs. The uninterrupted
+campaign is the remaining case. Platform-dependent skips still follow the existing test rules.
+
+The chapter walkthroughs retain their names and share their existing play helpers with the
+continuous run. Their inputs now come from the preceding leg. The four choice-to-credits
+cases cover the three authored endings and the earned Keep outcome.
+
+### Changed cases
+
+| Lane | Spec | Test |
+| --- | --- | --- |
+| Before | `campaign.spec.ts` | campaign: new game → tour → chapters 1–4 → ending → credits |
+| Before | `campaign.spec.ts` | campaign: all three endings render their scene, epilogue and credits |
+| After merge suite | `campaign-tour.spec.ts` | campaign: new game through the Tour to Der Hof |
+| After merge suite | `campaign-endings.spec.ts` | campaign: the museum ending renders its scene, epilogue and credits |
+| After merge suite | `campaign-endings.spec.ts` | campaign: the burn ending renders its scene, epilogue and credits |
+| After merge suite | `campaign-endings.spec.ts` | campaign: the keep ending renders its scene, epilogue and credits |
+| After merge suite | `campaign-endings.spec.ts` | campaign: the earned Keep choice reaches the epilogue and credits |
+| After quick tier | `quick.spec.ts` | quick: start from the title, hear Laub, cross eras, fight, then Continue |
+| After quick tier | `quick.spec.ts` | quick on a landscape phone › boots with the touch controls and reduced motion |
+| After slow lane | `campaign.spec.ts` | campaign: new game → tour → chapters 1–4 → ending → credits |
+
+### Same test names before and after
+
+The following 249 names remain in the merge suite.
+
+**`accessibility.spec.ts`** (3)
+
+- release notes open at the top on a short viewport
+- title, settings and new-game screens follow the keyboard and the saved motion setting
+- pause and journal restore focus after opening pages and changing a filter
+
+**`animals.spec.ts`** (6)
+
+- animals (a): demo deer; walking upright straight at them → animal:alert, then animal:fled
+- animals (b): after a restore, a crouched sneak to ≤ 22 m → no alert, no flight
+- animals (c): the dogs follow the player; a run with back → animal:returned for both
+- animals (d): t10 opens on the deer with the reh shot, from the stop and from 23 m back (TASK-001); the view is handed back on the doe (TASK-080)
+- animals (e): after the reh shot the view faces the deer: both show in the own view at the stop (TASK-080)
+- animals (f): the tour deer in their glade from 12 m, crouched: the 1× photo of both earns at least two stars (TASK-080)
+
+**`art.spec.ts`** (3)
+
+- art foundation › SwiftShader starts on the low tier: no shadows, no bloom / AO
+- art foundation › ?q=high: sun shadows render, bloom and AO on; a CC0 model loads and is lit by the world
+- art foundation › „Lizenzen & Quellen“ lists the CC0 art assets from LICENSES.json
+
+**`avatar-mpfb.spec.ts`** (2)
+
+- the MPFB avatar loads and swaps into the court costume and back
+- crouched idle keeps the head over the hips and the feet on the ground, in both outfits
+
+**`bauwagen.spec.ts`** (1)
+
+- the hidden Bauwagen is a local Codex discovery on a Niedrig touch profile
+
+**`camera.spec.ts`** (4)
+
+- third-person camera (round 10) › F-03 / F-07 / F-08: fights on the forest slopes
+- third-person camera (round 10) › F-03 on Mittel: model trees and ferns dither in front of the character
+- third-person camera (round 10) › F-35: the Küchenhof by the Nordflügel stairs, a fight with the boom zoomed out
+- third-person camera (round 10) › F-31: the Registratur and a conversation with Soll
+
+**`chapter-k1-disguise.spec.ts`** (4)
+
+- k1 disguise: modern clothes are refused at the gitter; coat taken unseen, letter, Musterung → admitted
+- k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen, the coat lent
+- short Bleiche HUD clears the centre and keeps the touch eye unobstructed
+- 640×360 keyboard: long dialogue clears the vitals at both court meter anchors
+
+**`chapter-k1-quelle.spec.ts`** (2)
+
+- chapter 1 at the Karlsbergquelle: no second touch, Q into summer 1789, the walk up to the court
+- chapter 1: caught on the walk up, you wake at the spring and Q there takes you back
+
+**`chapter-k1.spec.ts`** (2)
+
+- chapter 1 "Der Hof": the whole chapter as quests, both parts
+- chapter 1: no oil timer by day; caught in Teil A or by the pack in Teil B costs nothing, you wake at the anchor
+
+**`chapter-k2.spec.ts`** (4)
+
+- chapter 2: Die Flucht, played through
+- chapter 2: leaving during the departure unlocks the lantern choice without discovering the echo
+- chapter 2: caught in the hunt → home, nothing lost, anchor B back into the hunt
+- frost patrol: the catch is explained and every indicator leads back to the Parkzaun
+
+**`chapter-k3-autosave.spec.ts`** (2)
+
+- Chapter 3 Continue starts q.k3.festsaal in the first k3_3 autosave
+- Chapter 3 Continue starts q.k3.hunde in the first k3_7 autosave
+
+**`chapter-k3.spec.ts`** (5)
+
+- chapter 4 "Der Nachmittag": played through
+- chapter 3 replay from Pause leaves time to accept Peter’s chair quest
+- chapter 3: the Festsaal fuse runs out → "nichts", and the table stays empty
+- chapter 3: Continue on a fresh page restores the Festsaal floor and allows a pickup
+- the Küchenhof memory gives E to the Naturalienkabinett crates
+
+**`chapter-k4.spec.ts`** (3)
+
+- Continue recovers a kennel save with a remembered echo and no well credit
+- chapter 4: Der Steinbruch, from the station to the kennel, and the endings
+- chapter 4: the threats are fair (Steinfraß catch, soft homecoming, the empty lantern)
+
+**`chapter-prolog.spec.ts`** (3)
+
+- an old classic bookmark starts the tour and the legacy chapter is unavailable
+- landscape touch Continue with reduced motion › Continue during the first shift arrives facing the palace and gives back control
+- landscape touch Continue with reduced motion › a release slot resumes at the K1 spring in 1789, saves and reloads
+
+**`chronik.spec.ts`** (3)
+
+- chronik › world: markers, examine card, relief scan, lantern, echo, capture
+- chronik › Codex opens from a clue or Pause and returns focus on Back and Escape
+- chronik › Karte opens from M or Pause and Back only closes the map
+
+**`cinematic.spec.ts`** (1)
+
+- cinematic › orbit: start, camera moves, avatar visible, frozen, skip, clean hand-back; reduced motion
+
+**`combat-variety.spec.ts`** (5)
+
+- combat variety › the Foliant blocks, the Wuchthieb breaks its guard; the ability row shows
+- combat variety › abilities: Erdstoß ring, Wirbel, Ausfall; cooldown rings fill
+- combat variety › the Scherbling throws the Bannlicht back
+- combat variety › the summer rains embers; the Rufer calls out of the fog
+- combat variety › a pack worth the name brings a second wave from another side
+
+**`combat.spec.ts`** (6)
+
+- combat › the staff, a Nebelling undone, the dodge, vitals
+- combat › Irrlicht: untouchable until the Bannlicht; a telegraph with its ground ring
+- combat › undone at 0 Lebenskraft: caught by combat, wake, nothing lost
+- combat › reduced motion keeps the camera still; reduced flash keeps hits local
+- combat › the four bosses and the boss bar
+- combat › the Bannlicht scatters the hounds; they take no damage
+
+**`court.spec.ts`** (5)
+
+- court: holding Q through the escort fade lets the player walk after the reduced-motion shift
+- court: a watcher sees the hi-vis vest — meter, caption, lossless ejection with the first-time hint
+- court: running and the staff are tells; in the coat walking is not
+- court: the gate inspection — no letter refused, no coat ejected, running in the ring ejected, a pass opens the gate
+- court: the costume follows the coat and the era; fast travel lands outside until admitted
+
+**`enge-save.spec.ts`** (1)
+
+- Die Enge resumes between waves and after two reinforcements fall
+
+**`epilogue-resume.spec.ts`** (3)
+
+- Weiter restores the museum epilogue and its celebration
+- Weiter restores the burn epilogue and its celebration
+- Weiter restores the keep epilogue and its celebration
+
+**`flaschen.spec.ts`** (2)
+
+- Fläschchen › all 24 bottles stand in their eras, on a surface, in view
+- Fläschchen › pickup updates the toast, Sammlungen and the saved count
+
+**`forage.spec.ts`** (1)
+
+- forage: the staff cuts a fern, a chestnut drops, is picked up and thrown (TASK-090)
+
+**`framerate.spec.ts`** (6)
+
+- render pacing › pause menu: at most 15 fps, and with ?idle its frame is held
+- render pacing › title: at most 30 fps
+- render pacing › bullet time with ?idle: frames only on request; step, pilot and screenshotReady still draw
+- render pacing › a stepping loop draws once; animation frames paint the rest (TASK-075)
+- render pacing › without ?idle (e2e default) bullet time keeps paced rendering
+- render pacing › settings: Bildrate 30 / 60 / unbegrenzt (default 60) and Energiesparen persist and act
+
+**`fun-combat.spec.ts`** (3)
+
+- combat fun pass › the four bosses reveal themselves; one comes apart
+- combat fun pass › a pack with its elite and escort; the Nebelweber; telegraphs on sand and in the night
+- combat fun pass › the Gnadenstoß: a reeling elite falls to one Wuchthieb
+
+**`fx.spec.ts`** (7)
+
+- fx › era shift: today → 1789, the palace rises out of the LiDAR ground
+- fx › era shift: 1789 → 1796 seen from the air, instant and reduced-motion variants
+- fx › Q shifts only when the story allows it
+- fx › scan pulse runs over the relief
+- fx › fire: the palace burns, rooms follow the schedule, smoke catches the player
+- fx › Steinfraß: the ruin dissolves, the grey closes in, oblivion catches the player
+- fx › era ambience: snow, fireflies, mist
+
+**`hunt-ext.spec.ts`** (6)
+
+- hunt extensions › snow tracks: your prints, the pack crossing them, reading them
+- hunt extensions › drive mode: the pack herds from behind and the flanks; turning back brings you home
+- hunt extensions › finale at the kennel: the circle, lying down with the light, the calm
+- hunt extensions › persistence: an active pack config comes back after a load
+- menagerie › cassowary: it charges, you go down, you get up
+- menagerie › 1793-07: dromedaries on the dam, the jaguar beyond the lantern light
+
+**`hunt.spec.ts`** (3)
+
+- hunt › eyes in the fog, lantern, the Pikeur and his horn
+- hunt › chase and caught sequence
+- hunt › story activation, determinism and the lantern oil
+
+**`integration.spec.ts`** (2)
+
+- integration: the tour and K1 across story, fx, hunt and chronik
+- integration: round 2 tour (interiors, npc, skills/tools, snow tracks)
+
+**`interiors.spec.ts`** (6)
+
+- interiors › Festsaal 1789: candle-lit, mirrors, parquet
+- interiors › Bildergalerie 1789: the salon hang on green damask
+- interiors › Festsaal 28 July 1793: burning, smoke under the ceiling
+- interiors › Bildergalerie 1796: a ruin under the open sky
+- interiors › doorway: walk in from outside, room:enter fires
+- interiors › walls hold, doors open onto the Prunktreppe, the stair ramp leads down
+
+**`jaguar-quest.spec.ts`** (2)
+
+- accepting after three flares credits the saved calm exactly once
+- loading a stranded save pays once even after the jaguar spawn was cleared
+
+**`k3-stage.spec.ts`** (1)
+
+- K3 on stage: Ehrenhof, torch, fire from outside, Zwinger
+
+**`kastanien.spec.ts`** (1)
+
+- kastanien: E, walking over and the touch button pick them up; the count is saved; the tour end clears the rest (TASK-002)
+
+**`minimap.spec.ts`** (6)
+
+- minimap hides in other views and remembers the German setting
+- minimap measures local Canvas 2D draws, routes the Registratur lead and yields to staged HUD
+- tall landscape touch layout › fits a wrapped toast below the minimap and clear of the unlocked skills
+- small landscape phone › minimap fits beside the controls and dialogue inside the safe area
+- small landscape phone › draws the prepared terrain layer on the first historical frame
+- shortest landscape phone › a lit action hides the map and returns its space to dialogue and notices
+
+**`notes.spec.ts`** (2)
+
+- F8 notes and arrow-key turning › arrow keys turn the view (third and first person), PageUp / PageDown tilt, A / D still strafe
+- F8 notes and arrow-key turning › F8 saves a note with screenshot and context; Esc cancels; the pause menu exports and deletes
+
+**`npc.spec.ts`** (3)
+
+- npc: Hanne at the building site (1789) – figure, conversation, clue; story conditions and actions
+- npc: people are drawn solid (Marlene today, the Hofgärtner in 1789); a ghost only where it is asked for
+- barks: one per 45 s, idle after 60 s, quiet at the Rondell; Codex from the Pinnwand returns to the hub
+
+**`pacing.spec.ts`** (4)
+
+- the tour gives the player movement during its opening card
+- the test quest holds its payout during combat and shares the notice slot
+- queued clue pages open one at a time above Pause
+- Escape handles the top panel, then the visible toast, then pause
+
+**`party.spec.ts`** (6)
+
+- party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the camera back, Enter skips, talk to the guide
+- party (c): ?party=museum — the world is quiet: no tripod beam, no marker, no survey toast; all back after
+- party (d): ?party=museum from the title (no ?debug, no ?notitle) goes straight to the party, no tour
+- party (b): Escape dismisses the credits and the dogs lie at the player's feet
+- landscape phone › animated credits fit above the letterbox and a touch drag takes back the camera
+- landscape phone › OS reduced motion keeps the credits still, swipe scrolls, and tap dismisses
+
+**`perf.spec.ts`** (5)
+
+- performance › bench route: every scene within the draw-call and triangle budget
+- performance › bytes and time before the first input
+- performance › quality presets: Niedrig / Mittel / Hoch change pixel ratio, MSAA, trees
+- settings and accessibility › settings page: sections, keyboard focus, volumes, key remapping
+- settings and accessibility › high-contrast HUD with large subtitles, colour-blind relief
+
+**`photo.spec.ts`** (10)
+
+- photo mode › N at the car park, shoot the board: stars, then the album has one entry
+- photo mode › 1789: „Kein Netz“, the picture comes out white, nothing in the album
+- photo mode › N raises, reverses and pockets the phone, and the pose follows F5 (TASK-005, TASK-104)
+- photo mode › reduced motion: N cuts straight to camera mode and a static pose (TASK-005)
+- photo mode › gallery: every shot is kept on the device (IndexedDB); G opens it; full size, share / download, Album button, delete (TASK-006)
+- photo mode › blocked while the camera is taken over: a toast, the phone stays down
+- photo mode › the viewfinder hides an active measuring tool and a visible quest giver glyph
+- photo mode › the first map tutorial survives a shift while the photo phone hides it
+- photo mode on a phone (iPhone 13 landscape) › the top-row camera button opens it, the attack button is the shutter
+- photo mode on a phone (iPhone 13 landscape) › the phone bar’s „Galerie“ opens the gallery by touch; a photo opens full-size and is deleted by taps (TASK-006)
+
+**`pikeur-credit.spec.ts`** (1)
+
+- chapter 2 restores a missed chase echo, credits the early Pikeur kill and repairs a stalled save
+
+**`pilot.spec.ts`** (2)
+
+- pilot selects the chapter-two inline choice and applies the selected branch
+- pilot: act, observe, frames, look, telegraph, dialogue
+
+**`pol-flow.spec.ts`** (4)
+
+- HUD: the top-left column, skill cards, dialogue and subtitles do not overlap (3 sizes)
+- chapter 1: the guard calls out a runner; caught in Teil B → awake at the Tschifflik terrace
+- the printout card sketches the palace site
+- endings: epilogue fits 1280×720, "Ende noch einmal wählen", ending C: the hounds follow
+
+**`polish-art.spec.ts`** (4)
+
+- people: period costumes by day and by night
+- forest: species, LOD and seasons
+- palace fire: the Festsaal threatening on arrival, then burning
+- hounds: readable in fog at 30–60 m
+
+**`progression.spec.ts`** (3)
+
+- XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
+- a glowing pickup at dusk: walk over it → feed → H uses it; E picks up; enemy loot drops
+- I and Pause open Ausrüstung & Talente, and learning a talent changes the stats
+
+**`quelle.spec.ts`** (2)
+
+- Karlsbergquelle: E at the trough, the still moment, the one shift to 1789, Q home
+- the title backdrop of a save that rests at home shows the spring (TASK-087)
+
+**`quests.spec.ts`** (5)
+
+- quests: Hanne gives a task, the tracker counts, the turn-in tells the history; the quest log keeps it
+- quests: save and load keep the task and its count; reset withdraws the world
+- Chapter 2 shortcut arrives in 1789 with Marlene’s staff, the Bussole page and chestnuts
+- chapter 4 opener: the "there: Q" place has its marker in the present
+- chapter 5 opener: the "there: Q" place has its marker in the present
+
+**`readability.spec.ts`** (5)
+
+- round 6 readability › enemies at range and up close; numbers beside the target; no camera inside a big body
+- round 6 readability › HUD zones: tracker, vitals, abilities, feed and boss bar never overlap (three sizes)
+- round 6 readability › no edge markers during a boss reveal; the tracker steps back
+- round 6 readability › K2 sight cones read under the frost fog at 25 and 40 m
+- round 6 readability › the carts echo turns the view to the carts
+
+**`scenery.spec.ts`** (4)
+
+- scenery › 1796: the quarry at the Baumagazin, its wall holds, the Hohenburg in the west
+- scenery › 1789: building site, kennels, the passage out of the Tempelzimmer, the Ehrenhof gate, fireworks
+- scenery › February 1793: the park fence, Mannlich’s windows, no snow in the gallery
+- scenery › dawn: Morgengrauen at the Quelle
+
+**`setpieces.spec.ts`** (7)
+
+- set pieces › K1: the par force hunt down the cascade, the stand at the narrows
+- set pieces › K1: the fireworks echo fills the sky over the Rondell
+- set pieces › K3: the Festsaal — four things in the burning hall, E on one
+- set pieces › K4: the Steinfraß eats in from the edge
+- set pieces › ending staged in the engine: museum
+- set pieces › ending staged in the engine: burn
+- set pieces › ending staged in the engine: keep
+
+**`skills.spec.ts`** (7)
+
+- skills and survey tools › gating, unlock card with Laub, maps 1840 and 1935
+- skills and survey tools › an unlock card steps aside while a story title card shows (no overlap)
+- skills and survey tools › measuring the gallery (Kartograf 3) gives the model length
+- skills and survey tools › Baumeister: plan sheet and confidence view
+- skills and survey tools › Röntgenblick: ground points under the canopy, trees fade
+- skills and survey tools › Spurenleser: horn meaning and pack routes
+- skills and survey tools › settings: Rauhnacht, captions, indicators, graphics; key help
+
+**`smoke.spec.ts`** (11)
+
+- the tour starts with audio and Continue restores the read-only autosave
+- the title protects an unreadable autosave when New Game is cancelled
+- the title asks before replacing an autosave that appears during name entry
+- saved-game actions keep their positions when ready (ordinary save)
+- saved-game actions keep their positions when ready (ending slot)
+- title screen clears busy state if terrain loading fails
+- title screen startup reports a renderer error before the title mounts
+- desktop › title screen takes over the first-paint Bussole in place
+- phone › title screen takes over the first-paint Bussole in place
+- world › renders every era and scan mode without errors
+- world › player walks, crouches, uses spirit view only today, and state saves
+
+**`stage-k2k4.spec.ts`** (10)
+
+- staged set pieces (K2 / K4 / endings) › K4: the rewind — carts roll backwards uphill, the stones fly back into the wall
+- staged set pieces (K2 / K4 / endings) › K4: November 1840 — Laub at the theodolite, twelve pairs of eyes, he runs
+- staged set pieces (K2 / K4 / endings) › K4: after W8 — the hounds lie round Jost, he kneels by one; prints in the hoarfrost
+- staged set pieces (K2 / K4 / endings) › K2: the Kabinett door — the eye at the crack, the room behind it, the other crack; the frost on the compass
+- staged set pieces (K2 / K4 / endings) › K2: the sneak — sight cones of the hounds, then "Sicher. Aufstehen."; the candle; the thaw
+- staged set pieces (K2 / K4 / endings) › K2: the departure — wagons and torches roll out north and go small in the fog
+- staged set pieces (K2 / K4 / endings) › K2: Landremont — the riders gallop past you up to the palace (no caption)
+- staged set pieces (K2 / K4 / endings) › Endings: the burn shows its memories through the burning pages; the museum needle; the keep prints
+- staged set pieces (K2 / K4 / endings) › Endings: the museum needle settles north; the keep ending leaves prints before the step
+- staged set pieces (K2 / K4 / endings) › Bussole cues (lid, needle, ticking) and the Registratur papers; the passing frost
+
+**`story.spec.ts`** (8)
+
+- story: new game flow (warning → name → tour map) starts the tour
+- story: save from Pause, cancel overwrite, then continue
+- story: saves the final era during storage backoff when players hide the tab
+- story: saves the final era during storage backoff when players return to the title
+- story: home at the Quelle by day and night, dialogue portraits
+- story: Pause chapters, objective and Bussole
+- story: caught by the pack → home at the Quelle
+- story: ending, epilogue and credits
+
+**`touch.spec.ts`** (13)
+
+- HUD stays in the safe area with the full touch arc and a viewfinder result
+- touch on iphone-13 › walk, look, hit and navigate Pause
+- touch on pixel-7 › walk, look, hit and navigate Pause
+- touch on ipad-pro-11 › walk, look, hit and navigate Pause
+- survey tools on a landscape phone › the Rondell highlights the lantern while standing in the light
+- survey tools on a landscape phone › opens one survey menu and uses relief, measurement and spirit view by touch
+- survey tools on a landscape phone › replaying an ending from Pause refreshes the controls after landing
+- notices on a small landscape phone › outside taps dismiss, while drags, action buttons and modal scrolling still work
+- touch at the Karlsbergquelle › uses Pause for chapters and Aktion for the water
+- touch at the Chapter 4 kennel › a stranded save finishes with Hinlegen then Laterne
+- touch at the Chapter 4 kennel › one Hinlegen tap settles the gathered pack
+- touch: title and settings by tap › new game by taps; Touch-Steuerung Aus hides the controls
+- touch: title and settings by tap › portrait keeps title menus usable and shows the rotate overlay during play
+
+**`tour-slice.spec.ts`** (3)
+
+- the guide takes E at the car park only: no empty talk at the Felsenpfad, the Weiher and the Quelle (TASK-076)
+- tour: car park → Felsenpfad → wind and dogs → the deer photo → Weiher → Quelle → 1789 → chapter 1
+- landscape phone › the parking-lot objective fits with the touch HUD active
+
+**`travel-paths.spec.ts`** (1)
+
+- travel: the Wegweiser on the Waldweg › at the Weiher the motes show and follow the north-shore path, not the crow line
+
+**`travel-session.spec.ts`** (1)
+
+- going to the title during fast travel keeps the departure autosave
+
+**`turn-light.spec.ts`** (2)
+
+- turning: light › the haze under the trees stays as it is while the view turns (forest edge, Niedrig)
+- turning: light › a rebuild of the tree lists leaves the sun shadows in view as they were (plateau, Mittel)
+
+**`twins-echo.spec.ts`** (2)
+
+- Chronik echoes: the twin hook keeps the smoke silhouette › k1: Mannlich in the Pfeilersaal is still the smoke figure
+- Chronik echoes: the twin hook keeps the smoke silhouette › k2: the seated Duke at the Kabinett desk is still the smoke figure
+
+**`voice.spec.ts`** (1)
+
+- voice: a recorded line plays through its chain, its subtitle shows and types to the clip
+
+**`walk.spec.ts`** (5)
+
+- walk (a): demo — the guide and the group walk to abzweig with the player following
+- walk (b): the player stays put → group:waiting (and a bark), comes close → group:resumed
+- walk (c): a teleport > 60 m ahead snaps the guide to the stop ahead (skipped); warp goes on
+- walk (e): the group held on the dam leaves a lane, the player walks through to the waiting guide (TASK-082)
+- walk (d): perf — 16 bodies vs. none at the high, medium and low tiers; screenshots
+
+**`world.spec.ts`** (4)
+
+- world › survey points: walk up to one, open the map, travel there, blocked in a fight
+- world › route POIs: a guarded cache opens, a Fundstück is found, and a Wegstein heals and refills oil
+- world › wayfinding: the park gate stands open, the Wegweiser goes round the palace
+- world › set pieces: Apfelallee, menagerie, Festsaal, the Zwinger today, rolling carts, the Westblick
+
+## Hosted measurements
+
+Times use actual job durations and exclude waits for a runner.
+
+| Run | Coverage | Wall time | Runner-minutes |
+| --- | --- | ---: | ---: |
+| [46411918908](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46411918908) | Before, full at `e8c26a4c` | 60m 50s | 354.2 |
+| [46422156978](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46422156978) | Quick, Tour and three endings | 2m 37s | 3.9 |
+| Same selection | Early check alone from plan start | 1m 45s | 1.8 |
+| [46420249623](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46420249623) | Uninterrupted run that produced the checked-in handoffs | 43m 53s in Playwright job | 43.9 |
+
+The six-spec [stress run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46423236153)
+passed all 39 cases. Test time was 47.7 runner-minutes, down from 81.0 for those specs in the
+baseline. The longest shard took 12m 42s before recalibration. Its full Tour case took 6.7 minutes.
+
+On the early check, checkout took 5s, artifact download 1s, pnpm and Node setup 4s,
+install 1s, and the warm browser cache plus install 3s. Vite preview became available 0.37s
+after launch. The planning job took 26s including one shared Vite build and artifact upload.
+The earlier baseline's campaign runner spent 11s on checkout, 4s downloading the artifact,
+13s setting up pnpm and Node, 1s installing dependencies and 26s on Chromium plus system
+dependencies. Its shared build took 4s within the 38-second plan job.
+
+| Gate | Local before | Local branch probe | Hosted before | Hosted branch probe |
+| --- | ---: | ---: | ---: | ---: |
+| Typecheck | 1.66s | 0.82s | 3s | 2s |
+| Unit tests | 96.18s | 51.27s | 243s | 135s |
+| Content validation | under 1s | 0.35s | 1s | 1s |
+| Build | 1.64s | 1.30s | 4s | 3s |
+
+Hosted Gates probes [before](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46416580304)
+and [after splitting the collision-route unit tests](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46423449047).
+The route checks use the same physics and colliders and can run on separate Vitest workers.
+Moving the independent indoor checks into their own file reduced a later local unit run to 29.74s.

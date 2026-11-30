@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ALWAYS_SPECS, AREA_RULES, FULL_LABEL, FULL_ONLY_SPECS, QUICK_SPECS } from '../scripts/ci/e2e-areas';
 import { SPEC_MINUTES } from '../scripts/ci/e2e-minutes';
-import { specTimings, toTsv } from '../scripts/ci/e2e-timings';
+import { caseTimings, specTimings, toTsv } from '../scripts/ci/e2e-timings';
 import { checkout, findRule, globToRegExp, planSelection, relativeImports, selectE2e, specsImporting, type RepoView } from '../scripts/ci/select-e2e';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -331,5 +331,11 @@ describe('spec timings', () => {
     expect(timings).toEqual([{ spec: 'smoke', minutes: 3.1, tests: 3, failed: 1, flaky: ['walks | far'], slowest: 'walks | far', slowestMinutes: 2 }]);
     expect(toTsv(timings)).toBe('smoke\t3.1\t3\t1\t1\twalks   far\t2\twalks   far\n');
     expect(specTimings({})).toEqual([]);
+    expect(caseTimings(report)).toEqual({
+      'smoke.spec.ts › boots': 1,
+      'smoke.spec.ts › world › walks | far': 0.5,
+    });
+    const [file] = report.suites;
+    expect(specTimings({ suites: [{ ...file, suites: [] }, { ...file, specs: [] }] })).toEqual(timings);
   });
 });

@@ -1,12 +1,17 @@
+import caseMinutes from './e2e-case-minutes.json' with { type: 'json' };
+
+/** Measured successful attempts, keyed by the exact Playwright filter. */
+export const CASE_MINUTES: Readonly<Record<string, number>> = caseMinutes;
+
 /**
  * Minutes each e2e spec file takes on a hosted runner (SwiftShader, one worker).
  *
  * The shard planner balances shards with these numbers and sizes the matrix of a selected run from
  * them. A spec that is missing here counts DEFAULT_TEST_MINUTES per runnable test.
  *
- * Historical fallback: run 46104995434. New circuit: run 46422156978 for quick, tour and synthetic
- * endings. Every run prints a "Spec timings" table in its summary and uploads
- * `e2e-timings-*` artifacts. Hosted runners differ by up to a factor of two between runs (the
+ * Historical fallback: run 46104995434. Quick, Tour and synthetic endings: run 46422156978.
+ * Rebalanced heavy specs and case weights: run 46423236153. Every run prints a "Spec timings"
+ * table and uploads `e2e-case-timings-*`. Hosted runners differ by up to a factor of two (the
  * campaign took 20 to 47 minutes for the same code), so update a number only when a spec
  * changed for good, and do not chase small differences.
  */
@@ -52,24 +57,24 @@ export const SPEC_MINUTES: Readonly<Record<string, number>> = {
   npc: 1.9,
   pacing: 3,
   party: 4.7,
-  perf: 12.3,
+  perf: 9.9,
   photo: 5.2,
   'pikeur-credit': 0.2,
   pilot: 0.7,
-  'pol-flow': 9.6,
+  'pol-flow': 4.6,
   'polish-art': 12.2,
   progression: 2.4,
   quelle: 0.8,
   quests: 4.2,
   readability: 6.6,
-  scenery: 9.2,
+  scenery: 2.9,
   setpieces: 4,
   skills: 3.9,
   smoke: 8.4,
-  'stage-k2k4': 10.7,
+  'stage-k2k4': 5.8,
   story: 9,
-  touch: 10.7,
-  'tour-slice': 10.2,
+  touch: 16.8,
+  'tour-slice': 7.7,
   'travel-paths': 0.5,
   'travel-session': 0.3,
   'twins-echo': 1.9,

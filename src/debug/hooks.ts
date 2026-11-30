@@ -24,7 +24,8 @@ export interface KqHooks {
   /**
    * Advance n fixed steps and one presentation frame. The GPU draw is deferred to the next animation
    * frame while the GPU is still busy with the previous stepped draw (always within one task; see
-   * src/debug/stepGate.ts) and always with ?manual&faststep. `{ draw: true }` draws now in any case.
+   * src/debug/stepGate.ts). With ?manual&faststep&idle a step only prepares state.
+   * `{ draw: true }` draws now in any case.
    */
   step(n?: number, opts?: { draw?: boolean }): void;
   /** Deep copy of the game state. */
