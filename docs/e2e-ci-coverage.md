@@ -539,3 +539,59 @@ Fix: every full suite plans on up to 14 runners, the weights are the slowest sam
 (`scripts/ci/e2e-calibrate.ts`), the planner warns above 27 planned minutes, and tests a shard
 never reached are listed as a planning failure. Planned now: 12 regular shards of 25.6 minutes
 and the chain's shard at 26.1 (estimates, slowest samples).
+
+### Frames on request (TASK-094, package Q2/Q3)
+
+Most hosted cases assert game state or DOM layout, but every fixed step and every browser
+animation frame used to paint a SwiftShader frame, and each Playwright command queued behind
+those frames. Cases that load `e2e/helpers/logic-page.ts` (`logicPage(page)` or
+`logicTest`) set a flag before navigation. Under WebDriver only, the game then prepares every
+frame (fixed updates, UI, camera, transforms) and paints only when the test asks for it:
+`kq.screenshotReady(n)`, `kq.step(n, { draw: true })`, an explicit capture. Players never get
+the flag, and nothing in the game or the save format changes.
+
+Measured on hosted runners (same cases, minutes):
+
+| Case | Before (slowest of runs on main) | After |
+| --- | ---: | ---: |
+| Same-run campaign chain | 24.7 to 26.1 | 2.6 |
+| Quality presets (one real frame per preset) | 5.0 | 0.8 to 1.1 |
+| Chapter 4 | 4.9 | 0.7 |
+| Ten state and layout specs (hunt, hunt-ext, combat, combat-variety, fun-combat, chronik, twins-echo, scenery, npc, readability) | 26.4 | 9.6 |
+| Four set-piece specs (setpieces, k3-stage, cinematic, stage-k2k4) | 15.0 | 4.3 |
+| Whole regular suite, test minutes | 309 | 107 |
+
+Where the coverage went:
+
+- Every assertion still runs in the merge suite. Rendering at each graphics preset still
+  draws one real frame per preset (`perf.spec.ts`), and every view that a case used to
+  photograph still draws one frame before the case goes on, so draw errors still fail it.
+- The campaign chain no longer paints its 38 minutes of game time. The painted title-to-credits
+  run stays in the post-merge lane: `campaign.yml` runs after every push to `main` and opens
+  the issue "The uninterrupted campaign is red on main" when it fails.
+- Review PNGs (not compared by any assertion) are written only with `KQ_E2E_SCREENSHOTS=1`
+  on hosted runs, and always locally.
+- Specs that measure real frames keep painting: frame pacing (`framerate`, except its
+  settings case, which checks settings and the pacing policy), photo grading (it reads
+  pixels), `animals` (photo stars), `art`, `turn-light`, `party` (draw-call counts), `walk`
+  (tier samples), `notes` (screenshot in the note), `minimap`, `touch-layout`.
+
+`touch-layout`'s production phone case (6 to 12 minutes, the heaviest regular case) was tried
+with frames on request. It then never shows the level card: the card director's hold state did
+not clear within the tick budget. That case still paints and is the reason the longest shard
+cannot drop much under its own length.
+
+Full runs, times without waiting for a runner (plan job + longest shard + result job):
+
+| | Before: [46519216295](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46519216295) | After: [46529359667](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46529359667) |
+| --- | ---: | ---: |
+| Full suite | 28m 19s | 12m 27s (22m 18s on the clock: the shards waited for runners used by other runs) |
+| Longest shard | 27m 35s | 11m 50s (`touch-layout` production case: 9.8 min alone) |
+| Runner-minutes (plan, quick, shards) | 267 | 115 |
+| Quick check | 1m 41s | 1m 28s |
+| Shard start to Playwright (checkout, artifact, pnpm, browser cache) | 14 to 37 s, mean 20 s | 13 to 37 s, mean 18 s |
+
+The planner now puts the heaviest case alone on a shard and fills the other shards to its length
+(12 regular shards at 9.8 estimated minutes). Every full suite can use 14 runners and selected
+runs 10. Most pull requests change shared code and run the full suite, so the full suite is also
+the typical pull-request time.

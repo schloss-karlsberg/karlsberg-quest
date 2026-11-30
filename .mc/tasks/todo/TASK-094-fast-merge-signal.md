@@ -30,6 +30,15 @@ updated: 2026-11-30
 - Use full runs to validate path selection. Investigate the release workflow’s action-required
   status separately.
 
+## Frames on request (2026-12-01)
+
+- Cases that assert state or DOM load `e2e/helpers/logic-page.ts`: under WebDriver the game
+  prepares every frame and paints only on request. Full run 46529359667: 12m 27s without
+  runner waits (was 28m 19s), longest shard 11m 50s, 115 runner-minutes (was 267), quick 1m 28s.
+- Still above target: the `touch-layout` production phone case (6 to 10 min) sets the shard
+  length; with frames on request it never shows the level card (card director hold), so it
+  still paints. Next: find that hold, or split the case by viewport size.
+
 ## Main push budget (2026-11-30)
 
 - Push runs on `main` (10-runner cap) timed out on three commits: 300 measured runner-minutes on

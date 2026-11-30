@@ -45,8 +45,9 @@ gh run list --workflow e2e.yml --branch <branch> --limit 3
 gh run watch <run-id> --exit-status
 ```
 
-Quick took 1m 23s once assigned a runner. The same-run campaign handoff case took 2m 43s.
-Use the full suite (omit `specs`) for shared or cross-system changes. The separate
+Once a runner picks it up, quick takes about 1.5 minutes, a selection of a few specs takes 3 to 6
+minutes, and the full suite takes about 12.5 minutes on 14 runners. Use the full suite (omit
+`specs`) for shared or cross-system changes. The separate
 title-to-credits run is available with `-f campaign=true`. See
 [hosted timings and coverage](docs/e2e-ci-coverage.md) for run links and queue time.
 
