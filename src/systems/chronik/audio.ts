@@ -70,11 +70,13 @@ export function paper(am: AudioManager, strength = 1): void {
 }
 
 /** The rising, breath-like swell when an echo opens. */
-export function echoSwell(am: AudioManager, dest?: AudioNode | null): void {
-  const d = out(am, dest);
+export function echoSwell(am: AudioManager): (() => void) | undefined {
+  const output = am.bus('sfx');
   const ctx = am.ctx;
   const buf = am.noise();
-  if (!ctx || !d || !buf) return;
+  if (!ctx || !output || !buf) return;
+  const d = ctx.createGain();
+  d.connect(output);
   const t = ctx.currentTime;
   const src = ctx.createBufferSource();
   src.buffer = buf;
@@ -92,17 +94,17 @@ export function echoSwell(am: AudioManager, dest?: AudioNode | null): void {
   src.stop(t + 2.4);
   tone(am, d, { f: 55, t: 0, dur: 3.2, gain: 0.12, attack: 1.2 });
   tone(am, d, { f: 82.4, t: 0.4, dur: 2.8, gain: 0.06, attack: 1.0 });
+  return () => d.disconnect();
 }
 
 /**
  * Whispered speech: band-passed noise in syllable-like bursts with moving formants. The words
  * are never intelligible; the subtitles carry them.
  */
-export function whisper(am: AudioManager, dest: AudioNode | null, seconds: number, seed = 1, gain = 0.16): void {
+export function whisper(am: AudioManager, dest: AudioNode, seconds: number, seed: number, gain: number, onEnd: () => void): (() => void) | undefined {
   const ctx = am.ctx;
   const buf = am.noise();
-  const d = out(am, dest);
-  if (!ctx || !d || !buf) return;
+  if (!ctx || !buf) return;
   let s = seed * 9301 + 49297;
   const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   const t0 = ctx.currentTime + 0.05;
@@ -125,7 +127,7 @@ export function whisper(am: AudioManager, dest: AudioNode | null, seconds: numbe
   src.connect(hp);
   hp.connect(f1).connect(mix);
   hp.connect(f2).connect(mix);
-  mix.connect(env).connect(d);
+  mix.connect(env).connect(dest);
   let t = t0;
   const end = t0 + seconds;
   while (t < end) {
@@ -139,8 +141,21 @@ export function whisper(am: AudioManager, dest: AudioNode | null, seconds: numbe
     t += syl + (rnd() < 0.22 ? 0.18 + rnd() * 0.25 : 0.02 + rnd() * 0.05);
   }
   src.start(t0);
-  src.onended = am.holdVoice();
+  const release = am.holdVoice();
+  let playing = true;
+  const done = () => {
+    if (!playing) return;
+    playing = false;
+    release();
+    onEnd();
+  };
+  src.onended = done;
   src.stop(end + 0.4);
+  return () => {
+    if (!playing) return;
+    src.stop(ctx.currentTime);
+    done();
+  };
 }
 
 export interface BreathLoop {

@@ -136,6 +136,7 @@ it.each(listeningSteps)('%s %s gives the %s instruction at the clue', (beat, id,
     state.mutable.flags['court.admitted'] = true;
     chronik.frame(0.2, ctx);
     expect(start).toHaveBeenCalledWith({ id });
+    expect(prompt.mock.lastCall?.[1]).toBeUndefined();
   } else if (condition === 'hold') {
     expect(prompt).toHaveBeenLastCalledWith('E', hint, 'chronik');
   } else {
@@ -322,4 +323,52 @@ it('removes the E prompt whenever the visible clue action is blocked', () => {
   expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.examine', 'chronik');
   events.emit('shift:begin', { from: '1793-07', to: 'today' });
   expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'chronik');
+});
+
+it('leaves the gallery measurement to the survey tool instead of offering E', () => {
+  const { ctx, state, events, pressed, held, prompt } = setup();
+  const id = 'clue.k3.messen';
+  const clue = ctx.content.clues.get(id)!;
+  const { x, z } = clue.where;
+  ctx.era.set('1793-07');
+  ctx.player.position.set(x, 0, z);
+  state.mutable.skills.kartograf = 3;
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id);
+
+  chronik.frame(1 / 60, ctx);
+  expect(prompt).not.toHaveBeenCalled();
+  expect(ctx.chronikTapAvailable?.()).toBe(false);
+  held.mockReturnValue(false);
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1 / 60, ctx);
+  expect(state.state.inventory.clues).not.toContain(id);
+
+  const point = { x, y: 0, z };
+  events.emit('measure:done', { a: point, b: point, distance: 80, horizontal: 80, rise: 0 });
+  chronik.update(1.3, ctx);
+  expect(state.state.inventory.clues).toContain(id);
+});
+
+it('ignores a delayed story echo after an era shift or after the memory was heard', () => {
+  const { ctx, state, events } = setup();
+  const id = 'clue.k2.orangerie';
+  const start = vi.fn();
+  events.on('echo:start', start);
+  ctx.era.set('today');
+  events.emit('echo:play', { id });
+  expect(start).not.toHaveBeenCalled();
+
+  ctx.era.set('1793-02');
+  events.emit('shift:begin', { from: '1793-02', to: 'today' });
+  events.emit('echo:play', { id });
+  expect(start).not.toHaveBeenCalled();
+  events.emit('shift:done', { from: 'today', to: '1793-02' });
+  events.emit('echo:play', { id });
+  expect(start).toHaveBeenCalledExactlyOnceWith({ id });
+
+  ctx.player.position.set(1100, 0, -960);
+  chronik.update(1 / 60, ctx);
+  expect(state.state.inventory.clues).toContain(id);
+  events.emit('echo:play', { id });
+  expect(start).toHaveBeenCalledTimes(1);
 });

@@ -105,7 +105,7 @@ function setup(stranded = false) {
     events.emit('game:start', { resumed });
   };
   return {
-    events, state, save, dialogue, pushReward, payout, start, era, hud, position, world, cards, bannerVisible,
+    events, state, save, dialogue, pushReward, payout, start, era, hud, position, world, cards, bannerVisible, progression,
     setCombat: (on: boolean) => { hud.inAction = on; },
     setEnemies: (targets: readonly EncounterTarget[]) => { enemies = targets; },
     setDialogue: (open: boolean) => { dialogueOpen = open; },
@@ -288,7 +288,9 @@ describe('actionable quest markers', () => {
         expect(kq.quests?.lead(), id).toMatchObject({ quest: q.id, objective: o.id, x: enemy.x, z });
         expect(hud.waymark.set.mock.lastCall?.[0], id).toMatchObject({ x: enemy.x, y: enemy.y, z });
         setEnemies([other]);
-        quests.frame(0.11);
+        // A departing target can die without crediting the open quest.
+        events.emit('enemy:killed', { ...enemy, id: 'departed', group: 'unrelated', era: q.era!, by: 'env' });
+        quests.frame(1 / 60);
         expect(kq.quests?.lead(), id).toMatchObject({ x: other.x, z });
         setEnemies([]);
         quests.frame(0.11);
@@ -297,6 +299,35 @@ describe('actionable quest markers', () => {
     }
     expect(audited).toBeGreaterThanOrEqual(25);
     expect(bosses.sort()).toEqual(['pikeur', 'schuldbuch', 'steinbrecher', 'strohmann']);
+  });
+
+  it('replaces the last Küchenhof enemy with Hanne’s basket on the first frame after the kill', () => {
+    const { events, state, era, hud, position, setEnemies, progression } = setup();
+    const q = 'q.k3.nachmittag';
+    const group = `${q}.schatten`;
+    const enemy = { x: 1214, y: 8, z: -1176, group, kind: 'raffschatten', boss: false, aggro: true };
+    const kq = {} as KqHooks;
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    quests.attachDebug(kq);
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+    const slice = state.slice('quests', createQuestSlice);
+    slice.quests = { [q]: { state: 'active', counts: { ehrenhof: 1, stroh: 1, stuhl: 1, schatten: 3 }, t: 0 } };
+    slice.tracked = [q];
+    era.current = '1793-07';
+    Object.assign(position, enemy);
+    events.emit('save:loaded', { slot: 'auto' });
+    setEnemies([enemy]);
+    quests.frame(0);
+    expect(kq.quests?.lead()).toMatchObject({ objective: 'schatten', x: enemy.x, z: enemy.z });
+
+    setEnemies([]);
+    events.on('loot:place', (pickup) => progression.place(pickup));
+    events.emit('enemy:killed', { ...enemy, id: 'last-raffschatten', era: '1793-07', by: 'light', quest: q, objective: 'schatten' });
+    hud.waymark.set.mockClear();
+    quests.frame(1 / 60);
+    expect(kq.quests?.lead()).toMatchObject({ objective: 'korb', x: 1213, z: -1178 });
+    expect(hud.waymark.set).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ x: 1213, z: -1178 }));
   });
 
   it('routes an offered main quest to Hanne even if a saved story line points to the Quader', () => {

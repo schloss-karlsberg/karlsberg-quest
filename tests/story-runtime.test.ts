@@ -1024,6 +1024,9 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(beat(game)).toBe('k1/k1_0');
     expect(dialogue.shown()).toEqual(arrivalLines);
     expect(game.storyLayer.byTestId('story-card')?.textContent).toContain('Der Hof');
+    expect(game.ctx.storySpeech?.holdsBarks).toBe(true);
+    for (let i = 0; i < 120; i++) game.tick(0.5);
+    expect(game.ctx.storySpeech?.holdsBarks).toBe(false);
   });
 
   it.each([

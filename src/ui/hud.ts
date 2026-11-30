@@ -384,8 +384,9 @@ export class Hud {
   private renderPrompt(): void {
     // A low-priority prompt such as opening the spring hub yields to a nearby interaction.
     const all = this.promptBlocks.size ? [] : [...this.prompts.entries()];
-    // The NPC owns E while its offer is in reach. Ambient or tutorial prompts can wait below it.
-    const topEntry = all.find(([owner]) => owner === 'npc') ?? all.filter(([, p]) => !p.low).pop() ?? all.pop();
+    // The active return objective takes priority at its anchor. Otherwise the NPC owns E.
+    const topEntry = all.find(([owner]) => owner === 'shift-anchor') ?? all.find(([owner]) => owner === 'npc') ??
+      all.filter(([, p]) => !p.low).pop() ?? all.pop();
     this.promptTop = topEntry?.[0] ?? null;
     const top = topEntry?.[1];
     this.onPrompt?.(top?.key ?? null, top ? top.text || null : null);

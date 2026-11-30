@@ -904,7 +904,7 @@ class StoryRuntime {
   }
 
   private holdsBarks(): boolean {
-    return (this.slice.chapter === 'tour' && this.slice.beat === 't18') ||
+    return this.overlays.holdsLines || (this.slice.active && this.slice.chapter === 'tour' && this.slice.beat === 't18') ||
       this.presenter.authoredSpeech || this.queue.some((action) => action.speech) || this.gated.some((action) => action.speech);
   }
 
@@ -1997,7 +1997,7 @@ class StoryRuntime {
     const ctx = this.ctx;
     const anchor = shiftAnchor(ctx.state.state.flags);
     const objective = this.slice.objective?.text ?? '';
-    const goal = ctx.ui.hud.questLead?.shift || (/\bQ\b/.test(objective) && !isReturnHold(objective));
+    const goal = (ctx.ui.hud.questLead?.shift && !isReturnHold(ctx.ui.hud.questLead.label)) || (/\bQ\b/.test(objective) && !isReturnHold(objective));
     const available = ctx.era.current === 'today' && goal && anchor && anchor.to !== 'today' &&
       !this.shiftBlocked() && !this.findPrompt && !ctx.player.frozen && !ctx.pause.paused &&
       ctx.input.enabled !== false && ctx.ui.modals.count === 0 && anchorInRange(anchor, ctx.player.position);

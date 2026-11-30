@@ -258,6 +258,7 @@ class QuestRuntime {
         this.dirty = true;
       }),
       ev.on('objective:set', () => { this.markIn = 0; }),
+      ev.on('enemy:spawned', () => { this.markIn = 0; }),
       ev.on('player:teleport', () => this.resetRoutes()),
       ev.on('era:change', () => {
         this.availIn = 0;
@@ -303,6 +304,7 @@ class QuestRuntime {
         ctx.events.emit('quest:deed', { flag: d.flag, value: d.value, item });
       }),
       ev.on('enemy:killed', ({ kind }) => {
+        this.markIn = 0;
         const b = (this.book.slice.bestiary ??= {});
         b[kind] = (b[kind] ?? 0) + 1;
       }),

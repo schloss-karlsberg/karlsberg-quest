@@ -53,6 +53,8 @@ export class EchoDirector {
   private stage = new Group();
   private center = new Vector3();
   private breath: BreathLoop | null = null;
+  private stopSwell?: () => void;
+  private readonly stopWhispers = new Set<() => void>();
   /** Finished by departure or by taking another clue, without opening a card. */
   private walked = false;
   private clearCaption?: () => void;
@@ -151,7 +153,7 @@ export class EchoDirector {
     this.label.classList.toggle('real', !fiction);
     this.label.classList.add('show');
     this.clearCaption = ctx.ui.hud.subtitle(null, ctx.t('chronik.echo.caption'), 2600);
-    echoSwell(ctx.audio);
+    this.stopSwell = echoSwell(ctx.audio);
     const src = ctx.audio.createSource3D('sfx', { refDistance: 3 });
     if (src) {
       src.setPosition(this.center.x, ctx.world.heightAt(this.center.x, this.center.z) + 1.5, this.center.z);
@@ -162,7 +164,7 @@ export class EchoDirector {
         setLevel: (v) => b.setLevel(v),
         stop: () => {
           b.stop();
-          setTimeout(() => src.dispose(), 2500);
+          src.dispose();
         },
       };
     }
@@ -195,9 +197,13 @@ export class EchoDirector {
         const src = ctx.audio.createSource3D('voice', { refDistance: 2.5 });
         if (src) {
           const w = fig.pos;
-          src.setPosition(w.x, ctx.world.heightAt(w.x, w.z) + 1.6, w.z);
-          whisper(ctx.audio, src.input, c.dur * 0.75, c.start * 13 + c.figure, 0.2);
-          setTimeout(() => src.dispose(), (c.dur + 1) * 1000);
+          src.setPosition(w.x, (fig.mark ? p.y : ctx.world.heightAt(w.x, w.z)) + 1.6, w.z);
+          const stop = whisper(ctx.audio, src.input, c.dur * 0.75, c.start * 13 + c.figure, 0.2, () => {
+            src.dispose();
+            if (stop) this.stopWhispers.delete(stop);
+          });
+          if (stop) this.stopWhispers.add(stop);
+          else src.dispose();
         }
       }
     }
@@ -286,6 +292,9 @@ export class EchoDirector {
     this.ctx.post.uniforms.uDesaturate!.value = this.desat0;
     this.breath?.stop();
     this.breath = null;
+    this.stopSwell?.();
+    this.stopSwell = undefined;
+    for (const stop of this.stopWhispers) stop();
     this.label.classList.remove('show');
     this.clearCaption?.();
     this.clearCaption = undefined;

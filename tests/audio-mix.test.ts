@@ -224,8 +224,7 @@ it('fades water with altitude and winter, routes dread to music, and stops both 
   }
 });
 
-it('disconnects both spatial audio nodes per echo after its tail on completion and abort', () => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+it('silences echo audio before releasing the scene on departure, completion or abort', () => {
   const element = { append() {}, remove() {}, classList: { toggle() {}, add() {}, remove() {} } };
   vi.stubGlobal('document', { createElement: () => ({ ...element }) });
   const audio = new AudioManager();
@@ -254,31 +253,39 @@ it('disconnects both spatial audio nodes per echo after its tail on completion a
     [value.input, value.panner] as Node[]
   )).reduce((sum, node) => sum + node.connections.length, 0);
 
-  for (const aborted of [true, false, true, false]) {
+  for (const finish of ['abort', 'complete', 'departure', 'replace'] as const) {
+    const firstSource = sources.length;
     echo.start(clue);
+    const swell = sources[firstSource]!;
     expect(liveConnections()).toBe(2);
     echo.update(2);
     expect(liveConnections()).toBe(4);
     expect(duckGain(audio, 'ambience')).toBe(0.38);
     const whisper = sources.at(-1)!;
-    if (aborted) echo.finish(true);
-    else echo.update(echo.progress.total);
-    expect(echo.active).toBe(false);
-    expect(scene.children).toHaveLength(0);
+    expect(reaches(swell, bus(audio, 'sfx'))).toBe(true);
+    if (finish === 'abort') echo.finish();
+    else if (finish === 'complete') echo.update(echo.progress.total);
+    else if (finish === 'replace') echo.start(clue);
+    else {
+      ctx.player.position.x = 100;
+      echo.update(1 / 60);
+      ctx.player.position.x = 0;
+    }
+    const replacing = finish === 'replace';
+    expect(echo.active).toBe(replacing);
+    expect(scene.children).toHaveLength(replacing ? 1 : 0);
     expect(ctx.post.uniforms.uDesaturate!.value).toBe(0.1);
-    expect(vi.getTimerCount()).toBe(2);
-    expect(whisper.stop).toHaveBeenCalledExactlyOnceWith(expect.any(Number));
-    const stopAt = whisper.stop.mock.calls[0]![0];
-    expect(Number.isFinite(stopAt)).toBe(true);
-    expect(stopAt).toBeGreaterThan(currentTime);
-    whisper.end();
-    vi.runAllTimers();
-    expect(liveConnections()).toBe(0);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(whisper.stop).toHaveBeenLastCalledWith(currentTime);
+    expect(reaches(swell, bus(audio, 'sfx'))).toBe(false);
+    expect(reaches(whisper, bus(audio, 'voice'))).toBe(false);
+    expect(liveConnections()).toBe(replacing ? 2 : 0);
     expect(duckGain(audio, 'ambience')).toBe(1);
+    whisper.end();
+    expect(duckGain(audio, 'ambience')).toBe(1);
+    if (replacing) echo.finish();
   }
-  expect(onDone).toHaveBeenCalledTimes(2);
-  expect(onDone).toHaveBeenLastCalledWith(clue, [{ speaker: 'test-fictional-speaker', text: 'Hallo.' }], false);
+  expect(onDone).toHaveBeenCalledTimes(3);
+  expect(onDone).toHaveBeenLastCalledWith(clue, [{ speaker: 'test-fictional-speaker', text: 'Hallo.' }], true);
   echo.dispose();
 });
 
