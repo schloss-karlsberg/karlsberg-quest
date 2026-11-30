@@ -36,6 +36,19 @@ export function manualSaveOutcome(written: boolean, save: { enabled: boolean; he
   return save.held ? 'pending' : 'failed';
 }
 
+/**
+ * Pause > Speichern: the pause menu answers a failed write itself, so `quiet.on` tells the global
+ * `save:unavailable` toast not to repeat the warning once the menu closes.
+ */
+export function manualSave(flush: () => boolean, save: { enabled: boolean; held: boolean }, quiet: { on: boolean }): ManualSave {
+  quiet.on = true;
+  try {
+    return manualSaveOutcome(flush(), save);
+  } finally {
+    quiet.on = false;
+  }
+}
+
 export { SETTINGS_SECTIONS, type SettingsRow, type SettingsSection, addSettingsRows, settingsForm } from './settings';
 import { keyLabel, refreshOnKeyboardLayout, settingsForm } from './settings';
 

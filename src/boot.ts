@@ -31,7 +31,7 @@ import { SYSTEM_LOADERS } from './systems';
 import { actionLabel } from './ui/actionLabel';
 import { bindShiftNotices } from './ui/cards';
 import { type BootLoader, LoaderView, type LoadingRequest } from './ui/loader';
-import { manualSaveOutcome, openLicences, openPause, setAssetLicences } from './ui/menus';
+import { manualSave, openLicences, openPause, setAssetLicences } from './ui/menus';
 import { openPausePage } from './ui/pause-pages';
 import { bindPhoneVisibility } from './ui/phoneLifecycle';
 import { blockPromptsDuringScenes } from './ui/promptBlocks';
@@ -629,7 +629,11 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   });
   events.on('player:restored', syncFlyPrompt);
   events.on('ui:toast', ({ text, ms }) => ui.toast(t(text), ms));
-  events.on('save:unavailable', () => ui.toast(t('save.unavailable'), 8000));
+  // Pause > Speichern shows its own storage warning (`manualSave`): no second toast after the menu.
+  const manualSaveWarning = { on: false };
+  events.on('save:unavailable', () => {
+    if (!manualSaveWarning.on) ui.toast(t('save.unavailable'), 8000);
+  });
   // the character's short reactions (third person)
   events.on('player:damaged', () => avatar.react('hit'));
   events.on('forage:throw', () => avatar.react('throw'));
@@ -709,7 +713,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     modals: ui.modals,
     settings,
     attribution: () => data.attribution.items,
-    save: () => manualSaveOutcome(save.flushAutosave('manual'), save),
+    save: () => manualSave(() => save.flushAutosave('manual'), save, manualSaveWarning),
     toTitle: () => toTitle(),
   };
   let pauseMenuOpen = false;

@@ -1,7 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { MemoryStorage, SettingsStore } from '../src/core/save';
+import { EventBus } from '../src/core/events';
+import { MemoryStorage, SaveManager, SettingsStore } from '../src/core/save';
+import { GameStateStore, createInitialState } from '../src/core/state';
 import { h } from '../src/ui/dom';
-import { type ManualSave, manualSaveOutcome, openPause } from '../src/ui/menus';
+import { type ManualSave, manualSave, manualSaveOutcome, openPause } from '../src/ui/menus';
 import { ModalManager } from '../src/ui/modal';
 import { addPausePage, addPageSection, openPausePage, pageSections, pausePageHandle, refreshPausePage } from '../src/ui/pause-pages';
 import { settingsForm } from '../src/ui/settings';
@@ -41,6 +43,33 @@ it('answers every manual save: saved, waiting for the scene, or the storage warn
   expect(manualSaveOutcome(false, { enabled: false, held: false })).toBe('off');
   expect(manualSaveOutcome(false, { enabled: true, held: true })).toBe('pending');
   expect(manualSaveOutcome(false, { enabled: true, held: false })).toBe('failed');
+});
+
+it('writes a held manual save when the scene ends, warns about a failed one only in the menu, writes nothing under ?nosave', () => {
+  const storage = new MemoryStorage();
+  const events = new EventBus();
+  const save = new SaveManager(new GameStateStore(createInitialState()), storage, events);
+  const quiet = { on: false };
+  const toasts: boolean[] = [];
+  events.on('save:unavailable', () => { if (!quiet.on) toasts.push(true); });
+  const press = () => manualSave(() => save.flushAutosave('manual'), save, quiet);
+  // held by a crossing: answered as pending, written once the hold ends
+  save.hold('shift', true);
+  expect(press()).toBe('pending');
+  expect(storage.map.size).toBe(0);
+  save.hold('shift', false);
+  expect(storage.map.size).toBe(1);
+  // the browser refuses: the menu says so, the global toast does not repeat it after the menu
+  storage.map.clear();
+  const setItem = vi.spyOn(storage, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+  expect(press()).toBe('failed');
+  expect(toasts).toHaveLength(0);
+  expect(quiet.on).toBe(false);
+  setItem.mockRestore();
+  // ?nosave: silent and nothing written
+  save.enabled = false;
+  expect(press()).toBe('off');
+  expect(storage.map.size).toBe(0);
 });
 
 it('keeps the game paused until the final close and acknowledges a manual save', () => {
