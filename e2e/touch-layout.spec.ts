@@ -351,7 +351,7 @@ test.describe('production phone layout', () => {
       }
     }, safe);
     const sizes = [[640, 360], [667, 375], [844, 390], [932, 430]] as const;
-    const fits = async (state: string, elements: Locator[], buttons: Locator[] = [], separated = false) => {
+    const fits = async (state: string, elements: Locator[], buttons: Locator[] = [], separated = false, atSize?: (width: number, height: number) => Promise<void>) => {
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
@@ -383,6 +383,7 @@ test.describe('production phone layout', () => {
             ).toBe(true);
           }
         }
+        await atSize?.(width, height);
       }
     };
     const id = (name: string) => page.getByTestId(name);
@@ -557,14 +558,13 @@ test.describe('production phone layout', () => {
     }, bossOpeningLesson('pikeur', false));
     const lesson = id('dialogue').locator('.kqs-dlg-body');
     await expect(lesson).toContainText('Raute');
-    await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], combatControls, true);
     // The card lies over the tracker, which steps back: the goal must ride along in the card's
-    // footer in a fight too (round ten: Laub's radio covered the objective at 844×390).
-    for (const [width, height] of sizes) {
-      await page.setViewportSize({ width, height });
+    // footer in a fight too (round ten: Laub's radio covered the objective at 844×390). Checked in
+    // the same pass over the sizes (each resize costs a software-rendered frame on CI).
+    await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], combatControls, true, async (width, height) => {
       await expect(id('dialogue-goal'), `goal in the fight's radio at ${width}×${height}`).toBeVisible();
       await expect(id('dialogue-goal')).not.toBeEmpty();
-    }
+    });
     await page.evaluate(() => {
       const { ui } = window.kq!.ctx;
       ui.hud.prompt(null, undefined, 'layout-action');
