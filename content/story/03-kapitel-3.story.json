@@ -697,6 +697,7 @@
       "id": "k3_8",
       "title_de": "Der Zwinger",
       "checkpoint": "k3_7",
+      "timerWhile": { "enter": { "x": 1238, "z": -1570, "r": 35, "era": "1793-07" } },
       "enter": [
         { "do": "cue", "id": "menagerie:spawn", "onResume": true, "data": { "animal": "jaguar", "x": 1276, "z": -1418, "id": "k3.jaguar", "era": "1793-07" } },
         { "do": "npc", "op": "spawn", "npc": "jost", "x": 1250, "z": -1568, "era": "1793-07", "chapter": "k3z", "yaw": 90, "mood": "warm" }

@@ -115,9 +115,11 @@ describe('Chapter 3 quest recovery', () => {
   it('restages the unreleased kennel pack when returning from the present', async () => {
     const { state, events, era, step, position } = await game('k3_8', true);
     const configured = vi.fn();
+    const release = vi.fn();
     events.on('threat:configure', (config) => {
       if (config.active && config.mode === 'kennel') configured(era.current);
     });
+    events.on('story:cue', ({ id }) => { if (id === 'hunt:release') release(); });
     era.set('today');
     events.emit('game:start', { resumed: true });
     step(80);
@@ -126,11 +128,29 @@ describe('Chapter 3 quest recovery', () => {
 
     era.set('1793-07');
     position.set(1258, 0, -1566);
-    step(DT);
+    step(5);
     expect(configured).toHaveBeenCalledExactlyOnceWith('1793-07');
+    expect(release).not.toHaveBeenCalled();
     events.emit('hunt:release', { x: 1258, z: -1566, by: 'player' });
     step(DT);
     expect(state.state.inventory.clues).toContain('clue.k3.jost');
+  });
+
+  it('lets Jost open the gate only after enough time near the kennel in July', async () => {
+    const { events, position, step } = await game('k3_8', true);
+    const release = vi.fn();
+    events.on('story:cue', ({ id }) => { if (id === 'hunt:release') release(); });
+    events.emit('game:start', { resumed: true });
+    step(80);
+    position.set(1258, 0, -1566);
+    step(30);
+    position.set(1265, 0, -1126);
+    step(80);
+    position.set(1258, 0, -1566);
+    step(44);
+    expect(release).not.toHaveBeenCalled();
+    step(10);
+    expect(release).toHaveBeenCalledOnce();
   });
 
   it('recovers kennel release credit from the already opened gate on Continue', async () => {
