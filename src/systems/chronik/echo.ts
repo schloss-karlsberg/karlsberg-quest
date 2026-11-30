@@ -180,7 +180,14 @@ export class EchoDirector {
     const t = this.t;
     const p = ctx.player.position;
     // Leaving the staging area files the transcript and releases the story and card slot.
-    if (Math.hypot(p.x - this.center.x, p.z - this.center.z) > (this.staging.leash ?? Math.max(16, clue.where.radius + 10))) {
+    const room = this.staging.roomBound ? clue.where.anchor : null;
+    const anchor = room && ctx.world.roomAnchor?.(room);
+    const spaceAt = ctx.world.spaceAt;
+    const roomSpace = anchor && spaceAt ? spaceAt(anchor.x, anchor.z, anchor.y) : -1;
+    const departed = roomSpace >= 0 && spaceAt
+      ? spaceAt(p.x, p.z, p.y) !== roomSpace
+      : Math.hypot(p.x - this.center.x, p.z - this.center.z) > (this.staging.leash ?? Math.max(16, clue.where.radius + 10));
+    if (departed) {
       this.finishAsHeard();
       return;
     }

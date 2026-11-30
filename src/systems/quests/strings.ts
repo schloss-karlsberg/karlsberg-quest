@@ -12,6 +12,7 @@ export const QUESTS_DE: Record<string, string> = {
   'quest.viaDoor': 'Eingang: {label}',
   'quest.viaGate': 'Um die Schlossmauern zum Ehrenhofgitter',
   'quest.viaInner': 'Tür: {label}',
+  'quest.shiftToPresentAtMarker': 'Zum Ankerpunkt gehen. Dort Q drücken, um ins Heute zu wechseln.',
   'quest.shiftAtMarker': 'Zum Ankerpunkt gehen. Dort Q für den Zeitsprung drücken.',
   'quest.shiftHere': 'Q für den Zeitsprung drücken.',
   'quest.hint': 'Tipp:',

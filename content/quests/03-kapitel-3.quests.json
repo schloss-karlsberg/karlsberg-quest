@@ -131,9 +131,9 @@
             "ehrenhof"
           ],
           "where": {
-            "x": 1205,
-            "z": -1110,
-            "r": 6,
+            "x": 1202,
+            "z": -1104,
+            "r": 3,
             "era": "1793-07"
           }
         },
@@ -1012,13 +1012,10 @@
               "era": "1793-07",
               "count": 4,
               "radius": 4,
+              "tier": 2,
               "escorts": [
                 {
                   "kind": "scherbling",
-                  "n": 1
-                },
-                {
-                  "kind": "glutling",
                   "n": 1
                 }
               ],

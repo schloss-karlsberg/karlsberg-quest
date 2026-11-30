@@ -21,6 +21,12 @@ export function anchorInRange(anchor: ShiftAnchor, from: { x: number; z: number 
   return !p || Math.hypot(from.x - p.x, from.z - p.z) <= anchor.r;
 }
 
+/** An authored crossing that returns in place, distinct from the hold to go home. */
+export function inPlaceReturn(flags: Readonly<Record<string, FlagValue>>, era: Era): ShiftAnchor | null {
+  const anchor = era === 'today' ? null : shiftAnchor(flags);
+  return anchor?.to === 'today' ? anchor : null;
+}
+
 /** Authored instructions name the default key, before display maps it to the current input. */
 export function isReturnHold(text: string): boolean {
   return /\bQ halten\b/.test(text);

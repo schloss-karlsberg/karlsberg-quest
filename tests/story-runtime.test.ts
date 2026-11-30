@@ -257,6 +257,49 @@ it.each([false, true])('shows and clears the Ehrenhof return prompt at the actua
   expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'shift-anchor');
 });
 
+it('continues a Q hold through the court escort freeze', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_1' };
+  const game = await boot(initial);
+  game.events.emit('game:start', { resumed: true });
+  const requests = vi.fn();
+  game.events.on('shift:request', requests);
+  game.holdShift(true);
+  for (let i = 0; i < 60; i++) game.tick();
+  expect(requests).not.toHaveBeenCalled();
+  game.player.frozen = true;
+  for (let i = 0; i < 24; i++) game.tick();
+  expect(requests).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
+});
+
+it.each([false, true])('keeps the Brunnen return reachable on Continue (touch: %s)', async (touchMode) => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_9' };
+  const game = await boot(initial, { reducedMotion: touchMode });
+  game.ctx.input.touchMode = touchMode;
+  const toast = vi.fn();
+  game.ctx.ui.toast = toast;
+  game.initQuests();
+  game.player.teleport(1465, -1450);
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 8; i++) game.tick(0.25);
+  quests.frame(0.1);
+  expect(game.ctx.ui.hud.questLead).toMatchObject({ shift: true, target: { x: 1386, z: -1477 } });
+  game.pressShift();
+  game.tick();
+  expect(toast).toHaveBeenLastCalledWith('Hier ist kein Ankerpunkt. Geh zur Markierung.', 2200);
+  expect(game.era.current).toBe('1796');
+  game.player.teleport(1386, -1477);
+  story.frame(0.1);
+  expect(game.prompt).toHaveBeenLastCalledWith(touchMode ? 'Epoche' : 'Q', 'Ins Heute wechseln', 'shift-anchor', { objective: true });
+  game.pressShift();
+  game.tick();
+  expect(game.era.current).toBe('today');
+  expect(game.player.position).toMatchObject({ x: 1386, z: -1477 });
+});
+
 it('holds the oil for dialogue but lets it burn through a low-oil bark', async () => {
   const { ctx, events } = await boot(createInitialState());
   events.emit('dialogue:say', { id: 'laub.bark.lantern_low.01', speaker: 'laub', text: 'Ihr Öl geht zur Neige.' });
@@ -791,6 +834,36 @@ describe('optional quest windows in the story runtime', () => {
     expect(game.state.state.systems.story?.beat).toBe('k3_2');
   });
 
+  it.each([false, true])('keeps the garden tracker on the turn-in after escaping (Continue: %s)', async (resume) => {
+    const initial = createInitialState();
+    const stale = { id: 'k3.hinaus', text: 'Hinaus in den Garten!', x: 1285, z: -1150 };
+    initial.era = '1793-07';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: resume ? 'k3_6' : 'k3_5', objective: stale };
+    const quest = 'q.k3.festsaal';
+    initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+      [quest]: { state: resume ? 'ready' : 'active', counts: { saal: 1, wahl: 1, hinaus: resume ? 1 : 0 }, t: 0 },
+    } };
+    const game = await boot(initial);
+    game.initQuests();
+    game.dialogue();
+    game.events.emit('game:start', { resumed: true });
+    if (!resume) {
+      game.player.teleport(1284, -1229);
+      game.tick();
+    }
+    expect(game.state.state.systems.story?.beat).toBe('k3_6');
+    for (let i = 0; i < 8; i++) {
+      game.player.teleport(1270 + i, -1293);
+      game.tick(0.25);
+      quests.frame(0.25);
+      const state = game.state.state;
+      expect(window.kq!.quests!.lead(), JSON.stringify({ i, progress: state.systems.quests?.quests[quest],
+        hanne: state.systems.npc?.placed.hanne, era: game.era.current }))
+        .toMatchObject({ quest, x: 1270.5, z: -1293, label: expect.stringMatching(/^Zurück zu /) });
+      expect(game.state.state.systems.story!.objective?.id).not.toBe('k3.hinaus');
+    }
+  });
+
   it('closes Pacht after the authored line, horn and shift, and repairs a stale deadline on reload', async () => {
     const initial = createInitialState();
     const pacht = 'q.k4.pacht';
@@ -803,6 +876,7 @@ describe('optional quest windows in the story runtime', () => {
     const game = await boot(initial, { withFx: true });
     game.initQuests();
     game.start();
+    game.player.teleport(1386, -1477);
     const cues: string[] = [];
     game.events.on('dialogue:say', ({ id }) => { if (id === 'laub.k4.gestaendnis_2') cues.push('line'); });
     game.ctx.ui.hud.subtitle = () => { cues.push('horn'); return noop; };

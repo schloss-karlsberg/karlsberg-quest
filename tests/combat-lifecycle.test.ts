@@ -308,8 +308,16 @@ describe('combat encounter lifecycle', () => {
       sim.sync('today', at.time, 0, 0); // Forces the body out without changing saved progress.
       expect(sim.live()).toHaveLength(0);
       check();
-      sim.loadGroups(JSON.parse(JSON.stringify(sim.groups)));
-      check();
+      const fresh = new CombatSim({ heightAt: () => 0 }, {});
+      fresh.loadGroups(JSON.parse(JSON.stringify(sim.groups)));
+      fresh.sync(at.era, at.time, 0, 0);
+      const resumed = fresh.live()[0]!;
+      const events = fresh.step(DT, at);
+      expect(resumed).toMatchObject({ phase: 2, state: 'notice', aggro: true, hp: Math.round(boss.maxHp * threshold) });
+      expect(events.some(({ type }) => type === 'intro')).toBe(false);
+      fresh.loadGroups({ boss: { ...sim.groups.boss!, bossPhase: 1 } });
+      fresh.sync(at.era, at.time, 0, 0);
+      expect(fresh.step(DT, at).some(({ type }) => type === 'intro')).toBe(true);
     },
   );
 

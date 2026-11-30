@@ -64,7 +64,7 @@ export const deContent: Record<string, string> = {
   'ui.hud.anchor': 'Ankerpunkt · [Q] Zeitsprung',
   'ui.hud.anchor_locked': 'Ankerpunkt · noch verschlossen',
   'ui.hud.return_hold': 'Zurück ins Heute …',
-  'ui.hud.return_blocked': 'Nicht jetzt. Die Meute sieht dich.',
+  'ui.hud.return_blocked': 'Die Meute sieht dich. Such Deckung und versuch es erneut.',
   'ui.hud.new_noun': 'Neues Wort: {word}',
   'ui.hud.new_codex': 'Codex: {title}',
   'ui.hud.relief_found': 'Reliefmuster erkannt: {name}',

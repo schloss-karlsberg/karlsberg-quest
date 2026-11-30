@@ -27,5 +27,6 @@ export function objectiveInputText(text: string, shiftLabel: string, input: Acti
   return text.replace(/\bQ\b(?: \/ „Epoche“)?/g, () => shiftLabel)
     .replace(/\{lantern\}/g, () => actionLabel(input, 'lantern', 0, 'KeyL'))
     .replace(/\{listen\}|\bE(?= halten\b)/g, () => actionLabel(input, 'listen', 0, 'KeyE'))
+    .replace(/\{prone\}/g, () => actionLabel(input, 'prone', 0, 'KeyX'))
     .replace(/\{crouch\}/g, () => actionLabel(input, 'crouch', 0, 'KeyC'));
 }

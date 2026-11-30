@@ -545,7 +545,7 @@
         },
         {
           "id": "hinaus",
-          "when": { "era": "1793-07" },
+          "when": { "all": [{ "era": "1793-07" }, { "not": { "have": { "clue": "clue.k3.papier" } } }] },
           "repeat": true,
           "do": [
             {
@@ -594,11 +594,12 @@
       "title_de": "Der Garten",
       "checkpoint": "k3_6",
       "enter": [
+        { "do": "objective", "text": null, "onResume": true },
         { "do": "anchor", "to": "1793-07", "x": 1292, "z": -1175, "r": 25 },
         { "do": "cue", "id": "menagerie:spawn", "onResume": true, "data": { "animal": "jaguar", "x": 1276, "z": -1418, "id": "k3.jaguar", "era": "1793-07" } },
-        { "do": "say", "line": "laub.k3.draussen", "delay": 1.5 },
         { "do": "npc", "op": "spawn", "npc": "hanne", "x": 1270.5, "z": -1293, "era": "1793-07", "chapter": "k3g", "yaw": 150, "mood": "warm" },
-        { "do": "npc", "op": "spawn", "npc": "soll", "x": 1275, "z": -1298, "era": "1793-07", "chapter": "k3g", "yaw": 300 }
+        { "do": "npc", "op": "spawn", "npc": "soll", "x": 1275, "z": -1298, "era": "1793-07", "chapter": "k3g", "yaw": 300 },
+        { "do": "say", "line": "laub.k3.draussen", "delay": 1.5 }
       ],
       "on": [
         {

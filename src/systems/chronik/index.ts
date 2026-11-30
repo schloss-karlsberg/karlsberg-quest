@@ -35,6 +35,7 @@ import {
   discover,
   emptyProgress,
   entryComplete,
+  requiredScan,
   evaluateBatch,
   hasRealContent,
   nounFits,
@@ -46,6 +47,7 @@ import { openClueCard } from './ui/card';
 import { chronikUniforms } from './world/gfx';
 import { ClueMarkers } from './world/markers';
 import { actionLabel } from '../../ui/actionLabel';
+import { gateFrom, scanAllowed } from '../skills/logic';
 import { hideWhileQuiet } from '../../core/quiet';
 
 /** Seconds E must be held to start listening to an echo. */
@@ -168,6 +170,8 @@ function env(ctx: GameContext) {
 }
 
 function statusOf(ctx: GameContext, c: ChronikClue, e = env(ctx)): ClueStatus {
+  const status = clueStatus(c, e);
+  if (status === 'needs-scan' && !scanAllowed(requiredScan(c), gateFrom(ctx.state.state, ctx.params))) return 'hidden';
   // At the dam the departure is over. Keep Lauschen available even if another echo was
   // playing when the story tried to start Landremont, or the departure was interrupted.
   const story = ctx.state.state.systems.story;
@@ -175,7 +179,7 @@ function statusOf(ctx: GameContext, c: ChronikClue, e = env(ctx)): ClueStatus {
     !e.found.has('clue.k2.fackeln')) {
     return clueStatus(c, { ...e, found: new Set([...e.found, 'clue.k2.fackeln']) });
   }
-  return clueStatus(c, e);
+  return status;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -251,8 +255,8 @@ function onMeasured(ctx: GameContext, m: { a: { x: number; z: number }; b: { x: 
   }
 }
 
-function startEcho(ctx: GameContext, clue: ChronikClue): boolean {
-  if (!director || !echoFree(clue)) return false;
+function startEcho(ctx: GameContext, clue: ChronikClue, scripted = false): boolean {
+  if (!director || !echoFree(clue) || (!scripted && statusOf(ctx, clue) !== 'available')) return false;
   holding = null;
   ctx.ui.hud.prompt(null, undefined, 'chronik');
   promptKey = '';
@@ -374,7 +378,7 @@ function refreshTarget(ctx: GameContext): void {
     const c = content.clues.get(raw.id);
     if (!c || c.requires?.skill === 'kartograf:3' || npcOwnsTalk(ctx, c) || !echoFree(c)) continue;
     const st = statusOf(ctx, c, e);
-    if (st !== 'available' && st !== 'needs-lantern' && st !== 'needs-dark') continue;
+    if (st !== 'available' && st !== 'needs-lantern' && st !== 'needs-dark' && st !== 'needs-scan') continue;
     const other = running !== null && c.chapter !== undefined && c.chapter !== running ? 1 : 0;
     const objective = ctx.questClueActive?.(c.id) ? 0 : 2;
     const d = clueDistance(c, x, z) / c.where.radius + other + objective;
@@ -425,7 +429,10 @@ function updatePrompt(ctx: GameContext): void {
   if (clueInputAvailable(ctx) && !holding && target && echoFree(target.clue) && clueHasInput(ctx, target.clue) &&
       (target.status !== 'available' || target.clue.kind !== 'echo' || !target.clue.auto)) {
     key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
-    if (target.status === 'needs-lantern' || target.status === 'needs-dark') {
+    if (target.status === 'needs-scan') {
+      key = actionLabel(ctx.input, 'scan', 0, 'Digit2');
+      text = ctx.t(`chronik.prompt.scan.${requiredScan(target.clue)}`);
+    } else if (target.status === 'needs-lantern' || target.status === 'needs-dark') {
       key = actionLabel(ctx.input, 'lantern', 0, 'KeyL');
       text = ctx.t(target.status === 'needs-lantern' ? 'chronik.prompt.dark' : 'chronik.prompt.light');
     } else if (target.clue.kind === 'echo') {
@@ -488,14 +495,14 @@ function installHooks(ctx: GameContext): void {
     examine: (id) => {
       const c = getClue(id);
       if (!c) return false;
-      if (c.kind === 'echo') return startEcho(ctx, c);
+      if (c.kind === 'echo') return startEcho(ctx, c, true);
       const d = doDiscover(ctx, c);
       showCard(ctx, c, d);
       return true;
     },
     listen: (id) => {
       const c = getClue(id);
-      return !!c && startEcho(ctx, c);
+      return !!c && startEcho(ctx, c, true);
     },
     skipEcho: () => director?.skip(),
     advanceEcho: (seconds) => {
@@ -602,7 +609,7 @@ export default defineSystem({
       }),
       ev.on('echo:play', ({ id }) => {
         const c = content.clues.get(id);
-        if (c && !shifting && clueEras(c).includes(ctx.era.current) && !ctx.state.state.inventory.clues.includes(id)) startEcho(ctx, c);
+        if (c && !shifting && clueEras(c).includes(ctx.era.current) && !ctx.state.state.inventory.clues.includes(id)) startEcho(ctx, c, true);
       }),
       // caught: the echo stops; nothing is lost any more (docs/ACTION-RPG.md §12)
       ev.on('player:caught', () => {

@@ -213,14 +213,15 @@ export function questNavigation(
   // A ground path can skirt a stoop whose floor overlaps a room polygon. Commit to
   // the walk while the player follows it, instead of leading them back out of that room.
   const space = world.spaceAt?.(from.x, from.z, from.y) ?? -1;
-  const scope = avoid ? `${era}/restricted` : era;
+  const scope = goal.room === null ? `${era}/outdoors/${!!avoid}` : era;
   const door = transition?.exiting && route.onGroundRoute(from, goal, scope) ? null : transition;
   const feet = space === -1 || door?.outdoorApproach ? undefined : from.y;
   const height = questRouteHeight(world, feet, door?.stairFloor);
   const solid = questGroundBlocked(world, feet, door?.stairFloor);
   const outsideRoom = door?.withinRoom && ((x: number, z: number) => !door.withinRoom!(x, z));
-  const extraBlocked = door ? outsideRoom : avoid;
-  const blocked: Blocked = extraBlocked ? (x, z) => extraBlocked(x, z) || solid(x, z) : solid;
+  const blocked: Blocked = (x, z) => solid(x, z) || (door ? !!outsideRoom?.(x, z) :
+    !!avoid?.(x, z) || (goal.room === null && world.ceilingAt?.(x, z, height(x, z)) != null &&
+      (world.cameraSpaceAt?.(x, z, height(x, z)) ?? 0) >= 0));
   const avoidPassages = door?.avoidPassages;
   const prefer = avoidPassages && ((x: number, z: number) => avoidPassages(x, z, height(x, z)));
   const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now, prefer);

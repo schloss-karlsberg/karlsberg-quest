@@ -30,7 +30,7 @@ import { enemyDef } from '../../rpg/enemies';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
 import type { ObjectiveState } from '../story/engine';
-import { anchorInRange, isReturnHold, shiftAnchor } from '../story/shiftAnchor';
+import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from '../story/shiftAnchor';
 import { Feed, RewardNotice, questBanner, Tracker, type RewardView, type TrackerQuest } from './hud';
 import { Waymark } from '../../ui/waymark';
 import { hideWhileQuiet } from '../../core/quiet';
@@ -736,7 +736,7 @@ class QuestRuntime {
     // F-41: between two main quests the tracker showed side quests only).
     // The offer leads when its giver is reachable in this era.
     const offer = this.book.mainOffer(this.chapter());
-    const returning = this.lead?.shift && this.ctx.era.current === 'today' ? this.lead : null;
+    const returning = this.lead?.shift ? this.lead : null;
     if (returning) {
       const text = objectiveInputText(this.rawLead?.label ?? returning.label, this.shiftLabel, this.ctx.input);
       const row = { id: 'shift', text, count: 0, need: 1, done: false, optional: false, lead: true, dist: this.leadDist };
@@ -830,7 +830,7 @@ class QuestRuntime {
     const n = this.npcPlaced(npc);
     if (!n || n.era !== this.ctx.era.current) return null;
     const name = this.ctx.content.speakers.get(npc)?.name_de ?? t('common.unknownPerson');
-    return { quest: q, obj: null, target: { ...n, r: 2.5, kind: 'npc' }, label: t(label, { name }) };
+    return { quest: q, obj: null, target: { ...n, room: n.room ?? null, r: 2.5, kind: 'npc' }, label: t(label, { name }) };
   }
 
   /**
@@ -845,6 +845,13 @@ class QuestRuntime {
     const story = this.ctx.state.state.systems.story;
     const so = story?.objective;
     const flags = this.ctx.state.state.flags;
+    const returning = inPlaceReturn(flags, this.ctx.era.current);
+    if (returning?.point) {
+      const label = t('quest.shiftToPresentAtMarker');
+      const quest = tracked.find((q) => q.kind === 'main') ?? null;
+      return { quest, obj: null, target: { ...returning.point, room: null, r: Math.min(6, returning.r), kind: 'zone' },
+        label, story: { text: label, ...returning.point }, shift: true };
+    }
     const anchor = deps.era === 'today' ? shiftAnchor(flags) : null;
     const toPast = anchor && anchor.to !== 'today' ? anchor : null;
     const timeInstruction = /\bQ\b/.test(so?.text ?? '');
@@ -856,7 +863,7 @@ class QuestRuntime {
         so.x !== undefined && so.z !== undefined && anchorInRange(toPast, { x: so.x, z: so.z })
         ? so.text : t(point ? 'quest.shiftAtMarker' : 'quest.shiftHere');
       const quest = tracked.find((q) => q.kind === 'main' && q.era === toPast.to) ?? null;
-      return { quest, obj: null, target: point ? { ...point, r: Math.min(6, toPast.r), kind: 'zone' } : null,
+      return { quest, obj: null, target: point ? { ...point, room: null, r: Math.min(6, toPast.r), kind: 'zone' } : null,
         label, story: { text: label, ...point }, shift: true };
     };
     // A return instruction and the Q action use the same anchor, including after a checkpoint
@@ -945,7 +952,7 @@ class QuestRuntime {
     const tg = lead.target;
     if (!tg || tg.engaged || player.flying || !w.water || lead.movingGroup) return lead;
     // Once the shift is actionable, guidance resolves straight to the same anchor as Q.
-    if (lead.shift && this.ctx.era.current === 'today') {
+    if (lead.shift) {
       const anchor = shiftAnchor(this.ctx.state.state.flags);
       if (anchor && anchorInRange(anchor, player.position)) return lead;
     }
@@ -1002,7 +1009,8 @@ class QuestRuntime {
     // said where to go)
     if (lead?.target) {
       const mk = lead.target.mark;
-      ctx.ui.hud.waymark.set({ x: mk?.x ?? lead.target.x, y: mk?.y ?? ctx.world.heightAt(lead.target.x, lead.target.z), z: mk?.z ?? lead.target.z, r: lead.target.r, label: shortLabel(lead.markerLabel ?? lead.label), kind: lead.target.kind, main: lead.quest?.kind !== 'side', ...(lead.story?.animal ? { lift: ANIMAL_MARK_LIFT } : {}) });
+      const label = shortLabel(objectiveInputText(lead.markerLabel ?? lead.label, this.shiftLabel, ctx.input));
+      ctx.ui.hud.waymark.set({ x: mk?.x ?? lead.target.x, y: mk?.y ?? ctx.world.heightAt(lead.target.x, lead.target.z), z: mk?.z ?? lead.target.z, r: lead.target.r, label, kind: lead.target.kind, main: lead.quest?.kind !== 'side', ...(lead.story?.animal ? { lift: ANIMAL_MARK_LIFT } : {}) });
     } else ctx.ui.hud.waymark.set(null);
     // every other tracked quest keeps a (non-edge) compass mark too: a tracked side quest with no
     // marker at all read as "Wird verfolgt" and nowhere to go (playtest: the Irrlichter at the lake)
@@ -1032,7 +1040,8 @@ class QuestRuntime {
       this.here = here;
       this.dirty = true;
     }
-    this.sideMark.set(side ? { x: side.x, y: side.mark?.y ?? ctx.world.heightAt(side.x, side.z), z: side.z, r: side.r, label: shortLabel(side.label), kind: side.kind, main: false } : null);
+    this.sideMark.set(side ? { x: side.x, y: side.mark?.y ?? ctx.world.heightAt(side.x, side.z), z: side.z, r: side.r,
+      label: shortLabel(objectiveInputText(side.label, this.shiftLabel, ctx.input)), kind: side.kind, main: false } : null);
     if (!this.sideMark.el.isConnected) ctx.ui.hud.waymark.el.parentElement?.append(this.sideMark.el);
     for (const npc of this.book.npcs()) {
       const mark = this.book.markFor(npc);
@@ -1040,7 +1049,7 @@ class QuestRuntime {
       const n = this.npcPlaced(npc);
       if (!n || n.era !== era) continue;
       if (mark !== 'ready' && Math.hypot(p.x - n.x, p.z - n.z) > OFFER_RANGE) continue;
-      const next = this.navigate({ quest: null, obj: null, target: { ...n, r: 2, kind: 'npc' }, label: '' }, npc).target;
+      const next = this.navigate({ quest: null, obj: null, target: { ...n, room: n.room ?? null, r: 2, kind: 'npc' }, label: '' }, npc).target;
       if (next) want.set(`kqq:npc:${npc}`, { kind: mark, x: next.x, z: next.z });
     }
     for (const id of [...this.compass.keys()])

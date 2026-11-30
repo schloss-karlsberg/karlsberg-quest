@@ -246,9 +246,18 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(s.beat).toBe('k4_2');
   await run(page, 2);
   await untilQuest(page, 'q.k4.karren', 'active');
-  // Release a short listen, then hold again to start the carts echo.
   const prompt = page.locator('.kq-prompt.show');
-  await expect(prompt).toContainText('Lauschen');
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.lantern!.toggle(true);
+    k.step(1);
+  });
+  await expect(prompt).toContainText('Zum Lauschen die Laterne löschen');
+  await page.evaluate(() => window.kq!.press('KeyE', 60));
+  expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBeNull();
+  await page.evaluate(() => window.kq!.press('KeyL', 1));
+  await expect(prompt).toContainText('halten – Lauschen');
+  // Release a short listen, then hold again to start the carts echo.
   await page.evaluate(() => {
     const k = window.kq!;
     k.press('KeyE', 12);
@@ -497,7 +506,10 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
     return { inCombat: k.combat.state().inCombat, hits: k.combat.events().slice(n0).filter((e: Any) => e.name === 'combat:hit' || e.name === 'combat:bann').length };
   });
   expect(safe).toEqual({ inCombat: false, hits: 0 });
-  await page.evaluate(() => window.kq!.press('KeyX', 2));
+  await expect(page.locator('.kq-prompt.show')).toContainText('Hinlegen');
+  await page.keyboard.press('x');
+  await run(page, 0.1);
+  expect(await page.evaluate(() => window.kq!.ctx.player.stance)).toBe('prone');
   await page.evaluate(() => window.kq!.lantern!.toggle(true));
   await run(page, 8);
   expect((await events(page, 'hunt:finale')).map((p) => (p as { outcome: string }).outcome)).toContain('calmed');

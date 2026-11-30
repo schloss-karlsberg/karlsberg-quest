@@ -12,16 +12,22 @@ import { ProgressionCore, createProgressionSlice } from '../src/systems/progress
 import { loadBundledQuests, questsInPlay } from '../src/systems/quests/data';
 import { QuestBook, createQuestSlice, seededRng } from '../src/systems/quests/logic';
 
+const { bossBar, caption, title } = vi.hoisted(() => ({ bossBar: vi.fn(), caption: vi.fn(), title: vi.fn() }));
 vi.mock('../src/systems/combat/hud', () => ({ CombatHud: class {
-  caption() {}
+  caption = caption;
+  title = title;
+  setBoss = bossBar;
   clearWorld() {}
-  title() {}
   clearBossTell() {}
   hideTitle() {}
   hurt() {}
+  setVitals() {}
+  setSkills() {}
+  frame() {}
 } }));
 vi.mock('../src/systems/combat/targeting', () => ({ Targeting: class {
   update() {}
+  frame() {}
   aimYaw() { return null; }
   dispose() {}
 } }));
@@ -29,6 +35,7 @@ vi.mock('../src/systems/combat/targeting', () => ({ Targeting: class {
 afterEach(() => {
   combatSystem.dispose();
   vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 function startCombat(state: GameStateStore, events: EventBus, save: SaveManager, position = new Vector3(), startEra: GameContext['era']['current'] = '1789') {
@@ -38,9 +45,10 @@ function startCombat(state: GameStateStore, events: EventBus, save: SaveManager,
   const ctx = {
     state, events, save, scene: new Scene(), camera: new PerspectiveCamera(), audio: { unlocked: false, noise: () => null },
     settings: { state: { ...defaultSettings(), damageNumbers: false, soundIndicators: false } }, quality: { level: 'low', listeners: [] },
-    player: { position, yaw: 0, stats: { speed: 0 }, impulse() {} },
+    player: { position, renderPos: position, yaw: 0, stats: { speed: 0 }, impulse() {} },
     input: { enabled: true, isDown: () => false, wasPressed: () => false, wasCancelled: () => false },
     era, loop: { tick: 0, time: 0 },
+    pause: { reasons: new Set() },
     world: {
       heightAt: () => 0, surfaceAt: () => 'grass', collider: { enabled: false },
       heightfield: { slopeDeg: () => 0 }, look: { sky: { stars: 0 }, sun: { elevation: 30 } },
@@ -211,6 +219,48 @@ it('checkpoints the reached Strohmann phase in the automatic Continue slot', () 
   expect(boss.phase).toBe(2);
   expect(save.load()).toBe(true);
   expect(state.state.systems.combat?.groups[group]?.bossPhase).toBe(2);
+  title.mockClear();
   step();
   expect(sim.live().find((e) => e.group === group)).toMatchObject({ phase: 2, hp: Math.round(boss.maxHp * phase) });
+  combatSystem.frame(1 / 60);
+  expect(title).not.toHaveBeenCalled();
+  expect(bossBar).toHaveBeenLastCalledWith(expect.objectContaining({ phase: 2, sub: expect.stringMatching(/^Phase 2 von /) }));
+});
+
+it.each([
+  ['q.k1.lohn.buch', 'schuldbuch', '1789', 0, 4],
+  ['k2.pikeur', 'pikeur', '1793-02', 1, 3],
+  ['q.k3.strohmann.strohmann', 'strohmann', '1793-07', 0, 2],
+  ['q.k4.steinplatz.brecher', 'steinbrecher', '1796', 1, 4],
+] as const)('supplies %s once before attacks and preserves the receipt on Continue', (group, kind, era, before, minimum) => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = era;
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const inventory = () => state.slice('progression', createProgressionSlice).inventory;
+  const balm = 'item.balsam';
+  inventory()[balm] = before;
+  const receipt = `combat.bossSupply.${group}`;
+  const grant = vi.fn(({ item, count, reason }) => {
+    if (reason !== 'combat:boss-supply') return;
+    inventory()[item] = (inventory()[item] ?? 0) + count;
+    expect(state.state.flags[receipt]).toBe(true);
+    save.save('supply');
+  });
+  events.on('item:grant', grant);
+  const { sim, step } = startCombat(state, events, save, new Vector3(), era);
+  events.emit('enemy:spawn', { group, kind, era, x: 0, z: -6, count: 1, boss: true });
+  expect(inventory()[balm]).toBe(before);
+  step();
+  expect(sim.live().find((e) => e.group === group)?.state).toBe('intro');
+  expect(inventory()[balm]).toBe(minimum);
+  expect(grant).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ item: balm, count: minimum - before }));
+  expect(caption).toHaveBeenCalledWith(`Wegvorrat eingepackt (+${minimum - before} Kräuterbalsam).`, 'info', 4200, true);
+
+  expect(save.load('supply')).toBe(true);
+  inventory()[balm] = 0; // Re-approaching cannot restock supplies.
+  step(2);
+  expect(sim.live().find((e) => e.group === group)).toMatchObject({ phase: 1, state: 'notice' });
+  expect(inventory()[balm]).toBe(0);
+  expect(grant).toHaveBeenCalledTimes(1);
 });

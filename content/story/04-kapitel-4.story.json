@@ -623,7 +623,7 @@
       "enter": [
         { "do": "objective", "text": null },
         { "do": "look", "time": "night" },
-        { "do": "anchor", "to": null },
+        { "do": "anchor", "to": "today", "x": 1386, "z": -1477, "r": 60 },
         { "do": "flag", "set": { "chronik.noLoss": true, "k4.frass": false, "barks.quiet": true } },
         { "do": "meter", "id": "vergessen", "active": false },
         { "do": "say", "line": "laub.k4.gestaendnis_2", "delay": 1.5 },
@@ -689,7 +689,7 @@
       "title_de": "Die Frage",
       "on": [],
       "complete": { "quest": { "id": "q.k4.standpunkt", "state": "done" } },
-      "enter": [{ "do": "threat", "kind": "pack", "active": false }]
+      "enter": [{ "do": "anchor", "to": null }, { "do": "threat", "kind": "pack", "active": false }]
     },
     {
       "id": "k4_11",

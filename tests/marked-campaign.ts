@@ -18,7 +18,7 @@ import { turninOf } from '../src/systems/quests/logic';
 import { bearingTo } from '../src/systems/quests/wayfinding';
 import { Tracker } from '../src/systems/quests/hud';
 import story from '../src/systems/story';
-import { anchorInRange, shiftAnchor } from '../src/systems/story/shiftAnchor';
+import { anchorInRange, isReturnHold, shiftAnchor } from '../src/systems/story/shiftAnchor';
 import { loadBundledStories, storiesInPlay } from '../src/systems/story/stories';
 import walk from '../src/systems/walk';
 import { fight, type Encounter } from './combat-bots';
@@ -61,10 +61,14 @@ export async function runMarkedCampaign(game: CampaignGame) {
   events.on('enemy:spawn', (p) => groups.set(p.group, p));
   events.on('enemy:despawn', ({ group }) => { groups.delete(group); });
   const firstBeats: string[] = [];
+  const quarryHandoffEras = new Set<string>();
   const continues: string[] = [];
   let chapterStart = '';
   events.on('story:beat', ({ chapter, beat, resume }) => {
     if (!resume) firstBeats.push(`${chapter}/${beat}`);
+    // Leave the memory's area before the automatic crossing starts. This exercises the lead
+    // and manual action from outside the anchor radius, as well as the route after crossing.
+    if (!resume && beat === 'k4_9') player.teleport(1465, -1450);
     if (firstBeats.at(-2)?.split('/')[0] !== chapter && !resume) chapterStart = chapter;
   });
   const heard = new Set<string>();
@@ -193,6 +197,7 @@ export async function runMarkedCampaign(game: CampaignGame) {
   game.initQuests();
   const trail: string[] = [];
   const activity = new Set<string>();
+  let checkedImhoffText = false;
   try {
     choose.start('Mara');
     for (let step = 0; step < 24000 && !state.state.systems.story?.finished; step++) {
@@ -221,6 +226,26 @@ export async function runMarkedCampaign(game: CampaignGame) {
       const anchor = shiftAnchor(state.state.flags);
       const detail = `${key} ${era.current} ${lead?.quest ?? ''} ${lead?.objective ?? ''} ${lead?.label ?? s.objective?.text ?? ''}`;
       if (trail.at(-1) !== detail) trail.push(detail);
+      if (beat === 't2' && !checkedImhoffText && s.objective?.text.includes('{listen}')) {
+        const objective = vi.mocked(ctx.ui.hud.stack).mock.calls.find(([, order]) => order === 30)?.[0];
+        expect(objective?.textContent).toContain('Gerold Imhoff zuhören (E)');
+        ctx.input.touchMode = true;
+        story.frame(0);
+        expect(objective?.textContent).toContain('Gerold Imhoff zuhören (Aktion)');
+        ctx.input.touchMode = false;
+        story.frame(0);
+        expect(target?.label).not.toMatch(/\{[^{}]+\}/);
+        checkedImhoffText = true;
+      }
+      if (beat === 'k4_9') {
+        quarryHandoffEras.add(era.current);
+        expect(target, detail).not.toBeNull();
+        if (era.current !== 'today') {
+          expect(ctx.ui.hud.questLead?.shift, detail).toBe(true);
+          expect(target, detail).toMatchObject(anchor?.point ?? {});
+          expect(lead?.label, detail).toMatch(/Q drücken.*ins Heute/);
+        } else expect(lead?.objective, detail).toBe('treiben');
+      }
       if (target) {
         expect(lead, detail).toMatchObject({ x: target.x, z: target.z });
         const trackerTarget = (tracker.mock.contexts.at(-1) as Tracker).el.dataset;
@@ -252,12 +277,20 @@ export async function runMarkedCampaign(game: CampaignGame) {
 
       const q = lead?.quest ? defs.get(lead.quest) : undefined;
       const o = q?.objectives.find(({ id }) => id === lead?.objective);
+      if (q?.kind === 'main' && o && !o.noMarker) {
+        const clue = o.clue && ctx.content.clues.get(o.clue);
+        const destinationEra = o.where?.era ?? o.to?.era ?? (clue && !clueEras(clue).includes(era.current)
+          ? clueEras(clue)[0] : null);
+        if (destinationEra && destinationEra !== era.current && !target) {
+          expect(isReturnHold(lead?.label ?? s.objective?.text ?? ''), detail).toBe(true);
+        }
+      }
       const near = target && distance(at, target) <= Math.max(target.r, 4.8);
       const atMarker = target && distance(at, target) <= 3.25;
-      if (era.current === 'today' && anchor && ctx.ui.hud.questLead?.shift && anchorInRange(anchor, at)) {
+      if (anchor && anchor.to !== era.current && ctx.ui.hud.questLead?.shift && anchorInRange(anchor, at)) {
         expect(target && anchorInRange(anchor, target), detail).toBeTruthy();
         expect(game.prompt.mock.calls.findLast(([, , owner]) => owner === 'shift-anchor'), detail)
-          .toEqual(['Q', 'Zurück in die Vergangenheit', 'shift-anchor', { objective: true }]);
+          .toEqual(['Q', era.current === 'today' ? 'Zurück in die Vergangenheit' : 'Ins Heute wechseln', 'shift-anchor', { objective: true }]);
         if (q) expect(tracker.mock.lastCall?.[0][0]?.objectives, detail).toEqual([
           expect.objectContaining({ text: lead?.label.replace(' / „Epoche“', ''), lead: true }),
         ]);
@@ -408,6 +441,8 @@ export async function runMarkedCampaign(game: CampaignGame) {
     expect([...new Set(firstBeats)]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
     expect(continues).toEqual(authored.map((file) => file.chapter));
     expect(final.ending).toBe('keep');
+    expect(checkedImhoffText).toBe(true);
+    expect([...quarryHandoffEras]).toEqual(['1796', 'today']);
     expect([...recoveries]).toEqual(expect.arrayContaining(['k1/oil', 'k2/oil', 'k2/k2_2', 'k2/k2_10', 'k3/oil', 'k3/oil/strohmann', 'k3/k3_6', 'smoke', 'vergessen']));
     expect(returned).toEqual(recoveries);
     expect(battles.size).toBeGreaterThan(10);

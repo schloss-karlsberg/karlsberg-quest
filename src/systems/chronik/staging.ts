@@ -20,6 +20,8 @@ export interface EchoStaging {
   atClue?: boolean;
   /** Walk-away radius (m) from the stage before the memory fades (default max(16, r + 10)). */
   leash?: number;
+  /** An indoor memory follows the room boundary when its walkable space is loaded. */
+  roomBound?: boolean;
   /**
    * Where a speaker's figure stands (world x/z), where it walks to, what it looks at (it never
    * turns to the listener: the scene does not know you are there) and whether it sits.

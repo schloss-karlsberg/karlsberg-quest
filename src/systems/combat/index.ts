@@ -38,7 +38,7 @@ import { lanternPose } from '../hunt/lantern';
 import { CombatAudio } from './audio';
 import { FightLog, type FightReport, type FightView } from './fightlog';
 import { CombatHud, type PipTarget, type SkillSlot } from './hud';
-import { DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
+import { CAMPAIGN_BOSS_BALMS, DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
 import { CombatSim, type Enemy, canReform, KINDS, type SimEvent, type SimInput, type TimeOfDay, touchable } from './sim';
 import { BOSS_BOUNCE, BOSS_BOUNCE_AFTER, BOSS_GUARD, BOSS_HINT, BOSS_TITLE, TELL, reformLessonKey } from './strings';
 import { CombatVisuals, type DissolveKind, hullDistance } from './visuals';
@@ -425,6 +425,12 @@ class Combat {
     ev.on('save:loaded', () => {
       this.bossAttempt = null;
       this.wakeBalms = 0;
+      this.introCam = null;
+      this.titleLeft = 0;
+      this.hintAfterTitle = null;
+      this.revealLeft = 0;
+      this.hud.hideTitle(true);
+      ctx.ui.hud.busy('reveal', false, 0);
       this.statsFromProgression = null;
       this.sim.loadGroups(this.slice().groups, ctx.state.mutable.flags);
       this.applyStats();
@@ -475,6 +481,21 @@ class Combat {
 
   private balmCount(): number {
     return this.ctx.state.state.systems.progression?.inventory?.['item.balsam'] ?? 0;
+  }
+
+  private supplyBossBalms(group: string): void {
+    const minimum = CAMPAIGN_BOSS_BALMS[group];
+    if (!minimum) return;
+    const flag = `combat.bossSupply.${group}`;
+    const flags = this.ctx.state.mutable.flags;
+    if (flags[flag] === true) return;
+    // The grant can autosave synchronously. Save the receipt with the supply itself.
+    flags[flag] = true;
+    const shortfall = minimum - this.balmCount();
+    if (shortfall > 0) {
+      this.emit('item:grant', { item: 'item.balsam', count: shortfall, quiet: true, reason: 'combat:boss-supply' });
+      this.hud.caption(t('combat.bossSupply', { count: shortfall }), 'info', 4200, true);
+    } else this.ctx.save.autosave('combat-boss-supply', true);
   }
 
   private revive(): void {
@@ -754,8 +775,10 @@ class Combat {
       }
       case 'aggro':
         if (ev.e.boss) {
-          if (ev.on) this.bossAttempt = { group: ev.e.group, balms: this.balmCount() };
-          else if (this.bossAttempt?.group === ev.e.group) this.bossAttempt = null;
+          if (ev.on) {
+            this.supplyBossBalms(ev.e.group);
+            this.bossAttempt = { group: ev.e.group, balms: this.balmCount() };
+          } else if (this.bossAttempt?.group === ev.e.group) this.bossAttempt = null;
         }
         this.emit('enemy:aggro', { id: ev.e.id, kind: ev.e.kind, on: ev.on });
         break;
@@ -1046,6 +1069,7 @@ class Combat {
         break;
       case 'intro': {
         const e = ev.e;
+        ctx.save.autosave('combat-boss-reveal', true);
         const [name, epithet] = BOSS_TITLE[e.kind] ?? [e.def.name_de, ''];
         this.hud.title(name, epithet);
         this.titleLeft = ev.dur - 0.3;

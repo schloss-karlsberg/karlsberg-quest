@@ -114,13 +114,18 @@ running beat's, else the chapter `checkpoint`), and `text` replaces the default 
 terrace, Parkzaun) so Q takes you straight back.
 
 **Objective directions.** The authored position is the destination. The marker, beam, compass and
-stall hint lead through walkable corners and interior doors on the way there. Give room objectives
-their catalogue room id when storeys overlap. Place the destination on the player's side of
+stall hint lead through walkable corners and interior doors on the way there. Give indoor quest
+objectives a catalogue room id or use a clue anchored to its room. Outdoor quest leads can use the
+open carriage arches and route around enclosed rooms. Place the destination on the player's side of
 a barrier for prompts such as a door-spy echo or a clue read from outside an enclosure. Use landmarks
 for directions that the player can follow from different approaches. Objective placeholders
-`{lantern}`, `{listen}` and `{crouch}` display the current control. Clues with
+`{lantern}`, `{listen}`, `{crouch}` and `{prone}` display the current control. Clues with
 `requires.lantern` state whether the lantern must be lit (`true`) or extinguished (`false`).
-Chronik offers the corresponding control when the player is at the clue. A quest's authored
+Chronik reads the same live clue status for the HUD and E. It offers the lantern or relief
+control until the requirement is met. A clue behind a story flag or another undiscovered clue
+enters the interaction pool once the preceding step is complete. An anchor to today marks an
+in-place crossing from the past. At the Brunnen the authored crossing can start automatically
+within the anchor or be started with a tap of the era control there. A quest's authored
 `hint_de` can use the same placeholders to explain a required lantern state in a stalled hint.
 
 **Listening, fighting and crossing.** Echo duration uses fixed game ticks. Leaving the staging

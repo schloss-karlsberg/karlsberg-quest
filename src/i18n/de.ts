@@ -186,8 +186,8 @@ export const de: Record<string, string> = {
   'stance.prone': 'Liegend',
   'fly.on': 'Geisterblick',
   'fly.off': 'Zurück auf dem Boden',
-  'fly.prompt': 'Landen · W: fliegen, wohin du schaust · Leertaste: steigen · C: sinken · Umschalt: schneller',
-  'fly.prompt.touch': 'Landen · Bewegungsregler: fliegen · Wischen: umsehen · Steigen und Sinken rechts',
+  'fly.prompt': 'Landen · Zum Fliegen W halten · Leertaste zum Steigen, C zum Sinken und Umschalt zum Beschleunigen halten',
+  'fly.prompt.touch': 'Landen · Bewegungsregler zum Fliegen halten · Wischen: umsehen · Zum Steigen und Sinken die Knöpfe rechts halten',
 
   'modal.close': 'Schließen',
   'modal.dialog': 'Dialog',

@@ -65,6 +65,7 @@ export function registerEchoStagings(): void {
   // the rewind needs its seconds; the one caption is a sound (the compass ticking backwards)
   stageEcho('echo.k4.rueckwaerts', { intro: 0.8, outro: 1.2, minSeconds: REWIND_SECONDS });
   // the voice in the fog has no figure (the eyes are the pack); Laub is drawn by the piece
+  stageEcho('clue.k3.galerie', { roomBound: true });
   stageEcho('clue.k4.laub_1840', { voices: ['stimme'], intro: 1.0, outro: 0.9, pace: 0.7, leash: 30 });
   // the Kabinett door: the scene plays in the room behind the door, at speaking pace
   stageEcho('clue.k2.warnung', { atClue: true, intro: 0.7, outro: 0.8, pace: 0.75, leash: 14, marks: kabinettMarks('clue.k2.warnung') });

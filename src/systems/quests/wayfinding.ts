@@ -33,7 +33,7 @@ export interface WayPoint {
   /** Zone radius (m): inside it the marker fades. */
   r: number;
   era?: string;
-  /** null forces an outdoor approach when the coordinates overlap a room's plan. */
+  /** A room id identifies an indoor goal. Null identifies an outdoor goal. */
   room?: string | null;
   /** What kind of thing is there (marker icon, hint wording). */
   kind: 'zone' | 'pickup' | 'clue' | 'npc' | 'dest';
@@ -78,7 +78,7 @@ function nearest<T extends { x: number; z: number; era?: string }>(list: T[], d:
   return best ?? list[0] ?? null;
 }
 
-const zone = (p: QuestPlace, kind: WayPoint['kind'] = 'zone', r = 6): WayPoint => ({ x: p.x, z: p.z, r: p.r ?? r, era: p.era, room: p.room, kind });
+const zone = (p: QuestPlace, kind: WayPoint['kind'] = 'zone', r = 6): WayPoint => ({ x: p.x, z: p.z, r: p.r ?? r, era: p.era, room: p.room ?? null, kind });
 
 function killTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjective, d: WayDeps): WayPoint | null {
   const groups = o.spawn?.map((spawn, index) => spawnGroup(q, o, spawn, index)) ?? [];
@@ -97,7 +97,7 @@ function killTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjective, d: WayDe
   }
   return living ? {
     x: living.x, z: living.z, r: 2, era: d.era,
-    kind: 'dest', mark: { x: living.x, y: living.y, z: living.z }, liveEnemy: true, engaged: living.aggro,
+    kind: 'dest', room: o.where?.room ?? null, mark: { x: living.x, y: living.y, z: living.z }, liveEnemy: true, engaged: living.aggro,
   } : null;
 }
 
@@ -117,27 +117,28 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
     }
     case 'escort': {
       const n = o.npc && d.escortNear?.(o.npc) === false ? d.npc(o.npc) : null;
-      if (n) return { ...n, r: 2.5, kind: 'npc' };
+      if (n) return { ...n, room: n.room ?? null, r: 2.5, kind: 'npc' };
       return o.to ? zone(o.to, 'dest') : o.where ? zone(o.where) : null;
     }
     case 'collect': {
       const left = d.pickups(q.id, o.id);
       const p = nearest(left, d);
-      if (p) return { x: p.x, z: p.z, r: 1.6, era: p.era ?? o.place?.[0]?.era, room: p.room ?? o.place?.[0]?.room, kind: 'pickup' };
+      if (p) return { x: p.x, z: p.z, r: 1.6, era: p.era ?? o.place?.[0]?.era, room: p.room ?? o.place?.[0]?.room ?? null, kind: 'pickup' };
       if (o.where) return zone(o.where);
       return null;
     }
     case 'talk': {
       const n = o.npc ? d.npc(o.npc) : null;
-      if (n) return { x: n.x, z: n.z, r: 2.5, era: n.era, room: n.room, kind: 'npc' };
+      if (n) return { x: n.x, z: n.z, r: 2.5, era: n.era, room: n.room ?? null, kind: 'npc' };
       return o.where ? zone(o.where) : null;
     }
     case 'examine':
     case 'echo': {
       const c = o.clue ? d.clue(o.clue) : null;
+      const room = c?.anchor && /(?:^|\/)B\d+[a-z]?\.\d+\./.test(c.anchor) ? c.anchor : null;
       if (o.where) {
         const target = zone(o.where, 'clue');
-        return c ? { ...target, r: Math.min(target.r, c.r) } : target;
+        return c ? { ...target, room: o.where.room ?? room, r: Math.min(target.r, c.r) } : target;
       }
       if (!c) return null;
       // a portable clue (the tablet, the Bussole's page: `anchor: "portable"`) has no place in the
@@ -146,10 +147,10 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
       if (c.anchor === 'portable') return null;
       const era = c.eras.includes(d.era) ? d.era : (c.eras[0] ?? q.era);
       // the exact spot: story triggers for clues are 6–9 m, the clue radius (15 m) would hide the mark too soon
-      return { x: c.x, z: c.z, r: Math.min(4, c.r), era, room: /(?:^|\/)B\d+[a-z]?\.\d+\./.test(c.anchor ?? '') ? c.anchor : undefined, kind: 'clue' };
+      return { x: c.x, z: c.z, r: Math.min(4, c.r), era, room, kind: 'clue' };
     }
     case 'room':
-      return o.where ? { ...zone(o.where), room: o.room ?? o.where.room } : null;
+      return o.where ? { ...zone(o.where), room: o.room ?? o.where.room ?? null } : null;
     case 'event':
       if (o.event === 'court:admitted' && o.where) return { ...zone(o.where), room: null };
       return o.where ? zone(o.where) : o.place?.length ? zone(nearest(o.place, d)!) : null;
