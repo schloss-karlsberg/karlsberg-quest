@@ -92,11 +92,11 @@ describe('fight metrics (FightLog)', () => {
 
 describe('human-like bot (smoke)', () => {
   it('retries a real loss at the reached phase with the spent boss Balsam returned', () => {
-    const { build, enc } = markerRouteFights().find((c) => c.name === 'Steinbrecher')!;
-    const tries = humanAttempts(build, enc, 3, { ...NOVICE, misread: 1, readHint: 0.6, balsam: 1 });
+    const { build, enc, balsam } = markerRouteFights().find((c) => c.name === 'Steinbrecher')!;
+    const tries = humanAttempts(build, enc, 3, { ...NOVICE, misread: 1, readHint: 0.6, balsam });
     expect(tries).toHaveLength(2);
-    expect(tries[0]).toMatchObject({ dead: true, phaseStart: 1, phaseReached: 2, balsamAtStart: 1, balsamUsed: 1 });
-    expect(tries[1]).toMatchObject({ won: true, phaseStart: 2, phaseReached: 3, balsamAtStart: 1, balsamUsed: 1 });
+    expect(tries[0]).toMatchObject({ dead: true, phaseStart: 1, phaseReached: 3, balsamAtStart: 4, balsamUsed: 4 });
+    expect(tries[1]).toMatchObject({ won: true, phaseStart: 3, phaseReached: 3, balsamAtStart: 4 });
   });
 
   it('fights the K1 Zwinger pack and a boss through the real simulation, deterministically per seed', () => {

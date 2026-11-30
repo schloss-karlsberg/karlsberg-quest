@@ -227,6 +227,42 @@ it('checkpoints the reached Strohmann phase in the automatic Continue slot', () 
   expect(bossBar).toHaveBeenLastCalledWith(expect.objectContaining({ phase: 2, sub: expect.stringMatching(/^Phase 2 von /) }));
 });
 
+it('saves the opening lesson before a phase change so Continue does not replay Laub or the reveal', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  state.mutable.flags['story.laub'] = true;
+  const events = new EventBus();
+  const say = vi.fn();
+  events.on('dialogue:say', say);
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { combat, sim, step } = startCombat(state, events, save, new Vector3(), '1793-07');
+  const group = combat.spawn('strohmann', { x: 0, z: -4 });
+  step();
+  const doGlancingHits = () => {
+    const boss = sim.live().find((e) => e.group === group)!;
+    boss.heading = Math.PI;
+    boss.state = 'stagger';
+    boss.stagger = 10;
+    const stepSim = sim.step.bind(sim);
+    const attack = vi.spyOn(sim, 'step');
+    for (let i = 0; i < 2; i++) {
+      attack.mockImplementationOnce((dt, input) => stepSim(dt, { ...input, attackPressed: true }));
+      step(30);
+    }
+    attack.mockRestore();
+    expect(boss.phase).toBe(1);
+  };
+  doGlancingHits();
+  expect(say).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ speaker: 'laub', text: expect.stringContaining('Raute') }));
+  expect(save.load()).toBe(true);
+  expect(state.state.flags[`combat.bossOpeningLesson.${group}`]).toBe(true);
+  title.mockClear();
+  step();
+  doGlancingHits();
+  expect(say).toHaveBeenCalledTimes(1);
+  expect(title).not.toHaveBeenCalled();
+});
+
 it.each([
   ['q.k1.lohn.buch', 'schuldbuch', '1789', 0, 4],
   ['k2.pikeur', 'pikeur', '1793-02', 1, 3],

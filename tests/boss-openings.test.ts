@@ -130,6 +130,30 @@ describe('boss openings', () => {
     }
   });
 
+  it('an early Bannlicht starts the reveal before it can open the seal', () => {
+    const { sim, boss, flags } = setup('schuldbuch', 4);
+    delete flags['combat.bossReveal.boss'];
+    boss.aggro = false;
+    boss.state = 'idle';
+    const first = steps(sim, 1, { ...input, bannPressed: true });
+    expect(first.map((e) => e.type)).toContain('intro');
+    expect(first.map((e) => e.type)).not.toContain('bossOpening');
+    expect(boss).toMatchObject({ state: 'intro', sealOpen: 0 });
+    steps(sim, 160);
+    sim.p.bann = 1;
+    const flare = steps(sim, 1, { ...input, bannPressed: true });
+    expect(flare.find((e) => e.type === 'bossOpening')).toMatchObject({ seconds: 5.5, extended: false });
+    expect(boss.sealOpen).toBeGreaterThan(5);
+  });
+
+  it('an accidental hit from behind a closed boss leaves the opening lesson available', () => {
+    const { sim, boss } = setup('strohmann', 4);
+    const back = { ...input, z: -8, yaw: Math.PI };
+    expect(tap(sim, back).find((e) => e.type === 'hit')).toMatchObject({ weak: true, armored: false });
+    expect(boss.exposed).toBe(0);
+    expect([...tap(sim), ...tap(sim)].find((e) => e.type === 'bossLesson')).toMatchObject({ announce: true });
+  });
+
   it('teaches after two glancing hits and uses the existing flags on retry', () => {
     const { sim, flags } = setup('strohmann', 4);
     expect(tap(sim).find((e) => e.type === 'hit')).toMatchObject({ armored: true });

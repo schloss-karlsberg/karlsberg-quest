@@ -121,23 +121,28 @@ test.describe('boss opening on touch', () => {
       await finger.start(roll.x, roll.y);
       await page.evaluate(() => window.kq!.step(2));
       await finger.end();
-      const opened = await page.evaluate(({ group, at }) => {
+      const opened = await page.evaluate((group) => {
         const k = window.kq!;
-        k.step(40);
-        k.teleport(at.x, at.z, at.yaw, -7);
-        k.step(1, { draw: true });
+        k.step(41, { draw: true });
         const boss = k.combat!.sim()!.live().find((e) => e.group === group)!;
         return {
           left: boss.exposed,
           hp: boss.hp,
           marker: k.ctx.scene.getObjectByName('combat-boss-opening')?.visible,
         };
-      }, { group, at: FIELD });
+      }, group);
       expect(opened.left).toBeGreaterThan(3.2);
       expect(opened.marker).toBe(true);
       await expect(bossBar).toContainText('◆ Knoten frei');
       await expect(bossBar).toBeInViewport({ ratio: 1 });
 
+      // A backward roll is the default with no movement input. Return to staff range with the stick.
+      const sx = viewport.width * 0.18;
+      const sy = viewport.height * 0.7;
+      await finger.start(sx, sy);
+      await finger.move(sx, sy - 45);
+      await page.evaluate(() => window.kq!.step(60));
+      await finger.end();
       const atk = await center(page, 'touch-attack');
       await finger.start(atk.x, atk.y);
       await page.evaluate(() => window.kq!.step(2));

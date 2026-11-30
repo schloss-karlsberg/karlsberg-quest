@@ -334,7 +334,7 @@ export type SimEvent =
   /** A blow on a boss during its reveal or phase roar: it cannot be hurt for that moment (not the Bannlicht's business). */
   | { type: 'bossGuard'; e: Enemy; why: 'intro' | 'roar' }
   | { type: 'bossOpening'; e: Enemy; seconds: number; extended: boolean }
-  | { type: 'bossLesson'; e: Enemy }
+  | { type: 'bossLesson'; e: Enemy; announce: boolean }
   /** Three swings went through an untouchable thing: say how (and lend a Bannlicht if both are spent). */
   | { type: 'immuneHint'; refilled: boolean }
   /** A plain Hieb scattered a Mahnbrief / Nebelling; it pulls itself together once (`reforms`). */
@@ -1358,6 +1358,7 @@ export class CombatSim {
       return false;
     }
     this.immuneStreak = 0;
+    if (e.boss) this.wake(e);
     const heavy = w.kind === 'heavy';
     const finisher = !heavy && !w.skill && w.combo >= COMBO.hits - 1;
     const from = { x: inp.x, z: inp.z };
@@ -1479,7 +1480,7 @@ export class CombatSim {
       }
     }
     this.out.push({ type: 'hit', e, damage: dmg, heavy: heavy || w.skill !== null, finisher, weak, armored, gebannt, dirX, dirZ });
-    if (e.boss) this.teachBossOpening(e, weak, armored);
+    if (e.boss) this.teachBossOpening(e, weak && (e.exposed > 0 || e.sealOpen > 0), armored);
     if (e.elite && e.hp > 0) {
       if (!e.enraged && e.hp <= e.maxHp * 0.5) {
         e.enraged = true;
@@ -1533,7 +1534,7 @@ export class CombatSim {
     const dmg = Math.min(hard ? PELT.glance : PELT.damage, Math.max(0, Math.ceil(e.hp) - 1));
     e.hitX = dirX;
     e.hitZ = dirZ;
-    this.wake(e);
+    if (this.wake(e) === 'intro') return 'glance';
     e.hp -= dmg;
     e.flash = hard ? 0.4 : 0.8;
     if (!hard) {
@@ -1679,6 +1680,7 @@ export class CombatSim {
       const light = e.def.needsBann === true;
       if (!inCone(inp.x, inp.z, inp.yaw, s.bannRange + (light ? LIGHT_FLARE.range : 0), Math.min(180, s.bannAngle + (light ? LIGHT_FLARE.angle : 0)), e.x, e.z, e.radius)) continue;
       if (e.y - inp.y > 4) continue;
+      if (e.boss && this.wake(e) === 'intro') continue;
       hits++;
       // the flare tears a veil, whatever else it does
       if (e.veil) e.veil = false;
@@ -1701,10 +1703,12 @@ export class CombatSim {
       this.wake(e);
       if (!e.boss && e.state === 'windup' && e.attack?.kind === 'summon') this.out.push({ type: 'callBroken', e });
       if (e.kind === 'schuldbuch') {
+        const wasOpen = e.sealOpen > 0 || e.exposed > 0;
         e.sealOpen = BANN.sealOpen;
         e.stun = 1.2;
         this.staggerEnemy(e, 1.2);
         this.out.push({ type: 'stun', e, seconds: BANN.sealOpen });
+        if (!wasOpen) this.out.push({ type: 'bossOpening', e, seconds: BANN.sealOpen, extended: false });
         continue;
       }
       if (e.def.bannStun <= 0) continue;
@@ -1766,6 +1770,7 @@ export class CombatSim {
     for (const e of this.enemies) {
       if (e.state === 'dissolve' || e.state === 'leave' || e.def.bannStun <= 0 || (e.boss && (e.state === 'intro' || e.state === 'roar'))) continue;
       if (Math.hypot(e.x - this.px, e.z - this.pz) > r + e.radius) continue;
+      if (e.boss && this.wake(e) === 'intro') continue;
       e.stun = Math.max(e.stun, e.def.bannStun * (e.boss ? 0.5 : 1));
       if (e.exposed <= 0) {
         this.interruptAttack(e);
@@ -1841,12 +1846,20 @@ export class CombatSim {
   }
 
   /** Being hit / flared wakes an enemy up (aggro). */
-  private wake(e: Enemy): void {
-    if (e.aggro || e.state === 'dissolve' || e.state === 'leave') return;
+  private wake(e: Enemy, noticed = false): EnemyState {
+    if (e.aggro || e.state === 'dissolve' || e.state === 'leave') return e.state;
     e.aggro = true;
     if (e.boss) e.engaged = true;
+    const reveal = `combat.bossReveal.${e.group}`;
+    if (e.boss && (e.state === 'idle' || e.state === 'return') && e.phase === 1 && this.flags[reveal] !== true) {
+      this.flags[reveal] = true;
+      this.setState(e, 'intro');
+      this.out.push({ type: 'intro', e, dur: BOSS_INTRO });
+    } else if (noticed || e.state === 'idle' || e.state === 'return') {
+      this.setState(e, noticed ? 'notice' : 'approach');
+    }
     this.out.push({ type: 'aggro', e, on: true });
-    if (e.state === 'idle' || e.state === 'return') this.setState(e, 'approach');
+    return e.state;
   }
 
   private bossView(e: Enemy): BossView {
@@ -1862,10 +1875,10 @@ export class CombatSim {
         this.bossBounces.set(e.group, bounces);
         return;
       }
-      this.out.push({ type: 'bossLesson', e });
     }
     this.bossBounces.delete(e.group);
     this.flags[flag] = true;
+    this.out.push({ type: 'bossLesson', e, announce: !weak });
   }
 
   private exposeBoss(e: Enemy, minimum = 0): void {
@@ -2088,16 +2101,7 @@ export class CombatSim {
         const wz = e.home.z + Math.sin(e.orbit + this.time * 0.15) * 1.5;
         this.moveToward(e, wx, wz, sp * 0.25, dt, 0.3);
         if (this.canAggro(e, d) && !leashBroken(e.home, e, inp, e.leash)) {
-          e.aggro = true;
-          if (e.boss) e.engaged = true;
-          // a boss met for the first time reveals itself (camera, title card, sting)
-          const reveal = `combat.bossReveal.${e.group}`;
-          if (e.boss && e.phase === 1 && this.flags[reveal] !== true) {
-            this.flags[reveal] = true;
-            this.setState(e, 'intro');
-            this.out.push({ type: 'intro', e, dur: BOSS_INTRO });
-          } else this.setState(e, 'notice');
-          this.out.push({ type: 'aggro', e, on: true });
+          this.wake(e, true);
           if (!e.boss) this.alertPack(e);
         }
         break;

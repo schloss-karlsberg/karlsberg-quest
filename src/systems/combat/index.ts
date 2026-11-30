@@ -835,7 +835,7 @@ class Combat {
           this.audio.hit(this.posOf(e, 1), e.def.family, ev.heavy, ev.finisher);
           if (ev.weak) {
             this.audio.weakHit();
-            if (st.damageNumbers === false) this.captionOnce('weakHit', t('combat.weak'), 'info', 2, 1000);
+            this.captionOnce('weakHit', t('combat.weak'), 'info', 2, 1000);
           }
           this.addShake(ev.heavy ? SHAKE.heavy : ev.finisher ? SHAKE.heavy * 0.6 : SHAKE.light);
         }
@@ -849,9 +849,15 @@ class Combat {
         this.audio.opening(this.posOf(ev.e, 1));
         this.hud.caption(this.openingCaption(ev.e), 'boss', Math.min(2400, ev.seconds * 1000));
         break;
-      case 'bossLesson':
-        this.hud.caption(bossOpeningLesson(ev.e.kind, ctx.loop.manual), 'boss', 4400, true);
+      case 'bossLesson': {
+        ctx.save.autosave('combat-boss-lesson', true);
+        if (!ev.announce) break;
+        const text = bossOpeningLesson(ev.e.kind, ctx.loop.manual);
+        if (ctx.state.state.flags['story.laub'] === true) {
+          this.emit('dialogue:say', { speaker: 'laub', text, id: `laub.combat.bossOpening.${ev.e.group}`, ms: 4400, interrupt: true });
+        } else this.hud.caption(text, 'boss', 4400, true);
         break;
+      }
       case 'immune': {
         const e = ev.e;
         if (!rm) this.visuals.glance(e.x, e.y + 0.5, e.z);
@@ -998,7 +1004,6 @@ class Combat {
       case 'stun': {
         const e = ev.e;
         this.audio.stun(this.posOf(e));
-        if (e.kind === 'schuldbuch') this.captionOnce('seal', t('combat.seal'), 'boss', 2);
         break;
       }
       case 'heal':

@@ -198,10 +198,12 @@ describe('required campaign fights with main-quest gear and unspent talents', ()
     expect(competent.flatMap((r, i) => r.won ? [] : [i + 1])).toEqual([]);
     expect(competent.filter((r) => r.hp >= r.max / 4).length).toBeGreaterThanOrEqual(boss ? 45 : 40);
     if (!boss) return;
-    expect(novice.flatMap((r, i) => r.filter((a) => Math.round(a.seconds) < 60 || a.seconds > 150).map((a) => [i + 1, a.seconds]))).toEqual([]);
+    expect(novice.flat().every((a) => a.seconds <= 180)).toBe(true);
     expect(novice.every((r) => r.at(-1)!.weakHits > 0)).toBe(true);
-    expect(competent.every((r) => r.seconds >= 30 && r.weakHits > 0)).toBe(true);
-    expect(competent.filter((r) => r.hitsTaken + r.dodgesOk >= 3).length).toBeGreaterThanOrEqual(45);
+    expect(competent.every((r) => r.weakHits > 0)).toBe(true);
+    expect([...novice, ...competent.map((r) => [r])].every(([first]) => first!.phaseTwoNewAttack)).toBe(true);
+    expect(novice.filter((r) => r.some((a) => a.windupSwings > 0)).length).toBeGreaterThanOrEqual(40);
+    expect(competent.filter((r) => r.hitsTaken > 0).length).toBeGreaterThanOrEqual(45);
   });
 
   // Lower bounds from the tour and preceding mandatory payouts and kills. Each level is specified

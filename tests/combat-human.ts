@@ -15,20 +15,22 @@
  *
  *  - sees a wind-up when the attacker, its ground ring or its bolt is on screen, notices an
  *    off-screen one (sound, edge chevron) only `offscreenNotice` of the time and later;
- *  - reacts `reaction` s (250 ms) after seeing it, plus Gaussian jitter (σ 60 ms), and times the roll
- *    for the moment it expects the blow (aiming for the middle of the i-frames, σ 70 ms);
- *  - misreads or ignores `misread` (15 %) of the telegraphs it does see;
+ *  - reacts after a profile-specific delay, with Gaussian jitter, and rolls around the expected
+ *    impact with a separate timing error. The novice sometimes keeps swinging through a wind-up;
  *  - aims with a wandering error (σ 12°, the game's soft aim assist covers 25°) and keeps an
  *    imprecise distance;
  *  - uses the real moveset: Hieb combos, the Wuchthieb (on what it has learnt is armoured or
  *    guarded, and now and then anyway), the roll (Atem permitting), the Bannlicht (once the game
  *    has told it a thing needs it, or by habit when the cone is full), the abilities its level knows,
- *    and Balsam below 35 % (a limited number, at most one per 2 s, the real 0.6 s drink lock);
+ *    and a limited number of Balsam with a reaction delay and the real 0.6 s drink lock;
  *  - learns to time boss attacks from the one-off lesson or the opening cue itself. The novice
  *    reacts later, misreads more, pauses between strikes and lets health fall further before healing.
  */
+import { STANCES } from '../src/player/stance';
+import { itemDef } from '../src/rpg/items';
 import { deriveStats, MAX_LEVEL } from '../src/rpg/stats';
 import type { EnemyGroupState, FlagValue } from '../src/rpg/types';
+import { bossOpeningVisible } from '../src/systems/combat/bosses';
 import { FightLog, type FightRecord } from '../src/systems/combat/fightlog';
 import { DODGE, HEAVY, SKILLS, type SkillId, forwardOf, headingOf, inCone, skillsForLevel, upsertGroup, wrapAngle } from '../src/systems/combat/rules';
 import { CombatSim, type Enemy, type SimInput } from '../src/systems/combat/sim';
@@ -52,25 +54,29 @@ export interface HumanProfile {
   balsam: number;
   /** Fraction of health left before reaching for Balsam. */
   balmAt: number;
+  /** Time between noticing low health and reaching for Balsam. */
+  balmReaction: number;
   /** Time to commit to the next strike after the ordinary swing rhythm. */
   attackDelay: number;
   /** After the lesson, saves attacks for a cue instead of taking opportunistic swings. */
   waitsForOpening: boolean;
   /** Reassesses after one committed strike during a boss opening. */
   oneStrikePerOpening: boolean;
-  /** Chance to read a boss hint caption. */
+  /** Chance to commit to a swing during a boss wind-up after learning the opening. */
+  attackDuringWindup: number;
+  /** Chance to notice an opening or follow the lesson. */
   readHint: number;
   /** Flares by habit when the charges are full and two or more enemies are in the cone. */
   habitFlare: boolean;
 }
 
 export const COMPETENT: HumanProfile = {
-  reaction: 0.25, jitter: 0.06, misread: 0.15, offscreenNotice: 0.4, offscreenDelay: 0.15,
-  aimDeg: 10, timing: 0.07, balsam: 2, balmAt: 0.5, attackDelay: 0.26, waitsForOpening: false, oneStrikePerOpening: false, readHint: 0.95, habitFlare: true,
+  reaction: 0.25, jitter: 0.06, misread: 0.24, offscreenNotice: 0.4, offscreenDelay: 0.15,
+  aimDeg: 10, timing: 0.11, balsam: 2, balmAt: 0.5, balmReaction: 0.25, attackDelay: 0.26, waitsForOpening: false, oneStrikePerOpening: false, attackDuringWindup: 0, readHint: 0.95, habitFlare: true,
 };
 export const NOVICE: HumanProfile = {
-  reaction: 0.52, jitter: 0.12, misread: 0.32, offscreenNotice: 0.25, offscreenDelay: 0.25,
-  aimDeg: 18, timing: 0.14, balsam: 2, balmAt: 0.28, attackDelay: 0.9, waitsForOpening: true, oneStrikePerOpening: true, readHint: 0.91, habitFlare: true,
+  reaction: 0.52, jitter: 0.12, misread: 0.4, offscreenNotice: 0.25, offscreenDelay: 0.25,
+  aimDeg: 18, timing: 0.23, balsam: 2, balmAt: 0.16, balmReaction: 2.5, attackDelay: 0.9, waitsForOpening: true, oneStrikePerOpening: true, attackDuringWindup: 0.35, readHint: 0.8, habitFlare: true,
 };
 
 export interface HumanResult {
@@ -102,6 +108,8 @@ export interface HumanResult {
   phaseStart: number;
   phaseReached: number;
   weakHits: number;
+  phaseTwoNewAttack: boolean;
+  windupSwings: number;
   balsamAtStart: number;
 }
 
@@ -116,15 +124,16 @@ interface RetryState {
   groups: Record<string, EnemyGroupState>;
   flags: Record<string, FlagValue>;
   taught: boolean;
+  knowsSeal: boolean;
 }
 
 /** New bodies and full vitals on wake. The saved group keeps kills and the boss phase. */
 export function humanAttempts(build: Build, enc: Encounter, seed: number, profile: HumanProfile, attempts = 3): HumanResult[] {
-  const state: RetryState = { groups: {}, flags: {}, taught: false };
+  const state: RetryState = { groups: {}, flags: {}, taught: false, knowsSeal: false };
   const results: HumanResult[] = [];
   let balsam = profile.balsam;
   for (let i = 0; i < attempts; i++) {
-    const result = humanFight(build, enc, seed + i * 101, { seconds: 150, profile: { ...profile, balsam } }, state);
+    const result = humanFight(build, enc, seed + i * 101, { seconds: 180, profile: { ...profile, balsam } }, state);
     results.push(result);
     if (!result.dead || result.won) break;
     // Ordinary fights spend what was used. Boss wake restores the attempt's starting supply.
@@ -236,6 +245,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
   let holdFor = 0;
   let balsam = P.balsam;
   let lastBalsam = -99;
+  let balmDue: number | null = null;
   let skillT = 0;
   let habitT = 0;
   let distErr = 0;
@@ -249,6 +259,11 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
   let bounced = 0;
   let bossImmune = 0;
   let weakHits = 0;
+  let windupSwings = 0;
+  let phaseTwoNewAttack = false;
+  const phaseOneAttacks = new Set<string>();
+  const windupSwingsAccepted = new Set<string>();
+  let knowsSeal = retry?.knowsSeal ?? false;
   const threats: Threat[] = [];
   /** Per wind-up, including through hit-stop and slow motion. */
   const judged = new Set<string>();
@@ -306,7 +321,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
         break;
       }
     }
-    const react = seenAt + Math.max(0.12, P.reaction + gauss(R) * P.jitter);
+    const react = seenAt + Math.max(P.waitsForOpening ? 0.35 : 0.12, P.reaction + gauss(R) * P.jitter);
     // aim the roll so the blow falls in the middle of the i-frames (0.08–0.33 s into it)
     const ideal = impact - (DODGE.iStart + DODGE.iEnd) / 2 + gauss(R) * P.timing;
     // aim error on the direction too
@@ -316,6 +331,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
     return { id: e.id, at: Math.max(react, ideal), dir: { x: dir.x * c - dir.z * s, z: dir.x * s + dir.z * c }, impact };
   }
 
+  const balmHeal = itemDef('item.balsam')!.effect!.heal! * stats.healing;
   for (; sec < limit; sec += dt) {
     const L = live();
     if (sec > 1 && !L.length && !sim.enemies.some((e) => e.state !== 'dissolve')) {
@@ -329,13 +345,17 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
       if (e.state !== 'windup' || !e.attack) {
         judged.delete(e.id);
         pendingOff.delete(e.id);
+        windupSwingsAccepted.delete(e.id);
         continue;
       }
       if (judged.has(e.id)) continue;
       const vis = onScreen(e.x, e.y, e.z) || sim.rings.some((r) => r.owner === e.id && onScreen(r.x, 0, r.z));
       if (vis) {
         judged.add(e.id);
-        if (R() < P.misread) continue;
+        if (R() < P.misread) {
+          if (e.boss && R() < P.attackDuringWindup) windupSwingsAccepted.add(e.id);
+          continue;
+        }
         const th = plan(e, sim.time);
         if (th) threats.push(th);
       } else if (!pendingOff.has(e.id)) {
@@ -387,19 +407,22 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
     for (let i = threats.length - 1; i >= 0; i--) if (sim.time > threats[i]!.impact + 0.5) threats.splice(i, 1);
     // hazard rings filling up underfoot: walk out (misread like a telegraph, decided once per ring)
     const hz = sim.hazards.find((h) => Math.hypot(px - h.x, pz - h.z) <= h.r + 0.6 && h.t > P.reaction && (h.ring * 9301 + seed) % 100 >= P.misread * 100);
-    if (!dodge && balsam > 0 && sim.p.hp < sim.p.max * P.balmAt && sim.time - lastBalsam >= 2 && !busy && !sim.p.dead) {
+    if (balsam > 0 && sim.p.hp < sim.p.max * P.balmAt) {
+      balmDue ??= sim.time + P.balmReaction * (0.5 + R());
+    } else balmDue = null;
+    if (!dodge && balmDue !== null && sim.time >= balmDue && sim.time - lastBalsam >= 2 && !busy && !sim.p.dead) {
       balsam--;
       lastBalsam = sim.time;
+      balmDue = null;
       sim.drink();
-      sim.heal(45 * stats.healing, 'item.balsam');
-    }
-    if (!dodge && target && !busy) {
+      sim.heal(balmHeal, 'item.balsam');
+    } else if (!dodge && target && !busy) {
       const d = near(target);
       const bearing = headingOf(target.x - px, target.z - pz);
       const boss = target.boss;
-      const opening = boss && (target.exposed > 0 || target.sealOpen > 0) && sim.time >= openingNoticedAt;
+      const opening = boss && bossOpeningVisible(target) && sim.time >= openingNoticedAt;
       const taught = wayIn !== null && sim.time >= wayIn;
-      const bossAttackReady = !boss || !taught || (opening && !openingUsed) || (!P.waitsForOpening && st.stamina > 65);
+      const bossAttackReady = !boss || !taught || (opening && !openingUsed) || (target.state === 'windup' && windupSwingsAccepted.has(target.id)) || (!P.waitsForOpening && st.stamina > 65);
       const useSkill = bossAttackReady && (!boss || !P.waitsForOpening || opening);
       const reach = 2.0 + target.radius * 0.6 + distErr;
       if (hz) {
@@ -419,7 +442,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
       // the Bannlicht: what it has been told needs it, the Schuldbuch's seal once it knows, or by habit
       const wantBann =
         (!touch(target) && needsBann.has(target.kind) && d < 8) ||
-        (target.kind === 'schuldbuch' && taught && target.exposed <= 0 && target.sealOpen <= 0 && d < stats.bannRange) ||
+        (target.kind === 'schuldbuch' && knowsSeal && taught && target.exposed <= 0 && target.sealOpen <= 0 && d < stats.bannRange) ||
         (P.habitFlare && habitT <= 0 && sim.p.bann >= sim.p.bannMax && L.filter(cone).length >= 2);
       if (habitT <= 0) habitT = 1;
       if (sim.p.bann >= 1 && cd <= 0 && wantBann && !mirrorInCone && inFront && sim.p.dazzle <= 0) {
@@ -449,6 +472,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
           }
         } else if (cd <= 0 && inFront && bossAttackReady) {
           press = true;
+          if (boss && target.state === 'windup') windupSwings++;
           const experiment = R() < 0.12 && (!boss || !P.waitsForOpening);
           if ((heavyFor || experiment) && st.stamina > 35) {
             hold = 0;
@@ -484,15 +508,25 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
       if (ev.type === 'blocked') armoured.add(ev.e.kind);
       if (ev.type === 'hit' && ev.armored && !ev.e.boss) armoured.add(ev.e.kind);
       if (ev.type === 'reflect') mirrors.add(ev.e.kind);
-      if (ev.type === 'bossOpening' || (ev.type === 'stun' && ev.e.kind === 'schuldbuch')) {
+      if (ev.type === 'bossOpening') {
         openingNoticedAt = Infinity;
         openingUsed = false;
-        if (o.hint !== 'never' && R() < P.readHint) {
-          openingNoticedAt = sim.time + Math.max(0.12, P.reaction + gauss(R) * P.jitter);
+        if (o.hint !== 'never' && R() < (onScreen(ev.e.x, ev.e.y + 2, ev.e.z) ? P.readHint : P.offscreenNotice)) {
+          openingNoticedAt = sim.time + Math.max(P.waitsForOpening ? 0.35 : 0.12, P.reaction + gauss(R) * P.jitter);
           wayIn ??= openingNoticedAt;
         }
       }
-      if (ev.type === 'bossLesson' && o.hint === undefined && R() < P.readHint) wayIn ??= sim.time + P.reaction;
+      if (ev.type === 'bossLesson' && ev.announce && o.hint === undefined && R() < P.readHint) {
+        wayIn ??= sim.time + P.reaction;
+        if (ev.e.kind === 'schuldbuch') {
+          knowsSeal = true;
+          if (retry) retry.knowsSeal = true;
+        }
+      }
+      if (ev.type === 'strike' && ev.e.boss) {
+        if (ev.e.phase === 1) phaseOneAttacks.add(ev.attack.id);
+        if (ev.e.phase === 2 && !phaseOneAttacks.has(ev.attack.id)) phaseTwoNewAttack = true;
+      }
       if ((ev.type === 'immune' || ev.type === 'bossGuard') && ev.e.boss) bossImmune++;
       if (ev.type === 'hit' && ev.e.boss) {
         if (ev.armored) bounced++;
@@ -502,7 +536,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
         }
       }
     }
-    const speed = sim.p.swing ? 1.2 : running ? 6.2 : 3.2;
+    const speed = running && sim.canSprint ? STANCES.stand.sprint : STANCES.stand.speed;
     px += moveX * speed * sim.moveScale * dt;
     pz += moveZ * speed * sim.moveScale * dt;
     if (push.t > 0) {
@@ -538,6 +572,8 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
     phaseStart,
     phaseReached: groups[group]?.bossPhase ?? 1,
     weakHits,
+    phaseTwoNewAttack,
+    windupSwings,
     balsamAtStart: P.balsam,
   };
   for (const f of fights) for (const [k, h] of Object.entries(f.hitsBy)) if (h.unfair) unfairBy[k] = (unfairBy[k] ?? 0) + h.unfair;

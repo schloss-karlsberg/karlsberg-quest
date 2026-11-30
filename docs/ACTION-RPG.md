@@ -356,14 +356,14 @@ All invented, all spectral, all with German names. Data: `src/rpg/enemies.ts` (i
   560 and 900.
 - Two reduced hits prompt „Weich dem Angriff aus, dann schlag zu, sobald die Raute erscheint.“
   The Schuldbuch gets „Weich aus, dann triff das offene Siegel. Bannlicht öffnet es auch.“
-  Active Bullet-Time adds „Bullet-Time hilft beim Timing.“ A lesson or the first weak-point hit
-  records the tip as handled in the existing flags.
+  Active Bullet-Time adds „Bullet-Time hilft beim Timing.“ The game checkpoints the existing flags
+  when Laub gives the lesson or the player first lands a hit during an opening.
 - The marker-route check uses open ground, earned gear and unspent talents. Across the 50 fixed
-  seeds per fight, novice boss attempts last 71–124 seconds rounded to the nearest second.
-  The competent profile wins first try. The three Küchenhof fights, the Prunktreppe and both
-  Steinfresser groups meet the win targets with their current numbers. See [BALANCE.md](BALANCE.md).
+  seeds per fight, the novice wins within three tries and the competent profile wins first try.
+  The second phase introduces an attack in every boss trial. The three Küchenhof fights, the
+  Prunktreppe and both Steinfresser groups meet the win targets with their current numbers. See [BALANCE.md](BALANCE.md).
 
-**Reveal (fun pass):** the first time a boss notices you in a session it **reveals itself** for 2.6 s
+**Reveal (fun pass):** the first time a boss engages you in a save it **reveals itself** for 2.6 s
 (`BOSS_INTRO`, state `intro`): it rises, throws up its arms and flares; the view turns to it and pulls
 back a little (eased in and out; off with reduced motion); a title card in the lower third —
 „DER PIKEUR — Herr der Meute“, „DAS SCHULDBUCH — Was niemand bezahlt hat“, „DER STROHMANN — Das

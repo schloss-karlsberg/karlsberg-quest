@@ -422,33 +422,42 @@ The test compares those three fights with the Festsaal fight.
 
 ### Readable boss openings and marker-route players
 
-Run `pnpm sim:combat --marker-route` for the fixed seeds and per-profile ranges. Each fight uses the
-content roster and the staff earned from mandatory payouts. The four boss fights use their guaranteed
-supplies. For the regular fights the model starts with one Balsam in the pack.
+Run `pnpm sim:combat --marker-route` to repeat 50 seeds per profile at the content rosters and earned
+gear. The four bosses use their guaranteed Balsam supplies. Regular encounters start with one Balsam.
 
-The novice reacts in 520 ms ± 120 ms, misreads 32 percent of telegraphs, aims with σ 18° error and
-drinks Balsam below 28 percent health. It attacks from where it approaches. After it learns the opening
-cue it generally commits one strike per opportunity. The competent profile reacts in 250 ms ± 60 ms,
-misreads 15 percent of telegraphs, aims with σ 10° error and reaches for Balsam below 50 percent health.
-It takes additional swings during an opening. Either profile learns from the real sim's lesson and
-opening events. A knockout rematerialises enemies from their recorded group, preserves a boss phase
-and restores the starting boss Balsam count. The clock measures the attempt from the arena approach.
+The novice reacts in 520 ms ± 120 ms with a 350 ms floor, misreads 40 percent of seen wind-ups, and
+reaches for Balsam below 16 percent health after a variable delay of 1.25–3.75 seconds. It approaches
+the target directly, usually takes one swing per opening once it learns the cue, and sometimes keeps
+swinging into a wind-up. The competent profile reacts in 250 ms ± 60 ms, misreads 24 percent of seen
+wind-ups and starts reaching for Balsam at 50 percent health. Both profiles use the real combat state
+machine and item healing value. The sim models input and movement on flat ground, and reuses the
+recorded boss phase and starting supplies on a retry.
 
-| Encounter | Level | Novice first try → by third | Novice attempts (s) | Competent first try | Competent attempts (s) | Competent mean HP left |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Schuldbuch | 4 | 50/50 → 50/50 | 86–124 | 50/50 | 32–65 | 66% |
-| Pikeur | 6 | 50/50 → 50/50 | 75–112 | 50/50 | 34–64 | 72% |
-| Strohmann | 8 | 50/50 → 50/50 | 71–116 | 50/50 | 32–42 | 88% |
-| Steinbrecher | 10 | 50/50 → 50/50 | 76–118 | 50/50 | 35–66 | 83% |
-| Küchenhof (Nachmittag) | 7 | 50/50 → 50/50 | 16–33 | 50/50 | 16–29 | 61% |
-| Küchenhof (Buch) | 8 | 50/50 → 50/50 | 13–31 | 50/50 | 13–32 | 62% |
-| Küchenhof (Kabinett) | 8 | 50/50 → 50/50 | 11–36 | 50/50 | 16–35 | 55% |
-| Prunktreppe | 8 | 50/50 → 50/50 | 9–21 | 50/50 | 9–28 | 70% |
-| Steinfresser (Karren) | 9 | 50/50 → 50/50 | 8–35 | 50/50 | 8–28 | 76% |
-| Steinfresser (Baumagazin) | 9 | 50/50 → 50/50 | 10–42 | 50/50 | 13–48 | 68% |
+| Encounter | Lvl | Balsam | Profile | First-try wins | Wins within limit | Median win (s) | Median Balsam left | Median hits taken | Longest attempt (s) |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Schuldbuch | 4 | 4 | Novice | 45/50 | 50/50 | 108.4 | 2.0 | 15.0 | 146.5 |
+| Schuldbuch | 4 | 4 | Competent | 50/50 | 50/50 | 41.9 | 3.0 | 8.5 | 56.1 |
+| Pikeur | 6 | 3 | Novice | 43/50 | 50/50 | 94.8 | 2.0 | 14.5 | 141.4 |
+| Pikeur | 6 | 3 | Competent | 50/50 | 50/50 | 44.3 | 3.0 | 5.0 | 59.2 |
+| Strohmann | 8 | 2 | Novice | 49/50 | 50/50 | 86.1 | 2.0 | 10.0 | 134.8 |
+| Strohmann | 8 | 2 | Competent | 50/50 | 50/50 | 37.1 | 2.0 | 2.0 | 49.4 |
+| Steinbrecher | 10 | 4 | Novice | 50/50 | 50/50 | 98.2 | 4.0 | 12.0 | 123.7 |
+| Steinbrecher | 10 | 4 | Competent | 50/50 | 50/50 | 46.8 | 4.0 | 4.0 | 62.2 |
+| Küchenhof (Nachmittag) | 7 | 1 | Novice | 50/50 | 50/50 | 22.4 | 1.0 | 5.0 | 32.0 |
+| Küchenhof (Nachmittag) | 7 | 1 | Competent | 50/50 | 50/50 | 22.4 | 0.0 | 7.0 | 32.3 |
+| Küchenhof (Buch) | 8 | 1 | Novice | 50/50 | 50/50 | 21.6 | 1.0 | 5.0 | 29.7 |
+| Küchenhof (Buch) | 8 | 1 | Competent | 50/50 | 50/50 | 24.3 | 0.0 | 7.0 | 32.8 |
+| Küchenhof (Kabinett) | 8 | 1 | Novice | 50/50 | 50/50 | 22.8 | 1.0 | 6.0 | 33.2 |
+| Küchenhof (Kabinett) | 8 | 1 | Competent | 50/50 | 50/50 | 25.7 | 0.0 | 9.0 | 32.6 |
+| Prunktreppe | 8 | 1 | Novice | 50/50 | 50/50 | 14.2 | 1.0 | 5.0 | 20.2 |
+| Prunktreppe | 8 | 1 | Competent | 50/50 | 50/50 | 15.9 | 1.0 | 5.0 | 23.6 |
+| Steinfresser (Karren) | 9 | 1 | Novice | 50/50 | 50/50 | 13.3 | 1.0 | 4.0 | 33.6 |
+| Steinfresser (Karren) | 9 | 1 | Competent | 50/50 | 50/50 | 14.8 | 1.0 | 3.0 | 26.3 |
+| Steinfresser (Baumagazin) | 9 | 1 | Novice | 50/50 | 50/50 | 17.4 | 1.0 | 3.0 | 36.7 |
+| Steinfresser (Baumagazin) | 9 | 1 | Competent | 50/50 | 50/50 | 20.5 | 1.0 | 5.0 | 32.2 |
 
-Times are rounded to the nearest second. The competent profile spends at least 30 seconds per boss
-and handles or takes three attacks in at least 45 trials per boss. A separate forced-miss trial
-exercises a loss and successful retry at the Steinbrecher. The ground model omits camera occlusion
-and stair collision in the Prunktreppe and does not model its room fire. Those runs measure the
-Glutling encounter. The hosted touch spec checks combat input and opening feedback in the browser.
+The medians describe the winning attempt. Every trial showed a new attack in phase two. One competent
+Strohmann run was hitless. All standard novice Steinbrecher runs won first try. A separate missed-roll
+trial with the full four Balsam loses and wins on retry in phase three. The Prunktreppe model covers
+the Glutling roster on open ground. Camera occlusion, stairs, smoke and chime audibility require
+live play.

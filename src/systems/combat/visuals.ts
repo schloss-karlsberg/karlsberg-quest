@@ -1971,6 +1971,8 @@ export class CombatVisuals {
     this.puffMat.dispose();
     this.glowMat.dispose();
     this.reflection.material.dispose();
+    this.openingOutline.geometry.dispose();
+    this.openingDiamond.geometry.dispose();
     this.openingOutline.material.dispose();
     this.openingDiamond.material.dispose();
     for (const pool of this.shapes.values()) pool.dispose();

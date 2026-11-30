@@ -706,6 +706,7 @@ export class CombatHud {
   }
 
   clearWorld(): void {
+    this.tell.replaceChildren();
     for (const n of this.nums) n.el.remove();
     this.nums.length = 0;
     for (const e of this.pipEls.values()) e.root.remove();
