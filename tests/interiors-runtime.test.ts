@@ -111,6 +111,20 @@ describe('occupied palace rooms', () => {
     expect(g.hooks.room()).toBeNull();
   });
 
+  it('resolves a saved overlap with an upstairs wall without dropping the player to terrain', () => {
+    const room = cataloguePlan.rooms[hallDoor.b]!;
+    const edge = room.edges[room.ext[0]!.edge]!;
+    const slot = savedRoom(hall);
+    const x = (edge.ax + edge.bx) / 2 - edge.nx * 0.1;
+    const z = (edge.az + edge.bz) / 2 - edge.nz * 0.1;
+    Object.assign(slot.player, { x, z });
+    const game = interiorGame(slot);
+    const restored = game.player.position;
+    expect(restored.y).toBeCloseTo(slot.player.y);
+    expect(Math.hypot(restored.x - x, restored.z - z)).toBeGreaterThan(0.1);
+    expect(game.ctx.world.collider.hits(restored.x, restored.z, PLAYER_RADIUS - 0.01, restored.y)).toBe(false);
+  });
+
   it('keeps steps from the Audienzzimmer into the Festsaal while its shell loads', () => {
     const { cx, cz, nx, nz, floor } = hallDoor;
     const slot = savedRoom(audience);

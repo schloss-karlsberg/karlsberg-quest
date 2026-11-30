@@ -593,6 +593,11 @@ export default defineSystem({
         shifting = false;
         refreshIn = 0;
       }),
+      ev.on('game:title', () => {
+        holding = null;
+        director?.finish(true);
+        refreshIn = 0;
+      }),
       ev.on('scan:mode', () => (refreshIn = 0)),
       ev.on('story:beat', () => (refreshIn = 0)),
       ctx.state.subscribe((_state, reason) => {

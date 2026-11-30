@@ -15,6 +15,7 @@ export interface TitleCallbacks {
   confirm(text: string): Promise<boolean>;
   /** Extra entries for the current saves. A successful action continues into the game. */
   extraActions?(): TitleAction[];
+  continueDetails?(): string;
 }
 
 /**
@@ -30,6 +31,7 @@ export interface TitleHooks {
 export interface TitleAction {
   label: string;
   testid: string;
+  details?: string;
   run(): boolean;
 }
 export const titleHooks: TitleHooks = {};
@@ -39,6 +41,8 @@ export class TitleScreen {
   readonly el: HTMLElement;
   private readonly page: HTMLElement;
   private readonly startBtn: HTMLButtonElement;
+  private readonly startDetails: HTMLElement;
+  private readonly continueRow: HTMLElement;
   private readonly newBtn: HTMLButtonElement;
   private readonly saveStatus: HTMLElement;
   private readonly settingsBtn: HTMLButtonElement;
@@ -48,7 +52,9 @@ export class TitleScreen {
   private hideTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly cb: TitleCallbacks, private readonly loader?: BootLoader) {
-    this.startBtn = h('button.kq-btn.primary.kq-hidden', { disabled: true, 'data-testid': 'title-continue', onclick: () => this.start('continue') }, t('title.continue'));
+    this.startBtn = h('button.kq-btn.primary.kq-hidden', { disabled: true, 'data-testid': 'title-continue', 'aria-describedby': 'kq-continue-details', onclick: () => this.start('continue') }, t('title.continue'));
+    this.startDetails = h('small.kq-hidden', { id: 'kq-continue-details', 'data-testid': 'title-continue-details' });
+    this.continueRow = h('div', [this.startBtn, this.startDetails]);
     this.newBtn = h('button.kq-btn', { disabled: true, 'data-testid': 'title-new', onclick: () => this.newGame() }, t('title.newGame'));
     this.saveStatus = h('p.kq-hidden', { role: 'status', 'data-testid': 'title-save-status' });
     this.updateStartActions(cb.save.availability() === 'readable');
@@ -62,7 +68,7 @@ export class TitleScreen {
       h('h1', t('game.title')),
       h('p.note', t('title.headphones')),
       this.saveStatus,
-      h('div.actions', [this.startBtn, this.newBtn, this.extrasEl, this.settingsBtn]),
+      h('div.actions', [this.continueRow, this.newBtn, this.extrasEl, this.settingsBtn]),
       h('p.controls', t('title.hint')),
       h('div.kq-title-links', [newsBtn, h('button.kq-link', { onclick: () => cb.onLicences() }, t('title.licences'))]),
       h('p.kq-title-version', { 'data-testid': 'title-version' }, versionLabel()),
@@ -104,7 +110,11 @@ export class TitleScreen {
 
   /** Lay out Continue before first paint too, so the buttons do not move under the pointer. */
   private updateStartActions(canContinue: boolean): void {
+    this.continueRow.classList.toggle('kq-hidden', !canContinue);
     this.startBtn.classList.toggle('kq-hidden', !canContinue);
+    const details = canContinue ? this.cb.continueDetails?.() ?? '' : '';
+    this.startDetails.textContent = details;
+    this.startDetails.classList.toggle('kq-hidden', !details);
     this.newBtn.classList.toggle('primary', !canContinue);
   }
 
@@ -112,9 +122,10 @@ export class TitleScreen {
     const list = this.cb.extraActions?.() ?? [];
     this.extrasEl.replaceChildren(
       ...list.map((a) =>
-        h('button.kq-btn', {
+        h('div', [h('button.kq-btn', {
           disabled: this.newBtn.disabled,
           'data-testid': a.testid,
+          ...(a.details ? { 'aria-describedby': `${a.testid}-details` } : {}),
           onclick: async () => {
             if (this.busy || this.newBtn.disabled) return;
             this.busy = true;
@@ -131,7 +142,9 @@ export class TitleScreen {
               this.busy = false;
             }
           },
-        }, a.label),
+        }, a.label), ...(a.details
+          ? [h('small', { id: `${a.testid}-details`, 'data-testid': `${a.testid}-details` }, a.details)]
+          : [])]),
       ),
     );
     this.extrasEl.classList.toggle('kq-hidden', !list.length);

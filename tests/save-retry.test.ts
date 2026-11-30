@@ -236,6 +236,24 @@ it('reads the previous save even if storage is full and makes no persistent writ
   expect(remove).not.toHaveBeenCalled();
 });
 
+it('preserves an occupied slot when a failed read was mistaken for an empty slot', () => {
+  const storage = new MemoryStorage();
+  const state = new gameState.GameStateStore(gameState.createInitialState());
+  const save = new SaveManager(state, storage);
+  expect(save.save()).toBe(true);
+  const bytes = save.readRaw();
+  vi.spyOn(storage, 'getItem').mockImplementationOnce(() => { throw new Error('read blocked'); });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  expect(save.readRaw()).toBeNull();
+
+  state.replace(gameState.createInitialState(), 'new');
+  state.mutable.player.x += 5;
+  expect(save.autosave('start', true)).toBe(false);
+  expect(storage.getItem(SAVE_KEY('auto'))).toBe(bytes);
+  expect(save.load()).toBe(true);
+  expect(state.state.player.x).toBe(gameState.DEFAULT_SPAWN.x);
+});
+
 it('continues in memory when reading and writing browser storage are blocked', () => {
   const storage = new MemoryStorage();
   vi.spyOn(storage, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
@@ -243,11 +261,15 @@ it('continues in memory when reading and writing browser storage are blocked', (
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.stubGlobal('localStorage', storage);
   const state = new gameState.GameStateStore(gameState.createInitialState());
-  const save = new SaveManager(state, defaultStorage());
+  const events = new EventBus();
+  const warning = vi.fn();
+  events.on('save:unavailable', warning);
+  const save = new SaveManager(state, defaultStorage(), events);
   expect(save.availability()).toBe('unavailable');
   expect(save.load()).toBe(false);
   expect(save.autosave('start', true)).toBe(false);
   state.mutable.era = '1789';
   expect(save.flushAutosave('hidden')).toBe(false);
+  expect(warning).toHaveBeenCalledOnce();
   expect(state.state.era).toBe('1789');
 });

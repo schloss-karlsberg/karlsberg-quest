@@ -82,6 +82,35 @@ it.each([false, true])('does not write a half-crossed era (reduced motion %s)', 
   effect.dispose();
 });
 
+it('keeps checkpoints held and the second promise pending across chained crossings', async () => {
+  const { effect, ctx, events, era } = setup();
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1789';
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  Object.assign(ctx, { save, state });
+  era.set = (to) => {
+    era.current = state.mutable.era = to;
+    save.autosave('era', true);
+  };
+  save.autosave('before-shift', true);
+  const secondFinished = vi.fn();
+  events.once('shift:done', () => {
+    void effect.start('1796', { reduced: true }).then(secondFinished);
+  });
+
+  const first = effect.start('today', { reduced: true });
+  effect.finish();
+  await first;
+  expect(secondFinished).not.toHaveBeenCalled();
+  expect(save.flushAutosave('pagehide')).toBe(false);
+  expect(save.peek()?.era).toBe('1789');
+  effect.finish();
+  await Promise.resolve();
+  expect(secondFinished).toHaveBeenCalledOnce();
+  expect(save.peek()?.era).toBe('1796');
+  effect.dispose();
+});
+
 describe('reduced-motion shift lifecycle', () => {
   it('switches once at the midpoint and restores movement before announcing completion', async () => {
     const { effect, events, era, player, meta } = setup();

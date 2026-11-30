@@ -58,7 +58,7 @@ function setup(opts: {
   const holds = new Set<string>();
   const world = { heightAt: opts.heightAt ?? (() => 10), look: structuredClone(ERA_LOOKS.today), applyLook: vi.fn() };
   const era: { current: GameContext['era']['current'] } = { current: 'today' };
-  const pause = { paused: false };
+  const pause = { paused: false, reasons: new Set<string>() };
   const modals = { count: 0 };
   const busy = vi.fn();
   const ctx = {
@@ -407,7 +407,7 @@ describe('cinematic system', () => {
     expect(s.state.state.systems.cinematic?.playing).toBeNull();
   });
 
-  it('a load does not replay: cinematic:end skipped for what played and what the save held', () => {
+  it('a load completes the saved shot as skipped without playing it', () => {
     const s = setup();
     s.rt.play(ORBIT);
     s.save.save('legacy', 'manual'); // simulate a save written by the old pause-menu action
@@ -470,10 +470,7 @@ describe('cinematic system', () => {
     s.player.yaw = -0.8;
     expect(s.save.load()).toBe(true);
     s.render();
-    expect(s.named('cinematic:end')).toEqual([
-      { id: 'ring', skipped: true },
-      { id: 'saved-shot', skipped: true },
-    ]);
+    expect(s.named('cinematic:end')).toEqual([{ id: 'saved-shot', skipped: true }]);
     expect(s.player.yaw).toBe(-0.8);
     expect(s.slot.fn).toBeNull();
     expect(s.camera.position.equals(s.rig)).toBe(true);
@@ -594,7 +591,7 @@ describe('cinematic system', () => {
     expect(s.save.peek()?.systems.cinematic?.playing).toBeNull();
   });
 
-  it('skips both the outgoing and saved shots when loading a different cinematic', () => {
+  it('discards the outgoing shot and only completes the one in the loaded slot', () => {
     const s = setup();
     s.rt.play({ id: 'reh', ref: 'reh' });
     s.save.save('during-reh');
@@ -606,7 +603,6 @@ describe('cinematic system', () => {
     expect(s.named('cinematic:start').map((p) => (p as { id: string }).id)).toEqual(['reh', 'ring']);
     expect(s.named('cinematic:end')).toEqual([
       { id: 'reh', skipped: true },
-      { id: 'ring', skipped: true },
       { id: 'reh', skipped: true },
     ]);
     // Loading drops the autosave held during the discarded shot.
@@ -682,7 +678,7 @@ describe('cinematic system', () => {
     expect(s.save.autosave('before-shot', true)).toBe(true);
     const before = s.save.readRaw();
     s.rt.play(ORBIT);
-    expect(s.save.flushAutosave('hidden')).toBe(false);
+    expect(s.save.flushAutosave('manual')).toBe(false);
     s.rt.dispose();
     expect(s.save.readRaw()).toBe(before);
     expect(s.rt.playing).toBeNull();
@@ -699,6 +695,36 @@ describe('cinematic system', () => {
     expect(resumed.named('cinematic:end')).toEqual([]);
     expect(resumed.named('cinematic:start')).toEqual([]);
     expect(resumed.rt.playing).toBeNull();
+    expect(resumed.state.state.systems.cinematic?.playing).toBeNull();
+  });
+
+  it.each(['hidden', 'pagehide', 'title'])('completes the interrupted shot on Continue after %s', (reason) => {
+    const storage = memStorage();
+    const s = setup({ storage });
+    expect(s.save.autosave('before-shot', true)).toBe(true);
+    s.rt.play(ORBIT);
+    s.state.mutable.flags['entered.beat'] = true;
+    if (reason === 'title') {
+      s.events.emit('game:title', {});
+      expect(s.rt.playing).toBeNull();
+      expect(s.takeover.cameraOwner).toBeNull();
+    }
+    expect(s.save.flushAutosave(reason)).toBe(true);
+    expect(s.save.peek()).toMatchObject({ flags: { 'entered.beat': true }, systems: { cinematic: { playing: 'ring' } } });
+
+    s.save.hold('shift', true);
+    s.state.mutable.era = '1789';
+    expect(s.save.flushAutosave(reason)).toBe(false);
+
+    const resumed = setup({ storage });
+    resumed.pause.reasons.add('title');
+    expect(resumed.save.load()).toBe(true);
+    expect(resumed.state.state.era).toBe('today');
+    expect(resumed.named('cinematic:end')).toEqual([]);
+    resumed.pause.reasons.delete('title');
+    resumed.events.emit('game:start', { resumed: true });
+    expect(resumed.named('cinematic:end')).toEqual([{ id: 'ring', skipped: true }]);
+    expect(resumed.named('cinematic:start')).toEqual([]);
     expect(resumed.state.state.systems.cinematic?.playing).toBeNull();
   });
 

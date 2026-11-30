@@ -78,3 +78,24 @@ generateCampaignSlot(process.argv[2]!, process.argv[3]!);
 
 Pass the fixture name and output file to the script. The runtime tests use those bytes directly and
 check migration idempotence, retained progress and Continue into the current story and quest systems.
+
+## Captured opening checkpoints
+
+The slots under `opening/` are the actual first autosaves from the story runtime of tags
+`v0.6.0` through `v0.9.0` and main `e8c26a4c`. The capture uses the archived story, content,
+event bus, and writer with an in-memory browser store and headless presentation. The real story
+starts from a blank store. The capture supplies a fixed clock and uses the authored teleport as
+the player's pose.
+
+To recapture, archive `src`, `content` and `package.json` at the tag as above. Link the installed
+`node_modules`, copy `capture-opening.ts` into `tests/fixtures/saves/` in the archive, and create
+`tests/capture-opening.test.ts` in that archive:
+
+```ts
+import { it } from 'vitest';
+import { captureOpening } from './fixtures/saves/capture-opening';
+it('captures the opening checkpoint', () => captureOpening(process.env.KQ_OPENING_SAVE!));
+```
+
+Set `KQ_OPENING_SAVE` to the output file and run
+`./node_modules/.bin/vitest run tests/capture-opening.test.ts` from the archive.

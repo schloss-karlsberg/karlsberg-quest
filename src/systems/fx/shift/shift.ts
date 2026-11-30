@@ -433,12 +433,13 @@ export class ShiftEffect {
       this.savedVol = null;
     }
     if (this.reason !== 'caught') ctx.state.mutable.meta.shifts++;
+    const completed = this.onDone.splice(0);
     try {
       ctx.events.emit('shift:done', { from: this.from, to: this.to, reason: this.reason });
     } finally {
-      ctx.save?.hold('shift', false);
+      if (!this.active) ctx.save?.hold('shift', false);
+      for (const fn of completed) fn();
     }
-    for (const fn of this.onDone.splice(0)) fn();
   }
 
   dispose(): void {

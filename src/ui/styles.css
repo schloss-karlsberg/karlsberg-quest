@@ -202,6 +202,10 @@ body {
   align-items: flex-start;
   gap: 12px;
 }
+.kq-title-page .actions small {
+  display: block;
+  margin-top: 4px;
+}
 .kq-title-page .controls {
   margin-top: 18px;
   font-size: 13px;

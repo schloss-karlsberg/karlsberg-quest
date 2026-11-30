@@ -106,15 +106,12 @@ export class CinematicRuntime {
     ev.on('cinematic:stop', (p) => {
       if (p && this.cur && this.cur.plan.id === p.id) this.end(true);
     });
+    ev.on('game:title', () => this.suspend());
     ev.on('save:loaded', () => this.afterLoad());
     // the game started on a save that held a playing cinematic (a cinematic started by a
     // game:start handler before this one keeps playing)
     ev.on('game:start', () => {
-      const s = this.slice();
-      if (this.cur || !s.playing) return;
-      const id = s.playing;
-      s.playing = null;
-      this.ctx.events.emit('cinematic:end', { id, skipped: true });
+      if (!this.cur) this.completeSavedShot();
     });
     ev.on('shift:done', () => this.end(true));
     ev.on('era:change', ({ restoring }) => {
@@ -211,11 +208,11 @@ export class CinematicRuntime {
     }
   }
 
-  private teardown(c: Playing): void {
+  private teardown(c: Playing, restoring = false): void {
     const ctx = this.ctx;
     ctx.cinematic.releaseCamera(CAMERA_OWNER);
     // the look back, unless the era changed under the shot (the new era set its own)
-    if (c.look0 && ctx.era.current === c.era) {
+    if (!restoring && c.look0 && ctx.era.current === c.era) {
       ctx.world.look = c.look0;
       ctx.world.applyLook();
     }
@@ -244,20 +241,21 @@ export class CinematicRuntime {
     pl.clampPitch();
   }
 
-  /** A load (or the game's start on a save): never replay; end what played, and what the save held. */
   private afterLoad(): void {
-    const ids = new Set<string>();
-    const c = this.cur;
-    if (c) {
-      this.cur = null;
-      this.teardown(c);
-      ids.add(c.plan.id);
-    }
-    const s = this.slice();
-    if (s.playing) ids.add(s.playing);
-    s.playing = null;
+    const outgoing = this.cur;
+    this.cur = null;
+    if (outgoing) this.teardown(outgoing, true);
     this.ctx.save.hold('cinematic', false);
-    for (const id of ids) this.ctx.events.emit('cinematic:end', { id, skipped: true });
+    // On the title the story has yet to resume the saved beat.
+    if (!this.ctx.pause.reasons.has('title')) this.completeSavedShot();
+  }
+
+  private completeSavedShot(): void {
+    const s = this.slice();
+    if (!s.playing) return;
+    const id = s.playing;
+    s.playing = null;
+    this.ctx.events.emit('cinematic:end', { id, skipped: true });
   }
 
   /** A player's key / click / touch: skips after the grace (if skippable). */
@@ -441,15 +439,18 @@ export class CinematicRuntime {
     };
   }
 
-  dispose(): void {
+  private suspend(): void {
     const c = this.cur;
-    if (c) {
-      this.cur = null;
-      this.teardown(c);
-      // Teardown has no completed hand-back to persist. Retain the last safe checkpoint.
-      this.ctx.save.clearPendingAutosaves();
-      this.ctx.save.hold('cinematic', false);
-    }
+    if (!c) return;
+    this.cur = null;
+    this.teardown(c);
+    this.ctx.save.hold('cinematic', false);
+  }
+
+  dispose(): void {
+    // Teardown has no completed hand-back to persist. Retain the last checkpoint.
+    if (this.cur) this.ctx.save.clearPendingAutosaves();
+    this.suspend();
   }
 }
 

@@ -902,7 +902,7 @@ export class CombatSim {
       e.veil = true;
       e.ward = 1e4;
     }
-    if (g.aggro) this.rouse(e);
+    if (g.aggro && e.state !== 'leave') this.rouse(e);
     return e;
   }
 
@@ -2932,6 +2932,11 @@ export class CombatSim {
         b.x += (dx / d) * push * wb;
         b.z += (dz / d) * push * wb;
       }
+  }
+
+  /** The boss can notice the player at this range, plus its drift around home. */
+  bossApproachRange(e: Enemy): number {
+    return bodyOf(e.kind).aggro + 3;
   }
 
   bossFightActive(): boolean {

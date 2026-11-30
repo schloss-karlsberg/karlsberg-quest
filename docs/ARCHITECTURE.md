@@ -535,7 +535,8 @@ telemetry, photos and release-note acknowledgements for the session.
 | Moment | What gets saved |
 | --- | --- |
 | Start, Continue, story beats, authored checkpoint actions | The live player pose, era, story state and system slices |
-| Era shift, cinematic, knockout | Keep the preceding checkpoint while the transition runs. Write the destination after its arrival, cinematic hand-back or wake actions. |
+| Era shift, knockout | Keep the preceding checkpoint while the transition runs. Write the destination after arrival or wake actions. |
+| Cinematic | Ordinary autosaves wait for hand-back. Navigation preserves the existing shot ID so Continue can complete it as skipped. |
 | Quest accept, full objectives, finish or fail | The objective or quest state after its consequences. Partial progress keeps its normal throttle. |
 | Clues, completed echoes, album entries, Chronik confirmation | Earned discoveries, quest credit and associated progression |
 | Combat | Reached boss phases, reveal and supply records, the Pikeur's committed departure, fixed reinforcement defeats and the existing kill and reward checkpoints |
@@ -548,7 +549,9 @@ Continue opens durable objectives and journal progress from disk. It frees the p
 interrupted dialogue, the phone or ordinary cards. An unfinished echo needs another listen, and a
 running hunt rebuilds from its saved configuration and the player's saved position. The individual
 hounds, catch animation time and current attack windups do not have persistent state. A boss resumes
-at the last phase threshold and a committed Pikeur defeat settles on the next tick. If the tab closes
+at the last phase threshold. Checkpoints made during an active campaign boss encounter use a
+clear point on its approach when available, retaining the live vitals and earned progress. A
+committed Pikeur defeat settles on the next tick. If the tab closes
 during a held transition, the most recent writable checkpoint remains on disk. Older credits already
 in progress settle as skipped on Continue.
 
@@ -2135,8 +2138,8 @@ when not skippable; for features that route the input themselves, e.g. the party
 The attribute is `locked` when the cinematic locks player input and `free` during the party orbit.
 Only locked cinematics hide the touch surface. Centre cards wait, and autosaves are held
 (`save.hold`) until playback ends. Disposal during a shot keeps the last safe checkpoint.
-On load or startup the runtime consumes a playing ID from an older save and emits one skipped end
-event. When a new shot starts during hand-back,
+A navigation checkpoint records the playing ID. The runtime consumes it when the loaded beat
+resumes and emits one skipped end event. When a new shot starts during hand-back,
 the final hand-back restores the gameplay field of view from before the first shot.
 Reduced motion: 'stills' = first and last key with a dip
 through black (≤ 3 s), 'skip' = start + end skipped. Debug `kq.cinematic.play(id | spec)`, `skip()`,

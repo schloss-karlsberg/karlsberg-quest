@@ -20,6 +20,7 @@
  *
  * Debug: window.kq.interiors (see InteriorHooks).
  */
+import { PLAYER_RADIUS } from '../../world/crowd';
 import { DataTexture, Group, Mesh, type ShaderMaterial, Vector3, Vector4 } from 'three';
 import { registerEraMaterials } from '../fx/shift/prewarm';
 import { GeoBuf } from './geobuf';
@@ -248,19 +249,23 @@ function restoreStorey(ctx: GameContext): void {
   if (!rt) return;
   const { player, era } = ctx.state.state;
   const p = ctx.player.position;
-  const indoors = !player.flying && era === ctx.era.current && modeOf(era) !== 'today' && player.x === p.x && player.z === p.z
+  const samePose = era === ctx.era.current && player.x === p.x && player.z === p.z;
+  const indoors = samePose && !player.flying && modeOf(era) !== 'today'
     && ctx.data.footprints.buildings[ctx.world.collider.footprintAt(p.x, p.z)]?.interior === 'detailed';
   if (!rt.ready) {
     rt.provisional = indoors;
     if (indoors) walkOverlay(ctx, walkPlan()!.plan);
     else ctx.world.collider.overlay = null;
   }
-  const cur = walkPlan();
-  if (!indoors || !cur) return;
-  const floor = cur.query.floorAt(p.x, p.z, player.y, ctx.world.heightfield.heightAt(p.x, p.z));
-  if (floor === null || Math.abs(floor - player.y) > 0.05 || Math.abs(p.y - floor) < 1e-4) return;
-  p.y = floor;
-  ctx.player.teleport(p.x, p.z);
+  if (!samePose) return;
+  const floor = indoors
+    ? walkPlan()?.query.floorAt(p.x, p.z, player.y, ctx.world.heightfield.heightAt(p.x, p.z))
+    : null;
+  const feetY = floor != null && Math.abs(floor - player.y) <= 0.05 ? floor : p.y;
+  const resolved = ctx.world.collider.resolve(p.x, p.z, PLAYER_RADIUS, feetY);
+  if (!resolved.hit && Math.abs(p.y - feetY) < 1e-4) return;
+  p.y = feetY;
+  ctx.player.teleport(resolved.x, resolved.z);
 }
 
 function setup(ctx: GameContext): boolean {

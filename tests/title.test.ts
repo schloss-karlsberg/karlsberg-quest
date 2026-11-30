@@ -5,7 +5,7 @@ import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, GameStateStore, STATE_VERSION } from '../src/core/state';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import { createProgressionSlice } from '../src/systems/progression/logic';
-import { endingTitleActions } from '../src/systems/story/title/actions';
+import { endingTitleActions, saveTitleDetails } from '../src/systems/story/title/actions';
 import { createStorySlice } from '../src/systems/story/engine';
 import { CardDirector } from '../src/ui/cards';
 import { bindTalentPointNotice } from '../src/ui/talentNotice';
@@ -16,11 +16,11 @@ const clicks = new Map<string, () => void | Promise<void>>();
 const elements = new Map<string, { disabled: boolean; textContent: string; classes: Set<string> }>();
 
 vi.mock('../src/ui/dom', () => ({
-  h: (selector: string, props?: { onclick?: () => void | Promise<void>; disabled?: boolean; 'data-testid'?: string }) => {
+  h: (selector: string, props?: { onclick?: () => void | Promise<void>; disabled?: boolean; 'data-testid'?: string }, text?: string) => {
     const classes = new Set(selector.split('.').slice(1));
     const el = {
       disabled: props?.disabled ?? false,
-      textContent: '',
+      textContent: text ?? '',
       classes,
       classList: {
         toggle(name: string, on: boolean) { if (on) classes.add(name); else classes.delete(name); },
@@ -53,7 +53,10 @@ function setup(enabled: boolean, raw: string | null = stored) {
   save.enabled = enabled;
   const onStart = vi.fn();
   const confirm = vi.fn(async (_text: string) => false);
-  const title = new TitleScreen({ save, onStart, confirm, onLicences() {}, extraActions: () => extraActions?.() ?? [] });
+  const title = new TitleScreen({
+    save, onStart, confirm, onLicences() {}, extraActions: () => extraActions?.() ?? [],
+    continueDetails: () => saveTitleDetails(save.peek()),
+  });
   title.setReady();
   return { confirm, events, onStart, save, state, storage, title };
 }
@@ -79,6 +82,26 @@ afterEach(() => {
 });
 
 describe('title actions', () => {
+  it('shows the chapter and save time from each slot and leaves the other slot when one is deleted', () => {
+    const auto = createInitialState();
+    auto.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_15', ending: 'keep' };
+    auto.meta.savedAt = '2026-11-29T15:30:00.000Z';
+    const { save, storage, title } = setup(true, JSON.stringify(auto));
+    const ending = createInitialState();
+    ending.systems.story = { ...createStorySlice(), active: true, chapter: 'enden', beat: 'e1' };
+    ending.meta.savedAt = '2026-11-28T14:10:00.000Z';
+    storage.setItem(SAVE_KEY('ending'), JSON.stringify(ending));
+    extraActions = () => endingTitleActions(save);
+    title.setReady();
+
+    const date = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+    expect(elements.get('title-continue-details')?.textContent).toBe(`Der Steinbruch · ${date.format(Date.parse(auto.meta.savedAt))}`);
+    expect(elements.get('title-ending-again-details')?.textContent).toBe(`Was das Feuer nicht fraß · ${date.format(Date.parse(ending.meta.savedAt))}`);
+    save.delete('auto');
+    expect(save.peek('ending')?.meta.savedAt).toBe(ending.meta.savedAt);
+    expect(save.peek()).toBeNull();
+  });
+
   it('offers Continue for a current save and loads its chapter and progress only on selection', async () => {
     const current = createInitialState();
     current.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_4' };
@@ -167,7 +190,7 @@ describe('title actions', () => {
     const { storage, title } = setup(true);
     vi.spyOn(storage, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     title.setReady();
-    expect(elements.get('title-save-status')!.textContent).toMatch(/Speicher ist voll oder gesperrt/);
+    expect(elements.get('title-save-status')!.textContent).toMatch(/Browserspeicher ist voll oder gesperrt/);
     expect(elements.get('title-continue')!.disabled).toBe(true);
     expect(elements.get('title-new')!.disabled).toBe(false);
   });

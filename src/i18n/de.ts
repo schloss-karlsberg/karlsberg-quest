@@ -6,7 +6,7 @@ export const de: Record<string, string> = {
   'game.title': 'Schloss Karlsberg Tour',
   'title.continue': 'Weiter',
   'title.newGame': 'Neues Spiel',
-  'save.unavailable': 'Der Browser konnte den Spielstand nicht speichern oder lesen. Der Speicher ist voll oder gesperrt. Du kannst weiterspielen.',
+  'save.unavailable': 'Der Spielstand ist nicht verfügbar. Der Browserspeicher ist voll oder gesperrt.',
   'title.unreadableSave': 'Der Spielstand lässt sich nicht laden. Er ist möglicherweise beschädigt oder stammt aus einer neueren Spielversion.',
   'title.loading': 'Gelände wird geladen … {pct} %',
   'loader.starting': 'Spiel wird vorbereitet …',

@@ -50,7 +50,9 @@ function startCombat(state: GameStateStore, events: EventBus, save: SaveManager,
     era, loop: { tick: 0, time: 0 },
     pause: { reasons: new Set() },
     world: {
-      heightAt: () => 0, surfaceAt: () => 'grass', collider: { enabled: false },
+      heightAt: () => 0, surfaceAt: () => 'grass',
+      bounds: () => ({ x0: -2000, x1: 2000, z0: -2000, z1: 2000 }),
+      collider: { enabled: false, footprintAt: () => -1, hits: () => false },
       heightfield: { slopeDeg: () => 0 }, look: { sky: { stars: 0 }, sun: { elevation: 30 } },
     },
     ui: { layer: () => null, hud: { busy() {} }, modals: { count: 0 }, cards: { source() {} } },
@@ -170,6 +172,11 @@ it('restores the balm shortfall on a Strohmann knockout and preserves picked-up 
   const grant = vi.fn(({ item, count }) => { inventory[item] = (inventory[item] ?? 0) + count; });
   events.on('item:grant', grant);
   const position = new Vector3(1222, 0, -1122);
+  // Boot's restore listener runs before combat's save:loaded listener.
+  events.on('save:loaded', () => {
+    events.emit('era:change', { from: 'today', to: state.state.era, restoring: true });
+    events.emit('player:teleport', { x: 1213, z: -1111 });
+  });
   const { sim, combat, step, era, ctx } = startCombat(state, events, save, position, '1793-07');
   const group = combat.spawn('strohmann', { x: 1222, z: -1114 });
   events.on('player:caught', () => {
@@ -177,6 +184,8 @@ it('restores the balm shortfall on a Strohmann knockout and preserves picked-up 
     era.current = state.mutable.era = 'today';
     events.emit('era:change', { from, to: 'today' });
     events.emit('player:teleport', { x: 1213, z: -1111 });
+    expect(save.flushAutosave('wake')).toBe(true);
+    expect(save.peek()?.systems.combat).toMatchObject({ hp: sim.p.max, stamina: sim.p.st.max, bann: sim.p.bannMax });
   });
   step();
   expect(ctx.combatBossActive?.()).toBe(true);
@@ -196,6 +205,13 @@ it('restores the balm shortfall on a Strohmann knockout and preserves picked-up 
   step(60);
   expect(grant).toHaveBeenCalledTimes(1);
   expect(inventory[balms]).toBe(5);
+
+  state.mutable.systems.combat!.hp = 29;
+  expect(save.save('ending')).toBe(true);
+  // A load under the outgoing curtain preserves the incoming slot's HP.
+  events.emit('player:caught', { by: 'pack' });
+  expect(save.load('ending')).toBe(true);
+  expect(sim.p.hp).toBe(29);
 });
 
 
@@ -225,6 +241,36 @@ it('checkpoints the reached Strohmann phase in the automatic Continue slot', () 
   combatSystem.frame(1 / 60);
   expect(title).not.toHaveBeenCalled();
   expect(bossBar).toHaveBeenLastCalledWith(expect.objectContaining({ phase: 2, sub: expect.stringMatching(/^Phase 2 von /) }));
+});
+
+it('keeps the live character in place and Continues from outside a campaign boss arena', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const position = new Vector3(1214, 0, -1110);
+  const { ctx, sim, step } = startCombat(state, events, save, position, '1793-07');
+  save.capturePlayer = (pose) => {
+    Object.assign(pose, position);
+    ctx.combatSavePose?.(pose);
+  };
+  const group = 'q.k3.strohmann.strohmann';
+  const home = { x: 1222, z: -1114 };
+  events.emit('enemy:spawn', { ...home, group, kind: 'strohmann', era: '1793-07', count: 1, boss: true });
+  step();
+  expect(sim.bossFightActive()).toBe(true);
+  state.mutable.systems.combat!.groups[group]!.bossPhase = 2;
+  expect(save.flushAutosave('pagehide')).toBe(true);
+  const checkpoint = save.peek()!;
+  expect(Math.hypot(checkpoint.player.x - home.x, checkpoint.player.z - home.z)).toBeCloseTo(29);
+  expect(checkpoint.systems.combat?.groups[group]?.bossPhase).toBe(2);
+  expect(checkpoint.era).toBe('1793-07');
+  expect(position.toArray()).toEqual([1214, 0, -1110]);
+  expect(save.load()).toBe(true);
+  position.set(checkpoint.player.x, checkpoint.player.y, checkpoint.player.z);
+  step();
+  expect(sim.bossFightActive()).toBe(false);
+  expect(sim.live().find((e) => e.group === group)?.phase).toBe(2);
 });
 
 it.each([
@@ -314,4 +360,8 @@ it.each([
   g = launch();
   expect(g.sim.live().some((e) => e.group === group)).toBe(false);
   expect(g.sim.groups[group]?.killed).toBe(1);
+  if (kind === 'pikeur') {
+    expect(g.save.peek()?.systems.combat?.groups[group]?.killed).toBe(1);
+    expect(g.save.peek()?.flags[`combat.pikeurLeaving.${group}`]).toBeUndefined();
+  }
 });

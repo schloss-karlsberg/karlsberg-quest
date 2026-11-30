@@ -125,9 +125,9 @@ function slice(ctx: GameContext): FxSlice {
 
 function doShift(ctx: GameContext, to: Era, instant: boolean, reduced: boolean, reason?: ShiftReason): Promise<void> {
   if (instant) {
-    if (shift.active) shift.finish();
     ctx.save.hold('shift-instant', true);
     try {
+      if (shift.active) shift.finish();
       instantShift(ctx, to, reason);
     } finally {
       ctx.save.hold('shift-instant', false);

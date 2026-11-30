@@ -41,7 +41,7 @@ import { TouchControls } from './ui/touch';
 import { fitTouchEyes } from './ui/touch-eye';
 import { SKILL_IDS, skillsForLevel } from './systems/combat/rules';
 import { CameraTakeover, OverrideSlot } from './systems/cinematic/takeover';
-import { endingTitleActions } from './systems/story/title/actions';
+import { endingTitleActions, saveTitleDetails } from './systems/story/title/actions';
 import { kapitelJump, startAtChapter } from './systems/story/devstart';
 import { mobileLevel } from './render/mobileDefaults';
 import { UI } from './ui/ui';
@@ -145,6 +145,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     onNews: () => openNews(ui.modals, () => title.refreshNews(), !readOnly),
     confirm: (text) => ui.modals.confirm(text),
     extraActions: () => endingTitleActions(save),
+    continueDetails: () => saveTitleDetails(save.peek()),
   }, skipTitle ? undefined : loader);
   if (!skipTitle) {
     ui.add(title.el);
@@ -340,7 +341,10 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   });
   applySettings();
 
-  save.capturePlayer = (pose) => player.writeState(pose);
+  save.capturePlayer = (pose) => {
+    player.writeState(pose);
+    ctxRef?.combatSavePose?.(pose);
+  };
 
   // ---- era controller
   const era = {

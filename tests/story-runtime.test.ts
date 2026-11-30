@@ -243,6 +243,27 @@ it.each(['keep', 'burn', 'museum'] as const)('follows the campaign lead to the %
   }, ending);
 });
 
+it.each(['v0.6.0', 'v0.7.0', 'v0.8.0', 'v0.9.0', 'e8c26a4c'])(
+  'Continues the first autosave captured from %s', async (release) => {
+    const storage = new MemoryStorage();
+    const bytes = readFileSync(new URL(`./fixtures/saves/opening/${release}.json`, import.meta.url), 'utf8');
+    storage.setItem(SAVE_KEY('auto'), bytes);
+    const game = await boot(createInitialState(), { campaign: true, withChronik: true, storage });
+    expect(game.save.readRaw()).toBe(bytes);
+    const saved = game.save.peek()!;
+    expect(saved.systems.story).toMatchObject(release === 'v0.6.0'
+      ? { chapter: 'k1', beat: 'k1_0' }
+      : { chapter: 'tour', beat: 't1' });
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    expect(game.save.flushAutosave('pagehide')).toBe(true);
+    expect(game.save.peek()?.systems.story).toMatchObject({
+      active: true, name: 'Mara', chapter: saved.systems.story?.chapter, beat: saved.systems.story?.beat,
+    });
+    expect(game.save.peek()?.inventory).toEqual(saved.inventory);
+  },
+);
+
 it.each([
   ['v0.9.0', '1789', 'k1', 'k1_0'],
   ['train-5c', 'today', 'tour', 't11'],
@@ -283,6 +304,19 @@ it.each([
   if (fixture === 'train-6') expect(restored.systems.quests?.quests['q.k1.ankunft']).toMatchObject({ state: 'active', counts: { quelle: 1 } });
   if (fixture === 'train-7') expect(restored.flags['k2.jagd_laeuft']).toBeUndefined();
   if (fixture === 'train-11') expect(restored.flags['combat.bossSupply.q.k3.strohmann.strohmann']).toBe(true);
+});
+
+it('continues the wind stop without restarting the dogs’ one-time run', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't8' };
+  const game = await boot(initial);
+  const animal = vi.fn();
+  game.events.on('animal:request', animal);
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 12; i++) game.tick(0.25);
+  expect(animal.mock.calls.filter(([req]) => req.op === 'run')).toEqual([]);
+  for (let i = 0; i < 120; i++) game.tick(0.25);
+  expect(game.state.state.systems.story?.beat).toBe('t9');
 });
 
 it('keeps the preceding save through the fall and writes the completed wake', async () => {
