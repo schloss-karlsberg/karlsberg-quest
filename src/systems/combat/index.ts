@@ -1033,6 +1033,7 @@ class Combat {
         this.captionOnce('block', t('combat.block'), 'info', 20, 2200);
         break;
       case 'leave':
+        ctx.save.autosave('pikeur-departure', true);
         this.audio.verloren(this.posOf(ev.e, 2.4));
         this.captionOnce('leave', t('combat.leave'), 'boss', 5, 3600);
         break;

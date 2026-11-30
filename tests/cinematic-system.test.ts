@@ -401,7 +401,7 @@ describe('cinematic system', () => {
     expect(s.named('save:written')).toHaveLength(0);
     expect(s.holds.has('cinematic')).toBe(true);
     s.steps(200);
-    expect(s.named('save:written')).toEqual([{ slot: 'auto', reason: 'interval' }]);
+    expect(s.named('save:written')).toEqual([{ slot: 'auto', reason: 'cinematic-end' }]);
     expect(s.holds.has('cinematic')).toBe(false);
     // the save holds no playing cinematic
     expect(s.state.state.systems.cinematic?.playing).toBeNull();
@@ -410,10 +410,10 @@ describe('cinematic system', () => {
   it('a load does not replay: cinematic:end skipped for what played and what the save held', () => {
     const s = setup();
     s.rt.play(ORBIT);
-    s.save.save('auto', 'manual'); // a manual save from the pause menu holds the playing cinematic
+    s.save.save('legacy', 'manual'); // simulate a save written by the old pause-menu action
     s.steps(200);
     expect(s.named('cinematic:end')).toEqual([{ id: 'ring', skipped: false }]);
-    s.save.load('auto');
+    s.save.load('legacy');
     expect(s.named('cinematic:end')).toEqual([
       { id: 'ring', skipped: false },
       { id: 'ring', skipped: true },
@@ -599,6 +599,7 @@ describe('cinematic system', () => {
     s.rt.play({ id: 'reh', ref: 'reh' });
     s.save.save('during-reh');
     s.rt.end(true);
+    const beforeRing = s.save.peek();
     s.rt.play(ORBIT);
     s.save.autosave('hidden', true);
     expect(s.save.load('during-reh')).toBe(true);
@@ -608,8 +609,8 @@ describe('cinematic system', () => {
       { id: 'ring', skipped: true },
       { id: 'reh', skipped: true },
     ]);
-    // loading drops the autosave held during the discarded shot (SaveManager.load clears heldReason)
-    expect(s.save.peek()).toBeNull();
+    // Loading drops the autosave held during the discarded shot.
+    expect(s.save.peek()).toEqual(beforeRing);
     expect(s.save.held).toBe(false);
     expect(s.save.autosave('after-load', true)).toBe(true);
     expect(s.save.peek()?.systems.cinematic?.playing).toBeNull();
@@ -674,14 +675,16 @@ describe('cinematic system', () => {
     expect(s.player).toMatchObject({ frozen: false, lookLocked: false });
   });
 
-  it('flushes a held autosave on disposal and completes the interrupted shot once on reload', () => {
+  it('retains the preceding safe checkpoint when torn down during a cinematic', () => {
     const dom = stubSetPieceDom();
     const storage = memStorage();
     const s = setup({ storage });
+    expect(s.save.autosave('before-shot', true)).toBe(true);
+    const before = s.save.readRaw();
     s.rt.play(ORBIT);
-    expect(s.save.autosave('hidden', true)).toBe(false);
-    expect(s.save.has()).toBe(false);
+    expect(s.save.flushAutosave('hidden')).toBe(false);
     s.rt.dispose();
+    expect(s.save.readRaw()).toBe(before);
     expect(s.rt.playing).toBeNull();
     expect(s.player).toMatchObject({ frozen: false, lookLocked: false });
     expect(s.takeover.cameraOwner).toBeNull();
@@ -693,7 +696,7 @@ describe('cinematic system', () => {
     const resumed = setup({ storage });
     expect(resumed.save.load()).toBe(true);
     resumed.events.emit('game:start', { resumed: true });
-    expect(resumed.named('cinematic:end')).toEqual([{ id: 'ring', skipped: true }]);
+    expect(resumed.named('cinematic:end')).toEqual([]);
     expect(resumed.named('cinematic:start')).toEqual([]);
     expect(resumed.rt.playing).toBeNull();
     expect(resumed.state.state.systems.cinematic?.playing).toBeNull();

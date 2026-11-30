@@ -7,7 +7,7 @@ import { newsUnseen, versionLabel } from './news';
 type TitleStart = 'new' | 'continue' | 'extra';
 
 export interface TitleCallbacks {
-  save: Pick<SaveManager, 'availability' | 'readRaw' | 'load' | 'enabled'>;
+  save: Pick<SaveManager, 'availability' | 'readRaw' | 'load' | 'enabled' | 'storageUnavailable'>;
   onStart(mode: TitleStart): void;
   onLicences(): void;
   /** „Neuigkeiten“ (release notes); call `title.refreshNews()` once they were seen. */
@@ -92,8 +92,9 @@ export class TitleScreen {
     this.startBtn.textContent = t('title.continue');
     this.newBtn.textContent = t('title.newGame');
     this.updateStartActions(canContinue);
-    this.saveStatus.textContent = unreadable ? t('title.unreadableSave') : '';
-    this.saveStatus.classList.toggle('kq-hidden', !unreadable);
+    const storageUnavailable = this.cb.save.storageUnavailable;
+    this.saveStatus.textContent = unreadable ? t('title.unreadableSave') : storageUnavailable ? t('save.unavailable') : '';
+    this.saveStatus.classList.toggle('kq-hidden', !unreadable && !storageUnavailable);
     this.settingsBtn.classList.toggle('kq-hidden', !titleHooks.openSettings);
     this.renderExtras(autosave);
     if (!this.el.inert && (document.activeElement === document.body || this.el.contains(document.activeElement))) {

@@ -37,9 +37,9 @@ export function renderBlocks(blocks: Block[]): HTMLElement[] {
 }
 
 /** „Neuigkeiten“: every release note, newest first, on field-book paper. Marks the newest as seen. */
-export function openNews(modals: ModalManager, onSeen?: () => void): ModalHandle {
+export function openNews(modals: ModalManager, onSeen?: () => void, persist = true): ModalHandle {
   const latest = latestNotesVersion();
-  if (latest) markSeen(latest);
+  if (latest && persist) markSeen(latest);
   onSeen?.();
   const body = RELEASE_NOTES.length
     ? RELEASE_NOTES.map((n) => h('section.kq-news-entry', { 'data-version': n.version }, renderBlocks(parseMarkdown(n.markdown))))

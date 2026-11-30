@@ -42,6 +42,7 @@ describe('German string lookup', () => {
     vi.stubGlobal('indexedDB', undefined);
 
     const ctx = {
+      params: new URLSearchParams(),
       events: new EventBus(),
       state: new GameStateStore(createInitialState()),
       scene: new Scene(),

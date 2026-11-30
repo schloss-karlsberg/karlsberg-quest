@@ -5,6 +5,7 @@ import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, GameStateStore, STATE_VERSION } from '../src/core/state';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import { createProgressionSlice } from '../src/systems/progression/logic';
+import { endingTitleActions } from '../src/systems/story/title/actions';
 import { createStorySlice } from '../src/systems/story/engine';
 import { CardDirector } from '../src/ui/cards';
 import { bindTalentPointNotice } from '../src/ui/talentNotice';
@@ -142,6 +143,33 @@ describe('title actions', () => {
     await clicks.get('title-continue')!();
     expect(onStart.mock.calls).toEqual([['new'], ['continue']]);
     expect(storage.getItem(SAVE_KEY('auto'))).toBe(stored);
+  });
+
+  it('keeps the existing ending slot when a confirmed new game replaces the autosave', async () => {
+    const { storage, save, title, confirm, state, onStart } = setupReplay();
+    extraActions = () => endingTitleActions(save);
+    title.show();
+    confirm.mockResolvedValue(true);
+    const ending = save.readRaw('ending');
+    onStart.mockImplementation(() => {
+      state.replace(createInitialState(), 'new');
+      save.autosave('start', true);
+    });
+    await clicks.get('title-new')!();
+    expect(save.readRaw()).not.toBe(stored);
+    expect(save.readRaw('ending')).toBe(ending);
+    expect(endingTitleActions(save)).toHaveLength(0);
+    storage.removeItem(SAVE_KEY('auto'));
+    expect(endingTitleActions(save)).toHaveLength(1);
+  });
+
+  it('shows a German storage warning and leaves new game available when reads are blocked', () => {
+    const { storage, title } = setup(true);
+    vi.spyOn(storage, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+    title.setReady();
+    expect(elements.get('title-save-status')!.textContent).toMatch(/Speicher ist voll oder gesperrt/);
+    expect(elements.get('title-continue')!.disabled).toBe(true);
+    expect(elements.get('title-new')!.disabled).toBe(false);
   });
 
   it('stays on the title when the advertised autosave disappears', async () => {

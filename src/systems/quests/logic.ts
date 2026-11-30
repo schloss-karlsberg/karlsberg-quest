@@ -258,7 +258,7 @@ export function historyAtTurnin(q: { history_at_turnin?: number }): number {
 
 export class QuestBook {
   /** Called after any change (UI refresh, autosave). */
-  onChange: (reason: string) => void = () => {};
+  onChange: (reason: string, checkpoint?: boolean) => void = () => {};
   /** Called on every turn-in with what it paid. */
   onPayout: (p: QuestPayout) => void = () => {};
   private readonly drops = new Map<string, number>();
@@ -456,7 +456,7 @@ export class QuestBook {
       this.activate(q, activeBefore);
     }
     this.checkReady(q);
-    this.onChange('progress');
+    this.onChange('progress', now >= goal);
     return true;
   }
 

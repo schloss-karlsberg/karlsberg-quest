@@ -8,8 +8,8 @@ export const ENDING_SLOT = 'ending';
 
 /** The title can lay out the replay action as soon as it can read the save slots. */
 export function endingTitleActions(save: SaveManager): TitleAction[] {
-  if (!save.has(ENDING_SLOT)) return [];
+  if (save.availability(ENDING_SLOT) !== 'readable') return [];
   const story = save.peek('auto')?.systems.story as Partial<StorySlice> | undefined;
-  if (!story?.ending) return [];
+  if (!story?.ending && save.availability() !== 'empty') return [];
   return [{ label: t('ui.menu.ending_again'), testid: 'title-ending-again', run: () => save.load(ENDING_SLOT) }];
 }

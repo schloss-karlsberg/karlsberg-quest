@@ -126,7 +126,12 @@ function slice(ctx: GameContext): FxSlice {
 function doShift(ctx: GameContext, to: Era, instant: boolean, reduced: boolean, reason?: ShiftReason): Promise<void> {
   if (instant) {
     if (shift.active) shift.finish();
-    instantShift(ctx, to, reason);
+    ctx.save.hold('shift-instant', true);
+    try {
+      instantShift(ctx, to, reason);
+    } finally {
+      ctx.save.hold('shift-instant', false);
+    }
     return Promise.resolve();
   }
   return shift.start(to, { reduced, reason });
@@ -276,6 +281,8 @@ export default defineSystem({
     ctx.events.on('clue:found', () => obl.remember(0.15));
     ctx.events.on('echo:start', () => obl.remember(0.1));
     ctx.events.on('oblivion:remember', ({ amount }) => obl.remember(amount ?? 0.15));
+    // Leaving for the title completes the crossing while the outgoing game is still active.
+    ctx.events.on('game:title', () => shift.finish());
     ctx.events.on('save:loaded', () => resume(ctx));
     // a fire resumed during init ran before later systems (interiors) listened: tell them again
     ctx.events.on('game:start', () => fire.replay());

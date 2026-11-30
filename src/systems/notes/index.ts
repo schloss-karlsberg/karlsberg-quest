@@ -21,7 +21,7 @@ import { h } from '../../ui/dom';
 import { addControlKeys, notesPauseHooks } from '../../ui/menus';
 import type { ModalHandle } from '../../ui/modal';
 import { type DeathRecord, EventRing, type RingEvent, type Situation, Telemetry, type TelemetryState, normaliseTelemetry } from './logic';
-import { type NoteStore, openNoteStore } from './store';
+import { MemoryStore, type NoteStore, openNoteStore } from './store';
 import { captureView } from './capture';
 
 addStrings('de', {
@@ -149,7 +149,8 @@ class Notes {
   private readonly offs: (() => void)[] = [];
 
   constructor(private readonly ctx: GameContext) {
-    this.ready = openNoteStore().then(async (s) => {
+    const store = ctx.params.has('nosave') ? Promise.resolve(new MemoryStore()) : openNoteStore();
+    this.ready = store.then(async (s) => {
       this.store = s;
       try {
         this.tele.s = normaliseTelemetry(await s.getMeta('telemetry'));

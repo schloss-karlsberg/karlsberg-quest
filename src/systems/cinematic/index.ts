@@ -202,8 +202,13 @@ export class CinematicRuntime {
     this.teardown(c);
     if (face) this.faceTarget(c.plan.face);
     this.slice().playing = null;
-    this.ctx.save.hold('cinematic', false);
-    this.ctx.events.emit('cinematic:end', { id: c.plan.id, skipped });
+    try {
+      this.ctx.events.emit('cinematic:end', { id: c.plan.id, skipped });
+      this.ctx.save.autosave('cinematic-end', true);
+    } finally {
+      // A handoff may have started another shot synchronously.
+      if (!this.cur) this.ctx.save.hold('cinematic', false);
+    }
   }
 
   private teardown(c: Playing): void {
@@ -441,7 +446,8 @@ export class CinematicRuntime {
     if (c) {
       this.cur = null;
       this.teardown(c);
-      // Keep the interrupted shot ID in the flushed save so a loaded story can receive its end.
+      // Teardown has no completed hand-back to persist. Retain the last safe checkpoint.
+      this.ctx.save.clearPendingAutosaves();
       this.ctx.save.hold('cinematic', false);
     }
   }

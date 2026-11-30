@@ -264,3 +264,54 @@ it.each([
   expect(inventory()[balm]).toBe(0);
   expect(grant).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ['schuldbuch', '1789'],
+  ['pikeur', '1793-02'],
+  ['strohmann', '1793-07'],
+  ['steinbrecher', '1796'],
+] as const)('rebuilds %s at each reached phase and keeps it defeated after a fresh load', (kind, era) => {
+  const storage = new MemoryStorage();
+  const launch = () => {
+    const state = new GameStateStore(createInitialState());
+    state.mutable.era = era;
+    const events = new EventBus();
+    const save = new SaveManager(state, storage, events);
+    save.load();
+    return { save, ...startCombat(state, events, save, new Vector3(), era) };
+  };
+  let g = launch();
+  const group = g.combat.spawn(kind, { x: 0, z: -2.5 });
+  g.step();
+  expect(g.save.peek()?.systems.combat?.groups[group]).toMatchObject({ killed: 0 });
+  for (let phase = 1; phase <= 3; phase++) {
+    combatSystem.dispose();
+    title.mockClear();
+    g = launch();
+    const boss = g.sim.live().find((e) => e.group === group)!;
+    expect(boss.phase).toBe(phase);
+    expect(title).not.toHaveBeenCalled();
+    if (phase >= 3) break;
+    boss.hp = Math.floor(boss.maxHp * boss.def.phases![phase - 1]!) + 1;
+    boss.state = 'stagger';
+    boss.stagger = 10;
+    boss.sealOpen = 10;
+    const step = g.sim.step.bind(g.sim);
+    const swing = vi.spyOn(g.sim, 'step').mockImplementationOnce((dt, input) => step(dt, { ...input, attackPressed: true }));
+    g.step(30);
+    swing.mockRestore();
+    expect(boss.phase).toBe(phase + 1);
+    expect(g.save.peek()?.systems.combat?.groups[group]?.bossPhase).toBe(phase + 1);
+  }
+  expect(g.combat.kill(group)).toBe(1);
+  g.step();
+  if (kind === 'pikeur') {
+    // Close while the horse is still riding off. Continue settles the kill once, without a horn.
+    expect(g.save.peek()?.flags[`combat.pikeurLeaving.${group}`]).toBe(true);
+  }
+  expect(g.save.flushAutosave('pagehide')).toBe(true);
+  combatSystem.dispose();
+  g = launch();
+  expect(g.sim.live().some((e) => e.group === group)).toBe(false);
+  expect(g.sim.groups[group]?.killed).toBe(1);
+});

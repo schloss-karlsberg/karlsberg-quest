@@ -197,7 +197,7 @@ function doDiscover(ctx: GameContext, clue: ChronikClue, quiet = false): Discove
   for (const f of found.newFacts) ctx.events.emit('codex:unlocked', { factId: f });
   if (!quiet) clueChime(ctx.audio);
   refreshIn = 0;
-  ctx.save.autosave('clue');
+  ctx.save.autosave('clue', true);
   return found;
 }
 

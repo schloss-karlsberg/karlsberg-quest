@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '../src/core/events';
-import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
+import { defaultStorage, MemoryStorage, SAVE_KEY, SaveManager, SettingsStore } from '../src/core/save';
 import * as gameState from '../src/core/state';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe('save checkpoints', () => {
   it('keeps the last successful timestamp and permits retry after a rejected write', () => {
@@ -133,7 +136,7 @@ describe('save checkpoints', () => {
     expect(write).toHaveBeenCalledTimes(3);
   });
 
-  it.each(['hidden', 'title'])('gives %s one immediate attempt during storage backoff', (reason) => {
+  it.each(['hidden', 'pagehide', 'title'])('gives %s one immediate attempt during storage backoff', (reason) => {
     const state = new gameState.GameStateStore(gameState.createInitialState());
     const storage = new MemoryStorage();
     const saves = new SaveManager(state, storage, undefined, () => 0, () => 0);
@@ -185,4 +188,66 @@ describe('save checkpoints', () => {
     saves.retryAutosave();
     expect(write).toHaveBeenCalledTimes(2);
   });
+});
+
+it('keeps both slots byte-for-byte if the first new-game save is rejected', () => {
+  const events = new EventBus();
+  const storage = new MemoryStorage();
+  const state = new gameState.GameStateStore(gameState.createInitialState());
+  const save = new SaveManager(state, storage, events);
+  state.mutable.era = '1796';
+  expect(save.save('ending')).toBe(true);
+  expect(save.autosave('before-new-game', true)).toBe(true);
+  const before = new Map(storage.map);
+  const unavailable = vi.fn();
+  events.on('save:unavailable', unavailable);
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(storage, 'setItem').mockImplementationOnce(() => { throw new DOMException('full', 'QuotaExceededError'); });
+  save.clearPendingAutosaves();
+  state.replace(gameState.createInitialState(), 'new');
+
+  expect(save.autosave('start', true)).toBe(false);
+  expect(storage.map).toEqual(before);
+  expect(save.storageUnavailable).toBe(true);
+  expect(unavailable).toHaveBeenCalledOnce();
+  save.retryAutosave();
+  expect(save.storageUnavailable).toBe(false);
+  expect(save.peek()?.era).toBe('today');
+  expect(storage.getItem(SAVE_KEY('ending'))).toBe(before.get(SAVE_KEY('ending')));
+});
+
+it('reads the previous save even if storage is full and makes no persistent writes in read-only mode', () => {
+  const storage = new MemoryStorage();
+  const state = new gameState.GameStateStore(gameState.createInitialState());
+  const save = new SaveManager(state, storage);
+  expect(save.save()).toBe(true);
+  const write = vi.spyOn(storage, 'setItem').mockImplementation(() => { throw new Error('full'); });
+  const remove = vi.spyOn(storage, 'removeItem');
+  vi.stubGlobal('localStorage', storage);
+  const readOnly = new SaveManager(state, defaultStorage());
+  readOnly.enabled = false;
+  const settings = new SettingsStore(defaultStorage(), false);
+  settings.update((s) => { s.reducedMotion = true; });
+  expect(readOnly.load()).toBe(true);
+  expect(readOnly.save('ending')).toBe(false);
+  expect(readOnly.flushAutosave('pagehide')).toBe(false);
+  readOnly.delete();
+  expect(write).not.toHaveBeenCalled();
+  expect(remove).not.toHaveBeenCalled();
+});
+
+it('continues in memory when reading and writing browser storage are blocked', () => {
+  const storage = new MemoryStorage();
+  vi.spyOn(storage, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+  vi.spyOn(storage, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.stubGlobal('localStorage', storage);
+  const state = new gameState.GameStateStore(gameState.createInitialState());
+  const save = new SaveManager(state, defaultStorage());
+  expect(save.availability()).toBe('unavailable');
+  expect(save.load()).toBe(false);
+  expect(save.autosave('start', true)).toBe(false);
+  state.mutable.era = '1789';
+  expect(save.flushAutosave('hidden')).toBe(false);
+  expect(state.state.era).toBe('1789');
 });

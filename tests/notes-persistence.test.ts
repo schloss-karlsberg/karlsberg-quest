@@ -92,7 +92,7 @@ vi.mock('../src/systems/story/objectives', async (importOriginal) => ({
   ObjectiveView: class { set() {} frame() {} },
 }));
 
-async function notesWithStory(storedSeconds: number) {
+async function notesWithStory(storedSeconds: number, params = new URLSearchParams()) {
   const { events, state, save, era, element } = explorationSession();
   // the telemetry the last session left in the note store (IndexedDB in the browser)
   const store = new MemoryStore();
@@ -100,6 +100,7 @@ async function notesWithStory(storedSeconds: number) {
   vi.spyOn(noteStore, 'openNoteStore').mockResolvedValue(store);
   const player = { position: new Vector3(), yaw: 0, pitch: 0, stance: 'stand', frozen: false, teleport: vi.fn() };
   const ctx = {
+    params,
     events, state, save, era, player, pause: { paused: false, reasons: new Set<string>() }, loop: { time: 0, tick: 0, manual: false },
     scene: new Scene(), camera: new PerspectiveCamera(), systems: { get: vi.fn() },
     audio: { bus: () => null }, t: (key: string) => key,
@@ -115,6 +116,11 @@ async function notesWithStory(storedSeconds: number) {
   await vi.waitFor(() => expect(window.kq!.telemetry!.state().sinceProgress).toBe(storedSeconds));
   return { events, save, tele: window.kq!.telemetry! };
 }
+
+it('does not open the persistent notes store in read-only play', async () => {
+  await notesWithStory(0, new URLSearchParams('nosave'));
+  expect(openNoteStore).not.toHaveBeenCalled();
+});
 
 describe('the stuck clock across a story resume', () => {
   afterEach(() => {

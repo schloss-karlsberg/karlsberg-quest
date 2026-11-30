@@ -142,7 +142,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       startGame(mode === 'new' ? 'new' : 'restore');
     },
     onLicences: () => openLicences({ modals: ui.modals, attribution: () => ctxRef?.data.attribution.items ?? [] }),
-    onNews: () => openNews(ui.modals, () => title.refreshNews()),
+    onNews: () => openNews(ui.modals, () => title.refreshNews(), !readOnly),
     confirm: (text) => ui.modals.confirm(text),
     extraActions: () => endingTitleActions(save),
   }, skipTitle ? undefined : loader);
@@ -339,6 +339,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     loopRef?.requestRender();
   });
   applySettings();
+
+  save.capturePlayer = (pose) => player.writeState(pose);
 
   // ---- era controller
   const era = {
@@ -573,6 +575,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   });
   events.on('player:restored', syncFlyPrompt);
   events.on('ui:toast', ({ text, ms }) => ui.toast(t(text), ms));
+  events.on('save:unavailable', () => ui.toast(t('save.unavailable'), 8000));
   // the character's short reactions (third person)
   events.on('player:damaged', () => avatar.react('hit'));
   events.on('forage:throw', () => avatar.react('throw'));
@@ -635,7 +638,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     modals: ui.modals,
     settings,
     attribution: () => data.attribution.items,
-    save: () => save.save('auto', 'manual'),
+    save: () => save.flushAutosave('manual'),
     toTitle: () => toTitle(),
   };
   let pauseMenuOpen = false;
@@ -712,6 +715,9 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       input.requestLock();
     }
   });
+  window.addEventListener('pagehide', () => {
+    if (started) save.flushAutosave('pagehide');
+  });
   document.addEventListener('visibilitychange', () => {
     ui.cards.resetToastClock();
     if (document.hidden && started) save.flushAutosave('hidden');
@@ -746,7 +752,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   function startGame(mode: 'new' | 'restore' | 'direct'): void {
     audio.unlock();
     if (mode === 'new') {
-      save.delete();
+      // Keep the old bytes until the new game's first atomic write succeeds.
+      save.clearPendingAutosaves();
       state.replace(createInitialState(), 'new');
       restore();
       player.teleport(DEFAULT_SPAWN.x, DEFAULT_SPAWN.z, DEFAULT_SPAWN.yaw);

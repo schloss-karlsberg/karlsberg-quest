@@ -91,7 +91,7 @@ afterEach(() => {
 
 /** A save slot with a readable autosave, so the title offers „Weiter“. */
 function readableSave(): TitleCallbacks['save'] {
-  return { enabled: true, availability: () => 'readable', readRaw: () => '{}', load: () => true };
+  return { enabled: true, storageUnavailable: false, availability: () => 'readable', readRaw: () => '{}', load: () => true };
 }
 
 it('reuses a single title menu through animated and reduced-motion start and return', () => {
@@ -149,6 +149,7 @@ it('reuses the phone chrome and key handler through repeated forced closes', () 
   const cardHold = vi.fn();
   const scene = new Scene();
   const ctx = {
+    params: new URLSearchParams(),
     state, events, scene, era, player: { rig }, camera: new PerspectiveCamera(),
     world: { heightAt: () => 0 }, pause: { paused: false }, input: { enabled: true, muted },
     ui: { root: body, cards: { hold: cardHold }, modals: { count: 0 }, toast() {} },

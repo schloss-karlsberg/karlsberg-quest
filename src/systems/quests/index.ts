@@ -234,7 +234,7 @@ class QuestRuntime {
       return this.clueObjectives.get(id)?.some((where) => !where ||
         ((!where.era || where.era === ctx.era.current) && Math.hypot(p.x - where.x, p.z - where.z) <= (where.r ?? 6))) === true;
     };
-    this.book.onChange = (why) => self.changed(why);
+    this.book.onChange = (why, checkpoint) => self.changed(why, checkpoint);
 
     // ---- DOM ------------------------------------------------------------------------------
     ctx.ui.hud.stack(this.tracker.el, 35);
@@ -400,7 +400,7 @@ class QuestRuntime {
     this.changed('restore');
   }
 
-  private changed(why: string): void {
+  private changed(why: string, checkpoint = false): void {
     this.clueObjectives.clear();
     for (const q of this.book.running()) {
       for (const o of this.book.openObjectives(q)) {
@@ -418,8 +418,8 @@ class QuestRuntime {
     this.interest = this.computeInterest();
     this.syncFollow();
     // Save only on quest changes so a fresh boot leaves the save slot empty.
-    // taking, finishing and failing a quest are milestones: forced saves
-    if (why !== 'restore') this.ctx.save.autosave(`quest-${why}`, why === 'accept' || why === 'complete' || why === 'fail');
+    // An objective completion, such as a long walk, is a checkpoint too.
+    if (why !== 'restore') this.ctx.save.autosave(`quest-${why}`, checkpoint || why === 'accept' || why === 'complete' || why === 'fail');
   }
 
   private computeInterest(): Set<string> {
