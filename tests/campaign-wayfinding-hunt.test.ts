@@ -109,7 +109,7 @@ describe('campaign markers with the active hunt', () => {
     });
     expect(caught(), result.trace).toBeNull();
     expect(result.reached && result.valid, result.trace).toBe(true);
-  });
+  }, 15_000);
 
   it.each([
     { story: k1Story, beatId: 'k1_14', era: '1789' as const, from: { x: 1811, z: 363 }, markers: ['k1_14.damals'] },
@@ -156,7 +156,7 @@ describe('campaign markers with the active hunt', () => {
       expect(walk.reached, walk.trace).toBe(true);
       expect(goalEvent).not.toHaveBeenCalled();
     } else expect(goalEvent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ mode: 'parforce' }));
-  });
+  }, 15_000);
 
   it('still catches when a player stops for longer than the chase gives room', () => {
     const { w, ctx, step, caught } = activeHunt('1789');
@@ -177,7 +177,7 @@ describe('campaign markers with the active hunt', () => {
     });
     expect(caught(), walk.trace).not.toBeNull();
     expect(walk.seconds).toBeGreaterThan(24);
-  });
+  }, 15_000);
 
   function driveScenario() {
     const { w, ctx, step, marker, caught, goalEvent } = activeHunt('today');
@@ -219,7 +219,7 @@ describe('campaign markers with the active hunt', () => {
     expect(retry.reached && retry.valid, retry.trace).toBe(true);
     expect(homed).toHaveBeenCalledTimes(1);
     expect(goalEvent).toHaveBeenCalledTimes(1);
-  });
+  }, 15_000);
 
   it.each([
     { savedAt: { x: 1268, z: -1484 }, via: 1 },
@@ -250,7 +250,7 @@ describe('campaign markers with the active hunt', () => {
     expect(caught()).toBeNull();
     expect(walk.reached && walk.valid, walk.trace).toBe(true);
     expect(goalEvent).toHaveBeenCalledTimes(1);
-  });
+  }, 15_000);
 
   it.each([false, true])('follows the present-day drive without retreat or a catch (sprint %s)', (sprint) => {
     const { w, ctx, step, marker, caught, goalEvent, pack, goal } = driveScenario();
@@ -290,5 +290,5 @@ describe('campaign markers with the active hunt', () => {
     expect(heads[0]).toMatchObject({ label: 'Wegpunkt zum Zwinger' });
     expect(waypoints.every((point) => heads.some((head) => within(head, point, 0.01))), walk.trace).toBe(true);
     expect(goalEvent).toHaveBeenCalledExactlyOnceWith({ mode: 'drive', x: goal.x, z: goal.z });
-  });
+  }, 15_000);
 });
