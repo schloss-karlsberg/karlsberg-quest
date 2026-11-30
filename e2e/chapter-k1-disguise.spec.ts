@@ -140,7 +140,17 @@ test('k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen
   })).toBe('liese');
   const offered = await talk(page, 'liese', ['rock']);
   expect(offered).toContain('rock');
-  await upd(page, 30);
+  const obsoleteAdvice = await page.evaluate(() => {
+    const k = window.kq!;
+    const heard: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      k.step(20, { draw: false });
+      const line = k.story!.state().dialogue;
+      if (line?.speaker === 'laub' && /Ein Rock, der nicht leuchtet\.|hinter die zweite Leine|Eine Kastanie neben die Wäscherin/.test(line.text)) heard.push(line.text);
+    }
+    return heard;
+  });
+  expect(obsoleteAdvice).toEqual([]);
   expect(await qn(page, 'q.k1.kleider', 'bitte')).toBe(1);
   expect(await page.evaluate(() => window.kq!.quests!.lead())).toMatchObject({ objective: 'zettel' });
   // the Mahnbriefe rise on the meadow southwest of Liese

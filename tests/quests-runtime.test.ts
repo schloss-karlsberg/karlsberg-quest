@@ -8,7 +8,7 @@ import { GameStateStore, createInitialState } from '../src/core/state';
 import { itemDef } from '../src/rpg/items';
 import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
 import quests, { createQuestSlice } from '../src/systems/quests';
-import { RewardNotice, Tracker } from '../src/systems/quests/hud';
+import { Feed, RewardNotice, Tracker } from '../src/systems/quests/hud';
 import { createStorySlice } from '../src/systems/story/engine';
 import { h } from '../src/ui/dom';
 import { bearingTo, distanceText } from '../src/systems/quests/wayfinding';
@@ -119,6 +119,14 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+it('resolves the Rondell controls in the objective completion feed', () => {
+  const { events, start } = setup();
+  const push = vi.spyOn(Feed.prototype, 'push');
+  start(false);
+  events.emit('quest:objective', { id: 'q.k1.karlslust', objective: 'rondell', optional: false });
+  expect(push).toHaveBeenCalledWith(expect.stringMatching(/Laterne löschen \(L\).*\(E halten\)/), 'done');
 });
 
 describe('jaguar quest runtime', () => {

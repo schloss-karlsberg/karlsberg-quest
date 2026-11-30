@@ -87,6 +87,8 @@ export interface PresenterOptions {
 
 const CHARS_PER_S = 42;
 const MIN_READ_S = 2.2;
+/** Bridge a pause transition without starting a recording over subtitles already in progress. */
+const VOICE_START_GRACE_S = 0.5;
 /** The breath a mid-line „…“ takes (s). */
 const PAUSE_S = 0.6;
 
@@ -221,6 +223,7 @@ export class DialoguePresenter {
   /** Finish typing, or advance to the next line. */
   skip(): void {
     if (this.suspended || !this.cur) return;
+    this.cur.voicePending = false;
     this.stopClip();
     if (this.cur.typed < this.cur.text.length) {
       this.cur.typed = this.cur.text.length;
@@ -245,7 +248,12 @@ export class DialoguePresenter {
 
   setPaused(paused: boolean): void {
     this.paused = paused;
-    if (!paused && this.cur?.voicePending) this.startVoice(this.cur);
+    const line = this.cur;
+    if (!paused && !this.suspended && line?.voicePending) {
+      line.voicePending = false;
+      if (line.item.expired?.()) this.expire();
+      else if (line.age <= VOICE_START_GRACE_S && this.o.valid?.(line.item) !== false) this.startVoice(line);
+    }
     this.syncClip();
   }
 

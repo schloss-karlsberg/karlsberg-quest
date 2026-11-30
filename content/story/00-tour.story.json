@@ -87,7 +87,7 @@
         { "do": "say", "id": "jostd.t.01", "speaker": "jostd", "text": "Keine Angst, die tun nix. Diane passt auf, Bijou glaubt, er wär ein Hirsch.", "wait": true, "onResume": true },
         { "do": "npc", "op": "spawn", "npc": "imhoff", "x": 524, "z": -770, "era": "today" },
         { "do": "prompt", "key": "E", "text": "bei Gerold: zuhören", "touch": "Gerold zuhören" },
-        { "do": "objective", "id": "tour", "text": "Gerold Imhoff zuhören (E)", "x": 524, "z": -770 },
+        { "do": "objective", "id": "tour", "text": "Gerold Imhoff zuhören ({listen})", "x": 524, "z": -770 },
         { "do": "flag", "set": { "tour.station1.ready": true } }
       ],
       "complete": {

@@ -26,6 +26,6 @@ export function actionLabel(input: ActionLabelInput, action: Action, slot = 0, f
 export function objectiveInputText(text: string, shiftLabel: string, input: ActionLabelInput = { touchMode: false }): string {
   return text.replace(/\bQ\b(?: \/ „Epoche“)?/g, () => shiftLabel)
     .replace(/\{lantern\}/g, () => actionLabel(input, 'lantern', 0, 'KeyL'))
-    .replace(/\{listen\}/g, () => actionLabel(input, 'listen', 0, 'KeyE'))
+    .replace(/\{listen\}|\bE(?= halten\b)/g, () => actionLabel(input, 'listen', 0, 'KeyE'))
     .replace(/\{crouch\}/g, () => actionLabel(input, 'crouch', 0, 'KeyC'));
 }

@@ -268,10 +268,13 @@ export class CardDirector {
 
   enqueueToast(text: string, ms = 2600, onShow?: () => string | null, kind: NoticeKind = 'routine', valid?: () => boolean): void {
     this.pruneToasts();
-    if (this.toast?.text === text) return;
-    const queued = this.toasts.find((toast) => toast.text === text);
+    if (valid?.() === false) return;
+    const sameNotice = (toast: Toast) => toast.text === text && toast.kind === kind && !!toast.valid === !!valid;
+    if (this.toast && sameNotice(this.toast)) return;
+    const queued = this.toasts.find(sameNotice);
     if (queued) {
       if (onShow) queued.onShow = onShow;
+      queued.valid = valid;
       return;
     }
     const notice = { text, left: ms / 1000, onShow, kind, valid };

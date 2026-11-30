@@ -397,12 +397,11 @@ function updatePrompt(ctx: GameContext): void {
   if (!shifting && !holding && target && ctx.ui.modals.count === 0 && echoFree(target.clue) &&
       clueDistance(target.clue, x, z) <= target.clue.where.radius &&
       (target.clue.kind === 'echo' || !(ctx.state.state.flags['npc.near'] || ctx.state.state.flags['e.owner']))) {
-    key = 'E';
+    key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
     if (target.status === 'needs-lantern' || target.status === 'needs-dark') {
       key = actionLabel(ctx.input, 'lantern', 0, 'KeyL');
       text = ctx.t(target.status === 'needs-lantern' ? 'chronik.prompt.dark' : 'chronik.prompt.light');
     } else if (target.clue.kind === 'echo') {
-      key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
       text = ctx.t('chronik.prompt.listen');
     } else {
       // an echo close by as well → offer both

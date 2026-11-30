@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LevelCards, dismissedClock } from '../src/systems/progression/levelup-card';
 import { CARD_GAP, CardDirector, SOFT_MAX, subtitlesCoverToast } from '../src/ui/cards';
 import type { ModalHandle } from '../src/ui/modal';
@@ -771,4 +771,20 @@ it.each([false, true])('drops scoped notices on departure even if the card was v
   d.enqueueToast('Tagebuch aktualisiert', 2500, undefined, 'award');
   d.tick(CARD_GAP);
   expect(toast()).toBe('Tagebuch aktualisiert');
+});
+
+it.each([false, true])('keeps an award whose text matches a scoped notice (notice visible: %s)', (visible) => {
+  const { d, toast } = rig();
+  const text = 'Tagebuch aktualisiert';
+  let near = true;
+  d.extraHold = () => !visible && near;
+  d.enqueueToast(text, 2500, undefined, 'routine', () => near);
+  d.tick(0.1);
+  const award = vi.fn(() => text);
+  d.enqueueToast(text, 2500, award, 'award');
+  near = false;
+  d.tick(CARD_GAP);
+  d.tick(CARD_GAP);
+  expect(toast()).toBe(text);
+  expect(award).toHaveBeenCalledOnce();
 });

@@ -474,7 +474,8 @@ class QuestRuntime {
     const o = q?.objectives.find((x) => x.id === obj);
     if (!q || !o) return;
     objectiveSound(this.ctx.audio);
-    this.feed.push(o.optional && o.bonus_xp ? `${o.text_de} · +${o.bonus_xp} EP` : o.text_de, 'done');
+    const text = objectiveInputText(o.text_de, this.shiftLabel, this.ctx.input);
+    this.feed.push(o.optional && o.bonus_xp ? `${text} · +${o.bonus_xp} EP` : text, 'done');
   }
 
   private onReady(id: string): void {
@@ -534,7 +535,7 @@ class QuestRuntime {
       main: q.kind === 'main',
       objectives: q.objectives
         .filter((o) => !o.hidden)
-        .map((o) => ({ text: o.text_de, optional: !!o.optional, need: need(o), done: turnin ? this.book.objectiveDone(q, o) : undefined })),
+        .map((o) => ({ text: objectiveInputText(o.text_de, this.shiftLabel, this.ctx.input), optional: !!o.optional, need: need(o), done: turnin ? this.book.objectiveDone(q, o) : undefined })),
       xp: r.xp ?? 0,
       items: (r.items ?? []).map((i) => `${(i.count ?? 1) > 1 ? `${i.count}× ` : ''}${this.itemName(i.item)}`),
       skills: (r.skills ?? []).map((s) => `${SKILL_NAME[s.id] ?? s.id} ${s.tier}`),
@@ -1058,7 +1059,7 @@ class QuestRuntime {
     const text = this.leadDetour && lead.target
       ? t('quest.detourHint', { where: whereText(lead.target, p) })
       : q && o
-        ? hintFor(o, this.hintContext(q, o, lead.target))
+        ? objectiveInputText(hintFor(o, this.hintContext(q, o, lead.target)), this.shiftLabel, ctx.input)
         : storyHint(objectiveInputText(lead.label, this.shiftLabel, this.ctx.input), lead.target, p);
     this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text, touch, shift: this.shiftLabel };
     this.dirty = true;

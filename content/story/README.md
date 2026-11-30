@@ -116,7 +116,8 @@ a barrier for prompts such as a door-spy echo or a clue read from outside an enc
 for directions that the player can follow from different approaches. Objective placeholders
 `{lantern}`, `{listen}` and `{crouch}` display the current control. Clues with
 `requires.lantern` state whether the lantern must be lit (`true`) or extinguished (`false`).
-Chronik offers the corresponding control when the player is at the clue.
+Chronik offers the corresponding control when the player is at the clue. A quest's authored
+`hint_de` can use the same placeholders to explain a required lantern state in a stalled hint.
 
 **Beat scope.** Delayed actions belong to the beat that ran them (`exit` actions to the next beat;
 chapter reactions to none). When a new beat begins, the old beat's delayed presentation
@@ -128,6 +129,7 @@ latches, clue discovery for `have.clue` and quest turn-in for `quest`. Silent ev
 beat without protecting earlier dialogue. Queue limits, timeouts, place checks and presentation
 holds still apply. If the game is saved and reloaded in the few seconds while a completing
 reaction is still waiting to be shown, that line is not replayed.
+Deferred recordings can start on resume while their subtitle is fresh and its directions still apply.
 Put other lines the player needs to hear early in a reaction or into the beat's `exit`
 (lines already said stay silent, see k4_9). A scripted `grant` can be followed by a `say` of the
 clue's triggered line to reserve reading time before the next action (see the photo in k4_14).

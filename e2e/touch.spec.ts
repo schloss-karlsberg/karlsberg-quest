@@ -195,6 +195,32 @@ for (const [name, device] of Object.entries(DEVICES)) {
 test.describe('survey tools on a landscape phone', () => {
   test.use({ ...DEVICES['iphone-13'] });
 
+  test('the Rondell highlights the lantern while standing in the light', async ({ page }) => {
+    await page.goto('./?notitle&nosave&fresh&manual&q=low');
+    await waitForHooks(page, ['story', 'hunt', 'lantern', 'chronik']);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.story!.goto('k1', 'k1_12');
+      k.setEra('1789');
+      k.teleport(1815, 348);
+      k.ctx.events.emit('lantern:request', { lit: true, refill: true });
+      k.step(12);
+    });
+    const lantern = page.getByRole('button', { name: 'Laterne', exact: true });
+    await expect(page.locator('.kq-prompt.show')).toContainText('Laterne löschen');
+    await expect(lantern).toHaveClass(/\bcue\b/);
+    await lantern.tap();
+    await page.evaluate(() => window.kq!.step(15));
+    expect(await page.evaluate(() => window.kq!.lantern!.state().lit)).toBe(false);
+    await expect(page.getByTestId('touch-interact')).toContainText('Lauschen');
+    const action = await center(page, 'touch-interact');
+    const finger = new Finger(await page.context().newCDPSession(page), 1);
+    await finger.start(action.x, action.y);
+    await page.evaluate(() => window.kq!.step(60));
+    await finger.end();
+    expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBe('clue.k1.feuerwerk');
+  });
+
   test('opens one survey menu and uses relief, measurement and spirit view by touch', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await bootField(page);

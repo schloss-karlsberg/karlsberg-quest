@@ -176,7 +176,7 @@ it.each(listeningSteps)('%s %s gives the %s instruction at the clue', (beat, id,
     ctx.player.stats.lanternLit = !lit;
     events.emit('lantern:toggle', { lit: !lit });
     chronik.frame(0.2, ctx);
-    expect(prompt).toHaveBeenLastCalledWith(lit ? 'Aktion' : 'E', lit ? 'chronik.prompt.listen' : 'chronik.prompt.examine', 'chronik');
+    expect(prompt).toHaveBeenLastCalledWith('Aktion', lit ? 'chronik.prompt.listen' : 'chronik.prompt.examine', 'chronik');
   }
 });
 
