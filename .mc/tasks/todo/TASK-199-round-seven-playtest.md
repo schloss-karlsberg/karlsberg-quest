@@ -35,7 +35,7 @@ updated: 2026-11-30
 - The old marker follower only credited the active quest clue and directly emitted completion events. It missed the optional Küchenhof listen and skipped the runtime E gate. It now takes the offered hold and presses E through Chronik.
 - The walking state had no speed multiplier. Echo progression consumed one render delta per presentation frame, so batched gameplay or a starved render clock left the memory behind. Discovery and cues now use the fixed clock. Departing files the transcript immediately and releases story speech and the shared card slot.
 - Regression coverage includes every shipped echo across 20 successor cases, all four boss openings, the authored kill objectives, and the forced crossing paths in the marker follower.
-- The hosted campaign and Der Hof spec exposed a page-dismissal helper waiting for a transcript while a talk prompt held E. The helper now leaves the queued page for the existing shared card slot.
+- The hosted campaign and Der Hof spec exposed a page-dismissal helper waiting for a transcript while a talk prompt held E. The helper leaves the queued page for the shared card slot, and the walker puts it away once it opens beyond the talk prompt.
 - The hosted lantern spec showed that an ambient low-oil bark could pause the oil at 20%. The pause applies to dialogue, while ambient notices leave the drain running.
 
 ## Follow-ups
