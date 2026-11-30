@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { reviewShots, ciScale } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 /**
@@ -29,7 +30,7 @@ async function ready(page: Page): Promise<void> {
 
 async function shot(page: Page, name: string): Promise<void> {
   await ready(page);
-  await page.screenshot({ path: `${SCREENS}/fx-${name}.png` });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/fx-${name}.png` });
 }
 
 async function place(page: Page, v: { era: string; x: number; z: number; yaw: number; pitch?: number; lift?: number }): Promise<void> {

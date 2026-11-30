@@ -449,6 +449,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   updateSurfaceQuality();
 
   // ---- loop
+  let testDrawRequests = 0;
   const loop = new FixedStepLoop({
     update: (dt) => {
       // F5: over the shoulder ↔ first person (settings „Kamera“)
@@ -464,14 +465,15 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       if (document.hidden) return;
       // the first frame after a held view (menu, bullet time), or a bullet-time frame long after
       // the last one: the idle gap is no frame time
-      if (pass !== 'prepare' && !prepareOnly) {
+      const prepare = pass === 'prepare' || (prepareOnly && testDrawRequests === 0);
+      if (!prepare) {
         const now = performance.now();
         if (loop.resumed || (loop.manual && holdIdle && now - lastRenderAt > 250)) perf.resetClock();
         lastRenderAt = now;
         perf.begin();
       }
       if (pass !== 'paint') prepareFrame(frameDt, alpha);
-      if (pass === 'prepare' || prepareOnly) {
+      if (prepare) {
         // Keep the transforms that the renderer normally updates for the next interaction.
         scene.updateMatrixWorld();
         camera.updateMatrixWorld();
@@ -888,6 +890,10 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     quality,
     setCamera: (fn) => cameraOverride.set(fn),
     ready: () => Promise.all([palaceReady, surfaceReady]),
+    requestTestDraw: prepareOnly ? () => {
+      testDrawRequests++;
+      return () => { testDrawRequests--; };
+    } : undefined,
   });
 
   // Chapter shortcuts use these hooks before the first fixed step or start autosave.

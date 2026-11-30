@@ -364,3 +364,15 @@ belong to Package Q. TASK-098 tracks live merge-queue activation.
 - Keep the case weights current using `e2e-case-timings-*`. When a shard fails during setup,
   retain earlier measurements for its cases until they run again. Track full-suite wall time
   separately from the queue wait.
+
+
+## Package Q2 follow-up
+
+- The [targeted Q2 probe](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46483439989)
+  passed the real autosave chain in 2m 43s. K4 through the earned Keep credits took 44s.
+  Compare 25m 23s and 14m 51s on [#187](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46474508963).
+- Hosted gameplay and DOM cases opt into frame preparation without routine SwiftShader draws.
+  Real input and fresh browser contexts still exercise save, Continue and settings.
+- Full runs use up to 13 browser jobs, and a selected run uses up to five. Quick has its own job.
+- Start with `gh workflow run e2e.yml -f specs=quick --ref <branch>`. Add just the changed
+  specs for a focused check. See the [coverage inventory and run links](../../../docs/e2e-ci-coverage.md).

@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { reviewShots, ciScale } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 /**
@@ -27,7 +28,7 @@ async function shot(page: Page, name: string): Promise<void> {
   // no story line over the picture
   await page.addStyleTag({ content: '[data-testid="dialogue"]{display:none!important}' });
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.screenshot({ path: `${SCREENS}/interiors-${name}.png` });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/interiors-${name}.png` });
 }
 
 type EnterOpts = { u?: number; v?: number; toU?: number; toV?: number; pitch?: number; yaw?: number };

@@ -71,7 +71,7 @@ export async function run(page: Page, seconds: number): Promise<void> {
   }
 }
 
-/** `n` single steps, each with a render (frame-driven systems: Chronik markers/target, prompts). */
+/** `n` single steps, each preparing frame-driven Chronik markers and prompts. */
 export async function frames(page: Page, n = 16): Promise<void> {
   await page.evaluate((n) => {
     for (let i = 0; i < n; i++) window.kq!.step(1);
