@@ -14,7 +14,7 @@ describe('checkpoint lifecycle', () => {
     const remove = vi.spyOn(storage, 'removeItem');
     vi.stubGlobal('localStorage', storage);
     try {
-      const save = new SaveManager(new GameStateStore(createInitialState()), defaultStorage(true));
+      const save = new SaveManager(new GameStateStore(createInitialState()), defaultStorage());
       save.enabled = false;
       save.hold('cinematic', true);
       expect(save.autosave('progress')).toBe(false);

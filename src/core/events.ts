@@ -32,6 +32,7 @@ export interface GameEvents {
   'player:teleport': { x: number; z: number };
   /** A save was written to localStorage. */
   'save:written': { slot: string; reason: string };
+  'save:unavailable': {};
   /** A save was loaded into the state store. */
   'save:loaded': { slot: string };
   'settings:change': { key: string };

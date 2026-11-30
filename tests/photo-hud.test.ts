@@ -2,6 +2,9 @@ import { PerspectiveCamera, Scene } from 'three';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import k2 from '../content/story/02-kapitel-2.story.json';
 import type { GameContext } from '../src/core/context';
+import { MemoryStorage, SaveManager } from '../src/core/save';
+import { createInitialState, GameStateStore } from '../src/core/state';
+import { createProgressionSlice } from '../src/systems/progression/logic';
 import { EventBus } from '../src/core/events';
 import { sortByDeps, type GameSystem } from '../src/core/systems';
 import { t } from '../src/i18n';
@@ -52,7 +55,7 @@ beforeAll(async () => {
 });
 
 /** `player`: extra player fields (reducedMotion, flying, …). */
-function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 'cameraMode' | 'reducedMotion' | 'flying'>> = {}, era: 'today' | '1789' = 'today', atSpring = false, saveEnabled = true) {
+function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 'cameraMode' | 'reducedMotion' | 'flying'>> = {}, era: 'today' | '1789' = 'today', atSpring = false, saveEnabled = true, params = new URLSearchParams()) {
   const root = new TestElement();
   const win = Object.assign(new EventTarget(), { kq: {} as { photo: PhotoHooks; forage: ForageHooks }, setTimeout: vi.fn(), clearTimeout: vi.fn() });
   vi.stubGlobal('window', win);
@@ -73,11 +76,14 @@ function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 
   const world = { heightAt: () => 0, heightfield: { heightAt: () => 0 }, blocked: () => false, ceiling: (): number | null => null, surfaceAt: () => 'meadow', collider: { enabled: false }, forest: { trunksNear: vi.fn() }, nature: {} };
   const pl = { rig, get cameraMode() { return rig.mode; }, position: { x: 0, y: 0, z: 0 }, stance: 'stand', yaw: 0, frozen: false, reducedMotion: false, flying: false, ...player };
   const uiRoot = new TestElement();
-  const state = { meta: { playSeconds: 0 }, flags: {}, systems: { progression: { inventory: { [NUT]: 1 } } } };
+  const state = new GameStateStore(createInitialState());
+  state.slice('progression', createProgressionSlice).inventory[NUT] = 1;
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  save.enabled = saveEnabled && !params.has('nosave');
   const ctx = {
+    params,
     events,
     t,
-    save: { enabled: saveEnabled },
     audio: { bus: () => null },
     tourCrowd: {},
     era: { current: era },
@@ -86,7 +92,7 @@ function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 
     pause: { paused: false },
     ui: { root: uiRoot, modals, cards: { hold: vi.fn() }, toast: vi.fn(), hud: { dock: vi.fn(), prompt: vi.fn(), blockPrompts: vi.fn() } },
     world,
-    state: { subscribe: vi.fn(() => () => {}), state, mutable: state, slice: (_id: string, make: () => unknown) => make() },
+    state, save,
     quality: { level: 'high', listeners: [] },
     settings: { state: {} },
     loop: { time: 0 },
@@ -203,12 +209,21 @@ it('drops a blocked-camera message that was queued behind the conversation', () 
 });
 
 it('puts a same-era loaded game back into play with the phone down', () => {
-  const { photo, rig, events, input } = phoneHarness();
+  const { photo, rig, input, ctx } = phoneHarness();
   expect(photo.open()).toBe(true);
-  events.emit('save:loaded', { slot: 'auto' });
+  expect(ctx.save.flushAutosave('pagehide')).toBe(true);
+  expect(ctx.save.load()).toBe(true);
   expect(photo.state().phase).toBe('closed');
   expect(rig.photoMode).toBe(false);
   expect(input.muted.has('attack')).toBe(false);
+});
+
+it('keeps the photo gallery in memory in read-only play', () => {
+  const open = vi.fn();
+  vi.stubGlobal('indexedDB', { open });
+  const { photo } = phoneHarness({}, 'today', false, true, new URLSearchParams('nosave'));
+  expect(photo.open()).toBe(true);
+  expect(open).not.toHaveBeenCalled();
 });
 
 it('reports the camera hand-back after a cinematic as scene, then the guide line as dialog', () => {

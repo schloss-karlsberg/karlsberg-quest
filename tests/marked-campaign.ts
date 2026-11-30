@@ -1,4 +1,5 @@
 import { expect, vi } from 'vitest';
+import { ERAS } from '../src/core/era';
 import type { GameEvents } from '../src/core/events';
 import { t } from '../src/i18n';
 import { enemyDef } from '../src/rpg/enemies';
@@ -14,11 +15,12 @@ import { PICKUP_REACH } from '../src/systems/progression';
 import { canFind } from '../src/systems/quelle/layout';
 import quests from '../src/systems/quests';
 import { loadBundledQuests } from '../src/systems/quests/data';
-import { turninOf } from '../src/systems/quests/logic';
+import { need, turninOf } from '../src/systems/quests/logic';
 import { bearingTo } from '../src/systems/quests/wayfinding';
 import { Tracker } from '../src/systems/quests/hud';
 import story from '../src/systems/story';
 import { anchorInRange, isReturnHold, shiftAnchor } from '../src/systems/story/shiftAnchor';
+import type { EndingId } from '../src/systems/story/types';
 import { loadBundledStories, storiesInPlay } from '../src/systems/story/stories';
 import walk from '../src/systems/walk';
 import { fight, type Encounter } from './combat-bots';
@@ -35,8 +37,9 @@ const dt = 0.25;
  * Movement between markers and the remaining feature inputs are modeled at their event
  * boundaries. The collision-backed tests exercise detailed terrain, stairs and doors.
  */
-export async function runMarkedCampaign(game: CampaignGame) {
-  const { ctx, state, events, player, era, save, modalLayer } = game;
+export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispose: () => void, ending: EndingId) {
+  let game = await boot();
+  let { ctx, state, events, player, era, save, modalLayer } = game;
   const defs = new Map<string, QuestDef>(loadBundledQuests().filter(({ data }) => !data.test)
     .flatMap(({ data }) => data.quests.map((q) => [q.id, q])));
   const progress = () => state.slice('progression', createProgressionSlice);
@@ -44,55 +47,66 @@ export async function runMarkedCampaign(game: CampaignGame) {
     emit: (name, payload) => events.emit(name, payload), item: itemDef,
     setMembers: () => [], statOptions: () => ({}), setLevelFlag: (level) => { state.mutable.flags['rpg.level'] = level; },
   });
-  events.on('xp:grant', ({ amount, reason, receipt }) => {
-    const received = progression.grantXp(amount, reason);
-    if (receipt) receipt.amount = received;
-  });
-  events.on('item:grant', ({ item, count, receipt }) => {
-    const received = progression.grantItem(item, count);
-    if (receipt) receipt.amount = received;
-  });
-  events.on('skill:grant', ({ skill, level }) => { state.mutable.skills[skill] = Math.max(state.mutable.skills[skill] ?? 0, level); });
-  events.on('codex:unlocked', ({ factId }) => progression.codex(factId));
-  events.on('loot:place', (p) => progression.place({ ...p, drop: !!p.quest && !p.id.startsWith(`${p.quest}.`) }));
-  events.on('enemy:killed', (e) => progression.enemyKilled(e, enemyDef(e.kind)));
-  events.on('loot:clear', (p) => progression.clear(p));
   const groups = new Map<string, GameEvents['enemy:spawn']>();
-  events.on('enemy:spawn', (p) => groups.set(p.group, p));
-  events.on('enemy:despawn', ({ group }) => { groups.delete(group); });
   const firstBeats: string[] = [];
   const quarryHandoffEras = new Set<string>();
-  const continues: string[] = [];
-  let chapterStart = '';
-  events.on('story:beat', ({ chapter, beat, resume }) => {
-    if (!resume) firstBeats.push(`${chapter}/${beat}`);
-    // Leave the memory's area before the automatic crossing starts. This exercises the lead
-    // and manual action from outside the anchor radius, as well as the route after crossing.
-    if (!resume && beat === 'k4_9') player.teleport(1465, -1450);
-    if (firstBeats.at(-2)?.split('/')[0] !== chapter && !resume) chapterStart = chapter;
-  });
   const heard = new Set<string>();
-  events.on('echo:end', ({ id, aborted }) => { if (!aborted) heard.add(id); });
-  events.on('era:change', () => room(null));
   const cues: GameEvents['story:cue'][] = [];
-  events.on('story:cue', (cue) => cues.push(cue));
   let pack: GameEvents['threat:configure'] | null = null;
   let packSpent = false;
   const configuredPack = () => pack as GameEvents['threat:configure'] | null;
-  events.on('threat:configure', (config) => {
-    if (config.kind !== 'pack') return;
-    const removed = !!pack && !config.active;
-    pack = config.active ? config : null;
-    packSpent = false;
-    if (removed) events.emit('hunt:end', { reason: 'configure' });
-  });
-  events.on('lantern:request', ({ lit }) => { if (lit !== undefined) player.stats.lanternLit = lit; });
-  events.on('npc:despawn', ({ npc }) => { delete state.mutable.systems.npc?.placed[npc]; });
-
-  const at = player.position;
-  const marker = vi.mocked(ctx.ui.hud.setMarker);
+  let at = player.position;
+  let marker = vi.mocked(ctx.ui.hud.setMarker);
   const tracker = vi.spyOn(Tracker.prototype, 'render');
-  const choose = game.dialogue();
+  let choose = game.dialogue();
+  function bind() {
+    ({ ctx, state, events, player, era, save, modalLayer } = game);
+    at = player.position;
+    marker = vi.mocked(ctx.ui.hud.setMarker);
+    choose = game.dialogue();
+    groups.clear();
+    const oldPack = pack;
+    pack = null;
+    const spent = packSpent;
+    events.on('xp:grant', ({ amount, reason, receipt }) => {
+      const received = progression.grantXp(amount, reason);
+      if (receipt) receipt.amount = received;
+    });
+    events.on('item:grant', ({ item, count, receipt }) => {
+      const received = progression.grantItem(item, count);
+      if (receipt) receipt.amount = received;
+    });
+    events.on('skill:grant', ({ skill, level }) => { state.mutable.skills[skill] = Math.max(state.mutable.skills[skill] ?? 0, level); });
+    events.on('codex:unlocked', ({ factId }) => progression.codex(factId));
+    events.on('loot:place', (p) => progression.place({ ...p, drop: !!p.quest && !p.id.startsWith(`${p.quest}.`) }));
+    events.on('enemy:killed', (e) => progression.enemyKilled(e, enemyDef(e.kind)));
+    events.on('loot:clear', (p) => progression.clear(p));
+    events.on('enemy:spawn', (p) => {
+      const saved = state.state.systems.combat?.groups[p.group];
+      if (!saved || saved.killed < saved.count) groups.set(p.group, p);
+    });
+    events.on('enemy:despawn', ({ group }) => { groups.delete(group); });
+    events.on('story:beat', ({ chapter, beat, resume }) => {
+      if (!resume) firstBeats.push(`${chapter}/${beat}`);
+      // Start the return from outside the anchor radius to exercise the lead in both eras.
+      if (!resume && beat === 'k4_9') player.teleport(1465, -1450);
+    });
+    events.on('echo:end', ({ id, aborted }) => { if (!aborted) heard.add(id); });
+    events.on('era:change', () => room(null));
+    events.on('story:cue', (cue) => cues.push(cue));
+    events.on('threat:configure', (config) => {
+      if (config.kind !== 'pack') return;
+      const removed = !!pack && !config.active;
+      pack = config.active ? config : null;
+      packSpent = config.active && spent && oldPack?.mode === config.mode;
+      if (removed) events.emit('hunt:end', { reason: 'configure' });
+    });
+    events.on('lantern:request', ({ lit }) => { if (lit !== undefined) player.stats.lanternLit = lit; });
+    events.on('npc:despawn', ({ npc }) => { delete state.mutable.systems.npc?.placed[npc]; });
+    walk.init(ctx);
+    game.initQuests();
+  }
+
   const offersListen = new Set<string>();
   let holdTicks = 0;
   function takeOfferedListen(): boolean {
@@ -193,8 +207,11 @@ export async function runMarkedCampaign(game: CampaignGame) {
     events.emit('enemy:cleared', { group: p.group, kind: p.kind });
   }
 
-  walk.init(ctx);
-  game.initQuests();
+  bind();
+  const continued = new Set<string>();
+  const continuedBeats = new Set<string>();
+  const continuedEras = new Set<string>();
+  const continuedStates = new Set<string>();
   const trail: string[] = [];
   const activity = new Set<string>();
   let checkedImhoffText = false;
@@ -208,21 +225,55 @@ export async function runMarkedCampaign(game: CampaignGame) {
       const s = state.state.systems.story!;
       const { chapter, beat } = s;
       const key = `${chapter}/${beat}`;
-      if (chapterStart && !continues.includes(chapterStart)) {
-        const starting = chapterStart;
-        chapterStart = '';
-        player.writeState(state.mutable.player);
-        expect(save.save()).toBe(true);
-        game.pauseReasons.add('title');
-        expect(save.load()).toBe(true);
-        game.pauseReasons.delete('title');
-        events.emit('game:start', { resumed: true });
-        expect(state.state.systems.story).toMatchObject({ chapter, beat });
-        continues.push(starting);
-        continue;
-      }
       const lead = window.kq?.quests?.lead();
       const target = ctx.ui.hud.waymark.target;
+      const questProgress = s.active ? Object.entries(state.state.systems.quests?.quests ?? {})
+        .filter(([id]) => defs.get(id)?.kind === 'main')
+        .map(([id, q]) => [id, q.state, Object.entries(q.counts).filter(([objective, count]) =>
+          defs.get(id)?.objectives.some((o) => o.id === objective && count >= need(o)))]) : [];
+      const echo = window.kq?.chronik?.echo().id;
+      const speech = !!choose.state().dialogue;
+      const overlay = !!modalLayer.childElementCount;
+      const transient = echo ? 'echo' : overlay ? 'overlay' : speech ? 'speech' : null;
+      const boundary = JSON.stringify([key, era.current, s.objective?.id, s.room, questProgress,
+        echo ?? transient, player.stance, configuredPack()?.mode]);
+      if (!continued.has(boundary) && !save.held && !player.frozen && (echo || holdTicks === 0)) {
+        continued.add(boundary);
+        continuedBeats.add(key);
+        continuedEras.add(era.current);
+        if (transient) continuedStates.add(transient);
+        if (player.stance === 'prone') continuedStates.add('prone');
+        // Flush just as the browser does on hide. Recreate the game and its event bus, state,
+        // presentation, clocks and runtime systems. Only the bytes in localStorage survive.
+        expect(save.flushAutosave('hidden'), key).toBe(true);
+        const before = save.peek()!;
+        holdTicks = 0;
+        dispose();
+        game = await boot();
+        bind();
+        const restored = state.state;
+        expect(restored.era, key).toBe(before.era);
+        expect(restored.player, key).toEqual(before.player);
+        expect(restored.systems.story, key).toMatchObject({ chapter, beat });
+        expect(restored.inventory, key).toEqual(before.inventory);
+        expect(restored.codex, key).toEqual(before.codex);
+        expect(restored.systems.progression, key).toEqual(before.systems.progression);
+        expect(restored.systems.combat, key).toEqual(before.systems.combat);
+        for (const [id, quest] of Object.entries(before.systems.quests?.quests ?? {})) {
+          expect(restored.systems.quests?.quests[id]?.counts, key + '/' + id).toMatchObject(quest.counts);
+        }
+        events.emit('game:start', { resumed: true });
+        quests.frame(0);
+        story.frame(0);
+        const nextLead = window.kq?.quests?.lead();
+        if (lead?.objective && nextLead?.quest === lead.quest && nextLead.objective === lead.objective) {
+          expect(nextLead, key).toMatchObject({ x: lead.x, z: lead.z, label: lead.label });
+        }
+        // The arrival brief deliberately resumes before handing over the coat objective.
+        const brief = key === 'k1/k1_0' ? ['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.wache-staff'] : [];
+        expect(state.state.systems.story?.said, key).toEqual(expect.arrayContaining(before.systems.story!.said.filter((id) => !brief.includes(id))));
+        continue;
+      }
       const anchor = shiftAnchor(state.state.flags);
       const detail = `${key} ${era.current} ${lead?.quest ?? ''} ${lead?.objective ?? ''} ${lead?.label ?? s.objective?.text ?? ''}`;
       if (trail.at(-1) !== detail) trail.push(detail);
@@ -260,7 +311,7 @@ export async function runMarkedCampaign(game: CampaignGame) {
 
       if (player.frozen) continue;
 
-      const pick = modalLayer.byTestId('ending-keep');
+      const pick = modalLayer.byTestId(`ending-${ending}`);
       if (pick) {
         pick.listeners.get('click')?.();
         await Promise.resolve();
@@ -439,8 +490,10 @@ export async function runMarkedCampaign(game: CampaignGame) {
       beatTime: final.beatTime, quests: state.state.systems.quests?.tracked, flags: Object.keys(state.state.flags).filter((key) => key.startsWith('quest.q.k1.kleider')) })).toBe(true);
     const authored = storiesInPlay(loadBundledStories(), ctx.params);
     expect([...new Set(firstBeats)]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
-    expect(continues).toEqual(authored.map((file) => file.chapter));
-    expect(final.ending).toBe('keep');
+    expect([...continuedBeats]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
+    expect([...continuedEras].sort()).toEqual([...ERAS].sort());
+    expect([...continuedStates]).toEqual(expect.arrayContaining(['speech', 'overlay', 'echo', 'prone']));
+    expect(final.ending).toBe(ending);
     expect(checkedImhoffText).toBe(true);
     expect([...quarryHandoffEras]).toEqual(['1796', 'today']);
     expect([...recoveries]).toEqual(expect.arrayContaining(['k1/oil', 'k2/oil', 'k2/k2_2', 'k2/k2_10', 'k3/oil', 'k3/oil/strohmann', 'k3/k3_6', 'smoke', 'vergessen']));
@@ -449,7 +502,7 @@ export async function runMarkedCampaign(game: CampaignGame) {
     expect(offersListen).toContain('clue.k3.kuechenhof');
     expect(heard).toContain('clue.k3.kuechenhof');
   } finally {
-    quests.dispose();
-    walk.dispose();
+    dispose();
+    tracker.mockRestore();
   }
 }

@@ -524,6 +524,7 @@ class StoryRuntime {
       // boot does — e1's onResume opens the choice at the table (playtest round 4: it never came)
       if (this.started && !ctx.pause.reasons.has('title') && this.slice.active) this.resume();
     });
+    // The fall animation precedes the catch curtain. Keep its zero-HP pose out of Continue.
     ctx.events.on('player:died', () => ctx.save.hold('caught', true));
     ctx.events.on('player:caught', ({ by, soft, family, boss }) => {
       if (this.caughtBusy) return;
@@ -816,7 +817,6 @@ class StoryRuntime {
         } else if (saved.era === '1789') {
           // Queued lines count as said in saves. Before the coat beat, replay the entire brief.
           this.slice.said = this.slice.said.filter((id) => !brief.has(id));
-          this.showChapterCard(f);
         }
       }
       if (f.chapter === 'tour' && beat?.id === 't18' && ownsCoat) {

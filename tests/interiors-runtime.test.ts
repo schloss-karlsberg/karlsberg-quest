@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInitialState, deserializeState, serializeState } from '../src/core/state';
 import { createStorySlice } from '../src/systems/story/engine';
 import interiors from '../src/systems/interiors';
+import { PLAYER_RADIUS } from '../src/player/player';
+import { roomFloorAt } from '../src/systems/interiors/layout';
 import { PlanQuery } from '../src/systems/interiors/collide';
 import { cataloguePlan, interiorGame, savedRoom } from './interiors-runtime-fixture';
 
@@ -107,6 +109,20 @@ describe('occupied palace rooms', () => {
     const g = interiorGame(slot);
     expect(g.player.position.y).toBeCloseTo(floor);
     expect(g.hooks.room()).toBeNull();
+  });
+
+  it('resolves a saved overlap with an upstairs wall without dropping the player to terrain', () => {
+    const room = cataloguePlan.rooms[hallDoor.b]!;
+    const edge = room.edges[room.ext[0]!.edge]!;
+    const slot = savedRoom(hall);
+    const x = (edge.ax + edge.bx) / 2 - edge.nx * 0.1;
+    const z = (edge.az + edge.bz) / 2 - edge.nz * 0.1;
+    Object.assign(slot.player, { x, z });
+    const game = interiorGame(slot);
+    const restored = game.player.position;
+    expect(restored.y).toBeCloseTo(slot.player.y);
+    expect(Math.hypot(restored.x - x, restored.z - z)).toBeGreaterThan(0.1);
+    expect(game.ctx.world.collider.hits(restored.x, restored.z, PLAYER_RADIUS - 0.01, restored.y)).toBe(false);
   });
 
   it('keeps steps from the Audienzzimmer into the Festsaal while its shell loads', () => {
@@ -262,4 +278,35 @@ describe('live load of a save made in the same room', () => {
     expect(g.log.filter(e => e.startsWith('enter'))).toHaveLength(1);
     expect(g.log.some(e => e.startsWith('leave'))).toBe(false);
   });
+});
+
+it('returns to the saved floor and a clear standing point in each intact palace room', () => {
+  for (const room of cataloguePlan.rooms) {
+    const original = savedRoom(room.roomId);
+    let point: { x: number; y: number; z: number } | undefined;
+    // Some stair centres intersect a flight or a partition. Find a pose a player can reach.
+    for (let dx = -3; dx <= 3 && !point; dx += 0.3) {
+      for (let dz = -3; dz <= 3 && !point; dz += 0.3) {
+        const x = room.cx + dx;
+        const z = room.cz + dz;
+        const y = roomFloorAt(room, x, z);
+        if (y !== null && catalogue.roomAt(x, z, y) === room.index && !catalogue.walkHits(x, z, PLAYER_RADIUS, y)) {
+          point = { x, y, z };
+        }
+      }
+    }
+    expect(point, room.id).toBeDefined();
+    Object.assign(original.player, point);
+    const first = interiorGame(original, false);
+    expect(first.save.flushAutosave('hidden')).toBe(true);
+    const checkpoint = first.save.peek()!;
+    interiors.dispose();
+
+    const resumed = interiorGame(checkpoint, false);
+    const p = resumed.player.position;
+    expect(p, room.id).toMatchObject({ x: point!.x, z: point!.z });
+    expect(p.y, room.id).toBeCloseTo(point!.y, 1);
+    expect(resumed.ctx.world.collider.hits(p.x, p.z, PLAYER_RADIUS, p.y), room.id).toBe(false);
+    interiors.dispose();
+  }
 });

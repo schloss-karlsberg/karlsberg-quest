@@ -192,9 +192,9 @@
             { "t": 6, "eye": { "x": 701, "z": -654, "y": 10 }, "fov": 65 }
           ]
         },
-        { "do": "animal", "op": "run", "id": "bijou", "path": [[677, -637], [701, -642], [718, -652]], "bark": true, "back": true, "delay": 0.4 },
+        { "do": "animal", "op": "run", "id": "bijou", "path": [[677, -637], [701, -642], [718, -652]], "bark": true, "back": true, "delay": 0.4, "onResume": false },
         { "do": "sound", "sound": "bark", "x": 677, "z": -637, "caption": "[Diane und Bijou bellen]" },
-        { "do": "animal", "op": "run", "id": "diane", "path": [[676, -636], [700, -640], [722, -646]], "bark": true, "back": true, "delay": 0.8 },
+        { "do": "animal", "op": "run", "id": "diane", "path": [[676, -636], [700, -640], [722, -646]], "bark": true, "back": true, "delay": 0.8, "onResume": false },
         { "do": "say", "id": "player.t.wind", "speaker": "player", "text": "Was war das denn?", "delay": 0.9 },
         { "do": "say", "id": "jostd.t.hunde", "speaker": "jostd", "text": "Diane! Bijou! … Was habt ihr denn? Da ist doch nix." }
       ],

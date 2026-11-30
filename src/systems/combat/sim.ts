@@ -78,6 +78,8 @@ export type EnemyState = 'idle' | 'notice' | 'intro' | 'approach' | 'circle' | '
 export type KillBy = 'light' | 'heavy' | 'bann' | 'item' | 'env' | 'skill' | 'hazard';
 export type TimeOfDay = 'day' | 'dusk' | 'night';
 const REINFORCEMENT_FLAG = 'combat.defeated.';
+const PIKEUR_DEPARTURE_FLAG = 'combat.pikeurLeaving.';
+const PIKEUR_DEPARTURE_SECONDS = 3.2;
 
 export interface Enemy {
   id: string;
@@ -760,11 +762,14 @@ export class CombatSim {
     if (all) {
       for (const k of Object.keys(this.groups)) delete this.groups[k];
       this.clearedAt.clear();
-      for (const flag of Object.keys(this.flags)) if (flag.startsWith(REINFORCEMENT_FLAG)) delete this.flags[flag];
+      for (const flag of Object.keys(this.flags)) {
+        if (flag.startsWith(REINFORCEMENT_FLAG) || flag.startsWith(PIKEUR_DEPARTURE_FLAG)) delete this.flags[flag];
+      }
     } else {
       delete this.groups[group];
       this.clearedAt.delete(group);
       delete this.flags[REINFORCEMENT_FLAG + group];
+      delete this.flags[PIKEUR_DEPARTURE_FLAG + group];
     }
   }
 
@@ -907,11 +912,17 @@ export class CombatSim {
     const elite = idx === eliteIndex(g);
     const e = this.makeEnemy(def, `${g.group}#${n}`, g.group, g.x + Math.cos(a) * rr, g.z + Math.sin(a) * rr, { boss: g.boss === true || def.boss === true, tier: g.tier ?? 1, leash: g.leash ?? AI.leash, home: { x: g.x, z: g.z }, quest: g.quest, objective: g.objective, elite });
     if (e.boss) this.resetBossPhase(e);
+    if (e.kind === 'pikeur' && this.flags[PIKEUR_DEPARTURE_FLAG + g.group] === true) {
+      e.hp = applyDamage(e.kind, e.hp, e.maxHp, e.maxHp);
+      this.setState(e, 'leave');
+      // Finish the committed defeat on the next tick without replaying the horn or the fight.
+      e.t = PIKEUR_DEPARTURE_SECONDS;
+    }
     if (g.veiled && !e.boss) {
       e.veil = true;
       e.ward = 1e4;
     }
-    if (g.aggro) this.rouse(e);
+    if (g.aggro && e.state !== 'leave') this.rouse(e);
     return e;
   }
 
@@ -1494,9 +1505,7 @@ export class CombatSim {
     if (e.kind === 'steinbrecher' && (weak || heavy) && dmg >= 10) this.out.push({ type: 'block', e, x: e.x, y: e.y + 2.2, z: e.z });
     if (e.boss) this.checkPhase(e);
     if (e.kind === 'pikeur' && pikeurLeaves(e.hp, e.maxHp) && e.state !== 'leave') {
-      this.setState(e, 'leave');
-      this.interruptAttack(e);
-      this.out.push({ type: 'leave', e });
+      this.beginPikeurDeparture(e);
       return false;
     }
     if (e.hp <= 0 && !w.final && reforms(e, { kind: w.kind, combo: w.combo, skill: w.skill !== null, banned })) {
@@ -1902,12 +1911,20 @@ export class CombatSim {
     }
   }
 
+  private beginPikeurDeparture(e: Enemy): void {
+    this.setState(e, 'leave');
+    this.interruptAttack(e);
+    this.flags[PIKEUR_DEPARTURE_FLAG + e.group] = true;
+    this.out.push({ type: 'leave', e });
+  }
+
   private kill(e: Enemy, by: KillBy): void {
     if (e.state === 'dissolve') return;
     this.interruptAttack(e);
     if (!e.boss) this.dropProjectiles(e);
     // the Pikeur is never undone: he keeps his last strength and rides off
     if (e.kind !== 'pikeur') e.hp = 0;
+    else delete this.flags[PIKEUR_DEPARTURE_FLAG + e.group];
     e.aggro = false;
     this.setState(e, 'dissolve');
     const slot = this.reinforcementSlots.get(e);
@@ -1942,9 +1959,7 @@ export class CombatSim {
       if (target && e.id !== target && e.group !== target && e.kind !== target && e.group !== `${target}+escort`) continue;
       if (e.kind === 'pikeur') {
         e.hp = Math.ceil(e.maxHp * 0.12);
-        this.setState(e, 'leave');
-        this.dropRings(e);
-        this.out.push({ type: 'leave', e });
+        this.beginPikeurDeparture(e);
       } else this.kill(e, 'light');
       n++;
     }
@@ -2197,7 +2212,7 @@ export class CombatSim {
         const f = forwardOf(e.heading);
         e.x += f.x * 9 * dt;
         e.z += f.z * 9 * dt;
-        if (e.t > 3.2) this.kill(e, e.by);
+        if (e.t > PIKEUR_DEPARTURE_SECONDS) this.kill(e, e.by);
         break;
       }
       default:
@@ -3020,6 +3035,11 @@ export class CombatSim {
         b.x += (dx / d) * push * wb;
         b.z += (dz / d) * push * wb;
       }
+  }
+
+  /** The boss can notice the player at this range, plus its drift around home. */
+  bossApproachRange(e: Enemy): number {
+    return bodyOf(e.kind).aggro + 3;
   }
 
   bossFightActive(): boolean {

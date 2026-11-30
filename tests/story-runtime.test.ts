@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import k1Pack from '../content/packs/kapitel-1.pack.json';
@@ -102,7 +103,7 @@ class Element {
   }
 }
 
-async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false } = {}) {
+async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false, storage = new MemoryStorage() } = {}) {
   vi.stubGlobal('Node', Element);
   vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, removeEventListener: noop, body: new Element() });
   vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: noop, removeEventListener: noop, setInterval: noop, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
@@ -111,10 +112,10 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   vi.stubGlobal('CSS', { escape: (text: string) => text });
   const events = new EventBus();
   const state = new GameStateStore(initial);
-  const storage = new MemoryStorage();
   const save = new SaveManager(state, storage, events, () => 0);
+  const loaded = campaign && save.load();
   const era = {
-    current: initial.era,
+    current: state.state.era,
     get info() { return ERA_INFO[this.current]; },
     set(to: Era) {
       const from = this.current;
@@ -124,15 +125,16 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     },
   };
   const player = {
-    position: { x: 1300, y: 0, z: -1490 },
-    yaw: 0,
+    position: loaded ? { x: state.state.player.x, y: state.state.player.y, z: state.state.player.z } : { x: 1300, y: 0, z: -1490 },
+    yaw: loaded ? state.state.player.yaw : 0,
     frozen: false,
-    stance: 'stand',
+    stance: loaded ? state.state.player.stance : 'stand' as string,
     setStance(stance: string) { this.stance = stance; },
     stats: { lanternLit: false, speed: 0 },
     teleport(x: number, z: number) { Object.assign(this.position, { x, z }); },
-    writeState(target: { x: number; z: number }) { Object.assign(target, { x: this.position.x, z: this.position.z }); },
+    writeState(target: GameState['player']) { Object.assign(target, this.position, { yaw: this.yaw, stance: this.stance }); },
   };
+  if (campaign) save.capturePlayer = (pose) => player.writeState(pose);
   let shiftPressed = false;
   let shiftHeld = false;
   let interactPressed = false;
@@ -230,9 +232,110 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
 
 export type CampaignGame = Awaited<ReturnType<typeof boot>>;
 
-it('follows the campaign lead from the tour to credits with chapter-start Continues', { timeout: 60000 }, async () => {
-  const game = await boot(createInitialState(), { campaign: true, reducedMotion: true, withChronik: true });
-  await runMarkedCampaign(game);
+it.each(['keep', 'burn', 'museum'] as const)('follows the campaign lead to the %s credits across fresh beat and objective Continues', { timeout: 90000 }, async (ending) => {
+  const storage = new MemoryStorage();
+  const launch = () => boot(createInitialState(), { campaign: true, reducedMotion: true, withChronik: true, storage });
+  await runMarkedCampaign(launch, () => {
+    chronik.dispose();
+    quests.dispose();
+    walk.dispose();
+    story.dispose();
+  }, ending);
+});
+
+it.each(['v0.6.0', 'v0.7.0', 'v0.8.0', 'v0.9.0', 'e8c26a4c'])(
+  'Continues the first autosave captured from %s', async (release) => {
+    const storage = new MemoryStorage();
+    const bytes = readFileSync(new URL(`./fixtures/saves/opening/${release}.json`, import.meta.url), 'utf8');
+    storage.setItem(SAVE_KEY('auto'), bytes);
+    const game = await boot(createInitialState(), { campaign: true, withChronik: true, storage });
+    expect(game.save.readRaw()).toBe(bytes);
+    const saved = game.save.peek()!;
+    expect(saved.systems.story).toMatchObject(release === 'v0.6.0'
+      ? { chapter: 'k1', beat: 'k1_0' }
+      : { chapter: 'tour', beat: 't1' });
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    expect(game.save.flushAutosave('pagehide')).toBe(true);
+    expect(game.save.peek()?.systems.story).toMatchObject({
+      active: true, name: 'Mara', chapter: saved.systems.story?.chapter, beat: saved.systems.story?.beat,
+    });
+    expect(game.save.peek()?.inventory).toEqual(saved.inventory);
+  },
+);
+
+it.each([
+  ['v0.9.0', '1789', 'k1', 'k1_0'],
+  ['train-5c', 'today', 'tour', 't11'],
+  ['train-5c-stones', 'today', 'k4', 'k4_15'],
+  ['train-6', '1789', 'k1', 'k1_0c'],
+  ['train-7', '1793-02', 'k2', 'k2_10'],
+  ['train-8', '1793-02', 'k2', 'k2_4'],
+  ['train-9', '1793-07', 'k3', 'k3_2'],
+  ['train-10', '1793-07', 'k3', 'k3_2'],
+  ['train-11', '1793-07', 'k3', 'k3_2'],
+] as const)('loads and re-saves %s with its earned state', async (fixture, era, chapter, beat) => {
+  const storage = new MemoryStorage();
+  const bytes = readFileSync(new URL(`./fixtures/saves/${fixture}.json`, import.meta.url), 'utf8');
+  const original = JSON.parse(bytes) as GameState;
+  storage.setItem(SAVE_KEY('auto'), bytes);
+  const game = await boot(createInitialState(), { campaign: true, withChronik: true, storage });
+  const restored = game.save.peek()!;
+  expect(restored).toMatchObject({ era, systems: { story: { chapter, beat } } });
+  expect(restored.inventory).toEqual(original.inventory);
+  expect(restored.codex).toEqual(original.codex);
+  expect(restored.systems.progression).toEqual(original.systems.progression);
+  expect(restored.systems.combat).toEqual(original.systems.combat);
+  expect(deserializeState(JSON.stringify(restored))).toEqual(restored);
+  expect(game.save.readRaw()).toBe(bytes);
+
+  const dialogue = game.dialogue();
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  expect(game.save.flushAutosave('hidden')).toBe(true);
+  expect(game.save.peek()?.systems.story?.name).toBe('Mara');
+  expect(dialogue.state().active).toBe(true);
+  if (fixture === 'v0.9.0') expect(game.storyLayer.byTestId('story-card')).toBeUndefined();
+  if (fixture === 'train-5c') expect(restored.flags['tour.weiher.arrived']).toBe(true);
+  if (fixture === 'train-5c-stones') {
+    expect(restored.systems.story?.said).toContain('laub.k4.nur_steine');
+    expect(dialogue.shown()).not.toContain('laub.k4.nur_steine');
+  }
+  if (fixture === 'train-6') expect(restored.systems.quests?.quests['q.k1.ankunft']).toMatchObject({ state: 'active', counts: { quelle: 1 } });
+  if (fixture === 'train-7') expect(restored.flags['k2.jagd_laeuft']).toBeUndefined();
+  if (fixture === 'train-11') expect(restored.flags['combat.bossSupply.q.k3.strohmann.strohmann']).toBe(true);
+});
+
+it('continues the wind stop without restarting the dogs’ one-time run', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't8' };
+  const game = await boot(initial);
+  const animal = vi.fn();
+  game.events.on('animal:request', animal);
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 12; i++) game.tick(0.25);
+  expect(animal.mock.calls.filter(([req]) => req.op === 'run')).toEqual([]);
+  for (let i = 0; i < 120; i++) game.tick(0.25);
+  expect(game.state.state.systems.story?.beat).toBe('t9');
+});
+
+it('keeps the preceding save through the fall and writes the completed wake', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_1' };
+  const game = await boot(initial);
+  game.save.capturePlayer = (pose) => game.player.writeState(pose);
+  game.events.emit('game:start', { resumed: true });
+  expect(game.save.autosave('before-fall', true)).toBe(true);
+  const prior = game.save.readRaw();
+  game.events.emit('player:died', { by: 'streuner' });
+  expect(game.save.flushAutosave('hidden')).toBe(false);
+  game.events.emit('player:caught', { by: 'combat' });
+  expect(game.save.flushAutosave('pagehide')).toBe(false);
+  expect(game.save.readRaw()).toBe(prior);
+  for (let i = 0; i < 16; i++) game.tick(0.25);
+  expect(game.save.held).toBe(false);
+  expect(game.save.peek()).toMatchObject({ era: 'today', player: game.player.position });
 });
 
 it.each([false, true])('shows and clears the Ehrenhof return prompt at the actual Q anchor (touch: %s)', async (touch) => {
@@ -1215,12 +1318,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.initQuests();
     const after = game.dialogue();
     game.events.emit('game:start', { resumed: true });
-    if (duringCard) {
-      expect.soft(game.storyLayer.byTestId('story-card')?.textContent ?? '').toContain('Der Hof');
-      for (let i = 0; i < 50; i++) game.tick(0.1);
-      expect(beat(game)).toBe('k1/k1_0');
-      expect(after.shown()).toEqual([]);
-    }
+    if (duringCard) expect(game.storyLayer.byTestId('story-card')).toBeUndefined();
     for (let i = 0; i < 700 && beat(game) !== 'k1/k1_0b'; i++) {
       expect(game.state.state.flags['k1.rock.frei']).toBeUndefined();
       game.tick(0.1);

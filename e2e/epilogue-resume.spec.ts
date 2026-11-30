@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { SAVE_KEY } from '../src/core/save';
+import { createInitialState } from '../src/core/state';
+import { createQuestSlice } from '../src/systems/quests/logic';
+import { createStorySlice } from '../src/systems/story/engine';
+import { ciScale } from './helpers/ci';
 import { throughParty } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
 
@@ -51,5 +56,57 @@ for (const ending of ['museum', 'burn', 'keep'] as const) {
       await expect(epilogue).toHaveCount(0);
       expect(await page.evaluate(() => window.kq!.story!.state())).toMatchObject({ beat: 'e1', ending: null });
     }
+  });
+}
+
+const group = 'q.k3.strohmann.strohmann';
+const key = SAVE_KEY('auto');
+
+for (const checkpoint of ['tour', 'boss'] as const) {
+  test.describe(checkpoint, () => {
+    if (checkpoint === 'tour') test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+    test(`Weiter restores the ${checkpoint} checkpoint after a browser reload`, async ({ page }) => {
+      test.setTimeout(ciScale(180_000));
+      const state = createInitialState();
+      state.meta.savedAt = new Date(0).toISOString();
+      const story = state.systems.story = createStorySlice();
+      Object.assign(story, { active: true, name: 'Mara', chapter: 'tour', beat: 't2' });
+      if (checkpoint === 'boss') {
+        state.era = '1793-07';
+        Object.assign(state.player, { x: 1214, z: -1110 });
+        Object.assign(story, { chapter: 'k3', beat: 'k3_2' });
+        state.systems.combat = { hp: 90, stamina: 70, bann: 2, deaths: 0, groups: {
+          [group]: { group, kind: 'strohmann', era: state.era, boss: true, x: 1222, z: -1114,
+            count: 1, killed: 0, bossPhase: 2, quest: 'q.k3.strohmann', objective: 'strohmann' },
+        } };
+        const quests = state.systems.quests = createQuestSlice();
+        quests.quests['q.k3.strohmann'] = { state: 'active', counts: { hof: 1 }, t: 1 };
+        quests.tracked.push('q.k3.strohmann');
+      }
+      await page.addInitScript(({ key, bytes }) => {
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, bytes);
+      }, { key, bytes: JSON.stringify(state) });
+      await page.goto('./?manual&q=low');
+      await waitForHooks(page, ['story', 'combat', 'quests']);
+      await page.reload();
+      const button = page.getByTestId('title-continue');
+      await expect(button).toHaveText('Weiter');
+      await button.click();
+      await expect(page.getByTestId('title')).toBeHidden();
+      const restored = await page.evaluate(() => {
+        const k = window.kq!;
+        const story = k.story!.state();
+        return { chapter: story.chapter, beat: story.beat, name: story.name, era: story.era };
+      });
+      expect(restored).toEqual({ chapter: story.chapter, beat: story.beat, name: 'Mara', era: state.era });
+      if (checkpoint === 'boss') {
+        const phase = await page.evaluate((id) => {
+          const k = window.kq!;
+          k.step(2);
+          return k.combat!.enemies().find((enemy) => enemy.group === id)?.phase;
+        }, group);
+        expect(phase).toBe(2);
+      }
+    });
   });
 }

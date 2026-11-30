@@ -16,7 +16,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it.each(['load', 'new'] as const)('discards an unfinished echo when replacing the game (%s)', (reason) => {
+it.each(['load', 'new', 'title'] as const)('discards an unfinished echo when leaving the game (%s)', (reason) => {
   const { events, state, save, scene } = setup();
   const start = vi.fn();
   const end = vi.fn();
@@ -27,6 +27,7 @@ it.each(['load', 'new'] as const)('discards an unfinished echo when replacing th
   expect(scene.getObjectByName('chronik-echo')).toBeDefined();
 
   if (reason === 'load') expect(save.load('earlier')).toBe(true);
+  else if (reason === 'title') events.emit('game:title', {});
   else state.replace(createInitialState(), 'new');
 
   expect(end).toHaveBeenCalledExactlyOnceWith({ id: 'clue.k2.landremont', aborted: true });

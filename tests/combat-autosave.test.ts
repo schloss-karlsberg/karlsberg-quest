@@ -51,7 +51,9 @@ function startCombat(state: GameStateStore, events: EventBus, save: SaveManager,
     era, loop: { tick: 0, time: 0 },
     pause: { reasons: new Set() },
     world: {
-      heightAt: () => 0, surfaceAt: () => 'grass', collider: { enabled: false },
+      heightAt: () => 0, surfaceAt: () => 'grass',
+      bounds: () => ({ x0: -2000, x1: 2000, z0: -2000, z1: 2000 }),
+      collider: { enabled: false, footprintAt: () => -1, hits: () => false },
       heightfield: { slopeDeg: () => 0 }, look: { sky: { stars: 0 }, sun: { elevation: 30 } },
     },
     ui: { actionAward, layer: () => null, hud: { busy() {} }, modals: { count: 0 }, cards: { source() {} } },
@@ -187,6 +189,11 @@ it('restores the balm shortfall on a Strohmann knockout and preserves picked-up 
   const grant = vi.fn(({ item, count }) => { inventory[item] = (inventory[item] ?? 0) + count; });
   events.on('item:grant', grant);
   const position = new Vector3(1222, 0, -1122);
+  // Boot's restore listener runs before combat's save:loaded listener.
+  events.on('save:loaded', () => {
+    events.emit('era:change', { from: 'today', to: state.state.era, restoring: true });
+    events.emit('player:teleport', { x: 1213, z: -1111 });
+  });
   const { sim, combat, step, era, ctx } = startCombat(state, events, save, position, '1793-07');
   const group = combat.spawn('strohmann', { x: 1222, z: -1114 });
   events.on('player:caught', () => {
@@ -194,6 +201,8 @@ it('restores the balm shortfall on a Strohmann knockout and preserves picked-up 
     era.current = state.mutable.era = 'today';
     events.emit('era:change', { from, to: 'today' });
     events.emit('player:teleport', { x: 1213, z: -1111 });
+    expect(save.flushAutosave('wake')).toBe(true);
+    expect(save.peek()?.systems.combat).toMatchObject({ hp: sim.p.max, stamina: sim.p.st.max, bann: sim.p.bannMax });
   });
   step();
   expect(ctx.combatBossActive?.()).toBe(true);
@@ -213,6 +222,13 @@ it('restores the balm shortfall on a Strohmann knockout and preserves picked-up 
   step(60);
   expect(grant).toHaveBeenCalledTimes(1);
   expect(inventory[balms]).toBe(5);
+
+  state.mutable.systems.combat!.hp = 29;
+  expect(save.save('ending')).toBe(true);
+  // A load under the outgoing curtain preserves the incoming slot's HP.
+  events.emit('player:caught', { by: 'pack' });
+  expect(save.load('ending')).toBe(true);
+  expect(sim.p.hp).toBe(29);
 });
 
 
@@ -280,6 +296,36 @@ it('saves the opening lesson before a phase change so Continue does not replay L
   expect(title).not.toHaveBeenCalled();
 });
 
+it('keeps the live character in place and Continues from outside a campaign boss arena', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const position = new Vector3(1214, 0, -1110);
+  const { ctx, sim, step } = startCombat(state, events, save, position, '1793-07');
+  save.capturePlayer = (pose) => {
+    Object.assign(pose, position);
+    ctx.combatSavePose?.(pose);
+  };
+  const group = 'q.k3.strohmann.strohmann';
+  const home = { x: 1222, z: -1114 };
+  events.emit('enemy:spawn', { ...home, group, kind: 'strohmann', era: '1793-07', count: 1, boss: true });
+  step();
+  expect(sim.bossFightActive()).toBe(true);
+  state.mutable.systems.combat!.groups[group]!.bossPhase = 2;
+  expect(save.flushAutosave('pagehide')).toBe(true);
+  const checkpoint = save.peek()!;
+  expect(Math.hypot(checkpoint.player.x - home.x, checkpoint.player.z - home.z)).toBeCloseTo(29);
+  expect(checkpoint.systems.combat?.groups[group]?.bossPhase).toBe(2);
+  expect(checkpoint.era).toBe('1793-07');
+  expect(position.toArray()).toEqual([1214, 0, -1110]);
+  expect(save.load()).toBe(true);
+  position.set(checkpoint.player.x, checkpoint.player.y, checkpoint.player.z);
+  step();
+  expect(sim.bossFightActive()).toBe(false);
+  expect(sim.live().find((e) => e.group === group)?.phase).toBe(2);
+});
+
 it.each([
   ['q.k1.lohn.buch', 'schuldbuch', '1789', 0, 4],
   ['k2.pikeur', 'pikeur', '1793-02', 1, 3],
@@ -317,4 +363,59 @@ it.each([
   expect(inventory()[balm]).toBe(0);
   expect(grant).toHaveBeenCalledTimes(1);
   expect(actionAward).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['schuldbuch', '1789'],
+  ['pikeur', '1793-02'],
+  ['strohmann', '1793-07'],
+  ['steinbrecher', '1796'],
+] as const)('rebuilds %s at each reached phase and keeps it defeated after a fresh load', (kind, era) => {
+  const storage = new MemoryStorage();
+  const launch = () => {
+    const state = new GameStateStore(createInitialState());
+    state.mutable.era = era;
+    const events = new EventBus();
+    const save = new SaveManager(state, storage, events);
+    save.load();
+    return { save, ...startCombat(state, events, save, new Vector3(), era) };
+  };
+  let g = launch();
+  const group = g.combat.spawn(kind, { x: 0, z: -2.5 });
+  g.step();
+  expect(g.save.peek()?.systems.combat?.groups[group]).toMatchObject({ killed: 0 });
+  for (let phase = 1; phase <= 3; phase++) {
+    combatSystem.dispose();
+    title.mockClear();
+    g = launch();
+    const boss = g.sim.live().find((e) => e.group === group)!;
+    expect(boss.phase).toBe(phase);
+    expect(title).not.toHaveBeenCalled();
+    if (phase >= 3) break;
+    boss.hp = Math.floor(boss.maxHp * boss.def.phases![phase - 1]!) + 1;
+    boss.state = 'stagger';
+    boss.stagger = 10;
+    boss.sealOpen = 10;
+    const step = g.sim.step.bind(g.sim);
+    const swing = vi.spyOn(g.sim, 'step').mockImplementationOnce((dt, input) => step(dt, { ...input, attackPressed: true }));
+    g.step(30);
+    swing.mockRestore();
+    expect(boss.phase).toBe(phase + 1);
+    expect(g.save.peek()?.systems.combat?.groups[group]?.bossPhase).toBe(phase + 1);
+  }
+  expect(g.combat.kill(group)).toBe(1);
+  g.step();
+  if (kind === 'pikeur') {
+    // Close while the horse is still riding off. Continue settles the kill once, without a horn.
+    expect(g.save.peek()?.flags[`combat.pikeurLeaving.${group}`]).toBe(true);
+  }
+  expect(g.save.flushAutosave('pagehide')).toBe(true);
+  combatSystem.dispose();
+  g = launch();
+  expect(g.sim.live().some((e) => e.group === group)).toBe(false);
+  expect(g.sim.groups[group]?.killed).toBe(1);
+  if (kind === 'pikeur') {
+    expect(g.save.peek()?.systems.combat?.groups[group]?.killed).toBe(1);
+    expect(g.save.peek()?.flags[`combat.pikeurLeaving.${group}`]).toBeUndefined();
+  }
 });

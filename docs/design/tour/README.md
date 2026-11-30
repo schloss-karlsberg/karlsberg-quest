@@ -241,3 +241,9 @@ These notes describe the initial design. The [prologue bible](../../../content/b
 
 Continue finishes the transfers to the Felsenpfad and the Weiher if a save preceded the move.
 Once the player has arrived, Continue keeps the saved position on that path.
+
+Tab hide and page exit record the live pose when the tour can resume it. During the first crossing,
+Continue uses the preceding checkpoint until the destination has been saved. An interrupted tour
+cinematic completes as skipped on Continue. The wind stop keeps the dogs’ saved movement.
+The tour photo’s album entry and completed memories
+are checkpointed when earned.

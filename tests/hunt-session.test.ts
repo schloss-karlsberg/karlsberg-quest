@@ -2,6 +2,7 @@ import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import chapter1 from '../content/story/01-kapitel-1.story.json';
 import type { GameContext } from '../src/core/context';
+import { MemoryStorage } from '../src/core/save';
 import { SystemRegistry } from '../src/core/systems';
 import hunt from '../src/systems/hunt';
 import story from '../src/systems/story';
@@ -40,8 +41,8 @@ vi.mock('../src/systems/story/objectives', async (importOriginal) => ({
   ObjectiveView: class { set() {} frame() {} },
 }));
 
-function setup() {
-  const { events, state, save, era, element } = explorationSession();
+function setup(storage?: MemoryStorage) {
+  const { events, state, save, era, element } = explorationSession(storage);
   const modals = { count: 0 };
   const player = {
     frozen: false, lookLocked: false, position: new Vector3(), stance: 'stand', yaw: 0, flying: false,
@@ -67,6 +68,7 @@ function setup() {
     settings: { state: { gentleMode: false, subtitles: false, soundIndicators: false } },
   } as unknown as GameContext;
   events.on('save:loaded', () => player.teleport(state.state.player.x, state.state.player.z));
+  if (storage) save.load();
   hunt.init(ctx);
   const step = (dt: number) => { loop.time += dt; loop.tick++; hunt.update(dt); hunt.lateUpdate(dt); };
   step(0);
@@ -461,4 +463,25 @@ it.each(['schuldbuch', 'pikeur', 'strohmann', 'steinbrecher'])('holds the last o
   expect(empty).not.toHaveBeenCalled();
   hunt.lateUpdate(dt);
   expect(empty).toHaveBeenCalledOnce();
+});
+
+it.each(['patrol', 'parforce', 'drive', 'finale'] as const)('restarts a saved %s encounter at the player’s checkpoint', (mode) => {
+  const storage = new MemoryStorage();
+  const first = setup(storage);
+  first.era.set('1796');
+  first.pack.start({ mode, x: 10, z: 40, radius: 60, hounds: 4, seed: 23, target: { x: 50, z: 0 } });
+  first.step(2);
+  first.state.mutable.player.x = 18;
+  first.state.mutable.player.z = 31;
+  expect(first.save.flushAutosave('hidden')).toBe(true);
+  const checkpoint = first.save.peek()?.systems.hunt;
+  hunt.dispose();
+  const next = setup(storage);
+  expect(next.era.current).toBe('1796');
+  expect(next.player.position.toArray()).toEqual([18, 0, 31]);
+  expect(next.pack.sim()?.mode).toBe(mode);
+  expect(next.pack.saved()).toEqual(checkpoint?.pack);
+  expect(next.state.state.systems.hunt?.lantern).toEqual(checkpoint?.lantern);
+  next.step(0.1);
+  expect(next.player.frozen).toBe(false);
 });

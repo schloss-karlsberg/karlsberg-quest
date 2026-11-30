@@ -799,7 +799,7 @@ class Photo {
     this.lastShot = r;
     ctx.events.emit('photo:shot', { targets: r.targets, good: r.good, stars: r.stars, noSignal: !r.signal });
     for (const e of goodEvents(r)) ctx.events.emit('photo:good', e);
-    if (booked.length) ctx.save.autosave('photo');
+    if (booked.length) ctx.save.autosave('photo', true);
     this.showFlash();
     this.showCard(r, img);
     this.cardTip(r);

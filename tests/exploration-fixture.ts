@@ -6,10 +6,10 @@ import { GameStateStore, createInitialState } from '../src/core/state';
 import { Rng } from '../src/systems/hunt/rng';
 
 /** Slot loads restore the world era before feature listeners run, as in boot. */
-export function explorationSession() {
+export function explorationSession(storage = new MemoryStorage()) {
   const events = new EventBus();
   const state = new GameStateStore(createInitialState());
-  const save = new SaveManager(state, new MemoryStorage(), events, () => 100_000);
+  const save = new SaveManager(state, storage, events, () => 100_000);
   const random = new Rng(58);
   vi.spyOn(Math, 'random').mockImplementation(() => random.next());
   const era = {

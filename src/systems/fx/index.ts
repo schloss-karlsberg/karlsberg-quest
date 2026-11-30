@@ -281,6 +281,7 @@ export default defineSystem({
     ctx.events.on('clue:found', () => obl.remember(0.15));
     ctx.events.on('echo:start', () => obl.remember(0.1));
     ctx.events.on('oblivion:remember', ({ amount }) => obl.remember(amount ?? 0.15));
+    // Leaving for the title completes the crossing while the outgoing game is still active.
     ctx.events.on('game:title', () => shift.finish());
     ctx.events.on('save:loaded', () => resume(ctx));
     // a fire resumed during init ran before later systems (interiors) listened: tell them again

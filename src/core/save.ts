@@ -30,17 +30,15 @@ export class MemoryStorage implements KeyValueStorage {
   }
 }
 
-export function defaultStorage(readOnly = false): KeyValueStorage {
+export function defaultStorage(): KeyValueStorage {
   try {
-    const ls = globalThis.localStorage;
-    if (readOnly) return ls ?? new MemoryStorage();
-    const probe = `${STORAGE_PREFIX}probe`;
-    ls.setItem(probe, '1');
-    ls.removeItem(probe);
-    return ls;
+    const storage = globalThis.localStorage;
+    if (storage) return storage;
   } catch {
-    return new MemoryStorage(); // private mode / blocked storage: play without persistence
+    // The getter itself can throw when browser storage is blocked.
   }
+  const unavailable = () => { throw new Error('Browser storage unavailable'); };
+  return { getItem: unavailable, setItem: unavailable, removeItem: unavailable };
 }
 
 export type GraphicsLevel = 'low' | 'medium' | 'high';
@@ -153,9 +151,9 @@ export class SettingsStore extends Store<Settings> {
   }
 }
 
-type SaveAvailability = 'empty' | 'readable' | 'unreadable';
+type SaveAvailability = 'empty' | 'readable' | 'unreadable' | 'unavailable';
 type SlotRead =
-  | { status: 'empty' }
+  | { status: 'empty' | 'unavailable' }
   | { status: 'readable'; state: GameState }
   | { status: 'unreadable'; error: unknown };
 
@@ -171,8 +169,12 @@ export class SaveManager {
   minIntervalMs = 5000;
   /** Disable all writes (e.g. e2e screenshots, `?nosave`). */
   enabled = true;
-  /** Capture live movement, including teleports between fixed steps, before serializing. */
+  /** Copy the live player pose immediately before serializing, including between fixed steps. */
   capturePlayer?: (player: GameState['player']) => void;
+  /** Keep the warning visible on returning to the title, until a write succeeds. */
+  storageUnavailable = false;
+  private warnedOnWrite = false;
+  private readonly unreadSlots = new Set<string>();
   /** Reasons that hold autosaves back (a cinematic plays); see `hold`. */
   private readonly holds = new Set<string>();
   /** An autosave asked for while held: written when the last hold ends. */
@@ -194,7 +196,11 @@ export class SaveManager {
 
   /** Read a slot's exact stored bytes, including unreadable saves. */
   readRaw(slot = 'auto'): string | null {
-    return this.storage.getItem(SAVE_KEY(slot));
+    try {
+      return this.readSlotBytes(slot);
+    } catch {
+      return null;
+    }
   }
 
   /** Check a slot without changing the game state or stored bytes. */
@@ -211,16 +217,29 @@ export class SaveManager {
     const s = this.store.mutable;
     const savedAt = new Date(this.wallNow()).toISOString();
     try {
-      this.capturePlayer?.(s.player);
-      this.storage.setItem(SAVE_KEY(slot), serializeState({ ...s, meta: { ...s.meta, savedAt } }));
+      // A failed read cannot grant permission to replace an occupied slot.
+      if (this.unreadSlots.has(slot) && this.storage.getItem(SAVE_KEY(slot)) !== null) {
+        throw new Error('The previous slot could not be inspected');
+      }
+      const player = { ...s.player };
+      this.capturePlayer?.(player);
+      const bytes = serializeState({ ...s, player, meta: { ...s.meta, savedAt } });
+      // Web Storage replaces a single key atomically, including on quota failure.
+      this.storage.setItem(SAVE_KEY(slot), bytes);
     } catch (err) {
       if (autoTime !== undefined) {
         this.autoWriteFailures++;
         if (this.autoWriteFailures >= 2) this.nextAutoAttempt = autoTime + AUTOSAVE_FAILURE_BACKOFF_MS;
       }
+      this.storageUnavailable = true;
       console.warn('[save] write failed', err);
+      if (!this.warnedOnWrite || reason === 'manual') this.events?.emit('save:unavailable', {});
+      this.warnedOnWrite = true;
       return false;
     }
+    this.storageUnavailable = false;
+    this.warnedOnWrite = false;
+    this.unreadSlots.delete(slot);
     s.meta.savedAt = savedAt;
     if (slot === 'auto' && !this.held) this.retryReason = null;
     if (autoTime !== undefined) {
@@ -259,6 +278,13 @@ export class SaveManager {
 
   /** Give tab hide or return to title one write attempt even during backoff. */
   flushAutosave(reason: string): boolean {
+    // A saved cinematic ID is already a completion marker that Continue can consume.
+    // Navigation can checkpoint it, provided there is no crossing or knockout in progress.
+    if (this.enabled && this.holds.size === 1 && this.holds.has('cinematic') &&
+        this.store.state.systems.cinematic?.playing &&
+        (reason === 'hidden' || reason === 'pagehide' || reason === 'title')) {
+      return this.write('auto', reason, this.elapsedNow());
+    }
     return this.checkpoint(reason, true, true);
   }
 
@@ -287,8 +313,7 @@ export class SaveManager {
       if (result.status === 'unreadable') console.warn('[save] unreadable save, ignoring', result.error);
       return false;
     }
-    this.heldReason = null;
-    this.retryReason = null;
+    this.clearPendingAutosaves();
     this.store.replace(result.state, 'load');
     this.events?.emit('save:loaded', { slot });
     return true;
@@ -300,8 +325,25 @@ export class SaveManager {
     return result.status === 'readable' ? result.state : null;
   }
 
+  private readSlotBytes(slot: string): string | null {
+    try {
+      const raw = this.storage.getItem(SAVE_KEY(slot));
+      this.unreadSlots.delete(slot);
+      return raw;
+    } catch (error) {
+      this.unreadSlots.add(slot);
+      this.storageUnavailable = true;
+      throw error;
+    }
+  }
+
   private read(slot: string): SlotRead {
-    const raw = this.readRaw(slot);
+    let raw: string | null;
+    try {
+      raw = this.readSlotBytes(slot);
+    } catch {
+      return { status: 'unavailable' };
+    }
     if (raw === null) return { status: 'empty' };
     try {
       return { status: 'readable', state: deserializeState(raw) };
@@ -310,11 +352,21 @@ export class SaveManager {
     }
   }
 
+  clearPendingAutosaves(): void {
+    this.heldReason = null;
+    this.retryReason = null;
+  }
+
   delete(slot = 'auto'): void {
-    if (this.enabled) this.storage.removeItem(SAVE_KEY(slot));
-    if (slot === 'auto') {
-      this.heldReason = null;
-      this.retryReason = null;
+    if (this.enabled) {
+      try {
+        this.storage.removeItem(SAVE_KEY(slot));
+        this.unreadSlots.delete(slot);
+      } catch {
+        this.storageUnavailable = true;
+        this.events?.emit('save:unavailable', {});
+      }
     }
+    if (slot === 'auto') this.clearPendingAutosaves();
   }
 }

@@ -48,3 +48,54 @@ generateStationSlot(process.argv[2]!);
 TS
 node --import tsx "$archive_dir/generate.mts" "$fixture_dir/pre-quelle-k3.json"
 ```
+
+## Campaign checkpoints
+
+The generator builds these slots with the named checkout's serializer and state constructors.
+The July boss examples deliberately retain the same progress across three train snapshots so the
+receipt fields can be compared. Train 5 and 5b were integration builds with the same relevant fields
+as train 5c. The fixtures use the train 5c commit that reached main.
+
+| Fixture | Source | Saved boundary |
+| --- | --- | --- |
+| `v0.9.0` | tag `v0.9.0` | Laub's second touch prompt at the spring |
+| `train-5c` | `2c825b6c` | Tour transfer to the pond before the arrival flag |
+| `train-5c-stones` | `2c825b6c` | Lücken with the completing line already marked said (TASK-099) |
+| `train-6` | `708a60d9` | Court inspection with the old premature quest credit |
+| `train-7` | `51df5842` | February horn lead-in before the pack exists |
+| `train-8` | `295129a7` | Wachhaus primary and fixed escort defeats |
+| `train-9` | `146e5d8d` | Strohmann phase two before the boss resume changes |
+| `train-10` | `0a0e355e` | Strohmann phase two after the resume change |
+| `train-11` | `e8c26a4c` | Strohmann phase two with reveal and supply receipts |
+
+To regenerate, follow the station archive instructions above with the fixture's source instead
+of `4cd2559^`, archive both `src` and `content`, and replace the script's body with:
+
+```ts
+import { generateCampaignSlot } from './tests/fixtures/saves/generate.ts';
+generateCampaignSlot(process.argv[2]!, process.argv[3]!);
+```
+
+Pass the fixture name and output file to the script. The runtime tests use those bytes directly and
+check migration idempotence, retained progress and Continue into the current story and quest systems.
+
+## Captured opening checkpoints
+
+The slots under `opening/` are the actual first autosaves from the story runtime of tags
+`v0.6.0` through `v0.9.0` and main `e8c26a4c`. The capture uses the archived story, content,
+event bus, and writer with an in-memory browser store and headless presentation. The real story
+starts from a blank store. The capture supplies a fixed clock and uses the authored teleport as
+the player's pose.
+
+To recapture, archive `src`, `content` and `package.json` at the tag as above. Link the installed
+`node_modules`, copy `capture-opening.ts` into `tests/fixtures/saves/` in the archive, and create
+`tests/capture-opening.test.ts` in that archive:
+
+```ts
+import { it } from 'vitest';
+import { captureOpening } from './fixtures/saves/capture-opening';
+it('captures the opening checkpoint', () => captureOpening(process.env.KQ_OPENING_SAVE!));
+```
+
+Set `KQ_OPENING_SAVE` to the output file and run
+`./node_modules/.bin/vitest run tests/capture-opening.test.ts` from the archive.

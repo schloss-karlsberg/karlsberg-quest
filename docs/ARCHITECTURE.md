@@ -371,8 +371,8 @@ Rules
 | `perf` | `PerfMonitor`: `summary()` (frame/CPU/GPU ms percentiles, calls, triangles), `recentFrameMs`, `onFrame`; `renderer.info.autoReset` is off, counts cover the whole frame |
 | `quality` | `QualityManager`: `level` (= `override` ?? `settings.graphics` ?? `fallback`), `preset`, `apply()`, `listeners` (called with the preset after each apply), `hold(seconds)` (pause the auto-downgrade around loads / shifts), `capFps` (the render cap; the slow threshold follows it). `override` comes from `?q=` or a software renderer and is cleared when the player picks a level |
 | `assets` | `AssetLoader` (docs/ART-DIRECTION.md §8): `instance(id)` (model clone, PBR patched to the world light), `model(id)`, `texture(id)`, `loadArea(area, onProgress)`, `prefetchEra(era)` (boot calls it on `era:change`), `peek(id)`, `list(area?, era?)`, `licences()` |
-| `save` | `save(slot)`, `autosave(reason, force?)`, `load(slot)`, `has`, `peek(slot)` (read a slot without loading it), `delete`. Boot calls `retryAutosave()` during play and `flushAutosave(reason)` on tab hide and return to title. Keys are `kq.save.v1.<slot>`. `save:loaded` re-runs every system's `restore()` (boot.ts), so a load from the title (e.g. "Ende noch einmal wählen") rebuilds the running game |
-| `save` | `save(slot)`, `autosave(reason, force?)`, `load(slot)`, `has(slot)` (key presence), `availability(slot)` (empty, readable, or unreadable), `peek(slot)` (read a decoded slot without loading it), `readRaw(slot)` (exact stored bytes), `delete`. Keys are `kq.save.v1.<slot>`. `save:loaded` restores the world and system state. The title offers „Weiter“ when decoding and migration succeed, then loads the autosave again before `game:start` resumes its story beat. „Neues Spiel“ checks the bytes of an occupied writable slot before and after tour setup. Cancelling setup refreshes the title's save actions. „Ende noch einmal wählen“ checks the autosave against the bytes seen when the menu was drawn before loading the ending slot. Changed bytes in an occupied slot require fresh confirmation, including writes during a prompt. `?nosave` disables writes and deletion. |
+| `save` | `save(slot)`, `autosave(reason, force?)`, `load(slot)`, `has`, `peek(slot)` (read a slot without loading it), `delete`. Boot calls `retryAutosave()` during play and `flushAutosave(reason)` on tab hide, page exit and return to title. Keys are `kq.save.v1.<slot>`. `save:loaded` re-runs every system's `restore()` (boot.ts), so a load from the title (e.g. "Ende noch einmal wählen") rebuilds the running game |
+| `save` | `save(slot)`, `autosave(reason, force?)`, `load(slot)`, `has(slot)` (key presence), `availability(slot)` (empty, readable, unreadable, or unavailable), `peek(slot)` (read a decoded slot without loading it), `readRaw(slot)` (exact stored bytes), `delete`. Keys are `kq.save.v1.<slot>`. `save:loaded` restores the world and system state. The title offers „Weiter“ when decoding and migration succeed, then loads the autosave again before `game:start` resumes its story beat. „Neues Spiel“ checks the bytes of an occupied writable slot before and after tour setup. Cancelling setup refreshes the title's save actions. „Ende noch einmal wählen“ checks the autosave against the bytes seen when the menu was drawn before loading the ending slot. Changed bytes in an occupied slot require fresh confirmation, including writes during a prompt. `?nosave` disables writes and deletion. |
 | `events` | `on/once/off/emit/onAny` |
 | `audio` | `bus('sfx'|'music'|'voice'|'ambience')` (spoken lines and whispers on `voice`, drones/score on `music`), `createSource3D(bus, opts)` (HRTF `PannerNode`, null until unlocked), `noise()`, `onUnlock(fn)`, `ctx` (AudioContext or null) |
 | `ui` | `hud`, `modals`, `cards` (shared card and notice slot, below), `toast(text)`, `layer(id)`, `add(el)` |
@@ -459,8 +459,7 @@ through and folds it away after 2.6 s (`DONE_LINGER_MS`). Tests: `tests/cards.te
 pending hide. Reduced motion hides the menu immediately on start.
 `titleHooks.extraActions()` returns more main-menu buttons
 (`{label, testid, run}`; `run` resolves true to start the game) — the story adds "Ende noch
-einmal wählen" (testid `title-ending-again`) once the auto save's story has an ending and the
-`ending` slot exists.
+einmal wählen" (testid `title-ending-again`) for a readable `ending` slot when the auto save's story has an ending or the auto slot is empty.
 
 Settings rows: `addSettingsRows((settings) => [[label, control, section?, help?], …])` from
 `src/ui/settings.ts` (re-exported by `ui/menus.ts`); `section` is one of `game`, `controls`,
@@ -527,8 +526,37 @@ Successful writes record wall-clock time in `meta.savedAt`. The five-second auto
 and failure backoff use a monotonic clock. The first storage failure permits an immediate retry.
 After two consecutive failures, autosaves back off for one second between attempts. The game loop
 retries pending forced checkpoints with the current state after backoff and any cinematic holds end.
-Tab hide and return to title each get one immediate attempt while no hold is active. A successful
-autosave clears the failure streak. Manual saves can still be attempted.
+Tab hide, page exit and return to title can attempt a write during backoff. A successful
+write clears the storage warning. Storage quota and blocked access leave play running in memory.
+The browser atomically replaces the slot with one `setItem` call. Starting a new game retains the
+previous auto slot until that replacement succeeds. The pre-choice ending snapshot is a second key.
+The pause-menu save uses the same holds. `?nosave` disables persistent settings, slots, notes,
+telemetry, photos and release-note acknowledgements for the session.
+
+#### Checkpoint behavior
+
+| Moment | What gets saved |
+| --- | --- |
+| Start, Continue, story beats, authored checkpoint actions | The live player pose, era, story state and system slices |
+| Era shift, knockout | Keep the preceding checkpoint while the transition runs. Write the destination after arrival or wake actions. |
+| Cinematic | Ordinary autosaves wait for hand-back. Navigation preserves the existing shot ID so Continue can complete it as skipped. |
+| Quest accept, full objectives, finish or fail | The objective or quest state after its consequences. Partial progress keeps its normal throttle. |
+| Clues, completed echoes, album entries, Chronik confirmation | Earned discoveries, quest credit and associated progression |
+| Combat | Reached boss phases, reveal and supply records, the Pikeur's committed departure, fixed reinforcement defeats and the existing kill and reward checkpoints |
+| Pickups, consumables and world discoveries | Existing progression, cache, forage, bottle, survey and travel checkpoints, including arrival after fast travel |
+| Return to title, tab hide, page exit, save in Pause | Immediate checkpoint attempt subject to the transition holds |
+| Active play interval | An ordinary autosave every 60 seconds, with the usual throttle |
+| Ending choice and credits | The separate pre-choice slot, the selected ending and epilogue, and the start and completion of credits |
+
+Continue opens durable objectives and journal progress from disk. It frees the player from
+interrupted dialogue, the phone or ordinary cards. An unfinished echo needs another listen, and a
+running hunt rebuilds from its saved configuration and the player's saved position. The individual
+hounds, catch animation time and current attack windups do not have persistent state. A boss resumes
+at the last phase threshold. Checkpoints made during an active campaign boss encounter use a
+clear point on its approach when available, retaining the live vitals and earned progress. A
+committed Pikeur defeat settles on the next tick. If the tab closes
+during a held transition, the most recent writable checkpoint remains on disk. Older credits already
+in progress settle as skipped on Continue.
 
 Save invariants (enforced by the seeded fuzz in `tests/save-fuzz.test.ts`, TASK-053):
 - **Round trip.** Every registered slice survives save → JSON → load → save byte for byte, and the
@@ -2113,9 +2141,9 @@ when not skippable; for features that route the input themselves, e.g. the party
 (not Esc / P / F-keys), click or touch; the HUD steps back except subtitles (`html[data-kq-cinematic]`).
 The attribute is `locked` when the cinematic locks player input and `free` during the party orbit.
 Only locked cinematics hide the touch surface. Centre cards wait, and autosaves are held
-(`save.hold`) until playback ends. If the system is
-disposed during a shot, the deferred autosave retains the shot ID. On load or startup the runtime
-consumes the saved ID and emits one skipped end event. When a new shot starts during hand-back,
+(`save.hold`) until playback ends. Disposal during a shot keeps the last safe checkpoint.
+A navigation checkpoint records the playing ID. The runtime consumes it when the loaded beat
+resumes and emits one skipped end event. When a new shot starts during hand-back,
 the final hand-back restores the gameplay field of view from before the first shot.
 Reduced motion: 'stills' = first and last key with a dip
 through black (≤ 3 s), 'skip' = start + end skipped. Debug `kq.cinematic.play(id | spec)`, `skip()`,

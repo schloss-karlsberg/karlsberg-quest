@@ -54,6 +54,67 @@ function setup(frozen = false) {
 
 afterEach(() => vi.restoreAllMocks());
 
+it.each([false, true])('does not write a half-crossed era (reduced motion %s)', async (reduced) => {
+  const { effect, ctx, events, era, player, meta } = setup();
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1789';
+  state.mutable.meta.shifts = meta.shifts;
+  const storage = new MemoryStorage();
+  const save = new SaveManager(state, storage, events);
+  save.capturePlayer = (p) => Object.assign(p, { x: player.position.x, z: player.position.z });
+  Object.assign(ctx, { save, state });
+  era.set = (to) => {
+    era.current = state.mutable.era = to;
+    save.autosave('era', true);
+  };
+  events.on('shift:done', () => { player.position.set(100, 10, 200); });
+  expect(save.autosave('before-shift', true)).toBe(true);
+  const before = save.readRaw();
+  const done = effect.start('today', { reduced, reason: 'return' });
+  expect(save.flushAutosave('hidden')).toBe(false);
+  effect.setTime(reduced ? SHIFT_MID_REDUCED : SHIFT_MID);
+  expect(era.current).toBe('today');
+  expect(save.flushAutosave('pagehide')).toBe(false);
+  expect(save.readRaw()).toBe(before);
+  const restored = new GameStateStore(createInitialState());
+  expect(new SaveManager(restored, storage).load()).toBe(true);
+  expect(restored.state.era).toBe('1789');
+
+  effect.setTime(reduced ? SHIFT_DURATION_REDUCED : SHIFT_DURATION);
+  await done;
+  expect(save.peek()).toMatchObject({ era: 'today', meta: { shifts: 8 }, player: { x: 100, z: 200 } });
+  effect.dispose();
+});
+
+it('keeps checkpoints held and the second promise pending across chained crossings', async () => {
+  const { effect, ctx, events, era } = setup();
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1789';
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  Object.assign(ctx, { save, state });
+  era.set = (to) => {
+    era.current = state.mutable.era = to;
+    save.autosave('era', true);
+  };
+  save.autosave('before-shift', true);
+  const secondFinished = vi.fn();
+  events.once('shift:done', () => {
+    void effect.start('1796', { reduced: true }).then(secondFinished);
+  });
+
+  const first = effect.start('today', { reduced: true });
+  effect.finish();
+  await first;
+  expect(secondFinished).not.toHaveBeenCalled();
+  expect(save.flushAutosave('pagehide')).toBe(false);
+  expect(save.peek()?.era).toBe('1789');
+  effect.finish();
+  await Promise.resolve();
+  expect(secondFinished).toHaveBeenCalledOnce();
+  expect(save.peek()?.era).toBe('1796');
+  effect.dispose();
+});
+
 describe('reduced-motion shift lifecycle', () => {
   it('keeps the outgoing checkpoint until the midpoint and the return arrival have both settled', async () => {
     const { ctx, effect, events } = setup();

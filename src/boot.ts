@@ -41,7 +41,7 @@ import { TouchControls } from './ui/touch';
 import { fitTouchEyes } from './ui/touch-eye';
 import { SKILL_IDS, skillsForLevel } from './systems/combat/rules';
 import { CameraTakeover, OverrideSlot } from './systems/cinematic/takeover';
-import { endingTitleActions } from './systems/story/title/actions';
+import { endingTitleActions, saveTitleDetails } from './systems/story/title/actions';
 import { kapitelJump, startAtChapter } from './systems/story/devstart';
 import { mobileLevel } from './render/mobileDefaults';
 import { UI } from './ui/ui';
@@ -64,7 +64,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   const skipTitle = debug || params.has('notitle');
   const kapitel = kapitelJump(params);
   const readOnly = params.has('nosave');
-  const storage = defaultStorage(readOnly);
+  const storage = defaultStorage();
   const settings = new SettingsStore(storage, !readOnly);
   document.documentElement.toggleAttribute('data-kq-reduced-motion', settings.state.reducedMotion);
 
@@ -146,6 +146,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     onNews: () => openNews(ui.modals, () => title.refreshNews(), !readOnly),
     confirm: (text) => ui.modals.confirm(text),
     extraActions: () => endingTitleActions(save),
+    continueDetails: () => saveTitleDetails(save.peek()),
   }, skipTitle ? undefined : loader);
   if (!skipTitle) {
     ui.add(title.el);
@@ -376,7 +377,10 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   });
   applySettings();
 
-  save.capturePlayer = (pose) => player.writeState(pose);
+  save.capturePlayer = (pose) => {
+    player.writeState(pose);
+    ctxRef?.combatSavePose?.(pose);
+  };
 
   // ---- era controller
   const era = {
@@ -614,6 +618,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   });
   events.on('player:restored', syncFlyPrompt);
   events.on('ui:toast', ({ text, ms }) => ui.toast(t(text), ms));
+  events.on('save:unavailable', () => ui.toast(t('save.unavailable'), 8000));
   // the character's short reactions (third person)
   events.on('player:damaged', () => avatar.react('hit'));
   events.on('forage:throw', () => avatar.react('throw'));
@@ -754,8 +759,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   });
   window.addEventListener('pagehide', (event) => {
     if (!started) return;
-    // A cached document keeps its live scene. An unloading one uses the same checkpoint as title.
-    if (event.persisted) save.flushAutosave('pagehide');
+    // Keep a cached scene live and leave an interrupted crossing at its preceding checkpoint.
+    if (event.persisted || shifting) save.flushAutosave('pagehide');
     else checkpointSession('pagehide');
   });
   document.addEventListener('visibilitychange', () => {
@@ -792,7 +797,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   function startGame(mode: 'new' | 'restore' | 'direct'): void {
     audio.unlock();
     if (mode === 'new') {
-      save.delete();
+      // Keep the old bytes until the new game's first atomic write succeeds.
+      save.clearPendingAutosaves();
       state.replace(createInitialState(), 'new');
       restore();
       player.teleport(DEFAULT_SPAWN.x, DEFAULT_SPAWN.z, DEFAULT_SPAWN.yaw);

@@ -22,6 +22,7 @@
 import '../contracts';
 import './strings';
 import type { GameContext } from '../../core/context';
+import type { PlayerState } from '../../core/state';
 import type { Settings, SettingsStore } from '../../core/save';
 import { defineSystem } from '../../core/systems';
 import { t } from '../../i18n';
@@ -46,6 +47,7 @@ import { CombatVisuals, type DissolveKind, hullDistance } from './visuals';
 import { Viewmodel, stageOf } from './viewmodel';
 import { type TargetCandidate, Targeting } from './targeting';
 import { cameraHints } from '../../player/camera';
+import { PLAYER_RADIUS } from '../../world/crowd';
 
 declare module '../../core/state' {
   interface SystemStates {
@@ -57,6 +59,7 @@ declare module '../../core/context' {
   interface GameContext {
     /** Living combat bodies in the current era, for the encounter's navigation lead. */
     combatTargets?: () => readonly import('../quests/wayfinding').EncounterTarget[];
+    combatSavePose?: (player: PlayerState) => void;
   }
 }
 
@@ -182,7 +185,7 @@ class Combat {
   private safe: SafeReason = null;
   private deadT = -1;
   private caughtSent = false;
-  private bossAttempt: { group: string; balms: number } | null = null;
+  private bossAttempt: { group: string; balms: number; approach: Pick<PlayerState, 'x' | 'y' | 'z' | 'yaw'> | null } | null = null;
   private wakeBalms = 0;
   private trauma = 0;
   private shakeNow = 0;
@@ -221,6 +224,7 @@ class Combat {
   /** Smoothed camera pull-back out of a big body (m, visual only). */
   private clearPull = 0;
   private readonly clearDir = new Vector3();
+  private readonly clearWakeOnStateChange: () => void;
 
   constructor(readonly ctx: GameContext) {
     this.audio = new CombatAudio(ctx.audio);
@@ -250,6 +254,12 @@ class Combat {
     this.targeting = new Targeting(ctx.scene, ctx.ui.layer('combat'));
     this.viewmodel.setStage(stageOf(ctx.state.state.systems.progression?.equipped?.weapon));
     this.wire();
+    this.clearWakeOnStateChange = ctx.state.subscribe((_state, reason) => {
+      if (reason !== 'load' && reason !== 'new') return;
+      // Boot teleports to the incoming checkpoint before the combat load handler runs.
+      this.wakePending = this.caughtSent = false;
+      this.wakeBalms = 0;
+    });
     ctx.renderer.domElement.addEventListener('mousedown', (e) => {
       if (e.button === 0) this.mouseTick = ctx.loop.tick;
     });
@@ -388,11 +398,15 @@ class Combat {
       if (key === 'graphics') this.visuals.setQuality(ctx.quality.level);
     });
     ctx.combatBossActive = () => this.sim.bossFightActive();
-    ev.on('era:change', ({ from, to }) => {
+    ctx.combatSavePose = (pose) => {
+      const approach = this.bossAttempt?.approach;
+      if (approach && this.sim.bossFightActive()) Object.assign(pose, approach, { flying: false });
+    };
+    ev.on('era:change', ({ from, to, restoring }) => {
       this.bossAttempt = null;
       // a shift into the past is a fresh start: Lebenskraft and Bannlicht full (playtest round 4:
       // the third try at the Pikeur began at 61/172)
-      if (from === 'today' && to !== 'today' && !this.sim.p.dead) this.restore('shift');
+      if (!restoring && from === 'today' && to !== 'today' && !this.sim.p.dead) this.restore('shift');
       this.sim.dematerialise();
       this.hud.clearWorld();
       this.visuals.clearParticles();
@@ -464,7 +478,9 @@ class Combat {
   }
 
   dispose(): void {
+    this.clearWakeOnStateChange();
     delete this.ctx.combatBossActive;
+    delete this.ctx.combatSavePose;
     this.visuals.dispose();
   }
 
@@ -473,9 +489,31 @@ class Combat {
     const p = this.sim.p;
     const before = p.hp;
     this.sim.restore();
+    // The wake checkpoint and balm grant can run synchronously in the teleport handler.
+    this.syncResources();
     const amt = p.hp - before;
     this.syncResources();
     if (amt > 0) this.emit('player:healed', { amount: amt, hp: p.hp, max: p.max, by });
+  }
+
+  /** Find ground on the player's side of a campaign boss, beyond its notice radius. */
+  private bossApproach(e: Enemy): Pick<PlayerState, 'x' | 'y' | 'z' | 'yaw'> | null {
+    if (!this.ctx.save.capturePlayer || !CAMPAIGN_BOSS_BALMS[e.group]) return null;
+    const { player, world } = this.ctx;
+    const range = this.sim.bossApproachRange(e);
+    const angle = Math.atan2(player.position.z - e.home.z, player.position.x - e.home.x);
+    const bounds = world.bounds();
+    for (const offset of [0, -1, 1, -2, 2, -3, 3, 4]) {
+      const direction = angle + offset * Math.PI / 4;
+      const x = e.home.x + Math.cos(direction) * range;
+      const z = e.home.z + Math.sin(direction) * range;
+      if (x < bounds.x0 || x > bounds.x1 || z < bounds.z0 || z > bounds.z1) continue;
+      if (world.surfaceAt(x, z) === 'water' || world.heightfield.slopeDeg(x, z) >= 35) continue;
+      const y = world.heightAt(x, z);
+      if (world.collider.footprintAt(x, z) >= 0 || world.collider.hits(x, z, PLAYER_RADIUS, y)) continue;
+      return { x, y, z, yaw: headingOf(e.home.x - x, e.home.z - z) };
+    }
+    return null;
   }
 
   private balmCount(): number {
@@ -772,8 +810,9 @@ class Combat {
       case 'aggro':
         if (ev.e.boss) {
           if (ev.on) {
+            const approach = this.bossApproach(ev.e);
             this.supplyBossBalms(ev.e.group);
-            this.bossAttempt = { group: ev.e.group, balms: this.balmCount() };
+            this.bossAttempt = { group: ev.e.group, balms: this.balmCount(), approach };
           } else if (this.bossAttempt?.group === ev.e.group) this.bossAttempt = null;
         }
         this.emit('enemy:aggro', { id: ev.e.id, kind: ev.e.kind, on: ev.on });
@@ -947,6 +986,7 @@ class Combat {
         // …but nothing for what a Rufer called out of the fog (no farming a caller)
         if ((!e.add || e.escort) && !e.called && ev.by !== 'env' && e.def.xp > 0) this.emit('xp:grant', { amount: Math.round(e.def.xp), reason: `enemy:${e.kind}`, x: e.x, z: e.z });
         if (ev.fixedDefeat) ctx.save.autosave('encounter-reinforcement', true);
+        if (ev.e.kind === 'pikeur') ctx.save.autosave('pikeur-defeat', true);
         break;
       }
       case 'cleared':
@@ -1041,6 +1081,7 @@ class Combat {
         this.captionOnce('block', t('combat.block'), 'info', 20, 2200);
         break;
       case 'leave':
+        ctx.save.autosave('pikeur-departure', true);
         this.audio.verloren(this.posOf(ev.e, 2.4));
         this.captionOnce('leave', t('combat.leave'), 'boss', 5, 3600);
         break;
