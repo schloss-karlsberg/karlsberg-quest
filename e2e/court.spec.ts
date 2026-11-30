@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 /**
@@ -52,13 +52,33 @@ async function events(page: Page, name: string): Promise<unknown[]> {
 }
 
 async function shot(page: Page, name: string): Promise<void> {
+  if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady());
   await page.screenshot({ path: `${SCREENS}/court-${name}.png` });
 }
 
 const court = (page: Page) => page.evaluate(() => window.kq!.court!.state());
-const subs = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.kq-subtitles .line')].map((e) => e.textContent ?? ''));
 const step = (page: Page, n: number) => page.evaluate((n) => window.kq!.step(n), n);
+
+async function watchCaptions(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const history: string[] = [];
+    (window as unknown as CaptionHistory).courtCaptions = history;
+    // Captions wait for the shared HUD slot and expire on wall time, even under fixed steps.
+    new MutationObserver((changes) => {
+      for (const change of changes) {
+        for (const line of change.addedNodes) history.push(line.textContent ?? '');
+      }
+    }).observe(document.querySelector('.kq-subtitles')!, { childList: true });
+  });
+}
+
+async function expectCaption(page: Page, ...parts: string[]): Promise<void> {
+  await expect.poll(async () => {
+    const captions = await page.evaluate(() => (window as unknown as CaptionHistory).courtCaptions);
+    return captions.some((line) => parts.every((part) => line.includes(part)));
+  }).toBe(true);
+}
 const setFlags = (page: Page, f: Record<string, boolean>) =>
   page.evaluate((f) => {
     const k = window.kq!;
@@ -143,17 +163,7 @@ test('court: holding Q through the escort fade lets the player walk after the re
 test('court: a watcher sees the hi-vis vest — meter, caption, lossless ejection with the first-time hint', async ({ page }) => {
   const errors = trackErrors(page);
   await boot(page);
-  await page.evaluate(() => {
-    const history: string[] = [];
-    (window as unknown as CaptionHistory).courtCaptions = history;
-    // Captions wait for the shared HUD slot and expire on wall time, even under fixed steps.
-    // Record lines that actually reached the subtitle box while the test was stepping.
-    new MutationObserver((changes) => {
-      for (const change of changes) {
-        for (const line of change.addedNodes) history.push(line.textContent ?? '');
-      }
-    }).observe(document.querySelector('.kq-subtitles')!, { childList: true });
-  });
+  await watchCaptions(page);
   await spawn(page, COURT_WATCHER);
   await place(page, 1212, -1116, 75);
   const before = await lossless(page);
@@ -167,9 +177,7 @@ test('court: a watcher sees the hi-vis vest — meter, caption, lossless ejectio
   expect(st.stage).toBe('blick');
   expect(st.meter).toBe(true);
   await expect(page.getByTestId('court-meter')).toBeVisible();
-  await expect.poll(() => page.evaluate(() =>
-    (window as unknown as CaptionHistory).courtCaptions.some((l) => l.includes('Ein Gardist sieht herüber') && l.includes('die Warnweste')),
-  )).toBe(true);
+  await expectCaption(page, 'Ein Gardist sieht herüber', 'die Warnweste');
   // the head turns to the player (npc:yaw)
   expect((await events(page, 'npc:yaw')).length).toBeGreaterThan(0);
   await shot(page, 'blick-meter-fan-caption');
@@ -215,6 +223,7 @@ test('court: a watcher sees the hi-vis vest — meter, caption, lossless ejectio
 test('court: running and the staff are tells; in the coat walking is not', async ({ page }) => {
   const errors = trackErrors(page);
   await boot(page);
+  await watchCaptions(page);
   await spawn(page, COURT_WATCHER);
   await setFlags(page, { 'disguise.coat': true });
   // walking calmly across the fan in the coat: nothing
@@ -252,7 +261,7 @@ test('court: running and the staff are tells; in the coat walking is not', async
   expect(run.top).toBeGreaterThanOrEqual(4.8);
   expect(run.w.level).toBeGreaterThan(0.35);
   expect(run.w.tell).toBe('running');
-  expect((await subs(page)).some((l) => l.includes('du rennst'))).toBe(true);
+  await expectCaption(page, 'du rennst');
   await shot(page, 'running');
   // the staff (lock-on / charge): +1.0/s
   await place(page, 1212, -1116, 90);
@@ -263,7 +272,7 @@ test('court: running and the staff are tells; in the coat walking is not', async
   let w = (await page.evaluate(() => window.kq!.court!.watchers()))[0]!;
   expect(w.level).toBeGreaterThan(0.35);
   expect(w.tell).toBe('staff');
-  expect((await subs(page)).some((l) => l.includes('der Stab in deiner Hand'))).toBe(true);
+  await expectCaption(page, 'der Stab in deiner Hand');
   // a blow struck in view: instant Aufgefallen
   await place(page, 1212, -1116, 90);
   await page.evaluate(() => {

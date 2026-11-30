@@ -1,0 +1,84 @@
+# The real uninterrupted campaign runs after a push to main, or when e2e.yml requests it.
+name: Uninterrupted campaign
+
+on:
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      fixtures:
+        description: Publish diagnostic saves from the campaign.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campaign-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  campaign:
+    name: Uninterrupted campaign
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      KQ_E2E_CAMPAIGN: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vite build
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-
+      - run: pnpm exec playwright install --no-shell chromium
+      - run: pnpm exec playwright test e2e/campaign.spec.ts --workers=1
+      - uses: actions/upload-artifact@v4
+        if: inputs.fixtures
+        with:
+          name: campaign-handoffs
+          path: test-results/campaign-saves/*.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: campaign-failure-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 7
+
+  report-main-failure:
+    name: Report a failing main campaign
+    needs: campaign
+    if: always() && github.event_name == 'push' && needs.campaign.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Announce the regression
+        run: |
+          title="The uninterrupted campaign is red on main"
+          echo "::error title=$title::The title-to-credits run failed on $GITHUB_SHA. $RUN_URL"
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number,title \
+            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          body="The uninterrupted title-to-credits campaign failed on main at $GITHUB_SHA. [Run and diagnostics]($RUN_URL)."
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi

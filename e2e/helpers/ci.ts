@@ -7,3 +7,6 @@ export const ciViewport = { width: 640, height: 360 };
 export function ciScale(ms: number): number {
   return isCI ? ms * 3 : ms;
 }
+
+/** Opt in to review screenshots on hosted runners. Pixel assertions capture their own images. */
+export const reviewShots = !isCI || process.env.KQ_E2E_SCREENSHOTS === '1';

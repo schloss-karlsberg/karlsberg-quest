@@ -2,7 +2,7 @@
  * Decide which end-to-end specs a run needs (.github/workflows/e2e.yml, job "Select specs and build").
  *
  * Pull requests run the specs that their changed paths can affect (e2e-areas.ts) plus smoke, the
- * full suite when shared code changed, and nothing when only docs, tasks or unit tests changed.
+ * full suite when shared code changed, and the quick tier for docs, tasks or unit tests.
  * A pull request from a fork always runs the full suite.
  * The merge queue, pushes to main and manual runs without a spec list run the full suite.
  *
@@ -15,8 +15,8 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { posix } from 'node:path';
-import { describeShards, planE2eShards, specName } from '../dev/plan-e2e-shards.ts';
-import { ALWAYS_SPECS, AREA_RULES, FULL_LABEL, QUICK_SPECS, type AreaRule } from './e2e-areas.ts';
+import { describeShards, planE2eShards, QUICK_SPEC, shardLimit, SLOW_SPEC, specName } from '../dev/plan-e2e-shards.ts';
+import { ALWAYS_SPECS, AREA_RULES, FULL_LABEL, type AreaRule } from './e2e-areas.ts';
 
 export type Mode = 'none' | 'selected' | 'full';
 
@@ -48,8 +48,6 @@ export type SelectInput = {
   labels?: readonly string[];
   /** pull_request: the branch lives in another repository. */
   fork?: boolean;
-  /** pull_request: `quick` runs QUICK_SPECS instead of the full suite when shared code changed. */
-  sharedCode?: string;
   /** push: URL of a full run that already passed on this exact commit. */
   verifiedBy?: string;
   repo: RepoView;
@@ -159,7 +157,7 @@ function classify(path: string, repo: RepoView): PathResult {
   if (spec) return repo.specs.includes(spec) ? { run: [spec], why: 'the spec itself' } : { run: 'none', why: 'spec removed' };
   if (path.startsWith('e2e/') && path.endsWith('.ts')) {
     if (repo.read(path) === null) return { run: 'full', why: 'e2e helper removed or renamed' };
-    return importers.length ? { run: importers, why: 'specs that import this helper' } : { run: 'none', why: 'no spec imports it' };
+    return importers.length ? { run: importers, why: 'specs that import this helper' } : { run: 'full', why: 'no spec dependency could be established for this helper' };
   }
 
   if (!rule || typeof rule.run === 'string') return { run: 'full', why: 'no rule in scripts/ci/e2e-areas.ts' };
@@ -208,15 +206,15 @@ export function selectE2e(input: SelectInput): Selection {
     return { path, run: typeof result.run === 'string' ? result.run : result.run.join(' '), why: result.why };
   });
 
-  let shared = '';
   if (fullPaths.length) {
     const more = fullPaths.length > 3 ? ` and ${fullPaths.length - 3} more` : '';
-    shared = `shared code or a path without a rule changed: ${fullPaths.slice(0, 3).join(', ')}${more}`;
-    if (input.sharedCode !== 'quick') return full(shared, rows);
-    for (const spec of QUICK_SPECS) selected.add(spec);
-    affected = true;
+    return full(`shared code or a path without a rule changed: ${fullPaths.slice(0, 3).join(', ')}${more}`, rows);
   }
-  if (!affected) return { mode: 'none', specs: [], reason: 'no changed path can affect the hosted e2e run', rows };
+  if (!affected) {
+    return repo.specs.includes(QUICK_SPEC)
+      ? { mode: 'selected', specs: [QUICK_SPEC], reason: 'only the quick browser check is needed', rows }
+      : full('the quick browser spec is missing', rows);
+  }
   // A rule may still name a spec that this pull request removes; the unit test catches stale names.
   const specs = [...selected].filter((name) => repo.specs.includes(name));
   for (const name of ALWAYS_SPECS) if (repo.specs.includes(name) && !specs.includes(name)) specs.push(name);
@@ -224,17 +222,14 @@ export function selectE2e(input: SelectInput): Selection {
   if (specs.length >= repo.specs.length * FULL_SHARE) {
     return full(`the changed paths affect ${specs.length} of ${repo.specs.length} specs`, rows);
   }
-  const reason = shared
-    ? `${shared}. Quick cross-section of ${specs.length} specs; the full suite runs before the merge`
-    : `${specs.length} of ${repo.specs.length} specs can be affected`;
-  return { mode: 'selected', specs: specs.sort(), reason, rows };
+  return { mode: 'selected', specs: specs.sort(), reason: `${specs.length} of ${repo.specs.length} specs can be affected`, rows };
 }
 
 // --- Command line ----------------------------------------------------------------------------------
 
 export function checkout(root: string): RepoView {
   // Names end up in the job outputs, one per word: plain file names only.
-  const specs = readdirSync(posix.join(root, 'e2e')).filter((file) => /^[\w.-]+\.spec\.ts$/.test(file)).map(specName).sort();
+  const specs = readdirSync(posix.join(root, 'e2e')).filter((file) => /^[\w.-]+\.spec\.ts$/.test(file)).map(specName).filter((name) => name !== SLOW_SPEC).sort();
   return {
     specs,
     read(path) {
@@ -252,12 +247,12 @@ function lines(text: string): string[] {
   return text.split('\n').map((line) => line.trim()).filter(Boolean);
 }
 
-/** The matrix a selection gets, estimated from the spec minutes without asking Playwright. */
+/** The matrix a selection gets, estimated per file without asking Playwright. */
 export function planSelection(selection: Selection, repo: RepoView, options: { maxShards?: number; shardMinutes?: number } = {}) {
   if (selection.mode === 'none') return [];
-  const files = repo.specs.map((name) => ({ file: `${name}.spec.ts`, specs: [{ tests: [{ expectedStatus: 'passed' }] }] }));
-  const shardMinutes = selection.mode === 'selected' ? options.shardMinutes : undefined;
-  return planE2eShards(files, selection.specs.join(' '), { maxShards: options.maxShards, shardMinutes }).include;
+  const files = repo.specs.map((name) => ({ file: `${name}.spec.ts`, specs: [{ title: '(file estimate)', tests: [{ expectedStatus: 'passed' }] }] }));
+  const maxShards = options.maxShards ?? shardLimit(undefined, selection.mode);
+  return planE2eShards(files, selection.specs.join(' '), { ...options, maxShards }).include;
 }
 
 function summarize(selection: Selection): string {
@@ -302,7 +297,6 @@ function main(argv: string[]): void {
     changed,
     labels: (flag('labels') ?? env.KQ_E2E_LABELS ?? '').split(',').map((label) => label.trim()).filter(Boolean),
     fork: env.KQ_E2E_FORK === 'true' || argv.includes('--fork'),
-    sharedCode: flag('shared-code') ?? env.KQ_E2E_SHARED_CODE,
     verifiedBy: env.KQ_E2E_VERIFIED_BY || undefined,
     repo,
   });
@@ -315,7 +309,8 @@ function main(argv: string[]): void {
     if (selection.specs.length) console.log(selection.specs.join(' '));
     return;
   }
-  const shards = planSelection(selection, repo, { shardMinutes: Number(flag('shard-minutes')) || 8 });
+  const maxShards = shardLimit(event, selection.mode);
+  const shards = planSelection(selection, repo, { maxShards, shardMinutes: Number(flag('shard-minutes')) || 8 });
   console.log(summary);
   if (shards.length) console.log(describeShards(shards));
 }

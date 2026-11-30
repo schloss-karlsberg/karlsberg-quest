@@ -573,7 +573,8 @@ describe('stand-in on the rigged Quaternius wolf and horse', () => {
     const reg = await realRegistry();
     for (const id of ['reh.ricke', 'reh.kitz']) {
       const S = resolveFaunaSpec(id).spec.height;
-      const a = reg.spawn(id, { x: 0, z: 0 });
+      // This pose depends on animation phase. Give it a seed independent of earlier spawns.
+      const a = reg.spawn(id, { x: 0, z: 0, seed: 0 });
       await a.ready;
       run(reg, 1);
       const idleEye = a.state().eye.y;

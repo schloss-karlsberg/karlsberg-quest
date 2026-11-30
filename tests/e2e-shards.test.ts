@@ -1,88 +1,69 @@
 import { describe, expect, it } from 'vitest';
-import { SPEC_MINUTES } from '../scripts/ci/e2e-minutes';
-import { describeShards, MAX_SHARDS, planE2eShards } from '../scripts/dev/plan-e2e-shards';
+import { describeShards, listCases, planE2eShards, shardLimit, type ListedFile } from '../scripts/dev/plan-e2e-shards';
 
-function listedFile(name: string, ...statuses: string[]) {
-  return { file: `${name}.spec.ts`, specs: [{ tests: statuses.map((expectedStatus) => ({ expectedStatus })) }] };
+function file(name: string, ...titles: string[]): ListedFile {
+  return { file: `${name}.spec.ts`, specs: titles.map((title) => ({ title, tests: [{ expectedStatus: 'passed' }] })) };
 }
 
 describe('hosted e2e shard plan', () => {
-  it('assigns every file once and spreads long playthroughs across the allowed shards', () => {
-    const long = ['campaign', 'chapter-k1', 'chapter-k2', 'chapter-k3', 'chapter-k4', 'tour-slice', 'integration'];
-    const files = [...long, ...Array.from({ length: 50 }, (_, i) => `feature-${i}`)]
-      .map((name) => listedFile(name, 'passed', 'passed', 'passed'));
-    const minutes = Object.fromEntries(long.map((name) => [name, 20]));
-
-    for (const maxShards of [undefined, 8, 16]) {
-      const { include } = planE2eShards(files, '  ', { maxShards, minutes });
-      const shards = include.map(({ specs }) => specs.split('\n'));
-      expect(shards).toHaveLength(maxShards ?? MAX_SHARDS);
-      expect(shards.flat().sort()).toEqual(files.map(({ file }) => file).sort());
-      expect(shards.filter((specs) => specs.some((spec) => long.includes(spec.replace('.spec.ts', ''))))).toHaveLength(long.length);
-      expect(include.filter(({ campaign }) => campaign)).toEqual([
-        { shard: 1, specs: 'campaign.spec.ts', campaign: true, minutes: 20 },
-      ]);
-    }
+  it('plans every regular case once, and keeps the early check in its own job', () => {
+    const files = [file('campaign', 'continuous'), file('quick', 'boot', 'touch'),
+      file('a', 'long a', 'long b', 'long c'), file('b', 'short a', 'short b')];
+    const { include } = planE2eShards(files, '', { maxShards: 4, minutes: { a: 15, b: 4, quick: 2 } });
+    expect(include[0]).toMatchObject({ quick: true, specs: 'quick.spec.ts', minutes: 2, count: 2 });
+    expect(include.slice(1).map((shard) => shard.minutes)).toEqual([7, 7, 5]);
+    expect(include.flatMap((shard) => shard.tests.split('\n')).sort())
+      .toEqual(files.slice(1).flatMap(listCases).map(({ filter }) => filter).sort());
   });
 
-  it('balances shards by measured minutes and counts unmeasured files by their tests', () => {
-    const files = [listedFile('slow', 'passed'), listedFile('medium', 'passed'), listedFile('new-a', 'passed', 'passed'), listedFile('new-b', 'passed', 'skipped')];
-    const { include } = planE2eShards(files, '', { maxShards: 2, minutes: { slow: 12, medium: 6 } });
-    expect(include).toEqual([
-      { shard: 1, specs: 'slow.spec.ts', campaign: false, minutes: 12 },
-      { shard: 2, specs: 'medium.spec.ts\nnew-a.spec.ts\nnew-b.spec.ts', campaign: false, minutes: 10.5 },
+  it('uses individually measured times, then the file mean, then the default', () => {
+    const files = [file('a', 'heavy', 'light'), file('b', 'new')];
+    const { include } = planE2eShards(files, '', { maxShards: 2, minutes: { a: 4, 'a.spec.ts › heavy': 15 } });
+    expect(include.map(({ minutes }) => minutes)).toEqual([15, 3.5]);
+  });
+
+  it('never exceeds the budget to add the quick tier', () => {
+    const files = [file('quick', 'boot'), file('smoke', 'startup')];
+    expect(() => planE2eShards(files, '', { maxShards: 1 })).toThrow('needs at least two shards');
+    expect(planE2eShards(files, 'quick', { maxShards: 1 }).include).toHaveLength(1);
+    expect(shardLimit('pull_request', 'full')).toBe(14);
+    expect(shardLimit('pull_request', 'selected')).toBe(10);
+    expect(shardLimit('workflow_dispatch', 'selected')).toBe(10);
+    expect(shardLimit('merge_group', 'full')).toBe(10);
+    expect(shardLimit('push', 'full')).toBe(10);
+  });
+
+  it('sizes small runs to their work within the cap', () => {
+    const files = [file('a', 'one', 'two'), file('b', 'one'), file('c', 'one')];
+    const plan = (requested: string, maxShards?: number) =>
+      planE2eShards(files, requested, { maxShards, minutes: { a: 8, b: 4, c: 5 } }).include;
+    expect(plan('a')).toHaveLength(1);
+    expect(plan('a b c')).toHaveLength(3);
+    expect(plan('a b c', 2)).toHaveLength(2);
+  });
+
+  it('lists nested and skipped cases by exact title and refuses ambiguous filters', () => {
+    const nested = { file: 'a.spec.ts', suites: [{ title: 'phone', suites: [
+      { title: 'small', specs: [
+        { title: 'opens', tests: [{ expectedStatus: 'passed' }] },
+        { title: 'skipped', tests: [{ expectedStatus: 'skipped' }] },
+      ] },
+    ] }] };
+    expect(listCases(nested)).toEqual([
+      { filter: 'a.spec.ts › phone › small › opens', runnable: true },
+      { filter: 'a.spec.ts › phone › small › skipped', runnable: false },
     ]);
+    expect(planE2eShards([nested]).include[0]).toMatchObject({ count: 2, minutes: 1.5 });
+    expect(() => listCases(file('dup', 'same', 'same'))).toThrow('duplicate test paths');
   });
 
-  it('sizes a selection by its minutes, never below one shard or above the limit', () => {
-    const files = ['a', 'b', 'c', 'd', 'campaign'].map((name) => listedFile(name, 'passed'));
-    const minutes = { a: 9, b: 4, c: 3, d: 2, campaign: 30 };
-    const plan = (requested: string, shardMinutes: number, maxShards?: number) =>
-      planE2eShards(files, requested, { shardMinutes, maxShards, minutes }).include.map(({ specs, minutes: m }) => [specs.replaceAll('.spec.ts', '').replaceAll('\n', ' '), m]);
-
-    expect(plan('b c d', 10)).toEqual([['b c d', 9]]);
-    // 18 minutes at 8 per shard would be three shards; the 9-minute file sets the pace instead.
-    expect(plan('a b c d', 8)).toEqual([['a', 9], ['b c d', 9]]);
-    expect(plan('b c d', 1)).toEqual([['b', 4], ['c', 3], ['d', 2]]);
-    expect(plan('b c d', 1, 2)).toEqual([['b', 4], ['c d', 5]]);
-    expect(plan('a b campaign', 8)).toEqual([['campaign', 30], ['a', 9], ['b', 4]]);
-    expect(plan('campaign', 8)).toEqual([['campaign', 30]]);
-    // The full suite ignores the target and uses every allowed shard.
-    expect(planE2eShards(files, '', { maxShards: 3, minutes }).include).toHaveLength(3);
-  });
-
-  it('does not put low-weight or all-skipped files in the campaign shard', () => {
-    const files = [listedFile('campaign', 'passed'), ...Array.from({ length: 17 }, (_, i) => listedFile(`skip-${i}`, 'skipped'))];
-    expect(planE2eShards(files).include[0]).toEqual({ shard: 1, specs: 'campaign.spec.ts', campaign: true, minutes: SPEC_MINUTES.campaign });
-    expect(planE2eShards(files, 'campaign').include).toEqual([
-      { shard: 1, specs: 'campaign.spec.ts', campaign: true, minutes: SPEC_MINUTES.campaign },
-    ]);
-  });
-
-  it('describes the plan for the run summary', () => {
-    const text = describeShards(planE2eShards([listedFile('a', 'passed'), listedFile('b', 'passed')], '', { minutes: { a: 4, b: 2 } }).include);
-    expect(text).toContain('**2 shards**, about 6 runner-minutes of tests, longest shard about 4 min');
-    expect(text).toContain('| 2 | 2 | b |');
-  });
-
-  it('uses nested runnable counts and still includes files whose tests all skip', () => {
-    const files = [listedFile('all-skipped', 'skipped'), listedFile('basic', 'passed'), {
-      file: 'with-describe.spec.ts',
-      suites: [listedFile('nested', 'passed', 'passed', 'skipped')],
-    }];
-
-    expect(planE2eShards(files).include.map(({ specs }) => specs)).toEqual([
-      'with-describe.spec.ts', 'basic.spec.ts', 'all-skipped.spec.ts',
-    ]);
-  });
-
-  it('runs only the exact dispatch selections, deduplicating repeated names', () => {
-    const files = ['chapter-k2', 'chapter-k2-extra', 'smoke'].map((name) => listedFile(name, 'passed'));
-    expect(planE2eShards(files, ' chapter-k2\tsmoke e2e/smoke.spec.ts ', { minutes: { 'chapter-k2': 6, smoke: 4 } }).include).toEqual([
-      { shard: 1, specs: 'chapter-k2.spec.ts', campaign: false, minutes: 6 },
-      { shard: 2, specs: 'smoke.spec.ts', campaign: false, minutes: 4 },
-    ]);
+  it('handles exact, duplicate and invalid manual selections', () => {
+    const files = [file('chapter-k2', 'walk'), file('chapter-k2-extra', 'other'), file('campaign', 'slow'), file('smoke', 'boot')];
+    const { include } = planE2eShards(files, ' chapter-k2\tsmoke e2e/smoke.spec.ts ', { minutes: { 'chapter-k2': 6, smoke: 4 } });
+    expect(include.map(({ specs }) => specs)).toEqual(['chapter-k2.spec.ts', 'smoke.spec.ts']);
     expect(() => planE2eShards(files, 'smoke chapter-k')).toThrow('Unknown e2e spec "chapter-k".');
-    expect(() => planE2eShards([])).toThrow('Playwright found no spec files.');
+    expect(() => planE2eShards(files, 'campaign')).toThrow('campaign.yml');
+    expect(() => planE2eShards([])).toThrow('Playwright found no spec files');
+    expect(describeShards(include)).toContain('| 2 | 4 | 1 | smoke |');
   });
 });

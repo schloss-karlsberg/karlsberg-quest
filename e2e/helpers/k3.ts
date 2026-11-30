@@ -43,7 +43,6 @@ export async function shot(page: Page, name: string): Promise<void> {
   await clearCards(page);
   await page.evaluate(() => (window.kq as Any).story?.finishTyping());
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SCREENS}/cnb-k3-${name}.png`, timeout: ciScale(150_000) });
 }
 
@@ -374,7 +373,8 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
         modals.closeAll();
         if (!blocked() || i === 12) break;
         for (let step = 0; step < batch && !pause.paused; step++) loop.advance(1);
-        loop.renderOnce(batch * loop.dt);
+        if (loop.prepareSteps) loop.prepareOnce(batch * loop.dt);
+        else loop.renderOnce(batch * loop.dt);
       }
       if (blocked() || k.story!.choice()) {
         throw new Error(`${npc}: blocked before E for q:${id} (${JSON.stringify({

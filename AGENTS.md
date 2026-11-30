@@ -31,12 +31,22 @@ pnpm assets:pack <in.glb> public/assets/models/<track>/<name>.glb        # pack 
 ```
 
 On a shared machine, wrap e2e and GPU runs in `scripts/dev/heavy.sh` if present.
-CI on a pull request: "Gates" (the four gates, about a minute) and "End-to-end tests", which picks its
-specs from the changed paths (docs, tasks and unit tests: none; a feature system: its specs plus smoke;
-shared code: the full suite, 12 SwiftShader shards at 640×360). Both must be green on the
-latest commit (`gh pr checks <n>`) before a PR can be queued. `node scripts/ci/select-e2e.ts` shows what your branch will run; the
-rules are in `scripts/ci/e2e-areas.ts`. Run a subset with `gh workflow run e2e.yml -f specs="chapter-k2 smoke" --ref <branch>`;
-leave `specs` out, or label the pull request `full-e2e`, for the full suite.
+Every PR runs "Gates" and "Quick browser checks". The quick check takes about 2 minutes on
+hosted runners, excluding queues. "End-to-end tests" also runs covering specs for feature
+changes. Shared code, unknown paths and the merge queue run the full suite. The previous
+full run took about 25 minutes before queues. Preview a selection with
+`node scripts/ci/select-e2e.ts` and check the latest head with `gh pr checks <n>`.
+
+If the sandbox blocks Chromium, get a hosted result on your pushed branch:
+
+```sh
+gh workflow run e2e.yml -f specs=quick --ref <branch>
+gh workflow run e2e.yml -f specs="quick chapter-k2" --ref <branch>
+```
+
+A small targeted run usually needs several minutes. Use the full suite (omit `specs`) when
+shared code or cross-system coverage needs verification. Use `-f campaign=true` for the
+separate title-to-credits run, which takes about 44 minutes before queues.
 
 ## Rules
 

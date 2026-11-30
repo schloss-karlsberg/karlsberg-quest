@@ -25,8 +25,8 @@ let SHOTS = true;
 
 
 
-export async function boot(page: Page): Promise<void> {
-  await page.goto('./?notitle&nosave&fresh&manual');
+export async function boot(page: Page, url = './?notitle&nosave&fresh&manual'): Promise<void> {
+  await page.goto(url);
   await waitForHooks(page, ['story', 'chronik', 'hunt', 'npc']);
   await recordEvents(page);
 }
@@ -58,7 +58,6 @@ export async function shot(page: Page, name: string): Promise<void> {
     window.kq!.story!.finishTyping();
     return window.kq!.screenshotReady();
   });
-  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SCREENS}/cnb-k4-${name}.png`, timeout: ciScale(150_000) });
 }
 
@@ -217,7 +216,7 @@ async function shiftQ(page: Page): Promise<void> {
 }
 
 /** The chapter's main playthrough as a chain of quests (shared with e2e/campaign.spec.ts). */
-export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
+export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boolean } = {}): Promise<void> {
   SHOTS = o.shots ?? true;
   await recordEvents(page);
   await install(page);
@@ -495,7 +494,12 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   expect((await flags(page))['combat.disabled']).toBe(true);
   await untilQuest(page, 'q.k4.stellen', 'active');
   await page.evaluate(() => window.kq!.teleport(1214, -1569, 30));
-  await run(page, 16);
+  // A delayed field-book page can surface when the preceding lines release their hold. Read it
+  // as it opens so neither the pack's simulation nor the stance input stays behind a modal.
+  for (let seconds = 0; seconds < 28 && !(await events(page, 'hunt:finale')).length; seconds += 2) {
+    await putAwayPages(page);
+    await run(page, 2);
+  }
   expect(await events(page, 'hunt:finale')).toEqual([{ outcome: 'gathered' }]);
   await drainLines(page, 20);
   // the staff stays down here: no combat state, no hits
@@ -506,14 +510,17 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
     return { inCombat: k.combat.state().inCombat, hits: k.combat.events().slice(n0).filter((e: Any) => e.name === 'combat:hit' || e.name === 'combat:bann').length };
   });
   expect(safe).toEqual({ inCombat: false, hits: 0 });
-  await expect(page.locator('.kq-prompt.show')).toContainText('Hinlegen');
+  for (let seconds = 0; seconds < 12 && !(await prompt.allTextContents()).some((text) => text.includes('Hinlegen')); seconds++) {
+    await putAwayPages(page);
+    await run(page, 1);
+  }
+  await expect(prompt).toContainText('Hinlegen');
   await page.keyboard.press('x');
   await run(page, 0.1);
   expect(await page.evaluate(() => window.kq!.ctx.player.stance)).toBe('prone');
   await page.evaluate(() => window.kq!.lantern!.toggle(true));
   await run(page, 8);
   expect((await events(page, 'hunt:finale')).map((p) => (p as { outcome: string }).outcome)).toContain('calmed');
-  if (SHOTS) await page.waitForTimeout(2500);
   await shot(page, 'w8-finale');
   await run(page, 24);
   expect((await events(page, 'hunt:finale')).map((p) => (p as { outcome: string }).outcome)).toContain('faded');
@@ -592,6 +599,12 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(dawnLines.indexOf('laub.end.vorher')).toBeGreaterThan(reaction);
   await shot(page, '07-wahl');
   await o.at?.('ending:choice');
+  if (!o.stopAtChoice) await finishKeepEnding(page, o);
+}
+
+/** The choice through to credits, also exercised independently from a real campaign save. */
+export async function finishKeepEnding(page: Page, o: PlayOptions = {}): Promise<void> {
+  SHOTS = o.shots ?? true;
   await page.getByTestId('ending-keep').click();
   await page.getByRole('button', { name: 'Ja', exact: true }).click();
   // the ending is staged in the engine first (endings/stage.ts): skip it
@@ -614,7 +627,7 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   await o.at?.('ending:credits');
   await throughParty(page);
   await run(page, 4);
-  s = await story(page);
+  const s = await story(page);
   expect(s.ending).toBe('keep');
   const f2 = await page.evaluate(() => window.kq!.state().flags);
   expect(f2['flag.end']).toBe('behalten');

@@ -115,7 +115,6 @@ export const HELPERS = `(() => {
 export async function shot(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SCREENS}/ch-k1-${name}.png`, timeout: ciScale(400_000) });
 }
 
@@ -263,8 +262,8 @@ export async function ensureHelpers(page: Page): Promise<void> {
   if (!(await page.evaluate(() => !!(window as unknown as Partial<W>).__k1))) await page.evaluate(HELPERS);
 }
 
-export async function boot(page: Page, b?: string): Promise<void> {
-  await page.goto(URL);
+export async function boot(page: Page, b?: string, url = URL): Promise<void> {
+  await page.goto(url);
   await waitForHooks(page, ['story', 'chronik', 'npc', 'hunt', 'menagerie', 'quests', 'combat', 'quelle', 'skills', 'fx', 'court']);
   await ensureHelpers(page);
   await installQuestPlay(page);

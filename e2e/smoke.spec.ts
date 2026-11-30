@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale, desktopViewport, isCI } from './helpers/ci';
+import { ciScale, desktopViewport, reviewShots } from './helpers/ci';
 import { openPause } from './helpers/pause';
 import { SCREENS } from './helpers/common';
 import { SAVE_KEY } from '../src/core/save';
@@ -85,7 +85,7 @@ test('the tour starts with audio and Continue restores the read-only autosave', 
   await expect(start).toHaveText('Neues Spiel');
   await expect(start.locator('svg')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Karlsberg Quest', exact: true })).toBeVisible();
-  await page.waitForTimeout(500); // let the backdrop draw a few frames
+  await page.evaluate(() => window.kq!.screenshotReady());
   await page.screenshot({ path: `${SCREENS}/title.png` });
 
   // version + build, and „Neuigkeiten“ with its unseen badge (cleared once opened)
@@ -330,14 +330,14 @@ test('title screen startup reports a renderer error before the title mounts', as
 
 test.describe('world', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('./?notitle&nosave&fresh&manual');
+    await page.goto('./?notitle&nosave&fresh&manual&idle');
     await page.waitForFunction(() => window.kq !== undefined, null, { timeout: 90_000 });
   });
 
   test('renders every era and scan mode without errors', async ({ page }) => {
     // twelve full-frame screenshots on SwiftShader: past 2 min when the suite runs in parallel
     test.setTimeout(ciScale(360_000));
-    if (isCI) await page.setViewportSize(desktopViewport); // Preserve the reference screenshots.
+    if (reviewShots) await page.setViewportSize(desktopViewport);
     const errors = trackErrors(page);
     // today: forest over the ruin of the main palace (POI r03-01)
     await shoot(page, 'today-ruin', { era: 'today', x: 1240, z: -1060, yaw: 250, pitch: -4 });

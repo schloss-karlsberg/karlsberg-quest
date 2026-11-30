@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { reviewShots, ciScale } from './helpers/ci';
 import { expectChapterCard, watchChapterCards } from './helpers/cards';
 import { trackErrors } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
@@ -69,6 +69,7 @@ async function expectNotPushedEarly(page: Page, text: string): Promise<void> {
 }
 
 async function shot(page: Page, name: string): Promise<void> {
+  if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady());
   await page.screenshot({ path: `${OUT}/tour-${name}.png` });
 }
@@ -734,8 +735,12 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   await shot(page, '09b-gruppe-verloren');
   for (let i = 0; i < 80 && !(await page.evaluate(() => window.kq!.walk!.find().prompt)); i++) await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
   expect(await page.evaluate(() => window.kq!.walk!.find().prompt)).toBe(true);
-  await page.waitForTimeout(800);
   await shot(page, '09c-zur-gruppe');
+  expect(await page.evaluate(() => {
+    const k = window.kq!;
+    k.step(15);
+    return k.walk!.find().prompt;
+  }), 'the return prompt stays available until Q').toBe(true);
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.input.simulate('KeyQ', true);

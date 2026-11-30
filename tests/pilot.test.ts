@@ -278,6 +278,22 @@ describe('pilot round-10 fixes (docs/PLAYTEST-ROUND10.md §5)', () => {
     loop.frame(1 / 60);
     expect(passes).toEqual(['prepare', 'full', 'full']);
   });
+
+  it('prepares logic steps without painting and still draws when requested', () => {
+    const passes: string[] = [];
+    const loop = new FixedStepLoop({ update: () => {}, render: (_dt, _alpha, pass) => passes.push(pass) });
+    loop.manual = true;
+    loop.prepareSteps = true;
+    loop.pace = () => 0;
+    loop.step(3);
+    loop.frame(0);
+    expect(loop.tick).toBe(3);
+    expect(passes).toEqual(['prepare']);
+    loop.requestRender();
+    loop.frame(1 / 60);
+    loop.step(0, true);
+    expect(passes).toEqual(['prepare', 'full', 'full']);
+  });
 });
 
 describe('pilot frame strip', () => {

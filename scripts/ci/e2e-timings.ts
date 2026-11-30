@@ -27,20 +27,43 @@ export type SpecTiming = {
 
 const toMinutes = (ms: number) => Math.round(ms / 6000) / 10;
 
-function walk(suite: Suite, visit: (spec: Spec) => void): void {
-  for (const spec of suite.specs ?? []) visit(spec);
-  for (const child of suite.suites ?? []) walk(child, visit);
+function walk(suite: Suite, visit: (spec: Spec, path: string[]) => void, path = [suite.file ?? suite.title]): void {
+  for (const spec of suite.specs ?? []) visit(spec, [...path, spec.title]);
+  for (const child of suite.suites ?? []) walk(child, visit, [...path, child.title]);
+}
+
+export function caseTimings(report: { suites?: Suite[] }): Record<string, number> {
+  const cases: Record<string, number> = {};
+  for (const file of report.suites ?? []) {
+    walk(file, (spec, path) => {
+      for (const test of spec.tests) {
+        if (test.status === 'skipped') continue;
+        // One attempt measures the case for future plans. Summed retries still count in specTimings.
+        const last = test.results.at(-1);
+        if (last?.status === 'passed') cases[path.join(' › ')] = toMinutes(last.duration);
+      }
+    });
+  }
+  return cases;
 }
 
 export function specTimings(report: { suites?: Suite[] }): SpecTiming[] {
-  return (report.suites ?? []).map((file) => {
+  // A test-level shard can contribute more cases for a file that ran in another shard.
+  const files = new Map<string, Suite[]>();
+  for (const suite of report.suites ?? []) {
+    const file = suite.file ?? suite.title;
+    const group = files.get(file) ?? [];
+    group.push(suite);
+    files.set(file, group);
+  }
+  return [...files].map(([file, suites]) => {
     const timing: SpecTiming = {
-      spec: (file.file ?? file.title).replace(/^.*\//, '').replace(/\.spec\.ts$/, ''),
+      spec: file.replace(/^.*\//, '').replace(/\.spec\.ts$/, ''),
       minutes: 0, tests: 0, failed: 0, flaky: [], slowest: '', slowestMinutes: 0,
     };
     let total = 0;
     let slowest = 0;
-    walk(file, (spec) => {
+    for (const suite of suites) walk(suite, (spec) => {
       for (const test of spec.tests) {
         if (test.status === 'skipped') continue;
         // Retries count: they are time the shard spent.
@@ -70,9 +93,12 @@ export function toTsv(timings: SpecTiming[]): string {
 }
 
 if (import.meta.main) {
-  const [reportFile, outFile] = process.argv.slice(2);
-  const timings = specTimings(JSON.parse(readFileSync(reportFile, 'utf8')));
+  const [reportFile, outFile, ...otherReports] = process.argv.slice(2);
+  const suites = [reportFile, ...otherReports].flatMap((file) =>
+    (JSON.parse(readFileSync(file, 'utf8')) as { suites?: Suite[] }).suites ?? []);
+  const timings = specTimings({ suites });
   writeFileSync(outFile, toTsv(timings));
+  writeFileSync(`${outFile}.cases.json`, JSON.stringify(caseTimings({ suites }), null, 2) + '\n');
   for (const timing of timings) {
     console.log(`${timing.spec}: ${timing.minutes} min, ${timing.tests} tests`);
     for (const title of timing.flaky) {

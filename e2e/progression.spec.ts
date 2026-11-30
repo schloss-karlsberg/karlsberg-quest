@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
 import { SCREENS, trackErrors } from './helpers/common';
@@ -40,8 +40,8 @@ const flags = (page: Page) => page.evaluate(() => window.kq!.state().flags);
 const prog = (page: Page) => page.evaluate(() => window.kq!.progression!.state());
 
 async function shot(page: Page, name: string): Promise<void> {
+  if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.waitForTimeout(250);
   await page.screenshot({ path: `${SCREENS}/prg-${name}.png`, timeout: ciScale(200_000) });
 }
 

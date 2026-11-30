@@ -24,7 +24,8 @@ export interface KqHooks {
   /**
    * Advance n fixed steps and one presentation frame. The GPU draw is deferred to the next animation
    * frame while the GPU is still busy with the previous stepped draw (always within one task; see
-   * src/debug/stepGate.ts) and always with ?manual&faststep. `{ draw: true }` draws now in any case.
+   * src/debug/stepGate.ts). In the browser harness, ?manual&faststep&idle only prepares state.
+   * `{ draw: true }` draws now in any case.
    */
   step(n?: number, opts?: { draw?: boolean }): void;
   /** Deep copy of the game state. */
@@ -95,6 +96,7 @@ function nanWatchFor(ctx: GameContext, info: DebugInfo): NanWatchApi {
 export function installDebug(ctx: GameContext, info: DebugInfo): KqHooks {
   const hud = new PerfHud(ctx, info.perf, info.quality);
   const drawStep = !fastManualSteps(ctx.params);
+  ctx.loop.prepareSteps = navigator.webdriver && !drawStep && ctx.params.has('idle');
   const gl = ctx.renderer.getContext();
   const gate = new StepDrawGate('fenceSync' in gl ? gl : null);
   // a fence from before a context loss never signals after the restore
@@ -103,7 +105,7 @@ export function installDebug(ctx: GameContext, info: DebugInfo): KqHooks {
   canvas.addEventListener('webglcontextrestored', () => gate.reset());
   const stepAndDraw = (n: number, force = false) => {
     const draw = force || (drawStep && gate.ready());
-    ctx.loop.step(n, draw);
+    ctx.loop.step(n, draw || (ctx.loop.prepareSteps ? 'prepare' : false));
     if (draw) gate.drew();
   };
   let benchRunning = false;

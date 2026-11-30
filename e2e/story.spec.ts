@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { SAVE_KEY } from '../src/core/save';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import { HOME } from '../src/systems/story/hub/home';
@@ -43,8 +43,8 @@ async function ready(page: Page): Promise<void> {
 }
 
 async function shot(page: Page, name: string): Promise<void> {
+  if (!reviewShots) return;
   await ready(page);
-  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SCREENS}/story-${name}.png` });
 }
 

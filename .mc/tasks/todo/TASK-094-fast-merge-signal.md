@@ -4,7 +4,7 @@ aliases:
 - TASK-094
 title: 'Fast merge signal: gates on every PR, e2e selected by changed paths'
 slug: fast-merge-signal
-status: done
+status: todo
 priority: 1
 owner: ''
 projects: []
@@ -25,8 +25,33 @@ updated: 2026-11-30
 
 ## Current work
 
-- Calibrate the spec minutes and reassess shard balance using a complete hosted run. Record its wall time and per-spec measurements.
-- Use the full runs to validate path selection and investigate the release workflow’s action-required status separately.
+- Compare the first full pull-request run and the recalibrated run. Track which cases keep a
+  regular shard above eight minutes and which selections miss ten minutes.
+- Use full runs to validate path selection. Investigate the release workflow’s action-required
+  status separately.
+
+## Wave 3 timing follow-up
+
+- Run 46461262988 took 24m 39s excluding queues and used 244 runner-minutes. Its 251
+  first-attempt passes added up to 235.2 Playwright minutes, including 1.1 for quick. The
+  longest shard took 24m 06s in the job. Playwright took 23m 46s for 21 passes and five
+  skips, with no capture chain on that shard. The longest individual cases across the run
+  were the frame cap and power-saving check (5.7m), the quality-presets check (5.1m)
+  and K4 (4.9m).
+- With 13 regular branch slots, the measured regular work requires at least 18 minutes
+  before setup. With nine regular merge-queue slots it requires at least 26 minutes.
+  At nine slots, reserve roughly 1.5 minutes for setup and reporting. The 15-minute target
+  then allows about 121.5 regular Playwright minutes, a 48% reduction. The eight-minute
+  shard target allows 72 regular minutes, a 69% reduction. The new same-run campaign chain
+  must also be measured and fit the critical-path budget on its own.
+- Start with the expensive groups: touch (21.7m), perf (10.1m), camera (9.1m), photo
+  (7.2m) and animals (7.0m). Measure startup versus fixed updates versus SwiftShader
+  draws inside those cases. Reuse a boot for repeated setups where test isolation still
+  holds, then use prepare-only steps for logic and request exact real frames for pixel and
+  frame-pacing assertions. Keep the browser coverage and failure artifacts in the merge suite.
+- Recalibrate from the resulting hosted case report and measure one full run with the ten-job
+  queue cap. Record test minutes, wall time and queue time separately. Sample narrowly targeted
+  PRs separately from changes that require a full game or campaign check.
 
 ## Goal
 
@@ -39,7 +64,7 @@ runners are shared by all open pull requests, and pull requests wait for hours. 
 
 - [x] Measure the current flow before changing it (below).
 - [x] A `Gates` check runs the four gates on every pull request.
-- [x] Docs, task files and unit tests skip e2e, and the check "End-to-end tests" still reports.
+- [x] Docs, task files and unit tests run the quick check and get an "End-to-end tests" result.
 - [x] Runtime changes run the specs their paths can affect plus smoke; shared code and unmapped
       paths run the full suite. The matrix is sized to the selected work.
 - [x] The full suite runs on every push to `main`, in the merge queue (`merge_group`) and on demand
@@ -305,12 +330,28 @@ older one (`gh run cancel <run-id>`). CONTRIBUTING carries the same note.
 - Widen or narrow rules in `scripts/ci/e2e-areas.ts` as full runs show what selections miss.
 - The release pull request (#22) never gets checks: its workflow runs end as `action_required`.
 
-## Closing audit (2026-11-30)
+## Earlier rollout audit (2026-11-30)
 
-Done. Selection and required-result behavior shipped in `59fdc18d` and `2a6eb951`, with
+Selection and required-result behavior shipped in `59fdc18d` and `2a6eb951`, with
 `tests/e2e-select.test.ts` and `tests/e2e-shards.test.ts` covering docs-only, affected paths,
 shared changes, forks and named manual dispatch. The original estimates were superseded by the
 per-spec timing table in `scripts/ci/e2e-minutes.ts` from successful full run 46104995434 (62 specs,
 304 minutes of spec time). GitHub reports 2 h 40 min 24 s end to end, including runner queues.
 The slowest launched shard ran 45 min 27 s. Changes to spec structure and future calibration
 belong to Package Q. TASK-098 tracks live merge-queue activation.
+
+## Package Q follow-up (2026-11-30)
+
+- The merge suite discovers individual Playwright cases and balances them by measured runner time.
+  The “Quick browser checks” job reports independently and runs real title, dialogue, era shift,
+  combat, Continue and touch flows.
+- The uninterrupted campaign is a separate post-merge workflow. Run it on demand with
+  `gh workflow run e2e.yml -f campaign=true --ref <branch>`. The run can upload diagnostic saves.
+  The merge suite itself loads fresh handoffs produced during the same browser test.
+- Use the [coverage inventory and hosted measurements](../../../docs/e2e-ci-coverage.md) to
+  compare case counts and queue-excluded timings.
+- A macOS agent sandbox allowed loopback but both Chromium builds failed Mach service
+  registration before navigation. Hosted GitHub Actions remains the browser loop in that sandbox.
+- Keep the case weights current using `e2e-case-timings-*`. When a shard fails during setup,
+  retain earlier measurements for its cases until they run again. Track full-suite wall time
+  separately from the queue wait.

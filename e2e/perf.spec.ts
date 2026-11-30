@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale, desktopViewport } from './helpers/ci';
+import { ciScale, ciViewport, desktopViewport, isCI } from './helpers/ci';
 import architecture from '../src/assets/manifests/architecture';
 import { SURFACE_SETS, surfAssetId } from '../src/world/surfaces';
 import { warnIfShared } from '../scripts/dev/heavy-env.mjs';
@@ -55,13 +55,13 @@ async function boot(page: Page, query = ''): Promise<void> {
 }
 
 test.describe('performance', () => {
-  test.use({ viewport: desktopViewport });
+  test.use({ viewport: isCI ? ciViewport : desktopViewport });
   test.describe.configure({ timeout: ciScale(900_000) });
   test.beforeAll(() => warnIfShared('perf.spec.ts')); // timings need heavy.sh --exclusive
 
   test('bench route: every scene within the draw-call and triangle budget', async ({ page }) => {
     const errors = trackErrors(page);
-    await boot(page);
+    await boot(page, '&idle');
     const frames = Number(process.env.PERF_FRAMES ?? 8);
     const r = await page.evaluate(
       ({ frames, baseline }) => {
@@ -85,8 +85,6 @@ test.describe('performance', () => {
       k.perfHud(true);
       k.step(2);
     });
-    for (let i = 0; i < 6; i++) await page.evaluate(() => window.kq!.screenshotReady());
-    await page.waitForTimeout(400);
     await shot(page, 'hud-1789');
     expect(errors).toEqual([]);
   });
@@ -95,16 +93,19 @@ test.describe('performance', () => {
     const t0 = Date.now();
     const files: { url: string; bytes: number; type: string }[] = [];
     const earlyRequests: string[] = [];
+    const pendingSizes: Promise<void>[] = [];
     let ready = false;
     page.on('request', (req) => {
       const path = new URL(req.url()).pathname;
       if (afterStartPaths.some((deferred) => path.endsWith(deferred)) || deferredScenery.test(path)) earlyRequests.push(path);
     });
-    page.on('requestfinished', async (req) => {
+    page.on('requestfinished', (req) => {
       if (ready) return;
-      const sizes = await req.sizes().catch(() => null);
-      const res = await req.response().catch(() => null);
-      files.push({ url: req.url().replace(/^https?:\/\/[^/]+\//, ''), bytes: (sizes?.responseBodySize ?? 0) + (sizes?.responseHeadersSize ?? 0), type: res?.headers()['content-type'] ?? '' });
+      pendingSizes.push((async () => {
+        const sizes = await req.sizes().catch(() => null);
+        const res = await req.response().catch(() => null);
+        files.push({ url: req.url().replace(/^https?:\/\/[^/]+\//, ''), bytes: (sizes?.responseBodySize ?? 0) + (sizes?.responseHeadersSize ?? 0), type: res?.headers()['content-type'] ?? '' });
+      })());
     });
     const url = new URL('./?nosave&fresh', test.info().project.use.baseURL);
     if (process.env.PERF_LOAD_QUALITY) url.searchParams.set('q', process.env.PERF_LOAD_QUALITY);
@@ -112,7 +113,7 @@ test.describe('performance', () => {
     await expect(page.getByRole('button', { name: 'Neues Spiel', exact: true })).toBeEnabled({ timeout: 120_000 });
     ready = true;
     const ms = Date.now() - t0;
-    await page.waitForTimeout(300);
+    await Promise.all(pendingSizes);
     const total = files.reduce((a, f) => a + f.bytes, 0);
     const timing = await page.evaluate(() => (window as unknown as { __kqReady?: Record<string, number> }).__kqReady ?? null);
     writeFileSync(`${OUT}/load-${LABEL}.json`, JSON.stringify({ totalBytes: total, ms, timing, files: files.sort((a, b) => b.bytes - a.bytes) }, null, 2));

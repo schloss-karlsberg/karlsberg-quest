@@ -53,7 +53,6 @@ export async function shot(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SCREENS}/ch-k2-${name}.png`, timeout: ciScale(150_000) });
   await page.setViewportSize(SMALL);
 }
@@ -264,8 +263,8 @@ export async function walk(page: Page, pts: [number, number][], o: { sprint?: bo
   );
 }
 
-export async function boot(page: Page): Promise<void> {
-  await page.goto(URL);
+export async function boot(page: Page, url = URL): Promise<void> {
+  await page.goto(url);
   await waitForHooks(page, ['story', 'chronik', 'hunt', 'fx', 'npc', 'lantern', 'skills', 'quests', 'combat']);
   await recordEvents(page);
   await installQuestPlay(page);

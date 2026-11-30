@@ -338,6 +338,24 @@ it('keeps the preceding save through the fall and writes the completed wake', as
   expect(game.save.peek()).toMatchObject({ era: 'today', player: game.player.position });
 });
 
+it.each(['k2', 'k3'])('Continue at the start of %s grants Marlene’s pending clue once', async (chapter) => {
+  const initial = createInitialState();
+  const line = `marlene.${chapter}.morgen`;
+  const clue = `clue.${chapter}.marlene`;
+  initial.systems.story = { ...createStorySlice(), active: true, chapter, beat: `${chapter}_0`, said: [line] };
+  const game = await boot(initial, { withChronik: true });
+  const dialogue = game.dialogue();
+  expect(game.save.save()).toBe(true);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    expect(game.save.load()).toBe(true);
+    game.events.emit('game:start', { resumed: true });
+    for (let i = 0; i < 60; i++) game.tick(0.25);
+    expect(game.state.state.inventory.clues.filter((id) => id === clue)).toEqual([clue]);
+    expect(dialogue.shown()).not.toContain(line);
+    expect(game.save.save()).toBe(true);
+  }
+});
+
 it.each([false, true])('shows and clears the Ehrenhof return prompt at the actual Q anchor (touch: %s)', async (touch) => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_2' };

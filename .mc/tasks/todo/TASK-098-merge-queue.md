@@ -33,3 +33,12 @@ selection and planner tests verify the repository-side configuration.
   post-merge push recognizes the successful queue test. On a dropped entry, check whether
   GitHub cancels the run or the shard stops itself.
 - [ ] Verify the release pull request with the documented owner bypass on its next release.
+
+## Package Q follow-up (2026-11-30)
+
+The queue still runs Gates and the full merge suite on the combined commit. The plan now budgets
+up to ten runners per merge group, including the early browser check. The merge suite includes
+the campaign handoffs and all three endings. The single uninterrupted playthrough runs on the
+push to `main`. Measure the first real `merge_group` run against the
+[hosted baseline and branch measurements](../../../docs/e2e-ci-coverage.md); repository settings
+were outside this package.

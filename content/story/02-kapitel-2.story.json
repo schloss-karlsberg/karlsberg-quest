@@ -186,9 +186,9 @@
         },
         { "do": "cue", "id": "k2-frost", "data": { "on": true }, "delay": 1, "onResume": true },
         { "do": "sound", "sound": "frost", "caption": "[Eis knistert]" },
-        { "do": "say", "line": "marlene.k2.morgen", "delay": 1.5 },
-        { "do": "grant", "clue": "clue.k2.marlene", "delay": 0.5 },
-        { "do": "say", "line": "laub.k2.start", "delay": 2 }
+        { "do": "say", "line": "marlene.k2.morgen", "delay": 1.5, "onResume": true },
+        { "do": "grant", "clue": "clue.k2.marlene", "delay": 0.5, "onResume": true },
+        { "do": "say", "line": "laub.k2.start", "delay": 2, "onResume": true }
       ],
       "on": [
         {

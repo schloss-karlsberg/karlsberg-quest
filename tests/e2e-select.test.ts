@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ALWAYS_SPECS, AREA_RULES, FULL_LABEL, FULL_ONLY_SPECS, QUICK_SPECS } from '../scripts/ci/e2e-areas';
+import { ALWAYS_SPECS, AREA_RULES, FULL_LABEL, FULL_ONLY_SPECS } from '../scripts/ci/e2e-areas';
 import { SPEC_MINUTES } from '../scripts/ci/e2e-minutes';
-import { specTimings, toTsv } from '../scripts/ci/e2e-timings';
+import { caseTimings, specTimings, toTsv } from '../scripts/ci/e2e-timings';
 import { checkout, findRule, globToRegExp, planSelection, relativeImports, selectE2e, specsImporting, type RepoView } from '../scripts/ci/select-e2e';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,6 +16,7 @@ function fakeRepo(files: Record<string, string>): RepoView {
 }
 
 const repo = fakeRepo({
+  'e2e/quick.spec.ts': '',
   'e2e/smoke.spec.ts': `import { ready } from './helpers/common';`,
   'e2e/minimap.spec.ts': `import { openPause } from './helpers/pause';`,
   'e2e/photo.spec.ts': `import { ready } from './helpers/common';\nimport { openPause } from './helpers/pause';`,
@@ -55,18 +56,18 @@ describe('glob matching', () => {
 });
 
 describe('e2e selection for a pull request', () => {
-  it('runs nothing for docs, task files and unit tests', () => {
+  it('runs the quick check even for docs, task files, unit tests and an empty diff', () => {
     const selection = pr(['.mc/tasks/todo/TASK-094-x.md', 'docs/PRD.md', 'CONTRIBUTING.md', 'tests/photo.test.ts', '.github/pull_request_template.md']);
-    expect(selection).toMatchObject({ mode: 'none', specs: [] });
+    expect(selection).toMatchObject({ mode: 'selected', specs: ['quick'] });
     expect(selection.rows.map((row) => row.run)).toEqual(['none', 'none', 'none', 'none', 'none']);
-    expect(pr([])).toMatchObject({ mode: 'none' });
+    expect(pr([])).toMatchObject({ mode: 'selected', specs: ['quick'] });
   });
 
   it('runs the specs of the changed area plus smoke', () => {
     const selection = pr(['docs/PRD.md', 'src/systems/ambience/index.ts', 'tests/ambience.test.ts']);
-    expect(selection).toMatchObject({ mode: 'selected', specs: ['fx', 'skills', 'smoke'] });
+    expect(selection).toMatchObject({ mode: 'selected', specs: ['fx', 'quick', 'skills', 'smoke'] });
     expect(pr(['src/systems/minimap/draw.ts', 'src/systems/photo/data.ts']).specs)
-      .toEqual(['animals', 'minimap', 'photo', 'smoke', 'touch', 'tour-slice']);
+      .toEqual(['animals', 'minimap', 'photo', 'quick', 'smoke', 'touch', 'tour-slice']);
   });
 
   it('runs the full suite for shared code, the workflow, unmapped paths and the label', () => {
@@ -85,21 +86,20 @@ describe('e2e selection for a pull request', () => {
   });
 
   it('runs the full suite for every pull request from a fork', () => {
-    const fork = (changed: string[] | null, sharedCode?: string) => selectE2e({ event: 'pull_request', changed, fork: true, sharedCode, repo });
+    const fork = (changed: string[] | null) => selectE2e({ event: 'pull_request', changed, fork: true, repo });
     expect(fork(['docs/PRD.md'])).toMatchObject({ mode: 'full', specs: [], reason: 'pull request from a fork' });
     expect(fork(['src/systems/minimap/draw.ts'])).toMatchObject({ mode: 'full' });
-    expect(fork(['src/boot.ts'], 'quick')).toMatchObject({ mode: 'full' });
     expect(fork([])).toMatchObject({ mode: 'full' });
-    expect(selectE2e({ event: 'pull_request', changed: ['docs/PRD.md'], fork: false, repo })).toMatchObject({ mode: 'none' });
+    expect(selectE2e({ event: 'pull_request', changed: ['docs/PRD.md'], fork: false, repo })).toMatchObject({ mode: 'selected', specs: ['quick'] });
   });
 
   it('runs the specs that read a fixture, although unit tests run nothing', () => {
     expect(specsImporting('tests/fixtures/saves/v1.json', repo)).toEqual(['photo-fixture']);
     // Read by a spec: that spec, plus the rule's specs that exist here, plus smoke.
-    expect(pr(['tests/fixtures/saves/v1.json']).specs).toEqual(['photo-fixture', 'smoke']);
+    expect(pr(['tests/fixtures/saves/v1.json']).specs).toEqual(['photo-fixture', 'quick', 'smoke']);
     // Not read by any spec: the fixtures rule still runs smoke.
-    expect(pr(['tests/fixtures/saves/v0.json'])).toMatchObject({ mode: 'selected', specs: ['smoke'] });
-    expect(pr(['tests/photo.test.ts'])).toMatchObject({ mode: 'none' });
+    expect(pr(['tests/fixtures/saves/v0.json'])).toMatchObject({ mode: 'selected', specs: ['quick', 'smoke'] });
+    expect(pr(['tests/photo.test.ts'])).toMatchObject({ mode: 'selected', specs: ['quick'] });
     // A `none` rule never hides a file that a spec loads.
     const reads = fakeRepo({ 'e2e/smoke.spec.ts': '', 'e2e/a.spec.ts': '', 'e2e/b.spec.ts': '', 'e2e/c.spec.ts': `import data from '../docs/numbers.json';`, 'docs/numbers.json': '{}' });
     const selection = selectE2e({ event: 'pull_request', changed: ['docs/numbers.json', 'docs/PRD.md'], repo: reads });
@@ -107,43 +107,27 @@ describe('e2e selection for a pull request', () => {
     expect(selection.rows[0]).toMatchObject({ run: 'c', why: 'loaded by these specs' });
   });
 
-  it('runs a cross-section for shared code only when the repository opts in', () => {
-    const quick = (changed: string[], labels: string[] = []) => selectE2e({ event: 'pull_request', changed, labels, sharedCode: 'quick', repo });
-    const selection = quick(['src/boot.ts', 'src/systems/ambience/index.ts']);
-    // The fake checkout has five of the cross-section's specs; fx comes from the ambience rule.
-    expect(selection).toMatchObject({ mode: 'selected', specs: ['fx', 'minimap', 'photo', 'skills', 'smoke', 'tour-slice'] });
-    expect(selection.reason).toContain('src/boot.ts');
-    expect(selection.rows[0]).toMatchObject({ path: 'src/boot.ts', run: 'full' });
-    expect(quick(['some/new/place.ts']).mode).toBe('selected');
-    expect(quick(['docs/PRD.md'])).toMatchObject({ mode: 'none' });
-    expect(quick(['src/boot.ts'], [FULL_LABEL])).toMatchObject({ mode: 'full' });
-    expect(selectE2e({ event: 'pull_request', changed: null, sharedCode: 'quick', repo })).toMatchObject({ mode: 'full' });
-    expect(selectE2e({ event: 'pull_request', changed: ['src/boot.ts'], sharedCode: 'anything else', repo })).toMatchObject({ mode: 'full' });
-    expect(selectE2e({ event: 'merge_group', sharedCode: 'quick', repo })).toMatchObject({ mode: 'full' });
-    expect(selectE2e({ event: 'push', sharedCode: 'quick', repo })).toMatchObject({ mode: 'full' });
-  });
-
   it('keeps a bundled Markdown file out of the docs rule', () => {
     // The fake checkout has no accessibility spec: a path of the game still runs smoke.
-    expect(pr(['content/release-notes/v0.9.0.md'])).toMatchObject({ mode: 'selected', specs: ['smoke'] });
-    expect(pr(['content/bible/01-prolog.md']).mode).toBe('none');
+    expect(pr(['content/release-notes/v0.9.0.md'])).toMatchObject({ mode: 'selected', specs: ['quick', 'smoke'] });
+    expect(pr(['content/bible/01-prolog.md']).specs).toEqual(['quick']);
   });
 
   it('selects a changed spec, and for a helper every spec that imports it', () => {
-    expect(pr(['e2e/minimap.spec.ts']).specs).toEqual(['minimap', 'smoke']);
+    expect(pr(['e2e/minimap.spec.ts']).specs).toEqual(['minimap', 'quick', 'smoke']);
     expect(specsImporting('e2e/helpers/pause.ts', repo)).toEqual(['campaign', 'minimap', 'photo']);
-    expect(pr(['e2e/helpers/pause.ts']).specs).toEqual(['campaign', 'minimap', 'photo', 'smoke']);
-    expect(pr(['e2e/helpers/tour.ts']).specs).toEqual(['campaign', 'smoke']);
-    expect(pr(['e2e/helpers/unused.ts'])).toMatchObject({ mode: 'none' });
-    expect(pr(['e2e/removed.spec.ts'])).toMatchObject({ mode: 'none' });
+    expect(pr(['e2e/helpers/pause.ts']).specs).toEqual(['campaign', 'minimap', 'photo', 'quick', 'smoke']);
+    expect(pr(['e2e/helpers/tour.ts']).specs).toEqual(['campaign', 'quick', 'smoke']);
+    expect(pr(['e2e/helpers/unused.ts'])).toMatchObject({ mode: 'full' });
+    expect(pr(['e2e/removed.spec.ts'])).toMatchObject({ mode: 'selected', specs: ['quick'] });
     expect(pr(['e2e/helpers/removed.ts'])).toMatchObject({ mode: 'full' });
-    expect(pr(['e2e/gpu/look.gpu.ts', 'e2e/mobile/tour.pw.ts'])).toMatchObject({ mode: 'none' });
+    expect(pr(['e2e/gpu/look.gpu.ts', 'e2e/mobile/tour.pw.ts'])).toMatchObject({ mode: 'selected', specs: ['quick'] });
     expect(pr(['e2e/fixtures/save.json'])).toMatchObject({ mode: 'full' });
   });
 
   it('adds the specs that import a changed game module', () => {
     expect(specsImporting('src/systems/quelle/eras.ts', repo)).toEqual(['quelle']);
-    expect(pr(['src/systems/minimap/draw.ts']).specs).toEqual(['minimap', 'smoke']);
+    expect(pr(['src/systems/minimap/draw.ts']).specs).toEqual(['minimap', 'quick', 'smoke']);
     // No rule lists `quelle` for the minimap; this fake spec imports the file.
     const importing = fakeRepo({
       'e2e/smoke.spec.ts': '', 'e2e/minimap.spec.ts': '', 'e2e/fx.spec.ts': '', 'e2e/skills.spec.ts': '', 'e2e/photo.spec.ts': '',
@@ -199,13 +183,13 @@ describe('e2e selection for the other events', () => {
 describe('shard plan of a selection', () => {
   const minutes = (selection: ReturnType<typeof pr>, shardMinutes = 8) => planSelection(selection, repo, { shardMinutes });
 
-  it('sizes a selected run by its work and gives the full suite every allowed shard', () => {
-    expect(minutes(pr(['docs/PRD.md']))).toEqual([]);
+  it('sizes a selected run by its work and excludes the uninterrupted campaign from the full plan', () => {
+    expect(minutes(pr(['docs/PRD.md'])).map(({ specs }) => specs)).toEqual(['quick.spec.ts']);
     const small = minutes(pr(['src/systems/minimap/draw.ts']));
-    expect(small.map((shard) => shard.specs)).toEqual(['smoke.spec.ts', 'minimap.spec.ts']);
+    expect(small.map((shard) => shard.specs)).toEqual(['quick.spec.ts', 'smoke.spec.ts', 'minimap.spec.ts']);
     const full = planSelection(pr(['src/boot.ts']), repo, { maxShards: 4, shardMinutes: 8 });
     expect(full).toHaveLength(4);
-    expect(full[0]).toMatchObject({ specs: 'campaign.spec.ts', campaign: true });
+    expect(full.flatMap(({ specs }) => specs.split(' '))).not.toContain('campaign.spec.ts');
   });
 });
 
@@ -232,13 +216,30 @@ describe('scripts/ci/e2e-areas.ts against the repository', () => {
   it('names only specs that exist, and never the campaign', () => {
     expect(specs.length).toBeGreaterThan(40);
     expect([...new Set(listed)].filter((name) => !specs.includes(name))).toEqual([]);
-    expect([...ALWAYS_SPECS, ...FULL_ONLY_SPECS, ...QUICK_SPECS].filter((name) => !specs.includes(name))).toEqual([]);
-    expect([...listed, ...QUICK_SPECS].filter((name) => FULL_ONLY_SPECS.includes(name))).toEqual([]);
+    expect([...ALWAYS_SPECS, ...FULL_ONLY_SPECS].filter((name) => !specs.includes(name))).toEqual([]);
+    expect(listed.filter((name) => FULL_ONLY_SPECS.includes(name))).toEqual([]);
   });
 
   it('reaches every spec from at least one rule', () => {
     const reachable = new Set([...listed, ...ALWAYS_SPECS, ...FULL_ONLY_SPECS]);
     expect(specs.filter((name) => !reachable.has(name))).toEqual([]);
+  });
+
+  it.each([
+    ['content/story/02-kapitel-2.story.json', 'campaign-handoffs', 'chapter-k2'],
+    ['content/story/04-kapitel-4.story.json', 'campaign-handoffs', 'chapter-k4'],
+    ['src/core/loop.ts', 'framerate', 'campaign-handoffs'],
+    ['src/systems/cinematic/takeover.ts', 'cinematic', 'chapter-k4'],
+    ['content/story/05-enden.story.json', 'campaign-endings', 'epilogue-resume'],
+    ['content/story/03-kapitel-3.story.json', 'campaign-handoffs', 'chapter-k3'],
+    ['src/core/save.ts', 'epilogue-resume', 'campaign-handoffs'],
+    ['src/systems/photo/index.ts', 'photo', 'chapter-k4'],
+    ['src/ui/touch.ts', 'cinematic', 'touch'],
+    ['src/systems/combat/bosses.ts', 'chapter-k2', 'chapter-k3'],
+  ])('selects the covering specs for the sibling change %s', (path, ...covering) => {
+    const view = checkout(root);
+    const result = selectE2e({ event: 'pull_request', changed: [path], repo: view });
+    expect(result.mode === 'full' ? view.specs : result.specs).toEqual(expect.arrayContaining(['quick', ...covering]));
   });
 
   it('has no glob that matches nothing', () => {
@@ -331,5 +332,11 @@ describe('spec timings', () => {
     expect(timings).toEqual([{ spec: 'smoke', minutes: 3.1, tests: 3, failed: 1, flaky: ['walks | far'], slowest: 'walks | far', slowestMinutes: 2 }]);
     expect(toTsv(timings)).toBe('smoke\t3.1\t3\t1\t1\twalks   far\t2\twalks   far\n');
     expect(specTimings({})).toEqual([]);
+    expect(caseTimings(report)).toEqual({
+      'smoke.spec.ts › boots': 1,
+      'smoke.spec.ts › world › walks | far': 0.5,
+    });
+    const [file] = report.suites;
+    expect(specTimings({ suites: [{ ...file, suites: [] }, { ...file, specs: [] }] })).toEqual(timings);
   });
 });

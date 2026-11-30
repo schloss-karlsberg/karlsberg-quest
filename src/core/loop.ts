@@ -161,6 +161,8 @@ export class FixedStepLoop {
   }
   /** In manual mode, only explicit renders advance visuals. rAF can still draw loading changes. */
   holdVisualTime = false;
+  /** Headless logic tests prepare frame-driven state and explicitly request any pixels they need. */
+  prepareSteps = false;
   /**
    * Render pacing: renders per second allowed right now (Infinity = every animation frame, 0 =
    * only on request). boot installs `renderRate(...)` with the game's state; the default draws every frame.
@@ -290,15 +292,17 @@ export class FixedStepLoop {
   }
 
   /** Run n fixed updates and one presentation frame. Tests can omit the final GPU draw. */
-  step(n = 1, drawScene = true): void {
+  step(n = 1, drawScene: boolean | 'prepare' = this.prepareSteps ? 'prepare' : true): void {
     if (this.suspended_) return;
     this.advance(n);
-    if (drawScene) {
+    if (drawScene === true) {
       this.renderOnce();
     } else {
-      this.cb.render(this.dt, 1, 'prepare');
-      this.paintPending = true;
-      this.wake();
+      this.prepareOnce();
+      if (drawScene === false) {
+        this.paintPending = true;
+        this.wake();
+      }
     }
   }
 
@@ -309,6 +313,12 @@ export class FixedStepLoop {
       this.cb.update(this.dt);
       this.tick++;
     }
+  }
+
+  /** Update frame-driven state without submitting work to the GPU. */
+  prepareOnce(frameDt = this.dt): void {
+    if (this.suspended_) return;
+    this.cb.render(Math.min(0.25, Math.max(0, frameDt)), 1, 'prepare');
   }
 
   /** Render once now; `frameDt` (s) is the time the visuals advance by (capped like a real frame). */

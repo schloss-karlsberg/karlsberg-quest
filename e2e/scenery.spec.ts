@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale, desktopViewport } from './helpers/ci';
+import { ciScale, ciViewport, desktopViewport, isCI } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 /**
@@ -64,10 +64,10 @@ async function walk(page: Page, yaw: number, steps: number): Promise<{ x: number
 }
 
 test.describe('scenery', () => {
-  test.use({ viewport: desktopViewport });
+  test.use({ viewport: isCI ? ciViewport : desktopViewport });
   test.describe.configure({ timeout: ciScale(420_000) });
   test.beforeEach(async ({ page }) => {
-    await page.goto('./?notitle&nosave&fresh&manual');
+    await page.goto('./?notitle&nosave&fresh&manual&idle');
     await page.waitForFunction(() => window.kq?.scenery !== undefined, null, { timeout: 90_000 });
     await page.evaluate(() => {
       window.kq!.story?.look('day');

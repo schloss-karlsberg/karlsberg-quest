@@ -1,5 +1,6 @@
+import { clockParams } from './helpers/campaign';
 import { expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { SAVE_KEY } from '../src/core/save';
 import { createInitialState } from '../src/core/state';
 import { createQuestSlice } from '../src/systems/quests/logic';
@@ -43,7 +44,7 @@ test('Continue recovers a kennel save with a remembered echo and no well credit'
 
 test('chapter 4: Der Steinbruch, from the station to the kennel, and the endings', async ({ page }) => {
   const errors = trackErrors(page);
-  await boot(page);
+  await boot(page, `./?notitle&nosave&fresh&${clockParams}`);
   await page.evaluate(() => {
     const k = window.kq!;
     // a player arriving at chapter 4 has the survey skills of the earlier chapters
@@ -52,7 +53,7 @@ test('chapter 4: Der Steinbruch, from the station to the kennel, and the endings
     k.story!.goto('k4');
   });
   await run(page, 1);
-  await playK4(page);
+  await playK4(page, { shots: reviewShots });
   expect(errors).toEqual([]);
 });
 
