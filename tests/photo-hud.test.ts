@@ -52,7 +52,7 @@ beforeAll(async () => {
 });
 
 /** `player`: extra player fields (reducedMotion, flying, …). */
-function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 'cameraMode' | 'reducedMotion' | 'flying'>> = {}, era: 'today' | '1789' = 'today', atSpring = false) {
+function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 'cameraMode' | 'reducedMotion' | 'flying'>> = {}, era: 'today' | '1789' = 'today', atSpring = false, saveEnabled = true) {
   const root = new TestElement();
   const win = Object.assign(new EventTarget(), { kq: {} as { photo: PhotoHooks; forage: ForageHooks }, setTimeout: vi.fn(), clearTimeout: vi.fn() });
   vi.stubGlobal('window', win);
@@ -77,6 +77,7 @@ function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 
   const ctx = {
     events,
     t,
+    save: { enabled: saveEnabled },
     audio: { bus: () => null },
     tourCrowd: {},
     era: { current: era },
@@ -134,6 +135,14 @@ it('switches the shared HUD-hidden state and both phone controls on entry and ex
     expect(el.classList.toggle).toHaveBeenNthCalledWith(1, 'kq-hidden', false);
     expect(el.classList.toggle).toHaveBeenNthCalledWith(2, 'kq-hidden', true);
   }
+});
+
+it('keeps the gallery open to read-only players without opening IndexedDB', () => {
+  const open = vi.fn();
+  vi.stubGlobal('indexedDB', { open });
+  const { photo } = phoneHarness({}, 'today', false, false);
+  expect(photo.open()).toBe(true);
+  expect(open).not.toHaveBeenCalled();
 });
 
 it('lowers the phone for the lantern choice and blocks reopening through the fuse or an answer', () => {

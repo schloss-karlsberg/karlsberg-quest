@@ -92,8 +92,9 @@ vi.mock('../src/systems/story/objectives', async (importOriginal) => ({
   ObjectiveView: class { set() {} frame() {} },
 }));
 
-async function notesWithStory(storedSeconds: number) {
+async function notesWithStory(storedSeconds: number, writable = true) {
   const { events, state, save, era, element } = explorationSession();
+  save.enabled = writable;
   // the telemetry the last session left in the note store (IndexedDB in the browser)
   const store = new MemoryStore();
   await store.setMeta('telemetry', { ...createTelemetry(), sinceProgress: storedSeconds });
@@ -122,6 +123,11 @@ describe('the stuck clock across a story resume', () => {
     story.dispose();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('keeps telemetry in memory in a read-only session', async () => {
+    await notesWithStory(0, false);
+    expect(noteStore.openNoteStore).not.toHaveBeenCalled();
   });
 
   it.each(['boot', 'load'])('keeps the stored clock when the story replays the saved beat (%s)', async (how) => {
