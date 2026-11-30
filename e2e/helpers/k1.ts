@@ -580,7 +580,7 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   // starts at the Karlsbergquelle in the present (its checkpoint)
   expect(s.chapter).toBe('k1');
   expect(await distTo(page, K1_START.x, K1_START.z), 'k1 starts at the spring').toBeLessThan(30);
-  await expectChapterCard(page, 'Der Hof');
+  if (!o.continued) await expectChapterCard(page, 'Der Hof');
   await o.at?.('k1:start');
   await ensureHelpers(page);
   await installQuestPlay(page);
@@ -588,6 +588,10 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   // the chapter's people (after the tour the arrival beat has handed on: the prelude's people stand too)
   expect(npcs).toEqual(expect.arrayContaining(['diener@1789', 'gaertner@1789', 'hanne@1789', 'jost@1789', 'soll@1789']));
   await upd(page, 400);
+  if (o.continued) {
+    const cards = await page.evaluate(() => (window as unknown as { kqTestChapterCards: string[] }).kqTestChapterCards);
+    expect(cards.filter((c) => c.includes('Der Hof')), 'Continue does not show the arrival card again').toEqual([]);
+  }
   // the Messstab comes along from the tour (a K1 boot hands it over quietly)
   expect(await page.evaluate(() => window.kq!.progression!.state().equipped.weapon)).toBeTruthy();
 

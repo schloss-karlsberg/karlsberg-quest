@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { chapterStart, clockParams, expectCompletedBeats, expectFinished, keepEndingChecks, keepSave, logicParams, playTour, reloadAndContinue, resumeFrom, startShot } from './campaign';
 import { continueHandoff } from './campaign-handoff';
+import { expectChapterCard } from './cards';
 import { trackErrors } from './common';
 import { playK1 } from './k1';
 import { playK2 } from './k2';
@@ -29,11 +30,15 @@ export async function runCampaign(page: Page, handoffs: boolean): Promise<void> 
 
   // ---- chapter 1, with a reload in the middle ------------------------------------------------------
   if (play('k1')) {
-    if (handoffs) await continueHandoff(page, 'k1', params);
-    else await keepSave(page, 'k1');
+    if (handoffs) {
+      // the live handover shows the arrival card; Continue from its autosave does not repeat it
+      await expectChapterCard(page, 'Der Hof');
+      await continueHandoff(page, 'k1', params);
+    } else await keepSave(page, 'k1');
     let reloaded = false;
     await playK1(page, {
       shots: false,
+      continued: handoffs,
       at: async (label) => {
         await startShot(page, 'k1:start', '01-k1-start')(label);
         if (label !== 'k1:teil-a-done') return;

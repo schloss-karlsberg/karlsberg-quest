@@ -32,6 +32,12 @@ export interface PlayOptions {
    * the hook the play function re-installs its in-page helpers if a reload removed them.
    */
   at?: (label: string) => Promise<void>;
+  /**
+   * The chapter was entered by a title Continue from the previous chapter's autosave. Continue
+   * drops the arrival chapter card (it showed live before the save), so the chapter checks that
+   * it does not return instead of waiting for it.
+   */
+  continued?: boolean;
 }
 
 /**
