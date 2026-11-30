@@ -2046,12 +2046,16 @@ class StoryRuntime {
   private updateShiftKey(dt: number): void {
     const ctx = this.ctx;
     const pressed = ctx.input.wasPressed('shift');
-    if (this.shiftBlocked() || ctx.player.frozen) {
+    const era = ctx.era.current;
+    const returning = inPlaceReturn(ctx.state.state.flags, era);
+    // An ordinary hold can carry through a guard escort. The court clears its own freeze when
+    // that shift begins. The dedicated crossing and the approach from today still need a tap
+    // while the player is free to act.
+    if (this.shiftBlocked() || (ctx.player.frozen && (era === 'today' || returning))) {
       this.qHold = 0;
       if (pressed) this.shiftRefused('story.shift.wait');
       return;
     }
-    const era = ctx.era.current;
     const p = ctx.player.position;
     if (era === 'today') {
       this.qHold = 0;
@@ -2062,7 +2066,6 @@ class StoryRuntime {
       else this.shiftRefused(a?.to !== 'today' && a?.point ? 'story.shift.notHere' : 'story.shift.noAnchor');
       return;
     }
-    const returning = inPlaceReturn(ctx.state.state.flags, era);
     if (returning && pressed) {
       this.qHold = 0;
       if (anchorInRange(returning, p)) this.requestShift('today', 'oblivion');

@@ -257,6 +257,22 @@ it.each([false, true])('shows and clears the Ehrenhof return prompt at the actua
   expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'shift-anchor');
 });
 
+it('continues a Q hold through the court escort freeze', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_1' };
+  const game = await boot(initial);
+  game.events.emit('game:start', { resumed: true });
+  const requests = vi.fn();
+  game.events.on('shift:request', requests);
+  game.holdShift(true);
+  for (let i = 0; i < 60; i++) game.tick();
+  expect(requests).not.toHaveBeenCalled();
+  game.player.frozen = true;
+  for (let i = 0; i < 24; i++) game.tick();
+  expect(requests).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
+});
+
 it('holds the oil for dialogue but lets it burn through a low-oil bark', async () => {
   const { ctx, events } = await boot(createInitialState());
   events.emit('dialogue:say', { id: 'laub.bark.lantern_low.01', speaker: 'laub', text: 'Ihr Öl geht zur Neige.' });

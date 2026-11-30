@@ -28,6 +28,10 @@ updated: 2026-11-30
 - [x] Clear the Festsaal escape instruction as the garden turn-in takes over and test the Galerie boundary and successor interaction.
 - [x] Supply every campaign boss once, verify the four margins and tune the outlying optional Küchenhof pack. Verify a fresh combat instance skips the reveal at a reached phase.
 
+## Hosted regression
+
+- The first court run caught a Q hold lost to the guard escort movement freeze. The return hold now continues through the escort, while anchor taps still require an available player.
+
 ## Follow-ups
 
 - On a phone, walk beyond the Brunnen after the 1840 memory, follow the return marker and tap „Epoche“. At the Zwinger, tap „Hinlegen“ and „Laterne“ while the pack gathers.
