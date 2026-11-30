@@ -108,3 +108,5 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
   knockout. Try a historical or edited save with its player pose inside solid scenery. Close
   a tab while a gallery image is encoding and compare the stored image with album and quest
   credit after Continue.
+- [ ] Recorded German dialogue (TASK-014, TASK-208): listen to the shipped clips for
+  pronunciation and check their subtitles and the live control cues on a physical phone.

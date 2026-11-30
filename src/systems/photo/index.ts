@@ -57,7 +57,7 @@ addStrings('de', {
   'photo.gallery.loading': 'Fotos werden geladen …',
   'photo.gallery.count': '{n} von {cap} Fotos',
   'photo.gallery.device': 'Die Galerie speichert Fotos nur auf diesem Gerät. Der Browser kann sie löschen. Lade die Fotos herunter, die du behalten willst.',
-  'photo.gallery.session': 'Dieser Browser lässt hier keinen Speicher zu: Die Fotos bleiben nur bis zum Neuladen. Lade die herunter, die du behalten willst.',
+  'photo.gallery.session': 'Die Fotos bleiben nur bis zum Neuladen in der Galerie. Lade die Fotos herunter, die du behalten willst.',
   'photo.gallery.empty': 'Noch keine Fotos. Öffne den Fotomodus und löse aus.',
   'photo.gallery.fullNote': 'Die Galerie ist voll. Neue Fotos werden erst wieder gespeichert, wenn du welche löschst.',
   'photo.gallery.full': 'Galerie voll ({cap} Fotos). Lösche Fotos, um neue zu behalten.',

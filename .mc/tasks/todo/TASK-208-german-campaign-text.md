@@ -1,7 +1,7 @@
 ---
-id: TASK-202
+id: TASK-208
 aliases:
-- TASK-202
+- TASK-208
 title: Proofread the German campaign text and controls
 slug: german-campaign-text
 status: review
@@ -38,7 +38,7 @@ advice and the voice manifest to verify the wording of recorded subtitles.
 - [x] 2. Correct and shorten copy, align labels, and resolve stale or repeated advice.
 - [x] 3. Add regression coverage and update the glossary and the voice handoff.
 - [x] 4. Rebuild the content and run all four local gates.
-- [ ] 5. Verify the hosted checks on the pull request head.
+- [x] 5. Verify the hosted checks on the pull request head (run 46471523412).
 
 **Test plan:** Use Vitest for authoring rules and runtime presentation, plus the hosted campaign
 and subtitle checks. The wave uses hosted Playwright only.
@@ -67,5 +67,5 @@ matched to the corrected subtitle. A short label may also appear in the tracker 
 ## Follow-ups
 
 - TASK-014 lists the stale Relief-Blick direction and two existing hard-coded key cues for recording.
-- Font fit and actual recordings are checked through the hosted browser and the shipped speech
-  hashes. A separate listening review can check synthesis pronunciation.
+- Hosted browser checks cover font fit. The shipped speech hashes cover recording consistency.
+  Hands-on pronunciation verification is tracked in TASK-202.

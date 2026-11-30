@@ -54,7 +54,7 @@ Use the current text from `content/story/00-tour.story.json` with the existing c
 
 - `laub.k4.x.relief`: The current directions in `04-kapitel-4.story.json` lead northeast to the well.
   The recording predates that route change and is already rejected by its subtitle hash. Use the live dialogue.
-- TASK-202 refreshed six subtitle hashes for typography and matched `laub.k4.x.brecher` to the
+- TASK-208 refreshed six subtitle hashes for typography and matched `laub.k4.x.brecher` to the
   words in its shipped recording. Those seven clips can stay in use.
 - When Chapter 4 is re-recorded, replace the literal E instructions in `laub.k3.x.strohmann_2`
   and `laub.k3.x.hanne_pforte` with control-neutral advice. The current prompts name the active
