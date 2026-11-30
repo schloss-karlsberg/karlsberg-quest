@@ -38,6 +38,6 @@ screen. The press can dismiss the page or be lost before the conversation gets i
 - The page waits while the NPC prompt owns the HUD and opens when it clears, or when the
   conversation ends. `tests/cards.test.ts` covers both release paths.
 - PR https://github.com/schloss-karlsberg/karlsberg-quest/pull/164.
-- TASK-202 extends the hold to other world prompts, including the lantern and listen prompts
+- TASK-205 extends the hold to other world prompts, including the lantern and listen prompts
   at the cart echo. A visible clue page owns the input, hides the world prompt and shows its
   dismissal control. The card director and hosted Chapter 5 tests cover the handoff.

@@ -1,7 +1,7 @@
 ---
-id: TASK-202
+id: TASK-205
 aliases:
-- TASK-202
+- TASK-205
 title: Close the round-nine campaign playtest findings
 slug: round-nine-playtest
 status: review
@@ -29,7 +29,7 @@ updated: 2026-11-30
 - [x] Show a refused crossing immediately and hold boss supplies until the title leaves.
 - [x] Keep queued clue pages clear of world interaction prompts and show their close hint.
 - [x] Pass the four gates.
-- [ ] Pass the full hosted Playwright suite.
+- [x] Pass the full hosted Playwright suite on the branch head (run 46444629321).
 
 ## Progress
 
@@ -51,3 +51,5 @@ updated: 2026-11-30
 - The first hosted Chapter 5 run confirmed the refusal text and layout in all four viewport
   and input combinations. The award check now advances the title through its manual-mode
   frame clock before checking the new notice.
+
+Manual prompt handoff verification is tracked in TASK-202.

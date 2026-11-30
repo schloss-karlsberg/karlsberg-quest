@@ -95,3 +95,6 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
   Watch for a recovery message and a stopped game, then check the restored picture, sound,
   controls and timer. Repeat during a timed choice and check that its remaining time is
   readable. Repeat with the pause menu open and check that it stays paused (TASK-204).
+- [ ] Chronik prompt priority (TASK-108, TASK-205): use E and touch with a clue page
+  waiting behind a conversation or cart-echo prompt. Check that the first action goes to
+  the visible prompt and that the queued page opens after the interaction releases it.
