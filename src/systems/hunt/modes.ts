@@ -28,6 +28,8 @@ const dist = (a: XZ, b: XZ) => Math.hypot(a.x - b.x, a.z - b.z);
 // drive
 // =============================================================================================
 
+const DRIVE_WAYPOINT_RADIUS = 22;
+
 export class DriveMode implements ModeController {
   readonly mode: PackMode = 'drive';
   private readonly wps: XZ[];
@@ -36,6 +38,8 @@ export class DriveMode implements ModeController {
   private wall: XZ | null = null;
   /** Most advanced (closest to the goal) distance of the arc's back line. */
   private gMin = Infinity;
+  private closest = Infinity;
+  private warned = false;
   private hornT = 0.4;
   private barkT = 2.5;
   private flank = 1;
@@ -80,12 +84,35 @@ export class DriveMode implements ModeController {
     return this.wps[this.wpI]!;
   }
 
+  get waypoint(): (XZ & { r: number }) | null {
+    return this.wpI < this.wps.length - 1 ? { ...this.goal, r: DRIVE_WAYPOINT_RADIUS } : null;
+  }
+
+  /** Saves already carry the player position and the route, but no waypoint cursor. */
+  restoreAt(p: XZ): void {
+    for (let i = this.wps.length - 1; i > 0; i--) {
+      const a = this.wps[i - 1]!;
+      const b = this.wps[i]!;
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const along = ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz);
+      if (along >= 0 && along <= 1 &&
+          Math.hypot(p.x - a.x - along * dx, p.z - a.z - along * dz) <= DRIVE_WAYPOINT_RADIUS) {
+        this.wpI = i;
+        return;
+      }
+    }
+  }
+
   step(dt: number, p: PlayerSense): boolean {
     const sim = this.sim;
     const T = sim.tune;
-    while (this.wpI < this.wps.length - 1 && dist(p, this.goal) < 22) {
+    while (this.wpI < this.wps.length - 1 && dist(p, this.goal) < DRIVE_WAYPOINT_RADIUS) {
       this.wpI++;
       this.gMin = Infinity;
+      this.closest = Infinity;
+      this.wall = null;
+      this.warned = false;
     }
     const goal = this.goal;
     const last = this.wpI === this.wps.length - 1;
@@ -96,6 +123,12 @@ export class DriveMode implements ModeController {
     }
     // arc centre: R m behind the player on the line to the goal
     const gp = Math.max(1e-3, dist(p, goal));
+    this.closest = Math.min(this.closest, gp);
+    const retreat = gp - this.closest;
+    if (!this.reached && !p.flying && retreat > 10 && !this.warned) {
+      this.warned = true;
+      sim.emit({ type: 'drive-retreat' });
+    } else if (retreat < 5) this.warned = false;
     const dx = (goal.x - p.x) / gp;
     const dz = (goal.z - p.z) / gp;
     const R = 15;
@@ -122,7 +155,7 @@ export class DriveMode implements ModeController {
     const gW = Math.max(1e-3, dist(w, goal));
     this.gMin = Math.min(this.gMin, gW);
     // >0: the player is farther from the goal than the back line (pushed past them)
-    const margin = gp - gW;
+    const margin = retreat - (R + 5);
     const want = this.reached ? 0 : clamp01((margin + 7) / 7);
     this.pressure += (want - this.pressure) * Math.min(1, dt * 3);
     // the arc around C (behind and to both sides)
@@ -409,6 +442,10 @@ export class ParforceMode implements ModeController {
   private vel = { x: 0, z: 0 };
   private bayT = 0.6;
   private scentT = 0;
+  private guide: XZ | null = null;
+  private guideDistance = Infinity;
+  private guideIdle = 0;
+  private givingRoom = false;
   readonly stats: ParforceStats = { rests: 0, rideIns: 0, minPikeur: Infinity, escapedAt: -1, releasedAt: -1 };
 
   constructor(
@@ -443,6 +480,21 @@ export class ParforceMode implements ModeController {
 
   private restGap(): number {
     return this.sim.opt.gentle ? this.sim.rng.range(13, 18) : this.sim.opt.rauhnacht ? this.sim.rng.range(24, 32) : this.sim.rng.range(17, 24);
+  }
+
+  /** On the marked leg, a cautious pace and a short stop must still leave a way out. */
+  guidePlayer(dt: number, p: PlayerSense, guide: XZ | null, pushed: boolean): void {
+    if (!this.sim.opt.keepPace || !guide) {
+      this.guide = null;
+      this.givingRoom = false;
+      return;
+    }
+    const distance = dist(p, guide);
+    if (!this.guide || dist(guide, this.guide) > 0.1) this.guideDistance = distance;
+    this.guide = guide;
+    this.guideDistance = Math.min(this.guideDistance, distance);
+    this.guideIdle = p.speed > 0.5 && !pushed ? 0 : this.guideIdle + dt;
+    this.givingRoom = distance - this.guideDistance <= 8 && this.guideIdle <= 21;
   }
 
   /** Where the player is heading (smoothed), or from the pack towards him when standing. */
@@ -724,7 +776,7 @@ export class ParforceMode implements ModeController {
   }
 
   mayCatch(): boolean {
-    return this.phase === 'hunt';
+    return this.phase === 'hunt' && !this.givingRoom;
   }
 }
 

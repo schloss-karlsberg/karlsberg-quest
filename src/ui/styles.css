@@ -1083,3 +1083,16 @@ html[data-kq-contrast] .kqs-obj-dist {
     width: min(900px, calc(100vw - 400px));
   }
 }
+
+.kq-modal-key {
+  margin-inline-start: 8px;
+  padding: 1px 4px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 0.8em;
+}
+
+html[data-kq-touch] .kq-modal-key {
+  display: none;
+}

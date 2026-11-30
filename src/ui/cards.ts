@@ -24,6 +24,7 @@ import type { ModalHandle, ModalManager } from './modal';
 interface QueuedModal {
   token: string;
   open: () => ModalHandle;
+  background?: () => boolean;
 }
 
 /** Seconds between one card leaving and the next one coming (the eye needs a beat). */
@@ -107,7 +108,7 @@ export class CardDirector {
   constructor(
     private readonly hud: Pick<Hud, 'inAction' | 'showToast' | 'holdToast' | 'closeToast'>,
     private readonly modals: Pick<ModalManager, 'count'>,
-    private readonly talkPromptShown?: () => boolean,
+    private readonly worldPromptOwner?: () => string | null,
   ) {}
 
   private readonly sources = new Map<string, () => unknown[]>();
@@ -221,8 +222,13 @@ export class CardDirector {
 
   /** Why it is held (tests / debug). */
   holdReasons(): string[] {
-    const soft = [...this.softs].filter(([, v]) => v > this.clock).map(([k]) => `soft:${k}`);
-    return [...this.holds, ...soft, ...(this.hud.inAction ? ['action'] : []), ...(this.extraHold?.() ? ['story'] : []), ...(this.dialogueHeld ? ['dialogue-box'] : []), ...(this.pickupWaiting ? ['pickup'] : [])];
+    const reasons = [...this.holds, ...[...this.softs].filter(([, v]) => v > this.clock).map(([k]) => `soft:${k}`)];
+    if (this.hud.inAction) reasons.push('action');
+    if (this.extraHold?.()) reasons.push('story');
+    if (this.dialogueHeld) reasons.push('dialogue-box');
+    if (this.pickupWaiting) reasons.push('pickup');
+    if (this.queue.length && !this.nextModal()) reasons.push('world-prompt');
+    return reasons;
   }
 
   /** The token on screen now (null: none). */
@@ -384,8 +390,8 @@ export class CardDirector {
   }
 
   /** A modal card (it pauses the game): opened at once when the slot is free, else queued. */
-  modal(token: string, open: () => ModalHandle): void {
-    this.queue.push({ token, open });
+  modal(token: string, open: () => ModalHandle, background?: () => boolean): void {
+    this.queue.push({ token, open, background });
     this.pump();
   }
 
@@ -408,14 +414,16 @@ export class CardDirector {
     if (this.gap > 0) this.gap = Math.max(0, this.gap - gapDt);
     if (this.modalHandle?.closed) this.release(this.modalOwner ?? '');
     this.pruneToasts();
-    this.pump();
+    this.pump(true);
     this.tickToast(dt, toastNow, toastSuspended);
   }
 
-  private pump(): void {
-    // A clue page may open over Pause or a slide-in card. Fights and conversations hold the queue.
-    if (this.modalOwner !== null || this.gap > 0 || this.busy || this.extraHold?.() || !this.nextModal()) return;
-    const next = this.queue.shift()!;
+  private pump(afterPrompts = false): void {
+    // Check background pages after the gameplay systems have published this frame's prompts.
+    const next = this.nextModal();
+    if (!next || (next.background?.() && (!afterPrompts || this.modals.count > 0)) ||
+        this.modalOwner !== null || this.gap > 0 || this.busy || this.extraHold?.()) return;
+    this.queue.splice(this.queue.indexOf(next), 1);
     this.modalOwner = next.token;
     const handle = next.open();
     this.modalHandle = handle;
@@ -432,9 +440,9 @@ export class CardDirector {
   }
 
   private nextModal(): QueuedModal | undefined {
-    const next = this.queue[0];
-    if (next?.token.startsWith('clue:') && this.talkPromptShown?.()) return undefined;
-    return next;
+    const prompt = this.worldPromptOwner?.();
+    return this.queue.find((page) => !page.token.startsWith('clue:') ||
+      !prompt || (prompt !== 'npc' && !page.background?.()));
   }
 
   /** Forget everything (a new game, a load). */

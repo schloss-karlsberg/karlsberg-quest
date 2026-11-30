@@ -167,7 +167,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       layer: (id: string) => id === 'story' ? storyLayer : new Element(),
       hud: { el: new Element(), questBannerDock, questBannerVisible: noop, stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false,
         prompt, show: noop, setEraLabel: noop, setMarker: campaign ? vi.fn() : noop, subtitle: noop, busy: noop },
-      toast: noop,
+      toast: noop, feedback: vi.fn(),
       modals: {
         get count() { return Number(!!modal); }, confirm, closeAll: () => { modal = null; modalLayer.replaceChildren(); },
         open: () => {
@@ -279,8 +279,6 @@ it.each([false, true])('keeps the Brunnen return reachable on Continue (touch: %
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_9' };
   const game = await boot(initial, { reducedMotion: touchMode });
   game.ctx.input.touchMode = touchMode;
-  const toast = vi.fn();
-  game.ctx.ui.toast = toast;
   game.initQuests();
   game.player.teleport(1465, -1450);
   game.events.emit('game:start', { resumed: true });
@@ -289,7 +287,7 @@ it.each([false, true])('keeps the Brunnen return reachable on Continue (touch: %
   expect(game.ctx.ui.hud.questLead).toMatchObject({ shift: true, target: { x: 1386, z: -1477 } });
   game.pressShift();
   game.tick();
-  expect(toast).toHaveBeenLastCalledWith('Hier ist kein Ankerpunkt. Geh zur Markierung.', 2200);
+  expect(game.ctx.ui.feedback).toHaveBeenLastCalledWith('Hier ist kein Ankerpunkt. Geh zur Markierung.');
   expect(game.era.current).toBe('1796');
   game.player.teleport(1386, -1477);
   story.frame(0.1);
@@ -902,6 +900,62 @@ describe('optional quest windows in the story runtime', () => {
     expect(status()).toBe('failed');
     expect(game.state.state.systems.quests?.tracked).not.toContain(pacht);
   });
+});
+
+it('answers Q during the present-day drive and restarts a soft catch beside the Brunnen', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_9' };
+  initial.systems.progression = createProgressionSlice();
+  initial.systems.progression.inventory['item.balsam'] = 2;
+  initial.systems.hunt = { lantern: { oil: 0.37, lit: false, seconds: 420 } };
+  initial.inventory.clues.push('clue.k4.brunnen');
+  const game = await boot(initial);
+  game.player.teleport(1387, -1479);
+  const shift = vi.fn();
+  const configure = vi.fn();
+  const oil = vi.fn();
+  const dialogue = vi.fn();
+  game.events.on('shift:request', shift);
+  game.events.on('threat:configure', configure);
+  game.events.on('lantern:request', oil);
+  game.events.on('dialogue:say', dialogue);
+  game.start();
+  game.tick();
+  game.pressShift();
+  game.tick();
+  expect(game.ctx.ui.feedback).toHaveBeenLastCalledWith('Die Meute ist zu nah. Erst entkommen, dann reisen.');
+  expect(shift).not.toHaveBeenCalled();
+  expect(configure).toHaveBeenLastCalledWith(expect.objectContaining({ active: true, mode: 'drive' }));
+
+  for (let i = 0; i < 30; i++) game.tick(0.25);
+  expect(dialogue.mock.calls.filter(([line]) => line.id === 'laub.k4.erkenntnis')).toHaveLength(1);
+  game.player.teleport(1277, -1537);
+  game.events.emit('player:caught', { by: 'pack', soft: true });
+  expect(game.storyLayer.textContent).toContain('Die Meute hat dich heimgebracht');
+  for (let i = 0; i < 20; i++) game.tick(0.25);
+  expect(game.player.position).toMatchObject({ x: 1383, z: -1477 });
+  expect(game.storyLayer.textContent).toContain('Wieder am Brunnen. Folge den Wegpunkten zum Zwinger.');
+  expect(configure).toHaveBeenLastCalledWith(expect.objectContaining({ active: true, mode: 'drive' }));
+  for (let i = 0; i < 30; i++) game.tick(0.25);
+  expect(dialogue.mock.calls.filter(([line]) => line.id === 'laub.k4.erkenntnis')).toHaveLength(1);
+  expect(game.state.state.inventory.clues).toContain('clue.k4.brunnen');
+  expect(game.state.state.systems.progression?.inventory['item.balsam']).toBe(2);
+  expect(game.state.state.systems.hunt?.lantern?.oil).toBe(0.37);
+  expect(oil).not.toHaveBeenCalled();
+});
+
+it('continues at the Brunnen if an older save has already dismissed the caught pack', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_9', fired: ['b:treiben'] };
+  initial.systems.hunt = { pack: null };
+  const game = await boot(initial);
+  game.player.teleport(1277, -1537);
+  const configure = vi.fn();
+  game.events.on('threat:configure', configure);
+  game.events.emit('game:start', { resumed: true });
+  game.tick();
+  expect(game.player.position).toMatchObject({ x: 1383, z: -1477 });
+  expect(configure).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ active: true, mode: 'drive' }));
 });
 
 describe('the first time travel in the story runtime (TASK-089)', () => {

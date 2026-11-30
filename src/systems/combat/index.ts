@@ -495,7 +495,7 @@ class Combat {
     const shortfall = minimum - this.balmCount();
     if (shortfall > 0) {
       this.emit('item:grant', { item: 'item.balsam', count: shortfall, quiet: true, reason: 'combat:boss-supply' });
-      this.hud.caption(t('combat.bossSupply', { count: shortfall }), 'info', 4200, true);
+      this.ctx.ui.actionAward(t('combat.bossSupply', { count: shortfall }), 4200);
     } else this.ctx.save.autosave('combat-boss-supply', true);
   }
 

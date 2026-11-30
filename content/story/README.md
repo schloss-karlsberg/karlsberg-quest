@@ -177,8 +177,9 @@ In July 1793 the kennel pack appears only before the gate is opened. Continue cr
 from the saved gate if the release arrived too late to be counted. While players are in the present,
 the story points to the current return anchor. The Westblick rewind returns a saved 1789 view to
 1796 at the saved location. The scripted rewind controls era shifts until it returns to 1796.
-A defeat at the Baumagazin resumes at that beat. The Zwinger waypoint remains available in the
-present after the drive.
+A defeat at the Baumagazin resumes at that beat. After the crossing at the Brunnen, the drive
+marker follows the pack's current `via` point and then the Zwinger. The destination stays marked
+after the pack leaves. Laub’s earlier lines stay heard on retry. The pack warns about taking the old shortcut and a soft catch restarts the drive beside the Brunnen. Continue uses the saved position to find the active leg.
 
 ## Conditions
 

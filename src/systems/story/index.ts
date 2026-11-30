@@ -286,7 +286,7 @@ class StoryRuntime {
   /** The pack is chasing the player (hunt:alert): holding Q does not bring you home (bible: "nicht, solange Sie jemand ansieht"). */
   private packChasing = false;
   private frostCatchPending = false;
-  private blockedToastAt = -99;
+  private qHoldBlocked = false;
   /** An fx transition is running (between shift:begin and shift:done). */
   private shifting = false;
   /** A Chronik echo is playing (between echo:start and echo:end). */
@@ -531,10 +531,14 @@ class StoryRuntime {
       this.caughtAt = { x: p.x, z: p.z, by, boss: boss === true };
       const key = family ? `story.caught.combat.${family}` : '';
       const frost = by === 'pack' && this.slice.beat === 'k2_2';
+      const chase = by === 'pack' && this.slice.threats.pack?.mode === 'parforce';
       this.caught(by, {
         soft: soft === true,
         text: frost ? t('story.caught.frost') : key && hasString(key) ? t(key) : undefined,
-        sub: by === 'combat' ? t('story.caught.sub.combat') : undefined,
+        sub: by === 'combat' ? t('story.caught.sub.combat') :
+          frost ? t('story.caught.frostRoute') :
+          by === 'pack' && soft && this.slice.beat === 'k4_9' ? t('story.caught.driveRoute') :
+          chase ? t('story.caught.chaseRoute') : undefined,
       });
     });
     // an echo shows its own date in the era label (playtest round 3: "Heute · 2025" over 1840)
@@ -646,9 +650,22 @@ class StoryRuntime {
   private resume(useCheckpoint = false): void {
     // Continue restores the checkpoint. The live queue that would spawn Jost's pack is gone (TASK-042).
     migrateInterruptedHunt(this.slice, this.ctx.state.mutable);
+    const driveStarted = this.slice.beat === 'k4_9' && this.slice.fired.includes('b:treiben');
     this.engine.resume(useCheckpoint);
     const s = this.slice;
     const flags = this.ctx.state.state.flags;
+    if (driveStarted && s.beat === 'k4_9' && this.ctx.era.current === 'today') {
+      s.fired.push('b:treiben');
+      const beat = this.engine.beat();
+      const drive = beat?.on?.find((r) => r.id === 'treiben');
+      const savedPack = this.ctx.state.state.systems.hunt?.pack;
+      // Older saves made under the catch curtain already dropped their pack.
+      if (!savedPack && !useCheckpoint && beat?.wake) {
+        this.teleport(beat.wake.x, beat.wake.z, beat.wake.yaw);
+      }
+      // Requeue only owed lines. An active saved pack restores its waypoint from the player position.
+      if (drive) this.run(drive.do.filter((a) => a.do === 'threat' ? !savedPack : a.do === 'say' && !!this.sayText(a)), false);
+    }
     // A save during the warning can carry the patrol objective without the delayed pack spawn.
     if (s.chapter === 'k2' && s.beat === 'k2_2' && this.ctx.era.current === '1793-02' &&
         flags['k2.augen'] && !this.ctx.state.state.systems.hunt?.pack) {
@@ -2052,15 +2069,14 @@ class StoryRuntime {
   }
 
   private shiftRefused(text: string): void {
-    if (this.time - this.blockedToastAt <= 3) return;
-    this.blockedToastAt = this.time;
-    this.ctx.ui.toast(t(text), 2200);
+    this.ctx.ui.feedback(t(text));
   }
 
   /** Tap at an authored anchor to cross. Hold in the past to return to the spring. */
   private updateShiftKey(dt: number): void {
     const ctx = this.ctx;
     const pressed = ctx.input.wasPressed('shift');
+    if (pressed) this.qHoldBlocked = false;
     const era = ctx.era.current;
     const returning = inPlaceReturn(ctx.state.state.flags, era);
     // An ordinary hold can carry through a guard escort. The court clears its own freeze when
@@ -2078,7 +2094,9 @@ class StoryRuntime {
       // „Zur Gruppe“ is on offer: the hold is the walk system's
       if (this.findPrompt || !pressed) return;
       const a = shiftAnchor(ctx.state.state.flags);
-      if (a && a.to !== era && anchorInRange(a, p)) this.requestShift(a.to, 'anchor');
+      const pack = this.slice.threats.pack;
+      if (pack?.active && pack.mode === 'drive') this.shiftRefused('story.shift.drive');
+      else if (a && a.to !== era && anchorInRange(a, p)) this.requestShift(a.to, 'anchor');
       else this.shiftRefused(a?.to !== 'today' && a?.point ? 'story.shift.notHere' : 'story.shift.noAnchor');
       return;
     }
@@ -2101,16 +2119,21 @@ class StoryRuntime {
       const hunt = ctx.state.state.systems['hunt'] as { alert?: unknown } | undefined;
       if (this.packChasing || (typeof hunt?.alert === 'number' && hunt.alert >= 0.8)) {
         this.qHold = 0;
-        this.shiftRefused('ui.hud.return_blocked');
+        if (!this.qHoldBlocked) this.shiftRefused('ui.hud.return_blocked');
+        this.qHoldBlocked = true;
         return;
       }
+      this.qHoldBlocked = false;
       this.qHold += dt;
       if (this.qHold > 1.2) {
         this.qHold = 0;
         // WP-04: the 'return' reason brings you home to the Quelle when the shift is done
         this.requestShift('today', 'return');
       }
-    } else this.qHold = 0;
+    } else {
+      this.qHold = 0;
+      this.qHoldBlocked = false;
+    }
   }
 
   frame(dt: number): void {

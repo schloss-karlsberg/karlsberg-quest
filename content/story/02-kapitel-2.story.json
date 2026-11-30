@@ -347,7 +347,7 @@
           "id": "k2_2-leise",
           "when": { "all": [{ "era": "1793-02" }, { "flag": "k2.augen" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.leise", "text": "Laterne aus ({lantern}). Geduckt ({crouch}) zwischen den Hunden bis zur Hecke", "x": 1478, "z": -584 }]
+          "do": [{ "do": "objective", "id": "k2.leise", "text": "Laterne aus ({lantern}). Geduckt ({crouch}) am Rand der Allee bis zur Hecke", "x": 1478, "z": -584 }]
         },
         {
           "id": "k2_2-weg",

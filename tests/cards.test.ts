@@ -4,7 +4,7 @@ import { CARD_GAP, CardDirector, SOFT_MAX, subtitlesCoverToast } from '../src/ui
 import type { ModalHandle } from '../src/ui/modal';
 
 /** Card discipline (playtest round 4): one centre card at a time, held in fights and conversations. */
-function rig(talkPromptShown?: () => boolean) {
+function rig(worldPromptOwner?: () => string | null) {
   let toast: string | null = null;
   let toastHeld = false;
   const hud = {
@@ -15,7 +15,7 @@ function rig(talkPromptShown?: () => boolean) {
   };
   const open: ModalHandle[] = [];
   const modals = { get count() { return open.filter((m) => !m.closed).length; } };
-  const d = new CardDirector(hud, modals, talkPromptShown);
+  const d = new CardDirector(hud, modals, worldPromptOwner);
   const card = (log: string[], name: string) => () => {
     let closed = false;
     const m: ModalHandle = {
@@ -69,7 +69,7 @@ describe('CardDirector', () => {
 
   it.each([false, true])('defers a clue page while an NPC prompt is shown (conversation opened: %s)', (talk) => {
     let prompt = true;
-    const { d, card } = rig(() => prompt);
+    const { d, card } = rig(() => prompt ? 'npc' : null);
     const log: string[] = [];
     d.modal('clue:a', card(log, 'a'));
     d.tick(CARD_GAP);
@@ -84,10 +84,84 @@ describe('CardDirector', () => {
     expect(log).toEqual(['a']);
   });
 
+  it('keeps two queued clues off a world prompt and lets an intentional examination through', () => {
+    let prompt: string | null = null;
+    const { d, card, top } = rig(() => prompt);
+    const log: string[] = [];
+    d.modal('clue:note', card(log, 'note'), () => true);
+    d.modal('clue:memory', card(log, 'memory'), () => true);
+    // The interaction is published later in the update that queued the pages.
+    prompt = 'chronik';
+    d.tick(1);
+    expect(log).toEqual([]);
+    expect(d.pending).toBe(2);
+    expect(d.holdReasons()).toContain('world-prompt');
+
+    d.modal('clue:examined', card(log, 'examined'));
+    expect(log).toEqual(['examined']);
+    top().close();
+    d.tick(1);
+    expect(log).toEqual(['examined']);
+
+    prompt = null;
+    d.tick(1);
+    expect(log).toEqual(['examined', 'note']);
+    top().close();
+    prompt = 'shift-anchor';
+    d.tick(1);
+    expect(log).toEqual(['examined', 'note']);
+    prompt = null;
+    d.tick(1);
+    expect(log).toEqual(['examined', 'note', 'memory']);
+  });
+
+  it('delivers an explicitly examined page at its source even after another world prompt appears', () => {
+    let prompt: string | null = 'chronik';
+    let moved = false;
+    const { d, hud, card, top } = rig(() => prompt);
+    const log: string[] = [];
+    hud.inAction = true;
+    d.modal('clue:document', card(log, 'document'), () => moved);
+    expect(log).toEqual([]);
+    hud.inAction = false;
+    d.tick(1);
+    expect(log).toEqual(['document']);
+
+    d.modal('clue:note', card(log, 'note'), () => moved);
+    moved = true;
+    top().close();
+    d.tick(1);
+    expect(log).toEqual(['document']);
+    prompt = null;
+    d.tick(1);
+    expect(log).toEqual(['document', 'note']);
+  });
+
+  it('rechecks queued page priority when the first world prompt appears after examination', () => {
+    let prompt: string | null = null;
+    const { d, card, top, hud } = rig(() => prompt);
+    const log: string[] = [];
+    hud.inAction = true;
+    d.modal('clue:background', card(log, 'background'), () => true);
+    d.modal('clue:examined', card(log, 'examined'));
+    hud.inAction = false;
+    prompt = 'chronik';
+    d.tick(1);
+    expect(log).toEqual(['examined']);
+    top().close();
+    const other = card(log, 'pause')();
+    prompt = null;
+    d.tick(1);
+    expect(log).toEqual(['examined', 'pause']);
+    other.close();
+    d.tick(1);
+    expect(log).toEqual(['examined', 'pause', 'background']);
+  });
+
   it('waits for a chapter card and lets awards through while an NPC prompt defers a clue', () => {
     let prompt = false;
     let chapterCard = true;
-    const { d, card, top } = rig(() => prompt);
+    const { d, card, top } = rig(() => prompt ? 'npc' : null);
     const opened: string[] = [];
     d.extraHold = () => chapterCard;
     d.modal('clue:a', card(opened, 'Clue'));

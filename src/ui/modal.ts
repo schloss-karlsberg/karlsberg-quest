@@ -6,6 +6,7 @@ import { PointerTap } from './pointerTap';
 export interface ModalAction {
   label: string;
   primary?: boolean;
+  keyHint?: string;
   /** Return false to keep the modal open. */
   onClick?: () => void | boolean;
 }
@@ -146,7 +147,7 @@ export class ModalManager {
           onclick: () => {
             if (a.onClick?.() !== false) handle.close();
           },
-        }, a.label),
+        }, a.label, a.keyHint ? h('kbd.kq-modal-key', { 'aria-hidden': 'true' }, a.keyHint) : null),
       );
     }
     if (!o.actions?.length) actionsEl.remove();

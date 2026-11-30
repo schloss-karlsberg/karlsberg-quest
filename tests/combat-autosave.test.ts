@@ -42,6 +42,7 @@ function startCombat(state: GameStateStore, events: EventBus, save: SaveManager,
   const debug: Pick<KqHooks, 'combat'> = {};
   vi.stubGlobal('window', { kq: debug });
   const era = { current: startEra, info: { night: false } };
+  const actionAward = vi.fn();
   const ctx = {
     state, events, save, scene: new Scene(), camera: new PerspectiveCamera(), audio: { unlocked: false, noise: () => null },
     settings: { state: { ...defaultSettings(), damageNumbers: false, soundIndicators: false } }, quality: { level: 'low', listeners: [] },
@@ -53,14 +54,14 @@ function startCombat(state: GameStateStore, events: EventBus, save: SaveManager,
       heightAt: () => 0, surfaceAt: () => 'grass', collider: { enabled: false },
       heightfield: { slopeDeg: () => 0 }, look: { sky: { stars: 0 }, sun: { elevation: 30 } },
     },
-    ui: { layer: () => null, hud: { busy() {} }, modals: { count: 0 }, cards: { source() {} } },
+    ui: { actionAward, layer: () => null, hud: { busy() {} }, modals: { count: 0 }, cards: { source() {} } },
     renderer: { domElement: { addEventListener() {} } },
   } as unknown as GameContext;
   combatSystem.init(ctx);
   const step = (frames = 1) => { for (let i = 0; i < frames; i++) combatSystem.update(1 / 60); };
   step();
   const combat = debug.combat!;
-  return { combat, sim: combat.sim()!, era, step, ctx };
+  return { combat, sim: combat.sim()!, era, step, ctx, actionAward };
 }
 
 it('writes updated HP, stamina and Bannlicht in the autosave from a level-up kill', () => {
@@ -264,14 +265,14 @@ it.each([
     save.save('supply');
   });
   events.on('item:grant', grant);
-  const { sim, step } = startCombat(state, events, save, new Vector3(), era);
+  const { sim, step, actionAward } = startCombat(state, events, save, new Vector3(), era);
   events.emit('enemy:spawn', { group, kind, era, x: 0, z: -6, count: 1, boss: true });
   expect(inventory()[balm]).toBe(before);
   step();
   expect(sim.live().find((e) => e.group === group)?.state).toBe('intro');
   expect(inventory()[balm]).toBe(minimum);
   expect(grant).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ item: balm, count: minimum - before }));
-  expect(caption).toHaveBeenCalledWith(`Wegvorrat eingepackt (+${minimum - before} Kräuterbalsam).`, 'info', 4200, true);
+  expect(actionAward).toHaveBeenCalledExactlyOnceWith(`Wegvorrat eingepackt (+${minimum - before} Kräuterbalsam).`, 4200);
 
   expect(save.load('supply')).toBe(true);
   inventory()[balm] = 0; // Re-approaching cannot restock supplies.
@@ -279,4 +280,5 @@ it.each([
   expect(sim.live().find((e) => e.group === group)).toMatchObject({ phase: 1, state: 'notice' });
   expect(inventory()[balm]).toBe(0);
   expect(grant).toHaveBeenCalledTimes(1);
+  expect(actionAward).toHaveBeenCalledTimes(1);
 });
