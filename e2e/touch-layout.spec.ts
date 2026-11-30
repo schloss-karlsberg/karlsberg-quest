@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { type Locator, expect, test } from '@playwright/test';
 import { topicLabel } from '../src/systems/npc/roster';
 import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
+import { stepToCard } from './helpers/cards';
 import { ciScale } from './helpers/ci';
 import { waitForHooks } from './helpers/pause';
 
@@ -408,7 +409,7 @@ test.describe('production phone layout', () => {
     await id('dialogue').locator('.kqs-skip').tap();
     await finishDialogue();
 
-    expect(await page.evaluate(() => window.kq!.quests!.accept('q.k1.ankunft'))).toBe(true);
+    expect(await page.evaluate(() => window.kq!.quests!.accept('q.k1.lohn'))).toBe(true);
     await page.evaluate(() => {
       const k = window.kq!;
       k.ctx.ui.hud.prompt('Q', 'Gedrückt halten: zur Quelle im Heute', 'shift-anchor');
@@ -467,9 +468,9 @@ test.describe('production phone layout', () => {
     await page.evaluate(() => {
       const k = window.kq!;
       k.ctx.ui.cards.clearToasts();
-      k.ctx.events.emit('level:up', { level: 2, points: 1 });
-      k.step(60);
+      k.progression!.level(k.progression!.state().level + 1);
     });
+    await stepToCard(page, '.kqp-card.kqp-in:not(.kqp-held, .kqp-out)', 'present');
     await fits('level card', [id('level-card')]);
 
     await page.evaluate(() => {
@@ -496,20 +497,31 @@ test.describe('production phone layout', () => {
       k.story!.caught('combat');
     });
     await fits('caught footer', [page.locator('.kqs-curtain-text'), page.locator('.kqs-curtain-sub')], [], true);
-    await page.evaluate(() => {
+    const clearShiftCaption = await page.evaluateHandle(() => {
       const k = window.kq!;
       k.step(210);
-      k.ctx.events.emit('shift:request', { to: '1789' });
+      const { events, t, ui: { hud } } = k.ctx;
+      const text = t('fx.cap.shift');
+      const subtitle = hud.subtitle;
+      let clear: (() => void) | undefined;
+      // Extend the shift's own caption as it is queued, before wall time can expire it.
+      hud.subtitle = (...args) => {
+        if (args[1] !== text) return subtitle.apply(hud, args);
+        args[2] = 60_000;
+        clear = subtitle.apply(hud, args);
+        return clear;
+      };
+      try {
+        events.emit('shift:request', { to: '1789' });
+      } finally {
+        hud.subtitle = subtitle;
+      }
+      if (!clear) throw new Error('The era shift did not issue its caption.');
+      return clear;
     });
     expect(await page.evaluate(() => window.kq!.fx!.state().shift)).toMatchObject({ active: true, to: '1789' });
     await expect(page.locator('.kq-prompt.show')).toBeHidden();
     const shiftCaption = subtitles.filter({ hasText: 'Ein hoher, reiner Ton aus der Bussole' });
-    await expect(shiftCaption).toBeVisible();
-    // The HUD extends matching captions. Keep the real shift caption up across all four resizes.
-    const clearShiftCaption = await page.evaluateHandle(() => {
-      const { ui, t } = window.kq!.ctx;
-      return ui.hud.subtitle(null, t('fx.cap.shift'), 60_000);
-    });
     await fits('era-shift caption', [shiftCaption]);
     await clearShiftCaption.evaluate((clear) => clear());
     await clearShiftCaption.dispose();

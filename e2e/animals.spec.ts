@@ -303,7 +303,7 @@ test('animals (d): t10 opens on the deer with the reh shot, from the stop and fr
     });
     expect(off).toBeLessThan(0.05);
     await expect(sneak).toBeVisible();
-    if (s.touch) await expect(sneak.locator('kbd')).toHaveAttribute('data-key', 'Ducken');
+    if (s.touch) await expect(sneak.locator('.kq-touch-name')).toHaveText('Ducken ·');
     else await expect(sneak.locator('kbd')).toHaveText('C');
     if (s.touch) {
       await page.evaluate(() => window.kq!.teleport(704, -758, 160, 0));
