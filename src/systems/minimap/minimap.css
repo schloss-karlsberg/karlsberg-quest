@@ -58,3 +58,16 @@ html[data-kq-touch] .kq-minimap {
     }
   }
 }
+
+@media (max-height: 500px) {
+  /* A boss fight with a radio line up: the card takes the band's left side and the boss bar sits
+     between the card and the map; at 667×375 that left it 37 px wide (round-ten playtest F-Y2).
+     The map steps back while both are on screen and returns its slot to the bar. */
+  html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show):has(.kq-dock-boss .kqc-boss:not([style*='display: none'])) {
+    --kq-minimap-slot: 0;
+
+    & > .kq-minimap {
+      display: none;
+    }
+  }
+}

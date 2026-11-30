@@ -39,6 +39,7 @@ export const de: Record<string, string> = {
   'pause.licences': 'Lizenzen & Quellen',
   'pause.save': 'Speichern',
   'pause.saved': 'Spielstand gespeichert.',
+  'pause.savePending': 'Der Spielstand wird gespeichert, sobald die laufende Szene vorbei ist.',
   'pause.toTitle': 'Zum Titelbild',
   'pause.controls': 'Steuerung',
 

@@ -157,6 +157,19 @@ export interface StoryHost {
 // (RPG: quest commands, xp and items are granted once; enemy groups and pickups are idempotent by id)
 const ONE_SHOT = new Set(['say', 'shift', 'teleport', 'card', 'sound', 'toast', 'cue', 'chronik', 'ending', 'echo', 'grant', 'quest', 'xp', 'item', 'cinematic', 'fade']);
 
+/**
+ * The anchor action in effect when `beatId` is entered after the chapter's earlier beats were played
+ * in order (their enter, then their exit), or undefined at the start or with none set before.
+ */
+export function carriedAnchor(f: StoryFile, beatId: string): Action | undefined {
+  let anchor: Action | undefined;
+  for (const b of f.beats) {
+    if (b.id === beatId) return anchor;
+    for (const a of [...(b.enter ?? []), ...(b.exit ?? [])]) if (a.do === 'anchor') anchor = { ...a, delay: undefined };
+  }
+  return undefined;
+}
+
 export function runsOnResume(a: Action): boolean {
   return a.onResume ?? !ONE_SHOT.has(a.do);
 }
@@ -408,6 +421,10 @@ export class StoryEngine {
     s.fired = [];
     if (!s.unlocked.includes(chapterId)) s.unlocked.push(chapterId);
     this.host.chapterEntered(f, { resume, replay: opts.replay, ...(opts.handover ? { handover: true } : {}) });
+    // A jump into the middle of a chapter (`kq.story.goto`) skips the beats that set the Bussole's
+    // anchor: carry the last one, as playing them in order would have (round-ten playtest F-Y1).
+    const carried = resume ? undefined : carriedAnchor(f, beat);
+    if (carried) this.host.run([carried], { resume: false, source: `${chapterId}/${beat}:carried`, beat });
     this.enterBeat(beat, resume);
   }
 

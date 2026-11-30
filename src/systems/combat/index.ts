@@ -714,6 +714,12 @@ class Combat {
       this.revealLeft -= dt;
       if (this.revealLeft <= 0) ctx.ui.hud.busy('reveal', false, 0);
     }
+    // The boss title fades on game time like the reveal: rendered frames do not advance in ?manual
+    // stepping, and the boss supply notice waits for the title (round-ten playtest F-X1).
+    if (this.titleLeft > 0) {
+      this.titleLeft -= dt;
+      if (this.titleLeft <= 0) this.hud.hideTitle();
+    }
     const evs = this.frozenAI ? this.stepFrozen(dt * slowK, inp) : this.sim.step(dt * slowK, inp);
     // One step's events land in one autosave: a last guard's kill XP must not persist a cleared
     // cache group before travel opens the cache on enemy:cleared.
@@ -1439,12 +1445,6 @@ class Combat {
     } else this.shakeNow = 0;
     this.revealCamera(dt);
     this.cameraClearance(dt);
-    if (this.titleLeft > 0) {
-      this.titleLeft -= dt;
-      if (this.titleLeft <= 0) {
-        this.hud.hideTitle();
-      }
-    }
     // the Bannlicht flare: the lantern blazes for a moment (local, never a full-screen flash)
     if (this.bannFx) {
       this.bannFx.t = Math.max(0, this.bannFx.t - dt / 0.55);

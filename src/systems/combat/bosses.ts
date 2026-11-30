@@ -33,6 +33,8 @@ export const BOSS_TURN: Record<string, number> = { schuldbuch: 1.4, pikeur: 2.6,
 
 export const BOSS_OPENING = { seconds: [3.2, 2.7, 2.2], dodgeBonus: 1.2, dodgeLead: 0.32 } as const;
 export const BOSS_BOUNCE_AFTER = 2;
+/** Save flag: Laub's opening rule has been said once (at the first boss's first opening, or after glancing hits). */
+export const BOSS_OPENING_TAUGHT = 'combat.bossOpeningTaught';
 const OPEN_HIT = { mul: 1.25, weak: true, armored: false } as const;
 const OPEN_STRAW = { ...OPEN_HIT, mul: 1.1 } as const;
 

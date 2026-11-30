@@ -360,6 +360,9 @@ All invented, all spectral, all with German names. Data: `src/rpg/enemies.ts` (i
   The Schuldbuch gets „Weich aus, dann triff das offene Siegel. Bannlicht öffnet es auch.“
   Active Bullet-Time adds „Bullet-Time hilft beim Timing.“ The game checkpoints the existing flags
   when Laub gives the lesson or the player first lands a hit during an opening.
+  The first opening of the first boss the player meets also gives the lesson once, even before any
+  hit (`combat.bossOpeningTaught`, round ten), so a player who hits the opening by luck still hears
+  the rule; later bosses teach only after glancing hits.
 - The marker-route check uses open ground, earned gear and unspent talents. Across the 50 fixed
   seeds per fight, the novice wins within three tries and the competent profile wins first try.
   The second phase introduces an attack in every boss trial. The three Küchenhof fights, the

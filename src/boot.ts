@@ -31,7 +31,7 @@ import { SYSTEM_LOADERS } from './systems';
 import { actionLabel } from './ui/actionLabel';
 import { bindShiftNotices } from './ui/cards';
 import { type BootLoader, LoaderView, type LoadingRequest } from './ui/loader';
-import { openLicences, openPause, setAssetLicences } from './ui/menus';
+import { manualSaveOutcome, openLicences, openPause, setAssetLicences } from './ui/menus';
 import { openPausePage } from './ui/pause-pages';
 import { bindPhoneVisibility } from './ui/phoneLifecycle';
 import { blockPromptsDuringScenes } from './ui/promptBlocks';
@@ -709,7 +709,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     modals: ui.modals,
     settings,
     attribution: () => data.attribution.items,
-    save: () => save.flushAutosave('manual'),
+    save: () => manualSaveOutcome(save.flushAutosave('manual'), save),
     toTitle: () => toTitle(),
   };
   let pauseMenuOpen = false;

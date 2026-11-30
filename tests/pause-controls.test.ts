@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { MemoryStorage, SettingsStore } from '../src/core/save';
 import { h } from '../src/ui/dom';
-import { openPause } from '../src/ui/menus';
+import { type ManualSave, manualSaveOutcome, openPause } from '../src/ui/menus';
 import { ModalManager } from '../src/ui/modal';
 import { addPausePage, addPageSection, openPausePage, pageSections, pausePageHandle, refreshPausePage } from '../src/ui/pause-pages';
 import { settingsForm } from '../src/ui/settings';
@@ -15,7 +15,7 @@ function pause() {
   const onChange = vi.spyOn(modals, 'onChange');
   const onClose = vi.fn();
   const settings = new SettingsStore(new MemoryStorage());
-  const save = vi.fn(() => false);
+  const save = vi.fn((): ManualSave => 'off');
   const menu = openPause({ modals, settings, save, attribution: () => [], toTitle: vi.fn() }, onClose);
   return { root, modals, save, menu, onChange, onClose };
 }
@@ -24,12 +24,31 @@ function escape(repeat = false) {
   window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code: 'Escape', repeat }));
 }
 
-it('keeps the game paused until the final close and only acknowledges a successful manual save', () => {
+it('answers every manual save: saved, waiting for the scene, or the storage warning; ?nosave stays silent (F-Y6)', () => {
+  const { root, modals, save } = pause();
+  const last = () => String(root.element.textContent);
+  root.byId('pause-save').click();
+  expect(modals.count).toBe(1);
+  for (const [result, text] of [['saved', 'Spielstand gespeichert.'], ['pending', 'sobald die laufende Szene vorbei ist'], ['failed', 'Browserspeicher ist voll oder gesperrt']] as const) {
+    save.mockReturnValue(result);
+    root.byId('pause-save').click();
+    expect(modals.count).toBe(2);
+    expect(last()).toContain(text);
+    escape();
+    expect(modals.count).toBe(1);
+  }
+  expect(manualSaveOutcome(true, { enabled: true, held: true })).toBe('saved');
+  expect(manualSaveOutcome(false, { enabled: false, held: false })).toBe('off');
+  expect(manualSaveOutcome(false, { enabled: true, held: true })).toBe('pending');
+  expect(manualSaveOutcome(false, { enabled: true, held: false })).toBe('failed');
+});
+
+it('keeps the game paused until the final close and acknowledges a manual save', () => {
   const { root, modals, menu, save, onChange, onClose } = pause();
   root.byId('pause-save').click();
   expect(save).toHaveBeenCalledOnce();
   expect(modals.count).toBe(1);
-  save.mockReturnValue(true);
+  save.mockReturnValue('saved');
   root.byId('pause-save').click();
   expect(modals.count).toBe(2);
   expect(modals.backdrop).toBe('still');

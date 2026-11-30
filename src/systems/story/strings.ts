@@ -44,7 +44,7 @@ addStrings('de', {
   'story.caught.sub.combat': 'Niedergeworfen. Nicht verloren.',
   'story.caught.wake': 'Du wachst an der Quelle auf. Was bestätigt ist, bleibt.',
   'story.meter.return': 'Die Erinnerung lässt dich los.',
-  'story.caught.wakePoint': 'Du kommst am Reisepunkt {name} in der Gegenwart zu dir. Nichts ist verloren.',
+  'story.caught.wakePoint': 'Du kommst am Reisepunkt „{name}“ in der Gegenwart zu dir. Nichts ist verloren.',
   'story.caught.wakeAnchor': 'Du kommst in der Gegenwart dort zu dir, wo der Zeitsprung begann. Nichts ist verloren.',
   'story.caught.backQ': 'Hier ging es hinüber: Q – zurück in die Erinnerung',
   'story.oil.half': 'Die Hälfte des Öls ist verbraucht. Behalten Sie das im Auge.',

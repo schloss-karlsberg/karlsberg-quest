@@ -12,7 +12,7 @@ import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
 import { callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
-import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
+import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_OPENING_TAUGHT, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
   AttackTokens,
@@ -1887,6 +1887,7 @@ export class CombatSim {
     }
     this.bossBounces.delete(e.group);
     this.flags[flag] = true;
+    if (!weak) this.flags[BOSS_OPENING_TAUGHT] = true;
     this.out.push({ type: 'bossLesson', e, announce: !weak });
   }
 
@@ -1895,6 +1896,15 @@ export class CombatSim {
     this.setState(e, 'recover');
     e.exposed = seconds;
     this.out.push({ type: 'bossOpening', e, seconds, extended: e.openingDodged });
+    // The first opening of the first boss the player meets states the rule once, even for a player
+    // whose first blow lands in the opening by luck (round-ten playtest F-Y5). Later bosses teach
+    // only after glancing hits; the save's flags remember it across Continue.
+    if (this.flags[BOSS_OPENING_TAUGHT] !== true) {
+      this.flags[BOSS_OPENING_TAUGHT] = true;
+      this.flags[`combat.bossOpeningLesson.${e.group}`] = true;
+      this.bossBounces.delete(e.group);
+      this.out.push({ type: 'bossLesson', e, announce: true });
+    }
   }
 
   private checkPhase(e: Enemy): void {
