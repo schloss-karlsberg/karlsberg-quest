@@ -921,12 +921,23 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(await beat(page)).toBe('k1_13');
   await walk(page, [[1811, 361.5]], { tol: 0.4 });
   await page.evaluate(() => {
-    window.kq!.press('KeyL', 2);
-    window.kq!.press('Space', 2);
+    const k = window.kq!;
+    if (!k.ctx.player.stats.lanternLit) k.press('KeyL', 2);
+    // Space also rolls in combat. Stand without dodging out of the page's interaction radius.
+    if (k.ctx.player.stance === 'crouch') k.press('KeyC', 2);
+    else if (k.ctx.player.stance === 'prone') k.press('KeyX', 2);
     (window as unknown as W).__k1.face(1811, 366);
-    window.kq!.ctx.player.pitch = -0.4;
-    window.kq!.step(4);
+    k.ctx.player.pitch = -0.4;
+    k.step(4);
   });
+  await putAwayPages(page);
+  const atInteraction = await page.evaluate(() => {
+    const k = window.kq!;
+    const p = k.ctx.player.position;
+    return { distance: Math.hypot(p.x - 1811, p.z - 363), prompt: k.ctx.ui.hud.promptShown() };
+  });
+  expect(atInteraction.distance).toBeLessThan(4);
+  expect(atInteraction.prompt).toMatchObject({ owner: 'chronik', key: 'E' });
   const chase = await page.evaluate(() => {
     const k = window.kq!;
     const target = k.chronik!.target();
