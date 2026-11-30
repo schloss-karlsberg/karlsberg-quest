@@ -1,7 +1,7 @@
 ---
 id: TASK-220
 title: Make the whole campaign playable on phones
-status: in-progress
+status: review
 priority: 2
 tags: [touch, ui]
 created: 2026-11-30
@@ -37,3 +37,6 @@ _Status: approved 2026-11-30_
 - Follow-up: play the full campaign on a physical iPhone and Android phone. Measure frame pacing at the first-run graphics tier and exercise WebGL restoration, background/foreground audio, and browser bars.
 - Audit: player combat has no separate block action. The block mechanic belongs to enemies. Bullet-Time is a deterministic debug stepping mode. The Festsaal campaign choice is an in-world Aktion prompt.
 - Hosted run 46422243421 passed 12 cases. Corrected three failures in the listening prompt, radio advance slot, and tracker/vitals spacing after inspecting hosted screenshots.
+- Hosted run 46426907511 passed all three touch-layout checks. Its live touch shard is running.
+- Gates green: 260 unit test files, 3,621 tests passed, 17 existing todos, content validated with 28 existing warnings, and production build passed.
+- Review branch: https://github.com/schloss-karlsberg/karlsberg-quest/pulls?q=is%3Apr+head%3Afix%2Ftouch-everywhere
