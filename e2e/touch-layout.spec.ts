@@ -333,7 +333,7 @@ test.describe('production phone layout', () => {
 
   test('campaign overlays and controls fit the real game at compact sizes', async ({ page }) => {
     test.setTimeout(ciScale(300_000));
-    await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low');
+    await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
     await waitForHooks(page, ['combat', 'cinematic', 'story', 'chronik', 'photo', 'progression', 'travel', 'quests', 'party', 'fx']);
     await page.evaluate(() => {
       const k = window.kq!;
@@ -408,6 +408,7 @@ test.describe('production phone layout', () => {
     await id('dialogue').locator('.kqs-skip').tap();
     await finishDialogue();
 
+    expect(await page.evaluate(() => window.kq!.quests!.accept('q.k1.ankunft'))).toBe(true);
     await page.evaluate(() => {
       const k = window.kq!;
       k.ctx.ui.hud.prompt('Q', 'Gedrückt halten: zur Quelle im Heute', 'shift-anchor');
@@ -502,7 +503,16 @@ test.describe('production phone layout', () => {
     });
     expect(await page.evaluate(() => window.kq!.fx!.state().shift)).toMatchObject({ active: true, to: '1789' });
     await expect(page.locator('.kq-prompt.show')).toBeHidden();
-    await fits('era-shift caption', [subtitles.filter({ hasText: 'Ein hoher, reiner Ton aus der Bussole' })]);
+    const shiftCaption = subtitles.filter({ hasText: 'Ein hoher, reiner Ton aus der Bussole' });
+    await expect(shiftCaption).toBeVisible();
+    // The HUD extends matching captions. Keep the real shift caption up across all four resizes.
+    const clearShiftCaption = await page.evaluateHandle(() => {
+      const { ui, t } = window.kq!.ctx;
+      return ui.hud.subtitle(null, t('fx.cap.shift'), 60_000);
+    });
+    await fits('era-shift caption', [shiftCaption]);
+    await clearShiftCaption.evaluate((clear) => clear());
+    await clearShiftCaption.dispose();
     await page.evaluate(() => window.kq!.step(100));
 
     await page.evaluate(() => {
