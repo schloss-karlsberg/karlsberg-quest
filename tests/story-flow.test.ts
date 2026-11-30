@@ -251,7 +251,19 @@ describe('dialogue queue rules', () => {
     expect(drain(q)).toEqual(ids);
   });
 
-  it.todo('decide how to handle a playing sequence that alone exceeds the waiting line cap');
+  it('allows oversized playing sequences and drops only unstarted competitors', () => {
+    const q = mk(() => 7);
+    const ids = Array.from({ length: MAX_QUEUE + 3 }, (_, i) => `continuation-${i}`);
+    q.push({ id: 'unstarted' });
+    for (const id of ids) q.push({ id, group: 7 });
+    for (let group = 8; group < 108; group++) {
+      for (const id of ids) q.push({ id, group });
+      expect(q.length).toBe(ids.length);
+    }
+    expect(q.push({ id: 'urgent', priority: 'now' }, true)?.id).toBe('urgent');
+    expect(q.dropped).toBe(1 + ids.length * 100);
+    expect(drain(q)).toEqual(ids);
+  });
 
   it('low-priority lines expire after LOW_TTL seconds', () => {
     const q = mk();

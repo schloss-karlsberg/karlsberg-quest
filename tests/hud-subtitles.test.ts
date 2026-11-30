@@ -214,6 +214,17 @@ describe('Hud subtitles', () => {
     expect(hud.promptShown()?.owner).toBe('story');
   });
 
+  it('does not keep prompts blocked in a new game after a parked cinematic', () => {
+    const hud = new Hud();
+    const events = new EventBus();
+    blockPromptsDuringScenes(events, hud);
+    events.emit('cinematic:start', { id: 'tour.reh', seconds: 6 });
+    events.emit('game:title', {});
+    events.emit('game:start', { resumed: false });
+    hud.prompt('E', 'Ansprechen', 'story');
+    expect(hud.promptShown()).toMatchObject({ owner: 'story', text: 'Ansprechen' });
+  });
+
   it('shows at most two sound captions at once; a third waits its turn (TASK-085)', () => {
     const hud = new Hud();
     const shown = subtitleBox(hud);

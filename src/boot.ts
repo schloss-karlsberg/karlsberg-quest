@@ -30,7 +30,7 @@ import { bindViewport } from './render/viewport';
 import { SYSTEM_LOADERS } from './systems';
 import { actionLabel } from './ui/actionLabel';
 import { bindShiftNotices } from './ui/cards';
-import type { BootLoader, LoadingRequest } from './ui/loader';
+import { type BootLoader, LoaderView, type LoadingRequest } from './ui/loader';
 import { openLicences, openPause, setAssetLicences } from './ui/menus';
 import { blockPromptsDuringScenes } from './ui/promptBlocks';
 import { openNews } from './ui/news';
@@ -64,7 +64,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   const skipTitle = debug || params.has('notitle');
   const kapitel = kapitelJump(params);
   const readOnly = params.has('nosave');
-  const storage = defaultStorage();
+  const storage = defaultStorage(readOnly);
   const settings = new SettingsStore(storage, !readOnly);
   document.documentElement.toggleAttribute('data-kq-reduced-motion', settings.state.reducedMotion);
 
@@ -103,6 +103,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
 
   let started = false;
   let modalOpen = 0;
+  let renderLost = false;
   /** performance.now() of the last change of the modal stack (render pacing: a live modal settles at the cap). */
   let modalChanged = 0;
   const reasons = new Set<string>();
@@ -142,7 +143,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       startGame(mode === 'new' ? 'new' : 'restore');
     },
     onLicences: () => openLicences({ modals: ui.modals, attribution: () => ctxRef?.data.attribution.items ?? [] }),
-    onNews: () => openNews(ui.modals, () => title.refreshNews()),
+    onNews: () => openNews(ui.modals, () => title.refreshNews(), !readOnly),
     confirm: (text) => ui.modals.confirm(text),
     extraActions: () => endingTitleActions(save),
   }, skipTitle ? undefined : loader);
@@ -197,10 +198,6 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   });
   world.attachAssets(assets, renderer);
   const env = new EnvLight(world.sky.mesh);
-  bindRenderContext(renderer.domElement, {
-    env, shadows: world.shadows.reuse, reflections: world.water.schedule, nature: world.nature, perf,
-    redraw: () => loopRef?.requestRender(),
-  });
   const shadowFocus = new Vector3();
   const camFwd = new Vector3();
   // never under WebDriver (e2e screenshots stay comparable) or in deterministic ?manual runs
@@ -286,6 +283,45 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     nuts: () => state.state.systems.progression?.inventory?.['item.kastanie'] ?? 0,
     skillUnlocked: (n) => skillsForLevel(state.state.systems.progression?.level ?? 1).includes(SKILL_IDS[n - 1]!),
   });
+  function syncGameInput(): void {
+    input.enabled = started && modalOpen === 0 && !renderLost;
+    renderer.domElement.inert = !input.enabled;
+    touch.setPlaying(input.enabled);
+  }
+  const renderNotice = LoaderView.inGame(loader.compass);
+  renderNotice.el.classList.add('kq-loader--context');
+  document.body.append(renderNotice.el);
+  window.addEventListener('keydown', (e) => {
+    if (renderLost && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+  window.addEventListener('click', (e) => {
+    if (!renderLost) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  bindRenderContext(renderer.domElement, {
+    env, shadows: world.shadows.reuse, reflections: world.water.schedule, nature: world.nature, perf,
+    redraw: () => loopRef?.requestRender(),
+    setLost: (lost) => {
+      renderLost = lost;
+      if (loopRef) loopRef.suspended = lost;
+      syncGameInput();
+      audio.setHidden(lost || document.hidden);
+      if (lost) {
+        input.releaseLock();
+        renderNotice.show(t('loader.contextRecovering'));
+        pause.push('render-context');
+      } else {
+        renderNotice.hide();
+        if (started && modalOpen === 0) ui.hud.showClickToPlay(!input.locked);
+        pause.pop('render-context');
+      }
+    },
+    restoreFailed: () => renderNotice.fail(t('loader.contextFailed')),
+  });
   const syncFlyPrompt = () => {
     const key = actionLabel(input, 'fly') || null;
     const hint = t(input.touchMode ? 'fly.prompt.touch' : 'fly.prompt');
@@ -339,6 +375,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     loopRef?.requestRender();
   });
   applySettings();
+
+  save.capturePlayer = (pose) => player.writeState(pose);
 
   // ---- era controller
   const era = {
@@ -476,6 +514,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     ui.hud.setHeading(((-player.yaw * 180) / Math.PI + 360) % 360);
   }
   loopRef = loop;
+  loop.suspended = renderLost;
   // Render pacing (core/loop.ts `renderRate`, docs/ARCHITECTURE.md §3): the player's cap while
   // playing, ≤ 30 fps on the title, menus at 15 fps or holding their last frame, bullet time only
   // on request, nothing in a hidden tab. Under WebDriver bullet time and still menus keep the
@@ -614,12 +653,10 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   // ---- modals pause the game and free the mouse
   ui.modals.onChange = (n) => {
     modalOpen = n;
-    renderer.domElement.inert = n > 0 || !started;
     if (!started) title.el.inert = n > 0;
     modalChanged = performance.now();
     loop.requestRender();
-    input.enabled = n === 0 && started;
-    touch.setPlaying(n === 0 && started);
+    syncGameInput();
     if (n > 0) {
       pause.push('modal');
       input.releaseLock();
@@ -635,7 +672,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     modals: ui.modals,
     settings,
     attribution: () => data.attribution.items,
-    save: () => save.save('auto', 'manual'),
+    save: () => save.flushAutosave('manual'),
     toTitle: () => toTitle(),
   };
   let pauseMenuOpen = false;
@@ -707,10 +744,16 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     }
   });
   renderer.domElement.addEventListener('click', () => {
-    if (started && modalOpen === 0) {
+    if (started && modalOpen === 0 && !renderLost) {
       allowCreditsLock = true;
       input.requestLock();
     }
+  });
+  window.addEventListener('pagehide', (event) => {
+    if (!started) return;
+    // A cached document keeps its live scene. An unloading one uses the same checkpoint as title.
+    if (event.persisted) save.flushAutosave('pagehide');
+    else checkpointSession('pagehide');
   });
   document.addEventListener('visibilitychange', () => {
     ui.cards.resetToastClock();
@@ -718,7 +761,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     perf.resetClock();
     quality.hold();
     // a hidden tab draws nothing (rAF stops anyway) and its sound stops too (HRTF, wind, drones)
-    audio.setHidden(document.hidden);
+    audio.setHidden(document.hidden || renderLost);
     if (!document.hidden) loop.requestRender();
   });
   // „Energiesparen“: a one-time hint when the game runs on battery (Battery API, Chromium only;
@@ -756,15 +799,13 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       events.emit('save:loaded', { slot: 'new' });
     }
     started = true;
-    renderer.domElement.inert = modalOpen > 0;
     title.hide(settings.state.reducedMotion);
     ui.loading.setEnabled(!shifting);
     ui.hud.show(true);
-    input.enabled = true;
+    syncGameInput();
     loadTerrainDetail();
     void loadPalace();
     updateSurfaceQuality();
-    touch.setPlaying(modalOpen === 0);
     pause.pop('title');
     const resumed = mode === 'restore' || (mode === 'direct' && loadedAtBoot);
     startPlay(ctx, resumed, kapitel === null ? undefined : () => startAtChapter(hooks, kapitel));
@@ -774,15 +815,22 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     if (resumed || kapitel === null) save.autosave('start', true);
   }
 
-  function toTitle(): void {
+  function checkpointSession(reason: 'title' | 'pagehide'): void {
     pause.push('title');
-    events.emit('game:title', {});
-    save.flushAutosave('title');
+    save.hold('game:title', true);
+    try {
+      events.emit('game:title', {});
+    } finally {
+      save.hold('game:title', false);
+    }
+    save.flushAutosave(reason);
+  }
+
+  function toTitle(): void {
+    checkpointSession('title');
     started = false;
-    renderer.domElement.inert = true;
     ui.loading.setEnabled(false);
-    input.enabled = false;
-    touch.setPlaying(false);
+    syncGameInput();
     input.releaseLock();
     ui.cards.clearToasts();
     ui.hud.show(false);
@@ -850,6 +898,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       window.setTimeout(() => {
         // with the post target bound: the scene draws there (linear output), and the program key
         // depends on the target (null would compile sRGB-output variants no frame uses; M-17)
+        if (renderLost) return;
         const prev = renderer.getRenderTarget();
         renderer.setRenderTarget(post.target);
         const warm = renderer.compileAsync(scene, camera);

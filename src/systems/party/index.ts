@@ -92,6 +92,7 @@ class PartySystem {
         era: () => ctx.era.current,
       },
       slice: () => this.slice,
+      titleActive: () => ctx.pause.reasons.has('title'),
       defaultLines,
       reduced: () => creditsReducedMotion(ctx.settings.state.reducedMotion),
       strip,

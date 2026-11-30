@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '../src/core/events';
-import { MemoryStorage, SaveManager } from '../src/core/save';
+import { defaultStorage, MemoryStorage, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, serializeState } from '../src/core/state';
 import { MAX_LEVEL } from '../src/rpg/stats';
 import { createProgressionSlice, XP_CAP } from '../src/systems/progression/logic';
@@ -8,6 +8,26 @@ import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
 
 describe('checkpoint lifecycle', () => {
+  it('opens a read-only session without probing storage or writing a held checkpoint', () => {
+    const storage = new MemoryStorage();
+    const write = vi.spyOn(storage, 'setItem');
+    const remove = vi.spyOn(storage, 'removeItem');
+    vi.stubGlobal('localStorage', storage);
+    try {
+      const save = new SaveManager(new GameStateStore(createInitialState()), defaultStorage(true));
+      save.enabled = false;
+      save.hold('cinematic', true);
+      expect(save.autosave('progress')).toBe(false);
+      save.hold('cinematic', false);
+      expect(save.flushAutosave('title')).toBe(false);
+      save.delete();
+      expect(write).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('writes the final era after both holds end and keeps a manual save made during the hold', () => {
     const store = new GameStateStore(createInitialState());
     const events = new EventBus();
@@ -34,7 +54,24 @@ describe('checkpoint lifecycle', () => {
     expect(saves.peek('checkpoint')?.era).toBe('today');
   });
 
-  it.todo('Decide whether a held, unforced autosave released inside the five-second throttle window must write immediately');
+  it('writes a held unforced autosave inside the normal throttle when the final hold ends', () => {
+    let clock = 0;
+    const store = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const saves = new SaveManager(store, new MemoryStorage(), events, () => 1000, () => clock);
+    const wrote = vi.fn();
+    events.on('save:written', wrote);
+    expect(saves.autosave('start')).toBe(true);
+    clock = 100;
+    saves.hold('cinematic', true);
+    expect(saves.autosave('objective')).toBe(false);
+    store.mutable.flags['earned'] = true;
+    saves.hold('cinematic', false);
+    expect(saves.peek()?.flags['earned']).toBe(true);
+    expect(wrote).toHaveBeenLastCalledWith({ slot: 'auto', reason: 'objective' });
+    expect(saves.autosave('interval')).toBe(false);
+    expect(wrote).toHaveBeenCalledTimes(2);
+  });
 
   it('restores the saved inventory before notifying systems, even when the coordinates and item count are zero', () => {
     const store = new GameStateStore(createInitialState());

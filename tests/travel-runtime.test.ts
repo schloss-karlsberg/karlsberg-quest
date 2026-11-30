@@ -221,7 +221,32 @@ describe('travel discoveries', () => {
     expect(state.state.systems.travel?.shrineT[shrine.id]).toBe(162);
   });
 
-  it.todo('decide whether a full-health traveller with a partly empty lantern uses a shrine charge');
+  it('uses the shrine charge for oil alone and leaves it available when both resources are full', () => {
+    const { hooks, events, player, step, state, heal, vitals, ui, save } = setupTravel();
+    const shrine = hooks.pois().find(p => p.chapter === 'prolog' && p.era === 'today' && p.kind === 'shrine')!;
+    const oil = { lit: false, oil: 1, seconds: 420 };
+    state.mutable.systems.hunt = { lantern: oil };
+    vitals.hp = vitals.max;
+    const refill = vi.fn(() => { oil.oil = 1; });
+    events.on('lantern:request', refill);
+    player.position.set(shrine.x, 0, shrine.z);
+    step();
+    expect(refill).not.toHaveBeenCalled();
+    expect(state.state.systems.travel?.shrineT[shrine.id]).toBeUndefined();
+
+    oil.oil = 0.5;
+    step();
+    expect(refill).toHaveBeenCalledExactlyOnceWith({ lit: false, refill: true });
+    expect(heal).not.toHaveBeenCalled();
+    expect(ui.toast).toHaveBeenLastCalledWith(TRAVEL_DE.shrineOil, 2600);
+    expect(state.state.systems.travel?.shrineT[shrine.id]).toBe(0);
+    expect(save.peek()?.systems.travel?.shrineT[shrine.id]).toBe(0);
+    expect(save.peek()?.systems.hunt?.lantern?.oil).toBe(1);
+    expect(save.load()).toBe(true);
+    state.mutable.systems.hunt!.lantern!.oil = 0.75;
+    step();
+    expect(refill).toHaveBeenCalledOnce();
+  });
 });
 
 describe('the outdoor sprint boost', () => {

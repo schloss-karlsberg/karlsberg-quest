@@ -438,7 +438,11 @@ class StoryRuntime {
     });
     this.overlays = new StoryOverlays(this.layer, ctx.ui.modals, (open) => ctx.events.emit('story:inline-choice', { open }), ctx.ui.hud, () => ctx.settings.state.reducedMotion);
     this.syncCardPause();
-    this.unbindCardPause = ctx.events.on('game:pause', this.syncCardPause);
+    this.unbindCardPause = ctx.events.on('game:pause', () => {
+      this.syncCardPause();
+      this.presenter.setPaused(ctx.pause.paused || this.echoHold);
+      this.stage?.resetClock();
+    });
     pageDocument()?.addEventListener('visibilitychange', this.syncCardPause);
 
     addPausePage({
@@ -495,9 +499,13 @@ class StoryRuntime {
       // Photo has already booked this shot. Save the accepted outcome with its album entry.
       if (acceptTourDeerPhoto(this.slice, ctx.state.mutable.flags, shot)) ctx.save.autosave('tour-deer-photo', true);
     });
+    ctx.events.on('game:title', () => this.stage.finish(false));
     ctx.events.on('game:start', ({ resumed }) => this.onStart(resumed));
     ctx.events.on('settings:change', ({ key }) => {
       if (key === 'bindings' && this.promptShown?.action) this.renderPrompt();
+    });
+    ctx.events.on('credits:start', () => {
+      if (this.inPartyBeat() && !this.slice.finished) ctx.save.autosave('credits-start', true);
     });
     // Only the current party beat can finish the ending when the strip closes.
     ctx.events.on('credits:done', () => {
@@ -516,6 +524,7 @@ class StoryRuntime {
       // boot does — e1's onResume opens the choice at the table (playtest round 4: it never came)
       if (this.started && !ctx.pause.reasons.has('title') && this.slice.active) this.resume();
     });
+    ctx.events.on('player:died', () => ctx.save.hold('caught', true));
     ctx.events.on('player:caught', ({ by, soft, family, boss }) => {
       if (this.caughtBusy) return;
       const p = this.ctx.player.position;
@@ -537,7 +546,9 @@ class StoryRuntime {
     ctx.events.on('era:change', ({ to }) => {
       this.frostCatchPending = false;
       this.leaveEraVisit();
-      this.slice.room = null;
+      // Keep real occupancy across intact eras. Interiors emits leave/enter for actual crossings.
+      // A scripted or debug room without live occupancy is local to its era.
+      if (this.ctx.state.state.flags['interior.room'] !== this.slice.room) this.slice.room = null;
       this.dropShiftObjective(to);
       if (to === 'today' || this.slice.lookPast?.era === to) this.applyLook();
     });
@@ -633,7 +644,7 @@ class StoryRuntime {
    * autosave caught `story.finished`.
    */
   private resume(useCheckpoint = false): void {
-    // a title Continue keeps the live state but drops the queue that would spawn Jost's pack (TASK-042)
+    // Continue restores the checkpoint. The live queue that would spawn Jost's pack is gone (TASK-042).
     migrateInterruptedHunt(this.slice, this.ctx.state.mutable);
     this.engine.resume(useCheckpoint);
     const s = this.slice;
@@ -845,6 +856,7 @@ class StoryRuntime {
    * (lines that will not be spoken — said once already — take none, so a retry is not 18 s of silence).
    */
   private run(actions: Action[], resume: boolean, scope: RunScope = { beat: this.slice.beat, where: null }, source = ''): void {
+    scope = scope.dialogueGroup === undefined ? { ...scope, dialogueGroup: ++this.lineGroup } : scope;
     let at = 0;
     // the opening beat's enter list while the chapter card shows: its timeline starts after the card
     const gate = this.gateBeat !== null && scope.beat === this.gateBeat && source.endsWith(':enter') && this.overlays.holdsLines;
@@ -1520,7 +1532,6 @@ class StoryRuntime {
       if (this.caughtBusy) this.wakeLines.push(say);
       else this.withScope(scope, () => this.ctx.events.emit('dialogue:say', say));
     }
-    this.lineGroup++;
   }
 
   private dialogueSequence(name: string, payload: unknown) {
@@ -1596,7 +1607,7 @@ class StoryRuntime {
       priority: p.interrupt ? 'now' : p.priority ?? (low ? 'low' : 'normal'),
       interrupt: p.interrupt,
       authored: !!sc && !bark,
-      group: sc ? sc.dialogueGroup ?? this.lineGroup : ++this.lineGroup,
+      group: sc?.dialogueGroup ?? ++this.lineGroup,
       expired: bark ? () => this.holdsBarks() || expired?.() === true : expired,
       // sourced lines teach history: they wait out a fight (and are dropped if it lasts too long)
       lore: p.lore || !!src || undefined,
@@ -1730,6 +1741,7 @@ class StoryRuntime {
     this.caughtBusy = true;
     this.ctx.ui.hud.busy('caught', true);
     const ctx = this.ctx;
+    ctx.save.hold('caught', true);
     this.cancelScheduled();
     this.presenter.clear();
     this.overlays.closeChoice();
@@ -1760,6 +1772,7 @@ class StoryRuntime {
       this.ctx.player.frozen = false;
       this.ctx.ui.hud.busy('caught', false, 0);
     }
+    this.ctx.save.hold('caught', false);
   }
 
   private updateCaught(dt: number): void {
@@ -1828,6 +1841,8 @@ class StoryRuntime {
     const lines = this.wakeLines;
     this.wakeLines = [];
     for (const l of lines) ctx.events.emit('dialogue:say', l);
+    ctx.save.autosave('wake', true);
+    ctx.save.hold('caught', false);
   }
 
   /**

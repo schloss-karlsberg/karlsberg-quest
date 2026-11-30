@@ -476,6 +476,7 @@ class Combat {
     const before = p.hp;
     this.sim.restore();
     const amt = p.hp - before;
+    this.syncResources();
     if (amt > 0) this.emit('player:healed', { amount: amt, hp: p.hp, max: p.max, by });
   }
 

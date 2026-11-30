@@ -224,12 +224,16 @@ body {
   border-color: var(--paper-edge);
   box-shadow: 0 4px 16px #14110d55;
 }
-.kq-root > .kq-loader--game {
+.kq-root > .kq-loader--game,
+.kq-loader--context {
   top: 54px;
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 32px);
   pointer-events: none;
+}
+.kq-loader--context {
+  z-index: 61;
 }
 .kq-loader--game .kq-loader-display {
   min-height: 36px;

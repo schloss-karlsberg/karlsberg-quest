@@ -23,6 +23,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 | Version | Date | Change |
 | --- | --- | --- |
 | unreleased | 2026-11-30 | **July kennel pacing (TASK-191).** Jost gives the player 75 seconds near the kennel in July 1793 to pull the gate latch. Time elsewhere does not count toward the automatic release. |
+| unreleased | 2026-11-30 | **Runtime design decisions (TASK-202).** Returning to title checkpoints cinematics and retires unfinished echoes. Context loss pauses threats and play. Defeating a caster removes its airborne attacks, and cinematics suspend court escorts. The remaining decisions cover room cues, input, journal details, survey views, dialogue, graphics and Wegsteine. |
 | unreleased | 2026-11-30 | **Round-eight playtest (TASK-201).** Clue prompts show the usable lantern or relief control. At the Brunnen, the return lead and Q action point to the same place. The garden tracker advances from escape to turn-in. Outdoor quest leads stay out of enclosed rooms and the chair marker points to Peter in the Ehrenhof. Stance controls accept a tap on keyboard and touch. The four main-path boss approaches supply a once-per-boss minimum of four, three, two and four Kräuterbalsam, respectively. Continue opens at the saved boss phase and skips a reveal already played. |
 | unreleased | 2026-11-30 | **Round-seven playtest (TASK-199).** Echoes advance in game time and file their transcripts on departure, silencing the scene and freeing dialogue, cards and the next clue. At a return anchor, the tracker uses the return step and the HUD gives its control priority over talk prompts. Oil waits through dialogue, cinematics, boss reveals and the whole boss fight, with a minimum three-second opening pause after a reveal. Kill leads follow the living boss or the closest remaining objective enemy. Ground waypoint labels stay on the committed route leg while a new leg is pending. Authored lines reserve their place ahead of ambient barks, and the first blocked phone attempt has a combat caption. |
 | unreleased | 2026-11-30 | **Interior leads and tour handoff (TASK-198).** Indoor objectives guide the player to a reachable entrance, keep the lead through its doorway and use the next walkable room or stair. The tour plays the player's question, Laub's answer and the Bussole page line before „Der Hof“. Read-only playtests load saved settings and apply changes for the session. Trying to raise the phone in combat shows a brief caption on keyboard and touch. |
@@ -681,6 +682,26 @@ gantt
 - **Q-10 Mannlich quotes:** most echo quotes come from the 1910 German edition of Mannlich's memoirs, translated by Eugen Stollreither (d. 31 Mar 1956, [Deutsche Biographie](https://www.deutsche-biographie.de/sfz127799.html)). The translation is protected until 31 Dec 2026 and public domain from 1 Jan 2027. **Lean:** keep the quotes short (quotation right) and publish after 1 Jan 2027, or shorten `echo.k2.warnung`, `echo.k3.koenig` and `echo.k3.galerie` before any earlier release.
 
 ## 12. Decision log
+
+### Decided 2026-11-30
+
+- **Cinematic on Continue.** Checkpoint the interrupted shot and complete it as skipped on Continue, using its existing ID so the story advances without replaying the camera move.
+- **Defeated caster.** Cancel the lob and landing ring together so standing still after the defeat is safe.
+- **Court escort and cinematic.** Pause the court escort until the current shot gives back the view. If the player returns to the title mid-escort, Continue puts them outside with control restored.
+- **Tutorial strings.** Remove the retired controls and puzzle instructions. The pause menu and touch help explain the current controls.
+- **Room across intact eras.** Keep the same occupied room without replaying entry. The player still sees the same room and receives a cue on the next physical entry.
+- **Codex filter.** Close a detail outside the new filter. Opening an unread card keeps its detail visible while the card is marked read.
+- **Touch look.** Apply only the drag's actual movement. Reduced motion also holds the player's chosen pitch while walking.
+- **Survival on reload.** Keep every completed second. The partial second remains local to the attempt, preserving the existing whole-second counts.
+- **WebGL context loss.** Pause gameplay, threat clocks and presentation while the graphics recover. If recovery takes more than five seconds, show a reload message until the view returns.
+- **Post-processing switch.** Keep the HDR composite for tone mapping and core era effects. Disable optional bloom, ambient occlusion and extra grading.
+- **Held autosave.** Write a pending checkpoint when the final hold ends even inside the ordinary throttle, so a recent autosave cannot suppress earned progress.
+- **Chronik echo on Continue.** Retire unfinished staging and audio on return to title. An unfinished echo starts at the first line when listened to again.
+- **Oversized dialogue sequence.** Keep all continuations of a playing sequence and discard unstarted competitors so an explanation remains intact.
+- **Era-bound recorded warning.** Stop the recording and subtitle together when its era is left, so instructions for the old danger do not play in the new era.
+- **Reduced-motion murmur.** Show the full line at once with a still portrait and keep the ordinary syllable rhythm. Long subtitles scroll inside their card on short screens.
+- **Survey views on load.** Start with plain terrain and keep the slot's unlocked skills. Scan and map selections stay transient to avoid an unexpected obscured view and new save fields.
+- **Wegstein with full health.** Refill a partly empty lantern and spend the usual cooldown. A traveller with both resources full leaves the charge available. Continue keeps the refill and its cooldown together.
 
 | # | Date | Decision | Why | Replaces |
 | --- | --- | --- | --- | --- |

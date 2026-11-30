@@ -54,7 +54,7 @@ export interface TravelSlice {
   seen: string[];
   /** Caches opened, Fundstücke taken. */
   done: string[];
-  /** Wegstein id → play second of the last heal. */
+  /** Wegstein id → play second of the last use. */
   shrineT: Record<string, number>;
   /** One-time tips shown. */
   tips: string[];
@@ -594,15 +594,23 @@ class Travel {
     const last = this.slice.shrineT[poi.id];
     if (last !== undefined && now - last < SHRINE_COOL) return;
     const combat = window.kq?.combat;
-    const st = combat?.state() as { hp?: number; max?: number } | undefined;
-    if (st && typeof st.hp === 'number' && typeof st.max === 'number' && st.hp >= st.max) return;
-    this.slice.shrineT[poi.id] = now;
-    combat?.heal();
-    ctx.events.emit('lantern:request', { lit: ctx.player.stats.lanternLit, refill: true });
+    const vitals = combat?.sim()?.p;
+    const needsHealth = !!vitals && vitals.hp < vitals.max;
+    const needsOil = (ctx.state.state.systems.hunt?.lantern?.oil ?? 1) < 1;
+    if (!needsHealth && !needsOil) return;
+    ctx.save.hold('travel:shrine', true);
+    try {
+      this.slice.shrineT[poi.id] = now;
+      if (needsHealth) combat?.heal();
+      ctx.events.emit('lantern:request', { lit: ctx.player.stats.lanternLit, refill: true });
+      ctx.events.emit('travel:poi', { id: poi.id, kind: 'shrine' });
+      ctx.save.autosave('travel-shrine', true);
+    } finally {
+      ctx.save.hold('travel:shrine', false);
+    }
     shrineHum(ctx.audio);
     v.pulse = 1;
-    ctx.ui.toast(TRAVEL_DE.shrine, 2600);
-    ctx.events.emit('travel:poi', { id: poi.id, kind: 'shrine' });
+    ctx.ui.toast(needsHealth ? TRAVEL_DE.shrine : TRAVEL_DE.shrineOil, 2600);
   }
 
   // ---- the found-card (activation, Fundstück) ---------------------------------------------------

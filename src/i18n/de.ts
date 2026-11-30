@@ -11,6 +11,8 @@ export const de: Record<string, string> = {
   'loader.starting': 'Spiel wird vorbereitet …',
   'loader.terrain': 'Gelände wird geladen …',
   'loader.bootFailed': 'Das Spiel konnte nicht geladen werden.',
+  'loader.contextRecovering': 'Die Grafik wird wiederhergestellt …',
+  'loader.contextFailed': 'Die Grafik konnte nicht wiederhergestellt werden. Lade die Seite neu.',
   'loader.area': 'Umgebung wird geladen …',
   'loader.era': 'Epoche wird geladen …',
   'title.licences': 'Lizenzen & Quellen',

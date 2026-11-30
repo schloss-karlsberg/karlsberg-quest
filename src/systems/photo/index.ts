@@ -42,7 +42,7 @@ import { captureView, captureViewBlobs } from '../notes/capture';
 import { type Seen, ShotVisibility, registerSubject, shotTip } from './visibility';
 import { GalleryView, type GalleryState } from './gallery';
 import { PhotoLibrary } from './gallery-logic';
-import { type PhotoMeta, openPhotoStore, requestPersist } from './store';
+import { type PhotoMeta, MemoryPhotoStore, openPhotoStore, requestPersist } from './store';
 import { type AlbumEntry, type PhotoSlice, type PhotoTargetDef, type PhotoView, type PhotoWorld, type PhotoLiveBinding, type ShotResult, type TargetJudgement, type Vec3, PhotoCore, debugDeerBlocker, goodEvents, lensDown, SteadyMeter, emptySlice, normaliseSlice } from './core';
 import { type PhotoTargetData, type PhotoTargetFile, targetFromData } from './data';
 import { DebugDeer, buildBoard } from './demo';
@@ -340,7 +340,8 @@ class Photo {
     this.galleryBtn = h('button.kq-photo-gallery-btn', { type: 'button', 'data-testid': 'photo-gallery', onclick: () => this.openGallery() }, t('photo.gallery'));
     this.zoomBar = h('div.kq-photo-zoom.kq-hidden', { inert: true }, [h('span.kq-photo-zoomset', { role: 'group', 'aria-label': t('photo.zoom') }, this.zoomBtns), this.galleryBtn]);
     ctx.ui.root.append(this.el, this.zoomBar, this.flash, this.card);
-    this.library = openPhotoStore().then((s) => new PhotoLibrary(s));
+    const store = ctx.save?.enabled === false ? Promise.resolve(new MemoryPhotoStore()) : openPhotoStore();
+    this.library = store.then((s) => new PhotoLibrary(s));
     this.gallery = new GalleryView({
       modals: ctx.ui.modals,
       library: () => this.library,

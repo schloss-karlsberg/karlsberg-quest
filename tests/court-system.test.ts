@@ -90,7 +90,7 @@ function setup() {
   const named = (name: EventName) => log.filter(([n]) => n === name).map(([, payload]) => payload);
   court.init(ctx);
   step();
-  return { ctx, state, save, era, events, player, pause, cinematic, step, setNpc, activate, startEjection, keys, cards, hud, named, hooks: dom.window.kq.court! };
+  return { ctx, state, save, era, events, player, pause, cinematic, dom, step, setNpc, activate, startEjection, keys, cards, hud, named, hooks: dom.window.kq.court! };
 }
 
 afterEach(() => {
@@ -269,6 +269,26 @@ describe('court runtime', () => {
     expect(s.hud.prompt).toHaveBeenLastCalledWith(null, undefined, 'court');
   });
 
+  it('checkpoints a paused escort outdoors when returning to title', () => {
+    const s = setup();
+    s.save.capturePlayer = (pose) => s.player.writeState(pose);
+    s.startEjection();
+    s.cinematic.cameraOwner = 'cinematic';
+    s.step(2);
+    expect(s.player.position).toMatchObject(IN_COURT);
+    // The cinematic listener releases the camera before the court handles game:title.
+    s.cinematic.cameraOwner = null;
+    s.events.emit('game:title', {});
+    expect(s.save.flushAutosave('title')).toBe(true);
+    expect(s.save.load()).toBe(true);
+    s.events.emit('game:start', { resumed: true });
+    s.step(2);
+    expect(s.player.position).toMatchObject(EXIT);
+    expect(s.player.frozen).toBe(false);
+    expect(s.named('court:ejected')).toHaveLength(1);
+    expect(s.hooks.state().ejecting).toBe(false);
+  });
+
   it('escorts a witnessed pickup once, wraps the chapter line and keeps the player’s progress', () => {
     const s = setup();
     s.state.mutable.flags['court.ejected'] = 8;
@@ -384,7 +404,27 @@ describe('court runtime', () => {
     expect(s.cards.modal).not.toHaveBeenCalled();
   });
 
-  it.todo('decide which set piece owns input when a court escort and cinematic overlap');
+  it('suspends the escort while a cinematic owns the view and finishes it once afterwards', () => {
+    const s = setup();
+    s.startEjection();
+    s.step(EJECT_FADE / 2);
+    expect(s.player.frozen).toBe(true);
+    s.cinematic.cameraOwner = 'scene';
+    s.step(EJECT_FADE + 1);
+    court.frame(0);
+    const fade = [...s.dom.body.children].find((el) => el.attributes.get('data-testid') === 'court-fade');
+    expect(fade?.style.opacity).toBe('0.000');
+    expect(s.player.position.toArray()).toEqual([IN_COURT.x, 0, IN_COURT.z]);
+    expect(s.hooks.state().ejecting).toBe(true);
+    expect(s.cards.modal).not.toHaveBeenCalled();
+
+    s.cinematic.cameraOwner = null;
+    s.step(EJECT_FADE + 1);
+    expect(s.named('court:ejected')).toHaveLength(1);
+    expect(s.cards.modal).toHaveBeenCalledOnce();
+    expect(s.hooks.state().ejecting).toBe(false);
+    expect(s.player.frozen).toBe(false);
+  });
 });
 
 describe('court runtime: a thrown chestnut (TASK-095)', () => {

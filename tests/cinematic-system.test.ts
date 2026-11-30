@@ -58,7 +58,7 @@ function setup(opts: {
   const holds = new Set<string>();
   const world = { heightAt: opts.heightAt ?? (() => 10), look: structuredClone(ERA_LOOKS.today), applyLook: vi.fn() };
   const era: { current: GameContext['era']['current'] } = { current: 'today' };
-  const pause = { paused: false };
+  const pause = { paused: false, reasons: new Set<string>() };
   const modals = { count: 0 };
   const busy = vi.fn();
   const ctx = {
@@ -407,6 +407,22 @@ describe('cinematic system', () => {
     expect(s.state.state.systems.cinematic?.playing).toBeNull();
   });
 
+  it('holds the checkpoint through completion handlers and captures the resulting player pose', () => {
+    const s = setup();
+    s.save.capturePlayer = (pose) => s.player.writeState(pose);
+    s.rt.play(ORBIT);
+    s.save.autosave('objective');
+    s.events.on('cinematic:end', () => {
+      expect(s.save.held).toBe(true);
+      s.state.mutable.flags['earned'] = true;
+      s.player.teleport(400, 500);
+    });
+    s.rt.end(true);
+    expect(s.save.peek()?.flags['earned']).toBe(true);
+    expect(s.save.peek()?.player).toMatchObject({ x: 400, z: 500 });
+    expect(s.named('save:written')).toEqual([{ slot: 'auto', reason: 'objective' }]);
+  });
+
   it('a load does not replay: cinematic:end skipped for what played and what the save held', () => {
     const s = setup();
     s.rt.play(ORBIT);
@@ -745,7 +761,37 @@ describe('cinematic system', () => {
     }
   });
 
-  it.todo('decide whether Continue should resume or skip a shot suspended by returning to the title');
+  it('checkpoints a shot on return to title and reports it skipped only when Continue starts', () => {
+    const dom = stubSetPieceDom();
+    let title = false;
+    const s = setup({ title: () => title });
+    expect(s.rt.play(ORBIT)).toBe(true);
+    s.steps(20);
+    s.render();
+    s.state.mutable.flags['earned'] = true;
+    title = true;
+    s.pause.reasons.add('title');
+    s.events.emit('game:title', {});
+    expect(s.save.flushAutosave('title')).toBe(true);
+    expect(s.save.peek()?.systems.cinematic?.playing).toBe('ring');
+    expect(s.rt.playing).toBeNull();
+    expect(s.player).toMatchObject({ frozen: false, lookLocked: false });
+    expect(s.holds.size).toBe(0);
+    expect(dom.root.attributes.has('data-kq-cinematic')).toBe(false);
+    s.render();
+    expect(s.slot.fn).toBeNull();
+
+    expect(s.save.load()).toBe(true);
+    expect(s.named('cinematic:end')).toEqual([]);
+    title = false;
+    s.pause.reasons.delete('title');
+    s.events.emit('game:start', { resumed: true });
+    expect(s.named('cinematic:end')).toEqual([{ id: 'ring', skipped: true }]);
+    expect(s.named('cinematic:start')).toHaveLength(1);
+    expect(s.state.state.flags['earned']).toBe(true);
+    expect(s.state.state.systems.cinematic?.playing).toBeNull();
+    expect(s.takeover.cameraOwner).toBeNull();
+  });
 });
 
 describe('face: the view handed back facing a target (TASK-080)', () => {

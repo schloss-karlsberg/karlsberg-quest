@@ -267,9 +267,18 @@ export class QuestBook {
 
   constructor(
     readonly defs: ReadonlyMap<string, QuestDefIn>,
-    public slice: QuestSlice,
+    private currentSlice: QuestSlice,
     readonly env: QuestEnv,
   ) {}
+
+  get slice(): QuestSlice {
+    return this.currentSlice;
+  }
+
+  set slice(slice: QuestSlice) {
+    if (slice !== this.currentSlice) this.survive.clear();
+    this.currentSlice = slice;
+  }
 
   // ---- queries --------------------------------------------------------------------------------
 
@@ -860,6 +869,7 @@ export class QuestBook {
       }
     }
   }
+  /** Fractions belong to this attempt. Only whole seconds enter the saved objective counts. */
   private readonly survive = new Map<string, number>();
 
   /** Repair saved quests when a one-shot story deadline will not run again on resume. */

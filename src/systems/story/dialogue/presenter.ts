@@ -230,7 +230,7 @@ export class DialoguePresenter {
     if (this.suspended || !this.cur) return;
     this.cur.voicePending = false;
     this.stopClip();
-    if (this.cur.typed < this.cur.text.length) {
+    if (!this.o.reducedMotion() && this.cur.typed < this.cur.text.length) {
       this.cur.typed = this.cur.text.length;
       this.render();
     } else this.next();
@@ -302,7 +302,7 @@ export class DialoguePresenter {
         // Check before stopping the clip so only a naturally ended recording counts as delivered.
         const delivered = previous.clip
           ? previous.clip.state === 'ended'
-          : previous.typed === previous.text.length && previous.shownFor >= MIN_READ_S;
+          : (this.o.reducedMotion() || previous.typed === previous.text.length) && previous.shownFor >= MIN_READ_S;
         if (!delivered) this.queue.resume(previous.item);
       }
     }
@@ -321,7 +321,7 @@ export class DialoguePresenter {
     }
     const meta = this.o.meta(item.speaker);
     const text = substituteName(item.text, this.o.name());
-    this.cur = { item, meta, text, typed: this.o.reducedMotion() ? text.length : 0, hold: holdSeconds(text, item.ms), shownFor: 0, starts: syllableStarts(text), acc: 0, rate: CHARS_PER_S, clip: null, voicePending: this.paused, clipS: 0, age: 0 };
+    this.cur = { item, meta, text, typed: 0, hold: holdSeconds(text, item.ms), shownFor: 0, starts: syllableStarts(text), acc: 0, rate: CHARS_PER_S, clip: null, voicePending: this.paused, clipS: 0, age: 0 };
     if (!this.paused) this.startVoice(this.cur);
     this.hideTimer = 0;
     if (this.lastPortrait !== meta.portrait + meta.id) {
@@ -381,9 +381,12 @@ export class DialoguePresenter {
   private render(): void {
     const c = this.cur;
     if (!c) return;
-    this.typedEl.textContent = c.text.slice(0, c.typed);
-    this.restEl.textContent = c.text.slice(c.typed);
-    this.el.classList.toggle('kqs-speaking', c.typed < c.text.length);
+    const typed = this.o.reducedMotion() ? c.text.length : c.typed;
+    const prefix = c.text.slice(0, typed);
+    const rest = c.text.slice(typed);
+    if (this.typedEl.textContent !== prefix) this.typedEl.textContent = prefix;
+    if (this.restEl.textContent !== rest) this.restEl.textContent = rest;
+    this.el.classList.toggle('kqs-speaking', typed < c.text.length);
   }
 
   /** Advance typing / hold (seconds of game time). */
@@ -424,6 +427,8 @@ export class DialoguePresenter {
     }
     const c = this.cur;
     c.age += dt;
+    const still = this.o.reducedMotion();
+    if (still) c.shownFor += dt;
     // the clip ended before the typing did (a slow frame, a hitch): the words are all said
     if (c.clip?.done && c.typed < c.text.length) {
       c.typed = c.text.length;
@@ -447,15 +452,17 @@ export class DialoguePresenter {
           const prev = c.text[i - 1];
           const stress = i === 0 || prev === undefined || /[.!?]\s*$/.test(c.text.slice(Math.max(0, i - 3), i)) ? 1 : /[A-ZÄÖÜ]/.test(c.text[i]!) ? 0.5 : 0;
           if (!c.clip && !c.voicePending) this.o.voice?.blip(c.meta.voice, stress);
-          this.portraitEl.classList.add('kqs-m');
-          this.mouthTimer = 0.085;
+          if (!still) {
+            this.portraitEl.classList.add('kqs-m');
+            this.mouthTimer = 0.085;
+          }
           break;
         }
       }
       this.render();
-      return;
+      if (!still || (!c.clip && c.item.ms === undefined && c.typed < c.text.length)) return;
     }
-    c.shownFor += dt;
+    if (!still) c.shownFor += dt;
     // lines waiting behind this one: read a little faster (the queue must not lag behind play)
     const hold = this.queue.length >= 2 ? Math.max(1.6, c.hold * 0.7) : c.hold;
     // a clip still speaking keeps its line up (bounded: a stalled context never pins it)

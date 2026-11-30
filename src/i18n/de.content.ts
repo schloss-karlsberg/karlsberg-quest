@@ -32,22 +32,6 @@ export const deContent: Record<string, string> = {
   'ui.keys.pause': 'Pause: Aufgaben, Codex, Sammlungen, Ausrüstung & Talente, Karte, Album und Kapitel',
   'ui.keys.pause.key': '[Esc]',
 
-  // 4. Tutorial-Einblendungen (Prolog)
-  'ui.tut.move': 'Gehe mit [W][A][S][D]. Schau mit der Maus.',
-  'ui.tut.examine': 'Klicke, um etwas zu untersuchen.',
-  'ui.tut.scan1': 'Drücke [2] für den Relief-Blick. So sieht der Boden ohne Wald aus.',
-  'ui.tut.scan2': 'Wechsle mit [2] zum Lokalen Relief. Kleine Kanten werden sichtbar.',
-  'ui.tut.scan3': 'Wechsle mit [2] zu VAT. Kanten, Gruben und Rinnen auf einmal.',
-  'ui.tut.spirit': 'Drücke [1] für den Geisterblick und fliege zum Ehrenhof. [1] erneut: landen.',
-  'ui.tut.map': 'Drücke [M]: Lege die Karte von 1840 über das Gelände. Merkst du den Versatz?',
-  'ui.tut.fill': 'Ziehe ein Wort in eine Lücke. Drei richtige Sätze werden zusammen bestätigt.',
-  'ui.tut.shift': 'Hier erinnert sich das Land. Drücke [Q], um die Zeit zu wechseln.',
-  'ui.tut.return': 'Halte [Q], um zur Quelle im Heute zurückzukehren.',
-  'ui.tut.listen': 'Halte [E], um zu lauschen.',
-  'ui.tut.lantern': '[L]: Laterne. Das Öl reicht nicht ewig.',
-  'ui.tut.sneak': '[C]: Schleichen. [X]: Hinlegen. Wasser, Hohlwege und große Steine verbergen dich.',
-  'ui.tut.measure': '[3]: Messen. Klicke Anfang und Ende.',
-
   // 5. HUD
   'ui.hud.era.heute': 'Heute · November',
   'ui.hud.era.1785': '19. Dezember 1785 · Erinnerung',

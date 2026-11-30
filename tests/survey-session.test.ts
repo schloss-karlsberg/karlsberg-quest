@@ -129,7 +129,28 @@ it('drops an unconsumed map handoff when another slot loads before the next tick
   expect(world.mapMix).toBe(0);
 });
 
-it.todo('decide whether to save the selected scan and map per slot when both slots have access');
+it('starts both skilled slots with plain terrain and keeps their survey unlocks', () => {
+  const { events, state, save, world, tick } = setup();
+  state.mutable.skills.relief = 3;
+  state.mutable.skills.kartograf = 1;
+  tick(0, 'scan2');
+  events.emit('survey:show-map', { layer: 1840 });
+  expect(save.save('one')).toBe(true);
+  tick(0, 'scan3');
+  expect(save.save('two')).toBe(true);
+  expect(world.scanMode).toBe(3);
+  expect(world.mapMix).toBeGreaterThan(0);
+
+  for (const slot of ['one', 'two']) {
+    expect(save.load(slot)).toBe(true);
+    expect(world.scanMode).toBe(0);
+    expect(world.mapMix).toBe(0);
+    tick(0, 'scan3');
+    events.emit('survey:show-map', { layer: 1840 });
+    expect(world.scanMode).toBe(3);
+    expect(world.mapMix).toBeGreaterThan(0);
+  }
+});
 
 it('rechecks free-survey overlays once the new story has started', () => {
   const { events, state, world, tick, params } = setup();

@@ -340,6 +340,12 @@ class CourtRuntime {
       this.lastCostume = null;
       this.emitCostume(true);
     });
+    ev.on('game:title', () => {
+      // The escort has no saved timer. Finish the outdoor handoff before the title checkpoint.
+      if (!this.eject) return;
+      this.stepEject(EJECT_FADE + 0.5, false);
+      this.finishEject();
+    });
     ev.on('game:start', () => this.emitCostume(true));
     ev.on('travel:arrived', ({ id }) => this.travelRule(id));
     this.emitCostume(true);
@@ -531,7 +537,10 @@ class CourtRuntime {
     const struck = this.struck.splice(0);
     this.staffAgo += dt;
 
-    if (this.shifting) return;
+    if (this.shifting || ctx.cinematic.cameraOwner) {
+      this.setPrompt(false);
+      return;
+    }
     if (this.eject) {
       this.stepEject(dt);
       return;
@@ -546,7 +555,7 @@ class CourtRuntime {
         (story.beat === 'k1_0' || story.beat === 'k1_0b' || story.beat === 'k1_0c') &&
         pointInRing(p.x, p.z, EHRENHOF_COURTYARD)) {
       if (this.talking || this.speaking || this.inCombat || ctx.player.frozen || ctx.player.flying ||
-          ctx.cinematic.cameraOwner || ctx.ui.modals.count > 0 || ctx.pause.paused) return;
+          ctx.ui.modals.count > 0 || ctx.pause.paused) return;
       this.sendToForecourt('court.entry.outside');
       this.resetAll();
       this.nearInspector = null;
@@ -734,7 +743,7 @@ class CourtRuntime {
     this.eject = { t: 0, zone, tell, by, moved: false, froze };
   }
 
-  private stepEject(dt: number): void {
+  private stepEject(dt: number, present = true): void {
     const e = this.eject!;
     const ctx = this.ctx;
     e.t += dt;
@@ -750,14 +759,14 @@ class CourtRuntime {
       const lines = variants(`court.eject.${e.zone.id}`);
       const pool = lines.length ? lines : variants('court.eject');
       const line = pool[(n - 1) % Math.max(1, pool.length)];
-      if (line) ctx.ui.hud.subtitle(this.speaker(e.by), line, 4200);
+      if (present && line) ctx.ui.hud.subtitle(this.speaker(e.by), line, 4200);
       ctx.events.emit('court:ejected', { zone: e.zone.id, n, tell: e.tell });
-      if (!this.slice.hinted) {
+      if (present && !this.slice.hinted) {
         this.slice.hinted = true;
         this.hintCard(e.tell);
       }
     }
-    if (e.t >= EJECT_FADE + 0.5) this.finishEject();
+    if (e.t >= EJECT_FADE + 0.5 && !ctx.cinematic.cameraOwner) this.finishEject();
   }
 
   private finishEject(): void {
@@ -897,7 +906,8 @@ class CourtRuntime {
     const ctx = this.ctx;
     // ?manual runs no fixed steps until kq.step: the hooks come with the first frame too
     if (!this.hooks && window.kq) this.installHooks();
-    const watchers = this.eject ? [] : this.active();
+    const cinematic = !!ctx.cinematic.cameraOwner;
+    const watchers = this.eject || cinematic ? [] : this.active();
     const p = ctx.player.position;
     // fans on the ground, tinted by each watcher's suspicion
     this.coneList.length = 0;
@@ -920,7 +930,7 @@ class CourtRuntime {
     // The rig owns the lens through lowering too, after photo:close ends shutter input.
     if (ctx.player.rig.photoMode) this.cones.object.visible = false;
     // the meter
-    const show = !!this.eject || max > 0.01 || nearest < METER_NEAR;
+    const show = !cinematic && (!!this.eject || max > 0.01 || nearest < METER_NEAR);
     this.meterShown = show;
     this.meter.classList.toggle('kq-court-off', !show);
     if (show) {
@@ -935,7 +945,7 @@ class CourtRuntime {
       this.meter.dataset.stage = STAGE_NAMES[stageOf(max)];
     }
     // the inspection ring closes round you
-    if (this.ring) {
+    if (this.ring && !cinematic) {
       const k = Math.min(1, this.ring.t / RING_S);
       const rad = 3.2 - 2.2 * k;
       this.ringMesh.visible = true;
@@ -947,7 +957,7 @@ class CourtRuntime {
     const promptEl = ctx.ui.hud.el.querySelector<HTMLElement>('.kq-prompt');
     if (promptEl && this.prompted) promptEl.style.setProperty('--kq-court-hold', String(this.hold / INSPECT_HOLD));
     // the fade of Hinausbegleitet
-    const e = this.eject;
+    const e = cinematic ? null : this.eject;
     const fa = e ? (e.t < EJECT_FADE ? e.t / EJECT_FADE : Math.max(0, 1 - (e.t - EJECT_FADE) / 0.5)) : 0;
     this.fade.style.opacity = fa.toFixed(3);
   }

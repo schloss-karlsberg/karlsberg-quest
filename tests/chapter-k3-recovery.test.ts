@@ -58,7 +58,7 @@ async function game(beat: string, withStory = false) {
     content: loadBundledContent(),
     systems: new Map(),
     assets: { licences: async () => null },
-    save: { autosave() {} },
+    save: { autosave() {}, hold() {} },
     settings: { state: { reducedMotion: true } },
     loop: { manual: true },
     pause: { paused: false, reasons: new Set<string>() },

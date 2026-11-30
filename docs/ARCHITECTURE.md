@@ -1960,6 +1960,7 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   (tripods, POIs, trail) hides, no point is eingemessen (`mayActivate`) and Laub announces nothing; the
   slice is untouched, so a held point activates on the next step after. Chronik clue markers and quest
   beacons hide the same way (`hideWhileQuiet`). `kq.travel.state().quiet`.
+- A Wegstein uses its cooldown if health or lantern oil needs replenishing. At full health and oil it stays available. The cooldown uses saved play seconds.
 - State `systems.travel {activated, announced, seen, done, shrineT, tips}`. Events
   `travel:activated`, `travel:arrived`, `travel:poi`, `survey:show-map`. Hooks
   `kq.travel.state/points/activate/go/map/pois/nearest/trail/route/way`.

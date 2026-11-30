@@ -283,8 +283,48 @@ it('drops a queued recorded warning after leaving its era', async () => {
   expect(take.mock.calls.map(([id]) => id)).not.toContain(recording.id);
 });
 
-it.todo('Choose whether an era-bound warning that already started should finish its recording after a shift.');
-it.todo('Choose the murmur cadence for reduced motion, where fallback subtitles render all at once.');
+it('cuts a playing era-bound recording when its warning stops applying', async () => {
+  const { hooks, events, era, content, ac, audio, dialogue } = await setupStoryVoice();
+  const text = 'Das Öl wird knapp.';
+  content.dialogue.set(recording.id, {
+    id: recording.id, speaker: 'laub', text_de: text, trigger: { event: 'lantern:oil' },
+  });
+  era.current = '1789';
+  hooks.say('laub', text, recording.id);
+  expect(hooks.voice.stats().playing).toBe(true);
+  expect(duckGain(audio, 'music')).toBe(0.5);
+  ac.currentTime = 2;
+  const shift = { from: '1789', to: 'today' } as const;
+  events.emit('shift:begin', shift);
+  era.current = shift.to;
+  events.emit('era:change', shift);
+  expect(ac.sources[0]?.stop).toHaveBeenLastCalledWith(2.04);
+  expect(duckGain(audio, 'music')).toBe(1);
+  expect(dialogue.classList.contains('kqs-show')).toBe(false);
+  expect(hooks.voice.stats().playing).toBe(false);
+});
+it('keeps the fallback murmur cadence with a static reduced-motion subtitle', async () => {
+  const { hooks, settings, ac, dialogue, step } = await setupStoryVoice();
+  const text = 'Viele Eichen und alte Mauern.';
+  settings.state.reducedMotion = true;
+  hooks.say('imhoff', text, 'test.fallback');
+  const typed = dialogue.querySelector('.kqs-typed')!;
+  expect(typed.textContent).toBe(text);
+  expect(ac.sources).toHaveLength(0);
+  ac.currentTime = 1.1;
+  step(0.1);
+  expect(ac.sources).toHaveLength(1);
+  ac.currentTime = 1.13;
+  step(0.02);
+  expect(ac.sources).toHaveLength(1);
+  ac.currentTime = 1.3;
+  step(0.18);
+  expect(ac.sources).toHaveLength(2);
+  expect(typed.textContent).toBe(text);
+  expect(dialogue.querySelector('.kqs-m')).toBeNull();
+  window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code: 'Enter' }));
+  expect(hooks.state().dialogue).toBeNull();
+});
 
 it('starts the recording on the first unpaused frame when a line became current during a pause', async () => {
   const { hooks, pause, take, frame, step, dialogue } = await setupStoryVoice();

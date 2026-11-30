@@ -108,5 +108,12 @@ describe('German string lookup', () => {
     expect(t('test.inherited', { toString: 'Wert' })).toBe('Wert');
   });
 
-  it.todo('decide whether unused content-bible tutorial keys such as ui.tut.fill should remain available to features');
+  it('keeps the retired tutorial strings out of the runtime German catalogue', async () => {
+    const { hasString } = await import('../src/i18n');
+    for (const id of ['move', 'examine', 'scan1', 'scan2', 'scan3', 'spirit', 'map', 'fill',
+      'shift', 'return', 'listen', 'lantern', 'sneak', 'measure']) {
+      expect(hasString(`ui.tut.${id}`), id).toBe(false);
+    }
+    expect(hasString('ui.keys.shift')).toBe(true);
+  });
 });
