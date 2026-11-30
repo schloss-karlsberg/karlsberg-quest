@@ -1,6 +1,18 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { DEFAULT_BINDINGS, type Action as InputAction } from '../src/player/input';
+import { DEFAULT_BINDINGS } from '../src/player/input';
 import { TOUCH_BUTTON_ACTIONS } from '../src/player/touchMap';
+import { hasString, t } from '../src/i18n';
+import '../src/systems/chronik/strings';
+import '../src/systems/court/strings';
+import '../src/systems/hunt/strings';
+import '../src/systems/menagerie/strings';
+import '../src/systems/npc';
+import '../src/systems/scenery/strings';
+import '../src/systems/story/strings';
+import '../src/systems/animals';
+import '../src/systems/quelle';
+import { FLASCHEN_DE } from '../src/systems/flaschen/strings';
+import { FESTSAAL_LABELS } from '../src/systems/interiors/festsaal';
 import { storiesInPlay, loadBundledStories } from '../src/systems/story/stories';
 import type { Action, PromptAction } from '../src/systems/story/types';
 import { objectiveInputText } from '../src/ui/actionLabel';
@@ -54,13 +66,13 @@ it.each([
   key('keyup');
 
   const actions = TOUCH_BUTTON_ACTIONS[action];
-  for (const virtual of actions) input.press(virtual as InputAction, true);
-  for (const virtual of actions) input.press(virtual as InputAction, false);
+  for (const virtual of actions) input.press(virtual, true);
+  for (const virtual of actions) input.press(virtual, false);
   step();
   expect(player.stance).toBe(stance);
-  for (const virtual of actions) input.press(virtual as InputAction, true);
+  for (const virtual of actions) input.press(virtual, true);
   step(40);
-  for (const virtual of actions) input.press(virtual as InputAction, false);
+  for (const virtual of actions) input.press(virtual, false);
   expect(player.stance).toBe('stand');
 });
 
@@ -69,4 +81,26 @@ it('names the finale controls on both keyboards and touch', () => {
   expect(objectiveInputText(objective, 'Q')).toBe('Hinlegen (X) und die Laterne an (L). Nicht weglaufen');
   expect(objectiveInputText(objective, 'Epoche', { touchMode: true }))
     .toBe('Hinlegen (Hinlegen) und die Laterne an (Laterne). Nicht weglaufen');
+});
+
+const runtimeHold = ['chronik.prompt.listen', 'chronik.prompt.both', 'action.regroup.hold', 'court.inspect.prompt'];
+const runtimeTap = [
+  'animals.hint.nut.touch', 'bauwagen.examine', 'chronik.prompt.examine',
+  'chronik.prompt.dark', 'chronik.prompt.light', 'chronik.prompt.scan.1',
+  'chronik.prompt.scan.2', 'chronik.prompt.scan.3',
+  'hunt.kennel.prompt', 'hunt.finale.prompt.fly', 'hunt.finale.prompt.prone',
+  'hunt.finale.prompt.lantern', 'menagerie.cassowary.lead', 'npc.prompt',
+  'npc.prompt.handIn', 'quelle.touch', 'story.shift.backPast', 'story.shift.toPresent',
+];
+it.each([...runtimeHold, ...runtimeTap])('matches the named input gesture of %s', (label) => {
+  expect(hasString(label)).toBe(true);
+  expect(namesHold(t(label))).toBe(runtimeHold.includes(label));
+});
+it.each(Object.values(FESTSAAL_LABELS).concat(FLASCHEN_DE.prompt))('uses a tap for %s', (text) => {
+  expect(namesHold(text)).toBe(false);
+});
+it.each(['fly.prompt', 'fly.prompt.touch'])('distinguishes the landing tap from movement holds in %s', (label) => {
+  const [landing, ...movement] = t(label).split(' · ');
+  expect(namesHold(landing!)).toBe(false);
+  expect(namesHold(movement.join(' '))).toBe(true);
 });

@@ -772,8 +772,7 @@ class Combat {
           if (ev.on) {
             this.supplyBossBalms(ev.e.group);
             this.bossAttempt = { group: ev.e.group, balms: this.balmCount() };
-          }
-          else if (this.bossAttempt?.group === ev.e.group) this.bossAttempt = null;
+          } else if (this.bossAttempt?.group === ev.e.group) this.bossAttempt = null;
         }
         this.emit('enemy:aggro', { id: ev.e.id, kind: ev.e.kind, on: ev.on });
         break;

@@ -2036,16 +2036,13 @@ class StoryRuntime {
     else ctx.ui.hud.prompt(null, undefined, 'shift-anchor');
   }
 
-  /**
-   * Q (the story owns the key; fx only performs the transition): press at the anchor to cross,
-   * hold in the past to return.
-   */
   private shiftRefused(text: string): void {
     if (this.time - this.blockedToastAt <= 3) return;
     this.blockedToastAt = this.time;
     this.ctx.ui.toast(t(text), 2200);
   }
 
+  /** Tap at an authored anchor to cross. Hold in the past to return to the spring. */
   private updateShiftKey(dt: number): void {
     const ctx = this.ctx;
     const pressed = ctx.input.wasPressed('shift');
@@ -2061,7 +2058,7 @@ class StoryRuntime {
       // „Zur Gruppe“ is on offer: the hold is the walk system's
       if (this.findPrompt || !pressed) return;
       const a = shiftAnchor(ctx.state.state.flags);
-      if (a && anchorInRange(a, p)) this.requestShift(a.to, 'anchor');
+      if (a && a.to !== era && anchorInRange(a, p)) this.requestShift(a.to, 'anchor');
       else this.shiftRefused(a?.to !== 'today' && a?.point ? 'story.shift.notHere' : 'story.shift.noAnchor');
       return;
     }

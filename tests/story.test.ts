@@ -318,7 +318,12 @@ describe('Chapter 3 recovery', () => {
         if (action.do === 'cue' && action.id === 'menagerie:spawn') cues.push(action);
       });
       story.engine.goto('k3', beatId);
-      if (beatId === 'k3_6') expect(chapter.beats.find(({ id }) => id === beatId)?.enter?.[1]).toMatchObject({ id: 'menagerie:spawn' });
+      if (beatId === 'k3_6') {
+        const entrance = chapter.beats.find(({ id }) => id === beatId)?.enter ?? [];
+        const cue = entrance.findIndex((action) => action.do === 'cue' && action.id === 'menagerie:spawn');
+        expect(cue).toBeGreaterThanOrEqual(0);
+        expect(entrance.slice(0, cue + 1).every((action) => !action.delay)).toBe(true);
+      }
       story.reload();
       cues.length = 0;
       story.engine.resume();
