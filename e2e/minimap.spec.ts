@@ -52,7 +52,7 @@ async function sampleMinimap(page: Page, frames: number, shiftToPast = false) {
 }
 
 test('minimap hides in other views and remembers the German setting', async ({ page }) => {
-  await page.goto(PLAY);
+  await page.goto('./?notitle&fresh&manual');
   await waitForHooks(page, ['travel', 'photo']);
   const minimap = page.getByTestId('minimap');
   await expect(minimap).toBeVisible();
@@ -77,7 +77,7 @@ test('minimap hides in other views and remembers the German setting', async ({ p
   await toggle.uncheck();
   await page.evaluate(() => window.kq!.ctx.ui.modals.closeAll());
   await expect(minimap).toBeHidden();
-  await page.reload();
+  await page.goto(PLAY);
   await waitForHooks(page, ['travel']);
   await expect(minimap).toHaveCount(1);
   await expect(minimap).toBeHidden();

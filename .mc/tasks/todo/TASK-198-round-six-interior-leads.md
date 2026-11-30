@@ -4,7 +4,7 @@ aliases:
 - TASK-198
 title: Fix round-six interior leads and tour arrival
 slug: round-six-interior-leads
-status: in-progress
+status: review
 priority: 1
 owner: ''
 projects: []
@@ -34,7 +34,10 @@ updated: 2026-11-30
 
 ## Progress
 
-- Branch `fix/round6-interior-leads`, based on `295129a7`.
+- Branch `fix/round6-interior-leads`, based on `295129a7`. [PR #176](https://github.com/schloss-karlsberg/karlsberg-quest/pull/176).
+- The first hosted run found that the framerate and minimap specs expected writes under
+  `?nosave`. Both now change settings in a writable session and load those values in a
+  read-only session. The framerate spec also checks that read-only updates stay in memory.
 - The previous quest-leg test walked from the Raffschatten objective on the kitchen side and
   missed the court-side approach. It used an empty palace mesh for opening extraction,
   ran a separate player from the room system, and tolerated short lead reversals. The new

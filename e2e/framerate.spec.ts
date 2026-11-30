@@ -26,8 +26,8 @@ async function expectHeldFrame(page: Page, state: string): Promise<void> {
   expect(after - before, `${state} should hold its last frame`).toBeLessThanOrEqual(STRAY_DRAWS);
 }
 
-async function boot(page: Page, query: string): Promise<void> {
-  await page.goto(`./?nosave&fresh&${query}`);
+async function boot(page: Page, query: string, { writable = false } = {}): Promise<void> {
+  await page.goto(`./?${writable ? '' : 'nosave&'}fresh&${query}`);
   await page.waitForFunction(() => window.kq?.pilot !== undefined && !!(window as unknown as { __kqReady?: Record<string, number> }).__kqReady?.ready, null, { timeout: 120_000 });
 }
 
@@ -159,7 +159,7 @@ test.describe('render pacing', () => {
     // CI's software renderer that took 7–13 min before the reload and 100–140 s for the reload
     // itself, so the test ran into its 15 min limit in 3 of 8 runs (TASK-101). Nothing here needs a
     // fresh frame: the checks read settings, the pixel ratio and the water flag.
-    await boot(page, 'notitle&manual&idle&q=high');
+    await boot(page, 'notitle&manual&idle&q=high', { writable: true });
     await openPause(page);
     await page.getByTestId('pause-settings').click();
     await page.getByTestId('set-nav-graphics').click();
@@ -182,11 +182,12 @@ test.describe('render pacing', () => {
     expect(s.pr).toBeLessThanOrEqual(1);
     await page.getByTestId('set-powersave').uncheck();
     expect(await page.evaluate(() => window.kq!.ctx.world.water.reflections)).toBe(true);
-    // a new session reads the saved cap back
+    // A read-only session still reads the saved cap back.
     await fps.getByLabel('30').check();
-    // bounded, so a slow reload fails in minutes with its own message instead of at the test limit
-    await test.step('reload the settings document', async () => {
-      await page.reload({ waitUntil: 'domcontentloaded', timeout: ciScale(60_000) });
+    await test.step('open a read-only session with the saved settings', async () => {
+      const url = new URL(page.url());
+      url.searchParams.set('nosave', '');
+      await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: ciScale(60_000) });
     });
     await test.step('wait for the reloaded game to boot', async () => {
       await page.waitForFunction(() => window.kq?.pilot !== undefined && !!(window as Window & {
@@ -194,6 +195,13 @@ test.describe('render pacing', () => {
       }).__kqReady?.ready, null, { timeout: ciScale(60_000) });
     });
     expect(await page.evaluate(() => ({ cap: window.kq!.ctx.settings.state.fpsCap, q: window.kq!.ctx.quality.capFps }))).toEqual({ cap: 30, q: 30 });
+    const readOnly = await page.evaluate(() => {
+      const settings = window.kq!.ctx.settings;
+      const saved = localStorage.getItem('kq.settings.v1');
+      settings.update((s) => { s.fpsCap = 60; }, 'fpsCap');
+      return { cap: settings.state.fpsCap, keptSavedBytes: localStorage.getItem('kq.settings.v1') === saved };
+    });
+    expect(readOnly).toEqual({ cap: 60, keptSavedBytes: true });
     expect(errors).toEqual([]);
   });
 });
