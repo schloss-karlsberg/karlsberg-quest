@@ -19,7 +19,23 @@ function draw(post: PostFX, camera: PerspectiveCamera | OrthographicCamera = new
 }
 
 describe('post-processing targets and passes', () => {
-  it.todo('Decide whether PostFX.enabled should bypass the HDR composite or only disable optional passes.');
+  it('keeps the HDR composite and disables optional passes and grading when disabled', () => {
+    const post = new PostFX();
+    post.setFeatures({ ao: true, bloom: true, grade: true });
+    post.debug = 2;
+    expect(draw(post).passes.length).toBeGreaterThan(2);
+
+    post.enabled = false;
+    expect(draw(post).passes.map((pass) => pass.target)).toEqual([post.target, null]);
+    for (const name of ['uAO', 'uBloom', 'uGradeX', 'uDebug']) {
+      expect(post.uniforms[name]?.value, name).toBe(0);
+    }
+
+    post.enabled = true;
+    expect(draw(post).passes.length).toBeGreaterThan(2);
+    expect(post.uniforms.uGradeX?.value).toBe(1);
+    expect(post.uniforms.uDebug?.value).toBe(2);
+  });
 
   it('sizes the HDR frame, AO and bloom in physical pixels, including an empty viewport', () => {
     const post = new PostFX();

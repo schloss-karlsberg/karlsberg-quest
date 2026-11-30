@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '../src/core/events';
 import { MemoryStorage, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, serializeState } from '../src/core/state';
@@ -34,7 +34,24 @@ describe('checkpoint lifecycle', () => {
     expect(saves.peek('checkpoint')?.era).toBe('today');
   });
 
-  it.todo('Decide whether a held, unforced autosave released inside the five-second throttle window must write immediately');
+  it('writes a held unforced autosave inside the normal throttle when the final hold ends', () => {
+    let clock = 0;
+    const store = new GameStateStore(createInitialState());
+    const events = new EventBus();
+    const saves = new SaveManager(store, new MemoryStorage(), events, () => 1000, () => clock);
+    const wrote = vi.fn();
+    events.on('save:written', wrote);
+    expect(saves.autosave('start')).toBe(true);
+    clock = 100;
+    saves.hold('cinematic', true);
+    expect(saves.autosave('objective')).toBe(false);
+    store.mutable.flags['earned'] = true;
+    saves.hold('cinematic', false);
+    expect(saves.peek()?.flags['earned']).toBe(true);
+    expect(wrote).toHaveBeenLastCalledWith({ slot: 'auto', reason: 'objective' });
+    expect(saves.autosave('interval')).toBe(false);
+    expect(wrote).toHaveBeenCalledTimes(2);
+  });
 
   it('restores the saved inventory before notifying systems, even when the coordinates and item count are zero', () => {
     const store = new GameStateStore(createInitialState());

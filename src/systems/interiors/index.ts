@@ -557,22 +557,23 @@ function updateRoom(ctx: GameContext, force = false, previousRoom?: IRoom): void
   rt.room = ri;
   // Room indices are local to a plan. A vanished upper floor can leave its index to another wing.
   const r = previousRoom ?? cur?.plan.rooms[prev];
-  if (r && cur && r.id !== cur.plan.rooms[ri]?.id) {
+  const room = cur?.plan.rooms[ri];
+  const changed = r?.id !== room?.id;
+  if (r && cur && changed) {
     ctx.events.emit('room:leave', { roomId: r.roomId, building: r.building, id: r.id });
     if (rt.pendingBlock.has(prev)) {
       rt.pendingBlock.delete(prev);
       cur.query.setRoomBlocked(prev, true);
     }
   }
-  if (ri >= 0 && cur && (ri !== prev || force)) {
-    const r = cur.plan.rooms[ri]!;
-    ctx.events.emit('room:enter', { roomId: r.roomId, building: r.building, id: r.id, name: r.name });
+  if (room) {
+    if (changed) ctx.events.emit('room:enter', { roomId: room.roomId, building: room.building, id: room.id, name: room.name });
     ctx.state.update((s) => {
-      s.flags['interior.room'] = r.roomId;
-      s.flags['interior.building'] = r.building;
+      s.flags['interior.room'] = room.roomId;
+      s.flags['interior.building'] = room.building;
     }, 'interiors');
     const skilled = (ctx.state.state.skills.baumeister ?? 0) >= 1 || ctx.debug || ctx.params.has('rooms');
-    if (skilled && ri !== prev) ctx.ui.toast(t('interiors.room', { name: r.name }), 2200);
+    if (skilled && changed) ctx.ui.toast(t('interiors.room', { name: room.name }), 2200);
   } else if (ri < 0 && (prev >= 0 || force)) {
     ctx.state.update((s) => {
       s.flags['interior.room'] = '';

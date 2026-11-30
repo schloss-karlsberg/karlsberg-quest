@@ -537,7 +537,9 @@ class StoryRuntime {
     ctx.events.on('era:change', ({ to }) => {
       this.frostCatchPending = false;
       this.leaveEraVisit();
-      this.slice.room = null;
+      // Keep real occupancy across intact eras. Interiors emits leave/enter for actual crossings.
+      // A scripted or debug room without live occupancy is local to its era.
+      if (this.ctx.state.state.flags['interior.room'] !== this.slice.room) this.slice.room = null;
       this.dropShiftObjective(to);
       if (to === 'today' || this.slice.lookPast?.era === to) this.applyLook();
     });
@@ -633,7 +635,7 @@ class StoryRuntime {
    * autosave caught `story.finished`.
    */
   private resume(useCheckpoint = false): void {
-    // a title Continue keeps the live state but drops the queue that would spawn Jost's pack (TASK-042)
+    // Continue restores the checkpoint. The live queue that would spawn Jost's pack is gone (TASK-042).
     migrateInterruptedHunt(this.slice, this.ctx.state.mutable);
     this.engine.resume(useCheckpoint);
     const s = this.slice;

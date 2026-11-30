@@ -35,8 +35,9 @@ export function setupTravel() {
   // Match boot's player restore before the feature systems handle the load event.
   events.on('save:loaded', () => player.readState(state.state.player));
   const heal = vi.fn();
-  const kq: { travel?: TravelHooks; combat: { state(): { hp: number }; heal(): void } } = {
-    combat: { state: () => ({ hp: 15 }), heal },
+  const vitals = { hp: 15, max: 100 };
+  const kq: { travel?: TravelHooks; combat: { sim: () => { p: typeof vitals }; heal(): void } } = {
+    combat: { sim: () => ({ p: vitals }), heal },
   };
   vi.stubGlobal('window', { kq });
   const createElement = () => {
@@ -94,7 +95,7 @@ export function setupTravel() {
   travel.init(ctx);
   const step = (dt = 1 / 60) => travel.update(dt, ctx);
   step();
-  return { hooks: kq.travel!, events, player, keys, step, state, pauseReasons, save, storage, loop, heal, body, input, shift, cards, paint, ui: ctx.ui };
+  return { hooks: kq.travel!, events, player, keys, step, state, pauseReasons, save, storage, loop, heal, vitals, body, input, shift, cards, paint, ui: ctx.ui };
 }
 
 export function disposeTravel(): void {

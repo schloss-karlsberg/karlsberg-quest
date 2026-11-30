@@ -168,7 +168,7 @@ export class CameraTakeover implements CinematicCamera {
     }
     if (this.deps.slot.fn === this.apply) {
       // one more pass through the slot: ease (or cut) to the rig, restore the fov, then free it
-      this.blend = { t0: this.now(), dur: reason === 'load' || this.deps.reducedMotion() || !this.hasShot ? 0 : HANDBACK_S * 1000 };
+      this.blend = { t0: this.now(), dur: reason === 'load' || this.deps.titleActive?.() || this.deps.reducedMotion() || !this.hasShot ? 0 : HANDBACK_S * 1000 };
       this.deps.requestRender?.();
     }
     try {

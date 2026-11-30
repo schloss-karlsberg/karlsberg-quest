@@ -106,6 +106,7 @@ export class CinematicRuntime {
     ev.on('cinematic:stop', (p) => {
       if (p && this.cur && this.cur.plan.id === p.id) this.end(true);
     });
+    ev.on('game:title', () => this.suspend());
     ev.on('save:loaded', () => this.afterLoad());
     // the game started on a save that held a playing cinematic (a cinematic started by a
     // game:start handler before this one keeps playing)
@@ -249,8 +250,11 @@ export class CinematicRuntime {
       ids.add(c.plan.id);
     }
     const s = this.slice();
-    if (s.playing) ids.add(s.playing);
-    s.playing = null;
+    // On the title, wait for game:start so the restored beat can receive the completion.
+    if (!this.ctx.pause.reasons.has('title')) {
+      if (s.playing) ids.add(s.playing);
+      s.playing = null;
+    }
     this.ctx.save.hold('cinematic', false);
     for (const id of ids) this.ctx.events.emit('cinematic:end', { id, skipped: true });
   }
@@ -436,7 +440,8 @@ export class CinematicRuntime {
     };
   }
 
-  dispose(): void {
+  /** Park the story's completion marker in the checkpoint while dropping the live shot. */
+  private suspend(): void {
     const c = this.cur;
     if (c) {
       this.cur = null;
@@ -444,6 +449,10 @@ export class CinematicRuntime {
       // Keep the interrupted shot ID in the flushed save so a loaded story can receive its end.
       this.ctx.save.hold('cinematic', false);
     }
+  }
+
+  dispose(): void {
+    this.suspend();
   }
 }
 

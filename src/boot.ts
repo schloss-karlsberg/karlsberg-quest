@@ -103,6 +103,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
 
   let started = false;
   let modalOpen = 0;
+  let renderLost = false;
   /** performance.now() of the last change of the modal stack (render pacing: a live modal settles at the cap). */
   let modalChanged = 0;
   const reasons = new Set<string>();
@@ -197,10 +198,6 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   });
   world.attachAssets(assets, renderer);
   const env = new EnvLight(world.sky.mesh);
-  bindRenderContext(renderer.domElement, {
-    env, shadows: world.shadows.reuse, reflections: world.water.schedule, nature: world.nature, perf,
-    redraw: () => loopRef?.requestRender(),
-  });
   const shadowFocus = new Vector3();
   const camFwd = new Vector3();
   // never under WebDriver (e2e screenshots stay comparable) or in deterministic ?manual runs
@@ -285,6 +282,21 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     stance: () => player.stance,
     nuts: () => state.state.systems.progression?.inventory?.['item.kastanie'] ?? 0,
     skillUnlocked: (n) => skillsForLevel(state.state.systems.progression?.level ?? 1).includes(SKILL_IDS[n - 1]!),
+  });
+  function syncGameInput(): void {
+    input.enabled = started && modalOpen === 0 && !renderLost;
+    touch.setPlaying(input.enabled);
+  }
+  bindRenderContext(renderer.domElement, {
+    env, shadows: world.shadows.reuse, reflections: world.water.schedule, nature: world.nature, perf,
+    redraw: () => loopRef?.requestRender(),
+    setLost: (lost) => {
+      renderLost = lost;
+      if (loopRef) loopRef.suspended = lost;
+      syncGameInput();
+      if (lost) pause.push('render-context');
+      else pause.pop('render-context');
+    },
   });
   const syncFlyPrompt = () => {
     const key = actionLabel(input, 'fly') || null;
@@ -476,6 +488,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     ui.hud.setHeading(((-player.yaw * 180) / Math.PI + 360) % 360);
   }
   loopRef = loop;
+  loop.suspended = renderLost;
   // Render pacing (core/loop.ts `renderRate`, docs/ARCHITECTURE.md §3): the player's cap while
   // playing, ≤ 30 fps on the title, menus at 15 fps or holding their last frame, bullet time only
   // on request, nothing in a hidden tab. Under WebDriver bullet time and still menus keep the
@@ -618,8 +631,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     if (!started) title.el.inert = n > 0;
     modalChanged = performance.now();
     loop.requestRender();
-    input.enabled = n === 0 && started;
-    touch.setPlaying(n === 0 && started);
+    syncGameInput();
     if (n > 0) {
       pause.push('modal');
       input.releaseLock();
@@ -760,11 +772,10 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     title.hide(settings.state.reducedMotion);
     ui.loading.setEnabled(!shifting);
     ui.hud.show(true);
-    input.enabled = true;
+    syncGameInput();
     loadTerrainDetail();
     void loadPalace();
     updateSurfaceQuality();
-    touch.setPlaying(modalOpen === 0);
     pause.pop('title');
     const resumed = mode === 'restore' || (mode === 'direct' && loadedAtBoot);
     startPlay(ctx, resumed, kapitel === null ? undefined : () => startAtChapter(hooks, kapitel));
@@ -781,8 +792,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     started = false;
     renderer.domElement.inert = true;
     ui.loading.setEnabled(false);
-    input.enabled = false;
-    touch.setPlaying(false);
+    syncGameInput();
     input.releaseLock();
     ui.cards.clearToasts();
     ui.hud.show(false);

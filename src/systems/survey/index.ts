@@ -92,13 +92,16 @@ export default defineSystem({
     autoOff = -1;
     cycleAsked = false;
     recheckSkills = false;
-    // a load (also a new game, which loads the fresh state first) drops the outgoing find's countdown
+    // A loaded slot starts with ordinary terrain. Survey skills persist, but active views are transient.
     ctx.events.on('save:loaded', () => {
       autoOff = -1;
       cycleAsked = false;
-      recheckSkills = true;
+      const hadScan = ctx.world.scanMode !== 0;
+      ctx.world.setScanMode(0, true);
+      if (hadScan) ctx.events.emit('scan:mode', { mode: 0 });
+      showMap(ctx, 0, true);
     });
-    // Continue from the title resumes the same game: a pending relief exit keeps its remaining time
+    // Story initialization can change the skill gates after this handler runs.
     ctx.events.on('game:start', () => {
       cycleAsked = false;
       recheckSkills = true;

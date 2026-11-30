@@ -860,6 +860,7 @@ export class QuestBook {
       }
     }
   }
+  /** Fractions belong to this attempt. Only whole seconds enter the saved objective counts. */
   private readonly survive = new Map<string, number>();
 
   /** Repair saved quests when a one-shot story deadline will not run again on resume. */

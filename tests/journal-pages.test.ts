@@ -135,7 +135,26 @@ it('keeps locked facts anonymous and removes a read card from Neu, not from the 
   expect(root.all(node => node.dataset.testid === 'codex-detail')).toHaveLength(0);
 });
 
-it.todo('Codex: decide whether switching filters should clear an already-open detail outside the new filter');
+it('clears a detail outside the new filter and leaves an opened unread card readable', () => {
+  const { root, data, facts, codex, unread } = journal();
+  const fact: Fact = { id: 'journal-letter', title_de: 'Brief', text_de: 'Text', confidence: 'D', fiction: true, sources: [] };
+  facts.set(fact.id, fact);
+  codex.facts.push(fact.id);
+  unread.add(fact.id);
+  renderCodex(root.element, data);
+  root.byId('codex-filter-new').click();
+  root.byId('codex-card-journal-letter').click();
+  expect(unread.has(fact.id)).toBe(false);
+  expect(root.byId('codex-detail').dataset.fact).toBe(fact.id);
+
+  root.byId('codex-filter-all').click();
+  expect(root.byId('codex-detail').dataset.fact).toBe(fact.id);
+  root.byId('codex-filter-relief').click();
+  expect(root.all(node => node.dataset.testid === 'codex-detail')).toHaveLength(0);
+  root.byId('codex-filter-all').click();
+  expect(root.all(node => node.dataset.testid === 'codex-detail')).toHaveLength(0);
+  expect(root.byId('codex-card-journal-letter').textContent).toContain('Brief');
+});
 
 it('counts distinct collection members, not copies, and reveals bestiary entries only after a kill', () => {
   const { root, data, owned, bestiary } = journal();

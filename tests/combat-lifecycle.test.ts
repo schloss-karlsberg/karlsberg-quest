@@ -321,8 +321,28 @@ describe('combat encounter lifecycle', () => {
     },
   );
 
-  // An in-flight lob currently outlives a defeated caster even though its landing ring is removed.
-  it.todo('decide whether a lob should land with its warning after the caster is defeated');
+  it('cancels the defeated caster’s airborne lob and landing ring together', () => {
+    const sim = new CombatSim({ heightAt: () => 0 }, {});
+    sim.spawnAt('nebelweber', 0, -8, { group: 'caster', era: input.era });
+    sim.sync(input.era, input.time, 0, 0);
+    const caster = sim.live()[0]!;
+    caster.state = 'windup';
+    caster.attack = caster.def.attacks.find((a) => a.id === 'frostkugel')!;
+    caster.windup = caster.t = caster.attack.telegraph;
+    sim.step(DT, input);
+    const lob = sim.projectiles.find((shot) => shot.owner === caster.id)!;
+    expect(lob?.lob).toBe(true);
+    expect(sim.rings).toContainEqual(expect.objectContaining({ id: lob.ring }));
+    const hp = sim.p.hp;
+
+    expect(sim.killNow(caster.id)).toBe(1);
+    expect(sim.projectiles).not.toContain(lob);
+    expect(sim.rings.some((ring) => ring.id === lob.ring)).toBe(false);
+    const events: SimEvent[] = [];
+    for (let n = 0; n < Math.ceil(lob.life / DT) + 1; n++) events.push(...sim.step(DT, input));
+    expect(events).not.toContainEqual(expect.objectContaining({ type: 'impact', p: lob }));
+    expect(sim.p.hp).toBe(hp);
+  });
 });
 
 describe('combat vitals', () => {

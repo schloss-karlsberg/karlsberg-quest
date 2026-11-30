@@ -1,5 +1,8 @@
 import { PerspectiveCamera, Scene } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
+import chronik from '../src/systems/chronik';
+import { Context, Node as AudioNodeFixture } from './audio-fixture';
+import { chronikSession } from './chronik-fixture';
 import type { GameContext } from '../src/core/context';
 import type { Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
@@ -215,4 +218,45 @@ it('drops every credits strip and restores the party set to its resource baselin
   expect(counts.repeated()).toEqual([]);
 });
 
-it.todo('Define whether a title round trip resumes a half-heard Chronik echo or retires its stage and audio.');
+it('retires a half-heard echo’s stage and audio on the title and lets it start from the beginning', () => {
+  const { ctx, events, state, save, scene } = chronikSession();
+  const ac = new Context();
+  const dispose = vi.fn();
+  const releaseVoice = vi.fn();
+  Object.assign(ctx.audio, {
+    ctx: ac, noise: () => ({}), bus: () => new AudioNodeFixture(),
+    createSource3D: () => ({ input: new AudioNodeFixture(), setPosition() {}, dispose }),
+    holdVoice: () => releaseVoice,
+  });
+  const end = vi.fn();
+  const line = vi.fn();
+  events.on('echo:end', end);
+  events.on('echo:line', line);
+  const id = 'clue.k2.landremont';
+  try {
+    events.emit('echo:play', { id });
+    for (let n = 0; n < 120 && !line.mock.calls.length; n++) chronik.update(1 / 60, ctx);
+    expect(line).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id, i: 0 }));
+    expect(scene.getObjectByName('chronik-echo')).toBeDefined();
+    expect(releaseVoice).not.toHaveBeenCalled();
+
+    events.emit('game:title', {});
+    expect(save.flushAutosave('title')).toBe(true);
+    expect(end).toHaveBeenCalledExactlyOnceWith({ id, aborted: true });
+    expect(scene.getObjectByName('chronik-echo')).toBeUndefined();
+    expect(releaseVoice).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledTimes(2);
+    expect(state.state.inventory.clues).not.toContain(id);
+
+    expect(save.load()).toBe(true);
+    events.emit('game:start', { resumed: true });
+    expect(scene.getObjectByName('chronik-echo')).toBeUndefined();
+    expect(end).toHaveBeenCalledOnce();
+    events.emit('echo:play', { id });
+    for (let n = 0; n < 120 && line.mock.calls.length < 2; n++) chronik.update(1 / 60, ctx);
+    expect(line).toHaveBeenLastCalledWith(expect.objectContaining({ id, i: 0 }));
+    expect(line).toHaveBeenCalledTimes(2);
+  } finally {
+    chronik.dispose();
+  }
+});

@@ -295,6 +295,7 @@ export class PostFX {
   readonly material: ShaderMaterial;
   private readonly quad: Mesh;
   private readonly cam: Camera = new OrthographicCamera();
+  /** Optional effects switch. The HDR scene and tone-mapping composite always run. */
   enabled = true;
   /** Art review: 0 normal, 1 AO buffer, 2 bloom buffer. */
   debug = 0;
@@ -463,13 +464,14 @@ export class PostFX {
   render(renderer: WebGLRenderer, scene: Scene, camera: Camera, time: number): void {
     const mu = this.material.uniforms;
     mu.uTime!.value = time;
-    mu.uDebug!.value = this.debug;
+    mu.uDebug!.value = this.enabled ? this.debug : 0;
+    mu.uGradeX!.value = this.enabled && this.features.grade ? 1 : 0;
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);
-    const ao = this.features.ao && this.aoStrength > 0 && (camera as PerspectiveCamera).isPerspectiveCamera === true;
+    const ao = this.enabled && this.features.ao && this.aoStrength > 0 && (camera as PerspectiveCamera).isPerspectiveCamera === true;
     if (ao) this.renderAO(renderer, camera);
     mu.uAO!.value = ao ? 1 : 0;
-    const bloom = this.features.bloom && this.bloomStrength > 0;
+    const bloom = this.enabled && this.features.bloom && this.bloomStrength > 0;
     if (bloom) this.renderBloom(renderer);
     mu.uBloom!.value = bloom ? this.bloomStrength : 0;
     this.blit(renderer, this.material, null);

@@ -216,7 +216,9 @@ These are the interfaces kq-systems, kq-mobile and kq-characters build against. 
 
 ### C1. Cinematic
 
-**Owned by:** kq-systems (`src/systems/cinematic/`, the request listener, playback, input lock, reduced motion, debug hook). kq-story: the `CinematicAction` type, its validator case, `content/cinematics/*.json`.
+**Owned by:** kq-systems (`src/systems/cinematic/`, the request listener, playback, input lock, reduced motion, debug hook). kq-story handles the `CinematicAction` type, its validator case, and `content/cinematics/*.json`.
+
+Returning to the title releases the shot and keeps its ID in the checkpoint. Continue signals its skipped completion after story startup. A cinematic in play defers the court escort's fade and forced movement until camera ownership returns.
 
 ```ts
 // story/types.ts (kq-story)

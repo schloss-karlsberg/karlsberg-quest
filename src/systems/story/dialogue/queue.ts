@@ -1,7 +1,8 @@
 /**
  * The waiting lines behind the one on screen (pure, no DOM: tests/story-flow.test.ts). Rules so
  * that Laub never lags behind a fast player:
- * - at most MAX_QUEUE lines wait; low-priority lines (barks, hints) are dropped first, then the
+ * - MAX_QUEUE is the waiting limit unless a playing sequence alone exceeds it; low-priority lines
+ *   (barks, hints) are dropped first, then the
  *   oldest waiting ordinary line outside a sequence that has started, then urgent lines;
  * - a low-priority line that waited longer than LOW_TTL seconds is dropped;
  * - when a beat begins, waiting lines of other beats retire: low ones at once, the rest get
@@ -40,7 +41,7 @@ export interface QueuedLine {
   lore?: boolean;
 }
 
-/** At most this many lines wait behind the current one. */
+/** Waiting limit behind the current line. Protected continuations may exceed it. */
 export const MAX_QUEUE = 6;
 /** Seconds a low-priority line (bark, hint) may wait before it is dropped. */
 export const LOW_TTL = 14;
@@ -117,7 +118,8 @@ export class LineQueue<T extends QueuedLine> {
       if (i < 0) i = this.items.findIndex((q) => q.priority !== 'now' && q !== item && !this.started(q));
       if (i < 0 && item.priority !== 'now' && !this.started(item)) i = this.items.indexOf(item);
       if (i < 0) i = this.items.findIndex((q) => !this.started(q));
-      this.items.splice(Math.max(0, i), 1);
+      if (i < 0) break; // every remaining line belongs to a sequence the player has started
+      this.items.splice(i, 1);
       this.dropped++;
     }
     return undefined;

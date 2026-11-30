@@ -173,7 +173,7 @@ export class SaveManager {
   /** Reasons that hold autosaves back (a cinematic plays); see `hold`. */
   private readonly holds = new Set<string>();
   /** An autosave asked for while held: written when the last hold ends. */
-  private heldReason: { reason: string; force: boolean } | null = null;
+  private heldReason: string | null = null;
   /** The latest forced checkpoint awaiting a successful write. */
   private retryReason: string | null = null;
 
@@ -230,17 +230,18 @@ export class SaveManager {
 
   /**
    * Hold autosaves back while `reason` is on (a cinematic: the save never holds a half-played shot).
-   * The last autosave asked for meanwhile is written when the last hold ends. Manual saves still write.
+   * The last request becomes a checkpoint when the last hold ends, overriding the normal throttle.
+   * Storage failure backoff still applies. Manual saves still write.
    */
   hold(reason: string, on: boolean): void {
     if (on) {
       this.holds.add(reason);
       return;
     }
-    if (!this.holds.delete(reason) || this.holds.size > 0 || !this.heldReason) return;
-    const h = this.heldReason;
+    if (!this.holds.delete(reason) || this.holds.size > 0 || this.heldReason === null) return;
+    const pending = this.heldReason;
     this.heldReason = null;
-    this.autosave(h.reason, h.force);
+    this.autosave(pending, true);
   }
 
   get held(): boolean {
@@ -265,7 +266,7 @@ export class SaveManager {
   private checkpoint(reason: string, force: boolean, flush = false): boolean {
     if (!this.enabled) return false;
     if (this.held) {
-      this.heldReason = { reason, force: force || this.heldReason?.force === true };
+      this.heldReason = reason;
       return false;
     }
     if (force) this.retryReason = reason;

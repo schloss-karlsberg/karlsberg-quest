@@ -14,8 +14,13 @@ export function bindRenderContext(canvas: EventTarget, state: {
   nature: Pick<Nature, 'invalidateTrees'>;
   perf: PerfMonitor;
   redraw: () => void;
+  setLost: (lost: boolean) => void;
 }): void {
-  canvas.addEventListener('webglcontextlost', () => state.perf.discardGpuQueries());
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault(); // Keep restoration possible.
+    state.perf.discardGpuQueries();
+    state.setLost(true);
+  });
   canvas.addEventListener('webglcontextrestored', () => {
     state.env.invalidate();
     state.shadows.invalidate();
@@ -23,6 +28,7 @@ export function bindRenderContext(canvas: EventTarget, state: {
     state.nature.invalidateTrees();
     state.perf.enableGpuTimer(state.perf.gpuEnabled);
     state.perf.resetClock();
+    state.setLost(false);
     state.redraw();
   });
 }

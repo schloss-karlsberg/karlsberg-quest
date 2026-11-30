@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AssetLoader } from '../src/assets/loader';
+import { FixedStepLoop } from '../src/core/loop';
 import { GROUND } from '../src/data/types';
 import { PerfMonitor } from '../src/render/perf';
 import { bindRenderContext, renderWorldMaps } from '../src/render/context';
@@ -28,6 +29,7 @@ class TimerGL {
 function context(
   shadows = new ShadowReuse(), reflections = new ReflectionSchedule(),
   nature: { invalidateTrees(): void } = { invalidateTrees: vi.fn() },
+  setLost = (_lost: boolean) => {},
 ) {
   vi.stubGlobal('WebGL2RenderingContext', TimerGL);
   const gl = new TimerGL();
@@ -50,7 +52,7 @@ function context(
   const perf = new PerfMonitor(renderer);
   const env = new EnvLight(new Mesh());
   const redraw = vi.fn();
-  bindRenderContext(canvas, { env, shadows, reflections, nature, perf, redraw });
+  bindRenderContext(canvas, { env, shadows, reflections, nature, perf, redraw, setLost });
   const lose = () => canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
   const restore = () => canvas.dispatchEvent(new Event('webglcontextrestored'));
   return { renderer, env, shadows, reflections, perf, gl, redraw, lose, restore };
@@ -238,5 +240,30 @@ describe('WebGL context restoration', () => {
     expect(gl.getExtension).toHaveBeenCalledTimes(2);
   });
 
-  it.todo('Decide whether to freeze gameplay and threat clocks while the WebGL context is lost.');
+  it('freezes fixed and presentation clocks on context loss and keeps an existing menu paused', () => {
+    const fixed = vi.fn();
+    const drawn = vi.fn();
+    const loop = new FixedStepLoop({ update: fixed, render: drawn }, 10);
+    const { lose, restore, redraw } = context(undefined, undefined, undefined, (lost) => { loop.suspended = lost; });
+    loop.frame(0);
+    expect(loop.time).toBeCloseTo(0.1);
+    expect(lose()).toBe(false); // cancel the browser default so the context can be restored
+    loop.frame(8);
+    loop.step(9, false);
+    loop.advance(9);
+    loop.renderOnce();
+    expect(fixed).toHaveBeenCalledOnce();
+    expect(drawn).toHaveBeenCalledOnce();
+    expect(loop.time).toBeCloseTo(0.1);
+
+    loop.paused = true;
+    restore();
+    loop.frame(23);
+    expect(redraw).toHaveBeenCalledOnce();
+    expect(loop.time).toBeCloseTo(0.1);
+    expect(drawn).toHaveBeenLastCalledWith(0.1, 1, 'full');
+    loop.paused = false;
+    loop.frame(23.11);
+    expect(loop.time).toBeCloseTo(0.2);
+  });
 });

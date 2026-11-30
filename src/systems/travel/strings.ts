@@ -33,6 +33,7 @@ export const TRAVEL_DE = {
   /** `sprint` in touch mode: the stick pushed to the rim runs (src/player/touchMap.ts `sprintAt`). */
   sprintTouch: 'Laufschritt: Schieb den Bewegungsregler ganz nach vorn, um außerhalb von Kämpfen schneller zu laufen.',
   shrine: 'Der Wegstein ist warm. Die Lebenskraft kehrt zurück.',
+  shrineOil: 'Der Wegstein ist warm. Die Laterne hat wieder Öl.',
   shrineCool: 'Der Wegstein ruht noch.',
   cacheOpen: 'Die Truhe springt auf.',
   cacheGuarded: 'Etwas bewacht die Truhe.',

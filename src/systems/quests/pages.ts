@@ -177,7 +177,14 @@ export function renderCodex(el: HTMLElement, d: PageData): void {
   const rerender = () => preserveFocus(el, () => renderCodex(el, d));
   const nNew = facts.filter((f) => unseen.has(f.id) && have.has(f.id)).length;
   const filt = (id: typeof codexFilter, text: string) =>
-    h('button.kq-btn.kqj-filter', { type: 'button', 'aria-pressed': String(codexFilter === id), dataset: { testid: `codex-filter-${id}` }, onclick: () => ((codexFilter = id), rerender()) }, text);
+    h('button.kq-btn.kqj-filter', { type: 'button', 'aria-pressed': String(codexFilter === id), dataset: { testid: `codex-filter-${id}` }, onclick: () => {
+      if (id !== codexFilter) {
+        const next = id === 'relief' ? relief : id === 'new' ? facts.filter((f) => unseen.has(f.id)) : cards;
+        if (!next.some((f) => f.id === codexSel)) codexSel = null;
+        codexFilter = id;
+      }
+      rerender();
+    } }, text);
   const count = (l: Fact[]) => t('journal.codex.count', { n: l.filter((f) => have.has(f.id)).length, total: l.length });
 
   const side = h('aside.kqj-cside', [

@@ -302,6 +302,7 @@ export class EchoDirector {
     this.stopSwell?.();
     this.stopSwell = undefined;
     for (const stop of this.stopWhispers) stop();
+    this.stopWhispers.clear();
     this.label.classList.remove('show');
     this.clearCaption?.();
     this.clearCaption = undefined;

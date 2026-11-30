@@ -158,7 +158,21 @@ describe('occupied palace rooms', () => {
     expect(g.log).toEqual(['enter KB-B01/' + vestibule]);
   });
 
-  it.todo('decide whether staying in the same room across two intact eras should replay its entry cue');
+  it('keeps the room across intact eras and plays its entry cue on a real return', () => {
+    const g = interiorGame(past());
+    g.enter(hall);
+    g.shift('1789');
+    g.step();
+    expect(g.hooks.room()?.roomId).toBe(hall);
+    expect(g.state.state.flags['interior.room']).toBe(hall);
+    expect(g.log).toEqual(['enter KB-B01/' + hall]);
+
+    g.shift('today');
+    g.enter(vestibule);
+    g.shift('1793-07');
+    expect(g.hooks.room()?.roomId).toBe(vestibule);
+    expect(g.log).toEqual(['enter KB-B01/' + hall, 'leave KB-B01/' + hall, 'enter KB-B01/' + vestibule]);
+  });
 });
 
 describe('Festsaal choice', () => {

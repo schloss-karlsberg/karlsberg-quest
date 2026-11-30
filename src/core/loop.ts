@@ -132,6 +132,15 @@ export class FixedStepLoop {
   }
   private paused_ = false;
   private manual_ = false;
+  private suspended_ = false;
+  /** A lost renderer stops fixed updates and presentation, including explicit debug steps. */
+  set suspended(v: boolean) {
+    if (v === this.suspended_) return;
+    this.suspended_ = v;
+    this.last = this.lastRender = -1;
+    this.pacer.restart();
+    this.wake();
+  }
   /** Fixed updates stop (menus, title); the render pacing decides what is still drawn. */
   get paused(): boolean {
     return this.paused_;
@@ -230,11 +239,12 @@ export class FixedStepLoop {
 
   /** Parked state allowed: no simulation runs on its own and the pacing draws nothing. */
   private idle(): boolean {
-    return (this.paused_ || this.manual_) && this.requests === 0 && !this.paintPending && !(this.pace() > 0);
+    return this.suspended_ || ((this.paused_ || this.manual_) && this.requests === 0 && !this.paintPending && !(this.pace() > 0));
   }
 
   /** Advance one animation frame at wall-clock time `now` (seconds). Public for tests. */
   frame(now: number): void {
+    if (this.suspended_) return;
     const frameDt = this.last < 0 ? this.dt : Math.min(0.25, Math.max(0, now - this.last));
     this.last = now;
     if (!this.paused_ && !this.manual_) {
@@ -273,6 +283,7 @@ export class FixedStepLoop {
 
   /** Run n fixed updates and one presentation frame. Tests can omit the final GPU draw. */
   step(n = 1, drawScene = true): void {
+    if (this.suspended_) return;
     this.advance(n);
     if (drawScene) {
       this.renderOnce();
@@ -285,6 +296,7 @@ export class FixedStepLoop {
 
   /** Run exactly `n` fixed updates without rendering (the bullet-time pilot renders only the frames it captures). */
   advance(n = 1): void {
+    if (this.suspended_) return;
     for (let i = 0; i < n; i++) {
       this.cb.update(this.dt);
       this.tick++;
@@ -293,6 +305,7 @@ export class FixedStepLoop {
 
   /** Render once now; `frameDt` (s) is the time the visuals advance by (capped like a real frame). */
   renderOnce(frameDt = this.dt): void {
+    if (this.suspended_) return;
     this.paintPending = false;
     this.cb.render(Math.min(0.25, Math.max(0, frameDt)), 1, 'full');
   }

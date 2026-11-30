@@ -692,7 +692,18 @@ describe('objectives', () => {
     expect(restored.state(q.id)).toBe('ready');
   });
 
-  it.todo('decide whether a partial second of survival should also persist across a reload');
+  it('keeps completed survival seconds and starts a new partial second on reload', () => {
+    const here = { x: 10, z: 10, era: '1789' } as const;
+    const q = chain({ objectives: [{ id: 'wait', type: 'survive', text_de: 'Warten', seconds: 3, where: here }] });
+    const { b } = book([q]);
+    b.accept(q.id);
+    b.tick(1.75, here);
+    const restored = new QuestBook(b.defs, structuredClone(b.slice), env());
+    restored.tick(0.25, here);
+    expect(restored.count(q.id, 'wait')).toBe(1);
+    restored.tick(0.75, here);
+    expect(restored.count(q.id, 'wait')).toBe(2);
+  });
 
   it('honour `after`: later objectives neither count nor spawn early', () => {
     const { b, of } = book([chain()]);

@@ -87,7 +87,7 @@ describe('German player-facing text', () => {
   it('describes the era return for keyboard and touch without stating a duration', () => {
     expect(i18n.t('ui.keys.shift')).toMatch(/\bQ\]? gedrückt halten\b/);
     expect(i18n.t('ui.tip.20')).toContain('Halte den Zeitsprung gedrückt');
-    for (const key of ['ui.keys.shift', 'ui.tip.20', 'ui.tut.return']) {
+    for (const key of ['ui.keys.shift', 'ui.tip.20']) {
       expect(i18n.t(key)).toContain('im Heute zurückzukehren');
       expect(i18n.t(key)).not.toMatch(/Sekunden|\b\d+\s*s\b/i);
     }

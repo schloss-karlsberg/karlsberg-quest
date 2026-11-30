@@ -90,7 +90,7 @@ function setup() {
   const named = (name: EventName) => log.filter(([n]) => n === name).map(([, payload]) => payload);
   court.init(ctx);
   step();
-  return { ctx, state, save, era, events, player, pause, cinematic, step, setNpc, activate, startEjection, keys, cards, hud, named, hooks: dom.window.kq.court! };
+  return { ctx, state, save, era, events, player, pause, cinematic, dom, step, setNpc, activate, startEjection, keys, cards, hud, named, hooks: dom.window.kq.court! };
 }
 
 afterEach(() => {
@@ -384,7 +384,27 @@ describe('court runtime', () => {
     expect(s.cards.modal).not.toHaveBeenCalled();
   });
 
-  it.todo('decide which set piece owns input when a court escort and cinematic overlap');
+  it('suspends the escort while a cinematic owns the view and finishes it once afterwards', () => {
+    const s = setup();
+    s.startEjection();
+    s.step(EJECT_FADE / 2);
+    expect(s.player.frozen).toBe(true);
+    s.cinematic.cameraOwner = 'scene';
+    s.step(EJECT_FADE + 1);
+    court.frame(0);
+    const fade = [...s.dom.body.children].find((el) => el.attributes.get('data-testid') === 'court-fade');
+    expect(fade?.style.opacity).toBe('0.000');
+    expect(s.player.position.toArray()).toEqual([IN_COURT.x, 0, IN_COURT.z]);
+    expect(s.hooks.state().ejecting).toBe(true);
+    expect(s.cards.modal).not.toHaveBeenCalled();
+
+    s.cinematic.cameraOwner = null;
+    s.step(EJECT_FADE + 1);
+    expect(s.named('court:ejected')).toHaveLength(1);
+    expect(s.cards.modal).toHaveBeenCalledOnce();
+    expect(s.hooks.state().ejecting).toBe(false);
+    expect(s.player.frozen).toBe(false);
+  });
 });
 
 describe('court runtime: a thrown chestnut (TASK-095)', () => {

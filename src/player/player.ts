@@ -271,7 +271,7 @@ export class Player {
     else this.updateWalk(dt, wx, wz, len > 0);
     // over the shoulder: walking with no look input for a second eases the view back to level
     // (playtest round 9: the pitch drifted to top-down or into the sun on slopes, ten times in 50 min)
-    if (this.rig.mode === 'third' && !this.flying && !this.frozen && !this.lookLocked && len > 0 && this.lookIdle > 1) {
+    if (!this.reducedMotion && this.rig.mode === 'third' && !this.flying && !this.frozen && !this.lookLocked && len > 0 && this.lookIdle > 1) {
       this.pitch += (PITCH_REST_3P - this.pitch) * Math.min(1, dt * 1.6);
     }
     this.clampPitch();

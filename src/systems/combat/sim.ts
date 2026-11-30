@@ -800,10 +800,14 @@ export class CombatSim {
     const e = this.enemies[i];
     this.tokens.release(e.id);
     this.dropRings(e);
-    for (let j = this.projectiles.length - 1; j >= 0; j--) {
-      if (this.projectiles[j]!.owner === e.id) this.projectiles.splice(j, 1);
-    }
+    this.dropProjectiles(e);
     this.enemies.splice(i, 1);
+  }
+
+  private dropProjectiles(e: Enemy): void {
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      if (this.projectiles[i]!.owner === e.id) this.projectiles.splice(i, 1);
+    }
   }
 
   private dropRings(e: Enemy): void {
@@ -1809,6 +1813,7 @@ export class CombatSim {
     if (e.state === 'dissolve') return;
     this.tokens.release(e.id);
     this.dropRings(e);
+    this.dropProjectiles(e);
     // the Pikeur is never undone: he keeps his last strength and rides off
     if (e.kind !== 'pikeur') e.hp = 0;
     e.dash = null;
