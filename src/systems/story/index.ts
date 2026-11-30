@@ -757,7 +757,7 @@ class StoryRuntime {
       const beat = this.engine.beat();
       const saved = ctx.state.state;
       const ownsCoat = saved.flags['disguise.coat'] === true || saved.inventory.clues.includes('clue.k1.rock');
-      if (beat && ((f.chapter === 'tour' && beat.id === 't18') || (f.chapter === 'k1' && beat.id === 'k1_0'))) {
+      if (f.chapter === 'k1' && beat?.id === 'k1_0') {
         const brief = new Set(sayLineIds(beat));
         if (ownsCoat) {
           // A legacy save can already have the coat without having queued every arrival line.
@@ -765,8 +765,12 @@ class StoryRuntime {
         } else if (saved.era === '1789') {
           // Queued lines count as said in saves. Before the coat beat, replay the entire brief.
           this.slice.said = this.slice.said.filter((id) => !brief.has(id));
-          if (beat.id === 'k1_0') this.showChapterCard(f);
+          this.showChapterCard(f);
         }
+      }
+      if (f.chapter === 'tour' && beat?.id === 't18' && ownsCoat) {
+        const opening = this.files.find((file) => file.chapter === 'k1')?.beats.find((entry) => entry.id === 'k1_0');
+        if (opening) this.slice.said = [...new Set([...this.slice.said, ...sayLineIds(opening)])];
       }
       restoreTourDeerPhoto(this.slice, ctx.state.mutable.flags);
       if (ctx.era.current === 'today') {
@@ -836,9 +840,12 @@ class StoryRuntime {
         this.exec(a, resume);
         if (!waitFor || !rest) return;
         const ready = () => !this.presenter.hasLine(waitFor, scope.beat);
-        const continueRun = () => this.run(rest, resume, scope);
-        if (ready()) continueRun();
-        else this.schedule(0, continueRun, scope, false, ready);
+        if (ready()) this.run(rest, resume, scope);
+        else this.schedule(0, () => {
+          // The tour arrival resumes at the interrupted line. Persist it only once it advances.
+          if (scope.beat === 't18' && !this.slice.said.includes(waitFor)) this.slice.said.push(waitFor);
+          this.run(rest, resume, scope);
+        }, scope, false, ready);
       };
       if (gate && waitsForChapterCard(a, at)) this.gated.push({ at, gen: this.gen, fn: () => this.withScope(scope, exec), beat: scope.beat, keep: keepsOnBeatExit(a) });
       else if (at <= 0) this.withScope(scope, exec);
@@ -978,7 +985,7 @@ class StoryRuntime {
         if (a.variants?.length && a.id) {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
-        } else if (id && !s.said.includes(id)) s.said.push(id);
+        } else if (id && !(this.scope?.beat === 't18' && a.wait) && !s.said.includes(id)) s.said.push(id);
         ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt });
         return;
       }

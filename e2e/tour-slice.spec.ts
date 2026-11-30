@@ -891,12 +891,6 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     return k.ctx.player.position.distanceTo(start);
   });
   expect(moved).toBeGreaterThan(0.5);
-  const briefShown = () => page.evaluate(() => window.kq!.story!.shown().includes('laub.k1.bleiche'));
-  for (let i = 0; i < 55 && !(await briefShown()); i++) await page.evaluate(() => window.kq!.step(60));
-  expect(await beat(page)).toBe('t18');
-  expect(await briefShown()).toBe(true);
-  const arrivalLines = await page.evaluate(() => window.kq!.story!.shown().filter((id) => id === 'laub.k1.fremde' || id === 'laub.k1.bleiche'));
-  expect(arrivalLines).toEqual(['laub.k1.fremde', 'laub.k1.bleiche']);
   expect(await page.evaluate(() => window.kq!.chronik!.status('clue.k1.rock'))).toBe('hidden');
   // the arrival lines in 1789, then the hand-over into chapter 2 right there: no fade, no way
   // back to the present, no „Fortsetzung folgt“
@@ -930,11 +924,17 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(s1.era).toBe('1789');
   expect(s1.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
   await expectChapterCard(page, 'Kapitel 2 · Sommer 1789');
+  expect(await page.evaluate(() => window.kq!.story!.shown().some((id) => id?.startsWith('laub.k1.')))).toBe(false);
   await expect(page.getByTestId('quest-banner')).toBeHidden();
   expect(await page.evaluate(() => window.kq!.quests!.state().quests['q.k1.kleider']?.state ?? 'hidden')).toBe('hidden');
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt), 'no second touch').toBe(false);
   expect(await page.evaluate(() => window.kq!.walk!.stats().bodies)).toBe(0);
   await expectHandover(page);
+  const briefShown = () => page.evaluate(() => window.kq!.story!.shown().includes('laub.k1.bleiche'));
+  for (let i = 0; i < 55 && !(await briefShown()); i++) await page.evaluate(() => window.kq!.step(60));
+  expect(await briefShown()).toBe(true);
+  const brief = await page.evaluate(() => window.kq!.story!.shown().filter((id) => id === 'laub.k1.fremde' || id === 'laub.k1.bleiche'));
+  expect(brief).toEqual(['laub.k1.fremde', 'laub.k1.bleiche']);
   // the deer photo is a tour-only extra on top
   expect(await page.evaluate(() => window.kq!.photo!.has('reh.ricke'))).toBe(true);
   await page.evaluate(() => window.kq!.step(120));

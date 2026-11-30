@@ -53,6 +53,11 @@ describe('static story and quest progression', () => {
     expect(errors(check([chapter([walk])]))).toContainEqual(at('k1/walk', "authored line 'test.late' cannot play"));
     const lateReaction = { ...beat('reaction'), on: [{ id: 'late', when: { timer: 2 }, do: [line] }] };
     expect(errors(check([chapter([lateReaction])]))).toContainEqual(at('k1/reaction/late', "authored line 'test.late' cannot play"));
+    // The progression search may finish via the spatial gate before even firing this reaction.
+    // Its timer can elapse if the player waits, but the line's delay still misses the hard deadline.
+    walk.on = [{ id: 'late', when: { timer: 2 }, do: [{ ...line, delay: 2 }] }];
+    walk.enter = [];
+    expect(errors(check([chapter([walk])]))).toContainEqual(at('k1/walk/late', "authored line 'test.late' cannot play"));
   });
 
   it('follows next and fallthrough from start, independent of declaration order', () => {

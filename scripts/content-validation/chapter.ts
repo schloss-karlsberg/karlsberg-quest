@@ -982,9 +982,12 @@ export class Chapter {
         return this.beatTime;
       };
       for (const reaction of beat.on ?? []) {
-        if (earliest(reaction.when) <= deadline) continue;
+        let at = earliest(reaction.when);
         const where = `${this.input.story.chapter}/${beat.id}/${reaction.id}`;
-        for (const action of reaction.do) this.noteLine(action, where);
+        for (const action of reaction.do) {
+          at += action.delay ?? 0;
+          if (at > deadline) this.noteLine(action, where);
+        }
       }
     }
     for (const { action, scope, at } of this.scheduled) {

@@ -341,10 +341,13 @@ export async function arriveAtSpring(page: Page, o: { screenshot?: (name: string
   // the arrival beat: the chapter card, then Laub says where you are and what is needed; nothing
   // is offered before that
   if ((await beat(page)) === 'k1_0') expect(await qs(page, 'q.k1.kleider'), 'no quest lands on the chapter card').toBe('hidden');
-  for (let i = 0; i < 12 && (await beat(page)) !== 'k1_0b'; i++) {
-    await flush(page);
-    await upd(page, 30);
-  }
+  await page.evaluate(() => {
+    const k = window.kq!;
+    for (let i = 0; i < 60 && k.story!.state().beat === 'k1_0'; i++) {
+      k.story!.finishTyping();
+      k.step(60);
+    }
+  });
   expect((await flags(page))['k1.angekommen'], 'the arrival lines of Laub ran').toBe(true);
   const s = await story(page);
   expect(s).toMatchObject({ chapter: 'k1', era: '1789', beat: 'k1_0b' });
