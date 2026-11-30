@@ -146,7 +146,9 @@ test.describe('performance', () => {
       expect(q.level).toBe(level);
       if (level === 'low') expect(q).toMatchObject({ px: 1, msaa: 0, near: 110, far: 480 });
       if (level === 'high') expect(q).toMatchObject({ msaa: 4, near: 170, far: 700, lod: 1 });
+      // One real frame at each preset: its shaders compile and draw without errors.
       if (reviewShots) await shot(page, `preset-${level}`);
+      else await page.evaluate(() => window.kq!.screenshotReady(1));
     }
     // resolution scale: the 3D view renders at 60 %
     await page.evaluate(() => window.kq!.ctx.settings.update((d) => void (d.resolutionScale = 0.6), 'resolutionScale'));
