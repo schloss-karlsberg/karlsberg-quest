@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { ciScale } from './helpers/ci';
 import { SAVE_KEY } from '../src/core/save';
 import { createInitialState, type GameState } from '../src/core/state';

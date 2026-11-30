@@ -161,11 +161,12 @@ test.describe('settings and accessibility', () => {
 
   test('settings page: sections, keyboard focus, volumes, key remapping', async ({ page }) => {
     const errors = trackErrors(page);
+    await logicPage(page);
     await boot(page);
     await openPause(page);
     await page.getByTestId('pause-settings').click();
     await expect(page.getByTestId('settings')).toBeVisible();
-    await shot(page, 'settings-top');
+    if (reviewShots) await shot(page, 'settings-top');
     // keyboard: Tab reaches the section bar, Enter jumps to Barrierefreiheit
     await page.getByTestId('set-nav-access').focus();
     await page.keyboard.press('Enter');
@@ -173,7 +174,7 @@ test.describe('settings and accessibility', () => {
     await page.getByTestId('set-contrast').check();
     await page.getByTestId('set-flash').check();
     await page.getByTestId('set-subsize').getByLabel('sehr groß').check();
-    await shot(page, 'settings-access');
+    if (reviewShots) await shot(page, 'settings-access');
     // volumes: every bus slider reaches the audio manager
     await page.getByTestId('set-nav-audio').click();
     await page.getByTestId('vol-voice').fill('0.3');
@@ -181,7 +182,7 @@ test.describe('settings and accessibility', () => {
     const vol = await page.evaluate(() => ({ ...window.kq!.ctx.audio.volumes }));
     expect(vol.voice).toBeCloseTo(0.3, 2);
     expect(vol.music).toBeCloseTo(0.2, 2);
-    await shot(page, 'settings-audio');
+    if (reviewShots) await shot(page, 'settings-audio');
     // key remapping: add I to "Vorwärts", it walks; reset brings the defaults back
     await page.getByTestId('set-nav-controls').click();
     await page.getByTestId('bindings').locator('summary').click();
@@ -190,7 +191,7 @@ test.describe('settings and accessibility', () => {
     const b = await page.evaluate(() => window.kq!.ctx.input.bindings.forward);
     expect(b).toContain('KeyI');
     await page.getByTestId('bind-forward').scrollIntoViewIfNeeded();
-    await shot(page, 'settings-keys');
+    if (reviewShots) await shot(page, 'settings-keys');
     const s = await page.evaluate(() => window.kq!.ctx.settings.state);
     expect(s).toMatchObject({ highContrast: true, reducedFlash: true, subtitleSize: 'xl' });
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-kq-contrast'))).toBe(true);

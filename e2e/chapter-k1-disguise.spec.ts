@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { COAT_REACH, LIESE } from '../src/systems/bleiche/layout';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { fight, qn, qs, untilQuest } from './helpers/prolog';
 import { DISGUISE_SPOTS, boot, flags, playDisguise, shot, story, talk, upd } from './helpers/k1';
@@ -117,7 +118,7 @@ test('k1 disguise: modern clothes are refused at the gitter; coat taken unseen, 
   expect(f['flag.k1_kleid']).toBe('genommen');
   // the gate stands open; the day at the court has no oil timer (the first stay is not cut short)
   expect(!!(await story(page)).meters.oil).toBe(false);
-  await shot(page, '0c-eingelassen');
+  if (reviewShots) await shot(page, '0c-eingelassen');
   expect(errors).toEqual([]);
 });
 

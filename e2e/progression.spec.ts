@@ -1,4 +1,5 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
@@ -145,7 +146,7 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
   await expect(page.getByTestId('hud-quick')).toHaveAttribute('data-count', '3');
   await page.waitForTimeout(700);
   await shot(page, 'levelup-card');
-  await page.locator('[data-testid="hud-vitals"]').screenshot({ path: `${SCREENS}/prg-vitals.png` });
+  if (reviewShots) await page.locator('[data-testid="hud-vitals"]').screenshot({ path: `${SCREENS}/prg-vitals.png` });
 
   // a story title card comes up: the level card steps aside (and does not overlap it)
   await page.addStyleTag({ content: '.kqp-card, .kqp-card * { transition: none !important; }' });
@@ -244,7 +245,7 @@ test('a glowing pickup at dusk: walk over it → feed → H uses it; E picks up;
     k.step(2);
   });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${SCREENS}/prg-feed.png` });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/prg-feed.png` });
   // H uses it
   await page.evaluate(() => window.kq!.press('KeyH', 2));
   expect(await events(page, 'item:use')).toEqual([{ item: 'item.balsam' }]);

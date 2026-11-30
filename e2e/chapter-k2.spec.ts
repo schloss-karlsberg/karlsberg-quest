@@ -1,5 +1,6 @@
 import { logicParams } from './helpers/campaign';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { trackErrors } from './helpers/common';

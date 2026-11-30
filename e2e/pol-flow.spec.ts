@@ -1,4 +1,5 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale, desktopViewport, isCI } from './helpers/ci';
 import { waitForCluePage } from './helpers/cards';
 import { waitForHooks } from './helpers/pause';

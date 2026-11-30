@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { trackErrors } from './helpers/common';
 import { boot, endEcho, payloads, settle, story } from './helpers/k2';
 import { setupPikeurCredit } from './helpers/pikeur-credit';

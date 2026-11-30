@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { recordBootTiming } from './helpers/boot-timing';
 import { trackErrors } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
 import { newGame } from './helpers/prolog';
@@ -6,6 +7,7 @@ import { throughTour } from './helpers/tour';
 
 test('quick: start from the title, hear Laub, cross eras, fight, then Continue', async ({ page }) => {
   test.setTimeout(150_000);
+  await recordBootTiming(page);
   const errors = trackErrors(page);
   const url = './?manual&faststep&idle';
   await newGame(page, 'Mara', false, url);
@@ -47,6 +49,7 @@ test.describe('quick on a landscape phone', () => {
 
   test('boots with the touch controls and reduced motion', async ({ page }) => {
     test.setTimeout(70_000);
+    await recordBootTiming(page);
     const errors = trackErrors(page);
     await page.goto('./?notitle&nosave&fresh&manual&faststep&idle');
     await waitForHooks(page, ['story']);

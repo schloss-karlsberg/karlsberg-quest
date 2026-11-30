@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { throughParty } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
 
