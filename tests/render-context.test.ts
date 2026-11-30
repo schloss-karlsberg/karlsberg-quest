@@ -1,3 +1,4 @@
+import { bindPhoneVisibility } from '../src/ui/phoneLifecycle';
 import {
   BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, PMREMGenerator,
   Scene, type Texture, Vector2, Vector3, WebGLCubeRenderTarget, type WebGLRenderer, type WebGLRenderTarget,
@@ -128,6 +129,19 @@ async function mapFixture() {
 }
 
 describe('WebGL context restoration', () => {
+  it('restoring graphics leaves a hidden tab paused', () => {
+    const page = Object.assign(new EventTarget(), { hidden: true });
+    const loop = new FixedStepLoop({ update: vi.fn(), render: vi.fn() });
+    bindPhoneVisibility(page, (hidden) => { loop.paused = hidden; });
+    const { lose, restore } = context(undefined, undefined, undefined, (lost) => { loop.suspended = lost; });
+    expect(lose()).toBe(false);
+    restore();
+    expect(loop.paused).toBe(true);
+    page.hidden = false;
+    page.dispatchEvent(new Event('visibilitychange'));
+    expect(loop.paused).toBe(false);
+  });
+
   it('announces a failure after the recovery window and still accepts a late restore', () => {
     vi.useFakeTimers();
     const failed = vi.fn();

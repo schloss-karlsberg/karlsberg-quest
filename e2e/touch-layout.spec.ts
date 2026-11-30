@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type Locator, expect, test } from '@playwright/test';
+import { bossOpeningLesson } from '../src/systems/combat/strings';
 import { topicLabel } from '../src/systems/npc/roster';
 import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
 import { stepToCard } from './helpers/cards';
@@ -353,6 +354,7 @@ test.describe('production phone layout', () => {
     const fits = async (state: string, elements: Locator[], buttons: Locator[] = [], separated = false) => {
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
         const measured = [];
         for (const element of [...elements, ...buttons]) {
           await expect(element, state).toBeVisible();
@@ -370,14 +372,14 @@ test.describe('production phone layout', () => {
               return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
             }), state).toBe(true);
           }
-          measured.push(box);
+          measured.push({ ...box, element });
         }
         if (separated) {
           for (const [i, a] of measured.entries()) for (const b of measured.slice(i + 1)) {
             expect.soft(
               Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) <= 1 ||
               Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) <= 1,
-              `${state} at ${width}×${height}`,
+              `${state} at ${width}×${height}: ${a.element} and ${b.element}`,
             ).toBe(true);
           }
         }
@@ -488,8 +490,38 @@ test.describe('production phone layout', () => {
       k.combat!.spawn('pikeur', { boss: true, dist: 13, group: 'layout-boss' });
       k.combat!.freeze(true);
       k.step(30);
+      const boss = k.combat!.sim()!.live().find((enemy) => enemy.group === 'layout-boss')!;
+      boss.exposed = 6;
+      k.step(1, { draw: true });
+      k.ctx.ui.hud.prompt('E', 'Zum Lesen des Schreibens die Aktion gedrückt halten', 'layout-action', { objective: true });
+      k.ctx.ui.hud.promptProgress('layout-action', 0.6);
+      k.ctx.ui.feedback(k.ctx.t('ui.hud.return_blocked'), 30_000);
     });
-    await fits('fight start', [id('combat-boss'), compass, id('combat-vitals')], [id('touch-dodge'), id('touch-attack')], true);
+    const boss = id('combat-boss');
+    const notice = page.locator('.kq-action-notice');
+    const prompt = page.locator('.kq-hud .kq-prompt.show');
+    const combatControls = [id('touch-dodge'), id('touch-attack')];
+    await expect(boss).toContainText('◆ Deckung offen');
+    await expect(id('touch-interact')).toHaveClass(/kq-t-long/);
+    await expect(id('touch-interact')).toHaveCSS('--kq-action-progress', '60%');
+    await fits('boss, long action and refusal',
+      [boss, compass, id('combat-vitals'), id('quest-tracker'), notice, prompt], combatControls, true);
+
+    await page.evaluate((text) => {
+      const k = window.kq!;
+      k.ctx.events.emit('dialogue:say', { speaker: 'laub', text, interrupt: true, ms: 30_000 });
+      k.story!.finishTyping();
+      k.step(1, { draw: true });
+    }, bossOpeningLesson('pikeur', false));
+    const lesson = id('dialogue').locator('.kqs-dlg-body');
+    await expect(lesson).toContainText('Raute');
+    await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], combatControls, true);
+    await page.evaluate(() => {
+      const { ui } = window.kq!.ctx;
+      ui.hud.prompt(null, undefined, 'layout-action');
+      ui.actionNotices.clear();
+    });
+    await finishDialogue();
 
     await page.evaluate(() => {
       const k = window.kq!;

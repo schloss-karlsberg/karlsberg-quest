@@ -754,4 +754,9 @@ html[data-kq-reduced-motion] :is(
     right: calc(144px + var(--kq-safe-r));
     max-width: 320px;
   }
+  html[data-kq-touch] .kq-root:has(.kqc-boss:not([style*='display: none'])) > .kq-action-notice {
+    top: max(var(--kq-phone-notice-top), calc(var(--kq-boss-bottom, 0px) + 8px));
+    left: calc(174px + var(--kq-safe-l));
+    right: calc(172px + var(--kq-safe-r));
+  }
 }

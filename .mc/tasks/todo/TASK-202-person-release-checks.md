@@ -110,3 +110,6 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
   credit after Continue.
 - [ ] Recorded German dialogue (TASK-014, TASK-208): listen to the shipped clips for
   pronunciation and check their subtitles and the live control cues on a physical phone.
+- [ ] Phone campaign (TASK-209): play the full route on a physical iPhone and Android phone.
+  Check first-run frame pacing, browser bars and gesture gutters, two-thumb reach,
+  foreground audio and graphics recovery while the tab and portrait pauses overlap.

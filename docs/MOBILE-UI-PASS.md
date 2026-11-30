@@ -641,7 +641,7 @@ The landscape radio leaves space for its border and shadow above the vitals. Lon
 scrolls within that height. The chapter title sits higher so the two ambient caption lines
 have their own space. The touch layout spec checks both gaps with the three elements visible.
 
-## Campaign regression matrix (TASK-220)
+## Campaign regression matrix (TASK-209)
 
 The hosted `touch-layout` spec checks 640 × 360, 667 × 375, 844 × 390 and 932 × 430 with a left notch,
 a right notch and no inset. Its DOM fixture reads the longest objective and radio copy and the

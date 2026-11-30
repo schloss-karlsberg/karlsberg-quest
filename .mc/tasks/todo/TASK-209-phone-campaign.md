@@ -1,5 +1,5 @@
 ---
-id: TASK-220
+id: TASK-209
 title: Make the whole campaign playable on phones
 status: review
 priority: 2
@@ -34,7 +34,7 @@ _Status: approved 2026-11-30_
 
 - Branch: `fix/touch-everywhere`
 - Input and lifecycle unit tests cover gesture cancellation, browser resize and interrupted frame clocks. The touch spec covers real multi-touch and production-CSS layout fixtures.
-- Follow-up: play the full campaign on a physical iPhone and Android phone. Measure frame pacing at the first-run graphics tier and exercise WebGL restoration, background/foreground audio, and browser bars.
+- Physical phone verification is tracked in TASK-202.
 - Audit: player combat has no separate block action. The block mechanic belongs to enemies. Bullet-Time is a deterministic debug stepping mode. The Festsaal campaign choice is an in-world Aktion prompt.
 - Hosted run 46422243421 passed 12 cases. Corrected three failures in the listening prompt, radio advance slot, and tracker/vitals spacing after inspecting hosted screenshots.
 - Hosted run 46426907511 passed all three touch-layout checks. The live touch shard passed 11 of 12 tests. The remaining test found a duplicate label while landing. The prompt now uses the live button label.

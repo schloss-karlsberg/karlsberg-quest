@@ -267,6 +267,8 @@ export class Hud {
         const top = this.bottomLeftTop();
         // the phone dialogue card ends above this zone too (touch.css reads --kq-bl-top)
         document.documentElement.style.setProperty('--kq-bl-top', `${Math.round(top)}px`);
+        const bossBottom = this.docks.boss.getBoundingClientRect().bottom;
+        document.documentElement.style.setProperty('--kq-boss-bottom', `${Math.ceil(bossBottom)}px`);
         const tlTop = this.tl.getBoundingClientRect().top || 12;
         const zoom = parseFloat(getComputedStyle(this.el).zoom) || 1;
         const floor = zoom === 1 ? 80 : 0;
@@ -277,6 +279,7 @@ export class Hud {
       };
       this.fit = fit;
       const ro = new ResizeObserver(fit);
+      ro.observe(this.docks.boss);
       ro.observe(this.docks.vitals);
       ro.observe(this.tl);
       ro.observe(this.oilEl);
