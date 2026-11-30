@@ -149,7 +149,10 @@ class WalkSystem {
     });
     ctx.tourCrowd.visitors = () => this.rt.tourVisitors();
     ctx.tourCrowd.lead = (x, z) => this.rt.leadFor(x, z);
-    ctx.events.on('save:loaded', () => this.rt.restore());
+    ctx.events.on('save:loaded', () => {
+      this.cinematic = false;
+      this.rt.restore();
+    });
     ctx.events.on('cinematic:play', () => (this.cinematic = true));
     ctx.events.on('cinematic:end', () => (this.cinematic = false));
     this.findOff = ctx.params.has('nofind');

@@ -11,5 +11,7 @@ import type { Hud } from './hud';
 export function blockPromptsDuringScenes(events: EventBus, hud: Pick<Hud, 'blockPrompts'>): void {
   events.on('cinematic:start', () => hud.blockPrompts('cinematic', true));
   events.on('cinematic:end', () => hud.blockPrompts('cinematic', false));
+  events.on('game:title', () => hud.blockPrompts('cinematic', false));
+  events.on('save:loaded', () => hud.blockPrompts('cinematic', false));
   events.on('npc:conversation', ({ open }) => hud.blockPrompts('talk', open));
 }

@@ -15,6 +15,7 @@ import type { Input } from '../src/player/input';
 import { Player } from '../src/player/player';
 import { STANCES } from '../src/player/stance';
 import { ERA_LOOKS } from '../src/world/eraPresets';
+import { blockPromptsDuringScenes } from '../src/ui/promptBlocks';
 import '../src/systems/contracts';
 import reh from '../content/cinematics/reh.json';
 import { stubSetPieceDom } from './set-piece-dom';
@@ -726,6 +727,34 @@ describe('cinematic system', () => {
     expect(resumed.named('cinematic:end')).toEqual([{ id: 'ring', skipped: true }]);
     expect(resumed.named('cinematic:start')).toEqual([]);
     expect(resumed.state.state.systems.cinematic?.playing).toBeNull();
+  });
+
+  it.each(['title', 'load'])('clears the outgoing shot’s prompt block on %s', (transition) => {
+    const s = setup();
+    const blocks = new Set<string>();
+    blockPromptsDuringScenes(s.events, {
+      blockPrompts(reason, blocked) {
+        if (blocked) blocks.add(reason);
+        else blocks.delete(reason);
+      },
+    });
+    expect(s.save.save()).toBe(true);
+    s.rt.play(ORBIT);
+    expect(blocks.has('cinematic')).toBe(true);
+
+    if (transition === 'title') {
+      s.events.emit('game:title', {});
+      expect(blocks.has('cinematic')).toBe(false);
+      s.state.replace(createInitialState(), 'new');
+      s.events.emit('save:loaded', { slot: 'new' });
+      s.events.emit('game:start', { resumed: false });
+    } else {
+      expect(s.save.load()).toBe(true);
+    }
+
+    expect(s.rt.playing).toBeNull();
+    expect(blocks.has('cinematic')).toBe(false);
+    expect(s.named('cinematic:end')).toEqual([]);
   });
 
   it('plays the bundled deer shot on live targets and holds aim after a lost target', () => {
