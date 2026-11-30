@@ -263,8 +263,9 @@ Wall-clock framerate checks and the walk performance sample run locally on a qui
 The real-GPU suite and mobile UI tour have their own local configs. CI still runs the walk
 behaviour, graphics settings, render budgets and first-input transfer budget checks.
 
-Campaign legs use `?manual&faststep&idle` to advance gameplay and prepare frame-driven UI
-without painting every step. Pixel checks can still request frames explicitly. Recorded voice
+Logic-only campaign legs use `?manual&faststep&idle` to advance gameplay and prepare UI
+without painting every step. K4 keeps the animation clock for the kennel finale. Pixel checks
+can request frames explicitly. Recorded voice
 and frame-pacing tests use their own settings. Optional review images are enabled locally
 and can be enabled with `KQ_E2E_SCREENSHOTS=1` when running with `CI=1`. Use ordinary `?manual` for recorded audio.
 

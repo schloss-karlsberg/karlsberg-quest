@@ -482,6 +482,10 @@ The six-spec [stress run](https://github.com/schloss-karlsberg/karlsberg-quest/a
 passed all 39 cases. Test time was 47.7 runner-minutes, down from 81.0 for those specs in the
 baseline. The longest shard took 12m 42s before recalibration. Its full Tour case took 6.7 minutes.
 
+The split walkthroughs measured 3.0 minutes for K1, 3.2 for K2 and 1.4 for K3. The Keep leg
+from the earned choice save took 0.8 minutes. The K4 finale uses paced animation frames for
+the hound tableau and stance cue.
+
 On the early check, checkout took 5s, artifact download 1s, pnpm and Node setup 4s,
 install 1s, and the warm browser cache plus install 3s. Vite preview became available 0.37s
 after launch. The planning job took 26s including one shared Vite build and artifact upload.

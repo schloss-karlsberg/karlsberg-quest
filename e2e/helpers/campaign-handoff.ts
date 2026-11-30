@@ -55,7 +55,7 @@ export async function expectHandoffFixture(page: Page, chapter: Handoff): Promis
 
 /** Use the player's Continue entry point. K2/K3 replay just their opening beat so that their
  * opening-only dialogue and clues are exercised even when the saved beat has already entered. */
-export async function startFromHandoff(page: Page, chapter: Handoff): Promise<void> {
+export async function startFromHandoff(page: Page, chapter: Handoff, params = logicParams): Promise<void> {
   const raw = fixture(chapter);
   const expected = JSON.parse(raw) as GameState;
   await page.addInitScript((save) => {
@@ -64,7 +64,7 @@ export async function startFromHandoff(page: Page, chapter: Handoff): Promise<vo
       sessionStorage.setItem('kq.campaign.seeded', '1');
     }
   }, raw);
-  await page.goto(`./?${logicParams}`);
+  await page.goto(`./?${params}`);
   await waitForHooks(page, ['story']);
   await watchChapterCards(page);
   await page.getByTestId('title-continue').click({ timeout: 60_000 });
