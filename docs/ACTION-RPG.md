@@ -519,7 +519,8 @@ The tour and quests grant survey skills (`skill:grant`, unlock cards and Laub’
   `talentBlock()`, `spentPoints()`, `weaponPower()`. No contract event changed.
 - **Drops**: enemy `loot` tables roll on `enemy:killed`; drops appear as **glowing pickups** (warm
   core + slow bob + motes, era-tinted, visible through fog to 40 m; E or walking over picks up).
-  `loot:drop` → `loot:place` → `item:pickup`.
+  `loot:drop` → `loot:place` → `item:pickup`. Boss summons yield no loot because they can recur
+  throughout the fight while the oil clock is held.
 - **Quest items**: placed by `collect` objectives (`place`) or dropped (`drop`), declared in the
   chapter's quest file (`items`, ids `item.<chapter>.<name>`).
 - **Collections** (Pause → Sammlungen, sets in `COLLECTIONS`, members declared by quest files

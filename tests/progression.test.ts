@@ -295,6 +295,22 @@ describe('loot', () => {
     expect(withBonus / n).toBeCloseTo(0.3, 1);
   });
 
+  it('does not roll consumable loot for repeatable boss summons', () => {
+    const summons = setup();
+    const ordinary = setup();
+    const glutling = ENEMIES.find((e) => e.id === 'glutling')!;
+    for (let i = 0; i < 16; i++) {
+      const defeated = { ...kill(`ember-${i}`), kind: glutling.id, era: '1793-07' as const };
+      expect(summons.core.enemyKilled({
+        ...defeated, group: 'strohmann+adds', by: i % 2 === 0 ? 'env' : 'light',
+      }, glutling)).toEqual([]);
+      ordinary.core.enemyKilled({ ...defeated, group: 'festsaal.glut' }, glutling);
+    }
+    expect(summons.core.pickups()).toEqual([]);
+    expect(summons.slice).toMatchObject({ drops: 0, dry: 0 });
+    expect(ordinary.core.pickups().length).toBeGreaterThan(0);
+  });
+
   it('enemy:killed → loot:drop then one loot:place per item; bad-luck protection guarantees a drop', () => {
     const t = setup();
     let drops: ReturnType<typeof t.core.enemyKilled> = [];
