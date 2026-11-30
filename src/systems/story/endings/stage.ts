@@ -372,7 +372,7 @@ export class EndingStage {
   }
 
   /** Skip / end: restore the look and the view, open the card. */
-  finish(): void {
+  finish(showCard = true): void {
     if (!this.id) return;
     const ctx = this.ctx;
     const id = this.id;
@@ -395,7 +395,7 @@ export class EndingStage {
     this.look0 = null;
     // the museum's hounds stay down behind the card; the keep ending's eyes too (the card is the
     // same night) — the burn leaves nothing
-    if (id === 'burn') ctx.events.emit('story:cue', { id: 'hunt:tableau', data: { kind: 'off' } });
+    if (id === 'burn' || !showCard) ctx.events.emit('story:cue', { id: 'hunt:tableau', data: { kind: 'off' } });
     const pl = ctx.player;
     pl.frozen = false;
     pl.lookLocked = false;
@@ -404,7 +404,11 @@ export class EndingStage {
     ctx.ui.hud.show(true);
     const d = this.done;
     this.done = null;
-    d?.();
+    if (showCard) d?.();
+  }
+
+  resetClock(): void {
+    this.last = performance.now();
   }
 
   /** Per rendered frame (after the camera followed the player). */

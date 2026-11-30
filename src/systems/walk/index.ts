@@ -117,7 +117,6 @@ class WalkSystem {
   private findProgress = 0;
   private markerUp = false;
   private promptUp = false;
-  private cinematic = false;
   private lastFindPos: { x: number; z: number } | null = null;
   private readonly findOff: boolean;
 
@@ -150,8 +149,6 @@ class WalkSystem {
     ctx.tourCrowd.visitors = () => this.rt.tourVisitors();
     ctx.tourCrowd.lead = (x, z) => this.rt.leadFor(x, z);
     ctx.events.on('save:loaded', () => this.rt.restore());
-    ctx.events.on('cinematic:play', () => (this.cinematic = true));
-    ctx.events.on('cinematic:end', () => (this.cinematic = false));
     this.findOff = ctx.params.has('nofind');
     this.rt.restore();
   }
@@ -186,7 +183,7 @@ class WalkSystem {
     const p = ctx.player.position;
     const bearing = ((Math.atan2(g.x - p.x, -(g.z - p.z)) * 180) / Math.PI + 360) % 360;
     const heading = ((-ctx.player.yaw * 180) / Math.PI + 360) % 360;
-    const quiet = this.cinematic || this.rt.isTalking(g.leader) || ctx.player.frozen;
+    const quiet = ctx.cinematic?.cameraOwner === 'cinematic' || this.rt.isTalking(g.leader) || ctx.player.frozen;
     const moved = this.lastFindPos ? Math.hypot(p.x - this.lastFindPos.x, p.z - this.lastFindPos.z) : 0;
     this.lastFindPos = { x: p.x, z: p.z };
     const moving = dt > 0 && moved / dt > 0.4;

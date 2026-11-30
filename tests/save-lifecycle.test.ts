@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '../src/core/events';
-import { MemoryStorage, SaveManager } from '../src/core/save';
+import { defaultStorage, MemoryStorage, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, serializeState } from '../src/core/state';
 import { MAX_LEVEL } from '../src/rpg/stats';
 import { createProgressionSlice, XP_CAP } from '../src/systems/progression/logic';
@@ -8,6 +8,26 @@ import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
 
 describe('checkpoint lifecycle', () => {
+  it('opens a read-only session without probing storage or writing a held checkpoint', () => {
+    const storage = new MemoryStorage();
+    const write = vi.spyOn(storage, 'setItem');
+    const remove = vi.spyOn(storage, 'removeItem');
+    vi.stubGlobal('localStorage', storage);
+    try {
+      const save = new SaveManager(new GameStateStore(createInitialState()), defaultStorage(true));
+      save.enabled = false;
+      save.hold('cinematic', true);
+      expect(save.autosave('progress')).toBe(false);
+      save.hold('cinematic', false);
+      expect(save.flushAutosave('title')).toBe(false);
+      save.delete();
+      expect(write).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('writes the final era after both holds end and keeps a manual save made during the hold', () => {
     const store = new GameStateStore(createInitialState());
     const events = new EventBus();

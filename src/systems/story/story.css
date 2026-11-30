@@ -164,6 +164,15 @@ body.kq-in-combat .kqs-dlg-body::before {
   line-height: 1.38;
   min-height: 1.4em;
 }
+@media (max-height: 500px) {
+  html:not([data-kq-touch]) .kqs-dlg-body {
+    max-height: calc(100dvh - 106px);
+    overflow-y: auto;
+  }
+  html:not([data-kq-touch]) body.kq-in-combat .kqs-dlg-body {
+    max-height: calc(100dvh - 24px);
+  }
+}
 .kqs-rest {
   opacity: 0;
 }

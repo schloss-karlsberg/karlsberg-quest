@@ -407,6 +407,22 @@ describe('cinematic system', () => {
     expect(s.state.state.systems.cinematic?.playing).toBeNull();
   });
 
+  it('holds the checkpoint through completion handlers and captures the resulting player pose', () => {
+    const s = setup();
+    s.save.capturePlayer = (pose) => s.player.writeState(pose);
+    s.rt.play(ORBIT);
+    s.save.autosave('objective');
+    s.events.on('cinematic:end', () => {
+      expect(s.save.held).toBe(true);
+      s.state.mutable.flags['earned'] = true;
+      s.player.teleport(400, 500);
+    });
+    s.rt.end(true);
+    expect(s.save.peek()?.flags['earned']).toBe(true);
+    expect(s.save.peek()?.player).toMatchObject({ x: 400, z: 500 });
+    expect(s.named('save:written')).toEqual([{ slot: 'auto', reason: 'objective' }]);
+  });
+
   it('a load does not replay: cinematic:end skipped for what played and what the save held', () => {
     const s = setup();
     s.rt.play(ORBIT);

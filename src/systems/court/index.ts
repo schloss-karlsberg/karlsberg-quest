@@ -340,6 +340,12 @@ class CourtRuntime {
       this.lastCostume = null;
       this.emitCostume(true);
     });
+    ev.on('game:title', () => {
+      // The escort has no saved timer. Finish the outdoor handoff before the title checkpoint.
+      if (!this.eject) return;
+      this.stepEject(EJECT_FADE + 0.5, false);
+      this.finishEject();
+    });
     ev.on('game:start', () => this.emitCostume(true));
     ev.on('travel:arrived', ({ id }) => this.travelRule(id));
     this.emitCostume(true);
@@ -737,7 +743,7 @@ class CourtRuntime {
     this.eject = { t: 0, zone, tell, by, moved: false, froze };
   }
 
-  private stepEject(dt: number): void {
+  private stepEject(dt: number, present = true): void {
     const e = this.eject!;
     const ctx = this.ctx;
     e.t += dt;
@@ -753,9 +759,9 @@ class CourtRuntime {
       const lines = variants(`court.eject.${e.zone.id}`);
       const pool = lines.length ? lines : variants('court.eject');
       const line = pool[(n - 1) % Math.max(1, pool.length)];
-      if (line) ctx.ui.hud.subtitle(this.speaker(e.by), line, 4200);
+      if (present && line) ctx.ui.hud.subtitle(this.speaker(e.by), line, 4200);
       ctx.events.emit('court:ejected', { zone: e.zone.id, n, tell: e.tell });
-      if (!this.slice.hinted) {
+      if (present && !this.slice.hinted) {
         this.slice.hinted = true;
         this.hintCard(e.tell);
       }

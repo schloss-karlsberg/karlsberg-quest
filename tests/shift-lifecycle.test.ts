@@ -6,7 +6,8 @@ import { WebGLInfo } from 'three/src/renderers/webgl/WebGLInfo.js';
 import { WebGLObjects } from 'three/src/renderers/webgl/WebGLObjects.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import tour from '../content/story/00-tour.story.json';
-import { createInitialState, deserializeState } from '../src/core/state';
+import { MemoryStorage, SaveManager } from '../src/core/save';
+import { createInitialState, deserializeState, GameStateStore } from '../src/core/state';
 import type { GameContext } from '../src/core/context';
 import type { Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
@@ -29,12 +30,16 @@ import { disposalCounts } from './disposal-counts';
 function setup(frozen = false) {
   const events = new EventBus();
   const player = { position: new Vector3(), frozen };
-  const meta = { shifts: 7 };
-  const era = { current: '1789' as Era, set(to: Era) { era.current = to; } };
+  const state = new GameStateStore(createInitialState());
+  const meta = state.mutable.meta;
+  meta.shifts = 7;
+  state.mutable.era = '1789';
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const era = { current: '1789' as Era, set(to: Era) { era.current = state.mutable.era = to; } };
   const scene = new Scene();
   const flat = new Heightfield({ cols: 4, rows: 4, cell: 8, x0: -12, z0: -12 }, new Float32Array(16));
   const ctx = {
-    events, player, era, scene, audio: {}, state: { mutable: { meta } },
+    events, player, era, scene, audio: {}, state, save,
     camera: new PerspectiveCamera(), renderer: { domElement: { height: 360 } }, settings: { state: { reducedFlash: true } },
     world: {
       palace: { object: new Group(), triangles: 1, setMode: vi.fn(), uniforms: { uRuin: { value: 0 } } },
@@ -50,6 +55,23 @@ function setup(frozen = false) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('reduced-motion shift lifecycle', () => {
+  it('keeps the outgoing checkpoint until the midpoint and the return arrival have both settled', async () => {
+    const { ctx, effect, events } = setup();
+    ctx.save.autosave('initial');
+    ctx.save.hold('cinematic', true);
+    const end = effect.start('today', { reduced: true, reason: 'return' });
+    events.on('shift:done', () => { ctx.state.mutable.flags['arrived'] = true; });
+    effect.setTime(SHIFT_MID_REDUCED);
+    ctx.save.autosave('midpoint');
+    ctx.save.hold('cinematic', false);
+    expect(ctx.save.peek()?.era).toBe('1789');
+    effect.finish();
+    await end;
+    expect(ctx.save.peek()).toMatchObject({ era: 'today', flags: { arrived: true } });
+    expect(ctx.save.held).toBe(false);
+    effect.dispose();
+  });
+
   it('switches once at the midpoint and restores movement before announcing completion', async () => {
     const { effect, events, era, player, meta } = setup();
     const phases: unknown[] = [];

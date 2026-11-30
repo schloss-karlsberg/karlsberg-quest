@@ -222,7 +222,7 @@ describe('travel discoveries', () => {
   });
 
   it('uses the shrine charge for oil alone and leaves it available when both resources are full', () => {
-    const { hooks, events, player, step, state, heal, vitals, ui } = setupTravel();
+    const { hooks, events, player, step, state, heal, vitals, ui, save } = setupTravel();
     const shrine = hooks.pois().find(p => p.chapter === 'prolog' && p.era === 'today' && p.kind === 'shrine')!;
     const oil = { lit: false, oil: 1, seconds: 420 };
     state.mutable.systems.hunt = { lantern: oil };
@@ -240,7 +240,10 @@ describe('travel discoveries', () => {
     expect(heal).not.toHaveBeenCalled();
     expect(ui.toast).toHaveBeenLastCalledWith(TRAVEL_DE.shrineOil, 2600);
     expect(state.state.systems.travel?.shrineT[shrine.id]).toBe(0);
-    oil.oil = 0.75;
+    expect(save.peek()?.systems.travel?.shrineT[shrine.id]).toBe(0);
+    expect(save.peek()?.systems.hunt?.lantern?.oil).toBe(1);
+    expect(save.load()).toBe(true);
+    state.mutable.systems.hunt!.lantern!.oil = 0.75;
     step();
     expect(refill).toHaveBeenCalledOnce();
   });

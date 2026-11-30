@@ -42,7 +42,7 @@ interface FakeSet extends PartySetHandle {
   visible: boolean;
 }
 
-function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 'reject'; reduced?: boolean; slice?: PartySlice; sliceOf?: () => PartySlice; specs?: string[] } = {}) {
+function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 'reject'; reduced?: boolean; slice?: PartySlice; sliceOf?: () => PartySlice; specs?: string[]; titleActive?: () => boolean } = {}) {
   const bus = new FakeBus();
   const people: FakePerson[] = [];
   const sets: FakeSet[] = [];
@@ -116,6 +116,7 @@ function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 're
     },
     world: { heightAt: () => 300, player: () => world.player, era: () => world.era },
     slice: o.sliceOf ?? (() => slice),
+    titleActive: o.titleActive,
     defaultLines: o.lines ?? ['Karlsberg Quest', 'Danke fürs Spielen'],
     reduced: () => o.reduced === true,
     strip: {
@@ -478,6 +479,27 @@ describe('party runtime', () => {
       'Beispielperson · Übersetzung',
       'Kenney (CC0-1.0): Beispielstudio',
     ]));
+  });
+
+  it.each([false, true])('retires the strip on title and skips saved credits once on Continue (reduced motion: %s)', (reduced) => {
+    let title = false;
+    const s = setup({ reduced, titleActive: () => title });
+    s.rt.set({ variant: 'keep' });
+    s.rt.startCredits({});
+    title = true;
+    s.bus.emit('game:title', {});
+    expect(s.rt.credits).toBeNull();
+    expect(s.strip.hidden).toBe(1);
+    expect(s.slice.credits).toBe('playing');
+    s.bus.emit('save:loaded', { slot: 'auto' });
+    expect(s.bus.of('credits:done')).toEqual([]);
+    title = false;
+    s.bus.emit('game:start', { resumed: true });
+    s.bus.emit('game:start', { resumed: true });
+    expect(s.bus.of('credits:done')).toEqual([{ skipped: true }]);
+    expect(s.slice.credits).toBe('done');
+    expect(s.strip.shown).toHaveLength(1);
+    expect(s.rt.quiet).toBe(false);
   });
 
   it('resume: credits playing at save time end skipped once (game start or load); no party in the save clears', () => {

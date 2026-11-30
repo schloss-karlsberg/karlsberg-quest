@@ -267,9 +267,18 @@ export class QuestBook {
 
   constructor(
     readonly defs: ReadonlyMap<string, QuestDefIn>,
-    public slice: QuestSlice,
+    private currentSlice: QuestSlice,
     readonly env: QuestEnv,
   ) {}
+
+  get slice(): QuestSlice {
+    return this.currentSlice;
+  }
+
+  set slice(slice: QuestSlice) {
+    if (slice !== this.currentSlice) this.survive.clear();
+    this.currentSlice = slice;
+  }
 
   // ---- queries --------------------------------------------------------------------------------
 

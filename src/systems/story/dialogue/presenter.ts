@@ -460,7 +460,7 @@ export class DialoguePresenter {
         }
       }
       this.render();
-      if (!still) return;
+      if (!still || (!c.clip && c.item.ms === undefined && c.typed < c.text.length)) return;
     }
     if (!still) c.shownFor += dt;
     // lines waiting behind this one: read a little faster (the queue must not lag behind play)

@@ -30,6 +30,7 @@ function context(
   shadows = new ShadowReuse(), reflections = new ReflectionSchedule(),
   nature: { invalidateTrees(): void } = { invalidateTrees: vi.fn() },
   setLost = (_lost: boolean) => {},
+  restoreFailed = vi.fn(),
 ) {
   vi.stubGlobal('WebGL2RenderingContext', TimerGL);
   const gl = new TimerGL();
@@ -52,7 +53,7 @@ function context(
   const perf = new PerfMonitor(renderer);
   const env = new EnvLight(new Mesh());
   const redraw = vi.fn();
-  bindRenderContext(canvas, { env, shadows, reflections, nature, perf, redraw, setLost });
+  bindRenderContext(canvas, { env, shadows, reflections, nature, perf, redraw, setLost, restoreFailed });
   const lose = () => canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
   const restore = () => canvas.dispatchEvent(new Event('webglcontextrestored'));
   return { renderer, env, shadows, reflections, perf, gl, redraw, lose, restore };
@@ -62,6 +63,7 @@ afterEach(() => {
   EnvLight.texture = null;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 async function mapFixture() {
@@ -126,6 +128,27 @@ async function mapFixture() {
 }
 
 describe('WebGL context restoration', () => {
+  it('announces a failure after the recovery window and still accepts a late restore', () => {
+    vi.useFakeTimers();
+    const failed = vi.fn();
+    const setLost = vi.fn();
+    const { lose, restore, redraw } = context(undefined, undefined, undefined, setLost, failed);
+    expect(lose()).toBe(false);
+    vi.advanceTimersByTime(4999);
+    expect(failed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(failed).toHaveBeenCalledOnce();
+    expect(setLost.mock.calls).toEqual([[true]]);
+    restore();
+    expect(setLost.mock.calls).toEqual([[true], [false]]);
+    expect(redraw).toHaveBeenCalledOnce();
+
+    lose();
+    restore();
+    vi.advanceTimersByTime(5000);
+    expect(failed).toHaveBeenCalledOnce();
+  });
+
   it('regenerates the same era’s sky for patched materials and redraws even a held view', () => {
     const { env, renderer, redraw, lose, restore } = context();
     const capture = vi.spyOn(PMREMGenerator.prototype, 'fromScene').mockImplementation(() => new WebGLCubeRenderTarget(1));

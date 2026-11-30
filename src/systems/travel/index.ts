@@ -598,13 +598,19 @@ class Travel {
     const needsHealth = !!vitals && vitals.hp < vitals.max;
     const needsOil = (ctx.state.state.systems.hunt?.lantern?.oil ?? 1) < 1;
     if (!needsHealth && !needsOil) return;
-    this.slice.shrineT[poi.id] = now;
-    if (needsHealth) combat?.heal();
-    ctx.events.emit('lantern:request', { lit: ctx.player.stats.lanternLit, refill: true });
+    ctx.save.hold('travel:shrine', true);
+    try {
+      this.slice.shrineT[poi.id] = now;
+      if (needsHealth) combat?.heal();
+      ctx.events.emit('lantern:request', { lit: ctx.player.stats.lanternLit, refill: true });
+      ctx.events.emit('travel:poi', { id: poi.id, kind: 'shrine' });
+      ctx.save.autosave('travel-shrine', true);
+    } finally {
+      ctx.save.hold('travel:shrine', false);
+    }
     shrineHum(ctx.audio);
     v.pulse = 1;
     ctx.ui.toast(needsHealth ? TRAVEL_DE.shrine : TRAVEL_DE.shrineOil, 2600);
-    ctx.events.emit('travel:poi', { id: poi.id, kind: 'shrine' });
   }
 
   // ---- the found-card (activation, Fundstück) ---------------------------------------------------

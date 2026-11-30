@@ -199,6 +199,7 @@ export class ShiftEffect {
     this.t = 0;
     this.midDone = false;
     this.veilMode = 'none';
+    ctx.save?.hold('shift', true);
     // Interrupted set pieces can give up their movement lock before the shift takes over.
     ctx.events.emit('shift:begin', { from: this.from, to });
     this.center.copy(ctx.player.position);
@@ -433,6 +434,7 @@ export class ShiftEffect {
     }
     if (this.reason !== 'caught') ctx.state.mutable.meta.shifts++;
     ctx.events.emit('shift:done', { from: this.from, to: this.to, reason: this.reason });
+    if (!this.active) ctx.save?.hold('shift', false);
     for (const fn of this.onDone.splice(0)) fn();
   }
 

@@ -671,21 +671,21 @@ gantt
 
 - **Cinematic on Continue.** Checkpoint the interrupted shot and complete it as skipped on Continue, using its existing ID so the story advances without replaying the camera move.
 - **Defeated caster.** Cancel the lob and landing ring together so standing still after the defeat is safe.
-- **Court escort and cinematic.** Give the cinematic the visible scene and pause the court escort until it can finish in view.
-- **Tutorial strings.** Retire the unused `ui.tut.*` catalogue so current features cannot surface obsolete controls or puzzle instructions.
+- **Court escort and cinematic.** Pause the court escort until the current shot gives back the view. If the player returns to the title mid-escort, Continue puts them outside with control restored.
+- **Tutorial strings.** Remove the retired controls and puzzle instructions. The pause menu and touch help explain the current controls.
 - **Room across intact eras.** Keep the same occupied room without replaying entry. The player still sees the same room and receives a cue on the next physical entry.
 - **Codex filter.** Close a detail outside the new filter. Opening an unread card keeps its detail visible while the card is marked read.
 - **Touch look.** Apply only the drag's actual movement. Reduced motion also holds the player's chosen pitch while walking.
 - **Survival on reload.** Keep every completed second. The partial second remains local to the attempt, preserving the existing whole-second counts.
-- **WebGL context loss.** Pause gameplay, threat clocks and presentation until restoration so no encounter advances while the scene is invisible.
+- **WebGL context loss.** Pause gameplay, threat clocks and presentation while the graphics recover. If recovery takes more than five seconds, show a reload message until the view returns.
 - **Post-processing switch.** Keep the HDR composite for tone mapping and core era effects. Disable optional bloom, ambient occlusion and extra grading.
 - **Held autosave.** Write a pending checkpoint when the final hold ends even inside the ordinary throttle, so a recent autosave cannot suppress earned progress.
 - **Chronik echo on Continue.** Retire unfinished staging and audio on return to title. An unfinished echo starts at the first line when listened to again.
 - **Oversized dialogue sequence.** Keep all continuations of a playing sequence and discard unstarted competitors so an explanation remains intact.
 - **Era-bound recorded warning.** Stop the recording and subtitle together when its era is left, so instructions for the old danger do not play in the new era.
-- **Reduced-motion murmur.** Keep the ordinary syllable rhythm with static subtitles and portrait, so the audio cue remains available.
+- **Reduced-motion murmur.** Show the full line at once with a still portrait and keep the ordinary syllable rhythm. Long subtitles scroll inside their card on short screens.
 - **Survey views on load.** Start with plain terrain and keep the slot's unlocked skills. Scan and map selections stay transient to avoid an unexpected obscured view and new save fields.
-- **Wegstein with full health.** Refill a partly empty lantern and spend the usual cooldown. A traveller with both resources full leaves the charge available.
+- **Wegstein with full health.** Refill a partly empty lantern and spend the usual cooldown. A traveller with both resources full leaves the charge available. Continue keeps the refill and its cooldown together.
 
 | # | Date | Decision | Why | Replaces |
 | --- | --- | --- | --- | --- |

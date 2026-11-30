@@ -698,11 +698,12 @@ describe('objectives', () => {
     const { b } = book([q]);
     b.accept(q.id);
     b.tick(1.75, here);
-    const restored = new QuestBook(b.defs, structuredClone(b.slice), env());
-    restored.tick(0.25, here);
-    expect(restored.count(q.id, 'wait')).toBe(1);
-    restored.tick(0.75, here);
-    expect(restored.count(q.id, 'wait')).toBe(2);
+    // The live quest system rebinds the same book on Continue.
+    b.slice = structuredClone(b.slice);
+    b.tick(0.25, here);
+    expect(b.count(q.id, 'wait')).toBe(1);
+    b.tick(0.75, here);
+    expect(b.count(q.id, 'wait')).toBe(2);
   });
 
   it('honour `after`: later objectives neither count nor spawn early', () => {

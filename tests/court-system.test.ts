@@ -269,6 +269,26 @@ describe('court runtime', () => {
     expect(s.hud.prompt).toHaveBeenLastCalledWith(null, undefined, 'court');
   });
 
+  it('checkpoints a paused escort outdoors when returning to title', () => {
+    const s = setup();
+    s.save.capturePlayer = (pose) => s.player.writeState(pose);
+    s.startEjection();
+    s.cinematic.cameraOwner = 'cinematic';
+    s.step(2);
+    expect(s.player.position).toMatchObject(IN_COURT);
+    // The cinematic listener releases the camera before the court handles game:title.
+    s.cinematic.cameraOwner = null;
+    s.events.emit('game:title', {});
+    expect(s.save.flushAutosave('title')).toBe(true);
+    expect(s.save.load()).toBe(true);
+    s.events.emit('game:start', { resumed: true });
+    s.step(2);
+    expect(s.player.position).toMatchObject(EXIT);
+    expect(s.player.frozen).toBe(false);
+    expect(s.named('court:ejected')).toHaveLength(1);
+    expect(s.hooks.state().ejecting).toBe(false);
+  });
+
   it('escorts a witnessed pickup once, wraps the chapter line and keeps the player’s progress', () => {
     const s = setup();
     s.state.mutable.flags['court.ejected'] = 8;

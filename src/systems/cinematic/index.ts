@@ -203,8 +203,12 @@ export class CinematicRuntime {
     this.teardown(c);
     if (face) this.faceTarget(c.plan.face);
     this.slice().playing = null;
-    this.ctx.save.hold('cinematic', false);
-    this.ctx.events.emit('cinematic:end', { id: c.plan.id, skipped });
+    try {
+      this.ctx.events.emit('cinematic:end', { id: c.plan.id, skipped });
+    } finally {
+      // Completion listeners may start the next shot synchronously.
+      if (!this.cur) this.ctx.save.hold('cinematic', false);
+    }
   }
 
   private teardown(c: Playing): void {

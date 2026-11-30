@@ -30,9 +30,10 @@ export class MemoryStorage implements KeyValueStorage {
   }
 }
 
-export function defaultStorage(): KeyValueStorage {
+export function defaultStorage(readOnly = false): KeyValueStorage {
   try {
     const ls = globalThis.localStorage;
+    if (readOnly) return ls ?? new MemoryStorage();
     const probe = `${STORAGE_PREFIX}probe`;
     ls.setItem(probe, '1');
     ls.removeItem(probe);
@@ -170,6 +171,8 @@ export class SaveManager {
   minIntervalMs = 5000;
   /** Disable all writes (e.g. e2e screenshots, `?nosave`). */
   enabled = true;
+  /** Capture live movement, including teleports between fixed steps, before serializing. */
+  capturePlayer?: (player: GameState['player']) => void;
   /** Reasons that hold autosaves back (a cinematic plays); see `hold`. */
   private readonly holds = new Set<string>();
   /** An autosave asked for while held: written when the last hold ends. */
@@ -208,6 +211,7 @@ export class SaveManager {
     const s = this.store.mutable;
     const savedAt = new Date(this.wallNow()).toISOString();
     try {
+      this.capturePlayer?.(s.player);
       this.storage.setItem(SAVE_KEY(slot), serializeState({ ...s, meta: { ...s.meta, savedAt } }));
     } catch (err) {
       if (autoTime !== undefined) {

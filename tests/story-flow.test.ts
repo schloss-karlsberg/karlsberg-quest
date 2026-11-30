@@ -271,10 +271,12 @@ describe('dialogue queue rules', () => {
     const ids = Array.from({ length: MAX_QUEUE + 3 }, (_, i) => `continuation-${i}`);
     q.push({ id: 'unstarted' });
     for (const id of ids) q.push({ id, group: 7 });
-    q.push({ id: 'later' });
+    for (let group = 8; group < 108; group++) {
+      for (const id of ids) q.push({ id, group });
+      expect(q.length).toBe(ids.length);
+    }
     expect(q.push({ id: 'urgent', priority: 'now' }, true)?.id).toBe('urgent');
-    expect(q.length).toBe(ids.length);
-    expect(q.dropped).toBe(2);
+    expect(q.dropped).toBe(1 + ids.length * 100);
     expect(drain(q)).toEqual(ids);
   });
 

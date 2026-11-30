@@ -70,6 +70,7 @@ export function setupTravel() {
   };
   const storage = new MemoryStorage();
   const save = new SaveManager(state, storage, events);
+  save.capturePlayer = (pose) => player.writeState(pose);
   vi.spyOn(save, 'autosave');
   const loop = { manual: true };
   const era = { current: 'today' as Era };

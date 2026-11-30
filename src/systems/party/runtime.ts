@@ -68,6 +68,7 @@ export interface PartyDeps {
     era(): string;
   };
   slice(): PartySlice;
+  titleActive?(): boolean;
   defaultLines: readonly string[];
   reduced(): boolean;
   strip?: StripLike;
@@ -164,6 +165,7 @@ export class PartyRuntime {
     });
     bus.on('npc:conversation', (p: { npc: string; open: boolean }) => this.conversation(p?.npc, p?.open === true));
     bus.on('era:change', () => this.applyVisible());
+    bus.on('game:title', () => this.stopCredits());
     bus.on('game:start', () => this.resumeCheck());
     bus.on('save:loaded', () => this.afterLoad());
   }
@@ -397,7 +399,7 @@ export class PartyRuntime {
       this.dropParty();
       this.setQuiet(false);
     }
-    this.resumeCheck();
+    if (!this.deps.titleActive?.()) this.resumeCheck();
   }
 
   // ---- step -----------------------------------------------------------------------------------

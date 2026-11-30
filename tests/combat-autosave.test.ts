@@ -95,6 +95,22 @@ it('writes updated HP, stamina and Bannlicht in the autosave from a level-up kil
   expect(hold.mock.calls.every(([reason]) => reason === 'combat:step')).toBe(true);
 });
 
+it('takes Wegstein health into the checkpoint before the next combat step', () => {
+  const state = new GameStateStore(createInitialState());
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { combat, sim, step } = startCombat(state, events, save);
+  sim.p.hp = 20;
+  step();
+  expect(state.state.systems.combat?.hp).toBeLessThan(sim.p.max);
+  save.hold('travel:shrine', true);
+  combat.heal();
+  events.emit('travel:poi', { id: 'test-shrine', kind: 'shrine' });
+  save.autosave('travel-shrine', true);
+  save.hold('travel:shrine', false);
+  expect(save.peek()?.systems.combat?.hp).toBe(sim.p.max);
+});
+
 it('keeps the Wachhaus escort down through the combat knockout, wake, shift and Continue', () => {
   const state = new GameStateStore(createInitialState());
   state.mutable.era = '1793-02';
