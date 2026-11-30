@@ -58,7 +58,6 @@ export async function shot(page: Page, name: string): Promise<void> {
     window.kq!.story!.finishTyping();
     return window.kq!.screenshotReady();
   });
-  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SCREENS}/cnb-k4-${name}.png`, timeout: ciScale(150_000) });
 }
 
@@ -217,7 +216,7 @@ async function shiftQ(page: Page): Promise<void> {
 }
 
 /** The chapter's main playthrough as a chain of quests (shared with e2e/campaign.spec.ts). */
-export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
+export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boolean } = {}): Promise<void> {
   SHOTS = o.shots ?? true;
   await recordEvents(page);
   await install(page);
@@ -513,7 +512,6 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   await page.evaluate(() => window.kq!.lantern!.toggle(true));
   await run(page, 8);
   expect((await events(page, 'hunt:finale')).map((p) => (p as { outcome: string }).outcome)).toContain('calmed');
-  if (SHOTS) await page.waitForTimeout(2500);
   await shot(page, 'w8-finale');
   await run(page, 24);
   expect((await events(page, 'hunt:finale')).map((p) => (p as { outcome: string }).outcome)).toContain('faded');
@@ -592,6 +590,12 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(dawnLines.indexOf('laub.end.vorher')).toBeGreaterThan(reaction);
   await shot(page, '07-wahl');
   await o.at?.('ending:choice');
+  if (!o.stopAtChoice) await finishKeepEnding(page, o);
+}
+
+/** The choice through to credits, also exercised independently from a real campaign save. */
+export async function finishKeepEnding(page: Page, o: PlayOptions = {}): Promise<void> {
+  SHOTS = o.shots ?? true;
   await page.getByTestId('ending-keep').click();
   await page.getByRole('button', { name: 'Ja', exact: true }).click();
   // the ending is staged in the engine first (endings/stage.ts): skip it
@@ -614,7 +618,7 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   await o.at?.('ending:credits');
   await throughParty(page);
   await run(page, 4);
-  s = await story(page);
+  const s = await story(page);
   expect(s.ending).toBe('keep');
   const f2 = await page.evaluate(() => window.kq!.state().flags);
   expect(f2['flag.end']).toBe('behalten');

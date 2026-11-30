@@ -1,6 +1,8 @@
+import { chapterStart, expectCompletedBeats, logicParams, reloadAndContinue } from './helpers/campaign';
+import { expectHandoffFixture, startFromHandoff } from './helpers/campaign-handoff';
 import { expect, test } from '@playwright/test';
 import { waitForCluePage } from './helpers/cards';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { boot, inv, playK1, shiftToPast, shot, story, upd } from './helpers/k1';
 import { openPause } from './helpers/pause';
@@ -18,8 +20,20 @@ import { qn, qs } from './helpers/prolog';
 test('chapter 1 "Der Hof": the whole chapter as quests, both parts', async ({ page }) => {
   test.setTimeout(ciScale(3_000_000));
   const errors = trackErrors(page);
-  await boot(page);
-  await playK1(page);
+  await startFromHandoff(page, 'k1');
+  let reloaded = false;
+  await playK1(page, {
+    shots: reviewShots,
+    at: async (label) => {
+      if (label !== 'k1:teil-a-done') return;
+      await reloadAndContinue(page, logicParams);
+      reloaded = true;
+    },
+  });
+  expect(reloaded).toBe(true);
+  await expectCompletedBeats(page, 'k1');
+  await chapterStart(page, 'k1', 'k2', 'k2_0');
+  await expectHandoffFixture(page, 'k2');
   await openPause(page);
   await page.getByTestId('pause-chapters').click();
   await page.getByTestId('chapter-k1').click();

@@ -1,5 +1,7 @@
+import { chapterStart, expectCompletedBeats } from './helpers/campaign';
+import { expectHandoffFixture, startFromHandoff } from './helpers/campaign-handoff';
 import { expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { trackErrors } from './helpers/common';
 import { boot, clues, payloads, playK2, settle, shiftAt, story } from './helpers/k2';
@@ -18,8 +20,11 @@ import { qs } from './helpers/prolog';
 test('chapter 2: Die Flucht, played through', async ({ page }) => {
   test.setTimeout(ciScale(2_700_000)); // headless software GL: the 1280×720 pictures take a while
   const errors = trackErrors(page);
-  await boot(page);
-  await playK2(page);
+  await startFromHandoff(page, 'k2');
+  await playK2(page, { shots: reviewShots });
+  await expectCompletedBeats(page, 'k2');
+  await chapterStart(page, 'k2', 'k3', 'k3_0');
+  await expectHandoffFixture(page, 'k3');
   expect(errors).toEqual([]);
 });
 

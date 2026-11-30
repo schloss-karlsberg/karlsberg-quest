@@ -1,5 +1,5 @@
 import { type Page, expect } from '@playwright/test';
-import { ciScale } from './ci';
+import { ciScale, reviewShots } from './ci';
 import { waitForHooks } from './pause';
 import { SCREENS } from './common';
 import { watchChapterCards } from './cards';
@@ -11,7 +11,6 @@ async function snap(page: Page, file: string): Promise<void> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       await page.evaluate(() => window.kq!.screenshotReady());
-      await page.waitForTimeout(200);
       await page.screenshot({ path: `${SCREENS}/${file}.png`, timeout: ciScale(90_000) });
       return;
     } catch (e) {
@@ -24,12 +23,13 @@ export async function cna(page: Page, name: string): Promise<void> {
   await page.evaluate(() => {
     const cards = window.kq!.ctx.ui.cards;
     if (cards.showing === 'reward') cards.dismissNotice();
+    window.kq?.story?.finishTyping();
   });
+  if (!reviewShots) return;
   // level / skill / chapter-title cards run out on rendered frames, which `?manual` stepping
   // barely produces: in a real session they are long gone by now, so they stay out of the review set
   await page.evaluate(() => {
     const st = document.createElement('style');
-    window.kq?.story?.finishTyping();
     st.id = 'cna-hide';
     st.textContent = '[data-testid="level-card"], [data-testid="skill-card"], .kqs-card { visibility: hidden !important; }';
     document.head.append(st);

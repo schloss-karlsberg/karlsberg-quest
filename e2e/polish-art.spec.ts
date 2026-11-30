@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale, desktopViewport } from './helpers/ci';
+import { ciScale, ciViewport, desktopViewport, isCI } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 
 /**
@@ -8,7 +8,7 @@ import { SCREENS, trackErrors } from './helpers/common';
  * at them after visual changes.
  */
 test.describe.configure({ timeout: ciScale(300_000) });
-test.use({ viewport: desktopViewport });
+test.use({ viewport: isCI ? ciViewport : desktopViewport });
 
 const ROSTER = ['hanne', 'soll', 'jost', 'pikeur', 'peter', 'matthes'];
 

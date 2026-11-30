@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale, desktopViewport } from './helpers/ci';
+import { ciScale, ciViewport, desktopViewport, isCI } from './helpers/ci';
 import architecture from '../src/assets/manifests/architecture';
 import { SURFACE_SETS, surfAssetId } from '../src/world/surfaces';
 import { warnIfShared } from '../scripts/dev/heavy-env.mjs';
@@ -55,13 +55,13 @@ async function boot(page: Page, query = ''): Promise<void> {
 }
 
 test.describe('performance', () => {
-  test.use({ viewport: desktopViewport });
+  test.use({ viewport: isCI ? ciViewport : desktopViewport });
   test.describe.configure({ timeout: ciScale(900_000) });
   test.beforeAll(() => warnIfShared('perf.spec.ts')); // timings need heavy.sh --exclusive
 
   test('bench route: every scene within the draw-call and triangle budget', async ({ page }) => {
     const errors = trackErrors(page);
-    await boot(page);
+    await boot(page, '&idle');
     const frames = Number(process.env.PERF_FRAMES ?? 8);
     const r = await page.evaluate(
       ({ frames, baseline }) => {
@@ -85,8 +85,6 @@ test.describe('performance', () => {
       k.perfHud(true);
       k.step(2);
     });
-    for (let i = 0; i < 6; i++) await page.evaluate(() => window.kq!.screenshotReady());
-    await page.waitForTimeout(400);
     await shot(page, 'hud-1789');
     expect(errors).toEqual([]);
   });
@@ -112,7 +110,6 @@ test.describe('performance', () => {
     await expect(page.getByRole('button', { name: 'Neues Spiel', exact: true })).toBeEnabled({ timeout: 120_000 });
     ready = true;
     const ms = Date.now() - t0;
-    await page.waitForTimeout(300);
     const total = files.reduce((a, f) => a + f.bytes, 0);
     const timing = await page.evaluate(() => (window as unknown as { __kqReady?: Record<string, number> }).__kqReady ?? null);
     writeFileSync(`${OUT}/load-${LABEL}.json`, JSON.stringify({ totalBytes: total, ms, timing, files: files.sort((a, b) => b.bytes - a.bytes) }, null, 2));

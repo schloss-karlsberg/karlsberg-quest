@@ -6,7 +6,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { reviewShots, ciScale } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 mkdirSync(SCREENS, { recursive: true });
@@ -37,6 +37,7 @@ async function shot(page: Page, name: string, hideDialogue = false): Promise<voi
     }
     st.textContent = d ? '.kqs-dlg { display: none !important; }' : '';
   }, hideDialogue);
+  if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady());
   await page.screenshot({ path: `${SCREENS}/s5-k2k4stage-${name}.png`, timeout: ciScale(150_000) });
 }
@@ -375,8 +376,6 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
       [10.6, 'ende-burn-jagd'],
     ] as const) {
       await page.evaluate((at) => (window.kq as Any).story.stageHold(at), at);
-      // the hounds' eyes open on their own (real-time) clock: give the slow renderer time
-      await page.waitForTimeout(name.endsWith('jagd') ? 16000 : 5000);
       await expect(page.getByTestId('ending-memory')).toHaveCSS('opacity', '1');
       await shot(page, name);
     }
@@ -395,7 +394,6 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
     });
     await expect(page.getByTestId('ending-stage')).toBeVisible({ timeout: 20_000 });
     await page.evaluate(() => (window.kq as Any).story.stageHold(8.5));
-    await page.waitForTimeout(5000);
     await expect(page.getByTestId('ending-bussole')).toBeVisible();
     await shot(page, 'ende-museum-nadel');
     await page.getByTestId('ending-stage-skip').click();
@@ -411,7 +409,6 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
     await expect(page.getByTestId('ending-stage')).toBeVisible({ timeout: 20_000 });
     expect(await page.evaluate(() => (window.kq as Any).stage.active())).toContain('end-prints');
     await page.evaluate(() => (window.kq as Any).story.stageHold(2.4));
-    await page.waitForTimeout(4000);
     await shot(page, 'ende-keep-abdruecke');
     expect(errors).toEqual([]);
   });
@@ -423,7 +420,6 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
     // the lid springs open and a page rises out of it (the Bussole shows for the cue)
     await cue('bussole:open');
     await page.evaluate(() => window.kq!.step(2));
-    await page.waitForTimeout(1300);
     await expect(page.getByTestId('bussole')).toHaveClass(/kqs-open/);
     await expect(page.getByTestId('bussole-page')).toBeVisible();
     // the lid and the page run on CSS time: hold them at 1.6 s (the slow renderer's shot takes longer)

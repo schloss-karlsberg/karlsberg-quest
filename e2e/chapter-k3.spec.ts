@@ -1,5 +1,7 @@
+import { chapterStart, expectCompletedBeats } from './helpers/campaign';
+import { expectHandoffFixture, startFromHandoff } from './helpers/campaign-handoff';
 import { expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { type Any, flags, install, playK3, story } from './helpers/k3';
 import { openPause, waitForHooks } from './helpers/pause';
@@ -13,24 +15,11 @@ import { openPause, waitForHooks } from './helpers/pause';
 test('chapter 4 "Der Nachmittag": played through', async ({ page }) => {
   test.setTimeout(ciScale(3_600_000));
   const errors = trackErrors(page);
-  await page.goto('./?notitle&nosave&fresh&manual');
-  await page.waitForFunction(
-    () => {
-      const k = window.kq as Any;
-      return !!k?.story && !!k?.interiors && !!k?.npc && !!k?.chronik && !!k?.hunt && !!k?.fx && !!k?.menagerie && !!k?.tools;
-    },
-    null,
-    { timeout: 180_000 },
-  );
-  await install(page);
-  await page.evaluate(() => {
-    const k = window.kq as Any;
-    k.ctx.state.mutable.flags['barks.quiet'] = true;
-    k.story.start('Alex');
-    k.story.goto('k3');
-    k.step(4);
-  });
-  await playK3(page);
+  await startFromHandoff(page, 'k3');
+  await playK3(page, { shots: reviewShots });
+  await expectCompletedBeats(page, 'k3');
+  await chapterStart(page, 'k3', 'k4', 'k4_0');
+  await expectHandoffFixture(page, 'k4');
   expect(errors).toEqual([]);
 });
 

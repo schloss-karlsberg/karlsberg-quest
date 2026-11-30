@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale, desktopViewport, isCI } from './helpers/ci';
+import { reviewShots, ciScale, desktopViewport, isCI } from './helpers/ci';
 import { waitForCluePage } from './helpers/cards';
 import { waitForHooks } from './helpers/pause';
 import { SCREENS, throughParty, trackErrors } from './helpers/common';
@@ -19,6 +19,7 @@ import { boot as bootK1, ensureHelpers, flush, story, upd, walk } from './helper
 test.describe.configure({ timeout: ciScale(600_000) });
 
 async function shot(page: Page, name: string): Promise<void> {
+  if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady());
   await page.screenshot({ path: `${SCREENS}/pol-flow-${name}.png`, animations: 'disabled' });
 }

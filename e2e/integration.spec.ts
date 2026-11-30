@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { reviewShots, ciScale } from './helpers/ci';
 import { expectChapterCard, stepPastSkillCards, stepToCard, waitForCluePage, watchChapterCards } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
 import { installQuestPlay, touchSpring } from './helpers/prolog';
@@ -42,6 +42,7 @@ const events = (page: Page, name?: string) =>
 const payloads = async (page: Page, name: string) => (await events(page, name)).map(([, p]) => p);
 
 async function shot(page: Page, name: string): Promise<void> {
+  if (!reviewShots) return;
   await page.evaluate(() => window.kq!.screenshotReady());
   await page.screenshot({ path: `${SCREENS}/int-${name}.png`, timeout: ciScale(150_000) });
 }
@@ -221,7 +222,7 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   expect(huntTitle).toBe(0);
   // the curtain stays down 2.4 s of game time (manual mode: until the loop steps)
   await expect(page.getByTestId('story-curtain')).toHaveCSS('opacity', '1');
-  await page.screenshot({ path: `${SCREENS}/int-12-caught.png` });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/int-12-caught.png` });
   await page.evaluate(() => window.kq!.step(150));
   expect(await page.evaluate(() => window.kq!.story!.state().era)).toBe('today');
   await page.evaluate(() => window.kq!.step(6));

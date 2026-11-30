@@ -122,7 +122,10 @@ for (const [name, device] of Object.entries(DEVICES)) {
       expect(await page.evaluate(() => window.kq!.ctx.input.isDown('forward'))).toBe(true);
       await expect(page.locator('.kq-t-stick')).toBeVisible();
       await page.screenshot({ path: `${SCREENS}/touch-${name}-stick.png` });
-      await page.waitForTimeout(1500);
+      await expect.poll(() => page.evaluate(({ x, z }) => {
+        const p = window.kq!.ctx.player.position;
+        return Math.hypot(p.x - x, p.z - z);
+      }, p0)).toBeGreaterThan(0.5);
       await stick.end();
       expect(await page.evaluate(() => window.kq!.ctx.input.isDown('forward'))).toBe(false);
       const p1 = await page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));
@@ -134,7 +137,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
       await look.start(vp.width * 0.55, vp.height * 0.4);
       await look.move(vp.width * 0.55 + 120, vp.height * 0.4, 8);
       await look.end();
-      await page.waitForTimeout(300);
+      await expect.poll(() => page.evaluate((yaw) => Math.abs(window.kq!.ctx.player.yaw - yaw), yaw0)).toBeGreaterThan(0.1);
       const yaw1 = await page.evaluate(() => window.kq!.ctx.player.yaw);
       expect(Math.abs(yaw1 - yaw0), 'drag turned the view').toBeGreaterThan(0.1);
 

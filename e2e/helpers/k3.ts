@@ -43,7 +43,6 @@ export async function shot(page: Page, name: string): Promise<void> {
   await clearCards(page);
   await page.evaluate(() => (window.kq as Any).story?.finishTyping());
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SCREENS}/cnb-k3-${name}.png`, timeout: ciScale(150_000) });
 }
 

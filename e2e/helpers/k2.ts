@@ -53,7 +53,6 @@ export async function shot(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SCREENS}/ch-k2-${name}.png`, timeout: ciScale(150_000) });
   await page.setViewportSize(SMALL);
 }

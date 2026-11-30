@@ -115,7 +115,6 @@ export const HELPERS = `(() => {
 export async function shot(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.waitForTimeout(150);
   await page.screenshot({ path: `${SCREENS}/ch-k1-${name}.png`, timeout: ciScale(400_000) });
 }
 

@@ -4,8 +4,8 @@
  * The shard planner balances shards with these numbers and sizes the matrix of a selected run from
  * them. A spec that is missing here counts DEFAULT_TEST_MINUTES per runnable test.
  *
- * Source: measured, the per-spec timings of the full run 46104995434 (2026-11-28, 62 specs,
- * 304 minutes in all). Every run prints a "Spec timings" table in its summary and uploads
+ * Historical fallback: run 46104995434. New circuit: run 46422156978 for quick, tour and synthetic
+ * endings. Every run prints a "Spec timings" table in its summary and uploads
  * `e2e-timings-*` artifacts. Hosted runners differ by up to a factor of two between runs (the
  * campaign took 20 to 47 minutes for the same code), so update a number only when a spec
  * changed for good, and do not chase small differences.
@@ -17,7 +17,10 @@ export const SPEC_MINUTES: Readonly<Record<string, number>> = {
   'avatar-mpfb': 0.4,
   bauwagen: 1,
   camera: 6,
-  campaign: 44.7,
+  campaign: 23.2,
+  'campaign-tour': 0.3,
+  'campaign-endings': 1.3,
+  quick: 0.9,
   'chapter-k1': 8.2,
   'chapter-k1-disguise': 2.2,
   'chapter-k1-quelle': 1.7,
