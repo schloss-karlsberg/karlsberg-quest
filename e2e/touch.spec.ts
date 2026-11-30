@@ -126,8 +126,10 @@ test.describe('boss opening on touch', () => {
         k.step(40);
         k.teleport(at.x, at.z, at.yaw, -7);
         k.step(1, { draw: true });
+        const boss = k.combat!.sim()!.live().find((e) => e.group === group)!;
         return {
-          left: k.combat!.sim()!.live().find((e) => e.group === group)?.exposed,
+          left: boss.exposed,
+          hp: boss.hp,
           marker: k.ctx.scene.getObjectByName('combat-boss-opening')?.visible,
         };
       }, { group, at: FIELD });
@@ -140,8 +142,13 @@ test.describe('boss opening on touch', () => {
       await finger.start(atk.x, atk.y);
       await page.evaluate(() => window.kq!.step(2));
       await finger.end();
-      await page.evaluate(() => window.kq!.step(22, { draw: true }));
-      await expect(page.locator('.kqc-num.weak')).toBeVisible();
+      const hp = await page.evaluate((id) => {
+        const k = window.kq!;
+        k.step(22, { draw: true });
+        return k.combat!.sim()!.live().find((e) => e.group === id)!.hp;
+      }, group);
+      expect(hp).toBeLessThan(opened.hp);
+      await expect(page.locator('.kqc-num.weak').last()).toBeVisible();
       await expect(page.locator('.kqc-vignette')).toHaveCSS('opacity', '0');
     }
   });
