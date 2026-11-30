@@ -1,6 +1,7 @@
 import { PerspectiveCamera } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import chapterTwo from '../content/story/02-kapitel-2.story.json';
+import { MemoryStorage } from '../src/core/save';
 import type { GameContext } from '../src/core/context';
 import { installPilot } from '../src/debug/pilot';
 import { CombatHud } from '../src/systems/combat/hud';
@@ -8,7 +9,7 @@ import { EndingScreen, type EndingDeps } from '../src/systems/story/endings/ui';
 import { StoryOverlays } from '../src/systems/story/overlays';
 import type { ChoiceAction, StoryFile } from '../src/systems/story/types';
 import { ModalManager } from '../src/ui/modal';
-import { openNews } from '../src/ui/news';
+import { newsUnseen, openNews } from '../src/ui/news';
 
 function dom() {
   let active: ElementStub | null = null;
@@ -102,6 +103,16 @@ describe('accessible UI', () => {
     expect(document.activeElement?.focusOptions).toEqual({ preventScroll: true });
     expect(notes.el.scrollTop).toBe(0);
     expect(notes.el.querySelector('.actions')?.textContent).toBe('Schließen');
+  });
+
+  it('clears the release note badge for this session without writing under nosave', () => {
+    const { modals } = dom();
+    const storage = new MemoryStorage();
+    vi.stubGlobal('localStorage', storage);
+    expect(newsUnseen()).toBe(true);
+    openNews(modals, undefined, false);
+    expect(newsUnseen()).toBe(false);
+    expect(storage.map.size).toBe(0);
   });
 
   it('opens the fallback credits as a static list when the OS requests it', () => {

@@ -42,6 +42,9 @@ _Status: approved 2026-11-30 (Package U brief)_
 - Added v0.9.0 and main-train fixtures for migration and historical save semantics. TASK-099's
   already-said line stays in history. The existing v0.6.0–v0.8.0 tests remain in the gate.
 
+- The Continue browser cases live in the existing epilogue spec. The gallery persistence
+  test now uses writable boot. The read-only news badge clears in session memory.
+
 ## Follow-ups
 
 - Run a manual desktop and phone Continue pass with real storage. The headless marker follower

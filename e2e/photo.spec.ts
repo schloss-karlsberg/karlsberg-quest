@@ -14,8 +14,8 @@ import { openPause, waitForHooks } from './helpers/pause';
 /** 11 m south of the car-park board (528 / −806, face to the south), looking north at it. */
 const STAND = { x: 528, z: -795, yaw: 0, pitch: -2 };
 
-async function boot(page: Page, extra = ''): Promise<void> {
-  await page.goto(`./?notitle&nosave&fresh${extra}`);
+async function boot(page: Page, extra = '', writable = false): Promise<void> {
+  await page.goto(`./?notitle&fresh${writable ? '' : '&nosave'}${extra}`);
   await page.waitForFunction(() => window.kq?.photo !== undefined && window.kq?.quests !== undefined, null, { timeout: 120_000 });
   await page.addStyleTag({ content: '[data-testid="dialogue"]{display:none!important}' });
 }
@@ -271,7 +271,7 @@ test.describe('photo mode', () => {
     // many steps under SwiftShader (two shots, downloads, the album): more than the describe's 4 min
     test.setTimeout(480_000);
     const errors = trackErrors(page);
-    await boot(page);
+    await boot(page, '', true);
     await standAtBoard(page);
     await page.keyboard.press('KeyN');
     await expect.poll(() => page.evaluate(() => window.kq!.photo!.state().open)).toBe(true);
