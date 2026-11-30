@@ -26,12 +26,23 @@ export type Shard = {
 export const MAX_SHARDS = 14;
 const SHARED_RUNNER_LIMIT = 10;
 export const TARGET_SHARD_MINUTES = 8;
+/** A regular shard's Playwright budget (playwright.config.ts `globalTimeout`); keep both in step. */
+export const SHARD_BUDGET_MINUTES = 36;
+/** A plan above this share of the budget warns: hosted runners differ by up to a third in speed. */
+export const BUDGET_SHARE = 0.75;
 export const QUICK_SPEC = 'quick';
 export const SLOW_SPEC = 'campaign';
 
-/** Two merge groups or selected runs can share the 20-runner pool. */
-export function shardLimit(event?: string, mode?: string): number {
-  return event === 'merge_group' || event === 'push' || mode === 'selected' ? SHARED_RUNNER_LIMIT : MAX_SHARDS;
+/**
+ * Every full suite (pull request, merge queue, push to main, manual) gets the same 14 runners: the
+ * measured suite (about 300 runner-minutes, its longest case about 25) needs 13 regular shards to
+ * stay near 23 minutes each. With the earlier cap of 10 for pushes, nine shards carried about
+ * 33 minutes each and ran into the 36-minute budget (runs 46500009387, 46501237645). A second
+ * full run at the same time waits for runners; it does not time out. Selected specs stay at 10,
+ * so two pull requests share the 20-runner pool.
+ */
+export function shardLimit(_event?: string, mode?: string): number {
+  return mode === 'selected' ? SHARED_RUNNER_LIMIT : MAX_SHARDS;
 }
 
 export function specName(file: string): string {
@@ -110,12 +121,23 @@ export function planE2eShards(files: ListedFile[], requested = '', options: Shar
   };
 }
 
+/** A warning when a planned shard leaves too little of its time budget for a slow runner. */
+export function overBudget(include: Shard[]): string | null {
+  const limit = SHARD_BUDGET_MINUTES * BUDGET_SHARE;
+  const heavy = include.filter((shard) => !shard.quick && shard.minutes > limit);
+  if (!heavy.length) return null;
+  return `Shard ${heavy.map((shard) => `${shard.shard} (${shard.minutes} min)`).join(', ')} is planned above ${limit} of its ${SHARD_BUDGET_MINUTES} minutes. `
+    + 'A slow runner will not reach its last tests: add shards or split the heaviest cases.';
+}
+
 export function describeShards(include: Shard[]): string {
   const total = include.reduce((sum, shard) => sum + shard.minutes, 0);
   const longest = Math.max(0, ...include.map((shard) => shard.minutes));
+  const warning = overBudget(include);
   return [
     `**${include.length} shards**, about ${Math.round(total)} runner-minutes of tests, longest shard about ${Math.round(longest)} min (estimates).`,
     '',
+    ...(warning ? [`> [!WARNING]\n> ${warning}`, ''] : []),
     '| Shard | Est. min | Tests | Specs |',
     '| ---: | ---: | ---: | --- |',
     ...include.map((shard) => `| ${shard.quick ? 'Quick' : shard.shard} | ${shard.minutes} | ${shard.count} | ${shard.specs.split(' ').map(specName).join(' ')} |`),
@@ -130,5 +152,7 @@ if (import.meta.main) {
     shardMinutes: Number(process.env.KQ_E2E_SHARD_MINUTES) || undefined,
   });
   console.log(`matrix=${JSON.stringify(matrix)}`);
+  const warning = overBudget(matrix.include);
+  if (warning) console.error(`::warning title=E2e shard plan near its budget::${warning}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${describeShards(matrix.include)}\n`);
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { describeShards, listCases, planE2eShards, shardLimit, type ListedFile } from '../scripts/dev/plan-e2e-shards';
+import { describeShards, listCases, overBudget, planE2eShards, shardLimit, type ListedFile } from '../scripts/dev/plan-e2e-shards';
+import { calibrate, slowestSamples } from '../scripts/ci/e2e-calibrate';
+import { budgetErrors, notRun } from '../scripts/ci/e2e-timings';
 
 function file(name: string, ...titles: string[]): ListedFile {
   return { file: `${name}.spec.ts`, specs: titles.map((title) => ({ title, tests: [{ expectedStatus: 'passed' }] })) };
@@ -29,8 +31,36 @@ describe('hosted e2e shard plan', () => {
     expect(shardLimit('pull_request', 'full')).toBe(14);
     expect(shardLimit('pull_request', 'selected')).toBe(10);
     expect(shardLimit('workflow_dispatch', 'selected')).toBe(10);
-    expect(shardLimit('merge_group', 'full')).toBe(10);
-    expect(shardLimit('push', 'full')).toBe(10);
+    expect(shardLimit('merge_group', 'full')).toBe(14);
+    expect(shardLimit('push', 'full')).toBe(14);
+  });
+
+  it('warns when a planned shard leaves too little of its budget', () => {
+    const shard = (n: number, minutes: number, quick = false) => ({ shard: n, tests: '', specs: '', quick, count: 1, minutes });
+    expect(overBudget([shard(1, 1, true), shard(2, 26)])).toBeNull();
+    expect(overBudget([shard(1, 1, true), shard(2, 30), shard(3, 20)])).toContain('Shard 2 (30 min)');
+    expect(describeShards([shard(1, 33)])).toContain('[!WARNING]');
+  });
+
+  it('names the tests a shard never reached, but not tests that skip themselves', () => {
+    const report = {
+      errors: [{ message: 'Timed out waiting 2160s for the test suite to run' }],
+      suites: [{ title: 'a.spec.ts', file: 'a.spec.ts', specs: [
+        { title: 'ran', line: 1, tests: [{ status: 'expected', expectedStatus: 'passed', results: [{ status: 'passed', duration: 1 }] }] },
+        { title: 'interrupted', line: 2, tests: [{ status: 'skipped', expectedStatus: 'passed', results: [{ status: 'skipped', duration: 0 }] }] },
+        { title: 'not reached', line: 3, tests: [{ status: 'skipped', expectedStatus: 'passed', results: [] }] },
+        { title: 'skips itself', line: 4, tests: [{ status: 'skipped', expectedStatus: 'skipped', results: [{ status: 'skipped', duration: 0 }] }] },
+      ] }],
+    };
+    expect(notRun(report)).toEqual(['a.spec.ts › interrupted', 'a.spec.ts › not reached']);
+    expect(budgetErrors(report)).toHaveLength(1);
+    expect(budgetErrors({ errors: [{ message: 'Error: boom' }] })).toEqual([]);
+  });
+
+  it('recalibrates case times from the slowest sample and drops removed cases', () => {
+    const measured = slowestSamples([{ a: 1, b: 2 }, { a: 1.5 }]);
+    expect(measured).toEqual({ a: 1.5, b: 2 });
+    expect(calibrate({ a: 0.5, c: 3, gone: 1 }, measured, new Set(['a', 'b', 'c']))).toEqual({ a: 1.5, b: 2, c: 3 });
   });
 
   it('sizes small runs to their work within the cap', () => {

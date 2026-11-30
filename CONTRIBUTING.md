@@ -104,7 +104,8 @@ Live activation of the branch rules is tracked in TASK-098.
 - If it fails, your pull request leaves the queue and stays open. The failed run says why. Push a
   fix and it is queued again, or say in the pull request that the failure is not yours.
 
-Each queue entry can use up to ten runners, allowing two matrices in the 20-runner pool.
+Each queue entry plans the full suite on up to 14 runners; a second entry waits for free runners in the
+20-runner pool rather than running on too few.
 See the [CI measurements](docs/e2e-ci-coverage.md) for timings excluding runner queue time.
 
 **The label `full-e2e`** makes a pull request run the full suite on the pull request itself,
@@ -187,11 +188,11 @@ decides:
 
 The full suite runs before every merge:
 
-- **In the merge queue** (`merge_group`), on up to 10 runners, once for every queued pull request together
+- **In the merge queue** (`merge_group`), on up to 14 runners, once for every queued pull request together
   with the ones ahead of it. GitHub does not combine these builds: three queued pull requests are
   three full runs. A train (see "How a pull request merges") is how several pull requests share
   one run.
-- **On a push to `main`**, on up to 10 runners, when the commit did not come through the queue (the
+- **On a push to `main`**, on up to 14 runners, when the commit did not come through the queue (the
   release pull request, merged by an admin). A commit that already passed in the queue or in a
   manual full run is not tested again. Each push and merge group has its own concurrency group.
 - **By hand**: `gh workflow run e2e.yml --ref <branch>` without `specs`.
@@ -216,14 +217,21 @@ The full suite runs before every merge:
 
 The GitHub Actions e2e workflow builds `dist/` once, reuses the pnpm store and caches full
 Chromium. Test-level shards each use one Chromium worker with SwiftShader. The planner sizes
-the matrix by estimated work. Full branch runs can use 14 jobs. Path-selected runs,
-`merge_group` and the fallback suite on `main` can use ten.
+the matrix by estimated work. Every full suite (pull request, `merge_group`, push to `main`,
+manual) can use 14 jobs; path-selected runs can use ten. With about 300 measured runner-minutes,
+fewer jobs put more than 30 minutes on a shard and its last tests do not run (TASK-094).
 It checks the generated test filters through Playwright discovery before scheduling runners.
 The job "Quick browser checks" runs in parallel with the other shards. It covers the title,
 first play, dialogue, era shift, combat, Continue and a reduced-motion touch boot.
 
-`scripts/ci/e2e-minutes.ts` contains the spec and case weights used by the planner. The result
-job joins shard reports into a timing table and uploads `e2e-case-timings-*` for recalibration.
+`scripts/ci/e2e-minutes.ts` and `scripts/ci/e2e-case-minutes.json` contain the spec and case
+weights used by the planner. The result job joins shard reports into a timing table and uploads
+`e2e-case-timings-*`; every shard uploads its report as `e2e-timings-*`. After tests were added or
+got slower, recalibrate from two or three full runs (`gh run download <id> -p 'e2e-timings-*'`,
+then `node scripts/ci/e2e-calibrate.ts`, usage in its header). The planner warns when a shard is
+planned above 27 of its 36 minutes. A shard that reaches its budget anyway reports the tests that
+did not run as a planning failure ("Tests that did not run" in the run summary), not as a test
+failure; the run still fails, because that coverage did not run.
 Hosted tests default to 640×360 and SwiftShader selects Niedrig, which
 uses pixel ratio 1, shorter terrain and tree LOD distances, and no shadows. Touch layouts,
 reference screenshots and render checks can specify their own viewport or graphics tier.

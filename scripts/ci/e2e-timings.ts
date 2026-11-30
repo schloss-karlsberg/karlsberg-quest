@@ -11,9 +11,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 type Result = { duration: number; status: string };
-type Test = { status: string; results: Result[] };
+type Test = { status: string; expectedStatus?: string; results: Result[] };
 type Spec = { title: string; line: number; tests: Test[] };
 type Suite = { title: string; file?: string; specs?: Spec[]; suites?: Suite[] };
+type Report = { suites?: Suite[]; errors?: { message?: string }[] };
 
 export type SpecTiming = {
   spec: string;
@@ -45,6 +46,29 @@ export function caseTimings(report: { suites?: Suite[] }): Record<string, number
     });
   }
   return cases;
+}
+
+/**
+ * Tests that were planned but never ran to an end: the shard reached its time budget
+ * (playwright.config.ts `globalTimeout`) first. That is a planning failure, not a test failure.
+ * A test that skips itself has expectedStatus `skipped` and does not count.
+ */
+export function notRun(report: Report): string[] {
+  const names: string[] = [];
+  for (const file of report.suites ?? []) {
+    walk(file, (spec, path) => {
+      for (const test of spec.tests) {
+        if (test.expectedStatus === 'skipped') continue;
+        if (test.results.every((result) => result.status === 'skipped' || result.status === 'interrupted')) names.push(path.join(' › '));
+      }
+    });
+  }
+  return names;
+}
+
+/** The report's run-level errors that say the shard ran out of time. */
+export function budgetErrors(report: Report): string[] {
+  return (report.errors ?? []).map((error) => error.message ?? '').filter((message) => /^Timed out waiting \d+s for the test suite/.test(message));
 }
 
 export function specTimings(report: { suites?: Suite[] }): SpecTiming[] {
@@ -94,11 +118,20 @@ export function toTsv(timings: SpecTiming[]): string {
 
 if (import.meta.main) {
   const [reportFile, outFile, ...otherReports] = process.argv.slice(2);
-  const suites = [reportFile, ...otherReports].flatMap((file) =>
-    (JSON.parse(readFileSync(file, 'utf8')) as { suites?: Suite[] }).suites ?? []);
+  const reports = [reportFile, ...otherReports].map((file) => JSON.parse(readFileSync(file, 'utf8')) as Report);
+  const suites = reports.flatMap((report) => report.suites ?? []);
   const timings = specTimings({ suites });
   writeFileSync(outFile, toTsv(timings));
   writeFileSync(`${outFile}.cases.json`, JSON.stringify(caseTimings({ suites }), null, 2) + '\n');
+  // Tests a shard never reached, one per line, for the run summary ("Tests that did not run").
+  const missed = notRun({ suites });
+  writeFileSync(`${outFile}.not-run.txt`, missed.map((name) => `${name}\n`).join(''));
+  const overBudget = reports.some((report) => budgetErrors(report).length);
+  if (missed.length) {
+    const reason = overBudget ? 'the shard reached its time budget first' : 'the run stopped before them';
+    console.log(`::error title=Planning failure: ${missed.length} e2e tests did not run::${reason} (no test failed because of this). `
+      + `Recalibrate the shard plan (scripts/ci/e2e-calibrate.ts) or add shards. Not run: ${missed.map(cell).join(' | ')}`);
+  }
   for (const timing of timings) {
     console.log(`${timing.spec}: ${timing.minutes} min, ${timing.tests} tests`);
     for (const title of timing.flaky) {

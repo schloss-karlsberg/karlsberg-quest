@@ -515,3 +515,27 @@ Hosted Gates probes [before](https://github.com/schloss-karlsberg/karlsberg-ques
 and [after splitting the collision-route unit tests](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46423449047).
 The route checks use the same physics and colliders and can run on separate Vitest workers.
 Moving the independent indoor checks into their own file reduced a later local unit run to 29.74s.
+
+### Push runs on main over budget (2026-11-30)
+
+Three push runs on `main` ended red with no failed test: shards reached the 36-minute Playwright
+budget and the remaining tests did not run
+([46500009387](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46500009387):
+shards 2, 5, 8, 17 tests not run;
+[46501237645](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46501237645): shard 8;
+[46511777612](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46511777612)
+at `2ff3a7fc`: shards 2, 5, 8, 13 tests not run). Causes, measured from their `e2e-timings-*` reports:
+
+- Pushes were capped at 10 runners (nine regular shards). The suite now measures about 300
+  runner-minutes (slowest attempt per case across the three runs: 309), so a nine-shard plan
+  carries about 34 minutes per shard.
+- The planner believed 27 minutes per shard because the weights were stale: the same-run campaign
+  chain (`campaign-handoffs`) was estimated at 16 minutes and took 24.7 to 26.1; the new
+  `touch-layout` viewport loop had no measurement (1.5-minute default) and took 9.8 to 11.8; the
+  iPad touch case was weighted 2.4 and took 5.7 to 8.6. Measured case weights rose from 201.5 to
+  309.0 runner-minutes in total.
+
+Fix: every full suite plans on up to 14 runners, the weights are the slowest sample per case
+(`scripts/ci/e2e-calibrate.ts`), the planner warns above 27 planned minutes, and tests a shard
+never reached are listed as a planning failure. Planned now: 12 regular shards of 25.6 minutes
+and the chain's shard at 26.1 (estimates, slowest samples).
