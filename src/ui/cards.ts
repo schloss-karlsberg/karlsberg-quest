@@ -24,6 +24,7 @@ import type { ModalHandle, ModalManager } from './modal';
 interface QueuedModal {
   token: string;
   open: () => ModalHandle;
+  automatic: boolean;
 }
 
 /** Seconds between one card leaving and the next one coming (the eye needs a beat). */
@@ -107,7 +108,7 @@ export class CardDirector {
   constructor(
     private readonly hud: Pick<Hud, 'inAction' | 'showToast' | 'holdToast' | 'closeToast'>,
     private readonly modals: Pick<ModalManager, 'count'>,
-    private readonly talkPromptShown?: () => boolean,
+    private readonly worldPromptOwner?: () => string | null,
   ) {}
 
   private readonly sources = new Map<string, () => unknown[]>();
@@ -384,9 +385,15 @@ export class CardDirector {
   }
 
   /** A modal card (it pauses the game): opened at once when the slot is free, else queued. */
-  modal(token: string, open: () => ModalHandle): void {
-    this.queue.push({ token, open });
+  modal(token: string, open: () => ModalHandle, { automatic = false } = {}): void {
+    const page = { token, open, automatic };
+    const prompt = this.worldPromptOwner?.();
+    // A newly examined clue can open while the prompt defers background pages.
+    if (!automatic && prompt && prompt !== 'npc' && this.queue[0]?.automatic) this.queue.unshift(page);
+    else this.queue.push(page);
     this.pump();
+    // Anything left waiting must yield to the next world interaction.
+    page.automatic = true;
   }
 
   /** Modal cards waiting (tests). */
@@ -408,14 +415,16 @@ export class CardDirector {
     if (this.gap > 0) this.gap = Math.max(0, this.gap - gapDt);
     if (this.modalHandle?.closed) this.release(this.modalOwner ?? '');
     this.pruneToasts();
-    this.pump();
+    this.pump(true);
     this.tickToast(dt, toastNow, toastSuspended);
   }
 
-  private pump(): void {
-    // A clue page may open over Pause or a slide-in card. Fights and conversations hold the queue.
-    if (this.modalOwner !== null || this.gap > 0 || this.busy || this.extraHold?.() || !this.nextModal()) return;
-    const next = this.queue.shift()!;
+  private pump(afterPrompts = false): void {
+    // Check automatic pages after the gameplay systems have published this frame's prompts.
+    const next = this.nextModal();
+    if (!next || (next.automatic && !afterPrompts) ||
+        this.modalOwner !== null || this.gap > 0 || this.busy || this.extraHold?.()) return;
+    this.queue.shift();
     this.modalOwner = next.token;
     const handle = next.open();
     this.modalHandle = handle;
@@ -433,7 +442,8 @@ export class CardDirector {
 
   private nextModal(): QueuedModal | undefined {
     const next = this.queue[0];
-    if (next?.token.startsWith('clue:') && this.talkPromptShown?.()) return undefined;
+    const prompt = next?.token.startsWith('clue:') ? this.worldPromptOwner?.() : null;
+    if (prompt && (prompt === 'npc' || next?.automatic)) return undefined;
     return next;
   }
 

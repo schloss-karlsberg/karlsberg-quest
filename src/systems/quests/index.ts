@@ -949,8 +949,14 @@ class QuestRuntime {
   /** Door/stair transitions first, then a clear straight leg to that transition or the objective. */
   private navigate(lead: Lead, key: string): Lead {
     const { world: w, player, era } = this.ctx;
-    const tg = lead.target;
-    if (!tg || tg.engaged || player.flying || !w.water || lead.movingGroup) return lead;
+    if (!lead.target || lead.target.engaged || !w.water || lead.movingGroup) return lead;
+    const drive = lead.obj?.event === 'hunt:goal' && lead.obj.match?.mode === 'drive'
+      ? this.ctx.huntDriveWaypoint?.() : null;
+    // The pack treats increasing distance to its active waypoint as retreat. Show this same
+    // waypoint on the compass and in the world, retaining the final destination for the map.
+    const tg = drive ? { ...lead.target, ...drive } : lead.target;
+    const markerLabel = drive ? t('quest.driveVia') : t('quest.viaPath', { label: lead.label });
+    if (player.flying) return drive ? { ...lead, target: tg, markerLabel } : lead;
     // Once the shift is actionable, guidance resolves straight to the same anchor as Q.
     if (lead.shift) {
       const anchor = shiftAnchor(this.ctx.state.state.flags);
@@ -962,7 +968,7 @@ class QuestRuntime {
     const avoidCourt = tg.room === null && lead.obj?.event === 'court:admitted'
       ? (x: number, z: number) => pointInRing(x, z, EHRENHOF_COURTYARD) : undefined;
     const nav = questNavigation(route, w, player.position, tg, era.current, this.routeTime, this.startRouteSearch, avoidCourt);
-    if (nav.kind === 'goal') return nav.waypointLabel ? { ...lead, markerLabel: t('quest.viaPath', { label: lead.label }) } : lead;
+    if (nav.kind === 'goal') return drive || nav.waypointLabel ? { ...lead, target: tg, markerLabel } : lead;
     const { point, kind, y } = nav;
     return {
       ...lead,

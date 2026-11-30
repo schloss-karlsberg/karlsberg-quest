@@ -67,6 +67,13 @@ export interface SavedPack {
   opts: HuntStartOptions;
 }
 
+declare module '../../core/context' {
+  interface GameContext {
+    /** The active drive's current intermediate destination, shared with quest navigation. */
+    huntDriveWaypoint?: () => { x: number; z: number; r: number } | null;
+  }
+}
+
 declare module '../../core/state' {
   interface SystemStates {
     hunt: HuntSlice;
@@ -331,6 +338,7 @@ class Hunt {
   private tableau: { kind: 'lie' | 'eyes' | 'rest'; agents: Agent[]; t: number; horn: boolean; stagger?: number } | null = null;
 
   constructor(readonly ctx: GameContext) {
+    ctx.huntDriveWaypoint = () => this.sim?.ctl instanceof DriveMode ? this.sim.ctl.waypoint : null;
     this.audio = new HuntAudio(ctx.audio);
     this.lanternView = new LanternView(ctx.scene);
     ctx.scene.add(this.visuals.object);
@@ -1821,6 +1829,7 @@ class Hunt {
   }
 
   dispose(): void {
+    delete this.ctx.huntDriveWaypoint;
     this.visuals.object.removeFromParent();
     this.visuals.dispose();
     this.cones.object.removeFromParent();

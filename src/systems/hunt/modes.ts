@@ -28,6 +28,8 @@ const dist = (a: XZ, b: XZ) => Math.hypot(a.x - b.x, a.z - b.z);
 // drive
 // =============================================================================================
 
+const DRIVE_WAYPOINT_RADIUS = 22;
+
 export class DriveMode implements ModeController {
   readonly mode: PackMode = 'drive';
   private readonly wps: XZ[];
@@ -80,10 +82,14 @@ export class DriveMode implements ModeController {
     return this.wps[this.wpI]!;
   }
 
+  get waypoint(): (XZ & { r: number }) | null {
+    return this.wpI < this.wps.length - 1 ? { ...this.goal, r: DRIVE_WAYPOINT_RADIUS } : null;
+  }
+
   step(dt: number, p: PlayerSense): boolean {
     const sim = this.sim;
     const T = sim.tune;
-    while (this.wpI < this.wps.length - 1 && dist(p, this.goal) < 22) {
+    while (this.wpI < this.wps.length - 1 && dist(p, this.goal) < DRIVE_WAYPOINT_RADIUS) {
       this.wpI++;
       this.gMin = Infinity;
     }

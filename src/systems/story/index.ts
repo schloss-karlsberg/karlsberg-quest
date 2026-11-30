@@ -286,7 +286,7 @@ class StoryRuntime {
   /** The pack is chasing the player (hunt:alert): holding Q does not bring you home (bible: "nicht, solange Sie jemand ansieht"). */
   private packChasing = false;
   private frostCatchPending = false;
-  private blockedToastAt = -99;
+  private qHoldBlocked = false;
   /** An fx transition is running (between shift:begin and shift:done). */
   private shifting = false;
   /** A Chronik echo is playing (between echo:start and echo:end). */
@@ -2037,15 +2037,14 @@ class StoryRuntime {
   }
 
   private shiftRefused(text: string): void {
-    if (this.time - this.blockedToastAt <= 3) return;
-    this.blockedToastAt = this.time;
-    this.ctx.ui.toast(t(text), 2200);
+    this.ctx.ui.feedback(t(text));
   }
 
   /** Tap at an authored anchor to cross. Hold in the past to return to the spring. */
   private updateShiftKey(dt: number): void {
     const ctx = this.ctx;
     const pressed = ctx.input.wasPressed('shift');
+    if (pressed) this.qHoldBlocked = false;
     const era = ctx.era.current;
     const returning = inPlaceReturn(ctx.state.state.flags, era);
     // An ordinary hold can carry through a guard escort. The court clears its own freeze when
@@ -2063,7 +2062,9 @@ class StoryRuntime {
       // „Zur Gruppe“ is on offer: the hold is the walk system's
       if (this.findPrompt || !pressed) return;
       const a = shiftAnchor(ctx.state.state.flags);
-      if (a && a.to !== era && anchorInRange(a, p)) this.requestShift(a.to, 'anchor');
+      const pack = this.slice.threats.pack;
+      if (pack?.active && pack.mode === 'drive') this.shiftRefused('story.shift.drive');
+      else if (a && a.to !== era && anchorInRange(a, p)) this.requestShift(a.to, 'anchor');
       else this.shiftRefused(a?.to !== 'today' && a?.point ? 'story.shift.notHere' : 'story.shift.noAnchor');
       return;
     }
@@ -2086,16 +2087,21 @@ class StoryRuntime {
       const hunt = ctx.state.state.systems['hunt'] as { alert?: unknown } | undefined;
       if (this.packChasing || (typeof hunt?.alert === 'number' && hunt.alert >= 0.8)) {
         this.qHold = 0;
-        this.shiftRefused('ui.hud.return_blocked');
+        if (!this.qHoldBlocked) this.shiftRefused('ui.hud.return_blocked');
+        this.qHoldBlocked = true;
         return;
       }
+      this.qHoldBlocked = false;
       this.qHold += dt;
       if (this.qHold > 1.2) {
         this.qHold = 0;
         // WP-04: the 'return' reason brings you home to the Quelle when the shift is done
         this.requestShift('today', 'return');
       }
-    } else this.qHold = 0;
+    } else {
+      this.qHold = 0;
+      this.qHoldBlocked = false;
+    }
   }
 
   frame(dt: number): void {

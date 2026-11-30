@@ -121,7 +121,10 @@ test('chapter 4: the threats are fair (Steinfraß catch, soft homecoming, the em
   await run(page, 6);
   const caught = (await events(page, 'player:caught')) as { soft?: boolean }[];
   expect(caught.at(-1)?.soft).toBe(true);
+  await expect(page.getByTestId('story-curtain')).toContainText('Wieder am Brunnen');
   await run(page, 4);
+  const wake = await page.evaluate(() => window.kq!.ctx.player.position);
+  expect(Math.hypot(wake.x - 1216, wake.z + 1571)).toBeLessThanOrEqual(Math.hypot(1386 - 1216, -1477 + 1571));
   expect(await page.evaluate(() => window.kq!.state().inventory.clues.length)).toBe(before);
   expect(await beat(page)).toBe('k4_9');
 
@@ -143,4 +146,104 @@ test('chapter 4: the threats are fair (Steinfraß catch, soft homecoming, the em
   expect((await events(page, 'hunt:finale')).map((x) => (x as { outcome: string }).outcome)).toEqual(expect.arrayContaining(['calmed', 'faded']));
   expect(await beat(page)).toBe('k4_13');
   expect(errors).toEqual([]);
+});
+
+for (const touch of [false, true]) {
+  test.describe(touch ? 'touch notices' : 'keyboard notices', () => {
+    test.use({ hasTouch: touch });
+    for (const size of [{ width: 640, height: 360 }, { width: 844, height: 390 }]) {
+      test(`shows the drive refusal beside the radio and the supplies after the reveal at ${size.width}×${size.height}`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await boot(page);
+        await page.evaluate(() => {
+          const k = window.kq!;
+          k.story!.goto('k4', 'k4_9');
+          k.teleport(1387, -1479, 270);
+        });
+        await run(page, 8);
+        expect(await page.evaluate(() => window.kq!.hunt!.mode()?.mode)).toBe('drive');
+        // Stage the real supply event and boss title alongside the drive to exercise contention.
+        await page.evaluate(() => {
+          const k = window.kq!;
+          k.ctx.events.emit('dialogue:say', { speaker: 'laub', text: 'Die Meute treibt uns zum Zwinger.', priority: 'now', ms: 25000 });
+          k.story!.finishTyping();
+          k.combat!.god(true);
+          k.combat!.spawn('steinbrecher', { dist: 8, group: 'q.k4.steinplatz.brecher' });
+          k.step(30);
+        });
+        const radio = page.locator('.kqs-dlg.kqs-show');
+        const title = page.getByTestId('combat-title');
+        const notice = page.locator('.kq-action-notice');
+        await expect(radio).toBeVisible();
+        await expect(title).toHaveClass(/\bshow\b/);
+        expect(await page.evaluate(() => window.kq!.state().systems.progression?.inventory['item.balsam'])).toBe(4);
+        await expect(notice).toBeHidden();
+
+        if (touch) await page.getByTestId('touch-shift').tap();
+        else await page.keyboard.press('q');
+        await run(page, 0.1);
+        await expect(notice).toHaveText('Die Meute ist zu nah. Erst entkommen, dann reisen.');
+        await expect(radio).toBeVisible();
+        await expect(title).toBeVisible();
+        const clearOfRadio = async () => {
+          const [n, r] = await Promise.all([notice.boundingBox(), radio.boundingBox()]);
+          expect(n).not.toBeNull();
+          expect(r).not.toBeNull();
+          expect(n!.x).toBeGreaterThanOrEqual(0);
+          expect(n!.y).toBeGreaterThanOrEqual(0);
+          expect(n!.x + n!.width).toBeLessThanOrEqual(size.width);
+          expect(n!.y + n!.height).toBeLessThanOrEqual(size.height);
+          expect(n!.y + n!.height <= r!.y || r!.x + r!.width <= n!.x ||
+            n!.x + n!.width <= r!.x || r!.y + r!.height <= n!.y).toBe(true);
+        };
+        await clearOfRadio();
+        // Advance the presentation clock through the reveal and the title's fade.
+        await page.evaluate(() => {
+          const k = window.kq!;
+          for (let i = 0; i < 12; i++) k.ctx.loop.renderOnce(0.25);
+        });
+        await expect(title).toHaveCount(0);
+        await run(page, 0.1);
+        await expect(notice).toHaveText('Wegvorrat eingepackt (+4 Kräuterbalsam).');
+        await expect(radio).toBeVisible();
+        await clearOfRadio();
+      });
+    }
+  });
+}
+
+test('the cart echo keeps its prompt while queued clue pages wait and an open page shows Esc', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.story!.goto('k4', 'k4_2');
+    k.setEra('1796');
+    k.teleport(497, -900);
+    k.lantern!.toggle(true);
+    k.ctx.ui.cards.hold('test-delivery', true);
+    for (const id of ['clue.k4.marlene', 'clue.k3.marlene']) k.ctx.events.emit('clue:grant', { id, card: true });
+  });
+  await run(page, 8);
+  const prompt = page.locator('.kq-prompt.show');
+  await expect(prompt).toContainText('Laterne löschen');
+  await page.evaluate(() => window.kq!.ctx.ui.cards.hold('test-delivery', false));
+  await page.keyboard.press('l');
+  await run(page, 0.3);
+  await expect(prompt).toContainText('Lauschen');
+  await expect(page.getByTestId('chronik-card')).toHaveCount(0);
+  await page.keyboard.down('e');
+  await run(page, 1);
+  await page.keyboard.up('e');
+  expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBe('clue.k4.karren');
+
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.teleport(460, -850);
+    k.step(120);
+  });
+  await expect(page.getByTestId('chronik-card')).toBeVisible();
+  await expect(page.locator('.ck-card-modal .kq-modal-key')).toHaveText('Esc');
+  await expect(prompt).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('chronik-card')).toHaveCount(0);
 });

@@ -376,6 +376,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   // Loads from the title or during play put the world where the loaded state is.
   events.on('save:loaded', () => {
     ui.cards.clearToasts();
+    ui.actionNotices.clear();
     restore();
   });
   bindShiftNotices(events, ui.cards);
@@ -469,6 +470,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     if (!pause.paused) ui.hud.tickCalm(frameDt);
     if (loop.resumed) ui.cards.resetToastClock();
     ui.cards.tick(frameDt, loop.manual ? undefined : performance.now() / 1000, document.hidden || pause.paused);
+    ui.actionNotices.tick(frameDt, document.hidden || pause.paused);
     // over the shoulder the lens circles the character: the world takes the haze under the trees
     // from where they stand, so a turn on the spot does not change it
     world.frame(camera, frameDt, loop.time + titleTime, player.thirdPerson && cameraOverride.fn === null ? player.renderPos : null);
@@ -614,6 +616,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   // ---- modals pause the game and free the mouse
   ui.modals.onChange = (n) => {
     modalOpen = n;
+    ui.hud.blockPrompts('modal', n > 0);
     renderer.domElement.inert = n > 0 || !started;
     if (!started) title.el.inert = n > 0;
     modalChanged = performance.now();
@@ -785,6 +788,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     touch.setPlaying(false);
     input.releaseLock();
     ui.cards.clearToasts();
+    ui.actionNotices.clear();
     ui.hud.show(false);
     if (!title.el.isConnected) ui.add(title.el);
     title.show();

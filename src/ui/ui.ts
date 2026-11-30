@@ -1,5 +1,6 @@
 import './styles.css';
 import './hud-restyle.css';
+import { ActionNotices } from './actionNotices';
 import { h } from './dom';
 import { CardDirector, subtitlesCoverToast, type NoticeKind } from './cards';
 import { Hud } from './hud';
@@ -20,6 +21,7 @@ export class UI {
   readonly loading: LoadingRequests;
   /** One card or notice at a time, held during fights and conversations (./cards.ts). */
   readonly cards: CardDirector;
+  readonly actionNotices: ActionNotices;
   private readonly layers = new Map<string, HTMLElement>();
 
   constructor(parent: HTMLElement, compass: SVGSVGElement, private readonly requestRender: () => void) {
@@ -29,7 +31,13 @@ export class UI {
     this.root.append(this.hud.el, loader.el);
     parent.append(this.root);
     this.modals = new ModalManager(this.root);
-    this.cards = new CardDirector(this.hud, this.modals, () => this.hud.promptOwner() === 'npc');
+    this.actionNotices = new ActionNotices(
+      () => this.modals.count > 0 || !!this.root.querySelector('.kq-title:not(.kq-hidden):not(.fade-out), .kqs-curtain.kqs-down, .kqt-travel-curtain') ||
+        document.documentElement.hasAttribute('data-kq-rotate'),
+      () => !!this.root.querySelector('.kqc-title, .kqs-card'),
+    );
+    this.root.append(this.actionNotices.el);
+    this.cards = new CardDirector(this.hud, this.modals, () => this.hud.promptFree() ? null : this.hud.promptOwner());
     // a chapter title card holds the slot from the frame it is added until its fade is over (TASK-085:
     // „Stufe IX“ came up over „Der Steinbruch“)
     this.cards.extraHold = () => !!document.querySelector(
@@ -42,6 +50,16 @@ export class UI {
 
   toast(text: string, ms?: number, onShow?: () => string | null, kind?: NoticeKind, valid?: () => boolean): void {
     this.cards.enqueueToast(text, ms, onShow, kind, valid);
+    this.requestRender();
+  }
+
+  feedback(text: string, ms = 2200): void {
+    this.actionNotices.feedback(text, ms);
+    this.requestRender();
+  }
+
+  actionAward(text: string, ms: number): void {
+    this.actionNotices.award(text, ms);
     this.requestRender();
   }
 

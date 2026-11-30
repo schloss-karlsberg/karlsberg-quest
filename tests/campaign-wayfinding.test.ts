@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { Group, type Vector3 } from 'three';
+import { Group, PerspectiveCamera, type Vector3 } from 'three';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import k1 from '../content/quests/01-kapitel-1.quests.json';
 import k2 from '../content/quests/02-kapitel-2.quests.json';
@@ -17,9 +17,12 @@ import k4Pack from '../content/packs/kapitel-4.pack.json';
 import type { Clue } from '../src/content/types';
 import type { Era } from '../src/core/era';
 import { ERA_INFO } from '../src/core/era';
+import { MemoryStorage, SaveManager } from '../src/core/save';
 import { createInitialState } from '../src/core/state';
 import { EventBus } from '../src/core/events';
-import type { Input } from '../src/player/input';
+import { GROUND, GROUND_NAMES } from '../src/data/types';
+import { t } from '../src/i18n';
+import { DEFAULT_BINDINGS, type Input } from '../src/player/input';
 import { PLAYER_RADIUS, Player } from '../src/player/player';
 import { StoryEngine, createStorySlice, evaluate, type StoryEnv } from '../src/systems/story/engine';
 import type { Action, Beat, StoryFile } from '../src/systems/story/types';
@@ -38,6 +41,8 @@ import { extractOpenings, palaceMesh } from '../src/systems/interiors/shell';
 import type { IRoom } from '../src/systems/interiors/types';
 import { QuestRoute, questGrade, questGroundBlocked, questNavigation, visibleLeg, WAYPOINT_RADIUS } from '../src/systems/quests/routeLead';
 import { lineFree } from '../src/world/route';
+import hunt from '../src/systems/hunt';
+import quests from '../src/systems/quests';
 import { KENNEL_GATE_NEAR, KENNEL_YARD, gateFrame, kennelPromptAt } from '../src/systems/hunt/kennelGate';
 import { TALK_R } from '../src/systems/npc';
 import { PICKUP_REACH } from '../src/systems/progression';
@@ -56,7 +61,9 @@ import { OPEN_GROUND, OPEN_SOLIDS, Palace, RUIN_KEEP } from '../src/world/palace
 import { loadPalaceData, loadPalaceFootprints } from './interiors-fixture';
 import { cataloguePlan, interiorGame } from './interiors-runtime-fixture';
 import { loadWorldData } from './world-data';
+import { classAt } from '../src/world/heightfield';
 import { chronikSession } from './chronik-fixture';
+import { explorationSession } from './exploration-fixture';
 
 type Spot = { x: number; z: number; y?: number; room?: string | null };
 type Arrival = (player: Vector3, world: ReturnType<typeof grounds>) => boolean;
@@ -156,20 +163,31 @@ function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
 
 afterEach(() => interiors.dispose());
 
-function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival, onStep?: (player: Player) => void, avoid?: (x: number, z: number) => boolean) {
+interface FollowOptions {
+  sprint?: boolean;
+  crouch?: boolean;
+  begin?: () => void;
+  lead?: () => { point: Spot; kind: string };
+  interrupted?: () => boolean;
+  segment?: () => number;
+}
+
+function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival, onStep?: (player: Player) => void, avoid?: (x: number, z: number) => boolean, options: FollowOptions = {}) {
   const route = new QuestRoute();
   const waterDepth = (x: number, z: number) => w.surfaceOverride?.(x, z) ? -Infinity : w.water.depthInside(x, z);
   const player = new Player({
     heightAt: (x, z) => w.heightAt(x, z),
     collide: (x, z, r) => w.collider.resolve(x, z, r),
-    waterDepth, bounds: () => w.heightfield.bounds, coverAt: () => 0,
-    surfaceAt: () => 'gravel', canFly: () => false,
-  }, { isDown: (key: string) => key === 'forward', wasPressed: () => false } as unknown as Input, new EventBus());
+    waterDepth, bounds: () => w.heightfield.bounds, coverAt: (x, z) => w.coverAt?.(x, z) ?? 0,
+    surfaceAt: (x, z) => w.surfaceAt?.(x, z) ?? 'gravel', canFly: () => false,
+  }, { isDown: (key: string) => key === 'forward' || (options.sprint && key === 'sprint'), wasPressed: () => false } as unknown as Input, new EventBus());
   const startY = from.y ?? (from.room ? w.roomAnchor!(from.room)!.y : w.heightfield.heightAt(from.x, from.z) + 0.6);
   w.interiorContext.player = player;
   player.position.set(from.x, startY, from.z);
   player.teleport(from.x, from.z);
   interiors.update(0, w.interiorContext);
+  if (options.crouch) player.setStance('crouch');
+  options.begin?.();
   const p = player.position;
   // Intact buildings require the correct storey. Ruin objectives use their authored reach
   // and clue ranges, which can overlap the remains of several rooms.
@@ -201,13 +219,22 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
   let kindReversals = 0;
   let lastKind = '';
   let beforeKind = '';
-  let lead = questNavigation(route, w, p, goal, 'test', 0, undefined, avoid);
+  const nextLead = (now: number) => options.lead?.() ?? questNavigation(route, w, p, goal, 'test', now, undefined, avoid);
+  let lead = nextLead(0);
   // Refresh at the HUD's 10 Hz and move on the real player's 60 Hz physics tick.
   let ticks = 0;
+  let segment = options.segment?.();
   for (let i = 0; i < 40000 && !close(); i++) {
     ticks++;
     if (i % 6 === 0) {
-      lead = questNavigation(route, w, p, goal, 'test', i / 60, undefined, avoid);
+      lead = nextLead(i / 60);
+      const nextSegment = options.segment?.();
+      if (segment !== nextSegment) {
+        recent.length = 0;
+        lastKind = beforeKind = '';
+        kindReversals = 0;
+        segment = nextSegment;
+      }
       if (outsideGoal && outdoors && lead.kind === 'entrance') outdoorEntries.add('entrance lead');
       const building = w.interiorContext.state.state.flags['interior.building'];
       if (typeof building === 'string' && building) buildings.add(building);
@@ -248,6 +275,7 @@ function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: nu
       if (!inside && w.spaceAt?.(p.x, p.z, p.y) === -1) outdoors = true;
     }
     onStep?.(player);
+    if (options.interrupted?.()) break;
     if (i % 180 === 179) {
       if (Math.hypot(p.x - checkpoint.x, p.z - checkpoint.z) < 0.4) break;
       checkpoint = { x: p.x, z: p.z };
@@ -336,6 +364,169 @@ function questMarker(file: { quests: unknown[] }, quest: string, objective: stri
     era: q.era!, player: spring, clue: () => null, npc: () => null, pickups: () => [],
   })!;
 }
+
+function activeHunt(era: Era, extraSet?: string) {
+  const { element } = explorationSession();
+  // Only the HUD presentation is stubbed. Hunt and quest events, lead selection and movement are live.
+  vi.stubGlobal('document', {
+    ...document,
+    body: element(),
+    createElement: (tag: string) => Object.assign(element(), { querySelector: () => null }, tag === 'template' ? { content: { firstElementChild: element() } } : tag === 'canvas' ? { getContext: () => null } : {}),
+    querySelectorAll: () => [],
+  });
+  vi.stubGlobal('CSS', { escape: (s: string) => s });
+  const w = grounds(era, false, extraSet);
+  const ctx = w.interiorContext;
+  const terrain = loadWorldData();
+  const ground = (x: number, z: number) => classAt(terrain.grid, terrain.ground, x, z);
+  Object.assign(w, {
+    bounds: () => w.heightfield.bounds,
+    look: { snow: 0 },
+    coverAt: (x: number, z: number) => ground(x, z) === GROUND.forest ? 1 : 0,
+    surfaceAt: (x: number, z: number) => era === 'today' && terrain.pathAt(x, z) > 0.3
+      ? 'gravel' : GROUND_NAMES[ground(x, z)] ?? 'meadow',
+  });
+  const loop = { tick: 0, time: 0 };
+  Object.assign(ctx, {
+    t, save: new SaveManager(ctx.state, new MemoryStorage(), ctx.events), loop, camera: new PerspectiveCamera(), pause: { paused: false, reasons: new Set() },
+    systems: { get: (id: string) => id === 'story' }, audio: { bus: () => null, noise: () => null },
+  });
+  Object.assign(ctx.data, { paths: terrain.graph });
+  Object.assign(ctx.settings.state, { subtitles: false, soundIndicators: false });
+  Object.assign(ctx.post.uniforms, { uDesaturate: { value: 0 } });
+  Object.assign(ctx.input, { bindings: DEFAULT_BINDINGS, touchMode: false });
+  Object.assign(ctx.content, { speakers: new Map() });
+  Object.assign(ctx.ui, { layer: element, modals: { count: 0 } });
+  const hud = ctx.ui.hud;
+  let marker: (Spot & { label: string }) | null = null;
+  Object.assign(hud, {
+    waymark: { el: element(), set: (spec: typeof marker) => { marker = spec; }, frame() {} },
+    noticeDock: element(), questBannerDock: element(), stack() {}, dock() {}, setMarker() {},
+    busy() {}, acting: () => false, questBannerVisible() {},
+  });
+  Object.assign(ctx.ui.cards, { claim: () => false, release() {}, soft() {} });
+  hunt.init(ctx);
+  hunt.update(0);
+  let catchAt: Spot | null = null;
+  const goalEvent = vi.fn();
+  ctx.events.on('hunt:catch-start', () => { catchAt = { x: ctx.player.position.x, z: ctx.player.position.z }; });
+  ctx.events.on('hunt:goal', goalEvent);
+  const step = () => {
+    loop.time += 1 / 60;
+    loop.tick++;
+    hunt.update(1 / 60);
+  };
+  return { w, ctx, step, marker: () => marker, caught: () => catchAt, goalEvent };
+}
+
+function authoredPack(beat: Beat) {
+  const pack = beat.on?.flatMap((r) => r.do).find((a) => a.do === 'threat' && a.kind === 'pack' && a.active);
+  if (pack?.do !== 'threat') throw new Error(`Missing pack in ${beat.id}`);
+  return pack;
+}
+
+describe('campaign markers with the active hunt', () => {
+  afterEach(() => {
+    hunt.dispose();
+    quests.dispose();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('sees the frost patrol intercept a straight path to the hedge without changing the lead', () => {
+    const { w, ctx, step, caught } = activeHunt('1793-02', 'apfelallee');
+    const beat = (k2Story as StoryFile).beats.find((b) => b.id === 'k2_2')!;
+    const goal = { ...authoredMarker(beat, 'k2.leise', 'k2'), r: 7 };
+    const result = follow(w, { x: 1500, z: -542 }, goal, undefined, step, undefined, {
+      crouch: true, begin: () => ctx.events.emit('threat:configure', authoredPack(beat)), interrupted: () => !!caught(),
+    });
+    // A blind walk meets a sentry. The hosted chapter test watches the cones and slips past it.
+    expect(caught(), result.trace).not.toBeNull();
+    expect(result.valid && result.legs.length === 2, result.trace).toBe(true);
+  });
+
+  it.each([
+    { story: k1Story, beatId: 'k1_14c', era: '1789' as const, from: { x: 1810, z: 274 }, markers: ['k1_14c.damals'] },
+    { story: k2Story, beatId: 'k2_10', era: '1793-02' as const, from: { x: 1222, z: -1118 }, markers: ['k2_10-horn', 'k2_10-terrasse', 'k2_10-ost', 'k2_10-w4', 'k2_10-hang-ost', 'k2_10-hang'] },
+  ])('follows the chase markers during $beatId with the pack and bite impulses active', ({ story, beatId, era, from, markers }) => {
+    const { w, ctx, step, caught, goalEvent } = activeHunt(era);
+    const beat = (story as StoryFile).beats.find((b) => b.id === beatId)!;
+    const pack = authoredPack(beat);
+    const goal = { ...pack.target!, r: pack.goalRadius! };
+    const route = new QuestRoute();
+    const goals = markers.map((id, i) => {
+      const a = beat.on?.find((reaction) => reaction.id === id)?.do.find((action) => action.do === 'objective');
+      if (a?.do !== 'objective') throw new Error(`Missing chase marker ${id}`);
+      return { x: a.x!, z: a.z!, r: (beatId === 'k2_10' ? [16, 14, 24, 9, 22, 25][i] : goal.r)! };
+    });
+    let leg = 0;
+    const walk = follow(w, from, goal, () => goalEvent.mock.calls.length > 0, step, undefined, {
+      sprint: true,
+      begin: () => ctx.events.emit('threat:configure', pack),
+      lead: () => {
+        const p = ctx.player.position;
+        const at = goals[leg]!;
+        if (leg < goals.length - 1 && within(p, at, at.r)) {
+          leg++;
+          if (leg === 3) ctx.events.emit('story:cue', { id: 'hunt:hold', data: { seconds: 8 } });
+        }
+        return questNavigation(route, w, p, goals[leg]!, era, ctx.loop.time);
+      },
+      segment: () => leg,
+      interrupted: () => !!caught() || goalEvent.mock.calls.length > 0,
+    });
+    expect(caught(), walk.trace).toBeNull();
+    expect(walk.valid, walk.trace).toBe(true);
+    expect(leg).toBe(goals.length - 1);
+    expect(goalEvent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ mode: 'parforce' }));
+  });
+
+  it.each([false, true])('follows the present-day drive without retreat or a catch (sprint %s)', (sprint) => {
+    const { w, ctx, step, marker, caught, goalEvent } = activeHunt('today');
+    const goal = questMarker(k4, 'q.k4.standpunkt', 'treiben');
+    const from = { x: 1387, z: -1479 };
+    const pack = authoredPack((k4Story as StoryFile).beats.find((b) => b.id === 'k4_9')!);
+    ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_9' };
+    ctx.state.mutable.systems.quests = { ...createQuestSlice(), tracked: ['q.k4.standpunkt'], quests: {
+      'q.k4.standpunkt': { state: 'active', counts: { brunnen: 1, echo: 1 }, t: 0 },
+    } };
+    quests.init(ctx);
+    const waypoints = [...pack.via!, goal];
+    const heads: Spot[] = [];
+    let remaining = Infinity;
+    let biggestRetreat = 0;
+    const walk = follow(w, from, goal, undefined, (p) => {
+      step();
+      if (caught()) return;
+      const waypoint = ctx.huntDriveWaypoint?.() ?? goal;
+      const index = waypoints.findIndex((at) => within(at, waypoint, 0.01));
+      const length = Math.hypot(p.position.x - waypoint.x, p.position.z - waypoint.z) +
+        waypoints.slice(index + 1).reduce((sum, at, i) => {
+          const before = waypoints[index + i]!;
+          return sum + Math.hypot(at.x - before.x, at.z - before.z);
+        }, 0);
+      biggestRetreat = Math.max(biggestRetreat, length - remaining);
+      remaining = length;
+    }, undefined, {
+      sprint,
+      begin: () => ctx.events.emit('threat:configure', pack),
+      lead: () => {
+        quests.frame(0.1);
+        const point = marker()!;
+        if (!heads.length || !within(heads.at(-1)!, point, 0.01)) heads.push(point);
+        return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
+      },
+      interrupted: () => !!caught(),
+    });
+    expect(caught(), walk.trace).toBeNull();
+    expect(walk.reached && walk.valid, walk.trace).toBe(true);
+    expect(walk.seconds).toBeLessThan(sprint ? 60 : 110);
+    expect(biggestRetreat, walk.trace).toBeLessThanOrEqual(0.01);
+    expect(heads[0]).toMatchObject({ label: 'Wegpunkt zum Zwinger' });
+    expect(waypoints.every((point) => heads.some((head) => within(head, point, 0.01))), walk.trace).toBe(true);
+    expect(goalEvent).toHaveBeenCalledExactlyOnceWith({ mode: 'drive', x: goal.x, z: goal.z });
+  });
+});
 
 describe('story checkpoints reached by the displayed marker', () => {
   const cases: {

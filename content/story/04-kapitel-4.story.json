@@ -620,6 +620,12 @@
     {
       "id": "k4_9",
       "title_de": "Die Meute treibt",
+      "wake": {
+        "x": 1383,
+        "z": -1477,
+        "yaw": 270,
+        "text": "Wieder am Brunnen. Folge den Wegpunkten zum Zwinger."
+      },
       "enter": [
         { "do": "objective", "text": null },
         { "do": "look", "time": "night" },

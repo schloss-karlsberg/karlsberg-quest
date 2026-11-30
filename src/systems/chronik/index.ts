@@ -201,7 +201,7 @@ function doDiscover(ctx: GameContext, clue: ChronikClue, quiet = false): Discove
   return found;
 }
 
-function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, transcript?: TranscriptLine[]): void {
+function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, transcript?: TranscriptLine[], automatic = false): void {
   // one centre card at a time (src/ui/cards.ts): queued behind another card, held in a fight / a talk
   ctx.ui.cards.modal(`clue:${clue.id}`, () => openClueCard(
     {
@@ -215,7 +215,7 @@ function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, tran
     clue,
     d,
     transcript,
-  ));
+  ), { automatic });
 }
 
 function examine(ctx: GameContext, clue: ChronikClue): boolean {
@@ -625,7 +625,7 @@ export default defineSystem({
         if (!c) return;
         const d = doDiscover(ctx, c, !card);
         // story grant {card: true}: show the field-book card like an examined clue (newly found only)
-        if (card && d) showCard(ctx, c, d);
+        if (card && d) showCard(ctx, c, d, undefined, true);
       }),
     );
   },

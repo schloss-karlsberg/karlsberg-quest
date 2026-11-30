@@ -51,7 +51,7 @@ export function openClueCard(d: CardDeps, clue: ChronikClue, found: Discovery | 
     backdrop: 'still',
     actions: [
       { label: t('chronik.card.openCodex'), onClick: () => d.onCodex() },
-      { label: t('chronik.card.ok'), primary: true },
+      { label: t('chronik.card.ok'), primary: true, keyHint: 'Esc' },
     ],
   });
 }
