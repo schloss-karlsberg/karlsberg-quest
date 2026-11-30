@@ -219,7 +219,8 @@ in the queue.
 
 The GitHub Actions e2e workflow builds `dist/` once, reuses the pnpm store and caches full
 Chromium. Test-level shards each use one Chromium worker with SwiftShader. The planner sizes
-the matrix by estimated work, capped at 12 jobs normally and 10 for `merge_group` and `main`.
+the matrix by estimated work. Full branch runs can use 14 jobs. Path-selected runs,
+`merge_group` and the fallback suite on `main` can use ten.
 It checks the generated test filters through Playwright discovery before scheduling runners.
 The job "Quick browser checks" runs in parallel with the other shards. It covers the title,
 first play, dialogue, era shift, combat, Continue and a reduced-motion touch boot.

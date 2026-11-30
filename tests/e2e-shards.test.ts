@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeShards, listCases, planE2eShards, type ListedFile } from '../scripts/dev/plan-e2e-shards';
+import { describeShards, listCases, planE2eShards, shardLimit, type ListedFile } from '../scripts/dev/plan-e2e-shards';
 
 function file(name: string, ...titles: string[]): ListedFile {
   return { file: `${name}.spec.ts`, specs: titles.map((title) => ({ title, tests: [{ expectedStatus: 'passed' }] })) };
@@ -26,6 +26,11 @@ describe('hosted e2e shard plan', () => {
     const files = [file('quick', 'boot'), file('smoke', 'startup')];
     expect(() => planE2eShards(files, '', { maxShards: 1 })).toThrow('needs at least two shards');
     expect(planE2eShards(files, 'quick', { maxShards: 1 }).include).toHaveLength(1);
+    expect(shardLimit('pull_request', 'full')).toBe(14);
+    expect(shardLimit('pull_request', 'selected')).toBe(10);
+    expect(shardLimit('workflow_dispatch', 'selected')).toBe(10);
+    expect(shardLimit('merge_group', 'full')).toBe(10);
+    expect(shardLimit('push', 'full')).toBe(10);
   });
 
   it('sizes small runs to their work within the cap', () => {

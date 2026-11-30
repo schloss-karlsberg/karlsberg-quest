@@ -15,7 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { posix } from 'node:path';
-import { describeShards, planE2eShards, SLOW_SPEC, specName } from '../dev/plan-e2e-shards.ts';
+import { describeShards, planE2eShards, shardLimit, SLOW_SPEC, specName } from '../dev/plan-e2e-shards.ts';
 import { ALWAYS_SPECS, AREA_RULES, FULL_LABEL, QUICK_SPECS, type AreaRule } from './e2e-areas.ts';
 
 export type Mode = 'none' | 'selected' | 'full';
@@ -256,7 +256,8 @@ function lines(text: string): string[] {
 export function planSelection(selection: Selection, repo: RepoView, options: { maxShards?: number; shardMinutes?: number } = {}) {
   if (selection.mode === 'none') return [];
   const files = repo.specs.map((name) => ({ file: `${name}.spec.ts`, specs: [{ title: '(file estimate)', tests: [{ expectedStatus: 'passed' }] }] }));
-  return planE2eShards(files, selection.specs.join(' '), options).include;
+  const maxShards = options.maxShards ?? shardLimit(undefined, selection.mode);
+  return planE2eShards(files, selection.specs.join(' '), { ...options, maxShards }).include;
 }
 
 function summarize(selection: Selection): string {
@@ -314,7 +315,8 @@ function main(argv: string[]): void {
     if (selection.specs.length) console.log(selection.specs.join(' '));
     return;
   }
-  const shards = planSelection(selection, repo, { shardMinutes: Number(flag('shard-minutes')) || 8 });
+  const maxShards = shardLimit(event, selection.mode);
+  const shards = planSelection(selection, repo, { maxShards, shardMinutes: Number(flag('shard-minutes')) || 8 });
   console.log(summary);
   if (shards.length) console.log(describeShards(shards));
 }

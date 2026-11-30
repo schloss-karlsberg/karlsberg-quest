@@ -23,10 +23,16 @@ export type Shard = {
   minutes: number;
 };
 
-export const MAX_SHARDS = 12;
+export const MAX_SHARDS = 14;
+const SHARED_RUNNER_LIMIT = 10;
 export const TARGET_SHARD_MINUTES = 8;
 export const QUICK_SPEC = 'quick';
 export const SLOW_SPEC = 'campaign';
+
+/** Two merge groups or selected runs can share the 20-runner pool. */
+export function shardLimit(event?: string, mode?: string): number {
+  return event === 'merge_group' || event === 'push' || mode === 'selected' ? SHARED_RUNNER_LIMIT : MAX_SHARDS;
+}
 
 export function specName(file: string): string {
   return file.replace(/^e2e\//, '').replace(/\.spec\.ts$/, '');
@@ -120,7 +126,7 @@ export function describeShards(include: Shard[]): string {
 if (import.meta.main) {
   const report = JSON.parse(readFileSync(0, 'utf8')) as { suites: ListedFile[] };
   const matrix = planE2eShards(report.suites, process.env.KQ_E2E_SPECS, {
-    maxShards: Number(process.env.KQ_E2E_MAX_SHARDS) || undefined,
+    maxShards: Number(process.env.KQ_E2E_MAX_SHARDS) || shardLimit(process.env.GITHUB_EVENT_NAME, process.env.MODE),
     shardMinutes: Number(process.env.KQ_E2E_SHARD_MINUTES) || undefined,
   });
   console.log(`matrix=${JSON.stringify(matrix)}`);

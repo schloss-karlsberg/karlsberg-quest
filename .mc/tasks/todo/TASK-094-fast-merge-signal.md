@@ -25,8 +25,10 @@ updated: 2026-11-28
 
 ## Current work
 
-- Calibrate the spec minutes and reassess shard balance using a complete hosted run. Record its wall time and per-spec measurements.
-- Use the full runs to validate path selection and investigate the release workflow’s action-required status separately.
+- Compare the first full pull-request run and the recalibrated run. Track which cases keep a
+  regular shard above eight minutes and which selections miss ten minutes.
+- Use full runs to validate path selection. Investigate the release workflow’s action-required
+  status separately.
 
 ## Goal
 
@@ -317,5 +319,6 @@ older one (`gh run cancel <run-id>`). CONTRIBUTING carries the same note.
   compare case counts and queue-excluded timings.
 - A macOS agent sandbox allowed loopback but both Chromium builds failed Mach service
   registration before navigation. Hosted GitHub Actions remains the browser loop in that sandbox.
-- Continue calibrating the slow unmeasured cases from the merged `e2e-case-timings-*` artifact.
-  Track the full-suite wall time separately from the queue wait.
+- Keep the case weights current using `e2e-case-timings-*`. When a shard fails during setup,
+  retain earlier measurements for its cases until they run again. Track full-suite wall time
+  separately from the queue wait.

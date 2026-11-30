@@ -147,8 +147,6 @@ jobs:
         env:
           MODE: ${{ steps.select.outputs.mode }}
           KQ_E2E_SPECS: ${{ steps.select.outputs.specs }}
-          # Two merge groups can fit in the 20-runner pool. Other runs can use two extra runners.
-          KQ_E2E_MAX_SHARDS: ${{ (github.event_name == 'push' || github.event_name == 'merge_group') && '10' || '12' }}
         run: |
           if [[ "$MODE" == none ]]; then
             echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
@@ -249,8 +247,11 @@ jobs:
       - name: Install the voice spec's encoder
         if: contains(matrix.specs, 'voice.spec.ts')
         run: |
-          if [[ ! -x /usr/bin/ffmpeg ]]; then
-            sudo apt-get install -y ffmpeg
+          if [[ ! -x /usr/bin/ffmpeg && ! -x /usr/local/bin/ffmpeg ]]; then
+            sudo apt-get install -y ffmpeg || {
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            }
           fi
       - name: Run Playwright
         env:

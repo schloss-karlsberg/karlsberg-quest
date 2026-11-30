@@ -482,6 +482,14 @@ The six-spec [stress run](https://github.com/schloss-karlsberg/karlsberg-quest/a
 passed all 39 cases. Test time was 47.7 runner-minutes, down from 81.0 for those specs in the
 baseline. The longest shard took 12m 42s before recalibration. Its full Tour case took 6.7 minutes.
 
+The first full [pull-request run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46445096531)
+reported the quick result after 1m 30s. Its longest shard took 30m 02s. In the shards that
+reached Playwright, 228 cases passed on the first attempt, a court caption check passed on its
+retry, and five cases were skipped by the existing platform rules. A stale apt index blocked
+FFmpeg installation and prevented 22 cases in one shard from running. The next plan uses the
+229 observed case durations and refreshed totals for 43 complete specs. The encoder step now
+refreshes the apt index and retries if the initial install fails.
+
 The split walkthroughs measured 3.0 minutes for K1, 3.2 for K2 and 1.4 for K3. The Keep leg
 from the earned choice save took 0.8 minutes. K4 took 5.3 minutes with the finale animation
 clock and the explicit dismissal of queued field-book pages. The K4 job passed on its first

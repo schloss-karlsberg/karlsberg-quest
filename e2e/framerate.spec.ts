@@ -154,12 +154,9 @@ test.describe('render pacing', () => {
   test('settings: Bildrate 30 / 60 / unbegrenzt (default 60) and Energiesparen persist and act', async ({ page }) => {
     const errors = trackErrors(page);
     if (isCI) await page.setViewportSize(ciViewport);
-    // `idle`: hold the frame in Pause and bullet time, as a player's browser does (boot.ts holds it
-    // unless navigator.webdriver). Without it the paused page keeps drawing Hoch at 1280×720; on
-    // CI's software renderer that took 7–13 min before the reload and 100–140 s for the reload
-    // itself, so the test ran into its 15 min limit in 3 of 8 runs (TASK-101). Nothing here needs a
-    // fresh frame: the checks read settings, the pixel ratio and the water flag.
-    await boot(page, 'notitle&manual&idle&q=high', { writable: true });
+    // Boot and reload on Niedrig. The settings below exercise Hoch's active pixel ratio and
+    // water flag with the view held during Pause.
+    await boot(page, 'notitle&manual&idle&q=low', { writable: true });
     await openPause(page);
     await page.getByTestId('pause-settings').click();
     await page.getByTestId('set-nav-graphics').click();
@@ -173,6 +170,7 @@ test.describe('render pacing', () => {
     await fps.getByLabel('unbegrenzt').check();
     expect(await page.evaluate(() => window.kq!.ctx.settings.state.fpsCap)).toBe(0);
     // Energiesparen: pixel ratio ≤ 1, no AO, no water reflection (even on Hoch)
+    await page.evaluate(() => window.kq!.ctx.settings.update((settings) => { settings.graphics = 'high'; }, 'graphics'));
     await page.getByTestId('set-powersave').check();
     const s = await page.evaluate(() => {
       const c = window.kq!.ctx;
