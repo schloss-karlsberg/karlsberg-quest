@@ -4,7 +4,7 @@ aliases:
 - TASK-104
 title: Fix night playtest rendering and HUD
 slug: night-render-and-hud
-status: review
+status: done
 priority: 3
 owner: ''
 projects: []
@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Fix night playtest rendering and HUD
@@ -73,3 +73,14 @@ Address the selected findings from the 2026-11-28 night playtest on the train-4 
   and the no-signal viewfinder label replaces the duplicate delayed toast.
 
 - Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).
+
+## Closing audit (2026-11-30)
+
+Done. `tests/render-shadows-runtime.test.ts` covers shadow-pass failure, nesting and the
+pre-hidden body. `tests/story-runtime.test.ts` and `tests/cards.test.ts` cover the arrival holds
+and Bussole notice. `tests/npc-glyphs.test.ts`, `tests/story-touch.test.ts`,
+`tests/photo-raise.test.ts` and `e2e/touch.spec.ts` cover touch glyph clearance, lamp action,
+phone reversal and compact HUD spacing, including the forced raised radio at 1280 × 720.
+Sprint tips and fiction spacing shipped in #161, and the authored/generated content split is
+documented in AGENTS.md and the story README. The original real-GPU disappearance and normal
+play court-meter reproduction move to TASK-202 for a fresh observation.

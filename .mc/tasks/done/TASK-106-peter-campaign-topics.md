@@ -4,7 +4,7 @@ aliases:
 - TASK-106
 title: Clear the queued armchair clue before talking to Peter in the campaign
 slug: peter-campaign-topics
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Clear the queued armchair clue before talking to Peter in the campaign
@@ -71,7 +71,7 @@ the actual NPC and topic immediately after draining the greeting.
 - [x] Install, typecheck, unit tests, content validation and build passed. Vitest
   reported 253 files, 3,000 passed and 17 todo. Content validation reported zero
   errors and 28 warnings. The build transformed 508 modules.
-- [ ] Verify in a browser. CI selects `campaign`, `chapter-k3`, `chapter-k4`,
+- [x] Verify in a browser. CI selects `campaign`, `chapter-k3`, `chapter-k4`,
   `smoke` and `touch`. Playwright game execution was unavailable locally. The
   train-5b failure has no snapshot of the modal state, and the separate tour
   title-card failure remains undiagnosed.
@@ -79,3 +79,10 @@ the actual NPC and topic immediately after draining the greeting.
 ## Follow-up
 
 - A queued clue page could wait while a talk prompt is on screen, so it never opens under the player's finger (review of #162, not blocking).
+
+## Closing audit (2026-11-30)
+
+Done. `991d3869` and `7a2ea92d` fix the Peter fixture's presentation stepping. The shared July
+flow in `e2e/helpers/k3.ts` examines the armchair before talking to Peter and checks the live
+quest topic. The Chapter 3 and campaign paths passed during the integration rounds. The broader
+queued-input behavior has its own task (TASK-108).

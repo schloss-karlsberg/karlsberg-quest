@@ -4,7 +4,7 @@ aliases:
 - TASK-198
 title: Fix round-six interior leads and tour arrival
 slug: round-six-interior-leads
-status: review
+status: todo
 priority: 1
 owner: ''
 projects: []
@@ -23,30 +23,13 @@ updated: 2026-11-30
 
 # Fix round-six interior leads and tour arrival
 
-## Plan
+- [ ] During the next approved voice batch, record `laub.t.seite` for the current wording in
+  `content/story/00-tour.story.json`. It has no entry in `public/voice/manifest.json`.
+  Use the existing MOSS workflow and check the manifest text hash and `tests/voice-assets.test.ts`.
+  The shipped subtitle and murmur fallback cover the line until the clip is available.
 
-- [x] Reproduce the Waffensammlung loop and fix outdoor-to-indoor lead handoffs.
-- [x] Drive indoor objectives through the shipped shell, reveals, stairs and furniture.
-- [x] Restore the three tour lines and verify the chapter handoff in both motion modes.
-- [x] Preserve saved settings in read-only playtests and show blocked phone attempts in combat.
-- [x] Pass the four local gates.
-- [ ] Pass the full hosted Playwright run.
-
-## Progress
-
-- Branch `fix/round6-interior-leads`, based on `295129a7`. [PR #176](https://github.com/schloss-karlsberg/karlsberg-quest/pull/176).
-- The first hosted run found that the framerate and minimap specs expected writes under
-  `?nosave`. Both now change settings in a writable session and load those values in a
-  read-only session. The framerate spec also checks that read-only updates stay in memory.
-- The previous quest-leg test walked from the Raffschatten objective on the kitchen side and
-  missed the court-side approach. It used an empty palace mesh for opening extraction,
-  ran a separate player from the room system, and tolerated short lead reversals. The new
-  follower reads the shipped mesh, processes room updates on its walking player and fails on
-  a short A–B–A sequence. The route now chooses a ground approach around the Nordflügel for
-  the Waffensammlung and handles the upper Kabinett landing and blocked Kopfvestibül doorway
-  found by the expanded starts.
-- The owner playthrough can check the tour arrival at natural speed and the combat
-  caption on a physical touch device.
-- The remaining voice follow-up is to record `laub.t.seite` with the current Ausrüstung wording. Local MOSS reported
-  that Metal was unavailable. The two other arrival lines have current recordings. The page
-  line plays via the game's subtitle and murmur fallback.
+Done on main: #176 passed Gates and End-to-end tests. `tests/campaign-wayfinding.test.ts`
+walks the shipped interior geometry, `tests/story-runtime.test.ts` covers the ordered tour
+lines in both motion modes, and `e2e/framerate.spec.ts` and `e2e/minimap.spec.ts` cover
+read-only settings. The phone refusal cue shipped with the handoff. Natural-speed arrival and
+physical touch checks are in TASK-202.

@@ -4,7 +4,7 @@ aliases:
 - TASK-107
 title: Route campaign markers around palace walls and polish the tour and Bleiche
 slug: night-wayfinding
-status: review
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Route campaign markers around palace walls and polish the tour and Bleiche
@@ -30,7 +30,7 @@ updated: 2026-11-29
 - [x] Clear the deer viewing and crouching lane and teach the chestnut throw at the stop.
 - [x] Fix the Bleiche objective, loan, greeting, prompt and caught presentation.
 - [x] Tie the VAT remark to its unlock card and cover the changes with unit tests.
-- [ ] Run the gates and verify the stacked PR in CI.
+- [x] Run the gates and verify the stacked PR in CI.
 
 ## Progress
 
@@ -58,3 +58,13 @@ updated: 2026-11-29
 - The first full run also hit the inherited Quelle and court failures. Package A's merge brings
   those corrections. The minimap spec now checks that its lead agrees with the quest guidance
   and that the leg clears the shipped colliders from the kitchen side.
+
+## Closing audit (2026-11-30)
+
+Done. PR #167 (`aad86263`) and `13dccde8` landed the route surfaces and minimap assertions.
+`tests/campaign-wayfinding.test.ts` exercises door geometry, the west-gate approach and chapter
+leads. `tests/story-runtime.test.ts`, `tests/npc-encounter.test.ts` and
+`e2e/chapter-k1-disguise.spec.ts` cover the Bleiche sequence, cue, handover and Soll's documents.
+The deer approach and chestnut cue shipped with the stop changes. The VAT remark and the unlock
+share their ordered presentation. The natural-speed detours, deer view and caption timing are
+in TASK-202.

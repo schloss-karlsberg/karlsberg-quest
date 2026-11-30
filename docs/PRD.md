@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-11-30 | **July kennel pacing (TASK-191).** Jost gives the player 75 seconds near the kennel in July 1793 to pull the gate latch. Time elsewhere does not count toward the automatic release. |
 | unreleased | 2026-11-30 | **Round-eight playtest (TASK-201).** Clue prompts show the usable lantern or relief control. At the Brunnen, the return lead and Q action point to the same place. The garden tracker advances from escape to turn-in. Outdoor quest leads stay out of enclosed rooms and the chair marker points to Peter in the Ehrenhof. Stance controls accept a tap on keyboard and touch. The four main-path boss approaches supply a once-per-boss minimum of four, three, two and four Kräuterbalsam, respectively. Continue opens at the saved boss phase and skips a reveal already played. |
 | unreleased | 2026-11-30 | **Round-seven playtest (TASK-199).** Echoes advance in game time and file their transcripts on departure, silencing the scene and freeing dialogue, cards and the next clue. At a return anchor, the tracker uses the return step and the HUD gives its control priority over talk prompts. Oil waits through dialogue, cinematics, boss reveals and the whole boss fight, with a minimum three-second opening pause after a reveal. Kill leads follow the living boss or the closest remaining objective enemy. Ground waypoint labels stay on the committed route leg while a new leg is pending. Authored lines reserve their place ahead of ambient barks, and the first blocked phone attempt has a combat caption. |
 | unreleased | 2026-11-30 | **Interior leads and tour handoff (TASK-198).** Indoor objectives guide the player to a reachable entrance, keep the lead through its doorway and use the next walkable room or stair. The tour plays the player's question, Laub's answer and the Bussole page line before „Der Hof“. Read-only playtests load saved settings and apply changes for the session. Trying to raise the phone in combat shows a brief caption on keyboard and touch. |
@@ -303,7 +304,7 @@ The opening is a guided tour of the present-day Karlsberg. The campaign uses the
 ### 3.1 Core loop
 
 **Die Führung.** Meet the guide, follow the group and photograph the deer. At the Weiher, Marlene
-lends the player a Messstab. At the Karlsbergquelle, pick up the Bussole and touch the water to
+lends the player a Messstab. At the Karlsbergquelle, approach the glint to receive the Bussole and touch the water to
 reach 1789. The touch is the journey: the tour ends there at level 3, and „Der Hof“ begins in 1789
 where the visitor stands, outside the palace.
 
@@ -325,6 +326,11 @@ the player completes the new-game flow and confirms replacement of the current a
 slot changes during setup, the title asks before replacing the current save.
 A cancelled or failed setup preserves the autosave.
 
+The tracker, compass, minimap and world marker share the same lead. It can point to a door,
+stair, trail turn, living target or era anchor on the way to the objective. Close to the goal,
+the objective action takes priority over nearby talk. A follower such as Peter waits outdoors
+when the player enters a building or changes era.
+
 ### 3.2 Verbs and controls
 
 The guided tour teaches movement, conversation, sneaking and the phone camera. Combat begins in
@@ -342,13 +348,17 @@ survey tools help the player navigate and inspect the ground as the campaign unl
 | X-ray view | Ground points below the canopy | 4 |
 | Plan view | Palace footprints and reconstruction confidence | 5 |
 | Listen | Hear echoes: voices and sounds that happened here | Hold E |
-| Examine | Pick up and turn over an object; it becomes a clue | Click |
-| Shift | Use the compass to step into the era bound to this spot | Q |
+| Examine | Pick up and turn over a clue when its prompt appears | E |
+| Shift | Enter the era at a marked anchor, or hold to return from the past to the present. At the late Brunnen crossing, tap to return in place. | Tap or hold Q (touch: „Epoche“) |
 | Lantern | Light helps you read clues but draws the hunt; oil is the soft timer of a shift (not during the first day at the court) | L |
 
 **F8** writes a note to the developers (with a picture of the view, the place and the last 30 s of events), kept in the browser's IndexedDB; the pause menu exports all notes and the local play telemetry as one JSON. Nothing is ever sent over the network.
 
 On touch, open „Erkunden“ for Geisterblick, Relief, Messen, Röntgenblick, Planblatt and Karte.
+
+Echoes follow game time. Leaving a staged memory files it in the field book and gives the
+controls and notice slot back. Lamp oil pauses through conversations, cinematics and boss fights.
+Ambient remarks leave the oil running.
 
 ### 3.3 The Chronik (deduction)
 
@@ -486,7 +496,10 @@ The tour grants Relief-Blick 3 and Kartograf 1. The campaign unlocks the remaini
 
 ### 6.3 Home base: the Karlsbergquelle
 
-The Karlsbergquelle is the home base in every chapter (tour decision 11): the wake spot after being caught, the place a held Q returns you to, and where you heal. The smartphone album (good photos from the present unlock codex cards) is a collection of its own. There is no currency.
+The Karlsbergquelle is the home base in every chapter (tour decision 11), where a held Q normally
+returns you and where you heal. Encounters can wake you at a closer checkpoint or return anchor.
+The smartphone album is its own collection. Good photos from the present unlock Codex cards.
+There is no currency.
 
 The spring offers „Wasser berühren“ when the story calls for it and the player is in reach. During the tour the forecourt works in any facing direction. Later visits require facing the water. Pause provides saving, the feature pages and „Kapitel“ for replaying unlocked chapters.
 
@@ -495,6 +508,9 @@ The present-day Bauwagen is a fictional optional discovery beside the forest tra
 ### 6.4 Replayability and fairness
 
 - Three endings, plus readings that change the epilogue.
+- Boss retries start at the reached phase. The four main-route encounters top up Kräuterbalsam once
+  per boss to four, three, two and four respectively. A knockout restores Balsam spent below the
+  count recorded at the start of that attempt.
 - Hidden echoes and a "Chronik complete" percentage.
 - **Gentle mode:** slower hunt, no loss of clues, correct entries shown. **Rauhnacht mode** (Twelve Nights, a hard mode): faster hunt, less lantern oil.
 - No streaks, daily rewards or FOMO mechanics (L9).

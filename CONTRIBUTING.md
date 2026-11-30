@@ -33,14 +33,17 @@ These are intentionally **on in production** too, so you can reproduce a bug on 
 
 | Aid | What it does |
 | --- | --- |
-| `?debug` | Stats panel and validation; skips the title and never pauses |
+| `?debug` | Stats panel and validation. Implies `?notitle`. |
+| `?notitle` | Skip the title. Without a loaded save or a story, chapter or party shortcut, start in free roam. |
 | `?kapitel=2\|3\|4\|5` | A new game starts at that chapter, with matching skills and level. Chapter 2 starts at the spring in 1789 with the tour equipment and three chestnuts. From the title, the name starts the game (no tour route card). With `?notitle` a fresh game jumps immediately. Continue restores the saved chapter |
 | `?era=1789` | Start in that era: `today`, `1789`, `1793-02`, `1793-07`, `1796` |
-| `?x=…&z=…` | Start at a local position |
+| `?x=…&z=…&yaw=…` | Start at a local position. Both coordinates must be finite and nonblank. The optional heading is in degrees. |
 | `?party=museum\|burn\|keep` | Start at the end-of-game party on the plateau at dusk, credits rolling. From the title, the name starts the party (no tour route card, no tour) |
 | `?manual` | Bullet time: the game advances only when stepped. `kq.step(n)` advances skill and level cards by fixed ticks (60 per second). In e2e, use `e2e/helpers/cards.ts` to advance shared UI holds too. |
 | `?manual&faststep` | Campaign test mode. Dialogue uses subtitle timing on fixed steps. `kq.step(n)` and `kq.press(code, n)` update frame-driven prompts and cameras. A browser frame requested just to show that view draws it without advancing presentation again. Use `await kq.screenshotReady()` before a capture. |
-| `?nosave` | Makes save slots read-only. Saved settings are loaded, and settings changes apply only for this session. „Neues Spiel“ opens the content warning directly, and „Weiter“ reloads the autosave from the title. Add `&fresh` to skip loading the autosave on boot. |
+| `?nosave` | Makes save slots read-only. Saved settings are loaded, and settings changes apply only for this session. „Neues Spiel“ opens the content warning directly, and „Weiter“ reloads the autosave from the title. |
+| `?fresh` | Skip the boot-time autosave load. The title can still offer „Weiter“. Add `&nosave` to preserve the stored game and settings when starting a test. |
+| `?q=low\|med\|high`, `?cam=first\|third` | Override the graphics tier or camera for this session. |
 | `window.kq` | Debug API in the browser console: teleport, set the era, step, press keys, combat hooks |
 | `kq.pilot` | Scripted play on top of `window.kq`: act, observe, choose, `bulletTime(true)`, `showStrip(true)` |
 | F8 (in game) | Write a playtest note with the current position and state; export it from the pause menu |
@@ -79,8 +82,8 @@ pnpm build        # production build
 
 ### How a pull request merges
 
-Nobody merges by hand, and nobody waits for the project owner. A pull request reaches `main`
-through GitHub's merge queue as soon as it is ready.
+The intended merge path is GitHub's merge queue. The workflow supports it on `merge_group`.
+Live activation of the branch rules is tracked in TASK-098.
 
 **As an outside contributor, this is all you do:**
 
@@ -121,7 +124,7 @@ Pull requests from forks run the full suite anyway.
   the project.
 - **Queue it** with `gh pr merge <number> --auto --merge`. If the checks are still running, GitHub
   queues it when they are green. The reviewer queues it; a session never queues its own change.
-- **What GitHub enforces on `main`** (ruleset "main: tested merges"): both checks are required,
+- **What the ruleset enforces when active** ("main: tested merges"): both checks are required,
   merges go through the queue, and nobody can push, force-push or delete `main`. Organisation
   admins can merge one pull request past these rules. That exists for the release pull request:
   the Actions bot opens it, so its workflows wait for "Approve workflows to run". Agents never use

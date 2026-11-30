@@ -63,6 +63,11 @@ leave `specs` out, or label the pull request `full-e2e`, for the full suite.
   `content/story/README.md`.
 - **Gameplay** is action-RPG: quest givers, collect and kill objectives, exploration. No quizzes or word puzzles.
 - **Keep touch / mobile and reduced motion working** (`src/ui/touch.ts`, the `reducedMotion` setting).
+- **Gameplay contracts:** objective prompts take priority over nearby talk. Followers wait outdoors.
+  Echoes advance on game time. Dialogue, cinematics and boss fights hold lamp oil. Bosses retry at
+  the reached phase. The tracker, map and world share the active lead. See `docs/ACTION-RPG.md`.
+- **Test sessions:** `?nosave` loads saves and settings read-only. `?fresh` skips loading the
+  autosave at boot. See CONTRIBUTING.md "Testing aids" for chapter shortcuts and other URL flags.
 - Facts need a source; invented parts are labelled FIKTION. No brand names (see CONTRIBUTING.md).
 
 ## Work tracking

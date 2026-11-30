@@ -20,7 +20,7 @@ depends_on:
 - TASK-016
 due_date: ''
 created: 2026-11-26
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Tour dogs and group rendering
@@ -156,3 +156,13 @@ the era shift; fix only what looks wrong.
   is still open.
 
 - Package PR [#165](https://github.com/schloss-karlsberg/karlsberg-quest/pull/165).
+
+## Current starting point (2026-11-30)
+
+PR #101 (`fe3c21b5`) shipped relocation, planted turning, drawable bounds and the delivered wait
+bark. `tests/walk-system.test.ts`, `tests/people.test.ts` and the dog tests cover the automated
+criteria. What remains is the physical-phone check in TASK-202. If people disappear at 5–20 m,
+inspect `src/systems/people/registry.ts` and the skinned local bounds before changing draw
+distance. If a dog slides or appears in the wrong place, inspect `relocateDog` / `stepDog` in
+`src/systems/animals/dogs.ts` and the tour departure relocation in `src/systems/walk/index.ts`.
+The 5–20 m inspection crosses the authored mesh LOD at 15 m, inside the full-rate animation band.

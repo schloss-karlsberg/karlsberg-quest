@@ -265,8 +265,10 @@ dich niedergeworfen.") → wake at the beat's `wake` place / the chapter checkpo
 Quest progress, items and XP carry through a knockout. Only surviving encounter members can
 rematerialise after a knockout or era shift. Surviving regular enemies can return at full health.
 Bosses rematerialise at the start of the recorded phase after a knockout or era return. Continue
-restores primary kills and boss phases from the save. During an active boss fight the lantern
-keeps its oil and Laub holds oil warnings. On a boss knockout the player wakes with at least the
+restores primary kills and boss phases from the save and skips a reveal the player already saw.
+The main-route encounters top up Kräuterbalsam once per boss, to four for the Schuldbuch, three for
+the Pikeur, two for the Strohmann and four for the Steinbrecher. Oil pauses during conversations,
+cinematics and boss fights. Ambient remarks leave it running. On a boss knockout the player wakes with at least the
 Balsam they held on engagement. The attempt inventory baseline lasts for that session. The marker
 points to the return anchor in the present, then to the encounter after the shift.
 Fixed escort and second-wave defeats carry through Continue using the existing save flags.
@@ -740,8 +742,10 @@ No stance cards, no answer grids: see §8.6.
   every type (escort → waiting follower or destination, collect → the nearest pickup left, talk → the npc, examine / echo →
   `where` or the clue's own place from the content pack, else `where` / `place`). A ready quest
   leads to its turn-in npc. When the main quest has no place, the story's objective leads, never
-  a side quest. One lead drives the compass diamond (`kqq:obj`, with distance), the waymark and
-  the gold beacon, and the tracker shows its distance.
+  a side quest. An unaccepted main quest can lead to its available giver in the current era.
+  One lead drives the compass diamond (`kqq:obj`), minimap, waymark, gold beacon and tracker.
+  The lead can resolve to the next walkable bend, exterior door, room or stair. While a return
+  step or scripted pursuit is active, it points to the crossing or the immediate route ahead.
 - **Interaction priority:** in-range objective clues, echo holds, gate actions and shift prompts
   take precedence over nearby talk. A quest hand-in takes precedence over ambient talk and opens
   the hand-in choices on E. Talk requires facing the speaker with a clear approach indoors.
@@ -756,8 +760,8 @@ No stance cards, no answer grids: see §8.6.
   the clock stops during fights, modals and an open dialogue. `hintFor()` builds the text from the
   type, the scan key, Bannlicht for `needsBann` enemies, a time jump when the target is in another
   era, and the compass direction. Hooks `kq.quests.lead()`, `hint()`, `stall(seconds)`.
-- **Prompts name the action** ("E – Messstab nehmen"). The spring offers „Wasser berühren“ while
-  the story calls for it and the player is within reach and facing the water.
+- **Prompts name the action** („E – Messstab nehmen“). The spring offers „Wasser berühren“ in reach
+  during the tour from any facing. A later water interaction requires facing the water.
 
 ### 8.4 Pause pages and tracker
 
@@ -1179,6 +1183,8 @@ torch and the following beat starts a full 900-second stage for the fire, garden
 Soll leaves the Registratur doorway clear while he briefs the player. Peter waits outdoors until
 the final return to the present at the end of the July chapter. At the Orangerie, the February echoes take priority
 near the Parterre marker, leaving the nearby servant’s offer and hand-in accessible.
+At the July kennel, Jost's automatic release waits for 75 seconds spent within 35 m of the kennel
+area in the correct era. The player can pull the latch before the fallback and get the same credit.
 
 ### 11.4 Kapitel 4 "Der Steinbruch" (1796 → 1840 echo → today) — tier 4, levels 10–12
 
@@ -1273,6 +1279,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| July kennel fallback fires on arrival (TASK-191, 2026-11-30) | Only local July game time counts toward Jost's 75-second fallback, leaving the latch action available after time spent elsewhere. |
 | Round-seven playtest (TASK-199, 2026-11-30) | The echo clock follows fixed updates. Leaving its staging area files the memory without a modal and releases dialogue and the card slot. A second clue can take E even before the player crosses the staging boundary. The shift prompt, tracker and shared lead use the same anchor on return. Oil drain runs after the combat update and pauses through staged scenes, dialogue, cinematics, boss reveals and the whole boss fight, with a minimum three-second opening pause after a reveal. An engaged kill lead follows its living target at its current height. Waypoint labels hold through inconclusive route refreshes. Authored speech suppresses barks between its lines, and early combat captions keep the phone refusal readable. |
 | Doorway reversals, skipped tour arrival and playtest feedback (TASK-198, 2026-11-30) | The shared objective lead selects an entrance connected to the destination, keeps its direction through reveals and checks door clearance against the walking collider. The follower checks both palace doors and room starts on the loaded shell. The tour's three arrival lines finish before the chapter card. A blocked phone attempt uses an immediate combat caption with a short cooldown. `?nosave` keeps settings changes in memory. |
 | Unstated conditions and mistimed guidance (TASK-197, 2026-11-29) | Both input modes name the lantern condition at the Rondell and at dark documents. The Rondell reminder waits three seconds in range, then expires on compliance or departure. The admission marker names the gate throughout its approach, and offers leave existing arrival briefings in charge of the coat. Local instructions expire on departure. Bird and court loops and captions follow the active world lighting and the season. Compact touch tests exercise the visible minimap alongside the compass, vitals and Bullet-Time chip. |

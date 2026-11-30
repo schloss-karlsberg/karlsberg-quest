@@ -424,7 +424,8 @@ while it plays, no linger — the memory's own page comes right after: the fx `S
 rewind / 1840 / Kabinett door / departure / riders pieces until their echo ends as `stage`, the K3
 torch as `stage-k3`, the Zwinger breakout from the moment the gates open (set before `hunt:release`, so the clue page granted on it waits) until the hounds are gone as `stage-kennel`) and while an NPC
 conversation is open (`cards.hold('talk', on)`, set by npc): nothing comes up, a card already up
-steps aside and its clock stops. **Soft holds** (`cards.soft(reason, on)`, playtest round 5) keep
+steps aside and its clock stops. A queued clue page also waits while a talk prompt owns the
+interaction. **Soft holds** (`cards.soft(reason, on)`, playtest round 5) keep
 automatic feedback back (payout, toast, level and skill), while a clue page or modal may still open. They linger
 `SOFT_LINGER` = 1.2 s after they end, but never more than `SOFT_MAX` = 8 s of unbroken holding (a
 chain of lines must not bury a card). Past `SOFT_MAX` a card still waits until the line on screen is
@@ -447,7 +448,9 @@ XP and skill land on one card. The payout (`RewardNotice.push`) and HUD toasts s
 and right-edge dock. The payout times out after 5 s or goes away after a short reading interval
 when the player has moved 4.5 m. Toasts deduplicate by text. Above six waiting messages, the oldest routine notice
 is evicted, and awards and unlocks stay queued. Payouts and unlock cards can take the slot from a toast. It resumes ahead of waiting
-toasts when the slot frees. In free play, Escape or a completed outside touch tap calls
+toasts when the slot frees. Visibility changes and pause transitions reset the visible-toast
+clock. An idle pause can satisfy the gap between notices while preserving their reading time.
+In free play, Escape or a completed outside touch tap calls
 `cards.dismissNotice()`. The quest tracker strikes a done goal
 through and folds it away after 2.6 s (`DONE_LINGER_MS`). Tests: `tests/cards.test.ts`,
 `e2e/pacing.spec.ts` (one visible notice, modal priority, and two queued clue pages in sequence).
@@ -775,7 +778,9 @@ placement against terrain water and room/footprint polygons). UI texts from the 
   map1840}.png`. Look at them after visual changes.
 - Debug hooks (`window.kq`, always installed): `teleport(x, z, yawDeg, pitchDeg)`, `setEra`,
   `setScanMode`, `setMapMix`, `step(n, { draw? })`, `state()`, `press(code, steps)`, `screenshotReady()`.
-  URL flags: `debug`, `notitle`, `nosave`, `fresh`, `manual`, `nomsaa`, `preserve`,
+  URL flags: `debug`, `notitle`, `nosave` (read-only saves and settings), `fresh` (skip the
+  boot-time autosave load), `manual`, `faststep` (with `manual`), `kapitel=2…5` (new-game
+  chapter shortcut), `nomsaa`, `preserve`,
   `era=1789`, `x=…&z=…&yaw=…`, `scanall`, `perf` (overlay), `autoq` (auto-downgrade also under
   WebDriver), `warm` (shader warm-up also under WebDriver), `idle` (the full idle-render policy
   also under WebDriver: bullet time draws on request only, still menus hold their frame; §3).
@@ -992,6 +997,8 @@ Round-4 (polish: set dressing) integration rules:
   `mode` switches the running pack in place (drive → finale at the kennel: they stay where they are).
 - `lantern:request` applies the refill before setting the light. `refill: true` fills the tank for
   story requests and Wegsteine. A numeric refill adds that fraction of a tank up to capacity.
+  Hunt updates oil after combat, so the current boss state is available. Dialogue, cinematics,
+  stage holds and boss fights pause the drain. Ambient captions and barks leave it running.
 - **Modes** (`modes.ts`, pure): `patrol` (default); `drive` (Ch. 4: arc of hounds 12–20 m behind and
   beside the player, horn from behind / a flank, they give 5 m when you turn back, pushing through
   = soft catch `player:caught {by:'pack', soft:true}`, story curtain "Die Meute hat dich
@@ -1139,15 +1146,11 @@ Round-4 (polish: set dressing) integration rules:
   starts one; `echo:line {id, line, i, dur}` as each subtitle comes up). A staged echo
   (`staging.ts`, `stageEcho(id, {intro, outro, pace, minSeconds, voices, atClue, leash, marks})`)
   is paced for its set piece; `marks` place a speaker's figure (stand, walk to, look at, sit) — the
-  Kabinett scene behind the door; `leash` overrides the walk-on distance. E and the examine prompt step aside while
-  `flags['npc.near']` is set (talk wins).
-  Walk-and-listen (playtest round 4): walking away from a playing echo no longer aborts it — the
-  figures and the mist fade, the colour comes back, the remaining lines go on as subtitles with
-  the whisper at your shoulder, and the memory counts when its last line is said (`echo:end`, the
-  discovery); heard while walking it gives a toast „Erinnerung notiert“ instead of the modal card
-  (`kq.chronik.echo()` → `walking`). While it whispers on, E and the prompts are free for other
-  clues; starting another echo ends the walking one as heard. Clue cards go through `ctx.ui.cards`
-  (one at a time).
+  Kabinett scene behind the door; `leash` overrides the walk-on distance. The live clue prompt
+  and E use the same conditions. An eligible objective action wins over nearby talk.
+  Echoes progress on fixed gameplay ticks. Leaving the staging area credits a started memory,
+  files its transcript without opening a page, silences the remaining audio and releases scene
+  and HUD holds. A subsequent clue can take E. Clue cards go through `ctx.ui.cards` one at a time.
 - An interrupted memory emits `echo:end {id, aborted: true}` to release scene and HUD holds.
   Quest objectives and default story event conditions count completed and skipped memories.
   Chapter 2 also listens for the interrupted departure to let the lantern choice resolve.

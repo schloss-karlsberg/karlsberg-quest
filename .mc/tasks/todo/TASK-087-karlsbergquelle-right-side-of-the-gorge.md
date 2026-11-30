@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-30
 ---
 
 # The Karlsbergquelle: back in view, on the right side of the gorge
@@ -114,3 +114,13 @@ So: right-hand side, foot of the south-west flank.
 - 2026-11-28: steps 1 to 6 done. Relief re-baked (`relief2025.u8.deflate` 220,832 → 220,889
   bytes). `HOME.spawn` keeps its x/z, so the checkpoints of every chapter stay where they were.
 - 2026-11-28: took over TASK-081 (same spot).
+
+## Current starting point (2026-11-30)
+
+The right-flank placement, title backdrop and trough reach are present after #139. The tests in
+`tests/quelle-place.test.ts`, `tests/quelle-arrival.test.ts` and `e2e/quelle.spec.ts` cover the
+layout and interaction. Walk uphill from the Weiher in TASK-202 and confirm the spring is on the
+right before the hairpin. If the water or wall reads poorly, change the era look in
+`src/systems/scenery/quelle.ts` and inspect `waterSpec`, `overflow` and `brookLine` in
+`src/systems/quelle/layout.ts`. Keep the shared `QUELLE` transform, the tour stop and the trough
+reach in agreement.

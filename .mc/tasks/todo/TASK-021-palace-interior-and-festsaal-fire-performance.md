@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-26
-updated: 2026-11-28
+updated: 2026-11-30
 ---
 
 # Palace interior and Festsaal fire performance
@@ -157,3 +157,13 @@ on main (`f8a75ff7`). Left, as in "Hardware acceptance" above:
   stills on Hoch and Mittel. If p95 is above 16.7 ms, isolate the smoke, fullscreen and sun-shadow
   passes.
 - Owner: check Niedrig on a physical phone (touch, reduced motion) for a p95 or visual regression.
+
+## Current starting point (2026-11-30)
+
+The optimization is present in #64 (`fcb43adf`). `src/systems/interiors/index.ts` controls the
+interior model/shadow visibility bands. `src/systems/fx/fire/fire.ts` owns the particle and light
+work, with batches in `visuals.ts` and glow in `palaceGlow.ts`. The paired harness in
+`src/debug/bench.ts` and `e2e/gpu/palace-fire.gpu.ts` is covered by `tests/palace-bench.test.ts`.
+The earlier smoke and interiors checks passed on `f8a75ff7`. Obtain the reference-GPU and phone
+samples in TASK-202. If the Hoch samples miss 16.7 ms p95, isolate smoke, fullscreen effects and
+sun shadows on the same held pose, then change only the pass shown to be expensive.
