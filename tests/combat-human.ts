@@ -28,6 +28,7 @@
  */
 import { STANCES } from '../src/player/stance';
 import { itemDef } from '../src/rpg/items';
+import { isCleared } from '../src/rpg/enemy-groups';
 import { deriveStats, MAX_LEVEL } from '../src/rpg/stats';
 import type { EnemyGroupState, FlagValue } from '../src/rpg/types';
 import { bossOpeningVisible } from '../src/systems/combat/bosses';
@@ -107,6 +108,7 @@ export interface HumanResult {
   bossImmune: number;
   phaseStart: number;
   phaseReached: number;
+  settledDeparture: boolean;
   weakHits: number;
   phaseTwoNewAttack: boolean;
   windupSwings: number;
@@ -233,6 +235,8 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
   const dt = 1 / 30;
   const time = enc.field?.time ?? (enc.era === '1789' && isBoss ? 'dusk' : 'night');
   const arrival = enc.field && approachEncounter(sim, enc.era, enc.field, ang);
+  // A committed Pikeur departure can settle during the approach before aggro returns.
+  const settledDeparture = enc.kind === 'pikeur' && !!enc.field && !arrival && isCleared(groups[group]);
   sim.setNovice(build.level <= 2);
   let px = arrival?.x ?? 0;
   let pz = arrival?.z ?? 0;
@@ -335,7 +339,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
   for (; sec < limit; sec += dt) {
     const L = live();
     if (sec > 1 && !L.length && !sim.enemies.some((e) => e.state !== 'dissolve')) {
-      won = !enc.field || !!arrival;
+      won = !enc.field || !!arrival || settledDeparture;
       break;
     }
     const pull = pullFor(sim, px, pz);
@@ -571,6 +575,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
     bossImmune,
     phaseStart,
     phaseReached: groups[group]?.bossPhase ?? 1,
+    settledDeparture,
     weakHits,
     phaseTwoNewAttack,
     windupSwings,

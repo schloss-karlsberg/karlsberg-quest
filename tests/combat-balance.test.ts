@@ -199,7 +199,10 @@ describe('required campaign fights with main-quest gear and unspent talents', ()
     expect(competent.filter((r) => r.hp >= r.max / 4).length).toBeGreaterThanOrEqual(boss ? 45 : 40);
     if (!boss) return;
     expect(novice.flat().every((a) => a.seconds <= 180)).toBe(true);
-    expect(novice.every((r) => r.at(-1)!.weakHits > 0)).toBe(true);
+    expect(novice.every((attempts) => {
+      const last = attempts.at(-1)!;
+      return last.weakHits > 0 || (last.settledDeparture && attempts.some((attempt) => attempt.weakHits > 0));
+    })).toBe(true);
     expect(competent.every((r) => r.weakHits > 0)).toBe(true);
     expect([...novice, ...competent.map((r) => [r])].every(([first]) => first!.phaseTwoNewAttack)).toBe(true);
     expect(novice.filter((r) => r.some((a) => a.windupSwings > 0)).length).toBeGreaterThanOrEqual(40);
