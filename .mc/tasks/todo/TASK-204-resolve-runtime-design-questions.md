@@ -1,7 +1,7 @@
 ---
-id: TASK-202
+id: TASK-204
 aliases:
-- TASK-202
+- TASK-204
 title: Resolve the 17 runtime design questions
 slug: resolve-runtime-design-questions
 status: review
@@ -35,7 +35,4 @@ updated: 2026-11-30
 - Branch `fix/design-questions`. The PRD records the decisions. Runtime-only state stays outside the save.
 - The source sweep found automatic walking pitch correction still active with reduced motion. It is disabled in that mode and covered by the touch drag test.
 
-## Follow-ups
-
-- In a hand playtest, check that a shot returns control cleanly after a title round trip, and that E can restart a still-required memory after Continue.
-- With a real GPU, lose and restore WebGL during a threat and an open timed choice. Check that their remaining times are readable when the view returns.
+Manual verification is tracked in TASK-202.

@@ -86,9 +86,12 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
   game. Try after a quest payout, around the first era crossing, during a boss attempt, and
   before and after the ending choice. Compare place, era, objective, items, XP and boss phase.
   With copies of older saves available, open each in the same test profile and check that its
-  earned progress is still present after a save and reload.
+  earned progress is still present after a save and reload. Return to the title during a
+  shot and check that Continue hands back control. Repeat during a required unfinished
+  memory and confirm that the interact control can restart it (TASK-204).
 - [ ] WebGL recovery: in a disposable `?nosave` session on the reference GPU, start an action
   with a visible timer. In the browser console run
   `const r = kq.ctx.renderer; r.forceContextLoss(); setTimeout(() => r.forceContextRestore(), 5000)`.
   Watch for a recovery message and a stopped game, then check the restored picture, sound,
-  controls and timer. Repeat with the pause menu open and check that it stays paused.
+  controls and timer. Repeat during a timed choice and check that its remaining time is
+  readable. Repeat with the pause menu open and check that it stays paused (TASK-204).
