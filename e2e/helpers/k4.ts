@@ -153,13 +153,14 @@ export async function walk(page: Page, x: number, z: number, hop = 6): Promise<v
 export async function examineHere(page: Page, clue: string, x: number, z: number): Promise<void> {
   await page.evaluate(({ x, z }) => window.kq!.teleport(x, z), { x, z });
   await frames(page);
+  await putAwayPages(page);
   const near = await page.evaluate(() => {
     const k = window.kq!;
+    k.step(1); // The preceding clue card can have cleared Chronik's target while it was open.
     const p = k.ctx.player.position;
-    return { t: k.chronik!.target(), x: p.x, z: p.z, at: k.ctx.content.cluesAt(p.x, p.z, k.ctx.era.current).map((c) => c.id) };
+    return { t: k.chronik!.target(), x: p.x, z: p.z, modals: k.ctx.ui.modals.count, at: k.ctx.content.cluesAt(p.x, p.z, k.ctx.era.current).map((c) => c.id) };
   });
-  expect(near.t, JSON.stringify(near)).toBe(clue);
-  await putAwayPages(page);
+  expect(near, JSON.stringify(near)).toMatchObject({ t: clue, modals: 0 });
   await page.evaluate(() => window.kq!.press('KeyE', 2));
   await run(page, 0.3);
   const after = await page.evaluate((c) => {
