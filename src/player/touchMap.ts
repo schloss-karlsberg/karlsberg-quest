@@ -156,6 +156,8 @@ const KEY_ICON: Record<string, TouchIcon> = {
   KARTE: 'map',
   FLIEGEN: 'fly',
   GEISTERBLICK: 'fly',
+  LANDEN: 'fly',
+  STEIGEN: 'dodge',
   SINKEN: 'crouch',
   DUCKEN: 'crouch',
   HINLEGEN: 'prone',
@@ -231,9 +233,14 @@ const PROMPT_ACTIONS: Record<Exclude<TouchIcon, 'look'>, Action> = {
 };
 
 /** The visible name beside a touch prompt icon. */
-export function touchPromptName(icon: TouchIcon, photoOpen: boolean): string {
+export function touchPromptName(icon: TouchIcon, state: { photoOpen: boolean; flying: boolean }): string {
   if (icon === 'look') return 'Umsehen';
-  if (icon === 'attack' && photoOpen) return 'Auslöser';
+  if (icon === 'attack' && state.photoOpen) return 'Auslöser';
+  if (state.flying) {
+    if (icon === 'fly') return 'Landen';
+    if (icon === 'dodge') return TOUCH_NAMES.up!;
+    if (icon === 'crouch') return TOUCH_NAMES.down!;
+  }
   return TOUCH_NAMES[PROMPT_ACTIONS[icon]]!;
 }
 

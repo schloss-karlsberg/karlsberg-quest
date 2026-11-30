@@ -3,7 +3,7 @@ import { EventBus } from '../src/core/events';
 import { DEFAULT_BINDINGS, Input, virtualCode } from '../src/player/input';
 import { Player } from '../src/player/player';
 import { STANCES } from '../src/player/stance';
-import { TOUCH, TOUCH_BUTTON_ACTIONS, crouchButtonMode, diffHeld, isTouchSetting, lookDelta, rotateWanted, stickToMove, touchActive, touchIconFor, touchPromptIcon } from '../src/player/touchMap';
+import { TOUCH, TOUCH_BUTTON_ACTIONS, crouchButtonMode, diffHeld, isTouchSetting, lookDelta, rotateWanted, stickToMove, touchActive, touchIconFor, touchPromptIcon, touchPromptName } from '../src/player/touchMap';
 import { actionLabel } from '../src/ui/actionLabel';
 import { mobileLevel } from '../src/render/mobileDefaults';
 
@@ -316,6 +316,17 @@ describe('rotateWanted (M-02)', () => {
     expect(rotateWanted({ ...portrait, touch, width: 844, height: 390 })).toBe(false);
     expect(rotateWanted({ ...portrait, touch: touchActive('auto', false, false) })).toBe(false);
   });
+});
+
+it('names the active flight and shutter controls in touch prompts', () => {
+  const grounded = { photoOpen: false, flying: false };
+  const flying = { ...grounded, flying: true };
+  expect(touchPromptName('fly', grounded)).toBe('Geisterblick');
+  expect(touchPromptName('fly', flying)).toBe('Landen');
+  expect(touchPromptName('dodge', flying)).toBe('Steigen');
+  expect(touchPromptName('crouch', flying)).toBe('Sinken');
+  expect(touchPromptName('attack', { ...grounded, photoOpen: true })).toBe('Auslöser');
+  expect(touchPromptIcon('Landen', 'Landen')).toBe('fly');
 });
 
 describe('touchPromptIcon (M-05)', () => {

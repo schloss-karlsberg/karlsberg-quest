@@ -391,8 +391,12 @@ export class TouchControls {
     this.deps.hud.setTouchIcons(this.wanted ? (key) => {
       const icon = touchPromptIcon(key, null, this.photoOpen);
       if (!icon) return null;
-      const svgKey = icon === 'attack' && this.photoOpen ? 'shutter' : icon;
-      return { svg: TOUCH_ICONS[svgKey], name: touchPromptName(icon, this.photoOpen) };
+      const state = { photoOpen: this.photoOpen, flying: this.deps.flying() };
+      let svgKey: keyof typeof TOUCH_ICONS = icon;
+      if (state.photoOpen && icon === 'attack') svgKey = 'shutter';
+      if (state.flying && icon === 'dodge') svgKey = 'up';
+      if (state.flying && icon === 'crouch') svgKey = 'down';
+      return { svg: TOUCH_ICONS[svgKey], name: touchPromptName(icon, state) };
     } : null);
   }
 
