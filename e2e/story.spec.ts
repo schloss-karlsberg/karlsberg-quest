@@ -67,18 +67,20 @@ test('story: campaign HUD copy fits its rendered boxes at 640×360', async ({ pa
   const featureStyles = readdirSync('dist/app').filter((file) => /^(quests|story)-.+\.css$/.test(file));
   expect(featureStyles).toHaveLength(2);
   // Load the production stylesheet and fonts without booting WebGL.
-  await page.route('**/campaign-text-layout.html', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+  await page.route('**/campaign-text-layout.html', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html>
     <html lang="de" data-kq-reduced-motion><head>${styles!.join('')}
     ${featureStyles.map((file) => `<link rel="stylesheet" href="./app/${file}">`).join('')}</head><body><div class="kq-root">
     <div class="kq-hud"><div class="kq-tl"><div class="kqq-tracker"><div class="kqq-tq kqq-main">
       <div class="kqq-to"><span class="kqq-box"></span><span class="kqq-tt"></span><span class="kqq-dist">120 m</span></div>
-    </div></div></div><div class="kq-toasts"><div class="kq-notice">Die Rehe springen ab.</div></div>
+    </div></div></div><div class="kq-toasts"><div class="kq-toast kq-notice" role="status">Die Rehe springen ab.</div></div>
     <div class="kq-prompt show"><kbd></kbd><span></span></div>
     <div class="kq-subtitles"><div><span class="line">[Ein Streichholz flammt auf]</span></div></div></div>
-    <div class="kqs-card kqs-show"><div class="kqs-card-sub">Kapitel 3 · Februar 1793</div>
+    <div class="kqs-card"><div class="kqs-card-sub">Kapitel 3 · Februar 1793</div>
       <div class="kqs-card-title">${winter.title_de}</div></div></div></body></html>` }));
   await page.goto('./campaign-text-layout.html');
+  const card = page.locator('.kqs-card');
   for (const touchMode of [false, true]) {
+    await card.evaluate((el) => el.classList.remove('kqs-show'));
     const input = { touchMode, bindings: DEFAULT_BINDINGS };
     await page.evaluate(async ({ touchMode, goal, key, prompt }) => {
       document.documentElement.toggleAttribute('data-kq-touch', touchMode);
@@ -91,9 +93,11 @@ test('story: campaign HUD copy fits its rendered boxes at 640×360', async ({ pa
     for (const [copy, box] of [
       ['.kqq-tt', '.kqq-to'], ['.kq-notice', '.kq-notice'], ['.kq-prompt span', '.kq-prompt'],
       ['.kq-subtitles .line', '.kq-subtitles'], ['.kqs-card-title', '.kqs-card'],
-    ]) {
-      await expect(page.locator(box!)).toBeInViewport({ ratio: 0.99 });
-      expect(await page.locator(copy!).evaluate((element, selector) => {
+    ] as const) {
+      // The game hides notices while a chapter card is shown. Measure the HUD first.
+      if (box === '.kqs-card') await card.evaluate((el) => el.classList.add('kqs-show'));
+      await expect(page.locator(box)).toBeInViewport({ ratio: 0.99 });
+      expect(await page.locator(copy).evaluate((element, selector) => {
         const range = document.createRange();
         range.selectNodeContents(element);
         const text = range.getBoundingClientRect();
