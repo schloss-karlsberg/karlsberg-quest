@@ -79,8 +79,8 @@ async function center(page: Page, testid: string): Promise<{ x: number; y: numbe
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-async function bootField(page: Page): Promise<void> {
-  await page.goto('./?notitle&nosave&fresh');
+async function bootField(page: Page, manual = false): Promise<void> {
+  await page.goto(manual ? './?notitle&nosave&fresh&manual&q=low' : './?notitle&nosave&fresh');
   await page.waitForFunction(() => window.kq?.combat !== undefined && window.kq?.ctx.loop !== undefined, null, { timeout: 90_000 });
   await page.evaluate(async (at) => {
     const k = window.kq!;
@@ -94,6 +94,70 @@ async function bootField(page: Page): Promise<void> {
   }, FIELD);
   await expect(page.getByTestId('touch')).toBeVisible();
 }
+
+test.describe('boss opening on touch', () => {
+  test.use({ ...DEVICES['iphone-13'], reducedMotion: 'reduce' });
+
+  test('a real dodge and front hit work at both short landscape sizes', async ({ page }) => {
+    test.setTimeout(ciScale(240_000));
+    await bootField(page, true);
+    const finger = new Finger(await page.context().newCDPSession(page), 1);
+    const bossBar = page.getByTestId('combat-boss');
+    for (const viewport of [{ width: 640, height: 360 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(viewport);
+      const group = await page.evaluate(({ x, z, yaw }) => {
+        const k = window.kq!;
+        const c = k.combat!;
+        c.kill();
+        k.setEra('1793-07');
+        k.teleport(x, z, yaw, -7);
+        k.step(2);
+        const id = c.spawn('strohmann', { dist: 4.5 });
+        c.windup(id, 'funkenregen', 0.88);
+        k.step(1, { draw: true });
+        return id;
+      }, FIELD);
+      const roll = await center(page, 'touch-dodge');
+      await finger.start(roll.x, roll.y);
+      await page.evaluate(() => window.kq!.step(2));
+      await finger.end();
+      const opened = await page.evaluate((group) => {
+        const k = window.kq!;
+        k.step(41, { draw: true });
+        const boss = k.combat!.sim()!.live().find((e) => e.group === group)!;
+        return {
+          left: boss.exposed,
+          hp: boss.hp,
+          marker: k.ctx.scene.getObjectByName('combat-boss-opening')?.visible,
+        };
+      }, group);
+      expect(opened.left).toBeGreaterThan(3.2);
+      expect(opened.marker).toBe(true);
+      await expect(bossBar).toContainText('◆ Knoten frei');
+      await expect(bossBar).toBeInViewport({ ratio: 1 });
+
+      // A backward roll is the default with no movement input. Return to staff range with the stick.
+      const sx = viewport.width * 0.18;
+      const sy = viewport.height * 0.7;
+      await finger.start(sx, sy);
+      await finger.move(sx, sy - 45);
+      await page.evaluate(() => window.kq!.step(60));
+      await finger.end();
+      const atk = await center(page, 'touch-attack');
+      await finger.start(atk.x, atk.y);
+      await page.evaluate(() => window.kq!.step(2));
+      await finger.end();
+      const hp = await page.evaluate((id) => {
+        const k = window.kq!;
+        k.step(22, { draw: true });
+        return k.combat!.sim()!.live().find((e) => e.group === id)!.hp;
+      }, group);
+      expect(hp).toBeLessThan(opened.hp);
+      await expect(page.locator('.kqc-num.weak').last()).toBeVisible();
+      await expect(page.locator('.kqc-vignette')).toHaveCSS('opacity', '0');
+    }
+  });
+});
 
 for (const [name, device] of Object.entries(DEVICES)) {
   test.describe(`touch on ${name}`, () => {

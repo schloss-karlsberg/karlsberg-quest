@@ -7,13 +7,13 @@
  *   pnpm sim:combat --runs 20       # fewer runs
  *   pnpm sim:combat --write         # also replace the generated block in docs/BALANCE.md
  *   pnpm sim:combat --only irrlicht # rows whose label contains the text
+ *   pnpm sim:combat --marker-route  # compare the novice and competent profiles at earned gear
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { contentEncounters, type ContentEncounter } from '../tests/combat-encounters';
-import { buildOf } from '../tests/combat-encounters';
-import { humanFight, type HumanResult } from '../tests/combat-human';
+import { buildOf, contentEncounters, markerRouteFights, type ContentEncounter } from '../tests/combat-encounters';
+import { COMPETENT, NOVICE, humanAttempts, humanFight, type HumanResult } from '../tests/combat-human';
 import type { AttackStat, HitStat } from '../src/systems/combat/fightlog';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -26,13 +26,43 @@ const val = (n: string) => {
 const RUNS = Number(val('--runs') ?? 50);
 const ONLY = val('--only');
 
+const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
+const median = (a: number[]) => {
+  if (!a.length) return NaN;
+  const s = [...a].sort((x, y) => x - y);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+};
+const f0 = (x: number) => (Number.isFinite(x) ? x.toFixed(0) : '–');
+const f1 = (x: number) => (Number.isFinite(x) ? x.toFixed(1) : '–');
+const pct = (x: number) => (Number.isFinite(x) ? `${Math.round(x * 100)} %` : '–');
+
+if (flag('--marker-route')) {
+  console.log('| Encounter | Lvl | Balsam | Profile | First-try wins | Wins within limit | Median win (s) | Median Balsam left | Median hits taken | Longest attempt (s) |');
+  console.log('| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |');
+  for (const { name, build, enc, balsam } of markerRouteFights()) {
+    if (ONLY && !name.toLowerCase().includes(ONLY.toLowerCase())) continue;
+    for (const [label, profile, limit] of [['Novice', NOVICE, 3], ['Competent', COMPETENT, 1]] as const) {
+      const rounds = Array.from({ length: RUNS }, (_, i) => humanAttempts(build, enc, i + 1, { ...profile, balsam }, limit));
+      const first = rounds.filter(([a]) => a?.won).length;
+      const wins = rounds.map((r) => r.at(-1)!).filter((r) => r.won);
+      const duration = median(wins.map((r) => r.seconds));
+      const left = median(wins.map((r) => r.balsamAtStart - r.balsamUsed));
+      const hits = median(wins.map((r) => r.hitsTaken));
+      const longest = Math.max(...rounds.flat().map((r) => r.seconds));
+      console.log(`| ${name} | ${build.level} | ${balsam} | ${label} | ${first}/${RUNS} | ${wins.length}/${RUNS} | ${f1(duration)} | ${f1(left)} | ${f1(hits)} | ${f1(longest)} |`);
+    }
+  }
+  process.exit(0);
+}
+
 interface Row {
   label: string;
   family: string;
   chapter: string;
   enc: ContentEncounter;
   balsam: number;
-  hint?: 'title' | 'bounce' | 'never';
+  hint?: 'cue' | 'never';
   /** Profile overrides (e.g. no habit flare). */
   profile?: Partial<import('../tests/combat-human').HumanProfile>;
 }
@@ -61,28 +91,17 @@ const ROWS: Row[] = [
   { label: 'Grusling — K4 Zeichen (8)', family: 'grusling', chapter: 'k4', enc: byId('q.k4.zeichen.krumen'), balsam: 2 },
   { label: 'Steinfresser — K4 Karren (3 + wave)', family: 'steinfresser', chapter: 'k4', enc: byId('q.k4.karren.fresser'), balsam: 2 },
   { label: 'BOSS Schuldbuch (K1)', family: 'schuldbuch', chapter: 'k1', enc: byId('q.k1.lohn.buch'), balsam: 3 },
-  { label: 'BOSS Schuldbuch (K1), title hint missed', family: 'schuldbuch', chapter: 'k1', enc: byId('q.k1.lohn.buch'), balsam: 3, hint: 'bounce' },
+  { label: 'BOSS Schuldbuch (K1), opening cue only', family: 'schuldbuch', chapter: 'k1', enc: byId('q.k1.lohn.buch'), balsam: 3, hint: 'cue' },
   { label: 'BOSS Schuldbuch (K1), never learns', family: 'schuldbuch', chapter: 'k1', enc: byId('q.k1.lohn.buch'), balsam: 3, hint: 'never' },
   { label: 'BOSS Pikeur (K2)', family: 'pikeur', chapter: 'k2', enc: byId('k2:k2_11.k2.pikeur'), balsam: 3 },
-  { label: 'BOSS Pikeur (K2), title hint missed', family: 'pikeur', chapter: 'k2', enc: byId('k2:k2_11.k2.pikeur'), balsam: 3, hint: 'bounce' },
+  { label: 'BOSS Pikeur (K2), opening cue only', family: 'pikeur', chapter: 'k2', enc: byId('k2:k2_11.k2.pikeur'), balsam: 3, hint: 'cue' },
   { label: 'BOSS Strohmann (K3)', family: 'strohmann', chapter: 'k3', enc: byId('q.k3.strohmann.strohmann'), balsam: 3 },
-  { label: 'BOSS Strohmann (K3), title hint missed', family: 'strohmann', chapter: 'k3', enc: byId('q.k3.strohmann.strohmann'), balsam: 3, hint: 'bounce' },
+  { label: 'BOSS Strohmann (K3), opening cue only', family: 'strohmann', chapter: 'k3', enc: byId('q.k3.strohmann.strohmann'), balsam: 3, hint: 'cue' },
   { label: 'BOSS Strohmann (K3), never learns', family: 'strohmann', chapter: 'k3', enc: byId('q.k3.strohmann.strohmann'), balsam: 3, hint: 'never' },
   { label: 'BOSS Steinbrecher (K4)', family: 'steinbrecher', chapter: 'k4', enc: byId('q.k4.steinplatz.brecher'), balsam: 3 },
-  { label: 'BOSS Steinbrecher (K4), title hint missed', family: 'steinbrecher', chapter: 'k4', enc: byId('q.k4.steinplatz.brecher'), balsam: 3, hint: 'bounce' },
+  { label: 'BOSS Steinbrecher (K4), opening cue only', family: 'steinbrecher', chapter: 'k4', enc: byId('q.k4.steinplatz.brecher'), balsam: 3, hint: 'cue' },
   { label: 'BOSS Steinbrecher (K4), never learns', family: 'steinbrecher', chapter: 'k4', enc: byId('q.k4.steinplatz.brecher'), balsam: 3, hint: 'never' },
 ];
-
-const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
-const median = (a: number[]) => {
-  if (!a.length) return NaN;
-  const s = [...a].sort((x, y) => x - y);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-};
-const f0 = (x: number) => (Number.isFinite(x) ? x.toFixed(0) : '–');
-const f1 = (x: number) => (Number.isFinite(x) ? x.toFixed(1) : '–');
-const pct = (x: number) => (Number.isFinite(x) ? `${Math.round(x * 100)} %` : '–');
 
 interface Agg {
   row: Row;
@@ -123,7 +142,7 @@ for (const row of ROWS) {
 }
 
 const lines: string[] = [];
-lines.push(`Generated by \`pnpm sim:combat\` — ${RUNS} runs per row, human bot (250 ms ± 60 ms reaction, 15 % misread, σ 12° aim), the game's own \`CombatSim\`. HP left is % of max over all runs (a loss counts 0).`);
+lines.push(`Generated by \`pnpm sim:combat\` — ${RUNS} runs per row, competent profile (250 ms ± 60 ms reaction, 24 % misread, σ 10° aim), the game's own \`CombatSim\`. HP left is % of max over all runs (a loss counts 0).`);
 lines.push('');
 lines.push('| Encounter | Lvl | Win | HP left mean / median | Time to kill (s, wins) mean / median | Hits taken / fight | Unfair hits / fight | Dodge success | Balsam used | Top damage (share) |');
 lines.push('|---|---|---|---|---|---|---|---|---|---|');

@@ -139,6 +139,17 @@ export class CombatAudio {
     this.tone(s?.input ?? null, { f0: 3600, dur: 0.18, gain: 0.18 });
   }
 
+  /** Two rising notes for a new opening, one low accent for a hit that uses it. */
+  opening(p: V3): void {
+    const d = this.src(p, 14, 3200)?.input ?? null;
+    this.tone(d, { f0: 440, dur: 0.18, gain: 0.38 });
+    this.tone(d, { f0: 660, when: 0.11, dur: 0.26, gain: 0.42 });
+  }
+
+  weakHit(): void {
+    this.tone(this.bus, { type: 'triangle', f0: 370, f1: 190, dur: 0.12, gain: 0.38 });
+  }
+
   /** Undone: a rising whoosh and the family's tail. */
   dissolve(p: V3, style: string, boss: boolean): void {
     const s = this.src(p, boss ? 14 : 6, 4000);

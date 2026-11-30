@@ -8,9 +8,11 @@ import { actionPose } from '../src/player/pose';
 import combat from '../src/systems/combat';
 import { PLAYER_DT, playerFixture } from './player-fixture';
 
+const feedback = vi.hoisted(() => ({ caption: vi.fn(), hurt: vi.fn() }));
 vi.mock('../src/systems/combat/hud', () => ({
   CombatHud: class {
-    hurt() {}
+    caption = feedback.caption;
+    hurt = feedback.hurt;
     vitalNumber() {}
     setVitals() {}
     setSkills() {}
@@ -66,7 +68,7 @@ function combatFixture() {
   return { canvas, doc, win, input, player, events, settings, camera, kq, damaged, tick, dispose };
 }
 
-it('plays hit shake in normal motion and leaves the camera still during the same hit with reduced motion', () => {
+it('uses a caption and a still camera for a hit in reduced motion', () => {
   const { player, events, settings, camera, kq, damaged, dispose } = combatFixture();
   try {
     player.applyCamera(camera, 1, PLAYER_DT);
@@ -79,6 +81,7 @@ it('plays hit shake in normal motion and leaves the camera still during the same
     combat.update(PLAYER_DT);
     combat.frame(PLAYER_DT);
     expect(damaged).toHaveBeenCalledTimes(1);
+    expect(feedback.hurt).toHaveBeenCalledOnce();
     expect(kq.combat!.shake()).toBeGreaterThan(0);
     expect(camera.quaternion.angleTo(baseRotation)).toBeGreaterThan(0.001);
     expect(camera.position.distanceTo(basePosition)).toBeGreaterThan(0.001);
@@ -91,6 +94,8 @@ it('plays hit shake in normal motion and leaves the camera still during the same
     player.applyCamera(camera, 1, PLAYER_DT);
     combat.frame(PLAYER_DT);
     expect(damaged).toHaveBeenCalledTimes(2);
+    expect(feedback.hurt).toHaveBeenCalledOnce();
+    expect(feedback.caption).toHaveBeenCalledWith('Du wurdest getroffen.', 'info', 1000);
     expect(kq.combat!.shake()).toBe(0);
     expect(camera.quaternion.toArray()).toEqual(baseRotation.toArray());
     expect(camera.position.toArray()).toEqual(basePosition.toArray());

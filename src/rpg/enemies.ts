@@ -285,8 +285,8 @@ export const ENEMIES: readonly EnemyDef[] = [
     armor: 0.3,
     bannStun: 1,
     attacks: [
-      { id: 'garbe', telegraph: 1.0, damage: 18, range: 5, kind: 'melee', cooldown: 3 },
-      { id: 'funkenregen', telegraph: 1.2, damage: 12, range: 7, kind: 'area', cooldown: 7 },
+      { id: 'garbe', telegraph: 1.25, damage: 18, range: 5, kind: 'melee', cooldown: 5 },
+      { id: 'funkenregen', telegraph: 1.4, damage: 12, range: 7, kind: 'area', cooldown: 7 },
       { id: 'glut', telegraph: 1.3, damage: 0, range: 10, kind: 'summon', cooldown: 12 },
     ],
     xp: 350,

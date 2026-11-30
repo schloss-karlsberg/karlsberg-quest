@@ -30,6 +30,7 @@ import {
   FrontSide,
   type PerspectiveCamera,
   Quaternion,
+  RingGeometry,
   ShaderMaterial,
   Vector3,
 } from 'three';
@@ -38,6 +39,7 @@ import { ATMOS_GLSL, atmosphere } from '../../world/atmosphere';
 import { setDuck } from '../../world/vegetation/duck';
 import type { AssetLoader } from '../../assets/loader';
 import { type BodyPart, type BodyTemplate, bodyTemplate, MAT } from './bodies';
+import { bossOpeningVisible } from './bosses';
 import { EnemyRigs } from './rigged';
 import { DOUBLE, type Shape, SHAPES, SHEETS, shapeGeometry } from './visuals-shapes';
 import type { Enemy, Projectile, Ring } from './sim';
@@ -1055,6 +1057,8 @@ export class CombatVisuals {
   private readonly parts: Particle[] = [];
   private readonly waves: Wave[] = [];
   private readonly reflection = new Mesh(new CylinderGeometry(0.035, 0.035, 1, 6), new MeshBasicMaterial({ color: 0xaccbe7 }));
+  private readonly openingOutline = new Mesh(new RingGeometry(0.19, 0.48, 4), new MeshBasicMaterial({ color: 0x17120e, toneMapped: false }));
+  private readonly openingDiamond = new Mesh(new RingGeometry(0.26, 0.41, 4), new MeshBasicMaterial({ color: 0xfff7e7, toneMapped: false }));
   private reflectionLeft = 0;
   private maxParticles = 900;
   private seedN = 1;
@@ -1073,7 +1077,11 @@ export class CombatVisuals {
     this.ringPool = new RingPool(48);
     this.reflection.name = 'combat-reflection';
     this.reflection.visible = false;
-    this.object.add(this.ringPool.mesh, this.puffs.mesh, this.glows.mesh, this.rigs.object, this.reflection);
+    this.openingOutline.name = 'combat-boss-opening';
+    this.openingOutline.visible = false;
+    this.openingDiamond.position.z = 0.012;
+    this.openingOutline.add(this.openingDiamond);
+    this.object.add(this.ringPool.mesh, this.puffs.mesh, this.glows.mesh, this.rigs.object, this.reflection, this.openingOutline);
     for (const pool of this.shapes.values()) {
       if (pool.outline) this.object.add(pool.outline);
       this.object.add(pool.mesh);
@@ -1602,6 +1610,14 @@ export class CombatVisuals {
       this.drawEnemy(e, f, dt);
     }
     this.rigs.end();
+    const exposed = f.enemies.find((e) => e.boss && e.aggro && bossOpeningVisible(e));
+    const marker = this.openingOutline;
+    marker.visible = exposed !== undefined;
+    if (exposed) {
+      marker.position.set(exposed.x, exposed.y + this.topOf(exposed) + 0.35, exposed.z);
+      marker.quaternion.copy(f.camera.quaternion);
+      marker.scale.setScalar(Math.max(0.55, cam.distanceTo(marker.position) * px * 21));
+    }
     for (const id of [...this.vis.keys()]) if (!seen.has(id)) this.vis.delete(id);
     // ferns and bushes part round the creatures on the ground (duck.ts; round 10, F-04)
     const onGround = f.enemies.filter((e) => e.y - f.heightAt(e.x, e.z) < 2.5);
@@ -1768,8 +1784,8 @@ export class CombatVisuals {
     const lens = v.lens;
     const vis = v.vis * lens;
     const stunned = e.stun > 0;
-    const flash = e.flash;
-    const pulse = 0.75 + 0.25 * Math.sin(f.time * 18);
+    const flash = f.reducedMotion ? 0 : e.flash;
+    const pulse = f.reducedMotion ? 1 : 0.75 + 0.25 * Math.sin(f.time * 18);
     const tellK = v.tell * (e.state === 'windup' ? pulse : 1);
     // a rigged body (its models loaded): the model draws the body, the template only its extras
     const rigged = this.rigs.ready(e);
@@ -1785,7 +1801,7 @@ export class CombatVisuals {
     const wakeK = e.aggro ? 1 : 0.65;
     // weak point open (seal) / armour broken: glows harder. A closed seal throbs slowly (balance
     // round 2026-11-20, docs/BALANCE.md: the one thing that matters on the Schuldbuch must look it)
-    const sealK = e.kind === 'schuldbuch' ? (e.sealOpen > 0 ? 2.4 + Math.sin(f.time * 10) * 0.6 : sealClosedPulse(f.time, f.reducedFlash)) : e.armorBroken > 0 ? 1.8 : 1;
+    const sealK = e.kind === 'schuldbuch' ? (e.sealOpen > 0 || e.exposed > 0 ? 2.4 : f.reducedMotion ? 1 : sealClosedPulse(f.time, f.reducedFlash)) : e.armorBroken > 0 ? 1.8 : 1;
     const rise = dissolving ? v.fade * 0.8 : 0;
     // the heart seen through the spectral pieces: it rides the core channel, swells with the tell
     const tc = v.t.core;
@@ -1955,6 +1971,10 @@ export class CombatVisuals {
     this.puffMat.dispose();
     this.glowMat.dispose();
     this.reflection.material.dispose();
+    this.openingOutline.geometry.dispose();
+    this.openingDiamond.geometry.dispose();
+    this.openingOutline.material.dispose();
+    this.openingDiamond.material.dispose();
     for (const pool of this.shapes.values()) pool.dispose();
     this.ringPool.mat.dispose();
   }

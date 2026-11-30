@@ -40,7 +40,8 @@ import { FightLog, type FightReport, type FightView } from './fightlog';
 import { CombatHud, type PipTarget, type SkillSlot } from './hud';
 import { CAMPAIGN_BOSS_BALMS, DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
 import { CombatSim, type Enemy, canReform, KINDS, type SimEvent, type SimInput, type TimeOfDay, touchable } from './sim';
-import { BOSS_BOUNCE, BOSS_BOUNCE_AFTER, BOSS_GUARD, BOSS_HINT, BOSS_TITLE, TELL, reformLessonKey } from './strings';
+import { BOSS_GUARD, BOSS_OPENING_LABEL, BOSS_TITLE, TELL, bossOpeningLesson, reformLessonKey } from './strings';
+import { bossOpeningVisible } from './bosses';
 import { CombatVisuals, type DissolveKind, hullDistance } from './visuals';
 import { Viewmodel, stageOf } from './viewmodel';
 import { type TargetCandidate, Targeting } from './targeting';
@@ -215,8 +216,6 @@ class Combat {
   private deathSlow = 0;
   /** Seconds of game time the boss's title card stays up. */
   private titleLeft = 0;
-  /** A boss whose way in is said right after its title card (playtest round 9: twelve blows into the front at 420/420). */
-  private hintAfterTitle: string | null = null;
   /** Seconds (game time) the boss reveal still holds the dialogue. */
   private revealLeft = 0;
   /** Smoothed camera pull-back out of a big body (m, visual only). */
@@ -427,7 +426,6 @@ class Combat {
       this.wakeBalms = 0;
       this.introCam = null;
       this.titleLeft = 0;
-      this.hintAfterTitle = null;
       this.revealLeft = 0;
       this.hud.hideTitle(true);
       ctx.ui.hud.busy('reveal', false, 0);
@@ -655,10 +653,6 @@ class Combat {
     return this.sim.live().filter((e) => !e.add && e.hp > 0 && e.state !== 'leave');
   }
 
-  /** Blows in a row a boss's armour threw back (the way in is said after four). */
-  private bounces = 0;
-  private bounceAt = -99;
-
   private captionOnce(key: string, text: string, cls = '', every = 4, ms = 1600): void {
     const now = this.ctx.loop.time;
     const last = this.lastCaption.get(key);
@@ -738,6 +732,7 @@ class Combat {
       feedback: { sound: true, particles: true, shake: true, numbers: true },
     });
     v.feedback.shake = !st.reducedMotion;
+    v.feedback.particles = !st.reducedMotion;
     v.feedback.numbers = st.damageNumbers !== false;
     return v;
   }
@@ -830,34 +825,43 @@ class Combat {
         const e = ev.e;
         const top = this.visuals.topOf(e);
         const y = e.y + Math.max(0.4, Math.min(top * 0.55, 1.6));
-        this.visuals.hit(e.def.family, e.x - ev.dirX * e.radius * 0.6, y, e.z - ev.dirZ * e.radius * 0.6, ev.dirX, ev.dirZ, ev.heavy || ev.finisher, st.reducedFlash);
-        this.audio.hit(this.posOf(e, 1), e.def.family, ev.heavy, ev.finisher);
-        if (ev.armored) this.audio.clank(this.posOf(e, 1));
-        this.addShake(ev.heavy ? SHAKE.heavy : ev.finisher ? SHAKE.heavy * 0.6 : SHAKE.light);
-        // at the body (not above the head: at melee range a boss's head projects onto the boss bar)
-        if (st.damageNumbers !== false) this.hud.number(String(ev.damage), e.x, e.y + Math.min(top * 0.6, 1.5), e.z, `${ev.heavy || ev.finisher ? 'heavy' : ''} ${ev.weak ? 'weak' : ''} ${ev.armored ? 'armored' : ''}`, e.id, this.numberSpan(e));
-        if (ev.weak && e.kind === 'strohmann') this.captionOnce('back', t('combat.back'), 'info', 12);
-        // a blow a boss's armour throws back: loud and visible, and after two of them in a row the
-        // way in is said out loud, per boss (playtest round 5: a masher hit the Steinbrecher's front
-        // for 52 s; balance round 2026-11-20: "Vorne prallt alles ab" sent players round the
-        // Schuldbuch, whose seal holds from every side)
-        if (e.boss && ev.armored) {
-          this.visuals.glance(e.x - ev.dirX * e.radius * 0.7, y, e.z - ev.dirZ * e.radius * 0.7);
-          const now = ctx.loop.time;
-          this.bounces = now - this.bounceAt < 12 ? this.bounces + 1 : 1;
-          this.bounceAt = now;
-          this.captionOnce('bounce', t('combat.bounce'), 'info', 3, 900);
-          if (this.bounces >= BOSS_BOUNCE_AFTER && BOSS_BOUNCE[e.kind]) {
-            this.bounces = 0;
-            this.captionOnce('bossWay', BOSS_BOUNCE[e.kind]!, 'boss', 14, 3600);
+        const x = e.x - ev.dirX * e.radius * 0.65;
+        const z = e.z - ev.dirZ * e.radius * 0.65;
+        if (ev.armored) {
+          if (!st.reducedMotion) this.visuals.glance(x, y, z);
+          this.audio.clank(this.posOf(e, 1));
+          this.captionOnce('bounce', t('combat.bounce'), 'info', 2, 900);
+        } else {
+          if (!st.reducedMotion) this.visuals.hit(e.def.family, x, y, z, ev.dirX, ev.dirZ, ev.heavy || ev.finisher || ev.weak, st.reducedFlash);
+          this.audio.hit(this.posOf(e, 1), e.def.family, ev.heavy, ev.finisher);
+          if (ev.weak) {
+            this.audio.weakHit();
+            this.captionOnce('weakHit', t('combat.weak'), 'info', 2, 1000);
           }
-        } else if (e.boss && ev.weak) this.bounces = 0;
+          this.addShake(ev.heavy ? SHAKE.heavy : ev.finisher ? SHAKE.heavy * 0.6 : SHAKE.light);
+        }
+        // at the body (not above the head: at melee range a boss's head projects onto the boss bar)
+        const quality = ev.armored ? 'armored' : ev.weak ? 'weak' : '';
+        if (st.damageNumbers !== false) this.hud.number(String(ev.damage), e.x, e.y + Math.min(top * 0.6, 1.5), e.z, `${ev.heavy || ev.finisher ? 'heavy ' : ''}${quality}`, `${e.id}:${quality}`, this.numberSpan(e));
         this.emit('combat:hit', { target: 'enemy', id: e.id, kind: e.kind, damage: ev.damage, heavy: ev.heavy, x: e.x, z: e.z });
+        break;
+      }
+      case 'bossOpening':
+        this.audio.opening(this.posOf(ev.e, 1));
+        this.hud.caption(this.openingCaption(ev.e), 'boss', Math.min(2400, ev.seconds * 1000));
+        break;
+      case 'bossLesson': {
+        ctx.save.autosave('combat-boss-lesson', true);
+        if (!ev.announce) break;
+        const text = bossOpeningLesson(ev.e.kind, ctx.loop.manual);
+        if (ctx.state.state.flags['story.laub'] === true) {
+          this.emit('dialogue:say', { speaker: 'laub', text, id: `laub.combat.bossOpening.${ev.e.group}`, ms: 4400, interrupt: true });
+        } else this.hud.caption(text, 'boss', 4400, true);
         break;
       }
       case 'immune': {
         const e = ev.e;
-        this.visuals.glance(e.x, e.y + 0.5, e.z);
+        if (!rm) this.visuals.glance(e.x, e.y + 0.5, e.z);
         this.audio.immune(this.posOf(e, 0.5));
         if (this.safe) this.captionOnce('safe', t('combat.safe'), 'info', 8);
         else this.captionOnce('immune', t(ctx.input.touchMode ? 'combat.immune.touch' : 'combat.immune', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') }), 'info', 6, 2600);
@@ -867,7 +871,7 @@ class Combat {
       case 'bossGuard': {
         // the reveal / the phase roar: nobody is hurt for that moment — a soft glance, and "wait"
         const e = ev.e;
-        this.visuals.glance(e.x, e.y + 1, e.z);
+        if (!rm) this.visuals.glance(e.x, e.y + 1, e.z);
         this.audio.whiff();
         this.captionOnce('bossGuard', BOSS_GUARD[e.kind] ?? t('combat.bossGuard'), 'info', 5, 1800);
         break;
@@ -883,7 +887,7 @@ class Combat {
         // playtest round 10 (F-22 / F-34): shown every time (puff, a ring pulling in, a word over it),
         // explained in full the first time per kind; the bar said „formt sich neu“ beforehand
         const e = ev.e;
-        this.visuals.hit(e.def.family, e.x, e.y + 0.6, e.z, 0, 0, false, st.reducedFlash);
+        if (!rm) this.visuals.hit(e.def.family, e.x, e.y + 0.6, e.z, 0, 0, false, st.reducedFlash);
         this.visuals.wave(e.x, e.y + 0.2, e.z, 1.6, 0.3, 0.45, e.kind === 'nebelling');
         this.audio.whiff();
         this.hud.number(t('combat.reform'), e.x, e.y + 1.3, e.z, 'immune', undefined, this.numberSpan(e));
@@ -956,8 +960,11 @@ class Combat {
         this.emit('player:damaged', { amount: ev.damage, hp: p.hp, max: p.max, by: ev.by, x: ev.x, z: ev.z });
         this.emit('combat:hit', { target: 'player', kind: ev.by, damage: ev.damage, heavy: ev.heavy, x: ev.x, z: ev.z });
         this.audio.hurt(ev.heavy);
-        this.hud.hurt(0.45 + Math.min(0.55, ev.damage / 30));
-        this.viewmodel.jolt();
+        if (st.reducedMotion) this.captionOnce('hurt', t('combat.hurt'), 'info', 1.2, 1000);
+        else {
+          this.hud.hurt(0.45 + Math.min(0.55, ev.damage / 30));
+          this.viewmodel.jolt();
+        }
         this.addShake(SHAKE.player);
         // pushed 1.2 m away from the blow (a dodge roll keeps its own push)
         if (!this.sim.p.dodge) ctx.player.impulse(ev.pushX, ev.pushZ, 0.25);
@@ -979,7 +986,8 @@ class Combat {
         ctx.player.impulse(ev.vx, ev.vz, ev.dur);
         this.audio.dodge(ev.perfect);
         if (ev.perfect) this.captionOnce('perfect', t('combat.perfect'), 'info', 1.5, 900);
-        if (ev.stumble) this.captionOnce('stumble', t('combat.stumble'), 'info', 12, 1400);
+        else if (ev.stumble) this.captionOnce('stumble', t('combat.stumble'), 'info', 12, 1400);
+        else if (st.reducedMotion) this.captionOnce('dodge', t('combat.dodged'), 'info', 1.2, 900);
         break;
       case 'step':
         // the light Hieb's step-in towards its target (playtest round 10, F-06 / F-37)
@@ -997,7 +1005,6 @@ class Combat {
       case 'stun': {
         const e = ev.e;
         this.audio.stun(this.posOf(e));
-        if (e.kind === 'schuldbuch') this.captionOnce('seal', t('combat.seal'), 'boss', 2);
         break;
       }
       case 'heal':
@@ -1074,7 +1081,6 @@ class Combat {
         const [name, epithet] = BOSS_TITLE[e.kind] ?? [e.def.name_de, ''];
         this.hud.title(name, epithet);
         this.titleLeft = ev.dur - 0.3;
-        this.hintAfterTitle = BOSS_HINT[e.kind] ? e.kind : null;
         // the reveal is the boss's moment: the story's dialogue waits it out (story held()); counted
         // in game time (update), so it ends with ?manual stepping too
         ctx.ui.hud.busy('reveal', true);
@@ -1116,16 +1122,16 @@ class Combat {
         const dx = e.x - inp.x;
         const dz = e.z - inp.z;
         const dd = Math.hypot(dx, dz) || 1;
-        this.visuals.guardSpark(e.x - (dx / dd) * e.radius, e.y + 1, e.z - (dz / dd) * e.radius, dx / dd, dz / dd, st.reducedFlash);
+        if (!rm) this.visuals.guardSpark(e.x - (dx / dd) * e.radius, e.y + 1, e.z - (dz / dd) * e.radius, dx / dd, dz / dd, st.reducedFlash);
         this.audio.blocked(this.posOf(e, 1));
-        this.viewmodel.jolt();
+        if (!rm) this.viewmodel.jolt();
         this.addShake(SHAKE.light);
         if (st.damageNumbers !== false) this.hud.number('–', e.x, e.y + 1.2, e.z, 'armored', e.id, this.numberSpan(e));
         this.captionOnce('blocked', t('combat.blocked'), 'info', 8, 2400);
         break;
       }
       case 'guardBreak':
-        this.visuals.guardBreak(ev.e.x, ev.e.y + 1, ev.e.z);
+        if (!rm) this.visuals.guardBreak(ev.e.x, ev.e.y + 1, ev.e.z);
         this.audio.guardBreak(this.posOf(ev.e, 1));
         this.addShake(SHAKE.heavy * 0.6);
         this.captionOnce('guardBreak', t('combat.guardBreak'), 'boss', 3, 1300);
@@ -1145,7 +1151,7 @@ class Combat {
         this.captionOnce('wardBreak', t('combat.wardBreak'), 'info', 4, 1200);
         break;
       case 'warded':
-        this.visuals.glance(ev.e.x, ev.e.y + 0.8, ev.e.z);
+        if (!rm) this.visuals.glance(ev.e.x, ev.e.y + 0.8, ev.e.z);
         this.captionOnce('warded', t('combat.warded'), 'info', 10, 1800);
         break;
       case 'reflect': {
@@ -1396,9 +1402,6 @@ class Combat {
       this.titleLeft -= dt;
       if (this.titleLeft <= 0) {
         this.hud.hideTitle();
-        const k = this.hintAfterTitle;
-        this.hintAfterTitle = null;
-        if (k) this.captionOnce(`bossWayFirst:${k}`, t('combat.bossWayFirst', { hint: BOSS_HINT[k]! }), 'boss', 60, 4200);
       }
     }
     // the Bannlicht flare: the lantern blazes for a moment (local, never a full-screen flash)
@@ -1512,8 +1515,10 @@ class Combat {
     const b = this.sim.boss();
     if (b) {
       const marks = b.def.phases ?? [];
-      const hint = b.kind === 'schuldbuch' && b.sealOpen > 0 ? t('combat.seal.sub') : BOSS_HINT[b.kind] ?? '';
-      this.hud.setBoss({ name: b.def.name_de, frac: b.hp / b.maxHp, phase: b.phase, phases: marks.length + 1, marks, sub: `Phase ${b.phase} von ${marks.length + 1} · ${hint}`, weak: b.sealOpen > 0 });
+      const weak = bossOpeningVisible(b);
+      const phase = `Phase ${b.phase} von ${marks.length + 1}`;
+      const label = BOSS_OPENING_LABEL[b.kind] ?? t('combat.open');
+      this.hud.setBoss({ name: b.def.name_de, frac: b.hp / b.maxHp, phase: b.phase, phases: marks.length + 1, marks, sub: weak ? `${phase} · ◆ ${label}` : phase, weak });
     } else this.hud.setBoss(null);
     const pips: PipTarget[] = [];
     for (const e of this.sim.enemies) {
@@ -1526,6 +1531,10 @@ class Combat {
     const lowHp = p.dead ? 0 : Math.max(0, (0.3 - p.hp / p.max) / 0.3);
     this.hud.frame({ dt, camera: cam, reducedFlash: st.reducedFlash, reducedMotion: st.reducedMotion, lowHp, pips, dazzle: p.dazzle, staged: ctx.ui.hud.staged });
     this.audio.heartbeat(dt, lowHp);
+  }
+
+  private openingCaption(e: Enemy): string {
+    return t('combat.bossOpening', { label: BOSS_OPENING_LABEL[e.kind] ?? t('combat.open') });
   }
 
   // ---- debug hooks --------------------------------------------------------------------------------

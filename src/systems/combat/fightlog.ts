@@ -39,7 +39,7 @@ export interface HitFeedbackFlags {
 
 /** What the log reads each step besides the events. */
 export interface FightView {
-  sim: Pick<CombatSim, 'enemies' | 'projectiles' | 'rings' | 'hazards' | 'p' | 'freeze'>;
+  sim: Pick<CombatSim, 'enemies' | 'projectiles' | 'rings' | 'hazards' | 'p' | 'freeze' | 'opt'>;
   /** Is this world point inside the camera frustum? */
   onScreen(x: number, y: number, z: number): boolean;
   feedback: HitFeedbackFlags;
@@ -352,7 +352,7 @@ export class FightLog {
         fb.hitStopMs = (fb.hitStopMs * fb.hits + stop * 1000) / (fb.hits + 1);
         fb.hits++;
         if (stop > 0) fb.hitStop++;
-        if (ev.e.flash > 0) fb.flash++;
+        if (ev.e.flash > 0 && !sim.opt.reducedMotion) fb.flash++;
         if (Math.hypot(ev.e.vx, ev.e.vz) > 1) fb.knockback++;
         if (view.feedback.sound) fb.sound++;
         if (view.feedback.particles) fb.particles++;

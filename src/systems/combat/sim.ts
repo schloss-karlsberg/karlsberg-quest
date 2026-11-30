@@ -12,7 +12,7 @@ import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
 import { callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
-import { BOSS_TURN, type BossView, bossCooldown, bossHitMul, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
+import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
   AttackTokens,
@@ -113,6 +113,10 @@ export interface Enemy {
   stagger: number;
   phase: number;
   sealOpen: number;
+  /** Seconds left in the stationary opening after an attack. */
+  exposed: number;
+  openingDodged: boolean;
+  lastBossAttack: string | null;
   armorBroken: number;
   poise: number;
   orbit: number;
@@ -329,6 +333,8 @@ export type SimEvent =
   | { type: 'immune'; e: Enemy }
   /** A blow on a boss during its reveal or phase roar: it cannot be hurt for that moment (not the Bannlicht's business). */
   | { type: 'bossGuard'; e: Enemy; why: 'intro' | 'roar' }
+  | { type: 'bossOpening'; e: Enemy; seconds: number; extended: boolean }
+  | { type: 'bossLesson'; e: Enemy; announce: boolean }
   /** Three swings went through an untouchable thing: say how (and lend a Bannlicht if both are spent). */
   | { type: 'immuneHint'; refilled: boolean }
   /** A plain Hieb scattered a Mahnbrief / Nebelling; it pulls itself together once (`reforms`). */
@@ -621,6 +627,7 @@ export class CombatSim {
   private tick = 0;
   /** Consecutive staff hits that went through an untouchable enemy. */
   private immuneStreak = 0;
+  private readonly bossBounces = new Map<string, number>();
   /** Last player position seen (for adds and projectiles). */
   private px = 0;
   private py = 0;
@@ -763,6 +770,7 @@ export class CombatSim {
 
   /** Use the loaded group's progress and its reinforcement flags. */
   loadGroups(groups: Record<string, EnemyGroupState>, flags: Record<string, FlagValue> = {}): void {
+    this.bossBounces.clear();
     this.dematerialise();
     this.groups = groups;
     this.clearedAt.clear();
@@ -819,6 +827,14 @@ export class CombatSim {
     // every ring it owns (a charge lane, a lob's landing), not only the listed ones (playtest
     // round 9: the Pikeur's disc stayed 1–2.5 s after he blew „verloren“ and rode off)
     for (let i = this.rings.length - 1; i >= 0; i--) if (this.rings[i]!.owner === e.id) this.rings.splice(i, 1);
+  }
+
+  private interruptAttack(e: Enemy): void {
+    this.tokens.release(e.id);
+    this.dropRings(e);
+    e.dash = null;
+    // Phase changes and stuns can interrupt a thrown block. Cancel its impact along with its ring.
+    if (e.boss) this.dropProjectiles(e);
   }
 
   /** Materialise groups near the player in their era / time; respawn; reinforcements under the cap. */
@@ -905,6 +921,9 @@ export class CombatSim {
     e.phase = threshold === undefined ? 1 : phase;
     e.hp = Math.max(1, Math.round(e.maxHp * (threshold ?? 1)));
     e.sealOpen = 0;
+    e.exposed = 0;
+    e.openingDodged = false;
+    e.lastBossAttack = null;
   }
 
   /** An ambush: it comes out already aware of the player and closes in after a short notice. */
@@ -955,6 +974,9 @@ export class CombatSim {
       stagger: 0,
       phase: 1,
       sealOpen: 0,
+      exposed: 0,
+      openingDodged: false,
+      lastBossAttack: null,
       armorBroken: 0,
       poise: 0,
       orbit: seed * Math.PI * 2,
@@ -1336,6 +1358,7 @@ export class CombatSim {
       return false;
     }
     this.immuneStreak = 0;
+    if (e.boss) this.wake(e);
     const heavy = w.kind === 'heavy';
     const finisher = !heavy && !w.skill && w.combo >= COMBO.hits - 1;
     const from = { x: inp.x, z: inp.z };
@@ -1386,6 +1409,7 @@ export class CombatSim {
       } else if (e.guardBroken > 0) mul *= GUARD.brokenMul;
       else if (!isFrontal(e, from)) {
         mul *= GUARD.flankMul;
+        weak = true;
         this.out.push({ type: 'flank', e });
       }
     }
@@ -1394,12 +1418,16 @@ export class CombatSim {
       if (!e.cracked && w.breaks) {
         e.cracked = true;
         this.out.push({ type: 'crack', e });
-      } else if (!e.cracked) mul *= REFLECT.glassMul;
+      } else if (!e.cracked) {
+        mul *= REFLECT.glassMul;
+        armored = true;
+      }
       else mul *= REFLECT.crackedMul;
     }
     // a veil: the staff glances off (the Bannlicht tears it)
     if (e.ward > 0) {
       mul *= WARD.mul;
+      armored = true;
       this.out.push({ type: 'warded', e });
     }
     // the Gnadenstoß: a low elite and a Wuchthieb
@@ -1446,12 +1474,13 @@ export class CombatSim {
     else if (!e.boss && (heavy || (finisher && this.opt.dritter) || (finisher && e.def.hp <= 25 && !e.elite))) this.staggerEnemy(e, heavy ? (e.elite ? 0.45 : 0.6) : 0.4);
     if (e.boss) {
       e.poise += dmg * this.opt.stats.stagger;
-      if (e.poise > e.maxHp * 0.16) {
+      if (e.poise > e.maxHp * 0.16 && e.state !== 'windup' && e.state !== 'strike' && e.exposed <= 0) {
         e.poise = 0;
         this.staggerEnemy(e, 0.9);
       }
     }
     this.out.push({ type: 'hit', e, damage: dmg, heavy: heavy || w.skill !== null, finisher, weak, armored, gebannt, dirX, dirZ });
+    if (e.boss) this.teachBossOpening(e, weak && (e.exposed > 0 || e.sealOpen > 0), armored);
     if (e.elite && e.hp > 0) {
       if (!e.enraged && e.hp <= e.maxHp * 0.5) {
         e.enraged = true;
@@ -1466,8 +1495,7 @@ export class CombatSim {
     if (e.boss) this.checkPhase(e);
     if (e.kind === 'pikeur' && pikeurLeaves(e.hp, e.maxHp) && e.state !== 'leave') {
       this.setState(e, 'leave');
-      this.tokens.release(e.id);
-      this.dropRings(e);
+      this.interruptAttack(e);
       this.out.push({ type: 'leave', e });
       return false;
     }
@@ -1506,7 +1534,7 @@ export class CombatSim {
     const dmg = Math.min(hard ? PELT.glance : PELT.damage, Math.max(0, Math.ceil(e.hp) - 1));
     e.hitX = dirX;
     e.hitZ = dirZ;
-    this.wake(e);
+    if (this.wake(e) === 'intro') return 'glance';
     e.hp -= dmg;
     e.flash = hard ? 0.4 : 0.8;
     if (!hard) {
@@ -1522,10 +1550,8 @@ export class CombatSim {
   }
 
   private staggerEnemy(e: Enemy, s: number): void {
-    if (e.state === 'dissolve' || e.state === 'leave' || e.state === 'roar') return;
-    this.tokens.release(e.id);
-    this.dropRings(e);
-    e.dash = null;
+    if (e.state === 'dissolve' || e.state === 'leave' || e.state === 'roar' || e.exposed > 0) return;
+    this.interruptAttack(e);
     e.stagger = s;
     this.setState(e, 'stagger');
   }
@@ -1561,7 +1587,7 @@ export class CombatSim {
       dx /= l;
       dz /= l;
     }
-    const perfect = !stumble && this.incomingWithin(inp, DODGE.perfect);
+    const perfect = !stumble && this.incomingWithin(inp);
     p.dodge = { t: 0, perfect, stumble };
     p.drink = 0;
     if (p.hold >= 0) this.endCharge();
@@ -1575,34 +1601,63 @@ export class CombatSim {
     this.out.push({ type: 'dodge', vx: dx * v, vz: dz * v, perfect, stumble, dur: DODGE.dur });
   }
 
-  /** Will a telegraphed hit land on the player within `s` seconds (perfect-dodge window)? */
-  private incomingWithin(inp: SimInput, s: number): boolean {
+  /** Check the perfect dodge and associate nearby threats with the boss that committed to them. */
+  private incomingWithin(inp: SimInput): boolean {
+    let perfect = false;
+    const note = (left: number, boss?: Enemy) => {
+      if (isPerfectDodge(left)) perfect = true;
+      if (boss?.boss && left >= 0 && left <= BOSS_OPENING.dodgeLead) boss.openingDodged = true;
+    };
     for (const e of this.enemies) {
       if (e.state !== 'windup' || !e.attack) continue;
       const left = e.windup - e.t;
       const a = e.attack;
       const d = Math.hypot(e.x - inp.x, e.z - inp.z);
-      const reach = a.kind === 'area' ? a.range + 0.5 : a.kind === 'ranged' || a.kind === 'summon' ? -1 : a.range + 1.5;
-      if (reach > 0 && d <= reach && isPerfectDodge(left)) return true;
-      if (a.kind === 'area' && e.rings.length && isPerfectDodge(left)) {
+      if (!e.boss) {
+        const reach = a.kind === 'area' ? a.range + 0.5 : a.kind === 'ranged' || a.kind === 'summon' ? -1 : a.range + 1.5;
+        if (reach > 0 && d <= reach) note(left);
+      }
+      if (a.kind === 'area') {
         for (const id of e.rings) {
           const r = this.rings.find((x) => x.id === id);
-          if (r && Math.hypot(r.x - inp.x, r.z - inp.z) <= r.r + 0.5) return true;
+          if (r && Math.hypot(r.x - inp.x, r.z - inp.z) <= r.r + 0.5) note(left, e);
         }
+      } else if (e.boss && a.kind === 'melee' && inCone(e.x, e.z, e.heading, a.range + 0.5, e.kind === 'strohmann' ? 170 : 110, inp.x, inp.z, 0.5)) {
+        note(left, e);
+      } else if (e.boss && a.kind === 'charge' && inCone(e.x, e.z, e.heading, a.range, 45, inp.x, inp.z, 0.5)) {
+        note(left + Math.max(0, d - e.radius - 0.9) / 16, e);
       }
     }
-    for (const e of this.enemies) if (e.dash && !e.dash.hit && Math.hypot(e.x - inp.x, e.z - inp.z) < Math.hypot(e.dash.vx, e.dash.vz) * s + 1.5) return true;
+    for (const e of this.enemies) {
+      const dash = e.dash;
+      if (!dash || dash.hit) continue;
+      if (e.boss) note(this.timeToPass(inp, e, dash.vx, dash.vz, dash.t, e.radius + 0.9), e);
+      else if (Math.hypot(e.x - inp.x, e.z - inp.z) < Math.hypot(dash.vx, dash.vz) * DODGE.perfect + 1.5) perfect = true;
+    }
     for (const pr of this.projectiles) {
+      if (pr.damage <= 0) continue;
       const left = pr.life - pr.t;
+      const owner = this.enemies.find((e) => e.id === pr.owner);
       if (pr.lob) {
-        if (isPerfectDodge(left) && Math.hypot(pr.tx - inp.x, pr.tz - inp.z) < pr.r + 0.5) return true;
+        if (Math.hypot(pr.tx - inp.x, pr.tz - inp.z) < pr.r + 0.5) note(left, owner);
+      } else if (owner?.boss) {
+        note(this.timeToPass(inp, pr, pr.vx, pr.vz, left, pr.r + 0.2), owner);
       } else {
-        const d = Math.hypot(pr.x - inp.x, pr.z - inp.z);
-        const v = Math.hypot(pr.vx, pr.vz) || 1;
-        if (isPerfectDodge(d / v)) return true;
+        note(Math.hypot(pr.x - inp.x, pr.z - inp.z) / (Math.hypot(pr.vx, pr.vz) || 1));
       }
     }
-    return false;
+    return perfect;
+  }
+
+  private timeToPass(inp: SimInput, from: { x: number; z: number }, vx: number, vz: number, travel: number, radius: number): number {
+    const speed = Math.hypot(vx, vz) || 1;
+    const dx = inp.x - from.x;
+    const dz = inp.z - from.z;
+    const along = (dx * vx + dz * vz) / speed;
+    const across = Math.abs(dx * vz - dz * vx) / speed;
+    if (across > radius || along < 0) return Infinity;
+    const left = Math.max(0, along - Math.sqrt(radius * radius - across * across)) / speed;
+    return left <= travel ? left : Infinity;
   }
 
   private tryBann(inp: SimInput): void {
@@ -1621,10 +1676,11 @@ export class CombatSim {
     let hits = 0;
     let reflected: Enemy | null = null;
     for (const e of this.enemies) {
-      if (e.state === 'dissolve' || e.state === 'leave') continue;
+      if (e.state === 'dissolve' || e.state === 'leave' || (e.boss && (e.state === 'intro' || e.state === 'roar'))) continue;
       const light = e.def.needsBann === true;
       if (!inCone(inp.x, inp.z, inp.yaw, s.bannRange + (light ? LIGHT_FLARE.range : 0), Math.min(180, s.bannAngle + (light ? LIGHT_FLARE.angle : 0)), e.x, e.z, e.radius)) continue;
       if (e.y - inp.y > 4) continue;
+      if (e.boss && this.wake(e) === 'intro') continue;
       hits++;
       // the flare tears a veil, whatever else it does
       if (e.veil) e.veil = false;
@@ -1647,10 +1703,12 @@ export class CombatSim {
       this.wake(e);
       if (!e.boss && e.state === 'windup' && e.attack?.kind === 'summon') this.out.push({ type: 'callBroken', e });
       if (e.kind === 'schuldbuch') {
+        const wasOpen = e.sealOpen > 0 || e.exposed > 0;
         e.sealOpen = BANN.sealOpen;
         e.stun = 1.2;
         this.staggerEnemy(e, 1.2);
         this.out.push({ type: 'stun', e, seconds: BANN.sealOpen });
+        if (!wasOpen) this.out.push({ type: 'bossOpening', e, seconds: BANN.sealOpen, extended: false });
         continue;
       }
       if (e.def.bannStun <= 0) continue;
@@ -1660,10 +1718,10 @@ export class CombatSim {
       e.lastBann = this.time;
       e.bannBonus = true;
       e.stun = sec;
-      this.tokens.release(e.id);
-      this.dropRings(e);
-      e.dash = null;
-      this.setState(e, 'gebannt');
+      if (e.exposed <= 0) {
+        this.interruptAttack(e);
+        this.setState(e, 'gebannt');
+      }
       this.out.push({ type: 'stun', e, seconds: sec });
       if (this.opt.waerme) {
         const amt = Math.min(p.max - p.hp, 4);
@@ -1710,12 +1768,14 @@ export class CombatSim {
   burst(r: number): number {
     let n = 0;
     for (const e of this.enemies) {
-      if (e.state === 'dissolve' || e.state === 'leave' || e.def.bannStun <= 0) continue;
+      if (e.state === 'dissolve' || e.state === 'leave' || e.def.bannStun <= 0 || (e.boss && (e.state === 'intro' || e.state === 'roar'))) continue;
       if (Math.hypot(e.x - this.px, e.z - this.pz) > r + e.radius) continue;
+      if (e.boss && this.wake(e) === 'intro') continue;
       e.stun = Math.max(e.stun, e.def.bannStun * (e.boss ? 0.5 : 1));
-      this.tokens.release(e.id);
-      this.dropRings(e);
-      this.setState(e, 'gebannt');
+      if (e.exposed <= 0) {
+        this.interruptAttack(e);
+        this.setState(e, 'gebannt');
+      }
       this.out.push({ type: 'stun', e, seconds: e.stun });
       n++;
     }
@@ -1733,12 +1793,16 @@ export class CombatSim {
   hurtPlayer(raw: number, by: string, from: { x: number; z: number }, tier = 1, heavy = false, src?: HurtSource): number {
     const p = this.p;
     if (p.dead || this.safe) return 0;
-    if ((p.dodge && dodgeInvulnerable(p.dodge.t, p.dodge.stumble)) || this.skillInvulnerable()) {
+    const attacker = src && this.enemies.find((e) => e.boss && e.id === src.id && e.attack?.id === src.attack);
+    const dodged = p.dodge && dodgeInvulnerable(p.dodge.t, p.dodge.stumble);
+    if (dodged || this.skillInvulnerable()) {
+      if (attacker && dodged && !p.dodge?.stumble) attacker.openingDodged = true;
       this.out.push({ type: 'evade', by, src: src?.id, attack: src?.attack });
       return 0;
     }
     let amount = enemyDamage(raw, tier, this.opt.stats.damageTaken);
     if (amount <= 0) return 0;
+    if (attacker) attacker.openingDodged = false;
     // the burst cap (enemies only, not bosses): no ordinary pack takes most of the bar in one breath
     const def = enemyDef(by);
     if (def && def.boss !== true) {
@@ -1776,21 +1840,52 @@ export class CombatSim {
   // ---- enemies -------------------------------------------------------------------------------
 
   private setState(e: Enemy, s: EnemyState): void {
+    if (s !== 'recover') e.exposed = 0;
     e.state = s;
     e.t = 0;
   }
 
   /** Being hit / flared wakes an enemy up (aggro). */
-  private wake(e: Enemy): void {
-    if (e.aggro || e.state === 'dissolve' || e.state === 'leave') return;
+  private wake(e: Enemy, noticed = false): EnemyState {
+    if (e.aggro || e.state === 'dissolve' || e.state === 'leave') return e.state;
     e.aggro = true;
     if (e.boss) e.engaged = true;
+    const reveal = `combat.bossReveal.${e.group}`;
+    if (e.boss && (e.state === 'idle' || e.state === 'return') && e.phase === 1 && this.flags[reveal] !== true) {
+      this.flags[reveal] = true;
+      this.setState(e, 'intro');
+      this.out.push({ type: 'intro', e, dur: BOSS_INTRO });
+    } else if (noticed || e.state === 'idle' || e.state === 'return') {
+      this.setState(e, noticed ? 'notice' : 'approach');
+    }
     this.out.push({ type: 'aggro', e, on: true });
-    if (e.state === 'idle' || e.state === 'return') this.setState(e, 'approach');
+    return e.state;
   }
 
   private bossView(e: Enemy): BossView {
-    return { kind: e.kind, x: e.x, z: e.z, heading: e.heading, phase: e.phase, sealOpen: e.sealOpen, stun: e.stun, cd: e.cd, attacks: e.def.attacks, adds: this.enemies.filter((x) => x.add && x.group === `${e.group}+adds` && x.state !== 'dissolve').length };
+    return { kind: e.kind, x: e.x, z: e.z, heading: e.heading, phase: e.phase, sealOpen: e.sealOpen, exposed: e.exposed, stun: e.stun, lastAttack: e.lastBossAttack, cd: e.cd, attacks: e.def.attacks, adds: this.enemies.filter((x) => x.add && x.group === `${e.group}+adds` && x.state !== 'dissolve').length };
+  }
+
+  private teachBossOpening(e: Enemy, weak: boolean, armored: boolean): void {
+    const flag = `combat.bossOpeningLesson.${e.group}`;
+    if (this.flags[flag] === true || (!weak && !armored)) return;
+    if (!weak) {
+      const bounces = (this.bossBounces.get(e.group) ?? 0) + 1;
+      if (bounces < BOSS_BOUNCE_AFTER) {
+        this.bossBounces.set(e.group, bounces);
+        return;
+      }
+    }
+    this.bossBounces.delete(e.group);
+    this.flags[flag] = true;
+    this.out.push({ type: 'bossLesson', e, announce: !weak });
+  }
+
+  private exposeBoss(e: Enemy, minimum = 0): void {
+    const seconds = Math.max(minimum, bossOpeningTime(e.phase, e.openingDodged));
+    this.setState(e, 'recover');
+    e.exposed = seconds;
+    this.out.push({ type: 'bossOpening', e, seconds, extended: e.openingDodged });
   }
 
   private checkPhase(e: Enemy): void {
@@ -1802,21 +1897,17 @@ export class CombatSim {
     if (g && e.boss) g.bossPhase = Math.max(g.bossPhase ?? 1, ph);
     this.out.push({ type: 'phase', e, phase: ph });
     if (e.state !== 'leave' && e.hp > 0) {
-      this.tokens.release(e.id);
-      this.dropRings(e);
-      e.dash = null;
+      this.interruptAttack(e);
       this.setState(e, 'roar');
     }
   }
 
   private kill(e: Enemy, by: KillBy): void {
     if (e.state === 'dissolve') return;
-    this.tokens.release(e.id);
-    this.dropRings(e);
-    this.dropProjectiles(e);
+    this.interruptAttack(e);
+    if (!e.boss) this.dropProjectiles(e);
     // the Pikeur is never undone: he keeps his last strength and rides off
     if (e.kind !== 'pikeur') e.hp = 0;
-    e.dash = null;
     e.aggro = false;
     this.setState(e, 'dissolve');
     const slot = this.reinforcementSlots.get(e);
@@ -1998,9 +2089,7 @@ export class CombatSim {
     if (broken && e.leashT >= RESET.grace) {
       e.leashT = 0;
       e.aggro = false;
-      this.tokens.release(e.id);
-      this.dropRings(e);
-      e.dash = null;
+      this.interruptAttack(e);
       this.out.push({ type: 'aggro', e, on: false });
       this.setState(e, 'return');
     }
@@ -2013,16 +2102,7 @@ export class CombatSim {
         const wz = e.home.z + Math.sin(e.orbit + this.time * 0.15) * 1.5;
         this.moveToward(e, wx, wz, sp * 0.25, dt, 0.3);
         if (this.canAggro(e, d) && !leashBroken(e.home, e, inp, e.leash)) {
-          e.aggro = true;
-          if (e.boss) e.engaged = true;
-          // a boss met for the first time reveals itself (camera, title card, sting)
-          const reveal = `combat.bossReveal.${e.group}`;
-          if (e.boss && e.phase === 1 && this.flags[reveal] !== true) {
-            this.flags[reveal] = true;
-            this.setState(e, 'intro');
-            this.out.push({ type: 'intro', e, dur: BOSS_INTRO });
-          } else this.setState(e, 'notice');
-          this.out.push({ type: 'aggro', e, on: true });
+          this.wake(e, true);
           if (!e.boss) this.alertPack(e);
         }
         break;
@@ -2078,6 +2158,10 @@ export class CombatSim {
         this.strikeStep(e, dt, inp);
         break;
       case 'recover': {
+        if (e.exposed > 0) {
+          e.exposed = Math.max(0, e.exposed - dt);
+          if (e.exposed > 0) break;
+        }
         const rec = e.boss ? 0.95 : e.kind === 'streuner' ? 0.85 : e.kind === 'grusling' ? 0.4 : AI.recover;
         if (e.t >= rec) {
           this.tokens.release(e.id);
@@ -2300,6 +2384,7 @@ export class CombatSim {
   private beginWindup(e: Enemy, a: EnemyAttackDef, inp: SimInput): void {
     const dur = telegraphTime(a, this.opt.gentle);
     e.attack = a;
+    e.openingDodged = false;
     e.windup = dur;
     e.aim = { x: inp.x, z: inp.z };
     this.setState(e, 'windup');
@@ -2346,6 +2431,7 @@ export class CombatSim {
 
   private strike(e: Enemy, a: EnemyAttackDef, inp: SimInput): void {
     this.setState(e, 'strike');
+    if (e.boss && a.damage > 0) e.lastBossAttack = a.id;
     this.out.push({ type: 'strike', e, attack: a });
     e.cd[a.id] = e.boss ? bossCooldown(a.cooldown, e.phase) : a.cooldown * (e.enraged ? 0.7 : 1);
     const by = e.kind;
@@ -2355,6 +2441,7 @@ export class CombatSim {
       case 'melee': {
         const arc = e.kind === 'strohmann' ? 170 : 110;
         if (inCone(e.x, e.z, e.heading, a.range + 0.4, arc, inp.x, inp.z, 0.35)) this.hurtPlayer(dmg, by, e, e.tier, e.boss, { id: e.id, attack: a.id });
+        if (e.boss) this.dropRings(e);
         break;
       }
       case 'area': {
@@ -2417,7 +2504,7 @@ export class CombatSim {
     const n = e.kind === 'schuldbuch' ? sealBolts(e.phase) : a.id === 'funkenfaecher' ? 3 : 1;
     const speed = e.kind === 'irrlicht' ? 13 : a.id === 'eisnadel' ? 18 : 15;
     const sy = e.y + (e.boss ? 1.6 : 0.2);
-    const base = headingOf(inp.x - e.x, inp.z - e.z);
+    const base = headingOf((e.boss ? e.aim.x : inp.x) - e.x, (e.boss ? e.aim.z : inp.z) - e.z);
     for (let i = 0; i < n; i++) {
       const h = base + (n > 1 ? (i / (n - 1) - 0.5) * 0.9 : 0);
       const f = forwardOf(h);
@@ -2464,7 +2551,14 @@ export class CombatSim {
       const dy = pr.y - (this.py + 1.2);
       const hitP = Math.hypot(pr.x - this.px, pr.z - this.pz) < pr.r && Math.abs(dy) < 1.4;
       if (hitP || pr.t >= pr.life) {
-        const dealt = hitP ? this.hurtPlayer(pr.damage, pr.kind.split('.')[0], { x: pr.x - pr.vx * 0.1, z: pr.z - pr.vz * 0.1 }, pr.tier, false, { id: pr.owner, attack: pr.kind.split('.')[1] ?? '' }) : 0;
+        let dealt = 0;
+        if (hitP && pr.damage > 0) {
+          // A seal fan covers a wider angle in each phase. Overlapping bolts count as one hit.
+          if (pr.kind === 'schuldbuch.siegel') {
+            for (const other of this.projectiles) if (other !== pr && other.owner === pr.owner && other.kind === pr.kind) other.damage = 0;
+          }
+          dealt = this.hurtPlayer(pr.damage, pr.kind.split('.')[0], { x: pr.x - pr.vx * 0.1, z: pr.z - pr.vz * 0.1 }, pr.tier, false, { id: pr.owner, attack: pr.kind.split('.')[1] ?? '' });
+        }
         this.out.push({ type: 'impact', p: pr, hitPlayer: dealt > 0 });
         this.projectiles.splice(i, 1);
       }
@@ -2485,7 +2579,7 @@ export class CombatSim {
           e.dash = null;
           this.out.push({ type: 'balk', e });
           e.stun = 3;
-          this.staggerEnemy(e, 3);
+          this.exposeBoss(e, 3);
           return;
         }
       }
@@ -2498,7 +2592,11 @@ export class CombatSim {
       if (D.t <= 0) e.dash = null;
       return;
     }
-    if (e.t >= AI.strike) this.setState(e, 'recover');
+    if (e.t < AI.strike) return;
+    if (e.boss && a && a.damage > 0) {
+      if (this.projectiles.some((p) => p.owner === e.id)) return;
+      this.exposeBoss(e);
+    } else this.setState(e, 'recover');
   }
 
   // ---- combat variety pass: veil, call, second wave, hazards ------------------------------------

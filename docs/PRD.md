@@ -513,6 +513,9 @@ The present-day Bauwagen is a fictional optional discovery beside the forest tra
 - Boss retries start at the reached phase. The four main-route encounters top up Kräuterbalsam once
   per boss to four, three, two and four respectively. A knockout restores Balsam spent below the
   count recorded at the start of that attempt.
+- Each boss rests after a damaging attack. A diamond, a sound and a caption mark the moment to
+  hit its weak point from any side. Dodging its telegraph buys more time. Two reduced hits teach
+  the window once. The cue works with reduced motion and the existing touch controls.
 - Hidden echoes and a "Chronik complete" percentage.
 - **Gentle mode:** slower hunt, no loss of clues, correct entries shown. **Rauhnacht mode** (Twelve Nights, a hard mode): faster hunt, less lantern oil.
 - No streaks, daily rewards or FOMO mechanics (L9).

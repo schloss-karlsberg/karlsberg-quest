@@ -253,7 +253,7 @@ describe('combat rules: bosses and safe zones', () => {
   });
 
   it('weak points: the open seal, the Strohmann\'s back, the Steinbrecher\'s joints', () => {
-    const base = { x: 0, z: 0, heading: 0, phase: 1, stun: 0, cd: {}, adds: 0 };
+    const base = { x: 0, z: 0, heading: 0, phase: 1, stun: 0, cd: {}, adds: 0, exposed: 0, lastAttack: null };
     const sb = { ...base, kind: 'schuldbuch', sealOpen: 0, attacks: enemyDef('schuldbuch')!.attacks };
     expect(bossHitMul(sb, { x: 0, z: -3 }, 'light').mul).toBeLessThan(0.5);
     expect(bossHitMul({ ...sb, sealOpen: 2 }, { x: 0, z: -3 }, 'light').weak).toBe(true);

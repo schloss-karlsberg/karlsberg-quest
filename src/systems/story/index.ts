@@ -1649,12 +1649,13 @@ class StoryRuntime {
     const visit = this.scope?.eraVisit;
     const era = this.ctx.era.current;
     const bound = era !== 'today' && (ERA_BOUND_IDS.has(p.id ?? '') || /^(lantern:|hunt:|threat:)/.test(trigger ?? '') || /^laub\.(story\.oil|bark\.lantern|bark\.hounds)/.test(p.id ?? ''));
+    const bossLesson = p.id?.startsWith('laub.combat.bossOpening.');
     const oil = this.slice.meters['oil'];
     const oilAt = /oil|lantern/.test(p.id ?? '') && oil ? oil.value : null;
     const oilWarning = /^laub\.story\.oil\./.test(p.id ?? '');
-    if (!until && !bound && visit === undefined) return undefined;
+    if (!until && !bound && !bossLesson && visit === undefined) return undefined;
     return () => (until?.() ?? false) || (visit !== undefined && this.eraVisit !== visit) ||
-      (bound && this.ctx.era.current !== era) || (oilWarning && !!this.ctx.combatBossActive?.()) || (oilAt !== null && !!oil && Math.abs(oil.value - oilAt) > 0.12);
+      (bound && this.ctx.era.current !== era) || (bossLesson === true && !this.ctx.combatBossActive?.()) || (oilWarning && !!this.ctx.combatBossActive?.()) || (oilAt !== null && !!oil && Math.abs(oil.value - oilAt) > 0.12);
   }
 
   /** Once a line's `until` held it stays expired (scan 1 pressed and released again). */
