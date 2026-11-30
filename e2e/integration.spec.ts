@@ -391,6 +391,8 @@ test('integration: round 2 tour (interiors, npc, skills/tools, snow tracks)', as
   expect(await page.evaluate(() => window.kq!.npc!.list())).toEqual([]);
   expect(await page.evaluate(() => window.kq!.state().skills['kartograf'])).toBe(3);
   expect(await payloads(page, 'skill:unlocked')).toContainEqual({ skill: 'kartograf', level: 3 });
+  // The slot stays held until the title's fading element is removed on the browser clock.
+  await expect(page.getByTestId('story-card')).toHaveCount(0);
   await stepToCard(page, '.kqk-card:not(.kqk-held)', 'present');
   await expect(page.locator('.kqs-card.kqs-show')).toHaveCount(0);
   await expect(page.getByTestId('skill-card')).toBeVisible();

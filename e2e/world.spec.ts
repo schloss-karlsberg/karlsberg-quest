@@ -28,7 +28,7 @@ function trackErrors(page: Page): string[] {
 }
 
 async function shot(page: Page, name: string): Promise<void> {
-  await page.evaluate(() => window.kq!.screenshotReady());
+  await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
   if (reviewShots) await page.screenshot({ path: `${SCREENS}/fun-world-${name}.png` });
 }
 

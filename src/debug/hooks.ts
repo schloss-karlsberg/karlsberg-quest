@@ -31,7 +31,7 @@ export interface KqHooks {
   /** Deep copy of the game state. */
   state(): GameState;
   /** Resolves when everything is loaded and at least two frames with the current view were drawn. */
-  screenshotReady(): Promise<void>;
+  screenshotReady(frames?: number): Promise<void>;
   /** Simulate a key press (code like 'KeyW') for n steps (draws like `step`). */
   press(code: string, steps?: number): void;
   /** Frame statistics of the last ≈ 240 frames (fps, frame / CPU ms, draw calls, triangles, memory). */
@@ -145,14 +145,14 @@ export function installDebug(ctx: GameContext, info: DebugInfo): KqHooks {
     state() {
       return structuredClone(ctx.state.state) as GameState;
     },
-    async screenshotReady() {
+    async screenshotReady(frames = 3) {
       await info.ready().catch(() => {});
       const f0 = info.frames();
-      // three frames: instance buffers and textures uploaded, LODs settled for the current view
-      // (asked for explicitly: bullet time and held menus draw only on request)
+      // Review screenshots default to three draws so textures, instance buffers and LODs settle.
+      // Hosted probes can request one real frame at views where they only check for draw errors.
       const release = info.requestTestDraw?.();
       try {
-        while (info.frames() < f0 + 3) {
+        while (info.frames() < f0 + frames) {
           ctx.loop.requestRender();
           await nextFrame();
         }
