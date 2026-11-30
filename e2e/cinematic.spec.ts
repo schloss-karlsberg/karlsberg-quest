@@ -77,6 +77,7 @@ async function shot(page: Page, name: string): Promise<void> {
 
 test.describe('cinematic', () => {
   test.describe.configure({ timeout: ciScale(240_000) });
+  test.use({ hasTouch: true });
 
   test('orbit: start, camera moves, avatar visible, frozen, skip, clean hand-back; reduced motion', async ({ page }) => {
     const errors = trackErrors(page);
@@ -161,16 +162,17 @@ test.describe('cinematic', () => {
     expect(p4.avatar).toBe(true);
     expect(await page.evaluate(() => window.kq!.camera!.state().see)).toBe(true);
 
-    // Replace a framed shot in the same tick, then tap to hand the camera back.
+    // Replace a framed shot in the same tick, then tap the skip button to hand the camera back.
     await page.evaluate(() => {
       const k = window.kq!;
+      k.ctx.settings.update((d) => (d.touchControls = 'on'), 'touchControls');
       k.cinematic!.play({ id: 'e2e-wide', keys: [{ t: 0, fov: 48 }, { t: 3 }] });
       k.step(1);
       k.cinematic!.play({ id: 'e2e-tight', keys: [{ t: 0, fov: 24 }, { t: 3 }] });
       k.step(35);
     });
     expect((await probe(page)).fov).toBe(24);
-    await page.locator('canvas').first().dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true });
+    await page.getByRole('button', { name: 'Überspringen', exact: true }).tap();
     await page.waitForFunction(() => window.kq!.camera!.state().see);
     const tapped = await probe(page);
     expect(tapped.events).toContainEqual(['cinematic:end', { id: 'e2e-tight', skipped: true }]);

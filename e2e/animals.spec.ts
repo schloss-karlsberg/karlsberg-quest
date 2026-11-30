@@ -283,8 +283,7 @@ test('animals (d): t10 opens on the deer with the reh shot, from the stop and fr
     }
     // The shot is held past the grace, so only the input can end it here.
     if (s.touch) {
-      await expect(page.getByTestId('cinematic-skip')).toContainText('tippen');
-      await page.locator('canvas').first().dispatchEvent('pointerdown', { pointerType: 'touch' });
+      await page.getByRole('button', { name: 'Überspringen', exact: true }).click();
     } else {
       await page.keyboard.press('KeyX');
     }

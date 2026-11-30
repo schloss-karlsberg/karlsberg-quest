@@ -496,7 +496,7 @@ test.describe('photo mode on a phone (iPhone 13 landscape)', () => {
     await expect.poll(() => page.evaluate(() => window.kq!.photo!.state().open)).toBe(true);
     await phoneUp(page);
     await expectGameplayHud(page, false);
-    await expect(page.getByTestId('touch-pause')).toBeHidden();
+    await page.getByTestId('touch-pause').tap({ trial: true });
     await expect(page.getByTestId('touch-crouch')).toBeHidden();
     await expect(page.getByTestId('photo-zoom-2')).toBeVisible();
     await expect(page.getByTestId('touch-attack')).toHaveAttribute('aria-label', 'Auslöser: Foto machen');
