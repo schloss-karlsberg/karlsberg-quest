@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { type Locator, expect, test } from '@playwright/test';
 import { topicLabel } from '../src/systems/npc/roster';
 import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
 import { ciScale } from './helpers/ci';
+import { waitForHooks } from './helpers/pause';
 
 test('HUD stays in the safe area with the full touch arc and a viewfinder result', async ({ page }) => {
   await page.setContent(`
@@ -325,4 +326,195 @@ test('first paint explains loading even when the entry script stalls', async ({ 
     unblock();
   }
   await expect(page.getByRole('alert')).toContainText('lade die Seite neu');
+});
+
+test.describe('production phone layout', () => {
+  test.use({ hasTouch: true, isMobile: true, reducedMotion: 'reduce', viewport: { width: 844, height: 390 } });
+
+  test('campaign overlays and controls fit the real game at compact sizes', async ({ page }) => {
+    test.setTimeout(ciScale(300_000));
+    await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low');
+    await waitForHooks(page, ['combat', 'cinematic', 'story', 'chronik', 'photo', 'progression', 'travel', 'quests', 'party', 'fx']);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.settings.update((s) => { s.reducedMotion = true; }, 'reducedMotion');
+      k.ctx.settings.update((s) => { s.touchControls = 'on'; }, 'touchControls');
+      k.ctx.ui.modals.closeAll();
+      k.ctx.ui.cards.clearToasts();
+    });
+    const safe = { left: 47, top: 10, right: 0, bottom: 21 };
+    await page.evaluate((inset) => {
+      for (const [edge, value] of Object.entries(inset)) {
+        document.documentElement.style.setProperty(`--kq-safe-${edge[0]}`, `${value}px`);
+      }
+    }, safe);
+    const sizes = [[640, 360], [667, 375], [844, 390], [932, 430]] as const;
+    const fits = async (state: string, elements: Locator[], buttons: Locator[] = [], separated = false) => {
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        const measured = [];
+        for (const element of [...elements, ...buttons]) {
+          await expect(element, state).toBeVisible();
+          const box = await element.boundingBox();
+          expect(box, state).not.toBeNull();
+          if (!box) throw new Error(`Missing ${state} box`);
+          expect.soft(box.x, state).toBeGreaterThanOrEqual(safe.left - 1);
+          expect.soft(box.y, state).toBeGreaterThanOrEqual(safe.top - 1);
+          expect.soft(box.x + box.width, state).toBeLessThanOrEqual(width - safe.right + 1);
+          expect.soft(box.y + box.height, state).toBeLessThanOrEqual(height - safe.bottom + 1);
+          if (buttons.includes(element)) {
+            expect.soft(Math.min(box.width, box.height), state).toBeGreaterThanOrEqual(44);
+            expect.soft(await element.evaluate((el) => {
+              const r = el.getBoundingClientRect();
+              return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+            }), state).toBe(true);
+          }
+          measured.push(box);
+        }
+        if (separated) {
+          for (const [i, a] of measured.entries()) for (const b of measured.slice(i + 1)) {
+            expect.soft(
+              Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) <= 1 ||
+              Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) <= 1,
+              `${state} at ${width}×${height}`,
+            ).toBe(true);
+          }
+        }
+      }
+    };
+    const id = (name: string) => page.getByTestId(name);
+    const compass = page.locator('.kq-compass');
+    const modal = () => page.getByRole('dialog').last();
+    const close = () => page.evaluate(() => window.kq!.ctx.ui.modals.closeAll());
+    const finishDialogue = () => page.evaluate(() => {
+      const k = window.kq!;
+      const advance = document.querySelector<HTMLButtonElement>('.kqs-skip')!;
+      for (let line = 0; line < 20 && k.story!.state().dialogue; line++) {
+        k.story!.finishTyping();
+        advance.click();
+      }
+      k.step(1);
+    });
+    await finishDialogue();
+
+    await page.evaluate(({ radio, objective }) => {
+      const k = window.kq!;
+      k.ctx.events.emit('objective:set', { text: objective });
+      k.ctx.events.emit('dialogue:say', { speaker: 'laub', text: radio, priority: 'now', ms: 30000 });
+      k.story!.finishTyping();
+      k.step(2);
+    }, longestShippedHudText());
+    await fits('radio and compass', [id('dialogue').locator('.kqs-dlg-body'), compass], [], true);
+    await id('dialogue').locator('.kqs-skip').tap();
+    await finishDialogue();
+
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.ui.hud.prompt('Q', 'Gedrückt halten: zur Quelle im Heute', 'shift-anchor');
+    });
+    await fits('hold prompt and tracker', [page.locator('.kq-prompt'), id('quest-tracker')], [], true);
+    await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'shift-anchor'));
+    const subtitles = page.locator('.kq-subtitles .line');
+
+    expect(await page.evaluate(() => {
+      const k = window.kq!;
+      const started = k.cinematic!.play({ id: 'phone-layout-shot', keys: [{ t: 0 }, { t: 4 }] });
+      k.step(40);
+      return started;
+    })).toBe(true);
+    await fits('locked cinematic', [], [id('touch-pause'), id('cinematic-touch-skip')], true);
+    await id('touch-pause').tap();
+    await expect(id('resume')).toBeVisible();
+    await id('resume').tap();
+    await id('cinematic-touch-skip').tap();
+    expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBeNull();
+
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.setEra('today');
+      k.teleport(1150, -1129, 100, -20);
+      k.step(20);
+    });
+    await expect.poll(() => page.evaluate(() => window.kq!.chronik!.target())).toBe('ct.clue.lageplan');
+    await expect(id('touch-interact')).toHaveAccessibleName(/Untersuchen/i);
+    await id('touch-interact').tap();
+    await page.evaluate(() => window.kq!.step(12));
+    await expect(id('chronik-card')).toBeVisible();
+    await expect(page.locator('.kq-prompt.show')).toBeHidden();
+    await fits('clue card', [modal()]);
+    await close();
+
+    await id('touch-survey').tap();
+    await id('touch-journal').tap();
+    await expect(id('page-quests')).toBeVisible();
+    await fits('journal', [modal()]);
+    await close();
+
+    await id('touch-pause').tap();
+    await fits('pause', [modal()], [id('resume'), id('pause-karte'), id('pause-quests')]);
+    await id('pause-karte').tap();
+    const map = id('travel-map-canvas');
+    await expect(map).toBeVisible();
+    await fits('map and zoom', [map], [id('travel-map-zoom-in'), id('travel-map-zoom-out')], true);
+    await close();
+    await finishDialogue();
+
+    expect(await page.evaluate(() => window.kq!.photo!.open())).toBe(true);
+    await fits('phone', [page.locator('.kq-photo-batt')], [id('touch-pause'), id('touch-photo'), id('touch-attack'), id('photo-zoom-1')], true);
+    await page.evaluate(() => window.kq!.photo!.close());
+
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.ui.cards.clearToasts();
+      k.ctx.events.emit('level:up', { level: 2, points: 1 });
+      k.step(60);
+    });
+    await fits('level card', [id('level-card')]);
+
+    await page.evaluate(() => {
+      const { hud } = window.kq!.ctx.ui;
+      hud.subtitle(null, '[Wind rauscht.]', 15000);
+      hud.subtitle(null, '[Vögel zwitschern.]', 15000);
+    });
+    await fits('two subtitle lines', [subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' })], [], true);
+
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.setEra('1793-02');
+      k.teleport(1452, -640, 330, -7);
+      k.combat!.god(true);
+      k.combat!.spawn('pikeur', { boss: true, dist: 13, group: 'layout-boss' });
+      k.combat!.freeze(true);
+      k.step(30);
+    });
+    await fits('fight start', [id('combat-boss'), compass, id('combat-vitals')], [id('touch-dodge'), id('touch-attack')], true);
+
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.combat!.kill();
+      k.story!.caught('combat');
+    });
+    await fits('caught footer', [page.locator('.kqs-curtain-text'), page.locator('.kqs-curtain-sub')], [], true);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.step(210);
+      k.ctx.events.emit('shift:request', { to: '1789' });
+    });
+    expect(await page.evaluate(() => window.kq!.fx!.state().shift)).toMatchObject({ active: true, to: '1789' });
+    await expect(page.locator('.kq-prompt.show')).toBeHidden();
+    await fits('era-shift caption', [subtitles.filter({ hasText: 'Ein hoher, reiner Ton aus der Bussole' })]);
+    await page.evaluate(() => window.kq!.step(100));
+
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.events.emit('party:credits', {});
+      k.step(2);
+    });
+    await fits('credits', [id('party-credits')], [id('party-credits-skip')]);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(id('rotate')).toBeVisible();
+    const rotateCard = page.locator('.kq-rotate-card');
+    await expect(rotateCard).toBeInViewport({ ratio: 1 });
+  });
 });

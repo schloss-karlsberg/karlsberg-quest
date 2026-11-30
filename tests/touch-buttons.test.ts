@@ -9,27 +9,29 @@ import { recordControls } from './control-fixture';
 function touchOverlay() {
   vi.useFakeTimers({ now: 0 });
   vi.stubGlobal('window', Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 400, setTimeout }));
-  vi.stubGlobal('document', Object.assign(new EventTarget(), { documentElement: { toggleAttribute() {} } }));
+  const html = { toggleAttribute() {}, getAttribute: vi.fn<() => string | null>(() => null) };
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { documentElement: html }));
   vi.stubGlobal('MutationObserver', class { observe() {} });
   const control = recordControls();
   const input = new Input(new EventTarget() as HTMLElement);
   const settings = new SettingsStore(new MemoryStorage());
   settings.update((s) => { s.touchControls = 'on'; });
+  const events = new EventBus();
   const overlay = new TouchControls({
-    input, settings, events: new EventBus(),
+    input, settings, events,
     hud: { setTouchIcons() {} } as unknown as Hud,
     root: { append() {}, querySelector: () => null } as unknown as HTMLElement,
     canFly: () => false, flying: () => false, measuring: () => false,
     openPause() {}, dismissNoticeAt() {},
   });
   overlay.setPlaying(true);
-  function pointer(button: string, type: string, pointerId: number) {
-    control(`touch-${button}`).dispatchEvent(Object.assign(new Event(type), { pointerId }));
+  function pointer(button: string, type: string, pointerId: number, clientX = 22) {
+    control(`touch-${button}`).dispatchEvent(Object.assign(new Event(type), { pointerId, clientX, clientY: 22 }));
   }
   function activate(button: string) {
     control(`touch-${button}`).dispatchEvent(Object.assign(new Event('click'), { detail: 0 }));
   }
-  return { overlay, input, pointer, settings, activate };
+  return { overlay, input, pointer, settings, activate, events, html };
 }
 
 afterEach(() => {
@@ -144,4 +146,60 @@ it('opens the survey controls without injecting look and queues camera zoom', ()
   expect(input.wasPressed('inventory')).toBe(true);
   activate('camera-mode');
   expect(input.wasPressed('cameraMode')).toBe(true);
+});
+
+it('cancels a contact that slides off without releasing another finger on the same button', () => {
+  const { input, pointer } = touchOverlay();
+  pointer('attack', 'pointerdown', 1);
+  pointer('attack', 'pointerdown', 2);
+  pointer('attack', 'pointermove', 1, 43);
+  expect(input.isDown('attack')).toBe(true);
+  pointer('attack', 'pointermove', 1, 44);
+  expect(input.isDown('attack')).toBe(true);
+  pointer('attack', 'pointermove', 2, 45);
+  expect(input.isDown('attack')).toBe(false);
+  expect(input.wasPressed('attack')).toBe(false);
+  expect(input.wasCancelled('attack')).toBe(true);
+  pointer('attack', 'pointerup', 2, 45);
+  expect(input.wasPressed('attack')).toBe(false);
+});
+
+it('starts a survey action only after a tap, so a scroll never changes tools', () => {
+  const { input, pointer } = touchOverlay();
+  pointer('map', 'pointerdown', 1);
+  expect(input.wasPressed('map')).toBe(false);
+  pointer('map', 'pointermove', 1, 38);
+  pointer('map', 'pointerup', 1);
+  expect(input.wasPressed('map')).toBe(false);
+  pointer('map', 'pointerdown', 2);
+  pointer('map', 'pointerup', 2);
+  expect(input.wasPressed('map')).toBe(true);
+  expect(input.isDown('map')).toBe(false);
+});
+
+it('drops held and queued contacts when a shift starts, even before the next update', () => {
+  const { input, pointer, events } = touchOverlay();
+  pointer('interact', 'pointerdown', 1);
+  input.addLook(8, 4);
+  events.emit('shift:begin', { from: 'today', to: '1789' });
+  expect(input.isDown('listen')).toBe(false);
+  expect(input.wasPressed('listen')).toBe(false);
+  expect(input.takeMouse()).toEqual({ dx: 0, dy: 0 });
+  pointer('interact', 'pointerup', 1);
+  pointer('interact', 'pointerdown', 2);
+  expect(input.wasPressed('listen')).toBe(true);
+});
+
+it('cancels a held attack when a locked cinematic takes over', () => {
+  const { input, pointer, events, html } = touchOverlay();
+  pointer('attack', 'pointerdown', 1);
+  events.emit('cinematic:start', { id: 'free-camera', seconds: 3 });
+  expect(input.isDown('attack')).toBe(true);
+
+  html.getAttribute.mockReturnValue('locked');
+  events.emit('cinematic:start', { id: 'locked-camera', seconds: 3 });
+  expect(input.isDown('attack')).toBe(false);
+  expect(input.wasCancelled('attack')).toBe(true);
+  pointer('attack', 'pointerup', 1);
+  expect(input.wasPressed('attack')).toBe(false);
 });

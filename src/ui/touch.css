@@ -1394,8 +1394,8 @@ html[data-kq-touch] .kq-modal :is(button, select, summary, input:not([type='chec
 html[data-kq-touch] .kq-modal .kq-form > label:has(+ input[type='checkbox']),
 html[data-kq-touch] .kq-title :is(button, .kq-link),
 html[data-kq-touch] .kqs-choice-btn {
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
 }
 html[data-kq-touch] .kq-modal :is(button, select) {
   max-width: 100%;
@@ -1404,8 +1404,8 @@ html[data-kq-touch] .kq-modal h2 {
   padding-right: 38px;
 }
 html[data-kq-touch] .kq-modal input[type='checkbox'] {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   margin: 0;
 }
 html[data-kq-touch] .kq-modal select {
@@ -1526,7 +1526,7 @@ html[data-kq-touch]:not([data-kq-rotate], [data-kq-credits]) .kq-cine-touch-skip
   z-index: 16;
   top: calc(10px + var(--kq-safe-t));
   right: calc(170px + var(--kq-safe-r));
-  min-width: 40px;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid #d8b575;
@@ -1535,8 +1535,12 @@ html[data-kq-touch]:not([data-kq-rotate], [data-kq-credits]) .kq-cine-touch-skip
   color: #f0e1c2;
   font: 16px var(--serif);
 }
+html[data-kq-touch][data-kq-cinematic='locked']:not([data-kq-rotate], [data-kq-credits]) .kq-touch .pause {
+  visibility: visible;
+}
 html[data-kq-touch][data-kq-cinematic='locked'] .kq-cine-touch-skip:not([hidden]) {
-  right: calc(12px + var(--kq-safe-r));
+  top: var(--kq-t-top-inset, calc(10px + var(--kq-safe-t)));
+  right: calc(66px + var(--kq-safe-r));
 }
 
 @media (max-height: 500px) {
@@ -1616,4 +1620,10 @@ html[data-kq-touch] .kqt-map-pick {
 .kq-touch-name {
   color: #ffdf9a;
   font-weight: normal;
+}
+
+
+html[data-kq-touch] .kqs-curtain {
+  padding: calc(12px + var(--kq-safe-t)) calc(12px + var(--kq-safe-r))
+    calc(12px + var(--kq-safe-b)) calc(12px + var(--kq-safe-l));
 }

@@ -67,7 +67,7 @@ export function layoutIssues({ selectors, inset, hitTargets = false }: {
     const label = name(el);
     if (!within(r, area)) issues.push(`${label} outside safe area`);
     if (hitTargets && el.matches('button, select, summary, a[href]')) {
-      if (r.width < 40 || r.height < 40) issues.push(`${label} has a ${r.width}×${r.height} target`);
+      if (r.width < 44 || r.height < 44) issues.push(`${label} has a ${r.width}×${r.height} target`);
       const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       if (!el.contains(hit)) issues.push(`${label} covered by ${(hit as HTMLElement | null)?.className}`);
     }

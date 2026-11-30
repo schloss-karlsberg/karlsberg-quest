@@ -660,6 +660,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   // ---- modals pause the game and free the mouse
   ui.modals.onChange = (n) => {
     modalOpen = n;
+    ui.hud.blockPrompts('modal', n > 0);
     if (!started) title.el.inert = n > 0;
     modalChanged = performance.now();
     loop.requestRender();

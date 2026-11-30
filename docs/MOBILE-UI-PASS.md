@@ -649,3 +649,8 @@ largest topic set from shipped content. The game tests exercise the actual touch
 a drifting hold, portrait-to-landscape recovery, two-finger input, and a stalled entry request.
 The portrait fixture checks title and settings at 390 × 844. Repeat the campaign on a physical
 phone to measure GPU frame times and confirm rotation, browser bars and interruptions in Safari.
+
+Touch look stops on release in both motion modes. Reduced motion also keeps the selected pitch
+while walking. Held buttons cancel when a finger leaves their bounds. During a shift, locked cinematic, knockout, or view interruption,
+touch contacts reset. Locked cinematics keep Pause next to Überspringen. Scroll gestures in
+Erkunden leave its tools unchanged.

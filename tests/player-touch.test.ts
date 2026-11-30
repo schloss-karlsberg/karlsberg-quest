@@ -100,5 +100,27 @@ describe('touch camera drag', () => {
     expect(input.takeMouse()).toEqual({ dx: -18, dy: 9 });
   });
 
-  it.todo('confirm whether a released look drag should coast and how reduced motion affects it');
+  it.each([false, true])('stops the drag on release (reduced motion: %s)', (reduced) => {
+    const { player, pointer } = touchFixture();
+    player.reducedMotion = reduced;
+    pointer('pointerdown', 2, 760, 300);
+    pointer('pointermove', 2, 780, 270);
+    pointer('pointerup', 2, 780, 270);
+    player.look();
+    const { yaw, pitch } = player;
+    expect(pitch).toBeGreaterThan(0);
+    pointer('pointermove', 2, 800, 250);
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 60);
+      player.look();
+    }
+    expect([player.yaw, player.pitch]).toEqual([yaw, pitch]);
+
+    pointer('pointerdown', 1, 200, 300);
+    pointer('pointermove', 1, 200, 240);
+    for (let i = 0; i < 120; i++) player.update(1 / 60);
+    expect(player.yaw).toBe(yaw);
+    if (reduced) expect(player.pitch).toBe(pitch);
+    else expect(player.pitch).toBeLessThan(pitch);
+  });
 });

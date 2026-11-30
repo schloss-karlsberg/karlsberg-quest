@@ -52,7 +52,7 @@ function rig() {
     setTouchIcons: vi.fn(),
   };
   new TouchControls({
-    root, events, hud, input: {},
+    root, events, hud, input: { releaseVirtual: vi.fn(), takeMouse: vi.fn() },
     settings: { state: { touchControls: 'on' }, subscribe: vi.fn() },
     openPause: vi.fn(), dismissNoticeAt: vi.fn(),
     canFly: () => false, flying: () => false, measuring: () => false,

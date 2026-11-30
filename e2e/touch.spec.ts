@@ -156,14 +156,16 @@ for (const [name, device] of Object.entries(DEVICES)) {
       const strike = new Finger(cdp, 3);
       await stick.start(sx, sy);
       await stick.move(sx, sy - 45);
-      const beforeStrike = await page.evaluate(() => window.kq!.ctx.player.yaw);
+      await look.start(vp.width * 0.55, vp.height * 0.35);
       await strike.start(atk.x, atk.y);
       await strike.move(atk.x + 7, atk.y - 5, 1);
+      const beforeStrikeLook = await page.evaluate(() => window.kq!.ctx.player.yaw);
+      await look.move(vp.width * 0.55 - 55, vp.height * 0.35, 4);
       expect(await page.evaluate(() => window.kq!.ctx.input.isDown('attack') && window.kq!.ctx.input.isDown('forward'))).toBe(true);
+      await expect.poll(() => page.evaluate(() => window.kq!.ctx.player.yaw)).not.toBeCloseTo(beforeStrikeLook, 2);
       await strike.end();
+      await look.end();
       await stick.end();
-      const afterStrike = await page.evaluate(() => window.kq!.ctx.player.yaw);
-      expect(afterStrike).toBeCloseTo(beforeStrike, 2);
       await expect.poll(() => page.evaluate(() => (window as unknown as { __swings: number }).__swings), { timeout: 10_000 }).toBeGreaterThan(0);
 
       await page.evaluate(() => window.kq!.ctx.settings.update((s) => (s.reducedMotion = true), 'reducedMotion'));
