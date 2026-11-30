@@ -195,12 +195,7 @@
         "voice": "laub"
       },
       "turnin": "auto",
-      "offer": [
-        {
-          "speaker": "laub",
-          "text": "Ein Rock, der nicht leuchtet. Unten an der Bleiche hängt einer. Fragen oder nehmen, das überlasse ich Ihnen. Ich bin nur eine Stimme."
-        }
-      ],
+      "offer": [],
       "history": [
         {
           "speaker": "laub",
@@ -1029,7 +1024,8 @@
           "id": "rondell",
           "type": "examine",
           "clue": "clue.k1.feuerwerk",
-          "text_de": "Das Rondell, wo die Kaskade beginnt: still sein und zuhören"
+          "text_de": "Am Rondell die Laterne löschen ({lantern}), dann lauschen ({listen} halten)",
+          "hint_de": "Am Rondell die Laterne löschen ({lantern}) und zum Lauschen {listen} gedrückt halten."
         },
         {
           "id": "seite",
@@ -1038,7 +1034,8 @@
           "after": [
             "rondell"
           ],
-          "text_de": "Auf den Stufen des Tempelplatzes liegt etwas (Laterne an)"
+          "text_de": "Auf den Stufen des Tempelplatzes die Laterne anzünden ({lantern}) und die Seite lesen",
+          "hint_de": "Auf den Stufen des Tempelplatzes die Laterne anzünden ({lantern}), dann die Seite untersuchen ({listen})."
         },
         {
           "id": "flucht",

@@ -31,7 +31,7 @@ export function createSlice(): ChronikSlice {
 /**
  * Optional content fields the chronik understands beyond the shared schema (all optional, read
  * defensively; the JSON schema allows them on clues/blanks):
- *  - clue.requires.lantern: true   → only readable while the lantern is lit
+ *  - clue.requires.lantern         → match the lit/unlit state at the clue
  *  - clue.prop: 'chest' | 'book' | 'paper' | 'scroll' | 'jar' | 'stone' | 'tablet' | 'compass' | 'horn'
  *  - clue.auto: true               → echo plays by itself when the player enters its radius
  *  - blank.also: string[]          → synonyms that also count as correct (bible: "auch richtig")
@@ -40,7 +40,7 @@ export function createSlice(): ChronikSlice {
 export type PropKind = 'chest' | 'book' | 'paper' | 'scroll' | 'jar' | 'stone' | 'tablet' | 'compass' | 'horn';
 
 export type ChronikClue = Clue & {
-  requires?: Clue['requires'] & { lantern?: boolean };
+  requires?: Clue['requires'];
   prop?: PropKind;
   auto?: boolean;
 };

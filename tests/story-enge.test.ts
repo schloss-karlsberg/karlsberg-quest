@@ -44,7 +44,7 @@ vi.mock('../src/systems/progression/pages', () => ({
 }));
 vi.mock('../src/systems/story/dialogue/presenter', async (original) => ({
   ...await original<typeof import('../src/systems/story/dialogue/presenter')>(),
-  DialoguePresenter: class { clear() {} retireBeat() {} enqueue() {} update() {} },
+  DialoguePresenter: class { clear() {} retireBeat() {} enqueue() {} update() {} expire() {} },
 }));
 vi.mock('../src/systems/story/objectives', async (original) => ({
   ...await original<typeof import('../src/systems/story/objectives')>(),

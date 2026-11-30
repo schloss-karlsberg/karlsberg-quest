@@ -56,7 +56,7 @@ class Ambience {
     this.birdCaptionWait -= elapsed;
     this.courtCaptionWait -= elapsed;
     const p = player.position;
-    const mix = ambienceAt(era.current, p.x, p.z);
+    const mix = ambienceAt(era.current, p.x, p.z, world.look);
     const hill = Math.max(0, Math.min(1, (p.y - 300) / 60));
     const agl = player.flying ? Math.max(0, p.y - world.heightAt(p.x, p.z)) : 0;
     const onGround = Math.max(0, 1 - agl / 30);
@@ -75,6 +75,13 @@ class Ambience {
     const birdsActive = !player.flying && mix.birds > 0;
     // Birdsong (re)starting, e.g. entering the forest or changing era, captions on the next chirp.
     if (birdsActive && (!this.birdsActive || eraChanged)) this.birdCaptionWait = 0;
+    if (!birdsActive && this.birdsActive) {
+      this.birdCaption?.();
+      this.birdCaption = null;
+      this.birds?.dispose();
+      this.birds = null;
+      this.birdTimer = 3;
+    }
     this.birdsActive = birdsActive;
     if (birdsActive && (this.birdTimer -= elapsed) <= 0) this.playBirds(mix.birds);
 

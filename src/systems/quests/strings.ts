@@ -10,6 +10,7 @@ export const QUESTS_DE: Record<string, string> = {
   'quest.viaPath': 'Wegpunkt: {label}',
   'quest.detourHint': 'Folge dem Lichtstrahl zum nächsten Wegpunkt: {where}.',
   'quest.viaDoor': 'Eingang: {label}',
+  'quest.viaGate': 'Um die Schlossmauern zum Ehrenhofgitter',
   'quest.viaInner': 'Tür: {label}',
   'quest.shiftAtMarker': 'Zum Ankerpunkt gehen. Dort Q für den Zeitsprung drücken.',
   'quest.shiftHere': 'Q für den Zeitsprung drücken.',

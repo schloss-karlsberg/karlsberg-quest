@@ -79,10 +79,10 @@ export interface ClueEnv {
  * - found          already examined / heard
  * - hidden         preconditions (clues, flags, skill) not met: not in the world at all
  * - needs-scan     a relief feature: invisible without the right Relief-Blick mode
- * - needs-lantern  visible as a faint glint, but only readable with the lantern lit
+ * - needs-lantern / needs-dark  visible as a faint glint, with a lantern prompt at the spot
  * - available      can be examined / listened to
  */
-export type ClueStatus = 'found' | 'hidden' | 'needs-scan' | 'needs-lantern' | 'available';
+export type ClueStatus = 'found' | 'hidden' | 'needs-scan' | 'needs-lantern' | 'needs-dark' | 'available';
 
 const has = (s: ReadonlySet<string> | readonly string[], id: string) => (s instanceof Set ? s.has(id) : (s as readonly string[]).includes(id));
 
@@ -107,7 +107,8 @@ export function clueStatus(c: ChronikClue, env: ClueEnv): ClueStatus {
   if (!skillMet(r?.skill, env.skills)) return 'hidden';
   const scan = requiredScan(c);
   if (scan > 0 && env.scanMode < scan) return 'needs-scan';
-  if ((r?.lantern || c.needsLantern) && !env.lanternLit) return 'needs-lantern';
+  if ((r?.lantern ?? c.needsLantern) === true && !env.lanternLit) return 'needs-lantern';
+  if (r?.lantern === false && env.lanternLit) return 'needs-dark';
   return 'available';
 }
 

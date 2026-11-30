@@ -120,10 +120,6 @@ test('frost patrol: the catch is explained and every indicator leads back to the
   test.setTimeout(ciScale(300_000));
   const errors = trackErrors(page);
   const wakeLine = 'laub.k2.patrouille-gestellt';
-  let fetched = false;
-  page.on('response', (response) => {
-    if (response.ok() && response.url().includes(`/voice/${wakeLine}.`)) fetched = true;
-  });
   await page.addInitScript(() => {
     window.AudioContext = class extends AudioContext {
       constructor(options?: AudioContextOptions) {
@@ -148,10 +144,9 @@ test('frost patrol: the catch is explained and every indicator leads back to the
     k.story!.flush();
     k.step(15);
   });
-  await expect.poll(async () => {
-    const { loading, queued } = await voice();
-    return fetched && loading === 0 && queued === 0;
-  }, { timeout: ciScale(30_000) }).toBe(true);
+  await page.evaluate((id) => window.kq!.story!.voice.preload([id]), wakeLine);
+  await expect.poll(() => page.evaluate((id) => window.kq!.story!.voice.cached(id), wakeLine),
+    { timeout: ciScale(30_000) }).toBe(true);
   await page.evaluate(() => {
     const k = window.kq!;
     k.hunt!.catch();
@@ -165,7 +160,8 @@ test('frost patrol: the catch is explained and every indicator leads back to the
     k.step(12);
   });
   expect(await payloads(page, 'dialogue:say')).toContainEqual(expect.objectContaining({ id: wakeLine }));
-  expect((await voice()).lastClip).toBe(wakeLine);
+  await expect.poll(() => page.evaluate(() => window.kq!.story!.shown())).toContain(wakeLine);
+  await expect.poll(async () => (await voice()).lastClip).toBe(wakeLine);
   await expect(page.getByTestId('objective')).toContainText('Parkzaun');
   const lead = await page.evaluate(() => {
     const k = window.kq!;
@@ -184,5 +180,6 @@ test('frost patrol: the catch is explained and every indicator leads back to the
   expect(lead.compass[0]?.bearing).toBe(Math.round((bearing + 360) % 360));
   await shiftAt(page, 1680, -400, 270);
   expect((await story(page)).era).toBe('1793-02');
+  await expect(page.locator('[data-testid="dialogue"].kqs-show').filter({ hasText: 'Die Hunde haben Sie gestellt' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -302,12 +302,15 @@ describe('the frost patrol on Continue', () => {
     expect(game.storyLayer.byTestId('story-curtain')?.textContent).toContain('Die Hunde haben dich gestellt.');
     for (let i = 0; i < 240; i++) game.tick();
     expect(game.era.current).toBe('today');
-    expect(game.dialogue().shown()).toContain('laub.k2.patrouille-gestellt');
+    const radio = game.dialogue();
+    expect(radio.shown()).toContain('laub.k2.patrouille-gestellt');
+    expect(radio.state().dialogue?.id).toBe('laub.k2.patrouille-gestellt');
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.heim', x: 1680, z: -400 });
     game.player.teleport(1680, -400);
     game.pressShift();
     game.tick();
     expect(game.era.current).toBe('1793-02');
+    expect(radio.state().dialogue?.id).not.toBe('laub.k2.patrouille-gestellt');
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.allee' });
   });
 
@@ -1398,8 +1401,13 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.events.emit('game:start', { resumed: true });
     const hooks = game.dialogue();
     const current = () => hooks.state().dialogue;
-    for (let i = 0; i < 80 && !current()?.text.includes('Ein Rock, der nicht leuchtet'); i++) game.tick(0.25);
-    expect(current()?.text).toContain('Ein Rock, der nicht leuchtet');
+    for (let i = 0; i < 80 && current(); i++) game.tick(0.25);
+    game.events.emit('dialogue:say', {
+      speaker: 'laub', id: 'test.bleiche-briefing',
+      text: 'Am Bach beginnt die Bleiche. Die Wäscherin schaut zum Weg. Hinter der zweiten Leine sieht sie Sie nicht.',
+      ms: 10_000,
+    });
+    expect(current()?.id).toBe('test.bleiche-briefing');
     const briefing = current()!;
     expect(game.storyLayer.byTestId('dialogue')?.classList.contains('kqs-speaking')).toBe(false);
     for (let i = 0; i < shownFor * 60; i++) game.tick();
@@ -1430,7 +1438,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(restarts).toBe(shownFor === 1 ? 1 : 0);
   });
 
-  it.each([false, true])('queues Laub’s coat directions only while the favour remains unaccepted (accepted: %s)', async (accepted) => {
+  it.each([false, true])('starts the coat quest without repeating the arrival advice (favour accepted: %s)', async (accepted) => {
     const initial = createInitialState();
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
@@ -1452,7 +1460,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       game.tick(0.25);
       heard ||= hooks.state().dialogue?.text.includes('Ein Rock, der nicht leuchtet.') === true;
     }
-    expect(heard).toBe(!accepted);
+    expect(heard).toBe(false);
     expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.counts.bitte ?? 0).toBe(Number(accepted));
   });
 

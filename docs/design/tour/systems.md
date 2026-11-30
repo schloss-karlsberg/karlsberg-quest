@@ -67,6 +67,10 @@ visitor occupies a run waypoint, a dog can round it from the edge of the collisi
 
 ## 3. Tour group that follows the guide
 
+At the deer stop, the tracker keeps the crouch and hold-still directions visible through the camera
+cue. Gerold’s briefing lowers the phone until the two instructions finish. The hosted deer-photo
+test draws the hand-back frame and observes the release of camera ownership before raising the phone.
+
 **What it does.** Gerold walks the route stop by stop. Fourteen visitors follow him in a loose cluster, and two dogs follow Jost after the car-park gathering. They sit off the edge of the group at the car park so the visitor gaps stay clear. At each stop the group gathers around the guide. Gerold speaks when the player is within 12 m. If the player falls more than 25 m behind, the group waits and Gerold requests a wait bark. After the Quelle stop the group continues towards the plateau through the Bussole beat. The era shift hides today's group and the tour's chapter cleanup disposes of it.
 
 The guide's compass marker uses the gold objective diamond. Its distance label has its own row on

@@ -293,7 +293,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k4.x.tor",
+              "id": "laub.k4.x.tor", "until": {"not": {"era": "today"}},
               "speaker": "laub",
               "text": "Hier. Q. Siebzehnhundertsechsundneunzig, drei Jahre nach dem Feuer. Es ist Frühjahr, und keiner heizt mehr."
             }
@@ -348,7 +348,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k4.x.kuppe",
+              "id": "laub.k4.x.kuppe", "until": {"any": [{"have": {"clue": "clue.k4.hohenburg"}}, {"not": {"era": "1796"}}]},
               "speaker": "laub",
               "text": "Schauen Sie nach Südwesten. Über die Stadt hinweg. Nein, weiter links. Der Berg mit den Mauerresten."
             }
@@ -360,7 +360,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k4.x.kuppe_2",
+              "id": "laub.k4.x.kuppe_2", "until": {"any": [{"have": {"clue": "clue.k4.hohenburg"}}, {"not": {"era": "1796"}}]},
               "speaker": "laub",
               "text": "Ein Geometer steht auf einer Kuppe und schaut. Das ist der ganze Beruf. Die Kuppe ist im Westen, das Schauen geht mit E."
             }
@@ -372,7 +372,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k4.x.rueckwaerts",
+              "id": "laub.k4.x.rueckwaerts", "until": {"any": [{"have": {"clue": "echo.k4.rueckwaerts"}}, {"not": {"era": "1796"}}]},
               "speaker": "laub",
               "text": "Und jetzt halten Sie E. Halten. Ich will Ihnen zeigen, in welche Richtung die Steine früher gefahren sind.",
               "delay": 2
@@ -603,7 +603,7 @@
             { "do": "meter", "id": "vergessen", "active": false },
             {
               "do": "say",
-              "id": "laub.k4.x.ruhe",
+              "id": "laub.k4.x.ruhe", "until": {"any": [{"have": {"clue": "clue.k4.laub_1840"}}, {"not": {"era": "1796"}}]},
               "speaker": "laub",
               "text": "Hier frisst er nicht. Hier erinnere ich mich zu gut. Halten Sie E. Ich halte die Luft an, falls ich welche habe."
             }
@@ -670,7 +670,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k4.x.allee",
+              "id": "laub.k4.x.allee", "until": {"enter": {"x": 1216, "z": -1571, "r": 22, "era": "today"}},
               "speaker": "laub",
               "text": "Nach Westen treiben sie uns, dann die Allee hinauf. Da oben war der Zwinger. Sie gehen nach Hause, {Name}. Und wir mit."
             }
@@ -796,7 +796,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k4.x.jost",
+              "id": "laub.k4.x.jost", "until": { "talked": { "npc": "pikeur", "chapter": "k4" } },
               "speaker": "laub",
               "text": "Gehen Sie hin. Er wartet seit zweihundert Jahren, dass einer stehen bleibt. Ich weiß, wie das ist."
             }

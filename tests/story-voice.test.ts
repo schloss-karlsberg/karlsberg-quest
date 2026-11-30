@@ -285,3 +285,36 @@ it('drops a queued recorded warning after leaving its era', async () => {
 
 it.todo('Choose whether an era-bound warning that already started should finish its recording after a shift.');
 it.todo('Choose the murmur cadence for reduced motion, where fallback subtitles render all at once.');
+
+it('starts the recording on the first unpaused frame when a line became current during a pause', async () => {
+  const { hooks, pause, take, frame, step, dialogue } = await setupStoryVoice();
+  pause.paused = true;
+  frame();
+  hooks.say('imhoff', 'Willkommen!', recording.id);
+  step(0.1);
+  expect(hooks.shown()).toContain(recording.id);
+  expect(dialogue.querySelector('.kqs-typed')?.textContent).toBe('Will');
+  expect(take).not.toHaveBeenCalled();
+  pause.paused = false;
+  frame();
+  expect(take).toHaveBeenCalledOnce();
+  expect(hooks.voice.stats()).toMatchObject({ lastClip: recording.id, playing: true, murmured: 0 });
+});
+
+it.each(['expired', 'skipped', 'aged'] as const)('does not start a deferred recording after the line is %s', async (reason) => {
+  const { events, state, pause, take, frame, step, dialogue, hooks } = await setupStoryVoice();
+  pause.paused = true;
+  frame();
+  events.emit('dialogue:say', {
+    speaker: 'imhoff', text: 'Willkommen bei unserer Führung am Karlsberg!', id: recording.id,
+    until: { flag: 'test.moved-on' },
+  });
+  if (reason === 'expired') state.mutable.flags['test.moved-on'] = true;
+  if (reason === 'skipped') dialogue.dispatchEvent(new Event('mousedown'));
+  if (reason === 'aged') step(0.75);
+  expect(hooks.state().dialogue?.id).toBe(recording.id);
+  pause.paused = false;
+  frame();
+  expect(take).not.toHaveBeenCalled();
+  if (reason === 'expired') expect(hooks.state().dialogue).toBeNull();
+});

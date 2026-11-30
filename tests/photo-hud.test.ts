@@ -186,10 +186,11 @@ it('drops a blocked-camera message that was queued behind the conversation', () 
   const { ctx, photo, events } = phoneHarness();
   events.emit('story:phone-block', { active: true });
   expect(photo.open()).toBe(false);
-  const [, , onShow] = vi.mocked(ctx.ui.toast).mock.calls[0]!;
-  expect(onShow?.()).toBe(t('photo.toast.dialog'));
+  const [text, , , , valid] = vi.mocked(ctx.ui.toast).mock.calls[0]!;
+  expect(text).toBe(t('photo.toast.dialog'));
+  expect(valid?.()).toBe(true);
   events.emit('story:phone-block', { active: false });
-  expect(onShow?.()).toBeNull();
+  expect(valid?.()).toBe(false);
 });
 
 it('puts a same-era loaded game back into play with the phone down', () => {

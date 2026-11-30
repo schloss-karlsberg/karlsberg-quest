@@ -7,6 +7,7 @@ import type { Era } from '../src/core/era';
 import { t } from '../src/i18n';
 import ambience, { AMBIENCE_CAPTION_GAP } from '../src/systems/ambience';
 import { ambienceAt } from '../src/systems/ambience/profile';
+import { lookFor } from '../src/systems/story';
 
 function atStop(id: string, era: (typeof ERAS)[number] = 'today') {
   const stop = [...tour.stops, ...ascent.stops].find((stop) => stop.id === id)!;
@@ -199,17 +200,19 @@ function captionScene() {
   const player = { position, flying: false };
   const era: { current: Era } = { current: 'today' };
   const settings = { state: { subtitles: true } };
+  const world = { heightAt: () => 0, look: undefined as ReturnType<typeof lookFor> | undefined };
+  const retiredOutdoor: string[] = [];
   const ctx = {
     audio: { unlocked: false },
     player,
     era,
     settings,
-    world: { heightAt: () => 0 },
+    world,
     t,
     ui: { hud: { ambientCaption: (text: string, _ms: number, fiction?: boolean) => {
       if (text === 'Wind rauscht.' || text === 'Vögel zwitschern.') {
         outdoor.push(text);
-        return () => {};
+        return () => retiredOutdoor.push(text);
       }
       const caption = text + (fiction ? ' (Fiktion)' : '');
       shown.push(caption);
@@ -220,6 +223,8 @@ function captionScene() {
   return {
     shown,
     outdoor,
+    retiredOutdoor,
+    world,
     removed,
     era,
     settings,
@@ -232,3 +237,30 @@ function captionScene() {
     tick(dt: number) { ambience.update(dt); },
   };
 }
+
+it('removes the bird and court captions when summer 1789 turns to night without an era change', () => {
+  const scene = captionScene();
+  try {
+    scene.era.current = '1789';
+    scene.move('plateau');
+    scene.tick(10);
+    expect(scene.outdoor).toContain('Vögel zwitschern.');
+    expect(scene.shown).toContain('In der Ferne klappern Hufe. (Fiktion)');
+    scene.world.look = lookFor('night', '1789');
+    scene.tick(0.2);
+    expect(scene.retiredOutdoor).toContain('Vögel zwitschern.');
+    expect(scene.removed).toContain('In der Ferne klappern Hufe. (Fiktion)');
+    scene.tick(40);
+    expect(scene.outdoor.filter((caption) => caption === 'Vögel zwitschern.')).toHaveLength(1);
+    expect(scene.shown).toHaveLength(1);
+  } finally {
+    ambience.dispose();
+  }
+});
+
+it('uses the same outdoor mix for audio and captions during night and winter', () => {
+  const { x, z } = tour.stops.find((stop) => stop.id === 'weiher')!;
+  expect(ambienceAt('1789', x, z, lookFor('night', '1789'))).toMatchObject({ birds: 0, court: 0 });
+  expect(ambienceAt('1789', x, z, lookFor('night', '1789')).pond).toBeGreaterThan(0);
+  expect(ambienceAt('1789', x, z, { ...lookFor('day', '1789'), season: 2 })).toMatchObject({ birds: 0, pond: 0, brook: 0 });
+});

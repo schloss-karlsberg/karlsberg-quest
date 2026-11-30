@@ -62,7 +62,7 @@ export class ClueMarkers {
         this.items.set(clue.id, m);
       }
       m.status = status;
-      m.target = status === 'available' ? 1 : status === 'needs-lantern' ? 0.28 : 0;
+      m.target = status === 'available' ? 1 : (status === 'needs-lantern' || status === 'needs-dark') ? 0.28 : 0;
     }
   }
 

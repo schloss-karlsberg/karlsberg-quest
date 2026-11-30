@@ -358,7 +358,8 @@ const k2Quests = {
       ],
       objectives: [
         { id: 'zaun', type: 'reach', text_de: 'Am Parkzaun beim Carlsluster Torhaus: Q – Februar 1793', where: place(1680, -400, 30) },
-        { id: 'fetzen', type: 'examine', clue: 'clue.k2.zaun', text_de: 'Am Zaun hängt etwas (L: Laterne, E)' },
+        { id: 'fetzen', type: 'examine', clue: 'clue.k2.zaun', text_de: 'Am Zaun die Laterne anzünden ({lantern}) und den Fetzen untersuchen',
+          hint_de: 'Am Zaun die Laterne anzünden ({lantern}), dann den Fetzen untersuchen ({listen}).' },
         { id: 'allee', type: 'reach', after: ['fetzen'], text_de: 'Der Spur im Raureif folgen, die Apfelallee hinauf', where: place(1500, -542, 16) },
         { id: 'orangerie', type: 'reach', after: ['allee'], text_de: 'Leise weiter, bis zur Orangerie', where: place(1275, -960, 34) },
         { id: 'wagen', type: 'echo', clue: 'clue.k2.orangerie', text_de: 'In Mannlichs Fenstern brennt Licht: zuhören' },

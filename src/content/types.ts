@@ -64,7 +64,7 @@ export interface Clue {
   /** What finding it gives the player. */
   reveals: { nouns?: string[]; facts?: string[]; flags?: string[] };
   /** Preconditions (skills, scan mode, other clues). */
-  requires?: { clues?: string[]; skill?: string; scanMode?: 1 | 2 | 3; flags?: string[] };
+  requires?: { clues?: string[]; skill?: string; scanMode?: 1 | 2 | 3; flags?: string[]; lantern?: boolean };
   fiction?: boolean;
   /** Echo shown at a date that is not a playable era (e.g. "November 1840"); `where.era` is the nearest playable era. */
   echoDate_de?: string;

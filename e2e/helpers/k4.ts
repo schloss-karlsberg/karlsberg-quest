@@ -298,6 +298,8 @@ export async function playK4(page: Page, o: PlayOptions = {}): Promise<void> {
   s = await story(page);
   expect(s.beat).toBe('k4_4');
   expect(s.era).toBe('1789');
+  // The shared card slot can deliver the echo transcript after the shift has started.
+  await putAwayPages(page);
   expect(await untilLine(page, 'laub.k4.x.gerueste', 20)).toBe(true);
   await shot(page, '02-rueckwaerts-1789');
   await drainLines(page);

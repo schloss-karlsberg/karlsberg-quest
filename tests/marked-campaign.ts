@@ -96,7 +96,8 @@ export async function runMarkedCampaign(game: CampaignGame) {
     const known = discoveries().includes(id);
     if (known && !scripted) return false;
     if (!scripted) {
-      if (c.needsLantern) player.stats.lanternLit = true;
+      const lantern = c.requires?.lantern ?? c.needsLantern;
+      if (lantern !== undefined) player.stats.lanternLit = lantern;
       const status = clueStatus(c, { found: discoveries(), flags: state.state.flags, skills: state.state.skills,
         scanMode: requiredScan(c), lanternLit: player.stats.lanternLit });
       if (status !== 'available') return false;

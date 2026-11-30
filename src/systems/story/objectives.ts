@@ -4,7 +4,7 @@
  * the target and glows warm when you face it.
  */
 import { h, svg } from '../../ui/dom';
-import { objectiveInputText } from '../../ui/actionLabel';
+import { type ActionLabelInput, objectiveInputText } from '../../ui/actionLabel';
 import type { Hud } from '../../ui/hud';
 import { waymarkDistance } from '../../ui/waymark';
 import type { AnimalSave } from '../animals/types';
@@ -82,6 +82,7 @@ export class ObjectiveView {
   constructor(
     parent: HTMLElement,
     private readonly hud: Hud,
+    private readonly input?: ActionLabelInput,
   ) {
     ensurePortraitDefs();
     this.textEl = h('span.kqs-obj-text');
@@ -102,7 +103,7 @@ export class ObjectiveView {
       this.hud.storyTarget = null;
       return;
     }
-    this.textEl.textContent = objectiveInputText(o.text, this.shiftLabel);
+    this.textEl.textContent = objectiveInputText(o.text, this.shiftLabel, this.input);
     this.el.classList.add('kqs-show');
     if (o.x === undefined) this.hud.setMarker('objective', null);
   }
@@ -173,7 +174,7 @@ export class ObjectiveView {
     const lead = this.hud.questLead;
     this.shiftLabel = opts.shiftLabel ?? this.shiftLabel;
     const label = lead?.shift || (o && lead?.story === o) ? lead.label : o?.text;
-    const text = label ? objectiveInputText(label, this.shiftLabel) : '';
+    const text = label ? objectiveInputText(label, this.shiftLabel, this.input) : '';
     if (this.textEl.textContent !== text) this.textEl.textContent = text;
     const caughtFallback = o?.id === 'k1.rock.caught' && lead?.story !== o;
     const dup = !!lead?.tracker && !caughtFallback;

@@ -73,7 +73,8 @@
           "id": "fetzen",
           "type": "examine",
           "clue": "clue.k2.zaun",
-          "text_de": "Am Zaun hängt etwas (L: Laterne, E)"
+          "text_de": "Am Zaun die Laterne anzünden ({lantern}) und den Fetzen untersuchen",
+          "hint_de": "Am Zaun die Laterne anzünden ({lantern}), dann den Fetzen untersuchen ({listen})."
         },
         {
           "id": "allee",

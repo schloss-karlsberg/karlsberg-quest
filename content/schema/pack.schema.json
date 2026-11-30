@@ -85,6 +85,7 @@
             "clues": { "type": "array", "items": { "type": "string" } },
             "skill": { "type": "string" },
             "scanMode": { "enum": [1, 2, 3] },
+            "lantern": { "type": "boolean" },
             "flags": { "type": "array", "items": { "type": "string" } }
           }
         },

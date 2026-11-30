@@ -195,6 +195,32 @@ for (const [name, device] of Object.entries(DEVICES)) {
 test.describe('survey tools on a landscape phone', () => {
   test.use({ ...DEVICES['iphone-13'] });
 
+  test('the Rondell highlights the lantern while standing in the light', async ({ page }) => {
+    await page.goto('./?notitle&nosave&fresh&manual&q=low');
+    await waitForHooks(page, ['story', 'hunt', 'lantern', 'chronik']);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.story!.goto('k1', 'k1_12');
+      k.setEra('1789');
+      k.teleport(1815, 348);
+      k.ctx.events.emit('lantern:request', { lit: true, refill: true });
+      k.step(12);
+    });
+    const lantern = page.getByRole('button', { name: 'Laterne', exact: true });
+    await expect(page.locator('.kq-prompt.show')).toContainText('Laterne löschen');
+    await expect(lantern).toHaveClass(/\bcue\b/);
+    await lantern.tap();
+    await page.evaluate(() => window.kq!.step(15));
+    expect(await page.evaluate(() => window.kq!.lantern!.state().lit)).toBe(false);
+    await expect(page.getByTestId('touch-interact')).toContainText('Lauschen');
+    const action = await center(page, 'touch-interact');
+    const finger = new Finger(await page.context().newCDPSession(page), 1);
+    await finger.start(action.x, action.y);
+    await page.evaluate(() => window.kq!.step(60));
+    await finger.end();
+    expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBe('clue.k1.feuerwerk');
+  });
+
   test('opens one survey menu and uses relief, measurement and spirit view by touch', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await bootField(page);
@@ -732,6 +758,32 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
     }
   }
 
+  // The live minimap selector must reserve a band for the debug chip, with or without radio.
+  await page.addStyleTag({ content: readFileSync(new URL('../src/systems/minimap/minimap.css', import.meta.url), 'utf8') });
+  await page.evaluate(() => {
+    const root = document.querySelector('.kq-root')!;
+    root.insertAdjacentHTML('beforeend', '<canvas class="kq-minimap"></canvas>');
+    document.documentElement.style.removeProperty('--kq-minimap-slot');
+    document.querySelector<HTMLElement>('.kqs-card')!.hidden = true;
+    document.querySelector('.kq-t-btn.interact')!.classList.remove('lit');
+  });
+  for (const [width, height] of [[844, 390], [640, 360]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const radio of [false, true]) {
+      await page.locator('.kqs-dlg').evaluate((el, show) => el.classList.toggle('kqs-show', show), radio);
+      const protectedAreas = ['.kq-bullet-time', '.kq-compass-clip', '.kq-dock-vitals'];
+      const otherAreas = ['.kq-minimap', '.kq-court-meter', '.kq-subtitles .line', ...(radio ? ['.kqs-dlg-body'] : [])];
+      for (const [i, selector] of protectedAreas.entries()) {
+        const a = await box(selector);
+        for (const other of [...protectedAreas.slice(i + 1), ...otherAreas]) {
+          const b = await box(other);
+          expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y,
+            `${selector} and ${other} at ${width}×${height} (radio=${radio})`).toBe(true);
+        }
+      }
+    }
+  }
+
   // On the narrowest layout, hiding the minimap returns its full slot to the dialogue.
   await page.setViewportSize({ width: 568, height: 320 });
   await page.evaluate(() => {
@@ -740,6 +792,6 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
     for (const edge of ['l', 'r', 't', 'b']) root.style.setProperty(`--kq-safe-${edge}`, '0px');
   });
   const withMap = await box('.kqs-dlg');
-  await page.evaluate(() => document.documentElement.style.setProperty('--kq-minimap-slot', '0'));
+  await page.locator('.kq-minimap').evaluate((canvas: HTMLCanvasElement) => { canvas.hidden = true; });
   expect((await box('.kqs-dlg')).width - withMap.width).toBe(84);
 });

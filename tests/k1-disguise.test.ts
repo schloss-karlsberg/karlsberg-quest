@@ -106,7 +106,7 @@ describe('k1 disguise: lines and codex', () => {
     const goal = inspection.on?.find((r) => r.id === 'k1_0c.damals')?.do.find((a) => a.do === 'objective');
     expect(goal).toMatchObject({
       id: 'k1.musterung',
-      text: 'Vor dem Ehrenhofgitter den Brief vorzeigen. Bei der Musterung stillstehen, nicht zielen oder schlagen.',
+      text: 'Vor dem Ehrenhofgitter den Brief vorzeigen. Laterne aus ({lantern}) und stillstehen, ohne zu zielen oder zu schlagen.',
     });
   });
 

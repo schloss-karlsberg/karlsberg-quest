@@ -128,7 +128,8 @@ export function validateQuests(files: { file: string; data: QuestFile }[], refs:
       if (!isStr(q.summary_de)) err(file, qid, 'missing summary_de');
       if (q.era !== undefined && !isEra(q.era)) err(file, qid, `unknown era '${String(q.era)}'`);
       checkGiver(q, file, qid, err, warn);
-      checkLines(q.offer, 'offer', file, qid, refs, err, warn, true);
+      const silentVoiceOffer = q.giver && typeof q.giver === 'object' && 'voice' in q.giver && q.offer?.length === 0;
+      checkLines(q.offer, 'offer', file, qid, refs, err, warn, !silentVoiceOffer);
       checkLines(q.progress, 'progress', file, qid, refs, err, warn);
       checkLines(q.turnin_lines, 'turnin_lines', file, qid, refs, err, warn);
       checkLines(q.history, 'history', file, qid, refs, err, warn);

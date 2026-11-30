@@ -325,7 +325,7 @@
             { "do": "quest", "op": "offer", "id": "q.k3.buch", "onResume": true },
             {
               "do": "say",
-              "id": "laub.k3.x.zu_soll",
+              "id": "laub.k3.x.zu_soll", "until": {"any": [{"talked": {"npc": "soll"}}, {"not": {"era": "1793-07"}}]},
               "speaker": "laub",
               "text": "In der Registratur im Nordflügel sitzt einer und zählt, was fehlt. Wenn das nicht Soll ist, fresse ich meine Messkette.",
               "delay": 3
@@ -338,7 +338,7 @@
       "exit": [
         {
           "do": "say",
-          "id": "laub.k3.x.seite",
+          "id": "laub.k3.x.seite", "until": {"any": [{"enter": {"x": 1210, "z": -1114, "r": 25, "era": "1793-07"}}, {"not": {"era": "1793-07"}}]},
           "speaker": "laub",
           "text": "Eine Seite aus zwanzig Jahren. Stecken Sie sie ein. Und dann zurück in den Ehrenhof: Es dämmert, und die Strohkarren stehen noch da. Ich traue ihnen nicht.",
           "delay": 6
@@ -753,7 +753,7 @@
           "id": "jost-wartet",
           "when": { "all": [{ "quest": { "id": "q.k3.hunde", "state": "ready" } }, { "timer": 30 }] },
           "do": [
-            { "do": "say", "id": "laub.k3.x.jost", "speaker": "laub", "text": "Der Junge an den Türen. Jost. Gehen Sie hin, E. Er hat etwas für Ihren Stab." }
+            { "do": "say", "id": "laub.k3.x.jost", "until": {"any": [{"talked": {"npc": "jost", "chapter": "k3z"}}, {"quest": {"id": "q.k3.hunde", "state": "done"}}, {"not": {"era": "1793-07"}}]}, "speaker": "laub", "text": "Der Junge an den Türen. Jost. Gehen Sie hin, E. Er hat etwas für Ihren Stab." }
           ]
         }
       ]

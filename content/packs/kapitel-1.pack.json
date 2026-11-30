@@ -759,7 +759,7 @@
       "id": "clue.k1.feuerwerk",
       "title_de": "Erinnerung: Das Feuerwerk",
       "kind": "echo",
-      "text_de": "E halten am Rondell. Der Sommer wird zu Winter, Lämpchen am Hang, eine Menge ist zu hören, aber nicht zu sehen. Keine Bilder von Verletzten, keine Stimme der Opfer. Gedenkort: sichere Zone, solange das Echo läuft. (Enthält auch clue.k1.kanonen.)",
+      "text_de": "Laterne löschen und am Rondell lauschen. Der Sommer wird zu Winter, Lämpchen am Hang, eine Menge ist zu hören, aber nicht zu sehen. Keine Bilder von Verletzten, keine Stimme der Opfer. Gedenkort: sichere Zone, solange das Echo läuft. (Enthält auch clue.k1.kanonen.)",
       "where": {
         "x": 1815,
         "z": 348,
@@ -776,6 +776,9 @@
         "facts": [
           "entry.k1.gedenk"
         ]
+      },
+      "requires": {
+        "lantern": false
       },
       "fiction": true,
       "echoDate_de": "19. Dezember 1785",
