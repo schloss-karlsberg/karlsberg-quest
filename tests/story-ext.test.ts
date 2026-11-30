@@ -17,6 +17,7 @@ import { assembleEpilogue, epilogueLines } from '../src/systems/story/endings/as
 import { isWrapped, meterSeconds, newMeter, relieve, tickMeter } from '../src/systems/story/meters';
 import type { Action, StoryFile } from '../src/systems/story/types';
 import { validateStories } from '../src/systems/story/validate';
+import { storyEnv as env } from './story-env';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const pack = (name: string) => JSON.parse(readFileSync(`${ROOT}content/packs/${name}.pack.json`, 'utf8')) as ContentPack;
@@ -26,22 +27,6 @@ const VOICES = pack('voices').dialogue ?? [];
 const ENDEN = pack('enden').dialogue ?? [];
 const TOUR = pack('tour').dialogue ?? [];
 
-function env(over: Partial<StoryEnv> = {}): StoryEnv {
-  return {
-    era: 'today',
-    x: 0,
-    z: 0,
-    flags: {},
-    inventory: { clues: [], nouns: [], items: [] },
-    chronik: {},
-    scan: 0,
-    map: false,
-    stance: 'stand',
-    lantern: false,
-    caseFacts: () => null,
-    ...over,
-  };
-}
 const ev = (c: Parameters<typeof evaluate>[0], e: StoryEnv, latched: Record<string, number> = {}) => evaluate(c, e, latched, 'k', 0);
 const line = (id: string, trigger: DialogueLine['trigger'], extra: Partial<DialogueLine> = {}): DialogueLine => ({ id, speaker: 'laub', text_de: id, trigger, ...extra });
 

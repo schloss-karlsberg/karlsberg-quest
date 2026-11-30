@@ -13,7 +13,7 @@ import { buildPathRaster, rasterAt } from '../src/world/rasters';
 
 const dir = new URL('../public/data/', import.meta.url);
 
-export interface WorldData {
+interface WorldData {
   grid: GridDesc;
   ground: Uint8Array;
   paths: Float32Array;
