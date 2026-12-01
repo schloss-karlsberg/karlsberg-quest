@@ -169,6 +169,12 @@ const DISSOLVE_STYLES: readonly DissolveKind[] = ['mist', 'sparks', 'smoke', 'as
 const ABILITY_TOAST_AFTER = 10;
 /** Seconds of cooldown a boss keeps on every attack while an award waits for or holds the band. */
 const AWARD_BOSS_HOLD = 0.3;
+/**
+ * Most game seconds one boss supply award may hold the boss's attacks and captions: the reveal title
+ * (2.3 s) and the notice's 4.2 s with some slack. The supply comes once per boss, so this bounds the
+ * whole hold of a fight; past it the fight goes on as if no award waited.
+ */
+export const AWARD_HOLD_MAX = 8;
 
 class Combat {
   readonly sim: CombatSim;
@@ -413,6 +419,8 @@ class Combat {
     };
     ev.on('era:change', ({ from, to, restoring }) => {
       this.bossAttempt = null;
+      this.awardHoldLeft = 0;
+      this.deferredCaptions.length = 0;
       // a shift into the past is a fresh start: Lebenskraft and Bannlicht full (playtest round 4:
       // the third try at the Pikeur began at 61/172)
       if (!restoring && from === 'today' && to !== 'today' && !this.sim.p.dead) this.restore('shift');
@@ -446,6 +454,8 @@ class Combat {
     ev.on('photo:combat-blocked', ({ text }) => this.caption(text, 'info', 2200, true));
     ev.on('save:loaded', () => {
       this.bossAttempt = null;
+      this.awardHoldLeft = 0;
+      this.deferredCaptions.length = 0;
       this.wakeBalms = 0;
       this.introCam = null;
       this.titleLeft = 0;
@@ -541,6 +551,7 @@ class Combat {
     if (shortfall > 0) {
       this.emit('item:grant', { item: 'item.balsam', count: shortfall, quiet: true, reason: 'combat:boss-supply' });
       this.ctx.ui.actionAward(t('combat.bossSupply', { count: shortfall }), 4200);
+      this.awardHoldLeft = AWARD_HOLD_MAX;
     } else this.ctx.save.autosave('combat-boss-supply', true);
   }
 
@@ -700,6 +711,14 @@ class Combat {
     return this.sim.live().filter((e) => !e.add && e.hp > 0 && e.state !== 'leave');
   }
 
+  /** Game seconds the boss supply award may still hold attacks and captions (AWARD_HOLD_MAX at most). */
+  private awardHoldLeft = 0;
+
+  /** The boss supply award waits for or holds the band, within its bounded hold. */
+  private get holdingForAward(): boolean {
+    return this.awardHoldLeft > 0 && !!this.ctx.ui.actionNotices?.awardPending;
+  }
+
   /** Pinned captions held back while an award has the notice band (F-A2); shown once it is gone. */
   private readonly deferredCaptions: { text: string; cls: string; ms: number }[] = [];
 
@@ -709,7 +728,7 @@ class Combat {
    * the award is shown whole, once, and the caption keeps its full time after it.
    */
   private caption(text: string, cls = '', ms = 1400, pin = false): void {
-    if (this.ctx.ui.actionNotices?.awardPending) {
+    if (this.holdingForAward) {
       if (pin && !this.deferredCaptions.some((c) => c.text === text)) this.deferredCaptions.push({ text, cls, ms });
       return;
     }
@@ -720,13 +739,17 @@ class Combat {
   /**
    * While an award waits for or holds the band, a boss engaged in the fight starts no new attack
    * (its wind-up's caption would take the band): the award comes up in the first free moment and
-   * stays its full time. Pinned captions held meanwhile follow once it has gone.
+   * stays its full time. Pinned captions held meanwhile follow once it has gone. Only the boss
+   * supply award holds, once per boss and for AWARD_HOLD_MAX game seconds at most: a band that
+   * never comes free cannot stop the fight.
    */
-  private holdForAward(): void {
-    if (this.ctx.ui.actionNotices?.awardPending) {
+  private holdForAward(dt: number): void {
+    if (this.holdingForAward) {
+      this.awardHoldLeft = Math.max(0, this.awardHoldLeft - dt);
       this.sim.holdBossAttacks(AWARD_BOSS_HOLD);
       return;
     }
+    this.awardHoldLeft = 0;
     for (const c of this.deferredCaptions.splice(0)) this.hud.caption(c.text, c.cls, c.ms, true);
   }
 
@@ -759,7 +782,7 @@ class Combat {
       this.titleLeft -= dt;
       if (this.titleLeft <= 0) this.hud.hideTitle();
     }
-    this.holdForAward();
+    this.holdForAward(dt);
     const evs = this.frozenAI ? this.stepFrozen(dt * slowK, inp) : this.sim.step(dt * slowK, inp);
     // One step's events land in one autosave: a last guard's kill XP must not persist a cleared
     // cache group before travel opens the cache on enemy:cleared.

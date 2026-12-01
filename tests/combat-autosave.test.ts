@@ -7,7 +7,7 @@ import { GameStateStore, createInitialState } from '../src/core/state';
 import type { KqHooks } from '../src/debug/hooks';
 import { itemDef } from '../src/rpg/items';
 import { LEVEL_XP } from '../src/rpg/stats';
-import combatSystem from '../src/systems/combat';
+import combatSystem, { AWARD_HOLD_MAX } from '../src/systems/combat';
 import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
 import { loadBundledQuests, questsInPlay } from '../src/systems/quests/data';
 import { QuestBook, createQuestSlice, seededRng } from '../src/systems/quests/logic';
@@ -504,17 +504,20 @@ it('keeps the boss from starting an attack and holds pinned captions while an aw
   state.mutable.era = '1793-07';
   const events = new EventBus();
   const save = new SaveManager(state, new MemoryStorage(), events);
-  const { sim, step, ctx } = startCombat(state, events, save, new Vector3(), '1793-07');
+  const { sim, step, ctx, actionAward } = startCombat(state, events, save, new Vector3(), '1793-07');
   const notices = { awardPending: true };
   Object.assign(ctx.ui, { actionNotices: notices });
-  events.emit('enemy:spawn', { group: 'award-boss', kind: 'strohmann', era: '1793-07', x: 0, z: -4, count: 1, boss: true });
-  const boss = () => sim.live().find((e) => e.group === 'award-boss')!;
+  const group = 'q.k3.strohmann.strohmann';
+  events.emit('enemy:spawn', { group, kind: 'strohmann', era: '1793-07', x: 0, z: -4, count: 1, boss: true });
+  const boss = () => sim.live().find((e) => e.group === group)!;
   const states = new Set<string>();
-  for (let i = 0; i < 60 * 12; i++) {
+  // within the hold's bound (the supply award is due: no balms in the bag)
+  for (let i = 0; i < 60 * (AWARD_HOLD_MAX - 1.5); i++) {
     step();
     states.add(boss().state);
   }
   expect(boss().aggro).toBe(true);
+  expect(actionAward).toHaveBeenCalledTimes(1);
   expect(states.has('windup')).toBe(false);
   caption.mockClear();
   events.emit('photo:combat-blocked', { text: 'Erst den Kampf beenden.' });
@@ -525,6 +528,49 @@ it('keeps the boss from starting an attack and holds pinned captions while an aw
   step();
   // the held lesson follows with its full time, pinned
   expect(caption).toHaveBeenCalledWith('Erst den Kampf beenden.', 'info', 2200, true);
+  let wound = false;
+  for (let i = 0; i < 60 * 8 && !wound; i++) {
+    step();
+    wound = boss().state === 'windup';
+  }
+  expect(wound).toBe(true);
+});
+
+it('bounds the award hold: a band that never comes free stops neither the boss nor its captions', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { sim, step, ctx, actionAward } = startCombat(state, events, save, new Vector3(), '1793-07');
+  // the award never gets the band (a card or caption stays up)
+  Object.assign(ctx.ui, { actionNotices: { awardPending: true } });
+  const group = 'q.k3.strohmann.strohmann';
+  events.emit('enemy:spawn', { group, kind: 'strohmann', era: '1793-07', x: 0, z: -4, count: 1, boss: true });
+  const boss = () => sim.live().find((e) => e.group === group)!;
+  step();
+  expect(actionAward).toHaveBeenCalledTimes(1);
+  let woundAt = -1;
+  for (let i = 0; i < 60 * 20 && woundAt < 0; i++) {
+    step();
+    if (boss().state === 'windup') woundAt = i / 60;
+  }
+  expect(woundAt).toBeGreaterThan(AWARD_HOLD_MAX - 1.5);
+  expect(woundAt).toBeLessThan(AWARD_HOLD_MAX + 8);
+  caption.mockClear();
+  events.emit('photo:combat-blocked', { text: 'Erst den Kampf beenden.' });
+  expect(caption).toHaveBeenCalledWith('Erst den Kampf beenden.', 'info', 2200, true);
+});
+
+it('holds no boss without its own supply award, even while another award waits', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { sim, step, ctx, actionAward } = startCombat(state, events, save, new Vector3(), '1793-07');
+  Object.assign(ctx.ui, { actionNotices: { awardPending: true } });
+  events.emit('enemy:spawn', { group: 'award-boss', kind: 'strohmann', era: '1793-07', x: 0, z: -4, count: 1, boss: true });
+  const boss = () => sim.live().find((e) => e.group === 'award-boss')!;
+  expect(actionAward).not.toHaveBeenCalled();
   let wound = false;
   for (let i = 0; i < 60 * 8 && !wound; i++) {
     step();
