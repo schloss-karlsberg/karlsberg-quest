@@ -98,7 +98,8 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
   }
 }
 .kq-t-stick-ghost.kq-hidden,
-.kq-t-stick:not(.kq-hidden) ~ .kq-t-stick-ghost,
+/* the ghost comes before the stick in the DOM, so a sibling selector cannot see the stick */
+.kq-touch:has(> .kq-t-stick:not(.kq-hidden)) > .kq-t-stick-ghost,
 html[data-kq-photo] .kq-t-stick-ghost {
   display: none;
 }
