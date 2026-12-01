@@ -35,3 +35,10 @@ it('fiction is labelled „Fiktion“ everywhere, on the talk panel too (round 1
   expect(t('npc.tag.fiction')).toBe('Fiktion');
   expect(t('npc.tag.fiction')).toBe(t('story.tag.fiction'));
 });
+
+it('Marlene says the Rohrbach and brother-in-law idea once at the start of chapter 2 (round 14 R14-17)', () => {
+  const lines = (k2 as unknown as { dialogue: { id: string; text_de: string }[] }).dialogue.filter((l) => l.id === 'marlene.k2.pfeiffer' || l.id === 'marlene.k2.rohrbach');
+  expect(lines).toHaveLength(2);
+  expect(lines.filter((l) => /Rohrbach/.test(l.text_de))).toHaveLength(1);
+  expect(lines.filter((l) => /Schwager/.test(l.text_de))).toHaveLength(1);
+});

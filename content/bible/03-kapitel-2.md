@@ -223,7 +223,7 @@
 
 - `marlene.k2.morgen`: „Morgen. Frost heute Nacht, die Pfützen sind zu. Deine Bussole war beschlagen, von innen. Das geht doch gar nicht.“
 - `marlene.k2.pfeiffer`: siehe `clue.k2.marlene`.
-- `marlene.k2.rohrbach`: „In Rohrbach gibt's, glaub ich, eine Straße, die nach ihm heißt. Ich müsste meinen Schwager fragen. Der weiß auch nicht alles, sagt aber alles.“ (Vorsicht: Straßenname nicht geprüft; die Zeile bleibt bewusst unsicher.)
+- `marlene.k2.rohrbach`: „Angeblich heißt dort heute sogar eine Straße nach ihm. Nachgeguckt hab ich nie.“ (Vorsicht: Straßenname nicht geprüft; die Zeile bleibt bewusst unsicher.)
 - `marlene.k2.abend` (nach der Jagd): „Du bist ja ganz durchgefroren. Und du riechst nach Pferd. Ich frag nicht.“
 
 ---

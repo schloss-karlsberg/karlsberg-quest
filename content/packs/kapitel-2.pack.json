@@ -853,7 +853,7 @@
     {
       "id": "marlene.k2.rohrbach",
       "speaker": "marlene",
-      "text_de": "In Rohrbach gibt’s, glaub ich, eine Straße, die nach ihm heißt. Ich müsste meinen Schwager fragen. Der weiß auch nicht alles, sagt aber alles.",
+      "text_de": "Angeblich heißt dort heute sogar eine Straße nach ihm. Nachgeguckt hab ich nie.",
       "trigger": {
         "event": "clue:found",
         "id": "clue.k2.marlene",

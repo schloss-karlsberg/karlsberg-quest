@@ -206,3 +206,27 @@ describe('a line that has not typed a letter yet (round thirteen R13-12)', () =>
     expect(classes.has('kqs-unstarted')).toBe(false);
   });
 });
+
+describe('a history line that a fight holds (round 14 R14-7)', () => {
+  it('plays again after the fight when it was cut short, but not when it had already been read', () => {
+    let fight = false;
+    const { presenter, shown } = setup(false, (item) => fight && !!item.lore);
+    const long = 'Das Stroh ist vom Feind, das Feuer ist vom Feind, und die Leute, die die Löffel heraustragen, sind von hier.';
+    // read: the fight starts after the whole line has been up for a while
+    presenter.enqueue(line('read', { lore: true, text: long }));
+    for (let i = 0; i < 20; i++) presenter.update(0.25);
+    fight = true;
+    presenter.update(0.3);
+    fight = false;
+    for (let i = 0; i < 80; i++) presenter.update(0.25);
+    expect(shown.filter((id) => id === 'read')).toHaveLength(1);
+    // cut short: the fight starts at once
+    presenter.enqueue(line('cut', { lore: true, text: long }));
+    presenter.update(0.05);
+    fight = true;
+    presenter.update(0.3);
+    fight = false;
+    for (let i = 0; i < 80; i++) presenter.update(0.25);
+    expect(shown.filter((id) => id === 'cut')).toHaveLength(2);
+  });
+});
