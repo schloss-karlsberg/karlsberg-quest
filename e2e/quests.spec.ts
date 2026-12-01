@@ -4,7 +4,7 @@ import { logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 /**
  * Action-RPG quests (docs/ACTION-RPG.md §8): Hanne gives a task (! over her head) → accept in the
@@ -18,19 +18,7 @@ import { SCREENS } from './helpers/common';
 mkdirSync(SCREENS, { recursive: true });
 test.describe.configure({ timeout: ciScale(300_000) });
 
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
 const Q = 'q.test.lohnzettel';
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 type Rec = { n: string; p: unknown }[];
 

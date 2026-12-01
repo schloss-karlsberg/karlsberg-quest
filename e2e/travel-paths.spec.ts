@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 /**
  * Playtest round 10 (F-10, "no visible Waldweg to follow"): in the present day the Wegweiser
@@ -11,19 +11,6 @@ import { SCREENS } from './helpers/common';
  * paths"). Screenshot: test-results/screens/travel-paths-damm.png.
  */
 mkdirSync(SCREENS, { recursive: true });
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 /** The Damm / Mauerrest at the Weiher's west end, and the hohe Stufe (prologue P3). */
 const DAMM = { x: 816, z: -884 };

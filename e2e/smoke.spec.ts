@@ -3,7 +3,7 @@ import { type Page, expect, test } from '@playwright/test';
 import { ciScale, desktopViewport, reviewShots } from './helpers/ci';
 import { openPause } from './helpers/pause';
 import { logicPage } from './helpers/logic-page';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 import { SAVE_KEY } from '../src/core/save';
 import { createInitialState, serializeState } from '../src/core/state';
 import { createStorySlice } from '../src/systems/story/engine';
@@ -21,17 +21,8 @@ function holdRequest() {
   return { pending, release };
 }
 
-/** Console noise that is not an error of ours (software WebGL perf warnings, pointer lock in headless). */
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
+function trackSmokeErrors(page: Page): string[] {
+  const errors = trackErrors(page);
   page.on('requestfailed', (r) => errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText ?? ''}`));
   page.on('response', (r) => {
     if (r.status() >= 400) errors.push(`http ${r.status()}: ${r.url()}`);
@@ -74,7 +65,7 @@ async function shoot(page: Page, name: string, v: View): Promise<void> {
 }
 
 test('the tour starts with audio and Continue restores the read-only autosave', async ({ page }) => {
-  const errors = trackErrors(page);
+  const errors = trackSmokeErrors(page);
   const legacy = JSON.parse(readFileSync(new URL('../tests/fixtures/saves/v0.8.0.json', import.meta.url), 'utf8'));
   delete legacy.meta.savedAt;
   const stored = JSON.stringify(legacy);
@@ -340,7 +331,7 @@ test.describe('world', () => {
     // Draw all twelve views on SwiftShader. PNGs are kept for optional review.
     test.setTimeout(ciScale(360_000));
     if (reviewShots) await page.setViewportSize(desktopViewport);
-    const errors = trackErrors(page);
+    const errors = trackSmokeErrors(page);
     // today: forest over the ruin of the main palace (POI r03-01)
     await shoot(page, 'today-ruin', { era: 'today', x: 1240, z: -1060, yaw: 250, pitch: -4 });
     await shoot(page, 'today-ruin-air', { era: 'today', x: 1000, z: -1100, yaw: 95, pitch: -20, fly: 90 });
@@ -374,7 +365,7 @@ test.describe('world', () => {
   });
 
   test('player walks, crouches, uses spirit view only today, and state saves', async ({ page }) => {
-    const errors = trackErrors(page);
+    const errors = trackSmokeErrors(page);
     const r = await page.evaluate(() => {
       const k = window.kq!;
       k.setEra('today');

@@ -8,23 +8,11 @@ import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
 import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale } from './helpers/ci';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 mkdirSync(SCREENS, { recursive: true });
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 async function shot(page: Page, name: string, hideDialogue = false): Promise<void> {
   // the chapter card of a jumped-to chapter would cover the picture (and Laub, when he talks over it)

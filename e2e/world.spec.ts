@@ -3,7 +3,7 @@ import { type Page, expect } from '@playwright/test';
 import { logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale } from './helpers/ci';
 import { openPause } from './helpers/pause';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 /**
  * World track (playtest round 2, "fewer empty walks, more wow"): the survey points (activate,
@@ -13,19 +13,6 @@ import { SCREENS } from './helpers/common';
  * Screenshots: test-results/screens/fun-world-*.png.
  */
 mkdirSync(SCREENS, { recursive: true });
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);

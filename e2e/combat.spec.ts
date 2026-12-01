@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
 import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 /**
  * Combat: the Messstab, the dodge, the Bannlicht, spectral enemies, the four bosses, dying without
@@ -10,19 +10,6 @@ import { SCREENS } from './helpers/common';
  * test-results/screens/rpg-combat-*.png — look at them after visual changes.
  */
 mkdirSync(SCREENS, { recursive: true });
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 /** A meadow south of the Apfelallee, far from the field station and from NPCs. */
 const FIELD = { x: 1452, z: -640, yaw: 330 };

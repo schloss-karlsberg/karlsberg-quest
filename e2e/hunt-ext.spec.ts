@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
 import { logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 /**
  * Hunt extensions + the menagerie: snow tracks (Ch. 2), the driving pack (Ch. 4), the finale at
@@ -11,19 +11,6 @@ import { SCREENS } from './helpers/common';
  * and menagerie-*.png — look at them after visual changes.
  */
 mkdirSync(SCREENS, { recursive: true });
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 async function shot(page: Page, name: string): Promise<void> {
   // the story's ambient dialogue (Laub reacting to the horn) would cover the feature views
