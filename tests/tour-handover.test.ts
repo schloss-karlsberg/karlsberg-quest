@@ -75,7 +75,7 @@ describe('saves from before the spring became home', () => {
   });
 });
 
-describe('the tour hands over into chapter 1', () => {
+describe('the tour hands over into chapter 2', () => {
   it('grants the handover items, survey skills and level 3 XP', () => {
     const tour = story('00-tour');
     const actions = tour.beats.flatMap((beat) => [
@@ -136,14 +136,20 @@ describe('the tour hands over into chapter 1', () => {
     expect(JSON.stringify(ankunft)).not.toMatch(/über Nacht|Erst die Quelle|quelle:touch/);
   });
 
-  it.each(['t12', 't13', 't17', 't18'])('continues a tour slot at %s with the correct staff ownership', (beat) => {
+  it.each(Array.from({ length: 18 }, (_, i) => i + 1))('loads and re-saves a legacy tour slot at t%i', (number) => {
     const state = createInitialState();
-    state.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat };
+    const beat = `t${number}`;
+    state.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat, beatTime: 3 };
+    state.player.x = 947;
+    state.player.z = -840;
+    state.era = number === 18 ? '1789' : 'today';
     state.systems.progression = createProgressionSlice();
     const saved = deserializeState(JSON.stringify(state));
-    expect(saved.systems.story!.beat).toBe(beat);
-    expect(saved.systems.progression!.inventory['item.stab.esche']).toBe(beat === 't12' ? undefined : 1);
-    expect(saved.systems.progression!.equipped.weapon).toBe(beat === 't12' ? null : 'item.stab.esche');
+    expect(saved.systems.story).toMatchObject({ active: true, chapter: 'tour', beat, beatTime: 3 });
+    expect(saved.player).toEqual(state.player);
+    expect(saved.era).toBe(state.era);
+    expect(saved.systems.progression!.inventory['item.stab.esche']).toBe(number < 13 ? undefined : 1);
+    expect(saved.systems.progression!.equipped.weapon).toBe(number < 13 ? null : 'item.stab.esche');
     expect(saved.systems.progression!.xp).toBe(0);
     expect(deserializeState(JSON.stringify(saved))).toEqual(saved);
   });
@@ -294,6 +300,38 @@ describe('saves from the old opening (a look at 1789, back to the present, a sec
     game.current.era = '1789';
     game.tick();
     expect(game.at()).toBe(`k1/${beat}`);
+  });
+
+  it('completes the legacy arrival quest using retained gate and watch progress', () => {
+    const state = atSpring('k1', 'k1_1', { 'court.admitted': true });
+    state.era = '1789';
+    const arrival = 'q.k1.ankunft';
+    state.systems.quests = { ...createQuestSlice(), tracked: [arrival], quests: {
+      [arrival]: { state: 'active', counts: { quelle: 1, wechsel: 1, wache: 1 }, t: 3 },
+    } };
+    const game = play(state);
+    expect(game.book.count(arrival, 'wechsel')).toBe(1);
+    expect(game.book.count(arrival, 'wache')).toBe(1);
+    game.tick();
+    expect(game.at()).toBe('k1/k1_1');
+
+    game.book.handle('clue:found', { id: 'clue.k1.fluegel', era: '1789' });
+    game.tick();
+    expect(game.book.state(arrival)).toBe('done');
+    expect(game.at()).toBe('k1/k1_2');
+  });
+
+  it.each([
+    ['k2', 'k2_2', '1793-02'],
+    ['k3', 'k3_2', '1793-07'],
+    ['k4', 'k4_5', '1796'],
+    ['enden', 'e1', 'today'],
+  ] as const)('leaves a later %s/%s slot in its saved era', (chapter, beat, era) => {
+    const state = atSpring(chapter, beat);
+    state.era = era;
+    Object.assign(state.player, { x: 1300, z: -1200 });
+    const saved = deserializeState(JSON.stringify(state));
+    expect(saved).toMatchObject({ era, player: state.player, systems: { story: { chapter, beat, active: true } } });
   });
 
   it('leaves saves of the new flow alone (k1_0 in 1789 or waiting for Q in the present, later beats)', () => {

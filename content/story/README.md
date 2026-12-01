@@ -48,6 +48,11 @@ one behind, because the tour used to be a prologue. Renaming them would touch ev
 In docs and code comments "K1" … "K4" usually mean the ids. The testing aid `?kapitel=2…5`
 uses the displayed chapter numbers.
 
+The new-game tour finishes in 1789 after a single touch at the trough. `k1` continues in the same
+era and place and leads to the coat at the Bleiche. Choosing `k1` from the chapter menu starts
+at the spring in the present, with Q available there. Continue resumes an unfinished
+`tour/t18` crossing and moves saves waiting for the retired second touch to 1789.
+
 ## Static progression checks
 
 Run `pnpm validate` after editing beats, quests or packs. Each progression finding gives the

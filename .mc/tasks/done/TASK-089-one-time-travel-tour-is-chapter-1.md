@@ -4,7 +4,7 @@ aliases:
 - TASK-089
 title: 'Story structure: travel in time once and stay; the tour is chapter 1, „Der Hof“ is chapter 2'
 slug: one-time-travel-tour-is-chapter-1
-status: in-progress
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -20,15 +20,10 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-01
 ---
 
 # Story structure: travel in time once and stay; the tour is chapter 1, „Der Hof“ is chapter 2
-
-## Current work
-
-- Verify the one-shift handover, legacy slots and present-only survey points against the integrated browser suite. The flow, labels, save migration and docs shipped through PRs #138 and #149.
-- Review later chapter dialogue that still implies multiple days. The separate alternate flows below remain historical proposals.
 
 ## Goal
 
@@ -44,21 +39,28 @@ spring below the palace, and chapter 2 „Der Hof“ begins there, outside the g
 
 ## Acceptance criteria
 
-- [ ] A new game has exactly one „Wasser berühren“ before the court: touch at `tour/t17`, arrive in
-      1789, keep control, no fade to black, no return to the present, no second touch.
-- [x] The chapter card after the jump reads „Der Hof“ / „Kapitel 2 · Sommer 1789“ and shows in 1789
-      at the Brunnenstube; the first objective is the coat at the Bleiche („Ein Rock, der nicht
-      leuchtet …“).
-- [x] Chapter labels for the player: Kapitel 1 „Die Führung“, 2 „Der Hof“, 3 „Die Flucht“,
-      4 „Die Nacht“, 5 „Der Steinbruch“; no „Prolog“ on a card or in Pause → Kapitel.
-- [x] Laub's eleven survey tripods and walk-up discoveries appear only in the present.
-- [ ] No tutorial is taught twice or lost (table in „Target flow“).
-- [ ] Old saves at every point of the old flow load and can finish the game: `tour/t1…t18`,
-      `k1/k1_0` (present, waiting for the second touch), `k1/k1_0b…`, legacy `prolog` saves. Unit
-      tests cover each; none needs a touch that is no longer offered.
-- [ ] `pnpm typecheck && pnpm test && pnpm validate && pnpm build` green per PR; the hosted e2e
-      suite green per PR (campaign included).
-- [ ] PRD, tour design, bibles and the story README describe the new flow.
+- [x] One „Wasser berühren“ and control returned in 1789. `00-tour.story.json` uses one
+  `quelle:touch` gate at `t17` and a resumable shift at `t18`; `01-kapitel-1.story.json`
+  continues the handover. `story-runtime.test.ts` checks the single touch, free movement,
+  and that the handover preserves the player’s place and era.
+- [x] „Der Hof“ / „Kapitel 2 · Sommer 1789“ at the Brunnenstube, then the coat. The runtime
+  test checks card order, the Bleiche lead and the usable „Rock nehmen“ prompt.
+- [x] The five chapter cards and Pause → Kapitel use the shared story titles. `story.test.ts`
+  checks all five titles and numbers. Chapter 4 is „Der Nachmittag“, as shipped in TASK-192.
+- [x] All eleven tripods and their discoveries are present-only. `src/systems/travel/` filters
+  them by era and `travel-era.test.ts` verifies every past era and the return.
+- [x] Tutorials carry through the handover. `tour-slice.test.ts` checks the guide, walk, dogs,
+  photo, staff and spring sequence. `k1-disguise.test.ts` and `story.test.ts` check the coat,
+  admission, return anchor and day/night lantern rules. Combat’s dodge lesson and the hunt’s
+  concealment tips remain in `src/systems/combat/` and the K1 story respectively.
+- [x] Legacy saves load at every row in the save table. `tour-handover.test.ts` covers
+  `tour/t1…t18`, both arrival eras, the retired second touch, prelude and courtyard progress,
+  all retired prologue beats and later chapters. The marker-driven tests in
+  `story-runtime.test.ts` reload and play every current beat to each of the three credits.
+- [x] Four local gates and hosted browser coverage. Main `119b922f` passed the
+  [full browser suite](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46591320620)
+  and the [uninterrupted campaign](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46591320435).
+- [x] The PRD §4.2, tour design, story bibles and story README describe the one-shift handover.
 
 ## Analysis
 
@@ -180,8 +182,8 @@ No `STATE_VERSION` bump; migrations detect the old shape (`src/core/state.ts` `d
 | legacy `prolog` (`src/core/legacy-prologue.ts`) | → `k1/k1_0`, `era: today` | → `k1/k1_0`, `era: 1789` (same target id, so `tests/title.test.ts` and `tests/tour-handover.test.ts` shapes hold) |
 | `k2…k4`, `enden` | | unchanged |
 
-Chapter replay (Pause → Kapitel → „Der Hof“) and `kq.story.goto('k1')` enter through the
-checkpoint, which now sets 1789 at the spring.
+Chapter replay (Pause → Kapitel → „Der Hof“) and `kq.story.goto('k1')` use the present-day
+checkpoint and the Q anchor. The `?kapitel=2` shortcut starts in 1789.
 
 ### 5. Blast radius
 
@@ -264,34 +266,26 @@ The edited voice line shipped with slice 1.
 
 **Files to touch:** see „Blast radius“.
 
-**Steps:**
+**Steps verified on main and the round-13 branch:**
 
-PR 1 — `feat(story): the first time travel is one-way`
-- [ ] 1. `00-tour.story.json` `t18`: no fade, new `laub.t.1789` text („Nicht fort. Nur zweihundert
-      Jahre weiter, je nachdem, wie man rechnet. Sommer 1789. Atmen Sie.“), `shift → 1789` with
-      `onResume`, complete on `tour.ende` and era 1789.
-- [ ] 2. `01-kapitel-1.story.json`: `checkpoint.era` 1789, chapter `wake` (Quelle, today); `k1_0`
-      as the arrival beat with a „heute“ safety reaction; drop the `quelle` progress in `k1_1`.
-- [ ] 3. `kapitel1.mjs`: remove the two `morgen.quelle` lines, rework `q.k1.ankunft`; run
-      `node scripts/content-build/build.mjs`, `pnpm validate`.
-- [ ] 4. `migrateFirstJump` (+ `legacy-prologue.ts` era) with unit tests for every row of the save
-      table.
-- [ ] 5. Unit tests listed above.
-- [ ] 6. e2e helpers first, then the specs; run `tour-slice`, `chapter-prolog`, `chapter-k1-quelle`,
-      `quelle`, `smoke` locally one at a time, the rest and the campaign in CI.
-- [ ] 7. Docs for the flow (PRD row and §4.2, tour README decision, bibles, ACTION-RPG §14).
-
-Slice 2 — `feat(ui): the tour is chapter 1, „Der Hof“ chapter 2`
-- [x] 8. `sub_de` of the five chapters; `ui.keys.measure`; grep player text for chapter numbers.
-- [x] 9. `?kapitel=2…5` in `src/boot.ts`; `e2e/quests.spec.ts`; CONTRIBUTING, RELEASE,
-      NEXT-SESSION and the AGENTS.md mapping.
-
-Slice 3 — `feat(story): the first stay lasts until the story goes home` (owner decision 1)
-- [x] 10. K1 `oel-a` off for the day part (as K4 runs without an oil meter); `lauf-zurueck` toast
-      reworded; check lantern / Bannlicht supply without the meter; `chapter-k1`, `campaign`,
-      `story.test.ts` assertions on the oil meter.
-
-PR 4 — dropped: the clip was cut instead of re-recorded (in PR 1).
+1. [x] `t18` shifts on resume and completes in 1789 after Laub’s shortened line. The one-touch
+   and no-black-fade assertions are in `tour-handover.test.ts`.
+2. [x] `k1_0` continues the arrival, and its present-day reaction sets the Q anchor. The replay
+   checkpoint and wake are at today’s Quelle. `story.test.ts` checks the shared coordinates and
+   the fallback route.
+3. [x] `kapitel1.mjs` generates the arrival quest without the retired touch. The unit test loads
+   the generated quest and checks its remaining objectives.
+4. [x] `migrateFirstJump` and `migrateLegacyPrologue` put the retired openings into 1789.
+   `tour-handover.test.ts` exercises each save-table row, including later quest progress.
+5. [x] The unit suites exercise the tour, title Continue, quest progression, voice, anchor and
+   survey contracts. The marker-driven story-runtime test also verifies every beat on Continue.
+6. [x] `e2e/helpers/tour.ts` and `e2e/helpers/k1.ts` exercise the revised handover. The full
+   browser and campaign runs on main linked above cover the tour, spring and later chapters.
+7. [x] The linked design and behaviour docs describe the shipped flow.
+8. [x] `story.test.ts` checks the display names and numbers, including TASK-192’s Chapter 4 name.
+9. [x] `story/devstart.ts` maps the visible chapter numbers, covered by `e2e/quests.spec.ts`.
+10. [x] `oel-tag` stops daytime oil and `oel-b` starts the night meter. `story.test.ts` and
+    the Chapter 2 browser leg cover the split.
 
 **Test plan:** gates per PR. Manual: `/?nosave&fresh` new game through the tour; with
 `kq.story.goto('tour','t17')` for the jump; old saves built in unit tests from the shapes above.
@@ -398,3 +392,8 @@ objective, Pause → Kapitel.
 - Verification on Node 24: all four local gates passed. Unit tests reported 2,744 passed, 17 todo
   and 0 failed across 247 files. Validation reported 0 errors and 28 warnings. Playwright coverage
   for the chapter cards, spring arrival, daytime lantern, chapter jumps and survey points awaits CI.
+
+- 2026-12-01: round 13 verified the acceptance criteria on `119b922f` and added load cases
+  for each tour beat and the later chapters, plus a legacy arrival quest that advances to the
+  Registratur using its retained counts. The later-chapter dialogue variants in the historical
+  proposals above remain outside the one-shift handover.
