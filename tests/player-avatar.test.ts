@@ -260,3 +260,9 @@ describe('avatar animation', () => {
     }
   });
 });
+
+it('the Messstab on the back leans at most 15° from upright, out of the lower third-person frame (round 14 R14-16)', async () => {
+  const { STAFF_BACK_TILT } = await import('../src/player/avatar');
+  expect((STAFF_BACK_TILT * 180) / Math.PI).toBeLessThanOrEqual(15);
+  expect(STAFF_BACK_TILT).toBeGreaterThan(0);
+});
