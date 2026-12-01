@@ -94,6 +94,26 @@ it('clears unfinished moves, cooldowns and unsent rewards on a same-era Continue
   expect(kills).not.toHaveBeenCalled();
 });
 
+it('clears boss-defeat slow motion on a same-era Continue', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1789';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { combat, sim, step } = startCombat(state, events, save);
+  expect(save.save('manual')).toBe(true);
+  const boss = combat.spawn('schuldbuch', { x: 0, z: -6 });
+  expect(combat.kill(boss)).toBe(1);
+  step();
+  const timeBeforeSlowStep = sim.time;
+  step();
+  expect(sim.time - timeBeforeSlowStep).toBeCloseTo(0.3 / 60, 6);
+
+  expect(save.load('manual')).toBe(true);
+  const timeAfterLoad = sim.time;
+  step();
+  expect(sim.time - timeAfterLoad).toBeCloseTo(1 / 60, 6);
+});
+
 it('cancels a lunge at an era crossing while keeping its cooldown', () => {
   const state = new GameStateStore(createInitialState());
   const events = new EventBus();

@@ -457,6 +457,7 @@ class Combat {
     ev.on('photo:combat-blocked', ({ text }) => this.caption(text, 'info', 2200, true));
     ev.on('save:loaded', () => {
       this.bossAttempt = null;
+      this.deathSlow = 0;
       this.awardHoldLeft = 0;
       this.deferredCaptions.length = 0;
       this.wakeBalms = 0;
