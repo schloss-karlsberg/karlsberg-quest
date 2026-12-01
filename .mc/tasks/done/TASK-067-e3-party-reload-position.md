@@ -34,7 +34,7 @@ and is not covered by TASK-045. **Fix it before the finish-line playtest.**
 
 ## Acceptance criteria
 
-- [x] Loading or booting into an e3 save (title „Weiter“ and a pause-menu load) places the
+- [x] Loading or booting into an e3 save (title „Weiter“; the pause menu has no load) places the
       player at the party, facing it, with the party people, scenery and dusk look in place.
 - [x] A save taken after the player walked away from the party during free play keeps the
       player where they were (no teleport back).
