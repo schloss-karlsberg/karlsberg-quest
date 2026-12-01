@@ -217,7 +217,24 @@ describe('sight cones (generalised)', () => {
     } as unknown as Parameters<typeof packCones>[0];
     const c = packCones(sim);
     expect(c).toHaveLength(1);
-    expect(c[0]).toEqual({ x: 1, z: 2, yaw: 0.5, range: 23, fov: Math.PI, level: 0.4, seen: 0.6 });
+    expect(c[0]).toEqual({ x: 1, z: 2, yaw: 0.5, range: 23, fov: Math.PI, level: 0.4, seen: 0.6, wash: 1 });
+  });
+
+  it('a chasing pack draws faint fills, the borders carry the shape (round thirteen R13-15)', async () => {
+    const { CHASE_WASH, SightCones } = await import('../src/systems/hunt/cones');
+    const sim = (state: string) => ({ state, lastSight: 30, agents: [{ kind: 'hound', lie: 0, x: 0, z: 0, heading: 0, awareness: 1, sees: 1 }] }) as unknown as Parameters<typeof packCones>[0];
+    expect(packCones(sim('chasing'))[0]!.wash).toBe(CHASE_WASH);
+    expect(packCones(sim('searching'))[0]!.wash).toBe(1);
+    const maxAlpha = (state: string) => {
+      const cones = new SightCones();
+      cones.update(sim(state), 0, 1 / 60, () => 0);
+      const a = cones.object.geometry.getAttribute('color').array as Float32Array;
+      let m = 0;
+      for (let i = 3; i < a.length; i += 4) m = Math.max(m, a[i]!);
+      return m;
+    };
+    expect(maxAlpha('chasing')).toBeLessThan(0.3);
+    expect(maxAlpha('searching')).toBeGreaterThan(0.6);
   });
 });
 

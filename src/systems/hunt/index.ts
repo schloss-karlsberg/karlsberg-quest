@@ -1592,7 +1592,8 @@ class Hunt {
       this.visuals.update(input);
     } else if (this.tableau) this.frameTableau(dt);
     else this.visuals.object.visible = false;
-    this.cones.update(sim && ctx.state.mutable.flags['hunt.cones'] === true ? sim : null, ctx.loop.time, dt, (x, z) => ctx.world.heightAt(x, z));
+    // reduced motion: the fans hold still (no pulse, no marching rim)
+    this.cones.update(sim && ctx.state.mutable.flags['hunt.cones'] === true ? sim : null, ctx.settings.state.reducedMotion ? 0 : ctx.loop.time, dt, (x, z) => ctx.world.heightAt(x, z));
     if (this.caughtT >= 0) this.caughtFrame(dt);
     this.frameKennel(dt, sim, reducedMotion);
     // a bite: the view jolts towards the pull (no shake in reduced motion)

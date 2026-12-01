@@ -1850,7 +1850,9 @@ Results: Steinbrecher win 68 → 88 %, Raffschatten pack HP left 39 → 46 %. Th
   the departure echo rolls three wagons with torchbearers north into the fog. **K2 pacing:** the
   308 m crouch-walk is now a ≤ 60 s sneak — three hounds patrol a 34 m area across the trail, each
   casting an amber sight cone on the frost (`flags['hunt.cones']`: as long as the range it would
-  notice you at right now, as wide as its view; it deepens to red when it sees you), until the
+  notice you at right now, as wide as its view; it deepens to red when it sees you; in a chase the
+  fill fades to 30 % and the inked borders carry the shape, round thirteen; reduced motion stops its
+  pulse and marching rim), until the
   hedge 80 m on: "Sicher. Aufstehen." (toast + Laub), the pack leaves. Sentries on their beats keep
   their noses up: only the cones and their ears give you away, never your prints (TASK-065). The Kabinett door (68 s of
   listening) is two short looks through the crack (< 20 s together): E puts your eye to the gap
