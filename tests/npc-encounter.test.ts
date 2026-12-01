@@ -183,6 +183,18 @@ describe('campaign NPC encounters', () => {
     expect(hold).toHaveBeenCalledWith('talk', true);
   });
 
+  it("does not take the story's call through a wall, even close by", () => {
+    const { ctx, events, state, hold } = encounter();
+    Object.assign(ctx, { storyTalkNpc: () => 'peter' });
+    // a wall between the player at the origin and Peter 2 m east
+    Object.assign(ctx.world, { collider: { hits: (x: number) => x > 0.9 && x < 1.1 } });
+    events.emit('npc:spawn', { npc: 'peter', x: 2, z: 0 });
+    ctx.player.yaw = Math.PI / 2;
+    stepNpc(1 / 60);
+    expect(state.state.flags['npc.near']).toBeUndefined();
+    expect(hold).not.toHaveBeenCalled();
+  });
+
   it("keeps the story's call to the talk range", () => {
     const { ctx, events, state, hold } = encounter();
     Object.assign(ctx, { storyTalkNpc: () => 'peter' });

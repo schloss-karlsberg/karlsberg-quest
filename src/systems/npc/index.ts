@@ -701,7 +701,8 @@ class NpcRuntime {
       const inRange = d < TALK_R || ((extended || called) && d < QUEST_TALK_R && (called || objectiveTalk || !ctx.chronikTapAvailable?.()));
       const facing = inRange && (called || facesNpc(ctx.player.yaw, body.x - p.x, body.z - p.z, d));
       const collider = ctx.world.collider;
-      const needsSight = (room && questNpc) || d >= TALK_R;
+      // a call works in any facing, so it never reaches through a wall, even close by
+      const needsSight = (room && questNpc) || d >= TALK_R || called;
       if (facing && (rank > bestRank || (rank === bestRank && d < bestD)) && this.canTalk(id, f.p.chapter ?? '') && (!needsSight || !collider || lineFree(
         p.x, p.z, body.x, body.z, (x, z) => collider.hits(x, z, 0.08, p.y), 0.2,
       ))) {
