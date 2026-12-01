@@ -133,6 +133,8 @@ export function speakerFor(npc: string): string | undefined {
 export const GROUP_ERA = 'today';
 /** Slot / separation / trunk tick. */
 export const SLOT_HZ = 10;
+/** A blocked slot must not keep a waiting visitor shuffling indefinitely. */
+const WAIT_SETTLE_LIMIT = 3;
 /** A player move larger than this in one step counts as a jump (teleport, travel, wake). */
 export const JUMP_DIST = 20;
 /** After a jump the walking leader snaps ahead when the player is farther than this. */
@@ -172,6 +174,7 @@ interface GroupRt {
   slots: Slot[];
   /** Layout of `slots` (a change drops the kept assignment, so members take the nearest new slot). */
   layout?: 'follow' | 'lane' | 'gather';
+  waitSettle?: number;
   /** Implicit group of a single `follow` npc. */
   implicit?: boolean;
 }
@@ -744,6 +747,8 @@ export class WalkRuntime {
       const paused = this.isTalking(g.leader);
       const leader = this.npcs.get(g.leader);
       const w = this.walkers.get(g.leader);
+      g.waitSettle = g.mode === 'follow' && w?.waiting && !g.implicit ? (g.waitSettle ?? 0) + dt : 0;
+      const settled = g.waitSettle >= WAIT_SETTLE_LIMIT;
       const stopped = paused || g.mode !== 'follow' || w?.arrived || w?.waiting;
       const face = stopped ? this.posOf(g.face ?? g.around ?? g.leader) : undefined;
       const speeds = memberSpeeds(leader?.speed ?? 0);
@@ -751,7 +756,7 @@ export class WalkRuntime {
         const n = this.npcs.get(m);
         const sl = g.slots[g.assign[i] ?? -1];
         if (!n || !sl) return;
-        if (paused || g.mode === 'hold') {
+        if (paused || settled || g.mode === 'hold') {
           n.speed = 0;
           if (face) n.yaw = turnTo(n.yaw, facing(n, face), turn);
           return;
@@ -764,7 +769,7 @@ export class WalkRuntime {
         const yaw = n.speed > 0.05 && Math.hypot(mx, mz) > 1e-4 ? headingOf(mx, mz) : face ? facing(n, face) : sl.yaw;
         n.yaw = turnTo(n.yaw, yaw, turn);
       });
-      if (slotTick && g.mode !== 'hold') {
+      if (slotTick && !settled && g.mode !== 'hold') {
         const pos = g.members.map((m) => this.npcs.get(m)!).filter(Boolean);
         const L = this.npcs.get(g.leader);
         // the leader (a copy) takes part in the separation without being pushed

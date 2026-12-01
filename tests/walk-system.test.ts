@@ -12,6 +12,7 @@ import barks from '../src/systems/barks';
 import { createStorySlice } from '../src/systems/story/engine';
 import { PEOPLE_MISSING, walkBodies, type PeopleApiLike } from '../src/systems/walk/bodies';
 import { WalkRuntime, memberLooks, specFor, type Body, type BodyFactory, type BodySpawn, type WalkBus } from '../src/systems/walk/runtime';
+import type { TrunksNear } from '../src/systems/walk/group';
 import { buildRoute } from '../src/systems/walk/route';
 import { stopClearings } from '../src/systems/walk/index';
 import type { Route, WalkRequest, WalkSlice } from '../src/systems/walk/types';
@@ -41,7 +42,7 @@ interface FakeBody extends Body {
   clips: string[];
 }
 
-function setup(slice: WalkSlice = { walkers: [], groups: [] }, factory?: BodyFactory) {
+function setup(slice: WalkSlice = { walkers: [], groups: [] }, factory?: BodyFactory, trunksNear?: TrunksNear) {
   const bus = new RecordingBus();
   const player = { x: 524, z: -765 };
   const world = { era: 'today', reducedMotion: false };
@@ -58,9 +59,9 @@ function setup(slice: WalkSlice = { walkers: [], groups: [] }, factory?: BodyFac
       era: () => world.era,
       reducedMotion: () => world.reducedMotion,
       // one trunk right on the route, 30 m in
-      trunksNear: (x, z, r, fn) => {
+      trunksNear: trunksNear ?? ((x, z, r, fn) => {
         if (Math.hypot(x - 512, z - -740) < r + 1) fn(512, -740, 0.5, 20);
-      },
+      }),
     },
     bodies: factory ?? ((o) => {
       const b: FakeBody = {
@@ -344,6 +345,29 @@ describe('walk system', () => {
     s.step(DT);
     expect(leader.waiting).toBe(false);
     expect(leader.s).toBeGreaterThan(stoppedAt);
+  });
+
+  it('lets the group stop and call even when a trunk occupies a wait slot', () => {
+    let trunk: { x: number; z: number } | undefined;
+    const s = setup(undefined, undefined, (x, z, r, visit) => {
+      if (trunk && Math.hypot(x - trunk.x, z - trunk.z) < r + 1) visit(trunk.x, trunk.z, 1, 20);
+    });
+    demo(s, 'einstieg');
+    const w = s.rt.walkers.get('imhoff')!;
+    for (let i = 0; i < 40 * 60 && !w.waiting; i++) s.step(DT);
+    expect(w.waiting).toBe(true);
+    const group = s.rt.groups.get('fuehrung')!;
+    trunk = { ...group.slots[group.assign[0]!]! };
+    s.step(4);
+    expect(s.bus.of('walk:bark')).toEqual([{ npc: 'imhoff', id: 'imhoff.bark.wait' }]);
+    const positions = () => MEMBERS.map((id) => {
+      const n = s.rt.npcs.get(id)!;
+      return [n.x, n.z, n.speed];
+    });
+    const stopped = positions();
+    expect(stopped.every((pose) => pose[2] === 0)).toBe(true);
+    s.step(1);
+    expect(positions()).toEqual(stopped);
   });
 
   it.each([
