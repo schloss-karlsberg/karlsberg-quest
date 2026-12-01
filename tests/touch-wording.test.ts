@@ -89,3 +89,35 @@ describe('touch wording for lines that name keys', () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe('objective steps the player has already done (round thirteen R13-6)', () => {
+  it('leaves a lit lantern step out of the line and its hint, and keeps it while dark', async () => {
+    const { dropDoneSteps, objectiveInputText: text } = await import('../src/ui/actionLabel');
+    const zaun = 'Am Parkzaun Laterne anzünden ({lantern}), Wollfetzen untersuchen';
+    expect(text(zaun, 'Q', { touchMode: false }, { lanternLit: false })).toBe('Am Parkzaun Laterne anzünden (L), Wollfetzen untersuchen');
+    expect(text(zaun, 'Q', { touchMode: false }, { lanternLit: true })).toBe('Am Parkzaun Wollfetzen untersuchen');
+    expect(dropDoneSteps('Am Parkzaun die Laterne anzünden ({lantern}), dann den Wollfetzen untersuchen ({listen}).', { lanternLit: true }))
+      .toBe('Am Parkzaun den Wollfetzen untersuchen ({listen}).');
+    expect(dropDoneSteps('Auf den Tempelstufen Laterne anzünden ({lantern}) und die Seite lesen', { lanternLit: true }))
+      .toBe('Auf den Tempelstufen die Seite lesen');
+    expect(dropDoneSteps('Hinlegen ({prone}), Laterne anzünden ({lantern}) und liegen bleiben', { lanternLit: true, stance: 'prone' }))
+      .toBe('Liegen bleiben');
+    expect(dropDoneSteps('Hinlegen ({prone}), Laterne anzünden ({lantern}) und liegen bleiben', { lanternLit: false, stance: 'prone' }))
+      .toBe('Laterne anzünden ({lantern}) und liegen bleiben');
+    const hecke = 'Laterne aus ({lantern}). Geduckt ({crouch}) am Rand zur Hecke.';
+    expect(dropDoneSteps(hecke, { lanternLit: true, stance: 'stand' })).toBe(hecke);
+    expect(dropDoneSteps(hecke, { lanternLit: false, stance: 'crouch' })).toBe('Geduckt am Rand zur Hecke.');
+  });
+
+  it('every shipped „Laterne anzünden ({lantern})“ objective still reads as a sentence once the lantern burns', async () => {
+    const { dropDoneSteps } = await import('../src/ui/actionLabel');
+    const { loadBundledQuests } = await import('../src/systems/quests/data');
+    const texts = loadBundledQuests().flatMap(({ data }) => data.quests).flatMap((q) => q.objectives.flatMap((o) => [o.text_de, o.hint_de ?? ''])).filter((s) => s.includes('{lantern}'));
+    expect(texts.length).toBeGreaterThan(2);
+    for (const s of texts) {
+      const out = dropDoneSteps(s, { lanternLit: true });
+      expect(out, s).not.toMatch(/Laterne anzünden|^[,\s]|,\s*$/);
+      expect(out.length, s).toBeGreaterThan(8);
+    }
+  });
+});

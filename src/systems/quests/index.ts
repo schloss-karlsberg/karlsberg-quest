@@ -260,6 +260,9 @@ class QuestRuntime {
       }),
       ev.on('quest:accept', ({ id }) => this.book.accept(id)),
       ev.on('quest:decline', () => (this.dirty = true)),
+      // an objective's „Laterne anzünden (L)“ step leaves the line once it is done (R13-6)
+      ev.on('lantern:toggle', () => (this.dirty = true)),
+      ev.on('player:stance', () => (this.dirty = true)),
       ev.on('quest:told', ({ id }) => this.book.told(id)),
       ev.on('quest:turnin', ({ id }) => this.book.complete(id)),
       ev.on('story:chapter', ({ id, replay }) => {

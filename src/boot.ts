@@ -29,7 +29,7 @@ import { QualityManager, gpuName, isSoftwareGpu, parseQualityParam, suggestLevel
 import { EnvLight } from './render/standard';
 import { bindViewport } from './render/viewport';
 import { SYSTEM_LOADERS } from './systems';
-import { actionLabel } from './ui/actionLabel';
+import { actionLabel, setObjectiveStateSource } from './ui/actionLabel';
 import { bindShiftNotices } from './ui/cards';
 import { type BootLoader, LoaderView, type LoadingRequest } from './ui/loader';
 import { manualSave, openLicences, openPause, setAssetLicences } from './ui/menus';
@@ -627,6 +627,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   ctxRef = ctx;
 
   // ---- HUD wiring for core events
+  // objective lines leave out a step the player has already done (a lit lantern, lying down: R13-6)
+  setObjectiveStateSource(() => ({ lanternLit: player.stats.lanternLit, stance: player.stance }));
   events.on('player:stance', ({ stance }) => ui.hud.setStance(stance === 'stand' ? '' : t(`stance.${stance}`)));
   events.on('player:fly', ({ flying }) => {
     ui.toast(t(flying ? 'fly.on' : 'fly.off'));

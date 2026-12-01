@@ -22,9 +22,42 @@ export function actionLabel(input: ActionLabelInput, action: Action, slot = 0, f
   return code ? keyLabel(code) : '';
 }
 
+/** The player's state an objective's „do X (key)“ step may already satisfy. */
+export interface ObjectiveState {
+  lanternLit?: boolean;
+  stance?: string;
+}
+
+let objectiveState: () => ObjectiveState = () => ({});
+
+/** The game registers where objective text reads the player's state (boot / the quests system). */
+export function setObjectiveStateSource(source: () => ObjectiveState): void {
+  objectiveState = source;
+}
+
+/**
+ * A step the player has already done is left out of the line, with its joiner: with the lantern lit
+ * „Am Parkzaun Laterne anzünden (L), Wollfetzen untersuchen“ reads „Am Parkzaun Wollfetzen
+ * untersuchen“ (round thirteen R13-6: pressing L as told put the lantern out). „Laterne aus (L).“
+ * with the lantern out and „Hinlegen (X), …“ lying down go the same way; crouching, „Geduckt (C)“
+ * keeps its word and loses the key.
+ */
+export function dropDoneSteps(text: string, state: ObjectiveState): string {
+  let out = text;
+  if (state.lanternLit) out = out.replace(/(?:die )?Laterne anzünden \(\{lantern\}\)(?:,? (?:dann |und )?)?/g, '');
+  // „Laterne aus (L).“ with the lantern already out: pressing L would light it
+  if (state.lanternLit === false) out = out.replace(/Laterne aus \(\{lantern\}\)(?:[.,] ?| und )?/g, '');
+  if (state.stance === 'prone') out = out.replace(/Hinlegen \(\{prone\}\)(?:,? (?:dann |und )?)?/g, '');
+  // „Geduckt (C) am Rand“ while crouching: the word stays, the key that would stand up goes
+  if (state.stance === 'crouch') out = out.replace(/ \(\{crouch\}\)/g, '');
+  if (out === text) return text;
+  out = out.replace(/\s{2,}/g, ' ').replace(/[,\s]+$/, '').trim();
+  return out.charAt(0).toLocaleUpperCase('de') + out.slice(1);
+}
+
 /** Resolve controls in authored objective text using the active input mode. */
-export function objectiveInputText(text: string, shiftLabel: string, input: ActionLabelInput = { touchMode: false }): string {
-  return text.replace(/\bQ drücken\b/g, () => input.touchMode ? `„${shiftLabel}“ antippen` : `${shiftLabel} drücken`)
+export function objectiveInputText(text: string, shiftLabel: string, input: ActionLabelInput = { touchMode: false }, state: ObjectiveState = objectiveState()): string {
+  return dropDoneSteps(text, state).replace(/\bQ drücken\b/g, () => input.touchMode ? `„${shiftLabel}“ antippen` : `${shiftLabel} drücken`)
     .replace(/\bQ\b(?: \/ „Epoche“)?/g, () => shiftLabel)
     .replace(/\{lantern\}/g, () => actionLabel(input, 'lantern', 0, 'KeyL'))
     .replace(/\{listen\}|\bE(?= halten\b)/g, () => actionLabel(input, 'listen', 0, 'KeyE'))

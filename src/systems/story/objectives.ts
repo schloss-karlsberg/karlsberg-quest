@@ -95,6 +95,11 @@ export class ObjectiveView {
     parent.append(this.bussole);
   }
 
+  /** Read the line again (the player's state changed: a done step leaves it, R13-6). */
+  reword(): void {
+    if (this.obj) this.textEl.textContent = objectiveInputText(this.obj.text, this.shiftLabel, this.input);
+  }
+
   set(o: ObjectiveState | null): void {
     this.obj = o;
     if (!o) {

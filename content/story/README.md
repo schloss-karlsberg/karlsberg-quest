@@ -119,7 +119,10 @@ objectives a catalogue room id or use a clue anchored to its room. Outdoor quest
 open carriage arches and route around enclosed rooms. Place the destination on the player's side of
 a barrier for prompts such as a door-spy echo or a clue read from outside an enclosure. Use landmarks
 for directions that the player can follow from different approaches. Objective placeholders
-`{lantern}`, `{listen}`, `{crouch}` and `{prone}` display the current control. Clues with
+`{lantern}`, `{listen}`, `{crouch}` and `{prone}` display the current control. A step the player
+has already done leaves the line (`dropDoneSteps` in `src/ui/actionLabel.ts`): „Laterne anzünden
+({lantern})“ with the lantern lit, „Laterne aus ({lantern})“ with it out, „Hinlegen ({prone})“ lying
+down; write those steps in these exact words so the rule finds them. Clues with
 `requires.lantern` state whether the lantern must be lit (`true`) or extinguished (`false`).
 Chronik reads the same live clue status for the HUD and E. It offers the lantern or relief
 control until the requirement is met. A clue behind a story flag or another undiscovered clue

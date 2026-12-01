@@ -501,6 +501,10 @@ class StoryRuntime {
       const caught = this.engine.beat()?.on?.find((r) => r.id === 'k1_0b.liese-sieht');
       if (caught) this.run(caught.do, false);
     });
+    // the objective line rereads the player's state: a done „Laterne anzünden (L)“ step leaves it (R13-6)
+    const reword = () => this.objectives.reword();
+    ctx.events.on('lantern:toggle', reword);
+    ctx.events.on('player:stance', reword);
     ctx.events.on('photo:open', () => {
       this.presenter.setSuspended(true);
       this.photoClosedFor = 0;
