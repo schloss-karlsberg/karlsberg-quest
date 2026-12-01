@@ -48,10 +48,6 @@ export function fadeToward(alpha: number, target: number, dt: number, seconds = 
   return target > alpha ? Math.min(target, alpha + step) : Math.max(target, alpha - step);
 }
 
-/**
- * Is a solid body drawn at this distance from the camera (m)? Hidden beyond the people draw limit,
- * back a little inside it, so a figure at the limit does not flicker.
- */
 /** Lens fade of a solid person (m from the lens to the chest): gone to a ghost inside NEAR, whole beyond FAR. */
 export const LENS_FADE = { near: 0.7, far: 1.7, ghost: 0.2 } as const;
 
@@ -66,6 +62,20 @@ export function lensFade(lens: number | undefined): number {
   return LENS_FADE.ghost + (1 - LENS_FADE.ghost) * t * t * (3 - 2 * t);
 }
 
+/**
+ * The lens distance a figure's fade reads (`FigureFrame.lens`), or undefined (drawn whole): only the
+ * third-person rig's own lens crowds the frame. Not in first person, not under a cut-scene camera,
+ * not for the conversation partner, and not in photo mode, where the lens is at the player's eyes
+ * and a person at arm's length is the picture (review of round thirteen R13-8).
+ */
+export function lensFor(lens: number, view: { thirdPerson: boolean; photo: boolean; cutscene: boolean; partner: boolean }): number | undefined {
+  return view.thirdPerson && !view.photo && !view.cutscene && !view.partner ? lens : undefined;
+}
+
+/**
+ * Is a solid body drawn at this distance from the camera (m)? Hidden beyond the people draw limit,
+ * back a little inside it, so a figure at the limit does not flicker.
+ */
 export function drawnAt(dist: number, was: boolean): boolean {
   if (!Number.isFinite(dist)) return true;
   return dist <= (was ? PEOPLE_LOD.drawLimit : PEOPLE_LOD.drawLimit - PEOPLE_LOD.drawReturnMargin);

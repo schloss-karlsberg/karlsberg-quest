@@ -36,7 +36,7 @@ import { Voice } from '../story/dialogue/voice';
 import type { LoadedModel } from '../../assets/loader';
 import { modelFor } from '../characters/catalog';
 import { GhostFigure, type NpcFigure } from './figure';
-import { figureLook, kneels, loadedPlacement } from './look';
+import { figureLook, kneels, lensFor, loadedPlacement } from './look';
 import { RiggedNpc } from './rigged';
 import { SolidFigure } from './solid';
 import { BYE, ESCORT_REJOIN_R, GREET, IDLE_TURN_S, NEAR_TURN_S, TALK_TURN_S, answer, approachYaw, askedTopics, availableTopics, clueFor, facesNpc, hasWords, sweepYaw, talkLines, talkedFlag, yawToward } from './logic';
@@ -888,9 +888,9 @@ class NpcRuntime {
       }
       f.fig.talk = this.talking?.npc === id && this.view.busy ? 1 : 0;
       const lookAt = this.talking?.npc === id || (d < 9 && !(watching && f.yawOverride !== undefined)) ? face : null;
-      // the rig's lens only (no cut-scene shot, not the conversation partner): R13-8
+      // the rig's lens only (no cut-scene shot, no photo mode, not the conversation partner): R13-8
       const lens = Math.hypot(cam.position.x - o.position.x, cam.position.y - (o.position.y + f.fig.look.height * 0.6), cam.position.z - o.position.z);
-      f.fig.frame(dt, { reducedMotion: reduced, reducedFlash: ctx.settings.state.reducedFlash, px, face: 0, lookAt, dist: cam.position.distanceTo(o.position), lens: ctx.player.thirdPerson && !ctx.cinematic?.cameraOwner && this.talking?.npc !== id ? lens : undefined });
+      f.fig.frame(dt, { reducedMotion: reduced, reducedFlash: ctx.settings.state.reducedFlash, px, face: 0, lookAt, dist: cam.position.distanceTo(o.position), lens: lensFor(lens, { thirdPerson: ctx.player.thirdPerson, photo: ctx.player.rig?.photoMode === true, cutscene: !!ctx.cinematic?.cameraOwner, partner: this.talking?.npc === id }) });
     }
     // quest glyphs over the heads (hidden while that conversation is open)
     this.glyphs.frame(

@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import type { LoadedModel } from '../src/assets/loader';
 import { type CharacterModel, costumeFor, modelFor } from '../src/systems/characters/catalog';
 import { GhostFigure } from '../src/systems/npc/figure';
-import { LENS_FADE, SOLID_FADE_S, drawnAt, fadeToward, figureLook, kneels, lensFade, loadedPlacement } from '../src/systems/npc/look';
+import { LENS_FADE, SOLID_FADE_S, drawnAt, fadeToward, figureLook, kneels, lensFade, lensFor, loadedPlacement } from '../src/systems/npc/look';
 import { RiggedNpc } from '../src/systems/npc/rigged';
 import { ROSTER, lookFor } from '../src/systems/npc/roster';
 import { SolidFigure } from '../src/systems/npc/solid';
@@ -189,6 +189,16 @@ describe('npc look: a solid person on the real models', () => {
     expect(lensFade(1.2)).toBeGreaterThan(LENS_FADE.ghost);
     expect(lensFade(1.2)).toBeLessThan(1);
     fig.dispose();
+  });
+
+  it('only the third-person rig fades people at the lens: not in photo mode, a cut scene or a talk', () => {
+    const rig = { thirdPerson: true, photo: false, cutscene: false, partner: false };
+    expect(lensFor(1, rig)).toBe(1);
+    // the phone is at the player's eyes: a person at arm's length is the picture, not a ghost
+    expect(lensFor(1, { ...rig, photo: true })).toBeUndefined();
+    expect(lensFor(1, { ...rig, thirdPerson: false })).toBeUndefined();
+    expect(lensFor(1, { ...rig, cutscene: true })).toBeUndefined();
+    expect(lensFor(1, { ...rig, partner: true })).toBeUndefined();
   });
 
   it('every roster figure builds a solid body: hats, props and the pike included', async () => {
