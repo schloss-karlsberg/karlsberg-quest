@@ -44,6 +44,37 @@ it.each([true, false])('autosaves the arrival pose with manual play set to %s', 
   expect(curtain.remove).toHaveBeenCalledTimes(1);
 });
 
+it.each(['shift', 'cinematic', 'knockout'] as const)('abandons a pending arrival when a %s starts', (scene) => {
+  const { hooks, events, player, pauseReasons, loop, save } = setupTravel();
+  loop.manual = false;
+  const arrived = vi.fn();
+  events.on('travel:arrived', arrived);
+  expect(hooks.go('karlsbergquelle')).toBe(true);
+  if (scene === 'shift') events.emit('shift:begin', { from: 'today', to: '1789' });
+  else if (scene === 'cinematic') events.emit('camera:override', { active: true });
+  else events.emit('player:died', { by: 'combat' });
+  expect(pauseReasons.has('travel')).toBe(false);
+  expect(hooks.go('karlsbergquelle')).toBe(false);
+  vi.runAllTimers();
+  expect(player.teleport).not.toHaveBeenCalled();
+  expect(arrived).not.toHaveBeenCalled();
+  expect(save.autosave).not.toHaveBeenCalled();
+
+  if (scene === 'shift') events.emit('shift:done', { from: 'today', to: '1789' });
+  else if (scene === 'cinematic') events.emit('camera:override', { active: false });
+  else player.teleport(44, 18); // knock-out recovery
+  expect(hooks.go('karlsbergquelle')).toBe(true);
+});
+
+it.each(['photo', 'story dialogue', 'NPC dialogue', 'hidden tab'] as const)('blocks travel while %s owns play', (owner) => {
+  const { ctx, hooks, events, ui, pauseReasons } = setupTravel();
+  if (owner === 'photo') events.emit('photo:open', {});
+  else if (owner === 'story dialogue') ctx.storySpeech = { active: true, holdsBarks: true };
+  else if (owner === 'NPC dialogue') Object.assign(ui.modals, { count: 1 });
+  else pauseReasons.add('hidden');
+  expect(hooks.go('karlsbergquelle')).toBe(false);
+});
+
 it('returning to the title cancels a pending journey before saving the departure pose', () => {
   const { hooks, events, player, pauseReasons, save, loop, body } = setupTravel();
   loop.manual = false;

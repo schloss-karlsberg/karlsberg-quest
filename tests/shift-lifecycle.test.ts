@@ -86,6 +86,29 @@ it.each([false, true])('does not write a half-crossed era (reduced motion %s)', 
   effect.dispose();
 });
 
+it.each([false, true])('discards an outgoing shift on load (already switched: %s)', async (switched) => {
+  const { ctx, effect, events, era, player } = setup();
+  ctx.state.mutable.era = '1796';
+  expect(ctx.save.save('elsewhere')).toBe(true);
+  era.set('1789');
+  events.on('save:loaded', () => era.set(ctx.state.state.era)); // Boot restores the saved world.
+  const done = vi.fn();
+  events.on('shift:done', done);
+  const crossing = effect.start('today', { reduced: true, reason: 'return' });
+  if (switched) effect.setTime(SHIFT_MID_REDUCED);
+
+  expect(ctx.save.load('elsewhere')).toBe(true);
+  effect.advance(SHIFT_DURATION_REDUCED);
+  expect(era.current).toBe('1796');
+  expect(ctx.state.state.meta.shifts).toBe(7);
+  expect(player.frozen).toBe(false);
+  expect(effect.active).toBe(false);
+  expect(ctx.save.held).toBe(false);
+  expect(done).not.toHaveBeenCalled();
+  await crossing;
+  effect.dispose();
+});
+
 it('keeps checkpoints held and the second promise pending across chained crossings', async () => {
   const { effect, ctx, events, era } = setup();
   const state = new GameStateStore(createInitialState());

@@ -119,6 +119,7 @@ export class ShiftEffect {
   private reason: ShiftReason | undefined;
   private midDone = false;
   private pendingNewTrees = -1;
+  private readonly unwatchState: () => void;
   private readonly center = new Vector3();
   private readonly veil: Mesh;
   private readonly veilMat: ShaderMaterial;
@@ -158,6 +159,9 @@ export class ShiftEffect {
     this.fade = makeScreenPass(FADE_FRAG, { uColor: { value: VOID.clone() }, uAlpha: { value: 0 } }, 901);
     this.skyCover = makeScreenPass(FADE_FRAG, { uColor: { value: VOID.clone() }, uAlpha: { value: 0 } }, 899, true);
     ctx.scene.add(this.veil, this.fade, this.skyCover);
+    this.unwatchState = ctx.state.subscribe((_state, reason) => {
+      if (reason === 'load' || reason === 'new') this.end(false);
+    });
   }
 
   /**
@@ -394,9 +398,13 @@ export class ShiftEffect {
 
   /** End the effect, restore everything and emit 'shift:done'. */
   finish(): void {
+    this.end(true);
+  }
+
+  private end(complete: boolean): void {
     if (!this.active) return;
     const ctx = this.ctx;
-    if (!this.midDone) this.midpoint();
+    if (complete && !this.midDone) this.midpoint();
     this.active = false;
     this.frozen = false;
     this.veil.visible = false;
@@ -432,10 +440,12 @@ export class ShiftEffect {
       am.bus('music')?.gain.setTargetAtTime(am.volumes.music, t, 0.6);
       this.savedVol = null;
     }
-    if (this.reason !== 'caught') ctx.state.mutable.meta.shifts++;
     const completed = this.onDone.splice(0);
     try {
-      ctx.events.emit('shift:done', { from: this.from, to: this.to, reason: this.reason });
+      if (complete) {
+        if (this.reason !== 'caught') ctx.state.mutable.meta.shifts++;
+        ctx.events.emit('shift:done', { from: this.from, to: this.to, reason: this.reason });
+      } else ctx.events.emit('shift:cancel', {});
     } finally {
       if (!this.active) ctx.save?.hold('shift', false);
       for (const fn of completed) fn();
@@ -443,6 +453,7 @@ export class ShiftEffect {
   }
 
   dispose(): void {
+    this.unwatchState();
     this.finish();
     this.ctx.scene.remove(this.veil, this.fade, this.skyCover);
     for (const object of [this.veil, this.fade, this.skyCover, ...(this.warmSet ?? [])]) {

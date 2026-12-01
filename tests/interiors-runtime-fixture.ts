@@ -60,7 +60,7 @@ export function interiorGame(initial: GameState = createInitialState(), shellRea
   const log: string[] = [];
   events.on('room:enter', ({ id }) => log.push('enter ' + id));
   events.on('room:leave', ({ id }) => log.push('leave ' + id));
-  const ui = { cards: { hold: vi.fn() }, hud: { prompt: vi.fn(), subtitle: vi.fn() }, toast: vi.fn() };
+  const ui = { modals: { count: 0 }, cards: { hold: vi.fn() }, hud: { prompt: vi.fn(), subtitle: vi.fn() }, toast: vi.fn() };
   const ctx = {
     world, data: { rooms, footprints: { buildings: footprints } }, scene: new Scene(), era, player,
     state, events, input, ui, params: new URLSearchParams(), quality: { level: 'low' },

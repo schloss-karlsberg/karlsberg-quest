@@ -1909,7 +1909,7 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   camera, widens with distance so a found beam stays a landmark). Walking within 7 m (the Ehrenhof:
   16 m, `activateRadius`, so both Q spots lie inside) measures one
   in (chime, burst ring + flash — gentler with `reducedFlash` — banner card, autosave). The
-  Karlsbergquelle is known from the start. `travelBlock`: no travel while busy (modal / story pause), in a
+  Karlsbergquelle is known from the start. `travelBlock`: no travel during a crossing, camera takeover, knockout, dialogue or photo mode, in a
   fight, while hunted (chasing / searching), in a locked chapter phase or, in the past, while a
   story threat is active. Story objectives far away (> 400 m, `ANNOUNCE_MIN`; 600 m before playtest round 10) whose goal lies within 140 m of a
   known point get one Laub line "Drücken Sie M …".
@@ -1925,8 +1925,8 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   arrival pose is written into the store before autosaving. The walk system saves its pending
   tour-group snap with the arrival and runs it on the first simulation tick, including after a
   reload. Arrival is synchronous under `?manual`. Returning to the title, loading another save,
-  starting a game or disposing the travel system cancels a pending arrival, releases the travel
-  pause and removes any curtain immediately, including during its fade. The title autosave runs
+  starting a game, an era crossing, a camera takeover, a knockout or system teardown cancels
+  a pending arrival, releases the travel pause and removes any curtain immediately. The title autosave runs
   after this cleanup. Both Enter and the travel button require an unblocked point at least 25 m away.
 - Route POIs (`pois.ts`, deterministic): along 18 chapter routes every ~120 m a cache (2–4 era
   guards via `enemy:spawn`, only with a weapon in hand; `enemy:cleared` opens it), a Fundstück

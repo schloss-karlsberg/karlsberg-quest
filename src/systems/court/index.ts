@@ -328,6 +328,7 @@ class CourtRuntime {
       this.finishEject();
     });
     ev.on('shift:done', () => (this.shifting = false));
+    ev.on('shift:cancel', () => (this.shifting = false));
     ev.on('era:change', () => {
       this.finishEject();
       this.resetAll();

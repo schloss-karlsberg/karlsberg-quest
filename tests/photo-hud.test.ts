@@ -226,6 +226,26 @@ it('keeps the photo gallery in memory in read-only play', () => {
   expect(open).not.toHaveBeenCalled();
 });
 
+it('lowers the phone at shift start and blocks reopening until the crossing ends', () => {
+  const { photo, events, rig, input } = phoneHarness();
+  expect(photo.open()).toBe(true);
+  events.emit('shift:begin', { from: 'today', to: '1789' });
+  expect(photo.state()).toMatchObject({ open: false, phase: 'closed', blocked: 'scene' });
+  expect(rig.photoMode).toBe(false);
+  expect(input.muted.has('attack')).toBe(false);
+  expect(photo.open()).toBe(false);
+  events.emit('shift:done', { from: 'today', to: '1789' });
+  expect(photo.open()).toBe(true);
+});
+
+it('lowers the phone immediately when a capture starts', () => {
+  const { photo, events, rig } = phoneHarness();
+  expect(photo.open()).toBe(true);
+  events.emit('player:caught', { by: 'pack' });
+  expect(photo.state().open).toBe(false);
+  expect(rig.photoMode).toBe(false);
+});
+
 it('reports the camera hand-back after a cinematic as scene, then the guide line as dialog', () => {
   // The tour deer cinematic queues the guide's phone-down lines while it still holds the camera.
   // Its 0.4 s hand-back keeps the override slot until a drawn frame frees it (e2e/tour-slice).

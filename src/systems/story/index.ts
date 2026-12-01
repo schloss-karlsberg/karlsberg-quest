@@ -579,6 +579,10 @@ class StoryRuntime {
       this.shiftPending = null;
       this.shifting = true;
     });
+    ctx.events.on('shift:cancel', () => {
+      this.shifting = false;
+      this.shiftPending = null;
+    });
     ctx.events.on('shift:done', ({ to, reason }) => {
       this.shifting = false;
       // Q held in the past: home to the Quelle (WP-04); not after being caught (its own wake)

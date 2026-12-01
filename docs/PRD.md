@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-01 | **World transition recovery.** An era shift, cinematic or knockout can interrupt a pending fast trip. Loading a slot during an era shift keeps the loaded world. The phone lowers at the start of a shift or capture, frozen players keep the Festsaal choice, and queued barks stay in their own era. |
 | unreleased | 2026-12-01 | **Kennel timing on Continue (TASK-212).** The July gate keeps the seconds already spent near it. At the kennel today, earning the lie-down objective lets Continue pick up with the pack already gathered and finish the scene before speaking to Jost. |
 | unreleased | 2026-11-30 | **Round-ten playtest.** Laub states the boss rule once at the first opening of the first boss, and the supply notice also shows under bullet-time stepping. Pause > Speichern always answers: saved, saved after the running scene, or the German storage warning. The hunt's catch at the Brunnen says that the pack blocks the shortcut, a travel point's name stands in quotes after „Reisepunkt“, and the empty Strohmann cart rolls out of the fight. On a phone the boss bar keeps clear of the minimap and the radio carries the goal in a fight. Chapter jumps carry the Bussole's anchor. |
 | unreleased | 2026-11-30 | **July kennel pacing (TASK-191).** Jost gives the player 75 seconds near the kennel in July 1793 to pull the gate latch. Time elsewhere does not count toward the automatic release. |

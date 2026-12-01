@@ -156,6 +156,7 @@ class Travel {
   private inCombat = false;
   private hunt = 'calm';
   private caughtPending = false;
+  private readonly journeyLocks = new Set<'shift' | 'camera' | 'knockout'>();
   private courtAlert = false;
   private sprintQuietUntil = -Infinity;
   private wakeAt = -1;
@@ -237,15 +238,20 @@ class Travel {
     return false;
   }
 
-  blockReason(): string | null {
+  blockReason(fromMap = false): string | null {
     const ctx = this.ctx;
+    // The map itself pauses play. Its buttons can travel while it is the only pause owner.
+    const pausedElsewhere = [...ctx.pause.reasons].some((reason) => !fromMap || reason !== 'modal');
+    const busy = pausedElsewhere || (!fromMap && ctx.ui.modals.count > 0) ||
+      this.journeyLocks.size > 0 || this.quiet.photoOpen || ctx.storySpeech?.active === true ||
+      this.caughtPending || this.curtain !== null || ctx.post.uniforms.uShift!.value > 0.02 || ctx.player.frozen;
     const b = travelBlock({
       era: ctx.era.current,
       inCombat: this.inCombat,
       hunt: this.hunt,
       threat: this.storyThreat(),
       locked: ctx.state.state.flags['travel.locked'] === true,
-      busy: this.caughtPending || this.curtain !== null || ctx.post.uniforms.uShift!.value > 0.02 || ctx.player.frozen,
+      busy,
       flying: ctx.player.flying,
     });
     return b ? (TRAVEL_DE.block[b] ?? TRAVEL_DE.block.busy!) : null;
@@ -342,7 +348,7 @@ class Travel {
     const ctx = this.ctx;
     const p = pointById(id);
     if (!p) return false;
-    if (!force && (this.blockReason() || !this.known().some((k) => k.id === id))) return false;
+    if (!force && (this.blockReason(fromMap) || !this.known().some((k) => k.id === id))) return false;
     this.endJourney();
     if (fromMap) ctx.ui.modals.closeAll();
     else this.closeMap();
@@ -423,7 +429,7 @@ class Travel {
       pois: this.pois.filter((p) => seen.has(p.id) || done.has(p.id)).map((p) => ({ ...p, state: done.has(p.id) ? ('done' as const) : ('seen' as const) })),
       player: { x: ctx.player.position.x, z: ctx.player.position.z, yaw: -ctx.player.yaw },
       goal: this.currentGoal(),
-      block: this.blockReason(),
+      block: this.blockReason(true),
       layers,
     };
   }
@@ -987,8 +993,21 @@ class Travel {
       this.quietSprintTip();
     });
     ev.on('court:ejected', () => this.quietSprintTip());
+    const lockJourney = (owner: 'shift' | 'camera' | 'knockout') => {
+      this.journeyLocks.add(owner);
+      this.endJourney();
+    };
+    ev.on('shift:begin', () => lockJourney('shift'));
+    ev.on('shift:done', () => this.journeyLocks.delete('shift'));
+    ev.on('shift:cancel', () => this.journeyLocks.delete('shift'));
+    ev.on('camera:override', ({ active }) => {
+      if (active) lockJourney('camera');
+      else this.journeyLocks.delete('camera');
+    });
+    ev.on('player:died', () => lockJourney('knockout'));
     ev.on('player:caught', () => {
       this.caughtPending = true;
+      this.endJourney();
       this.quietSprintTip();
       this.closeMap();
       for (const id of [...this.guards]) {
@@ -1008,6 +1027,7 @@ class Travel {
       this.questSpawns.delete(group);
     });
     ev.on('player:teleport', () => {
+      this.journeyLocks.delete('knockout');
       this.graceT = ARRIVAL_GRACE;
       if (!this.caughtPending) return;
       this.caughtPending = false;
@@ -1023,6 +1043,7 @@ class Travel {
       if (id === 'k1.rock.caught') this.quietSprintTip();
     });
     ev.on('era:change', () => {
+      this.endJourney();
       this.pendingActivations.length = 0;
       if (this.cardBanner) this.hideCard();
       this.wayBlocked = false;
@@ -1033,6 +1054,10 @@ class Travel {
       this.trail.clear();
     });
     const reload = (): void => {
+      this.journeyLocks.delete('shift');
+      this.journeyLocks.delete('knockout');
+      this.caughtPending = false;
+      this.wakeAt = -1;
       this.sprintQuietUntil = -Infinity;
       this.sprintTipRequested = false;
       this.endJourney();

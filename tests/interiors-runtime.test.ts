@@ -209,6 +209,26 @@ describe('Festsaal choice', () => {
     expect(g.hooks.festsaal().spots).toEqual([]);
   });
 
+  it('only offers the Festsaal object to a player free to act', () => {
+    const g = interiorGame(past());
+    g.events.emit('story:cue', { id: 'festsaal:objects' });
+    const coin = g.hooks.festsaal().spots.find(p => p.key === 'dukat')!;
+    g.player.position.set(coin.x, coin.y - 1.1, coin.z + 0.8);
+    g.player.yaw = 0;
+    g.step();
+    expect(g.state.state.flags['e.owner']).toBe('festsaal');
+
+    g.player.frozen = true;
+    g.input.wasPressed.mockReturnValue(true);
+    g.step();
+    expect(g.state.state.flags['e.owner']).toBeUndefined();
+    expect(g.state.state.flags['festsaal.took']).toBeUndefined();
+
+    g.player.frozen = false;
+    g.step();
+    expect(g.state.state.flags['festsaal.took']).toBe('dukat');
+  });
+
   it.each(['era shift', 'fire ends'] as const)('removes the active choice when %s interrupts it', (cause) => {
     const g = interiorGame(past());
     g.events.emit('story:cue', { id: 'festsaal:objects' });

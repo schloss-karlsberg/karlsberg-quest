@@ -400,6 +400,9 @@ export default defineSystem({
           after = a ?? 0;
         }
       }),
+      ctx.events.on('shift:cancel', () => {
+        if (scene?.shifting) endScene(ctx);
+      }),
       ctx.events.on('game:start', () => {
         sound?.dispose();
         sound = springSound(ctx.audio);

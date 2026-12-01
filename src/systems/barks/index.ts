@@ -155,7 +155,10 @@ class BarksRuntime {
       if (c.kind === 'fire' && c.active) ev.emit('bark:enter-fire', {});
       if (c.kind === 'fire' && !c.active) this.burning.clear();
     });
-    ev.on('era:change', () => this.burning.clear());
+    ev.on('era:change', () => {
+      this.burning.clear();
+      this.requests = [];
+    });
     window.addEventListener('keydown', this.onInput, true);
     window.addEventListener('mousedown', this.onInput, true);
   }

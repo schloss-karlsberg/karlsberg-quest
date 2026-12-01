@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { type GraphicsLevel, MemoryStorage, SettingsStore } from '../src/core/save';
+import { createInitialState, GameStateStore } from '../src/core/state';
 import fx from '../src/systems/fx';
 import { PULSE_RADIUS } from '../src/systems/fx/scan/pulse';
 import { eraPrewarm } from '../src/systems/fx/shift/prewarm';
@@ -19,7 +20,7 @@ function setup(saved: GraphicsLevel | undefined, override: GraphicsLevel | null,
     params: new URLSearchParams(params), events, settings, quality, scene,
     renderer: { getContext: () => ({ getExtension: () => null, getParameter: () => 'software' }) },
     data: { footprints: { buildings: [] } }, world: { heightfield: { heightAt: () => 0 } },
-    state: { slice: () => ({ fire: null, oblivion: null }) },
+    state: new GameStateStore(createInitialState()),
     audio: { bus: () => null }, player: { position: new Vector3() },
   };
   fx.init(ctx as unknown as GameContext);

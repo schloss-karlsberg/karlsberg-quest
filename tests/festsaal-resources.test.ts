@@ -16,7 +16,7 @@ function setup() {
   const prompt = vi.fn();
   const ctx = {
     scene, state, player: { position: new Vector3(), yaw: 0 },
-    input: { consumePress: () => false }, ui: { hud: { prompt } },
+    input: { consumePress: () => false }, ui: { modals: { count: 0 }, hud: { prompt } },
   } as unknown as GameContext;
   return { scene, state, prompt, props: new FestsaalObjects(ctx) };
 }
