@@ -20,14 +20,14 @@ import type { ChoiceAction } from './types';
 export const CARD_FADE_HOLD = 0.8;
 
 /**
- * Which clock moves a title card (pure, tested). The fixed update always does (game time: it stops
- * behind the pause menu, and a headless `kq.step(n)` moves the card n ticks, though it renders only
- * once). In `?manual` / bullet time the render frame also does while not paused, so a spec that
- * waits in real time without stepping still sees the card go (as it did when cards ran on frames).
+ * Which clock moves a title card (pure, tested): only the fixed update (game time). It stops behind
+ * the pause menu, and a headless `kq.step(n)` moves the card n ticks. A rendered frame never does:
+ * under `?manual` a frame is drawn only on request, so a card that also aged on frames went at a
+ * time that depended on how fast the browser painted (src/ui/cards.ts has the same rule). Real play
+ * keeps a wall-clock cap for chapter cards on very slow frames (`StoryOverlays.tickCard`).
  */
-export function cardClockDt(source: 'update' | 'frame', manual: boolean, paused: boolean, dt: number): number {
-  if (source === 'update') return dt;
-  return manual && !paused ? Math.min(dt, 0.1) : 0;
+export function cardClockDt(source: 'update' | 'frame', _manual: boolean, _paused: boolean, dt: number): number {
+  return source === 'update' ? dt : 0;
 }
 
 /**
@@ -125,6 +125,8 @@ export class StoryOverlays {
     private readonly inlineChoiceChanged: (open: boolean) => void,
     hud?: Hud,
     private readonly reducedMotion: () => boolean = () => false,
+    /** Real play caps a chapter card on wall time too; `?manual` stepping counts game time only. */
+    private readonly wallCap: () => boolean = () => true,
   ) {
     this.curtainText = h('p.kqs-curtain-text');
     this.curtainSub = h('p.kqs-curtain-sub');
@@ -147,7 +149,7 @@ export class StoryOverlays {
     this.layer.append(el);
     this.cardEl = el;
     requestAnimationFrame(() => el.classList.add('kqs-show'));
-    this.hold.show(chapter, seconds, performance.now());
+    this.hold.show(chapter, seconds, this.wallCap() ? performance.now() : undefined);
   }
 
   /** Let the title card go now (the ending table opens: the chapter card must not return after the credits). */

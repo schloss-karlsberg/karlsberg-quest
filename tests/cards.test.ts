@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LevelCards, dismissedClock } from '../src/systems/progression/levelup-card';
-import { CARD_GAP, CardDirector, SOFT_MAX, subtitlesCoverToast } from '../src/ui/cards';
+import { CARD_GAP, CardDirector, SOFT_LINGER, SOFT_MAX, subtitlesCoverToast } from '../src/ui/cards';
 import type { ModalHandle } from '../src/ui/modal';
 
 /** Card discipline (playtest round 4): one centre card at a time, held in fights and conversations. */
@@ -264,105 +264,53 @@ describe('CardDirector', () => {
 });
 
 describe('HUD toast slot', () => {
-  it('discards a hidden-tab gap even when no frame ran between hide and show', () => {
+  it('counts a toast’s reading time in game time only (fixed updates), never in rendered frames', () => {
+    // A toast used to be charged the wall-clock time between frames. Under ?manual stepping and on
+    // a slow software renderer that was unrelated to the game: now 2.6 s means 156 fixed updates.
     const { d, toast } = rig();
-    d.enqueueToast('Read this', 2000);
-    d.tick(0.25, 0);
-    d.tick(0.25, 0.25);
-    for (let frame = 2; frame <= 8; frame++) d.tick(0.25, frame / 4);
-
-    d.resetToastClock(); // visibilitychange: hidden
-    d.resetToastClock(); // visibilitychange: visible, ten seconds later
-    d.tick(0.25, 12);
+    d.enqueueToast('Read this', 2600);
+    d.tick(1 / 60); // shown
+    for (let i = 0; i < 154; i++) d.tick(1 / 60);
     expect(toast()).toBe('Read this');
-    d.tick(0.25, 12.25);
+    for (let i = 0; i < 3; i++) d.tick(1 / 60);
     expect(toast()).toBeNull();
   });
 
-  it('spends nothing on a stall immediately after inserting a toast', () => {
-    const { d, toast } = rig();
-    d.enqueueToast('Read this', 2000);
-    d.tick(0.25, 0);
-    d.tick(0.25, 10);
-    for (let frame = 1; frame <= 7; frame++) d.tick(0.25, 10 + frame / 4);
-    expect(toast()).toBe('Read this');
-    d.tick(0.25, 12);
-    expect(toast()).toBeNull();
-  });
-
-  it('caps a foreground stall after the first paint at 250 ms', () => {
-    const { d, toast } = rig();
-    d.enqueueToast('Read this', 500);
-    d.tick(0.25, 0);
-    d.tick(0.25, 0.25);
-    d.tick(0.25, 10);
-    expect(toast()).toBe('Read this');
-    d.tick(0.25, 10.25);
-    expect(toast()).toBeNull();
-  });
-
-  it('uses live elapsed time through normal slow frames', () => {
-    const { d, toast } = rig();
-    d.enqueueToast('Read this', 2000);
-    d.tick(1 / 64, 0);
-    d.tick(1 / 64, 1 / 64);
-    for (let frame = 1; frame <= 15; frame++) d.tick(1 / 16, 1 / 64 + frame / 8);
-    expect(toast()).toBe('Read this');
-    d.tick(1 / 16, 1 / 64 + 2);
-    expect(toast()).toBeNull();
-  });
-
-  it('freezes an active toast during a pause without a modal', () => {
-    const { d, toast } = rig();
-    d.enqueueToast('Read this', 500);
-    d.tick(0.25, 0);
-    d.tick(0.25, 0.25);
-    d.tick(0.25, 0.5);
-    d.resetToastClock(); // game paused
-    d.tick(0.25, 1, true);
-    d.tick(0.25, 2, true);
-    expect(toast()).toBe('Read this');
-    d.resetToastClock(); // game resumed
-    d.tick(0.25, 10);
-    expect(toast()).toBe('Read this');
-    d.tick(0.25, 10.25);
-    expect(toast()).toBeNull();
-  });
-
-  it('lets a long idle pause cover the gap without spending a queued toast’s reading time', () => {
+  it('a paused frame re-checks the slot but moves no clock (toast, gap, soft linger)', () => {
     const { d, toast } = rig();
     d.enqueueToast('First', 250);
     d.enqueueToast('Second', 250);
-    d.tick(0.25, 0);
-    d.tick(0.25, 0.25);
-    d.tick(0.25, 0.5);
+    d.tick(0.25);
+    d.tick(0.25);
     expect(toast()).toBeNull();
-
-    d.resetToastClock();
-    d.tick(1 / 60, 0.52, true);
+    // paused for a long time (menu, hidden tab): frames call tick(0, true)
+    for (let i = 0; i < 600; i++) d.tick(0, true);
     expect(toast()).toBeNull();
-    d.resetToastClock();
-    d.tick(1 / 60, 40);
+    d.tick(CARD_GAP);
     expect(toast()).toBe('Second');
-    d.tick(0.25, 40.25);
+    for (let i = 0; i < 600; i++) d.tick(0.1, true); // a stray dt while suspended counts nothing
     expect(toast()).toBe('Second');
-    d.tick(0.25, 40.5);
+    d.tick(0.25);
     expect(toast()).toBeNull();
+    d.soft('hunt', true);
+    d.soft('hunt', false);
+    for (let i = 0; i < 600; i++) d.tick(0.1, true);
+    expect(d.holdReasons()).toEqual(['soft:hunt']);
+    d.tick(SOFT_LINGER);
+    expect(d.holdReasons()).toEqual([]);
   });
 
-  it('reanchors the live clock after a HUD action hold', () => {
+  it('resumes a toast after a HUD action hold with the reading time it had left', () => {
     const { d, hud, toast } = rig();
     d.enqueueToast('Read this', 500);
-    d.tick(0.25, 0);
-    d.tick(0.25, 0.25);
-    d.tick(0.25, 0.5);
+    d.tick(0.25);
+    d.tick(0.25);
     hud.inAction = true;
-    d.tick(0.25, 1);
-    expect(toast()).toBeNull();
+    d.tick(10);
     hud.inAction = false;
-    d.tick(0.25, 10);
+    d.tick(0.2);
     expect(toast()).toBe('Read this');
-    d.tick(0.25, 10.25);
+    d.tick(0.05);
     expect(toast()).toBeNull();
   });
 
@@ -615,7 +563,7 @@ describe('toast vs the subtitle box (TASK-085)', () => {
     expect(d.showing).toBeNull();
     expect(d.dismissNotice()).toBe(false);
     caption = false;
-    d.tick(5, undefined, true);
+    d.tick(5, true);
     expect(toast()).toBeNull();
     expect(d.showing).toBeNull();
     d.tick(5);

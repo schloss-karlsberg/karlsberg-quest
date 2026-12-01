@@ -437,7 +437,7 @@ class StoryRuntime {
     ctx.events.on('story:cue', ({ id, data }) => {
       if (id.startsWith('bussole:')) this.objectives.cue(id, data ?? {}, ctx.settings.state.reducedMotion);
     });
-    this.overlays = new StoryOverlays(this.layer, ctx.ui.modals, (open) => ctx.events.emit('story:inline-choice', { open }), ctx.ui.hud, () => ctx.settings.state.reducedMotion);
+    this.overlays = new StoryOverlays(this.layer, ctx.ui.modals, (open) => ctx.events.emit('story:inline-choice', { open }), ctx.ui.hud, () => ctx.settings.state.reducedMotion, () => !ctx.loop.manual);
     this.syncCardPause();
     this.unbindCardPause = ctx.events.on('game:pause', () => {
       this.syncCardPause();
@@ -2139,8 +2139,9 @@ class StoryRuntime {
 
   frame(dt: number): void {
     const ctx = this.ctx;
-    // The chapter card has a wall-clock cap even when slow rendering starves the fixed steps.
-    this.overlays.tickCard(cardClockDt('frame', ctx.loop.manual, ctx.pause.paused, dt), performance.now());
+    // In real play the chapter card has a wall-clock cap even when slow rendering starves the fixed
+    // steps. Under ?manual only game time moves it (a frame drawn on request ages nothing).
+    if (!ctx.loop.manual) this.overlays.tickCard(cardClockDt('frame', false, ctx.pause.paused, dt), performance.now());
     // a modal choice pauses the game: its fuse burns on in real time (kq.step drives it headless)
     if (ctx.pause.paused && !ctx.loop.manual && this.overlays.choiceOpen && !this.overlays.choiceInline) this.overlays.tickChoice(dt);
     for (const m of Object.values(this.slice.meters)) if (!isWrapped(m.id)) this.overlays.gauge(m.id, m.label ?? m.id, m.value);

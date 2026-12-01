@@ -204,24 +204,26 @@ test('Escape handles the top panel, then the visible toast, then pause', async (
 test('a hidden tab gives the current toast its remaining reading time on return', async ({ page }) => {
   await page.goto('./?notitle&nosave&fresh&manual&idle&x=1452&z=-640');
   await waitForHooks(page, ['travel', 'notes']);
-  const toast = await page.evaluate(() => {
+  const toast = await page.evaluate(async () => {
     const { ui } = window.kq!.ctx;
     const active = () => document.querySelector('.kq-toast:not(.kq-notice-out)')?.textContent ?? null;
+    // The toast counts game time (fixed updates, src/ui/cards.ts): a hidden tab runs none.
+    const ticks = (n: number) => { for (let i = 0; i < n; i++) ui.cards.tick(1 / 60); };
     ui.toast('Karte ergänzt', 250);
-    ui.cards.tick(0.25, 0);
-    ui.cards.tick(0.25, 0.25);
+    ticks(1);
+    ticks(6);
     const before = active();
     try {
       Object.defineProperty(document, 'hidden', { configurable: true, value: true });
       document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise((done) => setTimeout(done, 500));
     } finally {
       Reflect.deleteProperty(document, 'hidden');
       document.dispatchEvent(new Event('visibilitychange'));
     }
-    // Drive the live toast clock without rendering any frames while hidden.
-    ui.cards.tick(0.25, 10);
+    ticks(6);
     const after = active();
-    ui.cards.tick(0.25, 10.25);
+    ticks(6);
     return { before, after, expired: active() };
   });
   expect(toast).toEqual({ before: 'Karte ergänzt', after: 'Karte ergänzt', expired: null });

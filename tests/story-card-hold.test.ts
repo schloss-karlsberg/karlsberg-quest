@@ -231,10 +231,11 @@ describe('the title card clock under kq.step (many fixed updates, one render)', 
   it('a chapter card goes after 5.5 s of steps and lets the opening beat go 0.8 s later', () => {
     const h = new CardLineHold();
     h.show(true);
-    // step(15) ×21 ≈ 5.6 s (+ 21 one-tick renders): the card goes on the step that crosses 5.5 s
+    // step(15) ×22 = 5.5 s of game time; the renders add nothing, so the card goes on the step
+    // after (float sums of 1/60 land a hair under 5.5 s), never earlier
     let wentAt = -1;
     for (let i = 0; i < 40 && wentAt < 0; i++) if (step(h, 15)) wentAt = i;
-    expect(wentAt).toBe(20);
+    expect(wentAt).toBe(22);
     expect(h.holding()).toBe(true);
     step(h, 15);
     step(h, 15);
@@ -283,16 +284,19 @@ describe('the title card clock under kq.step (many fixed updates, one render)', 
     expect(step(h, 20)).toBe(true);
   });
 
-  it('render frames move a card only in ?manual and not while paused; real play counts game time once', () => {
+  it('render frames never move a card, in ?manual or in play; only game time does', () => {
     expect(cardClockDt('frame', false, false, 0.016)).toBe(0);
     expect(cardClockDt('frame', true, true, 0.016)).toBe(0);
-    expect(cardClockDt('frame', true, false, 0.5)).toBe(0.1);
+    expect(cardClockDt('frame', true, false, 0.5)).toBe(0);
     expect(cardClockDt('update', false, false, DT)).toBe(DT);
-    // ?manual without stepping (a spec waiting in real time): frames alone carry the card off
+    // ?manual frames drawn on request (a slow software renderer, frames on request): however many
+    // frames come, the card stays until 5.5 s of game time have passed („Stufe IX“ under a title)
     const h = new CardLineHold();
     h.show(true);
     let went = false;
-    for (let i = 0; i < 6.3 * 60 && !went; i++) went = h.tick(cardClockDt('frame', true, false, DT));
-    expect(went).toBe(true);
+    for (let i = 0; i < 60 * 60 && !went; i++) went = h.tick(cardClockDt('frame', true, false, DT));
+    expect(went).toBe(false);
+    expect(step(h, 329)).toBe(false);
+    expect(step(h, 2)).toBe(true);
   });
 });

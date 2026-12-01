@@ -2,6 +2,7 @@ import './styles.css';
 import './hud-restyle.css';
 import { ActionNotices } from './actionNotices';
 import { h } from './dom';
+import { tickUiGameTime } from './gameClock';
 import { CardDirector, subtitlesCoverToast, type NoticeKind } from './cards';
 import { Hud } from './hud';
 import { LoaderView, LoadingRequests } from './loader';
@@ -61,6 +62,16 @@ export class UI {
   actionAward(text: string, ms: number): void {
     this.actionNotices.award(text, ms);
     this.requestRender();
+  }
+
+  /**
+   * One fixed update of game time for the shared UI clocks: the HUD's action linger (a fight's
+   * +3 s), the card slot (gap, soft holds, toasts) and the action notices. Called from the fixed
+   * update after the systems, never per rendered frame. `paused`: no clock moves; the card slot and
+   * the notices only re-check what may be visible (a paused frame calls `tickGameTime(0, true)`).
+   */
+  tickGameTime(dt: number, paused: boolean): void {
+    tickUiGameTime(this, dt, paused);
   }
 
   /** A named overlay container for a feature (created on first use, hidden by default). */

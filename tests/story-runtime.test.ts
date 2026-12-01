@@ -180,7 +180,8 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
             close: () => { if (modal === el) { modal = null; modalLayer.replaceChildren(); } } };
         },
       },
-      cards: { soft: noop, hold: noop, modal: noop, claim: () => !campaign, release: noop },
+      // The quest payout card has no DOM in this fixture: it never gets the slot (it counts game time).
+      cards: { soft: noop, hold: noop, modal: noop, claim: (token: string) => token !== 'reward' && !campaign, release: noop, held: false },
     },
     input: {
       releaseLock: noop, wasCancelled: () => false, bindings: { crouch: ['KeyC'] },
@@ -1473,7 +1474,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     quests.frame(0.1);
     expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock');
     expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state).toBe('active');
-    for (let i = 0; i < 60; i++) quests.frame(0.1);
+    // the banner counts game time (fixed updates), not rendered frames
+    for (let i = 0; i < 60; i++) game.tick(0.1);
     expect(game.questBannerDock.children.some((child) => child.byTestId('quest-banner')?.textContent.includes('Kleider machen Leute'))).toBe(true);
   });
 
