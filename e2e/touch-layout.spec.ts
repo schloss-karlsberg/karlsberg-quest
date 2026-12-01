@@ -764,6 +764,17 @@ test.describe('production phone layout', () => {
     await clearShiftCaption.dispose();
     await page.evaluate(() => window.kq!.step(100));
 
+    // Round-thirteen sweep: at 640×360 the ending choice scrolled Laub's line and the cards' feet
+    // out of view. The whole choice fits on a landscape phone.
+    await page.evaluate(() => {
+      window.kq!.story!.ending();
+      window.kq!.step(2);
+    });
+    const endChoices = page.locator('.kqs-end-choice');
+    await expect(endChoices).toHaveCount(3);
+    await fits('ending choice', [page.locator('.kqs-end-laub'), page.locator('.kq-modal.kqs-ending .kqs-fic-note')], [endChoices.nth(0), endChoices.nth(1), endChoices.nth(2)]);
+    await close();
+
     await page.evaluate(() => {
       const k = window.kq!;
       k.ctx.events.emit('party:credits', {});

@@ -1429,6 +1429,71 @@ html[data-kq-touch] .kqs-end-choices {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
+/* The last choice of the game on a landscape phone (round-thirteen sweep: at 640×360 the choice
+   scrolled Laub's line and the cards' feet out of view). Smaller type and objects fit the whole page,
+   heading to the „Fiktion“ note, without scrolling. */
+@media (max-height: 430px) {
+  html[data-kq-touch] .kq-modal.kqs-ending:not(.kqs-end-credits) {
+    padding-top: 8px;
+    padding-bottom: 6px;
+    & .kqs-end-head {
+      margin-bottom: 0;
+    }
+    & .kqs-end-kicker {
+      font-size: 16px;
+      line-height: 1.1;
+    }
+    & .kqs-end-title {
+      font-size: 24px !important;
+      line-height: 1.1;
+    }
+    & .kqs-end-intro {
+      margin: 2px 0;
+      font-size: 14px !important;
+      line-height: 1.3;
+    }
+    & .kqs-end-laub {
+      margin: 0;
+      gap: 10px;
+      font-size: 14px;
+      line-height: 1.3;
+    }
+    & .kqs-end-laub p {
+      margin: 0;
+    }
+    & .kqs-end-laub .kqs-end-portrait {
+      width: 34px;
+      height: 34px;
+    }
+    & .kqs-end-choices {
+      margin-top: 4px;
+    }
+    & .kqs-end-choice {
+      gap: 0;
+      padding: 4px 6px;
+    }
+    & .kqs-end-obj svg {
+      width: 60px;
+      height: 38px;
+    }
+    & .kqs-end-label {
+      font-size: 18px;
+      line-height: 1.15;
+    }
+    & .kqs-end-what {
+      font-size: 12.5px;
+      line-height: 1.2;
+    }
+    & .kqs-end-hint {
+      font-size: 14.5px;
+      line-height: 1.15;
+    }
+    & .kqs-fic-note {
+      margin: 2px 0 0;
+      font-size: 12px;
+    }
+  }
+}
 
 @media (max-height: 500px) {
   /* Keep the compass between the tracker and the touch buttons even with no radio line. */

@@ -4,7 +4,7 @@ aliases:
 - TASK-204
 title: Resolve the 17 runtime design questions
 slug: resolve-runtime-design-questions
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Resolve the 17 runtime design questions
@@ -36,3 +36,8 @@ updated: 2026-11-30
 - The source sweep found automatic walking pitch correction still active with reduced motion. It is disabled in that mode and covered by the touch drag test.
 
 Manual verification is tracked in TASK-202.
+
+## Verification on main (2026-12-01)
+
+- Decisions recorded in `docs/PRD.md` by PR #181 (merged); no `it.todo` / `test.todo` is left in `tests/` (`grep` finds none).
+- The reduced-motion pitch correction from the source sweep is covered by the touch drag test in `tests/player-touch.test.ts`.
