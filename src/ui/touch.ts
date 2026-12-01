@@ -276,6 +276,13 @@ export class TouchControls {
     this.nutBtn = btn('throw', I.throw, t('touch.throw'), ['throw'], this.nutCount).el;
     this.nutBtn.classList.add('kq-hidden');
     deps.events.on('forage:nuts', ({ count }) => this.setNuts(count));
+    // a system points at a button for a moment (combat: Bannlicht while hits bounce, R13-10)
+    deps.events.on('touch:cue', ({ button, ms }) => {
+      const el = this.el.querySelector(`[data-testid="touch-${button}"]`);
+      if (!el) return;
+      el.classList.add('cue');
+      setTimeout(() => el.classList.remove('cue'), ms);
+    });
     const survey = h('div.kq-t-survey', [this.surveyBtn, this.surveyPop]);
     const pause = h('button.kq-t-btn.pause', { type: 'button', 'aria-label': t('touch.pause'), 'data-testid': 'touch-pause' }, svg(I.pause));
     this.tap(pause, () => {

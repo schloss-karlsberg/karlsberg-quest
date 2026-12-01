@@ -754,6 +754,27 @@ class Combat {
     for (const c of this.deferredCaptions.splice(0)) this.hud.caption(c.text, c.cls, c.ms, true);
   }
 
+  /** The Bannlicht rule was shown within the last 12 s of game time. */
+  private immuneHintRecent(): boolean {
+    const last = this.lastCaption.get('immuneHint');
+    return last !== undefined && this.ctx.loop.time - last < 12;
+  }
+
+  /**
+   * „Ungreifbar – erst Bannlicht (G), dann zuschlagen.“ at the first bounced hit and again while the
+   * player keeps hitting in vain (every third bounce, the sim's immuneHint): pinned, also with
+   * subtitles off, and on touch the Bannlicht button lights up (round thirteen R13-10: a new player
+   * died at the Irrlichter without seeing the rule).
+   */
+  private showImmuneHint(refilled: boolean): void {
+    const ctx = this.ctx;
+    this.lastCaption.set('immuneHint', ctx.loop.time);
+    const hint = t(ctx.input.touchMode ? 'combat.immuneHint.touch' : 'combat.immuneHint', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') });
+    // The player needs this instruction while the fight is holding back automatic notices.
+    this.caption(hint + (refilled ? ` ${t('combat.immuneRefill')}` : ''), 'info', 3200, true);
+    if (ctx.input.touchMode) ctx.events.emit('touch:cue', { button: 'bannlicht', ms: 3200 });
+  }
+
   private captionOnce(key: string, text: string, cls = '', every = 4, ms = 1600): void {
     const now = this.ctx.loop.time;
     const last = this.lastCaption.get(key);
@@ -984,6 +1005,7 @@ class Combat {
         if (!rm) this.visuals.glance(e.x, e.y + 0.5, e.z);
         this.audio.immune(this.posOf(e, 0.5));
         if (this.safe) this.captionOnce('safe', t('combat.safe'), 'info', 8);
+        else if (!this.immuneHintRecent()) this.showImmuneHint(false);
         else this.captionOnce('immune', t(ctx.input.touchMode ? 'combat.immune.touch' : 'combat.immune', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') }), 'info', 6, 2600);
         if (st.damageNumbers !== false) this.hud.number('–', e.x, e.y + 0.8, e.z, 'immune', undefined, this.numberSpan(e));
         break;
@@ -998,9 +1020,7 @@ class Combat {
       }
       case 'immuneHint': {
         this.audio.whiff();
-        const hint = t(ctx.input.touchMode ? 'combat.immuneHint.touch' : 'combat.immuneHint', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') });
-        // The player needs this instruction while the fight is holding back automatic notices.
-        this.caption(hint + (ev.refilled ? ` ${t('combat.immuneRefill')}` : ''), 'info', 3200, true);
+        this.showImmuneHint(ev.refilled);
         break;
       }
       case 'reform': {
