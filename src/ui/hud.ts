@@ -274,8 +274,14 @@ export class Hud {
         const top = this.bottomLeftTop();
         // the phone dialogue card ends above this zone too (touch.css reads --kq-bl-top)
         document.documentElement.style.setProperty('--kq-bl-top', `${Math.round(top)}px`);
-        const bossBottom = this.docks.boss.getBoundingClientRect().bottom;
-        document.documentElement.style.setProperty('--kq-boss-bottom', `${Math.ceil(bossBottom)}px`);
+        const boss = this.docks.boss.getBoundingClientRect();
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--kq-boss-bottom', `${Math.ceil(boss.bottom)}px`);
+        // the phone's boss band: caption and notice share one slot under the bar, in its column
+        if (boss.width > 0) {
+          rootStyle.setProperty('--kq-boss-left', `${Math.floor(boss.left)}px`);
+          rootStyle.setProperty('--kq-boss-right', `${Math.floor(window.innerWidth - boss.right)}px`);
+        }
         const tlTop = this.tl.getBoundingClientRect().top || 12;
         const zoom = parseFloat(getComputedStyle(this.el).zoom) || 1;
         const floor = zoom === 1 ? 80 : 0;

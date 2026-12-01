@@ -517,8 +517,8 @@ test.describe('production phone layout', () => {
       [boss, compass, id('combat-vitals'), id('quest-tracker'), notice, prompt], combatControls, true);
     // Round-eleven retest F-Z1 (844×390 and 667×375, Steinbrecher): the supply notice lay over the
     // boss telegraph caption and the action button. An award waits while a caption is up, then
-    // keeps clear of the boss bar, the vitals and the fight buttons. (A short „Untersuchen“ pill
-    // still meets the notice at 640×360 and 667×375 and the boss bar at 640×360: open, see the PR.)
+    // keeps clear of the boss bar, the vitals and the fight buttons. The short pill's place beside
+    // the band is checked below (round twelve).
     const supply = await page.evaluate(() => {
       const k = window.kq!;
       const { ui } = k.ctx;
@@ -544,6 +544,43 @@ test.describe('production phone layout', () => {
     }), { timeout: ciScale(30_000) }).toBe(true);
     await expect(notice).toContainText('Wegvorrat');
     await fits('boss, long action and supply notice', [boss, compass, id('combat-vitals'), notice, prompt], combatControls, true);
+    // Round-twelve retest (boss band): one centred column, the boss bar on top and one slot under it
+    // that the telegraph caption owns while it is up and the notice uses after it; the Aktion pill
+    // („Halten – Lauschen“) sits outside the band, low beside the thumb arc. Below 700 px width the
+    // map steps back while the bar is up. Caption and notice share the slot, so each is measured
+    // with the bar and the pill on its own.
+    const minimap = page.locator('.kq-minimap');
+    const pill = id('touch-interact');
+    const telegraph = page.locator('.kqc-tell > span.layout-telegraph');
+    await page.evaluate(() => {
+      const k = window.kq!;
+      const { ui } = k.ctx;
+      ui.actionNotices.clear();
+      ui.hud.prompt(null, undefined, 'layout-action');
+      ui.hud.prompt('E', 'halten – Lauschen', 'layout-listen', { objective: true });
+      const caption = document.createElement('span');
+      caption.textContent = 'Der Pikeur reißt das Pferd herum – Anritt!';
+      caption.className = 'boss layout-telegraph';
+      document.querySelector('.kqc-tell')!.append(caption);
+      k.step(1, { draw: true });
+    });
+    await expect(pill).toHaveText('Halten – Lauschen');
+    const band = async (width: number, height: number) => {
+      const [bar, slot, action] = await Promise.all([boss.boundingBox(), (await telegraph.isVisible() ? telegraph : notice).boundingBox(), pill.boundingBox()]);
+      expect.soft(slot!.y, `slot under the bar at ${width}×${height}`).toBeGreaterThanOrEqual(bar!.y + bar!.height + 4);
+      expect.soft(action!.y, `pill below the band at ${width}×${height}`).toBeGreaterThanOrEqual(slot!.y + slot!.height + 4);
+      if (width < 700) await expect(minimap, `map steps back beside the boss bar at ${width}×${height}`).toBeHidden();
+    };
+    await fits('boss band: bar, telegraph caption and Aktion pill', [boss, telegraph, pill], combatControls, true, band);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      document.querySelector('.kqc-tell > span.layout-telegraph')?.remove();
+      k.ctx.ui.feedback(k.ctx.t('ui.hud.return_blocked'), 600_000);
+      k.step(1, { draw: true });
+    });
+    await expect(notice).toBeVisible();
+    await fits('boss band: bar, notice and Aktion pill', [boss, notice, pill], combatControls, true, band);
+    await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'layout-listen'));
     await page.evaluate(() => {
       const { ui } = window.kq!.ctx;
       ui.actionNotices.clear();
@@ -555,7 +592,6 @@ test.describe('production phone layout', () => {
     // Round ten (844×390, Steinbrecher): the boss bar touched the minimap. The map is not in the
     // list above because the shortest layout hides it beside a long action; wherever it shows, the
     // bar keeps clear of it. The „Bullet-Time“ chip is a ?manual debug badge players never see.
-    const minimap = page.locator('.kq-minimap');
     const apart = async (state: string, a: Locator, b: Locator, gap: number) => {
       let measured = 0;
       for (const [width, height] of sizes) {

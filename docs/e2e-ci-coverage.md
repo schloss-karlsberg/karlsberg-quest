@@ -600,6 +600,11 @@ on rendered frames. Since the card slot, notices and title cards count game time
 updates, `src/ui/gameClock.ts`), the case runs with frames on request. It draws one real frame
 (`drawOnce`) at every size of every view it measures, in `fits()` and `apart()`, and its boss
 views also draw through `kq.step(n, { draw: true })`.
+Since round twelve it also measures the phone's boss band at 640×360, 667×375, 844×390 and
+932×430: the boss bar, the slot under it (once with a telegraph caption, once with the notice:
+they share the slot) and the short Aktion pill („Halten – Lauschen“) do not overlap, the slot
+starts below the bar, the pill below the slot, and below 700 px width the map is hidden while the
+bar is up. Two more passes over the sizes, each with `drawOnce`.
 
 Full runs, times without waiting for a runner (plan job + longest shard + result job):
 

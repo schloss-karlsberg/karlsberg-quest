@@ -1064,7 +1064,19 @@ telegraph captions). While it waits for the band or shows, a boss in the fight s
 (its approach and a wind-up already under way go on), short combat hints are dropped (they come
 again) and pinned lessons wait and follow it with their full time. In practice the award comes right
 after the reveal title and the boss's first attack follows about four seconds later. A response to
-the player's input still goes in front of it, and a page or the pause menu stops its clock. Background clue pages yield to world prompts. A page the player requested stays eligible at its source. An open page hides the prompt and keeps „Notiert“ and the keyboard's Esc hint in view while the page text scrolls.
+the player's input still goes in front of it, and a page or the pause menu stops its clock.
+
+**Boss band on a landscape phone** (≤ 500 px tall, touch; round-twelve retest). One centred
+column: the boss bar on top and exactly one slot 8 px under it, as wide as the bar and 8 px clear of
+the Epoche button. A telegraph caption owns the slot while it is up (16 px type, two lines fit at
+640×360); the notice (an award or a refusal) uses the same slot after it: an award waits for the
+caption, and a refusal waits for it too and then shows whole. The Aktion pill leaves the band
+while the bar is up: it sits low at the left of the thumb arc, above Balsam and Kastanie, left of
+the Laterne and under the Epoche button, clear of the stick's left 42 % of the screen. Below 700 px
+width the map steps back while the bar is up and returns when it leaves. With a radio line up the
+bar keeps its place between the radio card and the map and the caption and notice stay under the
+card. Desktop and taller touch layouts are unchanged. `e2e/touch-layout.spec.ts` measures the band
+at 640×360, 667×375, 844×390 and 932×430. Background clue pages yield to world prompts. A page the player requested stays eligible at its source. An open page hides the prompt and keeps „Notiert“ and the keyboard's Esc hint in view while the page text scrolls.
 
 The payout names the quest and summarizes earned EP, items that fit in the inventory, skill gains
 and the number of newly unlocked Codex entries. Their sources and confidence badges are in the Codex. Quest items reported here skip the pickup row. Inventory-full feedback still appears.

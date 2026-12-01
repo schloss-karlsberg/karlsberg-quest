@@ -65,3 +65,20 @@ it('shows an award whole and once: a caption that comes up meanwhile does not cu
   expect(seen.join('').replace(/(true)+/g, 'T').replace(/(false)+/g, 'F')).toBe('TF');
   expect(notices.awardPending).toBe(false);
 });
+
+it('lets a response wait while a combat caption has the phone slot, then shows it whole', () => {
+  explorationSession();
+  let caption = true;
+  const notices = new ActionNotices(() => false, () => caption, () => caption);
+  notices.feedback('Hier ist kein Ankerpunkt. Geh zur Markierung.', 2200);
+  notices.tick(0.5, false);
+  expect(notices.el.hidden).toBe(true);
+  caption = false;
+  notices.tick(0.1, false);
+  expect(notices.el.textContent).toBe('Hier ist kein Ankerpunkt. Geh zur Markierung.');
+  caption = true;
+  notices.tick(2, false);
+  expect(notices.el.hidden).toBe(false);
+  notices.tick(0.3, false);
+  expect(notices.el.hidden).toBe(true);
+});

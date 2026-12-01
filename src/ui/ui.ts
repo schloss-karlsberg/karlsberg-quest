@@ -38,6 +38,8 @@ export class UI {
       // An award (a reward line) waits for a boss title, a story card and a combat telegraph
       // caption: they share the centre band on a phone (round-eleven retest F-Z1, „Wurf!“).
       () => !!this.root.querySelector('.kqc-title, .kqs-card, .kqc-tell > span:not(.gone)'),
+      // On a phone the caption and the notice share the one slot under the boss bar (round twelve).
+      () => !!this.root.querySelector('.kqc-tell > span:not(.gone)'),
     );
     this.root.append(this.actionNotices.el);
     this.cards = new CardDirector(this.hud, this.modals, () => this.hud.promptFree() ? null : this.hud.promptOwner());

@@ -71,3 +71,16 @@ html[data-kq-touch] .kq-minimap {
     }
   }
 }
+
+@media (max-height: 500px) and (max-width: 699px) {
+  /* A boss fight on a narrow phone: the bar takes the top of the centre column and the map steps
+     back while it is up (round-twelve retest: at 667×375 the map sat beside a 223 px bar). It
+     returns when the bar leaves. */
+  html[data-kq-touch] .kq-root:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])) {
+    --kq-minimap-slot: 0;
+
+    & > .kq-minimap {
+      display: none;
+    }
+  }
+}
