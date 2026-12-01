@@ -570,6 +570,28 @@ test.describe('production phone layout', () => {
       expect.soft(slot!.y, `slot under the bar at ${width}×${height}`).toBeGreaterThanOrEqual(bar!.y + bar!.height + 4);
       expect.soft(action!.y, `pill below the band at ${width}×${height}`).toBeGreaterThanOrEqual(slot!.y + slot!.height + 4);
       if (width < 700) await expect(minimap, `map steps back beside the boss bar at ${width}×${height}`).toBeHidden();
+      // the pill keeps clear of every other touch button (arc, skill row, top row), the vitals and
+      // the stick's left 42 % of the screen
+      const crossed = await page.evaluate(() => {
+        const pillEl = document.querySelector('[data-testid="touch-interact"]')!;
+        const a = pillEl.getBoundingClientRect();
+        const others = [...document.querySelectorAll('.kq-t-btn, [data-testid="combat-vitals"]')].filter((el) => {
+          if (el === pillEl) return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+        });
+        return {
+          left: a.left,
+          count: others.length,
+          hits: others.filter((el) => {
+            const r = el.getBoundingClientRect();
+            return Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1;
+          }).map((el) => el.getAttribute('data-testid') ?? el.className),
+        };
+      });
+      expect.soft(crossed.count, `buttons measured at ${width}×${height}`).toBeGreaterThanOrEqual(4);
+      expect.soft(crossed.hits, `pill clear of the other controls at ${width}×${height}`).toEqual([]);
+      expect.soft(crossed.left, `pill clear of the stick at ${width}×${height}`).toBeGreaterThanOrEqual(width * 0.42);
     };
     await fits('boss band: bar, telegraph caption and Aktion pill', [boss, telegraph, pill], combatControls, true, band);
     await page.evaluate(() => {
