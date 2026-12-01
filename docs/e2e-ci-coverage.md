@@ -624,7 +624,7 @@ the typical pull-request time.
 
 ### Round 15 shard plan
 
-The [TASK-094 baseline](../.mc/tasks/todo/TASK-094-fast-merge-signal.md#round-15-baseline-2026-12-01)
+The [TASK-094 baseline](../.mc/tasks/done/TASK-094-fast-merge-signal.md#round-15-baseline-2026-12-01)
 separates runner queue, setup and test durations. The refreshed weights use the slowest
 successful observation per case from three full runs. At 14 jobs those weights planned up to
 9.4 minutes of tests per shard before setup. A full plan can now use 19 of 20 slots and aims
@@ -667,3 +667,17 @@ Hosted Festsaal, Chronik and NPC checks cut repeat warm-up draws while retaining
 checked frame and the fire's two measured mesh draws. Chapter 2 now makes review-only
 resizes on screenshot runs and restores the caller's viewport at its handoff. This also
 lets the painted campaign keep the default CI viewport after Chapter 2.
+
+The [painted branch run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46713081124)
+passed in a 13:45 job with 13:23 in Playwright. The
+[base commit's main run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46702582736)
+took 29:48 in the job and 29:29 in Playwright. Both played 36 minutes of game time.
+K3 and K4 through credits took 6:26 combined on the branch versus 20:10 at the base.
+Recent main samples range from 13:32 to 29:48 in the job. The observed 16:03 saving includes
+runner variation as well as avoiding the unnecessary 720p viewport and wait work.
+
+The [final full branch run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46715832783)
+passed 265 cases with five existing platform skips. Wall time was 8:40 and the longest
+job was 7:36. Browser jobs waited 3–9 seconds for runners and took 14–38 seconds to set up.
+The full-run summary reports wall time and longest job, with a warning for regular jobs
+over nine minutes.
