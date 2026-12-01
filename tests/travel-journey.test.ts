@@ -3,6 +3,7 @@ import tourRoute from '../content/routes/p-fuehrung.json';
 import { createInitialState } from '../src/core/state';
 import { createStorySlice } from '../src/systems/story/engine';
 import { pointById } from '../src/systems/travel/points';
+import { TRAVEL_DE } from '../src/systems/travel/strings';
 import { WalkRuntime, type WalkBus } from '../src/systems/walk/runtime';
 import type { Route } from '../src/systems/walk/types';
 import { disposeTravel, setupTravel } from './travel-fixture';
@@ -76,6 +77,14 @@ it.each(['photo', 'story dialogue', 'NPC dialogue', 'hidden tab'] as const)('blo
   expect(hooks.go('karlsbergquelle')).toBe(false);
 });
 
+it('names a running story line, not a transition, as the reason travel waits', () => {
+  const { ctx, hooks } = setupTravel();
+  ctx.storySpeech = { active: true, holdsBarks: true };
+  expect(hooks.state().block).toBe(TRAVEL_DE.block.talk);
+  ctx.storySpeech = { active: false, holdsBarks: false };
+  expect(hooks.state().block).toBeNull();
+});
+
 it.each([
   ['k1', 'k1_14', 'k1_15'],
   ['k1', 'k1_14b', 'k1_15'],
@@ -91,7 +100,8 @@ it.each([
   player.teleport(1680, -400);
   step(2);
   expect(ui.toast).not.toHaveBeenCalled();
-  expect(hooks.go('orangerie')).toBe(false);
+  // In the present the map can still carry the player back to the anchor (after a Q-hold home).
+  expect(hooks.state().block).toBeNull();
 
   shift(chapter === 'k1' ? '1789' : '1793-02');
   expect(hooks.go('orangerie')).toBe(false); // The restarted pack may still be in its lead-in.

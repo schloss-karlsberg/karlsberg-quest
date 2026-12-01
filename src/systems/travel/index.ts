@@ -238,9 +238,9 @@ class Travel {
     return false;
   }
 
-  private storyLocksTravel(): boolean {
+  /** A marked chase segment: no travel suggestions anywhere, no fast travel in its past era. */
+  private chaseSegment(): boolean {
     const { flags, systems: { story } } = this.ctx.state.state;
-    if (flags['travel.locked'] === true) return true;
     if (!story?.active) return false;
     // The pack may be absent right after a capture or while the chase introduction runs.
     if (story.chapter === 'k1') return story.beat === 'k1_14' || story.beat === 'k1_14b' || story.beat === 'k1_14c';
@@ -248,22 +248,31 @@ class Travel {
       (story.beat === 'k2_10' || (story.beat === 'k2_2' && !flags['k2.patrol_clear']));
   }
 
+  private storyLocksTravel(): boolean {
+    if (this.ctx.state.state.flags['travel.locked'] === true) return true;
+    // The present keeps the map's way back to the anchor (after a capture or a Q-hold home).
+    // Travel there cannot skip the segment: the crossing starts only at the anchor.
+    return this.ctx.era.current !== 'today' && this.chaseSegment();
+  }
+
   blockReason(fromMap = false): string | null {
     const ctx = this.ctx;
     // The map itself pauses play. Its buttons can travel while it is the only pause owner.
     const pausedElsewhere = [...ctx.pause.reasons].some((reason) => !fromMap || reason !== 'modal');
-    const busy = pausedElsewhere || (!fromMap && ctx.ui.modals.count > 0) ||
-      this.journeyLocks.size > 0 || this.quiet.photoOpen || ctx.storySpeech?.active === true ||
+    const transition = pausedElsewhere || (!fromMap && ctx.ui.modals.count > 0) ||
+      this.journeyLocks.size > 0 || this.quiet.photoOpen ||
       this.caughtPending || this.curtain !== null || ctx.post.uniforms.uShift!.value > 0.02 || ctx.player.frozen;
+    const speaking = ctx.storySpeech?.active === true;
     const b = travelBlock({
       era: ctx.era.current,
       inCombat: this.inCombat,
       hunt: this.hunt,
       threat: this.storyThreat(),
       locked: this.storyLocksTravel(),
-      busy,
+      busy: transition || speaking,
       flying: ctx.player.flying,
     });
+    if (b === 'busy' && !transition) return TRAVEL_DE.block.talk!;
     return b ? (TRAVEL_DE.block[b] ?? TRAVEL_DE.block.busy!) : null;
   }
 
@@ -904,7 +913,7 @@ class Travel {
   // ---- after being caught ---------------------------------------------------------------------
 
   private wakeHint(): void {
-    if (this.storyLocksTravel()) return;
+    if (this.storyLocksTravel() || this.chaseSegment()) return;
     const ctx = this.ctx;
     const goal = this.destination();
     if (!goal) return;
@@ -940,7 +949,7 @@ class Travel {
     this.sprintBoost(dt);
     this.updateTrail(dt);
     // Laub announces the point beside a far goal
-    if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel()) {
+    if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel() && !this.chaseSegment()) {
       const ann = announceFor(this.destination(), ctx.player.position, [...this.slice.activated, ...this.slice.announced]);
       if (ann) {
         this.slice.announced.push(ann.id);

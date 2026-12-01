@@ -1912,7 +1912,9 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   Karlsbergquelle is known from the start. `travelBlock`: no travel during a crossing, camera takeover, knockout, dialogue or photo mode, in a
   fight, while hunted (chasing / searching), in a locked chapter phase or, in the past, while a
   story threat is active. The Karlslust chase, February frost patrol and Parforcejagd keep
-  travel and its suggestions unavailable through the return crossing and the restarted lead-in. Story objectives far away (> 400 m, `ANNOUNCE_MIN`; 600 m before playtest round 10) whose goal lies within 140 m of a
+  travel suggestions off throughout and fast travel off in their past era, through the restarted
+  lead-in; in the present the map can still take the player back to the anchor (after a capture or
+  a Q-hold home). A running story line blocks travel with its own reason („Gerade spricht jemand …“). Story objectives far away (> 400 m, `ANNOUNCE_MIN`; 600 m before playtest round 10) whose goal lies within 140 m of a
   known point get one Laub line "Drücken Sie M …".
   The Karlsbergquelle tripod (round 10, 1072/−825) stands on the bench east of the spring, 14.7 m
   from the trough's water: its 7 m circle never reaches the touch reach (`quelle/layout.ts`
