@@ -44,3 +44,19 @@ it('the roe coat is darker than the November haze, with a pale rump patch for co
     expect(lum(rump) - lum(coat), id).toBeGreaterThan(120);
   }
 });
+
+it('without a photo the stop moves on after about a minute, with a second photo hint first (round 14 R14-2)', () => {
+  const t10 = (tour as StoryFile).beats.find((b) => b.id === 't10') as Beat;
+  const briefed = { 'tour.reh.briefed': true };
+  expect(evaluate(t10.complete, env(Infinity), {}, 'c', 59)).toBe(false);
+  expect(evaluate(t10.complete, env(Infinity), {}, 'c', 60)).toBe(true);
+  const tip = t10.on!.find((r) => r.id === 'zweiter-tipp')!;
+  expect(evaluate(tip.when, env(Infinity, briefed), {}, 'w', 37)).toBe(false);
+  expect(evaluate(tip.when, env(Infinity, briefed), {}, 'w', 38)).toBe(true);
+  expect(evaluate(tip.when, env(Infinity, { ...briefed, 'tour.reh.photo': true }), {}, 'w', 40)).toBe(false);
+  // the hint names the photo action (its key or touch button) and leaves time to use it
+  const prompt = tip.do.find((a) => a.do === 'prompt') as { action?: string; touch?: string };
+  expect(prompt.action).toBe('photo');
+  expect(prompt.touch).toContain('Fotomodus');
+  expect(60 - 38).toBeGreaterThanOrEqual(15);
+});

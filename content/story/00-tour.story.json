@@ -254,6 +254,14 @@
           "do": [{ "do": "prompt", "action": "photo", "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
         },
         {
+          "id": "zweiter-tipp",
+          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "timer": 38 }] },
+          "do": [
+            { "do": "say", "id": "imhoff.t.reh.tipp", "speaker": "imhoff", "text": "Wer noch ein Foto will: jetzt. Gleich gehen wir weiter." },
+            { "do": "prompt", "action": "photo", "text": "Fotomodus öffnen, Ricke und Kitz ins Bild nehmen, auslösen", "touch": "Fotomodus oben tippen" }
+          ]
+        },
+        {
           "id": "foto-alert",
           "when": { "all": [{ "flag": "tour.reh.photo", "eq": "alert" }, { "not": { "flag": "tour.reh.done" } }] },
           "do": [
@@ -297,7 +305,7 @@
         "any": [
           { "flag": "tour.reh.done" },
           { "all": [
-            { "any": [{ "flag": "tour.reh.aus" }, { "all": [{ "timer": 180 }, { "not": { "flag": "tour.reh.weg" } }] }, { "timer": 260 }] },
+            { "any": [{ "flag": "tour.reh.aus" }, { "all": [{ "timer": 60 }, { "not": { "flag": "tour.reh.weg" } }] }, { "timer": 120 }] },
             { "not": { "flag": "tour.reh.photo" } },
             { "not": { "photo": { "within": 25 } } }
           ] }

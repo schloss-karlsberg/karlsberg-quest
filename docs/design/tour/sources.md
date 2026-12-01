@@ -82,6 +82,12 @@ The deer scene is **FIKTION** (the spot, the pair, their behaviour). Their look 
 - **FAKT** The winter coat varies between light and dark grey; a fawn's spots are gone by about two months of age. Source: Wikipedia, „Reh“, https://de.wikipedia.org/wiki/Reh (read 2026-11-28).
 - Neither source names white throat patches in winter; the stand-in's pale throat is a placeholder of the art (`src/systems/fauna/specs.ts`).
 
+## Deer stop hint (`t10`)
+
+| Line | Text | Label |
+| --- | --- | --- |
+| `imhoff.t.reh.tipp` | Gerold: „Wer noch ein Foto will: jetzt. Gleich gehen wir weiter.“ | **FIKTION** Second photo hint at 38 s without a photo (round 14, R14-2); no recording, caption and murmur. |
+
 ## Walking remarks (`t3`–`t14`)
 
 Short optional lines on the six walks (TASK-231), one about every 30 m of route (15 to 20 s at the guide's pace). They have no recordings: the caption shows with the procedural murmur. A remark plays when the guide passes its metre mark while the player is within 25 m of the guide or the nearest visitor and no conversation is open; a missed remark is not repeated. All of them are **FIKTION** (dialogue written for the game); they state no history. „Unten am Hang stehen manchmal Rehe“ only stages the deer stop that follows.

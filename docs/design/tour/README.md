@@ -105,7 +105,9 @@ fail state) stands.
      distance. The flight caption is visible in the phone viewfinder. Upright walking inside 20 m, running, or creeping on once she has stepped aside.
   Standing still when she looks up ends the alert, as the guide says. The pair stops 25 m on, on
   open ground where there is some, and grazes again; the stop waits 60 s after a flight before the
-  tour moves on (180 s without one, 260 s at the latest). Those clocks stand still while photo mode
+  tour moves on (60 s without one, 120 s at the latest; 180 s and 260 s before round 14, R14-2). At
+  38 s without a photo Gerold says „Wer noch ein Foto will: jetzt. Gleich gehen wir weiter.“ and the
+  photo prompt comes back with its key and the touch button („Fotomodus oben tippen“). Those clocks stand still while photo mode
   is open and for 25 s after it closes, and the stop never ends (or moves the player to the group)
   under the lens (round thirteen, R13-7: the timeout fired while the player searched in the
   viewfinder). The winter coat is a darker grey-brown than the November haze, so the pair and the

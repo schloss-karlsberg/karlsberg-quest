@@ -354,13 +354,16 @@ describe('tour slice v0 (00-tour.story.json)', () => {
 
     const c = harness();
     go(c);
-    c.tick(181);
+    // no photo and no flight: about a minute (round 14 R14-2; 180 s before)
+    c.tick(59);
+    expect(c.beat()).toBe('t10');
+    c.tick(2);
     expect(c.beat()).not.toBe('t10');
 
     // a late flight does not end the stop at once (the old 45 s counted from the beat's start)
     const late = harness();
     go(late);
-    late.tick(170);
+    late.tick(50);
     late.ev('animal:fled', { id: 'ricke', by: 'player', dist: 19.5 });
     late.tick(50);
     expect(late.beat()).toBe('t10');
@@ -395,7 +398,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
         if (a.do === 'flag' && a.set['tour.reh.done']) return false;
       });
       h.engine.goto('tour', 't10');
-      h.tick(175);
+      h.tick(30);
       expect(h.photo(second, 'reh.kitz')).toBe(false);
       expect(h.photo(first)).toBe(true);
       expect(h.photo(second)).toBe(false);
