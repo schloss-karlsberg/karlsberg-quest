@@ -753,6 +753,18 @@ export class CombatSim {
     return this.enemies.filter((e) => e.state !== 'dissolve');
   }
 
+  /**
+   * Keep every boss in the fight from starting an attack for `seconds` (each attack's cooldown is
+   * at least that): its approach, circling and a wind-up already under way go on. Called each
+   * step while an award needs the notice band (round-twelve retest F-A2).
+   */
+  holdBossAttacks(seconds: number): void {
+    for (const e of this.enemies) {
+      if (!e.boss || !e.aggro || e.state === 'dissolve') continue;
+      for (const a of e.def.attacks) e.cd[a.id] = Math.max(e.cd[a.id] ?? 0, seconds);
+    }
+  }
+
   // ---- groups ------------------------------------------------------------------------------
 
   /** Remove a group without a fight ('*' = all). */

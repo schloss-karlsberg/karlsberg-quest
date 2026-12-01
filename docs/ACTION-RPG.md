@@ -1058,7 +1058,13 @@ fight, a page, a menu, a curtain or title card, a conversation) still puts an up
 clock stopped; a pickup notice still goes in front of a slide-in card.
 
 Action refusals use a short notice clear of the radio. The boss supply award uses that space after
-the title fades. Its reading time starts when it appears and resumes if interrupted. Background clue pages yield to world prompts. A page the player requested stays eligible at its source. An open page hides the prompt and keeps „Notiert“ and the keyboard's Esc hint in view while the page text scrolls.
+the title fades. It does not come up until it can stay, and once up it is shown whole for its full
+time, once (round-twelve retest F-A2: at the Strohmann it showed in five slices between the
+telegraph captions). While it waits for the band or shows, a boss in the fight starts no new attack
+(its approach and a wind-up already under way go on), short combat hints are dropped (they come
+again) and pinned lessons wait and follow it with their full time. In practice the award comes right
+after the reveal title and the boss's first attack follows about four seconds later. A response to
+the player's input still goes in front of it, and a page or the pause menu stops its clock. Background clue pages yield to world prompts. A page the player requested stays eligible at its source. An open page hides the prompt and keeps „Notiert“ and the keyboard's Esc hint in view while the page text scrolls.
 
 The payout names the quest and summarizes earned EP, items that fit in the inventory, skill gains
 and the number of newly unlocked Codex entries. Their sources and confidence badges are in the Codex. Quest items reported here skip the pickup row. Inventory-full feedback still appears.

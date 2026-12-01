@@ -167,6 +167,8 @@ const DISSOLVE_STYLES: readonly DissolveKind[] = ['mist', 'sparks', 'smoke', 'as
 
 /** Seconds of calm after which an ability unlock no level card took is told by a toast. */
 const ABILITY_TOAST_AFTER = 10;
+/** Seconds of cooldown a boss keeps on every attack while an award waits for or holds the band. */
+const AWARD_BOSS_HOLD = 0.3;
 
 class Combat {
   readonly sim: CombatSim;
@@ -441,7 +443,7 @@ class Combat {
       else this.npcs.delete(npc);
     });
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
-    ev.on('photo:combat-blocked', ({ text }) => this.hud.caption(text, 'info', 2200, true));
+    ev.on('photo:combat-blocked', ({ text }) => this.caption(text, 'info', 2200, true));
     ev.on('save:loaded', () => {
       this.bossAttempt = null;
       this.wakeBalms = 0;
@@ -566,7 +568,7 @@ class Combat {
     if (e.bann) this.sim.p.bann = Math.min(this.sim.p.bannMax, this.sim.p.bann + e.bann);
     if (e.burst) {
       const n = this.sim.burst(e.burst);
-      if (n) this.hud.caption(t('combat.burst'), 'info');
+      if (n) this.caption(t('combat.burst'), 'info');
     }
     // Progression saves as soon as item use returns, even with the simulation paused.
     this.syncResources();
@@ -698,13 +700,43 @@ class Combat {
     return this.sim.live().filter((e) => !e.add && e.hp > 0 && e.state !== 'leave');
   }
 
+  /** Pinned captions held back while an award has the notice band (F-A2); shown once it is gone. */
+  private readonly deferredCaptions: { text: string; cls: string; ms: number }[] = [];
+
+  /**
+   * A caption in the boss band. While an award waits for or holds the band (round-twelve retest
+   * F-A2), a short hint is dropped (it comes again) and a pinned lesson waits for the award to go:
+   * the award is shown whole, once, and the caption keeps its full time after it.
+   */
+  private caption(text: string, cls = '', ms = 1400, pin = false): void {
+    if (this.ctx.ui.actionNotices?.awardPending) {
+      if (pin && !this.deferredCaptions.some((c) => c.text === text)) this.deferredCaptions.push({ text, cls, ms });
+      return;
+    }
+    if (pin) this.hud.caption(text, cls, ms, true);
+    else this.hud.caption(text, cls, ms);
+  }
+
+  /**
+   * While an award waits for or holds the band, a boss engaged in the fight starts no new attack
+   * (its wind-up's caption would take the band): the award comes up in the first free moment and
+   * stays its full time. Pinned captions held meanwhile follow once it has gone.
+   */
+  private holdForAward(): void {
+    if (this.ctx.ui.actionNotices?.awardPending) {
+      this.sim.holdBossAttacks(AWARD_BOSS_HOLD);
+      return;
+    }
+    for (const c of this.deferredCaptions.splice(0)) this.hud.caption(c.text, c.cls, c.ms, true);
+  }
+
   private captionOnce(key: string, text: string, cls = '', every = 4, ms = 1600): void {
     const now = this.ctx.loop.time;
     const last = this.lastCaption.get(key);
     if (last !== undefined && now - last < every) return;
     this.lastCaption.set(key, now);
     if (this.ctx.settings.state.subtitles === false && cls !== 'boss') return;
-    this.hud.caption(text, cls, ms);
+    this.caption(text, cls, ms);
   }
 
   // ---- update ---------------------------------------------------------------------------------
@@ -727,6 +759,7 @@ class Combat {
       this.titleLeft -= dt;
       if (this.titleLeft <= 0) this.hud.hideTitle();
     }
+    this.holdForAward();
     const evs = this.frozenAI ? this.stepFrozen(dt * slowK, inp) : this.sim.step(dt * slowK, inp);
     // One step's events land in one autosave: a last guard's kill XP must not persist a cleared
     // cache group before travel opens the cache on enemy:cleared.
@@ -844,7 +877,7 @@ class Combat {
         if (!e.boss && ev.attack.damage > 0 && ctx.state.state.flags['tut.dodge'] !== true && Math.hypot(e.x - inp.x, e.z - inp.z) <= ev.attack.range + 2.5) {
           ctx.state.update((s) => (s.flags['tut.dodge'] = true), 'combat');
           if (ctx.state.state.flags['story.laub'] === true) this.emit('dialogue:say', { speaker: 'laub', text: t('combat.tut.dodge', { key: actionLabel(ctx.input, 'dodge', 0, 'Space') }), id: 'laub.tut.dodge', ms: 2600, priority: 'now' });
-          else this.hud.caption(t('combat.tut.dodge.hint', { key: actionLabel(ctx.input, 'dodge', 0, 'Space') }), 'boss', Math.max(2200, ev.dur * 1000 + 900));
+          else this.caption(t('combat.tut.dodge.hint', { key: actionLabel(ctx.input, 'dodge', 0, 'Space') }), 'boss', Math.max(2200, ev.dur * 1000 + 900));
         }
         if (e.kind === 'pikeur' && ev.attack.kind === 'charge') this.audio.horn(this.posOf(e, 2.4));
         // off-screen attacker → arrow at the screen edge (settings.soundIndicators)
@@ -900,7 +933,7 @@ class Combat {
       }
       case 'bossOpening': {
         this.audio.opening(this.posOf(ev.e, 1));
-        this.hud.caption(this.openingCaption(ev.e), 'boss', Math.min(2400, ev.seconds * 1000));
+        this.caption(this.openingCaption(ev.e), 'boss', Math.min(2400, ev.seconds * 1000));
         break;
       }
       case 'bossLesson': {
@@ -919,7 +952,7 @@ class Combat {
         const text = bossOpeningLesson(ev.e.kind, ctx.loop.manual);
         if (laub) {
           if (!this.speaking) this.sayLesson(ev.e.group, text);
-        } else this.hud.caption(text, 'boss', 4400, true);
+        } else this.caption(text, 'boss', 4400, true);
         break;
       }
       case 'immune': {
@@ -943,7 +976,7 @@ class Combat {
         this.audio.whiff();
         const hint = t(ctx.input.touchMode ? 'combat.immuneHint.touch' : 'combat.immuneHint', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') });
         // The player needs this instruction while the fight is holding back automatic notices.
-        this.hud.caption(hint + (ev.refilled ? ` ${t('combat.immuneRefill')}` : ''), 'info', 3200, true);
+        this.caption(hint + (ev.refilled ? ` ${t('combat.immuneRefill')}` : ''), 'info', 3200, true);
         break;
       }
       case 'reform': {
@@ -959,7 +992,7 @@ class Combat {
         if (!this.lessons.has(`reform:${e.kind}`)) {
           this.lessons.add(`reform:${e.kind}`);
           this.lastCaption.set('reform', ctx.loop.time);
-          this.hud.caption(t(reformLessonKey(e.kind)), 'info', 4600, true);
+          this.caption(t(reformLessonKey(e.kind)), 'info', 4600, true);
         } else this.captionOnce('reform', t('combat.reform'), 'info', 10, 1200);
         break;
       }

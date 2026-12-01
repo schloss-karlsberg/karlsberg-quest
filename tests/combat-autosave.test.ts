@@ -498,3 +498,37 @@ it.each([
     expect(g.save.peek()?.flags[`combat.pikeurLeaving.${group}`]).toBeUndefined();
   }
 });
+
+it('keeps the boss from starting an attack and holds pinned captions while an award needs the band (F-A2)', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { sim, step, ctx } = startCombat(state, events, save, new Vector3(), '1793-07');
+  const notices = { awardPending: true };
+  Object.assign(ctx.ui, { actionNotices: notices });
+  events.emit('enemy:spawn', { group: 'award-boss', kind: 'strohmann', era: '1793-07', x: 0, z: -4, count: 1, boss: true });
+  const boss = () => sim.live().find((e) => e.group === 'award-boss')!;
+  const states = new Set<string>();
+  for (let i = 0; i < 60 * 12; i++) {
+    step();
+    states.add(boss().state);
+  }
+  expect(boss().aggro).toBe(true);
+  expect(states.has('windup')).toBe(false);
+  caption.mockClear();
+  events.emit('photo:combat-blocked', { text: 'Erst den Kampf beenden.' });
+  step();
+  expect(caption).not.toHaveBeenCalled();
+
+  notices.awardPending = false;
+  step();
+  // the held lesson follows with its full time, pinned
+  expect(caption).toHaveBeenCalledWith('Erst den Kampf beenden.', 'info', 2200, true);
+  let wound = false;
+  for (let i = 0; i < 60 * 8 && !wound; i++) {
+    step();
+    wound = boss().state === 'windup';
+  }
+  expect(wound).toBe(true);
+});
