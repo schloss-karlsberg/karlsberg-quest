@@ -636,6 +636,8 @@ The two deer-shot approaches are independent Playwright cases. The animals and g
 cases that assert movement and events use frames on request and still capture their review
 views. Photo HUD and state checks draw at their checked views. The deer pixel shares and
 photo stars, and the walk dither/pacing and draw-count probes, still use the real renderer.
+The high-tier art wiring check renders the loaded stump once on hosted runs. The gallery
+continues making and testing the two actual photos, with its review PNGs captured on request.
 The campaign handoff chain keeps its reloads and remains a single case.
 
 ### PR selection audit

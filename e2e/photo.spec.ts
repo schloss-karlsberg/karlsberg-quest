@@ -1,5 +1,5 @@
 import { type CDPSession, type Page, devices, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 import { drawOnce, logicPage } from './helpers/logic-page';
 import { openPause, waitForHooks } from './helpers/pause';
@@ -305,7 +305,7 @@ test.describe('photo mode', () => {
     await expect(page.getByTestId('gallery-hint')).toHaveAttribute('data-store', 'idb');
     await expect(page.getByTestId('gallery-hint')).toContainText('nur auf diesem Gerät');
     await expect(page.locator('[data-testid^="gallery-item-"]')).toHaveCount(2);
-    await page.screenshot({ path: `${SCREENS}/photo-gallery.png` });
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/photo-gallery.png` });
     // full size, newest first; next / previous
     await page.getByTestId(`gallery-item-${stored.list[0]!.id}`).click();
     const full = page.getByTestId('gallery-full');
@@ -317,7 +317,7 @@ test.describe('photo mode', () => {
     await expect(page.getByTestId('gallery-pos')).toHaveText('2 / 2');
     await page.keyboard.press('ArrowLeft');
     await expect(page.getByTestId('gallery-pos')).toHaveText('1 / 2');
-    await page.screenshot({ path: `${SCREENS}/photo-gallery-viewer.png` });
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/photo-gallery-viewer.png` });
     // Herunterladen: a JPEG named after the shot's time
     const name = /^karlsberg-quest-\d{4}-\d\d-\d\d-\d\d-\d\d-\d\d\.jpg$/;
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('gallery-download').click()]);

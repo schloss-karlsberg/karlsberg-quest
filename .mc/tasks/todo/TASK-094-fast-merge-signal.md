@@ -166,6 +166,16 @@ fixture setup and resizes for review shots only when they are taken. At its hand
 the caller's viewport, so the campaign keeps painting at its configured CI size in K3 and K4.
 The Festsaal, the Chronik and the NPC views retain their real render checks with fewer warm-ups.
 
+### Second full branch proof
+
+[46712691833](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46712691833)
+passed 265 cases and skipped the same five. The 19-job plan finished in 9:33 wall time, with
+3–5 s browser-job queues. The longest job, shard 6, took 8:46. The high-tier art case alone
+took 3:29 on it. Shard 17 took 8:02, with the gallery and the first deer approach as its two
+longest cases. The full-suite timing step passed. The next comparison uses the same plan
+with one real high-tier art draw on hosted runs and optional gallery review PNGs. The
+gallery still makes and tests both photos.
+
 ## Current work
 
 - Compare the first full pull-request run and the recalibrated run. Track which cases keep a
