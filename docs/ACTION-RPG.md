@@ -1350,6 +1350,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| Interrupted conversations and quest hand-ins (2026-12-01) | Record each once-only NPC line when its full text is visible. Save hand-in rewards with quest completion in one checkpoint. A room objective can credit current occupancy when it opens or resumes. |
 | Skipping the Westblick view on Continue (TASK-191, 2026-12-01) | Restart the authored view from a pending 1796 checkpoint. An in-view checkpoint in 1789 returns to 1796 at the saved position. After the return the Baumagazin lead remains available. |
 | July kennel fallback fires on arrival (TASK-191, 2026-11-30) | Only local July game time counts toward Jost's 75-second fallback, leaving the latch action available after time spent elsewhere. |
 | Interrupted play and presentation (TASK-204, 2026-11-30) | Continue closes interrupted shots as skipped and lets unfinished echoes start again. An active cinematic suspends court ejection, and WebGL context loss pauses the game before threat clocks can advance. Defeated casters lose their projectiles and their landing warnings. See the [17 decisions](PRD.md#decided-2026-11-30). |

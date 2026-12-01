@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { loadBundledContent } from '../src/content/db';
+import type { DialogueLine } from '../src/content/types';
+import { MemoryStorage, SaveManager } from '../src/core/save';
+import type { TalkLine } from '../src/systems/npc/ui';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import '../src/systems/quests/strings';
 import npc from '../src/systems/npc';
@@ -18,7 +21,11 @@ vi.mock('../src/systems/npc/ui', () => ({
     onClose?: () => void;
     show(_title: string, onClose: () => void) { this.open = true; this.onClose = onClose; }
     close() { if (this.open) { this.open = false; this.onClose?.(); } }
-    say = say;
+    say(lines: TalkLine[], then?: () => void) {
+      // The view shows the first line synchronously and waits for input before showing the rest.
+      lines[0]?.onShown?.();
+      say(lines, then);
+    }
     setTopics = setTopics;
     setCard = setCard;
     tick() {}
@@ -28,10 +35,12 @@ vi.mock('../src/systems/npc/ui', () => ({
 afterEach(() => { npc.dispose(); vi.unstubAllGlobals(); say.mockClear(); setTopics.mockClear(); setCard.mockClear(); vi.restoreAllMocks(); });
 
 /** `kq`: a stand-in `window.kq`, where the system installs its debug hooks (`kq.npc.talk`). */
-function encounter({ kq }: { kq?: object } = {}) {
+function encounter({ kq, storage = new MemoryStorage() }: { kq?: object; storage?: MemoryStorage } = {}) {
   vi.stubGlobal('window', kq ? { kq } : {});
   const events = new EventBus();
   const state = new GameStateStore(createInitialState());
+  const save = new SaveManager(state, storage, events);
+  save.load();
   const clue = 'clue.k1.soll';
   const line = { id: 'test.greet', speaker: 'soll', text_de: 'Guten Tag.', once: true, trigger: { event: 'npc:talk', npc: 'soll', chapter: 'k1', topic: 'greet' } };
   const hold = vi.fn();
@@ -45,13 +54,13 @@ function encounter({ kq }: { kq?: object } = {}) {
     settings: { state: { reducedMotion: true } },
     events, state, scene: new Scene(), era: { current: '1789' }, quality: { level: 'low', listeners: [] },
     player: { yaw: -Math.PI / 2, position: { x: 0, y: 10, z: 0 } }, input: { bindings: {}, wasPressed: () => true },
-    content: { dialogue: new Map([[line.id, line]]), speakers: new Map(), clues: new Set([clue]) },
+    content: { dialogue: new Map<string, DialogueLine>([[line.id, line]]), speakers: new Map(), clues: new Set([clue]) },
     world: { heightAt: (_x: number, _z: number, floor?: number) => floor ?? 10 },
     ui: { layer: () => ({ style: {}, classList: { add() {}, remove() {} } }), cards: { hold }, modals: { count: 0 }, hud: { prompt, el: { querySelector: () => null } } },
-    save: { autosave() {} },
+    save,
   };
   npc.init(ctx as unknown as GameContext);
-  return { events, state, clue, hold, grants, prompt, ctx };
+  return { events, state, save, clue, hold, grants, prompt, ctx };
 }
 
 const stepNpc = (dt: number) => {
@@ -268,6 +277,32 @@ describe('campaign NPC encounters', () => {
     expect(state.state.flags[`npc.owns.${clue}`]).toBeUndefined();
     events.emit('npc:despawn', { npc: '*' });
     expect(state.state.systems.npc?.placed).toEqual({});
+  });
+
+  it('keeps Imhoff’s queued greeting lines available after a fresh Continue', () => {
+    const storage = new MemoryStorage();
+    const lines = ['imhoff.t.station1', 'imhoff.t.station1a', 'imhoff.t.station1b'];
+    const content = loadBundledContent();
+    const installLines = ({ ctx, state }: ReturnType<typeof encounter>) => {
+      ctx.era.current = 'today';
+      state.mutable.flags['tour.station1.ready'] = true;
+      for (const id of lines) ctx.content.dialogue.set(id, content.dialogue.get(id)!);
+    };
+
+    const first = encounter({ storage });
+    installLines(first);
+    first.events.emit('npc:spawn', { npc: 'imhoff', chapter: 'tour', x: 1, z: 0, era: 'today' });
+    stepNpc(1 / 60);
+    expect(say.mock.lastCall?.[0].map((line: TalkLine) => line.id)).toEqual(lines);
+    expect(first.save.flushAutosave('hidden')).toBe(true);
+    expect(first.save.peek()?.systems.npc?.said).toEqual(lines.slice(0, 1));
+    npc.dispose();
+
+    const after = encounter({ storage });
+    installLines(after);
+    stepNpc(1 / 60);
+    expect(say.mock.lastCall?.[0].map((line: TalkLine) => line.id)).toEqual(lines.slice(1));
+    expect(after.state.state.systems.npc?.said).toEqual(lines.slice(0, 2));
   });
 
   it('shows Liese’s interaction from 4.7 m during a radio line', () => {

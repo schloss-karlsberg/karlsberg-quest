@@ -4,7 +4,7 @@ aliases:
 - TASK-207
 title: Continue through the campaign with real saves
 slug: continue-everywhere
-status: in-progress
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -22,12 +22,11 @@ updated: 2026-12-01
 
 # Continue through the campaign with real saves
 
-## Remaining verification
-
-- [ ] Run the hosted Continue selection on the round-13 branch.
-
 ## Evidence
 
+- The four gates passed on the round-13 branch. Hosted run
+  [46638726603](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46638726603)
+  passed epilogue-resume, campaign-handoffs, integration and smoke.
 - `tests/story-runtime.test.ts` follows live markers across fresh runtimes at every authored beat
   and main objective on all three ending routes, including dialogue, an overlay, an unfinished echo
   and prone stance. Checkpoints compare objectives, quest credit, era, inventory and NPC and walk state.

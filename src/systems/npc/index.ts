@@ -474,13 +474,11 @@ class NpcRuntime {
     const src = l.sources?.[0];
     const out: TalkLine = { id: l.id, speaker: speakerMeta(l.speaker, this.ctx.content), text: l.text_de };
     if (src) out.source = src.label ?? src.url;
+    if (l.once) out.onShown = () => {
+      this.words.clear();
+      if (!this.slice.said.includes(l.id)) this.slice.said.push(l.id);
+    };
     return out;
-  }
-
-  private remember(lines: DialogueLine[]): void {
-    this.words.clear();
-    const s = this.slice;
-    for (const l of lines) if (l.once && !s.said.includes(l.id)) s.said.push(l.id);
   }
 
   open(npc: string, force = false): boolean {
@@ -514,7 +512,6 @@ class NpcRuntime {
     }
     const said = new Set(this.slice.said);
     const greet = answer(lines, npc, chapter, GREET, this.trig(), said);
-    this.remember(greet);
     const say = greet.map((l) => this.toTalk(l));
     if (!say.length && !availableTopics(lines, npc, chapter, this.trig(), undefined, said).length && !this.questTopics.get(npc)?.length) {
       say.push({ id: 'npc.silent', speaker: meta, text: t('npc.silent') });
@@ -639,7 +636,6 @@ class NpcRuntime {
     ctx.state.update((s) => (s.flags[talkedFlag(c.chapter, c.npc, topic)] = true), 'npc');
     ctx.events.emit('npc:talk', { npc: c.npc, chapter: c.chapter, topic });
     const lines = answer(c.lines, c.npc, c.chapter, topic, this.trig(), new Set(this.slice.said));
-    this.remember(lines);
     const say = lines.map((l) => this.toTalk(l));
     if (topic === BYE) {
       if (say.length) this.view.say(say, () => this.view.close());

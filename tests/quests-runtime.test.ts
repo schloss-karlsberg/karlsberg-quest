@@ -113,6 +113,44 @@ function setup(stranded = false) {
   };
 }
 
+it('checkpoints the whole quest payout before saving progression from its rewards', () => {
+  const { events, save, state } = setup();
+  const id = 'q.k3.festsaal';
+  events.emit('quest:command', { op: 'start', id });
+  save.minIntervalMs = 0;
+  const checkpoints: ReturnType<typeof save.peek>[] = [];
+  events.on('save:written', () => checkpoints.push(save.peek()));
+  // Progression can autosave from either reward while a player turns in a quest.
+  events.on('xp:grant', () => save.autosave('progression-xp'));
+  events.on('item:grant', () => save.autosave('progression-item'));
+
+  events.emit('quest:command', { op: 'complete', id });
+  expect(checkpoints).toHaveLength(1);
+  expect(checkpoints[0]?.systems.quests?.quests[id]?.state).toBe('done');
+  expect(checkpoints[0]?.systems.progression).toMatchObject({ xp: 520, inventory: { 'item.balsam': 2 } });
+  expect(save.load()).toBe(true);
+  events.emit('quest:command', { op: 'complete', id });
+  expect(state.state.systems.progression?.xp).toBe(520);
+  expect(state.state.systems.progression?.inventory['item.balsam']).toBe(2);
+});
+
+it.each(['B01.2.og-festsaal', 'KB-B01/B01.2.og-festsaal'])(
+  'credits the Festsaal when the player was already in %s before the quest opened', (room) => {
+    const { events, state, save, era } = setup();
+    const id = 'q.k3.festsaal';
+    state.mutable.flags['interior.room'] = room;
+    events.emit('room:enter', { id: 'KB-B01/B01.2.og-festsaal', roomId: 'B01.2.og-festsaal', building: 'KB-B01', name: 'Festsaal' });
+    events.emit('quest:command', { op: 'start', id });
+    quests.update(1 / 60);
+    expect(state.state.systems.quests?.quests[id].counts.saal).toBeUndefined();
+    state.mutable.era = era.current = '1793-07';
+    expect(save.flushAutosave('hidden')).toBe(true);
+    expect(save.load()).toBe(true);
+    quests.update(1 / 60);
+    expect(state.state.systems.quests?.quests[id].counts.saal).toBe(1);
+  },
+);
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('CSS', { escape: (value: string) => value });

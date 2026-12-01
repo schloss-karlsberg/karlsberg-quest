@@ -221,6 +221,7 @@ class QuestRuntime {
       rng: Math.random,
       hasCalmed: (animal) => animal === 'cassowary' && ctx.state.state.systems.menagerie?.calmed?.includes('kasuar') === true,
       takenPickups: () => ctx.state.state.systems.progression?.taken ?? [],
+      holdPayout: (id, held) => ctx.save.hold(`quest-payout:${id}`, held),
       sideClosed: (id) => {
         const story = ctx.state.state.systems.story;
         return sideQuestClosed(stories.get(story?.chapter ?? ''), story?.beat ?? null, id);

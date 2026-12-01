@@ -24,7 +24,7 @@ updated: 2026-12-01
 
 ## Remaining verification
 
-- [ ] Verify the armchair exchange in the hosted chapter and uninterrupted campaign.
+- [ ] Verify the armchair exchange in the uninterrupted hosted campaign.
 
 ## Evidence
 
@@ -35,3 +35,5 @@ updated: 2026-12-01
   clue pages. The shared July playthrough in `e2e/helpers/k3.ts` also waits for the
   specific armchair page at its source, dismisses it, and requires Peter's live talk
   prompt before pressing E. A failure reports the NPC, quest, card and pause state.
+- Hosted run [46638984609](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46638984609)
+  passed the July chapter selection, including the shared campaign exchange with Peter.
