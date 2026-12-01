@@ -100,6 +100,12 @@ describe('combat rules: damage', () => {
     expect(deriveStats({ ...(l3 as object), level: 2 } as typeof l3).damageTaken).toBeCloseTo(0.75, 5);
   });
 
+  it('falls back to tier one if an old encounter supplies a non-numeric tier', () => {
+    const tier = Number.NaN;
+    expect(enemyHp(enemyDef('nebelling')!, tier)).toBe(enemyHp(enemyDef('nebelling')!, 1));
+    expect(enemyDamage(8, tier)).toBe(8);
+  });
+
   it('frontal armour only applies from the front, and a Wuchthieb breaks it', () => {
     const sf = enemyDef('steinfresser')!;
     const e = { x: 0, z: 0, heading: 0 }; // looks to −z
@@ -107,6 +113,50 @@ describe('combat rules: damage', () => {
     expect(armorFactor(sf, 'light', e, { x: 0, z: 2 })).toBe(1);
     expect(armorFactor(sf, 'heavy', e, { x: 0, z: -2 })).toBe(1);
     expect(armorFactor(sf, 'light', e, { x: 0, z: -2 }, true)).toBe(1);
+  });
+});
+
+describe('contact between combat steps', () => {
+  it.each([false, true])('hits once when a bolt clips the player between samples (slow motion: %s)', (slow) => {
+    const sim = new CombatSim(flat, {});
+    sim.slowmo = slow ? DODGE.slowmo : 0;
+    sim.projectiles.push({
+      id: 1, kind: 'irrlicht.test', owner: 'light', x: slow ? -0.045 : -0.15, y: 1.2, z: 0.749,
+      vx: 18, vy: 0, vz: 0, t: 0, life: 1, damage: 8, tier: 1,
+      lob: false, tx: 0, tz: 0, r: 0.75, ring: -1,
+    });
+    const events = sim.step(1 / 60, input());
+    expect(events.filter((event) => event.type === 'playerHit')).toHaveLength(1);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'impact', hitPlayer: true }));
+    expect(run(sim, 0.3).some((event) => event.type === 'playerHit')).toBe(false);
+  });
+
+  it('lands a charge once when the edge of its sweep clips the player between samples', () => {
+    const sim = new CombatSim(flat, {});
+    sim.spawnAt('pikeur', 0, 0, { era: '1789' });
+    sim.sync('1789', 'day', 0, 0);
+    const enemy = sim.live()[0]!;
+    enemy.aggro = true;
+    enemy.state = 'strike';
+    enemy.attack = enemy.def.attacks.find((attack) => attack.kind === 'charge')!;
+    enemy.x = -16 / 120;
+    enemy.z = enemy.radius + 0.9 - 0.001;
+    enemy.dash = { vx: 16, vz: 0, t: 0.22, hit: false };
+    const events = sim.step(1 / 60, input());
+    expect(events.filter((event) => event.type === 'playerHit')).toHaveLength(1);
+    expect(enemy.dash.hit).toBe(true);
+    expect(run(sim, 0.3).some((event) => event.type === 'playerHit')).toBe(false);
+  });
+
+  it('ignores a trajectory beyond the projectile lifetime or above the player', () => {
+    const sim = new CombatSim(flat, {});
+    const bolt = {
+      id: 1, kind: 'irrlicht.test', owner: 'light', x: -1, y: 1.2, z: 0,
+      vx: 18, vy: 0, vz: 0, t: 0.99, life: 1, damage: 8, tier: 1,
+      lob: false, tx: 0, tz: 0, r: 0.75, ring: -1,
+    };
+    sim.projectiles.push(bolt, { ...bolt, id: 2, t: 0, y: 3 });
+    expect(sim.step(0.1, input()).some((event) => event.type === 'playerHit')).toBe(false);
   });
 });
 

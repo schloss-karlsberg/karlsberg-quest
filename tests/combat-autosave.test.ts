@@ -66,6 +66,51 @@ function startCombat(state: GameStateStore, events: EventBus, save: SaveManager,
   return { combat, sim: combat.sim()!, era, step, ctx, actionAward };
 }
 
+it('clears unfinished moves, cooldowns and unsent rewards on a same-era Continue', () => {
+  const state = new GameStateStore(createInitialState());
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  state.mutable.era = '1789';
+  const { combat, sim, ctx, step } = startCombat(state, events, save);
+  const xp = vi.fn();
+  const kills = vi.fn();
+  events.on('xp:grant', xp);
+  events.on('enemy:killed', kills);
+  expect(save.save('manual')).toBe(true);
+
+  sim.opt.skills = ['ausfall'];
+  vi.spyOn(ctx.input, 'wasPressed').mockImplementation((action) => action === 'skill1');
+  step();
+  expect(sim.p.skill?.id).toBe('ausfall');
+  const group = combat.spawn('streuner', { x: 0, z: -6 });
+  expect(combat.kill(group)).toBe(1);
+  sim.freeze = 0.1;
+  expect(save.load('manual')).toBe(true);
+  expect(sim.p.skill).toBeNull();
+  expect(sim.p.cds.ausfall).toBe(0);
+  expect(sim.freeze).toBe(0);
+  step();
+  expect(xp).not.toHaveBeenCalled();
+  expect(kills).not.toHaveBeenCalled();
+});
+
+it('cancels a lunge at an era crossing while keeping its cooldown', () => {
+  const state = new GameStateStore(createInitialState());
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { sim, era, ctx, step } = startCombat(state, events, save);
+  sim.opt.skills = ['ausfall'];
+  vi.spyOn(ctx.input, 'wasPressed').mockImplementation((action) => action === 'skill1');
+  step();
+  expect(sim.p.skill?.id).toBe('ausfall');
+  const remaining = sim.p.cds.ausfall;
+  expect(remaining).toBeGreaterThan(0);
+  era.current = 'today';
+  events.emit('era:change', { from: '1789', to: 'today' });
+  expect(sim.p.skill).toBeNull();
+  expect(sim.p.cds.ausfall).toBe(remaining);
+});
+
 it('writes updated HP, stamina and Bannlicht in the autosave from a level-up kill', () => {
   const state = new GameStateStore(createInitialState());
   const events = new EventBus();

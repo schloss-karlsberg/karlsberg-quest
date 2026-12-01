@@ -154,7 +154,9 @@ Abilities cost Atem too: Ausfall 15 · Erdstoß 25 · Wirbel 28.
   the Hieb **steps in** up to 1 m when the body is just out of reach and reaches 0.4 m further.
 - **Input buffer** (playtest round 10, `INPUT_BUFFER`): an attack or dodge press is kept 0.25 s — through
   hit-stop, a swing's recovery or a roll still rolling — and fires as soon as it can. During an ability
-  presses are dropped.
+  presses are dropped. A blocked input clears queued actions, and a refused ability leaves the
+  current combo in place. Crossing eras ends the active move and keeps ability cooldowns.
+  Continue starts with a fresh combat clock and the saved vitals and encounter progress.
 - **Wuchthieb**: hold 0.45–1.0 s (move speed ×0.5, `player.moveScale`), release for ×2.2 damage
   before talents, a big stagger and broken frontal armour on the Steinfresser. Bosses use their
   own armour and openings (§5.2).
@@ -550,7 +552,9 @@ The tour and quests grant survey skills (`skill:grant`, unlock cards and Laub’
   the lantern, adds half a tank up to capacity and restores up to two Bannlicht charges), Kalkstaub
   (thrown: stuns spectral enemies in 6 m — "Das sind Kalköfen"). Stack 5–9. Successful use from
   Ausrüstung or the quick slot checkpoints the consumed item and its effects together (Kalkstaub,
-  whose stun lasts only for the running fight, saves on the regular autosave interval).
+  whose stun lasts only for the running fight, saves on the regular autosave interval). Quick-use
+  presses wait for active play. Speech, cinematics and knockout block both ways of using a
+  consumable. Gear still allows deliberate use during Pause.
 - **Loot numbers (progression track, 2026-11-16)**: tables retuned so a small enemy drops about every
   third kill (`loot.klein` balsam 22 % / oil 10 % / salts 6 %, `loot.licht`, `loot.raff`, `loot.stein`
   raised, `loot.boss` adds a Kalkstaub); every empty roll in a row adds +6 % to the next (at most
@@ -1350,6 +1354,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| Combat state at input and save boundaries (round 13, 2026-12-01) | Bolts and charges check their path between samples. A non-finite encounter tier uses tier one. Hound lunges read the same dodge window as combat. Continue clears unfinished combat actions and any rewards queued by the outgoing session. |
 | July kennel fallback fires on arrival (TASK-191, 2026-11-30) | Only local July game time counts toward Jost's 75-second fallback, leaving the latch action available after time spent elsewhere. |
 | Interrupted play and presentation (TASK-204, 2026-11-30) | Continue closes interrupted shots as skipped and lets unfinished echoes start again. An active cinematic suspends court ejection, and WebGL context loss pauses the game before threat clocks can advance. Defeated casters lose their projectiles and their landing warnings. See the [17 decisions](PRD.md#decided-2026-11-30). |
 | Finale drive and notice visibility (TASK-205, TASK-108, 2026-11-30) | Drive navigation follows the pack's intermediate waypoints. Continue derives the current leg from the saved position. A warning explains the shortcut and a soft catch restarts beside the Brunnen. On marked chase legs, players can walk or stop for 20 seconds, and bites still cost ground. The frost marker skirts the sentries. The active-hunt follower uses the shipped terrain and player collision. Input refusals stay readable during radio and boss reveals, and granted supplies wait out the title. Deferred clue pages release after interaction prompts clear. |

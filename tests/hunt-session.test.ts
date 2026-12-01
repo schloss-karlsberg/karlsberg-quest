@@ -5,6 +5,7 @@ import type { GameContext } from '../src/core/context';
 import { MemoryStorage } from '../src/core/save';
 import { SystemRegistry } from '../src/core/systems';
 import hunt from '../src/systems/hunt';
+import { PackSim } from '../src/systems/hunt/sim';
 import story from '../src/systems/story';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import { CardDirector } from '../src/ui/cards';
@@ -45,7 +46,7 @@ function setup(storage?: MemoryStorage) {
   const { events, state, save, era, element } = explorationSession(storage);
   const modals = { count: 0 };
   const player = {
-    frozen: false, lookLocked: false, position: new Vector3(), stance: 'stand', yaw: 0, flying: false,
+    frozen: false, pushed: false, lookLocked: false, position: new Vector3(), stance: 'stand', yaw: 0, flying: false,
     stats: { speed: 0, noise: 0, visibility: 1, lanternLit: false },
     teleport: vi.fn((x: number, z: number) => player.position.set(x, 0, z)),
   };
@@ -96,6 +97,29 @@ it('holds cards from the start of the Karlslust chase, even before the pack is a
   era.set('today');
   step(1 / 60);
   expect(ctx.ui.hud.busy).toHaveBeenLastCalledWith('hunt', false, 3);
+});
+
+it('lets the pack use the combat dodge window, even while another impulse moves the player', () => {
+  const { ctx, era, player, step, pack } = setup();
+  const update = vi.spyOn(PackSim.prototype, 'update');
+  const dodgeWindow = vi.fn(() => false);
+  ctx.combatDodgeInvulnerable = dodgeWindow;
+  era.set('1789');
+  pack.configure({ active: true, mode: 'parforce', from: { x: 0, z: 150 }, target: { x: 0, z: -150 } });
+
+  player.pushed = true;
+  vi.spyOn(ctx.input, 'wasPressed').mockImplementation((action) => action === 'dodge');
+  step(1 / 60);
+  expect(update.mock.lastCall?.[1].dodging).toBe(false);
+
+  vi.mocked(ctx.input.wasPressed).mockReturnValue(false);
+  dodgeWindow.mockReturnValue(true);
+  step(1 / 60);
+  expect(update.mock.lastCall?.[1].dodging).toBe(true);
+
+  dodgeWindow.mockReturnValue(false);
+  step(1 / 60);
+  expect(update.mock.lastCall?.[1].dodging).toBe(false);
 });
 
 describe('the lantern during exploration', () => {

@@ -199,6 +199,32 @@ describe('combat variety: abilities', () => {
     expect(skillCooldown('erdstoss', true)).toBeLessThan(skillCooldown('erdstoss', false));
   });
 
+  it('keeps the queued Hieb when a locked ability is refused during recovery', () => {
+    const { s } = sim(['ausfall']);
+    s.step(1 / 60, input({ attackPressed: true }));
+    runUntil(s, 0.18, () => ({}));
+    s.step(1 / 60, input({ attackPressed: true }));
+    expect(s.p.queued).toBe(true);
+    expect(s.step(1 / 60, input({ skill: 'wirbel' }))).toContainEqual({ type: 'skillDenied', id: 'wirbel', why: 'locked' });
+    const recovery = runUntil(s, 0.3, () => ({}));
+    expect(recovery.filter((event) => event.type === 'swing')).toEqual([
+      { type: 'swing', kind: 'light', combo: 1, charge: 0 },
+    ]);
+  });
+
+  it('discards a queued Hieb when input becomes blocked as the swing ends', () => {
+    const { s } = sim();
+    s.step(1 / 60, input({ attackPressed: true }));
+    runUntil(s, 0.18, () => ({}));
+    s.step(1 / 60, input({ attackPressed: true }));
+    expect(s.p.queued).toBe(true);
+    runUntil(s, 0.167, () => ({}));
+    expect(s.step(1 / 60, input({ blocked: true })).some((event) => event.type === 'swing')).toBe(false);
+    expect(s.p.queued).toBe(false);
+    expect(s.step(1 / 60, input()).some((event) => event.type === 'swing')).toBe(false);
+    expect(s.step(1 / 60, input({ attackPressed: true })).some((event) => event.type === 'swing')).toBe(true);
+  });
+
   it('Ausfall: a lunge that carries you through and hits what is in the line, then cools down', () => {
     const { s, groups } = sim(['ausfall']);
     upsertGroup(groups, { group: 'n', kind: 'nebelling', era: '1789', x: 0, z: -5, count: 1 });
