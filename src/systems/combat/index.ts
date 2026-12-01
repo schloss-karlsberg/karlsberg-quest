@@ -205,6 +205,10 @@ class Combat {
   private lastCaption = new Map<string, number>();
   /** Rules taught once per session (the first reform per kind). */
   private readonly lessons = new Set<string>();
+  /** A line is being spoken (dialogue:active): Laub's opening lesson waits for it. */
+  private speaking = false;
+  /** Laub's opening lesson per boss group, waiting for an opening with nobody speaking. */
+  private readonly lessonWaiting = new Map<string, string>();
   private moving = 0;
   /** Abilities known (level) — null before the first stats pass (no unlock toast on load). */
   private skillsKnown: SkillId[] | null = null;
@@ -224,6 +228,10 @@ class Combat {
   /** Smoothed camera pull-back out of a big body (m, visual only). */
   private clearPull = 0;
   private readonly clearDir = new Vector3();
+
+  private sayLesson(group: string, text: string): void {
+    this.emit('dialogue:say', { speaker: 'laub', text, id: `laub.combat.bossOpening.${group}`, ms: 4400, priority: 'now' });
+  }
   private readonly clearWakeOnStateChange: () => void;
 
   constructor(readonly ctx: GameContext) {
@@ -354,7 +362,11 @@ class Combat {
       }
       upsertGroup(this.slice().groups, { ...r });
     });
-    ev.on('enemy:despawn', ({ group }) => this.sim.despawn(group));
+    ev.on('enemy:despawn', ({ group }) => {
+      this.lessonWaiting.delete(group);
+      this.sim.despawn(group);
+    });
+    ev.on('dialogue:active', ({ speaker }) => (this.speaking = speaker !== null));
     ev.on('stats:changed', ({ stats }) => {
       this.statsFromProgression = stats;
       this.applyStats();
@@ -437,6 +449,7 @@ class Combat {
     ev.on('photo:combat-blocked', ({ text }) => this.hud.caption(text, 'info', 2200, true));
     ev.on('save:loaded', () => {
       this.bossAttempt = null;
+      this.lessonWaiting.clear();
       this.wakeBalms = 0;
       this.introCam = null;
       this.titleLeft = 0;
@@ -891,16 +904,25 @@ class Combat {
         this.emit('combat:hit', { target: 'enemy', id: e.id, kind: e.kind, damage: ev.damage, heavy: ev.heavy, x: e.x, z: e.z });
         break;
       }
-      case 'bossOpening':
+      case 'bossOpening': {
         this.audio.opening(this.posOf(ev.e, 1));
         this.hud.caption(this.openingCaption(ev.e), 'boss', Math.min(2400, ev.seconds * 1000));
+        const waiting = this.lessonWaiting.get(ev.e.group);
+        if (waiting !== undefined && !this.speaking) {
+          this.lessonWaiting.delete(ev.e.group);
+          this.sayLesson(ev.e.group, waiting);
+        }
         break;
+      }
       case 'bossLesson': {
         ctx.save.autosave('combat-boss-lesson', true);
         if (!ev.announce) break;
         const text = bossOpeningLesson(ev.e.kind, ctx.loop.manual);
         if (ctx.state.state.flags['story.laub'] === true) {
-          this.emit('dialogue:say', { speaker: 'laub', text, id: `laub.combat.bossOpening.${ev.e.group}`, ms: 4400, interrupt: true });
+          // Laub never cuts into her own line (round-eleven retest F-Z2: the interrupted line then
+          // played again from the start). While she speaks, the lesson waits for the next opening.
+          if (this.speaking) this.lessonWaiting.set(ev.e.group, text);
+          else this.sayLesson(ev.e.group, text);
         } else this.hud.caption(text, 'boss', 4400, true);
         break;
       }

@@ -296,6 +296,40 @@ it('saves the opening lesson before a phase change so Continue does not replay L
   expect(title).not.toHaveBeenCalled();
 });
 
+it('never cuts into a line Laub is speaking: the opening lesson waits for the next opening', () => {
+  // Round-eleven retest F-Z2: the lesson interrupted „Da. Hundert Wagen Stroh …“, which then
+  // played again from the start.
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  state.mutable.flags['story.laub'] = true;
+  const events = new EventBus();
+  const say = vi.fn();
+  events.on('dialogue:say', say);
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { combat, sim, step } = startCombat(state, events, save, new Vector3(), '1793-07');
+  const group = combat.spawn('strohmann', { x: 0, z: -4 });
+  step();
+  events.emit('dialogue:active', { speaker: 'laub' });
+  const boss = sim.live().find((e) => e.group === group)!;
+  const expose = (sim as unknown as { exposeBoss(e: typeof boss): void }).exposeBoss.bind(sim);
+  expose(boss);
+  step();
+  expect(state.state.flags[`combat.bossOpeningLesson.${group}`]).toBe(true);
+  expect(say).not.toHaveBeenCalled();
+  expose(boss); // the next opening, still talking
+  step();
+  expect(say).not.toHaveBeenCalled();
+  events.emit('dialogue:active', { speaker: null });
+  expose(boss);
+  step();
+  expect(say).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ speaker: 'laub', text: expect.stringContaining('Raute'), priority: 'now' }));
+  expect(say.mock.calls[0]![0]).not.toHaveProperty('interrupt');
+  expect(say.mock.calls[0]![0].text).not.toMatch(/Bullet-Time/);
+  expose(boss);
+  step();
+  expect(say).toHaveBeenCalledTimes(1);
+});
+
 it('keeps the live character in place and Continues from outside a campaign boss arena', () => {
   const state = new GameStateStore(createInitialState());
   state.mutable.era = '1793-07';
