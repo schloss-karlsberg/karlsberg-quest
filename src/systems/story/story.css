@@ -75,6 +75,10 @@ body.kq-in-combat .kqs-dlg-body::before {
   pointer-events: auto !important;
   cursor: pointer;
 }
+/* the line has not typed a letter yet (presenter.ts): no empty name box (R13-12) */
+.kqs-dlg.kqs-show.kqs-unstarted {
+  visibility: hidden;
+}
 .kqs-portrait {
   flex: none;
   width: 118px;

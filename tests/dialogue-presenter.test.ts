@@ -176,3 +176,33 @@ describe('urgent dialogue presentation', () => {
     expect(presenter.dropped).toBe(1);
   });
 });
+
+describe('a line that has not typed a letter yet (round thirteen R13-12)', () => {
+  it('keeps its card unseen until the first letter, so no empty name box sits under a page', () => {
+    const classes = new Set<string>();
+    vi.stubGlobal('document', {
+      body: new ElementStub(), createTextNode: () => new ElementStub(),
+      createElement: () => {
+        const el = new ElementStub();
+        el.classList = {
+          add: (...c: string[]) => c.forEach((x) => classes.add(x)),
+          remove: (...c: string[]) => c.forEach((x) => classes.delete(x)),
+          toggle: (c: string, on?: boolean) => ((on ?? !classes.has(c)) ? classes.add(c) : classes.delete(c)),
+        } as unknown as ElementStub['classList'];
+        return el;
+      },
+    });
+    const presenter = new DialoguePresenter({
+      layer: new ElementStub() as unknown as HTMLElement, meta: speakerMeta, voice: null,
+      reducedMotion: () => false, name: () => '', touch: () => false,
+    });
+    presenter.enqueue(line('laub.start', { text: 'Sehen Sie den Fetzen dort am Zaun?' }));
+    expect(classes.has('kqs-show')).toBe(true);
+    expect(classes.has('kqs-unstarted')).toBe(true);
+    // the game is held by a page: no time passes, the card stays unseen
+    presenter.update(0);
+    expect(classes.has('kqs-unstarted')).toBe(true);
+    presenter.update(0.2);
+    expect(classes.has('kqs-unstarted')).toBe(false);
+  });
+});

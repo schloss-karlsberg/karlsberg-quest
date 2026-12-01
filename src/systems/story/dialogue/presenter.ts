@@ -387,6 +387,9 @@ export class DialoguePresenter {
     if (this.typedEl.textContent !== prefix) this.typedEl.textContent = prefix;
     if (this.restEl.textContent !== rest) this.restEl.textContent = rest;
     this.el.classList.toggle('kqs-speaking', typed < c.text.length);
+    // not a word typed yet (a page opened as the line came up, the game holds it): the card waits
+    // unseen instead of an empty „Quirin Laub“ box under the page's dim (round thirteen R13-12)
+    this.el.classList.toggle('kqs-unstarted', typed === 0 && c.text.length > 0);
   }
 
   /** Advance typing / hold (seconds of game time). */
