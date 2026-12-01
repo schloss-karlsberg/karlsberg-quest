@@ -268,7 +268,8 @@ telegraphs ×1.4, one attacker at a time, enemy HP ×0.75.
 
 Lebenskraft 0 → `player:died` → `player:caught {by:'combat'}` → the story's curtain ("Der Nebel hat
 dich niedergeworfen.") → wake at the beat's `wake` place / the chapter checkpoint (as for the pack). The wake opens on a
-level third-person view at the rest boom length (3.6 m; `Player.resetView`, round thirteen R13-9).
+level third-person view with the smoothing settled and the player's chosen zoom kept
+(`Player.resetView`, round thirteen R13-9).
 Quest progress, items and XP carry through a knockout. Only surviving encounter members can
 rematerialise after a knockout or era shift. Surviving regular enemies can return at full health.
 Bosses rematerialise at the start of the recorded phase after a knockout or era return. Continue

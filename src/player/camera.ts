@@ -249,7 +249,7 @@ export interface RigDebug {
   lensSpace: number;
 }
 
-/** The boom length a new game starts with (m), and the one a wake from a knockout returns to. */
+/** The boom length a new game starts with (m). */
 export const ZOOM_REST = 3.6;
 
 export class CameraRig {
@@ -449,6 +449,17 @@ export class CameraRig {
   reset(): void {
     this.pivotInit = false;
     this.distance = 0;
+  }
+
+  /**
+   * Snap the smoothing and drop what a fight or a tight spot left in it (a wake after a knockout):
+   * no pull-back, lift or head-keeping tilt carried over, so the view does not open looking down
+   * at the head. The player's chosen boom length stays.
+   */
+  settle(): void {
+    this.reset();
+    this.pull = this.lift = this.bodyLift = 0;
+    this.rise = this.crane = this.enemyLift = this.tilt = 0;
   }
 
   /** Is (x, z) at height y free for the lens: no wall, and in the character's walkable space? */

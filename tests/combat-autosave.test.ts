@@ -161,7 +161,7 @@ it('keeps the Wachhaus escort down through the combat knockout, wake, shift and 
   step(60);
   expect(wake).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ by: 'combat' }));
   expect(sim.p.hp).toBe(sim.p.max);
-  // the wake opens on a level view at the rest distance (round thirteen R13-9)
+  // the wake opens on a level view at the player's own zoom (round thirteen R13-9)
   expect(resetView).toHaveBeenCalled();
   expect(kinds()).toEqual([]);
   shift('1793-02');

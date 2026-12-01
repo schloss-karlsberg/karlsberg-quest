@@ -528,7 +528,7 @@ class Combat {
     ev.on('player:teleport', () => {
       if (this.wakePending || this.sim.p.dead) {
         this.hud.clearWorld();
-        // the wake opens on a level view at the rest distance (R13-9: still tilted at the sky)
+        // the wake opens on a level view at the player's own zoom (R13-9: still tilted at the sky)
         ctx.player.resetView?.();
       }
       if (this.sim.p.dead && this.caughtSent) this.revive();

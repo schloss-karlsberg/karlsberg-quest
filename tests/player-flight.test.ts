@@ -35,16 +35,22 @@ it('holds the spirit view in place while movement is frozen and resumes the clim
   expect(player.position.z).toBe(before.z);
 });
 
-it('a wake from a knockout opens on a level view at the rest distance (round thirteen R13-9)', async () => {
-  const { PITCH_REST_3P, ZOOM_REST, ZOOM_MAX } = await import('../src/player/camera');
+it('a wake from a knockout opens on a level view and keeps the chosen zoom (round thirteen R13-9)', async () => {
+  const { PITCH_REST_3P, ZOOM_MAX } = await import('../src/player/camera');
   const { player, events } = playerFixture();
-  const rig = (player as unknown as { rig: { zoom: number; distance: number } }).rig;
+  type Smoothed = { zoom: number; distance: number; pull: number; lift: number; bodyLift: number; rise: number; crane: number; enemyLift: number; tilt: number };
+  const rig = (player as unknown as { rig: Smoothed }).rig;
   player.pitch = 0.55;
   rig.zoom = ZOOM_MAX;
   rig.distance = 7;
+  // a fight's pull-back and lift and a head-keeping tilt still in the smoothing
+  Object.assign(rig, { pull: 2, lift: 1.5, bodyLift: 1, rise: 0.4, crane: 0.6, enemyLift: 0.8, tilt: -0.5 });
   player.resetView();
   expect(player.pitch).toBe(PITCH_REST_3P);
-  expect(rig.zoom).toBe(ZOOM_REST);
+  // the player's own boom length survives the knockout
+  expect(rig.zoom).toBe(ZOOM_MAX);
   expect(rig.distance).toBe(0);
+  // nothing left over that would tip the lens up and down at the head
+  for (const k of ['pull', 'lift', 'bodyLift', 'rise', 'crane', 'enemyLift', 'tilt'] as const) expect(rig[k], k).toBe(0);
   expect(events).toBeTruthy();
 });
