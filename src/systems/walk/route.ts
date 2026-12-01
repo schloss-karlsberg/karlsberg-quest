@@ -182,6 +182,7 @@ export function checkRoute(route: Route, extent: Extent = PLAY_EXTENT): string[]
   if (!route.points?.length) return errs;
   const line = new Polyline(route.points);
   const seen = new Set<string>();
+  const lines = new Set<string>();
   let prevS = -Infinity;
   let prevId = '';
   for (const st of route.stops ?? []) {
@@ -208,6 +209,21 @@ export function checkRoute(route: Route, extent: Extent = PLAY_EXTENT): string[]
         } else if (Math.hypot(g[0] - st.x, g[1] - st.z) > MAX_CLEAR_OFF) {
           errs.push(`${label}: stop '${st.id}' has a clearing more than ${MAX_CLEAR_OFF} m from the stop`);
         }
+      }
+    }
+    if (st.remarks !== undefined && !Array.isArray(st.remarks)) errs.push(`${label}: stop '${st.id}' remarks must be an array`);
+    if (Array.isArray(st.remarks)) {
+      let last = Math.max(0, prevS);
+      for (const remark of st.remarks) {
+        if (!remark || !Number.isFinite(remark.at) || remark.at <= last || remark.at >= s) {
+          errs.push(`${label}: stop '${st.id}' remarks must be ordered within the approaching leg`);
+          continue;
+        }
+        if (typeof remark.line !== 'string' || !remark.line || lines.has(remark.line)) {
+          errs.push(`${label}: stop '${st.id}' remark needs a unique line id`);
+        }
+        lines.add(remark.line);
+        last = remark.at;
       }
     }
     prevS = s;

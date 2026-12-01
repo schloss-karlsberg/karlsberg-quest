@@ -122,6 +122,19 @@ fail state) stands.
   player stalks the deer with a chestnut in the pack.
 - At 1× the pair is still small in a wide picture.
 
+## Between stops (TASK-231)
+
+- On the six playable legs, Gerold and the visitors make brief remarks about the trail, dogs
+  and what is in view. Spacing is at most 20 seconds at the guide's regular pace. The remarks
+  use existing dialogue presentation without new recordings. A conversation, a shortcut or
+  walking well ahead can skip a remark. Following the marker is enough to reach each stop.
+- Between the Weiher and Quelle, two of the tour's 24 chestnuts lie together about 5 m off the
+  path below the trail. They can be picked up on foot or with Aktion. The guide keeps the
+  regular route.
+- The guide stops beyond 25 m from the nearest following visitor or the guide, and resumes
+  when the player is within 12 m or goes ahead. The wait call comes once the group has
+  settled beside the path.
+
 ## First 15 minutes (2026-11-28, TASK-100)
 
 - The car-park gathering leaves room to pass between visitors from either side of the arcs. On the path, the goal line and its world marker both measure to the moving group waypoint.

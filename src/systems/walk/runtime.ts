@@ -709,7 +709,22 @@ export class WalkRuntime {
         this.writeSlice();
         continue;
       }
-      const evs = stepWalker(w, dt, p, this.now);
+      let leashDistance: number | undefined;
+      let canBark = this.talking.size === 0;
+      if (w.wait && !w.arrived) {
+        leashDistance = Math.hypot(w.x - p.x, w.z - p.z);
+        for (const group of this.groups.values()) {
+          if (group.leader !== w.npc || group.mode !== 'follow' || group.implicit || !group.members.length) continue;
+          canBark &&= w.waiting && group.layout === 'lane';
+          for (const id of group.members) {
+            const member = this.npcs.get(id);
+            if (!member) continue;
+            leashDistance = Math.min(leashDistance, Math.hypot(member.x - p.x, member.z - p.z));
+            canBark &&= member.speed <= 0.05;
+          }
+        }
+      }
+      const evs = stepWalker(w, dt, p, this.now, leashDistance, canBark, this.talking.size === 0);
       if (n) {
         n.x = w.x;
         n.z = w.z;
@@ -779,6 +794,9 @@ export class WalkRuntime {
         return;
       case 'resumed':
         for (const g of groups) bus.emit('group:resumed', { group: g.id, leader: w.npc });
+        return;
+      case 'remark':
+        bus.emit('walk:remark', { npc: w.npc, id: e.id });
         return;
       case 'bark':
         // never during a conversation (the barks system also keeps quiet then)

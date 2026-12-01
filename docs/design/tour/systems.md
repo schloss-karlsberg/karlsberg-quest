@@ -71,7 +71,7 @@ At the deer stop, the tracker keeps the crouch and hold-still directions visible
 cue. Gerold’s briefing lowers the phone until the two instructions finish. The hosted deer-photo
 test draws the hand-back frame and observes the release of camera ownership before raising the phone.
 
-**What it does.** Gerold walks the route stop by stop. Fourteen visitors follow him in a loose cluster, and two dogs follow Jost after the car-park gathering. They sit off the edge of the group at the car park so the visitor gaps stay clear. At each stop the group gathers around the guide. Gerold speaks when the player is within 12 m. If the player falls more than 25 m behind, the group waits and Gerold requests a wait bark. After the Quelle stop the group continues towards the plateau through the Bussole beat. The era shift hides today's group and the tour's chapter cleanup disposes of it.
+**What it does.** Gerold walks the route stop by stop. Fourteen visitors follow him in a loose cluster, and two dogs follow Jost after the car-park gathering. They sit off the edge of the group at the car park so the visitor gaps stay clear. At each stop the group gathers around the guide. Gerold speaks when the player is within 12 m. The leash measures the nearest member of the following group, including Gerold. Beyond 25 m Gerold stops, the visitors step into two files and he requests a wait bark after they settle. Within 12 m, or when the player gets ahead, the group resumes. After the Quelle stop the group continues towards the plateau through the Bussole beat. The era shift hides today's group and the tour's chapter cleanup disposes of it.
 
 The guide's compass marker uses the gold objective diamond. Its distance label has its own row on
 the strip and at either edge. As soon as the Weiher dialogue ends, the next HUD frame points to
@@ -97,6 +97,13 @@ for open dialogue and modals to clear.
 { "do": "npc", "op": "hold", "group": "fuehrung" }
 // events: 'npc:arrived' {npc, at, route, skipped}, 'group:waiting' {group, leader, dist}, 'group:resumed' {group, leader}  (contract C2)
 ```
+The route spec's destination stop can carry `remarks: [{ at, line }]` for its approaching leg.
+`at` is measured in metres from the start of the polyline. A normal crossing within 25 m of
+Gerold emits `walk:remark {npc, id}` while no conversation is open. The hand-authored tour pack
+matches the id and beat, with `once: true`. Continue gets the future remarks from the route
+and the existing saved progress and spoken-line list. Teleports and shortcuts leave the
+optional dialogue behind.
+
 `path` names a polyline registered from `paths.json` node ids (route `p-fuehrung`, segments between stops). Followers: a boids-lite offset (slot ring behind the guide, 1.2–4 m, jitter), terrain-snapped, trunk avoidance via `forest.trunksNear`. Walk speed 1.6 m/s for the group when the player is close, catching up at 2.4 m/s; the player's walk is 3.2 m/s (`STANCES.stand.speed`), so the player is never held back.
 
 **Rendering (TASK-022).** The solid stand-ins previously used a 350 ms alpha-hash fade when

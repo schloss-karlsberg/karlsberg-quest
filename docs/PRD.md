@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-01 | **Guided tour walks (TASK-231).** Optional dialogue punctuates all six walks. Two of the 24 chestnuts make a short detour between the Weiher and the Quelle. The leash measures to the nearest member of the following group. Gerold stops and calls once the visitors have stepped aside. |
 | unreleased | 2026-12-01 | **Conversation and quest checkpoints.** Continue keeps unread NPC dialogue lines available. Quest turn-ins checkpoint their completion and rewards together. An active Festsaal objective credits the player already inside the room in July 1793. |
 | unreleased | 2026-12-01 | **Westblick Continue (TASK-191).** A checkpoint before the first crossing runs the Westblick view on Continue. A checkpoint in 1789 returns to 1796 at the saved position. A checkpoint after the return continues toward the Baumagazin. |
 | unreleased | 2026-12-01 | **Round-thirteen combat fixes.** Bolts and charges register contact between simulation steps. Hunt lunges use the combat dodge window. Denied abilities preserve the staff combo, blocked input clears queued strikes, and Continue clears combat actions from the outgoing session. Quick-use presses require active play, with explicit use still available from Ausrüstung during Pause. |

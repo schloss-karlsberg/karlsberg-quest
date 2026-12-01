@@ -19,14 +19,16 @@ export interface GroupDespawnOp { op: 'despawn'; group: string }
  */
 export interface WarpOp { op: 'warp'; group: string; to: string; route?: string }
 export type WalkRequest = WalkOp | GroupOp | FollowOp | GatherOp | GroupDespawnOp | WarpOp;
+export interface WalkRemark { at: number; line: string }
 /** content/routes/<id>.json: named stops along a polyline (local metres, x east, z south). */
 export interface Route {
   id: string;
   /**
    * `slots`: where the group stands at a stop (kept clear of props, 2 m each). `clear`: more circles
    * (x, z, r) kept free of scattered props in today, e.g. the deer's spot below the `reh` stop (TASK-080).
+   * `remarks`: optional dialogue on the approach to this stop, ordered by metres from route start.
    */
-  stops: { id: string; x: number; z: number; slots?: [number, number][]; clear?: [number, number, number][] }[];
+  stops: { id: string; x: number; z: number; slots?: [number, number][]; clear?: [number, number, number][]; remarks?: WalkRemark[] }[];
   points: [number, number][];
 }
 
@@ -90,6 +92,8 @@ declare module '../../core/events' {
      * Never sent during a conversation; at most every 20 s per walker.
      */
     'walk:bark': { npc: string; id: string };
+    /** An optional line at a metre mark on the walking leg. Snaps never emit it. */
+    'walk:remark': { npc: string; id: string };
     /**
      * Finding the group (find.ts): the „Zur Gruppe“ offer is up / gone. While it is up, holding
      * the Epoche key (Q) belongs to it (the story leaves a Q press alone).

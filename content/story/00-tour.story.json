@@ -363,8 +363,8 @@
         { "do": "npc", "op": "walk", "npc": "imhoff", "route": "p-fuehrung", "to": "quelle", "speed": 1.9, "wait": { "for": "player", "r": 25, "bark": "imhoff.bark.wait" } },
         { "do": "objective", "id": "tour", "text": "Der Gruppe folgen: hinauf zur Karlsbergquelle", "x": 1059.3, "z": -833.1 },
         { "do": "loot", "id": "tour.kastanie.21", "item": "item.kastanie", "x": 936, "z": -855.2, "era": "today", "group": "tour.kastanien" },
-        { "do": "loot", "id": "tour.kastanie.22", "item": "item.kastanie", "x": 939.8, "z": -851.4, "era": "today", "group": "tour.kastanien" },
-        { "do": "loot", "id": "tour.kastanie.23", "item": "item.kastanie", "x": 1004.7, "z": -868.8, "era": "today", "group": "tour.kastanien" },
+        { "do": "loot", "id": "tour.kastanie.22", "item": "item.kastanie", "x": 978.8, "z": -855.3, "era": "today", "group": "tour.kastanien" },
+        { "do": "loot", "id": "tour.kastanie.23", "item": "item.kastanie", "x": 981.1, "z": -855.8, "era": "today", "group": "tour.kastanien" },
         { "do": "loot", "id": "tour.kastanie.24", "item": "item.kastanie", "x": 1009.7, "z": -858.6, "era": "today", "group": "tour.kastanien" }
       ],
       "complete": { "event": "npc:arrived", "match": { "npc": "imhoff", "at": "quelle" } }
