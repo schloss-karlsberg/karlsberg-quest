@@ -415,6 +415,8 @@ test.describe('production phone layout', () => {
       k.step(2);
     }, longestShippedHudText());
     await fits('radio and compass', [id('dialogue').locator('.kqs-dlg-body'), compass], [], true);
+    // Round thirteen (R13-4): before the first touch the stick's place is shown, clear of the arc.
+    await fits('stick hint', [id('touch-stick-ghost')], [id('touch-attack'), id('touch-dodge'), id('touch-interact')], true);
     await id('dialogue').locator('.kqs-skip').tap();
     await finishDialogue();
 

@@ -41,6 +41,8 @@ describe('touch wording for lines that name keys', () => {
     // desktop wording unchanged
     expect(t('court.hint.how.running')).toMatch(/Umschalttaste/);
     expect(TRAVEL_DE.sprint).toMatch(/Umschalttaste/);
+    // the tip comes while the player already sprints: it confirms, it does not ask (R13-17)
+    for (const s of [TRAVEL_DE.sprint, TRAVEL_DE.sprintTouch]) expect(s).not.toMatch(/Halte|Schieb/);
   });
 
   it('shows the active era control in an objective while keeping ordinary words intact', () => {

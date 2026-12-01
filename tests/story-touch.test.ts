@@ -48,9 +48,11 @@ describe('story prompts on a touch screen', () => {
     }
   });
 
-  it('the first prompt (walking) speaks of swiping on touch', () => {
+  it('the first prompt teaches walking with the stick on touch (round thirteen R13-4)', () => {
     const first = prompts.find((p) => p.key === 'W A S D')!;
-    expect(first.touch).toBe('Wischen: Schauen');
+    expect(first.touch).toBe('Links ziehen: gehen');
+    // looking follows at the next stop
+    expect(prompts.find((p) => p.key === 'Maus')?.touch).toMatch(/^Wischen/);
   });
 
   it('tells touch players to move the stick all the way forward to sprint', () => {

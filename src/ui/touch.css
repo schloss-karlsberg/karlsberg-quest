@@ -63,10 +63,43 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
   margin: -56px 0 0 -56px;
   border-radius: 50%;
   border: 2px solid rgba(239, 230, 210, 0.35);
-  background: radial-gradient(circle, rgba(20, 17, 13, 0.25), rgba(20, 17, 13, 0.45));
+  /* light enough that the vitals under a thumb stay readable (round thirteen R13-16) */
+  background: radial-gradient(circle, rgba(20, 17, 13, 0.06), rgba(20, 17, 13, 0.16));
   pointer-events: none;
 }
 .kq-t-stick.kq-hidden {
+  display: none;
+}
+/* the stick's resting hint until it first moves the player (round thirteen R13-4) */
+.kq-t-stick-ghost {
+  position: absolute;
+  left: calc(34vw + var(--kq-safe-l) / 2);
+  bottom: calc(22px + var(--kq-safe-b));
+  width: 96px;
+  height: 96px;
+  margin-left: -48px;
+  border-radius: 50%;
+  border: 2px dashed rgba(239, 230, 210, 0.5);
+  pointer-events: none;
+  & .kq-t-knob {
+    opacity: 0.45;
+  }
+  & span {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    transform: translateX(-50%);
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: rgba(20, 17, 13, 0.6);
+    color: #efe6d2;
+    font: 600 13px/1.3 var(--serif);
+    white-space: nowrap;
+  }
+}
+.kq-t-stick-ghost.kq-hidden,
+.kq-t-stick:not(.kq-hidden) ~ .kq-t-stick-ghost,
+html[data-kq-photo] .kq-t-stick-ghost {
   display: none;
 }
 .kq-t-knob {

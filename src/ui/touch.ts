@@ -62,6 +62,7 @@ addStrings('de', {
   'touch.skill2': 'Erdstoß',
   'touch.skill3': 'Wirbel',
   'touch.stick': 'Bewegen',
+  'touch.stick.hint': 'Hier ziehen: gehen',
   'touch.look': 'Umsehen',
   'touch.rotate': 'Bitte das Gerät quer halten.',
   'touch.rotate.sub': 'Karlsberg Quest spielt sich im Querformat.',
@@ -147,6 +148,8 @@ interface Btn {
 export class TouchControls {
   readonly el: HTMLElement;
   private readonly stick: HTMLElement;
+  /** The resting hint for the stick, until the stick first moves the player. */
+  private readonly stickGhost: HTMLElement;
   private readonly knob: HTMLElement;
   private readonly interactBtn: Btn;
   private readonly interactText: HTMLElement;
@@ -198,6 +201,10 @@ export class TouchControls {
     };
     const I = TOUCH_ICONS;
     this.stick = h('div.kq-t-stick.kq-hidden', { 'aria-hidden': 'true' }, (this.knob = h('div.kq-t-knob')));
+    // Where the stick is before the first touch (round thirteen R13-4: a new player saw only
+    // „Wischen: Schauen“ and no stick): a faint ring with its words in the stick's half, gone once
+    // the stick has moved the player.
+    this.stickGhost = h('div.kq-t-stick-ghost', { 'aria-hidden': 'true', 'data-testid': 'touch-stick-ghost' }, [h('div.kq-t-knob'), h('span', t('touch.stick.hint'))]);
     this.interactText = h('span.kq-t-label', t('touch.interact.short'));
     this.interactBtn = btn('interact', I.interact, t('touch.interact'), ['listen'], this.interactText);
     this.interactBtn.el.append(h('i.kq-t-hold'));
@@ -298,7 +305,7 @@ export class TouchControls {
       this.nutBtn,
       this.interactBtn.el,
     ]);
-    this.el = h('div.kq-touch.kq-hidden', { 'data-testid': 'touch' }, [this.stick, skills, arc, top, survey]);
+    this.el = h('div.kq-touch.kq-hidden', { 'data-testid': 'touch' }, [this.stickGhost, this.stick, skills, arc, top, survey]);
     this.el.addEventListener('pointerdown', (e) => {
       if (this.surfaceTap?.id !== e.pointerId) this.surfaceTap = null;
     }, true);
@@ -652,6 +659,7 @@ export class TouchControls {
   private moveStick(x: number, y: number): void {
     const r = stickToMove(x - this.stickOrigin.x, y - this.stickOrigin.y);
     this.knob.style.transform = `translate(${r.knobX}px, ${r.knobY}px)`;
+    if (r.actions.length) this.stickGhost.classList.add('kq-hidden');
     this.stick.classList.toggle('sprint', r.actions.includes('sprint'));
     this.setHeld(r.actions);
   }
