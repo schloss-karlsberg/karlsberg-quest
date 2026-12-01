@@ -602,6 +602,59 @@ test.describe('production phone layout', () => {
     });
     await expect(notice).toBeVisible();
     await fits('boss band: bar, notice and Aktion pill', [boss, notice, pill], combatControls, true, band);
+    // Round thirteen: what the band holds can be taller than its one slot. A refusal already up when
+    // a telegraph caption comes stays whole and moves under the caption; a pinned lesson of three or
+    // more lines runs past the pill's top. Wherever the column reaches the pill, the pill steps back
+    // (hidden, not tappable) for those few seconds; it never lies under text.
+    const pinned = page.locator('.kqc-tell > span.layout-pinned');
+    const stacked = (parts: Locator[]) => async (width: number, height: number) => {
+      const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
+      const bar = (await boss.boundingBox())!;
+      for (const [i, b] of boxes.entries()) {
+        expect.soft(b!.y, `band part ${i} under the bar at ${width}×${height}`).toBeGreaterThanOrEqual(bar.y + bar.height + 4);
+        expect.soft(b!.y + b!.height, `band part ${i} on screen at ${width}×${height}`).toBeLessThanOrEqual(height - safe.bottom);
+      }
+      for (const [i, b] of boxes.slice(1).entries()) {
+        expect.soft(b!.y, `band part ${i + 1} under part ${i} at ${width}×${height}`).toBeGreaterThanOrEqual(boxes[i]!.y + boxes[i]!.height + 2);
+      }
+      if (await pill.isVisible()) {
+        const action = (await pill.boundingBox())!;
+        const lowest = Math.max(...boxes.map((b) => b!.y + b!.height));
+        expect.soft(action.y, `pill below the band at ${width}×${height}`).toBeGreaterThanOrEqual(lowest + 4);
+      }
+    };
+    await page.evaluate(() => {
+      const k = window.kq!;
+      const caption = document.createElement('span');
+      caption.textContent = 'Der Pikeur reißt das Pferd herum – Anritt!';
+      caption.className = 'boss layout-telegraph';
+      document.querySelector('.kqc-tell')!.append(caption);
+      k.step(1, { draw: true });
+    });
+    await expect(notice).toBeVisible();
+    await expect(telegraph).toBeVisible();
+    await fits('boss band: refusal stays whole under a later caption', [boss, telegraph, notice], combatControls, true, stacked([telegraph, notice]));
+    expect(await page.evaluate(() => {
+      const k = window.kq!;
+      document.querySelector('.kqc-tell > span.layout-telegraph')?.remove();
+      k.ctx.ui.actionNotices.clear();
+      const lesson = document.createElement('span');
+      lesson.textContent = k.ctx.t('combat.reform.first.nebelling');
+      lesson.className = 'info pin layout-pinned';
+      document.querySelector('.kqc-tell')!.append(lesson);
+      k.step(1, { draw: true });
+      return lesson.textContent.length;
+    })).toBeGreaterThan(100);
+    await fits('boss band: pinned lesson of several lines', [boss, pinned], combatControls, true, stacked([pinned]));
+    await page.setViewportSize({ width: 640, height: 360 });
+    await drawOnce(page);
+    await expect(pill, 'the pill steps back for a long lesson at 640×360').toBeHidden();
+    await page.evaluate(() => {
+      document.querySelector('.kqc-tell > span.layout-pinned')?.remove();
+      window.kq!.step(1, { draw: true });
+    });
+    await drawOnce(page);
+    await expect(pill, 'the pill comes back when the lesson goes').toBeVisible();
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'layout-listen'));
     await page.evaluate(() => {
       const { ui } = window.kq!.ctx;
@@ -663,7 +716,8 @@ test.describe('production phone layout', () => {
     // The card lies over the tracker, which steps back: the goal must ride along in the card's
     // footer in a fight too (round ten: Laub's radio covered the objective at 844×390). Checked in
     // the same pass over the sizes (each resize costs a software-rendered frame on CI).
-    await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], combatControls, true, async (width, height) => {
+    // Round thirteen: at 640×360 the refusal under Laub's radio lay over the Epoche button.
+    await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], [...combatControls, id('touch-shift')], true, async (width, height) => {
       await expect(id('dialogue-goal'), `goal in the fight's radio at ${width}×${height}`).toBeVisible();
       await expect(id('dialogue-goal')).not.toBeEmpty();
     });

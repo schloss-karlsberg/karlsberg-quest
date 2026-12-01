@@ -284,7 +284,8 @@ export class CombatHud {
   private readonly bossTrack: HTMLElement;
   private readonly vignette: HTMLElement;
   private readonly low: HTMLElement;
-  private readonly tell: HTMLElement;
+  /** The caption column (the phone boss band measures it: ui/bossBand.ts). */
+  readonly tell: HTMLElement;
   private readonly nums: FloatNum[] = [];
   private readonly pipEls = new Map<string, { root: HTMLElement; fill: HTMLElement; tag: HTMLElement; name: HTMLElement }>();
   private titleEl: HTMLElement | null = null;

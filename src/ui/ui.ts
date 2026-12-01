@@ -1,6 +1,7 @@
 import './styles.css';
 import './hud-restyle.css';
 import { ActionNotices } from './actionNotices';
+import { BossBand } from './bossBand';
 import { h } from './dom';
 import { presentUi, tickUiGameTime } from './gameClock';
 import { CardDirector, subtitlesCoverToast, type NoticeKind } from './cards';
@@ -23,6 +24,8 @@ export class UI {
   /** One card or notice at a time, held during fights and conversations (./cards.ts). */
   readonly cards: CardDirector;
   readonly actionNotices: ActionNotices;
+  /** The phone boss band's measured parts: caption edge and the pill stepping back (./bossBand.ts). */
+  readonly bossBand: BossBand;
   private readonly layers = new Map<string, HTMLElement>();
 
   constructor(parent: HTMLElement, compass: SVGSVGElement, private readonly requestRender: () => void) {
@@ -42,6 +45,8 @@ export class UI {
       () => !!this.root.querySelector('.kqc-tell > span:not(.gone)'),
     );
     this.root.append(this.actionNotices.el);
+    this.bossBand = new BossBand(this.actionNotices.el, () => this.root);
+    this.hud.afterFit = () => this.bossBand.fit();
     this.cards = new CardDirector(this.hud, this.modals, () => this.hud.promptFree() ? null : this.hud.promptOwner());
     // a chapter title card holds the slot from the frame it is added until its fade is over (TASK-085:
     // „Stufe IX“ came up over „Der Steinbruch“)
