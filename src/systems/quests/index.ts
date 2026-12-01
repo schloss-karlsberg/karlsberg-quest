@@ -1136,7 +1136,7 @@ class QuestRuntime {
     const key = q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${lead.label}` : '';
     const p = ctx.player.position;
     const d = lead?.target ? Math.hypot(lead.target.x - p.x, lead.target.z - p.z) : null;
-    const held = (!(q && o) && !!lead?.target && storyStallHeld(lead.target, p)) || ctx.ui.modals.count > 0 || ctx.ui.hud.acting('combat') || (typeof document !== 'undefined' && !!document.querySelector('.kqs-dlg.kqs-show'));
+    const held = (!(q && o) && !this.leadDetour && !!lead?.target && storyStallHeld(lead.target, p)) || ctx.ui.modals.count > 0 || ctx.ui.hud.acting('combat') || (typeof document !== 'undefined' && !!document.querySelector('.kqs-dlg.kqs-show'));
     if (key !== this.hintKey) {
       this.hintKey = key;
       if (this.hint) {

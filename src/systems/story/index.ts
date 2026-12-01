@@ -446,7 +446,7 @@ class StoryRuntime {
     ctx.storySpeech = {
       get active() {
         const line = story.presenter.current;
-        return line !== null && line.priority !== 'low';
+        return !!line && line.priority !== 'low';
       },
       get holdsBarks() { return story.holdsBarks(); },
     };
