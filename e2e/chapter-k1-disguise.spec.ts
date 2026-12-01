@@ -267,13 +267,25 @@ test('640×360 keyboard: long dialogue clears the vitals at both court meter anc
     .toEqual({ owner: null, near: null });
   for (const bottom of [82, 12]) {
     if (bottom === 12) {
-      // Exercise both CSS anchors on the same frame and line.
-      await meter.evaluate((el) => el.classList.add('kq-court-off'));
+      // The second anchor: the meter hides because no watcher is near (the court system sets the
+      // class on every frame, so forcing it from the test lasted only until the next frame).
+      // The same line stays up; a step is far less than its hold.
+      await page.evaluate(() => {
+        const k = window.kq!;
+        k.teleport(1059.3, -833.1, 0, 0);
+        k.step(1);
+      });
+      await expect(meter).toHaveClass(/kq-court-off/);
     }
     await expect.poll(async () => {
       const [line, bars] = await Promise.all([dialogue.boundingBox(), vitals.boundingBox()]);
-      return !!line && !!bars && line.x >= bars.x + bars.width &&
+      const state = await page.evaluate(() => ({
+        dialogue: document.querySelector('[data-testid="dialogue"]')?.className ?? null,
+        meter: document.querySelector('[data-testid="court-meter"]')?.className ?? null,
+      }));
+      const ok = !!line && !!bars && line.x >= bars.x + bars.width &&
         line.y > 180 && Math.abs(360 - line.y - line.height - bottom) < 1;
-    }).toBe(true);
+      return ok ? 'fits' : JSON.stringify({ bottom, line, bars, ...state });
+    }).toBe('fits');
   }
 });
