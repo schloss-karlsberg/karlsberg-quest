@@ -98,6 +98,14 @@ describe('touch prompt cues', () => {
     expect(action.attributes.get('aria-label')).toContain(long);
   });
 
+  it('starts a hold prompt written to follow a key cap with a capital on the pill (F-A5)', () => {
+    const { button, prompt } = rig();
+    const action = button('interact');
+    prompt('E', 'halten – Lauschen');
+    expect(action.querySelector('.kq-t-label')?.textContent).toBe('Halten – Lauschen');
+    expect(action.attributes.get('aria-label')).toBe('Aktion – Halten – Lauschen');
+  });
+
   it('clears the Aktion highlight when the sprint hint replaces an interaction prompt', () => {
     const { button, prompt } = rig();
     const action = button('interact');

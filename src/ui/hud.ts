@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { EYE_SVG, h, svg } from './dom';
 import { Waymark } from './waymark';
+import { touchPromptCopy } from '../player/touchMap';
 
 const PX_PER_DEG = 3.2;
 /** Pixels kept free between the top-left column and the bottom-left zone (vitals). */
@@ -417,7 +418,9 @@ export class Hud {
     const name = control && !top.text.toLocaleLowerCase('de').includes(control.name.toLocaleLowerCase('de'))
       ? h('strong.kq-touch-name', `${control.name} · `)
       : null;
-    this.promptEl.replaceChildren(...(cap ? [cap] : []), h('span.kq-prompt-copy', [name, top.text]));
+    // Touch shows no key cap: words written to follow one start the line („Halten – Lauschen“).
+    const copy = this.touchIcon && !name ? touchPromptCopy(top.text) : top.text;
+    this.promptEl.replaceChildren(...(cap ? [cap] : []), h('span.kq-prompt-copy', [name, copy]));
     this.promptEl.classList.add('show');
   }
 

@@ -221,6 +221,17 @@ const TOUCH_NAMES: Partial<Record<Action, string>> = {
   skill3: '3',
 };
 
+/**
+ * A prompt's words as a touch control shows them. Prompt text is written to follow the key cap
+ * on a desktop („E halten – Lauschen“); touch shows no key, so the words open the line and start
+ * with a capital letter („Halten – Lauschen“, round-twelve retest F-A5).
+ */
+export function touchPromptCopy(text: string): string {
+  const start = text.search(/\S/);
+  if (start < 0) return text;
+  return text.slice(0, start) + text.charAt(start).toLocaleUpperCase('de') + text.slice(start + 1);
+}
+
 export function touchName(action: Action): string | null {
   return TOUCH_NAMES[action] ?? null;
 }
