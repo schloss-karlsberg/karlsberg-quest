@@ -919,7 +919,9 @@ story ──shift:request─────▶ fx ──shift:begin / era.set + shi
 hunt, fx ──player:caught──▶ story (curtain, threats off, instant return to today, checkpoint beat)
                             chronik (finishes a running echo; nothing is lost since D-008)
                             combat (`boss: true` when a boss had you; HP refilled on the wake's teleport;
-                            a non-boss catch wakes at the nearest surveyed point when 60 m nearer)
+                            a non-boss catch wakes at the nearest surveyed point when 60 m nearer,
+                            unless it already wakes at the way-back anchor; the wake spot steps off
+                            tree trunks and out of the camera boom's way: story/wakeSpot.ts)
 hunt ──hunt:alert {state:'chasing'}──▶ combat (running costs Atem at half rate: `SimInput.hunted`)
 chronik ──echo:start / echo:line / echo:end──▶ fx/stage (staged memories: the rewind, 1840, the Kabinett door, the departure)
 story ──story:cue 'k2-frost' / 'k2-thaw' / 'k2-candle' / 'k4-quader' / 'end-prints' / 'k1-papers' / 'frost-breath' / 'stage-off'──▶ fx/stage

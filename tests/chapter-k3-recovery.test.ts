@@ -315,8 +315,22 @@ describe('Chapter 3 quest recovery', () => {
     expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.ehrenhof-anker' });
   });
 
+  it('an ordinary knockout wakes at the way-back anchor, not at a surveyed point beyond it (R14-11)', async () => {
+    const { state, events, era, step, position } = await game('k3_6', true);
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    const anchor = { x: state.state.flags['shift.x'] as number, z: state.state.flags['shift.z'] as number };
+    expect(anchor).toEqual({ x: 1292, z: -1175 });
+    state.mutable.systems.travel = { ...(state.state.systems.travel ?? {}), activated: ['zwinger'], announced: [] } as never;
+    position.set(1165, 351.4, -1552);
+    events.emit('player:caught', { by: 'combat' });
+    step(4);
+    expect(era.current).toBe('today');
+    expect(Math.hypot(position.x - anchor.x, position.z - anchor.z)).toBeLessThan(8);
+  });
+
   it('hands one Kräuterbalsam over at the Küchenhof before its first fight (R14-19)', async () => {
-    const { state, events, step, position } = await game('k3_1', true);
+    const { events, step, position } = await game('k3_1', true);
     const grants: { item: string; count?: number }[] = [];
     events.on('item:grant', (g) => grants.push(g));
     events.emit('game:start', { resumed: true });

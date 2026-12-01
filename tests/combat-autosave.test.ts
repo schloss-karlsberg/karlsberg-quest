@@ -720,14 +720,15 @@ describe('a fight that opens during a story line (round 14, R14-5)', () => {
     const hits: number[] = [];
     const evs = g.sim.step.bind(g.sim);
     let t = 0;
-    vi.spyOn(g.sim, 'step').mockImplementation((dt, input) => {
+    const input = { attack: false };
+    vi.spyOn(g.sim, 'step').mockImplementation((dt, inp) => {
       t += dt;
-      const out = evs(dt, input);
+      const out = evs(dt, input.attack ? { ...inp, attackPressed: true } : inp);
       for (const e of out) if (e.type === 'playerHit') hits.push(t);
       return out;
     });
     events.emit('enemy:spawn', { group: 'q.k2.wachbuch.k2.wache', kind: 'irrlicht', era: '1793-02', x: 0, z: -5, count: 4 });
-    return { ...g, speech, hits, now: () => t };
+    return { ...g, speech, hits, input, now: () => t };
   };
 
   it('holds the sparks while Laub speaks and for three seconds after, then the fight goes on', () => {
@@ -749,10 +750,9 @@ describe('a fight that opens during a story line (round 14, R14-5)', () => {
     expect(g.hits[0]!).toBeGreaterThanOrEqual(BRIEFING_MAX);
     const h = arrive();
     h.step(60);
-    const evs = h.sim.step.getMockImplementation()!;
-    h.sim.step = ((dt: number, input: Parameters<typeof evs>[1]) => evs(dt, { ...input, attackPressed: true })) as typeof h.sim.step;
+    h.input.attack = true;
     h.step(2);
-    h.sim.step = ((dt: number, input: Parameters<typeof evs>[1]) => evs(dt, input)) as typeof h.sim.step;
+    h.input.attack = false;
     h.step(60 * 10);
     expect(h.hits.length).toBeGreaterThan(0);
     expect(h.hits[0]!).toBeLessThan(BRIEFING_MAX);

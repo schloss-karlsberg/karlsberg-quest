@@ -48,6 +48,7 @@ import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
+import { clearWakeSpot } from './wakeSpot';
 import type { WalkRequest } from '../walk/types';
 import type { AnimalAction } from '../animals/types';
 import type { CinematicPlay } from '../cinematic/types';
@@ -1854,7 +1855,9 @@ class StoryRuntime {
     const at = this.caughtAt;
     const frostCatch = this.slice.beat === 'k2_2' && at?.by === 'pack';
     this.caughtAt = null;
-    if (at && at.by === 'combat' && !at.boss) {
+    // … but not past the anchor the way back starts from (round 14, R14-11: a knockout at the K2
+    // Wachhaus woke at the Quelle, 740 m from the Parkzaun where Q had to be pressed)
+    if (at && at.by === 'combat' && !at.boss && !atAnchor) {
       const near = nearestSurveyed(this.ctx.state.state.systems.travel, at.x, at.z);
       if (near && near.d + 60 < Math.hypot(cp.x - at.x, cp.z - at.z)) {
         cp = { x: near.x + 2.5, z: near.z + 2.5, yaw: cp.yaw };
@@ -1862,7 +1865,10 @@ class StoryRuntime {
         atAnchor = false;
       }
     }
-    this.teleport(cp.x, cp.z, cp.yaw);
+    // never pressed against a trunk with the boom inside the bark (R14-11)
+    const forest = ctx.world.forest as Partial<Pick<typeof ctx.world.forest, 'trunksNear'>> | undefined;
+    const spot = clearWakeSpot(typeof forest?.trunksNear === 'function' ? (x, z, r, fn) => forest.trunksNear!(x, z, r, fn) : undefined, cp.x, cp.z, cp.yaw ?? 0);
+    this.teleport(spot.x, spot.z, cp.yaw);
     this.applyLook();
     ctx.player.frozen = false;
     // full meters start over
