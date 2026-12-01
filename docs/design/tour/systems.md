@@ -140,7 +140,7 @@ near head-on bump walks round the visitor instead of stopping dead. Such a bump 
 side that no wall or other visitor shuts. Between two visitors closer than the player is wide,
 the player stops. A slide that a wall would push back into a visitor is refused. Wait slots
 beside the path (`laneSlots` in `src/systems/walk/group.ts`) keep the path open: a held group
-landed by a warp stands there, and so does a following group while the guide waits on the leash.
+lands there after a warp, and touring visitors keep both files as they walk or wait.
 They form two files 1.15 m left and right of the route line, a pair every 1.1 m behind the guide.
 On the dam (t10 → t11 holds the group and warps it to `damm` while Gerold walks on to the Weiher),
 the player walks the open lane between the files to the waiting guide. Enemy body-blocking and

@@ -135,6 +135,11 @@ fail state) stands.
   when the player is within 12 m or goes ahead. The wait call comes once the group has
   settled beside the path.
 
+At the lens, nearby solid people dither to 20% visibility in third person. The conversation
+partner stays solid, as do people seen from the phone or a cinematic. Visitors walk in two files
+along the trail, leaving the centre open. The Felsenpfad fittings and Quelle scenery dither
+against the lens. On a sharp outdoor ridge the boom tries a clear path to either side.
+
 ## First 15 minutes (2026-11-28, TASK-100)
 
 - The car-park gathering leaves room to pass between visitors from either side of the arcs. On the path, the goal line and its world marker both measure to the moving group waypoint.

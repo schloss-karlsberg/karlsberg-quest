@@ -37,7 +37,7 @@ export const TOUR_STOP_SETS: readonly SetDef[] = [
     },
   },
   {
-    id: 'tour-felsenpfad', eras: ['today'], x: 689, z: -595, range: 45,
+    id: 'tour-felsenpfad', eras: ['today'], x: 689, z: -595, range: 45, lensFade: true,
     keepFree: [[682.9, -596.1, 3]],
     build(b) {
       wayfinder(b, 687.8, -593.9, 242, 'Felsenpfad');

@@ -647,9 +647,9 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     const quiet = k.barks!.state().quiet;
     const delivered: { speaker: string; id?: string }[] = [];
     const off = k.ctx.events.on('dialogue:say', ({ speaker, id }) => delivered.push({ speaker, id }));
-    // Past the 25 m leash, but short of the 40 m find-group call.
-    k.teleport(g.x + Math.sin(g.yaw) * 30, g.z + Math.cos(g.yaw) * 30, (-g.yaw * 180) / Math.PI + 150, -4);
-    k.step(60);
+    // Past 25 m from the tour's tail, but within the guide's 40 m find-call range.
+    k.teleport(g.x + Math.sin(g.yaw) * 37, g.z + Math.cos(g.yaw) * 37, (-g.yaw * 180) / Math.PI + 150, -4);
+    for (let i = 0; i < 10 && !delivered.some(({ id }) => id?.startsWith('imhoff.bark.wait.')); i++) k.step(60);
     off();
     return { wasWaiting, quiet, waiting: k.walk!.walker('imhoff')!.waiting, called: k.walk!.find().called, delivered };
   });

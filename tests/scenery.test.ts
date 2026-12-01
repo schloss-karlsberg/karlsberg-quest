@@ -5,7 +5,7 @@
  * keeps snow out of the rooms, and the dawn look.
  */
 import { readFileSync } from 'node:fs';
-import { Mesh } from 'three';
+import { Mesh, ShaderMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import tour from '../content/routes/p-fuehrung.json';
 import type { Footprint } from '../src/data/types';
@@ -57,6 +57,22 @@ describe('present-day tour dressing', () => {
         const triangles = mesh.geometry.getAttribute('position').count / 3 + b.signs.length * 2;
         expect(triangles).toBeLessThanOrEqual(150);
       }
+    }
+  });
+
+  it('uses the lens dither on the Felsenpfad rocks and Quelle props in their existing mesh', () => {
+    for (const id of ['tour-felsenpfad', 'karlsbergquelle']) {
+      const def = SETS.find((set) => set.id === id)!;
+      const build = (lensFade?: boolean) => {
+        const b = new SetBuilder(() => 300);
+        def.build(b, { era: 'today', gateOpen: 0 });
+        return b.build(def.id, lensFade);
+      };
+      const plain = build();
+      const faded = build(def.lensFade);
+      expect(faded.group.children.length).toBe(plain.group.children.length);
+      expect((faded.materials[0] as ShaderMaterial).defines.KQ_PROP_LENS).toBe(1);
+      expect(faded.solids).toEqual(plain.solids);
     }
   });
 

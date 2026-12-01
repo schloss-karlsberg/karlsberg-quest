@@ -115,6 +115,8 @@ export const NEAR_COMFORT = 1.2;
 export const RISE_MAX = 0.85;
 /** Highest the boom cranes up over rising ground behind the character (m). */
 export const CRANE_MAX = 2.6;
+/** Outdoor side clearance tested only when a ridge uses up the vertical crane. */
+const RIDGE_SIDES = [-0.32, 0.32] as const;
 /** Indoor preset (round 10, F-31): a closer, higher boom with a narrower shoulder. */
 export const INDOOR_BOOM = 2.3;
 const INDOOR_LIFT = 0.32;
@@ -501,16 +503,16 @@ export class CameraRig {
   }
 
   /** The boom ends at walls, room boundaries or steep ridges, and cranes over smaller slopes. */
-  private sweepBoom(world: CameraWorld, feetY: number, space: number, boom: number): { free: number; craneK: number } {
+  private sweepBoom(world: CameraWorld, feetY: number, space: number, boom: number, side = 0): { free: number; craneK: number } {
     const result = this.boomSweep;
     result.free = boom;
     result.craneK = 0;
     const steps = Math.max(1, Math.ceil(boom / STEP));
     for (let i = 1; i <= steps; i++) {
       const t = (i / steps) * boom;
-      const x = _s.x - _f.x * t;
+      const x = _s.x + (_r.x * side - _f.x) * t;
       const y = _s.y - _f.y * t;
-      const z = _s.z - _f.z * t;
+      const z = _s.z + (_r.z * side - _f.z) * t;
       if (!this.free(world, x, z, feetY, space)) {
         result.free = Math.max(BOOM_MIN, t - 0.2);
         break;
@@ -707,12 +709,25 @@ export class CameraRig {
         free = this.distance;
       }
     }
+    let side = 0;
+    if (space0 === -1 && !focus && free < NEAR_COMFORT && craneK * boom > CRANE_MAX) {
+      // A sharp ridge can leave room on one side. Prefer a verified longer path at the
+      // existing shoulder, and still sweep from the player's head to the final lens below.
+      for (const candidate of RIDGE_SIDES) {
+        const clearance = this.sweepBoom(world, o.y, space0, boom, candidate);
+        if (clearance.free <= free + 0.5) continue;
+        free = clearance.free;
+        craneK = clearance.craneK;
+        side = candidate;
+        if (free >= boom) break;
+      }
+    }
     // Pull in at once. Normal motion eases out, reduced motion cuts to a verified position.
     this.distance = Math.min(free, ease(this.distance, free, 2.5, 2.5, dt, instant));
     this.crane = ease(this.crane, Math.min(CRANE_MAX, craneK * this.distance), 10, 2, dt, instant);
     // never inside the head: a short boom rises over the shoulder
     this.rise = ease(this.rise, squeezeRise(this.distance), 8, 2.5, dt, instant);
-    _c.copy(_s).addScaledVector(_f, -this.distance);
+    _c.copy(_s).addScaledVector(_f, -this.distance).addScaledVector(_r, side * this.distance);
     _c.y += Math.max(this.crane, this.rise);
     // an enemy passing the lens: lift over it rather than look through its body (F-08)
     let wantEnemy = 0;

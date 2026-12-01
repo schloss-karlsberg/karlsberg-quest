@@ -26,6 +26,7 @@ import { type Material, type Mesh, MeshStandardMaterial } from 'three';
 import { kqStandard } from '../../render/standard';
 import { linHex } from '../characters/shaders';
 import { type CharacterShading, kqToon, shadingOf, toonParamsFor } from '../characters/toon';
+import { LENS_BANDS, lensOpacity, patchPeopleLens } from './lens';
 import type { PersonSpec } from './specs';
 import type { BodyKit, StandInPlan } from './standin';
 import { PEOPLE_LOD, type PersonClip } from './types';
@@ -95,7 +96,7 @@ export const AUTHORED_BONES = {
   upper: /^(spine_02|spine_03|neck_01|head|clavicle_|upperarm_|lowerarm_|hand_|thumb_|index_|middle_|ring_|pinky_)/,
 } as const;
 
-const shared = new Map<string, MeshStandardMaterial>();
+const shared = new Map<string, readonly MeshStandardMaterial[]>();
 
 /**
  * The ONE material every authored person draws with (vertex colours; created once, never disposed
@@ -103,10 +104,16 @@ const shared = new Map<string, MeshStandardMaterial>();
  * `shading`: 'toon' gives the one shared toon twin (characters/toon.ts, the palette's toon params).
  */
 export function peopleMaterial(eye = false, shading: CharacterShading = 'standard'): MeshStandardMaterial {
+  return peopleLensMaterials(eye, shading)[LENS_BANDS]!;
+}
+
+function peopleLensMaterials(eye: boolean, shading: CharacterShading): readonly MeshStandardMaterial[] {
   const key = `${eye ? 'eye' : 'body'}:${shading}`;
-  let m = shared.get(key);
-  if (!m) {
-    m = eye
+  const existing = shared.get(key);
+  if (existing) return existing;
+  const materials: MeshStandardMaterial[] = [];
+  for (let band = 0; band <= LENS_BANDS; band++) {
+    const m = eye
       ? new MeshStandardMaterial({ name: 'kq-people-eye', vertexColors: true, roughness: 0.15, metalness: 0 })
       : new MeshStandardMaterial({ name: 'kq-people', vertexColors: true, roughness: 0.72, metalness: 0 });
     kqStandard(m, { ambient: 1.15 });
@@ -114,9 +121,13 @@ export function peopleMaterial(eye = false, shading: CharacterShading = 'standar
       m.userData.kqToon = toonParamsFor(eye ? PEOPLE_EYE_MATERIAL : PEOPLE_MATERIAL);
       kqToon(m);
     }
-    shared.set(key, m);
+    m.opacity = lensOpacity(band);
+    m.alphaHash = band < LENS_BANDS;
+    patchPeopleLens(m);
+    materials.push(m);
   }
-  return m;
+  shared.set(key, materials);
+  return materials;
 }
 
 /** The authored body kit (see the file comment). */
@@ -136,6 +147,7 @@ export const AUTHORED_KIT: BodyKit = {
     if (slot !== PEOPLE_MATERIAL && !eye) console.warn(`[people] authored mesh ${mesh.name}: unexpected material '${slot}', drawn with the people material`);
     // the GLB's own material carries the manifest's shading (set at load, characters/toon.ts)
     const src = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material | undefined;
-    return { solid: peopleMaterial(eye, shadingOf(src)), owned: false, cloth: linHex(spec.authored?.cloth ?? 0x808080), lod };
+    const lensMaterials = peopleLensMaterials(eye, shadingOf(src));
+    return { solid: lensMaterials[LENS_BANDS]!, lensMaterials, owned: false, cloth: linHex(spec.authored?.cloth ?? 0x808080), lod };
   },
 };

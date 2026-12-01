@@ -580,15 +580,16 @@ export class WalkRuntime {
   }
 
   /**
-   * Which layout a group stands in: a held group and a group whose guide waits for the player
-   * stand in the wait slots beside the path, so the player can walk through to the guide (TASK-082).
+   * A held or waiting group stands beside the trail (TASK-082). Tour followers also keep that
+   * open lane on the move, using route segments to round bends.
    */
   private layoutOf(g: GroupRt): 'follow' | 'lane' | 'gather' {
     if (g.mode === 'gather') return 'gather';
     if (g.mode === 'hold') return 'lane';
     if (g.implicit) return 'follow';
     const w = this.walkers.get(g.leader);
-    return w?.waiting && !w.arrived ? 'lane' : 'follow';
+    // Keep the centre of the trail open even when the tour is in motion.
+    return w && !w.arrived && (w.waiting || g.id === 'fuehrung') ? 'lane' : 'follow';
   }
 
   /** The leader's path back from where it stands (its walker's line, else straight behind it). */

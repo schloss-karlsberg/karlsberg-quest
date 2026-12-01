@@ -267,6 +267,18 @@ describe('walk system', () => {
     expect(s.rt.groupList()[0]!.at).toBe('abzweig');
   });
 
+  it('keeps an open centre lane while the tour visitors walk', () => {
+    const s = setup();
+    demo(s, 'einstieg', false);
+    const w = s.rt.walkers.get('imhoff')!;
+    s.step(16, (leader) => Object.assign(s.player, leader));
+    expect(w.moving).toBe(true);
+    for (const id of MEMBERS) {
+      const visitor = s.rt.npcs.get(id)!;
+      expect(w.line.project(visitor.x, visitor.z).dist).toBeGreaterThan(0.65);
+    }
+  });
+
   it('the group keeps up with a fast leader (1.9 m/s pace, catch-up with the player close behind)', () => {
     const s = setup();
     s.req({ op: 'group', group: 'fuehrung', leader: 'imhoff', members: MEMBERS });

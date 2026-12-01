@@ -1408,6 +1408,7 @@ export const quelleSet: SetDef = {
   x: QUELLE.x,
   z: QUELLE.z,
   range: 150,
+  lensFade: true,
   build(b, o) {
     buildQuelle(b, lookFor(o.era));
   },

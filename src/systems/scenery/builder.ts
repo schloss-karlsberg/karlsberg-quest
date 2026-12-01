@@ -122,12 +122,12 @@ export class SetBuilder {
     return this;
   }
 
-  build(name: string): BuiltSet {
+  build(name: string, lensFade = false): BuiltSet {
     const group = new Group();
     group.name = `scenery-${name}`;
     const materials: ShaderMaterial[] = [];
     if (!this.kit.empty) {
-      const m = propMaterial();
+      const m = propMaterial(lensFade);
       const mesh = new Mesh(this.kit.build(), m);
       mesh.name = `scenery-${name}-props`;
       mesh.userData.measurable = true;

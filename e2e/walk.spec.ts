@@ -103,11 +103,39 @@ test('walk (b): the player stays put → group:waiting (and a bark), comes close
   expect(waiting).toHaveLength(1);
   expect(waiting[0]).toMatchObject({ group: 'fuehrung', leader: 'imhoff' });
   expect(waiting[0].dist).toBeGreaterThanOrEqual(25);
+  for (let i = 0; i < 10 && !(await events(page, 'walk:bark')).length; i++) await step(page, 60);
   expect(await events(page, 'walk:bark')).toEqual([{ npc: 'imhoff', id: 'imhoff.bark.wait' }]);
   expect((await page.evaluate(() => window.kq!.walk!.groups()))[0]!.waiting).toBe(true);
   await behindGuide(page, 4);
   await step(page, 10);
   expect(await events(page, 'group:resumed')).toEqual([{ group: 'fuehrung', leader: 'imhoff' }]);
+  expect(errors).toEqual([]);
+});
+
+test('a tour body at the lens dithers without extra draws', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, '&manual&idle&q=med');
+  const data = await page.evaluate(async () => {
+    const k = window.kq!;
+    await k.screenshotReady();
+    const p = k.ctx.people!.spawn('guide', { x: 524, z: -770, speaker: 'imhoff' });
+    if (!await p.ready) throw new Error('Tour guide body unavailable');
+    const { camera, events } = k.ctx;
+    // A stationary visitor at the edge of the lens in the same rig view.
+    const forwardX = -Math.sin(camera.rotation.y);
+    const forwardZ = -Math.cos(camera.rotation.y);
+    p.root.position.set(camera.position.x + forwardX * 0.6, camera.position.y - p.info.height * 0.6, camera.position.z + forwardZ * 0.6);
+    await k.screenshotReady();
+    const faded = k.people!.get(p.id)!;
+    events.emit('npc:conversation', { npc: 'imhoff', open: true });
+    await k.screenshotReady();
+    const partner = k.people!.get(p.id)!;
+    return { alpha: faded.lensAlpha, partnerAlpha: partner.lensAlpha, draws: faded.drawCalls, partnerDraws: partner.drawCalls };
+  });
+  expect(data.alpha).toBeCloseTo(0.2);
+  expect(data.partnerAlpha).toBe(1);
+  expect(data.draws).toBeGreaterThan(0);
+  expect(data.draws).toBe(data.partnerDraws);
   expect(errors).toEqual([]);
 });
 

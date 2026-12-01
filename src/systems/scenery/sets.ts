@@ -24,6 +24,8 @@ export interface SetDef {
   z: number;
   /** Build within this distance (m). */
   range: number;
+  /** Dither nearby surfaces of the merged props in the present-day third-person view. */
+  lensFade?: boolean;
   build(b: SetBuilder, opts: SetOptions): void;
   /** Places the set must leave free (anchors, NPCs, clues): x, z, radius. Checked in tests. */
   keepFree?: readonly [number, number, number][];

@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-01 | **Tour camera (TASK-230).** Walkers dither at the third-person lens and leave a centre lane along the trail. The two stop sets use a local scenery fade, and the outdoor boom tries a clear side when a ridge uses up the crane. |
 | unreleased | 2026-12-01 | **Guided tour walks (TASK-231).** Optional dialogue punctuates all six walks. Two of the 24 chestnuts make a short detour between the Weiher and the Quelle. The leash measures to the nearest member of the following group. Gerold stops and calls once the visitors have stepped aside. |
 | unreleased | 2026-12-01 | **Conversation and quest checkpoints.** Continue keeps unread NPC dialogue lines available. Quest turn-ins checkpoint their completion and rewards together. An active Festsaal objective credits the player already inside the room in July 1793. |
 | unreleased | 2026-12-01 | **Westblick Continue (TASK-191).** A checkpoint before the first crossing runs the Westblick view on Continue. A checkpoint in 1789 returns to 1796 at the saved position. A checkpoint after the return continues toward the Baumagazin. |
