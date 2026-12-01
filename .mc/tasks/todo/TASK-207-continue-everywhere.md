@@ -17,32 +17,25 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Continue through the campaign with real saves
 
-## Plan
+## Remaining verification
 
-_Status: approved 2026-11-30 (Package U brief)_
+- [ ] Run the hosted Continue selection on the round-13 branch.
 
-- [ ] Follow the live campaign markers through save and resume boundaries, including transient states.
-- [x] Audit autosave callers and make checkpoint writes safe through browser navigation and scene transitions.
-- [x] Verify released and changed train saves preserve earned progress after migration.
-- [x] Verify the title, both existing slots, and unavailable storage in unit tests.
-- [ ] Run the four gates and hosted Continue verification.
+## Evidence
 
-## Progress
-
-- Branch `fix/continue-everywhere` from `e8c26a4c`.
-- Fresh-runtime marker follower covers authored campaign beats and main objective completions on
-  all three ending routes. Added targeted checks for phase reloads, the Pikeur's departure, hunt
-  reconstruction, ordinary indoor poses, interrupted cinematics and crossings, the fall and wake,
-  and browser storage failure.
-- Added v0.9.0 and main-train fixtures for migration and historical save semantics. TASK-099's
-  already-said line stays in history. The existing v0.6.0–v0.8.0 tests remain in the gate.
-
-- The Continue browser cases live in the existing epilogue spec. The gallery persistence
-  test now uses writable boot. The read-only news badge clears in session memory.
+- `tests/story-runtime.test.ts` follows live markers across fresh runtimes at every authored beat
+  and main objective on all three ending routes, including dialogue, an overlay, an unfinished echo
+  and prone stance. Checkpoints compare objectives, quest credit, era, inventory and NPC and walk state.
+- `tests/save-lifecycle.test.ts`, `tests/story-runtime.test.ts` and `tests/campaign-handoff.test.ts`
+  cover safe navigation checkpoints through shifts, cinematics and the fall and wake.
+- `tests/story-runtime.test.ts` loads released v0.6.0–v0.9.0 and development fixtures, preserving
+  earned items, fight progress and dialogue history.
+- `tests/title.test.ts` and `tests/story-epilogue-resume.test.ts` cover both title slots and
+  unavailable browser storage.
 
 Hands-on verification is tracked in TASK-202.

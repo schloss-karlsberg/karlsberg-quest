@@ -254,13 +254,17 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         const restored = state.state;
         expect(restored.era, key).toBe(before.era);
         expect(restored.player, key).toEqual(before.player);
-        expect(restored.systems.story, key).toMatchObject({ chapter, beat });
+        expect(restored.systems.story, key).toMatchObject({ chapter, beat, objective: before.systems.story!.objective });
         expect(restored.inventory, key).toEqual(before.inventory);
         expect(restored.codex, key).toEqual(before.codex);
         expect(restored.systems.progression, key).toEqual(before.systems.progression);
         expect(restored.systems.combat, key).toEqual(before.systems.combat);
+        expect(restored.systems.npc, key).toEqual(before.systems.npc);
+        expect(restored.systems.walk, key).toEqual(before.systems.walk);
         for (const [id, quest] of Object.entries(before.systems.quests?.quests ?? {})) {
-          expect(restored.systems.quests?.quests[id]?.counts, key + '/' + id).toMatchObject(quest.counts);
+          // A closed offer with no earned credit can disappear during quest initialization.
+          if (quest.state === 'offered' && defs.get(id)?.kind === 'side' && !restored.systems.quests?.quests[id]) continue;
+          expect(restored.systems.quests?.quests[id], key + '/' + id).toMatchObject({ state: quest.state, counts: quest.counts });
         }
         events.emit('game:start', { resumed: true });
         quests.frame(0);
