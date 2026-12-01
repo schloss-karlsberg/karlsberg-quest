@@ -7,6 +7,13 @@
  * is on, the slot is *held*: no card comes up (a card already up steps aside — its own CSS — and
  * its clock stops), so cards never cover a fight or talk over a person.
  *
+ * A card or notice does not come up until it can stay, and once it is up it is shown whole
+ * (round-twelve retest F-A1): soft reasons (a line being spoken or about to start, a pack out) and
+ * the dialogue box keep a waiting card back but never push one that is up aside, and a card waiting
+ * for the slot does not take it from a notice on screen. Only what covers the screen or takes the
+ * player's input (a fight, a page, a menu, a curtain or title card, a conversation) still puts an
+ * up card aside, its clock stopped.
+ *
  *   ctx.ui.cards.claim('reward')   → true while this card may be on screen (call every frame)
  *   ctx.ui.cards.release('reward') → the card went away; the next one may come
  *   ctx.ui.cards.modal('clue:…', open) → a modal card: opens when the slot is free, one at a time
@@ -45,8 +52,13 @@ export const SOFT_LINGER = 1.2;
 export const SOFT_MAX = 8;
 /** The soft reason for a line being spoken (story): past SOFT_MAX cards wait for a break in it. */
 export const SOFT_LINE = 'dialogue';
+/** The soft reason for a line about to start (story): a card waits for it rather than being talked over. */
+export const SOFT_NEXT = 'line-due';
 /** How long waiting notices give an uninterrupted story dialogue box the screen. */
 const DIALOGUE_NOTICE_WAIT = 12;
+
+/** How long (s) a priority card's vain claim counts as waiting (it asks again on every update; longer than CARD_GAP). */
+const PRIORITY_ASK_S = 0.5;
 
 /** Tallest viewport (CSS px) that uses the short touch layout of touch.css (`max-height: 500px`). */
 export const SHORT_LAYOUT_MAX_H = 500;
@@ -88,6 +100,19 @@ export class CardDirector {
   private owner: string | null = null;
   private dismissOwner: (() => void) | null = null;
   private toast: Toast | null = null;
+  /** The toast on the slot is on screen (not stepped aside). */
+  private toastVisible = false;
+  /** When (clock) a priority card last asked for the slot in vain (−1: none waiting). */
+  private askedAt = -1;
+
+  /**
+   * A priority card (reward, level, skill, quest banner) asked for the slot within the last update
+   * or so: card systems ask on every update while they wait. A routine notice then lets it go first
+   * instead of taking the slot and being pushed out again.
+   */
+  private get priorityWaiting(): boolean {
+    return this.askedAt >= 0 && this.clock - this.askedAt <= PRIORITY_ASK_S;
+  }
   private readonly toasts: Toast[] = [];
   /** The modal page open now (it goes in front of a slide-in card). */
   private modalOwner: string | null = null;
@@ -210,9 +235,25 @@ export class CardDirector {
     return this.holds.size > 0 || this.hud.inAction;
   }
 
-  /** Must a slide-in card step aside now (held, a soft reason, or a field-book page in front of it)? */
+  /**
+   * Must a slide-in card stay off the screen now? With no card up: any reason (hard, soft, the
+   * dialogue box, a pickup first). For the card up: only what covers the screen or takes the
+   * player's input (`screenHeld`) and a pickup in front of it — a line starting or the dialogue box
+   * opening never makes it flicker out and back (round-twelve retest F-A1).
+   */
   get held(): boolean {
+    if (this.owner !== null) return this.screenHeld || this.pickupWaiting;
+    return this.keptBack;
+  }
+
+  /** What keeps a card that is not up yet back. */
+  private get keptBack(): boolean {
     return this.hardHeld || this.softBusy || this.pickupWaiting;
+  }
+
+  /** What puts a card that is up aside: the screen is covered or the player's input is taken. */
+  private get screenHeld(): boolean {
+    return this.busy || this.modalOwner !== null || this.modals.count > 0 || !!this.extraHold?.();
   }
 
   private get pickupWaiting(): boolean {
@@ -252,10 +293,19 @@ export class CardDirector {
       this.dismissOwner = dismiss ?? null;
       return true;
     }
-    if (this.gap > 0 || this.held || this.nextModal()) return false;
-    const replacesToast = this.owner === 'toast' && priority;
-    if (this.owner !== null && !replacesToast) return false;
-    if (replacesToast) this.hud.holdToast(true);
+    if (this.gap > 0 || this.keptBack || this.nextModal()) {
+      if (priority) this.askedAt = this.clock;
+      return false;
+    }
+    // A notice on screen keeps the slot until its time is up; an interrupted one (out of sight) gives
+    // it to a priority card and comes back afterwards.
+    const replacesToast = this.owner === 'toast' && priority && !this.toastVisible;
+    if (this.owner !== null && !replacesToast) {
+      if (priority) this.askedAt = this.clock;
+      return false;
+    }
+    if (priority) this.askedAt = -1;
+    if (replacesToast) this.holdToastView(true);
     this.owner = token;
     this.dismissOwner = dismiss ?? null;
     return true;
@@ -288,7 +338,7 @@ export class CardDirector {
       // A pickup goes ahead of routine notices and keeps their remaining reading time.
       if (this.toast && this.toast.kind !== 'pickup') {
         this.toasts.unshift(this.toast);
-        this.hud.holdToast(true);
+        this.holdToastView(true);
         this.closeToast();
       }
       const firstNonPickup = this.toasts.findIndex((toast) => toast.kind !== 'pickup');
@@ -304,9 +354,15 @@ export class CardDirector {
   private readonly closeToast = () => {
     if (this.toast?.kind === 'pickup' && this.owner === null) this.gap = CARD_GAP;
     this.toast = null;
+    this.toastVisible = false;
     this.hud.closeToast();
     this.release('toast');
   };
+
+  private holdToastView(held: boolean): void {
+    this.toastVisible = !held && this.toast !== null;
+    this.hud.holdToast(held);
+  }
 
   private pruneToasts(): void {
     for (let i = this.toasts.length - 1; i >= 0; i--) {
@@ -338,7 +394,7 @@ export class CardDirector {
     if (!this.toast) {
       if (suspended) return;
       // A pickup puts a slide-in card aside without taking away the card's ownership.
-      const mayShow = pickup ? !this.hardHeld : !covered && this.toasts.length > 0 && this.claim('toast', this.closeToast);
+      const mayShow = pickup ? !this.hardHeld : !covered && this.toasts.length > 0 && !this.priorityWaiting && this.claim('toast', this.closeToast);
       if (mayShow) {
         this.toast = this.toasts.shift()!;
         const text = this.toast.onShow ? this.toast.onShow() : this.toast.text;
@@ -347,17 +403,18 @@ export class CardDirector {
           // An interrupted notice has already validated and resolved its text once.
           this.toast.onShow = () => text;
           this.hud.showToast(text);
+          this.toastVisible = true;
         }
       }
       return;
     }
     // Resume an interrupted toast only when it can be seen, leaving the slot free meanwhile.
     if (!pickup && this.owner !== 'toast') {
-      if (!suspended && !covered && this.claim('toast', this.closeToast)) this.hud.holdToast(false);
+      if (!suspended && !covered && !this.priorityWaiting && this.claim('toast', this.closeToast)) this.holdToastView(false);
       return;
     }
     const held = pickup ? this.hardHeld : this.held || covered;
-    this.hud.holdToast(held);
+    this.holdToastView(held);
     if (held || suspended) return;
     this.toast.left -= dt;
     if (this.toast.left <= 0) this.closeToast();
@@ -470,6 +527,8 @@ export class CardDirector {
     this.dialogueWait = 0;
     this.dialogueYielded = false;
     this.requestedCards.clear();
+    this.askedAt = -1;
+    this.toastVisible = false;
   }
 
   /** The kinds of cards and notices visible in the DOM now (tests: never more than one). */

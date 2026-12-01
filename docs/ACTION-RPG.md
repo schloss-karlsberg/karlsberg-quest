@@ -1049,8 +1049,13 @@ boss bar.
 **Shared card slot** (`src/ui/cards.ts`, docs/ARCHITECTURE.md §5). Clue pages, level and skill cards,
 quest payouts and HUD toasts use the same slot. A requested Pause page can open in front of a notice. A covered notice resumes with its remaining reading time. Fights, chases, boss reveals and
 NPC conversations hold automatic notices back. Skill unlocks can ride on the level card.
-When a payout, level or skill card is ready, it can take the slot from a routine toast. The toast
-resumes with its remaining reading time after the card.
+A card or notice does not come up until it can stay, and once up it is shown whole for its full
+time (round-twelve retest F-A1): a line that starts, or is about to start (a scheduled story step
+within 1.5 s), keeps a waiting card back but never makes one on screen flicker out and back. A
+payout, level or skill card that is ready goes before a waiting routine toast, but waits for a
+toast already on screen to finish. Only what covers the screen or takes the player's input (a
+fight, a page, a menu, a curtain or title card, a conversation) still puts an up card aside, its
+clock stopped; a pickup notice still goes in front of a slide-in card.
 
 Action refusals use a short notice clear of the radio. The boss supply award uses that space after
 the title fades. Its reading time starts when it appears and resumes if interrupted. Background clue pages yield to world prompts. A page the player requested stays eligible at its source. An open page hides the prompt and keeps „Notiert“ and the keyboard's Esc hint in view while the page text scrolls.

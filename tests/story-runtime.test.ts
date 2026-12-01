@@ -307,6 +307,29 @@ it.each([
   if (fixture === 'train-11') expect(restored.flags['combat.bossSupply.q.k3.strohmann.strohmann']).toBe(true);
 });
 
+it('keeps waiting cards back for a line that is about due (round-twelve retest F-A1)', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't1' };
+  const game = await boot(initial);
+  const due = new Map<string, boolean>();
+  Object.assign(game.ctx.ui.cards, { soft: (reason: string, on: boolean) => due.set(reason, on) });
+  let clock = 0;
+  let firstLine = -1;
+  game.events.on('dialogue:say', ({ priority }) => { if (firstLine < 0 && priority !== 'low') firstLine = clock; });
+  const held: [number, boolean][] = [];
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 80 && firstLine < 0; i++) {
+    game.tick(0.05);
+    held.push([clock, due.get('line-due') === true]);
+    clock += 0.05;
+  }
+  // Gerold's greeting is scheduled 1.8 s into the beat: the cards wait for it from 1.5 s before.
+  expect(firstLine).toBeGreaterThan(1.5);
+  const before = held.filter(([at]) => at >= firstLine - 1.4 && at < firstLine);
+  expect(before.length).toBeGreaterThan(20);
+  expect(before.every(([, on]) => on)).toBe(true);
+});
+
 it('continues the wind stop without restarting the dogs’ one-time run', async () => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't8' };
