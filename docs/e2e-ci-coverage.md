@@ -566,6 +566,14 @@ Where the coverage went:
 - Every assertion still runs in the merge suite. Rendering at each graphics preset still
   draws one real frame per preset (`perf.spec.ts`), and every view that a case used to
   photograph still draws one frame before the case goes on, so draw errors still fail it.
+  Cases that never photographed on hosted runs but used to draw on every `?manual` step
+  (combat, combat-variety, fun-combat, stage-k2k4, chapter 4) draw one real frame at each
+  view they would photograph locally (`drawOnce` in `e2e/helpers/logic-page.ts`). A throw
+  injected into the real-draw path fails such a case under `CI=1` within seconds: in this
+  mode `kq.screenshotReady` rejects on an uncaught error while it waits for its frames (before
+  that fix the case hung until its 30-minute timeout).
+- Only real frames run `scene.onBeforeRender` / `onAfterRender` work: the NaN watchdog and
+  the shift shader warm-up. Converted cases check those at drawn views only.
 - The campaign chain no longer paints its 38 minutes of game time. The painted title-to-credits
   run stays in the post-merge lane: `campaign.yml` runs after every push to `main` and opens
   the issue "The uninterrupted campaign is red on main" when it fails.
@@ -575,6 +583,14 @@ Where the coverage went:
   settings case, which checks settings and the pacing policy), photo grading (it reads
   pixels), `animals` (photo stars), `art`, `turn-light`, `party` (draw-call counts), `walk`
   (tier samples), `notes` (screenshot in the note), `minimap`, `touch-layout`.
+
+When a spec may use frames on request: it asserts game state, events or DOM layout, and every
+view it would photograph locally still draws at least one real frame on hosted runs
+(`screenshotReady(1)` or `drawOnce`). It must not when it reads pixels or screenshots, counts
+draw calls or triangles, measures frame times or pacing, or waits for something that advances
+only on drawn frames (`onBeforeRender` / `onAfterRender`, `kq.perf()`). A wait added only to get
+past a state that clears on drawn frames is a finding, not a fix. Locally `logicPage` does
+nothing, because review screenshots are on; run with `CI=1` to get the hosted behaviour.
 
 `touch-layout`'s production phone case (6 to 12 minutes, the heaviest regular case) was tried
 with frames on request. It then never shows the level card: the card director's hold state did

@@ -251,7 +251,7 @@ function lines(text: string): string[] {
 export function planSelection(selection: Selection, repo: RepoView, options: { maxShards?: number; shardMinutes?: number } = {}) {
   if (selection.mode === 'none') return [];
   const files = repo.specs.map((name) => ({ file: `${name}.spec.ts`, specs: [{ title: '(file estimate)', tests: [{ expectedStatus: 'passed' }] }] }));
-  const maxShards = options.maxShards ?? shardLimit(selection.mode);
+  const maxShards = options.maxShards ?? shardLimit(undefined, selection.mode);
   return planE2eShards(files, selection.specs.join(' '), { ...options, maxShards }).include;
 }
 
@@ -309,7 +309,7 @@ function main(argv: string[]): void {
     if (selection.specs.length) console.log(selection.specs.join(' '));
     return;
   }
-  const maxShards = shardLimit(selection.mode);
+  const maxShards = shardLimit(undefined, selection.mode);
   const shards = planSelection(selection, repo, { maxShards, shardMinutes: Number(flag('shard-minutes')) || 8 });
   console.log(summary);
   if (shards.length) console.log(describeShards(shards));

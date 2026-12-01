@@ -50,6 +50,8 @@ minutes, and the full suite takes about 12.5 minutes on 14 runners. Use the full
 `specs`) for shared or cross-system changes. The separate
 title-to-credits run is available with `-f campaign=true`. See
 [hosted timings and coverage](docs/e2e-ci-coverage.md) for run links and queue time.
+State and DOM cases may paint only on request (`e2e/helpers/logic-page.ts`); pixel, draw-call
+and frame-pacing cases must keep painting (rules in that doc, "Frames on request").
 
 ## Rules
 

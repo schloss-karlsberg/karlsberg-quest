@@ -284,7 +284,10 @@ can request frames explicitly.
 only when the case asks (`kq.screenshotReady(n)`, `kq.step(n, { draw: true })`). This made
 the campaign chain ten times faster and most such cases three to five times faster
 (docs/e2e-ci-coverage.md, "Frames on request"). Keep painting for anything that reads pixels,
-counts draw calls or measures frame pacing (photo grading, `party`, `framerate`, `art`). Recorded voice
+counts draw calls or measures frame pacing (photo grading, `party`, `framerate`, `art`). Every
+view the case would photograph still draws one real frame on hosted runs (`drawOnce(page)` or
+`kq.screenshotReady(1)`), so render errors keep failing it. Locally `logicPage` does nothing
+(review screenshots are on); prefix the command with `CI=1` to reproduce a hosted run. Recorded voice
 and frame-pacing tests use their own settings. Optional review images are enabled locally
 and can be enabled with `KQ_E2E_SCREENSHOTS=1` when running with `CI=1`. Use ordinary `?manual` for recorded audio.
 

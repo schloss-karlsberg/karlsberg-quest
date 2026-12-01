@@ -38,6 +38,17 @@ updated: 2026-11-30
 - Still above target: the `touch-layout` production phone case (6 to 10 min) sets the shard
   length; with frames on request it never shows the level card (card director hold), so it
   still paints. Next: find that hold, or split the case by viewport size.
+- Review (PR #192): the gate is `src/debug/testDraw.ts`, pinned by `tests/test-draw.test.ts`
+  (WebDriver and the boolean window flag together; nothing reads it from URL, storage or saves).
+  combat, combat-variety, fun-combat, stage-k2k4, chapter-k4 and three K1 views had drawn on
+  every step before and drew nothing on hosted runs with frames on request; each checked view
+  now draws one real frame (`drawOnce`, `screenshotReady(1)`). A throw injected into the
+  real-draw path hung the case until its 30-minute timeout; `screenshotReady` now rejects on an
+  uncaught error in this mode, and the case fails within seconds under `CI=1`. Locally `logicPage` is a no-op (review
+  screenshots are on), so reproduce hosted behaviour with `CI=1`.
+- Lesser: the NaN watchdog (`scene.onAfterRender`) and the shift shader warm-up
+  (`scene.onBeforeRender`) run only on real frames, so converted cases check them only at
+  drawn views; the painted campaign after each push to main covers the rest.
 
 ## Main push budget (2026-11-30)
 
