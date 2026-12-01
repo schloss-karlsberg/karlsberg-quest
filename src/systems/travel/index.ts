@@ -238,6 +238,16 @@ class Travel {
     return false;
   }
 
+  private storyLocksTravel(): boolean {
+    const { flags, systems: { story } } = this.ctx.state.state;
+    if (flags['travel.locked'] === true) return true;
+    if (!story?.active) return false;
+    // The pack may be absent right after a capture or while the chase introduction runs.
+    if (story.chapter === 'k1') return story.beat === 'k1_14' || story.beat === 'k1_14b' || story.beat === 'k1_14c';
+    return story.chapter === 'k2' &&
+      (story.beat === 'k2_10' || (story.beat === 'k2_2' && !flags['k2.patrol_clear']));
+  }
+
   blockReason(fromMap = false): string | null {
     const ctx = this.ctx;
     // The map itself pauses play. Its buttons can travel while it is the only pause owner.
@@ -250,7 +260,7 @@ class Travel {
       inCombat: this.inCombat,
       hunt: this.hunt,
       threat: this.storyThreat(),
-      locked: ctx.state.state.flags['travel.locked'] === true,
+      locked: this.storyLocksTravel(),
       busy,
       flying: ctx.player.flying,
     });
@@ -894,6 +904,7 @@ class Travel {
   // ---- after being caught ---------------------------------------------------------------------
 
   private wakeHint(): void {
+    if (this.storyLocksTravel()) return;
     const ctx = this.ctx;
     const goal = this.destination();
     if (!goal) return;
@@ -929,10 +940,12 @@ class Travel {
     this.sprintBoost(dt);
     this.updateTrail(dt);
     // Laub announces the point beside a far goal
-    const ann = announceFor(this.destination(), ctx.player.position, [...this.slice.activated, ...this.slice.announced]);
-    if (ann && !this.caughtPending && !this.quiet.quiet) {
-      this.slice.announced.push(ann.id);
-      ctx.events.emit('dialogue:say', { speaker: 'laub', text: TRAVEL_DE.announced(ann.name), priority: 'low' });
+    if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel()) {
+      const ann = announceFor(this.destination(), ctx.player.position, [...this.slice.activated, ...this.slice.announced]);
+      if (ann) {
+        this.slice.announced.push(ann.id);
+        ctx.events.emit('dialogue:say', { speaker: 'laub', text: TRAVEL_DE.announced(ann.name), priority: 'low' });
+      }
     }
     if (this.wakeAt >= 0) {
       this.wakeAt -= dt;

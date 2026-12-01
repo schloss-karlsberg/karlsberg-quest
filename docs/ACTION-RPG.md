@@ -1351,6 +1351,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| The travel map can distract from a chase retry (2026-12-01) | Fast travel and its suggestions wait while the Karlslust chase, the frost patrol or the February Parforcejagd needs to be played. |
 | World transitions can overlap (2026-12-01) | An interrupted trip releases its curtain and its pause. A slot load discards the outgoing era effect and its arrival actions. The phone lowers on a crossing or capture. The Festsaal choice waits while the player is frozen, and an era change retires waiting barks. |
 | Kennel progress restarts on Continue (TASK-212, 2026-12-01) | Preserve the July gate’s local clock on new saves. The present-day pack resumes calming with the objective already earned and proceeds to Jost. |
 | July kennel fallback fires on arrival (TASK-191, 2026-11-30) | Only local July game time counts toward Jost's 75-second fallback, leaving the latch action available after time spent elsewhere. |
