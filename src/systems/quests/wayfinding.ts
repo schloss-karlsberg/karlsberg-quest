@@ -219,19 +219,37 @@ export interface HintContext {
 
 const ERA_NAME: Record<string, string> = { today: 'ins Heute', '1789': 'in den Sommer 1789', '1793-02': 'in den Februar 1793', '1793-07': 'in den Juli 1793', '1796': 'ins Jahr 1796' };
 
-/** "120 m Richtung Nordosten" (or "hier, wo die Markierung ist" when you stand at it). */
-export function whereText(t: WayPoint | null, player: { x: number; z: number }): string {
-  if (!t) return '';
-  const d = Math.hypot(t.x - player.x, t.z - player.z);
-  if (d < Math.max(8, t.r)) return 'hier, wo die Markierung ist';
-  return `${distanceText(d)} Richtung ${directionWord(bearingTo(player.x, player.z, t.x, t.z))}`;
+/** The player stands at the marker (inside its ring, at least 8 m). */
+export function atMarker(t: WayPoint | null, player: { x: number; z: number }): boolean {
+  return !!t && Math.hypot(t.x - player.x, t.z - player.z) < Math.max(8, t.r);
 }
 
-/** The hint for a goal the story sets without a quest objective (its line names the keys). */
+/** "120 m Richtung Nordosten" (or "direkt hier" when you stand at it). */
+export function whereText(t: WayPoint | null, player: { x: number; z: number }): string {
+  if (!t) return '';
+  if (atMarker(t, player)) return 'direkt hier';
+  return `${distanceText(Math.hypot(t.x - player.x, t.z - player.z))} Richtung ${directionWord(bearingTo(player.x, player.z, t.x, t.z))}`;
+}
+
+/**
+ * The hint for a goal the story sets without a quest objective (its line names the keys). Round 14
+ * (R14-9): „Die Markierung zeigt hin: hier, wo die Markierung ist.“ read like a machine; the
+ * distance now comes as a plain sentence, and nothing is added at the marker (the stall clock does
+ * not run there: `storyStallHeld`).
+ */
 export function storyHint(label: string, t: WayPoint | null, player: { x: number; z: number }): string {
-  const where = whereText(t, player);
   const instruction = /[.!?…]$/.test(label) ? label : `${label}.`;
-  return where ? `${instruction} Die Markierung zeigt hin: ${where}.` : instruction;
+  if (!t || atMarker(t, player)) return instruction;
+  const d = Math.hypot(t.x - player.x, t.z - player.z);
+  return `${instruction} Die Markierung ist ${distanceText(d)} entfernt, Richtung ${directionWord(bearingTo(player.x, player.z, t.x, t.z))}.`;
+}
+
+/**
+ * A story goal's stall clock stands while the player is at its marker: following the guide keeps
+ * the player beside a marker that walks on, which is not being stuck (R14-9: the tip came at t14).
+ */
+export function storyStallHeld(t: WayPoint | null, player: { x: number; z: number }): boolean {
+  return atMarker(t, player);
 }
 
 /**

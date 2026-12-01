@@ -25,7 +25,7 @@ import { itemDef, ITEMS } from '../../rpg/items';
 import type { GiverMark, ItemDef, QuestCard, QuestDef, QuestLine, QuestPlace, QuestSlice, QuestTopic } from '../../rpg/types';
 import { acceptSound, objectiveSound, pageSound, readySound, tickSound, turninSound } from './audio';
 import { Beacons, type BeaconSpec } from './beacons';
-import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, storyMarkerRadius, targetVisible, whereText } from './wayfinding';
+import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, storyMarkerRadius, storyStallHeld, targetVisible, whereText } from './wayfinding';
 import { enemyDef } from '../../rpg/enemies';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
@@ -1136,7 +1136,7 @@ class QuestRuntime {
     const key = q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${lead.label}` : '';
     const p = ctx.player.position;
     const d = lead?.target ? Math.hypot(lead.target.x - p.x, lead.target.z - p.z) : null;
-    const held = ctx.ui.modals.count > 0 || ctx.ui.hud.acting('combat') || (typeof document !== 'undefined' && !!document.querySelector('.kqs-dlg.kqs-show'));
+    const held = (!(q && o) && !!lead?.target && storyStallHeld(lead.target, p)) || ctx.ui.modals.count > 0 || ctx.ui.hud.acting('combat') || (typeof document !== 'undefined' && !!document.querySelector('.kqs-dlg.kqs-show'));
     if (key !== this.hintKey) {
       this.hintKey = key;
       if (this.hint) {

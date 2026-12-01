@@ -100,6 +100,12 @@ const THROW_HINT_SECONDS = 7;
 /** A tap this long before the cooldown ends still throws (s). */
 const THROW_BUFFER = 0.4;
 
+/** The staff hint with the attack key, or the touch button's name (round 14, R14-12). */
+export function cutHintText(input: Parameters<typeof actionLabel>[0]): string {
+  const key = actionLabel(input, 'attack');
+  return key ? t('forage.hint.cut', { key }) : t('forage.hint.cut.nokey');
+}
+
 class Forage {
   private slice: ForageSlice;
   private readonly visuals = new ForageVisuals();
@@ -263,7 +269,7 @@ class Forage {
     if (this.quiet < HINT_QUIET && this.hintWait < HINT_WAIT) return;
     this.cutHintPending = false;
     this.slice.hints.push('cut');
-    ctx.ui.toast(t('forage.hint.cut'), 7000);
+    ctx.ui.toast(cutHintText(ctx.input), 7000);
     ctx.save.autosave('forage-hint');
   }
 

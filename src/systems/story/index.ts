@@ -56,6 +56,15 @@ import type { GameEvents } from '../../core/events';
 import type { DialogueItem } from './dialogue/presenter';
 import { knownPoints } from '../travel/points';
 
+/**
+ * „Quelle – hier ist es sicher.“ is a game rule, so it comes the first time the player walks back
+ * into the Quelle from outside, never during the tour and never on a game or chapter start there (round 14,
+ * R14-13: it popped up at the tour's spring station and at every chapter start).
+ */
+export function homeToastDue(o: { inside: boolean; left: boolean; shown: boolean; chapter: string | null | undefined }): boolean {
+  return o.inside && o.left && !o.shown && o.chapter !== 'tour';
+}
+
 /** The nearest Vermessungspunkt the player has measured in (or knows) to x/z. */
 function nearestSurveyed(travel: unknown, x: number, z: number): { name: string; x: number; z: number; d: number } | null {
   const sl = (travel ?? {}) as { activated?: string[]; announced?: string[] };
@@ -276,6 +285,7 @@ class StoryRuntime {
   private pendingAutosave = false;
   inHub = false;
   private hubToastShown = false;
+  private hubLeft = false;
   private storyPrompt = false;
   /** The story's prompt on screen (re-rendered when Touch-Steuerung switches) and the mode it was shown in. */
   private promptShown: PromptAction | null = null;
@@ -1739,7 +1749,8 @@ class StoryRuntime {
     if (inside === this.inHub) return;
     this.inHub = inside;
     events.emit(inside ? 'hub:enter' : 'hub:leave', {});
-    if (inside && !this.hubToastShown) {
+    if (!inside) this.hubLeft = true;
+    if (homeToastDue({ inside, left: this.hubLeft, shown: this.hubToastShown, chapter: this.slice.chapter })) {
       this.hubToastShown = true;
       ui.toast(t('story.home.enterToast'), 3200);
     }
