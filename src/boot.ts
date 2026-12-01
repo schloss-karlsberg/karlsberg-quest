@@ -13,6 +13,7 @@ import { DEFAULT_SPAWN, GameStateStore, createInitialState } from './core/state'
 import { SystemRegistry } from './core/systems';
 import { loadGameData } from './data/loader';
 import { installDebug } from './debug/hooks';
+import { testPrepareOnly } from './debug/testDraw';
 import { spawnFromParams } from './debug/spawn';
 import { t } from './i18n';
 import { AVATAR_MODELS, Avatar, type AvatarModelId, avatarModelParam } from './player/avatar';
@@ -60,7 +61,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   const params = new URLSearchParams(location.search);
   const debug = params.has('debug');
   // Set by Playwright before navigation for cases that assert game state or DOM, never pixels.
-  const prepareOnly = navigator.webdriver && (window as Window & { __kqTestPrepareOnly?: boolean }).__kqTestPrepareOnly === true;
+  const prepareOnly = testPrepareOnly(navigator, window);
   // load timeline (ms since navigation start) for docs/PERFORMANCE.md and e2e/perf.spec.ts
   const ready: Record<string, number> = { boot: Math.round(performance.now()) };
   (window as unknown as { __kqReady: Record<string, number> }).__kqReady = ready;

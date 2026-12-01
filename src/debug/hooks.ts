@@ -151,12 +151,19 @@ export function installDebug(ctx: GameContext, info: DebugInfo): KqHooks {
       // Review screenshots default to three draws so textures, instance buffers and LODs settle.
       // Hosted probes can request one real frame at views where they only check for draw errors.
       const release = info.requestTestDraw?.();
+      // Frames on request: the frame is drawn in an animation-frame callback, so an exception
+      // while drawing would only reach `pageerror` and this wait would never end. Reject instead.
+      let failed: { error: unknown } | null = null;
+      const onError = (e: ErrorEvent) => void (failed ??= { error: e.error ?? new Error(e.message) });
+      if (release) window.addEventListener('error', onError);
       try {
         while (info.frames() < f0 + frames) {
+          if (failed) throw (failed as { error: unknown }).error;
           ctx.loop.requestRender();
           await nextFrame();
         }
       } finally {
+        if (release) window.removeEventListener('error', onError);
         release?.();
       }
     },
