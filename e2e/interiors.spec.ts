@@ -80,10 +80,10 @@ test.describe('interiors', () => {
     });
     await shot(page, 'festsaal-fire');
     for (const graphics of ['medium', 'high', 'low'] as const) {
-      const active = await test.step(`warm up and draw the fire on ${graphics}`, () => page.evaluate(async (graphics) => {
+      const active = await test.step(`warm up and draw the fire on ${graphics}`, () => page.evaluate(async ({ graphics, frames }) => {
         const k = window.kq!;
         k.ctx.settings.update((s) => { s.graphics = graphics; }, 'graphics');
-        await k.screenshotReady();
+        await k.screenshotReady(frames);
         // both fire batches must still be drawn after the switch (count real draws of each mesh)
         const drawn: Record<string, number> = {};
         const meshes = ['flames', 'smoke'].flatMap((batch) => {
@@ -103,7 +103,7 @@ test.describe('interiors', () => {
           for (const { m, original } of meshes) m.onBeforeRender = original;
         }
         return { graphics: k.ctx.quality.level, room: k.interiors!.room()?.roomId, flames: drawn.flames! > 0, smoke: drawn.smoke! > 0 };
-      }, graphics), { timeout: ciScale(120_000) });
+      }, { graphics, frames: reviewShots ? 3 : 1 }), { timeout: ciScale(120_000) });
       expect(active).toEqual({ graphics, room: 'B01.2.og-festsaal', flames: true, smoke: true });
     }
     // a collapsed room blocks its doors once the player is out

@@ -23,7 +23,7 @@ export type Shard = {
   minutes: number;
 };
 
-export const MAX_SHARDS = 18;
+export const MAX_SHARDS = 19;
 const SHARED_RUNNER_LIMIT = 10;
 // Leave room in the eight-minute job target for setup and browser worker overhead.
 export const TARGET_SHARD_MINUTES = 7;
@@ -35,7 +35,7 @@ export const QUICK_SPEC = 'quick';
 export const SLOW_SPEC = 'campaign';
 
 /**
- * Every full suite can use 18 of the 20 hosted slots. A 14-job plan with the fresh
+ * Every full suite can use 19 of the 20 hosted slots. A 14-job plan with the fresh
  * conservative weights placed 9.4 minutes of tests on a shard before setup.
  * With the earlier cap of 10 for pushes, nine shards carried about 33 minutes each and ran into
  * the 36-minute budget (runs 46500009387, 46501237645). The plan uses fewer when the heaviest case

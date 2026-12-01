@@ -1,5 +1,5 @@
 import { type Page, expect } from '@playwright/test';
-import { ciScale } from './ci';
+import { ciScale, reviewShots } from './ci';
 import { type PlayOptions, SCREENS } from './common';
 import { waitForHooks } from './pause';
 import { type QW, cna, fight, holdHome, installQuestPlay, putAwayPages, qn, qs, talkQuest, turninMoment, untilQuest } from './prolog';
@@ -321,22 +321,23 @@ async function giverShot(page: Page, npc: string, from: [number, number], name: 
     },
     [npc, from[0], from[1]] as const,
   );
-  await page.setViewportSize({ width: 1280, height: 720 });
+  if (reviewShots) await page.setViewportSize({ width: 1280, height: 720 });
   await cna(page, name);
-  await page.setViewportSize(SMALL);
+  if (reviewShots) await page.setViewportSize(SMALL);
 }
 async function bigFight(page: Page, target: string, name?: string): Promise<number> {
-  if (name) await page.setViewportSize({ width: 1280, height: 720 });
+  const capture = name && reviewShots;
+  if (capture) await page.setViewportSize({ width: 1280, height: 720 });
   const n = await fight(page, target, { hits: 4, shot: name });
-  await page.setViewportSize(SMALL);
+  if (capture) await page.setViewportSize(SMALL);
   return n;
 }
 
 /** The chapter's main playthrough (shared with e2e/campaign.spec.ts). */
 export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
+  const viewport = page.viewportSize();
   SHOTS = o.shots ?? true;
   await recordEvents(page);
-  await installQuestPlay(page);
   await o.at?.('k2:start');
   await installQuestPlay(page);
   await page.setViewportSize(SMALL);
@@ -659,9 +660,9 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
     k.step(20);
     k.story!.flush();
   });
-  await page.setViewportSize({ width: 1280, height: 720 });
+  if (reviewShots) await page.setViewportSize({ width: 1280, height: 720 });
   await cna(page, 'k2-pikeur-damm');
-  await page.setViewportSize(SMALL);
+  if (reviewShots) await page.setViewportSize(SMALL);
   await page.evaluate(() => window.kq!.combat!.freeze(false));
   await bigFight(page, 'k2.pikeur');
   expect(await qn(page, 'q.k2.parforce', 'pikeur')).toBe(1);
@@ -691,5 +692,6 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(await said(page)).toContain('laub.k2.ende');
   s = await story(page);
   expect(s.chapter).toBe('k3');
-  await page.setViewportSize({ width: 1280, height: 720 });
+  // The next chapter continues in the caller's viewport. Full-size shots own their own resize.
+  if (viewport) await page.setViewportSize(viewport);
 }

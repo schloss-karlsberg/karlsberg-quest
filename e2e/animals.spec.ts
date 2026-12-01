@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale, desktopViewport, isCI } from './helpers/ci';
+import { ciScale, desktopViewport, isCI, reviewShots } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
@@ -283,7 +283,8 @@ for (const s of [
       expect(shares).toHaveLength(2);
       for (const share of shares) expect(share).toBeGreaterThan(0.00015);
       expect(shares[0]! + shares[1]!).toBeGreaterThan(0.0015);
-      if (t === 3) await shot(page, `deer-shot-${s.name}`);
+      // The visible canvas already painted at this time. The pixel samples use an offscreen target.
+      if (t === 3 && reviewShots) await page.screenshot({ path: `${OUT}/deer-shot-${s.name}.png` });
     }
     // The shot is held past the grace, so only the input can end it here.
     if (s.touch) {

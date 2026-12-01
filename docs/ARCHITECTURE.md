@@ -793,7 +793,7 @@ placement against terrain water and room/footprint polygons). UI texts from the 
   `KQ_E2E_PORT` picks the preview port (default 5281, or 5281 + k inside `scripts/dev/heavy.sh` slot k; an existing server on it is reused).
 - Hosted e2e builds `dist/` once in `.github/workflows/e2e.yml` and runs independently
   discovered tests in weighted shards. Chromium uses SwiftShader at 640×360 by default.
-  Visual and touch tests can specify their viewport and graphics tier. The plan allows up to 18 jobs
+  Visual and touch tests can specify their viewport and graphics tier. The plan allows up to 19 jobs
   for a full run and ten for a path selection. Each job runs one worker.
   The "Quick browser checks" job runs alongside the test shards. `scripts/ci/select-e2e.ts`
   selects covering specs for pull requests, sends shared changes to the full merge suite,

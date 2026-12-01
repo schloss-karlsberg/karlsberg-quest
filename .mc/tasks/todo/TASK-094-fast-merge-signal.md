@@ -149,6 +149,23 @@ checks still run. The painted campaign keeps all of its assertions and now logs 
 station for future comparisons. The main samples vary by over sixteen minutes, so one
 before/after run cannot attribute the whole wall-time difference to the changes.
 
+### First full branch proof and recalibration
+
+[46710069203](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46710069203)
+passed 265 cases and skipped the five existing platform cases. Wall time was 10:20, runner
+wait was 3–5 s, and setup was 14–37 s. The longest job was shard 9 at 9:32 (9:14 in Playwright),
+with the K4 playthrough and the 23 m deer shot taking 2:08 and 1:43. Shards 7 and 8 reached
+8:25 and 8:50; their longest cases were K2 (2:45) and the Festsaal at three graphics tiers
+(2:18). For the two new deer cases the actual weights were 1:24 and 1:43, versus about 0:55
+each from the file estimate.
+
+The next plan uses those full reports and schedules up to 19 of the 20 slots, leaving a slot
+for the painted campaign. On four runs' per-case maxima, 16 jobs would plan 8:30 of tests per
+job, 18 would plan 7:30, and 19 plans 7:06. Each plan still needs its setup. K2 avoids repeat
+fixture setup and resizes for review shots only when they are taken. At its handoff it restores
+the caller's viewport, so the campaign keeps painting at its configured CI size in K3 and K4.
+The Festsaal, the Chronik and the NPC views retain their real render checks with fewer warm-ups.
+
 ## Current work
 
 - Compare the first full pull-request run and the recalibrated run. Track which cases keep a

@@ -627,7 +627,7 @@ the typical pull-request time.
 The [TASK-094 baseline](../.mc/tasks/todo/TASK-094-fast-merge-signal.md#round-15-baseline-2026-12-01)
 separates runner queue, setup and test durations. The refreshed weights use the slowest
 successful observation per case from three full runs. At 14 jobs those weights planned up to
-9.4 minutes of tests per shard before setup. A full plan can now use 18 of 20 slots and aims
+9.4 minutes of tests per shard before setup. A full plan can now use 19 of 20 slots and aims
 for seven minutes of tests per shard to leave room for setup and worker overhead. The
 10-job cap on a selected run still lets two PR selections share the pool. Other workflows
 can occupy free slots, so the 11-minute wall target also depends on runner availability.
@@ -657,3 +657,11 @@ hunt's fade event and advances the same three seconds after the fade for the Jos
 Once the fade arrives it skips the unused end of the 24-second wait budget. The title,
 chapter beats, required reload, ending and credits still run in the same painted campaign.
 Chapter 4 now logs station timings in the standalone workflow as well as the handoff run.
+
+The first [rebalance run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46710069203)
+passed 265 tests in 10:20 with 18 jobs. Its longest job took 9:32, including 14 seconds of
+setup. The next plan assigns fresh weights to both deer-shot cases and uses up to 19 slots.
+Hosted Festsaal, Chronik and NPC checks cut repeat warm-up draws while retaining each real
+checked frame and the fire's two measured mesh draws. Chapter 2 now makes review-only
+resizes on screenshot runs and restores the caller's viewport at its handoff. This also
+lets the painted campaign keep the default CI viewport after Chapter 2.
