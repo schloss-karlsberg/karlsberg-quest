@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import chapter1 from '../content/story/01-kapitel-1.story.json';
+import chapter4 from '../content/story/04-kapitel-4.story.json';
 import type { GameContext } from '../src/core/context';
 import { MemoryStorage } from '../src/core/save';
 import { SystemRegistry } from '../src/core/systems';
@@ -9,6 +10,7 @@ import { PackSim } from '../src/systems/hunt/sim';
 import story from '../src/systems/story';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import { CardDirector } from '../src/ui/cards';
+import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
 import type { StoryFile } from '../src/systems/story/types';
 import { explorationSession } from './exploration-fixture';
@@ -34,6 +36,9 @@ vi.mock('../src/systems/story/stories', async (importOriginal) => ({
       // Keep the authored chapter reactions and isolate them from quest choreography.
       beats: ['k1_3', 'k1_7'].map((id) => ({ id, complete: { manual: true } })),
     } satisfies StoryFile,
+  }, {
+    file: '04-kapitel-4.story.json',
+    story: chapter4 as StoryFile,
   }],
 }));
 vi.mock('../src/systems/story/dialogue/portraits', () => ({ ensurePortraitDefs: vi.fn() }));
@@ -432,6 +437,50 @@ it.each(['retune', 'switch mode'])('saves the effective pack configuration after
   save.load('encounter');
   step(1 / 60);
   expect(pack.sim()?.opt).toMatchObject(expected);
+});
+
+it('continues the earned kennel calm scene through to Jost without a second award', async () => {
+  const { ctx, element, events, player, state, save, step, pack } = setup();
+  await initStory(ctx, element);
+  const x = 1216;
+  const z = -1571;
+  player.position.set(x, 0, z);
+  Object.assign(state.mutable.player, { x, z });
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_12' };
+  const quests = state.slice('quests', createQuestSlice);
+  quests.quests['q.k4.stellen'] = { state: 'active', counts: { zwinger: 1 }, t: 0 };
+  const outcomes: string[] = [];
+  events.on('hunt:finale', ({ outcome }) => {
+    outcomes.push(outcome);
+    if (outcome === 'calmed') {
+      const counts = state.mutable.systems.quests!.quests['q.k4.stellen']!.counts;
+      counts.hinlegen = (counts.hinlegen ?? 0) + 1;
+    }
+  });
+  events.emit('game:start', { resumed: true });
+  const dt = 1 / 60;
+  player.stance = 'prone';
+  events.emit('lantern:request', { lit: true });
+  for (let tick = 0; tick < 16 / dt; tick++) {
+    step(dt);
+    story.update(dt);
+  }
+  expect(outcomes).toEqual(['gathered', 'calmed']);
+  expect(pack.sim()?.hounds.some((hound) => hound.lie > 0)).toBe(true);
+  expect(save.save('calmed')).toBe(true);
+  expect(save.load('calmed')).toBe(true);
+  player.stance = 'stand';
+  outcomes.length = 0;
+  step(dt);
+  expect(pack.mode()?.phase).toBe('calm');
+  expect(pack.sim()?.hounds.every((hound) => Math.hypot(hound.x - x, hound.z - z) < 7)).toBe(true);
+  for (let tick = 0; tick < 25 / dt; tick++) {
+    step(dt);
+    story.update(dt);
+  }
+  expect(outcomes).toEqual(['faded']);
+  expect(state.state.systems.story?.beat).toBe('k4_13');
+  expect(state.state.systems.quests?.quests['q.k4.stellen']?.counts.hinlegen).toBe(1);
 });
 
 it('restores an opened kennel without restarting the saved release', () => {

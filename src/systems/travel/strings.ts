@@ -20,6 +20,8 @@ export const TRAVEL_DE = {
     threat: 'Diese Erinnerung hält dich fest. Erst das hier, dann die Reise.',
     locked: 'Laub: „Nicht jetzt. Hier passiert gerade etwas.“',
     busy: 'Der Übergang läuft. Warte kurz und versuche es erneut.',
+    /** A story line is playing (it waits while the map pauses the game). */
+    talk: 'Gerade spricht jemand. Hör erst zu Ende, dann kannst du reisen.',
   } as Record<string, string>,
   activated: (name: string) => `Reisepunkt entdeckt: ${name}`,
   activatedSub: 'Von jetzt an bringt dich die Karte hierher (M).',

@@ -272,6 +272,7 @@ class Photo {
   private inlineChoice = false;
   private storyDialogue = false;
   private overridden = false;
+  private shifting = false;
   private readonly offs: (() => void)[] = [];
   private readonly el: HTMLElement;
   private readonly flash: HTMLElement;
@@ -414,7 +415,14 @@ class Photo {
         this.overridden = active;
         if (active) this.close(true);
       }),
+      ev.on('shift:begin', () => {
+        this.shifting = true;
+        this.close(true);
+      }),
+      ev.on('shift:done', () => { this.shifting = false; }),
+      ev.on('shift:cancel', () => { this.shifting = false; }),
       ev.on('game:pause', ({ paused }) => paused && this.close(true)),
+      ev.on('player:caught', () => this.close(true)),
       ev.on('player:died', () => this.close(true)),
       ev.on('combat:state', ({ inCombat }) => {
         this.engaged = inCombat;
@@ -434,6 +442,7 @@ class Photo {
       }),
       ev.on('save:loaded', () => {
         this.engaged = false;
+        this.shifting = false;
         this.close(true);
         this.thumbs.clear();
       }),
@@ -528,7 +537,7 @@ class Photo {
     const ctx = this.ctx;
     if (ctx.pause.paused || ctx.ui.modals.count > 0 || !ctx.input.enabled) return 'menu';
     if (this.engaged) return 'combat';
-    if (this.overridden || ctx.player.frozen) return 'scene';
+    if (this.overridden || this.shifting || ctx.player.frozen) return 'scene';
     if (cameraHints.fight.length > 0 || cameraHints.boss > 0) return 'combat';
     if (this.conversation || this.inlineChoice || this.storyDialogue || cameraHints.focus) return 'dialog';
     if (ctx.player.flying) return 'fly';

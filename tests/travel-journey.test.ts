@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import tourRoute from '../content/routes/p-fuehrung.json';
 import { createInitialState } from '../src/core/state';
+import { createStorySlice } from '../src/systems/story/engine';
 import { pointById } from '../src/systems/travel/points';
+import { TRAVEL_DE } from '../src/systems/travel/strings';
 import { WalkRuntime, type WalkBus } from '../src/systems/walk/runtime';
 import type { Route } from '../src/systems/walk/types';
 import { disposeTravel, setupTravel } from './travel-fixture';
@@ -42,6 +44,77 @@ it.each([true, false])('autosaves the arrival pose with manual play set to %s', 
   vi.runAllTimers();
   expect(pauseReasons.size).toBe(0);
   expect(curtain.remove).toHaveBeenCalledTimes(1);
+});
+
+it.each(['shift', 'cinematic', 'knockout'] as const)('abandons a pending arrival when a %s starts', (scene) => {
+  const { hooks, events, player, pauseReasons, loop, save } = setupTravel();
+  loop.manual = false;
+  const arrived = vi.fn();
+  events.on('travel:arrived', arrived);
+  expect(hooks.go('karlsbergquelle')).toBe(true);
+  if (scene === 'shift') events.emit('shift:begin', { from: 'today', to: '1789' });
+  else if (scene === 'cinematic') events.emit('camera:override', { active: true });
+  else events.emit('player:died', { by: 'combat' });
+  expect(pauseReasons.has('travel')).toBe(false);
+  expect(hooks.go('karlsbergquelle')).toBe(false);
+  vi.runAllTimers();
+  expect(player.teleport).not.toHaveBeenCalled();
+  expect(arrived).not.toHaveBeenCalled();
+  expect(save.autosave).not.toHaveBeenCalled();
+
+  if (scene === 'shift') events.emit('shift:done', { from: 'today', to: '1789' });
+  else if (scene === 'cinematic') events.emit('camera:override', { active: false });
+  else player.teleport(44, 18); // knock-out recovery
+  expect(hooks.go('karlsbergquelle')).toBe(true);
+});
+
+it.each(['photo', 'story dialogue', 'NPC dialogue', 'hidden tab'] as const)('blocks travel while %s owns play', (owner) => {
+  const { ctx, hooks, events, ui, pauseReasons } = setupTravel();
+  if (owner === 'photo') events.emit('photo:open', {});
+  else if (owner === 'story dialogue') ctx.storySpeech = { active: true, holdsBarks: true };
+  else if (owner === 'NPC dialogue') Object.assign(ui.modals, { count: 1 });
+  else pauseReasons.add('hidden');
+  expect(hooks.go('karlsbergquelle')).toBe(false);
+});
+
+it('names a running story line, not a transition, as the reason travel waits', () => {
+  const { ctx, hooks } = setupTravel();
+  ctx.storySpeech = { active: true, holdsBarks: true };
+  expect(hooks.state().block).toBe(TRAVEL_DE.block.talk);
+  ctx.storySpeech = { active: false, holdsBarks: false };
+  expect(hooks.state().block).toBeNull();
+});
+
+it.each([
+  ['k1', 'k1_14', 'k1_15'],
+  ['k1', 'k1_14b', 'k1_15'],
+  ['k1', 'k1_14c', 'k1_15'],
+  ['k2', 'k2_2', 'k2_3'],
+  ['k2', 'k2_10', 'k2_11'],
+])('keeps the active %s chase at %s on its route after capture', (chapter, beat, nextBeat) => {
+  const { hooks, player, step, events, state, ui, shift } = setupTravel();
+  state.mutable.systems.travel!.announced.push('orangerie');
+  const story = state.mutable.systems.story = { ...createStorySlice(), active: true, chapter, beat };
+  Object.assign(ui.hud, { questLead: { destination: pointById('orangerie') } });
+  events.emit('player:caught', { by: 'pack' });
+  player.teleport(1680, -400);
+  step(2);
+  expect(ui.toast).not.toHaveBeenCalled();
+  // In the present the map can still carry the player back to the anchor (after a Q-hold home).
+  expect(hooks.state().block).toBeNull();
+
+  shift(chapter === 'k1' ? '1789' : '1793-02');
+  expect(hooks.go('orangerie')).toBe(false); // The restarted pack may still be in its lead-in.
+  story.beat = nextBeat;
+  expect(hooks.go('orangerie')).toBe(true);
+});
+
+it('allows fast travel during the remaining walk after the frost patrol is clear', () => {
+  const { hooks, state, shift } = setupTravel();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2' };
+  state.mutable.flags['k2.patrol_clear'] = true;
+  shift('1793-02');
+  expect(hooks.go('karlsbergquelle')).toBe(true);
 });
 
 it('returning to the title cancels a pending journey before saving the departure pose', () => {

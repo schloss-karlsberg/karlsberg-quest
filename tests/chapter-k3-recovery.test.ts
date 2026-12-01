@@ -154,6 +154,25 @@ describe('Chapter 3 quest recovery', () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
+  it('continues the July kennel clock with only the saved in-range seconds', async () => {
+    const { state, events, position, step } = await game('k3_8', true);
+    const release = vi.fn();
+    events.on('story:cue', ({ id }) => { if (id === 'hunt:release') release(); });
+    events.emit('game:start', { resumed: true });
+    position.set(1258, 0, -1566);
+    step(60);
+    position.set(1265, 0, -1126);
+    step(30);
+    state.replace(deserializeState(serializeState(state.mutable)), 'load');
+    events.emit('game:start', { resumed: true });
+    step(30);
+    position.set(1258, 0, -1566);
+    step(14);
+    expect(release).not.toHaveBeenCalled();
+    step(6);
+    expect(release).toHaveBeenCalledOnce();
+  });
+
   it('gives a closed kennel a fresh local clock on Continue from an older save', async () => {
     const { state, events, position, step } = await game('k3_8', true);
     // Before the in-range timer, a save could record a long wait anywhere on this beat.

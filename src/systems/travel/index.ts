@@ -156,6 +156,7 @@ class Travel {
   private inCombat = false;
   private hunt = 'calm';
   private caughtPending = false;
+  private readonly journeyLocks = new Set<'shift' | 'camera' | 'knockout'>();
   private courtAlert = false;
   private sprintQuietUntil = -Infinity;
   private wakeAt = -1;
@@ -237,17 +238,41 @@ class Travel {
     return false;
   }
 
-  blockReason(): string | null {
+  /** A marked chase segment: no travel suggestions anywhere, no fast travel in its past era. */
+  private chaseSegment(): boolean {
+    const { flags, systems: { story } } = this.ctx.state.state;
+    if (!story?.active) return false;
+    // The pack may be absent right after a capture or while the chase introduction runs.
+    if (story.chapter === 'k1') return story.beat === 'k1_14' || story.beat === 'k1_14b' || story.beat === 'k1_14c';
+    return story.chapter === 'k2' &&
+      (story.beat === 'k2_10' || (story.beat === 'k2_2' && !flags['k2.patrol_clear']));
+  }
+
+  private storyLocksTravel(): boolean {
+    if (this.ctx.state.state.flags['travel.locked'] === true) return true;
+    // The present keeps the map's way back to the anchor (after a capture or a Q-hold home).
+    // Travel there cannot skip the segment: the crossing starts only at the anchor.
+    return this.ctx.era.current !== 'today' && this.chaseSegment();
+  }
+
+  blockReason(fromMap = false): string | null {
     const ctx = this.ctx;
+    // The map itself pauses play. Its buttons can travel while it is the only pause owner.
+    const pausedElsewhere = [...ctx.pause.reasons].some((reason) => !fromMap || reason !== 'modal');
+    const transition = pausedElsewhere || (!fromMap && ctx.ui.modals.count > 0) ||
+      this.journeyLocks.size > 0 || this.quiet.photoOpen ||
+      this.caughtPending || this.curtain !== null || ctx.post.uniforms.uShift!.value > 0.02 || ctx.player.frozen;
+    const speaking = ctx.storySpeech?.active === true;
     const b = travelBlock({
       era: ctx.era.current,
       inCombat: this.inCombat,
       hunt: this.hunt,
       threat: this.storyThreat(),
-      locked: ctx.state.state.flags['travel.locked'] === true,
-      busy: this.caughtPending || this.curtain !== null || ctx.post.uniforms.uShift!.value > 0.02 || ctx.player.frozen,
+      locked: this.storyLocksTravel(),
+      busy: transition || speaking,
       flying: ctx.player.flying,
     });
+    if (b === 'busy' && !transition) return TRAVEL_DE.block.talk!;
     return b ? (TRAVEL_DE.block[b] ?? TRAVEL_DE.block.busy!) : null;
   }
 
@@ -342,7 +367,7 @@ class Travel {
     const ctx = this.ctx;
     const p = pointById(id);
     if (!p) return false;
-    if (!force && (this.blockReason() || !this.known().some((k) => k.id === id))) return false;
+    if (!force && (this.blockReason(fromMap) || !this.known().some((k) => k.id === id))) return false;
     this.endJourney();
     if (fromMap) ctx.ui.modals.closeAll();
     else this.closeMap();
@@ -423,7 +448,7 @@ class Travel {
       pois: this.pois.filter((p) => seen.has(p.id) || done.has(p.id)).map((p) => ({ ...p, state: done.has(p.id) ? ('done' as const) : ('seen' as const) })),
       player: { x: ctx.player.position.x, z: ctx.player.position.z, yaw: -ctx.player.yaw },
       goal: this.currentGoal(),
-      block: this.blockReason(),
+      block: this.blockReason(true),
       layers,
     };
   }
@@ -888,6 +913,7 @@ class Travel {
   // ---- after being caught ---------------------------------------------------------------------
 
   private wakeHint(): void {
+    if (this.storyLocksTravel() || this.chaseSegment()) return;
     const ctx = this.ctx;
     const goal = this.destination();
     if (!goal) return;
@@ -923,10 +949,12 @@ class Travel {
     this.sprintBoost(dt);
     this.updateTrail(dt);
     // Laub announces the point beside a far goal
-    const ann = announceFor(this.destination(), ctx.player.position, [...this.slice.activated, ...this.slice.announced]);
-    if (ann && !this.caughtPending && !this.quiet.quiet) {
-      this.slice.announced.push(ann.id);
-      ctx.events.emit('dialogue:say', { speaker: 'laub', text: TRAVEL_DE.announced(ann.name), priority: 'low' });
+    if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel() && !this.chaseSegment()) {
+      const ann = announceFor(this.destination(), ctx.player.position, [...this.slice.activated, ...this.slice.announced]);
+      if (ann) {
+        this.slice.announced.push(ann.id);
+        ctx.events.emit('dialogue:say', { speaker: 'laub', text: TRAVEL_DE.announced(ann.name), priority: 'low' });
+      }
     }
     if (this.wakeAt >= 0) {
       this.wakeAt -= dt;
@@ -987,8 +1015,21 @@ class Travel {
       this.quietSprintTip();
     });
     ev.on('court:ejected', () => this.quietSprintTip());
+    const lockJourney = (owner: 'shift' | 'camera' | 'knockout') => {
+      this.journeyLocks.add(owner);
+      this.endJourney();
+    };
+    ev.on('shift:begin', () => lockJourney('shift'));
+    ev.on('shift:done', () => this.journeyLocks.delete('shift'));
+    ev.on('shift:cancel', () => this.journeyLocks.delete('shift'));
+    ev.on('camera:override', ({ active }) => {
+      if (active) lockJourney('camera');
+      else this.journeyLocks.delete('camera');
+    });
+    ev.on('player:died', () => lockJourney('knockout'));
     ev.on('player:caught', () => {
       this.caughtPending = true;
+      this.endJourney();
       this.quietSprintTip();
       this.closeMap();
       for (const id of [...this.guards]) {
@@ -1008,6 +1049,7 @@ class Travel {
       this.questSpawns.delete(group);
     });
     ev.on('player:teleport', () => {
+      this.journeyLocks.delete('knockout');
       this.graceT = ARRIVAL_GRACE;
       if (!this.caughtPending) return;
       this.caughtPending = false;
@@ -1023,6 +1065,7 @@ class Travel {
       if (id === 'k1.rock.caught') this.quietSprintTip();
     });
     ev.on('era:change', () => {
+      this.endJourney();
       this.pendingActivations.length = 0;
       if (this.cardBanner) this.hideCard();
       this.wayBlocked = false;
@@ -1033,6 +1076,10 @@ class Travel {
       this.trail.clear();
     });
     const reload = (): void => {
+      this.journeyLocks.delete('shift');
+      this.journeyLocks.delete('knockout');
+      this.caughtPending = false;
+      this.wakeAt = -1;
       this.sprintQuietUntil = -Infinity;
       this.sprintTipRequested = false;
       this.endJourney();

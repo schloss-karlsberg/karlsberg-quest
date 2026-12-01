@@ -241,6 +241,19 @@ describe('Hud subtitles', () => {
     expect(hud.promptShown()).toMatchObject({ owner: 'story', text: 'Ansprechen' });
   });
 
+  it.each(['shift:done', 'shift:cancel'] as const)('hides prompts during an era shift until %s', (end) => {
+    const hud = new Hud();
+    const events = new EventBus();
+    blockPromptsDuringScenes(events, hud);
+    hud.prompt('E', 'Untersuchen', 'chronik');
+    events.emit('shift:begin', { from: 'today', to: '1789' });
+    expect(hud.promptShown()).toBeNull();
+    // A slot load during the crossing cancels it: no 'shift:done' follows.
+    if (end === 'shift:done') events.emit(end, { from: 'today', to: '1789' });
+    else events.emit(end, {});
+    expect(hud.promptShown()).toMatchObject({ owner: 'chronik', text: 'Untersuchen' });
+  });
+
   it('shows at most two sound captions at once; a third waits its turn (TASK-085)', () => {
     const hud = new Hud();
     const shown = subtitleBox(hud);

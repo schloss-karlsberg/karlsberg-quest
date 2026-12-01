@@ -363,6 +363,9 @@ export function questHolds(q: { id: string; state?: string; objective?: string; 
 // engine
 // ---------------------------------------------------------------------------------------------
 
+// Only a save that actually counted time under the gated rule can restore it.
+const LOCAL_CLOCK_LATCH = 'clock:local';
+
 export class StoryEngine {
   readonly chapters = new Map<string, StoryFile>();
   /** Chapters in play order. */
@@ -436,18 +439,21 @@ export class StoryEngine {
     const target = useCheckpoint && b.checkpoint && f.beats.some((x) => x.id === b.checkpoint) ? b.checkpoint : b.id;
     // Resume discards pending presentation from the last visit. Re-arm visit-scoped reactions.
     for (const r of f.on ?? []) if (r.repeat && r.sameEra) this.edges.delete(`c:${r.id}`);
+    const localTime = !useCheckpoint && b.resumeTimer && this.s.latched[LOCAL_CLOCK_LATCH] === 1
+      ? this.s.beatTime : 0;
     this.host.chapterEntered(f, { resume: true });
-    this.enterBeat(target, true);
+    this.enterBeat(target, true, localTime);
   }
 
-  private enterBeat(id: string, resume: boolean): void {
+  private enterBeat(id: string, resume: boolean, localTime = 0): void {
     const f = this.chapter()!;
     const b = f.beats.find((x) => x.id === id)!;
     const s = this.s;
     this.completionEvents = [];
     s.beat = id;
-    s.beatTime = 0;
+    s.beatTime = localTime;
     for (const k of Object.keys(s.latched)) if (!k.startsWith('c:')) delete s.latched[k];
+    if (localTime > 0) s.latched[LOCAL_CLOCK_LATCH] = 1;
     s.fired = s.fired.filter((r) => r.startsWith('c:'));
     // the beat's repeatable reactions look afresh (a resume after being caught in the past wakes you
     // in the present: its „era today“ reaction must set the way back again, playtest round 7)
@@ -529,7 +535,10 @@ export class StoryEngine {
     if (!f || !b) return;
     s.chapterTime += dt;
     env = { ...env, chapterTime: s.chapterTime, chapter: s.chapter };
-    if (!b.timerWhile || evaluate(b.timerWhile, env, {}, 'clock', s.beatTime)) s.beatTime += dt;
+    if (!b.timerWhile || evaluate(b.timerWhile, env, {}, 'clock', s.beatTime)) {
+      s.beatTime += dt;
+      if (b.resumeTimer) s.latched[LOCAL_CLOCK_LATCH] = 1;
+    }
     this.react(f.on ?? [], 'c', env, s.chapterTime);
     if (this.s.beat !== b.id || this.s.chapter !== f.chapter) return; // a reaction switched beats
     this.react(b.on ?? [], 'b', env, s.beatTime);

@@ -286,6 +286,10 @@ export class FestsaalObjects {
     if (!this.taken && typeof flag === 'string' && flag in FESTSAAL_LABELS) this.taken = flag as FestsaalKey;
     if (this.taken) return this.setPrompt(null);
     const pl = this.ctx.player;
+    if (pl.frozen || pl.flying || this.ctx.input.enabled === false || this.ctx.ui.modals.count > 0) {
+      this.setPrompt(null);
+      return;
+    }
     const p = pl.position;
     const fx = -Math.sin(pl.yaw);
     const fz = -Math.cos(pl.yaw);

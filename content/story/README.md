@@ -31,6 +31,9 @@ separately for routes with a spec in `scripts/content-build/routes/`. Placeholde
 }
 ```
 
+A beat with `timerWhile` can set `resumeTimer: true` to keep its counted seconds on Continue.
+Older saves without gated clock progress and checkpoint retries start that timer at zero.
+
 ## Chapter ids and the numbers on the cards
 
 The player sees five numbered chapters. The ids in files, saves, quests, clues and voice clips are

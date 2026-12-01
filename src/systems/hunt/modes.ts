@@ -276,6 +276,22 @@ export class FinaleMode implements ModeController {
     if (pk) sim.place(0, c.x + Math.cos(pa) * 38, c.z + Math.sin(pa) * 38, headingTo(-Math.cos(pa), -Math.sin(pa)));
   }
 
+  /** Restore the circle once the player has already earned the lie-down objective. */
+  resumeCalm(): void {
+    const { center, sim } = this;
+    const hounds = sim.hounds;
+    hounds.forEach((hound, i) => {
+      const slot = this.slot(i, hounds.length);
+      sim.place(sim.agents.indexOf(hound), slot.x, slot.z, headingTo(center.x - slot.x, center.z - slot.z));
+    });
+    if (sim.pikeur) {
+      const { x, z } = this.pikeurSpot;
+      sim.place(0, x, z, headingTo(center.x - x, center.z - z));
+    }
+    this.phase = 'calm';
+    this.t = 0;
+  }
+
   /** Total length of the calm-down for n hounds. */
   static duration(n: number): number {
     const F = FINALE;

@@ -33,7 +33,7 @@ function setupBarks() {
     player: { position: { x: 0, z: 0 }, yaw: 0, pitch: 0 }, ui: { modals, hud: { subtitle } } } as unknown as GameContext;
   barks.init(ctx);
   barks.frame();
-  return { ctx, window, events, state, save, line, modals, subtitle, idle, said, hooks: kq.barks!, step: (dt: number) => barks.update(dt) };
+  return { ctx, window, era, events, state, save, line, modals, subtitle, idle, said, hooks: kq.barks!, step: (dt: number) => barks.update(dt) };
 }
 
 afterEach(() => {
@@ -69,6 +69,23 @@ it('waits for quiet, drops requests after eight seconds, and respects Laub silen
   step(0.1);
   expect(said).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'marlene.bark.fly.1' }));
   expect(subtitle).toHaveBeenCalledExactlyOnceWith('marlene', 'Hier entlang.', expect.any(Number), true);
+});
+
+it('retires queued barks when leaving their era and accepts fresh requests there', () => {
+  const { era, events, line, step, modals, said } = setupBarks();
+  line('laub.bark.fire.1', 'bark:enter-fire');
+  line('laub.bark.scan.1', 'scan:mode');
+  era.current = '1793-07';
+  modals.count = 1;
+  events.emit('bark:enter-fire', {});
+  era.current = 'today';
+  events.emit('era:change', { from: '1793-07', to: 'today' });
+  modals.count = 0;
+  step(1);
+  expect(said).not.toHaveBeenCalled();
+  events.emit('scan:mode', { mode: 1 });
+  step(1);
+  expect(said).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'laub.bark.scan.1' }));
 });
 
 it('counts idle game time once until input and excludes time in a modal', () => {

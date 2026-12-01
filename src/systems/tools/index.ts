@@ -123,10 +123,12 @@ export default defineSystem({
       shifting = true;
       plans?.suspend(true);
     });
-    ctx.events.on('shift:done', () => {
+    const releaseShift = () => {
       shifting = false;
       plans?.suspend(false);
-    });
+    };
+    ctx.events.on('shift:done', releaseShift);
+    ctx.events.on('shift:cancel', releaseShift);
     // a tape belongs to the era it was laid in (another era has other walls)
     ctx.events.on('era:change', () => measure?.stop());
     ctx.events.on('save:loaded', () => measure?.stop());
