@@ -49,7 +49,7 @@ const touchUi = ['touch', 'touch-layout', 'cinematic', 'animals', 'minimap', 'ph
 const fights = [
   handoffs, 'chapter-k2', 'chapter-k3', 'touch', 'touch-layout',
   'combat', 'combat-variety', 'fun-combat', 'readability', 'camera', 'pilot', 'progression', 'enge-save', 'jaguar-quest',
-  'pikeur-credit', 'world', 'pacing', 'chapter-k1', 'chapter-k4',
+  'pikeur-credit', 'world', 'pacing', 'chapter-k1', 'chapter-k4', 'epilogue-resume', 'forage',
 ];
 const models = [
   'art', 'polish-art', 'scenery', 'perf', 'avatar-mpfb', 'interiors', 'flaschen', 'readability', 'animals', 'world', 'party', 'walk',

@@ -235,7 +235,7 @@ describe('scripts/ci/e2e-areas.ts against the repository', () => {
     ['src/core/save.ts', 'epilogue-resume', 'campaign-handoffs'],
     ['src/systems/photo/index.ts', 'photo', 'chapter-k4'],
     ['src/ui/touch.ts', 'cinematic', 'touch'],
-    ['src/systems/combat/bosses.ts', 'chapter-k2', 'chapter-k3', 'touch-layout'],
+    ['src/systems/combat/bosses.ts', 'chapter-k2', 'chapter-k3', 'touch-layout', 'epilogue-resume', 'forage'],
     ['src/ui/hud.ts', 'touch-layout', 'readability'],
   ])('selects the covering specs for the sibling change %s', (path, ...covering) => {
     const view = checkout(root);

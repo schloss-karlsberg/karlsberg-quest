@@ -3,6 +3,7 @@ import { ciScale, reviewShots } from './ci';
 import { waitForHooks } from './pause';
 import { SCREENS } from './common';
 import { watchChapterCards } from './cards';
+import { drawOnce } from './logic-page';
 
 // Shared opening, spring and quest controls for the chapter playthroughs.
 async function snap(page: Page, file: string): Promise<void> {
@@ -109,7 +110,8 @@ export async function until(page: Page, id: string, seconds = 60): Promise<strin
  */
 export async function turninMoment(page: Page, quest: string): Promise<unknown> {
   await run(page, 3);
-  expect(await page.locator('[data-testid="quest-stance"]').count()).toBe(0);
+  await drawOnce(page);
+  await expect(page.getByTestId('quest-stance')).toHaveCount(0);
   return qs(page, quest);
 }
 

@@ -390,18 +390,22 @@ test.describe('photo mode', () => {
     await logicPage(page);
     await boot(page);
     await standAtBoard(page);
-    // a cinematic holds the camera (kq.setCamera is the slot WP-15 will use)
-    const r = await page.evaluate(() => {
-      const k = window.kq! as unknown as { setCamera?: (fn: unknown) => void; ctx: { events: { emit(n: string, p: unknown): void } }; photo: { open(): boolean; state(): { open: boolean } } };
+    const opened = await page.evaluate(() => {
+      const k = window.kq!;
       k.ctx.events.emit('camera:override', { active: true });
-      const opened = k.photo.open();
-      k.ctx.events.emit('camera:override', { active: false });
-      return { opened, open: k.photo.state().open, again: k.photo.open() };
+      return k.photo!.open();
     });
-    expect(r.opened).toBe(false);
-    expect(r.open).toBe(false);
     await drawOnce(page);
-    expect(r.again).toBe(true);
+    expect(opened).toBe(false);
+    expect(await page.evaluate(() => window.kq!.photo!.state().open)).toBe(false);
+
+    const openedAfterRelease = await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.events.emit('camera:override', { active: false });
+      return k.photo!.open();
+    });
+    await drawOnce(page);
+    expect(openedAfterRelease).toBe(true);
   });
 
   test('the viewfinder hides an active measuring tool and a visible quest giver glyph', async ({ page }) => {

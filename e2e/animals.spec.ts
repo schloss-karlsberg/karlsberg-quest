@@ -271,6 +271,7 @@ for (const s of [
     await step(page, 5);
     expect(await page.evaluate(() => window.kq!.state().systems.story?.beat)).toBe('t10');
     expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBe('tour.reh');
+    await drawOnce(page);
     await expect(sneak).toBeHidden();
     const at = await page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));
     expect(Math.hypot(at.x - s.x, at.z - s.z)).toBeLessThan(1);
@@ -307,6 +308,7 @@ for (const s of [
       return Math.abs(Math.atan2(Math.sin(k.ctx.player.yaw - want), Math.cos(k.ctx.player.yaw - want)));
     });
     expect(off).toBeLessThan(0.05);
+    await drawOnce(page);
     await expect(sneak).toBeVisible();
     if (s.touch) await expect(sneak.locator('.kq-touch-name')).toHaveText('Ducken ·');
     else await expect(sneak.locator('kbd')).toHaveText('C');
@@ -329,13 +331,16 @@ for (const s of [
         for (let i = 0; i < 12 && !ready(); i++) k.step(120, { draw: false });
       });
       expect(await page.evaluate(() => window.kq!.photo!.state().blocked)).toBeNull();
+      await drawOnce(page);
       await expect(photoPrompt).toBeVisible();
       await expect(camera).toHaveClass(/\bcue\b/);
       expect(await page.evaluate(() => window.kq!.photo!.open())).toBe(true);
+      await drawOnce(page);
       await expect(shutter).toHaveClass(/\bcue\b/);
       await expect(shutter).toHaveAccessibleName('Auslöser: Foto machen');
       await expect(camera).not.toHaveClass(/\bcue\b/);
       await page.evaluate(() => window.kq!.photo!.close());
+      await drawOnce(page);
       await expect(camera).toHaveClass(/\bcue\b/);
       await expect(shutter).not.toHaveClass(/\bcue\b/);
     }

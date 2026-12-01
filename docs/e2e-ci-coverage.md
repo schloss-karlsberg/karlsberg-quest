@@ -583,7 +583,7 @@ Where the coverage went:
   on hosted runs, and always locally.
 - Specs that measure real frames keep painting: frame pacing (`framerate`, except its
   settings case, which checks settings and the pacing policy), photo grading (it reads
-  pixels), the pixel and photo-star cases in `animals`, `art`, `turn-light`, `party` (draw-call
+  pixels), the pixel and photo-star cases in `animals`, `turn-light`, `party` (draw-call
   counts), the dither and tier samples in `walk`, `notes` (screenshot in the note), `minimap`, and the first `touch-layout`
   cases (its production phone case uses frames on request, see below).
 
@@ -665,8 +665,8 @@ passed 265 tests in 10:20 with 18 jobs. Its longest job took 9:32, including 14 
 setup. The next plan assigns fresh weights to both deer-shot cases and uses up to 19 slots.
 Hosted Festsaal, Chronik and NPC checks cut repeat warm-up draws while retaining each real
 checked frame and the fire's two measured mesh draws. Chapter 2 now makes review-only
-resizes on screenshot runs and restores the caller's viewport at its handoff. This also
-lets the painted campaign keep the default CI viewport after Chapter 2.
+resizes on screenshot runs. The painted campaign keeps its configured viewport for the
+whole run. The chapter and autosave tests still cover the desktop handoff.
 
 The [painted branch run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46713081124)
 passed in a 13:45 job with 13:23 in Playwright. The
@@ -681,3 +681,13 @@ passed 265 cases with five existing platform skips. Wall time was 8:40 and the l
 job was 7:36. Browser jobs waited 3–9 seconds for runners and took 14–38 seconds to set up.
 The full-run summary reports wall time and longest job, with a warning for regular jobs
 over nine minutes.
+
+The review kept the mid-K1 reload and its autosave assertions in the regular handoff suite.
+The painted campaign now follows the authored Tour from the title, checks all 18 completed
+Tour beats, and stays in the same page through credits. It uses the Tour's timed deer-photo
+alternative. The successful photo remains covered by the Tour slice. Chapter helpers still
+use debug controls for movement, combat and advancing the test clock.
+
+In the PR selection replay, the combat changes in #197 also require the boss Continue and
+staff-foraging specs. Full runs can occupy 19 runners at once, so another run's plan, Gates
+or Quick job can wait for capacity. The planner gives Quick its own job in every PR matrix.

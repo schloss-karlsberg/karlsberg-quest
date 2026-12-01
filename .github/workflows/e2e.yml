@@ -116,7 +116,7 @@ jobs:
         run: |
           # The merge queue and a manual full run test the exact commit that main then points at.
           # Both always run the full suite; keep this filter in step with scripts/ci/select-e2e.ts.
-          filter='[.workflow_runs[] | select(.event == "merge_group" or (.event == "workflow_dispatch" and (.display_title | startswith("End-to-end tests (full suite"))))][0].html_url // empty'
+          filter='[.workflow_runs[] | select(.event == "merge_group" or (.event == "workflow_dispatch" and .display_title == "End-to-end tests (full suite, manual)"))][0].html_url // empty'
           url=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/e2e.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=100" --jq "$filter") || url=
           echo "KQ_E2E_VERIFIED_BY=$url" >> "$GITHUB_ENV"
       - name: Select the specs

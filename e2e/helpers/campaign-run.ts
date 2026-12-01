@@ -22,7 +22,7 @@ export async function runCampaign(page: Page, handoffs: boolean): Promise<void> 
   const play = (c: (typeof ORDER)[number]) => ORDER.indexOf(c) >= ORDER.indexOf(from);
 
   if (from === 'tour') {
-    await playTour(page, params);
+    await playTour(page, params, !handoffs);
     lap('tour');
     if (!handoffs && process.env.CAMPAIGN_TO === 'k1') {
       expect(errors).toEqual([]);
@@ -30,7 +30,7 @@ export async function runCampaign(page: Page, handoffs: boolean): Promise<void> 
     }
   } else await resumeFrom(page, from);
 
-  // ---- chapter 1, with a reload in the middle ------------------------------------------------------
+  // ---- chapter 1, with a reload in the handoff suite --------------------------------------------------
   if (play('k1')) {
     if (handoffs) {
       // the live handover shows the arrival card; Continue from its autosave does not repeat it
@@ -43,12 +43,12 @@ export async function runCampaign(page: Page, handoffs: boolean): Promise<void> 
       continued: handoffs,
       at: async (label) => {
         await startShot(page, 'k1:start', '01-k1-start')(label);
-        if (label !== 'k1:teil-a-done') return;
+        if (!handoffs || label !== 'k1:teil-a-done') return;
         await reloadAndContinue(page, params);
         reloaded = true;
       },
     });
-    expect(reloaded).toBe(true);
+    expect(reloaded).toBe(handoffs);
     await expectCompletedBeats(page, 'k1');
     lap('chapter 1');
     await chapterStart(page, 'k1', 'k2', 'k2_0');
@@ -58,7 +58,7 @@ export async function runCampaign(page: Page, handoffs: boolean): Promise<void> 
   if (play('k2')) {
     if (handoffs) await continueHandoff(page, 'k2', params);
     else await keepSave(page, 'k2');
-    await playK2(page, { shots: false, at: startShot(page, 'k2:start', '03-k2-start') });
+    await playK2(page, { shots: false, keepViewport: !handoffs, at: startShot(page, 'k2:start', '03-k2-start') });
     await expectCompletedBeats(page, 'k2');
     lap('chapter 2');
     await chapterStart(page, 'k2', 'k3', 'k3_0');
