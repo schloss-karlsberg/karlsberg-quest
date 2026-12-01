@@ -168,6 +168,30 @@ describe('campaign NPC encounters', () => {
     expect(hold.mock.calls).toEqual([['talk', true], ['talk', false], ['talk', true]]);
   });
 
+  it('takes E for the person the story calls from the wider range without facing (F-A3)', () => {
+    const { ctx, events, state, hold } = encounter();
+    events.emit('npc:spawn', { npc: 'peter', x: 2.2, z: 0 });
+    // Looking past the person: no conversation on offer without the story's call.
+    ctx.player.yaw = Math.PI / 2;
+    stepNpc(1 / 60);
+    expect(state.state.flags['npc.near']).toBeUndefined();
+    expect(hold).not.toHaveBeenCalled();
+    // The story's prompt calls the player to Peter: one E press opens the talk, still looking past him.
+    Object.assign(ctx, { storyTalkNpc: () => 'peter' });
+    stepNpc(1 / 60);
+    expect(state.state.flags['npc.near']).toBe('peter');
+    expect(hold).toHaveBeenCalledWith('talk', true);
+  });
+
+  it("keeps the story's call to the talk range", () => {
+    const { ctx, events, state, hold } = encounter();
+    Object.assign(ctx, { storyTalkNpc: () => 'peter' });
+    events.emit('npc:spawn', { npc: 'peter', x: 6, z: 0 });
+    stepNpc(1 / 60);
+    expect(state.state.flags['npc.near']).toBeUndefined();
+    expect(hold).not.toHaveBeenCalled();
+  });
+
   it('keeps Peter at his outdoor position through indoor travel, era changes, a knockout and Continue', () => {
     const { ctx, events, state } = encounter();
     Object.assign(ctx.input, { wasPressed: () => false });

@@ -247,6 +247,11 @@ words („Wischen: Schauen“, „Bannlicht, dann Hieb“; the button names are 
 and keep it within 22 characters: an interact prompt also labels the Aktion button. The dialogue
 card's hint says „Enter weiter“, on touch „Tippen: weiter“ (a tap on the card advances).
 
+**A call to talk.** `prompt {npc}` calls the player to talk to that person: within the wider
+quest talk range (4.8 m, with a clear line of sight) E opens the conversation without facing the
+person, and the person's own prompt („Mit Gerold Imhoff sprechen“) is the one on screen. The story
+shows no prompt of its own for it, so a prompt never promises an E that does nothing (tour t2).
+
 **Choices.** `modal` (default) is a field-book card that pauses the game; options are picked by
 click or keys 1–n. `modal: false` is an inline card while the game runs on; an option with
 `when` (any condition without events, e.g. `{ "lantern": true }`) is taken as soon as it holds

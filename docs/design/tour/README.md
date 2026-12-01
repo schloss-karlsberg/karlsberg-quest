@@ -121,6 +121,7 @@ fail state) stands.
 ## First 15 minutes (2026-11-28, TASK-100)
 
 - The car-park gathering leaves room to pass between visitors from either side of the arcs. On the path, the goal line and its world marker both measure to the moving group waypoint.
+- At the car park (t2) the story calls the visitor to Gerold (`prompt {npc}`): within 4.8 m, with a clear line of sight, „Mit Gerold Imhoff sprechen“ is on screen and one E press opens the talk in any facing direction. The story no longer shows its own „E bei Gerold: zuhören“, which stood on screen while E had no one to talk to (round-twelve retest F-A3).
 - At the deer stop, the crouch cue and the objective point past the group. The photo cue
   appears when Gerold's briefing ends and the phone is available. Continue can play the
   remaining briefing lines, and the cue uses the camera button on touch even if the keyboard

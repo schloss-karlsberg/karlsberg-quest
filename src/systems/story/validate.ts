@@ -419,6 +419,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         break;
       case 'prompt':
         if (a.action !== undefined && (!isStr(a.action) || !Object.hasOwn(DEFAULT_BINDINGS, a.action))) err(file, where, 'prompt action must name an input action');
+        if (a.npc !== undefined && (!isStr(a.npc) || !ID_RE.test(a.npc))) err(file, where, 'prompt npc must name a person');
         if (a.touch !== undefined) {
           if (!isStr(a.touch)) err(file, where, 'prompt touch must be a text');
           // an interact prompt's text labels the Aktion button on a touch screen

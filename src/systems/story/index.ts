@@ -437,6 +437,7 @@ class StoryRuntime {
       },
       get holdsBarks() { return story.holdsBarks(); },
     };
+    ctx.storyTalkNpc = () => this.promptShown?.npc ?? null;
     this.objectives = new ObjectiveView(this.layer, ctx.ui.hud, ctx.input);
     // the Bussole's own cues (the needle flung round, ticking back, the lid springing open)
     ctx.events.on('story:cue', ({ id, data }) => {
@@ -1147,7 +1148,7 @@ class StoryRuntime {
         this.applyLook();
         return;
       case 'prompt':
-        if (!a.key && !a.text && !a.action) {
+        if (!a.key && !a.text && !a.action && !a.npc) {
           this.clearPrompt();
         } else {
           this.promptShown = a;
@@ -1987,6 +1988,11 @@ class StoryRuntime {
     const p = this.promptShown;
     if (!p) return;
     this.promptTouch = this.ctx.input.touchMode;
+    // A call to talk: the person's own prompt carries E (npc system, ctx.storyTalkNpc).
+    if (p.npc) {
+      this.ctx.ui.hud.prompt(null, undefined, 'story');
+      return;
+    }
     const key = p.action ? actionLabel(this.ctx.input, p.action) : p.key;
     const text = this.promptTouch && p.touch ? p.touch : p.text ?? '';
     if (p.action === 'shift' || p.key === 'Q') this.ctx.ui.hud.prompt(key ?? null, text, 'story', { objective: true });
@@ -2246,6 +2252,7 @@ class StoryRuntime {
 
   dispose(): void {
     delete this.ctx.storySpeech;
+    delete this.ctx.storyTalkNpc;
     if (this.anchorPromptKey) this.ctx.ui.hud.prompt(null, undefined, 'shift-anchor');
     window.removeEventListener('keydown', this.onKey);
     this.overlays.closeChoice();

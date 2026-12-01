@@ -391,6 +391,14 @@ export interface PromptAction extends ActionBase {
    * labels the Aktion button (about 18 characters fit).
    */
   touch?: string;
+  /**
+   * A call to talk to this person: E opens the conversation from the talk range without facing
+   * the person, and the person's own prompt („Mit Gerold Imhoff sprechen“) is the one on screen.
+   * The story shows no prompt of its own for it, so a prompt never promises an E that does
+   * nothing (round-twelve retest F-A3: „E bei Gerold: zuhören“ stood on screen while the player,
+   * 2 m away, looked past Gerold and E had no one to talk to).
+   */
+  npc?: string;
 }
 /** Generic cue for other features (`story:cue` event): set pieces, camera moves … */
 export interface CueAction extends ActionBase {

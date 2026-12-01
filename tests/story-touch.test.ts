@@ -37,7 +37,10 @@ describe('story prompts on a touch screen', () => {
 
   it('every tour prompt that names mouse or keys has a short touch text without them', () => {
     const desktop = prompts.filter((p) => p.key || DESKTOP.test(p.text!));
-    expect(desktop.length).toBeGreaterThanOrEqual(4);
+    // Three keyed prompts; the fourth, „E bei Gerold: zuhören“ (t2), became a call to talk
+    // (`prompt {npc}`), whose E prompt is the person's own (round-twelve retest F-A3).
+    expect(desktop.length).toBeGreaterThanOrEqual(3);
+    expect(actions(TOUR).some((a) => a.do === 'prompt' && a.npc === 'imhoff' && !a.text && !a.key)).toBe(true);
     for (const p of desktop) {
       expect(p.touch, p.text!).toBeTruthy();
       expect(p.touch!).not.toMatch(DESKTOP);
