@@ -121,3 +121,9 @@ describe('objective steps the player has already done (round thirteen R13-6)', (
     }
   });
 });
+
+it('the objective diamond is followed by a space when the line is read as text (round thirteen R13-13)', async () => {
+  const { OBJECTIVE_MARK } = await import('../src/systems/story/objectives');
+  expect(`${OBJECTIVE_MARK}Laub zuhören`).toBe('◆ Laub zuhören');
+  expect(`${OBJECTIVE_MARK}Laub zuhören`.replace(/\s/g, ' ')).toBe('◆ Laub zuhören');
+});

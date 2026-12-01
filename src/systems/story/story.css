@@ -341,7 +341,8 @@ body .kqs-dlg.kqs-dlg-raised {
 .kqs-obj-mark {
   color: #e9c46a;
   font-size: 15px;
-  margin-right: 8px;
+  /* with the no-break space in the mark (OBJECTIVE_MARK) the gap stays about 8 px */
+  margin-right: 4px;
   vertical-align: 3px;
 }
 .kqs-obj-dist {
