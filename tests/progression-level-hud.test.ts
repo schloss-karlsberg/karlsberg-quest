@@ -66,8 +66,8 @@ it('a debug level jump shows the new level and XP in the XP widget at once', () 
   expect(setXp).toHaveBeenLastCalledWith(3, 0, LEVEL_XP[3]! - LEVEL_XP[2]!, LEVEL_XP[2], false);
 });
 
-it('leaves the balm in the bag during a modal, Pause, speech, a cinematic or knockout', () => {
-  const { state, events, player, pause, speech, cinematic, modals, hooks } = boot();
+it('leaves the balm in the bag during a modal (dialogue), Pause, a cinematic or knockout', () => {
+  const { state, events, player, pause, cinematic, modals, hooks } = boot();
   const used = vi.fn();
   events.on('item:use', used);
   const balm = 'item.balsam';
@@ -79,9 +79,6 @@ it('leaves the balm in the bag during a modal, Pause, speech, a cinematic or kno
   pause.paused = true;
   expect(hooks.use()).toBe(false);
   pause.paused = false;
-  speech.active = true;
-  expect(hooks.use()).toBe(false);
-  speech.active = false;
   cinematic.cameraOwner = 'cinematic';
   expect(hooks.use()).toBe(false);
   cinematic.cameraOwner = null;
@@ -97,6 +94,20 @@ it('leaves the balm in the bag during a modal, Pause, speech, a cinematic or kno
   expect(hooks.use()).toBe(true);
   expect(hooks.state().inventory[balm]).toBe(1);
   expect(used).toHaveBeenCalledExactlyOnceWith({ item: balm });
+});
+
+// Laub's short radio lines play during fights (boss lessons, goals): a heal must not wait for them.
+it('uses a consumable from the quick slot and the gear page while a radio line plays', () => {
+  const { state, speech, hooks } = boot();
+  const balm = 'item.balsam';
+  state.mutable.systems.progression!.inventory[balm] = 3;
+  state.mutable.systems.combat = { hp: 40, stamina: 0, bann: 0, groups: {}, deaths: 0 };
+  speech.active = true;
+  const gearUse = vi.mocked(installProgressionPages).mock.lastCall![0].use;
+
+  expect(hooks.use()).toBe(true);
+  expect(gearUse(balm)).toBe(true);
+  expect(hooks.state().inventory[balm]).toBe(1);
 });
 
 it('still uses a consumable explicitly from the gear page during Pause', () => {

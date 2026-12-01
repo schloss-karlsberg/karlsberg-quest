@@ -346,8 +346,9 @@ class Progression {
   }
 
   quickUse(item?: string, fromGear = false): boolean {
-    const { state, player, pause, ui, cinematic, storySpeech } = this.ctx;
-    if (player.frozen || state.state.systems.combat?.hp === 0 || cinematic?.cameraOwner || storySpeech?.active) return false;
+    const { state, player, pause, ui, cinematic } = this.ctx;
+    // A conversation is a modal (below). Laub's radio lines are not: a heal never waits for them.
+    if (player.frozen || state.state.systems.combat?.hp === 0 || cinematic?.cameraOwner) return false;
     // The gear page has its own explicit use button while the game is paused.
     if (!fromGear && (pause.paused || ui.modals.count > 0)) return false;
     const id = item ?? this.core.quickItem();

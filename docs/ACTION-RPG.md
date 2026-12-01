@@ -554,8 +554,9 @@ The tour and quests grant survey skills (`skill:grant`, unlock cards and Laub’
   (thrown: stuns spectral enemies in 6 m — "Das sind Kalköfen"). Stack 5–9. Successful use from
   Ausrüstung or the quick slot checkpoints the consumed item and its effects together (Kalkstaub,
   whose stun lasts only for the running fight, saves on the regular autosave interval). Quick-use
-  presses act during active play. Speech, cinematics and knockout block both ways of using a
-  consumable. Gear still allows deliberate use during Pause.
+  presses act during active play. A conversation, a cinematic and knockout block both ways of using
+  a consumable; Laub's radio lines do not (they play during fights). Gear still allows deliberate
+  use during Pause.
 - **Loot numbers (progression track, 2026-11-16)**: tables retuned so a small enemy drops about every
   third kill (`loot.klein` balsam 22 % / oil 10 % / salts 6 %, `loot.licht`, `loot.raff`, `loot.stein`
   raised, `loot.boss` adds a Kalkstaub); every empty roll in a row adds +6 % to the next (at most
