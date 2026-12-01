@@ -100,6 +100,19 @@ Refresh the measured case weights, reduce paint/wait overhead while preserving e
 time the critical path in the run summary, audit PR selection against #195–#199, and measure the
 separate painted campaign. Leave the eight-minute target open until a full hosted run proves it.
 
+## Round 15 shard changes
+
+The three recent full reports put 122.4 minutes on the conservative case table. A 14-job
+plan reached 9.4 minutes of tests per regular shard. An 18-job plan reached 7.2 minutes
+before browser changes, with two slots of the 20-runner pool left for other work. Selected
+runs keep the ten-job cap. Queue waits in the baseline came from pool contention, which a
+case planner cannot remove by changing weights. Setup already shares one build artifact
+within each full run and caches the pnpm store and Chromium.
+
+The walking and animal movement cases and three photo HUD/state cases now prepare between
+checked views. The two deer-shot approaches are independently sharded and retain their
+pixel probes. The campaign chain keeps its autosaves and reloads.
+
 ## Current work
 
 - Compare the first full pull-request run and the recalibrated run. Track which cases keep a

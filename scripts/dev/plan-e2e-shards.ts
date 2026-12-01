@@ -23,9 +23,10 @@ export type Shard = {
   minutes: number;
 };
 
-export const MAX_SHARDS = 14;
+export const MAX_SHARDS = 18;
 const SHARED_RUNNER_LIMIT = 10;
-export const TARGET_SHARD_MINUTES = 8;
+// Leave room in the eight-minute job target for setup and browser worker overhead.
+export const TARGET_SHARD_MINUTES = 7;
 /** A regular shard's Playwright budget (playwright.config.ts `globalTimeout`); keep both in step. */
 export const SHARD_BUDGET_MINUTES = 36;
 /** A plan above this share of the budget warns: hosted runners differ by up to a third in speed. */
@@ -34,7 +35,8 @@ export const QUICK_SPEC = 'quick';
 export const SLOW_SPEC = 'campaign';
 
 /**
- * Every full suite (pull request, merge queue, push to main, manual) gets the same 14 runners.
+ * Every full suite can use 18 of the 20 hosted slots. A 14-job plan with the fresh
+ * conservative weights placed 9.4 minutes of tests on a shard before setup.
  * With the earlier cap of 10 for pushes, nine shards carried about 33 minutes each and ran into
  * the 36-minute budget (runs 46500009387, 46501237645). The plan uses fewer when the heaviest case
  * sets the shard length (docs/e2e-ci-coverage.md). A second full run at the same time waits for
@@ -98,7 +100,8 @@ export function planE2eShards(files: ListedFile[], requested = '', options: Shar
   const maxShards = Math.max(1, Math.floor(options.maxShards ?? MAX_SHARDS));
   if (quick.length && regular.length && maxShards === 1) throw new Error('A plan with the quick tier needs at least two shards.');
   const cap = maxShards - Number(quick.length > 0);
-  const target = Math.max(options.shardMinutes ?? TARGET_SHARD_MINUTES, regular[0]?.weight ?? 0);
+  const defaultTarget = names.length ? 8 : TARGET_SHARD_MINUTES;
+  const target = Math.max(options.shardMinutes ?? defaultTarget, regular[0]?.weight ?? 0);
   const slots = Math.min(regular.length, cap, Math.max(1, Math.ceil(total / target)));
   const bins = Array.from({ length: slots }, () => ({ cases: [] as typeof cases, weight: 0 }));
   for (const test of regular) {

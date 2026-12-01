@@ -36,12 +36,13 @@ The following 249 names remain in the merge suite.
 - title, settings and new-game screens follow the keyboard and the saved motion setting
 - pause and journal restore focus after opening pages and changing a filter
 
-**`animals.spec.ts`** (6)
+**`animals.spec.ts`** (7)
 
 - animals (a): demo deer; walking upright straight at them → animal:alert, then animal:fled
 - animals (b): after a restore, a crouched sneak to ≤ 22 m → no alert, no flight
 - animals (c): the dogs follow the player; a run with back → animal:returned for both
-- animals (d): t10 opens on the deer with the reh shot, from the stop and from 23 m back (TASK-001); the view is handed back on the doe (TASK-080)
+- animals (d): t10 shows both deer from the stop and hands the view back on the doe
+- animals (d): t10 shows both deer from 23 m back and hands the view back on the doe
 - animals (e): after the reh shot the view faces the deer: both show in the own view at the stop (TASK-080)
 - animals (f): the tour deer in their glade from 12 m, crouched: the 1× photo of both earns at least two stars (TASK-080)
 
@@ -582,8 +583,8 @@ Where the coverage went:
   on hosted runs, and always locally.
 - Specs that measure real frames keep painting: frame pacing (`framerate`, except its
   settings case, which checks settings and the pacing policy), photo grading (it reads
-  pixels), `animals` (photo stars), `art`, `turn-light`, `party` (draw-call counts), `walk`
-  (tier samples), `notes` (screenshot in the note), `minimap`, and the first `touch-layout`
+  pixels), the pixel and photo-star cases in `animals`, `art`, `turn-light`, `party` (draw-call
+  counts), the dither and tier samples in `walk`, `notes` (screenshot in the note), `minimap`, and the first `touch-layout`
   cases (its production phone case uses frames on request, see below).
 
 When a spec may use frames on request: it asserts game state, events or DOM layout, and every
@@ -620,3 +621,19 @@ The planner now puts the heaviest case alone on a shard and fills the other shar
 (12 regular shards at 9.8 estimated minutes). Every full suite can use 14 runners and selected
 runs 10. Most pull requests change shared code and run the full suite, so the full suite is also
 the typical pull-request time.
+
+### Round 15 shard plan
+
+The [TASK-094 baseline](../.mc/tasks/todo/TASK-094-fast-merge-signal.md#round-15-baseline-2026-12-01)
+separates runner queue, setup and test durations. The refreshed weights use the slowest
+successful observation per case from three full runs. At 14 jobs those weights planned up to
+9.4 minutes of tests per shard before setup. A full plan can now use 18 of 20 slots and aims
+for seven minutes of tests per shard to leave room for setup and worker overhead. The
+10-job cap on a selected run still lets two PR selections share the pool. Other workflows
+can occupy free slots, so the 11-minute wall target also depends on runner availability.
+
+The two deer-shot approaches are independent Playwright cases. The animals and group-walk
+cases that assert movement and events use frames on request and still capture their review
+views. Photo HUD and state checks draw at their checked views. The deer pixel shares and
+photo stars, and the walk dither/pacing and draw-count probes, still use the real renderer.
+The campaign handoff chain keeps its reloads and remains a single case.

@@ -1,6 +1,7 @@
 import { type CDPSession, type Page, devices, expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
+import { drawOnce, logicPage } from './helpers/logic-page';
 import { openPause, waitForHooks } from './helpers/pause';
 
 /**
@@ -386,6 +387,7 @@ test.describe('photo mode', () => {
   });
 
   test('blocked while the camera is taken over: a toast, the phone stays down', async ({ page }) => {
+    await logicPage(page);
     await boot(page);
     await standAtBoard(page);
     // a cinematic holds the camera (kq.setCamera is the slot WP-15 will use)
@@ -398,10 +400,12 @@ test.describe('photo mode', () => {
     });
     expect(r.opened).toBe(false);
     expect(r.open).toBe(false);
+    await drawOnce(page);
     expect(r.again).toBe(true);
   });
 
   test('the viewfinder hides an active measuring tool and a visible quest giver glyph', async ({ page }) => {
+    await logicPage(page);
     await boot(page);
     await standAtBoard(page);
     const before = await page.evaluate(({ x, z }) => {
@@ -412,6 +416,7 @@ test.describe('photo mode', () => {
       k.ctx.events.emit('npc:marker', { npc: 'marlene', mark: 'offer' });
       return k.tools!.measure.state();
     }, STAND);
+    await drawOnce(page);
     expect(before.mode).toBe('done');
     const overlays = ['measure-reticle', 'measure-sheet', 'npc-glyph-marlene'].map((id) => page.getByTestId(id));
     for (const overlay of overlays) await expect(overlay).toBeVisible();
@@ -419,16 +424,19 @@ test.describe('photo mode', () => {
     expect(await tapeVisible()).toBe(true);
 
     expect(await page.evaluate(() => window.kq!.photo!.open())).toBe(true);
+    await drawOnce(page);
     expect(await tapeVisible()).toBe(false);
     for (const overlay of overlays) await expect(overlay).toBeHidden();
 
     await page.evaluate(() => window.kq!.photo!.close());
+    await drawOnce(page);
     expect(await tapeVisible()).toBe(true);
     for (const overlay of overlays) await expect(overlay).toBeVisible();
     expect(await page.evaluate(() => window.kq!.tools!.measure.state())).toEqual(before);
   });
 
   test('the first map tutorial survives a shift while the photo phone hides it', async ({ page }) => {
+    await logicPage(page);
     await boot(page);
     await standAtBoard(page);
     const point = await page.evaluate(() => window.kq!.travel!.points().find((p) => p.id === 'taleingang')!);
@@ -443,6 +451,7 @@ test.describe('photo mode', () => {
     const banner = page.getByTestId('travel-card-activated');
     await expect.poll(() => page.evaluate((id) => window.kq!.travel!.state().activated.includes(id), point.id)).toBe(true);
     expect(await page.evaluate(() => window.kq!.photo!.state().open)).toBe(true);
+    await drawOnce(page);
     await expect(banner).toHaveCount(0);
     await page.evaluate(() => {
       const k = window.kq!;
@@ -450,8 +459,10 @@ test.describe('photo mode', () => {
       k.photo!.close();
       k.step(2);
     });
+    await drawOnce(page);
     await expect(banner).toHaveCount(0);
     await page.evaluate(() => window.kq!.setEra('today'));
+    await drawOnce(page);
     await expect(banner).toBeVisible();
     await expect(banner).toContainText(point.name);
     await expect(banner).toContainText('Zu entdeckten Reisepunkten kannst du direkt reisen.');

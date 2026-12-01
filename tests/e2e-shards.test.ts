@@ -28,11 +28,11 @@ describe('hosted e2e shard plan', () => {
     const files = [file('quick', 'boot'), file('smoke', 'startup')];
     expect(() => planE2eShards(files, '', { maxShards: 1 })).toThrow('needs at least two shards');
     expect(planE2eShards(files, 'quick', { maxShards: 1 }).include).toHaveLength(1);
-    expect(shardLimit('pull_request', 'full')).toBe(14);
+    expect(shardLimit('pull_request', 'full')).toBe(18);
     expect(shardLimit('pull_request', 'selected')).toBe(10);
     expect(shardLimit('workflow_dispatch', 'selected')).toBe(10);
-    expect(shardLimit('merge_group', 'full')).toBe(14);
-    expect(shardLimit('push', 'full')).toBe(14);
+    expect(shardLimit('merge_group', 'full')).toBe(18);
+    expect(shardLimit('push', 'full')).toBe(18);
   });
 
   it('warns when a planned shard leaves too little of its budget', () => {
@@ -70,6 +70,13 @@ describe('hosted e2e shard plan', () => {
     expect(plan('a')).toHaveLength(1);
     expect(plan('a b c')).toHaveLength(3);
     expect(plan('a b c', 2)).toHaveLength(2);
+  });
+
+  it('reserves setup headroom on full runs and keeps the selected-run sizing', () => {
+    const files = [file('a', 'one', 'two'), file('b', 'one', 'two')];
+    const options = { minutes: { a: 8, b: 8 } };
+    expect(planE2eShards(files, '', options).include).toHaveLength(3);
+    expect(planE2eShards(files, 'a b', options).include).toHaveLength(2);
   });
 
   it('lists nested and skipped cases by exact title and refuses ambiguous filters', () => {

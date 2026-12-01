@@ -218,8 +218,10 @@ The full suite runs before every merge:
 The GitHub Actions e2e workflow builds `dist/` once, reuses the pnpm store and caches full
 Chromium. Test-level shards each use one Chromium worker with SwiftShader. The planner sizes
 the matrix by estimated work. Every full suite (pull request, `merge_group`, push to `main`,
-manual) can use 14 jobs; path-selected runs can use ten. The planner sizes shards to the
-heaviest case (about 10 minutes now), so a full suite uses about 13 of them (TASK-094).
+manual) can use 18 of the 20 hosted slots. Path-selected runs can use ten. Full runs aim
+for seven minutes of measured tests per shard to leave room for setup and worker overhead
+within the eight-minute job target (TASK-094). The heaviest individual case sets the lower
+bound for shard size.
 It checks the generated test filters through Playwright discovery before scheduling runners.
 The job "Quick browser checks" runs in parallel with the other shards. It covers the title,
 first play, dialogue, era shift, combat, Continue and a reduced-motion touch boot.
