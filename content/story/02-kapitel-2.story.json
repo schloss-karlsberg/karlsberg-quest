@@ -331,6 +331,7 @@
               "kind": "pack",
               "active": true,
               "mode": "patrol",
+              "calm": 12,
               "intensity": 0.25,
               "hounds": 3,
               "pikeur": false,

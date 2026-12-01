@@ -55,6 +55,7 @@ declare module '../../debug/hooks' {
 let reg: PeopleRegistry<StandInPerson> | null = null;
 let ctxRef: GameContext | null = null;
 let hooked = false;
+let conversation: string | undefined;
 const drives = new Map<string, number>();
 
 function installHooks(ctx: GameContext, r: PeopleRegistry<StandInPerson>): void {
@@ -119,6 +120,10 @@ export default defineSystem({
       (x, z) => ctx.world.heightAt(x, z),
     );
     ctx.people = reg;
+    ctx.events.on('npc:conversation', ({ npc, open }) => {
+      if (open) conversation = npc;
+      else if (conversation === npc) conversation = undefined;
+    });
   },
   frame(dt, ctx) {
     const r = reg;
@@ -138,7 +143,12 @@ export default defineSystem({
       o.position.y = ctx.world.heightAt(o.position.x, o.position.z);
     }
     const s = ctx.settings.state;
-    r.tick(dt, ctx.camera.position, { reducedMotion: s.reducedMotion, reducedFlash: s.reducedFlash });
+    r.tick(dt, ctx.camera.position, {
+      reducedMotion: s.reducedMotion,
+      reducedFlash: s.reducedFlash,
+      lensFade: ctx.player.thirdPerson && !ctx.player.rig.photoMode && !ctx.cinematic?.cameraOwner,
+      partner: conversation ? r.bySpeaker(conversation) : undefined,
+    });
   },
   dispose() {
     reg?.clear();
@@ -147,6 +157,7 @@ export default defineSystem({
     if (ctxRef?.people) ctxRef.people = undefined;
     if (hooked && window.kq) delete window.kq.people;
     hooked = false;
+    conversation = undefined;
     ctxRef = null;
   },
 });

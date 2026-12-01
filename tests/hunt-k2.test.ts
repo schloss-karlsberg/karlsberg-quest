@@ -253,3 +253,93 @@ describe('the scent line: chasing round a wall', () => {
     expect(sim.caught).not.toBeNull();
   });
 });
+
+describe('the K2 patrol gives a reading window (round 14, R14-3)', () => {
+  const meadow: SimWorld = {
+    heightAt: () => 300,
+    surfaceAt: () => 'meadow',
+    coverAt: () => 0,
+    bounds: () => ({ x0: 0, z0: -3000, x1: 3000, z1: 0 }),
+    trailBreakAt: () => null,
+  };
+  const BEATS = [
+    { a: { x: 1501, z: -559 }, b: { x: 1485, z: -550 } },
+    { a: { x: 1480, z: -561 }, b: { x: 1496, z: -569 }, speed: 0.8 },
+    { a: { x: 1490, z: -580 }, b: { x: 1474, z: -571 } },
+  ];
+  // standing upright with the lantern lit right where the warning starts
+  const lit = player({ x: 1500, z: -542, lanternLit: true, visibility: 1, noise: 0.4 });
+  const chaseAt = (calm?: number) => {
+    const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS, ...(calm ? { calm } : {}) });
+    const sim = new PackSim(meadow, null, o, lit, null, makeMode);
+    for (let i = 0; i < 30 / DT; i++) {
+      sim.update(DT, lit);
+      if (sim.state === 'chasing') return i * DT;
+    }
+    return Infinity;
+  };
+
+  it('a lit, standing player is chased at once without the calm, and not before it ends with it', () => {
+    expect(chaseAt()).toBeLessThan(6);
+    expect(chaseAt(12)).toBeGreaterThanOrEqual(12);
+  });
+
+  it('the calm is a reading window, not a free pass: walking on lit and upright ends it', () => {
+    const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS, calm: 12 });
+    const me = player({ x: 1500, z: -542, lanternLit: true, visibility: 1, noise: 0.4, speed: 3.2 });
+    const sim = new PackSim(meadow, null, o, me, null, makeMode);
+    // straight at the hedge corner (1478, -584) at walking pace: about 47 m, inside the 12 s window
+    const goal = { x: 1478, z: -584 };
+    const len = Math.hypot(goal.x - me.x, goal.z - me.z);
+    const ux = (goal.x - me.x) / len;
+    const uz = (goal.z - me.z) / len;
+    let noticedAt = Infinity;
+    for (let i = 0; i < 12 / DT; i++) {
+      if (Math.hypot(goal.x - me.x, goal.z - me.z) > 7) {
+        me.x += ux * 3.2 * DT;
+        me.z += uz * 3.2 * DT;
+      }
+      sim.update(DT, me);
+      if (sim.state !== 'calm') { noticedAt = i * DT; break; }
+    }
+    expect(noticedAt).toBeLessThan(12);
+    // the player who did as told (lantern out, crouched) keeps the window while creeping on
+    const dark = player({ x: 1500, z: -542, lanternLit: false, stance: 'crouch', visibility: 0.55, noise: 0.18, speed: 1.6 });
+    const sim2 = new PackSim(meadow, null, o, dark, null, makeMode);
+    for (let i = 0; i < 11 / DT; i++) {
+      dark.x += ux * 1.6 * DT;
+      dark.z += uz * 1.6 * DT;
+      sim2.update(DT, dark);
+      expect(sim2.state).toBe('calm');
+    }
+    expect(sim2.calmT).toBeGreaterThan(0);
+  });
+
+  it('the authored calm covers reading the instruction and Laub’s line plus three seconds', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { holdSeconds } = await import('../src/systems/story/dialogue/presenter');
+    const story = JSON.parse(readFileSync(new URL('../content/story/02-kapitel-2.story.json', import.meta.url), 'utf8'));
+    const pack = JSON.parse(readFileSync(new URL('../content/packs/kapitel-2.pack.json', import.meta.url), 'utf8'));
+    const beat = story.beats.find((b: { id: string }) => b.id === 'k2_2');
+    const rule = beat.on.find((r: { id: string }) => r.id === 'k2_2-augen');
+    const threat = rule.do.find((a: { do: string }) => a.do === 'threat');
+    const say = rule.do.find((a: { do: string }) => a.do === 'say');
+    const leise = beat.on.find((r: { id: string }) => r.id === 'k2_2-leise').do[0];
+    const line = pack.dialogue.find((d: { id: string }) => d.id === say.line).text_de as string;
+    const instruction = (leise.text as string).replace('{lantern}', 'L').replace('{crouch}', 'C');
+    const laubEnds = (say.delay ?? 0) + line.length / 42 + holdSeconds(line);
+    const calmEnds = (threat.delay ?? 0) + threat.calm;
+    expect(calmEnds).toBeGreaterThanOrEqual(holdSeconds(instruction) + 3);
+    expect(calmEnds).toBeGreaterThanOrEqual(laubEnds + 3);
+  });
+  it('the K1 Karlslust patrol holds its noses until Laub’s „Gehen Sie leise“ was read, plus three seconds', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { holdSeconds } = await import('../src/systems/story/dialogue/presenter');
+    const story = JSON.parse(readFileSync(new URL('../content/story/01-kapitel-1.story.json', import.meta.url), 'utf8'));
+    const rule = story.beats.flatMap((b: { on?: { id: string }[] }) => b.on ?? []).find((r: { id: string }) => r.id === 'k1_11.damals');
+    const say = rule.do.find((a: { do: string }) => a.do === 'say');
+    const threat = rule.do.find((a: { do: string }) => a.do === 'threat');
+    const laubEnds = say.delay + say.text.length / 42 + holdSeconds(say.text);
+    expect(threat.delay + threat.calm).toBeGreaterThanOrEqual(laubEnds + 3);
+  });
+});

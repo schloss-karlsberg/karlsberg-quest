@@ -220,6 +220,19 @@ describe('sight cones (generalised)', () => {
     expect(c[0]).toEqual({ x: 1, z: 2, yaw: 0.5, range: 23, fov: Math.PI, level: 0.4, seen: 0.6, wash: 1 });
   });
 
+  it('eight chasing fans on top of each other stain the ground no more than one faint fan (round 14 R14-16)', async () => {
+    const { CHASE_WASH, stackedCover } = await import('../src/systems/hunt/cones');
+    const hound = (i: number) => ({ kind: 'hound', lie: 0, x: i, z: 0, heading: 0, awareness: 1, sees: 1 });
+    const sim = { state: 'chasing', lastSight: 30, agents: Array.from({ length: 8 }, (_, i) => hound(i)) } as unknown as Parameters<typeof packCones>[0];
+    const c = packCones(sim);
+    expect(c).toHaveLength(8);
+    const near = 0.85; // the strongest fill alpha near a hound
+    // before: each at 30 % → the stack covered most of the ground
+    expect(stackedCover(near * CHASE_WASH, 8)).toBeGreaterThan(0.85);
+    // now: the stack covers no more than one fan at the chase wash
+    expect(stackedCover(near * c[0]!.wash!, 8)).toBeLessThanOrEqual(near * CHASE_WASH + 1e-9);
+  });
+
   it('a chasing pack draws faint fills, the borders carry the shape (round thirteen R13-15)', async () => {
     const { CHASE_WASH, SightCones } = await import('../src/systems/hunt/cones');
     const sim = (state: string) => ({ state, lastSight: 30, agents: [{ kind: 'hound', lie: 0, x: 0, z: 0, heading: 0, awareness: 1, sees: 1 }] }) as unknown as Parameters<typeof packCones>[0];

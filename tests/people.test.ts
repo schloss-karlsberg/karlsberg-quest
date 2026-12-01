@@ -1009,6 +1009,43 @@ describe('authored guide (MPFB build behind the contract)', () => {
     reg.clear();
   });
 
+  it('fades each nearby solid body at the lens with the same draw work', async () => {
+    const reg = await realRegistry();
+    const guide = reg.spawn('guide', { x: 0, z: 0, speaker: 'imhoff' });
+    const extra = reg.spawn('extra.1', { x: 0, z: 0.1 });
+    const another = reg.spawn('guide', { x: 0, z: -0.1 });
+    await Promise.all([guide.ready, extra.ready, another.ready]);
+    const cam = { x: 0, y: 1.17, z: 0.1 };
+    const settings = { reducedMotion: true, reducedFlash: true };
+    const material = (person: Person) => meshesOf(person.root).find((mesh) => mesh.visible)!.material as MeshStandardMaterial;
+    reg.tick(0, cam, settings);
+    const clear = reg.stats();
+    const guideSolid = material(guide);
+    const extraSolid = material(extra);
+    reg.tick(0, cam, { ...settings, lensFade: true });
+    expect(reg.stats()).toEqual(clear);
+    expect(guide.state().lensAlpha).toBe(0.2);
+    expect(material(guide)).toBe(material(another));
+    expect(material(guide)).toMatchObject({ opacity: 0.2, alphaHash: true, transparent: false, depthWrite: true });
+    expect(material(extra)).toBe(extraSolid);
+    expect(extraSolid).toMatchObject({ opacity: 0.2, alphaHash: true });
+
+    cam.x = 1.2;
+    reg.tick(0, cam, { ...settings, lensFade: true, partner: guide });
+    expect(material(guide)).toBe(guideSolid);
+    expect(extraSolid.opacity).toBeGreaterThan(0.2);
+    expect(extraSolid.opacity).toBeLessThan(1);
+
+    cam.x = 2;
+    reg.tick(0, cam, { ...settings, lensFade: true });
+    expect(extraSolid).toMatchObject({ opacity: 1, alphaHash: false });
+    expect(material(another)).toBe(guideSolid);
+    cam.x = 0;
+    reg.tick(0, cam, settings);
+    expect(material(guide)).toBe(guideSolid);
+    reg.clear();
+  });
+
   it('one shared material instance across people: never cloned, never disposed by a person', async () => {
     const reg = await realRegistry();
     const a = reg.spawn('guide', { x: 0, z: -5 });

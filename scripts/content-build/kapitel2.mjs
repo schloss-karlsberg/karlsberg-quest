@@ -185,7 +185,7 @@ const dialogue = [
   say('marlene.k2.morgen', 'marlene', 'Morgen. Frost heute Nacht, die Pfützen sind zu. Deine Bussole war beschlagen, von innen. Das geht doch gar nicht.', { event: 'story:chapter', id: ch }, { once: true }),
   ...seq(found('clue.k2.marlene'), [
     ['marlene.k2.pfeiffer', 'marlene', 'Rohrbach? Da kommt mein Schwager her. Die haben da einen Nikel Pfeiffer, Bauer und Postbote, der den Herzog gewarnt haben soll. Im Internet steht einmal der neunte Februar und einmal der dritte. Such dir einen aus.', [src('WP-K2A', 'P'), src('ADB', 'P')]],
-    ['marlene.k2.rohrbach', 'marlene', 'In Rohrbach gibt’s, glaub ich, eine Straße, die nach ihm heißt. Ich müsste meinen Schwager fragen. Der weiß auch nicht alles, sagt aber alles.'],
+    ['marlene.k2.rohrbach', 'marlene', 'Angeblich heißt dort heute sogar eine Straße nach ihm. Nachgeguckt hab ich nie.'],
   ]),
   say('laub.k2.start', 'laub', 'Februar. Ich mag den Februar nicht. Im November geht man verloren, im Februar wird man gesucht.', beat('2.0'), { once: true }),
   // Parkzaun, Allee

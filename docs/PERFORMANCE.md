@@ -666,8 +666,9 @@ story scene: all 16 roster figures in two rows 9 to 12 m ahead, as an upper boun
   bodies (§2, `GROUP_BUDGET`). On Mittel with the shadow pass that peaks over the 300-call budget
   (538), as the ghost look did (570). The story places at most four people within 60 m of each
   other; a scene with more needs merged bodies or a tighter range first.
-- A solid figure keeps the alpha-hash shader path (its 0.35 s fade); the tour stand-ins do not.
-  Their meshes are not frustum-culled within 60 m (`Rig` switches culling off).
+- Placed solid figures use alpha hash for their fade. People-API visitors use it within the
+  third-person lens range. Stand-ins reuse their palette materials and the authored guide selects
+  from shared opacity bands. Both draw through their existing geometry and cast whole shadows.
 - Not measured: a mid-range laptop GPU and a phone. GPU time was not available (no timer query in
   this run). SwiftShader frame times are not meaningful (§2).
 

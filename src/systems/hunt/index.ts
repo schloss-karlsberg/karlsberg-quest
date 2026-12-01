@@ -134,6 +134,12 @@ declare module '../contracts' {
     pikeurFar?: number;
     /** pack: bites before the pack has you (default 3, gentle 5). */
     maxBites?: number;
+    /**
+     * pack patrol: seconds after the start in which the hounds walk their beats but notice nothing,
+     * so the player can read the instruction and act on it (round-14 R14-3). A player who walks on
+     * more than CALM_ROAM m with the lantern lit or upright ends it early (sim.ts).
+     */
+    calm?: number;
     /** pack patrol: sentry beats — hound i walks from `a` to `b` and back (K2 sneak). */
     beats?: { a: { x: number; z: number }; b: { x: number; z: number }; speed?: number }[];
   }
@@ -200,6 +206,7 @@ export interface HuntStartOptions {
   pikeurFar?: number;
   maxBites?: number;
   beats?: { a: XZ; b: XZ; speed?: number }[];
+  calm?: number;
 }
 
 export interface HuntHooks {
@@ -653,6 +660,7 @@ class Hunt {
     if (c.lunges !== undefined) o.lunges = c.lunges;
     if (c.pikeurFar !== undefined) o.pikeurFar = c.pikeurFar;
     if (c.maxBites !== undefined) o.maxBites = c.maxBites;
+    if (typeof c.calm === 'number' && c.calm > 0) o.calm = c.calm;
     if (Array.isArray(c.beats)) o.beats = c.beats.map((b) => ({ a: { x: b.a.x, z: b.a.z }, b: { x: b.b.x, z: b.b.z }, ...(b.speed !== undefined ? { speed: b.speed } : {}) }));
     const s = this.sim;
     const sameArea = s && this.caughtT < 0 && (c.center === undefined || Math.hypot(c.center.x - s.opt.x, c.center.z - s.opt.z) < 5) && (c.radius === undefined || c.radius === s.opt.radius) && (c.hounds === undefined || Math.round(c.hounds) === s.hounds.length) && (c.pikeur === undefined || c.pikeur === !!s.pikeur);
@@ -740,6 +748,7 @@ class Hunt {
       pikeurFar: o.pikeurFar,
       maxBites: o.maxBites,
       ...(o.beats ? { beats: o.beats } : {}),
+      ...(o.calm ? { calm: o.calm } : {}),
     };
     this.snowOverride = o.snow ?? null;
     const snow = this.snowAmount() >= 0.3;

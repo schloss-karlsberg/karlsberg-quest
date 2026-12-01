@@ -220,9 +220,9 @@ Nach der Wahl sagt Hanne „Raus jetzt“ und geht voran. **Hanne kommt in jedem
 - `hanne.k3.02`: „Die vom Hof waren zuerst da. Die Hofbedienten wissen, wo das Silber stand. Wir kriegen die Vorhänge.“ → gibt `n.hofbediente`
 - `hanne.k3.03`: „Peter ist jetzt zwölf. Er will Fuhrmann werden. Ich hab gesagt, dann fahr was Gescheites. Keine Steine.“
 - `hanne.k3.04` (wenn man sie nach Matthes fragt): „Die Galerie da drüben, die Wand am Ende, das war er. Ob die steht, wenn's brennt? Steine brennen nicht. Sagt man.“
-- `hanne.k3.05` (im Festsaal, mit dem Türgriff): „Der war an der Tür zum Saal. Matthes hat die Wand drumrum gemacht. Nimm, was du willst. Irgendwas soll übrig bleiben.“
+- `hanne.k3.05` (im Festsaal, mit dem Türgriff): „Der war an der Tür zum Saal. Matthes hat die Wand drumrum gemacht. Nehmen Sie, was Sie wollen. Irgendwas soll übrig bleiben.“
 - `hanne.k3.06` (nach der Wahl): „Raus jetzt.“
-- `hanne.k3.07` (draußen, wenn man den Türgriff genommen hat): „Den behältst du. Ich hab die Wand im Kopf, das reicht mir.“
+- `hanne.k3.07` (draußen, wenn man den Türgriff genommen hat): „Den behalten Sie. Ich hab die Wand im Kopf, das reicht mir.“
 - `hanne.k3.08` (draußen, wenn man den Dukaten genommen hat): „Ein Dukat. Den hat der Bauer aus Rohrbach auch gekriegt. Hoffentlich.“
 - `hanne.k3.09` (draußen, wenn man die Uhr genommen hat): „Die Uhr. Die geht noch. Die weiß nicht, was passiert ist.“
 - `hanne.k3.10` (draußen, wenn man nichts genommen hat): „Nichts. Ist auch eine Antwort.“

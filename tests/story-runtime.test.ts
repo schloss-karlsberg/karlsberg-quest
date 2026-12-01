@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import k1Pack from '../content/packs/kapitel-1.pack.json';
 import k2Pack from '../content/packs/kapitel-2.pack.json';
 import k4Pack from '../content/packs/kapitel-4.pack.json';
+import tourPack from '../content/packs/tour.pack.json';
 import { ContentDB } from '../src/content/db';
 import type { ContentPack } from '../src/content/types';
 import type { GameContext } from '../src/core/context';
@@ -152,6 +153,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     params: new URLSearchParams(campaign ? 'nofind&faststep' : ''),
     content: campaign ? new ContentDB(Object.entries(import.meta.glob<ContentPack>('/content/packs/*.pack.json', { eager: true, import: 'default' }))
       .map(([file, pack]) => ({ file, pack }))) : new ContentDB([
+      { file: 'tour.pack.json', pack: tourPack as ContentPack },
       { file: 'kapitel-2.pack.json', pack: k2Pack as ContentPack },
       { file: 'kapitel-4.pack.json', pack: k4Pack as ContentPack },
       ...(withChronik ? [{ file: 'kapitel-1.pack.json', pack: k1Pack as ContentPack }] : []),
@@ -232,6 +234,24 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
 }
 
 export type CampaignGame = Awaited<ReturnType<typeof boot>>;
+
+it('plays an approaching tour remark only once and only in its authored beat', async () => {
+  const game = await boot(createInitialState());
+  const seen: string[] = [];
+  game.events.on('dialogue:say', ({ id }) => { if (id?.includes('.t.walk.')) seen.push(id); });
+  const debug = game.dialogue();
+  debug.goto('tour', 't9');
+  const remark = { npc: 'imhoff', id: 'solld.t.walk.hang-kastanien' };
+  const spring = { npc: 'imhoff', id: 'solld.t.walk.quelle-fund' };
+  game.events.emit('walk:remark', spring);
+  game.events.emit('walk:remark', remark);
+  game.events.emit('walk:remark', remark);
+  expect(seen).toEqual([remark.id]);
+  expect(game.state.state.systems.story!.said).toContain(remark.id);
+  debug.goto('tour', 't14');
+  game.events.emit('walk:remark', spring);
+  expect(seen).toEqual([remark.id, spring.id]);
+});
 
 it.each(['keep', 'burn', 'museum'] as const)('follows the campaign lead to the %s credits across fresh beat and objective Continues', { timeout: 90000 }, async (ending) => {
   const storage = new MemoryStorage();

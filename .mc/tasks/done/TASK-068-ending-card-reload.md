@@ -32,7 +32,7 @@ in the TASK-039 review (PR #66) as a pre-existing bug on main.
 ## Acceptance criteria
 
 - [x] A save taken during the ending scene or while the closing card is up shows the closing
-      card again after a reload (title „Weiter“ and a pause-menu load), then continues to the
+      card again after a reload (title „Weiter“; the pause menu has no load), then continues to the
       epilogue as normal.
 - [x] A save taken after the card was dismissed goes straight on, without showing it twice.
 - [x] Touch and reduced motion still work.
@@ -60,7 +60,7 @@ the epilogue, so the closing card between scene and epilogue was skipped.
 
 Fix: a story flag `story.endcard` (persisted with the flags, no slice or schema change) is set
 when the card's „Weiter“ button is pressed, followed by a forced autosave. The flag is cleared by
-a new choice and on entering e1. `resume()` (title Continue, pause-menu load, wake) now opens
+a new choice and on entering e1. `resume()` (title Continue, wake) now opens
 the closing card (`EndingScreen.show(ending)`, no staged replay, no new animation) when the flag
 is missing and the epilogue when it is set. The card's button is guarded so a stale second tap
 does nothing.

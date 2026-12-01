@@ -83,6 +83,19 @@ describe('tour barks', () => {
     expect(h.spoken).toEqual([expect.stringContaining(CALLOUT)]);
   });
 
+  it.each(['resume', 'arrival'] as const)('retires a queued wait bark on %s and keeps the call-out', (handoff) => {
+    const h = harness();
+    h.modals.count = 1;
+    h.walk(WAIT);
+    h.walk(CALLOUT);
+    if (handoff === 'resume') h.events.emit('group:resumed', { group: 'fuehrung', leader: 'imhoff' });
+    else h.events.emit('npc:arrived', { npc: 'imhoff', at: 'quelle', route: 'p-fuehrung', skipped: true });
+    expect(h.hooks.state().pending).toEqual(['walk:bark']);
+    h.modals.count = 0;
+    h.tick();
+    expect(h.spoken).toEqual([expect.stringContaining(CALLOUT)]);
+  });
+
   it('takes the newest eligible request within call-outs and within ordinary barks', () => {
     const h = harness();
     h.modals.count = 1;

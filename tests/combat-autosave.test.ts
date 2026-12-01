@@ -1,5 +1,5 @@
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { MemoryStorage, SaveManager, defaultSettings } from '../src/core/save';
@@ -7,7 +7,7 @@ import { GameStateStore, createInitialState } from '../src/core/state';
 import type { KqHooks } from '../src/debug/hooks';
 import { itemDef } from '../src/rpg/items';
 import { LEVEL_XP } from '../src/rpg/stats';
-import combatSystem, { AWARD_HOLD_MAX } from '../src/systems/combat';
+import combatSystem, { AWARD_HOLD_MAX, BRIEFING_AFTER, BRIEFING_MAX } from '../src/systems/combat';
 import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
 import { loadBundledQuests, questsInPlay } from '../src/systems/quests/data';
 import { QuestBook, createQuestSlice, seededRng } from '../src/systems/quests/logic';
@@ -706,4 +706,94 @@ it('holds no boss without its own supply award, even while another award waits',
     wound = boss().state === 'windup';
   }
   expect(wound).toBe(true);
+});
+
+describe('a fight that opens during a story line (round 14, R14-5)', () => {
+  const arrive = () => {
+    const state = new GameStateStore(createInitialState());
+    state.mutable.era = '1793-02';
+    const events = new EventBus();
+    const save = new SaveManager(state, new MemoryStorage(), events);
+    const g = startCombat(state, events, save, new Vector3(), '1793-02');
+    const speech = { active: true, holdsBarks: true };
+    Object.assign(g.ctx, { storySpeech: speech });
+    const hits: number[] = [];
+    const evs = g.sim.step.bind(g.sim);
+    let t = 0;
+    const input = { attack: false };
+    vi.spyOn(g.sim, 'step').mockImplementation((dt, inp) => {
+      t += dt;
+      const out = evs(dt, input.attack ? { ...inp, attackPressed: true } : inp);
+      for (const e of out) if (e.type === 'playerHit') hits.push(t);
+      return out;
+    });
+    events.emit('enemy:spawn', { group: 'q.k2.wachbuch.k2.wache', kind: 'irrlicht', era: '1793-02', x: 0, z: -5, count: 4 });
+    return { ...g, speech, hits, input, now: () => t };
+  };
+
+  it('holds the sparks while Laub speaks and for three seconds after, then the fight goes on', () => {
+    const g = arrive();
+    g.step(60 * 6);
+    expect(g.sim.live().some((e) => e.aggro)).toBe(true);
+    expect(g.hits).toEqual([]);
+    g.speech.active = false;
+    const ended = g.now();
+    g.step(60 * 12);
+    expect(g.hits.length).toBeGreaterThan(0);
+    expect(g.hits[0]!).toBeGreaterThanOrEqual(ended + BRIEFING_AFTER);
+  });
+
+  it('a swing ends the hold, and an endless line cannot hold the fight past its bound', () => {
+    const g = arrive();
+    g.step(60 * (BRIEFING_MAX + 12));
+    expect(g.hits.length).toBeGreaterThan(0);
+    expect(g.hits[0]!).toBeGreaterThanOrEqual(BRIEFING_MAX);
+    const h = arrive();
+    h.step(60);
+    h.input.attack = true;
+    h.step(2);
+    h.input.attack = false;
+    h.step(60 * 10);
+    expect(h.hits.length).toBeGreaterThan(0);
+    expect(h.hits[0]!).toBeLessThan(BRIEFING_MAX);
+  });
+
+  it('an ability ends the hold like a swing: no free kills with Ausfall', () => {
+    const g = arrive();
+    g.step(60);
+    g.sim.opt.skills = ['ausfall'];
+    const pressed = vi.spyOn(g.ctx.input, 'wasPressed').mockImplementation((action) => action === 'skill1');
+    g.step(1);
+    pressed.mockRestore();
+    g.step(60 * 10);
+    expect(g.hits.length).toBeGreaterThan(0);
+    expect(g.hits[0]!).toBeLessThan(BRIEFING_MAX);
+  });
+
+  it('a chestnut that strikes an enemy ends the hold', () => {
+    const state = new GameStateStore(createInitialState());
+    state.mutable.era = '1789';
+    const events = new EventBus();
+    const save = new SaveManager(state, new MemoryStorage(), events);
+    const g = startCombat(state, events, save, new Vector3(), '1789');
+    Object.assign(g.ctx, { storySpeech: { active: true, holdsBarks: true } });
+    let t = 0;
+    const hits: number[] = [];
+    const evs = g.sim.step.bind(g.sim);
+    vi.spyOn(g.sim, 'step').mockImplementation((dt, inp) => {
+      t += dt;
+      const out = evs(dt, inp);
+      for (const e of out) if (e.type === 'playerHit') hits.push(t);
+      return out;
+    });
+    g.combat.spawn('streuner', { x: 0, z: -3 });
+    g.step(60 * 2);
+    const e = g.sim.live()[0]!;
+    const receipt = { hit: false } as { hit: boolean; result?: 'hit' | 'glance' };
+    events.emit('combat:pelt', { ax: 0, ay: 1.2, az: 0, bx: e.x, by: 1.0, bz: e.z, receipt });
+    expect(receipt.hit).toBe(true);
+    g.step(60 * 10);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits[0]!).toBeLessThan(BRIEFING_MAX);
+  });
 });

@@ -161,12 +161,7 @@
               "radius": 6,
               "tier": 2,
               "escorts": [],
-              "wave": [
-                {
-                  "kind": "raffschatten",
-                  "n": 1
-                }
-              ]
+              "wave": []
             }
           ]
         },

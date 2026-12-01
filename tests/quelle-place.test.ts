@@ -281,3 +281,12 @@ describe('what hangs on the position', () => {
     expect(canFind(...toWorld(tu, PIECES.wall.w - 1), 'today')).toBe(false);
   });
 });
+
+it('„hier ist es sicher“ only on walking back into the Quelle, never in the tour or at a start there (round 14 R14-13)', async () => {
+  const { homeToastDue } = await import('../src/systems/story');
+  expect(homeToastDue({ inside: true, left: false, shown: false, chapter: 'k2' })).toBe(false);
+  expect(homeToastDue({ inside: true, left: true, shown: false, chapter: 'tour' })).toBe(false);
+  expect(homeToastDue({ inside: true, left: true, shown: false, chapter: 'k2' })).toBe(true);
+  expect(homeToastDue({ inside: true, left: true, shown: true, chapter: 'k2' })).toBe(false);
+  expect(homeToastDue({ inside: false, left: true, shown: false, chapter: 'k2' })).toBe(false);
+});

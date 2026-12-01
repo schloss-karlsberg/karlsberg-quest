@@ -10,9 +10,11 @@
  */
 import { finiteOr } from '../../core/saved';
 import { Polyline, buildRoute, type BuiltRoute } from './route';
-import type { Route, WalkWait, WalkerSave } from './types';
+import type { Route, WalkRemark, WalkWait, WalkerSave } from './types';
 
 export const WALK_SPEED = 1.6;
+/** A walking remark is spoken only while the player is this close to the guide or the nearest of the group (m). */
+export const REMARK_EARSHOT = 25;
 /** Speed factor while the player is close behind. */
 export const CATCH_UP = 1.5;
 /** "Close behind": within this many metres and not ahead of the walker. */
@@ -37,7 +39,7 @@ export type WalkEvent =
   | { type: 'arrived'; at: string; skipped: boolean }
   | { type: 'waiting'; dist: number }
   | { type: 'resumed' }
-  | { type: 'bark'; id: string };
+  | { type: 'bark' | 'remark'; id: string };
 
 export interface Walker {
   npc: string;
@@ -51,6 +53,7 @@ export interface Walker {
   /** Raw path points (kept for the save). */
   path: [number, number][] | null;
   targetS: number;
+  remarks: readonly WalkRemark[];
   s: number;
   speed: number;
   wait: WalkWait | null;
@@ -109,6 +112,7 @@ export function createWalker(init: WalkerInit): Walker {
     rt,
     path,
     targetS,
+    remarks: rt?.stops.find((stop) => stop.id === to)?.remarks ?? [],
     s: Math.max(0, Math.min(line.length, s0)),
     speed: init.speed ?? WALK_SPEED,
     wait: init.wait ?? null,
@@ -157,7 +161,10 @@ function arrive(w: Walker, skipped: boolean, out: WalkEvent[]): void {
  * One tick. `now` is a clock in seconds (only used for the bark throttle). Returns the events of
  * this tick, in order.
  */
-export function stepWalker(w: Walker, dt: number, player: { x: number; z: number }, now: number): WalkEvent[] {
+export function stepWalker(
+  w: Walker, dt: number, player: { x: number; z: number }, now: number,
+  leashDistance?: number, canBark = true, canRemark = true,
+): WalkEvent[] {
   const out: WalkEvent[] = [];
   if (w.arrived) {
     w.moving = false;
@@ -168,21 +175,20 @@ export function stepWalker(w: Walker, dt: number, player: { x: number; z: number
   const dz = player.z - w.z;
   const dist = Math.hypot(dx, dz);
   const ahead = w.wait ? playerAhead(w, player) : false;
+  const leash = leashDistance ?? dist;
   if (w.wait) {
     if (ahead && w.waiting) {
       w.waiting = false;
       out.push({ type: 'resumed' });
-    } else if (!ahead && !w.waiting && dist > w.wait.r) {
+    } else if (!ahead && !w.waiting && leash > w.wait.r) {
       w.waiting = true;
-      out.push({ type: 'waiting', dist });
-      if (w.wait.bark) {
-        out.push({ type: 'bark', id: w.wait.bark });
-        w.lastBark = now;
-      }
-    } else if (w.waiting && dist <= resumeDist(w.wait)) {
+      w.lastBark = -Infinity;
+      out.push({ type: 'waiting', dist: leash });
+    } else if (w.waiting && leash <= resumeDist(w.wait)) {
       w.waiting = false;
       out.push({ type: 'resumed' });
-    } else if (w.waiting && w.wait.bark && now - w.lastBark >= BARK_EVERY) {
+    }
+    if (w.waiting && canBark && w.wait.bark && now - w.lastBark >= BARK_EVERY) {
       out.push({ type: 'bark', id: w.wait.bark });
       w.lastBark = now;
     }
@@ -206,7 +212,15 @@ export function stepWalker(w: Walker, dt: number, player: { x: number; z: number
   // player close behind: don't dawdle; player well ahead: catch up with them
   const v = w.speed * ((dist <= CATCH_UP_DIST && along <= 0) || (ahead && dist > 2 * CATCH_UP_DIST) ? CATCH_UP : 1);
   const step = Math.min(Math.abs(gap), v * dt);
+  const previousS = w.s;
   placeAt(w, w.s + sign * step, sign);
+  // Earshot is measured like the leash: to the nearest of the group, so a player trailing the
+  // tail of the files hears the remarks too (review of PR #199).
+  if (canRemark && leash <= REMARK_EARSHOT && sign > 0) {
+    for (const remark of w.remarks) {
+      if (previousS < remark.at && remark.at <= w.s) out.push({ type: 'remark', id: remark.line });
+    }
+  }
   w.moving = step > 0;
   w.speedNow = dt > 0 ? step / dt : 0;
   if (Math.abs(w.targetS - w.s) < 1e-6) {

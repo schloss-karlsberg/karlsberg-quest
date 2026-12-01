@@ -12,6 +12,8 @@ import barks from '../src/systems/barks';
 import { createStorySlice } from '../src/systems/story/engine';
 import { PEOPLE_MISSING, walkBodies, type PeopleApiLike } from '../src/systems/walk/bodies';
 import { WalkRuntime, memberLooks, specFor, type Body, type BodyFactory, type BodySpawn, type WalkBus } from '../src/systems/walk/runtime';
+import type { TrunksNear } from '../src/systems/walk/group';
+import { buildRoute } from '../src/systems/walk/route';
 import { stopClearings } from '../src/systems/walk/index';
 import type { Route, WalkRequest, WalkSlice } from '../src/systems/walk/types';
 
@@ -40,7 +42,7 @@ interface FakeBody extends Body {
   clips: string[];
 }
 
-function setup(slice: WalkSlice = { walkers: [], groups: [] }, factory?: BodyFactory) {
+function setup(slice: WalkSlice = { walkers: [], groups: [] }, factory?: BodyFactory, trunksNear?: TrunksNear) {
   const bus = new RecordingBus();
   const player = { x: 524, z: -765 };
   const world = { era: 'today', reducedMotion: false };
@@ -57,9 +59,9 @@ function setup(slice: WalkSlice = { walkers: [], groups: [] }, factory?: BodyFac
       era: () => world.era,
       reducedMotion: () => world.reducedMotion,
       // one trunk right on the route, 30 m in
-      trunksNear: (x, z, r, fn) => {
+      trunksNear: trunksNear ?? ((x, z, r, fn) => {
         if (Math.hypot(x - 512, z - -740) < r + 1) fn(512, -740, 0.5, 20);
-      },
+      }),
     },
     bodies: factory ?? ((o) => {
       const b: FakeBody = {
@@ -266,6 +268,18 @@ describe('walk system', () => {
     expect(s.rt.groupList()[0]!.at).toBe('abzweig');
   });
 
+  it('keeps an open centre lane while the tour visitors walk', () => {
+    const s = setup();
+    demo(s, 'einstieg', false);
+    const w = s.rt.walkers.get('imhoff')!;
+    s.step(16, (leader) => Object.assign(s.player, leader));
+    expect(w.moving).toBe(true);
+    for (const id of MEMBERS) {
+      const visitor = s.rt.npcs.get(id)!;
+      expect(w.line.project(visitor.x, visitor.z).dist).toBeGreaterThan(0.65);
+    }
+  });
+
   it('the group keeps up with a fast leader (1.9 m/s pace, catch-up with the player close behind)', () => {
     const s = setup();
     s.req({ op: 'group', group: 'fuehrung', leader: 'imhoff', members: MEMBERS });
@@ -304,6 +318,135 @@ describe('walk system', () => {
     s.player.z = L.z;
     s.step(0.2);
     expect(s.bus.of('group:resumed')).toEqual([{ group: 'fuehrung', leader: 'imhoff' }]);
+  });
+
+  it('measures the nearest visitor and waits for the two files to settle before calling', () => {
+    const s = setup();
+    demo(s, 'einstieg');
+    const leader = s.rt.walkers.get('imhoff')!;
+    const distance = (n: { x: number; z: number }) => Math.hypot(n.x - s.player.x, n.z - s.player.z);
+    for (let i = 0; i < 30 * 60 && distance(leader) <= 25; i++) s.step(DT);
+    expect(distance(leader)).toBeGreaterThan(25);
+    expect(leader.waiting).toBe(false);
+    expect(Math.min(...MEMBERS.map((id) => distance(s.rt.npcs.get(id)!)))).toBeLessThan(25);
+    for (let i = 0; i < 10 * 60 && !leader.waiting; i++) s.step(DT);
+    expect(leader.waiting).toBe(true);
+    expect(s.bus.of('walk:bark')).toEqual([]);
+    const stoppedAt = leader.s;
+    for (let i = 0; i < 10 * 60 && !s.bus.of('walk:bark').length; i++) s.step(DT);
+    expect(s.bus.of('walk:bark')).toHaveLength(1);
+    expect(leader.s).toBe(stoppedAt);
+    for (const id of MEMBERS) expect(s.rt.npcs.get(id)!.speed).toBeLessThanOrEqual(0.05);
+    const tail = s.rt.npcs.get(MEMBERS.reduce((a, b) => distance(s.rt.npcs.get(a)!) < distance(s.rt.npcs.get(b)!) ? a : b))!;
+    const ratio = 11.9 / distance(tail);
+    s.player.x = tail.x + (s.player.x - tail.x) * ratio;
+    s.player.z = tail.z + (s.player.z - tail.z) * ratio;
+    expect(distance(leader)).toBeGreaterThan(12);
+    s.step(DT);
+    expect(leader.waiting).toBe(false);
+    expect(leader.s).toBeGreaterThan(stoppedAt);
+  });
+
+  it('lets the group stop and call even when a trunk occupies a wait slot', () => {
+    let trunk: { x: number; z: number } | undefined;
+    const s = setup(undefined, undefined, (x, z, r, visit) => {
+      if (trunk && Math.hypot(x - trunk.x, z - trunk.z) < r + 1) visit(trunk.x, trunk.z, 1, 20);
+    });
+    demo(s, 'einstieg');
+    const w = s.rt.walkers.get('imhoff')!;
+    for (let i = 0; i < 40 * 60 && !w.waiting; i++) s.step(DT);
+    expect(w.waiting).toBe(true);
+    const group = s.rt.groups.get('fuehrung')!;
+    trunk = { ...group.slots[group.assign[0]!]! };
+    s.step(4);
+    expect(s.bus.of('walk:bark')).toEqual([{ npc: 'imhoff', id: 'imhoff.bark.wait' }]);
+    const positions = () => MEMBERS.map((id) => {
+      const n = s.rt.npcs.get(id)!;
+      return [n.x, n.z, n.speed];
+    });
+    const stopped = positions();
+    expect(stopped.every((pose) => pose[2] === 0)).toBe(true);
+    s.step(1);
+    expect(positions()).toEqual(stopped);
+  });
+
+  it.each([
+    ['t3', 'parkplatz', 'abzweig'], ['t5', 'einstieg', 'felsen'], ['t7', 'felsen', 'wind'],
+    ['t9', 'wind', 'reh'], ['t12', 'damm', 'weiher'], ['t14', 'weiher', 'quelle'],
+  ])('%s delivers each authored remark once on a normal walk', (beat, from, to) => {
+    const r = buildRoute(ROUTE);
+    const start = r.stops.find((stop) => stop.id === from)!;
+    const end = r.stops.find((stop) => stop.id === to)!;
+    const s = setup({ walkers: [{ npc: 'imhoff', route: r.id, to, s: start.s, waiting: false, speed: 1.9 }], groups: [] });
+    s.rt.restore();
+    const marks = end.remarks ?? [];
+    expect(marks.length).toBeGreaterThan(0);
+    const distances = [start.s, ...marks.map((mark) => mark.at), end.s];
+    for (let i = 1; i < distances.length; i++) {
+      // At walking pace, the longest unbroken interval is 20 seconds (including both ends).
+      expect((distances[i]! - distances[i - 1]!) / 1.9).toBeLessThanOrEqual(20);
+    }
+    for (const { line } of marks) {
+      expect(tourPack.dialogue.find((entry) => entry.id === line)).toMatchObject({
+        trigger: { event: 'walk:remark', id: line, chapter: 'tour', beat }, once: true,
+      });
+    }
+    s.step(120, (leader) => Object.assign(s.player, leader));
+    expect(s.bus.of('walk:remark')).toEqual(marks.map(({ line }) => ({ npc: 'imhoff', id: line })));
+    expect(s.bus.of('npc:arrived')).toEqual([{ npc: 'imhoff', at: to, route: r.id, skipped: false }]);
+  });
+
+  it('delivers remarks to a player who keeps up with the tail of the group, not only the guide', () => {
+    const s = setup();
+    s.req({ op: 'group', group: 'fuehrung', leader: 'imhoff', members: MEMBERS_14 });
+    s.req({ op: 'follow', group: 'fuehrung', leader: 'imhoff' });
+    s.req({ op: 'walk', npc: 'imhoff', route: 'p-fuehrung', to: 'felsen', wait: { for: 'player', r: 25, bark: 'imhoff.bark.wait' } });
+    s.req({ op: 'warp', group: 'fuehrung', to: 'einstieg', route: 'p-fuehrung' });
+    const w = s.rt.walkers.get('imhoff')!;
+    const start = w.rt!.stops.find((stop) => stop.id === 'einstieg')!;
+    Object.assign(s.player, w.line.pointAt(start.s - 4));
+    s.bus.emit('player:teleport', { x: s.player.x, z: s.player.z });
+    s.step(DT);
+    const distance = (n: { x: number; z: number }) => Math.hypot(n.x - s.player.x, n.z - s.player.z);
+    let farFromGuide = false;
+    // Trail 20 m behind the nearest visitor at walking pace, wherever the guide is.
+    s.step(75, () => {
+      const tail = MEMBERS_14.map((id) => s.rt.npcs.get(id)!).reduce((a, b) => (distance(a) < distance(b) ? a : b));
+      const d = distance(tail);
+      if (d > 20) {
+        const k = Math.min(1.9 * DT, d - 20) / d;
+        s.player.x += (tail.x - s.player.x) * k;
+        s.player.z += (tail.z - s.player.z) * k;
+      }
+      if (distance(w) > 25) farFromGuide = true;
+    });
+    expect(farFromGuide).toBe(true);
+    expect(s.bus.of('group:waiting')).toEqual([]);
+    expect(s.bus.of('walk:remark').map(({ id }) => id)).toEqual(start.s < 349 ? [
+      'imhoff.t.walk.felsen-weg', 'solld.t.walk.felsen-steigung', 'imhoff.t.walk.felsen-talseite', 'imhoff.t.walk.felsen-voraus',
+    ] : []);
+  });
+
+  it('skips remarks during other conversations, out of earshot or when snapping ahead', () => {
+    const r = buildRoute(ROUTE);
+    const s = setup({ walkers: [{ npc: 'imhoff', route: r.id, to: 'reh', s: 531, waiting: false, speed: 1.9 }], groups: [] });
+    s.rt.restore();
+    const follow = (leader: { x: number; z: number }) => Object.assign(s.player, leader);
+    s.bus.emit('npc:conversation', { npc: 'marlene', open: true });
+    s.step(2, follow);
+    s.bus.emit('npc:conversation', { npc: 'marlene', open: false });
+    expect(s.bus.of('walk:remark')).toEqual([]);
+    const w = s.rt.walkers.get('imhoff')!;
+    // Keep a steady 26 m to the side as the walker crosses the next mark.
+    s.step(19, (leader) => { s.player.x = leader.x - 26; s.player.z = leader.z; });
+    expect(w.s).toBeGreaterThan(562);
+    expect(w.s).toBeLessThan(593);
+    // A leap to the next stop finishes the walk without replaying the skipped remarks.
+    Object.assign(s.player, r.line.pointAt(w.targetS));
+    s.bus.emit('player:teleport', { x: s.player.x, z: s.player.z });
+    s.step(DT);
+    expect(s.bus.of('walk:remark')).toEqual([]);
+    expect(s.bus.of('npc:arrived')).toEqual([{ npc: 'imhoff', at: 'reh', route: r.id, skipped: true }]);
   });
 
   it('delivers a tour wait line through the bark system after the player falls behind', () => {

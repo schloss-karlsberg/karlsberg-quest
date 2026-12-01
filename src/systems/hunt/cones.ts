@@ -40,6 +40,9 @@ export interface ConeSpec {
  */
 export const CHASE_WASH = 0.3;
 
+/** How much of the ground `n` stacked fills of alpha `a` cover together. */
+export const stackedCover = (a: number, n: number): number => 1 - (1 - a) ** n;
+
 /** The pack's fans (one per standing hound), exactly as K2 drew them before the cones took a list. */
 export function packCones(sim: PackSim): ConeSpec[] {
   const st = sim.state;
@@ -52,6 +55,11 @@ export function packCones(sim: PackSim): ConeSpec[] {
     if (a.kind !== 'hound' || a.lie > 0.5) continue;
     out.push({ x: a.x, z: a.z, yaw: a.heading, range, fov, level: Math.min(1, a.awareness), seen: Math.min(1, a.sees * 2), wash: st === 'chasing' ? CHASE_WASH : 1 });
   }
+  // Round 14 (R14-16), the real cause of the pink: up to eight chasing fans lie on top of each other
+  // around the player, and stacked alpha adds up (1 − (1 − a)^n), so cutting each fill to 30 % left
+  // the ground 60–90 % red over the blue-white frost, which the night grade turns magenta. In a
+  // chase the fills share one wash between them, so all of them together stain like one faint fan.
+  if (st === 'chasing' && out.length > 1) for (const c of out) c.wash = CHASE_WASH / out.length;
   return out;
 }
 

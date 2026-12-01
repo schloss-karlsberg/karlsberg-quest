@@ -8,7 +8,7 @@ import { WalkRuntime, type WalkBus } from '../src/systems/walk/runtime';
 import type { Route } from '../src/systems/walk/types';
 import { disposeTravel, setupTravel } from './travel-fixture';
 
-beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }));
 
 afterEach(() => {
   disposeTravel();
@@ -44,6 +44,54 @@ it.each([true, false])('autosaves the arrival pose with manual play set to %s', 
   vi.runAllTimers();
   expect(pauseReasons.size).toBe(0);
   expect(curtain.remove).toHaveBeenCalledTimes(1);
+});
+
+it('holds the pending arrival and its remaining curtain time while the tab is hidden', () => {
+  const { ctx, hooks, events, player, pauseReasons, loop, save, body } = setupTravel();
+  loop.manual = false;
+  const arrived = vi.fn();
+  events.on('travel:arrived', arrived);
+  expect(hooks.go('karlsbergquelle')).toBe(true);
+  const [curtain] = body.append.mock.lastCall!;
+  vi.advanceTimersByTime(200);
+  ctx.pause.push('hidden');
+  vi.advanceTimersByTime(10_000);
+  expect([...pauseReasons]).toEqual(['travel', 'hidden']);
+  expect(player.teleport).not.toHaveBeenCalled();
+  expect(arrived).not.toHaveBeenCalled();
+  expect(save.autosave).not.toHaveBeenCalled();
+
+  ctx.pause.pop('hidden');
+  vi.advanceTimersByTime(249);
+  expect(arrived).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(arrived).toHaveBeenCalledTimes(1);
+  expect(save.autosave).toHaveBeenCalledExactlyOnceWith('travel', true);
+
+  vi.advanceTimersByTime(100);
+  ctx.pause.push('hidden');
+  vi.advanceTimersByTime(10_000);
+  expect(curtain.classList.remove).not.toHaveBeenCalled();
+  ctx.pause.pop('hidden');
+  vi.advanceTimersByTime(149);
+  expect(pauseReasons.has('travel')).toBe(true);
+  vi.advanceTimersByTime(1);
+  expect(pauseReasons.size).toBe(0);
+  expect(curtain.classList.remove).toHaveBeenCalledWith('on');
+  expect(arrived).toHaveBeenCalledTimes(1);
+  expect(save.autosave).toHaveBeenCalledTimes(1);
+});
+
+it('cancels a suspended journey when returning to the title', () => {
+  const { ctx, events, hooks, loop, save, player } = setupTravel();
+  loop.manual = false;
+  expect(hooks.go('karlsbergquelle')).toBe(true);
+  ctx.pause.push('hidden');
+  events.emit('game:title', {});
+  ctx.pause.pop('hidden');
+  vi.runAllTimers();
+  expect(player.teleport).not.toHaveBeenCalled();
+  expect(save.autosave).not.toHaveBeenCalled();
 });
 
 it.each(['shift', 'cinematic', 'knockout'] as const)('abandons a pending arrival when a %s starts', (scene) => {
@@ -83,6 +131,21 @@ it('names a running story line, not a transition, as the reason travel waits', (
   expect(hooks.state().block).toBe(TRAVEL_DE.block.talk);
   ctx.storySpeech = { active: false, holdsBarks: false };
   expect(hooks.state().block).toBeNull();
+});
+
+it('lets the open map travel while a story line it paused is still showing (R14-4)', () => {
+  const { ctx, hooks, pauseReasons } = setupTravel();
+  ctx.storySpeech = { active: true, holdsBarks: true };
+  pauseReasons.add('modal');
+  expect(hooks.mapBlock()).toBeNull();
+  // outside the map the player can let the line finish, so the refusal names it there
+  pauseReasons.delete('modal');
+  expect(hooks.state().block).toBe(TRAVEL_DE.block.talk);
+  // a crossing or another pause owner still refuses from the map
+  pauseReasons.add('modal');
+  pauseReasons.add('cinematic');
+  expect(hooks.mapBlock()).not.toBeNull();
+  expect(hooks.mapBlock()).not.toBe(TRAVEL_DE.block.talk);
 });
 
 it.each([

@@ -133,6 +133,8 @@ export function speakerFor(npc: string): string | undefined {
 export const GROUP_ERA = 'today';
 /** Slot / separation / trunk tick. */
 export const SLOT_HZ = 10;
+/** A blocked slot must not keep a waiting visitor shuffling indefinitely. */
+const WAIT_SETTLE_LIMIT = 3;
 /** A player move larger than this in one step counts as a jump (teleport, travel, wake). */
 export const JUMP_DIST = 20;
 /** After a jump the walking leader snaps ahead when the player is farther than this. */
@@ -172,6 +174,7 @@ interface GroupRt {
   slots: Slot[];
   /** Layout of `slots` (a change drops the kept assignment, so members take the nearest new slot). */
   layout?: 'follow' | 'lane' | 'gather';
+  waitSettle?: number;
   /** Implicit group of a single `follow` npc. */
   implicit?: boolean;
 }
@@ -580,15 +583,16 @@ export class WalkRuntime {
   }
 
   /**
-   * Which layout a group stands in: a held group and a group whose guide waits for the player
-   * stand in the wait slots beside the path, so the player can walk through to the guide (TASK-082).
+   * A held or waiting group stands beside the trail (TASK-082). Tour followers also keep that
+   * open lane on the move, using route segments to round bends.
    */
   private layoutOf(g: GroupRt): 'follow' | 'lane' | 'gather' {
     if (g.mode === 'gather') return 'gather';
     if (g.mode === 'hold') return 'lane';
     if (g.implicit) return 'follow';
     const w = this.walkers.get(g.leader);
-    return w?.waiting && !w.arrived ? 'lane' : 'follow';
+    // Keep the centre of the trail open even when the tour is in motion.
+    return w && !w.arrived && (w.waiting || g.id === 'fuehrung') ? 'lane' : 'follow';
   }
 
   /** The leader's path back from where it stands (its walker's line, else straight behind it). */
@@ -709,7 +713,22 @@ export class WalkRuntime {
         this.writeSlice();
         continue;
       }
-      const evs = stepWalker(w, dt, p, this.now);
+      let leashDistance: number | undefined;
+      let canBark = this.talking.size === 0;
+      if (w.wait && !w.arrived) {
+        leashDistance = Math.hypot(w.x - p.x, w.z - p.z);
+        for (const group of this.groups.values()) {
+          if (group.leader !== w.npc || group.mode !== 'follow' || group.implicit || !group.members.length) continue;
+          canBark &&= w.waiting && group.layout === 'lane';
+          for (const id of group.members) {
+            const member = this.npcs.get(id);
+            if (!member) continue;
+            leashDistance = Math.min(leashDistance, Math.hypot(member.x - p.x, member.z - p.z));
+            canBark &&= member.speed <= 0.05;
+          }
+        }
+      }
+      const evs = stepWalker(w, dt, p, this.now, leashDistance, canBark, this.talking.size === 0);
       if (n) {
         n.x = w.x;
         n.z = w.z;
@@ -728,6 +747,8 @@ export class WalkRuntime {
       const paused = this.isTalking(g.leader);
       const leader = this.npcs.get(g.leader);
       const w = this.walkers.get(g.leader);
+      g.waitSettle = g.mode === 'follow' && w?.waiting && !g.implicit ? (g.waitSettle ?? 0) + dt : 0;
+      const settled = g.waitSettle >= WAIT_SETTLE_LIMIT;
       const stopped = paused || g.mode !== 'follow' || w?.arrived || w?.waiting;
       const face = stopped ? this.posOf(g.face ?? g.around ?? g.leader) : undefined;
       const speeds = memberSpeeds(leader?.speed ?? 0);
@@ -735,7 +756,7 @@ export class WalkRuntime {
         const n = this.npcs.get(m);
         const sl = g.slots[g.assign[i] ?? -1];
         if (!n || !sl) return;
-        if (paused || g.mode === 'hold') {
+        if (paused || settled || g.mode === 'hold') {
           n.speed = 0;
           if (face) n.yaw = turnTo(n.yaw, facing(n, face), turn);
           return;
@@ -748,7 +769,7 @@ export class WalkRuntime {
         const yaw = n.speed > 0.05 && Math.hypot(mx, mz) > 1e-4 ? headingOf(mx, mz) : face ? facing(n, face) : sl.yaw;
         n.yaw = turnTo(n.yaw, yaw, turn);
       });
-      if (slotTick && g.mode !== 'hold') {
+      if (slotTick && !settled && g.mode !== 'hold') {
         const pos = g.members.map((m) => this.npcs.get(m)!).filter(Boolean);
         const L = this.npcs.get(g.leader);
         // the leader (a copy) takes part in the separation without being pushed
@@ -779,6 +800,9 @@ export class WalkRuntime {
         return;
       case 'resumed':
         for (const g of groups) bus.emit('group:resumed', { group: g.id, leader: w.npc });
+        return;
+      case 'remark':
+        bus.emit('walk:remark', { npc: w.npc, id: e.id });
         return;
       case 'bark':
         // never during a conversation (the barks system also keeps quiet then)

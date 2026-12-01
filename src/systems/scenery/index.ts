@@ -308,7 +308,7 @@ function dropSet(id: string): void {
 function buildSet(ctx: GameContext, def: SetDef, era: Era): void {
   const b = new SetBuilder((x, z) => ctx.world.heightfield.heightAt(x, z), ctx.quality.level !== 'low', ctx.quality.level === 'high');
   def.build(b, { era, gateOpen: slice.gate });
-  const built = b.build(def.id);
+  const built = b.build(def.id, def.lensFade === true && era === 'today');
   root.add(built.group);
   const load = built.models.length ? ctx.ui.loading.begin(ctx.t('loader.area')) : undefined;
   if (load) {

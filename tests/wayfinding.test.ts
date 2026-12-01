@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { QuestObjective } from '../src/rpg/types';
-import { StallWatch, bearingTo, directionWord, distanceText, hintFor, objectiveTarget, storyHint, targetVisible, type WayDeps } from '../src/systems/quests/wayfinding';
+import { StallWatch, bearingTo, directionWord, distanceText, hintFor, objectiveTarget, storyHint, storyStallHeld, targetVisible, type WayDeps } from '../src/systems/quests/wayfinding';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -169,4 +169,14 @@ it('keeps existing punctuation in a fallback objective hint', () => {
   const player = { x: 0, z: 0 };
   expect(storyHint('Zur Quelle.', null, player)).toBe('Zur Quelle.');
   expect(storyHint('Folge der Gruppe', null, player)).toBe('Folge der Gruppe.');
+});
+
+it('a story hint says how far the marker is in plain German and adds nothing at the marker (round 14 R14-9)', () => {
+  const marker = { x: 0, z: -35, r: 4 } as never;
+  expect(storyHint('Der Gruppe folgen', marker, { x: 0, z: 0 })).toBe('Der Gruppe folgen. Die Markierung ist 35 m entfernt, Richtung Norden.');
+  expect(storyHint('Der Gruppe folgen', marker, { x: 0, z: -31 })).toBe('Der Gruppe folgen.');
+  for (const p of [{ x: 0, z: 0 }, { x: 0, z: -31 }]) expect(storyHint('Der Gruppe folgen', marker, p)).not.toMatch(/zeigt hin|wo die Markierung ist/);
+  // following the guide keeps the player at the walking marker: no stall clock there
+  expect(storyStallHeld(marker, { x: 0, z: -31 })).toBe(true);
+  expect(storyStallHeld(marker, { x: 0, z: 0 })).toBe(false);
 });

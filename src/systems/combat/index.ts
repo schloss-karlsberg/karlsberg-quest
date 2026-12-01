@@ -181,6 +181,15 @@ const LESSON_WHOLE_S = 2.2;
  * whole hold of a fight; past it the fight goes on as if no award waited.
  */
 export const AWARD_HOLD_MAX = 8;
+/**
+ * A fight that starts while a story line is speaking (Laub explaining the Irrlichter as the player
+ * arrives at the Wachhaus, round 14 R14-5) holds the ordinary enemies' attacks until the line has
+ * ended plus BRIEFING_AFTER game seconds, or until the player swings, banns or uses a skill. At
+ * most BRIEFING_MAX seconds per fight, so a stream of lines cannot stop it.
+ */
+export const BRIEFING_AFTER = 3;
+export const BRIEFING_MAX = 20;
+const BRIEFING_HOLD = 0.3;
 
 class Combat {
   readonly sim: CombatSim;
@@ -792,6 +801,26 @@ class Combat {
    * supply award holds, once per boss and for AWARD_HOLD_MAX game seconds at most: a band that
    * never comes free cannot stop the fight.
    */
+  /** Seconds left of the post-line quiet, the hold used this fight, and whether the player joined. */
+  private briefingQuiet = 0;
+  private briefingUsed = 0;
+  private briefingJoined = false;
+
+  /** See BRIEFING_AFTER. `briefingJoined` is set by the player's first attack of the fight (see update). */
+  private holdForBriefing(dt: number): void {
+    const sim = this.sim;
+    if (!sim.p.inCombat) {
+      this.briefingUsed = 0;
+      this.briefingJoined = false;
+    }
+    if (this.ctx.storySpeech?.active === true) this.briefingQuiet = BRIEFING_AFTER;
+    else this.briefingQuiet = Math.max(0, this.briefingQuiet - dt);
+    if (this.briefingJoined || this.briefingQuiet <= 0 || this.briefingUsed >= BRIEFING_MAX) return;
+    if (!sim.live().some((e) => !e.boss && e.aggro)) return;
+    this.briefingUsed += dt;
+    sim.holdOrdinaryAttacks(BRIEFING_HOLD);
+  }
+
   private holdForAward(dt: number): void {
     if (this.holdingForAward) {
       this.awardHoldLeft = Math.max(0, this.awardHoldLeft - dt);
@@ -853,12 +882,18 @@ class Combat {
       if (this.titleLeft <= 0) this.hud.hideTitle();
     }
     this.holdForAward(dt);
+    this.holdForBriefing(dt);
     const evs = this.frozenAI ? this.stepFrozen(dt * slowK, inp) : this.sim.step(dt * slowK, inp);
     // One step's events land in one autosave: a last guard's kill XP must not persist a cleared
     // cache group before travel opens the cache on enemy:cleared.
     ctx.save.hold('combat:step', true, false);
     try {
-      for (const e of evs) this.onEvent(e, inp);
+      for (const e of evs) {
+        // any attack of the player's joins the fight: a swing, the Bannlicht, an ability, or a hit
+        // that landed (a chestnut, an ability's ring), so the hold never gives free strikes
+        if (e.type === 'swing' || e.type === 'bann' || e.type === 'skill' || e.type === 'hit') this.briefingJoined = true;
+        this.onEvent(e, inp);
+      }
       // that autosave carries the vitals after this step's hits and kill rewards (a level-up heals)
       this.syncResources();
     } finally {

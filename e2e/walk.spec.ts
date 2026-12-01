@@ -103,11 +103,57 @@ test('walk (b): the player stays put → group:waiting (and a bark), comes close
   expect(waiting).toHaveLength(1);
   expect(waiting[0]).toMatchObject({ group: 'fuehrung', leader: 'imhoff' });
   expect(waiting[0].dist).toBeGreaterThanOrEqual(25);
+  for (let i = 0; i < 10 && !(await events(page, 'walk:bark')).length; i++) await step(page, 60);
   expect(await events(page, 'walk:bark')).toEqual([{ npc: 'imhoff', id: 'imhoff.bark.wait' }]);
   expect((await page.evaluate(() => window.kq!.walk!.groups()))[0]!.waiting).toBe(true);
   await behindGuide(page, 4);
   await step(page, 10);
   expect(await events(page, 'group:resumed')).toEqual([{ group: 'fuehrung', leader: 'imhoff' }]);
+  expect(errors).toEqual([]);
+});
+
+test('a tour body at the lens dithers without extra draws', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, '&manual&idle&q=med');
+  const data = await page.evaluate(async () => {
+    const k = window.kq!;
+    await k.screenshotReady();
+    const p = k.ctx.people!.spawn('guide', { x: 524, z: -770, speaker: 'imhoff' });
+    if (!await p.ready) throw new Error('Tour guide body unavailable');
+    const { camera, events, renderer, scene } = k.ctx;
+    // A stationary visitor at the edge of the lens in the same rig view.
+    const forwardX = -Math.sin(camera.rotation.y);
+    const forwardZ = -Math.cos(camera.rotation.y);
+    p.root.position.set(camera.position.x + forwardX * 0.6, camera.position.y - p.info.height * 0.6, camera.position.z + forwardZ * 0.6);
+    const body = new Set<typeof p.root>();
+    p.root.traverse((object) => body.add(object));
+    const render = renderer.render;
+    const draw = renderer.renderBufferDirect;
+    let calls = 0;
+    renderer.render = (currentScene, currentCamera) => {
+      if (currentScene === scene && currentCamera === camera) calls = 0;
+      render.call(renderer, currentScene, currentCamera);
+    };
+    renderer.renderBufferDirect = (...args) => {
+      if (args[0] === camera && args[1] === scene && body.has(args[4])) calls++;
+      draw.apply(renderer, args);
+    };
+    try {
+      await k.screenshotReady(1);
+      const alpha = k.people!.get(p.id)!.lensAlpha;
+      const draws = calls;
+      events.emit('npc:conversation', { npc: 'imhoff', open: true });
+      await k.screenshotReady(1);
+      return { alpha, draws, partnerAlpha: k.people!.get(p.id)!.lensAlpha, partnerDraws: calls };
+    } finally {
+      renderer.render = render;
+      renderer.renderBufferDirect = draw;
+    }
+  });
+  expect(data.alpha).toBeCloseTo(0.2);
+  expect(data.partnerAlpha).toBe(1);
+  expect(data.draws).toBeGreaterThan(0);
+  expect(data.draws).toBe(data.partnerDraws);
   expect(errors).toEqual([]);
 });
 

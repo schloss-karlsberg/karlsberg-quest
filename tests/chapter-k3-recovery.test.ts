@@ -294,6 +294,77 @@ describe('Chapter 3 quest recovery', () => {
     expect(state.state.systems.story?.objective?.id).not.toBe('k3.ehrenhof2');
   });
 
+  it('a knockout in the Küchenhof wakes at the Ehrenhof with the beat and the kills kept (R14-19)', async () => {
+    const { state, events, era, step, position } = await game('k3_1', true);
+    const said: string[] = [];
+    events.on('dialogue:say', ({ id }) => { if (id) said.push(id); });
+    events.emit('game:start', { resumed: true });
+    step(3);
+    events.emit('quest:command', { op: 'progress', id: 'q.k3.nachmittag', objective: 'schatten', n: 2 });
+    const kills = state.state.systems.quests?.quests['q.k3.nachmittag']?.counts['schatten'];
+    said.length = 0;
+    events.emit('player:caught', { by: 'combat' });
+    step(4);
+    expect(era.current).toBe('today');
+    expect(position).toMatchObject({ x: 1213, z: -1111 });
+    expect(state.state.systems.story).toMatchObject({ chapter: 'k3', beat: 'k3_1' });
+    expect(state.state.systems.quests?.quests['q.k3.nachmittag']?.counts['schatten']).toBe(kills);
+    // the chapter's opening does not play again
+    expect(said).not.toContain('marlene.k3.morgen');
+    expect(said).not.toContain('laub.k3.start');
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.ehrenhof-anker' });
+  });
+
+  it('an ordinary knockout wakes at the way-back anchor, not at a surveyed point beyond it (R14-11)', async () => {
+    const { state, events, era, step, position } = await game('k3_6', true);
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    const anchor = { x: state.state.flags['shift.x'] as number, z: state.state.flags['shift.z'] as number };
+    expect(anchor).toEqual({ x: 1292, z: -1175 });
+    state.mutable.systems.travel = { ...(state.state.systems.travel ?? {}), activated: ['zwinger'], announced: [] } as never;
+    position.set(1165, 351.4, -1552);
+    events.emit('player:caught', { by: 'combat' });
+    step(4);
+    expect(era.current).toBe('today');
+    expect(Math.hypot(position.x - anchor.x, position.z - anchor.z)).toBeLessThan(8);
+  });
+
+  it('hands one Kräuterbalsam over at the Küchenhof before its first fight (R14-19)', async () => {
+    const { events, step, position } = await game('k3_1', true);
+    const grants: { item: string; count?: number }[] = [];
+    events.on('item:grant', (g) => grants.push(g));
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    position.set(1211, 0, -1160);
+    step(DT);
+    step(DT);
+    expect(grants.filter((g) => g.item === 'item.balsam')).toHaveLength(1);
+  });
+
+  it('hands the Küchenhof balsam over once, not again after a knockout or a Continue (R14-19)', async () => {
+    const { events, step, position, era } = await game('k3_1', true);
+    const grants: { item: string; count?: number }[] = [];
+    events.on('item:grant', (g) => grants.push(g));
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    position.set(1211, 0, -1160);
+    step(DT * 2);
+    expect(grants.filter((g) => g.item === 'item.balsam')).toHaveLength(1);
+    // knocked out: the beat restarts at its checkpoint in today; the player walks back in
+    events.emit('player:caught', { by: 'combat' });
+    step(4);
+    expect(era.current).toBe('today');
+    era.set('1793-07');
+    position.set(1211, 0, -1160);
+    step(1);
+    // Continue: the beat is entered again from the save
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    position.set(1211, 0, -1160);
+    step(1);
+    expect(grants.filter((g) => g.item === 'item.balsam')).toHaveLength(1);
+  });
+
   it('points to Soll even when his one-time introduction has already played', async () => {
     const { state, events, era, step } = await game('k3_1', true);
     state.mutable.systems.story!.said.push('laub.k3.x.zu_soll');

@@ -48,12 +48,22 @@ import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
+import { clearWakeSpot } from './wakeSpot';
 import type { WalkRequest } from '../walk/types';
 import type { AnimalAction } from '../animals/types';
 import type { CinematicPlay } from '../cinematic/types';
 import type { GameEvents } from '../../core/events';
 import type { DialogueItem } from './dialogue/presenter';
 import { knownPoints } from '../travel/points';
+
+/**
+ * „Quelle – hier ist es sicher.“ is a game rule, so it comes the first time the player walks back
+ * into the Quelle from outside, never during the tour and never on a game or chapter start there (round 14,
+ * R14-13: it popped up at the tour's spring station and at every chapter start).
+ */
+export function homeToastDue(o: { inside: boolean; left: boolean; shown: boolean; chapter: string | null | undefined }): boolean {
+  return o.inside && o.left && !o.shown && o.chapter !== 'tour';
+}
 
 /** The nearest Vermessungspunkt the player has measured in (or knows) to x/z. */
 function nearestSurveyed(travel: unknown, x: number, z: number): { name: string; x: number; z: number; d: number } | null {
@@ -275,6 +285,7 @@ class StoryRuntime {
   private pendingAutosave = false;
   inHub = false;
   private hubToastShown = false;
+  private hubLeft = false;
   private storyPrompt = false;
   /** The story's prompt on screen (re-rendered when Touch-Steuerung switches) and the mode it was shown in. */
   private promptShown: PromptAction | null = null;
@@ -435,7 +446,7 @@ class StoryRuntime {
     ctx.storySpeech = {
       get active() {
         const line = story.presenter.current;
-        return line !== null && line.priority !== 'low';
+        return !!line && line.priority !== 'low';
       },
       get holdsBarks() { return story.holdsBarks(); },
     };
@@ -1738,7 +1749,8 @@ class StoryRuntime {
     if (inside === this.inHub) return;
     this.inHub = inside;
     events.emit(inside ? 'hub:enter' : 'hub:leave', {});
-    if (inside && !this.hubToastShown) {
+    if (!inside) this.hubLeft = true;
+    if (homeToastDue({ inside, left: this.hubLeft, shown: this.hubToastShown, chapter: this.slice.chapter })) {
       this.hubToastShown = true;
       ui.toast(t('story.home.enterToast'), 3200);
     }
@@ -1854,7 +1866,9 @@ class StoryRuntime {
     const at = this.caughtAt;
     const frostCatch = this.slice.beat === 'k2_2' && at?.by === 'pack';
     this.caughtAt = null;
-    if (at && at.by === 'combat' && !at.boss) {
+    // … but not past the anchor the way back starts from (round 14, R14-11: a knockout at the K2
+    // Wachhaus woke at the Quelle, 740 m from the Parkzaun where Q had to be pressed)
+    if (at && at.by === 'combat' && !at.boss && !atAnchor) {
       const near = nearestSurveyed(this.ctx.state.state.systems.travel, at.x, at.z);
       if (near && near.d + 60 < Math.hypot(cp.x - at.x, cp.z - at.z)) {
         cp = { x: near.x + 2.5, z: near.z + 2.5, yaw: cp.yaw };
@@ -1862,7 +1876,12 @@ class StoryRuntime {
         atAnchor = false;
       }
     }
-    this.teleport(cp.x, cp.z, cp.yaw);
+    // never pressed against a trunk with the boom inside the bark (R14-11)
+    const forest = ctx.world.forest as Partial<Pick<typeof ctx.world.forest, 'trunksNear'>> | undefined;
+    const collider = ctx.world.collider as Partial<Pick<typeof ctx.world.collider, 'hits'>> | undefined;
+    const solid = typeof collider?.hits === 'function' ? (x: number, z: number) => collider.hits!(x, z, 0.35) : undefined;
+    const spot = clearWakeSpot(typeof forest?.trunksNear === 'function' ? (x, z, r, fn) => forest.trunksNear!(x, z, r, fn) : undefined, cp.x, cp.z, cp.yaw ?? 0, solid);
+    this.teleport(spot.x, spot.z, cp.yaw);
     this.applyLook();
     ctx.player.frozen = false;
     // full meters start over

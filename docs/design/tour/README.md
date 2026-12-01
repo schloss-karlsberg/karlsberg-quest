@@ -105,7 +105,9 @@ fail state) stands.
      distance. The flight caption is visible in the phone viewfinder. Upright walking inside 20 m, running, or creeping on once she has stepped aside.
   Standing still when she looks up ends the alert, as the guide says. The pair stops 25 m on, on
   open ground where there is some, and grazes again; the stop waits 60 s after a flight before the
-  tour moves on (180 s without one, 260 s at the latest). Those clocks stand still while photo mode
+  tour moves on (60 s without one, 120 s at the latest; 180 s and 260 s before round 14, R14-2). At
+  38 s without a photo Gerold says „Wer noch ein Foto will: jetzt. Gleich gehen wir weiter.“ and the
+  photo prompt comes back with its key and the touch button („Fotomodus oben tippen“). Those clocks stand still while photo mode
   is open and for 25 s after it closes, and the stop never ends (or moves the player to the group)
   under the lens (round thirteen, R13-7: the timeout fired while the player searched in the
   viewfinder). The winter coat is a darker grey-brown than the November haze, so the pair and the
@@ -121,6 +123,26 @@ fail state) stands.
   angesehen.“ One that hits a deer sends both running („Und weg.“). A toast says so once, when the
   player stalks the deer with a chestnut in the pack.
 - At 1× the pair is still small in a wide picture.
+
+## Between stops (TASK-231)
+
+- On the six playable legs, Gerold and the visitors make brief remarks about the trail, dogs
+  and what is in view. Spacing is at most 20 seconds at the guide's regular pace. The remarks
+  use existing dialogue presentation without new recordings (caption and murmur; texts and
+  FIKTION labels in [sources.md](sources.md#walking-remarks-t3t14)). A remark plays while the
+  player is within 25 m of the guide or the nearest visitor; a conversation, a shortcut or
+  lagging farther behind skips it. Following the marker is enough to reach each stop.
+- Between the Weiher and Quelle, two of the tour's 24 chestnuts lie together about 5 m off the
+  path below the trail. They can be picked up on foot or with Aktion. The guide keeps the
+  regular route.
+- The guide stops beyond 25 m from the nearest following visitor or the guide, and resumes
+  when the player is within 12 m or goes ahead. The wait call comes once the group has
+  settled beside the path.
+
+At the lens, nearby solid people dither to 20% visibility in third person. The conversation
+partner stays solid, as do people seen from the phone or a cinematic. Visitors walk in two files
+along the trail, leaving the centre open. The Felsenpfad fittings and Quelle scenery dither
+against the lens. On a sharp outdoor ridge the boom tries a clear path to either side.
 
 ## First 15 minutes (2026-11-28, TASK-100)
 

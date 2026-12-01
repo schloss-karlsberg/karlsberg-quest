@@ -4,7 +4,7 @@
  * embers / candle light) and the soft additive glow sprites (lit windows, fire light).
  */
 import { AdditiveBlending, Color, DoubleSide, ShaderMaterial } from 'three';
-import { ATMOS_GLSL, atmosphere } from '../../world/atmosphere';
+import { ATMOS_GLSL, SEE_FRAG_GLSL, atmosphere } from '../../world/atmosphere';
 import { SURF_GLSL, surfaces } from '../../world/surfaces';
 
 const PROP_VERT = /* glsl */ `
@@ -46,6 +46,10 @@ const PROP_FRAG = /* glsl */ `
 precision highp float;
 ${ATMOS_GLSL}
 ${SURF_GLSL}
+#ifdef KQ_PROP_LENS
+uniform vec4 uSeeCam;
+${SEE_FRAG_GLSL}
+#endif
 uniform vec3 uEmissive;
 uniform float uOpacity;
 varying vec3 vWp;
@@ -55,6 +59,13 @@ varying float vGlow;
 varying float vSurf;
 varying vec2 vUv;
 void main() {
+#ifdef KQ_PROP_LENS
+  // These are merged scenery meshes, so fade the surface at the lens, not the whole set.
+  if (uSeeCam.w > 0.0 && uShadowPass < 0.5) {
+    float fade = 1.0 - smoothstep(0.55, 1.25, length(vWp - uSeeCam.xyz));
+    if (kqSeeCut(fade, vWp)) discard;
+  }
+#endif
   if (uOpacity < 1.0 && kqHash12(gl_FragCoord.xy + floor(uTime * 30.0)) > uOpacity) discard;
   vec3 n = normalize(vN);
   if (!gl_FrontFacing) n = -n;
@@ -89,8 +100,9 @@ void main() {
 `;
 
 /** The one material for all props of a set (vertex colours + aGlow). */
-export function propMaterial(): ShaderMaterial {
+export function propMaterial(lensFade = false): ShaderMaterial {
   return new ShaderMaterial({
+    defines: lensFade ? { KQ_PROP_LENS: 1 } : {},
     vertexShader: PROP_VERT,
     fragmentShader: PROP_FRAG,
     uniforms: { ...atmosphere, ...surfaces, uEmissive: { value: new Color(3.2, 1.25, 0.35) }, uOpacity: { value: 1 } },

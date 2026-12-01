@@ -6,6 +6,7 @@
  * fake factory in tests/people.test.ts.
  */
 import { lodFor, type AnimRate } from './locomotion';
+import type { PersonTick } from './standin';
 import { type PersonSpec, SPEC_IDS, resolveSpec } from './specs';
 import { PEOPLE_LOD, type PeopleApi, type Person, type PersonSpawnOpts } from './types';
 
@@ -14,7 +15,7 @@ export interface PersonRuntime extends Person {
   readonly name: string;
   readonly speaker: string | undefined;
   /** `dist`: metres from the camera (the mesh LOD of an authored body). */
-  tick(f: { dt: number; rate: AnimRate; hidden: boolean; reducedMotion: boolean; reducedFlash: boolean; dist?: number }): void;
+  tick(f: PersonTick): void;
   drawStats(): { tris: number; calls: number };
 }
 
@@ -44,6 +45,7 @@ export class PeopleRegistry<P extends PersonRuntime = PersonRuntime> implements 
   private readonly lods = new Map<string, AnimRate | 'hidden'>();
   private readonly warned = new Set<string>();
   private n = 0;
+  private readonly frame: PersonTick = { dt: 0, rate: 'full', hidden: false, reducedMotion: false, reducedFlash: false };
 
   constructor(
     private readonly make: PersonFactory<P>,
@@ -105,14 +107,23 @@ export class PeopleRegistry<P extends PersonRuntime = PersonRuntime> implements 
   }
 
   /** Once per rendered frame: the distance LOD (from the camera) and every person's tick. */
-  tick(dt: number, cam: { x: number; y: number; z: number }, env: { reducedMotion: boolean; reducedFlash: boolean; drawLimit?: number }): void {
-    for (const p of [...this.people.values()]) {
+  tick(dt: number, cam: { x: number; y: number; z: number }, env: { reducedMotion: boolean; reducedFlash: boolean; drawLimit?: number; lensFade?: boolean; partner?: Person }): void {
+    const frame = this.frame;
+    frame.dt = dt;
+    frame.reducedMotion = env.reducedMotion;
+    frame.reducedFlash = env.reducedFlash;
+    for (const p of this.people.values()) {
       const r = p.root.position;
       const d = Math.hypot(r.x - cam.x, r.y - cam.y, r.z - cam.z);
       const limit = env.drawLimit ?? PEOPLE_LOD.drawLimit;
       const l = lodFor(d, this.lods.get(p.id) === 'hidden' ? Math.max(0, limit - PEOPLE_LOD.drawReturnMargin) : limit);
       this.lods.set(p.id, l.hidden ? 'hidden' : l.rate);
-      p.tick({ dt, rate: l.rate, hidden: l.hidden, reducedMotion: env.reducedMotion, reducedFlash: env.reducedFlash, dist: d });
+      frame.rate = l.rate;
+      frame.hidden = l.hidden;
+      frame.dist = d;
+      frame.lens = env.lensFade && !l.hidden && p !== env.partner
+        ? Math.hypot(r.x - cam.x, r.y + p.info.height * 0.6 - cam.y, r.z - cam.z) : undefined;
+      p.tick(frame);
     }
   }
 

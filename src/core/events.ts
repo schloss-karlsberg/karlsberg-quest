@@ -18,6 +18,8 @@ export interface GameEvents {
   'game:title': {};
   /** Pause menu opened/closed (also when pointer lock is lost). */
   'game:pause': { paused: boolean };
+  /** A pause owner changed, even when another owner already holds the simulation. */
+  'game:pause-reason': { reason: string; active: boolean };
   /** Era switched (terrain, sky, buildings already updated when this fires). */
   'era:change': { from: Era; to: Era; restoring?: true };
   /** Terrain relief scan mode changed: 0 normal, 1 hillshade, 2 local relief, 3 VAT-like. */

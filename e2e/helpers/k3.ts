@@ -552,7 +552,7 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
     await questTalk(page, 'peter', 'q.k3.lehnstuhl');
     expect(await quest(page, 'q.k3.lehnstuhl')).toBe('done');
 
-    // ---- 3.2 Küchenhof: five Raffschatten have Hanne's basket ------------------------------------------
+    // ---- 3.2 Küchenhof: four Raffschatten (one an elite) have Hanne's basket ------------------------------------------
     const toKh = await page.evaluate(() => (window as Any).k3h.walk([[1221, -1132], [1221.2, -1140.8], [1218.2, -1159.1], [1214, -1170]], { chunk: 12 }));
     expect(toKh.stuck, JSON.stringify(toKh)).toBe(false);
     await page.evaluate(() => {

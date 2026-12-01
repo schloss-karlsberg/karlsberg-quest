@@ -292,6 +292,11 @@ export class DialoguePresenter {
     }
   }
 
+  /** The line has been said: its recording ended, or all of it was on screen for a minimum read. */
+  private delivered(c: Active): boolean {
+    return c.clip ? c.clip.state === 'ended' : (this.o.reducedMotion() || c.typed === c.text.length) && c.shownFor >= MIN_READ_S;
+  }
+
   /** An explicit item preempts the current line. Otherwise it has finished or the card is idle. */
   private next(interrupt?: DialogueItem): void {
     const item = interrupt ?? this.queue.take(this.o.held);
@@ -300,10 +305,7 @@ export class DialoguePresenter {
       if (previous.item.group !== undefined) this.interruptedGroups.add(previous.item.group);
       if (interrupt?.interrupt) {
         // Check before stopping the clip so only a naturally ended recording counts as delivered.
-        const delivered = previous.clip
-          ? previous.clip.state === 'ended'
-          : (this.o.reducedMotion() || previous.typed === previous.text.length) && previous.shownFor >= MIN_READ_S;
-        if (!delivered) this.queue.resume(previous.item);
+        if (!this.delivered(previous)) this.queue.resume(previous.item);
       }
     }
     this.stopClip();
@@ -401,8 +403,14 @@ export class DialoguePresenter {
       this.prune = 0;
       // a history line that a fight (or a boss's reveal) now holds steps back and plays again after
       // it (playtest round 5: the Baumagazin lecture sat over four Steinfresser)
+      // … unless it has already been read: round 14 (R14-7) heard Laub's straw line twice when the
+      // Lehnstuhl fight began just as it finished
       const h = this.cur;
       if (h && h.item.lore && this.o.held?.(h.item)) {
+        if (this.delivered(h)) {
+          this.next();
+          return;
+        }
         this.stopClip();
         this.queue.unshift(h.item);
         this.cur = null;

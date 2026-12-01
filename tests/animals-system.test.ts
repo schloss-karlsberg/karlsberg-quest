@@ -128,7 +128,7 @@ function setup(opts: { save?: AnimalSave; photoMods?: Record<string, unknown>; p
 const RICKE: AnimalAction = { do: 'animal', op: 'spawn', kind: 'reh', look: 'ricke', id: 'ricke', x: 0, z: 0, yaw: 0, era: 'today', shy: { notice: 30, flee: 20, settle: 25 } };
 const KITZ: AnimalAction = { do: 'animal', op: 'spawn', kind: 'reh', look: 'kitz', id: 'kitz', follow: 'animal:ricke', spacing: 1.5, era: 'today' };
 
-it.each([false, true])('teaches the chestnut throw at the deer stop and clears it on departure (touch: %s)', (touchMode) => {
+it.each([false, true])('keeps the deer flight caption in the finder and clears the chestnut hint on departure (touch: %s)', (touchMode) => {
   vi.stubGlobal('window', {});
   const state = new GameStateStore(createInitialState());
   state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't9' };
@@ -136,12 +136,13 @@ it.each([false, true])('teaches the chestnut throw at the deer stop and clears i
   const events = new EventBus();
   const prompt = vi.fn();
   const toast = vi.fn();
+  const subtitle = vi.fn();
   const ctx = {
     events, state, era: { current: 'today' }, tourCrowd: {},
     player: { position: { x: 36, y: 300, z: 0 }, stats: { speed: 0 }, stance: 'stand' },
     world: { heightAt: () => 300, coverAt: () => 0, surfaceAt: () => 'meadow', collider: { enabled: false }, heightfield: { slopeDeg: () => 0 } },
     settings: { state: { reducedMotion: true } },
-    ui: { hud: { prompt, subtitle: vi.fn() }, toast, modals: { count: 0 } },
+    ui: { hud: { prompt, subtitle }, toast, modals: { count: 0 } },
     input: { touchMode, bindings: { throw: ['KeyF'] } },
     loop: { time: 0 },
   } as unknown as GameContext;
@@ -157,6 +158,14 @@ it.each([false, true])('teaches the chestnut throw at the deer stop and clears i
     state.mutable.flags['tour.reh.briefed'] = true;
     animals.update(DT);
     expect(prompt).toHaveBeenLastCalledWith(expect.any(String), expect.stringContaining('Kastanie neben die Rehe'), 'deer-nut');
+    events.emit('photo:open', {});
+    events.emit('animal:alert', { id: 'tour-doe' });
+    animals.update(DT);
+    expect(subtitle).not.toHaveBeenCalled();
+    events.emit('animal:fled', { id: 'tour-doe', by: 'player', dist: 19 });
+    animals.update(DT);
+    expect(subtitle).toHaveBeenCalledExactlyOnceWith(null, '[Die Rehe springen ab]', 2800, false, true);
+
     state.mutable.systems.story!.beat = 't11';
     animals.update(DT);
     expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'deer-nut');

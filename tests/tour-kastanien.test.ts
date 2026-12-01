@@ -80,6 +80,16 @@ describe('the tour chestnuts (TASK-002)', () => {
     expect(everywhere.filter((a) => a.do === 'loot' && (a as LootAction).item === ITEM).length).toBe(24);
   });
 
+  it('places the spring-walk detour within a few steps of the midway remark', () => {
+    const [a, b] = chestnuts.filter(({ a }) => ['tour.kastanie.22', 'tour.kastanie.23'].includes(a.id!)).map(({ a }) => a);
+    expect(Math.hypot(a!.x! - b!.x!, a!.z! - b!.z!)).toBeLessThan(3);
+    for (const pickup of [a!, b!]) {
+      const distance = toSection(pickup.x!, pickup.z!, 'weiher', 'quelle');
+      expect(distance).toBeGreaterThan(4);
+      expect(distance).toBeLessThan(7);
+    }
+  });
+
   it('near the path (≤ 12 m, most ≤ 4 m), clear of the stops, the deer and the Fläschchen', () => {
     const t9 = tour.beats.find((b) => b.id === 't9')!;
     const doe = (t9.enter ?? []).find((a) => a.do === 'animal' && (a as { id?: string }).id === 'ricke') as unknown as { x: number; z: number };

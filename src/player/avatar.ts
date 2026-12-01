@@ -144,6 +144,13 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 const STRIDE = { walk: 1.75, run: 3.3 };
 
 /**
+ * The staff on the back leans this far from upright (rad). Round 14 (R14-16): at about 22° the
+ * red-and-white Messstab crossed the lower third-person frame diagonally from the tour's t13 on;
+ * at 12° it stays behind the back and the backpack.
+ */
+export const STAFF_BACK_TILT = (12 * Math.PI) / 180;
+
+/**
  * Where the gear sits on the authored (MPFB) body, measured on the mesh in the Idle pose so any
  * body / outfit fits: the lantern this far (m) outside the hip's surface, the staff this far behind
  * the back (any gear on the back included).
@@ -700,15 +707,15 @@ export class Avatar {
     if (chest) {
       this.poseFor(rig, 'Idle');
       const c = chest.getWorldPosition(new Vector3());
-      // across the backpack: diagonal, the shoe down by the right hip, the butt over the left
-      // shoulder. The authored body: just behind its back (any gear on the back included), measured on the mesh.
+      // along the backpack, a little slanted: the shoe down by the right hip, the butt over the left
+      // shoulder (STAFF_BACK_TILT). The authored body: just behind its back (any gear on the back included), measured on the mesh.
       let back = -0.27;
       if (this.kind !== 'quaternius') {
         const z = this.bodyExtent(rig, 'default', (p) => Math.abs(p.x - c.x) < 0.12 && p.y > c.y - 0.16 && p.y < c.y + 0.1, (p) => -p.z);
         back = z === null ? -0.25 : -z - c.z - MPFB_GEAR.backOut;
       }
       const pos = c.clone().add(new Vector3(0.0, 0.02, back));
-      const dir = new Vector3(-0.38, -0.92, 0).normalize();
+      const dir = new Vector3(-Math.sin(STAFF_BACK_TILT), -Math.cos(STAFF_BACK_TILT), 0);
       this.attachAt(rig, chest, this.staffBack, pos, dir, new Vector3(0, 0, -1));
     }
   }

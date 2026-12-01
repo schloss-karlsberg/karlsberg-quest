@@ -46,6 +46,8 @@ import {
 import type { LoadedModel } from '../../assets/loader';
 import { kqStandard } from '../../render/standard';
 import { Rig } from '../characters/rig';
+import { lensFade } from '../npc/look';
+import { lensBand, patchPeopleLens, setPeopleOpacity } from './lens';
 import { ghostMaterials, ghostShared, linHex } from '../characters/shaders';
 import { AUTHORED_KIT, lod1Level } from './authored';
 import {
@@ -148,6 +150,8 @@ export interface Dressed {
   solid: MeshStandardMaterial;
   /** Cloned for this person and disposed with it. Shared materials belong to the kit. */
   owned: boolean;
+  /** Optional shared opacity bands for the authored palette. */
+  lensMaterials?: readonly MeshStandardMaterial[];
   /** Ghost look: the cloth colour (linear). */
   cloth: Color;
   /** 0 = the full mesh, 1 = the LOD1 copy (shown beyond PEOPLE_LOD.lod1). */
@@ -199,6 +203,7 @@ export const STANDIN_KIT: BodyKit = {
     solid.roughness = slot === 'Skin' ? 0.62 : slot === 'Gold' ? 0.4 : slot === 'Eye' ? 0.3 : 0.82;
     solid.metalness = slot === 'Gold' ? 0.5 : 0;
     kqStandard(solid, { ambient: 1.15 });
+    patchPeopleLens(solid);
     solid.alphaHash = false;
     solid.opacity = 1;
     return { solid, owned: true, cloth: hex !== null ? linHex(hex) : solid.color.clone(), lod: 0 };
@@ -342,6 +347,8 @@ export interface PersonTick {
   reducedFlash: boolean;
   /** Distance from the camera (m): an authored body shows its LOD1 beyond PEOPLE_LOD.lod1 (default 0: LOD0). */
   dist?: number;
+  /** Distance to the chest from the active third-person lens, when eligible. */
+  lens?: number;
 }
 
 /** Debug / test snapshot of a person (`kq.people.get`). */
@@ -379,11 +386,13 @@ export interface PersonState {
   /** Which body draws the person, and its mesh LOD (an authored body: 1 beyond PEOPLE_LOD.lod1). */
   body: BodyKit['name'];
   lodLevel: 0 | 1;
+  lensAlpha: number;
 }
 
 interface Part {
   mesh: Mesh;
   solid: MeshStandardMaterial;
+  lensMaterials?: readonly MeshStandardMaterial[];
   cloth: Color;
   ghost?: { body: ShaderMaterial; depth: ShaderMaterial };
   twin?: Mesh;
@@ -433,7 +442,7 @@ export class StandInPerson implements Person {
   private resolveReady: (ok: boolean) => void = () => {};
   private isReady: boolean | null = null;
   private rig: Rig | null = null;
-  private fallback: Mesh | null = null;
+  private fallback: Mesh<CapsuleGeometry, MeshStandardMaterial> | null = null;
   private readonly parts: Part[] = [];
   private shared: Record<string, { value: unknown }> | null = null;
   private readonly owned: Material[] = [];
@@ -482,6 +491,7 @@ export class StandInPerson implements Person {
   private sinceEval = 0;
   private needsPose = true;
   private ghostAlpha = 0;
+  private lensAlpha = 1;
 
   constructor(
     readonly id: string,
@@ -566,7 +576,7 @@ export class StandInPerson implements Person {
           m.visible = false;
           continue;
         }
-        const { solid, owned, cloth, lod } = d;
+        const { solid, owned, cloth, lod, lensMaterials } = d;
         if (owned) this.owned.push(solid);
         if (lod === 1) this.hasLod1 = true;
         m.frustumCulled = true;
@@ -577,7 +587,7 @@ export class StandInPerson implements Person {
         m.material = solid;
         const g = m.geometry;
         const tris = Math.round((g.index ? g.index.count : g.getAttribute('position').count) / 3);
-        this.parts.push({ mesh: m, solid, cloth, tris, lod });
+        this.parts.push({ mesh: m, solid, cloth, tris, lod, lensMaterials });
       }
       this.showLod();
       // clips: locomotion split into legs / upper body; one-shots as upper-only and full-body copies
@@ -623,6 +633,7 @@ export class StandInPerson implements Person {
     geo.translate(0, s.height / 2, 0);
     const p = s.palette;
     const mat = kqStandard(new MeshStandardMaterial({ color: p.Green ?? p.LimeGreen ?? p.Brown ?? 0x808080, roughness: 0.8 }), { ambient: 1.15 });
+    patchPeopleLens(mat);
     this.geos.push(geo);
     this.owned.push(mat);
     const m = new Mesh(geo, mat);
@@ -659,11 +670,19 @@ export class StandInPerson implements Person {
         p.mesh.castShadow = false;
         p.twin!.visible = !this.hasLod1 || p.lod === this.lodLevel;
       } else {
-        p.mesh.material = p.solid;
+        this.applyLens(p, this.lensAlpha);
         p.mesh.renderOrder = 0;
         p.mesh.castShadow = true;
         if (p.twin) p.twin.visible = false;
       }
+    }
+  }
+
+  private applyLens(part: Part, alpha: number): void {
+    if (part.lensMaterials) part.mesh.material = part.lensMaterials[lensBand(alpha)]!;
+    else {
+      part.mesh.material = part.solid;
+      setPeopleOpacity(part.solid, alpha);
     }
   }
 
@@ -806,6 +825,12 @@ export class StandInPerson implements Person {
         this.lodLevel = l;
         this.showLod();
       }
+    }
+    const alpha = this.look === 'solid' ? lensFade(f.lens) : 1;
+    if (alpha !== this.lensAlpha) {
+      this.lensAlpha = alpha;
+      if (this.look === 'solid') for (const part of this.parts) this.applyLens(part, alpha);
+      if (this.fallback) setPeopleOpacity(this.fallback.material, alpha);
     }
     if (wasHidden && this.root.visible) this.needsPose = true;
     const rig = this.rig;
@@ -1004,6 +1029,7 @@ export class StandInPerson implements Person {
       drawCalls: st.calls,
       body: this.kit.name,
       lodLevel: this.lodLevel,
+      lensAlpha: this.lensAlpha,
     };
   }
 

@@ -191,6 +191,19 @@ describe('third-person camera rig', () => {
     expect(cam.position.z).toBeCloseTo(rig.zoom, 1);
   });
 
+  it('takes an open side of a steep outdoor ridge before shortening to the head', () => {
+    const rig = new CameraRig();
+    const cam = new PerspectiveCamera();
+    const rock: CameraWorld = {
+      ...flat,
+      heightAt: (x, z) => x > 0.45 && z > 0.8 ? 5 : 0,
+    };
+    settle(rig, cam, rock, input({ reducedMotion: true }));
+    expect(rig.distance).toBeCloseTo(rig.zoom);
+    expect(cam.position.x).toBeLessThan(0.45);
+    expect(cam.position.y).toBeGreaterThan(rock.heightAt(cam.position.x, cam.position.z));
+  });
+
   it('indoors the camera stays under the ceiling', () => {
     const rig = new CameraRig();
     const cam = new PerspectiveCamera();

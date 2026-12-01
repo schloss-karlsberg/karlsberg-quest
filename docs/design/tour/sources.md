@@ -12,16 +12,16 @@ The coordinates are game coordinates in metres (x / z). Beat IDs come from the [
 | `t2` | `parkplatz`, station 1 | `imhoff.t.02` turns attention to the ridge. After Jost’s dog line, speaking to Gerold opens the once-only `npc:talk` greeting in three steps. Closing the conversation completes the beat. There is a 60 s fallback for players who do not start the conversation. |
 | `t3` | Walk to `abzweig` 515.2 / −729.9 | Keep `imhoff.t.los` as a brief departure cue, with the waiting bark for stragglers. Arrival advances the beat. |
 | `t4` | `abzweig` → fade and warp to `einstieg` 623.4 / −485.9 | `imhoff.t.abkuerzen` is a short cue before the cut. The guide is sent toward `felsen`. |
-| `t5` | Walk from `einstieg` to `felsen` | Leave the walking and sprint prompt clear. Arrival opens station 2. |
+| `t5` | Walk from `einstieg` to `felsen` | Leave the walking and sprint prompt clear; the [walking remarks](#walking-remarks-t3t14) start 25 m after the cut. Arrival opens station 2. |
 | `t6` | `felsen` 682.9 / −596.1, station 2 | Gather for all four station lines and the player’s response. The group moves on after the response finishes or is skipped. |
-| `t7` | Walk to `wind` 676.1 / −635.7 | Leave the slope quiet apart from the waiting bark if triggered. Arrival opens the dog scene. |
+| `t7` | Walk to `wind` 676.1 / −635.7 | Leave the slope to the [walking remarks](#walking-remarks-t3t14) and the waiting bark if triggered. Arrival opens the dog scene. |
 | `t8` | `wind`, dogs and wind | Leave wind, barking, the cinematic and Jost’s call room to be heard. Gerold’s `imhoff.t.wind` is an exit line after the dog scene, a **FIKTION** guess about what startled them. |
-| `t9` | Walk to `reh` 727.4 / −751.5 | The deer spawn as the guide walks. Leave their approach clear apart from the waiting bark if triggered. |
+| `t9` | Walk to `reh` 727.4 / −751.5 | The deer spawn as the guide walks. Leave their approach to the [walking remarks](#walking-remarks-t3t14), which end 24 m before the stop, and the waiting bark if triggered. |
 | `t10` | `reh`, photo cue | Open with `imhoff.t.reh1` and `imhoff.t.reh2` quietly. Leave the stalk and photo quiet. Gerold reacts with `imhoff.t.reh.alert`, `imhoff.t.reh3`, or `imhoff.t.reh.schnell` on the corresponding outcome. |
 | `t11` | Fade and warp to `damm` 837 / −839.5 | `imhoff.t.weiter` is a delayed departure cue. The guide is sent toward `weiher`. Leave the cut clear of new history. |
 | `t12` | `damm` → `weiher` | The **FIKTION** meeting uses `marlene.t.cameo` and Gerold’s `imhoff.t.marlene`. Leave that exchange clear. Arrival opens station 3. |
 | `t13` | `weiher` 897.2 / −845.3, station 3 | Gather for all four station lines. The group stays through the last line or until it is skipped. |
-| `t14` | Walk to `quelle` 1062 / −836.7 | Leave the uphill walk clear apart from the waiting bark if triggered. Arrival opens station 4. |
+| `t14` | Walk to `quelle` 1062 / −836.7 | Leave the uphill walk to the [walking remarks](#walking-remarks-t3t14) and the waiting bark if triggered. Arrival opens station 4. |
 | `t15` | `quelle`, station 4 | Gather for all four station lines and `imhoff.t.pause`. After the farewell finishes or is skipped, the group continues via `p-aufstieg` and the pause timer starts. |
 | `t16` | Trough 1059.3 / −833.1 | Gerold falls silent. Give the trough its pause. At 9 s the player notices the glint. After 10 s, entering the 1.6 m radius (or already standing there) advances to the compass. |
 | `t17` | Trough, handoff to Laub | The group and dogs despawn. The compass clink is captioned, then Laub speaks. The player touches the water to trigger the shift. Keep Gerold silent. |
@@ -81,6 +81,37 @@ The deer scene is **FIKTION** (the spot, the pair, their behaviour). Their look 
 - **FAKT** In winter roe deer are light to dark grey („Im Winter sind Rehe eher hell- bis dunkelgrau“), and the rump patch, the „Spiegel“ (yellowish white in summer, per Wikipedia below), is more pronounced then („Der Spiegel ist dann stärker ausgeprägt“). Source: Deutsche Wildtier Stiftung, „Reh“, https://www.deutschewildtierstiftung.de/wildtiere/reh (read 2026-11-28).
 - **FAKT** The winter coat varies between light and dark grey; a fawn's spots are gone by about two months of age. Source: Wikipedia, „Reh“, https://de.wikipedia.org/wiki/Reh (read 2026-11-28).
 - Neither source names white throat patches in winter; the stand-in's pale throat is a placeholder of the art (`src/systems/fauna/specs.ts`).
+
+## Deer stop hint (`t10`)
+
+| Line | Text | Label |
+| --- | --- | --- |
+| `imhoff.t.reh.tipp` | Gerold: „Wer noch ein Foto will: jetzt. Gleich gehen wir weiter.“ | **FIKTION** Second photo hint at 38 s without a photo (round 14, R14-2); no recording, caption and murmur. |
+
+## Walking remarks (`t3`–`t14`)
+
+Short optional lines on the six walks (TASK-231), one about every 30 m of route (15 to 20 s at the guide's pace). They have no recordings: the caption shows with the procedural murmur. A remark plays when the guide passes its metre mark while the player is within 25 m of the guide or the nearest visitor and no conversation is open; a missed remark is not repeated. All of them are **FIKTION** (dialogue written for the game); they state no history. „Unten am Hang stehen manchmal Rehe“ only stages the deer stop that follows.
+
+| Beat | Route mark | Line | Text |
+| --- | --- | --- | --- |
+| `t3` | 26 m | `imhoff.t.walk.abzweig` | Gerold: „Gleich an der Gabelung biegen wir ab.“ |
+| `t5` | 349 m | `imhoff.t.walk.felsen-weg` | Gerold: „Für den Weg hier hätte ich die alten Schuhe anziehen sollen.“ |
+| `t5` | 379 m | `solld.t.walk.felsen-steigung` | Herr Soll: „Auf der Karte sah das flacher aus.“ |
+| `t5` | 409 m | `imhoff.t.walk.felsen-talseite` | Gerold: „Schaut mal zwischen den Stämmen runter. Da merkt man erst, wie hoch wir schon sind.“ |
+| `t5` | 438 m | `imhoff.t.walk.felsen-voraus` | Gerold: „Gleich kommen die Felsen. Da bleiben wir kurz stehen.“ |
+| `t7` | 480 m | `jostd.t.walk.wind-hunde` | Jost: „Diane, Bijou, bleibt bei mir. Gleich habt ihr wieder Platz.“ |
+| `t9` | 532 m | `solld.t.walk.hang-kastanien` | Herr Soll: „Neben dem Weg liegen noch Kastanien. Die hier lass ich den Eichhörnchen.“ |
+| `t9` | 562 m | `mats.t.walk.hang-kompass` | Mats: „Mein Kompass spinnt schon wieder.“ |
+| `t9` | 593 m | `jostd.t.walk.hang-spuren` | Jost: „Diane hat schon wieder was in der Nase. Die findet jede Spur.“ |
+| `t9` | 624 m | `imhoff.t.walk.hang-laub` | Gerold: „Hört ihr das Laub unter den Schuhen? So leise wie die Hunde sind wir jedenfalls nicht.“ |
+| `t9` | 655 m | `solld.t.walk.hang-ruhe` | Herr Soll: „Hier hört man mal keine Autos. Dafür bin ich hochgekommen.“ |
+| `t9` | 685 m | `imhoff.t.walk.hang-leise` | Gerold: „Ab hier ein bisschen leiser, ja? Unten am Hang stehen manchmal Rehe.“ |
+| `t12` | 897 m | `imhoff.t.walk.damm-ufer` | Gerold: „Vorne am Ufer bleiben wir stehen. Da könnt ihr euch in Ruhe umsehen.“ |
+| `t14` | 950 m | `imhoff.t.walk.quelle-weiher` | Gerold: „Wer sich noch einmal zum Weiher umdrehen will: Jetzt sieht man ihn noch.“ |
+| `t14` | 980 m | `solld.t.walk.quelle-fund` | Herr Soll: „Da drüben im Laub liegen Kastanien. Die sehen noch gut aus.“ |
+| `t14` | 1010 m | `imhoff.t.walk.quelle-messstab` | Gerold: „Pass gut auf Marlenes Messstab auf. Den will sie beim Fest heil zurück.“ |
+| `t14` | 1040 m | `mats.t.walk.quelle-wasser` | Mats: „Ich hör schon Wasser! Sind wir gleich da?“ |
+| `t14` | 1070 m | `imhoff.t.walk.quelle-kurve` | Gerold: „Gleich hinter der Kurve kommt die Quelle. Dann habt ihr es geschafft.“ |
 
 ## Timing and recording
 

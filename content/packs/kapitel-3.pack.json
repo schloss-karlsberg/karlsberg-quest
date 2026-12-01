@@ -1606,7 +1606,7 @@
     {
       "id": "hanne.k3.05",
       "speaker": "hanne",
-      "text_de": "Der war an der Tür zum Saal. Matthes hat die Wand drumrum gemacht. Nimm, was du willst. Irgendwas soll übrig bleiben.",
+      "text_de": "Der war an der Tür zum Saal. Matthes hat die Wand drumrum gemacht. Nehmen Sie, was Sie wollen. Irgendwas soll übrig bleiben.",
       "trigger": {
         "event": "npc:talk",
         "npc": "hanne",
@@ -1639,7 +1639,7 @@
     {
       "id": "hanne.k3.07",
       "speaker": "hanne",
-      "text_de": "Den behältst du. Ich hab die Wand im Kopf, das reicht mir.",
+      "text_de": "Den behalten Sie. Ich hab die Wand im Kopf, das reicht mir.",
       "trigger": {
         "event": "npc:talk",
         "npc": "hanne",

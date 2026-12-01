@@ -191,6 +191,10 @@ Abilities cost Atem too: Ausfall 15 · Erdstoß 25 · Wirbel 28.
   `combat:bann`: the **hunt** scatters pack hounds in the cone for 4 s (they cannot be damaged — "Die
   Meute schlägt man nicht. Man entkommt ihr."), the **menagerie** jaguar retreats.
 - **Schnellgegenstand** (H): drink / use in 0.6 s (can be interrupted by a hit).
+- **Briefing hold** (round 14, R14-5; `BRIEFING_AFTER`, `BRIEFING_MAX` in combat/index.ts): a fight that
+  opens while a story line is speaking (Laub explaining the Irrlichter at the Wachhaus) holds the ordinary
+  enemies' attacks until the line has ended plus 3 s, or until the player attacks in any way (a swing, the
+  Bannlicht, an ability, or any hit that lands, a chestnut included); at most 20 s per fight. Bosses keep their own reveal and award holds.
 
 ### 4.7 The player character (`src/player/avatar.ts`)
 
@@ -1377,6 +1381,9 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 | Skipping the Westblick view on Continue (TASK-191, 2026-12-01) | Restart the authored view from a pending 1796 checkpoint. An in-view checkpoint in 1789 returns to 1796 at the saved position. After the return the Baumagazin lead remains available. |
 | Combat state at input and save boundaries (round 13, 2026-12-01) | Bolts and charges check their path between samples. A non-finite encounter tier uses tier one. Hound lunges read the same dodge window as combat. Continue clears unfinished combat actions and any rewards queued by the outgoing session. |
 | The travel map can distract from a chase retry (2026-12-01) | Travel suggestions wait while the Karlslust chase, the frost patrol or the February Parforcejagd needs to be played, and fast travel waits in their past era. The present keeps the map's way back to the anchor. |
+| Hidden-tab travel (TASK-213, 2026-12-01) | The arrival curtain clock stops while the tab is hidden. Landing and its autosave wait for visibility and the rest of the clock. |
+| Tour camera crowding (TASK-230, 2026-12-01) | Nearby people and selected scenery dither at the third-person lens. The guide stays solid during a conversation. The walk formation leaves the trail centre open, and the outdoor rig tests lateral clearance when the terrain crane is exhausted. |
+| Guided tour walks (TASK-231, 2026-12-01) | Route-distance remarks and a short chestnut detour give the walks optional activity. The nearest group member sets the wait distance. The guide stops first and calls once the visitors settle beside the trail. |
 | World transitions can overlap (2026-12-01) | An interrupted trip releases its curtain and its pause. A slot load discards the outgoing era effect and its arrival actions. The phone lowers on a crossing or capture. The Festsaal choice waits while the player is frozen, and an era change retires waiting barks. |
 | Kennel progress restarts on Continue (TASK-212, 2026-12-01) | Preserve the July gate’s local clock on new saves. The present-day pack resumes calming with the objective already earned and proceeds to Jost. |
 | July kennel fallback fires on arrival (TASK-191, 2026-11-30) | Only local July game time counts toward Jost's 75-second fallback, leaving the latch action available after time spent elsewhere. |

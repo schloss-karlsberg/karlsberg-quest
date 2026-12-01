@@ -93,7 +93,12 @@ export interface PackOptions {
   maxBites?: number;
   /** patrol: sentry beats — hound i walks from `a` to `b` and back (`speed` × patrol pace). */
   beats?: { a: XZ; b: XZ; speed?: number }[];
+  /** Seconds after the start in which nobody notices the player (a patrol's reading window). */
+  calm?: number;
 }
+
+/** How far (m) a lit or upright player may move from the patrol's start spot before its opening calm ends. */
+export const CALM_ROAM = 6;
 
 /** Names from the bible (Jost, 08-stimmen §5); the sixth is ours, in the same style. FIKTION. */
 export const HOUND_NAMES = ['Diane', 'Sultan', 'Fanfare', 'Rauhreif', 'Bijou', 'Mirza', 'Melampe', 'Hektor', 'Brisée', 'Tambour'] as const;
@@ -298,6 +303,8 @@ export class PackSim {
   lungeCd = 0;
   /** Seconds of grace after a bite: the pack eases off and cannot catch (you stumble, they hold). */
   graceT = 0;
+  /** Seconds left of the opening calm (PackOptions.calm): perception is off. */
+  calmT = 0;
   /** Lunges started / dodged (tests, debug). */
   readonly lungeStats = { started: 0, dodged: 0 };
   /** The player's ground velocity (smoothed): a lunge aims where you will be. */
@@ -321,6 +328,7 @@ export class PackSim {
     this.tune = makeTuning(opt);
     this.origin = { x: player.x, z: player.z };
     this.howlT = this.rng.range(6, 14);
+    this.calmT = Math.max(0, opt.calm ?? 0);
     this.area = graph ? graph.within(opt.x, opt.z, opt.radius).filter((i) => !this.isWater(graph.xs[i]!, graph.zs[i]!)) : [];
     this.inArea = new Set(this.area);
     const spawn = opt.from ? this.spawnAt(opt.from, player) : this.pickSpawn(player);
@@ -697,6 +705,15 @@ export class PackSim {
   // perception
 
   private perceive(dt: number, p: PlayerSense): void {
+    // The calm is time to read and to act (lantern out, down low). A player who walks on without
+    // doing so ends it, so nobody strolls lit and upright past the patrol inside the window.
+    const hidden = !p.lanternLit && p.stance !== 'stand';
+    if (this.calmT > 0 && !hidden && Math.hypot(p.x - this.origin.x, p.z - this.origin.z) > CALM_ROAM) this.calmT = 0;
+    if (this.calmT > 0) {
+      this.calmT = Math.max(0, this.calmT - dt);
+      for (const a of this.agents) a.sees = 0;
+      return;
+    }
     const w = this.world;
     const hollow = hollowness(w, p.x, p.z);
     const inWater = this.isWater(p.x, p.z);

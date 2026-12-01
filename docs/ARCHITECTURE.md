@@ -919,7 +919,9 @@ story ──shift:request─────▶ fx ──shift:begin / era.set + shi
 hunt, fx ──player:caught──▶ story (curtain, threats off, instant return to today, checkpoint beat)
                             chronik (finishes a running echo; nothing is lost since D-008)
                             combat (`boss: true` when a boss had you; HP refilled on the wake's teleport;
-                            a non-boss catch wakes at the nearest surveyed point when 60 m nearer)
+                            a non-boss catch wakes at the nearest surveyed point when 60 m nearer,
+                            unless it already wakes at the way-back anchor; the wake spot steps off
+                            tree trunks and out of the camera boom's way, never into a wall: story/wakeSpot.ts)
 hunt ──hunt:alert {state:'chasing'}──▶ combat (running costs Atem at half rate: `SimInput.hunted`)
 chronik ──echo:start / echo:line / echo:end──▶ fx/stage (staged memories: the rewind, 1840, the Kabinett door, the departure)
 story ──story:cue 'k2-frost' / 'k2-thaw' / 'k2-candle' / 'k4-quader' / 'end-prints' / 'k1-papers' / 'frost-breath' / 'stage-off'──▶ fx/stage
@@ -1918,7 +1920,7 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   story threat is active. The Karlslust chase, February frost patrol and Parforcejagd keep
   travel suggestions off throughout and fast travel off in their past era, through the restarted
   lead-in; in the present the map can still take the player back to the anchor (after a capture or
-  a Q-hold home). A running story line blocks travel with its own reason („Gerade spricht jemand …“). Story objectives far away (> 400 m, `ANNOUNCE_MIN`; 600 m before playtest round 10) whose goal lies within 140 m of a
+  a Q-hold home). A running story line blocks travel outside the map with its own reason („Gerade spricht jemand …“). The open map pauses that line, so from the map it never refuses: the trip goes ahead and the line plays on after the arrival (round 14, R14-4). Story objectives far away (> 400 m, `ANNOUNCE_MIN`; 600 m before playtest round 10) whose goal lies within 140 m of a
   known point get one Laub line "Drücken Sie M …".
   The Karlsbergquelle tripod (round 10, 1072/−825) stands on the bench east of the spring, 14.7 m
   from the trough's water: its 7 m circle never reaches the touch reach (`quelle/layout.ts`
@@ -2040,15 +2042,17 @@ pause the logic.
   (freeze), `release` (back to following), `despawn {group}` (disposes the whole group, the guide
   included unless another group still uses him), `warp {group, to, route?}`.
 - Per step: walkers step against the player position; slots recomputed at 10 Hz
-  (`followSlots` / `gatherSlots` + `assignSlots`, stable), `separate` and
+  (`followSlots` / `laneSlots` / `gatherSlots` + `assignSlots`, stable), `separate` and
   `pushOutOfTrunks(forest.trunksNear)` at 10 Hz, `stepMember` every step (walk 1.6 m/s, run 2.4 m/s
   beyond 8 m, teleport beyond 60 m). Per drawn frame the bodies follow: y from `world.heightAt`, the
   heading (0 faces −z, the walker convention; people take it as is), speed; hidden beyond 220 m.
 - Events: `npc:arrived {npc, at, route, skipped}` (`at` = the stop id or 'end'), `group:waiting
-  {group, leader, dist}`, `group:resumed {group, leader}`, `walk:bark {npc, id}`.
-- **Barks**: a waiting walker with `wait.bark` emits `walk:bark {npc, id}` when it starts waiting
-  and then at most every 20 s, never while a conversation is open. The barks system speaks it like
-  any event, so the story writes the lines as bark lines with a trigger on it: ids
+  {group, leader, dist}`, `group:resumed {group, leader}`, `walk:bark {npc, id}` and
+  `walk:remark {npc, id}` at authored metre marks during nearby walks.
+- **Barks**: the following tour measures wait and resume distance from its nearest member.
+  A waiting guide with `wait.bark` emits `walk:bark {npc, id}` once the followers settle and
+  every 20 s thereafter when conversation is quiet. Catch-up or arrival clears a queued wait line.
+  The barks system matches pack lines by their trigger: ids
   `imhoff.bark.wait.NN`, `trigger: { "event": "walk:bark", "id": "imhoff.bark.wait" }`.
 - **Conversation**: `npc:conversation {npc, open}` for a walker (its id or its speaker, `imhoff`)
   stops it and its group; its body is left to the npc system (face / lookAt / talk) until the end.

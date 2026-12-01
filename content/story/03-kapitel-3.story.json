@@ -289,8 +289,10 @@
     {
       "id": "k3_1",
       "title_de": "Der Nachmittag",
-      "checkpoint": "k3_0",
+      "checkpoint": "k3_1",
+      "wake": { "x": 1213, "z": -1111, "yaw": 315, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
       "enter": [
+        { "do": "look", "time": "day" },
         { "do": "meter", "id": "oil", "active": true, "seconds": 720, "text": "Die Laterne ist leer. Die Erinnerung lässt dich los …" },
         { "do": "npc", "op": "spawn", "npc": "hanne", "x": 1216, "z": -1190, "era": "1793-07", "chapter": "k3", "yaw": 200, "mood": "warm" },
         { "do": "npc", "op": "spawn", "npc": "soll", "room": "B03.1.eg-registratur", "x": 1198.8, "z": -1152.6, "era": "1793-07", "chapter": "k3", "yaw": 90 },
@@ -337,7 +339,18 @@
             }
           ]
         },
-        { "id": "galerie", "when": { "room": "B06.1.bildergalerie" }, "do": [{ "do": "say", "line": "laub.k3.galerie_leer", "delay": 1 }] }
+        { "id": "galerie", "when": { "room": "B06.1.bildergalerie" }, "do": [{ "do": "say", "line": "laub.k3.galerie_leer", "delay": 1 }] },
+        {
+          "id": "kuechenhof-balsam",
+          "when": {
+            "all": [
+              { "enter": { "x": 1211, "z": -1173, "r": 24, "era": "1793-07" } },
+              { "not": { "flag": "k3.kuechenhof_balsam" } },
+              { "not": { "quest": { "id": "q.k3.nachmittag", "objective": "schatten", "gte": 4 } } }
+            ]
+          },
+          "do": [{ "do": "flag", "set": { "k3.kuechenhof_balsam": true } }, { "do": "item", "item": "item.balsam", "count": 1 }]
+        }
       ],
       "complete": { "all": [{ "quest": { "id": "q.k3.nachmittag", "state": "done" } }, { "quest": { "id": "q.k3.buch", "state": "done" } }] },
       "exit": [
