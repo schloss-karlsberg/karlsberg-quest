@@ -156,7 +156,8 @@ Abilities cost Atem too: Ausfall 15 · Erdstoß 25 · Wirbel 28.
   hit-stop, a swing's recovery or a roll still rolling — and fires as soon as it can. During an ability
   presses are dropped. A blocked input clears queued actions, and a refused ability leaves the
   current combo in place. Crossing eras ends the active move and keeps ability cooldowns.
-  Continue starts with a fresh combat clock and the saved vitals and encounter progress.
+  Knockout ends the active move. Continue clears unfinished actions and ability cooldowns while
+  restoring saved vitals and encounter progress.
 - **Wuchthieb**: hold 0.45–1.0 s (move speed ×0.5, `player.moveScale`), release for ×2.2 damage
   before talents, a big stagger and broken frontal armour on the Steinfresser. Bosses use their
   own armour and openings (§5.2).
@@ -553,7 +554,7 @@ The tour and quests grant survey skills (`skill:grant`, unlock cards and Laub’
   (thrown: stuns spectral enemies in 6 m — "Das sind Kalköfen"). Stack 5–9. Successful use from
   Ausrüstung or the quick slot checkpoints the consumed item and its effects together (Kalkstaub,
   whose stun lasts only for the running fight, saves on the regular autosave interval). Quick-use
-  presses wait for active play. Speech, cinematics and knockout block both ways of using a
+  presses act during active play. Speech, cinematics and knockout block both ways of using a
   consumable. Gear still allows deliberate use during Pause.
 - **Loot numbers (progression track, 2026-11-16)**: tables retuned so a small enemy drops about every
   third kill (`loot.klein` balsam 22 % / oil 10 % / salts 6 %, `loot.licht`, `loot.raff`, `loot.stein`

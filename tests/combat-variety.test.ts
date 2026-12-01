@@ -225,6 +225,17 @@ describe('combat variety: abilities', () => {
     expect(s.step(1 / 60, input({ attackPressed: true })).some((event) => event.type === 'swing')).toBe(true);
   });
 
+  it('does not finish an interrupted Erdstoß after a same-era wake', () => {
+    const { s } = sim(['erdstoss']);
+    s.p.god = false;
+    s.step(1 / 60, input({ skill: 'erdstoss' }));
+    expect(s.p.skill?.id).toBe('erdstoss');
+    expect(s.hurtPlayer(500, 'test', { x: 0, z: -1 })).toBeGreaterThan(0);
+    expect(s.p.dead).toBe(true);
+    s.restore();
+    expect(runUntil(s, 1, () => ({})).some((event) => event.type === 'skillImpact')).toBe(false);
+  });
+
   it('Ausfall: a lunge that carries you through and hits what is in the line, then cools down', () => {
     const { s, groups } = sim(['ausfall']);
     upsertGroup(groups, { group: 'n', kind: 'nebelling', era: '1789', x: 0, z: -5, count: 1 });

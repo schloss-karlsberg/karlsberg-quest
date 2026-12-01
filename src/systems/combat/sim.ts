@@ -1883,6 +1883,7 @@ export class CombatSim {
     if (p.hp <= 0) {
       p.dead = true;
       p.swing = null;
+      p.skill = null;
       p.dodge = null;
       p.queued = false;
       this.out.push({ type: 'died', by });
