@@ -34,12 +34,12 @@ export const QUICK_SPEC = 'quick';
 export const SLOW_SPEC = 'campaign';
 
 /**
- * Every full suite (pull request, merge queue, push to main, manual) gets the same 14 runners: the
- * measured suite (about 300 runner-minutes, its longest case about 25) needs 13 regular shards to
- * stay near 23 minutes each. With the earlier cap of 10 for pushes, nine shards carried about
- * 33 minutes each and ran into the 36-minute budget (runs 46500009387, 46501237645). A second
- * full run at the same time waits for runners; it does not time out. Selected specs stay at 10,
- * so two pull requests share the 20-runner pool.
+ * Every full suite (pull request, merge queue, push to main, manual) gets the same 14 runners.
+ * With the earlier cap of 10 for pushes, nine shards carried about 33 minutes each and ran into
+ * the 36-minute budget (runs 46500009387, 46501237645). The plan uses fewer when the heaviest case
+ * sets the shard length (docs/e2e-ci-coverage.md). A second full run at the same time waits for
+ * runners; it does not time out. Selected specs stay at 10, so two pull requests share the
+ * 20-runner pool.
  */
 export function shardLimit(_event?: string, mode?: string): number {
   return mode === 'selected' ? SHARED_RUNNER_LIMIT : MAX_SHARDS;

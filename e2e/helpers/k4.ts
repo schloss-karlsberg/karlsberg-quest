@@ -1,5 +1,5 @@
 import { type Page, expect } from '@playwright/test';
-import { ciScale } from './ci';
+import { ciScale, reviewShots } from './ci';
 import { type PlayOptions, SCREENS, throughParty } from './common';
 import { type Any, clearCards, install, killGroup, questTalk, takeAll, voiceStance } from './k3';
 import { waitForHooks } from './pause';
@@ -49,8 +49,10 @@ export const events = (page: Page, name: string) =>
   page.evaluate((name) => (window as unknown as { k4Events: [string, unknown][] }).k4Events.filter(([n]) => n === name).map(([, p]) => p), name);
 
 export async function shot(page: Page, name: string): Promise<void> {
-  if (!SHOTS) {
+  if (!SHOTS || !reviewShots) {
     await page.evaluate(() => window.kq!.story!.finishTyping());
+    // Hosted chapter-4 runs: one real frame at each picture point, so draw errors still fail.
+    if (SHOTS) await page.evaluate(() => window.kq!.screenshotReady(1));
     return;
   }
   await clearCards(page);
@@ -71,7 +73,7 @@ export async function run(page: Page, seconds: number): Promise<void> {
   }
 }
 
-/** `n` single steps, each with a render (frame-driven systems: Chronik markers/target, prompts). */
+/** `n` single steps, each preparing frame-driven Chronik markers and prompts. */
 export async function frames(page: Page, n = 16): Promise<void> {
   await page.evaluate((n) => {
     for (let i = 0; i < n; i++) window.kq!.step(1);
@@ -216,13 +218,14 @@ async function shiftQ(page: Page): Promise<void> {
 }
 
 /** The chapter's main playthrough as a chain of quests (shared with e2e/campaign.spec.ts). */
-export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boolean } = {}): Promise<void> {
+export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boolean; profile?: (label: string) => void } = {}): Promise<void> {
   SHOTS = o.shots ?? true;
   await recordEvents(page);
   await install(page);
   await page.evaluate(() => (window.kq as Any).combat.god(true));
   await o.at?.('k4:start');
   // ---- 4.0 the Quelle at night: Marlene's note by the steps (q.k4.zettel) ----------------------
+  o.profile?.("4.0 the Quelle at night: Marlene's note by the steps (q.k4.zettel)");
   let s = await story(page);
   expect(s.chapter).toBe('k4');
   expect(s.beat).toBe('k4_0');
@@ -236,6 +239,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect((await story(page)).said).toContain('laub.k4.gestaendnis_1');
 
   // ---- 4.1 Q at the valley entrance → 1796; the carts and the Steinfresser (q.k4.karren) ----------
+  o.profile?.('4.1 Q at the valley entrance → 1796; the carts and the Steinfresser (q.k4.karren)');
   await walk(page, 497, -893, 12);
   await run(page, 1);
   await shiftQ(page);
@@ -245,6 +249,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(s.beat).toBe('k4_2');
   await run(page, 2);
   await untilQuest(page, 'q.k4.karren', 'active');
+  await putAwayPages(page);
   const prompt = page.locator('.kq-prompt.show');
   await page.evaluate(() => {
     const k = window.kq!;
@@ -293,6 +298,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   await drainLines(page);
 
   // ---- 4.2 the Westblick ---------------------------------------------------------------------
+  o.profile?.('4.2 the Westblick');
   await walk(page, 205, -900, 15);
   await run(page, 1);
   await examineHere(page, 'clue.k4.hohenburg', 200, -905);
@@ -318,6 +324,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect((await story(page)).era).toBe('1796');
 
   // ---- 4.3 the Baumagazin: Soll's stock (q.k4.baumagazin) ------------------------------------------
+  o.profile?.("4.3 the Baumagazin: Soll's stock (q.k4.baumagazin)");
   await walk(page, 485, -838, 15);
   await run(page, 1);
   await untilQuest(page, 'q.k4.baumagazin', 'offered');
@@ -363,6 +370,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(await quest(page, 'q.k4.pacht')).toBe('done');
 
   // ---- 4.4 the Ehrenhof 1796: the notice, Der Steinbrecher (q.k4.steinplatz) -----------------------
+  o.profile?.('4.4 the Ehrenhof 1796: the notice, Der Steinbrecher (q.k4.steinplatz)');
   await walk(page, 1210, -1100, 30);
   await run(page, 2);
   s = await story(page);
@@ -404,6 +412,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(await takeAll(page, 'q.k4.zeichen.drei')).toBe(1);
 
   // ---- 4.5 the trench and the page ------------------------------------------------------------------
+  o.profile?.('4.5 the trench and the page');
   await examineHere(page, 'clue.k4.graben', 1238, -1180);
   expect(await takeAll(page, 'q.k4.steinplatz.seite')).toBe(1);
   await run(page, 2);
@@ -439,6 +448,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect((await items(page))['item.charm.winkel']).toBe(1);
 
   // ---- 4.6 Standpunkt 17 ------------------------------------------------------------------------
+  o.profile?.('4.6 Standpunkt 17');
   await page.evaluate(() => window.kq!.teleport(1380, -1470, 135));
   await run(page, 1);
   await shiftQ(page);
@@ -465,6 +475,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(s.beat).toBe('k4_9');
 
   // ---- 4.7 the pack drives (no fight: it brings you home) ----------------------------------------
+  o.profile?.('4.7 the pack drives (no fight: it brings you home)');
   await run(page, 3);
   expect((await page.evaluate(() => window.kq!.hunt!.mode()))?.mode).toBe('drive');
   await page.evaluate(() => window.kq!.teleport(1375, -1474, 270));
@@ -489,6 +500,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(['k4_11', 'k4_12']).toContain(await beat(page));
 
   // ---- 4.8 the finale (W8): no fight ---------------------------------------------------------------
+  o.profile?.('4.8 the finale (W8): no fight');
   await run(page, 2);
   expect(await beat(page)).toBe('k4_12');
   expect((await flags(page))['combat.disabled']).toBe(true);
@@ -529,6 +541,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(s.beat).toBe('k4_13');
 
   // ---- Jost: the hat, the stance, the horn ------------------------------------------------------------
+  o.profile?.('Jost: the hat, the stance, the horn');
   await page.evaluate(() => window.kq!.press('KeyX', 2));
   await drainLines(page, 30);
   await page.evaluate(() => window.kq!.teleport(1217.5, -1568, 35));
@@ -568,6 +581,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(await shownSince(page, shownMark, 'jost.k4.08', 20)).toBe(true);
 
   // ---- dawn at the Quelle -------------------------------------------------------------------------
+  o.profile?.('dawn at the Quelle');
   const dawnMark = await page.evaluate(() => window.kq!.story!.shown().length);
   expect(await untilLine(page, 'marlene.end.morgen', 60)).toBe(true);
   s = await story(page);
@@ -578,6 +592,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(await has(page, 'clue.k4.foto')).toBe(true);
 
   // ---- the last beat: Laub on the field book (deeds, no blanks) -------------------------------------
+  o.profile?.('the last beat: Laub on the field book (deeds, no blanks)');
   await run(page, 12);
   const fl = await page.evaluate(() => window.kq!.state().flags);
   expect(fl['quest.q.k4.zeichen']).toBe('done');
@@ -586,6 +601,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(await page.evaluate(() => window.kq!.story!.choice())).toBeNull();
 
   // ---- the endings chapter ------------------------------------------------------------------------
+  o.profile?.('the endings chapter');
   s = await story(page);
   expect(s.chapter).toBe('enden');
   expect((await flags(page))['combat.disabled']).toBe(true);

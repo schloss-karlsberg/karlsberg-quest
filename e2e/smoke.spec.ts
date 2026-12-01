@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { ciScale, desktopViewport, reviewShots } from './helpers/ci';
 import { openPause } from './helpers/pause';
+import { logicPage } from './helpers/logic-page';
 import { SCREENS } from './helpers/common';
 import { SAVE_KEY } from '../src/core/save';
 import { createInitialState, serializeState } from '../src/core/state';
@@ -64,12 +65,12 @@ async function show(page: Page, v: View): Promise<void> {
     k.step(2);
     if (v.fly) p.position.y = k.ctx.world.heightAt(v.x, v.z) + v.fly;
   }, v);
-  await page.evaluate(() => window.kq!.screenshotReady());
+  await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
 }
 
 async function shoot(page: Page, name: string, v: View): Promise<void> {
   await show(page, v);
-  await page.screenshot({ path: `${SCREENS}/${name}.png` });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/${name}.png` });
 }
 
 test('the tour starts with audio and Continue restores the read-only autosave', async ({ page }) => {
@@ -330,12 +331,13 @@ test('title screen startup reports a renderer error before the title mounts', as
 
 test.describe('world', () => {
   test.beforeEach(async ({ page }) => {
+    await logicPage(page);
     await page.goto('./?notitle&nosave&fresh&manual&idle');
     await page.waitForFunction(() => window.kq !== undefined, null, { timeout: 90_000 });
   });
 
   test('renders every era and scan mode without errors', async ({ page }) => {
-    // twelve full-frame screenshots on SwiftShader: past 2 min when the suite runs in parallel
+    // Draw all twelve views on SwiftShader. PNGs are kept for optional review.
     test.setTimeout(ciScale(360_000));
     if (reviewShots) await page.setViewportSize(desktopViewport);
     const errors = trackErrors(page);

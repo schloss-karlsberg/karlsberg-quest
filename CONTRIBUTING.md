@@ -218,8 +218,8 @@ The full suite runs before every merge:
 The GitHub Actions e2e workflow builds `dist/` once, reuses the pnpm store and caches full
 Chromium. Test-level shards each use one Chromium worker with SwiftShader. The planner sizes
 the matrix by estimated work. Every full suite (pull request, `merge_group`, push to `main`,
-manual) can use 14 jobs; path-selected runs can use ten. With about 300 measured runner-minutes,
-fewer jobs put more than 30 minutes on a shard and its last tests do not run (TASK-094).
+manual) can use 14 jobs; path-selected runs can use ten. The planner sizes shards to the
+heaviest case (about 10 minutes now), so a full suite uses about 13 of them (TASK-094).
 It checks the generated test filters through Playwright discovery before scheduling runners.
 The job "Quick browser checks" runs in parallel with the other shards. It covers the title,
 first play, dialogue, era shift, combat, Continue and a reduced-motion touch boot.
@@ -266,8 +266,8 @@ gh workflow run e2e.yml -f specs=quick --ref <branch>
 gh workflow run e2e.yml -f specs="quick chapter-k2" --ref <branch>
 ```
 
-Omit `specs` for the full suite when shared code or multiple systems change. The previous
-full run took about 25 minutes excluding queues. A targeted dispatch reports as
+Omit `specs` for the full suite when shared code or multiple systems change. A full run
+takes about 12.5 minutes excluding queues (docs/e2e-ci-coverage.md). A targeted dispatch reports as
 "End-to-end tests (manual selection)".
 
 Wall-clock framerate checks and the walk performance sample run locally on a quiet machine.
@@ -276,7 +276,18 @@ behaviour, graphics settings, render budgets and first-input transfer budget che
 
 Logic-only campaign legs use `?manual&faststep&idle` to advance gameplay and prepare UI
 without painting every step. K4 keeps the animation clock for the kennel finale. Pixel checks
-can request frames explicitly. Recorded voice
+can request frames explicitly.
+
+**Frames on request.** A case that asserts game state or DOM layout, not pixels, loads
+`e2e/helpers/logic-page.ts` (`await logicPage(page)` before the first `goto`, or
+`import { logicTest as test }`). On hosted runs the game then prepares every frame but paints
+only when the case asks (`kq.screenshotReady(n)`, `kq.step(n, { draw: true })`). This made
+the campaign chain ten times faster and most such cases three to five times faster
+(docs/e2e-ci-coverage.md, "Frames on request"). Keep painting for anything that reads pixels,
+counts draw calls or measures frame pacing (photo grading, `party`, `framerate`, `art`). Every
+view the case would photograph still draws one real frame on hosted runs (`drawOnce(page)` or
+`kq.screenshotReady(1)`), so render errors keep failing it. Locally `logicPage` does nothing
+(review screenshots are on); prefix the command with `CI=1` to reproduce a hosted run. Recorded voice
 and frame-pacing tests use their own settings. Optional review images are enabled locally
 and can be enabled with `KQ_E2E_SCREENSHOTS=1` when running with `CI=1`. Use ordinary `?manual` for recorded audio.
 

@@ -1,7 +1,8 @@
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import type { Material, Mesh, Object3D, Points } from 'three';
-import { ciScale } from './helpers/ci';
+import { ciScale, reviewShots } from './helpers/ci';
 import { waitForHooks } from './helpers/pause';
 import { SCREENS } from './helpers/common';
 
@@ -49,7 +50,7 @@ async function events(page: Page, name: string): Promise<unknown[]> {
 async function shot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => window.kq!.screenshotReady());
   await page.waitForTimeout(200);
-  await page.screenshot({ path: `${SCREENS}/npc-${name}.png` });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/npc-${name}.png` });
 }
 
 const flags = (page: Page) => page.evaluate(() => window.kq!.state().flags);

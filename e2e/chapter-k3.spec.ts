@@ -1,5 +1,6 @@
 import { logicParams } from './helpers/campaign';
 import { expect, test } from '@playwright/test';
+import { logicPage } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { type Any, flags, install, playK3, story } from './helpers/k3';
@@ -14,6 +15,7 @@ import { openPause, waitForHooks } from './helpers/pause';
 test('chapter 4 "Der Nachmittag": played through', async ({ page }) => {
   test.setTimeout(ciScale(3_600_000));
   const errors = trackErrors(page);
+  await logicPage(page);
   await page.goto(`./?notitle&nosave&fresh&${logicParams}`);
   await page.waitForFunction(
     () => {
@@ -37,6 +39,7 @@ test('chapter 4 "Der Nachmittag": played through', async ({ page }) => {
 
 test('chapter 3 replay from Pause leaves time to accept Peter’s chair quest', async ({ page }) => {
   const errors = trackErrors(page);
+  await logicPage(page);
   await page.goto('./?notitle&nosave&fresh&manual');
   await waitForHooks(page, ['story', 'npc', 'quests', 'fx']);
   await page.evaluate(() => {
@@ -77,6 +80,7 @@ test('chapter 3 replay from Pause leaves time to accept Peter’s chair quest', 
 test('chapter 3: the Festsaal fuse runs out → "nichts", and the table stays empty', async ({ page }) => {
   test.setTimeout(ciScale(600_000));
   const errors = trackErrors(page);
+  await logicPage(page);
   await page.goto('./?notitle&nosave&fresh&manual');
   await page.waitForFunction(() => !!(window.kq as Any)?.story && !!(window.kq as Any)?.interiors && !!(window.kq as Any)?.npc, null, { timeout: 180_000 });
   await install(page);
@@ -112,6 +116,7 @@ test('chapter 3: the Festsaal fuse runs out → "nichts", and the table stays em
 test('chapter 3: Continue on a fresh page restores the Festsaal floor and allows a pickup', async ({ page }) => {
   test.setTimeout(600_000);
   const errors = trackErrors(page);
+  await logicPage(page);
   await page.goto('./?notitle&nosave&fresh&manual');
   await page.waitForFunction(() => !!(window.kq as Any)?.story && !!(window.kq as Any)?.interiors && !!(window.kq as Any)?.npc, null, { timeout: 180_000 });
   await page.evaluate(() => {

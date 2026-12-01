@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { expect } from '@playwright/test';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
+import { ciScale, reviewShots } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { canTouch, REACH, toWorld, touchLocal } from '../src/systems/quelle/layout';
 import { K1_START, SPRING, SPRING_WATER, boot, distTo, frames, openAtSpring, playDisguise, shiftToPast, shot, story, upd, walk } from './helpers/k1';
@@ -90,7 +91,7 @@ test('chapter 1: caught on the walk up, you wake at the spring and Q there takes
   // awake in the present, the water still asks for nothing: Q is the way back
   expect(f['quelle.call']).toBeUndefined();
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt)).toBe(false);
-  await shot(page, 'x0-quelle-wach');
+  await (reviewShots ? shot(page, 'x0-quelle-wach') : drawOnce(page));
   await walk(page, [[SPRING.x, SPRING.z]]);
   await shiftToPast(page);
   expect(await story(page)).toMatchObject({ era: '1789', beat: 'k1_0b' });

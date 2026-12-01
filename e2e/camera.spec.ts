@@ -1,5 +1,6 @@
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { reviewShots, ciScale } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 
 /**
@@ -7,16 +8,16 @@ import { SCREENS, trackErrors } from './helpers/common';
  * the F-03 slope fight among the trunks (and the model trees + ferns on Mittel), the F-07 dodges
  * on the slope below the hohe Stufe, a Streuner at the lens (F-08), the Küchenhof by the
  * Nordflügel stairs (F-35), the Registratur and a conversation with Soll (F-31).
- * `kq.step(n)` draws one frame at its end, and the rig moves only when a frame is drawn, so the
- * settling below steps one tick per frame. Screenshots: test-results/screens/camera-<tag>-*.png
+ * The rig moves once per prepared frame. The settling below steps one tick per frame, then
+ * draws at each checked view. Screenshots: test-results/screens/camera-<tag>-*.png
  * (KQ_CAM_TAG, default "after"; "before" runs the probe without the assertions).
  */
 const TAG = process.env.KQ_CAM_TAG ?? 'after';
 const AFTER = TAG !== 'before';
 
 async function shot(page: Page, name: string): Promise<void> {
-  await page.evaluate(() => window.kq!.screenshotReady());
-  await page.screenshot({ path: `${SCREENS}/camera-${TAG}-${name}.png` });
+  await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/camera-${TAG}-${name}.png` });
 }
 
 interface View {
@@ -71,7 +72,7 @@ async function view(page: Page): Promise<View> {
   });
 }
 
-/** Advance `n` ticks, drawing a frame after each (the camera eases per drawn frame). */
+/** Advance `n` ticks, preparing a frame after each for camera easing. */
 async function frames(page: Page, n: number): Promise<void> {
   await page.evaluate((n) => {
     for (let i = 0; i < n; i++) window.kq!.step(1);

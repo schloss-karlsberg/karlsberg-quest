@@ -395,7 +395,7 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(await page.evaluate(() => window.kq!.ctx.state.state.flags['hunt.cones'])).toBe(true);
   // the sentries walk their beats across the way: watch the cones, wait for a gap, slip through
   const sneak = await walk(page, [[1478, -584]], { maxSeconds: 70, sneak: true });
-  expect(sneak.reached).toBe(true);
+  expect(sneak.reached, JSON.stringify(sneak)).toBe(true);
   expect(sneak.caught).toBe(false);
   expect(sneak.t).toBeLessThanOrEqual(60);
   await page.evaluate(() => window.kq!.step(60 * 2));

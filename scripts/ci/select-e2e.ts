@@ -309,7 +309,7 @@ function main(argv: string[]): void {
     if (selection.specs.length) console.log(selection.specs.join(' '));
     return;
   }
-  const maxShards = shardLimit(event, selection.mode);
+  const maxShards = shardLimit(undefined, selection.mode);
   const shards = planSelection(selection, repo, { maxShards, shardMinutes: Number(flag('shard-minutes')) || 8 });
   console.log(summary);
   if (shards.length) console.log(describeShards(shards));

@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { reviewShots, ciScale } from './helpers/ci';
 import { openPause } from './helpers/pause';
 import { SCREENS } from './helpers/common';
 
@@ -27,8 +28,8 @@ function trackErrors(page: Page): string[] {
 }
 
 async function shot(page: Page, name: string): Promise<void> {
-  await page.evaluate(() => window.kq!.screenshotReady());
-  await page.screenshot({ path: `${SCREENS}/fun-world-${name}.png` });
+  await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/fun-world-${name}.png` });
 }
 
 /** Stand at x/z looking at tx/tz. */

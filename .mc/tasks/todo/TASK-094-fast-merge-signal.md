@@ -30,6 +30,26 @@ updated: 2026-11-30
 - Use full runs to validate path selection. Investigate the release workflow’s action-required
   status separately.
 
+## Frames on request (2026-12-01)
+
+- Cases that assert state or DOM load `e2e/helpers/logic-page.ts`: under WebDriver the game
+  prepares every frame and paints only on request. Full run 46529359667: 12m 27s without
+  runner waits (was 28m 19s), longest shard 11m 50s, 115 runner-minutes (was 267), quick 1m 28s.
+- Still above target: the `touch-layout` production phone case (6 to 10 min) sets the shard
+  length; with frames on request it never shows the level card (card director hold), so it
+  still paints. Next: find that hold, or split the case by viewport size.
+- Review (PR #192): the gate is `src/debug/testDraw.ts`, pinned by `tests/test-draw.test.ts`
+  (WebDriver and the boolean window flag together; nothing reads it from URL, storage or saves).
+  combat, combat-variety, fun-combat, stage-k2k4, chapter-k4 and three K1 views had drawn on
+  every step before and drew nothing on hosted runs with frames on request; each checked view
+  now draws one real frame (`drawOnce`, `screenshotReady(1)`). A throw injected into the
+  real-draw path hung the case until its 30-minute timeout; `screenshotReady` now rejects on an
+  uncaught error in this mode, and the case fails within seconds under `CI=1`. Locally `logicPage` is a no-op (review
+  screenshots are on), so reproduce hosted behaviour with `CI=1`.
+- Lesser: the NaN watchdog (`scene.onAfterRender`) and the shift shader warm-up
+  (`scene.onBeforeRender`) run only on real frames, so converted cases check them only at
+  drawn views; the painted campaign after each push to main covers the rest.
+
 ## Main push budget (2026-11-30)
 
 - Push runs on `main` (10-runner cap) timed out on three commits: 300 measured runner-minutes on
@@ -364,3 +384,15 @@ belong to Package Q. TASK-098 tracks live merge-queue activation.
 - Keep the case weights current using `e2e-case-timings-*`. When a shard fails during setup,
   retain earlier measurements for its cases until they run again. Track full-suite wall time
   separately from the queue wait.
+
+
+## Package Q2 follow-up
+
+- The [targeted Q2 probe](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46483439989)
+  passed the real autosave chain in 2m 43s. K4 through the earned Keep credits took 44s.
+  Compare 25m 23s and 14m 51s on [#187](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46474508963).
+- Hosted gameplay and DOM cases opt into frame preparation without routine SwiftShader draws.
+  Real input and fresh browser contexts still exercise save, Continue and settings.
+- Full runs use up to 13 browser jobs, and a selected run uses up to five. Quick has its own job.
+- Start with `gh workflow run e2e.yml -f specs=quick --ref <branch>`. Add just the changed
+  specs for a focused check. See the [coverage inventory and run links](../../../docs/e2e-ci-coverage.md).

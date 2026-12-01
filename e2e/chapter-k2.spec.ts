@@ -1,5 +1,6 @@
 import { logicParams } from './helpers/campaign';
 import { expect, test } from '@playwright/test';
+import { logicPage } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { trackErrors } from './helpers/common';
@@ -25,6 +26,7 @@ test('chapter 2: Die Flucht, played through', async ({ page }) => {
 });
 
 test('chapter 2: leaving during the departure unlocks the lantern choice without discovering the echo', async ({ page }) => {
+  await logicPage(page);
   await boot(page);
   const departure = 'clue.k2.fackeln';
   await page.evaluate(() => {
@@ -55,6 +57,7 @@ test('chapter 2: leaving during the departure unlocks the lantern choice without
 });
 
 test('chapter 2: caught in the hunt → home, nothing lost, anchor B back into the hunt', async ({ page }) => {
+  await logicPage(page);
   test.setTimeout(ciScale(600_000));
   const errors = trackErrors(page);
   await boot(page);
@@ -118,6 +121,7 @@ test('chapter 2: caught in the hunt → home, nothing lost, anchor B back into t
 });
 
 test('frost patrol: the catch is explained and every indicator leads back to the Parkzaun', async ({ page }) => {
+  await logicPage(page);
   test.setTimeout(ciScale(300_000));
   const errors = trackErrors(page);
   const wakeLine = 'laub.k2.patrouille-gestellt';

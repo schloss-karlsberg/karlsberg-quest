@@ -7,8 +7,9 @@
  * Screenshots: test-results/screens/r6-read-*.png — look at them after visual changes.
  */
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale, desktopViewport } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { ciScale, desktopViewport, reviewShots } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 test.use({ viewport: desktopViewport });
@@ -34,7 +35,7 @@ async function shot(page: Page, name: string): Promise<void> {
     document.querySelectorAll('[data-testid="story-card"]').forEach((e) => e.remove());
     return window.kq!.screenshotReady();
   });
-  await page.screenshot({ path: `${SCREENS}/r6-read-${name}.png`, timeout: ciScale(150_000) });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/r6-read-${name}.png`, timeout: ciScale(150_000) });
 }
 
 /** Let a few real frames render (frame() work: camera clearance, dither, numbers, HUD). */

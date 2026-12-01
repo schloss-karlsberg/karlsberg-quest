@@ -31,22 +31,27 @@ pnpm assets:pack <in.glb> public/assets/models/<track>/<name>.glb        # pack 
 ```
 
 On a shared machine, wrap e2e and GPU runs in `scripts/dev/heavy.sh` if present.
-Every PR runs "Gates" and "Quick browser checks". The quick check takes about 2 minutes on
-hosted runners, excluding queues. "End-to-end tests" also runs covering specs for feature
-changes. Shared code, unknown paths and the merge queue run the full suite. The previous
-full run took about 25 minutes before queues. Preview a selection with
-`node scripts/ci/select-e2e.ts` and check the latest head with `gh pr checks <n>`.
+Every PR runs "Gates" and "Quick browser checks". "End-to-end tests" also reports the
+covering specs on feature changes. Shared code, unknown paths and the merge queue run the
+full suite. Preview a selection with `node scripts/ci/select-e2e.ts` and check the latest head
+with `gh pr checks <n>`.
 
-If the sandbox blocks Chromium, get a hosted result on your pushed branch:
+If the sandbox blocks Chromium, push your branch and dispatch the smallest useful selection:
 
 ```sh
 gh workflow run e2e.yml -f specs=quick --ref <branch>
 gh workflow run e2e.yml -f specs="quick chapter-k2" --ref <branch>
+gh run list --workflow e2e.yml --branch <branch> --limit 3
+gh run watch <run-id> --exit-status
 ```
 
-A small targeted run usually needs several minutes. Use the full suite (omit `specs`) when
-shared code or cross-system coverage needs verification. Use `-f campaign=true` for the
-separate title-to-credits run, which takes about 44 minutes before queues.
+Once a runner picks it up, quick takes about 1.5 minutes, a selection of a few specs takes 3 to 6
+minutes, and the full suite takes about 12.5 minutes on 14 runners. Use the full suite (omit
+`specs`) for shared or cross-system changes. The separate
+title-to-credits run is available with `-f campaign=true`. See
+[hosted timings and coverage](docs/e2e-ci-coverage.md) for run links and queue time.
+State and DOM cases may paint only on request (`e2e/helpers/logic-page.ts`); pixel, draw-call
+and frame-pacing cases must keep painting (rules in that doc, "Frames on request").
 
 ## Rules
 

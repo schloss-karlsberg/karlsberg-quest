@@ -1,4 +1,5 @@
-import { devices, expect, test } from '@playwright/test';
+import { devices, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { trackErrors } from './helpers/common';
 
 const { defaultBrowserType: _browser, ...phone } = devices['iPhone 13 landscape'];

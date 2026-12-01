@@ -13,6 +13,7 @@ import { DEFAULT_SPAWN, GameStateStore, createInitialState } from './core/state'
 import { SystemRegistry } from './core/systems';
 import { loadGameData } from './data/loader';
 import { installDebug } from './debug/hooks';
+import { testPrepareOnly } from './debug/testDraw';
 import { spawnFromParams } from './debug/spawn';
 import { t } from './i18n';
 import { AVATAR_MODELS, Avatar, type AvatarModelId, avatarModelParam } from './player/avatar';
@@ -59,6 +60,8 @@ import { World } from './world/world';
 export async function boot(container: HTMLElement, loader: BootLoader): Promise<GameContext> {
   const params = new URLSearchParams(location.search);
   const debug = params.has('debug');
+  // Set by Playwright before navigation for cases that assert game state or DOM, never pixels.
+  const prepareOnly = testPrepareOnly(navigator, window);
   // load timeline (ms since navigation start) for docs/PERFORMANCE.md and e2e/perf.spec.ts
   const ready: Record<string, number> = { boot: Math.round(performance.now()) };
   (window as unknown as { __kqReady: Record<string, number> }).__kqReady = ready;
@@ -447,6 +450,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   updateSurfaceQuality();
 
   // ---- loop
+  let testDrawRequests = 0;
   const loop = new FixedStepLoop({
     update: (dt) => {
       // F5: over the shoulder ↔ first person (settings „Kamera“)
@@ -462,14 +466,15 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       if (document.hidden) return;
       // the first frame after a held view (menu, bullet time), or a bullet-time frame long after
       // the last one: the idle gap is no frame time
-      if (pass !== 'prepare') {
+      const prepare = pass === 'prepare' || (prepareOnly && testDrawRequests === 0);
+      if (!prepare) {
         const now = performance.now();
         if (loop.resumed || (loop.manual && holdIdle && now - lastRenderAt > 250)) perf.resetClock();
         lastRenderAt = now;
         perf.begin();
       }
       if (pass !== 'paint') prepareFrame(frameDt, alpha);
-      if (pass === 'prepare') {
+      if (prepare) {
         // Keep the transforms that the renderer normally updates for the next interaction.
         scene.updateMatrixWorld();
         camera.updateMatrixWorld();
@@ -890,6 +895,10 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     quality,
     setCamera: (fn) => cameraOverride.set(fn),
     ready: () => Promise.all([palaceReady, surfaceReady]),
+    requestTestDraw: prepareOnly ? () => {
+      testDrawRequests++;
+      return () => { testDrawRequests--; };
+    } : undefined,
   });
 
   // Chapter shortcuts use these hooks before the first fixed step or start autosave.

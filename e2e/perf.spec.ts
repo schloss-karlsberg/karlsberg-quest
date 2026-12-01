@@ -1,10 +1,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale, ciViewport, desktopViewport, isCI } from './helpers/ci';
+import { ciScale, ciViewport, desktopViewport, isCI, reviewShots } from './helpers/ci';
 import architecture from '../src/assets/manifests/architecture';
 import { SURFACE_SETS, surfAssetId } from '../src/world/surfaces';
 import { warnIfShared } from '../scripts/dev/heavy-env.mjs';
 import { SCREENS } from './helpers/common';
+import { logicPage } from './helpers/logic-page';
 import { openPause } from './helpers/pause';
 
 /**
@@ -124,6 +125,7 @@ test.describe('performance', () => {
 
   test('quality presets: Niedrig / Mittel / Hoch change pixel ratio, MSAA, trees', async ({ page }) => {
     const errors = trackErrors(page);
+    await logicPage(page);
     await boot(page, '&idle');
     const view = () =>
       page.evaluate(() => {
@@ -144,7 +146,9 @@ test.describe('performance', () => {
       expect(q.level).toBe(level);
       if (level === 'low') expect(q).toMatchObject({ px: 1, msaa: 0, near: 110, far: 480 });
       if (level === 'high') expect(q).toMatchObject({ msaa: 4, near: 170, far: 700, lod: 1 });
-      await test.step(`settle and capture the ${level} preset`, () => shot(page, `preset-${level}`), { timeout: ciScale(120_000) });
+      // One real frame at each preset: its shaders compile and draw without errors.
+      if (reviewShots) await shot(page, `preset-${level}`);
+      else await page.evaluate(() => window.kq!.screenshotReady(1));
     }
     // resolution scale: the 3D view renders at 60 %
     await page.evaluate(() => window.kq!.ctx.settings.update((d) => void (d.resolutionScale = 0.6), 'resolutionScale'));
@@ -159,11 +163,12 @@ test.describe('settings and accessibility', () => {
 
   test('settings page: sections, keyboard focus, volumes, key remapping', async ({ page }) => {
     const errors = trackErrors(page);
+    await logicPage(page);
     await boot(page);
     await openPause(page);
     await page.getByTestId('pause-settings').click();
     await expect(page.getByTestId('settings')).toBeVisible();
-    await shot(page, 'settings-top');
+    if (reviewShots) await shot(page, 'settings-top');
     // keyboard: Tab reaches the section bar, Enter jumps to Barrierefreiheit
     await page.getByTestId('set-nav-access').focus();
     await page.keyboard.press('Enter');
@@ -171,7 +176,7 @@ test.describe('settings and accessibility', () => {
     await page.getByTestId('set-contrast').check();
     await page.getByTestId('set-flash').check();
     await page.getByTestId('set-subsize').getByLabel('sehr groß').check();
-    await shot(page, 'settings-access');
+    if (reviewShots) await shot(page, 'settings-access');
     // volumes: every bus slider reaches the audio manager
     await page.getByTestId('set-nav-audio').click();
     await page.getByTestId('vol-voice').fill('0.3');
@@ -179,7 +184,7 @@ test.describe('settings and accessibility', () => {
     const vol = await page.evaluate(() => ({ ...window.kq!.ctx.audio.volumes }));
     expect(vol.voice).toBeCloseTo(0.3, 2);
     expect(vol.music).toBeCloseTo(0.2, 2);
-    await shot(page, 'settings-audio');
+    if (reviewShots) await shot(page, 'settings-audio');
     // key remapping: add I to "Vorwärts", it walks; reset brings the defaults back
     await page.getByTestId('set-nav-controls').click();
     await page.getByTestId('bindings').locator('summary').click();
@@ -188,7 +193,7 @@ test.describe('settings and accessibility', () => {
     const b = await page.evaluate(() => window.kq!.ctx.input.bindings.forward);
     expect(b).toContain('KeyI');
     await page.getByTestId('bind-forward').scrollIntoViewIfNeeded();
-    await shot(page, 'settings-keys');
+    if (reviewShots) await shot(page, 'settings-keys');
     const s = await page.evaluate(() => window.kq!.ctx.settings.state);
     expect(s).toMatchObject({ highContrast: true, reducedFlash: true, subtitleSize: 'xl' });
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-kq-contrast'))).toBe(true);

@@ -31,7 +31,7 @@ export interface KqHooks {
   /** Deep copy of the game state. */
   state(): GameState;
   /** Resolves when everything is loaded and at least two frames with the current view were drawn. */
-  screenshotReady(): Promise<void>;
+  screenshotReady(frames?: number): Promise<void>;
   /** Simulate a key press (code like 'KeyW') for n steps (draws like `step`). */
   press(code: string, steps?: number): void;
   /** Frame statistics of the last ≈ 240 frames (fps, frame / CPU ms, draw calls, triangles, memory). */
@@ -71,6 +71,8 @@ export interface DebugInfo {
   setCamera: (fn: ((cam: PerspectiveCamera) => void) | null) => void;
   /** Wait for the palace and architecture surface loads that are already scheduled. */
   ready: () => Promise<unknown>;
+  /** Enable real frames for the duration of an explicit capture in the WebDriver harness. */
+  requestTestDraw?: () => () => void;
 }
 
 /** The watchdog with the player-tied roots (avatar, combat viewmodel; looked up by name, cached). */
@@ -104,9 +106,14 @@ export function installDebug(ctx: GameContext, info: DebugInfo): KqHooks {
   canvas.addEventListener('webglcontextlost', () => gate.reset());
   canvas.addEventListener('webglcontextrestored', () => gate.reset());
   const stepAndDraw = (n: number, force = false) => {
-    const draw = force || (drawStep && gate.ready());
-    ctx.loop.step(n, draw || (ctx.loop.prepareSteps ? 'prepare' : false));
-    if (draw) gate.drew();
+    const draw = force || (!info.requestTestDraw && drawStep && gate.ready());
+    const release = force ? info.requestTestDraw?.() : undefined;
+    try {
+      ctx.loop.step(n, draw || (ctx.loop.prepareSteps ? 'prepare' : false));
+      if (draw) gate.drew();
+    } finally {
+      release?.();
+    }
   };
   let benchRunning = false;
   const hooks: KqHooks = {
@@ -138,14 +145,26 @@ export function installDebug(ctx: GameContext, info: DebugInfo): KqHooks {
     state() {
       return structuredClone(ctx.state.state) as GameState;
     },
-    async screenshotReady() {
+    async screenshotReady(frames = 3) {
       await info.ready().catch(() => {});
       const f0 = info.frames();
-      // three frames: instance buffers and textures uploaded, LODs settled for the current view
-      // (asked for explicitly: bullet time and held menus draw only on request)
-      while (info.frames() < f0 + 3) {
-        ctx.loop.requestRender();
-        await nextFrame();
+      // Review screenshots default to three draws so textures, instance buffers and LODs settle.
+      // Hosted probes can request one real frame at views where they only check for draw errors.
+      const release = info.requestTestDraw?.();
+      // Frames on request: the frame is drawn in an animation-frame callback, so an exception
+      // while drawing would only reach `pageerror` and this wait would never end. Reject instead.
+      let failed: { error: unknown } | null = null;
+      const onError = (e: ErrorEvent) => void (failed ??= { error: e.error ?? new Error(e.message) });
+      if (release) window.addEventListener('error', onError);
+      try {
+        while (info.frames() < f0 + frames) {
+          if (failed) throw (failed as { error: unknown }).error;
+          ctx.loop.requestRender();
+          await nextFrame();
+        }
+      } finally {
+        if (release) window.removeEventListener('error', onError);
+        release?.();
       }
     },
     press(code, steps = 1) {

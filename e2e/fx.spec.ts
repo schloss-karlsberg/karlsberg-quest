@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { reviewShots, ciScale } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 /**
@@ -24,12 +25,12 @@ function trackErrors(page: Page): string[] {
 }
 
 async function ready(page: Page): Promise<void> {
-  await page.evaluate(() => window.kq!.screenshotReady());
+  await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
 }
 
 async function shot(page: Page, name: string): Promise<void> {
   await ready(page);
-  await page.screenshot({ path: `${SCREENS}/fx-${name}.png` });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/fx-${name}.png` });
 }
 
 async function place(page: Page, v: { era: string; x: number; z: number; yaw: number; pitch?: number; lift?: number }): Promise<void> {

@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
 /**
@@ -29,7 +30,7 @@ const ALLEE = { x: 1452, z: -640, yaw: 330 };
 async function shot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => window.kq!.screenshotReady());
   // the caught rush is heavy for SwiftShader on a loaded machine: give the capture time
-  await page.screenshot({ path: `${SCREENS}/${name}.png`, timeout: ciScale(150_000) });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/${name}.png`, timeout: ciScale(150_000) });
 }
 
 test.describe('hunt', () => {

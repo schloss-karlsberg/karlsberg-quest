@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
@@ -495,7 +496,7 @@ for (const [kapitel, quest, objective, before] of [
     await expect(mark.locator('.kq-wm-icon')).toBeVisible();
     await expect.poll(() => mark.evaluate((el) => Number((el as HTMLElement).style.opacity))).toBeGreaterThan(0.5);
     await expect(mark.locator('.kq-wm-dist')).toHaveText(/\d+ m|km/);
-    await page.screenshot({ path: `${SCREENS}/qst-k${kapitel}-opener-marker.png` });
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/qst-k${kapitel}-opener-marker.png` });
     expect(errors).toEqual([]);
   });
 }

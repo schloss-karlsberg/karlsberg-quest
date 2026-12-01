@@ -1,4 +1,5 @@
-import { type Locator, expect, test } from '@playwright/test';
+import { type Locator, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
 import { openPause, waitForHooks } from './helpers/pause';
 
 test.use({ reducedMotion: 'no-preference' });

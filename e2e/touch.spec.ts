@@ -2,6 +2,7 @@ import { type CDPSession, type Page, devices, expect, test } from '@playwright/t
 import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 import { run } from './helpers/k4';
+import { logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
 import { QUELLE_STAND } from './helpers/prolog';
 
@@ -163,6 +164,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
     test.use({ ...device });
 
     test('walk, look, hit and navigate Pause', async ({ page }) => {
+      await logicPage(page);
       test.setTimeout(ciScale(240_000));
       const errors = trackErrors(page);
       await bootField(page);
@@ -278,6 +280,7 @@ test.describe('survey tools on a landscape phone', () => {
   test.use({ ...DEVICES['iphone-13'] });
 
   test('the Rondell highlights the lantern while standing in the light', async ({ page }) => {
+    await logicPage(page);
     await page.goto('./?notitle&nosave&fresh&manual&q=low');
     await waitForHooks(page, ['story', 'hunt', 'lantern', 'chronik']);
     await page.evaluate(() => {
@@ -309,6 +312,7 @@ test.describe('survey tools on a landscape phone', () => {
   });
 
   test('opens one survey menu and uses relief, measurement and spirit view by touch', async ({ page }) => {
+    await logicPage(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await bootField(page);
     await page.evaluate(() => {
@@ -356,6 +360,7 @@ test.describe('survey tools on a landscape phone', () => {
   });
 
   test('replaying an ending from Pause refreshes the controls after landing', async ({ page }) => {
+    await logicPage(page);
     await page.goto('./?notitle&fresh&manual&q=low');
     await waitForHooks(page, ['story']);
     expect(await page.evaluate(() => {
@@ -388,6 +393,7 @@ test.describe('notices on a small landscape phone', () => {
   test.use({ ...DEVICES['iphone-13'], viewport: { width: 667, height: 375 } });
 
   test('outside taps dismiss, while drags, action buttons and modal scrolling still work', async ({ page }) => {
+    await logicPage(page);
     test.setTimeout(ciScale(240_000));
     await bootField(page);
     const finger = new Finger(await page.context().newCDPSession(page), 1);
@@ -469,6 +475,7 @@ test.describe('touch at the Karlsbergquelle', () => {
   test.use({ ...DEVICES['iphone-13'], reducedMotion: 'reduce' });
 
   test('uses Pause for chapters and Aktion for the water', async ({ page }) => {
+    await logicPage(page);
     test.setTimeout(ciScale(240_000));
     await page.goto('./?notitle&nosave&fresh&manual&q=low');
     await waitForHooks(page, ['story', 'quelle']);
@@ -512,6 +519,7 @@ test.describe('touch at the Chapter 4 kennel', () => {
   for (const oneKey of [false, true]) {
     test(oneKey ? 'one Hinlegen tap settles the gathered pack' : 'a stranded save finishes with Hinlegen then Laterne', async ({ page }) => {
       test.setTimeout(240_000);
+      await logicPage(page);
       await page.goto('./?notitle&fresh&manual&q=low');
       await waitForHooks(page, ['story', 'hunt', 'lantern']);
       await page.evaluate((oneKey) => {
@@ -596,6 +604,7 @@ test.describe('touch: title and settings by tap', () => {
   test.use({ ...DEVICES['iphone-13'] });
 
   test('new game by taps; Touch-Steuerung Aus hides the controls', async ({ page }) => {
+    await logicPage(page);
     test.setTimeout(ciScale(240_000));
     const errors = trackErrors(page);
     await page.goto('./?nosave&fresh');
@@ -633,6 +642,7 @@ test.describe('touch: title and settings by tap', () => {
   });
 
   test('portrait keeps title menus usable and shows the rotate overlay during play', async ({ page }) => {
+    await logicPage(page);
     test.setTimeout(ciScale(240_000));
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });

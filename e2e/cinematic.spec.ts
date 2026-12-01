@@ -1,5 +1,6 @@
-import { type Page, expect, test } from '@playwright/test';
-import { ciScale } from './helpers/ci';
+import { type Page, expect } from '@playwright/test';
+import { logicTest as test } from './helpers/logic-page';
+import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 
 /**
@@ -72,7 +73,7 @@ async function closeModals(page: Page): Promise<void> {
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => window.kq!.screenshotReady());
-  await page.screenshot({ path: `${SCREENS}/cinematic-${name}.png` });
+  if (reviewShots) await page.screenshot({ path: `${SCREENS}/cinematic-${name}.png` });
 }
 
 test.describe('cinematic', () => {

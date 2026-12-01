@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
+import { logicPage } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { stepPastSkillCards, stepToCard } from './helpers/cards';
 import { SCREENS } from './helpers/common';
@@ -92,6 +93,7 @@ test.describe('skills and survey tools', () => {
   });
 
   test('gating, unlock card with Laub, maps 1840 and 1935', async ({ page }) => {
+    await logicPage(page);
     const errors = trackErrors(page);
     await record(page, ['scan:mode', 'skill:unlocked', 'dialogue:say']);
     // strict gating: nothing learned yet, every key leaves a note instead
@@ -178,6 +180,7 @@ test.describe('skills and survey tools', () => {
   });
 
   test('an unlock card steps aside while a story title card shows (no overlap)', async ({ page }) => {
+    await logicPage(page);
     const errors = trackErrors(page);
     await page.evaluate(() => window.kq!.teleport(1150, -1050, 120, -4));
     await page.evaluate(() => window.kq!.ctx.events.emit('skill:grant', { skill: 'relief', level: 2 }));
@@ -426,6 +429,7 @@ test.describe('skills and survey tools', () => {
   });
 
   test('settings: Rauhnacht, captions, indicators, graphics; key help', async ({ page }) => {
+    await logicPage(page);
     const errors = trackErrors(page);
     const back = page.getByRole('button', { name: 'Zurück', exact: true });
     await page.keyboard.press('Escape');
