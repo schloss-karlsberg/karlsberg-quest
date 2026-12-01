@@ -42,3 +42,13 @@ it('Marlene says the Rohrbach and brother-in-law idea once at the start of chapt
   expect(lines.filter((l) => /Rohrbach/.test(l.text_de))).toHaveLength(1);
   expect(lines.filter((l) => /Schwager/.test(l.text_de))).toHaveLength(1);
 });
+
+it('a standing person pushes the player out to arm\'s length (round 14 R14-14)', async () => {
+  const { pushOutOf, PERSON_CLEAR } = await import('../src/systems/npc');
+  // 0.16 m from Soll's centre, as in the Registratur
+  const out = pushOutOf(1198.96, -1152.6, 1198.8, -1152.6, PERSON_CLEAR)!;
+  expect(Math.hypot(out.x - 1198.8, out.z + 1152.6)).toBeCloseTo(PERSON_CLEAR, 5);
+  expect(out.x).toBeGreaterThan(1198.8);
+  expect(pushOutOf(1200, -1152.6, 1198.8, -1152.6, PERSON_CLEAR)).toBeNull();
+  expect(pushOutOf(1198.8, -1152.6, 1198.8, -1152.6, PERSON_CLEAR)).not.toBeNull();
+});

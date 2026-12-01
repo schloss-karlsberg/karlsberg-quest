@@ -511,7 +511,7 @@ describe('campaign NPC encounters', () => {
 
   it('a placement in another era or on another floor cannot be talked to from here', () => {
     const { events, ctx, grants } = encounter();
-    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', era: '1793-02', x: 0, y: 10, z: 0 });
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', era: '1793-02', x: 1, y: 10, z: 0 });
     stepNpc(1 / 60);
     expect(grants).not.toHaveBeenCalled();
     ctx.era.current = '1793-02';

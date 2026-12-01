@@ -55,6 +55,19 @@ import { THROW } from '../forage/logic';
  */
 export const SIEZT = new Set(['laub', 'soll', 'solld', 'hanne', 'mannlich', 'herzog', 'schuegens', 'pfeffel', 'rose', 'salabert', 'esebeck', 'landremont', 'kommissaer', 'hoefling', 'lakai']);
 
+/** How close the player's centre may come to a standing person's (m: body 0.3 + player 0.3). */
+export const PERSON_CLEAR = 0.6;
+
+/** The point `r` from (bx, bz) on the player's side, or null when the player is clear already. */
+export function pushOutOf(px: number, pz: number, bx: number, bz: number, r: number): { x: number; z: number } | null {
+  const dx = px - bx;
+  const dz = pz - bz;
+  const d = Math.hypot(dx, dz);
+  if (d >= r) return null;
+  if (d < 1e-4) return { x: bx + r, z: bz };
+  return { x: bx + (dx / d) * r, z: bz + (dz / d) * r };
+}
+
 export const topicsPrompt = (npc: string): string => t(SIEZT.has(npc) ? 'npc.prompt.topicsSie' : 'npc.prompt.topics');
 
 addStrings('de', {
@@ -669,6 +682,27 @@ class NpcRuntime {
 
   // ---- per tick / frame ---------------------------------------------------------------------
 
+  /**
+   * A standing person is solid to the player (round 14, R14-14: in the Registratur the player walked
+   * to 0.16 m from Soll's centre and the camera ended inside him). People on a walk (bound to a
+   * walker) and ghosts stay passable; the push never moves the player into a wall.
+   */
+  private keepOut(): void {
+    const ctx = this.ctx;
+    const pl = ctx.player;
+    if (pl.frozen || pl.flying) return;
+    const p = pl.position;
+    for (const [id, f] of this.figs) {
+      if (f.fig.kind !== 'solid' || !this.visible(f)) continue;
+      const body = this.spot(id, f);
+      if (body.bound || Math.abs(p.y - body.floor) > 1.2) continue;
+      const out = pushOutOf(p.x, p.z, body.x, body.z, PERSON_CLEAR);
+      if (!out || ctx.world.collider?.hits(out.x, out.z, 0.28, p.y)) continue;
+      p.x = out.x;
+      p.z = out.z;
+    }
+  }
+
   private findSpeaker(dt = 0): string | null {
     const ctx = this.ctx;
     const p = ctx.player.position;
@@ -736,6 +770,7 @@ class NpcRuntime {
     const ctx = this.ctx;
     if (!this.hooks && window.kq) this.installHooks();
     this.clock += dt;
+    this.keepOut();
     const speaker = this.findSpeaker(dt);
     const best = ctx.player.frozen || ctx.ui.hud.objectivePrompt?.() || ctx.chronikClaimsListen?.() ? null : speaker;
     this.near = best;
