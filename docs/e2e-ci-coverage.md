@@ -648,3 +648,12 @@ production-phone case spawns a boss through the changed combat system. Combat an
 HUD changes now include that case. An isolated change to the phone boss band selects
 its three covering specs plus quick and smoke. Story and quest validators run in Gates,
 so changes limited to those modules only need the quick browser check.
+
+### Painted campaign setup and waits
+
+The campaign workflow skips Chromium installation on an exact browser-cache hit. Its
+K4 dialogue waits check and advance in the same browser call. It still waits for the live
+hunt's fade event and advances the same three seconds after the fade for the Jost handoff.
+Once the fade arrives it skips the unused end of the 24-second wait budget. The title,
+chapter beats, required reload, ending and credits still run in the same painted campaign.
+Chapter 4 now logs station timings in the standalone workflow as well as the handoff run.

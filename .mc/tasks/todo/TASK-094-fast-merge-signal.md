@@ -133,6 +133,22 @@ and shared HUD files. An isolated boss-band change selects the three cases that 
 layout and input area, plus quick and smoke. Validator-only story or quest changes retain
 Gates and quick. Replays use the PR file lists and the workflow's recorded selection reasons.
 
+### Painted campaign baseline and changes
+
+| Main run | Campaign job | Setup to Playwright | Playwright step | K4 and ending inside test |
+| --- | ---: | ---: | ---: | ---: |
+| [46702582736](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46702582736), `badf046b` | 29:48 | 0:16 | 29:29 | 14:18 |
+| [46667073995](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46667073995) | 13:32 | 0:24 | 13:05 | 5:50 |
+| [46591320435](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46591320435) | 22:27 | 0:17 | 22:08 | 10:12 |
+| [46573341531](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46573341531) | 26:56 | 0:18 | 26:35 | 12:10 |
+
+A warm Chromium install command took one second on each of these runs. The campaign now
+skips it on a cache hit, batches each K4 dialogue readiness check with its fixed step, and
+stops the finale wait once the actual fade event arrives. The film and the post-fade Jost
+checks still run. The painted campaign keeps all of its assertions and now logs every K4
+station for future comparisons. The main samples vary by over sixteen minutes, so one
+before/after run cannot attribute the whole wall-time difference to the changes.
+
 ## Current work
 
 - Compare the first full pull-request run and the recalibrated run. Track which cases keep a

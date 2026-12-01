@@ -80,7 +80,7 @@ export async function runCampaign(page: Page, handoffs: boolean): Promise<void> 
   await playK4(page, {
     shots: false,
     stopAtChoice: handoffs,
-    profile: handoffs ? lap : undefined,
+    profile: lap,
     at: async (label) => {
       await startShot(page, 'k4:start', '05-k4-start')(label);
       if (!handoffs && label === 'ending:choice') await keepSave(page, 'enden');
