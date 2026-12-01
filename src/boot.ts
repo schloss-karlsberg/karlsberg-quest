@@ -654,18 +654,19 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     if (eraLoad && !eraLoad.feedback) eraLoad.feedback = ui.loading.begin(t('loader.era'), 1);
   };
   events.on('shift:begin', () => {
-    ui.hud.blockPrompts('shift', true);
     shifting = true;
     ui.loading.setEnabled(false);
     eraLoad?.feedback?.finish();
     if (eraLoad) eraLoad.feedback = undefined;
   });
-  events.on('shift:done', () => {
-    ui.hud.blockPrompts('shift', false);
+  const endShift = () => {
     shifting = false;
     showEraLoad();
     ui.loading.setEnabled(started);
-  });
+  };
+  events.on('shift:done', endShift);
+  // A slot load during the crossing discards it without 'shift:done'.
+  events.on('shift:cancel', endShift);
   events.on('era:change', ({ to }) => {
     eraLoad?.feedback?.finish();
     const load: NonNullable<typeof eraLoad> = {};
