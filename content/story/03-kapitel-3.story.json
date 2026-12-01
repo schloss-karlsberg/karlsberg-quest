@@ -345,10 +345,11 @@
           "when": {
             "all": [
               { "enter": { "x": 1211, "z": -1173, "r": 24, "era": "1793-07" } },
+              { "not": { "flag": "k3.kuechenhof_balsam" } },
               { "not": { "quest": { "id": "q.k3.nachmittag", "objective": "schatten", "gte": 4 } } }
             ]
           },
-          "do": [{ "do": "item", "item": "item.balsam", "count": 1 }]
+          "do": [{ "do": "flag", "set": { "k3.kuechenhof_balsam": true } }, { "do": "item", "item": "item.balsam", "count": 1 }]
         }
       ],
       "complete": { "all": [{ "quest": { "id": "q.k3.nachmittag", "state": "done" } }, { "quest": { "id": "q.k3.buch", "state": "done" } }] },

@@ -24,3 +24,12 @@ it('moves a wake off a trunk and out of a trunk behind the player, where the cam
   const b = clearWakeSpot(behind, 0, 0, 0);
   expect(spotClear(behind, b.x, b.z, 0)).toBe(true);
 });
+
+it('does not step off a trunk into a wall or building', () => {
+  const onSpot = forest([[0.3, 0, 0.6]]);
+  // everything east of x = −0.5 is a building except the authored spot itself
+  const solid = (x: number) => x > -0.5;
+  const a = clearWakeSpot(onSpot, 0, 0, 0, solid);
+  expect(solid(a.x)).toBe(false);
+  expect(spotClear(onSpot, a.x, a.z, 0)).toBe(true);
+});

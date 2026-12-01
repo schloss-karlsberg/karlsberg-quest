@@ -1878,7 +1878,9 @@ class StoryRuntime {
     }
     // never pressed against a trunk with the boom inside the bark (R14-11)
     const forest = ctx.world.forest as Partial<Pick<typeof ctx.world.forest, 'trunksNear'>> | undefined;
-    const spot = clearWakeSpot(typeof forest?.trunksNear === 'function' ? (x, z, r, fn) => forest.trunksNear!(x, z, r, fn) : undefined, cp.x, cp.z, cp.yaw ?? 0);
+    const collider = ctx.world.collider as Partial<Pick<typeof ctx.world.collider, 'hits'>> | undefined;
+    const solid = typeof collider?.hits === 'function' ? (x: number, z: number) => collider.hits!(x, z, 0.35) : undefined;
+    const spot = clearWakeSpot(typeof forest?.trunksNear === 'function' ? (x, z, r, fn) => forest.trunksNear!(x, z, r, fn) : undefined, cp.x, cp.z, cp.yaw ?? 0, solid);
     this.teleport(spot.x, spot.z, cp.yaw);
     this.applyLook();
     ctx.player.frozen = false;

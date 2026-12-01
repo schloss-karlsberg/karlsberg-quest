@@ -136,7 +136,8 @@ declare module '../contracts' {
     maxBites?: number;
     /**
      * pack patrol: seconds after the start in which the hounds walk their beats but notice nothing,
-     * so the player can read the instruction and act on it (round-14 R14-3).
+     * so the player can read the instruction and act on it (round-14 R14-3). A player who walks on
+     * more than CALM_ROAM m with the lantern lit or upright ends it early (sim.ts).
      */
     calm?: number;
     /** pack patrol: sentry beats — hound i walks from `a` to `b` and back (K2 sneak). */

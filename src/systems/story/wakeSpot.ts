@@ -32,14 +32,18 @@ export function spotClear(trunks: TrunksNear, x: number, z: number, yawDeg: numb
   return true;
 }
 
-export function clearWakeSpot(trunks: TrunksNear | undefined, x: number, z: number, yawDeg: number): { x: number; z: number } {
+/**
+ * `solid` (optional) says whether the player's body would stand in a wall or building there: a
+ * spot moved off a trunk must not land in one (the authored spot itself is trusted).
+ */
+export function clearWakeSpot(trunks: TrunksNear | undefined, x: number, z: number, yawDeg: number, solid?: (x: number, z: number) => boolean): { x: number; z: number } {
   if (!trunks || spotClear(trunks, x, z, yawDeg)) return { x, z };
   for (const r of RINGS) {
     for (let i = 0; i < DIRS; i++) {
       const a = (i / DIRS) * Math.PI * 2;
       const cx = x + Math.cos(a) * r;
       const cz = z + Math.sin(a) * r;
-      if (spotClear(trunks, cx, cz, yawDeg)) return { x: cx, z: cz };
+      if (spotClear(trunks, cx, cz, yawDeg) && !solid?.(cx, cz)) return { x: cx, z: cz };
     }
   }
   return { x, z };

@@ -341,6 +341,30 @@ describe('Chapter 3 quest recovery', () => {
     expect(grants.filter((g) => g.item === 'item.balsam')).toHaveLength(1);
   });
 
+  it('hands the Küchenhof balsam over once, not again after a knockout or a Continue (R14-19)', async () => {
+    const { events, step, position, era } = await game('k3_1', true);
+    const grants: { item: string; count?: number }[] = [];
+    events.on('item:grant', (g) => grants.push(g));
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    position.set(1211, 0, -1160);
+    step(DT * 2);
+    expect(grants.filter((g) => g.item === 'item.balsam')).toHaveLength(1);
+    // knocked out: the beat restarts at its checkpoint in today; the player walks back in
+    events.emit('player:caught', { by: 'combat' });
+    step(4);
+    expect(era.current).toBe('today');
+    era.set('1793-07');
+    position.set(1211, 0, -1160);
+    step(1);
+    // Continue: the beat is entered again from the save
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    position.set(1211, 0, -1160);
+    step(1);
+    expect(grants.filter((g) => g.item === 'item.balsam')).toHaveLength(1);
+  });
+
   it('points to Soll even when his one-time introduction has already played', async () => {
     const { state, events, era, step } = await game('k3_1', true);
     state.mutable.systems.story!.said.push('laub.k3.x.zu_soll');
