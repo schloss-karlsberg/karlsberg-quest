@@ -31,12 +31,21 @@ Round-thirteen playtest R13-8: in the tour the camera is very close and the fram
 
 ## Done already (PR #196)
 
-- Solid NPCs (the tour group, every placed person) dither to a ghost (20 %) when the rig's lens is
-  within 0.7–1.7 m of their chest (`lensFade` in `src/systems/npc/look.ts`). Not under a cut-scene
-  camera, not for the conversation partner. Test: `tests/npc-look.test.ts`.
+- Placed solid NPCs (story placements that are not bound to a live person) dither to a ghost (20 %)
+  when the rig's lens is within 0.7–1.7 m of their chest (`lensFade` / `lensFor` in
+  `src/systems/npc/look.ts`). Not in photo mode, not under a cut-scene camera, not for the
+  conversation partner. Test: `tests/npc-look.test.ts`.
+- This does NOT reach the walking tour group: the walkers are people-API persons
+  (`src/systems/walk/bodies.ts` → `src/systems/people/standin.ts`), and a placement bound to a
+  person hides its own figure. The walkers in R13-8 are therefore not faded yet (item 0 below).
 
 ## Still to do
 
+0. **Lens fade for people-API persons.** Give the people system the same fade (registry `tick`
+   knows the camera; pass the lens distance in `PersonTick` and dither the person's solid
+   materials with `alphaHash`). The authored bodies share their materials (`owned: false` in
+   `src/systems/people/authored.ts`), so a per-person fade needs a per-person material or a
+   per-mesh uniform; measure the cost with 16 walkers on a real GPU.
 1. **Rocks and poles that are not forest props.** Vegetation props (ferns, bushes, rocks from
    `src/world/vegetation/props.ts`) and trees already get the see-through patch (`SEE_GLSL`). Find
    what the Felsenpfad rock and the Quelle "pole" are (scenery GLB, a building part, a fence post?)
