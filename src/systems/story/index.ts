@@ -287,6 +287,11 @@ class StoryRuntime {
   private packChasing = false;
   private frostCatchPending = false;
   private qHoldBlocked = false;
+  /**
+   * The Q that crossed at an anchor is still down: a hold counts only after a release (round-eleven
+   * retest F-Z3: Q held through the crossing into the past sent the player straight home again).
+   */
+  private qNeedsRelease = false;
   /** An fx transition is running (between shift:begin and shift:done). */
   private shifting = false;
   /** A Chronik echo is playing (between echo:start and echo:end). */
@@ -2078,6 +2083,7 @@ class StoryRuntime {
     const ctx = this.ctx;
     const pressed = ctx.input.wasPressed('shift');
     if (pressed) this.qHoldBlocked = false;
+    if (this.qNeedsRelease && !ctx.input.isDown('shift')) this.qNeedsRelease = false;
     const era = ctx.era.current;
     const returning = inPlaceReturn(ctx.state.state.flags, era);
     // An ordinary hold can carry through a guard escort. The court clears its own freeze when
@@ -2097,7 +2103,10 @@ class StoryRuntime {
       const a = shiftAnchor(ctx.state.state.flags);
       const pack = this.slice.threats.pack;
       if (pack?.active && pack.mode === 'drive') this.shiftRefused('story.shift.drive');
-      else if (a && a.to !== era && anchorInRange(a, p)) this.requestShift(a.to, 'anchor');
+      else if (a && a.to !== era && anchorInRange(a, p)) {
+        this.qNeedsRelease = true;
+        this.requestShift(a.to, 'anchor');
+      }
       else this.shiftRefused(a?.to !== 'today' && a?.point ? 'story.shift.notHere' : 'story.shift.noAnchor');
       return;
     }
@@ -2113,7 +2122,8 @@ class StoryRuntime {
       if (pressed) this.shiftRefused('story.shift.tour');
       return;
     }
-    if (ctx.input.isDown('shift')) {
+    if (ctx.input.isDown('shift') && this.qNeedsRelease) this.qHold = 0;
+    else if (ctx.input.isDown('shift')) {
       // bible rule (Laub, prologue): "Es geht nicht, solange Sie jemand ansieht" — no way home
       // while the pack is on you: chasing state from hunt:alert, or alert ≥ 0.8 (mid-catch);
       // a breather or hiding opens it again
