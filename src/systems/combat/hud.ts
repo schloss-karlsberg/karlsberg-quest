@@ -252,17 +252,25 @@ const TRAIT_TAG: Record<NonNullable<PipTarget['trait']>, string> = { guard: 'Dec
 
 /**
  * Which caption line to drop (index, or −1 for none), given which lines are pinned, oldest first:
- * at most `max` unpinned lines (the oldest unpinned goes) and `max + 1` lines in all. One unpinned
+ * at most `max` unpinned lines (the oldest unpinned of the lowest `ranks` goes) and `max + 1` lines in all. One unpinned
  * line at a time (round thirteen R13-1: at every boss opening the telegraph and „◆ Knoten frei –
  * jetzt zuschlagen!“ stood together and the second covered the Aktion pill): the newest wins.
  */
-export function captionToDrop(pins: readonly boolean[], max = 1): number {
+export function captionToDrop(pins: readonly boolean[], max = 1, ranks: readonly number[] = []): number {
   const loose = pins.filter((p) => !p).length;
   if (loose > max || pins.length > max + 1) {
-    const i = pins.indexOf(false);
+    // the unpinned line of the lowest rank goes, the oldest of that rank: an info line („prallt ab“)
+    // never pushes out a telegraph the player must dodge (review of round thirteen)
+    let i = -1;
+    for (let j = 0; j < pins.length; j++) if (!pins[j] && (i < 0 || (ranks[j] ?? 0) < (ranks[i] ?? 0))) i = j;
     return i >= 0 ? i : 0;
   }
   return -1;
+}
+
+/** A caption's rank for `captionToDrop`: a boss line 2, a plain telegraph 1, an info line 0. */
+export function captionRank(cls: string): number {
+  return cls.includes('boss') ? 2 : cls.includes('info') ? 0 : 1;
 }
 
 export interface Docker {
@@ -483,7 +491,11 @@ export class CombatHud {
     if (pin) s.classList.add('pin');
     this.tell.append(s);
     // one line at a time (round thirteen R13-1; round 5: three telegraphs stacked), pinned ones aside
-    for (let i = captionToDrop([...this.tell.children].map((c) => c.classList.contains('pin'))); i >= 0; i = captionToDrop([...this.tell.children].map((c) => c.classList.contains('pin')))) this.tell.children[i]?.remove();
+    const drop = () => {
+      const lines = [...this.tell.children];
+      return captionToDrop(lines.map((c) => c.classList.contains('pin')), 1, lines.map((c) => captionRank(c.className)));
+    };
+    for (let i = drop(); i >= 0; i = drop()) this.tell.children[i]?.remove();
     setTimeout(() => s.classList.add('gone'), ms);
     setTimeout(() => s.remove(), ms + 400);
   }
