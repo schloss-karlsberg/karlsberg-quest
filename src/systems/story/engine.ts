@@ -125,6 +125,8 @@ export interface StoryEnv {
   readingFlag?(entryId: string): string | null;
   /** Horizontal speed of the player (m/s; 0 while flying). */
   speed?: number;
+  /** Seconds of game time since photo mode closed: 0 while it is open, Infinity when not used. */
+  photoClosedFor?: number;
 }
 
 export interface RunOptions {
@@ -339,6 +341,7 @@ export function evaluate(c: Condition, env: StoryEnv, latched: Record<string, nu
     return c.option === undefined || String(v) === String(c.option);
   }
   if ('chapterTimer' in c) return (env.chapterTime ?? 0) >= c.chapterTimer;
+  if ('photo' in c) return (env.photoClosedFor ?? Infinity) <= (c.photo.within ?? 0);
   if ('speed' in c) {
     const v = env.speed ?? 0;
     return (c.speed.gte === undefined || v >= c.speed.gte) && (c.speed.lte === undefined || v <= c.speed.lte);

@@ -74,17 +74,19 @@ const HORSE: CharacterModel = 'characters.creature.horse';
 // Roe deer, winter coat: grey-brown, a white rump patch („Spiegel“), a white throat patch, a black
 // muzzle with a white chin. Horse slots: Main body, Hair mane + tail, Main_Dark the face front,
 // Muzzle, Hooves, Main_Light round the eyes and inside the ears, Eye_Black, Eye_White.
-const ROE_GREY = 0x6f665b;
+// Grey-brown winter coat, darker than the November haze (round thirteen: the paler 0x6f665b read
+// as fog at 15 m in the viewfinder); the white rump patch stands out against it.
+const ROE_GREY = 0x5a4b3e;
 function roe(coat: number, shade: number): Pick<FaunaSpec, 'palette' | 'paint' | 'hideSlots' | 'shape' | 'build' | 'shine'> {
   return {
-    palette: { Main: coat, Main_Dark: shade, Main_Light: 0x9a9286, Muzzle: 0x16130f, Hooves: 0x2a2620, Eye_Black: 0x0c0a08, Eye_White: 0x2a2018, Hair: coat },
+    palette: { Main: coat, Main_Dark: shade, Main_Light: 0x86796a, Muzzle: 0x16130f, Hooves: 0x2a2620, Eye_Black: 0x0c0a08, Eye_White: 0x2a2018, Hair: coat },
     paint: [
       // the white rump patch round the tail stump, at its winter size (TASK-080): in winter the
       // „Spiegel“ is more pronounced (Deutsche Wildtier Stiftung, „Reh“), down the back of the thighs
       { colour: 0xece6da, slots: ['Main'], z: [0, 0.08], y: [0.42, 1.05] },
       { colour: 0xe4ddd0, slots: ['Main'], bones: ['Tail1'] },
       // a pale belly line and the white throat patch
-      { colour: 0x8e867a, slots: ['Main'], y: [0, 0.6], z: [0.25, 0.7], ax: [0, 0.55] },
+      { colour: 0x7c7062, slots: ['Main'], y: [0, 0.6], z: [0.25, 0.7], ax: [0, 0.55] },
       { colour: 0xdcd6ca, slots: ['Main'], bones: ['Neck3'], y: [0, 1.04], ax: [0, 0.4] },
     ],
     // no mane, no horse tail: a roe has a stump (Tail1 stays, in the rump colour)
@@ -109,7 +111,7 @@ export const FAUNA_SPECS: readonly FaunaSpec[] = [
     headHeight: 0.95,
     speeds: { walk: 1.2, run: 8 },
     model: HORSE,
-    ...roe(ROE_GREY, 0x5a5248),
+    ...roe(ROE_GREY, 0x483c31),
     seed: 211,
   },
   {
@@ -122,7 +124,7 @@ export const FAUNA_SPECS: readonly FaunaSpec[] = [
     headHeight: 0.86,
     speeds: { walk: 1.2, run: 8 },
     model: HORSE,
-    ...roe(0x766c60, 0x60574c),
+    ...roe(0x5f5043, 0x4c4035),
     seed: 223,
   },
   {

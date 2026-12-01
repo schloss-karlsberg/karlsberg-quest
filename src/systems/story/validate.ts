@@ -280,6 +280,11 @@ function checkCond(c: Condition | undefined, file: string, where: string, err: R
       if (!q || typeof q !== 'object' || (q.gte === undefined && q.lte === undefined) || (q.gte !== undefined && !isNum(q.gte)) || (q.lte !== undefined && !isNum(q.lte))) err(file, where, 'speed needs numeric gte and/or lte');
       break;
     }
+    case 'photo': {
+      const q = r.photo as Record<string, unknown>;
+      if (!q || typeof q !== 'object' || (q.within !== undefined && (!isNum(q.within) || q.within < 0))) err(file, where, 'photo needs { within?: seconds >= 0 }');
+      break;
+    }
     case 'reading':
       if (!isStr(r.reading)) err(file, where, 'reading needs a story flag or entry id');
       if (r.eq !== undefined && !isStr(r.eq)) err(file, where, 'reading: eq must be a string');
