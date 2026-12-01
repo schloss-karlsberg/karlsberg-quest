@@ -248,7 +248,9 @@ except `say/shift/teleport/card/sound/toast/cue/chronik/ending/echo/grant`).
 **Prompts on a touch screen.** `prompt {key, text, touch?}`: `touch` replaces `text` in touch mode
 (Touch-Steuerung, read when the prompt shows and again when the mode switches). Write it in touch
 words („Wischen: Schauen“, „Bannlicht, dann Hieb“; the button names are in `src/player/touchMap.ts`)
-and keep it within 22 characters: an interact prompt also labels the Aktion button. The dialogue
+and keep it within 22 characters when an interact prompt also labels the Aktion button. A stick
+prompt (`key: "W A S D"`, `Umschalt`) or one a button answers shows only in the phone prompt
+lane and may take two short lines (48 characters, „Links ziehen: gehen · Rechts wischen: umsehen“). The dialogue
 card's hint says „Enter weiter“, on touch „Tippen: weiter“ (a tap on the card advances).
 
 **A call to talk.** `prompt {npc}` calls the player to talk to that person: within the wider

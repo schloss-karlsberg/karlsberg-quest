@@ -7,6 +7,7 @@
 import { ERAS } from '../../core/era';
 import type { Issue } from '../../content/validate';
 import { DEFAULT_BINDINGS } from '../../player/input';
+import { touchPromptIcon } from '../../player/touchMap';
 import { ENEMY_IDS } from '../../rpg/enemies';
 import { ITEM_IDS } from '../../rpg/items';
 import { normalize as normalizeCinematic } from '../cinematic/keys';
@@ -428,7 +429,11 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         if (a.touch !== undefined) {
           if (!isStr(a.touch)) err(file, where, 'prompt touch must be a text');
           // an interact prompt's text labels the Aktion button on a touch screen
-          else if (a.touch.length > 22) warn(file, where, `prompt touch '${a.touch}' is longer than the Aktion button (22 characters)`);
+          else if (touchPromptIcon(isStr(a.key) ? a.key : null, a.touch) === 'interact') {
+            if (a.touch.length > 22) warn(file, where, `prompt touch '${a.touch}' is longer than the Aktion button (22 characters)`);
+          }
+          // a stick or button prompt only shows in the phone prompt lane: two short lines at 640×360
+          else if (a.touch.length > 48) warn(file, where, `prompt touch '${a.touch}' is longer than two lines of the phone prompt lane (48 characters)`);
         }
         break;
       case 'choice':

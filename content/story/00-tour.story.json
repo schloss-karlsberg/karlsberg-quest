@@ -62,7 +62,7 @@
         { "do": "npc", "op": "gather", "group": "fuehrung", "around": "imhoff" },
         { "do": "animal", "op": "spawn", "kind": "hund", "look": "diane", "id": "diane", "follow": "npc:double.jost", "era": "today" },
         { "do": "animal", "op": "spawn", "kind": "hund", "look": "bijou", "id": "bijou", "follow": "npc:double.jost", "era": "today" },
-        { "do": "prompt", "key": "W A S D", "text": "Zum Gehen halten · ins Bild klicken, dann mit der Maus schauen", "touch": "Links ziehen: gehen" },
+        { "do": "prompt", "key": "W A S D", "text": "Zum Gehen halten · ins Bild klicken, dann mit der Maus schauen", "touch": "Links ziehen: gehen · Rechts wischen: umsehen" },
         { "do": "objective", "id": "tour", "text": "Zur Gruppe am Wanderparkplatz", "x": 524, "z": -770, "delay": 0.3 },
         { "do": "say", "id": "imhoff.t.01", "speaker": "imhoff", "text": "So. Treffpunkt am Karlsberger Hof. Schön, dass ihr da seid.", "wait": true, "onResume": true, "delay": 1.5 },
         { "do": "say", "id": "imhoff.t.01b", "speaker": "imhoff", "text": "Ich bin Gerold Imhoff. Kommt mal näher, dann hört ihr mich besser.", "wait": true, "onResume": true },
