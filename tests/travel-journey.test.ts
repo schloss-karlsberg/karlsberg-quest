@@ -238,3 +238,32 @@ it.each(['load', 'game start', 'disposal'] as const)('removes a fading travel cu
   expect(curtain.remove).toHaveBeenCalledTimes(1);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it.each(['shift', 'cinematic', 'knockout'] as const)('a trip cut off by a %s keeps the held discovery banners and the map tip', (scene) => {
+  const { hooks, events, loop, cards } = setupTravel();
+  cards.claim.mockReturnValue(false);
+  hooks.activate('ehrenhof');
+  expect(hooks.state()).toMatchObject({ mapTipPoint: 'ehrenhof' });
+  loop.manual = false;
+  expect(hooks.go('karlsbergquelle')).toBe(true);
+  if (scene === 'shift') events.emit('shift:begin', { from: 'today', to: '1789' });
+  else if (scene === 'cinematic') events.emit('camera:override', { active: true });
+  else events.emit('player:died', { by: 'combat' });
+  vi.runAllTimers();
+  // the player never arrived: the map is not learned and the first banner still teaches it
+  expect(hooks.state().tips).not.toContain('map');
+  expect(hooks.state().mapTipPoint).toBe('ehrenhof');
+});
+
+it('a trip that lands drops the held discovery banners and counts the map tip as learned', () => {
+  const { hooks, loop, cards } = setupTravel();
+  cards.claim.mockReturnValue(false);
+  hooks.activate('ehrenhof');
+  loop.manual = false;
+  expect(hooks.go('karlsbergquelle')).toBe(true);
+  // still under the curtain: nothing is dropped yet
+  expect(hooks.state().mapTipPoint).toBe('ehrenhof');
+  vi.runAllTimers();
+  expect(hooks.state().tips).toContain('map');
+  expect(hooks.state().mapTipPoint).toBeUndefined();
+});

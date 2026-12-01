@@ -371,14 +371,6 @@ class Travel {
     this.endJourney();
     if (fromMap) ctx.ui.modals.closeAll();
     else this.closeMap();
-    // A player who travels knows the map: the held „Reisepunkt entdeckt: …“ banners (and the map
-    // tip on the first one) would name a place far behind at the arrival (round thirteen R13-11:
-    // „Karlsbergquelle“ at the Carlsluster Torhaus).
-    this.pendingActivations.length = 0;
-    if (this.cardBanner && this.card?.dataset.testid === 'travel-card-activated') this.hideCard();
-    if (!this.slice.tips.includes('map')) this.slice.tips.push('map');
-    delete this.slice.mapTipPoint;
-    this.mapTipText = null;
     const from = { x: ctx.player.position.x, z: ctx.player.position.z };
     const curtain = document.createElement('div');
     this.curtain = curtain;
@@ -399,6 +391,15 @@ class Travel {
     const reduced = ctx.settings.state.reducedMotion;
     requestAnimationFrame(() => curtain.classList.add('on'));
     const arrive = (): void => {
+      // A player who travels knows the map: the held „Reisepunkt entdeckt: …“ banners (and the map
+      // tip on the first one) would name a place far behind at the arrival (round thirteen R13-11:
+      // „Karlsbergquelle“ at the Carlsluster Torhaus). Only a trip that lands does this: a trip cut
+      // off by an era shift, a cinematic or a knockout keeps the banners and the tip.
+      this.pendingActivations.length = 0;
+      if (this.cardBanner && this.card?.dataset.testid === 'travel-card-activated') this.hideCard();
+      if (!this.slice.tips.includes('map')) this.slice.tips.push('map');
+      delete this.slice.mapTipPoint;
+      this.mapTipText = null;
       // stand beside the tripod, facing the goal (or away from the tripod)
       const goal = this.destination();
       const ox = p.x + 2.2;
