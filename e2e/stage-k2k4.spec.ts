@@ -6,7 +6,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
-import { logicTest as test } from './helpers/logic-page';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
@@ -38,9 +38,10 @@ async function shot(page: Page, name: string, hideDialogue = false): Promise<voi
     }
     st.textContent = d ? '.kqs-dlg { display: none !important; }' : '';
   }, hideDialogue);
-  if (!reviewShots) return;
+  // Hosted runs: one real frame at each checked view, so draw errors still fail the case.
+  if (!reviewShots) return drawOnce(page);
   await page.evaluate(() => window.kq!.screenshotReady());
-  if (reviewShots) await page.screenshot({ path: `${SCREENS}/s5-k2k4stage-${name}.png`, timeout: ciScale(150_000) });
+  await page.screenshot({ path: `${SCREENS}/s5-k2k4stage-${name}.png`, timeout: ciScale(150_000) });
 }
 
 async function place(page: Page, era: string, x: number, z: number, yaw: number, pitch = 0): Promise<void> {

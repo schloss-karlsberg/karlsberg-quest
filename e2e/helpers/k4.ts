@@ -51,6 +51,8 @@ export const events = (page: Page, name: string) =>
 export async function shot(page: Page, name: string): Promise<void> {
   if (!SHOTS || !reviewShots) {
     await page.evaluate(() => window.kq!.story!.finishTyping());
+    // Hosted chapter-4 runs: one real frame at each picture point, so draw errors still fail.
+    if (SHOTS) await page.evaluate(() => window.kq!.screenshotReady(1));
     return;
   }
   await clearCards(page);

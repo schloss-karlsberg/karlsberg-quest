@@ -11,6 +11,11 @@ export async function logicPage(page: Page): Promise<void> {
   });
 }
 
+/** One real frame of the current view: shaders compile and draw, render errors surface. */
+export async function drawOnce(page: Page): Promise<void> {
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+}
+
 /** A fresh context per test, with the same presentation-only setup on reload. */
 export const logicTest = base.extend({
   page: async ({ page }, use) => {

@@ -1,7 +1,7 @@
 import { clockParams } from './helpers/campaign';
 import { expect } from '@playwright/test';
 import { logicTest as test } from './helpers/logic-page';
-import { ciScale, reviewShots } from './helpers/ci';
+import { ciScale } from './helpers/ci';
 import { SAVE_KEY } from '../src/core/save';
 import { createInitialState } from '../src/core/state';
 import { createQuestSlice } from '../src/systems/quests/logic';
@@ -54,7 +54,7 @@ test('chapter 4: Der Steinbruch, from the station to the kennel, and the endings
     k.story!.goto('k4');
   });
   await run(page, 1);
-  await playK4(page, { shots: reviewShots });
+  await playK4(page, { shots: true });
   expect(errors).toEqual([]);
 });
 

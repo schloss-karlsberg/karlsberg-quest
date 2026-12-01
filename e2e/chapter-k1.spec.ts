@@ -1,6 +1,6 @@
 import { logicParams } from './helpers/campaign';
 import { expect } from '@playwright/test';
-import { logicTest as test } from './helpers/logic-page';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { waitForCluePage } from './helpers/cards';
 import { ciScale, reviewShots } from './helpers/ci';
 import { trackErrors } from './helpers/common';
@@ -81,7 +81,7 @@ test('chapter 1: no oil timer by day; caught in Teil A or by the pack in Teil B 
   const at = () => page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));
   let p = await at();
   expect(Math.hypot(p.x - 1222, p.z + 1119)).toBeLessThan(20);
-  if (reviewShots) await shot(page, 'x1-oel-leer');
+  await (reviewShots ? shot(page, 'x1-oel-leer') : drawOnce(page));
 
   // Teil B: caught by the patrol → "heimgebracht", finds kept, awake at the Tschifflik terrace today
   await page.evaluate(() => {

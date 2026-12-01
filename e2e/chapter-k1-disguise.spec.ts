@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { logicTest as test } from './helpers/logic-page';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { COAT_REACH, LIESE } from '../src/systems/bleiche/layout';
 import { ciScale, reviewShots } from './helpers/ci';
 import { trackErrors } from './helpers/common';
@@ -118,7 +118,7 @@ test('k1 disguise: modern clothes are refused at the gitter; coat taken unseen, 
   expect(f['flag.k1_kleid']).toBe('genommen');
   // the gate stands open; the day at the court has no oil timer (the first stay is not cut short)
   expect(!!(await story(page)).meters.oil).toBe(false);
-  if (reviewShots) await shot(page, '0c-eingelassen');
+  await (reviewShots ? shot(page, '0c-eingelassen') : drawOnce(page));
   expect(errors).toEqual([]);
 });
 
@@ -243,6 +243,9 @@ test('640×360 keyboard: long dialogue clears the vitals at both court meter anc
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.settings.update((s) => (s.touchControls = 'off'), 'touchControls');
+    // The patrolling guards can reach talk range of this spot, and their prompt then shares the
+    // bottom band with the line. This case checks the line against the vitals only.
+    for (const id of ['gardist', 'gardist-tor']) k.npc!.despawn(id);
     k.teleport(1217.6, -1098.5, 0, 0);
     k.step(6);
     k.ctx.events.emit('dialogue:say', {
@@ -260,6 +263,8 @@ test('640×360 keyboard: long dialogue clears the vitals at both court meter anc
   await expect(dialogue).toHaveClass(/kqs-show/);
   await expect(dialogue).toContainText('Zwischen den Tüchern');
   await expect(vitals).toBeVisible();
+  expect(await page.evaluate(() => ({ owner: window.kq!.ctx.ui.hud.promptOwner?.() ?? null, near: window.kq!.state().flags['npc.near'] ?? null })))
+    .toEqual({ owner: null, near: null });
   for (const bottom of [82, 12]) {
     if (bottom === 12) {
       // Exercise both CSS anchors on the same frame and line.

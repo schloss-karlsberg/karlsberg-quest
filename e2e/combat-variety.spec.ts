@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
-import { logicTest as test } from './helpers/logic-page';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS } from './helpers/common';
 
@@ -29,9 +29,10 @@ function trackErrors(page: Page): string[] {
 const FIELD = { x: 1452, z: -640, yaw: 330 };
 
 async function shot(page: Page, name: string): Promise<void> {
-  if (!reviewShots) return;
+  // Hosted runs: one real frame at each checked view, so draw errors still fail the case.
+  if (!reviewShots) return drawOnce(page);
   await page.evaluate(() => window.kq!.screenshotReady());
-  if (reviewShots) await page.screenshot({ path: `${SCREENS}/s5-combat-${name}.png`, timeout: ciScale(150_000) });
+  await page.screenshot({ path: `${SCREENS}/s5-combat-${name}.png`, timeout: ciScale(150_000) });
 }
 
 async function arrive(page: Page, era: string, level = 6, pitch = -4): Promise<void> {
