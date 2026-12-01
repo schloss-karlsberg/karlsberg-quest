@@ -542,3 +542,42 @@ describe('campaign NPC encounters', () => {
     expect(prompt).toHaveBeenCalledWith('E', 'Mit Kanzlist Gottlob Soll sprechen', 'npc');
   });
 });
+
+describe('standing people are solid (round 14, R14-14)', () => {
+  it('pushes the player out of a standing person, but never into a wall', () => {
+    const { events, ctx } = encounter();
+    Object.assign(ctx.input, { wasPressed: () => false });
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', era: '1789', x: 0.2, y: 10, z: 0 });
+    stepNpc(1 / 60);
+    expect(Math.hypot(ctx.player.position.x - 0.2, ctx.player.position.z)).toBeCloseTo(0.6, 3);
+    // a wall right behind the player: the push is skipped instead of moving the player into it
+    Object.assign(ctx.player.position, { x: 0, z: 0 });
+    Object.assign(ctx.world, { collider: { hits: (x: number) => x < -0.1 } });
+    stepNpc(1 / 60);
+    expect(ctx.player.position).toMatchObject({ x: 0, z: 0 });
+    // in another era the person is not there
+    Object.assign(ctx.world, { collider: undefined });
+    ctx.era.current = '1793-02';
+    stepNpc(1 / 60);
+    expect(ctx.player.position).toMatchObject({ x: 0, z: 0 });
+  });
+
+  it('does not bounce the player between two people standing close together', () => {
+    const { events, ctx } = encounter();
+    Object.assign(ctx.input, { wasPressed: () => false });
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k1', era: '1789', x: 0.5, y: 10, z: 0 });
+    events.emit('npc:spawn', { npc: 'hanne', chapter: 'k1', era: '1789', x: -0.5, y: 10, z: 0 });
+    Object.assign(ctx.player.position, { x: 0.05, z: 0.1 });
+    const seen: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      stepNpc(1 / 60);
+      seen.push(ctx.player.position.x);
+    }
+    // the player slides out between them and settles: no flip-flop from one side to the other
+    for (const x of seen) expect(x).toBeGreaterThanOrEqual(-1e-6);
+    expect(Math.abs(seen[5]! - seen[4]!)).toBeLessThan(1e-3);
+    const p = ctx.player.position;
+    expect(Math.hypot(p.x - 0.5, p.z)).toBeGreaterThan(0.58);
+    expect(Math.hypot(p.x + 0.5, p.z)).toBeGreaterThan(0.58);
+  });
+});
