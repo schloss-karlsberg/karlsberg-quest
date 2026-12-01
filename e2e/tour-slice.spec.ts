@@ -113,15 +113,15 @@ async function follow(page: Page, id: string, maxS = 240, behind = 4): Promise<v
 }
 
 /** Third-person view onto the group: the player stands `d` m ahead of the guide, looking back. */
-async function viewGroup(page: Page, d = 10): Promise<void> {
-  await page.evaluate((dd) => {
+async function viewGroup(page: Page, d = 10, side = 2.5): Promise<void> {
+  await page.evaluate(({ forward, side }) => {
     const k = window.kq!;
     const g = k.walk!.list().find((n) => n.npc === 'imhoff')!;
     const fx = -Math.sin(g.yaw);
     const fz = -Math.cos(g.yaw);
-    k.teleport(g.x + fx * dd - fz * 2.5, g.z + fz * dd + fx * 2.5, ((Math.PI - g.yaw) * 180) / Math.PI + 10, -6);
+    k.teleport(g.x + fx * forward - fz * side, g.z + fz * forward + fx * side, ((Math.PI - g.yaw) * 180) / Math.PI + 10, -6);
     k.step(2);
-  }, d);
+  }, { forward: d, side });
 }
 
 async function expectObjectiveFits(page: Page, text: string): Promise<void> {
@@ -399,7 +399,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   await follow(page, 't6', 200);
   // TASK-076: Gerold gives this stop's talk through the radio box; right next to him there is no
   // „Mit Gerold … sprechen“ that would open an empty conversation
-  await viewGroup(page, 1);
+  await viewGroup(page, 1, -1.6);
   const nextToGuide = await page.evaluate(() => {
     const k = window.kq!;
     k.step(10);

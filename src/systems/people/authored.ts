@@ -14,8 +14,8 @@
  *   colours and gives the mesh ONE material named 'People' (kqchar/palette.py). Every mesh with that
  *   material, in every authored person, gets the same `MeshStandardMaterial` instance
  *   (`peopleMaterial()`: vertex colours, the world light of render/standard.ts). Nothing is cloned
- *   per person, so the renderer draws each person in one call with no material or program switch
- *   between people. The material is never disposed by a person. (The ghost look still gets its own
+ *   per person, so the renderer draws each person in one call. The same palette has shared
+ *   opacity bands for bodies at the third-person lens. The material is never disposed by a person. (The ghost look still gets its own
  *   per-person shader, like the stand-in.) A GLB whose manifest entry opts into the toon look
  *   (`shading: 'toon'`, characters/toon.ts) draws with the ONE shared toon twin of that material
  *   instead, again the same instance for every person.

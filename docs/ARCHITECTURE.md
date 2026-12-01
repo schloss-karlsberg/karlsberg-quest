@@ -2040,15 +2040,17 @@ pause the logic.
   (freeze), `release` (back to following), `despawn {group}` (disposes the whole group, the guide
   included unless another group still uses him), `warp {group, to, route?}`.
 - Per step: walkers step against the player position; slots recomputed at 10 Hz
-  (`followSlots` / `gatherSlots` + `assignSlots`, stable), `separate` and
+  (`followSlots` / `laneSlots` / `gatherSlots` + `assignSlots`, stable), `separate` and
   `pushOutOfTrunks(forest.trunksNear)` at 10 Hz, `stepMember` every step (walk 1.6 m/s, run 2.4 m/s
   beyond 8 m, teleport beyond 60 m). Per drawn frame the bodies follow: y from `world.heightAt`, the
   heading (0 faces −z, the walker convention; people take it as is), speed; hidden beyond 220 m.
 - Events: `npc:arrived {npc, at, route, skipped}` (`at` = the stop id or 'end'), `group:waiting
-  {group, leader, dist}`, `group:resumed {group, leader}`, `walk:bark {npc, id}`.
-- **Barks**: a waiting walker with `wait.bark` emits `walk:bark {npc, id}` when it starts waiting
-  and then at most every 20 s, never while a conversation is open. The barks system speaks it like
-  any event, so the story writes the lines as bark lines with a trigger on it: ids
+  {group, leader, dist}`, `group:resumed {group, leader}`, `walk:bark {npc, id}` and
+  `walk:remark {npc, id}` at authored metre marks during nearby walks.
+- **Barks**: the following tour measures wait and resume distance from its nearest member.
+  A waiting guide with `wait.bark` emits `walk:bark {npc, id}` once the followers settle and
+  every 20 s thereafter when conversation is quiet. Catch-up or arrival clears a queued wait line.
+  The barks system matches pack lines by their trigger: ids
   `imhoff.bark.wait.NN`, `trigger: { "event": "walk:bark", "id": "imhoff.bark.wait" }`.
 - **Conversation**: `npc:conversation {npc, open}` for a walker (its id or its speaker, `imhoff`)
   stops it and its group; its body is left to the npc system (face / lookAt / talk) until the end.

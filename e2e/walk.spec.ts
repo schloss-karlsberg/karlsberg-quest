@@ -120,17 +120,35 @@ test('a tour body at the lens dithers without extra draws', async ({ page }) => 
     await k.screenshotReady();
     const p = k.ctx.people!.spawn('guide', { x: 524, z: -770, speaker: 'imhoff' });
     if (!await p.ready) throw new Error('Tour guide body unavailable');
-    const { camera, events } = k.ctx;
+    const { camera, events, renderer, scene } = k.ctx;
     // A stationary visitor at the edge of the lens in the same rig view.
     const forwardX = -Math.sin(camera.rotation.y);
     const forwardZ = -Math.cos(camera.rotation.y);
     p.root.position.set(camera.position.x + forwardX * 0.6, camera.position.y - p.info.height * 0.6, camera.position.z + forwardZ * 0.6);
-    await k.screenshotReady();
-    const faded = k.people!.get(p.id)!;
-    events.emit('npc:conversation', { npc: 'imhoff', open: true });
-    await k.screenshotReady();
-    const partner = k.people!.get(p.id)!;
-    return { alpha: faded.lensAlpha, partnerAlpha: partner.lensAlpha, draws: faded.drawCalls, partnerDraws: partner.drawCalls };
+    const body = new Set<typeof p.root>();
+    p.root.traverse((object) => body.add(object));
+    const render = renderer.render;
+    const draw = renderer.renderBufferDirect;
+    let calls = 0;
+    renderer.render = (currentScene, currentCamera) => {
+      if (currentScene === scene && currentCamera === camera) calls = 0;
+      render.call(renderer, currentScene, currentCamera);
+    };
+    renderer.renderBufferDirect = (...args) => {
+      if (args[0] === camera && args[1] === scene && body.has(args[4])) calls++;
+      draw.apply(renderer, args);
+    };
+    try {
+      await k.screenshotReady(1);
+      const alpha = k.people!.get(p.id)!.lensAlpha;
+      const draws = calls;
+      events.emit('npc:conversation', { npc: 'imhoff', open: true });
+      await k.screenshotReady(1);
+      return { alpha, draws, partnerAlpha: k.people!.get(p.id)!.lensAlpha, partnerDraws: calls };
+    } finally {
+      renderer.render = render;
+      renderer.renderBufferDirect = draw;
+    }
   });
   expect(data.alpha).toBeCloseTo(0.2);
   expect(data.partnerAlpha).toBe(1);
