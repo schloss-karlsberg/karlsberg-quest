@@ -728,6 +728,8 @@ export interface Beat {
   enter?: Action[];
   /** Accumulate beat timer seconds only while this live condition holds (without event latches). */
   timerWhile?: Condition;
+  /** Keep this gated timer on Continue. A checkpoint retry starts a new timer. */
+  resumeTimer?: boolean;
   complete: Condition;
   exit?: Action[];
   /** Next beat id (default: the following beat in the list; none = chapter complete). */

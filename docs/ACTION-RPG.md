@@ -1255,7 +1255,8 @@ Soll leaves the Registratur doorway clear while he briefs the player. Peter wait
 the final return to the present at the end of the July chapter. At the Orangerie, the February echoes take priority
 near the Parterre marker, leaving the nearby servant’s offer and hand-in accessible.
 At the July kennel, Jost's automatic release waits for 75 seconds spent within 35 m of the kennel
-area in the correct era. The player can pull the latch before the fallback and get the same credit.
+area in the correct era. Continue keeps the counted time on new saves. The player can pull the
+latch before the fallback and get the same credit.
 
 ### 11.4 Kapitel 4 "Der Steinbruch" (1796 → 1840 echo → today) — tier 4, levels 10–12
 
@@ -1275,8 +1276,8 @@ area in the correct era. The player can pull the latch before the fallback and g
 missing quest starts without resetting accepted quests. The drive resumes the shift into today and
 marks the kennel even if the player is too far from the well for the pack to appear. A remembered
 1840 echo credits the well visit, including in saves already at the drive or kennel. The Pacht
-cutoff pays a ready quest and issues a failure only once. Reaching Jost's beat proves the pack has
-already calmed. The player still talks to Jost and turns in the quest for the horn. At dawn, Continue
+cutoff pays a ready quest and issues a failure only once. A save with the lie-down objective credited resumes
+with the pack already gathered and plays the calm sequence through to Jost. The player still talks to Jost and turns in the quest for the horn. At dawn, Continue
 finishes an interrupted arrival or keeps the saved position and heading if the player already
 arrived. Both final clues are recorded before the chapter can end.
 
@@ -1350,6 +1351,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| Kennel progress restarts on Continue (TASK-212, 2026-12-01) | Preserve the July gate’s local clock on new saves. The present-day pack resumes calming with the objective already earned and proceeds to Jost. |
 | July kennel fallback fires on arrival (TASK-191, 2026-11-30) | Only local July game time counts toward Jost's 75-second fallback, leaving the latch action available after time spent elsewhere. |
 | Interrupted play and presentation (TASK-204, 2026-11-30) | Continue closes interrupted shots as skipped and lets unfinished echoes start again. An active cinematic suspends court ejection, and WebGL context loss pauses the game before threat clocks can advance. Defeated casters lose their projectiles and their landing warnings. See the [17 decisions](PRD.md#decided-2026-11-30). |
 | Finale drive and notice visibility (TASK-205, TASK-108, 2026-11-30) | Drive navigation follows the pack's intermediate waypoints. Continue derives the current leg from the saved position. A warning explains the shortcut and a soft catch restarts beside the Brunnen. On marked chase legs, players can walk or stop for 20 seconds, and bites still cost ground. The frost marker skirts the sentries. The active-hunt follower uses the shipped terrain and player collision. Input refusals stay readable during radio and boss reveals, and granted supplies wait out the title. Deferred clue pages release after interaction prompts clear. |

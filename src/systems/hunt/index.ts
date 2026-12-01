@@ -747,6 +747,13 @@ class Hunt {
     const snow = this.snowAmount() >= 0.3;
     this.graph ??= new PathGraph(ctx.data.paths);
     this.sim = new PackSim(this.simWorld(x, z, radius), this.graph, opts, { x: p.x, z: p.z }, snow ? this.tracks : null, makeMode);
+    const story = ctx.state.state.systems.story;
+    if (this.sim.ctl instanceof FinaleMode && ctx.era.current === 'today' &&
+        story?.active && story.chapter === 'k4' && story.beat === 'k4_12') {
+      const quests = ctx.state.state.systems.quests;
+      const progress = quests?.replay?.quests['q.k4.stellen'] ?? quests?.quests['q.k4.stellen'];
+      if ((progress?.counts.hinlegen ?? 0) > 0) this.sim.ctl.resumeCalm();
+    }
     this.fading = null;
     this.visuals.clear();
     this.agentAudio.clear();
