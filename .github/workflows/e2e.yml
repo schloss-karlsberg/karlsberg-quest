@@ -378,6 +378,17 @@ jobs:
           path: timings/summary.tsv.cases.json
           if-no-files-found: ignore
           retention-days: 7
+      - name: Report full-suite timing
+        if: always() && needs.plan.outputs.mode == 'full' && needs.e2e.result != 'skipped'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh api "$run/attempts/$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/e2e-run.json"
+          gh api "$run/jobs?filter=latest&per_page=100" --paginate --slurp > "$RUNNER_TEMP/e2e-jobs.json"
+          node scripts/ci/e2e-full-summary.ts "$RUNNER_TEMP/e2e-run.json" "$RUNNER_TEMP/e2e-jobs.json" \
+            timings/summary.tsv "$GITHUB_STEP_SUMMARY"
       - name: Report
         env:
           PLAN: ${{ needs.plan.result }}

@@ -113,6 +113,10 @@ The walking and animal movement cases and three photo HUD/state cases now prepar
 checked views. The two deer-shot approaches are independently sharded and retain their
 pixel probes. The campaign chain keeps its autosaves and reloads.
 
+Full runs now report elapsed wall time through the result step, the longest regular job
+and the five slowest specs. A job that ran for over nine minutes produces a warning; the
+existing result check still follows Playwright's outcome.
+
 ## Current work
 
 - Compare the first full pull-request run and the recalibrated run. Track which cases keep a

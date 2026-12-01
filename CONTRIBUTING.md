@@ -227,7 +227,9 @@ The job "Quick browser checks" runs in parallel with the other shards. It covers
 first play, dialogue, era shift, combat, Continue and a reduced-motion touch boot.
 
 `scripts/ci/e2e-minutes.ts` and `scripts/ci/e2e-case-minutes.json` contain the spec and case
-weights used by the planner. The result job joins shard reports into a timing table and uploads
+weights used by the planner. The result job joins shard reports into a timing table. Full runs also report wall time,
+the longest regular shard and the five slowest specs, and annotate shards over nine minutes.
+The result job uploads
 `e2e-case-timings-*`; every shard uploads its report as `e2e-timings-*`. After tests were added or
 got slower, recalibrate from two or three full runs (`gh run download <id> -p 'e2e-timings-*'`,
 then `node scripts/ci/e2e-calibrate.ts`, usage in its header). The planner warns when a shard is

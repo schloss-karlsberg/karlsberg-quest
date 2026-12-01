@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { describeShards, listCases, overBudget, planE2eShards, shardLimit, type ListedFile } from '../scripts/dev/plan-e2e-shards';
 import { calibrate, slowestSamples } from '../scripts/ci/e2e-calibrate';
+import { fullRunSummary } from '../scripts/ci/e2e-full-summary';
 import { budgetErrors, notRun } from '../scripts/ci/e2e-timings';
 
 function file(name: string, ...titles: string[]): ListedFile {
@@ -102,5 +103,32 @@ describe('hosted e2e shard plan', () => {
     expect(() => planE2eShards(files, 'campaign')).toThrow('campaign.yml');
     expect(() => planE2eShards([])).toThrow('Playwright found no spec files');
     expect(describeShards(include)).toContain('| 2 | 4 | 1 | smoke |');
+  });
+});
+
+describe('hosted full browser run summary', () => {
+  const run = { created_at: '2026-12-01T10:00:00Z', run_started_at: '2026-12-01T10:00:15Z', run_attempt: 1 };
+  const now = '2026-12-01T10:11:04Z';
+  const job = (name: string, completed_at: string) => ({ name, started_at: '2026-12-01T10:01:00Z', completed_at });
+
+  it('shows queue-inclusive wall time, the longest regular job and the five slowest specs', () => {
+    const specs = [1, 4, 6, 2, 5, 3].map((minutes) => ({ name: `spec-${minutes}`, minutes }));
+    const result = fullRunSummary(run, [
+      job('Quick browser checks', '2026-12-01T10:10:30Z'),
+      job('Playwright shard 2', '2026-12-01T10:10:01Z'),
+      job('Playwright shard 3', '2026-12-01T10:09:10Z'),
+      { ...job('Playwright shard 4', now), completed_at: null },
+    ], specs, now);
+    expect(result.markdown).toContain('**11m 04s**');
+    expect(result.markdown).toContain('**Playwright shard 2, 9m 01s**');
+    expect(result.markdown.match(/\| spec-\d \|/g)).toEqual([6, 5, 4, 3, 2].map((n) => `| spec-${n} |`));
+    expect(result.warning).toContain('Playwright shard 2 took 9m 01s');
+  });
+
+  it('does not warn at exactly nine minutes and uses the attempt start for a rerun', () => {
+    const result = fullRunSummary({ ...run, run_attempt: 2 }, [job('Playwright shard 2', '2026-12-01T10:10:00Z')], [], now);
+    expect(result.markdown).toContain('**10m 49s**');
+    expect(result.markdown).toContain('No Playwright report was available.');
+    expect(result.warning).toBeUndefined();
   });
 });
