@@ -235,8 +235,30 @@ class Combat {
   private clearPull = 0;
   private readonly clearDir = new Vector3();
 
+  /**
+   * Laub's opening lesson on its way: it counts as taught once her line has been shown whole
+   * (round thirteen: marked when she started it, a save and load in the middle lost the lesson).
+   * `at`: game time it was asked for; a line that never starts (dropped) frees it after 3 s.
+   */
+  private lessonLine: { group: string; started: boolean; at: number } | null = null;
+
   private sayLesson(group: string, text: string): void {
+    this.lessonLine = { group, started: false, at: this.ctx.loop.time };
     this.emit('dialogue:say', { speaker: 'laub', text, id: `laub.combat.bossOpening.${group}`, ms: 4400, priority: 'now' });
+  }
+
+  /** dialogue:active: Laub's lesson line began, or ended (then it is taught and checkpointed). */
+  private followLesson(speaker: string | null): void {
+    const line = this.lessonLine;
+    if (!line) return;
+    if (speaker === 'laub') line.started = true;
+    else if (line.started) {
+      this.lessonLine = null;
+      const flags = this.ctx.state.mutable.flags;
+      flags[BOSS_OPENING_TAUGHT] = true;
+      flags[`combat.bossOpeningLesson.${line.group}`] = true;
+      this.ctx.save.autosave('combat-boss-lesson', true);
+    }
   }
   private readonly clearWakeOnStateChange: () => void;
 
@@ -370,7 +392,10 @@ class Combat {
       upsertGroup(this.slice().groups, { ...r });
     });
     ev.on('enemy:despawn', ({ group }) => this.sim.despawn(group));
-    ev.on('dialogue:active', ({ speaker }) => (this.speaking = speaker !== null));
+    ev.on('dialogue:active', ({ speaker }) => {
+      this.speaking = speaker !== null;
+      this.followLesson(speaker);
+    });
     ev.on('stats:changed', ({ stats }) => {
       this.statsFromProgression = stats;
       this.applyStats();
@@ -454,6 +479,7 @@ class Combat {
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
     ev.on('photo:combat-blocked', ({ text }) => this.caption(text, 'info', 2200, true));
     ev.on('save:loaded', () => {
+      this.lessonLine = null;
       this.bossAttempt = null;
       this.awardHoldLeft = 0;
       this.deferredCaptions.length = 0;
@@ -983,11 +1009,15 @@ class Combat {
       }
       case 'bossLesson': {
         const laub = ctx.state.state.flags['story.laub'] === true;
-        if (ev.announce && laub && this.speaking) {
-          // Laub never cuts into her own line (round-eleven retest F-Z2: the interrupted line then
-          // played again from the start). The lesson is not given yet, so it is not marked as
-          // taught: the sim gives it again at this boss's next opening (exposeBoss), also after a
-          // wipe or Continue from the checkpoint saved here, and never twice.
+        const line = this.lessonLine;
+        if (line && !line.started && ctx.loop.time - line.at > 3) this.lessonLine = null;
+        const pending = ev.announce && laub && this.lessonLine?.group === ev.e.group;
+        if (ev.announce && laub) {
+          // Laub's lesson counts as taught only once her line has been shown whole (followLesson
+          // marks it and checkpoints): a save and load in the middle gives it again (round thirteen).
+          // She never cuts into her own line either (round-eleven retest F-Z2: the interrupted line
+          // then played again from the start); the sim gives it again at this boss's next opening
+          // (exposeBoss), also after a wipe or Continue from the checkpoint saved here, never twice.
           const flags = ctx.state.mutable.flags;
           delete flags[BOSS_OPENING_TAUGHT];
           delete flags[`combat.bossOpeningLesson.${ev.e.group}`];
@@ -996,7 +1026,7 @@ class Combat {
         if (!ev.announce) break;
         const text = bossOpeningLesson(ev.e.kind, ctx.loop.manual);
         if (laub) {
-          if (!this.speaking) this.sayLesson(ev.e.group, text);
+          if (!this.speaking && !pending) this.sayLesson(ev.e.group, text);
         } else this.caption(text, 'boss', 4400, true);
         break;
       }

@@ -287,6 +287,9 @@ it('saves the opening lesson before a phase change so Continue does not replay L
   };
   doGlancingHits();
   expect(say).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ speaker: 'laub', text: expect.stringContaining('Raute') }));
+  // Laub's line is shown whole (the story card presents it, then clears)
+  events.emit('dialogue:active', { speaker: 'laub' });
+  events.emit('dialogue:active', { speaker: null });
   expect(save.load()).toBe(true);
   expect(state.state.flags[`combat.bossOpeningLesson.${group}`]).toBe(true);
   title.mockClear();
@@ -330,6 +333,50 @@ it('never cuts into a line Laub is speaking: the opening lesson waits for the ne
   expose(boss);
   step();
   expect(say).toHaveBeenCalledTimes(1);
+});
+
+it('marks the opening lesson taught only once Laub has said it whole (save and load mid-line)', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1793-07';
+  state.mutable.flags['story.laub'] = true;
+  const events = new EventBus();
+  const say = vi.fn();
+  events.on('dialogue:say', say);
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { combat, sim, step } = startCombat(state, events, save, new Vector3(), '1793-07');
+  const group = combat.spawn('strohmann', { x: 0, z: -4 });
+  step();
+  const expose = (sim as unknown as { exposeBoss(e: ReturnType<typeof sim.live>[number]): void }).exposeBoss.bind(sim);
+  expose(sim.live().find((e) => e.group === group)!);
+  step();
+  expect(say).toHaveBeenCalledTimes(1);
+  // Laub starts the line: not taught yet, in the state or in the checkpoint
+  events.emit('dialogue:active', { speaker: 'laub' });
+  expect(state.state.flags['combat.bossOpeningTaught']).toBeUndefined();
+  save.autosave('test-mid-line', true);
+  // the next opening while she speaks does not start it again
+  expose(sim.live().find((e) => e.group === group)!);
+  step();
+  expect(say).toHaveBeenCalledTimes(1);
+  // the game is saved and loaded in the middle of the line: the lesson comes again
+  expect(save.load()).toBe(true);
+  expect(state.state.flags['combat.bossOpeningTaught']).toBeUndefined();
+  events.emit('dialogue:active', { speaker: null });
+  step();
+  expose(sim.live().find((e) => e.group === group)!);
+  step();
+  expect(say).toHaveBeenCalledTimes(2);
+  // this time it is shown whole: taught, checkpointed, never again after Continue
+  events.emit('dialogue:active', { speaker: 'laub' });
+  events.emit('dialogue:active', { speaker: null });
+  expect(state.state.flags['combat.bossOpeningTaught']).toBe(true);
+  expect(state.state.flags[`combat.bossOpeningLesson.${group}`]).toBe(true);
+  expect(save.load()).toBe(true);
+  expect(state.state.flags['combat.bossOpeningTaught']).toBe(true);
+  step();
+  expose(sim.live().find((e) => e.group === group)!);
+  step();
+  expect(say).toHaveBeenCalledTimes(2);
 });
 
 it('still gives a deferred opening lesson after Continue from the lesson checkpoint', () => {

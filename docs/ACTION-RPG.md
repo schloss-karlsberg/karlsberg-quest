@@ -365,7 +365,8 @@ All invented, all spectral, all with German names. Data: `src/rpg/enemies.ts` (i
   the rule; later bosses teach only after glancing hits. Laub never cuts into her own line for
   it: while a line is spoken, the lesson waits for the next opening with nobody speaking (round
   eleven retest). A waiting lesson is not marked as taught, so a wipe or Continue before that
-  opening still gives it. The Bullet-Time sentence appears only under `?manual` / the pilot's bullet time.
+  opening still gives it. Her lesson counts as taught (and is checkpointed) only once her line has
+  been shown whole, so a save and load in the middle of it gives it again (round thirteen). The Bullet-Time sentence appears only under `?manual` / the pilot's bullet time.
 - The marker-route check uses open ground, earned gear and unspent talents. Across the 50 fixed
   seeds per fight, the novice wins within three tries and the competent profile wins first try.
   The second phase introduces an attack in every boss trial. The three Küchenhof fights, the
