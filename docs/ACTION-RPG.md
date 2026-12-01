@@ -1092,7 +1092,7 @@ zuschlagen!“ stood together at every opening), except that an info line („pr
 out a telegraph: boss lines outrank plain telegraphs, which outrank info lines, and the lowest rank
 goes first (`captionToDrop`). A pinned lesson stays beside it. Ambient captions
 („[Hitze …]“) take the bottom edge between the vitals and the Kastanie button while the bar is up,
-the newest line only (R13-2). Desktop and taller touch layouts are unchanged. `e2e/touch-layout.spec.ts` measures the band
+the newest sound caption only; a spoken line stays (R13-2). Desktop and taller touch layouts are unchanged. `e2e/touch-layout.spec.ts` measures the band
 at 640×360, 667×375, 844×390 and 932×430. Background clue pages yield to world prompts. A page the player requested stays eligible at its source. An open page hides the prompt and keeps „Notiert“ and the keyboard's Esc hint in view while the page text scrolls.
 
 The payout names the quest and summarizes earned EP, items that fit in the inventory, skill gains

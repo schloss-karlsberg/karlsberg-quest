@@ -509,7 +509,8 @@ export class Hud {
       return () => this.dropSubtitle(shown);
     }
     const line: SubtitleLine = {
-      el: h(inViewfinder ? 'div.kq-finder-caption' : 'div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
+      // a sound caption („[Hitze …]“) is marked: the phone boss band folds older ones away (touch.css)
+      el: h(inViewfinder ? 'div.kq-finder-caption' : speaker === null ? 'div.kq-sub-sound' : 'div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
       key,
       ms,
       shownAt: 0,
