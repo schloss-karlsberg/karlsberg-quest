@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
 import { logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale } from './helpers/ci';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 /**
  * interiors system: walkable palace rooms. Drives window.kq.interiors; screenshots to
@@ -10,19 +10,6 @@ import { SCREENS } from './helpers/common';
  * 1793-07, gallery as a ruin 1796, the doorway from outside), plus walking in through a door.
  */
 mkdirSync(SCREENS, { recursive: true });
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 async function shot(page: Page, name: string): Promise<void> {
   // no story line over the picture

@@ -312,8 +312,6 @@ class Hunt {
   /** Story cue 'hunt:hold': freeze the pack for `seconds` (waits ≤ 2 s while a hound is close). */
   private holdReq: { seconds: number; waited: number } | null = null;
   private holdLeft = 0;
-  /** Seconds left of a dodge roll's i-frames (Space; combat performs the roll). */
-  private dodgeT = 0;
   /** Seconds left of the camera kick after a bite. */
   private biteT = 0;
   private biteDir = { x: 0, z: 0 };
@@ -917,7 +915,7 @@ class Hunt {
       lanternLit: pl.stats.lanternLit,
       speed: pl.stats.speed,
       flying: pl.flying,
-      dodging: this.dodgeT > 0 && pl.pushed,
+      dodging: this.ctx.combatDodgeInvulnerable?.() ?? false,
     };
   }
 
@@ -930,9 +928,6 @@ class Hunt {
     // wait (playtest round 2: reading a transcript cost a fifth of the prologue's oil)
     const held = this.ctx.ui.modals.count > 0 && this.caughtT < 0;
     if (!held) this.updateLanternInput();
-    // the dodge roll (combat rolls the player; its i-frames are what a lunge must beat)
-    this.dodgeT = Math.max(0, this.dodgeT - dt);
-    if (this.ctx.input.wasPressed('dodge')) this.dodgeT = 0.36;
     this.biteT = Math.max(0, this.biteT - dt);
     const sim = this.sim;
     if (!sim || !sim.tracks) this.tracks.tick(dt); // else the simulation advances the clock

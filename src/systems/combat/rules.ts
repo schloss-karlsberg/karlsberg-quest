@@ -225,13 +225,17 @@ export const PIKEUR_LEAVE = 0.12;
 
 // ---- difficulty ----------------------------------------------------------------------------
 
+function combatTier(tier: number): number {
+  return Number.isFinite(tier) ? Math.max(0, Math.min(4, tier)) : 1;
+}
+
 /**
  * HP of an enemy: ×(1 + 0.45 (tier − 1)), gentle ×0.75; prologue (tier 0) = tier 1 at 60 %.
  * (0.35 until the 2026-11-16 playtests: K2–K4 packs fell to one swing at the intended levels.)
  */
 export const TIER_HP = 0.45;
 export function enemyHp(def: Pick<EnemyDef, 'hp'>, tier = 1, gentle = false): number {
-  const t = Math.max(0, Math.min(4, tier));
+  const t = combatTier(tier);
   const base = t === 0 ? def.hp * 0.6 : def.hp * (1 + TIER_HP * (t - 1));
   return Math.max(1, Math.round(base * (gentle ? AI.gentleHp : 1)));
 }
@@ -243,7 +247,7 @@ export function enemyHp(def: Pick<EnemyDef, 'hp'>, tier = 1, gentle = false): nu
  */
 export const TIER_DAMAGE = 0.15;
 export function enemyDamage(raw: number, tier = 1, damageTaken = 1): number {
-  const t = Math.max(0, Math.min(4, tier));
+  const t = combatTier(tier);
   const k = t === 0 ? 0.6 : 1 + TIER_DAMAGE * (t - 1);
   return Math.max(0, Math.round(raw * k * damageTaken * 10) / 10);
 }

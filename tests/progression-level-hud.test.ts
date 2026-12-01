@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { LEVEL_XP } from '../src/rpg/stats';
 import progression from '../src/systems/progression';
+import { installProgressionPages } from '../src/systems/progression/pages';
 import { explorationSession } from './exploration-fixture';
 
 const setXp = vi.fn();
@@ -11,6 +12,7 @@ vi.mock('../src/systems/progression/hud', () => ({
     clearFloats() {}
     setXp(...args: unknown[]) { setXp(...args); }
     setQuick() {}
+    quickPulse() {}
     line() {}
     gain() {}
     frame() {}
@@ -23,32 +25,100 @@ vi.mock('../src/systems/progression/levelup-card', () => ({
     push() {}
   },
 }));
-vi.mock('../src/systems/progression/pages', () => ({ installProgressionPages: () => ({ refresh() {} }) }));
+vi.mock('../src/systems/progression/pages', () => ({ installProgressionPages: vi.fn(() => ({ refresh() {} })) }));
 
 afterEach(() => {
   progression.dispose();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.clearAllMocks();
 });
 
 // `?kapitel=4` jumps to level 9 through kq.progression.level, which grants no XP event: the XP
 // widget showed „Stufe 1 · 0 / 150 EP“ until the first XP came in (TASK-086).
-it('a debug level jump shows the new level and XP in the XP widget at once', () => {
+function boot() {
   const { state, save, events, era, element } = explorationSession();
+  const player = { position: new Vector3(), frozen: false };
+  const pause = { reasons: new Set(), paused: false };
+  const speech = { active: false, holdsBarks: false };
+  const cinematic = { cameraOwner: null as string | null };
+  const modals = { count: 0 };
   const ctx = {
     state, save, events, era, loop: { time: 0 }, params: new URLSearchParams(), scene: new Scene(),
     camera: new PerspectiveCamera(), renderer: { domElement: { clientHeight: 720 } },
-    world: { heightAt: () => 0 }, player: { position: new Vector3() },
-    settings: { state: {} }, input: { wasPressed: () => false }, pause: { reasons: new Set() },
-    ui: { layer: element, hud: { promptOwner: () => null, prompt: vi.fn() }, cards: { release: vi.fn() } },
+    world: { heightAt: () => 0 }, player, cinematic, storySpeech: speech,
+    settings: { state: {} }, input: { wasPressed: () => false }, pause,
+    ui: { modals, layer: element, hud: { promptOwner: () => null, prompt: vi.fn() }, cards: { release: vi.fn() } },
     audio: {},
   } as unknown as GameContext;
   progression.init(ctx);
   progression.attachDebug(window.kq!);
+  return { state, events, player, pause, speech, cinematic, modals, hooks: window.kq!.progression! };
+}
+
+it('a debug level jump shows the new level and XP in the XP widget at once', () => {
+  const { hooks } = boot();
   setXp.mockClear();
-  window.kq!.progression!.level(9);
+  hooks.level(9);
   // no frame in between: the bar is current straight after the jump
   expect(setXp).toHaveBeenLastCalledWith(9, 0, LEVEL_XP[9]! - LEVEL_XP[8]!, LEVEL_XP[8], false);
-  window.kq!.progression!.level(3);
+  hooks.level(3);
   expect(setXp).toHaveBeenLastCalledWith(3, 0, LEVEL_XP[3]! - LEVEL_XP[2]!, LEVEL_XP[2], false);
+});
+
+it('leaves the balm in the bag during a modal (dialogue), Pause, a cinematic or knockout', () => {
+  const { state, events, player, pause, cinematic, modals, hooks } = boot();
+  const used = vi.fn();
+  events.on('item:use', used);
+  const balm = 'item.balsam';
+  state.mutable.systems.progression!.inventory[balm] = 2;
+
+  modals.count = 1;
+  expect(hooks.use()).toBe(false);
+  modals.count = 0;
+  pause.paused = true;
+  expect(hooks.use()).toBe(false);
+  pause.paused = false;
+  cinematic.cameraOwner = 'cinematic';
+  expect(hooks.use()).toBe(false);
+  cinematic.cameraOwner = null;
+  player.frozen = true;
+  expect(hooks.use()).toBe(false);
+  player.frozen = false;
+  state.mutable.systems.combat = { hp: 0, stamina: 0, bann: 0, groups: {}, deaths: 1 };
+  expect(hooks.use()).toBe(false);
+  expect(hooks.state().inventory[balm]).toBe(2);
+  expect(used).not.toHaveBeenCalled();
+
+  state.mutable.systems.combat.hp = 75;
+  expect(hooks.use()).toBe(true);
+  expect(hooks.state().inventory[balm]).toBe(1);
+  expect(used).toHaveBeenCalledExactlyOnceWith({ item: balm });
+});
+
+// Laub's short radio lines play during fights (boss lessons, goals): a heal must not wait for them.
+it('uses a consumable from the quick slot and the gear page while a radio line plays', () => {
+  const { state, speech, hooks } = boot();
+  const balm = 'item.balsam';
+  state.mutable.systems.progression!.inventory[balm] = 3;
+  state.mutable.systems.combat = { hp: 40, stamina: 0, bann: 0, groups: {}, deaths: 0 };
+  speech.active = true;
+  const gearUse = vi.mocked(installProgressionPages).mock.lastCall![0].use;
+
+  expect(hooks.use()).toBe(true);
+  expect(gearUse(balm)).toBe(true);
+  expect(hooks.state().inventory[balm]).toBe(1);
+});
+
+it('still uses a consumable explicitly from the gear page during Pause', () => {
+  const { state, pause, modals, hooks } = boot();
+  const balm = 'item.balsam';
+  state.mutable.systems.progression!.inventory[balm] = 2;
+  pause.paused = true;
+  modals.count = 1;
+  const gearUse = vi.mocked(installProgressionPages).mock.lastCall![0].use;
+
+  expect(hooks.use()).toBe(false);
+  expect(gearUse(balm)).toBe(true);
+  expect(hooks.state().inventory[balm]).toBe(1);
 });

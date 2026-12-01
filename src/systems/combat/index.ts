@@ -156,6 +156,7 @@ declare module '../../debug/hooks' {
 declare module '../../core/context' {
   interface GameContext {
     combatBossActive?: () => boolean;
+    combatDodgeInvulnerable?: () => boolean;
   }
 }
 
@@ -413,6 +414,7 @@ class Combat {
       if (key === 'graphics') this.visuals.setQuality(ctx.quality.level);
     });
     ctx.combatBossActive = () => this.sim.bossFightActive();
+    ctx.combatDodgeInvulnerable = () => this.sim.dodgeInvulnerable;
     ctx.combatSavePose = (pose) => {
       const approach = this.bossAttempt?.approach;
       if (approach && this.sim.bossFightActive()) Object.assign(pose, approach, { flying: false });
@@ -424,6 +426,7 @@ class Combat {
       // a shift into the past is a fresh start: Lebenskraft and Bannlicht full (playtest round 4:
       // the third try at the Pikeur began at 61/172)
       if (!restoring && from === 'today' && to !== 'today' && !this.sim.p.dead) this.restore('shift');
+      this.sim.clearPlayerActions();
       this.sim.dematerialise();
       this.hud.clearWorld();
       this.visuals.clearParticles();
@@ -454,6 +457,7 @@ class Combat {
     ev.on('photo:combat-blocked', ({ text }) => this.caption(text, 'info', 2200, true));
     ev.on('save:loaded', () => {
       this.bossAttempt = null;
+      this.deathSlow = 0;
       this.awardHoldLeft = 0;
       this.deferredCaptions.length = 0;
       this.wakeBalms = 0;
@@ -499,6 +503,7 @@ class Combat {
   dispose(): void {
     this.clearWakeOnStateChange();
     delete this.ctx.combatBossActive;
+    delete this.ctx.combatDodgeInvulnerable;
     delete this.ctx.combatSavePose;
     this.visuals.dispose();
   }

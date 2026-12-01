@@ -11,6 +11,7 @@ import { ELITES, ENEMIES, enemyDef } from '../../rpg/enemies';
 import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
+import { segmentCylinderEntry } from '../../world/collision';
 import { callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
 import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_OPENING_TAUGHT, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
 import {
@@ -22,6 +23,8 @@ import {
   HAZARD,
   REFLECT,
   SKILLS,
+  SKILL_IDS,
+  STAMINA,
   type SkillId,
   WARD,
   WAVE,
@@ -785,10 +788,38 @@ export class CombatSim {
     }
   }
 
+  /** A swing, roll or lunge belongs to the era in which it started. */
+  clearPlayerActions(): void {
+    const p = this.p;
+    this.endCharge();
+    p.swing = null;
+    p.skill = null;
+    p.dodge = null;
+    p.queued = false;
+    p.bufAtk = 0;
+    p.bufDodge = 0;
+    p.lastCombo = -1;
+    p.counter = false;
+    p.drink = 0;
+    p.flare = 0;
+    this.freeze = 0;
+    this.slowmo = 0;
+  }
+
   /** Use the loaded group's progress and its reinforcement flags. */
   loadGroups(groups: Record<string, EnemyGroupState>, flags: Record<string, FlagValue> = {}): void {
     this.bossBounces.clear();
     this.dematerialise();
+    this.clearPlayerActions();
+    // Only the incoming checkpoint owns combat resources and rewards after a load.
+    this.out.length = 0;
+    this.recentHurt.length = 0;
+    this.p.inCombat = false;
+    this.p.st.exhausted = false;
+    this.p.st.idle = STAMINA.delay;
+    this.p.dazzle = 0;
+    this.p.stumbleCd = 0;
+    for (const id of SKILL_IDS) this.p.cds[id] = 0;
     this.groups = groups;
     this.clearedAt.clear();
     this.flags = flags;
@@ -1078,8 +1109,10 @@ export class CombatSim {
       p.queued = false;
     }
     if (inp.blocked) {
+      if (p.hold >= 0) this.endCharge();
       p.bufAtk = 0;
       p.bufDodge = 0;
+      p.queued = false;
     } else {
       if (inp.attackPressed) p.bufAtk = INPUT_BUFFER;
       if (inp.dodgePressed && !inp.noDodge) p.bufDodge = INPUT_BUFFER;
@@ -1176,13 +1209,7 @@ export class CombatSim {
         }
       }
     } else p.sinceSwing += dt;
-    if (inp.blocked) {
-      if (p.hold >= 0) this.endCharge();
-      p.queued = false;
-      p.bufAtk = 0;
-      p.bufDodge = 0;
-      return;
-    }
+    if (inp.blocked) return;
     if (inp.skill) this.trySkill(inp.skill, inp);
     // an ability in progress owns the hands (no swing, no roll, no flare until it ends; presses
     // made during it are dropped, not buffered)
@@ -1811,11 +1838,16 @@ export class CombatSim {
   /** Damage taken in the burst window (BURST). */
   private recentHurt: { t: number; a: number }[] = [];
 
+  get dodgeInvulnerable(): boolean {
+    const dodge = this.p.dodge;
+    return dodge !== null && dodgeInvulnerable(dodge.t, dodge.stumble);
+  }
+
   hurtPlayer(raw: number, by: string, from: { x: number; z: number }, tier = 1, heavy = false, src?: HurtSource): number {
     const p = this.p;
     if (p.dead || this.safe) return 0;
     const attacker = src && this.enemies.find((e) => e.boss && e.id === src.id && e.attack?.id === src.attack);
-    const dodged = p.dodge && dodgeInvulnerable(p.dodge.t, p.dodge.stumble);
+    const dodged = this.dodgeInvulnerable;
     if (dodged || this.skillInvulnerable()) {
       if (attacker && dodged && !p.dodge?.stumble) attacker.openingDodged = true;
       this.out.push({ type: 'evade', by, src: src?.id, attack: src?.attack });
@@ -1851,6 +1883,7 @@ export class CombatSim {
     if (p.hp <= 0) {
       p.dead = true;
       p.swing = null;
+      p.skill = null;
       p.dodge = null;
       p.queued = false;
       this.out.push({ type: 'died', by });
@@ -2563,12 +2596,14 @@ export class CombatSim {
   private updateProjectiles(dt: number): void {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const pr = this.projectiles[i];
+      const flight = pr.lob ? dt : Math.min(dt, pr.life - pr.t);
+      const { x, y, z } = pr;
       pr.t += dt;
-      pr.x += pr.vx * dt;
-      pr.z += pr.vz * dt;
+      pr.x += pr.vx * flight;
+      pr.z += pr.vz * flight;
       if (pr.lob) {
-        pr.vy -= 9.81 * dt * 0.8;
-        pr.y += pr.vy * dt;
+        pr.vy -= 9.81 * flight * 0.8;
+        pr.y += pr.vy * flight;
         if (pr.t >= pr.life) {
           const hit = Math.hypot(this.px - pr.tx, this.pz - pr.tz) <= pr.r + 0.3;
           const dealt = hit ? this.hurtPlayer(pr.damage, pr.kind.split('.')[0], { x: pr.tx, z: pr.tz }, pr.tier, true, { id: pr.owner, attack: pr.kind.split('.')[1] ?? '' }) : 0;
@@ -2579,17 +2614,21 @@ export class CombatSim {
         }
         continue;
       }
-      pr.y += pr.vy * dt;
+      pr.y += pr.vy * flight;
       const g = this.world.heightAt(pr.x, pr.z);
       if (pr.y < g + 0.6) {
         pr.y = g + 0.6;
         pr.vy = 0;
       }
-      const dy = pr.y - (this.py + 1.2);
-      const hitP = Math.hypot(pr.x - this.px, pr.z - this.pz) < pr.r && Math.abs(dy) < 1.4;
-      if (hitP || pr.t >= pr.life) {
+      const contact = segmentCylinderEntry(x, y, z, pr.x, pr.y, pr.z, this.px, this.pz, pr.r, this.py - 0.2, this.py + 2.6);
+      if (contact !== null || pr.t >= pr.life) {
+        if (contact !== null) {
+          pr.x = x + (pr.x - x) * contact;
+          pr.y = y + (pr.y - y) * contact;
+          pr.z = z + (pr.z - z) * contact;
+        }
         let dealt = 0;
-        if (hitP && pr.damage > 0) {
+        if (contact !== null && pr.damage > 0) {
           // A seal fan covers a wider angle in each phase. Overlapping bolts count as one hit.
           if (pr.kind === 'schuldbuch.siegel') {
             for (const other of this.projectiles) if (other !== pr && other.owner === pr.owner && other.kind === pr.kind) other.damage = 0;
@@ -2607,8 +2646,9 @@ export class CombatSim {
     if (e.dash) {
       const D = e.dash;
       const step = Math.min(dt, D.t);
-      const nx = e.x + D.vx * step;
-      const nz = e.z + D.vz * step;
+      const { x, z } = e;
+      const nx = x + D.vx * step;
+      const nz = z + D.vz * step;
       // the Pikeur cannot cross running water: his charge balks at the overflow
       if (e.kind === 'pikeur' && this.world.isWater) {
         const f = Math.hypot(D.vx, D.vz) || 1;
@@ -2620,9 +2660,10 @@ export class CombatSim {
           return;
         }
       }
-      this.moveBy(e, nx - e.x, nz - e.z);
+      this.moveBy(e, nx - x, nz - z);
       D.t -= step;
-      if (!D.hit && Math.hypot(inp.x - e.x, inp.z - e.z) < e.radius + (a?.kind === 'charge' ? 0.9 : 0.6)) {
+      const radius = e.radius + (a?.kind === 'charge' ? 0.9 : 0.6);
+      if (!D.hit && segmentDistance(x, z, e.x, e.z, inp.x, inp.z).d < radius) {
         D.hit = true;
         this.hurtPlayer((a?.damage ?? 8) * e.dmgMul, e.kind, { x: e.x - D.vx * 0.05, z: e.z - D.vz * 0.05 }, e.tier, a?.kind === 'charge', { id: e.id, attack: a?.id ?? 'dash' });
       }
@@ -2898,13 +2939,13 @@ export class CombatSim {
 
   private trySkill(id: SkillId, inp: SimInput): void {
     const p = this.p;
-    // a swing that has landed may be cut short by an ability (the flow of a fight)
-    if (p.swing && p.swing.resolved) p.swing = null;
-    const why = p.swing ? 'busy' : this.skillReady(id);
+    const why = p.swing && !p.swing.resolved ? 'busy' : this.skillReady(id);
     if (why !== 'ok') {
       this.out.push({ type: 'skillDenied', id, why });
       return;
     }
+    // An ability can replace a swing's recovery once it has been accepted.
+    p.swing = null;
     const def = SKILLS[id];
     spend(p.st, def.cost * this.opt.stats.staminaCost);
     p.cds[id] = skillCooldown(id, this.opt.gentle);

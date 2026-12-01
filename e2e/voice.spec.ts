@@ -1,4 +1,5 @@
 import { type Page, expect } from '@playwright/test';
+import { trackErrors } from './helpers/common';
 import { logicTest as test } from './helpers/logic-page';
 import { ciScale } from './helpers/ci';
 import { execFileSync } from 'node:child_process';
@@ -19,19 +20,6 @@ test.use({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
   },
 });
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 /** FNV-1a 32-bit over the normalised UTF-8 text (the contract's hash, computed independently). */
 function fnv(text: string): string {

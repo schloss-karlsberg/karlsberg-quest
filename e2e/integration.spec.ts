@@ -5,24 +5,11 @@ import { reviewShots, ciScale } from './helpers/ci';
 import { expectChapterCard, stepPastSkillCards, stepToCard, waitForCluePage, watchChapterCards } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
 import { installQuestPlay, touchSpring } from './helpers/prolog';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 // Cross-system play on the tour and K1, with the Chronik test pack enabled.
 mkdirSync(SCREENS, { recursive: true });
 const URL = './?nosave&fresh&manual&idle&placeholder';
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 type Ev = [string, unknown];
 

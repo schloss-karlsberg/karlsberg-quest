@@ -152,7 +152,7 @@ class Progression {
       name: (id) => this.name(id),
       atHome: () => this.atHome,
       quickKey: () => this.key('quickUse'),
-      use: (id) => this.quickUse(id),
+      use: (id) => this.quickUse(id, true),
       changed: (reason) => this.changed(reason),
     });
     this.wire();
@@ -345,7 +345,12 @@ class Progression {
     this.hud.line('full', text);
   }
 
-  quickUse(item?: string): boolean {
+  quickUse(item?: string, fromGear = false): boolean {
+    const { state, player, pause, ui, cinematic } = this.ctx;
+    // A conversation is a modal (below). Laub's radio lines are not: a heal never waits for them.
+    if (player.frozen || state.state.systems.combat?.hp === 0 || cinematic?.cameraOwner) return false;
+    // The gear page has its own explicit use button while the game is paused.
+    if (!fromGear && (pause.paused || ui.modals.count > 0)) return false;
     const id = item ?? this.core.quickItem();
     if (this.core.use(id)) {
       // Saved resources (HP, Atem, oil, Bannlicht) write at once. Kalkstaub's stun lives only in the

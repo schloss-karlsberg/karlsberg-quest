@@ -4,7 +4,7 @@ import { logicTest as test } from './helpers/logic-page';
 import type { Material, Mesh, Object3D, Points } from 'three';
 import { ciScale, reviewShots } from './helpers/ci';
 import { waitForHooks } from './helpers/pause';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 /**
  * Round 2: NPCs (Hanne at the building site 1789; solid people, one ghost), conversations, story conditions and
@@ -15,19 +15,6 @@ import { SCREENS } from './helpers/common';
  */
 mkdirSync(SCREENS, { recursive: true });
 test.describe.configure({ timeout: ciScale(300_000) });
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 type Rec = { n: string; p: unknown }[];
 

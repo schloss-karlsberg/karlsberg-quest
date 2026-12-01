@@ -4,7 +4,7 @@ import { ciScale, ciViewport, desktopViewport, isCI, reviewShots } from './helpe
 import architecture from '../src/assets/manifests/architecture';
 import { SURFACE_SETS, surfAssetId } from '../src/world/surfaces';
 import { warnIfShared } from '../scripts/dev/heavy-env.mjs';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 import { logicPage } from './helpers/logic-page';
 import { openPause } from './helpers/pause';
 
@@ -29,19 +29,6 @@ const afterStartPaths = [
   ...architecture.filter((asset) => historicSurfaceIds.has(asset.id)).map((asset) => `/assets/${asset.url}`),
 ];
 const deferredScenery = /\/(?:app\/(?:palace-plateau|castle-understory)-[^/]+\.js|src\/systems\/scenery\/(?:palace-plateau|castle-understory)\.ts)$/;
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => window.kq!.screenshotReady());

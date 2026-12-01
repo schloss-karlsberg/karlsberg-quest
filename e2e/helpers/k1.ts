@@ -309,16 +309,6 @@ export const SPRING = HOME.spawn;
 export const K1_START = SPRING;
 /** The water in the trough (what the player faces for the E prompt). */
 export const SPRING_WATER = { x: QUELLE.x, z: QUELLE.z } as const;
-/** The walk up in 1789: the trail out of the hollow, west of the Orangerie, in through the Ehrenhof gate. */
-export const SPRING_TO_COURT: [number, number][] = [
-  [1100, -870],
-  [1150, -920],
-  [1190, -980],
-  [1185, -1050],
-  [1172, -1085],
-  [1170, -1112],
-  [1190, -1116],
-];
 
 /** Distance of the player from a point (x/z), in metres. */
 export const distTo = (page: Page, x: number, z: number) =>

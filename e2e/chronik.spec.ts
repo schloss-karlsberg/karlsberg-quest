@@ -4,7 +4,7 @@ import { logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { waitForCluePage } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 /**
  * Chronik and Codex (docs/ACTION-RPG.md §8.4 / §12): world clues, relief and echoes, and facts
@@ -14,19 +14,6 @@ import { SCREENS } from './helpers/common';
  */
 mkdirSync(SCREENS, { recursive: true });
 const URL = './?notitle&nosave&fresh&manual&placeholder';
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 async function boot(page: Page): Promise<void> {
   await page.goto(URL);

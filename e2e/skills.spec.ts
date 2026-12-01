@@ -3,7 +3,7 @@ import { type Page, expect, test } from '@playwright/test';
 import { logicPage } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { stepPastSkillCards, stepToCard } from './helpers/cards';
-import { SCREENS } from './helpers/common';
+import { SCREENS, trackErrors } from './helpers/common';
 
 /**
  * Skills + survey tools: gating (Relief-Blick, Kartograf), the unlock card with Laub's line, the
@@ -12,19 +12,6 @@ import { SCREENS } from './helpers/common';
  * Screenshots: test-results/screens/skills-*.png.
  */
 mkdirSync(SCREENS, { recursive: true });
-
-const IGNORED = [/GPU stall/i, /pointer ?lock/i, /WebGL.*(performance|ReadPixels)/i, /AudioContext was not allowed/i];
-
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => {
-    if (!IGNORED.some((r) => r.test(e.message))) errors.push(`pageerror: ${e.message}`);
-  });
-  return errors;
-}
 
 async function shot(page: Page, name: string): Promise<void> {
   if (!reviewShots) return;
