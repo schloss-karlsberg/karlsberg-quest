@@ -191,6 +191,10 @@ Abilities cost Atem too: Ausfall 15 · Erdstoß 25 · Wirbel 28.
   `combat:bann`: the **hunt** scatters pack hounds in the cone for 4 s (they cannot be damaged — "Die
   Meute schlägt man nicht. Man entkommt ihr."), the **menagerie** jaguar retreats.
 - **Schnellgegenstand** (H): drink / use in 0.6 s (can be interrupted by a hit).
+- **Briefing hold** (round 14, R14-5; `BRIEFING_AFTER`, `BRIEFING_MAX` in combat/index.ts): a fight that
+  opens while a story line is speaking (Laub explaining the Irrlichter at the Wachhaus) holds the ordinary
+  enemies' attacks until the line has ended plus 3 s, or until the player swings or flares; at most 20 s
+  per fight. Bosses keep their own reveal and award holds.
 
 ### 4.7 The player character (`src/player/avatar.ts`)
 

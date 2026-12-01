@@ -768,6 +768,18 @@ export class CombatSim {
     }
   }
 
+  /**
+   * Keep every ordinary (non-boss) enemy in the fight from starting an attack for `seconds`: a
+   * wind-up under way and shots in the air go on. Called each step while a story line briefs the
+   * player on a fight they have not yet joined (round 14, R14-5).
+   */
+  holdOrdinaryAttacks(seconds: number): void {
+    for (const e of this.enemies) {
+      if (e.boss || !e.aggro || e.state === 'dissolve') continue;
+      for (const a of e.def.attacks) e.cd[a.id] = Math.max(e.cd[a.id] ?? 0, seconds);
+    }
+  }
+
   // ---- groups ------------------------------------------------------------------------------
 
   /** Remove a group without a fight ('*' = all). */
