@@ -117,6 +117,8 @@ let measured: { clue: ChronikClue; t: number } | null = null;
 let target: { clue: ChronikClue; status: ClueStatus } | null = null;
 let promptKey = '';
 let holding: { t: number; clue: ChronikClue; tap: ChronikClue | null } | null = null;
+/** The card slot is held for the listen hold (`chronik-listen`). */
+let listenHeld = false;
 let nearId: string | null = null;
 const offs: (() => void)[] = [];
 
@@ -710,6 +712,9 @@ export default defineSystem({
         if (attempt.t >= HOLD_SECONDS && startEcho(ctx, attempt.clue)) refreshTarget(ctx);
       }
     }
+    // The hold meter replaces the prompt while E is down: a waiting page must not open into the
+    // hold and take the listen (CI chapter-k4 „cart echo“; a card never swallows a prompted press).
+    if (listenHeld !== (holding !== null)) ctx.ui.cards.hold('chronik-listen', (listenHeld = holding !== null));
     updatePrompt(ctx);
   },
 
