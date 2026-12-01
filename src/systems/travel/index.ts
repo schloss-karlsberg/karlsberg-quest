@@ -146,6 +146,13 @@ function offPath(pts: readonly [number, number][], x: number, z: number): { d: n
   return { d: best, seg };
 }
 
+interface JourneyWait {
+  remaining: number;
+  startedAt: number;
+  timer?: ReturnType<typeof setTimeout>;
+  finish: () => void;
+}
+
 class Travel {
   slice: TravelSlice;
   readonly root: Group = new ThreeGroup();
@@ -171,7 +178,7 @@ class Travel {
   private lastWritten = Number.NaN;
   private lastBase = 1;
   private curtain: HTMLElement | null = null;
-  private journeyTimer?: ReturnType<typeof setTimeout>;
+  private journeyWait?: JourneyWait;
   private fadingCurtain?: { element: HTMLElement; timer: ReturnType<typeof setTimeout> };
   readonly trail = new Trail();
   private deepToastAt = -1e9;
@@ -342,6 +349,36 @@ class Travel {
 
   // ---- journeys ------------------------------------------------------------------------------
 
+  private waitForJourney(ms: number, finish: () => void): void {
+    this.journeyWait = { remaining: ms, startedAt: 0, finish };
+    this.resumeJourney();
+  }
+
+  private pauseJourney(): void {
+    const wait = this.journeyWait;
+    if (!wait || wait.timer === undefined) return;
+    clearTimeout(wait.timer);
+    wait.timer = undefined;
+    wait.remaining = Math.max(0, wait.remaining - (performance.now() - wait.startedAt));
+  }
+
+  private resumeJourney(): void {
+    const wait = this.journeyWait;
+    if (!wait || wait.timer !== undefined || this.ctx.pause.reasons.has('hidden') || document.hidden) return;
+    wait.startedAt = performance.now();
+    wait.timer = setTimeout(() => {
+      if (this.journeyWait !== wait) return;
+      wait.timer = undefined;
+      // A timer can wake just before visibilitychange is delivered.
+      if (document.hidden || this.ctx.pause.reasons.has('hidden')) {
+        wait.remaining = 0;
+        return;
+      }
+      this.journeyWait = undefined;
+      wait.finish();
+    }, wait.remaining);
+  }
+
   private removeFadingCurtain(): void {
     if (!this.fadingCurtain) return;
     clearTimeout(this.fadingCurtain.timer);
@@ -353,8 +390,8 @@ class Travel {
     this.removeFadingCurtain();
     const curtain = this.curtain;
     if (!curtain) return;
-    clearTimeout(this.journeyTimer);
-    this.journeyTimer = undefined;
+    clearTimeout(this.journeyWait?.timer);
+    this.journeyWait = undefined;
     this.curtain = null;
     if (fade) {
       curtain.classList.remove('on');
@@ -428,10 +465,10 @@ class Travel {
       if (this.curtain === curtain) this.endJourney();
       return true;
     }
-    this.journeyTimer = setTimeout(() => {
+    this.waitForJourney(reduced ? 450 : 1100, () => {
       arrive();
-      if (this.curtain === curtain) this.journeyTimer = setTimeout(() => this.endJourney(true), reduced ? 250 : 650);
-    }, reduced ? 450 : 1100);
+      if (this.curtain === curtain) this.waitForJourney(reduced ? 250 : 650, () => this.endJourney(true));
+    });
     return true;
   }
 
@@ -1117,6 +1154,11 @@ class Travel {
       this.trail.clear();
       this.trailFor = '';
     };
+    ev.on('game:pause-reason', ({ reason, active }) => {
+      if (reason !== 'hidden') return;
+      if (active) this.pauseJourney();
+      else this.resumeJourney();
+    });
     ev.on('game:title', () => this.endJourney());
     ev.on('game:start', reload);
     ev.on('save:loaded', reload);

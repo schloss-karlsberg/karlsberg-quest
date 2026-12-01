@@ -84,7 +84,17 @@ export function setupTravel() {
     events, state, player, loop, save, scene: new Scene(), era, t,
     settings: { state: { reducedMotion: true } }, params: new URLSearchParams(),
     input,
-    pause: { reasons: pauseReasons, push: (r: string) => pauseReasons.add(r), pop: (r: string) => pauseReasons.delete(r) },
+    pause: {
+      reasons: pauseReasons,
+      push(reason: string) {
+        if (pauseReasons.has(reason)) return;
+        pauseReasons.add(reason);
+        events.emit('game:pause-reason', { reason, active: true });
+      },
+      pop(reason: string) {
+        if (pauseReasons.delete(reason)) events.emit('game:pause-reason', { reason, active: false });
+      },
+    },
     ui: { add: vi.fn(), toast: vi.fn(), cards, modals: { count: 0 }, hud: {} },
     audio: { bus: () => null, noise: () => null }, post: { uniforms: { uShift: { value: 0 } } },
     quality: { hold: vi.fn() },

@@ -114,12 +114,15 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   const reasons = new Set<string>();
   const pause: PauseController = {
     push(r) {
+      const changed = !reasons.has(r);
       reasons.add(r);
       sync();
+      if (changed) events.emit('game:pause-reason', { reason: r, active: true });
     },
     pop(r) {
-      reasons.delete(r);
+      const changed = reasons.delete(r);
       sync();
+      if (changed) events.emit('game:pause-reason', { reason: r, active: false });
     },
     get paused() {
       return reasons.size > 0;
