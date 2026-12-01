@@ -546,7 +546,7 @@ telemetry, photos and release-note acknowledgements for the session.
 | Start, Continue, story beats, authored checkpoint actions | The live player pose, era, story state and system slices |
 | Era shift, knockout | Keep the preceding checkpoint on page exit during a transition. Write the destination after arrival or wake actions. Returning to the title settles an active crossing first. |
 | Cinematic | Ordinary autosaves wait for hand-back. Navigation preserves the existing shot ID at a safe pose. Continue clears that ID and saves after its completion handlers have run. |
-| Quest accept, full objectives, finish or fail | The objective or quest state after its consequences. Partial progress keeps its normal throttle. |
+| Quest accept, full objectives, finish or fail | The objective or quest state after its consequences. A turn-in holds autosaves through XP, item and Codex rewards. Partial progress keeps its normal throttle. |
 | Clues, completed echoes, album entries, Chronik confirmation | Earned discoveries, quest credit and associated progression |
 | Combat | Reached boss phases, reveal and supply records, the Pikeur's committed departure, fixed reinforcement defeats and the existing kill and reward checkpoints |
 | Pickups, consumables and world discoveries | Existing progression, cache, forage, bottle, survey and travel checkpoints, including arrival after fast travel |
@@ -2506,7 +2506,8 @@ Each RPG track adds its own subsection here when it fills its system in.
   pending reward presentation. Accept / complete / fail / stance are forced autosaves.
   Saved clues, good photos and calms settle on restore and one tick after acceptance or objective
   completion (`settleKnown`). A newly accepted quest also checks its open calm objectives before
-  the acceptance autosave, including during a paused conversation. Calm objectives match a saved
+  the acceptance autosave, including during a paused conversation. Room objectives also check current
+  occupancy in their era, including after a load or late quest start. Calm objectives match a saved
   spawn ID or species. „Der Jaguar“ can also recover directly from `k3.jaguar` in the saved calm
   list after its spawn record was cleared.
   On `story:chapter`, main quests of earlier chapters still running and unaccepted offers of earlier

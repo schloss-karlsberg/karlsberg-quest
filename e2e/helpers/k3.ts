@@ -230,7 +230,7 @@ export const inv = (page: Page) => page.evaluate(() => window.kq!.state().invent
 export const flags = (page: Page) => page.evaluate(() => window.kq!.state().flags);
 
 /** Walk to a clue's place: the Chronik's E target must be this clue, then examine it (tap E). */
-export async function examineAt(page: Page, id: string, at: [number, number], o: { floor?: number } = {}): Promise<void> {
+export async function examineAt(page: Page, id: string, at: [number, number], o: { floor?: number; dismissPage?: boolean } = {}): Promise<void> {
   const r = await page.evaluate(
     ({ id, at, o }) => {
       const k = window.kq as Any;
@@ -250,6 +250,22 @@ export async function examineAt(page: Page, id: string, at: [number, number], o:
       const result = { target: k.chronik.target() as string | null, status: k.chronik.status(id), modals: modals.count, w };
       if (result.target === id && result.status === 'available' && result.modals === 0) {
         k.chronik.examine(id);
+        if (o.dismissPage) {
+          const { cards } = k.ctx.ui;
+          // Read the requested page at its source, before walking into a talk prompt that
+          // can legitimately keep the page queued. A preceding page can leave a card gap.
+          for (let i = 0; i < 120 && cards.showing !== `clue:${id}`; i++) {
+            if (k.story.choice()) break;
+            if (modals.count > 0) modals.closeAll();
+            k.step(1);
+          }
+          if (cards.showing !== `clue:${id}`) {
+            throw new Error(`${id}: requested page did not open (${JSON.stringify({
+              pending: cards.pending, showing: cards.showing, holds: cards.holdReasons(),
+              prompt: k.ctx.ui.hud.promptShown(), pause: [...k.ctx.pause.reasons],
+            })})`);
+          }
+        }
         k.step(4);
         modals.closeAll();
         k.step(2);
@@ -339,12 +355,11 @@ export const items = (page: Page) => page.evaluate(() => (window.kq as Any).prog
  * offer card); otherwise the turn-in card is handed over ('qt'). Puts the reward card away.
  */
 export async function questTalk(page: Page, npc: string, id: string, answer?: string): Promise<string[]> {
-  const near = await page.evaluate((npc) => (window as Any).k3h.faceNpc(npc), npc);
-  expect(near, `${npc} in reach`).toBe(npc);
   const r = await page.evaluate(
     ({ npc, id, answer }) => {
       const k = window.kq!;
-      const { loop, pause, ui: { cards, hud, modals } } = k.ctx;
+      const { pause, ui: { cards, hud, modals } } = k.ctx;
+      (window as Any).k3h.faceNpc(npc);
       const conversation = k.npc!;
       const heard: string[] = [];
       const drain = () => {
@@ -356,31 +371,21 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
           conversation.advance();
         }
       };
-      // Only a modal page (a clue page) takes the E press: one that is open, or one queued that
-      // the next presentation frame may open. CardDirector.pump opens a queued page unless the
-      // slot is busy: a hard hold (talk, echo, cinematic, photo, festsaal, shift) or the HUD's
-      // action or an active chapter card. Soft reasons, the dialogue box and a pickup only keep
-      // the non-modal slide-in cards back, and a slide-in card (reward, level, skill) never takes E.
-      // In K3 the queued pages are clues. The NPC prompt keeps them queued before E, and the
-      // talk hold keeps them queued while the conversation is open.
-      const NOT_MODAL_HOLDS = new Set(['dialogue-box', 'pickup']);
-      const modalHeld = () => cards.holdReasons().some((r) => !r.startsWith('soft:') && !NOT_MODAL_HOLDS.has(r));
-      // k.step(10) advances the card clock by only one frame: advance both clocks until a page
-      // that is free to open has opened and been put away, as a player closes it.
-      const blocked = () => modals.count > 0 || (cards.pending > 0 && hud.promptOwner() !== 'npc' && !modalHeld());
-      const batch = 10;
-      for (let i = 0; i <= 12 && blocked() && !k.story!.choice(); i++) {
-        modals.closeAll();
-        if (!blocked() || i === 12) break;
-        for (let step = 0; step < batch && !pause.paused; step++) loop.advance(1);
-        if (loop.prepareSteps) loop.prepareOnce(batch * loop.dt);
-        else loop.renderOnce(batch * loop.dt);
+      const inputState = () => ({
+        near: conversation.state().near, prompt: hud.promptShown(), pendingCards: cards.pending,
+        showingCard: cards.showing, modals: modals.count, holds: cards.holdReasons(), pause: [...pause.reasons],
+      });
+      const canTalk = () => !pause.paused && modals.count === 0 &&
+        conversation.state().near === npc && hud.promptOwner() === 'npc';
+      // Use fixed steps to publish the next live prompt after a modal closes. A page may
+      // stay queued under a talk prompt, and the next E then belongs to that NPC.
+      for (let i = 0; i < 120 && !canTalk() && !k.story!.choice(); i++) {
+        if (modals.count > 0) modals.closeAll();
+        k.step(1);
       }
-      if (blocked() || k.story!.choice()) {
-        throw new Error(`${npc}: blocked before E for q:${id} (${JSON.stringify({
-          pendingCards: cards.pending, showingCard: cards.showing, modals: modals.count,
-          holds: cards.holdReasons(), pause: [...pause.reasons],
-        })})`);
+      const before = inputState();
+      if (!canTalk() || k.story!.choice()) {
+        throw new Error(`${npc}: no talk prompt before E for q:${id} (${JSON.stringify(before)})`);
       }
 
       k.press('KeyE', 1);
@@ -393,7 +398,7 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
         throw new Error(`${npc}: expected ${topic} in the open conversation (${JSON.stringify({
           menu, quest: k.quests!.state().quests[id]?.state, era: story.era,
           storyLine: story.dialogue?.id, pendingLines: story.pendingLines,
-          showingCard: cards.showing, modals: modals.count,
+          before, after: inputState(),
         })})`);
       }
       const asked = ready || conversation.ask(topic);
@@ -523,7 +528,7 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
     await listenAt(page, 'clue.k3.stroh', [1212, -1116]);
     await page.evaluate(() => (window as Any).k3h.settle(120));
     expect((await inv(page)).clues).toContain('clue.k3.horstmann');
-    await examineAt(page, 'clue.k3.lehnstuhl', [1205, -1110]);
+    await examineAt(page, 'clue.k3.lehnstuhl', [1205, -1110], { dismissPage: true });
     await page.evaluate(() => (window as Any).k3h.settle(20));
     const qs = await page.evaluate(() => (window.kq as Any).quests.state().quests);
     expect(qs['q.k3.nachmittag'].counts).toMatchObject({ ehrenhof: 1, stroh: 1, stuhl: 1 });

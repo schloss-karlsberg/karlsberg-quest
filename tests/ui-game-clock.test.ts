@@ -58,6 +58,26 @@ describe('shared UI clocks on game time', () => {
     expect(cards.holdReasons()).toEqual([]);
   });
 
+  it('shows the next toast after the same game-time gap following a long Pause', () => {
+    const { cards, hud, loop, setPaused } = rig();
+    cards.enqueueToast('Karte ergänzt', 500);
+    cards.enqueueToast('Wegstein gefunden', 500);
+    loop.step(32, 'prepare');
+    expect(hud.showToast.mock.calls).toEqual([['Karte ergänzt']]);
+    expect(hud.closeToast).toHaveBeenCalledOnce();
+
+    setPaused(true);
+    loop.step(10 * 60 * 60, 'prepare');
+    expect(hud.showToast).toHaveBeenCalledOnce();
+
+    setPaused(false);
+    loop.step(Math.ceil(CARD_GAP * 60) + 1, 'prepare');
+    expect(hud.showToast.mock.calls).toEqual([['Karte ergänzt'], ['Wegstein gefunden']]);
+    expect(hud.closeToast).toHaveBeenCalledOnce();
+    loop.step(31, 'prepare');
+    expect(hud.closeToast).toHaveBeenCalledTimes(2);
+  });
+
   it('a paused game moves no UI clock, even when steps run (manual stepping behind a menu)', () => {
     const { cards, calm, loop, setPaused } = rig();
     cards.soft('hunt', true);

@@ -21,6 +21,8 @@ export interface TalkLine {
   speaker: SpeakerMeta;
   text: string;
   source?: string;
+  /** Runs once when the full line is visible. */
+  onShown?: () => void;
   /** A history line told at a quest turn-in (styled as told history; `note` names its codex card). */
   history?: boolean;
   note?: string;
@@ -288,6 +290,11 @@ export class ConversationView {
     if (!c) return;
     this.typed.textContent = c.line.text.slice(0, c.typed);
     this.rest.textContent = c.line.text.slice(c.typed);
+    if (c.typed >= c.line.text.length && c.line.onShown) {
+      const shown = c.line.onShown;
+      delete c.line.onShown;
+      shown();
+    }
   }
 
   /** UI clock (real seconds). */

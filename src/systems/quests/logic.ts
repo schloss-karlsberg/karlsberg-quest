@@ -45,6 +45,7 @@ export interface QuestEnv {
   takenPickups?(): readonly string[];
   sideClosed?(id: string): boolean;
   canOfferAtNpc?(npc: string, chapter: string): boolean;
+  holdPayout?(id: string, held: boolean): void;
 }
 
 /** Where the player is (reach / escort / survive objectives). */
@@ -215,12 +216,13 @@ export function killMatches(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjective, 
   return !Number.isFinite(x) || !Number.isFinite(z) || Math.hypot(x - place.x, z - place.z) <= Math.max(30, (place.r ?? 6) * 2);
 }
 
+function sameRoom(a: string, b: string): boolean {
+  return !!a && !!b && (a === b || a.endsWith(`/${b}`) || b.endsWith(`/${a}`));
+}
+
 function inPlace(p: QuestPlace, w: QuestWhere, scale = 1): boolean {
   if (p.era && p.era !== w.era) return false;
-  if (p.room) {
-    const r = w.room ?? '';
-    if (!r || !(r === p.room || r.endsWith(`/${p.room}`) || p.room.endsWith(`/${r}`))) return false;
-  }
+  if (p.room && !sameRoom(p.room, w.room ?? '')) return false;
   return Math.hypot(w.x - p.x, w.z - p.z) <= (p.r ?? 6) * scale;
 }
 
@@ -615,6 +617,17 @@ export class QuestBook {
     if (!q) return null;
     const st = this.state(id);
     if (st === 'done' || (!force && st !== 'ready')) return null;
+    // Progression can autosave from individual rewards, before the quest is marked done.
+    this.env.holdPayout?.(id, true);
+    try {
+      return this.pay(q);
+    } finally {
+      this.env.holdPayout?.(id, false);
+    }
+  }
+
+  private pay(q: QuestDefIn): QuestPayout {
+    const { id } = q;
     const replay = !!this.slice.replay?.quests[id];
     const r: QuestRewards = replay ? {} : q.rewards ?? {};
     const xp = r.xp ?? 0;
@@ -857,7 +870,11 @@ export class QuestBook {
     for (const q of this.running()) {
       for (const o of this.openObjectives(q)) {
         if (o.type === 'reach' && o.where && inPlace(o.where, w)) this.progress(q.id, o.id, need(o));
-        else if (o.type === 'escort' && o.to && inPlace(o.to, w) && (!o.npc || follower(o.npc, o.to) < 10)) this.progress(q.id, o.id, need(o));
+        else if (o.type === 'room' && o.room && sameRoom(o.room, w.room ?? '')) {
+          // A load or a late quest start can put the player in the room before its entry event.
+          const era = o.where?.era ?? q.era;
+          if (!era || w.era === era) this.progress(q.id, o.id, need(o));
+        } else if (o.type === 'escort' && o.to && inPlace(o.to, w) && (!o.npc || follower(o.npc, o.to) < 10)) this.progress(q.id, o.id, need(o));
         else if (o.type === 'survive') {
           if (o.where && !inPlace(o.where, w, 1.6)) continue;
           const k = `${q.id}.${o.id}`;
