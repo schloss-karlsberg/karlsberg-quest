@@ -216,11 +216,11 @@ describe('round 10 · F-22 / F-34: paper and mist pull together by one rule', ()
     add('d');
     add('e');
     expect(lines.map((l) => l.id)).toContain('lesson');
-    expect(lines.filter((l) => !l.pin)).toHaveLength(2);
-    expect(lines.map((l) => l.id)).toEqual(['lesson', 'd', 'e']);
-    // without pins: two lines at most, as before
-    expect(captionToDrop([false, false, false])).toBe(0);
-    expect(captionToDrop([false, false])).toBe(-1);
+    expect(lines.filter((l) => !l.pin)).toHaveLength(1);
+    expect(lines.map((l) => l.id)).toEqual(['lesson', 'e']);
+    // without pins: one line at a time, the newest wins (round thirteen R13-1)
+    expect(captionToDrop([false, false])).toBe(0);
+    expect(captionToDrop([false])).toBe(-1);
   });
 
   it('held by the Bannlicht, it is undone at once', () => {

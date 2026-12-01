@@ -1081,7 +1081,12 @@ lesson of three or more lines, or a caption with a refusal under it, at 640×360
 pill steps back, hidden and not tappable, until the text goes (`src/ui/bossBand.ts`). Below 700 px
 width the map steps back while the bar is up and returns when it leaves. With a radio line up the
 bar keeps its place between the radio card and the map and the caption and notice stay under the
-card and the bar, 8 px clear of the Epoche button (round thirteen: at 640×360 the notice lay over it). Desktop and taller touch layouts are unchanged. `e2e/touch-layout.spec.ts` measures the band
+card and the bar, 8 px clear of the Epoche button (round thirteen: at 640×360 the notice lay over it,
+and the caption covered the bar's „Phase 1 von 3“ line). One telegraph caption at a time, everywhere:
+the newest replaces the one before (round thirteen R13-1: the telegraph and „◆ Knoten frei – jetzt
+zuschlagen!“ stood together at every opening); a pinned lesson stays beside it. Ambient captions
+(„[Hitze …]“) take the bottom edge between the vitals and the Kastanie button while the bar is up,
+the newest line only (R13-2). Desktop and taller touch layouts are unchanged. `e2e/touch-layout.spec.ts` measures the band
 at 640×360, 667×375, 844×390 and 932×430. Background clue pages yield to world prompts. A page the player requested stays eligible at its source. An open page hides the prompt and keeps „Notiert“ and the keyboard's Esc hint in view while the page text scrolls.
 
 The payout names the quest and summarizes earned EP, items that fit in the inventory, skill gains

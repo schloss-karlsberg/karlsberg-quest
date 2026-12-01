@@ -252,9 +252,11 @@ const TRAIT_TAG: Record<NonNullable<PipTarget['trait']>, string> = { guard: 'Dec
 
 /**
  * Which caption line to drop (index, or −1 for none), given which lines are pinned, oldest first:
- * at most `max` unpinned lines (the oldest unpinned goes) and `max + 1` lines in all.
+ * at most `max` unpinned lines (the oldest unpinned goes) and `max + 1` lines in all. One unpinned
+ * line at a time (round thirteen R13-1: at every boss opening the telegraph and „◆ Knoten frei –
+ * jetzt zuschlagen!“ stood together and the second covered the Aktion pill): the newest wins.
  */
-export function captionToDrop(pins: readonly boolean[], max = 2): number {
+export function captionToDrop(pins: readonly boolean[], max = 1): number {
   const loose = pins.filter((p) => !p).length;
   if (loose > max || pins.length > max + 1) {
     const i = pins.indexOf(false);
@@ -480,7 +482,7 @@ export class CombatHud {
     const s = el('span', cls, text);
     if (pin) s.classList.add('pin');
     this.tell.append(s);
-    // two lines at most (playtest round 5: three telegraphs stacked in the centre), pinned ones aside
+    // one line at a time (round thirteen R13-1; round 5: three telegraphs stacked), pinned ones aside
     for (let i = captionToDrop([...this.tell.children].map((c) => c.classList.contains('pin'))); i >= 0; i = captionToDrop([...this.tell.children].map((c) => c.classList.contains('pin')))) this.tell.children[i]?.remove();
     setTimeout(() => s.classList.add('gone'), ms);
     setTimeout(() => s.remove(), ms + 400);

@@ -596,6 +596,18 @@ test.describe('production phone layout', () => {
       expect.soft(crossed.left, `pill clear of the stick at ${width}×${height}`).toBeGreaterThanOrEqual(width * 0.42);
     };
     await fits('boss band: bar, telegraph caption and Aktion pill', [boss, telegraph, pill], combatControls, true, band);
+    // Round thirteen (R13-2): an ambient caption sat under the pill and over the band at 640×360.
+    // With the bar up it takes the bottom edge, clear of the pill, the band and the Kastanie button.
+    await page.evaluate(() => {
+      const { hud } = window.kq!.ctx.ui;
+      const drop = hud.subtitle(null, '[Hitze. Das Feuer brüllt ganz nah]', 600_000);
+      Object.assign(window, { kqBandCaption: drop });
+      window.kq!.ctx.events.emit('forage:nuts', { count: 3 });
+      window.kq!.step(1, { draw: true });
+    });
+    const ambient = page.locator('.kq-subtitles .line').filter({ hasText: 'Hitze' });
+    await fits('boss band: ambient caption at the bottom edge', [boss, telegraph, pill, ambient], [...combatControls, id('touch-throw'), id('touch-balm')], true);
+    await page.evaluate(() => (window as unknown as { kqBandCaption: () => void }).kqBandCaption());
     await page.evaluate(() => {
       const k = window.kq!;
       document.querySelector('.kqc-tell > span.layout-telegraph')?.remove();
@@ -723,8 +735,22 @@ test.describe('production phone layout', () => {
       await expect(id('dialogue-goal'), `goal in the fight's radio at ${width}×${height}`).toBeVisible();
       await expect(id('dialogue-goal')).not.toBeEmpty();
     });
+    // Round thirteen (R13-3): with the radio up at 640×360 the telegraph caption covered the bar's
+    // „Phase 1 von 3“ line. It sits under the bar and the card, clear of the Epoche button.
     await page.evaluate(() => {
       const { ui } = window.kq!.ctx;
+      ui.actionNotices.clear();
+      ui.hud.prompt(null, undefined, 'layout-action');
+      const caption = document.createElement('span');
+      caption.textContent = 'Der Pikeur reißt das Pferd herum – Anritt!';
+      caption.className = 'boss layout-telegraph';
+      document.querySelector('.kqc-tell')!.append(caption);
+      window.kq!.step(1, { draw: true });
+    });
+    await fits('boss, Laub lesson and telegraph', [boss, lesson, telegraph], [...combatControls, id('touch-shift')], true);
+    await page.evaluate(() => {
+      const { ui } = window.kq!.ctx;
+      document.querySelector('.kqc-tell > span.layout-telegraph')?.remove();
       ui.hud.prompt(null, undefined, 'layout-action');
       ui.actionNotices.clear();
     });
