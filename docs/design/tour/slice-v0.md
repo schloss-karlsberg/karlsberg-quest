@@ -107,7 +107,7 @@ Tests: `tests/tour-kastanien.test.ts`, `e2e/kastanien.spec.ts`.
 
 ## Finding the group (round 2)
 
-Owner playtest: „lost the group and couldn't find it again“. The walk system now helps (src/systems/walk/find.ts, thresholds in `FIND`): Gerold shows on the compass („Gruppe · 45 m“) beyond 24 m or when out of view; once per stray episode he calls „Hier drüben!“ (`imhoff.bark.hier.01/02`, this pack); after a minute apart or beyond 80 m the prompt „Gedrückt halten: zur Gruppe“ (Q, touch: the Epoche button) fades the player onto the path just behind the group. The leash (wait r 25 m) is unchanged; the e2e strays on the way to the Quelle and checks wait, marker, call-out and the hold. The call-out goes through the barks system, so its 45 s gap and quiet rules can swallow it (the marker and the prompt do not depend on it).
+Owner playtest: „lost the group and couldn't find it again“. The walk system now helps (src/systems/walk/find.ts, thresholds in `FIND`): Gerold shows on the compass („Gruppe · 45 m“) beyond 24 m or when out of view; once per stray episode he calls „Hier drüben!“ (`imhoff.bark.hier.01/02`, this pack), never while the player stands within 20 m of the current objective (the deer stop, the trough; round thirteen); after a minute apart or beyond 80 m the prompt „Gedrückt halten: zur Gruppe“ (Q, touch: the Epoche button) fades the player onto the path just behind the group. The leash (wait r 25 m) is unchanged; the e2e strays on the way to the Quelle and checks wait, marker, call-out and the hold. The call-out goes through the barks system, so its 45 s gap and quiet rules can swallow it (the marker and the prompt do not depend on it).
 
 ## What is faked (placeholders)
 
