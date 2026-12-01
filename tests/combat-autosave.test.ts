@@ -272,7 +272,7 @@ it('saves the opening lesson before a phase change so Continue does not replay L
   const say = vi.fn();
   events.on('dialogue:say', say);
   const save = new SaveManager(state, new MemoryStorage(), events);
-  const { combat, sim, step } = startCombat(state, events, save, new Vector3(), '1793-07');
+  const { combat, sim, step, ctx } = startCombat(state, events, save, new Vector3(), '1793-07');
   const group = combat.spawn('strohmann', { x: 0, z: -4 });
   step();
   const doGlancingHits = () => {
@@ -293,6 +293,7 @@ it('saves the opening lesson before a phase change so Continue does not replay L
   expect(say).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ speaker: 'laub', text: expect.stringContaining('Raute') }));
   // Laub's line is shown whole (the story card presents it, then clears)
   events.emit('dialogue:active', { speaker: 'laub' });
+  (ctx.loop as { time: number }).time += 4.5;
   events.emit('dialogue:active', { speaker: null });
   expect(save.load()).toBe(true);
   expect(state.state.flags[`combat.bossOpeningLesson.${group}`]).toBe(true);
@@ -347,7 +348,8 @@ it('marks the opening lesson taught only once Laub has said it whole (save and l
   const say = vi.fn();
   events.on('dialogue:say', say);
   const save = new SaveManager(state, new MemoryStorage(), events);
-  const { combat, sim, step } = startCombat(state, events, save, new Vector3(), '1793-07');
+  const { combat, sim, step, ctx } = startCombat(state, events, save, new Vector3(), '1793-07');
+  const time = ctx.loop as { time: number };
   const group = combat.spawn('strohmann', { x: 0, z: -4 });
   step();
   const expose = (sim as unknown as { exposeBoss(e: ReturnType<typeof sim.live>[number]): void }).exposeBoss.bind(sim);
@@ -370,8 +372,18 @@ it('marks the opening lesson taught only once Laub has said it whole (save and l
   expose(sim.live().find((e) => e.group === group)!);
   step();
   expect(say).toHaveBeenCalledTimes(2);
+  // cut off after a second (a knockout, another speaker): not taught, the next opening gives it again
+  events.emit('dialogue:active', { speaker: 'laub' });
+  time.time += 1;
+  events.emit('dialogue:active', { speaker: null });
+  expect(state.state.flags['combat.bossOpeningTaught']).toBeUndefined();
+  step();
+  expose(sim.live().find((e) => e.group === group)!);
+  step();
+  expect(say).toHaveBeenCalledTimes(3);
   // this time it is shown whole: taught, checkpointed, never again after Continue
   events.emit('dialogue:active', { speaker: 'laub' });
+  time.time += 4.5;
   events.emit('dialogue:active', { speaker: null });
   expect(state.state.flags['combat.bossOpeningTaught']).toBe(true);
   expect(state.state.flags[`combat.bossOpeningLesson.${group}`]).toBe(true);
@@ -380,8 +392,9 @@ it('marks the opening lesson taught only once Laub has said it whole (save and l
   step();
   expose(sim.live().find((e) => e.group === group)!);
   step();
-  expect(say).toHaveBeenCalledTimes(2);
+  expect(say).toHaveBeenCalledTimes(3);
 });
+
 
 it('still gives a deferred opening lesson after Continue from the lesson checkpoint', () => {
   const state = new GameStateStore(createInitialState());

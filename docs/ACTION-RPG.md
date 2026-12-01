@@ -367,7 +367,9 @@ All invented, all spectral, all with German names. Data: `src/rpg/enemies.ts` (i
   it: while a line is spoken, the lesson waits for the next opening with nobody speaking (round
   eleven retest). A waiting lesson is not marked as taught, so a wipe or Continue before that
   opening still gives it. Her lesson counts as taught (and is checkpointed) only once her line has
-  been shown whole, so a save and load in the middle of it gives it again (round thirteen). The Bullet-Time sentence appears only under `?manual` / the pilot's bullet time.
+  been up long enough to read (2.2 s of game time, the dialogue card's read minimum), so a save
+  and load in the middle of it, or a knockout or another speaker cutting it short, gives it again
+  (round thirteen). The Bullet-Time sentence appears only under `?manual` / the pilot's bullet time.
 - The marker-route check uses open ground, earned gear and unspent talents. Across the 50 fixed
   seeds per fight, the novice wins within three tries and the competent profile wins first try.
   The second phase introduces an attack in every boss trial. The three Küchenhof fights, the
@@ -1086,7 +1088,9 @@ bar keeps its place between the radio card and the map and the caption and notic
 card and the bar, 8 px clear of the Epoche button (round thirteen: at 640×360 the notice lay over it,
 and the caption covered the bar's „Phase 1 von 3“ line). One telegraph caption at a time, everywhere:
 the newest replaces the one before (round thirteen R13-1: the telegraph and „◆ Knoten frei – jetzt
-zuschlagen!“ stood together at every opening); a pinned lesson stays beside it. Ambient captions
+zuschlagen!“ stood together at every opening), except that an info line („prallt ab“) never pushes
+out a telegraph: boss lines outrank plain telegraphs, which outrank info lines, and the lowest rank
+goes first (`captionToDrop`). A pinned lesson stays beside it. Ambient captions
 („[Hitze …]“) take the bottom edge between the vitals and the Kastanie button while the bar is up,
 the newest line only (R13-2). Desktop and taller touch layouts are unchanged. `e2e/touch-layout.spec.ts` measures the band
 at 640×360, 667×375, 844×390 and 932×430. Background clue pages yield to world prompts. A page the player requested stays eligible at its source. An open page hides the prompt and keeps „Notiert“ and the keyboard's Esc hint in view while the page text scrolls.

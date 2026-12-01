@@ -170,6 +170,11 @@ const ABILITY_TOAST_AFTER = 10;
 /** Seconds of cooldown a boss keeps on every attack while an award waits for or holds the band. */
 const AWARD_BOSS_HOLD = 0.3;
 /**
+ * Game seconds Laub's opening lesson must have been up to count as heard: the dialogue card's own
+ * read minimum (presenter.ts MIN_READ_S), so a player who taps it on once read is not told again.
+ */
+const LESSON_WHOLE_S = 2.2;
+/**
  * Most game seconds one boss supply award may hold the boss's attacks and captions: the reveal title
  * (2.3 s) and the notice's 4.2 s with some slack. The supply comes once per boss, so this bounds the
  * whole hold of a fight; past it the fight goes on as if no award waited.
@@ -240,20 +245,27 @@ class Combat {
    * (round thirteen: marked when she started it, a save and load in the middle lost the lesson).
    * `at`: game time it was asked for; a line that never starts (dropped) frees it after 3 s.
    */
-  private lessonLine: { group: string; started: boolean; at: number } | null = null;
+  private lessonLine: { group: string; started: boolean; at: number; startedAt: number } | null = null;
 
   private sayLesson(group: string, text: string): void {
-    this.lessonLine = { group, started: false, at: this.ctx.loop.time };
+    this.lessonLine = { group, started: false, at: this.ctx.loop.time, startedAt: 0 };
     this.emit('dialogue:say', { speaker: 'laub', text, id: `laub.combat.bossOpening.${group}`, ms: 4400, priority: 'now' });
   }
 
-  /** dialogue:active: Laub's lesson line began, or ended (then it is taught and checkpointed). */
+  /**
+   * dialogue:active: Laub's lesson line began, or ended. Ended after it was up long enough to read
+   * (LESSON_WHOLE_S of game time), it is taught and checkpointed;
+   * cut off sooner (a knockout, another speaker), it stays untaught and the next opening gives it.
+   */
   private followLesson(speaker: string | null): void {
     const line = this.lessonLine;
     if (!line) return;
-    if (speaker === 'laub') line.started = true;
-    else if (line.started) {
+    if (speaker === 'laub') {
+      if (!line.started) line.startedAt = this.ctx.loop.time;
+      line.started = true;
+    } else if (line.started) {
       this.lessonLine = null;
+      if (this.ctx.loop.time - line.startedAt < LESSON_WHOLE_S) return;
       const flags = this.ctx.state.mutable.flags;
       flags[BOSS_OPENING_TAUGHT] = true;
       flags[`combat.bossOpeningLesson.${line.group}`] = true;
