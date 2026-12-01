@@ -239,6 +239,24 @@ const deerShares = (page: Page) =>
   });
 
 const REH = { x: 727.4, z: -751.5 };
+
+type DeerApproach = { x: number; z: number; touch: boolean };
+async function startDeerShot(page: Page, spot: DeerApproach): Promise<void> {
+  await page.evaluate((touch) => window.kq!.ctx.settings.update((d) => (d.touchControls = touch ? 'on' : 'off'), 'touchControls'), spot.touch);
+  // t9 spawns Ricke and Kitz (a jump into the chapter lands at its checkpoint first; on the first
+  // jump the beat's actions wait for the chapter card to fade, on game time)
+  await page.evaluate(() => window.kq!.story!.goto('tour', 't9'));
+  for (let i = 0; i < 30 && (await page.evaluate(() => window.kq!.animals!.stats().deer)) < 2; i++) await step(page, 60);
+  expect(await page.evaluate(() => window.kq!.animals!.stats())).toMatchObject({ deer: 2, bodies: 2, visible: 2 });
+  await page.evaluate((p) => window.kq!.teleport(p.x, p.z, 160, 0), spot);
+  await step(page, 10);
+  // Gerold reaches the stop: t9 → t10
+  await page.evaluate(() => window.kq!.ctx.events.emit('npc:arrived', { npc: 'imhoff', at: 'reh', route: 'p-fuehrung', skipped: false }));
+  await step(page, 5);
+  expect(await page.evaluate(() => window.kq!.state().systems.story?.beat)).toBe('t10');
+  expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBe('tour.reh');
+}
+
 // Gerold waits up to 25 m behind the group, so t10 must stage the shot from either approach.
 for (const s of [
   { name: 'stop', ...REH, touch: false },
@@ -257,20 +275,18 @@ for (const s of [
       });
     });
 
-    await page.evaluate((touch) => window.kq!.ctx.settings.update((d) => (d.touchControls = touch ? 'on' : 'off'), 'touchControls'), s.touch);
+    if (s.touch) {
+      // The old two-approach case also exercised a second showing in the same game.
+      // Prime that replay with the keyboard exit; the stop case owns its pixel checks.
+      await startDeerShot(page, { ...REH, touch: false });
+      await page.evaluate(() => window.kq!.cinematic!.at('tour.reh', 5.9));
+      await step(page, 3);
+      await page.keyboard.press('KeyX');
+      await step(page, 30);
+      expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBeNull();
+    }
+    await startDeerShot(page, s);
     const sneak = page.locator('.kq-prompt').filter({ hasText: s.touch ? 'Geduckt anpirschen' : 'Wenn die Ricke schaut, stillhalten.' });
-    // t9 spawns Ricke and Kitz (a jump into the chapter lands at its checkpoint first; on the first
-    // jump the beat's actions wait for the chapter card to fade, on game time)
-    await page.evaluate(() => window.kq!.story!.goto('tour', 't9'));
-    for (let i = 0; i < 30 && (await page.evaluate(() => window.kq!.animals!.stats().deer)) < 2; i++) await step(page, 60);
-    expect(await page.evaluate(() => window.kq!.animals!.stats())).toMatchObject({ deer: 2, bodies: 2, visible: 2 });
-    await page.evaluate((p) => window.kq!.teleport(p.x, p.z, 160, 0), s);
-    await step(page, 10);
-    // Gerold reaches the stop: t9 → t10
-    await page.evaluate(() => window.kq!.ctx.events.emit('npc:arrived', { npc: 'imhoff', at: 'reh', route: 'p-fuehrung', skipped: false }));
-    await step(page, 5);
-    expect(await page.evaluate(() => window.kq!.state().systems.story?.beat)).toBe('t10');
-    expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBe('tour.reh');
     await drawOnce(page);
     await expect(sneak).toBeHidden();
     const at = await page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));
@@ -296,7 +312,7 @@ for (const s of [
     await step(page, 30);
     expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBeNull();
     const ends = (await page.evaluate(() => (window as unknown as { rec: Rec }).rec)).filter((e) => e.n === 'cinematic:end' && e.p.id === 'tour.reh');
-    expect(ends).toHaveLength(1);
+    expect(ends).toHaveLength(s.touch ? 2 : 1);
     expect(ends.at(-1)?.p).toEqual({ id: 'tour.reh', skipped: true });
     expect(await page.evaluate(() => window.kq!.story!.state().beat)).toBe('t10');
     // TASK-080: the skipped shot hands the view back facing the doe (it was the look from before)

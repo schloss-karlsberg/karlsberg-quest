@@ -347,6 +347,12 @@ export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boole
   await resize();
   let s = await story(page);
   expect(s).toMatchObject({ chapter: 'k2', beat: 'k2_0', era: 'today' });
+  // The chapter card holds the opening actions, and the clue is granted after the quest.
+  await page.evaluate(() => {
+    const k = window.kq!;
+    const h = (window as unknown as QW).__cna;
+    h.until(() => h.q('q.k2.spur') === 'active' && k.state().inventory.clues.includes('clue.k2.marlene'), 20);
+  });
   expect(await qs(page, 'q.k2.spur')).toBe('active');
   expect(await clues(page)).toContain('clue.k2.marlene');
   await page.evaluate(() => window.kq!.teleport(1053, -828, 51, -3));
