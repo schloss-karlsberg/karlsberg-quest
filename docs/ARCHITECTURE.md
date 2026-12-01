@@ -261,7 +261,9 @@ used by the procedural and model tree shaders per instance and by the forest pro
 screen-door dithers what stands in the cone from the lens to the character (wider in a fight),
 to the fight's locked / soft target or to the speaker (≤ 82 %), and anything pressed against the
 lens (gone); crowns above eye height stay, the shadow pass is untouched. Enemies at the lens fade
-out completely (`lensVis` in combat/visuals.ts, render only). `kq.camera.state()` reads the
+out completely (`lensVis` in combat/visuals.ts, render only); solid people (the tour group, any
+placed NPC) dither to a 20 % ghost within 0.7–1.7 m of the rig's lens (`lensFade` in
+npc/look.ts; not under a cut-scene camera, not for the conversation partner; round thirteen). `kq.camera.state()` reads the
 rig's last frame (distance, head, rise, crane, enemy lift, tilt, indoor, focus, spaces, see,
 fight hints). **NaN guards** (F-15, `src/player/guards.ts`): a NaN / negative dt counts as 0, a
 huge one is capped at 0.1 s; a NaN input, height, ceiling or hint never reaches the camera (the

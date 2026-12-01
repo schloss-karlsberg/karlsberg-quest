@@ -52,6 +52,20 @@ export function fadeToward(alpha: number, target: number, dt: number, seconds = 
  * Is a solid body drawn at this distance from the camera (m)? Hidden beyond the people draw limit,
  * back a little inside it, so a figure at the limit does not flicker.
  */
+/** Lens fade of a solid person (m from the lens to the chest): gone to a ghost inside NEAR, whole beyond FAR. */
+export const LENS_FADE = { near: 0.7, far: 1.7, ghost: 0.2 } as const;
+
+/**
+ * How much of a solid person is drawn for its distance to the lens (1 = whole): a walker or a
+ * speaker the camera presses against dithers to a ghost instead of filling the frame (round
+ * thirteen R13-8). Unknown distance: whole.
+ */
+export function lensFade(lens: number | undefined): number {
+  if (lens === undefined || !Number.isFinite(lens)) return 1;
+  const t = Math.min(1, Math.max(0, (lens - LENS_FADE.near) / (LENS_FADE.far - LENS_FADE.near)));
+  return LENS_FADE.ghost + (1 - LENS_FADE.ghost) * t * t * (3 - 2 * t);
+}
+
 export function drawnAt(dist: number, was: boolean): boolean {
   if (!Number.isFinite(dist)) return true;
   return dist <= (was ? PEOPLE_LOD.drawLimit : PEOPLE_LOD.drawLimit - PEOPLE_LOD.drawReturnMargin);

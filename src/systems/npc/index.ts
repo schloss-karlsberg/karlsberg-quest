@@ -888,7 +888,9 @@ class NpcRuntime {
       }
       f.fig.talk = this.talking?.npc === id && this.view.busy ? 1 : 0;
       const lookAt = this.talking?.npc === id || (d < 9 && !(watching && f.yawOverride !== undefined)) ? face : null;
-      f.fig.frame(dt, { reducedMotion: reduced, reducedFlash: ctx.settings.state.reducedFlash, px, face: 0, lookAt, dist: cam.position.distanceTo(o.position) });
+      // the rig's lens only (no cut-scene shot, not the conversation partner): R13-8
+      const lens = Math.hypot(cam.position.x - o.position.x, cam.position.y - (o.position.y + f.fig.look.height * 0.6), cam.position.z - o.position.z);
+      f.fig.frame(dt, { reducedMotion: reduced, reducedFlash: ctx.settings.state.reducedFlash, px, face: 0, lookAt, dist: cam.position.distanceTo(o.position), lens: ctx.player.thirdPerson && !ctx.cinematic?.cameraOwner && this.talking?.npc !== id ? lens : undefined });
     }
     // quest glyphs over the heads (hidden while that conversation is open)
     this.glyphs.frame(

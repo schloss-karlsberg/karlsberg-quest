@@ -13,7 +13,7 @@ import { CapsuleGeometry, Color, Group, Mesh, MeshStandardMaterial } from 'three
 import { kqStandard } from '../../render/standard';
 import { costumeFor } from '../characters/catalog';
 import type { FigureFrame, NpcFigure, RiggedBody } from './figure';
-import { drawnAt, fadeToward } from './look';
+import { drawnAt, fadeToward, lensFade } from './look';
 import type { NpcLook } from './roster';
 
 const WHITE = new Color(1, 1, 1);
@@ -30,6 +30,8 @@ export class SolidFigure implements NpcFigure {
   private capsule: Mesh | null = null;
   private talkK = 0;
   private near = true;
+  /** Smoothed lens fade (1 = whole; look.ts `lensFade`). */
+  private lensK = 1;
 
   constructor(readonly look: NpcLook) {
     this.object.name = `npc-${look.id}`;
@@ -96,10 +98,16 @@ export class SolidFigure implements NpcFigure {
     this.near = drawnAt(o.dist ?? 0, this.near);
     this.object.visible = ready && this.alpha > 0.01 && this.near;
     this.talkK += ((this.talk ? 1 : 0) - this.talkK) * Math.min(1, dt * 3);
-    if (this.capsule) (this.capsule.material as MeshStandardMaterial).opacity = this.alpha;
+    // pressed against the lens: a ghost, not a wall of coat (R13-8); eased so a step past does not blink
+    const lens = lensFade(o.lens);
+    this.lensK = dt > 0 ? this.lensK + (lens - this.lensK) * Math.min(1, dt * 8) : lens;
+    // whole again is exactly whole (alphaHash discards nothing only at 1)
+    if (Math.abs(this.lensK - lens) < 0.01) this.lensK = lens;
+    const drawn = this.alpha * this.lensK;
+    if (this.capsule) (this.capsule.material as MeshStandardMaterial).opacity = drawn;
     if (body && this.object.visible) {
       const motion = o.reducedMotion ? 0.15 : 1;
-      body.frame({ dt, alpha: this.alpha, talk: this.talkK, motion, stutter: 0, reducedMotion: o.reducedMotion, lookAt: o.lookAt ?? null });
+      body.frame({ dt, alpha: drawn, talk: this.talkK, motion, stutter: 0, reducedMotion: o.reducedMotion, lookAt: o.lookAt ?? null });
     }
   }
 
