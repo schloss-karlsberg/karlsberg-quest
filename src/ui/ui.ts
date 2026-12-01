@@ -35,7 +35,9 @@ export class UI {
     this.actionNotices = new ActionNotices(
       () => this.modals.count > 0 || !!this.root.querySelector('.kq-title:not(.kq-hidden):not(.fade-out), .kqs-curtain.kqs-down, .kqt-travel-curtain') ||
         document.documentElement.hasAttribute('data-kq-rotate'),
-      () => !!this.root.querySelector('.kqc-title, .kqs-card'),
+      // An award (a reward line) waits for a boss title, a story card and a combat telegraph
+      // caption: they share the centre band on a phone (round-eleven retest F-Z1, „Wurf!“).
+      () => !!this.root.querySelector('.kqc-title, .kqs-card, .kqc-tell > span:not(.gone)'),
     );
     this.root.append(this.actionNotices.el);
     this.cards = new CardDirector(this.hud, this.modals, () => this.hud.promptFree() ? null : this.hud.promptOwner());
