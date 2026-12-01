@@ -13,6 +13,8 @@ import { Polyline, buildRoute, type BuiltRoute } from './route';
 import type { Route, WalkRemark, WalkWait, WalkerSave } from './types';
 
 export const WALK_SPEED = 1.6;
+/** A walking remark is spoken only while the player is this close to the guide or the nearest of the group (m). */
+export const REMARK_EARSHOT = 25;
 /** Speed factor while the player is close behind. */
 export const CATCH_UP = 1.5;
 /** "Close behind": within this many metres and not ahead of the walker. */
@@ -212,7 +214,9 @@ export function stepWalker(
   const step = Math.min(Math.abs(gap), v * dt);
   const previousS = w.s;
   placeAt(w, w.s + sign * step, sign);
-  if (canRemark && dist <= 25 && sign > 0) {
+  // Earshot is measured like the leash: to the nearest of the group, so a player trailing the
+  // tail of the files hears the remarks too (review of PR #199).
+  if (canRemark && leash <= REMARK_EARSHOT && sign > 0) {
     for (const remark of w.remarks) {
       if (previousS < remark.at && remark.at <= w.s) out.push({ type: 'remark', id: remark.line });
     }

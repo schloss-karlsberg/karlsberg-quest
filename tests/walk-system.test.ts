@@ -396,6 +396,37 @@ describe('walk system', () => {
     expect(s.bus.of('npc:arrived')).toEqual([{ npc: 'imhoff', at: to, route: r.id, skipped: false }]);
   });
 
+  it('delivers remarks to a player who keeps up with the tail of the group, not only the guide', () => {
+    const s = setup();
+    s.req({ op: 'group', group: 'fuehrung', leader: 'imhoff', members: MEMBERS_14 });
+    s.req({ op: 'follow', group: 'fuehrung', leader: 'imhoff' });
+    s.req({ op: 'walk', npc: 'imhoff', route: 'p-fuehrung', to: 'felsen', wait: { for: 'player', r: 25, bark: 'imhoff.bark.wait' } });
+    s.req({ op: 'warp', group: 'fuehrung', to: 'einstieg', route: 'p-fuehrung' });
+    const w = s.rt.walkers.get('imhoff')!;
+    const start = w.rt!.stops.find((stop) => stop.id === 'einstieg')!;
+    Object.assign(s.player, w.line.pointAt(start.s - 4));
+    s.bus.emit('player:teleport', { x: s.player.x, z: s.player.z });
+    s.step(DT);
+    const distance = (n: { x: number; z: number }) => Math.hypot(n.x - s.player.x, n.z - s.player.z);
+    let farFromGuide = false;
+    // Trail 20 m behind the nearest visitor at walking pace, wherever the guide is.
+    s.step(75, () => {
+      const tail = MEMBERS_14.map((id) => s.rt.npcs.get(id)!).reduce((a, b) => (distance(a) < distance(b) ? a : b));
+      const d = distance(tail);
+      if (d > 20) {
+        const k = Math.min(1.9 * DT, d - 20) / d;
+        s.player.x += (tail.x - s.player.x) * k;
+        s.player.z += (tail.z - s.player.z) * k;
+      }
+      if (distance(w) > 25) farFromGuide = true;
+    });
+    expect(farFromGuide).toBe(true);
+    expect(s.bus.of('group:waiting')).toEqual([]);
+    expect(s.bus.of('walk:remark').map(({ id }) => id)).toEqual(start.s < 349 ? [
+      'imhoff.t.walk.felsen-weg', 'solld.t.walk.felsen-steigung', 'imhoff.t.walk.felsen-talseite', 'imhoff.t.walk.felsen-voraus',
+    ] : []);
+  });
+
   it('skips remarks during other conversations, out of earshot or when snapping ahead', () => {
     const r = buildRoute(ROUTE);
     const s = setup({ walkers: [{ npc: 'imhoff', route: r.id, to: 'reh', s: 531, waiting: false, speed: 1.9 }], groups: [] });
