@@ -346,6 +346,14 @@ class Travel {
     this.endJourney();
     if (fromMap) ctx.ui.modals.closeAll();
     else this.closeMap();
+    // A player who travels knows the map: the held „Reisepunkt entdeckt: …“ banners (and the map
+    // tip on the first one) would name a place far behind at the arrival (round thirteen R13-11:
+    // „Karlsbergquelle“ at the Carlsluster Torhaus).
+    this.pendingActivations.length = 0;
+    if (this.cardBanner && this.card?.dataset.testid === 'travel-card-activated') this.hideCard();
+    if (!this.slice.tips.includes('map')) this.slice.tips.push('map');
+    delete this.slice.mapTipPoint;
+    this.mapTipText = null;
     const from = { x: ctx.player.position.x, z: ctx.player.position.z };
     const curtain = document.createElement('div');
     this.curtain = curtain;

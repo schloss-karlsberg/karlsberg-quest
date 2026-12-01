@@ -102,6 +102,23 @@ describe('travel discoveries', () => {
     expect(save.autosave).toHaveBeenCalledWith('travel-map-tip', true);
   });
 
+  it('drops held discovery banners when the player fast-travels (round thirteen R13-11)', () => {
+    const { hooks, step, ui, cards } = setupTravel();
+    cards.claim.mockReturnValue(false);
+    hooks.activate('ehrenhof');
+    step();
+    expect(hooks.state()).toMatchObject({ mapTipPoint: 'ehrenhof' });
+    vi.mocked(ui.add).mockClear();
+    expect(hooks.go('ehrenhof', true)).toBe(true);
+    cards.claim.mockReturnValue(true);
+    for (let i = 0; i < 5; i++) step();
+    // the traveller knows the map, and nothing names the place left behind
+    expect(hooks.state().tips).toContain('map');
+    expect(hooks.state().mapTipPoint).toBeUndefined();
+    const titles = vi.mocked(ui.add).mock.calls.map(([el]) => vi.mocked(el.append).mock.calls.map(([c]) => (c as HTMLElement).textContent).join(' '));
+    expect(titles.join(' ')).not.toMatch(/Reisepunkt entdeckt/);
+  });
+
   it.each([[true, 'Karte'], [false, 'K']])('names the active map control on a restored tip (touch: %s)', (touch, label) => {
     const { hooks, step, save, ui, input, events, cards } = setupTravel();
     events.emit('photo:open', {});
