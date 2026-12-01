@@ -110,6 +110,8 @@ test.describe('F8 notes and arrow-key turning', () => {
       const { ui } = window.kq!.ctx;
       ui.cards.clearToasts();
       ui.toast('Hinweis zum Codex', 30_000);
+      // The card slot runs on game time (src/ui/cards.ts): the toast comes up on the next step.
+      window.kq!.step(1);
     });
     const notice = page.locator('.kq-toast:not(.kq-notice-out)', { hasText: 'Hinweis zum Codex' });
     const pauseMenu = page.locator('.kq-pause');
@@ -122,6 +124,8 @@ test.describe('F8 notes and arrow-key turning', () => {
     await page.keyboard.type('verwerfen');
     await page.keyboard.press('Escape');
     await expect(modal).toHaveCount(0);
+    // the notice steps back in on the next game step after the pause
+    await page.evaluate(() => window.kq!.step(1));
     await expect(notice).toBeVisible();
     await expect(pauseMenu).toHaveCount(0);
     expect(await page.evaluate(() => window.kq!.notes!.count())).toBe(1);

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FixedStepLoop } from '../src/core/loop';
 import { ActionNotices } from '../src/ui/actionNotices';
 import { CARD_GAP, CardDirector, SOFT_LINGER } from '../src/ui/cards';
-import { tickUiGameTime } from '../src/ui/gameClock';
+import { presentUi, tickUiGameTime } from '../src/ui/gameClock';
 
 vi.mock('../src/ui/dom', async (original) => ({
   ...await original<typeof import('../src/ui/dom')>(),
@@ -24,11 +24,9 @@ function rig() {
   let paused = false;
   const loop = new FixedStepLoop({
     update: (dt) => tickUiGameTime(ui, dt, paused),
-    render: () => {
-      if (paused) tickUiGameTime(ui, 0, true);
-    },
+    render: () => presentUi(ui),
   }, 60, () => 0, () => {});
-  return { cards, calm, loop, setPaused: (p: boolean) => (paused = p) };
+  return { cards, calm, loop, hud, setPaused: (p: boolean) => (paused = p) };
 }
 
 describe('shared UI clocks on game time', () => {
@@ -75,6 +73,32 @@ describe('shared UI clocks on game time', () => {
   });
 });
 
+describe('rendered frames only follow the screen', () => {
+  it('a toast steps aside for a page and back on frames alone, without aging', () => {
+    const open: { closed: boolean }[] = [];
+    const held: boolean[] = [];
+    const hud = { inAction: false, showToast: vi.fn(), holdToast: (h: boolean) => held.push(h), closeToast: vi.fn(), tickCalm: () => {} };
+    const cards = new CardDirector(hud, { get count() { return open.filter((m) => !m.closed).length; } });
+    const ui = { hud, cards, actionNotices: new ActionNotices(() => false, () => false) };
+    const loop = new FixedStepLoop({ update: (dt) => tickUiGameTime(ui, dt, false), render: () => presentUi(ui) }, 60, () => 0, () => {});
+    cards.enqueueToast('Karte ergänzt', 500);
+    loop.renderOnce();
+    expect(hud.showToast).not.toHaveBeenCalled(); // a frame brings nothing new up
+    loop.step(1, 'prepare');
+    expect(hud.showToast).toHaveBeenCalledWith('Karte ergänzt');
+    const page = { closed: false };
+    open.push(page);
+    loop.renderOnce();
+    expect(held.at(-1)).toBe(true);
+    page.closed = true;
+    for (let i = 0; i < 100; i++) loop.renderOnce(0.25);
+    expect(held.at(-1)).toBe(false);
+    expect(hud.closeToast).not.toHaveBeenCalled(); // 25 s of frames aged nothing
+    loop.step(31, 'prepare');
+    expect(hud.closeToast).toHaveBeenCalled();
+  });
+});
+
 describe('a card never swallows the E press at a prompted objective', () => {
   /**
    * CI flake (chapter 2, „Fetzen“ at the Parkzaun, campaign run 46501237918): a field-book page
@@ -89,6 +113,7 @@ describe('a card never swallows the E press at a prompted objective', () => {
     let prompt: string | null = null;
     const cards = new CardDirector({ inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() }, modals, () => prompt);
     const ui = { hud: { tickCalm: () => {} }, cards, actionNotices: new ActionNotices(() => false, () => false) };
+    // frames drawn on request between the steps (teleport, screenshots) open nothing
     const player = { at: 'anchor' };
     let pressed = false;
     let found = false;
@@ -104,7 +129,7 @@ describe('a card never swallows the E press at a prompted objective', () => {
         clue();
         tickUiGameTime(ui, dt, false);
       },
-      render: () => {},
+      render: () => presentUi(ui),
     }, 60, () => 0, () => {});
     cards.hold('shift', true);
     cards.modal('clue:clue.k2.marlene', () => {

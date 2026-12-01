@@ -21,7 +21,7 @@
  * reading time) runs on game time: `tick(dt)` is called from the fixed update, after the systems
  * have published their prompts. Rendered frames never age a card, so the timing is the same at
  * 60 fps, on a slow software renderer and under `?manual` stepping (where a frame is drawn only on
- * request). A paused game stops every clock; `tick(0, true)` from a paused frame only re-checks
+ * request). A paused game stops every clock; `present()` from a rendered frame only re-checks
  * what is visible.
  */
 import type { EventBus } from '../core/events';
@@ -390,8 +390,7 @@ export class CardDirector {
 
   /**
    * One fixed update of game time (`dt` s), after the systems' updates. `suspended` (the game is
-   * paused, the tab hidden): no clock moves and no new card or toast comes up; a paused frame calls
-   * `tick(0, true)` so an up card still steps aside for a page or menu.
+   * paused, the tab hidden): no clock moves and no new card or toast comes up.
    */
   tick(dt: number, suspended = false): void {
     if (suspended) dt = 0;
@@ -408,6 +407,17 @@ export class CardDirector {
     this.pruneToasts();
     this.pump(true);
     this.tickToast(dt, suspended);
+  }
+
+  /**
+   * Per rendered frame: only what is visible follows the screen (a toast steps aside for a page or
+   * menu and back when it closes). No clock moves, no card or toast comes up and no waiting page
+   * opens: a frame drawn on request (a teleport, `?manual`) must not change what the next fixed
+   * update sees.
+   */
+  present(): void {
+    if (this.modalHandle?.closed) this.release(this.modalOwner ?? '');
+    this.tickToast(0, true);
   }
 
   private pump(afterPrompts = false): void {
