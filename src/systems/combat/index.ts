@@ -806,7 +806,7 @@ class Combat {
   private briefingUsed = 0;
   private briefingJoined = false;
 
-  /** See BRIEFING_AFTER. `joined` is this step's player action (a swing, a Bannlicht, a skill). */
+  /** See BRIEFING_AFTER. `briefingJoined` is set by the player's first attack of the fight (see update). */
   private holdForBriefing(dt: number): void {
     const sim = this.sim;
     if (!sim.p.inCombat) {
@@ -889,7 +889,9 @@ class Combat {
     ctx.save.hold('combat:step', true, false);
     try {
       for (const e of evs) {
-        if (e.type === 'swing' || e.type === 'bann') this.briefingJoined = true;
+        // any attack of the player's joins the fight: a swing, the Bannlicht, an ability, or a hit
+        // that landed (a chestnut, an ability's ring), so the hold never gives free strikes
+        if (e.type === 'swing' || e.type === 'bann' || e.type === 'skill' || e.type === 'hit') this.briefingJoined = true;
         this.onEvent(e, inp);
       }
       // that autosave carries the vitals after this step's hits and kill rewards (a level-up heals)

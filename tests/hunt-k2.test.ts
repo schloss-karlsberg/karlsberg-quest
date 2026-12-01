@@ -284,6 +284,37 @@ describe('the K2 patrol gives a reading window (round 14, R14-3)', () => {
     expect(chaseAt(12)).toBeGreaterThanOrEqual(12);
   });
 
+  it('the calm is a reading window, not a free pass: walking on lit and upright ends it', () => {
+    const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS, calm: 12 });
+    const me = player({ x: 1500, z: -542, lanternLit: true, visibility: 1, noise: 0.4, speed: 3.2 });
+    const sim = new PackSim(meadow, null, o, me, null, makeMode);
+    // straight at the hedge corner (1478, -584) at walking pace: about 47 m, inside the 12 s window
+    const goal = { x: 1478, z: -584 };
+    const len = Math.hypot(goal.x - me.x, goal.z - me.z);
+    const ux = (goal.x - me.x) / len;
+    const uz = (goal.z - me.z) / len;
+    let noticedAt = Infinity;
+    for (let i = 0; i < 12 / DT; i++) {
+      if (Math.hypot(goal.x - me.x, goal.z - me.z) > 7) {
+        me.x += ux * 3.2 * DT;
+        me.z += uz * 3.2 * DT;
+      }
+      sim.update(DT, me);
+      if (sim.state !== 'calm') { noticedAt = i * DT; break; }
+    }
+    expect(noticedAt).toBeLessThan(12);
+    // the player who did as told (lantern out, crouched) keeps the window while creeping on
+    const dark = player({ x: 1500, z: -542, lanternLit: false, stance: 'crouch', visibility: 0.55, noise: 0.18, speed: 1.6 });
+    const sim2 = new PackSim(meadow, null, o, dark, null, makeMode);
+    for (let i = 0; i < 11 / DT; i++) {
+      dark.x += ux * 1.6 * DT;
+      dark.z += uz * 1.6 * DT;
+      sim2.update(DT, dark);
+      expect(sim2.state).toBe('calm');
+    }
+    expect(sim2.calmT).toBeGreaterThan(0);
+  });
+
   it('the authored calm covers reading the instruction and Laub’s line plus three seconds', async () => {
     const { readFileSync } = await import('node:fs');
     const { holdSeconds } = await import('../src/systems/story/dialogue/presenter');

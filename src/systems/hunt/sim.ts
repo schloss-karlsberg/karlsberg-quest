@@ -97,6 +97,9 @@ export interface PackOptions {
   calm?: number;
 }
 
+/** How far (m) a lit or upright player may move from the patrol's start spot before its opening calm ends. */
+export const CALM_ROAM = 6;
+
 /** Names from the bible (Jost, 08-stimmen §5); the sixth is ours, in the same style. FIKTION. */
 export const HOUND_NAMES = ['Diane', 'Sultan', 'Fanfare', 'Rauhreif', 'Bijou', 'Mirza', 'Melampe', 'Hektor', 'Brisée', 'Tambour'] as const;
 /** Most hounds a pack can have (the K1 finale runs eight). */
@@ -702,6 +705,10 @@ export class PackSim {
   // perception
 
   private perceive(dt: number, p: PlayerSense): void {
+    // The calm is time to read and to act (lantern out, down low). A player who walks on without
+    // doing so ends it, so nobody strolls lit and upright past the patrol inside the window.
+    const hidden = !p.lanternLit && p.stance !== 'stand';
+    if (this.calmT > 0 && !hidden && Math.hypot(p.x - this.origin.x, p.z - this.origin.z) > CALM_ROAM) this.calmT = 0;
     if (this.calmT > 0) {
       this.calmT = Math.max(0, this.calmT - dt);
       for (const a of this.agents) a.sees = 0;
