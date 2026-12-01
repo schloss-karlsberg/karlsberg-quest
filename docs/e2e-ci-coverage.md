@@ -576,7 +576,8 @@ Where the coverage went:
   the shift shader warm-up. Converted cases check those at drawn views only.
 - The campaign chain no longer paints its 38 minutes of game time. The painted title-to-credits
   run stays in the post-merge lane: `campaign.yml` runs after every push to `main` and opens
-  the issue "The uninterrupted campaign is red on main" when it fails.
+  the issue "The uninterrupted campaign is red on main" when it fails, and closes it at the
+  next green run on `main`.
 - Review PNGs (not compared by any assertion) are written only with `KQ_E2E_SCREENSHOTS=1`
   on hosted runs, and always locally.
 - Specs that measure real frames keep painting: frame pacing (`framerate`, except its
