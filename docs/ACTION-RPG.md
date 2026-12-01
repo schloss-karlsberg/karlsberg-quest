@@ -1063,7 +1063,9 @@ time, once (round-twelve retest F-A2: at the Strohmann it showed in five slices 
 telegraph captions). While it waits for the band or shows, a boss in the fight starts no new attack
 (its approach and a wind-up already under way go on), short combat hints are dropped (they come
 again) and pinned lessons wait and follow it with their full time. In practice the award comes right
-after the reveal title and the boss's first attack follows about four seconds later. A response to
+after the reveal title and the boss's first attack follows about four seconds later. The hold is
+bounded: only the supply award holds, once per boss, for at most 8 s of game time
+(`AWARD_HOLD_MAX`); if the band is still not free by then, the fight and its captions go on. A response to
 the player's input still goes in front of it, and a page or the pause menu stops its clock.
 
 **Boss band on a landscape phone** (≤ 500 px tall, touch; round-twelve retest). One centred
