@@ -126,8 +126,10 @@ fail state) stands.
 
 - On the six playable legs, Gerold and the visitors make brief remarks about the trail, dogs
   and what is in view. Spacing is at most 20 seconds at the guide's regular pace. The remarks
-  use existing dialogue presentation without new recordings. A conversation, a shortcut or
-  walking well ahead can skip a remark. Following the marker is enough to reach each stop.
+  use existing dialogue presentation without new recordings (caption and murmur; texts and
+  FIKTION labels in [sources.md](sources.md#walking-remarks-t3t14)). A remark plays while the
+  player is within 25 m of the guide or the nearest visitor; a conversation, a shortcut or
+  lagging farther behind skips it. Following the marker is enough to reach each stop.
 - Between the Weiher and Quelle, two of the tour's 24 chestnuts lie together about 5 m off the
   path below the trail. They can be picked up on foot or with Aktion. The guide keeps the
   regular route.

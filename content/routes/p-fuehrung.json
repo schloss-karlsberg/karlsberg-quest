@@ -11,7 +11,7 @@
       [684.3,-603.5],[683.4,-604.6]
     ]},
     {"id":"wind","x":676.1,"z":-635.7,"remarks":[{"at":480,"line":"jostd.t.walk.wind-hunde"}]},
-    {"id":"reh","x":727.4,"z":-751.5,"clear":[[698,-773,8.5],[726,-752.5,3.5],[721,-756,3.5],[715,-760.5,4],[709,-765,4],[732.4,-748.7,5]],"remarks":[{"at":532,"line":"solld.t.walk.hang-kastanien"},{"at":562,"line":"imhoff.t.walk.hang-bogen"},{"at":593,"line":"jostd.t.walk.hang-spuren"},{"at":624,"line":"imhoff.t.walk.hang-laub"},{"at":655,"line":"solld.t.walk.hang-ruhe"},{"at":685,"line":"imhoff.t.walk.hang-ausblick"}],"slots":[
+    {"id":"reh","x":727.4,"z":-751.5,"clear":[[698,-773,8.5],[726,-752.5,3.5],[721,-756,3.5],[715,-760.5,4],[709,-765,4],[732.4,-748.7,5]],"remarks":[{"at":532,"line":"solld.t.walk.hang-kastanien"},{"at":562,"line":"mats.t.walk.hang-kompass"},{"at":593,"line":"jostd.t.walk.hang-spuren"},{"at":624,"line":"imhoff.t.walk.hang-laub"},{"at":655,"line":"solld.t.walk.hang-ruhe"},{"at":685,"line":"imhoff.t.walk.hang-leise"}],"slots":[
       [730,-751],[731.6,-751],[733.2,-751],[734.8,-751],
       [730,-749.3],[731.6,-749.3],[733.2,-749.3],[734.8,-749.3],
       [730,-747.6],[731.6,-747.6],[733.2,-747.6],[734.8,-747.6],
@@ -19,7 +19,7 @@
     ]},
     {"id":"damm","x":837,"z":-839.5},
     {"id":"weiher","x":897.2,"z":-845.3,"remarks":[{"at":897,"line":"imhoff.t.walk.damm-ufer"}]},
-    {"id":"quelle","x":1062.3,"z":-833.6,"remarks":[{"at":950,"line":"imhoff.t.walk.quelle-weiher"},{"at":980,"line":"solld.t.walk.quelle-fund"},{"at":1010,"line":"imhoff.t.walk.quelle-stab"},{"at":1040,"line":"solld.t.walk.quelle-wasser"},{"at":1070,"line":"imhoff.t.walk.quelle-kurve"}],"slots":[
+    {"id":"quelle","x":1062.3,"z":-833.6,"remarks":[{"at":950,"line":"imhoff.t.walk.quelle-weiher"},{"at":980,"line":"solld.t.walk.quelle-fund"},{"at":1010,"line":"imhoff.t.walk.quelle-messstab"},{"at":1040,"line":"mats.t.walk.quelle-wasser"},{"at":1070,"line":"imhoff.t.walk.quelle-kurve"}],"slots":[
       [1063.96,-834.26],[1062.72,-834.98],[1061.38,-835.5],[1060.08,-836.11],[1058.76,-836.7],
       [1063.92,-835.79],[1062.63,-836.41],[1061.31,-836.99],[1060.01,-837.6],[1058.7,-838.18],
       [1057.26,-838.1],[1056.6,-839.39],[1055.7,-840.51],[1058.1,-839.8]
