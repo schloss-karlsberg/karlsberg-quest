@@ -76,8 +76,8 @@ export class UI {
   }
 
   /** Per rendered frame: a toast or notice steps aside for a page and back; no clock moves. */
-  present(): void {
-    presentUi(this);
+  present(paused: boolean): void {
+    presentUi(this, paused);
   }
 
   /** A named overlay container for a feature (created on first use, hidden by default). */

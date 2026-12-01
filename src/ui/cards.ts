@@ -411,12 +411,18 @@ export class CardDirector {
 
   /**
    * Per rendered frame: only what is visible follows the screen (a toast steps aside for a page or
-   * menu and back when it closes). No clock moves, no card or toast comes up and no waiting page
-   * opens: a frame drawn on request (a teleport, `?manual`) must not change what the next fixed
-   * update sees.
+   * menu and back when it closes). No clock moves and no card or toast comes up. A waiting page
+   * opens only while the game is paused: a frame drawn on request during play (a teleport,
+   * `?manual`) must not open a page before the next fixed update has published its prompts.
    */
-  present(): void {
+  present(paused = false): void {
     if (this.modalHandle?.closed) this.release(this.modalOwner ?? '');
+    if (paused) {
+      // A paused screen (the pause menu under a page) is the beat between two pages, and the
+      // player cannot act: the next page the player asked for may open over it now.
+      this.gap = 0;
+      this.pump(true);
+    }
     this.tickToast(0, true);
   }
 

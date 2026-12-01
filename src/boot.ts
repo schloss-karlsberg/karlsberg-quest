@@ -528,7 +528,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       settings.update((d) => (d.cameraZoom = Math.round(player.rig.zoom * 100) / 100), 'cameraZoom');
     }, 1500);
     // What is visible follows the screen (a toast steps aside for a page and back); no clock moves.
-    ui.present();
+    ui.present(pause.paused);
     // over the shoulder the lens circles the character: the world takes the haze under the trees
     // from where they stand, so a turn on the spot does not change it
     world.frame(camera, frameDt, loop.time + titleTime, player.thirdPerson && cameraOverride.fn === null ? player.renderPos : null);

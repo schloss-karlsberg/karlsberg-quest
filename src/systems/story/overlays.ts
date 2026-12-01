@@ -164,17 +164,30 @@ export class StoryOverlays {
    */
   tickCard(dt: number, now?: number): void {
     if (this.hold.tick(dt, now, this.reducedMotion())) this.hideCard();
+    // the faded card also leaves on game time (the wall-clock timer may not have run yet: steps
+    // driven faster than real time), so the card slot's hold on `.kqs-card` ends with the fade
+    if (this.fadingCard && (this.fadingLeft -= dt) <= 0) {
+      this.fadingCard.remove();
+      this.fadingCard = null;
+    }
   }
 
   setCardPaused(paused: boolean, hidden: boolean): void {
     this.hold.setPaused(paused, hidden, performance.now());
   }
 
+  private fadingCard: HTMLElement | null = null;
+  private fadingLeft = 0;
+
   private hideCard(): void {
     const el = this.cardEl;
     if (!el) return;
     el.classList.remove('kqs-show');
-    window.setTimeout(() => el.remove(), storyFadeSeconds(1.4, this.reducedMotion()) * 1000);
+    const fade = storyFadeSeconds(1.4, this.reducedMotion());
+    window.setTimeout(() => el.remove(), fade * 1000);
+    this.fadingCard?.remove();
+    this.fadingCard = el;
+    this.fadingLeft = fade;
     this.cardEl = null;
   }
 

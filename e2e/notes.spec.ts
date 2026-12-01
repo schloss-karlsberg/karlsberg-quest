@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
+import { stepToCard } from './helpers/cards';
 import { ciScale } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 
@@ -110,9 +111,10 @@ test.describe('F8 notes and arrow-key turning', () => {
       const { ui } = window.kq!.ctx;
       ui.cards.clearToasts();
       ui.toast('Hinweis zum Codex', 30_000);
-      // The card slot runs on game time (src/ui/cards.ts): the toast comes up on the next step.
-      window.kq!.step(1);
     });
+    // The card slot runs on game time (src/ui/cards.ts): the toast comes up once the gap after the
+    // saved-note confirmation has passed in steps.
+    await stepToCard(page, '.kq-toast:not([hidden]):not(.kq-notice-out)', 'present');
     const notice = page.locator('.kq-toast:not(.kq-notice-out)', { hasText: 'Hinweis zum Codex' });
     const pauseMenu = page.locator('.kq-pause');
     await expect(notice).toBeVisible();

@@ -99,6 +99,28 @@ describe('rendered frames only follow the screen', () => {
   });
 });
 
+describe('a paused screen between two pages', () => {
+  it('opens the next waiting page on a frame while paused (pause menu, manual stepping stopped)', () => {
+    const open: { closed: boolean }[] = [];
+    const modals = { get count() { return open.filter((m) => !m.closed).length; } };
+    const cards = new CardDirector({ inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() }, modals, () => null);
+    const page = () => {
+      const m = { closed: false, el: null as unknown as HTMLElement, setBody() {}, close() { m.closed = true; } };
+      open.push(m);
+      return m;
+    };
+    cards.modal('clue:a', page, () => true);
+    cards.modal('clue:b', page, () => true);
+    cards.tick(1 / 60);
+    expect(modals.count).toBe(1);
+    open[0]!.closed = true;
+    cards.present(false);
+    expect(modals.count).toBe(0); // in play a frame opens nothing
+    cards.present(true);
+    expect(modals.count).toBe(1);
+  });
+});
+
 describe('a card never swallows the E press at a prompted objective', () => {
   /**
    * CI flake (chapter 2, „Fetzen“ at the Parkzaun, campaign run 46501237918): a field-book page

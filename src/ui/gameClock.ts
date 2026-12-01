@@ -23,7 +23,7 @@ export function tickUiGameTime(ui: UiClocks, dt: number, paused: boolean): void 
 }
 
 /** Per rendered frame: what is visible follows the screen; no clock moves, nothing new comes up. */
-export function presentUi(ui: UiClocks): void {
-  ui.cards.present();
+export function presentUi(ui: UiClocks, paused = false): void {
+  ui.cards.present(paused);
   ui.actionNotices.tick(0, true);
 }
