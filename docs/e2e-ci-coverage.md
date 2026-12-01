@@ -637,3 +637,14 @@ cases that assert movement and events use frames on request and still capture th
 views. Photo HUD and state checks draw at their checked views. The deer pixel shares and
 photo stars, and the walk dither/pacing and draw-count probes, still use the real renderer.
 The campaign handoff chain keeps its reloads and remains a single case.
+
+### PR selection audit
+
+Quick passed on all five sampled PR heads. #195 requested all 67 specs through the
+`full-e2e` label. #196, #198 and #199 changed boot or other shared runtime code, so their
+full suites were appropriate. #197's ten jobs covered 48 of 67 specs, including all its
+changed specs. The post-merge full runs passed. #197 omitted `touch-layout` even though its
+production-phone case spawns a boss through the changed combat system. Combat and shared
+HUD changes now include that case. An isolated change to the phone boss band selects
+its three covering specs plus quick and smoke. Story and quest validators run in Gates,
+so changes limited to those modules only need the quick browser check.

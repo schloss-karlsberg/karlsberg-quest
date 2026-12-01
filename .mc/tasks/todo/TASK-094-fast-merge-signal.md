@@ -117,6 +117,22 @@ Full runs now report elapsed wall time through the result step, the longest regu
 and the five slowest specs. A job that ran for over nine minutes produces a warning; the
 existing result check still follows Playwright's outcome.
 
+### PR #195–#199 selection audit
+
+| PR | Hosted selection | Quick / suite | Decision |
+| --- | --- | --- | --- |
+| [#195](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46642598614) | Full, `full-e2e` label (40 of 67 specs without it) | passed / passed | Keep the explicit override for Continue changes. |
+| [#196](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46663265696) | Full, boot/player/system contracts | passed / passed | Keep shared coverage. |
+| [#197](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46652757455) | 48 of 67 specs in ten jobs | passed / passed | Combat changed the boss fixture exercised by `touch-layout`, which was omitted. The replay now selects 49 specs including it. |
+| [#198](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46659887754) | Full, boot/system contracts | passed / passed | Keep shared coverage. |
+| [#199](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46696704830) | Full, boot/core/player/builders | passed / passed | Keep shared coverage. |
+
+The later full runs passed. No failure demonstrated a coverage miss. The path replay
+and source review found the omitted phone boss layout in #197. It now runs for combat
+and shared HUD files. An isolated boss-band change selects the three cases that cover its
+layout and input area, plus quick and smoke. Validator-only story or quest changes retain
+Gates and quick. Replays use the PR file lists and the workflow's recorded selection reasons.
+
 ## Current work
 
 - Compare the first full pull-request run and the recalibrated run. Track which cases keep a

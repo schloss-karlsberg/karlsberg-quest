@@ -235,11 +235,24 @@ describe('scripts/ci/e2e-areas.ts against the repository', () => {
     ['src/core/save.ts', 'epilogue-resume', 'campaign-handoffs'],
     ['src/systems/photo/index.ts', 'photo', 'chapter-k4'],
     ['src/ui/touch.ts', 'cinematic', 'touch'],
-    ['src/systems/combat/bosses.ts', 'chapter-k2', 'chapter-k3'],
+    ['src/systems/combat/bosses.ts', 'chapter-k2', 'chapter-k3', 'touch-layout'],
+    ['src/ui/hud.ts', 'touch-layout', 'readability'],
   ])('selects the covering specs for the sibling change %s', (path, ...covering) => {
     const view = checkout(root);
     const result = selectE2e({ event: 'pull_request', changed: [path], repo: view });
     expect(result.mode === 'full' ? view.specs : result.specs).toEqual(expect.arrayContaining(['quick', ...covering]));
+  });
+
+  it('limits phone boss-band fixes to the covering specs and the shared checks', () => {
+    const result = selectE2e({ event: 'pull_request', changed: ['src/ui/bossBand.ts'], repo: checkout(root) });
+    expect(result).toMatchObject({ mode: 'selected', specs: ['quick', 'readability', 'smoke', 'touch', 'touch-layout'] });
+  });
+
+  it('leaves validation-only story and quest modules to Gates and the quick check', () => {
+    const changed = ['src/systems/story/validate.ts', 'src/systems/story/validate-cli.ts',
+      'src/systems/quests/validate.ts', 'src/systems/quests/validate-cli.ts'];
+    expect(selectE2e({ event: 'pull_request', changed, repo: checkout(root) }))
+      .toMatchObject({ mode: 'selected', specs: ['quick'] });
   });
 
   it('has no glob that matches nothing', () => {
@@ -259,7 +272,8 @@ describe('scripts/ci/e2e-areas.ts against the repository', () => {
     const isNone = (path: string) => findRule(path)?.run === 'none';
     const loaded = new Set<string>(files.filter((path) => path.startsWith('public/')));
     const code = files.filter((path) => /\.(ts|mts|mjs)$/.test(path)
-      && (path.startsWith('src/') || /^e2e\/[^/]+\.spec\.ts$/.test(path) || path.startsWith('e2e/helpers/') || ['vite.config.ts', 'playwright.config.ts'].includes(path)));
+      && (/^e2e\/[^/]+\.spec\.ts$/.test(path) || path.startsWith('e2e/helpers/')
+        || ['src/main.ts', 'vite.config.ts', 'playwright.config.ts'].includes(path)));
     const queue = [...code];
     const seen = new Set<string>();
     for (let path = queue.pop(); path; path = queue.pop()) {
