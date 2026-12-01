@@ -93,6 +93,8 @@ export interface PackOptions {
   maxBites?: number;
   /** patrol: sentry beats — hound i walks from `a` to `b` and back (`speed` × patrol pace). */
   beats?: { a: XZ; b: XZ; speed?: number }[];
+  /** Seconds after the start in which nobody notices the player (a patrol's reading window). */
+  calm?: number;
 }
 
 /** Names from the bible (Jost, 08-stimmen §5); the sixth is ours, in the same style. FIKTION. */
@@ -298,6 +300,8 @@ export class PackSim {
   lungeCd = 0;
   /** Seconds of grace after a bite: the pack eases off and cannot catch (you stumble, they hold). */
   graceT = 0;
+  /** Seconds left of the opening calm (PackOptions.calm): perception is off. */
+  calmT = 0;
   /** Lunges started / dodged (tests, debug). */
   readonly lungeStats = { started: 0, dodged: 0 };
   /** The player's ground velocity (smoothed): a lunge aims where you will be. */
@@ -321,6 +325,7 @@ export class PackSim {
     this.tune = makeTuning(opt);
     this.origin = { x: player.x, z: player.z };
     this.howlT = this.rng.range(6, 14);
+    this.calmT = Math.max(0, opt.calm ?? 0);
     this.area = graph ? graph.within(opt.x, opt.z, opt.radius).filter((i) => !this.isWater(graph.xs[i]!, graph.zs[i]!)) : [];
     this.inArea = new Set(this.area);
     const spawn = opt.from ? this.spawnAt(opt.from, player) : this.pickSpawn(player);
@@ -697,6 +702,11 @@ export class PackSim {
   // perception
 
   private perceive(dt: number, p: PlayerSense): void {
+    if (this.calmT > 0) {
+      this.calmT = Math.max(0, this.calmT - dt);
+      for (const a of this.agents) a.sees = 0;
+      return;
+    }
     const w = this.world;
     const hollow = hollowness(w, p.x, p.z);
     const inWater = this.isWater(p.x, p.z);
