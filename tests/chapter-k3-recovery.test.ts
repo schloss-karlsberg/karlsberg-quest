@@ -294,6 +294,39 @@ describe('Chapter 3 quest recovery', () => {
     expect(state.state.systems.story?.objective?.id).not.toBe('k3.ehrenhof2');
   });
 
+  it('a knockout in the Küchenhof wakes at the Ehrenhof with the beat and the kills kept (R14-19)', async () => {
+    const { state, events, era, step, position } = await game('k3_1', true);
+    const said: string[] = [];
+    events.on('dialogue:say', ({ id }) => { if (id) said.push(id); });
+    events.emit('game:start', { resumed: true });
+    step(3);
+    events.emit('quest:command', { op: 'progress', id: 'q.k3.nachmittag', objective: 'schatten', n: 2 });
+    const kills = state.state.systems.quests?.quests['q.k3.nachmittag']?.counts['schatten'];
+    said.length = 0;
+    events.emit('player:caught', { by: 'combat' });
+    step(4);
+    expect(era.current).toBe('today');
+    expect(position).toMatchObject({ x: 1213, z: -1111 });
+    expect(state.state.systems.story).toMatchObject({ chapter: 'k3', beat: 'k3_1' });
+    expect(state.state.systems.quests?.quests['q.k3.nachmittag']?.counts['schatten']).toBe(kills);
+    // the chapter's opening does not play again
+    expect(said).not.toContain('marlene.k3.morgen');
+    expect(said).not.toContain('laub.k3.start');
+    expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.ehrenhof-anker' });
+  });
+
+  it('hands one Kräuterbalsam over at the Küchenhof before its first fight (R14-19)', async () => {
+    const { state, events, step, position } = await game('k3_1', true);
+    const grants: { item: string; count?: number }[] = [];
+    events.on('item:grant', (g) => grants.push(g));
+    events.emit('game:start', { resumed: true });
+    step(DT);
+    position.set(1211, 0, -1160);
+    step(DT);
+    step(DT);
+    expect(grants.filter((g) => g.item === 'item.balsam')).toHaveLength(1);
+  });
+
   it('points to Soll even when his one-time introduction has already played', async () => {
     const { state, events, era, step } = await game('k3_1', true);
     state.mutable.systems.story!.said.push('laub.k3.x.zu_soll');
