@@ -48,12 +48,22 @@ import { type BodySpot, bodySpot, faceYaw, talkCues } from './bind';
 import { segmentCylinderEntry } from '../../world/collision';
 import { THROW } from '../forage/logic';
 
+/**
+ * Who addresses the player with „Sie“ (content/bible/08-stimmen.md): Laub, Soll and Herr Soll,
+ * Hanne, and the court. Their topic question follows suit (round 14, R14-8: Hanne said „Gucken Sie
+ * nicht so …“ and the menu asked „Worüber möchtest du sprechen?“). Everyone else duzt.
+ */
+export const SIEZT = new Set(['laub', 'soll', 'solld', 'hanne', 'mannlich', 'herzog', 'schuegens', 'pfeffel', 'rose', 'salabert', 'esebeck', 'landremont', 'kommissaer', 'hoefling', 'lakai']);
+
+export const topicsPrompt = (npc: string): string => t(SIEZT.has(npc) ? 'npc.prompt.topicsSie' : 'npc.prompt.topics');
+
 addStrings('de', {
   'npc.prompt': 'Mit {name} sprechen',
   'npc.prompt.handIn': 'Bei {name} übergeben',
   'npc.prompt.topics': 'Worüber möchtest du sprechen?',
+  'npc.prompt.topicsSie': 'Worüber möchten Sie sprechen?',
   'npc.next': 'weiter',
-  'npc.tag.fiction': 'erfunden',
+  'npc.tag.fiction': 'Fiktion',
   'npc.tag.historical': 'historisch',
   'npc.source': 'Quelle',
   'npc.bye': 'Auf Wiedersehen',
@@ -517,7 +527,7 @@ class NpcRuntime {
       say.push({ id: 'npc.silent', speaker: meta, text: t('npc.silent') });
     }
     if (say.length) this.view.say(say, () => this.menu());
-    else this.menu(t('npc.prompt.topics'));
+    else this.menu(topicsPrompt(npc));
     return true;
   }
 

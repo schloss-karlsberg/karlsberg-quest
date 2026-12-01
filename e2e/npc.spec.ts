@@ -102,7 +102,7 @@ test('npc: Hanne at the building site (1789) – figure, conversation, clue; sto
   expect(await events(page, 'clue:grant')).toEqual([{ id: 'clue.k1.hanne' }]);
   expect(await page.evaluate(() => window.kq!.state().inventory.clues)).toContain('clue.k1.hanne');
   expect((await flags(page))['talked.k1.hanne']).toBe(true);
-  await expect(page.locator('.kqn-tag')).toHaveText('erfunden');
+  await expect(page.locator('.kqn-tag')).toHaveText('Fiktion');
   await page.evaluate(() => window.kq!.npc!.finish());
   await shot(page, 'conversation');
 

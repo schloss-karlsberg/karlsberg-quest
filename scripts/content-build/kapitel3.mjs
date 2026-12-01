@@ -280,12 +280,12 @@ const dialogue = [
   say('laub.k3.feuer', 'laub', '(hustend) Von unten nach oben. Erst das Stroh im Erdgeschoss, dann die Treppen, dann der Saal. Die gewölbte Küche brennt zuletzt. Gewölbe sind geduldig.', found('clue.k3.feuer'), { once: true }),
   say('laub.k3.festsaal', 'laub', 'Der Festsaal. Hier oben liegt kein Stroh. Hier kommt das Feuer erst an, wenn unten nichts mehr übrig ist.', found('clue.k3.festsaal'), { once: true }),
   // W5: Hanne stands in the burning hall (npc chapter 'k3f'); the story speaks Laub's line before the choice
-  say('hanne.k3.05', 'hanne', 'Der war an der Tür zum Saal. Matthes hat die Wand drumrum gemacht. Nimm, was du willst. Irgendwas soll übrig bleiben.', { event: 'npc:talk', npc: 'hanne', chapter: 'k3f', topic: 'greet' }),
+  say('hanne.k3.05', 'hanne', 'Der war an der Tür zum Saal. Matthes hat die Wand drumrum gemacht. Nehmen Sie, was Sie wollen. Irgendwas soll übrig bleiben.', { event: 'npc:talk', npc: 'hanne', chapter: 'k3f', topic: 'greet' }),
   say('laub.k3.festsaal_wahl', 'laub', 'Eins. Nur eins. Nehmen Sie, was Sie tragen können, nicht, was am meisten wert ist.', beat('3.9'), { once: true }),
   say('hanne.k3.06', 'hanne', 'Raus jetzt.', beat('3.9-gewaehlt'), { once: true }),
   // outside (npc chapter 'k3g'): Hanne's answer depends on what was carried out of the Festsaal
   ...[
-    ['hanne.k3.07', 'Den behältst du. Ich hab die Wand im Kopf, das reicht mir.', 'tuergriff'],
+    ['hanne.k3.07', 'Den behalten Sie. Ich hab die Wand im Kopf, das reicht mir.', 'tuergriff'],
     ['hanne.k3.08', 'Ein Dukat. Den hat der Bauer aus Rohrbach auch gekriegt. Hoffentlich.', 'dukat'],
     ['hanne.k3.09', 'Die Uhr. Die geht noch. Die weiß nicht, was passiert ist.', 'uhr'],
     ['hanne.k3.10', 'Nichts. Ist auch eine Antwort.', 'nichts'],
