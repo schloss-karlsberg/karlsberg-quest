@@ -9,7 +9,7 @@
  */
 import { t } from '../../i18n';
 import type { QuestCard } from '../../rpg/types';
-import { type ActionLabelInput, actionLabel } from '../../ui/actionLabel';
+import type { ActionLabelInput } from '../../ui/actionLabel';
 import { h, svg } from '../../ui/dom';
 import type { ModalHandle, ModalManager } from '../../ui/modal';
 import { ensurePortraitDefs, portraitSvg } from '../story/dialogue/portraits';
@@ -86,7 +86,9 @@ const CPS = 46;
  */
 export function talkHintKey(input: ActionLabelInput | null): { label: string; touch: boolean } {
   if (!input?.touchMode) return { label: 'E', touch: false };
-  return { label: actionLabel(input, 'interact'), touch: true };
+  // The Aktion button is hidden while a talk is open; a tap on the panel advances (round thirteen
+  // R13-5), as the radio card says („Tippen: weiter“).
+  return { label: 'Tippen', touch: true };
 }
 
 export class ConversationView {
@@ -121,7 +123,7 @@ export class ConversationView {
     this.renderHint();
   }
 
-  /** „E weiter“, or „Aktion: weiter“ in touch mode (Touch-Steuerung can switch at runtime). */
+  /** „E weiter“, or „Tippen: weiter“ in touch mode (Touch-Steuerung can switch at runtime). */
   private renderHint(): void {
     const k = talkHintKey(this.input);
     const sig = `${k.touch ? 't' : 'k'}:${k.label}`;
