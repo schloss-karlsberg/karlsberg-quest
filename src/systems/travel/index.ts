@@ -89,6 +89,8 @@ export interface TravelHooks {
   activate(id: string): void;
   /** Travel now (ignores the map; respects the rules unless `force`). Returns false if blocked. */
   go(id: string, force?: boolean): boolean;
+  /** The refusal the open map shows (null: its travel buttons work). */
+  mapBlock(): string | null;
   map(open?: boolean): boolean;
   pois(): (Poi & { state: string; built: boolean })[];
   /** Nearest POI of a kind in the current era. */
@@ -269,7 +271,10 @@ class Travel {
     const transition = pausedElsewhere || (!fromMap && ctx.ui.modals.count > 0) ||
       this.journeyLocks.size > 0 || this.quiet.photoOpen ||
       this.caughtPending || this.curtain !== null || ctx.post.uniforms.uShift!.value > 0.02 || ctx.player.frozen;
-    const speaking = ctx.storySpeech?.active === true;
+    // The open map pauses the presenter, so a line can never finish under it (round 14, R14-4):
+    // from the map, ordinary speech does not refuse a trip. The line plays on after the arrival.
+    // Choices, cinematics and crossings still refuse through the transition checks above.
+    const speaking = !fromMap && ctx.storySpeech?.active === true;
     const b = travelBlock({
       era: ctx.era.current,
       inCombat: this.inCombat,
@@ -1177,6 +1182,7 @@ class Travel {
       },
       activate: (id) => this.activate(id),
       go: (id, force) => this.go(id, { force }),
+      mapBlock: () => this.blockReason(true),
       map: (open = true) => {
         if (open) this.openMap();
         else this.closeMap();

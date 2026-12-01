@@ -133,6 +133,21 @@ it('names a running story line, not a transition, as the reason travel waits', (
   expect(hooks.state().block).toBeNull();
 });
 
+it('lets the open map travel while a story line it paused is still showing (R14-4)', () => {
+  const { ctx, hooks, pauseReasons } = setupTravel();
+  ctx.storySpeech = { active: true, holdsBarks: true };
+  pauseReasons.add('modal');
+  expect(hooks.mapBlock()).toBeNull();
+  // outside the map the player can let the line finish, so the refusal names it there
+  pauseReasons.delete('modal');
+  expect(hooks.state().block).toBe(TRAVEL_DE.block.talk);
+  // a crossing or another pause owner still refuses from the map
+  pauseReasons.add('modal');
+  pauseReasons.add('cinematic');
+  expect(hooks.mapBlock()).not.toBeNull();
+  expect(hooks.mapBlock()).not.toBe(TRAVEL_DE.block.talk);
+});
+
 it.each([
   ['k1', 'k1_14', 'k1_15'],
   ['k1', 'k1_14b', 'k1_15'],
