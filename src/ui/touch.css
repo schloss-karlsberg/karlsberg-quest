@@ -1637,3 +1637,48 @@ html[data-kq-touch] .kqs-curtain {
   padding: calc(12px + var(--kq-safe-t)) calc(12px + var(--kq-safe-r))
     calc(12px + var(--kq-safe-b)) calc(12px + var(--kq-safe-l));
 }
+
+/* The boss band on a landscape phone (round-twelve retest): one centred column, the boss bar on top
+   and exactly one slot under it, 8 px below the bar and as wide as it. The column keeps 8 px clear of
+   the Epoche button at the arc's left (right 160 + 52 px, scaled, from the arc's 18 px inset). The
+   telegraph caption owns the slot while it is up; the notice (an award, a refusal) uses the same
+   slot after it (ActionNotices waits for the caption). With a radio line up the bar sits between
+   the radio card and the map, and caption and notice keep their places under the card. The Aktion
+   pill leaves the band: it sits low at the left of the thumb arc, just above the bottom row
+   (Balsam, Kastanie), left of the Laterne and under the Epoche button, and keeps clear of the
+   stick's part of the screen (touch.ts: left 42 %). Desktop and taller touch layouts keep their
+   places. */
+@media (max-height: 500px) {
+  html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])):not(:has(.kqs-dlg.kqs-show)) {
+    & .kq-hud .kq-dock-boss:has(.kqc-boss:not([style*='display: none'])) {
+      right: calc(max(168px + 90px * var(--kq-minimap-slot, 0), 26px + 212px * var(--kq-t-arc-scale)) / var(--kq-t-hud-zoom));
+    }
+    & .kqc-tell {
+      inset: calc(var(--kq-boss-bottom, 0px) + 8px) var(--kq-boss-right, var(--kq-phone-notice-right)) auto
+        var(--kq-boss-left, calc(174px + var(--kq-safe-l)));
+      transform: none;
+    }
+    /* two lines of a telegraph fit the slot above the Aktion pill at 640×360 */
+    & .kqc-tell span {
+      font-size: calc(16px * var(--sub-scale, 1));
+      line-height: 1.2;
+    }
+    & .kq-root:has(.kqc-boss:not([style*='display: none'])) > .kq-action-notice {
+      top: calc(var(--kq-boss-bottom, 0px) + 8px);
+      left: var(--kq-boss-left, calc(174px + var(--kq-safe-l)));
+      right: var(--kq-boss-right, calc(172px + var(--kq-safe-r)));
+      max-width: none;
+      padding: 5px 9px;
+      font-size: 13px;
+      line-height: 1.25;
+      transform: none;
+    }
+  }
+  html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])) .kq-t-btn.interact {
+    right: 212px;
+    bottom: 62px;
+    width: max-content;
+    max-width: min(var(--kq-t-action-max-width),
+      calc((58vw - 24px - var(--kq-safe-r)) / var(--kq-t-arc-scale) - 212px));
+  }
+}

@@ -691,14 +691,18 @@ class NpcRuntime {
       const questNpc = !!topics?.length || !!this.marks.get(id);
       const extended = openingNpc || (room && questNpc);
       const ready = topics?.some((topic) => topic.kind === 'turnin') === true;
+      // The story's prompt calls the player to this person (F-A3): E talks from the wider range
+      // without facing, so the prompt on screen always has an answer.
+      const called = ctx.storyTalkNpc?.() === id;
       const objectiveTalk = ready || topics?.some((topic) => topic.kind === 'offer' && topic.main) ||
         this.questObjectives.get(id)?.some((o) => o.chapter === f.p.chapter);
-      const rank = topics?.some((topic) => topic.kind === 'turnin' && topic.main) ? 3 :
+      const rank = called ? 4 : topics?.some((topic) => topic.kind === 'turnin' && topic.main) ? 3 :
         objectiveTalk && !ready ? 2 : ready ? 1 : 0;
-      const inRange = d < TALK_R || (extended && d < QUEST_TALK_R && (objectiveTalk || !ctx.chronikTapAvailable?.()));
-      const facing = inRange && facesNpc(ctx.player.yaw, body.x - p.x, body.z - p.z, d);
+      const inRange = d < TALK_R || ((extended || called) && d < QUEST_TALK_R && (called || objectiveTalk || !ctx.chronikTapAvailable?.()));
+      const facing = inRange && (called || facesNpc(ctx.player.yaw, body.x - p.x, body.z - p.z, d));
       const collider = ctx.world.collider;
-      const needsSight = (room && questNpc) || d >= TALK_R;
+      // a call works in any facing, so it never reaches through a wall, even close by
+      const needsSight = (room && questNpc) || d >= TALK_R || called;
       if (facing && (rank > bestRank || (rank === bestRank && d < bestD)) && this.canTalk(id, f.p.chapter ?? '') && (!needsSight || !collider || lineFree(
         p.x, p.z, body.x, body.z, (x, z) => collider.hits(x, z, 0.08, p.y), 0.2,
       ))) {

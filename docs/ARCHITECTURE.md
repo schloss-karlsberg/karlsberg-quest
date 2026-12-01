@@ -435,8 +435,14 @@ closes or until a line boundary after 12 s of waiting notices. At that boundary 
 starts normally while the backlog drains. On a short touch layout (≤ 500 px tall) a toast also
 waits, or steps aside with its clock stopped, while any line is in the subtitle box
 (`cards.toastHold`, `subtitlesCoverToast`): a long tip in the notice dock reached the captions. Soft reasons: a spoken
-story line that is not low priority (`dialogue`), an active pack outside the ending's resting
-tableau (`hunt`); hard holds also cover the Festsaal
+story line that is not low priority (`dialogue`), a line about to start (`line-due`: the
+chapter card still holds the opening lines, a line waits in the presenter's queue, or a scheduled
+story step is due within 1.5 s), an active pack outside the ending's resting tableau (`hunt`).
+**A card or notice does not come up until it can stay, and once up it is shown whole**
+(round-twelve retest F-A1): soft reasons and the dialogue box only keep a waiting card back; the
+card up stays through them. A waiting priority card (payout, level, skill, quest banner) never takes
+the slot from a toast on screen, and a routine toast lets a priority card that is asking go first.
+Hard holds also cover the Festsaal
 (`festsaal`) and a playing echo (`echo`, set on `echo:start` / `echo:end`; releasing a hold
 opens a waiting page at once). The level and skill cards also wait while `cards.held`. Slide-in cards also wait for the chapter title card (from the frame it is added until its fade has ended) / curtain and
 other modals. A clue page may open over Pause. Merging: skill

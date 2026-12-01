@@ -377,7 +377,8 @@ describe('HUD toast slot', () => {
     const opened: string[] = [];
     d.enqueueToast('First'); d.enqueueToast('Waiting'); d.tick(0);
     expect(toast()).toBe('First');
-    expect(d.claim('reward')).toBe(true);
+    // The notice on screen keeps the slot until its time is up (round-twelve retest F-A1).
+    expect(d.claim('reward')).toBe(false);
     hud.inAction = true;
     d.modal('clue:old', card(opened, 'Old clue'));
     d.clear(); hud.inAction = false; d.tick(5);
@@ -488,13 +489,17 @@ describe('HUD toast slot', () => {
     expect(toast()).toBeNull();
 
     // Past the limit the cards still wait for the break after the line on screen (TASK-085).
-    d.tick(SOFT_MAX);
+    // The skills system asks for the slot on every update while its card waits.
+    for (let t = 0; t < SOFT_MAX; t += 0.5) {
+      expect(d.claim('skill')).toBe(false);
+      d.tick(0.5);
+    }
     expect(toast()).toBeNull();
+    expect(d.claim('skill')).toBe(false);
     d.soft('dialogue', false);
-    // The director can start a toast before the skills system next tries to claim.
+    // The waiting card goes first: the toast does not come up only to be pushed out again (F-A1).
     d.tick(0);
-    expect(toast()).toBe('Durchfahrt zum Küchenhof');
-    d.tick(0.5);
+    expect(toast()).toBeNull();
     expect(d.claim('skill')).toBe(true);
     expect(d.showing).toBe('skill');
     expect(toast()).toBeNull();
@@ -507,7 +512,8 @@ describe('HUD toast slot', () => {
     expect(toast()).toBeNull();
     d.tick(CARD_GAP / 2);
     expect(toast()).toBe('Durchfahrt zum Küchenhof');
-    d.tick(1.25);
+    // it never came up before the card, so it gets its whole reading time now
+    d.tick(1.75);
     expect(toast()).toBe('Durchfahrt zum Küchenhof');
     d.tick(0.25);
     expect(toast()).toBeNull();
@@ -554,9 +560,12 @@ describe('toast vs the subtitle box (TASK-085)', () => {
     d.tick(0);
     expect(toast()).toBe('Laufschritt');
     d.tick(0.5);
-    expect(d.claim('level')).toBe(true);
-    expect(toast()).toBeNull();
+    // On screen the toast keeps the slot (F-A1); stepped aside for a caption it gives it to a card.
+    expect(d.claim('level')).toBe(false);
     caption = true;
+    d.tick(0);
+    expect(toast()).toBeNull();
+    expect(d.claim('level')).toBe(true);
     d.release('level');
     d.tick(5);
     expect(toast()).toBeNull();
@@ -594,9 +603,9 @@ describe('CardDirector soft holds (playtest round 5)', () => {
     d.tick(SOFT_LINGER);
     expect(d.held).toBe(false);
     expect(d.claim('reward')).toBe(true);
-    // a card on the slot steps aside while a pack is out
+    // a card on the slot stays whole while a pack comes out (round-twelve retest F-A1)
     d.soft('hunt', true);
-    expect(d.held).toBe(true);
+    expect(d.held).toBe(false);
     expect(d.claim('reward')).toBe(true);
   });
 
@@ -618,24 +627,34 @@ describe('CardDirector soft holds (playtest round 5)', () => {
     d.tick(0.5);
     expect(d.held).toBe(false);
     expect(d.claim('reward')).toBe(true);
-    // after a break in the talk, the next spell holds again
+    // after a break in the talk, the next spell keeps the next card back again
+    d.release('reward');
     d.soft('dialogue', false);
     for (let t = 0; t < 2; t += 0.5) d.tick(0.5);
     d.soft('dialogue', true);
     d.tick(0.1);
     expect(d.held).toBe(true);
+    expect(d.claim('level')).toBe(false);
   });
 
-  it('a card already up steps aside for a long spell of talk and comes back only in a break', () => {
+  it('a card already up stays whole when a line starts or the dialogue box opens (F-A1)', () => {
     const { d } = rig();
+    let box = false;
+    d.dialogueOpen = () => box;
     expect(d.claim('level')).toBe(true);
     d.soft('dialogue', true);
+    box = true;
     d.tick(0.1);
+    expect(d.held).toBe(false);
+    for (let t = 0; t < SOFT_MAX + 4; t += 0.5) {
+      d.tick(0.5);
+      expect(d.held).toBe(false);
+    }
+    // a fight still puts it aside (its clock stops), and it comes back after
+    const hud = (d as unknown as { hud: { inAction: boolean } }).hud;
+    hud.inAction = true;
     expect(d.held).toBe(true);
-    for (let t = 0; t < SOFT_MAX + 4; t += 0.5) d.tick(0.5);
-    expect(d.held).toBe(true);
-    d.soft('dialogue', false);
-    d.tick(0.1);
+    hud.inAction = false;
     expect(d.held).toBe(false);
   });
 
@@ -683,6 +702,8 @@ describe('CardDirector soft holds (playtest round 5)', () => {
     d.tick(1);
     expect(toast()).toBeNull();
     d.release('skill');
+    // the level system asks on every update while its card waits: it goes before the notices
+    expect(d.claim('level')).toBe(false);
     d.tick(CARD_GAP);
     expect(d.claim('level')).toBe(true);
     expect(toast()).toBeNull();

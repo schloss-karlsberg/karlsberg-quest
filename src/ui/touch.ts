@@ -3,7 +3,7 @@ import type { EventBus } from '../core/events';
 import type { SettingsStore } from '../core/save';
 import { addStrings, t } from '../i18n';
 import type { Action, Input } from '../player/input';
-import { TOUCH_BUTTON_ACTIONS, TOUCH_SETTINGS, type TouchSetting, diffHeld, isTouchSetting, lookDelta, crouchButtonMode, rotateWanted, stickToMove, touchActive, touchPromptIcon, touchPromptName } from '../player/touchMap';
+import { TOUCH_BUTTON_ACTIONS, TOUCH_SETTINGS, type TouchSetting, diffHeld, isTouchSetting, lookDelta, crouchButtonMode, rotateWanted, stickToMove, touchActive, touchPromptCopy, touchPromptIcon, touchPromptName } from '../player/touchMap';
 import { h, svg } from './dom';
 import type { Hud } from './hud';
 import { PointerTap } from './pointerTap';
@@ -499,8 +499,9 @@ export class TouchControls {
     const mine = icon === 'interact' && !!text?.trim();
     // Give long prompts the separate HUD lane; keep the answer on the same button.
     const long = mine && text!.length > 48;
-    this.interactText.textContent = mine && !long ? text! : t('touch.interact.short');
-    this.interactBtn.el.setAttribute('aria-label', mine ? `${t('touch.interact.short')} – ${text}` : t('touch.interact'));
+    const copy = mine ? touchPromptCopy(text!) : '';
+    this.interactText.textContent = mine && !long ? copy : t('touch.interact.short');
+    this.interactBtn.el.setAttribute('aria-label', mine ? `${t('touch.interact.short')} – ${copy}` : t('touch.interact'));
     this.interactBtn.el.classList.toggle('kq-t-long', long);
     this.interactBtn.el.classList.toggle('lit', mine);
     for (const b of this.el.querySelectorAll('.cue')) b.classList.remove('cue');

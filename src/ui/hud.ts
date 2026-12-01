@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { EYE_SVG, h, svg } from './dom';
 import { Waymark } from './waymark';
+import { touchPromptCopy } from '../player/touchMap';
 
 const PX_PER_DEG = 3.2;
 /** Pixels kept free between the top-left column and the bottom-left zone (vitals). */
@@ -273,8 +274,14 @@ export class Hud {
         const top = this.bottomLeftTop();
         // the phone dialogue card ends above this zone too (touch.css reads --kq-bl-top)
         document.documentElement.style.setProperty('--kq-bl-top', `${Math.round(top)}px`);
-        const bossBottom = this.docks.boss.getBoundingClientRect().bottom;
-        document.documentElement.style.setProperty('--kq-boss-bottom', `${Math.ceil(bossBottom)}px`);
+        const boss = this.docks.boss.getBoundingClientRect();
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--kq-boss-bottom', `${Math.ceil(boss.bottom)}px`);
+        // the phone's boss band: caption and notice share one slot under the bar, in its column
+        if (boss.width > 0) {
+          rootStyle.setProperty('--kq-boss-left', `${Math.floor(boss.left)}px`);
+          rootStyle.setProperty('--kq-boss-right', `${Math.floor(window.innerWidth - boss.right)}px`);
+        }
         const tlTop = this.tl.getBoundingClientRect().top || 12;
         const zoom = parseFloat(getComputedStyle(this.el).zoom) || 1;
         const floor = zoom === 1 ? 80 : 0;
@@ -417,7 +424,9 @@ export class Hud {
     const name = control && !top.text.toLocaleLowerCase('de').includes(control.name.toLocaleLowerCase('de'))
       ? h('strong.kq-touch-name', `${control.name} · `)
       : null;
-    this.promptEl.replaceChildren(...(cap ? [cap] : []), h('span.kq-prompt-copy', [name, top.text]));
+    // Touch shows no key cap: words written to follow one start the line („Halten – Lauschen“).
+    const copy = this.touchIcon && !name ? touchPromptCopy(top.text) : top.text;
+    this.promptEl.replaceChildren(...(cap ? [cap] : []), h('span.kq-prompt-copy', [name, copy]));
     this.promptEl.classList.add('show');
   }
 

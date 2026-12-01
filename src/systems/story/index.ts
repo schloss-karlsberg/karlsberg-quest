@@ -45,7 +45,7 @@ import { pauseHooks } from '../../ui/menus';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
-import { SOFT_LINE } from '../../ui/cards';
+import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
 import type { WalkRequest } from '../walk/types';
@@ -212,6 +212,8 @@ const METER_THREAT: Record<string, ThreatKind> = { smoke: 'fire', vergessen: 'ob
  */
 const END_CARD_FLAG = 'story.endcard';
 const STONES_LINE = 'laub.k4.nur_steine';
+/** Seconds ahead in which a due line or scripted step keeps waiting cards back (`lineDueSoon`). */
+export const LINE_LEAD = 1.5;
 
 const ECHO_EVENTS = new Set(['echo:start', 'echo:play', 'echo:end']);
 const QUIET_EVENTS = new Set(['player:step', 'dialogue:say', 'hunt:alert', 'lantern:oil', 'fire:progress', 'oblivion:progress', 'court:bleiche-cover']);
@@ -437,6 +439,7 @@ class StoryRuntime {
       },
       get holdsBarks() { return story.holdsBarks(); },
     };
+    ctx.storyTalkNpc = () => this.promptShown?.npc ?? null;
     this.objectives = new ObjectiveView(this.layer, ctx.ui.hud, ctx.input);
     // the Bussole's own cues (the needle flung round, ticking back, the lid springing open)
     ctx.events.on('story:cue', ({ id, data }) => {
@@ -947,6 +950,15 @@ class StoryRuntime {
     this.presenter.expire();
   }
 
+  /**
+   * Is a line coming within LINE_LEAD seconds: the chapter card still holds the opening lines, a
+   * line waits in the presenter's queue, or a scheduled step of this run is about due?
+   */
+  private lineDueSoon(): boolean {
+    if (this.overlays.holdsLines || this.presenter.pending > 0) return true;
+    return this.queue.some((q) => q.gen === this.gen && q.at - this.time <= LINE_LEAD && (!q.ready || q.ready()));
+  }
+
   private schedule(delay: number, fn: () => void, scope: RunScope | null = null, keep = true, ready?: () => boolean, speech = false): void {
     this.queue.push({ at: this.time + delay, gen: this.gen, fn: () => this.withScope(scope, fn), beat: scope?.beat ?? null, keep, ready, speech, eraVisit: scope?.eraVisit });
   }
@@ -1147,7 +1159,7 @@ class StoryRuntime {
         this.applyLook();
         return;
       case 'prompt':
-        if (!a.key && !a.text && !a.action) {
+        if (!a.key && !a.text && !a.action && !a.npc) {
           this.clearPrompt();
         } else {
           this.promptShown = a;
@@ -1926,6 +1938,10 @@ class StoryRuntime {
       ctx.events.emit('dialogue:active', { speaker });
     }
     ctx.ui.cards.soft(SOFT_LINE, !!cur && cur.priority !== 'low', cur);
+    // A line or a scripted step (a quest offer speaks) is due in a moment: a card that came up now
+    // would be talked over at once and then wait half a minute (round-twelve retest F-A1: „Neue
+    // Fähigkeit Kartograf“ for 0.7 s, then Laub's offer). Its linger bridges to the line itself.
+    ctx.ui.cards.soft(SOFT_NEXT, this.lineDueSoon());
     ctx.ui.cards.hold('echo', this.echoHold);
     this.overlays.tickChoice(dt);
     if (this.caughtBusy) {
@@ -1987,6 +2003,11 @@ class StoryRuntime {
     const p = this.promptShown;
     if (!p) return;
     this.promptTouch = this.ctx.input.touchMode;
+    // A call to talk: the person's own prompt carries E (npc system, ctx.storyTalkNpc).
+    if (p.npc) {
+      this.ctx.ui.hud.prompt(null, undefined, 'story');
+      return;
+    }
     const key = p.action ? actionLabel(this.ctx.input, p.action) : p.key;
     const text = this.promptTouch && p.touch ? p.touch : p.text ?? '';
     if (p.action === 'shift' || p.key === 'Q') this.ctx.ui.hud.prompt(key ?? null, text, 'story', { objective: true });
@@ -2246,6 +2267,7 @@ class StoryRuntime {
 
   dispose(): void {
     delete this.ctx.storySpeech;
+    delete this.ctx.storyTalkNpc;
     if (this.anchorPromptKey) this.ctx.ui.hud.prompt(null, undefined, 'shift-anchor');
     window.removeEventListener('keydown', this.onKey);
     this.overlays.closeChoice();
