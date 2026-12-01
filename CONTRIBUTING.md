@@ -164,8 +164,8 @@ decides:
   (`gh run rerun <run-id>`). Or start it by hand on the branch: `gh workflow run e2e.yml --ref <branch>`.
 - The merge suite plays through the Tour, K1–K4 and the earned ending, using Continue at
   each boundary with the autosave from the preceding leg. The chapter and ending specs can
-  also run independently. The uninterrupted campaign runs after pushes to `main` and opens
-  or updates an issue on failure. Dispatch it with `gh workflow run e2e.yml -f campaign=true --ref <branch>`.
+  also run independently. The uninterrupted campaign runs after pushes to `main`, opens
+  or updates an issue on failure and closes it when `main` is green again. Dispatch it with `gh workflow run e2e.yml -f campaign=true --ref <branch>`.
 - A changed spec selects itself. A changed file in `e2e/helpers/` selects every spec that imports it.
   A file that a spec imports or reads with `new URL('../…', import.meta.url)` (a game module, a
   save fixture in `tests/fixtures/`) selects that spec too. Load files in specs only in these two

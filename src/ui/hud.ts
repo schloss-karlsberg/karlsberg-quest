@@ -113,7 +113,13 @@ export class Hud {
   /** Mark (or clear) an action reason; cleared ones keep the screen busy for `linger` seconds. */
   busy(reason: string, on: boolean, linger = 3): void {
     if (on) this.action.set(reason, Infinity);
-    else if (this.action.get(reason) === Infinity) this.action.set(reason, this.calmClock + linger);
+    else if (this.action.get(reason) === Infinity) {
+      // released without linger: off at once (not only at the next tick's prune)
+      if (linger > 0) this.action.set(reason, this.calmClock + linger);
+      else this.action.delete(reason);
+    }
+    // a reason that starts or ends changes the HUD mode now, not at the next fixed update
+    this.applyMode();
     this.syncAmbientHold();
   }
 

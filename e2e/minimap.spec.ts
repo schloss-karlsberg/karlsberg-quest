@@ -1,5 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 import { PLAYER_RADIUS } from '../src/world/crowd';
+import { stepToCard } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
 
 const PLAY = './?notitle&nosave&fresh&manual';
@@ -206,8 +207,9 @@ test.describe('small landscape phone', () => {
       const k = window.kq!;
       k.ctx.ui.hud.prompt('E', prompt, 'minimap-test');
       k.ctx.ui.toast(notice, 30_000);
-      k.step();
     }, { notice: NOTICE, prompt: PROMPT });
+    // the card slot runs on game time: step until the toast has the slot
+    await stepToCard(page, '.kq-toast:not([hidden])', 'present');
     const toast = page.locator('.kq-toast', { hasText: NOTICE });
     const action = page.getByTestId('touch-interact');
     await expect(toast).toBeVisible();

@@ -606,6 +606,17 @@ class QuestRuntime {
       this.availIn = 1;
       this.book.offerAvailable(this.chapter(), ctx.era.current);
     }
+    // The payout card and the quest banner count game time (src/ui/cards.ts): rendered frames do
+    // not age them. The director holds the payout during a conversation.
+    this.tickNotices(dt);
+  }
+
+  /** The payout card and the banner: `dt` of game time (none while paused). */
+  private tickNotices(dt: number): void {
+    if (!this.reward.open && !this.reward.pending && !this.banner && !this.bannerQ.length) return;
+    if (this.ctx.pause.paused) dt = 0;
+    this.reward.tick(dt, this.ctx.player.position);
+    this.tickBanner(dt);
   }
 
   private bleicheCaught(): boolean {
@@ -644,9 +655,8 @@ class QuestRuntime {
       this.shiftLabel = shift;
       this.dirty = true;
     }
-    // The payout uses the UI clock. The director holds it during a conversation.
-    this.reward.tick(Math.min(dt, 0.1), ctx.player.position);
-    this.tickBanner(Math.min(dt, 0.1));
+    // Paused (a page, the menu): no game time passes, but the payout and banner still step aside.
+    if (ctx.pause?.paused) this.tickNotices(0);
     const p = ctx.player.position;
     this.routeTime += dt;
     const refreshMarkers = (this.markIn -= dt) <= 0;

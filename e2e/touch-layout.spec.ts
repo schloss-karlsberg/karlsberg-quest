@@ -5,6 +5,7 @@ import { topicLabel } from '../src/systems/npc/roster';
 import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
 import { stepToCard } from './helpers/cards';
 import { ciScale } from './helpers/ci';
+import { drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
 
 test('HUD stays in the safe area with the full touch arc and a viewfinder result', async ({ page }) => {
@@ -335,6 +336,10 @@ test.describe('production phone layout', () => {
 
   test('campaign overlays and controls fit the real game at compact sizes', async ({ page }) => {
     test.setTimeout(ciScale(300_000));
+    // Frames on request: the case measures DOM boxes and hit targets. Every checked view still
+    // draws one real frame at every size (`drawOnce` in fits() and apart()), so a draw error at a
+    // view or after a resize fails the case.
+    await logicPage(page);
     await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
     await waitForHooks(page, ['combat', 'cinematic', 'story', 'chronik', 'photo', 'progression', 'travel', 'quests', 'party', 'fx']);
     await page.evaluate(() => {
@@ -355,6 +360,7 @@ test.describe('production phone layout', () => {
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+        await drawOnce(page);
         const measured = [];
         for (const element of [...elements, ...buttons]) {
           await expect(element, state).toBeVisible();
@@ -379,7 +385,7 @@ test.describe('production phone layout', () => {
             expect.soft(
               Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) <= 1 ||
               Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) <= 1,
-              `${state} at ${width}×${height}: ${a.element} and ${b.element}`,
+              `${state} at ${width}×${height}: ${a.element} and ${b.element} ${JSON.stringify([a, b].map(({ x, y, width: w, height: h }) => [x, y, w, h].map(Math.round)))}`,
             ).toBe(true);
           }
         }
@@ -509,6 +515,43 @@ test.describe('production phone layout', () => {
     await expect(id('touch-interact')).toHaveCSS('--kq-action-progress', '60%');
     await fits('boss, long action and refusal',
       [boss, compass, id('combat-vitals'), id('quest-tracker'), notice, prompt], combatControls, true);
+    // Round-eleven retest F-Z1 (844×390 and 667×375, Steinbrecher): the supply notice lay over the
+    // boss telegraph caption and the action button. An award waits while a caption is up, then
+    // keeps clear of the boss bar, the vitals and the fight buttons. (A short „Untersuchen“ pill
+    // still meets the notice at 640×360 and 667×375 and the boss bar at 640×360: open, see the PR.)
+    const supply = await page.evaluate(() => {
+      const k = window.kq!;
+      const { ui } = k.ctx;
+      ui.actionNotices.clear();
+      const tell = document.querySelector('.kqc-tell')!;
+      const caption = document.createElement('span');
+      caption.textContent = 'Der Steinbrecher hebt einen Quader – Wurf!';
+      caption.className = 'boss';
+      tell.append(caption);
+      ui.actionAward(k.ctx.t('combat.bossSupply', { count: 4 }), 600_000);
+      k.step(1, { draw: true });
+      const waited = document.querySelector<HTMLElement>('.kq-action-notice')!.hidden;
+      caption.remove();
+      return waited;
+    });
+    expect(supply, 'the award waits while the telegraph caption is up').toBe(true);
+    // The boss title (game time) and its opening caption (wall time) may still be up: the award
+    // waits for both, then shows.
+    await expect.poll(() => page.evaluate(() => {
+      window.kq!.step(30);
+      return !document.querySelector<HTMLElement>('.kq-action-notice')!.hidden ||
+        [...document.querySelectorAll('.kqc-tell > span:not(.gone), .kqc-title, .kqs-card')].map((el) => `${el.className}: ${el.textContent}`);
+    }), { timeout: ciScale(30_000) }).toBe(true);
+    await expect(notice).toContainText('Wegvorrat');
+    await fits('boss, long action and supply notice', [boss, compass, id('combat-vitals'), notice, prompt], combatControls, true);
+    await page.evaluate(() => {
+      const { ui } = window.kq!.ctx;
+      ui.actionNotices.clear();
+      ui.hud.prompt('E', 'Zum Lesen des Schreibens die Aktion gedrückt halten', 'layout-action', { objective: true });
+      ui.hud.promptProgress('layout-action', 0.6);
+      ui.feedback(window.kq!.ctx.t('ui.hud.return_blocked'), 600_000);
+      window.kq!.step(1, { draw: true });
+    });
     // Round ten (844×390, Steinbrecher): the boss bar touched the minimap. The map is not in the
     // list above because the shortest layout hides it beside a long action; wherever it shows, the
     // bar keeps clear of it. The „Bullet-Time“ chip is a ?manual debug badge players never see.
@@ -518,6 +561,7 @@ test.describe('production phone layout', () => {
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+        await drawOnce(page);
         if (!(await b.isVisible())) continue;
         const [ba, bb] = [await a.boundingBox(), await b.boundingBox()];
         if (!ba || !bb) throw new Error(`Missing ${state} box`);

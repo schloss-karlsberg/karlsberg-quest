@@ -5,7 +5,7 @@ import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { trackErrors } from './helpers/common';
 import { boot, clues, payloads, playK2, settle, shiftAt, story } from './helpers/k2';
-import { qs } from './helpers/prolog';
+import { putAwayPages, qs } from './helpers/prolog';
 
 /**
  * Chapter 2 "Die Flucht" (content/story/02-kapitel-2.story.json, bible 03-kapitel-2), played
@@ -149,6 +149,9 @@ test('frost patrol: the catch is explained and every indicator leads back to the
     k.story!.flush();
     k.step(15);
   });
+  // The fence page queued by examine opens once the player has moved on. Put it away now: a page
+  // that opened during the catch would pause the game (and Laub's recording) under the curtain.
+  await putAwayPages(page);
   await page.evaluate((id) => window.kq!.story!.voice.preload([id]), wakeLine);
   await expect.poll(() => page.evaluate((id) => window.kq!.story!.voice.cached(id), wakeLine),
     { timeout: ciScale(30_000) }).toBe(true);
@@ -166,7 +169,15 @@ test('frost patrol: the catch is explained and every indicator leads back to the
   });
   expect(await payloads(page, 'dialogue:say')).toContainEqual(expect.objectContaining({ id: wakeLine }));
   await expect.poll(() => page.evaluate(() => window.kq!.story!.shown())).toContain(wakeLine);
-  await expect.poll(async () => (await voice()).lastClip).toBe(wakeLine);
+  // The clip starts in the same step as the line (or when a pause lifts): read the state, with
+  // what explains a miss (a page or menu pausing the game, a murmured line, the audio context).
+  const heard = await page.evaluate(() => {
+    const k = window.kq!;
+    const { lastClip, clips, murmured, playing, ctx } = k.story!.voice.stats();
+    return { lastClip, clips, murmured, playing, ctx, modals: k.ctx.ui.modals.count, pause: [...k.ctx.pause.reasons],
+      line: k.story!.state().dialogue?.id ?? null };
+  });
+  expect(heard.lastClip, JSON.stringify(heard)).toBe(wakeLine);
   await expect(page.getByTestId('objective')).toContainText('Parkzaun');
   const lead = await page.evaluate(() => {
     const k = window.kq!;

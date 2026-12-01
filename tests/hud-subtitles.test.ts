@@ -310,3 +310,12 @@ describe('Hud subtitles', () => {
     expect(shown()).toEqual([]);
   });
 });
+
+it('changes the HUD mode when a staged reason starts or ends without linger, not one tick later', () => {
+  // under frames on request no rendered frame follows a test's busy() call; the mode is set at once
+  const hud = new Hud();
+  hud.busy('stage-door-crack', true);
+  expect(hud.el.dataset.kqMode).toBe('staged');
+  hud.busy('stage-door-crack', false, 0);
+  expect(hud.el.dataset.kqMode).toBeUndefined();
+});

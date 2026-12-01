@@ -89,6 +89,23 @@ it('restores the Taleingang listen prompt after an early release and starts only
   expect(start).toHaveBeenCalledExactlyOnceWith({ id: 'clue.k4.karren' });
 });
 
+it('holds the card slot while E is held to listen, so a waiting page cannot take the hold', () => {
+  const { ctx, state, pressed, held } = setup();
+  ctx.era.set('1796');
+  ctx.player.position.set(497, 0, -900);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_2' };
+  const hold = vi.mocked(ctx.ui.cards.hold);
+  chronik.frame(0.2, ctx);
+  held.mockReturnValue(true);
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1 / 60, ctx);
+  // the hold meter replaces the prompt, so the slot itself must stay taken
+  expect(hold).toHaveBeenLastCalledWith('chronik-listen', true);
+  held.mockReturnValue(false);
+  chronik.update(1 / 60, ctx);
+  expect(hold).toHaveBeenLastCalledWith('chronik-listen', false);
+});
+
 const campaignClues = [...buildContent(loadBundledContent().packs).clues.values()].filter((clue) =>
   /^(tour|k[1-4])$/.test(clue.chapter ?? ''));
 const clueCases = campaignClues.flatMap((clue) => [clue.where.era].flat().map((era) => ({ clue, id: clue.id, era })));

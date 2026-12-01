@@ -2,6 +2,7 @@ import './styles.css';
 import './hud-restyle.css';
 import { ActionNotices } from './actionNotices';
 import { h } from './dom';
+import { presentUi, tickUiGameTime } from './gameClock';
 import { CardDirector, subtitlesCoverToast, type NoticeKind } from './cards';
 import { Hud } from './hud';
 import { LoaderView, LoadingRequests } from './loader';
@@ -34,7 +35,9 @@ export class UI {
     this.actionNotices = new ActionNotices(
       () => this.modals.count > 0 || !!this.root.querySelector('.kq-title:not(.kq-hidden):not(.fade-out), .kqs-curtain.kqs-down, .kqt-travel-curtain') ||
         document.documentElement.hasAttribute('data-kq-rotate'),
-      () => !!this.root.querySelector('.kqc-title, .kqs-card'),
+      // An award (a reward line) waits for a boss title, a story card and a combat telegraph
+      // caption: they share the centre band on a phone (round-eleven retest F-Z1, „Wurf!“).
+      () => !!this.root.querySelector('.kqc-title, .kqs-card, .kqc-tell > span:not(.gone)'),
     );
     this.root.append(this.actionNotices.el);
     this.cards = new CardDirector(this.hud, this.modals, () => this.hud.promptFree() ? null : this.hud.promptOwner());
@@ -61,6 +64,20 @@ export class UI {
   actionAward(text: string, ms: number): void {
     this.actionNotices.award(text, ms);
     this.requestRender();
+  }
+
+  /**
+   * One fixed update of game time for the shared UI clocks: the HUD's action linger (a fight's
+   * +3 s), the card slot (gap, soft holds, toasts) and the action notices. Called from the fixed
+   * update after the systems, never per rendered frame. `paused`: no clock moves.
+   */
+  tickGameTime(dt: number, paused: boolean): void {
+    tickUiGameTime(this, dt, paused);
+  }
+
+  /** Per rendered frame: a toast or notice steps aside for a page and back; no clock moves. */
+  present(paused: boolean): void {
+    presentUi(this, paused);
   }
 
   /** A named overlay container for a feature (created on first use, hidden by default). */

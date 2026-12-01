@@ -576,13 +576,15 @@ Where the coverage went:
   the shift shader warm-up. Converted cases check those at drawn views only.
 - The campaign chain no longer paints its 38 minutes of game time. The painted title-to-credits
   run stays in the post-merge lane: `campaign.yml` runs after every push to `main` and opens
-  the issue "The uninterrupted campaign is red on main" when it fails.
+  the issue "The uninterrupted campaign is red on main" when it fails, and closes it at the
+  next green run on `main`.
 - Review PNGs (not compared by any assertion) are written only with `KQ_E2E_SCREENSHOTS=1`
   on hosted runs, and always locally.
 - Specs that measure real frames keep painting: frame pacing (`framerate`, except its
   settings case, which checks settings and the pacing policy), photo grading (it reads
   pixels), `animals` (photo stars), `art`, `turn-light`, `party` (draw-call counts), `walk`
-  (tier samples), `notes` (screenshot in the note), `minimap`, `touch-layout`.
+  (tier samples), `notes` (screenshot in the note), `minimap`, and the first `touch-layout`
+  cases (its production phone case uses frames on request, see below).
 
 When a spec may use frames on request: it asserts game state, events or DOM layout, and every
 view it would photograph locally still draws at least one real frame on hosted runs
@@ -592,10 +594,12 @@ only on drawn frames (`onBeforeRender` / `onAfterRender`, `kq.perf()`). A wait a
 past a state that clears on drawn frames is a finding, not a fix. Locally `logicPage` does
 nothing, because review screenshots are on; run with `CI=1` to get the hosted behaviour.
 
-`touch-layout`'s production phone case (6 to 12 minutes, the heaviest regular case) was tried
-with frames on request. It then never shows the level card: the card director's hold state did
-not clear within the tick budget. That case still paints and is the reason the longest shard
-cannot drop much under its own length.
+`touch-layout`'s production phone case (6 to 12 minutes, the heaviest regular case) first failed
+with frames on request: it never showed the level card, because the card director's clocks ran
+on rendered frames. Since the card slot, notices and title cards count game time (fixed
+updates, `src/ui/gameClock.ts`), the case runs with frames on request. It draws one real frame
+(`drawOnce`) at every size of every view it measures, in `fits()` and `apart()`, and its boss
+views also draw through `kq.step(n, { draw: true })`.
 
 Full runs, times without waiting for a runner (plan job + longest shard + result job):
 

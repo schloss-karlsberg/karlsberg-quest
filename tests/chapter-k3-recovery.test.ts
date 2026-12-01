@@ -72,7 +72,8 @@ async function game(beat: string, withStory = false) {
     ui: {
       layer: () => new Element(),
       modals: { count: 0 },
-      cards: { hold() {}, soft() {}, release() {} },
+      // The payout card is not part of this fixture: it never gets the slot.
+      cards: { hold() {}, soft() {}, release() {}, claim: () => false, held: false },
       hud: {
         questBannerDock: new Element(),
         stack() {}, dock() {}, prompt() {}, busy() {}, setMarker() {}, setEraLabel() {}, subtitle() {}, acting: () => false,

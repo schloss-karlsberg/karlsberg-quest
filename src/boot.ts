@@ -130,7 +130,6 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     const was = loopRef?.paused ?? false;
     if (loopRef) loopRef.paused = reasons.size > 0;
     if (loopRef && was !== loopRef.paused) {
-      ui.cards.resetToastClock();
       events.emit('game:pause', { paused: loopRef.paused });
       audio.setPaused(loopRef.paused);
     }
@@ -457,6 +456,10 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       if (input.wasPressed('cameraMode') && !pause.paused) settings.update((d) => (d.cameraMode = player.cameraMode === 'third' ? 'first' : 'third'), 'cameraMode');
       player.update(dt);
       systems.update(dt, ctx);
+      // Card, notice and HUD holds count game time, after the systems published this step's prompts
+      // (src/ui/cards.ts): a rendered frame never ages them, so `?manual` steps and slow renderers
+      // see the same timing as 60 fps play.
+      ui.tickGameTime(dt, pause.paused);
       player.writeState(state.mutable.player);
       state.mutable.meta.playSeconds += dt;
       if (started) save.retryAutosave();
@@ -524,11 +527,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       zoomSaved = player.rig.zoom;
       settings.update((d) => (d.cameraZoom = Math.round(player.rig.zoom * 100) / 100), 'cameraZoom');
     }, 1500);
-    // the HUD calm counts real play time (frames), so a fight's linger also ends in ?manual
-    if (!pause.paused) ui.hud.tickCalm(frameDt);
-    if (loop.resumed) ui.cards.resetToastClock();
-    ui.cards.tick(frameDt, loop.manual ? undefined : performance.now() / 1000, document.hidden || pause.paused);
-    ui.actionNotices.tick(frameDt, document.hidden || pause.paused);
+    // What is visible follows the screen (a toast steps aside for a page and back); no clock moves.
+    ui.present(pause.paused);
     // over the shoulder the lens circles the character: the world takes the haze under the trees
     // from where they stand, so a turn on the spot does not change it
     world.frame(camera, frameDt, loop.time + titleTime, player.thirdPerson && cameraOverride.fn === null ? player.renderPos : null);
@@ -687,7 +687,6 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   onInterruption = () => {
     input.cancelHeldInput();
     touch.releaseAll();
-    ui.cards.resetToastClock();
     perf.resetClock();
     quality.hold();
     loop.resetFrameClock();

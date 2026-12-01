@@ -180,7 +180,8 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
             close: () => { if (modal === el) { modal = null; modalLayer.replaceChildren(); } } };
         },
       },
-      cards: { soft: noop, hold: noop, modal: noop, claim: () => !campaign, release: noop },
+      // The quest payout card has no DOM in this fixture: it never gets the slot (it counts game time).
+      cards: { soft: noop, hold: noop, modal: noop, claim: (token: string) => token !== 'reward' && !campaign, release: noop, held: false },
     },
     input: {
       releaseLock: noop, wasCancelled: () => false, bindings: { crouch: ['KeyC'] },
@@ -376,6 +377,29 @@ it.each([false, true])('shows and clears the Ehrenhof return prompt at the actua
   expect(ctx.era.current).toBe('1793-07');
   story.frame(0.1);
   expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'shift-anchor');
+});
+
+it('does not send the player home when the Q that crossed at the anchor is still held (F-Z3)', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_2' };
+  const game = await boot(initial);
+  game.events.emit('game:start', { resumed: true });
+  const requests = vi.fn();
+  game.events.on('shift:request', requests);
+  game.player.teleport(1210, -1114);
+  game.tick();
+  game.pressShift();
+  game.holdShift(true);
+  game.tick();
+  expect(game.era.current).toBe('1793-07');
+  for (let i = 0; i < 180; i++) game.tick();
+  expect(requests).toHaveBeenCalledTimes(1);
+  // a fresh hold after a release still brings the player home
+  game.holdShift(false);
+  game.tick();
+  game.holdShift(true);
+  for (let i = 0; i < 80; i++) game.tick();
+  expect(requests).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'today', reason: 'return' }));
 });
 
 it('continues a Q hold through the court escort freeze', async () => {
@@ -1473,7 +1497,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     quests.frame(0.1);
     expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock');
     expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state).toBe('active');
-    for (let i = 0; i < 60; i++) quests.frame(0.1);
+    // the banner counts game time (fixed updates), not rendered frames
+    for (let i = 0; i < 60; i++) game.tick(0.1);
     expect(game.questBannerDock.children.some((child) => child.byTestId('quest-banner')?.textContent.includes('Kleider machen Leute'))).toBe(true);
   });
 

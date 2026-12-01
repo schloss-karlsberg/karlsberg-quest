@@ -58,24 +58,34 @@ jobs:
           path: test-results/
           retention-days: 7
 
-  report-main-failure:
-    name: Report a failing main campaign
+  report-main:
+    name: Report the campaign state of main
     needs: campaign
-    if: always() && github.event_name == 'push' && needs.campaign.result == 'failure'
+    # Opens or updates the issue when the campaign fails on main and closes it when main is green
+    # again (like e2e.yml's "Report the state of main"). A cancelled or skipped run says nothing.
+    if: always() && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
+      RESULT: ${{ needs.campaign.result }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      - name: Announce the regression
+      - name: Open, update or close the issue
         run: |
           title="The uninterrupted campaign is red on main"
-          echo "::error title=$title::The title-to-credits run failed on $GITHUB_SHA. $RUN_URL"
-          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number,title \
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
             --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [[ "$RESULT" == success ]]; then
+            if [[ -n "$issue" ]]; then
+              gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "Green again at $GITHUB_SHA: $RUN_URL"
+            fi
+            exit 0
+          fi
+          if [[ "$RESULT" != failure ]]; then exit 0; fi
+          echo "::error title=$title::The title-to-credits run failed on $GITHUB_SHA. $RUN_URL"
           body="The uninterrupted title-to-credits campaign failed on main at $GITHUB_SHA. [Run and diagnostics]($RUN_URL)."
           if [[ -n "$issue" ]]; then
             gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"

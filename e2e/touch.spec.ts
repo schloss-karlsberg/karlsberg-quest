@@ -402,6 +402,7 @@ test.describe('notices on a small landscape phone', () => {
       const k = window.kq!;
       k.ctx.settings.update((s) => (s.reducedMotion = true), 'reducedMotion');
       k.ctx.ui.toast(message, 30000);
+      k.step(1); // the card slot runs on game time: the toast comes up on the next step
     }, text);
     const toast = page.locator('.kq-toast', { hasText: text });
     await expect(toast).toBeVisible();

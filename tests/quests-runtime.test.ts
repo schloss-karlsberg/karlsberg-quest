@@ -425,27 +425,27 @@ it('delays the court task banner through combat and radio, and pauses it when co
   unpause();
   setCombat(true);
   events.emit('quest:command', { op: 'start', id: 'q.k1.ankunft' });
-  quests.frame(0.1);
+  quests.update(0.1);
   expect(line).toHaveBeenCalledWith(expect.objectContaining({ speaker: 'laub', lore: true }));
   expect(cards.showing).toBeNull();
   expect(bannerVisible).not.toHaveBeenCalled();
 
   setCombat(false);
   setDialogue(true);
-  quests.frame(0.1);
+  quests.update(0.1);
   expect(cards.showing).toBeNull();
   setDialogue(false);
-  quests.frame(0.1);
+  quests.update(0.1);
   expect(cards.showing).toBe('quest-banner');
   expect(bannerVisible).toHaveBeenLastCalledWith(true);
 
   setCombat(true);
-  for (let i = 0; i < 50; i++) quests.frame(0.1);
+  for (let i = 0; i < 50; i++) quests.update(0.1);
   expect(bannerVisible).toHaveBeenLastCalledWith(false);
   setCombat(false);
-  quests.frame(0.1);
+  quests.update(0.1);
   expect(bannerVisible).toHaveBeenLastCalledWith(true);
-  for (let i = 0; i < 50; i++) quests.frame(0.1);
+  for (let i = 0; i < 50; i++) quests.update(0.1);
   expect(cards.showing).toBeNull();
   expect(bannerVisible).toHaveBeenLastCalledWith(false);
 });
@@ -458,15 +458,39 @@ it('retires a shown task banner if the quest finishes during a fight', () => {
   const id = 'q.k1.ankunft';
   unpause();
   events.emit('quest:command', { op: 'start', id });
-  quests.frame(0.1);
+  quests.update(0.1);
   expect(cards.showing).toBe('quest-banner');
   setCombat(true);
   events.emit('quest:command', { op: 'complete', id });
-  quests.frame(0.1);
+  quests.update(0.1);
   expect(bannerVisible).toHaveBeenLastCalledWith(false);
   expect(cards.showing).toBeNull();
   setCombat(false);
   cards.tick(0.5);
-  quests.frame(0.1);
+  quests.update(0.1);
   expect(cards.showing).toBe('reward');
+});
+
+it('counts the payout card and the task banner on game time: rendered frames do not age them', () => {
+  // A frame drawn on request (?manual, frames on request) or a slow software frame used to age
+  // the payout: its 5 s depended on how fast the browser painted, not on the game.
+  vi.stubGlobal('document', { querySelector: () => null, documentElement: { hasAttribute: () => true } });
+  vi.stubGlobal('window', { innerWidth: 800, innerHeight: 600 });
+  const { events, cards, unpause } = setup();
+  const id = 'q.k1.ankunft';
+  unpause();
+  events.emit('quest:command', { op: 'start', id });
+  events.emit('quest:command', { op: 'complete', id });
+  quests.update(1 / 60);
+  for (let i = 0; i < 600 && cards.showing !== 'reward'; i++) {
+    quests.update(1 / 60);
+    cards.tick(1 / 60);
+  }
+  expect(cards.showing).toBe('reward');
+  for (let i = 0; i < 1000; i++) quests.frame(0.1);
+  expect(cards.showing).toBe('reward');
+  for (let i = 0; i < 5 * 60 - 2; i++) quests.update(1 / 60);
+  expect(cards.showing).toBe('reward');
+  for (let i = 0; i < 4; i++) quests.update(1 / 60);
+  expect(cards.showing).toBeNull();
 });

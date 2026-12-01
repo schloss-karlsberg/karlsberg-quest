@@ -28,7 +28,7 @@ export function chronikSession() {
     world: { heightAt: () => 0, scanMode: 0 }, systems: new Map(),
     post: { uniforms: { uDesaturate: { value: 0 } } },
     audio: { createSource3D: () => null, bus: () => null, noise: () => null },
-    ui: { layer: element, toast: vi.fn(), cards: { modal: vi.fn() }, modals, hud: { prompt, subtitle() { return () => {}; } } },
+    ui: { layer: element, toast: vi.fn(), cards: { modal: vi.fn(), hold: vi.fn() }, modals, hud: { prompt, subtitle() { return () => {}; } } },
     t: (key: string) => key,
   } as unknown as GameContext;
   chronik.init(ctx);
