@@ -34,3 +34,17 @@ it('holds the spirit view in place while movement is frozen and resumes the clim
   expect.soft(player.position.x).toBe(before.x);
   expect(player.position.z).toBe(before.z);
 });
+
+it('a wake from a knockout opens on a level view at the rest distance (round thirteen R13-9)', async () => {
+  const { PITCH_REST_3P, ZOOM_REST, ZOOM_MAX } = await import('../src/player/camera');
+  const { player, events } = playerFixture();
+  const rig = (player as unknown as { rig: { zoom: number; distance: number } }).rig;
+  player.pitch = 0.55;
+  rig.zoom = ZOOM_MAX;
+  rig.distance = 7;
+  player.resetView();
+  expect(player.pitch).toBe(PITCH_REST_3P);
+  expect(rig.zoom).toBe(ZOOM_REST);
+  expect(rig.distance).toBe(0);
+  expect(events).toBeTruthy();
+});

@@ -514,7 +514,11 @@ class Combat {
     ev.on('hunt:alert', ({ state }) => (this.hunted = state === 'chasing'));
     ev.on('hunt:end', () => (this.hunted = false));
     ev.on('player:teleport', () => {
-      if (this.wakePending || this.sim.p.dead) this.hud.clearWorld();
+      if (this.wakePending || this.sim.p.dead) {
+        this.hud.clearWorld();
+        // the wake opens on a level view at the rest distance (R13-9: still tilted at the sky)
+        ctx.player.resetView?.();
+      }
       if (this.sim.p.dead && this.caughtSent) this.revive();
       // caught by a story threat (fire, pack, oblivion) and woken: whole again too
       else if (this.wakePending) this.restore('wake');
@@ -585,6 +589,7 @@ class Combat {
   private revive(): void {
     this.deadT = -1;
     this.caughtSent = false;
+    this.ctx.player.resetView?.();
     this.restore('wake');
     const missing = this.wakeBalms - this.balmCount();
     this.wakeBalms = 0;

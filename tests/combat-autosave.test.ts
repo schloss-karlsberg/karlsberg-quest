@@ -32,6 +32,8 @@ vi.mock('../src/systems/combat/targeting', () => ({ Targeting: class {
   dispose() {}
 } }));
 
+const resetView = vi.fn();
+
 afterEach(() => {
   combatSystem.dispose();
   vi.unstubAllGlobals();
@@ -46,7 +48,7 @@ function startCombat(state: GameStateStore, events: EventBus, save: SaveManager,
   const ctx = {
     state, events, save, scene: new Scene(), camera: new PerspectiveCamera(), audio: { unlocked: false, noise: () => null },
     settings: { state: { ...defaultSettings(), damageNumbers: false, soundIndicators: false } }, quality: { level: 'low', listeners: [] },
-    player: { position, renderPos: position, yaw: 0, stats: { speed: 0 }, impulse() {} },
+    player: { position, renderPos: position, yaw: 0, stats: { speed: 0 }, impulse() {}, resetView },
     input: { enabled: true, isDown: () => false, wasPressed: () => false, wasCancelled: () => false },
     era, loop: { tick: 0, time: 0 },
     pause: { reasons: new Set() },
@@ -159,6 +161,8 @@ it('keeps the Wachhaus escort down through the combat knockout, wake, shift and 
   step(60);
   expect(wake).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ by: 'combat' }));
   expect(sim.p.hp).toBe(sim.p.max);
+  // the wake opens on a level view at the rest distance (round thirteen R13-9)
+  expect(resetView).toHaveBeenCalled();
   expect(kinds()).toEqual([]);
   shift('1793-02');
   position.copy(at);

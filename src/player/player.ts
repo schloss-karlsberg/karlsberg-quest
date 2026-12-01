@@ -2,7 +2,7 @@ import { type PerspectiveCamera, Vector3 } from 'three';
 import type { EventBus } from '../core/events';
 import type { PlayerState } from '../core/state';
 import { PLAYER_RADIUS } from '../world/crowd';
-import { CameraRig, type CameraMode, type CameraWorld, type RigInput, PITCH_MAX_3P, PITCH_MIN_3P, PITCH_REST_3P } from './camera';
+import { CameraRig, type CameraMode, type CameraWorld, type RigInput, PITCH_MAX_3P, PITCH_MIN_3P, PITCH_REST_3P, ZOOM_REST } from './camera';
 import type { Input } from './input';
 import { KEY_TURN_RATE, type KeyTurnRates, stepKeyTurn } from './keyTurn';
 import { STANCES, type Stance } from './stance';
@@ -173,6 +173,16 @@ export class Player {
     const previous = this.stance;
     this.stance = s;
     this.events.emit('player:stance', { stance: s, previous });
+  }
+
+  /**
+   * The view after a knockout (round thirteen R13-9): the third-person pitch level again and the
+   * boom at its rest length, the smoothing snapped; the wake should not open on the sky or a wall.
+   */
+  resetView(): void {
+    if (this.rig.mode === 'third') this.pitch = PITCH_REST_3P;
+    this.rig.zoom = ZOOM_REST;
+    this.rig.reset();
   }
 
   setFlying(on: boolean): void {
