@@ -4,7 +4,7 @@ aliases:
 - TASK-106
 title: Clear the queued armchair clue before talking to Peter in the campaign
 slug: peter-campaign-topics
-status: todo
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -22,10 +22,6 @@ updated: 2026-12-01
 
 # Clear the queued armchair clue before talking to Peter in the campaign
 
-## Remaining verification
-
-- [ ] Verify the armchair exchange in the uninterrupted hosted campaign.
-
 ## Evidence
 
 - Runs 46179946828 and 46199112797 failed at the empty Peter topic assertion. The
@@ -37,3 +33,5 @@ updated: 2026-12-01
   prompt before pressing E. A failure reports the NPC, quest, card and pause state.
 - Hosted run [46638984609](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46638984609)
   passed the July chapter selection, including the shared campaign exchange with Peter.
+- Hosted run [46638989737](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46638989737)
+  passed the uninterrupted title-to-credits campaign with the armchair page and Peter exchange.
