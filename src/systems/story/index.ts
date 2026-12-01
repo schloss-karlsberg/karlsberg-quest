@@ -699,10 +699,17 @@ class StoryRuntime {
     if (s.chapter === 'k3' && s.beat === 'k3_8' && this.ctx.state.state.systems.hunt?.kennelOpen) {
       this.exec({ do: 'grant', clue: 'clue.k3.jost' });
     }
-    // The Westblick's return shift was queued by the preceding beat and is gone after a load.
     if (s.chapter === 'k4' && s.beat === 'k4_4') {
-      this.exec({ do: 'flag', set: { 'barks.quiet': false, 'k4.westblick.pending': null } });
-      if (this.ctx.era.current === '1789') this.requestShift('1796', 'echo', true);
+      const era = this.ctx.era.current;
+      const rewind = this.engine.chapter()?.beats.find((beat) => beat.id === 'k4_3')?.exit;
+      if (!useCheckpoint && era === '1796' && flags['k4.westblick.pending'] === true && rewind) {
+        // The chapter checkpoint was written before the first crossing. Rebuild the authored view.
+        this.run(rewind, false);
+      } else {
+        this.exec({ do: 'flag', set: { 'barks.quiet': false, 'k4.westblick.pending': null } });
+        // The return shift was queued before the load, including in saves from before the flag.
+        if (era === '1789') this.requestShift('1796', 'echo', true);
+      }
     }
     const atDawn = (s.chapter === 'k4' && (s.beat === 'k4_14' || s.beat === 'k4_15')) || (s.chapter === 'enden' && s.beat === 'e1');
     if (atDawn) {

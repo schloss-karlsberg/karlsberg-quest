@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 /** Real story actions and the save lifecycle, with a stand-in pack and player. */
-async function setup(chapter = 'k2', beat = 'k2_10', initialEra: Era = night) {
+async function setup(chapter = 'k2', beat = 'k2_10', initialEra: Era = night, storage = new MemoryStorage()) {
   const state = new GameStateStore(createInitialState());
   const initial = state.mutable;
   initial.era = initialEra;
@@ -58,14 +58,17 @@ async function setup(chapter = 'k2', beat = 'k2_10', initialEra: Era = night) {
   initial.systems.hunt = { pack: null } as unknown as NonNullable<typeof initial.systems.hunt>;
   const events = new EventBus();
   let clock = 0;
-  const save = new SaveManager(state, new MemoryStorage(), events, () => 1_700_000_000_000 + clock, () => clock);
+  const save = new SaveManager(state, storage, events, () => 1_700_000_000_000 + clock, () => clock);
+  const loaded = save.load();
   const packSpawned = vi.fn();
   events.on('threat:configure', (config) => {
     if (config.kind !== 'pack' || !config.active) return;
     state.mutable.systems.hunt!.pack = { era: state.state.era, opts: { mode: config.mode } };
     packSpawned(state.state.era);
   });
-  const position = { x: 1222, y: 0, z: -1118 };
+  const { x, y, z } = state.state.player;
+  const position = loaded ? { x, y, z } : { x: 1222, y: 0, z: -1118 };
+  save.capturePlayer = (pose) => Object.assign(pose, position);
   const teleport = vi.fn((x: number, z: number) => Object.assign(position, { x, z }));
   const shiftHeld = vi.fn(() => false);
   const ctx = {
@@ -226,6 +229,38 @@ describe('Campaign transitions', () => {
     expect(story.state().objective).toMatchObject({ id: 'k2.pikeur', x: 819, z: -875 });
     expect(echoes).toHaveBeenCalledOnce();
     expect(state.state.inventory.clues).toContain('clue.k2.laterne');
+  });
+
+  it.each([
+    ['before', 0, '1796', true],
+    ['during', 5, '1789', true],
+    ['after', 30, '1796', undefined],
+  ] as const)('Continues a Westblick checkpoint saved %s the view', async (when, elapsed, era, pending) => {
+    const storage = new MemoryStorage();
+    const before = await setup('k4', 'k4_3', '1796', storage);
+    before.story.skip();
+    before.step(elapsed);
+    expect(before.save.flushAutosave('hidden')).toBe(true);
+    const checkpoint = before.save.peek()!;
+    expect(checkpoint.era).toBe(era);
+    expect(checkpoint.flags['k4.westblick.pending']).toBe(pending);
+    storySystem.dispose();
+
+    const after = await setup('k4', 'k4_3', '1796', storage);
+    expect(after.story.state().beat).toBe('k4_4');
+    expect(after.state.state.era).toBe('1796');
+    expect(after.position).toMatchObject({ x: checkpoint.player.x, z: checkpoint.player.z });
+    const shifts = vi.fn();
+    after.events.on('shift:request', shifts);
+    after.step(5);
+    expect(after.state.state.era).toBe(when === 'before' ? '1789' : '1796');
+    after.step(45);
+    expect(after.state.state.era).toBe('1796');
+    expect(after.state.state.flags['k4.westblick.pending']).toBeUndefined();
+    expect(after.state.state.flags['barks.quiet']).toBe(false);
+    expect(shifts.mock.calls.map(([{ to }]) => to)).toEqual(when === 'before' ? ['1789', '1796'] : []);
+    if (when === 'before') expect(after.teleport).toHaveBeenCalledWith(202, -904, expect.any(Number));
+    else expect(after.teleport).not.toHaveBeenCalled();
   });
 
   it('returns a Westblick save to 1796 at the saved pose without replaying the rewind', async () => {
