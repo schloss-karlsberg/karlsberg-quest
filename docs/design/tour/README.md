@@ -196,9 +196,10 @@ the east. Browser and owner playthroughs cover camera, input, cue timing and pre
 - An open viewfinder keeps its lens when F5 changes the view. The avatar holds the phone in third
   person on both rigs. Reduced motion cuts straight to the lens and a static pose. Court sight fans
   stay hidden until the camera has handed the lens back.
-- Sound captions expire on browser timers. Live toasts start timing after a chance to paint and
-  spend up to 250 ms per foreground frame. The clock stops while hidden, paused or held. In
-  bullet time the toast clock advances with presentation frames.
+- Sound captions expire on browser timers. Toasts, the card slot's gap and holds, action notices
+  and title cards count game time (fixed updates, `src/ui/gameClock.ts`), so 60 fps play, a slow
+  renderer and bullet time see the same reading times. The clock stops while hidden, paused or
+  held; rendered frames only let a toast step aside for a page and back.
 
 ## Decisions (owner, 2026-11-20)
 

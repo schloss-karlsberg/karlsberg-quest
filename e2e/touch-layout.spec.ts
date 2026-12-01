@@ -5,7 +5,7 @@ import { topicLabel } from '../src/systems/npc/roster';
 import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
 import { stepToCard } from './helpers/cards';
 import { ciScale } from './helpers/ci';
-import { logicPage } from './helpers/logic-page';
+import { drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
 
 test('HUD stays in the safe area with the full touch arc and a viewfinder result', async ({ page }) => {
@@ -336,8 +336,9 @@ test.describe('production phone layout', () => {
 
   test('campaign overlays and controls fit the real game at compact sizes', async ({ page }) => {
     test.setTimeout(ciScale(300_000));
-    // Frames on request: the case measures DOM boxes and hit targets; the views that matter for
-    // painting (the boss fight) still draw real frames through kq.step(n, { draw: true }).
+    // Frames on request: the case measures DOM boxes and hit targets. Every checked view still
+    // draws one real frame at every size (`drawOnce` in fits() and apart()), so a draw error at a
+    // view or after a resize fails the case.
     await logicPage(page);
     await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
     await waitForHooks(page, ['combat', 'cinematic', 'story', 'chronik', 'photo', 'progression', 'travel', 'quests', 'party', 'fx']);
@@ -359,6 +360,7 @@ test.describe('production phone layout', () => {
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+        await drawOnce(page);
         const measured = [];
         for (const element of [...elements, ...buttons]) {
           await expect(element, state).toBeVisible();
@@ -559,6 +561,7 @@ test.describe('production phone layout', () => {
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+        await drawOnce(page);
         if (!(await b.isVisible())) continue;
         const [ba, bb] = [await a.boundingBox(), await b.boundingBox()];
         if (!ba || !bb) throw new Error(`Missing ${state} box`);
