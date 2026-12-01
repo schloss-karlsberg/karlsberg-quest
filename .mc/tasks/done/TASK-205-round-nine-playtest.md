@@ -4,7 +4,7 @@ aliases:
 - TASK-205
 title: Close the round-nine campaign playtest findings
 slug: round-nine-playtest
-status: review
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Close the round-nine campaign playtest findings
@@ -53,3 +53,10 @@ updated: 2026-11-30
   frame clock before checking the new notice.
 
 Manual prompt handoff verification is tracked in TASK-202.
+
+## Verification on main (2026-12-01)
+
+- Zwinger drive and chases: PR #180 merged; `tests/campaign-wayfinding.test.ts` walks them.
+- Refused crossing and boss supplies: `tests/action-notices.test.ts`, `tests/combat-autosave.test.ts`.
+- Clue pages and world prompts: `tests/cards.test.ts`.
+- Gates and full hosted suite: PR #180 checks green (run 46444629321), merged 2026-11-30.

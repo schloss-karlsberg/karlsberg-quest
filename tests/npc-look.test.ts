@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import type { LoadedModel } from '../src/assets/loader';
 import { type CharacterModel, costumeFor, modelFor } from '../src/systems/characters/catalog';
 import { GhostFigure } from '../src/systems/npc/figure';
-import { SOLID_FADE_S, drawnAt, fadeToward, figureLook, kneels, loadedPlacement } from '../src/systems/npc/look';
+import { LENS_FADE, SOLID_FADE_S, drawnAt, fadeToward, figureLook, kneels, lensFade, lensFor, loadedPlacement } from '../src/systems/npc/look';
 import { RiggedNpc } from '../src/systems/npc/rigged';
 import { ROSTER, lookFor } from '../src/systems/npc/roster';
 import { SolidFigure } from '../src/systems/npc/solid';
@@ -174,6 +174,31 @@ describe('npc look: a solid person on the real models', () => {
     expect(fig.object.visible).toBe(true);
     expect(fig.opacity).toBe(1);
     fig.dispose();
+  });
+
+  it('a person pressed against the lens dithers to a ghost and comes back whole (round thirteen R13-8)', async () => {
+    const fig = await solid('liese');
+    for (let i = 0; i < 60; i++) fig.frame(DT, { ...frame, lens: 3 });
+    expect(fig.opacity).toBe(1);
+    for (let i = 0; i < 60; i++) fig.frame(DT, { ...frame, lens: 0.4 });
+    expect(fig.opacity).toBeCloseTo(LENS_FADE.ghost, 2);
+    expect(fig.object.visible).toBe(true);
+    for (let i = 0; i < 60; i++) fig.frame(DT, { ...frame, lens: 2.5 });
+    expect(fig.opacity).toBe(1);
+    expect(lensFade(undefined)).toBe(1);
+    expect(lensFade(1.2)).toBeGreaterThan(LENS_FADE.ghost);
+    expect(lensFade(1.2)).toBeLessThan(1);
+    fig.dispose();
+  });
+
+  it('only the third-person rig fades people at the lens: not in photo mode, a cut scene or a talk', () => {
+    const rig = { thirdPerson: true, photo: false, cutscene: false, partner: false };
+    expect(lensFor(1, rig)).toBe(1);
+    // the phone is at the player's eyes: a person at arm's length is the picture, not a ghost
+    expect(lensFor(1, { ...rig, photo: true })).toBeUndefined();
+    expect(lensFor(1, { ...rig, thirdPerson: false })).toBeUndefined();
+    expect(lensFor(1, { ...rig, cutscene: true })).toBeUndefined();
+    expect(lensFor(1, { ...rig, partner: true })).toBeUndefined();
   });
 
   it('every roster figure builds a solid body: hats, props and the pike included', async () => {

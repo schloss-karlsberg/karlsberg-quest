@@ -105,7 +105,11 @@ fail state) stands.
      distance. The flight caption is visible in the phone viewfinder. Upright walking inside 20 m, running, or creeping on once she has stepped aside.
   Standing still when she looks up ends the alert, as the guide says. The pair stops 25 m on, on
   open ground where there is some, and grazes again; the stop waits 60 s after a flight before the
-  tour moves on (180 s without one, 260 s at the latest).
+  tour moves on (180 s without one, 260 s at the latest). Those clocks stand still while photo mode
+  is open and for 25 s after it closes, and the stop never ends (or moves the player to the group)
+  under the lens (round thirteen, R13-7: the timeout fired while the player searched in the
+  viewfinder). The winter coat is a darker grey-brown than the November haze, so the pair and the
+  white rump patch read at 15 m.
 - **The photo counts what is in it.** When the shutter can measure the drawn subject within its
   time budget, less than 35 % visible is „Verdeckt“. On a slow GPU or during rapid shooting, the
   game uses terrain, wall and tree sight rays from the same lens and awards up to two stars.

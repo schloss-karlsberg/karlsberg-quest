@@ -127,7 +127,10 @@ objectives a catalogue room id or use a clue anchored to its room. Outdoor quest
 open carriage arches and route around enclosed rooms. Place the destination on the player's side of
 a barrier for prompts such as a door-spy echo or a clue read from outside an enclosure. Use landmarks
 for directions that the player can follow from different approaches. Objective placeholders
-`{lantern}`, `{listen}`, `{crouch}` and `{prone}` display the current control. Clues with
+`{lantern}`, `{listen}`, `{crouch}` and `{prone}` display the current control. A step the player
+has already done leaves the line (`dropDoneSteps` in `src/ui/actionLabel.ts`): „Laterne anzünden
+({lantern})“ with the lantern lit, „Laterne aus ({lantern})“ with it out, „Hinlegen ({prone})“ lying
+down; write those steps in these exact words so the rule finds them. Clues with
 `requires.lantern` state whether the lantern must be lit (`true`) or extinguished (`false`).
 Chronik reads the same live clue status for the HUD and E. It offers the lantern or relief
 control until the requirement is met. A clue behind a story flag or another undiscovered clue
@@ -212,6 +215,7 @@ does when the departure scene closes. Clue discovery and quest credit require a 
 | `chosen` (+ `option?`) | a choice was answered (flag `choice.<id>` = option key or index) |
 | `quest {id, state?, objective?, gte?}` | Action-RPG (docs/ACTION-RPG.md §9.3): the quest is in `state` (default `done`; `active` also holds while `ready`; `offered`, `ready`, `failed`), or its `objective` count ≥ `gte` (default 1). Reads flags `quest.<id>` / `quest.<id>.<objective>` |
 | `level` | the player's level (flag `rpg.level`) is at least n (1–12) |
+| `photo {within?}` | photo mode is open, or closed less than `within` s ago (game time) — e.g. a beat `timerWhile` that must not run out under the lens (tour t10) |
 | `speed {gte?, lte?}` | the player's speed in m/s (walk 3.2, sprint 6.2; 0 while flying) — e.g. the guard who calls out runners |
 | `all`, `any`, `not` | combinations |
 | `manual` | never (only `kq.story.skip()`) |
@@ -252,7 +256,9 @@ except `say/shift/teleport/card/sound/toast/cue/chronik/ending/echo/grant`).
 **Prompts on a touch screen.** `prompt {key, text, touch?}`: `touch` replaces `text` in touch mode
 (Touch-Steuerung, read when the prompt shows and again when the mode switches). Write it in touch
 words („Wischen: Schauen“, „Bannlicht, dann Hieb“; the button names are in `src/player/touchMap.ts`)
-and keep it within 22 characters: an interact prompt also labels the Aktion button. The dialogue
+and keep it within 22 characters when an interact prompt also labels the Aktion button. A stick
+prompt (`key: "W A S D"`, `Umschalt`) or one a button answers shows only in the phone prompt
+lane and may take two short lines (48 characters, „Links ziehen: gehen · Rechts wischen: umsehen“). The dialogue
 card's hint says „Enter weiter“, on touch „Tippen: weiter“ (a tap on the card advances).
 
 **A call to talk.** `prompt {npc}` calls the player to talk to that person: within the wider

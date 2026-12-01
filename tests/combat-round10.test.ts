@@ -216,11 +216,23 @@ describe('round 10 · F-22 / F-34: paper and mist pull together by one rule', ()
     add('d');
     add('e');
     expect(lines.map((l) => l.id)).toContain('lesson');
-    expect(lines.filter((l) => !l.pin)).toHaveLength(2);
-    expect(lines.map((l) => l.id)).toEqual(['lesson', 'd', 'e']);
-    // without pins: two lines at most, as before
-    expect(captionToDrop([false, false, false])).toBe(0);
-    expect(captionToDrop([false, false])).toBe(-1);
+    expect(lines.filter((l) => !l.pin)).toHaveLength(1);
+    expect(lines.map((l) => l.id)).toEqual(['lesson', 'e']);
+    // without pins: one line at a time, the newest wins (round thirteen R13-1)
+    expect(captionToDrop([false, false])).toBe(0);
+    expect(captionToDrop([false])).toBe(-1);
+  });
+
+  it('a telegraph is not pushed out by a passing info line (review of round thirteen R13-1)', () => {
+    // ranks: 2 a boss line (telegraph, „Knoten frei“), 1 a plain telegraph, 0 an info line
+    // a boss telegraph is up, the player's blow bounces („prallt ab“): the info line goes, not the telegraph
+    expect(captionToDrop([false, false], 1, [2, 0])).toBe(1);
+    // telegraph, then „Knoten frei – jetzt zuschlagen!“ (both boss lines): the newest wins
+    expect(captionToDrop([false, false], 1, [2, 2])).toBe(0);
+    // an info line up, a telegraph comes: the info line goes
+    expect(captionToDrop([false, false], 1, [0, 2])).toBe(0);
+    // a pinned lesson beside them is never the one to go while an unpinned line can
+    expect(captionToDrop([true, false, false], 1, [2, 2, 0])).toBe(2);
   });
 
   it('held by the Bannlicht, it is undone at once', () => {

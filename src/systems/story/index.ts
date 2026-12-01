@@ -501,8 +501,15 @@ class StoryRuntime {
       const caught = this.engine.beat()?.on?.find((r) => r.id === 'k1_0b.liese-sieht');
       if (caught) this.run(caught.do, false);
     });
-    ctx.events.on('photo:open', () => this.presenter.setSuspended(true));
-    ctx.events.on('photo:close', () => this.presenter.setSuspended(false));
+    ctx.events.on('photo:open', () => {
+      this.presenter.setSuspended(true);
+      this.photoClosedFor = 0;
+      this.photoOpen = true;
+    });
+    ctx.events.on('photo:close', () => {
+      this.presenter.setSuspended(false);
+      this.photoOpen = false;
+    });
     ctx.events.on('photo:good', (shot) => {
       // Photo has already booked this shot. Save the accepted outcome with its album entry.
       if (acceptTourDeerPhoto(this.slice, ctx.state.mutable.flags, shot)) ctx.save.autosave('tour-deer-photo', true);
@@ -1934,6 +1941,7 @@ class StoryRuntime {
   update(dt: number): void {
     const ctx = this.ctx;
     this.time += dt;
+    if (!this.photoOpen) this.photoClosedFor += dt;
     // title cards run on game time (cardClockDt): they wait behind the pause menu / a modal, and a
     // headless `kq.step(n)` moves them n ticks (the chapter card holds the opening beat, M-11)
     this.overlays.tickCard(cardClockDt('update', ctx.loop.manual, ctx.pause.paused, dt));
@@ -2076,8 +2084,13 @@ class StoryRuntime {
       meters: Object.fromEntries(Object.values(this.slice.meters).map((m) => [m.id, m.value])),
       readingFlag: (id) => this.entryFlag(id),
       speed: ctx.player.flying ? 0 : ctx.player.stats.speed,
+      photoClosedFor: this.photoClosedFor,
     };
   }
+
+  /** Game seconds since photo mode closed (0 while open; `photo` conditions, round thirteen). */
+  private photoClosedFor = Infinity;
+  private photoOpen = false;
 
   private anchorPromptKey = '';
 

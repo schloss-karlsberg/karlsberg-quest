@@ -1,6 +1,6 @@
 /**
- * The conversation panel's advance hint (kq-mobile phone pass): „E weiter“ on desktop, the touch
- * button's name („Aktion“) in touch mode, read at render time (Touch-Steuerung switches at runtime).
+ * The conversation panel's advance hint (kq-mobile phone pass): „E weiter“ on desktop, „Tippen: weiter“
+ * in touch mode (the Aktion button hides during a talk, R13-5), read at render time.
  */
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BINDINGS } from '../src/player/input';
@@ -14,10 +14,10 @@ describe('conversation advance hint', () => {
     expect(talkHintKey(null)).toEqual({ label: 'E', touch: false });
   });
 
-  it('names the Aktion button in touch mode, and follows a mode switch', () => {
+  it('asks for a tap on the panel in touch mode (the Aktion button hides in a talk), and follows a mode switch', () => {
     const live = { ...input };
     live.touchMode = true;
-    expect(talkHintKey(live)).toEqual({ label: 'Aktion', touch: true });
+    expect(talkHintKey(live)).toEqual({ label: 'Tippen', touch: true });
     live.touchMode = false;
     expect(talkHintKey(live).label).toBe('E');
   });

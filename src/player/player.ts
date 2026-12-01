@@ -175,6 +175,16 @@ export class Player {
     this.events.emit('player:stance', { stance: s, previous });
   }
 
+  /**
+   * The view after a knockout (round thirteen R13-9): the third-person pitch level again and the
+   * smoothing settled (no fight pull-back, lift or tilt left over); the wake should not open on the
+   * sky, a wall or straight down at the head. The player's chosen zoom stays.
+   */
+  resetView(): void {
+    if (this.rig.mode === 'third') this.pitch = PITCH_REST_3P;
+    this.rig.settle();
+  }
+
   setFlying(on: boolean): void {
     if (on === this.flying) return;
     if (on && !this.world.canFly()) {

@@ -5,7 +5,8 @@
  *  - guide marker:  the guide on the compass (+ distance) while the player is far (> markerDist)
  *                   or the guide is behind the player (> behindDist and outside the view cone);
  *  - one call-out:  the guide calls once per stray episode („Hier drüben!“) when the player is
- *                   > callDist away or has been walking away for awaySeconds; the episode ends
+ *                   > callDist away or has been walking away for awaySeconds (never while the
+ *                   player stands at the current objective, `onGoal`); the episode ends
  *                   when the player is back within episodeEnd;
  *  - „Zur Gruppe“:  after rejoinAfter seconds apart (or > rejoinDist) a prompt offers to hold the
  *                   Epoche key (Q / the touch Epoche button); held for `hold` s → rejoin: the
@@ -29,6 +30,8 @@ export const FIND = {
   /** … or after walking away this long (s) while farther than awayDist. */
   awaySeconds: 10,
   awayDist: 25,
+  /** Within this distance of the current objective (m) the player is on it: no call-out. */
+  goalDist: 20,
   /** The stray episode ends (a new call-out may come) when the player is back within this (m). */
   episodeEnd: 16,
   /** Offer „Zur Gruppe“ after this long apart (s, apart = farther than markerDist) … */
@@ -75,6 +78,11 @@ export interface FindInput {
   moving?: boolean;
   /** Nothing may happen now (a conversation, a cinematic, the curtain …): timers pause, the prompt hides. */
   quiet?: boolean;
+  /**
+   * The player stands at the current objective (the deer stop, the Quelle trough): away from the
+   * group on purpose, so no „Hier drüben!“ call-out (round thirteen R13-14). Marker and prompt stay.
+   */
+  onGoal?: boolean;
 }
 
 export interface FindOutput {
@@ -118,7 +126,7 @@ export function stepFind(s: FindState, i: FindInput, cfg: FindConfig = FIND): Fi
   // the episode: one call-out until the player is back with the group
   let call = false;
   if (dist < cfg.episodeEnd) s.called = false;
-  else if (!s.called && !i.quiet && (dist > cfg.callDist || s.away >= cfg.awaySeconds)) {
+  else if (!s.called && !i.quiet && !i.onGoal && (dist > cfg.callDist || s.away >= cfg.awaySeconds)) {
     s.called = true;
     call = true;
   }

@@ -171,6 +171,11 @@ const ABILITY_TOAST_AFTER = 10;
 /** Seconds of cooldown a boss keeps on every attack while an award waits for or holds the band. */
 const AWARD_BOSS_HOLD = 0.3;
 /**
+ * Game seconds Laub's opening lesson must have been up to count as heard: the dialogue card's own
+ * read minimum (presenter.ts MIN_READ_S), so a player who taps it on once read is not told again.
+ */
+const LESSON_WHOLE_S = 2.2;
+/**
  * Most game seconds one boss supply award may hold the boss's attacks and captions: the reveal title
  * (2.3 s) and the notice's 4.2 s with some slack. The supply comes once per boss, so this bounds the
  * whole hold of a fight; past it the fight goes on as if no award waited.
@@ -236,8 +241,37 @@ class Combat {
   private clearPull = 0;
   private readonly clearDir = new Vector3();
 
+  /**
+   * Laub's opening lesson on its way: it counts as taught once her line has been shown whole
+   * (round thirteen: marked when she started it, a save and load in the middle lost the lesson).
+   * `at`: game time it was asked for; a line that never starts (dropped) frees it after 3 s.
+   */
+  private lessonLine: { group: string; started: boolean; at: number; startedAt: number } | null = null;
+
   private sayLesson(group: string, text: string): void {
+    this.lessonLine = { group, started: false, at: this.ctx.loop.time, startedAt: 0 };
     this.emit('dialogue:say', { speaker: 'laub', text, id: `laub.combat.bossOpening.${group}`, ms: 4400, priority: 'now' });
+  }
+
+  /**
+   * dialogue:active: Laub's lesson line began, or ended. Ended after it was up long enough to read
+   * (LESSON_WHOLE_S of game time), it is taught and checkpointed;
+   * cut off sooner (a knockout, another speaker), it stays untaught and the next opening gives it.
+   */
+  private followLesson(speaker: string | null): void {
+    const line = this.lessonLine;
+    if (!line) return;
+    if (speaker === 'laub') {
+      if (!line.started) line.startedAt = this.ctx.loop.time;
+      line.started = true;
+    } else if (line.started) {
+      this.lessonLine = null;
+      if (this.ctx.loop.time - line.startedAt < LESSON_WHOLE_S) return;
+      const flags = this.ctx.state.mutable.flags;
+      flags[BOSS_OPENING_TAUGHT] = true;
+      flags[`combat.bossOpeningLesson.${line.group}`] = true;
+      this.ctx.save.autosave('combat-boss-lesson', true);
+    }
   }
   private readonly clearWakeOnStateChange: () => void;
 
@@ -266,6 +300,7 @@ class Combat {
     this.visuals.setAssets(ctx.quality.level === 'low' ? null : ctx.assets);
     ctx.quality.listeners.push((_p, level) => this.visuals.setAssets(level === 'low' ? null : ctx.assets));
     this.hud = new CombatHud(ctx.ui.hud, ctx.ui.layer('combat'));
+    ctx.ui.bossBand?.watch(this.hud.tell);
     this.targeting = new Targeting(ctx.scene, ctx.ui.layer('combat'));
     this.viewmodel.setStage(stageOf(ctx.state.state.systems.progression?.equipped?.weapon));
     this.wire();
@@ -370,7 +405,10 @@ class Combat {
       upsertGroup(this.slice().groups, { ...r });
     });
     ev.on('enemy:despawn', ({ group }) => this.sim.despawn(group));
-    ev.on('dialogue:active', ({ speaker }) => (this.speaking = speaker !== null));
+    ev.on('dialogue:active', ({ speaker }) => {
+      this.speaking = speaker !== null;
+      this.followLesson(speaker);
+    });
     ev.on('stats:changed', ({ stats }) => {
       this.statsFromProgression = stats;
       this.applyStats();
@@ -456,6 +494,7 @@ class Combat {
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
     ev.on('photo:combat-blocked', ({ text }) => this.caption(text, 'info', 2200, true));
     ev.on('save:loaded', () => {
+      this.lessonLine = null;
       this.bossAttempt = null;
       this.deathSlow = 0;
       this.awardHoldLeft = 0;
@@ -491,7 +530,11 @@ class Combat {
     ev.on('hunt:alert', ({ state }) => (this.hunted = state === 'chasing'));
     ev.on('hunt:end', () => (this.hunted = false));
     ev.on('player:teleport', () => {
-      if (this.wakePending || this.sim.p.dead) this.hud.clearWorld();
+      if (this.wakePending || this.sim.p.dead) {
+        this.hud.clearWorld();
+        // the wake opens on a level view at the player's own zoom (R13-9: still tilted at the sky)
+        ctx.player.resetView?.();
+      }
       if (this.sim.p.dead && this.caughtSent) this.revive();
       // caught by a story threat (fire, pack, oblivion) and woken: whole again too
       else if (this.wakePending) this.restore('wake');
@@ -563,6 +606,7 @@ class Combat {
   private revive(): void {
     this.deadT = -1;
     this.caughtSent = false;
+    this.ctx.player.resetView?.();
     this.restore('wake');
     const missing = this.wakeBalms - this.balmCount();
     this.wakeBalms = 0;
@@ -756,6 +800,27 @@ class Combat {
     }
     this.awardHoldLeft = 0;
     for (const c of this.deferredCaptions.splice(0)) this.hud.caption(c.text, c.cls, c.ms, true);
+  }
+
+  /** The Bannlicht rule was shown within the last 12 s of game time. */
+  private immuneHintRecent(): boolean {
+    const last = this.lastCaption.get('immuneHint');
+    return last !== undefined && this.ctx.loop.time - last < 12;
+  }
+
+  /**
+   * „Ungreifbar – erst Bannlicht (G), dann zuschlagen.“ at the first bounced hit and again while the
+   * player keeps hitting in vain (every third bounce, the sim's immuneHint): pinned, also with
+   * subtitles off, and on touch the Bannlicht button lights up (round thirteen R13-10: a new player
+   * died at the Irrlichter without seeing the rule).
+   */
+  private showImmuneHint(refilled: boolean): void {
+    const ctx = this.ctx;
+    this.lastCaption.set('immuneHint', ctx.loop.time);
+    const hint = t(ctx.input.touchMode ? 'combat.immuneHint.touch' : 'combat.immuneHint', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') });
+    // The player needs this instruction while the fight is holding back automatic notices.
+    this.caption(hint + (refilled ? ` ${t('combat.immuneRefill')}` : ''), 'info', 3200, true);
+    if (ctx.input.touchMode) ctx.events.emit('touch:cue', { button: 'bannlicht', ms: 3200 });
   }
 
   private captionOnce(key: string, text: string, cls = '', every = 4, ms = 1600): void {
@@ -966,11 +1031,15 @@ class Combat {
       }
       case 'bossLesson': {
         const laub = ctx.state.state.flags['story.laub'] === true;
-        if (ev.announce && laub && this.speaking) {
-          // Laub never cuts into her own line (round-eleven retest F-Z2: the interrupted line then
-          // played again from the start). The lesson is not given yet, so it is not marked as
-          // taught: the sim gives it again at this boss's next opening (exposeBoss), also after a
-          // wipe or Continue from the checkpoint saved here, and never twice.
+        const line = this.lessonLine;
+        if (line && !line.started && ctx.loop.time - line.at > 3) this.lessonLine = null;
+        const pending = ev.announce && laub && this.lessonLine?.group === ev.e.group;
+        if (ev.announce && laub) {
+          // Laub's lesson counts as taught only once her line has been shown whole (followLesson
+          // marks it and checkpoints): a save and load in the middle gives it again (round thirteen).
+          // She never cuts into her own line either (round-eleven retest F-Z2: the interrupted line
+          // then played again from the start); the sim gives it again at this boss's next opening
+          // (exposeBoss), also after a wipe or Continue from the checkpoint saved here, never twice.
           const flags = ctx.state.mutable.flags;
           delete flags[BOSS_OPENING_TAUGHT];
           delete flags[`combat.bossOpeningLesson.${ev.e.group}`];
@@ -979,7 +1048,7 @@ class Combat {
         if (!ev.announce) break;
         const text = bossOpeningLesson(ev.e.kind, ctx.loop.manual);
         if (laub) {
-          if (!this.speaking) this.sayLesson(ev.e.group, text);
+          if (!this.speaking && !pending) this.sayLesson(ev.e.group, text);
         } else this.caption(text, 'boss', 4400, true);
         break;
       }
@@ -988,6 +1057,7 @@ class Combat {
         if (!rm) this.visuals.glance(e.x, e.y + 0.5, e.z);
         this.audio.immune(this.posOf(e, 0.5));
         if (this.safe) this.captionOnce('safe', t('combat.safe'), 'info', 8);
+        else if (!this.immuneHintRecent()) this.showImmuneHint(false);
         else this.captionOnce('immune', t(ctx.input.touchMode ? 'combat.immune.touch' : 'combat.immune', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') }), 'info', 6, 2600);
         if (st.damageNumbers !== false) this.hud.number('–', e.x, e.y + 0.8, e.z, 'immune', undefined, this.numberSpan(e));
         break;
@@ -1002,9 +1072,7 @@ class Combat {
       }
       case 'immuneHint': {
         this.audio.whiff();
-        const hint = t(ctx.input.touchMode ? 'combat.immuneHint.touch' : 'combat.immuneHint', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') });
-        // The player needs this instruction while the fight is holding back automatic notices.
-        this.caption(hint + (ev.refilled ? ` ${t('combat.immuneRefill')}` : ''), 'info', 3200, true);
+        this.showImmuneHint(ev.refilled);
         break;
       }
       case 'reform': {

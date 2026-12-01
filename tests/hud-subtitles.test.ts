@@ -116,7 +116,7 @@ describe('Hud subtitles', () => {
     hud.subtitle(null, '[Vögel zwitschern.]', 4000);
     hud.subtitle(null, '[Die Rehe flüchten.]', 2800, false, true);
     const box = (hud.el as unknown as El).find((el) => el.className === 'kq-subtitles')!;
-    expect(box.children.map((line) => line.className)).toEqual(['', 'kq-finder-caption']);
+    expect(box.children.map((line) => line.className)).toEqual(['kq-sub-sound', 'kq-finder-caption']);
     vi.advanceTimersByTime(2800);
     expect(subtitleBox(hud)()).toEqual(['[Vögel zwitschern.]']);
   });
@@ -131,6 +131,14 @@ describe('Hud subtitles', () => {
     expect(hud.captionLines).toBe(0);
     hud.subtitle('Jost', 'Diane! Bijou!', 4000);
     expect(hud.captionLines).toBe(0);
+  });
+
+  it('marks sound captions, so the phone boss band can fold older ones away but never a spoken line', () => {
+    const hud = new Hud();
+    hud.subtitle('Imhoff', 'Hier stand das Schloss.', 4000);
+    hud.subtitle(null, '[Hitze. Das Feuer brüllt ganz nah]', 4000);
+    const box = (hud.el as unknown as El).find((el) => el.className.includes('kq-subtitles'))!;
+    expect(box.children.map((line) => line.className)).toEqual(['', 'kq-sub-sound']);
   });
 
   it('separates a fictional ambient caption from its label with a space', () => {

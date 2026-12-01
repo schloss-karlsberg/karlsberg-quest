@@ -4,7 +4,7 @@ aliases:
 - TASK-100
 title: Fix the first 15 minutes of the guided tour
 slug: first-15-minutes-playtest-fixes
-status: todo
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -18,17 +18,19 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Fix the first 15 minutes of the guided tour
 
-- [ ] Optional tour writing: decide whether to give Marlene and the guide a conversation at the
-  early stop. This needs an authored exchange and belongs with tour writing.
-- [ ] If a save from the unmerged #151 revision turns up with Liese placed during `tour/t18`,
-  preserve its raw slot in a fixture and check whether her favour opens before the arrival
-  dialogue ends. Start with `src/systems/npc/index.ts` and the `k1_0b` enablement in
-  `content/story/01-kapitel-1.story.json`. The shipped tour does not spawn that placement.
+- [x] Optional tour writing (Marlene and the guide at the early stop): decided against an extra
+  exchange (round thirteen, owner can reverse). The first minutes stay short and every line in
+  them is recorded; a new exchange would add unvoiced talk before the player walks.
+- [x] Liese placed during `tour/t18` from the unmerged #151 revision: that revision never shipped,
+  so no player save can carry the placement, and the shipped tour does not spawn it. Nothing to
+  preserve; reopen only if such a save is reported.
+- [x] Dogs in a crowd gap (earlier notes): `tests/crowd-slide.test.ts` keeps both tour dogs a
+  player's passage away from every visitor and on their walk slots.
 
 Done on main: visitor and dog passage clearance, shared tour bearing, first-shift goals,
 the reachable coat and its recorded briefing, clink pacing, wrapping and the first chestnut

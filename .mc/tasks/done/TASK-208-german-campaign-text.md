@@ -4,7 +4,7 @@ aliases:
 - TASK-208
 title: Proofread the German campaign text and controls
 slug: german-campaign-text
-status: review
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Proofread the German campaign text and controls
@@ -69,3 +69,7 @@ matched to the corrected subtitle. A short label may also appear in the tracker 
 - TASK-014 lists the stale Relief-Blick direction and two existing hard-coded key cues for recording.
 - Hosted browser checks cover font fit. The shipped speech hashes cover recording consistency.
   Hands-on pronunciation verification is tracked in TASK-202.
+
+## Verification on main (2026-12-01)
+
+- Every step done in PR #182 (merged 2026-11-30, hosted run 46471523412); `tests/campaign-text.test.ts` guards the copy rules; `pnpm validate` passes on main.

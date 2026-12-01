@@ -4,7 +4,7 @@ aliases:
 - TASK-206
 title: Make boss attack openings readable on the marker route
 slug: readable-boss-openings
-status: review
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Make boss attack openings readable on the marker route
@@ -31,3 +31,8 @@ updated: 2026-11-30
 - [x] Add the reduced-motion browser regression at 640 × 360 and 844 × 390.
 
 Manual combat and audio verification is tracked in TASK-202.
+
+## Verification on main (2026-12-01)
+
+- Openings, dodge window, feedback and the 50-seed comparison: PR #186 merged; `tests/boss-openings.test.ts`, `tests/combat-human.test.ts`, `tests/combat-balance.test.ts`.
+- Reduced-motion browser regression at 640 × 360 and 844 × 390: `e2e/touch.spec.ts` (PR #186).

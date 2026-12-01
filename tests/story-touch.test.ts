@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { touchPromptCopy, touchPromptIcon } from '../src/player/touchMap';
 import type { Action, PromptAction, StoryFile } from '../src/systems/story/types';
 import { validateStories } from '../src/systems/story/validate';
 
@@ -44,13 +45,26 @@ describe('story prompts on a touch screen', () => {
     for (const p of desktop) {
       expect(p.touch, p.text!).toBeTruthy();
       expect(p.touch!).not.toMatch(DESKTOP);
-      expect(p.touch!.length, p.touch).toBeLessThanOrEqual(22);
+      // An interact prompt's text labels the Aktion button (22 characters); a stick prompt has no
+      // button and wraps in the phone prompt lane (two short lines at 640×360).
+      const onButton = touchPromptIcon(p.key ?? null, p.touch) === 'interact';
+      expect(p.touch!.length, p.touch).toBeLessThanOrEqual(onButton ? 22 : 48);
     }
   });
 
-  it('the first prompt (walking) speaks of swiping on touch', () => {
+  it('the first prompt teaches walking with the stick and looking by swiping on touch (R13-4)', () => {
     const first = prompts.find((p) => p.key === 'W A S D')!;
-    expect(first.touch).toBe('Wischen: Schauen');
+    expect(first.touch).toBe('Links ziehen: gehen · Rechts wischen: umsehen');
+    // the stick and the swipe, named as the touch controls name them („Umsehen“, the stick hint)
+    expect(first.touch).toMatch(/gehen/);
+    expect(first.touch).toMatch(/wischen: umsehen/);
+    // no button answers it: the line sits in the prompt lane, already capitalised
+    expect(touchPromptIcon(first.key!, first.touch)).toBeNull();
+    expect(touchPromptCopy(first.touch!)).toBe(first.touch);
+    // the keyboard text is unchanged
+    expect(first.text).toBe('Zum Gehen halten · ins Bild klicken, dann mit der Maus schauen');
+    // the swipe is practised at the next stop
+    expect(prompts.find((p) => p.key === 'Maus')?.touch).toMatch(/^Wischen/);
   });
 
   it('tells touch players to move the stick all the way forward to sprint', () => {
@@ -69,5 +83,10 @@ describe('story prompts on a touch screen', () => {
     expect(ok.warnings).toEqual([]);
     expect(validateStories([{ file: 'c.story.json', story: file(3) }]).errors.map((e) => e.message).join()).toMatch(/touch must be a text/);
     expect(validateStories([{ file: 'c.story.json', story: file('Ein viel zu langer Hinweis für den Knopf') }]).warnings.map((e) => e.message).join()).toMatch(/Aktion button/);
+    // a stick prompt (no button) may take two lines in the prompt lane, not more
+    const stick = (touch: string): StoryFile =>
+      ({ chapter: 'c', order: 0, title_de: 'C', start: 'b', beats: [{ id: 'b', enter: [{ do: 'prompt', key: 'W A S D', text: 'Gehen', touch }], complete: { manual: true } }] }) as unknown as StoryFile;
+    expect(validateStories([{ file: 'c.story.json', story: stick('Links ziehen: gehen · Rechts wischen: umsehen') }]).warnings).toEqual([]);
+    expect(validateStories([{ file: 'c.story.json', story: stick('Links ziehen: gehen · Rechts wischen: umsehen · und noch mehr') }]).warnings.map((e) => e.message).join()).toMatch(/prompt lane/);
   });
 });

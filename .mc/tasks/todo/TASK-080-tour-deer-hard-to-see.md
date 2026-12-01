@@ -24,6 +24,17 @@ updated: 2026-11-30
 
 # Tour deer are hard to see from the sneak path
 
+## Round thirteen (2026-12-01, PR #196)
+
+- Done: the stop's clocks stand still while photo mode is open and for 25 s after it closes; it
+  never ends or moves the player under the lens (`photo` condition, `tests/tour-deer-photo-timer.test.ts`).
+- Done: darker grey-brown coat (luminance below the haze) with the white rump patch for contrast.
+- Measured on SwiftShader: no terrain ridge between the stop or the 15 m point and the glade; the
+  pair is 0.7 m tall and reads as two small shapes at 15 m at 1×. From the marker approach the
+  third-person avatar stands right on the camera's line to them.
+- Left for a model pass: a real roe model (the stand-in is a scaled horse rig) with a readable
+  silhouette at 15–30 m, and a check of the deer under fog on a real GPU.
+
 ## Current work
 
 - Check same-era load during the deer cinematic for a camera-angle overwrite.

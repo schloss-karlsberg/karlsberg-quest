@@ -270,7 +270,9 @@ telegraphs ×1.4, one attacker at a time, enemy HP ×0.75.
 ### 4.5 Being undone, waking up
 
 Lebenskraft 0 → `player:died` → `player:caught {by:'combat'}` → the story's curtain ("Der Nebel hat
-dich niedergeworfen.") → wake at the beat's `wake` place / the chapter checkpoint (as for the pack).
+dich niedergeworfen.") → wake at the beat's `wake` place / the chapter checkpoint (as for the pack). The wake opens on a
+level third-person view with the smoothing settled and the player's chosen zoom kept
+(`Player.resetView`, round thirteen R13-9).
 Quest progress, items and XP carry through a knockout. Only surviving encounter members can
 rematerialise after a knockout or era shift. Surviving regular enemies can return at full health.
 Bosses rematerialise at the start of the recorded phase after a knockout or era return. Continue
@@ -368,7 +370,10 @@ All invented, all spectral, all with German names. Data: `src/rpg/enemies.ts` (i
   the rule; later bosses teach only after glancing hits. Laub never cuts into her own line for
   it: while a line is spoken, the lesson waits for the next opening with nobody speaking (round
   eleven retest). A waiting lesson is not marked as taught, so a wipe or Continue before that
-  opening still gives it. The Bullet-Time sentence appears only under `?manual` / the pilot's bullet time.
+  opening still gives it. Her lesson counts as taught (and is checkpointed) only once her line has
+  been up long enough to read (2.2 s of game time, the dialogue card's read minimum), so a save
+  and load in the middle of it, or a knockout or another speaker cutting it short, gives it again
+  (round thirteen). The Bullet-Time sentence appears only under `?manual` / the pilot's bullet time.
 - The marker-route check uses open ground, earned gear and unspent talents. Across the 50 fixed
   seeds per fight, the novice wins within three tries and the competent profile wins first try.
   The second phase introduces an attack in every boss trial. The three Küchenhof fights, the
@@ -1078,12 +1083,23 @@ the player's input still goes in front of it, and a page or the pause menu stops
 column: the boss bar on top and exactly one slot 8 px under it, as wide as the bar and 8 px clear of
 the Epoche button. A telegraph caption owns the slot while it is up (16 px type, two lines fit at
 640×360); the notice (an award or a refusal) uses the same slot after it: an award waits for the
-caption, and a refusal waits for it too and then shows whole. The Aktion pill leaves the band
+caption, and a refusal waits for it too and then shows whole. A refusal already up when a caption
+comes stays whole and moves under the caption (round thirteen: they shared the slot for about a
+second). The Aktion pill leaves the band
 while the bar is up: it sits low at the left of the thumb arc, above Balsam and Kastanie, left of
-the Laterne and under the Epoche button, clear of the stick's left 42 % of the screen. Below 700 px
+the Laterne and under the Epoche button, clear of the stick's left 42 % of the screen. When the column runs past the pill's top (a pinned
+lesson of three or more lines, or a caption with a refusal under it, at 640×360 and 667×375), the
+pill steps back, hidden and not tappable, until the text goes (`src/ui/bossBand.ts`). Below 700 px
 width the map steps back while the bar is up and returns when it leaves. With a radio line up the
 bar keeps its place between the radio card and the map and the caption and notice stay under the
-card. Desktop and taller touch layouts are unchanged. `e2e/touch-layout.spec.ts` measures the band
+card and the bar, 8 px clear of the Epoche button (round thirteen: at 640×360 the notice lay over it,
+and the caption covered the bar's „Phase 1 von 3“ line). One telegraph caption at a time, everywhere:
+the newest replaces the one before (round thirteen R13-1: the telegraph and „◆ Knoten frei – jetzt
+zuschlagen!“ stood together at every opening), except that an info line („prallt ab“) never pushes
+out a telegraph: boss lines outrank plain telegraphs, which outrank info lines, and the lowest rank
+goes first (`captionToDrop`). A pinned lesson stays beside it. Ambient captions
+(„[Hitze …]“) take the bottom edge between the vitals and the Kastanie button while the bar is up,
+the newest sound caption only; a spoken line stays (R13-2). Desktop and taller touch layouts are unchanged. `e2e/touch-layout.spec.ts` measures the band
 at 640×360, 667×375, 844×390 and 932×430. Background clue pages yield to world prompts. A page the player requested stays eligible at its source. An open page hides the prompt and keeps „Notiert“ and the keyboard's Esc hint in view while the page text scrolls.
 
 The payout names the quest and summarizes earned EP, items that fit in the inventory, skill gains
@@ -1852,7 +1868,9 @@ Results: Steinbrecher win 68 → 88 %, Raffschatten pack HP left 39 → 46 %. Th
   the departure echo rolls three wagons with torchbearers north into the fog. **K2 pacing:** the
   308 m crouch-walk is now a ≤ 60 s sneak — three hounds patrol a 34 m area across the trail, each
   casting an amber sight cone on the frost (`flags['hunt.cones']`: as long as the range it would
-  notice you at right now, as wide as its view; it deepens to red when it sees you), until the
+  notice you at right now, as wide as its view; it deepens to red when it sees you; in a chase the
+  fill fades to 30 % and the inked borders carry the shape, round thirteen; reduced motion stops its
+  pulse and marching rim), until the
   hedge 80 m on: "Sicher. Aufstehen." (toast + Laub), the pack leaves. Sentries on their beats keep
   their noses up: only the cones and their ears give you away, never your prints (TASK-065). The Kabinett door (68 s of
   listening) is two short looks through the crack (< 20 s together): E puts your eye to the gap

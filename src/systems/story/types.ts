@@ -171,6 +171,7 @@ export type Condition =
   | ChosenCond
   | ChapterTimerCond
   | SpeedCond
+  | PhotoCond
   | QuestCond
   | LevelCond;
 
@@ -196,6 +197,14 @@ export interface LevelCond {
  */
 export interface SpeedCond {
   speed: { gte?: number; lte?: number };
+}
+/**
+ * Photo mode is open, or was closed less than `within` seconds ago (game time; default 0). A beat
+ * timer that must not run out under the lens: `"timerWhile": { "not": { "photo": { "within": 20 } } }`
+ * (round thirteen: the deer stop timed out while the player searched in the viewfinder).
+ */
+export interface PhotoCond {
+  photo: { within?: number };
 }
 
 export const CONDITION_KEYS = [
@@ -225,6 +234,7 @@ export const CONDITION_KEYS = [
   'speed',
   'quest',
   'level',
+  'photo',
 ] as const;
 
 // ---------------------------------------------------------------------------------------------

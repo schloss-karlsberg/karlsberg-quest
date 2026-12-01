@@ -29,7 +29,16 @@ export interface ConeSpec {
   level: number;
   seen?: number;
   rgb?: readonly [number, number, number];
+  /** How much of the fill is drawn (0..1, default 1); the inked border and the fence stay whole. */
+  wash?: number;
 }
+
+/**
+ * The fill of a chasing pack's fans (round thirteen R13-15): 230° fans of every hound at 1.35× range
+ * overlapped into a saturated pink ground to the horizon, which read like a render fault. In a chase
+ * the stain is faint and the borders carry the shape; sneaking keeps the full stain.
+ */
+export const CHASE_WASH = 0.3;
 
 /** The pack's fans (one per standing hound), exactly as K2 drew them before the cones took a list. */
 export function packCones(sim: PackSim): ConeSpec[] {
@@ -41,7 +50,7 @@ export function packCones(sim: PackSim): ConeSpec[] {
   for (const a of sim.agents) {
     if (out.length >= MAXC) break;
     if (a.kind !== 'hound' || a.lie > 0.5) continue;
-    out.push({ x: a.x, z: a.z, yaw: a.heading, range, fov, level: Math.min(1, a.awareness), seen: Math.min(1, a.sees * 2) });
+    out.push({ x: a.x, z: a.z, yaw: a.heading, range, fov, level: Math.min(1, a.awareness), seen: Math.min(1, a.sees * 2), wash: st === 'chasing' ? CHASE_WASH : 1 });
   }
   return out;
 }
@@ -211,6 +220,7 @@ export class SightCones {
       const g = a.rgb ? a.rgb[1] : 0.3 - 0.12 * aw - 0.22 * seen;
       const bl = a.rgb ? a.rgb[2] : 0.02;
       const pulse = 0.85 + 0.15 * Math.sin(time * 3 + c);
+      const wash = Math.min(1, Math.max(0, a.wash ?? 1));
       const base = c * vPer;
       for (let ri = 0; ri <= RINGS; ri++) {
         const f = ri / RINGS;
@@ -226,7 +236,7 @@ export class SightCones {
           this.pos[v * 3 + 1] = heightAt(x, z) + 0.12;
           this.pos[v * 3 + 2] = z;
           // strong near the hound, still a clear stain at its range (the border is the shader's)
-          const alpha = Math.min(0.85, (0.42 * (1 - f) + 0.3) * pulse * (0.9 + 0.3 * hot)) * this.k;
+          const alpha = Math.min(0.85, (0.42 * (1 - f) + 0.3) * pulse * (0.9 + 0.3 * hot)) * this.k * wash;
           this.uf[v * 2] = u;
           this.uf[v * 2 + 1] = f;
           this.col[v * 4] = r;

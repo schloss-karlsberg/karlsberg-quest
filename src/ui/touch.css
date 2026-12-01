@@ -63,10 +63,44 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
   margin: -56px 0 0 -56px;
   border-radius: 50%;
   border: 2px solid rgba(239, 230, 210, 0.35);
-  background: radial-gradient(circle, rgba(20, 17, 13, 0.25), rgba(20, 17, 13, 0.45));
+  /* light enough that the vitals under a thumb stay readable (round thirteen R13-16) */
+  background: radial-gradient(circle, rgba(20, 17, 13, 0.06), rgba(20, 17, 13, 0.16));
   pointer-events: none;
 }
 .kq-t-stick.kq-hidden {
+  display: none;
+}
+/* the stick's resting hint until it first moves the player (round thirteen R13-4) */
+.kq-t-stick-ghost {
+  position: absolute;
+  left: calc(34vw + var(--kq-safe-l) / 2);
+  bottom: calc(22px + var(--kq-safe-b));
+  width: 96px;
+  height: 96px;
+  margin-left: -48px;
+  border-radius: 50%;
+  border: 2px dashed rgba(239, 230, 210, 0.5);
+  pointer-events: none;
+  & .kq-t-knob {
+    opacity: 0.45;
+  }
+  & span {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    transform: translateX(-50%);
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: rgba(20, 17, 13, 0.6);
+    color: #efe6d2;
+    font: 600 13px/1.3 var(--serif);
+    white-space: nowrap;
+  }
+}
+.kq-t-stick-ghost.kq-hidden,
+/* the ghost comes before the stick in the DOM, so a sibling selector cannot see the stick */
+.kq-touch:has(> .kq-t-stick:not(.kq-hidden)) > .kq-t-stick-ghost,
+html[data-kq-photo] .kq-t-stick-ghost {
   display: none;
 }
 .kq-t-knob {
@@ -1429,6 +1463,71 @@ html[data-kq-touch] .kqs-end-choices {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
+/* The last choice of the game on a landscape phone (round-thirteen sweep: at 640×360 the choice
+   scrolled Laub's line and the cards' feet out of view). Smaller type and objects fit the whole page,
+   heading to the „Fiktion“ note, without scrolling. */
+@media (max-height: 430px) {
+  html[data-kq-touch] .kq-modal.kqs-ending:not(.kqs-end-credits) {
+    padding-top: 8px;
+    padding-bottom: 6px;
+    & .kqs-end-head {
+      margin-bottom: 0;
+    }
+    & .kqs-end-kicker {
+      font-size: 16px;
+      line-height: 1.1;
+    }
+    & .kqs-end-title {
+      font-size: 24px !important;
+      line-height: 1.1;
+    }
+    & .kqs-end-intro {
+      margin: 2px 0;
+      font-size: 14px !important;
+      line-height: 1.3;
+    }
+    & .kqs-end-laub {
+      margin: 0;
+      gap: 10px;
+      font-size: 14px;
+      line-height: 1.3;
+    }
+    & .kqs-end-laub p {
+      margin: 0;
+    }
+    & .kqs-end-laub .kqs-end-portrait {
+      width: 34px;
+      height: 34px;
+    }
+    & .kqs-end-choices {
+      margin-top: 4px;
+    }
+    & .kqs-end-choice {
+      gap: 0;
+      padding: 4px 6px;
+    }
+    & .kqs-end-obj svg {
+      width: 60px;
+      height: 38px;
+    }
+    & .kqs-end-label {
+      font-size: 18px;
+      line-height: 1.15;
+    }
+    & .kqs-end-what {
+      font-size: 12.5px;
+      line-height: 1.2;
+    }
+    & .kqs-end-hint {
+      font-size: 14.5px;
+      line-height: 1.15;
+    }
+    & .kqs-fic-note {
+      margin: 2px 0 0;
+      font-size: 12px;
+    }
+  }
+}
 
 @media (max-height: 500px) {
   /* Keep the compass between the tracker and the touch buttons even with no radio line. */
@@ -1639,16 +1738,23 @@ html[data-kq-touch] .kqs-curtain {
 }
 
 /* The boss band on a landscape phone (round-twelve retest): one centred column, the boss bar on top
-   and exactly one slot under it, 8 px below the bar and as wide as it. The column keeps 8 px clear of
-   the Epoche button at the arc's left (right 160 + 52 px, scaled, from the arc's 18 px inset). The
-   telegraph caption owns the slot while it is up; the notice (an award, a refusal) uses the same
-   slot after it (ActionNotices waits for the caption). With a radio line up the bar sits between
-   the radio card and the map, and caption and notice keep their places under the card. The Aktion
-   pill leaves the band: it sits low at the left of the thumb arc, just above the bottom row
-   (Balsam, Kastanie), left of the Laterne and under the Epoche button, and keeps clear of the
-   stick's part of the screen (touch.ts: left 42 %). Desktop and taller touch layouts keep their
-   places. */
+   and one slot under it, 8 px below the bar and as wide as it. The column keeps 8 px clear of the
+   Epoche button at the arc's left (right 160 + 52 px, scaled, from the arc's 18 px inset:
+   --kq-t-epoche-clear). The telegraph caption owns the slot while it is up; a notice (an award, a
+   refusal) waits for it (ActionNotices). A refusal already up when a caption comes stays whole and
+   moves under the caption (round thirteen: they shared the slot for about a second); BossBand
+   publishes the caption's bottom edge as --kq-tell-bottom. With a radio line up the bar sits between
+   the radio card and the map, and caption and notice sit under the card and the bar, clear of the
+   Epoche button (round thirteen: at 640×360 the notice lay over it). The Aktion pill leaves the
+   band: it sits low at the left of the thumb arc, just above the bottom row (Balsam, Kastanie), left
+   of the Laterne and under the Epoche button, and keeps clear of the stick's part of the screen
+   (touch.ts: left 42 %). A pinned lesson of three or more lines can run past the pill's top: then
+   the pill steps back for the lesson's few seconds (BossBand sets data-kq-band-full; round
+   thirteen). Desktop and taller touch layouts keep their places. */
 @media (max-height: 500px) {
+  html[data-kq-touch] {
+    --kq-t-epoche-clear: calc(var(--kq-t-arc-inset) + 8px + 212px * var(--kq-t-arc-scale) + var(--kq-safe-r));
+  }
   html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])):not(:has(.kqs-dlg.kqs-show)) {
     & .kq-hud .kq-dock-boss:has(.kqc-boss:not([style*='display: none'])) {
       right: calc(max(168px + 90px * var(--kq-minimap-slot, 0), 26px + 212px * var(--kq-t-arc-scale)) / var(--kq-t-hud-zoom));
@@ -1658,27 +1764,64 @@ html[data-kq-touch] .kqs-curtain {
         var(--kq-boss-left, calc(174px + var(--kq-safe-l)));
       transform: none;
     }
+    & .kq-root:has(.kqc-boss:not([style*='display: none'])) > .kq-action-notice {
+      top: max(calc(var(--kq-boss-bottom, 0px) + 8px), calc(var(--kq-tell-bottom, 0px) + 6px));
+      left: var(--kq-boss-left, calc(174px + var(--kq-safe-l)));
+      right: var(--kq-boss-right, calc(172px + var(--kq-safe-r)));
+    }
+  }
+  /* a radio line up: caption and notice under the card and the bar, left of the Epoche button */
+  html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])):has(.kqs-dlg.kqs-show) {
+    & .kqc-tell {
+      inset: max(var(--kq-phone-notice-top), calc(var(--kq-boss-bottom, 0px) + 8px)) var(--kq-t-epoche-clear) auto
+        calc(174px + var(--kq-safe-l));
+      transform: none;
+    }
+    & .kq-root:has(.kqc-boss:not([style*='display: none'])) > .kq-action-notice {
+      top: max(var(--kq-phone-notice-top), calc(var(--kq-boss-bottom, 0px) + 8px), calc(var(--kq-tell-bottom, 0px) + 6px));
+      left: calc(174px + var(--kq-safe-l));
+      right: var(--kq-t-epoche-clear);
+    }
+  }
+  html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])) {
     /* two lines of a telegraph fit the slot above the Aktion pill at 640×360 */
     & .kqc-tell span {
       font-size: calc(16px * var(--sub-scale, 1));
       line-height: 1.2;
     }
     & .kq-root:has(.kqc-boss:not([style*='display: none'])) > .kq-action-notice {
-      top: calc(var(--kq-boss-bottom, 0px) + 8px);
-      left: var(--kq-boss-left, calc(174px + var(--kq-safe-l)));
-      right: var(--kq-boss-right, calc(172px + var(--kq-safe-r)));
       max-width: none;
       padding: 5px 9px;
       font-size: 13px;
       line-height: 1.25;
       transform: none;
     }
+    /* Ambient captions („[Hitze …]“) sat under the Aktion pill and over the band at 640×360
+       (round thirteen R13-2): with the bar up they take the bottom edge between the vitals and the
+       Kastanie button, under the pill, the newest sound caption only, in smaller type. */
+    & .kq-hud .kq-subtitles {
+      left: calc(174px / var(--kq-t-hud-zoom));
+      right: calc((26px + 274px * var(--kq-t-arc-scale)) / var(--kq-t-hud-zoom));
+      top: auto;
+      bottom: calc(4px / var(--kq-t-hud-zoom));
+      width: auto;
+      transform: none;
+      font-size: calc(13px / var(--kq-t-hud-zoom));
+      line-height: 1.2;
+    }
+    /* only older sound captions fold away: a spoken line stays (review of round thirteen) */
+    & .kq-hud .kq-subtitles > div.kq-sub-sound:not(:last-child) {
+      display: none;
+    }
+    & .kq-t-btn.interact {
+      right: 212px;
+      bottom: 62px;
+      width: max-content;
+      max-width: min(var(--kq-t-action-max-width),
+        calc((58vw - 24px - var(--kq-safe-r)) / var(--kq-t-arc-scale) - 212px));
+    }
   }
-  html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])) .kq-t-btn.interact {
-    right: 212px;
-    bottom: 62px;
-    width: max-content;
-    max-width: min(var(--kq-t-action-max-width),
-      calc((58vw - 24px - var(--kq-safe-r)) / var(--kq-t-arc-scale) - 212px));
+  html[data-kq-touch][data-kq-band-full] .kq-t-btn.interact {
+    visibility: hidden;
   }
 }

@@ -135,6 +135,8 @@ declare module '../core/events' {
     'hunt:horn': { signal: 'search' | 'found' | 'lost' | 'call-off'; x: number; z: number; mode?: string };
     'lantern:toggle': { lit: boolean };
     'lantern:availability': { available: boolean };
+    /** Point at one touch button for `ms` (combat: the Bannlicht button while hits bounce, R13-10). */
+    'touch:cue': { button: string; ms: number };
     'lantern:oil': { oil: number };
     'lantern:empty': Record<string, never>;
 

@@ -134,6 +134,8 @@ export class Hud {
 
   /** Re-fit the zones (set once the observers exist). */
   private fit: (() => void) | null = null;
+  /** Runs after each zone fit (the boss bar moved): the phone boss band measures again. */
+  afterFit: (() => void) | null = null;
   private mode = '';
 
   /**
@@ -289,6 +291,7 @@ export class Hud {
         this.tl.classList.remove('kq-tl-tight');
         if (this.tl.scrollHeight > this.tl.clientHeight + 1) this.tl.classList.add('kq-tl-tight');
         this.tl.classList.toggle('kq-tl-clipped', this.tl.scrollHeight > this.tl.clientHeight + 1);
+        this.afterFit?.();
       };
       this.fit = fit;
       const ro = new ResizeObserver(fit);
@@ -506,7 +509,8 @@ export class Hud {
       return () => this.dropSubtitle(shown);
     }
     const line: SubtitleLine = {
-      el: h(inViewfinder ? 'div.kq-finder-caption' : 'div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
+      // a sound caption („[Hitze …]“) is marked: the phone boss band folds older ones away (touch.css)
+      el: h(inViewfinder ? 'div.kq-finder-caption' : speaker === null ? 'div.kq-sub-sound' : 'div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
       key,
       ms,
       shownAt: 0,

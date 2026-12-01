@@ -26,7 +26,7 @@ import type { GameContext } from '../../core/context';
 import { t } from '../../i18n';
 import { actionLabel } from '../../ui/actionLabel';
 import { peopleOf, peopleSpecs, walkBodies } from './bodies';
-import { createFindState, stepFind, type FindState } from './find';
+import { FIND, createFindState, stepFind, type FindState } from './find';
 import { PEOPLE_SPECS, WalkRuntime, speakerFor, type WalkBus } from './runtime';
 import type { Route, WalkSlice } from './types';
 
@@ -187,7 +187,10 @@ class WalkSystem {
     const moved = this.lastFindPos ? Math.hypot(p.x - this.lastFindPos.x, p.z - this.lastFindPos.z) : 0;
     this.lastFindPos = { x: p.x, z: p.z };
     const moving = dt > 0 && moved / dt > 0.4;
-    const out = stepFind(this.findState, { dt, dist: g.dist, bearing, heading, holding: ctx.input.isDown('shift'), moving, quiet });
+    const lead = ctx.ui.hud.questLead;
+    const goal = lead?.movingGroup ? null : ctx.ui.hud.objectiveTarget;
+    const onGoal = !!goal && Math.hypot(goal.x - p.x, goal.z - p.z) < FIND.goalDist;
+    const out = stepFind(this.findState, { dt, dist: g.dist, bearing, heading, holding: ctx.input.isDown('shift'), moving, quiet, onGoal });
     this.findProgress = out.progress;
     if (out.call) ctx.events.emit('walk:bark', { npc: g.leader, id: `${speakerFor(g.leader) ?? g.leader}${CALL_SUFFIX}` });
     this.showFind(out.marker, out.prompt, g.group);

@@ -851,6 +851,11 @@ export interface FigureFrame {
   face: number;
   lookAt?: Vector3 | null;
   dist?: number;
+  /**
+   * Distance from the lens to the figure's chest (m): a solid person pressed against the third-person
+   * camera dithers to a ghost (look.ts `lensFade`; round thirteen R13-8, walkers filled the frame).
+   */
+  lens?: number;
 }
 
 /** A placed NPC's figure as the npc runtime drives it: a ghost (`GhostFigure`) or a solid person (solid.ts). */

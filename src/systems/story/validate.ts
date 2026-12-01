@@ -7,6 +7,7 @@
 import { ERAS } from '../../core/era';
 import type { Issue } from '../../content/validate';
 import { DEFAULT_BINDINGS } from '../../player/input';
+import { touchPromptIcon } from '../../player/touchMap';
 import { ENEMY_IDS } from '../../rpg/enemies';
 import { ITEM_IDS } from '../../rpg/items';
 import { normalize as normalizeCinematic } from '../cinematic/keys';
@@ -283,6 +284,11 @@ function checkCond(c: Condition | undefined, file: string, where: string, err: R
       if (!q || typeof q !== 'object' || (q.gte === undefined && q.lte === undefined) || (q.gte !== undefined && !isNum(q.gte)) || (q.lte !== undefined && !isNum(q.lte))) err(file, where, 'speed needs numeric gte and/or lte');
       break;
     }
+    case 'photo': {
+      const q = r.photo as Record<string, unknown>;
+      if (!q || typeof q !== 'object' || (q.within !== undefined && (!isNum(q.within) || q.within < 0))) err(file, where, 'photo needs { within?: seconds >= 0 }');
+      break;
+    }
     case 'reading':
       if (!isStr(r.reading)) err(file, where, 'reading needs a story flag or entry id');
       if (r.eq !== undefined && !isStr(r.eq)) err(file, where, 'reading: eq must be a string');
@@ -426,7 +432,11 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         if (a.touch !== undefined) {
           if (!isStr(a.touch)) err(file, where, 'prompt touch must be a text');
           // an interact prompt's text labels the Aktion button on a touch screen
-          else if (a.touch.length > 22) warn(file, where, `prompt touch '${a.touch}' is longer than the Aktion button (22 characters)`);
+          else if (touchPromptIcon(isStr(a.key) ? a.key : null, a.touch) === 'interact') {
+            if (a.touch.length > 22) warn(file, where, `prompt touch '${a.touch}' is longer than the Aktion button (22 characters)`);
+          }
+          // a stick or button prompt only shows in the phone prompt lane: two short lines at 640×360
+          else if (a.touch.length > 48) warn(file, where, `prompt touch '${a.touch}' is longer than two lines of the phone prompt lane (48 characters)`);
         }
         break;
       case 'choice':

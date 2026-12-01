@@ -4,7 +4,7 @@ aliases:
 - TASK-198
 title: Fix round-six interior leads and tour arrival
 slug: round-six-interior-leads
-status: todo
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -18,15 +18,13 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Fix round-six interior leads and tour arrival
 
-- [ ] During the next approved voice batch, record `laub.t.seite` for the current wording in
-  `content/story/00-tour.story.json`. It has no entry in `public/voice/manifest.json`.
-  Use the existing voice workflow and check the manifest text hash and `tests/voice-assets.test.ts`.
-  The shipped subtitle and murmur fallback cover the line until the clip is available.
+- [x] The missing recording of `laub.t.seite` is listed in TASK-014 (the voice batch task, `t18`
+  row) with its current wording; the subtitle and murmur fallback cover the line until then.
 
 Done on main: #176 passed Gates and End-to-end tests. `tests/campaign-wayfinding.test.ts`
 walks the shipped interior geometry, `tests/story-runtime.test.ts` covers the ordered tour

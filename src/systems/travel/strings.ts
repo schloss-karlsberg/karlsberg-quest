@@ -32,9 +32,10 @@ export const TRAVEL_DE = {
   arrived: (name: string) => `${name}.`,
   wakeHint: (name: string) => `Schnellreise: M öffnet die Karte. ${name} liegt nah am Ziel.`,
   firstMap: (control: string) => `${control ? `Mit ${control} öffnest du die Karte.` : 'Öffne die Karte.'} Zu entdeckten Reisepunkten kannst du direkt reisen.`,
-  sprint: 'Laufschritt: Halte die Umschalttaste, um außerhalb von Kämpfen schneller zu laufen.',
+  /** Shown while the player already sprints (round thirteen R13-17): it confirms, it does not ask. */
+  sprint: 'Laufschritt: Bleibst du länger auf der Umschalttaste, wirst du außerhalb von Kämpfen noch schneller.',
   /** `sprint` in touch mode: the stick pushed to the rim runs (src/player/touchMap.ts `sprintAt`). */
-  sprintTouch: 'Laufschritt: Schieb den Bewegungsregler ganz nach vorn, um außerhalb von Kämpfen schneller zu laufen.',
+  sprintTouch: 'Laufschritt: Bleibt der Bewegungsregler länger ganz vorn, wirst du außerhalb von Kämpfen noch schneller.',
   shrine: 'Der Wegstein ist warm. Die Lebenskraft kehrt zurück.',
   shrineOil: 'Der Wegstein ist warm. Die Laterne hat wieder Öl.',
   shrineCool: 'Der Wegstein ruht noch.',

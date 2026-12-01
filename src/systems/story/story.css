@@ -75,6 +75,10 @@ body.kq-in-combat .kqs-dlg-body::before {
   pointer-events: auto !important;
   cursor: pointer;
 }
+/* the line has not typed a letter yet (presenter.ts): no empty name box (R13-12) */
+.kqs-dlg.kqs-show.kqs-unstarted {
+  visibility: hidden;
+}
 .kqs-portrait {
   flex: none;
   width: 118px;
@@ -341,7 +345,8 @@ body .kqs-dlg.kqs-dlg-raised {
 .kqs-obj-mark {
   color: #e9c46a;
   font-size: 15px;
-  margin-right: 8px;
+  /* with the no-break space in the mark (OBJECTIVE_MARK) the gap stays about 8 px */
+  margin-right: 4px;
   vertical-align: 3px;
 }
 .kqs-obj-dist {

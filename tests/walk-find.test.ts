@@ -23,6 +23,14 @@ describe('finding the group (walk/find.ts)', () => {
     expect(run(createFindState(), 0.1, { dist: 16, bearing: 30, heading: 0 }).last.marker).toBeNull();
   });
 
+  it('does not call while the player stands at the objective, and calls once they leave it (round thirteen R13-14)', () => {
+    const s = createFindState();
+    const there = run(s, 20, { dist: FIND.callDist + 10, onGoal: true });
+    expect(there.outs.some((o) => o.call)).toBe(false);
+    expect(there.last.marker).not.toBeNull();
+    expect(run(s, 1, { dist: FIND.callDist + 10, onGoal: false }).outs.filter((o) => o.call)).toHaveLength(1);
+  });
+
   it('calls out once per stray episode (far, or walking away for awaySeconds)', () => {
     const s = createFindState();
     const far = run(s, 5, { dist: FIND.callDist + 5 });

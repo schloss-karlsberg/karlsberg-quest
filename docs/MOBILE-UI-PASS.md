@@ -654,3 +654,15 @@ Touch look stops on release in both motion modes. Reduced motion also keeps the 
 while walking. Held buttons cancel when a finger leaves their bounds. During a shift, locked cinematic, knockout, or view interruption,
 touch contacts reset. Locked cinematics keep Pause next to Überspringen. Scroll gestures in
 Erkunden leave its tools unchanged.
+
+### Round-thirteen sweep (640 × 360, 844 × 390, 390 × 844)
+
+A sweep with touch on covered the title, Pause and every Pause page, settings and Steuerung, the
+NPC topics, the ending choice, a long tracker objective, a toast with a caption and Laub's radio,
+photo mode, the chapter card and the credits. Long pages (Pause, settings, licences) scroll inside
+the paper by design; the settings chips scroll sideways in portrait (M-03); toasts wait while a
+radio line is up. One real fault: at 640 × 360 the ending choice was 150 px taller than the screen
+and opened scrolled to the cards, cutting Laub's line and the cards' feet. On landscape phones up
+to 430 px tall it now fits whole, heading to the „Fiktion“ note (smaller type and objects,
+`src/ui/touch.css`); the production `touch-layout` case checks it at all four sizes. The boss band
+fixes of the same round are in docs/ACTION-RPG.md.

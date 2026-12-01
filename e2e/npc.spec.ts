@@ -261,7 +261,9 @@ test('npc: people are drawn solid (Marlene today, the Hofgärtner in 1789); a gh
     const k = window.kq!;
     k.ctx.state.mutable.flags['barks.quiet'] = true;
     k.npc!.spawn({ npc: 'marlene', x: 895.5, z: -843.5, era: 'today', chapter: 'tour' });
-    k.teleport(895.2, -847.6, 5, -6);
+    // facing her: with the lens on her (the old 5° put the camera inside her) she would dither to a
+    // ghost by design (npc/look.ts lensFade, round thirteen)
+    k.teleport(895.2, -847.6, 185, -6);
   });
   /** Game time for the fade (0.35 s) on a fixed tick budget, once the model is in. */
   const settle = async (npc: string) => {

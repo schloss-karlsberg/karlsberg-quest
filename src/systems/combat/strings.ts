@@ -106,7 +106,7 @@ addStrings('de', {
   'combat.safe': 'Hier wird nicht gekämpft.',
   'combat.lowered': 'Du hebst den Stab nicht.',
   'combat.immuneHint': 'Ungreifbar – erst Bannlicht (RMB / {key}), dann zuschlagen.',
-  'combat.immuneHint.touch': 'Ungreifbar – erst das Bannlicht, dann zuschlagen.',
+  'combat.immuneHint.touch': 'Ungreifbar – erst das Bannlicht (der leuchtende Knopf), dann zuschlagen.',
   'combat.immuneRefill': 'Die Laterne gibt noch einen Funken her.',
   'combat.reform': 'Formt sich neu!',
   'combat.reform.tag': 'formt sich neu',

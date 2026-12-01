@@ -415,6 +415,8 @@ test.describe('production phone layout', () => {
       k.step(2);
     }, longestShippedHudText());
     await fits('radio and compass', [id('dialogue').locator('.kqs-dlg-body'), compass], [], true);
+    // Round thirteen (R13-4): before the first touch the stick's place is shown, clear of the arc.
+    await fits('stick hint', [id('touch-stick-ghost')], [id('touch-attack'), id('touch-dodge'), id('touch-interact')], true);
     await id('dialogue').locator('.kqs-skip').tap();
     await finishDialogue();
 
@@ -594,6 +596,18 @@ test.describe('production phone layout', () => {
       expect.soft(crossed.left, `pill clear of the stick at ${width}×${height}`).toBeGreaterThanOrEqual(width * 0.42);
     };
     await fits('boss band: bar, telegraph caption and Aktion pill', [boss, telegraph, pill], combatControls, true, band);
+    // Round thirteen (R13-2): an ambient caption sat under the pill and over the band at 640×360.
+    // With the bar up it takes the bottom edge, clear of the pill, the band and the Kastanie button.
+    await page.evaluate(() => {
+      const { hud } = window.kq!.ctx.ui;
+      const drop = hud.subtitle(null, '[Hitze. Das Feuer brüllt ganz nah]', 600_000);
+      Object.assign(window, { kqBandCaption: drop });
+      window.kq!.ctx.events.emit('forage:nuts', { count: 3 });
+      window.kq!.step(1, { draw: true });
+    });
+    const ambient = page.locator('.kq-subtitles .line').filter({ hasText: 'Hitze' });
+    await fits('boss band: ambient caption at the bottom edge', [boss, telegraph, pill, ambient], [...combatControls, id('touch-throw'), id('touch-balm')], true);
+    await page.evaluate(() => (window as unknown as { kqBandCaption: () => void }).kqBandCaption());
     await page.evaluate(() => {
       const k = window.kq!;
       document.querySelector('.kqc-tell > span.layout-telegraph')?.remove();
@@ -602,6 +616,59 @@ test.describe('production phone layout', () => {
     });
     await expect(notice).toBeVisible();
     await fits('boss band: bar, notice and Aktion pill', [boss, notice, pill], combatControls, true, band);
+    // Round thirteen: what the band holds can be taller than its one slot. A refusal already up when
+    // a telegraph caption comes stays whole and moves under the caption; a pinned lesson of three or
+    // more lines runs past the pill's top. Wherever the column reaches the pill, the pill steps back
+    // (hidden, not tappable) for those few seconds; it never lies under text.
+    const pinned = page.locator('.kqc-tell > span.layout-pinned');
+    const stacked = (parts: Locator[]) => async (width: number, height: number) => {
+      const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
+      const bar = (await boss.boundingBox())!;
+      for (const [i, b] of boxes.entries()) {
+        expect.soft(b!.y, `band part ${i} under the bar at ${width}×${height}`).toBeGreaterThanOrEqual(bar.y + bar.height + 4);
+        expect.soft(b!.y + b!.height, `band part ${i} on screen at ${width}×${height}`).toBeLessThanOrEqual(height - safe.bottom);
+      }
+      for (const [i, b] of boxes.slice(1).entries()) {
+        expect.soft(b!.y, `band part ${i + 1} under part ${i} at ${width}×${height}`).toBeGreaterThanOrEqual(boxes[i]!.y + boxes[i]!.height + 2);
+      }
+      if (await pill.isVisible()) {
+        const action = (await pill.boundingBox())!;
+        const lowest = Math.max(...boxes.map((b) => b!.y + b!.height));
+        expect.soft(action.y, `pill below the band at ${width}×${height}`).toBeGreaterThanOrEqual(lowest + 4);
+      }
+    };
+    await page.evaluate(() => {
+      const k = window.kq!;
+      const caption = document.createElement('span');
+      caption.textContent = 'Der Pikeur reißt das Pferd herum – Anritt!';
+      caption.className = 'boss layout-telegraph';
+      document.querySelector('.kqc-tell')!.append(caption);
+      k.step(1, { draw: true });
+    });
+    await expect(notice).toBeVisible();
+    await expect(telegraph).toBeVisible();
+    await fits('boss band: refusal stays whole under a later caption', [boss, telegraph, notice], combatControls, true, stacked([telegraph, notice]));
+    expect(await page.evaluate(() => {
+      const k = window.kq!;
+      document.querySelector('.kqc-tell > span.layout-telegraph')?.remove();
+      k.ctx.ui.actionNotices.clear();
+      const lesson = document.createElement('span');
+      lesson.textContent = k.ctx.t('combat.reform.first.nebelling');
+      lesson.className = 'info pin layout-pinned';
+      document.querySelector('.kqc-tell')!.append(lesson);
+      k.step(1, { draw: true });
+      return lesson.textContent.length;
+    })).toBeGreaterThan(100);
+    await fits('boss band: pinned lesson of several lines', [boss, pinned], combatControls, true, stacked([pinned]));
+    await page.setViewportSize({ width: 640, height: 360 });
+    await drawOnce(page);
+    await expect(pill, 'the pill steps back for a long lesson at 640×360').toBeHidden();
+    await page.evaluate(() => {
+      document.querySelector('.kqc-tell > span.layout-pinned')?.remove();
+      window.kq!.step(1, { draw: true });
+    });
+    await drawOnce(page);
+    await expect(pill, 'the pill comes back when the lesson goes').toBeVisible();
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'layout-listen'));
     await page.evaluate(() => {
       const { ui } = window.kq!.ctx;
@@ -663,12 +730,27 @@ test.describe('production phone layout', () => {
     // The card lies over the tracker, which steps back: the goal must ride along in the card's
     // footer in a fight too (round ten: Laub's radio covered the objective at 844×390). Checked in
     // the same pass over the sizes (each resize costs a software-rendered frame on CI).
-    await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], combatControls, true, async (width, height) => {
+    // Round thirteen: at 640×360 the refusal under Laub's radio lay over the Epoche button.
+    await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], [...combatControls, id('touch-shift')], true, async (width, height) => {
       await expect(id('dialogue-goal'), `goal in the fight's radio at ${width}×${height}`).toBeVisible();
       await expect(id('dialogue-goal')).not.toBeEmpty();
     });
+    // Round thirteen (R13-3): with the radio up at 640×360 the telegraph caption covered the bar's
+    // „Phase 1 von 3“ line. It sits under the bar and the card, clear of the Epoche button.
     await page.evaluate(() => {
       const { ui } = window.kq!.ctx;
+      ui.actionNotices.clear();
+      ui.hud.prompt(null, undefined, 'layout-action');
+      const caption = document.createElement('span');
+      caption.textContent = 'Der Pikeur reißt das Pferd herum – Anritt!';
+      caption.className = 'boss layout-telegraph';
+      document.querySelector('.kqc-tell')!.append(caption);
+      window.kq!.step(1, { draw: true });
+    });
+    await fits('boss, Laub lesson and telegraph', [boss, lesson, telegraph], [...combatControls, id('touch-shift')], true);
+    await page.evaluate(() => {
+      const { ui } = window.kq!.ctx;
+      document.querySelector('.kqc-tell > span.layout-telegraph')?.remove();
       ui.hud.prompt(null, undefined, 'layout-action');
       ui.actionNotices.clear();
     });
@@ -709,6 +791,17 @@ test.describe('production phone layout', () => {
     await clearShiftCaption.evaluate((clear) => clear());
     await clearShiftCaption.dispose();
     await page.evaluate(() => window.kq!.step(100));
+
+    // Round-thirteen sweep: at 640×360 the ending choice scrolled Laub's line and the cards' feet
+    // out of view. The whole choice fits on a landscape phone.
+    await page.evaluate(() => {
+      window.kq!.story!.ending();
+      window.kq!.step(2);
+    });
+    const endChoices = page.locator('.kqs-end-choice');
+    await expect(endChoices).toHaveCount(3);
+    await fits('ending choice', [page.locator('.kqs-end-laub'), page.locator('.kq-modal.kqs-ending .kqs-fic-note')], [endChoices.nth(0), endChoices.nth(1), endChoices.nth(2)]);
+    await close();
 
     await page.evaluate(() => {
       const k = window.kq!;

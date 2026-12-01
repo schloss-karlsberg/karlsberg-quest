@@ -59,6 +59,12 @@ const BUSSOLE = `<svg viewBox="0 0 100 100" class="kqs-bussole-svg" aria-hidden=
   <path d="M24 38A28 28 0 0 1 46 22" stroke="#fff8e6" stroke-width="2.6" fill="none" opacity="0.4" stroke-linecap="round"/>
 </svg>`;
 
+/**
+ * The objective line's diamond, with a no-break space: read as text (copy, a page reader) the line
+ * said „◆Laub zuhören“ (round thirteen R13-13); the CSS margin after it is the rest of the gap.
+ */
+export const OBJECTIVE_MARK = '◆\u00a0';
+
 export class ObjectiveView {
   readonly el: HTMLElement;
   private readonly textEl: HTMLElement;
@@ -87,7 +93,7 @@ export class ObjectiveView {
     ensurePortraitDefs();
     this.textEl = h('span.kqs-obj-text');
     this.distEl = h('span.kqs-obj-dist');
-    this.el = h('div.kqs-objective', { 'data-testid': 'objective' }, [h('span.kqs-obj-mark', { 'aria-hidden': 'true' }, '◆'), h('span.kqs-obj-copy', [this.textEl, this.distEl])]);
+    this.el = h('div.kqs-objective', { 'data-testid': 'objective' }, [h('span.kqs-obj-mark', { 'aria-hidden': 'true' }, OBJECTIVE_MARK), h('span.kqs-obj-copy', [this.textEl, this.distEl])]);
     this.bussole = h('div.kqs-bussole', { 'data-testid': 'bussole' }, svg(BUSSOLE));
     this.needle = this.bussole.querySelector('.kqs-b-needle') as SVGGElement;
     // the objective line lives in the HUD's top-left column (under era, status and room name)
