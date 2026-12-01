@@ -42,7 +42,7 @@ import { CombatHud, type PipTarget, type SkillSlot } from './hud';
 import { CAMPAIGN_BOSS_BALMS, DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
 import { CombatSim, type Enemy, canReform, KINDS, type SimEvent, type SimInput, type TimeOfDay, touchable } from './sim';
 import { BOSS_GUARD, BOSS_OPENING_LABEL, BOSS_TITLE, TELL, bossOpeningLesson, reformLessonKey } from './strings';
-import { bossOpeningVisible } from './bosses';
+import { BOSS_OPENING_TAUGHT, bossOpeningVisible } from './bosses';
 import { CombatVisuals, type DissolveKind, hullDistance } from './visuals';
 import { Viewmodel, stageOf } from './viewmodel';
 import { type TargetCandidate, Targeting } from './targeting';
@@ -207,8 +207,6 @@ class Combat {
   private readonly lessons = new Set<string>();
   /** A line is being spoken (dialogue:active): Laub's opening lesson waits for it. */
   private speaking = false;
-  /** Laub's opening lesson per boss group, waiting for an opening with nobody speaking. */
-  private readonly lessonWaiting = new Map<string, string>();
   private moving = 0;
   /** Abilities known (level) — null before the first stats pass (no unlock toast on load). */
   private skillsKnown: SkillId[] | null = null;
@@ -362,10 +360,7 @@ class Combat {
       }
       upsertGroup(this.slice().groups, { ...r });
     });
-    ev.on('enemy:despawn', ({ group }) => {
-      this.lessonWaiting.delete(group);
-      this.sim.despawn(group);
-    });
+    ev.on('enemy:despawn', ({ group }) => this.sim.despawn(group));
     ev.on('dialogue:active', ({ speaker }) => (this.speaking = speaker !== null));
     ev.on('stats:changed', ({ stats }) => {
       this.statsFromProgression = stats;
@@ -449,7 +444,6 @@ class Combat {
     ev.on('photo:combat-blocked', ({ text }) => this.hud.caption(text, 'info', 2200, true));
     ev.on('save:loaded', () => {
       this.bossAttempt = null;
-      this.lessonWaiting.clear();
       this.wakeBalms = 0;
       this.introCam = null;
       this.titleLeft = 0;
@@ -907,22 +901,24 @@ class Combat {
       case 'bossOpening': {
         this.audio.opening(this.posOf(ev.e, 1));
         this.hud.caption(this.openingCaption(ev.e), 'boss', Math.min(2400, ev.seconds * 1000));
-        const waiting = this.lessonWaiting.get(ev.e.group);
-        if (waiting !== undefined && !this.speaking) {
-          this.lessonWaiting.delete(ev.e.group);
-          this.sayLesson(ev.e.group, waiting);
-        }
         break;
       }
       case 'bossLesson': {
+        const laub = ctx.state.state.flags['story.laub'] === true;
+        if (ev.announce && laub && this.speaking) {
+          // Laub never cuts into her own line (round-eleven retest F-Z2: the interrupted line then
+          // played again from the start). The lesson is not given yet, so it is not marked as
+          // taught: the sim gives it again at this boss's next opening (exposeBoss), also after a
+          // wipe or Continue from the checkpoint saved here, and never twice.
+          const flags = ctx.state.mutable.flags;
+          delete flags[BOSS_OPENING_TAUGHT];
+          delete flags[`combat.bossOpeningLesson.${ev.e.group}`];
+        }
         ctx.save.autosave('combat-boss-lesson', true);
         if (!ev.announce) break;
         const text = bossOpeningLesson(ev.e.kind, ctx.loop.manual);
-        if (ctx.state.state.flags['story.laub'] === true) {
-          // Laub never cuts into her own line (round-eleven retest F-Z2: the interrupted line then
-          // played again from the start). While she speaks, the lesson waits for the next opening.
-          if (this.speaking) this.lessonWaiting.set(ev.e.group, text);
-          else this.sayLesson(ev.e.group, text);
+        if (laub) {
+          if (!this.speaking) this.sayLesson(ev.e.group, text);
         } else this.hud.caption(text, 'boss', 4400, true);
         break;
       }
