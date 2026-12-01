@@ -23,6 +23,83 @@ updated: 2026-11-30
 
 # Fast merge signal: gates on every PR, e2e selected by changed paths
 
+## Round 15 baseline (2026-12-01)
+
+The [job timing API](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run)
+gives runner wait as job creation to start. Setup is job start to the start of Playwright
+(checkout, pnpm and Node, install, shared artifact download, browser cache or install, and
+encoder when needed). Playwright is the step duration. The job total includes reporting and
+cleanup. Wall time runs from workflow creation to the final update.
+
+| Run | Wall | Browser job queue range | Browser setup range | Longest browser job (queue / setup / Playwright) | Test minutes across reports |
+| --- | ---: | ---: | ---: | --- | ---: |
+| [46571904560](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46571904560) | 10:40 | 0:02–0:04 | 0:14–0:54 | 10:00, #14 (0:03 / 0:18 / 9:39) | 97:24 |
+| [46573341661](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46573341661) | 12:23 | 0:03–0:04 | 0:14–0:44 | 11:23, #14 (0:04 / 0:22 / 10:55) | 99:20 |
+| [46591320620](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46591320620) | 11:31 | 0:02–0:03 | 0:11–0:34 | 10:34, #7 (0:03 / 0:20 / 10:08) | 94:31 |
+| [46664064208](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46664064208) | 15:02 | 0:03–5:00 | 0:14–0:47 | 11:55, #12 (1:04 / 0:16 / 11:35) | 95:38 |
+| [46696922794](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46696922794) | 19:43 | 0:02–7:09 | 0:14–0:46 | 12:33, #3 (6:22 / 0:16 / 12:12) | 102:49 |
+
+The newest two full push runs are 46591320620 and 46573341661. Push runs 46702582774 and
+46667074294 skipped the browser jobs because the supplied manual full runs had already passed
+their exact commits on main. In 46664064208, shard 14 set wall time at 5:00 queue plus 9:12
+running. In 46696922794, shards 3 and 14 waited for over six minutes before running for about
+12 minutes. Browser setup was mostly 14–28 s (checkout 1–9 s, pnpm/Node/install 5–15 s,
+artifact download 1–5 s, browser version/cache 1–5 s). The voice shard sometimes spent another
+17–33 s on browser/encoder setup. The shared build and artifact upload took 4–6 s.
+
+Per job in seconds, shown as queue / setup / Playwright / total. Rows without Playwright have
+only queue and total durations.
+
+| Job | 46571904560 | 46573341661 | 46591320620 | 46664064208 | 46696922794 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Select specs and build | 2/0/0/21 | 3/0/0/33 | 3/0/0/30 | 3/0/0/31 | 3/0/0/28 |
+| Quick browser checks | 3/22/60/87 | 3/16/58/78 | 2/13/74/91 | 3/21/63/88 | 31/21/70/97 |
+| Shard 2 | 3/15/289/309 | 3/14/407/424 | 2/13/417/433 | 291/16/264/286 | 177/17/318/339 |
+| Shard 3 | 4/19/481/505 | 3/18/479/501 | 2/15/542/560 | 3/16/405/426 | 382/16/732/753 |
+| Shard 4 | 3/54/349/406 | 3/44/449/497 | 2/34/282/322 | 4/47/552/605 | 426/18/276/298 |
+| Shard 5 | 2/20/518/543 | 3/14/348/366 | 3/20/529/555 | 264/15/378/398 | 2/46/657/707 |
+| Shard 6 | 3/19/448/473 | 3/16/378/398 | 2/28/448/481 | 66/19/480/504 | 2/17/402/424 |
+| Shard 7 | 3/16/480/500 | 3/14/487/504 | 3/20/608/634 | 3/19/494/518 | 2/16/401/422 |
+| Shard 8 | 3/14/443/460 | 4/35/353/394 | 2/11/296/310 | 275/17/325/347 | 429/27/448/481 |
+| Shard 9 | 3/19/554/577 | 3/16/425/445 | 2/13/558/580 | 4/23/541/570 | 231/25/351/379 |
+| Shard 10 | 3/16/527/546 | 3/14/459/477 | 2/21/440/466 | 94/18/315/338 | 299/28/554/588 |
+| Shard 11 | 3/18/348/369 | 3/14/558/575 | 3/19/435/459 | 3/18/300/323 | 131/16/430/450 |
+| Shard 12 | 3/21/489/515 | 4/20/642/667 | 2/17/336/358 | 64/16/695/715 | 261/19/542/567 |
+| Shard 13 | 3/21/428/454 | 3/20/409/434 | 2/12/438/454 | 3/19/537/560 | 2/21/436/462 |
+| Shard 14 | 3/18/579/600 | 4/22/655/683 | 3/27/411/444 | 300/14/534/552 | 400/14/698/715 |
+| End-to-end tests | 2/0/0/10 | 3/0/0/11 | 3/0/0/11 | 3/0/0/10 | 4/0/0/9 |
+| Report the state of main | — | 2/0/0/2 | 2/0/0/3 | — | — |
+
+The ten slowest specs and individual cases in 46696922794, from all 14 Playwright reports.
+Spec time sums cases across shards, including retries. The 10:40 baseline is included for comparison.
+
+| Spec | Latest | Baseline | Case (its own ranking) | Latest | Baseline |
+| --- | ---: | ---: | --- | ---: | ---: |
+| animals | 7:17 | 6:25 | campaign-handoffs: autosaves through credits | 4:45 | 3:23 |
+| photo | 7:02 | 6:52 | animals (d): deer shot from two approaches | 2:55 | 2:02 |
+| perf | 4:49 | 4:04 | touch-layout: production phone overlays | 2:43 | 2:08 |
+| campaign-handoffs | 4:45 | 3:23 | perf: draw-call and triangle budgets | 2:41 | 2:14 |
+| party | 4:18 | 4:08 | turn-light: tree rebuild retains shadows | 2:05 | 2:35 |
+| skills | 3:55 | 4:27 | chapter-k4: station, kennel and endings | 2:03 | 1:44 |
+| walk | 3:51 | 1:41 | art: high-tier shadows, bloom and AO | 1:58 | 1:47 |
+| smoke | 3:28 | 3:40 | animals (e): deer and view handoff | 1:50 | 1:49 |
+| touch | 3:26 | 3:29 | avatar-mpfb: crouched idle in both outfits | 1:48 | — |
+| minimap | 3:00 | 2:44 | walk: tour body at the lens, no extra draws | 1:43 | new |
+
+Against the 10:40 baseline the latest full run added 5:25 of test time across all 14 jobs
+(264 passes versus 263). The new walk dither test cost 1:43; the existing autosave chain,
+deer shot and phone overlays cost 1:22, 0:53 and 0:35 more respectively. The earlier
+46664064208 had 1:46 less total test time than the baseline and still took 4:22 longer on the
+clock. Both queue pressure and a stale plan caused the critical path to grow. The planner
+already assigns individual tests by duration. It underestimated the critical shard loads
+even when all runners were free: the 10:40 run still had a ten-minute shard.
+
+## Plan
+
+Refresh the measured case weights, reduce paint/wait overhead while preserving each checked view,
+time the critical path in the run summary, audit PR selection against #195–#199, and measure the
+separate painted campaign. Leave the eight-minute target open until a full hosted run proves it.
+
 ## Current work
 
 - Compare the first full pull-request run and the recalibrated run. Track which cases keep a
