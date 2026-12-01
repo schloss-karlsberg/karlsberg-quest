@@ -66,3 +66,14 @@ describe('bodies in the way of the lens', () => {
     expect(occlusionVis({ ...e, x: 6 } as Enemy, v, { camera: cam, focus })).toBe(1);
   });
 });
+
+it('a damage number never sits on the caption column (round 14 R14-6, phone)', async () => {
+  const { clearOfRect } = await import('../src/systems/combat/hud');
+  // the two-line „Knoten frei“ caption in the 640×360 shot, and a number at its left edge
+  const cap = { left: 186, right: 424, top: 141, bottom: 186 };
+  const y = clearOfRect(186, 172, 30, 24, cap);
+  expect(y - 12).toBeGreaterThanOrEqual(cap.bottom);
+  // beside it, or with no caption up: untouched
+  expect(clearOfRect(470, 172, 30, 24, cap)).toBe(172);
+  expect(clearOfRect(186, 172, 30, 24, null)).toBe(172);
+});

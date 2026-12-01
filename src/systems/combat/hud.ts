@@ -206,6 +206,18 @@ export function placeNumber(o: { cx: number; cy: number; half: number; topY: num
   return { x, y };
 }
 
+/**
+ * A number (centred on `x`, `y`, `w` × `h` px: `.kqc-num` is translated −50 %) that would land on the caption column goes
+ * just below it (round 14, R14-6: on a phone „◆ Knoten frei – jetzt zuschlagen!“ wraps to two lines
+ * and the damage numbers were drawn over it). Pure (unit-tested).
+ */
+export function clearOfRect(x: number, y: number, w: number, h: number, r: { left: number; right: number; top: number; bottom: number } | null): number {
+  if (!r || r.right <= r.left || r.bottom <= r.top) return y;
+  const overlapX = x + w / 2 > r.left && x - w / 2 < r.right;
+  const overlapY = y + h / 2 > r.top && y - h / 2 < r.bottom;
+  return overlapX && overlapY ? r.bottom + h / 2 + 4 : y;
+}
+
 /** Hits on one target within this time show as one number (a clump of digits read as noise). */
 const MERGE_S = 0.35;
 
@@ -609,7 +621,8 @@ export class CombatHud {
       _v.set(x, y, z).project(cam);
       return { x: (_v.x * 0.5 + 0.5) * W, y: (-_v.y * 0.5 + 0.5) * H, ok: _v.z < 1 && _v.z > -1 && Math.abs(_v.x) < 1.2 && Math.abs(_v.y) < 1.2 };
     };
-    // damage numbers rise and fade
+    // damage numbers rise and fade, clear of the caption column (R14-6)
+    const tellRect = this.nums.length && this.tell.childElementCount ? this.tell.getBoundingClientRect() : null;
     for (let i = this.nums.length - 1; i >= 0; i--) {
       const n = this.nums[i];
       n.age += o.dt;
@@ -639,7 +652,7 @@ export class CombatHud {
         const w = Math.max(24, n.el.offsetWidth || 40);
         const q = placeNumber({ cx: p.x, cy: p.y, half, topY, baseY, side: n.dx, t: o.reducedMotion ? 0 : t, lift, W, H, floor, w });
         n.el.style.left = `${q.x}px`;
-        n.el.style.top = `${q.y}px`;
+        n.el.style.top = `${clearOfRect(q.x, q.y, w, 24, tellRect)}px`;
       }
       n.el.style.opacity = String(t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3);
     }
