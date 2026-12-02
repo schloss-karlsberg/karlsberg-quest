@@ -36,7 +36,7 @@ import { type MapLayer, gateFrom, nextMap } from '../skills/logic';
 import { cacheOpen, chimeActivate, paper, shrineHum, travelSwell } from './audio';
 import { LORE, LORE_KIND_DE, loreById } from './lore';
 import { type MapModel, injectTravelCss, renderMap } from './map';
-import { SURVEY_POINTS, TRIPOD_SEED_BASE, type SurveyPoint, announceFor, cardMayTakeE, knownPoints, mayActivate, nearestPoint, isOpenWater, openingTravelPoint, pointById, travelBlock, wayLineBlocked, wayStartBlocked } from './points';
+import { SURVEY_POINTS, TRIPOD_SEED_BASE, type SurveyPoint, announceFor, cardMayTakeE, knownPoints, mayActivate, nearestPoint, isOpenWater, openingQuiet, OPENING_QUIET, openingTravelPoint, pointById, travelBlock, wayLineBlocked, wayStartBlocked } from './points';
 import { type QuietGate, hideWhileQuiet } from '../../core/quiet';
 import { LAUF_DELAY, LAUF_RISE, laufschrittTarget } from './laufschritt';
 import { CHAPTER_TIER, type Poi, cacheGuardSpawn, cacheLoot, generatePois, poiXp } from './pois';
@@ -166,6 +166,8 @@ class Travel {
   private inCombat = false;
   private hunt = 'calm';
   private caughtPending = false;
+  /** Seconds the story has been silent (`openingQuiet`): the chapter-opening map hint waits for it. */
+  private openingQuiet = 0;
   private readonly journeyLocks = new Set<'shift' | 'camera' | 'knockout'>();
   private courtAlert = false;
   private sprintQuietUntil = -Infinity;
@@ -1002,11 +1004,12 @@ class Travel {
     this.sprintBoost(dt);
     this.updateTrail(dt);
     // Laub announces the point beside a far goal
+    this.openingQuiet = openingQuiet(this.openingQuiet, dt, ctx.storySpeech);
     if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel() && !this.chaseSegment()) {
       const story = ctx.state.state.systems.story;
       const beat = story?.active ? (story.beat ?? '') : '';
       const known = [...this.slice.activated, ...this.slice.announced];
-      const opening = ctx.era.current === 'today' ? openingTravelPoint(beat, ctx.player.position, this.slice.tips) : null;
+      const opening = ctx.era.current === 'today' && this.openingQuiet >= OPENING_QUIET ? openingTravelPoint(beat, ctx.player.position, this.slice.tips) : null;
       const ann = opening ?? announceFor(this.destination(), ctx.player.position, known);
       if (ann) {
         if (opening) this.slice.tips.push(`opening-map.${beat}`);

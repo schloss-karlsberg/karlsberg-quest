@@ -129,7 +129,7 @@ const SOURCE: readonly Leg[] = [
     id: 'k3-ehrenhof', beat: 'k3_0', era: 'today',
     points: [[1059, -833], [1100, -901], [1138, -931], [1210, -979], [1210, -1060], [1210, -1114]],
     lines: [
-      'laub.bark.relief.02',
+      'Zum Ehrenhof geht es bergauf. Ich zähle die Schritte, Sie gehen sie.',
       'Der Hof liegt oben. Es ist derselbe Anstieg wie damals, auch wenn heute niemand mehr am Tor steht.',
       'Am Hang kann man zwischen den Bäumen schon die Höhe des Hofes abschätzen. Ich rate trotzdem zum Weg.',
       'Wenn wir am Hof ankommen, ist es drüben noch Nachmittag. Das ist wichtig.',
@@ -189,7 +189,7 @@ const SOURCE: readonly Leg[] = [
       'Unten stehen die Wachhäuser. Merken Sie sich ihre Stelle, bevor wir wechseln.',
       'Wenn Sie im Dunkeln das Ende des Weges vermuten, sehen Sie noch einmal auf die Markierung.',
       'Wir wechseln erst am Taleingang. Bis dahin bleibt es dieses Jahr.',
-      'Gleich sind wir unten. Sie gehen vor. Ich habe am Taleingang noch etwas zu sagen.',
+      'Gleich sind wir unten. Am Taleingang steht der Ankerpunkt, dort wechseln wir.',
       'Hier wird der Weg flacher. Das Tal nimmt uns auf, ob es will oder nicht.',
     ],
   },
