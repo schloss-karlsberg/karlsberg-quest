@@ -347,7 +347,7 @@ export interface PersonTick {
   reducedFlash: boolean;
   /** Distance from the camera (m): an authored body shows its LOD1 beyond PEOPLE_LOD.lod1 (default 0: LOD0). */
   dist?: number;
-  /** Distance to the chest from the active third-person lens, when eligible. */
+  /** Distance from the active third-person sight line (look.ts `lensDistance`), when eligible. */
   lens?: number;
 }
 

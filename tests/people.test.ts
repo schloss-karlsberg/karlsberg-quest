@@ -1024,23 +1024,34 @@ describe('authored guide (MPFB build behind the contract)', () => {
     const extraSolid = material(extra);
     reg.tick(0, cam, { ...settings, lensFade: true });
     expect(reg.stats()).toEqual(clear);
-    expect(guide.state().lensAlpha).toBe(0.2);
+    // at the lens a body is not drawn at all (every fragment discarded), through the same mesh and material
+    expect(guide.state().lensAlpha).toBe(0);
     expect(material(guide)).toBe(material(another));
-    expect(material(guide)).toMatchObject({ opacity: 0.2, alphaHash: true, transparent: false, depthWrite: true });
+    expect(material(guide)).toMatchObject({ opacity: 0, alphaHash: true, transparent: false, depthWrite: true });
     expect(material(extra)).toBe(extraSolid);
-    expect(extraSolid).toMatchObject({ opacity: 0.2, alphaHash: true });
+    expect(extraSolid).toMatchObject({ opacity: 0, alphaHash: true });
 
-    cam.x = 1.2;
+    cam.x = 1.4;
     reg.tick(0, cam, { ...settings, lensFade: true, partner: guide });
     expect(material(guide)).toBe(guideSolid);
-    expect(extraSolid.opacity).toBeGreaterThan(0.2);
+    expect(extraSolid.opacity).toBeGreaterThan(0);
     expect(extraSolid.opacity).toBeLessThan(1);
 
     cam.x = 2;
     reg.tick(0, cam, { ...settings, lensFade: true });
     expect(extraSolid).toMatchObject({ opacity: 1, alphaHash: false });
     expect(material(another)).toBe(guideSolid);
+
+    // the sight line: a body between the lens and the character is not drawn, the one the
+    // character stands next to is, with the same draw work
     cam.x = 0;
+    cam.z = 3;
+    reg.tick(0, cam, { ...settings, lensFade: true, chest: { x: 0, y: 1.2, z: -3.4 } });
+    expect(reg.stats()).toEqual(clear);
+    expect(guide.state().lensAlpha).toBe(0);
+    reg.tick(0, cam, { ...settings, lensFade: true, chest: { x: 0, y: 1.2, z: 0.6 } });
+    expect(guide.state().lensAlpha).toBe(1);
+    cam.z = 0.1;
     reg.tick(0, cam, settings);
     expect(material(guide)).toBe(guideSolid);
     reg.clear();

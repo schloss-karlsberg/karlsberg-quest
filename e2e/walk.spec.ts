@@ -150,7 +150,8 @@ test('a tour body at the lens dithers without extra draws', async ({ page }) => 
       renderer.renderBufferDirect = draw;
     }
   });
-  expect(data.alpha).toBeCloseTo(0.2);
+  // at the lens the body is not drawn (round sixteen: gone, no 20 % ghost), with the same draw work
+  expect(data.alpha).toBe(0);
   expect(data.partnerAlpha).toBe(1);
   expect(data.draws).toBeGreaterThan(0);
   expect(data.draws).toBe(data.partnerDraws);

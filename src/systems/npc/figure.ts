@@ -852,8 +852,9 @@ export interface FigureFrame {
   lookAt?: Vector3 | null;
   dist?: number;
   /**
-   * Distance from the lens to the figure's chest (m): a solid person pressed against the third-person
-   * camera dithers to a ghost (look.ts `lensFade`; round thirteen R13-8, walkers filled the frame).
+   * Distance of the figure from the third-person sight line (m, look.ts `lensDistance`): a solid
+   * person pressed against the camera, or between it and the character, dithers away (look.ts
+   * `lensFade`; round thirteen R13-8, walkers filled the frame).
    */
   lens?: number;
 }

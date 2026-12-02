@@ -57,6 +57,8 @@ let ctxRef: GameContext | null = null;
 let hooked = false;
 let conversation: string | undefined;
 const drives = new Map<string, number>();
+/** The character's chest this frame (scratch): the far end of the lens sight line. */
+const chest = { x: 0, y: 0, z: 0 };
 
 function installHooks(ctx: GameContext, r: PeopleRegistry<StandInPerson>): void {
   const kq = window.kq;
@@ -143,10 +145,16 @@ export default defineSystem({
       o.position.y = ctx.world.heightAt(o.position.x, o.position.z);
     }
     const s = ctx.settings.state;
+    const at = ctx.player.position;
+    const eye = ctx.player.eyeHeight;
+    chest.x = at.x;
+    chest.y = at.y + (Number.isFinite(eye) ? eye : 1.65) * 0.62;
+    chest.z = at.z;
     r.tick(dt, ctx.camera.position, {
       reducedMotion: s.reducedMotion,
       reducedFlash: s.reducedFlash,
       lensFade: ctx.player.thirdPerson && !ctx.player.rig.photoMode && !ctx.cinematic?.cameraOwner,
+      chest,
       partner: conversation ? r.bySpeaker(conversation) : undefined,
     });
   },

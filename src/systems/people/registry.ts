@@ -5,6 +5,7 @@
  * LOD and every person's tick. No three.js beyond the persons' `root` positions; unit-tested with a
  * fake factory in tests/people.test.ts.
  */
+import { lensDistance } from '../npc/look';
 import { lodFor, type AnimRate } from './locomotion';
 import type { PersonTick } from './standin';
 import { type PersonSpec, SPEC_IDS, resolveSpec } from './specs';
@@ -107,7 +108,7 @@ export class PeopleRegistry<P extends PersonRuntime = PersonRuntime> implements 
   }
 
   /** Once per rendered frame: the distance LOD (from the camera) and every person's tick. */
-  tick(dt: number, cam: { x: number; y: number; z: number }, env: { reducedMotion: boolean; reducedFlash: boolean; drawLimit?: number; lensFade?: boolean; partner?: Person }): void {
+  tick(dt: number, cam: { x: number; y: number; z: number }, env: { reducedMotion: boolean; reducedFlash: boolean; drawLimit?: number; lensFade?: boolean; /** The character's chest: the far end of the sight line (look.ts `lensDistance`). */ chest?: { x: number; y: number; z: number }; partner?: Person }): void {
     const frame = this.frame;
     frame.dt = dt;
     frame.reducedMotion = env.reducedMotion;
@@ -121,8 +122,7 @@ export class PeopleRegistry<P extends PersonRuntime = PersonRuntime> implements 
       frame.rate = l.rate;
       frame.hidden = l.hidden;
       frame.dist = d;
-      frame.lens = env.lensFade && !l.hidden && p !== env.partner
-        ? Math.hypot(r.x - cam.x, r.y + p.info.height * 0.6 - cam.y, r.z - cam.z) : undefined;
+      frame.lens = env.lensFade && !l.hidden && p !== env.partner ? lensDistance(cam, env.chest, r, p.info.height) : undefined;
       p.tick(frame);
     }
   }
