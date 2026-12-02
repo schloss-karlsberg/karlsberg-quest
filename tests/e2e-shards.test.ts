@@ -118,6 +118,7 @@ describe('hosted full browser run summary', () => {
       job('Playwright shard 2', '2026-12-01T10:10:01Z'),
       job('Playwright shard 3', '2026-12-01T10:09:10Z'),
       { ...job('Playwright shard 4', now), completed_at: null },
+      { ...job('Playwright shard 5', now), conclusion: 'skipped' },
     ], specs, now);
     expect(result.markdown).toContain('**11m 04s**');
     expect(result.markdown).toContain('**Playwright shard 2, 9m 01s**');

@@ -656,17 +656,17 @@ so changes limited to those modules only need the quick browser check.
 The campaign workflow skips Chromium installation on an exact browser-cache hit. Its
 K4 dialogue waits check and advance in the same browser call. It still waits for the live
 hunt's fade event and advances the same three seconds after the fade for the Jost handoff.
-Once the fade arrives it skips the unused end of the 24-second wait budget. The title,
-chapter beats, required reload, ending and credits still run in the same painted campaign.
+Once the fade arrives it skips the unused end of the 24-second wait budget. Title, chapter
+beats, ending and credits run in one painted session; the reload is tested in the handoff suite.
 Chapter 4 now logs station timings in the standalone workflow as well as the handoff run.
 
 The first [rebalance run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46710069203)
 passed 265 tests in 10:20 with 18 jobs. Its longest job took 9:32, including 14 seconds of
 setup. The next plan assigns fresh weights to both deer-shot cases and uses up to 19 slots.
 Hosted Festsaal, Chronik and NPC checks cut repeat warm-up draws while retaining each real
-checked frame and the fire's two measured mesh draws. Chapter 2 now makes review-only
-resizes on screenshot runs. The painted campaign keeps its configured viewport for the
-whole run. The chapter and autosave tests still cover the desktop handoff.
+checked frame and the fire's two measured mesh draws. The painted campaign keeps its
+configured viewport for the whole run. The Chapter 2 and autosave tests retain their
+desktop views during the chapter and at the handoff, even without review PNGs.
 
 The [painted branch run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46713081124)
 passed in a 13:45 job with 13:23 in Playwright. The

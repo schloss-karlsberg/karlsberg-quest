@@ -1,5 +1,5 @@
 import { type Page, expect } from '@playwright/test';
-import { ciScale, reviewShots } from './ci';
+import { ciScale } from './ci';
 import { type PlayOptions, SCREENS } from './common';
 import { waitForHooks } from './pause';
 import { type QW, cna, fight, holdHome, installQuestPlay, putAwayPages, qn, qs, talkQuest, turninMoment, untilQuest } from './prolog';
@@ -330,14 +330,14 @@ export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boole
     if (!o.keepViewport) await page.setViewportSize(size);
   };
   const capture = async (name: string) => {
-    if (reviewShots) await resize(LARGE);
-    await cna(page, name);
-    if (reviewShots) await resize();
+    await resize(LARGE);
+    await cna(page, name, !o.keepViewport);
+    await resize();
   };
   const bigFight = async (target: string, name?: string) => {
-    if (name && reviewShots) await resize(LARGE);
-    const count = await fight(page, target, { hits: 4, shot: name });
-    if (name && reviewShots) await resize();
+    if (name) await resize(LARGE);
+    const count = await fight(page, target, { hits: 4, shot: name, drawHosted: !o.keepViewport });
+    await resize();
     return count;
   };
   SHOTS = (o.shots ?? true) && !o.keepViewport;

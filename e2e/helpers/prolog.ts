@@ -20,13 +20,16 @@ async function snap(page: Page, file: string): Promise<void> {
   }
 }
 /** The action-RPG review screenshots (test-results/screens/cna-*.png), taken in every mode. */
-export async function cna(page: Page, name: string): Promise<void> {
+export async function cna(page: Page, name: string, drawHosted = false): Promise<void> {
   await page.evaluate(() => {
     const cards = window.kq!.ctx.ui.cards;
     if (cards.showing === 'reward') cards.dismissNotice();
     window.kq?.story?.finishTyping();
   });
-  if (!reviewShots) return;
+  if (!reviewShots) {
+    if (drawHosted) await drawOnce(page);
+    return;
+  }
   // level / skill / chapter-title cards run out on rendered frames, which `?manual` stepping
   // barely produces: in a real session they are long gone by now, so they stay out of the review set
   await page.evaluate(() => {
@@ -144,7 +147,7 @@ export async function talkQuest(page: Page, npc: string, quest: string, value?: 
  * front of the player, struck with the Bannlicht and the Messstab, and whatever still stands is
  * undone through the combat hook (SwiftShader frames are slow; the combat itself is unit-tested).
  */
-export async function fight(page: Page, target: string, o: { hits?: number; shot?: string } = {}): Promise<number> {
+export async function fight(page: Page, target: string, o: { hits?: number; shot?: string; drawHosted?: boolean } = {}): Promise<number> {
   const before = await page.evaluate((t) => window.kq!.combat!.enemies().filter((e) => e.kind === t || e.group === t).length, target);
   await page.evaluate(
     ([t, hits]) => {
@@ -168,7 +171,7 @@ export async function fight(page: Page, target: string, o: { hits?: number; shot
     },
     [target, o.hits ?? 4] as const,
   );
-  if (o.shot) await cna(page, o.shot);
+  if (o.shot) await cna(page, o.shot, o.drawHosted);
   await page.evaluate((t) => {
     const k = window.kq!;
     const c = k.combat!;

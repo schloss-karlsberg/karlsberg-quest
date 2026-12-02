@@ -1,7 +1,7 @@
 /** Summarize the full run at its result job, using Actions job times and merged Playwright timings. */
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 
-type Job = { name: string; started_at: string | null; completed_at: string | null };
+type Job = { name: string; conclusion?: string | null; started_at: string | null; completed_at: string | null };
 type Run = { created_at: string; run_started_at: string; run_attempt: number };
 type SpecTime = { name: string; minutes: number };
 
@@ -18,8 +18,8 @@ function duration(total: number): string {
 export function fullRunSummary(run: Run, jobs: Job[], specs: SpecTime[], now: string): { markdown: string; warning?: string } {
   const started = run.run_attempt > 1 ? run.run_started_at : run.created_at;
   const wall = seconds(started, now);
-  const shards = jobs.flatMap(({ name, started_at, completed_at }) => {
-    if (!/^Playwright shard \d+$/.test(name) || !started_at || !completed_at) return [];
+  const shards = jobs.flatMap(({ name, conclusion, started_at, completed_at }) => {
+    if (!/^Playwright shard \d+$/.test(name) || conclusion === 'skipped' || !started_at || !completed_at) return [];
     return [{ name, elapsed: seconds(started_at, completed_at) }];
   }).sort((a, b) => b.elapsed - a.elapsed || a.name.localeCompare(b.name, 'en', { numeric: true }));
   const longest = shards[0];

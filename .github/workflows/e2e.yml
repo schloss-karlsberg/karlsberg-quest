@@ -381,6 +381,7 @@ jobs:
       - name: Report full-suite timing
         if: always() && needs.plan.outputs.mode == 'full' && needs.e2e.result != 'skipped'
         continue-on-error: true
+        timeout-minutes: 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
