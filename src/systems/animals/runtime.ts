@@ -6,7 +6,7 @@
  * tests/animals-system.test.ts drives it with fakes.
  */
 import type { Stance } from '../../player/stance';
-import { CROWD_LEVEL_TOLERANCE, DOG_RADIUS, PLAYER_RADIUS, separateFromCrowd, type CrowdCircle } from '../../world/crowd';
+import { CROWD_LEVEL_TOLERANCE, DOG_RADIUS, DOG_SQUEEZE_RADIUS, PLAYER_RADIUS, separateFromCrowd, type CrowdCircle } from '../../world/crowd';
 import type { Animal, AnimalClip, AnimalSpawnOpts, FaunaApi } from '../fauna/types';
 import { segmentHitsBody } from '../combat/rules';
 import type { GroupRelocation } from '../walk/types';
@@ -25,7 +25,7 @@ import {
   type DeerInput,
   type DeerNoise,
 } from './deer';
-import { applyDogRequest, createDog, DOGS, dogSlot, relocateDog, TOUR_PARK_DOG_SLOTS, stepDog, type Dog, type DogTarget } from './dogs';
+import { applyDogRequest, createDog, DOGS, dogSlot, relocateDog, TOUR_PARK_DOG_SLOTS, stepDog, tourHeelSide, tourHeelSlots, yieldToCrowd, type Dog, type DogTarget } from './dogs';
 import { createCinematicBridge, createPhotoBridge, type CinematicBridge, type P3, type PhotoBridge } from './photoBridge';
 import { restoreAnimals, serializeAnimals } from './save';
 import { specIdFor, toRequest, type AnimalAction, type AnimalEvent, type AnimalKind, type AnimalRequest, type AnimalSave } from './types';
@@ -187,9 +187,13 @@ export class AnimalsRuntime {
   private readonly log: (m: string) => void;
   /** Per-tick crowd scratch: the tour runs every fixed step, so these are reused, not allocated. */
   private readonly blockers: CrowdCircle[] = [];
-  private readonly playerCircle: CrowdCircle = { x: 0, y: 0, z: 0, radius: PLAYER_RADIUS };
-  private readonly dogBody: CrowdCircle = { x: 0, y: 0, z: 0, radius: DOG_RADIUS };
+  // the player's circle is grown by what the dog's is narrowed, so the two still meet at PLAYER_RADIUS + DOG_RADIUS
+  private readonly playerCircle: CrowdCircle = { x: 0, y: 0, z: 0, radius: PLAYER_RADIUS + DOG_RADIUS - DOG_SQUEEZE_RADIUS };
+  private readonly dogBody: CrowdCircle = { x: 0, y: 0, z: 0, radius: DOG_SQUEEZE_RADIUS };
   private readonly dogFrom = { x: 0, z: 0 };
+  /** The side of their walker the tour dogs heel on (dogs.ts `tourHeelSide`) and their two places (reused). */
+  private heelSide = 1;
+  private readonly heelSlots: { x: number; z: number }[] = [];
   private readonly dogCircles: CrowdCircle[] = [];
 
   constructor(private readonly deps: AnimalsDeps) {
@@ -519,8 +523,18 @@ export class AnimalsRuntime {
       const speed = Math.hypot(vx, vz);
       let yaw = at.yaw ?? prev?.yaw ?? 0;
       if (at.yaw === undefined && speed > 0.3) yaw = headingOf(vx, vz);
-      const slots = ref === 'npc:double.jost' && this.deps.world.atTourCarPark?.() ? TOUR_PARK_DOG_SLOTS : undefined;
-      out = { x: at.x, z: at.z, yaw, speed: slots ? 0 : speed, vx, vz, idle, jumped, slots };
+      const parked = ref === 'npc:double.jost' && this.deps.world.atTourCarPark?.() ? TOUR_PARK_DOG_SLOTS : undefined;
+      // on the move with the tour group: at heel on the outer side of his file (dogs.ts TOUR_HEEL)
+      let heel: { x: number; z: number }[] | undefined;
+      if (!parked && ref === 'npc:double.jost' && speed > DOGS.STILL_SPEED) {
+        const crowd = this.deps.world.tourVisitors?.();
+        if (crowd && crowd.length > 2) {
+          this.heelSide = tourHeelSide({ x: at.x, z: at.z, yaw }, crowd, this.heelSide);
+          heel = tourHeelSlots({ x: at.x, z: at.z, yaw }, this.heelSide, this.heelSlots);
+        }
+      }
+      const slots = parked ?? heel;
+      out = { x: at.x, z: at.z, yaw, speed: parked ? 0 : speed, vx, vz, idle, jumped, slots };
     }
     this.tickRefs.set(ref, out);
     return out;
@@ -573,6 +587,8 @@ export class AnimalsRuntime {
     const reducedMotion = this.dogs.length > 0 && w.reducedMotion?.();
     for (const dog of this.dogs) {
       const crowded = dog.follow === 'npc:double.jost' && blockers?.length;
+      const x0 = dog.x;
+      const z0 = dog.z;
       stepDog(dog, dt, this.resolve, evs, reducedMotion, crowded ? reachedBlocker : undefined);
       if (!crowded) continue;
       const body = this.dogBody;
@@ -586,6 +602,8 @@ export class AnimalsRuntime {
       if ((body.x !== dog.x || body.z !== dog.z) && Math.abs(w.heightAt(body.x, body.z) - body.y) < 0.45) {
         dog.x = body.x;
         dog.z = body.z;
+        // moved by a visitor or the player: it turns to where it goes, it does not slide
+        yieldToCrowd(dog, x0, z0, dt, reducedMotion);
       }
     }
     // keep the follow refs' samples fresh (the player and leaders) even when no dog asked this tick

@@ -15,6 +15,12 @@ export interface TourCrowd {
 
 export const VISITOR_RADIUS = 0.32;
 export const DOG_RADIUS = 0.26;
+/**
+ * A dog among the visitors (m): narrower than it is long, it slips between two walkers of a file
+ * (1.1 m apart, 0.46 m between their circles) to its place on the other side. With the full
+ * `DOG_RADIUS` it pressed against the file for good and slid along it.
+ */
+export const DOG_SQUEEZE_RADIUS = 0.2;
 export const PLAYER_RADIUS = 0.35;
 export const CROWD_LEVEL_TOLERANCE = 1.1;
 

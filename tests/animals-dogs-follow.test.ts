@@ -10,7 +10,7 @@ import tourRoute from '../content/routes/p-fuehrung.json';
 import type { Animal, AnimalSpawnOpts } from '../src/systems/fauna/types';
 import { createCinematicBridge, createPhotoBridge } from '../src/systems/animals/photoBridge';
 import { AnimalsRuntime, type AnimalsBus, type PersonLike } from '../src/systems/animals/runtime';
-import { DOGS, applyDogRequest, createDog, dogSlot, headingOf, restoreDog, serializeDog, stepDog, type DogTarget } from '../src/systems/animals/dogs';
+import { DOGS, TOUR_HEEL, applyDogRequest, createDog, dogSlot, headingOf, restoreDog, serializeDog, stepDog, tourHeelSide, tourHeelSlots, yieldToCrowd, type DogTarget } from '../src/systems/animals/dogs';
 import { FACE_SECONDS, easeYaw, wrapPi } from '../src/systems/people/locomotion';
 import { WalkRuntime } from '../src/systems/walk/runtime';
 import type { Route, WalkSlice } from '../src/systems/walk/types';
@@ -332,6 +332,137 @@ describe('dogs land in their places when the leader jumps (a fade warp, kq.walk.
     stepDog(lie, DT, () => far);
     expect(Math.hypot(lie.x - 300, lie.z - 300)).toBeLessThan(1.5);
     expect(lie.motion.clip).toBe('lie');
+  });
+});
+
+describe('tour dogs in the crowd (round sixteen: no sliding, no dog in the open lane)', () => {
+  /** The tour's two files walking north (−z) at `v` m/s: Jost third in the right file, 1.1 m between rows. */
+  function files(v = 1.6) {
+    const circles = Array.from({ length: 12 }, (_, i) => ({ x: i % 2 === 0 ? 1.15 : -1.15, y: 0, z: Math.floor(i / 2) * 1.1, radius: 0.32 }));
+    const jost = { specId: 'double.jost', root: { position: { x: circles[4]!.x, z: circles[4]!.z }, rotation: { y: 0 } } };
+    const player = { x: 0, z: 40, speed: 0, stance: 'stand' as const };
+    const bus = new Bus();
+    const bodies = new Map<string, Body>();
+    const rt = new AnimalsRuntime({
+      bus,
+      fauna: () => fauna(bodies),
+      load: () => undefined,
+      save: () => {},
+      log: () => {},
+      photo: createPhotoBridge({}),
+      cinematic: createCinematicBridge({}),
+      world: { heightAt: () => 0, era: () => 'today', player: () => player, los: () => true, people: () => [jost], npcs: () => [], tourVisitors: () => circles },
+    });
+    bus.emit('animal:request', { op: 'spawn', kind: 'hund', look: 'diane', id: 'diane', x: 0, z: 4, follow: 'npc:double.jost' });
+    bus.emit('animal:request', { op: 'spawn', kind: 'hund', look: 'bijou', id: 'bijou', x: 0.2, z: 5, follow: 'npc:double.jost' });
+    /** Longest run (s) a dog moved faster than 0.5 m/s more than 45° off its facing. */
+    let worst = 0;
+    const off = new Map<string, number>();
+    const last = new Map<string, { x: number; z: number }>();
+    const step = (n: number, each?: (i: number) => void) => {
+      for (let i = 0; i < n; i++) {
+        for (const c of circles) c.z -= v * DT;
+        jost.root.position.z = circles[4]!.z;
+        each?.(i);
+        rt.update(DT);
+        rt.sync();
+        for (const id of ['diane', 'bijou']) {
+          const st = rt.state(id)!;
+          const [x, z, yaw] = [st['x'], st['z'], st['yaw']] as [number, number, number];
+          const l = last.get(id);
+          const moved = l ? Math.hypot(x - l.x, z - l.z) / DT : 0;
+          const crab = l && moved > 0.5 && moved < 9 && Math.abs(wrapPi(yaw - headingOf(x - l.x, z - l.z))) > Math.PI / 4;
+          off.set(id, crab ? (off.get(id) ?? 0) + DT : 0);
+          worst = Math.max(worst, off.get(id)!);
+          last.set(id, { x, z });
+        }
+      }
+    };
+    const dog = (id: string) => rt.state(id) as { x: number; z: number; yaw: number; state: string; clip: string; speed: number };
+    return { circles, jost, player, rt, step, dog, worst: () => worst };
+  }
+
+  it('heel in single file on the outer side of their walker\'s file, clear of the open centre', () => {
+    const f = files();
+    f.step(8 * 60);
+    for (const id of ['diane', 'bijou']) {
+      const d = f.dog(id);
+      // right of the right file: 1.05 m beside Jost, never in the 1.7 m lane between the files
+      expect(d.x - f.jost.root.position.x, id).toBeGreaterThan(0.8);
+      expect(d.x - f.jost.root.position.x, id).toBeLessThan(1.3);
+      // clear of every walker (0.58 m between the centres of a visitor and a dog that touch)
+      for (const c of f.circles) expect(Math.hypot(c.x - d.x, c.z - d.z), id).toBeGreaterThan(0.58);
+    }
+    expect(f.dog('diane').z - f.jost.root.position.z).toBeCloseTo(TOUR_HEEL.back[0], 0);
+    expect(f.dog('bijou').z - f.jost.root.position.z).toBeCloseTo(TOUR_HEEL.back[1], 0);
+    // on their way there they crossed the left file's wake and the lane: never crabbing for a quarter second
+    expect(f.worst()).toBeLessThan(0.25);
+  });
+
+  it('a player who walks through the heel line moves the dogs aside: they turn to where they go and never slide', () => {
+    const f = files();
+    f.step(8 * 60);
+    // the player comes up from behind on the dogs' line, faster than the group, and pushes through
+    f.player.x = f.dog('bijou').x;
+    f.player.z = f.dog('bijou').z + 1.2;
+    f.step(6 * 60, () => {
+      f.player.z -= 2.6 * DT;
+      f.player.speed = 2.6;
+    });
+    expect(f.worst()).toBeLessThan(0.25);
+    // and they are back at heel afterwards
+    f.player.z = 200;
+    f.step(6 * 60);
+    for (const id of ['diane', 'bijou']) expect(f.dog(id).x - f.jost.root.position.x, id).toBeGreaterThan(0.8);
+  });
+
+  it('the side: away from the middle of the group, kept near the middle', () => {
+    const jost = { x: 1.15, z: 0, yaw: 0 };
+    const crowd = [{ x: 1.15, z: 0 }, { x: -1.15, z: 0 }, { x: 1.15, z: 1.1 }, { x: -1.15, z: 1.1 }];
+    expect(tourHeelSide(jost, crowd, -1)).toBe(1);
+    expect(tourHeelSide({ ...jost, x: -1.15 }, crowd, 1)).toBe(-1);
+    // walking the other way, the outer side is his other hand
+    expect(tourHeelSide({ ...jost, yaw: Math.PI }, crowd, 1)).toBe(-1);
+    // in the middle of a gathering, or with too few people to have a middle: as before
+    expect(tourHeelSide({ ...jost, x: 0.2 }, crowd, -1)).toBe(-1);
+    expect(tourHeelSide({ ...jost, x: 0.2 }, crowd, 1)).toBe(1);
+    expect(tourHeelSide(jost, crowd.slice(0, 2), -1)).toBe(-1);
+    const out: { x: number; z: number }[] = [];
+    expect(tourHeelSlots(jost, 1, out)).toBe(out);
+    expect(out).toHaveLength(2);
+    expect(out[0]!.x).toBeCloseTo(1.15 + TOUR_HEEL.side);
+    expect(out[0]!.z).toBeCloseTo(TOUR_HEEL.back[0]);
+    expect(out[1]!.z).toBeCloseTo(TOUR_HEEL.back[1]);
+    expect(tourHeelSlots(jost, -1, out)[0]!.x).toBeCloseTo(1.15 - TOUR_HEEL.side);
+  });
+
+  it.each([false, true])('a shoved dog turns to where it goes, stands up, and trots (reduced motion: %s)', (reducedMotion) => {
+    const dog = createDog({ op: 'spawn', id: 'diane', kind: 'hund', x: 0, z: 0, follow: 'npc:double.jost' });
+    dog.state = 'sit';
+    // a visitor ploughs it east at 1.6 m/s while it faces north
+    let t = 0;
+    for (; t < 0.5 && Math.abs(wrapPi(dog.yaw - headingOf(1, 0))) > 0.26; t += DT) {
+      const x0 = dog.x;
+      dog.x += 1.6 * DT;
+      expect(yieldToCrowd(dog, x0, dog.z, DT, reducedMotion)).toBe(true);
+    }
+    // facing east within 15° after an eighth of a second (reduced motion: in the first tick)
+    expect(t).toBeLessThanOrEqual(reducedMotion ? DT + 1e-9 : 0.13);
+    expect(dog.state).toBe('follow');
+    expect(dog.motion.clip).toBe('walk');
+    expect(dog.motion.speed).toBeCloseTo(1.6);
+    expect(dog.motion.yaw).toBe(dog.yaw);
+    // a nudge where it stands is no walk: nothing changes
+    const still = createDog({ op: 'spawn', id: 'bijou', kind: 'hund', x: 0, z: 0 });
+    still.x += 0.2 * DT;
+    expect(yieldToCrowd(still, 0, 0, DT, reducedMotion)).toBe(false);
+    expect(still.yaw).toBe(0);
+    expect(still.v).toBe(0);
+    // a dog lying down (the party) is left as it lies
+    still.state = 'lie';
+    still.x += 2 * DT;
+    expect(yieldToCrowd(still, 0, 0, DT, reducedMotion)).toBe(false);
+    expect(still.yaw).toBe(0);
   });
 });
 
