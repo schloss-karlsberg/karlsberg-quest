@@ -350,6 +350,18 @@ it('keeps waiting cards back for a line that is about due (round-twelve retest F
   expect(before.every(([, on]) => on)).toBe(true);
 });
 
+it('introduces Nikel Pfeiffer before Marlene mentions the street named after him', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_0' };
+  const game = await boot(initial, { reducedMotion: true });
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('dialogue:say', { speaker: 'laub', text: 'Februar.', ms: 3000 });
+  game.events.emit('clue:found', { id: 'clue.k2.marlene', kind: 'story' });
+  for (let step = 0; step < 160; step++) game.tick(0.25);
+  expect(game.dialogue().shown().filter(id => id.startsWith('marlene.k2.') && !id.endsWith('.morgen')))
+    .toEqual(['marlene.k2.pfeiffer', 'marlene.k2.rohrbach']);
+});
+
 it('continues the wind stop without restarting the dogs’ one-time run', async () => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't8' };
