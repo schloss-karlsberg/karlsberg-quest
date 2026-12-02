@@ -116,7 +116,7 @@ jobs:
         run: |
           # The merge queue and a manual full run test the exact commit that main then points at.
           # Both always run the full suite; keep this filter in step with scripts/ci/select-e2e.ts.
-          filter='[.workflow_runs[] | select(.event == "merge_group" or (.event == "workflow_dispatch" and (.display_title | startswith("End-to-end tests (full suite"))))][0].html_url // empty'
+          filter='[.workflow_runs[] | select(.event == "merge_group" or (.event == "workflow_dispatch" and .display_title == "End-to-end tests (full suite, manual)"))][0].html_url // empty'
           url=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/e2e.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=100" --jq "$filter") || url=
           echo "KQ_E2E_VERIFIED_BY=$url" >> "$GITHUB_ENV"
       - name: Select the specs
@@ -378,6 +378,18 @@ jobs:
           path: timings/summary.tsv.cases.json
           if-no-files-found: ignore
           retention-days: 7
+      - name: Report full-suite timing
+        if: always() && needs.plan.outputs.mode == 'full' && needs.e2e.result != 'skipped'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh api "$run/attempts/$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/e2e-run.json"
+          gh api "$run/jobs?filter=latest&per_page=100" --paginate --slurp > "$RUNNER_TEMP/e2e-jobs.json"
+          node scripts/ci/e2e-full-summary.ts "$RUNNER_TEMP/e2e-run.json" "$RUNNER_TEMP/e2e-jobs.json" \
+            timings/summary.tsv "$GITHUB_STEP_SUMMARY"
       - name: Report
         env:
           PLAN: ${{ needs.plan.result }}

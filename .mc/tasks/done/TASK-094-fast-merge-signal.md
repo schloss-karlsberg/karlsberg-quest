@@ -4,7 +4,7 @@ aliases:
 - TASK-094
 title: 'Fast merge signal: gates on every PR, e2e selected by changed paths'
 slug: fast-merge-signal
-status: todo
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -18,17 +18,197 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Fast merge signal: gates on every PR, e2e selected by changed paths
 
-## Current work
+## Round 15 baseline (2026-12-01)
 
-- Compare the first full pull-request run and the recalibrated run. Track which cases keep a
-  regular shard above eight minutes and which selections miss ten minutes.
-- Use full runs to validate path selection. Investigate the release workflow’s action-required
-  status separately.
+The [job timing API](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run)
+gives runner wait as job creation to start. Setup is job start to the start of Playwright
+(checkout, pnpm and Node, install, shared artifact download, browser cache or install, and
+encoder when needed). Playwright is the step duration. The job total includes reporting and
+cleanup. Wall time runs from workflow creation to the final update.
+
+| Run | Wall | Browser job queue range | Browser setup range | Longest browser job (queue / setup / Playwright) | Test minutes across reports |
+| --- | ---: | ---: | ---: | --- | ---: |
+| [46571904560](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46571904560) | 10:40 | 0:02–0:04 | 0:14–0:54 | 10:00, #14 (0:03 / 0:18 / 9:39) | 97:24 |
+| [46573341661](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46573341661) | 12:23 | 0:03–0:04 | 0:14–0:44 | 11:23, #14 (0:04 / 0:22 / 10:55) | 99:20 |
+| [46591320620](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46591320620) | 11:31 | 0:02–0:03 | 0:11–0:34 | 10:34, #7 (0:03 / 0:20 / 10:08) | 94:31 |
+| [46664064208](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46664064208) | 15:02 | 0:03–5:00 | 0:14–0:47 | 11:55, #12 (1:04 / 0:16 / 11:35) | 95:38 |
+| [46696922794](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46696922794) | 19:43 | 0:02–7:09 | 0:14–0:46 | 12:33, #3 (6:22 / 0:16 / 12:12) | 102:49 |
+
+The newest two full push runs are 46591320620 and 46573341661. Push runs 46702582774 and
+46667074294 skipped the browser jobs because the supplied manual full runs had already passed
+their exact commits on main. In 46664064208, shard 14 set wall time at 5:00 queue plus 9:12
+running. In 46696922794, shards 3 and 14 waited for over six minutes before running for about
+12 minutes. Browser setup was mostly 14–28 s (checkout 1–9 s, pnpm/Node/install 5–15 s,
+artifact download 1–5 s, browser version/cache 1–5 s). The voice shard sometimes spent another
+17–33 s on browser/encoder setup. The shared build and artifact upload took 4–6 s.
+
+Per job in seconds, shown as queue / setup / Playwright / total. Rows without Playwright have
+only queue and total durations.
+
+| Job | 46571904560 | 46573341661 | 46591320620 | 46664064208 | 46696922794 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Select specs and build | 2/0/0/21 | 3/0/0/33 | 3/0/0/30 | 3/0/0/31 | 3/0/0/28 |
+| Quick browser checks | 3/22/60/87 | 3/16/58/78 | 2/13/74/91 | 3/21/63/88 | 31/21/70/97 |
+| Shard 2 | 3/15/289/309 | 3/14/407/424 | 2/13/417/433 | 291/16/264/286 | 177/17/318/339 |
+| Shard 3 | 4/19/481/505 | 3/18/479/501 | 2/15/542/560 | 3/16/405/426 | 382/16/732/753 |
+| Shard 4 | 3/54/349/406 | 3/44/449/497 | 2/34/282/322 | 4/47/552/605 | 426/18/276/298 |
+| Shard 5 | 2/20/518/543 | 3/14/348/366 | 3/20/529/555 | 264/15/378/398 | 2/46/657/707 |
+| Shard 6 | 3/19/448/473 | 3/16/378/398 | 2/28/448/481 | 66/19/480/504 | 2/17/402/424 |
+| Shard 7 | 3/16/480/500 | 3/14/487/504 | 3/20/608/634 | 3/19/494/518 | 2/16/401/422 |
+| Shard 8 | 3/14/443/460 | 4/35/353/394 | 2/11/296/310 | 275/17/325/347 | 429/27/448/481 |
+| Shard 9 | 3/19/554/577 | 3/16/425/445 | 2/13/558/580 | 4/23/541/570 | 231/25/351/379 |
+| Shard 10 | 3/16/527/546 | 3/14/459/477 | 2/21/440/466 | 94/18/315/338 | 299/28/554/588 |
+| Shard 11 | 3/18/348/369 | 3/14/558/575 | 3/19/435/459 | 3/18/300/323 | 131/16/430/450 |
+| Shard 12 | 3/21/489/515 | 4/20/642/667 | 2/17/336/358 | 64/16/695/715 | 261/19/542/567 |
+| Shard 13 | 3/21/428/454 | 3/20/409/434 | 2/12/438/454 | 3/19/537/560 | 2/21/436/462 |
+| Shard 14 | 3/18/579/600 | 4/22/655/683 | 3/27/411/444 | 300/14/534/552 | 400/14/698/715 |
+| End-to-end tests | 2/0/0/10 | 3/0/0/11 | 3/0/0/11 | 3/0/0/10 | 4/0/0/9 |
+| Report the state of main | — | 2/0/0/2 | 2/0/0/3 | — | — |
+
+The ten slowest specs and individual cases in 46696922794, from all 14 Playwright reports.
+Spec time sums cases across shards, including retries. The 10:40 baseline is included for comparison.
+
+| Spec | Latest | Baseline | Case (its own ranking) | Latest | Baseline |
+| --- | ---: | ---: | --- | ---: | ---: |
+| animals | 7:17 | 6:25 | campaign-handoffs: autosaves through credits | 4:45 | 3:23 |
+| photo | 7:02 | 6:52 | animals (d): deer shot from two approaches | 2:55 | 2:02 |
+| perf | 4:49 | 4:04 | touch-layout: production phone overlays | 2:43 | 2:08 |
+| campaign-handoffs | 4:45 | 3:23 | perf: draw-call and triangle budgets | 2:41 | 2:14 |
+| party | 4:18 | 4:08 | turn-light: tree rebuild retains shadows | 2:05 | 2:35 |
+| skills | 3:55 | 4:27 | chapter-k4: station, kennel and endings | 2:03 | 1:44 |
+| walk | 3:51 | 1:41 | art: high-tier shadows, bloom and AO | 1:58 | 1:47 |
+| smoke | 3:28 | 3:40 | animals (e): deer and view handoff | 1:50 | 1:49 |
+| touch | 3:26 | 3:29 | avatar-mpfb: crouched idle in both outfits | 1:48 | 1:41 |
+| minimap | 3:00 | 2:44 | walk: tour body at the lens, no extra draws | 1:43 | new |
+
+Against the 10:40 baseline the latest full run added 5:25 of test time across all 14 jobs
+(264 passes versus 263). The new walk dither test cost 1:43; the existing autosave chain,
+deer shot and phone overlays cost 1:22, 0:53 and 0:35 more respectively. The earlier
+46664064208 had 1:46 less total test time than the baseline and still took 4:22 longer on the
+clock. Both queue pressure and a stale plan caused the critical path to grow. The planner
+already assigns individual tests by duration. It underestimated the critical shard loads
+even when all runners were free: the 10:40 run still had a ten-minute shard.
+
+## Round 15 plan
+
+Refresh the measured case weights, reduce paint/wait overhead while preserving each checked view,
+time the critical path in the run summary, audit PR selection against #195–#199, and measure the
+separate painted campaign. Leave the eight-minute target open until a full hosted run proves it.
+
+## Round 15 shard changes
+
+The three recent full reports put 122.4 minutes on the conservative case table. A 14-job
+plan reached 9.4 minutes of tests per regular shard. An 18-job plan reached 7.2 minutes
+before browser changes, with two slots of the 20-runner pool left for other work. Selected
+runs keep the ten-job cap. Queue waits in the baseline came from pool contention, which a
+case planner cannot remove by changing weights. Setup already shares one build artifact
+within each full run and caches the pnpm store and Chromium.
+
+The walking and animal movement cases and three photo HUD/state cases now prepare between
+checked views. The two deer-shot approaches are independently sharded and retain their
+pixel probes. The campaign chain keeps its autosaves and reloads.
+
+Full runs now report elapsed wall time through the result step, the longest regular job
+and the five slowest specs. A job that ran for over nine minutes produces a warning; the
+existing result check still follows Playwright's outcome.
+
+### PR #195–#199 selection audit
+
+| PR | Hosted selection | Quick / suite | Decision |
+| --- | --- | --- | --- |
+| [#195](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46642598614) | Full, `full-e2e` label (40 of 67 specs without it) | passed / passed | Keep the explicit override for Continue changes. |
+| [#196](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46663265696) | Full, boot/player/system contracts | passed / passed | Keep shared coverage. |
+| [#197](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46652757455) | 48 of 67 specs in ten jobs | passed / passed | Combat changed the boss fixture exercised by `touch-layout`, which was omitted. The replay now selects 49 specs including it. |
+| [#198](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46659887754) | Full, boot/system contracts | passed / passed | Keep shared coverage. |
+| [#199](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46696704830) | Full, boot/core/player/builders | passed / passed | Keep shared coverage. |
+
+The later full runs passed. No failure demonstrated a coverage miss. The path replay
+and source review found the omitted phone boss layout in #197. It now runs for combat
+and shared HUD files. An isolated boss-band change selects the three cases that cover its
+layout and input area, plus quick and smoke. Validator-only story or quest changes retain
+Gates and quick. Replays use the PR file lists and the workflow's recorded selection reasons.
+
+### Painted campaign baseline and changes
+
+| Main run | Campaign job | Setup to Playwright | Playwright step | K4 and ending inside test |
+| --- | ---: | ---: | ---: | ---: |
+| [46702582736](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46702582736), `badf046b` | 29:48 | 0:16 | 29:29 | 14:18 |
+| [46667073995](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46667073995) | 13:32 | 0:24 | 13:05 | 5:50 |
+| [46591320435](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46591320435) | 22:27 | 0:17 | 22:08 | 10:12 |
+| [46573341531](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46573341531) | 26:56 | 0:18 | 26:35 | 12:10 |
+
+A warm Chromium install command took one second on each of these runs. The campaign now
+skips it on a cache hit, batches each K4 dialogue readiness check with its fixed step, and
+stops the finale wait once the actual fade event arrives. The film and the post-fade Jost
+checks still run. The painted campaign keeps all of its assertions and now logs every K4
+station for future comparisons. The main samples vary by over sixteen minutes, so one
+before/after run cannot attribute the whole wall-time difference to the changes.
+
+### First full branch proof and recalibration
+
+[46710069203](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46710069203)
+passed 265 cases and skipped the five existing platform cases. Wall time was 10:20, runner
+wait was 3–5 s, and setup was 14–37 s. The longest job was shard 9 at 9:32 (9:14 in Playwright),
+with the K4 playthrough and the 23 m deer shot taking 2:08 and 1:43. Shards 7 and 8 reached
+8:25 and 8:50; their longest cases were K2 (2:45) and the Festsaal at three graphics tiers
+(2:18). For the two new deer cases the actual weights were 1:24 and 1:43, versus about 0:55
+each from the file estimate.
+
+The next plan uses those full reports and schedules up to 19 of the 20 slots, leaving a slot
+for the painted campaign. On four runs' per-case maxima, 16 jobs would plan 8:30 of tests per
+job, 18 would plan 7:30, and 19 plans 7:06. Each plan still needs its setup. K2 avoids repeat
+fixture setup and resizes for review shots only when they are taken. At its handoff it restores
+the caller's viewport, so the campaign keeps painting at its configured CI size in K3 and K4.
+The Festsaal, the Chronik and the NPC views retain their real render checks with fewer warm-ups.
+
+### Second full branch proof
+
+[46712691833](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46712691833)
+passed 265 cases and skipped the same five. The 19-job plan finished in 9:33 wall time, with
+3–5 s browser-job queues. The longest job, shard 6, took 8:46. The high-tier art case alone
+took 3:29 on it. Shard 17 took 8:02, with the gallery and the first deer approach as its two
+longest cases. The full-suite timing step passed. The next comparison uses the same plan
+with one real high-tier art draw on hosted runs and optional gallery review PNGs. The
+gallery still makes and tests both photos.
+
+### Hosted campaign and path selection
+
+The [painted branch run 46713081124](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46713081124)
+on `b6b2ea30` passed through credits and uploaded all five handoff saves. Wall time was
+13:52, with a 13:45 campaign job, 0:17 setup and 13:23 in Playwright. The exact browser cache
+hit skipped its install. Versus the 29:48 main job at the base commit, this sample saved
+16:03 overall and Playwright fell from 29:29 to 13:23. K3 went from 5:51 to 2:09 and K4
+through credits from 14:18 to 4:16. Both logged 36 minutes of game time. Changes in hosted
+runner speed contribute to the difference: an earlier main sample already took 13:32.
+The same-base [intermediate branch run 46711229374](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46711229374)
+had the cache and event changes and still carried the 720p viewport into K3 and K4. Its
+job took 28:47, setup 0:15, and Playwright 28:28. K3 and K4 took 18:54 combined before the
+viewport fix versus 6:26 after it. The exact cache hit skipped the installer on both runs.
+
+The branch [boss-band selection 46714279121](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46714279121)
+passed in 8:37 wall time. It ran the five specs from the path replay, with Quick in its own
+job. The PR's own workflow change invokes the full-run guard.
+
+## Round 15 completion evidence
+
+- [x] Measure the regression. The baseline above covers the supplied runs, the two full main pushes, and the 10:40 comparison. It records per-job queue, setup and test time plus the ten slowest specs and cases.
+- [x] Reach both timing targets without dropping coverage. The [full branch run 46715832783](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46715832783) passed 265 cases and reported five existing platform skips, in 8:40 wall time with a 7:36 longest job.
+- [x] Show the slip. The full hosted result's timing step passed. The warning above nine minutes and the exact boundary are covered by `tests/e2e-shards.test.ts`, and the warning matches the historical 12:33 job.
+- [x] Audit the PR path. All five historical Quick checks passed. The #197 replay adds the production phone boss layout, the focused branch run passed, and `tests/e2e-select.test.ts` covers the new rules.
+- [x] Remove waste from the painted campaign. The [branch run 46713081124](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46713081124) passed from title to credits in a 13:45 job and logged the same 36 minutes of game time as the 29:48 main run.
+
+| Final full branch run | Wall | Longest browser job | Browser queue | Browser setup | Sum of case durations |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 46715832783, `c69f3ece` | 8:40 | Shard 5, 7:36 (0:14 setup, 7:18 Playwright) | 0:03–0:09 | 0:14–0:38 | 96:20 |
+
+The high-tier art case fell from 3:29 to 0:16 and its shard from 8:46 to 6:09 on the same assignment. The new speed
+measurements used a mostly free runner pool, with one or two campaign jobs also active
+during the manual probes. The earlier multi-PR queue waits remain part of the baseline.
 
 ## Frames on request (2026-12-01)
 
@@ -351,7 +531,7 @@ runs all 16 shards for a superseded commit. This happened on this pull request w
 list the runs of the branch (`gh run list --workflow e2e.yml --branch <branch>`) and cancel the
 older one (`gh run cancel <run-id>`). CONTRIBUTING carries the same note.
 
-## Follow-ups
+## Original rollout follow-ups (historical)
 
 - Calibrate `scripts/ci/e2e-minutes.ts` from the first "Spec timings" table and re-check the
   shard balance. Split specs that turn out to set the wall time (`touch` and `perf` are the

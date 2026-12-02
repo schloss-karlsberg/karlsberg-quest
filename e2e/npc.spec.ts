@@ -35,9 +35,11 @@ async function events(page: Page, name: string): Promise<unknown[]> {
 }
 
 async function shot(page: Page, name: string): Promise<void> {
-  await page.evaluate(() => window.kq!.screenshotReady());
-  await page.waitForTimeout(200);
-  if (reviewShots) await page.screenshot({ path: `${SCREENS}/npc-${name}.png` });
+  await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
+  if (reviewShots) {
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `${SCREENS}/npc-${name}.png` });
+  }
 }
 
 const flags = (page: Page) => page.evaluate(() => window.kq!.state().flags);
