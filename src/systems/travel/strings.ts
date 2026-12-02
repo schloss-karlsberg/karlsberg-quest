@@ -1,3 +1,5 @@
+export const MAP_HINT_LINE = 'laub.travel.map';
+
 /** German texts of the travel system (Reisepunkte, Karte, Fundstücke, Wegsteine, Laufschritt). */
 export const TRAVEL_DE = {
   deepWater: 'Zu tief zum Waten. Am Ufer entlang gehen.',

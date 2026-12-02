@@ -56,6 +56,7 @@ import type { CinematicPlay } from '../cinematic/types';
 import type { GameEvents } from '../../core/events';
 import type { DialogueItem } from './dialogue/presenter';
 import { knownPoints } from '../travel/points';
+import { MAP_HINT_LINE } from '../travel/strings';
 
 /**
  * „Quelle – hier ist es sicher.“ is a game rule, so it comes the first time the player walks back
@@ -511,6 +512,8 @@ class StoryRuntime {
     // ---- events
     ctx.events.onAny((name, payload) => this.onEvent(name, payload));
     ctx.events.on('dialogue:say', (p) => this.showLine(p));
+    ctx.events.on('travel:map-open', () => this.presenter.expire((line) => line.id === MAP_HINT_LINE));
+    ctx.events.on('travel:arrived', () => this.presenter.expire((line) => line.id === MAP_HINT_LINE || !this.lineStillValid(line)));
     ctx.events.on('court:bleiche-hit', () => {
       if (this.slice.beat !== 'k1_0b') return;
       const caught = this.engine.beat()?.on?.find((r) => r.id === 'k1_0b.liese-sieht');

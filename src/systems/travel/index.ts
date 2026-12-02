@@ -40,7 +40,7 @@ import { SURVEY_POINTS, TRIPOD_SEED_BASE, type SurveyPoint, announceFor, cardMay
 import { type QuietGate, hideWhileQuiet } from '../../core/quiet';
 import { LAUF_DELAY, LAUF_RISE, laufschrittTarget } from './laufschritt';
 import { CHAPTER_TIER, type Poi, cacheGuardSpawn, cacheLoot, generatePois, poiXp } from './pois';
-import { TRAVEL_DE } from './strings';
+import { MAP_HINT_LINE, TRAVEL_DE } from './strings';
 import { Trail } from './trail';
 import { registerEraMaterials } from '../fx/shift/prewarm';
 import { type PoiVisual, type TripodVisual, animatePoi, animateTripod, buildCache, buildLetter, buildShrine, buildTripod, cacheLidStep, disposeGroup, setCacheOpen } from './visuals';
@@ -72,6 +72,7 @@ declare module '../../core/events' {
   interface GameEvents {
     /** A survey point was eingemessen (walked up to). */
     'travel:activated': { id: string };
+    'travel:map-open': Record<string, never>;
     /** A journey ended at a survey point. */
     'travel:arrived': { id: string; from: { x: number; z: number } };
     /** Ask the survey system to lay a historic map on the terrain (0 off). */
@@ -524,6 +525,7 @@ class Travel {
           layer: (id) => ctx.events.emit('survey:show-map', { layer: id }),
         });
       },
+      opened: () => ctx.events.emit('travel:map-open', {}),
       hide: () => {
         cleanup?.();
         cleanup = undefined;
@@ -1010,7 +1012,7 @@ class Travel {
         if (opening) this.slice.tips.push(`opening-map.${beat}`);
         if (!known.includes(ann.id)) this.slice.announced.push(ann.id);
         ctx.events.emit('dialogue:say', {
-          speaker: 'laub', text: TRAVEL_DE.announced(ann.name, actionLabel(ctx.input, 'map', 0, 'KeyM'), ctx.input.touchMode), priority: 'low',
+          id: MAP_HINT_LINE, speaker: 'laub', text: TRAVEL_DE.announced(ann.name, actionLabel(ctx.input, 'map', 0, 'KeyM'), ctx.input.touchMode), priority: 'low',
         });
       }
     }

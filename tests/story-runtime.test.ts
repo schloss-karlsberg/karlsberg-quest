@@ -827,6 +827,32 @@ it('releases an interrupted delivered line’s waiting action exactly once', asy
   expect(dialogue.shown().filter((id) => id === 'imhoff.t.los')).toHaveLength(1);
 });
 
+describe('dialogue around map travel', () => {
+  it('drops the map prompt as soon as the map is opened but keeps unrelated speech', async () => {
+    const game = await boot(createInitialState(), { reducedMotion: true });
+    const radio = game.dialogue();
+    game.events.emit('dialogue:say', { id: 'laub.travel.map', speaker: 'laub', text: 'Drücken Sie M.', priority: 'low' });
+    expect(radio.state().dialogue?.id).toBe('laub.travel.map');
+    game.events.emit('travel:map-open', {});
+    expect(radio.state().dialogue).toBeNull();
+
+    game.events.emit('dialogue:say', { id: 'test.story', speaker: 'laub', text: 'Einen Moment.' });
+    game.events.emit('travel:map-open', {});
+    expect(radio.state().dialogue?.id).toBe('test.story');
+  });
+
+  it('drops local chatter when travelling out of earshot', async () => {
+    const game = await boot(createInitialState(), { reducedMotion: true });
+    const radio = game.dialogue();
+    game.player.teleport(0, 0);
+    game.events.emit('dialogue:say', { id: 'laub.skill.test-local', speaker: 'laub', text: 'Sehen Sie hier.' });
+    expect(radio.state().dialogue?.id).toBe('laub.skill.test-local');
+    game.player.teleport(100, 0);
+    game.events.emit('travel:arrived', { id: 'ehrenhof', from: { x: 0, z: 0 } });
+    expect(radio.state().dialogue).toBeNull();
+  });
+});
+
 describe('beat retirement in the story runtime', () => {
   async function dawn(backlogMs = 5200) {
     const initial = createInitialState();

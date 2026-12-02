@@ -373,9 +373,10 @@ export class DialoguePresenter {
   }
 
   /** Drop instructions as soon as they stop applying, including when a shift starts. */
-  expire(): void {
-    this.queue.prune();
-    if (!this.cur?.item.expired?.()) return;
+  expire(discard?: (item: DialogueItem) => boolean): void {
+    this.queue.prune(discard);
+    const item = this.cur?.item;
+    if (!item || (!item.expired?.() && !discard?.(item))) return;
     this.stopClip();
     this.cur = null;
     this.el.classList.remove('kqs-show', 'kqs-speaking');

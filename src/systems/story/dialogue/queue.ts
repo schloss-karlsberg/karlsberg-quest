@@ -197,10 +197,10 @@ export class LineQueue<T extends QueuedLine> {
   }
 
   /** Drop waiting lines whose `until` holds now (called every tick by the presenter). */
-  prune(): void {
+  prune(discard?: (item: T) => boolean): void {
     for (let i = this.items.length - 1; i >= 0; i--) {
       const q = this.items[i]!;
-      if (q.expired?.()) {
+      if (q.expired?.() || discard?.(q)) {
         this.items.splice(i, 1);
         this.dropped++;
       }
