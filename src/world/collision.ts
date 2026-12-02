@@ -116,6 +116,8 @@ function cellKey(cx: number, cz: number): number {
   return (cx + 32768) * 65536 + (cz + 32768);
 }
 
+const EAVE_MARGIN = 0.85;
+
 export class FootprintCollider {
   private readonly cells = new Map<string, Edge[]>();
   enabled = true;
@@ -147,6 +149,7 @@ export class FootprintCollider {
   constructor(
     readonly rings: Ring[],
     private readonly cellSize = 16,
+    private readonly eaves: ReadonlySet<number> = new Set(),
   ) {
     rings.forEach((ring, poly) => {
       const winding = Math.sign(ring.reduce((area, a, i) => {
@@ -240,12 +243,17 @@ export class FootprintCollider {
    * far from every edge, is not reported), but without allocating: the third-person camera
    * sweeps its boom with it every frame.
    */
-  hits(x: number, z: number, radius: number, feetY?: number): boolean {
+  cameraHits(x: number, z: number, radius: number): boolean {
+    return this.hits(x, z, radius, undefined, true);
+  }
+
+  hits(x: number, z: number, radius: number, feetY?: number, camera = false): boolean {
     if (this.enabled || this.keep.size) {
       const s = this.cellSize;
       const passable = this.overlay?.passable;
       const r2 = radius * radius;
-      const reach = feetY === undefined ? radius : radius + 0.5;
+      const eaveRadius = radius + EAVE_MARGIN;
+      const reach = feetY !== undefined ? radius + 0.5 : camera && this.eaves.size ? eaveRadius : radius;
       for (let cz = Math.floor((z - reach) / s); cz <= Math.floor((z + reach) / s); cz++)
         for (let cx = Math.floor((x - reach) / s); cx <= Math.floor((x + reach) / s); cx++) {
           const l = this.cellsN.get(cellKey(cx, cz));
@@ -258,7 +266,7 @@ export class FootprintCollider {
             const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - e.ax) * dx + (z - e.az) * dz) / L2)) : 0;
             const ex = e.ax + t * dx - x;
             const ez = e.az + t * dz - z;
-            const overlaps = ex * ex + ez * ez < r2;
+            const overlaps = ex * ex + ez * ez < (camera && this.eaves.has(e.poly) ? eaveRadius * eaveRadius : r2);
             if ((overlaps || (feetY !== undefined && pointInRing(x, z, this.rings[e.poly]!))) && !this.inZone(e.poly, x, z)) return true;
           }
         }

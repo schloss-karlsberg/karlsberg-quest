@@ -141,6 +141,7 @@ void main() {
  * building that survives, FAKT; the two guard houses at the valley entrance still stand).
  */
 export const RUIN_KEEP = ['KB-B29', 'KB-B63', 'KB-B64'];
+export const GUARDHOUSE_EAVES: readonly string[] = ['KB-B37', 'KB-B38', 'KB-B63', 'KB-B64'];
 
 /**
  * Footprints that are open ground with free-standing parts, so their outline must not block:
