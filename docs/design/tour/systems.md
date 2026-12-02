@@ -159,6 +159,14 @@ both fades and catch-up snaps. A dog plants its feet when reversing, then moves 
 lines up. A save made in the turn resumes with the feet planted. Reduced motion turns the body
 immediately while planted.
 
+While the group walks, both dogs heel in single file on the outer side of Jost's file (1.05 m
+beside him, 0.6 m and 1.9 m back: `TOUR_HEEL`), so the open centre of the path stays the
+player's. The side is the one away from the middle of the group and is kept near the middle. A
+dog slips between two walkers of a file to get there (`DOG_SQUEEZE_RADIUS`). When a visitor or
+the player moves a dog, it turns to where it goes within an eighth of a second (`yieldToCrowd`;
+reduced motion: in the same tick) and its feet take that speed, so it never slides sideways with
+its legs trotting. At a stop the dogs sit behind Jost as before.
+
 **Reusable code.** `src/systems/menagerie/*` (cassowary, dromedary, jaguar: story-spawned `menagerie:spawn`, era-bound, knockdown, never "caught", persisted) — the deer are a new species there with a **non-hostile, shy** mode. Perception: `src/systems/hunt/perception.ts` (`lineOfSight`), noise / visibility from `STANCES` (`src/player/stance.ts`). The hunt's `hunt:tableau` cues (lie / eyes / rest) for the dogs' poses. Models: CC0 base + Blender pipeline (memory rule: authored, critic score ≥ 8 before the owner sees them).
 
 **API sketch.**
