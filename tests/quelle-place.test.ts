@@ -30,6 +30,9 @@ import {
   trailLine,
   waterSpec,
 } from '../src/systems/quelle/layout';
+import { PerspectiveCamera } from 'three';
+import { CameraRig, PITCH_REST_3P, type CameraWorld } from '../src/player/camera';
+import { FootprintCollider } from '../src/world/collision';
 import { SetBuilder } from '../src/systems/scenery/builder';
 import { BOARD_AT, quelleSet } from '../src/systems/scenery/quelle';
 import { SETS } from '../src/systems/scenery/sets';
@@ -56,6 +59,54 @@ describe('the spring exists', () => {
     expect(quelleSet.range).toBeGreaterThanOrEqual(120);
     // the living water (and the touch) is a registered system
     expect(text('src/systems/index.ts')).toMatch(/import\('\.\/quelle'\)/);
+  });
+
+  it('the low fittings carry their tops, and the third-person camera passes over them (round sixteen)', () => {
+    const b = new SetBuilder(heightAt, false, false);
+    quelleSet.build(b, { era: 'today', gateOpen: 0 });
+    // today: three wall boxes, the trough, the board, four boulders have a top; the spring house has none
+    const tops = b.solids.filter((sd) => sd.top !== undefined);
+    expect(tops.length).toBe(b.solids.length - 1);
+    for (const sd of tops) {
+      const over = sd.top! - heightAt(sd.x, sd.z);
+      expect(over, JSON.stringify(sd)).toBeGreaterThan(0.2);
+      expect(over, JSON.stringify(sd)).toBeLessThan(1.7);
+    }
+    const collider = new FootprintCollider([]);
+    collider.setSolids('scenery', b.solids);
+    const world: CameraWorld = { heightAt, blocked: (x, z, r, y) => collider.hits(x, z, r, undefined, y) };
+    const flat2d: CameraWorld = { heightAt, blocked: (x, z, r) => collider.hits(x, z, r) };
+    const boom = (w: CameraWorld, x: number, z: number, deg: number): number => {
+      const rig = new CameraRig();
+      const cam = new PerspectiveCamera(80, 16 / 9);
+      const o = { x, y: heightAt(x, z), z, eye: 1.65, yaw: yawOf(deg), pitch: PITCH_REST_3P, dt: 1 / 60, reducedMotion: false, flying: false };
+      for (let i = 0; i < 30; i++) rig.update(cam, o, w, { fight: [], focus: null, boss: 0 });
+      // the lens never ends inside a fitting it did not pass over
+      expect(collider.hits(cam.position.x, cam.position.z, 0.1, undefined, cam.position.y - 0.2), `${x}/${z} ${deg}`).toBe(false);
+      return rig.debug.head;
+    };
+    // the two spots of the round-sixteen walk: at the wall's right end looking along it (a mossy
+    // boulder a metre behind), and at the trough looking east (the trough and the wall behind)
+    const wallEnd = toWorld(2.42, 0.41);
+    expect(boom(flat2d, wallEnd[0], wallEnd[1], 112)).toBeLessThan(1.3);
+    expect(boom(world, wallEnd[0], wallEnd[1], 112)).toBeGreaterThan(3);
+    // everywhere a visitor can stand before the wall, in eight directions, at the resting pitch
+    let n = 0;
+    let squeezed = 0;
+    let squeezedFlat = 0;
+    for (let u = -4; u <= 5.01; u += 0.75)
+      for (let w = 0.6; w <= 4.01; w += 0.6) {
+        const [x, z] = toWorld(u, w);
+        if (collider.hits(x, z, 0.35)) continue;
+        for (let deg = 0; deg < 360; deg += 45) {
+          n++;
+          if (boom(world, x, z, deg) < 2.4) squeezed++;
+          if (boom(flat2d, x, z, deg) < 2.4) squeezedFlat++;
+        }
+      }
+    expect(n).toBeGreaterThan(400);
+    expect(squeezedFlat / n).toBeGreaterThan(0.1);
+    expect(squeezed / n).toBeLessThan(0.02);
   });
 
   it.each(ERAS)('builds stonework, a plate or front, and solids in %s', (era) => {

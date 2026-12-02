@@ -53,6 +53,35 @@ describe('third-person camera rig', () => {
     expect(rig.distance).toBeGreaterThanOrEqual(BOOM_MIN);
   });
 
+  it('passes over a low prop behind the character and stops at a tall one (round sixteen, the Quelle trough)', () => {
+    // a boulder a metre behind the character: 0.5 m tall, then as tall as a person
+    const solid = (top: number): CameraWorld => ({
+      heightAt: () => 0,
+      blocked: (x, z, r, y) => Math.hypot(x, z - 1) < 0.4 + r && !(y !== undefined && top <= y),
+    });
+    const rest = input({ pitch: -0.21 });
+    const low = new CameraRig();
+    const cam = new PerspectiveCamera();
+    settle(low, cam, solid(0.5), rest);
+    expect(low.distance).toBeCloseTo(low.zoom, 1);
+    expect(low.debug.rise).toBeCloseTo(0, 2);
+    // the lens is behind the boulder and well above it
+    expect(cam.position.z).toBeGreaterThan(3);
+    expect(cam.position.y).toBeGreaterThan(0.5 + 0.28);
+    const tall = new CameraRig();
+    settle(tall, cam, solid(1.9), rest);
+    expect(tall.distance).toBeLessThan(1);
+    expect(cam.position.z).toBeLessThan(1);
+    // looking up lowers the boom into the boulder: it blocks again, the lens never ends inside it
+    const up = new CameraRig();
+    settle(up, cam, solid(1.2), input({ pitch: 0.5 }));
+    expect(up.distance).toBeLessThan(1);
+    // a world that takes no height (older callers) blocks as before
+    const flatWall = new CameraRig();
+    settle(flatWall, cam, { heightAt: () => 0, blocked: (x, z, r) => Math.hypot(x, z - 1) < 0.4 + r }, rest);
+    expect(flatWall.distance).toBeLessThan(1);
+  });
+
   it('shortens the boom in a single frame and eases it back out when the obstruction clears', () => {
     const rig = new CameraRig();
     const cam = new PerspectiveCamera();
@@ -482,6 +511,16 @@ describe('camera probes against footprints (round 10)', () => {
     c.setSolids('crate', [{ kind: 'circle', x: -5, z: -5, r: 0.5 }]);
     expect(c.hits(-5.6, -5, 0.2)).toBe(true);
     expect(c.hits(-6, -5, 0.2)).toBe(false);
+    // a solid with a top: passed over by a probe above it, solid for feet and for a probe below
+    c.setSolids('trough', [{ kind: 'box', x: -9, z: -5, ux: 1, uz: 0, hu: 1, hv: 0.3, top: 0.9 }, { kind: 'circle', x: -12, z: -5, r: 0.4, top: 0.5 }]);
+    expect(c.hits(-9, -5, 0.2)).toBe(true);
+    expect(c.hits(-9, -5, 0.2, undefined, 0.8)).toBe(true);
+    expect(c.hits(-9, -5, 0.2, undefined, 0.9)).toBe(false);
+    expect(c.hits(-12, -5, 0.2, undefined, 0.6)).toBe(false);
+    expect(c.hits(-12, -5, 0.2, undefined, 0.4)).toBe(true);
+    // one without a top blocks at any height, and walking is not asked about heights
+    expect(c.hits(-5.6, -5, 0.2, undefined, 50)).toBe(true);
+    expect(c.resolve(-9, -5, 0.3).hit).toBe(true);
     c.overlay = { passable: new Set([0]), resolve: (x, z) => ({ x, z, hit: false }), hits: () => false };
     expect(c.hits(0, 5, 0.22)).toBe(false);
     c.overlay = { passable: new Set([0]), resolve: (x, z) => ({ x, z, hit: false }), hits: (x) => Math.abs(x - 3) < 0.2 };

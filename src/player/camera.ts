@@ -53,8 +53,12 @@ declare module '../debug/hooks' {
 export interface CameraWorld {
   /** Ground height; `y` (optional) picks the storey near that height inside a walkable building. */
   heightAt(x: number, z: number, y?: number): number;
-  /** Is a circle (x, z, r) inside a wall, a building footprint, a prop or an interior wall? */
-  blocked(x: number, z: number, r: number): boolean;
+  /**
+   * Is a circle (x, z, r) inside a wall, a building footprint, a prop or an interior wall? `y`
+   * (optional): the height the lens passes at; a low prop whose top lies below it does not block
+   * (a trough, a boulder, a knee-high wall: the boom goes over them).
+   */
+  blocked(x: number, z: number, r: number, y?: number): boolean;
   /**
    * Tree trunks near a point (kept for callers; round 10: the boom no longer collides with trunks,
    * they dither away instead).
@@ -464,9 +468,12 @@ export class CameraRig {
     this.rise = this.crane = this.enemyLift = this.tilt = 0;
   }
 
-  /** Is (x, z) at height y free for the lens: no wall, and in the character's walkable space? */
-  private free(world: CameraWorld, x: number, z: number, feetY: number, space0: number, photo = false): boolean {
-    if (world.blocked(x, z, CLEAR * 0.8)) return false;
+  /**
+   * Is (x, z) free for the lens: no wall, and in the character's walkable space? With `y` (the
+   * height the lens passes at) a low prop that ends `CLEAR` below it does not count.
+   */
+  private free(world: CameraWorld, x: number, z: number, feetY: number, space0: number, photo = false, y?: number): boolean {
+    if (world.blocked(x, z, CLEAR * 0.8, y === undefined ? undefined : y - CLEAR)) return false;
     const space = photo ? world.space : world.walkSpace ?? world.space;
     if (space && space0 !== -2 && space(x, z, feetY) !== space0) return false;
     return true;
@@ -494,7 +501,7 @@ export class CameraRig {
   /** How far the lens may sit beside the pivot, up to `reach`. Sweeps outward from the pivot so a
    *  clear sample beyond a thin wall cannot hide the wall. */
   private shoulderRoom(world: CameraWorld, reach: number, feetY: number, space: number): number {
-    return reach * this.sweep(world, this.pivot.x, this.pivot.z, this.pivot.x + _r.x * reach, this.pivot.z + _r.z * reach, feetY, space, 0);
+    return reach * this.sweep(world, this.pivot.x, this.pivot.z, this.pivot.x + _r.x * reach, this.pivot.z + _r.z * reach, feetY, space, 0, undefined, undefined, false, this.pivot.y);
   }
 
   private clearShoulder(world: CameraWorld, width: number, distance: number, feetY: number, space: number): number {
@@ -513,7 +520,7 @@ export class CameraRig {
       const x = _s.x + (_r.x * side - _f.x) * t;
       const y = _s.y - _f.y * t;
       const z = _s.z + (_r.z * side - _f.z) * t;
-      if (!this.free(world, x, z, feetY, space)) {
+      if (!this.free(world, x, z, feetY, space, false, y)) {
         result.free = Math.max(BOOM_MIN, t - 0.2);
         break;
       }
@@ -529,8 +536,11 @@ export class CameraRig {
     return result;
   }
 
-  /** Free fraction (0..1) of a → b, with optional backoff and height checks. */
-  private sweep(world: CameraWorld, ax: number, az: number, bx: number, bz: number, feetY: number, space0: number, backoff = STEP, ay?: number, by = ay, phone = false): number {
+  /**
+   * Free fraction (0..1) of a → b, with optional backoff and height checks. `over`: the height of a
+   * level sweep without ay / by (the shoulder), for passing over low props.
+   */
+  private sweep(world: CameraWorld, ax: number, az: number, bx: number, bz: number, feetY: number, space0: number, backoff = STEP, ay?: number, by = ay, phone = false, over?: number): number {
     const L = Math.hypot(bx - ax, bz - az);
     const n = Math.max(1, Math.ceil(L / (phone ? STEP / 2 : STEP)));
     if (phone && n > PHONE_SWEEP_MAX_STEPS) return 0;
@@ -541,7 +551,7 @@ export class CameraRig {
       const y = ay === undefined || by === undefined ? undefined : i === n ? by : ay + (by - ay) * t;
       const clear = phone && y !== undefined
         ? this.photoClearAt(world, x, y, z, feetY, space0)
-        : this.free(world, x, z, feetY, space0) && (y === undefined || !(y < world.heightAt(x, z, feetY) + GROUND_CLEAR - 0.001));
+        : this.free(world, x, z, feetY, space0, false, y ?? over) && (y === undefined || !(y < world.heightAt(x, z, feetY) + GROUND_CLEAR - 0.001));
       if (!clear) return Math.max(0, (i - 1) / n - backoff / Math.max(L, STEP));
     }
     return 1;

@@ -93,16 +93,24 @@ export class SetBuilder {
     return y - sink;
   }
 
-  circle(x: number, z: number, r: number): this {
-    this.solids.push({ kind: 'circle', x, z, r });
+  /**
+   * Circle solid. `top` (optional, world height of the prop's highest point) marks a low prop: feet
+   * stop at it, the third-person camera passes over it (world/collision.ts `Solid.top`).
+   */
+  circle(x: number, z: number, r: number, top?: number): this {
+    this.solids.push(top === undefined ? { kind: 'circle', x, z, r } : { kind: 'circle', x, z, r, top });
     return this;
   }
 
-  /** Oriented box solid: centre, facing (compass deg) of its local +z, half width (x) / depth (z). */
-  box(x: number, z: number, deg: number, hw: number, hd: number): this {
+  /**
+   * Oriented box solid: centre, facing (compass deg) of its local +z, half width (x) / depth (z).
+   * `top` as for `circle`.
+   */
+  box(x: number, z: number, deg: number, hw: number, hd: number, top?: number): this {
     const yaw = face(deg);
     // local x axis in world: (cos yaw, −sin yaw)
-    this.solids.push({ kind: 'box', x, z, ux: Math.cos(yaw), uz: -Math.sin(yaw), hu: hw, hv: hd });
+    const box = { kind: 'box' as const, x, z, ux: Math.cos(yaw), uz: -Math.sin(yaw), hu: hw, hv: hd };
+    this.solids.push(top === undefined ? box : { ...box, top });
     return this;
   }
 
