@@ -1,6 +1,6 @@
 /**
  * The stand-in build of the fauna contract (./types.ts): a rigged CC0 Quaternius animal (the wolf
- * for the dogs, the horse for the roe deer; characters/catalog.ts models, lazy-loaded through
+ * for the dogs, the deer for the roe deer; characters/catalog.ts models, lazy-loaded through
  * `ctx.assets` like the hunt's hounds and the Pikeur's horse) in the spec's colours, scaled to the
  * spec's SHOULDER height and nose-to-rump length, behind the `Animal` interface. The authored meshes
  * replace this file; the contract, the spec ids and the fauna system stay.
@@ -85,7 +85,7 @@ import { ANIMAL_CLIPS, type Animal, type AnimalClip, type AnimalInfo, type Anima
 
 // ---- the stand-in clip map (one table: the authored build swaps it) ----------------------------
 
-/** Source clips of the Quaternius wolf / horse (first one present wins). */
+/** Source clips of the Quaternius wolf / deer (the animals of that pack share rig and clip names; first one present wins). */
 export const STANDIN_SOURCE = {
   idle: ['Idle'],
   walk: ['Walk'],
@@ -120,9 +120,9 @@ const LOCO: StandInPlan = { kind: 'loop', native: true };
  *   the body back to locomotion)
  * - graze (deer) → Idle, nose to the grass, chewing; a dog has none: its graze is its sniff
  * - sniff → Idle, nose down with a slow side-to-side drift and quick sniffs
- *   Both models' necks are short for their legs, so the head-down clips lower the front of the
- *   body too (pose 'nose'): the dog bends its elbows over planted paws, the deer sets its front
- *   legs a little forward
+ *   The wolf's neck is short for its legs, so its head-down clips lower the front of the body too
+ *   (pose 'nose': elbows bent over planted paws). The deer's long neck reaches the grass from a
+ *   level back on straight legs (`HEAD_DOWN`): no body pose
  * - alert → Idle nearly frozen (0.12×), head up, ears forward
  * - sit (dog) → pose: body pitched up about the hips, rump down, hind legs folded, front legs straight
  * - lie → pose: body lowered onto the belly, head up (dog: front legs forward like a sphinx, hind
@@ -149,8 +149,8 @@ export const STANDIN_CLIPS: Readonly<Record<Species, Readonly<Partial<Record<Ani
     idle: LOCO,
     walk: LOCO,
     run: LOCO,
-    graze: { kind: 'loop', head: 'graze', pose: 'nose', native: true },
-    sniff: { kind: 'loop', head: 'sniff', pose: 'nose', native: true },
+    graze: { kind: 'loop', head: 'graze', native: true },
+    sniff: { kind: 'loop', head: 'sniff', native: true },
     alert: { kind: 'loop', head: 'alert', tempo: 0.12, native: true },
     lie: { kind: 'loop', pose: 'lie', tempo: 0.8, native: true },
     sleep: { kind: 'loop', pose: 'lie', head: 'sleep', tempo: 0.45, native: true },
@@ -203,7 +203,7 @@ export interface PoseDef {
   tail: number;
 }
 
-/** Poses per species, measured on the Quaternius wolf / horse rigs (tests/fauna.test.ts checks feet, belly and rump against the ground). */
+/** Poses per species, measured on the Quaternius wolf / deer rigs (tests/fauna.test.ts checks feet, belly and rump against the ground). */
 export const POSES: Readonly<Record<Species, Readonly<Partial<Record<PoseKind, PoseDef>>>>> = {
   dog: {
     // rump on the ground behind the hips, the spine ≈ 45° up, front legs nearly straight; hind:
@@ -239,24 +239,15 @@ export const POSES: Readonly<Record<Species, Readonly<Partial<Record<PoseKind, P
     },
   },
   deer: {
-    // bedded down: belly on the ground, front legs folded at the knee (cannons under the chest),
-    // hind legs folded, hocks behind, cannons forward under the belly
+    // bedded down: belly on the ground, front legs folded at the knee (cannons under the chest,
+    // the hooves' tips just clear of the ground), hind legs folded, hocks behind, cannons forward
+    // under the belly
     lie: {
       pitch: 0,
       pivot: 'hips',
       pivotY: 0.3,
-      front: { mode: 'place', at: [0.1, 0.035], pole: [1, 0], paw: 'follow' },
+      front: { mode: 'place', at: [0.1, 0.13], pole: [1, 0], paw: 'follow' },
       hind: { mode: 'place', hock: [-0.14, 0.035], pole: [1, 0.3], paw: 'follow' },
-      neck: 0,
-      tail: 0,
-    },
-    // grazing: the front lowered, the front legs set forward (a little bent at the knee), hind planted
-    nose: {
-      pitch: -0.2,
-      pivot: 'hips',
-      pivotY: null,
-      front: { mode: 'place', at: [0.25, null], pole: [1, 0], paw: 'flat' },
-      hind: { mode: 'plant', pole: [1, 0.3], paw: 'flat' },
       neck: 0,
       tail: 0,
     },
@@ -275,6 +266,18 @@ const POSE_FADE = 0.7;
 const NOSE_AT: Record<'graze' | 'sniff' | 'sleep', number> = { graze: 0.05, sniff: 0.07, sleep: 0.12 };
 /** How far (fraction of S) the nose stays ahead of the forefeet' paw joints when down (a dog sniffs a head's length ahead). */
 const NOSE_AHEAD: Record<Species, number> = { dog: 0.3, deer: 0.12 };
+/**
+ * How the head-down pitch is shared out: neck base, mid neck, upper neck, head. The wolf's neck is
+ * short and level, so every joint bends the same way. The deer carries a long neck upright: it
+ * swings down from its base by more than a right angle, and the head turns back against it
+ * (negative share) so the face ends up steep over the grass instead of tucked under the chest.
+ * `start`: the pitch (radians) a fresh animal begins with, before the nose feedback has run;
+ * `max`: its limit.
+ */
+export const HEAD_DOWN: Readonly<Record<Species, { split: readonly [number, number, number, number]; start: number; max: number }>> = {
+  dog: { split: [0.5, 0.25, 0.15, 0.1], start: 1.1, max: 2.0 },
+  deer: { split: [0.62, 0.24, 0.14, -0.36], start: 1.9, max: 2.6 },
+};
 /** Bones of the head layer (one-shots over moving legs). */
 const HEAD_TRACKS = /^(Neck|Head|Ear)/;
 
@@ -740,6 +743,7 @@ export class StandInAnimal implements Animal {
     this.idleT = hash01(this.seed * 3.1) * 10;
     this.lodAcc = hash01(this.seed * 5.7) * 0.1;
     this.gaits = gaitsFor(spec.speeds);
+    this.down = HEAD_DOWN[spec.species].start;
     this.base = this.makeBase('idle', {});
     this.stride.walk = STRIDE_PER_SHOULDER.walk * spec.height;
     this.stride.run = Math.max(STRIDE_PER_SHOULDER.run * spec.height, RUN_STRIDE_PER_LENGTH * spec.length);
@@ -799,7 +803,12 @@ export class StandInAnimal implements Animal {
         this.cadence[k] = c ? this.raw[k] / c.duration : 0;
       }
       // shape: uniform bone scales the mixer never writes
-      for (const [n, k] of Object.entries(spec.shape ?? {})) boneNamed(rig, n)?.scale.setScalar(k);
+      for (const [n, k] of Object.entries(spec.shape ?? {})) {
+        const bone = boneNamed(rig, n);
+        if (!bone) continue;
+        if (typeof k === 'number') bone.scale.setScalar(k);
+        else bone.scale.set(k[0], k[1], k[2]);
+      }
       rig.root.updateMatrixWorld(true);
       // materials: per-animal clones of the slots, recoloured; painted slots on a vertex-coloured copy
       const srcMeshes: SkinnedMesh[] = [];
@@ -1251,10 +1260,11 @@ export class StandInAnimal implements Animal {
     const mode = this.headMode;
     if (mode && hw > 1e-3) {
       const d = this.down * hw;
-      p1 += d * 0.5;
-      p2 += d * 0.25;
-      p3 += d * 0.15;
-      ph += d * 0.1;
+      const share = HEAD_DOWN[this.species].split;
+      p1 += d * share[0];
+      p2 += d * share[1];
+      p3 += d * share[2];
+      ph += d * share[3];
       if (!reduced) {
         if (mode === 'graze') {
           ph += Math.sin(this.t * 2 * Math.PI * 1.9) * 0.05 * hw;
@@ -1325,7 +1335,7 @@ export class StandInAnimal implements Animal {
       let step = ((nose.y - want) / S) * 0.9;
       const ahead = Number.isFinite(front) ? (nose.z - front) / S - NOSE_AHEAD[this.species] : 1;
       if (ahead < 0) step = Math.min(step, ahead * 0.9);
-      this.down = Math.max(0.2, Math.min(2.0, this.down + Math.max(-0.12, Math.min(0.12, step))));
+      this.down = Math.max(0.2, Math.min(HEAD_DOWN[this.species].max, this.down + Math.max(-0.12, Math.min(0.12, step))));
     }
     // the eye point (headWorld) in the root's frame
     if (this.head && this.eyeMid) {

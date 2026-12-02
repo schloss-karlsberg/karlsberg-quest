@@ -64,5 +64,16 @@ const entries: AssetEntry[] = [
     worldLight: false,
     note: "The Pikeur's horse (boss, Feb 1793). Clips: Idle, Walk, Gallop, Attack_Kick, Attack_Headbutt, Death, Idle_HitReact_Left, Jump_toIdle.",
   },
+  {
+    id: 'characters.creature.deer',
+    kind: 'model',
+    url: 'models/characters/deer.glb',
+    area: 'characters',
+    // no `eras`: fetched when the tour spawns the pair (t9, the walk to the deer stop), not on every return to today
+    bytes: 469496,
+    licence: 'quaternius.deer',
+    worldLight: false,
+    note: 'The roe doe and her fawn of the guided tour (fauna specs reh.ricke, reh.kitz). Same rig and bone names as the horse. Clips: Idle, Walk, Gallop, Idle_HitReact_Left.',
+  },
 ];
 export default entries;

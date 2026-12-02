@@ -2,7 +2,7 @@
  * Fauna contract v0 (src/systems/fauna, docs/ARCHITECTURE.md "fauna"): the pure gait / pose / clip
  * logic, the spec table and its paint, the unknown-spec fallback, the registry and its LOD,
  * contract conformance of the stand-in (type level and at run time, with the real CC0 wolf and
- * horse loaded in node): sizes, measured strides, the clip map and its fallbacks, the poses checked
+ * deer loaded in node): sizes, measured strides, the clip map and its fallbacks, the poses checked
  * against the ground, bounds, look-at, eye glints and disposal. These node tests stand in for the
  * visual check of the stand-ins.
  */
@@ -167,11 +167,13 @@ describe('spec table v0', () => {
   it('has exactly the provisional ids with the contract numbers', () => {
     expect([...FAUNA_SPEC_IDS]).toEqual(['reh.ricke', 'reh.kitz', 'dog.diane', 'dog.bijou']);
     const by = (id: string) => resolveFaunaSpec(id).spec;
-    expect(by('reh.ricke')).toMatchObject({ species: 'deer', height: 0.75, length: 1.15, radius: 0.35, headHeight: 0.95, speeds: { walk: 1.2, run: 8 } });
-    expect(by('reh.kitz')).toMatchObject({ species: 'deer', height: 0.68, length: 1.05, radius: 0.32, headHeight: 0.86 });
+    expect(by('reh.ricke')).toMatchObject({ species: 'deer', height: 0.75, length: 1.06, radius: 0.35, headHeight: 0.95, speeds: { walk: 1.2, run: 8 } });
+    expect(by('reh.kitz')).toMatchObject({ species: 'deer', height: 0.6, length: 0.8, radius: 0.28, headHeight: 0.76, speeds: { walk: 1.2, run: 8 } });
     expect(by('dog.diane')).toMatchObject({ species: 'dog', height: 0.58, length: 0.95, radius: 0.3, headHeight: 0.62, speeds: { walk: 1.4, run: 7 } });
     expect(by('dog.bijou')).toMatchObject({ species: 'dog', height: 0.32, length: 0.55, radius: 0.2, headHeight: 0.36, speeds: { walk: 1.2, run: 5 } });
-    expect(by('reh.ricke').model).toBe('characters.creature.horse');
+    // both roe wear the CC0 deer (TASK-080: no longer the scaled horse)
+    expect(by('reh.ricke').model).toBe('characters.creature.deer');
+    expect(by('reh.kitz').model).toBe('characters.creature.deer');
     expect(by('dog.bijou').model).toBe('characters.creature.wolf');
     for (const s of FAUNA_SPECS) expect(s.speeds.run).toBeGreaterThan(s.speeds.walk);
     expect(resolveFaunaSpec('fox.1')).toEqual({ spec: GENERIC_DOG, known: false });
@@ -183,11 +185,24 @@ describe('spec table v0', () => {
       const s = resolveFaunaSpec(id).spec;
       expect(s.paint!.some((r) => r.patches !== undefined)).toBe(false); // no spots on the fawn either
       expect(paintColour(s, v({ fz: 0.02, fy: 0.8 }))).toBe(0xece6da); // rump patch
-      // its winter size (TASK-080): down the back of the thighs, but not onto the flank
-      expect(paintColour(s, v({ fz: 0.07, fy: 0.45 }))).toBe(0xece6da);
-      expect(paintColour(s, v({ fz: 0.12, fy: 0.8 }))).toBe(s.palette.Main);
+      // its winter size (TASK-080): the whole rump down to the top of the thighs, the pale
+      // underside of the tail and the stump itself; not down the hind legs
+      expect(paintColour(s, v({ fz: 0.09, fy: 0.62 }))).toBe(0xece6da);
+      expect(paintColour(s, v({ fz: 0.05, fy: 0.9, slot: 'Main_Light' }))).toBe(0xece6da);
+      for (const bone of ['Tail1', 'Tail2', 'Tail3']) expect(paintColour(s, v({ bone, fz: 0.3 }))).toBe(0xece6da);
+      // round the haunches, so it shows from the side; the back line above it and the flank stay coat
+      expect(paintColour(s, v({ fz: 0.12, fy: 0.8 }))).toBe(0xece6da);
+      expect(paintColour(s, v({ fz: 0.12, fy: 0.95 }))).toBe(s.palette.Main);
+      expect(paintColour(s, v({ fz: 0.16, fy: 0.8 }))).toBe(s.palette.Main);
+      expect(paintColour(s, v({ fz: 0.05, fy: 0.5 }))).toBe(s.palette.Main);
       expect(paintColour(s, v({}))).toBe(s.palette.Main); // grey flank
-      expect(s.hideSlots).toContain('Hair'); // no mane, no horse tail
+      // the belly keeps the slot's pale grey; the throat is a shade paler than the coat, the chin white
+      expect(paintColour(s, v({ slot: 'Main_Light', fy: 0.5 }))).toBe(s.palette.Main_Light);
+      expect(paintColour(s, v({ slot: 'Main_Light', bone: 'Neck2', fy: 1.1, fz: 0.8 }))).toBe(0x8f8171);
+      expect(paintColour(s, v({ slot: 'Main_Light', bone: 'Head', fy: 1.2, fz: 0.95 }))).toBe(0xdcd6ca);
+      // every slot of the deer model has its colour (no slot keeps the model's summer brown)
+      for (const slot of ['Main', 'Main_Light', 'Main_Dark', 'Hooves', 'Eye_Lighter', 'Eye_Black', 'Eye_White']) expect(s.palette[slot]).toBeTypeOf('number');
+      expect(s.hideSlots).toBeUndefined(); // the deer has no mane to hide
     }
     const d = resolveFaunaSpec('dog.diane').spec;
     expect(paintColour(d, v({ bone: 'Head', fy: 1.0 }))).toBe(0x5b3322);
@@ -338,7 +353,7 @@ describe('contract conformance', () => {
     expect(a.root.visible).toBe(false);
     expect(a.root.position.toArray()).toEqual([1, 0, 2]);
     expect(a.root.rotation.y).toBeCloseTo(0.5);
-    expect(a.info).toMatchObject({ specId: 'reh.ricke', height: 0.75, length: 1.15, radius: 0.35, headHeight: 0.95, speeds: { walk: 1.2, run: 8 } });
+    expect(a.info).toMatchObject({ specId: 'reh.ricke', height: 0.75, length: 1.06, radius: 0.35, headHeight: 0.95, speeds: { walk: 1.2, run: 8 } });
     expect(Object.isFrozen(a.info)).toBe(true);
     // headWorld before the body: the root plus the eye height, a little forward
     const h = { x: 0, y: 0, z: 0 };
@@ -401,7 +416,7 @@ function loadModel(file: string): Promise<LoadedModel> {
 async function realRegistry() {
   const loaded = new Map<string, LoadedModel>([
     ['characters.creature.wolf', await loadModel('wolf.glb')],
-    ['characters.creature.horse', await loadModel('horse.glb')],
+    ['characters.creature.deer', await loadModel('deer.glb')],
   ]);
   const loader: StandInLoader = { model: async (id) => loaded.get(id)!, peek: (id) => loaded.get(id) ?? null };
   return new FaunaRegistry<StandInAnimal>((a) => new StandInAnimal(a.id, a.specId, a.spec, a.opts, loader, a.onDispose), () => 0);
@@ -442,7 +457,7 @@ const PAW = /^(IK|FF)/;
 const top = (vs: { v: Vector3; bone: string }[], re: RegExp) => Math.max(...vs.filter((x) => re.test(x.bone)).map((x) => x.v.y));
 const low = (vs: { v: Vector3; bone: string }[], re: RegExp) => Math.min(...vs.filter((x) => re.test(x.bone)).map((x) => x.v.y));
 
-describe('stand-in on the rigged Quaternius wolf and horse', () => {
+describe('stand-in on the rigged Quaternius wolf and deer', () => {
   it('every spec builds at its shoulder height and length, ready → true, measured strides, eyes at the spec height', async () => {
     const reg = await realRegistry();
     for (const id of FAUNA_SPEC_IDS) {

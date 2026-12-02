@@ -10,7 +10,7 @@
  */
 import type { NpcLook, Outfit } from '../npc/roster';
 
-export type CharacterModel = 'characters.human.adventurer' | 'characters.human.farmer' | 'characters.human.woman' | 'characters.creature.wolf' | 'characters.creature.horse';
+export type CharacterModel = 'characters.human.adventurer' | 'characters.human.farmer' | 'characters.human.woman' | 'characters.creature.wolf' | 'characters.creature.horse' | 'characters.creature.deer';
 
 /** Material (slot) name → sRGB colour; `mesh:<name>` keys win over the material name. */
 export type Costume = Record<string, number>;
