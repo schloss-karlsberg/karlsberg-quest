@@ -137,6 +137,14 @@ export function travelBlock(w: TravelWorld): TravelBlock {
 /** Minimum distance (m) to a goal before Laub announces the point beside it. */
 export const ANNOUNCE_MIN = 400;
 
+const OPENING_POINTS: Readonly<Record<string, string>> = { k2_0: 'torhaus', k3_0: 'ehrenhof', k4_1: 'taleingang' };
+
+export function openingTravelPoint(beat: string, player: { x: number; z: number }, tips: readonly string[]): SurveyPoint | null {
+  if (tips.includes(`opening-map.${beat}`)) return null;
+  const point = pointById(OPENING_POINTS[beat] ?? '');
+  return point && Math.hypot(point.x - player.x, point.z - player.z) >= 100 ? point : null;
+}
+
 /** Find a point Laub can announce near a distant goal, making it known without the walk. */
 export function announceFor(goal: { x: number; z: number } | null, player: { x: number; z: number }, known: readonly string[]): SurveyPoint | null {
   if (!goal) return null;

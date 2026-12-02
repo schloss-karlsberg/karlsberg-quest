@@ -45,6 +45,7 @@ import { pauseHooks } from '../../ui/menus';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
+import { CampaignRemarkCursor } from '../walk/campaign';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
@@ -312,6 +313,7 @@ class StoryRuntime {
   private caughtBusy = false;
   /** Story toasts held back until the action calms down. */
   private calmToasts: { text: string; ms?: number; valid?: () => boolean }[] = [];
+  private readonly campaignRemarks = new CampaignRemarkCursor();
   private lastSaid = new Map<string, number>();
   /** Dialogue that is never spoken by the trigger runner (example packs, placeholder packs). */
   private readonly mutedLines: Set<string>;
@@ -365,6 +367,7 @@ class StoryRuntime {
         // the last beat's delayed lines are stale now; its delayed state changes happen at once
         this.retireScheduled(b.id);
         this.presenter.retireBeat(b.id);
+        this.campaignRemarks.reset();
         // the chapter card is up: this opening beat's timeline waits for it (M-11)
         this.gateBeat = this.gatePending ? b.id : null;
         this.gatePending = false;
@@ -2022,6 +2025,17 @@ class StoryRuntime {
     this.tickMeters(dt);
     this.updateInlineChoice(env);
     this.engine.tick(dt, env);
+    const remark = this.campaignRemarks.update(this.slice.active ? this.slice.beat : null, ctx.era.current,
+      ctx.player.position, ctx.state.state.flags, !this.presenter.busy && !this.lineDueSoon() && !this.holdsBarks() &&
+      !this.echoHold && !this.talking && !this.photoOpen && !this.shifting && !ctx.ui.hud.inAction);
+    if (remark) {
+      const recorded = this.ctx.content.dialogue.get(remark.id);
+      ctx.events.emit('walk:remark', { npc: 'laub', id: remark.id });
+      ctx.events.emit('dialogue:say', {
+        id: remark.id, speaker: 'laub', text: recorded?.text_de ?? remark.line, priority: 'low',
+        fiction: true,
+      });
+    }
     // A waiting action can start the next required line in the same tick.
     this.setPhoneBlocked(this.presenter.needsPhoneDown);
     if (this.pendingAutosave) {

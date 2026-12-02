@@ -36,7 +36,7 @@ import { type MapLayer, gateFrom, nextMap } from '../skills/logic';
 import { cacheOpen, chimeActivate, paper, shrineHum, travelSwell } from './audio';
 import { LORE, LORE_KIND_DE, loreById } from './lore';
 import { type MapModel, injectTravelCss, renderMap } from './map';
-import { SURVEY_POINTS, TRIPOD_SEED_BASE, type SurveyPoint, announceFor, cardMayTakeE, knownPoints, mayActivate, nearestPoint, isOpenWater, pointById, travelBlock, wayLineBlocked, wayStartBlocked } from './points';
+import { SURVEY_POINTS, TRIPOD_SEED_BASE, type SurveyPoint, announceFor, cardMayTakeE, knownPoints, mayActivate, nearestPoint, isOpenWater, openingTravelPoint, pointById, travelBlock, wayLineBlocked, wayStartBlocked } from './points';
 import { type QuietGate, hideWhileQuiet } from '../../core/quiet';
 import { LAUF_DELAY, LAUF_RISE, laufschrittTarget } from './laufschritt';
 import { CHAPTER_TIER, type Poi, cacheGuardSpawn, cacheLoot, generatePois, poiXp } from './pois';
@@ -1001,10 +1001,17 @@ class Travel {
     this.updateTrail(dt);
     // Laub announces the point beside a far goal
     if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel() && !this.chaseSegment()) {
-      const ann = announceFor(this.destination(), ctx.player.position, [...this.slice.activated, ...this.slice.announced]);
+      const story = ctx.state.state.systems.story;
+      const beat = story?.active ? (story.beat ?? '') : '';
+      const known = [...this.slice.activated, ...this.slice.announced];
+      const opening = ctx.era.current === 'today' ? openingTravelPoint(beat, ctx.player.position, this.slice.tips) : null;
+      const ann = opening ?? announceFor(this.destination(), ctx.player.position, known);
       if (ann) {
-        this.slice.announced.push(ann.id);
-        ctx.events.emit('dialogue:say', { speaker: 'laub', text: TRAVEL_DE.announced(ann.name), priority: 'low' });
+        if (opening) this.slice.tips.push(`opening-map.${beat}`);
+        if (!known.includes(ann.id)) this.slice.announced.push(ann.id);
+        ctx.events.emit('dialogue:say', {
+          speaker: 'laub', text: TRAVEL_DE.announced(ann.name, actionLabel(ctx.input, 'map', 0, 'KeyM'), ctx.input.touchMode), priority: 'low',
+        });
       }
     }
     if (this.wakeAt >= 0) {

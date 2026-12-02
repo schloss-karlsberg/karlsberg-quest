@@ -9,6 +9,7 @@
  * `rotation.y` (figures face +z at 0, see npc/logic.ts `yawToward`) is `yaw + π`: use `figureYaw()`.
  */
 import { finiteOr } from '../../core/saved';
+import { crossedRemark } from './remarks';
 import { Polyline, buildRoute, type BuiltRoute } from './route';
 import type { Route, WalkRemark, WalkWait, WalkerSave } from './types';
 
@@ -217,9 +218,8 @@ export function stepWalker(
   // Earshot is measured like the leash: to the nearest of the group, so a player trailing the
   // tail of the files hears the remarks too (review of PR #199).
   if (canRemark && leash <= REMARK_EARSHOT && sign > 0) {
-    for (const remark of w.remarks) {
-      if (previousS < remark.at && remark.at <= w.s) out.push({ type: 'remark', id: remark.line });
-    }
+    const remark = crossedRemark(w.remarks, previousS, w.s);
+    if (remark) out.push({ type: 'remark', id: remark.line });
   }
   w.moving = step > 0;
   w.speedNow = dt > 0 ? step / dt : 0;
