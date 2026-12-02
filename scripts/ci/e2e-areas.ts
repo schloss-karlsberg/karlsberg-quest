@@ -42,14 +42,14 @@ const playthroughs = [...tour, ...k1, ...k2, ...k3, ...k4, ...endings, 'quests',
 /** The placeholder story, quests and packs that feature specs boot instead of the real chapters. */
 const testContent = ['quests', 'pacing', 'npc', 'chronik', 'court', 'progression', 'hunt-ext', 'interiors', 'pol-flow', 'photo', 'touch', 'voice', 'integration'];
 const hudAndMenus = [
-  'accessibility', 'pacing', 'pol-flow', 'readability', 'touch', 'minimap', 'perf', 'skills', 'chronik', 'notes',
+  'accessibility', 'pacing', 'pol-flow', 'readability', 'touch', 'touch-layout', 'minimap', 'perf', 'skills', 'chronik', 'notes',
   'progression', 'story', 'photo', 'party', 'quests', 'npc', 'tour-slice', 'chapter-prolog', 'kastanien', 'bauwagen', 'framerate',
 ];
 const touchUi = ['touch', 'touch-layout', 'cinematic', 'animals', 'minimap', 'photo', 'party', 'tour-slice', 'chapter-prolog', 'kastanien', 'bauwagen', 'pol-flow', 'readability'];
 const fights = [
-  handoffs, 'chapter-k2', 'chapter-k3', 'touch',
+  handoffs, 'chapter-k2', 'chapter-k3', 'touch', 'touch-layout',
   'combat', 'combat-variety', 'fun-combat', 'readability', 'camera', 'pilot', 'progression', 'enge-save', 'jaguar-quest',
-  'pikeur-credit', 'world', 'pacing', 'chapter-k1', 'chapter-k4',
+  'pikeur-credit', 'world', 'pacing', 'chapter-k1', 'chapter-k4', 'epilogue-resume', 'forage',
 ];
 const models = [
   'art', 'polish-art', 'scenery', 'perf', 'avatar-mpfb', 'interiors', 'flaschen', 'readability', 'animals', 'world', 'party', 'walk',
@@ -101,6 +101,12 @@ export const AREA_RULES: readonly AreaRule[] = [
   { paths: ['src/world/**', 'public/data/**'], run: 'full', why: 'terrain, collision and world rendering' },
   { paths: ['src/assets/loader.ts', 'src/assets/manifest.ts', 'src/assets/types.ts'], run: 'full', why: 'asset loader' },
 
+  {
+    paths: ['src/systems/story/validate.ts', 'src/systems/story/validate-cli.ts', 'src/systems/quests/validate.ts', 'src/systems/quests/validate-cli.ts'],
+    run: 'none',
+    why: 'story and quest validators used by pnpm validate and unit tests',
+  },
+
   // --- Story spine: every playthrough except the campaign ----------------------------------------
   { paths: ['src/systems/story/title/**'], run: [handoffs, 'story', 'accessibility', 'touch', 'chapter-prolog', 'party', 'epilogue-resume'], why: 'title screen' },
   { paths: ['src/systems/story/endings/**'], run: endings, why: 'endings' },
@@ -123,6 +129,7 @@ export const AREA_RULES: readonly AreaRule[] = [
   // --- Shared presentation -----------------------------------------------------------------------
   { paths: ['src/ui/releaseNotes.ts', 'src/ui/news.ts'], run: ['accessibility'], why: 'release notes page' },
   { paths: ['src/ui/touch.ts', 'src/ui/touch.css', 'src/ui/touchIcons.ts', 'src/ui/pointerTap.ts'], run: touchUi, why: 'touch controls' },
+  { paths: ['src/ui/bossBand.ts'], run: ['touch-layout', 'touch', 'readability'], why: 'phone boss band and action controls' },
   { paths: ['src/ui/**'], run: hudAndMenus, why: 'HUD, menus and settings' },
   { paths: ['src/rpg/**'], run: fights, why: 'items, enemies and stats' },
   { paths: ['src/audio/**'], run: ['voice', 'fx', 'hunt', 'tour-slice', 'notes'], why: 'audio' },

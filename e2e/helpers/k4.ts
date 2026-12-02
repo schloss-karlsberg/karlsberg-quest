@@ -83,8 +83,13 @@ export async function frames(page: Page, n = 16): Promise<void> {
 /** Run until the presenter shows line `id` (or give up after `maxSeconds`). */
 export async function untilLine(page: Page, id: string, maxSeconds = 40): Promise<boolean> {
   for (let t = 0; t < maxSeconds; t += 0.5) {
-    if ((await page.evaluate(() => window.kq!.story!.state().dialogue?.id ?? null)) === id) return true;
-    await run(page, 0.5);
+    const shown = await page.evaluate((id) => {
+      const k = window.kq!;
+      if (k.story!.state().dialogue?.id === id) return true;
+      k.step(30);
+      return false;
+    }, id);
+    if (shown) return true;
   }
   // what the story was doing instead (a line dropped from the queue, a card or modal holding it)
   const why = await page.evaluate(() => {
@@ -105,13 +110,32 @@ export async function shownSince(page: Page, mark: number, id: string, maxSecond
 /** Read every queued line (story presenter) without waiting for typing. */
 export async function drainLines(page: Page, maxSeconds = 120): Promise<void> {
   for (let t = 0; t < maxSeconds; t += 2) {
-    const busy = await page.evaluate(() => {
-      const s = window.kq!.story!.state();
-      return !!s.dialogue || s.pendingLines > 0 || s.scheduled > 0;
+    const idle = await page.evaluate(() => {
+      const k = window.kq!;
+      const s = k.story!.state();
+      if (!s.dialogue && s.pendingLines === 0 && s.scheduled === 0) return true;
+      k.step(120);
+      return false;
     });
-    if (!busy) return;
-    await run(page, 2);
+    if (idle) return;
   }
+}
+
+/** Keep yielding to the renderer while the real finale runs, then stop on its fade event. */
+export async function waitForFinaleFade(page: Page): Promise<boolean> {
+  const ticksPerCheck = 120;
+  const maxTicks = 24 * 60;
+  for (let elapsed = 0; elapsed < maxTicks; elapsed += ticksPerCheck) {
+    const faded = await page.evaluate((ticks) => {
+      const log = (window as unknown as { k4Events: [string, { outcome?: string }][] }).k4Events;
+      const seen = () => log.some(([name, data]) => name === 'hunt:finale' && data.outcome === 'faded');
+      if (seen()) return true;
+      window.kq!.step(ticks);
+      return seen();
+    }, ticksPerCheck);
+    if (faded) return true;
+  }
+  return false;
 }
 
 /** Era shifts run on real time (fx): finish a running one. */
@@ -534,8 +558,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   await run(page, 8);
   expect((await events(page, 'hunt:finale')).map((p) => (p as { outcome: string }).outcome)).toContain('calmed');
   await shot(page, 'w8-finale');
-  await run(page, 24);
-  expect((await events(page, 'hunt:finale')).map((p) => (p as { outcome: string }).outcome)).toContain('faded');
+  expect(await waitForFinaleFade(page), 'the hounds and rider faded').toBe(true);
   await run(page, 3);
   s = await story(page);
   expect(s.beat).toBe('k4_13');

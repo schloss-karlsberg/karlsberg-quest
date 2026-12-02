@@ -36,12 +36,13 @@ The following 249 names remain in the merge suite.
 - title, settings and new-game screens follow the keyboard and the saved motion setting
 - pause and journal restore focus after opening pages and changing a filter
 
-**`animals.spec.ts`** (6)
+**`animals.spec.ts`** (7)
 
 - animals (a): demo deer; walking upright straight at them → animal:alert, then animal:fled
 - animals (b): after a restore, a crouched sneak to ≤ 22 m → no alert, no flight
 - animals (c): the dogs follow the player; a run with back → animal:returned for both
-- animals (d): t10 opens on the deer with the reh shot, from the stop and from 23 m back (TASK-001); the view is handed back on the doe (TASK-080)
+- animals (d): t10 shows both deer from the stop and hands the view back on the doe
+- animals (d): t10 shows both deer from 23 m back and hands the view back on the doe
 - animals (e): after the reh shot the view faces the deer: both show in the own view at the stop (TASK-080)
 - animals (f): the tour deer in their glade from 12 m, crouched: the 1× photo of both earns at least two stars (TASK-080)
 
@@ -582,8 +583,8 @@ Where the coverage went:
   on hosted runs, and always locally.
 - Specs that measure real frames keep painting: frame pacing (`framerate`, except its
   settings case, which checks settings and the pacing policy), photo grading (it reads
-  pixels), `animals` (photo stars), `art`, `turn-light`, `party` (draw-call counts), `walk`
-  (tier samples), `notes` (screenshot in the note), `minimap`, and the first `touch-layout`
+  pixels), the pixel and photo-star cases in `animals`, `turn-light`, `party` (draw-call
+  counts), the dither and tier samples in `walk`, `notes` (screenshot in the note), `minimap`, and the first `touch-layout`
   cases (its production phone case uses frames on request, see below).
 
 When a spec may use frames on request: it asserts game state, events or DOM layout, and every
@@ -620,3 +621,73 @@ The planner now puts the heaviest case alone on a shard and fills the other shar
 (12 regular shards at 9.8 estimated minutes). Every full suite can use 14 runners and selected
 runs 10. Most pull requests change shared code and run the full suite, so the full suite is also
 the typical pull-request time.
+
+### Round 15 shard plan
+
+The [TASK-094 baseline](../.mc/tasks/done/TASK-094-fast-merge-signal.md#round-15-baseline-2026-12-01)
+separates runner queue, setup and test durations. The refreshed weights use the slowest
+successful observation per case from three full runs. At 14 jobs those weights planned up to
+9.4 minutes of tests per shard before setup. A full plan can now use 19 of 20 slots and aims
+for seven minutes of tests per shard to leave room for setup and worker overhead. The
+10-job cap on a selected run still lets two PR selections share the pool. Other workflows
+can occupy free slots, so the 11-minute wall target also depends on runner availability.
+
+The two deer-shot approaches are independent Playwright cases. The animals and group-walk
+cases that assert movement and events use frames on request and still capture their review
+views. Photo HUD and state checks draw at their checked views. The deer pixel shares and
+photo stars, and the walk dither/pacing and draw-count probes, still use the real renderer.
+The high-tier art wiring check renders the loaded stump once on hosted runs. The gallery
+continues making and testing the two actual photos, with its review PNGs captured on request.
+The campaign handoff chain keeps its reloads and remains a single case.
+
+### PR selection audit
+
+Quick passed on all five sampled PR heads. #195 requested all 67 specs through the
+`full-e2e` label. #196, #198 and #199 changed boot or other shared runtime code, so their
+full suites were appropriate. #197's ten jobs covered 48 of 67 specs, including all its
+changed specs. The post-merge full runs passed. #197 omitted `touch-layout` even though its
+production-phone case spawns a boss through the changed combat system. Combat and shared
+HUD changes now include that case. An isolated change to the phone boss band selects
+its three covering specs plus quick and smoke. Story and quest validators run in Gates,
+so changes limited to those modules only need the quick browser check.
+
+### Painted campaign setup and waits
+
+The campaign workflow skips Chromium installation on an exact browser-cache hit. Its
+K4 dialogue waits check and advance in the same browser call. It still waits for the live
+hunt's fade event and advances the same three seconds after the fade for the Jost handoff.
+Once the fade arrives it skips the unused end of the 24-second wait budget. Title, chapter
+beats, ending and credits run in one painted session; the reload is tested in the handoff suite.
+Chapter 4 now logs station timings in the standalone workflow as well as the handoff run.
+
+The first [rebalance run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46710069203)
+passed 265 tests in 10:20 with 18 jobs. Its longest job took 9:32, including 14 seconds of
+setup. The next plan assigns fresh weights to both deer-shot cases and uses up to 19 slots.
+Hosted Festsaal, Chronik and NPC checks cut repeat warm-up draws while retaining each real
+checked frame and the fire's two measured mesh draws. The painted campaign keeps its
+configured viewport for the whole run. The Chapter 2 and autosave tests retain their
+desktop views during the chapter and at the handoff, even without review PNGs.
+
+The [painted branch run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46713081124)
+passed in a 13:45 job with 13:23 in Playwright. The
+[base commit's main run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46702582736)
+took 29:48 in the job and 29:29 in Playwright. Both played 36 minutes of game time.
+K3 and K4 through credits took 6:26 combined on the branch versus 20:10 at the base.
+Recent main samples range from 13:32 to 29:48 in the job. The observed 16:03 saving includes
+runner variation as well as avoiding the unnecessary 720p viewport and wait work.
+
+The [final full branch run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46715832783)
+passed 265 cases with five existing platform skips. Wall time was 8:40 and the longest
+job was 7:36. Browser jobs waited 3–9 seconds for runners and took 14–38 seconds to set up.
+The full-run summary reports wall time and longest job, with a warning for regular jobs
+over nine minutes.
+
+The review kept the mid-K1 reload and its autosave assertions in the regular handoff suite.
+The painted campaign now follows the authored Tour from the title, checks all 18 completed
+Tour beats, and stays in the same page through credits. It uses the Tour's timed deer-photo
+alternative. The successful photo remains covered by the Tour slice. Chapter helpers still
+use debug controls for movement, combat and advancing the test clock.
+
+In the PR selection replay, the combat changes in #197 also require the boss Continue and
+staff-foraging specs. Full runs can occupy 19 runners at once, so another run's plan, Gates
+or Quick job can wait for capacity. The planner gives Quick its own job in every PR matrix.

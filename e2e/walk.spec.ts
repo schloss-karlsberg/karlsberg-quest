@@ -3,6 +3,7 @@ import { type Page, expect, test } from '@playwright/test';
 import { ciScale, isCI } from './helpers/ci';
 import { warnIfShared } from '../scripts/dev/heavy-env.mjs';
 import { trackErrors } from './helpers/common';
+import { drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
 import { sampleRenderWork } from './helpers/render-work';
 
@@ -35,6 +36,11 @@ async function boot(page: Page, query: string): Promise<void> {
   });
 }
 
+async function bootLogic(page: Page): Promise<void> {
+  await logicPage(page);
+  await boot(page, '&manual');
+}
+
 const events = (page: Page, name: string): Promise<any[]> => page.evaluate((n) => (window as unknown as { rec: Rec }).rec.filter((e) => e.n === n).map((e) => e.p), name);
 const guide = (page: Page) => page.evaluate(() => window.kq!.walk!.list().find((n) => n.npc === 'imhoff')!);
 const step = (page: Page, n: number) => page.evaluate((k) => window.kq!.step(k), n);
@@ -52,7 +58,7 @@ async function behindGuide(page: Page, back = 3): Promise<void> {
 
 test('walk (a): demo — the guide and the group walk to abzweig with the player following', async ({ page }) => {
   const errors = trackErrors(page);
-  await boot(page, '&manual');
+  await bootLogic(page);
   await page.evaluate(() => window.kq!.walk!.demo());
   expect(await page.evaluate(() => window.kq!.walk!.stats().bodies)).toBe(15);
   await behindGuide(page);
@@ -86,13 +92,14 @@ test('walk (a): demo — the guide and the group walk to abzweig with the player
     const gg = l.find((n) => n.npc === 'imhoff')!;
     return l.filter((n) => n.npc !== 'imhoff').map((n) => Math.hypot(n.x - gg.x, n.z - gg.z));
   });
+  await drawOnce(page);
   expect(Math.max(...near)).toBeLessThan(10);
   expect(errors).toEqual([]);
 });
 
 test('walk (b): the player stays put → group:waiting (and a bark), comes close → group:resumed', async ({ page }) => {
   const errors = trackErrors(page);
-  await boot(page, '&manual');
+  await bootLogic(page);
   await page.evaluate(() => window.kq!.walk!.demo({ to: 'einstieg' }));
   await page.evaluate(([x, z]) => window.kq!.teleport(x!, z!, 0, 0), [START.x, START.z + 2]);
   let waiting: any[] = [];
@@ -105,9 +112,11 @@ test('walk (b): the player stays put → group:waiting (and a bark), comes close
   expect(waiting[0].dist).toBeGreaterThanOrEqual(25);
   for (let i = 0; i < 10 && !(await events(page, 'walk:bark')).length; i++) await step(page, 60);
   expect(await events(page, 'walk:bark')).toEqual([{ npc: 'imhoff', id: 'imhoff.bark.wait' }]);
+  await drawOnce(page);
   expect((await page.evaluate(() => window.kq!.walk!.groups()))[0]!.waiting).toBe(true);
   await behindGuide(page, 4);
   await step(page, 10);
+  await drawOnce(page);
   expect(await events(page, 'group:resumed')).toEqual([{ group: 'fuehrung', leader: 'imhoff' }]);
   expect(errors).toEqual([]);
 });
@@ -159,13 +168,14 @@ test('a tour body at the lens dithers without extra draws', async ({ page }) => 
 
 test('walk (c): a teleport > 60 m ahead snaps the guide to the stop ahead (skipped); warp goes on', async ({ page }) => {
   const errors = trackErrors(page);
-  await boot(page, '&manual');
+  await bootLogic(page);
   await page.evaluate(() => window.kq!.walk!.demo({ to: 'damm' }));
   await behindGuide(page);
   await step(page, 60);
   // next to 'felsen' (s ≈ 456 m)
   await page.evaluate(() => window.kq!.teleport(686, -590, 0, 0));
   await step(page, 2);
+  await drawOnce(page);
   const arr = await events(page, 'npc:arrived');
   expect(arr).toEqual([{ npc: 'imhoff', at: 'felsen', route: 'p-fuehrung', skipped: true }]);
   const g = await guide(page);
@@ -173,6 +183,7 @@ test('walk (c): a teleport > 60 m ahead snaps the guide to the stop ahead (skipp
   // the story's fade: warp to damm (the walk's target) → arrived there, skipped, members in their slots
   await page.evaluate(() => window.kq!.walk!.request({ op: 'warp', group: 'fuehrung', to: 'damm' }));
   await step(page, 1);
+  await drawOnce(page);
   expect((await events(page, 'npc:arrived')).at(-1)).toEqual({ npc: 'imhoff', at: 'damm', route: 'p-fuehrung', skipped: true });
   const spread = await page.evaluate(() => {
     const l = window.kq!.walk!.list();
@@ -188,7 +199,7 @@ test('walk (c): a teleport > 60 m ahead snaps the guide to the stop ahead (skipp
 
 test('walk (e): the group held on the dam leaves a lane, the player walks through to the waiting guide (TASK-082)', async ({ page }) => {
   const errors = trackErrors(page);
-  await boot(page, '&manual');
+  await bootLogic(page);
   await page.evaluate(() => window.kq!.walk!.demo({ to: 'damm' }));
   // 14 m short of the dam stop on the path, looking along it (east)
   await page.evaluate(() => window.kq!.teleport(822.9, -837.6, 87, -8));
@@ -208,6 +219,7 @@ test('walk (e): the group held on the dam leaves a lane, the player walks throug
   }
   expect(waiting).toHaveLength(1);
   const g0 = await guide(page);
+  await drawOnce(page);
   expect(g0.x).toBeGreaterThan(840);
   // W held from the playtest spot (main f8a75ff7: 90 s without moving), facing the waiting guide:
   // past the whole held group (its front pair stands 0.9 m behind the dam stop)
@@ -222,6 +234,7 @@ test('walk (e): the group held on the dam leaves a lane, the player walks throug
     p = await page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));
   }
   console.log(`[walk e] player at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}; guide waited at ${g0.x.toFixed(1)}, ${g0.z.toFixed(1)}`);
+  await drawOnce(page);
   expect(p.x).toBeGreaterThan(840);
   const members = await page.evaluate(() => window.kq!.walk!.list().filter((n) => n.npc !== 'imhoff'));
   for (const m of members) expect(m.x).toBeLessThan(837);

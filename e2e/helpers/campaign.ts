@@ -232,7 +232,7 @@ export async function resumeFrom(page: Page, chapter: string): Promise<void> {
 }
 
 const PLAYED_STORIES = [
-  '01-kapitel-1', '02-kapitel-2', '03-kapitel-3', '04-kapitel-4', '05-enden',
+  '00-tour', '01-kapitel-1', '02-kapitel-2', '03-kapitel-3', '04-kapitel-4', '05-enden',
 ].map((file) => JSON.parse(readFileSync(new URL(`../../content/story/${file}.story.json`, import.meta.url), 'utf8')) as {
   chapter: string; beats: { id: string }[];
 });
@@ -244,12 +244,13 @@ export async function expectCompletedBeats(page: Page, chapter: string): Promise
 }
 
 /** Play the actual title and opening handover. */
-export async function playTour(page: Page, params = clockParams): Promise<void> {
+export async function playTour(page: Page, params = clockParams, playRoute = false): Promise<void> {
   await newGame(page, 'Mara', false, `./?${params}`);
   expect(await story(page)).toMatchObject({ active: true, chapter: 'tour', beat: 't1', name: 'Mara', era: 'today' });
   expect(await page.evaluate(() => window.kq!.ctx.save.has())).toBe(true);
   await shot(page, '00-tour-start');
-  await throughTour(page);
+  await throughTour(page, playRoute);
+  if (playRoute) await expectCompletedBeats(page, 'tour');
   if (params.includes('faststep')) {
     const voice = await page.evaluate(() => window.kq!.story!.voice.stats());
     expect(voice.manifest).toBe('none');
@@ -259,9 +260,11 @@ export async function playTour(page: Page, params = clockParams): Promise<void> 
   await chapterStart(page, 'tour', 'k1', 'k1_0', '1789');
   expect(await distTo(page, K1_START.x, K1_START.z), 'k1 starts at the spring').toBeLessThan(30);
   await expectHandover(page);
-  await page.evaluate(() => {
-    window.kq!.ctx.state.mutable.flags['barks.quiet'] = true;
-  });
+  if (!playRoute) {
+    await page.evaluate(() => {
+      window.kq!.ctx.state.mutable.flags['barks.quiet'] = true;
+    });
+  }
 }
 
 export async function keepEndingChecks(page: Page, label: string, previousChapters: string[]): Promise<void> {

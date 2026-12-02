@@ -49,9 +49,10 @@ export const said = async (page: Page) => {
 
 /** Screenshots at 1280×720; in between the game renders small (headless software GL is slow). */
 export const SMALL = { width: 480, height: 270 };
+const LARGE = { width: 1280, height: 720 };
 export async function shot(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.setViewportSize(LARGE);
   await page.evaluate(() => window.kq!.screenshotReady());
   await page.screenshot({ path: `${SCREENS}/ch-k2-${name}.png`, timeout: ciScale(150_000) });
   await page.setViewportSize(SMALL);
@@ -307,7 +308,7 @@ export const ESCAPE: [number, number][] = [
 ];
 
 /** Face an NPC and take the giver picture (its glyph overhead), at full size. */
-async function giverShot(page: Page, npc: string, from: [number, number], name: string): Promise<void> {
+async function faceGiver(page: Page, npc: string, from: [number, number]): Promise<void> {
   await page.evaluate(
     ([npc, x, z]) => {
       const k = window.kq!;
@@ -321,29 +322,37 @@ async function giverShot(page: Page, npc: string, from: [number, number], name: 
     },
     [npc, from[0], from[1]] as const,
   );
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await cna(page, name);
-  await page.setViewportSize(SMALL);
-}
-async function bigFight(page: Page, target: string, name?: string): Promise<number> {
-  if (name) await page.setViewportSize({ width: 1280, height: 720 });
-  const n = await fight(page, target, { hits: 4, shot: name });
-  await page.setViewportSize(SMALL);
-  return n;
 }
 
 /** The chapter's main playthrough (shared with e2e/campaign.spec.ts). */
-export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
-  SHOTS = o.shots ?? true;
+export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boolean } = {}): Promise<void> {
+  const resize = async (size = SMALL) => {
+    if (!o.keepViewport) await page.setViewportSize(size);
+  };
+  const capture = async (name: string) => {
+    await resize(LARGE);
+    await cna(page, name, !o.keepViewport);
+    await resize();
+  };
+  const bigFight = async (target: string, name?: string) => {
+    if (name) await resize(LARGE);
+    const count = await fight(page, target, { hits: 4, shot: name, drawHosted: !o.keepViewport });
+    await resize();
+    return count;
+  };
+  SHOTS = (o.shots ?? true) && !o.keepViewport;
   await recordEvents(page);
-  await installQuestPlay(page);
   await o.at?.('k2:start');
   await installQuestPlay(page);
-  await page.setViewportSize(SMALL);
-  // ---- home at the Quelle: Marlene, Laub's quest "Die Spur im Raureif" ------------------------------
-  await settle(page, 30);
+  await resize();
   let s = await story(page);
   expect(s).toMatchObject({ chapter: 'k2', beat: 'k2_0', era: 'today' });
+  // The chapter card holds the opening actions, and the clue is granted after the quest.
+  await page.evaluate(() => {
+    const k = window.kq!;
+    const h = (window as unknown as QW).__cna;
+    h.until(() => h.q('q.k2.spur') === 'active' && k.state().inventory.clues.includes('clue.k2.marlene'), 20);
+  });
   expect(await qs(page, 'q.k2.spur')).toBe('active');
   expect(await clues(page)).toContain('clue.k2.marlene');
   await page.evaluate(() => window.kq!.teleport(1053, -828, 51, -3));
@@ -424,7 +433,7 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
   }, opening);
   expect(closing).toHaveLength(1);
   expect(closing[0]).toBeGreaterThan(Math.max(...opening.map((e) => e.max)));
-  await bigFight(page, 'k2.spur');
+  await bigFight('k2.spur');
   expect(await qn(page, 'q.k2.spur', 'streuner')).toBe(3);
   await page.evaluate(() => window.kq!.teleport(1352, -808, 210, -2));
   const mauer = await walk(page, [
@@ -449,7 +458,8 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
     return { mark: k.quests!.mark('diener'), state: k.quests!.state().quests['q.k2.kisten']?.state ?? 'hidden', era: k.ctx.era.current, chapter: k.story!.state().chapter };
   });
   expect(kisten.mark, JSON.stringify(kisten)).toBe('offer');
-  await giverShot(page, 'diener', [1264, -955], 'k2-giver-diener');
+  await faceGiver(page, 'diener', [1264, -955]);
+  await capture('k2-giver-diener');
   await settle(page, 3);
   expect((await story(page)).beat).toBe('k2_4');
   expect(await qs(page, 'q.k2.wachbuch')).toBe('active');
@@ -472,8 +482,8 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
     (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().some((e) => e.group === 'k2.wache'), 10);
   });
   expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBeFalsy(); // no memory while the lights dance
-  expect(await bigFight(page, 'k2.wache', 'k2-wachfeuer-irrlichter')).toBe(2);
-  if (await qn(page, 'q.k2.wachbuch', 'lichter') < 4) await bigFight(page, 'k2.wache');
+  expect(await bigFight('k2.wache', 'k2-wachfeuer-irrlichter')).toBe(2);
+  if (await qn(page, 'q.k2.wachbuch', 'lichter') < 4) await bigFight('k2.wache');
   expect(await qn(page, 'q.k2.wachbuch', 'lichter')).toBe(4);
   await page.evaluate(() => {
     const k = window.kq!;
@@ -527,9 +537,9 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
   await listen(page, 'clue.k2.abschied');
   await endEcho(page);
   expect(await untilQuest(page, 'q.k2.warnung', 'done', 10)).toBe('done');
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await resize(LARGE);
   expect(await turninMoment(page, 'q.k2.warnung')).toBe('done');
-  await page.setViewportSize(SMALL);
+  await resize();
   await settle(page, 10);
   expect((await story(page)).beat).toBe('k2_7');
 
@@ -557,7 +567,8 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
   await settle(page, 4);
   expect(await qs(page, 'q.k2.parforce')).toBe('offered');
   expect(await page.evaluate(() => window.kq!.quests!.mark('jost'))).toBe('offer-main');
-  await giverShot(page, 'jost', [1218, -1128], 'k2-giver-jost');
+  await faceGiver(page, 'jost', [1218, -1128]);
+  await capture('k2-giver-jost');
   await talkQuest(page, 'jost', 'q.k2.parforce');
   expect(await qs(page, 'q.k2.parforce')).toBe('active');
   await page.evaluate(() => {
@@ -659,11 +670,9 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
     k.step(20);
     k.story!.flush();
   });
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await cna(page, 'k2-pikeur-damm');
-  await page.setViewportSize(SMALL);
+  await capture('k2-pikeur-damm');
   await page.evaluate(() => window.kq!.combat!.freeze(false));
-  await bigFight(page, 'k2.pikeur');
+  await bigFight('k2.pikeur');
   expect(await qn(page, 'q.k2.parforce', 'pikeur')).toBe(1);
   await settle(page, 12);
   expect(await said(page)).toEqual(expect.arrayContaining(['laub.k2.damm.weg', 'laub.k2.wasser']));
@@ -672,9 +681,9 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
   await holdQ(page);
   expect((await story(page)).era).toBe('today');
   expect(await untilQuest(page, 'q.k2.parforce', 'done', 10)).toBe('done');
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await resize(LARGE);
   expect(await turninMoment(page, 'q.k2.parforce')).toBe('done');
-  await page.setViewportSize(SMALL);
+  await resize();
   expect(await page.evaluate(() => window.kq!.skills!.levels().kartograf)).toBe(3);
   expect(await page.evaluate(() => window.kq!.progression!.state().equipped.weapon)).toBe('item.stab.silber');
   await page.evaluate(() => window.kq!.teleport(1053, -828, 51, -3));
@@ -691,5 +700,6 @@ export async function playK2(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(await said(page)).toContain('laub.k2.ende');
   s = await story(page);
   expect(s.chapter).toBe('k3');
-  await page.setViewportSize({ width: 1280, height: 720 });
+  // The chapter and autosave tests keep their original desktop viewport at the handoff.
+  await resize(LARGE);
 }
