@@ -230,6 +230,13 @@ low tier (SwiftShader, e2e) keeps the procedural forest and draws no props.
   lights or the tone mapping. The face can be stylised in the build (`face.stylize`, scripts/chars/mpfb).
   Face style B (owner decision, 2026-11-21) is the face of every person: one shared preset
   (`scripts/chars/mpfb/specs/_style_b.json`) that each person spec extends; the guide is the first.
+- **Living animals of the tour (fauna, `src/systems/fauna/`):** Jost's dogs wear the CC0 wolf, the
+  roe doe and her fawn the CC0 deer of the same pack (since 2026-12-03, TASK-080; the scaled horse
+  before). They are solid and lit by the world, never spectral. A species is told by its outline
+  first: for the roe that is slender legs, a long neck carried upright, large ears, a short face,
+  a white rump patch and no tail to speak of, set per bone and per vertex colour in
+  `fauna/specs.ts`. Check an animal where the player meets it (the deer: from the sneak path at
+  15 to 30 m under the haze, in third person and through the phone), not only close up.
 - **Never:** gore, real victims or animals as enemies. No likeness of a real living person without
   that person's consent. Historical figures may be modelled from public-domain portraits (§21).
 

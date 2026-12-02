@@ -89,19 +89,23 @@ const ROE_SPIEGEL = 0xece6da;
 type RoeLook = Pick<FaunaSpec, 'palette' | 'paint' | 'shape' | 'build' | 'shine'>;
 function roe(coat: number, shade: number, shape: NonNullable<FaunaSpec['shape']>): RoeLook {
   return {
-    palette: { Main: coat, Main_Dark: shade, Main_Light: 0x86796a, Hooves: 0x1c1814, Eye_Lighter: 0x6b5a4a, Eye_Black: 0x0c0a08, Eye_White: 0xcfc6b6 },
+    // (the belly and the inside of the legs only a shade paler than the coat: the model's pale
+    // underside is the colour of the leaf litter and took half the body out of the silhouette)
+    palette: { Main: coat, Main_Dark: shade, Main_Light: 0x6c5d4e, Hooves: 0x1c1814, Eye_Lighter: 0x6b5a4a, Eye_Black: 0x0c0a08, Eye_White: 0xcfc6b6 },
     paint: [
       // the white rump patch at its winter size (TASK-080): in winter the „Spiegel“ is more
       // pronounced (Deutsche Wildtier Stiftung, „Reh“); the tail stump sits inside it and takes
       // its colour
       { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], z: [0, 0.1], y: [0.6, 1.05] },
-      // … and round the haunches, so the patch also shows from the side (the tour's approach
-      // meets the pair broadside); the line of the back above it stays coat
-      { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], z: [0.1, 0.13], y: [0.58, 0.9] },
+      // … and a little way round the haunches at mid height, so the patch also shows from the side
+      // as a kidney shape (the tour's approach meets the pair broadside); the line of the back
+      // above it and the thigh below it stay coat
+      { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], z: [0.1, 0.13], y: [0.68, 0.84] },
       { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], bones: ['Tail1', 'Tail2', 'Tail3'] },
-      // a slightly paler throat, the white chin
+      // a paler throat, the white chin, the pale inside of the ears
       { colour: 0x8f8171, slots: ['Main_Light'], bones: ['Neck1', 'Neck2', 'Neck3'] },
       { colour: 0xdcd6ca, slots: ['Main_Light'], bones: ['Head'] },
+      { colour: 0xa39584, slots: ['Main_Light'], bones: ['Ear1L', 'Ear2L', 'Ear3L', 'Ear4L', 'Ear1R', 'Ear2R', 'Ear3R', 'Ear4R'] },
     ],
     shape,
     build: 1,

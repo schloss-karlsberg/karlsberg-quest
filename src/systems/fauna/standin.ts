@@ -276,7 +276,7 @@ const NOSE_AHEAD: Record<Species, number> = { dog: 0.3, deer: 0.12 };
  */
 export const HEAD_DOWN: Readonly<Record<Species, { split: readonly [number, number, number, number]; start: number; max: number }>> = {
   dog: { split: [0.5, 0.25, 0.15, 0.1], start: 1.1, max: 2.0 },
-  deer: { split: [0.62, 0.24, 0.14, -0.36], start: 1.9, max: 2.6 },
+  deer: { split: [0.62, 0.24, 0.14, -0.36], start: 1.9, max: 3.0 },
 };
 /** Bones of the head layer (one-shots over moving legs). */
 const HEAD_TRACKS = /^(Neck|Head|Ear)/;

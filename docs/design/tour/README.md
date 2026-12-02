@@ -95,6 +95,15 @@ fail state) stands.
   rump patch is larger, and the animal waymark floats 1.5 m higher. Within 45 m, grazing deer
   lift their heads for 2 s with 7–11 s between glances. The staged reaction takes over the pose
   as soon as the doe goes on alert.
+- **What they look like (round sixteen).** A roe doe and her fawn on a deer model: slender legs,
+  a long neck carried upright, large ears, a short face, a white rump patch and no tail to speak
+  of. The fawn is four fifths of the doe's height, with a child's larger head and shorter muzzle.
+  Until then both were the horse model scaled down, and from the sneak path they read as two
+  ponies. Checked on a real GPU from the marker approach at 30, 20 and 15 m, in third person and
+  through the viewfinder at 1× and 2×, at pixel ratio 1 and 2 (set in the page; the Hoch tier
+  renders at most 1.25×) and on the Niedrig tier. At 30 m in third person each animal is about a dozen pixels
+  tall: what reads there is the white rump and the raised head. The slower-device shutter cost
+  stays with TASK-202.
 - **Chestnut prompt.** A visitor carrying a chestnut gets the throw prompt once Gerold has
   finished the briefing and while the deer are still at the stop.
 - **Her reactions, in the order they escalate.**

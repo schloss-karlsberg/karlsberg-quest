@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-03
 ---
 
 # Checks a person must do before a release
@@ -36,7 +36,10 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
 - [ ] Deer stop (TASK-080, TASK-104, TASK-107): watch the camera hand the view back to the doe,
   approach crouched, and check flight captions in the finder and the retry tip clear of the
   shutter. Take the first photo on the slower device and record the frame stall, the result
-  and any shot with the subjects hidden. Check the full motion and reduced-motion hand-back.
+  and any shot with the subjects hidden. If it stalls, measure the visibility readback and the
+  ray fallback separately. Check the full motion and reduced-motion hand-back. On the phone's
+  screen, say whether the pair reads as a roe doe and her fawn from the stop, from the sneak
+  path and in the finder (the deer model of round sixteen).
 - [ ] Quelle and first shift (TASK-022, TASK-087, TASK-100, TASK-198): walk uphill from the Weiher
   and confirm the spring is on the right before the hairpin. Inspect the brook and overflow on
   the real GPU. At the trough, check the group and dogs walk away, the Bussole pickup appears

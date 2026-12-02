@@ -1377,6 +1377,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| The tour deer did not read as deer from the sneak path (TASK-080, 2026-12-03) | Both wore the horse model scaled down. They now wear the CC0 deer of the same pack (same rig and clips), re-proportioned toward a roe per bone and recoloured: winter coat, white rump patch round the haunches, white chin. The fawn is four fifths of the doe's height with a child's head. Grazing uses the long neck from a level back on straight legs. Behaviour, radii, captions and the photo targets are unchanged. Open: the first shutter's cost on a slower device (TASK-202). |
 | Interrupted conversations and quest hand-ins (2026-12-01) | Record each once-only NPC line when its full text is visible. Save hand-in rewards with quest completion in one checkpoint. A room objective can credit current occupancy when it opens or resumes. |
 | Skipping the Westblick view on Continue (TASK-191, 2026-12-01) | Restart the authored view from a pending 1796 checkpoint. An in-view checkpoint in 1789 returns to 1796 at the saved position. After the return the Baumagazin lead remains available. |
 | Combat state at input and save boundaries (round 13, 2026-12-01) | Bolts and charges check their path between samples. A non-finite encounter tier uses tier one. Hound lunges read the same dodge window as combat. Continue clears unfinished combat actions and any rewards queued by the outgoing session. |

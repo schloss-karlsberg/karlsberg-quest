@@ -80,7 +80,8 @@ The deer scene is **FIKTION** (the spot, the pair, their behaviour). Their look 
 
 - **FAKT** In winter roe deer are light to dark grey („Im Winter sind Rehe eher hell- bis dunkelgrau“), and the rump patch, the „Spiegel“ (yellowish white in summer, per Wikipedia below), is more pronounced then („Der Spiegel ist dann stärker ausgeprägt“). Source: Deutsche Wildtier Stiftung, „Reh“, https://www.deutschewildtierstiftung.de/wildtiere/reh (read 2026-11-28).
 - **FAKT** The winter coat varies between light and dark grey; a fawn's spots are gone by about two months of age. Source: Wikipedia, „Reh“, https://de.wikipedia.org/wiki/Reh (read 2026-11-28).
-- Neither source names white throat patches in winter; the stand-in's pale throat is a placeholder of the art (`src/systems/fauna/specs.ts`).
+- Neither source names white throat patches in winter. The model's throat is a shade paler than the coat and its chin is white; both are choices of the art (`src/systems/fauna/specs.ts`), not sourced facts.
+- The model is the CC0 „Deer“ by Quaternius (a doe of no particular species), re-proportioned toward a roe: a longer neck, a shorter face, larger ears, the tail shrunk to a stump (TASK-080). It is credited in `public/assets/LICENSES.json`.
 
 ## Deer stop hint (`t10`)
 

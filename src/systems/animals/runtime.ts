@@ -48,8 +48,8 @@ export const REF_TAU = 0.25;
 export const REF_HOLD = 0.15;
 /** lineOfSight transmittance below this = the deer cannot see the player. */
 export const LOS_MIN = 0.15;
-/** Photo `at`: body centre at this fraction of the shoulder height. */
-const CENTRE_FRAC = 0.7;
+/** Photo `at`: body centre at this fraction of the shoulder height (the middle of the sphere `r` of content/photo/targets.json). */
+export const CENTRE_FRAC = 0.7;
 /**
  * A thrown chestnut against a deer (`world:pelt`): the body as an upright cylinder around its
  * middle, half the body's length wide and up to the raised head.
