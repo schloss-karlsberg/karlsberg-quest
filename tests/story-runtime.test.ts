@@ -28,6 +28,7 @@ import story from '../src/systems/story';
 import { ENDING_SLOT } from '../src/systems/story/title/actions';
 import { createStorySlice, staysAtHandover } from '../src/systems/story/engine';
 import { HOME } from '../src/systems/story/hub/home';
+import { ObjectiveView } from '../src/systems/story/objectives';
 import { Waymark } from '../src/ui/waymark';
 import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
@@ -362,6 +363,26 @@ it('introduces Nikel Pfeiffer before Marlene mentions the street named after him
     .toEqual(['marlene.k2.pfeiffer', 'marlene.k2.rohrbach']);
 });
 
+it('holds Laub’s Küchenhof directions before the next speaker on Continue', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_0' };
+  const game = await boot(initial, { campaign: true, reducedMotion: true });
+  game.initQuests();
+  const radio = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  const opening = 'Juli dreiundneunzig. Gehen Sie in den Ehrenhof';
+  let first = -1;
+  let next = -1;
+  for (let step = 0; step < 240; step++) {
+    game.tick(0.1);
+    const line = radio.state().dialogue;
+    if (first < 0 && line?.text.startsWith(opening)) first = step;
+    if (first >= 0 && line?.speaker === 'marlene') { next = step; break; }
+  }
+  expect(first).toBeGreaterThanOrEqual(0);
+  expect((next - first) / 10).toBeGreaterThanOrEqual(2);
+});
+
 it('continues the wind stop without restarting the dogs’ one-time run', async () => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't8' };
@@ -678,6 +699,30 @@ it('shows the resolved walking leg in the touch dialogue footer during a tracked
   story.frame(0.1);
   expect(game.storyLayer.byTestId('dialogue-goal')?.textContent)
     .toBe('◆ Am Nordende der Orangerie nach Westen den Hang hinab');
+});
+
+it('keeps the resolved waypoint label when the story republishes the objective', async () => {
+  const game = await boot(createInitialState());
+  const hud = game.ctx.ui.hud;
+  const view = new ObjectiveView(game.storyLayer as unknown as HTMLElement, hud);
+  const objective = { id: 'test.detour', text: 'Zum Tor', x: 1200, z: -1112 };
+  view.set(objective);
+  hud.questLead = { target: { x: 1200, z: -1116 }, tracker: false, shift: false, story: objective, label: 'Wegpunkt: Zum Tor' };
+  view.frame(0.1, 1200, -1116, 0, { compass: false, visible: true, reducedMotion: true });
+  expect(view.line).toBe('Wegpunkt: Zum Tor');
+  view.set(objective);
+  expect(view.line).toBe('Wegpunkt: Zum Tor');
+});
+
+it('drops a queued dodge lesson when the last enemy goes down', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  const radio = game.dialogue();
+  game.events.emit('photo:open', {});
+  game.events.emit('dialogue:say', { id: 'laub.tut.dodge', speaker: 'laub', text: 'Leertaste: ausweichen!', priority: 'now' });
+  game.events.emit('combat:state', { inCombat: false });
+  game.events.emit('photo:close', {});
+  game.tick(0.25);
+  expect(radio.shown()).not.toContain('laub.tut.dodge');
 });
 
 it('drops queued inspection advice as soon as the guard admits the player', async () => {

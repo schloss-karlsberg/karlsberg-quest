@@ -449,6 +449,22 @@ describe('walk system', () => {
     expect(s.bus.of('npc:arrived')).toEqual([{ npc: 'imhoff', at: 'reh', route: r.id, skipped: true }]);
   });
 
+  it('lets the next timed slot play a missed remark without playing two at once', () => {
+    const route = buildRoute(ROUTE);
+    const marks = route.stops.find((stop) => stop.id === 'reh')!.remarks!;
+    const first = marks[0]!;
+    const s = setup({ walkers: [{ npc: 'imhoff', route: route.id, to: 'reh', s: first.at - 1, waiting: false, speed: 1.9 }], groups: [] });
+    s.rt.restore();
+    const follow = (leader: { x: number; z: number }) => Object.assign(s.player, leader);
+    s.bus.emit('npc:conversation', { npc: 'marlene', open: true });
+    s.step(2, follow);
+    s.bus.emit('npc:conversation', { npc: 'marlene', open: false });
+    s.step(2, follow);
+    expect(s.bus.of('walk:remark')).toEqual([]);
+    s.step(15, follow);
+    expect(s.bus.of('walk:remark')).toEqual([{ npc: 'imhoff', id: first.line }]);
+  });
+
   it('delivers a tour wait line through the bark system after the player falls behind', () => {
     const s = setup();
     const state = new GameStateStore(createInitialState());

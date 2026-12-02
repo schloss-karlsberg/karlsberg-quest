@@ -512,6 +512,9 @@ class StoryRuntime {
     // ---- events
     ctx.events.onAny((name, payload) => this.onEvent(name, payload));
     ctx.events.on('dialogue:say', (p) => this.showLine(p));
+    ctx.events.on('combat:state', ({ inCombat }) => {
+      if (!inCombat) this.presenter.expire((line) => line.id === 'laub.tut.dodge');
+    });
     ctx.events.on('travel:map-open', () => this.presenter.expire((line) => line.id === MAP_HINT_LINE));
     ctx.events.on('travel:arrived', () => this.presenter.expire((line) => line.id === MAP_HINT_LINE || !this.lineStillValid(line)));
     ctx.events.on('court:bleiche-hit', () => {

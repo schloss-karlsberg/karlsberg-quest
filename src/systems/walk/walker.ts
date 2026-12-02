@@ -55,6 +55,7 @@ export interface Walker {
   path: [number, number][] | null;
   targetS: number;
   remarks: readonly WalkRemark[];
+  missedRemark?: WalkRemark;
   s: number;
   speed: number;
   wait: WalkWait | null;
@@ -155,6 +156,7 @@ function arrive(w: Walker, skipped: boolean, out: WalkEvent[]): void {
   w.waiting = false;
   w.moving = false;
   w.speedNow = 0;
+  delete w.missedRemark;
   out.push({ type: 'arrived', at: w.to, skipped });
 }
 
@@ -217,9 +219,13 @@ export function stepWalker(
   placeAt(w, w.s + sign * step, sign);
   // Earshot is measured like the leash: to the nearest of the group, so a player trailing the
   // tail of the files hears the remarks too (review of PR #199).
-  if (canRemark && leash <= REMARK_EARSHOT && sign > 0) {
+  if (sign > 0) {
     const remark = crossedRemark(w.remarks, previousS, w.s);
-    if (remark) out.push({ type: 'remark', id: remark.line });
+    if (remark && canRemark && leash <= REMARK_EARSHOT) {
+      const missed = w.missedRemark;
+      out.push({ type: 'remark', id: (missed ?? remark).line });
+      if (missed) w.missedRemark = remark;
+    } else if (remark) w.missedRemark ??= remark;
   }
   w.moving = step > 0;
   w.speedNow = dt > 0 ? step / dt : 0;
@@ -286,6 +292,7 @@ export function snapAhead(w: Walker, player: { x: number; z: number }): { at: st
   }
   const events: WalkEvent[] = [];
   const s = Math.max(w.s, Math.min(best.s, w.targetS));
+  if (s > w.s) delete w.missedRemark;
   placeAt(w, s, 1);
   w.waiting = false;
   w.moving = false;

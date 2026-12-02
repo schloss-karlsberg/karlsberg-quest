@@ -103,15 +103,6 @@ export class ObjectiveView {
 
   set(o: ObjectiveState | null): void {
     this.obj = o;
-    if (!o) {
-      this.el.classList.remove('kqs-show');
-      this.hud.setMarker('objective', null);
-      this.hud.storyTarget = null;
-      return;
-    }
-    this.textEl.textContent = objectiveInputText(o.text, this.shiftLabel, this.input);
-    this.el.classList.add('kqs-show');
-    if (o.x === undefined) this.hud.setMarker('objective', null);
   }
 
   /**

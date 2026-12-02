@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '../src/core/events';
 import '../src/systems/contracts';
-import { Hud } from '../src/ui/hud';
+import { Hud, trackerHeight } from '../src/ui/hud';
 import { blockPromptsDuringScenes } from '../src/ui/promptBlocks';
 
 /** A DOM stub that keeps real parent/child links, so `remove()` takes a line out of the subtitle box. */
@@ -72,6 +72,11 @@ function subtitleBox(hud: Hud) {
   const box = (hud.el as unknown as El).find((el) => el.className === 'kq-subtitles')!;
   return () => box.children.map((line) => line.textContent);
 }
+
+it('allows a keyboard tracker shorter than 80 px rather than overlapping the vitals', () => {
+  expect(trackerHeight(52, 14, 1)).toBe(20);
+  expect(trackerHeight(22, 14, 1)).toBe(0);
+});
 
 it('names the touch control and drops progress when another prompt wins', () => {
   const hud = new Hud();
