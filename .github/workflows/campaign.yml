@@ -46,7 +46,17 @@ jobs:
       - name: Install Chromium on a cache miss
         if: steps.browser-cache.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --no-shell chromium
-      - run: pnpm exec playwright test e2e/campaign.spec.ts --workers=1
+      - name: Run the campaign
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/e2e-report.json
+        # The workflow publishes JSON for comparison and keeps failure screenshots.
+        run: pnpm exec playwright test e2e/campaign.spec.ts --workers=1 --reporter=github,json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campaign-report-${{ github.run_attempt }}
+          path: test-results/e2e-report.json
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: inputs.fixtures
         with:
