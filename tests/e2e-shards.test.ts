@@ -29,11 +29,11 @@ describe('hosted e2e shard plan', () => {
     const files = [file('quick', 'boot'), file('smoke', 'startup')];
     expect(() => planE2eShards(files, '', { maxShards: 1 })).toThrow('needs at least two shards');
     expect(planE2eShards(files, 'quick', { maxShards: 1 }).include).toHaveLength(1);
-    expect(shardLimit('pull_request', 'full')).toBe(19);
+    expect(shardLimit('pull_request', 'full')).toBe(18);
     expect(shardLimit('pull_request', 'selected')).toBe(10);
     expect(shardLimit('workflow_dispatch', 'selected')).toBe(10);
-    expect(shardLimit('merge_group', 'full')).toBe(19);
-    expect(shardLimit('push', 'full')).toBe(19);
+    expect(shardLimit('merge_group', 'full')).toBe(18);
+    expect(shardLimit('push', 'full')).toBe(18);
   });
 
   it('warns when a planned shard leaves too little of its budget', () => {
