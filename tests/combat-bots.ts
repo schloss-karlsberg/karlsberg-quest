@@ -176,7 +176,7 @@ export function fight(build: Build, enc: Encounter, bot: Bot, o: { seconds?: num
     r.peak = Math.max(r.peak, L.length);
     if (r.killsBeforeElite === null && L.some((e) => e.elite && e.group === group)) r.killsBeforeElite = r.killed;
     for (const e of L) kinds.add(e.elite ? `${e.kind}*` : e.kind);
-    if (sec > 1 && !L.length && !sim.enemies.some((e) => e.state !== 'dissolve')) break;
+    if (sec > 1 && r.killed >= enc.count && !L.length && !sim.enemies.some((e) => e.state !== 'dissolve')) break;
     let yaw = 0;
     let moveX = 0;
     let moveZ = 0;

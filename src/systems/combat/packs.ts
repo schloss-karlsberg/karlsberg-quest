@@ -26,6 +26,7 @@ export function openingPackSize(group: string, count: number): number {
   if (group === 'q.k1.registratur.briefe') return Math.min(count, 4);
   if (group === 'q.k1.karlslust.lichter') return Math.min(count, 3);
   if (group === 'k2.wache' || group === 'k2.spur' || group === 'poi.k2-allee.1') return Math.min(count, 2);
+  if (group === 'q.k3.nachmittag.schatten' || group === 'q.k4.karren.fresser' || group === 'q.k4.baumagazin.fresser') return Math.min(count, 2);
   return count;
 }
 

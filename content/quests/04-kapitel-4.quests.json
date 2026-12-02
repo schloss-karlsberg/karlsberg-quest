@@ -183,13 +183,8 @@
               "count": 3,
               "radius": 5,
               "escorts": [],
-              "wave": [
-                {
-                  "kind": "grusling",
-                  "n": 1
-                }
-              ],
-              "tier": 2
+              "wave": [],
+              "tier": 1
             }
           ]
         },

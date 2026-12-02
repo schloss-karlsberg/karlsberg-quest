@@ -115,6 +115,8 @@ describe('combat balance per content encounter', () => {
     ['q.k2.spur.streuner', 5, 'item.stab.eisen', 2, 2, 'streuner*'],
     ['poi.k2-allee.1', 5, 'item.stab.eisen', 2, 2, 'streuner*'],
     ['q.k2.wachbuch.lichter', 5, 'item.stab.eisen', 3, 2, 'irrlicht*'],
+    ['q.k3.nachmittag.schatten', 7, 'item.stab.silber', 2, 2, 'raffschatten*'],
+    ['q.k4.karren.fresser', 9, 'item.stab.bann', 2, 2, 'steinfresser*'],
   ])('%s stages the elite and leaves a level-%i masher breathing room', (id, level, weapon, peak, eliteAfter, kind) => {
     const { enc } = all.find((x) => x.id === id)!;
     const r = fight({ level, weapon }, enc, 'masher');
@@ -140,6 +142,13 @@ describe('combat balance per content encounter', () => {
     const d = Math.min(...trail.slice(1).map(([x, z], i) =>
       segmentDistance(trail[i]![0]!, trail[i]![1]!, x!, z!, spawn!.x, spawn!.z).d));
     expect(d).toBeGreaterThan(AI.aggro + (spawn!.radius ?? 0) + 5);
+  });
+
+  it('lets the Baumagazin elite arrive after two Steinfresser, not with the opening pack', () => {
+    const { enc, build } = markerRouteFights().find(({ id }) => id === 'q.k4.baumagazin.fresser')!;
+    const result = fight(build, enc, 'skilled');
+    expect(result.killed).toBe(enc.count);
+    expect(result.killsBeforeElite).toBe(2);
   });
 
   it('a level-1 player with the Eschenstab can finish Liese’s three Mahnbriefe with the Foliant present', () => {
