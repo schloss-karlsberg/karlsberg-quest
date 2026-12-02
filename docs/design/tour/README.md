@@ -151,7 +151,9 @@ against the lens. On a sharp outdoor ridge the boom tries a clear path to either
 - At the deer stop, the crouch cue and the objective point past the group. The photo cue
   appears when Gerold's briefing ends and the phone is available. Continue can play the
   remaining briefing lines, and the cue uses the camera button on touch even if the keyboard
-  key was rebound.
+  key was rebound. If the doe bolts, Gerold acknowledges it, asks the player to stay with the
+  group and offers a tip for next time instead of a second shutter cue. Both routes use the
+  same one-minute stop clock; the protected photo window still pauses the clock.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
 - At the trough, approaching from the forecourt after the glint hands over the Bussole. Laub's instructions then make „Wasser berühren“ available from the same area, in any facing direction. The marker stays visible into interaction range. The pickup notice goes ahead of routine notices when the dialogue box clears.
 - Arrival cards and completion and unlock notices wait for a pause in dialogue, then use the shared slot one at a time. Visitors can keep walking.

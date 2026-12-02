@@ -742,10 +742,6 @@ class StoryRuntime {
       if (s.chapter === 'enden') this.overlays.dropCard();
       this.restoreStonesLine();
     }
-    // Loads clear the action queue. A saved flight that still owes its end flag gets a fresh minute.
-    if (!useCheckpoint && s.chapter === 'tour' && s.beat === 't10' && flags['tour.reh.weg'] && !flags['tour.reh.aus']) {
-      this.run([{ do: 'flag', set: { 'tour.reh.aus': true }, delay: 60 }], false);
-    }
     if (s.chapter === 'enden' && s.beat === 'e2' && s.ending && !s.finished && !flags['story.party']) {
       // a save from the staged scene or the card (or an older save without the marker) owes the card
       if (flags[END_CARD_FLAG] === true) this.endings.showEpilogue(s.ending);

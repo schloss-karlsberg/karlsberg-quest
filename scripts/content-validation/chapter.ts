@@ -393,7 +393,7 @@ export class Chapter {
     } else if ('meter' in c) yes = this.meters.has(c.meter.id);
     else if ('caseComplete' in c) yes = false; // Confirmation is restricted to old saves and debug helpers.
     else if ('confirmed' in c) yes = c.confirmed.n <= 0;
-    else if ('timer' in c) yes = (this.checkingInline ? 0 : this.time - (chapter ? 0 : this.beatTime)) >= c.timer;
+    else if ('timer' in c) yes = this.checkingInline ? c.timer <= 0 : this.time >= (chapter ? 0 : this.beatTime) + c.timer;
     else if ('chapterTimer' in c) yes = this.time >= c.chapterTimer;
     else if ('era' in c) return [...this.eras].some(era => (era === c.era) !== negated);
     else if ('enter' in c && c.enter.era) return negated || this.eras.has(c.enter.era);

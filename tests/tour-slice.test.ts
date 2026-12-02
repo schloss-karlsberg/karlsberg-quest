@@ -342,13 +342,14 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(a.said).not.toContain('imhoff.t.reh.alert');
     expect(a.beat()).not.toBe('t10');
 
-    // a flight at any distance is answered, and the player has a minute to try again
+    // a flight at any distance is answered, without resetting the stop clock
     const b = harness();
     go(b);
     b.ev('animal:fled', { id: 'ricke', by: 'player', dist: 19.5 });
     expect(b.said).toEqual(expect.arrayContaining(['player.photo.weg', 'imhoff.t.reh.schnell']));
     b.tick(55);
     expect(b.beat()).toBe('t10');
+    expect(b.said).toContain('imhoff.t.reh.flucht.tipp');
     b.tick(10);
     expect(b.beat()).not.toBe('t10');
 
@@ -360,10 +361,10 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     c.tick(2);
     expect(c.beat()).not.toBe('t10');
 
-    // a late flight does not end the stop at once (the old 45 s counted from the beat's start)
+    // a late flight still leaves the rest of the minute for a photo
     const late = harness();
     go(late);
-    late.tick(50);
+    late.tick(5);
     late.ev('animal:fled', { id: 'ricke', by: 'player', dist: 19.5 });
     late.tick(50);
     expect(late.beat()).toBe('t10');

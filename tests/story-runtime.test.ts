@@ -751,7 +751,7 @@ it.each([false, true])('finishes the deer briefing on Continue before cueing the
   expect(cinematic).not.toHaveBeenCalled();
 });
 
-it.each(['player', 'hit'] as const)('keeps the one-minute deer retry on Continue after a %s flight', async (by) => {
+it.each(['player', 'hit'] as const)('gives a fresh stop clock on Continue after a %s flight', async (by) => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: ['imhoff.t.reh1', 'imhoff.t.reh2'] };
   const game = await boot(initial, { reducedMotion: true });
@@ -767,6 +767,23 @@ it.each(['player', 'hit'] as const)('keeps the one-minute deer retry on Continue
   game.events.emit('game:start', { resumed: true });
 
   for (let i = 0; i < 239; i++) game.tick(0.25);
+  expect(game.state.state.systems.story?.beat).toBe('t10');
+  game.tick(0.25);
+  expect(game.state.state.systems.story?.beat).toBe('t11');
+});
+
+it.each(['player', 'hit'] as const)('acknowledges a late deer flight (%s) and ends a minute from arrival, not from flight', async (by) => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: ['imhoff.t.reh1', 'imhoff.t.reh2'] };
+  const game = await boot(initial, { reducedMotion: true });
+  const hooks = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  for (let step = 0; step < 44; step++) game.tick(0.25);
+  game.events.emit('animal:fled', { id: 'ricke', by, dist: 14 });
+  for (let step = 44; step < 239; step++) game.tick(0.25);
+  expect(hooks.shown()).toEqual(expect.arrayContaining(['player.photo.weg', 'imhoff.t.reh.flucht', 'imhoff.t.reh.flucht.tipp']));
+  expect(hooks.shown()).not.toContain('imhoff.t.reh.tipp');
+  expect(game.state.state.systems.story?.objective?.text).toBe('Bei der Gruppe bleiben');
   expect(game.state.state.systems.story?.beat).toBe('t10');
   game.tick(0.25);
   expect(game.state.state.systems.story?.beat).toBe('t11');

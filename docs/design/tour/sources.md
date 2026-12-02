@@ -123,6 +123,9 @@ the normal standing walk speed, with a mark at least every 20 seconds.
 
 ## Timing and recording
 
+Gerold's deer-flight response and its second hint (`imhoff.t.reh.flucht` and
+`imhoff.t.reh.flucht.tipp`) are new unrecorded **FIKTION** in the tour story file.
+
 A temporary German text-to-speech read-through at 145 words per minute gave about 10 s for the welcome, 21 s for the parking-lot lines, 18 s at the Felsenpfad, 18 s at the pond and 22 s at the spring. These totals cover Gerold's words only. The longest subtitle is 89 characters. Allow time for the other speakers and the group to settle, then use the selected recordings to verify the cue timing on keyboard and touch.
 
 The owner selected D, deep documentary, from synthetic design `kq010-guide-d-design-s6301`. The line batch uses German and seed 6301. In the tour, the group waits for the last line to finish or be skipped before the next cue. The parking-lot greeting uses the conversation panel and retains its timeout path.

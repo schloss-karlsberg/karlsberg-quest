@@ -241,7 +241,7 @@
       "on": [
         {
           "id": "briefing",
-          "when": { "all": [{ "not": { "flag": "tour.reh.briefed" } }, { "not": { "flag": "tour.reh.photo" } }] },
+          "when": { "all": [{ "not": { "flag": "tour.reh.briefed" } }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }] },
           "do": [
             { "do": "say", "id": "imhoff.t.reh1", "speaker": "imhoff", "text": "Pssst. Da unten. Nicht bewegen.", "phoneDown": true, "wait": true },
             { "do": "say", "id": "imhoff.t.reh2", "speaker": "imhoff", "text": "Wer ein gutes Foto will: ganz langsam. Geduckt. Und stillhalten, wenn sie guckt.", "phoneDown": true, "wait": true },
@@ -250,7 +250,7 @@
         },
         {
           "id": "handy",
-          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },
+          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },
           "do": [{ "do": "prompt", "action": "photo", "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
         },
         {
@@ -282,22 +282,34 @@
         },
         {
           "id": "zu-schnell",
-          "when": { "event": "animal:fled", "match": { "id": "ricke", "by": "player" } },
+          "when": { "all": [{ "event": "animal:fled", "match": { "id": "ricke", "by": "player" } }, { "not": { "flag": "tour.reh.weg" } }, { "not": { "flag": "tour.reh.photo" } }] },
           "do": [
             { "do": "flag", "set": { "tour.reh.weg": true } },
             { "do": "say", "id": "player.photo.weg", "speaker": "player", "text": "Und weg." },
-            { "do": "say", "id": "imhoff.t.reh.schnell", "speaker": "imhoff", "text": "Zu schnell." },
-            { "do": "flag", "set": { "tour.reh.aus": true }, "delay": 60 }
+            { "do": "say", "id": "imhoff.t.reh.schnell", "speaker": "imhoff", "text": "Zu schnell." }
           ]
         },
         {
           "id": "getroffen",
-          "when": { "event": "animal:fled", "match": { "id": "ricke", "by": "hit" } },
+          "when": { "all": [{ "event": "animal:fled", "match": { "id": "ricke", "by": "hit" } }, { "not": { "flag": "tour.reh.weg" } }, { "not": { "flag": "tour.reh.photo" } }] },
           "do": [
             { "do": "flag", "set": { "tour.reh.weg": true } },
-            { "do": "say", "id": "player.photo.weg", "speaker": "player", "text": "Und weg." },
-            { "do": "flag", "set": { "tour.reh.aus": true }, "delay": 60 }
+            { "do": "say", "id": "player.photo.weg", "speaker": "player", "text": "Und weg." }
           ]
+        },
+        {
+          "id": "bei-der-gruppe",
+          "when": { "flag": "tour.reh.weg" },
+          "do": [
+            { "do": "prompt", "key": null, "text": null },
+            { "do": "objective", "id": "tour.reh", "text": "Bei der Gruppe bleiben", "x": 727.4, "z": -751.5 },
+            { "do": "say", "id": "imhoff.t.reh.flucht", "speaker": "imhoff", "text": "Jetzt sind sie im Wald. Wir bleiben hier und gehen gleich weiter." }
+          ]
+        },
+        {
+          "id": "tipp-nach-flucht",
+          "when": { "all": [{ "flag": "tour.reh.weg" }, { "not": { "flag": "tour.reh.photo" } }, { "timer": 38 }] },
+          "do": [{ "do": "say", "id": "imhoff.t.reh.flucht.tipp", "speaker": "imhoff", "text": "Beim nächsten Mal: stehen bleiben, sobald ein Reh zu euch rüberschaut. Nicht hinterher." }]
         }
       ],
       "timerWhile": { "not": { "photo": { "within": 25 } } },
@@ -305,7 +317,7 @@
         "any": [
           { "flag": "tour.reh.done" },
           { "all": [
-            { "any": [{ "flag": "tour.reh.aus" }, { "all": [{ "timer": 60 }, { "not": { "flag": "tour.reh.weg" } }] }, { "timer": 120 }] },
+            { "any": [{ "flag": "tour.reh.aus" }, { "timer": 60 }] },
             { "not": { "flag": "tour.reh.photo" } },
             { "not": { "photo": { "within": 25 } } }
           ] }
