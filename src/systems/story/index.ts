@@ -451,6 +451,7 @@ class StoryRuntime {
         const line = story.presenter.current;
         return !!line && line.priority !== 'low';
       },
+      get reading() { return this.active && story.presenter.reading; },
       get holdsBarks() { return story.holdsBarks(); },
     };
     ctx.storyTalkNpc = () => this.promptShown?.npc ?? null;

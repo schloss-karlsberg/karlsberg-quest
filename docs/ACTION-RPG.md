@@ -193,7 +193,8 @@ Abilities cost Atem too: Ausfall 15 · Erdstoß 25 · Wirbel 28.
 - **Schnellgegenstand** (H): drink / use in 0.6 s (can be interrupted by a hit).
 - **Briefing hold** (round 14, R14-5; `BRIEFING_AFTER`, `BRIEFING_MAX` in combat/index.ts): a fight that
   opens while a story line is speaking (Laub explaining the Irrlichter at the Wachhaus) holds the ordinary
-  enemies' attacks until the line has ended plus 3 s, or until the player attacks in any way (a swing, the
+  enemies' attacks until 3 s after the full line's reading time, even if audio is still keeping the card
+  open, or until the player attacks in any way (a swing, the
   Bannlicht, an ability, or any hit that lands, a chestnut included); at most 20 s per fight. Bosses keep their own reveal and award holds.
 
 ### 4.7 The player character (`src/player/avatar.ts`)
