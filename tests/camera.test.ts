@@ -473,6 +473,12 @@ describe('see-through (round 10)', () => {
     expect(at(0, -2)).toBe(0);
     // pressed against the lens: gone entirely
     expect(at(0.2, 4.3)).toBe(1);
+    // a step beside the lens, out of every cone (round sixteen: a dithered column over a quarter of
+    // the frame): a trunk whose bark is 0.7 m from the lens is gone, at 1.1 m a ghost, from 1.4 m whole
+    expect(at(1.0, 4, 6)).toBe(1);
+    expect(at(1.4, 4, 6)).toBeGreaterThan(0.2);
+    expect(at(1.4, 4, 6)).toBeLessThan(0.7);
+    expect(at(1.75, 4, 6)).toBe(0);
     // the crowns overhead stay (the fragment side fades the effect out above uSeeK.w)
     expect(u.uSeeK.value.w).toBeCloseTo(2.1 + 2.2, 6);
   });

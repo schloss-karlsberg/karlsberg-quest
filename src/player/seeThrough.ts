@@ -31,9 +31,14 @@ export interface SeeUniforms {
 /** The character's half-width for the sight cone: calm and in a fight (m). */
 export const SEE_HALF = 0.55;
 export const SEE_HALF_FIGHT = 0.95;
-/** Inside this distance (m from the lens to the occluder's surface) an occluder is gone; falloff beyond. */
-export const SEE_LENS = 0.45;
-export const SEE_LENS_FALLOFF = 1.1;
+/**
+ * Inside this distance (m from the lens to the occluder's surface) an occluder is gone; falloff
+ * beyond. Round sixteen (real GPU): with 0.45 / 1.1 a beech a step from the lens stood as a
+ * dithered column over a quarter of the frame for as long as the camera passed it; a trunk that
+ * near is gone now, and the dithered band is half as deep.
+ */
+export const SEE_LENS = 0.8;
+export const SEE_LENS_FALLOFF = 0.6;
 /** How much of an occluder in a sight cone is dithered away (0..1; the rest stays as a ghost). */
 export const SEE_CONE = 0.82;
 

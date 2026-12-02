@@ -58,7 +58,7 @@ export const atmosphere = {
   /** A second subject (the fight's target, the speaker in a conversation): xyz, w half-width (0 = none). */
   uSeeT: { value: new Vector4(0, 0, 0, 0) },
   /** x lens radius inside which an occluder is gone, y its falloff (m), z cone strength 0..1, w world height above which nothing thins. */
-  uSeeK: { value: new Vector4(0.45, 1.1, 0.82, 1e6) },
+  uSeeK: { value: new Vector4(0.8, 0.6, 0.82, 1e6) },
 };
 
 export type Atmosphere = typeof atmosphere;
