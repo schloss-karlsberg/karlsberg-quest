@@ -692,7 +692,7 @@ export class StandInAnimal implements Animal {
   // body pose, head
   private pose: PoseKind | null = null;
   private headMode: Exclude<HeadMode, 'alert'> | null = null;
-  /** Learned neck pitch (radians, + down) that puts the nose at its height for the current head-down mode. */
+  /** Learned neck pitch (radians, + down) that puts the nose at its height for the current head-down mode (starts at `HEAD_DOWN[species].start`). */
   private down = 1.1;
   private carriage = 0;
   private legs: Leg[] = [];
@@ -802,7 +802,7 @@ export class StandInAnimal implements Animal {
         const c = findClip(src, STANDIN_SOURCE[k]);
         this.cadence[k] = c ? this.raw[k] / c.duration : 0;
       }
-      // shape: uniform bone scales the mixer never writes
+      // shape: bone scales the mixer never writes (one number, or one per bone axis)
       for (const [n, k] of Object.entries(spec.shape ?? {})) {
         const bone = boneNamed(rig, n);
         if (!bone) continue;

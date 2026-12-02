@@ -100,7 +100,7 @@ export interface FaunaApi {
 // v0 specs (provisional):
 // - reh.ricke: roe doe, grey winter coat. Shoulder 0.75, length 1.06, radius 0.35, eye 0.95. Walk 1.2 m/s, run (bounding) 8 m/s.
 // - reh.kitz: fawn in its first November, grey winter coat, NO spots. Shoulder 0.6, length 0.8, radius 0.28, eye 0.76.
-//   (TASK-080, 2026-12-02: the roe wear the CC0 deer instead of the scaled horse. The doe's length follows that
+//   (TASK-080, 2026-12-03: the roe wear the CC0 deer instead of the scaled horse. The doe's length follows that
 //   model's build, 1.15 before; the fawn is four fifths of the doe's height, 0.68 / 1.05 / 0.32 / 0.86 before, so
 //   the pair reads as a doe and her fawn from the tour's approach.)
 // - dog.diane: the leader, a lean medium-large hunting dog. Shoulder 0.58, length 0.95, radius 0.3, eye 0.62. Walk 1.4, run 7.
