@@ -202,6 +202,8 @@ test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed',
   await page.evaluate(({ x, z }) => {
     const k = window.kq!;
     k.ctx.settings.update((s) => (s.touchControls = 'on'), 'touchControls');
+    k.ctx.settings.update((s) => (s.reducedMotion = true), 'reducedMotion');
+    k.ctx.settings.update((s) => (s.cameraMode = 'first'), 'cameraMode');
     k.teleport(1003.6, -875.7, 0, 0);
     (window as unknown as { __k1: { face(x: number, z: number): void } }).__k1.face(x, z);
     k.step(6);
@@ -219,11 +221,12 @@ test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed',
   await expect(vitals).toBeVisible();
   await expect.poll(async () => {
     const [eye, line, bars] = await Promise.all([glyph.boundingBox(), dialogue.boundingBox(), vitals.boundingBox()]);
-    return !!eye && [line, bars].every((panel) => !!panel && (
+    const fits = !!eye && [line, bars].every((panel) => !!panel && (
       eye.x + eye.width <= panel.x || eye.x >= panel.x + panel.width ||
       eye.y + eye.height <= panel.y || eye.y >= panel.y + panel.height
     ));
-  }).toBe(true);
+    return fits ? 'fits' : JSON.stringify({ eye, line, bars });
+  }).toBe('fits');
   const safe = await glyph.evaluate((el) => {
     const { left, right } = el.getBoundingClientRect();
     // Move a safe edge into the projected glyph while leaving room on the other side.
@@ -253,7 +256,8 @@ test('640×360 keyboard: long dialogue clears the vitals at both court meter anc
     k.teleport(1217.6, -1098.5, 0, 0);
     k.step(6);
     k.ctx.events.emit('dialogue:say', {
-      speaker: 'laub', priority: 'now', ms: 9000,
+      // This case needs its synthetic line immediately to check both anchors.
+      speaker: 'laub', interrupt: true, ms: 9000,
       text: 'Schau dir die Bleiche genau an. Zwischen den Tüchern kannst du ungesehen den Weg zum Wasser finden. '.repeat(5).trim(),
     });
     k.step(1);
