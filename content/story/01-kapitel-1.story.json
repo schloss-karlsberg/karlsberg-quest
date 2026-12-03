@@ -1855,6 +1855,7 @@
         {
           "do": "say",
           "id": "laub.k1.umgang",
+          "until": { "any": [{ "flag": "court.admitted" }, { "enter": { "x": 1191, "z": -1113, "r": 30, "era": "1789" } }] },
           "speaker": "laub",
           "delay": 0.4,
           "text": "Ein echtes Buch über den Umgang mit Menschen gibt es schon, vom Freiherrn Knigge, letztes Jahr erschienen. Seinen Namen leihen wir uns nicht."
@@ -1907,6 +1908,23 @@
           ]
         },
         {
+          "id": "k1_0c.annaeherung",
+          "when": { "all": [
+            { "enter": { "x": 1191, "z": -1113, "r": 30, "era": "1789" } },
+            { "not": { "flag": "court.admitted" } }
+          ] },
+          "sameEra": true,
+          "do": [
+            {
+              "do": "say",
+              "id": "laub.k1.gitterweg",
+              "speaker": "laub",
+              "until": { "flag": "court.admitted" },
+              "text": "Wir gehen hinein. Zu Fuß, wie alle. Am Gitter steht eine Wache, die sehr genau weiß, wer fahren darf und wer nicht."
+            }
+          ]
+        },
+        {
           "id": "k1_0c.gitter",
           "when": { "all": [
             { "enter": { "x": 1191, "z": -1113, "r": 14, "era": "1789" } },
@@ -1926,16 +1944,7 @@
       ],
       "complete": {
         "flag": "court.admitted"
-      },
-      "exit": [
-        {
-          "do": "say",
-          "id": "laub.k1.wahrhaftig",
-          "speaker": "laub",
-          "delay": 3.5,
-          "text": "Knigge schreibt, in einer späteren Auflage: „Sey ernsthaft, bescheiden, höflich, ruhig, wahrhaftig!“ Vier von fünf haben wir geschafft."
-        }
-      ]
+      }
     },
     {
       "id": "k1_1",
@@ -2075,7 +2084,8 @@
         "quest": {
           "id": "q.k1.ankunft"
         }
-      }
+      },
+      "exit": [{ "do": "say", "line": "laub.k1.wahrhaftig" }]
     },
     {
       "id": "k1_2",

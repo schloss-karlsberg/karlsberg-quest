@@ -454,6 +454,9 @@ _Everything in this section is fiction unless it cites a fact from §2.1._
 
 **Premise (D-010, the guided tour).** The player (player-named, any gender) is an ordinary visitor on a guided tour of the Karlsberg on a mid-November afternoon. The guide (placeholder name **Gerold Imhoff**, modelled on a real guide whose consent is pending) leads a group of 15 from the Wanderparkplatz at the forest edge along the Felsenpfad and the Karlsbergweiher to the Karlsbergquelle. The group includes modern doubles of the historical cast; modern Jost has two dogs. On the way the wind picks up and the dogs run barking into the forest (a foreshadowing of the Meute), a roe doe and her fawn are the first wow moment and the sneak tutorial, and Marlene, a forester, lends the visitor her Messstab at the Weiher. Tour design: [Prolog „Die Führung“](../content/bible/01-prolog.md).
 
+Laub gives the gate directions on approach and the Knigge comment after the gate echo. The
+Taleingang gives the date once, and the Westblick speaks the Hohenburg fact at discovery.
+
 Pickup and counter notices use the side HUD dock. They start during a long dialogue line after
 three game seconds if the dock is clear. A notice still blocked after 20 seconds is dropped.
 

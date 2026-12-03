@@ -1880,6 +1880,56 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     },
   );
 
+  it('keeps gate directions at the approach and the Knigge comment after the gate echo', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
+    const game = await boot(initial, { withChronik: true });
+    game.player.teleport(LIESE.x, LIESE.z);
+    const heard = vi.fn();
+    game.events.on('dialogue:say', heard);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    game.events.emit('quest:command', { op: 'start', id: 'q.k1.ankunft' });
+    game.tick(1);
+    const approach = expect.objectContaining({ text: expect.stringContaining('Wir gehen hinein.') });
+    const knigge = expect.objectContaining({ id: 'laub.k1.wahrhaftig' });
+    expect(heard).not.toHaveBeenCalledWith(approach);
+    game.player.teleport(1170, -1113);
+    game.tick(1);
+    expect(heard).toHaveBeenCalledWith(approach);
+    game.state.mutable.flags['court.admitted'] = true;
+    game.events.emit('court:admitted', { watcher: 'gardist-tor' });
+    for (let i = 0; i < 20; i++) game.tick(0.25);
+    expect(heard).not.toHaveBeenCalledWith(knigge);
+    game.state.mutable.inventory.clues.push('clue.k1.wache');
+    game.tick(1);
+    expect(heard).toHaveBeenCalledWith(knigge);
+  });
+
+  it('says the date at Taleingang and the Hohenburg fact at Westblick once each', async () => {
+    const initial = createInitialState();
+    initial.era = 'today';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_1' };
+    const game = await boot(initial);
+    const heard: string[] = [];
+    game.events.on('dialogue:say', ({ text }) => heard.push(text));
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    game.player.teleport(497, -900);
+    game.tick(0.1);
+    game.events.emit('quest:command', { op: 'complete', id: 'q.k4.zettel' });
+    game.tick(0.1);
+    expect(heard.filter((line) => /Siebzehnhundertsechsundneunzig/.test(line))).toHaveLength(1);
+    game.era.set('1796');
+    game.dialogue().goto('k4', 'k4_3');
+    game.events.emit('quest:command', { op: 'start', id: 'q.k4.karren' });
+    game.events.emit('clue:found', { id: 'clue.k4.hohenburg', kind: 'place' });
+    game.events.emit('quest:command', { op: 'complete', id: 'q.k4.karren' });
+    game.tick(0.1);
+    expect(heard.filter((line) => /1714/.test(line))).toHaveLength(1);
+  });
+
   it('requires the coat for both the Hofgärtner’s paper topic and the clue grant', async () => {
     const initial = createInitialState();
     initial.era = '1789';

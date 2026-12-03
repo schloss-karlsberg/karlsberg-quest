@@ -302,7 +302,7 @@
               "do": "say",
               "id": "laub.k4.x.tor", "until": {"not": {"era": "today"}},
               "speaker": "laub",
-              "text": "Hier. Q. Siebzehnhundertsechsundneunzig, drei Jahre nach dem Feuer. Es ist Frühjahr, und keiner heizt mehr."
+              "text": "Hier am Taleingang können Sie die Epoche wechseln."
             }
           ]
         }
