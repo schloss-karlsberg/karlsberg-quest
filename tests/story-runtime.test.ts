@@ -1840,6 +1840,22 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(flags['flag.k1_kleid']).toBe('geliehen');
   });
 
+  it.each([[false, 'Taste V'], [true, 'Unter „Erkunden“ auf „Geisterblick“ tippen']])(
+    'gives the Geisterblick instruction for the active controls (touch: %s)', async (touchMode, instruction) => {
+      const initial = createInitialState();
+      initial.era = '1789';
+      initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_6' };
+      const game = await boot(initial, { withChronik: true });
+      Object.assign(game.ctx.input, { touchMode, bindings: { fly: ['KeyV'] } });
+      const line = vi.fn();
+      game.events.on('dialogue:say', ({ id, text }) => { if (id === 'laub.k1.flug') line(text); });
+      game.era.set('today');
+      game.tick();
+      for (let i = 0; i < 12; i++) game.tick(0.25);
+      expect(line).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(instruction));
+    },
+  );
+
   it('requires the coat for both the Hofgärtner’s paper topic and the clue grant', async () => {
     const initial = createInitialState();
     initial.era = '1789';

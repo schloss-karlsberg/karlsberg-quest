@@ -356,7 +356,7 @@ const dialogue = [
   say('laub.k1.gagern', 'laub', 'Ein Herr von Gagern hat es später so aufgeschrieben: „tausend Pferde im Marstall, noch mehr Hunde in den Zwingern, das ganze Land ein Thiergarten zum Verderben der Unterthanen!“ Er war Diplomat. Das ist für einen Diplomaten sehr deutlich.', found('clue.k1.gagern'), { once: true, src: [Z('Einl. S. XXXV (Gagern)')] }),
   // spoken by the story on the way home after the Zwinger (k1_6); the Chronik batches are gone
   ...seq(beat('1.5-flug'), [
-    ['laub.k1.flug', 'laub', 'Die Karlslust liegt eine gute Stunde zu Fuß im Süden. Im Heute fliegen Sie. Taste F. Ich hasse es.'],
+    ['laub.k1.flug', 'laub', 'Die Karlslust liegt eine gute Stunde zu Fuß im Süden. Im Heute fliegen Sie. Taste 1. Ich hasse es.'],
     ['marlene.k1.flug', 'marlene', 'Die Karlslust? Die liegt beim Bärenzwinger und den Schwanenweihern. Mit dem Geisterblick kommst du schneller hin als zu Fuß.'],
   ]),
   say('marlene.k1.baerenzwinger', 'marlene', 'Das Rund hier heißt Bärenzwinger. Ob darin je Bären waren, weiß niemand genau.', beat('1.6'), { once: true }),

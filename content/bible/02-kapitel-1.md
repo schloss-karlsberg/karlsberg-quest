@@ -245,7 +245,7 @@
 - `laub.k1.bauplatz`: „Die Galerie ist nagelneu und schon wird angebaut. Ein Schloss, das nie fertig wird, ist die teuerste Art, eines zu haben.“ (FAKT: Das Schloss wurde nie fertig, SKD.)
 - `laub.k1.orangerie`: „Hier hat der Baudirektor gewohnt. Über den Orangen. Ein Maler, der Ställe bauen musste. Ich mag ihn. Er hat auch nie bekommen, was ihm zustand.“ (FAKT: Mannlichs Leibrente wurde ab 1791 nicht mehr gezahlt, M1910 S. 421.)
 - `laub.k1.zwinger`: Gagern-Zitat (siehe `clue.k1.gagern`).
-- `laub.k1.flug` (Feldstation, nach dem 1. Satz): „Die Karlslust liegt eine gute Stunde zu Fuß im Süden. Im Heute fliegen Sie. Taste F. Ich hasse es.“
+- `laub.k1.flug` (Feldstation, nach dem 1. Satz): „Die Karlslust liegt eine gute Stunde zu Fuß im Süden. Im Heute fliegen Sie. Taste 1. Ich hasse es.“
 - `laub.k1.karlslust`: „Von hier hat der Hof zugesehen. Im Dezember 1785.“
 - `laub.k1.nach_rondell` (erst, wenn man den Gedenkort verlassen hat, leise): „Mannlich war schon am Fuß des Berges, als es geschah. Er hat das Licht gesehen und es schön gefunden. So steht es bei ihm. Das ist das Schlimmste daran.“ [P nach M1910 S. 391]
 - `laub.k1.ende`: „Februar dreiundneunzig. Da rennt einer durch die Nacht. Und hinter ihm bläst jemand zur Jagd.“

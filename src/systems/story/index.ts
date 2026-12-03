@@ -44,6 +44,7 @@ import { ENDING_SLOT } from './title/actions';
 import { pauseHooks } from '../../ui/menus';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
+import { DEFAULT_BINDINGS } from '../../player/input';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { CampaignRemarkCursor } from '../walk/campaign';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
@@ -1117,10 +1118,15 @@ class StoryRuntime {
       case 'say': {
         if (a.until && this.holds(a.until)) return;
         const line = a.line ? ctx.content.dialogue.get(a.line) : undefined;
-        const text = this.sayText(a);
+        let text = this.sayText(a);
         const speaker = a.speaker ?? line?.speaker;
         if (!text || !speaker) return;
         const id = a.id ?? a.line;
+        if (id === 'laub.k1.flug') {
+          const key = actionLabel(ctx.input, 'fly', 0, DEFAULT_BINDINGS.fly[0]);
+          const control = ctx.input.touchMode ? `Unter „Erkunden“ auf „${key}“ tippen` : `Taste ${key}`;
+          text = text.replace(/Taste \w+(?=\.)/, () => control);
+        }
         if (a.variants?.length && a.id) {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };

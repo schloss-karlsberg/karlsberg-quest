@@ -1960,7 +1960,7 @@
     {
       "id": "laub.k1.flug",
       "speaker": "laub",
-      "text_de": "Die Karlslust liegt eine gute Stunde zu Fuß im Süden. Im Heute fliegen Sie. Taste F. Ich hasse es.",
+      "text_de": "Die Karlslust liegt eine gute Stunde zu Fuß im Süden. Im Heute fliegen Sie. Taste 1. Ich hasse es.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k1",
