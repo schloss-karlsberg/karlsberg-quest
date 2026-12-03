@@ -1708,7 +1708,7 @@
           "id": "k1_0b.rock-geliehen",
           "when": {
             "all": [
-              { "enter": { "x": 1004.85, "z": -870.3, "r": 4.5, "era": "1789" } },
+              { "enter": { "x": 1004.85, "z": -870.3, "r": 4.8, "era": "1789", "orTalk": "liese" } },
               { "quest": { "id": "q.k1.kleider", "objective": "zettel", "gte": 3 } },
               { "not": { "flag": "disguise.coat" } }
             ]

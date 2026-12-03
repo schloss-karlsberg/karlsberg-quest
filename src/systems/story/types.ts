@@ -36,7 +36,7 @@ export interface Checkpoint {
 
 /** Player inside a circle (local frame), optionally only in an era. */
 export interface EnterCond {
-  enter: { x: number; z: number; r: number; era?: Era };
+  enter: { x: number; z: number; r: number; era?: Era; orTalk?: string };
 }
 /** Leave a circle (e.g. "walk away from the spring"). */
 export interface LeaveCond {

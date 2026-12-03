@@ -151,7 +151,7 @@ declare module '../../debug/hooks' {
 
 /** Talk radius (m), linger radius for the near-bark (m), time to linger (s). */
 export const TALK_R = 2.8;
-const QUEST_TALK_R = 4.8;
+export const QUEST_TALK_R = 4.8;
 const NEAR_R = 9;
 const NEAR_T = 2.5;
 
@@ -532,10 +532,15 @@ class NpcRuntime {
     const first = !ctx.state.state.flags[talkedFlag(chapter, npc)];
     ctx.state.update((s) => (s.flags[talkedFlag(chapter, npc)] = true), 'npc');
     ctx.events.emit('npc:conversation', { npc, open: true });
-    ctx.events.emit('npc:talk', { npc, chapter, topic: GREET });
+    const handover = { handled: false };
+    ctx.events.emit('npc:talk', { npc, chapter, topic: GREET, handover });
     if (first) {
       const clue = clueFor(chapter, npc);
       if (ctx.content.clues.has(clue)) ctx.events.emit('clue:grant', { id: clue });
+    }
+    if (handover.handled) {
+      this.view.close();
+      return true;
     }
     const ready = this.questTopics.get(npc)?.find((topic) => topic.kind === 'turnin');
     if (ready) {
@@ -666,7 +671,12 @@ class NpcRuntime {
     if (topic.startsWith('q:')) return this.askQuest(topic.slice(2));
     const ctx = this.ctx;
     ctx.state.update((s) => (s.flags[talkedFlag(c.chapter, c.npc, topic)] = true), 'npc');
-    ctx.events.emit('npc:talk', { npc: c.npc, chapter: c.chapter, topic });
+    const handover = { handled: false };
+    ctx.events.emit('npc:talk', { npc: c.npc, chapter: c.chapter, topic, handover });
+    if (handover.handled) {
+      this.view.close();
+      return true;
+    }
     const lines = answer(c.lines, c.npc, c.chapter, topic, this.trig(), new Set(this.slice.said));
     const say = lines.map((l) => this.toTalk(l));
     if (topic === BYE) {

@@ -454,6 +454,9 @@ _Everything in this section is fiction unless it cites a fact from §2.1._
 
 **Premise (D-010, the guided tour).** The player (player-named, any gender) is an ordinary visitor on a guided tour of the Karlsberg on a mid-November afternoon. The guide (placeholder name **Gerold Imhoff**, modelled on a real guide whose consent is pending) leads a group of 15 from the Wanderparkplatz at the forest edge along the Felsenpfad and the Karlsbergweiher to the Karlsbergquelle. The group includes modern doubles of the historical cast; modern Jost has two dogs. On the way the wind picks up and the dogs run barking into the forest (a foreshadowing of the Meute), a roe doe and her fawn are the first wow moment and the sneak tutorial, and Marlene, a forester, lends the visitor her Messstab at the Weiher. Tour design: [Prolog „Die Führung“](../content/bible/01-prolog.md).
 
+After the Zettel fight, Liese hands over the coat anywhere her talk prompt can open. Talking to
+her also hands over the coat if she has moved away from her post.
+
 An era crossing completes and returns movement control if its animation stops advancing for four seconds of game time.
 
 The July Festsaal approach follows the vestibule entrance and the Prunktreppe to the upper floor.

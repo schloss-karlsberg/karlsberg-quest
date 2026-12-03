@@ -56,6 +56,10 @@ era and place and leads to the coat at the Bleiche. Choosing `k1` from the chapt
 at the spring in the present, with Q available there. Continue resumes an unfinished
 `tour/t18` crossing and moves saves waiting for the retired second touch to 1789.
 
+A beat reaction's `enter` condition can name `orTalk: "<npc>"` inside the circle. An accepted
+conversation with that speaker then checks the reaction before choosing a reply. The condition's
+era and any quest prerequisites still apply, and the conversation closes when the handover plays.
+
 ## Static progression checks
 
 Run `pnpm validate` after editing beats, quests or packs. Each progression finding gives the

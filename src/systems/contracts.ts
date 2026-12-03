@@ -201,7 +201,7 @@ declare module '../core/events' {
      * npc: the player asked an NPC about a topic (greet / <topic> / bye). The npc system plays the
      * dialogue lines with trigger { event: 'npc:talk', npc, chapter, topic, step? } itself.
      */
-    'npc:talk': { npc: string; chapter: string; topic: string };
+    'npc:talk': { npc: string; chapter: string; topic: string; handover?: { handled: boolean } };
     /** npc: a conversation opened / closed (barks stay quiet meanwhile). */
     'npc:conversation': { npc: string; open: boolean };
     /** npc → barks: the player lingers near an NPC (bark:npc-near lines). */

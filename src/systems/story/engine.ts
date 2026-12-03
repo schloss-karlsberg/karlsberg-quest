@@ -115,6 +115,8 @@ export interface StoryEnv {
   caseFacts(caseId: string): string[] | null;
   /** Room the player is in (interiors), null outside. */
   room?: string | null;
+  /** NPC speaking in the current synchronous talk event. */
+  talkedToNow?: string;
   /** Seconds since the chapter started. */
   chapterTime?: number;
   /** The running chapter (filled in by the engine). */
@@ -289,7 +291,7 @@ export function evaluate(c: Condition, env: StoryEnv, latched: Record<string, nu
   if ('manual' in c) return false;
   if ('enter' in c) {
     const e = c.enter;
-    return (!e.era || env.era === e.era) && Math.hypot(env.x - e.x, env.z - e.z) <= e.r;
+    return (!e.era || env.era === e.era) && ((!!e.orTalk && e.orTalk === env.talkedToNow) || Math.hypot(env.x - e.x, env.z - e.z) <= e.r);
   }
   if ('leave' in c) return Math.hypot(env.x - c.leave.x, env.z - c.leave.z) > c.leave.r;
   if ('event' in c) return (latched[key] ?? 0) >= (c.times ?? 1);
@@ -529,6 +531,19 @@ export class StoryEngine {
     s.chapterTime = 0;
   }
 
+  /** Run handovers while the NPC is still choosing the reply. A previous talk is never latched. */
+  onTalk(npc: string, env: StoryEnv): boolean {
+    const s = this.s;
+    const f = this.chapter();
+    const b = this.beat();
+    if (!s.active || !f || !b) return false;
+    const acceptsTalk = (c: Condition): boolean =>
+      ('enter' in c && c.enter.orTalk === npc) || ('all' in c && c.all.some(acceptsTalk)) ||
+      ('any' in c && c.any.some(acceptsTalk));
+    const talking = { ...env, chapter: f.chapter, chapterTime: s.chapterTime, talkedToNow: npc };
+    return this.react((b.on ?? []).filter((r) => acceptsTalk(r.when)), 'b', talking, s.beatTime);
+  }
+
   /** Advance timers, fire reactions, complete at most one beat. */
   tick(dt: number, env: StoryEnv): void {
     const s = this.s;
@@ -574,8 +589,9 @@ export class StoryEngine {
     this.completeBeat();
   }
 
-  private react(list: Reaction[], scope: 'b' | 'c', env: StoryEnv, time: number): void {
+  private react(list: Reaction[], scope: 'b' | 'c', env: StoryEnv, time: number): boolean {
     const s = this.s;
+    let fired = false;
     for (const r of list) {
       const tag = `${scope}:${r.id}`;
       if (s.fired.includes(tag)) continue;
@@ -596,7 +612,9 @@ export class StoryEngine {
         if (!now) continue;
         s.fired.push(tag);
       }
+      fired = true;
       this.host.run(r.do, { resume: false, source: `${this.s.chapter}/${tag}`, beat: scope === 'b' ? s.beat : null, where: whereOf(r.when), sameEra: r.sameEra });
     }
+    return fired;
   }
 }
