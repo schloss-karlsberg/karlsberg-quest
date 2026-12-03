@@ -28,6 +28,7 @@ const FILES: Record<CharacterModel, string> = {
   'characters.human.woman': 'human_woman.glb',
   'characters.creature.wolf': 'wolf.glb',
   'characters.creature.horse': 'horse.glb',
+  'characters.creature.deer': 'deer.glb',
 };
 const models = new Map<string, Promise<LoadedModel>>();
 function loadModel(id: CharacterModel): Promise<LoadedModel> {

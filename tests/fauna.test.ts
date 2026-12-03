@@ -2,7 +2,7 @@
  * Fauna contract v0 (src/systems/fauna, docs/ARCHITECTURE.md "fauna"): the pure gait / pose / clip
  * logic, the spec table and its paint, the unknown-spec fallback, the registry and its LOD,
  * contract conformance of the stand-in (type level and at run time, with the real CC0 wolf and
- * horse loaded in node): sizes, measured strides, the clip map and its fallbacks, the poses checked
+ * deer loaded in node): sizes, measured strides, the clip map and its fallbacks, the poses checked
  * against the ground, bounds, look-at, eye glints and disposal. These node tests stand in for the
  * visual check of the stand-ins.
  */
@@ -13,10 +13,11 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { LoadedModel } from '../src/assets/loader';
+import { CENTRE_FRAC } from '../src/systems/animals/runtime';
 import { ANIMAL_HEAD, carriageFor, gaitsFor, kneePoint, resolveAnimalClip, shotEnvelope } from '../src/systems/fauna/locomotion';
 import { type AnimalFactoryArgs, type AnimalRuntime, FaunaRegistry } from '../src/systems/fauna/registry';
 import { FAUNA_SPECS, FAUNA_SPEC_IDS, GENERIC_DOG, type PaintVertex, paintColour, patchNoise, resolveFaunaSpec } from '../src/systems/fauna/specs';
-import { POSES, RUN_STRIDE_PER_LENGTH, STANDIN_CLIPS, type StandInLoader, StandInAnimal, planClip, standinSupported } from '../src/systems/fauna/standin';
+import { HEAD_DOWN, POSES, RUN_STRIDE_PER_LENGTH, STANDIN_CLIPS, STANDIN_SOURCE, type StandInLoader, StandInAnimal, planClip, standinSupported } from '../src/systems/fauna/standin';
 import {
   ANIMAL_CLIPS,
   type Animal,
@@ -167,11 +168,13 @@ describe('spec table v0', () => {
   it('has exactly the provisional ids with the contract numbers', () => {
     expect([...FAUNA_SPEC_IDS]).toEqual(['reh.ricke', 'reh.kitz', 'dog.diane', 'dog.bijou']);
     const by = (id: string) => resolveFaunaSpec(id).spec;
-    expect(by('reh.ricke')).toMatchObject({ species: 'deer', height: 0.75, length: 1.15, radius: 0.35, headHeight: 0.95, speeds: { walk: 1.2, run: 8 } });
-    expect(by('reh.kitz')).toMatchObject({ species: 'deer', height: 0.68, length: 1.05, radius: 0.32, headHeight: 0.86 });
+    expect(by('reh.ricke')).toMatchObject({ species: 'deer', height: 0.75, length: 1.06, radius: 0.35, headHeight: 0.95, speeds: { walk: 1.2, run: 8 } });
+    expect(by('reh.kitz')).toMatchObject({ species: 'deer', height: 0.6, length: 0.8, radius: 0.28, headHeight: 0.76, speeds: { walk: 1.2, run: 8 } });
     expect(by('dog.diane')).toMatchObject({ species: 'dog', height: 0.58, length: 0.95, radius: 0.3, headHeight: 0.62, speeds: { walk: 1.4, run: 7 } });
     expect(by('dog.bijou')).toMatchObject({ species: 'dog', height: 0.32, length: 0.55, radius: 0.2, headHeight: 0.36, speeds: { walk: 1.2, run: 5 } });
-    expect(by('reh.ricke').model).toBe('characters.creature.horse');
+    // both roe wear the CC0 deer (TASK-080: no longer the scaled horse)
+    expect(by('reh.ricke').model).toBe('characters.creature.deer');
+    expect(by('reh.kitz').model).toBe('characters.creature.deer');
     expect(by('dog.bijou').model).toBe('characters.creature.wolf');
     for (const s of FAUNA_SPECS) expect(s.speeds.run).toBeGreaterThan(s.speeds.walk);
     expect(resolveFaunaSpec('fox.1')).toEqual({ spec: GENERIC_DOG, known: false });
@@ -183,11 +186,26 @@ describe('spec table v0', () => {
       const s = resolveFaunaSpec(id).spec;
       expect(s.paint!.some((r) => r.patches !== undefined)).toBe(false); // no spots on the fawn either
       expect(paintColour(s, v({ fz: 0.02, fy: 0.8 }))).toBe(0xece6da); // rump patch
-      // its winter size (TASK-080): down the back of the thighs, but not onto the flank
-      expect(paintColour(s, v({ fz: 0.07, fy: 0.45 }))).toBe(0xece6da);
-      expect(paintColour(s, v({ fz: 0.12, fy: 0.8 }))).toBe(s.palette.Main);
+      // its winter size (TASK-080): the whole rump down to the top of the thighs, the pale
+      // underside of the tail and the stump itself; not down the hind legs
+      expect(paintColour(s, v({ fz: 0.09, fy: 0.62 }))).toBe(0xece6da);
+      expect(paintColour(s, v({ fz: 0.05, fy: 0.9, slot: 'Main_Light' }))).toBe(0xece6da);
+      for (const bone of ['Tail1', 'Tail2', 'Tail3']) expect(paintColour(s, v({ bone, fz: 0.3 }))).toBe(0xece6da);
+      // a little way round the haunches at mid height, so it shows from the side; the back line
+      // above it, the thigh below it and the flank stay coat
+      expect(paintColour(s, v({ fz: 0.12, fy: 0.8 }))).toBe(0xece6da);
+      expect(paintColour(s, v({ fz: 0.12, fy: 0.95 }))).toBe(s.palette.Main);
+      expect(paintColour(s, v({ fz: 0.12, fy: 0.62 }))).toBe(s.palette.Main);
+      expect(paintColour(s, v({ fz: 0.16, fy: 0.8 }))).toBe(s.palette.Main);
+      expect(paintColour(s, v({ fz: 0.05, fy: 0.5 }))).toBe(s.palette.Main);
       expect(paintColour(s, v({}))).toBe(s.palette.Main); // grey flank
-      expect(s.hideSlots).toContain('Hair'); // no mane, no horse tail
+      // the belly keeps the slot's pale grey; the throat is a shade paler than the coat, the chin white
+      expect(paintColour(s, v({ slot: 'Main_Light', fy: 0.5 }))).toBe(s.palette.Main_Light);
+      expect(paintColour(s, v({ slot: 'Main_Light', bone: 'Neck2', fy: 1.1, fz: 0.8 }))).toBe(0x8f8171);
+      expect(paintColour(s, v({ slot: 'Main_Light', bone: 'Head', fy: 1.2, fz: 0.95 }))).toBe(0xdcd6ca);
+      // every slot of the deer model has its colour (no slot keeps the model's summer brown)
+      for (const slot of ['Main', 'Main_Light', 'Main_Dark', 'Hooves', 'Eye_Lighter', 'Eye_Black', 'Eye_White']) expect(s.palette[slot]).toBeTypeOf('number');
+      expect(s.hideSlots).toBeUndefined(); // the deer has no mane to hide
     }
     const d = resolveFaunaSpec('dog.diane').spec;
     expect(paintColour(d, v({ bone: 'Head', fy: 1.0 }))).toBe(0x5b3322);
@@ -338,7 +356,7 @@ describe('contract conformance', () => {
     expect(a.root.visible).toBe(false);
     expect(a.root.position.toArray()).toEqual([1, 0, 2]);
     expect(a.root.rotation.y).toBeCloseTo(0.5);
-    expect(a.info).toMatchObject({ specId: 'reh.ricke', height: 0.75, length: 1.15, radius: 0.35, headHeight: 0.95, speeds: { walk: 1.2, run: 8 } });
+    expect(a.info).toMatchObject({ specId: 'reh.ricke', height: 0.75, length: 1.06, radius: 0.35, headHeight: 0.95, speeds: { walk: 1.2, run: 8 } });
     expect(Object.isFrozen(a.info)).toBe(true);
     // headWorld before the body: the root plus the eye height, a little forward
     const h = { x: 0, y: 0, z: 0 };
@@ -401,7 +419,7 @@ function loadModel(file: string): Promise<LoadedModel> {
 async function realRegistry() {
   const loaded = new Map<string, LoadedModel>([
     ['characters.creature.wolf', await loadModel('wolf.glb')],
-    ['characters.creature.horse', await loadModel('horse.glb')],
+    ['characters.creature.deer', await loadModel('deer.glb')],
   ]);
   const loader: StandInLoader = { model: async (id) => loaded.get(id)!, peek: (id) => loaded.get(id) ?? null };
   return new FaunaRegistry<StandInAnimal>((a) => new StandInAnimal(a.id, a.specId, a.spec, a.opts, loader, a.onDispose), () => 0);
@@ -442,7 +460,7 @@ const PAW = /^(IK|FF)/;
 const top = (vs: { v: Vector3; bone: string }[], re: RegExp) => Math.max(...vs.filter((x) => re.test(x.bone)).map((x) => x.v.y));
 const low = (vs: { v: Vector3; bone: string }[], re: RegExp) => Math.min(...vs.filter((x) => re.test(x.bone)).map((x) => x.v.y));
 
-describe('stand-in on the rigged Quaternius wolf and horse', () => {
+describe('stand-in on the rigged Quaternius wolf and deer', () => {
   it('every spec builds at its shoulder height and length, ready → true, measured strides, eyes at the spec height', async () => {
     const reg = await realRegistry();
     for (const id of FAUNA_SPEC_IDS) {
@@ -608,6 +626,204 @@ describe('stand-in on the rigged Quaternius wolf and horse', () => {
       expect(a.state().playing).toBe('idle');
       a.play('bark');
       expect(a.state().playing).toBe('alert');
+      reg.clear();
+    }
+  });
+
+  it('the deer model carries what the roe specs name: the source clips, every palette slot, every shaped bone', async () => {
+    const deer = await loadModel('deer.glb');
+    const clips = deer.animations.map((a) => a.name);
+    for (const names of Object.values(STANDIN_SOURCE)) expect(names.some((n) => clips.includes(n)), names.join('/')).toBe(true);
+    const slots = new Set<string>();
+    const bones = new Set<string>();
+    deer.scene.traverse((o) => {
+      const m = o as SkinnedMesh;
+      if (m.isSkinnedMesh) slots.add((m.material as { name: string }).name);
+      if ((o as { isBone?: boolean }).isBone) bones.add(o.name);
+    });
+    for (const id of ['reh.ricke', 'reh.kitz']) {
+      const s = resolveFaunaSpec(id).spec;
+      expect(Object.keys(s.palette).sort()).toEqual([...slots].sort());
+      for (const r of s.paint ?? []) {
+        for (const slot of r.slots ?? []) expect(slots.has(slot), slot).toBe(true);
+        for (const b of r.bones ?? []) expect(bones.has(b), b).toBe(true);
+      }
+      for (const b of Object.keys(s.shape ?? {})) expect(bones.has(b), b).toBe(true);
+    }
+    // the bones the overlays and the leg solver look up
+    for (const b of ['Body', 'Torso3', 'Neck1', 'Neck2', 'Neck3', 'Head', 'Ear1L', 'Ear1R', 'Tail1', 'FrontUpperLegL', 'FrontLowerLegL', 'BackLegL', 'BackUpperLegL', 'BackLowerLegL', 'IKFrontLegL', 'IKBackLegL']) expect(bones.has(b), b).toBe(true);
+  });
+
+  it('roe silhouette (TASK-080): long legs, an upright neck, large ears, no tail to speak of; the fawn smaller with a child’s head', async () => {
+    const reg = await realRegistry();
+    const measure = async (id: string) => {
+      const a = reg.spawn(id, { x: 0, z: 0, seed: 0 });
+      await a.ready;
+      a.play('alert');
+      run(reg, 2);
+      const vs = verts(a);
+      const S = a.info.height;
+      const of = (re: RegExp) => vs.filter((x) => re.test(x.bone));
+      const span = (ps: { v: Vector3 }[], k: 'x' | 'y' | 'z') => Math.max(...ps.map((x) => x.v[k])) - Math.min(...ps.map((x) => x.v[k]));
+      const head = of(/^Head$/);
+      const ears = of(/^Ear/);
+      const tail = of(/^Tail/);
+      const rest = vs.filter((x) => !/^Tail/.test(x.bone));
+      const out = {
+        S,
+        // the belly's clearance, the poll (top of the skull) and the ear tips, in shoulder heights
+        belly: low(vs, TORSO) / S,
+        poll: Math.max(...head.map((x) => x.v.y)) / S,
+        earTip: Math.max(...ears.map((x) => x.v.y)) / S,
+        // the head from the poll to the nose and across the skull, ear length, and how far the tail sticks out behind the body (m)
+        headLen: Math.hypot(span(head, 'y'), span(head, 'z')),
+        headWide: span(head, 'x'),
+        earLen: Math.hypot(span(ears, 'y'), span(ears, 'z')),
+        tailOut: Math.max(...tail.map((x) => x.v.z)) - Math.max(...rest.map((x) => x.v.z)),
+        // the legs' thickness seen from the side: the cannon bones' depth
+        cannon: span(of(/^FrontLowerLeg[LR]$/), 'z'),
+      };
+      reg.clear();
+      return out;
+    };
+    const doe = await measure('reh.ricke');
+    const fawn = await measure('reh.kitz');
+    for (const m of [doe, fawn]) {
+      expect(m.belly).toBeGreaterThan(0.5); // more leg than body under the back
+      expect(m.poll).toBeGreaterThan(1.25); // the head carried well above the withers
+      expect(m.earTip).toBeGreaterThan(m.poll + 0.05);
+      expect(m.earLen / m.headLen).toBeGreaterThan(0.45); // large ears
+      expect(m.tailOut).toBeLessThan(0); // the stump stays inside the outline
+      expect(m.cannon / m.S).toBeLessThan(0.12); // slender legs
+    }
+    // the doe's neck is the longer one; the fawn is smaller with a larger head for its body and a shorter face
+    expect(doe.poll).toBeGreaterThan(fawn.poll);
+    expect(fawn.S / doe.S).toBeCloseTo(0.8, 2);
+    expect(fawn.headLen).toBeLessThan(doe.headLen);
+    expect(fawn.headWide / fawn.S).toBeGreaterThan((doe.headWide / doe.S) * 1.08);
+    expect(fawn.headLen / fawn.headWide).toBeLessThan(doe.headLen / doe.headWide);
+  });
+
+  it('shape: a bone scale per axis shortens the face; the head keeps its size under the longer neck', async () => {
+    const reg = await realRegistry();
+    const doe = reg.spawn('reh.ricke', { x: 0, z: 0 });
+    const fawn = reg.spawn('reh.kitz', { x: 2, z: 0 });
+    await Promise.all([doe.ready, fawn.ready]);
+    const scale = (a: StandInAnimal, bone: string) => a.bodyRoot!.getObjectByName(bone)!.scale.toArray();
+    const neck = scale(doe, 'Neck1')[0]!;
+    expect(neck).toBeGreaterThan(1.1);
+    expect(scale(doe, 'Neck1')).toEqual([neck, neck, neck]);
+    // y runs along the head: the face is a tenth shorter, the skull as wide and deep as the model's
+    const head = scale(doe, 'Head');
+    expect(head[0]! * neck).toBeCloseTo(1, 6);
+    expect(head[1]! * neck).toBeCloseTo(0.9, 6);
+    expect(head[2]! * neck).toBeCloseTo(1, 6);
+    expect(scale(doe, 'Tail1')[0]).toBeLessThan(0.5);
+    const kid = scale(fawn, 'Head');
+    expect(kid[0]).toBeGreaterThan(1.05);
+    expect(kid[1]! / kid[0]!).toBeLessThan(0.9);
+    expect(scale(fawn, 'Neck1')).toEqual([1, 1, 1]);
+    reg.clear();
+  });
+
+  it('deer graze on straight legs from a level back: no body pose, the withers stay up, the neck swings past a right angle', async () => {
+    expect(STANDIN_CLIPS.deer.graze!.pose).toBeUndefined();
+    expect(STANDIN_CLIPS.deer.sniff!.pose).toBeUndefined();
+    expect(POSES.deer.nose).toBeUndefined();
+    // the head turns back against the neck (the face over the grass, not under the chest); the dog's split is as it was
+    expect(HEAD_DOWN.deer.split[3]).toBeLessThan(0);
+    expect(HEAD_DOWN.deer.split.slice(0, 3).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
+    expect(HEAD_DOWN.dog).toEqual({ split: [0.5, 0.25, 0.15, 0.1], start: 1.1, max: 2.0 });
+    const reg = await realRegistry();
+    for (const id of ['reh.ricke', 'reh.kitz']) {
+      const a = reg.spawn(id, { x: 0, z: 0, seed: 0 });
+      await a.ready;
+      run(reg, 1);
+      const S = a.info.height;
+      const stand = verts(a);
+      const withers = top(stand, TORSO);
+      const knee = (vs: { v: Vector3; bone: string }[]) => Math.max(...vs.filter((x) => /^FrontLowerLeg[LR]$/.test(x.bone)).map((x) => x.v.y));
+      a.play('graze');
+      run(reg, 3);
+      const st = a.state();
+      expect(st.pose).toBeNull();
+      expect(st.weights.pose).toBe(0);
+      expect(st.head.down).toBeGreaterThan(Math.PI / 2);
+      expect(st.head.down).toBeLessThanOrEqual(HEAD_DOWN.deer.max);
+      const vs = verts(a);
+      expect(Math.abs(top(vs, TORSO) - withers)).toBeLessThan(0.05 * S);
+      expect(Math.abs(knee(vs) - knee(stand))).toBeLessThan(0.03 * S);
+      // the muzzle at the grass, the eyes a third of the way up at most
+      expect(Math.min(...vs.filter((x) => x.bone === 'Head').map((x) => x.v.y))).toBeLessThan(0.16 * S);
+      expect(st.eye.y).toBeLessThan(0.4 * S);
+      reg.clear();
+    }
+  });
+
+  it('deer walk without sliding: a planted hoof drifts less than a tenth of the shoulder height per step', async () => {
+    const reg = await realRegistry();
+    for (const id of ['reh.ricke', 'reh.kitz']) {
+      const a = reg.spawn(id, { x: 0, z: 0, seed: 0 });
+      await a.ready;
+      const v = a.info.speeds.walk;
+      a.setSpeed(v);
+      const hooves = ['IKFrontLegL', 'IKFrontLegR', 'IKBackLegL', 'IKBackLegR'].map((n) => a.bodyRoot!.getObjectByName(n)!);
+      const dt = 1 / 120;
+      const tracks: { y: number; z: number }[][] = hooves.map(() => []);
+      const w = new Vector3();
+      for (let i = 0; i < 120 * 5; i++) {
+        // the caller moves the root (the fauna contract): straight ahead, −z
+        a.root.position.z -= v * dt;
+        reg.tick(dt, { x: 0, y: 1.6, z: a.root.position.z + 4 }, TICK);
+        if (i < 120) continue; // blended in
+        a.root.updateMatrixWorld(true);
+        hooves.forEach((h, j) => {
+          h.getWorldPosition(w);
+          tracks[j]!.push({ y: w.y, z: w.z });
+        });
+      }
+      for (const t of tracks) {
+        const lo = Math.min(...t.map((p) => p.y));
+        const hi = Math.max(...t.map((p) => p.y));
+        expect(hi - lo).toBeGreaterThan(0.05 * a.info.height); // it does step
+        // planted: within the lowest twentieth of its lift
+        const lim = lo + 0.05 * (hi - lo);
+        let from: number | null = null;
+        let steps = 0;
+        let drift = 0;
+        for (const p of t) {
+          if (p.y <= lim) from ??= p.z;
+          else if (from !== null) {
+            drift += Math.abs(p.z - from);
+            steps++;
+            from = null;
+          }
+        }
+        expect(steps).toBeGreaterThan(3);
+        expect(drift / steps).toBeLessThan(0.1 * a.info.height);
+      }
+      reg.clear();
+    }
+  });
+
+  it('photo framing: the target spheres of content/photo/targets.json hold the standing doe and fawn', async () => {
+    const targets = (JSON.parse(readFileSync(resolve(import.meta.dirname, '../content/photo/targets.json'), 'utf8')) as { targets: { id: string; r: number }[] }).targets;
+    const reg = await realRegistry();
+    for (const id of ['reh.ricke', 'reh.kitz']) {
+      const r = targets.find((t) => t.id === id)!.r;
+      const a = reg.spawn(id, { x: 0, z: 0, seed: 0 });
+      await a.ready;
+      let need = 0;
+      for (const clip of ['idle', 'alert', 'graze'] as const) {
+        a.play(clip);
+        run(reg, 3);
+        // the photo anchor (animals runtime `centreOf`): the middle of the body, CENTRE_FRAC of the shoulder height up
+        for (const x of verts(a)) need = Math.max(need, Math.hypot(x.v.x, x.v.y - CENTRE_FRAC * a.info.height, x.v.z));
+      }
+      // the sphere is the frame share the photo is judged by: it holds the animal (a nose tip or an ear
+      // tip may poke out a few centimetres) and is not much larger than it
+      expect(need).toBeLessThan(r * 1.05);
+      expect(need).toBeGreaterThan(r * 0.85);
       reg.clear();
     }
   });

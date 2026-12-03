@@ -1635,25 +1635,34 @@ stand-ins, the **authored meshes later behind the same interface**.
   hidden beyond 60 m; frustum culling stays on. **Budget** (`FAUNA_BUDGET`, authored meshes):
   featured ≤ 8k tris, ≤ 2 draw calls, LOD1 at about 50 % beyond 15 m.
 - **Spec ids** (provisional, `specs.ts`):
-  - `reh.ricke`: shoulder 0.75 m, 1.15 m long, eyes 0.95 m, walk 1.2 / run 8 m/s
-  - `reh.kitz`: 0.68 m, 1.05 m, eyes 0.86 m (the contract gives no speeds: the doe's)
+  - `reh.ricke`: shoulder 0.75 m, 1.06 m long, eyes 0.95 m, walk 1.2 / run 8 m/s
+  - `reh.kitz`: 0.6 m, 0.8 m, eyes 0.76 m (the contract gives no speeds: the doe's). Four fifths
+    of the doe's height since TASK-080 (0.68 m before), so the pair reads as a doe and her fawn.
   - `dog.diane`: lean hunting dog, 0.58 m, 0.95 m, eyes 0.62 m, 1.4 / 7 m/s, liver and white
   - `dog.bijou`: small, 0.32 m, 0.55 m, eyes 0.36 m, 1.2 / 5 m/s, tan / wheaten
   - An unknown id gets a generic dog and one `console.warn` per id; the handle keeps the
     requested `specId`.
 - **Stand-in build** (`standin.ts`, `registry.ts`; pure maths in `locomotion.ts`, which reuses
   the people helpers with per-species gaits, head limits and LOD bands):
-  - Bodies: the Quaternius wolf (dogs) and horse (deer), lazy via `ctx.assets`. Scaled to the
-    spec's shoulder height (the torso top), stretched to its length, slimmed (`build`), neck,
-    head and tail resized per spec. Recoloured per slot and by vertex-colour paint rules (the
-    roe's white rump and throat, Diane's liver patches); the horse's mane and tail are hidden.
-    Both roe deer are winter grey; the fawn has no spots.
+  - Bodies: the Quaternius wolf (dogs) and deer (roe), lazy via `ctx.assets`. The animals of
+    that pack share one rig, bone names and clip names, so one stand-in drives both. Scaled to
+    the spec's shoulder height (the torso top), stretched to its length, slimmed (`build`), and
+    re-proportioned per bone (`shape`: one scale, or one per bone axis). Recoloured per slot and
+    by vertex-colour paint rules (the roe's white rump patch, Diane's liver patches).
+  - The roe (TASK-080; the scaled horse before, which read as a pony): a neck 15 % longer, a face
+    a tenth shorter, larger ears and the tail shrunk to a stump inside the rump patch. Grey-brown
+    winter coat, the belly only a shade paler (the model's pale underside was the colour of the
+    leaf litter), white chin, dark nose. The white rump patch covers the rump and reaches a
+    little way round the haunches, so it shows from behind and from the side. The fawn has no
+    spots, a larger head on a neck of the model's length and a shorter muzzle.
   - Clip map (`STANDIN_CLIPS`): idle → `Idle`, walk → `Walk`, run → `Gallop` (by speed). The rest
     are procedural over Idle:
     - alert → Idle slowed, head and ears up
     - graze / sniff → nose to the ground (the neck pitch learnt from the nose height, never
-      behind the forefeet), the front of the body lowered (pose 'nose'), chewing / a sniffing
-      drift
+      behind the forefeet), chewing / a sniffing drift. The dog also lowers the front of its body
+      (pose 'nose'). The deer stands level on straight legs: its long neck swings down from the
+      base by more than a right angle and the head turns back against it (`HEAD_DOWN`, the
+      share of the pitch per joint and its limit per species)
     - sit (dog) / lie → a body pose: the torso pitched about the hips, two-bone leg IK onto
       ground targets, tail along the ground
     - sleep → lie with the head down
@@ -1661,10 +1670,11 @@ stand-ins, the **authored meshes later behind the same interface**.
       wave; not in `info.clips`
     - `info.clips`: dog idle, walk, run, sniff, alert, sit, lie, sleep; deer idle, walk, run,
       graze, sniff, alert, lie, sleep
-  - Strides are measured from the IK paw tracks: walk 0.62 / 0.56 / 0.69 / 0.40 m per loop (doe,
-    fawn, Diane, Bijou). The Gallop clips are nearly in place (about 1.1 body lengths per loop),
-    so the run cycle takes a floor of two body lengths (`RUN_STRIDE_PER_LENGTH`); the paws slip a
-    little in the short gallop stance.
+  - Strides are measured from the IK paw tracks: walk 0.70 / 0.53 / 0.69 / 0.40 m per loop (doe,
+    fawn, Diane, Bijou). The Gallop clips are nearly in place (about 1.1 to 1.3 body lengths per
+    loop), so the run cycle takes a floor of two body lengths (`RUN_STRIDE_PER_LENGTH`); the paws
+    slip a little in the short gallop stance. A walking deer's planted hoof drifts less than a
+    tenth of its shoulder height per step (`tests/fauna.test.ts`).
   - The head carriage puts the idle eyes at the spec's `headHeight` (within 2 %).
   - `dispose()` frees the animal's own materials, the glint geometry, skeletons and the mixer.
     The asset geometry and the shared paint geometry stay cached.
@@ -1677,10 +1687,14 @@ stand-ins, the **authored meshes later behind the same interface**.
   - `drive(id, mps)`: debug walking along the facing
   - `play(id, clip, o?)`, `shine(id, k)`: debug
   - Tests: `tests/fauna.test.ts`. They load the real GLBs in node: sizes, strides, poses against
-    the ground, clip fallbacks, bounds, look-at, glints, LOD, disposal.
+    the ground, clip fallbacks, bounds, look-at, glints, LOD, disposal; for the roe also the
+    silhouette (leg length, neck carriage, ears, tail, the fawn's proportions), the bone shapes,
+    the hoof drift of the walk, and that the photo targets' spheres (`content/photo/targets.json`,
+    centred `CENTRE_FRAC` of the shoulder height up) hold the standing animals.
 - **Stand-in limits:**
   - 4 (dog) / 7 (deer) draw calls and about 2k tris (over the 2-call budget)
-  - a reshaped horse and wolf: the roe keeps a horse's heavier head, the dogs a wolf's build
+  - the roe are a re-proportioned generic doe (a real roe's face is shorter still, its rump
+    higher than its withers); the dogs keep a wolf's build
   - sit, lie, graze, bark and shake are procedural; no shake of the coat
   - no LOD1 mesh, no paw IK on slopes, a small paw skid in the gallop
 

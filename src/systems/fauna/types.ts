@@ -98,8 +98,11 @@ export interface FaunaApi {
 // Access: ctx.fauna (FaunaApi | undefined) via declaration merge; systems declare after: ['fauna']. Debug: kq.fauna.
 //
 // v0 specs (provisional):
-// - reh.ricke: roe doe, grey winter coat. Shoulder 0.75, length 1.15, radius 0.35, eye 0.95. Walk 1.2 m/s, run (bounding) 8 m/s.
-// - reh.kitz: fawn, grey winter coat, NO spots, nearly the doe's size. Shoulder 0.68, length 1.05, radius 0.32, eye 0.86.
+// - reh.ricke: roe doe, grey winter coat. Shoulder 0.75, length 1.06, radius 0.35, eye 0.95. Walk 1.2 m/s, run (bounding) 8 m/s.
+// - reh.kitz: fawn in its first November, grey winter coat, NO spots. Shoulder 0.6, length 0.8, radius 0.28, eye 0.76.
+//   (TASK-080, 2026-12-03: the roe wear the CC0 deer instead of the scaled horse. The doe's length follows that
+//   model's build, 1.15 before; the fawn is four fifths of the doe's height, 0.68 / 1.05 / 0.32 / 0.86 before, so
+//   the pair reads as a doe and her fawn from the tour's approach.)
 // - dog.diane: the leader, a lean medium-large hunting dog. Shoulder 0.58, length 0.95, radius 0.3, eye 0.62. Walk 1.4, run 7.
 // - dog.bijou: small, thinks he's a stag. Shoulder 0.32, length 0.55, radius 0.2, eye 0.36. Walk 1.2, run 5.
 // (The kitz's speeds are not in the frozen text: the spec table gives it the doe's, so it keeps up with her.)

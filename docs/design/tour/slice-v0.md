@@ -61,7 +61,8 @@ The playtest found the pair hard to see: after the shot the view went back along
 
 - The `reh` shot hands the view back facing the doe (`"face": "animal:ricke"`, `content/cinematics/reh.json`).
 - Grazing within 45 m of the player, the deer lift their heads for 2 s every 7–11 s (the calm idle pose; meter, states and events unchanged), the first time as the player comes into range. The staged reaction takes over as soon as the doe goes on alert.
-- Their white rump patch has its winter size (it is more pronounced in winter, [sources](sources.md#roe-deer-t9t10)).
+- Their white rump patch has its winter size (it is more pronounced in winter, [sources](sources.md#roe-deer-t9t10)). It covers the rump and reaches a little way round the haunches, so it also shows from the side.
+- Since round sixteen the pair is a deer model, not the scaled horse: slender legs, a long neck carried upright, large ears, a short face, no tail to speak of. The fawn is four fifths of the doe's height with a larger head and a shorter muzzle. They graze on straight legs with the neck down, and the flight is a bounding gallop.
 - The `reh` stop keeps 8.5 m round 698/−773 free of rocks, ferns, logs and stumps in today (`clear` in the route spec); the grass stays. They graze in a small glade.
 - The waymark of the deer objective floats 1.5 m higher.
 

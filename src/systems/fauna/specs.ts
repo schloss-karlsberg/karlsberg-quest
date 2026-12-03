@@ -4,10 +4,12 @@
  * which rigged CC0 Quaternius animal wears it in which colours. The authored meshes keep the ids
  * and the numbers and replace `model` / `palette` / `paint` / `hideSlots` / `shape` with their own.
  *
- * Stand-ins: the dogs wear the wolf (`characters.creature.wolf`), the roe deer the horse
- * (`characters.creature.horse`), scaled to the spec's SHOULDER height and nose-to-rump length,
- * slimmed by `build`. Palettes are sRGB hex per material slot of the model; `paint` adds per-vertex
- * colour regions the slots cannot give (the roe's white rump patch, Diane's liver patches).
+ * Stand-ins: the dogs wear the wolf (`characters.creature.wolf`), the roe deer the deer of the same
+ * CC0 pack (`characters.creature.deer`, TASK-080; until round sixteen the scaled horse, whose
+ * silhouette never read as a deer), scaled to the spec's SHOULDER height and nose-to-rump length,
+ * slimmed by `build`, re-proportioned per bone by `shape`. Palettes are sRGB hex per material slot of
+ * the model; `paint` adds per-vertex colour regions the slots cannot give (the roe's white rump
+ * patch, Diane's liver patches).
  */
 import type { CharacterModel } from '../characters/catalog';
 import type { AnimalInfo } from './types';
@@ -58,10 +60,14 @@ export interface FaunaSpec {
   palette: Record<string, number>;
   /** Per-vertex colour regions over the palette (later rules win). */
   paint?: readonly PaintRule[];
-  /** Material slots not drawn (the horse's mane and tail on a roe). */
+  /** Material slots not drawn (a mane or a long tail the spec's animal does not have). */
   hideSlots?: readonly string[];
-  /** Uniform bone scales (the mixer never writes scale): a smaller head, a shorter tail. */
-  shape?: Readonly<Record<string, number>>;
+  /**
+   * Bone scales (the mixer never writes scale): a longer neck, a shorter tail. A number scales the
+   * bone evenly, a triple along the bone's own x, y and z (y runs along the bone: a head's y is its
+   * length from the poll to the nose). A scale passes down to the bone's children.
+   */
+  shape?: Readonly<Record<string, number | readonly [number, number, number]>>;
   /** Eye glint colour (sRGB). */
   shine: number;
   /** Idle phase / timing (a spawn's own seed adds to it). */
@@ -69,35 +75,52 @@ export interface FaunaSpec {
 }
 
 const WOLF: CharacterModel = 'characters.creature.wolf';
-const HORSE: CharacterModel = 'characters.creature.horse';
+const DEER: CharacterModel = 'characters.creature.deer';
 
-// Roe deer, winter coat: grey-brown, a white rump patch („Spiegel“), a white throat patch, a black
-// muzzle with a white chin. Horse slots: Main body, Hair mane + tail, Main_Dark the face front,
-// Muzzle, Hooves, Main_Light round the eyes and inside the ears, Eye_Black, Eye_White.
+// Roe deer, winter coat: grey-brown, a white rump patch („Spiegel“), a pale throat, a black nose
+// with a white chin. Slots of the deer model: Main the coat; Main_Light the belly, the inside of the
+// legs, the throat and chin, the inside of the ears and the underside of the tail; Main_Dark the
+// bridge of the nose and the forehead; Hooves the hooves, the dewclaws and the nose; Eye_Lighter the
+// ring round the eye; Eye_Black; Eye_White the highlight.
 // Grey-brown winter coat, darker than the November haze (round thirteen: the paler 0x6f665b read
 // as fog at 15 m in the viewfinder); the white rump patch stands out against it.
 const ROE_GREY = 0x5a4b3e;
-function roe(coat: number, shade: number): Pick<FaunaSpec, 'palette' | 'paint' | 'hideSlots' | 'shape' | 'build' | 'shine'> {
+const ROE_SPIEGEL = 0xece6da;
+type RoeLook = Pick<FaunaSpec, 'palette' | 'paint' | 'shape' | 'build' | 'shine'>;
+function roe(coat: number, shade: number, shape: NonNullable<FaunaSpec['shape']>): RoeLook {
   return {
-    palette: { Main: coat, Main_Dark: shade, Main_Light: 0x86796a, Muzzle: 0x16130f, Hooves: 0x2a2620, Eye_Black: 0x0c0a08, Eye_White: 0x2a2018, Hair: coat },
+    // (the belly and the inside of the legs only a shade paler than the coat: the model's pale
+    // underside is the colour of the leaf litter and took half the body out of the silhouette)
+    palette: { Main: coat, Main_Dark: shade, Main_Light: 0x6c5d4e, Hooves: 0x1c1814, Eye_Lighter: 0x6b5a4a, Eye_Black: 0x0c0a08, Eye_White: 0xcfc6b6 },
     paint: [
-      // the white rump patch round the tail stump, at its winter size (TASK-080): in winter the
-      // „Spiegel“ is more pronounced (Deutsche Wildtier Stiftung, „Reh“), down the back of the thighs
-      { colour: 0xece6da, slots: ['Main'], z: [0, 0.08], y: [0.42, 1.05] },
-      { colour: 0xe4ddd0, slots: ['Main'], bones: ['Tail1'] },
-      // a pale belly line and the white throat patch
-      { colour: 0x7c7062, slots: ['Main'], y: [0, 0.6], z: [0.25, 0.7], ax: [0, 0.55] },
-      { colour: 0xdcd6ca, slots: ['Main'], bones: ['Neck3'], y: [0, 1.04], ax: [0, 0.4] },
+      // the white rump patch at its winter size (TASK-080): in winter the „Spiegel“ is more
+      // pronounced (Deutsche Wildtier Stiftung, „Reh“); the tail stump sits inside it and takes
+      // its colour
+      { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], z: [0, 0.1], y: [0.6, 1.05] },
+      // … and a little way round the haunches at mid height, so the patch also shows from the side
+      // as a kidney shape (the tour's approach meets the pair broadside); the line of the back
+      // above it and the thigh below it stay coat
+      { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], z: [0.1, 0.13], y: [0.68, 0.84] },
+      { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], bones: ['Tail1', 'Tail2', 'Tail3'] },
+      // a paler throat, the white chin, the pale inside of the ears
+      { colour: 0x8f8171, slots: ['Main_Light'], bones: ['Neck1', 'Neck2', 'Neck3'] },
+      { colour: 0xdcd6ca, slots: ['Main_Light'], bones: ['Head'] },
+      { colour: 0xa39584, slots: ['Main_Light'], bones: ['Ear1L', 'Ear2L', 'Ear3L', 'Ear4L', 'Ear1R', 'Ear2R', 'Ear3R', 'Ear4R'] },
     ],
-    // no mane, no horse tail: a roe has a stump (Tail1 stays, in the rump colour)
-    hideSlots: ['Hair'],
-    // a longer neck (the horse's is short for a grazing roe: the scale passes down the neck, so the
-    // head and the ears, children of the neck, are scaled back), a smaller head, a shorter stump
-    shape: { Neck1: 1.25, Head: 0.82 / 1.25, Ear1L: 1 / 1.25, Ear1R: 1 / 1.25, Tail1: 0.55 },
-    build: 0.82,
+    shape,
+    build: 1,
     shine: 0xfff2d8,
   };
 }
+
+/**
+ * How the roe differ from the model (a doe of no particular species): a longer neck (its scale
+ * passes down, so the head is scaled back), a shorter face, larger ears, and no tail to speak of.
+ */
+const NECK = 1.15;
+const DOE_SHAPE: NonNullable<FaunaSpec['shape']> = { Neck1: NECK, Head: [1 / NECK, 0.9 / NECK, 1 / NECK], Ear1L: 1.15, Ear1R: 1.15, Tail1: 0.45 };
+/** The fawn: a child's proportions. A large head on a short neck, a short muzzle, big ears. */
+const FAWN_SHAPE: NonNullable<FaunaSpec['shape']> = { Head: [1.12, 0.92, 1.12], Ear1L: 1.15, Ear1R: 1.15, Tail1: 0.45 };
 
 /** The v0 specs, in `specs()` order. */
 export const FAUNA_SPECS: readonly FaunaSpec[] = [
@@ -106,25 +129,25 @@ export const FAUNA_SPECS: readonly FaunaSpec[] = [
     label: 'roe doe (Ricke), grey winter coat, white rump patch',
     species: 'deer',
     height: 0.75,
-    length: 1.15,
+    length: 1.06,
     radius: 0.35,
     headHeight: 0.95,
     speeds: { walk: 1.2, run: 8 },
-    model: HORSE,
-    ...roe(ROE_GREY, 0x483c31),
+    model: DEER,
+    ...roe(ROE_GREY, 0x483c31, DOE_SHAPE),
     seed: 211,
   },
   {
     id: 'reh.kitz',
-    label: 'roe fawn (Kitz), grey winter coat, NO spots, nearly the doe’s size',
+    label: 'roe fawn (Kitz) in its first November: grey winter coat, NO spots, four fifths of the doe’s height, a short face',
     species: 'deer',
-    height: 0.68,
-    length: 1.05,
-    radius: 0.32,
-    headHeight: 0.86,
+    height: 0.6,
+    length: 0.8,
+    radius: 0.28,
+    headHeight: 0.76,
     speeds: { walk: 1.2, run: 8 },
-    model: HORSE,
-    ...roe(0x5f5043, 0x4c4035),
+    model: DEER,
+    ...roe(0x5f5043, 0x4c4035, FAWN_SHAPE),
     seed: 223,
   },
   {
