@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-03 | **Walk remarks through brief interruptions.** A remark put back during a flight, travel or a freeze resumes on its leg. Endings, cinematics and the party retire it. |
 | unreleased | 2026-12-03 | **Credits hold feedback.** The Enter hint fills while the skip key is held and clears on release. |
 | unreleased | 2026-12-03 | **Clue pages and turn-ins.** Speech triggered by a clue or echo waits for its queued page to close before it starts. |
 | unreleased | 2026-12-03 | **Compact captions and map labels.** Smoke and subtitles have separate space. With a boss telegraph and notice up, the radio viewport shortens. The minimap shows a whole place name when it fits. |

@@ -275,6 +275,12 @@ export function isCampaignRemark(id: string | undefined): boolean {
   return id !== undefined && campaignRemarkIds.has(id);
 }
 
+export function activeCampaignWalk(beat: string | null, era: Era, flags: Readonly<Record<string, unknown>>) {
+  // Once the hedge is clear, the Orangerie leg supersedes the avenue on the same beat.
+  return CAMPAIGN_WALKS.findLast((walk) => walk.beat === beat && walk.era === era &&
+    (!walk.when || !!flags[walk.when.flag] === walk.when.set));
+}
+
 /** Progress starts at the player’s new position after a jump. Heard remarks last for the session. */
 export class CampaignRemarkCursor {
   private readonly heard = new Set<string>();
@@ -290,9 +296,7 @@ export class CampaignRemarkCursor {
   }
 
   update(beat: string | null, era: Era, position: { x: number; z: number }, flags: Readonly<Record<string, unknown>>, quiet: boolean) {
-    // Once the hedge is clear, the Orangerie leg supersedes the avenue on the same beat.
-    const leg = CAMPAIGN_WALKS.findLast((walk) => walk.beat === beat && walk.era === era &&
-      (!walk.when || !!flags[walk.when.flag] === walk.when.set));
+    const leg = activeCampaignWalk(beat, era, flags);
     if (!leg) {
       this.reset();
       return undefined;

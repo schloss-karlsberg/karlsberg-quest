@@ -96,7 +96,7 @@ export interface GameContext {
   /** Camera takeover for cut-scenes (`takeCamera` / `releaseCamera`). */
   cinematic: CinematicCamera;
   /** Whether gameplay remarks may run in the current scene, including the speaker’s farewell. */
-  canBark?: (speaker?: string) => boolean;
+  canBark?: (speaker?: string, keepDuringStage?: boolean) => boolean;
   /** Current story speech and the dialogue timeline reserved for authored lines. */
   storySpeech?: { readonly active: boolean; readonly reading?: boolean; readonly holdsBarks: boolean };
   /** The person the story's prompt calls the player to talk to (a `prompt` action's `npc`), or null. */
