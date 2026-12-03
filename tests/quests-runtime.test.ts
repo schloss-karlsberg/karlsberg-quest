@@ -78,6 +78,7 @@ function setup(stranded = false) {
     waymark: { set: vi.fn(), frame() {}, el: {} }, noticeDock: h('div'),
     questBannerDock: h('div'), questBannerVisible: bannerVisible,
   };
+  const toast = vi.fn();
   const cards = new CardDirector(hud, modals);
   const world: Pick<GameContext['world'], 'heightAt'> & Partial<GameContext['world']> = { heightAt: () => 0 };
   let dialogueOpen = false;
@@ -97,7 +98,7 @@ function setup(stranded = false) {
     audio: { ctx: null },
     content: { speakers: new Map([['hanne', { name_de: 'Hanne' }]]), clues: new Map() },
     ui: {
-      hud, cards, modals,
+      hud, cards, modals, toast,
       layer: () => ({ classList: { add() {}, remove() {} }, style: {} }),
     },
   } as unknown as GameContext);
@@ -108,13 +109,30 @@ function setup(stranded = false) {
     events.emit('game:start', { resumed });
   };
   return {
-    events, state, save, dialogue, pushReward, payout, start, era, cinematic, scene, hud, position, world, cards, bannerVisible, progression,
+    events, state, save, dialogue, pushReward, payout, toast, start, era, cinematic, scene, hud, position, world, cards, bannerVisible, progression,
     setCombat: (on: boolean) => { hud.inAction = on; },
     setEnemies: (targets: readonly EncounterTarget[]) => { enemies = targets; },
     setDialogue: (open: boolean) => { dialogueOpen = open; },
     unpause: () => reasons.clear(),
   };
 }
+
+it('warns once before the February hunt and groups the two missed past-era quests at July', () => {
+  const { events, state, toast } = setup();
+  const ids = ['q.k2.bodenbrett', 'q.k2.lichter'];
+  events.emit('story:chapter', { id: 'k2' });
+  for (const id of ids) events.emit('quest:command', { op: 'start', id });
+  const warning = () => events.emit('story:cue', { id: 'quest:deadline-warning', data: { chapter: 'k2' } });
+  warning();
+  warning();
+  expect(toast).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Offene Aufgaben in diesem Kapitel: 2'), 6500, undefined, 'receipt');
+  expect(ids.map((id) => state.state.systems.quests?.quests[id]?.state)).toEqual(['active', 'active']);
+
+  events.emit('story:chapter', { id: 'k3' });
+  expect(ids.map((id) => state.state.systems.quests?.quests[id]?.state)).toEqual(['failed', 'failed']);
+  expect(toast).toHaveBeenCalledTimes(2);
+  expect(toast).toHaveBeenLastCalledWith('2 Aufgaben sind mit dem Kapitelwechsel verfallen.', 5000, undefined, 'receipt');
+});
 
 it('keeps the active waymark out of the picture until the camera slot is free', () => {
   const { events, cinematic, hud } = setup();

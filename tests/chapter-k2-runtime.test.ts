@@ -240,6 +240,20 @@ describe('Campaign transitions', () => {
     expect(story.shown()).not.toContain('test.parforce.history');
   });
 
+  it('holds the February completion card in its own beat before July', async () => {
+    const { state, story, step } = await setup('k2', 'k2_13', 'today');
+    const attrs = vi.spyOn(TestElement.prototype, 'setAttribute');
+    state.mutable.flags['k2.closing.heard'] = true;
+    step();
+    expect(story.state().beat).toBe('k2_13b');
+    expect(attrs).toHaveBeenCalledWith('data-testid', 'story-card');
+    attrs.mockRestore();
+    step(5);
+    expect(story.state().beat).toBe('k2_13b');
+    step(3);
+    expect(story.state().chapter).toBe('k3');
+  });
+
   it('grants the dam approach balm once before the fight and keeps the receipt on Continue', async () => {
     const { state, events, step, position, changeEra, start } = await setup('k2', 'k2_11');
     const grant = vi.fn();

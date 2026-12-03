@@ -765,6 +765,7 @@
       "title_de": "Hanne und Jost",
       "wake": { "x": 1226, "z": -1122, "yaw": 270, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
       "enter": [
+        { "do": "cue", "id": "quest:deadline-warning", "data": { "chapter": "k2" }, "onResume": true },
         { "do": "npc", "op": "spawn", "npc": "hanne", "x": 1201, "z": -1112, "era": "1793-02", "yaw": 270 },
         { "do": "npc", "op": "spawn", "npc": "jost", "x": 1222, "z": -1135, "era": "1793-02", "yaw": 180, "delay": 3 },
         {
@@ -1168,6 +1169,14 @@
         { "do": "flag", "set": { "k2.closing.heard": true } }
       ],
       "complete": { "any": [{ "flag": "k2.closing.heard" }, { "timer": 22 }] }
+    },
+    {
+      "id": "k2_13b",
+      "title_de": "Ende der Flucht",
+      "enter": [
+        { "do": "card", "title": "Die Flucht", "sub": "Kapitel 3 abgeschlossen", "seconds": 5.5, "onResume": true }
+      ],
+      "complete": { "timer": 7 }
     }
   ]
 }

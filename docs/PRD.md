@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-03 | **February handoff.** The Ehrenhof warns once about accepted February side quests before the hunt. Unfinished era-bound quests close with one count at the chapter change. A completion card separates the end of „Die Flucht“ from July. |
 | unreleased | 2026-12-03 | **Radio backlog.** Optional remarks give way to a queue of two or to ten seconds of waiting. At the Quelle, the gate callback and Marlene precede Laub’s cliffhanger. July waits for the closing lines with a bounded delay. |
 | unreleased | 2026-12-03 | **Pikeur at the dam.** At most two Streuner are alive at once or called per phase. Calls cease at a quarter of the rider’s health. The dam approach gives one balm per run, and the rider’s phase checkpoint and departure threshold carry forward. |
 | unreleased | 2026-12-03 | **Parforcejagd.** The terrace lead opens immediately, followed by the hunt after four game seconds. Distinct horn calls mark the start, acquisition, loss and escape. Three warned flanks and regular chase captions sustain the run to the water. |

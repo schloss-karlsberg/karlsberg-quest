@@ -281,10 +281,21 @@ class QuestRuntime {
       ev.on('player:stance', () => (this.dirty = true)),
       ev.on('quest:told', ({ id }) => this.book.told(id)),
       ev.on('quest:turnin', ({ id }) => this.book.complete(id)),
+      ev.on('story:cue', ({ id, data }) => {
+        if (id !== 'quest:deadline-warning' || typeof data?.chapter !== 'string') return;
+        const chapter = data.chapter;
+        const flag = `quest.deadlineWarned.${chapter}`;
+        if (ctx.state.state.flags[flag]) return;
+        const count = this.book.activePastSideQuests(chapter);
+        if (!count) return;
+        ctx.state.mutable.flags[flag] = true;
+        ctx.ui.toast(t('quest.deadline.warning', { count }), 6500, undefined, 'receipt');
+      }),
       ev.on('story:chapter', ({ id, replay }) => {
         this.availIn = 0;
         this.book.startChapter(id, replay);
-        this.book.dropEarlier(id);
+        const failed = this.book.dropEarlier(id);
+        if (failed > 0) ctx.ui.toast(t(failed === 1 ? 'quest.deadline.failed.one' : 'quest.deadline.failed.many', { count: failed }), 5000, undefined, 'receipt');
         // the main quest on offer is the chapter's (renderTracker)
         this.dirty = true;
       }),

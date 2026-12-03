@@ -123,7 +123,7 @@ export class StageDirector {
       ev.on('player:caught', () => this.clear(['k1-papers', 'k2-reiter', 'k2-abfahrt', 'k4-quader'])),
       // the frost belongs to chapter 2 (k2_0 … k2_12; k2_13 thaws it): a load or a jump puts it back
       ev.on('story:beat', ({ chapter, beat }) => {
-        if (chapter === 'k2' && beat !== 'k2_13' && beat !== 'k2_0') this.frost.set(true);
+        if (chapter === 'k2' && beat !== 'k2_13' && beat !== 'k2_13b' && beat !== 'k2_0') this.frost.set(true);
         else if (chapter !== 'k2' && this.frost.on) this.frost.set(false);
       }),
     ];
