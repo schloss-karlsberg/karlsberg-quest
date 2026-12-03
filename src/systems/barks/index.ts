@@ -126,7 +126,8 @@ class BarksRuntime {
     });
     const ev = ctx.events;
     this.worldQuiet = new QuietGate(ev);
-    ctx.canBark = (speaker) => !this.sceneQuiet() && this.allowedSpeaker(speaker);
+    ctx.canBark = (speaker, keepDuringStage) =>
+      !(keepDuringStage ? this.sceneDrops() : this.sceneQuiet()) && this.allowedSpeaker(speaker);
     ev.onAny((name, payload) => this.onEvent(name, payload));
     ev.on('echo:start', () => (this.echo = true));
     ev.on('echo:end', () => (this.echo = false));
@@ -241,8 +242,8 @@ class BarksRuntime {
     const { story, cinematic } = this.ctx.state.state.systems;
     if (story?.chapter === 'enden' && !story.finished) return 'ending';
     if (cinematic?.playing) return 'cinematic';
-    if (this.ctx.player.frozen) return 'stage';
     if (this.worldQuiet.quiet) return 'world';
+    if (this.ctx.player.frozen) return 'stage';
     return null;
   }
 

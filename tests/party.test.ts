@@ -49,7 +49,7 @@ function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 're
   const bus = new FakeBus();
   const people: FakePerson[] = [];
   const sets: FakeSet[] = [];
-  const strip = { shown: [] as string[][], reduced: false, hidden: 0, renders: 0, camera: [] as boolean[] };
+  const strip = { shown: [] as string[][], reduced: false, hidden: 0, renders: 0, camera: [] as boolean[], skipProgress: [] as number[] };
   const world = { era: 'today', player: { x: 1200, z: -1095, yaw: 0.5, pitch: 0 } };
   const slice: PartySlice = o.slice ?? { variant: null, credits: 'none' };
   // a fake cinematic system: answers cinematic:play with start (or a rejection), stop = end skipped
@@ -128,6 +128,7 @@ function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 're
         strip.reduced = reduced;
       },
       camera: (on) => strip.camera.push(on),
+      skipProgress: (progress: number) => strip.skipProgress.push(progress),
       render: () => strip.renders++,
       hide: () => strip.hidden++,
     },
@@ -426,15 +427,19 @@ describe('party runtime', () => {
     expect(bus.of('credits:done')).toEqual([]);
   });
 
-  it('only skips after a continuous hold once the hint appears, then offers the exit', () => {
-    const { bus, rt, step } = setup();
+  it.each([false, true])('fills the skip hint on game time for one continuous hold (reduced motion: %s)', (reduced) => {
+    const { bus, rt, step, strip } = setup({ reduced });
     bus.emit('party:credits', {});
     expect(rt.setSkipHeld(true)).toBe(false);
     step(3.1);
     expect(rt.setSkipHeld(true)).toBe(true);
     step(0.5);
+    expect(strip.skipProgress.at(-1)).toBeCloseTo(0.5);
+    rt.frame(0.5);
+    expect(strip.skipProgress.at(-1)).toBeCloseTo(0.5);
     expect(bus.of('credits:done')).toEqual([]);
     rt.setSkipHeld(false);
+    expect(strip.skipProgress.at(-1)).toBe(0);
     rt.setSkipHeld(true);
     step(0.5);
     expect(bus.of('credits:done')).toEqual([]);

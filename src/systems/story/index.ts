@@ -46,7 +46,7 @@ import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { DEFAULT_BINDINGS } from '../../player/input';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
-import { CampaignRemarkCursor, isCampaignRemark } from '../walk/campaign';
+import { activeCampaignWalk, CampaignRemarkCursor, isCampaignRemark } from '../walk/campaign';
 import { lineFree } from '../../world/route';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
@@ -453,6 +453,7 @@ class StoryRuntime {
       held: (item) =>
         (isCampaignRemark(item.id) && this.walkRemarksHeld()) ||
         this.echoHold || (ctx.ui.modals?.count ?? 0) > 0 ||
+        (!!item.afterClueCard && ctx.ui.cards.hasModal?.(`clue:${item.afterClueCard}`)) ||
         // Start the arrival voice once the shift has returned movement to the player.
         (item.beat === 't18' && this.shifting) ||
         (item.priority !== 'now' && (ctx.ui.hud.acting('reveal') || this.overlays.holdsLines)) ||
@@ -478,7 +479,6 @@ class StoryRuntime {
     this.unbindCardPause = ctx.events.on('game:pause', () => {
       this.syncCardPause();
       this.presenter.setPaused(ctx.pause.paused || this.echoHold);
-      this.stage?.resetClock();
     });
     pageDocument()?.addEventListener('visibilitychange', this.syncCardPause);
 
@@ -529,10 +529,14 @@ class StoryRuntime {
     ctx.events.on('combat:state', ({ inCombat }) => {
       if (!inCombat) this.presenter.expire((line) => line.id === 'laub.tut.dodge');
     });
+    const dropWalkRemarks = () => this.presenter.expire((line) => isCampaignRemark(line.id));
+    ctx.events.on('cinematic:start', dropWalkRemarks);
+    ctx.events.on('party:set', dropWalkRemarks);
+    ctx.events.on('story:ending', dropWalkRemarks);
     ctx.events.on('travel:map-open', () => this.presenter.expire((line) => line.id === MAP_HINT_LINE));
     ctx.events.on('travel:arrived', () => {
       this.campaignRemarks.reset();
-      this.presenter.expire((line) => line.id === MAP_HINT_LINE || isCampaignRemark(line.id) || !this.lineStillValid(line));
+      this.presenter.expire((line) => line.id === MAP_HINT_LINE || !this.lineStillValid(line));
     });
     ctx.events.on('court:bleiche-hit', () => {
       if (this.slice.beat !== 'k1_0b') return;
@@ -1637,7 +1641,8 @@ class StoryRuntime {
     for (const line of seq) {
       this.lastSaid.set(line.id, this.time);
       if (line.once && line.id !== STONES_LINE && !s.said.includes(line.id)) s.said.push(line.id);
-      const say = { speaker: line.speaker, text: line.text_de, id: line.id };
+      const afterClueCard = name === 'clue:found' ? (payload as GameEvents['clue:found']).id : undefined;
+      const say = { speaker: line.speaker, text: line.text_de, id: line.id, ...(afterClueCard ? { afterClueCard } : {}) };
       // lines about being caught wait until the curtain lifts
       if (this.caughtBusy) this.wakeLines.push(say);
       else this.withScope(scope, () => this.ctx.events.emit('dialogue:say', say));
@@ -1700,13 +1705,15 @@ class StoryRuntime {
     const low = walking || isLowLine(p.id);
     const bark = p.id !== undefined && isBarkLine(p.id);
     const ambient = low || (p.priority === 'low' && p.speaker === 'laub');
-    if ((ambient && this.ctx.canBark?.(p.speaker) === false) || (bark && this.holdsBarks())) return;
+    if ((ambient && this.ctx.canBark?.(p.speaker, walking) === false) || (bark && !walking && this.holdsBarks())) return;
     const expired = this.expiry(p, line?.trigger?.event);
     const pos = this.ctx.player.position;
-    const where = stones ? null : sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
+    const where = stones || walking ? null : sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
     const walkBeat = this.slice.beat;
-    const walkExpired = walking && where ? () => this.slice.beat !== walkBeat ||
-      Math.hypot(pos.x - where.x, pos.z - where.z) > 45 || expired?.() === true : expired;
+    const walkLeg = walking ? activeCampaignWalk(walkBeat, this.ctx.era.current, this.ctx.state.state.flags) : undefined;
+    const walkExpired = () => this.slice.beat !== walkBeat || this.ctx.canBark?.(p.speaker, true) === false ||
+      (!!walkLeg && (activeCampaignWalk(walkBeat, walkLeg.era, this.ctx.state.state.flags) !== walkLeg ||
+        Math.hypot(pos.x - walkLeg.goal.x, pos.z - walkLeg.goal.z) <= (walkLeg.arrivalRadius ?? 6)));
     if (p.phoneDown) this.setPhoneBlocked(true);
     this.presenter.enqueue({
       id: p.id,
@@ -1716,7 +1723,8 @@ class StoryRuntime {
       fiction: p.fiction,
       phoneDown: p.phoneDown,
       aside: line?.aside,
-      deferStart: this.slice.chapter === 'k2' && line?.trigger.event === 'clue:found',
+      deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
+      afterClueCard: p.afterClueCard,
       source: src ? (src.label ?? src.url) : undefined,
       raised: this.slice.chapter === 'tour' && (sc?.beat ?? this.slice.beat) === 't6',
       beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,
@@ -1727,10 +1735,9 @@ class StoryRuntime {
       repeatable: p.repeatable,
       authored: !!sc && !bark,
       group: sc?.dialogueGroup ?? ++this.lineGroup,
-      // every bark is ambient: it expires once barks are not allowed or are held; walk remarks
-      // also when their leg of the walk ended
-      expired: ambient ? () => this.ctx.canBark?.(p.speaker) === false ||
-        (bark && this.holdsBarks()) || walkExpired?.() === true : walkExpired,
+      // Walk remarks keep their place through a staged control, a flight or a jump on their leg.
+      expired: walking ? walkExpired : ambient ? () => this.ctx.canBark?.(p.speaker) === false ||
+        (bark && this.holdsBarks()) || expired?.() === true : expired,
       // sourced lines teach history: they wait out a fight (and are dropped if it lasts too long)
       lore: p.lore || !!src || undefined,
     });
@@ -2017,7 +2024,7 @@ class StoryRuntime {
   // ------------------------------------------------------------------------------------------
 
   private walkRemarksHeld(): boolean {
-    return this.ctx.player.flying || this.ctx.pause.reasons.has('travel');
+    return this.ctx.player.frozen || this.ctx.player.flying || this.ctx.pause.reasons.has('travel');
   }
 
   /** The caught curtain or an ending holds the player still (freeze guard, src/core/freeze-guard.ts). */
@@ -2028,6 +2035,7 @@ class StoryRuntime {
   update(dt: number): void {
     const ctx = this.ctx;
     this.time += dt;
+    this.stage.advance(dt);
     if (!this.photoOpen) this.photoClosedFor += dt;
     // title cards run on game time (cardClockDt): they wait behind the pause menu / a modal, and a
     // headless `kq.step(n)` moves them n ticks (the chapter card holds the opening beat, M-11)

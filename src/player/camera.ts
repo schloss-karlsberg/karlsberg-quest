@@ -19,8 +19,8 @@ import { finiteOr, safeDt } from './guards';
  *   scenery. Tree trunks, ferns and decorative scattered rocks dither away where they
  *   stand between the lens and the character, the target or a speaker, or press against the lens
  *   (`seeThrough.ts`, SEE_GLSL in world/atmosphere.ts; F-03 / F-15 / F-21);
- * - **never inside the head**: a boom pulled in under 1.2 m **rises over the shoulder** (up to
- *   0.85 m, the shoulder offset shrinks), and the view tilts so the head stays in frame (`frameTilt`);
+ * - **close walls**: the compressed boom stays near shoulder height. The shoulder offset shrinks
+ *   and head framing gives way to the player's view direction. The nearby character fades;
  * - **zoom** (wheel) 1.8–8 m; **fights** pull the boom back and up so every nearby enemy fits
  *   (`hints.fight`, written by combat each frame), and an enemy passing the lens lifts the camera
  *   over it (F-08); **rooms** (a ceiling over the character) use a closer, higher, narrower preset
@@ -113,10 +113,9 @@ const CLEAR = 0.28;
 const GROUND_CLEAR = CLEAR + 0.12;
 /** Shortest boom: closer than this and the character's head would fill the view (it fades). */
 export const BOOM_MIN = 0.55;
-/** A boom shorter than this rises over the shoulder instead of pressing into the head (round 10, F-07). */
+/** At short range the avatar fades and the view favours the player's aim over head framing. */
 export const NEAR_COMFORT = 1.2;
-/** Highest the squeezed camera rises over the pivot (m). */
-export const RISE_MAX = 0.85;
+const NEAR_PITCH_MIN = -0.6;
 /** Highest the boom cranes up over rising ground behind the character (m). */
 export const CRANE_MAX = 2.6;
 /** Outdoor side clearance tested only when a ridge uses up the vertical crane. */
@@ -129,7 +128,7 @@ const INDOOR_SHOULDER = 0.5;
 export const ENEMY_CLEAR = 1.3;
 /**
  * Indoors the fight lifts raise the lens at most this much per metre it stands back from the head
- * (about 35°); the walking camera's own height (indoor lift, squeeze rise) stays (round 17).
+ * (about 35°); the walking camera's own height stays (round 17).
  */
 export const INDOOR_STEEP = 0.7;
 /** Sweep step along the boom (m): thinner than twice the probe radius, so no wall slips through. */
@@ -155,15 +154,6 @@ const smooth01 = (a: number, b: number, x: number): number => {
 /** Ease `cur` towards `want` at `up` / `down` per second (instant when `snap`). */
 function ease(cur: number, want: number, up: number, down: number, dt: number, snap: boolean): number {
   return snap ? want : cur + (want - cur) * Math.min(1, dt * (want > cur ? up : down));
-}
-
-/**
- * How far a squeezed boom rises over the shoulder (pure; tested): 0 from `NEAR_COMFORT` out,
- * `RISE_MAX` at the shortest boom.
- */
-export function squeezeRise(distance: number): number {
-  if (!Number.isFinite(distance)) return 0;
-  return RISE_MAX * (1 - smooth01(BOOM_MIN, NEAR_COMFORT, distance));
 }
 
 /**
@@ -242,12 +232,11 @@ export interface RigInput {
 
 /** What the rig did last frame (debug hook `kq.camera`, e2e). */
 export interface RigDebug {
-  /** Boom length before the rise / crane (m). */
+  /** Boom length before the terrain crane (m). */
   distance: number;
   /** Lens to the character's head (m). */
   head: number;
-  /** Rise over the shoulder (squeeze), crane over the ground, lift over a passing enemy (m). */
-  rise: number;
+  /** Crane over the ground and lift over a passing enemy (m). */
   crane: number;
   enemyLift: number;
   /** Extra pitch that keeps the head in frame (rad). */
@@ -291,15 +280,14 @@ export class CameraRig {
   private shotSide = 1;
   private readonly shot = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
   private shotInit = false;
-  /** Smoothed: squeeze rise, terrain crane, lift over an enemy at the lens, keep-in-frame tilt, indoor preset. */
-  private rise = 0;
+  /** Smoothed: terrain crane, lift over an enemy at the lens, keep-in-frame tilt, indoor preset. */
   private crane = 0;
   private enemyLift = 0;
   private tilt = 0;
   private indoor = 0;
   /** Effective mode last frame (the avatar hides in first person). */
   thirdPerson = false;
-  readonly debug: RigDebug = { distance: 0, head: 0, rise: 0, crane: 0, enemyLift: 0, tilt: 0, indoor: 0, focus: 0, space: -1, lensSpace: -1 };
+  readonly debug: RigDebug = { distance: 0, head: 0, crane: 0, enemyLift: 0, tilt: 0, indoor: 0, focus: 0, space: -1, lensSpace: -1 };
   /** The last camera placement that was finite (F-15: a NaN never reaches the camera). */
   private readonly good = new Vector3();
   private goodYaw = 0;
@@ -475,7 +463,7 @@ export class CameraRig {
   settle(): void {
     this.reset();
     this.pull = this.lift = this.bodyLift = 0;
-    this.rise = this.crane = this.enemyLift = this.tilt = 0;
+    this.crane = this.enemyLift = this.tilt = 0;
   }
 
   /**
@@ -576,7 +564,7 @@ export class CameraRig {
     this.pivotInit = false;
     this.distance = this.zoom;
     this.pull = this.lift = this.bodyLift = 0;
-    this.rise = this.crane = this.enemyLift = this.tilt = this.indoor = 0;
+    this.crane = this.enemyLift = this.tilt = this.indoor = 0;
     this.shoulder = SHOULDER;
     this.focusMix = 0;
     this.shotInit = false;
@@ -626,7 +614,7 @@ export class CameraRig {
       this.pivotInit = true;
       this.distance = this.zoom;
       this.lensLimit = null;
-      this.rise = this.crane = this.enemyLift = this.tilt = 0;
+      this.crane = this.enemyLift = this.tilt = 0;
     } else {
       this.pivot.x = o.x;
       this.pivot.z = o.z;
@@ -745,10 +733,8 @@ export class CameraRig {
     // Pull in at once. Normal motion eases out, reduced motion cuts to a verified position.
     this.distance = Math.min(free, ease(this.distance, free, 2.5, 2.5, dt, instant));
     this.crane = ease(this.crane, Math.min(CRANE_MAX, craneK * this.distance), 10, 2, dt, instant);
-    // never inside the head: a short boom rises over the shoulder
-    this.rise = ease(this.rise, squeezeRise(this.distance), 8, 2.5, dt, instant);
     _c.copy(_s).addScaledVector(_f, -this.distance).addScaledVector(_r, side * this.distance);
-    _c.y += Math.max(this.crane, this.rise);
+    _c.y += this.crane;
     // an enemy passing the lens: lift over it rather than look through its body (F-08)
     let wantEnemy = 0;
     for (const e of hints.fight) {
@@ -768,15 +754,19 @@ export class CameraRig {
       if (_c.y > cap) _c.y -= (_c.y - cap) * ind;
     }
     // never below the ground (slopes behind you lift the camera instead), never through the ceiling
+    const boomY = _c.y;
     const g = world.heightAt(_c.x, _c.z, o.y) + GROUND_CLEAR;
     if (_c.y < g) _c.y = g;
     if (ceil !== null && _c.y > ceil - CLEAR) _c.y = Math.max(o.y + 0.4, ceil - CLEAR);
     // the view: the player's look, tilted just enough to keep the head in frame
     const fov = camera.fov || 70;
-    const wantTilt = frameTilt(_c.x, _c.y, _c.z, this.pivot.x, this.pivot.y, this.pivot.z, o.yaw, o.pitch, fov, -0.5);
+    const headFraming = smooth01(BOOM_MIN, NEAR_COMFORT, this.distance);
+    const wantTilt = headFraming * frameTilt(_c.x, _c.y, _c.z, this.pivot.x, this.pivot.y, this.pivot.z, o.yaw, o.pitch, fov, -0.5);
     this.tilt = ease(this.tilt, wantTilt, 10, 10, dt, instant);
     let yaw = o.yaw;
-    let pitch = Math.max(PITCH_MIN_3P - 0.45, Math.min(PITCH_MAX_3P + 0.2, o.pitch + this.tilt));
+    const nearPitchMin = Math.min(o.pitch, NEAR_PITCH_MIN);
+    const pitchMin = this.distance < NEAR_COMFORT ? nearPitchMin : PITCH_MIN_3P - 0.45;
+    let pitch = Math.max(pitchMin, Math.min(PITCH_MAX_3P + 0.2, o.pitch + this.tilt));
     let px = _c.x;
     let pyC = _c.y;
     let pz = _c.z;
@@ -809,12 +799,20 @@ export class CameraRig {
         const fraction = reach > 0 ? limit / reach : clear;
         px = P.x + (px - P.x) * fraction;
         pz = P.z + (pz - P.z) * fraction;
-        const rise = squeezeRise(limit);
-        pyC = Math.max(P.y + (pyC - P.y) * fraction, P.y + rise, world.heightAt(px, pz, o.y) + GROUND_CLEAR);
+        const floorY = world.heightAt(px, pz, o.y) + GROUND_CLEAR;
+        pyC = Math.max(P.y + (pyC - P.y) * fraction, floorY);
         if (ceil !== null) pyC = Math.min(pyC, ceil - CLEAR);
+        // A room-edge probe can hit the higher stair floor behind the wall. Once pulled back,
+        // try the boom height over the floor under the verified lens position.
+        if (roomEdge && !this.shotInit && this.distance < NEAR_COMFORT) {
+          const shoulderY = Math.max(P.y + (boomY - P.y) * fraction, floorY);
+          if (shoulderY < pyC && this.sweep(world, P.x, P.z, px, pz, o.y, space0, 0, P.y, shoulderY) === 1) pyC = shoulderY;
+        }
         if (!this.shotInit) {
-          const pullTilt = frameTilt(px, pyC, pz, P.x, P.y, P.z, yaw, o.pitch, fov, -0.5);
-          pitch = Math.max(PITCH_MIN_3P - 0.45, Math.min(PITCH_MAX_3P + 0.2, o.pitch + pullTilt));
+          const pullFraming = smooth01(BOOM_MIN, NEAR_COMFORT, limit);
+          const pullTilt = pullFraming * frameTilt(px, pyC, pz, P.x, P.y, P.z, yaw, o.pitch, fov, -0.5);
+          const pullMin = limit < NEAR_COMFORT ? nearPitchMin : pitchMin;
+          pitch = Math.max(pullMin, Math.min(PITCH_MAX_3P + 0.2, o.pitch + pullTilt));
         }
       }
     } else this.lensLimit = null;
@@ -852,7 +850,6 @@ export class CameraRig {
     const d = this.debug;
     d.distance = this.distance;
     d.head = Math.hypot(px - this.pivot.x, pyC - this.pivot.y, pz - this.pivot.z);
-    d.rise = this.rise;
     d.crane = this.crane;
     d.enemyLift = this.enemyLift;
     d.tilt = this.tilt;

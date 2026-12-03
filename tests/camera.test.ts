@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3, Vector4 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { BOOM_MIN, CameraRig, type CameraHints, type CameraWorld, CRANE_MAX, INDOOR_BOOM, NEAR_COMFORT, RISE_MAX, ZOOM_MAX, ZOOM_MIN, frameTilt, squeezeRise, twoShot } from '../src/player/camera';
-import { CharacterFade, FADE_BOUNDS_DEFAULT, FADE_BOUNDS_RANGE, FADE_FIGHT_FLOOR, FADE_NEAR_MIN, FADE_TARGET, SEE_CONE, SEE_HALF, SEE_HALF_FIGHT, applySeeThrough, characterFadeWant, plausibleFadeBounds, seeAmount } from '../src/player/seeThrough';
+import { BOOM_MIN, CameraRig, type CameraHints, type CameraWorld, CRANE_MAX, INDOOR_BOOM, ZOOM_MAX, ZOOM_MIN, frameTilt, twoShot } from '../src/player/camera';
+import { CharacterFade, FADE_BOUNDS_DEFAULT, FADE_BOUNDS_RANGE, FADE_FIGHT_FLOOR, FADE_INSIDE_EDGE, FADE_NEAR_MIN, FADE_TARGET, SEE_CONE, SEE_HALF, SEE_HALF_FIGHT, applySeeThrough, characterFadeWant, plausibleFadeBounds, seeAmount } from '../src/player/seeThrough';
 import { FootprintCollider } from '../src/world/collision';
 import { clamp01, dirXZ, finite3, finiteOr, loop01, ribbonStep, safeDt, turnToward, usablePos } from '../src/player/guards';
 import { lensVis } from '../src/systems/combat/visuals';
@@ -64,7 +64,6 @@ describe('third-person camera rig', () => {
     const cam = new PerspectiveCamera();
     settle(low, cam, solid(0.5), rest);
     expect(low.distance).toBeCloseTo(low.zoom, 1);
-    expect(low.debug.rise).toBeCloseTo(0, 2);
     // the lens is behind the boulder and well above it
     expect(cam.position.z).toBeGreaterThan(3);
     expect(cam.position.y).toBeGreaterThan(0.5 + 0.28);
@@ -263,22 +262,15 @@ describe('third-person camera rig', () => {
     expect((fwd.x * to.x + fwd.z * to.z) / (Math.hypot(fwd.x, fwd.z) * l)).toBeGreaterThan(0.98);
   });
 
-  it('a wall right behind: the camera rises over the shoulder, the head stays in frame (F-07)', () => {
+  it('keeps an unobstructed forward view with an outdoor wall right behind', () => {
     const rig = new CameraRig();
     const cam = new PerspectiveCamera(70, 16 / 9, 0.2, 1000);
     const wall: CameraWorld = { heightAt: () => 0, blocked: (_x, z, r) => z + r > 0.75 };
     settle(rig, cam, wall, input({ pitch: -0.21 }));
-    expect(rig.distance).toBeLessThan(NEAR_COMFORT);
-    expect(rig.debug.rise).toBeGreaterThan(0.2);
-    // lens over the head, not in it
-    expect(cam.position.y).toBeGreaterThan(1.65 + 0.4);
-    expect(rig.debug.head).toBeGreaterThan(0.8);
-    cam.updateMatrixWorld();
-    const head = new Vector3(0, 1.65, 0).project(cam);
-    expect(head.z).toBeLessThan(1);
-    expect(Math.abs(head.x)).toBeLessThan(0.95);
-    expect(head.y).toBeGreaterThan(-0.95);
-    expect(head.y).toBeLessThan(0.95);
+    expect(rig.distance).toBeLessThan(1);
+    expect(wall.blocked(cam.position.x, cam.position.z, 0.22)).toBe(false);
+    expect(cam.position.y).toBeLessThan(1.65 + 0.4);
+    expect(cam.rotation.x).toBeGreaterThanOrEqual(-0.6);
   });
 
   it('rising ground behind (the hohe Stufe): the boom cranes up instead of shortening into the head (F-07)', () => {
@@ -400,14 +392,6 @@ describe('third-person camera rig', () => {
 });
 
 describe('camera maths (round 10)', () => {
-  it('squeezeRise: nothing from 1.2 m out, the full rise at the shortest boom', () => {
-    expect(squeezeRise(3)).toBe(0);
-    expect(squeezeRise(NEAR_COMFORT)).toBe(0);
-    expect(squeezeRise(BOOM_MIN)).toBeCloseTo(RISE_MAX, 6);
-    expect(squeezeRise(0.9)).toBeGreaterThan(0);
-    expect(squeezeRise(0.9)).toBeLessThan(RISE_MAX);
-  });
-
   it('frameTilt: tilts down only as far as needed to keep a point in frame', () => {
     // camera 1 m above and 0.5 m behind the head, looking level: tilt down
     const t = frameTilt(0, 2.65, 0.5, 0, 1.65, 0, 0, 0, 70);
@@ -597,7 +581,6 @@ describe('NaN guards (F-15)', () => {
   });
 
   it('the camera maths never return NaN', () => {
-    expect(squeezeRise(Number.NaN)).toBe(0);
     // the point exactly at the lens, a NaN point, a NaN fov
     expect(frameTilt(0, 1.65, 0, 0, 1.65, 0, 0, 0, 70)).toBe(0);
     expect(frameTilt(0, 2, 3, Number.NaN, 1.65, 0, 0, 0, 70)).toBe(0);
@@ -739,7 +722,21 @@ describe('the character fade (camera side of src/player/avatar.ts)', () => {
     const mid = characterFadeWant(camAt(0.9), feet, null, false);
     expect(mid).toBeGreaterThan(FADE_NEAR_MIN);
     expect(mid).toBeLessThan(1);
-    expect(characterFadeWant(camAt(0.4), feet, null, false)).toBeCloseTo(FADE_NEAR_MIN, 6);
+    expect(characterFadeWant(camAt(0.52), feet, null, false)).toBeCloseTo(FADE_NEAR_MIN, 6);
+  });
+
+  it('draws nothing with the lens inside the head, in a fight too (round 18: floating spectacles)', () => {
+    // a wall right behind presses the short boom into the head (measured: 0 to 0.28 m)
+    for (const fight of [false, true]) {
+      expect(characterFadeWant(camAt(0, 1.45), feet, null, fight)).toBe(0);
+      expect(characterFadeWant(camAt(0.17, 1.6), feet, null, fight)).toBeLessThan(0.05);
+      expect(characterFadeWant(camAt(0.28, 1.45), feet, null, fight)).toBe(0);
+    }
+    // continuous: a hair inside the edge is close to the usual floor
+    expect(characterFadeWant(camAt(FADE_INSIDE_EDGE - 0.01, 1.45), feet, null, true)).toBeGreaterThan(FADE_FIGHT_FLOOR * 0.9);
+    const f = new CharacterFade();
+    for (let i = 0; i < 120; i++) f.step(camAt(0.1, 1.5), feet, null, true, 1 / 60);
+    expect(f.value).toBeLessThan(0.01);
   });
 
   it('thins when it hides the fight target on screen, never under the floor in a fight (F-07)', () => {
@@ -748,7 +745,7 @@ describe('the character fade (camera side of src/player/avatar.ts)', () => {
     // the target off to the side: not hidden
     expect(characterFadeWant(cam, feet, { x: 4, z: -4 }, false)).toBe(1);
     expect(characterFadeWant(cam, feet, { x: 0, z: -4 }, true)).toBe(FADE_FIGHT_FLOOR);
-    expect(characterFadeWant(camAt(0.4), feet, null, true)).toBe(FADE_FIGHT_FLOOR);
+    expect(characterFadeWant(camAt(0.52), feet, null, true)).toBe(FADE_FIGHT_FLOOR);
   });
 
   it('reads the avatar bounds: the defaults change nothing, a higher head moves the lens fade with it', () => {
@@ -799,7 +796,7 @@ describe('the character fade (camera side of src/player/avatar.ts)', () => {
 
   it('eases, snaps to solid above 0.98 and restarts solid on a NaN lens (F-15)', () => {
     const f = new CharacterFade();
-    const near = camAt(0.4);
+    const near = camAt(0.52);
     const o1 = f.step(near, feet, null, false, 1 / 60);
     expect(o1).toBeLessThan(1);
     expect(o1).toBeGreaterThan(0.8);

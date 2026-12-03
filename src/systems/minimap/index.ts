@@ -106,8 +106,9 @@ class Minimap {
     this.view.cx = player.position.x;
     this.view.cz = player.position.z;
     const style = mapStyle(era.current);
-    // The survey sheet's printed names can run past the crop; the measured place name beside
-    // north gives the nearby name whole.
+    // The survey sheet stays (the owner likes it; review of PR #205). Its printed names are part of
+    // the raster and can run past the crop; the place name beside north is drawn only when it fits
+    // whole (fitPlaceLabel).
     drawMapPaper(g, this.sheet, this.view, style.sheetAlpha);
     if (style.modernPaths) drawModernPaths(g, data.paths, this.view);
     else if (this.historicPaths) drawHistoricPaths(g, this.historicPaths, world.grid, this.view);

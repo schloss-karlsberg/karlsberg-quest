@@ -512,6 +512,20 @@ test.describe('production phone layout', () => {
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'shift-anchor'));
     const subtitles = page.locator('.kq-subtitles .line');
 
+    const clearSmoke = await page.evaluateHandle(() => {
+      const gauge = document.querySelector('.kq-fx-gauge.smoke')!;
+      gauge.classList.remove('off');
+      const caption = window.kq!.ctx.ui.hud.subtitle(null, 'Rauch steigt auf. Geh an die frische Luft und geh in die Hocke, um im Rauch länger durchzuhalten.', 600_000);
+      return () => { gauge.classList.add('off'); caption(); };
+    });
+    await fits('smoke gauge and full caption', [
+      page.locator('.kq-fx-gauge.smoke .kq-fx-gauge-tube'),
+      page.locator('.kq-fx-gauge.smoke .kq-fx-gauge-label'),
+      subtitles.filter({ hasText: 'Rauch steigt auf' }),
+    ], [], true);
+    await clearSmoke.evaluate((clear) => clear());
+    await clearSmoke.dispose();
+
     expect(await page.evaluate(() => {
       const k = window.kq!;
       const started = k.cinematic!.play({ id: 'phone-layout-shot', keys: [{ t: 0 }, { t: 4 }] });
@@ -831,6 +845,20 @@ test.describe('production phone layout', () => {
       window.kq!.step(1, { draw: true });
     });
     await fits('boss, Laub lesson and telegraph', [boss, lesson, telegraph], [...combatControls, id('touch-shift')], true);
+    const clearCrowdedBand = await page.evaluateHandle(() => {
+      const { ui } = window.kq!.ctx;
+      const tell = document.querySelector('.kqc-tell > .layout-telegraph')!;
+      tell.remove();
+      ui.feedback('Heimkehr ist hier gerade nicht möglich.', 600_000);
+      tell.replaceChildren('Der Pikeur wendet!', document.createElement('br'), 'Seitlich ausweichen!');
+      document.querySelector('.kqc-tell')!.append(tell);
+      return ui.hud.subtitle('Laub', 'Der Anritt beginnt. Weicht seitlich aus und haltet Abstand!', 600_000);
+    });
+    await fits('boss, radio, two-line telegraph, notice and dialogue caption',
+      [boss, lesson, telegraph, notice, page.locator('.kq-subtitles > div:not(.kq-sub-sound) .line').last()],
+      [...combatControls, id('touch-shift')], true);
+    await clearCrowdedBand.evaluate((clear) => clear());
+    await clearCrowdedBand.dispose();
     await page.evaluate(() => {
       const { ui } = window.kq!.ctx;
       document.querySelector('.kqc-tell > span.layout-telegraph')?.remove();

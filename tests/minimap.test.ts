@@ -43,12 +43,12 @@ describe('minimap projection', () => {
     expect(mapStyle('today')).toBe(today);
   });
 
-  it('measures a full label and adds an ellipsis without splitting a grapheme', () => {
+  it('keeps a full place name only if the whole label fits', () => {
     const canvas = {
       measureText: (text: string) => ({ width: [...text.normalize('NFC')].length * 9 }),
     } as Pick<CanvasRenderingContext2D, 'measureText'>;
     expect(fitPlaceLabel('Ehrenhof', 74, canvas)).toBe('Ehrenhof');
-    expect(fitPlaceLabel('Ba\u0308umchen am Taleingang', 27, canvas)).toBe('Ba\u0308…');
+    expect(fitPlaceLabel('Ba\u0308umchen am Taleingang', 27, canvas)).toBe('');
     expect(fitPlaceLabel('Ehrenhof', 8, canvas)).toBe('');
   });
 
@@ -225,10 +225,16 @@ describe('minimap rendering', () => {
     Object.assign(mapImage(ctx.data), { naturalWidth: 1075 });
     minimap.init(ctx);
     minimap.frame(0.1);
-    expect(g.fillText).toHaveBeenNthCalledWith(1, 'Standpunkt…', 28, 17);
+    // a name too long for the slot is left out, not cut (round 18)
+    expect(g.fillText).toHaveBeenCalledExactlyOnceWith('hud.compass.n', 8, 17);
     // the 1796 minimap keeps its survey sheet under the historical paths (review of PR #205)
     expect(g.drawImage).toHaveBeenCalledTimes(2);
     expect(vi.mocked(g.drawImage).mock.calls[0]![0]).toBe(mapImage(ctx.data));
+    // a short nearby name fits and is drawn whole
+    Object.assign(ctx.player.position, { x: 1230, z: -1127 });
+    vi.mocked(g.fillText).mockClear();
+    minimap.frame(0.1);
+    expect(g.fillText).toHaveBeenNthCalledWith(1, 'Ehrenhof', 28, 17);
   });
 
   it('keeps a distant northwest goal below the north label and on its bearing', () => {

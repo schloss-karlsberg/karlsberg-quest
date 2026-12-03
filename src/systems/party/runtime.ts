@@ -52,6 +52,7 @@ export interface StripLike {
   /** The orbit camera is on (the hint offers "Bewegen: selbst umsehen") or handed back. */
   camera?(on: boolean): void;
   skipHint?(visible: boolean): void;
+  skipProgress?(fraction: number): void;
   hide(): void;
 }
 
@@ -355,6 +356,7 @@ export class PartyRuntime {
     const c = this.credits;
     if (!c || c.t < SKIP_HINT_AT) return false;
     c.skipHeld = held ? 0 : null;
+    this.deps.strip?.skipProgress?.(0);
     return true;
   }
 
@@ -451,6 +453,7 @@ export class PartyRuntime {
     if (previous < SKIP_HINT_AT && c.t >= SKIP_HINT_AT) this.deps.strip?.skipHint?.(true);
     if (c.skipHeld !== null) {
       c.skipHeld += d;
+      this.deps.strip?.skipProgress?.(Math.min(1, c.skipHeld / SKIP_HOLD));
       if (c.skipHeld >= SKIP_HOLD) {
         this.finish(true);
         return;

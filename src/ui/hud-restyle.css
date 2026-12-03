@@ -821,6 +821,26 @@ html[data-kq-contrast] .kq-wm-dist {
     display: none;
   }
 
+  html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits])
+    .kq-root:has(.kq-fx-gauge.smoke:not(.off)) .kq-hud .kq-subtitles {
+    right: max(var(--kq-short-right), 182px);
+  }
+  /* A live notice gets the space required after the telegraph. Reserve one readable radio row. */
+  html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits])
+    .kq-root:has(.kqc-boss:not([style*='display: none'])):has(.kqc-tell > .boss:not(.gone)):has(.kq-action-notice:not([hidden])) {
+    --kq-short-radio-height: 38px;
+    /* The one row is the line itself: at 38 px the speaker head filled the row and cut the text
+       in half (review of PR #209). The rest scrolls. */
+    & .kqs-dlg .kqs-dlg-head,
+    & .kqs-dlg .kqs-dlg-foot {
+      display: none;
+    }
+    & .kq-hud .kq-subtitles {
+      font-size: calc(15px * var(--sub-scale, 1));
+      line-height: 1.2;
+    }
+  }
+
   html:not([data-kq-touch]) .kq-modal.kq-pause {
     padding: 16px 24px;
   }

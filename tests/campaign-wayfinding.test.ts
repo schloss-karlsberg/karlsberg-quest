@@ -628,6 +628,38 @@ describe('campaign markers on the shipped collision data', () => {
     ]));
   });
 
+  it('reaches the Festsaal upright on a first run with a three-second stop at the entrance', () => {
+    const w = grounds('1793-07', false);
+    const from = { x: 1225, z: -1118 };
+    const chapter = k3Story as StoryFile;
+    const target = { ...authoredMarker(chapter.beats.find((beat) => beat.id === 'k3_3')!, 'k3.festsaal', 'k3'), room: 'B01.2.og-festsaal' };
+    const smokeMeter = chapter.beats.find((beat) => beat.id === 'k3_2')!.exit!.find((a) => a.do === 'meter' && a.id === 'smoke');
+    if (smokeMeter?.do !== 'meter' || !smokeMeter.seconds) throw new Error('Missing first-run smoke clock');
+
+    // Locate the stop on the route the marker actually gives, at the west vestibule door.
+    let ticks = 0;
+    let stop: number | undefined;
+    const unpaused = follow(w, from, target, undefined, ({ position: p }) => {
+      ticks++;
+      if (stop === undefined && Math.hypot(p.x - 1254.2, p.z + 1124.2) < 1) stop = ticks / 60;
+    });
+    expect(unpaused.reached, unpaused.trace).toBe(true);
+    if (stop === undefined) throw new Error(`The marked path never reached the west door: ${unpaused.trace}`);
+    const pauseAt = stop;
+
+    const { data, events } = w.interiorContext;
+    const fire = new FireSim(createFireSchedule(data.rooms, data.footprints.buildings), smokeMeter.seconds);
+    let atStop = 0;
+    const result = follow(w, from, target, undefined, ({ position: p, stance }) => {
+      for (const change of fire.advance(1 / 60)) events.emit('fire:room', { roomId: change.unit.id, state: change.state });
+      fire.breathe(1 / 60, fire.exposure(p.x, p.y, p.z), stance !== 'stand', false);
+      if (fire.clock >= pauseAt && fire.clock <= pauseAt + 3) atStop = fire.smoke;
+    }, undefined, { stop: { at: pauseAt, seconds: 3 } });
+    expect(result.reached && result.valid, result.trace).toBe(true);
+    expect(result.seconds - unpaused.seconds).toBeCloseTo(3, 0);
+    expect(fire.smoke, `smoke at door ${atStop.toFixed(3)}, at Festsaal ${fire.smoke.toFixed(3)}`).toBeLessThan(0.9);
+  });
+
   it('wakes outside the smoke and can cross back at the Ehrenhof without breathing smoke', () => {
     const w = grounds('1793-07', false);
     const { data } = w.interiorContext;

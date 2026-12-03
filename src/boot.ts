@@ -6,7 +6,7 @@ import type { EraController, GameContext, PauseController } from './core/context
 import { slideThroughCrowd, type CrowdCircle, type TourCrowd } from './world/crowd';
 import { ERA_INFO, type Era, isEra } from './core/era';
 import { EventBus } from './core/events';
-import { FreezeGuard } from './core/freeze-guard';
+import { FreezeGuard, liveSystemHoldsFreeze } from './core/freeze-guard';
 import { FixedStepLoop, frameCap, renderRate } from './core/loop';
 import { motionTime, screenFlashScale } from './core/motion';
 import { SaveManager, SettingsStore, defaultStorage } from './core/save';
@@ -572,7 +572,14 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     (active) => events.emit('camera:override', { active }),
     () => loop.requestRender(),
   );
-  const takeover = new CameraTakeover({ slot: cameraOverride, player, events, reducedMotion: () => settings.state.reducedMotion, requestRender: () => loop.requestRender(), titleActive: () => reasons.has('title') });
+  const takeover = new CameraTakeover({
+    slot: cameraOverride, player, events,
+    reducedMotion: () => settings.state.reducedMotion,
+    requestRender: () => loop.requestRender(),
+    titleActive: () => reasons.has('title'),
+    canTakeCamera: (owner) => !systems.get(owner) || systems.isLive(owner),
+    hasOtherFreeze: (reason) => (reason === 'disabled' && !!freezeGuard?.shifting) || liveSystemHoldsFreeze(systems),
+  });
   const seeChest = { x: 0, y: 0, z: 0 };
   const seeSubject = { x: 0, y: 0, z: 0, w: 0 };
   const see: SeeInput = { on: false, cam: camera.position, chest: seeChest, fight: false, subject: null };

@@ -39,7 +39,7 @@ export interface TakeCameraOptions {
   showAvatar?: boolean;
   /** Freeze the player (`frozen` + `lookLocked`, yaw / pitch restored on release; default true). */
   freeze?: boolean;
-  /** Called once when the camera is given back (reason: 'release', 'shift', 'era', 'death', 'load', 'error'). */
+  /** Called once when the camera is given back (reason: 'release', 'shift', 'era', 'death', 'load', 'error', 'disabled'). */
   onRelease?: (reason: string) => void;
 }
 
@@ -52,7 +52,9 @@ export interface TakeCameraOptions {
 export interface CinematicCamera {
   /** False when another owner holds the camera. */
   takeCamera(owner: string, fn: (cam: PerspectiveCamera) => void, opts?: TakeCameraOptions): boolean;
-  releaseCamera(owner: string): void;
+  releaseCamera(owner: string, reason?: 'disabled'): void;
+  /** True while the current camera owner freezes player input. */
+  readonly holdsFreeze: boolean;
   /** The current owner, null when free. */
   readonly cameraOwner: string | null;
 }
@@ -94,7 +96,7 @@ export interface GameContext {
   /** Camera takeover for cut-scenes (`takeCamera` / `releaseCamera`). */
   cinematic: CinematicCamera;
   /** Whether gameplay remarks may run in the current scene, including the speaker’s farewell. */
-  canBark?: (speaker?: string) => boolean;
+  canBark?: (speaker?: string, keepDuringStage?: boolean) => boolean;
   /** Current story speech and the dialogue timeline reserved for authored lines. */
   storySpeech?: { readonly active: boolean; readonly reading?: boolean; readonly holdsBarks: boolean };
   /** The person the story's prompt calls the player to talk to (a `prompt` action's `npc`), or null. */

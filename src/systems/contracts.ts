@@ -95,6 +95,8 @@ declare module '../core/events' {
       phoneDown?: boolean;
       /** A story Condition (story/types.ts): once it holds, the line is no longer worth saying. */
       until?: unknown;
+      /** Clue or echo whose page must get its turn before this line starts. */
+      afterClueCard?: string;
       /** Not bound to the current beat (quest turn-ins teach history: a beat change never drops them). */
       keep?: boolean;
       /**

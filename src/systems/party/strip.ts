@@ -80,6 +80,10 @@ export class CreditsStrip implements StripLike {
     if (this.bar) this.bar.hidden = !visible;
   }
 
+  skipProgress(fraction: number): void {
+    this.hintEl?.style.setProperty('--kq-credits-skip-progress', String(fraction));
+  }
+
   hide(): void {
     document.documentElement.removeAttribute('data-kq-credits');
     this.el?.remove();

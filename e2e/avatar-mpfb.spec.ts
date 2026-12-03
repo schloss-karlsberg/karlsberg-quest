@@ -33,7 +33,10 @@ test('the MPFB avatar loads and swaps into the court costume and back', async ({
     const w = window as unknown as { costumes: string[] };
     w.costumes = [];
     k.ctx.events.on('player:costume', ({ costume }) => w.costumes.push(costume));
+    k.progression!.grant('item.stab.esche', 1, true);
+    k.progression!.equip('item.stab.esche');
     k.step(5);
+    await k.screenshotReady(1);
     const root = k.ctx.scene.getObjectByName('player-avatar')!;
     const skeletons = new Set<unknown>();
     let skinned = 0;
@@ -45,11 +48,14 @@ test('the MPFB avatar loads and swaps into the court costume and back', async ({
       }
     });
     const s = k.avatar!.state();
-    return { model: s.model, visible: root.visible, costume: s.costume, fade: s.fadeBounds, skinned, skeletons: skeletons.size };
+    const staff = root.getObjectByName('player-staff');
+    const staffUp = staff?.getWorldDirection(staff.position.clone()).y ?? 0;
+    return { model: s.model, visible: root.visible, costume: s.costume, fade: s.fadeBounds, skinned, skeletons: skeletons.size, staffUp };
   });
   expect(loaded.model).toBe('mpfb');
   expect(loaded.visible).toBe(true);
   expect(loaded.costume).toBe('default');
+  expect(Math.abs(loaded.staffUp)).toBeGreaterThan(0.98);
   // all the body and outfit meshes on one skeleton (one bone update per frame)
   expect(loaded.skinned).toBeGreaterThan(4);
   expect(loaded.skeletons).toBe(1);

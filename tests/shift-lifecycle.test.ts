@@ -314,12 +314,53 @@ describe('freeze guard beside the system runner', () => {
     expect(era.current).toBe('today');
     expect(ctx.save.held).toBe(false);
     expect(ctx.post.uniforms.uShift.value).toBe(0);
+    expect(ctx.world.palace.setMode).toHaveBeenLastCalledWith('hidden');
     expect(meta.shifts).toBe(8);
     expect(midpoint).toHaveBeenCalledOnce();
     expect(done).toHaveBeenCalledOnce();
     expect(effect.active).toBe(!settleListener);
     step(5);
     expect(done).toHaveBeenCalledOnce();
+    guard.dispose();
+    effect.dispose();
+  });
+
+  it.each([false, true])('uses live freeze owners when the effect settles (scene starts mid-shift: %s)', (startsDuringShift) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { ctx, effect, player, registry, guard, step, breakFx } = rig(true);
+    Object.assign(ctx, { systems: registry });
+    let staged = !startsDuringShift;
+    player.frozen = staged;
+    registry.registerSystem({ id: 'story', holdsFreeze: () => staged });
+    void effect.start('today', { reduced: true });
+    step(0.1);
+    breakFx();
+    staged = startsDuringShift;
+    player.frozen = staged;
+    step(4);
+    expect(guard.shifting).toBe(false);
+    expect(player.frozen).toBe(staged);
+    guard.dispose();
+    effect.dispose();
+  });
+
+  it('clears the look lock when its owner fails during a crossing', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { ctx, effect, player, registry, guard, step } = rig(true);
+    Object.assign(ctx, { systems: registry });
+    const pl = Object.assign(player, { frozen: true, lookLocked: true });
+    registry.registerSystem({
+      id: 'menagerie',
+      update() { throw new Error('knockdown update failed'); },
+      holdsFreeze: () => true,
+    });
+
+    void effect.start('today', { reduced: true });
+    step(0.1);
+    expect(pl.frozen).toBe(true);
+    effect.finish();
+    expect(pl).toMatchObject({ frozen: false, lookLocked: false });
     guard.dispose();
     effect.dispose();
   });
@@ -360,7 +401,7 @@ describe('freeze guard beside the system runner', () => {
       holdsFreeze: () => o.held,
     });
     registry.registerSystem({ id: 'hunt', holdsFreeze: () => 'other' in o });
-    const guard = new FreezeGuard({ ...ctx, cinematic: { cameraOwner: 'camera' in o ? o.camera : null } } as unknown as GameContext, registry);
+    const guard = new FreezeGuard({ ...ctx, cinematic: { holdsFreeze: 'camera' in o, releaseCamera: vi.fn() } } as unknown as GameContext, registry);
     registry.update(1 / 60, ctx as unknown as GameContext);
     expect(registry.isLive('menagerie')).toBe(false);
     expect(pl.frozen).toBe(stillFrozen);

@@ -76,6 +76,9 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
   touch and keyboard. On a slower physical GPU, use `?perf&q=high` and record the displayed
   frame rate during the walk from Küchenhof through Waffensammlung. At low frame rates, check
   the upstairs crate prompt and audio mix on either side of the echo's staging boundary.
+  At the west vestibule door, fight with the wall close behind the camera and check shoulder
+  framing and the first smoke caption on the physical phone. At rest, check that the Messstab
+  follows the avatar's spine.
   In the Festsaal, find the choice before the fallback. Follow the exit through the garden and
   kennel after a smoke or pack return. For GPU acceptance, run the paired
   `e2e/gpu/palace-fire.gpu.ts` benchmark from PERFORMANCE §3.8 on the idle reference GPU.

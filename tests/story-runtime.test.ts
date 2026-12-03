@@ -30,6 +30,7 @@ import { ENDING_SLOT } from '../src/systems/story/title/actions';
 import { createStorySlice, staysAtHandover } from '../src/systems/story/engine';
 import { HOME } from '../src/systems/story/hub/home';
 import { ObjectiveView } from '../src/systems/story/objectives';
+import { CardDirector } from '../src/ui/cards';
 import { Waymark } from '../src/ui/waymark';
 import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
@@ -61,6 +62,7 @@ class Element {
   readonly dataset = {};
   readonly content = { firstElementChild: this };
   text = '';
+  getContext() { return null; }
   get childElementCount(): number { return this.children.length; }
   get firstElementChild(): Element | null { return this.children[0] ?? null; }
   get textContent(): string { return this.text + this.children.map((child) => child.textContent).join(''); }
@@ -181,7 +183,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
           const el = new Element();
           modalLayer.replaceChildren(el);
           modal = el;
-          return { el, get open() { return modal === el; }, setBody: (children: Element[]) => el.replaceChildren(...children),
+          return { el, get open() { return modal === el; }, get closed() { return modal !== el; }, setBody: (children: Element[]) => el.replaceChildren(...children),
             close: () => { if (modal === el) { modal = null; modalLayer.replaceChildren(); } } };
         },
       },
@@ -254,6 +256,50 @@ it('plays an approaching tour remark only once and only in its authored beat', a
   debug.goto('tour', 't14');
   game.events.emit('walk:remark', spring);
   expect(seen).toEqual([remark.id, spring.id]);
+});
+
+it('finishes the Abschied card before speaking the actual automatic quest turn-in', async () => {
+  const clue = 'clue.k2.abschied';
+  const quest = 'q.k2.warnung';
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.inventory.clues = ['clue.k2.warnung'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_6' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+    [quest]: { state: 'active', counts: { hof: 1, tuer: 1, abschied: 0 }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true });
+  const cards = new CardDirector(game.ctx.ui.hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards });
+  game.initQuests();
+  const dbg = game.dialogue();
+  chronik.frame(0, game.ctx);
+  const eventOrder: string[] = [];
+  game.events.on('clue:found', ({ id }) => { if (id === clue) eventOrder.push('found'); });
+  game.events.on('dialogue:say', ({ text }) => { if (text.startsWith('Ein kleines Jagdmesser')) eventOrder.push('turn-in'); });
+  const openModal = game.ctx.ui.modals.open.bind(game.ctx.ui.modals);
+  const open = vi.spyOn(game.ctx.ui.modals, 'open').mockImplementation((opts) => {
+    eventOrder.push('card');
+    return openModal(opts);
+  });
+  cards.hold('door-fade', true);
+  expect(window.kq!.chronik!.examine(clue)).toBe(true);
+  window.kq!.chronik!.skipEcho();
+  game.tick();
+  expect(eventOrder).toEqual(['found', 'turn-in']);
+  expect(cards.pending).toBe(1);
+  expect(dbg.state().dialogue?.text ?? '').not.toContain('Ein kleines Jagdmesser');
+
+  cards.hold('door-fade', false);
+  cards.tick(0.35);
+  expect(eventOrder).toEqual(['found', 'turn-in', 'card']);
+  expect(dbg.state().dialogue?.text ?? '').not.toContain('Ein kleines Jagdmesser');
+  open.mock.results[0]!.value.close();
+  for (let i = 0; i < 80 && !dbg.state().dialogue?.text.startsWith('Ein kleines Jagdmesser'); i++) {
+    dbg.finishTyping();
+    game.tick(0.25);
+  }
+  expect(dbg.state().dialogue?.text).toContain('Ein kleines Jagdmesser');
 });
 
 it('counts collected stones in discovery order and suppresses a lower toast after loading', async () => {
@@ -1990,6 +2036,9 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       game.pauseReasons.delete('travel');
     } else player.flying = false;
     place(second!.at + 2);
+    expect(dialogue.state().dialogue?.id).toBe(first!.line);
+    dialogue.finishTyping();
+    game.tick(10); // The walk up to the next remark gives the resumed one its reading time.
     for (let s = second!.at + 3; s < third!.at + 2; s += 1) place(s);
     expect(remarks.mock.calls.flat().map((r) => r.id)).toEqual([first!.line, third!.line]);
   });
@@ -2409,6 +2458,39 @@ it('does not start K2 memory comments under a card or carry them into the next m
   card.close();
   game.tick(1);
   expect(dialogue.shown()).toEqual(['laub.k2.sichern']);
+});
+
+it.each(['flight', 'travel'] as const)('resumes a walk remark after a freeze while deferring for %s', async (mode) => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_7' };
+  const game = await boot(initial);
+  const dialogue = game.dialogue();
+  const leg = CAMPAIGN_WALKS.find((walk) => walk.id === 'k1-karlslust')!;
+  const remark = leg.remarks[0]!;
+  Object.assign(game.player.position, leg.path.pointAt(remark.at));
+  barks.init(game.ctx);
+  try {
+    game.events.emit('dialogue:say', { id: remark.line, speaker: 'laub', text: leg.lines[0]!, priority: 'low' });
+    game.tick(0.1);
+    expect(dialogue.state().dialogue?.id).toBe(remark.line);
+    game.ctx.player.frozen = true;
+    if (mode === 'travel') game.pauseReasons.add('travel');
+    else game.ctx.player.flying = true;
+    game.tick(0.1);
+    expect(dialogue.state().pendingLines).toBe(1);
+
+    if (mode === 'travel') {
+      game.events.emit('travel:arrived', { id: 'target', from: { x: 0, z: 0 } });
+      game.pauseReasons.delete('travel');
+    } else game.ctx.player.flying = false;
+    game.tick(0.1);
+    expect(dialogue.state().dialogue).toBeNull();
+    game.ctx.player.frozen = false;
+    game.tick(0.1);
+    expect(dialogue.state().dialogue?.id).toBe(remark.line);
+  } finally {
+    barks.dispose();
+  }
 });
 
 it('applies bark quiet to walk and skill remarks delivered directly to story dialogue', async () => {

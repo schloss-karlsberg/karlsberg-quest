@@ -453,6 +453,11 @@ export class CardDirector {
     this.pump();
   }
 
+  /** A particular page owns the slot or is still waiting for it. */
+  hasModal(token: string): boolean {
+    return this.modalOwner === token || this.queue.some((page) => page.token === token);
+  }
+
   /** Modal cards waiting (tests). */
   get pending(): number {
     return this.queue.length;

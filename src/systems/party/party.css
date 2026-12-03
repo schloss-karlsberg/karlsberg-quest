@@ -90,6 +90,19 @@ html[data-kq-contrast] .kq-party-track {
   color: rgba(255, 255, 255, 0.82);
   text-shadow: 0 1px 3px #000;
 }
+.kq-party-hint {
+  position: relative;
+}
+.kq-party-hint::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -4px;
+  height: 3px;
+  border-radius: 2px;
+  background: #f3e6cc;
+  transform-origin: left center;
+  transform: scaleX(var(--kq-credits-skip-progress, 0));
+}
 .kq-party-skip {
   pointer-events: auto;
   min-height: 44px;

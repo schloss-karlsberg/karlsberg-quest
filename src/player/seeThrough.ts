@@ -121,6 +121,14 @@ const _fb = new Vector3();
 /** The character's own fade: the lens at the head (m from the head where it starts / bottoms out). */
 export const FADE_NEAR = 1.3;
 export const FADE_NEAR_MIN = 0.3;
+/**
+ * The lens inside the head (m from it): nothing of the character is drawn, the fight floor
+ * included. A wall right behind can press the short boom into the head (round 18); a 30 % body
+ * seen from inside showed the spectacles as two rings floating over the view. The character thins
+ * from its usual floor to nothing between `FADE_INSIDE_EDGE` and `FADE_INSIDE`.
+ */
+export const FADE_INSIDE = 0.3;
+export const FADE_INSIDE_EDGE = 0.5;
 /** …the fight's target hidden behind the body on screen, and the floor while a fight is on. */
 export const FADE_TARGET = 0.4;
 export const FADE_FIGHT_FLOOR = 0.45;
@@ -148,8 +156,8 @@ export function plausibleFadeBounds(head: number | null, halfWidth: number | nul
 /**
  * How solid (0..1) the third-person character should be drawn this frame (playtest round 9; round
  * 10 F-07): the lens close to the head (from `FADE_NEAR` m in) thins it down to 0.3, the fight's
- * target standing behind the body on screen to 0.4; in a fight never under 0.45 (the rig rises over
- * the shoulder instead of pressing into the head). `feet`: the character's ground point; `bounds`:
+ * target standing behind the body on screen to 0.4; in a fight never under 0.45, except with the
+ * lens inside the head (`FADE_INSIDE`), where nothing is drawn. `feet`: the character's ground point; `bounds`:
  * its head height and half-width (`FadeBounds`).
  */
 export function characterFadeWant(
@@ -177,6 +185,7 @@ export function characterFadeWant(
     }
   }
   if (fight) want = Math.max(want, FADE_FIGHT_FLOOR);
+  if (dc < FADE_INSIDE_EDGE) want *= Math.max(0, (dc - FADE_INSIDE) / (FADE_INSIDE_EDGE - FADE_INSIDE));
   return want;
 }
 

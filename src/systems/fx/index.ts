@@ -313,7 +313,7 @@ export default defineSystem({
     k3.update(dt);
     // bullet time: the era shift runs on the fixed steps, not on frame time (playtest round 10)
     shift.tick(dt);
-    if (stepsDriveVisualsNow(ctx.loop.manual, ctx.params) && !frozen) shift.advance(dt);
+    if (!frozen && (!ctx.loop.manual || stepsDriveVisualsNow(true, ctx.params))) shift.advance(dt);
     sliceTimer -= dt;
     if (sliceTimer <= 0) {
       sliceTimer = 1;
@@ -331,7 +331,7 @@ export default defineSystem({
   frame(dt, ctx) {
     installHooks(ctx);
     if (quality.sample(dt)) fire.rebuild();
-    if (!frozen && !stepsDriveVisualsNow(ctx.loop.manual, ctx.params)) shift.advance(dt);
+    if (!frozen && !ctx.pause.paused && ctx.loop.manual && !stepsDriveVisualsNow(true, ctx.params)) shift.advance(dt);
     else if (shift.active) shift.advance(0);
     warmer?.frame(dt, shift.active || fire.active || obl.active, shift.holdRadius);
     if (!pulseHold) pulse.frame(dt);

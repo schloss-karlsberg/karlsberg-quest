@@ -1,15 +1,16 @@
 import type { Color } from 'three';
 import type { GameContext } from './context';
-import type { Era } from './era';
+import { ERA_INFO, type Era } from './era';
 import type { GameSystem } from './systems';
 
 /** Game seconds a crossing may go without a milestone while its effect is not running. */
 export const SHIFT_STALL_SECONDS = 4;
 
 type GuardCtx = Pick<GameContext, 'events' | 'era' | 'state' | 'post'> & {
+  world?: Pick<GameContext['world'], 'palace'>;
   player: { frozen: boolean; lookLocked: boolean };
   save?: { hold(reason: string, on: boolean): void };
-  cinematic?: { readonly cameraOwner: string | null };
+  cinematic?: Pick<GameContext['cinematic'], 'holdsFreeze' | 'releaseCamera'>;
 };
 
 export interface GuardRegistry {
@@ -69,12 +70,14 @@ export class FreezeGuard {
     const s = this.shift;
     if (!s) return;
     s.quiet += dt;
+    this.ctx.player.frozen = true;
     // a running fx has its own watchdog on the effect clock (fx/shift/shift.ts tick)
     if (this.systems.isLive(this.fxId)) return;
     if (s.quiet >= SHIFT_STALL_SECONDS) this.settleShift();
   }
 
   private disabled(id: string): void {
+    this.ctx.cinematic?.releaseCamera(id, 'disabled');
     const sys = this.systems.get(id);
     let held = false;
     try {
@@ -89,17 +92,8 @@ export class FreezeGuard {
     this.ctx.player.lookLocked = false;
   }
 
-  /** A cinematic camera or a live system (an ending's stage, the caught curtain) still holds the player. */
   private heldElsewhere(): boolean {
-    if (this.ctx.cinematic?.cameraOwner) return true;
-    for (const other of this.systems.liveSystems()) {
-      try {
-        if (other.holdsFreeze?.() === true) return true;
-      } catch {
-        return true;
-      }
-    }
-    return false;
+    return this.ctx.cinematic?.holdsFreeze === true || liveSystemHoldsFreeze(this.systems);
   }
 
   /**
@@ -119,15 +113,20 @@ export class FreezeGuard {
         ctx.era.set(s.to);
         ctx.events.emit('shift:midpoint', { from: s.from, to: s.to, reason: s.reason });
       }
+      ctx.world?.palace.setMode(ERA_INFO[s.to].palace);
       const pu = ctx.post?.uniforms;
       if (pu?.uShift) pu.uShift.value = 0;
       if (pu?.uDesaturate) pu.uDesaturate.value = 0;
       (pu?.uFlash?.value as Color | undefined)?.setRGB?.(0, 0, 0);
     } finally {
-      if (!this.heldElsewhere()) ctx.player.frozen = false;
+      ctx.player.frozen = this.heldElsewhere();
       if (s.reason !== 'caught') ctx.state.mutable.meta.shifts++;
       ctx.events.emit('shift:done', { from: s.from, to: s.to, reason: s.reason });
-      ctx.save?.hold('shift', false);
+      if (!this.shift) {
+        ctx.player.frozen = this.heldElsewhere();
+        if (!ctx.player.frozen) ctx.player.lookLocked = false;
+        ctx.save?.hold('shift', false);
+      }
     }
   }
 
@@ -135,4 +134,16 @@ export class FreezeGuard {
     for (const off of this.offs.splice(0)) off();
     this.shift = null;
   }
+}
+
+/** A failed reporter is treated as holding until the runner disables it. */
+export function liveSystemHoldsFreeze(registry: Pick<GuardRegistry, 'liveSystems'>): boolean {
+  for (const system of registry.liveSystems()) {
+    try {
+      if (system.holdsFreeze?.()) return true;
+    } catch {
+      return true;
+    }
+  }
+  return false;
 }
