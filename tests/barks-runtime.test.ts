@@ -205,7 +205,7 @@ it('holds a bark during an authored pause between lines', () => {
   expect(said).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'laub.bark.scan.1' }));
 });
 
-it.each(['ending choice', 'burn stage', 'cinematic', 'staged controls', 'world quiet'] as const)(
+it.each(['ending choice', 'burn stage', 'cinematic', 'world quiet'] as const)(
   'drops bark requests and idle time during %s', (scene) => {
     const { ctx, state, events, line, step, idle, said, hooks } = setupBarks();
     line('laub.bark.return.03', 'hub:enter');
@@ -216,7 +216,6 @@ it.each(['ending choice', 'burn stage', 'cinematic', 'staged controls', 'world q
     if (scene === 'ending choice') Object.assign(story, { chapter: 'enden', active: true, beat: 'e1' });
     if (scene === 'burn stage') Object.assign(story, { chapter: 'enden', active: true, beat: 'e2', ending: 'burn' });
     if (scene === 'cinematic') state.mutable.systems.cinematic = { playing: 'intro' };
-    if (scene === 'staged controls') ctx.player.frozen = true;
     if (scene === 'world quiet') events.emit('world:quiet', { on: true, reason: 'party' });
 
     step(0.1);
@@ -256,4 +255,38 @@ it.each(['museum', 'burn', 'keep'] as const)('applies Laub’s farewell in free 
   const spoken = hooks.state().spoken.map((entry) => entry.id);
   expect(spoken).toContain('marlene.bark.radio.01');
   expect(spoken.includes(id)).toBe(ending === 'keep');
+});
+
+it('holds an era shift\'s arrival and return barks while the shift freezes the player', () => {
+  const { ctx, era, events, line, step, idle, said, hooks } = setupBarks();
+  line('laub.bark.enter_1789.01', 'era:change');
+  line('laub.bark.return.01', 'hub:enter');
+  ctx.state.mutable.systems.story = { ...createStorySlice(), chapter: 'k1', active: true, beat: 'k1_2' };
+  step(12);
+  // the shift freezes the player before its midpoint fires era:change (fx/shift/shift.ts)
+  ctx.player.frozen = true;
+  era.current = '1789';
+  events.emit('era:change', { from: 'today', to: '1789' });
+  expect(hooks.state().pending).toEqual(['era:change']);
+  step(2);
+  expect(said).not.toHaveBeenCalled();
+  ctx.player.frozen = false;
+  step(0.1);
+  expect(said).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'laub.bark.enter_1789.01' }));
+
+  // holding Q home: hub:enter fires at the midpoint, still frozen
+  hooks.advance(60);
+  ctx.player.frozen = true;
+  era.current = 'today';
+  events.emit('era:change', { from: '1789', to: 'today' });
+  events.emit('hub:enter', {});
+  step(1.5);
+  expect(said).toHaveBeenCalledTimes(1);
+  ctx.player.frozen = false;
+  step(0.1);
+  expect(said).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'laub.bark.return.01' }));
+  // frozen time is not idle time
+  ctx.player.frozen = true;
+  step(70);
+  expect(idle).not.toHaveBeenCalled();
 });

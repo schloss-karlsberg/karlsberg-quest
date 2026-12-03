@@ -10,7 +10,9 @@
  *                        (fire:room 'burning' + room:enter {roomId} from the interiors feature)
  * Quiet: echoes, NPC conversations, story lines on screen, modals, the caught curtain, memorial
  * places (built-in Rondell; story `memorial` action → 'memorial:set'), flag `barks.quiet`.
- * Cinematics, staged controls and the ending sequence discard gameplay bark requests outright.
+ * Cinematics, a quiet world and the ending sequence discard gameplay bark requests outright;
+ * staged controls (an era shift, a set piece) hold them, so a shift's arrival and return barks
+ * still play once the player moves again.
  * Laub is also silent before the compass first speaks and after Museum or Verbrennen.
  * Spoken through 'dialogue:say' (the story's presenter shows it; subtitles without a story).
  * Debug/test API: window.kq.barks.
@@ -201,7 +203,7 @@ class BarksRuntime {
         if (id && ids.some((v) => this.burning.has(v))) this.ctx.events.emit('bark:enter-fire', { roomId: id });
       } else if (id && this.room?.[0] === id) this.room = null;
     }
-    if (this.now < this.introUntil || this.sceneQuiet()) return;
+    if (this.now < this.introUntil || this.sceneDrops()) return;
     const lines = this.ctx.content.dialogueFor(name).filter((l) => isBarkLine(l.id) && !this.mutedLines.has(l.id));
     if (!lines.length) return;
     const st = this.ctx.state.state;
@@ -241,6 +243,16 @@ class BarksRuntime {
     return null;
   }
 
+  /**
+   * Endings, cinematics and a quiet world discard requests outright. Staged controls only hold
+   * them: an era shift freezes the player while it fires era:change and hub:enter, and the arrival
+   * and return barks of an ordinary shift must still play once it hands the controls back.
+   */
+  private sceneDrops(): boolean {
+    const reason = this.sceneQuiet();
+    return reason !== null && reason !== 'stage';
+  }
+
   quiet(): string | null {
     return this.sceneQuiet() ?? this.conversationQuiet();
   }
@@ -265,7 +277,7 @@ class BarksRuntime {
     const s = this.slice;
     s.t += dt;
     if (this.sceneQuiet()) {
-      this.requests = [];
+      if (this.sceneDrops()) this.requests = [];
       this.onInput();
       return;
     }
