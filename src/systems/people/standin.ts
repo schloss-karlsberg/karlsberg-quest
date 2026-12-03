@@ -349,6 +349,8 @@ export interface PersonTick {
   dist?: number;
   /** Distance from the active third-person sight line (look.ts `lensDistance`), when eligible. */
   lens?: number;
+  /** What stays at the lens (look.ts `lensFade`'s `ghost`): a watcher keeps `WATCHER_LENS_GHOST`. */
+  lensGhost?: number;
 }
 
 /** Debug / test snapshot of a person (`kq.people.get`). */
@@ -826,7 +828,7 @@ export class StandInPerson implements Person {
         this.showLod();
       }
     }
-    const alpha = this.look === 'solid' ? lensFade(f.lens) : 1;
+    const alpha = this.look === 'solid' ? lensFade(f.lens, f.lensGhost) : 1;
     if (alpha !== this.lensAlpha) {
       this.lensAlpha = alpha;
       if (this.look === 'solid') for (const part of this.parts) this.applyLens(part, alpha);

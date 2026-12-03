@@ -857,6 +857,8 @@ export interface FigureFrame {
    * `lensFade`; round thirteen R13-8, walkers filled the frame).
    */
   lens?: number;
+  /** What stays at the lens (look.ts `lensFade`'s `ghost`; a watcher: `WATCHER_LENS_GHOST`). Default: nothing. */
+  lensGhost?: number;
 }
 
 /** A placed NPC's figure as the npc runtime drives it: a ghost (`GhostFigure`) or a solid person (solid.ts). */

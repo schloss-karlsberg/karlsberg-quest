@@ -13,6 +13,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import tourStory from '../content/story/00-tour.story.json';
 import type { LoadedModel } from '../src/assets/loader';
+import { WATCHER_LENS_GHOST } from '../src/systems/npc/look';
 import { ROSTER } from '../src/systems/npc/roster';
 import { bodySpot, faceYaw, talkCues } from '../src/systems/npc/bind';
 import {
@@ -1051,6 +1052,10 @@ describe('authored guide (MPFB build behind the contract)', () => {
     expect(guide.state().lensAlpha).toBe(0);
     reg.tick(0, cam, { ...settings, lensFade: true, chest: { x: 0, y: 1.2, z: 0.6 } });
     expect(guide.state().lensAlpha).toBe(1);
+    // a watcher (a stealth guard bound to this body) stays a ghost in the sight line, never gone
+    reg.tick(0, cam, { ...settings, lensFade: true, chest: { x: 0, y: 1.2, z: -3.4 }, watchers: new Set(['imhoff']) });
+    expect(guide.state().lensAlpha).toBeCloseTo(WATCHER_LENS_GHOST, 5);
+    expect(material(guide)).toMatchObject({ alphaHash: true });
     cam.z = 0.1;
     reg.tick(0, cam, settings);
     expect(material(guide)).toBe(guideSolid);

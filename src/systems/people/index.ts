@@ -57,6 +57,8 @@ let ctxRef: GameContext | null = null;
 let hooked = false;
 let conversation: string | undefined;
 const drives = new Map<string, number>();
+/** Npc ids placed as watchers ('npc:spawn' with `watch`): their bodies stay a ghost at the lens. */
+const watchers = new Set<string>();
 /** The character's chest this frame (scratch): the far end of the lens sight line. */
 const chest = { x: 0, y: 0, z: 0 };
 
@@ -122,6 +124,11 @@ export default defineSystem({
       (x, z) => ctx.world.heightAt(x, z),
     );
     ctx.people = reg;
+    ctx.events.on('npc:spawn', (p) => {
+      if (p.watch) watchers.add(p.npc);
+      else watchers.delete(p.npc);
+    });
+    ctx.events.on('npc:despawn', ({ npc }) => watchers.delete(npc));
     ctx.events.on('npc:conversation', ({ npc, open }) => {
       if (open) conversation = npc;
       else if (conversation === npc) conversation = undefined;
@@ -156,6 +163,7 @@ export default defineSystem({
       lensFade: ctx.player.thirdPerson && !ctx.player.rig.photoMode && !ctx.cinematic?.cameraOwner,
       chest,
       partner: conversation ? r.bySpeaker(conversation) : undefined,
+      watchers,
     });
   },
   dispose() {
@@ -166,6 +174,7 @@ export default defineSystem({
     if (hooked && window.kq) delete window.kq.people;
     hooked = false;
     conversation = undefined;
+    watchers.clear();
     ctxRef = null;
   },
 });

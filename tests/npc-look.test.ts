@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import type { LoadedModel } from '../src/assets/loader';
 import { type CharacterModel, costumeFor, modelFor } from '../src/systems/characters/catalog';
 import { GhostFigure } from '../src/systems/npc/figure';
-import { LENS_FADE, SOLID_FADE_S, drawnAt, fadeToward, figureLook, kneels, lensDistance, lensFade, lensFor, loadedPlacement } from '../src/systems/npc/look';
+import { LENS_FADE, SOLID_FADE_S, WATCHER_LENS_GHOST, drawnAt, fadeToward, figureLook, kneels, lensDistance, lensFade, lensFor, loadedPlacement } from '../src/systems/npc/look';
 import { RiggedNpc } from '../src/systems/npc/rigged';
 import { ROSTER, lookFor } from '../src/systems/npc/roster';
 import { SolidFigure } from '../src/systems/npc/solid';
@@ -194,6 +194,20 @@ describe('npc look: a solid person on the real models', () => {
     const mid = lensFade((LENS_FADE.near + LENS_FADE.far) / 2);
     expect(mid).toBeGreaterThan(0.4);
     expect(mid).toBeLessThan(0.6);
+    fig.dispose();
+  });
+
+  it('keeps a watcher a ghost at the lens and in the sight line, never gone (review of round sixteen)', async () => {
+    // a stealth guard the player cannot see is unfair, as an enemy would be
+    expect(lensFade(0.2, WATCHER_LENS_GHOST)).toBeCloseTo(WATCHER_LENS_GHOST, 5);
+    expect(lensFade(LENS_FADE.far, WATCHER_LENS_GHOST)).toBe(1);
+    expect(lensFade(undefined, WATCHER_LENS_GHOST)).toBe(1);
+    const fig = await solid('liese');
+    for (let i = 0; i < 60; i++) fig.frame(DT, { ...frame, lens: 0.4, lensGhost: WATCHER_LENS_GHOST });
+    expect(fig.opacity).toBeCloseTo(WATCHER_LENS_GHOST, 2);
+    expect(fig.object.visible).toBe(true);
+    for (let i = 0; i < 60; i++) fig.frame(DT, { ...frame, lens: 0.4 });
+    expect(fig.opacity).toBe(0);
     fig.dispose();
   });
 

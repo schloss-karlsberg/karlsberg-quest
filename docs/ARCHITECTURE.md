@@ -268,7 +268,9 @@ people-API visitors of the tour) are not drawn at the rig's lens or between it a
 the character's chest (the line ends a metre before the character and narrows towards it, so
 whoever the player walks up to stays whole), `lensFade` takes it from gone at 1.0 m to whole at
 1.5 m (`lensFor`: not in photo mode, not under a cut-scene camera, not for the conversation
-partner; rounds thirteen and sixteen, TASK-230). A low prop does not stop the boom: a
+partner; rounds thirteen and sixteen, TASK-230). A watcher (a placement with `watch`, the guards
+of the stealth stretches, also when bound to a people-API body) keeps a 30 % ghost there
+(`WATCHER_LENS_GHOST`): a guard the player cannot see would be unfair. A low prop does not stop the boom: a
 set-dressing solid can carry the world height of its top (`Solid.top`, `SetBuilder.box` /
 `circle`), the camera's probes pass the height the lens travels at, and a solid that ends
 0.28 m below it is passed over (the Quelle's wall, trough, basin, board and boulders, the tour's

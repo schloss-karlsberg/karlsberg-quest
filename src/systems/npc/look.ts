@@ -103,11 +103,18 @@ export function lensDistance(lens: P3, chest: P3 | null | undefined, feet: P3, h
  * character, dithers away instead of filling the frame (round thirteen R13-8, round sixteen).
  * Unknown distance: whole.
  */
-export function lensFade(lens: number | undefined): number {
+export function lensFade(lens: number | undefined, ghost: number = LENS_FADE.ghost): number {
   if (lens === undefined || !Number.isFinite(lens)) return 1;
   const t = Math.min(1, Math.max(0, (lens - LENS_FADE.near) / (LENS_FADE.far - LENS_FADE.near)));
-  return LENS_FADE.ghost + (1 - LENS_FADE.ghost) * t * t * (3 - 2 * t);
+  return ghost + (1 - ghost) * t * t * (3 - 2 * t);
 }
+
+/**
+ * What stays of a watcher (a placement with `watch`: the guards of the stealth stretches) at the
+ * lens or in the sight line: a ghost, never nothing. A guard the player cannot see is unfair, as an
+ * enemy would be (combat/visuals.ts keeps an enemy in the way at 0.3 for the same reason).
+ */
+export const WATCHER_LENS_GHOST = 0.3;
 
 /**
  * The sight-line distance a figure's fade reads (`FigureFrame.lens`), or undefined (drawn whole): only the
