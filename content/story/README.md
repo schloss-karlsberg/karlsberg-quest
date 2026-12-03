@@ -272,8 +272,9 @@ shows no prompt of its own for it, so a prompt never promises an E that does not
 
 **Choices.** `modal` (default) is a field-book card that pauses the game; options are picked by
 click or keys 1–n. `modal: false` is an inline card while the game runs on; an option with
-`when` (any condition without events, e.g. `{ "lantern": true }`) is taken as soon as it holds
-(chapter 2's gate: lit = "leuchten", dark = "dunkel"). The fuse (`seconds`) burns on game time
+`when` (any condition without events) is taken as soon as it holds. If every option omits
+`when`, the inline answers are buttons and accept keys 1–n. The gate uses these explicit
+answers after the departure memory, with a 60-second deadline and darkness as its fallback. The fuse (`seconds`) burns on game time
 (real time while a modal pauses the game; `kq.step` drives it headless); when it runs out,
 `fallback` (index) is taken. The answer writes the option's `set` flags and
 `choice.<id>` = option `key` (or index), emits `story:choice {id, option}` and runs the option's
@@ -317,6 +318,12 @@ Lines with `step` play in order as one sequence. Who speaks what:
   first 12 s of a chapter, at memorial places (built-in Rondell 1815/348 r 20, `memorial` action,
   flag `barks.quiet`). It also emits `bark:idle` (60 s without input) and `bark:enter-fire` (a fire
   starts, or `room:enter` into a burning room).
+
+The radio trims optional history and ambient remarks first once more than two lines are waiting
+or an optional line has waited ten game seconds. Optional means a bark, a walk remark, a
+memory aside, a quest's history line or an unnamed low hint; a quest giver's turn-in line and
+every story line stay. Keep instructions and plot outside optional asides. At the end of February, use `wait` on closing lines and a bounded timer as a fallback
+before opening July. The July handoff clears the February queue.
 
 **Epilogue.** The endings pack's `epilog:line {block, ending?, flag?, value?}` lines are assembled
 (`endings/assemble.ts`, bible 06-enden §6): one sentence per block in pack order; a flagged block

@@ -248,3 +248,29 @@ describe('required campaign fights with main-quest gear and unspent talents', ()
     expect(wins).toBeGreaterThanOrEqual(18);
   });
 });
+
+
+it('bounds Pikeur reinforcements through a complete marker-route fight', () => {
+  const relevant = markerRouteFights().filter(({ enc }) => ['pikeur', 'schuldbuch', 'steinbrecher'].includes(enc.kind));
+  const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
+  for (const { name, enc, build, balsam } of relevant) {
+    const trials = Array.from({ length: 24 }, (_, i) => humanFight(build, enc, i + 1, { profile: { ...COMPETENT, balsam } }));
+    const won = trials.filter((trial) => trial.won);
+    if (process.env.KQ_R18_REPORT) console.log({
+      name, won: won.length, seconds: median(won.map((trial) => trial.seconds)),
+      enemyHp: median(won.map((trial) => trial.enemyHp)),
+      dps: median(won.map((trial) => trial.damageTaken / trial.seconds)).toFixed(2), balsam,
+      peakAdds: Math.max(...trials.map((trial) => trial.peakAdds)),
+      phaseAdds: Math.max(...trials.flatMap((trial) => Object.values(trial.addsByPhase))),
+      lateAdds: Math.max(...trials.map((trial) => trial.lateAdds)),
+    });
+    if (enc.kind !== 'pikeur') continue;
+    expect(won.length).toBeGreaterThanOrEqual(20);
+    expect(median(won.map((trial) => trial.seconds))).toBeLessThan(95);
+    for (const trial of trials) {
+      expect(trial.peakAdds).toBeLessThanOrEqual(2);
+      expect(Object.values(trial.addsByPhase).every((count) => count <= 2)).toBe(true);
+      expect(trial.lateAdds).toBe(0);
+    }
+  }
+});

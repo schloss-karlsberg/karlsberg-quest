@@ -210,7 +210,7 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
       k.step(30);
     });
     expect(await page.evaluate(() => window.kq!.ctx.player.frozen)).toBe(false);
-    // the farewell, through the other crack
+    // The farewell starts behind the same door and opens on the room-side crack.
     await page.evaluate(() => {
       const k = window.kq as Any;
       k.teleport(1268, -1113.5, 0, 0);
@@ -223,6 +223,7 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
     expect(total1 + total2).toBeLessThanOrEqual(20);
     await advance(page, 3.6);
     await shot(page, 'k2-abschied');
+    await expect(page.getByTestId('door-crack').locator('.hint')).toBeVisible();
     await advance(page, 30);
     expect(errors).toEqual([]);
   });

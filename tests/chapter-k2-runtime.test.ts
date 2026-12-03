@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import k2Quests from '../content/quests/02-kapitel-2.quests.json';
 import { loadBundledContent } from '../src/content/db';
 import type { GameContext } from '../src/core/context';
 import type { Era } from '../src/core/era';
@@ -114,15 +115,25 @@ async function setup(chapter = 'k2', beat = 'k2_10', initialEra: Era = night, st
     events.emit('era:change', { from, to });
     events.emit('shift:done', { from, to });
   };
-  return { state, save, events, story, start, step, changeEra, packSpawned, position, teleport, shiftHeld };
+  return { ctx, state, save, events, story, start, step, changeEra, packSpawned, position, teleport, shiftHeld };
 }
 
 describe('Chapter 2 story runtime: the parforce hunt', () => {
+  it('points to the terrace at once and starts the hunt after the four-second lead-in', async () => {
+    const { story, step, packSpawned } = await setup();
+    step();
+    expect(story.state().objective?.text).toMatch(/^Lauf!/);
+    step(3);
+    expect(packSpawned).not.toHaveBeenCalled();
+    step(2);
+    expect(packSpawned).toHaveBeenCalledExactlyOnceWith(night);
+  });
+
   it('restarts the horn after title Continue drops its scheduled spawn', async () => {
     const { state, save, story, start, step, events, packSpawned } = await setup();
     step(3);
     expect(state.state.flags['k2.jagd_laeuft']).toBe(true);
-    expect(story.shown()).toContain('jost.k2.04');
+    expect(story.state().objective?.text).toMatch(/^Lauf!/);
     expect(packSpawned).not.toHaveBeenCalled();
     const liveState = state.mutable;
     save.autosave('title', true);
@@ -204,6 +215,74 @@ describe('Campaign transitions', () => {
     expect(after.flags[flag]).toBe(true);
     expect(after.player).toEqual(legacy.player);
     expect(after.version).toBe(legacy.version);
+  });
+
+  it('keeps the Parforce turn-in and the closing lines ahead of the July opening', async () => {
+    const { ctx, state, story, events, step } = await setup('k2', 'k2_12', 'today');
+    state.mutable.flags['quest.q.k2.parforce'] = 'done';
+    state.mutable.flags['flag.k2_tor'] = 'leuchten';
+    const quest = k2Quests.quests.find((q) => q.id === 'q.k2.parforce')!;
+    const history = quest.history![0]!;
+    const spokenAtHandoff = vi.fn();
+    events.on('story:chapter', ({ id }) => { if (id === 'k3') spokenAtHandoff([...story.shown()]); });
+    const closing = ['test.parforce.return', 'laub.k2.tor_licht', 'marlene.k2.abend', 'laub.k2.ende', 'laub.k2.ende.b'];
+    Object.assign(ctx.ui.modals, { count: 1 });
+    // As the quest system sends them: both lines are lore, only the history line is optional.
+    events.emit('dialogue:say', { id: closing[0], speaker: 'laub', text: quest.turnin_lines![0]!.text, keep: true, lore: true });
+    events.emit('dialogue:say', { id: 'test.parforce.history', speaker: 'laub', text: history.text, keep: true, lore: true, history: true });
+    step(8);
+    expect(story.state().beat).toBe('k2_12');
+    expect(story.shown()).not.toContain('marlene.k2.abend');
+    Object.assign(ctx.ui.modals, { count: 0 });
+    step(55);
+    expect(story.state().chapter).toBe('k3');
+    expect(spokenAtHandoff).toHaveBeenCalledOnce();
+    const spoken = (spokenAtHandoff.mock.calls[0]![0] as string[]).filter((id) => closing.includes(id));
+    // Beat lines may go ahead of the turn-in (lore); the cliffhanger comes last, in order.
+    expect([...spoken].sort()).toEqual([...closing].sort());
+    expect(spoken.slice(-2)).toEqual(closing.slice(-2));
+    expect(story.shown()).not.toContain('test.parforce.history');
+  });
+
+  it('holds the February completion card in its own beat before July', async () => {
+    const { state, story, step } = await setup('k2', 'k2_13', 'today');
+    const attrs = vi.spyOn(TestElement.prototype, 'setAttribute');
+    state.mutable.flags['k2.closing.heard'] = true;
+    step();
+    expect(story.state().beat).toBe('k2_13b');
+    expect(attrs).toHaveBeenCalledWith('data-testid', 'story-card');
+    attrs.mockRestore();
+    step(5);
+    expect(story.state().beat).toBe('k2_13b');
+    step(3);
+    expect(story.state().chapter).toBe('k3');
+  });
+
+  it('waits for the player to reach the Ehrenhof before the departure starts', async () => {
+    const { position, story, step } = await setup('k2', 'k2_7');
+    Object.assign(position, { x: 1241, z: -1123 });
+    step(2);
+    expect(story.state().beat).toBe('k2_7');
+    Object.assign(position, { x: 1222, z: -1118 });
+    step();
+    expect(story.state().beat).toBe('k2_8');
+  });
+
+  it('grants the dam approach balm once before the fight and keeps the receipt on Continue', async () => {
+    const { state, events, step, position, changeEra, start } = await setup('k2', 'k2_11');
+    const grant = vi.fn();
+    events.on('item:grant', grant);
+    step(2);
+    expect(grant).not.toHaveBeenCalled();
+    Object.assign(position, { x: 874, z: -883 });
+    step();
+    expect(grant).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ item: 'item.balsam', count: 1 }));
+    expect(state.state.flags['k2.damm_balsam']).toBe(true);
+    changeEra('today');
+    changeEra(night);
+    start();
+    step(2);
+    expect(grant).toHaveBeenCalledOnce();
   });
 
   it('reoffers the missed Landremont echo in February, even without the departure clue', async () => {
@@ -333,5 +412,23 @@ describe('Campaign transitions', () => {
     const { story, step } = await setup(chapter, beat, 'today');
     step();
     expect(story.state().objective).toMatchObject({ id, x, z });
+  });
+});
+
+describe('Chapter 2 gate choice', () => {
+  it('names the decision in the tracker and reports the answer as a priority notice', async () => {
+    // Playtest of PR #210: the answer waited 50 s behind routine tips; the tracker still said „Warte …“.
+    const { ctx, events, story, step } = await setup('k2', 'k2_8');
+    const toast = vi.fn();
+    Object.assign(ctx.ui, { toast });
+    step(1);
+    expect(story.state().objective?.text).toMatch(/^Die Wagen fahren ab/);
+    events.emit('echo:end', { id: 'clue.k2.fackeln' });
+    step(0.5);
+    expect(story.choice()).toBe('k2.tor');
+    expect(story.state().objective?.text).toBe('Heimleuchten oder im Dunkeln bleiben? Wähle auf der Karte.');
+    expect(story.choose(0)).toBe(true);
+    step(0.5);
+    expect(toast).toHaveBeenCalledWith('Du leuchtest ihnen heim.', undefined, undefined, 'receipt', undefined);
   });
 });

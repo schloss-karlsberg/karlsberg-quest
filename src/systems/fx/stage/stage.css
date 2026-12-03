@@ -70,15 +70,6 @@
   color: rgba(239, 230, 210, 0.85);
   text-shadow: 0 1px 3px #000;
 }
-.kq-door-crack .hint b {
-  display: inline-block;
-  min-width: 1.4em;
-  padding: 0 0.3em;
-  border: 1px solid rgba(239, 230, 210, 0.6);
-  border-radius: 3px;
-  font-weight: 600;
-}
-
 /* K2: ice flowers on the Bussole glass and at the edges of the view; the thaw, a thread of smoke */
 .kq-frost-glass {
   position: absolute;

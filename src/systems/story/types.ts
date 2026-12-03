@@ -436,8 +436,8 @@ export interface AutosaveAction extends ActionBase {
 }
 /**
  * A choice. `modal` (default): a field-book card that pauses the game, picked with a click or
- * keys 1–n. `modal: false`: an inline card in the HUD (the game runs on) resolved by the options'
- * `when` conditions (e.g. the gate in ch. 2: lantern lit = "leuchten", dark = "dunkel").
+ * keys 1–n. `modal: false`: an inline card in the HUD while the game runs on. Options with
+ * `when` resolve automatically. When every option omits `when`, click or use keys 1–n.
  * After `seconds` (game time) the `fallback` option is taken. The answer is stored as
  * `choice.<id>` = option key (or index) plus the option's `set` flags; `then` actions run.
  */

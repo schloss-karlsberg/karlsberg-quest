@@ -159,7 +159,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   // ---- title screen (shown immediately while data loads)
   let ctxRef: GameContext | null = null;
   const title = new TitleScreen({
-    save,
+    save, params,
     onStart: (mode) => {
       if (mode === 'continue') applyStartOverrides();
       startGame(mode === 'new' ? 'new' : 'restore');

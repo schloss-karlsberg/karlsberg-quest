@@ -235,6 +235,29 @@ describe('smoke teaching and retries', () => {
     }
   });
 
+  it('buys air while a fight is within a few metres; lingering keeps the 15 s first-run limit', () => {
+    // Playtest of main: six Glutlinge at the K3 stair foot; a fighting player was knocked out by
+    // smoke at full health after 14.4 s (17.4 s on the retry).
+    const a = attempt();
+    const ctx = (a.fire as unknown as { ctx: GameContext }).ctx;
+    const p = ctx.player.position;
+    let enemies = [{ x: p.x + 3, y: p.y, z: p.z }];
+    Object.assign(ctx, { combatTargets: () => enemies });
+    for (let tick = 0; tick < 30 * 60; tick++) a.fire.update(1 / 60);
+    expect(a.caught).not.toHaveBeenCalled();
+    // The fight is won: the danger returns at the normal rate.
+    enemies = [];
+    for (let tick = 0; tick < 15 * 60; tick++) a.fire.update(1 / 60);
+    expect(a.caught).toHaveBeenCalledOnce();
+    // An enemy beyond the range or on another floor buys nothing.
+    const far = attempt();
+    const farCtx = (far.fire as unknown as { ctx: GameContext }).ctx;
+    const q = farCtx.player.position;
+    Object.assign(farCtx, { combatTargets: () => [{ x: q.x + 9, y: q.y, z: q.z }, { x: q.x, y: q.y + 4, z: q.z }] });
+    for (let tick = 0; tick < 15.2 * 60; tick++) far.fire.update(1 / 60);
+    expect(far.caught).toHaveBeenCalledOnce();
+  });
+
   it.each([[false, 15, 18], [true, 30, 36]])('gives a stable saved retry allowance per building (crouch %s)', (crouched, first, retry) => {
     const fill = (a: ReturnType<typeof attempt>, seconds: number) => {
       for (let tick = 0; tick < (seconds - 0.1) * 60; tick++) a.fire.update(1 / 60);

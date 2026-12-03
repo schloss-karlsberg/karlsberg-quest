@@ -475,3 +475,22 @@ the old west trench dealt 11.6 HP over 11.9 s (0.97 HP/s). The staged trench dea
 Both Baumagazin stages dealt 0 HP in this seed. This uses the shared combat simulation. The
 playtest's run at 196 HP spent four balsams in 20 s and was knocked out. The headless run uses
 the encounter fixture's 238 HP build and omits the story's Steinfraß clock.
+
+
+### Round 18 Pikeur reinforcement pass
+
+Twenty-four seeded competent runs used mandatory-route gear and the boss fight's guaranteed
+balm floor. The HP column sums every distinct opponent's maximum HP, including summoned adds,
+at the median of winning runs. Incoming damage per second uses the same winning runs.
+
+| Encounter | Median enemy HP | Median seconds | Incoming HP/s | Balms |
+| --- | ---: | ---: | ---: | ---: |
+| Schuldbuch | 530 | 42.0 | 2.18 | 4 |
+| Pikeur before | 700 | 42.0 | 1.61 | 3 |
+| Pikeur after | 628 | 40.7 | 1.29 | 3 |
+| Steinbrecher | 1,028 | 48.0 | 0.77 | 4 |
+
+The Pikeur calls at most two Streuner per phase and fields at most two at once. Calls stop at
+25% health, including the phase-change roar. The seeded fight is already between the other
+bosses in incoming pressure, so the 12% departure and the reached-phase retry are retained.
+The approach provides one of the three guaranteed balms earlier, before the fight starts.

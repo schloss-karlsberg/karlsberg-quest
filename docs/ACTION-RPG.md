@@ -861,7 +861,7 @@ quest validator rejects `stance`). What the epilogue tells now comes from what t
 | Deed | How it is recorded | Epilogue slot |
 | --- | --- | --- |
 | side quests done (all 16) | the quest state mirror `quest.<id>` = `done` | one per chapter: `vermessung` (prolog), `hof` (K1), `flucht-tat` (K2), `brand` (K3), `steine` (K4); `meute-namen` (K1 Hundenamen) |
-| the lantern at the gate (K2) | `flag.k2_tor` = `leuchten` · `dunkel` (story `choice` with lantern conditions) | `flucht` |
+| the lantern at the gate (K2) | `flag.k2_tor` = `leuchten` · `dunkel` (explicit inline story choice) | `flucht` |
 | what is carried out of the Festsaal (K3) | `flag.k3_objekt` = `tuergriff` · `dukat` · `uhr` · `nichts` | `objekt` (per ending) |
 | lying down at the Zwinger (K4) | `quest.q.k4.stellen` = `done` | `meute` |
 
@@ -882,7 +882,9 @@ scripts/content-build/enden.mjs --story`). The old stance flags (`flag.p_spuren`
 …) are no longer written or read; `k4_15` keeps the `readings` action for old saves only.
 
 The two story choices stay story choices, and both are physical: the gate (`k2.tor`, lantern up or
-down) and the Festsaal object (`k3.objekt`, which also becomes a charm).
+down) and the Festsaal object (`k3.objekt`, which also becomes a charm). The gate asks after
+the departure memory ends. Keys 1 and 2 or the answer buttons set the lantern and record the
+deed. The lantern control previews the light. The gate chooses darkness after 60 game seconds.
 
 ## 9. Technical contract
 
@@ -1249,6 +1251,10 @@ As built (`content/quests/02-kapitel-2.quests.json`, `scripts/content-build/kapi
 | `q.k2.bodenbrett` "Das Bodenbrett" | side | Laub (after `q.k2.wachbuch`) → auto | **2 Irrlichter** in the gallery (1205/−1205); watch Soll's candle (`clue.k2.soll`) | irrlicht ×2 | 80 XP | cx.25, cx.26 |
 | `q.k2.lichter` "Lichter im Wald" | side | Laub (after `q.k2.wachbuch`) → Laub | three lights on the slope, each two Irrlichter; the kiln (`clue.k2.koehler`) | irrlicht ×6 | 120 XP, Kalkstaub ×3; stance `flag.k2_lichter` (kalkoefen / fackeln / wachfeuer / laternen / offen) | cx.19, rm.03 |
 | `q.k2.kisten` "Bepackte Wagen" | side | the servant (`diener`, 1268/−950) → servant (after `q.k2.spur`) | 4 crates for Mannheim in the snow; **4 Streuner** sniff at them | streuner ×4 | 110 XP, Riechsalz ×2 | cx.20 |
+
+The Ehrenhof warning before taking the hunt counts active February side quests. „Das Bodenbrett“
+and „Lichter im Wald“ use the February world and close when July starts. A single notice gives
+the failure count. The chapter completion card follows the Quelle dialogue before the July title.
 
 The Orangerie memory starts within 8 m of its marker and requires a clear sight line to it. The Chronik turns or pulls the ordinary camera off close walls during a memory or clue card.
 
@@ -1922,6 +1928,9 @@ Results: Steinbrecher win 68 → 88 %, Raffschatten pack HP left 39 → 46 %. Th
   step, leading in and not away. **Lectures:** a quest's `history_at_turnin` (default 1) — Laub's
   Positionsblätter line (`q.k4.standpunkt`) moved to the calm morning at the Feldstation (k4_14),
   the WaldPark / Hörpfad line (`q.k4.stellen`) to the codex (both facts still unlock).
+- Landremont’s memory holds the pack, including its lunges and horn, through the whole scene.
+  Memories started in danger are only discovered on completion. Leaving the stage or moving on
+  to another interaction aborts the scene and allows another listen.
 - **Integration (2026-11-17):** Landremont's riders (K2 W4, `clue.k2.landremont`) are staged too
   (`fx/stage/k2-reiter.ts`): as the craftsman answers, three dark horses with blue-coated riders —
   the leader's sabre up — gallop past you 7 m to the side, up to the palace, and go small in the

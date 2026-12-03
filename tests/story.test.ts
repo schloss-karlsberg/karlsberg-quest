@@ -894,6 +894,25 @@ describe('story files', () => {
     expect(slice.beat).toBe('k1_0b');
   });
 
+  it('points to the Hofgärtner at once when the coat is taken during Laub’s arrival lines', () => {
+    // Playtest of main: after the coat the tracker kept „Zur Bleiche gehen“ for about 12 s (k1_0 waits
+    // for Laub’s lines) and the coat detour put the marker 2 m beside the player.
+    let slice: StorySlice = createStorySlice();
+    const runs: Action[][] = [];
+    const host: StoryHost = { run: (actions) => runs.push(actions), chapterEntered: () => {}, beatEntered: () => {}, chapterCompleted: () => {} };
+    const engine = new StoryEngine(files.map((f) => f.story), () => slice, host);
+    engine.goto('k1');
+    const at = { x: 1004, z: -884 };
+    engine.tick(0.5, env({ era: '1789', ...at, flags: { 'k1.vorspiel': true } }));
+    expect(runs.flat().filter((a) => a.do === 'objective').at(-1)).toMatchObject({ text: 'Zur Bleiche gehen' });
+    runs.length = 0;
+    engine.tick(0.5, env({ era: '1789', ...at, flags: { 'k1.vorspiel': true, 'disguise.coat': true } }));
+    expect(slice.beat).toBe('k1_0');
+    expect(runs.flat().filter((a) => a.do === 'objective')).toEqual([
+      { do: 'objective', id: 'k1.papier', text: 'Den Hofgärtner vor der Orangerie nach Papier und Siegel fragen', x: 1221, z: -993 },
+    ]);
+  });
+
   it('numbers the chapters for the player: the tour is chapter 1, „Der Hof“ chapter 2', () => {
     const cards = files
       .map((f) => f.story)

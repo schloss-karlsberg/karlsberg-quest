@@ -315,7 +315,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       }
       marker.mockClear();
 
-      if (player.frozen) continue;
+      if (player.frozen || ctx.chronikFullEcho?.()) continue;
 
       const pick = modalLayer.byTestId(`ending-${ending}`);
       if (pick) {

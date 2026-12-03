@@ -302,6 +302,61 @@ it('finishes the Abschied card before speaking the actual automatic quest turn-i
   expect(dbg.state().dialogue?.text).toContain('Ein kleines Jagdmesser');
 });
 
+it('keeps the Abschied turn-in thanks whole after the page while a backlog may drop the history line', async () => {
+  // Train 25: #209 holds a clue's turn-in until its page closes; #210 lets optional lines yield to a
+  // backlog. The quest giver's thanks is required, so it waits out the page and plays whole.
+  const clue = 'clue.k2.abschied';
+  const quest = 'q.k2.warnung';
+  const thanks = 'Ein kleines Jagdmesser. Mehr hat er nicht selbst mitgenommen. Die Galerie lässt er einem Maler.';
+  const history = 'Der Herzog hielt die Nachricht zuerst';
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.inventory.clues = ['clue.k2.warnung'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_6' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+    [quest]: { state: 'active', counts: { hof: 1, tuer: 1, abschied: 0 }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true });
+  const cards = new CardDirector(game.ctx.ui.hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards });
+  game.initQuests();
+  const dbg = game.dialogue();
+  chronik.frame(0, game.ctx);
+  const said: { text: string; history?: boolean }[] = [];
+  game.events.on('dialogue:say', (p) => said.push(p));
+  const openModal = game.ctx.ui.modals.open.bind(game.ctx.ui.modals);
+  const open = vi.spyOn(game.ctx.ui.modals, 'open').mockImplementation((opts) => openModal(opts));
+  cards.hold('door-fade', true);
+  expect(window.kq!.chronik!.examine(clue)).toBe(true);
+  window.kq!.chronik!.skipEcho();
+  game.tick();
+  expect(said.find((p) => p.text === thanks)?.history).toBeUndefined();
+  expect(said.find((p) => p.text.startsWith(history))?.history).toBe(true);
+  // Talk backs up under the page: three optional remarks queue behind the turn-in.
+  for (const text of ['Erste Randbemerkung.', 'Zweite Randbemerkung.', 'Dritte Randbemerkung.']) {
+    game.events.emit('dialogue:say', { speaker: 'marlene', text, ms: 1500, priority: 'low' });
+  }
+  game.tick();
+  cards.hold('door-fade', false);
+  cards.tick(0.35);
+  expect(open).toHaveBeenCalledTimes(1);
+  for (let i = 0; i < 8; i++) game.tick(0.25);
+  expect(dbg.state().dialogue?.text ?? '').not.toBe(thanks);
+  open.mock.results[0]!.value.close();
+  const presented: string[] = [];
+  for (let i = 0; i < 80 && dbg.state().dialogue?.text !== thanks; i++) {
+    const text = dbg.state().dialogue?.text;
+    if (text && presented.at(-1) !== text) presented.push(text);
+    dbg.finishTyping();
+    game.tick(0.25);
+  }
+  expect(dbg.state().dialogue?.text).toBe(thanks);
+  expect(presented.some((text) => text.startsWith(history))).toBe(false);
+  dbg.finishTyping();
+  game.tick(0.5);
+  expect(dbg.state().dialogue?.text).toBe(thanks);
+});
+
 it('counts collected stones in discovery order and suppresses a lower toast after loading', async () => {
   const initial = createInitialState();
   initial.inventory.clues = ['clue.k1.zeichen'];
@@ -2132,13 +2187,13 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
 
   it('lets the player cross the watch circle upright and take the coat behind distracted Liese', async () => {
     const { game, liese } = await startBleiche();
+    const covers: boolean[] = [];
+    game.events.on('court:bleiche-cover', ({ unseen }) => covers.push(unseen));
     game.events.emit('world:noise', { x: LIESE.x, z: LIESE.z + 6, loud: 0.7, by: 'kastanie' });
     for (let i = 0; i < 80; i++) game.tick();
     expect(liese().distract).toBe('walk');
     game.player.teleport(...toWorld(0.3, 2.2));
-    const cover = { unseen: false };
-    game.events.emit('court:bleiche-cover', cover);
-    expect(cover.unseen).toBe(true);
+    expect(game.ctx.courtBleicheUnseen?.()).toBe(true);
     game.tick();
     game.tick();
     expect(game.state.state.flags['k1.rock.frei']).toBe(true);
@@ -2148,6 +2203,10 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.pressInteract();
     game.tick();
     expect(game.state.state.flags['disguise.coat']).toBe(true);
+    // A notice on change only: into cover once, never once per evaluation.
+    expect(covers[0]).toBe(true);
+    expect(covers.length).toBeLessThanOrEqual(2);
+    expect(covers.every((unseen, i) => i === 0 || unseen !== covers[i - 1])).toBe(true);
   });
 
   it.each(['witnessed', 'hit'])('counts a %s throw against the player at the Bleiche', async (kind) => {
@@ -2163,9 +2222,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.events.emit('world:noise', { x: LIESE.x, z: LIESE.z - 6, loud: 0.7, by: 'kastanie' });
     game.tick();
     expect(liese().distract).toBe(kind === 'hit' ? 'alert' : 'post');
-    const cover = { unseen: false };
-    game.events.emit('court:bleiche-cover', cover);
-    expect(cover.unseen).toBe(false);
+    expect(game.ctx.courtBleicheUnseen?.()).toBe(false);
   });
 
   it.each(['fresh', 'legacy save', 'caught flag', 'caught objective ID'])('shows and clears Liese’s warning in the quest tracker (%s)', async (mode) => {

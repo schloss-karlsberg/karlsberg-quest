@@ -462,6 +462,14 @@ export class ParforceMode implements ModeController {
   private guideDistance = Infinity;
   private guideIdle = 0;
   private givingRoom = false;
+  private readonly pressurePoints: readonly XZ[];
+  private readonly reserves: readonly number[];
+  private nextPressure = 0;
+  private pressureLeft = 0;
+  private pressureSpent = false;
+  private cueAt = 0;
+  private hornAt = 0;
+  private announced: 'search' | 'lost' | 'found' = 'search';
   readonly stats: ParforceStats = { rests: 0, rideIns: 0, minPikeur: Infinity, escapedAt: -1, releasedAt: -1 };
 
   constructor(
@@ -488,8 +496,14 @@ export class ParforceMode implements ModeController {
     // shoulder, then away to his distance again (playtest round 4: "he never threatened")
     this.pikT = o.pikeurFar ? 10.5 : sim.rng.range(0, 6);
     this.pikSide = sim.rng.next() < 0.5 ? -1 : 1;
-    // two short: the hounds have the scent (bible ch. 2 §9 B)
-    sim.horn('found');
+    this.pressurePoints = o.via ?? [];
+    this.reserves = this.pressurePoints.length ? sim.hounds.slice(-this.pressurePoints.length).map((hound) => hound.idx) : [];
+    // The huntsman has sent hounds ahead. Each waits beside the route until its flank closes.
+    this.reserves.forEach((idx, i) => {
+      const point = this.pressurePoints[i]!;
+      sim.place(idx, point.x - 6, point.z + 14);
+    });
+    sim.horn(this.pressurePoints.length ? 'search' : 'found');
     sim.lastKnown = { ...sim.origin };
     for (const h of sim.hounds) h.awareness = 0.6;
   }
@@ -584,7 +598,30 @@ export class ParforceMode implements ModeController {
       }
       return true;
     }
+    if (this.pressurePoints.length) this.paceRoute(dt, p);
     return false;
+  }
+
+  private paceRoute(dt: number, p: PlayerSense): void {
+    const sim = this.sim;
+    const point = this.pressurePoints[this.nextPressure];
+    this.pressureLeft = Math.max(0, this.pressureLeft - dt);
+    if (point && dist(point, p) < 33 && this.pressureLeft === 0) {
+      this.nextPressure++;
+      this.pressureLeft = 12;
+      this.pressureSpent = false;
+      this.cueAt = sim.time;
+      sim.emit({ type: 'pressure', close: true });
+    } else if (sim.time - this.cueAt >= 17) {
+      this.cueAt = sim.time;
+      sim.emit({ type: 'pressure', close: false });
+    }
+    const signal = sim.state === 'chasing' ? 'found' : 'lost';
+    if (signal !== this.announced && sim.stateTime >= 2.5 && sim.time - this.hornAt >= 5) {
+      this.announced = signal;
+      this.hornAt = sim.time;
+      sim.horn(signal);
+    }
   }
 
   private endRest(): void {
@@ -621,6 +658,10 @@ export class ParforceMode implements ModeController {
         sim.emit({ type: 'rest', on: true });
         return true;
       }
+    } else if (sim.state === 'searching' && this.pressurePoints.length && sim.stateTime >= 7) {
+      // Tracks in the snow hold the shared search timer. The chase resumes after its breather.
+      this.recast(p);
+      return true;
     } else if (sim.state === 'calm') {
       // the par force hunt is never called off: cast wider, pick the scent up again
       this.recast(p);
@@ -663,7 +704,7 @@ export class ParforceMode implements ModeController {
     // you hid well: they cast around, wider and wider (one long: the hunt goes on)
     sim.lastNoise = { x: p.x, z: p.z };
     sim.setState('suspicious', true);
-    sim.horn('search');
+    if (!this.pressurePoints.length) sim.horn('search');
     this.scentT = 3.5;
     for (const h of sim.hounds) h.awareness = Math.max(h.awareness, 0.4);
   }
@@ -715,13 +756,22 @@ export class ParforceMode implements ModeController {
    */
   private actHound(a: Agent, dt: number, p: PlayerSense): boolean {
     const sim = this.sim;
-    if (this.phase !== 'hunt' || sim.state !== 'chasing' || this.resting) return false;
+    const reserve = this.reserves.indexOf(a.idx);
+    const pressure = reserve >= 0 && reserve === this.nextPressure - 1 && this.pressureLeft > 0;
+    if (reserve >= this.nextPressure) {
+      sim.halt(a, dt);
+      return true;
+    }
+    const rank = this.pressurePoints.length ? (pressure ? 0 : -1) : this.flankRank(a);
+    if (this.phase !== 'hunt' || (!pressure && (sim.state !== 'chasing' || this.resting))) return false;
     const since = sim.time - this.stats.releasedAt;
     const d = dist(a, p);
-    const rank = this.flankRank(a);
     if (sim.canLunge() && since > 3 && !p.flying && !sim.isWater(p.x, p.z) && (a.scatterT ?? 0) <= 0) {
-      if (rank >= 0 && d < 6.8 && d > 2.2) {
+      const canPress = !this.pressurePoints.length || !this.givingRoom ||
+        (pressure && !this.pressureSpent && this.pressureLeft < 10 && p.stance === 'stand' && p.lanternLit);
+      if (canPress && rank >= 0 && d < 6.8 && d > 2.2) {
         sim.beginLunge(a, p);
+        if (pressure) this.pressureSpent = true;
         return true;
       }
     }
@@ -731,20 +781,21 @@ export class ParforceMode implements ModeController {
     const rz = dir.x;
     const side = rank % 2 === 0 ? -1 : 1;
     const lead = 3.5 + 3 * Math.sin(sim.time * 0.5 + rank * 2.1);
-    const lat = (sim.opt.gentle ? 9 : 7) + 2 * Math.sin(sim.time * 0.37 + rank);
+    const lat = pressure ? 3.2 : (sim.opt.gentle ? 9 : 7) + 2 * Math.sin(sim.time * 0.37 + rank);
     const tx = p.x + dir.x * lead + rx * side * lat;
     const tz = p.z + dir.z * lead + rz * side * lat;
     const dd = Math.hypot(tx - a.x, tz - a.z);
     const chase = sim.tune.speed.chase;
     // spectral legs: far from their place they race to it (that is how they get ahead of you)
     const sp = dd > 10 ? chase * 1.45 : dd > 5 ? chase * 1.2 : Math.max(chase * 0.55, Math.min(chase * 1.05, p.speed + dd * 0.6));
-    sim.moveToward(a, tx, tz, sp, dt, 7, 0.8);
+    const speed = pressure ? Math.max(sp, p.speed + 3) : sp;
+    sim.moveToward(a, tx, tz, speed, dt, 7, 0.8);
     return true;
   }
 
   /** Flankers cut you off and lunge; they never catch by running into you. */
   catches(a: Agent): boolean {
-    return this.flankRank(a) < 0;
+    return this.flankRank(a) < 0 && !this.reserves.includes(a.idx);
   }
 
   act(a: Agent, dt: number, p: PlayerSense): boolean {
@@ -775,7 +826,7 @@ export class ParforceMode implements ModeController {
       if (!this.rideAnnounced) {
         this.rideAnnounced = true;
         this.stats.rideIns++;
-        sim.horn('search'); // he rides in: the horn comes first, from the flank
+        if (!this.pressurePoints.length) sim.horn('search');
       }
       const k = (c - 13) / 7;
       lat = Math.max(30, far) + (latEnd - Math.max(30, far)) * Math.min(1, k * 1.4);

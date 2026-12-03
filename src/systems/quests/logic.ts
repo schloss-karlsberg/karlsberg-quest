@@ -689,12 +689,19 @@ export class QuestBook {
     return true;
   }
 
+  /** Active side quests tied to the leaving chapter’s past era. */
+  activePastSideQuests(chapter: string): number {
+    return [...this.defs.values()].filter((q) =>
+      q.chapter === chapter && q.kind === 'side' && q.era && q.era !== 'today' && this.state(q.id) === 'active').length;
+  }
+
   /**
    * A new chapter: main quests of earlier chapters still running and unaccepted offers leave the
    * log (a chapter select or story jump skipped them; in a straight run they are all done); side
    * quests of a past era of an earlier chapter end (ready → paid, active → failed).
    */
-  dropEarlier(chapter: string): void {
+  dropEarlier(chapter: string): number {
+    let failed = 0;
     const order = ['tour', 'k1', 'k2', 'k3', 'k4', 'enden'];
     // a chapter outside the campaign (the e2e `test` chapter) comes after all of it
     const at = order.includes(chapter) ? order.indexOf(chapter) : order.length;
@@ -706,8 +713,12 @@ export class QuestBook {
       if (q.kind === 'main' && (st === 'offered' || st === 'active' || st === 'ready')) this.reset(q.id);
       // Past-era side quests expire at the next chapter, present-day ones two chapters on.
       // A ready quest still pays out, an active one fails, an untaken offer is withdrawn.
-      else if (q.kind === 'side' && (st === 'offered' || (q.era && q.era !== 'today') || at - i >= 2)) this.close(q.id, 'chapter');
+      else if (q.kind === 'side' && (st === 'offered' || (q.era && q.era !== 'today') || at - i >= 2)) {
+        this.close(q.id, 'chapter');
+        if (st === 'active') failed++;
+      }
     }
+    return failed;
   }
 
   /**

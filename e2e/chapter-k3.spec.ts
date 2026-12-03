@@ -149,7 +149,7 @@ test('chapter 3: Continue on a fresh page restores the Festsaal floor and allows
   expect(saved.written).toBe(true);
   expect(saved.y).toBeCloseTo(saved.floor, 2);
 
-  await page.goto('./?manual&nosave');
+  await page.goto('./?manual');
   const resume = page.getByTestId('title-continue');
   await expect(resume).toBeEnabled({ timeout: 180_000 });
   await resume.click();

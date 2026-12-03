@@ -93,12 +93,20 @@ export class EchoDirector {
     return { t: this.t, total: this.total, line: this.cues.findIndex((c) => this.t >= c.start && this.t < c.start + c.dur), walking: this.walked };
   }
 
-  start(clue: ChronikClue): void {
+  /** During danger, walking away or taking another interaction leaves the memory unread. */
+  get fullPlayback(): boolean {
+    return this.active && this.requireFullPlayback;
+  }
+
+  private requireFullPlayback = false;
+
+  start(clue: ChronikClue, requireFullPlayback = false): void {
     this.finishAsHeard();
     const ctx = this.ctx;
     this.clue = clue;
     this.t = 0;
     this.walked = false;
+    this.requireFullPlayback = requireFullPlayback;
     const lines = this.lines(clue.id);
     const st = (this.staging = echoStaging(clue.id) ?? {});
     const speakers = figureSpeakers(lines, [...NO_FIGURE, ...(st.voices ?? [])]);
@@ -302,7 +310,7 @@ export class EchoDirector {
   finishAsHeard(): void {
     if (!this.clue) return;
     this.walked = true;
-    this.finish(false);
+    this.finish(this.requireFullPlayback);
   }
 
   /** Stop now; `aborted` skips the discovery. */

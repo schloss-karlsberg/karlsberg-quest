@@ -631,6 +631,9 @@ body .kqs-dlg.kqs-dlg-raised {
   margin-top: 8px;
   font-size: 16px;
 }
+.kqs-choice-card.kqs-show button {
+  pointer-events: auto;
+}
 .kqs-choice-inline .kqs-fuse {
   margin: 6px 0 24px;
 }

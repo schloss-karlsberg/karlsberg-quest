@@ -70,6 +70,7 @@ export interface SavedPack {
 declare module '../../core/context' {
   interface GameContext {
     /** The active drive's current intermediate destination, shared with quest navigation. */
+    huntThreatActive?: () => boolean;
     huntDriveWaypoint?: () => { x: number; z: number; r: number } | null;
   }
 }
@@ -108,7 +109,7 @@ declare module '../contracts' {
     mode?: 'patrol' | 'drive' | 'finale' | 'parforce' | 'follow' | 'stand' | 'kennel';
     /** pack drive/parforce/finale: the goal (drive, parforce) or circle centre (finale). */
     target?: { x: number; z: number };
-    /** pack drive: waypoints on the way to the target. */
+    /** Drive waypoints or pressure points on a Parforce route. */
     via?: { x: number; z: number }[];
     /** pack parforce: where the hounds are let go. */
     from?: { x: number; z: number };
@@ -163,6 +164,7 @@ declare module '../../core/events' {
     'hunt:bite': { n: number; max: number };
     /** parforce pacing: a breather starts / ends. */
     'hunt:rest': { on: boolean };
+    'hunt:pressure': { close: boolean };
     /** Spurenleser: the player read the pack's prints. */
     'hunt:read': { kind: 'paw' | 'hoof'; age: number; count: number; heading: number };
   }
@@ -342,6 +344,7 @@ class Hunt {
   private tableau: { kind: 'lie' | 'eyes' | 'rest'; agents: Agent[]; t: number; horn: boolean; stagger?: number } | null = null;
 
   constructor(readonly ctx: GameContext) {
+    ctx.huntThreatActive = () => !!this.sim && !['follow', 'finale'].includes(this.sim.mode);
     ctx.huntDriveWaypoint = () => this.sim?.ctl instanceof DriveMode ? this.sim.ctl.waypoint : null;
     this.audio = new HuntAudio(ctx.audio);
     this.lanternView = new LanternView(ctx.scene);
@@ -406,6 +409,7 @@ class Hunt {
     // story set pieces (ch. 2): the Warner's trail in the hoarfrost; the pack holds still during W4
     ev.on('story:cue', ({ id, data }) => {
       if (id === 'hunt:trail') this.layTrail(data ?? {});
+      else if (id === 'lantern:set' && typeof data?.lit === 'boolean') this.setLit(data.lit, false);
       else if (id === 'hunt:release') this.releaseKennel('cue'); else if (id === 'hunt:tableau') this.setTableau(data ?? {});
       else if (id === 'hunt:hold') {
         const s = data?.['seconds'];
@@ -618,7 +622,7 @@ class Hunt {
         ctx.ui.hud.staged || ctx.cinematic?.cameraOwner || ctx.player.frozen) return;
     const burnTime = Math.max(0, dt - this.bossOpeningLeft);
     this.bossOpeningLeft = Math.max(0, this.bossOpeningLeft - dt);
-    if (burnTime === 0 || ctx.combatBossActive?.()) return;
+    if (burnTime === 0 || ctx.combatBossActive?.() || ctx.chronikFullEcho?.()) return;
     // The clock burns at half speed under a roof.
     const p = ctx.player.position;
     const indoors = ctx.world.ceilingAt?.(p.x, p.z, p.y) != null;
@@ -948,7 +952,8 @@ class Hunt {
     if (this.restorePending) this.restore();
     // a card or conversation on screen (echo transcript, clue card, talk): the oil and the pack
     // wait (playtest round 2: reading a transcript cost a fifth of the prologue's oil)
-    const held = this.ctx.ui.modals.count > 0 && this.caughtT < 0;
+    const memory = this.ctx.chronikFullEcho?.() === true;
+    const held = (memory || this.ctx.ui.modals.count > 0) && this.caughtT < 0;
     if (!held) this.updateLanternInput();
     this.biteT = Math.max(0, this.biteT - dt);
     const sim = this.sim;
@@ -984,7 +989,7 @@ class Hunt {
     if (this.caughtT >= 0) this.updateCaught(dt);
     // heartbeat rises with the alert
     const alert = this.caughtT >= 0 ? 1 : sim ? sim.alert : 0;
-    if (alert > 0.2) {
+    if (!memory && alert > 0.2) {
       this.hbT -= dt;
       if (this.hbT <= 0) {
         this.hbT = 60 / (58 + 92 * alert);
@@ -1284,6 +1289,10 @@ class Hunt {
         ctx.events.emit('hunt:bite', { n: e.n, max: e.max });
         break;
       }
+      case 'pressure':
+        ctx.events.emit('hunt:pressure', { close: e.close });
+        this.caption('pressure', ctx.t(e.close ? 'hunt.pressure.close' : 'hunt.pressure.trail'), 0, 3600);
+        break;
       case 'rest':
         ctx.events.emit('hunt:rest', { on: e.on });
         if (e.on) this.caption('rest', ctx.t('hunt.rest'), 10, 3600);
@@ -1387,7 +1396,7 @@ class Hunt {
     this.audio.rush();
     const s = this.sim;
     const by = this.caughtBy ?? s?.agents[0];
-    if (by) {
+    if (by && !(s?.mode === 'parforce' && s.opt.via?.length)) {
       // the horn: found — sounds right behind the pack
       ctx.events.emit('hunt:horn', { signal: 'found', x: by.x, z: by.z, mode: s?.mode ?? 'patrol' });
       this.audio.horn('found', this.pos3(by.x, by.z, 2.6));
@@ -1856,6 +1865,7 @@ class Hunt {
 
   dispose(): void {
     delete this.ctx.huntDriveWaypoint;
+    delete this.ctx.huntThreatActive;
     this.visuals.object.removeFromParent();
     this.visuals.dispose();
     this.cones.object.removeFromParent();

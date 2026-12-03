@@ -19,12 +19,13 @@ test('pilot selects the chapter-two inline choice and applies the selected branc
     k.story!.start('Alex');
     k.story!.goto('k2', 'k2_8');
     k.setEra('1793-02');
-    for (let i = 0; i < 20 && k.story!.choice() === null; i++) k.step(60);
+    k.teleport(1222, -1118, 270, 0);
+    for (let i = 0; i < 50 && k.story!.choice() === null; i++) k.step(60);
     const choice = k.story!.choice();
     const label = k.pilot.choose(1);
     return { choice, label, closed: k.story!.choice() === null, branch: k.state().flags['flag.k2_tor'] };
   });
-  expect(result).toEqual({ choice: 'k2.tor', label: 'Ihnen leuchten (Laterne an)', closed: true, branch: 'leuchten' });
+  expect(result).toEqual({ choice: 'k2.tor', label: 'Laterne an: Den Flüchtenden den Weg zeigen', closed: true, branch: 'leuchten' });
 });
 
 /** Mean luminance (0..255) and its spread of a JPEG data URL. */

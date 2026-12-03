@@ -104,6 +104,8 @@ declare module '../core/events' {
        * waited too long (story/dialogue/queue.ts). Long lines without it count as lore in a fight.
        */
       lore?: boolean;
+      /** Optional background (a quest's history line): it yields when talk backs up. */
+      history?: boolean;
     };
     /** The speaker currently presented by the story card, or null between lines. */
     'dialogue:active': { speaker: string | null };

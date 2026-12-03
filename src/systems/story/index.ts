@@ -914,7 +914,7 @@ class StoryRuntime {
     // Ordinary lines and delayed actions end with the chapter. Completing reactions carry
     // through a natural handoff, including a line that is already on screen.
     this.cancelScheduled();
-    this.presenter.clear(handover);
+    this.presenter.clear(handover && f.chapter !== 'k3');
     // a new chapter (a new day) starts on your feet, not still prone from the last chase
     if (ctx.player.stance !== 'stand') ctx.player.setStance('stand');
     // Keep the listening goal through the title card.
@@ -977,7 +977,7 @@ class StoryRuntime {
         if (ready()) this.run(rest, resume, scope);
         else this.schedule(0, () => {
           // The tour arrival resumes at the interrupted line. Persist it only once it advances.
-          if (scope.beat === 't18' && !this.slice.said.includes(waitFor)) this.slice.said.push(waitFor);
+          if (this.persistAfterReading(scope.beat) && !this.slice.said.includes(waitFor)) this.slice.said.push(waitFor);
           this.run(rest, resume, scope);
         }, scope, false, ready, rest.some((next) => next.do === 'say'));
       };
@@ -988,6 +988,10 @@ class StoryRuntime {
       if (rest) return;
       if (text && a.do === 'say') at += text.length / 42 + holdSeconds(text, a.ms) + 0.4;
     }
+  }
+
+  private persistAfterReading(beat: string | null | undefined): boolean {
+    return beat === 't18' || beat === 'k2_12' || beat === 'k2_13';
   }
 
   /** The text a say action would speak now, or null if it stays silent (said once, variants used up). */
@@ -1141,7 +1145,7 @@ class StoryRuntime {
         if (a.variants?.length && a.id) {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
-        } else if (id && !(this.scope?.beat === 't18' && a.wait) && !s.said.includes(id)) s.said.push(id);
+        } else if (id && !(this.persistAfterReading(this.scope?.beat) && a.wait) && !s.said.includes(id)) s.said.push(id);
         ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat });
         return;
       }
@@ -1714,6 +1718,9 @@ class StoryRuntime {
     const walkExpired = () => this.slice.beat !== walkBeat || this.ctx.canBark?.(p.speaker, true) === false ||
       (!!walkLeg && (activeCampaignWalk(walkBeat, walkLeg.era, this.ctx.state.state.flags) !== walkLeg ||
         Math.hypot(pos.x - walkLeg.goal.x, pos.z - walkLeg.goal.z) <= (walkLeg.arrivalRadius ?? 6)));
+    // Optional: barks, walk remarks, memory asides, quest history and unnamed low hints. A quest giver's
+    // turn-in line is lore (held in a fight) but never optional.
+    const optional = bark || walking || line?.aside === true || p.history === true || (p.id === undefined && p.priority === 'low');
     if (p.phoneDown) this.setPhoneBlocked(true);
     this.presenter.enqueue({
       id: p.id,
@@ -1723,6 +1730,8 @@ class StoryRuntime {
       fiction: p.fiction,
       phoneDown: p.phoneDown,
       aside: line?.aside,
+      optional,
+      required: !optional,
       deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
       afterClueCard: p.afterClueCard,
       source: src ? (src.label ?? src.url) : undefined,
@@ -2146,6 +2155,8 @@ class StoryRuntime {
 
   /** The follow pack of ending C is out (in the era it was configured in). */
   private followEra: Era | null = null;
+  /** Last `court:bleiche-cover` sent: whether the coat was unwatched. */
+  private bleicheUnseen = false;
 
   /**
    * Ending C ("Behalten", bible 06-enden §5/§7.2): after the credits Q stays open, the past is at
@@ -2175,9 +2186,13 @@ class StoryRuntime {
   private env(): StoryEnv {
     const ctx = this.ctx;
     const s = ctx.state.state;
-    const cover = { unseen: false };
     const atBleiche = this.slice.beat === 'k1_0b';
-    if (atBleiche) ctx.events.emit('court:bleiche-cover', cover);
+    const cover = { unseen: atBleiche && ctx.courtBleicheUnseen?.() === true };
+    // A notice on change only (it used to be a query event sent every evaluation, 1400+ per visit).
+    if (cover.unseen !== this.bleicheUnseen) {
+      this.bleicheUnseen = cover.unseen;
+      ctx.events.emit('court:bleiche-cover', { unseen: cover.unseen });
+    }
     const watcherPending = atBleiche && ctx.npcWatcherBody?.('liese') === null;
     return {
       era: ctx.era.current,

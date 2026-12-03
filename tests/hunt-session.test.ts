@@ -67,7 +67,7 @@ function setup(storage?: MemoryStorage) {
       heightAt: () => 0, ceilingAt, surfaceAt: () => 'meadow', coverAt: () => 0,
       bounds: () => ({ x0: -500, x1: 500, z0: -500, z1: 500 }),
       collider: { enabled: false, resolve: (x: number, z: number) => ({ x, z, hit: false }) },
-      heightfield: { normalAt: () => new Vector3(0, 1, 0) },
+      heightfield: { normalAt: () => new Vector3(0, 1, 0), slopeDeg: () => 0 },
       look: { snow: 0 },
     },
     t: (key: string) => key, input: { wasPressed: () => false, touchMode: false, bindings: DEFAULT_BINDINGS },
@@ -567,4 +567,22 @@ it.each(['patrol', 'parforce', 'drive', 'finale'] as const)('restarts a saved %s
   expect(next.state.state.systems.hunt?.lantern).toEqual(checkpoint?.lantern);
   next.step(0.1);
   expect(next.player.frozen).toBe(false);
+});
+
+it('holds the pack and its horn until the complete memory releases it', () => {
+  const { ctx, era, pack, step, events } = setup();
+  era.set('1793-02');
+  let memory = true;
+  Object.assign(ctx, { chronikFullEcho: () => memory });
+  const horn = vi.fn();
+  events.on('hunt:horn', horn);
+  pack.start({ mode: 'parforce', headStart: 1 });
+  const start = pack.state()!;
+  for (let i = 0; i < 180; i++) step(1 / 60);
+  expect(pack.state()!.agents).toEqual(start.agents);
+  expect(horn).not.toHaveBeenCalled();
+  memory = false;
+  for (let i = 0; i < 180; i++) step(1 / 60);
+  expect(horn).toHaveBeenCalled();
+  expect(pack.state()!.agents).not.toEqual(start.agents);
 });

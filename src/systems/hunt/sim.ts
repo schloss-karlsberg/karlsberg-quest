@@ -67,7 +67,7 @@ export interface PackOptions {
   mode?: PackMode;
   /** drive: where the pack herds you; parforce: the escape goal (water, dam); finale: circle centre. */
   target?: XZ | null;
-  /** drive: waypoints on the way to `target` (e.g. Hohlweg → Allee → Zwinger). */
+  /** Drive waypoints, or the Parforce route’s pressure points. */
   via?: XZ[];
   /** parforce: where the pack comes from (default: away from the target, behind you). */
   from?: XZ | null;
@@ -185,6 +185,7 @@ export type SimEvent =
   | { type: 'lie'; idx: number }
   /** parforce pacing: a breather starts / ends. */
   | { type: 'rest'; on: boolean }
+  | { type: 'pressure'; close: boolean }
   /** A hound crouches to lunge (the telegraph) / its leap went past a dodging player. */
   | { type: 'lunge'; idx: number; phase: 'wind' | 'dodged' }
   /** A lunge landed: teeth in the coat, the player stumbles (n of max bites; max = caught). */
@@ -470,9 +471,15 @@ export class PackSim {
   }
 
   /** Change the pack state (horn, awareness, cleared targets). `quiet` skips the horn. */
+  /** A paced Parforce route announces found / lost itself, once a state has held (ParforceMode). */
+  get pacedHorns(): boolean {
+    return this.mode === 'parforce' && !!this.opt.via?.length;
+  }
+
   setState(to: PackState, quiet = false): void {
     if (to === this.state) return;
     const from = this.state;
+    quiet ||= this.pacedHorns;
     this.state = to;
     this.stateTime = 0;
     this.pending.push({ type: 'state', from, to });
@@ -594,7 +601,7 @@ export class PackSim {
     this.searchLeft = this.tune.search;
     this.lastKnown = { x, z };
     this.pending.push({ type: 'tracking', on: true, x, z });
-    this.horn('found');
+    if (!this.pacedHorns) this.horn('found');
     for (const a of this.agents) {
       a.target = null;
       a.wait = 0;
@@ -614,7 +621,7 @@ export class PackSim {
       this.lastKnown = { x: tr.x, z: tr.z };
       this.searchLeft = this.tune.search;
       this.stateTime = 0;
-      this.horn('lost');
+      if (!this.pacedHorns) this.horn('lost');
     }
   }
 

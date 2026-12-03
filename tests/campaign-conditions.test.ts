@@ -55,7 +55,9 @@ const hints = [
   ['k2_3', 'hear the memory that starts on arrival', /Mannlichs Fenster an der Orangerie lauschen$/],
   ['k2_5', 'reach the Kabinett in February 1793', /Q drücken, um in die Nacht zurückzukehren/],
   ['k2_5', 'reach the inner door and listen', /Tür zum Schreibkabinett.*lauschen/],
-  ['k2_8', 'choose a lantern state on departure', /Laterne an oder aus/],
+  ['k2_6', 'listen again at the same Kabinett door', /derselben Kabinetttür weiterlauschen/],
+  ['k2_9', 'speak to Jost at the gate', /Mit Jost am Ehrenhofgitter sprechen/],
+  ['k2_8', 'wait until the wagons pass', /Warte, bis sie vorüberziehen/],
   ['k2_10', 'return to the Ehrenhof for the escape route', /Am Ehrenhof Q drücken/],
   ['k3_1', 'go to the Nordflügel and speak to Soll', /Registratur im Nordflügel/],
   ['k3_3', 'reach the upstairs Festsaal and crouch in the smoke', /geduckt über die Prunktreppe zum Festsaal/],
@@ -70,7 +72,8 @@ it.each(hints)('%s tells the player how to %s', (id, _condition, hint) => {
 });
 
 it('covers authored listening waits, phone-down lines and player-controlled gates', () => {
-  const known = new Set<string>([...hints.map(([id]) => id), 'k4_12']);
+  // The February closing waits drain automatically without a new player interaction.
+  const known = new Set<string>([...hints.map(([id]) => id), 'k2_12', 'k2_13', 'k4_12']);
   for (const beat of beats.values()) {
     const conditions = [beat.complete, ...beat.on?.map((r) => r.when) ?? [], ...(beat.timerWhile ? [beat.timerWhile] : [])];
     const wait = actions(beat).some((action) => action.do === 'say' && (action.wait || action.phoneDown));

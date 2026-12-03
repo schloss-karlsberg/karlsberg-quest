@@ -64,7 +64,7 @@ async function shoot(page: Page, name: string, v: View): Promise<void> {
   if (reviewShots) await page.screenshot({ path: `${SCREENS}/${name}.png` });
 }
 
-test('the tour starts with audio and Continue restores the read-only autosave', async ({ page }) => {
+test('a read-only tour starts with audio and the normal title can restore the autosave', async ({ page }) => {
   const errors = trackSmokeErrors(page);
   const legacy = JSON.parse(readFileSync(new URL('../tests/fixtures/saves/v0.8.0.json', import.meta.url), 'utf8'));
   delete legacy.meta.savedAt;
@@ -113,8 +113,12 @@ test('the tour starts with audio and Continue restores the read-only autosave', 
 
   await openPause(page);
   await page.getByTestId('pause-menu').getByRole('button', { name: 'Zum Titelbild' }).click();
+  await expect(page.getByTestId('title-continue')).toBeHidden();
+  await expect(page.getByTestId('title-continue-details')).toBeHidden();
+  await page.goto('./?manual&q=low');
   const resume = page.getByTestId('title-continue');
-  await expect(resume).toBeVisible();
+  await expect(resume).toBeEnabled({ timeout: 90_000 });
+  await page.evaluate(() => { window.kq!.ctx.save.enabled = false; });
   const k1Entries = await page.evaluateHandle(() => {
     const { events, pause } = window.kq!.ctx;
     const entries: Array<{ beat: string; onTitle: boolean }> = [];

@@ -56,8 +56,8 @@ export async function continueHandoff(page: Page, chapter: string, params: strin
   expect(handoffProgress(saved), `${chapter}: autosave carries the preceding leg's progress`)
     .toEqual(handoffProgress(live));
 
-  // A fresh page at the title cannot inherit any in-memory story or UI state.
-  await page.goto(`./?${params}&fresh`);
+  // A new document has no prior story or UI state. Use the normal title for Continue.
+  await page.goto(`./?${params}`);
   await waitForHooks(page, ['story']);
   await watchChapterCards(page);
   await page.evaluate(() => {

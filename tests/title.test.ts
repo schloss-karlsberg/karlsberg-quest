@@ -42,7 +42,7 @@ vi.mock('../src/ui/dom', () => ({
 const stored = readFileSync(new URL('./fixtures/saves/v0.8.0.json', import.meta.url), 'utf8');
 const futureSave = JSON.stringify({ ...createInitialState(), version: STATE_VERSION + 1 }, null, 2) + '\n';
 
-function setup(enabled: boolean, raw: string | null = stored) {
+function setup(enabled: boolean, raw: string | null = stored, params = new URLSearchParams()) {
   const body = {};
   vi.stubGlobal('document', { body, activeElement: body });
   const storage = new MemoryStorage();
@@ -54,7 +54,7 @@ function setup(enabled: boolean, raw: string | null = stored) {
   const onStart = vi.fn();
   const confirm = vi.fn(async (_text: string) => false);
   const title = new TitleScreen({
-    save, onStart, confirm, onLicences() {}, extraActions: () => extraActions?.() ?? [],
+    save, params, onStart, confirm, onLicences() {}, extraActions: () => extraActions?.() ?? [],
     continueDetails: () => saveTitleDetails(save.peek()),
   });
   title.setReady();
@@ -100,6 +100,21 @@ describe('title actions', () => {
     save.delete('auto');
     expect(save.peek('ending')?.meta.savedAt).toBe(ending.meta.savedAt);
     expect(save.peek()).toBeNull();
+  });
+
+  it.each(['nosave', 'fresh', 'nosave&fresh'])('hides stored game actions with %s even with a readable slot', async (query) => {
+    const { state, storage, onStart, title } = setup(!query.includes('nosave'), stored, new URLSearchParams(query));
+    const resume = elements.get('title-continue')!;
+    expect(resume.classes.has('kq-hidden')).toBe(true);
+    expect(resume.disabled).toBe(true);
+    expect(elements.get('title-continue-details')!.classes.has('kq-hidden')).toBe(true);
+    extraActions = () => [{ label: 'Ende noch einmal wählen', testid: 'title-ending-again', run: () => true }];
+    title.show();
+    expect(elements.has('title-ending-again')).toBe(false);
+    await clicks.get('title-continue')!();
+    expect(state.state.systems.story).toBeUndefined();
+    expect(onStart).not.toHaveBeenCalled();
+    expect(storage.getItem(SAVE_KEY('auto'))).toBe(stored);
   });
 
   it('offers Continue for a current save and loads its chapter and progress only on selection', async () => {

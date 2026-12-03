@@ -283,10 +283,21 @@ class QuestRuntime {
       ev.on('player:stance', () => (this.dirty = true)),
       ev.on('quest:told', ({ id }) => this.book.told(id)),
       ev.on('quest:turnin', ({ id }) => this.book.complete(id)),
+      ev.on('story:cue', ({ id, data }) => {
+        if (id !== 'quest:deadline-warning' || typeof data?.chapter !== 'string') return;
+        const chapter = data.chapter;
+        const flag = `quest.deadlineWarned.${chapter}`;
+        if (ctx.state.state.flags[flag]) return;
+        const count = this.book.activePastSideQuests(chapter);
+        if (!count) return;
+        ctx.state.mutable.flags[flag] = true;
+        ctx.ui.toast(t('quest.deadline.warning', { count }), 6500, undefined, 'receipt');
+      }),
       ev.on('story:chapter', ({ id, replay }) => {
         this.availIn = 0;
         this.book.startChapter(id, replay);
-        this.book.dropEarlier(id);
+        const failed = this.book.dropEarlier(id);
+        if (failed > 0) ctx.ui.toast(t(failed === 1 ? 'quest.deadline.failed.one' : 'quest.deadline.failed.many', { count: failed }), 5000, undefined, 'receipt');
         // the main quest on offer is the chapter's (renderTracker)
         this.dirty = true;
       }),
@@ -573,8 +584,9 @@ class QuestRuntime {
     if (ti === 'auto' || 'voice' in ti) {
       // a turn-in moment, not a lecture (playtest round 3): the thanks (one line) and one history
       // line, held back while a fight is on (the presenter's lore rule)
-      const lines = [...(q.turnin_lines ?? []).slice(0, 1), ...hist.slice(0, historyAtTurnin(q))];
-      for (const l of lines) this.say(l, undefined, true, this.payoutClue);
+      // The thanks is the quest giver's line and always plays; the history line may yield to a backlog.
+      for (const l of (q.turnin_lines ?? []).slice(0, 1)) this.say(l, undefined, true, false, this.payoutClue);
+      for (const l of hist.slice(0, historyAtTurnin(q))) this.say(l, undefined, true, true, this.payoutClue);
     }
     this.dirty = true;
     refreshPausePage('quests');
@@ -604,10 +616,10 @@ class QuestRuntime {
     };
   }
 
-  private say(l: QuestLine, until?: unknown, lore = false, afterClueCard?: string): void {
+  private say(l: QuestLine, until?: unknown, lore = false, history = false, afterClueCard?: string): void {
     this.ctx.events.emit('dialogue:say', {
       speaker: l.speaker, text: l.text, ms: Math.round(lineSeconds(l.text) * 1000), until, keep: true,
-      lore: lore || undefined, ...(afterClueCard ? { afterClueCard } : {}),
+      lore: lore || undefined, history: history || undefined, ...(afterClueCard ? { afterClueCard } : {}),
     });
   }
 

@@ -54,6 +54,8 @@ addStrings('de', {
   // drive / par force / finale
   'hunt.drive.horn': '[Horn von hinten – sie treiben]',
   'hunt.goal.bank': '[Die Meute bleibt am Ufer stehen]',
+  'hunt.pressure.close': '[Die Hunde kommen näher] Licht aus, ducken oder lossprinten!',
+  'hunt.pressure.trail': '[Hunde bellen in der Ferne] Die Meute ist noch auf deiner Spur.',
   'hunt.rest': '[Die Hunde haben die Witterung verloren – Atem holen]',
   'hunt.finale.prompt.fly': 'Landen',
   'hunt.finale.prompt.prone': 'Hinlegen',

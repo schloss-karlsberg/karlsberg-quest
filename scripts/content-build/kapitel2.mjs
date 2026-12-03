@@ -90,7 +90,7 @@ const clues = [
   }),
   clue('clue.k2.landremont', {
     title: 'Erinnerung: „Das sind Kalköfen“', kind: 'echo', at: ORANG, r: 8, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
-    text: 'Während der Jagd, am Orangerie-Parterre (8 s, die Meute hält inne). Ein Reiter mit gezogenem Säbel, weitere Reiter hinter ihm. Ein Mann mit einem Werkzeugsack geht ruhig vorbei. Die Kamera schwenkt den Hang hinab: Zwischen den Bäumen schwanken Lichter.',
+    text: 'Während der Jagd, am Orangerie-Parterre. Die Meute hält inne, solange die Erinnerung spielt. Ein Reiter mit gezogenem Säbel, weitere Reiter hinter ihm. Ein Mann mit einem Werkzeugsack geht ruhig vorbei. Die Kamera schwenkt den Hang hinab: Zwischen den Bäumen schwanken Lichter.',
     nouns: ['n.kalkoefen'], req: { clues: ['clue.k2.fackeln'] },
   }),
   clue('clue.k2.laterne', {
@@ -228,7 +228,7 @@ const dialogue = [
   ...seq(found('clue.k2.jagdmesser'), [
     ['laub.k2.jagdmesser', 'laub', 'Er hat ein kleines Jagdmesser mitgenommen. Für die Reise.', [P('S. 423 f.')]],
     ['laub.k2.jagdmesser.b', 'laub', 'Von seinen tausend Hunden hat er keinen mitgenommen.'],
-  ]),
+  ], { aside: true }),
   // Abfahrt: Hanne, Jost
   say('hanne.k2.01', 'hanne', 'Da fährt er. Mit Schnupfen, hab ich gehört. Wir bleiben mit allem anderen hier.', talk('hanne', 'greet'), { once: true }),
   say('hanne.k2.02', 'hanne', 'Der Bauer, der ihn gewarnt hat, sitzt unten in der Küche und kriegt eine Suppe. Einen Dukaten soll er kriegen. Ob er den kriegt, wird man sehen.', talk('hanne', 'bauer')),
@@ -412,7 +412,7 @@ const k2Quests = {
       objectives: [
         { id: 'hof', type: 'reach', text_de: 'Vom Wachhaus durch den Küchenhof in den Ehrenhof', where: place(1222, -1118, 8) },
         { id: 'tuer', type: 'examine', clue: 'clue.k2.warnung', text_de: 'An der Tür zum Schreibkabinett lauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
-        { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', after: ['tuer'], text_de: 'Am zweiten Türspalt lauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
+        { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', after: ['tuer'], text_de: 'An derselben Kabinetttür weiterlauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
       ],
       rewards: { xp: 200 },
     },
