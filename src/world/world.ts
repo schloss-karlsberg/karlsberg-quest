@@ -9,7 +9,7 @@ import { FootprintCollider, type Ring } from './collision';
 import { ERA_LOOKS, type EraLook, dirFromAzEl } from './eraPresets';
 import { Forest, generateTrees } from './forest';
 import { Heightfield, classAt } from './heightfield';
-import { OPEN_GROUND, OPEN_SOLIDS, Palace, RUIN_KEEP } from './palace';
+import { GUARDHOUSE_EAVES, OPEN_GROUND, OPEN_SOLIDS, Palace, RUIN_KEEP } from './palace';
 import { buildCover, buildPathRaster, buildSurface, rasterAt } from './rasters';
 import { Sky } from './sky';
 import { Terrain, type TerrainDataset, makeDataTexture, makeHeightTexture } from './terrain';
@@ -126,7 +126,9 @@ export class World {
       historic: generateTrees({ hf: this.heightfields['1789'], ground: data.ground, spacing: 7.5, seed: 2 }).tiles,
     };
     // open ground (the menagerie terraces) keeps its index but no outline
-    this.collider = new FootprintCollider(data.footprints.buildings.map((b) => (OPEN_GROUND.includes(b.id) ? [] : b.ring) as Ring));
+    const footprints = data.footprints.buildings;
+    const eaves = new Set(footprints.flatMap(({ id }, index) => GUARDHOUSE_EAVES.includes(id) ? [index] : []));
+    this.collider = new FootprintCollider(footprints.map((b) => (OPEN_GROUND.includes(b.id) ? [] : b.ring) as Ring), 16, eaves);
     this.ruinKeep = new Set(RUIN_KEEP.map((id) => data.footprints.buildings.findIndex((b) => b.id === id)).filter((i) => i >= 0));
 
     scene.add(this.sky.mesh, this.terrain.object, this.forest.object, this.palace.object);

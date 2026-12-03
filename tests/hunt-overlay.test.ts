@@ -17,6 +17,7 @@ function setupOverlay() {
     readonly dataset = {};
     readonly classList = { remove() {} };
     readonly children: FakeElement[] = [];
+    textContent = '';
     className = '';
     svg: FakeElement | null = null;
 
@@ -38,12 +39,20 @@ function setupOverlay() {
   }
   const viewport = { innerWidth: 800, innerHeight: 600 };
   vi.stubGlobal('window', viewport);
-  vi.stubGlobal('document', { getElementById: () => true, createElement: () => new FakeElement() });
+  const head = new FakeElement();
+  vi.stubGlobal('document', { head, getElementById: () => null, createElement: () => new FakeElement() });
   const layer = new FakeElement();
   const overlay = new HuntOverlay(layer as unknown as HTMLElement, { caught: '', caughtSub: '' });
   const frame = { dt: 1 / 60, alert: 0, caught: -1, reducedMotion: true, showArrows: true };
-  return { overlay, root: layer.children[0]!, frame, viewport, query, write };
+  return { overlay, root: layer.children[0]!, frame, viewport, query, write, css: head.children[0]!.textContent };
 }
+
+it('keeps the chase warning neutral and outside the centre of the frame', () => {
+  const { css } = setupOverlay();
+  const vignette = css.match(/\.kq-hunt-vignette\s*\{([^}]+)\}/)?.[1];
+  expect(vignette).toContain('rgba(0,0,0,0) 68%');
+  expect(vignette).not.toMatch(/rgba\((?!0,0,0,)/);
+});
 
 it('keeps idle frames free of style writes and updates an inserted arrow on hide, resume and resize', () => {
   const { overlay, root, frame, viewport, query, write } = setupOverlay();

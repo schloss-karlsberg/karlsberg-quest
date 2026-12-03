@@ -30,6 +30,10 @@ export type HudDockArea = 'vitals' | 'boss' | 'feed';
 
 type MapTarget = Readonly<{ x?: number; z?: number }>;
 
+export function trackerHeight(vitalsTop: number, headerTop: number, zoom: number): number {
+  return Math.max(0, Math.floor((vitalsTop - ZONE_GAP - headerTop) / zoom));
+}
+
 /** Retire a status immediately for reduced motion, or give it a short opacity fade. */
 export function retireNotice(el: HTMLElement): void {
   if (el.hidden || document.documentElement.hasAttribute('data-kq-reduced-motion')) {
@@ -286,8 +290,7 @@ export class Hud {
         }
         const tlTop = this.tl.getBoundingClientRect().top || 12;
         const zoom = parseFloat(getComputedStyle(this.el).zoom) || 1;
-        const floor = zoom === 1 ? 80 : 0;
-        this.tl.style.maxHeight = `${Math.max(floor, Math.floor((top - ZONE_GAP - tlTop) / zoom))}px`;
+        this.tl.style.maxHeight = `${trackerHeight(top, tlTop, zoom)}px`;
         this.tl.classList.remove('kq-tl-tight');
         if (this.tl.scrollHeight > this.tl.clientHeight + 1) this.tl.classList.add('kq-tl-tight');
         this.tl.classList.toggle('kq-tl-clipped', this.tl.scrollHeight > this.tl.clientHeight + 1);

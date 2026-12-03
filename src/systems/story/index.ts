@@ -45,6 +45,7 @@ import { pauseHooks } from '../../ui/menus';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
+import { CampaignRemarkCursor } from '../walk/campaign';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
@@ -55,6 +56,7 @@ import type { CinematicPlay } from '../cinematic/types';
 import type { GameEvents } from '../../core/events';
 import type { DialogueItem } from './dialogue/presenter';
 import { knownPoints } from '../travel/points';
+import { MAP_HINT_LINE } from '../travel/strings';
 
 /**
  * „Quelle – hier ist es sicher.“ is a game rule, so it comes the first time the player walks back
@@ -312,6 +314,7 @@ class StoryRuntime {
   private caughtBusy = false;
   /** Story toasts held back until the action calms down. */
   private calmToasts: { text: string; ms?: number; valid?: () => boolean }[] = [];
+  private readonly campaignRemarks = new CampaignRemarkCursor();
   private lastSaid = new Map<string, number>();
   /** Dialogue that is never spoken by the trigger runner (example packs, placeholder packs). */
   private readonly mutedLines: Set<string>;
@@ -365,6 +368,7 @@ class StoryRuntime {
         // the last beat's delayed lines are stale now; its delayed state changes happen at once
         this.retireScheduled(b.id);
         this.presenter.retireBeat(b.id);
+        this.campaignRemarks.reset();
         // the chapter card is up: this opening beat's timeline waits for it (M-11)
         this.gateBeat = this.gatePending ? b.id : null;
         this.gatePending = false;
@@ -448,6 +452,7 @@ class StoryRuntime {
         const line = story.presenter.current;
         return !!line && line.priority !== 'low';
       },
+      get reading() { return this.active && story.presenter.reading; },
       get holdsBarks() { return story.holdsBarks(); },
     };
     ctx.storyTalkNpc = () => this.promptShown?.npc ?? null;
@@ -507,6 +512,11 @@ class StoryRuntime {
     // ---- events
     ctx.events.onAny((name, payload) => this.onEvent(name, payload));
     ctx.events.on('dialogue:say', (p) => this.showLine(p));
+    ctx.events.on('combat:state', ({ inCombat }) => {
+      if (!inCombat) this.presenter.expire((line) => line.id === 'laub.tut.dodge');
+    });
+    ctx.events.on('travel:map-open', () => this.presenter.expire((line) => line.id === MAP_HINT_LINE));
+    ctx.events.on('travel:arrived', () => this.presenter.expire((line) => line.id === MAP_HINT_LINE || !this.lineStillValid(line)));
     ctx.events.on('court:bleiche-hit', () => {
       if (this.slice.beat !== 'k1_0b') return;
       const caught = this.engine.beat()?.on?.find((r) => r.id === 'k1_0b.liese-sieht');
@@ -738,10 +748,6 @@ class StoryRuntime {
       // A reload skips the outgoing chapter card, even if it was still up in play.
       if (s.chapter === 'enden') this.overlays.dropCard();
       this.restoreStonesLine();
-    }
-    // Loads clear the action queue. A saved flight that still owes its end flag gets a fresh minute.
-    if (!useCheckpoint && s.chapter === 'tour' && s.beat === 't10' && flags['tour.reh.weg'] && !flags['tour.reh.aus']) {
-      this.run([{ do: 'flag', set: { 'tour.reh.aus': true }, delay: 60 }], false);
     }
     if (s.chapter === 'enden' && s.beat === 'e2' && s.ending && !s.finished && !flags['story.party']) {
       // a save from the staged scene or the card (or an older save without the marker) owes the card
@@ -2022,6 +2028,17 @@ class StoryRuntime {
     this.tickMeters(dt);
     this.updateInlineChoice(env);
     this.engine.tick(dt, env);
+    const remark = this.campaignRemarks.update(this.slice.active ? this.slice.beat : null, ctx.era.current,
+      ctx.player.position, ctx.state.state.flags, !this.presenter.busy && !this.lineDueSoon() && !this.holdsBarks() &&
+      !this.echoHold && !this.talking && !this.photoOpen && !this.shifting && !ctx.ui.hud.inAction);
+    if (remark) {
+      const recorded = this.ctx.content.dialogue.get(remark.id);
+      ctx.events.emit('walk:remark', { npc: 'laub', id: remark.id });
+      ctx.events.emit('dialogue:say', {
+        id: remark.id, speaker: 'laub', text: recorded?.text_de ?? remark.line, priority: 'low',
+        fiction: true,
+      });
+    }
     // A waiting action can start the next required line in the same tick.
     this.setPhoneBlocked(this.presenter.needsPhoneDown);
     if (this.pendingAutosave) {

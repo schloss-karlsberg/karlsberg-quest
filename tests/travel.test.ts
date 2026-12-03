@@ -14,7 +14,7 @@ import { QUELLE, REACH, canTouch, toWorld, touchLocal } from '../src/systems/que
 import { decodeH2025, quantToMetres } from '../src/data/decode';
 import type { TerrainMeta } from '../src/data/types';
 import { Heightfield } from '../src/world/heightfield';
-import { ACTIVATE_RADIUS, ANNOUNCE_MIN, SURVEY_POINTS, TRIPOD_SEED_BASE, activateRadius, announceFor, cardMayTakeE, knownPoints, isOpenWater, livePointIds, pointById, travelBlock, wayLineBlocked, wayStartBlocked } from '../src/systems/travel/points';
+import { ACTIVATE_RADIUS, ANNOUNCE_MIN, OPENING_QUIET, openingQuiet, SURVEY_POINTS, TRIPOD_SEED_BASE, activateRadius, announceFor, cardMayTakeE, knownPoints, isOpenWater, livePointIds, openingTravelPoint, pointById, travelBlock, wayLineBlocked, wayStartBlocked } from '../src/systems/travel/points';
 import { TRAVEL_DE } from '../src/systems/travel/strings';
 import { KEEP_CLEAR, KEEP_CLEAR_R, POI_SPACING, ROUTES, cacheLoot, generatePois } from '../src/systems/travel/pois';
 import { ENEMIES } from '../src/rpg/enemies';
@@ -589,4 +589,29 @@ describe('Wegweiser on the frozen lake (TASK-071)', () => {
     const route = findRoute(20, 0, 80, 0, blocked, { maxExpand: 20000 });
     expect(route.points.every(([x, z]) => !water(x, z))).toBe(true);
   });
+});
+
+it('offers a one-time chapter-start shortcut even for an already-known point below the regular distance threshold', () => {
+  const spring = { x: 1059.3, z: -833.1 };
+  expect(openingTravelPoint('k3_0', spring, [])?.id).toBe('ehrenhof');
+  expect(openingTravelPoint('k4_1', spring, [])?.id).toBe('taleingang');
+  expect(openingTravelPoint('k2_0', spring, [])?.id).toBe('torhaus');
+  expect(openingTravelPoint('k3_0', spring, ['opening-map.k3_0'])).toBeNull();
+  expect(openingTravelPoint('k3_0', { x: 1210, z: -1114 }, [])).toBeNull();
+  expect(TRAVEL_DE.announced('Ehrenhof', 'Karte', true)).toContain('Tippen Sie auf „Karte“');
+  expect(TRAVEL_DE.announced('Ehrenhof', 'P')).toContain('Drücken Sie P');
+});
+
+it('holds the chapter-start shortcut until the story has been silent for a moment (review of PR #201)', () => {
+  const idle = { active: false, holdsBarks: false };
+  // the opening lines wait behind the chapter card: the hint must not jump ahead of them
+  expect(openingQuiet(5, 0.1, { active: false, holdsBarks: true })).toBe(0);
+  // a line on screen (the note's lines, the confession): the hint would expire in the queue
+  expect(openingQuiet(5, 0.1, { active: true, holdsBarks: false })).toBe(0);
+  let quiet = 0;
+  for (let i = 0; i < 10; i++) quiet = openingQuiet(quiet, 0.1, idle);
+  expect(quiet).toBeLessThan(OPENING_QUIET);
+  for (let i = 0; i < 11; i++) quiet = openingQuiet(quiet, 0.1, idle);
+  expect(quiet).toBeGreaterThanOrEqual(OPENING_QUIET);
+  expect(openingQuiet(0, 0.5, undefined)).toBe(0.5);
 });

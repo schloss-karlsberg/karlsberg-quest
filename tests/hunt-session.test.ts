@@ -62,7 +62,7 @@ function setup(storage?: MemoryStorage) {
     audio: { bus: () => null, noise: () => null },
     systems: { get: vi.fn() }, post: { uniforms: { uDesaturate: { value: 0 } } },
     data: { paths: { nodes: [], edges: [], kinds: [] } },
-    ui: { layer: element, modals, toast: vi.fn(), hud: { busy: vi.fn(), setThreat: vi.fn(), setLantern: vi.fn() }, cards: { soft: vi.fn() } },
+    ui: { layer: element, modals, toast: vi.fn(), feedback: vi.fn(), hud: { busy: vi.fn(), setThreat: vi.fn(), setLantern: vi.fn() }, cards: { soft: vi.fn() } },
     world: {
       heightAt: () => 0, ceilingAt, surfaceAt: () => 'meadow', coverAt: () => 0,
       bounds: () => ({ x0: -500, x1: 500, z0: -500, z1: 500 }),
@@ -86,6 +86,16 @@ afterEach(() => {
   story.dispose();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it('answers a lantern toggle through immediate input feedback rather than a queued toast', () => {
+  const { ctx, era, lamp, step } = setup();
+  era.set('1789');
+  lamp.toggle(true);
+  vi.spyOn(ctx.input, 'wasPressed').mockImplementation((action) => action === 'lantern');
+  step(1 / 60);
+  expect(ctx.ui.feedback).toHaveBeenCalledExactlyOnceWith('lantern.off', 1400);
+  expect(ctx.ui.toast).not.toHaveBeenCalledWith('lantern.off', expect.anything());
 });
 
 it('holds cards from the start of the Karlslust chase, even before the pack is alert', () => {

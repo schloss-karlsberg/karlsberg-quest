@@ -7,7 +7,7 @@ const CSS = `
 .kq-hunt { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .kq-hunt-vignette {
   position: absolute; inset: -2%;
-  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 48%, rgba(30,6,2,0.55) 78%, rgba(10,2,0,0.92) 100%);
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 68%, rgba(0,0,0,0.55) 86%, rgba(0,0,0,0.85) 100%);
   opacity: 0; will-change: opacity;
 }
 .kq-hunt-arrow {

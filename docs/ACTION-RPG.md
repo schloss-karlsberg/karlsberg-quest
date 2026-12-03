@@ -193,7 +193,8 @@ Abilities cost Atem too: Ausfall 15 · Erdstoß 25 · Wirbel 28.
 - **Schnellgegenstand** (H): drink / use in 0.6 s (can be interrupted by a hit).
 - **Briefing hold** (round 14, R14-5; `BRIEFING_AFTER`, `BRIEFING_MAX` in combat/index.ts): a fight that
   opens while a story line is speaking (Laub explaining the Irrlichter at the Wachhaus) holds the ordinary
-  enemies' attacks until the line has ended plus 3 s, or until the player attacks in any way (a swing, the
+  enemies' attacks until 3 s after the full line's reading time, even if audio is still keeping the card
+  open, or until the player attacks in any way (a swing, the
   Bannlicht, an ability, or any hit that lands, a chestnut included); at most 20 s per fight. Bosses keep their own reveal and award holds.
 
 ### 4.7 The player character (`src/player/avatar.ts`)
@@ -1289,7 +1290,7 @@ latch before the fallback and get the same credit.
 | Id | Kind | Giver → turn-in | Objectives (place) | Enemies | Rewards | History taught |
 | --- | --- | --- | --- | --- | --- | --- |
 | `q.k4.zettel` "Ein Zettel auf der Stufe" | main | Marlene (note) → auto | read Marlene's note (`clue.k4.marlene`); Laub's confession (1); Q at the Taleingang (497/−900) | — | 100 XP | — |
-| `q.k4.karren` "Die Karren nach Westen" | main | Laub → auto | hold E or Aktion for the carts echo (`clue.k4.karren`); **3 Steinfresser** gnaw the valley guard houses (KB-B63/64, 508/−900) — stop them; the west viewpoint (200/−905): the Hohenburg (`clue.k4.hohenburg`), the carts run backwards (`echo.k4.rueckwaerts`) | steinfresser ×3 | 250 XP | cx.31 Steine auf Wanderschaft |
+| `q.k4.karren` "Die Karren nach Westen" | main | Laub → auto | hold E or Aktion for the carts echo (`clue.k4.karren`); **3 Steinfresser** gnaw the valley guard houses (KB-B63/64, 508/−900) — stop them; the west viewpoint (200/−905): the Hohenburg (`clue.k4.hohenburg`), the carts run backwards (`echo.k4.rueckwaerts`) | Two tier-1 Steinfresser, then the elite; no escorts or extra wave. At the nearby Baumagazin the elite also waits for the first two Steinfresser to fall. | 250 XP | cx.31 Steine auf Wanderschaft |
 | `q.k4.baumagazin` "Das letzte Haus" | main | Soll (Baumagazin, 496/−842) → Soll | the lease letter (`clue.k4.pacht`); Peter's cart: Matthes' mark (`clue.k4.stein_karren`, stone 2/4); **5 Steinfresser** gnaw at the stockpile in the yard (478/−852) — defend it; bonus: 6 Gruslinge | steinfresser ×5, grusling ×6 | 300 XP | cx.32 Das Baumagazin, cx.30 |
 | `q.k4.steinplatz` "Der Steinplatz" | main | Laub → auto | Ehrenhof 1796 (1216/−1114): the notice on the pillar (`clue.k4.anschlag`, 1195/−1112); **Der Steinbrecher** (1224/−1116) — defeat it (W7 follows: the Steinfraß); the robbed-out trench (`clue.k4.graben`, 1240/−1193) and its page (`item.k4.seite`) | **steinbrecher** (boss) | 450 XP, **Messstab V (Laubs Lot)** | cx.29 Tod und Schulden (STRITTIG), rm.05 Ausbruchgraben |
 | `q.k4.standpunkt` "Standpunkt siebzehn" | main | Laub → auto | the Forsthausbrunnen (1386/−1477): Laub's echo of 1840 (`clue.k4.laub_1840`); Laub's confession (2); the pack **drives** you (lossless) to the Zwinger (today, 1216/−1571) | the pack (drive, threat) | 350 XP; stances `flag.k4_zerstoerer` | cx.33 (the 1840 survey Laub belonged to) |

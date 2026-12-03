@@ -603,8 +603,9 @@ class Hunt {
       return;
     }
     if (ctx.input.wasPressed('lantern') && this.caughtT < 0) {
-      const lit = this.setLit(!this.slice().lantern.lit, true);
-      ctx.ui.toast(ctx.t(lit ? 'lantern.on' : 'lantern.off'), 1400);
+      const before = this.slice().lantern.lit;
+      const lit = this.setLit(!before, true);
+      if (lit !== before) ctx.ui.feedback(ctx.t(lit ? 'lantern.on' : 'lantern.off'), 1400);
     }
   }
 

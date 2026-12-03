@@ -109,6 +109,7 @@ export class LineQueue<T extends QueuedLine> {
       // line miss its moment: K4 echo, integration round 3)
       let after = this.items.length;
       while (after > 0 && !this.items[after - 1]!.completesBeat) after--;
+      if (item.group !== undefined) after = Math.max(after, this.items.findLastIndex((q) => q.group === item.group) + 1);
       const at = this.items.findIndex((q, i) => i >= after && q.lore && q.priority !== 'now' && !this.started(q));
       if (at < 0) this.items.push(item);
       else this.items.splice(at, 0, item);
@@ -152,6 +153,7 @@ export class LineQueue<T extends QueuedLine> {
    * when looking for an interruption while a line is still active.
    */
   take(held?: (item: T) => boolean, matches?: (item: T) => boolean): T | undefined {
+    const heldGroups = new Set<number>();
     for (let i = 0; i < this.items.length; ) {
       const item = this.items[i]!;
       if (matches && !matches(item)) {
@@ -163,7 +165,8 @@ export class LineQueue<T extends QueuedLine> {
         this.dropped++;
         continue;
       }
-      if (held?.(item)) {
+      if (held?.(item) || (item.group !== undefined && heldGroups.has(item.group))) {
+        if (item.group !== undefined) heldGroups.add(item.group);
         i++;
         continue;
       }
@@ -194,10 +197,10 @@ export class LineQueue<T extends QueuedLine> {
   }
 
   /** Drop waiting lines whose `until` holds now (called every tick by the presenter). */
-  prune(): void {
+  prune(discard?: (item: T) => boolean): void {
     for (let i = this.items.length - 1; i >= 0; i--) {
       const q = this.items[i]!;
-      if (q.expired?.()) {
+      if (q.expired?.() || discard?.(q)) {
         this.items.splice(i, 1);
         this.dropped++;
       }

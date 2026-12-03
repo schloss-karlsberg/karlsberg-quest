@@ -94,7 +94,7 @@ export interface GameContext {
   /** Camera takeover for cut-scenes (`takeCamera` / `releaseCamera`). */
   cinematic: CinematicCamera;
   /** Current story speech and the dialogue timeline reserved for authored lines. */
-  storySpeech?: { readonly active: boolean; readonly holdsBarks: boolean };
+  storySpeech?: { readonly active: boolean; readonly reading?: boolean; readonly holdsBarks: boolean };
   /** The person the story's prompt calls the player to talk to (a `prompt` action's `npc`), or null. */
   storyTalkNpc?: () => string | null;
   /** `?debug` URL flag. */

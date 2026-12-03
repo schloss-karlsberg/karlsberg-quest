@@ -1,6 +1,8 @@
 import { PerspectiveCamera } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CameraRig, PHOTO_AHEAD, type CameraWorld } from '../src/player/camera';
+import { FootprintCollider } from '../src/world/collision';
+import { GUARDHOUSE_EAVES, RUIN_KEEP } from '../src/world/palace';
 import { PlanQuery } from '../src/systems/interiors/collide';
 import { type FullPlan, buildPlan } from '../src/systems/interiors/layout';
 import { loadPalaceData } from './interiors-fixture';
@@ -133,4 +135,21 @@ describe('camera against the palace plan (round 10)', () => {
       expect(rig.debug.head).toBeGreaterThan(0.8);
     }
   });
+});
+
+it.each([
+  { house: 'Wachhaus Nord', x: 1179, z: -1120, yaw: 240, era: '1793-02', roofX: 1176.33, roofZ: -1116.89, enemyX: 1180, enemyZ: -1120 },
+  { house: 'Taleingang', x: 498, z: -903, yaw: 180, era: '1796', roofX: 501.61, roofZ: -908.25, enemyX: 508, enemyZ: -900 },
+])('keeps the third-person fight lens clear of the $house eaves', ({ house, x, z, yaw, era, roofX, roofZ, enemyX, enemyZ }) => {
+  const indices = (ids: readonly string[]) => new Set(d.footprints.flatMap(({ id }, index) => ids.includes(id) ? [index] : []));
+  const collider = new FootprintCollider(d.footprints.map(({ ring }) => ring), 16, indices(GUARDHOUSE_EAVES));
+  collider.enabled = era !== '1796';
+  collider.keep = indices(RUIN_KEEP);
+  const rig = new CameraRig();
+  const camera = new PerspectiveCamera(70, 16 / 9, 0.2, 1000);
+  const blocked = (cx: number, cz: number, radius: number) => collider.cameraHits(cx, cz, radius);
+  for (let frame = 0; frame < 5; frame++) rig.update(camera, {
+    x, y: t89(x, z), z, eye: 1.65, yaw: yaw * Math.PI / 180, pitch: -0.25, dt: 1 / 60, reducedMotion: true, flying: false,
+  }, { heightAt: t89, blocked }, { fight: [{ x: enemyX, z: enemyZ, r: 1, top: 2.5 }], focus: null, boss: 0 });
+  expect(house === 'Wachhaus Nord' ? camera.position.x - roofX : camera.position.z - roofZ).toBeGreaterThan(0.2);
 });

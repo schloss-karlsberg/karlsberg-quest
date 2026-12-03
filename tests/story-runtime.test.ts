@@ -28,6 +28,7 @@ import story from '../src/systems/story';
 import { ENDING_SLOT } from '../src/systems/story/title/actions';
 import { createStorySlice, staysAtHandover } from '../src/systems/story/engine';
 import { HOME } from '../src/systems/story/hub/home';
+import { ObjectiveView } from '../src/systems/story/objectives';
 import { Waymark } from '../src/ui/waymark';
 import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
@@ -350,6 +351,38 @@ it('keeps waiting cards back for a line that is about due (round-twelve retest F
   expect(before.every(([, on]) => on)).toBe(true);
 });
 
+it('introduces Nikel Pfeiffer before Marlene mentions the street named after him', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_0' };
+  const game = await boot(initial, { reducedMotion: true });
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('dialogue:say', { speaker: 'laub', text: 'Februar.', ms: 3000 });
+  game.events.emit('clue:found', { id: 'clue.k2.marlene', kind: 'story' });
+  for (let step = 0; step < 160; step++) game.tick(0.25);
+  expect(game.dialogue().shown().filter(id => id.startsWith('marlene.k2.') && !id.endsWith('.morgen')))
+    .toEqual(['marlene.k2.pfeiffer', 'marlene.k2.rohrbach']);
+});
+
+it('holds Laub’s Küchenhof directions before the next speaker on Continue', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_0' };
+  const game = await boot(initial, { campaign: true, reducedMotion: true });
+  game.initQuests();
+  const radio = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  const opening = 'Juli dreiundneunzig. Gehen Sie in den Ehrenhof';
+  let first = -1;
+  let next = -1;
+  for (let step = 0; step < 240; step++) {
+    game.tick(0.1);
+    const line = radio.state().dialogue;
+    if (first < 0 && line?.text.startsWith(opening)) first = step;
+    if (first >= 0 && line?.speaker === 'marlene') { next = step; break; }
+  }
+  expect(first).toBeGreaterThanOrEqual(0);
+  expect((next - first) / 10).toBeGreaterThanOrEqual(2);
+});
+
 it('continues the wind stop without restarting the dogs’ one-time run', async () => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't8' };
@@ -668,6 +701,30 @@ it('shows the resolved walking leg in the touch dialogue footer during a tracked
     .toBe('◆ Am Nordende der Orangerie nach Westen den Hang hinab');
 });
 
+it('keeps the resolved waypoint label when the story republishes the objective', async () => {
+  const game = await boot(createInitialState());
+  const hud = game.ctx.ui.hud;
+  const view = new ObjectiveView(game.storyLayer as unknown as HTMLElement, hud);
+  const objective = { id: 'test.detour', text: 'Zum Tor', x: 1200, z: -1112 };
+  view.set(objective);
+  hud.questLead = { target: { x: 1200, z: -1116 }, tracker: false, shift: false, story: objective, label: 'Wegpunkt: Zum Tor' };
+  view.frame(0.1, 1200, -1116, 0, { compass: false, visible: true, reducedMotion: true });
+  expect(view.line).toBe('Wegpunkt: Zum Tor');
+  view.set(objective);
+  expect(view.line).toBe('Wegpunkt: Zum Tor');
+});
+
+it('drops a queued dodge lesson when the last enemy goes down', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  const radio = game.dialogue();
+  game.events.emit('photo:open', {});
+  game.events.emit('dialogue:say', { id: 'laub.tut.dodge', speaker: 'laub', text: 'Leertaste: ausweichen!', priority: 'now' });
+  game.events.emit('combat:state', { inCombat: false });
+  game.events.emit('photo:close', {});
+  game.tick(0.25);
+  expect(radio.shown()).not.toContain('laub.tut.dodge');
+});
+
 it('drops queued inspection advice as soon as the guard admits the player', async () => {
   const initial = createInitialState();
   initial.era = '1789';
@@ -751,7 +808,7 @@ it.each([false, true])('finishes the deer briefing on Continue before cueing the
   expect(cinematic).not.toHaveBeenCalled();
 });
 
-it.each(['player', 'hit'] as const)('keeps the one-minute deer retry on Continue after a %s flight', async (by) => {
+it.each(['player', 'hit'] as const)('gives a fresh stop clock on Continue after a %s flight', async (by) => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: ['imhoff.t.reh1', 'imhoff.t.reh2'] };
   const game = await boot(initial, { reducedMotion: true });
@@ -767,6 +824,23 @@ it.each(['player', 'hit'] as const)('keeps the one-minute deer retry on Continue
   game.events.emit('game:start', { resumed: true });
 
   for (let i = 0; i < 239; i++) game.tick(0.25);
+  expect(game.state.state.systems.story?.beat).toBe('t10');
+  game.tick(0.25);
+  expect(game.state.state.systems.story?.beat).toBe('t11');
+});
+
+it.each(['player', 'hit'] as const)('acknowledges a late deer flight (%s) and ends a minute from arrival, not from flight', async (by) => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: ['imhoff.t.reh1', 'imhoff.t.reh2'] };
+  const game = await boot(initial, { reducedMotion: true });
+  const hooks = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  for (let step = 0; step < 44; step++) game.tick(0.25);
+  game.events.emit('animal:fled', { id: 'ricke', by, dist: 14 });
+  for (let step = 44; step < 239; step++) game.tick(0.25);
+  expect(hooks.shown()).toEqual(expect.arrayContaining(['player.photo.weg', 'imhoff.t.reh.flucht', 'imhoff.t.reh.flucht.tipp']));
+  expect(hooks.shown()).not.toContain('imhoff.t.reh.tipp');
+  expect(game.state.state.systems.story?.objective?.text).toBe('Bei der Gruppe bleiben');
   expect(game.state.state.systems.story?.beat).toBe('t10');
   game.tick(0.25);
   expect(game.state.state.systems.story?.beat).toBe('t11');
@@ -796,6 +870,32 @@ it('releases an interrupted delivered line’s waiting action exactly once', asy
   for (let i = 0; i < 40; i++) game.tick(0.25);
   expect(departure).toHaveBeenCalledOnce();
   expect(dialogue.shown().filter((id) => id === 'imhoff.t.los')).toHaveLength(1);
+});
+
+describe('dialogue around map travel', () => {
+  it('drops the map prompt as soon as the map is opened but keeps unrelated speech', async () => {
+    const game = await boot(createInitialState(), { reducedMotion: true });
+    const radio = game.dialogue();
+    game.events.emit('dialogue:say', { id: 'laub.travel.map', speaker: 'laub', text: 'Drücken Sie M.', priority: 'low' });
+    expect(radio.state().dialogue?.id).toBe('laub.travel.map');
+    game.events.emit('travel:map-open', {});
+    expect(radio.state().dialogue).toBeNull();
+
+    game.events.emit('dialogue:say', { id: 'test.story', speaker: 'laub', text: 'Einen Moment.' });
+    game.events.emit('travel:map-open', {});
+    expect(radio.state().dialogue?.id).toBe('test.story');
+  });
+
+  it('drops local chatter when travelling out of earshot', async () => {
+    const game = await boot(createInitialState(), { reducedMotion: true });
+    const radio = game.dialogue();
+    game.player.teleport(0, 0);
+    game.events.emit('dialogue:say', { id: 'laub.skill.test-local', speaker: 'laub', text: 'Sehen Sie hier.' });
+    expect(radio.state().dialogue?.id).toBe('laub.skill.test-local');
+    game.player.teleport(100, 0);
+    game.events.emit('travel:arrived', { id: 'ehrenhof', from: { x: 0, z: 0 } });
+    expect(radio.state().dialogue).toBeNull();
+  });
 });
 
 describe('beat retirement in the story runtime', () => {

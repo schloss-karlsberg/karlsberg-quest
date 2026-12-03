@@ -813,7 +813,8 @@ class Combat {
       this.briefingUsed = 0;
       this.briefingJoined = false;
     }
-    if (this.ctx.storySpeech?.active === true) this.briefingQuiet = BRIEFING_AFTER;
+    const speech = this.ctx.storySpeech;
+    if (speech?.reading ?? speech?.active) this.briefingQuiet = BRIEFING_AFTER;
     else this.briefingQuiet = Math.max(0, this.briefingQuiet - dt);
     if (this.briefingJoined || this.briefingQuiet <= 0 || this.briefingUsed >= BRIEFING_MAX) return;
     if (!sim.live().some((e) => !e.boss && e.aggro)) return;

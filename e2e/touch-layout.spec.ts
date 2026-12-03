@@ -331,6 +331,45 @@ test('first paint explains loading even when the entry script stalls', async ({ 
   await expect(page.getByRole('alert')).toContainText('lade die Seite neu');
 });
 
+test('keyboard HUD clears the vitals and the bottom edge at 640×360', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await logicPage(page);
+  await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
+  await waitForHooks(page, ['combat', 'story', 'quests']);
+  await drawOnce(page);
+  await page.evaluate((radio) => {
+    const game = window.kq!;
+    game.ctx.settings.update((settings) => { settings.reducedMotion = true; }, 'reducedMotion');
+    game.ctx.settings.update((settings) => { settings.touchControls = 'off'; }, 'touchControls');
+    game.ctx.ui.modals.closeAll();
+    game.ctx.ui.hud.show(true);
+    const vitals = document.querySelector<HTMLElement>('.kq-dock-vitals')!;
+    vitals.style.minHeight = '250px';
+    const tracker = document.createElement('div');
+    tracker.className = 'kqq-tracker';
+    tracker.innerHTML = '<div class="kqq-tq"><strong>Der Steinbruch</strong><div class="kqq-to">Am Nordende der Orangerie nach Westen den Hang hinab</div></div>';
+    game.ctx.ui.hud.stack(tracker, 50);
+    game.ctx.events.emit('dialogue:say', { speaker: 'laub', text: radio });
+    game.step(2);
+    game.ctx.ui.hud.subtitle(null, '[Ein Bach plätschert.]', 120_000);
+  }, longestShippedHudText().radio);
+  await drawOnce(page);
+  await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+  await expect(page.locator('.kq-subtitles .line', { hasText: 'Ein Bach plätschert' })).toBeVisible();
+  await expect(page.locator('.kqs-dlg-body')).toBeVisible();
+  const bounds = await page.evaluate(() => {
+    const rect = (selector: string) => {
+      const el = document.querySelector(selector);
+      if (!el) throw new Error(`Missing layout element: ${selector}`);
+      return el.getBoundingClientRect();
+    };
+    return { topColumn: rect('.kq-tl').bottom, vitals: rect('.kq-dock-vitals').top, radio: rect('.kqs-dlg-body').bottom, caption: rect('.kq-subtitles .line').bottom };
+  });
+  expect.soft(bounds.topColumn, 'tracker stays above the vitals').toBeLessThan(bounds.vitals);
+  expect.soft(bounds.radio, 'dialogue fits inside the view').toBeLessThanOrEqual(360);
+  expect.soft(bounds.caption, 'ambient caption fits inside the view').toBeLessThanOrEqual(360);
+});
+
 test.describe('production phone layout', () => {
   test.use({ hasTouch: true, isMobile: true, reducedMotion: 'reduce', viewport: { width: 844, height: 390 } });
 

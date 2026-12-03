@@ -1,0 +1,41 @@
+import { expect, it } from 'vitest';
+import { STANCES } from '../src/player/stance';
+import { CAMPAIGN_WALKS, CampaignRemarkCursor } from '../src/systems/walk/campaign';
+
+const longWalks = [
+  'k1-bleiche', 'k1-zwinger', 'k1-karlslust', 'k1-rondell',
+  'k2-parkzaun', 'k2-allee', 'k2-orangerie', 'k2-wachhaus',
+  'k3-ehrenhof', 'k3-garten', 'k3-zwinger', 'k3-heim',
+  'k4-tal', 'k4-westblick', 'k4-magazin', 'k4-steinplatz', 'k4-brunnen', 'k4-zwinger',
+];
+
+it.each(longWalks)('%s offers something to hear within every 20 seconds on the walking route', (leg) => {
+  const route = CAMPAIGN_WALKS.find(({ id }) => id === leg);
+  expect(route).toBeDefined();
+  const marks = [0, ...route!.remarks.map((remark) => remark.at), route!.path.length];
+  for (let i = 1; i < marks.length; i++) {
+    expect(marks[i]! - marks[i - 1]!).toBeGreaterThan(0);
+    expect((marks[i]! - marks[i - 1]!) / STANCES.stand.speed).toBeLessThanOrEqual(20);
+  }
+});
+
+it('offers the next route remark only while walking a quiet, active leg', () => {
+  const cursor = new CampaignRemarkCursor();
+  const leg = CAMPAIGN_WALKS.find(({ id }) => id === 'k3-ehrenhof')!;
+  const first = leg.remarks[0]!;
+  const second = leg.remarks[1]!;
+  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(first.at - 1), {}, true)).toBeUndefined();
+  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(first.at + 1), {}, false)).toBeUndefined();
+  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(second.at - 1), {}, true)).toBeUndefined();
+  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(second.at + 1), {}, true)?.id).toBe(second.line);
+  expect(cursor.update('k3_1', leg.era, leg.path.pointAt(leg.remarks[2]!.at + 1), {}, true)).toBeUndefined();
+});
+
+it('does not narrate the ground skipped by fast travel or by a reload', () => {
+  const cursor = new CampaignRemarkCursor();
+  const leg = CAMPAIGN_WALKS.find(({ id }) => id === 'k4-tal')!;
+  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(0), {}, true)).toBeUndefined();
+  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(leg.path.length), {}, true)).toBeUndefined();
+  cursor.reset();
+  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(leg.path.length), {}, true)).toBeUndefined();
+});

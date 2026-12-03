@@ -137,6 +137,25 @@ export function travelBlock(w: TravelWorld): TravelBlock {
 /** Minimum distance (m) to a goal before Laub announces the point beside it. */
 export const ANNOUNCE_MIN = 400;
 
+const OPENING_POINTS: Readonly<Record<string, string>> = { k2_0: 'torhaus', k3_0: 'ehrenhof', k4_1: 'taleingang' };
+
+/** Seconds without story speech (on screen, queued or held behind a card) before the opening hint. */
+export const OPENING_QUIET = 2;
+
+/**
+ * Quiet time before the chapter-opening map hint: it waits until the story's opening lines have
+ * played, so it neither jumps ahead of them (under the chapter card) nor expires in their queue.
+ */
+export function openingQuiet(previous: number, dt: number, speech: { active: boolean; holdsBarks: boolean } | undefined): number {
+  return speech?.active || speech?.holdsBarks ? 0 : previous + dt;
+}
+
+export function openingTravelPoint(beat: string, player: { x: number; z: number }, tips: readonly string[]): SurveyPoint | null {
+  if (tips.includes(`opening-map.${beat}`)) return null;
+  const point = pointById(OPENING_POINTS[beat] ?? '');
+  return point && Math.hypot(point.x - player.x, point.z - player.z) >= 100 ? point : null;
+}
+
 /** Find a point Laub can announce near a distant goal, making it known without the walk. */
 export function announceFor(goal: { x: number; z: number } | null, player: { x: number; z: number }, known: readonly string[]): SurveyPoint | null {
   if (!goal) return null;

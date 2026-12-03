@@ -1,3 +1,5 @@
+export const MAP_HINT_LINE = 'laub.travel.map';
+
 /** German texts of the travel system (Reisepunkte, Karte, Fundstücke, Wegsteine, Laufschritt). */
 export const TRAVEL_DE = {
   deepWater: 'Zu tief zum Waten. Am Ufer entlang gehen.',
@@ -26,7 +28,7 @@ export const TRAVEL_DE = {
   activated: (name: string) => `Reisepunkt entdeckt: ${name}`,
   activatedSub: 'Von jetzt an bringt dich die Karte hierher (M).',
   // the name in quotes: „den Reisepunkt Standpunkt über dem Zwinger“ read as two nouns (round-ten F-Y7)
-  announced: (name: string) => `Marlene hat den Reisepunkt „${name}“ schon auf der Karte markiert. Drücken Sie M und wählen Sie Ihr Ziel.`,
+  announced: (name: string, control = 'M', touch = false) => `Der Reisepunkt „${name}“ liegt nah am Ziel. ${touch ? `Tippen Sie auf „${control}“` : `Drücken Sie ${control}`} und wählen Sie dort „Hinreisen“.`,
   travelTo: (name: string) => name,
   travelSub: 'Laub peilt an. Die Bussole dreht sich.',
   arrived: (name: string) => `${name}.`,

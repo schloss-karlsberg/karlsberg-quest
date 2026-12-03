@@ -164,6 +164,16 @@ export class DialoguePresenter {
     return this.cur?.item ?? null;
   }
 
+  get reading(): boolean {
+    const current = this.cur;
+    return !!current && ((!this.o.reducedMotion() && current.typed < current.text.length)
+      || current.shownFor < this.readTime(current));
+  }
+
+  private readTime(current: Active): number {
+    return this.queue.length >= 2 ? Math.max(1.6, current.hold * 0.7) : current.hold;
+  }
+
   get pending(): number {
     return this.queue.length;
   }
@@ -363,9 +373,10 @@ export class DialoguePresenter {
   }
 
   /** Drop instructions as soon as they stop applying, including when a shift starts. */
-  expire(): void {
-    this.queue.prune();
-    if (!this.cur?.item.expired?.()) return;
+  expire(discard?: (item: DialogueItem) => boolean): void {
+    this.queue.prune(discard);
+    const item = this.cur?.item;
+    if (!item || (!item.expired?.() && !discard?.(item))) return;
     this.stopClip();
     this.cur = null;
     this.el.classList.remove('kqs-show', 'kqs-speaking');
@@ -475,7 +486,7 @@ export class DialoguePresenter {
     }
     if (!still) c.shownFor += dt;
     // lines waiting behind this one: read a little faster (the queue must not lag behind play)
-    const hold = this.queue.length >= 2 ? Math.max(1.6, c.hold * 0.7) : c.hold;
+    const hold = this.readTime(c);
     // a clip still speaking keeps its line up (bounded: a stalled context never pins it)
     const speaking = !!c.clip?.playing && c.age < c.clipS + 1;
     if (c.shownFor >= hold && !speaking) this.next();

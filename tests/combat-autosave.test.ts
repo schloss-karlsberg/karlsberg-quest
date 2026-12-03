@@ -715,7 +715,7 @@ describe('a fight that opens during a story line (round 14, R14-5)', () => {
     const events = new EventBus();
     const save = new SaveManager(state, new MemoryStorage(), events);
     const g = startCombat(state, events, save, new Vector3(), '1793-02');
-    const speech = { active: true, holdsBarks: true };
+    const speech = { active: true, reading: true, holdsBarks: true };
     Object.assign(g.ctx, { storySpeech: speech });
     const hits: number[] = [];
     const evs = g.sim.step.bind(g.sim);
@@ -737,10 +737,24 @@ describe('a fight that opens during a story line (round 14, R14-5)', () => {
     expect(g.sim.live().some((e) => e.aggro)).toBe(true);
     expect(g.hits).toEqual([]);
     g.speech.active = false;
+    g.speech.reading = false;
     const ended = g.now();
     g.step(60 * 12);
     expect(g.hits.length).toBeGreaterThan(0);
     expect(g.hits[0]!).toBeGreaterThanOrEqual(ended + BRIEFING_AFTER);
+  });
+
+  it('lets the sparks attack three seconds after reading even when Laub’s card stays visible', () => {
+    const g = arrive();
+    g.step(60 * 6);
+    g.speech.reading = false;
+    const readAt = g.now();
+    g.step(60 * BRIEFING_AFTER - 1);
+    expect(g.hits).toEqual([]);
+    g.step(60 * 8);
+    expect(g.speech.active).toBe(true);
+    expect(g.hits[0]).toBeGreaterThanOrEqual(readAt + BRIEFING_AFTER);
+    expect(g.hits[0]).toBeLessThan(BRIEFING_MAX);
   });
 
   it('a swing ends the hold, and an endless line cannot hold the fight past its bound', () => {

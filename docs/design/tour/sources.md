@@ -113,7 +113,18 @@ Short optional lines on the six walks (TASK-231), one about every 30 m of route 
 | `t14` | 1040 m | `mats.t.walk.quelle-wasser` | Mats: „Ich hör schon Wasser! Sind wir gleich da?“ |
 | `t14` | 1070 m | `imhoff.t.walk.quelle-kurve` | Gerold: „Gleich hinter der Kurve kommt die Quelle. Dann habt ihr es geschafft.“ |
 
+### Campaign walks (FIKTION)
+
+Laub's optional campaign walk remarks are listed in [`campaign.ts`](../../../src/systems/walk/campaign.ts).
+The named bark IDs reuse the existing recordings; the inline German lines are unrecorded FIKTION.
+Remarks are set at route metres between a beat's starting place and destination. They do not
+interrupt story lines or play retroactively after a shortcut. The long walks are checked against
+the normal standing walk speed, with a mark at least every 20 seconds.
+
 ## Timing and recording
+
+Gerold's deer-flight response and its second hint (`imhoff.t.reh.flucht` and
+`imhoff.t.reh.flucht.tipp`) are new unrecorded **FIKTION** in the tour story file.
 
 A temporary German text-to-speech read-through at 145 words per minute gave about 10 s for the welcome, 21 s for the parking-lot lines, 18 s at the Felsenpfad, 18 s at the pond and 22 s at the spring. These totals cover Gerold's words only. The longest subtitle is 89 characters. Allow time for the other speakers and the group to settle, then use the selected recordings to verify the cue timing on keyboard and touch.
 

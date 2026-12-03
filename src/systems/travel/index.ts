@@ -36,11 +36,11 @@ import { type MapLayer, gateFrom, nextMap } from '../skills/logic';
 import { cacheOpen, chimeActivate, paper, shrineHum, travelSwell } from './audio';
 import { LORE, LORE_KIND_DE, loreById } from './lore';
 import { type MapModel, injectTravelCss, renderMap } from './map';
-import { SURVEY_POINTS, TRIPOD_SEED_BASE, type SurveyPoint, announceFor, cardMayTakeE, knownPoints, mayActivate, nearestPoint, isOpenWater, pointById, travelBlock, wayLineBlocked, wayStartBlocked } from './points';
+import { SURVEY_POINTS, TRIPOD_SEED_BASE, type SurveyPoint, announceFor, cardMayTakeE, knownPoints, mayActivate, nearestPoint, isOpenWater, openingQuiet, OPENING_QUIET, openingTravelPoint, pointById, travelBlock, wayLineBlocked, wayStartBlocked } from './points';
 import { type QuietGate, hideWhileQuiet } from '../../core/quiet';
 import { LAUF_DELAY, LAUF_RISE, laufschrittTarget } from './laufschritt';
 import { CHAPTER_TIER, type Poi, cacheGuardSpawn, cacheLoot, generatePois, poiXp } from './pois';
-import { TRAVEL_DE } from './strings';
+import { MAP_HINT_LINE, TRAVEL_DE } from './strings';
 import { Trail } from './trail';
 import { registerEraMaterials } from '../fx/shift/prewarm';
 import { type PoiVisual, type TripodVisual, animatePoi, animateTripod, buildCache, buildLetter, buildShrine, buildTripod, cacheLidStep, disposeGroup, setCacheOpen } from './visuals';
@@ -72,6 +72,7 @@ declare module '../../core/events' {
   interface GameEvents {
     /** A survey point was eingemessen (walked up to). */
     'travel:activated': { id: string };
+    'travel:map-open': Record<string, never>;
     /** A journey ended at a survey point. */
     'travel:arrived': { id: string; from: { x: number; z: number } };
     /** Ask the survey system to lay a historic map on the terrain (0 off). */
@@ -165,6 +166,8 @@ class Travel {
   private inCombat = false;
   private hunt = 'calm';
   private caughtPending = false;
+  /** Seconds the story has been silent (`openingQuiet`): the chapter-opening map hint waits for it. */
+  private openingQuiet = 0;
   private readonly journeyLocks = new Set<'shift' | 'camera' | 'knockout'>();
   private courtAlert = false;
   private sprintQuietUntil = -Infinity;
@@ -524,6 +527,7 @@ class Travel {
           layer: (id) => ctx.events.emit('survey:show-map', { layer: id }),
         });
       },
+      opened: () => ctx.events.emit('travel:map-open', {}),
       hide: () => {
         cleanup?.();
         cleanup = undefined;
@@ -1000,11 +1004,19 @@ class Travel {
     this.sprintBoost(dt);
     this.updateTrail(dt);
     // Laub announces the point beside a far goal
+    this.openingQuiet = openingQuiet(this.openingQuiet, dt, ctx.storySpeech);
     if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel() && !this.chaseSegment()) {
-      const ann = announceFor(this.destination(), ctx.player.position, [...this.slice.activated, ...this.slice.announced]);
+      const story = ctx.state.state.systems.story;
+      const beat = story?.active ? (story.beat ?? '') : '';
+      const known = [...this.slice.activated, ...this.slice.announced];
+      const opening = ctx.era.current === 'today' && this.openingQuiet >= OPENING_QUIET ? openingTravelPoint(beat, ctx.player.position, this.slice.tips) : null;
+      const ann = opening ?? announceFor(this.destination(), ctx.player.position, known);
       if (ann) {
-        this.slice.announced.push(ann.id);
-        ctx.events.emit('dialogue:say', { speaker: 'laub', text: TRAVEL_DE.announced(ann.name), priority: 'low' });
+        if (opening) this.slice.tips.push(`opening-map.${beat}`);
+        if (!known.includes(ann.id)) this.slice.announced.push(ann.id);
+        ctx.events.emit('dialogue:say', {
+          id: MAP_HINT_LINE, speaker: 'laub', text: TRAVEL_DE.announced(ann.name, actionLabel(ctx.input, 'map', 0, 'KeyM'), ctx.input.touchMode), priority: 'low',
+        });
       }
     }
     if (this.wakeAt >= 0) {
