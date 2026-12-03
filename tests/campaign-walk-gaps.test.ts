@@ -64,6 +64,17 @@ it('drops the final deferred remark at the end of the leg', () => {
   expect(update(leg.path.length, true)).toBeUndefined();
 });
 
+it('retires the Wachhaus remarks in the arrival circle, before the player reaches the fire', () => {
+  const cursor = new CampaignRemarkCursor();
+  const leg = CAMPAIGN_WALKS.find(({ id }) => id === 'k2-wachhaus')!;
+  const update = (s: number, quiet: boolean) => cursor.update(leg.beat, leg.era, leg.path.pointAt(s), {}, quiet);
+  const last = leg.remarks.at(-1)!;
+  for (let s = last.at - 1; s <= leg.path.length - 27; s++) expect(update(s, false)).toBeUndefined();
+  expect(update(leg.path.length - 25, true)).toBeUndefined();
+  for (let s = leg.path.length - 26; s > last.at - 10; s--) expect(update(s, true)).toBeUndefined();
+  for (let s = last.at - 10; s <= leg.path.length; s++) expect(update(s, true)).toBeUndefined();
+});
+
 it('does not narrate the ground skipped by fast travel or by a reload', () => {
   const cursor = new CampaignRemarkCursor();
   const leg = CAMPAIGN_WALKS.find(({ id }) => id === 'k4-tal')!;

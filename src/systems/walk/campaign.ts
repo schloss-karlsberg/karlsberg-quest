@@ -123,7 +123,7 @@ const SOURCE: readonly Leg[] = [
     lines: [
       'Zum Wachhaus halten Sie sich am Rand. Von dort sehen Sie, wer sich am Feuer wärmt.',
       'Nicht jedes Licht muss eine Laterne sein. Wir sehen es früh genug.',
-      'Wenn das Wachhaus vor Ihnen liegt, lassen Sie sich Zeit. Ich sehe mir erst das Feuer an.',
+      'Wir kommen von Westen. Von dort liegt das Wachhaus vor dem Gitter.',
     ],
   },
   {
@@ -183,7 +183,7 @@ const SOURCE: readonly Leg[] = [
     lines: [
       'Folgen Sie dem Weg hinunter. An der Quelle haben wir lange genug gestanden.',
       'Hören Sie das Wasser hinter uns? Von hier an wird es leiser.',
-      'Mein Geständnis wird nicht richtiger, wenn ich es wiederhole. Gehen wir weiter.',
+      'Die Karte zeigt das Tal auf einer Handbreit. Zu Fuß ist es etwas großzügiger.',
       'Der Talweg hält sich an den Hang. Bei Dunkelheit ist das eine bessere Auskunft als meine Karte.',
       'Man sieht im Wald immer nur bis zum nächsten Knick. Das genügt in der Regel.',
       'Geben Sie acht, wo der Weg abfällt. An den Wachhäusern brauchen wir Sie noch auf beiden Füßen.',

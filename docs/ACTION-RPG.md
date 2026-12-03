@@ -1380,6 +1380,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 | --- | --- |
 | A tour dog can obscure the player at the third-person lens (round sixteen) | Apply the same distance and sight-line fade band as for tour visitors to Diane and Bijou. The viewfinder and camera overrides keep their full bodies. |
 | Route guidance can cross a cinematic subject (round sixteen) | Hide waymarks and the travel trail for the lifetime of the camera override, including the hand-back blend. The route and its remaining display time resume with the player’s view. |
+| A repeated remark or a remark about an approach the player has finished can interrupt the chapter’s rhythm (round sixteen) | Guard spoken text for three minutes, keep retry prompts available, and retire a walking remark at its arrival zone. |
 | The dodge lesson describes a jump during other wind-ups (round sixteen) | Pick the instruction from the eligible attack. Use the active dodge control and keep the early HUD version before Laub is introduced. |
 | A route recalculation or a loading NPC can change a running objective’s wording (round sixteen) | Keep the goal text in the quest lead. Use the world mark for generic route directions, and resolve Soll’s approach and offer as one goal. |
 | The Wachhaus repeats its approach explanation and delays the first attack (round sixteen) | Give the instruction once, and let enemies take position during the reading grace with their next wind-up held. |

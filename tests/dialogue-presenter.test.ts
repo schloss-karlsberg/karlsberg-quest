@@ -39,7 +39,32 @@ function setup(touch = false, held?: (item: DialogueItem) => boolean, options?: 
 }
 
 const line = (id: string, extra: Partial<DialogueItem> = {}): DialogueItem => ({
-  id, speaker: 'laub', text: 'Weiter geht es.', ...extra,
+  id, speaker: 'laub', text: `Weiter geht es. ${id}`, ...extra,
+});
+
+it('drops queued and fresh repeats across line IDs for three minutes of game time', () => {
+  const { presenter, shown } = setup();
+  presenter.enqueue(line('opening', { text: 'Am Weg.' }));
+  presenter.enqueue(line('westblick', { text: 'Steine haben kein Zuhause. Nur eine Adresse auf Zeit.' }));
+  presenter.enqueue(line('turn-in', { text: 'Steine haben kein Zuhause, nur eine Adresse auf Zeit.', priority: 'low' }));
+  presenter.skip();
+  presenter.skip();
+  expect(shown).toEqual(['opening', 'westblick']);
+  presenter.update(179);
+  presenter.enqueue(line('bark', { text: 'Steine haben kein Zuhause. Nur eine Adresse auf Zeit.' }));
+  expect(shown).toHaveLength(2);
+  presenter.update(1.1);
+  presenter.enqueue(line('bark', { text: 'Steine haben kein Zuhause. Nur eine Adresse auf Zeit.' }));
+  expect(shown.at(-1)).toBe('bark');
+});
+
+it('can give a prompt again when the action needs it', () => {
+  const { presenter, shown } = setup();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    presenter.enqueue(line('guard', { text: 'Licht aus!', repeatable: true }));
+    presenter.skip();
+  }
+  expect(shown).toEqual(['guard', 'guard']);
 });
 
 describe('urgent dialogue presentation', () => {
@@ -249,7 +274,7 @@ describe('a history line that a fight holds (round 14 R14-7)', () => {
     for (let i = 0; i < 80; i++) presenter.update(0.25);
     expect(shown.filter((id) => id === 'read')).toHaveLength(1);
     // cut short: the fight starts at once
-    presenter.enqueue(line('cut', { lore: true, text: long }));
+    presenter.enqueue(line('cut', { lore: true, text: 'Die Flammen beugen sich über den Hof. Hinter der Mauer tragen sie die Löffel hinaus.' }));
     presenter.update(0.05);
     fight = true;
     presenter.update(0.3);

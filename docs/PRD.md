@@ -25,6 +25,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 | unreleased | 2026-12-03 | **Tour dogs at the camera.** Diane and Bijou dither away when they pass through the third-person sight line and become opaque again when they clear it. They stay solid in the viewfinder and for cinematic cameras. |
 | unreleased | 2026-12-03 | **Clean cinematic views.** The waymark and trail hide as soon as a shot takes the camera, including the tour’s deer shot. Guidance returns after the camera blend. |
 | unreleased | 2026-12-03 | **Roe deer coat.** The white rump patch blends into the coat around its edge and keeps a bright centre visible from the side. |
+| unreleased | 2026-12-03 | **Repeated remarks.** The same speaker’s line waits three minutes of game time before it can come up again. An authored retry prompt remains available. The Westblick and Taleingang lines refer to what the player has heard. |
 | unreleased | 2026-12-03 | **Dodge instructions.** The first eligible attack teaches the response to its own telegraph, with the current key or touch button. A ground circle tells the player to leave it. |
 | unreleased | 2026-12-03 | **Stable objective text.** The HUD and tracker read the same quest lead. Generic route labels appear on the waypoint, and the approach to Soll keeps the same wording as his quest offer loads. |
 | unreleased | 2026-12-03 | **Wachhaus briefing.** Laub gives one explanation on the approach. The enemies take position while he speaks and can start their attacks three seconds after the reading time. |

@@ -20,6 +20,8 @@ export { LORE_TTL, LOW_TTL, MAX_QUEUE, NORMAL_TTL, STALE_GRACE } from './queue';
 
 export interface DialogueItem extends QueuedLine {
   interrupt?: boolean;
+  /** A prompt the player can need to hear again after another attempt. */
+  repeatable?: boolean;
   authored?: boolean;
   /** Quest dialogue keeps its reading slot until it is read or explicitly interrupted. */
   questSpeech?: boolean;
@@ -88,6 +90,12 @@ export interface PresenterOptions {
   touch?: () => boolean;
 }
 
+const REPEAT_GAP_S = 180;
+
+function spokenKey(item: DialogueItem): string {
+  return `${item.speaker}:${item.text.toLocaleLowerCase('de').replace(/[\p{P}\s]+/gu, ' ').trim()}`;
+}
+
 const CHARS_PER_S = 42;
 const MIN_READ_S = 2.2;
 /** Bridge a pause transition without starting a recording over subtitles already in progress. */
@@ -120,6 +128,7 @@ export class DialoguePresenter {
   private skipTouch: boolean | null = null;
   /** Waiting lines (cap, stale and place rules: ./queue.ts). */
   private readonly queue: LineQueue<DialogueItem>;
+  private readonly recentLines = new Map<string, { item: DialogueItem; until: number }>();
   private readonly interruptedGroups = new Set<number>();
   private cur: Active | null = null;
   private hideTimer = 0;
@@ -130,7 +139,10 @@ export class DialoguePresenter {
   private suspended = false;
   readonly voiceStats: PresenterVoiceStats = { clips: 0, murmured: 0, lastClip: null };
   constructor(private readonly o: PresenterOptions) {
-    this.queue = new LineQueue<DialogueItem>((group) => this.cur?.item.group === group || this.interruptedGroups.has(group), o.valid);
+    this.queue = new LineQueue<DialogueItem>(
+      (group) => this.cur?.item.group === group || this.interruptedGroups.has(group),
+      (item) => !this.repeated(item) && o.valid?.(item) !== false,
+    );
     ensurePortraitDefs();
     this.portraitEl = h('div.kqs-portrait');
     this.whoEl = h('span.kqs-who');
@@ -203,7 +215,14 @@ export class DialoguePresenter {
     return !!this.cur?.clip?.playing;
   }
 
+  private repeated(item: DialogueItem): boolean {
+    if (item.repeatable) return false;
+    const previous = this.recentLines.get(spokenKey(item));
+    return !!previous && previous.item !== item && previous.until > this.queue.clock;
+  }
+
   enqueue(item: DialogueItem): void {
+    if (this.repeated(item)) return;
     // while the viewfinder suspends the presenter, a 'now' line only queues (it plays on resume)
     const current = this.cur?.item;
     const protectedReading = (current?.authored || current?.questSpeech) && (this.reading || this.clipPlaying);
@@ -360,6 +379,13 @@ export class DialoguePresenter {
     this.el.classList.toggle('kqs-echo', meta.echo);
     this.skipHint();
     this.render();
+    for (const [key, previous] of this.recentLines) {
+      if (previous.until <= this.queue.clock) this.recentLines.delete(key);
+    }
+    const key = spokenKey(item);
+    if (!item.repeatable && !this.recentLines.has(key)) {
+      this.recentLines.set(key, { item, until: this.queue.clock + REPEAT_GAP_S });
+    }
     this.o.onShow?.(item);
   }
 

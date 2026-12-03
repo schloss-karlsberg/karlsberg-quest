@@ -1098,7 +1098,7 @@ class StoryRuntime {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
         } else if (id && !(this.scope?.beat === 't18' && a.wait) && !s.said.includes(id)) s.said.push(id);
-        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt });
+        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat });
         return;
       }
       case 'objective': {
@@ -1675,6 +1675,7 @@ class StoryRuntime {
       where,
       priority: p.interrupt ? 'now' : p.priority ?? (low ? 'low' : 'normal'),
       interrupt: p.interrupt,
+      repeatable: p.repeatable,
       authored: !!sc && !bark,
       questSpeech: p.keep,
       group: sc?.dialogueGroup ?? ++this.lineGroup,
