@@ -643,16 +643,22 @@ export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boole
           return JSON.stringify({ speed: P.stats?.speed, pos: [P.position.x | 0, P.position.z | 0], combat: k.combat?.state(), lantern: f['lanternLit'], hunt: k.hunt!.mode(), agents: k.hunt!.state()?.agents.map((a) => [a.kind, a.x | 0, a.z | 0]) });
         }),
       );
-    const legA = await walk(page, ESCAPE.slice(0, 9), { sprint: true, dodge: true, chunk: 8 });
+    const legA = await walk(page, [...ESCAPE.slice(0, 9), [1275, -960]], { sprint: true, dodge: true, chunk: 8 });
     if (process.env.K2_PROBE) console.log(`[k2] run ${runs} legA`, JSON.stringify(legA), await why());
     if (legA.caught || !legA.reached) console.log(`[k2] run ${runs} leg A`, JSON.stringify(legA), await why());
     if (legA.caught) continue;
-    await page.evaluate(() => {
-      const k = window.kq!;
-      k.chronik!.advanceEcho(60);
-      k.ctx.ui.modals.closeAll();
-      k.step(10);
-    });
+    if (await qn(page, 'q.k2.parforce', 'kalk') === 0) {
+      // Stay at the actual listening spot. Walking onward can now abort the echo without credit.
+      const memory = await page.evaluate(() => {
+        const k = window.kq!;
+        const id = 'clue.k2.landremont';
+        if (k.chronik!.echo().id !== id) k.press('KeyE', 70);
+        return { id: k.chronik!.echo().id, x: k.ctx.player.position.x, z: k.ctx.player.position.z };
+      });
+      expect(memory, 'listen at the Orangerie before continuing downhill').toMatchObject({ id: 'clue.k2.landremont' });
+      await endEcho(page);
+      expect(await qn(page, 'q.k2.parforce', 'kalk')).toBe(1);
+    }
     const legB = await walk(page, ESCAPE.slice(9), { sprint: true, dodge: true, chunk: 8 });
     if (legB.caught || !legB.reached) console.log(`[k2] run ${runs} leg B`, JSON.stringify(legB), await why());
     if (legB.caught) continue;
