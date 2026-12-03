@@ -60,8 +60,12 @@ export function segmentCylinderEntry(ax: number, ay: number, az: number, bx: num
   return enter <= exit ? enter : null;
 }
 
-/** Extra solid (set dressing): a circle or an oriented box (centre, unit axis u, half extents). */
-export type Solid = { kind: 'circle'; x: number; z: number; r: number } | { kind: 'box'; x: number; z: number; ux: number; uz: number; hu: number; hv: number };
+/**
+ * Extra solid (set dressing): a circle or an oriented box (centre, unit axis u, half extents).
+ * `top` (optional) is the world height of its highest point: a low thing (a trough, a boulder, a
+ * knee-high wall) that blocks feet but not a camera above it (`hits` with `above`).
+ */
+export type Solid = ({ kind: 'circle'; x: number; z: number; r: number } | { kind: 'box'; x: number; z: number; ux: number; uz: number; hu: number; hv: number }) & { top?: number };
 
 /** A place where one footprint does not block (a gate in a wall): inside the circle its edges are ignored. */
 export interface PassZone {
@@ -238,16 +242,22 @@ export class FootprintCollider {
   }
 
   /**
+   * `hits` for the third-person camera's probes: the guardhouse eaves keep a margin, and with
+   * `above` (the height the lens passes at) a low set-dressing solid that ends below it is passed over.
+   */
+  cameraHits(x: number, z: number, radius: number, above?: number): boolean {
+    return this.hits(x, z, radius, undefined, true, above);
+  }
+
+  /**
    * Does a circle overlap a footprint edge, a set-dressing solid or an overlay wall? Like
    * `resolve(…).hit` for a circle that moved in from outside (a point deep inside a footprint,
    * far from every edge, is not reported), but without allocating: the third-person camera
-   * sweeps its boom with it every frame.
+   * sweeps its boom with it every frame (`cameraHits`). `camera`: the eave margin applies.
+   * `above` (the camera's probes): a world height; a set-dressing solid whose `top` lies at or
+   * below it is passed over. Footprints and overlay walls have no top and always block.
    */
-  cameraHits(x: number, z: number, radius: number): boolean {
-    return this.hits(x, z, radius, undefined, true);
-  }
-
-  hits(x: number, z: number, radius: number, feetY?: number, camera = false): boolean {
+  hits(x: number, z: number, radius: number, feetY?: number, camera = false, above?: number): boolean {
     if (this.enabled || this.keep.size) {
       const s = this.cellSize;
       const passable = this.overlay?.passable;
@@ -272,6 +282,7 @@ export class FootprintCollider {
         }
     }
     for (const q of this.solidFlat) {
+      if (above !== undefined && q.top !== undefined && q.top <= above) continue;
       if (q.kind === 'circle') {
         if (Math.hypot(x - q.x, z - q.z) < q.r + radius) return true;
       } else if (overlapsBox(x, z, radius, q)) return true;

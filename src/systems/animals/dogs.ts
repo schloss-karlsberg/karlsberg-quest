@@ -15,6 +15,7 @@
  * Yaw: heading, `atan2(-dx, -dz)` (0 faces −z).
  * Motion: the core turns the dog at TURN rad/s (instant with reduced motion), plants it on sharp
  * reversals, and moves it forward along its yaw once aligned. The rig takes that yaw directly.
+ * A body of the crowd that moves it turns it to where it goes (`yieldToCrowd`).
  */
 import { allOf, finiteOr, isRecord } from '../../core/saved';
 import type { AnimalClipHint, AnimalEvent, AnimalLook, AnimalMotion, AnimalRequest, AnimalSpawnOp, DogSave } from './types';
@@ -78,7 +79,53 @@ export const DOGS = {
    * this from its place lands there at once (m): no gallop through the forest from far behind.
    */
   SNAP_FAR: 12,
+  /**
+   * A body of the crowd (a visitor, the player) that moves the dog faster than this (m/s) is a
+   * shove the dog gives way to; below it the dog was only nudged where it stands.
+   */
+  SHOVE: 0.35,
+  /** Body turn rate while giving way (rad/s): a dog steps round at once. */
+  SHOVE_TURN: 14,
 } as const;
+
+/**
+ * Heel places of the tour dogs while their walker's group is on the move (m): in single file on
+ * the outer side of the walker's file, clear of the open centre of the path the player walks in
+ * and of the walkers ahead and behind (who keep 1.1 m apart; a visitor and a dog are 0.6 m across).
+ * `flip`: the walker is this far (m) on the other side of the group's middle before the dogs change sides.
+ */
+export const TOUR_HEEL = { side: 1.05, back: [0.6, 1.9], flip: 0.4 } as const;
+
+/**
+ * Which side of their walker the tour dogs heel on (+1 right, −1 left): the side away from the
+ * middle of the group (`crowd`, the visitors), so they trot along the outside of the two files.
+ * Near the middle (a gathering, a turn) the side they had is kept.
+ */
+export function tourHeelSide(target: { x: number; z: number; yaw: number }, crowd: readonly { x: number; z: number }[], was: number): number {
+  if (crowd.length < 3) return was;
+  let cx = 0;
+  let cz = 0;
+  for (const c of crowd) {
+    cx += c.x;
+    cz += c.z;
+  }
+  const off = (target.x - cx / crowd.length) * Math.cos(target.yaw) - (target.z - cz / crowd.length) * Math.sin(target.yaw);
+  return off > TOUR_HEEL.flip ? 1 : off < -TOUR_HEEL.flip ? -1 : was;
+}
+
+/** The two heel places on `side` of a walking target, written into `out` (reused by the caller). */
+export function tourHeelSlots(target: { x: number; z: number; yaw: number }, side: number, out: { x: number; z: number }[]): { x: number; z: number }[] {
+  const fx = -Math.sin(target.yaw);
+  const fz = -Math.cos(target.yaw);
+  const rx = Math.cos(target.yaw);
+  const rz = -Math.sin(target.yaw);
+  TOUR_HEEL.back.forEach((back, i) => {
+    const o = (out[i] ??= { x: 0, z: 0 });
+    o.x = target.x + rx * side * TOUR_HEEL.side - fx * back;
+    o.z = target.z + rz * side * TOUR_HEEL.side - fz * back;
+  });
+  return out;
+}
 
 /** Beside the parking-lot gathering, clear of the gaps between visitor circles. */
 export const TOUR_PARK_DOG_SLOTS = [{ x: 520, z: -775.5 }, { x: 518.65, z: -775.2 }] as const;
@@ -509,6 +556,35 @@ function finishBolt(dog: Dog, target: DogTarget | null, out: AnimalEvent[]): voi
   }
   dog.state = target ? 'follow' : 'idle';
   if (dog.back) out.push({ type: 'animal:returned', id: dog.id });
+}
+
+/**
+ * The crowd moved the dog this tick (`separateFromCrowd`: a visitor or the player walked into it,
+ * or it walked into one of them): it gives way. Its root has gone from `fromX` / `fromZ` (where the
+ * tick began) somewhere its facing does not point, and a dog that keeps its facing then slides
+ * sideways with its legs trotting (round sixteen, real GPU: up to 5 s of a 55 s walk). So it turns
+ * to where it is in fact going, at once for a dog (`SHOVE_TURN`; reduced motion: in the same
+ * tick), stands up if it sat, and its feet take the speed it moves at. A nudge slower than
+ * `SHOVE` leaves it alone, and so does a dog lying down.
+ */
+export function yieldToCrowd(dog: Dog, fromX: number, fromZ: number, dt: number, reducedMotion = false): boolean {
+  if (!(dt > 0) || dog.state === 'lie') return false;
+  const dx = dog.x - fromX;
+  const dz = dog.z - fromZ;
+  const speed = Math.hypot(dx, dz) / dt;
+  if (!(speed >= DOGS.SHOVE)) return false;
+  turnToward(dog, headingOf(dx, dz), reducedMotion ? Infinity : DOGS.SHOVE_TURN * dt);
+  dog.turning = false;
+  if (dog.state === 'sit') {
+    dog.state = 'follow';
+    dog.t = 0;
+  }
+  dog.v = Math.max(dog.v, Math.min(dog.run, speed));
+  const m = dog.motion;
+  m.yaw = dog.yaw;
+  m.speed = dog.v;
+  m.clip = gaitClip(dog, m.clip);
+  return true;
 }
 
 /** Step all dogs in order. */

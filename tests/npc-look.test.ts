@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import type { LoadedModel } from '../src/assets/loader';
 import { type CharacterModel, costumeFor, modelFor } from '../src/systems/characters/catalog';
 import { GhostFigure } from '../src/systems/npc/figure';
-import { LENS_FADE, SOLID_FADE_S, drawnAt, fadeToward, figureLook, kneels, lensFade, lensFor, loadedPlacement } from '../src/systems/npc/look';
+import { LENS_FADE, SOLID_FADE_S, WATCHER_LENS_GHOST, drawnAt, fadeToward, figureLook, kneels, lensDistance, lensFade, lensFor, loadedPlacement } from '../src/systems/npc/look';
 import { RiggedNpc } from '../src/systems/npc/rigged';
 import { ROSTER, lookFor } from '../src/systems/npc/roster';
 import { SolidFigure } from '../src/systems/npc/solid';
@@ -177,19 +177,75 @@ describe('npc look: a solid person on the real models', () => {
     fig.dispose();
   });
 
-  it('a person pressed against the lens dithers to a ghost and comes back whole (round thirteen R13-8)', async () => {
+  it('a person pressed against the lens dithers away and comes back whole (round thirteen R13-8, round sixteen)', async () => {
     const fig = await solid('liese');
     for (let i = 0; i < 60; i++) fig.frame(DT, { ...frame, lens: 3 });
     expect(fig.opacity).toBe(1);
     for (let i = 0; i < 60; i++) fig.frame(DT, { ...frame, lens: 0.4 });
-    expect(fig.opacity).toBeCloseTo(LENS_FADE.ghost, 2);
+    // gone, not a ghost: a body the size of the frame at 20 % is a screen of noise
+    expect(LENS_FADE.ghost).toBe(0);
+    expect(fig.opacity).toBe(0);
     expect(fig.object.visible).toBe(true);
     for (let i = 0; i < 60; i++) fig.frame(DT, { ...frame, lens: 2.5 });
     expect(fig.opacity).toBe(1);
     expect(lensFade(undefined)).toBe(1);
-    expect(lensFade(1.2)).toBeGreaterThan(LENS_FADE.ghost);
-    expect(lensFade(1.2)).toBeLessThan(1);
+    expect(lensFade(Number.NaN)).toBe(1);
+    expect(lensFade(LENS_FADE.near)).toBe(0);
+    expect(lensFade(LENS_FADE.far)).toBe(1);
+    const mid = lensFade((LENS_FADE.near + LENS_FADE.far) / 2);
+    expect(mid).toBeGreaterThan(0.4);
+    expect(mid).toBeLessThan(0.6);
     fig.dispose();
+  });
+
+  it('keeps a watcher a ghost at the lens and in the sight line, never gone (review of round sixteen)', async () => {
+    // a stealth guard the player cannot see is unfair, as an enemy would be
+    expect(lensFade(0.2, WATCHER_LENS_GHOST)).toBeCloseTo(WATCHER_LENS_GHOST, 5);
+    expect(lensFade(LENS_FADE.far, WATCHER_LENS_GHOST)).toBe(1);
+    expect(lensFade(undefined, WATCHER_LENS_GHOST)).toBe(1);
+    const fig = await solid('liese');
+    for (let i = 0; i < 60; i++) fig.frame(DT, { ...frame, lens: 0.4, lensGhost: WATCHER_LENS_GHOST });
+    expect(fig.opacity).toBeCloseTo(WATCHER_LENS_GHOST, 2);
+    expect(fig.object.visible).toBe(true);
+    for (let i = 0; i < 60; i++) fig.frame(DT, { ...frame, lens: 0.4 });
+    expect(fig.opacity).toBe(0);
+    fig.dispose();
+  });
+
+  it('measures a body against the sight line from the lens to the character (round sixteen)', () => {
+    // the lens 3.6 m behind the character and 1 m over its chest, as the third-person boom holds it
+    const lens = { x: 0, y: 2.3, z: 3.6 };
+    const chest = { x: 0, y: 1.2, z: 0 };
+    const at = (x: number, z: number, y = 0) => lensDistance(lens, chest, { x, y, z }, 1.8);
+    // beside the lens: the plain distance to the body's axis, whatever part of it is nearest
+    expect(at(0.6, 3.6)).toBeCloseTo(Math.hypot(0.6, 0.5), 5);
+    // someone standing uphill of the lens: the lens is at their legs, not 1.2 m from their chest
+    expect(at(0.3, 3.6, 1.5)).toBeCloseTo(0.3, 5);
+    expect(lensFade(at(0.3, 3.6, 1.5))).toBe(0);
+    // between the lens and the character, in the way: gone
+    expect(lensFade(at(0.2, 2))).toBe(0);
+    // the same person a step to the side: whole
+    expect(lensFade(at(1.6, 2))).toBe(1);
+    // whoever stands next to the character, in front of it or beyond it stays whole: the person
+    // the player walks up to never fades
+    expect(lensFade(at(0.7, 0))).toBe(1);
+    expect(lensFade(at(0, -0.8))).toBe(1);
+    expect(lensFade(at(0.2, -3))).toBe(1);
+    // the reach narrows towards the character: 0.6 m off the line is gone at the lens end, whole near the far end
+    expect(lensFade(at(0.6, 3.3))).toBe(0);
+    expect(lensFade(at(0.95, 1.1))).toBe(1);
+    // behind the lens: only the plain distance counts
+    expect(at(0, 5.6)).toBeCloseTo(Math.hypot(2, 0.5), 5);
+    // a camera high over the heads (a crane up a bank): people under the sight line stay whole
+    const high = { x: 0, y: 5.5, z: 3.6 };
+    expect(lensFade(lensDistance(high, chest, { x: 0.1, y: 0, z: 2.8 }, 1.8))).toBe(1);
+    // without a character only the lens counts; a squeezed boom (lens at the head) the same
+    expect(lensDistance(lens, null, { x: 0, y: 0, z: 2 }, 1.8)).toBeCloseTo(Math.hypot(1.6, 0.5), 5);
+    expect(lensDistance({ x: 0, y: 2, z: 0.4 }, chest, { x: 2, y: 0, z: 0.4 }, 1.8)).toBeCloseTo(Math.hypot(2, 0.2), 5);
+    // bad numbers: drawn whole, never a NaN opacity
+    expect(lensDistance({ x: Number.NaN, y: 0, z: 0 }, chest, { x: 0, y: 0, z: 0 }, 1.8)).toBe(Infinity);
+    // a NaN character: the lens alone
+    expect(lensDistance(lens, { x: Number.NaN, y: 0, z: 0 }, { x: 0, y: 0, z: 3 }, 1.8)).toBeCloseTo(Math.hypot(0.6, 0.5), 5);
   });
 
   it('only the third-person rig fades people at the lens: not in photo mode, a cut scene or a talk', () => {

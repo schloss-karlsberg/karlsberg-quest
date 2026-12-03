@@ -274,7 +274,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       // outdoors), room ceilings, the storey-aware ground; trunks are dithered, not collided
       camera: {
         heightAt: (x, z, y) => world.heightAt(x, z, y),
-        blocked: (x, z, r) => world.collider.cameraHits(x, z, r),
+        blocked: (x, z, r, y) => world.collider.cameraHits(x, z, r, y),
         trunks: (x, z, r, fn) => world.forest.trunksNear(x, z, r, fn),
         ceiling: (x, z, y) => world.ceilingAt?.(x, z, y) ?? null,
         space: (x, z, y) => world.spaceAt?.(x, z, y) ?? -1,

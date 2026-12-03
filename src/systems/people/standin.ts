@@ -347,8 +347,10 @@ export interface PersonTick {
   reducedFlash: boolean;
   /** Distance from the camera (m): an authored body shows its LOD1 beyond PEOPLE_LOD.lod1 (default 0: LOD0). */
   dist?: number;
-  /** Distance to the chest from the active third-person lens, when eligible. */
+  /** Distance from the active third-person sight line (look.ts `lensDistance`), when eligible. */
   lens?: number;
+  /** What stays at the lens (look.ts `lensFade`'s `ghost`): a watcher keeps `WATCHER_LENS_GHOST`. */
+  lensGhost?: number;
 }
 
 /** Debug / test snapshot of a person (`kq.people.get`). */
@@ -826,7 +828,7 @@ export class StandInPerson implements Person {
         this.showLod();
       }
     }
-    const alpha = this.look === 'solid' ? lensFade(f.lens) : 1;
+    const alpha = this.look === 'solid' ? lensFade(f.lens, f.lensGhost) : 1;
     if (alpha !== this.lensAlpha) {
       this.lensAlpha = alpha;
       if (this.look === 'solid') for (const part of this.parts) this.applyLens(part, alpha);

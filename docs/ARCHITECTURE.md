@@ -244,7 +244,8 @@ boom ≤ 2.3 m, 0.32 m higher, 0.5 m shoulder) → the shoulder sweep from the p
 the current and requested offsets at the first side wall → the **sweep** from the shoulder back
 along the view in 0.25 m
 steps: `blocked` (footprints, solids and interior walls from the knee to 3.4 m over the feet, via
-the allocation-free `FootprintCollider.hits` / `PlanQuery.hits`) and `space` (`world.spaceAt`:
+the allocation-free `FootprintCollider.hits` / `PlanQuery.hits`; a solid with a `top` below the
+lens is passed over) and `space` (`world.spaceAt`:
 −1 outdoors, a room index, −2 a door reveal / wall mass; the boom never leaves the character's
 space, so no lens through a door, the Durchfahrt or into a stair block) end it; terrain does not:
 rising ground **cranes** the boom up (the lift `max(deficit / t) · length`, ≤ 2.6 m, else the boom
@@ -261,11 +262,19 @@ used by the procedural and model tree shaders per instance and by the forest pro
 screen-door dithers what stands in the cone from the lens to the character (wider in a fight),
 to the fight's locked / soft target or to the speaker (≤ 82 %), and anything pressed against the
 lens (gone); crowns above eye height stay, the shadow pass is untouched. Enemies at the lens fade
-out completely (`lensVis` in combat/visuals.ts, render only); placed solid NPCs dither to a
-20 % ghost within 0.7–1.7 m of the rig's lens (`lensFade` / `lensFor` in npc/look.ts; not in
-photo mode, not under a cut-scene camera, not for the conversation partner; round thirteen). The
-walking tour group are people-API persons (src/systems/people), which have no lens fade yet
-(TASK-230). `kq.camera.state()` reads the
+out completely (`lensVis` in combat/visuals.ts, render only); solid people (placed NPCs and the
+people-API visitors of the tour) are not drawn at the rig's lens or between it and the character:
+`lensDistance` in npc/look.ts measures a body's axis against the sight line from the lens towards
+the character's chest (the line ends a metre before the character and narrows towards it, so
+whoever the player walks up to stays whole), `lensFade` takes it from gone at 1.0 m to whole at
+1.5 m (`lensFor`: not in photo mode, not under a cut-scene camera, not for the conversation
+partner; rounds thirteen and sixteen, TASK-230). A watcher (a placement with `watch`, the guards
+of the stealth stretches, also when bound to a people-API body) keeps a 30 % ghost there
+(`WATCHER_LENS_GHOST`): a guard the player cannot see would be unfair. A low prop does not stop the boom: a
+set-dressing solid can carry the world height of its top (`Solid.top`, `SetBuilder.box` /
+`circle`), the camera's probes pass the height the lens travels at, and a solid that ends
+0.28 m below it is passed over (the Quelle's wall, trough, basin, board and boulders, the tour's
+benches and the Felsenpfad sandstone). `kq.camera.state()` reads the
 rig's last frame (distance, head, rise, crane, enemy lift, tilt, indoor, focus, spaces, see,
 fight hints). **NaN guards** (F-15, `src/player/guards.ts`): a NaN / negative dt counts as 0, a
 huge one is capped at 0.1 s; a NaN input, height, ceiling or hint never reaches the camera (the

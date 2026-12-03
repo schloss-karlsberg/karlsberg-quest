@@ -4,7 +4,7 @@ import type { SetDef } from './sets';
 
 function bench(b: SetBuilder, x: number, z: number, deg: number): void {
   const k = b.kit;
-  b.at(x, z, deg, 0.55);
+  const y = b.at(x, z, deg, 0.55);
   for (const side of [-1, 1]) {
     k.box(0.23, 0.62, 0.43, side * 0.64, -0.18, 0, C.sandstonePale);
     k.box(0.075, 0.43, 0.08, side * 0.64, 0.43, -0.21, C.woodDark, [-0.12, 0, 0]);
@@ -12,7 +12,8 @@ function bench(b: SetBuilder, x: number, z: number, deg: number): void {
   k.box(1.78, 0.075, 0.22, 0, 0.44, 0.12, C.woodGrey);
   k.box(1.78, 0.075, 0.19, 0, 0.44, -0.11, C.woodGrey);
   k.box(1.78, 0.22, 0.06, 0, 0.65, -0.23, C.woodGrey, [-0.12, 0, 0]);
-  b.box(x, z, deg, 0.89, 0.29);
+  // the backrest ends 0.76 m over the seat's foot: the camera passes over a bench
+  b.box(x, z, deg, 0.89, 0.29, y + 0.9);
 }
 
 function wayfinder(b: SetBuilder, x: number, z: number, deg: number, text: string): void {
@@ -46,9 +47,11 @@ export const TOUR_STOP_SETS: readonly SetDef[] = [
         [689.7, -595.5, 0.64, C.sandstoneRed, 62],
         [690.6, -595.1, 0.35, C.sandstonePale, 63],
       ] as const) {
-        b.at(x, z, 0, 0);
+        const y = b.at(x, z, 0, 0);
         b.kit.rock(size, 0, size * 0.15, 0, color, seed, 0.64);
-        b.circle(x, z, size * 1.18);
+        // knee-high sandstone (the rock's jitter and lift put its top below 1.3 × size): the
+        // camera passes over it
+        b.circle(x, z, size * 1.18, y + size * 1.4);
       }
     },
   },

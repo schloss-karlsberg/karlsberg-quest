@@ -148,10 +148,15 @@ fail state) stands.
   when the player is within 12 m or goes ahead. The wait call comes once the group has
   settled beside the path.
 
-At the lens, nearby solid people dither to 20% visibility in third person. The conversation
-partner stays solid, as do people seen from the phone or a cinematic. Visitors walk in two files
-along the trail, leaving the centre open. The Felsenpfad fittings and Quelle scenery dither
-against the lens. On a sharp outdoor ridge the boom tries a clear path to either side.
+In third person, solid people at the lens and between the lens and the visitor are not drawn
+(gone within a metre of the sight line, whole from 1.5 m; the line ends a metre before the
+visitor, so the person walked up to stays whole). The conversation partner stays solid, as do
+people seen from the phone or a cinematic. Visitors walk in two files along the trail, leaving
+the centre open, and the two dogs heel in single file on the outer side of Jost's file. A dog
+that a visitor or the player walks into turns to where it goes instead of sliding. The Felsenpfad
+fittings and Quelle scenery dither against the lens, and the boom passes over the low ones (the
+trough, the dry wall, boulders, benches) instead of pressing into the visitor's head. On a sharp
+outdoor ridge the boom tries a clear path to either side.
 
 ## First 15 minutes (2026-11-28, TASK-100)
 

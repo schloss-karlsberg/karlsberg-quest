@@ -4,7 +4,7 @@ aliases:
 - TASK-022
 title: Tour dogs and group rendering
 slug: tour-dogs-and-group-rendering
-status: todo
+status: done
 priority: 2
 owner: ''
 projects: []
@@ -20,7 +20,7 @@ depends_on:
 - TASK-016
 due_date: ''
 created: 2026-11-26
-updated: 2026-11-30
+updated: 2026-12-03
 ---
 
 # Tour dogs and group rendering
@@ -35,7 +35,7 @@ Resolve the remaining dog and crowd rendering findings in the tour handoff, buil
 - [x] Tour members are solid at 5–20 m and stay visible within normal tour distances. Document the cause, LOD distances, and the draw call and triangle cost.
 - [x] A regression test verifies that Gerold's wait barks fire when the player falls behind.
 - [x] Voiced text is preserved.
-- [ ] All four gate commands and browser verification pass.
+- [x] All four gate commands and browser verification pass.
 
 ## Plan
 _Status: approved 2026-11-26_
@@ -69,10 +69,10 @@ Resolve the crowd rendering, bark delivery, dog save and portrait test findings 
   spec asserts delivery, with browser verification tracked below.
 - [x] A mid-turn save preserves planted dog movement and older saves default to normal steering.
 - [x] The tour browser test emulates touch and asserts portrait rotation and landscape dialogue.
-- [ ] All four standard gates pass with zero unit failures, and the tour, animals and smoke specs pass.
-- [ ] Inspect the crowd at 5–20 m on a phone and the Bussole departure through the era shift.
+- [x] All four standard gates pass with zero unit failures, and the tour, animals and smoke specs pass.
+- [x] Inspect the crowd at 5–20 m and the Bussole departure through the era shift (real GPU, desktop Chrome; the physical phone stays in TASK-202).
 - [x] Preserve the voiced dialogue and record the review changes in the docs.
-- [ ] Commit the remaining review changes.
+- [x] Commit the remaining review changes (PR #101).
 
 ### Plan
 
@@ -166,3 +166,25 @@ inspect `src/systems/people/registry.ts` and the skinned local bounds before cha
 distance. If a dog slides or appears in the wrong place, inspect `relocateDog` / `stepDog` in
 `src/systems/animals/dogs.ts` and the tour departure relocation in `src/systems/walk/index.ts`.
 The 5–20 m inspection crosses the authored mesh LOD at 15 m, inside the full-rate animation band.
+
+## Browser verification (round sixteen, 2026-12-03, branch `fix/r16-tour-view`)
+
+Real GPU (Apple M5 Pro, ANGLE Metal, desktop Chrome), the whole tour in real time with a
+scripted follower that sampled every walker and both dogs 20 times a second.
+
+- **Walkers at 5–20 m, Niedrig and Hoch:** all 15 solid and drawn at 5, 10, 14.5, 16 and 20 m
+  (161 draws; 118,392 triangles to 14 m, 112,431 beyond). No walker was hidden inside 50 m in
+  view; the only hides are at the draw limit (60 m) and under the two fades.
+- **No popping at LOD changes:** the guide's mesh LOD switches at 13–15 m and the animation
+  rate at about 25 m; neither shows at that size.
+- **Dogs through turns, fades and the departure:** position jumps only in the same tick as the
+  two fades (they land in their places); at the Quelle both follow the group uphill to the
+  draw limit. Found and fixed: Diane moved more than 45° off her facing for 5.8 s of a 55 s
+  walk (the crowd pushed her sideways while her legs trotted), and her heel place was the open
+  centre of the path, in the player's way. Now both dogs heel on the outer side of Jost's file
+  and turn to where they go when someone walks into them (`TOUR_HEEL`, `yieldToCrowd`):
+  0.9 s off-facing in 305 s of movement (Diane), 0.3 s in 316 s (Bijou). Tests:
+  `tests/animals-dogs-follow.test.ts` (tour dogs in the crowd), `tests/animals-system.test.ts`.
+- **Reduced motion:** the planted turn and the give-way turn complete in the tick
+  (`tests/animals-dogs-follow.test.ts`, both settings).
+- A physical phone is still a person's check: TASK-202, car park and Quelle items.

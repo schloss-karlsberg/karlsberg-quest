@@ -30,8 +30,11 @@ import {
   trailLine,
   waterSpec,
 } from '../src/systems/quelle/layout';
+import { PerspectiveCamera } from 'three';
+import { CameraRig, PITCH_REST_3P, type CameraWorld } from '../src/player/camera';
+import { FootprintCollider } from '../src/world/collision';
 import { SetBuilder } from '../src/systems/scenery/builder';
-import { BOARD_AT, quelleSet } from '../src/systems/scenery/quelle';
+import { BOARD_AT, BOARD_POST, quelleSet } from '../src/systems/scenery/quelle';
 import { SETS } from '../src/systems/scenery/sets';
 import { HOME } from '../src/systems/story/hub/home';
 import { loadPalaceData } from './interiors-fixture';
@@ -56,6 +59,54 @@ describe('the spring exists', () => {
     expect(quelleSet.range).toBeGreaterThanOrEqual(120);
     // the living water (and the touch) is a registered system
     expect(text('src/systems/index.ts')).toMatch(/import\('\.\/quelle'\)/);
+  });
+
+  it('the low fittings carry their tops, and the third-person camera passes over them (round sixteen)', () => {
+    const b = new SetBuilder(heightAt, false, false);
+    quelleSet.build(b, { era: 'today', gateOpen: 0 });
+    // today: three wall boxes, the trough, the board, four boulders have a top; the spring house has none
+    const tops = b.solids.filter((sd) => sd.top !== undefined);
+    expect(tops.length).toBe(b.solids.length - 1);
+    for (const sd of tops) {
+      const over = sd.top! - heightAt(sd.x, sd.z);
+      expect(over, JSON.stringify(sd)).toBeGreaterThan(0.2);
+      expect(over, JSON.stringify(sd)).toBeLessThan(1.7);
+    }
+    const collider = new FootprintCollider([]);
+    collider.setSolids('scenery', b.solids);
+    const world: CameraWorld = { heightAt, blocked: (x, z, r, y) => collider.cameraHits(x, z, r, y) };
+    const flat2d: CameraWorld = { heightAt, blocked: (x, z, r) => collider.hits(x, z, r) };
+    const boom = (w: CameraWorld, x: number, z: number, deg: number): number => {
+      const rig = new CameraRig();
+      const cam = new PerspectiveCamera(80, 16 / 9);
+      const o = { x, y: heightAt(x, z), z, eye: 1.65, yaw: yawOf(deg), pitch: PITCH_REST_3P, dt: 1 / 60, reducedMotion: false, flying: false };
+      for (let i = 0; i < 30; i++) rig.update(cam, o, w, { fight: [], focus: null, boss: 0 });
+      // the lens never ends inside a fitting it did not pass over
+      expect(collider.cameraHits(cam.position.x, cam.position.z, 0.1, cam.position.y - 0.2), `${x}/${z} ${deg}`).toBe(false);
+      return rig.debug.head;
+    };
+    // the two spots of the round-sixteen walk: at the wall's right end looking along it (a mossy
+    // boulder a metre behind), and at the trough looking east (the trough and the wall behind)
+    const wallEnd = toWorld(2.42, 0.41);
+    expect(boom(flat2d, wallEnd[0], wallEnd[1], 112)).toBeLessThan(1.3);
+    expect(boom(world, wallEnd[0], wallEnd[1], 112)).toBeGreaterThan(3);
+    // everywhere a visitor can stand before the wall, in eight directions, at the resting pitch
+    let n = 0;
+    let squeezed = 0;
+    let squeezedFlat = 0;
+    for (let u = -4; u <= 5.01; u += 0.75)
+      for (let w = 0.6; w <= 4.01; w += 0.6) {
+        const [x, z] = toWorld(u, w);
+        if (collider.hits(x, z, 0.35)) continue;
+        for (let deg = 0; deg < 360; deg += 45) {
+          n++;
+          if (boom(world, x, z, deg) < 2.4) squeezed++;
+          if (boom(flat2d, x, z, deg) < 2.4) squeezedFlat++;
+        }
+      }
+    expect(n).toBeGreaterThan(400);
+    expect(squeezedFlat / n).toBeGreaterThan(0.1);
+    expect(squeezed / n).toBeLessThan(0.02);
   });
 
   it.each(ERAS)('builds stonework, a plate or front, and solids in %s', (era) => {
@@ -184,6 +235,33 @@ describe('the spring is on the right of the gorge, walking up from the Weiher', 
         expect(Math.hypot(p.x - bx, p.z - bz), 'board').toBeGreaterThan(p.half * 0.6);
       }
     }
+  });
+
+  it('the information board stands on dry ground: both posts clear of the brook, the board clear of the trail', () => {
+    const [bx, bz] = toWorld(BOARD_AT.u, BOARD_AT.w);
+    // the board's long axis (the kit's local x at its facing)
+    const yaw = Math.PI - ((QUELLE.facing - BOARD_AT.turn) * Math.PI) / 180;
+    const posts = [-1, 1].map((sd) => [bx + Math.cos(yaw) * BOARD_POST * sd, bz - Math.sin(yaw) * BOARD_POST * sd] as const);
+    const brook = brookLine(heightAt, 'today');
+    const toBrook = ([x, z]: readonly [number, number]): number => {
+      let best = Infinity;
+      for (let i = 0; i + 1 < brook.length; i++) {
+        const [ax, az] = brook[i]!;
+        const [cx, cz] = brook[i + 1]!;
+        const t = Math.min(1, Math.max(0, ((x - ax) * (cx - ax) + (z - az) * (cz - az)) / ((cx - ax) ** 2 + (cz - az) ** 2)));
+        best = Math.min(best, Math.hypot(x - ax - (cx - ax) * t, z - az - (cz - az) * t));
+      }
+      return best;
+    };
+    // the wet bed is at most 0.64 m wide to a side (water.ts `bw`): a post 0.75 m off the line is dry
+    for (const post of posts) expect(toBrook(post)).toBeGreaterThan(0.75);
+    // and it is a board by the trail, not far off in the wood: within 2.5 m of the trail's edge, never on it
+    let edge = Infinity;
+    for (const strand of TRAIL) for (const p of trailLine(strand, 0.25)) edge = Math.min(edge, Math.hypot(p.x - bx, p.z - bz) - p.half);
+    expect(edge).toBeGreaterThan(0.5);
+    expect(edge).toBeLessThan(2.5);
+    // still on the right of the people walking up, before the spring
+    expect(rightOfTourPath(bx, bz)).toBeGreaterThan(0);
   });
 });
 

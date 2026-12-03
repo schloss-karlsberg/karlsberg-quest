@@ -13,6 +13,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import tourStory from '../content/story/00-tour.story.json';
 import type { LoadedModel } from '../src/assets/loader';
+import { WATCHER_LENS_GHOST } from '../src/systems/npc/look';
 import { ROSTER } from '../src/systems/npc/roster';
 import { bodySpot, faceYaw, talkCues } from '../src/systems/npc/bind';
 import {
@@ -1024,23 +1025,38 @@ describe('authored guide (MPFB build behind the contract)', () => {
     const extraSolid = material(extra);
     reg.tick(0, cam, { ...settings, lensFade: true });
     expect(reg.stats()).toEqual(clear);
-    expect(guide.state().lensAlpha).toBe(0.2);
+    // at the lens a body is not drawn at all (every fragment discarded), through the same mesh and material
+    expect(guide.state().lensAlpha).toBe(0);
     expect(material(guide)).toBe(material(another));
-    expect(material(guide)).toMatchObject({ opacity: 0.2, alphaHash: true, transparent: false, depthWrite: true });
+    expect(material(guide)).toMatchObject({ opacity: 0, alphaHash: true, transparent: false, depthWrite: true });
     expect(material(extra)).toBe(extraSolid);
-    expect(extraSolid).toMatchObject({ opacity: 0.2, alphaHash: true });
+    expect(extraSolid).toMatchObject({ opacity: 0, alphaHash: true });
 
-    cam.x = 1.2;
+    cam.x = 1.4;
     reg.tick(0, cam, { ...settings, lensFade: true, partner: guide });
     expect(material(guide)).toBe(guideSolid);
-    expect(extraSolid.opacity).toBeGreaterThan(0.2);
+    expect(extraSolid.opacity).toBeGreaterThan(0);
     expect(extraSolid.opacity).toBeLessThan(1);
 
     cam.x = 2;
     reg.tick(0, cam, { ...settings, lensFade: true });
     expect(extraSolid).toMatchObject({ opacity: 1, alphaHash: false });
     expect(material(another)).toBe(guideSolid);
+
+    // the sight line: a body between the lens and the character is not drawn, the one the
+    // character stands next to is, with the same draw work
     cam.x = 0;
+    cam.z = 3;
+    reg.tick(0, cam, { ...settings, lensFade: true, chest: { x: 0, y: 1.2, z: -3.4 } });
+    expect(reg.stats()).toEqual(clear);
+    expect(guide.state().lensAlpha).toBe(0);
+    reg.tick(0, cam, { ...settings, lensFade: true, chest: { x: 0, y: 1.2, z: 0.6 } });
+    expect(guide.state().lensAlpha).toBe(1);
+    // a watcher (a stealth guard bound to this body) stays a ghost in the sight line, never gone
+    reg.tick(0, cam, { ...settings, lensFade: true, chest: { x: 0, y: 1.2, z: -3.4 }, watchers: new Set(['imhoff']) });
+    expect(guide.state().lensAlpha).toBeCloseTo(WATCHER_LENS_GHOST, 5);
+    expect(material(guide)).toMatchObject({ alphaHash: true });
+    cam.z = 0.1;
     reg.tick(0, cam, settings);
     expect(material(guide)).toBe(guideSolid);
     reg.clear();

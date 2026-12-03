@@ -13,7 +13,7 @@ import { createCinematicBridge, createPhotoBridge, type PhotoTargetHooks } from 
 import { AnimalsRuntime, type AnimalsBus, type PersonLike } from '../src/systems/animals/runtime';
 import type { AnimalAction, AnimalSave } from '../src/systems/animals/types';
 import type { StoryFile } from '../src/systems/story/types';
-import { DOG_RADIUS, PLAYER_RADIUS, VISITOR_RADIUS, type CrowdCircle } from '../src/world/crowd';
+import { DOG_RADIUS, DOG_SQUEEZE_RADIUS, PLAYER_RADIUS, VISITOR_RADIUS, type CrowdCircle } from '../src/world/crowd';
 
 const DT = 1 / 60;
 
@@ -186,7 +186,8 @@ describe('animals runtime (C5)', () => {
     visitors.push(visitor);
     step(DT);
     const p = spawned[0]!.root.position;
-    expect(Math.hypot(p.x - visitor.x, p.z - visitor.z)).toBeGreaterThanOrEqual(0.58);
+    // clear of the visitor by the dog's width among walkers (it slips between two of a file), of the player by its full circle
+    expect(Math.hypot(p.x - visitor.x, p.z - visitor.z)).toBeGreaterThanOrEqual(DOG_SQUEEZE_RADIUS + visitor.radius);
     Object.assign(player, { x: p.x, z: p.z });
     step(DT);
     expect(Math.hypot(p.x - player.x, p.z - player.z)).toBeGreaterThanOrEqual(0.61);
@@ -216,7 +217,7 @@ describe('animals runtime (C5)', () => {
     step(28, () => {
       for (const dog of rt.dogs) {
         expect(Math.hypot(dog.x - player.x, dog.z - player.z)).toBeGreaterThanOrEqual(DOG_RADIUS + PLAYER_RADIUS);
-        expect(Math.hypot(dog.x - visitor.x, dog.z - visitor.z)).toBeGreaterThanOrEqual(DOG_RADIUS + visitor.radius);
+        expect(Math.hypot(dog.x - visitor.x, dog.z - visitor.z)).toBeGreaterThanOrEqual(DOG_SQUEEZE_RADIUS + visitor.radius);
       }
     });
     expect(bus.of('animal:returned').map(({ id }) => id).sort()).toEqual(['bijou', 'diane']);

@@ -99,7 +99,7 @@ export class SolidFigure implements NpcFigure {
     this.object.visible = ready && this.alpha > 0.01 && this.near;
     this.talkK += ((this.talk ? 1 : 0) - this.talkK) * Math.min(1, dt * 3);
     // pressed against the lens: a ghost, not a wall of coat (R13-8); eased so a step past does not blink
-    const lens = lensFade(o.lens);
+    const lens = lensFade(o.lens, o.lensGhost);
     this.lensK = dt > 0 ? this.lensK + (lens - this.lensK) * Math.min(1, dt * 8) : lens;
     // whole again is exactly whole (alphaHash discards nothing only at 1)
     if (Math.abs(this.lensK - lens) < 0.01) this.lensK = lens;
