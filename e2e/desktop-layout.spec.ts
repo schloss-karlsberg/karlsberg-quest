@@ -24,6 +24,7 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
     for (const size of sizes) {
       await page.setViewportSize(size);
       await drawOnce(page);
+      await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
       for (const box of required) await expect(page.locator(box).first(), state).toBeVisible();
       const issues = await page.evaluate(layoutIssues, {
         selectors: [others, ...required].filter(Boolean).join(', '),
@@ -69,11 +70,14 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
   }, text);
   await fit('dialogue with controls and sound captions',
     ['.kqs-dlg.kqs-show', '.kq-prompt.show', '.kq-click-to-play', '.kq-subtitles']);
+  await page.evaluate(() => window.kq!.ctx.ui.hud.setBulletTime(true));
+  await fit('dialogue, Bullet-Time and sound captions', ['.kqs-dlg.kqs-show', '.kq-bullet-time', '.kq-subtitles']);
   await page.evaluate(() => {
     const k = window.kq!;
     k.story!.finishTyping();
     document.querySelector<HTMLButtonElement>('.kqs-skip')!.click();
     k.ctx.ui.hud.prompt(null, undefined, 'desktop-layout');
+    k.ctx.ui.hud.setBulletTime(false);
     k.ctx.ui.hud.showClickToPlay(false);
     document.querySelector('.layout-tracker')!.remove();
     k.ctx.ui.feedback('Heimkehr ist hier gerade nicht möglich.', 600_000);
@@ -92,7 +96,7 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
   await fit('map', ['.kqt-map-modal', '[data-testid="travel-map-canvas"]', '.kqt-map-side'], '');
   await page.evaluate(() => window.kq!.travel!.map(false));
   await openPause(page);
-  await fit('Pause', ['[data-testid="pause-menu"]', '[data-testid="resume"]', '[data-testid="pause-settings"]', '[data-testid="pause-controls"]'], '');
+  await fit('Pause', ['[data-testid="pause-menu"]', '.kq-pause .kq-menu button', '.kq-pause .close'], '');
   await page.evaluate(() => window.kq!.ctx.ui.modals.closeAll());
 
   await page.evaluate(() => {

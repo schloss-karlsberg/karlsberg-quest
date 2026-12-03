@@ -675,11 +675,28 @@ html[data-kq-contrast] .kq-wm-dist {
   html:not([data-kq-touch]) .kq-hud .kq-tl {
     max-width: 190px;
   }
+  html:not([data-kq-touch]) .kq-hud .kqq-tq {
+    padding: 4px 10px 4px 8px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqq-to {
+    font-size: 14px;
+    line-height: 1.2;
+  }
   html:not([data-kq-touch]) .kq-hud .kq-dock-vitals {
     bottom: 46px;
+    gap: 3px;
   }
-  html:not([data-kq-touch]) .kq-hud .kq-oil {
+  html:not([data-kq-touch]) .kq-hud:has(.kq-oil.kq-hidden + .kq-stance:empty) .kq-dock-vitals {
     bottom: 14px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kq-dock-vitals :is(.kqc-vitals, .kqc-bann, .kqc-skills, .kqp-xp, .kqp-quick) {
+    padding-block: 4px;
+  }
+  html:not([data-kq-touch]) .kq-hud :is(.kq-oil, .kq-stance) {
+    bottom: 14px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kq-stance {
+    font-size: 16px;
   }
   html:not([data-kq-touch]) .kq-hud .kq-oil-gauge {
     height: 24px;
