@@ -9,13 +9,28 @@ const longWalks = [
   'k4-tal', 'k4-westblick', 'k4-magazin', 'k4-steinplatz', 'k4-brunnen', 'k4-zwinger',
 ];
 
-it.each(longWalks)('%s offers something to hear within every 20 seconds on the walking route', (leg) => {
-  const route = CAMPAIGN_WALKS.find(({ id }) => id === leg);
-  expect(route).toBeDefined();
-  const marks = [0, ...route!.remarks.map((remark) => remark.at), route!.path.length];
-  for (let i = 1; i < marks.length; i++) {
-    expect(marks[i]! - marks[i - 1]!).toBeGreaterThan(0);
-    expect((marks[i]! - marks[i - 1]!) / STANCES.stand.speed).toBeLessThanOrEqual(20);
+it.each(longWalks)('%s offers a remark at least every 25 seconds on the route and straight to the marker', (id) => {
+  const leg = CAMPAIGN_WALKS.find((walk) => walk.id === id)!;
+  const start = leg.path.pointAt(0);
+  const goal = leg.path.pointAt(leg.path.length);
+  const direct = Math.hypot(goal.x - start.x, goal.z - start.z);
+  const flags = leg.when ? { [leg.when.flag]: leg.when.set } : {};
+  for (const straight of [false, true]) {
+    const cursor = new CampaignRemarkCursor();
+    const length = straight ? direct : leg.path.length;
+    const duration = length / STANCES.stand.speed;
+    const heard = [0];
+    const dt = 0.1;
+    for (let t = 0; t < duration; t += dt) {
+      const fraction = t / duration;
+      const position = straight
+        ? { x: start.x + fraction * (goal.x - start.x), z: start.z + fraction * (goal.z - start.z) }
+        : leg.path.pointAt(fraction * length);
+      if (cursor.update(leg.beat, leg.era, position, flags, true)) heard.push(t);
+    }
+    heard.push(duration);
+    const longest = Math.max(...heard.slice(1).map((t, i) => t - heard[i]!));
+    expect(longest, straight ? 'straight to the marker' : 'on the drawn route').toBeLessThanOrEqual(25);
   }
 });
 
@@ -39,14 +54,14 @@ it.each(['k2-parkzaun', 'k3-ehrenhof'])('%s catches up on missed remarks one wal
   expect(update(s, true)?.id).toBe(second!.line);
 });
 
-it('can play the final deferred remark at the end of the leg if the route stays active', () => {
+it('drops the final deferred remark at the end of the leg', () => {
   const cursor = new CampaignRemarkCursor();
   const leg = CAMPAIGN_WALKS.find(({ id }) => id === 'k3-garten')!;
   const last = leg.remarks.at(-1)!;
   const update = (s: number, quiet: boolean) => cursor.update(leg.beat, leg.era, leg.path.pointAt(s), {}, quiet);
   expect(update(last.at - 1, true)).toBeUndefined();
   for (let s = last.at + 1; s < leg.path.length; s++) expect(update(s, false)).toBeUndefined();
-  expect(update(leg.path.length, true)?.id).toBe(last.line);
+  expect(update(leg.path.length, true)).toBeUndefined();
 });
 
 it('does not narrate the ground skipped by fast travel or by a reload', () => {
@@ -56,4 +71,16 @@ it('does not narrate the ground skipped by fast travel or by a reload', () => {
   expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(leg.path.length), {}, true)).toBeUndefined();
   cursor.reset();
   expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(leg.path.length), {}, true)).toBeUndefined();
+});
+
+it('keeps heard remarks silent across a checkpoint retry', () => {
+  const cursor = new CampaignRemarkCursor();
+  const leg = CAMPAIGN_WALKS.find(({ id }) => id === 'k2-parkzaun')!;
+  const update = (s: number) => cursor.update(leg.beat, leg.era, leg.path.pointAt(s), {}, true);
+  const first = leg.remarks[0]!;
+  expect(update(first.at - 1)).toBeUndefined();
+  expect(update(first.at + 1)?.id).toBe(first.line);
+  cursor.reset();
+  expect(update(first.at - 1)).toBeUndefined();
+  expect(update(first.at + 1)).toBeUndefined();
 });
