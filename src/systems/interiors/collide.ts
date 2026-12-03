@@ -6,6 +6,7 @@
 import { PLAYER_RADIUS } from '../../world/crowd';
 import { closestOnSeg, pointInPoly } from './geom';
 import { roomFloorAt } from './layout';
+import { stairHeightAt } from './stairs';
 import type { Door, Plan, Wall } from './types';
 
 /** Body above the feet that walls block: knee to head (low rubble and sills under 0.45 m are stepped over). */
@@ -15,7 +16,7 @@ const BODY_HIGH = 1.7;
 const STEP_UP = 0.75;
 
 /** A wall spanning some height in [lo, hi] within `radius` of (x, z) (no allocation). */
-function wallTouches(w: Wall, x: number, z: number, radius: number, lo: number, hi: number): boolean {
+function wallTouches(w: Wall, x: number, z: number, radius: number, lo: number, hi: number, camera = false): boolean {
   if (w.y1 <= lo || w.y0 >= hi) return false;
   const dx = w.bx - w.ax;
   const dz = w.bz - w.az;
@@ -23,7 +24,13 @@ function wallTouches(w: Wall, x: number, z: number, radius: number, lo: number, 
   const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - w.ax) * dx + (z - w.az) * dz) / L2)) : 0;
   const ex = w.ax + t * dx - x;
   const ez = w.az + t * dz - z;
-  return ex * ex + ez * ez < radius * radius;
+  if (ex * ex + ez * ez >= radius * radius) return false;
+  if (!camera || !w.rail) return true;
+  const { stair, frame } = w.rail;
+  const d = 0.1 / (Math.sqrt(L2) || 1);
+  const a = stairHeightAt(stair, frame, x + ex + dz * d, z + ez - dx * d) ?? -Infinity;
+  const b = stairHeightAt(stair, frame, x + ex - dz * d, z + ez + dx * d) ?? -Infinity;
+  return lo < Math.max(a, b) + 1;
 }
 
 export class PlanQuery {
@@ -132,16 +139,16 @@ export class PlanQuery {
    * Does a circle touch a wall that spans any height in [lo, hi]? Allocation-free (the
    * third-person camera probes this a few dozen times per frame).
    */
-  hits(x: number, z: number, radius: number, lo: number, hi: number): boolean {
+  hits(x: number, z: number, radius: number, lo: number, hi: number, camera = false): boolean {
     const s = this.cell;
     const r = radius + 0.01;
     for (let cz = Math.floor((z - r) / s); cz <= Math.floor((z + r) / s); cz++)
       for (let cx = Math.floor((x - r) / s); cx <= Math.floor((x + r) / s); cx++) {
         const l = this.cells.get(this.key(cx, cz));
-        if (l) for (const w of l) if (wallTouches(w, x, z, radius, lo, hi)) return true;
+        if (l) for (const w of l) if (wallTouches(w, x, z, radius, lo, hi, camera)) return true;
       }
-    for (const w of this.dynamic) if (wallTouches(w, x, z, radius, lo, hi)) return true;
-    for (const w of this.solidList) if (wallTouches(w, x, z, radius, lo, hi)) return true;
+    for (const w of this.dynamic) if (wallTouches(w, x, z, radius, lo, hi, camera)) return true;
+    for (const w of this.solidList) if (wallTouches(w, x, z, radius, lo, hi, camera)) return true;
     return false;
   }
 
@@ -182,7 +189,15 @@ export class PlanQuery {
   cameraSpaceAt(x: number, z: number, y: number): number {
     const space = this.spaceAt(x, z, y);
     if (this.plan.rooms[space]?.kind === 'passage') return -1;
-    if (space === -2 && this.plan.doors.some((d) => {
+    if (space !== -2) return space;
+    // The upper return flight looks into the same open stair hall over the lower flight.
+    // Keep this a camera space only so location triggers still use the real walking storey.
+    for (const room of this.plan.rooms) {
+      if (!room.stair || y > room.ceiling || !pointInPoly(x, z, room.poly)) continue;
+      const floor = roomFloorAt(room, x, z);
+      if (floor !== null && floor <= y) return room.index;
+    }
+    if (this.plan.doors.some((d) => {
       if (d.b !== -1 || this.plan.rooms[d.a]?.kind !== 'passage' ||
         this.blockedDoors.has(d.index) || Math.abs(y - d.floor) > 1.2) return false;
       const dx = x - d.cx, dz = z - d.cz;

@@ -226,14 +226,14 @@ function walkOverlay(ctx: GameContext, plan: FullPlan): void {
       const c = walkPlan();
       return c ? c.query.resolve(x, z, r, feetY ?? playerY(ctx)) : { x, z, hit: false };
     },
-    // the third-person camera's probes: walls from the knee up to over the lens (a lintel over a
-    // door stops a raised camera too)
-    hits: (x, z, r, feetY) => {
+    hits: (x, z, r, feetY) => walkPlan()?.query.walkHits(x, z, r, feetY ?? playerY(ctx)) ?? false,
+    cameraHits: (x, z, r, above) => {
       const c = walkPlan();
       if (!c) return false;
-      if (feetY !== undefined) return c.query.walkHits(x, z, r, feetY);
-      const y = playerY(ctx);
-      return c.query.hits(x, z, r, y + 0.45, y + 3.4);
+      const feet = playerY(ctx);
+      return above === undefined
+        ? c.query.hits(x, z, r, feet + 0.45, feet + 3.4)
+        : c.query.hits(x, z, r, above, above + 2.5 * r, true);
     },
   };
 }

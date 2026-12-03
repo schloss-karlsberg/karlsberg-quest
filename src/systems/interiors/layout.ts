@@ -504,7 +504,7 @@ export function buildPlan(inp: LayoutInput): FullPlan {
         for (const d of r.stair.dividers) {
           const [ax, az] = [r.frame.ox + r.frame.ux * d.u0 + r.frame.vx * d.v0, r.frame.oz + r.frame.uz * d.u0 + r.frame.vz * d.v0];
           const [bx, bz] = [r.frame.ox + r.frame.ux * d.u1 + r.frame.vx * d.v1, r.frame.oz + r.frame.uz * d.u1 + r.frame.vz * d.v1];
-          plan.walls.push({ ax, az, bx, bz, y0: r.stair.low - 1, y1: r.ceiling, kind: 'divider', building: r.building });
+          plan.walls.push({ ax, az, bx, bz, y0: r.stair.low - 1, y1: r.ceiling, kind: 'divider', building: r.building, rail: { stair: r.stair, frame: r.frame } });
         }
       }
       if (r.deco && mode === 'intact') {

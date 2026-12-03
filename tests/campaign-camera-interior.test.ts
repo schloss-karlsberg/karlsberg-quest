@@ -1,0 +1,66 @@
+import { PerspectiveCamera } from 'three';
+import { expect, it } from 'vitest';
+import { CameraRig, type CameraWorld } from '../src/player/camera';
+import { frameXZ, stairHeightAt } from '../src/systems/interiors/stairs';
+import { grounds } from './campaign-wayfinding-fixture';
+
+it('keeps the third-person lens in the Festsaal doorway and Prunktreppe sightlines', () => {
+  const w = grounds('1793-07', false);
+  const plan = w.walkingPlan!;
+  const stair = plan.rooms.find((room) => room.roomId === 'B01.1.eg-prunktreppe')!;
+  const hall = plan.rooms.find((room) => room.roomId === 'B01.2.og-festsaal')!;
+  const door = plan.doors.find((door) => door.a === stair.index && door.b === hall.index)!;
+  const world: CameraWorld = {
+    heightAt: (x, z, y) => w.heightAt(x, z, y),
+    blocked: (x, z, r, y) => w.collider.cameraHits(x, z, r, y),
+    ceiling: (x, z, y) => w.ceilingAt?.(x, z, y) ?? null,
+    space: (x, z, y) => w.spaceAt!(x, z, y),
+    walkSpace: (x, z, y) => w.cameraSpaceAt!(x, z, y),
+    doorCeiling: (x, z, y) => w.doorCeilingAt!(x, z, y),
+  };
+  const measure = (x: number, y: number, z: number, yaw: number) => {
+    w.interiorContext.player.position.set(x, y, z);
+    const rig = new CameraRig();
+    const camera = new PerspectiveCamera(70, 16 / 9, 0.2, 1000);
+    for (let i = 0; i < 10; i++) rig.update(camera, {
+      x, y, z, eye: 1.65, yaw, pitch: -0.15, dt: 1 / 60, reducedMotion: true, flying: false,
+    }, world);
+    return { position: camera.position, distance: rig.debug.distance, pitch: camera.rotation.x };
+  };
+  const x = door.cx + door.nx * door.depth / 2;
+  const z = door.cz + door.nz * door.depth / 2;
+  w.interiorContext.player.position.set(x, door.floor, z);
+  expect(w.collider.cameraHits(x, z, 0.22, door.top + 0.05)).toBe(true);
+  expect(w.collider.cameraHits(x, z, 0.22, door.floor + 1.2)).toBe(false);
+  const lens = measure(x, door.floor, z, Math.atan2(door.nx, door.nz));
+  expect(lens.distance).toBeGreaterThan(1.3);
+  expect(lens.position.y).toBeLessThan(door.top);
+
+  const ramp = stair.stair!;
+  const divider = ramp.dividers[0]!;
+  const u = (divider.u0 + divider.u1) / 2;
+  const [railX, railZ] = frameXZ(stair.frame, u, divider.v0);
+  const [feetX, feetZ] = frameXZ(stair.frame, u, divider.v0 - 0.65);
+  const y = stairHeightAt(ramp, stair.frame, feetX, feetZ)!;
+  w.interiorContext.player.position.set(feetX, y, feetZ);
+  expect(w.collider.hits(railX, railZ, 0.22, y)).toBe(true);
+  expect(w.collider.cameraHits(railX, railZ, 0.22, y + 0.4)).toBe(true);
+  expect(w.collider.cameraHits(railX, railZ, 0.22, y + 1.5)).toBe(false);
+  const railLens = measure(feetX, y, feetZ, Math.atan2(stair.frame.vx, stair.frame.vz));
+  expect(railLens.distance).toBeGreaterThan(1.5);
+  expect(railLens.pitch).toBeGreaterThan(-0.5);
+  for (let i = 1; i <= 10; i++) {
+    const t = i / 10;
+    const px = feetX + (railLens.position.x - feetX) * t;
+    const pz = feetZ + (railLens.position.z - feetZ) * t;
+    const py = y + 1.65 + (railLens.position.y - y - 1.65) * t;
+    expect(w.collider.cameraHits(px, pz, 0.22, py - 0.22)).toBe(false);
+  }
+
+  const middle = ramp.zones.find((zone) => zone.k > 0)!;
+  const [midX, midZ] = frameXZ(stair.frame, (middle.u0 + middle.u1) / 2, (middle.v0 + middle.v1) / 2);
+  const midY = stairHeightAt(ramp, stair.frame, midX, midZ)!;
+  const climbing = measure(midX, midY, midZ, Math.atan2(-stair.frame.ux, -stair.frame.uz));
+  expect(climbing.position.y).toBeGreaterThan(stairHeightAt(ramp, stair.frame, climbing.position.x, climbing.position.z)! + 0.3);
+  expect(climbing.pitch).toBeGreaterThan(-0.5);
+});
