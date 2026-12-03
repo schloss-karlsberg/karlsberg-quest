@@ -10,7 +10,7 @@ type GuardCtx = Pick<GameContext, 'events' | 'era' | 'state' | 'post'> & {
   world?: Pick<GameContext['world'], 'palace'>;
   player: { frozen: boolean; lookLocked: boolean };
   save?: { hold(reason: string, on: boolean): void };
-  cinematic?: { readonly cameraOwner: string | null };
+  cinematic?: Pick<GameContext['cinematic'], 'holdsFreeze' | 'releaseCamera'>;
 };
 
 export interface GuardRegistry {
@@ -77,6 +77,7 @@ export class FreezeGuard {
   }
 
   private disabled(id: string): void {
+    this.ctx.cinematic?.releaseCamera(id, 'disabled');
     const sys = this.systems.get(id);
     let held = false;
     try {
@@ -92,7 +93,7 @@ export class FreezeGuard {
   }
 
   private heldElsewhere(): boolean {
-    return !!this.ctx.cinematic?.cameraOwner || liveSystemHoldsFreeze(this.systems);
+    return this.ctx.cinematic?.holdsFreeze === true || liveSystemHoldsFreeze(this.systems);
   }
 
   /**

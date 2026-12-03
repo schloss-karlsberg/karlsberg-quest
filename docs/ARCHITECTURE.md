@@ -348,7 +348,8 @@ Rules
   and ending tableau advance on fixed steps in play. Manually scrubbed WebDriver crossings keep
   their test clock, which stops in Pause. Freeze owners are fx (crossing and Kabinett door),
   story (caught curtain and endings), hunt, court, menagerie and quelle. The runner excludes
-  disabled systems when checking these owners. The cinematic camera takeover is managed by boot.
+  disabled systems when checking these owners. The disable notice also returns boot's cinematic
+  camera if the named owner failed, giving movement back when no other scene holds it.
 - Talk to other features through `ctx.events` and `ctx.state`, not by importing each other.
 - Persist everything that must survive a reload in your slice (`ctx.state.slice(id, init)`),
   JSON-serialisable only. Call `ctx.save.autosave('reason')` at meaningful moments. Passing

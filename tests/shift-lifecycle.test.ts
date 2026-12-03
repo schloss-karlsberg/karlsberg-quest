@@ -381,7 +381,7 @@ describe('freeze guard beside the system runner', () => {
       holdsFreeze: () => o.held,
     });
     registry.registerSystem({ id: 'hunt', holdsFreeze: () => 'other' in o });
-    const guard = new FreezeGuard({ ...ctx, cinematic: { cameraOwner: 'camera' in o ? o.camera : null } } as unknown as GameContext, registry);
+    const guard = new FreezeGuard({ ...ctx, cinematic: { holdsFreeze: 'camera' in o, releaseCamera: vi.fn() } } as unknown as GameContext, registry);
     registry.update(1 / 60, ctx as unknown as GameContext);
     expect(registry.isLive('menagerie')).toBe(false);
     expect(pl.frozen).toBe(stillFrozen);

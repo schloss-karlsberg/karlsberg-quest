@@ -59,6 +59,8 @@ export interface TakeoverDeps {
   requestRender?: () => void;
   /** True while the title screen shows (boot's 'title' pause reason): its backdrop drift owns the view, takes are refused. */
   titleActive?: () => boolean;
+  canTakeCamera?: (owner: string) => boolean;
+  hasOtherFreeze?: (reason: string) => boolean;
 }
 
 const finiteV = (v: Vector3) => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
@@ -102,6 +104,10 @@ export class CameraTakeover implements CinematicCamera {
     return this.owner;
   }
 
+  get holdsFreeze(): boolean {
+    return this.saved !== null;
+  }
+
   /**
    * Is the slot's function ours and should the character be drawn (boot's `avatar.frame`)? During
    * the hand-back always: a `showAvatar: false` shot gets the character back as the ease starts, not
@@ -118,6 +124,7 @@ export class CameraTakeover implements CinematicCamera {
 
   takeCamera(owner: string, fn: CameraFn, opts: TakeCameraOptions = {}): boolean {
     if (this.owner !== null || typeof owner !== 'string' || !owner || typeof fn !== 'function') return false;
+    if (this.deps.canTakeCamera?.(owner) === false) return false;
     if (this.deps.titleActive?.()) {
       console.warn(`[cinematic] takeCamera('${owner}') refused: the title screen is showing`);
       return false;
@@ -143,9 +150,9 @@ export class CameraTakeover implements CinematicCamera {
     return true;
   }
 
-  releaseCamera(owner: string): void {
+  releaseCamera(owner: string, reason: 'release' | 'disabled' = 'release'): void {
     if (this.owner === null || this.owner !== owner) return;
-    this.release('release');
+    this.release(reason);
   }
 
   private releaseAny(reason: string): void {
@@ -161,8 +168,8 @@ export class CameraTakeover implements CinematicCamera {
     this.saved = null;
     if (s) {
       const pl = this.deps.player;
-      pl.frozen = s.frozen;
-      pl.lookLocked = s.lookLocked;
+      pl.frozen = this.deps.hasOtherFreeze?.(reason) ?? s.frozen;
+      pl.lookLocked = pl.frozen && s.lookLocked;
       if (reason !== 'load') {
         pl.yaw = s.yaw;
         pl.pitch = s.pitch;

@@ -2,6 +2,8 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
+import { FreezeGuard, liveSystemHoldsFreeze } from '../src/core/freeze-guard';
+import { SystemRegistry } from '../src/core/systems';
 import { FixedStepLoop } from '../src/core/loop';
 import { SaveManager } from '../src/core/save';
 import { GameStateStore, createInitialState } from '../src/core/state';
@@ -34,6 +36,7 @@ function setup(opts: {
   heightAt?: () => number;
   storage?: ReturnType<typeof memStorage>;
   touch?: boolean;
+  trackFreezeOwners?: boolean;
 } = {}) {
   const events = new EventBus();
   const log: [string, unknown][] = [];
@@ -56,7 +59,8 @@ function setup(opts: {
   let now = 0;
   const slot = new OverrideSlot((active) => events.emit('camera:override', { active }));
   const settings = { state: { reducedMotion: opts.reduced === true } };
-  const takeover = new CameraTakeover({ slot, player, events, reducedMotion: () => settings.state.reducedMotion, now: () => now, titleActive: opts.title });
+  const systems = new SystemRegistry();
+  const takeover = new CameraTakeover({ slot, player, events, reducedMotion: () => settings.state.reducedMotion, now: () => now, titleActive: opts.title, hasOtherFreeze: opts.trackFreezeOwners ? () => liveSystemHoldsFreeze(systems) : undefined });
   const holds = new Set<string>();
   const world = { heightAt: opts.heightAt ?? (() => 10), look: structuredClone(ERA_LOOKS.today), applyLook: vi.fn() };
   const era: { current: GameContext['era']['current'] } = { current: 'today' };
@@ -91,7 +95,7 @@ function setup(opts: {
     for (let i = 0; i < n; i++) rt.update(DT);
   };
   const named = (n: string) => log.filter(([k]) => k === n).map(([, p]) => p);
-  return { events, log, state, save, camera, player, slot, takeover, rt, render, steps, named, settings, holds, rig, world, era, modals, pause, busy };
+  return { ctx, systems, events, log, state, save, camera, player, slot, takeover, rt, render, steps, named, settings, holds, rig, world, era, modals, pause, busy };
 }
 
 const ORBIT = { id: 'ring', orbit: { x: 100, z: 200, r: 8, period: 10, seconds: 3 } };
@@ -126,6 +130,28 @@ describe('cinematic system', () => {
     expect(s.player.yaw).toBeCloseTo(0.4);
     expect(s.player.pitch).toBeCloseTo(-0.2);
     expect(s.rt.playing).toBeNull();
+  });
+
+  it.each([false, true])('returns the camera when its system fails (another freeze: %s)', (held) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const s = setup({ trackFreezeOwners: true });
+    s.systems.registerSystem({ id: 'cinematic', frame: () => { throw new Error('failed shot frame'); } });
+    s.systems.registerSystem({ id: 'story', holdsFreeze: () => held });
+    const guard = new FreezeGuard(s.ctx, s.systems);
+    expect(s.rt.play(ORBIT)).toBe(true);
+    s.render();
+    expect(s.takeover.cameraOwner).toBe(CAMERA_OWNER);
+    if (held) s.player.frozen = true;
+
+    s.systems.frame(DT, s.ctx);
+    expect(s.takeover.cameraOwner).toBeNull();
+    expect(s.player.frozen).toBe(held);
+    expect(s.save.held).toBe(false);
+    expect(s.named('cinematic:end')).toEqual([{ id: 'ring', skipped: true }]);
+    s.render(HANDBACK_S * 1000 + 1);
+    expect(s.slot.fn).toBeNull();
+    expect(s.camera.position).toEqual(s.rig);
+    guard.dispose();
   });
 
   it('skip only after the 0.5 s grace', () => {
