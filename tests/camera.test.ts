@@ -463,6 +463,15 @@ describe('see-through (round 10)', () => {
     expect(u.uSeeCam.value.w).toBeGreaterThan(13);
   });
 
+  it('clears trunks at the viewfinder lens without fading scenery along a subject cone', () => {
+    const u = U();
+    applySeeThrough({ on: true, lensOnly: true, cam: { x: 0, y: 1.5, z: 0 }, chest: { x: 0, y: 1, z: 0 },
+      fight: false, subject: { x: 0, y: 1, z: -6, w: 0.8 } }, u);
+    const v = view(u);
+    expect(seeAmount(v, { x: 0, y: 0, z: -1 }, 0.3, 10, { x: 0, y: 1.5, z: -0.7 })).toBe(1);
+    expect(seeAmount(v, { x: 0, y: 0, z: -2 }, 0.3, 10, { x: 0, y: 1.5, z: -1.7 })).toBe(0);
+  });
+
   it('a trunk between the lens and the character thins; one beside the view or behind the character does not', () => {
     const u = U();
     applySeeThrough({ on: true, cam: { x: 0, y: 2.1, z: 4 }, chest: { x: 0, y: 1, z: 0 }, fight: false, subject: null }, u);

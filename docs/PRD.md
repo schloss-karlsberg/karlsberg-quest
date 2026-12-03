@@ -25,6 +25,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 | unreleased | 2026-12-03 | **Tour dogs at the camera.** Diane and Bijou dither away when they pass through the third-person sight line and become opaque again when they clear it. They stay solid in the viewfinder and for cinematic cameras. |
 | unreleased | 2026-12-03 | **Clean cinematic views.** The waymark and trail hide as soon as a shot takes the camera, including the tour’s deer shot. Guidance returns after the camera blend. |
 | unreleased | 2026-12-03 | **Roe deer coat.** The white rump patch blends into the coat around its edge and keeps a bright centre visible from the side. |
+| unreleased | 2026-12-03 | **Clear viewfinder.** The photo finder hides the player’s body from its first visible frame. It applies the same near-lens tree clearance as the shoulder camera. |
 | unreleased | 2026-12-03 | **Topic-menu address.** Topic questions use the voice bible’s „du“, „Sie“ or „Er“ for each speaker, including Liese and the Hofgärtner. |
 | unreleased | 2026-12-03 | **Wandernde Steine.** The notices count the clues found in the order the player discovers them. A queued notice is skipped if a higher count is already on record for this session. |
 | unreleased | 2026-12-03 | **Uncut radio lines.** A visible line keeps its reading time with other speakers or hints waiting. A scripted interruption resumes unread dialogue from its previous position. Opening map hints use the same one-time announcement path after the briefing. |

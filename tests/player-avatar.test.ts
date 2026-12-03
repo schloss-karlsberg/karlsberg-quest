@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Avatar } from '../src/player/avatar';
 import { FLASCHENGRUEN } from '../src/player/cosmetics';
 import { actionPose } from '../src/player/pose';
+import type { PlayerWorld } from '../src/player/player';
 import { PLAYER_DT, playerFixture } from './player-fixture';
 
 const restPose = { ...actionPose };
@@ -11,8 +12,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function avatarFixture() {
-  const { player, input, events, step } = playerFixture();
+async function avatarFixture(world?: Partial<PlayerWorld>) {
+  const { player, input, events, step } = playerFixture(world);
   const model = new Group();
   const body = new Mesh(new BoxGeometry(0.5, 1.7, 0.3), new MeshStandardMaterial());
   body.position.y = 0.85;
@@ -40,6 +41,26 @@ async function avatarFixture() {
 }
 
 describe('avatar animation', () => {
+  it('hides the avatar on the first finder frame even if the lens has fallen back to the shoulder', async () => {
+    let blocked = false;
+    const { avatar, player, frame } = await avatarFixture({ camera: { ceiling: () => blocked ? 0.3 : null } });
+    try {
+      frame();
+      expect(avatar.root.visible).toBe(true);
+      player.rig.setPhoto(true, true);
+      player.rig.setPhotoBlend(0.1);
+      frame();
+      expect(avatar.root.visible).toBe(true);
+      blocked = true;
+      player.rig.setPhotoBlend(1);
+      frame();
+      expect(player.rig.photoLensPlaced).toBe(false);
+      expect(avatar.root.visible).toBe(false);
+    } finally {
+      avatar.dispose();
+    }
+  });
+
   it('blends idle into walking and sprinting, then settles back to idle', async () => {
     const { avatar, input, step, frame } = await avatarFixture();
     try {

@@ -574,7 +574,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   const see: SeeInput = { on: false, cam: camera.position, chest: seeChest, fight: false, subject: null };
   const updateSee = () => {
     const p = player.renderPos;
-    see.on = player.thirdPerson && !player.rig.photoMode && cameraOverride.fn === null && !reasons.has('title');
+    see.lensOnly = player.rig.photoFinder;
+    see.on = (player.thirdPerson || see.lensOnly) && cameraOverride.fn === null && !reasons.has('title');
     seeChest.x = p.x;
     seeChest.y = p.y + player.eyeHeight * 0.62;
     seeChest.z = p.z;
