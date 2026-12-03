@@ -287,7 +287,8 @@ class QuestRuntime {
         // the main quest on offer is the chapter's (renderTracker)
         this.dirty = true;
       }),
-      ev.on('objective:set', () => { this.markIn = 0; }),
+      ev.on('objective:set', () => { this.markIn = 0; this.dirty = true; }),
+      ev.on('clue:found', () => { this.markIn = 0; this.dirty = true; }),
       ev.on('enemy:spawned', () => { this.markIn = 0; }),
       ev.on('player:teleport', () => this.resetRoutes()),
       ev.on('era:change', () => {
@@ -642,8 +643,14 @@ class QuestRuntime {
       !this.ctx.state.state.flags['talked.k1.liese.rock'] && this.book.count('q.k1.kleider', 'bitte') === 0;
   }
 
+  /** The clue can already be in the Chronik before the quest reconciles its receipt. */
+  private clueAlreadyKnown(o: QuestDefIn['objectives'][number]): boolean {
+    return !!o.clue && (o.type === 'examine' || o.type === 'echo') &&
+      this.ctx.state.state.inventory.clues.includes(o.clue);
+  }
+
   private primaryObjectives(q: QuestDefIn) {
-    const open = this.book.openObjectives(q);
+    const open = this.book.openObjectives(q).filter((o) => !this.clueAlreadyKnown(o));
     const favour = q.id === 'q.k1.kleider' && open.find((o) => o.id === 'zettel');
     return favour ? [favour] : open.filter((o) => !o.optional);
   }
@@ -796,6 +803,8 @@ class QuestRuntime {
         // the running objectives (done ones keep their tick); once ready only the open bonus ones
         objectives: q.objectives
           .filter((o) => this.book.objectiveActive(q, o) && !(o.hidden && this.book.objectiveDone(q, o)))
+          .filter((o) => !this.clueAlreadyKnown(o) &&
+            (q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current))
           .filter((o) => q.id !== 'q.k1.kleider' || this.lead?.quest !== q || this.lead.obj?.id !== 'zettel' || o.id === 'zettel')
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
