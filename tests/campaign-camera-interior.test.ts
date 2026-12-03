@@ -78,6 +78,28 @@ it('keeps the settled Registratur camera on the room side of the door reveal', (
   expect(lens.head).toBeGreaterThan(0.9);
 });
 
+it.each([
+  ['vestibule', 1258, -1129, true],
+  ['outer threshold', 1254.2, -1124.2, false],
+] as const)('keeps the walking lens near eye height at the %s over eight headings', (_name, x, z, roofed) => {
+  const w = grounds('1793-07', false);
+  const y = w.heightAt(x, z, 346.2);
+  expect(w.ceilingAt?.(x, z, y) != null).toBe(roofed);
+  const measure = cameraAt(w);
+  for (const reduced of [false, true]) {
+    let shortBooms = 0;
+    for (let i = 0; i < 8; i++) {
+      const lens = measure(x, y, z, i * Math.PI / 4, -0.21, reduced);
+      expect(lens.pitch).toBeGreaterThanOrEqual(-0.6);
+      if (lens.distance < 1) {
+        shortBooms++;
+        expect(lens.position.y - y).toBeLessThan(2.28);
+      }
+    }
+    expect(shortBooms).toBeGreaterThan(0);
+  }
+});
+
 it('keeps the indoor fight camera behind the player in the vestibule and at the Prunktreppe foot', () => {
   // Round 17: an enemy standing a step up behind the player lifted a short boom against the room's
   // ceiling: the camera looked down from above and the avatar dithered away.

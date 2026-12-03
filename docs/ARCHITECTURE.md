@@ -249,10 +249,10 @@ lens is passed over) and `space` (`world.spaceAt`:
 −1 outdoors, a room index, −2 a door reveal / wall mass; the boom never leaves the character's
 space, so no lens through a door, the Durchfahrt or into a stair block) end it; terrain does not:
 rising ground **cranes** the boom up (the lift `max(deficit / t) · length`, ≤ 2.6 m, else the boom
-ends where it still fits) → in at once, out gently → a boom under 1.2 m **rises over the shoulder**
-(`squeezeRise`, ≤ 0.85 m) → an enemy within 1.3 m of the lens lifts it over the body (≤ 1.3 m) →
-ground / ceiling clamps → the view is the player's yaw / pitch plus a **keep-in-frame tilt**
-(`frameTilt`: the head stays between −0.5 and +0.85 of the screen height) → a conversation
+ends where it still fits) → in at once, out gently → an enemy within 1.3 m of the lens lifts it
+over the body (≤ 1.3 m) → ground and ceiling clamps → the view is the player's yaw and pitch with
+head framing (`frameTilt`). Below 1.2 m of boom the rig keeps the compressed lens near shoulder
+height, eases out head framing and limits automatic downward pitch to −0.6 rad → a conversation
 (`hints.focus`) blends to a **two-shot** from the side (`twoShot`: character left, speaker right,
 both heads above the dialogue box; the side with room, chosen when the talk starts; over the
 shoulder when neither side has room). Trunks, low spruce cones, ferns, bushes and rocks are not

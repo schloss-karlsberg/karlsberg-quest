@@ -33,7 +33,6 @@ interface View {
   lensSpace: number;
   space: number;
   indoor: number;
-  rise: number;
   crane: number;
   enemyLift: number;
   focus: number;
@@ -50,7 +49,7 @@ async function view(page: Page): Promise<View> {
     const eye = k.ctx.player.eyeHeight;
     const h = cam.position.clone().set(p.x, p.y + eye, p.z).project(cam);
     const c = cam.position.clone().set(p.x, p.y + eye * 0.6, p.z).project(cam);
-    const st = k.camera?.state() ?? { indoor: -1, rise: -1, crane: -1, enemyLift: -1, focus: -1, fightHints: -1, see: false };
+    const st = k.camera?.state() ?? { indoor: -1, crane: -1, enemyLift: -1, focus: -1, fightHints: -1, see: false };
     const r = (v: number) => Math.round(v * 100) / 100;
     return {
       headX: r(h.x),
@@ -62,7 +61,6 @@ async function view(page: Page): Promise<View> {
       lensSpace: k.ctx.world.spaceAt?.(cam.position.x, cam.position.z, p.y) ?? -1,
       space: k.ctx.world.spaceAt?.(p.x, p.z, p.y) ?? -1,
       indoor: r(st.indoor),
-      rise: r(st.rise),
       crane: r(st.crane),
       enemyLift: r(st.enemyLift),
       focus: r(st.focus),
@@ -145,7 +143,7 @@ test.describe('third-person camera (round 10)', () => {
       dodges.push(v);
       if (i === 2) await shot(page, 'f07-dodge');
     }
-    console.log(TAG, 'F-07', JSON.stringify(dodges.map((d) => [d.inFrame, d.headY, d.head, d.crane, d.rise])));
+    console.log(TAG, 'F-07', JSON.stringify(dodges.map((d) => [d.inFrame, d.headY, d.head, d.crane])));
     if (AFTER) for (const d of dodges) expect(d.inFrame, JSON.stringify(d)).toBe(true);
     // F-08: looking up (a low lens), a Streuner walks into it: the camera lifts over the body
     const placed = await page.evaluate(() => {
