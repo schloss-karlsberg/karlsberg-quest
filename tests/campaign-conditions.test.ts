@@ -55,6 +55,8 @@ const hints = [
   ['k2_3', 'hear the memory that starts on arrival', /Mannlichs Fenster an der Orangerie lauschen$/],
   ['k2_5', 'reach the Kabinett in February 1793', /Q drücken, um in die Nacht zurückzukehren/],
   ['k2_5', 'reach the inner door and listen', /Tür zum Schreibkabinett.*lauschen/],
+  ['k2_6', 'listen again at the same Kabinett door', /derselben Kabinetttür weiterlauschen/],
+  ['k2_9', 'speak to Jost at the gate', /Mit Jost am Ehrenhofgitter sprechen/],
   ['k2_8', 'wait until the wagons pass', /Warte, bis sie vorüberziehen/],
   ['k2_10', 'return to the Ehrenhof for the escape route', /Am Ehrenhof Q drücken/],
   ['k3_1', 'go to the Nordflügel and speak to Soll', /Registratur im Nordflügel/],

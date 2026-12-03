@@ -626,7 +626,7 @@
       "id": "k2_6",
       "title_de": "Der Abschied",
       "wake": { "x": 1226, "z": -1122, "yaw": 270, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
-      "enter": [{ "do": "objective", "id": "k2.abschied", "text": "Am zweiten Türspalt lauschen ({listen} halten)", "x": 1268.3, "z": -1113.5, "delay": 2 }],
+      "enter": [{ "do": "objective", "id": "k2.abschied", "text": "An derselben Kabinetttür weiterlauschen ({listen} halten)", "x": 1268.3, "z": -1113.5, "delay": 2 }],
       "on": [
         {
           "id": "k2_6-heim-a",
@@ -654,7 +654,7 @@
           "id": "k2_6-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.abschied", "text": "Am zweiten Türspalt lauschen ({listen} halten)", "x": 1268.3, "z": -1113.5 }]
+          "do": [{ "do": "objective", "id": "k2.abschied", "text": "An derselben Kabinetttür weiterlauschen ({listen} halten)", "x": 1268.3, "z": -1113.5 }]
         }
       ],
       "complete": {
@@ -699,7 +699,7 @@
           "do": [{ "do": "objective", "id": "k2.abfahrt", "text": "Die Abfahrt: in den Ehrenhof", "x": 1222, "z": -1118 }]
         }
       ],
-      "complete": { "enter": { "x": 1222, "z": -1118, "r": 22, "era": "1793-02" } }
+      "complete": { "enter": { "x": 1222, "z": -1118, "r": 10, "era": "1793-02" } }
     },
     {
       "id": "k2_8",
@@ -771,7 +771,7 @@
         {
           "do": "objective",
           "id": "k2.reden",
-          "text": "Mit Hanne und Jost am Ehrenhofgitter sprechen",
+          "text": "Mit Jost am Ehrenhofgitter sprechen",
           "x": 1210,
           "z": -1122,
           "delay": 0.5
@@ -805,7 +805,7 @@
           "id": "k2_9-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.reden", "text": "Mit Hanne und Jost am Ehrenhofgitter sprechen", "x": 1210, "z": -1122 }]
+          "do": [{ "do": "objective", "id": "k2.reden", "text": "Mit Jost am Ehrenhofgitter sprechen", "x": 1210, "z": -1122 }]
         }
       ],
       "complete": {
@@ -860,7 +860,7 @@
             {
               "do": "objective",
               "id": "k2.jagd",
-              "text": "Mit Hanne und Jost am Ehrenhofgitter sprechen",
+              "text": "Mit Jost am Ehrenhofgitter sprechen",
               "x": 1210,
               "z": -1122,
               "delay": 0.5

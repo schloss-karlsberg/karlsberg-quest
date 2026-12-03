@@ -356,7 +356,7 @@
           "after": [
             "tuer"
           ],
-          "text_de": "Am zweiten Türspalt lauschen ({listen} halten)",
+          "text_de": "An derselben Kabinetttür weiterlauschen ({listen} halten)",
           "where": {
             "x": 1268.3,
             "z": -1113.5,

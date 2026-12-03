@@ -9,6 +9,8 @@
  *
  * Reduced motion: the view cuts to the crack instead of gliding.
  */
+import { actionLabel } from '../../../ui/actionLabel';
+import { h } from '../../../ui/dom';
 import { type EchoMark } from '../../chronik/staging';
 import type { GameContext } from '../../../core/context';
 import { GlowPoints, type Piece, clamp01, lerp, pxScale, smooth } from './common';
@@ -77,7 +79,9 @@ export class DoorPiece implements Piece {
       const el = document.createElement('div');
       el.className = 'kq-door-crack';
       el.dataset['testid'] = 'door-crack';
-      el.innerHTML = '<div class="leaf l"></div><div class="leaf r"></div><div class="hint"><b>A</b> / <b>D</b> – anderer Türspalt</div>';
+      const controls = ctx.input.touchMode ? 'Stick links / rechts' :
+        `${actionLabel(ctx.input, 'left', 0, 'KeyA')} / ${actionLabel(ctx.input, 'right', 0, 'KeyD')}`;
+      el.append(h('div.leaf.l'), h('div.leaf.r'), h('div.hint', `${controls} – anderer Türspalt`));
       ctx.ui.root.insertBefore(el, ctx.ui.hud.el);
       this.el = el;
     }

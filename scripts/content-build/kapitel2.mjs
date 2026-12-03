@@ -412,7 +412,7 @@ const k2Quests = {
       objectives: [
         { id: 'hof', type: 'reach', text_de: 'Vom Wachhaus durch den Küchenhof in den Ehrenhof', where: place(1222, -1118, 8) },
         { id: 'tuer', type: 'examine', clue: 'clue.k2.warnung', text_de: 'An der Tür zum Schreibkabinett lauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
-        { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', after: ['tuer'], text_de: 'Am zweiten Türspalt lauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
+        { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', after: ['tuer'], text_de: 'An derselben Kabinetttür weiterlauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
       ],
       rewards: { xp: 200 },
     },

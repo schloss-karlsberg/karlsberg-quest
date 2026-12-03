@@ -4,6 +4,8 @@ import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { StageDirector, type StageHooks } from '../src/systems/fx/stage';
 import { disposalCounts } from './disposal-counts';
+import { explorationSession } from './exploration-fixture';
+import { DEFAULT_BINDINGS } from '../src/player/input';
 
 function setup() {
   const kq: { stage?: StageHooks } = {};
@@ -20,12 +22,33 @@ function setup() {
     post: { uniforms: { uLift: { value: new Color() }, uGain: { value: new Color() }, uFlash: { value: new Color() }, uDesaturate: { value: 0 } } },
     ui: { hud: { busy } },
   } as unknown as GameContext;
-  return { stage: new StageDirector(ctx), events, scene, applyLook, busy, kq };
+  return { stage: new StageDirector(ctx), events, scene, applyLook, busy, kq, ctx };
 }
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('staged set piece resources', () => {
+  it.each([false, true])('keeps the crack hint for the second memory (touch: %s)', (touchMode) => {
+    const { element } = explorationSession();
+    const { stage, events, ctx, scene } = setup();
+    const insertBefore = vi.fn();
+    Object.assign(document, { createTextNode: (text: string) => Object.assign(element(), { textContent: text }) });
+    Object.assign(ctx.ui, { root: { insertBefore } });
+    Object.assign(ctx, { input: { touchMode, bindings: DEFAULT_BINDINGS } });
+    ctx.player.position.set(1268, 0, -1113.5);
+    events.emit('echo:start', { id: 'clue.k2.warnung' });
+    events.emit('echo:end', { id: 'clue.k2.warnung' });
+    events.emit('echo:start', { id: 'clue.k2.abschied' });
+
+    const [first, second] = insertBefore.mock.calls.map(([overlay]) => overlay);
+    expect(first.remove).toHaveBeenCalledOnce();
+    expect(second.append.mock.calls[0]?.[2].appendChild.mock.calls[0]?.[0].textContent)
+      .toBe(touchMode ? 'Stick links / rechts – anderer Türspalt' : 'A / D – anderer Türspalt');
+    expect(ctx.player.frozen).toBe(true);
+    expect(scene.children).toHaveLength(1);
+    stage.dispose();
+  });
+
   it('bounds live paper resources after replacement, capture, chapter load and natural expiry', () => {
     const { stage, events, scene } = setup();
     const counts = disposalCounts();

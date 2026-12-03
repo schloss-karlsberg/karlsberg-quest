@@ -102,7 +102,11 @@ export class StageDirector {
           ev.emit('story:cue', { id: 'bussole:tick', data: { hold: REWIND_SECONDS } });
         }
         else if (id === 'clue.k4.laub_1840') this.add(new Laub1840Piece(ctx));
-        else if (id === 'clue.k2.warnung' || id === 'clue.k2.abschied') this.add(new DoorPiece(ctx, id));
+        else if (id === 'clue.k2.warnung' || id === 'clue.k2.abschied') {
+          const prior = this.pieces.findIndex((p) => p.id === 'k2-door');
+          if (prior >= 0) this.pieces.splice(prior, 1)[0]!.dispose();
+          this.add(new DoorPiece(ctx, id));
+        }
         else if (id === 'clue.k2.fackeln') this.add(new AbfahrtPiece(ctx));
         else if (id === 'clue.k2.landremont') this.add(new ReiterPiece(ctx));
       }),

@@ -254,6 +254,16 @@ describe('Campaign transitions', () => {
     expect(story.state().chapter).toBe('k3');
   });
 
+  it('waits for the player to reach the Ehrenhof before the departure starts', async () => {
+    const { position, story, step } = await setup('k2', 'k2_7');
+    Object.assign(position, { x: 1241, z: -1123 });
+    step(2);
+    expect(story.state().beat).toBe('k2_7');
+    Object.assign(position, { x: 1222, z: -1118 });
+    step();
+    expect(story.state().beat).toBe('k2_8');
+  });
+
   it('grants the dam approach balm once before the fight and keeps the receipt on Continue', async () => {
     const { state, events, step, position, changeEra, start } = await setup('k2', 'k2_11');
     const grant = vi.fn();
