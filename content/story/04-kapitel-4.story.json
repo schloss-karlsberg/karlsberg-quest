@@ -520,17 +520,23 @@
       "id": "k4_7",
       "title_de": "Die Gräben",
       "checkpoint": "k4_7",
-      "enter": [
-        {
-          "do": "objective",
-          "id": "k4.graeben",
-          "text": "Durch die Bresche im Nordflügel zu den Gräben laufen",
-          "x": 1240,
-          "z": -1193,
-          "delay": 3
-        }
-      ],
       "on": [
+        {
+          "id": "graeben-ziel",
+          "when": { "era": "1796" },
+          "repeat": true,
+          "sameEra": true,
+          "do": [
+            {
+              "do": "objective",
+              "id": "k4.graeben",
+              "text": "Durch die Bresche im Nordflügel zu den Gräben laufen",
+              "x": 1240,
+              "z": -1193,
+              "delay": 3
+            }
+          ]
+        },
         {
           "id": "hof-anker",
           "when": { "era": "today" },

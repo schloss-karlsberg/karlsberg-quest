@@ -1726,6 +1726,10 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.systems.quests?.quests['q.k4.graeben']).toMatchObject({
       state: 'active', counts: { west: 2 },
     });
+    // Round-17 review: after the wake the k4_7 entry objective („Durch die Bresche … zu den
+    // Gräben“) came back three seconds later and led into the present, 85 m from any Q.
+    for (let i = 0; i < 40; i++) game.tick(0.25);
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k4.hof-anker', x: 1216, z: -1114 });
   });
 
   it('keeps the timed trench hint available after a detour through the present', async () => {
