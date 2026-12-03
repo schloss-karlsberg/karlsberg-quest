@@ -239,6 +239,9 @@ the east. Browser and owner playthroughs cover camera, input, cue timing and pre
 - An open viewfinder keeps its lens when F5 changes the view. The avatar holds the phone in third
   person on both rigs. Reduced motion cuts straight to the lens and a static pose. Court sight fans
   stay hidden until the camera has handed the lens back.
+- The deer shot hides the dotted route trail and the waymarks until the camera returns to the
+  player. The roe’s white rump patch keeps a bright centre with a soft edge. Diane and Bijou
+  dither at the third-person lens and stay solid when framed by the phone or a cinematic.
 - Sound captions expire on browser timers. Toasts, the card slot's gap and holds, action notices
   and title cards count game time (fixed updates, `src/ui/gameClock.ts`), so 60 fps play, a slow
   renderer and bullet time see the same reading times. The clock stops while hidden, paused or
