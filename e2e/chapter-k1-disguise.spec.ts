@@ -188,6 +188,7 @@ test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed',
     k.teleport(1217.6, -1098.5, 0, 0);
     k.step(6);
   });
+  await drawOnce(page);
   const meter = page.getByTestId('court-meter');
   const era = page.locator('.kq-era-label');
   const stamina = page.locator('.kqc-st');
@@ -206,6 +207,8 @@ test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed',
     k.step(6);
   }, LIESE);
   await waitForLieseCatch(page);
+  // Project the eye after the catch has opened its dialogue card.
+  await drawOnce(page);
   const glyph = page.getByTestId('npc-glyph-liese');
   const dialogue = page.getByTestId('dialogue');
   const vitals = page.getByTestId('hud-vitals');
@@ -231,6 +234,7 @@ test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed',
     window.kq!.step(0);
     return { fromLeft, edge };
   });
+  await drawOnce(page);
   const safeEye = await glyph.boundingBox();
   expect(safeEye).not.toBeNull();
   if (safe.fromLeft) expect(safeEye!.x).toBeGreaterThanOrEqual(safe.edge + 3);
@@ -277,6 +281,7 @@ test('640×360 keyboard: long dialogue clears the vitals at both court meter anc
       });
       await expect(meter).toHaveClass(/kq-court-off/);
     }
+    await drawOnce(page);
     await expect.poll(async () => {
       const [line, bars] = await Promise.all([dialogue.boundingBox(), vitals.boundingBox()]);
       const state = await page.evaluate(() => ({

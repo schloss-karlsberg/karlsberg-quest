@@ -234,8 +234,9 @@ low tier (SwiftShader, e2e) keeps the procedural forest and draws no props.
   roe doe and her fawn the CC0 deer of the same pack (since 2026-12-03, TASK-080; the scaled horse
   before). They are solid and lit by the world, never spectral. A species is told by its outline
   first: for the roe that is slender legs, a long neck carried upright, large ears, a short face,
-  a white rump patch and no tail to speak of, set per bone and per vertex colour in The white patch has a bright core and a feathered ellipse that follows the haunch.
-  `fauna/specs.ts`. Check an animal where the player meets it (the deer: from the sneak path at
+  a white rump patch and a short tail. Bone scales and vertex colours in `fauna/specs.ts` give
+  the patch a bright core and a feathered edge that follows the haunch. Check an animal where
+  the player meets it (the deer: from the sneak path at
   15 to 30 m under the haze, in third person and through the phone), not only close up.
 - **Never:** gore, real victims or animals as enemies. No likeness of a real living person without
   that person's consent. Historical figures may be modelled from public-domain portraits (§21).
