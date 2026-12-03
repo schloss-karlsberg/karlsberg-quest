@@ -343,7 +343,8 @@ Rules
 - The freeze guard (`src/core/freeze-guard.ts`, ticked after `systems.update`) keeps a disabled
   system from leaving the player frozen. A crossing whose fx system is disabled is settled after
   4 game seconds without a milestone ('shift:settle' first, then the era switch, 'shift:done' and
-  the released save hold on its own). Freeze owners report `holdsFreeze()` (fx: crossing and
+  the released save hold on its own); the player stays frozen if another live freeze owner, such as
+  an ending's stage or the caught curtain, or the cinematic camera still holds them. Freeze owners report `holdsFreeze()` (fx: crossing and
   Kabinett door, story: caught curtain and endings, hunt, court, menagerie, quelle); when one of
   them is disabled while it holds the freeze, and no other live system or the cinematic camera does,
   the player moves again. The cinematic camera takeover (boot) is not covered.

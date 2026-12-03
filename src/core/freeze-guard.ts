@@ -83,21 +83,29 @@ export class FreezeGuard {
       held = true; // it threw: assume the worst for the one that just failed
     }
     if (id === this.fxId && this.shift && this.shift.quiet >= SHIFT_STALL_SECONDS) this.settleShift();
-    if (!held || !this.ctx.player.frozen || this.shift) return;
-    if (this.ctx.cinematic?.cameraOwner) return;
-    for (const other of this.systems.liveSystems()) {
-      try {
-        if (other.holdsFreeze?.() === true) return;
-      } catch {
-        return;
-      }
-    }
+    if (!held || !this.ctx.player.frozen || this.shift || this.heldElsewhere()) return;
     console.warn(`[freeze-guard] '${id}' was disabled while it froze the player: movement released`);
     this.ctx.player.frozen = false;
     this.ctx.player.lookLocked = false;
   }
 
-  /** End a stalled crossing without the effect: the era it was heading for, the player free. */
+  /** A cinematic camera or a live system (an ending's stage, the caught curtain) still holds the player. */
+  private heldElsewhere(): boolean {
+    if (this.ctx.cinematic?.cameraOwner) return true;
+    for (const other of this.systems.liveSystems()) {
+      try {
+        if (other.holdsFreeze?.() === true) return true;
+      } catch {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * End a stalled crossing without the effect: the era it was heading for, the player free unless
+   * another live freeze owner (an ending, the caught curtain) holds the player on purpose.
+   */
   private settleShift(): void {
     const s = this.shift;
     if (!s) return;
@@ -116,7 +124,7 @@ export class FreezeGuard {
       if (pu?.uDesaturate) pu.uDesaturate.value = 0;
       (pu?.uFlash?.value as Color | undefined)?.setRGB?.(0, 0, 0);
     } finally {
-      ctx.player.frozen = false;
+      if (!this.heldElsewhere()) ctx.player.frozen = false;
       if (s.reason !== 'caught') ctx.state.mutable.meta.shifts++;
       ctx.events.emit('shift:done', { from: s.from, to: s.to, reason: s.reason });
       ctx.save?.hold('shift', false);
