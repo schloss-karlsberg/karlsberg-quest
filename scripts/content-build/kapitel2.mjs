@@ -25,7 +25,7 @@ const clues = [
     nouns: ['n.parkzaun'],
   }),
   clue('clue.k2.orangerie', {
-    title: 'Erinnerung: Gepackte Wagen', kind: 'echo', at: ORANG, r: 30, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
+    title: 'Erinnerung: Gepackte Wagen', kind: 'echo', at: ORANG, r: 8, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
     text: 'In Mannlichs Fenstern brennt Licht. Unten im Hof werden Kisten auf einen Wagen geladen.',
     nouns: ['n.mannheim'],
   }),
@@ -89,7 +89,7 @@ const clues = [
     text: 'Jost, jetzt siebzehn, kommt vom Zwinger gelaufen.', nouns: ['n.r_angst', 'n.r_gefuehrt'], req: { clues: ['clue.k2.abschied'] },
   }),
   clue('clue.k2.landremont', {
-    title: 'Erinnerung: „Das sind Kalköfen“', kind: 'echo', at: ORANG, r: 30, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
+    title: 'Erinnerung: „Das sind Kalköfen“', kind: 'echo', at: ORANG, r: 8, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
     text: 'Während der Jagd, am Orangerie-Parterre (8 s, die Meute hält inne). Ein Reiter mit gezogenem Säbel, weitere Reiter hinter ihm. Ein Mann mit einem Werkzeugsack geht ruhig vorbei. Die Kamera schwenkt den Hang hinab: Zwischen den Bäumen schwanken Lichter.',
     nouns: ['n.kalkoefen'], req: { clues: ['clue.k2.fackeln'] },
   }),

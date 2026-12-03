@@ -1,4 +1,5 @@
 import { type Page, expect } from '@playwright/test';
+import { drawOnce } from './logic-page';
 import { ciScale } from './ci';
 import { type PlayOptions, SCREENS } from './common';
 import { waitForHooks } from './pause';
@@ -435,11 +436,19 @@ export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boole
   expect(closing[0]).toBeGreaterThan(Math.max(...opening.map((e) => e.max)));
   await bigFight('k2.spur');
   expect(await qn(page, 'q.k2.spur', 'streuner')).toBe(3);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.teleport(1285, -933);
+    k.step(120);
+  });
+  await drawOnce(page);
+  expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBeNull();
   await page.evaluate(() => window.kq!.teleport(1352, -808, 210, -2));
   const mauer = await walk(page, [
     [1300, -905],
     [1320, -940],
     [1300, -956],
+    [1281, -959],
   ], { sprint: true });
   expect(mauer.reached).toBe(true);
   await page.evaluate(() => {

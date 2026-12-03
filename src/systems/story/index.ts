@@ -46,6 +46,7 @@ import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { CampaignRemarkCursor } from '../walk/campaign';
+import { lineFree } from '../../world/route';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
@@ -2149,6 +2150,10 @@ class StoryRuntime {
       meters: Object.fromEntries(Object.values(this.slice.meters).map((m) => [m.id, m.value])),
       readingFlag: (id) => this.entryFlag(id),
       speed: ctx.player.flying ? 0 : ctx.player.stats.speed,
+      sightTo: (x, z) => {
+        const p = ctx.player.position;
+        return lineFree(p.x, p.z, x, z, (px, pz) => ctx.world.collider.hits?.(px, pz, 0.08, p.y) === true, 0.2);
+      },
       photoClosedFor: this.photoClosedFor,
     };
   }

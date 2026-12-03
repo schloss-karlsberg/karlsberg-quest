@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
-import { whereOf } from '../src/systems/story/engine';
+import { evaluate, type StoryEnv, whereOf } from '../src/systems/story/engine';
 import type { StoryFile } from '../src/systems/story/types';
+import { lineFree } from '../src/world/route';
 import quests from '../content/quests/02-kapitel-2.quests.json';
 import story from '../content/story/02-kapitel-2.story.json';
-import { authoredMarker, expectWalk, grounds, questMarker } from './campaign-wayfinding-fixture';
+import { authoredMarker, clues, expectWalk, grounds, questMarker } from './campaign-wayfinding-fixture';
 import { checkQuestLegs } from './campaign-wayfinding-quest-legs';
 
 checkQuestLegs(quests, story);
@@ -28,4 +29,22 @@ it('points the Wachbuch handoff at the same Ehrenhof arrival as the quest', () =
   expect(Math.hypot(target.x - 1224, target.z + 1138)).toBeGreaterThan(target.r);
   const w = grounds('1793-02', false);
   expectWalk(w, { x: 1181.5, z: -1121.5 }, target);
+});
+
+it('starts the Orangerie memory within sight and range of its marker', () => {
+  const w = grounds('1793-02', false);
+  const target = clues.get('clue.k2.orangerie')!.where;
+  const beat = (story as StoryFile).beats.find((beat) => beat.id === 'k2_3')!;
+  const gate = beat.on!.find((reaction) => reaction.id === 'k2_3-echo')!.when;
+  const conditions = (x: number, z: number, sightTo: StoryEnv['sightTo']): StoryEnv => ({
+    x, z, sightTo, era: '1793-02', flags: {}, inventory: { clues: [], nouns: [], items: [] },
+    chronik: {}, scan: 0, map: false, stance: 'stand', lantern: false, caseFacts: () => null,
+  });
+  const testGate = (env: StoryEnv) => evaluate(gate, env, {}, 'orangerie', 0);
+  expect(testGate(conditions(1285, -933, () => false))).toBe(false);
+  expect(testGate(conditions(target.x + 2, target.z, () => false))).toBe(false);
+  expect(testGate(conditions(target.x + 2, target.z, () => true))).toBe(true);
+  expectWalk(w, { x: 1300, z: -956 }, { x: target.x, z: target.z, r: target.radius }, ({ x, y, z }) => {
+    return testGate(conditions(x, z, (tx, tz) => lineFree(x, z, tx, tz, (px, pz) => w.collider.hits(px, pz, 0.08, y), 0.2)));
+  });
 });

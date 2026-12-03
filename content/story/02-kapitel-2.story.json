@@ -428,9 +428,9 @@
         {
           "id": "k2_3-echo",
           "when": {
-            "all": [{ "enter": { "x": 1275, "z": -960, "r": 30, "era": "1793-02" } }, { "not": { "have": { "clue": "clue.k2.orangerie" } } }]
+            "all": [{ "enter": { "x": 1275, "z": -960, "r": 8, "era": "1793-02", "sight": true } }, { "not": { "have": { "clue": "clue.k2.orangerie" } } }]
           },
-          "do": [{ "do": "echo", "id": "clue.k2.orangerie", "delay": 1 }]
+          "do": [{ "do": "echo", "id": "clue.k2.orangerie" }]
         }
       ],
       "complete": { "quest": { "id": "q.k2.spur" } },

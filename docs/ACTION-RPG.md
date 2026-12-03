@@ -1250,6 +1250,8 @@ As built (`content/quests/02-kapitel-2.quests.json`, `scripts/content-build/kapi
 | `q.k2.lichter` "Lichter im Wald" | side | Laub (after `q.k2.wachbuch`) → Laub | three lights on the slope, each two Irrlichter; the kiln (`clue.k2.koehler`) | irrlicht ×6 | 120 XP, Kalkstaub ×3; stance `flag.k2_lichter` (kalkoefen / fackeln / wachfeuer / laternen / offen) | cx.19, rm.03 |
 | `q.k2.kisten` "Bepackte Wagen" | side | the servant (`diener`, 1268/−950) → servant (after `q.k2.spur`) | 4 crates for Mannheim in the snow; **4 Streuner** sniff at them | streuner ×4 | 110 XP, Riechsalz ×2 | cx.20 |
 
+The Orangerie memory starts within 8 m of its marker and requires a clear sight line to it. The Chronik turns or pulls the ordinary camera off close walls during a memory or clue card.
+
 The Orangerie beat advances once the trail quest pays out, not on its echo alone: a missed Allee
 waypoint stays in the tracker. At the Wachhaus, reading the book early counts but does not skip the
 four lights or the fire memory; the fire unlocks chapter-wide, so older saves already past the

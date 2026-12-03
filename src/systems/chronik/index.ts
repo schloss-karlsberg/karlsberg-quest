@@ -18,7 +18,8 @@ import type { CaseProgress } from '../../core/state';
 import { defineSystem } from '../../core/systems';
 import { svg } from '../../ui/dom';
 import { clueChime, nearTwinkle } from './audio';
-import { EchoDirector, type TranscriptLine } from './echo';
+import type { ModalHandle } from '../../ui/modal';
+import { clearMemoryLens, EchoDirector, type TranscriptLine } from './echo';
 import {
   type BatchResult,
   type ChronikContent,
@@ -105,6 +106,7 @@ let ctxRef: GameContext | null = null;
 let content: ChronikContent;
 let markers: ClueMarkers | null = null;
 let director: EchoDirector | null = null;
+let clueCard: ModalHandle | null = null;
 let automaticEcho = false;
 let hud: HTMLElement | null = null;
 let holdRing: SVGSVGElement | null = null;
@@ -211,7 +213,7 @@ function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, tran
   // delivery must yield to the interaction they are approaching.
   const background = () => automatic || ctx.era.current !== era ||
     Math.hypot(ctx.player.position.x - x, ctx.player.position.z - z) > 3;
-  ctx.ui.cards.modal(`clue:${clue.id}`, () => openClueCard(
+  ctx.ui.cards.modal(`clue:${clue.id}`, () => (clueCard = openClueCard(
     {
       t: ctx.t,
       open: (o) => ctx.ui.modals.open(o),
@@ -223,7 +225,7 @@ function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, tran
     clue,
     d,
     transcript,
-  ), background);
+  )), background);
 }
 
 function examine(ctx: GameContext, clue: ChronikClue): boolean {
@@ -721,6 +723,10 @@ export default defineSystem({
   frame(dt, ctx) {
     installHooks(ctx);
     const cam = ctx.camera;
+    const collider = ctx.world.collider;
+    if ((director?.active || (clueCard && !clueCard.closed)) && !ctx.cinematic?.cameraOwner && collider?.cameraHits) {
+      clearMemoryLens(cam, ctx.player.position, (x, z, r, y) => collider.cameraHits(x, z, r, y));
+    }
     chronikUniforms.uPix.value = ctx.renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360));
     chronikUniforms.uMotion.value = ctx.settings.state.reducedMotion ? 0.35 : 1;
     refreshIn -= dt;
@@ -748,6 +754,7 @@ export default defineSystem({
   dispose() {
     for (const off of offs.splice(0)) off();
     director?.dispose();
+    clueCard = null;
     markers?.dispose();
     hud?.remove();
     if (ctxRef) {

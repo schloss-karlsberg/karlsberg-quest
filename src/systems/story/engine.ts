@@ -127,6 +127,8 @@ export interface StoryEnv {
   speed?: number;
   /** Seconds of game time since photo mode closed: 0 while it is open, Infinity when not used. */
   photoClosedFor?: number;
+  /** Whether walls leave a direct sight line from the player to a destination. */
+  sightTo?(x: number, z: number): boolean;
 }
 
 export interface RunOptions {
@@ -289,7 +291,8 @@ export function evaluate(c: Condition, env: StoryEnv, latched: Record<string, nu
   if ('manual' in c) return false;
   if ('enter' in c) {
     const e = c.enter;
-    return (!e.era || env.era === e.era) && Math.hypot(env.x - e.x, env.z - e.z) <= e.r;
+    return (!e.era || env.era === e.era) && Math.hypot(env.x - e.x, env.z - e.z) <= e.r &&
+      (!e.sight || env.sightTo?.(e.x, e.z) === true);
   }
   if ('leave' in c) return Math.hypot(env.x - c.leave.x, env.z - c.leave.z) > c.leave.r;
   if ('event' in c) return (latched[key] ?? 0) >= (c.times ?? 1);
