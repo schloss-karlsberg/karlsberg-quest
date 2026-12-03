@@ -8,6 +8,7 @@ import { MemoryStorage, SaveManager } from '../src/core/save';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import barks, { type BarksHooks } from '../src/systems/barks';
 import { seededRng } from '../src/systems/barks/rules';
+import { createStorySlice } from '../src/systems/story/engine';
 
 function setupBarks() {
   const kq: { barks?: BarksHooks } = {};
@@ -202,4 +203,57 @@ it('holds a bark during an authored pause between lines', () => {
   pendingLine = false;
   step(1);
   expect(said).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'laub.bark.scan.1' }));
+});
+
+it.each(['ending choice', 'burn stage', 'cinematic', 'staged controls', 'world quiet'] as const)(
+  'drops bark requests and idle time during %s', (scene) => {
+    const { ctx, state, events, line, step, idle, said, hooks } = setupBarks();
+    line('laub.bark.return.03', 'hub:enter');
+    line('imhoff.bark.hier.01', 'walk:bark', 'imhoff');
+    const story = createStorySlice();
+    state.mutable.systems.story = story;
+    events.emit('hub:enter', {});
+    if (scene === 'ending choice') Object.assign(story, { chapter: 'enden', active: true, beat: 'e1' });
+    if (scene === 'burn stage') Object.assign(story, { chapter: 'enden', active: true, beat: 'e2', ending: 'burn' });
+    if (scene === 'cinematic') state.mutable.systems.cinematic = { playing: 'intro' };
+    if (scene === 'staged controls') ctx.player.frozen = true;
+    if (scene === 'world quiet') events.emit('world:quiet', { on: true, reason: 'party' });
+
+    step(0.1);
+    expect(said).not.toHaveBeenCalled();
+    events.emit('hub:enter', {});
+    events.emit('walk:bark', { npc: 'imhoff', id: 'imhoff.bark.hier' });
+    expect(hooks.state().pending).toEqual([]);
+    step(60);
+    expect(idle).not.toHaveBeenCalled();
+    expect(said).not.toHaveBeenCalled();
+
+    story.finished = true;
+    state.mutable.systems.cinematic = { playing: null };
+    ctx.player.frozen = false;
+    events.emit('world:quiet', { on: false, reason: 'party' });
+    step(1);
+    expect(said).not.toHaveBeenCalled();
+    expect(idle).not.toHaveBeenCalled();
+  },
+);
+
+it.each(['museum', 'burn', 'keep'] as const)('applies Laub’s farewell in free roam after %s', (ending) => {
+  const { state, events, line, step, said, hooks } = setupBarks();
+  const id = 'laub.bark.return.03';
+  line(id, 'hub:enter');
+  line('marlene.bark.radio.01', 'hub:enter', 'marlene');
+  state.mutable.systems.story = { ...createStorySlice(), chapter: 'enden', ending, finished: true };
+  state.mutable.flags['story.credits'] = true;
+  events.emit('hub:enter', {});
+  step(1);
+  expect(said).toHaveBeenCalledOnce();
+  events.emit('hub:enter', {});
+  step(1);
+  hooks.advance(45);
+  events.emit('hub:enter', {});
+  step(1);
+  const spoken = hooks.state().spoken.map((entry) => entry.id);
+  expect(spoken).toContain('marlene.bark.radio.01');
+  expect(spoken.includes(id)).toBe(ending === 'keep');
 });

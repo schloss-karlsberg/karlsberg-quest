@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { logicParams, shot as campaignShot } from './helpers/campaign';
 import { ciScale } from './helpers/ci';
-import { throughParty, trackErrors } from './helpers/common';
+import { trackErrors } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
+import { drawOnce } from './helpers/logic-page';
 
 const ENDINGS = [
   { id: 'museum', flag: 'museum' },
@@ -18,7 +19,14 @@ for (const e of ENDINGS) {
     await waitForHooks(page, ['story', 'chronik']);
     await page.evaluate(() => {
       const k = window.kq!;
-      k.ctx.state.mutable.flags['barks.quiet'] = true;
+      document.body.dataset.endingBarks = '0';
+      const countBark = () => {
+        document.body.dataset.endingBarks = String(Number(document.body.dataset.endingBarks) + 1);
+      };
+      k.ctx.events.on('bark:idle', countBark);
+      k.ctx.events.on('dialogue:say', ({ id }) => {
+        if (id && (/\.bark\./.test(id) || id.startsWith('marlene.gen.'))) countBark();
+      });
       k.story!.start('Mara');
       // deeds of a played game (the epilogue is told from them)
       k.ctx.state.update((s) => {
@@ -66,7 +74,18 @@ for (const e of ENDINGS) {
     expect(await epi.innerText()).not.toMatch(/\{[A-Za-z_]+\}|undefined|null/);
     await campaignShot(page, `end-${e.id}-epilogue`);
     await page.getByTestId('ending-credits').click();
-    await throughParty(page);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      for (let i = 0; i < 90 && k.party!.state().credits !== 'playing'; i++) k.step(60);
+    });
+    await drawOnce(page);
+    await expect(page.getByTestId('party-credits')).toBeVisible();
+    await page.evaluate(() => {
+      const k = window.kq!;
+      for (let i = 0; i < 180 && k.party!.state().credits === 'playing'; i++) k.step(60);
+    });
+    await drawOnce(page);
+    await expect(page.locator('body')).toHaveAttribute('data-ending-barks', '0');
     await page.evaluate(() => window.kq!.step(4));
     const st = await page.evaluate(() => ({ story: window.kq!.story!.state(), flags: window.kq!.state().flags }));
     expect(st.story.ending).toBe(e.id);

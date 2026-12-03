@@ -10,12 +10,14 @@
  *                        (fire:room 'burning' + room:enter {roomId} from the interiors feature)
  * Quiet: echoes, NPC conversations, story lines on screen, modals, the caught curtain, memorial
  * places (built-in Rondell; story `memorial` action → 'memorial:set'), flag `barks.quiet`.
- * Flag `laub.silent`: Laub's barks stay silent (the prologue, before the compass first speaks).
+ * Cinematics, staged controls and the ending sequence discard gameplay bark requests outright.
+ * Laub is also silent before the compass first speaks and after Museum or Verbrennen.
  * Spoken through 'dialogue:say' (the story's presenter shows it; subtitles without a story).
  * Debug/test API: window.kq.barks.
  */
 import '../contracts';
 import type { GameContext } from '../../core/context';
+import { QuietGate } from '../../core/quiet';
 import { defineSystem } from '../../core/systems';
 import type { DialogueLine } from '../../content/types';
 import { barkGroup, isBarkLine, matchTrigger } from '../../content/triggers';
@@ -102,6 +104,7 @@ class BarksRuntime {
   private readonly spoken: { id: string; t: number }[] = [];
   private readonly mutedLines: Set<string>;
   private readonly unwatchState: () => void;
+  private readonly worldQuiet: QuietGate;
   private hooks = false;
   private introUntil = 0;
 
@@ -118,6 +121,7 @@ class BarksRuntime {
       this.onInput();
     });
     const ev = ctx.events;
+    this.worldQuiet = new QuietGate(ev);
     ev.onAny((name, payload) => this.onEvent(name, payload));
     ev.on('echo:start', () => (this.echo = true));
     ev.on('echo:end', () => (this.echo = false));
@@ -196,15 +200,13 @@ class BarksRuntime {
         if (id && ids.some((v) => this.burning.has(v))) this.ctx.events.emit('bark:enter-fire', { roomId: id });
       } else if (id && this.room?.[0] === id) this.room = null;
     }
-    if (this.now < this.introUntil) return;
+    if (this.now < this.introUntil || this.sceneQuiet()) return;
     const lines = this.ctx.content.dialogueFor(name).filter((l) => isBarkLine(l.id) && !this.mutedLines.has(l.id));
     if (!lines.length) return;
     const st = this.ctx.state.state;
     const story = st.systems.story;
     const c = { era: this.ctx.era.current, flags: st.flags, chapter: story?.chapter ?? null, beat: story?.beat ?? null, clues: st.inventory.clues };
-    // flag `laub.silent`: the compass does not talk yet (the prologue, before Laub introduces himself)
-    const noLaub = st.flags['laub.silent'] === true;
-    const matching = lines.filter((l) => matchTrigger(l, name, payload, c) && !(noLaub && l.speaker === 'laub') && this.allowedAtQuelle(l));
+    const matching = lines.filter((l) => matchTrigger(l, name, payload, c) && this.allowedSpeaker(l) && this.allowedAtQuelle(l));
     if (!matching.length) return;
     const callout = calloutGroup(matching[0]!);
     // The guide's waiting bark and call-out share an event, but can both be pending.
@@ -221,7 +223,28 @@ class BarksRuntime {
     return barkGroup(line.id) !== 'marlene.gen' || !inTourQuelle(this.ctx.state.state.systems.story);
   }
 
+  private allowedSpeaker(line: DialogueLine): boolean {
+    const { flags, systems } = this.ctx.state.state;
+    const story = systems.story;
+    return line.speaker !== 'laub' || (
+      flags['laub.silent'] !== true && !(story?.finished && (story.ending === 'museum' || story.ending === 'burn'))
+    );
+  }
+
+  private sceneQuiet(): string | null {
+    const { story, cinematic } = this.ctx.state.state.systems;
+    if (story?.chapter === 'enden' && !story.finished) return 'ending';
+    if (cinematic?.playing) return 'cinematic';
+    if (this.ctx.player.frozen) return 'stage';
+    if (this.worldQuiet.quiet) return 'world';
+    return null;
+  }
+
   quiet(): string | null {
+    return this.sceneQuiet() ?? this.conversationQuiet();
+  }
+
+  private conversationQuiet(): string | null {
     const ctx = this.ctx;
     const p = ctx.player.position;
     return quietReason({
@@ -240,6 +263,11 @@ class BarksRuntime {
     if (!this.hooks && window.kq) this.installHooks();
     const s = this.slice;
     s.t += dt;
+    if (this.sceneQuiet()) {
+      this.requests = [];
+      this.onInput();
+      return;
+    }
     // idle: no movement, no look, no key / click
     const pl = ctx.player;
     const moved = Math.hypot(pl.position.x - this.lastInput.x, pl.position.z - this.lastInput.z) > 0.05 || Math.abs(pl.yaw - this.lastInput.yaw) > 0.01 || Math.abs(pl.pitch - this.lastInput.pitch) > 0.01;
@@ -258,11 +286,11 @@ class BarksRuntime {
       if (this.requests[i]!.until < s.t) this.requests.splice(i, 1);
     }
     let i = this.nextRequest(s);
-    if (i < 0 || this.quiet()) return;
+    if (i < 0 || this.conversationQuiet()) return;
     for (; i >= 0; i = this.nextRequest(s)) {
       const r = this.requests[i]!;
       this.requests.splice(i, 1);
-      const lines = r.lines.filter((l) => this.allowedAtQuelle(l));
+      const lines = r.lines.filter((l) => this.allowedSpeaker(l) && this.allowedAtQuelle(l));
       const line = chooseBark(lines, s.mem, s.t, Math.random, r.callout ? CALLOUT_COOLDOWN : undefined);
       if (!line) continue;
       this.say(line);
@@ -330,6 +358,7 @@ class BarksRuntime {
   }
 
   dispose(): void {
+    this.worldQuiet.dispose();
     this.unwatchState();
     window.removeEventListener('keydown', this.onInput, true);
     window.removeEventListener('mousedown', this.onInput, true);
