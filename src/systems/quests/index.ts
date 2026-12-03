@@ -261,8 +261,9 @@ class QuestRuntime {
       }),
       // The slot stays taken through the blend back into the player's camera.
       ev.on('camera:override', ({ active }) => {
-        ctx.ui.hud.waymark.el.hidden = active;
-        this.sideMark.el.hidden = active;
+        const covered = active && !!ctx.cinematic?.cameraOwner;
+        ctx.ui.hud.waymark.el.hidden = covered;
+        this.sideMark.el.hidden = covered;
       }),
       ev.on('quest:accept', ({ id }) => this.book.accept(id)),
       ev.on('quest:decline', () => (this.dirty = true)),

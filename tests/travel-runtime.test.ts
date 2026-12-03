@@ -43,6 +43,10 @@ it('suspends the trail through a photo shot and its camera hand-back', () => {
   let now = 0;
   const slot = new OverrideSlot((active) => events.emit('camera:override', { active }));
   const takeover = new CameraTakeover({ slot, player, events, now: () => now, reducedMotion: () => false });
+  ctx.cinematic = takeover;
+  slot.set(() => {});
+  expect(trail.visible).toBe(true);
+  slot.set(null);
   expect(takeover.takeCamera('photo', (cam) => cam.position.set(1, 2, 3))).toBe(true);
   expect(trail.visible).toBe(false);
   slot.fn!(ctx.camera);
