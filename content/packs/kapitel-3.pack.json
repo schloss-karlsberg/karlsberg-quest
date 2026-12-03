@@ -1556,7 +1556,7 @@
     {
       "id": "mannlich.14",
       "speaker": "mannlich",
-      "text_de": "„Dann setzte es der Kommissär im Namen der Nation mit brennender Fackel in Flammen.“",
+      "text_de": "„Dann setzte es der Kommissär im Namen der Nation mit brennender Fackel in Flammen …“",
       "trigger": {
         "event": "echo:start",
         "id": "clue.k3.fackel",

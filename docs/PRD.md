@@ -801,3 +801,5 @@ gantt
 | D-003 | 2026-11-02 | **(Superseded by D-008, 2026-11-15)** No combat; tension comes from stealth, chases, time pressure and a corrupting threat | Keeps focus on exploration and deduction; no fights against historical people | IDEA.md (no rule) |
 | D-002 | 2026-11-02 | Core genre: mystery-exploration RPG (clues, deduction, eras), keeping quests, skills and codex | Deduction makes learning real facts feel like play | IDEA.md §4 (MMORPG-style quest focus) |
 | D-001 | 2026-11-02 | Audience: adults 16+, grim tone | Owner wants a darker game; drops the school/family audience as primary target | IDEA.md §9 Q1 (families, schools) |
+
+In Chronik echoes, documented quotations retain quotation marks and carry their source in the subtitle and transcript. The fireworks and burning of the palace are staged scenes. Esebeck's words appear in [Mannlich's memoir, p. 390](https://archive.org/details/eindeutschermale00mann/page/390/mode/1up). Mannlich's account of the fire is based on reports he received. [Mannlich, p. 461](https://archive.org/details/eindeutschermale00mann/page/461/mode/1up)

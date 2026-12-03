@@ -35,6 +35,25 @@ it.each(['load', 'new', 'title'] as const)('discards an unfinished echo when lea
   expect(state.state.inventory.clues).toEqual([]);
 });
 
+it.each([
+  ['clue.k1.feuerwerk', 'esebeck', 'Bleiben Sie ferne', 390],
+  ['clue.k3.fackel', 'mannlich', 'Dann setzte es der Kommissär', 461],
+] as const)('attributes the sourced speech in %s without a fiction tag', (id, speaker, opening, page) => {
+  const { ctx, events } = setup();
+  const clue = ctx.content.clues.get(id)!;
+  const subtitle = vi.spyOn(ctx.ui.hud, 'subtitle');
+  ctx.era.set([clue.where.era].flat()[0]!);
+  ctx.player.position.set(clue.where.x, 0, clue.where.z);
+  events.emit('echo:play', { id });
+  for (let i = 0; i < 80; i++) chronik.update(0.5, ctx);
+  const caption = subtitle.mock.calls.find(([, text]) => text.includes(opening));
+  expect(caption?.[0]).toBe(ctx.content.speakers.get(speaker)?.name_de);
+  expect(caption?.[1]).toContain(`„${opening}`);
+  expect(caption?.[1]).toContain(`Mannlich, 1910, S. ${page}`);
+  expect(caption?.[3]).toBe(false);
+  expect(subtitle.mock.calls.some(([, , , fiction]) => fiction)).toBe(true);
+});
+
 it('offers hold to listen at the dam beat after a blocked auto-start without the departure clue', () => {
   const { ctx, events, state, pressed } = setup();
   state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_10' };

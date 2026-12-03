@@ -6,7 +6,7 @@
  */
 import { Group, Mesh, type ShaderMaterial, Vector3 } from 'three';
 import type { GameContext } from '../../core/context';
-import type { DialogueLine } from '../../content/types';
+import type { DialogueLine, SourceRef } from '../../content/types';
 import { type BreathLoop, breathing, echoSwell, whisper } from './audio';
 import { figureSpeakers, isStageDirection, lineMs } from './logic';
 import { type EchoMark, type EchoStaging, NO_FIGURE, echoStaging } from './staging';
@@ -19,6 +19,12 @@ import { disposeTree, drapedDisc, lin, mistMaterial } from './world/gfx';
 export interface TranscriptLine {
   speaker: string | null;
   text: string;
+  citation?: QuoteCitation;
+}
+
+interface QuoteCitation {
+  short: string;
+  source: SourceRef;
 }
 
 interface Cue {
@@ -29,6 +35,7 @@ interface Cue {
   figure: number;
   speaker: string | null;
   text: string;
+  citation?: QuoteCitation;
   shown: boolean;
 }
 
@@ -136,13 +143,21 @@ export class EchoDirector {
     const intro = st.intro ?? INTRO;
     const pace = st.pace ?? 1;
     let t = intro;
-    const list = lines.length ? lines.map((l) => ({ id: l.id, speaker: l.speaker, text: l.text_de })) : [{ id: '', speaker: '', text: `(${clue.text_de ?? clue.title_de})` }];
+    const list: DialogueLine[] = lines.length ? lines : [{ id: '', speaker: '', text_de: `(${clue.text_de ?? clue.title_de})`, trigger: { event: 'echo:start' } }];
     for (const l of list) {
       // sounds ("geraeusch", stage directions) are captions without a figure
-      const stage = isStageDirection(l.text) || !l.speaker || l.speaker === 'geraeusch';
+      const stage = isStageDirection(l.text_de) || !l.speaker || l.speaker === 'geraeusch';
       const figure = stage ? -1 : speakers.indexOf(l.speaker);
-      const dur = Math.max(2, (lineMs(l.text) / 1000) * pace);
-      this.cues.push({ id: l.id, start: t, dur, figure, speaker: stage ? null : l.speaker, text: l.text, shown: false });
+      // The content bible uses Z for quotations and P for paraphrases.
+      const source = stage ? undefined : l.sources?.find((ref) => ref.note?.startsWith('Z · '));
+      const page = source?.note?.slice(4).split(' (')[0];
+      const citation = source && page
+        ? { source, short: source.label?.startsWith('M1910:') ? `Mannlich, 1910, ${page}` : [source.label, page].filter(Boolean).join(', ') }
+        : undefined;
+      const words = stage ? l.text_de : l.text_de.replace(/^„(.*)“$/s, '$1');
+      const text = citation ? `„${words}“` : words;
+      const dur = Math.max(2, (lineMs(l.text_de) / 1000) * pace);
+      this.cues.push({ id: l.id, start: t, dur, figure, speaker: stage ? null : l.speaker, text, citation, shown: false });
       t += dur + GAP * pace;
     }
     this.total = Math.max(t + (st.outro ?? OUTRO), st.minSeconds ?? 0);
@@ -199,7 +214,11 @@ export class EchoDirector {
       ctx.events.emit('echo:line', { id: clue.id, line: c.id, i: this.cues.indexOf(c), dur: c.dur });
       const name = c.speaker ? speakerMeta(c.speaker, ctx.content).name : null;
       this.clearCaption?.();
-      this.clearCaption = ctx.ui.hud.subtitle(name, c.text, c.dur * 1000, !!c.speaker && (clue.fiction ?? true));
+      const fictionalScene = (clue.fiction ?? true) && !c.citation;
+      this.label.textContent = ctx.t(fictionalScene ? 'chronik.memory' : 'chronik.memory.real');
+      this.label.classList.toggle('real', !fictionalScene);
+      const caption = c.citation ? `${c.text} (${c.citation.short})` : c.text;
+      this.clearCaption = ctx.ui.hud.subtitle(name, caption, c.dur * 1000, !!c.speaker && fictionalScene);
       const fig = this.figures[c.figure];
       if (fig && c.speaker) {
         const src = ctx.audio.createSource3D('voice', { refDistance: 2.5 });
@@ -310,7 +329,7 @@ export class EchoDirector {
     const walked = this.walked;
     this.ctx.events.emit('echo:end', aborted ? { id: clue.id, aborted: true } : { id: clue.id });
     if (!aborted) {
-      const transcript = this.cues.map((c) => ({ speaker: c.speaker ? speakerMeta(c.speaker, this.ctx.content).name : null, text: c.text }));
+      const transcript = this.cues.map((c) => ({ speaker: c.speaker ? speakerMeta(c.speaker, this.ctx.content).name : null, text: c.text, citation: c.citation }));
       this.onDone(clue, transcript, walked);
     }
   }
