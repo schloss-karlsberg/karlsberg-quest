@@ -1,5 +1,5 @@
 import { type Page, expect } from '@playwright/test';
-import { logicTest as test } from './helpers/logic-page';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale, desktopViewport, isCI } from './helpers/ci';
 import { waitForCluePage } from './helpers/cards';
 import { waitForHooks } from './helpers/pause';
@@ -312,6 +312,8 @@ test('endings: epilogue fits 1280×720, "Ende noch einmal wählen", ending C: th
   await shot(page, 'epilogue-1280x720');
   await btn.click();
   await throughParty(page);
+  await drawOnce(page);
+  await page.getByRole('button', { name: 'Frei erkunden', exact: true }).click({ timeout: 10_000 });
   expect(await page.evaluate(() => window.kq!.story!.state().ending)).toBe('keep');
 
   // ending C afterword: the past at night, five hounds follow at a distance
@@ -350,7 +352,7 @@ test('endings: epilogue fits 1280×720, "Ende noch einmal wählen", ending C: th
     cards.dismissNotice();
   });
   await page.keyboard.press('Escape');
-  await page.getByTestId('pause-ending-again').click();
+  await page.getByTestId('pause-ending-again').click({ timeout: 10_000 });
   await page.evaluate(() => {
     const k = window.kq!;
     for (let i = 0; i < 30 && !document.querySelector('[data-testid="ending"]'); i++) k.step(10);

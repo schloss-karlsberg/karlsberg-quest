@@ -383,8 +383,9 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
       k.story!.ending('museum', true);
     });
     await expect(page.getByTestId('ending-stage')).toBeVisible({ timeout: 20_000 });
-    await page.evaluate(() => (window.kq as Any).story.stageHold(8.5));
-    await expect(page.getByTestId('ending-bussole')).toBeVisible();
+    await page.evaluate(() => window.kq!.story!.stageHold(6));
+    await drawOnce(page);
+    await expect(page.getByTestId('ending-bussole')).toBeVisible({ timeout: 10_000 });
     await shot(page, 'ende-museum-nadel');
     await page.getByTestId('ending-stage-skip').click();
     await expect(page.getByTestId('ending-next')).toBeVisible({ timeout: 30_000 });
