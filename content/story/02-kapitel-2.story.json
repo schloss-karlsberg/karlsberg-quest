@@ -899,23 +899,11 @@
           "do": [
             { "do": "flag", "set": { "k2.jagd_laeuft": true, "k2.jagd_versuch": true, "k2.jagd_los": null, "k2.wieder_da": null } },
             { "do": "quest", "op": "start", "id": "q.k2.parforce", "onResume": true },
-            { "do": "say", "line": "jost.k2.04", "delay": 2 },
-            { "do": "say", "line": "jost.k2.05", "delay": 1.5 },
-            {
-              "do": "sound",
-              "sound": "horn",
-              "signal": "faehrte",
-              "x": 1219,
-              "z": -1175,
-              "caption": "[Horn vom Zwinger]",
-              "delay": 1
-            },
-            { "do": "say", "line": "jost.k2.06", "delay": 0.8 },
-            { "do": "npc", "op": "despawn", "npc": "jost" },
-            { "do": "npc", "op": "despawn", "npc": "hanne" },
+            { "do": "objective", "id": "k2.jagd", "text": "Lauf! Durch die Durchfahrt im Südflügel auf die Terrasse", "x": 1237, "z": -1066 },
             {
               "do": "threat",
               "kind": "pack",
+              "delay": 4,
               "active": true,
               "mode": "parforce",
               "intensity": 0.7,
@@ -924,6 +912,7 @@
               "from": { "x": 1188, "z": -1070 },
               "target": { "x": 819, "z": -875 },
               "goalRadius": 25,
+              "via": [{ "x": 1240, "z": -915 }, { "x": 1115, "z": -904 }, { "x": 1000, "z": -894 }],
               "headStart": 6,
               "center": { "x": 1050, "z": -1000 },
               "radius": 420,
@@ -934,7 +923,9 @@
               "burst": 1.15,
               "keepPace": true
             },
-            { "do": "objective", "id": "k2.jagd", "text": "Lauf! Durch die Durchfahrt im Südflügel auf die Terrasse", "x": 1237, "z": -1066 },
+            { "do": "say", "line": "jost.k2.06", "delay": 1 },
+            { "do": "npc", "op": "despawn", "npc": "jost" },
+            { "do": "npc", "op": "despawn", "npc": "hanne" },
             { "do": "say", "line": "laub.k2.pikeur", "delay": 3 }
           ]
         },

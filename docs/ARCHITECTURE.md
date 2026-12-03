@@ -1068,7 +1068,11 @@ Round-4 (polish: set dressing) integration rules:
   `hunt:finale {outcome: gathered|returned|calmed|faded}`); `parforce` (Ch. 2 long chase from `from`
   to `target`/water: release horn + head start, surges with a rubber-banded pack, breathers
   `hunt:rest`, the Pikeur riding in from a flank, `hunt:goal` → `hunt:end {reason:'escaped'}`;
-  fairness checked by simulated runs in `tests/hunt-ext.test.ts`; `headStart`, `heel` (gap they
+  the February route uses `via` for three flanks. Hounds placed ahead converge on approach.
+  A warned flank can lunge once at a lit, upright marker follower. The pack announces settled
+  changes at least five seconds apart and sends a chase caption within 17 game seconds of the
+  previous route cue. `tests/campaign-wayfinding-hunt.test.ts` measures both marker paces.
+  `headStart`, `heel` (gap they
   settle at, default 9 m), `burst` (rubber band beyond the heel, default 1) and `keepPace` (at the
   heel they match a runner's pace and falter when you stop; Ch. 1's first chase, checked in
   `tests/hunt-k1.test.ts`) tune it. The Karlslust sprint holds queued clue pages from the head

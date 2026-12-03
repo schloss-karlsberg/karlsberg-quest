@@ -241,16 +241,47 @@ describe('campaign markers with the active hunt', () => {
       return { x: a.x!, z: a.z!, text: a.text!, id: a.id, r: (beatId === 'k2_10' ? [16, 14, 24, 9, 22, 25][i] : goal.r)! };
     });
     let leg = 0;
-    const walk = follow(w, from, goal, dieEnge ? undefined : () => goalEvent.mock.calls.length > 0, step, undefined, {
+    let closest = Infinity;
+    const k2 = beatId === 'k2_10';
+    const horns: { t: number; signal: string }[] = [];
+    const cues: number[] = [];
+    const pressure: { at: number; closest: number }[] = [];
+    let bites = 0;
+    if (k2) {
+      ctx.events.on('hunt:horn', ({ signal }) => {
+        horns.push({ t: ctx.loop.time, signal });
+        cues.push(ctx.loop.time);
+      });
+      ctx.events.on('hunt:pressure', ({ close }) => {
+        cues.push(ctx.loop.time);
+        if (close) pressure.push({ at: ctx.loop.time, closest: Infinity });
+      });
+      ctx.events.on('hunt:bite', () => bites++);
+    }
+    const walk = follow(w, from, goal, dieEnge ? undefined : () => goalEvent.mock.calls.length > 0, (player) => {
+      step();
+      if (k2 && ctx.loop.tick % 6 === 0) {
+        for (const agent of window.kq?.hunt?.state()?.agents ?? []) {
+          if (agent.kind !== 'hound') continue;
+          const distance = Math.hypot(agent.x - player.position.x, agent.z - player.position.z);
+          closest = Math.min(closest, distance);
+          const reaction = pressure.at(-1);
+          if (reaction && ctx.loop.time - reaction.at <= 12) reaction.closest = Math.min(reaction.closest, distance);
+        }
+      }
+    }, undefined, {
       sprint,
-      stop: sprint ? undefined : { at: 4, seconds: 20 },
-      begin: () => ctx.events.emit('threat:configure', pack),
+      stop: sprint || k2 ? undefined : { at: 4, seconds: 20 },
+      begin: () => {
+        ctx.events.emit('threat:configure', pack);
+        if (k2) window.kq?.lantern?.toggle(true);
+      },
       lead: () => {
         const p = ctx.player.position;
         const at = goals[leg]!;
         if (leg < goals.length - 1 && within(p, at, at.r)) {
           leg++;
-          if (leg === 3) ctx.events.emit('story:cue', { id: 'hunt:hold', data: { seconds: 8 } });
+          if (leg === 3 && k2) ctx.events.emit('story:cue', { id: 'hunt:hold', data: { seconds: 8 } });
         }
         slice.objective = goals[leg]!;
         quests.frame(0.1);
@@ -260,6 +291,18 @@ describe('campaign markers with the active hunt', () => {
       segment: () => leg,
       interrupted: () => !!caught() || goalEvent.mock.calls.length > 0,
     });
+    if (k2 && process.env.KQ_R18_REPORT) console.log({ sprint, seconds: walk.seconds, closest, pressure, bites, horns, cues });
+    if (k2) {
+      expect(horns[0]?.signal).toBe('search');
+      expect(horns.at(-1)?.signal).toBe('call-off');
+      const warnings = horns.slice(0, -1);
+      expect(warnings.every((horn, i) => i === 0 || horn.t - warnings[i - 1]!.t >= 4.9), JSON.stringify(horns)).toBe(true);
+      expect(cues.every((time, i) => i === 0 || time - cues[i - 1]! <= 20), JSON.stringify(cues)).toBe(true);
+      expect(pressure).toHaveLength(3);
+      expect(pressure.filter((pass) => pass.closest < 8)).toHaveLength(sprint ? 2 : 3);
+      expect(bites).toBeLessThan(pack.maxBites!);
+      expect(closest).toBeLessThan(8);
+    }
     expect(caught(), walk.trace).toBeNull();
     expect(walk.valid, walk.trace).toBe(true);
     expect(leg).toBe(goals.length - 1);

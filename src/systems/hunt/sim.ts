@@ -67,7 +67,7 @@ export interface PackOptions {
   mode?: PackMode;
   /** drive: where the pack herds you; parforce: the escape goal (water, dam); finale: circle centre. */
   target?: XZ | null;
-  /** drive: waypoints on the way to `target` (e.g. Hohlweg → Allee → Zwinger). */
+  /** Drive waypoints, or the Parforce route’s pressure points. */
   via?: XZ[];
   /** parforce: where the pack comes from (default: away from the target, behind you). */
   from?: XZ | null;
@@ -185,6 +185,7 @@ export type SimEvent =
   | { type: 'lie'; idx: number }
   /** parforce pacing: a breather starts / ends. */
   | { type: 'rest'; on: boolean }
+  | { type: 'pressure'; close: boolean }
   /** A hound crouches to lunge (the telegraph) / its leap went past a dodging player. */
   | { type: 'lunge'; idx: number; phase: 'wind' | 'dodged' }
   /** A lunge landed: teeth in the coat, the player stumbles (n of max bites; max = caught). */
@@ -473,6 +474,7 @@ export class PackSim {
   setState(to: PackState, quiet = false): void {
     if (to === this.state) return;
     const from = this.state;
+    quiet ||= this.mode === 'parforce' && !!this.opt.via?.length;
     this.state = to;
     this.stateTime = 0;
     this.pending.push({ type: 'state', from, to });

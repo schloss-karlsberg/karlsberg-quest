@@ -109,7 +109,7 @@ declare module '../contracts' {
     mode?: 'patrol' | 'drive' | 'finale' | 'parforce' | 'follow' | 'stand' | 'kennel';
     /** pack drive/parforce/finale: the goal (drive, parforce) or circle centre (finale). */
     target?: { x: number; z: number };
-    /** pack drive: waypoints on the way to the target. */
+    /** Drive waypoints or pressure points on a Parforce route. */
     via?: { x: number; z: number }[];
     /** pack parforce: where the hounds are let go. */
     from?: { x: number; z: number };
@@ -164,6 +164,7 @@ declare module '../../core/events' {
     'hunt:bite': { n: number; max: number };
     /** parforce pacing: a breather starts / ends. */
     'hunt:rest': { on: boolean };
+    'hunt:pressure': { close: boolean };
     /** Spurenleser: the player read the pack's prints. */
     'hunt:read': { kind: 'paw' | 'hoof'; age: number; count: number; heading: number };
   }
@@ -1288,6 +1289,10 @@ class Hunt {
         ctx.events.emit('hunt:bite', { n: e.n, max: e.max });
         break;
       }
+      case 'pressure':
+        ctx.events.emit('hunt:pressure', { close: e.close });
+        this.caption('pressure', ctx.t(e.close ? 'hunt.pressure.close' : 'hunt.pressure.trail'), 0, 3600);
+        break;
       case 'rest':
         ctx.events.emit('hunt:rest', { on: e.on });
         if (e.on) this.caption('rest', ctx.t('hunt.rest'), 10, 3600);
@@ -1391,7 +1396,7 @@ class Hunt {
     this.audio.rush();
     const s = this.sim;
     const by = this.caughtBy ?? s?.agents[0];
-    if (by) {
+    if (by && !(s?.mode === 'parforce' && s.opt.via?.length)) {
       // the horn: found — sounds right behind the pack
       ctx.events.emit('hunt:horn', { signal: 'found', x: by.x, z: by.z, mode: s?.mode ?? 'patrol' });
       this.audio.horn('found', this.pos3(by.x, by.z, 2.6));

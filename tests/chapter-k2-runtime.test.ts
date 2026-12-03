@@ -118,11 +118,21 @@ async function setup(chapter = 'k2', beat = 'k2_10', initialEra: Era = night, st
 }
 
 describe('Chapter 2 story runtime: the parforce hunt', () => {
+  it('points to the terrace at once and starts the hunt after the four-second lead-in', async () => {
+    const { story, step, packSpawned } = await setup();
+    step();
+    expect(story.state().objective?.text).toMatch(/^Lauf!/);
+    step(3);
+    expect(packSpawned).not.toHaveBeenCalled();
+    step(2);
+    expect(packSpawned).toHaveBeenCalledExactlyOnceWith(night);
+  });
+
   it('restarts the horn after title Continue drops its scheduled spawn', async () => {
     const { state, save, story, start, step, events, packSpawned } = await setup();
     step(3);
     expect(state.state.flags['k2.jagd_laeuft']).toBe(true);
-    expect(story.shown()).toContain('jost.k2.04');
+    expect(story.state().objective?.text).toMatch(/^Lauf!/);
     expect(packSpawned).not.toHaveBeenCalled();
     const liveState = state.mutable;
     save.autosave('title', true);
