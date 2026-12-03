@@ -104,6 +104,7 @@ const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.karlslust', new Set(['k1.flucht', 'k1.enge', 'k1.wasser'])],
   ['q.k2.spur', PATROL_ROUTE_STEPS],
   ['q.k2.parforce', new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm'])],
+  ['q.k3.festsaal', new Set(['k3.festsaal'])],
 ]);
 
 /** Rough reading time of a spoken line (game seconds). */
@@ -146,6 +147,7 @@ interface QuestBannerView {
 class QuestRuntime {
   readonly book: QuestBook;
   readonly defs: Map<string, QuestDefIn>;
+  private readonly objectiveRooms = new Map<string, string>();
   private readonly retired: Map<string, QuestDefIn>;
   readonly items: Map<string, ItemDef>;
   private readonly tracker = new Tracker();
@@ -202,6 +204,11 @@ class QuestRuntime {
     this.sideMark.el.dataset.testid = 'waymark-side';
     this.sideMark.el.classList.add('kq-wm-near');
     this.defs = quests;
+    for (const quest of quests.values()) for (const objective of quest.objectives) {
+      const where = objective.where;
+      const room = objective.room ?? where?.room;
+      if (where && room) this.objectiveRooms.set(`${where.era ?? quest.era}/${where.x}/${where.z}`, room);
+    }
     this.retired = retired;
     this.items = items;
     const self = this;
@@ -910,8 +917,8 @@ class QuestRuntime {
       if (!so?.text || so.x === undefined || so.z === undefined) return null;
       // A checkpoint can send you back to a room whose quest visit was already counted.
       // Keep its storey when the story now supplies the coordinates.
-      const roomGoal = q?.objectives.find((o) => o.type === 'room' && o.where?.x === so.x && o.where?.z === so.z);
-      const target: WayPoint = { x: groupAt?.x ?? so.x, z: groupAt?.z ?? so.z, r: storyRadius, kind: 'zone', room: roomGoal?.room ?? roomGoal?.where?.room };
+      const room = this.objectiveRooms.get(`${deps.era}/${so.x}/${so.z}`);
+      const target: WayPoint = { x: groupAt?.x ?? so.x, z: groupAt?.z ?? so.z, r: storyRadius, kind: 'zone', room };
       return { quest: q, obj, target, label: so.text, story: so, movingGroup: !!groupAt };
     };
     const chapter = this.chapter();
@@ -1001,7 +1008,14 @@ class QuestRuntime {
     const avoidCourt = tg.room === null && lead.obj?.event === 'court:admitted'
       ? (x: number, z: number) => pointInRing(x, z, EHRENHOF_COURTYARD) : undefined;
     const nav = questNavigation(route, w, player.position, tg, era.current, this.routeTime, this.startRouteSearch, avoidCourt);
-    if (nav.kind === 'goal') return via || nav.waypointLabel ? { ...lead, target: tg, markerLabel } : lead;
+    if (nav.kind === 'goal') {
+      const room = tg.room && w.roomAnchor?.(tg.room);
+      if (room && w.spaceAt && w.spaceAt(p.x, p.z, p.y) !== w.spaceAt(room.x, room.z, room.y)) {
+        // A closed route must not point through the floor at the destination.
+        return { ...lead, target: null };
+      }
+      return via || nav.waypointLabel ? { ...lead, target: tg, markerLabel } : lead;
+    }
     const { point, kind, y } = nav;
     return {
       ...lead,

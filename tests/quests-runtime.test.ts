@@ -326,6 +326,49 @@ describe('actionable quest markers', () => {
     }
   });
 
+  it('routes the story marker to the upper Festsaal even without a running room objective', () => {
+    const { state, era, world, events } = setup();
+    const kq = {} as KqHooks;
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    quests.attachDebug(kq);
+    const story = createStorySlice();
+    state.mutable.systems.story = story;
+    Object.assign(story, { active: true, chapter: 'k3', beat: 'k3_4',
+      objective: { text: 'Zum Festsaal', id: 'k3.festsaal', x: 1265.8, z: -1126.8 } });
+    era.current = '1793-07';
+    Object.assign(world, { water: {} });
+    const route = vi.spyOn(routeLead, 'questNavigation').mockReturnValue({
+      kind: 'entrance', point: { x: 1254.8, z: -1125 }, y: 346,
+    });
+    events.emit('objective:set', { text: story.objective!.text });
+    quests.frame(0.11);
+    expect(route.mock.calls[0]?.[3]).toMatchObject({ room: 'B01.2.og-festsaal' });
+    expect(kq.quests?.lead()).toMatchObject({ x: 1254.8, z: -1125 });
+  });
+
+  it('keeps the indoor objective text but hides the direct marker when the room route is blocked', () => {
+    const { state, era, world, events, hud } = setup();
+    const kq = {} as KqHooks;
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    quests.attachDebug(kq);
+    const story = createStorySlice();
+    state.mutable.systems.story = story;
+    Object.assign(story, { chapter: 'k3', beat: 'k3_3',
+      objective: { text: 'Zum Festsaal', id: 'k3.festsaal', x: 1265.8, z: -1126.8 } });
+    era.current = '1793-07';
+    Object.assign(world, { water: {}, roomAnchor: () => ({ y: 350 }),
+      spaceAt: (_x: number, _z: number, y: number) => y > 349 ? 2 : 1 });
+    vi.spyOn(routeLead, 'questNavigation').mockReturnValue({
+      kind: 'goal', point: { x: 1265.8, z: -1126.8 }, waypointLabel: false,
+    });
+    events.emit('objective:set', { text: story.objective!.text });
+    quests.frame(0.11);
+    expect(hud).toMatchObject({ questLead: { label: 'Zum Festsaal', target: null } });
+    expect(hud.waymark.set.mock.lastCall?.[0]).toBeNull();
+  });
+
   it('follows the living objective enemy for each shipped kill objective, then the nearest survivor', () => {
     const { position, state, events, era, hud, setEnemies } = setup();
     const kq = {} as KqHooks;

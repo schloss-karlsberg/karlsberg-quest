@@ -16,6 +16,8 @@ import { StoryEngine, createStorySlice, evaluate, type StoryEnv } from '../src/s
 import type { StoryFile } from '../src/systems/story/types';
 import chronik from '../src/systems/chronik';
 import { canFind } from '../src/systems/quelle/layout';
+import { AMBIENT_FIRE_SECONDS } from '../src/systems/fx';
+import { createFireSchedule, unitStateAt } from '../src/systems/fx/fire/schedule';
 import { EHRENHOF_COURTYARD } from '../src/systems/court/zones';
 import { QuestBook, createQuestSlice } from '../src/systems/quests/logic';
 import type { EnemyGroupState, QuestDef } from '../src/rpg/types';
@@ -605,6 +607,24 @@ describe('campaign markers on the shipped collision data', () => {
     expect(y).toBeCloseTo(w.roomAnchor!(target.room)!.y);
     const exit = { x: 1225, z: -1118 };
     expectWalk(w, target, exit);
+  });
+
+  it('routes to the Festsaal after a July crossing starts the scenery fire', () => {
+    const w = grounds('1793-07', false);
+    const { data, events } = w.interiorContext;
+    const target = { x: 1265.8, z: -1126.8, room: 'B01.2.og-festsaal' };
+    const seconds = AMBIENT_FIRE_SECONDS;
+    const units = createFireSchedule(data.rooms, data.footprints.buildings, { ambient: true });
+    for (const unit of units) {
+      const state = unitStateAt(unit, seconds * 0.45, seconds);
+      if (state !== 'none') events.emit('fire:room', { roomId: unit.id, state });
+    }
+    const result = expectWalk(w, { x: 1225, z: -1118 }, target);
+    expect(result.y).toBeCloseTo(w.roomAnchor!(target.room)!.y);
+    expect(result.legs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ x: expect.closeTo(1254.8, -1), z: expect.closeTo(-1125, -1) }),
+      expect.objectContaining({ x: expect.closeTo(1262, -1), z: expect.closeTo(-1130.3, -1) }),
+    ]));
   });
 
   it('recovers from every round-3 stall and follows the Nordflügel passage to Hanne', () => {

@@ -109,7 +109,7 @@ export class FireController {
     this.stop(true);
     this.cfg = cfg;
     const d = this.ctx.data;
-    this.units = createFireSchedule(d.rooms, d.footprints.buildings, { center: cfg.center, radius: cfg.radius });
+    this.units = createFireSchedule(d.rooms, d.footprints.buildings, cfg);
     this.sim = new FireSim(this.units, cfg.seconds);
     this.glow = new PalaceFireGlow(this.ctx.world.palace.material, new FireMap(rasterizeUnits(this.units)));
     this.buildVisuals();

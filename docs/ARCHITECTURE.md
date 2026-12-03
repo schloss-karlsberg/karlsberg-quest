@@ -2583,7 +2583,10 @@ Each RPG track adds its own subsection here when it fills its system in.
   The indoor door graph (`world.routeTo`) leads to the next entrance, room or stair. Outside
   approaches prefer doors of the destination building connected to the target room. A doorway
   keeps its crossing direction through the reveal, and a room route stays in the room and its
-  selected opening. A door covered by walking collision is excluded. An open carriage passage
+  selected opening. Story marker coordinates inherit the quest objective's room even after the
+  quest step has been counted. A door covered by walking collision is excluded. If an indoor route
+  is disconnected, its instruction stays visible while the direct marker is hidden.
+  An open carriage passage
   can carry a ground leg across the courtyard network. Approaches to another wing look for a
   way around its passage first. The third-person camera boom
   can follow that passage through the archways while keeping the walls and ceiling as limits.

@@ -456,6 +456,9 @@ _Everything in this section is fiction unless it cites a fact from §2.1._
 
 An era crossing completes and returns movement control if its animation stops advancing for four seconds of game time.
 
+The July Festsaal approach follows the vestibule entrance and the Prunktreppe to the upper floor.
+Scenery fire keeps interior doors open for that approach. A disconnected indoor route keeps its instruction visible.
+
 **The first shift.** The first time travel is not a keybind. At the **Karlsbergquelle**, a real spring in the ravine below the Orangerie where the Karlsbergbach begins (fact, codex cx.41), the player takes a break while the group walks on. A brass surveyor's compass from the 1840 Bavarian survey lies in the water, and it talks (Laub). Touching the water stops the moment, the brook runs backwards, and the land shifts to 1789, where an invented baroque Brunnenstube stands (fiction, cx.42). The visitor stays there: „Der Hof“ begins at the spring in 1789, outside the palace gate, and introduces combat (D-012; until 2026-11-28 the first visit lasted a moment and the chapter opened the next morning with a second touch). A drop of that water now sits in the Bussole, which is why Q works later at places that remember. The whole time journey happens during that break; the Quelle is the home base and wake spot.
 
 > **History:** in the earlier concept (0.1–0.6) the player was a surveyor hired by the forest office, the compass lay in the drawer of a Feldstation (Bauwagen), and the prologue "Vermessung" taught reading the relief. Releases v0.7–v0.8 kept that opening available through `?classic`. Old bookmarks now open „Die Führung“. Continue moves a save in „Vermessung“ to the start of „Der Hof“ at the Karlsbergquelle with its quest history, gear and earned progress (TASK-007).
