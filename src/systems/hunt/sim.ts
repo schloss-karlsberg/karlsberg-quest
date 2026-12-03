@@ -471,10 +471,15 @@ export class PackSim {
   }
 
   /** Change the pack state (horn, awareness, cleared targets). `quiet` skips the horn. */
+  /** A paced Parforce route announces found / lost itself, once a state has held (ParforceMode). */
+  get pacedHorns(): boolean {
+    return this.mode === 'parforce' && !!this.opt.via?.length;
+  }
+
   setState(to: PackState, quiet = false): void {
     if (to === this.state) return;
     const from = this.state;
-    quiet ||= this.mode === 'parforce' && !!this.opt.via?.length;
+    quiet ||= this.pacedHorns;
     this.state = to;
     this.stateTime = 0;
     this.pending.push({ type: 'state', from, to });
@@ -596,7 +601,7 @@ export class PackSim {
     this.searchLeft = this.tune.search;
     this.lastKnown = { x, z };
     this.pending.push({ type: 'tracking', on: true, x, z });
-    this.horn('found');
+    if (!this.pacedHorns) this.horn('found');
     for (const a of this.agents) {
       a.target = null;
       a.wait = 0;
@@ -616,7 +621,7 @@ export class PackSim {
       this.lastKnown = { x: tr.x, z: tr.z };
       this.searchLeft = this.tune.search;
       this.stateTime = 0;
-      this.horn('lost');
+      if (!this.pacedHorns) this.horn('lost');
     }
   }
 

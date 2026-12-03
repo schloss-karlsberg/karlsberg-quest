@@ -343,3 +343,21 @@ describe('the K2 patrol gives a reading window (round 14, R14-3)', () => {
     expect(threat.delay + threat.calm).toBeGreaterThanOrEqual(laubEnds + 3);
   });
 });
+
+describe('paced Parforce route horns', () => {
+  // Playtest of PR #210: picking up and losing the prints in the snow still blew found / lost
+  // 0.2 s apart. On a paced route only ParforceMode announces, after a state has held.
+  it.each([
+    [[{ x: 0, z: -60 }], false],
+    [undefined, true],
+  ] as const)('trail pickup and loss with via %j sound the horn: %s', (via, sounds) => {
+    const tracks = new TrackField({ life: 30 });
+    const sim = new PackSim(walledWorld(), null, opts({ mode: 'parforce', headStart: 1, from: { x: -30, z: 0 }, via: via ? [...via] : undefined }), { x: -12, z: 30 }, tracks, makeMode);
+    sim.update(DT, player({ x: -12, z: 30 }));
+    const trail = sim as unknown as { beginTrail(seg: number, seq: number, x: number, z: number): void; endTrail(broken: boolean): void };
+    trail.beginTrail(0, 1, -20, 10);
+    trail.endTrail(true);
+    const horns = sim.update(DT, player({ x: -12, z: 30 })).filter((e) => e.type === 'horn');
+    expect(horns.length > 0).toBe(sounds);
+  });
+});
