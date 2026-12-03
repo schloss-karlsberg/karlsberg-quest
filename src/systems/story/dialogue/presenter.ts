@@ -227,8 +227,20 @@ export class DialoguePresenter {
   private readonly held = (item: DialogueItem): boolean =>
     (item.deferStart === true && item.queuedAt === this.queue.clock) || this.o.held?.(item) === true;
 
+  /**
+   * The next memory or clue retires optional comments on the previous one: waiting asides are
+   * dropped, and so is a current aside that has not shown a word yet or is already fully shown.
+   * A line in the middle of typing finishes whole. Without this, an aside frozen by the echo came
+   * back under the next memory's card (round 17b review, Kabinett).
+   */
   retireAsides(): void {
     this.queue.prune((item) => item.aside === true && !item.resuming);
+    const c = this.cur;
+    if (!c || c.item.aside !== true) return;
+    const typed = this.o.reducedMotion() ? c.text.length : c.typed;
+    if (typed > 0 && typed < c.text.length) return;
+    this.stopClip();
+    this.next();
   }
 
   enqueue(item: DialogueItem): void {
