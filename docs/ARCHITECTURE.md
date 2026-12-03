@@ -976,7 +976,8 @@ Ownership rules that came out of integration:
   re-issues `threat:configure` when a beat (or a load / caught resume) wants it again. fx stops
   fire outside 1793-07 and oblivion outside 1796 by itself. Fire keeps the first Rauch hint and the
   per-building retry in the existing save flags. The retry changes the breathing rate once per
-  building, while the smoke warning follows the live meter.
+  building, while the smoke warning follows the live meter. While a live enemy is within 6 m
+  (same floor) the meter fills at 40 %: a fight buys air, and the danger returns once it is won or left.
 - **Echo lines** (dialogue with trigger `{event:'echo:start'}`) are played by the Chronik; the
   story's trigger runner skips `echo:*` events, and dialogue from `placeholder` packs unless `?placeholder`.
 - **Conversations and barks**: `npc:talk` lines are played by the npc system, bark lines

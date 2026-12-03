@@ -33,6 +33,14 @@ export interface Exposure {
  */
 export const SMOKE_FIRST_EASE = 1.25;
 export const SMOKE_RETRY_EASE = 1.5;
+/**
+ * A fight within a few metres buys air (playtest: six Glutlinge at the K3 stair foot knocked a
+ * fighting player out by smoke at full health after 14–17 s). The meter fills at this share while
+ * enemies are close; the danger returns once the fight is won or left.
+ */
+export const SMOKE_FIGHT_SHARE = 0.4;
+/** Metres within which an enemy counts as the fight the player is in. */
+export const SMOKE_FIGHT_RANGE = 6;
 export const SMOKE_RATES = { smoke: 1 / 30, burning: 1 / 12, collapsed: 1 / 5, near: 1 / 45, recover: 1 / 10, collapseHit: 0.35 };
 
 export class FireSim {
@@ -122,9 +130,9 @@ export class FireSim {
   /**
    * Fill/drain the smoke meter for one fixed step. `low` = crouching/prone (half rate).
    * Gentle mode divides the fill rate by 1.5; a first attempt by SMOKE_FIRST_EASE, a saved retry
-   * by SMOKE_RETRY_EASE.
+   * by SMOKE_RETRY_EASE. `fighting`: an enemy is within SMOKE_FIGHT_RANGE (SMOKE_FIGHT_SHARE).
    */
-  breathe(dt: number, e: Exposure, low: boolean, gentle: boolean, retry = false): boolean {
+  breathe(dt: number, e: Exposure, low: boolean, gentle: boolean, retry = false, fighting = false): boolean {
     let rate = 0;
     // story hold (W5): the timeline stands still, and so does the smoke; the player gets their breath back
     if (this.hold) e = { ...e, inside: -1, state: 'none', nearest: Infinity };
@@ -137,6 +145,7 @@ export class FireSim {
       if (low) rate *= 0.5;
       if (gentle) rate /= 1.5;
       rate /= retry ? SMOKE_RETRY_EASE : SMOKE_FIRST_EASE;
+      if (fighting) rate *= SMOKE_FIGHT_SHARE;
       this.smoke = Math.min(1, this.smoke + rate * dt);
     } else {
       this.smoke = Math.max(0, this.smoke - SMOKE_RATES.recover * dt);

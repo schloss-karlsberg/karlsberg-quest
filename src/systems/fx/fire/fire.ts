@@ -17,7 +17,7 @@ import { SRC_STRIDE, buildEmitters } from './emitters';
 import { FireMap, rasterizeUnits } from './firemap';
 import { PalaceFireGlow } from './palaceGlow';
 import { FIRE_BASE_SECONDS, FIRE_CENTER, type FireUnit, createFireSchedule, sootAt } from './schedule';
-import { type Exposure, FireSim } from './sim';
+import { type Exposure, FireSim, SMOKE_FIGHT_RANGE } from './sim';
 import { FireVisuals } from './visuals';
 
 const SMOKE_SCREEN = /* glsl */ `
@@ -242,7 +242,9 @@ export class FireController {
     const low = ctx.player.stance !== 'stand';
     const flags = ctx.state.mutable.flags;
     const retry = this.exposure.building && `fire.smokeRetry.${this.exposure.building}`;
-    const full = sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode, !!retry && flags[retry] === true);
+    const fighting = ctx.combatTargets?.().some((e) =>
+      Math.hypot(e.x - pl.x, e.z - pl.z) < SMOKE_FIGHT_RANGE && Math.abs(e.y - pl.y) < 3) === true;
+    const full = sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode, !!retry && flags[retry] === true, fighting);
     if (sim.smoke > before && flags['fire.smokeTaught'] !== true) {
       flags['fire.smokeTaught'] = true;
       this.smokeHintFor = 7;
