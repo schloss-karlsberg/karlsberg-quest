@@ -34,7 +34,7 @@ import { PerspectiveCamera } from 'three';
 import { CameraRig, PITCH_REST_3P, type CameraWorld } from '../src/player/camera';
 import { FootprintCollider } from '../src/world/collision';
 import { SetBuilder } from '../src/systems/scenery/builder';
-import { BOARD_AT, quelleSet } from '../src/systems/scenery/quelle';
+import { BOARD_AT, BOARD_POST, quelleSet } from '../src/systems/scenery/quelle';
 import { SETS } from '../src/systems/scenery/sets';
 import { HOME } from '../src/systems/story/hub/home';
 import { loadPalaceData } from './interiors-fixture';
@@ -235,6 +235,33 @@ describe('the spring is on the right of the gorge, walking up from the Weiher', 
         expect(Math.hypot(p.x - bx, p.z - bz), 'board').toBeGreaterThan(p.half * 0.6);
       }
     }
+  });
+
+  it('the information board stands on dry ground: both posts clear of the brook, the board clear of the trail', () => {
+    const [bx, bz] = toWorld(BOARD_AT.u, BOARD_AT.w);
+    // the board's long axis (the kit's local x at its facing)
+    const yaw = Math.PI - ((QUELLE.facing - BOARD_AT.turn) * Math.PI) / 180;
+    const posts = [-1, 1].map((sd) => [bx + Math.cos(yaw) * BOARD_POST * sd, bz - Math.sin(yaw) * BOARD_POST * sd] as const);
+    const brook = brookLine(heightAt, 'today');
+    const toBrook = ([x, z]: readonly [number, number]): number => {
+      let best = Infinity;
+      for (let i = 0; i + 1 < brook.length; i++) {
+        const [ax, az] = brook[i]!;
+        const [cx, cz] = brook[i + 1]!;
+        const t = Math.min(1, Math.max(0, ((x - ax) * (cx - ax) + (z - az) * (cz - az)) / ((cx - ax) ** 2 + (cz - az) ** 2)));
+        best = Math.min(best, Math.hypot(x - ax - (cx - ax) * t, z - az - (cz - az) * t));
+      }
+      return best;
+    };
+    // the wet bed is at most 0.64 m wide to a side (water.ts `bw`): a post 0.75 m off the line is dry
+    for (const post of posts) expect(toBrook(post)).toBeGreaterThan(0.75);
+    // and it is a board by the trail, not far off in the wood: within 2.5 m of the trail's edge, never on it
+    let edge = Infinity;
+    for (const strand of TRAIL) for (const p of trailLine(strand, 0.25)) edge = Math.min(edge, Math.hypot(p.x - bx, p.z - bz) - p.half);
+    expect(edge).toBeGreaterThan(0.5);
+    expect(edge).toBeLessThan(2.5);
+    // still on the right of the people walking up, before the spring
+    expect(rightOfTourPath(bx, bz)).toBeGreaterThan(0);
   });
 });
 

@@ -1181,21 +1181,28 @@ function basin(b: SetBuilder, look: QuelleLook): void {
   b.box(...toWorld(B.u, B.w), QUELLE.facing, B.len / 2 + 0.03, B.depth / 2 + 0.03, basinBase(b.heightAt) + B.h + LOW_TOP_MARGIN);
 }
 
-/** Where the information board stands (local u, w) and how far it is turned to the right (degrees). */
-export const BOARD_AT = { u: 4.3, w: 3.55, turn: 32 } as const;
+/**
+ * Where the information board stands (local u, w) and how far it is turned to the right (degrees):
+ * on the spring's bank of the brook, facing the people who come up the trail across the water.
+ * (At 4.3 / 3.55 one of its posts stood in the middle of the brook: the brook and the trail run
+ * 0.2 m apart there, there is no room between them. Round sixteen, real GPU.)
+ */
+export const BOARD_AT = { u: 5.2, w: 2.2, turn: 32 } as const;
+/** Half the distance between the board's two posts (m). */
+export const BOARD_POST = 0.42;
 
 /** The information board by the trail (today; OSM node 5762403253 stands about 5 m from the spring). */
 function infoBoard(b: SetBuilder): void {
   const k = b.kit;
-  // between the brook and the trail, front right of the spring: the first thing the people coming
-  // up from the Weiher reach, turned towards them
+  // front right of the spring, just across the brook from the trail: the first thing the people
+  // coming up from the Weiher reach, turned towards them
   const [x, z] = toWorld(BOARD_AT.u, BOARD_AT.w);
   const y = b.heightAt(x, z) - 0.05;
   const deg = QUELLE.facing - BOARD_AT.turn;
   k.place(x, y, z, face(deg));
   const prevSurf = k.surface;
   k.surface = SURF.PLANKS;
-  for (const s of [-1, 1]) k.box(0.09, BOARD_TOP - 0.06, 0.09, s * 0.42, 0, 0, BOARD);
+  for (const s of [-1, 1]) k.box(0.09, BOARD_TOP - 0.06, 0.09, s * BOARD_POST, 0, 0, BOARD);
   k.box(1.0, 0.06, 0.18, 0, BOARD_TOP - 0.06, -0.02, BOARD, [0.2, 0, 0]);
   k.box(0.92, 0.56, 0.04, 0, 0.67, -0.03, BOARD);
   k.surface = prevSurf;
