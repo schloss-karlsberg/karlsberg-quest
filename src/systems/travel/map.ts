@@ -387,6 +387,12 @@ const CSS = `
 .kqt-map-layers { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 14px; }
 .kqt-layer.on { background: var(--ink); color: var(--paper); }
 @media (max-width: 760px) { .kqt-map-wrap { flex-direction: column; } .kqt-map-canvas { max-width: 100%; } }
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 500px) {
+  html:not([data-kq-touch]) .kq-modal.kqt-map-modal { padding: 14px 22px; }
+  html:not([data-kq-touch]) .kqt-map-wrap { flex-direction: row; gap: 12px; }
+  html:not([data-kq-touch]) .kqt-map-canvas { max-width: calc((88dvh - 82px) * 640 / 520); }
+  html:not([data-kq-touch]) .kqt-map-side { min-width: 0; max-height: calc(88dvh - 82px); }
+}
 html[data-kq-contrast] .kqt-map-list li { background: #f3ead6; border-color: #000; }
 html[data-kq-contrast] .kqt-map-block { background: #fff; color: #000; }
 .kqt-travel-curtain { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0; transition: opacity 0.42s ease; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
