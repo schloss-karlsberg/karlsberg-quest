@@ -48,13 +48,6 @@ import { type BodySpot, bodySpot, faceYaw, talkCues } from './bind';
 import { segmentCylinderEntry } from '../../world/collision';
 import { THROW } from '../forage/logic';
 
-/**
- * Who addresses the player with „Sie“ (content/bible/08-stimmen.md): Laub, Soll and Herr Soll,
- * Hanne, and the court. Their topic question follows suit (round 14, R14-8: Hanne said „Gucken Sie
- * nicht so …“ and the menu asked „Worüber möchtest du sprechen?“). Everyone else duzt.
- */
-export const SIEZT = new Set(['laub', 'soll', 'solld', 'hanne', 'mannlich', 'herzog', 'schuegens', 'pfeffel', 'rose', 'salabert', 'esebeck', 'landremont', 'kommissaer', 'hoefling', 'lakai']);
-
 /** How close the player's centre may come to a standing person's (m: body 0.3 + player 0.3). */
 export const PERSON_CLEAR = 0.6;
 
@@ -68,13 +61,27 @@ export function pushOutOf(px: number, pz: number, bx: number, bz: number, r: num
   return { x: bx + (dx / d) * r, z: bz + (dz / d) * r };
 }
 
-export const topicsPrompt = (npc: string): string => t(SIEZT.has(npc) ? 'npc.prompt.topicsSie' : 'npc.prompt.topics');
+const TOPIC_PROMPT = { du: 'npc.prompt.topics', Sie: 'npc.prompt.topicsSie', Er: 'npc.prompt.topicsEr' } as const;
+/** The voice bible addresses speakers and their contemporary counterparts individually. */
+export const MENU_ADDRESS: Readonly<Record<string, keyof typeof TOPIC_PROMPT>> = {
+  "gaertner": 'du', "hanned": 'du', "imhoff": 'du', "jost": 'du', "jostd": 'du',
+  "liesed": 'du', "mannd": 'du', "marlene": 'du', "peter": 'du', "peterd": 'du',
+  "pikeur": 'du',
+  "diener": 'Sie', "esebeck": 'Sie', "gardist": 'Sie', "gardist-tor": 'Sie', "hanne": 'Sie',
+  "herzog": 'Sie', "herzogd": 'Sie', "hoefling": 'Sie', "kommissaer": 'Sie', "lakai": 'Sie',
+  "landremont": 'Sie', "laub": 'Sie', "mannlich": 'Sie', "pfeffel": 'Sie', "rose": 'Sie',
+  "salabert": 'Sie', "schuegens": 'Sie', "soll": 'Sie', "solld": 'Sie',
+  "hofgaertner": 'Er', "liese": 'Er',
+};
+
+export const topicsPrompt = (npc: string): string => t(TOPIC_PROMPT[MENU_ADDRESS[npc] ?? 'du']);
 
 addStrings('de', {
   'npc.prompt': 'Mit {name} sprechen',
   'npc.prompt.handIn': 'Bei {name} übergeben',
   'npc.prompt.topics': 'Worüber möchtest du sprechen?',
   'npc.prompt.topicsSie': 'Worüber möchten Sie sprechen?',
+  'npc.prompt.topicsEr': 'Worüber möchte Er sprechen?',
   'npc.next': 'weiter',
   'npc.tag.fiction': 'Fiktion',
   'npc.tag.historical': 'historisch',

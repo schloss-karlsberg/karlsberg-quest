@@ -6,6 +6,10 @@ and unrecorded speakers use the dialogue fallback. TASK-010 tracks the guide rec
 TASK-014 the rest of the cast. Gerold Imhoff remains a placeholder name. Keep personal details and
 a real guide’s wording out of this fictional character.
 
+[The game’s topic menu table](../../src/systems/npc/index.ts) records the address for each speaker who can open a menu.
+Liese and the Hofgärtner use „Er“ in 1789. Their contemporary counterparts have their own entries
+where applicable. Quest dialogue follows the address of the speaker delivering it.
+
 **Für alle Figuren gilt (PRD §4.4):**
 - Opfer sind nie Monster und nie Rätsel. Über die Toten von 1785 und über Matthes wird nicht gewitzelt.
 - Historische Personen sagen nur, was eine Quelle überliefert ([Z] wörtlich mit Seite, [P] Paraphrase mit Seite).
