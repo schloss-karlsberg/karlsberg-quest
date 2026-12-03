@@ -405,6 +405,17 @@ export class DialoguePresenter {
     } else this.voiceStats.murmured++;
   }
 
+  /** Put the active line back in the queue, preserving its place in the recording. */
+  deferCurrent(): void {
+    if (!this.cur) return;
+    const line = this.cur;
+    line.clip?.pause();
+    this.pausedLines.set(line.item, line);
+    this.queue.resume(line.item);
+    this.cur = null;
+    this.el.classList.remove('kqs-show', 'kqs-speaking');
+  }
+
   /** Drop instructions as soon as they stop applying, including when a shift starts. */
   expire(discard?: (item: DialogueItem) => boolean): void {
     this.queue.prune(discard);

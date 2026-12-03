@@ -269,6 +269,12 @@ export const CAMPAIGN_WALKS = SOURCE.map(({ points, lines, ...leg }) => {
   return { ...leg, path, direct, goal: path.pointAt(path.length), remarks, lines };
 });
 
+const campaignRemarkIds = new Set(CAMPAIGN_WALKS.flatMap((leg) => leg.remarks.map((remark) => remark.line)));
+
+export function isCampaignRemark(id: string | undefined): boolean {
+  return id !== undefined && campaignRemarkIds.has(id);
+}
+
 /** Progress starts at the player’s new position after a jump. Heard remarks last for the session. */
 export class CampaignRemarkCursor {
   private readonly heard = new Set<string>();

@@ -46,7 +46,7 @@ import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { DEFAULT_BINDINGS } from '../../player/input';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
-import { CampaignRemarkCursor } from '../walk/campaign';
+import { CampaignRemarkCursor, isCampaignRemark } from '../walk/campaign';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
@@ -450,6 +450,7 @@ class StoryRuntime {
       // so does a chapter's title card while it shows and fades: the opening beat's own timeline
       // waits for it (run / releaseGate), this holds lines of other sources (a quest offer, barks)
       held: (item) =>
+        (isCampaignRemark(item.id) && this.walkRemarksHeld()) ||
         // Start the arrival voice once the shift has returned movement to the player.
         (item.beat === 't18' && this.shifting) ||
         (item.priority !== 'now' && (ctx.ui.hud.acting('reveal') || this.overlays.holdsLines)) ||
@@ -526,7 +527,10 @@ class StoryRuntime {
       if (!inCombat) this.presenter.expire((line) => line.id === 'laub.tut.dodge');
     });
     ctx.events.on('travel:map-open', () => this.presenter.expire((line) => line.id === MAP_HINT_LINE));
-    ctx.events.on('travel:arrived', () => this.presenter.expire((line) => line.id === MAP_HINT_LINE || !this.lineStillValid(line)));
+    ctx.events.on('travel:arrived', () => {
+      this.campaignRemarks.reset();
+      this.presenter.expire((line) => line.id === MAP_HINT_LINE || isCampaignRemark(line.id) || !this.lineStillValid(line));
+    });
     ctx.events.on('court:bleiche-hit', () => {
       if (this.slice.beat !== 'k1_0b') return;
       const caught = this.engine.beat()?.on?.find((r) => r.id === 'k1_0b.liese-sieht');
@@ -1687,12 +1691,16 @@ class StoryRuntime {
     const src = line?.sources?.[0];
     // tag the line: its beat, the place it is about, its priority (barks / hints of other features: low)
     const sc = this.scope;
-    const low = isLowLine(p.id);
+    const walking = isCampaignRemark(p.id);
+    const low = walking || isLowLine(p.id);
     const bark = p.id !== undefined && isBarkLine(p.id);
     if (bark && this.holdsBarks()) return;
     const expired = this.expiry(p, line?.trigger?.event);
     const pos = this.ctx.player.position;
     const where = stones ? null : sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
+    const walkBeat = this.slice.beat;
+    const walkExpired = walking && where ? () => this.slice.beat !== walkBeat ||
+      Math.hypot(pos.x - where.x, pos.z - where.z) > 45 || expired?.() === true : expired;
     if (p.phoneDown) this.setPhoneBlocked(true);
     this.presenter.enqueue({
       id: p.id,
@@ -1711,7 +1719,7 @@ class StoryRuntime {
       repeatable: p.repeatable,
       authored: !!sc && !bark,
       group: sc?.dialogueGroup ?? ++this.lineGroup,
-      expired: bark ? () => this.holdsBarks() || expired?.() === true : expired,
+      expired: bark ? () => this.holdsBarks() || expired?.() === true : walkExpired,
       // sourced lines teach history: they wait out a fight (and are dropped if it lasts too long)
       lore: p.lore || !!src || undefined,
     });
@@ -1997,6 +2005,10 @@ class StoryRuntime {
   // per tick / frame
   // ------------------------------------------------------------------------------------------
 
+  private walkRemarksHeld(): boolean {
+    return this.ctx.player.flying || this.ctx.pause.reasons.has('travel');
+  }
+
   update(dt: number): void {
     const ctx = this.ctx;
     this.time += dt;
@@ -2005,6 +2017,11 @@ class StoryRuntime {
     // headless `kq.step(n)` moves them n ticks (the chapter card holds the opening beat, M-11)
     this.overlays.tickCard(cardClockDt('update', ctx.loop.manual, ctx.pause.paused, dt));
     // presentation on game time: dialogue typing, the choice fuse, the caught curtain
+    const walkHeld = this.walkRemarksHeld();
+    if (walkHeld) {
+      this.campaignRemarks.reset();
+      if (isCampaignRemark(this.presenter.current?.id)) this.presenter.deferCurrent();
+    }
     this.presenter.update(this.echoHold ? 0 : dt);
     // centre cards wait while someone is talking (a soft hold: a page asked for still opens) and
     // during an echo (playtest round 5: the level card over Laub's „Jetzt. Hinlegen …“ and over the
@@ -2062,7 +2079,7 @@ class StoryRuntime {
     this.tickMeters(dt);
     this.updateInlineChoice(env);
     this.engine.tick(dt, env);
-    const remark = this.campaignRemarks.update(this.slice.active ? this.slice.beat : null, ctx.era.current,
+    const remark = !walkHeld && this.campaignRemarks.update(this.slice.active ? this.slice.beat : null, ctx.era.current,
       ctx.player.position, ctx.state.state.flags, !this.presenter.busy && !this.lineDueSoon() && !this.holdsBarks() &&
       !this.echoHold && !this.talking && !this.photoOpen && !this.shifting && !ctx.ui.hud.inAction);
     if (remark) {

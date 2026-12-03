@@ -33,6 +33,7 @@ import { Waymark } from '../src/ui/waymark';
 import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
 import walk from '../src/systems/walk';
+import { CAMPAIGN_WALKS } from '../src/systems/walk/campaign';
 import { t } from '../src/i18n';
 import { runMarkedCampaign } from './marked-campaign';
 
@@ -1928,6 +1929,42 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.events.emit('quest:command', { op: 'complete', id: 'q.k4.karren' });
     game.tick(0.1);
     expect(heard.filter((line) => /1714/.test(line))).toHaveLength(1);
+  });
+
+  it.each(['flight', 'travel'])('holds walk remarks during %s and resumes walking on the leg', async (mode) => {
+    const initial = createInitialState();
+    initial.era = 'today';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_7' };
+    const game = await boot(initial, { withChronik: true });
+    const leg = CAMPAIGN_WALKS.find((walk) => walk.id === 'k1-karlslust')!;
+    const place = (s: number) => {
+      Object.assign(game.player.position, leg.path.pointAt(s));
+      game.tick();
+    };
+    const [first, second, third] = leg.remarks;
+    const player = game.ctx.player;
+    const dialogue = game.dialogue();
+    const remarks = vi.fn();
+    game.events.on('walk:remark', remarks);
+    place(first!.at - 1);
+    place(first!.at + 1);
+    expect(remarks).toHaveBeenCalledWith({ npc: 'laub', id: first!.line });
+    expect(dialogue.state().dialogue?.id).toBe(first!.line);
+
+    if (mode === 'travel') game.pauseReasons.add('travel');
+    else player.flying = true;
+    game.tick(0.1);
+    expect(dialogue.state().dialogue?.id).not.toBe(first!.line);
+    for (let s = first!.at + 2; s < second!.at + 2; s += 1) place(s);
+    expect(remarks).toHaveBeenCalledTimes(1);
+
+    if (mode === 'travel') {
+      game.events.emit('travel:arrived', { id: 'travel-target', from: { x: 0, z: 0 } });
+      game.pauseReasons.delete('travel');
+    } else player.flying = false;
+    place(second!.at + 2);
+    for (let s = second!.at + 3; s < third!.at + 2; s += 1) place(s);
+    expect(remarks.mock.calls.flat().map((r) => r.id)).toEqual([first!.line, third!.line]);
   });
 
   it('requires the coat for both the Hofgärtner’s paper topic and the clue grant', async () => {
