@@ -83,12 +83,17 @@ export function subtitlesCoverToast(touch: boolean, viewportH: number, subtitleL
   return touch && viewportH <= SHORT_LAYOUT_MAX_H && subtitleLines > 0;
 }
 
-export type NoticeKind = 'routine' | 'award' | 'pickup';
+export type NoticeKind = 'routine' | 'award' | 'pickup' | 'receipt';
+
+const RECEIPT_DIALOGUE_WAIT = 3;
+const RECEIPT_MAX_AGE = 20;
+const priorityToast = (toast: Toast | undefined | null) => toast?.kind === 'pickup' || toast?.kind === 'receipt';
 
 interface Toast {
   text: string;
   left: number;
   kind: NoticeKind;
+  queuedAt: number;
   /** Resolve the text at display time, or return null to discard a stale notice. */
   onShow?: () => string | null;
   /** The instruction still applies to the player's current location or state. */
@@ -242,7 +247,8 @@ export class CardDirector {
    * opening never makes it flicker out and back (round-twelve retest F-A1).
    */
   get held(): boolean {
-    if (this.owner !== null) return this.screenHeld || this.pickupWaiting;
+    if (this.owner !== null) return this.screenHeld || priorityToast(this.toast) ||
+      (!this.toast && this.toasts[0]?.kind === 'pickup');
     return this.keptBack;
   }
 
@@ -257,7 +263,7 @@ export class CardDirector {
   }
 
   private get pickupWaiting(): boolean {
-    return (this.toast ?? this.toasts[0])?.kind === 'pickup';
+    return priorityToast(this.toast ?? this.toasts[0]);
   }
 
   private get hardHeld(): boolean {
@@ -277,7 +283,7 @@ export class CardDirector {
 
   /** The token on screen now (null: none). */
   get showing(): string | null {
-    return this.modalOwner ?? (this.toast?.kind === 'pickup' ? 'toast' : this.owner);
+    return this.modalOwner ?? (priorityToast(this.toast) ? 'toast' : this.owner);
   }
 
   /**
@@ -313,7 +319,7 @@ export class CardDirector {
 
   /** Dismiss only the notice the player can currently see. */
   dismissNotice(): boolean {
-    if (this.toast?.kind === 'pickup' && !this.hardHeld) {
+    if (priorityToast(this.toast) && this.toastVisible) {
       this.closeToast();
       return true;
     }
@@ -333,15 +339,15 @@ export class CardDirector {
       queued.valid = valid;
       return;
     }
-    const notice = { text, left: ms / 1000, onShow, kind, valid };
-    if (kind === 'pickup') {
+    const notice = { text, left: ms / 1000, onShow, kind, valid, queuedAt: this.clock };
+    if (priorityToast(notice)) {
       // A pickup goes ahead of routine notices and keeps their remaining reading time.
-      if (this.toast && this.toast.kind !== 'pickup') {
+      if (this.toast && !priorityToast(this.toast)) {
         this.toasts.unshift(this.toast);
         this.holdToastView(true);
         this.closeToast();
       }
-      const firstNonPickup = this.toasts.findIndex((toast) => toast.kind !== 'pickup');
+      const firstNonPickup = this.toasts.findIndex((toast) => !priorityToast(toast));
       this.toasts.splice(firstNonPickup < 0 ? this.toasts.length : firstNonPickup, 0, notice);
     } else this.toasts.push(notice);
     if (this.toasts.length > 6) {
@@ -352,7 +358,7 @@ export class CardDirector {
   }
 
   private readonly closeToast = () => {
-    if (this.toast?.kind === 'pickup' && this.owner === null) this.gap = CARD_GAP;
+    if (priorityToast(this.toast) && this.owner === null) this.gap = CARD_GAP;
     this.toast = null;
     this.toastVisible = false;
     this.hud.closeToast();
@@ -366,7 +372,10 @@ export class CardDirector {
 
   private pruneToasts(): void {
     for (let i = this.toasts.length - 1; i >= 0; i--) {
-      if (this.toasts[i]?.valid?.() === false) this.toasts.splice(i, 1);
+      const toast = this.toasts[i]!;
+      if (toast.valid?.() === false || (toast.kind === 'receipt' && this.clock - toast.queuedAt >= RECEIPT_MAX_AGE)) {
+        this.toasts.splice(i, 1);
+      }
     }
     if (this.toast?.valid?.() === false) this.closeToast();
   }
@@ -389,12 +398,16 @@ export class CardDirector {
   }
 
   private tickToast(dt: number, suspended: boolean): void {
-    const pickup = this.pickupWaiting;
-    const covered = !pickup && !!this.toastHold?.();
+    const next = this.toast ?? this.toasts[0];
+    const pickup = priorityToast(next);
+    const covered = next?.kind !== 'pickup' && !!this.toastHold?.();
+    const priorityHeld = next?.kind === 'receipt'
+      ? this.screenHeld || covered || (!this.toast && this.dialogueHeld && this.clock - next.queuedAt < RECEIPT_DIALOGUE_WAIT)
+      : this.hardHeld;
     if (!this.toast) {
       if (suspended) return;
       // A pickup puts a slide-in card aside without taking away the card's ownership.
-      const mayShow = pickup ? !this.hardHeld : !covered && this.toasts.length > 0 && !this.priorityWaiting && this.claim('toast', this.closeToast);
+      const mayShow = pickup ? !priorityHeld : !covered && this.toasts.length > 0 && !this.priorityWaiting && this.claim('toast', this.closeToast);
       if (mayShow) {
         this.toast = this.toasts.shift()!;
         const text = this.toast.onShow ? this.toast.onShow() : this.toast.text;
@@ -413,7 +426,7 @@ export class CardDirector {
       if (!suspended && !covered && !this.priorityWaiting && this.claim('toast', this.closeToast)) this.holdToastView(false);
       return;
     }
-    const held = pickup ? this.hardHeld : this.held || covered;
+    const held = pickup ? priorityHeld : this.held || covered;
     this.holdToastView(held);
     if (held || suspended) return;
     this.toast.left -= dt;

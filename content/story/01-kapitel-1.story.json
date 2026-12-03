@@ -3126,6 +3126,7 @@
             {
               "do": "toast",
               "text": "Gezählt: 19 Häuschen im Rund",
+              "receipt": true,
               "ms": 3500
             },
             {

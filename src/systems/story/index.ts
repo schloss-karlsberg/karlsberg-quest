@@ -782,7 +782,7 @@ class StoryRuntime {
       if (count <= this.mostStonesShown || countStones() < count || !state.state.inventory.clues.includes(id)) return null;
       this.mostStonesShown = count;
       return text;
-    }, 'award');
+    }, 'receipt');
   }
 
   private restoreStonesLine(): void {
@@ -1183,7 +1183,7 @@ class StoryRuntime {
         const alreadyOwned = bussole && ctx.state.state.inventory.items.includes(item);
         this.give(a.clue, a.noun, item, a.kind);
         // The first Bussole pickup gets priority and can wait through the jump if still unseen.
-        if (a.toast && !alreadyOwned) ctx.ui.toast(a.toast, 4200, undefined, bussole ? 'pickup' : 'award');
+        if (a.toast && !alreadyOwned) ctx.ui.toast(a.toast, 4200, undefined, bussole ? 'pickup' : item ? 'receipt' : 'award');
         return;
       }
       case 'toast': {
@@ -1203,12 +1203,12 @@ class StoryRuntime {
               ctx.state.update((s) => (s.flags[onceFlag] = true), 'story');
             }
             return action ? a.text.replace('{key}', actionLabel(ctx.input, action)) : a.text;
-          }, undefined, valid);
+          }, a.receipt ? 'receipt' : undefined, valid);
           return;
         }
         // tips wait while a fight or chase is on (playtest round 2: "Halte [Q] …" over a boss kill)
-        if (ctx.ui.hud.inAction) this.calmToasts.push({ text: a.text, ms: a.ms, valid });
-        else ctx.ui.toast(a.text, a.ms, undefined, undefined, valid);
+        if (!a.receipt && ctx.ui.hud.inAction) this.calmToasts.push({ text: a.text, ms: a.ms, valid });
+        else ctx.ui.toast(a.text, a.ms, undefined, a.receipt ? 'receipt' : undefined, valid);
         return;
       }
       case 'teleport':

@@ -341,6 +341,8 @@ export interface GiveAction extends ActionBase {
 }
 export interface ToastAction extends ActionBase {
   do: 'toast';
+  /** A time-sensitive receipt of a pickup or count. */
+  receipt?: boolean;
   text: string;
   ms?: number;
   /** Replace {key} with the current keyboard binding or touch button. */
