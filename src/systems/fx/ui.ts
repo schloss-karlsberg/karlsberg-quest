@@ -1,6 +1,10 @@
 import './fx.css';
 import type { GameContext } from '../../core/context';
+import { SHORT_LAYOUT_MAX_H } from '../../ui/cards';
 import { h, svg } from '../../ui/dom';
+
+/** Wall-clock cap for the caption form of the smoke hint; fire.ts clears it after 7 game seconds. */
+const SMOKE_HINT_MS = 12000;
 
 function compassSvg(): string {
   const ticks: string[] = [];
@@ -33,6 +37,7 @@ export class FxUI {
   private readonly rose: SVGGElement;
   private readonly smoke: { el: HTMLElement; fill: HTMLElement; label: HTMLElement };
   private readonly smokeHint: HTMLElement;
+  private clearHintCaption: (() => void) | null = null;
   private readonly obl: { el: HTMLElement; fill: HTMLElement };
   private readonly card: HTMLElement;
   private readonly lastCaption = new Map<string, number>();
@@ -84,9 +89,19 @@ export class FxUI {
     }
   }
 
+  /**
+   * The first-smoke lesson. A tall keyboard screen shows it as a bubble over the gauge it names.
+   * On touch or a short screen there is no free room above the gauges (the minimap, the skill
+   * buttons), so it is a caption line in the subtitle box, which every layout already makes room
+   * for (round-17 review at 640×360 and on a phone).
+   */
   setSmokeHint(text: string | null): void {
-    this.smokeHint.textContent = text;
-    this.smokeHint.hidden = text === null;
+    this.clearHintCaption?.();
+    this.clearHintCaption = null;
+    const caption = text !== null && (this.ctx.input?.touchMode === true || window.innerHeight <= SHORT_LAYOUT_MAX_H);
+    if (caption) this.clearHintCaption = this.ctx.ui.hud.subtitle(null, text, SMOKE_HINT_MS);
+    this.smokeHint.textContent = caption ? null : text;
+    this.smokeHint.hidden = caption || text === null;
   }
 
   showCard(text: string | null, ms = 3200): void {

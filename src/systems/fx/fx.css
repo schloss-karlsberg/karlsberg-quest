@@ -82,6 +82,16 @@
   background: #221a15;
   font-size: 14px;
 }
+/* Touch: the thumb arc owns the bottom-right corner (touch.css), so the gauges and the warning
+   label stand just left of it instead of between its buttons. A gauge that is off takes no room,
+   or the pair would reach the vitals on a small phone. On touch and short screens the first-smoke
+   hint is a caption line instead of this bubble (FxUI.setSmokeHint). */
+html[data-kq-touch] .kq-fx-gauges {
+  right: calc(var(--kq-t-arc-inset) + 8px + 212px * var(--kq-t-arc-scale) + var(--kq-safe-r));
+}
+html[data-kq-touch] .kq-fx-gauge.off {
+  display: none;
+}
 .kq-fx-gauge.smoke.warn .kq-fx-gauge-label {
   background: #2b1d17;
   border: 1px solid #e9a25a;

@@ -315,6 +315,50 @@ test('compact HUD and paper pages fit campaign text and asymmetric safe areas', 
   }
 });
 
+test('smoke gauge and its warning stay clear of the thumb arc on phones', async ({ page }) => {
+  // Round-17 review: with touch, „Rauch: Raus an die Luft!“ and the smoke tube sat between the
+  // arc's buttons. (The first-smoke hint is a caption line there: tests/fx-fire.test.ts.)
+  await page.setContent(`
+    <div class="kq-root">
+      <div class="kq-touch">
+        <div class="kq-t-top"><button class="kq-t-btn photo"></button><button class="kq-t-btn pause"></button></div>
+        <div class="kq-t-survey"><button class="kq-t-btn survey"></button></div>
+        <div class="kq-t-skills"><button class="kq-t-btn"></button><button class="kq-t-btn"></button><button class="kq-t-btn"></button></div>
+        <div class="kq-t-arc">
+          ${['attack', 'dodge', 'bannlicht', 'lock', 'balm', 'shift', 'crouch', 'prone', 'lantern', 'throw', 'interact']
+            .map((action) => `<button class="kq-t-btn ${action}"></button>`).join('')}
+        </div>
+      </div>
+      <div class="kq-minimap"></div>
+      <div class="kq-fx-layer" style="position:absolute;inset:0;pointer-events:none">
+        <div class="kq-fx-gauges">
+          <div class="kq-fx-smoke-hint" role="status" hidden></div>
+          <div class="kq-fx-gauge oblivion off"><div class="kq-fx-gauge-tube"><div class="kq-fx-gauge-fill"></div></div><div class="kq-fx-gauge-label">Vergessen</div></div>
+          <div class="kq-fx-gauge smoke warn"><div class="kq-fx-gauge-tube"><div class="kq-fx-gauge-fill" style="height:80%"></div></div><div class="kq-fx-gauge-label">Rauch: Raus an die Luft!</div></div>
+        </div>
+      </div>
+    </div>`);
+  for (const file of ['../src/ui/styles.css', '../src/ui/hud-restyle.css', '../src/ui/touch.css', '../src/systems/minimap/minimap.css', '../src/systems/fx/fx.css']) {
+    await page.addStyleTag({ content: readFileSync(new URL(file, import.meta.url), 'utf8') });
+  }
+  await page.evaluate(() => document.documentElement.setAttribute('data-kq-touch', ''));
+  const rect = (selector: string) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+  const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+  for (const [width, height] of [[932, 430], [844, 390], [667, 375], [640, 360]] as const) {
+    await page.setViewportSize({ width, height });
+    const buttons = await page.locator('.kq-touch button:visible').evaluateAll((elements) =>
+      elements.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+    expect(buttons.length).toBeGreaterThan(10);
+    const minimap = await rect('.kq-minimap');
+    for (const [name, selector] of [['warning', '.kq-fx-gauge.smoke .kq-fx-gauge-label'], ['tube', '.kq-fx-gauge.smoke .kq-fx-gauge-tube']] as const) {
+      const box = await rect(selector);
+      expect(buttons.every((b) => apart(box, b)), `${name} clear of the touch buttons at ${width}×${height}`).toBe(true);
+      expect(apart(box, minimap), `${name} clear of the minimap at ${width}×${height}`).toBe(true);
+      expect(box.left, `${name} on screen at ${width}×${height}`).toBeGreaterThanOrEqual(180);
+    }
+  }
+});
+
 test('first paint explains loading even when the entry script stalls', async ({ page }) => {
   let unblock!: () => void;
   const pending = new Promise<void>((resolve) => { unblock = resolve; });

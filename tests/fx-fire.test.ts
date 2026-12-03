@@ -204,6 +204,36 @@ describe('smoke teaching and retries', () => {
     }
   });
 
+  // Round-17 review: at 640×360 the bubble above the gauges covered the minimap, and on a phone
+  // it covered the skill buttons. There the lesson is a caption line instead.
+  it.each([
+    ['a tall keyboard screen', false, 900, false],
+    ['a short keyboard screen', false, 360, true],
+    ['a touch screen', true, 900, true],
+  ])('shows the smoke hint where the layout has room (%s)', (_name, touchMode, height, caption) => {
+    const { root } = stubSetPieceDom();
+    vi.stubGlobal('window', { innerHeight: height });
+    const elements = vi.spyOn(document, 'createElement');
+    try {
+      const clear = vi.fn();
+      const subtitle = vi.fn(() => clear);
+      const ui = new FxUI({
+        ui: { layer: () => root, hud: { subtitle } }, t, input: { touchMode }, settings: { state: { reducedMotion: false } },
+      } as unknown as GameContext);
+      const bubble = elements.mock.results.map((entry) => entry.value as HTMLElement)
+        .find((el) => el.className === 'kq-fx-smoke-hint')!;
+      ui.setSmokeHint('„Rauch“ steigt hier an.');
+      expect(bubble.hidden).toBe(caption);
+      expect(subtitle).toHaveBeenCalledTimes(caption ? 1 : 0);
+      if (caption) expect(subtitle).toHaveBeenCalledWith(null, '„Rauch“ steigt hier an.', expect.any(Number));
+      ui.setSmokeHint(null);
+      expect(bubble.hidden).toBe(true);
+      expect(clear).toHaveBeenCalledTimes(caption ? 1 : 0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each([[false, 12, 18], [true, 24, 36]])('gives a stable saved retry allowance per building (crouch %s)', (crouched, first, retry) => {
     const fill = (a: ReturnType<typeof attempt>, seconds: number) => {
       for (let tick = 0; tick < (seconds - 0.1) * 60; tick++) a.fire.update(1 / 60);
