@@ -23,5 +23,5 @@ updated: 2026-12-03
 # Round 15: verify opening audio and compact HUD details
 
 - **R15-12:** `tests/story-runtime.test.ts` holds Laub’s directions through the first two seconds on Continue. `tests/dialogue-presenter.test.ts` exercises both Marlene’s normal arrival and the early-preemption path with a playing clip. The shipped voice manifest has no clip for these two opening texts. A normal Marlene line queues behind Laub, and non-interrupting priority cues now wait for the briefing too.
-- **R15-15:** `tests/minimap.test.ts` checks the 1796 minimap’s measured place name and ellipsis. The clipped „rger“ was the survey sheet's own printed lettering cut by the minimap's crop. The sheet stays (review of PR #205: without it the 1796 minimap was nearly blank paper); the measured place name beside north gives the nearby name whole.
+- **R15-15:** `tests/minimap.test.ts` checks that the 1796 minimap draws the actual paths and footprints with whole place names. The full map retains the survey sheet. `e2e/minimap.spec.ts` checks both the modern and historical redraw paths.
 - **R15-11:** `e2e/desktop-layout.spec.ts` measures ambient and combat captions, dialogue and controls at 640×360 and 800×450.

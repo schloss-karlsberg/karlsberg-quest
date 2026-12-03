@@ -19,7 +19,13 @@ async function avatarFixture(world?: Partial<PlayerWorld>) {
   body.position.y = 0.85;
   const chest = new Bone();
   chest.name = 'Chest';
-  model.add(body, chest);
+  const hips = new Bone();
+  hips.name = 'Hips';
+  const abdomen = new Bone();
+  abdomen.name = 'Abdomen';
+  hips.add(abdomen);
+  abdomen.add(chest);
+  model.add(body, hips);
   const clips = ['Idle', 'Idle_Sword', 'Walk', 'Run', 'Run_Back', 'Run_Left', 'Run_Right', 'Roll', 'Death', 'Sword_Slash', 'HitReceive', 'Wave', 'Punch_Right'];
   const animations = clips.map((name, i) => new AnimationClip(name, 1, [
     new NumberKeyframeTrack('Chest.position[y]', [0, 1], [i, i + 1]),
@@ -282,8 +288,16 @@ describe('avatar animation', () => {
   });
 });
 
-it('the Messstab on the back leans at most 15° from upright, out of the lower third-person frame (round 14 R14-16)', async () => {
-  const { STAFF_BACK_TILT } = await import('../src/player/avatar');
-  expect((STAFF_BACK_TILT * 180) / Math.PI).toBeLessThanOrEqual(15);
-  expect(STAFF_BACK_TILT).toBeGreaterThan(0);
+it('aligns the mounted Messstab with the standing avatar’s spine', async () => {
+  const { avatar, poseChest, frame } = await avatarFixture();
+  try {
+    Object.assign(actionPose, { armed: true, stage: 'esche', inCombat: false, hidden: false });
+    frame();
+    const staff = avatar.root.getObjectByName('player-staff');
+    expect(staff?.parent?.parent).toBe(poseChest);
+    const axis = staff!.getWorldDirection(staff!.position.clone());
+    expect(Math.abs(axis.y)).toBeCloseTo(1, 5);
+  } finally {
+    avatar.dispose();
+  }
 });

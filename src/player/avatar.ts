@@ -2,7 +2,7 @@
  * The player character for the third-person camera (playtest round 8): a rigged CC0 Quaternius
  * humanoid dressed as a modern surveyor — olive field jacket, hi-vis orange vest panels, dark
  * cargo trousers, boots, the backpack — with the red-and-white Messstab (the same staff as the
- * first-person view model, `buildStaff`) in the right hand or across the backpack, and a brass
+ * first-person view model, `buildStaff`) in the right hand or along the backpack, and a brass
  * lantern on the left hip that IS the lantern light (`lanternPose.anchor`).
  *
  * Animation (one AnimationMixer, weights set every frame, no cross-fade chains):
@@ -142,13 +142,6 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /** Distance one loop of a clip covers at the model's own stride (m), and the clip lengths (the surveyor at 1.78 m). */
 const STRIDE = { walk: 1.75, run: 3.3 };
-
-/**
- * The staff on the back leans this far from upright (rad). Round 14 (R14-16): at about 22° the
- * red-and-white Messstab crossed the lower third-person frame diagonally from the tour's t13 on;
- * at 12° it stays behind the back and the backpack.
- */
-export const STAFF_BACK_TILT = (12 * Math.PI) / 180;
 
 /**
  * Where the gear sits on the authored (MPFB) body, measured on the mesh in the Idle pose so any
@@ -707,16 +700,15 @@ export class Avatar {
     if (chest) {
       this.poseFor(rig, 'Idle');
       const c = chest.getWorldPosition(new Vector3());
-      // along the backpack, a little slanted: the shoe down by the right hip, the butt over the left
-      // shoulder (STAFF_BACK_TILT). The authored body: just behind its back (any gear on the back included), measured on the mesh.
+      // Along the spine, just behind the back and backpack. Measure the authored body's depth
+      // in its standing pose before parenting the strap to the chest.
       let back = -0.27;
       if (this.kind !== 'quaternius') {
         const z = this.bodyExtent(rig, 'default', (p) => Math.abs(p.x - c.x) < 0.12 && p.y > c.y - 0.16 && p.y < c.y + 0.1, (p) => -p.z);
         back = z === null ? -0.25 : -z - c.z - MPFB_GEAR.backOut;
       }
       const pos = c.clone().add(new Vector3(0.0, 0.02, back));
-      const dir = new Vector3(-Math.sin(STAFF_BACK_TILT), -Math.cos(STAFF_BACK_TILT), 0);
-      this.attachAt(rig, chest, this.staffBack, pos, dir, new Vector3(0, 0, -1));
+      this.attachAt(rig, chest, this.staffBack, pos, new Vector3(0, -1, 0), new Vector3(0, 0, -1));
     }
   }
 
@@ -1040,7 +1032,7 @@ export class Avatar {
       rig.root.position.y += 0.15 * this.prone;
     }
     rig.root.updateMatrixWorld(true);
-    // ---- staff: in hand when armed and fighting (or swinging), across the backpack otherwise
+    // ---- staff: in hand when armed and fighting (or swinging), along the backpack otherwise
     this.debug.armed = A.armed;
     if (A.armed) {
       this.setStage(A.stage);

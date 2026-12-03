@@ -63,11 +63,13 @@ test.describe('combat', () => {
       const vm = k.ctx.scene.getObjectByName('combat-viewmodel');
       const staff = k.ctx.scene.getObjectByName('player-staff');
       const avatar = k.ctx.scene.getObjectByName('player-avatar');
-      return { third, vm: !!vm && vm.visible, staff: !!staff && !!staff.parent, avatar: !!avatar && avatar.visible };
+      const staffUp = staff?.getWorldDirection(staff.position.clone()).y ?? 0;
+      return { third, vm: !!vm && vm.visible, staff: !!staff && !!staff.parent, staffUp, avatar: !!avatar && avatar.visible };
     });
     expect(idle.third).toBe(true);
     expect(idle.avatar).toBe(true);
     expect(idle.staff).toBe(true);
+    expect(Math.abs(idle.staffUp)).toBeGreaterThan(0.98);
     expect(idle.vm).toBe(false);
     await shot(page, 'idle');
 
