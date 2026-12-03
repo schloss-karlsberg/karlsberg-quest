@@ -130,7 +130,12 @@ test('party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the
   await step(page, 65);
   expect(await events(page, 'credits:done')).toEqual([]);
   await page.keyboard.down('Enter');
-  await step(page, 65);
+  await step(page, 28);
+  await drawOnce(page);
+  const fill = await page.getByTestId('party-credits-hint').evaluate((hint) =>
+    new DOMMatrix(getComputedStyle(hint, '::after').transform).a);
+  expect(fill).toBeCloseTo(28 / 60);
+  await step(page, 37);
   await page.keyboard.up('Enter');
   expect(await events(page, 'credits:done')).toEqual([{ skipped: true }]);
   expect(await page.locator('[data-testid="party-credits"]').count()).toBe(0);
