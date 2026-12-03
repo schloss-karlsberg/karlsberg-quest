@@ -8,6 +8,7 @@
  * paused, and headless `kq.step` advances it deterministically).
  */
 import { fillText } from '../../../content/triggers';
+import { ERA_INFO } from '../../../core/era';
 import { h, svg } from '../../../ui/dom';
 import { t } from '../../../i18n';
 import { ensurePortraitDefs, portraitSvg } from './portraits';
@@ -104,7 +105,7 @@ const VOICE_START_GRACE_S = 0.5;
 const PAUSE_S = 0.6;
 
 /** Placeholders: {Name}/{name}, {jahre:1793}, {jahr} (see content/triggers.ts fillText). */
-export function substituteName(text: string, name: string, year: number | null = new Date().getFullYear()): string {
+export function substituteName(text: string, name: string, year: number | null = Number(ERA_INFO.today.terrain)): string {
   return fillText(text, { name, year, fallbackName: t('story.name.default') });
 }
 

@@ -1072,6 +1072,16 @@ describe('objectives, home, endings', () => {
     expect(nounToVariant('n.r_will_nicht')).toBe('will_nicht');
   });
 
+  it('keeps the museum card in the game’s present and the burn card in the epilogue’s fog', () => {
+    const scenes = endingScenes();
+    expect(scenes.museum.laub[0]).toContain('zweihundertzweiunddreißig');
+    expect(scenes.museum.scene).toContain('Die Hunde legen sich');
+    expect(scenes.museum.scene).not.toContain('sehr weit weg');
+    expect(scenes.museum.marlene).not.toContain('Gucken ja, graben nein');
+    expect(scenes.burn.picture).toContain('Nebel');
+    expect(scenes.burn.picture).not.toContain('Raureif');
+  });
+
   it('three ending scenes with Laub and Marlene', () => {
     const s = endingScenes(2026);
     expect(Object.keys(s)).toEqual(['museum', 'burn', 'keep']);

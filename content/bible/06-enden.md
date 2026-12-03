@@ -29,10 +29,10 @@ gehören zur geplanten Inszenierung am Plateaurand.
 Marlene legt die Chronik in die Archivschachtel. Die Jagd wird abgeblasen und Laubs Nadel richtet
 sich nach Norden. Die Museumsfassung des Epilogs betont Namen, Belege und Quellen.
 
-- `laub.end.museum_1`: „Abgeblasen. Nach {jahre:1793} Jahren. Ich werde das als Überstunden einreichen.“
+- `laub.end.museum_1`: „Abgeblasen. Nach zweihundertzweiunddreißig Jahren. Ich werde das als Überstunden einreichen.“
 - `laub.end.museum_2`: „Eine Akte, die geschlossen wird, ist eine Akte, die man lesen kann. Bringen Sie sie dahin, wo man nachschaut, bevor man glaubt. Mit Quellen. Auch die, die mir nicht gefallen.“
 - `laub.end.museum_3`: „Und schreiben Sie auf das Schild, dass ich die fünfzig Meter nicht verschuldet habe.“
-- `marlene.end.museum`: „Ich fahr’s nächste Woche hin. Und dem Forstamt sag ich, sie sollen die Gräben dem Denkmalamt melden. Gucken ja, graben nein. Das hast du mir beigebracht.“ (Denkmalschutz: `cx.35`.)
+- `marlene.end.museum`: „Ich fahr’s nächste Woche hin. Und dem Forstamt sag ich, sie sollen die Gräben dem Denkmalamt melden. Da sollen erst die Fachleute ran.“ (Denkmalschutz: `cx.35`.)
 
 ## 4. Ende B: Verbrennen
 
@@ -228,7 +228,7 @@ Kaum sitzt du auf der Bank, kommen Diane und Bijou, ohne dass Jost sie ruft, und
 | Mats (Kind) | „Mein Kompass zeigt wieder komisch.“ (A: „… zeigt jetzt richtig!“) | Laub, ohne Doppelgänger |
 | Gerold Imhoff | „Danke, dass ihr mitgekommen seid. Und denkt dran: gucken ja, graben nein.“ | `cx.35` |
 
-**Im Spiel (05-enden.story.json, Beat e3):** jede Halt-Einstellung dauert ≈ 2,2 s, darum sind die Zeilen dort auf höchstens 46 Zeichen gekürzt (z. B. Carl Herzog: „Nächstes Mal fahr ich aber hoch.“, Gerold: „Danke fürs Mitkommen. Gucken ja, graben nein.“). Die langen Fassungen oben leben teils in den Nachspielzeilen beim Ansprechen nach dem Abspann (`content/packs/party.pack.json`). Gerolds Rede (§8.3) läuft vor dem Abspann; Der Stab-Dialog (Schritt 2) und die letzten Bilder (Schritt 5) sind Entwürfe.
+**Im Spiel (05-enden.story.json, Beat e3):** jede Halt-Einstellung umfasst die Zeit zum Lesen, darum sind die Zeilen dort auf höchstens 46 Zeichen gekürzt (z. B. Carl Herzog: „Nächstes Mal fahr ich aber hoch.“, Gerold: „Danke fürs Mitkommen. Gucken ja, graben nein.“). Die langen Fassungen oben leben teils in den Nachspielzeilen beim Ansprechen nach dem Abspann (`content/packs/party.pack.json`). Gerolds Rede (§8.3) läuft vor dem Abspann; Der Stab-Dialog (Schritt 2) und die letzten Bilder (Schritt 5) sind Entwürfe.
 
 Laub ist beim Fest **nur Stimme** in der Bussole (A: schweigt, „pensioniert“; B: wird leiser, wie im alten Ende; C: ein Satz, nur für dich: „Gute Gesellschaft. Ich bleibe im Dienst.“).
 

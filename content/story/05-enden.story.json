@@ -178,7 +178,6 @@
             { "do": "say", "id": "imhoff.end.ankunft", "speaker": "imhoff", "text": "Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt’s wieder.", "delay": 0.4 },
             { "do": "say", "id": "imhoff.end.verbrennen_1", "speaker": "imhoff", "text": "Feuer zum Schluss. Passt ja irgendwie. Das Schloss ist auch so zu Ende gegangen.", "delay": 0.6 },
             { "do": "say", "id": "imhoff.end.verbrennen_2", "speaker": "imhoff", "text": "Und trotzdem ist nicht alles weg. Steht ja alles noch irgendwo: bei Mannlich, in den Akten, im Boden. Man muss nur hingucken.", "delay": 0.4 },
-            { "do": "say", "id": "mannd.end.verbrennen", "speaker": "mannd", "text": "Nee. Die Skizze behalt ich.", "delay": 0.6 },
             { "do": "say", "id": "laub.end.fest_verbrennen", "speaker": "laub", "text": "Warm hier. Ich werde … leiser.", "wait": true, "delay": 0.8 },
             { "do": "cue", "id": "party:credits", "data": {}, "delay": 1.5 }
           ]
@@ -261,8 +260,15 @@
           ]
         },
         {
+          "id": "spot-mats-burn",
+          "when": { "all": [{ "event": "party:spotlight", "match": { "who": "child.compass" } }, { "flag": "flag.end", "eq": "verbrennen" }] },
+          "do": [
+            { "do": "say", "id": "mats.fest.burn", "speaker": "mats", "text": "Heute bleibt die Nadel ganz ruhig.", "ms": 2400 }
+          ]
+        },
+        {
           "id": "spot-mats",
-          "when": { "all": [{ "event": "party:spotlight", "match": { "who": "child.compass" } }, { "not": { "flag": "flag.end", "eq": "museum" } }] },
+          "when": { "all": [{ "event": "party:spotlight", "match": { "who": "child.compass" } }, { "flag": "flag.end", "eq": "behalten" }] },
           "do": [
             { "do": "say", "id": "mats.fest", "speaker": "mats", "text": "Mein Kompass zeigt wieder komisch.", "ms": 2400 }
           ]

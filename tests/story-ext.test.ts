@@ -224,9 +224,10 @@ describe('dialogue triggers and placeholders', () => {
     expect(germanNumber(240)).toBe('zweihundertvierzig');
     expect(substituteName('{Name}? {jahre:1793}', 'Alex', 2027)).toBe('Alex? zweihundertvierunddreißig');
   });
-  it('the endings line uses the year placeholder (no hard-coded 233)', () => {
+  it('the endings line resolves its year placeholder to the game’s 2025', () => {
     const l = ENDEN.find((x) => x.id === 'laub.end.museum_1');
     expect(l?.text_de).toContain('{jahre:1793}');
+    expect(substituteName(l!.text_de, 'Mara')).toContain('zweihundertzweiunddreißig');
   });
   it('matchTrigger: flag values (n.r_x ≡ x), below, hasClue, chapter from the payload', () => {
     const flags = { 'flag.k1_lohn': 'n.r_creuzer' };
