@@ -447,7 +447,9 @@ export class ShiftEffect {
     pu.uDesaturate!.value = 0;
     this.ui.setCompass(0, 0, 0);
     // A scene may have started, ended or been disabled since the crossing began.
-    ctx.player.frozen = ctx.systems ? liveSystemHoldsFreeze(ctx.systems) : this.wasFrozen;
+    ctx.player.frozen = ctx.systems
+      ? ctx.cinematic?.holdsFreeze === true || liveSystemHoldsFreeze(ctx.systems)
+      : this.wasFrozen;
     const am = ctx.audio;
     if (am.ctx && this.savedVol) {
       const t = am.ctx.currentTime;
@@ -464,7 +466,10 @@ export class ShiftEffect {
     } finally {
       if (!this.active) {
         // Completion listeners can release their own locks (the Quelle) while another scene holds.
-        if (ctx.systems && liveSystemHoldsFreeze(ctx.systems)) ctx.player.frozen = true;
+        if (ctx.systems) {
+          ctx.player.frozen = ctx.cinematic?.holdsFreeze === true || liveSystemHoldsFreeze(ctx.systems);
+          if (!ctx.player.frozen) ctx.player.lookLocked = false;
+        }
         ctx.save?.hold('shift', false);
       }
       for (const fn of completed) fn();

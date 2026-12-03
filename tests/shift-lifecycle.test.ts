@@ -345,6 +345,26 @@ describe('freeze guard beside the system runner', () => {
     effect.dispose();
   });
 
+  it('clears the look lock when its owner fails during a crossing', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { ctx, effect, player, registry, guard, step } = rig(true);
+    Object.assign(ctx, { systems: registry });
+    const pl = Object.assign(player, { frozen: true, lookLocked: true });
+    registry.registerSystem({
+      id: 'menagerie',
+      update() { throw new Error('knockdown update failed'); },
+      holdsFreeze: () => true,
+    });
+
+    void effect.start('today', { reduced: true });
+    step(0.1);
+    expect(pl.frozen).toBe(true);
+    effect.finish();
+    expect(pl).toMatchObject({ frozen: false, lookLocked: false });
+    guard.dispose();
+    effect.dispose();
+  });
+
   it('leaves a stalled crossing to the running fx watchdog (one shift:done)', () => {
     const { effect, events, player, step, guard } = rig(true);
     const done = vi.fn();
