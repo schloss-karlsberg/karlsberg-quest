@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { loadBundledContent } from '../src/content/db';
 import { createInitialState } from '../src/core/state';
 import chronik from '../src/systems/chronik';
@@ -644,4 +645,32 @@ it.each(echoSuccessors)('never credits a cut-short memory during danger (%s)', (
   expect(end).toHaveBeenLastCalledWith({ id });
   expect(state.state.inventory.clues).toContain(id);
   expect(state.state.inventory.clues).not.toContain(nextId);
+});
+
+it('keeps Landremont’s hunt memory playing outside its radius but beside the Laterne clue', () => {
+  // Playtest of PR #210: the story started the memory at the rim of its trigger zone, 13 m from the
+  // clue, where the Laterne clue (which requires it) already counts. The shortcut aborted it at 0 s.
+  const { ctx, events, state } = setup();
+  ctx.era.set('1793-02');
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_10' };
+  state.mutable.inventory.clues.push('clue.k2.fackeln');
+  ctx.player.position.set(1272, 0, -973);
+  const end = vi.fn();
+  events.on('echo:end', end);
+  events.emit('echo:play', { id: 'clue.k2.landremont' });
+  expect(ctx.chronikFullEcho?.()).toBe(true);
+  for (let i = 0; i < 60; i++) chronik.update(1 / 60, ctx);
+  expect(end).not.toHaveBeenCalled();
+  expect(ctx.chronikFullEcho?.()).toBe(true);
+});
+
+it('starts Landremont’s hunt memory only inside the clue’s own radius', () => {
+  const k2 = JSON.parse(readFileSync(new URL('../content/story/02-kapitel-2.story.json', import.meta.url), 'utf8')) as {
+    beats: { id: string; on?: { id: string; when: unknown; do: { do: string; id?: string }[] }[] }[];
+  };
+  const clue = loadBundledContent().clues.get('clue.k2.landremont')!;
+  const rule = k2.beats.find((b) => b.id === 'k2_10')!.on!.find((r) => r.do.some((a) => a.do === 'echo' && a.id === clue.id))!;
+  const zone = JSON.stringify(rule.when).match(/"enter":\{"x":([-\d.]+),"z":([-\d.]+),"r":([\d.]+)/)!.slice(1).map(Number);
+  const [x, z, r] = zone as [number, number, number];
+  expect(Math.hypot(x - clue.where.x, z - clue.where.z) + r).toBeLessThanOrEqual(clue.where.radius ?? 0);
 });

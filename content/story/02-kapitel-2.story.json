@@ -959,7 +959,7 @@
         },
         {
           "id": "k2_10-landremont",
-          "when": { "all": [{ "enter": { "x": 1272, "z": -968, "r": 9, "era": "1793-02" } }, { "flag": "k2.w4" }, { "not": { "have": { "clue": "clue.k2.landremont" } } }] },
+          "when": { "all": [{ "enter": { "x": 1275, "z": -960, "r": 6, "era": "1793-02" } }, { "flag": "k2.w4" }, { "not": { "have": { "clue": "clue.k2.landremont" } } }] },
           "repeat": true,
           "do": [{ "do": "echo", "id": "clue.k2.landremont" }]
         },

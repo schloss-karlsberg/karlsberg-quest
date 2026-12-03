@@ -661,8 +661,9 @@ export default defineSystem({
     const memory = director?.clue;
     const pos = ctx.player.position;
     // If the next place needs the memory as a prerequisite, walking there counts as listening.
-    // Clues that share the same spot still wait for the authored sequence.
-    if (memory && clueDistance(memory, pos.x, pos.z) > memory.where.radius &&
+    // Clues that share the same spot still wait for the authored sequence. A memory that must be
+    // seen whole (during danger) only ends at its own leash, never by this shortcut.
+    if (memory && !director?.fullPlayback && clueDistance(memory, pos.x, pos.z) > memory.where.radius &&
         ctx.content.cluesAt(pos.x, pos.z, ctx.era.current).some((c) =>
           c.requires?.clues?.includes(memory.id) && !ctx.state.state.inventory.clues.includes(c.id))) {
       director?.finishAsHeard();
