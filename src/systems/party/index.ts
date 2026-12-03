@@ -12,7 +12,7 @@
  *                 set (fest.ts: table, cake, gas stove with mulled wine, fire bowl, fairy lights,
  *                 lanterns; 5 draw calls on Mittel / Hoch, 3 on Niedrig).
  * Input:          moving or looking during the orbit hands the camera back (0.4 s), the strip runs
- *                 on to its end (credits:done {skipped: false}); Enter, Escape or „Überspringen"
+ *                 on to its end (credits:done {skipped: false}); Holding Enter, Escape or „Überspringen"
  *                 ends the credits (skipped: true). Reduced motion shows a static list.
  * Persistent:     slice `party` {variant, credits} only: no bodies (the story re-issues party:set on
  *                 resume); only credits playing in the loaded slot → credits:done {skipped: true}.
@@ -56,9 +56,11 @@ function meshCalls(root: Object3D | undefined): number {
 
 addStrings('de', {
   'party.credits': 'Abspann',
-  'party.hint': 'Enter / Esc: Überspringen',
-  'party.hint.camera': 'Enter / Esc: Überspringen · Bewegen: selbst umsehen',
+  'party.hint': 'Enter halten: Überspringen',
+  'party.hint.camera': 'Enter halten: Überspringen · Bewegen: selbst umsehen',
   'party.skip': 'Überspringen',
+  'party.explore': 'Frei erkunden',
+  'party.title': 'Zum Titel',
 });
 
 class PartySystem {
@@ -100,8 +102,48 @@ class PartySystem {
         available: () => !!ctx.systems.get('cinematic') && !ctx.systems.stats().find((s) => s.id === 'cinematic')?.failed,
       },
     });
+    ctx.events.on('credits:exit', () => {
+      const story = ctx.state.state.systems.story;
+      if (story?.chapter !== 'enden' || !story.finished) return;
+      const menu = ctx.ui.modals.open({
+        title: ctx.t('party.credits'),
+        className: 'kq-party-exit',
+        closable: false,
+        backdrop: 'still',
+        actions: [
+          { label: ctx.t('party.explore'), primary: true },
+          { label: ctx.t('party.title'), onClick: () => { menu.close(); ctx.events.emit('game:request-title', {}); } },
+        ],
+      });
+    });
+    ctx.events.on('game:pause', ({ paused }) => { if (paused) this.releaseSkip(); });
+    window.addEventListener('keydown', this.onSkipKey, true);
+    window.addEventListener('keyup', this.releaseOnKey, true);
+    window.addEventListener('blur', this.releaseSkip);
     this.devEntry();
   }
+
+  private readonly onSkipKey = (event: KeyboardEvent): void => {
+    if (!/^(Enter|NumpadEnter)$/.test(event.code)) return;
+    if (event.repeat && document.activeElement?.closest('.kq-party-exit')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (!this.rt.credits || this.ctx.pause.paused) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!event.repeat) this.rt.setSkipHeld(true);
+  };
+
+  private readonly releaseOnKey = (event: KeyboardEvent): void => {
+    if (/^(Enter|NumpadEnter)$/.test(event.code)) this.releaseSkip();
+  };
+
+  private readonly releaseSkip = (): void => {
+    this.rt.setSkipHeld(false);
+  };
 
   get slice(): PartySlice {
     const s = this.ctx.state.slice('party', () => ({ variant: null, credits: 'none' }));
@@ -197,6 +239,9 @@ class PartySystem {
   }
 
   dispose(): void {
+    window.removeEventListener('keydown', this.onSkipKey, true);
+    window.removeEventListener('keyup', this.releaseOnKey, true);
+    window.removeEventListener('blur', this.releaseSkip);
     this.rt.dispose();
   }
 }

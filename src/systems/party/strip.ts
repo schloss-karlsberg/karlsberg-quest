@@ -47,7 +47,7 @@ export class CreditsStrip implements StripLike {
       'data-testid': 'party-credits-skip',
       onclick: this.onSkip,
     }, this.texts.button);
-    const bar = h('div.kq-party-bar', [hint, button]);
+    const bar = h('div.kq-party-bar', { hidden: true }, [hint, button]);
     this.el = el;
     this.track = track;
     this.hintEl = hint;
@@ -74,6 +74,10 @@ export class CreditsStrip implements StripLike {
 
   camera(on: boolean): void {
     if (this.hintEl) this.hintEl.textContent = on ? this.texts.hintCamera : this.texts.hint;
+  }
+
+  skipHint(visible: boolean): void {
+    if (this.bar) this.bar.hidden = !visible;
   }
 
   hide(): void {

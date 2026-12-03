@@ -46,6 +46,8 @@ declare module '../../core/events' {
     'party:spotlight': { who: string; i: number };
     /** Nominal duration of the animated credits in game time. */
     'credits:start': { seconds: number };
+    /** Offer the ending's exit actions after the completion save. */
+    'credits:exit': Record<string, never>;
     /** A completed or skipped run, including credits recorded as playing in a loaded slot. */
     'credits:done': { skipped: boolean };
   }

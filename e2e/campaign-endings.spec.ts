@@ -85,7 +85,12 @@ for (const e of ENDINGS) {
       for (let i = 0; i < 180 && k.party!.state().credits === 'playing'; i++) k.step(60);
     });
     await drawOnce(page);
+    const explore = page.getByRole('button', { name: 'Frei erkunden', exact: true });
+    await expect(explore).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Zum Titel', exact: true })).toBeVisible();
     await expect(page.locator('body')).toHaveAttribute('data-ending-barks', '0');
+    await page.keyboard.press('Enter');
+    await expect(explore).toHaveCount(0);
     await page.evaluate(() => window.kq!.step(4));
     const st = await page.evaluate(() => ({ story: window.kq!.story!.state(), flags: window.kq!.state().flags }));
     expect(st.story.ending).toBe(e.id);

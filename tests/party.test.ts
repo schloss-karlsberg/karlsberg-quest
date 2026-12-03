@@ -409,6 +409,37 @@ describe('party runtime', () => {
     expect(rt.party?.variant).toBe('burn');
   });
 
+  it('continues the camera through a long ticker using another pass', () => {
+    const { bus, rt, cine, endCine, step } = setup({ lines: Array(37).fill('Credit') });
+    bus.emit('party:set', { variant: 'museum' });
+    bus.emit('party:credits', {});
+    const first = cine.plays[0];
+    step(first.keys.at(-1).t);
+    endCine(false);
+    expect(cine.playing).toBe(CREDITS_CINEMATIC);
+    expect(cine.plays).toHaveLength(2);
+    expect(cine.plays[1].keys[0]).toMatchObject({ t: 0, eye: first.keys.at(-1).eye });
+    expect(rt.spotlights).toHaveLength(9);
+    expect(bus.of('credits:done')).toEqual([]);
+  });
+
+  it('only skips after a continuous hold once the hint appears, then offers the exit', () => {
+    const { bus, rt, step } = setup();
+    bus.emit('party:credits', {});
+    expect(rt.setSkipHeld(true)).toBe(false);
+    step(3.1);
+    expect(rt.setSkipHeld(true)).toBe(true);
+    step(0.5);
+    expect(bus.of('credits:done')).toEqual([]);
+    rt.setSkipHeld(false);
+    rt.setSkipHeld(true);
+    step(0.5);
+    expect(bus.of('credits:done')).toEqual([]);
+    step(0.6);
+    expect(bus.of('credits:done')).toEqual([{ skipped: true }]);
+    expect(bus.of('credits:exit')).toEqual([{}]);
+  });
+
   it('a rejected camera (held elsewhere) does not end the credits', () => {
     const c = setup({ cinematic: 'reject' });
     c.bus.emit('party:set', { variant: 'keep' });

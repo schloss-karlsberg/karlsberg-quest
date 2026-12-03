@@ -60,7 +60,7 @@ async function bodiesIn(page: Page): Promise<void> {
   });
 }
 
-test('party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the camera back, Enter skips, talk to the guide', async ({ page }) => {
+test('party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the camera back, holding Enter skips, talk to the guide', async ({ page }) => {
   const errors = trackErrors(page);
   const t0 = Date.now();
   await boot(page, 'burn');
@@ -94,7 +94,7 @@ test('party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the
   await step(page, 40);
   shots.push(await shot(page, 'credits-strip'));
   await closeModals(page);
-  await expect(page.getByTestId('party-credits-hint')).toHaveText('Enter / Esc: Überspringen · Bewegen: selbst umsehen');
+  await expect(page.getByTestId('party-credits-hint')).toHaveText('Enter halten: Überspringen · Bewegen: selbst umsehen');
   await expect(page.locator('[data-testid="party-credits-skip"]')).toBeVisible();
 
   // moving hands the orbit camera back: no skip, the strip runs on, the player moved
@@ -111,7 +111,7 @@ test('party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the
     .toContainEqual({ active: false });
   expect(await page.evaluate(() => window.kq!.ctx.cinematic.cameraOwner)).toBeNull();
   expect(await page.locator('[data-testid="party-credits"]').isVisible()).toBe(true);
-  await expect(page.getByTestId('party-credits-hint')).toHaveText('Enter / Esc: Überspringen');
+  await expect(page.getByTestId('party-credits-hint')).toHaveText('Enter halten: Überspringen');
   await step(page, 60);
   expect(await events(page, 'credits:done')).toEqual([]);
   shots.push(await shot(page, 'walking-credits'));
@@ -125,9 +125,13 @@ test('party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the
   });
   expect(covered).toBeNull();
 
-  // Enter skips the whole credits
+  // A tap leaves the credits running; a full hold skips.
   await page.keyboard.press('Enter');
-  await step(page, 2);
+  await step(page, 65);
+  expect(await events(page, 'credits:done')).toEqual([]);
+  await page.keyboard.down('Enter');
+  await step(page, 65);
+  await page.keyboard.up('Enter');
   expect(await events(page, 'credits:done')).toEqual([{ skipped: true }]);
   expect(await page.locator('[data-testid="party-credits"]').count()).toBe(0);
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-kq-credits'))).toBe(false);

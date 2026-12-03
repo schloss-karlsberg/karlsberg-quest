@@ -845,7 +845,7 @@ test.describe('production phone layout', () => {
     await page.evaluate(() => {
       const k = window.kq!;
       k.ctx.events.emit('party:credits', {});
-      k.step(2);
+      k.step(190);
     });
     await fits('credits', [id('party-credits')], [id('party-credits-skip')]);
 

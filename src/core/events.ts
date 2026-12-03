@@ -16,6 +16,8 @@ export interface GameEvents {
   'game:start': { resumed: boolean };
   /** Returning to the title screen, before the session autosave. */
   'game:title': {};
+  /** A game UI action asks boot to return to the title. */
+  'game:request-title': {};
   /** Pause menu opened/closed (also when pointer lock is lost). */
   'game:pause': { paused: boolean };
   /** A pause owner changed, even when another owner already holds the simulation. */

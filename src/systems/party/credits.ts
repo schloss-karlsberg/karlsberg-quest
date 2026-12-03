@@ -47,6 +47,8 @@ export interface Spot {
 
 export interface CreditsPlan {
   keys: CinematicKey[];
+  /** Additional scenic passes after the spotlight shots. */
+  encore: CinematicKey[][];
   spots: Spot[];
   /** Length of the camera way (s). */
   camSeconds: number;
@@ -84,6 +86,9 @@ export function creditsPlan(centre: XZ, circle: readonly Who[], lineCount: numbe
     // a hold over 2.4 s is worth a slightly slower way round: travel faster than one turn per 22 s looks rushed
     if ((plan.camSeconds <= CAM_MAX && speed <= TAU / 22) || dwell <= ORBIT.minDwell) break;
   }
+  const final = plan.keys.at(-1)!;
+  const travel = plan.seconds - plan.camSeconds - CAM_TAIL;
+  if (travel >= 0.5) plan.encore = scenicPasses(centre, final, travel);
   return plan;
 }
 
@@ -136,5 +141,29 @@ function buildPlan(centre: XZ, circle: readonly Who[], last: Who | undefined, li
   const camSeconds = t;
   // the camera way ends a moment before the credits, so the cinematic ends on its own (not stopped by us)
   const seconds = Math.max(MIN_SECONDS, camSeconds + CAM_TAIL, lineCount * STRIP_SECONDS_PER_LINE);
-  return { keys, spots, camSeconds, seconds: Math.ceil(seconds * 100) / 100 };
+  return { keys, encore: [], spots, camSeconds, seconds: Math.ceil(seconds * 100) / 100 };
+}
+
+/** Continue from the closing wide shot at a slow pace, dividing the moves at continuous poses. */
+function scenicPasses(centre: XZ, final: CinematicKey, seconds: number): CinematicKey[][] {
+  const eye = final.eye as { x: number; z: number; y: number };
+  const origin = angleOf(centre, eye);
+  const count = Math.ceil(seconds / CAM_MAX);
+  const duration = round(seconds / count);
+  const steps = Math.ceil(duration / 4);
+  const pose = (t: number): CinematicKey => {
+    const angle = origin + TAU * t / 80;
+    return {
+      t: 0,
+      eye: { x: centre.x + Math.sin(angle) * ORBIT.r, z: centre.z + Math.cos(angle) * ORBIT.r, y: eye.y + 1.2 * (1 - Math.cos(angle - origin)) },
+      look: final.look,
+      fov: final.fov,
+      ease: 'linear',
+    };
+  };
+  return Array.from({ length: count }, (_, pass) => Array.from({ length: steps + 1 }, (_, step) => {
+    const t = round(duration * step / steps);
+    const key = pose(pass * duration + t);
+    return { ...(pass === 0 && step === 0 ? final : key), t };
+  }));
 }

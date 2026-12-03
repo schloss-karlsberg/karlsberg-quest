@@ -457,7 +457,9 @@ test('story: ending, epilogue and credits', async ({ page }) => {
   await expect(track).toContainText('Sebastian Heußer');
   await expect(track).toContainText('Testautor A, Testautor B');
   await expect.poll(() => page.evaluate(() => window.kq!.ctx.input.locked)).toBe(false);
+  await page.evaluate(() => window.kq!.step(190));
   await page.getByTestId('party-credits-skip').click();
+  await page.getByRole('button', { name: 'Frei erkunden', exact: true }).click();
   await expect(page.getByTestId('party-credits')).toHaveCount(0);
   const saved = await page.evaluate(() => window.kq!.ctx.save.peek());
   expect(saved?.systems.story).toMatchObject({ active: false, beat: null, finished: true, objective: { id: 'end.frei' } });
