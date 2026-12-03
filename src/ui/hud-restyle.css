@@ -670,6 +670,7 @@ html[data-kq-contrast] .kq-wm-dist {
     --kq-short-right: 18px;
     --kq-short-band-right: calc(var(--kq-short-right) + 112px * var(--kq-minimap-slot, 0));
     --kq-short-radio-bottom: 12px;
+    --kq-short-radio-width: min(420px, 50vw, calc(100vw - var(--kq-short-left) - var(--kq-short-right)));
     --kq-short-radio-height: 22dvh;
   }
   html:not([data-kq-touch]) .kq-hud .kq-tl {
@@ -746,9 +747,8 @@ html[data-kq-contrast] .kq-wm-dist {
   html:not([data-kq-touch]) .kq-root :is(.kqs-dlg, .kqs-dlg.kqs-dlg-raised) {
     top: auto;
     bottom: var(--kq-short-radio-bottom);
-    left: var(--kq-short-left);
-    right: var(--kq-short-right);
-    width: auto;
+    left: max(var(--kq-short-left), calc((100% - var(--kq-short-radio-width)) / 2));
+    width: var(--kq-short-radio-width);
     transform: translateY(18px);
   }
   html:not([data-kq-touch]) .kq-root .kqs-dlg.kqs-show {
