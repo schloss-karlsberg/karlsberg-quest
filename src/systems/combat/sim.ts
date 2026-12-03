@@ -13,7 +13,7 @@ import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
 import { segmentCylinderEntry } from '../../world/collision';
 import { BAUMAGAZIN_WAVE, callOf, eliteIndex, escortHost, escortsOf, hazardOf, isTrenchPack, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
-import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_OPENING_TAUGHT, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
+import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_OPENING_TAUGHT, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, pikeurSummonSlots, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
   AttackTokens,
@@ -117,6 +117,7 @@ export interface Enemy {
   stun: number;
   stagger: number;
   phase: number;
+  phaseAdds: number;
   sealOpen: number;
   /** Seconds left in the stationary opening after an attack. */
   exposed: number;
@@ -1057,6 +1058,7 @@ export class CombatSim {
       stun: 0,
       stagger: 0,
       phase: 1,
+      phaseAdds: 0,
       sealOpen: 0,
       exposed: 0,
       openingDodged: false,
@@ -1947,7 +1949,12 @@ export class CombatSim {
   }
 
   private bossView(e: Enemy): BossView {
-    return { kind: e.kind, x: e.x, z: e.z, heading: e.heading, phase: e.phase, sealOpen: e.sealOpen, exposed: e.exposed, stun: e.stun, lastAttack: e.lastBossAttack, cd: e.cd, attacks: e.def.attacks, adds: this.enemies.filter((x) => x.add && x.group === `${e.group}+adds` && x.state !== 'dissolve').length };
+    const adds = this.enemies.filter((x) => x.add && x.group === `${e.group}+adds` && x.state !== 'dissolve').length;
+    return {
+      kind: e.kind, x: e.x, z: e.z, heading: e.heading, phase: e.phase, sealOpen: e.sealOpen,
+      exposed: e.exposed, stun: e.stun, lastAttack: e.lastBossAttack, cd: e.cd, attacks: e.def.attacks, adds,
+      summonSlots: e.kind === 'pikeur' ? pikeurSummonSlots(e.phase, e.hp / e.maxHp, adds, e.phaseAdds) : undefined,
+    };
   }
 
   private teachBossOpening(e: Enemy, weak: boolean, armored: boolean): void {
@@ -1986,6 +1993,7 @@ export class CombatSim {
     const ph = bossPhase(e.hp / e.maxHp, e.def.phases ?? []);
     if (ph <= e.phase) return;
     e.phase = ph;
+    e.phaseAdds = 0;
     // a checkpoint per phase: undone and back, the boss starts where you left it (playtest round 5)
     const g = this.groups[e.group];
     if (g && e.boss) g.bossPhase = Math.max(g.bossPhase ?? 1, ph);
@@ -3078,6 +3086,7 @@ export class CombatSim {
   private summon(e: Enemy, kind: string, n: number): void {
     const def = enemyDef(kind);
     if (!def) return;
+    if (e.kind === 'pikeur') n = Math.min(n, this.bossView(e).summonSlots ?? 0);
     let made = 0;
     for (let i = 0; i < n; i++) {
       if (this.live().length >= AI.maxActive) break;
@@ -3090,6 +3099,7 @@ export class CombatSim {
       add.state = 'approach';
       made++;
     }
+    if (e.kind === 'pikeur') e.phaseAdds += made;
     if (made) this.out.push({ type: 'summon', e, kind, n: made });
   }
 

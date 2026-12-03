@@ -113,6 +113,10 @@ export interface HumanResult {
   phaseTwoNewAttack: boolean;
   windupSwings: number;
   balsamAtStart: number;
+  enemyHp: number;
+  peakAdds: number;
+  addsByPhase: Record<number, number>;
+  lateAdds: number;
 }
 
 export interface HumanOpts {
@@ -275,6 +279,11 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
   const unfairBy: Record<string, number> = {};
   const hurtBy: Record<string, number> = {};
   const limit = o.seconds ?? (isBoss ? 240 : 150);
+  const seenEnemies = new Set<string>();
+  const addsByPhase: Record<number, number> = {};
+  let enemyHp = 0;
+  let peakAdds = 0;
+  let lateAdds = 0;
   let sec = 0;
   let won = false;
 
@@ -495,6 +504,17 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
     }
     const inp: SimInput = { x: px, y: 0, z: pz, yaw: camYaw, moveX, moveZ, attackDown: down, attackPressed: press, bannPressed: bann, dodgePressed: dodge, running, blocked: false, safe: null, era: enc.era, time, skill };
     const evs = sim.step(dt, inp);
+    const boss = sim.enemies.find((e) => e.boss);
+    for (const e of sim.enemies) {
+      if (seenEnemies.has(e.id)) continue;
+      seenEnemies.add(e.id);
+      enemyHp += e.maxHp;
+      if (boss && e.add) {
+        addsByPhase[boss.phase] = (addsByPhase[boss.phase] ?? 0) + 1;
+        if (boss.hp / boss.maxHp <= 0.25) lateAdds++;
+      }
+    }
+    peakAdds = Math.max(peakAdds, sim.enemies.filter((e) => e.add && e.state !== 'dissolve').length);
     log.observe(dt, evs, { sim, onScreen, feedback: { sound: true, particles: true, shake: true, numbers: true } });
     for (const ev of evs) {
       if (ev.type === 'dodge') push = { vx: ev.vx, vz: ev.vz, t: ev.dur, dur: ev.dur };
@@ -580,6 +600,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
     phaseTwoNewAttack,
     windupSwings,
     balsamAtStart: P.balsam,
+    enemyHp, peakAdds, addsByPhase, lateAdds,
   };
   for (const f of fights) for (const [k, h] of Object.entries(f.hitsBy)) if (h.unfair) unfairBy[k] = (unfairBy[k] ?? 0) + h.unfair;
   return r;

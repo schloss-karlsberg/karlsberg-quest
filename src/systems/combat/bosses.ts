@@ -27,6 +27,8 @@ export interface BossView {
   attacks: readonly EnemyAttackDef[];
   /** Adds of this boss still standing. */
   adds: number;
+  /** Pikeur only: room left within this phase’s reinforcement budget. */
+  summonSlots?: number;
 }
 
 export const BOSS_TURN: Record<string, number> = { schuldbuch: 1.4, pikeur: 2.6, strohmann: 1.0, steinbrecher: 1.1 };
@@ -63,7 +65,7 @@ export function chooseBossAttack(b: BossView, d: number): EnemyAttackDef | null 
       if (d < 6.5) return alternate('seitenschlag', 'siegel');
       return ready('siegel') ?? (b.adds < maxAdds ? ready('mahnung') : null);
     case 'pikeur':
-      if (b.adds < Math.min(3, b.phase) && b.phase >= 2) {
+      if ((b.summonSlots ?? 0) > 0) {
         const s = ready('anblasen');
         if (s) return s;
       }
@@ -123,6 +125,12 @@ export function bossHitMul(b: BossView, from: { x: number; z: number }, kind: 'l
     default:
       return { mul: 1, weak: false, armored: false };
   }
+}
+
+/** Pikeur reinforcements have one shared budget for the phase roar and the horn. */
+export function pikeurSummonSlots(phase: number, fraction: number, living: number, spawned: number): number {
+  if (phase < 2 || fraction <= 0.25) return 0;
+  return Math.max(0, Math.min(2 - living, 2 - spawned));
 }
 
 /** What a boss summons (kind and how many) in its phase. */

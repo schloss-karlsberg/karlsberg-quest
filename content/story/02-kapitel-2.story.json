@@ -1035,6 +1035,20 @@
       ],
       "on": [
         {
+          "id": "k2_11-damm-balsam",
+          "when": {
+            "all": [
+              { "enter": { "x": 874, "z": -883, "r": 30, "era": "1793-02" } },
+              { "not": { "flag": "k2.damm_balsam" } },
+              { "not": { "quest": { "id": "q.k2.parforce", "objective": "pikeur" } } }
+            ]
+          },
+          "do": [
+            { "do": "flag", "set": { "k2.damm_balsam": true } },
+            { "do": "item", "item": "item.balsam", "count": 1 }
+          ]
+        },
+        {
           "id": "k2_11-heute",
           "when": {
             "all": [{ "era": "today" }, { "not": { "quest": { "id": "q.k2.parforce", "objective": "pikeur" } } }]

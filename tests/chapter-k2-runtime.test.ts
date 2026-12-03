@@ -216,6 +216,23 @@ describe('Campaign transitions', () => {
     expect(after.version).toBe(legacy.version);
   });
 
+  it('grants the dam approach balm once before the fight and keeps the receipt on Continue', async () => {
+    const { state, events, step, position, changeEra, start } = await setup('k2', 'k2_11');
+    const grant = vi.fn();
+    events.on('item:grant', grant);
+    step(2);
+    expect(grant).not.toHaveBeenCalled();
+    Object.assign(position, { x: 874, z: -883 });
+    step();
+    expect(grant).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ item: 'item.balsam', count: 1 }));
+    expect(state.state.flags['k2.damm_balsam']).toBe(true);
+    changeEra('today');
+    changeEra(night);
+    start();
+    step(2);
+    expect(grant).toHaveBeenCalledOnce();
+  });
+
   it('reoffers the missed Landremont echo in February, even without the departure clue', async () => {
     const { state, events, story, step, position, changeEra } = await setup('k2', 'k2_11');
     const echoes = vi.fn();
