@@ -6,8 +6,8 @@ import { MemoryStorage, SETTINGS_KEY, SettingsStore } from '../src/core/save';
 import { GROUND, type GameData, type PathGraphFile } from '../src/data/types';
 import minimap from '../src/systems/minimap';
 import { drawHistoricPaths, drawModernPaths, paintHistoricPaths } from '../src/systems/minimap/paths';
-import { MAP_MPP, MAP_SIZE, mapStyle, playerHeading, projectMarker } from '../src/systems/minimap/projection';
-import { drawMapFootprints, drawMapGoal, drawMapPaper, drawMapPlayer } from '../src/systems/travel/map-art';
+import { fitPlaceLabel, MAP_MPP, MAP_SIZE, mapStyle, playerHeading, projectMarker } from '../src/systems/minimap/projection';
+import { drawMapFootprints, drawMapGoal, drawMapPaper, drawMapPlayer, mapImage } from '../src/systems/travel/map-art';
 import { Hud } from '../src/ui/hud';
 
 describe('minimap projection', () => {
@@ -38,8 +38,18 @@ describe('minimap projection', () => {
     const past = mapStyle('1789');
     expect(past.modernPaths).toBe(false);
     expect(past.sheetAlpha).toBeGreaterThan(today.sheetAlpha);
+    expect(past.footprintAlpha).toBeGreaterThan(today.footprintAlpha);
     expect(mapStyle('1796')).toBe(past);
     expect(mapStyle('today')).toBe(today);
+  });
+
+  it('measures a full label and adds an ellipsis without splitting a grapheme', () => {
+    const canvas = {
+      measureText: (text: string) => ({ width: [...text.normalize('NFC')].length * 9 }),
+    } as Pick<CanvasRenderingContext2D, 'measureText'>;
+    expect(fitPlaceLabel('Ehrenhof', 74, canvas)).toBe('Ehrenhof');
+    expect(fitPlaceLabel('Ba\u0308umchen am Taleingang', 27, canvas)).toBe('Ba\u0308…');
+    expect(fitPlaceLabel('Ehrenhof', 8, canvas)).toBe('');
   });
 
   it('uses the full clockwise heading or snaps in 45-degree steps', () => {
@@ -126,7 +136,7 @@ function stubMinimap() {
     fillRect: vi.fn(), drawImage: vi.fn(), translate: vi.fn<CanvasRenderingContext2D['translate']>(),
     strokeText: vi.fn<CanvasRenderingContext2D['strokeText']>(), strokeRect: noop,
     beginPath: noop, stroke: noop, save: noop, rotate: noop, moveTo: noop, lineTo: noop, closePath: noop,
-    fill: noop, restore: noop, fillText: noop,
+    fill: noop, restore: noop, fillText: vi.fn(),
   };
   const canvas = { hidden: true, offsetWidth: 0, getContext: () => g, setAttribute: noop, remove: noop };
   const hud = { staged: false, objectiveTarget: null as { x: number; z: number } | null };
@@ -203,6 +213,22 @@ describe('minimap rendering', () => {
     expect(g.drawImage).toHaveBeenCalledExactlyOnceWith(layer, -44.5, -44.5, 90, 90, 0, 0, MAP_SIZE, MAP_SIZE);
     expect(createImageData).toHaveBeenCalledTimes(1);
     expect(putImageData).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the survey sheet and draws a complete nearby place name beside north', () => {
+    const { ctx, canvas, g, era } = stubMinimap();
+    Object.assign(g, { measureText: (text: string) => ({ width: text.length * 9 }) });
+    era.current = '1796';
+    Object.assign(ctx.player.position, { x: 1394, z: -1469 });
+    canvas.offsetWidth = MAP_SIZE;
+    // a loaded survey sheet (the stub image has no pixels of its own)
+    Object.assign(mapImage(ctx.data), { naturalWidth: 1075 });
+    minimap.init(ctx);
+    minimap.frame(0.1);
+    expect(g.fillText).toHaveBeenNthCalledWith(1, 'Standpunkt…', 28, 17);
+    // the 1796 minimap keeps its survey sheet under the historical paths (review of PR #205)
+    expect(g.drawImage).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(g.drawImage).mock.calls[0]![0]).toBe(mapImage(ctx.data));
   });
 
   it('keeps a distant northwest goal below the north label and on its bearing', () => {

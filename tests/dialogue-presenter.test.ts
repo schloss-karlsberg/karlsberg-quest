@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DialoguePresenter, MAX_QUEUE, type DialogueItem } from '../src/systems/story/dialogue/presenter';
+import { DialoguePresenter, MAX_QUEUE, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
 import { speakerMeta } from '../src/systems/story/dialogue/speakers';
 import '../src/systems/story/strings';
 
@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function setup(touch = false, held?: (item: DialogueItem) => boolean) {
+function setup(touch = false, held?: (item: DialogueItem) => boolean, options?: Partial<PresenterOptions>) {
   const shown: Array<string | undefined> = [];
   const presenter = new DialoguePresenter({
     layer: new ElementStub() as unknown as HTMLElement,
@@ -33,6 +33,7 @@ function setup(touch = false, held?: (item: DialogueItem) => boolean) {
     touch: () => touch,
     held,
     onShow: (item) => shown.push(item.id),
+    ...options,
   });
   return { presenter, shown };
 }
@@ -162,6 +163,33 @@ describe('urgent dialogue presentation', () => {
     presenter.skip();
     expect(presenter.busy).toBe(false);
     expect(shown).toEqual(['briefing', 'liese']);
+  });
+
+  it('keeps the voiced quest directions through a queued story line and a priority promotion', () => {
+    const stop = vi.fn();
+    const clip = { playing: true, done: false, stop };
+    const clips = {
+      preload: vi.fn(),
+      take: (id: string) => id === 'laub-directions' ? { id, seconds: 4, buffer: {} } : null,
+    } as PresenterOptions['clips'];
+    const voice = { playClip: () => clip } as unknown as PresenterOptions['voice'];
+    const { presenter, shown } = setup(false, undefined, { voice, clips });
+    presenter.enqueue(line('laub-directions', {
+      questSpeech: true, ms: 3000, text: 'Gehen Sie in den Ehrenhof und hören Sie zu.',
+    }));
+    presenter.update(0.5);
+    presenter.enqueue(line('marlene-morning', { speaker: 'marlene', authored: true }));
+    presenter.enqueue(line('dodge-tip', { priority: 'now' }));
+    presenter.update(2.5);
+    expect(shown).toEqual(['laub-directions']);
+    expect(stop).not.toHaveBeenCalled();
+    clip.playing = false;
+    clip.done = true;
+    presenter.update(1);
+    expect(shown).toEqual(['laub-directions', 'dodge-tip']);
+    expect(stop).toHaveBeenCalledTimes(1);
+    presenter.skip();
+    expect(presenter.current?.id).toBe('marlene-morning');
   });
 
   it('leaves the current line playing when an urgent line has expired', () => {

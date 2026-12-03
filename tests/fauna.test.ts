@@ -8,7 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { Group, type Mesh, type SkinnedMesh, Vector3 } from 'three';
+import { Group, type Mesh, type MeshStandardMaterial, type SkinnedMesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
@@ -16,7 +16,7 @@ import type { LoadedModel } from '../src/assets/loader';
 import { CENTRE_FRAC } from '../src/systems/animals/runtime';
 import { ANIMAL_HEAD, carriageFor, gaitsFor, kneePoint, resolveAnimalClip, shotEnvelope } from '../src/systems/fauna/locomotion';
 import { type AnimalFactoryArgs, type AnimalRuntime, FaunaRegistry } from '../src/systems/fauna/registry';
-import { FAUNA_SPECS, FAUNA_SPEC_IDS, GENERIC_DOG, type PaintVertex, paintColour, patchNoise, resolveFaunaSpec } from '../src/systems/fauna/specs';
+import { FAUNA_SPECS, FAUNA_SPEC_IDS, GENERIC_DOG, type PaintVertex, paintColour, paintWeight, patchNoise, resolveFaunaSpec } from '../src/systems/fauna/specs';
 import { HEAD_DOWN, POSES, RUN_STRIDE_PER_LENGTH, STANDIN_CLIPS, STANDIN_SOURCE, type StandInLoader, StandInAnimal, planClip, standinSupported } from '../src/systems/fauna/standin';
 import {
   ANIMAL_CLIPS,
@@ -186,16 +186,19 @@ describe('spec table v0', () => {
       const s = resolveFaunaSpec(id).spec;
       expect(s.paint!.some((r) => r.patches !== undefined)).toBe(false); // no spots on the fawn either
       expect(paintColour(s, v({ fz: 0.02, fy: 0.8 }))).toBe(0xece6da); // rump patch
-      // its winter size (TASK-080): the whole rump down to the top of the thighs, the pale
-      // underside of the tail and the stump itself; not down the hind legs
-      expect(paintColour(s, v({ fz: 0.09, fy: 0.62 }))).toBe(0xece6da);
       expect(paintColour(s, v({ fz: 0.05, fy: 0.9, slot: 'Main_Light' }))).toBe(0xece6da);
       for (const bone of ['Tail1', 'Tail2', 'Tail3']) expect(paintColour(s, v({ bone, fz: 0.3 }))).toBe(0xece6da);
-      // a little way round the haunches at mid height, so it shows from the side; the back line
-      // above it, the thigh below it and the flank stay coat
-      expect(paintColour(s, v({ fz: 0.12, fy: 0.8 }))).toBe(0xece6da);
-      expect(paintColour(s, v({ fz: 0.12, fy: 0.95 }))).toBe(s.palette.Main);
-      expect(paintColour(s, v({ fz: 0.12, fy: 0.62 }))).toBe(s.palette.Main);
+      const rump = s.paint!.find((rule) => rule.rump)!;
+      const weights = [0.08, 0.12, 0.14, 0.16].map((fz) => paintWeight(rump, v({ fz, fy: 0.82 }), s.seed));
+      expect(weights[0]).toBe(1);
+      expect(weights[1]).toBeGreaterThan(0.9); // broadside core stays bright
+      expect(weights[2]).toBeGreaterThan(0.2);
+      expect(weights[2]).toBeLessThan(weights[1]!);
+      expect(weights[3]).toBe(0);
+      const blended = paintColour(s, v({ fz: 0.14, fy: 0.82 }))!;
+      expect(blended).toBeGreaterThan(s.palette.Main!);
+      expect(blended).toBeLessThan(0xece6da);
+      expect(paintWeight(rump, v({ fz: 0.12, fy: 0.62 }), s.seed)).toBe(0);
       expect(paintColour(s, v({ fz: 0.16, fy: 0.8 }))).toBe(s.palette.Main);
       expect(paintColour(s, v({ fz: 0.05, fy: 0.5 }))).toBe(s.palette.Main);
       expect(paintColour(s, v({}))).toBe(s.palette.Main); // grey flank
@@ -428,6 +431,39 @@ async function realRegistry() {
 const run = (reg: FaunaRegistry<StandInAnimal>, s: number, cam = { x: 0, y: 1.6, z: 4 }) => {
   for (let i = 0; i < Math.round(s * 60); i++) reg.tick(1 / 60, cam, TICK);
 };
+
+it('dithers tour dogs at the third-person lens and draws them whole in other views', async () => {
+  const reg = await realRegistry();
+  const dog = reg.spawn('dog.diane', { x: 1.25, z: 0, keepAlive: true });
+  const fawn = reg.spawn('reh.kitz', { x: 0, z: 0, keepAlive: true });
+  await Promise.all([dog.ready, fawn.ready]);
+  const lens = { x: 0, y: 0.3, z: 0 };
+  const env = { reducedMotion: true, thirdPersonChest: { x: 0, y: 0.8, z: -5 } };
+  const materials: MeshStandardMaterial[] = [];
+  dog.root.traverse((object) => {
+    const mesh = object as SkinnedMesh;
+    if (mesh.isSkinnedMesh && mesh.visible && !Array.isArray(mesh.material)) materials.push(mesh.material as MeshStandardMaterial);
+  });
+  expect(materials.length).toBeGreaterThan(0);
+  run(reg, 0.5, lens);
+  reg.tick(0, lens, env);
+  expect(materials[0]!.opacity).toBeCloseTo(0.5);
+  expect(dog.root.visible).toBe(true);
+
+  dog.root.position.set(0, 0, -2);
+  reg.tick(0, lens, env);
+  expect(dog.root.visible).toBe(false);
+  expect(fawn.root.visible).toBe(true);
+
+  reg.tick(0, lens, TICK);
+  expect(dog.root.visible).toBe(true);
+  expect(materials[0]!.opacity).toBe(1);
+
+  dog.root.position.set(1.6, 0, 0);
+  reg.tick(0, lens, env);
+  expect(materials[0]!.opacity).toBe(1);
+  reg.clear();
+});
 
 /** Skinned vertices of the drawn parts in the animal's root frame, with their dominant bone. */
 function verts(a: Animal): { v: Vector3; bone: string }[] {

@@ -1,3 +1,4 @@
+import { PerspectiveCamera } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_KEY } from '../src/core/save';
 import { serializeState } from '../src/core/state';
@@ -5,6 +6,8 @@ import { CardDirector } from '../src/ui/cards';
 import { Hud } from '../src/ui/hud';
 import { createProgressionSlice } from '../src/systems/progression/logic';
 import { createStorySlice } from '../src/systems/story/engine';
+import { CameraTakeover, HANDBACK_S, OverrideSlot } from '../src/systems/cinematic/takeover';
+import travel from '../src/systems/travel';
 import { TRAVEL_DE } from '../src/systems/travel/strings';
 import { disposeTravel, setupTravel } from './travel-fixture';
 
@@ -23,6 +26,41 @@ it('uses the shared walking leg on the full map when the saved story coordinates
 
   hud.questLead = { ...hud.questLead, target: null, destination: null };
   expect(hooks.state().goal).toBeNull();
+});
+
+it('suspends the trail through a photo shot and its camera hand-back', () => {
+  const { ctx, events, hooks, player } = setupTravel();
+  ctx.camera = new PerspectiveCamera();
+  Object.assign(ctx.era, { info: { palace: 'complete' } });
+  Object.assign(ctx.world, { water: { depthInside: () => 0 }, pathAt: () => 0 });
+  Object.assign(ctx.world.collider, { resolve: () => ({ hit: false }) });
+  Object.defineProperty(ctx.ui.hud, 'objectiveTarget', { value: { x: player.position.x + 30, z: player.position.z } });
+  hooks.trail(true);
+  travel.frame(1 / 60);
+  const trail = ctx.scene.getObjectByName('travel-trail')!;
+  expect(trail.visible).toBe(true);
+
+  let now = 0;
+  const slot = new OverrideSlot((active) => events.emit('camera:override', { active }));
+  const takeover = new CameraTakeover({ slot, player, events, now: () => now, reducedMotion: () => false });
+  ctx.cinematic = takeover;
+  slot.set(() => {});
+  expect(trail.visible).toBe(true);
+  slot.set(null);
+  expect(takeover.takeCamera('photo', (cam) => cam.position.set(1, 2, 3))).toBe(true);
+  expect(trail.visible).toBe(false);
+  slot.fn!(ctx.camera);
+  takeover.releaseCamera('photo');
+  now = HANDBACK_S * 500;
+  slot.fn!(ctx.camera);
+  travel.frame(1 / 60);
+  expect(trail.visible).toBe(false);
+  expect(hooks.trail().visible).toBe(false);
+
+  now = HANDBACK_S * 1000;
+  slot.fn!(ctx.camera);
+  travel.frame(1 / 60);
+  expect(trail.visible).toBe(true);
 });
 
 describe('travel discoveries', () => {

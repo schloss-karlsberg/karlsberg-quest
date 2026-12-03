@@ -42,7 +42,7 @@ const playthroughs = [...tour, ...k1, ...k2, ...k3, ...k4, ...endings, 'quests',
 /** The placeholder story, quests and packs that feature specs boot instead of the real chapters. */
 const testContent = ['quests', 'pacing', 'npc', 'chronik', 'court', 'progression', 'hunt-ext', 'interiors', 'pol-flow', 'photo', 'touch', 'voice', 'integration'];
 const hudAndMenus = [
-  'accessibility', 'pacing', 'pol-flow', 'readability', 'touch', 'touch-layout', 'minimap', 'perf', 'skills', 'chronik', 'notes',
+  'accessibility', 'pacing', 'pol-flow', 'readability', 'desktop-layout', 'touch', 'touch-layout', 'minimap', 'perf', 'skills', 'chronik', 'notes',
   'progression', 'story', 'photo', 'party', 'quests', 'npc', 'tour-slice', 'chapter-prolog', 'kastanien', 'bauwagen', 'framerate',
 ];
 const touchUi = ['touch', 'touch-layout', 'cinematic', 'animals', 'minimap', 'photo', 'party', 'tour-slice', 'chapter-prolog', 'kastanien', 'bauwagen', 'pol-flow', 'readability'];

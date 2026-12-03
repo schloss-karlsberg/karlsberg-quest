@@ -661,25 +661,98 @@ html[data-kq-contrast] .kq-wm-dist {
   border-color: #fff;
 }
 
-/* A short landscape window needs room above the vitals and below the view for radio. */
-@media (orientation: landscape) and (max-width: 950px) and (max-height: 430px) {
+/* Compact keyboard HUD: the left column ends above the vitals. The compass and boss
+   band sit between that column and the minimap. Dialogue, captions and the prompt
+   use the wider lower band, clear of the vitals. */
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 500px) {
+  html:not([data-kq-touch]) .kq-root {
+    --kq-short-left: 216px;
+    --kq-short-right: 18px;
+    --kq-short-band-right: calc(var(--kq-short-right) + 112px * var(--kq-minimap-slot, 0));
+    --kq-short-radio-bottom: 12px;
+    --kq-short-radio-width: min(420px, 50vw, calc(100vw - var(--kq-short-left) - var(--kq-short-right)));
+    --kq-short-radio-height: 22dvh;
+  }
+  html:not([data-kq-touch]) .kq-hud .kq-tl {
+    max-width: 190px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqq-tq {
+    padding: 4px 10px 4px 8px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqq-to {
+    font-size: 14px;
+    line-height: 1.2;
+  }
   html:not([data-kq-touch]) .kq-hud .kq-dock-vitals {
-    bottom: 58px;
+    bottom: 46px;
+    gap: 3px;
+  }
+  html:not([data-kq-touch]) .kq-hud:has(.kq-oil.kq-hidden + .kq-stance:empty) .kq-dock-vitals {
+    bottom: 14px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kq-dock-vitals :is(.kqc-vitals, .kqc-bann, .kqc-skills, .kqp-xp, .kqp-quick) {
+    padding-block: 4px;
+  }
+  html:not([data-kq-touch]) .kq-hud :is(.kq-oil, .kq-stance) {
+    bottom: 14px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kq-stance {
+    font-size: 16px;
   }
   html:not([data-kq-touch]) .kq-hud .kq-oil-gauge {
-    height: 28px;
+    height: 24px;
   }
-  html:not([data-kq-touch]) .kq-root .kqs-dlg,
-  html:not([data-kq-touch]) .kq-root .kqs-dlg.kqs-dlg-raised {
+  html:not([data-kq-touch]) .kq-root > .kq-minimap {
+    --kq-minimap-size: 104px;
+    top: 12px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kq-toasts {
+    top: calc(66px + 58px * var(--kq-minimap-slot, 0));
+    max-width: min(185px, 24vw);
+  }
+  html:not([data-kq-touch]) .kq-hud :is(.kq-compass, .kq-dock-boss:has(.kqc-boss:not([style*='display: none']))),
+  html:not([data-kq-touch]) .kq-root .kqc-tell {
+    left: var(--kq-short-left);
+    right: var(--kq-short-band-right);
+    width: auto;
+    transform: none;
+  }
+  html:not([data-kq-touch]) .kq-hud .kq-dock-boss:has(.kqc-boss:not([style*='display: none'])) {
+    top: 86px;
+  }
+  html:not([data-kq-touch]) .kq-root .kqc-tell {
+    top: max(86px, calc(var(--kq-boss-bottom, 0px) + 8px));
+    bottom: auto;
+  }
+  html:not([data-kq-touch]) .kq-root .kqc-tell span {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    font-size: calc(17px * var(--sub-scale, 1));
+  }
+  html:not([data-kq-touch]) .kq-hud :is(.kq-click-to-play, .kq-bullet-time) {
+    left: calc((100% + var(--kq-short-left) - var(--kq-short-band-right)) / 2);
+    max-width: calc(100% - var(--kq-short-left) - var(--kq-short-band-right));
+    white-space: normal;
+  }
+  html:not([data-kq-touch]) .kq-hud .kq-click-to-play .kq-ctp-text {
+    gap: 5px;
+  }
+
+  html:not([data-kq-touch]) .kq-root:has(.kq-court-meter:not(.kq-court-off)),
+  html:not([data-kq-touch]) body:not(.kq-in-combat) .kq-root:has(.kq-prompt.show) {
+    --kq-short-radio-bottom: 82px;
+  }
+  html:not([data-kq-touch]) .kq-root :is(.kqs-dlg, .kqs-dlg.kqs-dlg-raised) {
     top: auto;
-    bottom: 12px;
-    /* Keep the 18 + 190 px vitals column clear, with 4 px between panels. */
-    --kq-short-dialogue-width: min(420px, 50vw, calc(100vw - 224px));
-    left: max(50%, calc(212px + var(--kq-short-dialogue-width) / 2));
-    width: var(--kq-short-dialogue-width);
+    bottom: var(--kq-short-radio-bottom);
+    left: max(var(--kq-short-left), calc((100% - var(--kq-short-radio-width)) / 2));
+    width: var(--kq-short-radio-width);
+    transform: translateY(18px);
   }
-  html:not([data-kq-touch]) .kq-root:has(.kq-court-meter:not(.kq-court-off)) .kqs-dlg {
-    bottom: 82px;
+  html:not([data-kq-touch]) .kq-root .kqs-dlg.kqs-show {
+    transform: none;
   }
   html:not([data-kq-touch]) .kq-root .kqs-dlg .kqs-portrait,
   html:not([data-kq-touch]) .kq-root .kqs-dlg .kqs-dlg-body::before {
@@ -687,15 +760,73 @@ html[data-kq-contrast] .kq-wm-dist {
   }
   html:not([data-kq-touch]) .kq-root .kqs-dlg .kqs-dlg-body {
     min-width: 0;
-    max-height: 22vh;
+    max-height: var(--kq-short-radio-height);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 6px 12px;
   }
+  html:not([data-kq-touch]) .kq-hud .kq-prompt {
+    left: calc((100% + var(--kq-short-left) - var(--kq-short-right)) / 2);
+    bottom: 32px;
+    max-width: calc(100% - var(--kq-short-left) - var(--kq-short-right));
+    font-size: 15px;
+    white-space: normal;
+  }
+  html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits]) .kq-root .kq-hud .kq-subtitles {
+    left: var(--kq-short-left);
+    right: var(--kq-short-right);
+    bottom: 16px;
+    width: auto;
+    transform: none;
+    font-size: calc(18px * var(--sub-scale, 1));
+    overflow-wrap: anywhere;
+  }
+  html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits]) body:not(.kq-in-combat)
+    .kq-root:has(.kq-prompt.show):not(:has(.kqs-dlg.kqs-show)) .kq-hud .kq-subtitles {
+    bottom: 86px;
+  }
+  html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits])
+    .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-subtitles {
+    bottom: calc(var(--kq-short-radio-bottom) + var(--kq-short-radio-height) + 8px);
+  }
+  /* A boss fight with a radio line up: the telegraph, a notice and the captions share the strip
+     between the boss band and the card. The card scrolls a little sooner and only the newest sound
+     caption stays, as on the phone band (review of PR #205: they overlapped at 640×360). */
+  html:not([data-kq-touch]) .kq-root:has(.kqc-boss:not([style*='display: none'])):has(.kqs-dlg.kqs-show) {
+    --kq-short-radio-height: 20dvh;
+  }
+  html:not([data-kq-touch]) .kq-root:has(.kqc-boss:not([style*='display: none'])):has(.kqs-dlg.kqs-show)
+    .kq-hud .kq-subtitles > div.kq-sub-sound:not(:last-child) {
+    display: none;
+  }
+
+  html:not([data-kq-touch]) .kq-modal.kq-pause {
+    padding: 16px 24px;
+  }
+  html:not([data-kq-touch]) .kq-pause > h2 {
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+  html:not([data-kq-touch]) .kq-pause > .actions:empty {
+    display: none;
+  }
+  html:not([data-kq-touch]) .kq-pause :is(.kq-menu, .kq-pause-destinations) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 10px;
+  }
+  html:not([data-kq-touch]) .kq-pause :is(.kq-pause-destinations, [data-testid='resume']) {
+    grid-column: 1 / -1;
+  }
+  html:not([data-kq-touch]) .kq-pause .kq-menu :is(.kq-btn, .kq-link) {
+    font-size: 16px;
+    line-height: 1.2;
+    padding: 5px 8px;
+  }
 }
 
 /* The full-size court chip occupies the top centre. Dock raised radio below that band. */
-@media (min-height: 431px) or (min-width: 951px) {
+@media (min-height: 501px) or (min-width: 951px) {
   html:not([data-kq-touch]) .kq-root:has(.kq-court-meter:not(.kq-court-off)) .kqs-dlg.kqs-dlg-raised {
     top: max(196px, calc(56px + env(safe-area-inset-top, 0px)));
   }
@@ -741,13 +872,21 @@ html[data-kq-reduced-motion] :is(
   overflow-wrap: anywhere;
 }
 
-@media (orientation: landscape) and (max-width: 950px) and (max-height: 430px) {
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 500px) {
   html:not([data-kq-touch]) .kq-root > .kq-action-notice {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    max-width: min(360px, 48vw);
+    top: 86px;
+    left: var(--kq-short-left);
+    right: var(--kq-short-band-right);
+    width: fit-content;
+    max-width: none;
+    margin-inline: auto;
   }
+  html:not([data-kq-touch]) .kq-root:has(.kqc-boss:not([style*='display: none'])) > .kq-action-notice {
+    top: max(calc(var(--kq-boss-bottom, 0px) + 8px), calc(var(--kq-tell-bottom, 0px) + 6px));
+  }
+}
+
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 430px) {
   html[data-kq-touch] .kq-root > .kq-action-notice {
     top: calc(62px + var(--kq-safe-t));
     left: calc(18px + var(--kq-safe-l) + var(--kq-phone-dialogue-width));

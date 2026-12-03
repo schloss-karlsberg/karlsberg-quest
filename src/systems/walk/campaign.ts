@@ -270,16 +270,19 @@ export const CAMPAIGN_WALKS = SOURCE.map(({ points, lines, ...leg }) => {
 /** Transient high-water marks: a reload or jump starts at the player's new position. */
 export class CampaignRemarkCursor {
   private readonly progress = new Map<string, number>();
+  private readonly missed = new Map<string, WalkRemark>();
   private previous: { x: number; z: number } | null = null;
 
   reset(): void {
     this.progress.clear();
+    this.missed.clear();
     this.previous = null;
   }
 
   update(beat: string | null, era: Era, position: { x: number; z: number }, flags: Readonly<Record<string, unknown>>, quiet: boolean) {
     const walked = this.previous !== null && Math.hypot(position.x - this.previous.x, position.z - this.previous.z) < 15;
     this.previous = { x: position.x, z: position.z };
+    if (!walked) this.missed.clear();
     for (const leg of CAMPAIGN_WALKS) {
       if (leg.beat !== beat || leg.era !== era || (leg.when && !!flags[leg.when.flag] !== leg.when.set)) continue;
       const { s, dist } = leg.path.project(position.x, position.z);
@@ -287,10 +290,24 @@ export class CampaignRemarkCursor {
       const previous = this.progress.get(leg.id);
       if (previous !== undefined && s <= previous) continue;
       this.progress.set(leg.id, s);
-      if (!quiet || !walked || previous === undefined || s - previous > 15) continue;
+      if (!walked || previous === undefined || s - previous > 15) {
+        this.missed.delete(leg.id);
+        continue;
+      }
       const remark = crossedRemark(leg.remarks, previous, s);
-      if (!remark) continue;
-      return { id: remark.line, line: leg.lines[leg.remarks.indexOf(remark)]! };
+      const missed = this.missed.get(leg.id);
+      // One slot per normal distance gap, including the final gap if the walk is still active.
+      // Keep at most one missed line, so a long conversation does not build up a backlog.
+      const end = leg.path.length - 1e-6;
+      const next = missed ?? remark;
+      if (!next || (!remark && !(previous < end && s >= end))) continue;
+      if (!quiet) {
+        if (remark && !missed) this.missed.set(leg.id, remark);
+        continue;
+      }
+      if (missed && remark) this.missed.set(leg.id, remark);
+      else this.missed.delete(leg.id);
+      return { id: next.line, line: leg.lines[leg.remarks.indexOf(next)]! };
     }
     return undefined;
   }

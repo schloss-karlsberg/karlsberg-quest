@@ -40,7 +40,7 @@ it('the roe coat is darker than the November haze, with a pale rump patch for co
     const spec = FAUNA_SPECS.find((s) => s.id === id)!;
     const coat = spec.palette!.Main!;
     expect(lum(coat), id).toBeLessThan(90);
-    const rump = spec.paint!.find((p) => p.z?.[0] === 0)!.colour;
+    const rump = spec.paint!.find((p) => p.rump)!.colour;
     expect(lum(rump) - lum(coat), id).toBeGreaterThan(120);
   }
 });

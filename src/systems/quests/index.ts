@@ -259,6 +259,12 @@ class QuestRuntime {
         else if (op === 'fail') this.book.close(id);
         else if (op === 'reset') this.book.reset(id);
       }),
+      // The slot stays taken through the blend back into the player's camera.
+      ev.on('camera:override', ({ active }) => {
+        const covered = active && !!ctx.cinematic?.cameraOwner;
+        ctx.ui.hud.waymark.el.hidden = covered;
+        this.sideMark.el.hidden = covered;
+      }),
       ev.on('quest:accept', ({ id }) => this.book.accept(id)),
       ev.on('quest:decline', () => (this.dirty = true)),
       // an objective's „Laterne anzünden (L)“ step leaves the line once it is done (R13-6)

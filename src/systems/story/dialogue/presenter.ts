@@ -21,6 +21,8 @@ export { LORE_TTL, LOW_TTL, MAX_QUEUE, NORMAL_TTL, STALE_GRACE } from './queue';
 export interface DialogueItem extends QueuedLine {
   interrupt?: boolean;
   authored?: boolean;
+  /** Quest dialogue keeps its reading slot until it is read or explicitly interrupted. */
+  questSpeech?: boolean;
   id?: string;
   speaker: string;
   text: string;
@@ -203,7 +205,10 @@ export class DialoguePresenter {
 
   enqueue(item: DialogueItem): void {
     // while the viewfinder suspends the presenter, a 'now' line only queues (it plays on resume)
-    const canInterrupt = !this.suspended && item.priority === 'now' && this.cur?.item.priority !== 'now' && !this.o.held?.(item);
+    const current = this.cur?.item;
+    const protectedReading = (current?.authored || current?.questSpeech) && (this.reading || this.clipPlaying);
+    const canInterrupt = !this.suspended && item.priority === 'now' && current?.priority !== 'now'
+      && (item.interrupt === true || !protectedReading) && !this.o.held?.(item);
     const interrupt = this.queue.push(item, canInterrupt);
     // the clip is hashed over the raw template ({Name} …); the displayed text is tried too
     if (this.o.clips) this.o.clips.preload([{ id: item.id, text: [item.text, substituteName(item.text, this.o.name())], speaker: this.o.meta(item.speaker).id }]);

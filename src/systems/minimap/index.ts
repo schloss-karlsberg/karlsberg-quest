@@ -3,9 +3,10 @@ import type { GameContext } from '../../core/context';
 import { defineSystem } from '../../core/systems';
 import { h } from '../../ui/dom';
 import { drawMapFootprints, drawMapGoal, drawMapPaper, drawMapPlayer, mapImage, type MapView } from '../travel/map-art';
+import { nearestPoint, SURVEY_POINTS } from '../travel/points';
 import { visitTourMembers } from '../walk';
 import { drawHistoricPaths, drawModernPaths, paintHistoricPaths } from './paths';
-import { MAP_MPP, MAP_SIZE, mapStyle, playerHeading, projectMarker } from './projection';
+import { fitPlaceLabel, MAP_MPP, MAP_SIZE, mapStyle, playerHeading, projectMarker } from './projection';
 
 const PERIOD = 0.1;
 const CENTER = MAP_SIZE / 2;
@@ -105,6 +106,8 @@ class Minimap {
     this.view.cx = player.position.x;
     this.view.cz = player.position.z;
     const style = mapStyle(era.current);
+    // The survey sheet's printed names can run past the crop; the measured place name beside
+    // north gives the nearby name whole.
     drawMapPaper(g, this.sheet, this.view, style.sheetAlpha);
     if (style.modernPaths) drawModernPaths(g, data.paths, this.view);
     else if (this.historicPaths) drawHistoricPaths(g, this.historicPaths, world.grid, this.view);
@@ -119,8 +122,17 @@ class Minimap {
     g.font = 'bold 12px Georgia, serif';
     g.lineWidth = 3;
     g.strokeStyle = '#f3ead6';
-    g.strokeText(this.north, 8, NORTH_BASELINE);
     g.fillStyle = '#2a2118';
+    const place = nearestPoint(this.view.cx, this.view.cz, SURVEY_POINTS);
+    if (place && place.d <= CENTER * MAP_MPP) {
+      const left = 28;
+      const label = fitPlaceLabel(place.point.name, MAP_SIZE - left - 8, g);
+      if (label) {
+        g.strokeText(label, left, NORTH_BASELINE);
+        g.fillText(label, left, NORTH_BASELINE);
+      }
+    }
+    g.strokeText(this.north, 8, NORTH_BASELINE);
     g.fillText(this.north, 8, NORTH_BASELINE);
   }
 

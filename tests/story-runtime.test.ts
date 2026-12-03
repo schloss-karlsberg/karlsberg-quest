@@ -377,6 +377,7 @@ it('holds Laub’s Küchenhof directions before the next speaker on Continue', a
     game.tick(0.1);
     const line = radio.state().dialogue;
     if (first < 0 && line?.text.startsWith(opening)) first = step;
+    if (first >= 0 && step - first < 20) expect(line?.text.startsWith(opening)).toBe(true);
     if (first >= 0 && line?.speaker === 'marlene') { next = step; break; }
   }
   expect(first).toBeGreaterThanOrEqual(0);

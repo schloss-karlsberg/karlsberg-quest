@@ -6,6 +6,7 @@
  * three.js beyond the animals' `root` positions; unit-tested with a fake factory in
  * tests/fauna.test.ts. The people registry's twin.
  */
+import { lensDistance, lensFade } from '../npc/look';
 import { type AnimRate, lodFor } from './locomotion';
 import { type FaunaSpec, FAUNA_SPEC_IDS, resolveFaunaSpec } from './specs';
 import { type Animal, type AnimalSpawnOpts, FAUNA_LOD, type FaunaApi, type FaunaSpecId } from './types';
@@ -14,7 +15,7 @@ import { type Animal, type AnimalSpawnOpts, FAUNA_LOD, type FaunaApi, type Fauna
 export interface AnimalRuntime extends Animal {
   readonly name: string;
   readonly keepAlive: boolean;
-  tick(f: { dt: number; rate: AnimRate; hidden: boolean; reducedMotion: boolean }): void;
+  tick(f: { dt: number; rate: AnimRate; hidden: boolean; reducedMotion: boolean; lensAlpha?: number }): void;
   drawStats(): { tris: number; calls: number };
 }
 
@@ -99,13 +100,17 @@ export class FaunaRegistry<A extends AnimalRuntime = AnimalRuntime> implements F
   }
 
   /** Once per rendered frame: the distance LOD (from the camera) and every animal's tick. */
-  tick(dt: number, cam: { x: number; y: number; z: number }, env: { reducedMotion: boolean; drawLimit?: number }): void {
+  tick(dt: number, cam: { x: number; y: number; z: number }, env: { reducedMotion: boolean; drawLimit?: number; thirdPersonChest?: { x: number; y: number; z: number } }): void {
     for (const a of [...this.animals.values()]) {
       const r = a.root.position;
       const d = Math.hypot(r.x - cam.x, r.y - cam.y, r.z - cam.z);
       const l = a.keepAlive ? { rate: 'full' as const, hidden: false } : lodFor(d, env.drawLimit ?? FAUNA_LOD.drawLimit, FAUNA_LOD);
       this.lods.set(a.id, l.hidden ? 'hidden' : l.rate);
-      a.tick({ dt, rate: l.rate, hidden: l.hidden, reducedMotion: env.reducedMotion });
+      const tourDog = a.specId === 'dog.diane' || a.specId === 'dog.bijou';
+      const lensAlpha = tourDog && env.thirdPersonChest
+        ? lensFade(lensDistance(cam, env.thirdPersonChest, r, a.info.headHeight))
+        : undefined;
+      a.tick({ dt, rate: l.rate, hidden: l.hidden, reducedMotion: env.reducedMotion, lensAlpha });
     }
   }
 

@@ -68,6 +68,7 @@ function setup(stranded = false) {
   const era = { current: '1789' };
   const position = { x: 1250, y: 0, z: -1200 };
   const bannerVisible = vi.fn();
+  const cinematic = { cameraOwner: null as string | null };
   const modals = { count: 0 };
   const hud = {
     inAction: false, showToast() {}, closeToast() {}, holdToast() {},
@@ -82,7 +83,7 @@ function setup(stranded = false) {
   cards.dialogueOpen = () => dialogueOpen;
   quests.init({
     events, state, save,
-    era, combatTargets: () => enemies,
+    era, cinematic, combatTargets: () => enemies,
     params: new URLSearchParams(),
     pause: { reasons, get paused() { return reasons.size > 0; } },
     scene: new Scene(),
@@ -105,13 +106,28 @@ function setup(stranded = false) {
     events.emit('game:start', { resumed });
   };
   return {
-    events, state, save, dialogue, pushReward, payout, start, era, hud, position, world, cards, bannerVisible, progression,
+    events, state, save, dialogue, pushReward, payout, start, era, cinematic, hud, position, world, cards, bannerVisible, progression,
     setCombat: (on: boolean) => { hud.inAction = on; },
     setEnemies: (targets: readonly EncounterTarget[]) => { enemies = targets; },
     setDialogue: (open: boolean) => { dialogueOpen = open; },
     unpause: () => reasons.clear(),
   };
 }
+
+it('keeps the active waymark out of the picture until the camera slot is free', () => {
+  const { events, cinematic, hud } = setup();
+  events.emit('camera:override', { active: true });
+  expect(hud.waymark.el).toMatchObject({ hidden: false }); // debug camera
+  events.emit('camera:override', { active: false });
+  cinematic.cameraOwner = 'cinematic';
+  events.emit('camera:override', { active: true });
+  expect(hud.waymark.el).toMatchObject({ hidden: true });
+  cinematic.cameraOwner = null;
+  events.emit('cinematic:end', { id: 'reh', skipped: true });
+  expect(hud.waymark.el).toMatchObject({ hidden: true });
+  events.emit('camera:override', { active: false });
+  expect(hud.waymark.el).toMatchObject({ hidden: false });
+});
 
 it('checkpoints the whole quest payout before saving progression from its rewards', () => {
   const { events, save, state } = setup();

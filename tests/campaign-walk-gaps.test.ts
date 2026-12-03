@@ -19,16 +19,34 @@ it.each(longWalks)('%s offers something to hear within every 20 seconds on the w
   }
 });
 
-it('offers the next route remark only while walking a quiet, active leg', () => {
+it.each(['k2-parkzaun', 'k3-ehrenhof'])('%s catches up on missed remarks one walking slot at a time', (id) => {
   const cursor = new CampaignRemarkCursor();
-  const leg = CAMPAIGN_WALKS.find(({ id }) => id === 'k3-ehrenhof')!;
-  const first = leg.remarks[0]!;
-  const second = leg.remarks[1]!;
-  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(first.at - 1), {}, true)).toBeUndefined();
-  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(first.at + 1), {}, false)).toBeUndefined();
-  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(second.at - 1), {}, true)).toBeUndefined();
-  expect(cursor.update(leg.beat, leg.era, leg.path.pointAt(second.at + 1), {}, true)?.id).toBe(second.line);
-  expect(cursor.update('k3_1', leg.era, leg.path.pointAt(leg.remarks[2]!.at + 1), {}, true)).toBeUndefined();
+  const leg = CAMPAIGN_WALKS.find((walk) => walk.id === id)!;
+  const [first, second, third] = leg.remarks;
+  const update = (s: number, quiet: boolean) => cursor.update(leg.beat, leg.era, leg.path.pointAt(s), {}, quiet);
+  let s = first!.at - 1;
+  expect(update(s, true)).toBeUndefined();
+  s += 2;
+  expect(update(s, false)).toBeUndefined();
+  const spoken: string[] = [];
+  for (; s < second!.at; s++) {
+    const heard = update(s, true);
+    if (heard) spoken.push(heard.id);
+  }
+  expect(spoken).toEqual([]);
+  expect(update(s, true)?.id).toBe(first!.line);
+  for (; s < third!.at; s++) expect(update(s, true)).toBeUndefined();
+  expect(update(s, true)?.id).toBe(second!.line);
+});
+
+it('can play the final deferred remark at the end of the leg if the route stays active', () => {
+  const cursor = new CampaignRemarkCursor();
+  const leg = CAMPAIGN_WALKS.find(({ id }) => id === 'k3-garten')!;
+  const last = leg.remarks.at(-1)!;
+  const update = (s: number, quiet: boolean) => cursor.update(leg.beat, leg.era, leg.path.pointAt(s), {}, quiet);
+  expect(update(last.at - 1, true)).toBeUndefined();
+  for (let s = last.at + 1; s < leg.path.length; s++) expect(update(s, false)).toBeUndefined();
+  expect(update(leg.path.length, true)?.id).toBe(last.line);
 });
 
 it('does not narrate the ground skipped by fast travel or by a reload', () => {

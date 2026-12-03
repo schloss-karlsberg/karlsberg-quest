@@ -26,7 +26,7 @@ async function sampleMinimap(page: Page, frames: number, shiftToPast = false) {
           if (method === 'fillRect' && start < 0) start = performance.now();
           calls[method]++;
           Reflect.apply(original, g, args);
-          if (method === 'fillText') {
+          if (method === 'fillText' && args[1] === 8) {
             ms += performance.now() - start;
             start = -1;
           }
@@ -145,6 +145,7 @@ test('minimap measures local Canvas 2D draws, routes the Registratur lead and yi
   const past = await sampleMinimap(page, 1);
   expect(past.calls.drawImage).toBe(2); // survey sheet and terrain paths
   expect(past.calls.strokeRect).toBe(1); // goal diamond
+  expect(past.calls.fillText).toBe(2); // nearby place and north
 
   const minimap = page.getByTestId('minimap');
   await page.evaluate(() => window.kq!.ctx.ui.hud.busy('stage-door-crack', true));
@@ -156,7 +157,7 @@ test('minimap measures local Canvas 2D draws, routes the Registratur lead and yi
     hud.busy('stage-door-crack', false, 0);
     hud.tickCalm(0);
   });
-  expect((await sampleMinimap(page, 1)).calls.fillText).toBe(1);
+  expect((await sampleMinimap(page, 1)).calls.fillText).toBe(past.calls.fillText);
   await expect(minimap).toBeVisible();
 });
 
@@ -260,6 +261,7 @@ test.describe('small landscape phone', () => {
     await page.goto(`${PLAY}&era=today&q=low`);
     await waitForHooks(page, ['story']);
     await expect(page.getByTestId('minimap')).toBeVisible();
+    await page.evaluate(() => window.kq!.teleport(524, -770));
     await expect.poll(async () => (await sampleMinimap(page, 1)).calls.drawImage).toBe(1);
 
     const { calls, ms, shiftMs, frameMs } = await sampleMinimap(page, 1, true);

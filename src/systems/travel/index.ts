@@ -186,6 +186,7 @@ class Travel {
   private journeyWait?: JourneyWait;
   private fadingCurtain?: { element: HTMLElement; timer: ReturnType<typeof setTimeout> };
   readonly trail = new Trail();
+  private guidanceCovered = false;
   private deepToastAt = -1e9;
   private trailFor = '';
   private bestD = Infinity;
@@ -1002,7 +1003,7 @@ class Travel {
     this.syncTripods();
     this.syncPois(dt);
     this.sprintBoost(dt);
-    this.updateTrail(dt);
+    if (!this.guidanceCovered) this.updateTrail(dt);
     // Laub announces the point beside a far goal
     this.openingQuiet = openingQuiet(this.openingQuiet, dt, ctx.storySpeech);
     if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel() && !this.chaseSegment()) {
@@ -1053,7 +1054,7 @@ class Travel {
     const cam = ctx.camera.position;
     for (const tp of this.tripods.values()) animateTripod(tp, dt, t, rf, Math.hypot(cam.x - tp.group.position.x, cam.z - tp.group.position.z), rm);
     for (const v of this.poiVis.values()) animatePoi(v, dt, t, rm, Math.hypot(cam.x - v.group.position.x, cam.z - v.group.position.z), rf);
-    this.trail.frame(dt, (x, z) => ctx.world.heightAt(x, z), rm);
+    if (!this.guidanceCovered) this.trail.frame(dt, (x, z) => ctx.world.heightAt(x, z), rm);
   }
 
   // ---- events -------------------------------------------------------------------------------
@@ -1088,6 +1089,13 @@ class Travel {
     ev.on('camera:override', ({ active }) => {
       if (active) lockJourney('camera');
       else this.journeyLocks.delete('camera');
+      // Scripted camera owners keep guidance out of the picture, including during their blend.
+      // Debug camera overrides still allow route inspections.
+      this.guidanceCovered = active && !!ctx.cinematic?.cameraOwner;
+      if (this.guidanceCovered) {
+        this.trail.mesh.visible = false;
+        this.setWayMarker(null);
+      }
     });
     ev.on('player:died', () => lockJourney('knockout'));
     ev.on('player:caught', () => {
@@ -1219,7 +1227,7 @@ class Travel {
             this.trail.visibleFor = 20;
           }
         }
-        return { points: [...this.trail.points], visible: this.trail.mesh.visible || this.trail.visibleFor > 0 };
+        return { points: [...this.trail.points], visible: !this.guidanceCovered && (this.trail.mesh.visible || this.trail.visibleFor > 0) };
       },
       route: (x, z) => this.routeTo(x, z),
       way: () => ({ blocked: this.wayBlocked, bearing: this.wayMarker }),
