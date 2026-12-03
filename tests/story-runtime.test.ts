@@ -590,9 +590,14 @@ describe('the frost patrol on Continue', () => {
     Object.assign(game.state.mutable.flags, {
       'shift.allowed': true, 'shift.target': '1793-02', 'shift.x': 1680, 'shift.z': -400, 'shift.r': 30,
     });
+    const radio = game.dialogue();
+    const warning = vi.fn();
+    game.events.on('dialogue:say', ({ id }) => { if (id === 'laub.k2.augen') warning(); });
     game.player.teleport(1500, -542);
     game.events.emit('game:start', { resumed: true });
     game.tick();
+    for (let i = 0; i < 13; i++) game.tick(0.25);
+    expect(warning).toHaveBeenCalledTimes(1);
     game.events.emit('hunt:alert', { state: 'chasing', level: 1 });
     game.tick();
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.lauf', x: 1478, z: -584 });
@@ -604,7 +609,6 @@ describe('the frost patrol on Continue', () => {
     expect(game.storyLayer.byTestId('story-curtain')?.textContent).toContain('Die Hunde haben dich gestellt.');
     for (let i = 0; i < 240; i++) game.tick();
     expect(game.era.current).toBe('today');
-    const radio = game.dialogue();
     expect(radio.shown()).toContain('laub.k2.patrouille-gestellt');
     expect(radio.state().dialogue?.id).toBe('laub.k2.patrouille-gestellt');
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.heim', x: 1680, z: -400 });
@@ -614,6 +618,9 @@ describe('the frost patrol on Continue', () => {
     expect(game.era.current).toBe('1793-02');
     expect(radio.state().dialogue?.id).not.toBe('laub.k2.patrouille-gestellt');
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.allee' });
+    game.player.teleport(1500, -542);
+    for (let i = 0; i < 24; i++) game.tick(0.25);
+    expect(warning).toHaveBeenCalledTimes(2);
   });
 
   it('retains a legacy clear on Continue even if a visit to the present replaced its marker', async () => {
