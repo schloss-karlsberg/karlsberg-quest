@@ -519,7 +519,7 @@
     {
       "id": "k4_7",
       "title_de": "Die Gräben",
-      "checkpoint": "k4_5",
+      "checkpoint": "k4_7",
       "enter": [
         {
           "do": "objective",
@@ -567,17 +567,38 @@
       "title_de": "Standpunkt siebzehn",
       "checkpoint": "k4_8",
       "enter": [
-        { "do": "anchor", "to": "1796", "x": 1386, "z": -1477, "r": 60 },
+        { "do": "anchor", "to": "1796", "x": 1216, "z": -1114, "r": 60 },
         { "do": "meter", "id": "vergessen", "active": false },
         { "do": "flag", "set": { "k4.frass": false } },
         { "do": "quest", "op": "start", "id": "q.k4.standpunkt", "onResume": true }
       ],
       "on": [
         {
-          "id": "brunnen-anker",
-          "when": { "era": "today" },
+          "id": "brunnen-erreicht",
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k4.brunnen-anker", "text": "Zum Brunnen am alten Forsthaus. Dort Q / „Epoche“ – zurück nach 1796", "x": 1386, "z": -1477 }]
+          "when": { "enter": { "x": 1386, "z": -1477, "r": 60 } },
+          "do": [{ "do": "anchor", "to": "1796", "x": 1386, "z": -1477, "r": 60 }]
+        },
+        {
+          "id": "graeben-erreicht",
+          "repeat": true,
+          "when": { "enter": { "x": 1234, "z": -1187, "r": 35, "era": "1796" } },
+          "do": [{ "do": "anchor", "to": "1796", "x": 1216, "z": -1114, "r": 60 }]
+        },
+        {
+          "id": "hof-anker",
+          "when": { "all": [{ "era": "today" }, { "flag": "shift.x", "eq": 1216 }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k4.hof-anker", "text": "Zum Ehrenhof. Dort Q / „Epoche“ – zurück nach 1796", "x": 1216, "z": -1114 }]
+        },
+        {
+          "id": "brunnen-anker",
+          "when": { "all": [{ "era": "today" }, { "flag": "shift.x", "eq": 1386 }] },
+          "repeat": true,
+          "do": [
+            { "do": "anchor", "to": "1796", "x": 1386, "z": -1477, "r": 60 },
+            { "do": "objective", "id": "k4.brunnen-anker", "text": "Zum Brunnen am alten Forsthaus. Dort Q / „Epoche“ – zurück nach 1796", "x": 1386, "z": -1477 }
+          ]
         },
         {
           "id": "letzte-chance",

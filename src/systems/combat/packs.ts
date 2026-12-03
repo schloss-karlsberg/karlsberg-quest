@@ -34,6 +34,10 @@ export const BAUMAGAZIN_WAVE = 'q.k4.baumagazin.krumen';
 
 const TRENCH_PACKS = ['q.k4.graeben.west', 'q.k4.graeben.nord', 'q.k4.graeben.sued'];
 
+export function isTrenchPack(group?: string): boolean {
+  return group !== undefined && TRENCH_PACKS.includes(group);
+}
+
 /** Older saves could contain all three trench spawns before their quest objectives opened. */
 export function trenchPackReady(group: string, groups: Record<string, EnemyGroupState>): boolean {
   const i = TRENCH_PACKS.indexOf(group);
@@ -60,7 +64,8 @@ export function eliteIndex(g: Pick<EnemyGroupState, 'count' | 'boss' | 'era' | '
  * Foliant (a shield: Wuchthieb or flank), the Scherbling (a mirror: no Bannlicht at it), the Rufer
  * (a summoner: undo it first), the Nebelweber (now also a veil over the others: Bannlicht).
  */
-export function escortsOf(g: Pick<EnemyGroupState, 'kind' | 'count' | 'boss' | 'era' | 'tier'> & Partial<Pick<EnemyGroupState, 'escorts'>>): Escort[] {
+export function escortsOf(g: Pick<EnemyGroupState, 'kind' | 'count' | 'boss' | 'era' | 'tier'> & Partial<Pick<EnemyGroupState, 'group' | 'escorts'>>): Escort[] {
+  if (isTrenchPack(g.group)) return [];
   // Content can choose the company, for instance hounds with hounds or paper with paper.
   if (g.escorts && !g.boss) return g.escorts;
   if (!packWorthy(g)) return [];
@@ -100,7 +105,8 @@ export function escortsOf(g: Pick<EnemyGroupState, 'kind' | 'count' | 'boss' | '
  * out of the fog from another side once the fight is on — after the first of the pack falls or
  * `WAVE.after` seconds, whichever comes first. They walk with the escorts (no objective, XP).
  */
-export function waveOf(g: Pick<EnemyGroupState, 'kind' | 'count' | 'boss' | 'era' | 'tier'> & Partial<Pick<EnemyGroupState, 'wave'>>): Escort[] {
+export function waveOf(g: Pick<EnemyGroupState, 'kind' | 'count' | 'boss' | 'era' | 'tier'> & Partial<Pick<EnemyGroupState, 'group' | 'wave'>>): Escort[] {
+  if (isTrenchPack(g.group)) return [];
   if (g.wave && !g.boss) return g.wave;
   // the present's first fight (four Nebelinge, no elite): two more come from behind — turn round
   if (g.era === 'today') return !g.boss && (g.tier ?? 1) > 0 && g.count >= 4 && g.kind === 'nebelling' ? [{ kind: 'nebelling', n: 3 }] : [];

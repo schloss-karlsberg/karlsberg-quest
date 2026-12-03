@@ -1681,6 +1681,30 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(heardIds()).not.toContain('laub.k2.aufstehen');
   });
 
+  it.each(['k4_7', 'k4_8'])('wakes near the Ehrenhof after a trench knockout during %s', async (beat) => {
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat };
+    initial.flags = { 'shift.allowed': true, 'shift.target': '1796',
+      'shift.x': beat === 'k4_7' ? 1216 : 1386, 'shift.z': beat === 'k4_7' ? -1114 : -1477, 'shift.r': 60 };
+    initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k4.graeben'], quests: {
+      'q.k4.steinplatz': { state: beat === 'k4_7' ? 'active' : 'done', counts: { brecher: 1 }, t: 0 },
+      'q.k4.graeben': { state: 'active', counts: { west: 2 }, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    game.player.teleport(1232, -1188);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    game.events.emit('player:caught', { by: 'combat' });
+    for (let i = 0; i < 16; i++) game.tick(0.25);
+    expect(game.era.current).toBe('today');
+    expect(game.state.state.systems.story?.beat).toBe(beat);
+    expect(Math.hypot(game.player.position.x - 1216, game.player.position.z + 1114)).toBeLessThan(80);
+    expect(game.state.state.systems.quests?.quests['q.k4.graeben']).toMatchObject({
+      state: 'active', counts: { west: 2 },
+    });
+  });
+
   it('keeps the timed trench hint available after a detour through the present', async () => {
     const initial = createInitialState();
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };

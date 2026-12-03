@@ -454,6 +454,10 @@ _Everything in this section is fiction unless it cites a fact from §2.1._
 
 **Premise (D-010, the guided tour).** The player (player-named, any gender) is an ordinary visitor on a guided tour of the Karlsberg on a mid-November afternoon. The guide (placeholder name **Gerold Imhoff**, modelled on a real guide whose consent is pending) leads a group of 15 from the Wanderparkplatz at the forest edge along the Felsenpfad and the Karlsbergweiher to the Karlsbergquelle. The group includes modern doubles of the historical cast; modern Jost has two dogs. On the way the wind picks up and the dogs run barking into the forest (a foreshadowing of the Meute), a roe doe and her fawn are the first wow moment and the sneak tutorial, and Marlene, a forester, lends the visitor her Messstab at the Weiher. Tour design: [Prolog „Die Führung“](../content/bible/01-prolog.md).
 
+The Gräben still have five Gruslinge per trench. They emerge as two, two and one, with four
+seconds to recover after each pair. A knockout keeps the unfinished Gräben objective and its
+Ehrenhof return. The Brunnen takes over as return anchor as the player approaches it.
+
 Laub's Karlslust flight directions name the current Geisterblick key. On touch they name the
 Geisterblick button under „Erkunden“.
 

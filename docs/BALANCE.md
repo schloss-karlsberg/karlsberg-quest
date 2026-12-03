@@ -461,3 +461,17 @@ Strohmann run was hitless. All standard novice Steinbrecher runs won first try. 
 trial with the full four Balsam loses and wins on retry in phase three. The Prunktreppe model covers
 the Glutling roster on open ground. Camera occlusion, stairs, smoke and chime audibility require
 live play.
+
+
+### Round 17, Gräben
+
+The west trench had 151 HP across its five counted Gruslinge (including the elite), 170 HP
+of automatic escorts and up to 76 HP of automatic wave enemies. The authored five keep their
+151 HP, with a peak of two live at once and four game seconds before the next pair or elite.
+The Baumagazin comparison has 480 HP in its Steinfresser stage and 170 HP in its Gruslinge stage.
+
+In the same competent seeded headless run (seed 17, four balsams at 45 HP each before modifiers),
+the old west trench dealt 11.6 HP over 11.9 s (0.97 HP/s). The staged trench dealt 0 HP over 12.1 s.
+Both Baumagazin stages dealt 0 HP in this seed. This uses the shared combat simulation. The
+playtest's run at 196 HP spent four balsams in 20 s and was knocked out. The headless run uses
+the encounter fixture's 238 HP build and omits the story's Steinfraß clock.
