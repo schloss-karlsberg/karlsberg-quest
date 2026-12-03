@@ -7,7 +7,7 @@ import { GROUND, type GameData, type PathGraphFile } from '../src/data/types';
 import minimap from '../src/systems/minimap';
 import { drawHistoricPaths, drawModernPaths, paintHistoricPaths } from '../src/systems/minimap/paths';
 import { fitPlaceLabel, MAP_MPP, MAP_SIZE, mapStyle, playerHeading, projectMarker } from '../src/systems/minimap/projection';
-import { drawMapFootprints, drawMapGoal, drawMapPaper, drawMapPlayer } from '../src/systems/travel/map-art';
+import { drawMapFootprints, drawMapGoal, drawMapPaper, drawMapPlayer, mapImage } from '../src/systems/travel/map-art';
 import { Hud } from '../src/ui/hud';
 
 describe('minimap projection', () => {
@@ -37,6 +37,7 @@ describe('minimap projection', () => {
     expect(today.modernPaths).toBe(true);
     const past = mapStyle('1789');
     expect(past.modernPaths).toBe(false);
+    expect(past.sheetAlpha).toBeGreaterThan(today.sheetAlpha);
     expect(past.footprintAlpha).toBeGreaterThan(today.footprintAlpha);
     expect(mapStyle('1796')).toBe(past);
     expect(mapStyle('today')).toBe(today);
@@ -214,16 +215,20 @@ describe('minimap rendering', () => {
     expect(putImageData).toHaveBeenCalledTimes(1);
   });
 
-  it('draws a complete nearby place name beside north instead of cropping the survey sheet', () => {
+  it('keeps the survey sheet and draws a complete nearby place name beside north', () => {
     const { ctx, canvas, g, era } = stubMinimap();
     Object.assign(g, { measureText: (text: string) => ({ width: text.length * 9 }) });
     era.current = '1796';
     Object.assign(ctx.player.position, { x: 1394, z: -1469 });
     canvas.offsetWidth = MAP_SIZE;
+    // a loaded survey sheet (the stub image has no pixels of its own)
+    Object.assign(mapImage(ctx.data), { naturalWidth: 1075 });
     minimap.init(ctx);
     minimap.frame(0.1);
     expect(g.fillText).toHaveBeenNthCalledWith(1, 'Standpunkt…', 28, 17);
-    expect(g.drawImage).toHaveBeenCalledTimes(1); // historical paths
+    // the 1796 minimap keeps its survey sheet under the historical paths (review of PR #205)
+    expect(g.drawImage).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(g.drawImage).mock.calls[0]![0]).toBe(mapImage(ctx.data));
   });
 
   it('keeps a distant northwest goal below the north label and on its bearing', () => {
@@ -253,7 +258,7 @@ it('draws each layer at the tour car park and culls all but the nearby footprint
   const view = { cx: 524, cz: -770, width: MAP_SIZE, height: MAP_SIZE, mpp: MAP_MPP };
   const style = mapStyle('today');
   const sheet = { complete: true, naturalWidth: 1075 } as HTMLImageElement;
-  drawMapPaper(g, sheet, view, 0.34);
+  drawMapPaper(g, sheet, view, style.sheetAlpha);
   expect(ops.fillRect).toHaveBeenCalledTimes(2);
   expect(ops.drawImage).toHaveBeenCalledWith(sheet, 142, 645, 90, 90, 0, 0, 144, 144);
   drawModernPaths(g, graph, view);

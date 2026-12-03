@@ -7,8 +7,8 @@ export const MAP_MPP = 1.25;
 /** Both eras use the same grid so places stay put across a shift. */
 export const mapStyle = (era: Era) => era === 'today' ? TODAY : PAST;
 
-const TODAY = { footprintAlpha: 0.48, modernPaths: true };
-const PAST = { footprintAlpha: 1, modernPaths: false };
+const TODAY = { sheetAlpha: 0.34, footprintAlpha: 0.48, modernPaths: true };
+const PAST = { sheetAlpha: 0.92, footprintAlpha: 1, modernPaths: false };
 
 const graphemes = new Intl.Segmenter('de', { granularity: 'grapheme' });
 
