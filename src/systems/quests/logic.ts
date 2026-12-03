@@ -16,6 +16,7 @@
  * (`spawn` → enemy:spawn with group / quest / objective) and place its pickups (`place` →
  * loot:place). `optional` objectives are not needed for "ready" and pay `bonus_xp`.
  */
+import { BAUMAGAZIN_WAVE } from '../combat/packs';
 import { allOf, isOneOf, numberRecord } from '../../core/saved';
 import type { Era } from '../../core/era';
 import type { GameEvents } from '../../core/events';
@@ -516,13 +517,20 @@ export class QuestBook {
   /** After a load: re-declare the spawns and pickups of every running objective. */
   reassert(combat?: CombatSlice, progression?: ProgressionSlice): void {
     if (combat?.groups) this.recoverCombat(combat.groups, progression);
-    for (const q of this.running()) for (const o of this.openObjectives(q)) this.requestWorld(q, o);
+    for (const q of this.running()) for (const o of this.openObjectives(q)) {
+      // The old optional wave could already be saved while Soll was waiting for hand-in.
+      if (q.id === 'q.k4.baumagazin' && o.id === 'krumen' && this.state(q.id) === 'ready') {
+        this.env.emit('enemy:despawn', { group: BAUMAGAZIN_WAVE });
+        continue;
+      }
+      this.requestWorld(q, o);
+    }
   }
 
   private recoverCombat(groups: CombatSlice['groups'], progression?: ProgressionSlice): void {
     for (const quest of this.running()) {
       // Older autosaves could record a pack's kills before all its quest events had run.
-      if (quest.chapter !== 'k1' && !['q.k2.spur', 'q.k2.wachbuch', 'q.k3.festsaal', 'q.k4.graeben'].includes(quest.id)) continue;
+      if (quest.chapter !== 'k1' && !['q.k2.spur', 'q.k2.wachbuch', 'q.k3.festsaal', 'q.k4.baumagazin', 'q.k4.graeben'].includes(quest.id)) continue;
       for (const objective of quest.objectives) {
         if (objective.type !== 'kill' || !this.objectiveActive(quest, objective) || this.objectiveDone(quest, objective)) continue;
         const killed = (objective.spawn ?? []).reduce((total, spawn, index) => {

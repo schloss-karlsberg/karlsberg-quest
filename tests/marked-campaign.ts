@@ -1,3 +1,4 @@
+import { BAUMAGAZIN_WAVE } from '../src/systems/combat/packs';
 import { expect, vi } from 'vitest';
 import { ERAS } from '../src/core/era';
 import type { GameEvents } from '../src/core/events';
@@ -187,6 +188,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
     const build = { level, weapon: weapon! };
     const enc: Encounter = { group: p.group, kind: p.kind, count: remaining, tier: p.tier ?? 1,
       era: p.era, extra: p, field: { x: p.x, z: p.z, from: { x: at.x, z: at.z },
+        wait: p.group === BAUMAGAZIN_WAVE ? 8 : undefined,
         time: p.time === 'dusk' || p.time === 'night' ? p.time : era.current === '1793-02' ? 'night' : 'day' } };
     if (p.boss) {
       const win = Array.from({ length: 24 }, (_, i) => i + 1).some((seed) => humanFight(build, enc, seed, { seconds: 210, profile: { balsam: Math.min(2, progression.count('item.balsam')) } }).won);

@@ -40,6 +40,7 @@ import { CombatAudio } from './audio';
 import { FightLog, type FightReport, type FightView } from './fightlog';
 import { CombatHud, type PipTarget, type SkillSlot } from './hud';
 import { CAMPAIGN_BOSS_BALMS, DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
+import { BAUMAGAZIN_WAVE } from './packs';
 import { CombatSim, type Enemy, canReform, KINDS, type SimEvent, type SimInput, type TimeOfDay, touchable } from './sim';
 import { BOSS_GUARD, BOSS_OPENING_LABEL, BOSS_TITLE, TELL, bossOpeningLesson, reformLessonKey } from './strings';
 import { BOSS_OPENING_TAUGHT, bossOpeningVisible } from './bosses';
@@ -1421,7 +1422,8 @@ class Combat {
         this.visuals.emerge(ev.x, gy, ev.z);
         this.audio.waveIncoming({ x: ev.x, y: gy + 1, z: ev.z });
         const rel = wrapAngle(ctx.player.yaw - headingOf(ev.x - inp.x, ev.z - inp.z));
-        this.captionOnce('wave', t(Math.abs(rel) > 2.1 ? 'combat.wave' : 'combat.wave.side'), 'boss', 6, 2400);
+        if (ev.group === BAUMAGAZIN_WAVE) this.caption(t('combat.wave.baumagazin'), 'boss', 4200, true);
+        else this.captionOnce('wave', t(Math.abs(rel) > 2.1 ? 'combat.wave' : 'combat.wave.side'), 'boss', 6, 2400);
         // the wave always gets its arrow when off screen (that is the point: turn round)
         if (st.soundIndicators !== false && !ctx.ui.hud.staged && Math.abs(rel) > (35 * Math.PI) / 180) this.hud.arrow(`wave:${ev.group}`, rel);
         break;

@@ -30,6 +30,8 @@ export function openingPackSize(group: string, count: number): number {
   return count;
 }
 
+export const BAUMAGAZIN_WAVE = 'q.k4.baumagazin.krumen';
+
 const TRENCH_PACKS = ['q.k4.graeben.west', 'q.k4.graeben.nord', 'q.k4.graeben.sued'];
 
 /** Older saves could contain all three trench spawns before their quest objectives opened. */

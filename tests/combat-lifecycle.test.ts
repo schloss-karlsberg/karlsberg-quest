@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState, deserializeState, serializeState } from '../src/core/state';
 import type { EnemyGroupState } from '../src/rpg/types';
+import { BAUMAGAZIN_WAVE } from '../src/systems/combat/packs';
 import { CombatSim, type SimEvent, type SimInput } from '../src/systems/combat/sim';
 import { upsertGroup } from '../src/systems/combat/rules';
 import { contentEncounters } from './combat-encounters';
@@ -29,6 +30,9 @@ describe('scripted encounter retries', () => {
     const escorts = () => sim.live().filter((e) => e.escort);
     const primary = () => sim.live().filter((e) => !e.add);
     sync();
+    if (request.group === BAUMAGAZIN_WAVE) {
+      for (let frame = 0; frame < 361; frame++) sim.step(DT, at);
+    }
     const original = primary().length;
     expect(original).toBeGreaterThan(0);
     const company = escorts().length;

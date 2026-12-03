@@ -181,6 +181,82 @@ it('takes Wegstein health into the checkpoint before the next combat step', () =
   expect(save.peek()?.systems.combat?.hp).toBe(sim.p.max);
 });
 
+it('warns and holds the second Baumagazin wave, stages pairs, and delays turn-in until the yard is clear', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1796';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const id = 'q.k4.baumagazin';
+  const { quests } = questsInPlay(loadBundledQuests(), false);
+  const book = new QuestBook(quests, state.slice('quests', createQuestSlice), {
+    flags: state.mutable.flags, codex: [], emit: (name, event) => events.emit(name, event), now: () => 0, rng: seededRng(1),
+  });
+  const { combat, sim, step } = startCombat(state, events, save, new Vector3(478, 0, -852), '1796');
+  events.on('enemy:killed', (event) => book.handle('enemy:killed', event));
+  book.accept(id);
+  book.progress(id, 'pacht');
+  book.progress(id, 'stein');
+  step();
+  const group = id + '.fresser';
+  expect(combat.kill(group)).toBeGreaterThanOrEqual(2);
+  step();
+  expect(combat.kill(group)).toBe(1);
+  step(120);
+  expect(book.count(id, 'fresser')).toBe(3);
+  expect(book.state(id)).toBe('active');
+  expect(book.openObjectives(book.def(id)!).map((o) => o.id)).toEqual(['krumen']);
+  expect(caption).toHaveBeenCalledWith(expect.stringContaining('Steinhaufen'), 'boss', 4200, true);
+  expect(sim.live()).toHaveLength(0);
+
+  step(300);
+  for (let killed = 0; killed < 6; killed += 2) {
+    expect(sim.live().map((enemy) => enemy.kind)).toEqual(['grusling', 'grusling']);
+    expect(combat.kill(id + '.krumen')).toBe(2);
+    step();
+    expect(book.count(id, 'krumen')).toBe(killed + 2);
+    expect(book.state(id)).toBe(killed === 4 ? 'ready' : 'active');
+  }
+  expect(sim.live()).toHaveLength(0);
+});
+
+it('preserves a legacy Baumagazin hand-in and removes the old optional ambush', () => {
+  const events = new EventBus();
+  const id = 'q.k4.baumagazin';
+  const state = new GameStateStore(createInitialState());
+  const slice = state.slice('quests', createQuestSlice);
+  slice.quests[id] = { state: 'ready', counts: { pacht: 1, stein: 1, fresser: 3, krumen: 2 }, t: 0 };
+  const emit = vi.fn((name, event) => events.emit(name, event));
+  const { quests } = questsInPlay(loadBundledQuests(), false);
+  const book = new QuestBook(quests, slice, { flags: state.mutable.flags, codex: [], emit, now: () => 0, rng: seededRng(1) });
+  book.reassert();
+  expect(emit).toHaveBeenCalledWith('enemy:despawn', { group: id + '.krumen' });
+  expect(emit).not.toHaveBeenCalledWith('enemy:spawn', expect.anything());
+  expect(book.complete(id)).not.toBeNull();
+});
+
+it('ends the Bleiche escort’s attack before awarding the last paper kill', () => {
+  const state = new GameStateStore(createInitialState());
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { quests } = questsInPlay(loadBundledQuests(), false);
+  const book = new QuestBook(quests, state.slice('quests', createQuestSlice), {
+    flags: state.mutable.flags, codex: [], emit: (name, event) => events.emit(name, event), now: () => 0, rng: seededRng(1),
+  });
+  const { combat, sim, step } = startCombat(state, events, save, new Vector3(998, 0, -890));
+  events.on('enemy:killed', (event) => book.handle('enemy:killed', event));
+  const engagedAtClear = vi.fn(() => sim.live().some((e) => e.escort && e.aggro));
+  events.on('quest:objective', ({ objective }) => { if (objective === 'zettel') engagedAtClear(); });
+  book.accept('q.k1.kleider');
+  book.progress('q.k1.kleider', 'bitte');
+  step();
+  const guard = sim.live().find((enemy) => enemy.kind === 'foliant')!;
+  guard.aggro = true;
+  for (const paper of sim.live().filter((enemy) => enemy.kind === 'mahnbrief')) combat.kill(paper.id);
+  step();
+  expect(engagedAtClear).toHaveReturnedWith(false);
+  expect(sim.live()).toHaveLength(0);
+});
+
 it('keeps the Wachhaus escort down through the combat knockout, wake, shift and Continue', () => {
   const state = new GameStateStore(createInitialState());
   state.mutable.era = '1793-02';

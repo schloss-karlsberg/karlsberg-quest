@@ -145,6 +145,7 @@ addStrings('de', {
   'combat.call': 'Der Rufer holt {n} aus dem Nebel!',
   'combat.callBroken': 'Ruf unterbrochen!',
   'combat.wave': 'Da kommen mehr – von hinten!',
+  'combat.wave.baumagazin': 'Am Steinhaufen regt sich noch etwas. Mach dich bereit!',
   'combat.wave.side': 'Da kommen mehr – von der Seite!',
   'combat.hazard.fire': 'Glut fällt – raus aus dem Kreis!',
   'combat.hazard.stone': 'Steine lösen sich – raus aus dem Kreis!',

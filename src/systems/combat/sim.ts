@@ -12,7 +12,7 @@ import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
 import { segmentCylinderEntry } from '../../world/collision';
-import { callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
+import { BAUMAGAZIN_WAVE, callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
 import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_OPENING_TAUGHT, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
@@ -648,6 +648,8 @@ export class CombatSim {
   private lastLand = -9;
   /** Player's view yaw (the flankers' "back"). */
   private pyaw = 0;
+  /** Local to the encounter. A retry or Continue before the first kill gives the warning again. */
+  private baumagazinWaveAt: number | null = null;
   /** Second waves: per group, seconds of fight, kills when it began, when the wave steps out. */
   private readonly waveState = new Map<string, { t: number; killed0: number; due: number; x: number; z: number }>();
   private readonly waveDone = new Set<string>();
@@ -844,6 +846,7 @@ export class CombatSim {
 
   /** Drop runtime bodies without undoing kills (distance, era change or knockout). */
   dematerialise(group?: string): void {
+    if (!group || group === BAUMAGAZIN_WAVE) this.baumagazinWaveAt = null;
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (group === undefined || e.group === group || e.group === `${group}+adds` || e.group === `${group}+escort`) this.removeEnemy(i);
@@ -917,7 +920,17 @@ export class CombatSim {
       const live = this.enemies.filter((e) => e.group === g.group && e.state !== 'dissolve');
       if (d > AI.materialise && !live.length) continue;
       const opening = openingPackSize(g.group, g.count);
-      const available = g.killed < opening ? opening - g.killed : remaining(g);
+      let available = g.killed < opening ? opening - g.killed : remaining(g);
+      if (g.group === BAUMAGAZIN_WAVE) {
+        available = Math.min(remaining(g), 2 - g.killed % 2);
+        if (g.killed === 0) {
+          if (this.baumagazinWaveAt === null) {
+            this.baumagazinWaveAt = this.time + 6;
+            this.out.push({ type: 'waveIncoming', group: g.group, x: g.x, z: g.z, n: available });
+          }
+          if (this.time < this.baumagazinWaveAt) continue;
+        }
+      }
       let need = available - live.length;
       while (need > 0 && this.live().length < AI.maxActive) {
         this.makeMember(g);
@@ -2007,6 +2020,14 @@ export class CombatSim {
         if (e.elite) g.eliteDown = true;
         g.killed = Math.min(g.count, g.killed + 1);
         if (isCleared(g)) {
+          if (g.group === 'q.k1.kleider.zettel') {
+            // The Foliant folds away with its loose pages before Liese calls the player back.
+            for (const escort of this.enemies) {
+              if (escort.group !== g.group + '+escort' || escort.state === 'dissolve') continue;
+              this.out.push({ type: 'drift', e: escort });
+              this.kill(escort, 'env');
+            }
+          }
           this.clearedAt.set(g.group, this.time);
           this.out.push({ type: 'cleared', group: g.group, kind: g.kind });
         }
