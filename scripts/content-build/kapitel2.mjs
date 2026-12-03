@@ -378,7 +378,7 @@ const k2Quests = {
       title_de: 'Das Wachbuch',
       summary_de: 'Am Wachhaus vor dem Gitter endet die Spur. Um das Wachfeuer tanzen Irrlichter, und solange sie da sind, erinnert sich niemand. Im Wachbuch steht, wer heute Abend gekommen ist.',
       giver: { voice: 'laub' }, turnin: 'auto',
-      offer: [ln('laub', 'Das Wachhaus. Da hört seine Spur auf. Aber um das Feuer tanzt etwas, das kein Funke ist.')],
+      offer: [], // The story briefs the fight on the approach.
       turnin_lines: [ln('laub', 'Dem Leibjäger übergeben. Ab hier hat ihn jemand geführt. Ins Schloss.')],
       history: [
         ln('laub', 'Der Regierungsrat Horstmann hat Flucht und Ankunft notiert, in der Nacht des 9. Februar 1793. Die ADB sagt der dritte, Mannlich erinnert sich an Ende Februar. Wir folgen Horstmann. Er schrieb, als es geschah.', { fact: 'cx.17', src: [src('M1910', 'S. 427 Anm. 1'), src('ADB')] }),

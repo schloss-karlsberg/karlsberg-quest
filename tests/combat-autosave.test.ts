@@ -794,17 +794,21 @@ describe('a fight that opens during a story line (round 14, R14-5)', () => {
     const speech = { active: true, reading: true, holdsBarks: true };
     Object.assign(g.ctx, { storySpeech: speech });
     const hits: number[] = [];
+    const tells: number[] = [];
     const evs = g.sim.step.bind(g.sim);
     let t = 0;
     const input = { attack: false };
     vi.spyOn(g.sim, 'step').mockImplementation((dt, inp) => {
       t += dt;
       const out = evs(dt, input.attack ? { ...inp, attackPressed: true } : inp);
-      for (const e of out) if (e.type === 'playerHit') hits.push(t);
+      for (const e of out) {
+        if (e.type === 'playerHit') hits.push(t);
+        if (e.type === 'telegraph') tells.push(t);
+      }
       return out;
     });
     events.emit('enemy:spawn', { group: 'q.k2.wachbuch.k2.wache', kind: 'irrlicht', era: '1793-02', x: 0, z: -5, count: 4 });
-    return { ...g, speech, hits, input, now: () => t };
+    return { ...g, speech, hits, tells, input, now: () => t };
   };
 
   it('holds the sparks while Laub speaks and for three seconds after, then the fight goes on', () => {
@@ -831,6 +835,18 @@ describe('a fight that opens during a story line (round 14, R14-5)', () => {
     expect(g.speech.active).toBe(true);
     expect(g.hits[0]).toBeGreaterThanOrEqual(readAt + BRIEFING_AFTER);
     expect(g.hits[0]).toBeLessThan(BRIEFING_MAX);
+  });
+
+  it('keeps the first attack ready to wind up as soon as the briefing grace expires', () => {
+    const g = arrive();
+    g.step(60 * 6);
+    g.speech.reading = false;
+    const readAt = g.now();
+    g.step(60 * BRIEFING_AFTER - 1);
+    expect(g.tells).toEqual([]);
+    g.step(60);
+    expect(g.tells[0]).toBeGreaterThanOrEqual(readAt + BRIEFING_AFTER - 1 / 60);
+    expect(g.tells[0]).toBeLessThan(readAt + BRIEFING_AFTER + 0.25);
   });
 
   it('a swing ends the hold, and an endless line cannot hold the fight past its bound', () => {

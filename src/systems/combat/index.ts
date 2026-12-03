@@ -190,7 +190,6 @@ export const AWARD_HOLD_MAX = 8;
  */
 export const BRIEFING_AFTER = 3;
 export const BRIEFING_MAX = 20;
-const BRIEFING_HOLD = 0.3;
 
 class Combat {
   readonly sim: CombatSim;
@@ -808,7 +807,7 @@ class Combat {
   private briefingJoined = false;
 
   /** See BRIEFING_AFTER. `briefingJoined` is set by the player's first attack of the fight (see update). */
-  private holdForBriefing(dt: number): void {
+  private holdForBriefing(dt: number): boolean {
     const sim = this.sim;
     if (!sim.p.inCombat) {
       this.briefingUsed = 0;
@@ -817,10 +816,9 @@ class Combat {
     const speech = this.ctx.storySpeech;
     if (speech?.reading ?? speech?.active) this.briefingQuiet = BRIEFING_AFTER;
     else this.briefingQuiet = Math.max(0, this.briefingQuiet - dt);
-    if (this.briefingJoined || this.briefingQuiet <= 0 || this.briefingUsed >= BRIEFING_MAX) return;
-    if (!sim.live().some((e) => !e.boss && e.aggro)) return;
-    this.briefingUsed += dt;
-    sim.holdOrdinaryAttacks(BRIEFING_HOLD);
+    if (this.briefingJoined || this.briefingQuiet <= 0 || this.briefingUsed >= BRIEFING_MAX) return false;
+    if (sim.live().some((e) => !e.boss && e.aggro)) this.briefingUsed += dt;
+    return true;
   }
 
   private holdForAward(dt: number): void {
@@ -884,7 +882,7 @@ class Combat {
       if (this.titleLeft <= 0) this.hud.hideTitle();
     }
     this.holdForAward(dt);
-    this.holdForBriefing(dt);
+    inp.briefing = this.holdForBriefing(dt);
     const evs = this.frozenAI ? this.stepFrozen(dt * slowK, inp) : this.sim.step(dt * slowK, inp);
     // One step's events land in one autosave: a last guard's kill XP must not persist a cleared
     // cache group before travel opens the cache on enemy:cleared.

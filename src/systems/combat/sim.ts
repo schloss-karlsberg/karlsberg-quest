@@ -471,6 +471,8 @@ export interface SimInput {
   /** The pack is on your heels (hunt chasing): running costs Atem out of a fight too (less). */
   hunted?: boolean;
   /** Attacks / dodge / Bannlicht are ignored (measuring, modal, flying, spirit view, input off, interact target). */
+  /** Let ordinary enemies take position during the story, and hold the next wind-up. */
+  briefing?: boolean;
   blocked: boolean;
   /** Dodge only (Space) is ignored (e.g. flying). */
   noDodge?: boolean;
@@ -766,18 +768,6 @@ export class CombatSim {
   holdBossAttacks(seconds: number): void {
     for (const e of this.enemies) {
       if (!e.boss || !e.aggro || e.state === 'dissolve') continue;
-      for (const a of e.def.attacks) e.cd[a.id] = Math.max(e.cd[a.id] ?? 0, seconds);
-    }
-  }
-
-  /**
-   * Keep every ordinary (non-boss) enemy in the fight from starting an attack for `seconds`: a
-   * wind-up under way and shots in the air go on. Called each step while a story line briefs the
-   * player on a fight they have not yet joined (round 14, R14-5).
-   */
-  holdOrdinaryAttacks(seconds: number): void {
-    for (const e of this.enemies) {
-      if (e.boss || !e.aggro || e.state === 'dissolve') continue;
       for (const a of e.def.attacks) e.cd[a.id] = Math.max(e.cd[a.id] ?? 0, seconds);
     }
   }
@@ -2425,7 +2415,7 @@ export class CombatSim {
     // attacks come in a rhythm: one pack wind-up at a time starts, the next a moment later
     const land = a ? this.time + telegraphTime(a, this.opt.gentle) + (a.kind === 'ranged' ? Math.min(1.1, d / 15) : 0) : 0;
     const gapOk = e.boss || a?.kind === 'summon' || (this.time >= this.nextAttackAt && land >= this.lastLand + (this.opt.gentle ? ATTACK_GAP.gentleLand : ATTACK_GAP.land));
-    if (a && inRange && e.tryT > 0.25 && gapOk) {
+    if (a && inRange && e.tryT > 0.25 && gapOk && (!inp.briefing || e.boss)) {
       e.tryT = 0;
       const token = e.boss || a.kind === 'summon' || this.tokens.request(e.id);
       if (token) {

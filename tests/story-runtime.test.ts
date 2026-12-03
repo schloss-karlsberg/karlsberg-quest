@@ -696,6 +696,25 @@ describe('the frost patrol on Continue', () => {
   });
 });
 
+it('briefs the Wachhaus fight once on the final approach', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_4' };
+  const game = await boot(initial, { reducedMotion: true });
+  const radio = game.dialogue();
+  game.initQuests();
+  const heard = vi.fn();
+  game.events.on('dialogue:say', heard);
+  game.player.teleport(1212, -1100);
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 40; i++) game.tick(0.25);
+  game.player.teleport(1200, -1109);
+  for (let i = 0; i < 8; i++) game.tick(0.25);
+  expect(radio.state().dialogue?.id).toBe('laub.k2.irrlichter');
+  expect(heard.mock.calls.map(([line]) => line.text).filter((line: string) => /Wachhaus|Spur auf|Funke|Irrlichter/.test(line)))
+    .toEqual([expect.stringContaining('was kein Funke ist')]);
+});
+
 it('keeps the live Parforce leg on Continue and when doubling back past the terrace', async () => {
   const initial = createInitialState();
   initial.era = '1793-02';

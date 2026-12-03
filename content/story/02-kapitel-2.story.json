@@ -512,13 +512,11 @@
             ]
           },
           "do": [
-            { "do": "say", "line": "laub.k2.spur_ende" },
             {
               "do": "say",
               "id": "laub.k2.irrlichter", "until": {"any": [{"flag": "k2.wache_frei"}, {"not": {"era": "1793-02"}}]},
               "speaker": "laub",
               "text": "Und um das Feuer tanzt, was kein Funke ist. Solange die Lichter da sind, erinnert sich hier niemand. Löschen Sie sie.",
-              "delay": 0.6,
               "ms": 5600
             },
             { "do": "objective", "id": "k2.irrlichter", "text": "Die Irrlichter am Wachfeuer bannen", "x": 1182, "z": -1122 }
