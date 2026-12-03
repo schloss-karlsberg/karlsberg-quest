@@ -789,6 +789,16 @@ html[data-kq-contrast] .kq-wm-dist {
     .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-subtitles {
     bottom: calc(var(--kq-short-radio-bottom) + var(--kq-short-radio-height) + 8px);
   }
+  /* A boss fight with a radio line up: the telegraph, a notice and the captions share the strip
+     between the boss band and the card. The card scrolls a little sooner and only the newest sound
+     caption stays, as on the phone band (review of PR #205: they overlapped at 640×360). */
+  html:not([data-kq-touch]) .kq-root:has(.kqc-boss:not([style*='display: none'])):has(.kqs-dlg.kqs-show) {
+    --kq-short-radio-height: 20dvh;
+  }
+  html:not([data-kq-touch]) .kq-root:has(.kqc-boss:not([style*='display: none'])):has(.kqs-dlg.kqs-show)
+    .kq-hud .kq-subtitles > div.kq-sub-sound:not(:last-child) {
+    display: none;
+  }
 
   html:not([data-kq-touch]) .kq-modal.kq-pause {
     padding: 16px 24px;

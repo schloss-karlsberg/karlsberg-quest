@@ -116,4 +116,18 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
   });
   await fit('fight with a boss band and captions',
     ['[data-testid="combat-boss"]', '.kqc-tell', '.kq-subtitles']);
+
+  // Review of PR #205: with a radio line up, the telegraph and two sound captions overlapped.
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.ui.hud.subtitle(null, '[Ein hoher, reiner Ton aus der Bussole.]', 600_000);
+    k.ctx.events.emit('dialogue:say', {
+      speaker: 'laub', interrupt: true, ms: 600_000,
+      text: 'Angeblich heißt dort heute sogar eine Straße nach ihm. Nachgeguckt habe ich es nicht, aber das wird schon stimmen.',
+    });
+    k.step(1);
+    k.story!.finishTyping();
+  });
+  await fit('fight with a radio line, a telegraph and two sound captions',
+    ['[data-testid="combat-boss"]', '.kqc-tell', '.kqs-dlg.kqs-show', '.kq-subtitles']);
 });
