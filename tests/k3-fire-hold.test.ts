@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Footprint, Room } from '../src/data/types';
 import { FIRE_BASE_SECONDS, createFireSchedule } from '../src/systems/fx/fire/schedule';
-import { FireSim, SMOKE_RATES } from '../src/systems/fx/fire/sim';
+import { FireSim, SMOKE_FIRST_EASE, SMOKE_RATES } from '../src/systems/fx/fire/sim';
 
 /**
  * Chapter 3, W5 (bible 04-kapitel-3 §9): while the Festsaal choice runs the fire's timeline stands
@@ -22,14 +22,14 @@ describe('fire hold (chapter 3, W5)', () => {
     const e = sim.exposure(u.cx, u.floor + 0.1, u.cz);
     expect(e.state).toBe('burning');
     sim.breathe(1, e, false, false);
-    expect(sim.smoke).toBeCloseTo(SMOKE_RATES.burning);
+    expect(sim.smoke).toBeCloseTo(SMOKE_RATES.burning / SMOKE_FIRST_EASE);
     sim.hold = true;
     sim.smoke = 0.6;
     for (let i = 0; i < 60; i++) expect(sim.breathe(1, e, false, false)).toBe(false);
     expect(sim.smoke).toBe(0);
     sim.hold = false;
     sim.breathe(1, e, false, false);
-    expect(sim.smoke).toBeCloseTo(SMOKE_RATES.burning);
+    expect(sim.smoke).toBeCloseTo(SMOKE_RATES.burning / SMOKE_FIRST_EASE);
   });
 
   it('the Festsaal sits above burning rooms: held, standing there costs no breath', () => {

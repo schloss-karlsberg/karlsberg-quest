@@ -27,6 +27,12 @@ export interface Exposure {
 }
 
 /** Smoke meter fill rates (1 = full meter) per second. */
+/**
+ * Room for the first attempt in a building (round 17: 15 s standing, 30 s crouched in a burning
+ * room) and for every attempt after a smoke knockout there (18 s / 36 s): fill rate divisors.
+ */
+export const SMOKE_FIRST_EASE = 1.25;
+export const SMOKE_RETRY_EASE = 1.5;
 export const SMOKE_RATES = { smoke: 1 / 30, burning: 1 / 12, collapsed: 1 / 5, near: 1 / 45, recover: 1 / 10, collapseHit: 0.35 };
 
 export class FireSim {
@@ -114,8 +120,9 @@ export class FireSim {
   }
 
   /**
-   * Fill/drain the smoke meter for one fixed step. `low` = crouching/prone (half rate),
-   * Gentle mode and a saved retry each reduce the fill rate by a factor of 1.5.
+   * Fill/drain the smoke meter for one fixed step. `low` = crouching/prone (half rate).
+   * Gentle mode divides the fill rate by 1.5; a first attempt by SMOKE_FIRST_EASE, a saved retry
+   * by SMOKE_RETRY_EASE.
    */
   breathe(dt: number, e: Exposure, low: boolean, gentle: boolean, retry = false): boolean {
     let rate = 0;
@@ -129,7 +136,7 @@ export class FireSim {
     if (rate > 0) {
       if (low) rate *= 0.5;
       if (gentle) rate /= 1.5;
-      if (retry) rate /= 1.5;
+      rate /= retry ? SMOKE_RETRY_EASE : SMOKE_FIRST_EASE;
       this.smoke = Math.min(1, this.smoke + rate * dt);
     } else {
       this.smoke = Math.max(0, this.smoke - SMOKE_RATES.recover * dt);

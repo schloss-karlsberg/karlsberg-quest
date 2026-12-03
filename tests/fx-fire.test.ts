@@ -23,7 +23,7 @@ import {
   sootAt,
   unitStateAt,
 } from '../src/systems/fx/fire/schedule';
-import { FireSim, SMOKE_RATES } from '../src/systems/fx/fire/sim';
+import { FireSim, SMOKE_FIRST_EASE, SMOKE_RATES } from '../src/systems/fx/fire/sim';
 import { distToOutline } from '../src/systems/fx/geom';
 
 const rooms = (JSON.parse(readFileSync('public/data/palace/rooms.json', 'utf8')) as { rooms: Room[] }).rooms;
@@ -122,7 +122,7 @@ describe('FireSim ("Rauch statt Öl")', () => {
     expect(sim.states.every((s) => s !== 'none')).toBe(true);
   });
 
-  it('fills the smoke meter in a burning room in ~12 s; crouching halves, gentle slows', () => {
+  it('fills the smoke meter in a burning room in ~15 s on a first attempt; crouching halves, gentle slows', () => {
     const run = (low: boolean, gentle: boolean) => {
       const sim = new FireSim(units, FIRE_BASE_SECONDS);
       sim.setClock(5);
@@ -134,7 +134,8 @@ describe('FireSim ("Rauch statt Öl")', () => {
       return t;
     };
     const stand = run(false, false);
-    expect(stand).toBeCloseTo(1 / SMOKE_RATES.burning, 0);
+    expect(stand).toBeCloseTo(SMOKE_FIRST_EASE / SMOKE_RATES.burning, 0);
+    expect(stand).toBeCloseTo(15, 0);
     expect(run(true, false)).toBeCloseTo(stand * 2, 0);
     expect(run(false, true)).toBeCloseTo(stand * 1.5, 0);
   });
@@ -234,7 +235,7 @@ describe('smoke teaching and retries', () => {
     }
   });
 
-  it.each([[false, 12, 18], [true, 24, 36]])('gives a stable saved retry allowance per building (crouch %s)', (crouched, first, retry) => {
+  it.each([[false, 15, 18], [true, 30, 36]])('gives a stable saved retry allowance per building (crouch %s)', (crouched, first, retry) => {
     const fill = (a: ReturnType<typeof attempt>, seconds: number) => {
       for (let tick = 0; tick < (seconds - 0.1) * 60; tick++) a.fire.update(1 / 60);
       expect(a.caught).not.toHaveBeenCalled();
