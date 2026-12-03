@@ -145,6 +145,7 @@ test('minimap measures local Canvas 2D draws, routes the Registratur lead and yi
   const past = await sampleMinimap(page, 1);
   expect(past.calls.drawImage).toBe(1); // terrain paths
   expect(past.calls.strokeRect).toBe(1); // goal diamond
+  expect(past.calls.fillText).toBe(2); // nearby place and north
 
   const minimap = page.getByTestId('minimap');
   await page.evaluate(() => window.kq!.ctx.ui.hud.busy('stage-door-crack', true));
@@ -156,7 +157,7 @@ test('minimap measures local Canvas 2D draws, routes the Registratur lead and yi
     hud.busy('stage-door-crack', false, 0);
     hud.tickCalm(0);
   });
-  expect((await sampleMinimap(page, 1)).calls.fillText).toBe(1);
+  expect((await sampleMinimap(page, 1)).calls.fillText).toBe(past.calls.fillText);
   await expect(minimap).toBeVisible();
 });
 
@@ -260,10 +261,10 @@ test.describe('small landscape phone', () => {
     await page.goto(`${PLAY}&era=today&q=low`);
     await waitForHooks(page, ['story']);
     await expect(page.getByTestId('minimap')).toBeVisible();
-    await expect(page.getByTestId('minimap')).toBeVisible();
+    await page.evaluate(() => window.kq!.teleport(524, -770));
 
     const { calls, ms, shiftMs, frameMs } = await sampleMinimap(page, 1, true);
-    expect(calls.drawImage).toBe(2); // survey sheet and prepared paths on the first historical frame
+    expect(calls.drawImage).toBe(1); // prepared paths on the first historical frame
     expect(calls.fillText).toBe(1);
     console.log(`[minimap] 667 × 375 touch, cold era change ${shiftMs.toFixed(3)} ms, first frame ${frameMs.toFixed(3)} ms including ${ms.toFixed(3)} ms of minimap Canvas 2D submission`);
   });

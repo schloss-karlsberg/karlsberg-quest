@@ -793,20 +793,25 @@ html[data-kq-contrast] .kq-wm-dist {
   html:not([data-kq-touch]) .kq-modal.kq-pause {
     padding: 16px 24px;
   }
-  html:not([data-kq-touch]) .kq-pause .kq-menu {
+  html:not([data-kq-touch]) .kq-pause > h2 {
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+  html:not([data-kq-touch]) .kq-pause > .actions:empty {
+    display: none;
+  }
+  html:not([data-kq-touch]) .kq-pause :is(.kq-menu, .kq-pause-destinations) {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px 10px;
   }
   html:not([data-kq-touch]) .kq-pause :is(.kq-pause-destinations, [data-testid='resume']) {
     grid-column: 1 / -1;
   }
-  html:not([data-kq-touch]) .kq-pause-destinations {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px 10px;
-  }
-  html:not([data-kq-touch]) .kq-pause .kq-btn {
-    padding-block: 4px;
+  html:not([data-kq-touch]) .kq-pause .kq-menu :is(.kq-btn, .kq-link) {
+    font-size: 16px;
+    line-height: 1.2;
+    padding: 5px 8px;
   }
 }
 
