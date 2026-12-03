@@ -11,6 +11,7 @@ interface Leg {
   /** A pack or story line ID reuses its recording. Inline Laub dialogue is FIKTION. */
   lines: readonly string[];
   when?: { flag: string; set: boolean };
+  arrivalRadius?: number;
 }
 
 const SOURCE: readonly Leg[] = [
@@ -117,12 +118,12 @@ const SOURCE: readonly Leg[] = [
     ],
   },
   {
-    id: 'k2-wachhaus', beat: 'k2_4', era: '1793-02',
+    id: 'k2-wachhaus', beat: 'k2_4', era: '1793-02', arrivalRadius: 26,
     points: [[1275, -960], [1210, -1000], [1176, -1058], [1180, -1120]],
     lines: [
       'Zum Wachhaus halten Sie sich am Rand. Von dort sehen Sie, wer sich am Feuer wärmt.',
       'Nicht jedes Licht muss eine Laterne sein. Wir sehen es früh genug.',
-      'Wenn das Wachhaus vor Ihnen liegt, lassen Sie sich Zeit. Ich sehe mir erst das Feuer an.',
+      'Das Wachhaus steht vor dem Gitter. Bleiben Sie am Weg, dann sehen Sie es früh genug.',
     ],
   },
   {
@@ -182,7 +183,7 @@ const SOURCE: readonly Leg[] = [
     lines: [
       'Folgen Sie dem Weg hinunter. An der Quelle haben wir lange genug gestanden.',
       'Hören Sie das Wasser hinter uns? Von hier an wird es leiser.',
-      'Mein Geständnis wird nicht richtiger, wenn ich es wiederhole. Gehen wir weiter.',
+      'Die Karte zeigt das Tal auf einer Handbreit. Zu Fuß ist es etwas großzügiger.',
       'Der Talweg hält sich an den Hang. Bei Dunkelheit ist das eine bessere Auskunft als meine Karte.',
       'Man sieht im Wald immer nur bis zum nächsten Knick. Das genügt in der Regel.',
       'Geben Sie acht, wo der Weg abfällt. An den Wachhäusern brauchen wir Sie noch auf beiden Füßen.',
@@ -264,51 +265,65 @@ export const CAMPAIGN_WALKS = SOURCE.map(({ points, lines, ...leg }) => {
     at: spacing * (i + 1),
     line: line.includes('.') && !line.includes(' ') ? line : `laub.walk.${leg.id}.${i + 1}`,
   }));
-  return { ...leg, path, remarks, lines };
+  const direct = new Polyline([points[0]!, points.at(-1)!]);
+  return { ...leg, path, direct, goal: path.pointAt(path.length), remarks, lines };
 });
 
-/** Transient high-water marks: a reload or jump starts at the player's new position. */
+/** Progress starts at the player’s new position after a jump. Heard remarks last for the session. */
 export class CampaignRemarkCursor {
-  private readonly progress = new Map<string, number>();
-  private readonly missed = new Map<string, WalkRemark>();
+  private readonly heard = new Set<string>();
+  private legId: string | null = null;
+  private progress = 0;
+  private missed: WalkRemark | undefined;
   private previous: { x: number; z: number } | null = null;
 
   reset(): void {
-    this.progress.clear();
-    this.missed.clear();
+    this.legId = null;
     this.previous = null;
+    this.missed = undefined;
   }
 
   update(beat: string | null, era: Era, position: { x: number; z: number }, flags: Readonly<Record<string, unknown>>, quiet: boolean) {
-    const walked = this.previous !== null && Math.hypot(position.x - this.previous.x, position.z - this.previous.z) < 15;
-    this.previous = { x: position.x, z: position.z };
-    if (!walked) this.missed.clear();
-    for (const leg of CAMPAIGN_WALKS) {
-      if (leg.beat !== beat || leg.era !== era || (leg.when && !!flags[leg.when.flag] !== leg.when.set)) continue;
-      const { s, dist } = leg.path.project(position.x, position.z);
-      if (dist > 65) continue;
-      const previous = this.progress.get(leg.id);
-      if (previous !== undefined && s <= previous) continue;
-      this.progress.set(leg.id, s);
-      if (!walked || previous === undefined || s - previous > 15) {
-        this.missed.delete(leg.id);
-        continue;
-      }
-      const remark = crossedRemark(leg.remarks, previous, s);
-      const missed = this.missed.get(leg.id);
-      // One slot per normal distance gap, including the final gap if the walk is still active.
-      // Keep at most one missed line, so a long conversation does not build up a backlog.
-      const end = leg.path.length - 1e-6;
-      const next = missed ?? remark;
-      if (!next || (!remark && !(previous < end && s >= end))) continue;
-      if (!quiet) {
-        if (remark && !missed) this.missed.set(leg.id, remark);
-        continue;
-      }
-      if (missed && remark) this.missed.set(leg.id, remark);
-      else this.missed.delete(leg.id);
-      return { id: next.line, line: leg.lines[leg.remarks.indexOf(next)]! };
+    // Once the hedge is clear, the Orangerie leg supersedes the avenue on the same beat.
+    const leg = CAMPAIGN_WALKS.findLast((walk) => walk.beat === beat && walk.era === era &&
+      (!walk.when || !!flags[walk.when.flag] === walk.when.set));
+    if (!leg) {
+      this.reset();
+      return undefined;
     }
-    return undefined;
+
+    const { x, z } = position;
+    const route = leg.path.project(x, z);
+    const direct = leg.direct.project(x, z);
+    // Keep the authored cadence on the route and spread the same lines evenly on its shortcut.
+    // Between the two, give the closer path more weight, with no cutoff for walking elsewhere.
+    const weight = route.dist / (route.dist + direct.dist || 1);
+    const s = route.s * (1 - weight) + direct.s / leg.direct.length * leg.path.length * weight;
+    const walked = this.legId === leg.id && this.previous !== null &&
+      Math.hypot(x - this.previous.x, z - this.previous.z) < 15;
+    this.legId = leg.id;
+    this.previous = { x, z };
+    const previous = this.progress;
+    const arrived = Math.hypot(x - leg.goal.x, z - leg.goal.z) <= (leg.arrivalRadius ?? 6);
+    if (!walked || arrived) {
+      this.progress = arrived ? leg.path.length : s;
+      this.missed = undefined;
+      return undefined;
+    }
+    if (s <= previous) return undefined;
+    this.progress = s;
+    const slot = crossedRemark(leg.remarks, previous, s);
+    if (!slot) return undefined;
+    const remark = this.heard.has(slot.line) ? undefined : slot;
+    const next = this.missed ?? remark;
+    if (!next) return undefined;
+    if (!quiet) {
+      this.missed = next;
+      return undefined;
+    }
+    // Keep at most one deferred line, so a long conversation does not build up a backlog.
+    this.missed = this.missed ? remark : undefined;
+    this.heard.add(next.line);
+    return { id: next.line, line: leg.lines[leg.remarks.indexOf(next)]! };
   }
 }

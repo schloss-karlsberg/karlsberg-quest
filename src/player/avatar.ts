@@ -821,7 +821,7 @@ export class Avatar {
     const pl = this.player;
     const A = actionPose;
     const rig = this.rig;
-    const show = !f.hidden && pl.thirdPerson && pl.rig.distance > BOOM_MIN * 0.98 && !pl.rig.photoNearBody;
+    const show = !f.hidden && !pl.rig.photoFinder && pl.thirdPerson && pl.rig.distance > BOOM_MIN * 0.98 && !pl.rig.photoNearBody;
     this.root.visible = show;
     this.debug.visible = show;
     if (show && !this.wasShown) this.facing = pl.yaw;

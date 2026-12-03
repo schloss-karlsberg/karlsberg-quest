@@ -1010,8 +1010,9 @@ class Travel {
       const story = ctx.state.state.systems.story;
       const beat = story?.active ? (story.beat ?? '') : '';
       const known = [...this.slice.activated, ...this.slice.announced];
-      const opening = ctx.era.current === 'today' && this.openingQuiet >= OPENING_QUIET ? openingTravelPoint(beat, ctx.player.position, this.slice.tips) : null;
-      const ann = opening ?? announceFor(this.destination(), ctx.player.position, known);
+      const opening = ctx.era.current === 'today' ? openingTravelPoint(beat, ctx.player.position, this.slice.tips) : null;
+      // The generic far-goal hint must not announce the same shortcut while the opening waits.
+      const ann = opening ? (this.openingQuiet >= OPENING_QUIET ? opening : null) : announceFor(this.destination(), ctx.player.position, known);
       if (ann) {
         if (opening) this.slice.tips.push(`opening-map.${beat}`);
         if (!known.includes(ann.id)) this.slice.announced.push(ann.id);

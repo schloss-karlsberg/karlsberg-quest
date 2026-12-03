@@ -69,6 +69,15 @@ describe('dev start flags', () => {
     expect(progression.inventory).toMatchObject({ 'item.stab.esche': 1, 'item.p.seite': 1, 'item.balsam': 4, 'item.lampenoel': 1, 'item.kastanie': 3 });
   });
 
+  it('stocks the Der Steinbruch shortcut with the late July quest payouts', () => {
+    const grant = vi.fn();
+    const goto = vi.fn();
+    const hooks = { story: { goto }, skills: { grant: vi.fn() }, progression: { grant, level: vi.fn() }, quests: { ids: () => [] } };
+    startAtChapter(hooks as unknown as KqHooks, kapitelJump(p('kapitel=5'))!);
+    expect(grant).toHaveBeenCalledExactlyOnceWith('item.balsam', 4, true);
+    expect(goto).toHaveBeenCalledExactlyOnceWith('k4', 'k4_0');
+  });
+
   it('writes the chapter shortcut pose in the first save and leaves Continue at its saved chapter', async () => {
     const registry = new SystemRegistry();
     const order: string[] = [];

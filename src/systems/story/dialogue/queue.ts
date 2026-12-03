@@ -12,8 +12,8 @@
  *   line's turn comes;
  * - a line with `expired` (its `until` condition: the objective it explains is done, the beat it
  *   prepares has passed) is dropped once that holds;
- * - a 'now' line (a tutorial that blocks an action: "Leertaste – zur Seite!") can play immediately
- *   without a waiting slot. If it must wait, it jumps ahead of non-urgent lines. Low-priority
+ * - an explicit interruption can play immediately. Other 'now' lines queue ahead of ordinary
+ *   lines. Low-priority
  *   lines outside protected sequences are dropped (playtest round 2: tips arrived 13 s late);
  * - playtest round 3 (lines 10 s late, lectures in fights): a beat's leftovers get STALE_GRACE (3 s);
  *   a normal line that has not started within NORMAL_TTL is dropped (its moment is gone); `lore`
@@ -126,11 +126,6 @@ export class LineQueue<T extends QueuedLine> {
     return undefined;
   }
 
-  /** Put a line that had started back at the front (it was cut off by a fight: it plays again after). */
-  unshift(item: T): void {
-    this.items.unshift(item);
-  }
-
   keepCompletingGroup(group: number): void {
     for (const item of this.items) if (item.group === group) item.completesBeat = true;
   }
@@ -207,7 +202,7 @@ export class LineQueue<T extends QueuedLine> {
     }
   }
 
-  /** The next waiting line is a 'now' line (the presenter cuts the current one short). */
+  /** The next waiting line has priority over ordinary lines. */
   get urgent(): boolean {
     return this.items[0]?.priority === 'now';
   }

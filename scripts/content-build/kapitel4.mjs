@@ -266,7 +266,8 @@ const dialogue = [
   say('jost.k4.07', 'jost', 'Da. Abblasen musst du. Ich kann’s nicht. Ich hab’s nie gelernt, ich kann nur anblasen.', talk('pikeur', 'bye')),
   say('jost.k4.08', 'jost', 'Die Chronik ist voll, glaub ich. Was du damit machst, ist deine Sache. Ich hab nur aufgepasst.', beat('4.9-horn'), { once: true }),
   // After the finale, at the spring
-  say('laub.k4.nur_steine', 'laub', 'Die Steine in Homburg? Das sind nur Steine. Was daran hängt, hängen wir dran.', found('clue.k4.nur_steine'), { once: true }),
+  say('laub.k4.nur_steine', 'laub', 'Die Steine in Homburg? Das sind nur Steine. Was daran hängt, hängen wir dran.', found('clue.k4.nur_steine', { step: 1 }), { once: true }),
+  say('laub.k4.x.luecken', 'laub', 'Was Sie getan haben, steht im Feldbuch. Was Sie haben liegen lassen, auch. Beides zählt.', found('clue.k4.nur_steine', { step: 2 }), { once: true }),
   say('marlene.k4.foto', 'marlene', 'Guck. Mein Schwager hat mir das geschickt. Der Stein über seiner Kellertür in der Altstadt. Da ist so ein komisches Zeichen drauf. Ein Winkel mit drei Punkten. Sagt dir das was?', found('clue.k4.foto'), { once: true }),
 ];
 

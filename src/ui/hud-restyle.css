@@ -720,6 +720,22 @@ html[data-kq-contrast] .kq-wm-dist {
   html:not([data-kq-touch]) .kq-hud .kq-dock-boss:has(.kqc-boss:not([style*='display: none'])) {
     top: 86px;
   }
+  html:not([data-kq-touch]) .kq-hud .kqc-boss {
+    padding: 4px 8px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqc-boss .name {
+    font-size: 16px;
+    line-height: 1.15;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqc-boss .kqc-track {
+    height: 9px;
+    margin-block: 2px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqc-boss .sub {
+    font-size: 15px;
+    line-height: 1.15;
+    min-height: 0;
+  }
   html:not([data-kq-touch]) .kq-root .kqc-tell {
     top: max(86px, calc(var(--kq-boss-bottom, 0px) + 8px));
     bottom: auto;
@@ -729,15 +745,20 @@ html[data-kq-contrast] .kq-wm-dist {
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: center;
-    font-size: calc(17px * var(--sub-scale, 1));
+    font-size: calc(16px * var(--sub-scale, 1));
+    line-height: 1.2;
   }
   html:not([data-kq-touch]) .kq-hud :is(.kq-click-to-play, .kq-bullet-time) {
     left: calc((100% + var(--kq-short-left) - var(--kq-short-band-right)) / 2);
     max-width: calc(100% - var(--kq-short-left) - var(--kq-short-band-right));
     white-space: normal;
   }
-  html:not([data-kq-touch]) .kq-hud .kq-click-to-play .kq-ctp-text {
-    gap: 5px;
+  html:not([data-kq-touch]) .kq-hud .kq-click-to-play {
+    white-space: nowrap;
+  }
+  /* Leave the one-line action above the boss band. */
+  html:not([data-kq-touch]) .kq-hud .kq-click-to-play .kq-ctp-text span {
+    display: none;
   }
 
   html:not([data-kq-touch]) .kq-root:has(.kq-court-meter:not(.kq-court-off)),
@@ -883,6 +904,9 @@ html[data-kq-reduced-motion] :is(
   }
   html:not([data-kq-touch]) .kq-root:has(.kqc-boss:not([style*='display: none'])) > .kq-action-notice {
     top: max(calc(var(--kq-boss-bottom, 0px) + 8px), calc(var(--kq-tell-bottom, 0px) + 6px));
+    padding: 5px 9px;
+    font-size: 13px;
+    line-height: 1.25;
   }
 }
 

@@ -5,6 +5,7 @@ import { EventBus } from '../src/core/events';
 import { MemoryStorage, SaveManager, defaultSettings } from '../src/core/save';
 import { GameStateStore, createInitialState } from '../src/core/state';
 import type { KqHooks } from '../src/debug/hooks';
+import { DEFAULT_BINDINGS } from '../src/player/input';
 import { itemDef } from '../src/rpg/items';
 import { LEVEL_XP } from '../src/rpg/stats';
 import combatSystem, { AWARD_HOLD_MAX, BRIEFING_AFTER, BRIEFING_MAX } from '../src/systems/combat';
@@ -179,6 +180,82 @@ it('takes Wegstein health into the checkpoint before the next combat step', () =
   save.autosave('travel-shrine', true);
   save.hold('travel:shrine', false);
   expect(save.peek()?.systems.combat?.hp).toBe(sim.p.max);
+});
+
+it('warns and holds the second Baumagazin wave, stages pairs, and delays turn-in until the yard is clear', () => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1796';
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const id = 'q.k4.baumagazin';
+  const { quests } = questsInPlay(loadBundledQuests(), false);
+  const book = new QuestBook(quests, state.slice('quests', createQuestSlice), {
+    flags: state.mutable.flags, codex: [], emit: (name, event) => events.emit(name, event), now: () => 0, rng: seededRng(1),
+  });
+  const { combat, sim, step } = startCombat(state, events, save, new Vector3(478, 0, -852), '1796');
+  events.on('enemy:killed', (event) => book.handle('enemy:killed', event));
+  book.accept(id);
+  book.progress(id, 'pacht');
+  book.progress(id, 'stein');
+  step();
+  const group = id + '.fresser';
+  expect(combat.kill(group)).toBeGreaterThanOrEqual(2);
+  step();
+  expect(combat.kill(group)).toBe(1);
+  step(120);
+  expect(book.count(id, 'fresser')).toBe(3);
+  expect(book.state(id)).toBe('active');
+  expect(book.openObjectives(book.def(id)!).map((o) => o.id)).toEqual(['krumen']);
+  expect(caption).toHaveBeenCalledWith(expect.stringContaining('Steinhaufen'), 'boss', 4200, true);
+  expect(sim.live()).toHaveLength(0);
+
+  step(300);
+  for (let killed = 0; killed < 6; killed += 2) {
+    expect(sim.live().map((enemy) => enemy.kind)).toEqual(['grusling', 'grusling']);
+    expect(combat.kill(id + '.krumen')).toBe(2);
+    step();
+    expect(book.count(id, 'krumen')).toBe(killed + 2);
+    expect(book.state(id)).toBe(killed === 4 ? 'ready' : 'active');
+  }
+  expect(sim.live()).toHaveLength(0);
+});
+
+it('preserves a legacy Baumagazin hand-in and removes the old optional ambush', () => {
+  const events = new EventBus();
+  const id = 'q.k4.baumagazin';
+  const state = new GameStateStore(createInitialState());
+  const slice = state.slice('quests', createQuestSlice);
+  slice.quests[id] = { state: 'ready', counts: { pacht: 1, stein: 1, fresser: 3, krumen: 2 }, t: 0 };
+  const emit = vi.fn((name, event) => events.emit(name, event));
+  const { quests } = questsInPlay(loadBundledQuests(), false);
+  const book = new QuestBook(quests, slice, { flags: state.mutable.flags, codex: [], emit, now: () => 0, rng: seededRng(1) });
+  book.reassert();
+  expect(emit).toHaveBeenCalledWith('enemy:despawn', { group: id + '.krumen' });
+  expect(emit).not.toHaveBeenCalledWith('enemy:spawn', expect.anything());
+  expect(book.complete(id)).not.toBeNull();
+});
+
+it('ends the Bleiche escort’s attack before awarding the last paper kill', () => {
+  const state = new GameStateStore(createInitialState());
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { quests } = questsInPlay(loadBundledQuests(), false);
+  const book = new QuestBook(quests, state.slice('quests', createQuestSlice), {
+    flags: state.mutable.flags, codex: [], emit: (name, event) => events.emit(name, event), now: () => 0, rng: seededRng(1),
+  });
+  const { combat, sim, step } = startCombat(state, events, save, new Vector3(998, 0, -890));
+  events.on('enemy:killed', (event) => book.handle('enemy:killed', event));
+  const engagedAtClear = vi.fn(() => sim.live().some((e) => e.escort && e.aggro));
+  events.on('quest:objective', ({ objective }) => { if (objective === 'zettel') engagedAtClear(); });
+  book.accept('q.k1.kleider');
+  book.progress('q.k1.kleider', 'bitte');
+  step();
+  const guard = sim.live().find((enemy) => enemy.kind === 'foliant')!;
+  guard.aggro = true;
+  for (const paper of sim.live().filter((enemy) => enemy.kind === 'mahnbrief')) combat.kill(paper.id);
+  step();
+  expect(engagedAtClear).toHaveReturnedWith(false);
+  expect(sim.live()).toHaveLength(0);
 });
 
 it('keeps the Wachhaus escort down through the combat knockout, wake, shift and Continue', () => {
@@ -708,6 +785,33 @@ it('holds no boss without its own supply award, even while another award waits',
   expect(wound).toBe(true);
 });
 
+it.each([
+  { era: '1789', kind: 'streuner', attack: 'sprung', touch: false, text: /duckt sich.*V – zur Seite/ },
+  { era: '1796', kind: 'steinfresser', attack: 'stampfen', touch: true, text: /Kreis.*Ausweichen/ },
+  { era: '1789', kind: 'irrlicht', attack: 'funke', touch: false, text: /Geschoss.*V – zur Seite/ },
+  { era: '1789', kind: 'mahnbrief', attack: 'schnitt', touch: false, text: null },
+] as const)('teaches the actual $kind $attack telegraph (touch $touch)', ({ era, kind, attack, touch, text }) => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = era;
+  state.mutable.flags['story.laub'] = true;
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { ctx, sim, combat, step } = startCombat(state, events, save, new Vector3(), era);
+  Object.assign(ctx.input, { touchMode: touch, bindings: { ...DEFAULT_BINDINGS, dodge: ['KeyV'] } });
+  const spoken = vi.fn();
+  events.on('dialogue:say', spoken);
+  const group = combat.spawn(kind, { x: 0, z: -2 });
+  const e = sim.live().find((enemy) => enemy.group === group)!;
+  const move = e.def.attacks.find((a) => a.id === attack)!;
+  vi.spyOn(sim, 'step').mockReturnValueOnce([{ type: 'telegraph', e, attack: move, dur: move.telegraph }]);
+  step();
+  if (text) expect(spoken).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'laub.tut.dodge', text: expect.stringMatching(text) }));
+  else {
+    expect(spoken).not.toHaveBeenCalled();
+    expect(state.state.flags['tut.dodge']).toBeUndefined();
+  }
+});
+
 describe('a fight that opens during a story line (round 14, R14-5)', () => {
   const arrive = () => {
     const state = new GameStateStore(createInitialState());
@@ -718,17 +822,21 @@ describe('a fight that opens during a story line (round 14, R14-5)', () => {
     const speech = { active: true, reading: true, holdsBarks: true };
     Object.assign(g.ctx, { storySpeech: speech });
     const hits: number[] = [];
+    const tells: number[] = [];
     const evs = g.sim.step.bind(g.sim);
     let t = 0;
     const input = { attack: false };
     vi.spyOn(g.sim, 'step').mockImplementation((dt, inp) => {
       t += dt;
       const out = evs(dt, input.attack ? { ...inp, attackPressed: true } : inp);
-      for (const e of out) if (e.type === 'playerHit') hits.push(t);
+      for (const e of out) {
+        if (e.type === 'playerHit') hits.push(t);
+        if (e.type === 'telegraph') tells.push(t);
+      }
       return out;
     });
     events.emit('enemy:spawn', { group: 'q.k2.wachbuch.k2.wache', kind: 'irrlicht', era: '1793-02', x: 0, z: -5, count: 4 });
-    return { ...g, speech, hits, input, now: () => t };
+    return { ...g, speech, hits, tells, input, now: () => t };
   };
 
   it('holds the sparks while Laub speaks and for three seconds after, then the fight goes on', () => {
@@ -755,6 +863,18 @@ describe('a fight that opens during a story line (round 14, R14-5)', () => {
     expect(g.speech.active).toBe(true);
     expect(g.hits[0]).toBeGreaterThanOrEqual(readAt + BRIEFING_AFTER);
     expect(g.hits[0]).toBeLessThan(BRIEFING_MAX);
+  });
+
+  it('keeps the first attack ready to wind up as soon as the briefing grace expires', () => {
+    const g = arrive();
+    g.step(60 * 6);
+    g.speech.reading = false;
+    const readAt = g.now();
+    g.step(60 * BRIEFING_AFTER - 1);
+    expect(g.tells).toEqual([]);
+    g.step(60);
+    expect(g.tells[0]).toBeGreaterThanOrEqual(readAt + BRIEFING_AFTER - 1 / 60);
+    expect(g.tells[0]).toBeLessThan(readAt + BRIEFING_AFTER + 0.25);
   });
 
   it('a swing ends the hold, and an endless line cannot hold the fight past its bound', () => {

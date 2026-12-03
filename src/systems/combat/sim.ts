@@ -12,7 +12,7 @@ import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
 import { segmentCylinderEntry } from '../../world/collision';
-import { callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
+import { BAUMAGAZIN_WAVE, callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
 import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_OPENING_TAUGHT, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
@@ -471,6 +471,8 @@ export interface SimInput {
   /** The pack is on your heels (hunt chasing): running costs Atem out of a fight too (less). */
   hunted?: boolean;
   /** Attacks / dodge / Bannlicht are ignored (measuring, modal, flying, spirit view, input off, interact target). */
+  /** Let ordinary enemies take position during the story, and hold the next wind-up. */
+  briefing?: boolean;
   blocked: boolean;
   /** Dodge only (Space) is ignored (e.g. flying). */
   noDodge?: boolean;
@@ -648,6 +650,8 @@ export class CombatSim {
   private lastLand = -9;
   /** Player's view yaw (the flankers' "back"). */
   private pyaw = 0;
+  /** Local to the encounter. A retry or Continue before the first kill gives the warning again. */
+  private baumagazinWaveAt: number | null = null;
   /** Second waves: per group, seconds of fight, kills when it began, when the wave steps out. */
   private readonly waveState = new Map<string, { t: number; killed0: number; due: number; x: number; z: number }>();
   private readonly waveDone = new Set<string>();
@@ -768,18 +772,6 @@ export class CombatSim {
     }
   }
 
-  /**
-   * Keep every ordinary (non-boss) enemy in the fight from starting an attack for `seconds`: a
-   * wind-up under way and shots in the air go on. Called each step while a story line briefs the
-   * player on a fight they have not yet joined (round 14, R14-5).
-   */
-  holdOrdinaryAttacks(seconds: number): void {
-    for (const e of this.enemies) {
-      if (e.boss || !e.aggro || e.state === 'dissolve') continue;
-      for (const a of e.def.attacks) e.cd[a.id] = Math.max(e.cd[a.id] ?? 0, seconds);
-    }
-  }
-
   // ---- groups ------------------------------------------------------------------------------
 
   /** Remove a group without a fight ('*' = all). */
@@ -844,6 +836,7 @@ export class CombatSim {
 
   /** Drop runtime bodies without undoing kills (distance, era change or knockout). */
   dematerialise(group?: string): void {
+    if (!group || group === BAUMAGAZIN_WAVE) this.baumagazinWaveAt = null;
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (group === undefined || e.group === group || e.group === `${group}+adds` || e.group === `${group}+escort`) this.removeEnemy(i);
@@ -917,7 +910,17 @@ export class CombatSim {
       const live = this.enemies.filter((e) => e.group === g.group && e.state !== 'dissolve');
       if (d > AI.materialise && !live.length) continue;
       const opening = openingPackSize(g.group, g.count);
-      const available = g.killed < opening ? opening - g.killed : remaining(g);
+      let available = g.killed < opening ? opening - g.killed : remaining(g);
+      if (g.group === BAUMAGAZIN_WAVE) {
+        available = Math.min(remaining(g), 2 - g.killed % 2);
+        if (g.killed === 0) {
+          if (this.baumagazinWaveAt === null) {
+            this.baumagazinWaveAt = this.time + 6;
+            this.out.push({ type: 'waveIncoming', group: g.group, x: g.x, z: g.z, n: available });
+          }
+          if (this.time < this.baumagazinWaveAt) continue;
+        }
+      }
       let need = available - live.length;
       while (need > 0 && this.live().length < AI.maxActive) {
         this.makeMember(g);
@@ -2007,6 +2010,14 @@ export class CombatSim {
         if (e.elite) g.eliteDown = true;
         g.killed = Math.min(g.count, g.killed + 1);
         if (isCleared(g)) {
+          if (g.group === 'q.k1.kleider.zettel') {
+            // The Foliant folds away with its loose pages before Liese calls the player back.
+            for (const escort of this.enemies) {
+              if (escort.group !== g.group + '+escort' || escort.state === 'dissolve') continue;
+              this.out.push({ type: 'drift', e: escort });
+              this.kill(escort, 'env');
+            }
+          }
           this.clearedAt.set(g.group, this.time);
           this.out.push({ type: 'cleared', group: g.group, kind: g.kind });
         }
@@ -2404,7 +2415,7 @@ export class CombatSim {
     // attacks come in a rhythm: one pack wind-up at a time starts, the next a moment later
     const land = a ? this.time + telegraphTime(a, this.opt.gentle) + (a.kind === 'ranged' ? Math.min(1.1, d / 15) : 0) : 0;
     const gapOk = e.boss || a?.kind === 'summon' || (this.time >= this.nextAttackAt && land >= this.lastLand + (this.opt.gentle ? ATTACK_GAP.gentleLand : ATTACK_GAP.land));
-    if (a && inRange && e.tryT > 0.25 && gapOk) {
+    if (a && inRange && e.tryT > 0.25 && gapOk && (!inp.briefing || e.boss)) {
       e.tryT = 0;
       const token = e.boss || a.kind === 'summon' || this.tokens.request(e.id);
       if (token) {

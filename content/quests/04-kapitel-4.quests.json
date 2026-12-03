@@ -120,7 +120,7 @@
       "turnin_lines": [
         {
           "speaker": "laub",
-          "text": "Rückwärts gefahren und wieder vorwärts. Steine haben kein Zuhause, nur eine Adresse auf Zeit."
+          "text": "Die Karren bringen die Quader hinunter. Sehen wir nach, wer sie dort zählt."
         }
       ],
       "history": [
@@ -257,13 +257,13 @@
         },
         {
           "speaker": "soll",
-          "text": "Vier sind es, am Stapel bei der Straße. Was sie fressen, steht danach in keinem Buch mehr. Machen Sie das weg. Und sehen Sie sich Peters Karren an."
+          "text": "Drei sind es, am Stapel bei der Straße. Was sie fressen, steht danach in keinem Buch mehr. Machen Sie das weg. Und sehen Sie sich Peters Karren an."
         }
       ],
       "progress": [
         {
           "speaker": "soll",
-          "text": "Vier. Ich zähle. Und der Pachtbrief liegt auf meinem Tisch, falls Sie lesen möchten, was man heute für ein Schloss bezahlt."
+          "text": "Drei. Ich zähle. Und der Pachtbrief liegt auf meinem Tisch, falls Sie lesen möchten, was man heute für ein Schloss bezahlt."
         }
       ],
       "turnin_lines": [
@@ -358,32 +358,16 @@
               "count": 3,
               "radius": 6,
               "tier": 2,
-              "escorts": [
-                {
-                  "kind": "grusling",
-                  "n": 1
-                }
-              ],
-              "wave": [
-                {
-                  "kind": "grusling",
-                  "n": 1
-                },
-                {
-                  "kind": "rufer",
-                  "n": 1
-                }
-              ]
+              "escorts": [],
+              "wave": []
             }
           ]
         },
         {
           "id": "krumen",
           "type": "kill",
-          "text_de": "Die Gruslinge am Steinhaufen abwehren",
+          "text_de": "Die nächste Welle am Steinhaufen abwehren",
           "count": 6,
-          "optional": true,
-          "bonus_xp": 40,
           "where": {
             "x": 472,
             "z": -846,
@@ -397,7 +381,9 @@
               "z": -846,
               "era": "1796",
               "count": 6,
-              "radius": 3
+              "radius": 3,
+              "escorts": [],
+              "wave": []
             }
           ],
           "after": [

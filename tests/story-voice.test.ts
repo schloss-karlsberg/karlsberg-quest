@@ -181,6 +181,8 @@ it.each([false, true])('keeps an ended recording from replaying after a shout (r
   expect(hooks.state().dialogue?.id).toBe('test.shout');
 
   for (let i = 0; i < 600; i++) step(1 / 60);
+  expect(hooks.state().dialogue?.id).toBe(recording.id);
+  for (let i = 0; i < 120; i++) step(1 / 60);
   expect(hooks.state().dialogue).toBeNull();
   expect(hooks.shown()).toEqual([recording.id, 'test.shout']);
   expect(hooks.voice.stats().clips).toBe(1);

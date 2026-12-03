@@ -7,6 +7,7 @@ import k4Story from '../content/story/04-kapitel-4.story.json';
 import type { Era } from '../src/core/era';
 import { MemoryStorage, SaveManager } from '../src/core/save';
 import { GROUND, GROUND_NAMES } from '../src/data/types';
+import { PackSim } from '../src/systems/hunt/sim';
 import { t } from '../src/i18n';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import hunt from '../src/systems/hunt';
@@ -88,27 +89,62 @@ describe('campaign markers with the active hunt', () => {
   });
 
   it.each([
-    { sprint: false, crouch: true },
-    { sprint: true, crouch: false },
-  ])('guides around the live frost patrol (sprint $sprint)', ({ sprint, crouch }) => {
+    ...[0, 3, 54].map((at) => ({ crouch: true, marked: true, at })),
+    { crouch: false, marked: true, at: 0 },
+    { crouch: false, marked: false, at: 0 },
+  ])('runs the live frost patrol (crouch $crouch, marked route $marked, pause at $at s)', ({ crouch, marked, at }) => {
     const { w, ctx, step, caught, marker } = activeHunt('1793-02', 'apfelallee');
     const beat = (k2Story as StoryFile).beats.find((b) => b.id === 'k2_2')!;
     const goal = { ...authoredMarker(beat, 'k2.leise', 'k2'), r: 7 };
+    const pack = authoredPack(beat);
+    const start = { x: 1513, z: -533 }; // outer edge of the approach reaction, coming from the Parkzaun
     ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: beat.id,
-      objective: { id: crouch ? 'k2.leise' : 'k2.lauf', text: 'Zur Hecke', x: goal.x, z: goal.z } };
+      objective: { id: 'k2.leise', text: 'Zur Hecke', x: goal.x, z: goal.z } };
     quests.init(ctx);
-    const result = follow(w, { x: 1500, z: -542 }, goal, undefined, step, undefined, {
-      sprint, crouch, stop: sprint ? undefined : { at: 27, seconds: 20 },
-      begin: () => ctx.events.emit('threat:configure', authoredPack(beat)),
+    const found = vi.fn();
+    ctx.events.on('hunt:alert', (event) => {
+      if (event.state === 'chasing') found();
+    });
+    const update = vi.spyOn(PackSim.prototype, 'update');
+    let clearance = Infinity;
+    let t = 0;
+    const result = follow(w, start, goal, undefined, (player) => {
+      t++;
+      if (t === 60 * pack.delay!) {
+        expect(player.stats.lanternLit).toBe(false);
+        ctx.events.emit('threat:configure', pack);
+      }
+      step();
+      const sim = update.mock.contexts.at(-1) as PackSim | undefined;
+      if (sim && sim.calmT === 0) for (const hound of sim.hounds) {
+        const distance = Math.hypot(hound.x - player.position.x, hound.z - player.position.z);
+        clearance = Math.min(clearance, distance - sim.opt.sight);
+      }
+    }, undefined, {
+      crouch,
+      movementEvents: ctx.events,
+      // Allow time to read at the start, or pause near the last turn.
+      stop: crouch && at > 0 ? { at, seconds: 8 } : !marked ? { at: 8, seconds: 12 } : undefined,
       interrupted: () => !!caught(),
       lead: () => {
+        if (!marked) return { point: goal, kind: 'goal' };
         quests.frame(0.1);
         const point = marker()!;
         return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
       },
     });
-    expect(caught(), result.trace).toBeNull();
-    expect(result.reached && result.valid, result.trace).toBe(true);
+    if (marked) {
+      expect(caught(), result.trace).toBeNull();
+      expect(result.reached && result.valid, result.trace).toBe(true);
+      if (crouch) {
+        expect(found).not.toHaveBeenCalled();
+        // Clear even the full calm sight range before stance and darkness reduce it.
+        expect(clearance, result.trace).toBeGreaterThanOrEqual(0);
+      }
+    } else {
+      expect(found).toHaveBeenCalled();
+      expect(caught(), result.trace).not.toBeNull();
+    }
   }, 15_000);
 
   it.each([

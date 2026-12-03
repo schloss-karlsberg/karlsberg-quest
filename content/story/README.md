@@ -106,10 +106,10 @@ The small authoring fixtures and the campaign regression run in
 Starting or replaying a chapter resets reaction cooldowns and rising-edge state.
 
 **One journey.** The tour's `t17` ends on `quelle:touch`; `t18` shifts to 1789 (`onResume`, so a
-Continue from its autosave finishes the jump), plays the arrival lines and hands over. „Der Hof“
-`continues`: `k1_0` sets the chapter up under the card (all its people stand at once), its
-`k1_0.damals` reaction lets Laub say where you are and what is needed once the card has faded, then
-`k1_0b` follows with the quests, so nothing is offered on the chapter card.
+Continue from its autosave finishes the jump), points the free player to the Bleiche while the
+arrival lines play, and hands over. „Der Hof“ `continues`: `k1_0` sets the chapter up under the
+card (all its people stand at once), then Laub says where you are and what is needed while you
+can keep walking toward the Bleiche. `k1_0b` follows with the quests and allows the coat pickup.
 Started from the chapter list, `k1_0` runs in the present and its `k1_0.heute` reaction makes the
 spring the Q anchor and `k1.karte` holds the beat until its chapter card clears. The spring's
 „Wasser berühren“ is offered in `t17`. During the day in „Der Hof“, the story clears any old oil

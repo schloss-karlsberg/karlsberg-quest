@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
 import { trackErrors } from './helpers/common';
+import { drawOnce } from './helpers/logic-page';
 
 /**
  * The end-of-game party (src/systems/party, bible 06 §8): `?party=burn` boots onto today's plateau
@@ -212,6 +213,12 @@ test('party (c): ?party=museum — the world is quiet: no tripod beam, no marker
   // the credits end: markers back, the point activates normally on the next steps
   await page.evaluate(() => window.kq!.party!.skip());
   await step(page, 30);
+  // The objective beacons stay hidden through the camera's hand-back, which eases over drawn
+  // frames: draw until it has finished, then everything must be back.
+  await expect.poll(async () => {
+    await drawOnce(page);
+    return (await look()).roots[1];
+  }, { timeout: ciScale(20_000) }).toBe(true);
   const after = await look();
   expect(after.travel.quiet).toBe(false);
   expect(after.roots[0]).toBe(true);

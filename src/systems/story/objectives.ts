@@ -170,10 +170,10 @@ export class ObjectiveView {
     const o = this.obj;
     const lead = this.hud.questLead;
     this.shiftLabel = opts.shiftLabel ?? this.shiftLabel;
-    const label = lead?.shift || (o && lead?.story === o) ? lead.label : o?.text;
+    const caughtFallback = o?.id === 'k1.rock.caught' && lead?.story !== o;
+    const label = caughtFallback ? o.text : lead?.label ?? o?.text;
     const text = label ? objectiveInputText(label, this.shiftLabel, this.input) : '';
     if (this.textEl.textContent !== text) this.textEl.textContent = text;
-    const caughtFallback = o?.id === 'k1.rock.caught' && lead?.story !== o;
     const dup = !!lead?.tracker && !caughtFallback;
     this.el.classList.toggle('kqs-show', !!label);
     this.el.classList.toggle('kqs-dup', dup);

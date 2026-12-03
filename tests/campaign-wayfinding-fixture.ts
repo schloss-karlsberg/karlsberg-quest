@@ -144,6 +144,7 @@ interface FollowOptions {
   lead?: () => { point: Spot; kind: string };
   interrupted?: () => boolean;
   segment?: () => number;
+  movementEvents?: EventBus;
 }
 
 export function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & { r?: number }, arrival?: Arrival, onStep?: (player: Player) => void, avoid?: (x: number, z: number) => boolean, options: FollowOptions = {}) {
@@ -155,7 +156,7 @@ export function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & {
     collide: (x, z, r) => w.collider.resolve(x, z, r),
     waterDepth, bounds: () => w.heightfield.bounds, coverAt: (x, z) => w.coverAt?.(x, z) ?? 0,
     surfaceAt: (x, z) => w.surfaceAt?.(x, z) ?? 'gravel', canFly: () => false,
-  }, { isDown: (key: string) => !stopped && (key === 'forward' || (options.sprint && key === 'sprint')), wasPressed: () => false } as unknown as Input, new EventBus());
+  }, { isDown: (key: string) => !stopped && (key === 'forward' || (options.sprint && key === 'sprint')), wasPressed: () => false } as unknown as Input, options.movementEvents ?? new EventBus());
   const startY = from.y ?? (from.room ? w.roomAnchor!(from.room)!.y : w.heightfield.heightAt(from.x, from.z) + 0.6);
   w.interiorContext.player = player;
   player.position.set(from.x, startY, from.z);

@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { EnemyGroupState, QuestFile } from '../src/rpg/types';
+import { BAUMAGAZIN_WAVE } from '../src/systems/combat/packs';
 import { CAMPAIGN_BOSS_BALMS } from '../src/systems/combat/rules';
 import { CHAPTER_TIER, spawnGroup } from '../src/systems/quests/logic';
 import { cacheGuardSpawn, generatePois } from '../src/systems/travel/pois';
@@ -44,7 +45,7 @@ const APPROACH: Record<string, { x: number; z: number }> = {
 function field(group: string, x: number, z: number, era: string, time?: string): NonNullable<Encounter['field']> {
   const when = time === 'night' || era === '1793-02' || group.startsWith('k1.enge') || group === 'q.k1.karlslust.lichter' ? 'night'
     : time === 'dusk' || group === 'q.k1.lohn.buch' ? 'dusk' : 'day';
-  return { x, z, time: when, from: APPROACH[group] };
+  return { x, z, time: when, from: APPROACH[group], ...(group === BAUMAGAZIN_WAVE ? { wait: 8 } : {}) };
 }
 
 /** The build a player has in each chapter. */

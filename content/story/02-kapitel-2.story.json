@@ -322,7 +322,7 @@
           "do": [
             { "do": "flag", "set": { "chronik.noLoss": true, "k2.augen": true, "hunt.cones": true } },
             { "do": "sound", "sound": "horn", "signal": "anblasen", "x": 1560, "z": -470, "caption": "[Horn]" },
-            { "do": "say", "line": "laub.k2.augen", "delay": 0.4, "until": { "any": [
+            { "do": "say", "line": "laub.k2.augen", "repeat": true, "delay": 0.4, "until": { "any": [
               { "flag": "k2.patrol_clear" }, { "not": { "era": "1793-02" } },
               { "all": [{ "lantern": false }, { "any": [{ "stance": "crouch" }, { "stance": "prone" }] }] }
             ] } },
@@ -339,9 +339,9 @@
               "center": { "x": 1488, "z": -572 },
               "radius": 34,
               "beats": [
-                { "a": { "x": 1501, "z": -559 }, "b": { "x": 1485, "z": -550 } },
+                { "a": { "x": 1501, "z": -562 }, "b": { "x": 1485, "z": -556 } },
                 { "a": { "x": 1480, "z": -561 }, "b": { "x": 1496, "z": -569 }, "speed": 0.8 },
-                { "a": { "x": 1490, "z": -580 }, "b": { "x": 1474, "z": -571 } }
+                { "a": { "x": 1498, "z": -576 }, "b": { "x": 1483, "z": -566 } }
               ],
               "delay": 1
             }
@@ -512,13 +512,11 @@
             ]
           },
           "do": [
-            { "do": "say", "line": "laub.k2.spur_ende" },
             {
               "do": "say",
               "id": "laub.k2.irrlichter", "until": {"any": [{"flag": "k2.wache_frei"}, {"not": {"era": "1793-02"}}]},
               "speaker": "laub",
               "text": "Und um das Feuer tanzt, was kein Funke ist. Solange die Lichter da sind, erinnert sich hier niemand. Löschen Sie sie.",
-              "delay": 0.6,
               "ms": 5600
             },
             { "do": "objective", "id": "k2.irrlichter", "text": "Die Irrlichter am Wachfeuer bannen", "x": 1182, "z": -1122 }

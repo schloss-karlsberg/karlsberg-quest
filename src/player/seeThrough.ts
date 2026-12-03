@@ -10,8 +10,10 @@ import { type PerspectiveCamera, Vector3, type Vector4 } from 'three';
  * src/player/avatar.ts). Pure maths, no allocation.
  */
 export interface SeeInput {
-  /** Third person with the rig's camera (no first person, no spirit view, no cut-scene camera). */
+  /** The shoulder camera or viewfinder (no spirit view or cut-scene camera). */
   on: boolean;
+  /** The phone uses near-lens clearance without an occlusion cone to the player. */
+  lensOnly?: boolean;
   cam: { x: number; y: number; z: number };
   /** The character's chest. */
   chest: { x: number; y: number; z: number };
@@ -99,9 +101,9 @@ export function applySeeThrough(o: SeeInput, u: SeeUniforms): void {
     return;
   }
   // anything farther from the lens than the farthest subject (plus a margin) cannot be in the way
-  let reach = Math.hypot(ch.x - cam.x, ch.z - cam.z);
-  let top = Math.max(cam.y, ch.y);
-  const s = o.subject && Number.isFinite(o.subject.x + o.subject.y + o.subject.z + o.subject.w) ? o.subject : null;
+  let reach = o.lensOnly ? 0 : Math.hypot(ch.x - cam.x, ch.z - cam.z);
+  let top = o.lensOnly ? cam.y : Math.max(cam.y, ch.y);
+  const s = !o.lensOnly && o.subject && Number.isFinite(o.subject.x + o.subject.y + o.subject.z + o.subject.w) ? o.subject : null;
   if (s) {
     reach = Math.max(reach, Math.hypot(s.x - cam.x, s.z - cam.z));
     top = Math.max(top, s.y);
@@ -110,7 +112,7 @@ export function applySeeThrough(o: SeeInput, u: SeeUniforms): void {
   u.uSeeP.value.set(ch.x, ch.y, ch.z, o.fight ? SEE_HALF_FIGHT : SEE_HALF);
   if (s) u.uSeeT.value.set(s.x, s.y, s.z, Math.max(0.05, s.w));
   else u.uSeeT.value.w = 0;
-  u.uSeeK.value.set(SEE_LENS, SEE_LENS_FALLOFF, SEE_CONE, top + 2.2);
+  u.uSeeK.value.set(SEE_LENS, SEE_LENS_FALLOFF, o.lensOnly ? 0 : SEE_CONE, top + 2.2);
 }
 
 const _fa = new Vector3();

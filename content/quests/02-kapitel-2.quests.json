@@ -171,12 +171,7 @@
         "voice": "laub"
       },
       "turnin": "auto",
-      "offer": [
-        {
-          "speaker": "laub",
-          "text": "Das Wachhaus. Da hört seine Spur auf. Aber um das Feuer tanzt etwas, das kein Funke ist."
-        }
-      ],
+      "offer": [],
       "turnin_lines": [
         {
           "speaker": "laub",

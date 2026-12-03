@@ -343,6 +343,11 @@ export class CameraRig {
     return this.photoBlend;
   }
 
+  /** The finder has faded in once the raise reaches the lens. */
+  get photoFinder(): boolean {
+    return this.photo && this.photoBlend >= 1;
+  }
+
   get photoLensPlaced(): boolean {
     return this.lensPlaced;
   }

@@ -1,4 +1,5 @@
 /** German strings of the combat system (captions for every telegraph, info lines, settings). */
+import type { EnemyAttackDef } from '../../rpg/types';
 import { addStrings } from '../../i18n';
 
 /** Telegraph caption per `<kind>.<attack>` (pose + glow + sound + caption, docs §4.4). */
@@ -91,6 +92,14 @@ export function reformLessonKey(kind: string): string {
   return `combat.reform.first.${kind}`;
 }
 
+/** Match the teaching line to the pose and hazard the player is seeing. */
+export function dodgeLessonKey(enemy: string, attack: EnemyAttackDef['kind']): string | null {
+  if (attack === 'area') return 'combat.tut.dodge.area';
+  if (attack === 'ranged') return 'combat.tut.dodge.ranged';
+  if (attack === 'lunge' && (enemy === 'streuner' || enemy === 'raffschatten')) return 'combat.tut.dodge';
+  return null;
+}
+
 addStrings('de', {
   'combat.bossGuard': 'Er sammelt sich – warte.',
   'combat.immune': 'Der Stab geht hindurch – erst das Bannlicht ({key}).',
@@ -102,7 +111,8 @@ addStrings('de', {
   'combat.dodged': 'Ausgewichen',
   'combat.hurt': 'Du wurdest getroffen.',
   'combat.tut.dodge': 'Er duckt sich, gleich springt er. {key} – zur Seite!',
-  'combat.tut.dodge.hint': 'Er holt aus – [{key}]: zur Seite ausweichen!',
+  'combat.tut.dodge.area': 'Raus aus dem Kreis! {key} – ausweichen.',
+  'combat.tut.dodge.ranged': 'Das Geschoss kommt. {key} – zur Seite!',
   'combat.safe': 'Hier wird nicht gekämpft.',
   'combat.lowered': 'Du hebst den Stab nicht.',
   'combat.immuneHint': 'Ungreifbar – erst Bannlicht (RMB / {key}), dann zuschlagen.',
@@ -145,6 +155,7 @@ addStrings('de', {
   'combat.call': 'Der Rufer holt {n} aus dem Nebel!',
   'combat.callBroken': 'Ruf unterbrochen!',
   'combat.wave': 'Da kommen mehr – von hinten!',
+  'combat.wave.baumagazin': 'Am Steinhaufen regt sich noch etwas. Mach dich bereit!',
   'combat.wave.side': 'Da kommen mehr – von der Seite!',
   'combat.hazard.fire': 'Glut fällt – raus aus dem Kreis!',
   'combat.hazard.stone': 'Steine lösen sich – raus aus dem Kreis!',

@@ -20,9 +20,9 @@ export { LORE_TTL, LOW_TTL, MAX_QUEUE, NORMAL_TTL, STALE_GRACE } from './queue';
 
 export interface DialogueItem extends QueuedLine {
   interrupt?: boolean;
+  /** A prompt the player can need to hear again after another attempt. */
+  repeatable?: boolean;
   authored?: boolean;
-  /** Quest dialogue keeps its reading slot until it is read or explicitly interrupted. */
-  questSpeech?: boolean;
   id?: string;
   speaker: string;
   text: string;
@@ -88,6 +88,12 @@ export interface PresenterOptions {
   touch?: () => boolean;
 }
 
+const REPEAT_GAP_S = 180;
+
+function spokenKey(item: DialogueItem): string {
+  return `${item.speaker}:${item.text.toLocaleLowerCase('de').replace(/[\p{P}\s]+/gu, ' ').trim()}`;
+}
+
 const CHARS_PER_S = 42;
 const MIN_READ_S = 2.2;
 /** Bridge a pause transition without starting a recording over subtitles already in progress. */
@@ -120,6 +126,8 @@ export class DialoguePresenter {
   private skipTouch: boolean | null = null;
   /** Waiting lines (cap, stale and place rules: ./queue.ts). */
   private readonly queue: LineQueue<DialogueItem>;
+  private readonly recentLines = new Map<string, { item: DialogueItem; until: number }>();
+  private readonly pausedLines = new WeakMap<DialogueItem, Active>();
   private readonly interruptedGroups = new Set<number>();
   private cur: Active | null = null;
   private hideTimer = 0;
@@ -130,7 +138,10 @@ export class DialoguePresenter {
   private suspended = false;
   readonly voiceStats: PresenterVoiceStats = { clips: 0, murmured: 0, lastClip: null };
   constructor(private readonly o: PresenterOptions) {
-    this.queue = new LineQueue<DialogueItem>((group) => this.cur?.item.group === group || this.interruptedGroups.has(group), o.valid);
+    this.queue = new LineQueue<DialogueItem>(
+      (group) => this.cur?.item.group === group || this.interruptedGroups.has(group),
+      o.valid,
+    );
     ensurePortraitDefs();
     this.portraitEl = h('div.kqs-portrait');
     this.whoEl = h('span.kqs-who');
@@ -169,11 +180,7 @@ export class DialoguePresenter {
   get reading(): boolean {
     const current = this.cur;
     return !!current && ((!this.o.reducedMotion() && current.typed < current.text.length)
-      || current.shownFor < this.readTime(current));
-  }
-
-  private readTime(current: Active): number {
-    return this.queue.length >= 2 ? Math.max(1.6, current.hold * 0.7) : current.hold;
+      || current.shownFor < current.hold);
   }
 
   get pending(): number {
@@ -203,12 +210,23 @@ export class DialoguePresenter {
     return !!this.cur?.clip?.playing;
   }
 
+  /**
+   * Only ambient lines (barks, walk remarks and other low-priority asides) give way to a recent
+   * line with the same words. Player-initiated talk, quest and story lines, prompts and lessons
+   * always play: a conversation opened again must say its lines again, and a beat may wait for them.
+   */
+  private repeated(item: DialogueItem): boolean {
+    if (item.repeatable || item.priority !== 'low') return false;
+    const previous = this.recentLines.get(spokenKey(item));
+    return !!previous && previous.item !== item && previous.until > this.queue.clock;
+  }
+
   enqueue(item: DialogueItem): void {
+    if (item.expired?.() || this.repeated(item)) return;
     // while the viewfinder suspends the presenter, a 'now' line only queues (it plays on resume)
     const current = this.cur?.item;
-    const protectedReading = (current?.authored || current?.questSpeech) && (this.reading || this.clipPlaying);
     const canInterrupt = !this.suspended && item.priority === 'now' && current?.priority !== 'now'
-      && (item.interrupt === true || !protectedReading) && !this.o.held?.(item);
+      && item.interrupt === true && !this.o.held?.(item);
     const interrupt = this.queue.push(item, canInterrupt);
     // the clip is hashed over the raw template ({Name} …); the displayed text is tried too
     if (this.o.clips) this.o.clips.preload([{ id: item.id, text: [item.text, substituteName(item.text, this.o.name())], speaker: this.o.meta(item.speaker).id }]);
@@ -216,7 +234,7 @@ export class DialoguePresenter {
     if (interrupt) this.next(interrupt);
     else if (!this.cur) this.next();
     else if (canInterrupt && this.queue.urgent) {
-      const waiting = this.queue.take(this.o.held, (line) => line.priority === 'now');
+      const waiting = this.queue.take(this.o.held, (line) => line.priority === 'now' && line.interrupt === true);
       if (waiting) this.next(waiting);
     }
   }
@@ -307,23 +325,19 @@ export class DialoguePresenter {
     }
   }
 
-  /** The line has been said: its recording ended, or all of it was on screen for a minimum read. */
-  private delivered(c: Active): boolean {
-    return c.clip ? c.clip.state === 'ended' : (this.o.reducedMotion() || c.typed === c.text.length) && c.shownFor >= MIN_READ_S;
-  }
-
   /** An explicit item preempts the current line. Otherwise it has finished or the card is idle. */
   private next(interrupt?: DialogueItem): void {
     const item = interrupt ?? this.queue.take(this.o.held);
     const previous = this.cur;
-    if (item?.priority === 'now' && previous && previous.item.priority !== 'now') {
+    if (interrupt?.interrupt && previous && previous.item.priority !== 'now') {
       if (previous.item.group !== undefined) this.interruptedGroups.add(previous.item.group);
-      if (interrupt?.interrupt) {
-        // Check before stopping the clip so only a naturally ended recording counts as delivered.
-        if (!this.delivered(previous)) this.queue.resume(previous.item);
+      if (!this.reading && !previous.clip?.playing) this.stopClip();
+      else {
+        if (previous.clip?.playing) previous.clip.pause();
+        this.pausedLines.set(previous.item, previous);
+        this.queue.resume(previous.item);
       }
-    }
-    this.stopClip();
+    } else this.stopClip();
     if (item?.group !== undefined) this.interruptedGroups.delete(item.group);
     if (item?.priority !== 'now') {
       for (const group of this.interruptedGroups) {
@@ -336,10 +350,17 @@ export class DialoguePresenter {
       this.hideTimer = 0.35;
       return;
     }
-    const meta = this.o.meta(item.speaker);
-    const text = substituteName(item.text, this.o.name());
-    this.cur = { item, meta, text, typed: 0, hold: holdSeconds(text, item.ms), shownFor: 0, starts: syllableStarts(text), acc: 0, rate: CHARS_PER_S, clip: null, voicePending: this.paused, clipS: 0, age: 0 };
-    if (!this.paused) this.startVoice(this.cur);
+    const paused = this.pausedLines.get(item);
+    const meta = paused?.meta ?? this.o.meta(item.speaker);
+    if (paused) {
+      this.pausedLines.delete(item);
+      this.cur = paused;
+      this.syncClip();
+    } else {
+      const text = substituteName(item.text, this.o.name());
+      this.cur = { item, meta, text, typed: 0, hold: holdSeconds(text, item.ms), shownFor: 0, starts: syllableStarts(text), acc: 0, rate: CHARS_PER_S, clip: null, voicePending: this.paused, clipS: 0, age: 0 };
+      if (!this.paused) this.startVoice(this.cur);
+    }
     this.hideTimer = 0;
     if (this.lastPortrait !== meta.portrait + meta.id) {
       this.lastPortrait = meta.portrait + meta.id;
@@ -360,6 +381,13 @@ export class DialoguePresenter {
     this.el.classList.toggle('kqs-echo', meta.echo);
     this.skipHint();
     this.render();
+    if (paused) return;
+    for (const [key, previous] of this.recentLines) {
+      if (previous.until <= this.queue.clock) this.recentLines.delete(key);
+    }
+    // Every shown line counts as said, so an ambient remark with the same words stays quiet.
+    this.recentLines.set(spokenKey(item), { item, until: this.queue.clock + REPEAT_GAP_S });
+    this.queue.prune((waiting) => this.repeated(waiting));
     this.o.onShow?.(item);
   }
 
@@ -417,23 +445,6 @@ export class DialoguePresenter {
     this.prune += dt;
     if (this.prune >= 0.25) {
       this.prune = 0;
-      // a history line that a fight (or a boss's reveal) now holds steps back and plays again after
-      // it (playtest round 5: the Baumagazin lecture sat over four Steinfresser)
-      // … unless it has already been read: round 14 (R14-7) heard Laub's straw line twice when the
-      // Lehnstuhl fight began just as it finished
-      const h = this.cur;
-      if (h && h.item.lore && this.o.held?.(h.item)) {
-        if (this.delivered(h)) {
-          this.next();
-          return;
-        }
-        this.stopClip();
-        this.queue.unshift(h.item);
-        this.cur = null;
-        this.el.classList.remove('kqs-speaking');
-        this.hideTimer = 0.2;
-        return;
-      }
       this.expire();
     }
     if (this.mouthTimer > 0) {
@@ -490,10 +501,8 @@ export class DialoguePresenter {
       if (!still || (!c.clip && c.item.ms === undefined && c.typed < c.text.length)) return;
     }
     if (!still) c.shownFor += dt;
-    // lines waiting behind this one: read a little faster (the queue must not lag behind play)
-    const hold = this.readTime(c);
     // a clip still speaking keeps its line up (bounded: a stalled context never pins it)
     const speaking = !!c.clip?.playing && c.age < c.clipS + 1;
-    if (c.shownFor >= hold && !speaking) this.next();
+    if (c.shownFor >= c.hold && !speaking) this.next();
   }
 }

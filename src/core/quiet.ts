@@ -18,7 +18,9 @@ export class QuietGate {
     private readonly onChange?: (hidden: boolean) => void,
     hideInPhoto = false,
   ) {
-    this.offs = [events.on('world:quiet', (p) => this.apply(p))];
+    this.offs = [events.on('world:quiet', (p) => {
+      if (p && typeof p.reason === 'string') this.set(p.reason, p.on);
+    })];
     if (hideInPhoto) this.offs.push(
       events.on('photo:open', () => this.setPhoto(true)),
       events.on('photo:close', () => this.setPhoto(false)),
@@ -34,11 +36,11 @@ export class QuietGate {
     return this.photo;
   }
 
-  private apply(p: { on: boolean; reason: string } | undefined): void {
-    if (!p || typeof p.reason !== 'string') return;
+  /** Add or remove a local reason while respecting the other reasons and the photo mode. */
+  set(reason: string, on: boolean): void {
     const was = this.hidden;
-    if (p.on) this.reasons.add(p.reason);
-    else this.reasons.delete(p.reason);
+    if (on) this.reasons.add(reason);
+    else this.reasons.delete(reason);
     if (this.hidden !== was) this.onChange?.(this.hidden);
   }
 

@@ -2,6 +2,11 @@ import { addStrings } from '../../i18n';
 import { DEFAULT_VISITOR_NAME } from './engine';
 
 addStrings('de', {
+  'story.stones.count': 'Wandernde Steine {count}/4 – {detail}',
+  'story.stones.galerie': 'ein Zeichen am Fuß der Galerie',
+  'story.stones.westblick': 'von der Burg aufs Schloss, vom Schloss in die Stadt',
+  'story.stones.karren': 'das Zeichen von Matthes auf dem Weg nach Homburg',
+  'story.stones.foto': 'über einer Kellertür in der Altstadt',
   'story.name.default': DEFAULT_VISITOR_NAME,
   'story.dialogue.next': 'weiter',
   'story.dialogue.tap': 'Tippen: weiter',

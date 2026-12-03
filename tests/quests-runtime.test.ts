@@ -17,6 +17,7 @@ import { anchorInRange, shiftAnchor } from '../src/systems/story/shiftAnchor';
 import { need, spawnGroup } from '../src/systems/quests/logic';
 import type { EncounterTarget } from '../src/systems/quests/wayfinding';
 import { CardDirector } from '../src/ui/cards';
+import * as routeLead from '../src/systems/quests/routeLead';
 
 // Only the DOM nodes are stubbed. Quest, reward queue, events and saves use the real code.
 vi.mock('../src/ui/dom', async (importOriginal) => ({
@@ -69,6 +70,7 @@ function setup(stranded = false) {
   const position = { x: 1250, y: 0, z: -1200 };
   const bannerVisible = vi.fn();
   const cinematic = { cameraOwner: null as string | null };
+  const scene = new Scene();
   const modals = { count: 0 };
   const hud = {
     inAction: false, showToast() {}, closeToast() {}, holdToast() {},
@@ -86,7 +88,7 @@ function setup(stranded = false) {
     era, cinematic, combatTargets: () => enemies,
     params: new URLSearchParams(),
     pause: { reasons, get paused() { return reasons.size > 0; } },
-    scene: new Scene(),
+    scene,
     world,
     player: { position },
     input: { touchMode: false },
@@ -106,7 +108,7 @@ function setup(stranded = false) {
     events.emit('game:start', { resumed });
   };
   return {
-    events, state, save, dialogue, pushReward, payout, start, era, cinematic, hud, position, world, cards, bannerVisible, progression,
+    events, state, save, dialogue, pushReward, payout, start, era, cinematic, scene, hud, position, world, cards, bannerVisible, progression,
     setCombat: (on: boolean) => { hud.inAction = on; },
     setEnemies: (targets: readonly EncounterTarget[]) => { enemies = targets; },
     setDialogue: (open: boolean) => { dialogueOpen = open; },
@@ -127,6 +129,30 @@ it('keeps the active waymark out of the picture until the camera slot is free', 
   expect(hud.waymark.el).toMatchObject({ hidden: true });
   events.emit('camera:override', { active: false });
   expect(hud.waymark.el).toMatchObject({ hidden: false });
+});
+
+it('hides world beacons throughout the deer shot and camera hand-back', () => {
+  const { events, cinematic, scene } = setup();
+  const beacons = scene.getObjectByName('quest-beacons')!;
+  expect(beacons.visible).toBe(true);
+  events.emit('camera:override', { active: true });
+  expect(beacons.visible).toBe(true); // debug camera
+
+  events.emit('photo:open', {});
+  expect(beacons.visible).toBe(false);
+  cinematic.cameraOwner = 'cinematic';
+  events.emit('camera:override', { active: true });
+  events.emit('photo:close', {});
+  expect(beacons.visible).toBe(false);
+  cinematic.cameraOwner = null;
+  events.emit('cinematic:end', { id: 'reh', skipped: true });
+  expect(beacons.visible).toBe(false);
+
+  events.emit('world:quiet', { on: true, reason: 'party' });
+  events.emit('camera:override', { active: false });
+  expect(beacons.visible).toBe(false);
+  events.emit('world:quiet', { on: false, reason: 'party' });
+  expect(beacons.visible).toBe(true);
 });
 
 it('checkpoints the whole quest payout before saving progression from its rewards', () => {
@@ -440,6 +466,53 @@ describe('actionable quest markers', () => {
     expect(kq.quests?.lead()).toMatchObject({
       objective: 'wechsel', x: exit.x, z: exit.z, label: 'Um die Schlossmauern zum Ehrenhofgitter',
     });
+  });
+
+  it('keeps the Raureif objective stable through a walking detour', () => {
+    const { events, state, era, world, hud } = setup();
+    const kq = {} as KqHooks;
+    const tracker = vi.spyOn(Tracker.prototype, 'render');
+    vi.stubGlobal('document', { querySelector: () => null });
+    vi.stubGlobal('window', { kq });
+    era.current = '1793-02';
+    const id = 'q.k2.spur';
+    const text = 'Der Spur im Raureif folgen, die Apfelallee hinauf';
+    const objective = { id: 'k2.allee', text, x: 1500, z: -542 };
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2', objective };
+    Object.assign(world, { water: {} });
+    events.emit('quest:command', { op: 'start', id });
+    quests.attachDebug(kq);
+    const nav = vi.spyOn(routeLead, 'questNavigation');
+    nav.mockReturnValueOnce({ kind: 'waypoint', point: { x: 1522, z: -542 }, y: 0 });
+    quests.frame(0.11);
+    expect(hud.waymark.set.mock.lastCall?.[0]).toMatchObject({ label: expect.stringContaining('Wegpunkt'), x: 1522 });
+    expect(kq.quests?.lead()).toMatchObject({ label: text, x: 1522 });
+    expect(tracker.mock.lastCall?.[0].flatMap((q) => q.objectives)).toContainEqual(expect.objectContaining({ text, lead: true }));
+    nav.mockReturnValueOnce({ kind: 'goal', point: objective, waypointLabel: false });
+    quests.frame(0.11);
+    expect(kq.quests?.lead()).toMatchObject({ label: text, x: 1500 });
+  });
+
+  it('keeps the Baumagazin objective and offer row stable as Soll’s placement loads', () => {
+    const { events, state, era } = setup();
+    const kq = {} as KqHooks;
+    const tracker = vi.spyOn(Tracker.prototype, 'render');
+    vi.stubGlobal('document', { querySelector: () => null });
+    vi.stubGlobal('window', { kq });
+    era.current = '1796';
+    const id = 'q.k4.baumagazin';
+    const text = 'Im Baumagazin mit Soll sprechen';
+    const objective = { id: 'k4.baumagazin', text, x: 496, z: -842 };
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_4', objective };
+    events.emit('quest:command', { op: 'offer', id });
+    quests.attachDebug(kq);
+    for (const ready of [false, true, false]) {
+      state.mutable.systems.npc = { said: [], placed: ready ? { soll: { npc: 'soll', era: '1796', x: 496, z: -842 } } : {} };
+      quests.frame(0.11);
+      expect(kq.quests?.lead()).toMatchObject({ quest: id, label: text, x: 496, z: -842 });
+      expect(tracker.mock.lastCall?.[0].find((q) => q.id === id)?.objectives)
+        .toEqual([expect.objectContaining({ id: 'offer', text, lead: true })]);
+    }
   });
 
   it('keeps the frost patrol instruction ahead of the later Orangerie goal', () => {

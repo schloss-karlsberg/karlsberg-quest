@@ -262,7 +262,7 @@ export interface SayAction extends ActionBase {
   ms?: number;
   /** Start the rest of this action list once this line has finished or been skipped. Needs `id` or `line`. */
   wait?: boolean;
-  /** Speak before ordinary dialogue, restarting a line that was cut short. */
+  /** Speak before ordinary dialogue, pausing and later resuming the interrupted line. */
   interrupt?: boolean;
   /** Put the phone away and keep it down through this line. */
   phoneDown?: boolean;
