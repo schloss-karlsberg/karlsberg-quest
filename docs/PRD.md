@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-03 | **Campaign walk remarks.** A remark held by story dialogue can take a later quiet walking slot. The distance between slots stays the same, and travel jumps clear the deferred remark. |
 | unreleased | 2026-12-03 | **Minimap names and opening dialogue (TASK-235).** The minimap shows a measured nearby place name beside north. A name that is too wide ends in an ellipsis. Story and quest briefings keep their slot until their reading time and recording are finished, with explicit interruptions still available for immediate warnings. |
 | unreleased | 2026-12-03 | **Compact keyboard HUD.** At 640×360 and 800×450, the tracker and vitals share a left column. The compass and boss band clear the minimap, and dialogue, prompts and captions have separate space. The travel map and Pause fit the short landscape window. |
 | unreleased | 2026-12-03 | **Ricke und Kitz look like roe deer (TASK-080).** The doe and her fawn at the tour's photo stop were a horse model scaled down. They now wear a deer model: slender legs, a long neck carried upright, large ears, a short face and a white rump patch that shows from behind and from the side. The fawn is clearly smaller, with a larger head and a shorter muzzle. They graze on straight legs with the neck down. The glade, the lookout, the sneak, the chestnut reaction, the flight and the photo rules are unchanged. |
