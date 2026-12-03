@@ -705,39 +705,14 @@
       "id": "k2_8",
       "title_de": "Die Wahl am Tor",
       "wake": { "x": 1226, "z": -1122, "yaw": 270, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
-      "enter": [{ "do": "objective", "id": "k2.tor", "text": "Die Wagen fahren ab. Laterne an oder aus ({lantern})?", "x": 1222, "z": -1118 }],
+      "enter": [{ "do": "objective", "id": "k2.tor", "text": "Die Wagen fahren ab. Warte, bis sie vorüberziehen.", "x": 1222, "z": -1118 }],
       "on": [
         {
           "id": "k2_8-wagen",
-          "when": {
-            "all": [{ "era": "1793-02" }, { "not": { "chosen": "k2.tor" } }]
-          },
+          "when": { "all": [{ "era": "1793-02" }, { "not": { "chosen": "k2.tor" } }] },
           "do": [
-            { "do": "say", "line": "laub.k2.tor" },
-            { "do": "echo", "id": "clue.k2.fackeln", "delay": 0.5 },
-            {
-              "do": "choice",
-              "id": "k2.tor",
-              "modal": false,
-              "seconds": 60,
-              "fallback": 1,
-              "prompt": "Die Wagen fahren an dir vorbei.",
-              "note": "Laterne an zum Leuchten, aus zum Verbergen.",
-              "options": [
-                {
-                  "label": "Ihnen leuchten (Laterne an)",
-                  "key": "leuchten",
-                  "set": { "flag.k2_tor": "leuchten" },
-                  "when": { "all": [{ "flag": "k2.wagen" }, { "lantern": true }] }
-                },
-                {
-                  "label": "Im Dunkeln stehen (Laterne aus)",
-                  "key": "dunkel",
-                  "set": { "flag.k2_tor": "dunkel" },
-                  "when": { "all": [{ "flag": "k2.wagen" }, { "lantern": false }] }
-                }
-              ]
-            }
+            { "do": "say", "line": "laub.k2.tor", "until": { "chosen": "k2.tor" } },
+            { "do": "echo", "id": "clue.k2.fackeln", "delay": 0.5 }
           ]
         },
         {
@@ -749,7 +724,37 @@
               { "timer": 45 }
             ]
           },
-          "do": [{ "do": "flag", "set": { "k2.wagen": true } }]
+          "do": [
+            {
+              "do": "choice",
+              "id": "k2.tor",
+              "modal": false,
+              "seconds": 60,
+              "fallback": 1,
+              "prompt": "Willst du den Wagen heimleuchten?",
+              "note": "Mit L oder der Taste „Laterne“ kannst du das Licht ausprobieren. Wähle mit 1 oder 2 oder tippe auf eine Antwort. Ohne Antwort bleibst du im Dunkeln.",
+              "options": [
+                {
+                  "label": "Laterne an: Den Flüchtenden den Weg zeigen",
+                  "key": "leuchten",
+                  "set": { "flag.k2_tor": "leuchten" },
+                  "then": [
+                    { "do": "cue", "id": "lantern:set", "data": { "lit": true } },
+                    { "do": "toast", "text": "Du leuchtest ihnen heim." }
+                  ]
+                },
+                {
+                  "label": "Laterne aus: Unbemerkt bleiben",
+                  "key": "dunkel",
+                  "set": { "flag.k2_tor": "dunkel" },
+                  "then": [
+                    { "do": "cue", "id": "lantern:set", "data": { "lit": false } },
+                    { "do": "toast", "text": "Du bleibst im Dunkeln." }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ],
       "complete": { "chosen": "k2.tor" },

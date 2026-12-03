@@ -6,6 +6,7 @@ import type { GameContext } from '../src/core/context';
 import { installPilot } from '../src/debug/pilot';
 import { CombatHud } from '../src/systems/combat/hud';
 import { EndingScreen, type EndingDeps } from '../src/systems/story/endings/ui';
+import '../src/systems/story/strings';
 import { StoryOverlays } from '../src/systems/story/overlays';
 import type { ChoiceAction, StoryFile } from '../src/systems/story/types';
 import { ModalManager } from '../src/ui/modal';
@@ -141,6 +142,28 @@ describe('accessible UI', () => {
     expect(status.style.opacity).toBe('0');
   });
 
+  it.each([0, 1, null])('keeps the gate choice open until a confirmation or its displayed deadline (%s)', (answer) => {
+    vi.useFakeTimers();
+    const { root, modals } = dom();
+    const overlays = new StoryOverlays(root, modals, () => {});
+    const action = (chapterTwo as StoryFile).beats.find((beat) => beat.id === 'k2_8')!.on!
+      .flatMap((reaction) => reaction.do).find((item): item is ChoiceAction => item.do === 'choice')!;
+    const picked = vi.fn();
+    overlays.openChoice(action, picked);
+    overlays.tickChoice(59);
+    expect(root.querySelector('.kqs-fuse-label')?.textContent).toBe('Noch 1 s');
+    expect(picked).not.toHaveBeenCalled();
+    if (answer === null) {
+      overlays.tickChoice(1);
+    } else {
+      const button = root.querySelector(`button[data-testid="choice-${answer}"]`);
+      expect(button).not.toBeNull();
+      button!.dispatchEvent(new Event('click'));
+    }
+    expect(picked).toHaveBeenCalledExactlyOnceWith(answer ?? 1);
+    expect(overlays.choiceId).toBeNull();
+  });
+
   it('applies the chapter-two inline branch through the story choice API before timeout', () => {
     vi.useFakeTimers();
     const { root, window, modals } = dom();
@@ -156,7 +179,7 @@ describe('accessible UI', () => {
     expect(pilot.choose(1)).toBeNull();
     expect(overlays.choiceId).toBe('k2.tor');
     choose.mockImplementation((i: number) => overlays.pickChoice(i));
-    expect(pilot.choose(1)).toBe('Ihnen leuchten (Laterne an)');
+    expect(pilot.choose(1)).toBe('Laterne an: Den Flüchtenden den Weg zeigen');
     expect(choose).toHaveBeenLastCalledWith(0);
     expect(overlays.choiceId).toBeNull();
     overlays.tickChoice(60);

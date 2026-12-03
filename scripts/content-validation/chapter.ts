@@ -486,7 +486,10 @@ export class Chapter {
     const options: number[] = [];
     let mayWait = (action.seconds ?? 0) > 0;
     for (const [i, o] of action.options.entries()) {
-      if (!o.when) continue;
+      if (!o.when) {
+        if (action.options.every((option) => !option.when)) options.push(i);
+        continue;
+      }
       this.audit(o.when, where + '/' + action.id);
       if (!this.possible(o.when)) continue;
       options.push(i);

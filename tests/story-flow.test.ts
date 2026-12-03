@@ -25,7 +25,7 @@ function engineWith(...files: StoryFile[]) {
   const completingGroups: number[] = [];
   const runs: { src: string; beat: string | null | undefined; texts: string[] }[] = [];
   const engine = new StoryEngine(files, () => slice, {
-    run: (actions: Action[], o: RunOptions) => runs.push({ src: o.source, beat: o.beat, texts: actions.map((a) => (a as { text?: string }).text ?? a.do) }),
+    run: (actions: Action[], o: RunOptions) => runs.push({ src: o.source, beat: o.beat, texts: actions.map((a) => a.do === 'say' ? a.text ?? a.line ?? a.do : (a as { text?: string }).text ?? a.do) }),
     chapterEntered: () => {},
     beatEntered: () => {},
     chapterCompleted: () => {},
@@ -401,7 +401,7 @@ describe('chapter content using the flow features', () => {
 
   it.each([false, true])('k2: opens the lantern choice when the departure echo closes (aborted: %s)', (aborted) => {
     const { engine, runs } = engineWith(k2);
-    const choiceReady = () => runs.some((run) => run.src === 'k2/b:k2_8-vorbei' && run.texts.includes('flag'));
+    const choiceReady = () => runs.some((run) => run.src === 'k2/b:k2_8-vorbei' && run.texts.includes('choice'));
     engine.goto('k2', 'k2_8');
     engine.tick(1, env({ era: '1793-02' }));
     engine.onEvent('echo:end', { id: 'clue.k2.landremont', aborted: true });
@@ -428,13 +428,17 @@ describe('chapter content using the flow features', () => {
     expect([meter.do, meter.id]).toEqual(['meter', 'oil']);
   });
 
-  it('k2: the gate choice follows the lantern once the departure has passed', () => {
-    const choice = k2.beats.find((b) => b.id === 'k2_8')!.on!.flatMap((r) => r.do).find((a) => a.do === 'choice') as Extract<Action, { do: 'choice' }>;
-    const pick = (e: StoryEnv) => choice.options.find((o, i) => o.when && evaluate(o.when, e, {}, `choice.k2.tor.${i}`, 0))?.key ?? null;
-    const passed = { 'k2.wagen': true };
-    expect(pick(env({ era: '1793-02', lantern: false }))).toBeNull();
-    expect(pick(env({ era: 'today', flags: passed, lantern: true }))).toBe('leuchten');
-    expect(pick(env({ era: 'today', flags: passed, lantern: false }))).toBe('dunkel');
+  it.each([
+    ['leuchten', 'laub.k2.tor_licht'],
+    ['dunkel', 'laub.k2.tor_dunkel'],
+  ])('k2: the Pikeur callback reflects the confirmed gate choice %s', (answer, line) => {
+    const { engine, runs } = engineWith(k2);
+    engine.goto('k2', 'k2_11');
+    engine.tick(1, env({
+      era: '1793-02',
+      flags: { 'flag.k2_tor': answer, 'quest.q.k2.parforce.pikeur': 1 },
+    }));
+    expect(runs.flatMap((run) => run.texts).filter((text) => text.startsWith('laub.k2.tor_'))).toEqual([line]);
   });
 
   it('k1: the guard warns a runner once at the 1789 Ehrenhof and stays quiet on Continue', () => {

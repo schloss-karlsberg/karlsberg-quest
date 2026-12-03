@@ -272,8 +272,9 @@ shows no prompt of its own for it, so a prompt never promises an E that does not
 
 **Choices.** `modal` (default) is a field-book card that pauses the game; options are picked by
 click or keys 1–n. `modal: false` is an inline card while the game runs on; an option with
-`when` (any condition without events, e.g. `{ "lantern": true }`) is taken as soon as it holds
-(chapter 2's gate: lit = "leuchten", dark = "dunkel"). The fuse (`seconds`) burns on game time
+`when` (any condition without events) is taken as soon as it holds. If every option omits
+`when`, the inline answers are buttons and accept keys 1–n. The gate uses these explicit
+answers after the departure memory, with a 60-second deadline and darkness as its fallback. The fuse (`seconds`) burns on game time
 (real time while a modal pauses the game; `kq.step` drives it headless); when it runs out,
 `fallback` (index) is taken. The answer writes the option's `set` flags and
 `choice.<id>` = option `key` (or index), emits `story:choice {id, option}` and runs the option's

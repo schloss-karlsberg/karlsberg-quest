@@ -565,10 +565,11 @@ export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boole
       k.step(15);
       k.story!.finishTyping();
     }
-    k.lantern!.toggle(true);
   });
   expect((await page.evaluate(() => window.kq!.chronik!.echo())).id).toBe('clue.k2.fackeln');
   await endEcho(page);
+  await settle(page, 4);
+  expect(await page.evaluate(() => window.kq!.story!.choose(0))).toBe(true);
   await settle(page, 4);
   expect(await page.evaluate(() => window.kq!.state().flags['flag.k2_tor'])).toBe('leuchten');
   expect((await story(page)).beat).toBe('k2_9');

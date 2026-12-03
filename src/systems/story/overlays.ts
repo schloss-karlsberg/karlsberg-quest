@@ -287,6 +287,7 @@ export class StoryOverlays {
     this.closeChoice();
     let done = false;
     const modal = a.modal !== false;
+    const interactive = modal || a.options.every((option) => !option.when);
     const fuse = h('div.kqs-fuse-fill');
     const label = h('span.kqs-fuse-label');
     let close: () => void = () => {};
@@ -302,7 +303,7 @@ export class StoryOverlays {
       return true;
     };
     const options = a.options.map((o, i) =>
-      h(`${modal ? 'button.kq-btn' : 'div'}.kqs-choice-btn`, { 'data-testid': `choice-${i}`, onclick: modal ? () => pick(i) : undefined }, [h('span.kqs-choice-n', { 'aria-hidden': 'true' }, modal ? String(i + 1) : '•'), o.label]),
+      h(`${interactive ? 'button.kq-btn' : 'div'}.kqs-choice-btn`, { 'data-testid': `choice-${i}`, onclick: interactive ? () => pick(i) : undefined }, [h('span.kqs-choice-n', { 'aria-hidden': 'true' }, interactive ? String(i + 1) : '•'), o.label]),
     );
     const body = h(`div.kqs-choice${modal ? '' : '.kqs-choice-inline'}`, [
       h('p.kqs-choice-prompt', a.prompt),
@@ -328,6 +329,7 @@ export class StoryOverlays {
       };
     }
     const keys = (e: KeyboardEvent) => {
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
       const n = /^(Digit|Numpad)(\d)$/.exec(e.code);
       const i = n ? Number(n[2]) - 1 : -1;
       if (i < 0 || i >= a.options.length) return;
@@ -335,7 +337,7 @@ export class StoryOverlays {
       e.stopImmediatePropagation();
       pick(i);
     };
-    if (modal) window.addEventListener('keydown', keys, true);
+    if (interactive) window.addEventListener('keydown', keys, true);
     this.choice = {
       id: a.id,
       modal,

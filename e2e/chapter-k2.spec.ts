@@ -25,7 +25,7 @@ test('chapter 2: Die Flucht, played through', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('chapter 2: leaving during the departure unlocks the lantern choice without discovering the echo', async ({ page }) => {
+test('chapter 2: leaving during the departure opens the gate choice without discovering the echo', async ({ page }) => {
   await logicPage(page);
   await boot(page);
   const departure = 'clue.k2.fackeln';
@@ -42,7 +42,7 @@ test('chapter 2: leaving during the departure unlocks the lantern choice without
   });
   expect(await page.evaluate(() => window.kq!.state().flags['lanternLit'])).toBe(false);
   expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBe(departure);
-  expect(await page.evaluate(() => window.kq!.story!.choice())).toBe('k2.tor');
+  expect(await page.evaluate(() => window.kq!.story!.choice())).toBeNull();
   expect(await payloads(page, 'story:choice')).toEqual([]);
 
   await page.evaluate(() => {
@@ -51,6 +51,13 @@ test('chapter 2: leaving during the departure unlocks the lantern choice without
     k.step(4);
   });
   expect(await payloads(page, 'echo:end')).toContainEqual({ id: departure, aborted: true });
+  expect(await page.evaluate(() => window.kq!.story!.choice())).toBe('k2.tor');
+  expect(await payloads(page, 'story:choice')).toEqual([]);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.story!.choose(1);
+    k.step(4);
+  });
   expect(await payloads(page, 'story:choice')).toContainEqual({ id: 'k2.tor', option: 'dunkel' });
   expect((await story(page)).beat).toBe('k2_9');
   expect(await clues(page)).not.toContain(departure);

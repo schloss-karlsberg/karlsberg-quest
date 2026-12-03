@@ -406,6 +406,7 @@ class Hunt {
     // story set pieces (ch. 2): the Warner's trail in the hoarfrost; the pack holds still during W4
     ev.on('story:cue', ({ id, data }) => {
       if (id === 'hunt:trail') this.layTrail(data ?? {});
+      else if (id === 'lantern:set' && typeof data?.lit === 'boolean') this.setLit(data.lit, false);
       else if (id === 'hunt:release') this.releaseKennel('cue'); else if (id === 'hunt:tableau') this.setTableau(data ?? {});
       else if (id === 'hunt:hold') {
         const s = data?.['seconds'];
