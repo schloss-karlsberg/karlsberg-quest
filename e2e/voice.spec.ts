@@ -157,22 +157,16 @@ test('voice: a recorded line plays through its chain, its subtitle shows and typ
   expect(s.murmured).toBeGreaterThan(before.murmured);
   expect(s.playing).toBe(false);
 
-  // Only an explicitly repeatable prompt can use the same clip again within three minutes.
-  const { duplicate, replay } = await page.evaluate(({ id, text }) => {
+  // the voiced line again, skipped with Enter: its clip stops
+  const replay = await page.evaluate(({ id, text }) => {
     const kq = window.kq!;
     kq.step(400);
     kq.story!.say('laub', text, id);
     kq.ctx.loop.advance(1);
-    const duplicate = kq.story!.voice.stats();
-    kq.ctx.events.emit('dialogue:say', { speaker: 'laub', text, id, repeatable: true });
-    kq.ctx.loop.advance(1);
-    return { duplicate, replay: kq.story!.voice.stats() };
+    return kq.story!.voice.stats();
   }, { id: ID, text: TEXT });
-  expect(duplicate.playing).toBe(false);
-  expect(duplicate.clips).toBe(before.clips + 1);
   expect(replay.playing).toBe(true);
   expect(replay.clips).toBe(before.clips + 2);
-  // Enter still stops the replayed source.
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await stats(page)).playing).toBe(false);
   await expect(page.locator('.kqs-typed')).toHaveText(TEXT);

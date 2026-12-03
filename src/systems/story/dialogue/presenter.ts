@@ -210,8 +210,13 @@ export class DialoguePresenter {
     return !!this.cur?.clip?.playing;
   }
 
+  /**
+   * Only ambient lines (barks, walk remarks and other low-priority asides) give way to a recent
+   * line with the same words. Player-initiated talk, quest and story lines, prompts and lessons
+   * always play: a conversation opened again must say its lines again, and a beat may wait for them.
+   */
   private repeated(item: DialogueItem): boolean {
-    if (item.repeatable) return false;
+    if (item.repeatable || item.priority !== 'low') return false;
     const previous = this.recentLines.get(spokenKey(item));
     return !!previous && previous.item !== item && previous.until > this.queue.clock;
   }
@@ -380,11 +385,9 @@ export class DialoguePresenter {
     for (const [key, previous] of this.recentLines) {
       if (previous.until <= this.queue.clock) this.recentLines.delete(key);
     }
-    const key = spokenKey(item);
-    if (!item.repeatable && !this.recentLines.has(key)) {
-      this.recentLines.set(key, { item, until: this.queue.clock + REPEAT_GAP_S });
-      this.queue.prune((waiting) => this.repeated(waiting));
-    }
+    // Every shown line counts as said, so an ambient remark with the same words stays quiet.
+    this.recentLines.set(spokenKey(item), { item, until: this.queue.clock + REPEAT_GAP_S });
+    this.queue.prune((waiting) => this.repeated(waiting));
     this.o.onShow?.(item);
   }
 

@@ -123,7 +123,7 @@ const SOURCE: readonly Leg[] = [
     lines: [
       'Zum Wachhaus halten Sie sich am Rand. Von dort sehen Sie, wer sich am Feuer wärmt.',
       'Nicht jedes Licht muss eine Laterne sein. Wir sehen es früh genug.',
-      'Wir kommen von Westen. Von dort liegt das Wachhaus vor dem Gitter.',
+      'Das Wachhaus steht vor dem Gitter. Bleiben Sie am Weg, dann sehen Sie es früh genug.',
     ],
   },
   {

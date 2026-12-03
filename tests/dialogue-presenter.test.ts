@@ -42,37 +42,38 @@ const line = (id: string, extra: Partial<DialogueItem> = {}): DialogueItem => ({
   id, speaker: 'laub', text: `Weiter geht es. ${id}`, ...extra,
 });
 
-it('drops queued and fresh repeats across line IDs for three minutes of game time', () => {
+it('drops ambient repeats of a line said in the last three minutes of game time', () => {
   const { presenter, shown } = setup();
   presenter.enqueue(line('opening', { text: 'Am Weg.' }));
   presenter.enqueue(line('westblick', { text: 'Steine haben kein Zuhause. Nur eine Adresse auf Zeit.' }));
-  presenter.enqueue(line('turn-in', { text: 'Steine haben kein Zuhause, nur eine Adresse auf Zeit.', priority: 'low' }));
+  presenter.enqueue(line('remark', { text: 'Steine haben kein Zuhause, nur eine Adresse auf Zeit.', priority: 'low' }));
   presenter.skip();
   presenter.skip();
   expect(shown).toEqual(['opening', 'westblick']);
   presenter.update(179);
-  presenter.enqueue(line('bark', { text: 'Steine haben kein Zuhause. Nur eine Adresse auf Zeit.' }));
+  presenter.enqueue(line('bark', { text: 'Steine haben kein Zuhause. Nur eine Adresse auf Zeit.', priority: 'low' }));
   expect(shown).toHaveLength(2);
   presenter.update(1.1);
-  presenter.enqueue(line('bark', { text: 'Steine haben kein Zuhause. Nur eine Adresse auf Zeit.' }));
+  presenter.enqueue(line('bark', { text: 'Steine haben kein Zuhause. Nur eine Adresse auf Zeit.', priority: 'low' }));
   expect(shown.at(-1)).toBe('bark');
 });
 
-it('drops matching follow-ups queued in the same scene', () => {
+it('never drops talk, quest or story lines the player hears again', () => {
   const { presenter, shown } = setup();
-  presenter.enqueue(line('opening', { group: 1 }));
-  presenter.enqueue(line('stone', { group: 1, text: 'Steine haben kein Zuhause.' }));
-  presenter.enqueue(line('stone-again', { group: 1, text: 'Steine haben kein Zuhause.' }));
-  presenter.enqueue(line('directions', { group: 1 }));
-  presenter.skip();
-  presenter.skip();
-  expect(shown).toEqual(['opening', 'stone', 'directions']);
+  // The same quest giver opened twice in a row, and a beat line on a retry.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    presenter.enqueue(line('soll.offer', { speaker: 'soll', text: 'Drei sind es, am Stapel bei der Straße.' }));
+    presenter.enqueue(line('laub.k2.augen', { text: 'Nicht bewegen. Laterne aus.', priority: 'now' }));
+    presenter.skip();
+    presenter.skip();
+  }
+  expect(shown).toEqual(['soll.offer', 'laub.k2.augen', 'soll.offer', 'laub.k2.augen']);
 });
 
-it('can give a prompt again when the action needs it', () => {
+it('can give an ambient prompt again when the action needs it', () => {
   const { presenter, shown } = setup();
   for (let attempt = 0; attempt < 2; attempt++) {
-    presenter.enqueue(line('guard', { text: 'Licht aus!', repeatable: true }));
+    presenter.enqueue(line('guard', { text: 'Licht aus!', priority: 'low', repeatable: true }));
     presenter.skip();
   }
   expect(shown).toEqual(['guard', 'guard']);
