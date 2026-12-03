@@ -127,6 +127,11 @@ const INDOOR_LIFT = 0.32;
 const INDOOR_SHOULDER = 0.5;
 /** An enemy closer than this to the lens (m from its body) lifts the camera over it (F-08). */
 export const ENEMY_CLEAR = 1.3;
+/**
+ * Indoors the fight lifts raise the lens at most this much per metre it stands back from the head
+ * (about 35°); the walking camera's own height (indoor lift, squeeze rise) stays (round 17).
+ */
+export const INDOOR_STEEP = 0.7;
 /** Sweep step along the boom (m): thinner than twice the probe radius, so no wall slips through. */
 const STEP = 0.25;
 /** Keep phone sweeps within 10 m at the same spacing as the boom. */
@@ -754,6 +759,14 @@ export class CameraRig {
     }
     this.enemyLift = ease(this.enemyLift, wantEnemy, 7, 1.5, dt, instant);
     _c.y += this.enemyLift;
+    // a room: the fight lift and the lift over an enemy may not climb a short boom into a view
+    // from above (round 17: vestibule and Prunktreppe foot); the walking camera's own height stays
+    if (ind > 0) {
+      const hor = Math.hypot(_c.x - this.pivot.x, _c.z - this.pivot.z);
+      const walking = _c.y - this.enemyLift - this.lift - this.bodyLift;
+      const cap = Math.max(walking, this.pivot.y + hor * INDOOR_STEEP);
+      if (_c.y > cap) _c.y -= (_c.y - cap) * ind;
+    }
     // never below the ground (slopes behind you lift the camera instead), never through the ceiling
     const g = world.heightAt(_c.x, _c.z, o.y) + GROUND_CLEAR;
     if (_c.y < g) _c.y = g;

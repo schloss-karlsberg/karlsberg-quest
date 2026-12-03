@@ -1,6 +1,6 @@
 import { PerspectiveCamera } from 'three';
 import { expect, it } from 'vitest';
-import { CameraRig, type CameraWorld } from '../src/player/camera';
+import { CameraRig, cameraHints, type CameraWorld } from '../src/player/camera';
 import { frameXZ, stairHeightAt } from '../src/systems/interiors/stairs';
 import { grounds } from './campaign-wayfinding-fixture';
 
@@ -76,4 +76,48 @@ it('keeps the settled Registratur camera on the room side of the door reveal', (
   const lens = cameraAt(w)(x, room.floor, z, Math.atan2(-room.frame.ux, -room.frame.uz), -5 * Math.PI / 180, false);
   expect(w.cameraSpaceAt!(lens.position.x, lens.position.z, room.floor)).toBe(room.index);
   expect(lens.head).toBeGreaterThan(0.9);
+});
+
+it('keeps the indoor fight camera behind the player in the vestibule and at the Prunktreppe foot', () => {
+  // Round 17: an enemy standing a step up behind the player lifted a short boom against the room's
+  // ceiling: the camera looked down from above and the avatar dithered away.
+  const w = grounds('1793-07', false);
+  const world: CameraWorld = {
+    heightAt: (x, z, y) => w.heightAt(x, z, y),
+    blocked: (x, z, r, y) => w.collider.cameraHits(x, z, r, y),
+    ceiling: (x, z, y) => w.ceilingAt?.(x, z, y) ?? null,
+    space: (x, z, y) => w.spaceAt!(x, z, y),
+    walkSpace: (x, z, y) => w.cameraSpaceAt!(x, z, y),
+    doorCeiling: (x, z, y) => w.doorCeilingAt!(x, z, y),
+  };
+  const settle = (x: number, y: number, z: number, yaw: number) => {
+    const rig = new CameraRig();
+    const camera = new PerspectiveCamera(70, 16 / 9, 0.2, 1000);
+    for (let i = 0; i < 180; i++) rig.update(camera, { x, y, z, eye: 1.65, yaw, pitch: -0.15, dt: 1 / 60, reducedMotion: false, flying: false }, world);
+    return { up: camera.position.y - y, pitch: camera.rotation.x, lift: rig.debug.enemyLift };
+  };
+  try {
+    let lifted = 0;
+    for (const [x, z] of [[1257, -1128], [1262.3, -1131.8]] as const) {
+      const y = w.heightAt(x, z, 346.5);
+      expect(y).toBeCloseTo(346.2, 1);
+      w.interiorContext.player.position.set(x, y, z);
+      for (let k = 0; k < 8; k++) {
+        const yaw = (k / 8) * Math.PI * 2;
+        cameraHints.fight = [];
+        const walking = settle(x, y, z, yaw);
+        cameraHints.fight = [
+          { x: x - Math.sin(yaw) * 1.6, z: z - Math.cos(yaw) * 1.6, r: 0.5, top: 1.8 },
+          { x: x + Math.sin(yaw) * 1.3, z: z + Math.cos(yaw) * 1.3, r: 0.5, top: 1.8 },
+        ];
+        const fight = settle(x, y, z, yaw);
+        if (fight.lift > 1) lifted++;
+        expect(fight.pitch).toBeGreaterThan(-0.5);
+        expect(fight.up).toBeLessThan(Math.max(walking.up, 2.6) + 0.5);
+      }
+    }
+    expect(lifted).toBeGreaterThan(0); // the lift over the enemy still runs; it no longer climbs into a top view
+  } finally {
+    cameraHints.fight = [];
+  }
 });
