@@ -689,5 +689,152 @@ alternative. The successful photo remains covered by the Tour slice. Chapter hel
 use debug controls for movement, combat and advancing the test clock.
 
 In the PR selection replay, the combat changes in #197 also require the boss Continue and
-staff-foraging specs. Full runs can occupy 19 runners at once, so another run's plan, Gates
-or Quick job can wait for capacity. The planner gives Quick its own job in every PR matrix.
+staff-foraging specs. That full matrix could occupy 19 runners at once, so another run's plan,
+Gates or Quick job could wait for capacity. The planner gives Quick its own job in every PR matrix.
+
+## Browser setup and runner queues after #200
+
+The voice spec synthesizes an Opus/WebM and AAC/M4A tone. Only its shard needs an FFmpeg
+encoder at the paths the spec checks. Playwright's own FFmpeg handles video capture and
+does not supply this encoding interface. The shard reuses an existing system FFmpeg or
+downloads the [pinned FFmpeg 6.1.1 build](https://github.com/eugeneware/ffmpeg-static/releases/tag/b6.1.1).
+Gates reuses an existing `cwebp` or extracts that binary from
+[Google's WebP 1.6.0 distribution](https://developers.google.com/speed/webp/docs/precompiled).
+The GLTF packer regression exercises actual image resizing. Each download verifies SHA-256
+before installation and has bounded retries and a two-minute step timeout. The encoder
+is used by one job per workflow, so there is no per-matrix artifact to distribute.
+
+Quick, regular shards and the campaign use the existing Playwright Chromium cache. A cold
+cache downloads the Playwright-pinned full Chromium with `--no-shell`. Ubuntu supplies
+the runtime libraries. Planning, the build and deployment jobs need neither a browser nor
+these encoders. No workflow invokes apt.
+
+### Hosted setup measurements
+
+Setup runs from job start through the start of Playwright (or Vitest for Gates). Queue
+time runs from job creation through runner start. Both use the job and step timestamps
+from `gh api 'repos/{owner}/{repo}/actions/runs/<id>/jobs?per_page=100' --paginate`.
+The [previous Gates run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46987986218)
+took 20s to reach Vitest, including 5s for WebP.
+The [new Gates run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46998189837)
+took 17s, including 1s for WebP.
+The [voice probe](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46998184543)
+took 15s to reach Playwright, including 1s for FFmpeg, and passed its single case.
+
+Every browser job in the table restored Chromium from cache. Browser job setup in seconds. Job numbers identify matrix rows within each run. The
+planner can assign different cases to the same job number.
+
+| Browser job | 46987099695 | 46987986363 | 46990247559 | 46998552200 | 46998556437 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Quick browser checks | 20 | 18 | 17 | 14 | 19 |
+| Playwright shard 2 | 15 | 21 | 15 | 14 | 25 |
+| Playwright shard 3 | 27 | 17 | 20 | 18 | 16 |
+| Playwright shard 4 | 15 | 21 | 22 | 14 | 23 |
+| Playwright shard 5 | 19 | 17 | 18 | 16 | 13 |
+| Playwright shard 6 | 18 | 15 | 14 | 25 | 21 |
+| Playwright shard 7 | 27 | 52 | 834 | 22 | 77 |
+| Playwright shard 8 | 18 | 22 | 13 | 13 | 20 |
+| Playwright shard 9 | 16 | 24 | 34 | 34 | 19 |
+| Playwright shard 10 | 19 | 18 | 21 | 20 | 17 |
+| Playwright shard 11 | 20 | 20 | 22 | 16 | 19 |
+| Playwright shard 12 | 17 | 23 | 14 | 13 | 14 |
+| Playwright shard 13 | 20 | 14 | 21 | 16 | 14 |
+| Playwright shard 14 | 15 | 23 | 14 | 16 | 16 |
+| Playwright shard 15 | 23 | 15 | 14 | 25 | 37 |
+| Playwright shard 16 | 15 | 25 | 37 | 17 | 19 |
+| Playwright shard 17 | 20 | 18 | 16 | 13 | 17 |
+| Playwright shard 18 | 16 | 15 | 19 | 17 | 19 |
+| Playwright shard 19 | 33 | 18 | 37 | – | – |
+
+### Uninterrupted campaign
+
+| Sample | Runner queue | Setup | Playwright step | Tour | K1 | K2 | K3 | K4 and credits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [13m 45s job before review](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46713081124) | 2s | 17s | 13:23 | 0:44 | 3:37 | 2:27 | 2:10 | 4:16 |
+| [Combined branch](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46990253624) | 2s | 17s | 19:51 | 3:10 | 4:30 | 3:37 | 2:45 | 5:40 |
+| [Landed main](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46993954402) | 3m 13s | 19s | 19:47 | 3:06 | 4:15 | 3:27 | 2:57 | 5:50 |
+| [This branch](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46998329893) | 3s | 17s | 15:06 | 2:20 | 3:30 | 2:41 | 2:17 | 4:08 |
+
+Chapter times are differences between the lap timestamps printed by Playwright. Later
+chapter columns include the preceding handoff. The three successful workflows published
+Playwright's console output. Their artifact lists contain handoff saves for the manual
+runs and no standalone Playwright report.
+
+The review commit `46761022` replaced the Tour shortcut with the authored route and removed
+the mid-K1 reload from the continuous run. The review version reached K1 at 595s of game time,
+versus 50s before review. That accounts for about 2m 22s of the 6m 24s increase in the
+Playwright step on main. The intermediate [failed campaign report](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46721695531)
+already recorded a 3m 01s Tour and reached the K2 opener at 921s of game time. It failed
+before K2 gameplay because the quest was still hidden. The later opener fix (`f3520f4e`)
+waits for the quest to activate.
+
+After the Tour, both newer samples printed the same game-time counters at chapter boundaries
+and finished at 45 minutes total, versus 36 before review. The review also kept the
+campaign at 640×360 through K2, where the fast sample used 480×270 for most frames. That
+is 78% more pixels for SwiftShader during those frames and is consistent with the extra
+59–69s in K2 despite slightly less K2 game time. The K4 helper kept its early exit from the
+hunt fade and the other readiness waits. K4 plus credits still took about 1m 34s longer
+on main. The branch replay kept those same helpers, logged identical game-time chapter
+boundaries, and took 4m 41s less in Playwright. Its K4 took 4m 08s, close to the early
+4m 16s sample. This is evidence that painted simulation throughput can account for a
+large part of the gap. The historical samples cannot isolate the cost of each runner
+and scenario difference.
+Main's additional 3m 13s runner queue accounts for most of its 23m 30s workflow wall time
+above the 19m 47s Playwright step.
+
+The campaign still checks the full Tour, all chapters and earned credits in one navigation.
+The workflow drops the unused HTML report build and publishes the JSON report on success.
+Failure uploads retain screenshots and JSON. The branch passed in 15m 32s wall time
+and published both the Playwright report and the handoff saves.
+
+### Runner capacity
+
+The pre-change regular matrix used 18 shards plus Quick. The three baseline full runs had
+median browser job queues of 3s, 62s and 4s respectively. On the second run, which started
+about five minutes after the first, 11 of 19 browser jobs waited over 10s and the longest
+wait was 2m 55s. On the combined branch, the longest queue was 98s, on a different shard
+from the 13m 39s FFmpeg install. The main campaign waited 3m 13s before its runner started.
+
+To compare caps, replay the planner on the same Playwright discovery list, varying
+`KQ_E2E_MAX_SHARDS` from 9 to 19. Sum actual case durations from each of the three baseline
+runs' `e2e-timings-*` reports for the new assignments. The replay uses 30s of plan time,
+27s of overhead per shard, 15s for the result job, and a 20-slot first-available-runner
+model with one campaign job and two four-minute Gates jobs. The result job queues
+after its matrix completes. The replay pairs each of the three duration samples with
+each sample for the other run. The table shows simulated medians
+of the slower workflow's wall time at each stagger.
+
+| Total matrix jobs, including Quick | Single run | Two simultaneous | Starts 2m apart | Starts 5m apart | Median across 15s increments from 0 to 5m |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 13:51 | 15:11 | 14:47 | 14:45 | 14:45 |
+| 16 | 9:25 | 16:09 | 14:09 | 11:10 | 13:35 |
+| 17 | 10:03 | 14:58 | 12:58 | 10:32 | 12:47 |
+| **18** | **8:56** | **14:41** | **12:41** | **9:53** | **12:09** |
+| 19 | 9:19 | 16:33 | 14:33 | 11:33 | 13:48 |
+
+The 18-job cap gave the lowest overlap median among the evaluated caps and leaves two slots
+for Gates and the campaign during one full run. In this model, capped execution of an
+already partitioned 19-job matrix would leave a separate wave of shards, so the planner
+balances the cases over the lower cap directly. With two full matrices active, runners
+can still queue. The selected-run cap stays at ten.
+
+The branch dispatched the two full matrices two seconds apart while the campaign and
+Gates were active. The observed queues are heavier than the five-minute stagger in the
+baseline pair. Wall times are workflow creation through completion.
+
+| Run | Wall | Longest browser job | Browser queue range (median) | Voice install |
+| --- | ---: | ---: | ---: | ---: |
+| [46987099695](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46987099695) | 9:37 | 8:19 | 3–4s (3s) | 0:11 |
+| [46987986363](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46987986363) | 11:37 | 8:38 | 2–175s (62s) | 0:30 |
+| [46990247559](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46990247559) | 22:02 | 21:09 | 3–98s (4s) | 13:39 |
+| [46998552200](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46998552200) | 12:32 | 9:12 | 3–13s (3s) | 0:01 |
+| [46998556437](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/46998556437) | 20:44 | 10:54 | 21–518s (373s) | 0:01 |
+
+Both branch matrices passed with 270 cases apiece, including five existing skips. The
+second matrix's accessibility focus check timed out once and passed on retry. It passed
+on its first attempt in the other matrix on the same commit. In the first branch run the
+result job queued for 2m 19s. Its measured plan, longest browser job and result job took
+10m 05s in total, a single-run equivalent with free runners. The second result job queued
+for 2m 15s. Its browser jobs waited up to 8m 38s, and the 10m 54s shard included the retry.
+Repeating the cap replay with both new timing reports still favored 18 matrix jobs across
+the tested staggers (12m 43s overlap median, versus 13m 15s at 19 and 14m 47s at 10).
