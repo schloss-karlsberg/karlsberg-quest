@@ -284,6 +284,10 @@ export default defineSystem({
     ctx.events.on('oblivion:remember', ({ amount }) => obl.remember(amount ?? 0.15));
     // Leaving for the title completes the crossing while the outgoing game is still active.
     ctx.events.on('game:title', () => shift.finish());
+    // the freeze guard settles a crossing whose effect stopped (this handler outlives a disabled update)
+    ctx.events.on('shift:settle', () => {
+      if (shift.active) shift.finish();
+    });
     ctx.events.on('save:loaded', () => resume(ctx));
     // a fire resumed during init ran before later systems (interiors) listened: tell them again
     ctx.events.on('game:start', () => fire.replay());
@@ -317,6 +321,11 @@ export default defineSystem({
       s.fire = fire.slice();
       s.oblivion = obl.slice();
     }
+  },
+
+  /** The crossing or the Kabinett door holds the player (freeze guard, src/core/freeze-guard.ts). */
+  holdsFreeze() {
+    return (shift?.active ?? false) || (stage?.holdsPlayer() ?? false);
   },
 
   frame(dt, ctx) {

@@ -410,6 +410,11 @@ export default defineSystem({
     );
   },
 
+  /** The spring scene holds the player (freeze guard, src/core/freeze-guard.ts). */
+  holdsFreeze() {
+    return scene !== null;
+  },
+
   update(dt, ctx) {
     const pl = ctx.player;
     const p = pl.position;

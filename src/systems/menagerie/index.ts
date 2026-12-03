@@ -292,6 +292,11 @@ class MenagerieSystem {
     this.ctx.ui.hud.subtitle(null, text, ms);
   }
 
+  /** A knockdown holds the player on the ground (freeze guard). */
+  holdsFreeze(): boolean {
+    return this.down !== null;
+  }
+
   update(dt: number): void {
     this.installHooks();
     if (this.down) {
@@ -661,6 +666,9 @@ export default defineSystem({
   },
   frame(dt) {
     sys?.frame(dt);
+  },
+  holdsFreeze() {
+    return sys?.holdsFreeze() ?? false;
   },
   dispose() {
     sys?.dispose();

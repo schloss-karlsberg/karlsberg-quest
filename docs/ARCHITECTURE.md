@@ -340,6 +340,13 @@ export default defineSystem({
 
 Rules
 - A system that throws in `init/update/frame` is disabled and logged; the game keeps running.
+- The freeze guard (`src/core/freeze-guard.ts`, ticked after `systems.update`) keeps a disabled
+  system from leaving the player frozen. A crossing whose fx system is disabled is settled after
+  4 game seconds without a milestone ('shift:settle' first, then the era switch, 'shift:done' and
+  the released save hold on its own). Freeze owners report `holdsFreeze()` (fx: crossing and
+  Kabinett door, story: caught curtain and endings, hunt, court, menagerie, quelle); when one of
+  them is disabled while it holds the freeze, and no other live system or the cinematic camera does,
+  the player moves again. The cinematic camera takeover (boot) is not covered.
 - Talk to other features through `ctx.events` and `ctx.state`, not by importing each other.
 - Persist everything that must survive a reload in your slice (`ctx.state.slice(id, init)`),
   JSON-serialisable only. Call `ctx.save.autosave('reason')` at meaningful moments. Passing

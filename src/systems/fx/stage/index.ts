@@ -85,6 +85,11 @@ export class StageDirector {
   /** Climax pieces whose memory has ended (they may still fade out; they no longer hold cards). */
   private readonly ended = new WeakSet<Piece>();
 
+  /** The Kabinett door holds the player at the crack while it plays (freeze guard). */
+  holdsPlayer(): boolean {
+    return this.pieces.some((p) => (p as { peeking?: boolean }).peeking === true);
+  }
+
   constructor(private readonly ctx: GameContext) {
     registerEchoStagings();
     this.frost = new FrostOverlay(ctx);

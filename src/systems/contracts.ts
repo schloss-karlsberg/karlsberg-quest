@@ -119,13 +119,15 @@ declare module '../core/events' {
 
     // ---- fx (owner: fx) -------------------------------------------------------------------
     /** A shift has started, before the effect takes over player movement. */
-    'shift:begin': { from: Era; to: Era };
+    'shift:begin': { from: Era; to: Era; reason?: ShiftReason };
     /** Era has just been switched under cover of the effect. */
     'shift:midpoint': { from: Era; to: Era; reason?: ShiftReason };
     /** `reason` is the one from the 'shift:request' that started it (tour C4: 'return' → spring). */
     'shift:done': { from: Era; to: Era; reason?: ShiftReason };
     /** A slot load or new game discarded the outgoing effect. No arrival actions should run. */
     'shift:cancel': Record<string, never>;
+    /** The freeze guard (src/core/freeze-guard.ts): a stalled crossing should finish now. */
+    'shift:settle': Record<string, never>;
     'fire:room': { roomId: string; state: 'smoke' | 'burning' | 'collapsed' };
     'fire:progress': { t: number };
     'oblivion:progress': { t: number };

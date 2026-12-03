@@ -2009,6 +2009,11 @@ class StoryRuntime {
     return this.ctx.player.flying || this.ctx.pause.reasons.has('travel');
   }
 
+  /** The caught curtain or an ending holds the player still (freeze guard, src/core/freeze-guard.ts). */
+  holdsFreeze(): boolean {
+    return this.caughtBusy || this.stage.active;
+  }
+
   update(dt: number): void {
     const ctx = this.ctx;
     this.time += dt;
@@ -2409,6 +2414,9 @@ export default defineSystem({
   },
   frame(dt) {
     rt?.frame(dt);
+  },
+  holdsFreeze() {
+    return rt?.holdsFreeze() ?? false;
   },
   dispose() {
     rt?.dispose();

@@ -24,6 +24,12 @@ export interface GameSystem {
   /** Once per rendered frame, before rendering (visual-only work; dt = real frame time). */
   frame?(dt: number, ctx: GameContext): void;
   dispose?(): void;
+  /**
+   * True while this system keeps `ctx.player.frozen` set (a catch, a scene, a knockdown). When the
+   * runner disables the system after a throw, the freeze guard (src/core/freeze-guard.ts) frees the
+   * player if this system held the freeze and no other live system does.
+   */
+  holdsFreeze?(): boolean;
 }
 
 export type SystemModule = { default: GameSystem };
@@ -47,6 +53,7 @@ export class SystemRegistry {
   private readonly entries: Entry[] = [];
   private ordered: Entry[] = [];
   private initialised = false;
+  private readonly disabledFns: ((id: string) => void)[] = [];
 
   registerSystem(sys: GameSystem): void {
     if (this.entries.some((e) => e.sys.id === sys.id)) throw new Error(`system '${sys.id}' registered twice`);
@@ -63,6 +70,38 @@ export class SystemRegistry {
     return this.ordered.map((e) => e.sys.id);
   }
 
+  /** True when the system is registered and has not been disabled after a throw. */
+  isLive(id: string): boolean {
+    const e = this.entries.find((x) => x.sys.id === id);
+    return !!e && !e.failed;
+  }
+
+  /** The systems that still run (registration order, dependencies first). */
+  liveSystems(): GameSystem[] {
+    return this.ordered.filter((e) => !e.failed).map((e) => e.sys);
+  }
+
+  /** Called with the id of every system the runner disables (after the console error). */
+  onDisabled(fn: (id: string) => void): () => void {
+    this.disabledFns.push(fn);
+    return () => {
+      const i = this.disabledFns.indexOf(fn);
+      if (i >= 0) this.disabledFns.splice(i, 1);
+    };
+  }
+
+  private disable(e: Entry, what: string, err: unknown): void {
+    e.failed = true;
+    console.error(`[systems] '${e.sys.id}' ${what} and is disabled`, err);
+    for (const fn of [...this.disabledFns]) {
+      try {
+        fn(e.sys.id);
+      } catch (err2) {
+        console.error(`[systems] a disable listener for '${e.sys.id}' threw`, err2);
+      }
+    }
+  }
+
   stats(): { id: string; failed: boolean; ms: number; frameMs: number }[] {
     return this.ordered.map((e) => ({ id: e.sys.id, failed: e.failed, ms: e.ms, frameMs: e.frameMs }));
   }
@@ -72,8 +111,7 @@ export class SystemRegistry {
       try {
         await e.sys.init?.(ctx);
       } catch (err) {
-        e.failed = true;
-        console.error(`[systems] '${e.sys.id}' failed to init and is disabled`, err);
+        this.disable(e, 'failed to init', err);
       }
     }
     this.initialised = true;
@@ -91,8 +129,7 @@ export class SystemRegistry {
       try {
         await sys.init?.(ctx);
       } catch (err) {
-        e.failed = true;
-        console.error(`[systems] '${sys.id}' failed to init and is disabled`, err);
+        this.disable(e, 'failed to init', err);
       }
     }
   }
@@ -109,8 +146,7 @@ export class SystemRegistry {
       try {
         e.sys[phase](dt, ctx);
       } catch (err) {
-        e.failed = true;
-        console.error(`[systems] '${e.sys.id}' threw in ${phase} and is disabled`, err);
+        this.disable(e, `threw in ${phase}`, err);
       }
       const elapsed = performance.now() - t0;
       e.ms = phase === 'update' || !e.sys.update ? e.ms * 0.95 + elapsed * 0.05 : e.ms + elapsed * 0.05;
@@ -123,8 +159,7 @@ export class SystemRegistry {
       try {
         e.sys.beforeCamera(dt, ctx);
       } catch (err) {
-        e.failed = true;
-        console.error(`[systems] '${e.sys.id}' threw before camera placement and is disabled`, err);
+        this.disable(e, 'threw before camera placement', err);
       }
     }
   }
@@ -136,8 +171,7 @@ export class SystemRegistry {
       try {
         e.sys.frame(dt, ctx);
       } catch (err) {
-        e.failed = true;
-        console.error(`[systems] '${e.sys.id}' threw in frame and is disabled`, err);
+        this.disable(e, 'threw in frame', err);
       }
       e.frameMs = e.frameMs * 0.95 + (performance.now() - t0) * 0.05;
     }
