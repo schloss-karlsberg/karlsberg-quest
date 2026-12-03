@@ -1,0 +1,115 @@
+import { expect, test } from '@playwright/test';
+import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
+import { drawOnce, logicPage } from './helpers/logic-page';
+import { openPause, waitForHooks } from './helpers/pause';
+
+test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page }) => {
+  const sizes = [{ width: 640, height: 360 }, { width: 800, height: 450 }];
+  await page.setViewportSize(sizes[0]!);
+  await logicPage(page);
+  await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
+  await waitForHooks(page, ['story', 'combat', 'travel', 'progression']);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.settings.update((s) => (s.touchControls = 'off'), 'touchControls');
+    k.ctx.settings.update((s) => (s.reducedMotion = true), 'reducedMotion');
+    k.setEra('1789');
+    k.teleport(1059.3, -833.1);
+    k.ctx.ui.hud.setBulletTime(false);
+  });
+  await expect(page.locator('html[data-kq-touch]')).toHaveCount(0);
+
+  const hud = '.kq-compass-clip, .kq-era-label, .kq-dock-vitals, .kq-minimap';
+  const fit = async (state: string, required: string[], others = hud) => {
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await drawOnce(page);
+      for (const box of required) await expect(page.locator(box).first(), state).toBeVisible();
+      const issues = await page.evaluate(layoutIssues, {
+        selectors: [others, ...required].filter(Boolean).join(', '),
+        geometryOnly: true,
+        inset: { top: 0, right: 0, bottom: 0, left: 0 },
+      });
+      expect.soft(issues,
+        `${state} at ${size.width}×${size.height}`).toEqual([]);
+    }
+  };
+
+  const text = longestShippedHudText();
+  await page.evaluate(({ objective }) => {
+    const { hud } = window.kq!.ctx.ui;
+    const goal = document.createElement('div');
+    goal.className = 'kqs-objective kqs-show layout-goal';
+    goal.textContent = objective;
+    hud.stack(goal, 30);
+    const tracker = document.createElement('div');
+    tracker.className = 'kqq-tracker layout-tracker';
+    tracker.innerHTML = '<div class="kqq-tq kqq-main"><div class="kqq-tq-title">Der Steinbruch</div><div class="kqq-to"><span class="kqq-box"></span>Am Nordende der Orangerie nach Westen den Hang hinab</div></div>';
+    tracker.style.display = 'none';
+    hud.stack(tracker, 35);
+  }, text);
+  await fit('walking with a story objective', ['.layout-goal']);
+  await page.evaluate(() => {
+    document.querySelector('.layout-goal')!.remove();
+    const tracker = document.querySelector<HTMLElement>('.layout-tracker')!;
+    tracker.style.display = '';
+  });
+  await fit('walking with a quest tracker', ['.layout-tracker']);
+
+  const clearCaptions = await page.evaluateHandle(({ radio }) => {
+    const k = window.kq!;
+    const { events, ui } = k.ctx;
+    events.emit('dialogue:say', { speaker: 'laub', text: radio, priority: 'now', ms: 600_000 });
+    k.story!.finishTyping();
+    ui.hud.prompt('E', 'Hinter der zweiten Wäscheleine nachsehen', 'desktop-layout');
+    ui.hud.showClickToPlay(true);
+    const ambient = ui.hud.ambientCaption('[Wind rauscht in den Baumwipfeln.]', 600_000);
+    const sound = ui.hud.subtitle(null, '[Ein hoher, reiner Ton aus der Bussole.]', 600_000);
+    return () => { ambient(); sound(); };
+  }, text);
+  await fit('dialogue with controls and sound captions',
+    ['.kqs-dlg.kqs-show', '.kq-prompt.show', '.kq-click-to-play', '.kq-subtitles']);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.story!.finishTyping();
+    document.querySelector<HTMLButtonElement>('.kqs-skip')!.click();
+    k.ctx.ui.hud.prompt(null, undefined, 'desktop-layout');
+    k.ctx.ui.hud.showClickToPlay(false);
+    document.querySelector('.layout-tracker')!.remove();
+    k.ctx.ui.feedback('Heimkehr ist hier gerade nicht möglich.', 600_000);
+  });
+  await fit('notice and sound captions', ['.kq-action-notice', '.kq-subtitles']);
+  await page.evaluate(() => {
+    window.kq!.ctx.ui.actionNotices.clear();
+    window.kq!.ctx.ui.hud.setBulletTime(true);
+  });
+  await fit('Bullet-Time and sound captions', ['.kq-bullet-time', '.kq-subtitles']);
+  await clearCaptions.evaluate((clear) => clear());
+  await clearCaptions.dispose();
+
+  await page.evaluate(() => window.kq!.travel!.map(true));
+  await expect(page.getByTestId('minimap')).toBeHidden();
+  await fit('map', ['.kqt-map-modal', '[data-testid="travel-map-canvas"]', '.kqt-map-side'], '');
+  await page.evaluate(() => window.kq!.travel!.map(false));
+  await openPause(page);
+  await fit('Pause', ['[data-testid="pause-menu"]', '[data-testid="resume"]', '[data-testid="pause-settings"]', '[data-testid="pause-controls"]'], '');
+  await page.evaluate(() => window.kq!.ctx.ui.modals.closeAll());
+
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.ui.hud.setBulletTime(false);
+    k.setEra('1793-02');
+    k.teleport(1452, -640, 330, -7);
+    k.combat!.god(true);
+    k.combat!.spawn('pikeur', { boss: true, dist: 13, group: 'desktop-layout' });
+    k.combat!.freeze(true);
+    k.step(30);
+    k.ctx.ui.hud.subtitle(null, '[Der Pikeur reißt das Pferd herum.]', 600_000);
+    const telegraph = document.createElement('span');
+    telegraph.textContent = 'Der Pikeur reißt das Pferd herum – Anritt!';
+    telegraph.className = 'boss';
+    document.querySelector('.kqc-tell')!.append(telegraph);
+  });
+  await fit('fight with a boss band and captions',
+    ['[data-testid="combat-boss"]', '.kqc-tell', '.kq-subtitles']);
+});

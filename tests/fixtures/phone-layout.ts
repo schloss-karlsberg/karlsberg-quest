@@ -50,10 +50,11 @@ export function longestShippedHudText() {
 }
 
 // Serialized into the browser by Playwright. Rectangles are physical CSS pixels, including zoom.
-export function layoutIssues({ selectors, inset, hitTargets = false }: {
+export function layoutIssues({ selectors, inset, hitTargets = false, geometryOnly = false }: {
   selectors: string;
   inset: { left: number; top: number; right: number; bottom: number };
   hitTargets?: boolean;
+  geometryOnly?: boolean;
 }): string[] {
   const issues: string[] = [];
   const visible = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
@@ -79,6 +80,7 @@ export function layoutIssues({ selectors, inset, hitTargets = false }: {
         issues.push(`${label} overlaps ${name(other)}`);
       }
     }
+    if (geometryOnly) continue;
     if (el.scrollWidth - el.clientWidth > 1) issues.push(`${label} overflows horizontally`);
     const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
