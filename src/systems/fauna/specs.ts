@@ -31,6 +31,8 @@ export interface PaintRule {
   y?: [number, number];
   z?: [number, number];
   ax?: [number, number];
+  /** Ellipse around the rump in y/z body fractions. Feather the outer 28% of its radius. */
+  rump?: { y: number; height: number; length: number };
   /** Procedural patches: the rule only where a smooth noise of the bind position is above this (0..1). */
   patches?: number;
   /** Noise scale of the patches (per metre of shoulder height). */
@@ -93,14 +95,8 @@ function roe(coat: number, shade: number, shape: NonNullable<FaunaSpec['shape']>
     // underside is the colour of the leaf litter and took half the body out of the silhouette)
     palette: { Main: coat, Main_Dark: shade, Main_Light: 0x6c5d4e, Hooves: 0x1c1814, Eye_Lighter: 0x6b5a4a, Eye_Black: 0x0c0a08, Eye_White: 0xcfc6b6 },
     paint: [
-      // the white rump patch at its winter size (TASK-080): in winter the „Spiegel“ is more
-      // pronounced (Deutsche Wildtier Stiftung, „Reh“); the tail stump sits inside it and takes
-      // its colour
-      { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], z: [0, 0.1], y: [0.6, 1.05] },
-      // … and a little way round the haunches at mid height, so the patch also shows from the side
-      // as a kidney shape (the tour's approach meets the pair broadside); the line of the back
-      // above it and the thigh below it stay coat
-      { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], z: [0.1, 0.13], y: [0.68, 0.84] },
+      // A white core wraps onto the haunches, with a soft edge into the winter coat.
+      { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], rump: { y: 0.82, height: 0.25, length: 0.157 } },
       { colour: ROE_SPIEGEL, slots: ['Main', 'Main_Light'], bones: ['Tail1', 'Tail2', 'Tail3'] },
       // a paler throat, the white chin, the pale inside of the ears
       { colour: 0x8f8171, slots: ['Main_Light'], bones: ['Neck1', 'Neck2', 'Neck3'] },
@@ -273,19 +269,36 @@ export interface PaintVertex {
 
 const inside = (v: number, r?: [number, number]) => !r || (v >= r[0] && v <= r[1]);
 
-/** The sRGB colour the painter gives a vertex: the last matching rule, else the slot's palette colour (null: the model's own). */
+/** Weight of a paint rule at this vertex, before it blends over the existing coat colour. */
+export function paintWeight(r: PaintRule, v: PaintVertex, seed: number): number {
+  if (r.slots && !r.slots.includes(v.slot)) return 0;
+  if (r.bones && !r.bones.includes(v.bone)) return 0;
+  if (!inside(v.fy, r.y) || !inside(v.fz, r.z) || !inside(v.ax, r.ax)) return 0;
+  if (r.patches !== undefined) {
+    const k = r.patchScale ?? 2;
+    // Mirrored across the midline, offset per spec.
+    if (patchNoise(Math.abs(v.px) * k, v.py * k, v.pz * k, seed) < r.patches) return 0;
+  }
+  if (!r.rump) return 1;
+  const { y, height, length } = r.rump;
+  const radius = Math.hypot((v.fy - y) / height, v.fz / length);
+  const t = Math.max(0, Math.min(1, (1 - radius) / 0.28));
+  return t * t * (3 - 2 * t);
+}
+
+/** The sRGB colour the painter gives a vertex (null leaves the model colour). */
 export function paintColour(spec: FaunaSpec, v: PaintVertex): number | null {
   let c: number | null = spec.palette[v.slot] ?? null;
   for (const r of spec.paint ?? []) {
-    if (r.slots && !r.slots.includes(v.slot)) continue;
-    if (r.bones && !r.bones.includes(v.bone)) continue;
-    if (!inside(v.fy, r.y) || !inside(v.fz, r.z) || !inside(v.ax, r.ax)) continue;
-    if (r.patches !== undefined) {
-      const k = r.patchScale ?? 2;
-      // mirrored across the midline (patches on both flanks alike are less noisy), offset per spec
-      if (patchNoise(Math.abs(v.px) * k, v.py * k, v.pz * k, spec.seed) < r.patches) continue;
+    const weight = paintWeight(r, v, spec.seed);
+    if (weight === 0) continue;
+    if (weight === 1 || c === null) {
+      c = r.colour;
+      continue;
     }
-    c = r.colour;
+    const base: number = c;
+    const channel = (shift: number): number => Math.round(mix((base >> shift) & 255, (r.colour >> shift) & 255, weight));
+    c = (channel(16) << 16) | (channel(8) << 8) | channel(0);
   }
   return c;
 }

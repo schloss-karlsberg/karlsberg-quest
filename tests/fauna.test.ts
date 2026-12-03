@@ -16,7 +16,7 @@ import type { LoadedModel } from '../src/assets/loader';
 import { CENTRE_FRAC } from '../src/systems/animals/runtime';
 import { ANIMAL_HEAD, carriageFor, gaitsFor, kneePoint, resolveAnimalClip, shotEnvelope } from '../src/systems/fauna/locomotion';
 import { type AnimalFactoryArgs, type AnimalRuntime, FaunaRegistry } from '../src/systems/fauna/registry';
-import { FAUNA_SPECS, FAUNA_SPEC_IDS, GENERIC_DOG, type PaintVertex, paintColour, patchNoise, resolveFaunaSpec } from '../src/systems/fauna/specs';
+import { FAUNA_SPECS, FAUNA_SPEC_IDS, GENERIC_DOG, type PaintVertex, paintColour, paintWeight, patchNoise, resolveFaunaSpec } from '../src/systems/fauna/specs';
 import { HEAD_DOWN, POSES, RUN_STRIDE_PER_LENGTH, STANDIN_CLIPS, STANDIN_SOURCE, type StandInLoader, StandInAnimal, planClip, standinSupported } from '../src/systems/fauna/standin';
 import {
   ANIMAL_CLIPS,
@@ -186,16 +186,19 @@ describe('spec table v0', () => {
       const s = resolveFaunaSpec(id).spec;
       expect(s.paint!.some((r) => r.patches !== undefined)).toBe(false); // no spots on the fawn either
       expect(paintColour(s, v({ fz: 0.02, fy: 0.8 }))).toBe(0xece6da); // rump patch
-      // its winter size (TASK-080): the whole rump down to the top of the thighs, the pale
-      // underside of the tail and the stump itself; not down the hind legs
-      expect(paintColour(s, v({ fz: 0.09, fy: 0.62 }))).toBe(0xece6da);
       expect(paintColour(s, v({ fz: 0.05, fy: 0.9, slot: 'Main_Light' }))).toBe(0xece6da);
       for (const bone of ['Tail1', 'Tail2', 'Tail3']) expect(paintColour(s, v({ bone, fz: 0.3 }))).toBe(0xece6da);
-      // a little way round the haunches at mid height, so it shows from the side; the back line
-      // above it, the thigh below it and the flank stay coat
-      expect(paintColour(s, v({ fz: 0.12, fy: 0.8 }))).toBe(0xece6da);
-      expect(paintColour(s, v({ fz: 0.12, fy: 0.95 }))).toBe(s.palette.Main);
-      expect(paintColour(s, v({ fz: 0.12, fy: 0.62 }))).toBe(s.palette.Main);
+      const rump = s.paint!.find((rule) => rule.rump)!;
+      const weights = [0.08, 0.12, 0.14, 0.16].map((fz) => paintWeight(rump, v({ fz, fy: 0.82 }), s.seed));
+      expect(weights[0]).toBe(1);
+      expect(weights[1]).toBeGreaterThan(0.9); // broadside core stays bright
+      expect(weights[2]).toBeGreaterThan(0.2);
+      expect(weights[2]).toBeLessThan(weights[1]!);
+      expect(weights[3]).toBe(0);
+      const blended = paintColour(s, v({ fz: 0.14, fy: 0.82 }))!;
+      expect(blended).toBeGreaterThan(s.palette.Main!);
+      expect(blended).toBeLessThan(0xece6da);
+      expect(paintWeight(rump, v({ fz: 0.12, fy: 0.62 }), s.seed)).toBe(0);
       expect(paintColour(s, v({ fz: 0.16, fy: 0.8 }))).toBe(s.palette.Main);
       expect(paintColour(s, v({ fz: 0.05, fy: 0.5 }))).toBe(s.palette.Main);
       expect(paintColour(s, v({}))).toBe(s.palette.Main); // grey flank
