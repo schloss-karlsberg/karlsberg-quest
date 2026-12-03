@@ -759,17 +759,18 @@ it('shows the resolved walking leg in the touch dialogue footer during a tracked
     .toBe('◆ Am Nordende der Orangerie nach Westen den Hang hinab');
 });
 
-it('keeps the resolved waypoint label when the story republishes the objective', async () => {
+it('keeps the resolved objective when the story republishes the objective', async () => {
   const game = await boot(createInitialState());
   const hud = game.ctx.ui.hud;
   const view = new ObjectiveView(game.storyLayer as unknown as HTMLElement, hud);
   const objective = { id: 'test.detour', text: 'Zum Tor', x: 1200, z: -1112 };
   view.set(objective);
-  hud.questLead = { target: { x: 1200, z: -1116 }, tracker: false, shift: false, story: objective, label: 'Wegpunkt: Zum Tor' };
+  hud.questLead = { target: { x: 1200, z: -1116 }, tracker: false, shift: false, story: objective, label: 'Zum Tor' };
   view.frame(0.1, 1200, -1116, 0, { compass: false, visible: true, reducedMotion: true });
-  expect(view.line).toBe('Wegpunkt: Zum Tor');
-  view.set(objective);
-  expect(view.line).toBe('Wegpunkt: Zum Tor');
+  expect(view.line).toBe('Zum Tor');
+  view.set({ ...objective, text: 'Am Tor weiter' });
+  view.frame(0.1, 1200, -1116, 0, { compass: false, visible: true, reducedMotion: true });
+  expect(view.line).toBe('Zum Tor');
 });
 
 it('drops a queued dodge lesson when the last enemy goes down', async () => {

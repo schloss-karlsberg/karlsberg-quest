@@ -17,6 +17,7 @@ import { anchorInRange, shiftAnchor } from '../src/systems/story/shiftAnchor';
 import { need, spawnGroup } from '../src/systems/quests/logic';
 import type { EncounterTarget } from '../src/systems/quests/wayfinding';
 import { CardDirector } from '../src/ui/cards';
+import * as routeLead from '../src/systems/quests/routeLead';
 
 // Only the DOM nodes are stubbed. Quest, reward queue, events and saves use the real code.
 vi.mock('../src/ui/dom', async (importOriginal) => ({
@@ -440,6 +441,53 @@ describe('actionable quest markers', () => {
     expect(kq.quests?.lead()).toMatchObject({
       objective: 'wechsel', x: exit.x, z: exit.z, label: 'Um die Schlossmauern zum Ehrenhofgitter',
     });
+  });
+
+  it('keeps the Raureif objective stable through a walking detour', () => {
+    const { events, state, era, world, hud } = setup();
+    const kq = {} as KqHooks;
+    const tracker = vi.spyOn(Tracker.prototype, 'render');
+    vi.stubGlobal('document', { querySelector: () => null });
+    vi.stubGlobal('window', { kq });
+    era.current = '1793-02';
+    const id = 'q.k2.spur';
+    const text = 'Der Spur im Raureif folgen, die Apfelallee hinauf';
+    const objective = { id: 'k2.allee', text, x: 1500, z: -542 };
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2', objective };
+    Object.assign(world, { water: {} });
+    events.emit('quest:command', { op: 'start', id });
+    quests.attachDebug(kq);
+    const nav = vi.spyOn(routeLead, 'questNavigation');
+    nav.mockReturnValueOnce({ kind: 'waypoint', point: { x: 1522, z: -542 }, y: 0 });
+    quests.frame(0.11);
+    expect(hud.waymark.set.mock.lastCall?.[0]).toMatchObject({ label: expect.stringContaining('Wegpunkt'), x: 1522 });
+    expect(kq.quests?.lead()).toMatchObject({ label: text, x: 1522 });
+    expect(tracker.mock.lastCall?.[0].flatMap((q) => q.objectives)).toContainEqual(expect.objectContaining({ text, lead: true }));
+    nav.mockReturnValueOnce({ kind: 'goal', point: objective, waypointLabel: false });
+    quests.frame(0.11);
+    expect(kq.quests?.lead()).toMatchObject({ label: text, x: 1500 });
+  });
+
+  it('keeps the Baumagazin objective and offer row stable as Soll’s placement loads', () => {
+    const { events, state, era } = setup();
+    const kq = {} as KqHooks;
+    const tracker = vi.spyOn(Tracker.prototype, 'render');
+    vi.stubGlobal('document', { querySelector: () => null });
+    vi.stubGlobal('window', { kq });
+    era.current = '1796';
+    const id = 'q.k4.baumagazin';
+    const text = 'Im Baumagazin mit Soll sprechen';
+    const objective = { id: 'k4.baumagazin', text, x: 496, z: -842 };
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_4', objective };
+    events.emit('quest:command', { op: 'offer', id });
+    quests.attachDebug(kq);
+    for (const ready of [false, true, false]) {
+      state.mutable.systems.npc = { said: [], placed: ready ? { soll: { npc: 'soll', era: '1796', x: 496, z: -842 } } : {} };
+      quests.frame(0.11);
+      expect(kq.quests?.lead()).toMatchObject({ quest: id, label: text, x: 496, z: -842 });
+      expect(tracker.mock.lastCall?.[0].find((q) => q.id === id)?.objectives)
+        .toEqual([expect.objectContaining({ id: 'offer', text, lead: true })]);
+    }
   });
 
   it('keeps the frost patrol instruction ahead of the later Orangerie goal', () => {

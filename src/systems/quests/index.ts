@@ -767,8 +767,9 @@ class QuestRuntime {
     if (offer) {
       const g = giverId(offer);
       const name = this.ctx.content.speakers.get(g)?.name_de ?? t('common.unknownPerson');
-      const lead = this.lead?.quest === offer;
-      list.push({ id: offer.id, title: offer.title_de, main: lead, offer: true, ready: false, objectives: [{ id: 'offer', text: t('quest.offerAt', { name }), count: 0, need: 1, done: false, optional: false, lead, dist: lead ? this.leadDist : undefined }] });
+      const lead = this.lead?.quest === offer ? this.lead : null;
+      const text = objectiveInputText(lead?.label ?? t('quest.offerAt', { name }), this.shiftLabel, this.ctx.input);
+      list.push({ id: offer.id, title: offer.title_de, main: !!lead, offer: true, ready: false, objectives: [{ id: 'offer', text, count: 0, need: 1, done: false, optional: false, lead: !!lead, dist: lead ? this.leadDist : undefined }] });
       first = false;
     }
     for (const id of this.book.tracked()) {
@@ -915,6 +916,11 @@ class QuestRuntime {
     const chapter = this.chapter();
     const offer = this.book.mainOffer(chapter);
     if (offer && offer.chapter === chapter && 'npc' in offer.giver && !timeInstruction) {
+      // The scripted approach and Soll’s offer describe the same stop.
+      if (offer.id === 'q.k4.baumagazin' && so?.id === 'k4.baumagazin') {
+        const approach = storyLead(offer, null);
+        if (approach) return approach;
+      }
       const at = this.npcLead(offer, offer.giver.npc, 'quest.offerAt');
       if (at) return at;
       if (toPast && offer.era === toPast.to) return anchorLead();
@@ -999,7 +1005,9 @@ class QuestRuntime {
     return {
       ...lead,
       target: { ...tg, x: point.x, z: point.z, r: WAYPOINT_RADIUS, kind: 'zone', mark: { x: point.x, y, z: point.z } },
-      label: avoidCourt ? t('quest.viaGate') : t(kind === 'door' ? 'quest.viaInner' : kind === 'entrance' ? 'quest.viaDoor' : 'quest.viaPath', { label: lead.label }),
+      ...(avoidCourt ? { label: t('quest.viaGate') } : {
+        markerLabel: t(kind === 'door' ? 'quest.viaInner' : kind === 'entrance' ? 'quest.viaDoor' : 'quest.viaPath', { label: lead.label }),
+      }),
     };
   }
 
