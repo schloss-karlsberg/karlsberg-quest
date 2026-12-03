@@ -486,7 +486,8 @@ An era crossing completes and returns movement control if its animation stops ad
 
 The July Festsaal approach follows the vestibule entrance and the Prunktreppe to the upper floor.
 Scenery fire keeps interior doors open for that approach. A disconnected indoor route keeps its instruction visible.
-The first smoke exposure teaches crouching and fresh air beside the Rauch meter. Above two thirds,
+The first smoke exposure teaches crouching and fresh air beside the Rauch meter (on touch and on
+screens up to 500 px high as a caption line; on touch the meter stands left of the thumb arc). Above two thirds,
 the meter tells the player to get out. In a burning room, the first attempt lasts about 12 seconds
 standing or 24 crouched. After one smoke knockout in that building, later attempts last 18 or 36
 seconds respectively. The player wakes outside the smoke at the Ehrenhof in the present.
