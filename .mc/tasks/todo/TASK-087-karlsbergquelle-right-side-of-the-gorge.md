@@ -18,7 +18,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-28
-updated: 2026-11-30
+updated: 2026-12-03
 ---
 
 # The Karlsbergquelle: back in view, on the right side of the gorge
@@ -26,6 +26,21 @@ updated: 2026-11-30
 ## Current work
 
 - Owner: confirm the spring is on the intended flank and review the look on a real GPU. PR #139 shipped the layout, prompt and regression coverage.
+- Round sixteen (2026-12-03, branch `fix/r16-tour-view`) walked it on the real GPU (Apple M5 Pro,
+  ANGLE Metal, desktop Chrome, Hoch). Walking up from the Weiher the spring is on the right
+  before the hairpin and reads from 15–20 m (board, wall, trough, spring house); the trough is
+  reachable from the forecourt; the pipe jet, the overflow fall at the trough's end and the
+  brook beside the path are drawn and move. Every era that shows it builds (today, 1789,
+  February 1793, July 1793, 1796), and the title backdrop at the home spot shows the trough and
+  the water. Fixed there: the camera no longer presses into the visitor's head at the trough
+  and the wall (it passes over the low fittings), and the group's ghosts no longer fill the
+  frame at the stop (TASK-230).
+- Evidence for the owner: the screenshot set `quelle-owner` named in that branch's pull request
+  and session report (approach from below at 25 m and 12 m, the spring on the right, at the
+  trough, the overflow and brook, the brook beside the path, from the hairpin, the four past
+  eras, the title backdrop). The same views can be redone with `e2e/gpu/quelle.gpu.ts`.
+- Open for the owner's eye, not changed: the brook today is a pale ribbon with moving light
+  flecks (seen from above it turns dark); whether that reads as water enough is a matter of taste.
 
 ## Goal
 

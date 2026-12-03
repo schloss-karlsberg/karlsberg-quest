@@ -814,6 +814,34 @@ where its boom meets the spring house's wall or the ravine's slope at the Quelle
 edges, 3–4), a signpost leaving the frame's corner at the Felsenpfad (3.1), the sun or a quest
 beacon entering the view (1–2).
 
+### 3.11 Tour view: the lens fade with 16 people (TASK-230, 2026-12-03)
+
+Round sixteen, on the real GPU (Apple M5 Pro, ANGLE Metal, the desktop Chrome, 1720×1232 canvas
+pixels, Hoch): the tour group is 15 visitors and the guide. People at the third-person lens, or
+between it and the character, are not drawn (`lensDistance` / `lensFade` in npc/look.ts).
+A body that is not drawn keeps its mesh, its material and its draw call (opacity 0 with alpha
+hash discards every fragment; the shadow pass draws it whole), so the fade adds no draws, no
+materials and no allocation per frame.
+
+Frame time with and without the fade, measured interleaved in the same session: ten or more
+alternating batches of 24–30 frames each, every frame finished on the GPU before the next one
+(`readPixels` of one pixel after the draw), so the figures are the cost of a whole frame without
+the 60 Hz cap, not a frame rate. The machine was shared with another GPU session while this ran;
+only the difference between the two columns means anything.
+
+| Scene | Fade on: median / mean ms | Fade off: median / mean ms | Draw calls on / off | People at the lens (not drawn / fading) |
+|---|---|---|---|---|
+| Quelle stop, the group standing round the guide, camera in the gathering | 28.1 / 30.8 | 29.1 / 28.4 | 404 / 404 | 2 / 1 |
+| Walk from the car park, the player inside the two files | 26.2 / 27.2 | 28.1 / 30.4 | 435–497 / 412–496 (the same scene moving) | 0–1 / 0–3 |
+
+The two columns agree within the spread of the batches (a batch varied by 20 % and more with the
+other session's load). Triangles per frame are identical in the standing scene (1,575,277). In
+free play on a walk, main-thread time per frame was 5.5–5.8 ms with the fade and 5.4–5.9 ms
+without (`kq.perf()`, four alternating windows of 240 frames each).
+
+The camera's low-prop pass costs one comparison per set-dressing solid and probe; the tour dogs'
+heel places are two reused objects and a centroid over at most 15 visitors per tick.
+
 ## 4. Loading
 
 On the fresh present-day title, the historic palace mesh and the architecture pairs for ashlar,

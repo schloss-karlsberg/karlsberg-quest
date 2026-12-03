@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-03
 ---
 
 # Checks a person must do before a release
@@ -33,6 +33,9 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
 - [ ] Car park and first trail bends (TASK-022, TASK-100): pass the gathering from both directions.
   Inspect the group at 5–20 m on Niedrig, including turns and the dogs' departure. Capture a clip
   if a walker disappears or a dog slides, warps or blocks a gap.
+- [ ] Tour view on a phone (TASK-230): walk inside the group on a narrow trail and stand in the
+  gathering at the Felsenpfad and the Quelle. Nobody at the lens should be drawn, the person
+  walked up to should stay whole, and at the trough the camera should stay behind the visitor.
 - [ ] Deer stop (TASK-080, TASK-104, TASK-107): watch the camera hand the view back to the doe,
   approach crouched, and check flight captions in the finder and the retry tip clear of the
   shutter. Take the first photo on the slower device and record the frame stall, the result
