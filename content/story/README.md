@@ -320,8 +320,9 @@ Lines with `step` play in order as one sequence. Who speaks what:
   starts, or `room:enter` into a burning room).
 
 The radio trims optional history and ambient remarks first once more than two lines are waiting
-or an optional line has waited ten game seconds. Keep instructions and plot outside optional
-asides. At the end of February, use `wait` on closing lines and a bounded timer as a fallback
+or an optional line has waited ten game seconds. Optional means a bark, a walk remark, a
+memory aside, a quest's history line or an unnamed low hint; a quest giver's turn-in line and
+every story line stay. Keep instructions and plot outside optional asides. At the end of February, use `wait` on closing lines and a bounded timer as a fallback
 before opening July. The July handoff clears the February queue.
 
 **Epilogue.** The endings pack's `epilog:line {block, ending?, flag?, value?}` lines are assembled
