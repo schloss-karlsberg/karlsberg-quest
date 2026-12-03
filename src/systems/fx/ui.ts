@@ -31,7 +31,8 @@ export class FxUI {
   private readonly compass: HTMLElement;
   private readonly needle: SVGGElement;
   private readonly rose: SVGGElement;
-  private readonly smoke: { el: HTMLElement; fill: HTMLElement };
+  private readonly smoke: { el: HTMLElement; fill: HTMLElement; label: HTMLElement };
+  private readonly smokeHint: HTMLElement;
   private readonly obl: { el: HTMLElement; fill: HTMLElement };
   private readonly card: HTMLElement;
   private readonly lastCaption = new Map<string, number>();
@@ -48,13 +49,15 @@ export class FxUI {
     this.rose = s.querySelector('.rose') as SVGGElement;
     const gauge = (cls: string, label: string) => {
       const fill = h('div.kq-fx-gauge-fill');
-      const el = h(`div.kq-fx-gauge.${cls}.off` as 'div', [h('div.kq-fx-gauge-tube', fill), h('div.kq-fx-gauge-label', label)]);
-      return { el, fill };
+      const name = h('div.kq-fx-gauge-label', label);
+      const el = h(`div.kq-fx-gauge.${cls}.off` as 'div', [h('div.kq-fx-gauge-tube', fill), name]);
+      return { el, fill, label: name };
     };
     this.smoke = gauge('smoke', ctx.t('fx.gauge.smoke'));
     this.obl = gauge('oblivion', ctx.t('fx.gauge.oblivion'));
+    this.smokeHint = h('div.kq-fx-smoke-hint', { role: 'status', hidden: true });
     this.card = h('div.kq-fx-card');
-    this.layer.append(this.compass, h('div.kq-fx-gauges', [this.obl.el, this.smoke.el]), this.card);
+    this.layer.append(this.compass, h('div.kq-fx-gauges', [this.smokeHint, this.obl.el, this.smoke.el]), this.card);
   }
 
   /** Compass whirl: opacity 0..1, needle angle and slow counter-rotation of the rose (deg). */
@@ -73,7 +76,17 @@ export class FxUI {
     g.el.classList.toggle('off', v === null);
     if (v === null) return;
     g.fill.style.height = `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;
-    g.el.classList.toggle('warn', v > 0.7);
+    const warn = v > (which === 'smoke' ? 2 / 3 : 0.7);
+    g.el.classList.toggle('warn', warn);
+    if (which === 'smoke') {
+      const label = this.ctx.t(warn ? 'fx.smoke.warning' : 'fx.gauge.smoke');
+      if (this.smoke.label.textContent !== label) this.smoke.label.textContent = label;
+    }
+  }
+
+  setSmokeHint(text: string | null): void {
+    this.smokeHint.textContent = text;
+    this.smokeHint.hidden = text === null;
   }
 
   showCard(text: string | null, ms = 3200): void {

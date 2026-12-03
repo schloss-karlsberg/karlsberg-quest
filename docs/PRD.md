@@ -458,6 +458,10 @@ An era crossing completes and returns movement control if its animation stops ad
 
 The July Festsaal approach follows the vestibule entrance and the Prunktreppe to the upper floor.
 Scenery fire keeps interior doors open for that approach. A disconnected indoor route keeps its instruction visible.
+The first smoke exposure teaches crouching and fresh air beside the Rauch meter. Above two thirds,
+the meter tells the player to get out. In a burning room, the first attempt lasts about 12 seconds
+standing or 24 crouched. After one smoke knockout in that building, later attempts last 18 or 36
+seconds respectively. The player wakes outside the smoke at the Ehrenhof in the present.
 
 **The first shift.** The first time travel is not a keybind. At the **Karlsbergquelle**, a real spring in the ravine below the Orangerie where the Karlsbergbach begins (fact, codex cx.41), the player takes a break while the group walks on. A brass surveyor's compass from the 1840 Bavarian survey lies in the water, and it talks (Laub). Touching the water stops the moment, the brook runs backwards, and the land shifts to 1789, where an invented baroque Brunnenstube stands (fiction, cx.42). The visitor stays there: „Der Hof“ begins at the spring in 1789, outside the palace gate, and introduces combat (D-012; until 2026-11-28 the first visit lasted a moment and the chapter opened the next morning with a second touch). A drop of that water now sits in the Bussole, which is why Q works later at places that remember. The whole time journey happens during that break; the Quelle is the home base and wake spot.
 

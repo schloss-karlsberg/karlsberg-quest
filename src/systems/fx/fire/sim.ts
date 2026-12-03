@@ -16,6 +16,8 @@ export interface Exposure {
   inside: number;
   /** State of that unit. */
   state: UnitState;
+  /** Building causing exposure, including within six metres of a burning footprint. */
+  building?: string;
   /** 0..1 smoke density where the player stands. */
   density: number;
   /** 0..1 heat from nearby burning units (for shimmer, caption, audio). */
@@ -86,6 +88,7 @@ export class FireSim {
   exposure(x: number, y: number, z: number): Exposure {
     let inside = -1;
     let nearest = Infinity;
+    let nearestBuilding: string | undefined;
     let heat = 0;
     this.units.forEach((u, i) => {
       const st = this.states[i]!;
@@ -97,20 +100,24 @@ export class FireSim {
       }
       if (st === 'burning' || st === 'collapsed') {
         const d = inPlan ? 0 : distToOutline(x, z, u.polygon);
-        nearest = Math.min(nearest, d);
+        if (d < nearest) {
+          nearest = d;
+          nearestBuilding = u.building;
+        }
         heat = Math.max(heat, this.intensity(i) * Math.max(0, 1 - d / 40));
       }
     });
     const state = inside >= 0 ? this.states[inside]! : 'none';
     const density = inside >= 0 ? this.smokeOf(inside) : nearest < 6 ? 0.25 : 0;
-    return { inside, state, density, heat, nearest };
+    const building = this.units[inside]?.building ?? (nearest < 6 ? nearestBuilding : undefined);
+    return { inside, state, building, density, heat, nearest };
   }
 
   /**
    * Fill/drain the smoke meter for one fixed step. `low` = crouching/prone (half rate),
-   * `gentle` = gentle mode (×1/1.5). Returns true when the meter is full.
+   * Gentle mode and a saved retry each reduce the fill rate by a factor of 1.5.
    */
-  breathe(dt: number, e: Exposure, low: boolean, gentle: boolean): boolean {
+  breathe(dt: number, e: Exposure, low: boolean, gentle: boolean, retry = false): boolean {
     let rate = 0;
     // story hold (W5): the timeline stands still, and so does the smoke; the player gets their breath back
     if (this.hold) e = { ...e, inside: -1, state: 'none', nearest: Infinity };
@@ -122,6 +129,7 @@ export class FireSim {
     if (rate > 0) {
       if (low) rate *= 0.5;
       if (gentle) rate /= 1.5;
+      if (retry) rate /= 1.5;
       this.smoke = Math.min(1, this.smoke + rate * dt);
     } else {
       this.smoke = Math.max(0, this.smoke - SMOKE_RATES.recover * dt);

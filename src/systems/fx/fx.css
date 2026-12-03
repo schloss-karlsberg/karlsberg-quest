@@ -72,6 +72,25 @@
   color: #efe6d2;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
+.kq-fx-smoke-hint {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(220px, 65vw);
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #221a15;
+  font-size: 14px;
+}
+.kq-fx-gauge.smoke.warn .kq-fx-gauge-label {
+  background: #2b1d17;
+  border: 1px solid #e9a25a;
+  border-radius: 6px;
+  color: #fff3d4;
+  font-weight: 700;
+  opacity: 1;
+  padding: 4px 7px;
+}
 .kq-fx-gauge {
   display: flex;
   align-items: flex-end;

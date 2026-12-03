@@ -6,6 +6,7 @@ import { Color, type Mesh, type ShaderMaterial, Vector3 } from 'three';
 import type { Loop } from '../../../audio/synth';
 import type { Source3D } from '../../../audio/audio';
 import type { GameContext } from '../../../core/context';
+import { actionLabel } from '../../../ui/actionLabel';
 import { atmosphere } from '../../../world/atmosphere';
 import { cough, crackle, fireRoar, rumble } from '../audio';
 import { makeScreenPass, pointScale } from '../gl';
@@ -71,6 +72,7 @@ export class FireController {
   private cfg: FireConfig | null = null;
   private lastProgress = -1;
   private caughtCooldown = 0;
+  private smokeHintFor = 0;
   private coughTimer = 2;
   private crackleTimer = 0;
   private audioTimer = 0;
@@ -160,6 +162,8 @@ export class FireController {
     this.ctx.world.palace.uniforms.uChar!.value = 0;
     this.screen.visible = false;
     this.ui.setGauge('smoke', null);
+    this.smokeHintFor = 0;
+    this.ui.setSmokeHint(null);
     this.heat = 0;
     this.blaze = 0;
     // give the era its own glow back
@@ -213,6 +217,11 @@ export class FireController {
     if (!sim) return false;
     const ctx = this.ctx;
     const pl = ctx.player.position;
+    if (this.smokeHintFor > 0) {
+      this.smokeHintFor -= dt;
+      if (this.smokeHintFor <= 0) this.ui.setSmokeHint(null);
+    }
+    const before = sim.smoke;
     this.exposure = sim.exposure(pl.x, pl.y, pl.z);
     this.handleChanges(sim.advance(dt));
     const p = Math.floor(sim.progress * 100);
@@ -231,8 +240,17 @@ export class FireController {
       return false;
     }
     const low = ctx.player.stance !== 'stand';
-    const full = sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode);
+    const flags = ctx.state.mutable.flags;
+    const retry = this.exposure.building && `fire.smokeRetry.${this.exposure.building}`;
+    const full = sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode, !!retry && flags[retry] === true);
+    if (sim.smoke > before && flags['fire.smokeTaught'] !== true) {
+      flags['fire.smokeTaught'] = true;
+      this.smokeHintFor = 7;
+      const key = actionLabel(ctx.input, 'crouch', 0, 'KeyC');
+      this.ui.setSmokeHint(ctx.t(ctx.input.touchMode ? 'fx.smoke.hintTouch' : 'fx.smoke.hint', { key }));
+    }
     if (full) {
+      if (retry) flags[retry] = true;
       this.caughtCooldown = 6;
       ctx.events.emit('player:caught', { by: 'fire' });
       // the story shows its own caught curtain; the card is only for a game without one

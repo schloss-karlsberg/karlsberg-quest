@@ -1,5 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { Scene, Vector3 } from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import type { GameContext } from '../src/core/context';
+import { EventBus } from '../src/core/events';
+import { createInitialState, deserializeState, GameStateStore, serializeState } from '../src/core/state';
+import { t } from '../src/i18n';
+import { FireController } from '../src/systems/fx/fire/fire';
+import type { Quality } from '../src/systems/fx/quality';
+import { FxUI } from '../src/systems/fx/ui';
+import { stubSetPieceDom } from './set-piece-dom';
+import '../src/systems/fx/strings';
 import type { Footprint, Room } from '../src/data/types';
 import { FLAME_STRIDE, SRC_STRIDE, WIN_STRIDE, buildEmitters } from '../src/systems/fx/fire/emitters';
 import { FireMap, rasterizeUnits } from '../src/systems/fx/fire/firemap';
@@ -139,6 +149,76 @@ describe('FireSim ("Rauch statt Öl")', () => {
     sim.hold = true;
     sim.advance(10);
     expect(sim.clock).toBe(0);
+  });
+});
+
+describe('smoke teaching and retries', () => {
+  function attempt(saved = createInitialState(), touchMode = false, crouched = false, building = 'KB-B01') {
+    const unit = units.find((u) => u.building === building && u.ignite === 0)!;
+    const state = new GameStateStore(saved);
+    const events = new EventBus();
+    const hint = vi.fn();
+    const caught = vi.fn();
+    events.on('player:caught', caught);
+    const fire = new FireController({
+      state, events, t, scene: new Scene(), systems: new Map([['story', {}]]),
+      input: { touchMode, bindings: { crouch: ['KeyV'] } },
+      player: { position: new Vector3(unit.cx, unit.floor + 0.1, unit.cz), stance: crouched ? 'crouch' : 'stand' },
+      settings: { state: { gentleMode: false } },
+    } as unknown as GameContext, { setSmokeHint: hint } as unknown as FxUI, {} as Quality);
+    fire.units = [unit];
+    fire.sim = new FireSim(fire.units, FIRE_BASE_SECONDS);
+    fire.sim.setClock(5);
+    return { state, hint, caught, fire };
+  }
+
+  it.each([[false, 'V'], [true, 'Ducken']])('teaches Rauch only on first exposure (touch %s)', (touch, control) => {
+    const { state, hint, fire } = attempt(createInitialState(), touch);
+    fire.update(1 / 60);
+    expect(hint).toHaveBeenCalledOnce();
+    expect(hint).toHaveBeenCalledWith(expect.stringContaining(control));
+    expect(hint.mock.lastCall?.[0]).toContain('Rauch');
+    fire.update(7);
+    expect(hint).toHaveBeenLastCalledWith(null);
+    const again = attempt(deserializeState(serializeState(state.state)), touch);
+    again.fire.update(1 / 60);
+    expect(again.hint).not.toHaveBeenCalled();
+  });
+
+  it('shows a persistent evacuation warning above two thirds even with reduced motion', () => {
+    const { root } = stubSetPieceDom();
+    const elements = vi.spyOn(document, 'createElement');
+    try {
+      const ui = new FxUI({ ui: { layer: () => root }, t, settings: { state: { reducedMotion: true } } } as unknown as GameContext);
+      const smoke = elements.mock.results.map((entry) => entry.value as HTMLElement)
+        .find((el) => el.className === 'kq-fx-gauge smoke off')!;
+      ui.setGauge('smoke', 0.66);
+      const label = [...(smoke as unknown as { children: Set<HTMLElement> }).children].at(-1)!;
+      expect(label.textContent).toBe('Rauch');
+      ui.setGauge('smoke', 0.67);
+      expect(label.textContent).toBe('Rauch: Raus an die Luft!');
+      ui.setGauge('smoke', 0.55);
+      expect(label.textContent).toBe('Rauch');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([[false, 12, 18], [true, 24, 36]])('gives a stable saved retry allowance per building (crouch %s)', (crouched, first, retry) => {
+    const fill = (a: ReturnType<typeof attempt>, seconds: number) => {
+      for (let tick = 0; tick < (seconds - 0.1) * 60; tick++) a.fire.update(1 / 60);
+      expect(a.caught).not.toHaveBeenCalled();
+      for (let tick = 0; tick < 12; tick++) a.fire.update(1 / 60);
+      expect(a.caught).toHaveBeenCalledExactlyOnceWith({ by: 'fire' });
+    };
+    const again = (a: ReturnType<typeof attempt>, building?: string) =>
+      attempt(deserializeState(serializeState(a.state.state)), false, crouched, building);
+    const opening = attempt(createInitialState(), false, crouched);
+    fill(opening, first);
+    const retrying = again(opening);
+    fill(retrying, retry);
+    fill(again(retrying), retry);
+    fill(again(retrying, 'KB-B03'), first);
   });
 });
 

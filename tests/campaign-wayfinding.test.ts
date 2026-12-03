@@ -17,6 +17,7 @@ import type { StoryFile } from '../src/systems/story/types';
 import chronik from '../src/systems/chronik';
 import { canFind } from '../src/systems/quelle/layout';
 import { AMBIENT_FIRE_SECONDS } from '../src/systems/fx';
+import { FireSim } from '../src/systems/fx/fire/sim';
 import { createFireSchedule, unitStateAt } from '../src/systems/fx/fire/schedule';
 import { EHRENHOF_COURTYARD } from '../src/systems/court/zones';
 import { QuestBook, createQuestSlice } from '../src/systems/quests/logic';
@@ -625,6 +626,20 @@ describe('campaign markers on the shipped collision data', () => {
       expect.objectContaining({ x: expect.closeTo(1254.8, -1), z: expect.closeTo(-1125, -1) }),
       expect.objectContaining({ x: expect.closeTo(1262, -1), z: expect.closeTo(-1130.3, -1) }),
     ]));
+  });
+
+  it('wakes outside the smoke and can cross back at the Ehrenhof without breathing smoke', () => {
+    const w = grounds('1793-07', false);
+    const { data } = w.interiorContext;
+    const wake = (k3Story as StoryFile).beats.find((beat) => beat.id === 'k3_2')!.wake!;
+    const sim = new FireSim(createFireSchedule(data.rooms, data.footprints.buildings), 300);
+    expect(wake.era).toBe('today');
+    for (const clock of [0, 30, 135, 300]) {
+      sim.setClock(clock);
+      const e = sim.exposure(wake.x, w.heightAt(wake.x, wake.z), wake.z);
+      expect(e.inside).toBe(-1);
+      expect(e.nearest).toBeGreaterThanOrEqual(6);
+    }
   });
 
   it('recovers from every round-3 stall and follows the Nordflügel passage to Hanne', () => {
