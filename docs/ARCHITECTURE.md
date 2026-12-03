@@ -340,14 +340,15 @@ export default defineSystem({
 
 Rules
 - A system that throws in `init/update/frame` is disabled and logged; the game keeps running.
-- The freeze guard (`src/core/freeze-guard.ts`, ticked after `systems.update`) keeps a disabled
-  system from leaving the player frozen. A crossing whose fx system is disabled is settled after
-  4 game seconds without a milestone ('shift:settle' first, then the era switch, 'shift:done' and
-  the released save hold on its own); the player stays frozen if another live freeze owner, such as
-  an ending's stage or the caught curtain, or the cinematic camera still holds them. Freeze owners report `holdsFreeze()` (fx: crossing and
-  Kabinett door, story: caught curtain and endings, hunt, court, menagerie, quelle); when one of
-  them is disabled while it holds the freeze, and no other live system or the cinematic camera does,
-  the player moves again. The cinematic camera takeover (boot) is not covered.
+- The freeze guard (`src/core/freeze-guard.ts`, ticked after `systems.update`) settles a crossing
+  whose fx system is disabled after four game seconds without a milestone. It asks the effect to
+  finish first, with a fallback that switches era, clears the warp, emits the midpoint and completion,
+  and releases the save hold if no new crossing began. Both paths preserve movement locks reported
+  by live owners at completion, even if a scene began or ended during the crossing. The crossing
+  and ending tableau advance on fixed steps in play. Manually scrubbed WebDriver crossings keep
+  their test clock, which stops in Pause. Freeze owners are fx (crossing and Kabinett door),
+  story (caught curtain and endings), hunt, court, menagerie and quelle. The runner excludes
+  disabled systems when checking these owners. The cinematic camera takeover is managed by boot.
 - Talk to other features through `ctx.events` and `ctx.state`, not by importing each other.
 - Persist everything that must survive a reload in your slice (`ctx.state.slice(id, init)`),
   JSON-serialisable only. Call `ctx.save.autosave('reason')` at meaningful moments. Passing

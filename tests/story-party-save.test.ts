@@ -26,7 +26,7 @@ vi.mock('../src/systems/story/endings/ui', () => ({ EndingScreen: class {
   showEpilogue = showEpilogue;
   close() {}
 } }));
-vi.mock('../src/systems/story/endings/stage', () => ({ EndingStage: class { dispose() {} } }));
+vi.mock('../src/systems/story/endings/stage', () => ({ EndingStage: class { advance() {} dispose() {} } }));
 vi.mock('../src/systems/story/dialogue/voiceClips', () => ({ VoiceClips: class { init() {} preload() {} } }));
 vi.mock('../src/systems/story/dialogue/presenter', async (original) => ({
   ...await original<typeof import('../src/systems/story/dialogue/presenter')>(),

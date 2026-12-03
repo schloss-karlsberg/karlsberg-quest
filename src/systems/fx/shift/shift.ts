@@ -1,3 +1,4 @@
+import { liveSystemHoldsFreeze } from '../../../core/freeze-guard';
 /**
  * The era shift (W1 "Das Schloss steigt aus dem Boden"): a LiDAR scan wave leaves the player and
  * turns the world into a glowing point cloud, time runs backwards around the player, the brass
@@ -445,7 +446,8 @@ export class ShiftEffect {
     (pu.uFlash!.value as Color).setRGB(0, 0, 0);
     pu.uDesaturate!.value = 0;
     this.ui.setCompass(0, 0, 0);
-    ctx.player.frozen = this.wasFrozen;
+    // A scene may have started, ended or been disabled since the crossing began.
+    ctx.player.frozen = ctx.systems ? liveSystemHoldsFreeze(ctx.systems) : this.wasFrozen;
     const am = ctx.audio;
     if (am.ctx && this.savedVol) {
       const t = am.ctx.currentTime;
@@ -460,7 +462,11 @@ export class ShiftEffect {
         ctx.events.emit('shift:done', { from: this.from, to: this.to, reason: this.reason });
       } else ctx.events.emit('shift:cancel', {});
     } finally {
-      if (!this.active) ctx.save?.hold('shift', false);
+      if (!this.active) {
+        // Completion listeners can release their own locks (the Quelle) while another scene holds.
+        if (ctx.systems && liveSystemHoldsFreeze(ctx.systems)) ctx.player.frozen = true;
+        ctx.save?.hold('shift', false);
+      }
       for (const fn of completed) fn();
     }
   }

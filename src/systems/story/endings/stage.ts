@@ -278,7 +278,7 @@ class Pages {
 export class EndingStage {
   private id: EndingId | null = null;
   private t = 0;
-  private last = 0;
+  private drawnAt = 0;
   private done: (() => void) | null = null;
   private look0: EraLook | null = null;
   private eye = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
@@ -323,7 +323,7 @@ export class EndingStage {
     this.id = id;
     this.done = done;
     this.t = 0;
-    this.last = performance.now();
+    this.drawnAt = 0;
     this.eraIdx = -1;
     const pl = ctx.player;
     this.eye = { x: pl.position.x, y: pl.position.y, z: pl.position.z, yaw: pl.yaw, pitch: pl.pitch };
@@ -416,19 +416,17 @@ export class EndingStage {
     if (showCard) d?.();
   }
 
-  resetClock(): void {
-    this.last = performance.now();
+  advance(dt: number): void {
+    if (this.id && this.holdAt === null) this.t += dt;
   }
 
   /** Per rendered frame (after the camera followed the player). */
   frame(): void {
     if (!this.id) return;
     const ctx = this.ctx;
-    const now = performance.now();
-    // real time: a slow software renderer jumps, it does not stretch the ending
-    const dt = Math.min(0.5, Math.max(0, (now - this.last) / 1000));
-    this.last = now;
-    this.t = this.holdAt ?? this.t + dt;
+    this.t = this.holdAt ?? this.t;
+    const dt = Math.min(0.5, Math.max(0, this.t - this.drawnAt));
+    this.drawnAt = this.t;
     if (this.soundCaption) this.soundCaption.hidden = this.t >= this.captionUntil;
     const id = this.id;
     const reduced = this.reduced();

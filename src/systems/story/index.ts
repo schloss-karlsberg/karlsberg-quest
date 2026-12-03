@@ -478,7 +478,6 @@ class StoryRuntime {
     this.unbindCardPause = ctx.events.on('game:pause', () => {
       this.syncCardPause();
       this.presenter.setPaused(ctx.pause.paused || this.echoHold);
-      this.stage?.resetClock();
     });
     pageDocument()?.addEventListener('visibilitychange', this.syncCardPause);
 
@@ -2028,6 +2027,7 @@ class StoryRuntime {
   update(dt: number): void {
     const ctx = this.ctx;
     this.time += dt;
+    this.stage.advance(dt);
     if (!this.photoOpen) this.photoClosedFor += dt;
     // title cards run on game time (cardClockDt): they wait behind the pause menu / a modal, and a
     // headless `kq.step(n)` moves them n ticks (the chapter card holds the opening beat, M-11)

@@ -162,6 +162,25 @@ describe('continuing a saved epilogue', () => {
     expect(requestLock).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the staged ending on game time through paused draws', async () => {
+    const { ctx, hooks } = await boot('museum');
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { body: { appendChild() {} }, querySelector: () => null }));
+    const ending = hooks.story!;
+    const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+    try {
+      ending.ending('museum', true);
+      Object.assign(ctx.pause, { paused: true });
+      now.mockReturnValue(500);
+      story.frame(0.5);
+      expect(ending.stage()).toEqual({ active: true, t: 0 });
+      Object.assign(ctx.pause, { paused: false });
+      story.update(0.1);
+      expect(ending.stage().t).toBeCloseTo(0.1);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it.each(['active', 'finished'] as const)('leaves the ending card available when the skip hook runs with the scene %s', async (scene) => {
     const { hooks, modal } = await boot('museum');
     const appendChild = vi.fn<(stage: ElementStub) => void>();
