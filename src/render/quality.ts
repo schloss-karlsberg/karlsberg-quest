@@ -155,6 +155,7 @@ export interface QualityDeps {
  */
 export class QualityManager {
   private readonly auto = new AutoQuality();
+  private autoNoticeShown = false;
   private acc = 0;
   private frames = 0;
   private ms = 0;
@@ -239,6 +240,9 @@ export class QualityManager {
       d.graphics = next.level;
       d.resolutionScale = next.resolutionScale;
     }, 'graphics');
-    this.d.notify(next.level, next.resolutionScale);
+    if (!this.autoNoticeShown) {
+      this.autoNoticeShown = true;
+      this.d.notify(next.level, next.resolutionScale);
+    }
   }
 }

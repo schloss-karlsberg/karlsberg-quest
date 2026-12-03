@@ -81,7 +81,7 @@ export const de: Record<string, string> = {
   'settings.graphics.high': 'Hoch',
   'settings.graphics.help':
     'Niedrig: einfache Pixeldichte, keine Kantenglättung, weniger Bäume und Partikel. Mittel: leichte Kantenglättung, kürzere Sichtweite der Bäume. Hoch: volle Pracht.',
-  'settings.graphics.auto': 'Grafik automatisch auf „{level}“ gesenkt (Einstellungen → Bild & Leistung).',
+  'settings.graphics.auto': 'Das Spiel hat die Grafik für flüssigeres Spielen angepasst (Stufe „{level}“). Ändern unter Einstellungen → Bild & Leistung → Grafik.',
   'settings.resolution': 'Auflösung der 3D-Ansicht',
   'settings.fps': 'Bildrate',
   'settings.fps.30': '30',

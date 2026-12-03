@@ -303,3 +303,5 @@ are checkpointed when earned.
 ## German copy
 
 The deer objective names the two animals and where to photograph them. The crouch cue and Gerold’s briefing teach the approach. After an alert photo, Gerold acknowledges the shot alone. The alternate shot keeps the player’s reaction and Gerold’s aside. See the [German glossary](../glossary.md).
+
+The drawn deer viewfinder check in `e2e/tour-slice.spec.ts` starts with a visible travel trail and checks that the finder hides it along with the waymarks and world beacons.

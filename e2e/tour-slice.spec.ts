@@ -496,7 +496,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(instructions).toMatchObject({ blocked: 'dialog', opened: false, ready: true });
   expect(instructions.shown.filter((id) => id === 'imhoff.t.reh1' || id === 'imhoff.t.reh2')).toEqual(['imhoff.t.reh1', 'imhoff.t.reh2']);
   await expect(page.locator('.kq-toast:visible').filter({ hasText: 'Laufschritt' })).toHaveCount(0);
-  const opened = await page.evaluate(() => {
+  const trail = await page.evaluate(() => {
     const k = window.kq!;
     const targets = k.photo!.targets();
     const ricke = targets.find((d) => d.id === 'reh.ricke')?.at;
@@ -516,6 +516,14 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     const pitch = (Math.atan2(cy - k.ctx.world.heightAt(px, pz) - 1.05, 23) * 180) / Math.PI;
     k.teleport(px, pz, yaw, pitch);
     k.step(20);
+    return k.travel!.trail(true);
+  });
+  expect(trail.points.length).toBeGreaterThan(1);
+  await drawOnce(page);
+  expect(await page.evaluate(() => window.kq!.ctx.scene.getObjectByName('travel-trail')?.visible)).toBe(true);
+
+  const opened = await page.evaluate(() => {
+    const k = window.kq!;
     const opened = k.photo!.open();
     k.photo!.zoom(2);
     k.step(40);
@@ -530,6 +538,18 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     return rig.fovScale;
   });
   expect(scale).toBe(2);
+  await drawOnce(page);
+  await expect(page.getByTestId('waymark')).toBeHidden();
+  await expect(page.locator('[data-marker="kqq:obj"]')).toBeHidden();
+  const drawnGuidance = await page.evaluate(() => {
+    const scene = window.kq!.ctx.scene;
+    const visible: string[] = [];
+    scene.traverseVisible((object) => {
+      if (['travel-trail', 'quest-beacons', 'chronik-markers'].includes(object.name)) visible.push(object.name);
+    });
+    return visible;
+  });
+  expect(drawnGuidance).toEqual([]);
   const judge = await page.evaluate(() => window.kq!.photo!.judge('reh.ricke'));
   expect(judge, JSON.stringify(judge)).toMatchObject({ good: true, stars: 2 });
   expect(judge!.dist).toBeGreaterThanOrEqual(20);

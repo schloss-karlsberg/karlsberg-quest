@@ -885,6 +885,8 @@ boot shader warm-up.
 
 ## 5. Graphics presets and the auto-downgrade
 
+The first automatic graphics change in a session names the game as the source and points to the Graphics control under Settings → Picture & Performance. Later automatic adjustments in that session stay quiet.
+
 `src/render/quality.ts`. Settings → Bild & Leistung → Grafik: Niedrig / Mittel / Hoch.
 
 | | Niedrig | Mittel | Hoch |
