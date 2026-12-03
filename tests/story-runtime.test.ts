@@ -254,6 +254,29 @@ it('plays an approaching tour remark only once and only in its authored beat', a
   expect(seen).toEqual([remark.id, spring.id]);
 });
 
+it('counts collected stones in discovery order and suppresses a lower toast after loading', async () => {
+  const initial = createInitialState();
+  initial.inventory.clues = ['clue.k1.zeichen'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_4' };
+  const game = await boot(initial, { reducedMotion: true });
+  const toast = vi.spyOn(game.ctx.ui, 'toast');
+  const discover = (id: string) => {
+    game.state.mutable.inventory.clues.push(id);
+    game.events.emit('clue:found', { id, kind: 'object' });
+    return toast.mock.lastCall?.[2];
+  };
+  expect(game.save.save('before-stones')).toBe(true);
+  // Westblick comes first on the main path, ahead of the stone on Peter's cart.
+  const second = discover('echo.k4.rueckwaerts');
+  const third = discover('clue.k4.stein_karren');
+  expect(second?.()).toContain('Wandernde Steine 2/4');
+  expect(third?.()).toContain('Wandernde Steine 3/4');
+  expect(game.save.load('before-stones')).toBe(true);
+  expect(discover('clue.k4.stein_karren')?.()).toBeNull();
+  expect(discover('echo.k4.rueckwaerts')?.()).toBeNull();
+  expect(discover('clue.k4.foto')?.()).toContain('Wandernde Steine 4/4');
+});
+
 it('hands an empty player one Kräuterbalsam at the Taleingang and keeps the receipt on retry and Continue', async () => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_1' };

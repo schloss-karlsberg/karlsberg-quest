@@ -224,6 +224,13 @@ const METER_THREAT: Record<string, ThreatKind> = { smoke: 'fire', vergessen: 'ob
  */
 const END_CARD_FLAG = 'story.endcard';
 const STONES_LINE = 'laub.k4.nur_steine';
+const WANDERING_STONES: Readonly<Record<string, string>> = {
+  'clue.k1.zeichen': 'story.stones.galerie',
+  'echo.k4.rueckwaerts': 'story.stones.westblick',
+  'clue.k4.stein_karren': 'story.stones.karren',
+  'clue.k4.foto': 'story.stones.foto',
+};
+const STONE_CLUES = Object.keys(WANDERING_STONES);
 /** Seconds ahead in which a due line or scripted step keeps waiting cards back (`lineDueSoon`). */
 export const LINE_LEAD = 1.5;
 
@@ -314,6 +321,7 @@ class StoryRuntime {
   private caughtBusy = false;
   /** Story toasts held back until the action calms down. */
   private calmToasts: { text: string; ms?: number; valid?: () => boolean }[] = [];
+  private mostStonesShown = 0;
   private readonly campaignRemarks = new CampaignRemarkCursor();
   private lastSaid = new Map<string, number>();
   /** Dialogue that is never spoken by the trigger runner (example packs, placeholder packs). */
@@ -512,6 +520,7 @@ class StoryRuntime {
     // ---- events
     ctx.events.onAny((name, payload) => this.onEvent(name, payload));
     ctx.events.on('dialogue:say', (p) => this.showLine(p));
+    ctx.events.on('clue:found', ({ id }) => this.noticeStone(id));
     ctx.events.on('combat:state', ({ inCombat }) => {
       if (!inCombat) this.presenter.expire((line) => line.id === 'laub.tut.dodge');
     });
@@ -661,6 +670,7 @@ class StoryRuntime {
   // ------------------------------------------------------------------------------------------
 
   private onStart(resumed: boolean): void {
+    if (!resumed) this.mostStonesShown = 0;
     this.cancelScheduled();
     this.presenter.clear();
     this.started = true;
@@ -755,6 +765,20 @@ class StoryRuntime {
       else this.endings.show(s.ending);
     }
     if (this.inPartyBeat() && flags['story.credits'] === true) this.finish();
+  }
+
+  private noticeStone(id: string): void {
+    const detail = WANDERING_STONES[id];
+    if (!detail) return;
+    const { state, ui } = this.ctx;
+    const countStones = () => STONE_CLUES.filter((clue) => state.state.inventory.clues.includes(clue)).length;
+    const count = countStones();
+    const text = t('story.stones.count', { count, detail: t(detail) });
+    ui.toast(text, 4200, () => {
+      if (count <= this.mostStonesShown || countStones() < count || !state.state.inventory.clues.includes(id)) return null;
+      this.mostStonesShown = count;
+      return text;
+    }, 'award');
   }
 
   private restoreStonesLine(): void {

@@ -1380,6 +1380,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 | --- | --- |
 | A tour dog can obscure the player at the third-person lens (round sixteen) | Apply the same distance and sight-line fade band as for tour visitors to Diane and Bijou. The viewfinder and camera overrides keep their full bodies. |
 | Route guidance can cross a cinematic subject (round sixteen) | Hide waymarks and the travel trail for the lifetime of the camera override, including the hand-back blend. The route and its remaining display time resume with the player’s view. |
+| The collection notices can show 3/4 before 2/4 (round sixteen) | Count found clues at discovery and suppress any stale count when the notice reaches the HUD. |
 | An opening map hint or a second speaker can cut the radio line (round sixteen) | Queue priority hints behind the current reading slot, keep shorter clips visible, and pause and resume the original line for explicit scene interrupts. Hold the opening map announcement behind the briefing. |
 | A repeated remark or a remark about an approach the player has finished can interrupt the chapter’s rhythm (round sixteen) | Guard spoken text for three minutes, keep retry prompts available, and retire a walking remark at its arrival zone. |
 | The dodge lesson describes a jump during other wind-ups (round sixteen) | Pick the instruction from the eligible attack. Use the active dodge control and keep the early HUD version before Laub is introduced. |

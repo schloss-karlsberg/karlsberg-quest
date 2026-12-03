@@ -44,16 +44,6 @@
       "do": [{ "do": "grant", "clue": "clue.k4.peter" }]
     },
     {
-      "id": "stein-2",
-      "when": { "have": { "clue": "clue.k4.stein_karren" } },
-      "do": [{ "do": "toast", "text": "Wandernde Steine 2/4 – das Zeichen von Matthes, auf dem Weg nach Homburg", "ms": 4200, "delay": 7 }]
-    },
-    {
-      "id": "stein-4",
-      "when": { "have": { "clue": "clue.k4.foto" } },
-      "do": [{ "do": "toast", "text": "Wandernde Steine 4/4 – über einer Kellertür in der Altstadt", "ms": 4200, "delay": 9 }]
-    },
-    {
       "id": "grau-erklaert",
       "when": { "all": [{ "era": "1796" }, { "meter": { "id": "vergessen", "gte": 0.04 } }] },
       "do": [
@@ -413,7 +403,6 @@
         },
         { "do": "shift", "to": "1796", "reason": "echo", "delay": 2.5 },
         { "do": "flag", "set": { "k4.westblick.pending": null } },
-        { "do": "toast", "text": "Wandernde Steine 3/4 – von der Burg aufs Schloss, vom Schloss in die Stadt", "ms": 4200, "delay": 2.2 },
         {
           "do": "say",
           "id": "laub.k4.x.grammatik",
