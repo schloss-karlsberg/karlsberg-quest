@@ -313,7 +313,10 @@ test('endings: epilogue fits 1280×720, "Ende noch einmal wählen", ending C: th
   await btn.click();
   await throughParty(page);
   await drawOnce(page);
-  await page.getByRole('button', { name: 'Frei erkunden', exact: true }).click({ timeout: 10_000 });
+  const explore = page.getByRole('button', { name: 'Frei erkunden', exact: true });
+  await expect(explore).toBeFocused({ timeout: 10_000 });
+  await page.keyboard.press('Enter');
+  await expect(explore).toHaveCount(0, { timeout: 10_000 });
   expect(await page.evaluate(() => window.kq!.story!.state().ending)).toBe('keep');
 
   // ending C afterword: the past at night, five hounds follow at a distance
