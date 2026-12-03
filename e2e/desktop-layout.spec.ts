@@ -98,6 +98,25 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
   await clearCaptions.evaluate((clear) => clear());
   await clearCaptions.dispose();
 
+  const clearSmoke = await page.evaluateHandle(() => {
+    const { ui, events } = window.kq!.ctx;
+    events.emit('dialogue:say', { speaker: 'laub', text: 'Der Rauch füllt den ganzen Saal.', priority: 'now', ms: 600_000 });
+    ui.hud.prompt('E', 'Die Tür öffnen', 'desktop-smoke');
+    const gauge = document.querySelector('.kq-fx-gauge.smoke')!;
+    gauge.classList.remove('off');
+    const caption = ui.hud.subtitle(null, 'Rauch steigt auf. Geh an die frische Luft und geh in die Hocke, um im Rauch länger durchzuhalten.', 600_000);
+    return () => {
+      gauge.classList.add('off');
+      caption();
+      ui.hud.prompt(null, undefined, 'desktop-smoke');
+      window.kq!.story!.finishTyping();
+      document.querySelector<HTMLButtonElement>('.kqs-skip')!.click();
+    };
+  });
+  await fit('smoke gauge and full caption', ['.kq-fx-gauge.smoke .kq-fx-gauge-tube', '.kq-fx-gauge.smoke .kq-fx-gauge-label', '.kq-subtitles .line']);
+  await clearSmoke.evaluate((clear) => clear());
+  await clearSmoke.dispose();
+
   await page.evaluate(() => window.kq!.travel!.map(true));
   await expect(page.getByTestId('minimap')).toBeHidden();
   await fit('map', ['.kqt-map-modal', '[data-testid="travel-map-canvas"]', '.kqt-map-side'], '');
@@ -145,6 +164,7 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
     telegraph.remove();
     k.ctx.ui.feedback('Heimkehr ist hier gerade nicht möglich.', 600_000);
     k.ctx.ui.hud.showClickToPlay(true);
+    k.ctx.ui.hud.subtitle('Laub', 'Seht auf den Boden und zur Seite! Wenn der Anritt beginnt, müsst ihr dem Pferd aus dem Weg gehen.', 600_000);
     telegraph.replaceChildren(
       'Der Pikeur reißt das Pferd herum',
       document.createElement('br'),
@@ -153,5 +173,5 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
     band.append(telegraph);
   });
   await fit('fight with radio, a two-line telegraph, a caption, a notice and the mouse hint',
-    ['[data-testid="combat-boss"]', '.kqc-tell', '.kqs-dlg.kqs-show', '.kq-subtitles', '.kq-action-notice', '.kq-click-to-play']);
+    ['[data-testid="combat-boss"]', '.kqc-tell', '.kqs-dlg.kqs-show', '.kq-subtitles > div:not(.kq-sub-sound) .line', '.kq-action-notice', '.kq-click-to-play']);
 });

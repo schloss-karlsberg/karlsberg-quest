@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-03 | **Compact captions and map labels.** Smoke and subtitles have separate space. With a boss telegraph and notice up, the radio viewport shortens. The minimap shows a whole place name when it fits. |
 | unreleased | 2026-12-03 | **Shoulder camera against walls.** The short boom keeps the walking view aimed ahead and uses the existing avatar fade at close range. |
 | unreleased | 2026-12-03 | **Movement after crossings.** A completed crossing checks which scenes still hold the player. The transition and ending tableau stop advancing in Pause. A failed cinematic system returns the camera and its movement lock. |
 | unreleased | 2026-12-03 | **Tour dogs at the camera.** Diane and Bijou dither away when they pass through the third-person sight line and become opaque again when they clear it. They stay solid in the viewfinder and for cinematic cameras. |

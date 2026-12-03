@@ -7,22 +7,12 @@ export const MAP_MPP = 1.25;
 /** Both eras use the same grid so places stay put across a shift. */
 export const mapStyle = (era: Era) => era === 'today' ? TODAY : PAST;
 
-const TODAY = { sheetAlpha: 0.34, footprintAlpha: 0.48, modernPaths: true };
-const PAST = { sheetAlpha: 0.92, footprintAlpha: 1, modernPaths: false };
+const TODAY = { footprintAlpha: 0.48, modernPaths: true };
+const PAST = { footprintAlpha: 1, modernPaths: false };
 
-const graphemes = new Intl.Segmenter('de', { granularity: 'grapheme' });
-
-/** Fit the entire rendered label, including the ellipsis, in the slot beside north. */
+/** Show a place name only if the whole rendering fits beside north. */
 export function fitPlaceLabel(text: string, width: number, canvas: Pick<CanvasRenderingContext2D, 'measureText'>): string {
-  if (canvas.measureText(text).width <= width) return text;
-  if (canvas.measureText('…').width > width) return '';
-  const parts = [...graphemes.segment(text)];
-  while (parts.length > 0) {
-    const end = parts.pop()!.index;
-    const label = text.slice(0, end).trimEnd() + '…';
-    if (canvas.measureText(label).width <= width) return label;
-  }
-  return '…';
+  return canvas.measureText(text).width <= width ? text : '';
 }
 
 export interface MarkerPixel {

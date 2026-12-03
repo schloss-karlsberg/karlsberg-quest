@@ -1821,6 +1821,10 @@ html[data-kq-touch] .kqs-curtain {
         calc((58vw - 24px - var(--kq-safe-r)) / var(--kq-t-arc-scale) - 212px));
     }
   }
+  html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])):has(.kqc-tell > .boss:not(.gone))
+    :has(.kq-action-notice:not([hidden])).kq-root {
+    --kq-phone-dialogue-cap: 48px;
+  }
   html[data-kq-touch][data-kq-band-full] .kq-t-btn.interact {
     visibility: hidden;
   }
