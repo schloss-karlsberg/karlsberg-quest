@@ -646,8 +646,8 @@ class StoryRuntime {
     // readings: mirror the Chronik's reading flag into the entry's story flag (CaseEntry.flag)
     ctx.events.on('chronik:fill', ({ caseId, entryId }) => this.mirrorReading(caseId, entryId));
     ctx.events.on('npc:conversation', ({ open }) => (this.talking = open));
-    ctx.events.on('npc:talk', ({ npc, handover }) => {
-      if (!this.caughtBusy && handover) handover.handled = this.engine.onTalk(npc, this.env());
+    ctx.events.on('npc:handover', (handover) => {
+      if (!this.caughtBusy) handover.handled = this.engine.onTalk(handover.npc, this.env());
     });
     ctx.events.on('hunt:alert', ({ state }) => (this.packChasing = state === 'chasing'));
     ctx.events.on('hunt:catch-start', ({ mode }) => {

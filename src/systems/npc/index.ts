@@ -532,8 +532,9 @@ class NpcRuntime {
     const first = !ctx.state.state.flags[talkedFlag(chapter, npc)];
     ctx.state.update((s) => (s.flags[talkedFlag(chapter, npc)] = true), 'npc');
     ctx.events.emit('npc:conversation', { npc, open: true });
-    const handover = { handled: false };
-    ctx.events.emit('npc:talk', { npc, chapter, topic: GREET, handover });
+    const handover = { npc, handled: false };
+    ctx.events.emit('npc:handover', handover);
+    ctx.events.emit('npc:talk', { npc, chapter, topic: GREET });
     if (first) {
       const clue = clueFor(chapter, npc);
       if (ctx.content.clues.has(clue)) ctx.events.emit('clue:grant', { id: clue });
@@ -671,8 +672,9 @@ class NpcRuntime {
     if (topic.startsWith('q:')) return this.askQuest(topic.slice(2));
     const ctx = this.ctx;
     ctx.state.update((s) => (s.flags[talkedFlag(c.chapter, c.npc, topic)] = true), 'npc');
-    const handover = { handled: false };
-    ctx.events.emit('npc:talk', { npc: c.npc, chapter: c.chapter, topic, handover });
+    const handover = { npc: c.npc, handled: false };
+    ctx.events.emit('npc:handover', handover);
+    ctx.events.emit('npc:talk', { npc: c.npc, chapter: c.chapter, topic });
     if (handover.handled) {
       this.view.close();
       return true;

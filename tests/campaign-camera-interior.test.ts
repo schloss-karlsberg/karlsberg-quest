@@ -4,12 +4,7 @@ import { CameraRig, type CameraWorld } from '../src/player/camera';
 import { frameXZ, stairHeightAt } from '../src/systems/interiors/stairs';
 import { grounds } from './campaign-wayfinding-fixture';
 
-it('keeps the third-person lens in the Festsaal doorway and Prunktreppe sightlines', () => {
-  const w = grounds('1793-07', false);
-  const plan = w.walkingPlan!;
-  const stair = plan.rooms.find((room) => room.roomId === 'B01.1.eg-prunktreppe')!;
-  const hall = plan.rooms.find((room) => room.roomId === 'B01.2.og-festsaal')!;
-  const door = plan.doors.find((door) => door.a === stair.index && door.b === hall.index)!;
+function cameraAt(w: ReturnType<typeof grounds>) {
   const world: CameraWorld = {
     heightAt: (x, z, y) => w.heightAt(x, z, y),
     blocked: (x, z, r, y) => w.collider.cameraHits(x, z, r, y),
@@ -18,15 +13,24 @@ it('keeps the third-person lens in the Festsaal doorway and Prunktreppe sightlin
     walkSpace: (x, z, y) => w.cameraSpaceAt!(x, z, y),
     doorCeiling: (x, z, y) => w.doorCeilingAt!(x, z, y),
   };
-  const measure = (x: number, y: number, z: number, yaw: number) => {
+  return (x: number, y: number, z: number, yaw: number, pitch = -0.15, reducedMotion = true) => {
     w.interiorContext.player.position.set(x, y, z);
     const rig = new CameraRig();
     const camera = new PerspectiveCamera(70, 16 / 9, 0.2, 1000);
-    for (let i = 0; i < 10; i++) rig.update(camera, {
-      x, y, z, eye: 1.65, yaw, pitch: -0.15, dt: 1 / 60, reducedMotion: true, flying: false,
+    for (let i = 0; i < 70; i++) rig.update(camera, {
+      x, y, z, eye: 1.65, yaw, pitch, dt: 1 / 60, reducedMotion, flying: false,
     }, world);
-    return { position: camera.position, distance: rig.debug.distance, pitch: camera.rotation.x };
+    return { position: camera.position, distance: rig.debug.distance, pitch: camera.rotation.x, head: rig.debug.head };
   };
+}
+
+it('keeps the third-person lens in the Festsaal doorway and Prunktreppe sightlines', () => {
+  const w = grounds('1793-07', false);
+  const plan = w.walkingPlan!;
+  const stair = plan.rooms.find((room) => room.roomId === 'B01.1.eg-prunktreppe')!;
+  const hall = plan.rooms.find((room) => room.roomId === 'B01.2.og-festsaal')!;
+  const door = plan.doors.find((door) => door.a === stair.index && door.b === hall.index)!;
+  const measure = cameraAt(w);
   const x = door.cx + door.nx * door.depth / 2;
   const z = door.cz + door.nz * door.depth / 2;
   w.interiorContext.player.position.set(x, door.floor, z);
@@ -63,4 +67,13 @@ it('keeps the third-person lens in the Festsaal doorway and Prunktreppe sightlin
   const climbing = measure(midX, midY, midZ, Math.atan2(-stair.frame.ux, -stair.frame.uz));
   expect(climbing.position.y).toBeGreaterThan(stairHeightAt(ramp, stair.frame, climbing.position.x, climbing.position.z)! + 0.3);
   expect(climbing.pitch).toBeGreaterThan(-0.5);
+});
+
+it('keeps the settled Registratur camera on the room side of the door reveal', () => {
+  const w = grounds('1789', false);
+  const room = w.walkingPlan!.rooms.find((candidate) => candidate.roomId === 'B03.1.eg-registratur')!;
+  const [x, z] = frameXZ(room.frame, room.frame.L * 0.2, room.frame.W * 0.5);
+  const lens = cameraAt(w)(x, room.floor, z, Math.atan2(-room.frame.ux, -room.frame.uz), -5 * Math.PI / 180, false);
+  expect(w.cameraSpaceAt!(lens.position.x, lens.position.z, room.floor)).toBe(room.index);
+  expect(lens.head).toBeGreaterThan(0.9);
 });

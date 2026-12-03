@@ -1870,9 +1870,9 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
     const game = await boot(initial, { withChronik: true });
     const flags = game.state.mutable.flags;
-    const talk = { npc: 'liese', chapter: 'k1', topic: 'rock', handover: { handled: false } };
+    const handover = { npc: 'liese', handled: false };
     game.player.teleport(LIESE.x + 5.2, LIESE.z);
-    game.events.emit('npc:talk', talk);
+    game.events.emit('npc:handover', handover);
     expect(flags['disguise.coat']).toBeUndefined();
     flags['quest.q.k1.kleider.zettel'] = 3;
     game.tick();
@@ -1881,8 +1881,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       game.player.teleport(LIESE.x + 4.7, LIESE.z);
       game.tick();
     } else {
-      game.events.emit('npc:talk', talk);
-      expect(talk.handover.handled).toBe(true);
+      game.events.emit('npc:handover', handover);
+      expect(handover.handled).toBe(true);
     }
     expect(flags['flag.k1_kleid']).toBe('geliehen');
   });

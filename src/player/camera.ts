@@ -782,9 +782,10 @@ export class CameraRig {
     } else if (!focus) this.shotInit = false;
     // Shoulder offset, lift and the dialogue blend all move the lens after the boom sweep.
     // Check the sightline to that final spot, including a ridge between two clear endpoints.
-    if (space0 === -1) {
+    const roomEdge = walkingSpace >= 0 && !this.free(world, px, pz, o.y, walkingSpace, false, pyC);
+    if (space0 === -1 || roomEdge || (walkingSpace >= 0 && this.lensLimit !== null)) {
       const P = this.pivot;
-      const clear = this.sweep(world, P.x, P.z, px, pz, o.y, space0, STEP, P.y, pyC);
+      const clear = this.sweep(world, P.x, P.z, px, pz, o.y, space0, roomEdge ? 0 : STEP, P.y, pyC);
       const reach = Math.hypot(px - P.x, pz - P.z);
       const freeReach = reach * clear;
       if (this.lensLimit !== null && freeReach > this.lensLimit) this.lensLimit = ease(this.lensLimit, freeReach, 2.5, 2.5, dt, instant);
@@ -797,6 +798,7 @@ export class CameraRig {
         pz = P.z + (pz - P.z) * fraction;
         const rise = squeezeRise(limit);
         pyC = Math.max(P.y + (pyC - P.y) * fraction, P.y + rise, world.heightAt(px, pz, o.y) + GROUND_CLEAR);
+        if (ceil !== null) pyC = Math.min(pyC, ceil - CLEAR);
         if (!this.shotInit) {
           const pullTilt = frameTilt(px, pyC, pz, P.x, P.y, P.z, yaw, o.pitch, fov, -0.5);
           pitch = Math.max(PITCH_MIN_3P - 0.45, Math.min(PITCH_MAX_3P + 0.2, o.pitch + pullTilt));

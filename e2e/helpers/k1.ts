@@ -873,16 +873,19 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
       return k.hunt!.state()?.mode;
     }),
   ).toBe('patrol');
-  await page.evaluate(() => {
-    window.kq!.press('KeyL', 2);
-    if (window.kq!.ctx.player.stance !== 'crouch') window.kq!.press('KeyC', 2);
+  const stealth = await page.evaluate(() => {
+    const k = window.kq!;
+    if (k.ctx.player.stats.lanternLit) k.press('KeyL', 2);
+    if (k.ctx.player.stance !== 'crouch') k.press('KeyC', 2);
+    return { lantern: k.ctx.player.stats.lanternLit, stance: k.ctx.player.stance };
   });
+  expect(stealth).toEqual({ lantern: false, stance: 'crouch' });
   w = await walk(page, [
     [1822, 236],
     [1818, 300],
     [1816, 338],
   ], { until: 'k1_11' });
-  expect(w.beat).toBe('k1_12');
+  expect(w.beat, `Rondell approach ended at ${w.x.toFixed(1)}/${w.z.toFixed(1)}`).toBe('k1_12');
 
   // ---- the Rondell: a quiet place (memorial): no fight, no bark, the echo ---------------------------
   await walk(page, [[1815, 341]]);
