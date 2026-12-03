@@ -26,7 +26,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 | unreleased | 2026-12-03 | **Clean cinematic views.** The waymark and trail hide as soon as a shot takes the camera, including the tour’s deer shot. Guidance returns after the camera blend. |
 | unreleased | 2026-12-03 | **Roe deer coat.** The white rump patch blends into the coat around its edge and keeps a bright centre visible from the side. |
 | unreleased | 2026-12-03 | **A bearing on arrival in 1789.** The player can follow the Bleiche marker while Laub speaks. The coat interaction and quest offers open after the briefing. |
-| unreleased | 2026-12-03 | **Clean deer shot and compact boss HUD.** The gold objective beacon stays out of cinematic shots through camera hand-back. At 640×360 the mouse hint fits above the boss band with the combat and dialogue messages on screen. |
+| unreleased | 2026-12-03 | **Clean deer shot and compact boss HUD.** The gold objective beacon stays out of cinematic shots through camera hand-back. On compact landscape screens the one-line mouse hint fits above the boss band, and the telegraph, notice and sound caption have separate slots. |
 | unreleased | 2026-12-03 | **Clear view at the Bleiche.** Linen close to the camera fades. The hanging sheets still provide stealth cover. |
 | unreleased | 2026-12-03 | **Clear viewfinder.** The photo finder hides the player’s body from its first visible frame. It applies the same near-lens tree clearance as the shoulder camera. |
 | unreleased | 2026-12-03 | **Topic-menu address.** Topic questions use the voice bible’s „du“, „Sie“ or „Er“ for each speaker, including Liese and the Hofgärtner. |
