@@ -410,3 +410,21 @@ describe('Campaign transitions', () => {
     expect(story.state().objective).toMatchObject({ id, x, z });
   });
 });
+
+describe('Chapter 2 gate choice', () => {
+  it('names the decision in the tracker and reports the answer as a priority notice', async () => {
+    // Playtest of PR #210: the answer waited 50 s behind routine tips; the tracker still said „Warte …“.
+    const { ctx, events, story, step } = await setup('k2', 'k2_8');
+    const toast = vi.fn();
+    Object.assign(ctx.ui, { toast });
+    step(1);
+    expect(story.state().objective?.text).toMatch(/^Die Wagen fahren ab/);
+    events.emit('echo:end', { id: 'clue.k2.fackeln' });
+    step(0.5);
+    expect(story.choice()).toBe('k2.tor');
+    expect(story.state().objective?.text).toBe('Heimleuchten oder im Dunkeln bleiben? Wähle auf der Karte.');
+    expect(story.choose(0)).toBe(true);
+    step(0.5);
+    expect(toast).toHaveBeenCalledWith('Du leuchtest ihnen heim.', undefined, undefined, 'receipt', undefined);
+  });
+});
