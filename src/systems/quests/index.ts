@@ -576,8 +576,9 @@ class QuestRuntime {
     if (ti === 'auto' || 'voice' in ti) {
       // a turn-in moment, not a lecture (playtest round 3): the thanks (one line) and one history
       // line, held back while a fight is on (the presenter's lore rule)
-      const lines = [...(q.turnin_lines ?? []).slice(0, 1), ...hist.slice(0, historyAtTurnin(q))];
-      for (const l of lines) this.say(l, undefined, true);
+      // The thanks is the quest giver's line and always plays; the history line may yield to a backlog.
+      for (const l of (q.turnin_lines ?? []).slice(0, 1)) this.say(l, undefined, true);
+      for (const l of hist.slice(0, historyAtTurnin(q))) this.say(l, undefined, true, true);
     }
     this.dirty = true;
     refreshPausePage('quests');
@@ -607,8 +608,8 @@ class QuestRuntime {
     };
   }
 
-  private say(l: QuestLine, until?: unknown, lore = false): void {
-    this.ctx.events.emit('dialogue:say', { speaker: l.speaker, text: l.text, ms: Math.round(lineSeconds(l.text) * 1000), until, keep: true, lore: lore || undefined });
+  private say(l: QuestLine, until?: unknown, lore = false, history = false): void {
+    this.ctx.events.emit('dialogue:say', { speaker: l.speaker, text: l.text, ms: Math.round(lineSeconds(l.text) * 1000), until, keep: true, lore: lore || undefined, history: history || undefined });
   }
 
   itemName(id: string): string {

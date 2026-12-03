@@ -734,3 +734,25 @@ it('counts the payout card and the task banner on game time: rendered frames do 
   for (let i = 0; i < 4; i++) quests.update(1 / 60);
   expect(cards.showing).toBeNull();
 });
+
+it('marks only the history line of a voiced turn-in as optional; the giver’s thanks always plays', () => {
+  // Review of PR #210: every turn-in line was lore, and lore became optional, so a backlog could drop
+  // „Merken Sie sich die Wache …“ (an instruction from the quest giver) at the chapter-1 gate.
+  vi.stubGlobal('document', { querySelector: () => null });
+  vi.stubGlobal('window', { innerWidth: 800, innerHeight: 600 });
+  const { events, unpause } = setup();
+  const line = vi.fn();
+  events.on('dialogue:say', line);
+  unpause();
+  events.emit('quest:command', { op: 'start', id: 'q.k1.ankunft' });
+  quests.update(0.1);
+  line.mockClear();
+  events.emit('quest:command', { op: 'complete', id: 'q.k1.ankunft' });
+  for (let i = 0; i < 20; i++) quests.update(0.1);
+  const said = line.mock.calls.map(([p]) => p as { text: string; lore?: boolean; history?: boolean });
+  const thanks = said.find((p) => p.text.startsWith('Merken Sie sich die Wache'));
+  const history = said.find((p) => p.text.startsWith('Nur der Herzog durfte'));
+  expect(thanks).toMatchObject({ lore: true });
+  expect(thanks?.history).toBeUndefined();
+  expect(history).toMatchObject({ lore: true, history: true });
+});

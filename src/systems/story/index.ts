@@ -1711,7 +1711,9 @@ class StoryRuntime {
     const walkBeat = this.slice.beat;
     const walkExpired = walking && where ? () => this.slice.beat !== walkBeat ||
       Math.hypot(pos.x - where.x, pos.z - where.z) > 45 || expired?.() === true : expired;
-    const optional = bark || walking || line?.aside === true || p.lore === true || (p.id === undefined && p.priority === 'low');
+    // Optional: barks, walk remarks, memory asides, quest history and unnamed low hints. A quest giver's
+    // turn-in line is lore (held in a fight) but never optional.
+    const optional = bark || walking || line?.aside === true || p.history === true || (p.id === undefined && p.priority === 'low');
     if (p.phoneDown) this.setPhoneBlocked(true);
     this.presenter.enqueue({
       id: p.id,

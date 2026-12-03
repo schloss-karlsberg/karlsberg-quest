@@ -227,8 +227,9 @@ describe('Campaign transitions', () => {
     events.on('story:chapter', ({ id }) => { if (id === 'k3') spokenAtHandoff([...story.shown()]); });
     const closing = ['test.parforce.return', 'laub.k2.tor_licht', 'marlene.k2.abend', 'laub.k2.ende', 'laub.k2.ende.b'];
     Object.assign(ctx.ui.modals, { count: 1 });
-    events.emit('dialogue:say', { id: closing[0], speaker: 'laub', text: quest.turnin_lines![0]!.text, keep: true });
-    events.emit('dialogue:say', { id: 'test.parforce.history', speaker: 'laub', text: history.text, keep: true, lore: true });
+    // As the quest system sends them: both lines are lore, only the history line is optional.
+    events.emit('dialogue:say', { id: closing[0], speaker: 'laub', text: quest.turnin_lines![0]!.text, keep: true, lore: true });
+    events.emit('dialogue:say', { id: 'test.parforce.history', speaker: 'laub', text: history.text, keep: true, lore: true, history: true });
     step(8);
     expect(story.state().beat).toBe('k2_12');
     expect(story.shown()).not.toContain('marlene.k2.abend');
@@ -236,7 +237,10 @@ describe('Campaign transitions', () => {
     step(55);
     expect(story.state().chapter).toBe('k3');
     expect(spokenAtHandoff).toHaveBeenCalledOnce();
-    expect((spokenAtHandoff.mock.calls[0]![0] as string[]).filter((id) => closing.includes(id))).toEqual(closing);
+    const spoken = (spokenAtHandoff.mock.calls[0]![0] as string[]).filter((id) => closing.includes(id));
+    // Beat lines may go ahead of the turn-in (lore); the cliffhanger comes last, in order.
+    expect([...spoken].sort()).toEqual([...closing].sort());
+    expect(spoken.slice(-2)).toEqual(closing.slice(-2));
     expect(story.shown()).not.toContain('test.parforce.history');
   });
 
