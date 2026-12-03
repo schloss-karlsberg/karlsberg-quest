@@ -23,6 +23,7 @@ export interface DialogueItem extends QueuedLine {
   interrupt?: boolean;
   /** Give a clue card triggered in the same tick a chance to open first. */
   deferStart?: boolean;
+  afterClueCard?: string;
   /** A prompt the player can need to hear again after another attempt. */
   repeatable?: boolean;
   authored?: boolean;

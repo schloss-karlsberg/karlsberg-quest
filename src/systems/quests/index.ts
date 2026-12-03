@@ -17,6 +17,7 @@ import '../contracts';
 import './strings';
 import './quests.css';
 import type { GameContext } from '../../core/context';
+import type { GameEvents } from '../../core/events';
 import { defineSystem } from '../../core/systems';
 import { t } from '../../i18n';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
@@ -156,6 +157,7 @@ class QuestRuntime {
   private readonly reward: RewardNotice;
   private readonly restoredPayouts: QuestPayout[] = [];
   private restoring = false;
+  private payoutClue: string | undefined;
   private readonly bannerQ: (() => QuestBannerView | null)[] = [];
   private banner: QuestBannerView | null = null;
   private readonly beacons: Beacons;
@@ -354,7 +356,13 @@ class QuestRuntime {
       }),
       ev.onAny((name, payload) => {
         if (!this.interest.has(name)) return;
-        this.book.handle(name, payload);
+        const previous = this.payoutClue;
+        if (name === 'clue:found' || name === 'echo:end') this.payoutClue = (payload as GameEvents[typeof name]).id;
+        try {
+          this.book.handle(name, payload);
+        } finally {
+          this.payoutClue = previous;
+        }
       }),
     );
     this.book.onPayout = (p) => {
@@ -566,7 +574,7 @@ class QuestRuntime {
       // a turn-in moment, not a lecture (playtest round 3): the thanks (one line) and one history
       // line, held back while a fight is on (the presenter's lore rule)
       const lines = [...(q.turnin_lines ?? []).slice(0, 1), ...hist.slice(0, historyAtTurnin(q))];
-      for (const l of lines) this.say(l, undefined, true);
+      for (const l of lines) this.say(l, undefined, true, this.payoutClue);
     }
     this.dirty = true;
     refreshPausePage('quests');
@@ -596,8 +604,11 @@ class QuestRuntime {
     };
   }
 
-  private say(l: QuestLine, until?: unknown, lore = false): void {
-    this.ctx.events.emit('dialogue:say', { speaker: l.speaker, text: l.text, ms: Math.round(lineSeconds(l.text) * 1000), until, keep: true, lore: lore || undefined });
+  private say(l: QuestLine, until?: unknown, lore = false, afterClueCard?: string): void {
+    this.ctx.events.emit('dialogue:say', {
+      speaker: l.speaker, text: l.text, ms: Math.round(lineSeconds(l.text) * 1000), until, keep: true,
+      lore: lore || undefined, ...(afterClueCard ? { afterClueCard } : {}),
+    });
   }
 
   itemName(id: string): string {

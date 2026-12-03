@@ -453,6 +453,7 @@ class StoryRuntime {
       held: (item) =>
         (isCampaignRemark(item.id) && this.walkRemarksHeld()) ||
         this.echoHold || (ctx.ui.modals?.count ?? 0) > 0 ||
+        (!!item.afterClueCard && ctx.ui.cards.hasModal?.(`clue:${item.afterClueCard}`)) ||
         // Start the arrival voice once the shift has returned movement to the player.
         (item.beat === 't18' && this.shifting) ||
         (item.priority !== 'now' && (ctx.ui.hud.acting('reveal') || this.overlays.holdsLines)) ||
@@ -1636,7 +1637,8 @@ class StoryRuntime {
     for (const line of seq) {
       this.lastSaid.set(line.id, this.time);
       if (line.once && line.id !== STONES_LINE && !s.said.includes(line.id)) s.said.push(line.id);
-      const say = { speaker: line.speaker, text: line.text_de, id: line.id };
+      const afterClueCard = name === 'clue:found' ? (payload as GameEvents['clue:found']).id : undefined;
+      const say = { speaker: line.speaker, text: line.text_de, id: line.id, ...(afterClueCard ? { afterClueCard } : {}) };
       // lines about being caught wait until the curtain lifts
       if (this.caughtBusy) this.wakeLines.push(say);
       else this.withScope(scope, () => this.ctx.events.emit('dialogue:say', say));
@@ -1715,7 +1717,8 @@ class StoryRuntime {
       fiction: p.fiction,
       phoneDown: p.phoneDown,
       aside: line?.aside,
-      deferStart: this.slice.chapter === 'k2' && line?.trigger.event === 'clue:found',
+      deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
+      afterClueCard: p.afterClueCard,
       source: src ? (src.label ?? src.url) : undefined,
       raised: this.slice.chapter === 'tour' && (sc?.beat ?? this.slice.beat) === 't6',
       beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,

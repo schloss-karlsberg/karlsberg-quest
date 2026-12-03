@@ -30,6 +30,7 @@ import { ENDING_SLOT } from '../src/systems/story/title/actions';
 import { createStorySlice, staysAtHandover } from '../src/systems/story/engine';
 import { HOME } from '../src/systems/story/hub/home';
 import { ObjectiveView } from '../src/systems/story/objectives';
+import { CardDirector } from '../src/ui/cards';
 import { Waymark } from '../src/ui/waymark';
 import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
@@ -61,6 +62,7 @@ class Element {
   readonly dataset = {};
   readonly content = { firstElementChild: this };
   text = '';
+  getContext() { return null; }
   get childElementCount(): number { return this.children.length; }
   get firstElementChild(): Element | null { return this.children[0] ?? null; }
   get textContent(): string { return this.text + this.children.map((child) => child.textContent).join(''); }
@@ -181,7 +183,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
           const el = new Element();
           modalLayer.replaceChildren(el);
           modal = el;
-          return { el, get open() { return modal === el; }, setBody: (children: Element[]) => el.replaceChildren(...children),
+          return { el, get open() { return modal === el; }, get closed() { return modal !== el; }, setBody: (children: Element[]) => el.replaceChildren(...children),
             close: () => { if (modal === el) { modal = null; modalLayer.replaceChildren(); } } };
         },
       },
@@ -254,6 +256,50 @@ it('plays an approaching tour remark only once and only in its authored beat', a
   debug.goto('tour', 't14');
   game.events.emit('walk:remark', spring);
   expect(seen).toEqual([remark.id, spring.id]);
+});
+
+it('finishes the Abschied card before speaking the actual automatic quest turn-in', async () => {
+  const clue = 'clue.k2.abschied';
+  const quest = 'q.k2.warnung';
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.inventory.clues = ['clue.k2.warnung'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_6' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+    [quest]: { state: 'active', counts: { hof: 1, tuer: 1, abschied: 0 }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true });
+  const cards = new CardDirector(game.ctx.ui.hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards });
+  game.initQuests();
+  const dbg = game.dialogue();
+  chronik.frame(0, game.ctx);
+  const eventOrder: string[] = [];
+  game.events.on('clue:found', ({ id }) => { if (id === clue) eventOrder.push('found'); });
+  game.events.on('dialogue:say', ({ text }) => { if (text.startsWith('Ein kleines Jagdmesser')) eventOrder.push('turn-in'); });
+  const openModal = game.ctx.ui.modals.open.bind(game.ctx.ui.modals);
+  const open = vi.spyOn(game.ctx.ui.modals, 'open').mockImplementation((opts) => {
+    eventOrder.push('card');
+    return openModal(opts);
+  });
+  cards.hold('door-fade', true);
+  expect(window.kq!.chronik!.examine(clue)).toBe(true);
+  window.kq!.chronik!.skipEcho();
+  game.tick();
+  expect(eventOrder).toEqual(['found', 'turn-in']);
+  expect(cards.pending).toBe(1);
+  expect(dbg.state().dialogue?.text ?? '').not.toContain('Ein kleines Jagdmesser');
+
+  cards.hold('door-fade', false);
+  cards.tick(0.35);
+  expect(eventOrder).toEqual(['found', 'turn-in', 'card']);
+  expect(dbg.state().dialogue?.text ?? '').not.toContain('Ein kleines Jagdmesser');
+  open.mock.results[0]!.value.close();
+  for (let i = 0; i < 80 && !dbg.state().dialogue?.text.startsWith('Ein kleines Jagdmesser'); i++) {
+    dbg.finishTyping();
+    game.tick(0.25);
+  }
+  expect(dbg.state().dialogue?.text).toContain('Ein kleines Jagdmesser');
 });
 
 it('counts collected stones in discovery order and suppresses a lower toast after loading', async () => {
