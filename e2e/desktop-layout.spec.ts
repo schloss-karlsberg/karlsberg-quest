@@ -174,4 +174,16 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
   });
   await fit('fight with radio, a two-line telegraph, a caption, a notice and the mouse hint',
     ['[data-testid="combat-boss"]', '.kqc-tell', '.kqs-dlg.kqs-show', '.kq-subtitles > div:not(.kq-sub-sound) .line', '.kq-action-notice', '.kq-click-to-play']);
+  // Review of PR #209: the one-row radio card shows a whole line of its text, not the speaker head
+  // over half a line.
+  const row = await page.evaluate(() => {
+    const body = document.querySelector('.kqs-dlg.kqs-show .kqs-dlg-body')!.getBoundingClientRect();
+    const text = document.querySelector('.kqs-dlg.kqs-show .kqs-dlg-text')!;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const first = range.getClientRects()[0]!;
+    return { top: first.top - body.top, bottom: body.bottom - first.bottom };
+  });
+  expect(row.top).toBeGreaterThanOrEqual(0);
+  expect(row.bottom).toBeGreaterThanOrEqual(0);
 });
