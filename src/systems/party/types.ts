@@ -42,7 +42,7 @@ declare module '../../core/events' {
     'party:clear': Record<string, never>;
     /** The party stands (people, dogs and props spawned). */
     'party:ready': { variant: string };
-    /** The camera lingers 2–3 s on a double (`who` = people spec id, e.g. 'double.herzog'); i = 0.. in order. The story plays its line on a match. */
+    /** The camera lingers on a double (`who` = people spec id, e.g. 'double.herzog'); i = 0.. in order. The story plays its line on a match. */
     'party:spotlight': { who: string; i: number };
     /** Nominal duration of the animated credits in game time. */
     'credits:start': { seconds: number };

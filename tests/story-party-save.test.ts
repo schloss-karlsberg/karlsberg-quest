@@ -11,6 +11,8 @@ import type { EndingId } from '../src/systems/story/types';
 
 const showEnding = vi.fn();
 const showEpilogue = vi.fn();
+const showCard = vi.fn();
+const hasLine = vi.fn((_id: string) => false);
 let chooseEnding: (id: EndingId) => void;
 let goToParty: (id: EndingId) => void;
 let dismissCard: ((id: EndingId) => void) | undefined;
@@ -28,7 +30,7 @@ vi.mock('../src/systems/story/endings/stage', () => ({ EndingStage: class { disp
 vi.mock('../src/systems/story/dialogue/voiceClips', () => ({ VoiceClips: class { init() {} preload() {} } }));
 vi.mock('../src/systems/story/dialogue/presenter', async (original) => ({
   ...await original<typeof import('../src/systems/story/dialogue/presenter')>(),
-  DialoguePresenter: class { clear() {} retireBeat() {} update() {} enqueue() {} expire() {} hasLine() { return false; } },
+  DialoguePresenter: class { clear() {} retireBeat() {} update() {} enqueue() {} expire() {} hasLine = hasLine; },
 }));
 vi.mock('../src/systems/story/objectives', async (original) => ({
   ...await original<typeof import('../src/systems/story/objectives')>(),
@@ -36,7 +38,7 @@ vi.mock('../src/systems/story/objectives', async (original) => ({
 }));
 vi.mock('../src/systems/story/overlays', async (original) => ({
   ...await original<typeof import('../src/systems/story/overlays')>(),
-  StoryOverlays: class { fade() {} card() {} tickCard() {} tickChoice() {} closeChoice() {} dropCard() {} clearCurtain() {} setCardPaused() {} },
+  StoryOverlays: class { fade() {} card = showCard; tickCard() {} tickChoice() {} closeChoice() {} dropCard() {} clearCurtain() {} setCardPaused() {} },
 }));
 
 function endingSave(beat: string | null, extra: Partial<ReturnType<typeof createStorySlice>> = {}): GameState {
@@ -49,6 +51,8 @@ function endingSave(beat: string | null, extra: Partial<ReturnType<typeof create
 async function setup(initial: GameState, o: { inPlayLoads?: boolean } = {}) {
   showEnding.mockClear();
   showEpilogue.mockClear();
+  showCard.mockClear();
+  hasLine.mockReset().mockReturnValue(false);
   const state = new GameStateStore(initial);
   const events = new EventBus();
   const save = new SaveManager(state, new MemoryStorage(), events);
@@ -120,6 +124,41 @@ describe('ending save round-trips', () => {
     expect(game.save.load()).toBe(true);
     game.step(40);
     expect(game.player.position).toMatchObject({ x: 1170, z: -1099 });
+  });
+
+  it.each([true, false])('opens the party card on the plateau and waits to welcome the player (walk: %s)', async (walk) => {
+    const initial = endingSave('e3', { ending: 'museum' });
+    initial.flags = { 'flag.end': 'museum', 'story.party': 'museum' };
+    const game = await setup(initial);
+    const welcome = vi.fn();
+    const cardPositions: number[] = [];
+    showCard.mockImplementation((title: string) => {
+      if (title === 'Das Fest') cardPositions.push(game.player.position.x);
+    });
+    game.events.on('dialogue:say', ({ id }) => { if (id === 'imhoff.end.ankunft') welcome(); });
+    game.resume();
+    game.step(60 * 4);
+    expect(cardPositions).toEqual([1200]);
+    expect(welcome).not.toHaveBeenCalled();
+    if (walk) game.player.teleport(1216, -1114);
+    game.step(walk ? 60 : 60 * 12);
+    expect(welcome).toHaveBeenCalledOnce();
+    showCard.mockReset();
+  });
+
+  it('waits for Hanne’s actual reading time before cueing the credits', async () => {
+    const initial = endingSave('e3', { ending: 'museum' });
+    initial.flags = { 'flag.end': 'museum', 'story.party': 'museum' };
+    const game = await setup(initial);
+    const credits = vi.fn();
+    game.events.on('story:cue', ({ id }) => { if (id === 'party:credits') credits(); });
+    hasLine.mockImplementation((id) => id === 'hanned.end.museum');
+    game.resume();
+    game.step(60 * 65);
+    expect(credits).not.toHaveBeenCalled();
+    hasLine.mockReturnValue(false);
+    game.step(60 * 3);
+    expect(credits).toHaveBeenCalledOnce();
   });
 
   it('continues a legacy e2 replay with a matching party handoff', async () => {
@@ -278,7 +317,7 @@ describe('ending save round-trips', () => {
       game.step();
       goToParty('museum');
     }
-    game.step(60 * 12);
+    game.step(60 * 25);
     game.events.emit('party:spotlight', { who: 'double.herzog', i: 0 });
     game.step();
     expect(game.hooks.state().said).toEqual(expect.arrayContaining([...finale, unrelated]));

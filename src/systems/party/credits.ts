@@ -1,11 +1,11 @@
 /**
  * The credits over the party (bible 06 §8.2 step 4): the lines, how long the strip runs, and the
- * camera's way round the party that lingers 2–3 s on each double. Pure (no three.js, no DOM).
+ * camera's way round the party that holds each shot long enough to read its caption. Pure (no three.js, no DOM).
  *
  * The camera: the cinematic system's `orbit` spec circles at a constant rate and cannot stop on a
  * person, so the way round is written as cinematic `keys` on the same circle (r 14 m around the
  * centre, about one turn in 40 s): travel along the arc (a key every ≤ 0.45 rad, so it bends
- * instead of cutting chords) to the next double, then a 2.6 s dwell close on that double (lower,
+ * instead of cutting chords) to the next double, then a reading hold close on that double (lower,
  * narrower lens) while `party:spotlight` goes out. The doubles are visited in order of their angle
  * round the centre, so the camera always turns the same way.
  */
@@ -21,9 +21,10 @@ export const ORBIT = {
   dwellY: 2.1,
   fov: 50,
   dwellFov: 34,
-  /** Seconds the camera lingers on a person (2–3 s; shortened down to `minDwell` to fit the cap). */
-  dwell: 2.6,
-  minDwell: 2.0,
+  /** Typing time plus 2.4 s of reading, with extra time for the host’s recorded line. */
+  dwell: 4,
+  minDwell: 3.75,
+  hostDwell: 5.1,
   /** Seconds of the opening move and the closing rise. */
   intro: 3,
   outro: 3.5,
@@ -62,7 +63,7 @@ const angleOf = (c: XZ, p: XZ): number => Math.atan2(p.x - c.x, p.z - c.z);
 const round = (v: number, d = 3) => Math.round(v * 10 ** d) / 10 ** d;
 
 /** The cinematic keys' limit is 60 s: the camera way stays under this (travel speeds up, dwells stay). */
-export const CAM_MAX = 58;
+export const CAM_MAX = 59.9;
 /** The credits outlast the camera way by this (s). */
 export const CAM_TAIL = 0.6;
 
@@ -79,7 +80,7 @@ export function creditsPlan(centre: XZ, circle: readonly Who[], lineCount: numbe
   for (; ; dwell = Math.max(ORBIT.minDwell, dwell - 0.2)) {
     let speed = TAU / ORBIT.period; // rad/s while travelling
     plan = buildPlan(centre, circle, last, lineCount, speed, dwell);
-    for (let i = 0; i < 6 && plan.camSeconds > CAM_MAX; i++) {
+    for (let i = 0; i < 12 && plan.camSeconds > CAM_MAX; i++) {
       speed *= (plan.camSeconds / CAM_MAX) * 1.08;
       plan = buildPlan(centre, circle, last, lineCount, speed, dwell);
     }
@@ -129,11 +130,11 @@ function buildPlan(centre: XZ, circle: readonly Who[], last: Who | undefined, li
     if (to <= a + 0.12 && to > a - 0.8) to = a + 0.12;
     while (to <= a) to += TAU;
     const head = { x: d.x, z: d.z, y: 1.45 };
-    travel(to, O.dwellY, head, O.dwellFov, i === 0 ? O.intro : 1.6);
+    travel(to, O.dwellY, head, O.dwellFov, i === 0 ? O.intro : 1.4);
     spots.push({ who: d.who, i, t });
     // the dwell: drift a little further round, the lens stays on the double
     a += 0.05;
-    t = round(t + dwell);
+    t = round(t + (last && i === ordered.length - 1 ? O.hostDwell : dwell));
     keys.push({ t, eye: eyeAt(a, O.dwellY), look: head, fov: O.dwellFov, ease: 'linear' });
   });
   // the closing rise: a little further round, looking over the whole party

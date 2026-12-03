@@ -85,13 +85,15 @@ describe('beat e3: the party for each ending', () => {
       const enter = r.all();
       expect(enter.some((a) => a.do === 'look' && a.time === 'dusk')).toBe(true);
       expect(enter.some((a) => a.do === 'teleport' && Math.hypot(a.x - 1200, a.z + 1095) < 1)).toBe(true);
-      const cues = r.cues();
-      expect(cues.filter((c) => c.id === 'party:set').map((c) => c.data?.variant)).toEqual([v.variant]);
-      const credits = cues.filter((c) => c.id === 'party:credits');
+      expect(r.cues().filter((c) => c.id === 'party:set').map((c) => c.data?.variant)).toEqual([v.variant]);
+      expect(r.says()).toEqual([]);
+      r.tick(14);
+      const credits = r.cues().filter((c) => c.id === 'party:credits');
       expect(credits).toHaveLength(1);
       expect(credits[0]?.data?.lines).toBeUndefined();
       // the credits roll after the speech: the cue is the last action of the variant's reaction
-      const reaction = r.runs.find((x) => x.actions.some((a) => a.do === 'cue' && a.id === 'party:set'))!;
+      const reaction = r.runs.find((x) => x.actions.includes(credits[0]!))!;
+      expect(reaction.actions.at(-2)).toMatchObject({ do: 'say', wait: true });
       expect(reaction.actions.at(-1)).toMatchObject({ do: 'cue', id: 'party:credits' });
       const ids = r.says().map((s) => s.id);
       expect(ids).toContain('imhoff.end.ankunft');
@@ -103,7 +105,7 @@ describe('beat e3: the party for each ending', () => {
     });
   }
 
-  it('one short line per spotlight (9 holds of ~2.2 s), Mats per ending, Gerold last', () => {
+  it('one short line per spotlight, Mats per ending, Gerold last', () => {
     for (const v of VARIANTS) {
       const r = run('e3', { 'flag.end': v.flag });
       const before = r.says().length;

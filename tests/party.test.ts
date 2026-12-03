@@ -2,10 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryStorage, SaveManager } from '../src/core/save';
 import { createInitialState, GameStateStore } from '../src/core/state';
+import endingStory from '../content/story/05-enden.story.json';
+import voiceManifest from '../public/voice/manifest.json';
 import { creditLines, creditSections } from '../src/systems/party/creditContent';
 import { CAM_MAX, ORBIT, creditsPlan } from '../src/systems/party/credits';
 import { DOUBLES, PROPS, SPOT_LAST, SPOT_ROUND, TF01, partyLayout, propsFor } from '../src/systems/party/placements';
 import { CREDITS_CINEMATIC, PartyRuntime, type PartyBus, type PersonLike } from '../src/systems/party/runtime';
+import type { StoryFile } from '../src/systems/story/types';
 import type { PartySetHandle } from '../src/systems/party/set';
 import { PARTY_VARIANTS, type PartySlice, type PartyVariant } from '../src/systems/party/types';
 
@@ -581,7 +584,30 @@ describe('party runtime', () => {
 });
 
 describe('credits plan', () => {
-  it('orbits r 14 round the centre, holds ≥ 2 s per person in angle order with Gerold last, stays within the cinematic key limit', () => {
+  it('holds each spotlight through the longest shipped caption or recording', () => {
+    const L = partyLayout('museum');
+    const people = L.people.map((p) => ({ who: p.spec, x: p.x, z: p.z }));
+    const plan = creditsPlan(L.centre, people.filter((p) => (SPOT_ROUND as readonly string[]).includes(p.who)), 37, people.find((p) => p.who === SPOT_LAST));
+    const reactions = (endingStory as unknown as StoryFile).beats.find((beat) => beat.id === 'e3')!.on!;
+    for (const spot of plan.spots) {
+      const hold = plan.keys.find((key) => key.t > spot.t)!.t - spot.t;
+      const lines = reactions.filter((reaction) => {
+        const condition = 'all' in reaction.when
+          ? reaction.when.all.find((part) => 'event' in part && part.event === 'party:spotlight')
+          : reaction.when;
+        return !!condition && 'event' in condition && condition.event === 'party:spotlight' && condition.match?.who === spot.who;
+      }).flatMap((reaction) => reaction.do);
+      expect(lines.length).toBeGreaterThan(0);
+      for (const line of lines) {
+        if (line.do !== 'say') throw new Error('Expected a spotlight line');
+        const clip = voiceManifest.lines[line.id as keyof typeof voiceManifest.lines];
+        const seconds = Math.max(line.text!.length / 42, (clip?.durationMs ?? 0) / 1000) + line.ms! / 1000;
+        expect(hold, line.id).toBeGreaterThan(seconds);
+      }
+    }
+  });
+
+  it('orbits r 14 round the centre, holds for reading time in angle order with Gerold last, stays within the cinematic key limit', () => {
     for (const v of ['museum', 'burn', 'keep'] as const) {
       const L = partyLayout(v);
       const ppl = L.people.map((p) => ({ who: p.spec, x: p.x, z: p.z }));
@@ -599,7 +625,7 @@ describe('credits plan', () => {
       // the hold after each spot looks at that person (a key at the hold's end)
       for (const s of plan.spots) {
         const d = ppl.find((p) => p.who === s.who)!;
-        const k = plan.keys.find((q) => q.t > s.t && q.t <= s.t + ORBIT.dwell + 1e-6 && q.ease === 'linear' && (q.look as { x: number })?.x === d.x)!;
+        const k = plan.keys.find((q) => q.t > s.t && q.t <= s.t + ORBIT.hostDwell + 1e-6 && q.ease === 'linear' && (q.look as { x: number })?.x === d.x)!;
         expect(k, `${v} ${s.who}`).toBeTruthy();
         expect(k.t - s.t).toBeGreaterThanOrEqual(ORBIT.minDwell - 1e-6);
       }

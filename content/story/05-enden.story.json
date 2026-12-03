@@ -131,12 +131,6 @@
           "text": null
         },
         {
-          "do": "card",
-          "title": "Das Fest",
-          "sub": "heute · Dämmerung, oben auf dem Plateau",
-          "seconds": 2.6
-        },
-        {
           "do": "look",
           "time": "dusk"
         }
@@ -148,46 +142,65 @@
           "do": [
             { "do": "teleport", "x": 1200, "z": -1095, "yaw": 40 },
             { "do": "flag", "set": { "story.party.arrived": true } },
+            { "do": "card", "title": "Das Fest", "sub": "heute · Dämmerung, oben auf dem Plateau", "seconds": 2.6 },
             { "do": "autosave" }
           ]
         },
         {
-          "id": "fest-museum",
+          "id": "fest-set-museum",
           "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "museum" }, { "not": { "flag": "story.credits" } }] },
           "do": [
-            { "do": "cue", "id": "party:set", "data": { "variant": "museum" } },
-            { "do": "say", "id": "imhoff.end.ankunft", "speaker": "imhoff", "text": "Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt’s wieder.", "delay": 1.5 },
+            { "do": "cue", "id": "party:set", "data": { "variant": "museum" } }
+          ]
+        },
+        {
+          "id": "fest-museum",
+          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "museum" }, { "any": [{ "enter": { "x": 1216, "z": -1114, "r": 8, "era": "today" } }, { "timer": 14 }] }, { "not": { "flag": "story.credits" } }] },
+          "do": [
+            { "do": "say", "id": "imhoff.end.ankunft", "speaker": "imhoff", "text": "Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt’s wieder.", "delay": 0.4 },
             { "do": "say", "id": "imhoff.end.museum_1", "speaker": "imhoff", "text": "Leute, guckt euch das an. Das hat unser Nachzügler da unten gefunden. Eine Liste: wem der Hof was schuldig geblieben ist. Löhne. Namen.", "delay": 0.6 },
             { "do": "say", "id": "imhoff.end.museum_2", "speaker": "imhoff", "text": "Ob das echt ist? Das sollen die im Museum prüfen. So macht man das: erst nachsehen, dann glauben.", "delay": 0.4 },
-            { "do": "say", "id": "hanned.end.museum", "speaker": "hanned", "text": "Matthes. Mit zwei T. Komisch. So schreibt man das bei uns in der Familie auch.", "delay": 0.6 },
+            { "do": "say", "id": "hanned.end.museum", "speaker": "hanned", "text": "Matthes. Mit zwei T. Komisch. So schreibt man das bei uns in der Familie auch.", "wait": true, "delay": 0.6 },
             { "do": "cue", "id": "party:credits", "data": {}, "delay": 1.5 }
+          ]
+        },
+        {
+          "id": "fest-set-verbrennen",
+          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "verbrennen" }, { "not": { "flag": "story.credits" } }] },
+          "do": [
+            { "do": "cue", "id": "party:set", "data": { "variant": "burn" } }
           ]
         },
         {
           "id": "fest-verbrennen",
-          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "verbrennen" }, { "not": { "flag": "story.credits" } }] },
+          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "verbrennen" }, { "any": [{ "enter": { "x": 1216, "z": -1114, "r": 8, "era": "today" } }, { "timer": 14 }] }, { "not": { "flag": "story.credits" } }] },
           "do": [
-            { "do": "cue", "id": "party:set", "data": { "variant": "burn" } },
-            { "do": "say", "id": "imhoff.end.ankunft", "speaker": "imhoff", "text": "Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt’s wieder.", "delay": 1.5 },
+            { "do": "say", "id": "imhoff.end.ankunft", "speaker": "imhoff", "text": "Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt’s wieder.", "delay": 0.4 },
             { "do": "say", "id": "imhoff.end.verbrennen_1", "speaker": "imhoff", "text": "Feuer zum Schluss. Passt ja irgendwie. Das Schloss ist auch so zu Ende gegangen.", "delay": 0.6 },
             { "do": "say", "id": "imhoff.end.verbrennen_2", "speaker": "imhoff", "text": "Und trotzdem ist nicht alles weg. Steht ja alles noch irgendwo: bei Mannlich, in den Akten, im Boden. Man muss nur hingucken.", "delay": 0.4 },
             { "do": "say", "id": "mannd.end.verbrennen", "speaker": "mannd", "text": "Nee. Die Skizze behalt ich.", "delay": 0.6 },
-            { "do": "say", "id": "laub.end.fest_verbrennen", "speaker": "laub", "text": "Warm hier. Ich werde … leiser.", "delay": 0.8 },
+            { "do": "say", "id": "laub.end.fest_verbrennen", "speaker": "laub", "text": "Warm hier. Ich werde … leiser.", "wait": true, "delay": 0.8 },
             { "do": "cue", "id": "party:credits", "data": {}, "delay": 1.5 }
           ]
         },
         {
-          "id": "fest-behalten",
+          "id": "fest-set-behalten",
           "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "behalten" }, { "not": { "flag": "story.credits" } }] },
           "do": [
-            { "do": "cue", "id": "party:set", "data": { "variant": "keep" } },
-            { "do": "say", "id": "imhoff.end.ankunft", "speaker": "imhoff", "text": "Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt’s wieder.", "delay": 1.5 },
+            { "do": "cue", "id": "party:set", "data": { "variant": "keep" } }
+          ]
+        },
+        {
+          "id": "fest-behalten",
+          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "behalten" }, { "any": [{ "enter": { "x": 1216, "z": -1114, "r": 8, "era": "today" } }, { "timer": 14 }] }, { "not": { "flag": "story.credits" } }] },
+          "do": [
+            { "do": "say", "id": "imhoff.end.ankunft", "speaker": "imhoff", "text": "Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt’s wieder.", "delay": 0.4 },
             { "do": "say", "id": "jostd.end.behalten", "speaker": "jostd", "text": "Das machen die sonst nie. Bei keinem. Die mögen dich. Oder sie passen auf dich auf.", "delay": 1.2 },
             { "do": "say", "id": "imhoff.end.behalten", "speaker": "imhoff", "text": "Die Führung ist zu Ende, aber der Berg nicht. Wer wiederkommen will: jeden zweiten Samstag, Treffpunkt wie immer.", "delay": 0.6 },
             { "do": "sound", "sound": "horn", "signal": "verloren", "caption": "[Fern ein Horn, falsch und zu hoch]", "delay": 0.8 },
             { "do": "say", "id": "jostd.end.horn", "speaker": "jostd", "text": "Hört ihr das?", "delay": 0.6 },
             { "do": "say", "id": "imhoff.end.horn", "speaker": "imhoff", "text": "Jagdhornbläser. Üben wohl.", "delay": 0.2 },
-            { "do": "say", "id": "laub.end.fest_behalten", "speaker": "laub", "text": "Gute Gesellschaft. Ich bleibe im Dienst.", "delay": 0.8 },
+            { "do": "say", "id": "laub.end.fest_behalten", "speaker": "laub", "text": "Gute Gesellschaft. Ich bleibe im Dienst.", "wait": true, "delay": 0.8 },
             { "do": "cue", "id": "party:credits", "data": {}, "delay": 1.5 }
           ]
         },
