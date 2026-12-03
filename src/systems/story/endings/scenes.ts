@@ -16,9 +16,13 @@ export interface EndingScene {
   picture: string;
 }
 
-/** Years since 1793, spelled out for Laub (bible: without a known year "über zweihundert"). */
+/**
+ * Years since 1793 for Laub (bible: without a known year "über zweihundert"). The game's present
+ * is not one fixed year: the HUD names the 2025 scan, the codex says its data have been free since
+ * January 2026. „über zweihundertdreißig" is true for both, so the card contradicts neither.
+ */
 export function yearsSpelled(year = Number(ERA_INFO.today.terrain)): string {
-  return year === 2025 || year === 2026 ? `Nach ${germanNumber(year - 1793)} Jahren.` : 'Nach über zweihundert Jahren.';
+  return year === 2025 || year === 2026 ? `Nach über ${germanNumber(230)} Jahren.` : 'Nach über zweihundert Jahren.';
 }
 
 export const ENDING_BEFORE = 'Es ist Ihr Buch jetzt. Soll hätte gesagt: Hauptsache, die Namen stimmen.';

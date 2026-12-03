@@ -29,7 +29,7 @@ gehören zur geplanten Inszenierung am Plateaurand.
 Marlene legt die Chronik in die Archivschachtel. Die Jagd wird abgeblasen und Laubs Nadel richtet
 sich nach Norden. Die Museumsfassung des Epilogs betont Namen, Belege und Quellen.
 
-- `laub.end.museum_1`: „Abgeblasen. Nach zweihundertzweiunddreißig Jahren. Ich werde das als Überstunden einreichen.“
+- `laub.end.museum_1`: „Abgeblasen. Nach über zweihundertdreißig Jahren. Ich werde das als Überstunden einreichen.“
 - `laub.end.museum_2`: „Eine Akte, die geschlossen wird, ist eine Akte, die man lesen kann. Bringen Sie sie dahin, wo man nachschaut, bevor man glaubt. Mit Quellen. Auch die, die mir nicht gefallen.“
 - `laub.end.museum_3`: „Und schreiben Sie auf das Schild, dass ich die fünfzig Meter nicht verschuldet habe.“
 - `marlene.end.museum`: „Ich fahr’s nächste Woche hin. Und dem Forstamt sag ich, sie sollen die Gräben dem Denkmalamt melden. Da sollen erst die Fachleute ran.“ (Denkmalschutz: `cx.35`.)

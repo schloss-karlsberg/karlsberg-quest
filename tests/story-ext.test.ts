@@ -14,6 +14,7 @@ import { lookFor, topicLabel } from '../src/systems/npc/roster';
 import { substituteName } from '../src/systems/story/dialogue/presenter';
 import { type StoryEnv, type StorySlice, StoryEngine, createStorySlice, evaluate, runsOnResume, walkEvents } from '../src/systems/story/engine';
 import { assembleEpilogue, epilogueLines } from '../src/systems/story/endings/assemble';
+import { endingScenes } from '../src/systems/story/endings/scenes';
 import { isWrapped, meterSeconds, newMeter, relieve, tickMeter } from '../src/systems/story/meters';
 import type { Action, StoryFile } from '../src/systems/story/types';
 import { validateStories } from '../src/systems/story/validate';
@@ -224,10 +225,10 @@ describe('dialogue triggers and placeholders', () => {
     expect(germanNumber(240)).toBe('zweihundertvierzig');
     expect(substituteName('{Name}? {jahre:1793}', 'Alex', 2027)).toBe('Alex? zweihundertvierunddreißig');
   });
-  it('the endings line resolves its year placeholder to the game’s 2025', () => {
+  it('the endings line names a span true for both the scan year and the codex year', () => {
     const l = ENDEN.find((x) => x.id === 'laub.end.museum_1');
-    expect(l?.text_de).toContain('{jahre:1793}');
-    expect(substituteName(l!.text_de, 'Mara')).toContain('zweihundertzweiunddreißig');
+    expect(l?.text_de).toContain('Nach über zweihundertdreißig Jahren.');
+    expect(l?.text_de).toBe(endingScenes().museum.laub[0]);
   });
   it('matchTrigger: flag values (n.r_x ≡ x), below, hasClue, chapter from the payload', () => {
     const flags = { 'flag.k1_lohn': 'n.r_creuzer' };
