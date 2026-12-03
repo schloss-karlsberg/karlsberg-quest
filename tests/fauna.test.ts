@@ -8,7 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { Group, type Mesh, type SkinnedMesh, Vector3 } from 'three';
+import { Group, type Mesh, type MeshStandardMaterial, type SkinnedMesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
@@ -431,6 +431,39 @@ async function realRegistry() {
 const run = (reg: FaunaRegistry<StandInAnimal>, s: number, cam = { x: 0, y: 1.6, z: 4 }) => {
   for (let i = 0; i < Math.round(s * 60); i++) reg.tick(1 / 60, cam, TICK);
 };
+
+it('dithers tour dogs at the third-person lens and draws them whole in other views', async () => {
+  const reg = await realRegistry();
+  const dog = reg.spawn('dog.diane', { x: 1.25, z: 0, keepAlive: true });
+  const fawn = reg.spawn('reh.kitz', { x: 0, z: 0, keepAlive: true });
+  await Promise.all([dog.ready, fawn.ready]);
+  const lens = { x: 0, y: 0.3, z: 0 };
+  const env = { reducedMotion: true, thirdPersonChest: { x: 0, y: 0.8, z: -5 } };
+  const materials: MeshStandardMaterial[] = [];
+  dog.root.traverse((object) => {
+    const mesh = object as SkinnedMesh;
+    if (mesh.isSkinnedMesh && mesh.visible && !Array.isArray(mesh.material)) materials.push(mesh.material as MeshStandardMaterial);
+  });
+  expect(materials.length).toBeGreaterThan(0);
+  run(reg, 0.5, lens);
+  reg.tick(0, lens, env);
+  expect(materials[0]!.opacity).toBeCloseTo(0.5);
+  expect(dog.root.visible).toBe(true);
+
+  dog.root.position.set(0, 0, -2);
+  reg.tick(0, lens, env);
+  expect(dog.root.visible).toBe(false);
+  expect(fawn.root.visible).toBe(true);
+
+  reg.tick(0, lens, TICK);
+  expect(dog.root.visible).toBe(true);
+  expect(materials[0]!.opacity).toBe(1);
+
+  dog.root.position.set(1.6, 0, 0);
+  reg.tick(0, lens, env);
+  expect(materials[0]!.opacity).toBe(1);
+  reg.clear();
+});
 
 /** Skinned vertices of the drawn parts in the animal's root frame, with their dominant bone. */
 function verts(a: Animal): { v: Vector3; bone: string }[] {

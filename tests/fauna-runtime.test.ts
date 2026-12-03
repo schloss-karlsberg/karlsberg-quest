@@ -2,6 +2,7 @@ import { Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LoadedModel } from '../src/assets/loader';
 import type { GameContext } from '../src/core/context';
+import { EventBus } from '../src/core/events';
 import fauna, { type FaunaHooks } from '../src/systems/fauna';
 
 function faunaGame() {
@@ -9,17 +10,18 @@ function faunaGame() {
   const model = new Promise<LoadedModel>((_, reject) => { rejectLoad = reject; });
   const scene = new Scene();
   const camera = { position: new Vector3() };
+  const player = { thirdPerson: false, eyeHeight: 1.65, position: new Vector3(0, 0, -5), rig: { photoMode: false } };
   const kq: { fauna?: FaunaHooks } = {};
   vi.stubGlobal('window', { kq });
   const ctx = {
-    scene, camera, settings: { state: { reducedMotion: false } },
+    scene, camera, player, events: new EventBus(), settings: { state: { reducedMotion: false } },
     assets: { model: () => model, peek: () => null },
     world: { heightAt: () => 0 }, loop: { requestRender: vi.fn() },
   } as unknown as GameContext;
   fauna.init(ctx);
   const frame = () => fauna.frame(1 / 60, ctx);
   frame();
-  return { ctx, scene, camera, api: ctx.fauna!, kq, frame, rejectLoad };
+  return { ctx, scene, camera, player, api: ctx.fauna!, kq, frame, rejectLoad };
 }
 
 afterEach(() => { fauna.dispose(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -48,6 +50,28 @@ describe('fauna bodies across loading and visibility changes', () => {
     g.frame();
     expect(animal.root.visible).toBe(false);
     expect(g.kq.fauna!.stats()).toMatchObject({ count: 1, visible: 0, drawCalls: 0 });
+  });
+
+  it('uses the fade only when the third-person rig owns the view', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const g = faunaGame();
+    const dog = g.api.spawn('dog.bijou', { x: 0, z: 0, keepAlive: true });
+    g.rejectLoad(new Error('offline'));
+    await dog.ready;
+    g.player.thirdPerson = true;
+    for (let n = 0; n < 10; n++) g.frame();
+    expect(dog.root.visible).toBe(false);
+
+    g.ctx.events.emit('camera:override', { active: true });
+    g.frame();
+    expect(dog.root.visible).toBe(true);
+    g.ctx.events.emit('camera:override', { active: false });
+    for (let n = 0; n < 10; n++) g.frame();
+    expect(dog.root.visible).toBe(false);
+
+    g.player.rig.photoMode = true;
+    g.frame();
+    expect(dog.root.visible).toBe(true);
   });
 
   it('clears all pending bodies and keeps a late load from repopulating the scene', async () => {

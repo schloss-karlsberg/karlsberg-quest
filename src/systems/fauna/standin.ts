@@ -28,6 +28,7 @@
  * with the asset (cached per model and spec, never disposed here, like the asset's own geometry).
  * The materials, the eye glints, the fallback capsule and the mixer's actions are disposed.
  */
+import { fadeToward } from '../npc/look';
 import {
   AdditiveBlending,
   type AnimationAction,
@@ -546,6 +547,7 @@ export interface AnimalTick {
   /** Beyond the draw limit. */
   hidden: boolean;
   reducedMotion: boolean;
+  lensAlpha?: number;
 }
 
 /** Debug / test snapshot of an animal (`kq.fauna.get`). */
@@ -664,7 +666,7 @@ export class StandInAnimal implements Animal {
   private isReady: boolean | null = null;
   private rig: Rig | null = null;
   private body: BodyInfo | null = null;
-  private fallback: Mesh | null = null;
+  private fallback: Mesh<CapsuleGeometry, MeshStandardMaterial> | null = null;
   private readonly parts: Part[] = [];
   private readonly owned: Material[] = [];
   private readonly geos: BufferGeometry[] = [];
@@ -725,6 +727,8 @@ export class StandInAnimal implements Animal {
   private sinceEval = 0;
   private needsPose = true;
   private alpha = 0;
+  private lensAlpha = 1;
+  private drawnAlpha = -1;
 
   constructor(
     readonly id: string,
@@ -991,6 +995,7 @@ export class StandInAnimal implements Animal {
     geo.rotateX(Math.PI / 2);
     geo.translate(0, s.height * 0.62, 0);
     const mat = kqStandard(new MeshStandardMaterial({ color: s.palette.Main ?? 0x808080, roughness: 0.85 }), { ambient: 1.15 });
+    mat.alphaHash = true;
     this.geos.push(geo);
     this.owned.push(mat);
     const m = new Mesh(geo, mat);
@@ -999,11 +1004,22 @@ export class StandInAnimal implements Animal {
     this.fallback = m;
     this.alpha = 1;
     this.root.add(m);
+    this.updateOpacity();
     this.updateVisible();
   }
 
   private updateVisible(): void {
-    this.root.visible = this.wantVisible && !this.lodHidden && !this.disposed && (this.rig !== null || this.fallback !== null);
+    this.root.visible = this.wantVisible && !this.lodHidden && !this.disposed && this.lensAlpha > 0 &&
+      (this.rig !== null || this.fallback !== null);
+  }
+
+  private updateOpacity(): void {
+    const drawn = this.alpha * this.lensAlpha;
+    if (drawn === this.drawnAlpha) return;
+    this.drawnAlpha = drawn;
+    for (const p of this.parts) p.mat.opacity = drawn;
+    if (this.fallback) this.fallback.material.opacity = drawn;
+    this.applyShine();
   }
 
   private applyShine(): void {
@@ -1014,7 +1030,7 @@ export class StandInAnimal implements Animal {
     m.visible = k > 1e-3;
     // HDR on purpose: at full shine the glint is brighter than white (it blooms where bloom is on)
     mat.color.copy(this.shineColour).multiplyScalar(0.25 + 2.4 * k * k);
-    mat.opacity = Math.min(1, k * 1.6);
+    mat.opacity = Math.min(1, k * 1.6) * this.lensAlpha;
   }
 
   // ---- the contract -----------------------------------------------------------------------------
@@ -1141,6 +1157,11 @@ export class StandInAnimal implements Animal {
     const wasHidden = !this.root.visible;
     this.lodHidden = f.hidden;
     this.rate = f.rate;
+    this.lensAlpha = f.lensAlpha === undefined || f.reducedMotion || dt === 0
+      ? f.lensAlpha ?? 1
+      : fadeToward(this.lensAlpha, f.lensAlpha, dt, 0.125);
+    if (this.rig) this.alpha = Math.min(1, this.alpha + dt / 0.35);
+    this.updateOpacity();
     this.updateVisible();
     if (wasHidden && this.root.visible) this.needsPose = true;
     const rig = this.rig;
@@ -1194,10 +1215,6 @@ export class StandInAnimal implements Animal {
       this.evaluate(this.sinceEval, f.reducedMotion);
       this.sinceEval = 0;
       this.needsPose = false;
-    }
-    if (this.alpha < 1) {
-      this.alpha = Math.min(1, this.alpha + dt / 0.35);
-      for (const p of this.parts) p.mat.opacity = this.alpha;
     }
   }
 

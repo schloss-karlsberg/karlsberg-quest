@@ -54,6 +54,9 @@ declare module '../../debug/hooks' {
 let reg: FaunaRegistry<StandInAnimal> | null = null;
 let ctxRef: GameContext | null = null;
 let hooked = false;
+let cameraTaken = false;
+let unwatchCamera: (() => void) | undefined;
+const chest = { x: 0, y: 0, z: 0 };
 const drives = new Map<string, number>();
 
 function installHooks(ctx: GameContext, r: FaunaRegistry<StandInAnimal>): void {
@@ -106,6 +109,7 @@ export default defineSystem({
   id: 'fauna',
   init(ctx) {
     ctxRef = ctx;
+    unwatchCamera = ctx.events.on('camera:override', ({ active }) => { cameraTaken = active; });
     const loader: StandInLoader = {
       model: (id) => ctx.assets.model(id),
       peek: (id) => ctx.assets.peek<LoadedModel>(id),
@@ -140,9 +144,22 @@ export default defineSystem({
       o.position.z -= Math.cos(yaw) * mps * dt;
       o.position.y = ctx.world.heightAt(o.position.x, o.position.z);
     }
-    r.tick(dt, ctx.camera.position, { reducedMotion: ctx.settings.state.reducedMotion });
+    const player = ctx.player;
+    const thirdPerson = player.thirdPerson && !player.rig?.photoMode && !cameraTaken;
+    if (thirdPerson) {
+      const p = player.position;
+      chest.x = p.x;
+      chest.y = p.y + player.eyeHeight * 0.62;
+      chest.z = p.z;
+    }
+    r.tick(dt, ctx.camera.position, {
+      reducedMotion: ctx.settings.state.reducedMotion, thirdPersonChest: thirdPerson ? chest : undefined,
+    });
   },
   dispose() {
+    unwatchCamera?.();
+    unwatchCamera = undefined;
+    cameraTaken = false;
     reg?.clear();
     reg = null;
     drives.clear();

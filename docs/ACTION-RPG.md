@@ -1378,6 +1378,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| A tour dog can obscure the player at the third-person lens (round sixteen) | Apply the same distance and sight-line fade band as for tour visitors to Diane and Bijou. The viewfinder and camera overrides keep their full bodies. |
 | Route guidance can cross a cinematic subject (round sixteen) | Hide waymarks and the travel trail for the lifetime of the camera override, including the hand-back blend. The route and its remaining display time resume with the player’s view. |
 | A campaign walk slot can pass during story dialogue (round sixteen) | Keep one deferred remark per route leg, and offer it in the next quiet slot, including at the end if the leg is still active. The route spacing stays the same. |
 | Cropped place names and interrupted briefings (TASK-235) | The minimap draws local paths and footprints on paper and measures nearby survey place names before drawing them. The full Karte keeps the survey sheet. A priority cue queues behind a story or quest line still being read or voiced unless it explicitly interrupts. |
