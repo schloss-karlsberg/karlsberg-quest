@@ -617,3 +617,31 @@ it('keeps the gallery memory in the room and files it on crossing the threshold'
   expect(end).toHaveBeenCalledExactlyOnceWith({ id });
   expect(state.state.inventory.clues).toContain(id);
 });
+
+it.each(echoSuccessors)('never credits a cut-short memory during danger (%s)', (id, nextId) => {
+  const { ctx, events, state } = setup();
+  const echo = ctx.content.clues.get(id)!;
+  const { x, z, anchor } = echo.where;
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((clueId) => clueId !== id && clueId !== nextId);
+  if (anchor) {
+    ctx.world.roomAnchor = () => ({ x, y: 0, z, roomId: anchor, building: '' });
+    ctx.world.spaceAt = (px) => px < x + 50 ? 1 : 2;
+  }
+  ctx.era.set([echo.where.era].flat()[0]!);
+  Object.assign(ctx.ui.hud, { acting: (reason: string) => reason === 'combat' });
+  ctx.player.position.set(echo.where.x, 0, echo.where.z);
+  const end = vi.fn();
+  events.on('echo:end', end);
+  events.emit('echo:play', { id });
+  ctx.player.position.set(echo.where.x + 100, 0, echo.where.z);
+  chronik.update(0.1, ctx);
+  expect(end).toHaveBeenCalledExactlyOnceWith({ id, aborted: true });
+  expect(state.state.inventory.clues).not.toContain(id);
+
+  ctx.player.position.set(echo.where.x, 0, echo.where.z);
+  events.emit('echo:play', { id });
+  for (let i = 0; i < 240 && end.mock.calls.length < 2; i++) chronik.update(0.5, ctx);
+  expect(end).toHaveBeenLastCalledWith({ id });
+  expect(state.state.inventory.clues).toContain(id);
+  expect(state.state.inventory.clues).not.toContain(nextId);
+});

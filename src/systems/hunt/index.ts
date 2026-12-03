@@ -70,6 +70,7 @@ export interface SavedPack {
 declare module '../../core/context' {
   interface GameContext {
     /** The active drive's current intermediate destination, shared with quest navigation. */
+    huntThreatActive?: () => boolean;
     huntDriveWaypoint?: () => { x: number; z: number; r: number } | null;
   }
 }
@@ -342,6 +343,7 @@ class Hunt {
   private tableau: { kind: 'lie' | 'eyes' | 'rest'; agents: Agent[]; t: number; horn: boolean; stagger?: number } | null = null;
 
   constructor(readonly ctx: GameContext) {
+    ctx.huntThreatActive = () => !!this.sim && !['follow', 'finale'].includes(this.sim.mode);
     ctx.huntDriveWaypoint = () => this.sim?.ctl instanceof DriveMode ? this.sim.ctl.waypoint : null;
     this.audio = new HuntAudio(ctx.audio);
     this.lanternView = new LanternView(ctx.scene);
@@ -619,7 +621,7 @@ class Hunt {
         ctx.ui.hud.staged || ctx.cinematic?.cameraOwner || ctx.player.frozen) return;
     const burnTime = Math.max(0, dt - this.bossOpeningLeft);
     this.bossOpeningLeft = Math.max(0, this.bossOpeningLeft - dt);
-    if (burnTime === 0 || ctx.combatBossActive?.()) return;
+    if (burnTime === 0 || ctx.combatBossActive?.() || ctx.chronikFullEcho?.()) return;
     // The clock burns at half speed under a roof.
     const p = ctx.player.position;
     const indoors = ctx.world.ceilingAt?.(p.x, p.z, p.y) != null;
@@ -949,7 +951,8 @@ class Hunt {
     if (this.restorePending) this.restore();
     // a card or conversation on screen (echo transcript, clue card, talk): the oil and the pack
     // wait (playtest round 2: reading a transcript cost a fifth of the prologue's oil)
-    const held = this.ctx.ui.modals.count > 0 && this.caughtT < 0;
+    const memory = this.ctx.chronikFullEcho?.() === true;
+    const held = (memory || this.ctx.ui.modals.count > 0) && this.caughtT < 0;
     if (!held) this.updateLanternInput();
     this.biteT = Math.max(0, this.biteT - dt);
     const sim = this.sim;
@@ -985,7 +988,7 @@ class Hunt {
     if (this.caughtT >= 0) this.updateCaught(dt);
     // heartbeat rises with the alert
     const alert = this.caughtT >= 0 ? 1 : sim ? sim.alert : 0;
-    if (alert > 0.2) {
+    if (!memory && alert > 0.2) {
       this.hbT -= dt;
       if (this.hbT <= 0) {
         this.hbT = 60 / (58 + 92 * alert);
@@ -1857,6 +1860,7 @@ class Hunt {
 
   dispose(): void {
     delete this.ctx.huntDriveWaypoint;
+    delete this.ctx.huntThreatActive;
     this.visuals.object.removeFromParent();
     this.visuals.dispose();
     this.cones.object.removeFromParent();

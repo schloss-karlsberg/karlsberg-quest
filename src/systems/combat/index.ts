@@ -866,6 +866,7 @@ class Combat {
   update(dt: number): void {
     const ctx = this.ctx;
     this.installHooks();
+    if (ctx.chronikFullEcho?.()) return;
     this.safe = this.safeNow();
     const inp = this.input();
     // a boss undone: the world of the fight slows for a breath

@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-03 | **Memories in danger.** Landremont’s memory holds the hunt for the entire scene. Memories started during a chase or fight must finish to count, and a player who leaves early can return to listen again. |
 | unreleased | 2026-12-03 | **Departure gate.** After the departure memory, the player explicitly chooses whether to light the wagons’ way or stay unnoticed. The gate announces the result and defaults to darkness after 60 game seconds. |
 | unreleased | 2026-12-03 | **Tour dogs at the camera.** Diane and Bijou dither away when they pass through the third-person sight line and become opaque again when they clear it. They stay solid in the viewfinder and for cinematic cameras. |
 | unreleased | 2026-12-03 | **Clean cinematic views.** The waymark and trail hide as soon as a shot takes the camera, including the tour’s deer shot. Guidance returns after the camera blend. |

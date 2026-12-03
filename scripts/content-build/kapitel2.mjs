@@ -90,7 +90,7 @@ const clues = [
   }),
   clue('clue.k2.landremont', {
     title: 'Erinnerung: „Das sind Kalköfen“', kind: 'echo', at: ORANG, r: 8, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
-    text: 'Während der Jagd, am Orangerie-Parterre (8 s, die Meute hält inne). Ein Reiter mit gezogenem Säbel, weitere Reiter hinter ihm. Ein Mann mit einem Werkzeugsack geht ruhig vorbei. Die Kamera schwenkt den Hang hinab: Zwischen den Bäumen schwanken Lichter.',
+    text: 'Während der Jagd, am Orangerie-Parterre. Die Meute hält inne, solange die Erinnerung spielt. Ein Reiter mit gezogenem Säbel, weitere Reiter hinter ihm. Ein Mann mit einem Werkzeugsack geht ruhig vorbei. Die Kamera schwenkt den Hang hinab: Zwischen den Bäumen schwanken Lichter.',
     nouns: ['n.kalkoefen'], req: { clues: ['clue.k2.fackeln'] },
   }),
   clue('clue.k2.laterne', {

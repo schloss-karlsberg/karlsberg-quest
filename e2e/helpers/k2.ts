@@ -647,6 +647,12 @@ export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boole
     if (process.env.K2_PROBE) console.log(`[k2] run ${runs} legA`, JSON.stringify(legA), await why());
     if (legA.caught || !legA.reached) console.log(`[k2] run ${runs} leg A`, JSON.stringify(legA), await why());
     if (legA.caught) continue;
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.chronik!.advanceEcho(60);
+      k.ctx.ui.modals.closeAll();
+      k.step(10);
+    });
     const legB = await walk(page, ESCAPE.slice(9), { sprint: true, dodge: true, chunk: 8 });
     if (legB.caught || !legB.reached) console.log(`[k2] run ${runs} leg B`, JSON.stringify(legB), await why());
     if (legB.caught) continue;

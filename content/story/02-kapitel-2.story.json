@@ -955,14 +955,32 @@
           "do": [{ "do": "objective", "id": "k2.parterre", "text": "Zum Orangerie-Parterre", "x": 1272, "z": -968 }]
         },
         {
-          "id": "k2_10-w4",
+          "id": "k2_10-parterre",
           "when": {
             "all": [{ "flag": "k2.jagd_laeuft" }, { "enter": { "x": 1272, "z": -968, "r": 24, "era": "1793-02" } }, { "not": { "flag": "k2.w4" } }]
           },
           "repeat": true,
           "do": [
             { "do": "flag", "set": { "k2.w4": true } },
-            { "do": "cue", "id": "hunt:hold", "data": { "seconds": 8 } },
+            { "do": "objective", "id": "k2.parterre", "text": "Bleib hier und hör Landremonts Reitern zu", "x": 1275, "z": -960 }
+          ]
+        },
+        {
+          "id": "k2_10-landremont",
+          "when": { "all": [{ "enter": { "x": 1272, "z": -968, "r": 9, "era": "1793-02" } }, { "flag": "k2.w4" }, { "not": { "have": { "clue": "clue.k2.landremont" } } }] },
+          "repeat": true,
+          "do": [{ "do": "echo", "id": "clue.k2.landremont" }]
+        },
+        {
+          "id": "k2_10-w4",
+          "when": {
+            "all": [
+              { "flag": "k2.w4" },
+              { "enter": { "x": 1272, "z": -968, "r": 24, "era": "1793-02" } },
+              { "have": { "clue": "clue.k2.landremont" } }
+            ]
+          },
+          "do": [
             {
               "do": "objective",
               "id": "k2.hang",
@@ -973,22 +991,16 @@
           ]
         },
         {
-          "id": "k2_10-landremont",
-          "when": { "all": [{ "era": "1793-02" }, { "flag": "k2.w4" }, { "not": { "have": { "clue": "clue.k2.landremont" } } }] },
-          "repeat": true,
-          "do": [{ "do": "echo", "id": "clue.k2.landremont" }]
-        },
-        {
           "id": "k2_10-lichter",
           "when": { "event": "echo:end", "match": { "id": "clue.k2.landremont" } },
-          "do": [{ "do": "grant", "clue": "clue.k2.landremont" }, { "do": "grant", "clue": "clue.k2.laterne", "delay": 1.5 }]
+          "do": [{ "do": "grant", "clue": "clue.k2.laterne", "delay": 1.5 }]
         },
         { "id": "k2_10-keller", "when": { "room": "B10.1.s-pfeilersaal" }, "do": [{ "do": "say", "line": "laub.k2.keller" }] },
         {
           "id": "k2_10-hang-ost",
           "when": {
             "all": [
-              { "flag": "k2.jagd_laeuft" }, { "flag": "k2.w4" },
+              { "flag": "k2.jagd_laeuft" }, { "flag": "k2.w4" }, { "have": { "clue": "clue.k2.landremont" } },
               { "enter": { "x": 1320, "z": -940, "r": 9, "era": "1793-02" } }
             ]
           },

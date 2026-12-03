@@ -91,6 +91,8 @@ declare module '../../core/context' {
     /** Whether a nearby world clue can use a tap of the shared interaction button. */
     chronikTapAvailable?: () => boolean;
     chronikClaimsListen?: () => boolean;
+    /** A memory is playing that requires its full scene and holds nearby threats. */
+    chronikFullEcho?: () => boolean;
   }
 }
 
@@ -177,10 +179,10 @@ function env(ctx: GameContext) {
 function statusOf(ctx: GameContext, c: ChronikClue, e = env(ctx)): ClueStatus {
   const status = clueStatus(c, e);
   if (status === 'needs-scan' && !scanAllowed(requiredScan(c), gateFrom(ctx.state.state, ctx.params))) return 'hidden';
-  // At the dam the departure is over. Keep Lauschen available even if another echo was
-  // playing when the story tried to start Landremont, or the departure was interrupted.
+  // The active hunt and the dam approach both allow a fresh listen after an interrupted departure.
   const story = ctx.state.state.systems.story;
-  if (c.id === 'clue.k2.landremont' && story?.active && story.chapter === 'k2' && story.beat === 'k2_11' &&
+  if (c.id === 'clue.k2.landremont' && story?.active && story.chapter === 'k2' &&
+    (story.beat === 'k2_11' || (story.beat === 'k2_10' && e.flags['k2.w4'] === true)) &&
     !e.found.has('clue.k2.fackeln')) {
     return clueStatus(c, { ...e, found: new Set([...e.found, 'clue.k2.fackeln']) });
   }
@@ -271,7 +273,9 @@ function startEcho(ctx: GameContext, clue: ChronikClue, scripted = false, automa
   ctx.ui.hud.prompt(null, undefined, 'chronik');
   promptKey = '';
   automaticEcho = automatic;
-  director.start(clue);
+  const fullPlayback = clue.id === 'clue.k2.landremont' ||
+    ctx.huntThreatActive?.() === true || ctx.ui.hud.acting?.('combat') === true || ctx.combatBossActive?.() === true;
+  director.start(clue, fullPlayback);
   return true;
 }
 
@@ -547,6 +551,7 @@ export default defineSystem({
   after: ['survey'],
   init(ctx) {
     ctxRef = ctx;
+    ctx.chronikFullEcho = () => director?.fullPlayback === true;
     measured = null;
     target = null;
     promptKey = '';
@@ -760,6 +765,7 @@ export default defineSystem({
     if (ctxRef) {
       delete ctxRef.chronikTapAvailable;
       delete ctxRef.chronikClaimsListen;
+      delete ctxRef.chronikFullEcho;
       if (window.kq) delete window.kq.chronik;
     }
     ctxRef = null;

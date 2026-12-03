@@ -1919,6 +1919,9 @@ Results: Steinbrecher win 68 → 88 %, Raffschatten pack HP left 39 → 46 %. Th
   step, leading in and not away. **Lectures:** a quest's `history_at_turnin` (default 1) — Laub's
   Positionsblätter line (`q.k4.standpunkt`) moved to the calm morning at the Feldstation (k4_14),
   the WaldPark / Hörpfad line (`q.k4.stellen`) to the codex (both facts still unlock).
+- Landremont’s memory holds the pack, including its lunges and horn, through the whole scene.
+  Memories started in danger are only discovered on completion. Leaving the stage or moving on
+  to another interaction aborts the scene and allows another listen.
 - **Integration (2026-11-17):** Landremont's riders (K2 W4, `clue.k2.landremont`) are staged too
   (`fx/stage/k2-reiter.ts`): as the craftsman answers, three dark horses with blue-coated riders —
   the leader's sabre up — gallop past you 7 m to the side, up to the palace, and go small in the
