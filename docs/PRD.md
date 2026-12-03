@@ -411,6 +411,8 @@ Echoes follow game time. Leaving a staged memory files it in the field book and 
 controls and notice slot back. Lamp oil pauses through conversations, cinematics and boss fights.
 Ambient remarks leave the oil running.
 
+The Baumagazin gives a sound caption as its second-wave break starts. The Wachhaus briefing releases its reading hold after the caption, while the voice recording can finish. Laub's hound warning to douse the lantern expires when the light goes out, and the crouched route around the winter patrol has a midpoint remark.
+
 ### 3.3 The Chronik (deduction)
 
 > Historical design from 0.2. The campaign awards sourced Codex entries through quests, discoveries and conversations.
@@ -422,6 +424,8 @@ The Chronik is the lost chronicle of the palace's last years, rebuilt page by pa
 - **Hints:** the compass voice gives graded nudges after a set time, never solutions. A gentle mode shows which entries are already correct.
 - **Tooling:** a clue-structure checker (in development) proves that every case can be solved from the clues placed in the world, before any content ships.
 
+In Chronik echoes, documented quotations retain quotation marks and carry their source in the subtitle and transcript. The fireworks and burning of the palace are staged scenes. Esebeck's words appear in Mannlich's memoir. [Mannlich, p. 390](https://archive.org/details/eindeutschermale00mann/page/390/mode/1up) Mannlich's account of the fire is based on reports he received. [Mannlich, p. 461](https://archive.org/details/eindeutschermale00mann/page/461/mode/1up)
+
 ### 3.4 Tension beyond combat (threats you escape, not fight)
 
 | Pressure | Feeling | Counterplay |
@@ -432,6 +436,8 @@ The Chronik is the lost chronicle of the palace's last years, rebuilt page by pa
 | **Aufmerksamkeit** (the court, 1789) | Being a stranger in plain sight | Dress the part, walk calmly, keep the staff away, stay out of the watchers' fans; caught means escorted out, never hurt |
 
 Each pressure has a clear telegraph (a horn, a smell of smoke, stones fading) and a caption for players who can't rely on sound.
+
+The Bleiche coat lead goes around the ends of the drying lines and behind the second rope. The Karlslust patrol now crosses the marked approach to the Rondell and gives the same 12-second opening calm as the winter patrol. In a fixed-step traversal with a 10-second reading stop, the patrol caught the upright, lit player after 24 seconds near (1836, 291). A crouched, unlit player reached the Rondell in 69 seconds without an alert.
 
 ## 4. World, setting & story
 
@@ -617,6 +623,8 @@ The present-day Bauwagen is a fictional optional discovery beside the forest tra
 - **Accessibility:** subtitles; visual indicators for threat sounds; colour-blind-safe era palettes; reduced motion; remappable keys; gentle mode.
 - **Asset sourcing:** CC0 assets from the listed sites (D-009, docs/ART-DIRECTION.md §8).
 
+The third-person lens checks indoor walls at the height of each probe, can look over the Prunktreppe balustrade, and keeps an open Festsaal doorway clear below its lintel. The balustrade still blocks the player's movement between flights.
+
 ## 8. Technical approach
 
 **Decided (D-005):** a separate, self-contained static web app on the same stack as the sister projects. A data-prep script reads their data read-only and writes compact game assets; no sister source code is imported. §8.2 lists what we derive from them.
@@ -801,11 +809,3 @@ gantt
 | D-003 | 2026-11-02 | **(Superseded by D-008, 2026-11-15)** No combat; tension comes from stealth, chases, time pressure and a corrupting threat | Keeps focus on exploration and deduction; no fights against historical people | IDEA.md (no rule) |
 | D-002 | 2026-11-02 | Core genre: mystery-exploration RPG (clues, deduction, eras), keeping quests, skills and codex | Deduction makes learning real facts feel like play | IDEA.md §4 (MMORPG-style quest focus) |
 | D-001 | 2026-11-02 | Audience: adults 16+, grim tone | Owner wants a darker game; drops the school/family audience as primary target | IDEA.md §9 Q1 (families, schools) |
-
-In Chronik echoes, documented quotations retain quotation marks and carry their source in the subtitle and transcript. The fireworks and burning of the palace are staged scenes. Esebeck's words appear in [Mannlich's memoir, p. 390](https://archive.org/details/eindeutschermale00mann/page/390/mode/1up). Mannlich's account of the fire is based on reports he received. [Mannlich, p. 461](https://archive.org/details/eindeutschermale00mann/page/461/mode/1up)
-
-The Bleiche coat lead goes around the ends of the drying lines and behind the second rope. The Karlslust patrol now crosses the marked approach to the Rondell and gives the same 12-second opening calm as the winter patrol. In a fixed-step traversal with a 10-second reading stop, the patrol caught the upright, lit player after 24 seconds near (1836, 291). A crouched, unlit player reached the Rondell in 69 seconds without an alert.
-
-The third-person lens checks indoor walls at the height of each probe, can look over the Prunktreppe balustrade, and keeps an open Festsaal doorway clear below its lintel. The balustrade still blocks the player's movement between flights.
-
-The Baumagazin gives a sound caption as its second-wave break starts. The Wachhaus briefing releases its reading hold after the caption, while the voice recording can finish. Laub's hound warning to douse the lantern expires when the light goes out, and the crouched route around the winter patrol has a midpoint remark.
