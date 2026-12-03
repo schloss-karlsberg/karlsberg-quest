@@ -930,7 +930,7 @@ it.each(['player', 'hit'] as const)('acknowledges a late deer flight (%s) and en
   expect(game.state.state.systems.story?.beat).toBe('t11');
 });
 
-it('releases an interrupted delivered line’s waiting action exactly once', async () => {
+it('releases the interrupted line’s waiting action once after its remaining reading time', async () => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't3' };
   const game = await boot(initial, { reducedMotion: true });
@@ -950,7 +950,7 @@ it('releases an interrupted delivered line’s waiting action exactly once', asy
   game.events.emit('photo:close', {});
   game.tick();
   expect(dialogue.state().dialogue?.id).toBe('test.shout');
-  expect(departure).toHaveBeenCalledOnce();
+  expect(departure).not.toHaveBeenCalled();
   for (let i = 0; i < 40; i++) game.tick(0.25);
   expect(departure).toHaveBeenCalledOnce();
   expect(dialogue.shown().filter((id) => id === 'imhoff.t.los')).toHaveLength(1);
@@ -2070,17 +2070,10 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     }
     expect(current()).toMatchObject({ id: 'liese.k1.sieht', text: expect.stringContaining('Finger von der Wäsche!') });
     for (let i = 0; i < 60 && current()?.id === 'liese.k1.sieht'; i++) game.tick(0.25);
-    if (shownFor === 1) expect(current()).toBe(briefing);
-    else expect(current()).not.toBe(briefing);
-    let restarts = 0;
-    let wasBriefing = false;
-    for (let i = 0; i < 60; i++) {
-      const isBriefing = current() === briefing;
-      if (isBriefing && !wasBriefing) restarts++;
-      wasBriefing = isBriefing;
-      game.tick(0.25);
-    }
-    expect(restarts).toBe(shownFor === 1 ? 1 : 0);
+    expect(current()).toBe(briefing);
+    for (let i = 0; i < 60; i++) game.tick(0.25);
+    expect(current()).not.toBe(briefing);
+    expect(hooks.shown().filter((id) => id === briefing.id)).toHaveLength(1);
   });
 
   it.each([false, true])('starts the coat quest without repeating the arrival advice (favour accepted: %s)', async (accepted) => {

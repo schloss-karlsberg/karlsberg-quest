@@ -140,7 +140,7 @@ export class DialoguePresenter {
   constructor(private readonly o: PresenterOptions) {
     this.queue = new LineQueue<DialogueItem>(
       (group) => this.cur?.item.group === group || this.interruptedGroups.has(group),
-      (item) => !this.repeated(item) && o.valid?.(item) !== false,
+      o.valid,
     );
     ensurePortraitDefs();
     this.portraitEl = h('div.kqs-portrait');
@@ -320,20 +320,15 @@ export class DialoguePresenter {
     }
   }
 
-  /** The line has been said: its recording ended, or all of it was on screen for a minimum read. */
-  private delivered(c: Active): boolean {
-    return c.clip ? c.clip.state === 'ended' : (this.o.reducedMotion() || c.typed === c.text.length) && c.shownFor >= MIN_READ_S;
-  }
-
   /** An explicit item preempts the current line. Otherwise it has finished or the card is idle. */
   private next(interrupt?: DialogueItem): void {
     const item = interrupt ?? this.queue.take(this.o.held);
     const previous = this.cur;
     if (interrupt?.interrupt && previous && previous.item.priority !== 'now') {
       if (previous.item.group !== undefined) this.interruptedGroups.add(previous.item.group);
-      if (this.delivered(previous)) this.stopClip();
+      if (!this.reading && !previous.clip?.playing) this.stopClip();
       else {
-        previous.clip?.pause();
+        if (previous.clip?.playing) previous.clip.pause();
         this.pausedLines.set(previous.item, previous);
         this.queue.resume(previous.item);
       }
@@ -388,6 +383,7 @@ export class DialoguePresenter {
     const key = spokenKey(item);
     if (!item.repeatable && !this.recentLines.has(key)) {
       this.recentLines.set(key, { item, until: this.queue.clock + REPEAT_GAP_S });
+      this.queue.prune((waiting) => this.repeated(waiting));
     }
     this.o.onShow?.(item);
   }

@@ -58,6 +58,17 @@ it('drops queued and fresh repeats across line IDs for three minutes of game tim
   expect(shown.at(-1)).toBe('bark');
 });
 
+it('drops matching follow-ups queued in the same scene', () => {
+  const { presenter, shown } = setup();
+  presenter.enqueue(line('opening', { group: 1 }));
+  presenter.enqueue(line('stone', { group: 1, text: 'Steine haben kein Zuhause.' }));
+  presenter.enqueue(line('stone-again', { group: 1, text: 'Steine haben kein Zuhause.' }));
+  presenter.enqueue(line('directions', { group: 1 }));
+  presenter.skip();
+  presenter.skip();
+  expect(shown).toEqual(['opening', 'stone', 'directions']);
+});
+
 it('can give a prompt again when the action needs it', () => {
   const { presenter, shown } = setup();
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -97,6 +108,29 @@ it('keeps a short recording visible for the full reading time with other speaker
   expect(shown).toEqual(['laub', 'marlene']);
 });
 
+it('resumes reading after a warning when a short recording already ended', () => {
+  const clip = { playing: true, done: false, state: 'playing', pause: vi.fn(), stop: vi.fn() };
+  const clips = {
+    preload: vi.fn(),
+    take: (id: string) => id === 'laub' ? { id, seconds: 1, buffer: {} } : null,
+  } as PresenterOptions['clips'];
+  const voice = { playClip: () => clip } as unknown as PresenterOptions['voice'];
+  const { presenter, shown } = setup(false, undefined, { voice, clips });
+  presenter.enqueue(line('laub', { ms: 7000 }));
+  presenter.update(1);
+  clip.playing = false;
+  clip.done = true;
+  clip.state = 'ended';
+  presenter.enqueue(line('liese', { priority: 'now', interrupt: true }));
+  presenter.enqueue(line('marlene'));
+  presenter.skip();
+  expect(presenter.current?.id).toBe('laub');
+  presenter.update(5.9);
+  expect(presenter.current?.id).toBe('laub');
+  presenter.update(0.11);
+  expect(shown).toEqual(['laub', 'liese', 'marlene']);
+});
+
 describe('urgent dialogue presentation', () => {
   it('shows an explicit scene warning immediately with all waiting slots holding active continuations', () => {
     const { presenter, shown } = setup();
@@ -111,11 +145,13 @@ describe('urgent dialogue presentation', () => {
 
     expect(shown).toEqual(['opening', 'laub.tut.dodge']);
     expect(presenter.current?.id).toBe('laub.tut.dodge');
-    expect(presenter.pending).toBe(MAX_QUEUE);
+    expect(presenter.pending).toBe(MAX_QUEUE + 1);
     expect(presenter.dropped).toBe(0);
     presenter.enqueue(line('competing-story-line'));
-    expect(presenter.pending).toBe(MAX_QUEUE);
+    expect(presenter.pending).toBe(MAX_QUEUE + 1);
     expect(presenter.dropped).toBe(1);
+    presenter.skip();
+    expect(presenter.current?.id).toBe('opening');
     for (const id of continuations) {
       presenter.skip();
       expect(presenter.current?.id).toBe(id);
@@ -181,7 +217,7 @@ describe('urgent dialogue presentation', () => {
     expect(shown).toEqual(['briefing', 'liese', 'followup']);
   });
 
-  it.each([false, true])('ends a delivered line and keeps its completing group in order (touch: %s)', (touch) => {
+  it.each([false, true])('resumes a line after its minimum time and keeps its completing group in order (touch: %s)', (touch) => {
     const { presenter, shown } = setup(touch);
     const briefing = line('briefing', { beat: 'arrival', group: 1, ms: 8915 });
     const followup = line('followup', { beat: 'arrival', group: 1, priority: 'low' });
@@ -195,9 +231,11 @@ describe('urgent dialogue presentation', () => {
     presenter.setSuspended(false);
 
     expect(presenter.current?.id).toBe('liese');
-    expect(presenter.hasLine('briefing', 'arrival')).toBe(false);
+    expect(presenter.hasLine('briefing', 'arrival')).toBe(true);
     presenter.retireBeat('coat');
     presenter.skip();
+    expect(presenter.current).toBe(briefing);
+    presenter.update(6.72);
     expect(presenter.current).toBe(followup);
     expect(presenter.current).toMatchObject({ group: 1, completesBeat: true });
     presenter.skip();
