@@ -490,6 +490,7 @@ class StoryRuntime {
     this.stage = new EndingStage(ctx);
     this.endings = new EndingScreen({
       modals: ctx.ui.modals,
+      input: ctx.input,
       attribution: () => ctx.data.attribution.items,
       credits,
       epilogue: (id) => this.epilogue(id) ?? { ending: id, intro: '', lines: [], object: '', outro: '', coda: '', variants: {} },

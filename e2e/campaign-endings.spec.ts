@@ -35,6 +35,15 @@ for (const e of ENDINGS) {
         s.flags['flag.k2_tor'] = 'leuchten';
         s.flags['flag.k3_objekt'] = 'uhr';
       });
+      const earlyInput = new MutationObserver(() => {
+        const first = document.querySelector<HTMLButtonElement>('[data-testid="ending-museum"]');
+        if (!first) return;
+        earlyInput.disconnect();
+        first.click();
+        first.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code: 'KeyE' }));
+        document.body.dataset.earlyEndingModals = String(k.ctx.ui.modals.count);
+      });
+      earlyInput.observe(document.body, { childList: true, subtree: true });
       k.story!.goto('enden');
       k.step(2);
       k.story!.flush();
@@ -49,7 +58,18 @@ for (const e of ENDINGS) {
     await expect(page.getByTestId(`ending-${e.id}`)).toBeVisible();
     // from the finale through the endings the staff stays down
     expect(await page.evaluate(() => window.kq!.state().flags['combat.disabled'])).toBe(true);
-    await page.getByTestId(`ending-${e.id}`).click();
+    await expect(page.locator('body')).toHaveAttribute('data-early-ending-modals', '1');
+    await expect(page.getByTestId('ending-museum')).toBeFocused();
+    await expect(page.locator('.kqs-end-keys')).toContainText('Enter / E');
+    const card = page.getByTestId(`ending-${e.id}`);
+    await expect(card).toBeEnabled();
+    if (e.id === 'burn') await page.keyboard.press('KeyD');
+    if (e.id === 'keep') await page.keyboard.press('ArrowLeft');
+    await expect(card).toBeFocused();
+    await page.keyboard.press(e.id === 'burn' ? 'KeyE' : 'Enter');
+    const confirm = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Ja', exact: true }) });
+    await expect(confirm).toContainText({ museum: '„Ins Museum“', burn: '„Verbrennen“', keep: '„Behalten“' }[e.id]);
+    await expect(confirm.getByRole('button', { name: 'Zurück', exact: true })).toBeFocused();
     await page.getByRole('button', { name: 'Ja', exact: true }).click();
     // the ending is staged in the engine first (endings/stage.ts): skip it
     await page.getByTestId('ending-stage-skip').click();
