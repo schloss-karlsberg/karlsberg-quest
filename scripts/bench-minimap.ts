@@ -9,6 +9,7 @@ const graph = JSON.parse(readFileSync('public/data/paths.json', 'utf8')) as Path
 const { buildings } = JSON.parse(readFileSync('public/data/palace/footprints.json', 'utf8')) as GameData['footprints'];
 const { cols, rows, cell, origin, files } = JSON.parse(readFileSync('public/data/terrain/meta.json', 'utf8')) as TerrainMeta;
 const ground = inflateSync(readFileSync(`public/data/${files.ground.path}`));
+const sheet = { complete: true, naturalWidth: cols } as HTMLImageElement;
 const noop = () => {};
 const g = {
   fillRect: noop, drawImage: noop, strokeRect: noop, beginPath: noop, closePath: noop,
@@ -25,7 +26,7 @@ const view = { cx: 1000, cz: -1000, width: MAP_SIZE, height: MAP_SIZE, mpp: MAP_
 const style = mapStyle('today');
 function draw(i: number): void {
   view.cx = 800 + i % 850;
-  drawMapPaper(g, null, view);
+  drawMapPaper(g, sheet, view, style.sheetAlpha);
   drawModernPaths(g, graph, view);
   drawMapFootprints(g, buildings, view, style.footprintAlpha);
   drawMapGoal(g, 80, 50, 9);
