@@ -254,6 +254,37 @@ it('plays an approaching tour remark only once and only in its authored beat', a
   expect(seen).toEqual([remark.id, spring.id]);
 });
 
+it('hands an empty player one Kräuterbalsam at the Taleingang and keeps the receipt on retry and Continue', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_1' };
+  const game = await boot(initial, { reducedMotion: true });
+  const granted = vi.fn();
+  game.events.on('item:grant', (event) => { if (event.item === 'item.balsam') granted(event); });
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(600, -900);
+  game.tick();
+  expect(granted).not.toHaveBeenCalled();
+  game.player.teleport(510, -886);
+  game.tick();
+  expect(granted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ count: 1 }));
+  expect(game.state.state.flags['k4.taleingang_balsam']).toBe(true);
+  expect(game.save.save('approach')).toBe(true);
+
+  game.era.set('1796');
+  game.events.emit('player:caught', { by: 'combat' });
+  for (let i = 0; i < 20; i++) game.tick(0.25);
+  game.player.teleport(510, -886);
+  game.tick();
+  expect(granted).toHaveBeenCalledTimes(1);
+
+  expect(game.save.load('approach')).toBe(true);
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(510, -886);
+  game.tick();
+  expect(game.state.state.flags['k4.taleingang_balsam']).toBe(true);
+  expect(granted).toHaveBeenCalledTimes(1);
+});
+
 it.each(['keep', 'burn', 'museum'] as const)('follows the campaign lead to the %s credits across fresh beat and objective Continues', { timeout: 90000 }, async (ending) => {
   const storage = new MemoryStorage();
   const launch = () => boot(createInitialState(), { campaign: true, reducedMotion: true, withChronik: true, storage });

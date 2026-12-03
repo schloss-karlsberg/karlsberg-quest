@@ -45,6 +45,9 @@ export function startAtChapter(k: Pick<KqHooks, 'ctx' | 'story' | 'skills' | 'pr
     k.progression.grant('item.lampenoel', 1, true);
     k.progression.grant(NUT, 3, true);
   }
+  // The Strohmann and Festsaal payouts give two each. Skip earlier reserves,
+  // which a player may have spent over the course of the campaign.
+  if (n === 4) k.progression.grant('item.balsam', 4, true);
   const earlier = new RegExp(`^q\\.(p|${Array.from({ length: n - 1 }, (_, i) => `k${i + 1}`).join('|')})\\.`);
   for (const id of k.quests.ids()) if (earlier.test(id) && k.quests.state().quests[id]?.state !== 'done') k.quests.reset(id);
   k.story.goto(`k${n}`, `k${n}_0`);

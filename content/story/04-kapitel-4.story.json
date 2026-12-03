@@ -9,6 +9,23 @@
   "checkpoint": { "x": 1059.3, "z": -833.1, "yaw": 204, "era": "today" },
   "on": [
     {
+      "id": "taleingang-balsam",
+      "when": {
+        "all": [
+          { "not": { "flag": "k4.taleingang_balsam" } },
+          { "not": { "quest": { "id": "q.k4.karren", "objective": "fresser", "gte": 3 } } },
+          { "any": [
+            { "enter": { "x": 497, "z": -900, "r": 30, "era": "today" } },
+            { "enter": { "x": 497, "z": -900, "r": 30, "era": "1796" } }
+          ] }
+        ]
+      },
+      "do": [
+        { "do": "flag", "set": { "k4.taleingang_balsam": true } },
+        { "do": "item", "item": "item.balsam", "count": 1 }
+      ]
+    },
+    {
       "id": "steinfrass",
       "repeat": true,
       "when": { "all": [{ "era": "1796" }, { "flag": "k4.frass" }] },
