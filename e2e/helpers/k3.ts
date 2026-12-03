@@ -434,9 +434,9 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
 }
 
 /** A quest's enemy group is there; strike it down (the real kill path: enemy:killed → the quest). */
-export async function killGroup(page: Page, group: string, min = 1): Promise<number> {
+export async function killGroup(page: Page, group: string, min = 1, waveWaitSeconds = 1): Promise<number> {
   const n = await page.evaluate(
-    ({ group, min }) => {
+    ({ group, min, waitSteps }) => {
       const k = window.kq as Any;
       for (let i = 0; i < 30 && !Object.keys(k.combat.groups()).includes(group); i++) k.step(10);
       const seen = k.combat.enemies().filter((e: Any) => e.group?.startsWith(group)).map((e: Any) => `${e.kind}:${e.state}:${Math.round(e.hp ?? -1)}`);
@@ -445,17 +445,17 @@ export async function killGroup(page: Page, group: string, min = 1): Promise<num
         return progress ? progress.killed < Math.min(progress.count, min) || Math.max(n, progress.killed) < min : n < min;
       };
       let n = k.combat.kill(group);
-      k.step(60);
+      k.step(waitSteps);
       for (let stage = 0; stage < min && needs(n); stage++) {
         const killed = k.combat.kill(group);
         if (!killed) break;
         n += killed;
-        k.step(60);
+        k.step(waitSteps);
       }
       const p = k.ctx.player.position;
       return { n, complete: !needs(n), seen, at: [Math.round(p.x), Math.round(p.z)], era: k.state().era, groups: k.combat.groups(), all: k.combat.enemies().map((e: Any) => `${e.group}:${e.kind}:${e.state}`) };
     },
-    { group, min },
+    { group, min, waitSteps: Math.ceil(waveWaitSeconds * 60) },
   );
   // a group already struck down on the way (a sweep, a hazard, the fight next door) counts as well
   expect(n.complete, `${group} killed: ${JSON.stringify(n)}`).toBe(true);

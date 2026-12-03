@@ -449,11 +449,10 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   // side: Gruslinge in the three trenches (Laub's voice, taken at once)
   await run(page, 3);
   await untilQuest(page, 'q.k4.graeben', 'active');
-  // a player walks into each trench: the escorts (Nebelweber, Rufer) kite and can draw you off,
-  // and the Gruslinge only come out of the mortar where you stand
+  // A player walks into each trench and lets each pair of Gruslinge emerge from the mortar.
   for (const [g, x, z] of [['west', 1232, -1188], ['nord', 1236, -1180], ['sued', 1226, -1194]] as const) {
     await page.evaluate(({ x, z }) => window.kq!.teleport(x + 3, z + 3), { x, z });
-    await killGroup(page, `q.k4.graeben.${g}`, 5);
+    await killGroup(page, `q.k4.graeben.${g}`, 5, 4.2);
   }
   // today: the Relief view 3 over the trench; Peter's fourth stone, from the road
   await shiftQ(page);

@@ -399,10 +399,22 @@ export class DialoguePresenter {
     if (clip && ready) {
       line.clip = clip;
       line.clipS = ready.seconds;
-      line.rate = Math.max(4, text.length / Math.max(0.3, ready.seconds));
+      // An authored caption time is a reading window, even if the recording speaks slowly.
+      line.rate = Math.max(item.ms === undefined ? 4 : CHARS_PER_S, text.length / Math.max(0.3, ready.seconds));
       this.voiceStats.clips++;
       this.voiceStats.lastClip = ready.id;
     } else this.voiceStats.murmured++;
+  }
+
+  /** Put the active line back in the queue, preserving its place in the recording. */
+  deferCurrent(): void {
+    if (!this.cur) return;
+    const line = this.cur;
+    line.clip?.pause();
+    this.pausedLines.set(line.item, line);
+    this.queue.resume(line.item);
+    this.cur = null;
+    this.el.classList.remove('kqs-show', 'kqs-speaking');
   }
 
   /** Drop instructions as soon as they stop applying, including when a shift starts. */

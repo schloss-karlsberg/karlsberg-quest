@@ -96,7 +96,7 @@ test('chapter 4: the threats are fair (Steinfraß catch, soft homecoming, the em
   await run(page, 1);
   s = await story(page);
   expect(s.era).toBe('today');
-  expect(s.beat).toBe('k4_5');
+  expect(s.beat).toBe('k4_7'); // The unfinished trenches survive the catch.
   // you wake beside the Ehrenhof anchor, not at the station half a kilometre away (playtest
   // 2026-11-16): Q takes you straight back
   const p = await page.evaluate(() => window.kq!.ctx.player.position);

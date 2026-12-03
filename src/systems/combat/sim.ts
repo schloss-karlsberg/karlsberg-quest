@@ -12,7 +12,7 @@ import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
 import { segmentCylinderEntry } from '../../world/collision';
-import { BAUMAGAZIN_WAVE, callOf, eliteIndex, escortHost, escortsOf, hazardOf, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
+import { BAUMAGAZIN_WAVE, callOf, eliteIndex, escortHost, escortsOf, hazardOf, isTrenchPack, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
 import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_OPENING_TAUGHT, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
@@ -652,6 +652,7 @@ export class CombatSim {
   private pyaw = 0;
   /** Local to the encounter. A retry or Continue before the first kill gives the warning again. */
   private baumagazinWaveAt: number | null = null;
+  private readonly trenchBreaks = new Map<string, { killed: number; until: number }>();
   /** Second waves: per group, seconds of fight, kills when it began, when the wave steps out. */
   private readonly waveState = new Map<string, { t: number; killed0: number; due: number; x: number; z: number }>();
   private readonly waveDone = new Set<string>();
@@ -837,6 +838,8 @@ export class CombatSim {
   /** Drop runtime bodies without undoing kills (distance, era change or knockout). */
   dematerialise(group?: string): void {
     if (!group || group === BAUMAGAZIN_WAVE) this.baumagazinWaveAt = null;
+    if (group) this.trenchBreaks.delete(group);
+    else this.trenchBreaks.clear();
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (group === undefined || e.group === group || e.group === `${group}+adds` || e.group === `${group}+escort`) this.removeEnemy(i);
@@ -919,6 +922,18 @@ export class CombatSim {
             this.out.push({ type: 'waveIncoming', group: g.group, x: g.x, z: g.z, n: available });
           }
           if (this.time < this.baumagazinWaveAt) continue;
+        }
+      }
+      if (isTrenchPack(g.group)) {
+        const pair = g.killed % 2;
+        available = Math.min(available, 2 - pair);
+        if (!pair && g.killed > 0) {
+          let rest = this.trenchBreaks.get(g.group);
+          if (rest?.killed !== g.killed) {
+            rest = { killed: g.killed, until: this.time + 4 };
+            this.trenchBreaks.set(g.group, rest);
+          }
+          if (this.time < rest.until) continue;
         }
       }
       let need = available - live.length;

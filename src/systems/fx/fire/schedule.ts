@@ -45,6 +45,8 @@ export interface FireUnit {
 }
 
 export interface FireScheduleOptions {
+  /** Scenery can burn without closing traversable rooms. */
+  ambient?: boolean;
   /** Fire centre (default: Corps de logis). Only footprint units within `radius` burn. */
   center?: { x: number; z: number };
   radius?: number;
@@ -216,7 +218,9 @@ export function scheduleFire(units: FireUnit[], center = FIRE_CENTER): FireUnit[
 
 /** Build + schedule in one go. */
 export function createFireSchedule(rooms: Room[], footprints: Footprint[], opts: FireScheduleOptions = {}): FireUnit[] {
-  return scheduleFire(buildFireUnits(rooms, footprints, opts), opts.center ?? FIRE_CENTER);
+  const units = scheduleFire(buildFireUnits(rooms, footprints, opts), opts.center ?? FIRE_CENTER);
+  if (opts.ambient) for (const unit of units) if (unit.kind === 'room') unit.collapse = null;
+  return units;
 }
 
 /** State of a unit at fire clock `t` (seconds), for a schedule scaled to `seconds`. */

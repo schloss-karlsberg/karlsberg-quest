@@ -328,7 +328,7 @@ describe('Campaign transitions', () => {
     ['k4', 'k4_5', 'k4.hof-anker', 1216, -1114],
     ['k4', 'k4_6', 'k4.hof-anker', 1216, -1114],
     ['k4', 'k4_7', 'k4.hof-anker', 1216, -1114],
-    ['k4', 'k4_8', 'k4.brunnen-anker', 1386, -1477],
+    ['k4', 'k4_8', 'k4.hof-anker', 1216, -1114],
   ])('shows the way back when continuing %s/%s in the present', async (chapter, beat, id, x, z) => {
     const { story, step } = await setup(chapter, beat, 'today');
     step();

@@ -34,7 +34,11 @@ export function openClueCard(d: CardDeps, clue: ChronikClue, found: Discovery | 
     textKids.push(
       h(
         'ul.ck-transcript',
-        transcript.map((l) => (l.speaker && !isStageDirection(l.text) ? h('li', [h('b', `${l.speaker}:`), `„${l.text}“`]) : h('li.stage', l.text))),
+        transcript.map((l) => {
+          if (!l.speaker || isStageDirection(l.text)) return h('li.stage', l.text);
+          const source = l.citation ? h('a', { href: l.citation.source.url, target: '_blank', rel: 'noopener noreferrer' }, l.citation.short) : null;
+          return h('li', [h('b', `${l.speaker}:`), l.text, source ? ' ' : null, source]);
+        }),
       ),
     );
   } else if (clue.text_de) for (const para of clue.text_de.split(/\n\n+/)) textKids.push(h('p', para));

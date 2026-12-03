@@ -167,6 +167,7 @@ function installHooks(ctx: GameContext): void {
       return doShift(ctx, era, !!opts.instant, opts.reduced ?? ctx.settings.state.reducedMotion);
     },
     shiftAt(t) {
+      if (!shift.active) return;
       shift.frozen = true;
       shift.setTime(t);
     },
@@ -283,6 +284,10 @@ export default defineSystem({
     ctx.events.on('oblivion:remember', ({ amount }) => obl.remember(amount ?? 0.15));
     // Leaving for the title completes the crossing while the outgoing game is still active.
     ctx.events.on('game:title', () => shift.finish());
+    // the freeze guard settles a crossing whose effect stopped (this handler outlives a disabled update)
+    ctx.events.on('shift:settle', () => {
+      if (shift.active) shift.finish();
+    });
     ctx.events.on('save:loaded', () => resume(ctx));
     // a fire resumed during init ran before later systems (interiors) listened: tell them again
     ctx.events.on('game:start', () => fire.replay());
@@ -307,6 +312,7 @@ export default defineSystem({
     obl.update(dt);
     k3.update(dt);
     // bullet time: the era shift runs on the fixed steps, not on frame time (playtest round 10)
+    shift.tick(dt);
     if (stepsDriveVisualsNow(ctx.loop.manual, ctx.params) && !frozen) shift.advance(dt);
     sliceTimer -= dt;
     if (sliceTimer <= 0) {
@@ -315,6 +321,11 @@ export default defineSystem({
       s.fire = fire.slice();
       s.oblivion = obl.slice();
     }
+  },
+
+  /** The crossing or the Kabinett door holds the player (freeze guard, src/core/freeze-guard.ts). */
+  holdsFreeze() {
+    return (shift?.active ?? false) || (stage?.holdsPlayer() ?? false);
   },
 
   frame(dt, ctx) {

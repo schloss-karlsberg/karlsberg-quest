@@ -338,7 +338,7 @@ export function humanFight(build: Build, enc: Encounter, seed: number, o: HumanO
   const balmHeal = itemDef('item.balsam')!.effect!.heal! * stats.healing;
   for (; sec < limit; sec += dt) {
     const L = live();
-    if (sec > 1 && !L.length && !sim.enemies.some((e) => e.state !== 'dissolve')) {
+    if (sec > 1 && isCleared(groups[group]) && !L.length && !sim.enemies.some((e) => e.state !== 'dissolve')) {
       won = !enc.field || !!arrival || settledDeparture;
       break;
     }

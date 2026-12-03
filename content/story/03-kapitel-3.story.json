@@ -498,7 +498,7 @@
           "when": { "all": [{ "flag": "festsaal.took", "eq": "tuergriff" }, { "not": { "chosen": "k3.objekt" } }] },
           "do": [
             { "do": "flag", "set": { "flag.k3_objekt": "tuergriff", "choice.k3.objekt": "tuergriff" } },
-            { "do": "toast", "text": "Du nimmst ihr den Türgriff ab. Messing, noch warm von ihrer Hand.", "ms": 4200 },
+            { "do": "toast", "receipt": true, "text": "Du nimmst ihr den Türgriff ab. Messing, noch warm von ihrer Hand.", "ms": 4200 },
             { "do": "item", "item": "item.charm.tuergriff" }
           ]
         },
@@ -507,7 +507,7 @@
           "when": { "all": [{ "flag": "festsaal.took", "eq": "dukat" }, { "not": { "chosen": "k3.objekt" } }] },
           "do": [
             { "do": "flag", "set": { "flag.k3_objekt": "dukat", "choice.k3.objekt": "dukat" } },
-            { "do": "toast", "text": "Der Dukat. Auf einer Seite das Schloss, das gerade brennt.", "ms": 4200 },
+            { "do": "toast", "receipt": true, "text": "Der Dukat. Auf einer Seite das Schloss, das gerade brennt.", "ms": 4200 },
             { "do": "item", "item": "item.charm.dukat" }
           ]
         },
@@ -516,7 +516,7 @@
           "when": { "all": [{ "flag": "festsaal.took", "eq": "uhr" }, { "not": { "chosen": "k3.objekt" } }] },
           "do": [
             { "do": "flag", "set": { "flag.k3_objekt": "uhr", "choice.k3.objekt": "uhr" } },
-            { "do": "toast", "text": "Die Uhr ist schwerer, als sie aussieht. Sie tickt weiter.", "ms": 4200 },
+            { "do": "toast", "receipt": true, "text": "Die Uhr ist schwerer, als sie aussieht. Sie tickt weiter.", "ms": 4200 },
             { "do": "item", "item": "item.charm.uhr" }
           ]
         },

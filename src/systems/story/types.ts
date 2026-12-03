@@ -36,7 +36,7 @@ export interface Checkpoint {
 
 /** Player inside a circle (local frame), optionally only in an era. */
 export interface EnterCond {
-  enter: { x: number; z: number; r: number; era?: Era };
+  enter: { x: number; z: number; r: number; era?: Era; orTalk?: string };
 }
 /** Leave a circle (e.g. "walk away from the spring"). */
 export interface LeaveCond {
@@ -341,6 +341,8 @@ export interface GiveAction extends ActionBase {
 }
 export interface ToastAction extends ActionBase {
   do: 'toast';
+  /** A time-sensitive receipt of a pickup or count. */
+  receipt?: boolean;
   text: string;
   ms?: number;
   /** Replace {key} with the current keyboard binding or touch button. */

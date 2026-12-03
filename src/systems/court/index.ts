@@ -514,6 +514,11 @@ class CourtRuntime {
 
   // ---- tick ---------------------------------------------------------------------------------
 
+  /** A guard's escort out holds the player when it froze them (freeze guard). */
+  holdsFreeze(): boolean {
+    return this.eject?.froze === true;
+  }
+
   update(dt: number): void {
     const ctx = this.ctx;
     if (!this.hooks && window.kq) this.installHooks();
@@ -1057,6 +1062,9 @@ export default defineSystem({
   },
   frame(dt) {
     rt?.frame(dt);
+  },
+  holdsFreeze() {
+    return rt?.holdsFreeze() ?? false;
   },
   dispose() {
     rt?.dispose();

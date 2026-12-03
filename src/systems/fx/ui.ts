@@ -1,6 +1,10 @@
 import './fx.css';
 import type { GameContext } from '../../core/context';
+import { SHORT_LAYOUT_MAX_H } from '../../ui/cards';
 import { h, svg } from '../../ui/dom';
+
+/** Wall-clock cap for the caption form of the smoke hint; fire.ts clears it after 7 game seconds. */
+const SMOKE_HINT_MS = 12000;
 
 function compassSvg(): string {
   const ticks: string[] = [];
@@ -31,7 +35,9 @@ export class FxUI {
   private readonly compass: HTMLElement;
   private readonly needle: SVGGElement;
   private readonly rose: SVGGElement;
-  private readonly smoke: { el: HTMLElement; fill: HTMLElement };
+  private readonly smoke: { el: HTMLElement; fill: HTMLElement; label: HTMLElement };
+  private readonly smokeHint: HTMLElement;
+  private clearHintCaption: (() => void) | null = null;
   private readonly obl: { el: HTMLElement; fill: HTMLElement };
   private readonly card: HTMLElement;
   private readonly lastCaption = new Map<string, number>();
@@ -48,13 +54,15 @@ export class FxUI {
     this.rose = s.querySelector('.rose') as SVGGElement;
     const gauge = (cls: string, label: string) => {
       const fill = h('div.kq-fx-gauge-fill');
-      const el = h(`div.kq-fx-gauge.${cls}.off` as 'div', [h('div.kq-fx-gauge-tube', fill), h('div.kq-fx-gauge-label', label)]);
-      return { el, fill };
+      const name = h('div.kq-fx-gauge-label', label);
+      const el = h(`div.kq-fx-gauge.${cls}.off` as 'div', [h('div.kq-fx-gauge-tube', fill), name]);
+      return { el, fill, label: name };
     };
     this.smoke = gauge('smoke', ctx.t('fx.gauge.smoke'));
     this.obl = gauge('oblivion', ctx.t('fx.gauge.oblivion'));
+    this.smokeHint = h('div.kq-fx-smoke-hint', { role: 'status', hidden: true });
     this.card = h('div.kq-fx-card');
-    this.layer.append(this.compass, h('div.kq-fx-gauges', [this.obl.el, this.smoke.el]), this.card);
+    this.layer.append(this.compass, h('div.kq-fx-gauges', [this.smokeHint, this.obl.el, this.smoke.el]), this.card);
   }
 
   /** Compass whirl: opacity 0..1, needle angle and slow counter-rotation of the rose (deg). */
@@ -73,7 +81,27 @@ export class FxUI {
     g.el.classList.toggle('off', v === null);
     if (v === null) return;
     g.fill.style.height = `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;
-    g.el.classList.toggle('warn', v > 0.7);
+    const warn = v > (which === 'smoke' ? 2 / 3 : 0.7);
+    g.el.classList.toggle('warn', warn);
+    if (which === 'smoke') {
+      const label = this.ctx.t(warn ? 'fx.smoke.warning' : 'fx.gauge.smoke');
+      if (this.smoke.label.textContent !== label) this.smoke.label.textContent = label;
+    }
+  }
+
+  /**
+   * The first-smoke lesson. A tall keyboard screen shows it as a bubble over the gauge it names.
+   * On touch or a short screen there is no free room above the gauges (the minimap, the skill
+   * buttons), so it is a caption line in the subtitle box, which every layout already makes room
+   * for (round-17 review at 640×360 and on a phone).
+   */
+  setSmokeHint(text: string | null): void {
+    this.clearHintCaption?.();
+    this.clearHintCaption = null;
+    const caption = text !== null && (this.ctx.input?.touchMode === true || window.innerHeight <= SHORT_LAYOUT_MAX_H);
+    if (caption) this.clearHintCaption = this.ctx.ui.hud.subtitle(null, text, SMOKE_HINT_MS);
+    this.smokeHint.textContent = caption ? null : text;
+    this.smokeHint.hidden = caption || text === null;
   }
 
   showCard(text: string | null, ms = 3200): void {

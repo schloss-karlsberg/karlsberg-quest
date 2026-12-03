@@ -141,8 +141,9 @@ export class FootprintCollider {
   overlay: {
     passable: ReadonlySet<number>;
     resolve(x: number, z: number, radius: number, feetY?: number): { x: number; z: number; hit: boolean };
-    /** Allocation-free overlap test (the camera's probes); falls back to `resolve(…).hit`. */
+    /** Allocation-free overlap test; falls back to `resolve(…).hit`. */
     hits?(x: number, z: number, radius: number, feetY?: number): boolean;
+    cameraHits?(x: number, z: number, radius: number, above?: number): boolean;
   } | null = null;
   /** The same edges keyed by number (allocation-free lookups in `hits`). */
   private readonly cellsN = new Map<number, Edge[]>();
@@ -255,7 +256,7 @@ export class FootprintCollider {
    * far from every edge, is not reported), but without allocating: the third-person camera
    * sweeps its boom with it every frame (`cameraHits`). `camera`: the eave margin applies.
    * `above` (the camera's probes): a world height; a set-dressing solid whose `top` lies at or
-   * below it is passed over. Footprints and overlay walls have no top and always block.
+   * below it is passed over. Footprints always block. The interior overlay checks walls at the lens height.
    */
   hits(x: number, z: number, radius: number, feetY?: number, camera = false, above?: number): boolean {
     if (this.enabled || this.keep.size) {
@@ -289,6 +290,7 @@ export class FootprintCollider {
     }
     const o = this.overlay;
     if (!o) return false;
+    if (camera && o.cameraHits) return o.cameraHits(x, z, radius, above);
     if (o.hits) return o.hits(x, z, radius, feetY);
     return (feetY === undefined ? o.resolve(x, z, radius) : o.resolve(x, z, radius, feetY)).hit;
   }

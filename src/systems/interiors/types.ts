@@ -144,6 +144,8 @@ export interface Wall {
   y0: number;
   y1: number;
   kind: 'room' | 'ring' | 'jamb' | 'divider' | 'block';
+  /** Stair dividers block the walking body at all heights. The camera can see over the rail. */
+  rail?: { stair: StairPlan; frame: RoomFrame };
   building: string;
 }
 

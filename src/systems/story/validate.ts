@@ -234,6 +234,7 @@ function checkCond(c: Condition | undefined, file: string, where: string, err: R
     case 'leave': {
       const e = r[keys[0]!] as Record<string, unknown>;
       if (!e || !isNum(e.x) || !isNum(e.z) || !isNum(e.r) || (e.r as number) <= 0) err(file, where, `${keys[0]} needs numeric x, z and r > 0`);
+      if (e?.orTalk !== undefined && !isStr(e.orTalk)) err(file, where, 'enter: orTalk needs an NPC id');
       if (e?.era !== undefined && !isEra(e.era)) err(file, where, `${keys[0]}: unknown era '${String(e.era)}'`);
       break;
     }
@@ -403,6 +404,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         break;
       case 'toast':
         if (!isStr(a.text)) err(file, where, 'toast needs text');
+        if (a.receipt !== undefined && typeof a.receipt !== 'boolean') err(file, where, 'toast receipt must be a boolean');
         if (a.onceFlag !== undefined && !isStr(a.onceFlag)) err(file, where, 'toast onceFlag must be a flag name');
         if (a.action !== undefined && !Object.hasOwn(DEFAULT_BINDINGS, a.action)) err(file, where, 'toast action must be an input action');
         break;

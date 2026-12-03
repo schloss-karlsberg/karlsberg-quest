@@ -192,7 +192,9 @@ it('warns and holds the second Baumagazin wave, stages pairs, and delays turn-in
   const book = new QuestBook(quests, state.slice('quests', createQuestSlice), {
     flags: state.mutable.flags, codex: [], emit: (name, event) => events.emit(name, event), now: () => 0, rng: seededRng(1),
   });
-  const { combat, sim, step } = startCombat(state, events, save, new Vector3(478, 0, -852), '1796');
+  const { combat, sim, ctx, step } = startCombat(state, events, save, new Vector3(478, 0, -852), '1796');
+  const subtitle = vi.fn();
+  ctx.ui.hud.subtitle = subtitle;
   events.on('enemy:killed', (event) => book.handle('enemy:killed', event));
   book.accept(id);
   book.progress(id, 'pacht');
@@ -206,7 +208,7 @@ it('warns and holds the second Baumagazin wave, stages pairs, and delays turn-in
   expect(book.count(id, 'fresser')).toBe(3);
   expect(book.state(id)).toBe('active');
   expect(book.openObjectives(book.def(id)!).map((o) => o.id)).toEqual(['krumen']);
-  expect(caption).toHaveBeenCalledWith(expect.stringContaining('Steinhaufen'), 'boss', 4200, true);
+  expect(subtitle).toHaveBeenCalledExactlyOnceWith(null, '[Am Steinhaufen regt sich noch etwas.]', 4200);
   expect(sim.live()).toHaveLength(0);
 
   step(300);

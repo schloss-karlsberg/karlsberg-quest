@@ -8,6 +8,7 @@ export const QUESTS_DE: Record<string, string> = {
   'quest.readyAt': 'Zurück zu {name}',
   'quest.offerAt': 'Bei {name} annehmen',
   'quest.driveVia': 'Wegpunkt zum Zwinger',
+  'quest.coatVia': 'Außen herum, hinter die zweite Leine',
   'quest.frostVia': 'Weg um die Patrouille',
   'quest.viaPath': 'Wegpunkt: {label}',
   'quest.detourHint': 'Folge dem Lichtstrahl zum nächsten Wegpunkt: {where}.',

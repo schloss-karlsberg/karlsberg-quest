@@ -326,6 +326,101 @@ describe('actionable quest markers', () => {
     }
   });
 
+  it('routes the story marker to the upper Festsaal even without a running room objective', () => {
+    const { state, era, world, events } = setup();
+    const kq = {} as KqHooks;
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    quests.attachDebug(kq);
+    const story = createStorySlice();
+    state.mutable.systems.story = story;
+    Object.assign(story, { active: true, chapter: 'k3', beat: 'k3_4',
+      objective: { text: 'Zum Festsaal', id: 'k3.festsaal', x: 1265.8, z: -1126.8 } });
+    era.current = '1793-07';
+    Object.assign(world, { water: {} });
+    const route = vi.spyOn(routeLead, 'questNavigation').mockReturnValue({
+      kind: 'entrance', point: { x: 1254.8, z: -1125 }, y: 346,
+    });
+    events.emit('objective:set', { text: story.objective!.text });
+    quests.frame(0.11);
+    expect(route.mock.calls[0]?.[3]).toMatchObject({ room: 'B01.2.og-festsaal' });
+    expect(kq.quests?.lead()).toMatchObject({ x: 1254.8, z: -1125 });
+  });
+
+  it('keeps the indoor objective text but hides the direct marker when the room route is blocked', () => {
+    const { state, era, world, events, hud } = setup();
+    const kq = {} as KqHooks;
+    vi.stubGlobal('window', { kq });
+    vi.stubGlobal('document', { querySelector: () => null });
+    quests.attachDebug(kq);
+    const story = createStorySlice();
+    state.mutable.systems.story = story;
+    Object.assign(story, { chapter: 'k3', beat: 'k3_3',
+      objective: { text: 'Zum Festsaal', id: 'k3.festsaal', x: 1265.8, z: -1126.8 } });
+    era.current = '1793-07';
+    Object.assign(world, { water: {}, roomAnchor: () => ({ y: 350 }),
+      spaceAt: (_x: number, _z: number, y: number) => y > 349 ? 2 : 1 });
+    vi.spyOn(routeLead, 'questNavigation').mockReturnValue({
+      kind: 'goal', point: { x: 1265.8, z: -1126.8 }, waypointLabel: false,
+    });
+    events.emit('objective:set', { text: story.objective!.text });
+    quests.frame(0.11);
+    expect(hud).toMatchObject({ questLead: { label: 'Zum Festsaal', target: null } });
+    expect(hud.waymark.set.mock.lastCall?.[0]).toBeNull();
+  });
+
+  it('keeps already read and wrong-era objectives out of the July and 1796 leads', () => {
+    const { state, era, events, hud } = setup();
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('document', { querySelector: () => null });
+    const tracker = vi.spyOn(Tracker.prototype, 'render');
+    const story = createStorySlice();
+    state.mutable.systems.story = story;
+    const slice = state.slice('quests', createQuestSlice);
+    const render = () => {
+      events.emit('objective:set', { text: story.objective?.text ?? null });
+      quests.frame(0.11);
+    };
+    const seen = (text: string) => tracker.mock.lastCall?.[0].some((quest) =>
+      quest.objectives.some((obj) => obj.text.includes(text)));
+
+    const july = 'q.k3.nachmittag';
+    story.chapter = 'k3';
+    era.current = '1793-07';
+    slice.tracked = [july];
+    slice.quests[july] = { state: 'active', counts: { ehrenhof: 1 }, t: 0 };
+    story.beat = 'k3_1';
+    render();
+    expect(hud).toMatchObject({ questLead: { label: expect.stringContaining('Strohkarren') } });
+    // The clue is already in the Chronik even if its quest receipt is still catching up.
+    state.mutable.inventory.clues.push('clue.k3.stroh');
+    for (const beat of ['k3_6', 'k3_8b', 'k3_9']) {
+      story.beat = beat;
+      render();
+      expect(seen('Strohkarren')).toBe(false);
+      expect(hud).not.toMatchObject({ questLead: { label: expect.stringContaining('Strohkarren') } });
+    }
+
+    const trenches = 'q.k4.graeben';
+    story.chapter = 'k4';
+    story.beat = 'k4_8';
+    era.current = '1796';
+    slice.tracked = [trenches];
+    slice.quests = { [trenches]: { state: 'active', counts: { west: 5, nord: 5, sued: 4 }, t: 0 } };
+    render();
+    expect(seen('Rinne im Reliefmodus')).toBe(false);
+    slice.quests[trenches]!.counts.sued = 5;
+    render();
+    expect(seen('Rinne im Reliefmodus')).toBe(false);
+    era.current = 'today';
+    events.emit('era:change', { from: '1796', to: 'today' });
+    render();
+    expect(seen('Rinne im Reliefmodus')).toBe(true);
+    state.mutable.inventory.clues.push('clue.k4.graben_heute');
+    render();
+    expect(seen('Rinne im Reliefmodus')).toBe(false);
+  });
+
   it('follows the living objective enemy for each shipped kill objective, then the nearest survivor', () => {
     const { position, state, events, era, hud, setEnemies } = setup();
     const kq = {} as KqHooks;

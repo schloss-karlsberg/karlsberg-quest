@@ -938,6 +938,11 @@ class Hunt {
 
   // ---- fixed update -------------------------------------------------------------------------
 
+  /** The caught sequence holds the player for its first three seconds (freeze guard). */
+  holdsFreeze(): boolean {
+    return this.caughtT >= 0 && this.caughtT < 3;
+  }
+
   update(dt: number): void {
     this.installHooks();
     if (this.restorePending) this.restore();
@@ -1879,6 +1884,9 @@ export default defineSystem({
   },
   frame(dt) {
     hunt?.frame(dt);
+  },
+  holdsFreeze() {
+    return hunt?.holdsFreeze() ?? false;
   },
   dispose() {
     hunt?.dispose();

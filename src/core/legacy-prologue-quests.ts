@@ -124,7 +124,7 @@ export const legacyPrologueQuests: readonly QuestDefIn[] = [
       { id: 'ehrenhof', type: 'examine', text_de: 'Zum Ehrenhof, in die Mitte der Lichtung: dort Taste 2 (Lokales Relief)' },
       { id: 'karte', type: 'examine', text_de: 'M: Laubs Karte von 1840 über den Ehrenhof legen' },
       { id: 'hohlweg', type: 'examine', text_de: 'Zum Hohlweg westlich des Schlosses: dort Taste 2 (Lokales Relief)' },
-      { id: 'grube', type: 'examine', text_de: 'Zur runden Grube östlich des Schlosses: dort Taste 3 (VAT)' },
+      { id: 'grube', type: 'examine', text_de: 'Zur runden Grube östlich des Schlosses: dort den Relief-Blick auf VAT stellen' },
       { id: 'nebel', type: 'kill', count: 4, text_de: 'Nebellinge aus der Grube zurückschlagen' },
     ],
     history: [

@@ -356,7 +356,7 @@ const dialogue = [
   say('laub.k1.gagern', 'laub', 'Ein Herr von Gagern hat es später so aufgeschrieben: „tausend Pferde im Marstall, noch mehr Hunde in den Zwingern, das ganze Land ein Thiergarten zum Verderben der Unterthanen!“ Er war Diplomat. Das ist für einen Diplomaten sehr deutlich.', found('clue.k1.gagern'), { once: true, src: [Z('Einl. S. XXXV (Gagern)')] }),
   // spoken by the story on the way home after the Zwinger (k1_6); the Chronik batches are gone
   ...seq(beat('1.5-flug'), [
-    ['laub.k1.flug', 'laub', 'Die Karlslust liegt eine gute Stunde zu Fuß im Süden. Im Heute fliegen Sie. Taste F. Ich hasse es.'],
+    ['laub.k1.flug', 'laub', 'Die Karlslust liegt eine gute Stunde zu Fuß im Süden. Im Heute fliegen Sie. Taste 1. Ich hasse es.'],
     ['marlene.k1.flug', 'marlene', 'Die Karlslust? Die liegt beim Bärenzwinger und den Schwanenweihern. Mit dem Geisterblick kommst du schneller hin als zu Fuß.'],
   ]),
   say('marlene.k1.baerenzwinger', 'marlene', 'Das Rund hier heißt Bärenzwinger. Ob darin je Bären waren, weiß niemand genau.', beat('1.6'), { once: true }),
@@ -466,7 +466,7 @@ const k1Quests = {
       title_de: 'Zu Fuß, außer einem',
       summary_de: 'Ein Tropfen aus der Karlsbergquelle hat dich in den Sommer 1789 gebracht. Zum Hof gehst du wie alle anderen: zu Fuß, am Gitter vorbei, an dem eine Wache sehr genau weiß, wer fahren darf.',
       giver: { voice: 'laub' }, turnin: 'auto',
-      offer: [ln('laub', 'Wir gehen hinein. Zu Fuß, wie alle. Am Gitter steht eine Wache, die sehr genau weiß, wer fahren darf und wer nicht.')],
+      offer: [ln('laub', 'Nun haben Sie einen Grund, beim Hof vorzusprechen.')],
       turnin_lines: [ln('laub', 'Merken Sie sich die Wache. Die schreibt Sie auf, wenn Sie rennen.')],
       history: [ln('laub', 'Nur der Herzog durfte zum Schloss hinauffahren. Alle anderen gingen zu Fuß, und Singen war verboten. Ein Zeitgenosse fand die ganze Gegend „wie betäubt“.', { fact: 'cx.11', src: [src('RLS', 'P')] })],
       objectives: [
@@ -566,7 +566,7 @@ const k1Quests = {
         ln('hanne', 'Sie kommen vom Kanzlisten? Dann fragen Sie ihn, wo der Lohn von meinem Matthes ist. Eine Woche steh ich hier. Mir sagt er nichts.'),
         ln('hanne', 'Und schauen Sie sich den Quader unten an der Galerie an. Da ist sein Zeichen drauf. Damit Sie wissen, dass es ihn gegeben hat.'),
       ],
-      progress: [ln('hanne', 'Hat er was gesagt? „Angewiesen“, ja? Dann frag ihn, wo ich es abholen kann.')],
+      progress: [ln('hanne', 'Hat er was gesagt? „Angewiesen“, ja? Dann fragen Sie ihn, wo ich es abholen kann.')],
       turnin_lines: [
         ln('hanne', 'Das ist sein Zettel. Angewiesen. Nicht ausgezahlt. Ein Zettel, sonst nichts.'),
         ln('hanne', 'Geben Sie mir den Stab. Matthes hätte den Schuh neu beschlagen. Ich kenn den Schmied, der schuldet mir was.'),

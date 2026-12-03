@@ -11,7 +11,10 @@ import { createInitialState, deserializeState, GameStateStore } from '../src/cor
 import type { GameContext } from '../src/core/context';
 import type { Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
+import { FreezeGuard } from '../src/core/freeze-guard';
+import { SystemRegistry } from '../src/core/systems';
 import { SunShadows } from '../src/render/shadows';
+import { CameraTakeover, OverrideSlot } from '../src/systems/cinematic/takeover';
 import { Quality } from '../src/systems/fx/quality';
 import { instantShift } from '../src/systems/fx/shift/instant';
 import { ShiftEffect } from '../src/systems/fx/shift/shift';
@@ -162,7 +165,7 @@ describe('reduced-motion shift lifecycle', () => {
     events.onAny((name, payload) => phases.push([name, era.current, player.frozen, meta.shifts, payload]));
     const end = effect.start('today', { reduced: true, reason: 'return' });
     const journey = { from: '1789', to: 'today' };
-    expect(phases).toEqual([['shift:begin', '1789', false, 7, journey]]);
+    expect(phases).toEqual([['shift:begin', '1789', false, 7, { ...journey, reason: 'return' }]]);
     expect(player.frozen).toBe(true);
     effect.advance(SHIFT_MID_REDUCED - 0.01);
     effect.frozen = true;
@@ -194,6 +197,175 @@ describe('reduced-motion shift lifecycle', () => {
     expect(era.current).toBe('today');
     expect(player.frozen).toBe(true);
     expect(meta.shifts).toBe(7);
+    effect.dispose();
+  });
+});
+
+describe('stalled crossings', () => {
+  it('does not restore a camera freeze after an interrupted shot gives back control', async () => {
+    const { effect, events, era, player } = setup();
+    Object.assign(player, { lookLocked: false, yaw: 0, pitch: 0 });
+    const takeover = new CameraTakeover({
+      slot: new OverrideSlot(() => {}),
+      player: player as typeof player & { lookLocked: boolean; yaw: number; pitch: number },
+      events, reducedMotion: () => true,
+    });
+    era.set = (to) => {
+      const from = era.current;
+      era.current = to;
+      events.emit('era:change', { from, to });
+    };
+    expect(takeover.takeCamera('shot', () => {})).toBe(true);
+    const crossing = effect.start('today', { reduced: true });
+    effect.finish();
+    await crossing;
+    expect(player.frozen).toBe(false);
+    effect.dispose();
+  });
+
+  it('ignores a scrub received after the previous crossing already finished', async () => {
+    const { effect, player } = setup();
+    effect.frozen = true; // A late debug scrub used to freeze even an idle effect.
+    effect.setTime(4);
+    const crossing = effect.start('today', { reduced: true });
+    effect.advance(SHIFT_DURATION_REDUCED);
+    expect(player.frozen).toBe(false);
+    await crossing;
+    effect.dispose();
+  });
+
+  it.each([false, true])('settles after four game seconds without progress (past midpoint: %s)', async (pastMidpoint) => {
+    const { ctx, effect, events, era, player, meta } = setup();
+    const midpoint = vi.fn();
+    const done = vi.fn();
+    events.on('shift:midpoint', midpoint);
+    events.on('shift:done', done);
+    const crossing = effect.start('today', { reduced: true, reason: 'return' });
+    effect.tick(3);
+    if (pastMidpoint) {
+      effect.advance(SHIFT_MID_REDUCED);
+      effect.tick(3); // New progress resets the elapsed time.
+    }
+    expect(player.frozen).toBe(true);
+    expect(ctx.save.held).toBe(true);
+    effect.tick(1);
+    expect(effect.active).toBe(false);
+    expect(player.frozen).toBe(false);
+    expect(ctx.save.held).toBe(false);
+    expect(era.current).toBe('today');
+    expect(meta.shifts).toBe(8);
+    expect(midpoint).toHaveBeenCalledOnce();
+    expect(done).toHaveBeenCalledOnce();
+    await crossing;
+    effect.dispose();
+  });
+});
+
+describe('freeze guard beside the system runner', () => {
+  // The round 17 lock: fx throws in update mid-crossing, the runner disables it, and the effect's
+  // own stall watchdog (fx update) stops with it. The guard is not part of fx.
+  function rig(settleListener: boolean) {
+    const t = setup();
+    const { ctx, effect, events } = t;
+    Object.assign(t.player, { lookLocked: false });
+    let boom = false;
+    const registry = new SystemRegistry();
+    registry.registerSystem({
+      id: 'fx',
+      update(dt) {
+        if (boom) throw new Error('fire update broke');
+        effect.tick(dt);
+        effect.advance(dt);
+      },
+      holdsFreeze: () => effect.active,
+    });
+    if (settleListener) events.on('shift:settle', () => effect.active && effect.finish());
+    const guard = new FreezeGuard(ctx as unknown as GameContext, registry);
+    const step = (seconds: number) => {
+      for (let i = 0; i < Math.round(seconds * 60); i++) {
+        registry.update(1 / 60, ctx as unknown as GameContext);
+        guard.tick(1 / 60);
+      }
+    };
+    return { ...t, registry, guard, step, breakFx: () => (boom = true) };
+  }
+
+  it.each([true, false])('ends the crossing and frees the player when fx is disabled mid-shift (fx settle handler: %s)', async (settleListener) => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { ctx, effect, events, era, player, meta, registry, guard, step, breakFx } = rig(settleListener);
+    const midpoint = vi.fn();
+    const done = vi.fn();
+    events.on('shift:midpoint', midpoint);
+    events.on('shift:done', done);
+    void effect.start('today', { reduced: false, reason: 'key' });
+    step(0.5);
+    breakFx();
+    step(0.1);
+    expect(registry.isLive('fx')).toBe(false);
+    expect(err).toHaveBeenCalledWith(expect.stringContaining("'fx' threw in update and is disabled"), expect.any(Error));
+    expect(player.frozen).toBe(true);
+    step(3.3); // 3.9 s since the crossing began: not yet
+    expect(player.frozen).toBe(true);
+    expect(guard.shifting).toBe(true);
+    step(0.2);
+    expect(guard.shifting).toBe(false);
+    expect(player.frozen).toBe(false);
+    expect(era.current).toBe('today');
+    expect(ctx.save.held).toBe(false);
+    expect(ctx.post.uniforms.uShift.value).toBe(0);
+    expect(meta.shifts).toBe(8);
+    expect(midpoint).toHaveBeenCalledOnce();
+    expect(done).toHaveBeenCalledOnce();
+    expect(effect.active).toBe(!settleListener);
+    step(5);
+    expect(done).toHaveBeenCalledOnce();
+    guard.dispose();
+    effect.dispose();
+  });
+
+  it('leaves a stalled crossing to the running fx watchdog (one shift:done)', () => {
+    const { effect, events, player, step, guard } = rig(true);
+    const done = vi.fn();
+    events.on('shift:done', done);
+    void effect.start('today', { reduced: true, reason: 'key' });
+    effect.frozen = true; // the effect clock stops, fx keeps running
+    step(3.9);
+    expect(player.frozen).toBe(true);
+    step(0.2);
+    expect(player.frozen).toBe(false);
+    expect(done).toHaveBeenCalledOnce();
+    expect(guard.shifting).toBe(false);
+    guard.dispose();
+    effect.dispose();
+  });
+
+  it.each([
+    ['the disabled system held it', { held: true }, false],
+    ['the disabled system did not hold it', { held: false }, true],
+    ['another live system still holds it', { held: true, other: true }, true],
+    ['a cinematic still holds the camera', { held: true, camera: 'k2-cut' }, true],
+  ] as const)('releases a freeze only when %s', (_label, o, stillFrozen) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { ctx, effect, player } = setup();
+    const pl = Object.assign(player, { lookLocked: false });
+    const registry = new SystemRegistry();
+    registry.registerSystem({
+      id: 'menagerie',
+      update() {
+        pl.frozen = pl.lookLocked = true;
+        throw new Error('knockdown broke');
+      },
+      holdsFreeze: () => o.held,
+    });
+    registry.registerSystem({ id: 'hunt', holdsFreeze: () => 'other' in o });
+    const guard = new FreezeGuard({ ...ctx, cinematic: { cameraOwner: 'camera' in o ? o.camera : null } } as unknown as GameContext, registry);
+    registry.update(1 / 60, ctx as unknown as GameContext);
+    expect(registry.isLive('menagerie')).toBe(false);
+    expect(pl.frozen).toBe(stillFrozen);
+    expect(pl.lookLocked).toBe(stillFrozen);
+    guard.dispose();
     effect.dispose();
   });
 });

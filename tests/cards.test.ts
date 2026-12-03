@@ -342,6 +342,39 @@ describe('HUD toast slot', () => {
     expect(toast()).toBeNull();
   });
 
+  it('shows a time-sensitive receipt beside a long line within three game seconds', () => {
+    const { d, toast } = rig();
+    d.dialogueOpen = () => true;
+    d.soft('dialogue', true, 'long line');
+    d.enqueueToast('Gezählt: 19 Häuschen im Rund', 3500, undefined, 'receipt');
+    d.tick(2.9);
+    expect(toast()).toBeNull();
+    d.tick(0.1);
+    expect(toast()).toBe('Gezählt: 19 Häuschen im Rund');
+    d.tick(3.4);
+    expect(toast()).toBe('Gezählt: 19 Häuschen im Rund');
+    d.tick(0.2);
+    expect(toast()).toBeNull();
+  });
+
+  it('drops an unseen receipt after twenty game seconds behind a screen hold', () => {
+    const { d, toast } = rig();
+    d.hold('cinematic', true);
+    d.enqueueToast('Wandernde Steine 1/4', 4200, undefined, 'receipt');
+    d.tick(19);
+    d.tick(100, true);
+    d.hold('cinematic', false);
+    d.tick(0);
+    expect(toast()).toBe('Wandernde Steine 1/4');
+    d.dismissNotice();
+    d.hold('cinematic', true);
+    d.enqueueToast('Der Türgriff', 4200, undefined, 'receipt');
+    d.tick(20);
+    d.hold('cinematic', false);
+    d.tick(0);
+    expect(toast()).toBeNull();
+  });
+
   it('puts a slide-in card aside for the pickup and gives it back the slot afterwards', () => {
     const { d, toast } = rig();
     const dismiss = () => d.release('reward');

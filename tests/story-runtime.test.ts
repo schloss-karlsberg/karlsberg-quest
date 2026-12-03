@@ -33,6 +33,7 @@ import { Waymark } from '../src/ui/waymark';
 import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
 import walk from '../src/systems/walk';
+import { CAMPAIGN_WALKS } from '../src/systems/walk/campaign';
 import { t } from '../src/i18n';
 import { runMarkedCampaign } from './marked-campaign';
 
@@ -1681,6 +1682,56 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(heardIds()).not.toContain('laub.k2.aufstehen');
   });
 
+  it('gives one mid-route remark when slipping dark and low around the frost patrol', async () => {
+    const initial = createInitialState();
+    initial.era = '1793-02';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2' };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const heard = vi.fn();
+    const id = 'laub.k2.patrouille.rand';
+    game.events.on('dialogue:say', (line) => { if (line.id === id) heard(); });
+    game.player.setStance('crouch');
+    game.player.teleport(1500, -542);
+    game.events.emit('game:start', { resumed: true });
+    for (let i = 0; i < 12; i++) game.tick(0.25);
+    expect(heard).not.toHaveBeenCalled();
+    dialogue.flush();
+    game.player.teleport(1456, -559);
+    game.tick(0.25);
+    expect(heard).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 25; i++) game.tick(0.25);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['k4_7', 'k4_8'])('wakes near the Ehrenhof after a trench knockout during %s', async (beat) => {
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat };
+    initial.flags = { 'shift.allowed': true, 'shift.target': '1796',
+      'shift.x': beat === 'k4_7' ? 1216 : 1386, 'shift.z': beat === 'k4_7' ? -1114 : -1477, 'shift.r': 60 };
+    initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k4.graeben'], quests: {
+      'q.k4.steinplatz': { state: beat === 'k4_7' ? 'active' : 'done', counts: { brecher: 1 }, t: 0 },
+      'q.k4.graeben': { state: 'active', counts: { west: 2 }, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    game.player.teleport(1232, -1188);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    game.events.emit('player:caught', { by: 'combat' });
+    for (let i = 0; i < 16; i++) game.tick(0.25);
+    expect(game.era.current).toBe('today');
+    expect(game.state.state.systems.story?.beat).toBe(beat);
+    expect(Math.hypot(game.player.position.x - 1216, game.player.position.z + 1114)).toBeLessThan(80);
+    expect(game.state.state.systems.quests?.quests['q.k4.graeben']).toMatchObject({
+      state: 'active', counts: { west: 2 },
+    });
+    // Round-17 review: after the wake the k4_7 entry objective („Durch die Bresche … zu den
+    // Gräben“) came back three seconds later and led into the present, 85 m from any Q.
+    for (let i = 0; i < 40; i++) game.tick(0.25);
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k4.hof-anker', x: 1216, z: -1114 });
+  });
+
   it('keeps the timed trench hint available after a detour through the present', async () => {
     const initial = createInitialState();
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
@@ -1815,6 +1866,131 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.flags['flag.k1_kleid']).toBe(route);
     expect(game.state.state.systems.quests?.quests['q.k1.kleider']).toMatchObject({ state: 'done', counts: { rock: 1 } });
     expect(topics()).not.toContain('rock');
+  });
+
+  it.each(['edge', 'talk'])('hands over Liese’s coat when returning by %s after the Zettel', async (route) => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    const game = await boot(initial, { withChronik: true });
+    const flags = game.state.mutable.flags;
+    const handover = { npc: 'liese', handled: false };
+    game.player.teleport(LIESE.x + 5.2, LIESE.z);
+    game.events.emit('npc:handover', handover);
+    expect(flags['disguise.coat']).toBeUndefined();
+    flags['quest.q.k1.kleider.zettel'] = 3;
+    game.tick();
+    expect(flags['disguise.coat']).toBeUndefined(); // The earlier talk cannot pick it up later.
+    if (route === 'edge') {
+      game.player.teleport(LIESE.x + 4.7, LIESE.z);
+      game.tick();
+    } else {
+      game.events.emit('npc:handover', handover);
+      expect(handover.handled).toBe(true);
+    }
+    expect(flags['flag.k1_kleid']).toBe('geliehen');
+  });
+
+  it.each([[false, 'Taste V'], [true, 'Unter „Erkunden“ auf „Geisterblick“ tippen']])(
+    'gives the Geisterblick instruction for the active controls (touch: %s)', async (touchMode, instruction) => {
+      const initial = createInitialState();
+      initial.era = '1789';
+      initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_6' };
+      const game = await boot(initial, { withChronik: true });
+      Object.assign(game.ctx.input, { touchMode, bindings: { fly: ['KeyV'] } });
+      const line = vi.fn();
+      game.events.on('dialogue:say', ({ id, text }) => { if (id === 'laub.k1.flug') line(text); });
+      game.era.set('today');
+      game.tick();
+      for (let i = 0; i < 12; i++) game.tick(0.25);
+      expect(line).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(instruction));
+    },
+  );
+
+  it('keeps gate directions at the approach and the Knigge comment after the gate echo', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
+    const game = await boot(initial, { withChronik: true });
+    game.player.teleport(LIESE.x, LIESE.z);
+    const heard = vi.fn();
+    game.events.on('dialogue:say', heard);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    game.events.emit('quest:command', { op: 'start', id: 'q.k1.ankunft' });
+    game.tick(1);
+    const approach = expect.objectContaining({ text: expect.stringContaining('Wir gehen hinein.') });
+    const knigge = expect.objectContaining({ id: 'laub.k1.wahrhaftig' });
+    expect(heard).not.toHaveBeenCalledWith(approach);
+    game.player.teleport(1170, -1113);
+    game.tick(1);
+    expect(heard).toHaveBeenCalledWith(approach);
+    game.state.mutable.flags['court.admitted'] = true;
+    game.events.emit('court:admitted', { watcher: 'gardist-tor' });
+    for (let i = 0; i < 20; i++) game.tick(0.25);
+    expect(heard).not.toHaveBeenCalledWith(knigge);
+    game.state.mutable.inventory.clues.push('clue.k1.wache');
+    game.tick(1);
+    expect(heard).toHaveBeenCalledWith(knigge);
+  });
+
+  it('says the date at Taleingang and the Hohenburg fact at Westblick once each', async () => {
+    const initial = createInitialState();
+    initial.era = 'today';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_1' };
+    const game = await boot(initial);
+    const heard: string[] = [];
+    game.events.on('dialogue:say', ({ text }) => heard.push(text));
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    game.player.teleport(497, -900);
+    game.tick(0.1);
+    game.events.emit('quest:command', { op: 'complete', id: 'q.k4.zettel' });
+    game.tick(0.1);
+    expect(heard.filter((line) => /Siebzehnhundertsechsundneunzig/.test(line))).toHaveLength(1);
+    game.era.set('1796');
+    game.dialogue().goto('k4', 'k4_3');
+    game.events.emit('quest:command', { op: 'start', id: 'q.k4.karren' });
+    game.events.emit('clue:found', { id: 'clue.k4.hohenburg', kind: 'place' });
+    game.events.emit('quest:command', { op: 'complete', id: 'q.k4.karren' });
+    game.tick(0.1);
+    expect(heard.filter((line) => /1714/.test(line))).toHaveLength(1);
+  });
+
+  it.each(['flight', 'travel'])('holds walk remarks during %s and resumes walking on the leg', async (mode) => {
+    const initial = createInitialState();
+    initial.era = 'today';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_7' };
+    const game = await boot(initial, { withChronik: true });
+    const leg = CAMPAIGN_WALKS.find((walk) => walk.id === 'k1-karlslust')!;
+    const place = (s: number) => {
+      Object.assign(game.player.position, leg.path.pointAt(s));
+      game.tick();
+    };
+    const [first, second, third] = leg.remarks;
+    const player = game.ctx.player;
+    const dialogue = game.dialogue();
+    const remarks = vi.fn();
+    game.events.on('walk:remark', remarks);
+    place(first!.at - 1);
+    place(first!.at + 1);
+    expect(remarks).toHaveBeenCalledWith({ npc: 'laub', id: first!.line });
+    expect(dialogue.state().dialogue?.id).toBe(first!.line);
+
+    if (mode === 'travel') game.pauseReasons.add('travel');
+    else player.flying = true;
+    game.tick(0.1);
+    expect(dialogue.state().dialogue?.id).not.toBe(first!.line);
+    for (let s = first!.at + 2; s < second!.at + 2; s += 1) place(s);
+    expect(remarks).toHaveBeenCalledTimes(1);
+
+    if (mode === 'travel') {
+      game.events.emit('travel:arrived', { id: 'travel-target', from: { x: 0, z: 0 } });
+      game.pauseReasons.delete('travel');
+    } else player.flying = false;
+    place(second!.at + 2);
+    for (let s = second!.at + 3; s < third!.at + 2; s += 1) place(s);
+    expect(remarks.mock.calls.flat().map((r) => r.id)).toEqual([first!.line, third!.line]);
   });
 
   it('requires the coat for both the Hofgärtner’s paper topic and the clue grant', async () => {

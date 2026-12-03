@@ -89,6 +89,24 @@ it('lets a priority hint wait behind an ordinary radio line already on screen', 
   expect(shown).toEqual(['laub', 'map']);
 });
 
+it('finishes reading the Wachhaus caption before its longer recording ends', () => {
+  const id = 'laub.k2.irrlichter';
+  const clip = { playing: true, done: false, stop: vi.fn() };
+  const clips = {
+    preload: vi.fn(),
+    take: () => ({ id, seconds: 13.5, buffer: {} }),
+  } as unknown as PresenterOptions['clips'];
+  const voice = { playClip: () => clip } as unknown as PresenterOptions['voice'];
+  const { presenter } = setup(false, undefined, { voice, clips, reducedMotion: () => false });
+  presenter.enqueue(line(id, { ms: 5600, text: 'Und um das Feuer tanzt, was kein Funke ist. Solange die Lichter da sind, erinnert sich hier niemand. Löschen Sie sie.' }));
+  for (let i = 0; i < 7 * 60; i++) presenter.update(1 / 60);
+  expect(presenter.reading).toBe(true);
+  for (let i = 0; i < 2 * 60; i++) presenter.update(1 / 60);
+  expect(presenter.reading).toBe(false);
+  expect(presenter.current?.id).toBe(id);
+  expect(clip.stop).not.toHaveBeenCalled();
+});
+
 it('keeps a short recording visible for the full reading time with other speakers waiting', () => {
   const clip = { playing: true, done: false, stop: vi.fn() };
   const clips = {

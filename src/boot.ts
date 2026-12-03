@@ -6,6 +6,7 @@ import type { EraController, GameContext, PauseController } from './core/context
 import { slideThroughCrowd, type CrowdCircle, type TourCrowd } from './world/crowd';
 import { ERA_INFO, type Era, isEra } from './core/era';
 import { EventBus } from './core/events';
+import { FreezeGuard } from './core/freeze-guard';
 import { FixedStepLoop, frameCap, renderRate } from './core/loop';
 import { motionTime, screenFlashScale } from './core/motion';
 import { SaveManager, SettingsStore, defaultStorage } from './core/save';
@@ -107,6 +108,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   const systems = new SystemRegistry();
 
   let started = false;
+  let freezeGuard: FreezeGuard | null = null;
   let modalOpen = 0;
   let renderLost = false;
   /** performance.now() of the last change of the modal stack (render pacing: a live modal settles at the cap). */
@@ -459,6 +461,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       if (input.wasPressed('cameraMode') && !pause.paused) settings.update((d) => (d.cameraMode = player.cameraMode === 'third' ? 'first' : 'third'), 'cameraMode');
       player.update(dt);
       systems.update(dt, ctx);
+      // beside the runner: a disabled fx cannot leave a crossing (and the player) frozen
+      freezeGuard?.tick(dt);
       // Card, notice and HUD holds count game time, after the systems published this step's prompts
       // (src/ui/cards.ts): a rendered frame never ages them, so `?manual` steps and slow renderers
       // see the same timing as 60 fps play.
@@ -884,6 +888,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   }
 
   // ---- feature systems
+  // before init: a system that fails to init while it froze the player is caught too
+  freezeGuard = new FreezeGuard(ctx, systems);
   for (const load of SYSTEM_LOADERS) {
     try {
       const mod = await load();

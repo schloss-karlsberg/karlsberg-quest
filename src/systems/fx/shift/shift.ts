@@ -133,6 +133,7 @@ export class ShiftEffect {
   private terrainJob: TerrainCloudJob | null = null;
   private savedVol: { ambience: number; music: number } | null = null;
   private wasFrozen = false;
+  private stalledFor = 0;
   private onDone: (() => void)[] = [];
   private warmSet: (Points | LineSegments)[] | null = null;
   private veilMode: ShiftCurves['veil'] = 'none';
@@ -200,12 +201,15 @@ export class ShiftEffect {
     this.reduced = opts.reduced;
     this.reason = opts.reason;
     this.active = true;
+    this.frozen = false;
+    this.stalledFor = 0;
+    this.pendingNewTrees = -1;
     this.t = 0;
     this.midDone = false;
     this.veilMode = 'none';
     ctx.save?.hold('shift', true);
     // Interrupted set pieces can give up their movement lock before the shift takes over.
-    ctx.events.emit('shift:begin', { from: this.from, to });
+    ctx.events.emit('shift:begin', { from: this.from, to, reason: this.reason });
     this.center.copy(ctx.player.position);
     this.wasFrozen = ctx.player.frozen;
     ctx.player.frozen = true;
@@ -281,6 +285,13 @@ export class ShiftEffect {
     this.ctx.scene.add(p);
   }
 
+  /** If the visual clock stops, settle the crossing on the independent fixed-step clock. */
+  tick(dt: number): void {
+    if (!this.active) return;
+    this.stalledFor += dt;
+    if (this.stalledFor >= 4) this.finish();
+  }
+
   /** Advance the effect clock (real frame time). */
   advance(dt: number): void {
     if (!this.active) return;
@@ -291,7 +302,9 @@ export class ShiftEffect {
   /** Jump to an effect time (debug scrubbing; crossing the midpoint switches the era). */
   setTime(t: number): void {
     if (!this.active) return;
-    this.t = Math.max(0, t);
+    const next = Math.max(0, t);
+    if (next > this.t) this.stalledFor = 0;
+    this.t = next;
     const mid = this.reduced ? SHIFT_MID_REDUCED : SHIFT_MID;
     const dur = this.reduced ? SHIFT_DURATION_REDUCED : SHIFT_DURATION;
     if (!this.midDone && this.t >= mid) this.midpoint();

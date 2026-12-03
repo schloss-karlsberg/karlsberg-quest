@@ -123,6 +123,7 @@
           "text": "Die Karren bringen die Quader hinunter. Sehen wir nach, wer sie dort zählt."
         }
       ],
+      "history_at_turnin": 0,
       "history": [
         {
           "speaker": "laub",
@@ -779,7 +780,7 @@
         },
         {
           "speaker": "peter",
-          "text": "Oben im Schutt vom Ehrenhof liegt noch einer, sagen die Fuhrleute. Aber da krabbelt was Graues drin. Holst du ihn? Ich kann den Karren nicht stehen lassen."
+          "text": "Oben im Schutt vom Ehrenhof liegt noch einer, sagen die Fuhrleute. Aber da krabbelt was Graues drin. Holen Sie ihn? Ich kann den Karren nicht stehen lassen."
         }
       ],
       "turnin_lines": [

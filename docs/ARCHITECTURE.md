@@ -340,6 +340,13 @@ export default defineSystem({
 
 Rules
 - A system that throws in `init/update/frame` is disabled and logged; the game keeps running.
+- The freeze guard (`src/core/freeze-guard.ts`, ticked after `systems.update`) keeps a disabled
+  system from leaving the player frozen. A crossing whose fx system is disabled is settled after
+  4 game seconds without a milestone ('shift:settle' first, then the era switch, 'shift:done' and
+  the released save hold on its own). Freeze owners report `holdsFreeze()` (fx: crossing and
+  Kabinett door, story: caught curtain and endings, hunt, court, menagerie, quelle); when one of
+  them is disabled while it holds the freeze, and no other live system or the cinematic camera does,
+  the player moves again. The cinematic camera takeover (boot) is not covered.
 - Talk to other features through `ctx.events` and `ctx.state`, not by importing each other.
 - Persist everything that must survive a reload in your slice (`ctx.state.slice(id, init)`),
   JSON-serialisable only. Call `ctx.save.autosave('reason')` at meaningful moments. Passing
@@ -392,7 +399,7 @@ Rules
 | `era` | `current`, `info` (`terrain`, `palace`, `spiritView`, `night`), `set(era)` |
 | `content` | `ContentDB`: `facts/nouns/clues/cases/speakers/dialogue/hints` maps, `cluesAt(x,z,era)`, `dialogueFor(event)` |
 | `systems, loop, pause` | registry, loop (`time`, `tick`, `step`, `advance`, `renderOnce`, `requestRender(n)`, `pace`, `manual`, `paused`; §3), pause stack |
-| `cinematic` | Camera takeover (boot's override slot, `src/systems/cinematic/takeover.ts`): `takeCamera(owner, fn, { showAvatar = true, freeze = true, onRelease })` → false while another owner holds it; `releaseCamera(owner)`; `cameraOwner`. `fn(cam)` runs every drawn frame after the rig; released automatically on `shift:done` / `era:change` / `player:died` / `save:loaded`; the hand-back eases the last shot into the rig's placement over 0.4 s (a cut with reduced motion); `freeze` sets `frozen` + `lookLocked` and restores them and yaw / pitch. A play spec's `face` target (TASK-080) applies when the shot is played out or skipped: after that restore the player's yaw / pitch point at it (pitch in the over-the-shoulder range), so the hand-back eases onto it; forced ends (era change, death, a load, another shot) keep the old look. `camera:override { active }` on every change of the slot (also the debug `setCamera`). Never write `camera.position` from a `frame()` outside it |
+| `cinematic` | Camera takeover (boot's override slot, `src/systems/cinematic/takeover.ts`): `takeCamera(owner, fn, { showAvatar = true, freeze = true, onRelease })` → false while another owner holds it; `releaseCamera(owner)`; `cameraOwner`. `fn(cam)` runs every drawn frame after the rig; released automatically on `shift:begin` / `shift:done` / `era:change` / `player:died` / `save:loaded`; the hand-back eases the last shot into the rig's placement over 0.4 s (a cut with reduced motion); `freeze` sets `frozen` + `lookLocked` and restores them and yaw / pitch. A play spec's `face` target (TASK-080) applies when the shot is played out or skipped: after that restore the player's yaw / pitch point at it (pitch in the over-the-shoulder range), so the hand-back eases onto it; forced ends (era change, death, a load, another shot) keep the old look. `camera:override { active }` on every change of the slot (also the debug `setCamera`). Never write `camera.position` from a `frame()` outside it |
 | `debug, params, t` | `?debug`, URL params, i18n |
 
 HUD slots (`ctx.ui.hud`): `dock('vitals' | 'boss' | 'feed', el, order)` (Action-RPG docks: bottom-left
@@ -958,13 +965,17 @@ scenery ──world.collider.setSolids / setPassZones──▶ player, hunt, men
 Ownership rules that came out of integration:
 - **Q (era shift)** belongs to the story: press inside the anchor (`flags shift.allowed/target/x/z/r`,
   no x/z = anywhere), hold 1.2 s in the past to return; ignored while an fx transition runs. fx
-  only reads Q itself when no `story` system is registered.
+  only reads Q itself when no `story` system is registered. A crossing takes the movement lock
+  after camera hand-back. If the visual clock stops advancing for four seconds of game time, the
+  fixed steps finish the crossing and release its lock through the normal completion path.
 - **Caught screen** belongs to the story. hunt plays its rush and fades to black, then hands over
   at `player:caught` (no title of its own, sequence ends when the story resumes); fx shows its
   smoke/oblivion card only without a story system.
 - **The pack lives in one era**: hunt stops on every `era:change` (reason `'era'`); the story
   re-issues `threat:configure` when a beat (or a load / caught resume) wants it again. fx stops
-  fire outside 1793-07 and oblivion outside 1796 by itself.
+  fire outside 1793-07 and oblivion outside 1796 by itself. Fire keeps the first Rauch hint and the
+  per-building retry in the existing save flags. The retry changes the breathing rate once per
+  building, while the smoke warning follows the live meter.
 - **Echo lines** (dialogue with trigger `{event:'echo:start'}`) are played by the Chronik; the
   story's trigger runner skips `echo:*` events, and dialogue from `placeholder` packs unless `?placeholder`.
 - **Conversations and barks**: `npc:talk` lines are played by the npc system, bark lines
@@ -2581,7 +2592,10 @@ Each RPG track adds its own subsection here when it fills its system in.
   The indoor door graph (`world.routeTo`) leads to the next entrance, room or stair. Outside
   approaches prefer doors of the destination building connected to the target room. A doorway
   keeps its crossing direction through the reveal, and a room route stays in the room and its
-  selected opening. A door covered by walking collision is excluded. An open carriage passage
+  selected opening. Story marker coordinates inherit the quest objective's room even after the
+  quest step has been counted. A door covered by walking collision is excluded. If an indoor route
+  is disconnected, its instruction stays visible while the direct marker is hidden.
+  An open carriage passage
   can carry a ground leg across the courtyard network. Approaches to another wing look for a
   way around its passage first. The third-person camera boom
   can follow that passage through the archways while keeping the walls and ceiling as limits.

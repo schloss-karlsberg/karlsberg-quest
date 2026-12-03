@@ -67,7 +67,7 @@ async function boot(ending: EndingId, flags: Record<string, string | boolean> = 
     player: { position: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, stance: 'stand', stats: { lanternLit: false, speed: 0 }, teleport() {}, writeState() {} },
     camera: new PerspectiveCamera(),
     loop: { manual: true },
-    pause: { paused: false },
+    pause: { paused: false, reasons: new Set<string>() },
     audio: { ctx: null, bus: () => null, bindVoiceEmitter: () => () => {} },
     input: { touchMode: false, requestLock, releaseLock() {}, wasPressed: () => false },
     ui: {

@@ -411,6 +411,8 @@ Echoes follow game time. Leaving a staged memory files it in the field book and 
 controls and notice slot back. Lamp oil pauses through conversations, cinematics and boss fights.
 Ambient remarks leave the oil running.
 
+The Baumagazin gives a sound caption as its second-wave break starts. The Wachhaus briefing releases its reading hold after the caption, while the voice recording can finish. Laub's hound warning to douse the lantern expires when the light goes out, and the crouched route around the winter patrol has a midpoint remark.
+
 ### 3.3 The Chronik (deduction)
 
 > Historical design from 0.2. The campaign awards sourced Codex entries through quests, discoveries and conversations.
@@ -422,6 +424,8 @@ The Chronik is the lost chronicle of the palace's last years, rebuilt page by pa
 - **Hints:** the compass voice gives graded nudges after a set time, never solutions. A gentle mode shows which entries are already correct.
 - **Tooling:** a clue-structure checker (in development) proves that every case can be solved from the clues placed in the world, before any content ships.
 
+In Chronik echoes, documented quotations retain quotation marks and carry their source in the subtitle and transcript. The fireworks and burning of the palace are staged scenes. Esebeck's words appear in Mannlich's memoir. [Mannlich, p. 390](https://archive.org/details/eindeutschermale00mann/page/390/mode/1up) Mannlich's account of the fire is based on reports he received. [Mannlich, p. 461](https://archive.org/details/eindeutschermale00mann/page/461/mode/1up)
+
 ### 3.4 Tension beyond combat (threats you escape, not fight)
 
 | Pressure | Feeling | Counterplay |
@@ -432,6 +436,8 @@ The Chronik is the lost chronicle of the palace's last years, rebuilt page by pa
 | **Aufmerksamkeit** (the court, 1789) | Being a stranger in plain sight | Dress the part, walk calmly, keep the staff away, stay out of the watchers' fans; caught means escorted out, never hurt |
 
 Each pressure has a clear telegraph (a horn, a smell of smoke, stones fading) and a caption for players who can't rely on sound.
+
+The Bleiche coat lead goes around the ends of the drying lines and behind the second rope. The Karlslust patrol now crosses the marked approach to the Rondell and gives the same 12-second opening calm as the winter patrol. In a fixed-step traversal with a 10-second reading stop, the patrol caught the upright, lit player after 20 seconds near (1841, 278). Crouched, unlit players from four positions around the fight reached the Rondell in 62–69 seconds without an alert.
 
 ## 4. World, setting & story
 
@@ -453,6 +459,39 @@ The MVP plays in the real `karlsberg` area (3 × 3 km). v1.0 extends to the `ove
 _Everything in this section is fiction unless it cites a fact from §2.1._
 
 **Premise (D-010, the guided tour).** The player (player-named, any gender) is an ordinary visitor on a guided tour of the Karlsberg on a mid-November afternoon. The guide (placeholder name **Gerold Imhoff**, modelled on a real guide whose consent is pending) leads a group of 15 from the Wanderparkplatz at the forest edge along the Felsenpfad and the Karlsbergweiher to the Karlsbergquelle. The group includes modern doubles of the historical cast; modern Jost has two dogs. On the way the wind picks up and the dogs run barking into the forest (a foreshadowing of the Meute), a roe doe and her fawn are the first wow moment and the sneak tutorial, and Marlene, a forester, lends the visitor her Messstab at the Weiher. Tour design: [Prolog „Die Führung“](../content/bible/01-prolog.md).
+
+Walking remarks pause during flight and map travel. They follow the route again when the player
+continues on foot.
+
+Laub gives the gate directions on approach and the Knigge comment after the gate echo. The
+Taleingang gives the date once, and the Westblick speaks the Hohenburg fact at discovery.
+
+Pickup and counter notices use the side HUD dock. They start during a long dialogue line after
+three game seconds if the dock is clear. A notice still blocked after 20 seconds is dropped.
+
+The quest tracker and world lead retire clues already recorded in the Chronik. An optional
+objective tied to an era appears in the tracker when the player is in that era.
+
+The Gräben still have five Gruslinge per trench. They emerge as two, two and one, with four
+seconds to recover after each pair. A knockout keeps the unfinished Gräben objective and its
+Ehrenhof return. The Brunnen takes over as return anchor as the player approaches it.
+
+Laub's Karlslust flight directions name the current Geisterblick key. On touch they name the
+Geisterblick button under „Erkunden“.
+
+After the Zettel fight, Liese hands over the coat anywhere her talk prompt can open. Talking to
+her also hands over the coat if she has moved away from her post.
+
+An era crossing completes and returns movement control if its animation stops advancing for four seconds of game time.
+
+The July Festsaal approach follows the vestibule entrance and the Prunktreppe to the upper floor.
+Scenery fire keeps interior doors open for that approach. A disconnected indoor route keeps its instruction visible.
+The first smoke exposure teaches crouching and fresh air beside the Rauch meter (on touch and on
+screens up to 500 px high as a caption line; on touch the meter stands left of the thumb arc). Above two thirds,
+the meter tells the player to get out. In a burning room, the first attempt lasts about 15 seconds
+standing or 30 crouched (an upright player who follows the marker up the Prunktreppe reaches the
+Festsaal at about three quarters). After one smoke knockout in that building, later attempts last 18 or 36
+seconds respectively. The player wakes outside the smoke at the Ehrenhof in the present.
 
 **The first shift.** The first time travel is not a keybind. At the **Karlsbergquelle**, a real spring in the ravine below the Orangerie where the Karlsbergbach begins (fact, codex cx.41), the player takes a break while the group walks on. A brass surveyor's compass from the 1840 Bavarian survey lies in the water, and it talks (Laub). Touching the water stops the moment, the brook runs backwards, and the land shifts to 1789, where an invented baroque Brunnenstube stands (fiction, cx.42). The visitor stays there: „Der Hof“ begins at the spring in 1789, outside the palace gate, and introduces combat (D-012; until 2026-11-28 the first visit lasted a moment and the chapter opened the next morning with a second touch). A drop of that water now sits in the Bussole, which is why Q works later at places that remember. The whole time journey happens during that break; the Quelle is the home base and wake spot.
 
@@ -585,6 +624,8 @@ The present-day Bauwagen is a fictional optional discovery beside the forest tra
 - **Audio:** browsers need a click before audio can play. The code still makes that click "light the lantern" on a screen from the earlier concept (legacy, to be replaced by a tour intro, TASK-007). The hunting horn is the main threat telegraph, and the hounds are placed in 3D space.
 - **Accessibility:** subtitles; visual indicators for threat sounds; colour-blind-safe era palettes; reduced motion; remappable keys; gentle mode.
 - **Asset sourcing:** CC0 assets from the listed sites (D-009, docs/ART-DIRECTION.md §8).
+
+The third-person lens checks indoor walls at the height of each probe, can look over the Prunktreppe balustrade, and keeps an open Festsaal doorway clear below its lintel. The balustrade still blocks the player's movement between flights.
 
 ## 8. Technical approach
 

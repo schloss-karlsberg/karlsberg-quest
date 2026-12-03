@@ -274,7 +274,7 @@ const dialogue = [
     ['echo.k3.fackel.02', 'kommissaer', 'Im Namen der Nation!', [P('S. 461')]],
     ['echo.k3.fackel.03', 'menge', 'Ça ira! Ça ira!', [src('M1910', 'S. 461; Liedtext „Ah! ça ira“ 1790, gemeinfrei')]],
     ['echo.k3.fackel.04', 'geraeusch', '[Glas klirrt]'],
-    ['mannlich.14', 'mannlich', '„Dann setzte es der Kommissär im Namen der Nation mit brennender Fackel in Flammen.“', [Z(`S. 461 (${MANNLICH_NICHT_DABEI})`)]],
+    ['mannlich.14', 'mannlich', '„Dann setzte es der Kommissär im Namen der Nation mit brennender Fackel in Flammen …“', [Z(`S. 461 (${MANNLICH_NICHT_DABEI})`)]],
   ]),
   say('laub.k3.hinauf', 'laub', 'Hinauf. Jetzt, nicht gleich.', beat('3.8'), { once: true, priority: 10 }),
   say('laub.k3.feuer', 'laub', '(hustend) Von unten nach oben. Erst das Stroh im Erdgeschoss, dann die Treppen, dann der Saal. Die gewölbte Küche brennt zuletzt. Gewölbe sind geduldig.', found('clue.k3.feuer'), { once: true }),

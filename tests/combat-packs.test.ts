@@ -128,6 +128,27 @@ describe('packs: elites and escorts', () => {
 });
 
 describe('the pack fights together', () => {
+  it('releases five trench Gruslinge in pairs with a break after a pair falls', () => {
+    const { s, groups } = sim();
+    const group = 'q.k4.graeben.west';
+    upsertGroup(groups, { group, kind: 'grusling', era: '1796', x: 1232, z: -1188, count: 5, tier: 4 });
+    const advance = (dt: number) => run(s, dt, { x: 1232, z: -1188, era: '1796' });
+    s.sync('1796', 'day', 1232, -1188);
+    expect(s.live()).toHaveLength(2);
+    expect(s.killNow(group)).toBe(2);
+    advance(0.25);
+    expect(s.live()).toHaveLength(0);
+    advance(4);
+    expect(s.live()).toHaveLength(2);
+    expect(s.killNow(group)).toBe(2);
+    advance(0.25);
+    expect(s.live()).toHaveLength(0);
+    advance(4);
+    expect(s.live()).toHaveLength(1);
+    expect(s.killNow(group)).toBe(1);
+    expect(groups[group]?.killed).toBe(5);
+  });
+
   it('keeps later trench packs dormant on older saves with all three groups already spawned', () => {
     const { s, groups } = sim();
     const q = (k4 as QuestFile).quests.find((q) => q.id === 'q.k4.graeben')!;
@@ -138,17 +159,19 @@ describe('the pack fights together', () => {
       if (o.id === 'nord') groups[group]!.killed = 2;
     }
     const roots = () => [...new Set(s.live().map((e) => e.group.split('+')[0]))];
-    const sync = () => s.sync('1796', 'day', 1232, -1188);
-    sync();
+    const step = (seconds: number) => run(s, seconds, { x: 1232, z: -1188, era: '1796' });
+    step(0.1);
     expect(roots()).toEqual(['q.k4.graeben.west']);
-    s.killNow('q.k4.graeben.west');
-    sync();
-    expect(roots()).toContain('q.k4.graeben.nord');
-    expect(roots()).not.toContain('q.k4.graeben.sued');
-    expect(s.live().filter((e) => e.group === 'q.k4.graeben.nord')).toHaveLength(3);
-    s.killNow('q.k4.graeben.nord');
-    sync();
-    expect(roots()).toContain('q.k4.graeben.sued');
+    for (const n of [2, 2, 1]) {
+      expect(s.killNow('q.k4.graeben.west')).toBe(n);
+      step(4.1);
+    }
+    expect(roots()).toEqual(['q.k4.graeben.nord']);
+    for (const n of [2, 1]) {
+      expect(s.killNow('q.k4.graeben.nord')).toBe(n);
+      step(4.1);
+    }
+    expect(roots()).toEqual(['q.k4.graeben.sued']);
   });
 
   it.each([0, 1, 2])('rebuilds the frost detour after a knockout with %i saved kills and no extra hounds', (kills) => {

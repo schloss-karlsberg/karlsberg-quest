@@ -361,6 +361,18 @@
           "do": [{ "do": "say", "line": "laub.k2.weg", "until": {"any": [{"flag": "k2.patrol_clear"}, {"not": {"era": "1793-02"}}]}, "delay": 0.5 }]
         },
         {
+          "id": "k2_2-rand",
+          "when": { "all": [
+            { "flag": "k2.augen" }, { "lantern": false }, { "stance": "crouch" },
+            { "enter": { "x": 1456, "z": -559, "r": 9, "era": "1793-02" } }
+          ] },
+          "do": [{
+            "do": "say", "id": "laub.k2.patrouille.rand", "speaker": "laub",
+            "text": "Hören Sie die Pfoten? Die bleiben bei den Apfelbäumen. Wir bleiben am Rand.",
+            "until": { "any": [{ "flag": "k2.patrol_clear" }, { "not": { "era": "1793-02" } }] }
+          }]
+        },
+        {
           "id": "k2_2-sicher",
           "when": { "all": [{ "flag": "k2.augen" }, { "enter": { "x": 1478, "z": -584, "r": 7, "era": "1793-02" } }] },
           "do": [

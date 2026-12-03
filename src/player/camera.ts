@@ -127,6 +127,11 @@ const INDOOR_LIFT = 0.32;
 const INDOOR_SHOULDER = 0.5;
 /** An enemy closer than this to the lens (m from its body) lifts the camera over it (F-08). */
 export const ENEMY_CLEAR = 1.3;
+/**
+ * Indoors the fight lifts raise the lens at most this much per metre it stands back from the head
+ * (about 35°); the walking camera's own height (indoor lift, squeeze rise) stays (round 17).
+ */
+export const INDOOR_STEEP = 0.7;
 /** Sweep step along the boom (m): thinner than twice the probe radius, so no wall slips through. */
 const STEP = 0.25;
 /** Keep phone sweeps within 10 m at the same spacing as the boom. */
@@ -754,6 +759,14 @@ export class CameraRig {
     }
     this.enemyLift = ease(this.enemyLift, wantEnemy, 7, 1.5, dt, instant);
     _c.y += this.enemyLift;
+    // a room: the fight lift and the lift over an enemy may not climb a short boom into a view
+    // from above (round 17: vestibule and Prunktreppe foot); the walking camera's own height stays
+    if (ind > 0) {
+      const hor = Math.hypot(_c.x - this.pivot.x, _c.z - this.pivot.z);
+      const walking = _c.y - this.enemyLift - this.lift - this.bodyLift;
+      const cap = Math.max(walking, this.pivot.y + hor * INDOOR_STEEP);
+      if (_c.y > cap) _c.y -= (_c.y - cap) * ind;
+    }
     // never below the ground (slopes behind you lift the camera instead), never through the ceiling
     const g = world.heightAt(_c.x, _c.z, o.y) + GROUND_CLEAR;
     if (_c.y < g) _c.y = g;
@@ -782,9 +795,10 @@ export class CameraRig {
     } else if (!focus) this.shotInit = false;
     // Shoulder offset, lift and the dialogue blend all move the lens after the boom sweep.
     // Check the sightline to that final spot, including a ridge between two clear endpoints.
-    if (space0 === -1) {
+    const roomEdge = walkingSpace >= 0 && !this.free(world, px, pz, o.y, walkingSpace, false, pyC);
+    if (space0 === -1 || roomEdge || (walkingSpace >= 0 && this.lensLimit !== null)) {
       const P = this.pivot;
-      const clear = this.sweep(world, P.x, P.z, px, pz, o.y, space0, STEP, P.y, pyC);
+      const clear = this.sweep(world, P.x, P.z, px, pz, o.y, space0, roomEdge ? 0 : STEP, P.y, pyC);
       const reach = Math.hypot(px - P.x, pz - P.z);
       const freeReach = reach * clear;
       if (this.lensLimit !== null && freeReach > this.lensLimit) this.lensLimit = ease(this.lensLimit, freeReach, 2.5, 2.5, dt, instant);
@@ -797,6 +811,7 @@ export class CameraRig {
         pz = P.z + (pz - P.z) * fraction;
         const rise = squeezeRise(limit);
         pyC = Math.max(P.y + (pyC - P.y) * fraction, P.y + rise, world.heightAt(px, pz, o.y) + GROUND_CLEAR);
+        if (ceil !== null) pyC = Math.min(pyC, ceil - CLEAR);
         if (!this.shotInit) {
           const pullTilt = frameTilt(px, pyC, pz, P.x, P.y, P.z, yaw, o.pitch, fov, -0.5);
           pitch = Math.max(PITCH_MIN_3P - 0.45, Math.min(PITCH_MAX_3P + 0.2, o.pitch + pullTilt));

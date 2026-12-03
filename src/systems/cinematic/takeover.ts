@@ -85,6 +85,8 @@ export class CameraTakeover implements CinematicCamera {
 
   constructor(private readonly deps: TakeoverDeps) {
     this.now = deps.now ?? (() => performance.now());
+    // Hand back movement before the crossing records and takes over the current lock.
+    deps.events.on('shift:begin', () => this.releaseAny('shift'));
     deps.events.on('shift:done', () => this.releaseAny('shift'));
     deps.events.on('era:change', ({ restoring }) => {
       if (!restoring) this.releaseAny('era');

@@ -30,7 +30,7 @@ function setupBarks() {
   const modals = { count: 0 };
   const subtitle = vi.fn();
   const ctx = { events, state, content, era, params: new URLSearchParams(), systems: new Map(),
-    player: { position: { x: 0, z: 0 }, yaw: 0, pitch: 0 }, ui: { modals, hud: { subtitle } } } as unknown as GameContext;
+    player: { position: { x: 0, z: 0 }, yaw: 0, pitch: 0, stats: { lanternLit: false } }, ui: { modals, hud: { subtitle } } } as unknown as GameContext;
   barks.init(ctx);
   barks.frame();
   return { ctx, window, era, events, state, save, line, modals, subtitle, idle, said, hooks: kq.barks!, step: (dt: number) => barks.update(dt) };
@@ -69,6 +69,20 @@ it('waits for quiet, drops requests after eight seconds, and respects Laub silen
   step(0.1);
   expect(said).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'marlene.bark.fly.1' }));
   expect(subtitle).toHaveBeenCalledExactlyOnceWith('marlene', 'Hier entlang.', expect.any(Number), true);
+});
+
+it.each(['dark', 'extinguished', 'lit'] as const)('checks the lantern when giving the hound warning (%s)', (sample) => {
+  const { ctx, events, line, step, modals, said } = setupBarks();
+  const id = 'laub.bark.hounds_near.02';
+  line(id, 'hunt:alert');
+  ctx.player.stats.lanternLit = sample !== 'dark';
+  modals.count = 1;
+  events.emit('hunt:alert', { state: 'suspicious', level: 0.3 });
+  if (sample === 'extinguished') ctx.player.stats.lanternLit = false;
+  modals.count = 0;
+  step(0.1);
+  if (sample !== 'lit') expect(said).not.toHaveBeenCalled();
+  else expect(said).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id, until: { lantern: false } }));
 });
 
 it('retires queued barks when leaving their era and accepts fresh requests there', () => {
