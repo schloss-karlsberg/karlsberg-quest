@@ -437,7 +437,7 @@ In Chronik echoes, documented quotations retain quotation marks and carry their 
 
 Each pressure has a clear telegraph (a horn, a smell of smoke, stones fading) and a caption for players who can't rely on sound.
 
-The Bleiche coat lead goes around the ends of the drying lines and behind the second rope. The Karlslust patrol now crosses the marked approach to the Rondell and gives the same 12-second opening calm as the winter patrol. In a fixed-step traversal with a 10-second reading stop, the patrol caught the upright, lit player after 24 seconds near (1836, 291). A crouched, unlit player reached the Rondell in 69 seconds without an alert.
+The Bleiche coat lead goes around the ends of the drying lines and behind the second rope. The Karlslust patrol now crosses the marked approach to the Rondell and gives the same 12-second opening calm as the winter patrol. In a fixed-step traversal with a 10-second reading stop, the patrol caught the upright, lit player after 20 seconds near (1841, 278). Crouched, unlit players from four positions around the fight reached the Rondell in 62–69 seconds without an alert.
 
 ## 4. World, setting & story
 

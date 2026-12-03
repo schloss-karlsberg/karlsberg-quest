@@ -880,11 +880,18 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
     return { lantern: k.ctx.player.stats.lanternLit, stance: k.ctx.player.stance };
   });
   expect(stealth).toEqual({ lantern: false, stance: 'crouch' });
-  w = await walk(page, [
-    [1822, 236],
-    [1818, 300],
-    [1816, 338],
-  ], { until: 'k1_11' });
+  // Follow the current waymark from the end of the fight. The old westward detour can meet
+  // the shifted patrol later in its circuit even though the marked approach is clear.
+  for (let i = 0; i < 6; i++) {
+    const lead = await page.evaluate(() => {
+      const k = window.kq!;
+      (window as unknown as W).__k1.settle();
+      return k.ctx.ui.hud.questLead?.target;
+    });
+    expect(lead).toBeTruthy();
+    w = await walk(page, [[lead!.x, lead!.z]], { until: 'k1_11' });
+    if (w.beat !== 'k1_11') break;
+  }
   expect(w.beat, `Rondell approach ended at ${w.x.toFixed(1)}/${w.z.toFixed(1)}`).toBe('k1_12');
 
   // ---- the Rondell: a quiet place (memorial): no fight, no bark, the echo ---------------------------

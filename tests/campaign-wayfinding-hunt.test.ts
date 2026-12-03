@@ -176,12 +176,18 @@ describe('campaign markers with the active hunt', () => {
     expect(passedOutside, run.trace).toBe(true);
   }, 15_000);
 
-  it.each([false, true])('reads the Karlslust approach and follows it (crouch %s)', (crouch) => {
+  it.each([
+    { crouch: false, x: 1852, z: 248, wait: 10 },
+    { crouch: true, x: 1852, z: 248, wait: 10 },
+    { crouch: true, x: 1846, z: 236, wait: 0 },
+    { crouch: true, x: 1838, z: 240, wait: 0 },
+    { crouch: true, x: 1858, z: 242, wait: 0 },
+  ])('follows the marked Karlslust approach from $x/$z (crouch $crouch, wait $wait s)', ({ crouch, x, z, wait }) => {
     const { w, ctx, step, caught, marker } = activeHunt('1789');
     const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
     const goal = { ...authoredMarker(beat, 'k1.rondell', 'k1'), r: 12 };
     const pack = authoredPack(beat);
-    const start = { x: 1852, z: 248 }; // the last will-o'-the-wisps at the Schwanenweiher
+    const start = { x, z }; // the last will-o'-the-wisps at the Schwanenweiher
     ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: beat.id,
       objective: { id: 'k1.rondell', text: 'Zum Rondell', x: goal.x, z: goal.z } };
     quests.init(ctx);
@@ -195,11 +201,11 @@ describe('campaign markers with the active hunt', () => {
       player.stats.lanternLit = !crouch;
       if (ticks === 60 * pack.delay!) ctx.events.emit('threat:configure', pack);
       step();
-      if (ticks <= 10 * 60) expect(chasing).not.toHaveBeenCalled();
+      if (ticks <= wait * 60) expect(chasing).not.toHaveBeenCalled();
     }, undefined, {
       crouch,
       movementEvents: ctx.events,
-      stop: { at: 0, seconds: 10 },
+      stop: wait ? { at: 0, seconds: wait } : undefined,
       interrupted: () => !!caught(),
       lead: () => {
         quests.frame(0.1);
