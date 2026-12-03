@@ -260,7 +260,7 @@ test('story: home at the Quelle by day and night, dialogue portraits', async ({ 
   await page.evaluate(() => {
     const k = window.kq!;
     k.story!.flush();
-    k.ctx.events.emit('dialogue:say', { speaker: 'marlene', text: 'Na, {Name}? Erzähl’s mir morgen.', id: 'e2e.marlene.name', priority: 'now' });
+    k.ctx.events.emit('dialogue:say', { speaker: 'marlene', text: 'Na, {Name}? Erzähl’s mir morgen.', id: 'e2e.marlene.name', interrupt: true });
   });
   await waitForLine('e2e.marlene.name');
   await typed(page);

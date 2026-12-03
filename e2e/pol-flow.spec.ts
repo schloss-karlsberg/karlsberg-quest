@@ -125,7 +125,7 @@ test('HUD: the top-left column, skill cards, dialogue and subtitles do not overl
       // Age only the slot clock past the dialogue wait. The card is released when the next line
       // takes over, without running hundreds of frames or letting the first line time out.
       k.ctx.ui.cards.tick(13);
-      k.ctx.events.emit('dialogue:say', { speaker: 'laub', priority: 'now', text: nextLine });
+      k.ctx.events.emit('dialogue:say', { speaker: 'laub', interrupt: true, text: nextLine });
       k.step(1); // report the new line and let the slot yield on the presentation frame
       k.step(1); // the skill update can now claim the slot
       k.story!.finishTyping();
@@ -149,9 +149,8 @@ test('HUD: the top-left column, skill cards, dialogue and subtitles do not overl
       k.skills!.grant('baumeister', 1, true);
       k.story!.flush();
     });
-    // Clear the dialogue box like a player, with Enter. flush() leaves this size's 'now' line up.
-    // Another 'now' line cannot interrupt it, so the next size's line would only queue behind it,
-    // the line would never change, and the held card would never get its line boundary.
+    // Clear the dialogue box like a player, with Enter. The explicit test interrupt may have
+    // deferred a line. Each size needs a fresh presentation and a fresh card slot.
     for (let i = 0; i < 20; i++) {
       const up = await page.evaluate(() => {
         const k = window.kq!;
