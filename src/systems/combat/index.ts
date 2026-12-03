@@ -42,7 +42,7 @@ import { CombatHud, type PipTarget, type SkillSlot } from './hud';
 import { CAMPAIGN_BOSS_BALMS, DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
 import { BAUMAGAZIN_WAVE } from './packs';
 import { CombatSim, type Enemy, canReform, KINDS, type SimEvent, type SimInput, type TimeOfDay, touchable } from './sim';
-import { BOSS_GUARD, BOSS_OPENING_LABEL, BOSS_TITLE, TELL, bossOpeningLesson, reformLessonKey } from './strings';
+import { dodgeLessonKey, BOSS_GUARD, BOSS_OPENING_LABEL, BOSS_TITLE, TELL, bossOpeningLesson, reformLessonKey } from './strings';
 import { BOSS_OPENING_TAUGHT, bossOpeningVisible } from './bosses';
 import { CombatVisuals, type DissolveKind, hullDistance } from './visuals';
 import { Viewmodel, stageOf } from './viewmodel';
@@ -1000,12 +1000,14 @@ class Combat {
           else this.captionOnce(`tell:${key}`, text, '', 2.5, Math.max(900, ev.dur * 1000 + 200));
         }
         this.audio.telegraph(this.posOf(e), e.def.family, e.boss, ev.dur);
-        // the first wind-up the player could dodge teaches the dodge (once per save): it cuts into
-        // the dialogue queue; before Laub has spoken it is a HUD hint, not his voice (his reveal)
-        if (!e.boss && ev.attack.damage > 0 && ctx.state.state.flags['tut.dodge'] !== true && Math.hypot(e.x - inp.x, e.z - inp.z) <= ev.attack.range + 2.5) {
+        // A wind-up with a useful lesson teaches dodge once per save. Before meeting
+        // Laub this is a HUD caption so the encounter does not reveal him early.
+        const lesson = !e.boss && ev.attack.damage > 0 ? dodgeLessonKey(e.kind, ev.attack.kind) : null;
+        if (lesson && ctx.state.state.flags['tut.dodge'] !== true && Math.hypot(e.x - inp.x, e.z - inp.z) <= ev.attack.range + 2.5) {
           ctx.state.update((s) => (s.flags['tut.dodge'] = true), 'combat');
-          if (ctx.state.state.flags['story.laub'] === true) this.emit('dialogue:say', { speaker: 'laub', text: t('combat.tut.dodge', { key: actionLabel(ctx.input, 'dodge', 0, 'Space') }), id: 'laub.tut.dodge', ms: 2600, priority: 'now' });
-          else this.caption(t('combat.tut.dodge.hint', { key: actionLabel(ctx.input, 'dodge', 0, 'Space') }), 'boss', Math.max(2200, ev.dur * 1000 + 900));
+          const line = t(lesson, { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
+          if (ctx.state.state.flags['story.laub'] === true) this.emit('dialogue:say', { speaker: 'laub', text: line, id: 'laub.tut.dodge', ms: 2600, priority: 'now' });
+          else this.caption(line, 'boss', Math.max(2200, ev.dur * 1000 + 900));
         }
         if (e.kind === 'pikeur' && ev.attack.kind === 'charge') this.audio.horn(this.posOf(e, 2.4));
         // off-screen attacker → arrow at the screen edge (settings.soundIndicators)

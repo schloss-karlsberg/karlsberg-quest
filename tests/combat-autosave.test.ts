@@ -5,6 +5,7 @@ import { EventBus } from '../src/core/events';
 import { MemoryStorage, SaveManager, defaultSettings } from '../src/core/save';
 import { GameStateStore, createInitialState } from '../src/core/state';
 import type { KqHooks } from '../src/debug/hooks';
+import { DEFAULT_BINDINGS } from '../src/player/input';
 import { itemDef } from '../src/rpg/items';
 import { LEVEL_XP } from '../src/rpg/stats';
 import combatSystem, { AWARD_HOLD_MAX, BRIEFING_AFTER, BRIEFING_MAX } from '../src/systems/combat';
@@ -782,6 +783,33 @@ it('holds no boss without its own supply award, even while another award waits',
     wound = boss().state === 'windup';
   }
   expect(wound).toBe(true);
+});
+
+it.each([
+  { era: '1789', kind: 'streuner', attack: 'sprung', touch: false, text: /duckt sich.*V – zur Seite/ },
+  { era: '1796', kind: 'steinfresser', attack: 'stampfen', touch: true, text: /Kreis.*Ausweichen/ },
+  { era: '1789', kind: 'irrlicht', attack: 'funke', touch: false, text: /Geschoss.*V – zur Seite/ },
+  { era: '1789', kind: 'mahnbrief', attack: 'schnitt', touch: false, text: null },
+] as const)('teaches the actual $kind $attack telegraph (touch $touch)', ({ era, kind, attack, touch, text }) => {
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = era;
+  state.mutable.flags['story.laub'] = true;
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const { ctx, sim, combat, step } = startCombat(state, events, save, new Vector3(), era);
+  Object.assign(ctx.input, { touchMode: touch, bindings: { ...DEFAULT_BINDINGS, dodge: ['KeyV'] } });
+  const spoken = vi.fn();
+  events.on('dialogue:say', spoken);
+  const group = combat.spawn(kind, { x: 0, z: -2 });
+  const e = sim.live().find((enemy) => enemy.group === group)!;
+  const move = e.def.attacks.find((a) => a.id === attack)!;
+  vi.spyOn(sim, 'step').mockReturnValueOnce([{ type: 'telegraph', e, attack: move, dur: move.telegraph }]);
+  step();
+  if (text) expect(spoken).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'laub.tut.dodge', text: expect.stringMatching(text) }));
+  else {
+    expect(spoken).not.toHaveBeenCalled();
+    expect(state.state.flags['tut.dodge']).toBeUndefined();
+  }
 });
 
 describe('a fight that opens during a story line (round 14, R14-5)', () => {
