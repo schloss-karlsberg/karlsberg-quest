@@ -104,7 +104,7 @@ Live activation of the branch rules is tracked in TASK-098.
 - If it fails, your pull request leaves the queue and stays open. The failed run says why. Push a
   fix and it is queued again, or say in the pull request that the failure is not yours.
 
-Each queue entry plans the full suite on up to 19 runners; a second entry waits for free runners in the
+Each queue entry plans the full suite on up to 18 runners; a second entry waits for free runners in the
 20-runner pool rather than running on too few.
 See the [CI measurements](docs/e2e-ci-coverage.md) for timings excluding runner queue time.
 
@@ -188,11 +188,11 @@ decides:
 
 The full suite runs before every merge:
 
-- **In the merge queue** (`merge_group`), on up to 19 runners, once for every queued pull request together
+- **In the merge queue** (`merge_group`), on up to 18 runners, once for every queued pull request together
   with the ones ahead of it. GitHub does not combine these builds: three queued pull requests are
   three full runs. A train (see "How a pull request merges") is how several pull requests share
   one run.
-- **On a push to `main`**, on up to 19 runners, when the commit did not come through the queue (the
+- **On a push to `main`**, on up to 18 runners, when the commit did not come through the queue (the
   release pull request, merged by an admin). A commit that already passed in the queue or in a
   manual full run is not tested again. Each push and merge group has its own concurrency group.
 - **By hand**: `gh workflow run e2e.yml --ref <branch>` without `specs`.
@@ -218,7 +218,7 @@ The full suite runs before every merge:
 The GitHub Actions e2e workflow builds `dist/` once, reuses the pnpm store and caches full
 Chromium. Test-level shards each use one Chromium worker with SwiftShader. The planner sizes
 the matrix by estimated work. Every full suite (pull request, `merge_group`, push to `main`,
-manual) can use 19 of the 20 hosted slots. Path-selected runs can use ten. Full runs aim
+manual) can use 18 of the 20 hosted slots. Path-selected runs can use ten. Full runs aim
 for seven minutes of measured tests per shard to leave room for setup and worker overhead
 within the eight-minute job target (TASK-094). The heaviest individual case sets the lower
 bound for shard size.
