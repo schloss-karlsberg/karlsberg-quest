@@ -392,7 +392,7 @@ Rules
 | `era` | `current`, `info` (`terrain`, `palace`, `spiritView`, `night`), `set(era)` |
 | `content` | `ContentDB`: `facts/nouns/clues/cases/speakers/dialogue/hints` maps, `cluesAt(x,z,era)`, `dialogueFor(event)` |
 | `systems, loop, pause` | registry, loop (`time`, `tick`, `step`, `advance`, `renderOnce`, `requestRender(n)`, `pace`, `manual`, `paused`; §3), pause stack |
-| `cinematic` | Camera takeover (boot's override slot, `src/systems/cinematic/takeover.ts`): `takeCamera(owner, fn, { showAvatar = true, freeze = true, onRelease })` → false while another owner holds it; `releaseCamera(owner)`; `cameraOwner`. `fn(cam)` runs every drawn frame after the rig; released automatically on `shift:done` / `era:change` / `player:died` / `save:loaded`; the hand-back eases the last shot into the rig's placement over 0.4 s (a cut with reduced motion); `freeze` sets `frozen` + `lookLocked` and restores them and yaw / pitch. A play spec's `face` target (TASK-080) applies when the shot is played out or skipped: after that restore the player's yaw / pitch point at it (pitch in the over-the-shoulder range), so the hand-back eases onto it; forced ends (era change, death, a load, another shot) keep the old look. `camera:override { active }` on every change of the slot (also the debug `setCamera`). Never write `camera.position` from a `frame()` outside it |
+| `cinematic` | Camera takeover (boot's override slot, `src/systems/cinematic/takeover.ts`): `takeCamera(owner, fn, { showAvatar = true, freeze = true, onRelease })` → false while another owner holds it; `releaseCamera(owner)`; `cameraOwner`. `fn(cam)` runs every drawn frame after the rig; released automatically on `shift:begin` / `shift:done` / `era:change` / `player:died` / `save:loaded`; the hand-back eases the last shot into the rig's placement over 0.4 s (a cut with reduced motion); `freeze` sets `frozen` + `lookLocked` and restores them and yaw / pitch. A play spec's `face` target (TASK-080) applies when the shot is played out or skipped: after that restore the player's yaw / pitch point at it (pitch in the over-the-shoulder range), so the hand-back eases onto it; forced ends (era change, death, a load, another shot) keep the old look. `camera:override { active }` on every change of the slot (also the debug `setCamera`). Never write `camera.position` from a `frame()` outside it |
 | `debug, params, t` | `?debug`, URL params, i18n |
 
 HUD slots (`ctx.ui.hud`): `dock('vitals' | 'boss' | 'feed', el, order)` (Action-RPG docks: bottom-left
@@ -958,7 +958,9 @@ scenery ──world.collider.setSolids / setPassZones──▶ player, hunt, men
 Ownership rules that came out of integration:
 - **Q (era shift)** belongs to the story: press inside the anchor (`flags shift.allowed/target/x/z/r`,
   no x/z = anywhere), hold 1.2 s in the past to return; ignored while an fx transition runs. fx
-  only reads Q itself when no `story` system is registered.
+  only reads Q itself when no `story` system is registered. A crossing takes the movement lock
+  after camera hand-back. If the visual clock stops advancing for four seconds of game time, the
+  fixed steps finish the crossing and release its lock through the normal completion path.
 - **Caught screen** belongs to the story. hunt plays its rush and fades to black, then hands over
   at `player:caught` (no title of its own, sequence ends when the story resumes); fx shows its
   smoke/oblivion card only without a story system.

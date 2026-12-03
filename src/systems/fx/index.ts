@@ -167,6 +167,7 @@ function installHooks(ctx: GameContext): void {
       return doShift(ctx, era, !!opts.instant, opts.reduced ?? ctx.settings.state.reducedMotion);
     },
     shiftAt(t) {
+      if (!shift.active) return;
       shift.frozen = true;
       shift.setTime(t);
     },
@@ -307,6 +308,7 @@ export default defineSystem({
     obl.update(dt);
     k3.update(dt);
     // bullet time: the era shift runs on the fixed steps, not on frame time (playtest round 10)
+    shift.tick(dt);
     if (stepsDriveVisualsNow(ctx.loop.manual, ctx.params) && !frozen) shift.advance(dt);
     sliceTimer -= dt;
     if (sliceTimer <= 0) {

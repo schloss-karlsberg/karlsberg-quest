@@ -12,6 +12,7 @@ import type { GameContext } from '../src/core/context';
 import type { Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
 import { SunShadows } from '../src/render/shadows';
+import { CameraTakeover, OverrideSlot } from '../src/systems/cinematic/takeover';
 import { Quality } from '../src/systems/fx/quality';
 import { instantShift } from '../src/systems/fx/shift/instant';
 import { ShiftEffect } from '../src/systems/fx/shift/shift';
@@ -194,6 +195,66 @@ describe('reduced-motion shift lifecycle', () => {
     expect(era.current).toBe('today');
     expect(player.frozen).toBe(true);
     expect(meta.shifts).toBe(7);
+    effect.dispose();
+  });
+});
+
+describe('stalled crossings', () => {
+  it('does not restore a camera freeze after an interrupted shot gives back control', async () => {
+    const { effect, events, era, player } = setup();
+    Object.assign(player, { lookLocked: false, yaw: 0, pitch: 0 });
+    const takeover = new CameraTakeover({
+      slot: new OverrideSlot(() => {}),
+      player: player as typeof player & { lookLocked: boolean; yaw: number; pitch: number },
+      events, reducedMotion: () => true,
+    });
+    era.set = (to) => {
+      const from = era.current;
+      era.current = to;
+      events.emit('era:change', { from, to });
+    };
+    expect(takeover.takeCamera('shot', () => {})).toBe(true);
+    const crossing = effect.start('today', { reduced: true });
+    effect.finish();
+    await crossing;
+    expect(player.frozen).toBe(false);
+    effect.dispose();
+  });
+
+  it('ignores a scrub received after the previous crossing already finished', async () => {
+    const { effect, player } = setup();
+    effect.frozen = true; // A late debug scrub used to freeze even an idle effect.
+    effect.setTime(4);
+    const crossing = effect.start('today', { reduced: true });
+    effect.advance(SHIFT_DURATION_REDUCED);
+    expect(player.frozen).toBe(false);
+    await crossing;
+    effect.dispose();
+  });
+
+  it.each([false, true])('settles after four game seconds without progress (past midpoint: %s)', async (pastMidpoint) => {
+    const { ctx, effect, events, era, player, meta } = setup();
+    const midpoint = vi.fn();
+    const done = vi.fn();
+    events.on('shift:midpoint', midpoint);
+    events.on('shift:done', done);
+    const crossing = effect.start('today', { reduced: true, reason: 'return' });
+    effect.tick(3);
+    if (pastMidpoint) {
+      effect.advance(SHIFT_MID_REDUCED);
+      effect.tick(3); // New progress resets the elapsed time.
+    }
+    expect(player.frozen).toBe(true);
+    expect(ctx.save.held).toBe(true);
+    effect.tick(1);
+    expect(effect.active).toBe(false);
+    expect(player.frozen).toBe(false);
+    expect(ctx.save.held).toBe(false);
+    expect(era.current).toBe('today');
+    expect(meta.shifts).toBe(8);
+    expect(midpoint).toHaveBeenCalledOnce();
+    expect(done).toHaveBeenCalledOnce();
+    await crossing;
     effect.dispose();
   });
 });
