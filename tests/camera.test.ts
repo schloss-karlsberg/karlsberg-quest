@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3, Vector4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { BOOM_MIN, CameraRig, type CameraHints, type CameraWorld, CRANE_MAX, INDOOR_BOOM, ZOOM_MAX, ZOOM_MIN, frameTilt, twoShot } from '../src/player/camera';
-import { CharacterFade, FADE_BOUNDS_DEFAULT, FADE_BOUNDS_RANGE, FADE_FIGHT_FLOOR, FADE_NEAR_MIN, FADE_TARGET, SEE_CONE, SEE_HALF, SEE_HALF_FIGHT, applySeeThrough, characterFadeWant, plausibleFadeBounds, seeAmount } from '../src/player/seeThrough';
+import { CharacterFade, FADE_BOUNDS_DEFAULT, FADE_BOUNDS_RANGE, FADE_FIGHT_FLOOR, FADE_INSIDE_EDGE, FADE_NEAR_MIN, FADE_TARGET, SEE_CONE, SEE_HALF, SEE_HALF_FIGHT, applySeeThrough, characterFadeWant, plausibleFadeBounds, seeAmount } from '../src/player/seeThrough';
 import { FootprintCollider } from '../src/world/collision';
 import { clamp01, dirXZ, finite3, finiteOr, loop01, ribbonStep, safeDt, turnToward, usablePos } from '../src/player/guards';
 import { lensVis } from '../src/systems/combat/visuals';
@@ -722,7 +722,21 @@ describe('the character fade (camera side of src/player/avatar.ts)', () => {
     const mid = characterFadeWant(camAt(0.9), feet, null, false);
     expect(mid).toBeGreaterThan(FADE_NEAR_MIN);
     expect(mid).toBeLessThan(1);
-    expect(characterFadeWant(camAt(0.4), feet, null, false)).toBeCloseTo(FADE_NEAR_MIN, 6);
+    expect(characterFadeWant(camAt(0.52), feet, null, false)).toBeCloseTo(FADE_NEAR_MIN, 6);
+  });
+
+  it('draws nothing with the lens inside the head, in a fight too (round 18: floating spectacles)', () => {
+    // a wall right behind presses the short boom into the head (measured: 0 to 0.28 m)
+    for (const fight of [false, true]) {
+      expect(characterFadeWant(camAt(0, 1.45), feet, null, fight)).toBe(0);
+      expect(characterFadeWant(camAt(0.17, 1.6), feet, null, fight)).toBeLessThan(0.05);
+      expect(characterFadeWant(camAt(0.28, 1.45), feet, null, fight)).toBe(0);
+    }
+    // continuous: a hair inside the edge is close to the usual floor
+    expect(characterFadeWant(camAt(FADE_INSIDE_EDGE - 0.01, 1.45), feet, null, true)).toBeGreaterThan(FADE_FIGHT_FLOOR * 0.9);
+    const f = new CharacterFade();
+    for (let i = 0; i < 120; i++) f.step(camAt(0.1, 1.5), feet, null, true, 1 / 60);
+    expect(f.value).toBeLessThan(0.01);
   });
 
   it('thins when it hides the fight target on screen, never under the floor in a fight (F-07)', () => {
@@ -731,7 +745,7 @@ describe('the character fade (camera side of src/player/avatar.ts)', () => {
     // the target off to the side: not hidden
     expect(characterFadeWant(cam, feet, { x: 4, z: -4 }, false)).toBe(1);
     expect(characterFadeWant(cam, feet, { x: 0, z: -4 }, true)).toBe(FADE_FIGHT_FLOOR);
-    expect(characterFadeWant(camAt(0.4), feet, null, true)).toBe(FADE_FIGHT_FLOOR);
+    expect(characterFadeWant(camAt(0.52), feet, null, true)).toBe(FADE_FIGHT_FLOOR);
   });
 
   it('reads the avatar bounds: the defaults change nothing, a higher head moves the lens fade with it', () => {
@@ -782,7 +796,7 @@ describe('the character fade (camera side of src/player/avatar.ts)', () => {
 
   it('eases, snaps to solid above 0.98 and restarts solid on a NaN lens (F-15)', () => {
     const f = new CharacterFade();
-    const near = camAt(0.4);
+    const near = camAt(0.52);
     const o1 = f.step(near, feet, null, false, 1 / 60);
     expect(o1).toBeLessThan(1);
     expect(o1).toBeGreaterThan(0.8);
