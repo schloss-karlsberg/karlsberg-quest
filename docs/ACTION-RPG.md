@@ -1378,6 +1378,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| Cropped place names and interrupted briefings (TASK-235) | The minimap draws local paths and footprints on paper and measures nearby survey place names before drawing them. The full Karte keeps the survey sheet. A priority cue queues behind a story or quest line still being read or voiced unless it explicitly interrupts. |
 | Keyboard HUD collisions in small windows (TASK-235) | At 640×360 and 800×450, the left column holds the objective, tracker and vitals. The central combat band clears the map. Captions clear the dialogue, and Pause uses two columns. Playwright checks paired HUD boxes and viewport bounds. |
 | The tour deer did not read as deer from the sneak path (TASK-080, 2026-12-03) | Both wore the horse model scaled down. They now wear the CC0 deer of the same pack (same rig and clips), re-proportioned toward a roe per bone and recoloured: winter coat, white rump patch round the haunches, white chin. The fawn is four fifths of the doe's height with a child's head. Grazing uses the long neck from a level back on straight legs. Behaviour, radii, captions and the photo targets are unchanged. Open: the first shutter's cost on a slower device (TASK-202). |
 | Interrupted conversations and quest hand-ins (2026-12-01) | Record each once-only NPC line when its full text is visible. Save hand-in rewards with quest completion in one checkpoint. A room objective can credit current occupancy when it opens or resumes. |

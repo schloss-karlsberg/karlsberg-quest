@@ -2,10 +2,11 @@ import './minimap.css';
 import type { GameContext } from '../../core/context';
 import { defineSystem } from '../../core/systems';
 import { h } from '../../ui/dom';
-import { drawMapFootprints, drawMapGoal, drawMapPaper, drawMapPlayer, mapImage, type MapView } from '../travel/map-art';
+import { drawMapFootprints, drawMapGoal, drawMapPaper, drawMapPlayer, type MapView } from '../travel/map-art';
+import { nearestPoint, SURVEY_POINTS } from '../travel/points';
 import { visitTourMembers } from '../walk';
 import { drawHistoricPaths, drawModernPaths, paintHistoricPaths } from './paths';
-import { MAP_MPP, MAP_SIZE, mapStyle, playerHeading, projectMarker } from './projection';
+import { fitPlaceLabel, MAP_MPP, MAP_SIZE, mapStyle, playerHeading, projectMarker } from './projection';
 
 const PERIOD = 0.1;
 const CENTER = MAP_SIZE / 2;
@@ -20,7 +21,6 @@ class Minimap {
   private readonly view: MapView = { cx: 0, cz: 0, width: MAP_SIZE, height: MAP_SIZE, mpp: MAP_MPP };
   private readonly pixel = { x: 0, y: 0 };
   private readonly offs: (() => void)[];
-  private sheet: HTMLImageElement | null = null;
   private historicPaths: HTMLCanvasElement | null = null;
   private elapsed = PERIOD;
   private cameraTaken = false;
@@ -96,16 +96,13 @@ class Minimap {
     // A stage can start before the HUD applies its mode. CSS also hides the canvas under menus.
     if (this.ctx.ui.hud.staged || !this.canvas.offsetWidth) return;
 
-    if (!this.sheet) {
-      this.sheet = mapImage(this.ctx.data);
-      if (!this.sheet.complete) this.sheet.addEventListener('load', this.refresh, { once: true });
-    }
     const { data, player, era, ui, settings, world } = this.ctx;
     const g = this.g!;
     this.view.cx = player.position.x;
     this.view.cz = player.position.z;
     const style = mapStyle(era.current);
-    drawMapPaper(g, this.sheet, this.view, style.sheetAlpha);
+    // The survey raster contains printed names that a moving crop can slice through.
+    drawMapPaper(g, null, this.view);
     if (style.modernPaths) drawModernPaths(g, data.paths, this.view);
     else if (this.historicPaths) drawHistoricPaths(g, this.historicPaths, world.grid, this.view);
     drawMapFootprints(g, data.footprints.buildings, this.view, style.footprintAlpha);
@@ -119,14 +116,22 @@ class Minimap {
     g.font = 'bold 12px Georgia, serif';
     g.lineWidth = 3;
     g.strokeStyle = '#f3ead6';
-    g.strokeText(this.north, 8, NORTH_BASELINE);
     g.fillStyle = '#2a2118';
+    const place = nearestPoint(this.view.cx, this.view.cz, SURVEY_POINTS);
+    if (place && place.d <= CENTER * MAP_MPP) {
+      const left = 28;
+      const label = fitPlaceLabel(place.point.name, MAP_SIZE - left - 8, g);
+      if (label) {
+        g.strokeText(label, left, NORTH_BASELINE);
+        g.fillText(label, left, NORTH_BASELINE);
+      }
+    }
+    g.strokeText(this.north, 8, NORTH_BASELINE);
     g.fillText(this.north, 8, NORTH_BASELINE);
   }
 
   dispose(): void {
     for (const off of this.offs) off();
-    this.sheet?.removeEventListener('load', this.refresh);
     this.canvas.remove();
   }
 }

@@ -1,0 +1,27 @@
+---
+id: TASK-235
+aliases:
+- TASK-235
+title: 'Round 15: verify opening audio and compact HUD details'
+slug: round-15-remaining-playtest-checks
+status: done
+priority: 3
+owner: ''
+projects: []
+customers: []
+tags:
+- story
+- ui
+sprint: ''
+milestone: ''
+depends_on: []
+due_date: ''
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+# Round 15: verify opening audio and compact HUD details
+
+- **R15-12:** `tests/story-runtime.test.ts` holds Laub’s directions through the first two seconds on Continue. `tests/dialogue-presenter.test.ts` exercises both Marlene’s normal arrival and the early-preemption path with a playing clip. No normal Marlene line can seize the slot and non-interrupting priority cues now wait for the briefing.
+- **R15-15:** `tests/minimap.test.ts` checks the 1796 minimap’s measured place name and ellipsis. Historical lettering came from the cropped survey raster, which is now used by the full map.
+- **R15-11:** `e2e/desktop-layout.spec.ts` measures ambient and combat captions, dialogue and controls at 640×360 and 800×450.

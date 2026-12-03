@@ -26,7 +26,7 @@ async function sampleMinimap(page: Page, frames: number, shiftToPast = false) {
           if (method === 'fillRect' && start < 0) start = performance.now();
           calls[method]++;
           Reflect.apply(original, g, args);
-          if (method === 'fillText') {
+          if (method === 'fillText' && args[1] === 8) {
             ms += performance.now() - start;
             start = -1;
           }
@@ -88,12 +88,12 @@ test('minimap measures local Canvas 2D draws, routes the Registratur lead and yi
   await page.goto(PLAY);
   await waitForHooks(page, ['story', 'quests']);
   await page.evaluate(() => window.kq!.teleport(524, -770));
-  await expect.poll(async () => (await sampleMinimap(page, 1)).calls.drawImage).toBe(1);
+  await expect(page.getByTestId('minimap')).toBeVisible();
   const frames = 10;
   const { calls, ms } = await sampleMinimap(page, frames);
   const total = Object.values(calls).reduce((sum, count) => sum + count, 0);
   console.log(`[minimap] tour car park, ${frames} redraws, ${total / frames} Canvas 2D calls/redraw, ${(ms / frames).toFixed(3)} ms/redraw`);
-  expect(calls.drawImage).toBe(frames);
+  expect(calls.drawImage).toBe(0); // present paths are strokes
   expect(calls.closePath).toBe(2 * frames); // one visible footprint and the player arrow
   expect(calls.lineTo).toBe(42 * frames); // 36 path edges, three footprint edges and three arrow edges
   expect(calls.fillText).toBe(frames);
@@ -143,7 +143,7 @@ test('minimap measures local Canvas 2D draws, routes the Registratur lead and yi
   expect(approach.clear).toBe(true);
   expect(approach.goal).not.toEqual({ x: 1202, z: -1153 });
   const past = await sampleMinimap(page, 1);
-  expect(past.calls.drawImage).toBe(2); // survey sheet and terrain paths
+  expect(past.calls.drawImage).toBe(1); // terrain paths
   expect(past.calls.strokeRect).toBe(1); // goal diamond
 
   const minimap = page.getByTestId('minimap');
@@ -260,7 +260,7 @@ test.describe('small landscape phone', () => {
     await page.goto(`${PLAY}&era=today&q=low`);
     await waitForHooks(page, ['story']);
     await expect(page.getByTestId('minimap')).toBeVisible();
-    await expect.poll(async () => (await sampleMinimap(page, 1)).calls.drawImage).toBe(1);
+    await expect(page.getByTestId('minimap')).toBeVisible();
 
     const { calls, ms, shiftMs, frameMs } = await sampleMinimap(page, 1, true);
     expect(calls.drawImage).toBe(2); // survey sheet and prepared paths on the first historical frame
