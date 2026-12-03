@@ -54,10 +54,12 @@ export function fadeToward(alpha: number, target: number, dt: number, seconds = 
  * beyond FAR. `ghost` is what is left inside NEAR: nothing. A body the lens is pressed against, or
  * one standing between the lens and the character, is as big as the frame, and a dithered body
  * that size is a screen of noise, not a person (round sixteen, real GPU: a visitor's ghost filled
- * the left third of the picture for the whole stop at the Quelle). `short` and `taper` shape the
- * sight line: it ends `short` m before the character, and its reach shrinks to `taper` there.
+ * the left third of the picture for the whole stop at the Quelle). The band between the two is
+ * half a metre: a walker of the next file keeps a steady 1.5 m from the lens for whole legs, and a
+ * wider band left him speckled all that way. `short` and `taper` shape the sight line: it ends
+ * `short` m before the character, and its reach shrinks to `taper` there.
  */
-export const LENS_FADE = { near: 1.0, far: 1.8, ghost: 0, short: 1.0, taper: 0.5 } as const;
+export const LENS_FADE = { near: 1.0, far: 1.5, ghost: 0, short: 1.0, taper: 0.5 } as const;
 
 type P3 = { x: number; y: number; z: number };
 

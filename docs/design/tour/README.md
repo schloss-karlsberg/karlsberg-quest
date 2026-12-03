@@ -140,7 +140,7 @@ fail state) stands.
   settled beside the path.
 
 In third person, solid people at the lens and between the lens and the visitor are not drawn
-(gone within a metre of the sight line, whole from 1.8 m; the line ends a metre before the
+(gone within a metre of the sight line, whole from 1.5 m; the line ends a metre before the
 visitor, so the person walked up to stays whole). The conversation partner stays solid, as do
 people seen from the phone or a cinematic. Visitors walk in two files along the trail, leaving
 the centre open, and the two dogs heel in single file on the outer side of Jost's file. A dog
