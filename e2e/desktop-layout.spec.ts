@@ -26,13 +26,20 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
       await drawOnce(page);
       await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
       for (const box of required) await expect(page.locator(box).first(), state).toBeVisible();
+      const selectors = [others, ...required].filter(Boolean).join(', ');
       const issues = await page.evaluate(layoutIssues, {
-        selectors: [others, ...required].filter(Boolean).join(', '),
+        selectors,
         geometryOnly: true,
         inset: { top: 0, right: 0, bottom: 0, left: 0 },
       });
+      const boxes = issues.length ? await page.locator(selectors).evaluateAll((elements) => elements
+        .filter((element) => element.checkVisibility())
+        .map((element) => {
+          const { left, top, right, bottom } = element.getBoundingClientRect();
+          return [element.getAttribute('data-testid') ?? element.className, ...[left, top, right, bottom].map(Math.round)];
+        })) : [];
       expect.soft(issues,
-        `${state} at ${size.width}×${size.height}`).toEqual([]);
+        `${state} at ${size.width}×${size.height} ${boxes.length ? JSON.stringify(boxes) : ''}`.trim()).toEqual([]);
     }
   };
 

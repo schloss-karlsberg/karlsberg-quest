@@ -720,6 +720,22 @@ html[data-kq-contrast] .kq-wm-dist {
   html:not([data-kq-touch]) .kq-hud .kq-dock-boss:has(.kqc-boss:not([style*='display: none'])) {
     top: 86px;
   }
+  html:not([data-kq-touch]) .kq-hud .kqc-boss {
+    padding: 4px 8px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqc-boss .name {
+    font-size: 16px;
+    line-height: 1.15;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqc-boss .kqc-track {
+    height: 9px;
+    margin-block: 2px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqc-boss .sub {
+    font-size: 15px;
+    line-height: 1.15;
+    min-height: 0;
+  }
   html:not([data-kq-touch]) .kq-root .kqc-tell {
     top: max(86px, calc(var(--kq-boss-bottom, 0px) + 8px));
     bottom: auto;
