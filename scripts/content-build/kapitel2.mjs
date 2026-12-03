@@ -288,7 +288,7 @@ const dialogue = [
   say('laub.k2.aufstehen', 'laub', 'Jetzt. Stehen Sie auf, die sind abgezogen. Sie müssen nicht bis Zweibrücken kriechen.', beat('2.2-sicher'), { once: true, priority: 10 }),
   say('laub.k2.lauf', 'laub', 'Gut, dann laufen Sie. Aber richtig.', beat('2.2-lauf'), { once: true }),
   say('laub.k2.patrouille-gestellt', 'laub', 'Die Hunde haben Sie gestellt. Folgen Sie der Nadel zum Parkzaun. Dort geht es zurück in die Nacht.', beat('2.2-gestellt'), { once: false }),
-  say('laub.k2.gitter', 'laub', 'Zu. Nachts ist das Gitter immer zu, deshalb ist er ja über den Zaun. In den Hof kommt man durch die Flügel. Der Südflügel hat eine Durchfahrt, von der Terrasse aus.', beat('2.5-gitter'), { once: true }),
+  say('laub.k2.gitter', 'laub', 'Zu. Nachts ist das Gitter immer zu, deshalb ist er ja über den Zaun. Weiter durch das Tor zur Paradestraße und die Durchfahrt zum Küchenhof. Von dort kommen Sie in den Ehrenhof.', beat('2.5-gitter'), { once: true }),
   say('laub.k2.vestibuel', 'laub', 'Durchs Vestibül, dann durch die Zimmer, bis eine Tür nur angelehnt ist. Leise. Heute Nacht ist hier jeder wach.', beat('2.6'), { once: true }),
   say('laub.k2.tor', 'laub', 'Die Wagen kommen. Sie stehen im Licht oder im Dunkeln, das entscheiden Sie. Ich sage nichts. Noch nicht.', beat('2.7-tor'), { once: true }),
   say('laub.k2.durchfahrt', 'laub', 'Durch die Durchfahrt, auf die Terrasse, dann hinunter. Nicht nach Norden, da kommen sie her.', beat('2.8-durchfahrt'), { once: true }),
@@ -402,7 +402,7 @@ const k2Quests = {
       title_de: 'Die Warnung',
       summary_de: 'Der Bauer ist im Schloss, und hinter der angelehnten Tür des Schreibkabinetts wird geredet. Laub will sehen, was der Herzog tut, wenn er die Warnung hört.',
       giver: { voice: 'laub' }, turnin: 'auto',
-      offer: [ln('laub', 'Ins Schloss. Durch die Durchfahrt, durchs Vestibül, bis an die Tür des Kabinetts. Dort hören Sie hin. Anklopfen ist nicht vorgesehen.')],
+      offer: [ln('laub', 'Ins Schloss. Durch den Küchenhof in den Ehrenhof, dann durchs Vestibül bis an die Tür des Kabinetts. Dort hören Sie hin. Anklopfen ist nicht vorgesehen.')],
       progress: [ln('laub', 'An die Tür. Durch den Spalt sieht man mehr, als einem lieb ist.')],
       turnin_lines: [ln('laub', 'Ein kleines Jagdmesser. Mehr hat er nicht selbst mitgenommen. Die Galerie lässt er einem Maler.')],
       history: [
@@ -410,7 +410,7 @@ const k2Quests = {
         ln('laub', 'Mannlich blieb zurück, um über die Galerie zu wachen und sie zu retten, wenn es ihm möglich sei. Gegen zehn Uhr abends fuhr der Herzog ab.', { fact: 'cx.18', src: [Z('S. 426'), P('S. 427')] }),
       ],
       objectives: [
-        { id: 'hof', type: 'reach', text_de: 'Von der Terrasse durch die Durchfahrt im Südflügel zum Ehrenhof', where: place(1222, -1118, 22) },
+        { id: 'hof', type: 'reach', text_de: 'Vom Wachhaus durch den Küchenhof in den Ehrenhof', where: place(1222, -1118, 8) },
         { id: 'tuer', type: 'examine', clue: 'clue.k2.warnung', text_de: 'An der Tür zum Schreibkabinett lauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
         { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', after: ['tuer'], text_de: 'Am zweiten Türspalt lauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
       ],

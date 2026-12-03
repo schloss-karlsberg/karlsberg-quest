@@ -1662,7 +1662,7 @@
     {
       "id": "laub.k2.gitter",
       "speaker": "laub",
-      "text_de": "Zu. Nachts ist das Gitter immer zu, deshalb ist er ja über den Zaun. In den Hof kommt man durch die Flügel. Der Südflügel hat eine Durchfahrt, von der Terrasse aus.",
+      "text_de": "Zu. Nachts ist das Gitter immer zu, deshalb ist er ja über den Zaun. Weiter durch das Tor zur Paradestraße und die Durchfahrt zum Küchenhof. Von dort kommen Sie in den Ehrenhof.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k2",

@@ -278,7 +278,7 @@
       "offer": [
         {
           "speaker": "laub",
-          "text": "Ins Schloss. Durch die Durchfahrt, durchs Vestibül, bis an die Tür des Kabinetts. Dort hören Sie hin. Anklopfen ist nicht vorgesehen."
+          "text": "Ins Schloss. Durch den Küchenhof in den Ehrenhof, dann durchs Vestibül bis an die Tür des Kabinetts. Dort hören Sie hin. Anklopfen ist nicht vorgesehen."
         }
       ],
       "progress": [
@@ -328,11 +328,11 @@
         {
           "id": "hof",
           "type": "reach",
-          "text_de": "Von der Terrasse durch die Durchfahrt im Südflügel zum Ehrenhof",
+          "text_de": "Vom Wachhaus durch den Küchenhof in den Ehrenhof",
           "where": {
             "x": 1222,
             "z": -1118,
-            "r": 22,
+            "r": 8,
             "era": "1793-02"
           }
         },

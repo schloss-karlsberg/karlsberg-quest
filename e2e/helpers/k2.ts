@@ -517,6 +517,7 @@ export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boole
     [1235, -1084],
     [1234, -1092],
     [1233, -1102],
+    [1222, -1118],
     [1240, -1118],
     [1250, -1125],
     [1258, -1125],
