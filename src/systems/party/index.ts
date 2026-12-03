@@ -105,11 +105,13 @@ class PartySystem {
     ctx.events.on('credits:exit', () => {
       const story = ctx.state.state.systems.story;
       if (story?.chapter !== 'enden' || !story.finished) return;
+      ctx.events.emit('world:quiet', { on: true, reason: 'credits-exit' });
       const menu = ctx.ui.modals.open({
         title: ctx.t('party.credits'),
         className: 'kq-party-exit',
         closable: false,
         backdrop: 'still',
+        onClose: () => ctx.events.emit('world:quiet', { on: false, reason: 'credits-exit' }),
         actions: [
           { label: ctx.t('party.explore'), primary: true },
           { label: ctx.t('party.title'), onClick: () => { menu.close(); ctx.events.emit('game:request-title', {}); } },

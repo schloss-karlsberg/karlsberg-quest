@@ -1026,7 +1026,7 @@ class StoryRuntime {
   }
 
   private holdsBarks(): boolean {
-    return this.overlays.holdsLines || (this.slice.active && this.slice.chapter === 'tour' && this.slice.beat === 't18') ||
+    return this.ctx.canBark?.() === false || this.overlays.holdsLines || (this.slice.active && this.slice.chapter === 'tour' && this.slice.beat === 't18') ||
       this.presenter.authoredSpeech || this.queue.some((action) => action.speech) || this.gated.some((action) => action.speech);
   }
 
@@ -1639,7 +1639,8 @@ class StoryRuntime {
     if (name === 'npc:talk' && sys.get('npc')) return [];
     const barks = !!sys.get('barks');
     if (barks && name.startsWith('bark:')) return [];
-    const lines = this.ctx.content.dialogueFor(name).filter((l) => !this.mutedLines.has(l.id) && !(barks && isBarkLine(l.id)));
+    const lines = this.ctx.content.dialogueFor(name).filter((l) => !this.mutedLines.has(l.id) &&
+      !(barks && isBarkLine(l.id)) && !(isLowLine(l.id) && this.ctx.canBark?.(l.speaker) === false));
     if (!lines.length) return [];
     const s = this.slice;
     const st = this.ctx.state.state;
@@ -1684,7 +1685,8 @@ class StoryRuntime {
     const sc = this.scope;
     const low = isLowLine(p.id);
     const bark = p.id !== undefined && isBarkLine(p.id);
-    if (bark && this.holdsBarks()) return;
+    const ambient = low || (p.priority === 'low' && p.speaker === 'laub');
+    if ((ambient && this.ctx.canBark?.(p.speaker) === false) || (bark && this.holdsBarks())) return;
     const expired = this.expiry(p, line?.trigger?.event);
     const pos = this.ctx.player.position;
     const where = stones ? null : sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
@@ -1708,7 +1710,8 @@ class StoryRuntime {
       repeatable: p.repeatable,
       authored: !!sc && !bark,
       group: sc?.dialogueGroup ?? ++this.lineGroup,
-      expired: bark ? () => this.holdsBarks() || expired?.() === true : expired,
+      expired: ambient ? () => this.ctx.canBark?.(p.speaker) === false ||
+        (bark && this.holdsBarks()) || expired?.() === true : expired,
       // sourced lines teach history: they wait out a fight (and are dropped if it lasts too long)
       lore: p.lore || !!src || undefined,
     });
@@ -2060,7 +2063,7 @@ class StoryRuntime {
     this.updateInlineChoice(env);
     this.engine.tick(dt, env);
     const remark = this.campaignRemarks.update(this.slice.active ? this.slice.beat : null, ctx.era.current,
-      ctx.player.position, ctx.state.state.flags, !this.presenter.busy && !this.lineDueSoon() && !this.holdsBarks() &&
+      ctx.player.position, ctx.state.state.flags, ctx.canBark?.('laub') !== false && !this.presenter.busy && !this.lineDueSoon() && !this.holdsBarks() &&
       !this.echoHold && !this.talking && !this.photoOpen && !this.shifting && !ctx.ui.hud.inAction);
     if (remark) {
       const recorded = this.ctx.content.dialogue.get(remark.id);

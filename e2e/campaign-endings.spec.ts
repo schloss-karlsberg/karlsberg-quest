@@ -24,8 +24,9 @@ for (const e of ENDINGS) {
         document.body.dataset.endingBarks = String(Number(document.body.dataset.endingBarks) + 1);
       };
       k.ctx.events.on('bark:idle', countBark);
-      k.ctx.events.on('dialogue:say', ({ id }) => {
-        if (id && (/\.bark\./.test(id) || id.startsWith('marlene.gen.'))) countBark();
+      k.ctx.events.on('dialogue:say', ({ id, priority, speaker }) => {
+        if ((id && (/\.bark\./.test(id) || id.startsWith('marlene.gen.') || id.startsWith('laub.skill.'))) ||
+          (speaker === 'laub' && priority === 'low')) countBark();
       });
       k.story!.start('Mara');
       // deeds of a played game (the epilogue is told from them)

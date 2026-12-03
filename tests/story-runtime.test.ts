@@ -14,6 +14,7 @@ import { EventBus } from '../src/core/events';
 import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, type GameState } from '../src/core/state';
 import { STANCES } from '../src/player/stance';
+import barks from '../src/systems/barks';
 import { COAT_REACH, LIESE, toWorld } from '../src/systems/bleiche/layout';
 import chronik from '../src/systems/chronik';
 import court from '../src/systems/court';
@@ -2232,4 +2233,28 @@ it('does not start K2 memory comments under a card or carry them into the next m
   card.close();
   game.tick(1);
   expect(dialogue.shown()).toEqual(['laub.k2.sichern']);
+});
+
+it('applies bark quiet to walk and skill remarks delivered directly to story dialogue', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), chapter: 'enden', beat: 'e3', ending: 'museum' };
+  const game = await boot(initial);
+  const dialogue = game.dialogue();
+  barks.init(game.ctx);
+  try {
+    game.events.emit('dialogue:say', { id: 'laub.skill.test', speaker: 'laub', text: 'Ein Hilfsmittel.' });
+    game.events.emit('dialogue:say', { id: 'laub.walk.test', speaker: 'laub', text: 'Ein Spaziergang.', priority: 'low' });
+    game.events.emit('dialogue:say', { id: 'laub.end.test', speaker: 'laub', text: 'Auf Wiedersehen.' });
+    expect(dialogue.shown()).toEqual(['laub.end.test']);
+    game.tick(10);
+    game.tick(10);
+    game.state.mutable.systems.story!.finished = true;
+    game.events.emit('dialogue:say', { id: 'laub.skill.test', speaker: 'laub', text: 'Ein Hilfsmittel.' });
+    expect(dialogue.shown()).toEqual(['laub.end.test']);
+    game.state.mutable.systems.story!.ending = 'keep';
+    game.events.emit('dialogue:say', { id: 'laub.skill.test', speaker: 'laub', text: 'Ein Hilfsmittel.' });
+    expect(dialogue.shown()).toEqual(['laub.end.test', 'laub.skill.test']);
+  } finally {
+    barks.dispose();
+  }
 });

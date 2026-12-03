@@ -122,6 +122,7 @@ class BarksRuntime {
     });
     const ev = ctx.events;
     this.worldQuiet = new QuietGate(ev);
+    ctx.canBark = (speaker) => !this.sceneQuiet() && this.allowedSpeaker(speaker);
     ev.onAny((name, payload) => this.onEvent(name, payload));
     ev.on('echo:start', () => (this.echo = true));
     ev.on('echo:end', () => (this.echo = false));
@@ -206,7 +207,7 @@ class BarksRuntime {
     const st = this.ctx.state.state;
     const story = st.systems.story;
     const c = { era: this.ctx.era.current, flags: st.flags, chapter: story?.chapter ?? null, beat: story?.beat ?? null, clues: st.inventory.clues };
-    const matching = lines.filter((l) => matchTrigger(l, name, payload, c) && this.allowedSpeaker(l) && this.allowedAtQuelle(l));
+    const matching = lines.filter((l) => matchTrigger(l, name, payload, c) && this.allowedSpeaker(l.speaker) && this.allowedAtQuelle(l));
     if (!matching.length) return;
     const callout = calloutGroup(matching[0]!);
     // The guide's waiting bark and call-out share an event, but can both be pending.
@@ -223,10 +224,10 @@ class BarksRuntime {
     return barkGroup(line.id) !== 'marlene.gen' || !inTourQuelle(this.ctx.state.state.systems.story);
   }
 
-  private allowedSpeaker(line: DialogueLine): boolean {
+  private allowedSpeaker(speaker?: string): boolean {
     const { flags, systems } = this.ctx.state.state;
     const story = systems.story;
-    return line.speaker !== 'laub' || (
+    return speaker !== 'laub' || (
       flags['laub.silent'] !== true && !(story?.finished && (story.ending === 'museum' || story.ending === 'burn'))
     );
   }
@@ -290,7 +291,7 @@ class BarksRuntime {
     for (; i >= 0; i = this.nextRequest(s)) {
       const r = this.requests[i]!;
       this.requests.splice(i, 1);
-      const lines = r.lines.filter((l) => this.allowedSpeaker(l) && this.allowedAtQuelle(l));
+      const lines = r.lines.filter((l) => this.allowedSpeaker(l.speaker) && this.allowedAtQuelle(l));
       const line = chooseBark(lines, s.mem, s.t, Math.random, r.callout ? CALLOUT_COOLDOWN : undefined);
       if (!line) continue;
       this.say(line);
@@ -358,6 +359,7 @@ class BarksRuntime {
   }
 
   dispose(): void {
+    delete this.ctx.canBark;
     this.worldQuiet.dispose();
     this.unwatchState();
     window.removeEventListener('keydown', this.onInput, true);
