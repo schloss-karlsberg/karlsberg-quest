@@ -1380,6 +1380,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 | --- | --- |
 | A tour dog can obscure the player at the third-person lens (round sixteen) | Apply the same distance and sight-line fade band as for tour visitors to Diane and Bijou. The viewfinder and camera overrides keep their full bodies. |
 | Route guidance can cross a cinematic subject (round sixteen) | Hide waymarks and the travel trail for the lifetime of the camera override, including the hand-back blend. The route and its remaining display time resume with the player’s view. |
+| Hanging sheets obscure the Bleiche fight at the lens (round sixteen) | Apply the scenery surface fade to the animated linen shader. The sheets still cast shadows and provide cover for stealth. |
 | The initial finder frame can show the player’s sleeve and bark at the lens (round sixteen) | Hide the avatar when the raise reaches the finder. Clear trunks at the phone lens, keeping the scenery along the shot. |
 | A topic question can switch the speaker’s form of address (round sixteen) | Declare the address for each topic menu in the voice bible and check the matching spoken lines. |
 | The collection notices can show 3/4 before 2/4 (round sixteen) | Count found clues at discovery and suppress any stale count when the notice reaches the HUD. |

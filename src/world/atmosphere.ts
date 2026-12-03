@@ -124,6 +124,17 @@ bool kqSeeCut(float see, vec3 wp) {
 }
 `;
 
+/** Fade only the nearby surface of a merged mesh, keeping its distant pieces and shadow. */
+export const SEE_SURFACE_GLSL = /* glsl */ `
+uniform vec4 uSeeCam;
+${SEE_FRAG_GLSL}
+bool kqSurfaceAtLens(vec3 wp) {
+  if (uSeeCam.w <= 0.0 || uShadowPass > 0.5) return false;
+  float fade = 1.0 - smoothstep(0.55, 1.25, length(wp - uSeeCam.xyz));
+  return kqSeeCut(fade, wp);
+}
+`;
+
 /** GLSL shared by all world shaders. Requires the `atmosphere` uniforms. */
 export const ATMOS_GLSL = /* glsl */ `
 uniform vec3 uSunDir;

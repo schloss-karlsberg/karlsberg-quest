@@ -3,6 +3,7 @@
  * real terrain: inside the data, on open meadow, clear of the brook bed, the lines and their linen
  * in order, the coat where the story needs it; and the Gardisten's pike (court/props.ts).
  */
+import { Mesh, ShaderMaterial } from 'three';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -33,6 +34,7 @@ import { BROOK_OSM } from '../src/systems/quelle/layout';
 import { bleicheSet, coatVisible, setCoatVisible } from '../src/systems/scenery/bleiche';
 import { SetBuilder } from '../src/systems/scenery/builder';
 import { KEEP_CLEAR } from '../src/systems/travel/pois';
+import { atmosphere } from '../src/world/atmosphere';
 import { FootprintCollider } from '../src/world/collision';
 import { loadPalaceData } from './interiors-fixture';
 
@@ -226,6 +228,17 @@ describe('bleiche layout', () => {
     }
     expect(mown().some(([x, z]) => Math.hypot(x - BLEICHE.x, z - BLEICHE.z) < 2)).toBe(true);
     expect(KEEP_CLEAR.some(([x, z]) => Math.hypot(x - BLEICHE.x, z - BLEICHE.z) < 1)).toBe(true);
+  });
+
+  it('gives hanging linen the same near-lens fade and uniforms as scenery blockers', () => {
+    const b = new SetBuilder(heightAt);
+    bleicheSet.build(b, { era: '1789', gateOpen: 0 });
+    const linen = b.extras.find((object): object is Mesh => object instanceof Mesh && object.geometry.hasAttribute('aCloth'));
+    expect(linen?.material).toBeInstanceOf(ShaderMaterial);
+    const material = linen!.material as ShaderMaterial;
+    expect(material.uniforms.uSeeCam).toBe(atmosphere.uSeeCam);
+    expect(material.uniforms.uSeeK).toBe(atmosphere.uSeeK);
+    expect(material.fragmentShader).toContain('if (kqSurfaceAtLens(vWp)) discard;');
   });
 
   it('places the CC0 basket on high only (the procedural one on medium and low)', () => {

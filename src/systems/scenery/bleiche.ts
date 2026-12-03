@@ -18,7 +18,7 @@
  * converts once and uses the target colours directly.
  */
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Matrix4, Mesh, ShaderMaterial, Vector4 } from 'three';
-import { ATMOS_GLSL, atmosphere } from '../../world/atmosphere';
+import { ATMOS_GLSL, SEE_SURFACE_GLSL, atmosphere } from '../../world/atmosphere';
 import { SURF } from '../../world/surfaces';
 import { BLEICHE, COAT, COAT_ITEM, COAT_REACH, type HangItem, ITEMS, LIESE, LIESE_FREE, LINES, PIECES, ROPE, TUB_SPOT, coatWorld, groundLocal, ropeWorld, toWorld } from '../bleiche/layout';
 import { type SetBuilder, face } from './builder';
@@ -120,6 +120,7 @@ void main() {
 const LINEN_FRAG = /* glsl */ `
 precision highp float;
 ${ATMOS_GLSL}
+${SEE_SURFACE_GLSL}
 varying vec3 vWp;
 varying vec3 vN;
 varying vec3 vCol;
@@ -129,6 +130,7 @@ void main() {
     gl_FragColor = vec4(1.0);
     return;
   }
+  if (kqSurfaceAtLens(vWp)) discard;
   vec3 n = normalize(vN);
   vec3 v = normalize(uCamPos - vWp);
   if (dot(n, v) < 0.0) n = -n; // the side we look at
