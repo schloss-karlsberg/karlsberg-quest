@@ -566,7 +566,7 @@ const k1Quests = {
         ln('hanne', 'Sie kommen vom Kanzlisten? Dann fragen Sie ihn, wo der Lohn von meinem Matthes ist. Eine Woche steh ich hier. Mir sagt er nichts.'),
         ln('hanne', 'Und schauen Sie sich den Quader unten an der Galerie an. Da ist sein Zeichen drauf. Damit Sie wissen, dass es ihn gegeben hat.'),
       ],
-      progress: [ln('hanne', 'Hat er was gesagt? „Angewiesen“, ja? Dann frag ihn, wo ich es abholen kann.')],
+      progress: [ln('hanne', 'Hat er was gesagt? „Angewiesen“, ja? Dann fragen Sie ihn, wo ich es abholen kann.')],
       turnin_lines: [
         ln('hanne', 'Das ist sein Zettel. Angewiesen. Nicht ausgezahlt. Ein Zettel, sonst nichts.'),
         ln('hanne', 'Geben Sie mir den Stab. Matthes hätte den Schuh neu beschlagen. Ich kenn den Schmied, der schuldet mir was.'),

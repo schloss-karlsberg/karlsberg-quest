@@ -122,7 +122,7 @@ export const TOPIC_LABELS: Record<string, string> = {
   minister: 'Nach dem Minister fragen',
   graues_buch: 'Was steht im grauen Buch?',
   zahl: 'Was bedeutet die mittlere Zahl?',
-  warten: 'Worauf wartest du?',
+  warten: 'Worauf warten Sie?',
   berg: 'Nach dem Berg fragen',
   meute: 'Nach der Meute fragen',
   futter: 'Was fressen die Hunde?',

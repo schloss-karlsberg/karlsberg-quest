@@ -305,7 +305,7 @@ Alle `marlene.k1–k4.*` und `marlene.end.*` werden von Funk/Bauwagen auf persö
 
 ## 6. Peter (FIKTION)
 
-Hannes Sohn, 1796 fünfzehn, Fuhrmann. Wortkarg, trotzig, arbeitet. Spricht nur in Kapitel 4 (`peter.k4.*`). Seine wichtigste Zeile ist der Lohn-Satz über den Stein seines Vaters.
+Hannes Sohn, 1796 fünfzehn, Fuhrmann. Wortkarg, trotzig, arbeitet. Den fremden Spieler siezt er. Spricht nur in Kapitel 4 (`peter.k4.*`). Seine wichtigste Zeile ist der Lohn-Satz über den Stein seines Vaters.
 
 ---
 

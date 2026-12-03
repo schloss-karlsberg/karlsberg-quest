@@ -4,11 +4,14 @@ import type { ContentPack } from '../src/content/types';
 import type { QuestFile } from '../src/rpg/types';
 import { giverId, turninOf } from '../src/systems/quests/logic';
 import { MENU_ADDRESS, topicsPrompt } from '../src/systems/npc';
+import { topicLabel } from '../src/systems/npc/roster';
 import '../src/systems/story/strings';
 import k2 from '../content/packs/kapitel-2.pack.json';
 
 it('the topic question uses the form the speaker addresses the player with (round 14 R14-8)', () => {
   expect(topicsPrompt('hanne')).toBe('Worüber möchten Sie sprechen?');
+  expect(topicsPrompt('peter')).toBe('Worüber möchten Sie sprechen?');
+  expect(topicLabel('warten')).toBe('Worauf warten Sie?');
   expect(topicsPrompt('laub')).toBe('Worüber möchten Sie sprechen?');
   expect(topicsPrompt('soll')).toBe('Worüber möchten Sie sprechen?');
   expect(topicsPrompt('marlene')).toBe('Worüber möchtest du sprechen?');
@@ -28,9 +31,8 @@ it('requires a declared form for every topic speaker and checks their direct add
   const addressed: { id: string; speaker: string; text: string }[] = [];
   for (const pack of packs) for (const line of pack.dialogue ?? []) {
     const trigger = line.trigger;
-    if (trigger?.event !== 'npc:talk' || typeof trigger.npc !== 'string') continue;
-    speakers.add(trigger.npc);
-    if (line.speaker === trigger.npc) addressed.push({ id: line.id, speaker: line.speaker, text: line.text_de });
+    if (trigger?.event === 'npc:talk' && typeof trigger.npc === 'string') speakers.add(trigger.npc);
+    if ((trigger?.event === 'npc:talk' && line.speaker === trigger.npc) || line.speaker === 'hanne' || line.speaker === 'peter') addressed.push({ id: line.id, speaker: line.speaker, text: line.text_de });
   }
   for (const quest of quests) {
     const turnin = turninOf(quest);
@@ -38,7 +40,7 @@ it('requires a declared form for every topic speaker and checks their direct add
     if (typeof turnin === 'object' && 'npc' in turnin) speakers.add(turnin.npc);
     for (const objective of quest.objectives) if (objective.type === 'talk' && objective.npc) speakers.add(objective.npc);
     for (const lines of [quest.offer, quest.progress, quest.turnin_lines]) for (const line of lines ?? []) {
-      if (line.speaker === giverId(quest)) addressed.push({ id: quest.id, speaker: line.speaker, text: line.text });
+      if (line.speaker === giverId(quest) || line.speaker === 'hanne' || line.speaker === 'peter') addressed.push({ id: quest.id, speaker: line.speaker, text: line.text });
     }
   }
 
@@ -48,7 +50,7 @@ it('requires a declared form for every topic speaker and checks their direct add
     expect(form, speaker).toBeDefined();
     expect(topicsPrompt(speaker), speaker).toBe(prompts[form!]);
   }
-  const informal = /\b(?:du|dich|dir|dein(?:e|en|em|er|es)?)\b/i;
+  const informal = /\b(?:du|dich|dir|dein(?:e|en|em|er|es)?|frag ihn|tu ihm)\b/i;
   const formal = /\b(?:Ihnen|Ihr(?:e|en|em|er|es)?)\b|\p{Ll}\s+Sie\b/u;
   const third = /\b(?:Ihm|Sein(?:e|en|em|er|es))\b|\p{Ll}\s+Er\b/u;
   const offenders = addressed.flatMap(({ id, speaker, text }) => {

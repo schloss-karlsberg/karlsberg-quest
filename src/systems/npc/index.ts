@@ -65,7 +65,7 @@ const TOPIC_PROMPT = { du: 'npc.prompt.topics', Sie: 'npc.prompt.topicsSie', Er:
 /** The voice bible addresses speakers and their contemporary counterparts individually. */
 export const MENU_ADDRESS: Readonly<Record<string, keyof typeof TOPIC_PROMPT>> = {
   "gaertner": 'du', "hanned": 'du', "imhoff": 'du', "jost": 'du', "jostd": 'du',
-  "liesed": 'du', "mannd": 'du', "marlene": 'du', "peter": 'du', "peterd": 'du',
+  "liesed": 'du', "mannd": 'du', "marlene": 'du', "peter": 'Sie', "peterd": 'du',
   "pikeur": 'du',
   "diener": 'Sie', "esebeck": 'Sie', "gardist": 'Sie', "gardist-tor": 'Sie', "hanne": 'Sie',
   "herzog": 'Sie', "herzogd": 'Sie', "hoefling": 'Sie', "kommissaer": 'Sie', "lakai": 'Sie',
