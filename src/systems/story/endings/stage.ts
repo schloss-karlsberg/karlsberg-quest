@@ -44,7 +44,7 @@ import { MEMORY_SHOTS, MemoryShots } from '../../fx/stage/end-memories';
 import type { EndingId } from '../types';
 
 /** Seconds of each staged ending (normal / reduced motion). */
-export const STAGE_SECONDS: Record<EndingId, number> = { museum: 11.5, burn: 15.5, keep: 11 };
+export const STAGE_SECONDS: Record<EndingId, number> = { museum: 7.5, burn: 15.5, keep: 11 };
 export const STAGE_SECONDS_REDUCED = 7;
 
 const smooth = (v: number) => {
@@ -59,8 +59,8 @@ export function stageAt(id: EndingId, t: number, reduced: boolean): { rise: numb
   const T = reduced ? STAGE_SECONDS_REDUCED : STAGE_SECONDS[id];
   const fade = smooth((t - (T - 1.2)) / 1.0) + (1 - smooth(t / 0.6)) * 0.85;
   if (id === 'museum') {
-    const k = reduced ? (t < T / 2 ? 0 : 1) : smooth(t / 6);
-    return { rise: 6 * k, back: 4 * k, turn: 0, pitch: -0.2 * k, fade, fog: 1 - 0.75 * smooth((t - 2) / 6), sun: smooth((t - 2.5) / 7), dark: 0 };
+    const k = reduced ? (t < T / 2 ? 0 : 1) : smooth(t / 5);
+    return { rise: 6 * k, back: 4 * k, turn: 0, pitch: -0.2 * k, fade, fog: 1 - 0.75 * smooth((t - 2) / 4.5), sun: smooth((t - 2.5) / 4.5), dark: 0 };
   }
   if (id === 'burn') {
     const k = reduced ? 0 : smooth((t - 12.1) / 2.4);

@@ -25,10 +25,10 @@ const dialogue = [
   say('laub.end.vorher', 'laub', 'Es ist Ihr Buch jetzt. Soll hätte gesagt: Hauptsache, die Namen stimmen.', beat('end.wahl'), { once: true, priority: 10 }),
   // 3. Ende A: Museum (die Nadel nach Norden: im Bild des Endes, endings/stage.ts)
   ...seq(ending(E.museum), [
-    ['laub.end.museum_1', 'laub', 'Abgeblasen. Nach {jahre:1793} Jahren. Ich werde das als Überstunden einreichen.'],
+    ['laub.end.museum_1', 'laub', 'Abgeblasen. Nach über zweihundertdreißig Jahren. Ich werde das als Überstunden einreichen.'],
     ['laub.end.museum_2', 'laub', 'Eine Akte, die geschlossen wird, ist eine Akte, die man lesen kann. Bringen Sie sie dahin, wo man nachschaut, bevor man glaubt. Mit Quellen. Auch die, die mir nicht gefallen.'],
     ['laub.end.museum_3', 'laub', 'Und schreiben Sie auf das Schild, dass ich die fünfzig Meter nicht verschuldet habe.'],
-    ['marlene.end.museum', 'marlene', 'Ich fahr’s nächste Woche hin. Und dem Forstamt sag ich, sie sollen die Gräben dem Denkmalamt melden. Gucken ja, graben nein. Das hast du mir beigebracht.', [src('SDSCHG', 'P: Fundmeldepflicht; cx.35')]],
+    ['marlene.end.museum', 'marlene', 'Ich fahr’s nächste Woche hin. Und dem Forstamt sag ich, sie sollen die Gräben dem Denkmalamt melden. Da sollen erst die Fachleute ran.', [src('SDSCHG', 'P: Fundmeldepflicht; cx.35')]],
   ]),
   // 4. Ende B: Verbrennen
   ...seq(ending(E.burn), [

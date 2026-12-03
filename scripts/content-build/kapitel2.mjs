@@ -25,7 +25,7 @@ const clues = [
     nouns: ['n.parkzaun'],
   }),
   clue('clue.k2.orangerie', {
-    title: 'Erinnerung: Gepackte Wagen', kind: 'echo', at: ORANG, r: 30, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
+    title: 'Erinnerung: Gepackte Wagen', kind: 'echo', at: ORANG, r: 8, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
     text: 'In Mannlichs Fenstern brennt Licht. Unten im Hof werden Kisten auf einen Wagen geladen.',
     nouns: ['n.mannheim'],
   }),
@@ -89,7 +89,7 @@ const clues = [
     text: 'Jost, jetzt siebzehn, kommt vom Zwinger gelaufen.', nouns: ['n.r_angst', 'n.r_gefuehrt'], req: { clues: ['clue.k2.abschied'] },
   }),
   clue('clue.k2.landremont', {
-    title: 'Erinnerung: „Das sind Kalköfen“', kind: 'echo', at: ORANG, r: 30, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
+    title: 'Erinnerung: „Das sind Kalköfen“', kind: 'echo', at: ORANG, r: 8, era: E, anchor: 'TF-15', chapter: ch, fiction: true,
     text: 'Während der Jagd, am Orangerie-Parterre (8 s, die Meute hält inne). Ein Reiter mit gezogenem Säbel, weitere Reiter hinter ihm. Ein Mann mit einem Werkzeugsack geht ruhig vorbei. Die Kamera schwenkt den Hang hinab: Zwischen den Bäumen schwanken Lichter.',
     nouns: ['n.kalkoefen'], req: { clues: ['clue.k2.fackeln'] },
   }),
@@ -205,9 +205,9 @@ const dialogue = [
     ['echo.k2.wache.03', 'wache', 'Der Leibjäger hat ihn hinaufgebracht. Wenn’s ein Spinner ist, kriegt er einen Tritt. Wenn’s keiner ist, kriegen wir einen.'],
     ['echo.k2.wache.04', 'wache2', 'Leg Holz nach. Das Wachfeuer sieht man bis Homburg, dann wissen die wenigstens, dass wir wach sind.'],
   ]),
-  say('laub.k2.wache', 'laub', 'Ein Wachfeuer im Ehrenhof. Damit der Feind weiß, wo er hinmuss.', found('clue.k2.wache'), { once: true }),
-  say('laub.k2.horstmann', 'laub', 'Horstmann schreibt am selben Abend, Mannlich Jahre später und schöner. Ich glaube dem, der am selben Abend schreibt.', found('clue.k2.horstmann'), { once: true, src: [src('M1910', 'S. 422 und S. 427 Anm. 1')] }),
-  say('laub.k2.gaertnerei', 'laub', 'Hier ist er nicht drüber. Zu glatt, zu hoch. Gärtner bauen bessere Mauern als Herzöge Zäune.', found('clue.k2.gaertnerei'), { once: true }),
+  say('laub.k2.wache', 'laub', 'Ein Wachfeuer im Ehrenhof. Damit der Feind weiß, wo er hinmuss.', found('clue.k2.wache'), { once: true, aside: true }),
+  say('laub.k2.horstmann', 'laub', 'Horstmann schreibt am selben Abend, Mannlich Jahre später und schöner. Ich glaube dem, der am selben Abend schreibt.', found('clue.k2.horstmann'), { once: true, aside: true, src: [src('M1910', 'S. 422 und S. 427 Anm. 1')] }),
+  say('laub.k2.gaertnerei', 'laub', 'Hier ist er nicht drüber. Zu glatt, zu hoch. Gärtner bauen bessere Mauern als Herzöge Zäune.', found('clue.k2.gaertnerei'), { once: true, aside: true }),
   // Schreibkabinett: Warnung und Abschied in einem Blick durch den Türspalt (playtest round 4:
   // 68 s Zuhören an der Tür → unter 20 s; die ganze Stelle steht auf der Karte und im Codex).
   // Historische Personen: nur M1910, gekürzt.
@@ -219,7 +219,7 @@ const dialogue = [
   ...seq(found('clue.k2.warnung'), [
     ['laub.k2.schnupfen', 'laub', 'Der Leibarzt hat ihm übrigens Bett und Tee verschrieben. Die Kavallerie kommt durch den Wald, und der Arzt verschreibt Bett und Tee.', [P('S. 423: „der noch beim Weggehen Bett und Tee empfahl“')]],
     ['laub.k2.dukat', 'laub', 'Einen Dukaten für den Mann, der ihm das Leben rettet. Hanne hat für den Lohn ihres Mannes nicht mal einen Gulden bekommen. Sie sehen, der Herzog konnte großzügig sein.'],
-  ]),
+  ], { aside: true }),
   // Schreibkabinett: Abschied (der andere Türspalt)
   ...seq(echo('clue.k2.abschied'), [
     ['herzog.05', 'herzog', 'Adieu, mein lieber Mannlich. Er wache über meine Galerie.', [Z('S. 423 f., gekürzt')]],
@@ -288,7 +288,7 @@ const dialogue = [
   say('laub.k2.aufstehen', 'laub', 'Jetzt. Stehen Sie auf, die sind abgezogen. Sie müssen nicht bis Zweibrücken kriechen.', beat('2.2-sicher'), { once: true, priority: 10 }),
   say('laub.k2.lauf', 'laub', 'Gut, dann laufen Sie. Aber richtig.', beat('2.2-lauf'), { once: true }),
   say('laub.k2.patrouille-gestellt', 'laub', 'Die Hunde haben Sie gestellt. Folgen Sie der Nadel zum Parkzaun. Dort geht es zurück in die Nacht.', beat('2.2-gestellt'), { once: false }),
-  say('laub.k2.gitter', 'laub', 'Zu. Nachts ist das Gitter immer zu, deshalb ist er ja über den Zaun. In den Hof kommt man durch die Flügel. Der Südflügel hat eine Durchfahrt, von der Terrasse aus.', beat('2.5-gitter'), { once: true }),
+  say('laub.k2.gitter', 'laub', 'Zu. Nachts ist das Gitter immer zu, deshalb ist er ja über den Zaun. Weiter durch das Tor zur Paradestraße und die Durchfahrt zum Küchenhof. Von dort kommen Sie in den Ehrenhof.', beat('2.5-gitter'), { once: true }),
   say('laub.k2.vestibuel', 'laub', 'Durchs Vestibül, dann durch die Zimmer, bis eine Tür nur angelehnt ist. Leise. Heute Nacht ist hier jeder wach.', beat('2.6'), { once: true }),
   say('laub.k2.tor', 'laub', 'Die Wagen kommen. Sie stehen im Licht oder im Dunkeln, das entscheiden Sie. Ich sage nichts. Noch nicht.', beat('2.7-tor'), { once: true }),
   say('laub.k2.durchfahrt', 'laub', 'Durch die Durchfahrt, auf die Terrasse, dann hinunter. Nicht nach Norden, da kommen sie her.', beat('2.8-durchfahrt'), { once: true }),
@@ -402,7 +402,7 @@ const k2Quests = {
       title_de: 'Die Warnung',
       summary_de: 'Der Bauer ist im Schloss, und hinter der angelehnten Tür des Schreibkabinetts wird geredet. Laub will sehen, was der Herzog tut, wenn er die Warnung hört.',
       giver: { voice: 'laub' }, turnin: 'auto',
-      offer: [ln('laub', 'Ins Schloss. Durch die Durchfahrt, durchs Vestibül, bis an die Tür des Kabinetts. Dort hören Sie hin. Anklopfen ist nicht vorgesehen.')],
+      offer: [ln('laub', 'Ins Schloss. Durch den Küchenhof in den Ehrenhof, dann durchs Vestibül bis an die Tür des Kabinetts. Dort hören Sie hin. Anklopfen ist nicht vorgesehen.')],
       progress: [ln('laub', 'An die Tür. Durch den Spalt sieht man mehr, als einem lieb ist.')],
       turnin_lines: [ln('laub', 'Ein kleines Jagdmesser. Mehr hat er nicht selbst mitgenommen. Die Galerie lässt er einem Maler.')],
       history: [
@@ -410,7 +410,7 @@ const k2Quests = {
         ln('laub', 'Mannlich blieb zurück, um über die Galerie zu wachen und sie zu retten, wenn es ihm möglich sei. Gegen zehn Uhr abends fuhr der Herzog ab.', { fact: 'cx.18', src: [Z('S. 426'), P('S. 427')] }),
       ],
       objectives: [
-        { id: 'hof', type: 'reach', text_de: 'Von der Terrasse durch die Durchfahrt im Südflügel zum Ehrenhof', where: place(1222, -1118, 22) },
+        { id: 'hof', type: 'reach', text_de: 'Vom Wachhaus durch den Küchenhof in den Ehrenhof', where: place(1222, -1118, 8) },
         { id: 'tuer', type: 'examine', clue: 'clue.k2.warnung', text_de: 'An der Tür zum Schreibkabinett lauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
         { id: 'abschied', type: 'examine', clue: 'clue.k2.abschied', after: ['tuer'], text_de: 'Am zweiten Türspalt lauschen ({listen} halten)', where: { ...place(1268.3, -1113.5, 2), room: 'B01.1.eg-schlafzimmer' } },
       ],

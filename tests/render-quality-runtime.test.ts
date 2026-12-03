@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryStorage, SettingsStore } from '../src/core/save';
+import { de } from '../src/i18n/de';
 import { PostFX } from '../src/render/post';
 import { QUALITY_PRESETS, QualityManager } from '../src/render/quality';
 import type { World } from '../src/world/world';
@@ -82,4 +83,12 @@ describe('runtime graphics presets', () => {
     expect(quality.override).toBeNull();
     expect(graphics(storage).quality.level).toBe('medium');
   });
+});
+
+it('announces the first automatic graphics change once per session and keeps adapting', () => {
+  const { quality, notify } = graphics();
+  for (let frame = 0; frame < 20 * 34; frame++) quality.frame(50, true);
+  expect(quality.level).toBe('low');
+  expect(notify).toHaveBeenCalledExactlyOnceWith('medium', 1);
+  expect(de['settings.graphics.auto']).toMatch(/Das Spiel.*Einstellungen → Bild & Leistung → Grafik/);
 });

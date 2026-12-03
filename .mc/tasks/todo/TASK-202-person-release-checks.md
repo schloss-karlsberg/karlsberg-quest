@@ -86,7 +86,9 @@ Repeat the marked views on the reference GPU with keyboard and mouse.
   „Epoche“. At the Zwinger tap „Hinlegen“ and „Laterne“ as the pack gathers. Read the choice,
   epilogue and one full credit roll at normal speed. Check the return of movement and sound at
   the end. On another run, leave during the credits, then try Continue. Repeat the touch
-  sequence with reduced motion.
+  sequence with reduced motion. At the party confirm that Imhoff waits for the visitor, and verify
+  that „Zum Titel“ followed by „Weiter“ restores free roam on a physical touch device.
+  At the Orangerie, confirm the wall-side approach stays quiet and the view is clear at the marker.
 - [ ] Saves and Continue: use a separate browser profile without `?nosave`. Make ordinary saves
   by playing, then leave for the title and choose „Weiter“. Also close the tab and reopen the
   game. Try after a quest payout, around the first era crossing, during a boss attempt, and

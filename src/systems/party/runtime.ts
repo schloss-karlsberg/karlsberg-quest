@@ -3,13 +3,16 @@
  * the set handle, the credits clock with its spotlights, the camera request, the save slice.
  * index.ts wires it to the game; tests/party.test.ts drives it with fakes.
  */
-import type { CinematicPlay } from '../cinematic/types';
+import type { CinematicKey, CinematicPlay } from '../cinematic/types';
 import { type CreditsPlan, creditsPlan } from './credits';
 import { type Activity, MARLENE_SPEC, MARLENE_STANDIN, SPOT_LAST, SPOT_ROUND, type PartyLayout, type Placement, TF01, type XZ, faceYaw, partyLayout } from './placements';
 import type { PartySetHandle } from './set';
 import { PARTY_VARIANTS, type PartySlice, type PartyVariant } from './types';
 
 /** The cinematic id of the credits' camera way. */
+export const SKIP_HINT_AT = 3;
+export const SKIP_HOLD = 1;
+
 export const CREDITS_CINEMATIC = 'party-credits';
 /** The party exists only in this era (today's plateau). */
 export const PARTY_ERA = 'today';
@@ -48,6 +51,7 @@ export interface StripLike {
   render(crawl: number): void;
   /** The orbit camera is on (the hint offers "Bewegen: selbst umsehen") or handed back. */
   camera?(on: boolean): void;
+  skipHint?(visible: boolean): void;
   hide(): void;
 }
 
@@ -112,6 +116,8 @@ interface Credits {
   base: Required<PartyPlayer> | null;
   /** The player took the camera back (moved / looked) during this run. */
   handedBack: boolean;
+  nextPass: number;
+  skipHeld: number | null;
 }
 
 function hash(s: string): number {
@@ -161,7 +167,12 @@ export class PartyRuntime {
       // Rejected before it started (the camera is held) or our own hand-back (cam already 'off'):
       // the strip runs on. Ended under us while on (era change,
       // death): the credits end skipped.
-      if (was === 'on' && p.skipped) this.finish(true);
+      if (was !== 'on') return;
+      if (p.skipped) this.finish(true);
+      else {
+        const keys = c.plan.encore[c.nextPass++];
+        if (keys) this.playCamera(c, keys);
+      }
     });
     bus.on('npc:conversation', (p: { npc: string; open: boolean }) => this.conversation(p?.npc, p?.open === true));
     bus.on('era:change', () => this.applyVisible());
@@ -283,7 +294,7 @@ export class PartyRuntime {
 
   /** Remove everything (credits still running end skipped). */
   clear(): void {
-    if (this.credits) this.finish(true);
+    if (this.credits) this.finish(true, false);
     this.dropParty();
     this.slice.variant = null;
     this.slice.credits = 'none';
@@ -318,7 +329,7 @@ export class PartyRuntime {
     const centre = this.party?.layout.centre ?? TF01;
     const plan = creditsPlan(centre, round, lines.length, last);
     const reduced = this.deps.reduced();
-    const c: Credits = { owner: this.slice, plan, t: 0, spot: 0, cam: 'off', reduced, base: null, handedBack: false };
+    const c: Credits = { owner: this.slice, plan, t: 0, spot: 0, cam: 'off', reduced, base: null, handedBack: false, nextPass: 0, skipHeld: null };
     this.credits = c;
     this.spotlights.length = 0;
     c.owner.credits = 'playing';
@@ -328,14 +339,22 @@ export class PartyRuntime {
     if (!reduced) this.deps.strip?.render(0);
     this.deps.bus.emit('credits:start', { seconds: plan.seconds });
     if (this.credits === c && !reduced && this.deps.cinematic.available() && plan.keys.length >= 2) {
-      c.cam = 'pending';
-      // not skippable by the cinematic's any-key: the party routes the input (movement / look hands the
-      // camera back, and explicit dismissal skips the credits)
-      const spec: CinematicPlay = { id: CREDITS_CINEMATIC, keys: plan.keys, skippable: false, lockInput: false };
-      this.deps.bus.emit('cinematic:play', spec);
-      // the system answered synchronously: a 'pending' left means nobody played it
-      if (this.credits === c && c.cam === 'pending') c.cam = 'off';
+      this.playCamera(c, plan.keys);
     }
+    return true;
+  }
+
+  private playCamera(c: Credits, keys: CinematicKey[]): void {
+    c.cam = 'pending';
+    const spec: CinematicPlay = { id: CREDITS_CINEMATIC, keys, skippable: false, lockInput: false };
+    this.deps.bus.emit('cinematic:play', spec);
+    if (this.credits === c && c.cam === 'pending') c.cam = 'off';
+  }
+
+  setSkipHeld(held: boolean): boolean {
+    const c = this.credits;
+    if (!c || c.t < SKIP_HINT_AT) return false;
+    c.skipHeld = held ? 0 : null;
     return true;
   }
 
@@ -373,11 +392,12 @@ export class PartyRuntime {
     return c;
   }
 
-  private finish(skipped: boolean): void {
+  private finish(skipped: boolean, offerExit = true): void {
     const c = this.stopCredits();
     if (!c || c.owner !== this.slice) return;
     c.owner.credits = 'done';
     this.deps.bus.emit('credits:done', { skipped });
+    if (offerExit) this.deps.bus.emit('credits:exit', {});
   }
 
   // ---- save / resume --------------------------------------------------------------------------
@@ -426,7 +446,16 @@ export class PartyRuntime {
       const turned = Math.abs(Math.atan2(Math.sin(q.yaw - c.base.yaw), Math.cos(q.yaw - c.base.yaw))) > HAND_BACK_TURN || Math.abs(q.pitch - c.base.pitch) > HAND_BACK_TURN;
       if (Math.hypot(q.x - c.base.x, q.z - c.base.z) > HAND_BACK_MOVE || turned) this.handBack();
     }
+    const previous = c.t;
     c.t += d;
+    if (previous < SKIP_HINT_AT && c.t >= SKIP_HINT_AT) this.deps.strip?.skipHint?.(true);
+    if (c.skipHeld !== null) {
+      c.skipHeld += d;
+      if (c.skipHeld >= SKIP_HOLD) {
+        this.finish(true);
+        return;
+      }
+    }
     const spots = c.plan.spots;
     while (c.spot < spots.length && spots[c.spot]!.t <= c.t) {
       const s = spots[c.spot]!;

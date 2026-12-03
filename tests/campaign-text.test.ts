@@ -179,6 +179,6 @@ it('keeps the shipped subtitle and speech hashes matched to each recording', () 
     expect(textHash(speech.text ?? ''), id).toBe(entry.speechHash);
     expect(spokenWords(prepareTtsText(line.text) ?? ''), id).toBe(spokenWords(speech.text ?? ''));
   }
-  // The directions changed in 230c9b92. The runtime declines this stale clip.
-  expect(stale).toEqual(['laub.k4.x.relief']);
+  // The runtime declines stale recordings for these changed directions until the voice pass.
+  expect(stale).toEqual(['laub.k2.gitter', 'laub.k4.x.relief']);
 });

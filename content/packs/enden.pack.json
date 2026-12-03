@@ -52,7 +52,7 @@
     {
       "id": "laub.end.museum_1",
       "speaker": "laub",
-      "text_de": "Abgeblasen. Nach {jahre:1793} Jahren. Ich werde das als Überstunden einreichen.",
+      "text_de": "Abgeblasen. Nach über zweihundertdreißig Jahren. Ich werde das als Überstunden einreichen.",
       "trigger": {
         "event": "story:ending",
         "id": "museum",
@@ -85,7 +85,7 @@
     {
       "id": "marlene.end.museum",
       "speaker": "marlene",
-      "text_de": "Ich fahr’s nächste Woche hin. Und dem Forstamt sag ich, sie sollen die Gräben dem Denkmalamt melden. Gucken ja, graben nein. Das hast du mir beigebracht.",
+      "text_de": "Ich fahr’s nächste Woche hin. Und dem Forstamt sag ich, sie sollen die Gräben dem Denkmalamt melden. Da sollen erst die Fachleute ran.",
       "trigger": {
         "event": "story:ending",
         "id": "museum",

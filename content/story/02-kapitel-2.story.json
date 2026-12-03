@@ -440,9 +440,9 @@
         {
           "id": "k2_3-echo",
           "when": {
-            "all": [{ "enter": { "x": 1275, "z": -960, "r": 30, "era": "1793-02" } }, { "not": { "have": { "clue": "clue.k2.orangerie" } } }]
+            "all": [{ "enter": { "x": 1275, "z": -960, "r": 8, "era": "1793-02", "sight": true } }, { "not": { "have": { "clue": "clue.k2.orangerie" } } }]
           },
-          "do": [{ "do": "echo", "id": "clue.k2.orangerie", "delay": 1 }]
+          "do": [{ "do": "echo", "id": "clue.k2.orangerie" }]
         }
       ],
       "complete": { "quest": { "id": "q.k2.spur" } },
@@ -547,9 +547,9 @@
         {
           "do": "objective",
           "id": "k2.durchfahrt",
-          "text": "Von der Terrasse durch die Durchfahrt im Südflügel zum Ehrenhof",
-          "x": 1235,
-          "z": -1084
+          "text": "Vom Wachhaus durch den Küchenhof in den Ehrenhof",
+          "x": 1222,
+          "z": -1118
         },
         { "do": "say", "line": "laub.k2.gitter", "delay": 2 }
       ],
@@ -584,16 +584,16 @@
             {
               "do": "objective",
               "id": "k2.durchfahrt",
-              "text": "Von der Terrasse durch die Durchfahrt im Südflügel zum Ehrenhof",
-              "x": 1235,
-              "z": -1084
+              "text": "Vom Wachhaus durch den Küchenhof in den Ehrenhof",
+              "x": 1222,
+              "z": -1118
             }
           ]
         },
         {
           "id": "k2_5-hof",
           "when": {
-            "any": [{ "room": "B02.1.eg-durchfahrt" }, { "enter": { "x": 1222, "z": -1118, "r": 20, "era": "1793-02" } }]
+            "enter": { "x": 1222, "z": -1118, "r": 8, "era": "1793-02" }
           },
           "do": [{ "do": "objective", "id": "k2.vestibuel", "text": "Ins Schloss: durchs Vestibül", "x": 1255, "z": -1125 }]
         },

@@ -47,6 +47,7 @@ import { addPausePage } from '../../ui/pause-pages';
 import { DEFAULT_BINDINGS } from '../../player/input';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { CampaignRemarkCursor, isCampaignRemark } from '../walk/campaign';
+import { lineFree } from '../../world/route';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
@@ -451,6 +452,7 @@ class StoryRuntime {
       // waits for it (run / releaseGate), this holds lines of other sources (a quest offer, barks)
       held: (item) =>
         (isCampaignRemark(item.id) && this.walkRemarksHeld()) ||
+        this.echoHold || (ctx.ui.modals?.count ?? 0) > 0 ||
         // Start the arrival voice once the shift has returned movement to the player.
         (item.beat === 't18' && this.shifting) ||
         (item.priority !== 'now' && (ctx.ui.hud.acting('reveal') || this.overlays.holdsLines)) ||
@@ -490,6 +492,7 @@ class StoryRuntime {
     this.stage = new EndingStage(ctx);
     this.endings = new EndingScreen({
       modals: ctx.ui.modals,
+      input: ctx.input,
       attribution: () => ctx.data.attribution.items,
       credits,
       epilogue: (id) => this.epilogue(id) ?? { ending: id, intro: '', lines: [], object: '', outro: '', coda: '', variants: {} },
@@ -1031,7 +1034,7 @@ class StoryRuntime {
   }
 
   private holdsBarks(): boolean {
-    return this.overlays.holdsLines || (this.slice.active && this.slice.chapter === 'tour' && this.slice.beat === 't18') ||
+    return this.ctx.canBark?.() === false || this.overlays.holdsLines || (this.slice.active && this.slice.chapter === 'tour' && this.slice.beat === 't18') ||
       this.presenter.authoredSpeech || this.queue.some((action) => action.speech) || this.gated.some((action) => action.speech);
   }
 
@@ -1622,6 +1625,7 @@ class StoryRuntime {
       return;
     }
     if (name === 'room:enter' || name === 'room:leave') this.onRoom(name, payload);
+    if (this.slice.chapter === 'k2' && (name === 'echo:start' || name === 'clue:found')) this.presenter.retireAsides();
     const seq = this.dialogueSequence(name, payload);
     const group = seq.length ? ++this.lineGroup : undefined;
     this.engine.onEvent(name, payload, this.caughtBusy ? undefined : group);
@@ -1648,7 +1652,8 @@ class StoryRuntime {
     if (name === 'npc:talk' && sys.get('npc')) return [];
     const barks = !!sys.get('barks');
     if (barks && name.startsWith('bark:')) return [];
-    const lines = this.ctx.content.dialogueFor(name).filter((l) => !this.mutedLines.has(l.id) && !(barks && isBarkLine(l.id)));
+    const lines = this.ctx.content.dialogueFor(name).filter((l) => !this.mutedLines.has(l.id) &&
+      !(barks && isBarkLine(l.id)) && !(isLowLine(l.id) && this.ctx.canBark?.(l.speaker) === false));
     if (!lines.length) return [];
     const s = this.slice;
     const st = this.ctx.state.state;
@@ -1694,7 +1699,8 @@ class StoryRuntime {
     const walking = isCampaignRemark(p.id);
     const low = walking || isLowLine(p.id);
     const bark = p.id !== undefined && isBarkLine(p.id);
-    if (bark && this.holdsBarks()) return;
+    const ambient = low || (p.priority === 'low' && p.speaker === 'laub');
+    if ((ambient && this.ctx.canBark?.(p.speaker) === false) || (bark && this.holdsBarks())) return;
     const expired = this.expiry(p, line?.trigger?.event);
     const pos = this.ctx.player.position;
     const where = stones ? null : sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
@@ -1709,6 +1715,8 @@ class StoryRuntime {
       ms: p.ms,
       fiction: p.fiction,
       phoneDown: p.phoneDown,
+      aside: line?.aside,
+      deferStart: this.slice.chapter === 'k2' && line?.trigger.event === 'clue:found',
       source: src ? (src.label ?? src.url) : undefined,
       raised: this.slice.chapter === 'tour' && (sc?.beat ?? this.slice.beat) === 't6',
       beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,
@@ -1719,7 +1727,10 @@ class StoryRuntime {
       repeatable: p.repeatable,
       authored: !!sc && !bark,
       group: sc?.dialogueGroup ?? ++this.lineGroup,
-      expired: bark ? () => this.holdsBarks() || expired?.() === true : walkExpired,
+      // every bark is ambient: it expires once barks are not allowed or are held; walk remarks
+      // also when their leg of the walk ended
+      expired: ambient ? () => this.ctx.canBark?.(p.speaker) === false ||
+        (bark && this.holdsBarks()) || walkExpired?.() === true : walkExpired,
       // sourced lines teach history: they wait out a fight (and are dropped if it lasts too long)
       lore: p.lore || !!src || undefined,
     });
@@ -2085,7 +2096,7 @@ class StoryRuntime {
     this.updateInlineChoice(env);
     this.engine.tick(dt, env);
     const remark = !walkHeld && this.campaignRemarks.update(this.slice.active ? this.slice.beat : null, ctx.era.current,
-      ctx.player.position, ctx.state.state.flags, !this.presenter.busy && !this.lineDueSoon() && !this.holdsBarks() &&
+      ctx.player.position, ctx.state.state.flags, ctx.canBark?.('laub') !== false && !this.presenter.busy && !this.lineDueSoon() && !this.holdsBarks() &&
       !this.echoHold && !this.talking && !this.photoOpen && !this.shifting && !ctx.ui.hud.inAction);
     if (remark) {
       const recorded = this.ctx.content.dialogue.get(remark.id);
@@ -2176,6 +2187,10 @@ class StoryRuntime {
       meters: Object.fromEntries(Object.values(this.slice.meters).map((m) => [m.id, m.value])),
       readingFlag: (id) => this.entryFlag(id),
       speed: ctx.player.flying ? 0 : ctx.player.stats.speed,
+      sightTo: (x, z) => {
+        const p = ctx.player.position;
+        return lineFree(p.x, p.z, x, z, (px, pz) => ctx.world.collider.hits?.(px, pz, 0.08, p.y) === true, 0.2);
+      },
       photoClosedFor: this.photoClosedFor,
     };
   }

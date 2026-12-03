@@ -59,7 +59,8 @@ describe('endings staged in the engine', () => {
 
   it('museum: the camera rises and the fog lifts towards dawn; keep: the dark closes, the view turns round', () => {
     const m0 = stageAt('museum', 0.5, false);
-    const m1 = stageAt('museum', 9, false);
+    expect(STAGE_SECONDS.museum).toBeLessThan(8);
+    const m1 = stageAt('museum', STAGE_SECONDS.museum - 1.2, false);
     expect(m1.rise).toBeGreaterThan(m0.rise + 4);
     expect(m1.fog).toBeLessThan(0.4);
     expect(m1.sun).toBeGreaterThan(0.8);

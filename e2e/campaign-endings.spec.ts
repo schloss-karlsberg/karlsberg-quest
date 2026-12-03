@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { logicParams, shot as campaignShot } from './helpers/campaign';
 import { ciScale } from './helpers/ci';
-import { throughParty, trackErrors } from './helpers/common';
+import { trackErrors } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
+import { drawOnce } from './helpers/logic-page';
 
 const ENDINGS = [
   { id: 'museum', flag: 'museum' },
@@ -18,7 +19,15 @@ for (const e of ENDINGS) {
     await waitForHooks(page, ['story', 'chronik']);
     await page.evaluate(() => {
       const k = window.kq!;
-      k.ctx.state.mutable.flags['barks.quiet'] = true;
+      document.body.dataset.endingBarks = '0';
+      const countBark = () => {
+        document.body.dataset.endingBarks = String(Number(document.body.dataset.endingBarks) + 1);
+      };
+      k.ctx.events.on('bark:idle', countBark);
+      k.ctx.events.on('dialogue:say', ({ id, priority, speaker }) => {
+        if ((id && (/\.bark\./.test(id) || id.startsWith('marlene.gen.') || id.startsWith('laub.skill.'))) ||
+          (speaker === 'laub' && priority === 'low')) countBark();
+      });
       k.story!.start('Mara');
       // deeds of a played game (the epilogue is told from them)
       k.ctx.state.update((s) => {
@@ -27,6 +36,15 @@ for (const e of ENDINGS) {
         s.flags['flag.k2_tor'] = 'leuchten';
         s.flags['flag.k3_objekt'] = 'uhr';
       });
+      const earlyInput = new MutationObserver(() => {
+        const first = document.querySelector<HTMLButtonElement>('[data-testid="ending-museum"]');
+        if (!first) return;
+        earlyInput.disconnect();
+        first.click();
+        first.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code: 'KeyE' }));
+        document.body.dataset.earlyEndingModals = String(k.ctx.ui.modals.count);
+      });
+      earlyInput.observe(document.body, { childList: true, subtree: true });
       k.story!.goto('enden');
       k.step(2);
       k.story!.flush();
@@ -41,7 +59,18 @@ for (const e of ENDINGS) {
     await expect(page.getByTestId(`ending-${e.id}`)).toBeVisible();
     // from the finale through the endings the staff stays down
     expect(await page.evaluate(() => window.kq!.state().flags['combat.disabled'])).toBe(true);
-    await page.getByTestId(`ending-${e.id}`).click();
+    await expect(page.locator('body')).toHaveAttribute('data-early-ending-modals', '1');
+    await expect(page.getByTestId('ending-museum')).toBeFocused();
+    await expect(page.locator('.kqs-end-keys')).toContainText('Enter / E');
+    const card = page.getByTestId(`ending-${e.id}`);
+    await expect(card).toBeEnabled();
+    if (e.id === 'burn') await page.keyboard.press('KeyD');
+    if (e.id === 'keep') await page.keyboard.press('ArrowLeft');
+    await expect(card).toBeFocused();
+    await page.keyboard.press(e.id === 'burn' ? 'KeyE' : 'Enter');
+    const confirm = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Ja', exact: true }) });
+    await expect(confirm).toContainText({ museum: '„Ins Museum“', burn: '„Verbrennen“', keep: '„Behalten“' }[e.id]);
+    await expect(confirm.getByRole('button', { name: 'Zurück', exact: true })).toBeFocused();
     await page.getByRole('button', { name: 'Ja', exact: true }).click();
     // the ending is staged in the engine first (endings/stage.ts): skip it
     await page.getByTestId('ending-stage-skip').click();
@@ -66,7 +95,23 @@ for (const e of ENDINGS) {
     expect(await epi.innerText()).not.toMatch(/\{[A-Za-z_]+\}|undefined|null/);
     await campaignShot(page, `end-${e.id}-epilogue`);
     await page.getByTestId('ending-credits').click();
-    await throughParty(page);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      for (let i = 0; i < 90 && k.party!.state().credits !== 'playing'; i++) k.step(60);
+    });
+    await drawOnce(page);
+    await expect(page.getByTestId('party-credits')).toBeVisible();
+    await page.evaluate(() => {
+      const k = window.kq!;
+      for (let i = 0; i < 180 && k.party!.state().credits === 'playing'; i++) k.step(60);
+    });
+    await drawOnce(page);
+    const explore = page.getByRole('button', { name: 'Frei erkunden', exact: true });
+    await expect(explore).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Zum Titel', exact: true })).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-ending-barks', '0');
+    await page.keyboard.press('Enter');
+    await expect(explore).toHaveCount(0);
     await page.evaluate(() => window.kq!.step(4));
     const st = await page.evaluate(() => ({ story: window.kq!.story!.state(), flags: window.kq!.state().flags }));
     expect(st.story.ending).toBe(e.id);

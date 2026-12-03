@@ -124,6 +124,8 @@ export interface DialogueLine {
   /** Event name + simple conditions, e.g. { event: 'era:change', era: '1789' }. */
   trigger: { event: string; [k: string]: unknown };
   once?: boolean;
+  /** Optional reaction to the current memory or clue. */
+  aside?: boolean;
   /** Lines of historical persons must cite a source (their words come from sources only). */
   sources?: SourceRef[];
   priority?: number;

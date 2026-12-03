@@ -319,8 +319,14 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
 
       const pick = modalLayer.byTestId(`ending-${ending}`);
       if (pick) {
-        pick.listeners.get('click')?.();
-        await Promise.resolve();
+        const click = pick.listeners.get('click') as ((event: Pick<MouseEvent, 'detail'>) => void);
+        const chooserClock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 500);
+        try {
+          click({ detail: 0 });
+          await Promise.resolve();
+        } finally {
+          chooserClock.mockRestore();
+        }
         expect(choose.stage().active).toBe(true);
         choose.stageSkip();
         continue;

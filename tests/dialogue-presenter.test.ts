@@ -364,3 +364,46 @@ it('finishes a history line that had started before combat and keeps the next on
   presenter.update(0);
   expect(shown).toEqual(['history', 'waiting-history']);
 });
+
+it('drops an unstarted memory aside after ten seconds even in a playing sequence', () => {
+  const { presenter, shown } = setup();
+  presenter.enqueue(line('opening', { group: 1, ms: 11_000 }));
+  presenter.enqueue(line('aside', { group: 1, aside: true }));
+  presenter.enqueue(line('instruction', { group: 1 }));
+  presenter.update(11.1);
+  expect(shown).toEqual(['opening', 'instruction']);
+});
+
+it('retires waiting asides at the next memory while a line being typed stays whole', () => {
+  const { presenter, shown } = setup(false, undefined, { reducedMotion: () => false });
+  presenter.enqueue(line('reading', { aside: true, ms: 6_000 }));
+  presenter.enqueue(line('waiting', { aside: true }));
+  presenter.enqueue(line('instruction'));
+  presenter.update(0.1);
+  presenter.retireAsides();
+  expect(presenter.current?.id).toBe('reading');
+  for (let i = 0; i < 50; i++) presenter.update(0.1);
+  expect(shown).toEqual(['reading']);
+  for (let i = 0; i < 30; i++) presenter.update(0.1);
+  expect(shown).toEqual(['reading', 'instruction']);
+});
+
+it('ends a fully shown aside at the next memory instead of holding it for the next card', () => {
+  const { presenter, shown } = setup();
+  presenter.enqueue(line('shown', { aside: true, ms: 6_000 }));
+  presenter.enqueue(line('instruction'));
+  expect(presenter.current?.id).toBe('shown');
+  presenter.retireAsides();
+  expect(presenter.current?.id).toBe('instruction');
+  expect(shown).toEqual(['shown', 'instruction']);
+});
+
+it('drops a current aside that has not shown a word when the next memory starts', () => {
+  const { presenter, shown } = setup(false, undefined, { reducedMotion: () => false });
+  presenter.enqueue(line('unstarted', { aside: true }));
+  presenter.retireAsides();
+  expect(presenter.current).toBeNull();
+  presenter.enqueue(line('plot'));
+  expect(shown).toEqual(['unstarted', 'plot']);
+  expect(presenter.current?.id).toBe('plot');
+});

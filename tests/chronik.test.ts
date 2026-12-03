@@ -1,3 +1,5 @@
+import { PerspectiveCamera } from 'three';
+import { clearMemoryLens } from '../src/systems/chronik/echo';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ContentPack, DialogueLine, Hint } from '../src/content/types';
@@ -282,4 +284,17 @@ describe('past chapters retire their markers', () => {
       for (const c of p.clues ?? [])
         for (const r of c.requires?.clues ?? []) expect(clueRetired({ chapter: chapterOf.get(r) }, c.chapter ?? null), `${c.id} needs ${r}`).toBe(false);
   });
+});
+
+it('pulls a memory view away from a close wall without crossing it', () => {
+  const camera = new PerspectiveCamera();
+  camera.position.set(0, 2, -3.1);
+  const player = { x: 0, y: 0, z: -1 };
+  const wall = (_x: number, z: number, r: number) => Math.abs(z + 3.2) < r;
+  clearMemoryLens(camera, player, wall);
+  expect(wall(camera.position.x, camera.position.z, 0.85)).toBe(false);
+  expect(camera.position.z).toBeGreaterThan(-3.2);
+  const clear = camera.position.clone();
+  clearMemoryLens(camera, player, wall);
+  expect(camera.position.equals(clear)).toBe(true);
 });

@@ -235,6 +235,7 @@ function checkCond(c: Condition | undefined, file: string, where: string, err: R
       const e = r[keys[0]!] as Record<string, unknown>;
       if (!e || !isNum(e.x) || !isNum(e.z) || !isNum(e.r) || (e.r as number) <= 0) err(file, where, `${keys[0]} needs numeric x, z and r > 0`);
       if (e?.orTalk !== undefined && !isStr(e.orTalk)) err(file, where, 'enter: orTalk needs an NPC id');
+      if (e?.sight !== undefined && (keys[0] !== 'enter' || typeof e.sight !== 'boolean')) err(file, where, 'enter: sight must be a boolean');
       if (e?.era !== undefined && !isEra(e.era)) err(file, where, `${keys[0]}: unknown era '${String(e.era)}'`);
       break;
     }

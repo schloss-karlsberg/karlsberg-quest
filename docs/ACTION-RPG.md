@@ -1244,11 +1244,13 @@ As built (`content/quests/02-kapitel-2.quests.json`, `scripts/content-build/kapi
 | --- | --- | --- | --- | --- | --- | --- |
 | `q.k2.spur` "Die Spur im Raureif" | main | Laub → auto | Q at the Parkzaun (1680/−400); the wool scrap (`clue.k2.zaun`); up the Apfelallee — eyes in the fog: **sneak** (the pack); the Orangerie; its echo (`clue.k2.orangerie`); bonus: **3 Streuner** east of the trail (1415/−815, +40 XP) | two Streuner, then the Leithund (optional); the patrol (threat) | 200 XP, Spurenleser 2 | cx.16 |
 | `q.k2.wachbuch` "Das Wachbuch" | main | Laub → auto | the Wachhaus (1171/−1123): **4 Irrlichter** round the fire pan (the memory waits until they are out); the echo (`clue.k2.wache`); the Wachbuch | irrlicht ×4 | 170 XP | cx.17 (STRITTIG) |
-| `q.k2.warnung` "Hinter der Tür" | main | Laub → auto | through the south wing to the Kabinett door: `clue.k2.warnung`, `clue.k2.abschied` (no combat in the palace) | — | 200 XP; stance `flag.k2_pfeiffer` (treu / dorf / lohn / angst / offen) | cx.16, cx.18 |
+| `q.k2.warnung` "Hinter der Tür" | main | Laub → auto | from the Wachhaus through the Küchenhof to the Ehrenhof, then through the vestibule to the Kabinett door: `clue.k2.warnung`, `clue.k2.abschied` (no combat in the palace) | — | 200 XP; stance `flag.k2_pfeiffer` (treu / dorf / lohn / angst / offen) | cx.16, cx.18 |
 | `q.k2.parforce` "Die Parforcejagd" | main | Jost (Ehrenhof) → auto (home) | the departure + gate choice (`flag.k2_tor`, kept); the hunt is **run**, never fought — W4 "Das sind Kalköfen" (`clue.k2.landremont`); at the dam (826/−868) **Der Pikeur** stands: strike him back until he rides off (he never dies); home | **pikeur** (boss); the pack (threat) | 420 XP, **Messstab III**, Kartograf 3; stance `flag.k2_stelle` (gewarnt / geschwiegen / gefuehrt / offen) | cx.19 |
 | `q.k2.bodenbrett` "Das Bodenbrett" | side | Laub (after `q.k2.wachbuch`) → auto | **2 Irrlichter** in the gallery (1205/−1205); watch Soll's candle (`clue.k2.soll`) | irrlicht ×2 | 80 XP | cx.25, cx.26 |
 | `q.k2.lichter` "Lichter im Wald" | side | Laub (after `q.k2.wachbuch`) → Laub | three lights on the slope, each two Irrlichter; the kiln (`clue.k2.koehler`) | irrlicht ×6 | 120 XP, Kalkstaub ×3; stance `flag.k2_lichter` (kalkoefen / fackeln / wachfeuer / laternen / offen) | cx.19, rm.03 |
 | `q.k2.kisten` "Bepackte Wagen" | side | the servant (`diener`, 1268/−950) → servant (after `q.k2.spur`) | 4 crates for Mannheim in the snow; **4 Streuner** sniff at them | streuner ×4 | 110 XP, Riechsalz ×2 | cx.20 |
+
+The Orangerie memory starts within 8 m of its marker and requires a clear sight line to it. The Chronik turns or pulls the ordinary camera off close walls during a memory or clue card.
 
 The Orangerie beat advances once the trail quest pays out, not on its echo alone: a missed Allee
 waypoint stays in the tracker. At the Wachhaus, reading the book early counts but does not skip the

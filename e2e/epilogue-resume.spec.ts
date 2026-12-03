@@ -48,6 +48,14 @@ for (const ending of ['museum', 'burn', 'keep'] as const) {
     await throughParty(page);
     expect(await page.evaluate(() => window.kq!.party!.state().variant)).toBe(ending);
 
+    const title = page.getByRole('button', { name: 'Zum Titel', exact: true });
+    await title.click();
+    await page.getByTestId('title-continue').click({ timeout: 60_000 });
+    await expect(page.getByTestId('title')).toBeHidden();
+    expect(await page.evaluate(() => window.kq!.story!.state())).toMatchObject({ ending, finished: true });
+    expect(await page.evaluate(() => window.kq!.party!.state())).toMatchObject({ variant: ending, credits: 'done' });
+    await expect(title).toHaveCount(0);
+
     if (ending === 'keep') {
       await page.reload();
       await page.getByTestId('title-ending-again').click({ timeout: 60_000 });

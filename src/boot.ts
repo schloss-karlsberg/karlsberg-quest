@@ -780,11 +780,6 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     if (!started || pause.paused || photoOpen() || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const target = e.target instanceof Element ? e.target : document.activeElement;
     if (isTyping(target)) return;
-    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && dismissPartyCredits()) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      return;
-    }
     if (target?.closest('button, a[href], summary, [role="button"], [role="link"]')) return;
     if (Object.values(input.bindings).some((codes) => codes.includes(e.code))) return;
     if (ui.root.querySelector('.kqs-dlg.kqs-show') || !dismissPlayNotice()) return;
@@ -886,6 +881,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     if (!title.el.isConnected) ui.add(title.el);
     title.show();
   }
+
+  events.on('game:request-title', toTitle);
 
   // ---- feature systems
   // before init: a system that fails to init while it froze the player is caught too

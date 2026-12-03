@@ -164,6 +164,8 @@ The modern doubles retain their own identities. All twenty designs start from a 
 - Re-audit the blocked K1 disguise, present-day, Marlene, hub, finale and party text when the relevant scripts settle. Reconcile the tour and player work with their existing tracks.
 - Record the resolved epilogue variants and connect the selected blocks to audible playback on the ending page. Verify Museum, Verbrennen and Behalten, skip/exit and the handoff to party credits.
 
+- Re-record `laub.k2.gitter` for the Wachhaus approach through the Küchenhof. The stale recording is rejected by the text hash.
+
 ## Progress
 
 - 2026-11-25 — Core dev, `feat/task-014-casting`. The 20 design jobs are staged outside Git in four heavy-lock batches (6, 6, 6, 2). The page has 20 design players and two callback reads per role. All selections await the owner.

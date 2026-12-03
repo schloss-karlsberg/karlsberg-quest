@@ -1072,10 +1072,21 @@ describe('objectives, home, endings', () => {
     expect(nounToVariant('n.r_will_nicht')).toBe('will_nicht');
   });
 
+  it('keeps the museum card in the game’s present and the burn card in the epilogue’s fog', () => {
+    const scenes = endingScenes();
+    // neither 2025 (the HUD's scan year) nor 2026 (the codex: data free since January 2026) is contradicted
+    expect(scenes.museum.laub[0]).toContain('Nach über zweihundertdreißig Jahren.');
+    expect(scenes.museum.scene).toContain('Die Hunde legen sich');
+    expect(scenes.museum.scene).not.toContain('sehr weit weg');
+    expect(scenes.museum.marlene).not.toContain('Gucken ja, graben nein');
+    expect(scenes.burn.picture).toContain('Nebel');
+    expect(scenes.burn.picture).not.toContain('Raureif');
+  });
+
   it('three ending scenes with Laub and Marlene', () => {
     const s = endingScenes(2026);
     expect(Object.keys(s)).toEqual(['museum', 'burn', 'keep']);
-    expect(s.museum.laub[0]).toContain('zweihundertdreiunddreißig');
+    expect(s.museum.laub[0]).toContain('über zweihundertdreißig');
     expect(yearsSpelled(2031)).toContain('über zweihundert');
     for (const e of Object.values(s)) {
       expect(e.laub.length).toBe(3);

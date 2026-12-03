@@ -2,6 +2,8 @@
  * The three endings (bible 06-enden.md §2–5): the closing scene, Laub's and Marlene's last lines
  * and the final picture. All of it is fiction (labelled as such on the page).
  */
+import { germanNumber } from '../../../content/triggers';
+import { ERA_INFO } from '../../../core/era';
 import type { EndingId } from '../types';
 
 export interface EndingScene {
@@ -14,9 +16,13 @@ export interface EndingScene {
   picture: string;
 }
 
-/** Years since 1793, spelled out for Laub (bible: without a known year "über zweihundert"). */
-export function yearsSpelled(year = new Date().getFullYear()): string {
-  return year === 2026 ? 'Nach zweihundertdreiunddreißig Jahren.' : 'Nach über zweihundert Jahren.';
+/**
+ * Years since 1793 for Laub (bible: without a known year "über zweihundert"). The game's present
+ * is not one fixed year: the HUD names the 2025 scan, the codex says its data have been free since
+ * January 2026. „über zweihundertdreißig" is true for both, so the card contradicts neither.
+ */
+export function yearsSpelled(year = Number(ERA_INFO.today.terrain)): string {
+  return year === 2025 || year === 2026 ? `Nach über ${germanNumber(230)} Jahren.` : 'Nach über zweihundert Jahren.';
 }
 
 export const ENDING_BEFORE = 'Es ist Ihr Buch jetzt. Soll hätte gesagt: Hauptsache, die Namen stimmen.';
@@ -27,13 +33,13 @@ export function endingScenes(year?: number): Record<EndingId, EndingScene> {
       id: 'museum',
       flag: 'museum',
       scene:
-        'Du legst die Seiten in die Schachtel. Marlene schreibt mit Filzstift „Karlsberg, Funde ohne Fundort“ darauf und streicht „Funde“ wieder durch. Draußen auf der Lichtung setzt du das Horn an. Kein schöner Ton, ein fallender, kratziger. Im Wald antwortet nichts. Dann, sehr weit weg, legt sich etwas hin. Man hört es nicht, man weiß es.',
+        'Du legst die Seiten in die Schachtel. Marlene schreibt mit Filzstift „Karlsberg, Funde ohne Fundort“ darauf und streicht „Funde“ wieder durch. Draußen auf der Lichtung setzt du das Horn an. Kein schöner Ton, ein fallender, kratziger. Im Wald antwortet nichts. Die Hunde legen sich am Rand der Lichtung hin. Kein Laut.',
       laub: [
         `Abgeblasen. ${yearsSpelled(year)} Ich werde das als Überstunden einreichen.`,
         'Eine Akte, die geschlossen wird, ist eine Akte, die man lesen kann. Bringen Sie sie dahin, wo man nachschaut, bevor man glaubt. Mit Quellen. Auch die, die mir nicht gefallen.',
         'Und schreiben Sie auf das Schild, dass ich die fünfzig Meter nicht verschuldet habe.',
       ],
-      marlene: 'Ich fahr’s nächste Woche hin. Und dem Forstamt sag ich, sie sollen die Gräben dem Denkmalamt melden. Gucken ja, graben nein. Das hast du mir beigebracht.',
+      marlene: 'Ich fahr’s nächste Woche hin. Und dem Forstamt sag ich, sie sollen die Gräben dem Denkmalamt melden. Da sollen erst die Fachleute ran.',
       picture: 'Die Nadel der Bussole dreht sich zum ersten Mal ruhig nach Norden und bleibt dort. Laub ist still. Er ist nicht fort, er ist pensioniert.',
     },
     burn: {
@@ -47,7 +53,7 @@ export function endingScenes(year?: number): Record<EndingId, EndingScene> {
         'Machen Sie das Licht aus, wenn Sie gehen. Das habe ich nie gelernt.',
       ],
       marlene: 'Riecht nach Herbstfeuer. Komisch. Riecht gar nicht nach Papier. … Hast du gut gemacht. Ich weiß nicht, was, aber gut.',
-      picture: 'Der Zwinger im Morgenlicht, Raureif. Kein Abdruck im Raureif außer deinem eigenen.',
+      picture: 'Nebel zieht über den Zwinger im Morgenlicht. Du hörst nur deine eigenen Schritte.',
     },
     keep: {
       id: 'keep',

@@ -1,10 +1,11 @@
+import { lineFree } from '../../world/route';
 /**
  * Echo director: stages a memory where the player listens. Smoke silhouettes materialise, walk a
  * few steps, gesture while their line is subtitled (dialogue lines with trigger
  * { event: 'echo:start', id }), whisper and breathe in 3D, then dissolve. The picture drains of
  * colour while the memory plays. Emits echo:start / echo:end.
  */
-import { Group, Mesh, type ShaderMaterial, Vector3 } from 'three';
+import { Group, Mesh, type PerspectiveCamera, type ShaderMaterial, Vector3 } from 'three';
 import type { GameContext } from '../../core/context';
 import type { DialogueLine, SourceRef } from '../../content/types';
 import { type BreathLoop, breathing, echoSwell, whisper } from './audio';
@@ -337,5 +338,32 @@ export class EchoDirector {
   dispose(): void {
     this.finish(true);
     this.label.remove();
+  }
+}
+
+/** Give a memory or its card room in frame when the ordinary camera stops against a wall. */
+export function clearMemoryLens(
+  cam: PerspectiveCamera,
+  player: { x: number; y: number; z: number },
+  hits: (x: number, z: number, radius: number, above?: number) => boolean,
+): void {
+  const { x, y, z } = cam.position;
+  const clearance = 0.85;
+  if (!hits(x, z, clearance, y - 0.25)) return;
+  const adjust = (px: number, py: number, pz: number) => {
+    if (hits(px, pz, clearance, py - 0.25) || !lineFree(player.x, player.z, px, pz,
+      (ax, az) => hits(ax, az, 0.18, player.y + 1.2), 0.2)) return false;
+    cam.position.set(px, py, pz);
+    cam.lookAt(player.x, player.y + 1.35, player.z);
+    return true;
+  };
+  // First try the existing shoulder. If the player is still against the wall, try the other sides.
+  for (const f of [0.2, 0.4, 0.6, 0.8]) {
+    if (adjust(x + (player.x - x) * f, y, z + (player.z - z) * f)) return;
+  }
+  const behind = Math.atan2(x - player.x, z - player.z);
+  for (let i = 1; i < 8; i++) {
+    const a = behind + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4;
+    if (adjust(player.x + 1.5 * Math.sin(a), player.y + 1.9, player.z + 1.5 * Math.cos(a))) return;
   }
 }

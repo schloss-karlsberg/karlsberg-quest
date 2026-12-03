@@ -215,7 +215,7 @@
       "where": {
         "x": 1275,
         "z": -960,
-        "radius": 30,
+        "radius": 8,
         "era": "1793-02",
         "anchor": "TF-15"
       },
@@ -532,7 +532,7 @@
       "where": {
         "x": 1275,
         "z": -960,
-        "radius": 30,
+        "radius": 8,
         "era": "1793-02",
         "anchor": "TF-15"
       },
@@ -1004,7 +1004,8 @@
         "event": "clue:found",
         "id": "clue.k2.wache"
       },
-      "once": true
+      "once": true,
+      "aside": true
     },
     {
       "id": "laub.k2.horstmann",
@@ -1015,6 +1016,7 @@
         "id": "clue.k2.horstmann"
       },
       "once": true,
+      "aside": true,
       "sources": [
         {
           "url": "https://archive.org/details/eindeutschermale00mann",
@@ -1031,7 +1033,8 @@
         "event": "clue:found",
         "id": "clue.k2.gaertnerei"
       },
-      "once": true
+      "once": true,
+      "aside": true
     },
     {
       "id": "echo.k2.warnung.01",
@@ -1097,6 +1100,7 @@
         "step": 1
       },
       "once": true,
+      "aside": true,
       "sources": [
         {
           "url": "https://archive.org/details/eindeutschermale00mann",
@@ -1114,7 +1118,8 @@
         "id": "clue.k2.warnung",
         "step": 2
       },
-      "once": true
+      "once": true,
+      "aside": true
     },
     {
       "id": "herzog.05",
@@ -1657,7 +1662,7 @@
     {
       "id": "laub.k2.gitter",
       "speaker": "laub",
-      "text_de": "Zu. Nachts ist das Gitter immer zu, deshalb ist er ja über den Zaun. In den Hof kommt man durch die Flügel. Der Südflügel hat eine Durchfahrt, von der Terrasse aus.",
+      "text_de": "Zu. Nachts ist das Gitter immer zu, deshalb ist er ja über den Zaun. Weiter durch das Tor zur Paradestraße und die Durchfahrt zum Küchenhof. Von dort kommen Sie in den Ehrenhof.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k2",

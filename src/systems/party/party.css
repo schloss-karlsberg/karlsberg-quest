@@ -153,3 +153,7 @@ html[data-kq-rotate] :is(.kq-party-strip, .kq-party-bar),
 html:has(.kq-modal-layer) :is(.kq-party-strip, .kq-party-bar) {
   display: none;
 }
+
+.kq-party-bar[hidden] {
+  display: none;
+}
