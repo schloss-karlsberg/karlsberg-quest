@@ -85,6 +85,8 @@ interface Request {
 const INTRO_QUIET = 12;
 
 /** Events that never trigger barks themselves (noise). */
+const HOUNDS_LIGHT_WARNING = 'laub.bark.hounds_near.02';
+
 const NOISE = new Set(['player:step', 'dialogue:say', 'fire:progress', 'oblivion:progress']);
 
 class BarksRuntime {
@@ -204,7 +206,7 @@ class BarksRuntime {
     const c = { era: this.ctx.era.current, flags: st.flags, chapter: story?.chapter ?? null, beat: story?.beat ?? null, clues: st.inventory.clues };
     // flag `laub.silent`: the compass does not talk yet (the prologue, before Laub introduces himself)
     const noLaub = st.flags['laub.silent'] === true;
-    const matching = lines.filter((l) => matchTrigger(l, name, payload, c) && !(noLaub && l.speaker === 'laub') && this.allowedAtQuelle(l));
+    const matching = lines.filter((l) => matchTrigger(l, name, payload, c) && !(noLaub && l.speaker === 'laub') && this.allowed(l));
     if (!matching.length) return;
     const callout = calloutGroup(matching[0]!);
     // The guide's waiting bark and call-out share an event, but can both be pending.
@@ -217,7 +219,8 @@ class BarksRuntime {
     }
   }
 
-  private allowedAtQuelle(line: DialogueLine): boolean {
+  private allowed(line: DialogueLine): boolean {
+    if (line.id === HOUNDS_LIGHT_WARNING && !this.ctx.player.stats.lanternLit) return false;
     return barkGroup(line.id) !== 'marlene.gen' || !inTourQuelle(this.ctx.state.state.systems.story);
   }
 
@@ -262,7 +265,7 @@ class BarksRuntime {
     for (; i >= 0; i = this.nextRequest(s)) {
       const r = this.requests[i]!;
       this.requests.splice(i, 1);
-      const lines = r.lines.filter((l) => this.allowedAtQuelle(l));
+      const lines = r.lines.filter((l) => this.allowed(l));
       const line = chooseBark(lines, s.mem, s.t, Math.random, r.callout ? CALLOUT_COOLDOWN : undefined);
       if (!line) continue;
       this.say(line);
@@ -293,7 +296,10 @@ class BarksRuntime {
     record(this.slice.mem, line, this.now);
     this.spoken.push({ id: line.id, t: this.now });
     if (this.spoken.length > 50) this.spoken.shift();
-    ctx.events.emit('dialogue:say', { speaker: line.speaker, text: line.text_de, id: line.id });
+    ctx.events.emit('dialogue:say', {
+      speaker: line.speaker, text: line.text_de, id: line.id,
+      ...(line.id === HOUNDS_LIGHT_WARNING ? { until: { lantern: false } } : {}),
+    });
     if (!ctx.systems.get('story')) {
       const name = ctx.content.speakers.get(line.speaker)?.name_de ?? line.speaker;
       ctx.ui.hud.subtitle(name, line.text_de, lineSeconds(line.text_de) * 1000, true);

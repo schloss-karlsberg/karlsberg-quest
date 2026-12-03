@@ -399,7 +399,8 @@ export class DialoguePresenter {
     if (clip && ready) {
       line.clip = clip;
       line.clipS = ready.seconds;
-      line.rate = Math.max(4, text.length / Math.max(0.3, ready.seconds));
+      // An authored caption time is a reading window, even if the recording speaks slowly.
+      line.rate = Math.max(item.ms === undefined ? 4 : CHARS_PER_S, text.length / Math.max(0.3, ready.seconds));
       this.voiceStats.clips++;
       this.voiceStats.lastClip = ready.id;
     } else this.voiceStats.murmured++;

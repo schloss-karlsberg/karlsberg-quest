@@ -1422,8 +1422,11 @@ class Combat {
         this.visuals.emerge(ev.x, gy, ev.z);
         this.audio.waveIncoming({ x: ev.x, y: gy + 1, z: ev.z });
         const rel = wrapAngle(ctx.player.yaw - headingOf(ev.x - inp.x, ev.z - inp.z));
-        if (ev.group === BAUMAGAZIN_WAVE) this.caption(t('combat.wave.baumagazin'), 'boss', 4200, true);
-        else this.captionOnce('wave', t(Math.abs(rel) > 2.1 ? 'combat.wave' : 'combat.wave.side'), 'boss', 6, 2400);
+        if (ev.group === BAUMAGAZIN_WAVE) {
+          const message = t('combat.wave.baumagazin');
+          if (st.subtitles === false) this.caption(message, 'boss', 4200, true);
+          else ctx.ui.hud.subtitle(null, `[${message}]`, 4200);
+        } else this.captionOnce('wave', t(Math.abs(rel) > 2.1 ? 'combat.wave' : 'combat.wave.side'), 'boss', 6, 2400);
         // the wave always gets its arrow when off screen (that is the point: turn round)
         if (st.soundIndicators !== false && !ctx.ui.hud.staged && Math.abs(rel) > (35 * Math.PI) / 180) this.hud.arrow(`wave:${ev.group}`, rel);
         break;

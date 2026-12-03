@@ -807,3 +807,5 @@ In Chronik echoes, documented quotations retain quotation marks and carry their 
 The Bleiche coat lead goes around the ends of the drying lines and behind the second rope. The Karlslust patrol now crosses the marked approach to the Rondell and gives the same 12-second opening calm as the winter patrol. In a fixed-step traversal with a 10-second reading stop, the patrol caught the upright, lit player after 24 seconds near (1836, 291). A crouched, unlit player reached the Rondell in 69 seconds without an alert.
 
 The third-person lens checks indoor walls at the height of each probe, can look over the Prunktreppe balustrade, and keeps an open Festsaal doorway clear below its lintel. The balustrade still blocks the player's movement between flights.
+
+The Baumagazin gives a sound caption as its second-wave break starts. The Wachhaus briefing releases its reading hold after the caption, while the voice recording can finish. Laub's hound warning to douse the lantern expires when the light goes out, and the crouched route around the winter patrol has a midpoint remark.

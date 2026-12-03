@@ -1682,6 +1682,28 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(heardIds()).not.toContain('laub.k2.aufstehen');
   });
 
+  it('gives one mid-route remark when slipping dark and low around the frost patrol', async () => {
+    const initial = createInitialState();
+    initial.era = '1793-02';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2' };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const heard = vi.fn();
+    const id = 'laub.k2.patrouille.rand';
+    game.events.on('dialogue:say', (line) => { if (line.id === id) heard(); });
+    game.player.setStance('crouch');
+    game.player.teleport(1500, -542);
+    game.events.emit('game:start', { resumed: true });
+    for (let i = 0; i < 12; i++) game.tick(0.25);
+    expect(heard).not.toHaveBeenCalled();
+    dialogue.flush();
+    game.player.teleport(1456, -559);
+    game.tick(0.25);
+    expect(heard).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 25; i++) game.tick(0.25);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['k4_7', 'k4_8'])('wakes near the Ehrenhof after a trench knockout during %s', async (beat) => {
     const initial = createInitialState();
     initial.era = '1796';
