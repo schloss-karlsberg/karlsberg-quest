@@ -1002,7 +1002,7 @@ class Travel {
     this.syncTripods();
     this.syncPois(dt);
     this.sprintBoost(dt);
-    this.updateTrail(dt);
+    if (!this.journeyLocks.has('camera')) this.updateTrail(dt);
     // Laub announces the point beside a far goal
     this.openingQuiet = openingQuiet(this.openingQuiet, dt, ctx.storySpeech);
     if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel() && !this.chaseSegment()) {
@@ -1053,7 +1053,7 @@ class Travel {
     const cam = ctx.camera.position;
     for (const tp of this.tripods.values()) animateTripod(tp, dt, t, rf, Math.hypot(cam.x - tp.group.position.x, cam.z - tp.group.position.z), rm);
     for (const v of this.poiVis.values()) animatePoi(v, dt, t, rm, Math.hypot(cam.x - v.group.position.x, cam.z - v.group.position.z), rf);
-    this.trail.frame(dt, (x, z) => ctx.world.heightAt(x, z), rm);
+    if (!this.journeyLocks.has('camera')) this.trail.frame(dt, (x, z) => ctx.world.heightAt(x, z), rm);
   }
 
   // ---- events -------------------------------------------------------------------------------
@@ -1086,8 +1086,11 @@ class Travel {
     ev.on('shift:done', () => this.journeyLocks.delete('shift'));
     ev.on('shift:cancel', () => this.journeyLocks.delete('shift'));
     ev.on('camera:override', ({ active }) => {
-      if (active) lockJourney('camera');
-      else this.journeyLocks.delete('camera');
+      if (active) {
+        lockJourney('camera');
+        this.trail.mesh.visible = false;
+        this.setWayMarker(null);
+      } else this.journeyLocks.delete('camera');
     });
     ev.on('player:died', () => lockJourney('knockout'));
     ev.on('player:caught', () => {
@@ -1219,7 +1222,7 @@ class Travel {
             this.trail.visibleFor = 20;
           }
         }
-        return { points: [...this.trail.points], visible: this.trail.mesh.visible || this.trail.visibleFor > 0 };
+        return { points: [...this.trail.points], visible: !this.journeyLocks.has('camera') && (this.trail.mesh.visible || this.trail.visibleFor > 0) };
       },
       route: (x, z) => this.routeTo(x, z),
       way: () => ({ blocked: this.wayBlocked, bearing: this.wayMarker }),

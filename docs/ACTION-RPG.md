@@ -1378,6 +1378,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| Route guidance can cross a cinematic subject (round sixteen) | Hide waymarks and the travel trail for the lifetime of the camera override, including the hand-back blend. The route and its remaining display time resume with the player’s view. |
 | A campaign walk slot can pass during story dialogue (round sixteen) | Keep one deferred remark per route leg, and offer it in the next quiet slot, including at the end if the leg is still active. The route spacing stays the same. |
 | Cropped place names and interrupted briefings (TASK-235) | The minimap draws local paths and footprints on paper and measures nearby survey place names before drawing them. The full Karte keeps the survey sheet. A priority cue queues behind a story or quest line still being read or voiced unless it explicitly interrupts. |
 | Keyboard HUD collisions in small windows (TASK-235) | At 640×360 and 800×450, the left column holds the objective, tracker and vitals. The central combat band clears the map. Captions clear the dialogue, and Pause uses two columns. Playwright checks paired HUD boxes and viewport bounds. |

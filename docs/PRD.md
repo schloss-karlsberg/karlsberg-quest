@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-03 | **Clean cinematic views.** The waymark and trail hide as soon as a shot takes the camera, including the tour’s deer shot. Guidance returns after the camera blend. |
 | unreleased | 2026-12-03 | **Roe deer coat.** The white rump patch blends into the coat around its edge and keeps a bright centre visible from the side. |
 | unreleased | 2026-12-03 | **Campaign walk remarks.** A remark held by story dialogue can take a later quiet walking slot. The distance between slots stays the same, and travel jumps clear the deferred remark. |
 | unreleased | 2026-12-03 | **Minimap names and opening dialogue (TASK-235).** The minimap shows a measured nearby place name beside north. A name that is too wide ends in an ellipsis. Story and quest briefings keep their slot until their reading time and recording are finished, with explicit interruptions still available for immediate warnings. |

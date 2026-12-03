@@ -113,6 +113,16 @@ function setup(stranded = false) {
   };
 }
 
+it('keeps the active waymark out of the picture until the camera slot is free', () => {
+  const { events, hud } = setup();
+  events.emit('camera:override', { active: true });
+  expect(hud.waymark.el).toMatchObject({ hidden: true });
+  events.emit('cinematic:end', { id: 'reh', skipped: true });
+  expect(hud.waymark.el).toMatchObject({ hidden: true });
+  events.emit('camera:override', { active: false });
+  expect(hud.waymark.el).toMatchObject({ hidden: false });
+});
+
 it('checkpoints the whole quest payout before saving progression from its rewards', () => {
   const { events, save, state } = setup();
   const id = 'q.k3.festsaal';
