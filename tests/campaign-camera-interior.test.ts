@@ -121,3 +121,26 @@ it('keeps the indoor fight camera behind the player in the vestibule and at the 
     cameraHints.fight = [];
   }
 });
+
+it.skip('keeps the third-person lens out from the Orangerie wall after package N fixes camera squeeze', () => {
+  const w = grounds('1793-02', false);
+  const measure = cameraAt(w);
+  // Samples from the Parforce escape route (ESCAPE in e2e/helpers/k2.ts).
+  const route = [
+    { x: 1290, z: -1000 }, { x: 1272, z: -990 }, { x: 1278, z: -968 },
+    { x: 1290, z: -958 }, { x: 1318, z: -954 }, { x: 1320, z: -940 },
+    { x: 1324, z: -926 }, { x: 1290, z: -914 },
+  ];
+  for (const [i, from] of route.slice(0, -1).entries()) {
+    const to = route[i + 1]!;
+    const yaw = Math.atan2(from.x - to.x, from.z - to.z);
+    for (const fraction of [0, 0.25, 0.5, 0.75]) {
+      const x = from.x + (to.x - from.x) * fraction;
+      const z = from.z + (to.z - from.z) * fraction;
+      const y = w.heightfield.heightAt(x, z);
+      const lens = measure(x, y, z, yaw, -0.15, false);
+      expect(lens.distance, `${x}, ${z}, heading ${yaw}`).toBeGreaterThan(1.45);
+      expect(lens.pitch, `${x}, ${z}, heading ${yaw}`).toBeGreaterThan(-0.5);
+    }
+  }
+});
