@@ -319,6 +319,11 @@ Lines with `step` play in order as one sequence. Who speaks what:
   flag `barks.quiet`). It also emits `bark:idle` (60 s without input) and `bark:enter-fire` (a fire
   starts, or `room:enter` into a burning room).
 
+The radio trims optional history and ambient remarks first once more than two lines are waiting
+or an optional line has waited ten game seconds. Keep instructions and plot outside optional
+asides. At the end of February, use `wait` on closing lines and a bounded timer as a fallback
+before opening July. The July handoff clears the February queue.
+
 **Epilogue.** The endings pack's `epilog:line {block, ending?, flag?, value?}` lines are assembled
 (`endings/assemble.ts`, bible 06-enden §6): one sentence per block in pack order; a flagged block
 takes the line whose `value` equals the flag (reading flags: `n.r_x` ≡ `x`), else its `offen`

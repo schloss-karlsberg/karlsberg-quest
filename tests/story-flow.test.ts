@@ -433,10 +433,9 @@ describe('chapter content using the flow features', () => {
     ['dunkel', 'laub.k2.tor_dunkel'],
   ])('k2: the Pikeur callback reflects the confirmed gate choice %s', (answer, line) => {
     const { engine, runs } = engineWith(k2);
-    engine.goto('k2', 'k2_11');
+    engine.goto('k2', 'k2_12');
     engine.tick(1, env({
-      era: '1793-02',
-      flags: { 'flag.k2_tor': answer, 'quest.q.k2.parforce.pikeur': 1 },
+      flags: { 'flag.k2_tor': answer },
     }));
     expect(runs.flatMap((run) => run.texts).filter((text) => text.startsWith('laub.k2.tor_'))).toEqual([line]);
   });

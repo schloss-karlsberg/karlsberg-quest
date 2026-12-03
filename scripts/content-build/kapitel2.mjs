@@ -228,7 +228,7 @@ const dialogue = [
   ...seq(found('clue.k2.jagdmesser'), [
     ['laub.k2.jagdmesser', 'laub', 'Er hat ein kleines Jagdmesser mitgenommen. Für die Reise.', [P('S. 423 f.')]],
     ['laub.k2.jagdmesser.b', 'laub', 'Von seinen tausend Hunden hat er keinen mitgenommen.'],
-  ]),
+  ], { aside: true }),
   // Abfahrt: Hanne, Jost
   say('hanne.k2.01', 'hanne', 'Da fährt er. Mit Schnupfen, hab ich gehört. Wir bleiben mit allem anderen hier.', talk('hanne', 'greet'), { once: true }),
   say('hanne.k2.02', 'hanne', 'Der Bauer, der ihn gewarnt hat, sitzt unten in der Küche und kriegt eine Suppe. Einen Dukaten soll er kriegen. Ob er den kriegt, wird man sehen.', talk('hanne', 'bauer')),

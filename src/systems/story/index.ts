@@ -910,7 +910,7 @@ class StoryRuntime {
     // Ordinary lines and delayed actions end with the chapter. Completing reactions carry
     // through a natural handoff, including a line that is already on screen.
     this.cancelScheduled();
-    this.presenter.clear(handover);
+    this.presenter.clear(handover && f.chapter !== 'k3');
     // a new chapter (a new day) starts on your feet, not still prone from the last chase
     if (ctx.player.stance !== 'stand') ctx.player.setStance('stand');
     // Keep the listening goal through the title card.
@@ -973,7 +973,7 @@ class StoryRuntime {
         if (ready()) this.run(rest, resume, scope);
         else this.schedule(0, () => {
           // The tour arrival resumes at the interrupted line. Persist it only once it advances.
-          if (scope.beat === 't18' && !this.slice.said.includes(waitFor)) this.slice.said.push(waitFor);
+          if (this.persistAfterReading(scope.beat) && !this.slice.said.includes(waitFor)) this.slice.said.push(waitFor);
           this.run(rest, resume, scope);
         }, scope, false, ready, rest.some((next) => next.do === 'say'));
       };
@@ -984,6 +984,10 @@ class StoryRuntime {
       if (rest) return;
       if (text && a.do === 'say') at += text.length / 42 + holdSeconds(text, a.ms) + 0.4;
     }
+  }
+
+  private persistAfterReading(beat: string | null | undefined): boolean {
+    return beat === 't18' || beat === 'k2_12' || beat === 'k2_13';
   }
 
   /** The text a say action would speak now, or null if it stays silent (said once, variants used up). */
@@ -1137,7 +1141,7 @@ class StoryRuntime {
         if (a.variants?.length && a.id) {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
-        } else if (id && !(this.scope?.beat === 't18' && a.wait) && !s.said.includes(id)) s.said.push(id);
+        } else if (id && !(this.persistAfterReading(this.scope?.beat) && a.wait) && !s.said.includes(id)) s.said.push(id);
         ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat });
         return;
       }
@@ -1707,6 +1711,7 @@ class StoryRuntime {
     const walkBeat = this.slice.beat;
     const walkExpired = walking && where ? () => this.slice.beat !== walkBeat ||
       Math.hypot(pos.x - where.x, pos.z - where.z) > 45 || expired?.() === true : expired;
+    const optional = bark || walking || line?.aside === true || p.lore === true || (p.id === undefined && p.priority === 'low');
     if (p.phoneDown) this.setPhoneBlocked(true);
     this.presenter.enqueue({
       id: p.id,
@@ -1716,6 +1721,8 @@ class StoryRuntime {
       fiction: p.fiction,
       phoneDown: p.phoneDown,
       aside: line?.aside,
+      optional,
+      required: !optional,
       deferStart: this.slice.chapter === 'k2' && line?.trigger.event === 'clue:found',
       source: src ? (src.label ?? src.url) : undefined,
       raised: this.slice.chapter === 'tour' && (sc?.beat ?? this.slice.beat) === 't6',

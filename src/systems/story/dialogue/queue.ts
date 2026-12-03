@@ -31,6 +31,10 @@ export interface QueuedLine {
   expired?: () => boolean;
   /** A comment on a specific memory or clue. */
   aside?: boolean;
+  /** Optional history or ambient material yields when talk is backing up. */
+  optional?: boolean;
+  /** Authored instructions and plot, protected from capacity eviction. */
+  required?: boolean;
   /** True when a previously shown line waits to resume. */
   resuming?: boolean;
   /** Queue clock when queued (set by `push`). */
@@ -51,6 +55,7 @@ export const MAX_QUEUE = 6;
 export const LOW_TTL = 14;
 /** Latest start for an optional memory comment, in game seconds. */
 const ASIDE_TTL = 10;
+const BACKLOG_LINES = 2;
 /** Seconds a line of a beat that has ended may still wait for its turn. */
 export const STALE_GRACE = 3;
 /** Seconds a normal line may wait for its turn (its moment is gone after that). */
@@ -98,7 +103,7 @@ export class LineQueue<T extends QueuedLine> {
       // Queue behind other urgent lines and clear unstarted barks.
       for (let i = this.items.length - 1; i >= 0; i--) {
         const waiting = this.items[i]!;
-        if (waiting.priority === 'low' && !this.started(waiting)) {
+        if (!waiting.required && waiting.priority === 'low' && !this.started(waiting)) {
           this.items.splice(i, 1);
           this.dropped++;
         }
@@ -121,12 +126,19 @@ export class LineQueue<T extends QueuedLine> {
       if (at < 0) this.items.push(item);
       else this.items.splice(at, 0, item);
     } else this.items.push(item);
+    this.prune();
+    while (this.items.length > BACKLOG_LINES) {
+      const i = this.items.findIndex((q) => this.optional(q) && !this.started(q));
+      if (i < 0) break;
+      this.items.splice(i, 1);
+      this.dropped++;
+    }
     while (this.items.length > MAX_QUEUE) {
-      let i = this.items.findIndex((q) => q.priority === 'low' && !this.started(q));
-      if (i < 0) i = this.items.findIndex((q) => q.priority !== 'now' && q !== item && !this.started(q));
-      if (i < 0 && item.priority !== 'now' && !this.started(item)) i = this.items.indexOf(item);
-      if (i < 0) i = this.items.findIndex((q) => !this.started(q));
-      if (i < 0) break; // every remaining line belongs to a sequence the player has started
+      let i = this.items.findIndex((q) => !q.required && q.priority === 'low' && !this.started(q));
+      if (i < 0) i = this.items.findIndex((q) => !q.required && q.priority !== 'now' && q !== item && !this.started(q));
+      if (i < 0 && !item.required && item.priority !== 'now' && !this.started(item)) i = this.items.indexOf(item);
+      if (i < 0) i = this.items.findIndex((q) => !q.required && !this.started(q));
+      if (i < 0) break; // only required lines and already-started sequences remain
       this.items.splice(i, 1);
       this.dropped++;
     }
@@ -214,8 +226,12 @@ export class LineQueue<T extends QueuedLine> {
     return this.items[0]?.priority === 'now';
   }
 
+  private optional(q: T): boolean {
+    return q.priority !== 'now' && (q.aside === true || q.optional === true);
+  }
+
   private expiredAside(q: T): boolean {
-    return q.aside === true && !q.resuming && this.clock - (q.queuedAt ?? this.clock) >= ASIDE_TTL;
+    return this.optional(q) && !q.resuming && this.clock - (q.queuedAt ?? this.clock) >= ASIDE_TTL;
   }
 
   private fresh(q: T): boolean {

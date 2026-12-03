@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import k2Quests from '../content/quests/02-kapitel-2.quests.json';
 import { loadBundledContent } from '../src/content/db';
 import type { GameContext } from '../src/core/context';
 import type { Era } from '../src/core/era';
@@ -114,7 +115,7 @@ async function setup(chapter = 'k2', beat = 'k2_10', initialEra: Era = night, st
     events.emit('era:change', { from, to });
     events.emit('shift:done', { from, to });
   };
-  return { state, save, events, story, start, step, changeEra, packSpawned, position, teleport, shiftHeld };
+  return { ctx, state, save, events, story, start, step, changeEra, packSpawned, position, teleport, shiftHeld };
 }
 
 describe('Chapter 2 story runtime: the parforce hunt', () => {
@@ -214,6 +215,29 @@ describe('Campaign transitions', () => {
     expect(after.flags[flag]).toBe(true);
     expect(after.player).toEqual(legacy.player);
     expect(after.version).toBe(legacy.version);
+  });
+
+  it('keeps the Parforce turn-in and the closing lines ahead of the July opening', async () => {
+    const { ctx, state, story, events, step } = await setup('k2', 'k2_12', 'today');
+    state.mutable.flags['quest.q.k2.parforce'] = 'done';
+    state.mutable.flags['flag.k2_tor'] = 'leuchten';
+    const quest = k2Quests.quests.find((q) => q.id === 'q.k2.parforce')!;
+    const history = quest.history![0]!;
+    const spokenAtHandoff = vi.fn();
+    events.on('story:chapter', ({ id }) => { if (id === 'k3') spokenAtHandoff([...story.shown()]); });
+    const closing = ['test.parforce.return', 'laub.k2.tor_licht', 'marlene.k2.abend', 'laub.k2.ende', 'laub.k2.ende.b'];
+    Object.assign(ctx.ui.modals, { count: 1 });
+    events.emit('dialogue:say', { id: closing[0], speaker: 'laub', text: quest.turnin_lines![0]!.text, keep: true });
+    events.emit('dialogue:say', { id: 'test.parforce.history', speaker: 'laub', text: history.text, keep: true, lore: true });
+    step(8);
+    expect(story.state().beat).toBe('k2_12');
+    expect(story.shown()).not.toContain('marlene.k2.abend');
+    Object.assign(ctx.ui.modals, { count: 0 });
+    step(55);
+    expect(story.state().chapter).toBe('k3');
+    expect(spokenAtHandoff).toHaveBeenCalledOnce();
+    expect((spokenAtHandoff.mock.calls[0]![0] as string[]).filter((id) => closing.includes(id))).toEqual(closing);
+    expect(story.shown()).not.toContain('test.parforce.history');
   });
 
   it('grants the dam approach balm once before the fight and keeps the receipt on Continue', async () => {

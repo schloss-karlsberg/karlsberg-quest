@@ -70,7 +70,8 @@ it.each(hints)('%s tells the player how to %s', (id, _condition, hint) => {
 });
 
 it('covers authored listening waits, phone-down lines and player-controlled gates', () => {
-  const known = new Set<string>([...hints.map(([id]) => id), 'k4_12']);
+  // The February closing waits drain automatically without a new player interaction.
+  const known = new Set<string>([...hints.map(([id]) => id), 'k2_12', 'k2_13', 'k4_12']);
   for (const beat of beats.values()) {
     const conditions = [beat.complete, ...beat.on?.map((r) => r.when) ?? [], ...(beat.timerWhile ? [beat.timerWhile] : [])];
     const wait = actions(beat).some((action) => action.do === 'say' && (action.wait || action.phoneDown));

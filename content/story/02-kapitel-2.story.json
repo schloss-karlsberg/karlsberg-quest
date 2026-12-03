@@ -1120,20 +1120,6 @@
             { "do": "say", "line": "laub.k2.kalkoefen", "delay": 1 },
             { "do": "say", "line": "laub.k2.sicher", "delay": 1 }
           ]
-        },
-        {
-          "id": "k2_11-licht",
-          "when": {
-            "all": [{ "flag": "flag.k2_tor", "eq": "leuchten" }, { "quest": { "id": "q.k2.parforce", "objective": "pikeur" } }]
-          },
-          "do": [{ "do": "say", "line": "laub.k2.tor_licht", "delay": 9 }]
-        },
-        {
-          "id": "k2_11-dunkel",
-          "when": {
-            "all": [{ "flag": "flag.k2_tor", "eq": "dunkel" }, { "quest": { "id": "q.k2.parforce", "objective": "pikeur" } }]
-          },
-          "do": [{ "do": "say", "line": "laub.k2.tor_dunkel", "delay": 9 }]
         }
       ],
       "complete": {
@@ -1148,11 +1134,24 @@
       "enter": [
         { "do": "objective", "id": "k2.ende", "text": "An der Quelle. Die Nacht ist vorbei." },
         { "do": "autosave" },
-        { "do": "say", "line": "marlene.k2.abend", "delay": 2.5 }
+        { "do": "flag", "set": { "k2.marlene.heard": null }, "onResume": false },
+        { "do": "say", "line": "marlene.k2.abend", "delay": 2.5, "wait": true, "onResume": true },
+        { "do": "flag", "set": { "k2.marlene.heard": true } }
       ],
-      "on": [],
+      "on": [
+        {
+          "id": "k2_12-licht",
+          "when": { "flag": "flag.k2_tor", "eq": "leuchten" },
+          "do": [{ "do": "say", "line": "laub.k2.tor_licht" }]
+        },
+        {
+          "id": "k2_12-dunkel",
+          "when": { "flag": "flag.k2_tor", "eq": "dunkel" },
+          "do": [{ "do": "say", "line": "laub.k2.tor_dunkel" }]
+        }
+      ],
       "complete": {
-        "all": [{ "era": "today" }, { "any": [{ "quest": { "id": "q.k2.parforce" } }, { "flag": "debug.k2" }] }, { "timer": 6 }]
+        "all": [{ "era": "today" }, { "any": [{ "quest": { "id": "q.k2.parforce" } }, { "flag": "debug.k2" }] }, { "any": [{ "flag": "k2.marlene.heard" }, { "timer": 30 }] }]
       },
       "exit": [{ "do": "unlock", "chapter": "k3" }, { "do": "autosave" }]
     },
@@ -1163,10 +1162,12 @@
         { "do": "objective", "text": null },
         { "do": "cue", "id": "k2-thaw", "delay": 1.5 },
         { "do": "sound", "sound": "compass", "caption": "[Eis taut]" },
-        { "do": "say", "line": "laub.k2.ende", "delay": 1.5 },
-        { "do": "say", "line": "laub.k2.ende.b", "delay": 1.2 }
+        { "do": "flag", "set": { "k2.closing.heard": null }, "onResume": false },
+        { "do": "say", "line": "laub.k2.ende", "delay": 1.5, "wait": true, "onResume": true },
+        { "do": "say", "line": "laub.k2.ende.b", "delay": 1.2, "wait": true, "onResume": true },
+        { "do": "flag", "set": { "k2.closing.heard": true } }
       ],
-      "complete": { "timer": 14 }
+      "complete": { "any": [{ "flag": "k2.closing.heard" }, { "timer": 22 }] }
     }
   ]
 }

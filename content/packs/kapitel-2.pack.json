@@ -1159,6 +1159,7 @@
         "step": 1
       },
       "once": true,
+      "aside": true,
       "sources": [
         {
           "url": "https://archive.org/details/eindeutschermale00mann",
@@ -1176,7 +1177,8 @@
         "id": "clue.k2.jagdmesser",
         "step": 2
       },
-      "once": true
+      "once": true,
+      "aside": true
     },
     {
       "id": "hanne.k2.01",
