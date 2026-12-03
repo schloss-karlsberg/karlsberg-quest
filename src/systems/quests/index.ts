@@ -264,6 +264,7 @@ class QuestRuntime {
         const covered = active && !!ctx.cinematic?.cameraOwner;
         ctx.ui.hud.waymark.el.hidden = covered;
         this.sideMark.el.hidden = covered;
+        quiet.set('cinematic-camera', covered);
       }),
       ev.on('quest:accept', ({ id }) => this.book.accept(id)),
       ev.on('quest:decline', () => (this.dirty = true)),

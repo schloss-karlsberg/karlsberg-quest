@@ -70,6 +70,7 @@ function setup(stranded = false) {
   const position = { x: 1250, y: 0, z: -1200 };
   const bannerVisible = vi.fn();
   const cinematic = { cameraOwner: null as string | null };
+  const scene = new Scene();
   const modals = { count: 0 };
   const hud = {
     inAction: false, showToast() {}, closeToast() {}, holdToast() {},
@@ -87,7 +88,7 @@ function setup(stranded = false) {
     era, cinematic, combatTargets: () => enemies,
     params: new URLSearchParams(),
     pause: { reasons, get paused() { return reasons.size > 0; } },
-    scene: new Scene(),
+    scene,
     world,
     player: { position },
     input: { touchMode: false },
@@ -107,7 +108,7 @@ function setup(stranded = false) {
     events.emit('game:start', { resumed });
   };
   return {
-    events, state, save, dialogue, pushReward, payout, start, era, cinematic, hud, position, world, cards, bannerVisible, progression,
+    events, state, save, dialogue, pushReward, payout, start, era, cinematic, scene, hud, position, world, cards, bannerVisible, progression,
     setCombat: (on: boolean) => { hud.inAction = on; },
     setEnemies: (targets: readonly EncounterTarget[]) => { enemies = targets; },
     setDialogue: (open: boolean) => { dialogueOpen = open; },
@@ -128,6 +129,30 @@ it('keeps the active waymark out of the picture until the camera slot is free', 
   expect(hud.waymark.el).toMatchObject({ hidden: true });
   events.emit('camera:override', { active: false });
   expect(hud.waymark.el).toMatchObject({ hidden: false });
+});
+
+it('hides world beacons throughout the deer shot and camera hand-back', () => {
+  const { events, cinematic, scene } = setup();
+  const beacons = scene.getObjectByName('quest-beacons')!;
+  expect(beacons.visible).toBe(true);
+  events.emit('camera:override', { active: true });
+  expect(beacons.visible).toBe(true); // debug camera
+
+  events.emit('photo:open', {});
+  expect(beacons.visible).toBe(false);
+  cinematic.cameraOwner = 'cinematic';
+  events.emit('camera:override', { active: true });
+  events.emit('photo:close', {});
+  expect(beacons.visible).toBe(false);
+  cinematic.cameraOwner = null;
+  events.emit('cinematic:end', { id: 'reh', skipped: true });
+  expect(beacons.visible).toBe(false);
+
+  events.emit('world:quiet', { on: true, reason: 'party' });
+  events.emit('camera:override', { active: false });
+  expect(beacons.visible).toBe(false);
+  events.emit('world:quiet', { on: false, reason: 'party' });
+  expect(beacons.visible).toBe(true);
 });
 
 it('checkpoints the whole quest payout before saving progression from its rewards', () => {

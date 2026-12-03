@@ -130,4 +130,21 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
   });
   await fit('fight with a radio line, a telegraph and two sound captions',
     ['[data-testid="combat-boss"]', '.kqc-tell', '.kqs-dlg.kqs-show', '.kq-subtitles']);
+
+  await page.evaluate(() => {
+    const k = window.kq!;
+    const band = document.querySelector('.kqc-tell')!;
+    const telegraph = band.querySelector('span')!;
+    telegraph.remove();
+    k.ctx.ui.feedback('Heimkehr ist hier gerade nicht möglich.', 600_000);
+    k.ctx.ui.hud.showClickToPlay(true);
+    telegraph.replaceChildren(
+      'Der Pikeur reißt das Pferd herum',
+      document.createElement('br'),
+      'Gleich setzt er zum Anritt an!',
+    );
+    band.append(telegraph);
+  });
+  await fit('fight with radio, a two-line telegraph, a caption, a notice and the mouse hint',
+    ['[data-testid="combat-boss"]', '.kqc-tell', '.kqs-dlg.kqs-show', '.kq-subtitles', '.kq-action-notice', '.kq-click-to-play']);
 });

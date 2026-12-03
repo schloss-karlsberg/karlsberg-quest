@@ -736,8 +736,8 @@ html[data-kq-contrast] .kq-wm-dist {
     max-width: calc(100% - var(--kq-short-left) - var(--kq-short-band-right));
     white-space: normal;
   }
-  html:not([data-kq-touch]) .kq-hud .kq-click-to-play .kq-ctp-text {
-    gap: 5px;
+  html:not([data-kq-touch]) .kq-hud .kq-click-to-play .kq-ctp-text b {
+    white-space: nowrap;
   }
 
   html:not([data-kq-touch]) .kq-root:has(.kq-court-meter:not(.kq-court-off)),
@@ -853,6 +853,13 @@ html[data-kq-reduced-motion] :is(
   .kqs-card, .kqt-card, .kqq-layer, .kqn-qcard, .kqc-tell
 ) :where(:not(.kqp-xp-plus, .kq-t-ring)) {
   animation: none !important;
+}
+
+@media (orientation: landscape) and (max-width: 700px) and (max-height: 500px) {
+  /* Keep the pointer-lock chip above the boss band. */
+  html:not([data-kq-touch]) .kq-hud .kq-click-to-play .kq-ctp-text span {
+    display: none;
+  }
 }
 
 /* Action feedback has its own space while radio and combat use their usual HUD slots. */
