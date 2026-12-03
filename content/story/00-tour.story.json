@@ -467,6 +467,13 @@
         { "do": "say", "id": "laub.t.seite", "speaker": "laub", "text": "Im Deckel der Bussole steckt ein Blatt. Unten steht meine Handschrift. Sie finden das Blatt in Ihrer Ausrüstung.", "ms": 4300, "wait": true, "phoneDown": true, "onResume": true },
         { "do": "flag", "set": { "tour.ende": true }, "delay": 0.75, "onResume": true }
       ],
+      "on": [
+        {
+          "id": "t18.bleiche",
+          "when": { "all": [{ "era": "1789" }, { "not": { "any": [{ "flag": "disguise.coat" }, { "have": { "clue": "clue.k1.rock" } }] } }] },
+          "do": [{ "do": "objective", "id": "k1.ankunft", "text": "Zur Bleiche gehen", "x": 1001.08, "z": -880.9 }]
+        }
+      ],
       "complete": { "all": [{ "flag": "tour.ende" }, { "era": "1789" }] },
       "exit": [
         { "do": "skill", "id": "relief", "tier": 3 },

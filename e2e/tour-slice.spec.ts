@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
 // The photo judge and capture still submit real GPU work directly.
-import { logicTest as test } from './helpers/logic-page';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale } from './helpers/ci';
 import { expectChapterCard, watchChapterCards } from './helpers/cards';
 import { trackErrors } from './helpers/common';
@@ -866,23 +866,24 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   }
   expect(era).toBe('1789');
   await expect(page.locator('.kq-toast:not(.kq-notice-out)', { hasText: 'Eine Messing-Bussole' })).toHaveCount(0);
+  await page.evaluate(() => window.kq!.step(2));
+  await drawOnce(page);
   const arrivalGoal = await page.evaluate(() => {
-    window.kq!.step(1);
     const objective = document.querySelector<HTMLElement>('[data-testid="objective"]')!;
     return {
       text: objective.textContent,
       clipPath: getComputedStyle(objective).clipPath,
-      target: window.kq!.ctx.ui.hud.objectiveTarget,
+      target: window.kq!.ctx.ui.hud.questLead?.destination ?? window.kq!.ctx.ui.hud.objectiveTarget,
       coat: window.kq!.chronik!.status('clue.k1.rock'),
     };
   });
-  expect(arrivalGoal.text).toContain('Laub zuhören');
+  expect(arrivalGoal.text).toContain('Zur Bleiche gehen');
   expect(arrivalGoal.text).not.toContain('das Wasser berühren');
-  expect(arrivalGoal.target).toBeNull();
+  expect(arrivalGoal.target).toMatchObject({ x: 1001.08, z: -880.9 });
   expect(arrivalGoal.coat).toBe('hidden');
   await expect(page.locator('.kq-prompt')).not.toContainText('Rock nehmen');
   expect(arrivalGoal.clipPath).toBe('none');
-  await expectObjectiveFits(page, 'Laub zuhören');
+  await expectObjectiveFits(page, 'Zur Bleiche gehen');
   await page.evaluate(() => window.kq!.step(300));
   expect(await page.evaluate(() => window.kq!.walk!.stats().visible)).toBe(0);
   expect(await page.evaluate(() => window.kq!.animals!.stats().visible)).toBe(0);
@@ -929,7 +930,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(s1.chapter).toBe('k1');
   expect(s1.beat).toBe('k1_0');
   expect(s1.era).toBe('1789');
-  expect(s1.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
+  expect(s1.objective).toEqual({ id: 'k1.ankunft', text: 'Zur Bleiche gehen', x: 1001.08, z: -880.9 });
   await expectChapterCard(page, 'Kapitel 2 · Sommer 1789');
   expect(await page.evaluate(() => window.kq!.story!.shown().some((id) => id?.startsWith('laub.k1.')))).toBe(false);
   await expect(page.getByTestId('quest-banner')).toBeHidden();

@@ -1195,16 +1195,17 @@
       },
       "on": [
         {
+          "id": "k1_0.bleiche",
+          "when": { "all": [{ "era": "1789" }, { "not": { "any": [{ "flag": "disguise.coat" }, { "have": { "clue": "clue.k1.rock" } }] } }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k1.ankunft", "text": "Zur Bleiche gehen", "x": 1001.08, "z": -880.9 }]
+        },
+        {
           "id": "k1_0.damals",
           "when": {
             "era": "1789"
           },
           "do": [
-            {
-              "do": "objective",
-              "id": "k1.ankunft",
-              "text": "Laub zuhören"
-            },
             {
               "do": "say",
               "id": "laub.k1.brunnenstube",

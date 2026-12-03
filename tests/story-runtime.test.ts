@@ -1336,6 +1336,31 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
   const arrivalLines = ['player.q.wo', 'laub.t.1789', 'laub.t.seite'];
   const placed = (game: Game) => game.state.slice('npc', () => ({ placed: {}, said: [] })).placed as Record<string, { x: number; z: number; y?: number; room?: string }>;
 
+  it.each([['tour', 't18'], ['k1', 'k1_0']])(
+    'gives a walking player the Bleiche bearing during %s/%s arrival dialogue',
+    async (chapter, beat) => {
+      const initial = createInitialState();
+      initial.era = '1789';
+      initial.systems.story = {
+        ...createStorySlice(), active: true, chapter, beat, unlocked: ['tour', 'k1'],
+        objective: { id: 'k1.ankunft', text: 'Laub zuhören' },
+      };
+      const game = await boot(initial, { withChronik: true, reducedMotion: true });
+      game.initQuests();
+      game.dialogue();
+      game.player.teleport(HOME.spawn.x, HOME.spawn.z);
+      game.events.emit('game:start', { resumed: true });
+      game.tick();
+      quests.frame(0.1);
+
+      expect(game.player.frozen).toBe(false);
+      expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Zur Bleiche gehen', x: COAT_REACH.x, z: COAT_REACH.z });
+      expect(game.ctx.ui.hud.questLead?.destination).toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
+      expect(window.kq!.chronik!.status('clue.k1.rock')).toBe('hidden');
+      expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state ?? 'hidden').toBe('hidden');
+    },
+  );
+
   it('touches the water once, keeps the player where they walked and opens „Der Hof“ in 1789', async () => {
     const initial = createInitialState();
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't17', unlocked: ['tour'], objective: { id: 'tour', text: 'Am Trog das Wasser berühren' } };
@@ -1359,7 +1384,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.tick();
     expect(beat(game)).toBe('tour/t18');
     expect(game.era.current).toBe('1789');
-    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
+    game.tick(); // the first free frame updates the lead after the shift
+    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Zur Bleiche gehen', x: COAT_REACH.x, z: COAT_REACH.z });
     expect(window.kq!.chronik!.status('clue.k1.rock')).toBe('hidden');
     // free to walk on during Laub's lines: 80 m down the brook
     Object.assign(game.player.position, { x: HOME.spawn.x - 70, z: HOME.spawn.z - 40 });
@@ -1373,7 +1399,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     // the people of the chapter stand while the card is still up, the prelude's too
     game.tick(0.5);
     expect(beat(game)).toBe('k1/k1_0');
-    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
+    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Zur Bleiche gehen', x: COAT_REACH.x, z: COAT_REACH.z });
     expect(window.kq!.chronik!.status('clue.k1.rock')).toBe('hidden');
     expect(Object.keys(placed(game)).sort()).toEqual(['diener', 'gaertner', 'gardist', 'gardist-tor', 'hanne', 'hofgaertner', 'jost', 'lakai', 'liese', 'soll']);
     // nothing is offered on the card: the quests wait for Laub's arrival lines
@@ -1479,7 +1505,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(p).toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
 
     expect(['tour/t18', 'k1/k1_0']).toContain(beat(game));
-    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
+    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Zur Bleiche gehen', x: COAT_REACH.x, z: COAT_REACH.z });
     expect(window.kq!.chronik!.target()).not.toBe('clue.k1.rock');
     expect(game.prompt).not.toHaveBeenCalledWith('E', 'Rock nehmen', 'chronik');
     game.pressInteract();

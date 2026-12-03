@@ -310,8 +310,8 @@ test('story: Pause chapters, objective and Bussole', async ({ page }) => {
   await waitForHooks(page, ['quelle', 'fx', 'quests']);
   await throughTour(page);
   expect(await page.evaluate(() => window.kq!.state().inventory.items)).toContain('item.bussole');
-  // Laub finishes the arrival dialogue before the coat gives the Bussole a bearing.
-  expect((await story(page)).objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
+  // The Bussole already points at the Bleiche while the coat interaction waits for the brief.
+  expect((await story(page)).objective).toEqual({ id: 'k1.ankunft', text: 'Zur Bleiche gehen', x: 1001.08, z: -880.9 });
   for (let i = 0; i < 80 && (await story(page)).beat !== 'k1_0b'; i++) {
     await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
   }

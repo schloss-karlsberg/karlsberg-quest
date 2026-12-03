@@ -25,6 +25,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 | unreleased | 2026-12-03 | **Tour dogs at the camera.** Diane and Bijou dither away when they pass through the third-person sight line and become opaque again when they clear it. They stay solid in the viewfinder and for cinematic cameras. |
 | unreleased | 2026-12-03 | **Clean cinematic views.** The waymark and trail hide as soon as a shot takes the camera, including the tour’s deer shot. Guidance returns after the camera blend. |
 | unreleased | 2026-12-03 | **Roe deer coat.** The white rump patch blends into the coat around its edge and keeps a bright centre visible from the side. |
+| unreleased | 2026-12-03 | **A bearing on arrival in 1789.** The player can follow the Bleiche marker while Laub speaks. The coat interaction and quest offers open after the briefing. |
 | unreleased | 2026-12-03 | **Clean deer shot and compact boss HUD.** The gold objective beacon stays out of cinematic shots through camera hand-back. At 640×360 the mouse hint fits above the boss band with the combat and dialogue messages on screen. |
 | unreleased | 2026-12-03 | **Clear view at the Bleiche.** Linen close to the camera fades. The hanging sheets still provide stealth cover. |
 | unreleased | 2026-12-03 | **Clear viewfinder.** The photo finder hides the player’s body from its first visible frame. It applies the same near-lens tree clearance as the shoulder camera. |
