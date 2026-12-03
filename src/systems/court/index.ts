@@ -100,7 +100,15 @@ declare module '../../core/events' {
     'court:distracted': { watcher: string; phase: DistractPhase };
     /** A direct hit while Liese is watching the unclaimed coat. */
     'court:bleiche-hit': Record<string, never>;
+    /** The coat at the Bleiche became unwatched (`unseen: true`) or watched again. Emitted on change. */
     'court:bleiche-cover': { unseen: boolean };
+  }
+}
+
+declare module '../../core/context' {
+  interface GameContext {
+    /** Whether Liese, distracted, cannot see the player at the Bleiche right now. */
+    courtBleicheUnseen?: () => boolean;
   }
 }
 
@@ -292,12 +300,12 @@ class CourtRuntime {
     ev.on('npc:conversation', ({ open }) => (this.talking = open));
     ev.on('dialogue:active', ({ speaker }) => (this.speaking = speaker !== null));
     ev.on('court:take', () => (this.took = true));
-    ev.on('court:bleiche-cover', (receipt) => {
+    ctx.courtBleicheUnseen = () => {
       const r = this.rt.get('liese');
-      if (!r || r.stage !== 0 || !['turn', 'walk', 'look', 'back'].includes(r.d.phase) || this.shifting) return;
+      if (!r || r.stage !== 0 || !['turn', 'walk', 'look', 'back'].includes(r.d.phase) || this.shifting) return false;
       const liese = this.active().find((a) => a.id === 'liese');
-      if (liese) receipt.unseen = !this.sees(liese, true, false).sees;
-    });
+      return !!liese && !this.sees(liese, true, false).sees;
+    };
     // chestnuts (src/systems/forage): a throw in view is a tell, a landing is a noise, a hit alerts
     ev.on('forage:throw', ({ throwId }) => {
       this.threw = true;
@@ -1038,6 +1046,7 @@ class CourtRuntime {
   }
 
   dispose(): void {
+    delete this.ctx.courtBleicheUnseen;
     this.finishEject();
     this.cones.object.removeFromParent();
     this.cones.dispose();

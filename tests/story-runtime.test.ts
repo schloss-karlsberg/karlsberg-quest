@@ -2083,13 +2083,13 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
 
   it('lets the player cross the watch circle upright and take the coat behind distracted Liese', async () => {
     const { game, liese } = await startBleiche();
+    const covers: boolean[] = [];
+    game.events.on('court:bleiche-cover', ({ unseen }) => covers.push(unseen));
     game.events.emit('world:noise', { x: LIESE.x, z: LIESE.z + 6, loud: 0.7, by: 'kastanie' });
     for (let i = 0; i < 80; i++) game.tick();
     expect(liese().distract).toBe('walk');
     game.player.teleport(...toWorld(0.3, 2.2));
-    const cover = { unseen: false };
-    game.events.emit('court:bleiche-cover', cover);
-    expect(cover.unseen).toBe(true);
+    expect(game.ctx.courtBleicheUnseen?.()).toBe(true);
     game.tick();
     game.tick();
     expect(game.state.state.flags['k1.rock.frei']).toBe(true);
@@ -2099,6 +2099,10 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.pressInteract();
     game.tick();
     expect(game.state.state.flags['disguise.coat']).toBe(true);
+    // A notice on change only: into cover once, never once per evaluation.
+    expect(covers[0]).toBe(true);
+    expect(covers.length).toBeLessThanOrEqual(2);
+    expect(covers.every((unseen, i) => i === 0 || unseen !== covers[i - 1])).toBe(true);
   });
 
   it.each(['witnessed', 'hit'])('counts a %s throw against the player at the Bleiche', async (kind) => {
@@ -2114,9 +2118,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.events.emit('world:noise', { x: LIESE.x, z: LIESE.z - 6, loud: 0.7, by: 'kastanie' });
     game.tick();
     expect(liese().distract).toBe(kind === 'hit' ? 'alert' : 'post');
-    const cover = { unseen: false };
-    game.events.emit('court:bleiche-cover', cover);
-    expect(cover.unseen).toBe(false);
+    expect(game.ctx.courtBleicheUnseen?.()).toBe(false);
   });
 
   it.each(['fresh', 'legacy save', 'caught flag', 'caught objective ID'])('shows and clears Liese’s warning in the quest tracker (%s)', async (mode) => {

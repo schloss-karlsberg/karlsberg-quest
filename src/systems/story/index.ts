@@ -2147,6 +2147,8 @@ class StoryRuntime {
 
   /** The follow pack of ending C is out (in the era it was configured in). */
   private followEra: Era | null = null;
+  /** Last `court:bleiche-cover` sent: whether the coat was unwatched. */
+  private bleicheUnseen = false;
 
   /**
    * Ending C ("Behalten", bible 06-enden §5/§7.2): after the credits Q stays open, the past is at
@@ -2176,9 +2178,13 @@ class StoryRuntime {
   private env(): StoryEnv {
     const ctx = this.ctx;
     const s = ctx.state.state;
-    const cover = { unseen: false };
     const atBleiche = this.slice.beat === 'k1_0b';
-    if (atBleiche) ctx.events.emit('court:bleiche-cover', cover);
+    const cover = { unseen: atBleiche && ctx.courtBleicheUnseen?.() === true };
+    // A notice on change only (it used to be a query event sent every evaluation, 1400+ per visit).
+    if (cover.unseen !== this.bleicheUnseen) {
+      this.bleicheUnseen = cover.unseen;
+      ctx.events.emit('court:bleiche-cover', { unseen: cover.unseen });
+    }
     const watcherPending = atBleiche && ctx.npcWatcherBody?.('liese') === null;
     return {
       era: ctx.era.current,
