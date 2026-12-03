@@ -850,9 +850,9 @@ test.describe('production phone layout', () => {
       const tell = document.querySelector('.kqc-tell > .layout-telegraph')!;
       tell.remove();
       ui.feedback('Heimkehr ist hier gerade nicht möglich.', 600_000);
-      tell.replaceChildren('Der Pikeur reißt das Pferd herum', document.createElement('br'), 'Gleich setzt er zum Anritt an!');
+      tell.replaceChildren('Der Pikeur wendet!', document.createElement('br'), 'Seitlich ausweichen!');
       document.querySelector('.kqc-tell')!.append(tell);
-      return ui.hud.subtitle('Laub', 'Seht auf den Boden und zur Seite! Wenn der Anritt beginnt, müsst ihr dem Pferd aus dem Weg gehen.', 600_000);
+      return ui.hud.subtitle('Laub', 'Der Anritt beginnt. Weicht seitlich aus und haltet Abstand!', 600_000);
     });
     await fits('boss, radio, two-line telegraph, notice and dialogue caption',
       [boss, lesson, telegraph, notice, page.locator('.kq-subtitles > div:not(.kq-sub-sound) .line').last()],

@@ -95,7 +95,7 @@ html[data-kq-touch] .kq-fx-gauge.off {
 /* Keep the smoke warning and tube above a wrapped caption on a landscape phone. */
 @media (orientation: landscape) and (max-height: 500px) {
   html[data-kq-touch] .kq-fx-gauges {
-    bottom: calc(164px + var(--kq-safe-b));
+    bottom: calc(202px + var(--kq-safe-b));
   }
   html[data-kq-touch] .kq-fx-gauge-tube {
     height: 56px;

@@ -828,7 +828,11 @@ html[data-kq-contrast] .kq-wm-dist {
   /* A live notice gets the space required after the telegraph. Reserve one readable radio row. */
   html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits])
     .kq-root:has(.kqc-boss:not([style*='display: none'])):has(.kqc-tell > .boss:not(.gone)):has(.kq-action-notice:not([hidden])) {
-    --kq-short-radio-height: 44px;
+    --kq-short-radio-height: 38px;
+    & .kq-hud .kq-subtitles {
+      font-size: calc(15px * var(--sub-scale, 1));
+      line-height: 1.2;
+    }
   }
 
   html:not([data-kq-touch]) .kq-modal.kq-pause {
