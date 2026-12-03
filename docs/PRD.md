@@ -803,3 +803,5 @@ gantt
 | D-001 | 2026-11-02 | Audience: adults 16+, grim tone | Owner wants a darker game; drops the school/family audience as primary target | IDEA.md §9 Q1 (families, schools) |
 
 In Chronik echoes, documented quotations retain quotation marks and carry their source in the subtitle and transcript. The fireworks and burning of the palace are staged scenes. Esebeck's words appear in [Mannlich's memoir, p. 390](https://archive.org/details/eindeutschermale00mann/page/390/mode/1up). Mannlich's account of the fire is based on reports he received. [Mannlich, p. 461](https://archive.org/details/eindeutschermale00mann/page/461/mode/1up)
+
+The Bleiche coat lead goes around the ends of the drying lines and behind the second rope. The Karlslust patrol now crosses the marked approach to the Rondell and gives the same 12-second opening calm as the winter patrol. In a fixed-step traversal with a 10-second reading stop, the patrol caught the upright, lit player after 24 seconds near (1836, 291). A crouched, unlit player reached the Rondell in 69 seconds without an alert.

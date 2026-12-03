@@ -11,6 +11,7 @@ import { PackSim } from '../src/systems/hunt/sim';
 import { t } from '../src/i18n';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import hunt from '../src/systems/hunt';
+import { COAT_REACH, toLocal } from '../src/systems/bleiche/layout';
 import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
@@ -144,6 +145,74 @@ describe('campaign markers with the active hunt', () => {
     } else {
       expect(found).toHaveBeenCalled();
       expect(caught(), result.trace).not.toBeNull();
+    }
+  }, 15_000);
+
+  it('leads to the coat behind the second Bleiche line without crossing Liese’s watch circle', () => {
+    const { w, ctx, marker } = activeHunt('1789', 'bleiche');
+    const goal = { ...COAT_REACH, r: 1.4 };
+    ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b',
+      objective: { id: 'k1.rock', text: 'Kaspars Rock holen', x: goal.x, z: goal.z } };
+    ctx.state.mutable.systems.quests = { ...createQuestSlice(), tracked: ['q.k1.kleider'], quests: {
+      'q.k1.kleider': { state: 'active', counts: {}, t: 0 },
+    } };
+    quests.init(ctx);
+    const start = { x: 1035.7, z: -855.1 }; // path from the spring down to the Bleiche
+    let clearance = Infinity;
+    let passedOutside = false;
+    const run = follow(w, start, goal, undefined, ({ position: p }) => {
+      clearance = Math.min(clearance, Math.hypot(p.x - 1003.6, p.z + 875.7));
+      const [u, w] = toLocal(p.x, p.z);
+      if (u > 5.6 && w < -1.7) passedOutside = true;
+    }, undefined, {
+      lead: () => {
+        quests.frame(0.1);
+        const point = marker()!;
+        return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
+      },
+    });
+    expect(run.reached && run.valid, run.trace).toBe(true);
+    expect(clearance, run.trace).toBeGreaterThan(3.6);
+    expect(passedOutside, run.trace).toBe(true);
+  }, 15_000);
+
+  it.each([false, true])('reads the Karlslust approach and follows it (crouch %s)', (crouch) => {
+    const { w, ctx, step, caught, marker } = activeHunt('1789');
+    const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
+    const goal = { ...authoredMarker(beat, 'k1.rondell', 'k1'), r: 12 };
+    const pack = authoredPack(beat);
+    const start = { x: 1852, z: 248 }; // the last will-o'-the-wisps at the Schwanenweiher
+    ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: beat.id,
+      objective: { id: 'k1.rondell', text: 'Zum Rondell', x: goal.x, z: goal.z } };
+    quests.init(ctx);
+    const chasing = vi.fn();
+    ctx.events.on('hunt:alert', (event) => {
+      if (event.state === 'chasing') chasing();
+    });
+    let ticks = 0;
+    const run = follow(w, start, goal, undefined, (player) => {
+      ++ticks;
+      player.stats.lanternLit = !crouch;
+      if (ticks === 60 * pack.delay!) ctx.events.emit('threat:configure', pack);
+      step();
+      if (ticks <= 10 * 60) expect(chasing).not.toHaveBeenCalled();
+    }, undefined, {
+      crouch,
+      movementEvents: ctx.events,
+      stop: { at: 0, seconds: 10 },
+      interrupted: () => !!caught(),
+      lead: () => {
+        quests.frame(0.1);
+        const point = marker()!;
+        return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
+      },
+    });
+    if (crouch) {
+      expect(chasing, run.trace).not.toHaveBeenCalled();
+      expect(run.reached && run.valid, run.trace).toBe(true);
+    } else {
+      expect(chasing, run.trace).toHaveBeenCalled();
+      expect(caught(), run.trace).not.toBeNull();
     }
   }, 15_000);
 

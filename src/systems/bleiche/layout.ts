@@ -241,6 +241,17 @@ export function coatWorld(h: HeightAt): { x: number; y: number; z: number } {
 /** Where you stand to lift the coat off the line: behind line B, facing the coat (out of Liese's view). */
 export const COAT_REACH: Spot = spot(COAT.u, COAT.w - 0.95, compassOf(0, 1));
 
+// Keep the route beyond the end posts until it is safely behind the coat line.
+const OUTSIDE_LINE = spot(6.8, 2.8, 0);
+const BEHIND_LINE = spot(6.8, -2.9, 0);
+
+export function coatApproach(x: number, z: number): { x: number; z: number; r: number } | null {
+  const [u, w] = toLocal(x, z);
+  if (w <= -2.35) return null;
+  const at = w > 2.6 && u < 6.45 ? OUTSIDE_LINE : BEHIND_LINE;
+  return { x: at.x, z: at.z, r: 0.75 };
+}
+
 /** Talk circle kept free of solids around Liese (the npc talk radius is 2.8 m). */
 export const LIESE_FREE = 3.2;
 

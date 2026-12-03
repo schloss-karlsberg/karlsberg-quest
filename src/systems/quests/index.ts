@@ -38,6 +38,7 @@ import { renderCodex, renderQuests, renderSets, type PageData } from './pages';
 import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, turninOf } from './logic';
 import { viaLine } from './stepText';
 import { QuestRoute, questNavigation, WAYPOINT_RADIUS } from './routeLead';
+import { coatApproach } from '../bleiche/layout';
 import { EHRENHOF_COURTYARD } from '../court/zones';
 import { pointInRing } from '../../world/collision';
 
@@ -1002,9 +1003,12 @@ class QuestRuntime {
       : null;
     // The pack treats increasing distance to its active waypoint as retreat. Show this same
     // waypoint on the compass and in the world, retaining the final destination for the map.
-    const via = drive ?? frost;
+    const coat = era.current === '1789' && (lead.story?.id === 'k1.ankunft' || lead.story?.id === 'k1.rock' ||
+      (lead.quest?.id === 'q.k1.kleider' && lead.obj?.id === 'rock'))
+      ? coatApproach(p.x, p.z) : null;
+    const via = drive ?? frost ?? coat;
     const tg = via ? { ...lead.target, ...via } : lead.target;
-    const markerLabel = drive ? t('quest.driveVia') : frost ? t('quest.frostVia') : t('quest.viaPath', { label: lead.label });
+    const markerLabel = drive ? t('quest.driveVia') : frost ? t('quest.frostVia') : coat ? t('quest.coatVia') : t('quest.viaPath', { label: lead.label });
     if (player.flying) return via ? { ...lead, target: tg, markerLabel } : lead;
     // Once the shift is actionable, guidance resolves straight to the same anchor as Q.
     if (lead.shift) {
