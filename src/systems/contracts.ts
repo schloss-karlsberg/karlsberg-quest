@@ -85,9 +85,9 @@ declare module '../core/events' {
       ms?: number;
       fiction?: boolean;
       id?: string;
-      /** 'now': a tutorial for the action at hand cuts in (default: the line queues). */
+      /** 'now': first in the queue, unless the scene explicitly interrupts. */
       priority?: 'now' | 'normal' | 'low';
-      /** A scene interruption speaks first and returns the interrupted line to the queue. */
+      /** A scene interruption pauses the current line so it can finish afterwards. */
       interrupt?: boolean;
       /** A prompt that needs to be available on a new attempt. */
       repeatable?: boolean;

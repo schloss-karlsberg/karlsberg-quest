@@ -1525,7 +1525,19 @@
       "text_de": "Die Steine in Homburg? Das sind nur Steine. Was daran hängt, hängen wir dran.",
       "trigger": {
         "event": "clue:found",
-        "id": "clue.k4.nur_steine"
+        "id": "clue.k4.nur_steine",
+        "step": 1
+      },
+      "once": true
+    },
+    {
+      "id": "laub.k4.x.luecken",
+      "speaker": "laub",
+      "text_de": "Was Sie getan haben, steht im Feldbuch. Was Sie haben liegen lassen, auch. Beides zählt.",
+      "trigger": {
+        "event": "clue:found",
+        "id": "clue.k4.nur_steine",
+        "step": 2
       },
       "once": true
     },

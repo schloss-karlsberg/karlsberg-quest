@@ -552,10 +552,12 @@ it.each([false, true])('keeps the Brunnen return reachable on Continue (touch: %
 });
 
 it('holds the oil for dialogue but lets it burn through a low-oil bark', async () => {
-  const { ctx, events } = await boot(createInitialState());
+  const { ctx, events, tick } = await boot(createInitialState());
   events.emit('dialogue:say', { id: 'laub.bark.lantern_low.01', speaker: 'laub', text: 'Ihr Öl geht zur Neige.' });
   expect(ctx.storySpeech?.active).toBe(false);
   events.emit('dialogue:say', { id: 'laub.story.oil.low', speaker: 'laub', text: 'Das Öl wird knapp.', priority: 'now' });
+  expect(ctx.storySpeech?.active).toBe(false);
+  for (let i = 0; i < 16; i++) tick(0.25);
   expect(ctx.storySpeech?.active).toBe(true);
 });
 
@@ -979,7 +981,7 @@ describe('beat retirement in the story runtime', () => {
     game.find('clue.k4.foto');
     game.find('clue.k4.nur_steine');
     expect(game.dialogue.state()).toMatchObject({ beat: 'k4_15', dialogue: { id: 'test.long' } });
-    for (let i = 0; i < 35; i++) game.tick(0.25);
+    for (let i = 0; i < 64; i++) game.tick(0.25);
     expect(game.dialogue.shown()).toEqual(['test.long', 'laub.k4.nur_steine', 'laub.k4.x.luecken']);
   });
 
@@ -998,7 +1000,7 @@ describe('beat retirement in the story runtime', () => {
       expect(game.dialogue.state().dialogue?.id).toBe('laub.k4.nur_steine');
       game.tick(0.25);
       expect(game.dialogue.state().dialogue?.id).toBe('laub.k4.nur_steine');
-    } else expect(game.dialogue.state().pendingLines).toBe(1);
+    } else expect(game.dialogue.state().pendingLines).toBe(2);
     for (let i = 0; i < 24 && !game.dialogue.shown().includes('laub.k4.nur_steine'); i++) game.tick(0.25);
     expect(game.dialogue.shown().filter((id) => id === 'laub.k4.nur_steine')).toHaveLength(1);
     expect(game.dialogue.shown()).not.toContain('marlene.k4.foto');

@@ -14,7 +14,7 @@ const retiredSurveyor = /Feldbuch|Feldstation|Laterne\s+entzünden|Vermess(?:er|
 const fictionAllowlist = new Set([
   '/content/packs/enden.pack.json#epilog.intro.keep.text_de', // Laub's physical field book.
   '/content/story/05-enden.story.json#epilogue.intro.keep', // The same object in the epilogue.
-  '/content/story/04-kapitel-4.story.json#laub.k4.x.luecken.text', // Laub is talking about his book.
+  '/content/packs/kapitel-4.pack.json#laub.k4.x.luecken.text_de', // Laub is talking about his book.
 ]);
 
 const promptFields = new Set(['key', 'text', 'touch']);

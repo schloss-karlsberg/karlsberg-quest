@@ -878,12 +878,6 @@
           "id": "luecken",
           "when": { "timer": 4 },
           "do": [
-            {
-              "do": "say",
-              "id": "laub.k4.x.luecken",
-              "speaker": "laub",
-              "text": "Was Sie getan haben, steht im Feldbuch. Was Sie haben liegen lassen, auch. Beides zählt."
-            },
             { "do": "readings", "fill": "offen" }
           ]
         }

@@ -28,6 +28,27 @@ it('uses the shared walking leg on the full map when the saved story coordinates
   expect(hooks.state().goal).toBeNull();
 });
 
+it.each([
+  { chapter: 'k2', beat: 'k2_0', x: 1680, z: -400, point: 'Carlsluster Torhaus' },
+  { chapter: 'k3', beat: 'k3_0', x: 1210, z: -1114, point: 'Ehrenhof' },
+  { chapter: 'k4', beat: 'k4_1', x: 497, z: -900, point: 'Taleingang' },
+])('announces the $beat shortcut exactly once after the opening lines', ({ chapter, beat, x, z, point }) => {
+  const { ctx, state, events, step, player } = setupTravel();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter, beat };
+  ctx.ui.hud.questLead = { target: { x, z }, destination: { x, z }, label: point, tracker: false, shift: false };
+  player.teleport(1059, -833);
+  const speech = { active: true, holdsBarks: true };
+  ctx.storySpeech = speech;
+  const heard = vi.fn();
+  events.on('dialogue:say', ({ id, text }) => { if (id === 'laub.travel.map') heard(text); });
+  step(0.3);
+  expect(heard).not.toHaveBeenCalled();
+  speech.active = false;
+  speech.holdsBarks = false;
+  for (let i = 0; i < 50; i++) step(0.1);
+  expect(heard).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(point));
+});
+
 it('suspends the trail through a photo shot and its camera hand-back', () => {
   const { ctx, events, hooks, player } = setupTravel();
   ctx.camera = new PerspectiveCamera();

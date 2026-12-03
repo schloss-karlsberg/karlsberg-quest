@@ -1677,7 +1677,6 @@ class StoryRuntime {
       interrupt: p.interrupt,
       repeatable: p.repeatable,
       authored: !!sc && !bark,
-      questSpeech: p.keep,
       group: sc?.dialogueGroup ?? ++this.lineGroup,
       expired: bark ? () => this.holdsBarks() || expired?.() === true : expired,
       // sourced lines teach history: they wait out a fight (and are dropped if it lasts too long)
