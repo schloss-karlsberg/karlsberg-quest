@@ -2208,3 +2208,28 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(Object.values(files).filter((f) => f.continues).map((f) => f.chapter)).toEqual(['k1']);
   });
 });
+
+it('does not start K2 memory comments under a card or carry them into the next memory', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.systems.story = { ...createStorySlice(), chapter: 'k2', beat: 'k2_5' };
+  const game = await boot(initial);
+  const dialogue = game.dialogue();
+  game.events.emit('clue:found', { id: 'clue.k2.warnung', kind: 'echo' });
+  game.ctx.ui.modals.open({});
+  game.tick(1);
+  expect(dialogue.shown()).not.toContain('laub.k2.schnupfen');
+  expect(dialogue.shown()).not.toContain('laub.k2.dukat');
+
+  game.ctx.ui.modals.closeAll();
+  game.events.emit('echo:start', { id: 'clue.k2.abschied' });
+  game.tick(1);
+  game.events.emit('echo:end', { id: 'clue.k2.abschied' });
+  game.events.emit('clue:found', { id: 'clue.k2.abschied', kind: 'echo' });
+  const card = game.ctx.ui.modals.open({});
+  game.tick(1);
+  expect(dialogue.shown()).not.toContain('laub.k2.sichern');
+  card.close();
+  game.tick(1);
+  expect(dialogue.shown()).toEqual(['laub.k2.sichern']);
+});

@@ -20,6 +20,8 @@ export { LORE_TTL, LOW_TTL, MAX_QUEUE, NORMAL_TTL, STALE_GRACE } from './queue';
 
 export interface DialogueItem extends QueuedLine {
   interrupt?: boolean;
+  /** Give a clue card triggered in the same tick a chance to open first. */
+  deferStart?: boolean;
   /** A prompt the player can need to hear again after another attempt. */
   repeatable?: boolean;
   authored?: boolean;
@@ -221,12 +223,19 @@ export class DialoguePresenter {
     return !!previous && previous.item !== item && previous.until > this.queue.clock;
   }
 
+  private readonly held = (item: DialogueItem): boolean =>
+    (item.deferStart === true && item.queuedAt === this.queue.clock) || this.o.held?.(item) === true;
+
+  retireAsides(): void {
+    this.queue.prune((item) => item.aside === true && !item.resuming);
+  }
+
   enqueue(item: DialogueItem): void {
     if (item.expired?.() || this.repeated(item)) return;
     // while the viewfinder suspends the presenter, a 'now' line only queues (it plays on resume)
     const current = this.cur?.item;
     const canInterrupt = !this.suspended && item.priority === 'now' && current?.priority !== 'now'
-      && item.interrupt === true && !this.o.held?.(item);
+      && item.interrupt === true && !item.deferStart && !this.held(item);
     const interrupt = this.queue.push(item, canInterrupt);
     // the clip is hashed over the raw template ({Name} …); the displayed text is tried too
     if (this.o.clips) this.o.clips.preload([{ id: item.id, text: [item.text, substituteName(item.text, this.o.name())], speaker: this.o.meta(item.speaker).id }]);
@@ -234,7 +243,7 @@ export class DialoguePresenter {
     if (interrupt) this.next(interrupt);
     else if (!this.cur) this.next();
     else if (canInterrupt && this.queue.urgent) {
-      const waiting = this.queue.take(this.o.held, (line) => line.priority === 'now' && line.interrupt === true);
+      const waiting = this.queue.take(this.held, (line) => line.priority === 'now' && line.interrupt === true);
       if (waiting) this.next(waiting);
     }
   }
@@ -300,7 +309,7 @@ export class DialoguePresenter {
     const wasSuspended = this.suspended;
     this.suspended = suspended;
     if (wasSuspended && !suspended && this.cur && this.cur.item.priority !== 'now') {
-      const interrupt = this.queue.take(this.o.held, (line) => line.priority === 'now' && line.interrupt === true);
+      const interrupt = this.queue.take(this.held, (line) => line.priority === 'now' && line.interrupt === true);
       if (interrupt) this.next(interrupt);
     }
     this.syncClip();
@@ -327,7 +336,7 @@ export class DialoguePresenter {
 
   /** An explicit item preempts the current line. Otherwise it has finished or the card is idle. */
   private next(interrupt?: DialogueItem): void {
-    const item = interrupt ?? this.queue.take(this.o.held);
+    const item = interrupt ?? this.queue.take(this.held);
     const previous = this.cur;
     if (interrupt?.interrupt && previous && previous.item.priority !== 'now') {
       if (previous.item.group !== undefined) this.interruptedGroups.add(previous.item.group);
@@ -452,7 +461,7 @@ export class DialoguePresenter {
       if (this.mouthTimer <= 0) this.portraitEl.classList.remove('kqs-m');
     }
     // a line held back (lore in a fight) may play once the fight is over
-    if (!this.cur && this.queue.length > 0 && (!this.o.held || this.queue.heldCount(this.o.held) < this.queue.length)) {
+    if (!this.cur && this.queue.length > 0 && this.queue.heldCount(this.held) < this.queue.length) {
       this.next();
       if (this.cur) return;
     }

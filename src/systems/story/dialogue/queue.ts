@@ -29,6 +29,10 @@ export interface QueuedLine {
   priority?: 'low' | 'normal' | 'now';
   /** The line is no longer worth saying (checked while it waits, and while it shows). */
   expired?: () => boolean;
+  /** A comment on a specific memory or clue. */
+  aside?: boolean;
+  /** True when a previously shown line waits to resume. */
+  resuming?: boolean;
   /** Queue clock when queued (set by `push`). */
   queuedAt?: number;
   /** Dropped if it has not started by this queue time. */
@@ -45,6 +49,8 @@ export interface QueuedLine {
 export const MAX_QUEUE = 6;
 /** Seconds a low-priority line (bark, hint) may wait before it is dropped. */
 export const LOW_TTL = 14;
+/** Latest start for an optional memory comment, in game seconds. */
+const ASIDE_TTL = 10;
 /** Seconds a line of a beat that has ended may still wait for its turn. */
 export const STALE_GRACE = 3;
 /** Seconds a normal line may wait for its turn (its moment is gone after that). */
@@ -79,6 +85,7 @@ export class LineQueue<T extends QueuedLine> {
 
   /** Return an interrupted line ahead of other ordinary lines, keeping its original age. */
   resume(item: T): void {
+    item.resuming = true;
     let at = 0;
     while (at < this.items.length && this.items[at]!.priority === 'now') at++;
     this.items.splice(at, 0, item);
@@ -195,7 +202,7 @@ export class LineQueue<T extends QueuedLine> {
   prune(discard?: (item: T) => boolean): void {
     for (let i = this.items.length - 1; i >= 0; i--) {
       const q = this.items[i]!;
-      if (q.expired?.() || discard?.(q)) {
+      if (q.expired?.() || this.expiredAside(q) || discard?.(q)) {
         this.items.splice(i, 1);
         this.dropped++;
       }
@@ -207,8 +214,12 @@ export class LineQueue<T extends QueuedLine> {
     return this.items[0]?.priority === 'now';
   }
 
+  private expiredAside(q: T): boolean {
+    return q.aside === true && !q.resuming && this.clock - (q.queuedAt ?? this.clock) >= ASIDE_TTL;
+  }
+
   private fresh(q: T): boolean {
-    if (q.expired?.()) return false;
+    if (q.expired?.() || this.expiredAside(q)) return false;
     if (this.started(q)) return true;
     if (q.staleAt !== undefined && this.clock > q.staleAt) return false;
     const waited = this.clock - (q.queuedAt ?? this.clock);

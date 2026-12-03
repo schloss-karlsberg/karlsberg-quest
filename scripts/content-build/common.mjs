@@ -107,6 +107,7 @@ export function say(id, speaker, text, trigger, o = {}) {
   const d = { id, speaker, text_de: text, trigger };
   if (o.once !== undefined) d.once = o.once;
   if (o.priority !== undefined) d.priority = o.priority;
+  if (o.aside) d.aside = true;
   if (o.src) d.sources = o.src;
   return d;
 }
@@ -114,7 +115,7 @@ export function say(id, speaker, text, trigger, o = {}) {
 /** Sequence of lines for one echo / beat / talk topic: lines = [[id, speaker, text, src?], ...]. */
 export function seq(trigger, lines, o = {}) {
   return lines.map(([id, speaker, text, srcs], i) =>
-    say(id, speaker, text, { ...trigger, step: i + 1 }, { once: o.once ?? true, src: srcs }),
+    say(id, speaker, text, { ...trigger, step: i + 1 }, { once: o.once ?? true, aside: o.aside, src: srcs }),
   );
 }
 

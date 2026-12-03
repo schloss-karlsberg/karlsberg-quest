@@ -450,6 +450,7 @@ class StoryRuntime {
       // waits for it (run / releaseGate), this holds lines of other sources (a quest offer, barks)
       held: (item) =>
         // Start the arrival voice once the shift has returned movement to the player.
+        this.echoHold || (ctx.ui.modals?.count ?? 0) > 0 ||
         (item.beat === 't18' && this.shifting) ||
         (item.priority !== 'now' && (ctx.ui.hud.acting('reveal') || this.overlays.holdsLines)) ||
         (ctx.ui.hud.acting('combat') && item.priority !== 'now' && item.priority !== 'low' && (!!item.lore || item.text.length > COMBAT_LINE_MAX)),
@@ -1609,6 +1610,7 @@ class StoryRuntime {
       return;
     }
     if (name === 'room:enter' || name === 'room:leave') this.onRoom(name, payload);
+    if (this.slice.chapter === 'k2' && (name === 'echo:start' || name === 'clue:found')) this.presenter.retireAsides();
     const seq = this.dialogueSequence(name, payload);
     const group = seq.length ? ++this.lineGroup : undefined;
     this.engine.onEvent(name, payload, this.caughtBusy ? undefined : group);
@@ -1692,6 +1694,8 @@ class StoryRuntime {
       ms: p.ms,
       fiction: p.fiction,
       phoneDown: p.phoneDown,
+      aside: line?.aside,
+      deferStart: this.slice.chapter === 'k2' && line?.trigger.event === 'clue:found',
       source: src ? (src.label ?? src.url) : undefined,
       raised: this.slice.chapter === 'tour' && (sc?.beat ?? this.slice.beat) === 't6',
       beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,

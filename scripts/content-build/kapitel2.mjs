@@ -205,9 +205,9 @@ const dialogue = [
     ['echo.k2.wache.03', 'wache', 'Der Leibjäger hat ihn hinaufgebracht. Wenn’s ein Spinner ist, kriegt er einen Tritt. Wenn’s keiner ist, kriegen wir einen.'],
     ['echo.k2.wache.04', 'wache2', 'Leg Holz nach. Das Wachfeuer sieht man bis Homburg, dann wissen die wenigstens, dass wir wach sind.'],
   ]),
-  say('laub.k2.wache', 'laub', 'Ein Wachfeuer im Ehrenhof. Damit der Feind weiß, wo er hinmuss.', found('clue.k2.wache'), { once: true }),
-  say('laub.k2.horstmann', 'laub', 'Horstmann schreibt am selben Abend, Mannlich Jahre später und schöner. Ich glaube dem, der am selben Abend schreibt.', found('clue.k2.horstmann'), { once: true, src: [src('M1910', 'S. 422 und S. 427 Anm. 1')] }),
-  say('laub.k2.gaertnerei', 'laub', 'Hier ist er nicht drüber. Zu glatt, zu hoch. Gärtner bauen bessere Mauern als Herzöge Zäune.', found('clue.k2.gaertnerei'), { once: true }),
+  say('laub.k2.wache', 'laub', 'Ein Wachfeuer im Ehrenhof. Damit der Feind weiß, wo er hinmuss.', found('clue.k2.wache'), { once: true, aside: true }),
+  say('laub.k2.horstmann', 'laub', 'Horstmann schreibt am selben Abend, Mannlich Jahre später und schöner. Ich glaube dem, der am selben Abend schreibt.', found('clue.k2.horstmann'), { once: true, aside: true, src: [src('M1910', 'S. 422 und S. 427 Anm. 1')] }),
+  say('laub.k2.gaertnerei', 'laub', 'Hier ist er nicht drüber. Zu glatt, zu hoch. Gärtner bauen bessere Mauern als Herzöge Zäune.', found('clue.k2.gaertnerei'), { once: true, aside: true }),
   // Schreibkabinett: Warnung und Abschied in einem Blick durch den Türspalt (playtest round 4:
   // 68 s Zuhören an der Tür → unter 20 s; die ganze Stelle steht auf der Karte und im Codex).
   // Historische Personen: nur M1910, gekürzt.
@@ -219,7 +219,7 @@ const dialogue = [
   ...seq(found('clue.k2.warnung'), [
     ['laub.k2.schnupfen', 'laub', 'Der Leibarzt hat ihm übrigens Bett und Tee verschrieben. Die Kavallerie kommt durch den Wald, und der Arzt verschreibt Bett und Tee.', [P('S. 423: „der noch beim Weggehen Bett und Tee empfahl“')]],
     ['laub.k2.dukat', 'laub', 'Einen Dukaten für den Mann, der ihm das Leben rettet. Hanne hat für den Lohn ihres Mannes nicht mal einen Gulden bekommen. Sie sehen, der Herzog konnte großzügig sein.'],
-  ]),
+  ], { aside: true }),
   // Schreibkabinett: Abschied (der andere Türspalt)
   ...seq(echo('clue.k2.abschied'), [
     ['herzog.05', 'herzog', 'Adieu, mein lieber Mannlich. Er wache über meine Galerie.', [Z('S. 423 f., gekürzt')]],

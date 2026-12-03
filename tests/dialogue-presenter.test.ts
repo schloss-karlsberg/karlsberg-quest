@@ -346,3 +346,24 @@ it('finishes a history line that had started before combat and keeps the next on
   presenter.update(0);
   expect(shown).toEqual(['history', 'waiting-history']);
 });
+
+it('drops an unstarted memory aside after ten seconds even in a playing sequence', () => {
+  const { presenter, shown } = setup();
+  presenter.enqueue(line('opening', { group: 1, ms: 11_000 }));
+  presenter.enqueue(line('aside', { group: 1, aside: true }));
+  presenter.enqueue(line('instruction', { group: 1 }));
+  presenter.update(11.1);
+  expect(shown).toEqual(['opening', 'instruction']);
+});
+
+it('retires waiting asides at the next memory while a line already shown stays whole', () => {
+  const { presenter, shown } = setup();
+  presenter.enqueue(line('reading', { aside: true, ms: 6_000 }));
+  presenter.enqueue(line('waiting', { aside: true }));
+  presenter.enqueue(line('instruction'));
+  presenter.retireAsides();
+  presenter.update(5);
+  expect(shown).toEqual(['reading']);
+  presenter.update(1.1);
+  expect(shown).toEqual(['reading', 'instruction']);
+});

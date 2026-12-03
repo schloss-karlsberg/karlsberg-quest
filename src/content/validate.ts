@@ -239,6 +239,7 @@ export function validateContent(packs: LoadedPack[], opts: ValidateOptions = {})
     else if (!speakers.has(d.speaker)) err(file, d.id, `dialogue: unknown speaker '${d.speaker}'`);
     else if (speakers.get(d.speaker)!.historical && !(d.sources ?? []).some((s) => isUrl(s?.url)))
       err(file, d.id, `dialogue: '${d.speaker}' is a historical person; the line needs a source`);
+    if (d.aside !== undefined && typeof d.aside !== 'boolean') err(file, d.id, 'dialogue: aside must be a boolean');
     if (!d.trigger || !isStr(d.trigger.event)) err(file, d.id, 'dialogue: trigger.event missing');
   }
 
