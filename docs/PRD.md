@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-03 | **Debug title.** Either `nosave` or `fresh` hides the saved-game actions on the title screen. Normal Continue still offers the existing save. |
 | unreleased | 2026-12-03 | **Departure approach.** The player listens again at the same Kabinett door, with a viewpoint hint on both memories. The departure starts inside the Ehrenhof, and the next step names Jost. |
 | unreleased | 2026-12-03 | **February handoff.** The Ehrenhof warns once about accepted February side quests before the hunt. Unfinished era-bound quests close with one count at the chapter change. A completion card separates the end of „Die Flucht“ from July. |
 | unreleased | 2026-12-03 | **Radio backlog.** Optional remarks give way to a queue of two or to ten seconds of waiting. At the Quelle, the gate callback and Marlene precede Laub’s cliffhanger. July waits for the closing lines with a bounded delay. |

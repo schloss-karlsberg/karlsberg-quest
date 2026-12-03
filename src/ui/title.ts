@@ -7,6 +7,7 @@ import { newsUnseen, versionLabel } from './news';
 type TitleStart = 'new' | 'continue' | 'extra';
 
 export interface TitleCallbacks {
+  params?: URLSearchParams;
   save: Pick<SaveManager, 'availability' | 'readRaw' | 'load' | 'enabled' | 'storageUnavailable'>;
   onStart(mode: TitleStart): void;
   onLicences(): void;
@@ -57,7 +58,7 @@ export class TitleScreen {
     this.continueRow = h('div', [this.startBtn, this.startDetails]);
     this.newBtn = h('button.kq-btn', { disabled: true, 'data-testid': 'title-new', onclick: () => this.newGame() }, t('title.newGame'));
     this.saveStatus = h('p.kq-hidden', { role: 'status', 'data-testid': 'title-save-status' });
-    this.updateStartActions(cb.save.availability() === 'readable');
+    this.updateStartActions(this.offersSavedGames && cb.save.availability() === 'readable');
     this.settingsBtn = h('button.kq-btn', { 'data-testid': 'title-settings', onclick: () => titleHooks.openSettings?.() }, t('pause.settings'));
     this.extrasEl = h('div.kq-title-extras.kq-hidden');
     this.renderExtras(cb.save.readRaw());
@@ -89,7 +90,7 @@ export class TitleScreen {
   setReady(): void {
     const autosave = this.cb.save.readRaw();
     const availability = this.cb.save.availability();
-    const canContinue = availability === 'readable';
+    const canContinue = this.offersSavedGames && availability === 'readable';
     const unreadable = availability === 'unreadable';
     this.busy = false;
     this.startBtn.disabled = !canContinue;
@@ -108,6 +109,11 @@ export class TitleScreen {
     }
   }
 
+  private get offersSavedGames(): boolean {
+    const params = this.cb.params;
+    return !params?.has('nosave') && !params?.has('fresh');
+  }
+
   /** Lay out Continue before first paint too, so the buttons do not move under the pointer. */
   private updateStartActions(canContinue: boolean): void {
     this.continueRow.classList.toggle('kq-hidden', !canContinue);
@@ -119,7 +125,7 @@ export class TitleScreen {
   }
 
   private renderExtras(autosave: string | null): void {
-    const list = this.cb.extraActions?.() ?? [];
+    const list = this.offersSavedGames ? this.cb.extraActions?.() ?? [] : [];
     this.extrasEl.replaceChildren(
       ...list.map((a) =>
         h('div', [h('button.kq-btn', {
