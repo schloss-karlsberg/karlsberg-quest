@@ -329,7 +329,12 @@ for (const s of [
     if (s.touch) await expect(sneak.locator('.kq-touch-name')).toHaveText('Ducken ·');
     else await expect(sneak.locator('kbd')).toHaveText('C');
     if (s.touch) {
-      await page.evaluate(() => window.kq!.teleport(704, -758, 160, 0));
+      // Crouched, as the briefing asks: an upright visitor 16 m from the doe startles her, and a
+      // startled doe now ends the photo cue (review of PR #201: Gerold's scared-deer beat).
+      await page.evaluate(() => {
+        window.kq!.teleport(704, -758, 160, 0);
+        window.kq!.ctx.player.setStance('crouch');
+      });
       await step(page, 5);
       const camera = page.getByTestId('touch-photo');
       const shutter = page.getByTestId('touch-attack');
@@ -347,6 +352,7 @@ for (const s of [
         for (let i = 0; i < 12 && !ready(); i++) k.step(120, { draw: false });
       });
       expect(await page.evaluate(() => window.kq!.photo!.state().blocked)).toBeNull();
+      expect(await page.evaluate(() => window.kq!.ctx.state.state.flags['tour.reh.weg'] ?? null)).toBeNull();
       await drawOnce(page);
       await expect(photoPrompt).toBeVisible();
       await expect(camera).toHaveClass(/\bcue\b/);
