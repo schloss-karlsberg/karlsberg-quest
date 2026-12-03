@@ -46,7 +46,7 @@ const events = (page: Page, name: string) =>
   page.evaluate((name) => (window as unknown as { kqEvents: [string, unknown][] }).kqEvents.filter(([n]) => n === name).map(([, p]) => p), name);
 
 async function shot(page: Page, name: string): Promise<void> {
-  await page.evaluate(() => window.kq!.screenshotReady());
+  await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
   if (reviewShots) await page.screenshot({ path: `${SCREENS}/chronik-${name}.png`, timeout: ciScale(150_000) });
 }
 
@@ -65,7 +65,7 @@ test.describe('chronik', () => {
       k.teleport(1150, -1129, 100, -20);
       k.step(20);
     });
-    await page.evaluate(() => window.kq!.screenshotReady());
+    await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
     const near = await page.evaluate(() => ({ target: window.kq!.chronik!.target(), markers: window.kq!.chronik!.markers() }));
     expect(near.target).toBe('ct.clue.lageplan');
     expect(near.markers.find((m) => m.id === 'ct.clue.lageplan')?.status).toBe('available');
@@ -93,7 +93,7 @@ test.describe('chronik', () => {
       return { before, scan1, scan2: k.chronik!.status('ct.clue.hohlweg') };
     });
     expect(relief).toEqual({ before: 'needs-scan', scan1: 'needs-scan', scan2: 'available' });
-    await page.evaluate(() => window.kq!.screenshotReady());
+    await page.evaluate((frames) => window.kq!.screenshotReady(frames), reviewShots ? 3 : 1);
     await page.evaluate(() => window.kq!.step(2));
     expect((await page.evaluate(() => window.kq!.chronik!.markers())).some((m) => m.id === 'ct.clue.hohlweg' && m.vis > 0)).toBe(true);
     await shot(page, 'relief');

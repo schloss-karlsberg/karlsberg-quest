@@ -1,7 +1,8 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { ciScale, desktopViewport, isCI } from './helpers/ci';
+import { ciScale, desktopViewport, isCI, reviewShots } from './helpers/ci';
 import { trackErrors } from './helpers/common';
+import { drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
 
 /**
@@ -18,7 +19,8 @@ type Rec = { n: string; p: any }[];
 const START = { x: 524, z: -764 };
 
 async function boot(page: Page): Promise<void> {
-  // These demo checks step through AI and movement in batches. Paint their stepped frames on rAF.
+  // The demo checks assert AI and movement. Their review captures still paint real frames.
+  await logicPage(page);
   await page.goto(`./?notitle&nosave&fresh&manual${isCI ? '&faststep' : ''}&x=${START.x}&z=${START.z}`);
   await page.waitForFunction(() => !!window.kq?.animals && !!window.kq?.fauna, null, { timeout: 180_000 });
   await page.evaluate(() => {
@@ -121,6 +123,7 @@ test('animals (a): demo deer; walking upright straight at them → animal:alert,
   expect(fled.map((f) => f.id).sort()).toEqual(['kitz', 'ricke']);
   // they bound off and stop again
   for (let i = 0; i < 10 && !(await events(page, 'animal:settled')).length; i++) await step(page, 30);
+  await drawOnce(page);
   expect((await events(page, 'animal:settled')).map((e) => e.id)).toContain('ricke');
   console.log(`[animals a] screenshots ${grazing} ${alertShot}`);
   expect(alertShot).not.toBe('');
@@ -149,6 +152,7 @@ test('animals (b): after a restore, a crouched sneak to ≤ 22 m → no alert, n
   await step(page, 180); // three seconds crouched at the photo range
   d = await doeDist(page);
   console.log(`[animals b] stance ${speed}, doe at ${d.dist.toFixed(1)} m, state ${d.state}, events ${JSON.stringify(await events(page))}`);
+  await drawOnce(page);
   expect(d.dist).toBeLessThanOrEqual(22);
   expect(await events(page, 'animal:fled')).toEqual([]);
   expect(await events(page, 'animal:alert')).toEqual([]);
@@ -194,6 +198,7 @@ test('animals (c): the dogs follow the player; a run with back → animal:return
     returned = await events(page, 'animal:returned');
   }
   console.log(`[animals c] returned ${JSON.stringify(returned)}; screenshot ${following}`);
+  await drawOnce(page);
   expect(returned.map((r) => r.id).sort()).toEqual(['bijou', 'diane']);
   expect(errors).toEqual([]);
 });
@@ -233,40 +238,56 @@ const deerShares = (page: Page) =>
     });
   });
 
-test('animals (d): t10 opens on the deer with the reh shot, from the stop and from 23 m back (TASK-001); the view is handed back on the doe (TASK-080)', async ({ page }) => {
-  if (isCI) await page.setViewportSize(desktopViewport); // This case measures each deer's pixel coverage.
-  const errors = trackErrors(page);
-  const REH = { x: 727.4, z: -751.5 };
-  await page.goto(`./?notitle&nosave&fresh&manual&x=${REH.x}&z=${REH.z}`);
-  await page.waitForFunction(() => !!window.kq?.animals && !!window.kq?.fauna && !!window.kq?.story && !!window.kq?.cinematic, null, { timeout: 180_000 });
-  await page.evaluate(() => {
-    const w = window as unknown as { rec: Rec };
-    w.rec = [];
-    window.kq!.ctx.events.onAny((n, p) => {
-      if (n.startsWith('cinematic:') && n !== 'cinematic:play') w.rec.push({ n, p: JSON.parse(JSON.stringify(p ?? null)) });
-    });
-  });
+const REH = { x: 727.4, z: -751.5 };
 
-  // Gerold waits for a player up to 25 m behind him: t10 starts wherever the player stands then
-  const spots = [
-    { name: 'stop', x: REH.x, z: REH.z, touch: false },
-    { name: '23m-back', x: 709.7, z: -736.7, touch: true },
-  ];
-  for (const [i, s] of spots.entries()) {
-    await page.evaluate((touch) => window.kq!.ctx.settings.update((d) => (d.touchControls = touch ? 'on' : 'off'), 'touchControls'), s.touch);
+type DeerApproach = { x: number; z: number; touch: boolean };
+async function startDeerShot(page: Page, spot: DeerApproach): Promise<void> {
+  await page.evaluate((touch) => window.kq!.ctx.settings.update((d) => (d.touchControls = touch ? 'on' : 'off'), 'touchControls'), spot.touch);
+  // t9 spawns Ricke and Kitz (a jump into the chapter lands at its checkpoint first; on the first
+  // jump the beat's actions wait for the chapter card to fade, on game time)
+  await page.evaluate(() => window.kq!.story!.goto('tour', 't9'));
+  for (let i = 0; i < 30 && (await page.evaluate(() => window.kq!.animals!.stats().deer)) < 2; i++) await step(page, 60);
+  expect(await page.evaluate(() => window.kq!.animals!.stats())).toMatchObject({ deer: 2, bodies: 2, visible: 2 });
+  await page.evaluate((p) => window.kq!.teleport(p.x, p.z, 160, 0), spot);
+  await step(page, 10);
+  // Gerold reaches the stop: t9 → t10
+  await page.evaluate(() => window.kq!.ctx.events.emit('npc:arrived', { npc: 'imhoff', at: 'reh', route: 'p-fuehrung', skipped: false }));
+  await step(page, 5);
+  expect(await page.evaluate(() => window.kq!.state().systems.story?.beat)).toBe('t10');
+  expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBe('tour.reh');
+}
+
+// Gerold waits up to 25 m behind the group, so t10 must stage the shot from either approach.
+for (const s of [
+  { name: 'stop', ...REH, touch: false },
+  { name: '23m-back', x: 709.7, z: -736.7, touch: true },
+]) {
+  test(`animals (d): t10 shows both deer from ${s.name} and hands the view back on the doe`, async ({ page }) => {
+    if (isCI) await page.setViewportSize(desktopViewport); // This case measures each deer's pixel coverage.
+    const errors = trackErrors(page);
+    await page.goto(`./?notitle&nosave&fresh&manual&x=${REH.x}&z=${REH.z}`);
+    await page.waitForFunction(() => !!window.kq?.animals && !!window.kq?.fauna && !!window.kq?.story && !!window.kq?.cinematic, null, { timeout: 180_000 });
+    await page.evaluate(() => {
+      const w = window as unknown as { rec: Rec };
+      w.rec = [];
+      window.kq!.ctx.events.onAny((n, p) => {
+        if (n.startsWith('cinematic:') && n !== 'cinematic:play') w.rec.push({ n, p: JSON.parse(JSON.stringify(p ?? null)) });
+      });
+    });
+
+    if (s.touch) {
+      // The old two-approach case also exercised a second showing in the same game.
+      // Prime that replay with the keyboard exit; the stop case owns its pixel checks.
+      await startDeerShot(page, { ...REH, touch: false });
+      await page.evaluate(() => window.kq!.cinematic!.at('tour.reh', 5.9));
+      await step(page, 3);
+      await page.keyboard.press('KeyX');
+      await step(page, 30);
+      expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBeNull();
+    }
+    await startDeerShot(page, s);
     const sneak = page.locator('.kq-prompt').filter({ hasText: s.touch ? 'Geduckt anpirschen' : 'Wenn die Ricke schaut, stillhalten.' });
-    // t9 spawns Ricke and Kitz (a jump into the chapter lands at its checkpoint first; on the first
-    // jump the beat's actions wait for the chapter card to fade, on game time)
-    await page.evaluate(() => window.kq!.story!.goto('tour', 't9'));
-    for (let i = 0; i < 30 && (await page.evaluate(() => window.kq!.animals!.stats().deer)) < 2; i++) await step(page, 60);
-    expect(await page.evaluate(() => window.kq!.animals!.stats())).toMatchObject({ deer: 2, bodies: 2, visible: 2 });
-    await page.evaluate((p) => window.kq!.teleport(p.x, p.z, 160, 0), s);
-    await step(page, 10);
-    // Gerold reaches the stop: t9 → t10
-    await page.evaluate(() => window.kq!.ctx.events.emit('npc:arrived', { npc: 'imhoff', at: 'reh', route: 'p-fuehrung', skipped: false }));
-    await step(page, 5);
-    expect(await page.evaluate(() => window.kq!.state().systems.story?.beat)).toBe('t10');
-    expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBe('tour.reh');
+    await drawOnce(page);
     await expect(sneak).toBeHidden();
     const at = await page.evaluate(() => ({ x: window.kq!.ctx.player.position.x, z: window.kq!.ctx.player.position.z }));
     expect(Math.hypot(at.x - s.x, at.z - s.z)).toBeLessThan(1);
@@ -279,7 +300,8 @@ test('animals (d): t10 opens on the deer with the reh shot, from the stop and fr
       expect(shares).toHaveLength(2);
       for (const share of shares) expect(share).toBeGreaterThan(0.00015);
       expect(shares[0]! + shares[1]!).toBeGreaterThan(0.0015);
-      if (t === 3) await shot(page, `deer-shot-${s.name}`);
+      // The visible canvas already painted at this time. The pixel samples use an offscreen target.
+      if (t === 3 && reviewShots) await page.screenshot({ path: `${OUT}/deer-shot-${s.name}.png` });
     }
     // The shot is held past the grace, so only the input can end it here.
     if (s.touch) {
@@ -290,7 +312,7 @@ test('animals (d): t10 opens on the deer with the reh shot, from the stop and fr
     await step(page, 30);
     expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBeNull();
     const ends = (await page.evaluate(() => (window as unknown as { rec: Rec }).rec)).filter((e) => e.n === 'cinematic:end' && e.p.id === 'tour.reh');
-    expect(ends).toHaveLength(i + 1);
+    expect(ends).toHaveLength(s.touch ? 2 : 1);
     expect(ends.at(-1)?.p).toEqual({ id: 'tour.reh', skipped: true });
     expect(await page.evaluate(() => window.kq!.story!.state().beat)).toBe('t10');
     // TASK-080: the skipped shot hands the view back facing the doe (it was the look from before)
@@ -302,6 +324,7 @@ test('animals (d): t10 opens on the deer with the reh shot, from the stop and fr
       return Math.abs(Math.atan2(Math.sin(k.ctx.player.yaw - want), Math.cos(k.ctx.player.yaw - want)));
     });
     expect(off).toBeLessThan(0.05);
+    await drawOnce(page);
     await expect(sneak).toBeVisible();
     if (s.touch) await expect(sneak.locator('.kq-touch-name')).toHaveText('Ducken ·');
     else await expect(sneak.locator('kbd')).toHaveText('C');
@@ -324,19 +347,22 @@ test('animals (d): t10 opens on the deer with the reh shot, from the stop and fr
         for (let i = 0; i < 12 && !ready(); i++) k.step(120, { draw: false });
       });
       expect(await page.evaluate(() => window.kq!.photo!.state().blocked)).toBeNull();
+      await drawOnce(page);
       await expect(photoPrompt).toBeVisible();
       await expect(camera).toHaveClass(/\bcue\b/);
       expect(await page.evaluate(() => window.kq!.photo!.open())).toBe(true);
+      await drawOnce(page);
       await expect(shutter).toHaveClass(/\bcue\b/);
       await expect(shutter).toHaveAccessibleName('Auslöser: Foto machen');
       await expect(camera).not.toHaveClass(/\bcue\b/);
       await page.evaluate(() => window.kq!.photo!.close());
+      await drawOnce(page);
       await expect(camera).toHaveClass(/\bcue\b/);
       await expect(shutter).not.toHaveClass(/\bcue\b/);
     }
-  }
-  expect(errors).toEqual([]);
-});
+    expect(errors).toEqual([]);
+  });
+}
 
 test('animals (e): after the reh shot the view faces the deer: both show in the own view at the stop (TASK-080)', async ({ page }) => {
   if (isCI) await page.setViewportSize(desktopViewport); // This case measures each deer's pixel coverage.

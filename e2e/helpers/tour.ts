@@ -1,26 +1,84 @@
 import { type Page, expect } from '@playwright/test';
+import { toWorld, yawToWater } from '../../src/systems/quelle/layout';
 
-/**
- * The tour (content/story/00-tour.story.json), the opening of a new game, on the fast path: from
- * wherever the tour is (a new game stands at t1) straight to the break at the Quelle (t17: the
- * Bussole, Laub), the hand into the water, the shift to 1789 and the hand-over into chapter 1.
- * The walk with the group itself is covered by e2e/tour-slice.spec.ts; what chapter 1 reads is
- * granted in t17 and at the tour's end (t18 exit, the chapter's `leave`), so the state at k1 is the
- * same as after the full walk (tests/tour-handover.test.ts checks the authored grants).
- *
- * The touch is the journey: ends with the story in k1 / k1_0 (the arrival beat: the chapter card,
- * then Laub's two lines, then k1_0b), still in 1789, at the Quelle. No fade, no return to the
- * present, no second touch.
- */
-export async function throughTour(page: Page): Promise<void> {
-  const st = await page.evaluate(() => window.kq!.story!.state());
-  expect(st.chapter, 'a new game opens with the tour').toBe('tour');
+async function followToBeat(page: Page, target: string, seconds: number): Promise<void> {
+  const batch = 5;
+  for (let elapsed = 0; elapsed < seconds; elapsed += batch) {
+    const reached = await page.evaluate(({ target, batch }) => {
+      const k = window.kq!;
+      for (let i = 0; i < batch && k.story!.state().beat !== target; i++) {
+        const g = k.walk!.list().find((npc) => npc.npc === 'imhoff');
+        const p = k.ctx.player.position;
+        if (g && Math.hypot(p.x - g.x, p.z - g.z) > 12) {
+          k.teleport(g.x + Math.sin(g.yaw) * 4, g.z + Math.cos(g.yaw) * 4, (-g.yaw * 180) / Math.PI, -6);
+        }
+        k.story!.finishTyping();
+        k.step(60);
+      }
+      return k.story!.state().beat === target;
+    }, { target, batch });
+    if (reached) return;
+  }
+  expect(await page.evaluate(() => window.kq!.story!.state().beat)).toBe(target);
+}
+
+async function reachSpring(page: Page): Promise<void> {
   await page.evaluate(() => {
     const k = window.kq!;
-    k.story!.goto('tour', 't17');
+    k.teleport(526, -773, 215, -4);
+    k.step(30);
+  });
+  await followToBeat(page, 't2', 30);
+  const greeted = await page.evaluate(() => {
+    const k = window.kq!;
+    const n = k.npc!;
+    for (let i = 0; i < 30 && !k.state().flags['tour.station1.ready']; i++) {
+      k.story!.finishTyping();
+      k.step(60);
+    }
+    const g = k.walk!.list().find((npc) => npc.npc === 'imhoff')!;
+    k.teleport(g.x + 1.6, g.z + 1.2, Math.atan2(-1.6, 1.2) * 180 / Math.PI, -4);
+    k.step(10);
+    k.press('KeyE', 2);
+    const opened = n.state().open;
+    for (let i = 0; i < 6 && n.state().busy; i++) {
+      n.finish();
+      n.advance();
+    }
+    n.close();
+    return opened;
+  });
+  expect(greeted, 'Gerold greets the player at the car park').toBe(true);
+  await followToBeat(page, 't10', 600);
+  expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBe('tour.reh');
+  // The tour also finishes when the player leaves the deer undisturbed. The tour slice tests the photo.
+  await followToBeat(page, 't16', 600);
+
+  const [x, z] = toWorld(1.9, 2.6);
+  const yaw = -yawToWater(x, z, 'today') * 180 / Math.PI + 180;
+  await page.evaluate(({ x, z, yaw }) => {
+    const k = window.kq!;
+    k.teleport(x, z, yaw, -10);
+    k.step(60);
+  }, { x, z, yaw });
+  for (let i = 0; i < 20; i++) {
+    if (await page.evaluate(() => window.kq!.story!.state().beat === 't17')) break;
+    await page.evaluate(() => window.kq!.step(60));
+  }
+  expect(await page.evaluate(() => window.kq!.story!.state().beat)).toBe('t17');
+}
+
+/** Follow the route in the painted campaign, or start at the spring for the autosave chain. */
+export async function throughTour(page: Page, playRoute = false): Promise<void> {
+  const st = await page.evaluate(() => window.kq!.story!.state());
+  expect(st.chapter, 'a new game opens with the tour').toBe('tour');
+  if (playRoute) await reachSpring(page);
+  await page.evaluate((jump) => {
+    const k = window.kq!;
+    if (jump) k.story!.goto('tour', 't17');
     k.teleport(1059.3, -833.1, 204, -10);
     k.step(60);
-  });
+  }, !playRoute);
   // Laub's lines run, then the Quelle's own E („das Wasser berühren“)
   for (let i = 0; i < 60 && !(await page.evaluate(() => window.kq!.quelle!.info().prompt)); i++) await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt), 'the trough offers the touch').toBeTruthy();

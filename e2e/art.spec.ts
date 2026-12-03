@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { ciViewport, desktopViewport, isCI } from './helpers/ci';
+import { ciViewport, desktopViewport, isCI, reviewShots } from './helpers/ci';
 import { SCREENS } from './helpers/common';
+import { logicPage } from './helpers/logic-page';
 
 /**
  * Art foundation (docs/ART-DIRECTION.md): quality tiers (SwiftShader → low, ?q=high), sun
@@ -28,19 +29,19 @@ test.describe('art foundation', () => {
       if (m.type() === 'error' && /shader|program|webgl/i.test(m.text())) errors.push(m.text());
     });
     // A Hoch frame (shadow pass, about 2 M triangles) takes tens of seconds on a hosted SwiftShader
-    // runner. Draw only the frames this test asks for: `&idle` stops bullet time rendering every
-    // animation frame, so the readiness wait and the screenshot do not queue behind extra frames.
-    // The hosted run also uses its default viewport; the local run keeps the desktop one.
+    // runner. The assertions inspect settings and the loaded material. Draw a real high-tier
+    // frame with the stump so that shader and render errors still fail the test.
+    await logicPage(page);
     if (isCI) await page.setViewportSize(ciViewport);
     // The URL yaw turns the other way from kq.teleport: -60 faces east-north-east, towards the stump.
     await page.goto('./?notitle&nosave&fresh&manual&idle&q=high&x=790&z=-905&yaw=-60');
     await page.waitForFunction(() => window.kq?.ctx);
-    const s = await page.evaluate(async () => {
+    const s = await page.evaluate(async (frames) => {
       const k = window.kq!;
       const c = k.ctx;
       // placed before the one readiness wait, so its frames draw the stump with the world
       const id = await k.spawnAsset('nature.stump.01', 794, -907);
-      await k.screenshotReady();
+      await k.screenshotReady(frames);
       const o = c.scene.getObjectByProperty('uuid', id);
       let patched = 0;
       o?.traverse((m) => {
@@ -56,10 +57,10 @@ test.describe('art foundation', () => {
         patched,
         loaded: c.assets.peek('nature.stump.01') !== null,
       };
-    });
+    }, reviewShots ? 3 : 1);
     expect(s).toMatchObject({ level: 'high', shadows: true, bloom: true, ao: true, loaded: true });
     expect(s.patched).toBeGreaterThan(0);
-    await page.screenshot({ path: `${SCREENS}/art-high-stump.png` });
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/art-high-stump.png` });
     expect(errors).toEqual([]);
   });
 
