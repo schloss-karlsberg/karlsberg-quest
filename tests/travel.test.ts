@@ -20,6 +20,8 @@ import { KEEP_CLEAR, KEEP_CLEAR_R, POI_SPACING, ROUTES, cacheLoot, generatePois 
 import { ENEMIES } from '../src/rpg/enemies';
 import { FootprintCollider, type Ring } from '../src/world/collision';
 import { PATH_COST, findRoute, lineFree, pathGroundCost, pathLength } from '../src/world/route';
+import k1Story from '../content/story/01-kapitel-1.story.json';
+import type { StoryFile } from '../src/systems/story/types';
 import { loadWorldData } from './world-data';
 
 const footprints = (JSON.parse(readFileSync(new URL('../public/data/palace/footprints.json', import.meta.url), 'utf8')) as { buildings: Footprint[] }).buildings;
@@ -389,6 +391,17 @@ describe('the Weiher walk on real terrain (playtest round 10, F-10)', () => {
     expect(ROUTES[ROUTES.length - 2]!.id).toBe('p-weiher');
     const before = generatePois(ROUTES.filter((r) => r.id !== 'p-weiher' && r.id !== 'p-fuehrung'), { blocked: runtimeBlocked });
     expect(live.filter((p) => !p.id.startsWith('poi.p-weiher.') && !p.id.startsWith('poi.p-fuehrung.'))).toEqual(before);
+  });
+
+  it('keeps the Karlslust Wegstein, clear of the hound beats (TASK-240 review)', () => {
+    const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
+    const pack = beat.on!.flatMap((r) => r.do).find((a) => a.do === 'threat' && a.kind === 'pack');
+    if (pack?.do !== 'threat' || !pack.beats) throw new Error('k1_11 has no sentry beats');
+    const shrine = live.find((p) => p.id === 'poi.k1-karlslust.2');
+    expect(shrine?.kind).toBe('shrine');
+    for (const b of pack.beats) for (const end of [b.a, b.b]) {
+      expect(Math.hypot(shrine!.x - end.x, shrine!.z - end.z), `${end.x}/${end.z}`).toBeGreaterThan(40);
+    }
   });
 
   it('the tour route p-fuehrung is appended last and stays inert until its stops are authored', () => {

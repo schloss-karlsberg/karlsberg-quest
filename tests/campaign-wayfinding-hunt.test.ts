@@ -186,6 +186,10 @@ describe('campaign markers with the active hunt', () => {
     { crouch: true, x: 1852, z: 248, wait: 8, at: 20 },
     { crouch: true, x: 1852, z: 248, wait: 24, at: 0 },
     { crouch: true, x: 1846, z: 264, wait: 24, at: 0 },
+    // a pause after the last Irrlicht at the east shore (review of TASK-240: a hound off its beat)
+    { crouch: true, x: 1858, z: 242, wait: 15, at: 0 },
+    { crouch: true, x: 1858, z: 242, wait: 40, at: 0 },
+    { crouch: false, x: 1852, z: 248, wait: 0, at: 0 },
   ])('follows Karlslust from $x/$z (crouch $crouch, wait $wait s at $at s)', ({ crouch, x, z, wait, at }) => {
     const { w, ctx, step, caught, marker } = activeHunt('1789');
     const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
@@ -225,6 +229,44 @@ describe('campaign markers with the active hunt', () => {
       expect(caught(), run.trace).not.toBeNull();
     }
   }, 15_000);
+
+  it('keeps every Karlslust hound on its dry beat while nobody comes near (TASK-240 review)', () => {
+    const { w, ctx, step } = activeHunt('1789');
+    const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
+    const pack = authoredPack(beat);
+    const beats = pack.beats!;
+    const update = vi.spyOn(PackSim.prototype, 'update');
+    // A beat end in the water is never reached: the hound slid along the shore toward the marked route.
+    const offBeat = (h: { x: number; z: number }, b: (typeof beats)[number]) => {
+      const vx = b.b.x - b.a.x;
+      const vz = b.b.z - b.a.z;
+      const t = Math.max(0, Math.min(1, ((h.x - b.a.x) * vx + (h.z - b.a.z) * vz) / (vx * vx + vz * vz)));
+      return Math.hypot(b.a.x + t * vx - h.x, b.a.z + t * vz - h.z);
+    };
+    let ticks = 0;
+    let worst = 0;
+    const turns = new Map<number, number>();
+    follow(w, { x: 1790, z: 380 }, { x: 1700, z: 450, r: 1 }, undefined, () => {
+      ++ticks;
+      if (ticks === 60) ctx.events.emit('threat:configure', pack);
+      step();
+      const sim = update.mock.contexts.at(-1) as PackSim | undefined;
+      if (!sim) return;
+      if (ticks === 61) for (const b of beats) for (const end of [b.a, b.b]) expect(sim.isWater(end.x, end.z), `${end.x}/${end.z}`).toBe(false);
+      // after the walk from the spawn point onto the beats
+      if (ticks < 60 * 25) return;
+      expect(sim.state).toBe('calm');
+      sim.hounds.forEach((h, i) => {
+        worst = Math.max(worst, offBeat(h, beats[i % beats.length]!));
+        const key = h.target ? Math.round(h.target.x * 1000 + h.target.z) : 0;
+        if (turns.get(i * 1e7) !== key) turns.set(i, (turns.get(i) ?? 0) + 1);
+        turns.set(i * 1e7, key);
+      });
+    }, undefined, { stop: { at: 0, seconds: 240 } });
+    expect(worst).toBeLessThan(3);
+    // every sentry keeps turning at both ends
+    for (let i = 0; i < 3; i++) expect(turns.get(i) ?? 0, `hound ${i}`).toBeGreaterThan(6);
+  }, 30_000);
 
   it.each([
     { story: k1Story, beatId: 'k1_14', era: '1789' as const, from: { x: 1811, z: 363 }, markers: ['k1_14.damals'] },

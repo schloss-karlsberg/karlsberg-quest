@@ -36,7 +36,7 @@ updated: 2026-12-04
   upstairs. The generic blocked route test holds still for 60 game seconds, then changes the
   blocking state and start cell to verify that searches can resume.
 
-- R19-3. The quest spawns the last Irrlichter at the Schwanenweiher. The controller test reproduced a catch from that area after waiting 12 seconds. The authored patrol beats keep the unlit crouch approach clear after pauses; a lit, upright walk still ends in a catch (`campaign-wayfinding-hunt.test.ts`).
+- R19-3. The quest spawns the last Irrlichter at the Schwanenweiher. The controller test reproduced a catch from that area after waiting 12 seconds. The authored patrol beats keep the unlit crouch approach clear after pauses; a lit, upright walk still ends in a catch (`campaign-wayfinding-hunt.test.ts`). Review: a beat end in the water left one hound sliding along the bank to the route (a crouched catch after a 15 s pause at the east shore, at the playtest's catch spot), and the moved Wegstein failed the POI checks and vanished. The beats now end on dry shore at least 17 m from the route, a test keeps every hound on its beat for 240 s, and the Wegstein stands at 1820/248 (`travel.test.ts`).
 - R19-2. The shipped Rund count and Mahnbrief spawn show the receipt within three seconds with continuous captions. The real Westblick transcript holds its receipt through the rewind test, then releases it on the next tick (`story-runtime.test.ts`).
 - R19-5. The July fire curtain names the Ehrenhof and the wake lands at 1213/−1111 (`story-runtime.test.ts`).
 - R19-7. The fire controller leaves the knockout to combat if Lebenskraft reached zero first (`fx-fire.test.ts`).
