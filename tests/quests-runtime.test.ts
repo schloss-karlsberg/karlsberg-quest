@@ -365,7 +365,7 @@ describe('actionable quest markers', () => {
     expect(kq.quests?.lead()).toMatchObject({ x: 1254.8, z: -1125 });
   });
 
-  it('keeps the indoor objective and its direct marker when the room route is blocked', () => {
+  it('keeps the indoor objective text but hides the direct marker when the room route is blocked', () => {
     const { state, era, world, events, hud } = setup();
     const kq = {} as KqHooks;
     vi.stubGlobal('window', { kq });
@@ -383,8 +383,8 @@ describe('actionable quest markers', () => {
     });
     events.emit('objective:set', { text: story.objective!.text });
     quests.frame(0.11);
-    expect(hud).toMatchObject({ questLead: { label: 'Zum Festsaal', target: { x: 1265.8, z: -1126.8 } } });
-    expect(hud.waymark.set.mock.lastCall?.[0]).toMatchObject({ x: 1265.8, z: -1126.8 });
+    expect(hud).toMatchObject({ questLead: { label: 'Zum Festsaal', target: null } });
+    expect(hud.waymark.set.mock.lastCall?.[0]).toBeNull();
   });
 
   it('keeps already read and wrong-era objectives out of the July and 1796 leads', () => {
