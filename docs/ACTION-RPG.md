@@ -1086,9 +1086,11 @@ bounded: only the supply award holds, once per boss, for at most 8 s of game tim
 (`AWARD_HOLD_MAX`); if the band is still not free by then, the fight and its captions go on. A response to
 the player's input still goes in front of it, and a page or the pause menu stops its clock.
 
-Discovery receipts can use the notice dock during ordinary combat and beside subtitles. On short
-landscape touch screens they sit below the skill row, to the right of the subtitle box. A
-transcript, crossing or staged scene still holds them back.
+Discovery receipts can use the notice dock during ordinary combat. On short landscape touch
+screens they keep the notice dock and wait while subtitles fill its band (the right column below
+the skill row holds crouch, prone and the Aktion pill); that wait does not age them, so they show
+in the next gap instead of being dropped. A transcript, crossing or staged scene still holds them
+back.
 
 **Boss band on a landscape phone** (≤ 500 px tall, touch; round-twelve retest). One centred
 column: the boss bar on top and exactly one slot 8 px under it, as wide as the bar and 8 px clear of

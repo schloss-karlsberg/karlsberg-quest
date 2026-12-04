@@ -588,9 +588,10 @@ test.describe('production phone layout', () => {
       Object.assign(window, { kqLayoutCaptions: () => drops.forEach((drop) => drop()) });
     });
     await fits('two subtitle lines', [subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' })], [], true);
-    // The Rund receipt shows during an ordinary fight (TASK-240): with the fight HUD up it keeps
-    // clear of every touch button (skill row, thumb arc, top row), the minimap, the vitals, the
-    // tracker and the stick's left 42 % as well as the subtitles.
+    // The Rund receipt shows during an ordinary fight (TASK-240). On these short layouts it waits in
+    // the notice dock while the subtitles fill its band, then shows clear of every touch button
+    // (skill row, thumb arc with crouch, prone and the Aktion pill, top row), the minimap, the
+    // vitals, the tracker and the stick's left 42 %.
     await page.evaluate(() => {
       const k = window.kq!;
       k.combat!.god(true);
@@ -601,13 +602,16 @@ test.describe('production phone layout', () => {
       k.step(1, { draw: true });
     });
     expect(await page.evaluate(() => window.kq!.combat!.state().inCombat), 'the receipt is checked inside a fight').toBe(true);
-    const receipt = page.locator('.kq-toast-receipt:not([hidden])');
-    await fits('Rund receipt beside subtitles in a fight', [
-      receipt, subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' }),
-    ], [], true, async (width, height) => {
+    const receipt = page.locator('.kq-hud .kq-toasts .kq-notice');
+    await expect(receipt, 'the receipt waits while subtitles fill the band').toHaveCount(0);
+    await page.evaluate(() => {
+      (window as unknown as { kqLayoutCaptions: () => void }).kqLayoutCaptions();
+      window.kq!.step(2, { draw: true });
+    });
+    await fits('Rund receipt in a fight', [receipt], [], true, async (width, height) => {
       const crossed = await page.evaluate(() => {
-        const a = document.querySelector('.kq-toast-receipt:not([hidden])')!.getBoundingClientRect();
-        const others = [...document.querySelectorAll('.kq-t-btn, .kq-minimap, .kq-dock-vitals > *, [data-testid="combat-vitals"], [data-testid="quest-tracker"], .kq-compass')].filter((el) => {
+        const a = document.querySelector('.kq-hud .kq-toasts .kq-notice')!.getBoundingClientRect();
+        const others = [...document.querySelectorAll('.kq-t-btn, .kq-minimap, .kq-dock-vitals > *, [data-testid="combat-vitals"], [data-testid="quest-tracker"], .kq-compass, .kq-subtitles .line')].filter((el) => {
           const r = el.getBoundingClientRect();
           return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !(el as HTMLElement).hidden;
         });
@@ -632,7 +636,6 @@ test.describe('production phone layout', () => {
       k.combat!.god(false);
       k.step(30);
     });
-    await page.evaluate(() => (window as unknown as { kqLayoutCaptions: () => void }).kqLayoutCaptions());
 
     await page.evaluate(() => {
       const k = window.kq!;

@@ -422,7 +422,7 @@ it('retires the Taleingang stall hint as soon as the player starts listening', a
   expect(hud.showToast).not.toHaveBeenCalledWith(expect.stringContaining('zum Lauschen'));
 });
 
-it('shows the real Rund count receipt during the count and Mahnbrief fight on short touch screens', async () => {
+it.each([false, true])('shows the real Rund count receipt during the count and Mahnbrief fight (short touch %s)', async (short) => {
   const initial = createInitialState();
   initial.era = '1789';
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_9' };
@@ -431,29 +431,35 @@ it('shows the real Rund count receipt during the count and Mahnbrief fight on sh
   const cards = new CardDirector(hud, game.ctx.ui.modals);
   const dialogue = game.dialogue();
   cards.dialogueOpen = () => dialogue.state().dialogue !== null;
-  cards.toastHold = () => true; // continuous count and fight captions on compact touch
+  let time = 0;
+  // Compact touch: the count and fight captions fill the subtitle band for 30 s, longer than a
+  // receipt's 20 s shelf life. The receipt must neither cover them nor be dropped.
+  const captionsUntil = 30;
+  if (short) cards.toastHold = () => time < captionsUntil;
   Object.assign(game.ctx.ui, { cards });
   game.ctx.ui.toast = (...args) => cards.enqueueToast(...args);
   const countLines: string[] = [];
   let countAt = -1;
-  let time = 0;
   game.events.on('dialogue:say', ({ id }) => { if (id?.startsWith('laub.k1.zaehl.')) countLines.push(id); });
   game.events.on('clue:found', ({ id }) => { if (id === 'clue.k1.amphitheater') countAt = time; });
   game.events.on('enemy:spawn', ({ group }) => { if (group === 'k1.rund') hud.inAction = true; });
   game.initQuests();
   game.events.emit('game:start', { resumed: true });
   game.player.teleport(1899, 87);
-  for (; time < 40; time += 0.1) {
+  const shown = () => hud.showToast.mock.calls.some(([text]) => text === 'Gezählt: 19 Häuschen im Rund');
+  for (; time < 45; time += 0.1) {
     game.tick(0.1);
     cards.tick(0.1);
-    if (hud.showToast.mock.calls.some(([text]) => text === 'Gezählt: 19 Häuschen im Rund')) break;
+    if (short && time < captionsUntil - 0.05) expect(shown(), `covered at ${time.toFixed(1)} s`).toBe(false);
+    if (shown()) break;
   }
   expect(countAt).toBeGreaterThan(0);
   expect(countLines).toHaveLength(4);
   expect(hud.inAction).toBe(true);
-  expect(time - countAt).toBeLessThanOrEqual(3.1);
+  if (short) expect(time).toBeLessThanOrEqual(captionsUntil + 0.15);
+  else expect(time - countAt).toBeLessThanOrEqual(3.1);
   expect(hud.showToast).toHaveBeenCalledWith('Gezählt: 19 Häuschen im Rund', 'receipt');
-  // Captions continue while the receipt keeps its full reading time.
+  // The fight goes on while the receipt keeps its full reading time.
   for (let i = 0; i < 34; i++) cards.tick(0.1);
   expect(hud.holdToast).toHaveBeenLastCalledWith(false);
   expect(hud.closeToast).not.toHaveBeenCalled();
@@ -468,7 +474,6 @@ it('shows the Westblick receipt as soon as the rewind clears after its transcrip
   const game = await boot(initial, { withChronik: true });
   const hud = { inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
   const cards = new CardDirector(hud, game.ctx.ui.modals);
-  cards.toastHold = () => true;
   Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
   game.initQuests();
   game.dialogue();

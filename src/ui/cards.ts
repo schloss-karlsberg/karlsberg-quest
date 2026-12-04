@@ -404,9 +404,16 @@ export class CardDirector {
   private tickToast(dt: number, suspended: boolean): void {
     const next = this.toast ?? this.toasts[0];
     const pickup = priorityToast(next);
-    const covered = !pickup && !!this.toastHold?.();
+    const subtitlesCover = !!this.toastHold?.();
+    const covered = !pickup && subtitlesCover;
+    // On a short touch layout the right column below the skills holds crouch, prone and the Aktion
+    // pill, so a receipt keeps the notice dock and waits there while subtitles fill the band. The
+    // wait does not age it: it shows in the next gap instead of being dropped (review of TASK-240).
+    if (next?.kind === 'receipt' && subtitlesCover && !this.toast) {
+      for (const toast of this.toasts) if (toast.kind === 'receipt') toast.queuedAt += dt;
+    }
     const priorityHeld = next?.kind === 'receipt'
-      ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) ||
+      ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) || subtitlesCover ||
         (!this.toast && this.dialogueHeld && this.clock - next.queuedAt < RECEIPT_DIALOGUE_WAIT)
       : this.hardHeld;
     if (!this.toast) {

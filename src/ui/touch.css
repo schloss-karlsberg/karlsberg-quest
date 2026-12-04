@@ -1665,14 +1665,6 @@ html[data-kq-touch][data-kq-cinematic='locked'] .kq-cine-touch-skip:not([hidden]
     max-width: calc(100% - var(--kq-compact-l) - var(--kq-t-notice-right));
     margin-inline-start: auto;
   }
-  /* Receipts use the right column below the skills, outside the subtitle band. */
-  html[data-kq-touch] .kq-hud .kq-toasts:has(.kq-toast-receipt:not(.kq-notice-out)) {
-    left: auto;
-    right: 12px;
-    top: max(calc((var(--kq-t-skills-top) + 52px) / var(--kq-t-hud-zoom)),
-      calc(78px + 78px * var(--kq-minimap-slot, 0)));
-    max-width: min(250px, calc(212px / var(--kq-t-hud-zoom)));
-  }
   html[data-kq-touch] .kq-hud .kq-notice {
     overflow-wrap: anywhere;
   }
