@@ -1221,9 +1221,12 @@ class StoryRuntime {
           }, a.receipt ? 'receipt' : undefined, valid);
           return;
         }
+        const text = a.text.includes('{')
+          ? objectiveInputText(a.text, actionLabel(ctx.input, 'shift', 0, 'KeyQ'), ctx.input)
+          : a.text;
         // tips wait while a fight or chase is on (playtest round 2: "Halte [Q] …" over a boss kill)
-        if (!a.receipt && ctx.ui.hud.inAction) this.calmToasts.push({ text: a.text, ms: a.ms, valid });
-        else ctx.ui.toast(a.text, a.ms, undefined, a.receipt ? 'receipt' : undefined, valid);
+        if (!a.receipt && ctx.ui.hud.inAction) this.calmToasts.push({ text, ms: a.ms, valid });
+        else ctx.ui.toast(text, a.ms, undefined, a.receipt ? 'receipt' : undefined, valid);
         return;
       }
       case 'teleport':

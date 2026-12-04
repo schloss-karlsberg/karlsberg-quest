@@ -368,7 +368,7 @@
       "id": "k3_2",
       "title_de": "Der Strohmann",
       "checkpoint": "k3_2",
-      "wake": { "x": 1213, "z": -1111, "yaw": 315, "era": "today" },
+      "wake": { "x": 1213, "z": -1111, "yaw": 315, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
       "enter": [
         { "do": "look", "time": "dusk", "era": "1793-07" },
         { "do": "anchor", "to": "1793-07", "x": 1210, "z": -1114, "r": 35 },

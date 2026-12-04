@@ -49,6 +49,27 @@ it.each([
   expect(heard).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(point));
 });
 
+it('keeps the map quiet at the Ehrenhof era return after a trench knockout', () => {
+  const { ctx, state, events, step, player, shift } = setupTravel();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_8' };
+  const anchor = { x: 1216, z: -1114 };
+  Object.assign(state.mutable.flags, {
+    'shift.allowed': true, 'shift.target': '1796', 'shift.x': anchor.x, 'shift.z': anchor.z, 'shift.r': 60,
+  });
+  const stale = { x: 200, z: -905 };
+  ctx.ui.hud.questLead = { target: stale, destination: stale, label: 'Westblick', tracker: true, shift: false };
+  const heard = vi.fn();
+  events.on('dialogue:say', ({ id }) => { if (id === 'laub.travel.map') heard(); });
+  shift('1796');
+  events.emit('player:caught', { by: 'combat' });
+  shift('today');
+  player.teleport(anchor.x, anchor.z);
+  events.emit('player:teleport', anchor);
+  step(0.1); // Travel can see the outgoing lead until the quest frame refreshes it.
+  expect(heard).not.toHaveBeenCalled();
+  expect(ctx.ui.toast).not.toHaveBeenCalled();
+});
+
 it('suspends the trail through a photo shot and its camera hand-back', () => {
   const { ctx, events, hooks, player } = setupTravel();
   ctx.camera = new PerspectiveCamera();

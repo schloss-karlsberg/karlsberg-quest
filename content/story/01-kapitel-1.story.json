@@ -3319,7 +3319,14 @@
             ]
           },
           "repeat": true,
+          "sameEra": true,
           "do": [
+            {
+              "do": "toast",
+              "text": "Schleichen ({crouch}), hinlegen ({prone}), Laterne löschen ({lantern}). Wasser verwischt die Spur.",
+              "receipt": true,
+              "ms": 6000
+            },
             {
               "do": "say",
               "id": "laub.k1.dunkel", "until": {"any": [{"have": {"clue": "clue.k1.feuerwerk"}}, {"enter": {"x": 1815, "z": 348, "r": 20, "era": "1789"}}, {"not": {"era": "1789"}}]},
@@ -3353,30 +3360,6 @@
               "text": "Zum Rondell oberhalb der Kaskade schleichen",
               "x": 1815,
               "z": 348
-            }
-          ]
-        },
-        {
-          "id": "k1_11.tut",
-          "when": {
-            "all": [
-              {
-                "quest": {
-                  "id": "q.k1.karlslust",
-                  "objective": "lichter",
-                  "gte": 5
-                }
-              },
-              {
-                "timer": 9
-              }
-            ]
-          },
-          "do": [
-            {
-              "do": "toast",
-              "text": "[C]: Schleichen. [X]: Hinlegen. [L]: Laterne aus. Wasser verwischt die Spur.",
-              "ms": 6000
             }
           ]
         }

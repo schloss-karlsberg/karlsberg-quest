@@ -24,10 +24,6 @@ updated: 2026-12-04
 
 ## Remaining
 
-- [ ] R19-5 and R19-7. Name the Ehrenhof after a July fire knockout and report one catch with the
-  original cause if combat and smoke reach their limits close together.
-- [ ] R19-6, R19-4 and R19-9. Omit the map hint on a trench retry that expects an era shift.
-  Teach stealth before the patrol begins sensing. Retire the Taleingang hint after listening starts.
 - [ ] R19-1. Compare frame times on the reference GPU, holding the playtest's Ehrenhof position from
   before ignition through the first entrance. Check low and normal quality.
 
@@ -42,3 +38,14 @@ updated: 2026-12-04
 
 - R19-3. The quest spawns the last Irrlichter at the Schwanenweiher. The controller test reproduced a catch from that area after waiting 12 seconds. The authored patrol beats keep the unlit crouch approach clear after pauses; a lit, upright walk still ends in a catch (`campaign-wayfinding-hunt.test.ts`).
 - R19-2. The shipped Rund count and Mahnbrief spawn show the receipt within three seconds with continuous captions. The real Westblick transcript holds its receipt through the rewind test, then releases it on the next tick (`story-runtime.test.ts`).
+- R19-5. The July fire curtain names the Ehrenhof and the wake lands at 1213/−1111 (`story-runtime.test.ts`).
+- R19-7. The fire controller leaves the knockout to combat if Lebenskraft reached zero first (`fx-fire.test.ts`).
+- R19-6. The trench wake keeps the map hint quiet at the Q anchor even with the outgoing HUD lead (`travel-runtime.test.ts`).
+- R19-4. The last Irrlicht starts the tutorial before the pack can sense, with keyboard and touch labels (`story-runtime.test.ts`).
+- R19-9. Starting the real Taleingang echo clears the tracker hint and invalidates the queued toast (`story-runtime.test.ts`).
+
+## Follow-up outside this package
+
+R19-8. Trace the five Steinplatz-to-Brunnen lines by ID. The Steinplatz payout can enqueue a
+turn-in and a history line together, while the story has its own queued handoff. Check how those
+lines interact with the dialogue hold on the payout notice before changing their timing.

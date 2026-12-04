@@ -357,6 +357,71 @@ it('keeps the Abschied turn-in thanks whole after the page while a backlog may d
   expect(dbg.state().dialogue?.text).toBe(thanks);
 });
 
+it.each([false, true])('teaches the Karlslust sneak when the final Irrlicht falls (touch %s)', async (touchMode) => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_10' };
+  const quest = 'q.k1.karlslust';
+  initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+    [quest]: { state: 'active', counts: { terrasse: 1, rund: 1, baeren: 0, lichter: 4 }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  Object.assign(game.ctx.input, { touchMode });
+  const hud = { inAction: true, receiptBlocked: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  const threat = vi.fn();
+  game.events.on('threat:configure', (p) => { if (p.kind === 'pack' && p.active) threat(); });
+  game.initQuests();
+  const dialogue = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('clue:grant', { id: 'clue.k1.baerenkaesten' });
+  game.tick();
+  expect(dialogue.state().beat).toBe('k1_11');
+  cards.tick(0.1);
+  expect(hud.showToast).not.toHaveBeenCalled();
+  game.player.teleport(1852, 248);
+  game.events.emit('enemy:killed', {
+    id: 'last-light', group: 'q.k1.karlslust.lichter', quest, objective: 'lichter', kind: 'irrlicht',
+    by: 'light', era: '1789', boss: false, x: 1852, z: 248,
+  });
+  game.tick();
+  expect(game.state.state.systems.quests?.quests[quest]?.counts.lichter).toBe(5);
+  cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+  for (let i = 0; i < 36; i++) {
+    game.tick(0.1);
+    cards.tick(0.1);
+  }
+  expect(threat).not.toHaveBeenCalled();
+  expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining(touchMode ? 'Ducken' : '(C)'), 'receipt');
+});
+
+it('retires the Taleingang stall hint as soon as the player starts listening', async () => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_2' };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const hud = { inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  game.initQuests();
+  game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(497, -900);
+  game.tick(1.1);
+  quests.frame(0.1);
+  expect(window.kq!.quests!.lead()).toMatchObject({ objective: 'karren' });
+  cards.hold('caption', true);
+  window.kq!.quests!.stall(61);
+  expect(window.kq!.quests!.hint()).toContain('zum Lauschen');
+  expect(window.kq!.chronik!.listen('clue.k4.karren')).toBe(true);
+  expect(window.kq!.quests!.hint()).toBeNull();
+  cards.hold('caption', false);
+  cards.hold('echo', false);
+  cards.tick(2.4);
+  expect(hud.showToast).not.toHaveBeenCalledWith(expect.stringContaining('zum Lauschen'));
+});
+
 it('shows the real Rund count receipt during the count and Mahnbrief fight on short touch screens', async () => {
   const initial = createInitialState();
   initial.era = '1789';
@@ -658,6 +723,19 @@ it.each(['k2', 'k3'])('Continue at the start of %s grants Marlene’s pending cl
     expect(dialogue.shown()).not.toContain(line);
     expect(game.save.save()).toBe(true);
   }
+});
+
+it('names the Ehrenhof on waking after the July fire reaches its limit', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_3' };
+  const game = await boot(initial, { reducedMotion: true });
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('player:caught', { by: 'fire' });
+  for (let i = 0; i < 150; i++) game.tick();
+  expect(game.era.current).toBe('today');
+  expect(game.player.position).toMatchObject({ x: 1213, z: -1111 });
+  expect(game.storyLayer.byTestId('story-curtain')?.textContent).toContain('am Ehrenhof');
 });
 
 it.each([false, true])('shows and clears the Ehrenhof return prompt at the actual Q anchor (touch: %s)', async (touch) => {

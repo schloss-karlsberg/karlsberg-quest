@@ -40,6 +40,7 @@ import { SURVEY_POINTS, TRIPOD_SEED_BASE, type SurveyPoint, announceFor, cardMay
 import { type QuietGate, hideWhileQuiet } from '../../core/quiet';
 import { LAUF_DELAY, LAUF_RISE, laufschrittTarget } from './laufschritt';
 import { CHAPTER_TIER, type Poi, cacheGuardSpawn, cacheLoot, generatePois, poiXp } from './pois';
+import { anchorInRange, shiftAnchor } from '../story/shiftAnchor';
 import { MAP_HINT_LINE, TRAVEL_DE } from './strings';
 import { Trail } from './trail';
 import { registerEraMaterials } from '../fx/shift/prewarm';
@@ -259,6 +260,14 @@ class Travel {
     if (story.chapter === 'k1') return story.beat === 'k1_14' || story.beat === 'k1_14b' || story.beat === 'k1_14c';
     return story.chapter === 'k2' &&
       (story.beat === 'k2_10' || (story.beat === 'k2_2' && !flags['k2.patrol_clear']));
+  }
+
+  /** At the return anchor the next action is the crossing, even if the old lead is still on the HUD. */
+  private readyToReturnToPast(): boolean {
+    const ctx = this.ctx;
+    const anchor = shiftAnchor(ctx.state.state.flags);
+    return ctx.era.current === 'today' && anchor !== null && anchor.to !== 'today' &&
+      anchorInRange(anchor, ctx.player.position);
   }
 
   private storyLocksTravel(): boolean {
@@ -969,7 +978,7 @@ class Travel {
   // ---- after being caught ---------------------------------------------------------------------
 
   private wakeHint(): void {
-    if (this.storyLocksTravel() || this.chaseSegment()) return;
+    if (this.storyLocksTravel() || this.chaseSegment() || this.readyToReturnToPast()) return;
     const ctx = this.ctx;
     const goal = this.destination();
     if (!goal) return;
@@ -1006,7 +1015,7 @@ class Travel {
     if (!this.guidanceCovered) this.updateTrail(dt);
     // Laub announces the point beside a far goal
     this.openingQuiet = openingQuiet(this.openingQuiet, dt, ctx.storySpeech);
-    if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel() && !this.chaseSegment()) {
+    if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel() && !this.chaseSegment() && !this.readyToReturnToPast()) {
       const story = ctx.state.state.systems.story;
       const beat = story?.active ? (story.beat ?? '') : '';
       const known = [...this.slice.activated, ...this.slice.announced];
