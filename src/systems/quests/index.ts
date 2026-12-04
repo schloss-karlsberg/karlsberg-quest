@@ -38,7 +38,7 @@ import { hideWhileQuiet } from '../../core/quiet';
 import { renderCodex, renderQuests, renderSets, type PageData } from './pages';
 import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, turninOf } from './logic';
 import { viaLine } from './stepText';
-import { QuestRoute, questNavigation, WAYPOINT_RADIUS } from './routeLead';
+import { QuestRoute, questNavigation, RouteSearchBudget, WAYPOINT_RADIUS } from './routeLead';
 import { coatApproach } from '../bleiche/layout';
 import { EHRENHOF_COURTYARD } from '../court/zones';
 import { pointInRing } from '../../world/collision';
@@ -169,6 +169,7 @@ class QuestRuntime {
   /** Reuse the walking path for each visible lead as the player follows it. */
   private readonly routes = new Map<string, QuestRoute>();
   private routeSearchReady = true;
+  private readonly routeBudget = new RouteSearchBudget();
   private routeTime = 0;
   private readonly startRouteSearch = () => {
     if (!this.routeSearchReady) return false;
@@ -712,6 +713,7 @@ class QuestRuntime {
     if (refreshMarkers) {
       this.markIn = 0.1;
       this.routeSearchReady = true;
+      this.routeBudget.beginFrame(this.routeTime);
       this.syncCompass();
       this.syncBeacons();
       this.stallTick(0.1);
@@ -1043,13 +1045,8 @@ class QuestRuntime {
     // Before inspection, any route through the courtyard sends the player back out.
     const avoidCourt = tg.room === null && lead.obj?.event === 'court:admitted'
       ? (x: number, z: number) => pointInRing(x, z, EHRENHOF_COURTYARD) : undefined;
-    const nav = questNavigation(route, w, player.position, tg, era.current, this.routeTime, this.startRouteSearch, avoidCourt);
+    const nav = questNavigation(route, w, player.position, tg, era.current, this.routeTime, this.startRouteSearch, avoidCourt, this.routeBudget);
     if (nav.kind === 'goal') {
-      const room = tg.room && w.roomAnchor?.(tg.room);
-      if (room && w.spaceAt && w.spaceAt(p.x, p.z, p.y) !== w.spaceAt(room.x, room.z, room.y)) {
-        // A closed route must not point through the floor at the destination.
-        return { ...lead, target: null };
-      }
       return via || nav.waypointLabel ? { ...lead, target: tg, markerLabel } : lead;
     }
     const { point, kind, y } = nav;

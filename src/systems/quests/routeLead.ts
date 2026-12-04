@@ -1,5 +1,5 @@
 import { PLAYER_RADIUS, SLOPE_LIMIT_DEG, WADE_LIMIT_M } from '../../player/player';
-import { findRoute, lineFree } from '../../world/route';
+import { findRouteSteps, lineFree, type RouteSearch } from '../../world/route';
 import type { DoorTraversal, RoomRoute, World } from '../../world/world';
 
 interface Point { x: number; z: number }
@@ -9,6 +9,9 @@ export const WAYPOINT_RADIUS = 1.6;
 const OFF_ROUTE = WAYPOINT_RADIUS * 2;
 const OFF_FINAL_LEG = OFF_ROUTE + WAYPOINT_RADIUS;
 const RETRY_SECONDS = 0.8;
+export const ROUTE_NODES_PER_FRAME = 1024;
+export const ROUTE_NODES_PER_SECOND = 4096;
+const START_CELL = 0.4;
 const CLEARANCE = PLAYER_RADIUS + 0.06;
 
 /** Use the walking collider, including its height-aware interior overlay and scenery solids. */
@@ -61,6 +64,28 @@ function projection(a: Point, b: Point, p: Point): { progress: number; deviation
   return { progress, deviation: Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t) };
 }
 
+/** Shared by the main lead, compass and beacons. Time is paused with the game. */
+export class RouteSearchBudget {
+  private recent: { at: number; nodes: number }[] = [];
+  private frameNodes = 0;
+
+  beginFrame(now: number): void {
+    this.frameNodes = 0;
+    while (this.recent[0] && now - this.recent[0].at >= 1) this.recent.shift();
+  }
+
+  get remaining(): number {
+    return Math.min(ROUTE_NODES_PER_FRAME - this.frameNodes,
+      ROUTE_NODES_PER_SECOND - this.recent.reduce((sum, use) => sum + use.nodes, 0));
+  }
+
+  spend(at: number, nodes: number): void {
+    if (!nodes) return;
+    this.frameNodes += nodes;
+    this.recent.push({ at, nodes });
+  }
+}
+
 /** A route's cursor moves forward until the player leaves its corridor or the route ends. */
 export class QuestRoute {
   private key = '';
@@ -73,6 +98,17 @@ export class QuestRoute {
   private cursor = 1;
   private checkedAt: Point | null = null;
   private retryAt = 0;
+  private failedSearch = '';
+  private failedRetryAt = 0;
+  private pending: {
+    origin: Point;
+    hint: Point | null;
+    limit: number;
+    blockingState: string;
+    search: RouteSearch;
+    spent: number;
+    alternate?: () => RouteSearch;
+  } | null = null;
   private approach: Point | null = null;
   private usingPassage = false;
   private progress: (Point & { at: number }) | null = null;
@@ -85,7 +121,9 @@ export class QuestRoute {
       this.indoorApproach = undefined;
     }
     const approach = this.indoorApproach;
-    const entry = approach && this.onGroundRoute(from, approach, era) ? approach.traversal?.index : undefined;
+    const onApproach = approach && (this.onGroundRoute(from, approach, era) ||
+      (this.pending && this.key === `${era}/${approach.x}/${approach.z}` && distance(from, this.pending.origin) < 8));
+    const entry = onApproach ? approach.traversal?.index : undefined;
     const door = world.routeTo?.(goal.x, goal.z, from.x, from.z, from.y, goal.room, this.doorTraversal, entry);
     this.doorTraversal = door?.outdoorApproach ? undefined : door?.traversal;
     this.indoorApproach = door?.outdoorApproach ? door : undefined;
@@ -111,11 +149,12 @@ export class QuestRoute {
   }
 
   next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge,
-    canSearch = () => true, now = 0, prefer?: Blocked): Point | null {
+    canSearch = () => true, now = 0, prefer?: Blocked, blockingState = '', budget?: RouteSearchBudget): Point | null {
     const key = `${scope}/${goal.x}/${goal.z}`;
     if (this.key !== key) {
       this.key = key;
       this.path = [];
+      this.pending = null;
       this.checkedAt = null;
       this.retryAt = 0;
       this.usingPassage = false;
@@ -171,43 +210,99 @@ export class QuestRoute {
     if (!this.progress || distance(this.progress, from) >= 0.4) {
       this.progress = { x: from.x, z: from.z, at: now };
     }
+    if (this.pending && this.pending.blockingState !== blockingState) this.pending = null;
     const retained = leadOnPath();
     const obstructed = retained && now - this.progress.at >= RETRY_SECONDS &&
       distance(from, retained) > WAYPOINT_RADIUS && !visible(retained);
-    if (retained && (!obstructed || now < this.retryAt)) return retained;
+    if (retained && (!obstructed || now < this.retryAt) && !this.pending) return retained;
 
     if (visible(goal)) {
+      this.pending = null;
       this.path = [{ x: from.x, z: from.z }, goal];
       this.cursor = 1;
       return goal;
     }
-    if (now < this.retryAt || !canSearch()) return retained;
+    const failureKey = (origin: Point) =>
+      `${key}/${Math.floor(origin.x / START_CELL)}/${Math.floor(origin.z / START_CELL)}/${blockingState}`;
+    const available = budget?.remaining ?? ROUTE_NODES_PER_FRAME;
+    if (this.failedSearch === failureKey(from)) return obstructed ? null : retained;
+    if (now < Math.max(this.retryAt, this.failedRetryAt) || available <= 0 || !canSearch()) return retained ?? this.pending?.hint ?? null;
     const d = distance(from, goal);
-    const near = d < 180;
-    const search = (probe: Blocked) => findRoute(from.x, from.z, goal.x, goal.z, probe, {
-      cell: d < 18 || (obstructed && near) ? 0.4 : near ? 0.75 : 2,
-      margin: near ? 55 : 45,
-      maxExpand: near ? 50000 : 35000,
-      edgeFree,
-      sampleStep: 0.22,
-      startBlocked: (x, z) => (x !== from.x || z !== from.z) && probe(x, z),
-    });
-    let result = search(preferred);
-    this.usingPassage = !!prefer && near && !result.complete;
-    if (this.usingPassage) result = search(blocked);
-    this.path = result.points.map(([x, z]) => ({ x, z }));
+    if (!this.pending) {
+      const near = d < 180;
+      // The player's position is mutable. Hold the search's exact origin across frames.
+      const origin = { x: from.x, z: from.z };
+      const limit = near ? 50000 : 35000;
+      const start = (probe: Blocked) => {
+        const search = findRouteSteps(origin.x, origin.z, goal.x, goal.z, probe, {
+          cell: d < 18 || (obstructed && near) ? 0.4 : near ? 0.75 : 2,
+          margin: near ? 55 : 45,
+          maxExpand: limit,
+          heuristicWeight: prefer && probe === preferred && d >= 18 ? 1.25 : 1,
+          edgeFree,
+          sampleStep: 0.22,
+          startBlocked: (x, z) => (x !== origin.x || z !== origin.z) && probe(x, z),
+        });
+        search.next();
+        return search;
+      };
+      this.usingPassage = false;
+      this.pending = { origin, hint: retained, limit, blockingState, search: start(preferred), spent: 0, alternate: prefer && near ? () => start(blocked) : undefined };
+    }
+    const pending = this.pending;
+    const work = pending.search.next({ nodes: available, approach: !!pending.alternate && !pending.hint });
+    if (!work.done) {
+      budget?.spend(now, work.value.expanded);
+      pending.spent += work.value.expanded;
+      if (work.value.approach) {
+        this.path = work.value.approach.map(([x, z]) => ({ x, z }));
+        this.cursor = 1;
+        this.checkedAt = null;
+        this.approach = null;
+        pending.hint = leadOnPath();
+      }
+      return retained ?? pending.hint;
+    }
+    const result = work.value;
+    // The total returned on completion includes previous slices. Those slices have already
+    // paid for their work, including any previous preferred approach.
+    budget?.spend(now, result.expanded - pending.spent);
+    if (!result.complete && pending.alternate) {
+      this.usingPassage = true;
+      pending.search = pending.alternate();
+      pending.alternate = undefined;
+      pending.spent = 0;
+      return retained ?? pending.hint;
+    }
+    this.pending = null;
+    this.failedSearch = result.complete ? '' : failureKey(pending.origin);
+    this.failedRetryAt = result.complete ? 0 : now + RETRY_SECONDS;
+    // Keep a useful approach from the geometry (a door threshold or a goal outside the search
+    // box). A search exhausted at the node limit drops back to the ordinary marker.
+    this.path = result.expanded < pending.limit || result.complete
+      ? result.points.map(([x, z]) => ({ x, z })) : [];
     this.cursor = 1;
     this.checkedAt = null;
     this.retryAt = now + RETRY_SECONDS;
     this.progress = { x: from.x, z: from.z, at: now };
     this.approach = null;
+    if (this.path.length > 1 && distance(from, pending.origin) > 0.18) {
+      // The player can walk while the search runs. Join the finished path from here, even
+      // when the original first leg is now behind a threshold or around a corner.
+      for (let i = this.path.length - 1; i >= 0; i--) {
+        const point = this.path[i]!;
+        if (!visible(point) || distance(from, point) <= 0.18) continue;
+        this.path = [{ x: from.x, z: from.z }, ...this.path.slice(i)];
+        break;
+      }
+    }
     return leadOnPath();
   }
 }
 
 export function questNavigation(
   route: QuestRoute, world: World, from: Point & { y: number }, goal: Point & { room?: string | null },
-  era: string, now: number, canSearch?: () => boolean, avoid?: Blocked,
+  era: string, now: number, canSearch?: () => boolean, avoid?: Blocked, budget?: RouteSearchBudget,
 ) {
   const transition = route.transition(world, from, goal, era);
   // A ground path can skirt a stoop whose floor overlaps a room polygon. Commit to
@@ -224,7 +319,8 @@ export function questNavigation(
       (world.cameraSpaceAt?.(x, z, height(x, z)) ?? 0) >= 0));
   const avoidPassages = door?.avoidPassages;
   const prefer = avoidPassages && ((x: number, z: number) => avoidPassages(x, z, height(x, z)));
-  const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now, prefer);
+  const blockingState = `${space}/${door?.traversal?.index}/${door?.traversal?.from}/${world.collider.routeRevision}/${world.collider.overlay?.routeRevision}`;
+  const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now, prefer, blockingState, budget);
   const point = next ?? door ?? goal;
   const groundLeg = !door || door.outdoorApproach;
   const waypointLabel = groundLeg && route.labelAsWaypoint(goal, scope, next ?? door ?? null);

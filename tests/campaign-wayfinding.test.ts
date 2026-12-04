@@ -10,6 +10,11 @@ import k3Story from '../content/story/03-kapitel-3.story.json';
 import k4Story from '../content/story/04-kapitel-4.story.json';
 import type { Era } from '../src/core/era';
 import { ERA_INFO } from '../src/core/era';
+import type { GameContext } from '../src/core/context';
+import { SystemRegistry } from '../src/core/systems';
+import { h } from '../src/ui/dom';
+import { CardDirector } from '../src/ui/cards';
+import quests from '../src/systems/quests';
 import { createInitialState } from '../src/core/state';
 import { Player } from '../src/player/player';
 import { StoryEngine, createStorySlice, evaluate, type StoryEnv } from '../src/systems/story/engine';
@@ -25,10 +30,11 @@ import type { EnemyGroupState, QuestDef } from '../src/rpg/types';
 import interiors from '../src/systems/interiors';
 import { PlanQuery } from '../src/systems/interiors/collide';
 import { nextRoomRoute } from '../src/systems/interiors/routing';
-import { QuestRoute, questGrade, questGroundBlocked, questNavigation, visibleLeg } from '../src/systems/quests/routeLead';
+import { QuestRoute, questGrade, questGroundBlocked, questNavigation, RouteSearchBudget, ROUTE_NODES_PER_FRAME, ROUTE_NODES_PER_SECOND, visibleLeg } from '../src/systems/quests/routeLead';
 import { TALK_R } from '../src/systems/npc';
 import { PICKUP_REACH } from '../src/systems/progression';
 import { objectiveTarget, type WayPoint } from '../src/systems/quests/wayfinding';
+import * as groundSearch from '../src/world/route';
 import { pointInRing } from '../src/world/collision';
 import { CombatSim } from '../src/systems/combat/sim';
 import { escortsOf, openingPackSize, waveOf } from '../src/systems/combat/packs';
@@ -40,6 +46,15 @@ import { cataloguePlan } from './interiors-runtime-fixture';
 import { loadWorldData } from './world-data';
 import { chronikSession } from './chronik-fixture';
 import { authoredMarker, checkInteriorStarts, clues, expectWalk, follow, grounds, inRange, objectiveArrival, placements, questMarker, ruinPlan, shippedPlan, talkRange, type Arrival, type Spot } from './campaign-wayfinding-fixture';
+
+vi.mock('../src/ui/dom', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../src/ui/dom')>(),
+  h: () => ({
+    classList: { add() {}, remove() {}, toggle() {} },
+    dataset: {}, style: { setProperty() {} }, append() {}, remove() {}, replaceChildren() {}, querySelector: () => null,
+  }),
+  svg: () => ({ classList: { toggle() {} }, querySelector: () => null }),
+}));
 
 describe('story checkpoints reached by the displayed marker', () => {
   const cases: {
@@ -197,6 +212,31 @@ describe('quest route updates', () => {
       .toEqual({ point: goal, kind: 'goal', waypointLabel: true });
     expect(questNavigation(route, w, { x: 10, y: 0, z: 0 }, goal, '1793-07', 0.3))
       .toEqual({ point: goal, kind: 'goal', waypointLabel: false });
+  });
+
+  it('falls back after one unreachable search over 60 seconds, and retries changed inputs after back-off', () => {
+    const route = new QuestRoute();
+    const budget = new RouteSearchBudget();
+    const search = vi.spyOn(groundSearch, 'findRouteSteps');
+    const spend = vi.spyOn(budget, 'spend');
+    const goal = { x: 25, z: 0 };
+    const from = { x: 0, z: 0 };
+    const wall = (x: number) => x >= 2 && x <= 4;
+    const lead = (now: number, x = from.x, revision = 'closed') => {
+      budget.beginFrame(now);
+      return route.next({ x, z: 0 }, goal, 'walk', wall, undefined, undefined, now, undefined, revision, budget);
+    };
+    try {
+      for (let frame = 0; frame < 600; frame++) expect(lead(frame / 10)).toBeNull();
+      expect(search).toHaveBeenCalledOnce();
+      expect(spend.mock.calls.reduce((sum, [, count]) => sum + count, 0)).toBeLessThanOrEqual(50000);
+      for (let frame = 600; frame < 800; frame++) lead(frame / 10, 0.1, 'new gate state');
+      expect(search).toHaveBeenCalledTimes(2);
+      lead(80, 1, 'new gate state');
+      expect(search).toHaveBeenCalledTimes(3);
+    } finally {
+      search.mockRestore();
+    }
   });
 
   it('uses the objective marker when the search budget is spent', () => {
@@ -610,6 +650,79 @@ describe('campaign markers on the shipped collision data', () => {
     expectWalk(w, target, exit);
   });
 
+  it('bounds ground-search work while the player stands in the burning Ehrenhof', async () => {
+    const w = grounds('1793-07', false);
+    const { data, events } = w.interiorContext;
+    const chapter = k3Story as StoryFile;
+    const goal = {
+      ...authoredMarker(chapter.beats.find((beat) => beat.id === 'k3_3')!, 'k3.festsaal', 'k3'),
+      room: 'B01.2.og-festsaal',
+    };
+    const x = 1213, z = -1111;
+    const ctx = w.interiorContext;
+    ctx.player.position.set(x, w.heightAt(x, z), z);
+    interiors.update(0, ctx);
+    ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_3',
+      objective: { ...goal, id: 'k3.festsaal', text: 'Durchs Vestibül und über die Prunktreppe' } };
+    Object.assign(ctx, {
+      cinematic: { cameraOwner: null },
+      pause: { reasons: new Set(), paused: false },
+      audio: { ctx: null },
+      save: { autosave() {} },
+      content: { ...ctx.content, speakers: new Map() },
+      ui: {
+        ...ctx.ui,
+        cards: new CardDirector(ctx.ui.hud, ctx.ui.modals),
+        hud: { ...ctx.ui.hud, waymark: { el: {}, set: vi.fn(), frame() {} }, acting: () => false, setMarker() {}, stack() {}, dock() {},
+          questBannerDock: h('div'), questBannerVisible() {} },
+        layer: () => ({ classList: { add() {}, remove() {} }, style: {} }),
+      },
+    } satisfies Partial<Record<keyof GameContext, unknown>>);
+    const systems = new SystemRegistry();
+    systems.registerSystem(quests);
+    await systems.initAll(ctx);
+    events.emit('quest:command', { op: 'start', id: 'q.k3.festsaal' });
+    const fire = new FireSim(createFireSchedule(data.rooms, data.footprints.buildings), 300);
+    const expansions = vi.spyOn(RouteSearchBudget.prototype, 'spend');
+    const searches = vi.spyOn(groundSearch, 'findRouteSteps');
+    const burning = new Set<string>();
+    const peaks: number[] = [];
+    const searchCounts: number[] = [];
+    let maxFrameMs = 0;
+    try {
+      for (let second = 0; second < 27; second++) {
+        searches.mockClear();
+        let nodes = 0;
+        for (let frame = 0; frame < 60; frame++) {
+          const dt = 1 / 60;
+          for (const change of fire.advance(dt)) {
+            events.emit('fire:room', { roomId: change.unit.id, state: change.state });
+            if (change.state === 'burning') burning.add(change.unit.id);
+          }
+          expansions.mockClear();
+          systems.update(dt, ctx);
+          systems.frame(dt, ctx);
+          const frameNodes = expansions.mock.calls.reduce((sum, [, count]) => sum + count, 0);
+          expect(frameNodes).toBeLessThanOrEqual(ROUTE_NODES_PER_FRAME);
+          nodes += frameNodes;
+          maxFrameMs = Math.max(maxFrameMs, systems.stats()[0]!.frameMs);
+        }
+        peaks.push(nodes);
+        searchCounts.push(searches.mock.calls.length);
+      }
+      expect([...burning]).toEqual(expect.arrayContaining([
+        expect.stringContaining('vestib'), expect.stringContaining('prunktreppe'), expect.stringContaining('treppe-ost'),
+      ]));
+      expect(systems.isLive('quests')).toBe(true);
+      expect(Math.max(...peaks), `expanded per second: ${peaks}; searches per second: ${searchCounts}`).toBeLessThanOrEqual(ROUTE_NODES_PER_SECOND);
+      expect(maxFrameMs).toBeLessThan(25);
+    } finally {
+      systems.disposeAll();
+      expansions.mockRestore();
+      searches.mockRestore();
+    }
+  });
+
   it('routes to the Festsaal after a July crossing starts the scenery fire', () => {
     const w = grounds('1793-07', false);
     const { data, events } = w.interiorContext;
@@ -620,7 +733,7 @@ describe('campaign markers on the shipped collision data', () => {
       const state = unitStateAt(unit, seconds * 0.45, seconds);
       if (state !== 'none') events.emit('fire:room', { roomId: unit.id, state });
     }
-    const result = expectWalk(w, { x: 1225, z: -1118 }, target);
+    const result = expectWalk(w, { x: 1213, z: -1111 }, target);
     expect(result.y).toBeCloseTo(w.roomAnchor!(target.room)!.y);
     expect(result.legs).toEqual(expect.arrayContaining([
       expect.objectContaining({ x: expect.closeTo(1254.8, -1), z: expect.closeTo(-1125, -1) }),

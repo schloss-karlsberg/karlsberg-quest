@@ -140,6 +140,7 @@ export class FootprintCollider {
    */
   overlay: {
     passable: ReadonlySet<number>;
+    readonly routeRevision?: number;
     resolve(x: number, z: number, radius: number, feetY?: number): { x: number; z: number; hit: boolean };
     /** Allocation-free overlap test; falls back to `resolve(…).hit`. */
     hits?(x: number, z: number, radius: number, feetY?: number): boolean;
@@ -150,6 +151,7 @@ export class FootprintCollider {
   /** Flat copies of the solids and pass zones (no iterator objects in `hits`). */
   private solidFlat: Solid[] = [];
   private zoneFlat: PassZone[] = [];
+  routeRevision = 0;
 
   constructor(
     readonly rings: Ring[],
@@ -233,6 +235,7 @@ export class FootprintCollider {
     if (list.length) this.solids.set(owner, list);
     else this.solids.delete(owner);
     this.solidFlat = [...this.solids.values()].flat();
+    this.routeRevision++;
   }
 
   /** Replace the pass zones (gates) of one owner ([] removes them). */
@@ -240,6 +243,7 @@ export class FootprintCollider {
     if (list.length) this.passZones.set(owner, list);
     else this.passZones.delete(owner);
     this.zoneFlat = [...this.passZones.values()].flat();
+    this.routeRevision++;
   }
 
   /**
