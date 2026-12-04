@@ -1047,6 +1047,11 @@ class QuestRuntime {
       ? (x: number, z: number) => pointInRing(x, z, EHRENHOF_COURTYARD) : undefined;
     const nav = questNavigation(route, w, player.position, tg, era.current, this.routeTime, this.startRouteSearch, avoidCourt, this.routeBudget);
     if (nav.kind === 'goal') {
+      const room = tg.room && w.roomAnchor?.(tg.room);
+      if (room && w.spaceAt && w.spaceAt(p.x, p.z, p.y) !== w.spaceAt(room.x, room.z, room.y)) {
+        // A closed route must not point through the floor at the destination.
+        return { ...lead, target: null };
+      }
       return via || nav.waypointLabel ? { ...lead, target: tg, markerLabel } : lead;
     }
     const { point, kind, y } = nav;

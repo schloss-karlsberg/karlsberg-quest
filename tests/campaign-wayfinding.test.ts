@@ -239,6 +239,33 @@ describe('quest route updates', () => {
     }
   });
 
+  it('bounds search work for a live enemy target that moves behind an unreachable wall', () => {
+    // A kill objective follows its nearest living enemy, so the goal (and the route key) changes on
+    // every marker refresh. Round 19 (R19-1): each refresh ran a fresh, failing ground search.
+    const route = new QuestRoute();
+    const budget = new RouteSearchBudget();
+    const spend = vi.spyOn(budget, 'spend');
+    const wall = (x: number) => x >= 2 && x <= 4;
+    try {
+      for (let second = 0; second < 30; second++) {
+        let nodes = 0;
+        for (let refresh = 0; refresh < 10; refresh++) {
+          const now = second + refresh / 10;
+          budget.beginFrame(now);
+          spend.mockClear();
+          const goal = { x: 25 + Math.sin(now) * 0.5, z: Math.cos(now) * 0.5 };
+          route.next({ x: 0, z: 0 }, goal, 'walk', wall, undefined, undefined, now, undefined, 'closed', budget);
+          const frame = spend.mock.calls.reduce((sum, [, count]) => sum + count, 0);
+          expect(frame).toBeLessThanOrEqual(ROUTE_NODES_PER_FRAME);
+          nodes += frame;
+        }
+        expect(nodes).toBeLessThanOrEqual(ROUTE_NODES_PER_SECOND);
+      }
+    } finally {
+      spend.mockRestore();
+    }
+  });
+
   it('uses the objective marker when the search budget is spent', () => {
     const route = new QuestRoute();
     const goal = { x: 4, z: 0 };
