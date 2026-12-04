@@ -34,6 +34,7 @@ function wallTouches(w: Wall, x: number, z: number, radius: number, lo: number, 
 }
 
 export class PlanQuery {
+  routeRevision = 0;
   private readonly cells = new Map<number, Wall[]>();
   private readonly cell = 4;
   private dynamic: Wall[] = [];
@@ -334,12 +335,14 @@ export class PlanQuery {
     else this.solids.delete(building);
     this.solidList = [...this.solids.values()].flat();
     this.doorLanes.clear();
+    this.routeRevision++;
   }
 
   clearSolids(): void {
     this.solids.clear();
     this.solidList = [];
     this.doorLanes.clear();
+    this.routeRevision++;
   }
 
   clearBlocks(): void {
@@ -355,6 +358,7 @@ export class PlanQuery {
     this.dynamic = [];
     this.blockedDoors.clear();
     this.doorLanes.clear();
+    this.routeRevision++;
     for (const d of this.plan.doors) {
       if (!this.blockedRooms.has(d.a) && !this.blockedRooms.has(d.b)) continue;
       this.blockedDoors.add(d.index);

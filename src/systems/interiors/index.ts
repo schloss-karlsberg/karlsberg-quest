@@ -222,6 +222,7 @@ function walkOverlay(ctx: GameContext, plan: FullPlan): void {
   }
   ctx.world.collider.overlay = {
     passable,
+    get routeRevision() { return walkPlan()?.query.routeRevision ?? 0; },
     resolve: (x, z, r, feetY) => {
       const c = walkPlan();
       return c ? c.query.resolve(x, z, r, feetY ?? playerY(ctx)) : { x, z, hit: false };

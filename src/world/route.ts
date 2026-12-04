@@ -17,6 +17,8 @@ export interface RouteOptions {
   maxSide?: number;
   /** Give up after this many expanded cells and keep the best reachable route so far. */
   maxExpand?: number;
+  /** Weight on the estimated distance. Values above 1 favour faster, approximate routes. */
+  heuristicWeight?: number;
   /** Collision probe at the exact start and on its first search edge (defaults to `blocked`). */
   startBlocked?: (x: number, z: number) => boolean;
   /** Maximum spacing between samples when testing a straight edge. */
@@ -61,8 +63,26 @@ export function lineFree(ax: number, az: number, bx: number, bz: number, blocked
   return true;
 }
 
-/** A route from (sx, sz) to (gx, gz). */
+/** A route from (sx, sz) to (gx, gz), completed in one call for the travel trail. */
 export function findRoute(sx: number, sz: number, gx: number, gz: number, blocked: (x: number, z: number) => boolean, opts: RouteOptions = {}): RouteResult {
+  const search = findRouteSteps(sx, sz, gx, gz, blocked, opts);
+  search.next();
+  const result = search.next({ nodes: Infinity });
+  if (!result.done) throw new Error('Unlimited ground search paused');
+  return result.value;
+}
+
+export type RouteSearch = Generator<{
+  expanded: number;
+  approach?: [number, number][];
+}, RouteResult, { nodes: number; approach?: boolean }>;
+
+/** Yield the number of expanded cells whenever the caller's current allowance is spent. */
+export function* findRouteSteps(sx: number, sz: number, gx: number, gz: number, blocked: (x: number, z: number) => boolean,
+  opts: RouteOptions = {}): RouteSearch {
+  const first = yield { expanded: 0 };
+  let allowance = first.nodes;
+  let sliceStart = 0;
   const startBlocked = opts.startBlocked ?? blocked;
   if (startBlocked(sx, sz)) return { points: [[sx, sz]], complete: false, straight: false, expanded: 0 };
   const goalFree = !blocked(gx, gz);
@@ -110,7 +130,8 @@ export function findRoute(sx: number, sz: number, gx: number, gz: number, blocke
   const start = startRow * W + startCol;
   let goal = (startRow + Math.round((tz - sz) / cell)) * W + startCol + Math.round((tx - sx) / cell);
   const offGridGoal = !partial && goalFree && (cx(goal) !== gx || cz(goal) !== gz);
-  const hScale = (costAt ? Math.min(1, opts.minCost ?? 1) : 1) * (offGridGoal ? DIAGONAL_COST / Math.SQRT2 : 1);
+  const hScale = (costAt ? Math.min(1, opts.minCost ?? 1) : 1) *
+    (offGridGoal ? DIAGONAL_COST / Math.SQRT2 : 1) * (opts.heuristicWeight ?? 1);
   // a goal inside something (a building's centre, a prop): accept the nearest free cell round it
   if (!offGridGoal && !isFree(goal)) {
     let best = -1;
@@ -211,7 +232,25 @@ export function findRoute(sx: number, sz: number, gx: number, gz: number, blocke
     [-1, 1, DIAGONAL_COST],
     [-1, -1, DIAGONAL_COST],
   ] as const;
-  while (heapF.length && heapF[0]! < goalCost) {
+  const pathTo = (end: number): [number, number][] => {
+    const points: [number, number][] = [];
+    for (let i = end; i >= 0; i = from[i]!) {
+      points.push([cx(i), cz(i)]);
+      if (i === start) break;
+    }
+    return points.reverse();
+  };
+  let preview = first.approach;
+  while (expanded < maxExpand && heapF.length && heapF[0]! < goalCost) {
+    if (expanded - sliceStart >= allowance) {
+      const next = yield {
+        expanded: expanded - sliceStart,
+        approach: preview && best !== start ? simplify(pathTo(best), edge, costAt) : undefined,
+      };
+      allowance = next.nodes;
+      preview = next.approach;
+      sliceStart = expanded;
+    }
     const cur = pop();
     if (closed[cur]) continue;
     closed[cur] = 1;
@@ -234,7 +273,7 @@ export function findRoute(sx: number, sz: number, gx: number, gz: number, blocke
         goalConnector = cur;
       }
     }
-    if (++expanded > maxExpand) break;
+    expanded++;
     const ci = cur % W;
     const cj = Math.floor(cur / W);
     for (const [di, dj, c] of DIRS) {
@@ -254,13 +293,7 @@ export function findRoute(sx: number, sz: number, gx: number, gz: number, blocke
     }
   }
   const end = goalConnector >= 0 ? goalConnector : best;
-  const cells: number[] = [];
-  for (let i = end; i >= 0; i = from[i]!) {
-    cells.push(i);
-    if (i === start) break;
-  }
-  cells.reverse();
-  const raw: [number, number][] = cells.map((i) => [cx(i), cz(i)]);
+  const raw = pathTo(end);
   if (goalConnector >= 0) raw.push([gx, gz]);
   const points = simplify(raw, edge, costAt);
   const [lastX, lastZ] = points[points.length - 1]!;
