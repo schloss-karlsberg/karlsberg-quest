@@ -588,6 +588,16 @@ test.describe('production phone layout', () => {
       Object.assign(window, { kqLayoutCaptions: () => drops.forEach((drop) => drop()) });
     });
     await fits('two subtitle lines', [subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' })], [], true);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.ui.toast('Gezählt: 19 Häuschen im Rund', 600_000, undefined, 'receipt');
+      k.step(1, { draw: true });
+    });
+    await fits('Rund receipt beside subtitles', [
+      page.locator('.kq-toast-receipt:not([hidden])'),
+      subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' }),
+    ], [], true);
+    await page.evaluate(() => window.kq!.ctx.ui.cards.clearToasts());
     await page.evaluate(() => (window as unknown as { kqLayoutCaptions: () => void }).kqLayoutCaptions());
 
     await page.evaluate(() => {

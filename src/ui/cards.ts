@@ -139,7 +139,7 @@ export class CardDirector {
   private readonly requestedCards = new Set<string>();
 
   constructor(
-    private readonly hud: Pick<Hud, 'inAction' | 'showToast' | 'holdToast' | 'closeToast'>,
+    private readonly hud: Pick<Hud, 'inAction' | 'showToast' | 'holdToast' | 'closeToast'> & Partial<Pick<Hud, 'receiptBlocked'>>,
     private readonly modals: Pick<ModalManager, 'count'>,
     private readonly worldPromptOwner?: () => string | null,
   ) {}
@@ -259,7 +259,11 @@ export class CardDirector {
 
   /** What puts a card that is up aside: the screen is covered or the player's input is taken. */
   private get screenHeld(): boolean {
-    return this.busy || this.modalOwner !== null || this.modals.count > 0 || !!this.extraHold?.();
+    return this.busy || this.screenCovered;
+  }
+
+  private get screenCovered(): boolean {
+    return this.modalOwner !== null || this.modals.count > 0 || !!this.extraHold?.();
   }
 
   private get pickupWaiting(): boolean {
@@ -400,9 +404,10 @@ export class CardDirector {
   private tickToast(dt: number, suspended: boolean): void {
     const next = this.toast ?? this.toasts[0];
     const pickup = priorityToast(next);
-    const covered = next?.kind !== 'pickup' && !!this.toastHold?.();
+    const covered = !pickup && !!this.toastHold?.();
     const priorityHeld = next?.kind === 'receipt'
-      ? this.screenHeld || covered || (!this.toast && this.dialogueHeld && this.clock - next.queuedAt < RECEIPT_DIALOGUE_WAIT)
+      ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) ||
+        (!this.toast && this.dialogueHeld && this.clock - next.queuedAt < RECEIPT_DIALOGUE_WAIT)
       : this.hardHeld;
     if (!this.toast) {
       if (suspended) return;
@@ -415,7 +420,8 @@ export class CardDirector {
         else {
           // An interrupted notice has already validated and resolved its text once.
           this.toast.onShow = () => text;
-          this.hud.showToast(text);
+          if (this.toast.kind === 'receipt') this.hud.showToast(text, 'receipt');
+          else this.hud.showToast(text);
           this.toastVisible = true;
         }
       }

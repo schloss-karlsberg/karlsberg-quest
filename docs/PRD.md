@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-04 | **Discovery receipts.** The Rund count can show during the Mahnbrief fight and beside subtitles. The Westblick receipt waits through its transcript and the rewind, then takes the first free notice slot. |
 | unreleased | 2026-12-04 | **Karlslust patrol.** The hounds patrol east of the marked approach to the Rondell. The approach is clear at crouch speed with the lantern out, including after stopping to read. A lit, upright walker can still be caught. |
 | unreleased | 2026-12-04 | **Burning Ehrenhof wayfinding.** The Glutlinge marker uses the stairwell. Quest markers share a per-frame and rolling game-second search budget, with door or objective guidance when a ground search cannot finish. |
 | unreleased | 2026-12-03 | **Stowed Messstab.** The staff rests along the avatar’s spine when stowed. |

@@ -24,8 +24,6 @@ updated: 2026-12-04
 
 ## Remaining
 
-- [ ] R19-2. Show the Rund receipt through the real count and fight sequence. Check that the
-  Westblick receipt follows the closing clue card within the same timing contract.
 - [ ] R19-5 and R19-7. Name the Ehrenhof after a July fire knockout and report one catch with the
   original cause if combat and smoke reach their limits close together.
 - [ ] R19-6, R19-4 and R19-9. Omit the map hint on a trench retry that expects an era shift.
@@ -43,3 +41,4 @@ updated: 2026-12-04
   blocking state and start cell to verify that searches can resume.
 
 - R19-3. The quest spawns the last Irrlichter at the Schwanenweiher. The controller test reproduced a catch from that area after waiting 12 seconds. The authored patrol beats keep the unlit crouch approach clear after pauses; a lit, upright walk still ends in a catch (`campaign-wayfinding-hunt.test.ts`).
+- R19-2. The shipped Rund count and Mahnbrief spawn show the receipt within three seconds with continuous captions. The real Westblick transcript holds its receipt through the rewind test, then releases it on the next tick (`story-runtime.test.ts`).

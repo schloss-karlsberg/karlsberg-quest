@@ -199,6 +199,14 @@ export class Hud {
     return this.action.size > 0;
   }
 
+  /** A receipt fits beside regular combat. A chase, crossing or staged scene covers it. */
+  get receiptBlocked(): boolean {
+    for (const reason of this.action.keys()) {
+      if (reason !== 'combat' && this.acting(reason)) return true;
+    }
+    return false;
+  }
+
   /**
    * A boss reveal or a staged climax holds the screen (reasons 'reveal', 'stage', 'stage-…'):
    * edge markers (attacker arrows, sound arrows) keep out of the picture while it plays.
@@ -639,8 +647,9 @@ export class Hud {
   }
 
   /** Render the toast that owns the card director's slot. */
-  showToast(text: string): void {
+  showToast(text: string, kind?: 'receipt'): void {
     this.toastEl = h('div.kq-toast.kq-notice', { role: 'status' }, text);
+    if (kind) this.toastEl.classList.add('kq-toast-receipt');
     this.noticeDock.append(this.toastEl);
   }
 
