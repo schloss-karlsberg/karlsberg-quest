@@ -1086,6 +1086,12 @@ bounded: only the supply award holds, once per boss, for at most 8 s of game tim
 (`AWARD_HOLD_MAX`); if the band is still not free by then, the fight and its captions go on. A response to
 the player's input still goes in front of it, and a page or the pause menu stops its clock.
 
+Discovery receipts can use the notice dock during ordinary combat. On short landscape touch
+screens they keep the notice dock and wait while subtitles fill its band (the right column below
+the skill row holds crouch, prone and the Aktion pill); that wait does not age them, so they show
+in the next gap instead of being dropped. A transcript, crossing or staged scene still holds them
+back.
+
 **Boss band on a landscape phone** (≤ 500 px tall, touch; round-twelve retest). One centred
 column: the boss bar on top and exactly one slot 8 px under it, as wide as the bar and 8 px clear of
 the Epoche button. A telegraph caption owns the slot while it is up (16 px type, two lines fit at
@@ -1391,6 +1397,8 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 | Route guidance can cross a cinematic subject (round sixteen) | Hide waymarks and the travel trail for the lifetime of the camera override, including the hand-back blend. The route and its remaining display time resume with the player’s view. |
 | Laub talks while the first arrival gives the player nowhere to go (round sixteen) | Point to the Bleiche as soon as the player is free in 1789. Keep the coat interaction and quest offers after the briefing. |
 | The deer shot can show the objective beam, and a crowded 640×360 fight HUD overlaps (round sixteen) | Keep quest beacons hidden until the cinematic camera slot releases. Use the single-line pointer-lock instruction on narrow landscape screens and check the boss, telegraph, caption, radio and notice together. |
+| Stealth and checkpoint instructions arrive too late or conflict (TASK-240) | Show crouch, prone and lantern controls at the last Irrlicht. At the Taleingang, starting the echo clears the stall hint. The map hint waits while the era crossing is available at the wake anchor. A July fire wake names the Ehrenhof, and smoke cannot claim a player already knocked out by combat. |
+| The Karlslust patrol crosses the marked sneaking approach (TASK-240) | Give the hounds three patrol beats on the dry west and south shore of the Schwanenweiher, at least 17 m east of the Schwanenweiher–Rondell approach (crouched, unlit sight is about 14 m). Every beat end is on land, so no hound slides along the bank toward the route. The crouched, unlit route stays clear through patrol cycles and pauses; upright without the lantern is risky; a lit walker is caught. The Wegstein that stood on the shore moves to the meadow west of the pond. |
 | Hanging sheets obscure the Bleiche fight at the lens (round sixteen) | Apply the scenery surface fade to the animated linen shader. The sheets still cast shadows and provide cover for stealth. |
 | The initial finder frame can show the player’s sleeve and bark at the lens (round sixteen) | Hide the avatar when the raise reaches the finder. Clear trunks at the phone lens, keeping the scenery along the shot. |
 | A topic question can switch the speaker’s form of address (round sixteen) | Declare the address for each topic menu in the voice bible and check the matching spoken lines. |

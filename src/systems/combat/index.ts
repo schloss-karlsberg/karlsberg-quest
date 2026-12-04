@@ -157,6 +157,7 @@ declare module '../../debug/hooks' {
 declare module '../../core/context' {
   interface GameContext {
     combatBossActive?: () => boolean;
+    combatKnockedOut?: () => boolean;
     combatDodgeInvulnerable?: () => boolean;
   }
 }
@@ -461,6 +462,7 @@ class Combat {
       if (key === 'graphics') this.visuals.setQuality(ctx.quality.level);
     });
     ctx.combatBossActive = () => this.sim.bossFightActive();
+    ctx.combatKnockedOut = () => this.sim.p.dead;
     ctx.combatDodgeInvulnerable = () => this.sim.dodgeInvulnerable;
     ctx.combatSavePose = (pose) => {
       const approach = this.bossAttempt?.approach;
@@ -555,6 +557,7 @@ class Combat {
   dispose(): void {
     this.clearWakeOnStateChange();
     delete this.ctx.combatBossActive;
+    delete this.ctx.combatKnockedOut;
     delete this.ctx.combatDodgeInvulnerable;
     delete this.ctx.combatSavePose;
     this.visuals.dispose();

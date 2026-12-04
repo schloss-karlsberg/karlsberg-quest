@@ -161,17 +161,29 @@ describe('smoke teaching and retries', () => {
     const hint = vi.fn();
     const caught = vi.fn();
     events.on('player:caught', caught);
-    const fire = new FireController({
+    const ctx = {
       state, events, t, scene: new Scene(), systems: new Map([['story', {}]]),
       input: { touchMode, bindings: { crouch: ['KeyV'] } },
       player: { position: new Vector3(unit.cx, unit.floor + 0.1, unit.cz), stance: crouched ? 'crouch' : 'stand' },
       settings: { state: { gentleMode: false } },
-    } as unknown as GameContext, { setSmokeHint: hint } as unknown as FxUI, {} as Quality);
+    } as unknown as GameContext;
+    const fire = new FireController(ctx, { setSmokeHint: hint } as unknown as FxUI, {} as Quality);
     fire.units = [unit];
     fire.sim = new FireSim(fire.units, FIRE_BASE_SECONDS);
     fire.sim.setClock(5);
-    return { state, hint, caught, fire };
+    return { state, events, ctx, hint, caught, fire };
   }
+
+  it('lets the combat fall finish when smoke reaches its limit during the fall', () => {
+    const { state, events, ctx, caught, fire } = attempt();
+    Object.assign(ctx, { combatKnockedOut: () => true });
+    events.emit('player:died', { by: 'scherbling' });
+    fire.sim!.smoke = 0.999;
+    expect(fire.update(0.2)).toBe(false);
+    events.emit('player:caught', { by: 'combat' });
+    expect(caught.mock.calls).toEqual([[{ by: 'combat' }]]);
+    expect(state.state.flags['fire.smokeRetry.KB-B01']).toBeUndefined();
+  });
 
   it.each([[false, 'V'], [true, 'Ducken']])('teaches Rauch only on first exposure (touch %s)', (touch, control) => {
     const { state, hint, fire } = attempt(createInitialState(), touch);

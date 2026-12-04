@@ -180,6 +180,7 @@ class QuestRuntime {
   private rawLead: Lead | null = null;
   private readonly stall = new StallWatch(STALL_SECONDS);
   private hintKey = '';
+  private listeningTo: string | null = null;
   private hint: { quest: string; obj: string; text: string; touch: boolean; shift: string } | null = null;
   private shiftLabel = 'Q';
   private leadDist = '';
@@ -303,6 +304,16 @@ class QuestRuntime {
         this.dirty = true;
       }),
       ev.on('objective:set', () => { this.markIn = 0; this.dirty = true; }),
+      ev.on('echo:start', ({ id }) => {
+        this.listeningTo = id;
+        if (this.lead?.obj?.clue !== id) return;
+        this.hint = null;
+        this.stall.reset();
+        this.dirty = true;
+      }),
+      ev.on('echo:end', ({ id }) => {
+        if (this.listeningTo === id) this.listeningTo = null;
+      }),
       ev.on('clue:found', () => { this.markIn = 0; this.dirty = true; }),
       ev.on('enemy:spawned', () => { this.markIn = 0; }),
       ev.on('player:teleport', () => this.resetRoutes()),
@@ -1203,7 +1214,8 @@ class QuestRuntime {
     const key = q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${lead.label}` : '';
     const p = ctx.player.position;
     const d = lead?.target ? Math.hypot(lead.target.x - p.x, lead.target.z - p.z) : null;
-    const held = (!(q && o) && !this.leadDetour && !!lead?.target && storyStallHeld(lead.target, p)) || ctx.ui.modals.count > 0 || ctx.ui.hud.acting('combat') || (typeof document !== 'undefined' && !!document.querySelector('.kqs-dlg.kqs-show'));
+    const listening = this.listeningTo !== null && o?.clue === this.listeningTo;
+    const held = listening || (!(q && o) && !this.leadDetour && !!lead?.target && storyStallHeld(lead.target, p)) || ctx.ui.modals.count > 0 || ctx.ui.hud.acting('combat') || (typeof document !== 'undefined' && !!document.querySelector('.kqs-dlg.kqs-show'));
     if (key !== this.hintKey) {
       this.hintKey = key;
       if (this.hint) {
@@ -1222,8 +1234,9 @@ class QuestRuntime {
     this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text, touch, shift: this.shiftLabel };
     this.dirty = true;
     if (!due) return;
+    const valid = () => this.hintKey === key && this.hint !== null;
     ctx.ui.toast(`${t('quest.hint')} ${text}`, 7000, () =>
-      this.hintKey === key && this.hint ? `${t('quest.hint')} ${this.hint.text}` : null);
+      this.hintKey === key && this.hint ? `${t('quest.hint')} ${this.hint.text}` : null, undefined, valid);
     ctx.events.emit('quest:hint', { id: q?.id ?? '', objective: o?.id ?? '', text });
   }
 

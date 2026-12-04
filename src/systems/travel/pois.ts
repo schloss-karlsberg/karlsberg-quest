@@ -45,6 +45,11 @@ const FROST_CACHES: Readonly<Record<string, { x: number; z: number }>> = {
   'poi.k2-allee.4': { x: 1504, z: -802 },
 };
 
+// Keep the Wegstein clear of the Karlslust patrol without changing the saved POI sequence. The
+// spot must pass the generator's own checks (KEEP_CLEAR, spacing, terrain), or the stone is dropped:
+// the meadow west of the Schwanenweiher, 30 m from the last Irrlichter and 40 m from the hounds.
+const KARLSLUST_SHRINE = { x: 1820, z: 248 };
+
 export function cacheGuardSpawn(poi: Poi): SpawnRequest {
   const frost = !!FROST_CACHES[poi.id];
   return {
@@ -236,7 +241,8 @@ export function generatePois(routes: readonly Route[] = ROUTES, opts: PoiOptions
         poi.count = count;
       }
       if (lore) poi.lore = lore;
-      const detour = kind === 'cache' ? FROST_CACHES[poi.id] : undefined;
+      const detour = poi.id === 'poi.k1-karlslust.2' ? KARLSLUST_SHRINE :
+        kind === 'cache' ? FROST_CACHES[poi.id] : undefined;
       if (detour && !clear(detour.x, detour.z, route.era, route.gap)) continue;
       if (detour) Object.assign(poi, detour);
       out.push(poi);

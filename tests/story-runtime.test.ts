@@ -357,6 +357,145 @@ it('keeps the Abschied turn-in thanks whole after the page while a backlog may d
   expect(dbg.state().dialogue?.text).toBe(thanks);
 });
 
+it.each([false, true])('teaches the Karlslust sneak when the final Irrlicht falls (touch %s)', async (touchMode) => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_10' };
+  const quest = 'q.k1.karlslust';
+  initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+    [quest]: { state: 'active', counts: { terrasse: 1, rund: 1, baeren: 0, lichter: 4 }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  Object.assign(game.ctx.input, { touchMode });
+  const hud = { inAction: true, receiptBlocked: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  const threat = vi.fn();
+  game.events.on('threat:configure', (p) => { if (p.kind === 'pack' && p.active) threat(); });
+  game.initQuests();
+  const dialogue = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('clue:grant', { id: 'clue.k1.baerenkaesten' });
+  game.tick();
+  expect(dialogue.state().beat).toBe('k1_11');
+  cards.tick(0.1);
+  expect(hud.showToast).not.toHaveBeenCalled();
+  game.player.teleport(1852, 248);
+  game.events.emit('enemy:killed', {
+    id: 'last-light', group: 'q.k1.karlslust.lichter', quest, objective: 'lichter', kind: 'irrlicht',
+    by: 'light', era: '1789', boss: false, x: 1852, z: 248,
+  });
+  game.tick();
+  expect(game.state.state.systems.quests?.quests[quest]?.counts.lichter).toBe(5);
+  cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+  for (let i = 0; i < 36; i++) {
+    game.tick(0.1);
+    cards.tick(0.1);
+  }
+  expect(threat).not.toHaveBeenCalled();
+  expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining(touchMode ? 'Ducken' : '(C)'), 'receipt');
+});
+
+it('retires the Taleingang stall hint as soon as the player starts listening', async () => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_2' };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const hud = { inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  game.initQuests();
+  game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(497, -900);
+  game.tick(1.1);
+  quests.frame(0.1);
+  expect(window.kq!.quests!.lead()).toMatchObject({ objective: 'karren' });
+  cards.hold('caption', true);
+  window.kq!.quests!.stall(61);
+  expect(window.kq!.quests!.hint()).toContain('zum Lauschen');
+  expect(window.kq!.chronik!.listen('clue.k4.karren')).toBe(true);
+  expect(window.kq!.quests!.hint()).toBeNull();
+  cards.hold('caption', false);
+  cards.hold('echo', false);
+  cards.tick(2.4);
+  expect(hud.showToast).not.toHaveBeenCalledWith(expect.stringContaining('zum Lauschen'));
+});
+
+it.each([false, true])('shows the real Rund count receipt during the count and Mahnbrief fight (short touch %s)', async (short) => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_9' };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const hud = { inAction: false, receiptBlocked: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  const dialogue = game.dialogue();
+  cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+  let time = 0;
+  // Compact touch: the count and fight captions fill the subtitle band for 30 s, longer than a
+  // receipt's 20 s shelf life. The receipt must neither cover them nor be dropped.
+  const captionsUntil = 30;
+  if (short) cards.toastHold = () => time < captionsUntil;
+  Object.assign(game.ctx.ui, { cards });
+  game.ctx.ui.toast = (...args) => cards.enqueueToast(...args);
+  const countLines: string[] = [];
+  let countAt = -1;
+  game.events.on('dialogue:say', ({ id }) => { if (id?.startsWith('laub.k1.zaehl.')) countLines.push(id); });
+  game.events.on('clue:found', ({ id }) => { if (id === 'clue.k1.amphitheater') countAt = time; });
+  game.events.on('enemy:spawn', ({ group }) => { if (group === 'k1.rund') hud.inAction = true; });
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(1899, 87);
+  const shown = () => hud.showToast.mock.calls.some(([text]) => text === 'Gezählt: 19 Häuschen im Rund');
+  for (; time < 45; time += 0.1) {
+    game.tick(0.1);
+    cards.tick(0.1);
+    if (short && time < captionsUntil - 0.05) expect(shown(), `covered at ${time.toFixed(1)} s`).toBe(false);
+    if (shown()) break;
+  }
+  expect(countAt).toBeGreaterThan(0);
+  expect(countLines).toHaveLength(4);
+  expect(hud.inAction).toBe(true);
+  if (short) expect(time).toBeLessThanOrEqual(captionsUntil + 0.15);
+  else expect(time - countAt).toBeLessThanOrEqual(3.1);
+  expect(hud.showToast).toHaveBeenCalledWith('Gezählt: 19 Häuschen im Rund', 'receipt');
+  // The fight goes on while the receipt keeps its full reading time.
+  for (let i = 0; i < 34; i++) cards.tick(0.1);
+  expect(hud.holdToast).toHaveBeenLastCalledWith(false);
+  expect(hud.closeToast).not.toHaveBeenCalled();
+  cards.tick(0.2);
+  expect(hud.closeToast).toHaveBeenCalledOnce();
+});
+
+it('shows the Westblick receipt as soon as the rewind clears after its transcript', async () => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_3' };
+  const game = await boot(initial, { withChronik: true });
+  const hud = { inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  game.initQuests();
+  game.dialogue();
+  chronik.frame(0, game.ctx);
+  const open = vi.spyOn(game.ctx.ui.modals, 'open');
+  const clue = 'echo.k4.rueckwaerts';
+  const position = game.ctx.content.clues.get(clue)!.where;
+  game.player.teleport(position.x, position.z);
+  expect(window.kq!.chronik!.examine(clue)).toBe(true);
+  window.kq!.chronik!.skipEcho();
+  expect(cards.showing).toBe(`clue:${clue}`);
+  cards.tick(1);
+  cards.hold('shift', true);
+  open.mock.results[0]!.value.close();
+  cards.tick(SHIFT_DURATION);
+  expect(hud.showToast).not.toHaveBeenCalled();
+  cards.hold('shift', false);
+  cards.tick(1 / 60);
+  expect(hud.showToast).toHaveBeenCalledOnce();
+  expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining('Wandernde Steine 1/4'), 'receipt');
+});
+
 it('counts collected stones in discovery order and suppresses a lower toast after loading', async () => {
   const initial = createInitialState();
   initial.inventory.clues = ['clue.k1.zeichen'];
@@ -589,6 +728,19 @@ it.each(['k2', 'k3'])('Continue at the start of %s grants Marlene’s pending cl
     expect(dialogue.shown()).not.toContain(line);
     expect(game.save.save()).toBe(true);
   }
+});
+
+it('names the Ehrenhof on waking after the July fire reaches its limit', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_3' };
+  const game = await boot(initial, { reducedMotion: true });
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('player:caught', { by: 'fire' });
+  for (let i = 0; i < 150; i++) game.tick();
+  expect(game.era.current).toBe('today');
+  expect(game.player.position).toMatchObject({ x: 1213, z: -1111 });
+  expect(game.storyLayer.byTestId('story-curtain')?.textContent).toContain('am Ehrenhof');
 });
 
 it.each([false, true])('shows and clears the Ehrenhof return prompt at the actual Q anchor (touch: %s)', async (touch) => {

@@ -3319,7 +3319,14 @@
             ]
           },
           "repeat": true,
+          "sameEra": true,
           "do": [
+            {
+              "do": "toast",
+              "text": "Schleichen ({crouch}), hinlegen ({prone}), Laterne löschen ({lantern}). Wasser verwischt die Spur.",
+              "receipt": true,
+              "ms": 6000
+            },
             {
               "do": "say",
               "id": "laub.k1.dunkel", "until": {"any": [{"have": {"clue": "clue.k1.feuerwerk"}}, {"enter": {"x": 1815, "z": 348, "r": 20, "era": "1789"}}, {"not": {"era": "1789"}}]},
@@ -3337,15 +3344,14 @@
               "hounds": 3,
               "pikeur": false,
               "sight": 24,
-              "center": {
-                "x": 1843,
-                "z": 310
-              },
+              "center": { "x": 1856, "z": 289 },
               "radius": 90,
-              "from": {
-                "x": 1843,
-                "z": 310
-              },
+              "from": { "x": 1852, "z": 300 },
+              "beats": [
+                { "a": { "x": 1856, "z": 284 }, "b": { "x": 1856, "z": 298 } },
+                { "a": { "x": 1866, "z": 310 }, "b": { "x": 1852, "z": 306 } },
+                { "a": { "x": 1864, "z": 316 }, "b": { "x": 1850, "z": 312 } }
+              ],
               "delay": 4
             },
             {
@@ -3354,30 +3360,6 @@
               "text": "Zum Rondell oberhalb der Kaskade schleichen",
               "x": 1815,
               "z": 348
-            }
-          ]
-        },
-        {
-          "id": "k1_11.tut",
-          "when": {
-            "all": [
-              {
-                "quest": {
-                  "id": "q.k1.karlslust",
-                  "objective": "lichter",
-                  "gte": 5
-                }
-              },
-              {
-                "timer": 9
-              }
-            ]
-          },
-          "do": [
-            {
-              "do": "toast",
-              "text": "[C]: Schleichen. [X]: Hinlegen. [L]: Laterne aus. Wasser verwischt die Spur.",
-              "ms": 6000
             }
           ]
         }

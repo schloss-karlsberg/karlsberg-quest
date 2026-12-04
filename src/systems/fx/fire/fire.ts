@@ -239,6 +239,8 @@ export class FireController {
       sim.smoke = Math.max(0, sim.smoke - dt / 3);
       return false;
     }
+    // The fall animation can delay the combat curtain. Combat already owns this knockout.
+    if (ctx.combatKnockedOut?.()) return false;
     const low = ctx.player.stance !== 'stand';
     const flags = ctx.state.mutable.flags;
     const retry = this.exposure.building && `fire.smokeRetry.${this.exposure.building}`;

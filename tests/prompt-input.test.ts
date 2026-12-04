@@ -39,7 +39,8 @@ it('resolves shipped player-facing templates on keyboard and touch', () => {
           const blanks = field === 'text_de' && Array.isArray(context.blanks) ? context.blanks as { id: string }[] : [];
           let text = value;
           for (const { id } of blanks) text = text.replaceAll(`{${id}}`, '…');
-          if (context.do === 'objective' && field === 'text' || file.includes('/quests/') && (field === 'text_de' || field === 'hint_de')) {
+          if ((context.do === 'objective' || context.do === 'toast' && context.action === undefined) && field === 'text' ||
+            file.includes('/quests/') && (field === 'text_de' || field === 'hint_de')) {
             text = objectiveInputText(text, shift, input);
           } else if (context.do === 'toast' && field === 'text' && typeof context.action === 'string') {
             text = text.replace('{key}', actionLabel(input, context.action as keyof typeof DEFAULT_BINDINGS));
