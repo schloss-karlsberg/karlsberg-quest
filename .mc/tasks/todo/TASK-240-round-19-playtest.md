@@ -24,9 +24,6 @@ updated: 2026-12-04
 
 ## Remaining
 
-- [ ] R19-3. Follow the normal Karlslust handoff to the last Irrlicht, then make the marked
-  approach to the Rondell fair for a crouched, unlit player. Verify that a lit, upright walk
-  still gives the hounds a catch.
 - [ ] R19-2. Show the Rund receipt through the real count and fight sequence. Check that the
   Westblick receipt follows the closing clue card within the same timing contract.
 - [ ] R19-5 and R19-7. Name the Ehrenhof after a July fire knockout and report one catch with the
@@ -44,3 +41,5 @@ updated: 2026-12-04
   frame timing and expansion budgets. Controller-driven tests walk through the vestibule and
   upstairs. The generic blocked route test holds still for 60 game seconds, then changes the
   blocking state and start cell to verify that searches can resume.
+
+- R19-3. The quest spawns the last Irrlichter at the Schwanenweiher. The controller test reproduced a catch from that area after waiting 12 seconds. The authored patrol beats keep the unlit crouch approach clear after pauses; a lit, upright walk still ends in a catch (`campaign-wayfinding-hunt.test.ts`).

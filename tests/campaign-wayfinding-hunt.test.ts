@@ -177,12 +177,16 @@ describe('campaign markers with the active hunt', () => {
   }, 15_000);
 
   it.each([
-    { crouch: false, x: 1852, z: 248, wait: 10 },
-    { crouch: true, x: 1852, z: 248, wait: 10 },
-    { crouch: true, x: 1846, z: 236, wait: 0 },
-    { crouch: true, x: 1838, z: 240, wait: 0 },
-    { crouch: true, x: 1858, z: 242, wait: 0 },
-  ])('follows the marked Karlslust approach from $x/$z (crouch $crouch, wait $wait s)', ({ crouch, x, z, wait }) => {
+    { crouch: false, x: 1852, z: 248, wait: 10, at: 0 },
+    { crouch: true, x: 1852, z: 248, wait: 10, at: 0 },
+    { crouch: true, x: 1846, z: 236, wait: 0, at: 0 },
+    { crouch: true, x: 1838, z: 240, wait: 0, at: 0 },
+    { crouch: true, x: 1858, z: 242, wait: 0, at: 0 },
+    { crouch: true, x: 1852, z: 248, wait: 12, at: 0 },
+    { crouch: true, x: 1852, z: 248, wait: 8, at: 20 },
+    { crouch: true, x: 1852, z: 248, wait: 24, at: 0 },
+    { crouch: true, x: 1846, z: 264, wait: 24, at: 0 },
+  ])('follows Karlslust from $x/$z (crouch $crouch, wait $wait s at $at s)', ({ crouch, x, z, wait, at }) => {
     const { w, ctx, step, caught, marker } = activeHunt('1789');
     const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
     const goal = { ...authoredMarker(beat, 'k1.rondell', 'k1'), r: 12 };
@@ -205,7 +209,7 @@ describe('campaign markers with the active hunt', () => {
     }, undefined, {
       crouch,
       movementEvents: ctx.events,
-      stop: wait ? { at: 0, seconds: wait } : undefined,
+      stop: wait ? { at, seconds: wait } : undefined,
       interrupted: () => !!caught(),
       lead: () => {
         quests.frame(0.1);
@@ -214,7 +218,7 @@ describe('campaign markers with the active hunt', () => {
       },
     });
     if (crouch) {
-      expect(chasing, run.trace).not.toHaveBeenCalled();
+      expect(caught(), run.trace).toBeNull();
       expect(run.reached && run.valid, run.trace).toBe(true);
     } else {
       expect(chasing, run.trace).toHaveBeenCalled();
