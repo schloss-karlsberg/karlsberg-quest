@@ -588,16 +588,50 @@ test.describe('production phone layout', () => {
       Object.assign(window, { kqLayoutCaptions: () => drops.forEach((drop) => drop()) });
     });
     await fits('two subtitle lines', [subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' })], [], true);
+    // The Rund receipt shows during an ordinary fight (TASK-240): with the fight HUD up it keeps
+    // clear of every touch button (skill row, thumb arc, top row), the minimap, the vitals, the
+    // tracker and the stick's left 42 % as well as the subtitles.
     await page.evaluate(() => {
       const k = window.kq!;
+      k.combat!.god(true);
+      k.combat!.spawn('streuner', { dist: 9, group: 'layout-rund' });
+      k.combat!.freeze(true);
+      k.step(30);
       k.ctx.ui.toast('Gezählt: 19 Häuschen im Rund', 600_000, undefined, 'receipt');
       k.step(1, { draw: true });
     });
-    await fits('Rund receipt beside subtitles', [
-      page.locator('.kq-toast-receipt:not([hidden])'),
-      subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' }),
-    ], [], true);
-    await page.evaluate(() => window.kq!.ctx.ui.cards.clearToasts());
+    expect(await page.evaluate(() => window.kq!.combat!.state().inCombat), 'the receipt is checked inside a fight').toBe(true);
+    const receipt = page.locator('.kq-toast-receipt:not([hidden])');
+    await fits('Rund receipt beside subtitles in a fight', [
+      receipt, subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' }),
+    ], [], true, async (width, height) => {
+      const crossed = await page.evaluate(() => {
+        const a = document.querySelector('.kq-toast-receipt:not([hidden])')!.getBoundingClientRect();
+        const others = [...document.querySelectorAll('.kq-t-btn, .kq-minimap, .kq-dock-vitals > *, [data-testid="combat-vitals"], [data-testid="quest-tracker"], .kq-compass')].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !(el as HTMLElement).hidden;
+        });
+        return {
+          left: a.left,
+          count: others.length,
+          hits: others.filter((el) => {
+            const r = el.getBoundingClientRect();
+            return Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1;
+          }).map((el) => el.getAttribute('data-testid') ?? el.className),
+        };
+      });
+      expect.soft(crossed.count, `HUD measured at ${width}×${height}`).toBeGreaterThan(3);
+      expect.soft(crossed.hits, `receipt clear of the HUD at ${width}×${height}`).toEqual([]);
+      expect.soft(crossed.left, `receipt right of the stick at ${width}×${height}`).toBeGreaterThanOrEqual(width * 0.42);
+    });
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.ui.cards.clearToasts();
+      k.combat!.kill('layout-rund');
+      k.combat!.freeze(false);
+      k.combat!.god(false);
+      k.step(30);
+    });
     await page.evaluate(() => (window as unknown as { kqLayoutCaptions: () => void }).kqLayoutCaptions());
 
     await page.evaluate(() => {
