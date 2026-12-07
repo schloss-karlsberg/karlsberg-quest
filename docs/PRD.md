@@ -837,3 +837,6 @@ gantt
 
 The guided tour uses current keyboard bindings and stick instructions for walking
 and sprinting. Completed movement and camera actions stop prompting the visitor.
+
+At the Steinplatz turn-in, the quest notice comes before Laub’s Brunnen handoff.
+Historical context stays available in the quest journal.

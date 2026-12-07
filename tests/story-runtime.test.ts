@@ -111,7 +111,7 @@ class Element {
 
 async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false, storage = new MemoryStorage() } = {}) {
   vi.stubGlobal('Node', Element);
-  vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, removeEventListener: noop, body: new Element() });
+  vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, removeEventListener: noop, body: new Element(), documentElement: { hasAttribute: () => true } });
   vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: noop, removeEventListener: noop, setInterval: noop, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
   vi.stubGlobal('requestAnimationFrame', noop);
   vi.stubGlobal('fetch', undefined);
@@ -1984,6 +1984,32 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     // Gräben“) came back three seconds later and led into the present, 85 m from any Q.
     for (let i = 0; i < 40; i++) game.tick(0.25);
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k4.hof-anker', x: 1216, z: -1114 });
+  });
+
+  it('shows the Steinplatz payout before the radio handoff to the Brunnen', async () => {
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1, graben: 0 }, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
+    game.player.teleport(1232, -1188);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    game.events.emit('quest:command', { op: 'complete', id: 'q.k4.steinplatz' });
+    for (let i = 0; i < 30 && cards.showing !== 'reward'; i++) {
+      game.tick(0.1);
+      cards.tick(0.1);
+    }
+    expect(beat(game)).toBe('k4/k4_8');
+    expect(cards.showing, JSON.stringify([cards.holdReasons(), dialogue.state().dialogue])).toBe('reward');
   });
 
   it('keeps the timed trench hint available after a detour through the present', async () => {

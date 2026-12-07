@@ -422,12 +422,7 @@
           "text": "Treffen Sie die Fugen. Dann fliegen die Steine davon, nach Westen, nach Homburg. Wohin sonst."
         }
       ],
-      "turnin_lines": [
-        {
-          "speaker": "laub",
-          "text": "Eine Seite. In so einem Loch habe ich 1840 auch eine gefunden. Ich hätte sie liegen lassen sollen. Das sagt sich leicht, mit zweihundert Jahren Abstand."
-        }
-      ],
+      "history_at_turnin": 0,
       "history": [
         {
           "speaker": "laub",
@@ -572,12 +567,7 @@
         "voice": "laub"
       },
       "turnin": "auto",
-      "offer": [
-        {
-          "speaker": "laub",
-          "text": "Ich muss woanders hin. Nach Nordosten, zum Brunnen am alten Forsthaus. Standpunkt siebzehn. Kommen Sie mit? Das war eine rhetorische Frage."
-        }
-      ],
+      "offer": [],
       "turnin_lines": [
         {
           "speaker": "laub",
@@ -909,16 +899,7 @@
         "voice": "laub"
       },
       "turnin": "auto",
-      "offer": [
-        {
-          "speaker": "laub",
-          "text": "Die Gräben am Küchenhof. Da wimmelt es. Krümel mit Zähnen, aus dem Mörtel, den keiner haben will. Wer will, fegt sie weg. Ein Wuchthieb mit dem Lot fegt am besten."
-        },
-        {
-          "speaker": "laub",
-          "text": "Und danach, heute, mit dem Relief-Blick drei: Schauen Sie, was von so einem Graben übrig bleibt."
-        }
-      ],
+      "offer": [],
       "turnin_lines": [
         {
           "speaker": "laub",
