@@ -21,6 +21,9 @@
   "checkpoint": { "x": 529, "z": -777, "yaw": 215, "era": "today" },
   "wake": { "x": 1059.3, "z": -833.1, "yaw": 204, "era": "today" },
   "on": [
+    { "id": "walked", "when": { "speed": { "gte": 0.1 } }, "do": [{ "do": "flag", "set": { "tour.walked": true } }] },
+    { "id": "ran", "when": { "event": "player:step", "match": { "running": true } }, "do": [{ "do": "flag", "set": { "tour.ran": true } }] },
+    { "id": "phone-used", "when": { "event": "photo:open" }, "do": [{ "do": "flag", "set": { "tour.phone-used": true } }] },
     { "id": "kastanie-1", "when": { "event": "item:pickup", "match": { "item": "item.kastanie" } },
       "do": [{ "do": "say", "id": "imhoff.t.kastanie1", "speaker": "imhoff", "text": "Esskastanien. Am Karlsberg gab es die Herzogskastanien. Die sollen über zweihundert Jahre alt gewesen sein." }] },
     { "id": "kastanie-12", "when": { "event": "item:pickup", "match": { "item": "item.kastanie" }, "gte": { "total": 12 } },
@@ -62,7 +65,7 @@
         { "do": "npc", "op": "gather", "group": "fuehrung", "around": "imhoff" },
         { "do": "animal", "op": "spawn", "kind": "hund", "look": "diane", "id": "diane", "follow": "npc:double.jost", "era": "today" },
         { "do": "animal", "op": "spawn", "kind": "hund", "look": "bijou", "id": "bijou", "follow": "npc:double.jost", "era": "today" },
-        { "do": "prompt", "key": "W A S D", "text": "Zum Gehen halten · ins Bild klicken, dann mit der Maus schauen", "touch": "Links ziehen: gehen · Rechts wischen: umsehen" },
+        { "do": "prompt", "key": "W A S D", "action": "forward", "until": { "flag": "tour.walked" }, "text": "Zum Gehen halten · ins Bild klicken, dann mit der Maus schauen", "touch": "Links ziehen: gehen · Rechts wischen: umsehen" },
         { "do": "objective", "id": "tour", "text": "Zur Gruppe am Wanderparkplatz", "x": 524, "z": -770, "delay": 0.3 },
         { "do": "say", "id": "imhoff.t.01", "speaker": "imhoff", "text": "So. Treffpunkt am Karlsberger Hof. Schön, dass ihr da seid.", "wait": true, "onResume": true, "delay": 1.5 },
         { "do": "say", "id": "imhoff.t.01b", "speaker": "imhoff", "text": "Ich bin Gerold Imhoff. Kommt mal näher, dann hört ihr mich besser.", "wait": true, "onResume": true },
@@ -143,7 +146,7 @@
         { "do": "loot", "id": "tour.kastanie.07", "item": "item.kastanie", "x": 659.9, "z": -564.8, "era": "today", "group": "tour.kastanien" },
         { "do": "loot", "id": "tour.kastanie.08", "item": "item.kastanie", "x": 662.9, "z": -567.3, "era": "today", "group": "tour.kastanien" },
         { "do": "loot", "id": "tour.kastanie.09", "item": "item.kastanie", "x": 667.5, "z": -567.4, "era": "today", "group": "tour.kastanien" },
-        { "do": "prompt", "key": "Umschalt", "text": "Zum Rennen halten, wenn die Gruppe zu weit vorn ist", "touch": "Zum Rennen ganz vor", "delay": 4 }
+        { "do": "prompt", "key": "Umschalt", "action": "sprint", "until": { "flag": "tour.ran" }, "text": "Zum Rennen halten, wenn die Gruppe zu weit vorn ist", "touch": "Zum Rennen ganz vor" }
       ],
       "on": [{ "id": "prompt-weg", "when": { "timer": 12 }, "do": [{ "do": "prompt", "key": null, "text": null }] }],
       "complete": { "event": "npc:arrived", "match": { "npc": "imhoff", "at": "felsen" } },
@@ -235,7 +238,7 @@
         { "do": "npc", "op": "gather", "group": "fuehrung", "face": { "x": 698, "z": -773 } },
         { "do": "sound", "sound": "deer-rustle", "x": 704, "z": -779, "caption": "[Leises Rascheln im Laub]" },
         { "do": "cinematic", "id": "tour.reh", "ref": "reh", "skippable": true },
-        { "do": "prompt", "action": "crouch", "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" },
+        { "do": "prompt", "action": "crouch", "until": { "any": [{ "stance": "crouch" }, { "stance": "prone" }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }] }, "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" },
         { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz am Hang fotografieren", "animal": "ricke", "x": 698, "z": -773 }
       ],
       "on": [
@@ -251,14 +254,14 @@
         {
           "id": "handy",
           "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },
-          "do": [{ "do": "prompt", "action": "photo", "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
+          "do": [{ "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.phone-used" }, { "photo": {} }] }, "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
         },
         {
           "id": "zweiter-tipp",
           "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "timer": 38 }] },
           "do": [
             { "do": "say", "id": "imhoff.t.reh.tipp", "speaker": "imhoff", "text": "Wer noch ein Foto will: jetzt. Gleich gehen wir weiter." },
-            { "do": "prompt", "action": "photo", "text": "Fotomodus öffnen, Ricke und Kitz ins Bild nehmen, auslösen", "touch": "Fotomodus oben tippen" }
+            { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.phone-used" }, { "photo": {} }] }, "text": "Fotomodus öffnen, Ricke und Kitz ins Bild nehmen, auslösen", "touch": "Fotomodus oben tippen" }
           ]
         },
         {

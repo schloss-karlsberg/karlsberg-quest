@@ -396,6 +396,8 @@ export interface PromptAction extends ActionBase {
   key?: string | null;
   /** Resolve the current binding or touch button label for this action. */
   action?: InputAction;
+  /** Hide when this live condition holds, including when restoring the prompt. */
+  until?: Condition;
   text?: string | null;
   /**
    * The text in touch mode (Touch-Steuerung; read when shown and again when the mode switches):

@@ -305,3 +305,12 @@ are checkpointed when earned.
 The deer objective names the two animals and where to photograph them. The crouch cue and Gerold’s briefing teach the approach. After an alert photo, Gerold acknowledges the shot alone. The alternate shot keeps the player’s reaction and Gerold’s aside. See the [German glossary](../glossary.md).
 
 The drawn deer viewfinder check in `e2e/tour-slice.spec.ts` starts with a visible travel trail and checks that the finder hides it along with the waymarks and world beacons.
+
+## Opening control hints
+
+The opening walk and Felsenpfad sprint hints use the active movement bindings on
+keyboard and describe the stick on touch. The walk hint clears when the visitor
+moves, and the sprint hint stays suppressed once the visitor has run. The deer
+stop skips the crouch hint if the visitor is already low and skips the phone
+hint once the visitor has opened the camera. The photo objective still names
+the animals and their location.

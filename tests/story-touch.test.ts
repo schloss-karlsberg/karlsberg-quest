@@ -6,6 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { storyPromptKey } from '../src/ui/actionLabel';
+import { DEFAULT_BINDINGS } from '../src/player/input';
 import { touchPromptCopy, touchPromptIcon } from '../src/player/touchMap';
 import type { Action, PromptAction, StoryFile } from '../src/systems/story/types';
 import { validateStories } from '../src/systems/story/validate';
@@ -69,6 +71,22 @@ describe('story prompts on a touch screen', () => {
 
   it('tells touch players to move the stick all the way forward to sprint', () => {
     expect(prompts.find((p) => p.key === 'Umschalt')?.touch).toBe('Zum Rennen ganz vor');
+  });
+
+  it('uses the active walking and running bindings and keeps the hints off touch buttons', () => {
+    const walk = prompts.find((p) => p.action === 'forward')!;
+    const sprint = prompts.find((p) => p.action === 'sprint')!;
+    const input = {
+      touchMode: false,
+      bindings: { ...DEFAULT_BINDINGS, forward: ['KeyI'], left: ['KeyJ'], back: ['KeyK'], right: ['KeyL'], sprint: ['KeyR'] },
+    };
+    expect(storyPromptKey(input, walk)).toBe('I J K L');
+    expect(storyPromptKey(input, sprint)).toBe('R');
+    input.touchMode = true;
+    expect(touchPromptIcon(storyPromptKey(input, walk), walk.touch)).toBeNull();
+    expect(touchPromptIcon(storyPromptKey(input, sprint), sprint.touch)).toBeNull();
+    expect(walk.until).toEqual({ flag: 'tour.walked' });
+    expect(sprint.until).toEqual({ flag: 'tour.ran' });
   });
 
   it('first sends touch players to the Fotomodus button during the deer encounter', () => {

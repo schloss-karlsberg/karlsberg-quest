@@ -22,6 +22,18 @@ export function actionLabel(input: ActionLabelInput, action: Action, slot = 0, f
   return code ? keyLabel(code) : '';
 }
 
+/** A stick tutorial uses all four movement bindings on desktop. Its touch key routes it to the stick. */
+export function storyPromptKey(input: ActionLabelInput, prompt: { action?: Action; key?: string | null }): string | null {
+  if (!prompt.action || (input.touchMode && (prompt.action === 'forward' || prompt.action === 'sprint'))) {
+    return prompt.key ?? null;
+  }
+  if (prompt.action === 'forward') {
+    const directions = ['forward', 'left', 'back', 'right'] as const;
+    return directions.map((action) => actionLabel(input, action)).filter(Boolean).join(' ');
+  }
+  return actionLabel(input, prompt.action);
+}
+
 /** The player's state an objective's „do X (key)“ step may already satisfy. */
 export interface ObjectiveState {
   lanternLit?: boolean;
