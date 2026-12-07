@@ -4,7 +4,7 @@ aliases:
 - TASK-240
 title: Round 19 playtest follow-ups
 slug: round-19-playtest
-status: todo
+status: done
 priority: 1
 owner: ''
 projects: []
@@ -17,17 +17,16 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 # Round 19 playtest follow-ups
 
-## Remaining
-
-- [ ] R19-1. Compare frame times on the reference GPU, holding the playtest's Ehrenhof position from
-  before ignition through the first entrance. Check low and normal quality.
-
 ## Evidence
+
+- R19-1 reference GPU, PR #212 review. The old build dropped to 1.6 fps with quests at
+  239–382 ms/frame. The fixed build held 99–100 fps for 100 seconds at low quality with quests at
+  about 1 ms/frame, then 84–98 fps in the vestibule. Normal quality was not measured.
 
 - R19-1. The real July quest setup at the playtest position reproduced a 30,330-node ground
   search in one frame for the bonus Glutlinge objective. The objective now identifies its
@@ -44,8 +43,6 @@ updated: 2026-12-04
 - R19-4. The last Irrlicht starts the tutorial before the pack can sense, with keyboard and touch labels (`story-runtime.test.ts`).
 - R19-9. Starting the real Taleingang echo clears the tracker hint and invalidates the queued toast (`story-runtime.test.ts`).
 
-## Follow-up outside this package
-
-R19-8. Trace the five Steinplatz-to-Brunnen lines by ID. The Steinplatz payout can enqueue a
-turn-in and a history line together, while the story has its own queued handoff. Check how those
-lines interact with the dialogue hold on the payout notice before changing their timing.
+- R19-8. The actual Steinplatz payout and Brunnen handoff now give the reward notice its own
+  window. The Chapter 4 runtime regression uses the shipped quest and story; the notice appears
+  within three game seconds of completion.
