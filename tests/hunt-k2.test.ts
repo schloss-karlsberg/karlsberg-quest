@@ -284,6 +284,22 @@ describe('the K2 patrol gives a reading window (round 14, R14-3)', () => {
     expect(chaseAt(12)).toBeGreaterThanOrEqual(12);
   });
 
+  it.each(['stop', 'crouch', 'lantern', 'ignore'] as const)('gives time to %s after the first growl', (reaction) => {
+    const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, sight: 24, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS });
+    const me = { ...lit, speed: 3.2, noise: 0.4 };
+    const sim = new PackSim(meadow, null, o, me, null, makeMode);
+    for (let i = 0; i < 12 / DT && sim.state === 'calm'; i++) sim.update(DT, me);
+    expect(sim.state).toBe('suspicious');
+    for (let i = 0; i < 2 / DT; i++) sim.update(DT, me);
+    expect(sim.state).toBe('suspicious');
+    // React outside the unlit sight cone, or stop where the growl came from hearing.
+    if (reaction === 'stop') Object.assign(me, { speed: 0, noise: 0, visibility: 0.25, lanternLit: false });
+    if (reaction === 'crouch') Object.assign(me, { stance: 'crouch', speed: 1.6, noise: 0.18, visibility: 0.46, lanternLit: false });
+    if (reaction === 'lantern') Object.assign(me, { lanternLit: false, visibility: 0.57 });
+    for (let i = 0; i < (reaction === 'ignore' ? 3 : 2) / DT; i++) sim.update(DT, me);
+    expect(sim.state).toBe(reaction === 'ignore' ? 'chasing' : 'calm');
+  });
+
   it('the calm is a reading window, not a free pass: walking on lit and upright ends it', () => {
     const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS, calm: 12 });
     const me = player({ x: 1500, z: -542, lanternLit: true, visibility: 1, noise: 0.4, speed: 3.2 });

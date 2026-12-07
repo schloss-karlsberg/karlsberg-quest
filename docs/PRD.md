@@ -840,3 +840,7 @@ and sprinting. Completed movement and camera actions stop prompting the visitor.
 
 At the Steinplatz turn-in, the quest notice comes before Laub’s Brunnen handoff.
 Historical context stays available in the quest journal.
+
+Patrols growl and investigate in place for three game seconds before they can
+chase. Breaking contact in that window sheds suspicion quickly. Scripted chase
+set pieces keep their authored timings.

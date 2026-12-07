@@ -30,6 +30,9 @@ import type { TrackField, TrailBreak } from './tracks';
  */
 export const NOISE = { range: 20, look: 0.45, heard: 0.2 } as const;
 
+/** Game seconds to react to a patrol's first growl. */
+const PATROL_WARNING_SECONDS = 3;
+
 export type PackState = 'calm' | 'suspicious' | 'searching' | 'chasing';
 export type HornSignal = 'search' | 'found' | 'lost' | 'call-off';
 export type PackMode = 'patrol' | 'drive' | 'finale' | 'parforce' | 'follow' | 'stand' | 'kennel';
@@ -752,7 +755,7 @@ export class PackSim {
         const e = s.dist * 0.12;
         this.lastNoise = { x: p.x + this.rng.range(-e, e), z: p.z + this.rng.range(-e, e) };
       }
-      if (a.sees <= 0 && !heard) aw -= dt * (st === 'calm' ? 0.05 : 0.03);
+      if (a.sees <= 0 && !heard) aw -= dt * (this.warningWindow ? 1 : st === 'calm' ? 0.05 : 0.03);
       if (waterSafe) aw = Math.min(aw, 0.6);
       a.awareness = Math.max(0, Math.min(1, aw));
       if (a.sees > 0 || heard) any = true;
@@ -775,11 +778,15 @@ export class PackSim {
   // ---------------------------------------------------------------------------------------------
   // pack decisions
 
+  private get warningWindow(): boolean {
+    return this.mode === 'patrol' && this.state === 'suspicious' && this.stateTime < PATROL_WARNING_SECONDS;
+  }
+
   private think(dt: number, p: PlayerSense): void {
     const full = this.agents.some((a) => a.awareness >= 1);
     switch (this.state) {
       case 'calm':
-        if (full) this.setState('chasing');
+        if (full && this.mode !== 'patrol') this.setState('chasing');
         else if (this.packAw >= 0.22) this.setState('suspicious');
         this.howlT -= dt;
         if (this.howlT <= 0) {
@@ -789,8 +796,8 @@ export class PackSim {
         }
         break;
       case 'suspicious':
-        if (full) this.setState('chasing');
-        else if (this.packAw < 0.1 && this.stateTime > 3) this.setState('calm');
+        if (full && !this.warningWindow) this.setState('chasing');
+        else if (this.packAw < 0.1 && this.stateTime >= PATROL_WARNING_SECONDS) this.setState('calm');
         break;
       case 'chasing':
         if (this.contactAge > this.tune.scent + this.tune.lose || (this.waterTime >= this.tune.water && this.contactAge > 0.5)) this.setState('searching');
@@ -837,7 +844,10 @@ export class PackSim {
       case 'suspicious': {
         const inv = this.investigator();
         const spot = this.lastNoise ?? this.lastKnown;
-        if (a === inv || (a.kind === 'hound' && a.awareness >= 0.3)) {
+        if (this.warningWindow) {
+          if (spot) this.face(a, spot.x - a.x, spot.z - a.z, dt);
+          a.speed = Math.max(0, a.speed - dt * 4);
+        } else if (a === inv || (a.kind === 'hound' && a.awareness >= 0.3)) {
           if (spot) this.investigate(a, spot, dt, T.speed.trot, 4);
         } else if (a === this.leader) {
           // the pack halts and listens; the leader turns towards the noise
