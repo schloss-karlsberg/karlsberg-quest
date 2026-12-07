@@ -8,6 +8,25 @@ import { ciScale } from './helpers/ci';
 import { drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
 
+test('a four-line caption takes priority over the resting stick hint at 667 × 375', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.setContent(`
+    <div class="kq-root">
+      <div class="kq-touch"><div class="kq-t-stick-ghost" data-testid="touch-stick-ghost"><span>Hier ziehen: gehen</span></div></div>
+      <div class="kq-subtitles"></div>
+    </div>`);
+  await page.addStyleTag({ content: readFileSync(new URL('../src/ui/touch.css', import.meta.url), 'utf8') });
+  await page.evaluate(() => document.documentElement.setAttribute('data-kq-touch', ''));
+  const hint = page.getByTestId('touch-stick-ghost');
+  const subtitle = page.locator('.kq-subtitles');
+  await expect(hint).toBeVisible();
+  await subtitle.evaluate((el) => { el.innerHTML = '<div>Rauch steigt auf.<br>Such frische Luft.<br>Geh in die Hocke.<br>Bleib in Bewegung.</div>'; });
+  await expect(subtitle).toBeVisible();
+  await expect(hint).toBeHidden();
+  await subtitle.evaluate((el) => el.replaceChildren());
+  await expect(hint).toBeVisible();
+});
+
 test('HUD stays in the safe area with the full touch arc and a viewfinder result', async ({ page }) => {
   await page.setContent(`
     <div class="kq-root">
@@ -498,10 +517,10 @@ test.describe('production phone layout', () => {
       k.step(2);
     }, longestShippedHudText());
     await fits('radio and compass', [id('dialogue').locator('.kqs-dlg-body'), compass], [], true);
-    // Round thirteen (R13-4): before the first touch the stick's place is shown, clear of the arc.
-    await fits('stick hint', [id('touch-stick-ghost')], [id('touch-attack'), id('touch-dodge'), id('touch-interact')], true);
     await id('dialogue').locator('.kqs-skip').tap();
     await finishDialogue();
+    // Round thirteen (R13-4): before the first touch the stick's place is shown, clear of the arc.
+    await fits('stick hint', [id('touch-stick-ghost')], [id('touch-attack'), id('touch-dodge'), id('touch-interact')], true);
 
     expect(await page.evaluate(() => window.kq!.quests!.accept('q.k1.lohn'))).toBe(true);
     await page.evaluate(() => {

@@ -1291,7 +1291,7 @@ class StoryRuntime {
         return;
       case 'choice':
         this.choiceAction = a;
-        this.overlays.openChoice(a, (i) => this.applyChoice(a, i));
+        this.overlays.openChoice(a, (i) => this.applyChoice(a, i), this.choiceNote(a));
         return;
       case 'npc': {
         if (isWalkAction(a)) {
@@ -1410,6 +1410,10 @@ class StoryRuntime {
   }
 
   // ---- choices ------------------------------------------------------------------------------
+
+  private choiceNote(a: ChoiceAction): string | undefined {
+    return a.note?.replaceAll('{lantern}', actionLabel(this.ctx.input, 'lantern', 0, 'KeyL'));
+  }
 
   private applyChoice(a: ChoiceAction, i: number): void {
     if (this.choiceAction === a) this.choiceAction = null;
@@ -2074,6 +2078,7 @@ class StoryRuntime {
     // Fähigkeit Kartograf“ for 0.7 s, then Laub's offer). Its linger bridges to the line itself.
     ctx.ui.cards.soft(SOFT_NEXT, this.lineDueSoon());
     ctx.ui.cards.hold('echo', this.echoHold);
+    if (this.choiceAction?.note?.includes('{lantern}')) this.overlays.setChoiceNote(this.choiceNote(this.choiceAction));
     this.overlays.tickChoice(dt);
     if (this.caughtBusy) {
       this.updateCaught(dt);

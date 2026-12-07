@@ -108,3 +108,8 @@ describe('story prompts on a touch screen', () => {
     expect(validateStories([{ file: 'c.story.json', story: stick('Links ziehen: gehen · Rechts wischen: umsehen · und noch mehr') }]).warnings.map((e) => e.message).join()).toMatch(/prompt lane/);
   });
 });
+
+it('keeps the resting joystick hint out of the caption band at 667 × 375', () => {
+  const css = readFileSync(`${ROOT}src/ui/touch.css`, 'utf8');
+  expect(css).toMatch(/@media \(max-height: 500px\)\s*\{\s*html\[data-kq-touch\] \.kq-root:has\(\.kq-subtitles:not\(:empty\)\) \.kq-t-stick-ghost\s*\{\s*display: none;/);
+});

@@ -39,6 +39,7 @@ describe('static story and quest progression', () => {
   it('runs on the same files and runtime emitters as the CLI', () => {
     const issues = validateProgression(loadStoryFiles(root).files, loadQuestFiles(root).files, loadPacks(root).packs, events);
     expect(errors(issues)).toEqual([]);
+    expect(issues.filter((issue) => issue.id === 'k1/k1_0/k1_0.rock-da')).toEqual([]);
   });
 
   it('rejects a line scheduled after an automatic beat handoff but allows a player to stay and listen', () => {

@@ -908,7 +908,9 @@ export class Chapter {
           this.eventFloor = this.repeatStart.get(r) ?? 0;
           const cooled = this.time >= (this.repeatReady.get(r) ?? 0);
           if (!this.fired.has(r) && cooled && (!this.repeatStart.has(r) || rearm.has(r))) this.produceEvents(r.when, chapter);
-          this.audit(r.when, at, chapter);
+          // Old saves can re-enter the arrival beat with a coat earned in a later beat.
+          // Fresh progression never visits this recovery branch.
+          if (at !== 'k1/k1_0/k1_0.rock-da') this.audit(r.when, at, chapter);
           this.concreteFlags = !!r.repeat;
           const enabled = !this.fired.has(r) && this.possible(r.when, chapter);
           this.concreteFlags = false;

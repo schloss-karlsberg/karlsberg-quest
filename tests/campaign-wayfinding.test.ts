@@ -1,3 +1,5 @@
+import type { QuestFile } from '../src/rpg/types';
+
 import { describe, expect, it, vi } from 'vitest';
 import k1 from '../content/quests/01-kapitel-1.quests.json';
 import k2 from '../content/quests/02-kapitel-2.quests.json';
@@ -268,7 +270,7 @@ describe('quest route updates', () => {
 
   it.each([{ x: 1195, z: -1075 }, { x: 1241, z: -1180 }])('finds a walking leg to moving July Glutlinge at $x/$z', (start) => {
     const w = grounds('1793-07', false);
-    const spawn = k3.quests.find((q) => q.id === 'q.k3.festsaal')!.objectives.find((o) => o.id === 'glut')!.spawn![0]!;
+    const spawn = (k3 as QuestFile).quests.find((q) => q.id === 'q.k3.festsaal')!.objectives.find((o) => o.id === 'glut')!.spawn![0]!;
     const from = { ...start, y: w.heightAt(start.x, start.z) };
     const route = new QuestRoute();
     const budget = new RouteSearchBudget();

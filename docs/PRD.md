@@ -851,3 +851,8 @@ Schwanenweiher before restarting the same patrol and route to the Rondell.
 Ground routes toward a moving kill target keep their search while it stays near
 the planned destination. The navigator updates its aim when the target moves
 farther or comes into direct reach, within the existing route budget.
+
+On short touch screens the resting stick hint yields to captions. The gate
+choice names the current Laterne control, including when input changes while the
+card is open. Laub dates the scene once the visitor reaches 1796 at the
+Taleingang. The VAT objective follows all three Gräben groups in the present.

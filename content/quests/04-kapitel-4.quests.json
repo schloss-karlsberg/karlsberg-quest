@@ -59,12 +59,6 @@
           "text": "Auf der Stufe liegt Papier. Ich lese keine fremden Briefe. Sie schon, das ist Ihr Beruf."
         }
       ],
-      "turnin_lines": [
-        {
-          "speaker": "laub",
-          "text": "Siebzehnhundertsechsundneunzig. Drei Jahre nach dem Feuer. Keiner heizt mehr, und trotzdem riecht es nach Rauch."
-        }
-      ],
       "objectives": [
         {
           "id": "zettel",

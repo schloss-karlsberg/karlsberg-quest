@@ -2246,6 +2246,26 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(heard).toHaveBeenCalledWith(knigge);
   });
 
+  it('updates the visible gate card for rebound keys and touch without reopening the choice', async () => {
+    const initial = createInitialState();
+    initial.era = '1793-02';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_8' };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    Object.assign(game.ctx.input, { bindings: { lantern: ['KeyJ'] }, touchMode: false });
+    game.events.emit('game:start', { resumed: true });
+    game.tick(1);
+    game.events.emit('echo:end', { id: 'clue.k2.fackeln' });
+    game.tick(0.5);
+    const card = game.storyLayer.byTestId('story-choice');
+    expect(card?.textContent).toContain('Mit „J“');
+    Object.assign(game.ctx.input, { touchMode: true });
+    game.tick();
+    expect(game.storyLayer.byTestId('story-choice')).toBe(card);
+    expect(card?.textContent).toContain('Mit „Laterne“');
+    expect(dialogue.choice()).toBe('k2.tor');
+  });
+
   it('says the date at Taleingang and the Hohenburg fact at Westblick once each', async () => {
     const initial = createInitialState();
     initial.era = 'today';
@@ -2259,8 +2279,10 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.tick(0.1);
     game.events.emit('quest:command', { op: 'complete', id: 'q.k4.zettel' });
     game.tick(0.1);
-    expect(heard.filter((line) => /Siebzehnhundertsechsundneunzig/.test(line))).toHaveLength(1);
+    expect(heard.filter((line) => /Siebzehnhundertsechsundneunzig/.test(line))).toHaveLength(0);
     game.era.set('1796');
+    game.tick(0.1);
+    expect(heard.filter((line) => /Siebzehnhundertsechsundneunzig/.test(line))).toHaveLength(1);
     game.dialogue().goto('k4', 'k4_3');
     game.events.emit('quest:command', { op: 'start', id: 'q.k4.karren' });
     game.events.emit('clue:found', { id: 'clue.k4.hohenburg', kind: 'place' });
