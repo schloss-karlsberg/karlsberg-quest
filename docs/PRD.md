@@ -847,3 +847,7 @@ set pieces keep their authored timings.
 
 Retrying the Karlslust from the Tschifflik terrace leads back to the
 Schwanenweiher before restarting the same patrol and route to the Rondell.
+
+Ground routes toward a moving kill target keep their search while it stays near
+the planned destination. The navigator updates its aim when the target moves
+farther or comes into direct reach, within the existing route budget.

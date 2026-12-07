@@ -266,6 +266,31 @@ describe('quest route updates', () => {
     }
   });
 
+  it.each([{ x: 1195, z: -1075 }, { x: 1241, z: -1180 }])('finds a walking leg to moving July Glutlinge at $x/$z', (start) => {
+    const w = grounds('1793-07', false);
+    const spawn = k3.quests.find((q) => q.id === 'q.k3.festsaal')!.objectives.find((o) => o.id === 'glut')!.spawn![0]!;
+    const from = { ...start, y: w.heightAt(start.x, start.z) };
+    const route = new QuestRoute();
+    const budget = new RouteSearchBudget();
+    const blocked = questGroundBlocked(w);
+    const spend = vi.spyOn(budget, 'spend');
+    let next = null;
+    let charged = 0;
+    for (let frame = 0; frame < 60 && !next; frame++) {
+      const now = frame / 10;
+      budget.beginFrame(now);
+      spend.mockClear();
+      next = route.next(from, { x: spawn.x + Math.sin(now), z: spawn.z + Math.cos(now) },
+        '1793-07', blocked, undefined, undefined, now, undefined, '', budget, 4);
+      const expanded = spend.mock.calls.reduce((sum, [, count]) => sum + count, 0);
+      expect(expanded).toBeLessThanOrEqual(ROUTE_NODES_PER_FRAME);
+      charged += expanded;
+    }
+    expect(charged).toBeGreaterThan(ROUTE_NODES_PER_FRAME);
+    expect(next, `expanded ${charged} nodes`).not.toBeNull();
+    expect(next && visibleLeg(from, next, blocked)).toBe(true);
+  });
+
   it('uses the objective marker when the search budget is spent', () => {
     const route = new QuestRoute();
     const goal = { x: 4, z: 0 };
