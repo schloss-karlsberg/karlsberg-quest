@@ -272,6 +272,8 @@ export class PackSim {
   tune: Tuning;
   state: PackState = 'calm';
   stateTime = 0;
+  /** A landing chestnut still sends a hound to investigate the actual sound. */
+  private patrolDistracted = false;
   /** The sight range (m) at which a calm hound would notice you right now (cone visuals). */
   lastSight = 0;
   /** 0..1 HUD threat level. */
@@ -485,6 +487,7 @@ export class PackSim {
     quiet ||= this.pacedHorns;
     this.state = to;
     this.stateTime = 0;
+    if (to !== 'suspicious') this.patrolDistracted = false;
     this.pending.push({ type: 'state', from, to });
     for (const a of this.agents) {
       a.path = [];
@@ -764,6 +767,10 @@ export class PackSim {
     // contact bookkeeping for the chase
     const out = Math.hypot(p.x - this.opt.x, p.z - this.opt.z) > this.opt.radius * 1.5;
     if (any && !waterSafe) {
+      if (this.patrolDistracted) {
+        this.patrolDistracted = false;
+        this.stateTime = 0;
+      }
       this.contactAge = 0;
       this.lastKnown = { x: p.x, z: p.z };
     } else {
@@ -779,7 +786,7 @@ export class PackSim {
   // pack decisions
 
   private get warningWindow(): boolean {
-    return this.mode === 'patrol' && this.state === 'suspicious' && this.stateTime < PATROL_WARNING_SECONDS;
+    return this.mode === 'patrol' && this.state === 'suspicious' && !this.patrolDistracted && this.stateTime < PATROL_WARNING_SECONDS;
   }
 
   private think(dt: number, p: PlayerSense): void {
@@ -1281,6 +1288,7 @@ export class PackSim {
       }
     }
     if (!nearest) return 0;
+    this.patrolDistracted = true;
     nearest.awareness = Math.max(nearest.awareness, NOISE.look);
     this.lastNoise = { x, z };
     this.packAw = Math.max(this.packAw, nearest.awareness);

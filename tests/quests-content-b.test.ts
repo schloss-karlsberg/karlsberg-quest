@@ -92,7 +92,16 @@ describe('contentB: the shape of the chapters', () => {
     for (const q of [...Q3.quests, ...Q4.quests]) {
       const g = 'npc' in q.giver ? q.giver.npc : q.giver.voice;
       expect(allowed.has(g), `${q.id} giver ${g}`).toBe(true);
-      expect(q.offer.length, q.id).toBeGreaterThan(0);
+      if (q.id === 'q.k4.standpunkt') {
+        expect(actions(S4)).toContainEqual(expect.objectContaining({
+          do: 'say', id: 'laub.k4.x.relief', text: expect.stringContaining('zum Brunnen'),
+        }));
+      } else if (q.id === 'q.k4.graeben') {
+        expect(q.kind).toBe('side');
+        expect(q.summary_de).toContain('Danach, heute, der Vergleich');
+      } else {
+        expect(q.offer.length, q.id).toBeGreaterThan(0);
+      }
       expect(q.objectives.length, q.id).toBeGreaterThan(0);
       for (const o of q.objectives) expect(o.text_de.length, `${q.id}.${o.id}`).toBeGreaterThan(4);
       if (q.id !== 'q.k4.zettel') {
