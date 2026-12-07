@@ -396,6 +396,38 @@ it.each([false, true])('teaches the Karlslust sneak when the final Irrlicht fall
   expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining(touchMode ? 'Ducken' : '(C)'), 'receipt');
 });
 
+it('restarts the Karlslust patrol from the Schwanenweiher after a catch', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_11' };
+  const id = 'q.k1.karlslust';
+  initial.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
+    [id]: { state: 'active', counts: { terrasse: 1, rund: 1, baeren: 1, lichter: 5 }, t: 0 },
+  } };
+  const game = await boot(initial, { reducedMotion: true });
+  const pack = vi.fn();
+  game.events.on('threat:configure', (p) => { if (p.kind === 'pack' && p.active) pack(p); });
+  game.initQuests();
+  game.player.teleport(1852, 248);
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 90; i++) game.tick(0.25);
+  expect(game.state.state.systems.story?.objective, JSON.stringify([game.era.current, game.state.state.flags])).toMatchObject({ id: 'k1.rondell' });
+
+  expect(pack).toHaveBeenCalledOnce();
+  game.events.emit('player:caught', { by: 'pack' });
+  for (let i = 0; i < 24; i++) game.tick(0.25);
+  expect(game.era.current).toBe('today');
+  pack.mockClear();
+  game.era.set('1789');
+  for (let i = 0; i < 90; i++) game.tick(0.25);
+  expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.karlslust-retry', x: 1852, z: 248 });
+  expect(pack).not.toHaveBeenCalled();
+  game.player.teleport(1852, 248);
+  for (let i = 0; i < 90; i++) game.tick(0.25);
+  expect(pack).toHaveBeenCalledOnce();
+  expect(game.state.state.systems.story?.objective?.id).toBe('k1.rondell');
+});
+
 it('retires the Taleingang stall hint as soon as the player starts listening', async () => {
   const initial = createInitialState();
   initial.era = '1796';

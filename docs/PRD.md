@@ -844,3 +844,6 @@ Historical context stays available in the quest journal.
 Patrols growl and investigate in place for three game seconds before they can
 chase. Breaking contact in that window sheds suspicion quickly. Scripted chase
 set pieces keep their authored timings.
+
+Retrying the Karlslust from the Tschifflik terrace leads back to the
+Schwanenweiher before restarting the same patrol and route to the Rondell.

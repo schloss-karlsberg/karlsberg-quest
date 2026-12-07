@@ -3274,6 +3274,24 @@
           ]
         },
         {
+          "id": "k1_11.retry-mark",
+          "when": { "all": [{ "era": "today" }, { "quest": { "id": "q.k1.karlslust", "objective": "lichter", "gte": 5 } }] },
+          "repeat": true,
+          "do": [{ "do": "flag", "set": { "k1.karlslust.reapproach": true, "k1.karlslust.at-pond": null } }]
+        },
+        {
+          "id": "k1_11.retry",
+          "when": { "all": [{ "era": "1789" }, { "flag": "k1.karlslust.reapproach" }, { "not": { "flag": "k1.karlslust.at-pond" } }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k1.karlslust-retry", "text": "Zurück zum Schwanenweiher. Dort beginnt der Schleichweg.", "x": 1852, "z": 248 }]
+        },
+        {
+          "id": "k1_11.retry-reached",
+          "when": { "all": [{ "flag": "k1.karlslust.reapproach" }, { "enter": { "x": 1852, "z": 248, "r": 18, "era": "1789" } }] },
+          "repeat": true,
+          "do": [{ "do": "flag", "set": { "k1.karlslust.at-pond": true } }]
+        },
+        {
           "id": "k1_11.lichter",
           "when": {
             "all": [
@@ -3309,6 +3327,10 @@
               {
                 "era": "1789"
               },
+              { "any": [
+                { "not": { "flag": "k1.karlslust.reapproach" } },
+                { "flag": "k1.karlslust.at-pond" }
+              ] },
               {
                 "quest": {
                   "id": "q.k1.karlslust",
@@ -3364,8 +3386,10 @@
           ]
         }
       ],
+      "exit": [{ "do": "flag", "set": { "k1.karlslust.reapproach": null, "k1.karlslust.at-pond": null } }],
       "complete": {
         "all": [
+          { "any": [{ "not": { "flag": "k1.karlslust.reapproach" } }, { "flag": "k1.karlslust.at-pond" }] },
           {
             "enter": {
               "x": 1815,
