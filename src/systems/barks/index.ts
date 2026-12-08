@@ -248,7 +248,7 @@ class BarksRuntime {
 
   private idleQuiet(): boolean {
     const { state, ui } = this.ctx;
-    return !!ui.cards?.climax || !!ui.hud.acting?.('combat') || !!ui.hud.acting?.('hunt') ||
+    return !!ui.cards?.climax || !!ui.hud?.acting?.('combat') || !!ui.hud?.acting?.('hunt') ||
       this.inlineChoice || this.fireActive || state.state.systems.fx?.fire?.active === true ||
       this.room?.some((room) => this.smoky.has(room)) === true;
   }

@@ -266,7 +266,6 @@ class Combat {
   private readonly clearDir = new Vector3();
   private readonly stonePoint = new Vector3();
   private readonly stoneForward = new Vector3();
-  private readonly stoneCue = h('div.kqc-stone-cue', { role: 'status', hidden: true });
 
   /**
    * Laub's opening lesson on its way: it counts as taught once her line has been shown whole
@@ -351,8 +350,7 @@ class Combat {
     this.visuals.setAssets(ctx.quality.level === 'low' ? null : ctx.assets);
     ctx.quality.listeners.push((_p, level) => this.visuals.setAssets(level === 'low' ? null : ctx.assets));
     this.hud = new CombatHud(ctx.ui.hud, ctx.ui.layer('combat'));
-    ctx.ui.layer('combat').append(this.stoneCue);
-    ctx.combatTargetBar = (id) => this.hud.hasPip(id);
+    ctx.combatTargetBar = (id) => this.hud.hasPip?.(id) === true;
     ctx.ui.bossBand?.watch(this.hud.tell);
     this.targeting = new Targeting(ctx.scene, ctx.ui.layer('combat'));
     this.viewmodel.setStage(stageOf(ctx.state.state.systems.progression?.equipped?.weapon));
@@ -606,7 +604,6 @@ class Combat {
     delete this.ctx.combatDodgeInvulnerable;
     delete this.ctx.combatSavePose;
     delete this.ctx.combatTargetBar;
-    this.stoneCue.remove();
     this.visuals.dispose();
   }
 
@@ -1828,12 +1825,12 @@ class Combat {
     const dx = stone ? stone.x - cam.position.x : 0;
     const dz = stone ? stone.z - cam.position.z : 0;
     const behind = !!stone && dx * this.stoneForward.x + dz * this.stoneForward.z < 0;
-    this.stoneCue.hidden = !behind || ctx.ui.hud.staged;
-    if (behind) {
+    let cue: string | null = null;
+    if (behind && !ctx.ui.hud.staged) {
       const right = -this.stoneForward.z * dx + this.stoneForward.x * dz > 0;
-      const text = right ? `${t('combat.hazard.behind')} ↱` : `↰ ${t('combat.hazard.behind')}`;
-      if (text !== this.stoneCue.textContent) this.stoneCue.textContent = text;
+      cue = right ? `${t('combat.hazard.behind')} ↱` : `↰ ${t('combat.hazard.behind')}`;
     }
+    this.hud.setStoneCue?.(cue);
     this.audio.heartbeat(dt, lowHp);
   }
 

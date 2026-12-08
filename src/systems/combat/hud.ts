@@ -321,6 +321,13 @@ export class CombatHud {
   private readonly bossTrack: HTMLElement;
   private readonly vignette: HTMLElement;
   private readonly low: HTMLElement;
+  private readonly stoneCue = el('div', 'kqc-stone-cue');
+
+  setStoneCue(text: string | null): void {
+    this.stoneCue.hidden = text === null;
+    if (text !== null && this.stoneCue.textContent !== text) this.stoneCue.textContent = text;
+  }
+
   hasPip(id: string): boolean {
     return this.pipEls.has(id);
   }
@@ -342,6 +349,9 @@ export class CombatHud {
   private readonly dazzleEl: HTMLElement;
 
   constructor(docker: Docker, layer: HTMLElement) {
+    this.stoneCue.setAttribute('role', 'status');
+    this.stoneCue.hidden = true;
+    layer.append(this.stoneCue);
     installCss();
     this.layer = layer;
     layer.classList.remove('kq-hidden');
