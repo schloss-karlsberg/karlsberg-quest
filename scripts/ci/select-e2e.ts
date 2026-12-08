@@ -2,7 +2,7 @@
  * Decide which end-to-end specs a run needs (.github/workflows/e2e.yml, job "Select specs and build").
  *
  * Pull requests run the specs that their changed paths can affect (e2e-areas.ts) plus smoke, the
- * full suite when shared code changed, and the quick tier for docs, tasks or unit tests.
+ * full suite when shared code changed, and the quick tier for unit tests. Docs and tasks can skip.
  * A pull request from a fork always runs the full suite.
  * The merge queue, pushes to main and manual runs without a spec list run the full suite.
  *
@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { posix } from 'node:path';
 import { describeShards, planE2eShards, QUICK_SPEC, shardLimit, SLOW_SPEC, specName } from '../dev/plan-e2e-shards.ts';
+import { docsOnly } from './docs-only.ts';
 import { ALWAYS_SPECS, AREA_RULES, FULL_LABEL, type AreaRule } from './e2e-areas.ts';
 
 export type Mode = 'none' | 'selected' | 'full';
@@ -211,6 +212,7 @@ export function selectE2e(input: SelectInput): Selection {
     return full(`shared code or a path without a rule changed: ${fullPaths.slice(0, 3).join(', ')}${more}`, rows);
   }
   if (!affected) {
+    if (docsOnly(input.changed)) return { mode: 'none', specs: [], reason: 'documentation and task changes only', rows };
     return repo.specs.includes(QUICK_SPEC)
       ? { mode: 'selected', specs: [QUICK_SPEC], reason: 'only the quick browser check is needed', rows }
       : full('the quick browser spec is missing', rows);

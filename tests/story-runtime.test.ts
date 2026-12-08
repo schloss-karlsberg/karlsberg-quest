@@ -120,6 +120,25 @@ class Element {
   }
 }
 
+// A boot always creates fresh game state. ContentDB is a read-only index of the fixture packs.
+const contentByOptions = new Map<string, ContentDB>();
+
+function storyContent(campaign: boolean, withChronik: boolean, withK3: boolean): ContentDB {
+  const key = campaign ? 'campaign' : `${withChronik}/${withK3}`;
+  const existing = contentByOptions.get(key);
+  if (existing) return existing;
+  const content = campaign ? new ContentDB(Object.entries(import.meta.glob<ContentPack>('/content/packs/*.pack.json', { eager: true, import: 'default' }))
+    .map(([file, pack]) => ({ file, pack }))) : new ContentDB([
+    { file: 'tour.pack.json', pack: tourPack as ContentPack },
+    { file: 'kapitel-2.pack.json', pack: k2Pack as ContentPack },
+    { file: 'kapitel-4.pack.json', pack: k4Pack as ContentPack },
+    ...(withChronik ? [{ file: 'kapitel-1.pack.json', pack: k1Pack as ContentPack }] : []),
+    ...(withK3 ? [{ file: 'kapitel-3.pack.json', pack: k3Pack as ContentPack }] : []),
+  ]);
+  contentByOptions.set(key, content);
+  return content;
+}
+
 async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false, withK3 = false, storage = new MemoryStorage() } = {}) {
   vi.stubGlobal('Node', Element);
   vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, removeEventListener: noop, body: new Element(), documentElement: { hasAttribute: () => true } });
@@ -167,14 +186,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     events, state, save, era, player, scene: new Scene(), t,
     assets: { licences: async () => null },
     params: new URLSearchParams(campaign ? 'nofind&faststep' : ''),
-    content: campaign ? new ContentDB(Object.entries(import.meta.glob<ContentPack>('/content/packs/*.pack.json', { eager: true, import: 'default' }))
-      .map(([file, pack]) => ({ file, pack }))) : new ContentDB([
-      { file: 'tour.pack.json', pack: tourPack as ContentPack },
-      { file: 'kapitel-2.pack.json', pack: k2Pack as ContentPack },
-      { file: 'kapitel-4.pack.json', pack: k4Pack as ContentPack },
-      ...(withChronik ? [{ file: 'kapitel-1.pack.json', pack: k1Pack as ContentPack }] : []),
-      ...(withK3 ? [{ file: 'kapitel-3.pack.json', pack: k3Pack as ContentPack }] : []),
-    ]),
+    content: storyContent(campaign, withChronik, withK3),
     camera: new PerspectiveCamera(55),
     post: { uniforms: { uDesaturate: { value: 0 } } },
     renderer: { domElement: { height: 360 } },

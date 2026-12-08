@@ -838,3 +838,78 @@ result job queued for 2m 19s. Its measured plan, longest browser job and result 
 for 2m 15s. Its browser jobs waited up to 8m 38s, and the 10m 54s shard included the retry.
 Repeating the cap replay with both new timing reports still favored 18 matrix jobs across
 the tested staggers (12m 43s overlap median, versus 13m 15s at 19 and 14m 47s at 10).
+
+### Round 13 unit Gates baseline
+
+The five latest green PR Gates runs and the five latest green Pages runs on `main`
+gave the baseline below. Gates has no push trigger. Pages ran the same four commands
+on `main` across its check and build jobs. Workflow wall time includes queueing and,
+for Pages, deployment. All times are seconds. The cache column is the number of pnpm
+store restores (one per PR job and two per Pages run). Per-file durations came from
+the Vitest lines in the hosted logs.
+
+| Run | Ref | Wall | Install | Typecheck | Unit | Validate | Build | Files | Sum of file time | Sum / unit wall | Passes | Store hits |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [48053624993](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48053624993) | PR | 317 | 1 | 3 | 258 | 0 | 4 | 300 | 689.2 | 2.67 | 4558 | 1 |
+| [48048086745](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48048086745) | PR | 432 | 1 | 5 | 405 | 2 | 5 | 300 | 1090.1 | 2.69 | 4554 | 1 |
+| [48045047061](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48045047061) | PR | 415 | 2 | 4 | 383 | 1 | 5 | 292 | 1022.4 | 2.67 | 4538 | 1 |
+| [48044438844](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48044438844) | main | 506 | 1 | 4 | 254 | 1 | 4 | 292 | 662.0 | 2.61 | 4472 | 2 |
+| [48043899361](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48043899361) | PR | 481 | 1 | 4 | 349 | 1 | 6 | 300 | 922.9 | 2.64 | 4554 | 1 |
+| [48043299984](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48043299984) | PR | 327 | 2 | 3 | 296 | 1 | 5 | 293 | 784.5 | 2.65 | 4507 | 1 |
+| [48041940323](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48041940323) | main | 396 | 1 | 4 | 294 | 1 | 6 | 292 | 774.2 | 2.63 | 4472 | 2 |
+| [48009604043](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48009604043) | main | 353 | 1 | 3 | 290 | 1 | 6 | 289 | 754.6 | 2.60 | 4422 | 2 |
+| [48007066684](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48007066684) | main | 971 | 1 | 4 | 295 | 1 | 4 | 289 | 794.0 | 2.69 | 4422 | 2 |
+| [47977245263](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/47977245263) | main | 297 | 1 | 3 | 213 | 1 | 6 | 288 | 511.8 | 2.40 | 4362 | 2 |
+
+Median file times across runs in which each file appeared follow. The top twenty account
+for 94.5% of the 825.1 s sum of file medians. Sum divided by unit wall estimates effective
+file concurrency, about 2.4–2.7 in this sample. File durations include contention while
+other workers run, so the ratio is not a CPU utilization percentage.
+
+| Unit test file | Median seconds | Share |
+| --- | ---: | ---: |
+| `tests/campaign-wayfinding-hunt.test.ts` | 278.60 | 33.8% |
+| `tests/campaign-wayfinding-indoor.test.ts` | 85.12 | 10.3% |
+| `tests/campaign-wayfinding.test.ts` | 71.72 | 8.7% |
+| `tests/campaign-wayfinding-k3.test.ts` | 70.37 | 8.5% |
+| `tests/campaign-wayfinding-k2.test.ts` | 64.41 | 7.8% |
+| `tests/story-runtime.test.ts` | 54.82 | 6.6% |
+| `tests/campaign-wayfinding-k1.test.ts` | 43.98 | 5.3% |
+| `tests/campaign-wayfinding-k4.test.ts` | 25.37 | 3.1% |
+| `tests/festsaal-room.test.ts` | 19.16 | 2.3% |
+| `tests/combat-balance.test.ts` | 17.45 | 2.1% |
+| `tests/combat-interior-fights.test.ts` | 12.43 | 1.5% |
+| `tests/campaign-camera-interior.test.ts` | 9.71 | 1.2% |
+| `tests/travel-cache-margin.test.ts` | 6.01 | 0.7% |
+| `tests/voice-service.test.ts` | 4.97 | 0.6% |
+| `tests/combat-steinfresser.test.ts` | 3.30 | 0.4% |
+| `tests/npc-encounter.test.ts` | 3.19 | 0.4% |
+| `tests/scenery.test.ts` | 2.64 | 0.3% |
+| `tests/camera-palace.test.ts` | 2.54 | 0.3% |
+| `tests/flaschen.test.ts` | 2.31 | 0.3% |
+| `tests/interiors-runtime.test.ts` | 1.72 | 0.2% |
+
+### Round 13 hosted unit layout
+
+Four Vitest jobs use `--shard=i/4`. The CI sequencer assigns discovered files by descending
+weight from `scripts/ci/unit-file-ms.json`, with a small fallback for new and fast files.
+Each file runs on one shard. The unweighted four-way hash split from the latest PR file set
+was estimated at 34 / 564 / 179 / 49 seconds of summed file time, before runner startup.
+The largest file sets the floor for the longest shard. Keep the weights current by taking
+medians from comparable green runs and keeping entries of at least one second.
+
+Each shard publishes `unit-timings-<n>` with file and case times, case timeouts, worker count
+and runner core count. The final Gates job checks all four reports and prints the total passes.
+GitHub Actions also reports the wall time of each job and step, including setup and cache
+restore. For a hosted single-job comparison on the same commit, dispatch Gates with
+`gh workflow run gates.yml -f unit_baseline=true --ref <branch>`. Local `pnpm test`
+still discovers and runs all files in one invocation.
+
+The browser plan still builds Vite once and shares `e2e-dist` with Quick and all regular
+shards. The Chromium cache key is scoped to the runner OS, architecture and Playwright
+version, so unrelated lockfile changes can use it. A restored legacy key with the same
+Playwright version also supplies Chromium. Task files and Markdown at the root or in `.github/`, `.claude/` and
+`.agents/` report all three named checks without a build, Vitest or Chromium. Other docs (`docs/`,
+the story bible, Markdown under `scripts/`) skip Chromium but run every Gates job, because unit
+tests read them (`scripts/ci/docs-only.ts`). Forks and the `full-e2e` label still
+get full browser coverage.

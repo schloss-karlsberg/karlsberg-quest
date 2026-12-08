@@ -69,9 +69,12 @@ check is skipped under load. Absolute fps targets belong in dedicated GPU benchm
 
 ## The four gates
 
-Run all four before you open a pull request. The Gates workflow (`.github/workflows/gates.yml`)
-runs them on every pull request and reports in about a minute. The Pages workflow runs them on
-pushes to `main` before the deploy.
+Run all four before you open a pull request. On code pull requests and merge groups, four
+hosted Vitest shards run beside the typecheck, validation and production build job. The
+final `Gates` check reports the combined result and the unit test counts. Pages uses the
+same unit shards and waits for every gate before deploying. Local `pnpm test` runs the whole
+suite. See the [hosted measurements](docs/e2e-ci-coverage.md#round-13-unit-gates-baseline)
+for the baseline and the cost of the longest files.
 
 ```sh
 pnpm typecheck    # tsc --noEmit
@@ -152,10 +155,17 @@ decides:
 
 | The pull request changes | Browser coverage |
 | --- | --- |
-| Only docs, `.mc/` task files, unit tests or developer tooling | Quick browser checks |
+| Only `.mc/` task files or Markdown at the root or in `.github/`, `.claude/`, `.agents/` | Gates, Quick browser checks and End-to-end tests report success without starting Vitest or Chromium |
+| Only other docs (`docs/`, the story bible, Markdown under `scripts/`) | Gates in full (unit tests read some docs); both browser checks report success without Chromium |
+| Only unit tests or developer tooling | Quick browser checks |
 | A feature system, content, a spec or an e2e helper | Quick browser checks, smoke and covering tests |
 | Shared code, a workflow, CI scripts or a path without a rule | Full merge suite, with quick checks reporting first |
 | Anything, from a fork | Full merge suite and quick checks |
+
+Documentation bypass applies to pull requests with a known, nonempty diff
+(`scripts/ci/docs-only.ts`). Bundled release notes and other Markdown in game or test inputs
+still use the applicable checks. A pull request that changes `scripts/ci/` or a workflow
+always runs every gate. The `full-e2e` label and fork policy keep their full browser coverage.
 
 - See what your branch will run, before you push: `node scripts/ci/select-e2e.ts` (committed
   changes against `origin/main`; `--base <ref>` picks another base). On the pull request, the

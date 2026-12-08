@@ -825,12 +825,14 @@ placement against terrain water and room/footprint polygons). UI texts from the 
   for a full run and ten for a path selection. Each job runs one worker.
   The "Quick browser checks" job runs alongside the test shards. `scripts/ci/select-e2e.ts`
   selects covering specs for pull requests, sends shared changes to the full merge suite,
-  and reports immediately for docs, task files and unit tests. Manual selection uses exact spec
-  names. A merge group always runs the full merge suite on the combined commit.
+  and can skip browser startup for docs-only and task-only pull requests while Quick still
+  reports a result. Unit-only changes run Quick. Manual selection uses exact spec names.
+  A merge group always runs the full merge suite on the combined commit.
   The always-reporting "End-to-end tests" job checks the result and publishes timing data,
   merged across shards by `scripts/ci/e2e-timings.ts`. The separate campaign workflow plays
   through from title to credits after a push to `main` or on demand. The "Gates" workflow
-  runs typecheck, unit tests, content validation and a production build for PRs and merge groups.
+  aggregates four Vitest shards and a parallel typecheck, content validation and production build
+  job. The same unit matrix runs before the Pages deployment.
 - E2E (`e2e/smoke.spec.ts`, Chromium + SwiftShader WebGL): title → content note → name → paper map → "Tour starten" → game
   starts; every era and scan mode render with no console errors / failed requests; walking,
   crouch, spirit view rules and a save round trip.
