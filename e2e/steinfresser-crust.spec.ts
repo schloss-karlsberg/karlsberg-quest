@@ -18,7 +18,8 @@ const FIELD = { x: 1452, z: -640, yaw: 330 };
 async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
   await page.evaluate(() => window.kq!.screenshotReady(3));
   const { width, height } = page.viewportSize()!;
-  await info.attach(`steinfresser-${name}-${width}x${height}`, { body: await page.screenshot({ timeout: ciScale(60_000) }), contentType: 'image/png' });
+  const reduced = info.title.includes('reduced') ? '-reduced' : '';
+  await info.attach(`steinfresser-${name}-${width}x${height}${reduced}`, { body: await page.screenshot({ timeout: ciScale(60_000) }), contentType: 'image/png' });
 }
 
 const crust = (page: Page) => page.evaluate(() => {
@@ -53,7 +54,8 @@ for (const [label, reduced, viewport] of [
       c.kill();
       c.god(true);
       c.heal();
-      c.spawn('steinfresser', { dist: 3.1, group: 'r22.crust', tier: 2 });
+      // a little to the right of the view, so the avatar does not stand in front of it
+      c.spawn('steinfresser', { dist: 3.4, angle: 24, group: 'r22.crust', tier: 2 });
       c.freeze(true);
       k.step(30);
       const e = c.sim()!.enemies.find((x) => x.group === 'r22.crust')!;

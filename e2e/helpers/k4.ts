@@ -600,11 +600,20 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
     return k.npc!.state().near;
   });
   expect(near).toBe('pikeur');
-  await page.evaluate(() => {
+  // Jost's farewell is counted if it was on screen at any point after the hand-over
+  const shownMark = await page.evaluate(() => window.kq!.story!.shown().length);
+  // A climax beat (round 22): Jost takes the quest in his own lines as the conversation opens,
+  // with no turn-in card before his first word. The payout card waits for Morgengrauen.
+  const jost = await page.evaluate(() => {
     const k = window.kq!;
     k.npc!.talk('pikeur');
+    const first = k.npc!.state().line?.id ?? null;
+    const card = k.ctx.ui.cards.showing;
     k.npc!.drain();
+    return { first, card };
   });
+  expect(jost.first, JSON.stringify(jost)).toBeTruthy();
+  expect(jost.card, JSON.stringify(jost)).not.toBe('reward');
   await shot(page, '05-jost');
   await page.evaluate(() => {
     const k = window.kq!;
@@ -612,12 +621,6 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
     k.npc!.drain();
     k.npc!.close();
   });
-  await run(page, 1);
-  expect(await quest(page, 'q.k4.stellen')).toBe('ready');
-  // Jost's farewell plays while the reward and level cards are clicked away (their real-time animation
-  // costs game time): count it if it was on screen at any point after the turn-in
-  const shownMark = await page.evaluate(() => window.kq!.story!.shown().length);
-  await questTalk(page, 'pikeur', 'q.k4.stellen');
   await run(page, 2);
   expect(await quest(page, 'q.k4.stellen')).toBe('done');
   expect((await items(page))['item.horn']).toBe(1);

@@ -412,14 +412,19 @@ export function steinfresser(seed: number): BodyTemplate {
   // while the thing cannot strike.
   const SLAB: V3 = [0.6 * k, 0.56 * k, 0.48 * k];
   const SLAB2: V3 = [0.5 * k, 0.46 * k, 0.4 * k];
-  b.shape('block', [0, 1.2, 0.5], [0.84, 0.72, 0.14], SLAB, { bone: 'crust', mat: MAT.stone, rx: 0.1 })
-    .shape('block', [0, 0.76, 0.44], [0.62, 0.3, 0.14], SLAB2, { bone: 'crust', mat: MAT.stone, rx: -0.08 })
-    .shape('block', [0.52, 1.52, 0.34], [0.46, 0.4, 0.14], SLAB2, { bone: 'crust', mat: MAT.stone, ry: -0.55, rz: -0.12 })
-    .shape('block', [-0.52, 1.52, 0.34], [0.46, 0.4, 0.14], SLAB2, { bone: 'crust', mat: MAT.stone, ry: 0.55, rz: 0.12 });
-  const SEAM: V3 = [1, 0.82, 0.4];
-  b.solid([0.04, 1.2, 0.585], [0.055, 0.66, 0.03], [0.1, 0.06, 0.03], { bone: 'seam', em: SEAM, rz: 0.36, mat: MAT.smooth })
-    .solid([-0.17, 1.38, 0.585], [0.045, 0.32, 0.03], [0.1, 0.06, 0.03], { bone: 'seam', em: SEAM, rz: -0.72, mat: MAT.smooth })
-    .solid([0.21, 1.0, 0.585], [0.045, 0.28, 0.03], [0.1, 0.06, 0.03], { bone: 'seam', em: SEAM, rz: -0.9, mat: MAT.smooth });
+  // three chest slabs with joints between them, a belly slab and two shoulder slabs
+  b.shape('block', [-0.23, 1.38, 0.5], [0.4, 0.38, 0.14], SLAB, { bone: 'crust', mat: MAT.stone, rx: 0.1, rz: 0.05 })
+    .shape('block', [0.23, 1.37, 0.5], [0.4, 0.36, 0.14], SLAB2, { bone: 'crust', mat: MAT.stone, rx: 0.1, rz: -0.04 })
+    .shape('block', [0, 1.0, 0.5], [0.8, 0.3, 0.14], SLAB, { bone: 'crust', mat: MAT.stone, rx: 0.04 })
+    .shape('block', [0, 0.72, 0.44], [0.58, 0.2, 0.14], SLAB2, { bone: 'crust', mat: MAT.stone, rx: -0.08 })
+    .shape('block', [0.54, 1.54, 0.32], [0.44, 0.36, 0.14], SLAB2, { bone: 'crust', mat: MAT.stone, ry: -0.55, rz: -0.12 })
+    .shape('block', [-0.54, 1.54, 0.32], [0.44, 0.36, 0.14], SLAB2, { bone: 'crust', mat: MAT.stone, ry: 0.55, rz: 0.12 });
+  // the seams: the joints between the chest slabs and a crack running down the lower one
+  const SEAM: V3 = [1, 0.8, 0.36];
+  const DARK: V3 = [0.07, 0.05, 0.04];
+  b.solid([0.0, 1.37, 0.57], [0.08, 0.4, 0.03], DARK, { bone: 'seam', em: SEAM, rz: 0.1, mat: MAT.smooth })
+    .solid([0, 1.17, 0.57], [0.86, 0.08, 0.03], DARK, { bone: 'seam', em: SEAM, rz: -0.03, mat: MAT.smooth })
+    .solid([0.14, 1.0, 0.585], [0.07, 0.34, 0.03], DARK, { bone: 'seam', em: SEAM, rz: 0.55, mat: MAT.smooth });
   for (const [x, y, z, rz] of [
     [0.28, 1.45, -0.42, -0.35],
     [-0.24, 1.55, -0.4, 0.3],

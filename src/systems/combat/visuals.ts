@@ -1934,7 +1934,8 @@ export class CombatVisuals {
       this.bodyMatrix(e, v, CORE_PART(1.2 * e.size, 0.62 * e.size), _m);
       _p.setFromMatrixPosition(_m);
       const bare = crust === 'broken';
-      this.glows.push(_p.x, _p.y, _p.z, (bare ? 0.5 : 0.62) * e.size, (f.reducedFlash ? 1.1 : 1.7) * (0.45 + 0.55 * vis) * lens, 1, bare ? 0.42 : 0.82, bare ? 0.1 : 0.4, 6);
+      // (faint over the lit seams, so the joints keep their shape)
+      this.glows.push(_p.x, _p.y, _p.z, (bare ? 0.5 : 0.34) * e.size, (bare ? (f.reducedFlash ? 1.1 : 1.7) : 0.55) * (0.45 + 0.55 * vis) * lens, 1, bare ? 0.42 : 0.82, bare ? 0.1 : 0.4, 6);
     }
     // gebannt: a turning pale ring under it
     if (stunned && !dissolving) {
@@ -2010,10 +2011,10 @@ export function sealClosedPulse(time: number, reducedFlash = false): number {
 /** Heart glow of a crusted enemy: dull behind the slabs, bare once they are off. */
 export const CRUST_LOOK = { hidden: 0.35, bare: 2.6 } as const;
 
-/** Emission of the crack across the chest slab: faint while closed, lit while it cannot strike. */
+/** Emission of the joints between the chest slabs: dark while closed, lit while it cannot strike. */
 export function crustSeamGlow(state: CrustState, steady: boolean): number {
   if (state === 'cracked') return steady ? 2.4 : 3.6;
-  return state === 'closed' ? 0.45 : 0;
+  return state === 'closed' ? 0.12 : 0;
 }
 
 export function mirrorCoreGlow(time: number, cracked: boolean, steady: boolean): number {
