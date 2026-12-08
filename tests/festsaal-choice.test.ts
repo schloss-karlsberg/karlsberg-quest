@@ -8,6 +8,7 @@
  */
 import { Scene, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import chapter3Quests from '../content/quests/03-kapitel-3.quests.json';
 import chapter3 from '../content/story/03-kapitel-3.story.json';
 import { loadBundledContent } from '../src/content/db';
 import type { GameContext } from '../src/core/context';
@@ -173,9 +174,9 @@ describe('the Festsaal beat as written', () => {
     const { hanne, griff, tuer } = dressedSpots();
     expect(spawn.room).toBe(HALL);
     expect(Math.hypot(spawn.x - hanne[0], spawn.z - hanne[1])).toBeLessThan(0.02);
-    // the handle is in her hand, half a metre in front of her, and she stands at the door it came from
+    // the handle is in her hand, half a metre in front of her, and she stands beside the door it came from
     expect(Math.hypot(griff[0] - hanne[0], griff[1] - hanne[1])).toBeCloseTo(0.55, 2);
-    expect(Math.hypot(tuer[0] - hanne[0], tuer[1] - hanne[1])).toBeLessThan(1.3);
+    expect(Math.hypot(tuer[0] - hanne[0], tuer[1] - hanne[1])).toBeLessThan(2);
   });
 
   it('explains the choice with spoken lines and the objective, and never with a notice the room holds back', () => {
@@ -183,8 +184,11 @@ describe('the Festsaal beat as written', () => {
     // (`cards.hold('festsaal')`), so it came 11 s after the timeout.
     const toasts = all.filter((a) => a.do === 'toast').map((a) => (a as { text: string }).text);
     expect(toasts.filter((text) => /Drei Dinge|Geh hin/.test(text))).toEqual([]);
+    // the tracker shows the quest's step while the quest leads, else the story's line: the same words
     const objective = (k3_4.on ?? []).find((reaction) => reaction.id === 'im-festsaal')!.do[0] as { text: string };
-    for (const word of ['Türgriff', 'Dukaten', 'Uhr', 'Treppentür']) expect(objective.text).toContain(word);
+    const step = (chapter3Quests.quests.find((quest) => quest.id === QUEST)!.objectives.find((o) => o.id === 'wahl')! as { text_de: string }).text_de;
+    expect(step).toBe(objective.text);
+    for (const word of ['Türgriff', 'Dukat', 'Uhr', 'Treppentür']) expect(objective.text).toContain(word);
     // no key name in the objective: the prompt at the thing shows the key or the touch button
     expect(objective.text).not.toMatch(/\bE\b|\{/);
   });

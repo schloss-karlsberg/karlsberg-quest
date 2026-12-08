@@ -180,7 +180,9 @@ Queued and active lines from those reactions also expire. K2 uses it for Jost's 
 parforce pack never spawns in the present.
 
 **Chapter 3 recovery.** The Festsaal restages its objects while the choice is still open in July
-1793. The fallback counts 50 seconds spent in the upper Festsaal in that era. A saved
+1793. Hanne's and Laub's lines explain the choice; then the gauge `k3.wahl` („Hanne wartet“, 90 s)
+runs while the player is in the upper Festsaal in that era, and takes `nichts` when it is full.
+Leaving the hall stops the gauge, and it starts again on the way back in. A saved
 `choice.k3.objekt` restores `festsaal.took` on load. A checkpoint retry or chapter replay keeps the
 completed choice and its original charm payout. The choice beat releases Hanne for the gate
 turn-in when it exits. The garden, gate and kennel beats reassert the same jaguar spawn in July

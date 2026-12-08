@@ -247,7 +247,10 @@ steps: `blocked` (footprints, solids and interior walls from the knee to 3.4 m o
 the allocation-free `FootprintCollider.hits` / `PlanQuery.hits`; a solid with a `top` below the
 lens is passed over) and `space` (`world.spaceAt`:
 −1 outdoors, a room index, −2 a door reveal / wall mass; the boom never leaves the character's
-space, so no lens through a door, the Durchfahrt or into a stair block) end it; terrain does not:
+space, so no lens through a door, the Durchfahrt or into a stair block; the one exception is
+`doorView`, interiors' `doorViewAt`: through the double door of a `festsaal` room the lens may
+stay up to 2.8 m beyond the opening, inside its width, and a boom whose shoulder side ends at the
+jamb swings in behind the head, so the camera follows the player through that door) end it; terrain does not:
 rising ground **cranes** the boom up (the lift `max(deficit / t) · length`, ≤ 2.6 m, else the boom
 ends where it still fits) → in at once, out gently → an enemy within 1.3 m of the lens lifts it
 over the body (≤ 1.3 m) → ground and ceiling clamps → the view is the player's yaw and pitch with
@@ -1866,8 +1869,12 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   (`beams.ts`: they tip at one end, swing, fall and lie glowing; no collider; reduced motion: just
   there). The Festsaal choice (K3, `festsaal.ts`): story cue `festsaal:objects {room}` places four
   things — the handle in Hanne's hand, the ducat on the sill, the gilt clock on its console, the
-  way out at the door — each with a glint drawn after the smoke (in `B01.2.og-festsaal` the clock
-  and the ducat stand on the world set's console / ledge: `festsaalSpots(…, anchors)`); facing one in reach shows
+  way out on the threshold of the stair door — the three things each with a glint, a still column
+  of light and a floor ring drawn after the smoke (in `B01.2.og-festsaal` the clock, the ducat and
+  the handle are on the world set's console, ledge and in Hanne's hand: `festsaalSpots(…, anchors)`).
+  `festsaalOffer` (pure): the nearest thing within `ITEM_REACH` 1.5 m is offered whichever way the
+  player looks; else the way out, within 1.5 m of the door, to a player who has been `EXIT_AFTER`
+  2.5 m into the room and looks towards the door. The offer shows
   „E – …“ (`e.owner` flag: the Chronik and Hanne (`npc.hush`) leave E alone), E sets
   `festsaal.took` = tuergriff | dukat | uhr | nichts; `festsaal:clear` removes them. Hooks
   `kq.interiors.festsaal()` / `festsaalTake(key)`. Cleared on `threat:configure {fire, active:false}`
@@ -1954,9 +1961,11 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   menagerie (barred cages with name plates, the iron bear boxes, a paddock, "Menagerie" / "Bären" /
   "Das Rund" boards), the Festsaal on 28 July 1793 (the ledge and the spots for the clock and
   the ducat — the pickups themselves are interiors' `festsaal.ts` — the handle-less door, stacked paintings, a toppled chair, the fallen chandelier; round
-  3: two portraits and a pier glass on the north wall, an askew painting by the door, pale patches
-  where the stacked ones hung, two fauteuils and a canapé, the second chandelier still hanging with
-  burning candles; not solid — upper floor) and the Zwinger today (kennel footings in two rows with
+  3: two portraits on the north wall either side of the stair door, an askew painting in the west
+  corner, pale patches where the stacked ones hung, two fauteuils and a canapé, the second
+  chandelier still hanging with burning candles, its lowest crystal 2.9 m up; round 22: the pier
+  glass and the clock's console on the south wall west of the handle-less door, Hanne's place
+  east of it, the ducat's ledge at the southern window, `festsaalSpots()`; not solid — upper floor) and the Zwinger today (kennel footings in two rows with
   thresholds and posts, not solid (the finale walks there), enamel bowls in a row, straw, the old kennel, a board "Hier
   standen die Hundezwinger", three lanterns). `ehrenhof-weg` (1789–1793-07): a finger post in the
   corner where the Corps de logis meets the north wing ("Zum Garten — durch die Durchfahrt") and

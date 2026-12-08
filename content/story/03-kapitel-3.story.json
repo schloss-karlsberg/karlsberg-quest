@@ -441,7 +441,7 @@
       "enter": [
         { "do": "flag", "set": { "fire.hold": true } },
         { "do": "memorial", "id": "k3.festsaal", "room": "B01.2.og-festsaal" },
-        { "do": "npc", "op": "spawn", "npc": "hanne", "room": "B01.2.og-festsaal", "x": 1266.24, "z": -1124.15, "era": "1793-07", "chapter": "k3h", "yaw": 355, "mood": "warm" },
+        { "do": "npc", "op": "spawn", "npc": "hanne", "room": "B01.2.og-festsaal", "x": 1267.61, "z": -1124.26, "era": "1793-07", "chapter": "k3h", "yaw": 343, "mood": "warm" },
         { "do": "flag", "set": { "npc.hush": "hanne" } },
         { "do": "grant", "clue": "clue.k3.festsaal", "onResume": true, "delay": 0.5 }
       ],
@@ -466,7 +466,7 @@
           "id": "im-festsaal",
           "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Rette eines: den Türgriff, den Dukaten oder die Uhr. Oder geh mit leeren Händen zur Treppentür." }]
+          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Eines retten: Türgriff, Dukat oder Uhr. Oder ohne Fund zur Treppentür" }]
         },
         {
           "id": "requisiten",

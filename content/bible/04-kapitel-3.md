@@ -46,11 +46,11 @@ Am Westende, nahe beim Vorraum, ist ein Brett im Parkett lose (`clue.k3.falltuer
 
 **3.8 – Das Feuer.** Der Spieler ist im Ehrenhof oder geht hinein. Das Feuer läuft nach einem Zeitplan durch die Räume (Abschnitt 9). Ziel ist der **Festsaal** im Obergeschoss des Corps de logis, über die Prunktreppe, solange sie noch begehbar ist (Laub: „Hinauf. Jetzt, nicht gleich.“).
 
-**3.9 – Der Festsaal (Wow W5).** Die Wände sind halb leer: Wo Täfelungen schon abgenommen und fortgebracht wurden, sind hellere Flächen (FAKT: Mannlich ließ auch Wandverkleidungen retten). Rauch unter der Decke, der letzte Kronleuchter klirrt. Hanne steht in der Mitte mit einem Türgriff in der Hand. Drei Dinge sind zu retten, und man kann nur **eines** tragen (`clue.k3.retten`, `flag.k3_objekt`):
+**3.9 – Der Festsaal (Wow W5).** Die Wände sind halb leer: Wo Täfelungen schon abgenommen und fortgebracht wurden, sind hellere Flächen (FAKT: Mannlich ließ auch Wandverkleidungen retten). Rauch unter der Decke, der letzte Kronleuchter klirrt. Hanne steht am Ende des Saals neben der Tür, von der er stammt, mit einem Türgriff in der Hand. Drei Dinge sind zu retten, und man kann nur **eines** tragen (`clue.k3.retten`, `flag.k3_objekt`):
 - den **Türgriff** aus Hannes Hand („Der war an der Tür zum Saal. Matthes hat die Wand drumrum gemacht.“),
 - einen **Dukaten** mit dem Bild des Schlosses, der im Fensterbrett liegt,
 - eine **vergoldete Uhr mit Alabaster** auf einer Konsole, die noch tickt.
-Nach der Wahl sagt Hanne „Raus jetzt“ und geht voran. **Hanne kommt in jedem Fall heil hinaus**, auch wenn der Spieler nichts nimmt. Nach 40 s ohne Wahl nimmt sie dich am Arm, und du hast nichts gerettet (`flag.k3_objekt = nichts`). Das ist kein Scheitern.
+Nach der Wahl sagt Hanne „Raus jetzt“ und geht voran. **Hanne kommt in jedem Fall heil hinaus**, auch wenn der Spieler nichts nimmt. Erst sprechen Hanne und Laub; dann läuft die Anzeige „Hanne wartet“ (90 s im Saal). Ist sie voll, nimmt Hanne dich am Arm, und du hast nichts gerettet (`flag.k3_objekt = nichts`). Wer mit leeren Händen gehen will, geht zur Treppentür zurück. Das ist kein Scheitern.
 
 **3.10 – Hinaus.** Die Prunktreppe brennt. Wege hinaus: (a) die Dienertreppe Süd, schmal, voller Rauch, 15 s; (b) durch den Durchgang zum Nordflügel, das Obergeschoss des Herzogsflügels, Treppenhaus West; (c) für wer schon in Teil A dort war: zurück durch die Galerie bis zum Tempelzimmer und durch die Glastüren in den Garten. (c) ist der längste und sicherste Weg, die Galerie brennt als Letztes (Fachwerk, aber weit vom Stroh).
 
@@ -252,7 +252,7 @@ Nach der Wahl sagt Hanne „Raus jetzt“ und geht voran. **Hanne kommt in jedem
 - `laub.k3.galerie_leer` (beim Betreten der Galerie): „Hören Sie das? Das ist ein Raum, der für Bilder gebaut wurde und jetzt nur noch für Schritte da ist.“
 - `laub.k3.chronik` (nach dem Zerfliegen der Seiten): „So war das also.“ (lange Pause) „Die Karren haben den Rest besorgt. Eine Seite hier, eine Seite dort. Ich habe 1840 eine davon gefunden. Im Graben. Fragen Sie mich nicht jetzt.“
 - `laub.k3.hinauf` (Teil B): „Hinauf. Jetzt, nicht gleich.“
-- `laub.k3.festsaal_wahl` (während der 40 s): „Eins. Nur eins. Nehmen Sie, was Sie tragen können, nicht, was am meisten wert ist.“
+- `laub.k3.festsaal_wahl` (nach Hannes Satz, bevor die Frist läuft): „Eins. Nur eins. Nehmen Sie, was Sie tragen können, nicht, was am meisten wert ist.“
 - `laub.k3.alle` (am Zwinger, nachdem Jost weg ist): „Die Franzosen, die Preußen, die Leute aus den Dörfern, der Hof selbst. Jeder hat etwas mitgenommen. Man könnte sagen, sie taten, was alle taten.“ → gibt `n.r_alle`
 - `laub.k3.ende`: „Danach kommt nicht mehr viel. Danach kommen nur die Karren. Ich muss Ihnen etwas sagen, aber nicht heute.“
 
@@ -360,7 +360,7 @@ Nach der Wahl sagt Hanne „Raus jetzt“ und geht voran. **Hanne kommt in jedem
 
 - Das Feuer breitet sich über den Raumgraph aus (Nachbarräume aus Katalog v2). Steintreppenhäuser und gewölbte Räume zünden später.
 - **Rauch statt Öl:** Ein Rauchbalken füllt sich, solange man in einem Raum mit Rauch steht. Geduckt (C) halb so schnell. Ist er voll, wird man zurückgeworfen: Text „Der Rauch hat dich zurückgeworfen …“ Du wachst in der Feldstation auf und behältst die bestätigten Einträge. Die Wahl im Festsaal bleibt, wenn sie schon getroffen war.
-- **W5-Fenster:** Der Spieler hat im Festsaal 40 s, bevor Hanne ihn mitnimmt. Diese 40 s laufen im Zeitplan nicht weiter (der Zeitplan steht still, solange W5 läuft). So kann niemand durch die Wahl im Feuer festsitzen.
+- **W5-Fenster:** Der Spieler hat im Festsaal 90 s auf der Anzeige „Hanne wartet“, bevor Hanne ihn mitnimmt. Diese Zeit läuft im Zeitplan nicht weiter (der Zeitplan steht still, solange W5 läuft). So kann niemand durch die Wahl im Feuer festsitzen.
 
 **Teil B, draußen:**
 - Die Meute (5 Hunde, ohne Pikeur; der Pikeur ist noch nicht da, Jost hat das Horn erst am Ende) streift durch den Garten zwischen Galerie, Gärtnerei und Marstall.

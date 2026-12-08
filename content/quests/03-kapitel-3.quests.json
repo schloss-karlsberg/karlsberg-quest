@@ -716,7 +716,7 @@
         {
           "id": "wahl",
           "type": "manual",
-          "text_de": "Im Festsaal ein Stück retten oder ohne Fund gehen",
+          "text_de": "Eines retten: Türgriff, Dukat oder Uhr. Oder ohne Fund zur Treppentür",
           "after": [
             "saal"
           ]

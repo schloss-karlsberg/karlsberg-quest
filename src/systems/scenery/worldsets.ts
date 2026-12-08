@@ -319,17 +319,22 @@ export const FESTSAAL = {
   floor: 351.4,
 };
 
-/** Where along their walls the clock's console (west, C→D) and the ducat's ledge (east, A→B) stand. */
-const FESTSAAL_UHR_T = 0.85;
+/**
+ * Where along their walls the clock's console (south, D→A), Hanne (south, east of the door her
+ * handle came from) and the ducat's ledge (east, A→B) stand.
+ */
+const FESTSAAL_UHR_T = 0.3;
+const FESTSAAL_HANNE_T = 0.69;
 const FESTSAAL_DUKAT_T = 0.16;
 
 /**
  * Where the three things lie and where Hanne stands (local frame; interiors `festsaal.ts`, the
- * story's placement of Hanne and the tests use them). Seen from the door of the Prunktreppe in the
- * north wall (the way in): the clock on its console in the far right corner, Hanne with the handle
- * straight ahead in front of the door it came from, the ducat on the ledge of the far left window.
- * Nothing stands in a doorway (round 22: the console stood in the stair door, 0.5 m from the way
- * out), and the three are more than 4 m apart.
+ * story's placement of Hanne and the tests use them). All three are at the far end of the hall as
+ * seen from the door of the Prunktreppe in the north wall (the way in), inside what the camera
+ * sees through that door from the landing: the clock on its console under the pier glass to the
+ * right, Hanne with the handle beside the door it came from, the ducat on the ledge of the far
+ * left window. Nothing stands in a doorway (round 22: the console stood in the stair door, 0.5 m
+ * from the way out), and the three are more than 3 m apart, so their prompts never overlap.
  */
 export function festsaalSpots(): { uhr: [number, number]; dukat: [number, number]; tuer: [number, number]; hanne: [number, number]; griff: [number, number] } {
   const [A, B, Cc, D] = FESTSAAL.poly as [[number, number], [number, number], [number, number], [number, number]];
@@ -341,15 +346,13 @@ export function festsaalSpots(): { uhr: [number, number]; dukat: [number, number
     const l = Math.hypot(cx - m[0], cz - m[1]);
     return [m[0] + ((cx - m[0]) / l) * d, m[1] + ((cz - m[1]) / l) * d];
   };
-  // the clock on a console at the south end of the west wall (C→D; its doors are at the middle of
-  // the north, west and south walls), the ducat on the ledge of the southern window (east wall,
-  // A→B), the door Hanne's handle came from in the south wall (D→A)
-  const uhr = inward(Cc, D, 0.5, FESTSAAL_UHR_T);
+  // the room's doors are at the middle of the north, west and south walls
+  const uhr = inward(D, A, 0.5, FESTSAAL_UHR_T);
   const dukat = inward(A, B, 0.24, FESTSAAL_DUKAT_T);
   const tuer = inward(D, A, 0.12);
-  // Hanne a good step in front of that door, the handle in her hand towards the room
-  const hanne = inward(D, A, 1.2);
-  const griff = inward(D, A, 1.75);
+  // Hanne a good step into the room, the handle in her hand towards its middle
+  const hanne = inward(D, A, 1.2, FESTSAAL_HANNE_T);
+  const griff = inward(D, A, 1.75, FESTSAAL_HANNE_T);
   return { uhr, dukat, tuer, hanne, griff };
 }
 
@@ -481,12 +484,12 @@ const festsaal: SetDef = {
     // west wall: the pale squares above the stacks they came from
     patch(Cc, D, 0.25, 2.35, 1.3, 1.0);
     patch(Cc, D, 0.65, 2.25, 1.15, 0.9);
-    // north wall, either side of the stair door: two portraits the looters left (too big); west
-    // wall: the pier glass over the clock console
+    // north wall, either side of the stair door: two portraits the looters left (too big); south
+    // wall, west of the door: the pier glass over the clock console
     hang(B, Cc, 0.2, 2.25, 1.0, 1.3, 61);
     hang(B, Cc, 0.8, 2.3, 1.0, 1.3, 62, 0.04);
     {
-      const [x, z, deg] = onWall(Cc, D, FESTSAAL_UHR_T, 0.15);
+      const [x, z, deg] = onWall(FESTSAAL.poly[3]!, A, FESTSAAL_UHR_T, 0.15);
       k.place(x, y0 + 1.05, z, face(deg));
       k.box(0.9, 1.95, 0.04, 0, 0.12, 0, 0x9fb4c0, undefined, 0.25);
       k.box(1.08, 0.12, 0.07, 0, 0.0, 0.01, GILT);
@@ -494,8 +497,8 @@ const festsaal: SetDef = {
       for (const sx of [-1, 1]) k.box(0.1, 2.2, 0.07, sx * 0.5, 0.0, 0.01, GILT);
       k.cone(0.22, 0.32, 0, 2.18, 0.01, GILT, 6);
     }
-    // south wall, beside the door: one more painting, hanging askew on one nail
-    hang(FESTSAAL.poly[3]!, A, 0.22, 2.2, 1.2, 0.9, 63, -0.12);
+    // west wall, in the corner: one more painting, hanging askew on one nail
+    hang(Cc, D, 0.85, 2.2, 1.2, 0.9, 63, -0.12);
     // two fauteuils either side of the stair door and a canapé by the south wall (green silk, gilt wood)
     const fauteuil = (x: number, z: number, deg: number) => {
       k.place(x, y0, z, face(deg));
@@ -515,8 +518,8 @@ const festsaal: SetDef = {
       b.model('architecture.armchair', () => fauteuil(x, z, deg), { scale: 1.05 });
     }
     {
-      // the canapé along the south wall, east of the door
-      const [x, z, deg] = onWall(FESTSAAL.poly[3]!, A, 0.72, 0.5);
+      // the canapé along the south wall, east of the door and of Hanne
+      const [x, z, deg] = onWall(FESTSAAL.poly[3]!, A, 0.82, 0.5);
       k.place(x, y0, z, face(deg));
       k.box(1.7, 0.12, 0.62, 0, 0.36, 0, 0x3e6a4a);
       k.box(1.76, 0.06, 0.66, 0, 0.32, 0, GILT);

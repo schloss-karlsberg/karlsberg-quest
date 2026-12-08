@@ -62,7 +62,8 @@ describe('where the four things are', () => {
     for (const key of THINGS) {
       const s = spot(key);
       expect(Math.hypot(s.x - exit.x, s.z - exit.z), `${key} from the way out`).toBeGreaterThan(5);
-      for (const other of THINGS) if (other !== key) expect(Math.hypot(s.x - spot(other).x, s.z - spot(other).z), `${key}–${other}`).toBeGreaterThan(4);
+      // more than two reaches apart: no place where two things could be offered
+      for (const other of THINGS) if (other !== key) expect(Math.hypot(s.x - spot(other).x, s.z - spot(other).z), `${key}–${other}`).toBeGreaterThan(2 * ITEM_REACH);
       // no thing, and no console under it, stands in a door opening or on the way through one
       for (const d of doors) {
         const along = Math.abs((s.x - d.cx) * d.tx + (s.z - d.cz) * d.tz);
@@ -72,17 +73,28 @@ describe('where the four things are', () => {
     }
   });
 
-  it('shows all three from the door: each within the view of a player who has just come in', () => {
+  it('shows all three through the stair door: the camera on the landing sees each past the jambs', () => {
     const { spot, entry, into } = hall();
-    // the lens 2.3 m behind a player on the threshold, looking along the door's axis; 70° vertical
-    // field of view at 16:9 is ±51° across, at 4:3 (a tablet) ±43°
-    const lens = { x: entry.cx - into.x * 2.3, z: entry.cz - into.z * 2.3 };
-    for (const key of THINGS) {
-      const s = spot(key);
-      const dx = s.x - lens.x;
-      const dz = s.z - lens.z;
-      const angle = (Math.acos((dx * into.x + dz * into.z) / Math.hypot(dx, dz)) * 180) / Math.PI;
-      expect(angle, key).toBeLessThan(40);
+    // The lens 2.3 m behind a player on the door's axis, half a metre to the right (the shoulder),
+    // from the first step into the hall (the beat starts there) to two metres in; after that the
+    // lens is in the hall itself. 70° vertical field of view is ±51° across at 16:9 and ±43° at 4:3.
+    const right = { x: -into.z, z: into.x };
+    for (const stepIn of [0.4, 0.8, 1.2, 1.6, 2]) {
+      const lens = { x: entry.cx + into.x * (stepIn - 2.3) + right.x * 0.5, z: entry.cz + into.z * (stepIn - 2.3) + right.z * 0.5 };
+      for (const key of THINGS) {
+        const s = spot(key);
+        const dx = s.x - lens.x;
+        const dz = s.z - lens.z;
+        const forward = dx * into.x + dz * into.z;
+        const angle = (Math.atan2(dx * right.x + dz * right.z, forward) * 180) / Math.PI;
+        expect(Math.abs(angle), `${key} from ${stepIn} m in`).toBeLessThan(40);
+        // where the sight line crosses the door's plane: inside the opening, clear of the jambs
+        const toPlane = ((entry.cx - lens.x) * into.x + (entry.cz - lens.z) * into.z) / forward;
+        const crossX = lens.x + dx * toPlane;
+        const crossZ = lens.z + dz * toPlane;
+        const lateral = Math.abs((crossX - entry.cx) * entry.tx + (crossZ - entry.cz) * entry.tz);
+        expect(lateral, `${key} from ${stepIn} m in: through the opening`).toBeLessThan(entry.width / 2 - 0.05);
+      }
     }
   });
 });
@@ -112,7 +124,7 @@ describe('what the E prompt offers', () => {
       // a thing at a wall can be reached from the room's half, the handle from all round Hanne
       expect(stood, `${key}: places to stand`).toBeGreaterThanOrEqual(40);
       expect(sectors.size, `${key}: sides`).toBeGreaterThanOrEqual(key === 'tuergriff' ? 8 : 4);
-      // just outside the reach: nothing (no prompt from across the room)
+      // just outside the reach: not offered (no prompt from across the room)
       let outside = 0;
       for (let a = 0; a < 32; a++) {
         const angle = (a / 32) * Math.PI * 2;
@@ -120,7 +132,8 @@ describe('what the E prompt offers', () => {
         const z = s.z + Math.sin(angle) * (ITEM_REACH + 0.15);
         if (!standable(x, z)) continue;
         outside++;
-        expect(festsaalOffer(spots, x, z, 0, -1, true)).toBeNull();
+        // (a neighbouring thing may be in reach there, never this one)
+        expect(festsaalOffer(spots, x, z, 0, -1, true)).not.toBe(key);
       }
       expect(outside).toBeGreaterThan(4);
     }

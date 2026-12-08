@@ -34,7 +34,7 @@ const handoffs = 'campaign-handoffs';
 const tour = [handoffs, 'tour-slice', 'chapter-prolog', 'walk', 'animals', 'kastanien', 'pacing', 'integration'];
 const k1 = [handoffs, 'chapter-k1', 'chapter-k1-quelle', 'chapter-k1-disguise', 'quelle', 'pol-flow', 'twins-echo', 'setpieces'];
 const k2 = [handoffs, 'chapter-k2', 'pikeur-credit', 'stage-k2k4', 'twins-echo', 'readability', 'pilot'];
-const k3 = [handoffs, 'chapter-k3', 'chapter-k3-autosave', 'k3-stage', 'jaguar-quest', 'setpieces'];
+const k3 = [handoffs, 'chapter-k3', 'chapter-k3-autosave', 'festsaal-choice', 'k3-stage', 'jaguar-quest', 'setpieces'];
 const k4 = [handoffs, 'chapter-k4', 'enge-save', 'stage-k2k4', 'setpieces', 'touch'];
 const endings = [handoffs, 'campaign-endings', 'epilogue-resume', 'party', 'story', 'chapter-k4', 'pol-flow', 'stage-k2k4', 'setpieces'];
 /** Every chapter playthrough and story check except the campaign. */
@@ -167,7 +167,7 @@ export const AREA_RULES: readonly AreaRule[] = [
     run: [handoffs, 'chapter-k3', 'hunt', 'hunt-ext', 'hunt-meter', 'chapter-k2', 'pikeur-credit', 'setpieces', 'stage-k2k4', 'readability', 'polish-art', 'k3-stage', 'skills', 'combat', 'npc', 'touch', 'chapter-k4', 'chapter-k1', 'integration'],
     why: 'hunt and lantern',
   },
-  { paths: ['src/systems/interiors/**'], run: [handoffs, 'interiors', 'chapter-k3', 'chapter-k3-autosave', 'setpieces', 'polish-art', 'camera', 'story', 'perf', 'integration'], why: 'interiors' },
+  { paths: ['src/systems/interiors/**'], run: [handoffs, 'interiors', 'chapter-k3', 'chapter-k3-autosave', 'festsaal-choice', 'setpieces', 'polish-art', 'camera', 'story', 'perf', 'integration'], why: 'interiors' },
   { paths: ['src/systems/menagerie/**'], run: ['hunt-ext', 'jaguar-quest', 'world', 'chapter-k3'], why: 'menagerie' },
   { paths: ['src/systems/minimap/**'], run: ['minimap'], why: 'minimap' },
   { paths: ['src/systems/notes/**'], run: ['notes'], why: 'F8 notes' },
