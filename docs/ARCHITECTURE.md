@@ -475,11 +475,14 @@ same way through `cards.source('ability', …)`), unlocks that arrive together
 share one skill card (`skill-card-also`), and a fresh unlock waits 0.45 s (`SETTLE`) so a reward's
 XP and skill land on one card. The payout (`RewardNotice.push`) and HUD toasts share the same slot
 and right-edge dock. The payout stays for 5 visible game seconds, also while the player walks on (round 21;
-it no longer leaves after 4.5 m of walking), and a new quest banner waits until it has gone. A level card
+it no longer leaves after 4.5 m of walking), and a new quest banner waits until it has gone. Across the campaign, an open page or card and the same quest's hand-in dialogue go first. A level card
 waits while a payout is queued (`cards.rewardWaiting`), so a turn-in that levels the player up shows
-„Aufgabe erfüllt“ first and the level card after it (train 29: the level card first put the payout 6–8 s late). In
-chapter 1 a waiting payout also holds queued story lines that are not `now` (`yieldingToPayout` in
-`src/systems/story/index.ts`), so it takes the next free slot. Combat captions: the first blocked
+„Aufgabe erfüllt“ first and the level card after it (train 29: the level card first put the payout 6–8 s late).
+The payout can take the side dock during ordinary combat or patrol watch. Urgent `now` lines (a
+fight's dodge lesson, the boss opening, an interrupt) never wait for it. The presenter queues
+new lines, preserves required lines through the wait and resumes interrupted speech from its
+reading or recording position. Routine toasts keep their remaining time and come back when the
+dock frees. Combat captions: the first blocked
 staff hit at a sealed Schuldbuch or an unpinned Irrlicht names the Bannlicht once per encounter; a
 knockout starts a new encounter. Toasts deduplicate by text. Above six waiting messages, the oldest routine notice
 is evicted, and awards and unlocks stay queued. Payouts and unlock cards can take the slot from a toast. It resumes ahead of waiting
@@ -2609,8 +2612,7 @@ Each RPG track adds its own subsection here when it fills its system in.
 - `hud.ts`: tracker (`hud.stack`, max 3, main first, `n/N`, "Zurück zu …" when ready; a done
   goal is struck through, then folds away), feed (`hud.dock('feed')`), banner (waits for the payout
   and the chapter title) and payout notice (earned EP, items, skills and a Codex count). The
-  payout uses the director's slot and leaves after five visible seconds or when the player walks
-  away. `kq.quests.rewardPending()` reports waiting payouts.
+  payout uses the director's slot and leaves after five visible game seconds. `kq.quests.rewardPending()` reports waiting payouts.
 - `beacons.ts`: soft volumetric beam (view-angle edges, sparks) + pulsing ground ring over open
   objective zones (≤ 200 m, era tint, fades inside); the lead is gold, 90 m tall, ≤ 420 m.
 - `wayfinding.ts` (pure, `tests/wayfinding.test.ts`): `objectiveTarget` (a place for every

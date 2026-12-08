@@ -45,7 +45,7 @@ import { pauseHooks } from '../../ui/menus';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { DEFAULT_BINDINGS } from '../../player/input';
-import { actionLabel, objectiveInputText, storyPromptKey } from '../../ui/actionLabel';
+import { actionHintText, actionLabel, objectiveInputText, storyPromptKey } from '../../ui/actionLabel';
 import { activeCampaignWalk, CampaignRemarkCursor, isCampaignRemark } from '../walk/campaign';
 import { lineFree } from '../../world/route';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
@@ -456,7 +456,8 @@ class StoryRuntime {
       // so does a chapter's title card while it shows and fades: the opening beat's own timeline
       // waits for it (run / releaseGate), this holds lines of other sources (a quest offer, barks)
       held: (item) =>
-        (item.priority !== 'now' && this.yieldingToPayout()) ||
+        // urgent calls (a fight's dodge lesson, the boss opening, an interrupt) never wait for a payout
+        (!item.turninQuest && item.priority !== 'now' && this.yieldingToPayout()) ||
         (isCampaignRemark(item.id) && this.walkRemarksHeld()) ||
         this.echoHold || (ctx.ui.modals?.count ?? 0) > 0 ||
         (!!item.afterClueCard && ctx.ui.cards.hasModal?.(`clue:${item.afterClueCard}`)) ||
@@ -473,6 +474,7 @@ class StoryRuntime {
       },
       get reading() { return this.active && story.presenter.reading; },
       get holdsBarks() { return story.holdsBarks(); },
+      turninPending: (id) => story.presenter.turninPending(id),
     };
     ctx.storyTalkNpc = () => this.promptShown?.npc ?? null;
     this.objectives = new ObjectiveView(this.layer, ctx.ui.hud, ctx.input);
@@ -1044,7 +1046,7 @@ class StoryRuntime {
    * line waits in the presenter's queue, or a scheduled step of this run is about due?
    */
   private yieldingToPayout(): boolean {
-    return this.slice.chapter === 'k1' && this.ctx.questRewardPending?.() === true && !this.ctx.ui.cards.screenHeld;
+    return this.ctx.questRewardPending?.() === true && this.ctx.ui.cards.rewardScreenHeld === false;
   }
 
   private lineDueSoon(): boolean {
@@ -1161,7 +1163,7 @@ class StoryRuntime {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
         } else if (id && !(this.persistAfterReading(this.scope?.beat) && a.wait) && !s.said.includes(id)) s.said.push(id);
-        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat });
+        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat, turninQuest: a.turninQuest });
         return;
       }
       case 'objective': {
@@ -1233,7 +1235,7 @@ class StoryRuntime {
               if (ctx.state.state.flags[onceFlag]) return null;
               ctx.state.update((s) => (s.flags[onceFlag] = true), 'story');
             }
-            return action ? a.text.replace('{key}', actionLabel(ctx.input, action)) : a.text;
+            return action ? actionHintText(a.text, ctx.input, action) : a.text;
           }, a.receipt ? 'receipt' : onceFlag ? 'instruction' : undefined, valid);
           return;
         }
@@ -1767,6 +1769,8 @@ class StoryRuntime {
       required: !optional,
       deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
       afterClueCard: p.afterClueCard,
+      turninQuest: p.turninQuest,
+      payoutDeferred: !optional && !p.turninQuest && this.yieldingToPayout(),
       source: src ? (src.label ?? src.url) : undefined,
       beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,
       completesBeat: stones || undefined,
@@ -2087,6 +2091,7 @@ class StoryRuntime {
       this.campaignRemarks.reset();
       if (isCampaignRemark(this.presenter.current?.id)) this.presenter.deferCurrent();
     }
+    if (this.yieldingToPayout()) this.presenter.deferForPayout();
     this.presenter.update(this.echoHold ? 0 : dt);
     // centre cards wait while someone is talking (a soft hold: a page asked for still opens) and
     // during an echo (playtest round 5: the level card over Laub's „Jetzt. Hinlegen …“ and over the

@@ -74,9 +74,36 @@ export function dropDoneSteps(text: string, state: ObjectiveState): string {
   return out.charAt(0).toLocaleUpperCase('de') + out.slice(1);
 }
 
+/** Resolve a toast's bound action without treating touch buttons as physical keys. */
+export function actionHintText(text: string, input: ActionLabelInput, action: Action): string {
+  const key = actionLabel(input, action);
+  return input.touchMode
+    ? text.replace(/Halte \{key\}/g, () => `Halte „${key}“ gedrückt`)
+      .replace(/\{key\} drücken/g, () => `„${key}“ antippen`)
+      .replaceAll('{key}', () => `„${key}“`)
+    : text.replace('{key}', () => key);
+}
+
+/** Convert the authored verb-and-key fragments before substituting the names of touch buttons. */
+function touchObjectiveText(text: string): string {
+  return text
+    .replace(/\b(?:Schleichen|[Dd]ucken) \(\{crouch\}\)/g, '„{crouch}“ antippen')
+    .replace(/\bGeduckt \(\{crouch\}\) /g, '„{crouch}“ antippen, dann ')
+    .replace(/\b[Hh]inlegen \(\{prone\}\)/g, '„{prone}“ antippen')
+    .replace(/(?:\bdie )?Laterne (?:anzünden|an) \(\{lantern\}\)/g, '„{lantern}“ einschalten')
+    .replace(/(?:\bdie )?Laterne (?:löschen|aus) \(\{lantern\}\)/g, '„{lantern}“ ausschalten')
+    .replace(/\bLaterne \(\{lantern\}\)/g, '„{lantern}“ antippen, falls sie brennt')
+    .replace(/ \(\{listen\} halten\)/g, ' · „{listen}“ halten')
+    .replace(/ \(\{listen\}\)/g, ' mit „{listen}“')
+    .replace(/\{listen\} gedrückt halten/g, '„{listen}“ gedrückt halten')
+    .replace(/Weich Hundesprüngen aus \(\{dodge\}\)/g, 'Bei Sprüngen „{dodge}“ antippen');
+}
+
 /** Resolve controls in authored objective text using the active input mode. */
 export function objectiveInputText(text: string, shiftLabel: string, input: ActionLabelInput = { touchMode: false }, state: ObjectiveState = objectiveState()): string {
-  return dropDoneSteps(text, state).replace(/\bQ drücken\b/g, () => input.touchMode ? `„${shiftLabel}“ antippen` : `${shiftLabel} drücken`)
+  const remaining = dropDoneSteps(text, state);
+  const copy = input.touchMode ? touchObjectiveText(remaining) : remaining;
+  return copy.replace(/\bQ drücken\b/g, () => input.touchMode ? `„${shiftLabel}“ antippen` : `${shiftLabel} drücken`)
     .replace(/\bQ\b(?: \/ „Epoche“)?/g, () => shiftLabel)
     .replace(/\{lantern\}/g, () => actionLabel(input, 'lantern', 0, 'KeyL'))
     .replace(/\{listen\}|\bE(?= halten\b)/g, () => actionLabel(input, 'listen', 0, 'KeyE'))

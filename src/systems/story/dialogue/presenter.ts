@@ -229,6 +229,19 @@ export class DialoguePresenter {
       || current.shownFor < current.hold);
   }
 
+  turninPending(id: string): boolean {
+    return this.cur?.item.turninQuest === id || this.queue.some((item) => item.turninQuest === id);
+  }
+
+  deferForPayout(): void {
+    this.queue.keepForPayout();
+    // A quest's own hand-in line and an urgent call keep the screen beside the payout.
+    if (this.cur && !this.cur.item.turninQuest && this.cur.item.priority !== 'now') {
+      this.cur.item.payoutDeferred = true;
+      this.deferCurrent();
+    }
+  }
+
   get pending(): number {
     return this.queue.length;
   }

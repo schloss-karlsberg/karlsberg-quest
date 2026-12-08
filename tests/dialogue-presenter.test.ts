@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialoguePresenter, MAX_QUEUE, PAGE_CHARS, subtitlePages, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
+import tour from '../content/story/00-tour.story.json';
+import type { SayAction, StoryFile } from '../src/systems/story/types';
 import { speakerMeta } from '../src/systems/story/dialogue/speakers';
 import '../src/systems/story/strings';
 
@@ -409,7 +411,9 @@ it('drops a current aside that has not shown a word when the next memory starts'
 });
 
 describe('long lines turn pages (round twenty, R20-7)', () => {
-  const intro = 'Laub, Quirin, königlich bayerischer Geometer, abgeordnet zur Landesaufnahme im Rheinkreis. Seit November 1840 verwaltungstechnisch verschollen. Sie haben mich aus dem Wasser gezogen. Danke. Es war kalt, und es war lang.';
+  const id = 'laub.t.intro.b';
+  const intro = (tour as StoryFile).beats.flatMap((beat) => beat.enter ?? [])
+    .find((action): action is SayAction => action.do === 'say' && action.id === id)!.text!;
   const boxOf = (presenter: DialoguePresenter): string => {
     const p = presenter as unknown as { typedEl: { textContent?: string }; restEl: { textContent?: string } };
     return `${p.typedEl.textContent ?? ''}${p.restEl.textContent ?? ''}`;
@@ -434,6 +438,37 @@ describe('long lines turn pages (round twenty, R20-7)', () => {
     // every page had time to be read: its typing, then a pause or the final hold
     for (const page of pages) expect(heldFor.get(page)!).toBeGreaterThan(page.length / 42 + 0.7);
     expect(presenter.current).toBeNull();
+  });
+
+  it('pauses the recording on its current page and resumes the same line once', () => {
+    vi.useFakeTimers();
+    try {
+      const clip = {
+        playing: true, done: false,
+        pause: vi.fn(() => { clip.playing = false; }),
+        start: vi.fn(() => { clip.playing = true; }),
+        stop: vi.fn(),
+      };
+      const voice = { playClip: vi.fn(() => clip) } as unknown as PresenterOptions['voice'];
+      const clips = { preload: vi.fn(), take: () => ({ id, seconds: 12, buffer: {} }) } as unknown as PresenterOptions['clips'];
+      const { presenter, shown } = setup(false, undefined, { voice, clips, reducedMotion: () => false });
+      presenter.enqueue(line(id, { text: intro }));
+      presenter.update(0.5);
+      const page = boxOf(presenter);
+      expect(page.length).toBeLessThan(intro.length);
+      presenter.setPaused(true);
+      vi.advanceTimersByTime(30_000);
+      expect(presenter.clipPlaying).toBe(false);
+      expect(clip.pause).toHaveBeenCalledOnce();
+      expect(boxOf(presenter)).toBe(page);
+      presenter.setPaused(false);
+      expect(presenter.clipPlaying).toBe(true);
+      expect(clip.start).toHaveBeenCalledOnce();
+      expect(boxOf(presenter)).toBe(page);
+      expect(shown).toEqual([id]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('turns one page per press and then moves on', () => {

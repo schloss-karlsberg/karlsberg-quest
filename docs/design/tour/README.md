@@ -286,13 +286,12 @@ outdoor ridge the boom tries a clear path to either side.
   same one-minute stop clock; the protected photo window still pauses the clock.
 - The first chestnut pickup shows the throw hint beside the vitals, with the bound key or the Kastanie touch control.
 - At the trough, approaching from the forecourt after the glint hands over the Bussole. Laub's instructions then make „Wasser berühren“ available from the same area, in any facing direction. The marker stays visible into interaction range. The pickup notice goes ahead of routine notices when the dialogue box clears.
-- Arrival cards and completion and unlock notices wait for a pause in dialogue, then use the shared slot one at a time. Visitors can keep walking.
+- Arrival cards and unlock notices use the shared slot one at a time. A quest payout gets the next free slot after an open page or card and the same quest’s hand-in line. Visitors can keep walking.
 - An eligible clue takes interaction priority over a nearby talk prompt. A queued field-book page
   waits for the talk prompt or conversation to clear.
 - The glass clink at the 1789 spring is captioned on its first sound and at least 30 seconds apart thereafter.
 - The full goal is visible as soon as it changes. Chapter 2 has a 30 m fallback for arrivals that
-  missed the Bleiche brief. The coat marker points behind the second line. Liese can lend the coat
-  through her favour.
+  missed the Bleiche brief. Reaching the one-metre waypoint ring behind the second line advances the marker to the coat. Liese can lend it through her favour.
 - Once asked, Liese sends the player to the Mahnbriefe and their Foliant escort. The tracker
   follows the fight, then Liese herself for the handover. The Hofgärtner recognises the coat at the
   next conversation. The gold marker leads around the west of the walls to the letter inspection
@@ -358,7 +357,7 @@ the east. Browser and owner playthroughs cover camera, input, cue timing and pre
 - The deer shot hides the dotted route trail and the waymarks until the camera returns to the
   player. The roe’s white rump patch keeps a bright centre with a soft edge. Diane and Bijou
   dither at the third-person lens and stay solid when framed by the phone or a cinematic.
-- Sound captions expire on browser timers. Toasts, the card slot's gap and holds, action notices
+- Sound captions, toasts, the card slot's gap and holds, action notices
   and title cards count game time (fixed updates, `src/ui/gameClock.ts`), so 60 fps play, a slow
   renderer and bullet time see the same reading times. The clock stops while hidden, paused or
   held; rendered frames only let a toast step aside for a page and back.

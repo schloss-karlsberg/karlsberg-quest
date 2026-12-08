@@ -339,7 +339,7 @@ describe('the Chapter 2 lantern on Continue', () => {
     story.update(0);
     story.update(9);
     cards.tick(1);
-    expect(hud.showToast).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(touch ? 'Halte Epoche,' : 'Halte Q,'));
+    expect(hud.showToast).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(touch ? 'Halte „Epoche“ gedrückt,' : 'Halte Q,'));
     expect(state.state.flags[flag]).toBe(true);
     save.save('shown');
     expect(save.load('shown')).toBe(true);

@@ -286,6 +286,8 @@ export interface SayAction extends ActionBase {
   interrupt?: boolean;
   /** Put the phone away and keep it down through this line. */
   phoneDown?: boolean;
+  /** The giver’s hand-in line, heard before this quest’s payout. */
+  turninQuest?: string;
   /** Label: fiction (default true for fictional speakers) / echo of a memory. */
   echo?: boolean;
   /** Repeat even if already said. */

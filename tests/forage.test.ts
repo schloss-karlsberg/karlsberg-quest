@@ -264,7 +264,7 @@ describe('the staff hint (round 14 R14-12)', () => {
     const { cutHintText } = await import('../src/systems/forage');
     const key = cutHintText({ touchMode: false, bindings: { attack: ['Mouse0'] } } as never);
     expect(key).toMatch(/^Mit dem Stab \(.+\) schlägst du Farn und Gestrüpp ab\./);
-    expect(cutHintText({ touchMode: true, bindings: {} } as never)).toContain('(Hieb');
+    expect(cutHintText({ touchMode: true, bindings: {} } as never)).toContain('Mit „Hieb“');
     expect(cutHintText({ touchMode: false, bindings: {} } as never)).toBe('Mit dem Stab schlägst du Farn und Gestrüpp ab. Manchmal liegt eine Kastanie darunter.');
   });
 });

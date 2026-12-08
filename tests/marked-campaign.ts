@@ -286,7 +286,10 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       if (trail.at(-1) !== detail) trail.push(detail);
       if (beat === 't2' && !checkedImhoffText && s.objective?.text.includes('{listen}')) {
         const objective = vi.mocked(ctx.ui.hud.stack).mock.calls.find(([, order]) => order === 30)?.[0];
-        expect(objective?.textContent).toContain(`Gerold Imhoff zuhören (${actionLabel(ctx.input, 'listen', 0, 'KeyE')})`);
+        const listen = actionLabel(ctx.input, 'listen', 0, 'KeyE');
+        expect(objective?.textContent).toContain(ctx.input.touchMode
+          ? `Gerold Imhoff zuhören mit „${listen}“`
+          : `Gerold Imhoff zuhören (${listen})`);
         expect(target?.label).not.toMatch(/\{[^{}]+\}/);
         checkedImhoffText = true;
       }

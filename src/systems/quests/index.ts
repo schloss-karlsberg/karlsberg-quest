@@ -28,7 +28,7 @@ import { acceptSound, objectiveSound, pageSound, readySound, tickSound, turninSo
 import { Beacons, type BeaconSpec } from './beacons';
 import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, storyMarkerRadius, storyStallHeld, targetVisible, whereText } from './wayfinding';
 import { enemyDef } from '../../rpg/enemies';
-import { withCombatRule } from './combatRule';
+import { combatRow } from './combatRule';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
 import type { ObjectiveState } from '../story/engine';
@@ -604,6 +604,7 @@ class QuestRuntime {
     const hist = q.history ?? [];
     const view: RewardView = {
       title: p.title,
+      ready: () => !this.ctx.storySpeech?.turninPending?.(p.id),
       xp: p.quiet ? 0 : p.xp,
       items: p.items.map((i) => ({ name: this.itemName(i.item), count: i.count })),
       codex: p.codex.length,
@@ -615,8 +616,9 @@ class QuestRuntime {
     if (ti === 'auto' || 'voice' in ti) {
       // a turn-in moment, not a lecture (playtest round 3): the thanks (one line) and one history
       // line, held back while a fight is on (the presenter's lore rule)
-      // The thanks is the quest giver's line and always plays; the history line may yield to a backlog.
-      for (const l of (q.turnin_lines ?? []).slice(0, 1)) this.say(l, undefined, true, false, this.payoutClue);
+      // Explicit voice hand-ins and Laub’s Abschied response speak before their payout.
+      // Other automatic turn-in remarks describe a pickup or a destination and follow the payout.
+      for (const l of (q.turnin_lines ?? []).slice(0, 1)) this.say(l, undefined, true, false, this.payoutClue, ti !== 'auto' || q.id === 'q.k2.warnung' ? q.id : undefined);
       for (const l of hist.slice(0, historyAtTurnin(q))) this.say(l, undefined, true, true, this.payoutClue);
     }
     this.dirty = true;
@@ -647,10 +649,10 @@ class QuestRuntime {
     };
   }
 
-  private say(l: QuestLine, until?: unknown, lore = false, history = false, afterClueCard?: string): void {
+  private say(l: QuestLine, until?: unknown, lore = false, history = false, afterClueCard?: string, turninQuest?: string): void {
     this.ctx.events.emit('dialogue:say', {
       speaker: l.speaker, text: l.text, ms: Math.round(lineSeconds(l.text) * 1000), until, keep: true,
-      lore: lore || undefined, history: history || undefined, ...(afterClueCard ? { afterClueCard } : {}),
+      lore: lore || undefined, history: history || undefined, turninQuest, ...(afterClueCard ? { afterClueCard } : {}),
     });
   }
 
@@ -875,8 +877,12 @@ class QuestRuntime {
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
             let text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
-            if (o.type === 'kill' && !this.book.objectiveDone(q, o)) text = withCombatRule(text, o.enemy, this.bannlichtLabel);
-            return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
+            let bannFirst: string | undefined;
+            if (o.type === 'kill' && !this.book.objectiveDone(q, o)) {
+              const alone = q.objectives.filter((x) => x.type === 'kill' && x.enemy === o.enemy).length === 1;
+              ({ text, bannFirst } = combatRow(text, o.enemy, this.bannlichtLabel, alone, text === o.text_de));
+            }
+            return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), bannFirst, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)

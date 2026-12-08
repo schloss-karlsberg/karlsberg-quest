@@ -467,7 +467,7 @@ it.each([false, true])('shows the throw hint on the first pickup during a cut ti
     };
     events.emit('equip:change', { slot: 'weapon', item: 'item.stab.esche' });
     for (let i = 0; i < 151; i++) forage.update(1 / 60);
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining('Mit dem Stab'), 7000);
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining(touchMode ? 'Mit „Hieb“' : 'Mit dem Stab'), 7000);
     events.emit('dialogue:active', { speaker: 'imhoff' });
     muted.add('throw');
     expect(hint.attributes.has('hidden')).toBe(true);
