@@ -28,6 +28,7 @@ import { acceptSound, objectiveSound, pageSound, readySound, tickSound, turninSo
 import { Beacons, type BeaconSpec } from './beacons';
 import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, storyMarkerRadius, storyStallHeld, targetVisible, whereText } from './wayfinding';
 import { enemyDef } from '../../rpg/enemies';
+import { withCombatRule } from './combatRule';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
 import type { ObjectiveState } from '../story/engine';
@@ -873,15 +874,7 @@ class QuestRuntime {
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
             let text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
-            if (o.type === 'kill' && !this.book.objectiveDone(q, o)) {
-              const enemy = o.enemy;
-              const rule = enemy === 'schuldbuch' || (enemy && enemyDef(enemy)?.needsBann)
-                ? t('quest.combat.bannFirst', { control: this.bannlichtLabel })
-                : enemy === 'pikeur' ? t('quest.combat.pikeur', { control: this.bannlichtLabel })
-                : enemy === 'strohmann' ? t('quest.combat.strohmann')
-                : enemy === 'steinbrecher' ? t('quest.combat.steinbrecher') : '';
-              if (rule) text += ` · ${rule}`;
-            }
+            if (o.type === 'kill' && !this.book.objectiveDone(q, o)) text = withCombatRule(text, o.enemy, this.bannlichtLabel);
             return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
