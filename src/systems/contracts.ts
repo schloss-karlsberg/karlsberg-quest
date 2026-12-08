@@ -106,6 +106,11 @@ declare module '../core/events' {
       lore?: boolean;
       /** Optional background (a quest's history line): it yields when talk backs up. */
       history?: boolean;
+      /**
+       * An action list waits for this line (a story `say` with `wait`): it keeps its turn however
+       * long the talk ahead of it takes. Its `until`, a beat change and an era change still end it.
+       */
+      awaited?: boolean;
     };
     /** The speaker currently presented by the story card, or null between lines. */
     'dialogue:active': { speaker: string | null };

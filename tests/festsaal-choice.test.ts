@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import k3Pack from '../content/packs/kapitel-3.pack.json';
 import chapter3Quests from '../content/quests/03-kapitel-3.quests.json';
 import chapter3 from '../content/story/03-kapitel-3.story.json';
+import voiceManifest from '../public/voice/manifest.json';
 import { loadBundledContent } from '../src/content/db';
 import type { GameContext } from '../src/core/context';
 import { ERA_INFO, type Era } from '../src/core/era';
@@ -26,6 +27,7 @@ import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import { festsaalSpots as dressedSpots } from '../src/systems/scenery/worldsets';
 import story from '../src/systems/story';
+import { NORMAL_TTL } from '../src/systems/story/dialogue/queue';
 import { createStorySlice } from '../src/systems/story/engine';
 import { meterLeft, prominentMeters } from '../src/systems/story/meters';
 import { loadStoryFiles } from '../src/systems/story/validate-cli';
@@ -269,7 +271,7 @@ describe('the Festsaal choice in play', () => {
     expect(g.gauge()).toMatchObject({ seconds: 90, label: 'Hanne wartet', full: 'none' });
     expect(g.gauge()!.value).toBeLessThan(0.02);
     // on screen it is the chip in the top-centre dock: a full bar and the seconds left
-    expect(g.chip()).toMatchObject({ classes: 'kq-court-meter kqs-wait', warn: false });
+    expect(g.chip()).toMatchObject({ classes: 'kqs-wait', warn: false });
     expect(g.chip()!.text).toMatch(/^Hanne wartet · (90|89)$/);
     expect(Number.parseInt(g.chip()!.bar!, 10)).toBeGreaterThanOrEqual(99);
     // The old limit ended the choice 50 s after entry, lines included.
@@ -303,6 +305,48 @@ describe('the Festsaal choice in play', () => {
     expect([...prominentMeters(files)]).toEqual(['k3.wahl']);
     expect(meterLeft({ seconds: 90, value: 1 / 3 }, { gentle: false, rauhnacht: false })).toBeCloseTo(60, 5);
     expect(meterLeft({ seconds: 90, value: 1 / 3 }, { gentle: true, rauhnacht: false })).toBeCloseTo(90, 5);
+  });
+
+  it('shows Hanne\'s explanation on screen before the limit runs, however much Laub says about the hall first', async () => {
+    // Round 22, third hosted run: `shown()` was laub.k3.feuer, laub.k3.festsaal,
+    // laub.k3.festsaal_wahl. Laub's two lines about the fire and the hall are spoken as their
+    // clues are found on entry, and with his recorded voice they last 11.5 s and 8.4 s. Hanne's
+    // line waited behind them for more than 20 s, was dropped as a line whose moment has gone, and
+    // the gauge started without the explanation.
+    const g = await game();
+    // lines are typed out, as in play (the other cases here show them whole at once)
+    g.settings.reducedMotion = false;
+    g.enterHall();
+    g.step(DT * 2);
+    for (const id of ['laub.k3.feuer', 'laub.k3.festsaal']) {
+      const line = g.content.dialogue.get(id)!;
+      const clip = (voiceManifest.lines as Record<string, { durationMs: number }>)[id]!;
+      // the recording's length and the short tail a heard-out line keeps
+      if (!g.said.some((said) => said.id === id)) g.events.emit('dialogue:say', { id, speaker: line.speaker, text: line.text_de, ms: clip.durationMs + 1500 });
+    }
+    const seen: string[] = [];
+    let gaugeAt = Infinity;
+    let hanneFrom = Infinity;
+    let hanneDone = Infinity;
+    for (let i = 0; i < 120 * 4 && gaugeAt === Infinity; i++) {
+      g.step(0.25);
+      const now = g.speaking();
+      if (now && seen.at(-1) !== now) seen.push(now);
+      if (now === 'hanne.k3.05') hanneFrom = Math.min(hanneFrom, g.clock);
+      if (seen.includes('hanne.k3.05') && now !== 'hanne.k3.05') hanneDone = Math.min(hanneDone, g.clock);
+      if (g.gauge()) gaugeAt = g.clock;
+    }
+    // what the player saw, in order: Laub on the fire and the hall, Hanne, Laub's rule
+    expect(seen).toEqual(['laub.k3.feuer', 'laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl']);
+    expect(g.hooks.story!.shown().filter((id) => seen.includes(id))).toEqual(seen);
+    // she was asked for 2.2 s after entry and came on more than 20 s later: an ordinary line of
+    // the beat is dropped by then (queue.ts NORMAL_TTL), one that the script waits for is not
+    const asked = g.said.find((said) => said.id === 'hanne.k3.05')!.at;
+    expect(hanneFrom - asked).toBeGreaterThan(NORMAL_TTL);
+    // she stayed up long enough to be read, and the limit started only after her and Laub's rule
+    expect(hanneDone - hanneFrom).toBeGreaterThan(5);
+    expect(gaugeAt).toBeGreaterThan(hanneDone);
+    expect(g.gauge()!.value).toBeLessThan(0.02);
   });
 
   it('gives more time in gentle mode and stops the gauge outside the hall', async () => {
