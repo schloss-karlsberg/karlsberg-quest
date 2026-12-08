@@ -615,6 +615,61 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(doe.motion).toMatchObject({ clip: 'idle', gaze: null });
   });
 
+  it.each(['upright', 'crouching', 'running'] as const)('shows the close-up before the %s visitor reaches the doe', (approach) => {
+    const h = harness();
+    h.engine.goto('tour', 't9');
+    const spawn = h.sent.find(({ a }) => a.do === 'animal' && a.op === 'spawn' && a.id === 'ricke')?.a;
+    const request = spawn?.do === 'animal' ? toRequest(spawn) : null;
+    if (request?.op !== 'spawn') throw new Error('Missing tour doe');
+    const doe = createDeer(request);
+    const shot = JSON.parse(readFileSync(`${ROOT}content/cinematics/reh.json`, 'utf8')) as CinematicFile;
+    const stop = route.stops.find((s) => s.id === 'reh')!;
+    const startDistance = Math.hypot(stop.x - doe.x, stop.z - doe.z);
+    const stance = approach === 'crouching' ? 'crouch' : 'stand';
+    const speed = approach === 'running' ? 5 : approach === 'crouching' ? 1.5 : 3.2;
+    const dt = 1 / 60;
+    let distance = startDistance;
+    let alerts = 0;
+    let flight = false;
+    const step = (moving: boolean) => {
+      if (moving) distance -= speed * dt;
+      h.pos.x = request.x! + (stop.x - request.x!) * distance / startDistance;
+      h.pos.z = request.z! + (stop.z - request.z!) * distance / startDistance;
+      h.tick(dt);
+      for (const { type, ...payload } of stepDeer(doe, dt, { player: { ...h.pos, stance, speed: moving ? speed : 0 } })) {
+        if (type === 'animal:alert') alerts++;
+        if (type === 'animal:fled') flight = true;
+        h.ev(type, payload);
+      }
+    };
+    // A visitor on the downhill side of the final marker can reach the glade before the guide
+    // sends npc:arrived. The authored proximity condition must beat the live notice radius.
+    while (h.beat() === 't9' && distance > 14 && !flight) step(true);
+    expect(h.beat()).toBe('t10');
+    expect(distance).toBeGreaterThan(doe.shy.notice);
+    expect(h.sent).toContainEqual({ kind: 'cinematic', a: expect.objectContaining({ ref: shot.id }) });
+    for (let frame = 0; frame < shot.keys!.at(-1)!.t / dt; frame++) step(false);
+    expect(alerts).toBe(0);
+    expect(flight).toBe(false);
+
+    if (approach === 'crouching') {
+      while (alerts === 0 && distance > 20) step(true);
+      expect(alerts).toBe(1);
+      for (let frame = 0; frame < 4 / dt; frame++) step(false);
+      while (distance > 14) step(true);
+      expect(flight).toBe(false);
+      expect(doe.state).toBe('graze');
+      expect(h.photo(doe.state)).toBe(true);
+      expect(h.said).toContain('imhoff.t.reh3');
+    } else {
+      while (!flight && distance > 10) step(true);
+      expect(flight).toBe(true);
+      expect(h.flags['tour.reh.weg']).toBe(true);
+      expect(h.said).toContain('imhoff.t.reh.schnell');
+      if (approach === 'running') expect(distance).toBeGreaterThan(doe.shy.flee);
+    }
+  });
+
   it('t10 prepares the sneak prompt and objective at once, including on Continue', () => {
     const setup = tour.beats.find((b) => b.id === 't10')!.enter!;
     expect(setup.map((a) => a.do)).toEqual(['flag', 'npc', 'sound', 'cinematic', 'prompt', 'objective']);

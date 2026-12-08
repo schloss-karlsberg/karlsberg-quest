@@ -278,6 +278,11 @@ outdoor ridge the boom tries a clear path to either side.
 
 - The car-park gathering leaves room to pass between visitors from either side of the arcs. On the path, the goal line and its world marker both measure to the moving group waypoint.
 - At the car park (t2) the story calls the visitor to Gerold (`prompt {npc}`): within 4.8 m, with a clear line of sight, „Mit Gerold Imhoff sprechen“ is on screen and one E press opens the talk in any facing direction. The story no longer shows its own „E bei Gerold: zuhören“, which stood on screen while E had no one to talk to (round-twelve retest F-A3).
+- The deer close-up starts when Gerold reaches the stop or when the visitor comes within 34 m
+  of the glade. This gives a visitor on the downhill side of the marker the shot before the
+  doe’s 30 m notice radius. After the shot, walking closer upright makes her wary and running
+  at her flushes her. Crouching and holding still when she looks leaves time to approach for a
+  photo while she grazes.
 - At the deer stop, the crouch cue and the objective point past the group. The photo cue
   appears when Gerold's briefing ends and the phone is available. Continue can play the
   remaining briefing lines, and the cue uses the camera button on touch even if the keyboard
