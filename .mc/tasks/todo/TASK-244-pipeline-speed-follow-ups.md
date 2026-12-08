@@ -25,8 +25,17 @@ updated: 2026-12-08
 
 - [ ] Measure post-split local `pnpm test` wall time in a separate session that can run the
       full suite again. Compare to the 73.96 s train 31 baseline at load below 8.
-- [ ] Recalibrate browser weights in a separate package when fresh full-suite runs show a slow
-      shard consistently setting the browser check's wall time.
+- [ ] Recalibrate browser weights in a separate package: full browser shard 3 now sets the
+      wall time and raises the "Full browser shard over nine minutes" warning. Train 31's own
+      full run (48102088022, `fef92588`) took 9 min 58 s on shard 3 (next: 9 min 33 s and
+      9 min 10 s); the PR #229 run (48107253669) took 10 min 06 s on shard 3 (next: 9 min 28 s,
+      8 min 51 s), Playwright 569 s for 16 cases. PR #229 changes no browser spec, so the
+      overrun comes from train 31's e2e changes. In shard 3, `touch-layout.spec.ts` took 256 s:
+      "campaign overlays and controls fit the real game at compact sizes" 231 s against a
+      3.5 min weight, and the renamed "Active tracker rows fit beside the HUD at <size>" and new
+      "lead row in a later quest stays readable at <size>" cases have no entry in
+      `scripts/ci/e2e-case-minutes.json` (the 1.5 min default applies). The rest of shard 3:
+      photo 78 s, twins-echo 45 s, minimap 42 s, pol-flow 34 s, fx 29 s, fun-combat 26 s.
 
 ## Progress
 
