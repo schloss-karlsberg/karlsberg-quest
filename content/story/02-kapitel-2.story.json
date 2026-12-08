@@ -1137,7 +1137,7 @@
         { "do": "objective", "id": "k2.ende", "text": "An der Quelle. Die Nacht ist vorbei." },
         { "do": "autosave" },
         { "do": "flag", "set": { "k2.marlene.heard": null }, "onResume": false },
-        { "do": "say", "line": "marlene.k2.abend", "delay": 2.5, "wait": true, "onResume": true },
+        { "do": "say", "line": "marlene.k2.abend", "delay": 0.3, "wait": true, "onResume": true },
         { "do": "flag", "set": { "k2.marlene.heard": true } }
       ],
       "on": [

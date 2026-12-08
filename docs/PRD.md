@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-08 | **February handoff.** At the spring, the three closing lines start after shorter pauses. The chapter completion card keeps its full duration. |
 | unreleased | 2026-12-08 | **Karlslust guidance.** The active story step keeps its marker when earlier Karlslust checks remain open. The Rondell hides the lantern control once the lantern is out, and the chase names the current dodge control. Quest banners start at least five game seconds apart. |
 | unreleased | 2026-12-04 | **Patrol and retry instructions.** The Karlslust shows stealth controls after the last Irrlicht. July fire wakes name the Ehrenhof and combat takes precedence once Lebenskraft reaches zero. The trench retry keeps the map hint quiet at the era anchor, and the Taleingang listen hint clears when its memory starts. |
 | unreleased | 2026-12-04 | **Discovery receipts.** The Rund count can show during the Mahnbrief fight. On short touch screens a receipt waits in the notice dock while subtitles fill its band and shows in the next gap. The Westblick receipt waits through its transcript and the rewind, then takes the first free notice slot. |

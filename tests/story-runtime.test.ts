@@ -13,6 +13,7 @@ import { ERA_INFO, type Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
 import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, type GameState } from '../src/core/state';
+import { Player } from '../src/player/player';
 import { STANCES } from '../src/player/stance';
 import barks from '../src/systems/barks';
 import { COAT_REACH, LIESE, toWorld } from '../src/systems/bleiche/layout';
@@ -2044,6 +2045,38 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     // Gräben“) came back three seconds later and led into the present, 85 m from any Q.
     for (let i = 0; i < 40; i++) game.tick(0.25);
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k4.hof-anker', x: 1216, z: -1114 });
+  });
+
+  it('gets through the three closing lines at the spring within sixteen game seconds', async () => {
+    const initial = createInitialState();
+    initial.era = 'today';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_12', said: ['marlene.k2.morgen', 'laub.k2.start'] };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      'q.k2.parforce': { state: 'done', counts: {}, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const player = new Player({
+      heightAt: () => 0, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity,
+      bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+      coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+    }, game.ctx.input, game.events);
+    player.teleport(HOME.spawn.x, HOME.spawn.z);
+    Object.assign(game.ctx, { player });
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    let frames = 0;
+    while (frames < 1200 && beat(game) !== 'k2/k2_13b') {
+      player.update(0.05);
+      game.tick(0.05);
+      frames++;
+    }
+    const result = { seconds: frames * 0.05, step: beat(game), lines: dialogue.shown() };
+    expect(result.step, JSON.stringify(result)).toBe('k2/k2_13b');
+    expect(result.lines.filter((id) => ['marlene.k2.abend', 'laub.k2.ende', 'laub.k2.ende.b'].includes(id)))
+      .toEqual(['marlene.k2.abend', 'laub.k2.ende', 'laub.k2.ende.b']);
+    if (process.env.KQ_R21_REPORT) console.log(result);
+    expect(result.seconds, JSON.stringify(result)).toBeLessThanOrEqual(16);
   });
 
   it('shows the Steinplatz payout before the radio handoff to the Brunnen', async () => {
