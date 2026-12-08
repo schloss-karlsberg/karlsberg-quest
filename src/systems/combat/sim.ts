@@ -390,6 +390,7 @@ export type SimEvent =
   /** A pack noticed the player together (one call for all). */
   | { type: 'packAlert'; e: Enemy; n: number }
   /** An escort drifts off once its group is undone. */
+  | { type: 'foliantLesson'; e: Enemy }
   | { type: 'drift'; e: Enemy }
   // ---- combat variety pass ----
   /** A light blow bounced off a guard (front). */
@@ -742,6 +743,7 @@ export class CombatSim {
   slowmo = 0;
   time = 0;
   /** Seconds since start (unscaled); groups cleared at (for respawn). */
+  private lessonFoliant: Enemy | null = null;
   private readonly clearedAt = new Map<string, number>();
   private readonly seq = new Map<string, number>();
   private readonly out: SimEvent[] = [];
@@ -2261,8 +2263,8 @@ export class CombatSim {
         if (e.elite) g.eliteDown = true;
         g.killed = Math.min(g.count, g.killed + 1);
         if (isCleared(g)) {
-          if (g.group === 'q.k1.kleider.zettel') {
-            // The Foliant folds away with its loose pages before Liese calls the player back.
+          if (g.quest) {
+            // Quest escorts depart when the last counted opponent falls.
             for (const escort of this.enemies) {
               if (escort.group !== g.group + '+escort' || escort.state === 'dissolve') continue;
               this.out.push({ type: 'drift', e: escort });
@@ -2442,7 +2444,14 @@ export class CombatSim {
     // gebannt light / paper lies on the ground
     if (e.stun > 0 && (e.kind === 'irrlicht' || e.kind === 'mahnbrief')) hover = 0.25;
     e.y += (ground + hover - e.y) * Math.min(1, dt * (e.stun > 0 ? 6 : 4));
-    if (e.aggro) e.aggroT += dt;
+    if (e.aggro) {
+      if (e.kind === 'foliant' && this.flags['combat.foliantLesson'] !== true) {
+        this.flags['combat.foliantLesson'] = true;
+        this.lessonFoliant = e;
+        this.out.push({ type: 'foliantLesson', e });
+      }
+      e.aggroT += dt;
+    }
     if (e.stun > 0) {
       e.stun = Math.max(0, e.stun - dt);
       if (e.stun <= 0 && e.state === 'gebannt') this.setState(e, e.aggro ? 'approach' : 'idle');
@@ -2643,7 +2652,8 @@ export class CombatSim {
       this.setState(e, 'idle');
       return;
     }
-    const sp = e.def.speed * (e.enraged ? 1.25 : 1);
+    const teachingFoliant = e === this.lessonFoliant;
+    const sp = e.def.speed * (teachingFoliant ? 0.65 : e.enraged ? 1.25 : 1);
     const a = this.pickAttack(e, d);
     // casters and callers with nothing ready keep their distance instead of walking in
     let want = a ? (a.kind === 'summon' ? Math.max(6, Math.min(d, 12)) : wantDist(a)) : KITERS.has(e.kind) ? 10 : 3.5;
@@ -2693,19 +2703,20 @@ export class CombatSim {
     }
     const inRange = a ? (a.kind === 'summon' ? true : d <= want + (a.kind === 'ranged' ? 3 : 0.4) && (a.kind !== 'ranged' || d > 3)) : false;
     // attacks come in a rhythm: one pack wind-up at a time starts, the next a moment later
-    const land = a ? this.time + telegraphTime(a, this.opt.gentle) + (a.kind === 'ranged' ? Math.min(1.1, d / 15) : 0) : 0;
+    const windup = a ? Math.max(teachingFoliant ? 1.4 : 0, telegraphTime(a, this.opt.gentle)) : 0;
+    const land = a ? this.time + windup + (a.kind === 'ranged' ? Math.min(1.1, d / 15) : 0) : 0;
     const openingFight = this.rootOf(e) === KUECHENHOF_LETTERS;
     // Steinfresser take turns (playtest round 22): two fists and a stomp inside two seconds left no
     // moment to charge the Wuchthieb that breaks them
     const base = this.opt.gentle ? ATTACK_GAP.gentleLand : ATTACK_GAP.land;
     const landGap = openingFight ? 2.8 : e.kind === 'steinfresser' ? Math.max(base, ATTACK_GAP.stoneLand) : base;
     const gapOk = e.boss || a?.kind === 'summon' || (this.time >= this.nextAttackAt && land >= this.lastLand + landGap);
-    const ready = !openingFight || e.aggroT >= 2.5;
+    const ready = e.aggroT >= (teachingFoliant ? 4.5 : openingFight ? 2.5 : 0);
     if (a && inRange && ready && e.tryT > 0.25 && gapOk && (!inp.briefing || e.boss) && !(this.lessonHolds && !e.boss)) {
       e.tryT = 0;
       const token = e.boss || a.kind === 'summon' || this.tokens.request(e.id);
       if (token) {
-        this.beginWindup(e, a, inp);
+        this.beginWindup(e, a, inp, windup);
         if (!e.boss) {
           this.nextAttackAt = this.time + (this.opt.gentle ? ATTACK_GAP.gentle : ATTACK_GAP.min + hash01(this.tick + e.seed * 7) * ATTACK_GAP.spread);
           this.lastLand = Math.max(this.lastLand, land);

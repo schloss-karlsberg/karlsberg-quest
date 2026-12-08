@@ -192,6 +192,7 @@ export type SimEvent =
   | { type: 'sniff'; idx: number; duration: number; teach: boolean }
   | { type: 'caught'; by: number; soft?: boolean }
   | { type: 'drive-retreat' }
+  | { type: 'stand-warning'; idx: number }
   /** Snow: the pack picked up / lost your trail. */
   | { type: 'tracking'; on: boolean; x: number; z: number; why?: Exclude<TrailBreak, null> }
   /** drive / parforce: you reached the target (parforce: the hunt ends at the water). */

@@ -21,6 +21,7 @@
  * hunt:start, hunt:end, hunt:tracking, hunt:goal, hunt:rest, hunt:read (declared below).
  */
 import './strings';
+import { DoubleSide, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import type { GameContext } from '../../core/context';
 import { defineSystem } from '../../core/systems';
 import { hasString } from '../../i18n';
@@ -40,7 +41,7 @@ import { HIDDEN_METER, HuntAlertMeter, MeterMemory, type MeterView, growlHintTex
 import { type ArrowKind, HuntOverlay } from './overlay';
 import type { PlayerSense } from './perception';
 import { KENNEL_GATE_NEAR, KENNEL_YARD, KennelGate, gateFrame, kennelPromptAt } from './kennelGate';
-import { DriveMode, FinaleMode, KENNEL_DOOR_S, KennelMode, ParforceMode, StandMode, makeMode } from './modes';
+import { DriveMode, FinaleMode, KENNEL_DOOR_S, KennelMode, ParforceMode, STAND, StandMode, makeMode } from './modes';
 import { hashSeed } from './rng';
 import { lineFree } from '../../world/route';
 import { patrolNose } from './sniff';
@@ -312,6 +313,7 @@ class Hunt {
   private caughtBy: Agent | null = null;
   private caughtEmitted = false;
   private prevDesat = 0;
+  private standBoundary: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
   private readonly captionAt = new Map<string, number>();
   private readonly agentAudio = new Map<Agent, { paw: number; pant: number; hoof: number }>();
   private readonly log: { name: string; payload: unknown; tick: number }[] = [];
@@ -722,6 +724,7 @@ class Hunt {
         via: o.via ?? [], from: o.from, headStart: o.headStart, goalRadius: o.goalRadius,
       };
       s.switchMode({ ...changes, target: changes.target ?? null, from: changes.from ?? null, oneKey: this.oneKey() }, makeMode);
+      this.updateStandBoundary(s.ctl);
       if (this.karlslustChase(s)) this.ctx.ui.hud.busy('hunt', true, 3);
       if (saved) Object.assign(saved.opts, changes);
       this.escapedT = -1;
@@ -787,6 +790,7 @@ class Hunt {
     const snow = this.snowAmount() >= 0.3;
     this.graph ??= new PathGraph(ctx.data.paths);
     this.sim = new PackSim(this.simWorld(x, z, radius), this.graph, opts, { x: p.x, z: p.z }, snow ? this.tracks : null, makeMode);
+    this.updateStandBoundary(this.sim.ctl);
     const story = ctx.state.state.systems.story;
     if (this.sim.ctl instanceof FinaleMode && ctx.era.current === 'today' &&
         story?.active && story.chapter === 'k4' && story.beat === 'k4_12') {
@@ -827,11 +831,43 @@ class Hunt {
     this.returnTo = null;
     if (!s) return;
     this.sim = null;
+    this.updateStandBoundary(null);
     this.meter.el.dataset.cue = 'hidden';
     this.slice().alert = 0;
     if (!silent) this.fading = { agents: s.agents, state: s.state, t: 0 };
     this.ctx.events.emit('hunt:alert', { level: 0, state: 'calm' });
     this.ctx.events.emit('hunt:end', { reason });
+  }
+
+  /** Amber ground outline, matching the same limits used by the pack. */
+  private updateStandBoundary(mode: PackSim['ctl'] | null): void {
+    if (this.standBoundary) {
+      this.standBoundary.removeFromParent();
+      this.standBoundary.geometry.dispose();
+      this.standBoundary.material.dispose();
+      this.standBoundary = null;
+    }
+    if (!(mode instanceof StandMode)) return;
+    const geometry = new RingGeometry(0.975, 1, 128);
+    const points = geometry.getAttribute('position');
+    const { center, out } = mode;
+    const middle = (STAND.ahead - STAND.behind) / 2;
+    const halfLength = (STAND.ahead + STAND.behind) / 2;
+    for (let i = 0; i < points.count; i++) {
+      const u = points.getX(i);
+      const v = points.getY(i);
+      const scale = Math.hypot(u, v) / Math.max(Math.abs(u), Math.abs(v));
+      const along = middle + u * scale * halfLength;
+      const side = v * scale * STAND.side;
+      const x = center.x + along * out.x - side * out.z;
+      const z = center.z + along * out.z + side * out.x;
+      points.setXYZ(i, x, this.ctx.world.heightAt(x, z) + 0.12, z);
+    }
+    geometry.computeBoundingSphere();
+    const material = new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.85, depthWrite: false, side: DoubleSide });
+    this.standBoundary = new Mesh(geometry, material);
+    this.standBoundary.name = 'hunt-stand-boundary';
+    this.ctx.scene.add(this.standBoundary);
   }
 
   private clearFinalePrompt(): void {
@@ -1395,6 +1431,12 @@ class Hunt {
           this.taughtSniff = true;
           this.sniffHintOff = ctx.ui.hud.subtitle('', ctx.t('hunt.sniff.hint'), e.duration * 1000) ?? null;
         } else this.caption('hunt.sound.sniff', sniff, 0, e.duration * 1000);
+        break;
+      }
+      case 'stand-warning': {
+        const a = sim.agents[e.idx]!;
+        this.audio.bay('bark', this.pos3(a.x, a.z, 0.8), 1.3);
+        this.caption('stand-warning', ctx.t('hunt.stand.warning'), 0, 3600);
         break;
       }
       case 'bay': {
@@ -2072,6 +2114,7 @@ class Hunt {
   }
 
   dispose(): void {
+    this.updateStandBoundary(null);
     this.endBlow();
     delete this.ctx.huntDriveWaypoint;
     delete this.ctx.huntThreatActive;

@@ -85,11 +85,11 @@ describe('the opening beat timeline waits for the chapter card', () => {
     expect(waitsForChapterCard({ do: 'flag', set: { a: 1 } } as Action, 0.5)).toBe(true);
   });
 
-  it('tour t1: movement prompt precedes the waypoint and both wait for the card', () => {
+  it('tour t1: the movement prompt and waypoint come up in order as the card releases', () => {
     const first = opening(story('00-tour.story.json')).filter((x) => x.a.do === 'prompt' || x.a.do === 'objective');
     expect(first.map((x) => x.a.do)).toEqual(['prompt', 'objective']);
     expect(first.every((x) => x.waits)).toBe(true);
-    expect(first[0]!.at).toBeLessThan(first[1]!.at);
+    expect(first.map(({ at }) => at)).toEqual([0, 0]);
   });
 
   it('kapitel 4: jumping to k4_13, the resting pack round Jost waits for the card', () => {

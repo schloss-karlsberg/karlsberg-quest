@@ -558,7 +558,10 @@ class QuestRuntime {
     this.bannerQ.push(() => {
       // A saved calm can finish the quest on acceptance: no "Nebenaufgabe" banner after its payout.
       if (!this.bannerApplies(id)) return null;
-      const sub = [first && objectiveInputText(first.text_de, this.shiftLabel, this.ctx.input), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ');
+      const current = this.primaryObjectives(q).find((objective) => !objective.hidden);
+      const sub = current && current === first
+        ? [objectiveInputText(current.text_de, this.shiftLabel, this.ctx.input), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ')
+        : '';
       const el = questBanner(q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
       return { id, el, left: sub ? 4.2 : 3.4 };
     });
@@ -1072,7 +1075,12 @@ class QuestRuntime {
         if (approach) return approach;
       }
       const at = this.npcLead(offer, offer.giver.npc, 'quest.offerAt');
-      if (at) return at;
+      if (at) {
+        if (so?.id === 'k1.registratur' && offer.id === 'q.k1.registratur' && at.target?.room !== this.ctx.state.state.flags['interior.room']) {
+          return { ...at, label: so.text, story: so };
+        }
+        return at;
+      }
       if (toPast && offer.era === toPast.to) return anchorLead();
     }
     for (const q of tracked) {

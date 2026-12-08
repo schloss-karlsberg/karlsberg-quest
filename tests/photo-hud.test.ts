@@ -12,6 +12,7 @@ import { CameraRig, cameraHints } from '../src/player/camera';
 import { Input, type Action } from '../src/player/input';
 import type { Player } from '../src/player/player';
 import { phonePose } from '../src/player/pose';
+import { touchPromptName } from '../src/player/touchMap';
 import forageSystem, { type ForageHooks } from '../src/systems/forage';
 import { NUT, THROW } from '../src/systems/forage/logic';
 import { SYSTEM_LOADERS } from '../src/systems';
@@ -117,8 +118,9 @@ function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 
       photoSystem.frame!(1 / 60);
     }
   };
+  const finder = uiRoot.append.mock.calls[0]!.find((el: TestElement) => el.className.startsWith('kq-photo ')) as TestElement;
   const zoomBar = uiRoot.append.mock.calls[0]!.find((el: TestElement) => el.className.includes('kq-photo-zoom')) as TestElement;
-  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl, input, ctx, win, zoomBar, world };
+  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl, input, ctx, win, zoomBar, world, finder };
 }
 
 afterEach(() => {
@@ -404,6 +406,43 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(phonePose).toEqual({ raise: 1, inHand: true });
     frames(0.15);
     expect(photo.state().phase).toBe('open');
+  });
+
+  it.each(['keyboard E', 'touch shutter'])('shows the frame at N and takes the picture from %s', (control) => {
+    const { photo, tick, frames, finder, win, events, input } = phoneHarness(walking, '1789');
+    const shot = vi.fn();
+    events.on('photo:shot', shot);
+    input.touchMode = control === 'touch shutter';
+    tick('photo');
+    const opacity = { ...finder.style };
+    if (input.touchMode) tick('attack', 'interact');
+    else {
+      win.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyE' }));
+      tick();
+      win.dispatchEvent(Object.assign(new Event('keyup'), { code: 'KeyE' }));
+    }
+    expect(shot).not.toHaveBeenCalled();
+    frames(OPEN_S + 1 / 60);
+    for (let i = 0; i < 20; i++) tick();
+    expect(shot).toHaveBeenCalledOnce();
+    expect(photo.state().lastShot?.signal).toBe(false);
+    expect(opacity).toMatchObject({ opacity: '' });
+  });
+
+  it('names the current keyboard shutter binding when the phone opens', () => {
+    const { tick, finder, input } = phoneHarness(walking);
+    const body = finder.appendChild.mock.calls[0]![0] as TestElement;
+    const hint = body.appendChild.mock.calls.map(([child]) => child as TestElement)
+      .find((child) => child.className.includes('kq-photo-keyboard-hint'));
+    input.bindings.listen = ['KeyJ'];
+    tick('photo');
+    expect(hint).toMatchObject({ textContent: expect.stringContaining('J oder Klick: Foto') });
+  });
+
+  it('names the touch button that stays visible as the shutter (the Aktion pill hides in photo mode)', () => {
+    phoneHarness(walking);
+    const shutter = touchPromptName('attack', { photoOpen: true, flying: false });
+    expect(t('photo.hint.touch')).toBe(`${shutter}: Foto`);
   });
 
   it('the shutter during the move skips to camera mode without taking a picture', () => {

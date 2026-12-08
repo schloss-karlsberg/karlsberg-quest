@@ -223,6 +223,7 @@ describe('chapter 1 finale: the par force hunt down the cascade', () => {
       }
       expect(sim.caught).toBeNull();
       expect(sim.lungeStats.started).toBe(0);
+      expect(sim.bites).toBe(0);
       // all eight stay out in the ring (none on top of you)
       for (const h of sim.hounds) expect(Math.hypot(h.x - p.x, h.z - p.z)).toBeGreaterThan(5);
     }
@@ -250,6 +251,21 @@ describe('chapter 1 finale: the par force hunt down the cascade', () => {
     }
     expect(sim.caught).not.toBeNull();
     expect(sim.lungeStats.started).toBeGreaterThanOrEqual(1);
+  });
+
+  it('warns without lunging when a fighter first drifts two metres outside Die Enge', () => {
+    const sim = stand(900);
+    const n = NARROWS();
+    const p: PlayerSense = { x: n.x, y: 300, z: n.z, stance: 'stand', noise: 0.8, visibility: 1, lanternLit: true, speed: 5, flying: false };
+    const seen: string[] = [];
+    for (let i = 0; i < 10 / (5 * DT); i++) {
+      p.z += 5 * DT;
+      seen.push(...sim.update(DT, p).map((event) => event.type));
+    }
+    expect(seen).toContain('stand-warning');
+    expect(sim.lungeStats.started).toBe(0);
+    expect(sim.bites).toBe(0);
+    expect(sim.caught).toBeNull();
   });
 
   it('the dash: the ring breaks and an average player reaches the water', () => {

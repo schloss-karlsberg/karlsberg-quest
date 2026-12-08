@@ -32,7 +32,7 @@ it('streams and discovers survey tripods only in the present across era changes'
       collider: { footprintAt: () => -1 },
       surfaceAt: () => 'grass',
     },
-    ui: { hud: {} },
+    ui: { hud: { objectiveTarget: null }, modals: { count: 0 } },
     audio: { bus: () => null },
     save: { autosave: vi.fn() },
   } as unknown as GameContext;

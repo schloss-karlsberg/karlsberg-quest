@@ -438,3 +438,17 @@ the animals and their location.
 
 The group’s departure from the first station unlocks „Der Karlsberg heute“ in the Codex and shows a
 receipt on both photo paths. Five collected chestnuts earn their own receipt.
+
+The viewfinder appears as soon as the player opens photo mode. The camera still glides into place.
+E or click takes the photo on keyboard and mouse, and the shutter („Auslöser“) takes it on touch.
+
+The first station pays 10 XP when the group photo succeeds, or when Gerold moves on after
+its 22-second lapse. The completion grant is 539 XP, for 549 scripted XP across the tour.
+
+On the walk uphill, Gerold points back to the Weiher. Looking back after his remark unlocks
+„Die Karlsbergquelle“ in the Codex, which describes how the stream joins the two stops.
+The tour keeps moving while the visitor looks.
+
+The crouch cue belongs to the deer objective and appears when the visitor looks towards the
+animals in range. The photo cue follows the approach. After an unsuccessful photo, putting
+the phone away can reveal the optional chestnut hint. The marker stays on the approach.

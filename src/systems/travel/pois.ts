@@ -81,11 +81,12 @@ export function cacheGuardTier(poi: Pick<Poi, 'chapter' | 'enemy'>): number {
 
 export function cacheGuardSpawn(poi: Poi): SpawnRequest {
   const frost = !!FROST_CACHES[poi.id];
+  const smallPack = poi.id === 'poi.k1-garten.1' || poi.id === 'poi.k1-westweg.2' || poi.id === 'poi.k2-allee.1';
   return {
     group: poi.id, kind: poi.enemy ?? 'nebelling', x: poi.x, z: poi.z, era: poi.era,
     count: poi.count ?? 2, radius: 4.5, tier: cacheGuardTier(poi),
     leash: frost ? 22 : 30,
-    ...(poi.id === 'poi.k2-allee.1' ? { escorts: [], wave: [] } : {}),
+    ...(smallPack ? { escorts: [], wave: [] } : {}),
   };
 }
 
