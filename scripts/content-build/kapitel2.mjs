@@ -192,6 +192,8 @@ const dialogue = [
   say('laub.k2.zaun', 'laub', 'Über den Zaun. Nicht durchs Tor. Wer durchs Tor geht, muss erklären, wer er ist.', found('clue.k2.zaun'), { once: true }),
   say('laub.k2.richtung', 'laub', 'Rohrbach liegt im Südwesten. Die Spur kommt aus dem Südosten. Entweder hat er einen Umweg gemacht, oder die Erinnerung. Erinnerungen nehmen gern den schönen Weg.', beat('2.1'), { once: true }),
   say('laub.k2.augen', 'laub', 'Halt. Licht aus und runter. Dann am Rand zur Hecke.', beat('2.2'), { once: true, priority: 10 }),
+  // the same warning when the lantern is already out (train 30 play check: „Licht aus“ to a dark lantern)
+  say('laub.k2.augen.dunkel', 'laub', 'Halt. Runter, und bleiben Sie dunkel. Dann am Rand zur Hecke.', beat('2.2'), { once: true, priority: 10 }),
   // Orangerie
   ...seq(echo('clue.k2.orangerie'), [
     ['echo.k2.orangerie.01', 'diener', 'Die Wagen sind gepackt, seit drei Tagen schon. Und Pferde zum Wechseln stehen auf dem ganzen Weg nach Mannheim.', [P('S. 422')]],

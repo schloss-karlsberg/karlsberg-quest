@@ -1210,7 +1210,7 @@ describe('the frost patrol on Continue', () => {
     });
     const radio = game.dialogue();
     const warning = vi.fn();
-    game.events.on('dialogue:say', ({ id }) => { if (id === 'laub.k2.augen') warning(); });
+    game.events.on('dialogue:say', ({ id }) => { if (id === 'laub.k2.augen' || id === 'laub.k2.augen.dunkel') warning(); });
     game.player.teleport(1500, -542);
     game.events.emit('game:start', { resumed: true });
     game.tick();
@@ -2228,7 +2228,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     for (let i = 0; i < 12; i++) game.tick(0.25);
     expect(game.state.state.flags['k2.augen']).toBe(true);
     const heardIds = () => heard.mock.calls.map(([line]) => line.id);
-    expect(heardIds().includes('laub.k2.augen')).toBe(!crouched);
+    const warned = heardIds().some((id) => id === 'laub.k2.augen' || id === 'laub.k2.augen.dunkel');
+    expect(warned).toBe(!crouched);
 
     dialogue.flush();
     game.player.setStance('stand');
@@ -2236,6 +2237,24 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     for (let i = 0; i < 12; i++) game.tick(0.25);
     expect(game.state.state.flags['k2.patrol_clear']).toBe(true);
     expect(heardIds()).not.toContain('laub.k2.aufstehen');
+  });
+
+  it.each([true, false])('never tells the player to put out a dark lantern at the frost patrol (lit: %s)', async (lit) => {
+    const initial = createInitialState();
+    initial.era = '1793-02';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2' };
+    const game = await boot(initial, { reducedMotion: true });
+    const heard = vi.fn();
+    game.events.on('dialogue:say', heard);
+    game.player.stats.lanternLit = lit;
+    game.player.setStance('stand');
+    game.player.teleport(1500, -542);
+    game.events.emit('game:start', { resumed: true });
+    for (let i = 0; i < 12; i++) game.tick(0.25);
+    expect(game.state.state.flags['k2.augen']).toBe(true);
+    const lines = heard.mock.calls.map(([line]) => line as { id?: string; text: string });
+    expect(lines.map((line) => line.id)).toContain(lit ? 'laub.k2.augen' : 'laub.k2.augen.dunkel');
+    if (!lit) expect(lines.filter((line) => /Licht aus|Laterne aus/.test(line.text))).toEqual([]);
   });
 
   it('gives one mid-route remark when slipping dark and low around the frost patrol', async () => {
