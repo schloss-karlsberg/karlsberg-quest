@@ -152,3 +152,5 @@ The full list is in the game, under „Lizenzen & Quellen“ (title screen and p
 
 Contributions are welcome; see [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Security issues: [`SECURITY.md`](SECURITY.md).
+
+<!-- CI probe for the docs-only path of PR #225; this pull request is closed unmerged. -->
