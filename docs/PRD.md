@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-08 | **Compact combat objectives.** The Irrlichter and Schuldbuch tracker rows name the target and put the bound Bannlicht control on its own line on narrow screens. |
 | unreleased | 2026-12-08 | **Touch control wording.** Story objectives, the patrol lesson and other hints name the actual touch button and the gesture. Keyboard and gamepad instructions retain their bindings and wording. |
 | unreleased | 2026-12-08 | **Caption timing.** Sound captions, speech and the first patrol growl lesson keep their reading time in Pause and other states that stop game time. Recorded dialogue pauses with its current page. |
 | unreleased | 2026-12-08 | **Campaign quest payouts.** After an open page or card and the giver’s hand-in line, the payout takes the first free slot and stays for five visible game seconds. Queued and interrupted radio lines follow it. At Steinplatz, the Brunnen directions follow the payout with the existing range and timeout. |

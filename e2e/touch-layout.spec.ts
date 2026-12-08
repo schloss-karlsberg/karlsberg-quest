@@ -433,6 +433,67 @@ test('keyboard HUD clears the vitals and the bottom edge at 640×360', async ({ 
   expect.soft(bounds.caption, 'ambient caption fits inside the view').toBeLessThanOrEqual(360);
 });
 
+for (const { width, height, touch } of [
+  { width: 640, height: 360, touch: false },
+  { width: 667, height: 375, touch: true },
+]) {
+  test(`Bannlicht tracker rows fit beside the HUD at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await logicPage(page);
+    await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
+    await waitForHooks(page, ['quests', 'combat']);
+    await page.evaluate((touch) => {
+      const k = window.kq!;
+      k.ctx.settings.update((s) => {
+        s.touchControls = touch ? 'on' : 'off';
+        s.reducedMotion = true;
+        s.minimap = true;
+      });
+      k.setEra('1789');
+      k.ctx.ui.hud.show(true);
+      k.ctx.ui.modals.closeAll();
+    }, touch);
+    let previous: string | undefined;
+    for (const goal of [
+      { quest: 'q.k1.karlslust', objective: 'lichter', before: ['terrasse', 'rund', 'baeren'], name: 'Irrlichter bannen', x: 1795, z: 248 },
+      { quest: 'q.k1.lohn', objective: 'buch', before: ['soll', 'zeichen'], name: 'Schuldbuch bezwingen', x: 1240, z: -1254 },
+    ]) {
+      await page.evaluate(({ goal, previous }) => {
+        const k = window.kq!;
+        if (previous) k.quests!.reset(previous);
+        k.teleport(goal.x, goal.z);
+        k.quests!.accept(goal.quest);
+        for (const objective of goal.before) k.quests!.progress(goal.quest, objective);
+        k.ctx.ui.hud.prompt('E', 'Untersuchen', 'chronik');
+        k.step(10);
+      }, { goal, previous });
+      previous = goal.quest;
+      await drawOnce(page);
+      const row = page.locator(`[data-quest="${goal.quest}"] [data-obj="${goal.objective}"]`);
+      await expect(row).toBeVisible();
+      await expect(row).toContainText(goal.name);
+      await expect(row).toContainText(touch ? 'Bannlicht antippen' : 'Bannlicht (G)');
+      const geometry = await row.evaluate((el) => {
+        const text = el.querySelector<HTMLElement>('.kqq-tt')!;
+        const r = el.getBoundingClientRect();
+        const column = el.closest('.kq-tl')!.getBoundingClientRect();
+        const blockers = [...document.querySelectorAll('.kq-minimap, .kq-dock-vitals, .kq-prompt.show')];
+        return {
+          atMostTwo: text.offsetHeight <= Math.ceil(2 * Number.parseFloat(getComputedStyle(text).lineHeight)),
+          whole: text.scrollWidth <= text.clientWidth + 1 && r.bottom <= column.bottom + 1,
+          overlaps: blockers.filter((other) => {
+            const b = other.getBoundingClientRect();
+            return getComputedStyle(other).visibility === 'visible' &&
+              Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 &&
+              Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1;
+          }).map((other) => other.className),
+        };
+      });
+      expect(geometry).toEqual({ atMostTwo: true, whole: true, overlaps: [] });
+    }
+  });
+}
+
 test.describe('production phone layout', () => {
   test.use({ hasTouch: true, isMobile: true, reducedMotion: 'reduce', viewport: { width: 844, height: 390 } });
 

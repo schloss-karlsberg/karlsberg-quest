@@ -1412,6 +1412,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 | The Wachhaus repeats its approach explanation and delays the first attack (round sixteen) | Give the instruction once, and let enemies take position during the reading grace with their next wind-up held. |
 | A paused caption could expire (round 22) | HUD captions and their queue run on game time. The recorded voice pauses with its subtitle page. |
 | Parenthesized key labels repeat a touch button’s name (round 22) | Goal and hint text uses a single button name with the touch gesture or intended action. |
+| Bannlicht crowds the tracker on a short screen (round 22) | Short objective labels and a separate control line leave room for the tracker, vitals, minimap and prompt. |
 | Radio lines delay payouts (round 22) | The side dock gives the payout five visible game seconds before deferred radio lines or the next banner. A giver’s hand-in and open pages go first. |
 | A player can spend their healing before reaching the Wachhäuser (round sixteen) | Hand over one Kräuterbalsam on approach to the Taleingang, in either era, and keep the receipt through Continue and retries. The chapter shortcut includes the late July quest payouts. |
 | The Baumagazin announces a return while another group is about to engage (round sixteen) | The Steinfresser clear first. An audiovisual warning gives six seconds before the Gruslinge arrive two at a time. Soll’s hand-in opens when all six are gone. The Bleiche Foliant folds away with the last Mahnbrief. |

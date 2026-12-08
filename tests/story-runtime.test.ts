@@ -616,8 +616,8 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
 );
 
 it.each([
-  ['q.k1.lohn', { soll: 1, zeichen: 1 }, 'k1', 'k1_3', '1789', 1300, -1254, false, 'Bannlicht (J)'],
-  ['q.k1.karlslust', { terrasse: 1, rund: 1, baeren: 1 }, 'k1', 'k1_11', '1789', 1852, 248, true, 'Bannlicht antippen'],
+  ['q.k1.lohn', { soll: 1, zeichen: 1 }, 'k1', 'k1_3', '1789', 1300, -1254, false, 'Schuldbuch bezwingen · erst Bannlicht (J)'],
+  ['q.k1.karlslust', { terrasse: 1, rund: 1, baeren: 1 }, 'k1', 'k1_11', '1789', 1852, 248, true, 'Irrlichter bannen · erst Bannlicht antippen'],
   ['q.k2.parforce', { kalk: 1 }, 'k2', 'k2_11', '1793-02', 819, -875, false, 'Bannlicht (J)'],
   ['q.k3.strohmann', { hof: 1 }, 'k3', 'k3_5', '1793-07', 1222, -1114, false, 'Von hinten treffen'],
   ['q.k4.steinplatz', { anschlag: 1 }, 'k4', 'k4_5', '1796', 1224, -1116, true, 'Die Gelenke von der Seite'],

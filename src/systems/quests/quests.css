@@ -140,6 +140,16 @@
   overflow-wrap: break-word;
   text-wrap: pretty;
 }
+/* Leave a full line for the control on compact HUDs. The compass and waymark still show distance. */
+@media (max-width: 700px) {
+  .kqq-bann-first {
+    display: block;
+  }
+  .kqq-bann-separator,
+  .kqq-bann-goal .kqq-dist {
+    display: none;
+  }
+}
 .kqq-n {
   white-space: nowrap;
   font-family: var(--serif);

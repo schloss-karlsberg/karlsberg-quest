@@ -17,6 +17,8 @@ export interface TrackerObjective {
   optional: boolean;
   /** The goal the compass and the waymark lead to (a marker on the line). */
   lead?: boolean;
+  /** A short prerequisite for a Bannlicht encounter. */
+  bannFirst?: string;
   /** Distance to it ("120 m"), on the lead line. */
   dist?: string;
 }
@@ -99,11 +101,13 @@ export class Tracker {
           ...(q.ready && q.readyText ? [h('div.kqq-to.kqq-turnin', [h('span.kqq-box', '?'), q.readyText])] : []),
           ...q.objectives.map((o) => {
             const row = h(
-              `div.kqq-to${o.done ? '.kqq-done.kqq-folding' : ''}${o.optional ? '.kqq-opt' : ''}${o.lead && !o.done ? '.kqq-lead' : ''}`,
+              `div.kqq-to${o.done ? '.kqq-done.kqq-folding' : ''}${o.optional ? '.kqq-opt' : ''}${o.lead && !o.done ? '.kqq-lead' : ''}${o.bannFirst ? '.kqq-bann-goal' : ''}`,
               { dataset: { obj: o.id } },
               [
                 h('span.kqq-box', { 'aria-hidden': 'true' }, o.done ? '✓' : ''),
-                h('span.kqq-tt', o.text),
+                h('span.kqq-tt', [o.text, o.bannFirst
+                  ? h('span.kqq-bann-first', [h('span.kqq-bann-separator', { 'aria-hidden': 'true' }, ' · '), o.bannFirst])
+                  : null]),
                 o.need > 1 ? h('span.kqq-n', ` ${o.count}/${o.need}`) : null,
                 o.lead && o.dist && !o.done ? h('span.kqq-dist', { 'data-testid': 'quest-dist' }, o.dist) : null,
               ],
