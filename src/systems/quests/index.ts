@@ -108,7 +108,6 @@ const KARLSLUST_STEPS = new Map([
 ]);
 const PARFORCE_ROUTE_STEPS = new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm']);
 const QUARRY_RETRY_STEPS = new Set(['k4.hof-retry']);
-const STORY_TRACKER_STEPS = new Set([...QUARRY_RETRY_STEPS, 'k1.rock.caught', 'k1.rock.abholen', ...PATROL_ROUTE_STEPS, ...KARLSLUST_STEPS.keys(), ...PARFORCE_ROUTE_STEPS]);
 const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.kleider', new Set(['k1.rock.abholen'])],
   ['q.k1.karlslust', new Set(['k1.karlslust-retry', 'k1.rondell', 'k1.flucht', 'k1.enge', 'k1.wasser'])],
@@ -116,6 +115,9 @@ const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k2.parforce', PARFORCE_ROUTE_STEPS],
   ['q.k3.festsaal', new Set(['k3.festsaal'])],
   ['q.k4.steinplatz', QUARRY_RETRY_STEPS],
+]);
+const STORY_TRACKER_STEPS = new Set([
+  'k1.rock.caught', ...KARLSLUST_STEPS.keys(), ...[...SCRIPTED_ROUTE_STEPS.values()].flatMap((ids) => [...ids]),
 ]);
 
 /** Rough reading time of a spoken line (game seconds). */
@@ -869,13 +871,13 @@ class QuestRuntime {
         // the running objectives (done ones keep their tick); once ready only the open bonus ones
         objectives: q.objectives
           .filter((o) => this.book.objectiveActive(q, o) && !(o.hidden && this.book.objectiveDone(q, o)))
-          .filter((o) => !this.clueAlreadyKnown(o) &&
+          .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o) &&
             (q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current))
           .filter((o) => q.id !== 'q.k1.kleider' || this.lead?.quest !== q || this.lead.obj?.id !== 'zettel' || o.id === 'zettel')
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            let text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
+            let text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.rawLead!.label : o.text_de;
             if (o.type === 'kill' && !this.book.objectiveDone(q, o)) {
               const enemy = o.enemy;
               const rule = enemy === 'schuldbuch' || (enemy && enemyDef(enemy)?.needsBann)
@@ -1124,7 +1126,8 @@ class QuestRuntime {
     const p = ctx.player.position;
     const lead0 = this.computeLead();
     this.rawLead = lead0;
-    const lead = lead0 && this.navigate(lead0, 'main');
+    const routed = lead0 && this.navigate(lead0, 'main');
+    const lead = routed && { ...routed, label: objectiveInputText(routed.label, this.shiftLabel, ctx.input) };
     const detour = !!lead?.target && lead.target !== lead0?.target;
     if (detour !== this.leadDetour || (detour && (lead.target?.x !== this.lead?.target?.x || lead.target?.z !== this.lead?.target?.z))) {
       this.stall.reset();
@@ -1134,7 +1137,7 @@ class QuestRuntime {
     this.lead = lead;
     this.leadDetour = detour;
     // the tracker's „→“ line reads the lead, which can change without a quest event
-    const leadKey = lead0 ? `${lead0.quest?.id ?? ''}/${lead0.obj?.id ?? ''}/${lead0.label}` : '';
+    const leadKey = lead0 ? `${lead0.quest?.id ?? ''}/${lead0.obj?.id ?? ''}/${lead?.label}` : '';
     if (leadKey !== this.leadKey) {
       this.leadKey = leadKey;
       this.dirty = true;

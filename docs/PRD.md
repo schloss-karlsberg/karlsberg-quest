@@ -918,3 +918,7 @@ Taleingang. The VAT objective follows all three Gräben groups in the present.
 After a February parforce catch, Q takes the player from the Ehrenhof to the Orangerie parterre
 with the hunt re-armed. Optional
 encounters yield the active parforce corridor and can be completed when the hunt ends.
+
+The tracker and lead marker use the same active step and omit controls the player has
+already used. Unmarked bonus objectives stay in the quest log. They no longer look
+like the next required action in the tracker.

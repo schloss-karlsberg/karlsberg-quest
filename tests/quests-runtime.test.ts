@@ -16,6 +16,7 @@ import { loadBundledQuests } from '../src/systems/quests/data';
 import { anchorInRange, shiftAnchor } from '../src/systems/story/shiftAnchor';
 import { need, spawnGroup } from '../src/systems/quests/logic';
 import type { EncounterTarget } from '../src/systems/quests/wayfinding';
+import { setObjectiveStateSource } from '../src/ui/actionLabel';
 import { CardDirector } from '../src/ui/cards';
 import * as routeLead from '../src/systems/quests/routeLead';
 
@@ -775,4 +776,59 @@ it('marks only the history line of a voiced turn-in as optional; the giver’s t
   expect(thanks).toMatchObject({ lore: true });
   expect(thanks?.history).toBeUndefined();
   expect(history).toMatchObject({ lore: true, history: true });
+});
+
+it('keeps the active book step in the tracker as the real July clues are discovered', () => {
+  const { events, state, era, start } = setup();
+  const kq = {} as KqHooks;
+  vi.stubGlobal('window', { kq });
+  vi.stubGlobal('document', { querySelector: () => null });
+  quests.attachDebug(kq);
+  const tracked = vi.spyOn(Tracker.prototype, 'render');
+  const id = 'q.k3.buch';
+  era.current = '1793-07';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const book = loadBundledQuests().flatMap(({ data }) => data.quests).find((quest) => quest.id === id)!;
+  start(false);
+  events.emit('quest:command', { op: 'start', id });
+  for (const step of book.objectives.filter((objective) => !objective.optional && objective.id !== 'seite')) {
+    quests.frame(0.11);
+    const lead = kq.quests!.lead()!;
+    const rows = tracked.mock.lastCall?.[0].find((entry) => entry.id === id)?.objectives ?? [];
+    expect(rows.filter((row) => !row.done).map((row) => row.id)).not.toContain('koenig');
+    expect(rows.find((row) => row.lead)?.text).toBe(lead.label);
+    expect(lead.objective).toBe(step.id);
+    // The real quest runtime consumes the same objective receipt the story emits for these clues.
+    events.emit('quest:command', { op: 'progress', id, objective: step.id, n: step.count ?? 1 });
+  }
+});
+
+it('uses the same finale instruction for the active row and lead as the lantern changes', () => {
+  const { events, state, era, start } = setup();
+  const kq = {} as KqHooks;
+  vi.stubGlobal('window', { kq });
+  vi.stubGlobal('document', { querySelector: () => null });
+  quests.attachDebug(kq);
+  const tracker = vi.spyOn(Tracker.prototype, 'render');
+  const id = 'q.k4.stellen';
+  era.current = 'today';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_12' };
+  let lanternLit = false;
+  setObjectiveStateSource(() => ({ lanternLit, stance: 'stand' }));
+  try {
+    start(false);
+    events.emit('quest:command', { op: 'start', id });
+    events.emit('quest:command', { op: 'progress', id, objective: 'zwinger' });
+    for (lanternLit of [false, true, false]) {
+      events.emit('lantern:toggle', { lit: lanternLit });
+      quests.frame(0.11);
+      const lead = kq.quests!.lead()!;
+      const row = tracker.mock.lastCall?.[0].find((quest) => quest.id === id)?.objectives.find((step) => step.lead);
+      expect(lead.objective).toBe('hinlegen');
+      expect(row?.text).toBe(lead.label);
+      expect(lead.label.includes('Laterne anzünden (L)')).toBe(!lanternLit);
+    }
+  } finally {
+    setObjectiveStateSource(() => ({}));
+  }
 });
