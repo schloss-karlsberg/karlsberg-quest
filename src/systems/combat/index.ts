@@ -75,6 +75,8 @@ declare module '../../core/events' {
   interface GameEvents {
     /** combat → hunt: a staff swing (the hunt shows a line when it passes through a hound). */
     'combat:swing': { x: number; z: number; yaw: number; reach: number };
+    /** The player rolled aside (the tour's first fight waits on it). */
+    'combat:dodge': { perfect: boolean; stumble: boolean };
     /**
      * combat → forage: the staff came down. A swing sweeps `arcDeg` around `yaw` out to `reach`
      * from x/z; an ability's ring is a full circle (`arcDeg` 360). Plants are cut there.
@@ -871,6 +873,7 @@ class Combat {
     this.installHooks();
     if (ctx.chronikFullEcho?.()) return;
     this.safe = this.safeNow();
+    this.sim.training = ctx.state.state.flags['combat.training'] === true;
     const inp = this.input();
     // a boss undone: the world of the fight slows for a breath
     const slowK = this.deathSlow > 0 ? 0.3 : 1;
@@ -1218,6 +1221,7 @@ class Combat {
         break;
       case 'dodge':
         ctx.player.impulse(ev.vx, ev.vz, ev.dur);
+        this.emit('combat:dodge', { perfect: ev.perfect, stumble: ev.stumble });
         this.audio.dodge(ev.perfect);
         if (ev.perfect) this.captionOnce('perfect', t('combat.perfect'), 'info', 1.5, 900);
         else if (ev.stumble) this.captionOnce('stumble', t('combat.stumble'), 'info', 12, 1400);

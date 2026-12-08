@@ -585,6 +585,8 @@ export function reforms(e: Pick<Enemy, 'kind' | 'reformed' | 'boss' | 'elite' | 
   return canReform(e) && blow.kind === 'light' && blow.combo === 0 && !blow.skill && !blow.banned;
 }
 
+/** Share of the life bar no blow goes below while `CombatSim.training` is set. */
+export const TRAINING_HP_FLOOR = 0.3;
 const ATTACK_GAP = { min: 0.5, spread: 0.3, gentle: 0.9, land: 1.0, gentleLand: 1.4 } as const;
 
 /** Distance an enemy wants to keep while closing in for `a`. */
@@ -735,6 +737,12 @@ export class CombatSim {
     this.opt.gentle = on;
     this.tokens.max = attackTokens(on || this.novice);
   }
+
+  /**
+   * The tour's guided first fight (story flag `combat.training`, round twenty R20-14): a hit hurts
+   * and pushes as usual but leaves at least TRAINING_HP_FLOOR of the life bar, so it cannot be lost.
+   */
+  training = false;
 
   /** Level 1–2: one attacker at a time, as in the Sanfter Modus (the opening lessons). */
   private novice = false;
@@ -1908,7 +1916,9 @@ export class CombatSim {
     p.calm = 0;
     p.drink = 0;
     if (p.hold >= 0) this.endCharge();
-    if (!p.god) p.hp = Math.max(0, p.hp - amount);
+    // The first guided fight (`combat.training`): a blow never takes the player below the floor.
+    const floor = this.training ? Math.min(p.hp, Math.ceil(p.max * TRAINING_HP_FLOOR)) : 0;
+    if (!p.god) p.hp = Math.max(floor, p.hp - amount);
     const rm = this.opt.reducedMotion ? 0.5 : 1;
     this.freeze = Math.max(this.freeze, HITSTOP.player * rm);
     this.out.push({ type: 'playerHit', damage: amount, by, x: from.x, z: from.z, pushX: dx * push, pushZ: dz * push, heavy, src: src?.id, attack: src?.attack });
