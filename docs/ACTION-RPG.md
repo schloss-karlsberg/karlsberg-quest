@@ -1067,6 +1067,13 @@ boss bar.
 **Shared card slot** (`src/ui/cards.ts`, docs/ARCHITECTURE.md §5). Clue pages, level and skill cards,
 quest payouts and HUD toasts use the same slot. A requested Pause page can open in front of a notice. A covered notice resumes with its remaining reading time. Fights, chases, boss reveals and
 NPC conversations hold automatic notices back. Skill unlocks can ride on the level card.
+A story beat marked `climax` (content/story/README.md) keeps the level card, the payout card and a
+standalone skill card back until the story has left it (round 22, R22-12: „Stufe XI“ over „Sich
+stellen“, the turn-in card before Jost's first word). The cards then show in their usual order,
+each for its full time. A card that is already up when the climax starts stays. Pause does not
+drop a waiting card, and a level card still does not survive a load. In such a beat a quest that is
+ready is handed over as its conversation opens, in the person's own lines (`handOver` in
+`src/systems/npc/index.ts`); outside one, the turn-in card with „Übergeben“ opens first as before.
 A card or notice does not come up until it can stay, and once up it is shown whole for its full
 time (round-twelve retest F-A1): a line that starts, or is about to start (a scheduled story step
 within 1.5 s), keeps a waiting card back but never makes one on screen flicker out and back. A

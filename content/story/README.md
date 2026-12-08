@@ -34,6 +34,15 @@ separately for routes with a spec in `scripts/content-build/routes/`. Placeholde
 A beat with `timerWhile` can set `resumeTimer: true` to keep its counted seconds on Continue.
 Older saves without gated clock progress and checkpoint retries start that timer at zero.
 
+A beat can mark itself a climax with `"climax": true` (a reveal, a boss arrival, a chase, a timed
+choice, the finale, the endings). While it runs, the level card, the quest payout card and a
+standalone skill card wait and come up whole once the story is in a beat without the mark; a card
+already on screen stays. Pages the player opens, quest banners and toasts are not held. A quest
+that is ready when its turn-in person is addressed is handed over in that person's own lines, with
+no turn-in card and no „Übergeben“ button. Mark short beats that are the moment itself, and leave
+an unmarked beat after them for the held cards. Marked today: `k1_13`–`k1_14c`, `k2_8`, `k2_10`,
+`k2_11`, `k3_2`–`k3_5`, `k3_8`, `k4_6`, `k4_9`–`k4_13`, `e1`–`e3`.
+
 ## Chapter ids and the numbers on the cards
 
 The player sees five numbered chapters. The ids in files, saves, quests, clues and voice clips are
@@ -108,7 +117,7 @@ The small authoring fixtures and the campaign regression run in
 | `dev?` | dev chapter: loaded only with the URL switch of that name, and a new game then starts in it |
 | `leave?` | actions run once when the story leaves the chapter for another, whichever way (last beat, chapter list, debug jump): the tour sends its group home and lifts its rules (no combat, Laub silent) |
 | `on?` | chapter-wide reactions `{id, when, do, repeat?, cooldown?, sameEra?}` (`cooldown`: with `repeat`, not again within that many seconds; `sameEra`: see below) |
-| `beats` | `{id, title_de?, enter?, complete, exit?, next?, checkpoint?, wake?, on?, placeholder?}` |
+| `beats` | `{id, title_de?, enter?, complete, exit?, next?, checkpoint?, wake?, on?, placeholder?, climax?}` |
 
 Starting or replaying a chapter resets reaction cooldowns and rising-edge state.
 

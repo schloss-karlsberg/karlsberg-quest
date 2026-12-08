@@ -813,6 +813,84 @@ it('keeps waiting cards back for a line that is about due (round-twelve retest F
   expect(before.every(([, on]) => on)).toBe(true);
 });
 
+it('holds the payout and level cards through „Sich stellen“ and Jost and lets them go at Morgengrauen (R22-12)', async () => {
+  const quest = 'q.k4.stellen';
+  const initial = createInitialState();
+  initial.era = 'today';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_12' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+    [quest]: { state: 'active', counts: { zwinger: 1 }, t: 0 },
+  } };
+  const game = await boot(initial, { reducedMotion: true });
+  const cards = new CardDirector(game.ctx.ui.hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards });
+  game.initQuests();
+  const dialogue = game.dialogue();
+  const beatNow = () => game.state.state.systems.story!.beat;
+  game.events.emit('game:start', { resumed: true });
+  game.tick();
+
+  // „Sich stellen“: the level card earned on the way in („Stufe XI“ in round 22) asks and waits.
+  expect(beatNow()).toBe('k4_12');
+  expect(cards.climax).toBe(true);
+  // Nothing else holds the slot at this moment: the climax alone keeps the cards back.
+  expect(cards.holdReasons()).toEqual(['climax']);
+  for (const token of ['level', 'skill', 'reward']) expect(cards.claim(token), token).toBe(false);
+  // Pause: no clock moves, and nothing is dropped. The cards still wait when play goes on.
+  for (let i = 0; i < 120; i++) cards.tick(1 / 60, true);
+  expect(cards.claim('level')).toBe(false);
+
+  game.events.emit('hunt:finale', { outcome: 'calmed' });
+  game.tick();
+  game.events.emit('hunt:finale', { outcome: 'faded' });
+  game.tick();
+  game.tick();
+  expect(beatNow()).toBe('k4_13');
+  expect(cards.climax).toBe(true);
+
+  // Jost: the conversation holds the slot; the hand-over pays out, and the payout card waits.
+  game.events.emit('npc:talk', { npc: 'pikeur', chapter: 'k4', topic: 'greet' });
+  game.tick();
+  expect(window.kq!.quests!.state().quests[quest]!.state).toBe('ready');
+  cards.hold('talk', true);
+  game.events.emit('quest:turnin', { id: quest, npc: 'pikeur' });
+  expect(window.kq!.quests!.state().quests[quest]!.state).toBe('done');
+  expect(window.kq!.quests!.rewardPending()).toBe(1);
+  expect(cards.holdReasons()).toContain('climax');
+
+  // The beat is over with the hand-over: the climax hold lets go, the payout is still whole.
+  for (let i = 0; i < 400 && beatNow() !== 'k4_14'; i++) game.tick(1 / 60);
+  expect(beatNow()).toBe('k4_14');
+  game.tick();
+  expect(cards.climax).toBe(false);
+  expect(cards.holdReasons()).not.toContain('climax');
+  expect(window.kq!.quests!.rewardPending()).toBe(1);
+  expect(window.kq!.quests!.reward()).toBe(false);
+  // Once the conversation closes and nobody speaks, the waiting cards get the slot.
+  cards.hold('talk', false);
+  for (let i = 0; i < 2400 && cards.holdReasons().length; i++) {
+    cards.hold('talk', true);
+    dialogue.finishTyping();
+    game.tick(0.25);
+    cards.tick(0.25);
+    cards.hold('talk', false);
+  }
+  expect(cards.holdReasons()).toEqual([]);
+  expect(cards.claim('reward')).toBe(true);
+  expect(cards.showing).toBe('reward');
+});
+
+it('marks the climax beats of the campaign and nothing in the tour', () => {
+  const marked = (file: string) => (JSON.parse(readFileSync(new URL(`../content/story/${file}`, import.meta.url), 'utf8')) as { beats: { id: string; climax?: boolean }[] })
+    .beats.filter((entry) => entry.climax).map((entry) => entry.id);
+  expect(marked('00-tour.story.json')).toEqual([]);
+  expect(marked('01-kapitel-1.story.json')).toEqual(['k1_13', 'k1_14', 'k1_14b', 'k1_14c']);
+  expect(marked('02-kapitel-2.story.json')).toEqual(['k2_8', 'k2_10', 'k2_11']);
+  expect(marked('03-kapitel-3.story.json')).toEqual(['k3_2', 'k3_3', 'k3_4', 'k3_5', 'k3_8']);
+  expect(marked('04-kapitel-4.story.json')).toEqual(['k4_6', 'k4_9', 'k4_10', 'k4_11', 'k4_12', 'k4_13']);
+  expect(marked('05-enden.story.json')).toEqual(['e1', 'e2', 'e3']);
+});
+
 it('introduces Nikel Pfeiffer before Marlene mentions the street named after him', async () => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_0' };

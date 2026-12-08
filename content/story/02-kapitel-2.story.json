@@ -704,6 +704,7 @@
     {
       "id": "k2_8",
       "title_de": "Die Wahl am Tor",
+      "climax": true,
       "wake": { "x": 1226, "z": -1122, "yaw": 270, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
       "enter": [{ "do": "objective", "id": "k2.tor", "text": "Die Wagen fahren ab. Warte, bis sie vorüberziehen.", "x": 1222, "z": -1118 }],
       "on": [
@@ -816,6 +817,7 @@
     {
       "id": "k2_10",
       "title_de": "Die Parforcejagd",
+      "climax": true,
       "wake": { "x": 1226, "z": -1122, "yaw": 270, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
       "enter": [{ "do": "objective", "id": "k2.jagd", "text": "Im Ehrenhof", "x": 1222, "z": -1118, "onResume": false }],
       "on": [
@@ -1017,6 +1019,7 @@
     {
       "id": "k2_11",
       "title_de": "Am Damm",
+      "climax": true,
       "enter": [
         { "do": "threat", "kind": "pack", "active": false, "delay": 1 },
         { "do": "quest", "op": "start", "id": "q.k2.parforce", "onResume": true },

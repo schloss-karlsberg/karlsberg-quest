@@ -153,6 +153,12 @@ export class CardDirector {
    * screen with the subtitle box: on a landscape phone a long tip reaches the captions (TASK-085).
    */
   toastHold: (() => boolean) | null = null;
+  /**
+   * A climax beat is running (the story sets it from the beat's `climax`): the level card, the
+   * payout card and a standalone skill card do not come up until it is over. One that is up
+   * already stays and is shown whole. Pages, toasts and quest banners are not affected.
+   */
+  climax = false;
   /** A story dialogue box is on screen. */
   dialogueOpen: (() => boolean) | null = null;
   private dialogueWait = 0;
@@ -300,6 +306,7 @@ export class CardDirector {
     const reasons = [...this.holds, ...[...this.softs].filter(([, v]) => v > this.clock).map(([k]) => `soft:${k}`)];
     if (this.hud.inAction) reasons.push('action');
     if (this.extraHold?.()) reasons.push('story');
+    if (this.climax) reasons.push('climax');
     if (this.dialogueHeld) reasons.push('dialogue-box');
     if (this.pickupWaiting) reasons.push('pickup');
     if (this.queue.length && !this.nextModal()) reasons.push('world-prompt');
@@ -317,6 +324,7 @@ export class CardDirector {
    * Quest notices and unlock cards can take the slot from a routine toast.
    */
   claim(token: string, dismiss?: () => void): boolean {
+    if (this.climax && this.owner !== token && (token === 'level' || token === 'reward' || token === 'skill')) return false;
     const priority = token === 'skill' || token === 'level' || token === 'reward' || token === 'quest-banner';
     if (priority) this.requestedCards.add(token);
     if (token === 'level' && this.owner !== 'level') this.levelAskedAt = this.clock;

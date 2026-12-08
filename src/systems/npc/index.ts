@@ -545,7 +545,10 @@ class NpcRuntime {
     }
     const ready = this.questTopics.get(npc)?.find((topic) => topic.kind === 'turnin');
     if (ready) {
-      this.offerTurnin(ready, true);
+      // In a climax beat (the story's `climax`) the person speaks first: the hand-over happens in
+      // their words, with no card and no button, and the payout notice follows after the beat.
+      if (ctx.ui.cards.climax) this.handOver(ready);
+      else this.offerTurnin(ready, true);
       return true;
     }
     const said = new Set(this.slice.said);
@@ -637,7 +640,6 @@ class NpcRuntime {
   }
 
   private offerTurnin(tp: QuestTopic, opening = false): void {
-    const c = this.talking!;
     this.inQuest = true;
     if (tp.card) this.view.setCard(questCardEl(tp.card, 'turnin'));
     const choices: TalkTopic[] = [{ id: `qt:${tp.quest}`, label: t('quest.card.hand'), asked: false, mark: 'accept' }];
@@ -649,18 +651,25 @@ class NpcRuntime {
         this.menu();
         return;
       }
-      this.ctx.events.emit('quest:turnin', { id: tp.quest, npc: c.npc });
-      const thanks = tp.lines.length ? tp.lines.map((line, i) => this.questLine(line, i)) :
-        [{ id: 'npc.thanks', speaker: speakerMeta(c.npc, this.ctx.content), text: t('npc.thanks') }];
-      const history = tp.history?.[0];
-      if (history) {
-        const fact = history.fact ? this.ctx.content.facts.get(history.fact) : undefined;
-        thanks.push(this.questLine(history, 100, { history: true, note: fact ? t('npc.codex', { title: fact.title_de }) : undefined }));
-      }
-      this.view.say(thanks, () => {
-        this.inQuest = false;
-        this.menu();
-      });
+      this.handOver(tp);
+    });
+  }
+
+  /** The quest is handed in: the giver's thanks and one line of history, then the topics. */
+  private handOver(tp: QuestTopic): void {
+    const c = this.talking!;
+    this.inQuest = true;
+    this.ctx.events.emit('quest:turnin', { id: tp.quest, npc: c.npc });
+    const thanks = tp.lines.length ? tp.lines.map((line, i) => this.questLine(line, i)) :
+      [{ id: 'npc.thanks', speaker: speakerMeta(c.npc, this.ctx.content), text: t('npc.thanks') }];
+    const history = tp.history?.[0];
+    if (history) {
+      const fact = history.fact ? this.ctx.content.facts.get(history.fact) : undefined;
+      thanks.push(this.questLine(history, 100, { history: true, note: fact ? t('npc.codex', { title: fact.title_de }) : undefined }));
+    }
+    this.view.say(thanks, () => {
+      this.inQuest = false;
+      this.menu();
     });
   }
 

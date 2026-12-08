@@ -507,6 +507,7 @@
     {
       "id": "k4_6",
       "title_de": "Der Steinbrecher",
+      "climax": true,
       "checkpoint": "k4_5",
       "enter": [
         { "do": "quest", "op": "start", "id": "q.k4.steinplatz", "onResume": true },
@@ -678,6 +679,7 @@
     {
       "id": "k4_9",
       "title_de": "Die Meute treibt",
+      "climax": true,
       "wake": {
         "x": 1383,
         "z": -1477,
@@ -751,6 +753,7 @@
     {
       "id": "k4_10",
       "title_de": "Die Frage",
+      "climax": true,
       "on": [],
       "complete": { "quest": { "id": "q.k4.standpunkt", "state": "done" } },
       "enter": [{ "do": "anchor", "to": null }, { "do": "threat", "kind": "pack", "active": false }]
@@ -758,6 +761,7 @@
     {
       "id": "k4_11",
       "title_de": "Zum Zwinger",
+      "climax": true,
       "enter": [
         { "do": "flag", "set": { "combat.disabled": true } },
         { "do": "look", "time": "night" },
@@ -768,6 +772,7 @@
     {
       "id": "k4_12",
       "title_de": "Sich stellen",
+      "climax": true,
       "checkpoint": "k4_11",
       "enter": [
         { "do": "flag", "set": { "combat.disabled": true } },
@@ -842,6 +847,7 @@
     {
       "id": "k4_13",
       "title_de": "Jost",
+      "climax": true,
       "checkpoint": "k4_11",
       "enter": [
         { "do": "flag", "set": { "combat.disabled": true } },
