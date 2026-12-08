@@ -64,24 +64,28 @@ function setArrowOpacity(arrow: Arrow, opacity: number): void {
   arrow.el.style.opacity = opacity.toFixed(2);
 }
 
-const COMPACT_ARROW_BLOCKERS = '.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter';
+const COMPACT_ARROW_BLOCKERS = [
+  '.kq-dock-vitals', '.kqq-tracker', '.kq-subtitles .line', '.kq-toasts > .kq-notice',
+  '.kq-hunt-meter', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass',
+].join(', ');
+type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+const ARROW_SIDE = 36;
+const ARROW_ABOVE = 36;
+const ARROW_BELOW = 52;
 
-function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly DOMRect[]): { x: number; y: number } | null {
+function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } | null {
   // Reserve the rotated icon, its label and a four-pixel gap around both.
-  const side = 36;
-  const above = 36;
-  const below = 52;
-  const xs = [x, ...blockers.flatMap((box) => [box.left - side, box.right + side])];
-  const ys = [y, above, height - below, ...blockers.flatMap((box) => [box.top - below, box.bottom + above])];
+  const xs = [x, ...blockers.flatMap((box) => [box.left - ARROW_SIDE, box.right + ARROW_SIDE])];
+  const ys = [y, ARROW_ABOVE, height - ARROW_BELOW, ...blockers.flatMap((box) => [box.top - ARROW_BELOW, box.bottom + ARROW_ABOVE])];
   let nearest: { x: number; y: number } | null = null;
   let distance = Infinity;
   for (const px of xs) for (const py of ys) {
-    if (px < side || px > width - side || py < above || py > height - below) continue;
+    if (px < ARROW_SIDE || px > width - ARROW_SIDE || py < ARROW_ABOVE || py > height - ARROW_BELOW) continue;
     // Keep a sound on its original side of the screen and prefer a slide along that edge.
     if ((px < width / 2) !== (x < width / 2)) continue;
     const cost = Math.hypot(1.3 * (px - x), py - y);
     if (cost >= distance || blockers.some((box) =>
-      px + side > box.left && px - side < box.right && py + below > box.top && py - above < box.bottom)) continue;
+      px + ARROW_SIDE > box.left && px - ARROW_SIDE < box.right && py + ARROW_BELOW > box.top && py - ARROW_ABOVE < box.bottom)) continue;
     nearest = { x: px, y: py };
     distance = cost;
   }
@@ -228,7 +232,7 @@ export class HuntOverlay {
     const compact = w <= 700 && h <= 430 && !document.documentElement?.hasAttribute('data-kq-touch');
     const layoutChanged = compact !== this.compact;
     this.compact = compact;
-    const blockers = compact && o.showArrows && this.arrows.some((a) => a.life > 0)
+    const blockers: ArrowBlocker[] | null = compact && o.showArrows && this.arrows.some((a) => a.life > 0)
       ? [...document.querySelectorAll(COMPACT_ARROW_BLOCKERS)].filter((el) => el.checkVisibility())
         .map((el) => el.getBoundingClientRect())
       : null;
@@ -251,6 +255,8 @@ export class HuntOverlay {
         }
         a.el.style.left = `${position.x.toFixed(1)}px`;
         a.el.style.top = `${position.y.toFixed(1)}px`;
+        // Keep the next indication from sharing the slot already occupied by this icon and label.
+        blockers?.push({ left: position.x - 32, right: position.x + 32, top: position.y - 32, bottom: position.y + 48 });
         if (a.svg) a.svg.style.transform = `rotate(${a.angle.toFixed(1)}deg)`;
       }
       setArrowOpacity(a, Math.max(0, Math.min(1, (a.life / a.ttl) * 2)));

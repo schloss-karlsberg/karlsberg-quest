@@ -233,13 +233,19 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
     for (let i = 0; i < 3; i++) k.hunt!.placeInView(i, 18 + i, -110);
     k.hunt!.setState('suspicious');
     k.step(1);
+    // Inspect the directional cues between radio lines, with the sound captions still on screen.
+    const advance = document.querySelector<HTMLButtonElement>('.kqs-skip');
+    for (let line = 0; advance && line < 20 && k.story!.state().dialogue; line++) {
+      k.story!.finishTyping();
+      advance.click();
+    }
   });
   await drawOnce(page);
   const arrows = page.locator('.kq-hunt-arrow');
   await expect(arrows.filter({ hasText: 'Horn' }).first()).toHaveCSS('opacity', '1');
   await expect(arrows.filter({ hasText: 'Hund' }).first()).toHaveCSS('opacity', '1');
   const overlaps = await arrows.evaluateAll((elements) => {
-    const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter')]
+    const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter, .kqs-dlg.kqs-show, .kq-minimap, .kq-compass')]
       .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
     return elements.filter((el) => Number(getComputedStyle(el).opacity) > 0)
       .flatMap((el) => [...el.children]).filter((el) => {

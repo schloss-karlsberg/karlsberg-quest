@@ -60,6 +60,6 @@ html[data-kq-contrast] .kq-hunt-meter .kq-court-eye svg path {
   /* Leave a gap to the dashed stick ring before the player first moves. */
   html[data-kq-touch] .kq-hunt-meter {
     margin-left: 32px;
-    translate: calc(23px / var(--kq-t-hud-zoom));
+    translate: calc(20px / var(--kq-t-hud-zoom));
   }
 }
