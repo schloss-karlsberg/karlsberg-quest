@@ -21,7 +21,7 @@
  * hunt:start, hunt:end, hunt:tracking, hunt:goal, hunt:rest, hunt:read (declared below).
  */
 import './strings';
-import { DoubleSide, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
+import type { BufferGeometry, Mesh, MeshBasicMaterial } from 'three';
 import type { GameContext } from '../../core/context';
 import { defineSystem } from '../../core/systems';
 import { hasString } from '../../i18n';
@@ -43,6 +43,7 @@ import type { PlayerSense } from './perception';
 import { KENNEL_GATE_NEAR, KENNEL_YARD, KennelGate, gateFrame, kennelPromptAt } from './kennelGate';
 import { DriveMode, FinaleMode, KENNEL_DOOR_S, KennelMode, ParforceMode, STAND, StandMode, makeMode } from './modes';
 import { hashSeed } from './rng';
+import { makeStandBoundary } from './standBoundary';
 import { lineFree } from '../../world/route';
 import { patrolNose } from './sniff';
 import { type Agent, type HornSignal, MAX_HOUNDS, type PackMode, type PackOptions, PackSim, type PackState, type SimEvent, type SimWorld, type XZ, headingTo } from './sim';
@@ -313,7 +314,7 @@ class Hunt {
   private caughtBy: Agent | null = null;
   private caughtEmitted = false;
   private prevDesat = 0;
-  private standBoundary: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
+  private standBoundary: Mesh<BufferGeometry, MeshBasicMaterial> | null = null;
   private readonly captionAt = new Map<string, number>();
   private readonly agentAudio = new Map<Agent, { paw: number; pant: number; hoof: number }>();
   private readonly log: { name: string; payload: unknown; tick: number }[] = [];
@@ -848,25 +849,7 @@ class Hunt {
       this.standBoundary = null;
     }
     if (!(mode instanceof StandMode)) return;
-    const geometry = new RingGeometry(0.975, 1, 128);
-    const points = geometry.getAttribute('position');
-    const { center, out } = mode;
-    const middle = (STAND.ahead - STAND.behind) / 2;
-    const halfLength = (STAND.ahead + STAND.behind) / 2;
-    for (let i = 0; i < points.count; i++) {
-      const u = points.getX(i);
-      const v = points.getY(i);
-      const scale = Math.hypot(u, v) / Math.max(Math.abs(u), Math.abs(v));
-      const along = middle + u * scale * halfLength;
-      const side = v * scale * STAND.side;
-      const x = center.x + along * out.x - side * out.z;
-      const z = center.z + along * out.z + side * out.x;
-      points.setXYZ(i, x, this.ctx.world.heightAt(x, z) + 0.12, z);
-    }
-    geometry.computeBoundingSphere();
-    const material = new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.85, depthWrite: false, side: DoubleSide });
-    this.standBoundary = new Mesh(geometry, material);
-    this.standBoundary.name = 'hunt-stand-boundary';
+    this.standBoundary = makeStandBoundary({ center: mode.center, out: mode.out, ahead: STAND.ahead, behind: STAND.behind, side: STAND.side }, (x, z) => this.ctx.world.heightAt(x, z));
     this.ctx.scene.add(this.standBoundary);
   }
 

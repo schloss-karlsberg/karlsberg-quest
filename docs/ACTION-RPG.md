@@ -2335,8 +2335,10 @@ longer than the old 210-second test cap and arrived.
 | July garden | 74.8 | 79.8 |
 | Zwinger | 133.2 | 142.0 |
 
-Die Enge marks the pack’s boundary with a steady amber outline. Laub explains the rule
-before the first wave spawns. The first outward crossing draws an audible warning and a
+Die Enge marks the pack’s boundary with a steady amber outline: a 0.7 m ribbon and a 0.3 m
+upright curb draped over the slope every half metre (`src/systems/hunt/standBoundary.ts`),
+pulled slightly towards the camera so grass does not hide it; it reads from 10 m outside at
+640×360. Laub explains the rule before the first wave spawns, and again after a catch. The first outward crossing draws an audible warning and a
 caption, with 1.25 game seconds before the pack can lunge or catch the player.
 
 The first Foliant gives Laub’s Wuchthieb lesson with the current hold control, approaches
