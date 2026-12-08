@@ -968,6 +968,15 @@ html[data-kq-reduced-motion] :is(
   html:not([data-kq-touch]) .kq-hud .kqq-lead .kqq-dist {
     display: none;
   }
+  /* Reserve the compact column for the complete instruction, even above a full vitals dock. */
+  html:not([data-kq-touch]) .kq-hud .kq-tl:has([data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead) {
+    width: 198px;
+    max-width: 198px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqq-to[data-obj="wahl"].kqq-lead {
+    font-size: 13px;
+    line-height: 1.15;
+  }
   .kq-tl:has([data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead) {
     gap: 1px;
   }

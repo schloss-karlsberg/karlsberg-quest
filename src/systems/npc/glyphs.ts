@@ -10,6 +10,7 @@
  */
 import { type Camera, Vector3 } from 'three';
 import { EYE_SVG, h, svg } from '../../ui/dom';
+import { clearsHudPanel, worldLabelPanels } from '../../ui/worldLabelPanels';
 import type { GiverMark } from '../../rpg/types';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -29,10 +30,7 @@ function glyphSvg(mark: Exclude<GiverMark, null>): SVGSVGElement {
 
 type Panel = Pick<DOMRectReadOnly, 'left' | 'right' | 'top' | 'bottom'>;
 
-export function glyphClearsPanel(x: number, y: number, width: number, height: number, panel: Panel, gap = 4): boolean {
-  return x >= panel.right + gap || x + width <= panel.left - gap ||
-    y >= panel.bottom + gap || y + height <= panel.top - gap;
-}
+export { clearsHudPanel as glyphClearsPanel };
 
 /** Find the nearest on-screen position where the whole glyph clears the touch HUD panels. */
 export function touchGlyphPosition(
@@ -52,7 +50,7 @@ export function touchGlyphPosition(
   let bestDistance = Infinity;
   for (const left of xs) for (const top of ys) {
     if (left < gap || left > maxX || top < gap || top > maxY) continue;
-    if (panels.some((p) => !glyphClearsPanel(left, top, width, height, p, gap))) continue;
+    if (panels.some((p) => !clearsHudPanel(left, top, width, height, p, gap))) continue;
     const distance = (left - x) ** 2 + (top - y) ** 2;
     if (distance >= bestDistance) continue;
     bestDistance = distance;
@@ -113,13 +111,12 @@ export class GiverGlyphs {
     this.time += dt;
     const w = window.innerWidth;
     const hgt = window.innerHeight;
-    const gauge = '[data-testid^="gauge-"]';
-    const panels = this.list.size
-      ? [...document.querySelectorAll<HTMLElement>(touch ? `${gauge}, .kqs-dlg.kqs-show, [data-testid="hud-vitals"]` : gauge)]
-        .filter((el) => getComputedStyle(el).visibility === 'visible')
-        .map((el) => el.getBoundingClientRect())
-        .filter((r) => r.width > 0 && r.height > 0)
-      : [];
+    const panels = this.list.size ? worldLabelPanels() : [];
+    if (touch && this.list.size) {
+      for (const el of document.querySelectorAll('.kqs-dlg.kqs-show, [data-testid="hud-vitals"]')) {
+        if (el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) panels.push(el.getBoundingClientRect());
+      }
+    }
     for (const [npc, g] of this.list) {
       const f = figs.find((x) => x.npc === npc);
       const d = f ? Math.hypot(f.x - p.x, f.z - p.z, f.y - p.y) : Infinity;
@@ -138,7 +135,7 @@ export class GiverGlyphs {
           const height = size * 1.33;
           const position = { x: sx - size / 2, y: sy - height };
           const placed = touch ? touchGlyphPosition(position.x, position.y, size, height, w, hgt, panels)
-            : panels.every((panel) => glyphClearsPanel(position.x, position.y, size, height, panel)) ? position : null;
+            : panels.every((panel) => clearsHudPanel(position.x, position.y, size, height, panel)) ? position : null;
           if (placed) {
             g.el.style.transform = `translate(${placed.x}px, ${placed.y}px)`;
             g.el.style.width = `${size}px`;

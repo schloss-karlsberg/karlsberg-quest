@@ -64,10 +64,9 @@ html[data-kq-contrast] .kq-hunt-meter .kq-court-eye svg path {
   .kq-hunt-meter[data-cue='sniff'] .kq-court-bar {
     width: 24px;
   }
-  /* Leave a gap to the dashed stick ring before the player first moves. */
+  /* Keep the full chip between the resting stick ring and Kastanie. */
   html[data-kq-touch] .kq-hunt-meter {
-    margin-left: 32px;
-    translate: calc(20px / var(--kq-t-hud-zoom));
+    translate: calc(-26px / var(--kq-t-hud-zoom));
   }
 }
 

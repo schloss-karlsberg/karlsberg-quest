@@ -1,0 +1,81 @@
+import { expect, type Page } from '@playwright/test';
+
+const HUD = [
+  '.kq-minimap', '.kq-t-btn', '.kq-t-stick', '.kq-t-stick-ghost', '.kq-compass-clip',
+  '.kq-tl > .kq-era-label', '.kq-tl > .kq-status', '.kq-tl > .kqt-room', '.kqs-objective',
+  '.kqq-tq-title', '.kqq-to', '.kqq-hint', '.kqq-via',
+  '.kq-dock-vitals > *', '.kq-oil', '.kq-stance', '.kq-prompt.show',
+  '.kq-subtitles .line', '.kqs-dlg.kqs-show .kqs-dlg-body', '.kq-toasts > .kq-notice:not(.kq-notice-out)',
+  '.kq-dock-feed > * > *', '.kq-action-notice:not(.kq-notice-out)', '.kqs-bussole.kqs-show',
+  '.kq-court-meter', '.kqs-wait', '.kqs-gauge', '.kq-fx-gauge:not(.off)', '.kqc-boss',
+  '.kqc-tell > .boss:not(.gone)', '.kqp-card', '.kqk-card',
+  '.kq-wm-dist', '.kq-wm-label', '.kqn-glyph', '.kq-hunt-arrow > :is(svg, span)',
+  '.kq-photo-status', '.kq-photo-zoom button', '.kq-photo-card',
+].join(', ');
+
+/** Each pair deliberately shares space. Keep this list scoped to the elements that need it. */
+const STACKS = [
+  // The compass strip intentionally scrolls and fades at its edges.
+  ['.kq-compass-clip', '.kq-wm-dist, .kq-wm-label, .kqn-glyph'],
+  // These are projected over the world. The top-centre chips still take priority.
+  ['.kq-wm-dist, .kq-wm-label, .kqn-glyph', '.kq-wm-dist, .kq-wm-label, .kqn-glyph, .kq-photo-card, .kqs-dlg-body'],
+];
+
+export async function expectHudLayout(page: Page, state: string): Promise<void> {
+  const issues = await page.evaluate(({ selector, stacks }) => {
+    // Subpixel borders and font metrics can extend a little past their line boxes.
+    const tolerance = 2;
+    const report: string[] = [];
+    // The full-screen menu owns the surface while open.
+    if (document.querySelector('.kq-pause')?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return report;
+    const viewport = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    type Edges = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+    const box = ({ left, top, right, bottom }: Edges) => JSON.stringify([left, top, right, bottom].map((n) => Math.round(n * 10) / 10));
+    const exceedsX = (a: Edges, b: Edges) => a.left < b.left - tolerance || a.right > b.right + tolerance;
+    const exceedsY = (a: Edges, b: Edges) => a.top < b.top - tolerance || a.bottom > b.bottom + tolerance;
+    const name = (el: Element) => (el.getAttribute('data-testid') ?? el.getAttribute('class') ?? el.tagName) +
+      (el.textContent?.trim() ? ` “${el.textContent.trim().slice(0, 85)}”` : '');
+    const nodes = [...document.querySelectorAll<HTMLElement>(selector)]
+      .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+      .map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0 && r.height > 0);
+    for (const { el, r } of nodes) {
+      const id = name(el);
+      if (exceedsX(r, viewport) || exceedsY(r, viewport)) report.push(`${id} ${box(r)} outside viewport ${box(viewport)}`);
+      if (el.matches('.kq-compass-clip')) continue;
+      const text = el.textContent?.trim();
+      const bounds = [r];
+      if (text) {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.trim() || !(node.parentElement instanceof HTMLElement) ||
+              !node.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+          range.selectNodeContents(node);
+          bounds.push(...range.getClientRects());
+        }
+      }
+      for (let p: HTMLElement | null = el; p; p = p.parentElement) {
+        const style = getComputedStyle(p);
+        if (text && style.maskImage !== 'none') report.push(`${id} ${box(r)} masked by ${name(p)}`);
+        const x = style.overflowX !== 'visible';
+        const y = style.overflowY !== 'visible';
+        if (!x && !y) continue;
+        const clip = p.getBoundingClientRect();
+        if (bounds.some((b) => (x && exceedsX(b, clip)) || (y && exceedsY(b, clip))) ||
+            (p === el && text && ((x && p.scrollWidth > p.clientWidth + tolerance) ||
+             (y && p.scrollHeight > p.clientHeight + tolerance)))) {
+          report.push(`${id} ${box(r)} clipped by ${name(p)} ${box(clip)}`);
+        }
+      }
+    }
+    for (const [i, a] of nodes.entries()) for (const b of nodes.slice(i + 1)) {
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) <= tolerance ||
+          Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) <= tolerance) continue;
+      if (stacks.some(([x, y]) => (a.el.matches(x!) && b.el.matches(y!)) || (b.el.matches(x!) && a.el.matches(y!)))) continue;
+      report.push(`${name(a.el)} ${box(a.r)} overlaps ${name(b.el)} ${box(b.r)}`);
+    }
+    return report;
+  }, { selector: HUD, stacks: STACKS });
+  expect.soft(issues, state).toEqual([]);
+}

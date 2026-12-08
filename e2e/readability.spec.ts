@@ -1,3 +1,5 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 /**
  * Round 6 — readability and HUD layout (docs/ACTION-RPG.md §10, §14): enemies at range and up close
  * in each era (ink outline, eyes, the Steinfresser against the 1796 sand), damage numbers beside
@@ -169,6 +171,7 @@ test.describe('round 6 readability', () => {
     ] as const) {
       await page.setViewportSize({ width: w, height: h });
       await arrive(page, '1789', FIELD, -2, 8);
+      await applyCampaignHud(page, 'k1/k1_7');
       await page.evaluate((tag) => {
         const k = window.kq as Any;
         k.ctx.state.mutable.flags['barks.quiet'] = true;
@@ -176,7 +179,6 @@ test.describe('round 6 readability', () => {
           k.quests.offer(id);
           k.quests.accept(id);
         }
-        k.progression.grant('item.balsam', 3, true);
         const c = k.combat;
         // groups are idempotent (a cleared one never comes back): a fresh name per size
         c.spawn('streuner', { dist: 4, count: 3, radius: 1.5, group: `r6.hud.${tag}` });
@@ -210,6 +212,7 @@ test.describe('round 6 readability', () => {
       expect(over(lay.tl, lay.boss), `topleft over boss bar at ${w}×${h}`).toBeFalsy();
       expect(over(lay.tl, lay.feed), `topleft over feed at ${w}×${h}`).toBeFalsy();
       for (const v of lay.vit) expect(over(lay.boss, v)).toBeFalsy();
+      await expectHudLayout(page, `HUD zones at ${w}×${h}`);
       await shot(page, `hud-${w}x${h}`);
       await page.evaluate(() => {
         const k = window.kq as Any;

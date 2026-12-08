@@ -35,6 +35,16 @@ type Position = { x: number; z: number };
 const distance = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.z - b.z);
 const dt = 0.25;
 
+export interface CampaignHudLoadout {
+  xp: number;
+  level: number;
+  skills: Record<string, number>;
+  consumables: Record<string, number>;
+  bussole: boolean;
+  lantern: { lit: boolean; oil: number };
+  sideQuests: string[];
+}
+
 /**
  * One player, following the live QuestRuntime lead on every tick. Story, walking NPCs,
  * quest lifecycle, shifts, save/Continue and reward levels run in their shipped systems.
@@ -42,6 +52,7 @@ const dt = 0.25;
  * boundaries. The collision-backed tests exercise detailed terrain, stairs and doors.
  */
 export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispose: () => void, ending: EndingId) {
+  const hudLoadouts: Record<string, CampaignHudLoadout> = {};
   let game = await boot();
   let { ctx, state, events, player, era, save, modalLayer } = game;
   const defs = new Map<string, QuestDef>(loadBundledQuests().filter(({ data }) => !data.test)
@@ -289,6 +300,17 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         expect(state.state.systems.story?.said, key).toEqual(expect.arrayContaining(before.systems.story!.said.filter((id) => !brief.includes(id))));
         continue;
       }
+      const { xp, level } = progress();
+      hudLoadouts[key] = {
+        xp, level,
+        skills: Object.fromEntries(Object.entries(state.state.skills).sort()),
+        consumables: Object.fromEntries(['item.balsam', 'item.kastanie', 'item.lampenoel'].map((id) => [id, progression.count(id)])),
+        bussole: state.state.inventory.items.includes('item.bussole') || state.state.flags['story.compass'] === true,
+        lantern: { lit: player.stats.lanternLit, oil: 1 - (s.meters.oil?.value ?? 0) },
+        sideQuests: Object.entries(state.state.systems.quests?.quests ?? {})
+          .filter(([id, q]) => defs.get(id)?.kind === 'side' && (q.state === 'active' || q.state === 'ready' || (q.state === 'offered' && id.startsWith(`q.${chapter}.`))))
+          .map(([id]) => id).sort().slice(0, 2),
+      };
       const anchor = shiftAnchor(state.state.flags);
       const detail = `${key} ${era.current} ${lead?.quest ?? ''} ${lead?.objective ?? ''} ${lead?.label ?? s.objective?.text ?? ''}`;
       if (trail.at(-1) !== detail) trail.push(detail);
@@ -449,10 +471,10 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
           events.emit('court:admitted', { watcher: 'gardist-tor' });
         }
       }
+      for (const p of progression.pickups()) {
+        if (p.era === era.current && distance(at, p) <= PICKUP_REACH) progression.take(p.id);
+      }
       if (near) {
-        for (const p of progression.pickups()) {
-          if (p.era === era.current && distance(at, p) <= PICKUP_REACH) progression.take(p.id);
-        }
         const nearby = [...groups.values()].find((p) => p.era === era.current && distance(at, p) <= 20 &&
           (!p.quest || p.quest === q?.id && (!p.objective || p.objective === o?.id)));
         if (nearby) {
@@ -550,4 +572,5 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
     dispose();
     tracker.mockRestore();
   }
+  return hudLoadouts;
 }

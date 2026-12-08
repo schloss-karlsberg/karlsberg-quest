@@ -361,6 +361,8 @@ export class CardDirector {
     }
     // A payout takes precedence over a toast, which keeps its remaining reading time. Other
     // priority cards only take a toast’s slot while the toast is already out of sight.
+    const receiptReading = this.toast?.kind === 'receipt' && this.toastVisible;
+    if (reward && receiptReading) return false;
     const replacesToast = this.owner === 'toast' && priority && (reward || !this.toastVisible);
     if (this.owner !== null && !replacesToast) {
       if (priority) this.askedAt = this.clock;
@@ -470,7 +472,7 @@ export class CardDirector {
       for (const toast of this.toasts) if (toast.kind === 'receipt') toast.queuedAt += dt;
     }
     const priorityHeld = this.owner === 'reward' || (next?.kind === 'receipt'
-      ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) || subtitlesCover ||
+      ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) || (subtitlesCover && !this.toast) ||
         (!this.toast && this.dialogueHeld && this.clock - next.queuedAt < RECEIPT_DIALOGUE_WAIT)
       : this.hardHeld);
     if (!this.toast) {

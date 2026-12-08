@@ -1,3 +1,5 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { expect, test } from '@playwright/test';
 import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
 import { drawOnce, logicPage } from './helpers/logic-page';
@@ -19,12 +21,14 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
   });
   await expect(page.locator('html[data-kq-touch]')).toHaveCount(0);
 
+  await applyCampaignHud(page, 'k1/k1_7');
   const hud = '.kq-compass-clip, .kq-era-label, .kq-dock-vitals, .kq-minimap';
   const fit = async (state: string, required: string[], others = hud) => {
     for (const size of sizes) {
       await page.setViewportSize(size);
       await drawOnce(page);
       await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+      await expectHudLayout(page, state);
       for (const box of required) await expect(page.locator(box).first(), state).toBeVisible();
       const selectors = [others, ...required].filter(Boolean).join(', ');
       const issues = await page.evaluate(layoutIssues, {

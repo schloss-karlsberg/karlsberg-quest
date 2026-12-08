@@ -9,6 +9,7 @@
  */
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { h, svg } from './dom';
+import { clearsHudPanel, worldLabelPanels } from './worldLabelPanels';
 
 export interface WaymarkSpec {
   x: number;
@@ -102,6 +103,7 @@ export class Waymark {
     const s = this.spec;
     this.el.classList.toggle('kq-wm-bar-priority', !!s?.combatEnemy && enemyBarVisible?.(s.combatEnemy) === true);
     let want = 0;
+    let obstructed = false;
     if (s && width > 0) {
       const d = Math.hypot(s.x - px, s.z - pz);
       // inside the zone it is gone; close by it fades in again as you leave
@@ -164,9 +166,17 @@ export class Waymark {
         this.lastText = text;
         this.distEl.textContent = text;
       }
+      const panels = want > 0 && typeof document !== 'undefined' ? worldLabelPanels() : [];
+      if (panels.length) {
+        obstructed = [this.icon, this.arrow, this.distEl, this.labelEl].some((part) => {
+          const r = part.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 &&
+            panels.some((panel) => !clearsHudPanel(r.x, r.y, r.width, r.height, panel));
+        });
+      }
     }
     this.alpha += (want - this.alpha) * Math.min(1, dt * 6);
     this.el.style.opacity = this.alpha.toFixed(3);
-    this.el.style.visibility = this.alpha < 0.01 ? 'hidden' : '';
+    this.el.style.visibility = obstructed || this.alpha < 0.01 ? 'hidden' : '';
   }
 }

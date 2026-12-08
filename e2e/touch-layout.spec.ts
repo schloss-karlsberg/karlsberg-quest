@@ -1,3 +1,5 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { readFileSync } from 'node:fs';
 import { type Locator, expect, test } from '@playwright/test';
 import { bossOpeningLesson } from '../src/systems/combat/strings';
@@ -9,6 +11,7 @@ import { drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
 
 test('a four-line caption takes priority over the resting stick hint at 667 × 375', async ({ page }) => {
+  // Deliberately isolated stick-hint CSS fixture.
   await page.setViewportSize({ width: 667, height: 375 });
   await page.setContent(`
     <div class="kq-root">
@@ -28,6 +31,7 @@ test('a four-line caption takes priority over the resting stick hint at 667 × 3
 });
 
 test('HUD stays in the safe area with the full touch arc and a viewfinder result', async ({ page }) => {
+  // Deliberately fixed geometry to exercise asymmetric safe area CSS.
   await page.setContent(`
     <div class="kq-root">
       <div class="kq-hud">
@@ -657,6 +661,7 @@ test.describe('production phone layout', () => {
       k.ctx.ui.modals.closeAll();
       k.ctx.ui.cards.clearToasts();
     });
+    await applyCampaignHud(page, 'k3/k3_4');
     const safe = { left: 47, top: 10, right: 0, bottom: 21 };
     await page.evaluate((inset) => {
       for (const [edge, value] of Object.entries(inset)) {
@@ -669,6 +674,7 @@ test.describe('production phone layout', () => {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
         await drawOnce(page);
+        await expectHudLayout(page, `${state} at ${width}×${height}`);
         const measured = [];
         for (const element of [...elements, ...buttons]) {
           await expect(element, state).toBeVisible();
@@ -1225,6 +1231,7 @@ test('photo result card and dialogue card keep clear of each other and the contr
     k.ctx.ui.modals.closeAll();
     k.ctx.ui.cards.clearToasts();
   });
+  await applyCampaignHud(page, 'tour/t10');
   const cases = [
     { width: 842, height: 596, touch: false },
     { width: 842, height: 596, touch: true },
@@ -1254,6 +1261,7 @@ test('photo result card and dialogue card keep clear of each other and the contr
     }
     await drawOnce(page);
     await expect(page.locator(touch ? 'html[data-kq-touch]' : 'html:not([data-kq-touch])'), state).toHaveCount(1);
+    await expectHudLayout(page, state);
     const boxes = await page.evaluate(() => {
       const shown = (el: Element) => {
         const r = el.getBoundingClientRect();

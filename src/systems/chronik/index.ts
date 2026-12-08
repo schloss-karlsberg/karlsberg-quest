@@ -494,7 +494,7 @@ function updatePrompt(ctx: GameContext): void {
   if (release && clueInputAvailable(ctx)) {
     key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
     text = ctx.t(release === 'hold' ? 'chronik.prompt.keepListening' : 'chronik.prompt.releaseListening');
-  } else if (ctx.input.touchMode && holding && clueInputAvailable(ctx)) {
+  } else if (ctx.input.touchMode && holding && echoFree(holding.clue) && clueInputAvailable(ctx)) {
     // Aktion owns the hold meter and stays visible until the attempt finishes.
     key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
     text = ctx.t('chronik.prompt.listen');
