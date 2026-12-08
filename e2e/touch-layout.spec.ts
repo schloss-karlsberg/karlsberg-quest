@@ -993,3 +993,94 @@ test.describe('production phone layout', () => {
     await expect(rotateCard).toBeInViewport({ ratio: 1 });
   });
 });
+
+// Round twenty-one (R21-7): at 842 × 596 the dialogue card after a shot covered the photo result
+// card for about two seconds; with touch controls the thumb arc (Aktion, crouch, sprint, lantern)
+// covered it, and the touch dialogue card sat mid-screen on the avatar. The result card now leaves
+// its CSS place when something covers it (src/systems/photo/cardPlace.ts) and the touch dialogue
+// card docks in the top band up to 820 px tall. Checked in the real game, keyboard and touch,
+// together with the 667 × 375 touch layout.
+test('photo result card and dialogue card keep clear of each other and the controls at 842×596 and 667×375', async ({ page }) => {
+  test.setTimeout(ciScale(120_000));
+  await page.setViewportSize({ width: 842, height: 596 });
+  await logicPage(page);
+  await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
+  await waitForHooks(page, ['story', 'photo']);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.settings.update((s) => (s.reducedMotion = true), 'reducedMotion');
+    k.ctx.ui.modals.closeAll();
+    k.ctx.ui.cards.clearToasts();
+  });
+  const cases = [
+    { width: 842, height: 596, touch: false },
+    { width: 842, height: 596, touch: true },
+    { width: 667, height: 375, touch: true },
+  ] as const;
+  for (const { width, height, touch } of cases) {
+    const state = `${width}×${height} ${touch ? 'touch' : 'keyboard'}`;
+    await page.setViewportSize({ width, height });
+    await page.evaluate((on) => {
+      const k = window.kq!;
+      k.ctx.settings.update((s) => (s.touchControls = on ? 'on' : 'off'), 'touchControls');
+      k.ctx.events.emit('dialogue:say', { speaker: 'imhoff', text: 'Schön geworden. Danke!', priority: 'now', ms: 600_000 });
+      k.story!.finishTyping();
+      // the result card as a shot leaves it (photo/index.ts showCard + cardTip): picture, stars, verdict, tip
+      const card = document.querySelector<HTMLElement>('[data-testid="photo-card"]')!;
+      card.innerHTML = '<img alt="" style="background:#fff"><span class="kq-photo-stars" data-stars="2">★★☆</span>'
+        + '<div class="kq-photo-verdict">Gutes Foto</div><div class="kq-photo-label">Die Gruppe am Wanderparkplatz</div>'
+        + '<div class="kq-photo-tip">Für drei Sterne: von vorn, mit der ganzen Gruppe im Bild.</div>';
+      card.classList.remove('kq-hidden');
+    }, touch);
+    // the photo system checks the card's place ten times a second of game time, between frames
+    for (let i = 0; i < 6; i++) {
+      await page.evaluate(() => new Promise<void>((ready) => {
+        window.kq!.step(0.15, { draw: false });
+        requestAnimationFrame(() => ready());
+      }));
+    }
+    await drawOnce(page);
+    await expect(page.locator(touch ? 'html[data-kq-touch]' : 'html:not([data-kq-touch])'), state).toHaveCount(1);
+    const boxes = await page.evaluate(() => {
+      const shown = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05;
+      };
+      const box = (el: Element) => {
+        const { left, top, right, bottom } = el.getBoundingClientRect();
+        return { name: el.getAttribute('data-testid') || el.className.toString().slice(0, 40), left, top, right, bottom };
+      };
+      const card = document.querySelector('[data-testid="photo-card"]')!;
+      const dialogue = document.querySelector('.kqs-dlg.kqs-show')!;
+      const others = [...document.querySelectorAll('.kq-touch:not(.kq-hidden) :is(.kq-t-btn, .kq-t-stick, .kq-t-stick-ghost), .kq-minimap, .kq-dock-vitals')]
+        .filter(shown).map(box);
+      return { card: box(card), dialogue: box(dialogue), dialogueBody: box(dialogue.querySelector('.kqs-dlg-body') ?? dialogue), others };
+    });
+    const overlap = (a: { left: number; top: number; right: number; bottom: number }, b: typeof a) =>
+      a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+    const detail = JSON.stringify(boxes);
+    expect.soft(overlap(boxes.card, boxes.dialogueBody), `${state}: result card under the dialogue card ${detail}`).toBe(false);
+    for (const other of boxes.others) {
+      expect.soft(overlap(boxes.card, other), `${state}: result card under ${other.name} ${detail}`).toBe(false);
+    }
+    expect.soft(boxes.card.left, `${state}: card on screen`).toBeGreaterThanOrEqual(0);
+    expect.soft(boxes.card.top, `${state}: card on screen`).toBeGreaterThanOrEqual(0);
+    expect.soft(boxes.card.right, `${state}: card on screen`).toBeLessThanOrEqual(width);
+    expect.soft(boxes.card.bottom, `${state}: card on screen`).toBeLessThanOrEqual(height);
+    if (touch) {
+      // the dialogue card stays in the top band, off the avatar in the middle of the screen
+      expect.soft(boxes.dialogueBody.bottom, `${state}: touch dialogue card in the top band ${detail}`).toBeLessThanOrEqual(height * 0.45);
+      for (const other of boxes.others) {
+        expect.soft(overlap(boxes.dialogueBody, other), `${state}: dialogue card under ${other.name} ${detail}`).toBe(false);
+      }
+    }
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.story!.finishTyping();
+      document.querySelector<HTMLButtonElement>('.kqs-skip')?.click();
+      document.querySelector('[data-testid="photo-card"]')!.classList.add('kq-hidden');
+      k.step(0.1, { draw: false });
+    });
+  }
+});

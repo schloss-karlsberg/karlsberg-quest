@@ -75,6 +75,8 @@ export const TIP_DE: Partial<Record<Verdict, string>> = {
 /** A good shot of a measured subject without the third star: part of it was covered, or it was small in the frame. */
 export const TIP_PARTLY_DE = 'Für drei Sterne: freie Sicht aufs ganze Motiv.';
 export const TIP_BIGGER_DE = 'Für drei Sterne: näher heran oder 2×-Zoom.';
+/** A good group picture without the third star: taken from behind, or most of the group cut off. */
+export const TIP_GROUP_DE = 'Für drei Sterne: von vorn, mit der ganzen Gruppe im Bild.';
 
 /** A miss this many times beyond a target's range is not about that target: no tip. */
 const MEANT_WITHIN = 1.6;
@@ -90,6 +92,7 @@ export function shotTip(r: ShotResult, range: (id: string) => number | undefined
   if (r.good.length) {
     if (r.stars >= 3) return null;
     const short = r.details.filter((d) => d.good && d.short).map((d) => d.short);
+    if (short.includes('back') || short.includes('crowd')) return TIP_GROUP_DE;
     return short.includes('cover') ? TIP_PARTLY_DE : short.length ? TIP_BIGGER_DE : null;
   }
   const meant = r.details.filter((d) => d.inFrame && !d.good && d.dist <= (range(d.id) ?? Infinity) * MEANT_WITHIN);

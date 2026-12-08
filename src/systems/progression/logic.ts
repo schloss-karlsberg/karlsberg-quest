@@ -46,6 +46,10 @@ export const MAX_DROPS = 40;
 /** Bad-luck protection: + per empty roll, at most. */
 export const DRY_STEP = 0.06;
 export const DRY_MAX = 0.3;
+/** Enemy groups of the tour (the guided first fight, `tour.probe`) drop nothing (round twenty-one). */
+export function isTrainingGroup(group: string): boolean {
+  return group.startsWith('tour.');
+}
 /** Quick-use default. */
 export const DEFAULT_QUICK = 'item.balsam';
 
@@ -390,6 +394,8 @@ export class ProgressionCore {
   enemyKilled(e: GameEvents['enemy:killed'], def: EnemyDef | undefined): PlacedPickup[] {
     // Boss summons can recur without a limit while the lantern is held, even if they burst alone.
     if (e.group.endsWith('+adds')) return [];
+    // The tour's guided first fight teaches; its reward comes once, with the tour's completion.
+    if (isTrainingGroup(e.group)) return [];
     const table = def?.loot ? lootTable(def.loot) : undefined;
     if (!table) return [];
     const s = this.s;

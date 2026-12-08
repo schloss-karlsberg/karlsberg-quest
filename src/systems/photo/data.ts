@@ -28,6 +28,10 @@ export interface PhotoTargetData {
     maxDist?: number;
     minDist?: number;
     needAll?: string[];
+    /** An npc anchor: the third star needs the person seen from the front (PhotoTargetDef.facing). */
+    front?: boolean;
+    /** The tour group is part of the picture: the third star needs most of it in the frame (PhotoTargetDef.crowd). */
+    group?: boolean;
     /** stars 2 | 3 = the fallback shot is good; 1 = never good (validator warns). */
     fallback?: { afterS: number; maxDist: number; minFrac?: number; stars: 1 | 2 | 3 };
   };
@@ -172,6 +176,8 @@ export function validatePhotoTargets(file: string, data: unknown, refs: PhotoRef
     if (fr.maxDist !== undefined && (!num(fr.maxDist) || fr.maxDist <= 0)) err(id, 'frame.maxDist must be > 0');
     if (fr.minDist !== undefined && (!num(fr.minDist) || fr.minDist < 0 || (num(fr.maxDist) && fr.minDist >= fr.maxDist))) err(id, 'frame.minDist must be ≥ 0 and below maxDist');
     if (t.kind === 'inscription' && num(fr.maxDist) && fr.maxDist > INSCRIPTION_MAX) err(id, `an inscription needs maxDist ≤ ${INSCRIPTION_MAX} (legible)`);
+    if (fr.front !== undefined && (typeof fr.front !== 'boolean' || (fr.front && !t.npc))) err(id, 'frame.front is a boolean for an npc anchor');
+    if (fr.group !== undefined && typeof fr.group !== 'boolean') err(id, 'frame.group must be a boolean');
     for (const n of fr.needAll ?? []) {
       if (n === id) err(id, 'needAll names the target itself');
       else if (!ids.has(n)) err(id, `needAll: unknown target '${n}'`);

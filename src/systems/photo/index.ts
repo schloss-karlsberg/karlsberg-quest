@@ -38,6 +38,7 @@ import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { addControlKeys } from '../../ui/menus';
 import { registerEraMaterials } from '../fx/shift/prewarm';
+import { type Box, placePhotoCard } from './cardPlace';
 import { captureView, captureViewBlobs } from '../notes/capture';
 import { type Seen, ShotVisibility, registerSubject, shotTip } from './visibility';
 import { GalleryView, type GalleryState } from './gallery';
@@ -282,6 +283,11 @@ class Photo {
   private readonly clock: HTMLElement;
   private readonly zoomBtns: HTMLButtonElement[];
   private cardTimer = 0;
+  /** Seconds to the next check of the card's place (placeCard). */
+  private cardPlaceIn = 0;
+  private safeBox?: HTMLElement;
+  private cardPlaceKey = '';
+  private cardPlaceAt: ReturnType<typeof placePhotoCard> = null;
   private deer: DebugDeer | null = null;
   private board: { remove(): void } | null = null;
   private readonly world: PhotoWorld;
@@ -401,13 +407,20 @@ class Photo {
     for (const d of (targetsFile as unknown as PhotoTargetFile).targets ?? []) {
       const speaker = d.npc;
       if (!speaker) continue;
+      const personNow = () => {
+        const person = ctx.era.current === d.era ? ctx.people?.bySpeaker(speaker) : undefined;
+        return person && person.root.visible ? person : null;
+      };
       this.offs.push(attachTarget(d.id, {
         at: () => {
-          const person = ctx.era.current === d.era ? ctx.people?.bySpeaker(speaker) : undefined;
-          if (!person || !person.root.visible) return null;
+          const person = personNow();
+          if (!person) return null;
           const { x, y, z } = person.root.position;
           return { x, y: y + person.info.height * 0.6, z };
         },
+        // the third star from the front, with the group in the picture (round 21)
+        ...(d.frame.front ? { facing: () => personNow()?.root.rotation.y ?? null } : {}),
+        ...(d.frame.group ? { crowd: () => (ctx.tourCrowd.visitors?.() ?? []).map((c) => ({ x: c.x, y: c.y + 1.1, z: c.z })) } : {}),
       }));
     }
     this.placeholders();
@@ -718,6 +731,7 @@ class Photo {
     this.combatNoticeCooldown = Math.max(0, this.combatNoticeCooldown - dt);
     const pl = this.ctx.player;
     core.tick(dt, this.ctx.era.current, pl.position);
+    this.placeCard(dt);
     if (this.closeIfBlocked()) return;
     if (!skippedClose && inp.wasPressed('photo')) {
       // N changes direction. PhoneRaise keeps the current pose through the reversal.
@@ -905,6 +919,65 @@ class Photo {
     this.cardTimer = window.setTimeout(() => c.classList.add('kq-hidden'), 3200);
   }
 
+  /**
+   * The result card leaves its CSS place when a dialogue card, the touch controls or the HUD
+   * cover it (R21-7, cardPlace.ts). Ten checks a second while it shows; the CSS place again
+   * as soon as that is free.
+   */
+  private placeCard(dt: number): void {
+    const c = this.card;
+    // stubbed DOMs in unit tests have no layout
+    if (typeof c.getBoundingClientRect !== 'function' || typeof c.classList?.contains !== 'function') return;
+    const s = c.style;
+    if (c.classList.contains('kq-hidden')) {
+      // hidden: back to the CSS place for the next card
+      if (c.hasAttribute('data-moved')) {
+        s.left = s.top = s.right = s.bottom = s.scale = s.transformOrigin = '';
+        c.removeAttribute('data-moved');
+      }
+      this.cardPlaceKey = '';
+      this.cardPlaceIn = 0;
+      return;
+    }
+    this.cardPlaceIn -= dt;
+    if (this.cardPlaceIn > 0) return;
+    this.cardPlaceIn = 0.1;
+    s.left = s.top = s.right = s.bottom = s.scale = s.transformOrigin = '';
+    const own = c.getBoundingClientRect();
+    if (!own.width) return;
+    const blockers: Box[] = [];
+    const sel = '.kqs-dlg.kqs-show, .kq-touch:not(.kq-hidden) :is(.kq-t-btn, .kq-t-stick, .kq-t-stick-ghost), .kq-minimap, .kq-dock-vitals, .kqq-tracker, .kq-prompt.show';
+    for (const el of this.ctx.ui.root.querySelectorAll<HTMLElement>(sel)) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const cs = getComputedStyle(el);
+      // a card or prompt that is fading in counts at once; a tracker that stepped back does not
+      const coming = el.matches('.kqs-dlg.kqs-show, .kq-prompt.show');
+      if (cs.visibility === 'hidden' || cs.display === 'none' || (!coming && Number(cs.opacity) < 0.05)) continue;
+      blockers.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+    }
+    // the viewport inside the safe area: a fixed, invisible box with the safe insets as its edges
+    this.safeBox ??= h('div', { 'aria-hidden': 'true', style: 'position:fixed;visibility:hidden;pointer-events:none;left:var(--kq-safe-l,0px);top:var(--kq-safe-t,0px);right:var(--kq-safe-r,0px);bottom:var(--kq-safe-b,0px)' });
+    if (!this.safeBox.isConnected) this.ctx.ui.root.append(this.safeBox);
+    const v = this.safeBox.getBoundingClientRect();
+    const view = v.width ? { left: v.left, top: v.top, right: v.right, bottom: v.bottom } : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+    const own4: Box = { left: own.left, top: own.top, right: own.right, bottom: own.bottom };
+    // the search only runs again when something moved
+    const key = JSON.stringify([own4, blockers, view]);
+    if (key !== this.cardPlaceKey) {
+      this.cardPlaceKey = key;
+      this.cardPlaceAt = placePhotoCard(own4, blockers, view);
+    }
+    const at = this.cardPlaceAt;
+    c.toggleAttribute('data-moved', !!at);
+    if (!at) return;
+    s.left = `${at.left}px`;
+    s.top = `${at.top}px`;
+    s.right = s.bottom = 'auto';
+    s.transformOrigin = 'top left';
+    s.scale = String(at.scale);
+  }
+
   /** A line under the shot's card (it stays visible in the viewfinder), e.g. a full gallery. */
   private cardNote(text: string): void {
     this.card.querySelector('.kq-photo-note')?.remove();
@@ -998,6 +1071,7 @@ class Photo {
     this.zoomBar.remove();
     this.flash.remove();
     this.card.remove();
+    this.safeBox?.remove();
   }
 }
 

@@ -311,6 +311,10 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.completed()).not.toContain('tour');
     h.ev('combat:hit', { target: 'enemy', id: 'tour.probe#0', kind: 'nebelling', damage: 12, heavy: false, x: 0, z: 0 });
     h.tick(1);
+    expect(h.flags['tour.probe.geschlagen']).toBe(true);
+    // the combat lesson moves on after the first blow (CombatSim TRAINING_LESSON): the dodge prompt
+    h.ev('combat:lesson', { step: 'dodge', dodged: false, helped: false });
+    h.tick(1);
     expect(h.flags['tour.probe.hieb']).toBe(true);
     expect(h.sent.map(({ a }) => a)).toContainEqual(expect.objectContaining({ do: 'prompt', action: 'dodge' }));
     h.ev('enemy:cleared', { group: 'tour.probe', kind: 'nebelling' });
@@ -377,15 +381,14 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(a.said).not.toContain('imhoff.t.reh.alert');
     expect(a.beat()).not.toBe('t10');
 
-    // a flight at any distance is answered, without resetting the stop clock
+    // a flight at any distance is answered, Gerold gives the tip, and the group moves on within
+    // 25 s (round 21; it stood for the rest of a minute)
     const b = harness();
     go(b);
     b.ev('animal:fled', { id: 'ricke', by: 'player', dist: 19.5 });
     expect(b.said).toEqual(expect.arrayContaining(['player.photo.weg', 'imhoff.t.reh.schnell']));
-    b.tick(55);
-    expect(b.beat()).toBe('t10');
+    for (let i = 0; i < 25 && b.beat() === 't10'; i++) b.tick(1);
     expect(b.said).toContain('imhoff.t.reh.flucht.tipp');
-    b.tick(10);
     expect(b.beat()).not.toBe('t10');
 
     const c = harness();
@@ -400,17 +403,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     c.tick(20);
     expect(c.beat()).not.toBe('t10');
 
-    // a late flight still leaves the rest of the minute for a photo
-    const late = harness();
-    go(late);
-    late.tick(5);
-    late.ev('animal:fled', { id: 'ricke', by: 'player', dist: 19.5 });
-    late.tick(50);
-    expect(late.beat()).toBe('t10');
-    late.photo('graze');
-    late.tick();
-    expect(late.said).toContain('imhoff.t.reh3');
-    expect(late.beat()).not.toBe('t10');
+    // (the time after a flight, with Gerold's lines heard out: story-runtime.test.ts, real host)
 
     // a chestnut hit: „Und weg.“, never „Zu schnell.“, and the same minute
     const hit = harness();
@@ -418,9 +411,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     hit.ev('animal:fled', { id: 'ricke', by: 'hit', dist: 14 });
     expect(hit.said).toContain('player.photo.weg');
     expect(hit.said).not.toContain('imhoff.t.reh.schnell');
-    hit.tick(55);
-    expect(hit.beat()).toBe('t10');
-    hit.tick(10);
+    for (let i = 0; i < 25 && hit.beat() === 't10'; i++) hit.tick(1);
     expect(hit.beat()).not.toBe('t10');
 
     // a scripted startle (a cue) says nothing

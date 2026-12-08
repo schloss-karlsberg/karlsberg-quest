@@ -71,3 +71,18 @@ The first-fifteen-minutes package changes what the first three checks above look
   the touch layout at 957 × 677 with touch forced on. Still open: a real phone at 667 × 375, a
   full walk from the title without jumps, and the recordings for the three new lines (TASK-014).
 
+## Polish package (`fix/r21-tour-polish`, 2026-12-08)
+
+Touches the first and third checks above:
+
+- The first fight (`t19`) is now a lesson: strike, one telegraphed lunge with the dodge prompt,
+  then free fighting. A do-nothing visitor is carried on at 32 s (once the lesson has freed them),
+  anyone at 45 s (90 s before). Time it from the title on keyboard and touch; the target for an
+  ordinary player is 20–40 s. A bot with perfect aim clears it in about 9 s.
+- The deer stop moves on within about 25 s of a flight (60 s before); the chestnut prompt no
+  longer comes after one. Re-time the deer stop with a flight and without one.
+- Hand play (local build, jumps by debug hook): the shimmer before and after, the lesson's
+  telegraph and dodge prompt, a roll noticed (`dodged: true`), the helped path after two missed
+  lunges, the group photo (three stars from the front) and the result card at 842 × 596 on
+  keyboard and touch and at 667 × 375 touch. Still open: the lesson timed by a person from the
+  title, and a group pose (no clip yet).

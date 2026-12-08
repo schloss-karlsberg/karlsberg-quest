@@ -330,6 +330,8 @@ export type SimEvent =
   | { type: 'spawned'; e: Enemy }
   | { type: 'aggro'; e: Enemy; on: boolean }
   | { type: 'telegraph'; e: Enemy; attack: EnemyAttackDef; dur: number }
+  /** The guided first fight moved on (see TRAINING_LESSON): `dodged` and `helped` as in TrainingLesson. */
+  | { type: 'lesson'; step: TrainingStep; dodged: boolean; helped: boolean }
   | { type: 'strike'; e: Enemy; attack: EnemyAttackDef }
   | { type: 'swing'; kind: 'light' | 'heavy'; combo: number; charge: number }
   | { type: 'whiff'; kind: 'light' | 'heavy' }
@@ -587,6 +589,54 @@ export function reforms(e: Pick<Enemy, 'kind' | 'reformed' | 'boss' | 'elite' | 
 
 /** Share of the life bar no blow goes below while `CombatSim.training` is set. */
 export const TRAINING_HP_FLOOR = 0.3;
+
+/**
+ * The tour's guided first fight as a lesson (round twenty-one): `attack` until the player lands a
+ * blow (no enemy attacks, nobody is undone), then `dodge`: one enemy winds up one long, clear
+ * lunge and the others wait; a roll during it that is not hit counts. Then `free`: the fight as
+ * usual (still under the life floor). A player who does nothing is moved on: the attack step ends
+ * after `attackWait` s with enemies on them, the dodge step after `tries` lesson blows.
+ */
+export const TRAINING_LESSON = {
+  /** Seconds of the attack step (with an enemy engaged) before the lesson blow comes anyway. */
+  attackWait: 12,
+  /** Seconds from the step change to the lesson blow (the dodge prompt is up first). */
+  lead: 0.9,
+  /** Wind-up of the lesson blow; a Nebelling's own lunge winds up in 0.75 s. */
+  telegraph: 1.6,
+  /** Lesson blows that may go by without a roll before the fight goes on. */
+  tries: 2,
+  /** Seconds between a lesson blow without a roll and the next one. */
+  again: 2.2,
+  /** How far (beyond its reach) the enemy picked for the lesson blow may stand. */
+  reach: 1.5,
+  /** Share of its life a blow leaves an enemy while the lesson holds. */
+  keep: 0.5,
+} as const;
+
+export type TrainingStep = 'attack' | 'dodge' | 'free';
+
+export interface TrainingLesson {
+  step: TrainingStep;
+  /** Seconds in the attack step with an enemy engaged. */
+  t: number;
+  /** Seconds until the next lesson blow may start (dodge step). */
+  wait: number;
+  /** The enemy winding up (or landing) the lesson blow, and what the player did during it. */
+  by: string | null;
+  rolled: boolean;
+  hit: boolean;
+  /** Lesson blows that went by without a dodge. */
+  misses: number;
+  /** The player rolled out of a lesson blow. */
+  dodged: boolean;
+  /** The attack step ran out: the player had not struck. */
+  helped: boolean;
+}
+
+export function freshLesson(): TrainingLesson {
+  return { step: 'attack', t: 0, wait: 0, by: null, rolled: false, hit: false, misses: 0, dodged: false, helped: false };
+}
 const ATTACK_GAP = { min: 0.5, spread: 0.3, gentle: 0.9, land: 1.0, gentleLand: 1.4 } as const;
 
 /** Distance an enemy wants to keep while closing in for `a`. */
@@ -741,8 +791,25 @@ export class CombatSim {
   /**
    * The tour's guided first fight (story flag `combat.training`, round twenty R20-14): a hit hurts
    * and pushes as usual but leaves at least TRAINING_HP_FLOOR of the life bar, so it cannot be lost.
+   * Switching it on starts the lesson (TRAINING_LESSON) from its first step.
    */
-  training = false;
+  get training(): boolean {
+    return this.trainingOn;
+  }
+  set training(on: boolean) {
+    if (on && !this.trainingOn) this.lessonState = freshLesson();
+    this.trainingOn = on;
+  }
+  private trainingOn = false;
+  private lessonState: TrainingLesson = freshLesson();
+  /** The guided fight's lesson (read-only view; meaningful while `training` is set). */
+  get lesson(): Readonly<TrainingLesson> {
+    return this.lessonState;
+  }
+  /** The lesson holds the enemies' own attacks and keeps every enemy from being undone. */
+  private get lessonHolds(): boolean {
+    return this.trainingOn && this.lessonState.step !== 'free';
+  }
 
   /** Level 1–2: one attacker at a time, as in the Sanfter Modus (the opening lessons). */
   private novice = false;
@@ -1172,6 +1239,7 @@ export class CombatSim {
     this.hazardStep(edt, inp);
     this.assignSlots(inp, edt);
     for (const e of [...this.enemies]) this.think(e, edt, inp);
+    if (this.trainingOn) this.lessonStep(edt, inp);
     this.separate();
     if (!p.dead && !p.dodge) this.bumpPlayer(inp);
     this.updateProjectiles(edt);
@@ -1550,6 +1618,12 @@ export class CombatSim {
       }
     }
     e.hp = applyDamage(e.kind, e.hp, e.maxHp, dmg);
+    // the guided fight's lesson: nobody is worn down before the dodge has been shown (the fight
+    // after it is still a fight), and the first blow that lands moves the lesson on
+    if (this.lessonHolds) {
+      e.hp = Math.max(Math.ceil(e.maxHp * TRAINING_LESSON.keep), e.hp);
+      if (this.lessonState.step === 'attack') this.lessonTo('dodge');
+    }
     // one hit crosses at most one phase line (playtest: the Steinbrecher's phase 3 lasted 0 s)
     if (e.boss && e.hp > 0) e.hp = Math.max(e.hp, bossPhaseFloor(e.phase, e.maxHp, e.def.phases ?? []));
     else if (e.boss && e.def.phases?.length && e.phase <= e.def.phases.length) e.hp = Math.max(1, bossPhaseFloor(e.phase, e.maxHp, e.def.phases));
@@ -1639,6 +1713,8 @@ export class CombatSim {
 
   private staggerEnemy(e: Enemy, s: number): void {
     if (e.state === 'dissolve' || e.state === 'leave' || e.state === 'roar' || e.exposed > 0) return;
+    // the lesson blow is shown whole: blows on it do not break it off
+    if (this.lessonHolds && this.lessonState.by === e.id && (e.state === 'windup' || e.state === 'strike')) return;
     this.interruptAttack(e);
     e.stagger = s;
     this.setState(e, 'stagger');
@@ -1687,6 +1763,11 @@ export class CombatSim {
       if (this.opt.konter) p.counter = true;
     }
     this.out.push({ type: 'dodge', vx: dx * v, vz: dz * v, perfect, stumble, dur: DODGE.dur });
+    const L = this.lessonState;
+    if (this.lessonHolds && L.by) {
+      const by = this.enemies.find((e) => e.id === L.by);
+      if (by && (by.state === 'windup' || by.state === 'strike')) L.rolled = true;
+    }
   }
 
   /** Check the perfect dodge and associate nearby threats with the boss that committed to them. */
@@ -1888,11 +1969,14 @@ export class CombatSim {
     if (p.dead || this.safe) return 0;
     const attacker = src && this.enemies.find((e) => e.boss && e.id === src.id && e.attack?.id === src.attack);
     const dodged = this.dodgeInvulnerable;
+    const lessonBlow = this.lessonHolds && !!src && src.id === this.lessonState.by;
     if (dodged || this.skillInvulnerable()) {
+      if (lessonBlow) this.lessonState.rolled = true;
       if (attacker && dodged && !p.dodge?.stumble) attacker.openingDodged = true;
       this.out.push({ type: 'evade', by, src: src?.id, attack: src?.attack });
       return 0;
     }
+    if (lessonBlow) this.lessonState.hit = true;
     let amount = enemyDamage(raw, tier, this.opt.stats.damageTaken);
     if (amount <= 0) return 0;
     if (attacker) attacker.openingDodged = false;
@@ -2448,7 +2532,7 @@ export class CombatSim {
     // attacks come in a rhythm: one pack wind-up at a time starts, the next a moment later
     const land = a ? this.time + telegraphTime(a, this.opt.gentle) + (a.kind === 'ranged' ? Math.min(1.1, d / 15) : 0) : 0;
     const gapOk = e.boss || a?.kind === 'summon' || (this.time >= this.nextAttackAt && land >= this.lastLand + (this.opt.gentle ? ATTACK_GAP.gentleLand : ATTACK_GAP.land));
-    if (a && inRange && e.tryT > 0.25 && gapOk && (!inp.briefing || e.boss)) {
+    if (a && inRange && e.tryT > 0.25 && gapOk && (!inp.briefing || e.boss) && !(this.lessonHolds && !e.boss)) {
       e.tryT = 0;
       const token = e.boss || a.kind === 'summon' || this.tokens.request(e.id);
       if (token) {
@@ -2507,8 +2591,74 @@ export class CombatSim {
     }
   }
 
-  private beginWindup(e: Enemy, a: EnemyAttackDef, inp: SimInput): void {
-    const dur = telegraphTime(a, this.opt.gentle);
+  /** Move the guided fight's lesson to its next step (once each). */
+  private lessonTo(step: TrainingStep, helped = false): void {
+    const L = this.lessonState;
+    if (L.step === step) return;
+    L.step = step;
+    L.by = null;
+    L.wait = TRAINING_LESSON.lead;
+    if (helped) L.helped = true;
+    this.out.push({ type: 'lesson', step, dodged: L.dodged, helped: L.helped });
+  }
+
+  /** The guided fight's lesson, after the enemies have thought (see TRAINING_LESSON). */
+  private lessonStep(dt: number, inp: SimInput): void {
+    const L = this.lessonState;
+    if (L.step === 'free') return;
+    const engaged = this.enemies.filter((e) => !e.boss && e.aggro && e.state !== 'dissolve' && e.state !== 'leave' && e.state !== 'return');
+    if (L.step === 'attack') {
+      if (engaged.length) L.t += dt;
+      if (L.t >= TRAINING_LESSON.attackWait) this.lessonTo('dodge', true);
+      return;
+    }
+    if (L.by) {
+      const by = this.enemies.find((e) => e.id === L.by);
+      if (by && (by.state === 'windup' || by.state === 'strike')) return;
+      // the lesson blow is over
+      L.by = null;
+      if (L.rolled && !L.hit) {
+        L.dodged = true;
+        this.lessonTo('free');
+        return;
+      }
+      L.misses++;
+      if (L.misses >= TRAINING_LESSON.tries) {
+        this.lessonTo('free', true);
+        return;
+      }
+      L.wait = TRAINING_LESSON.again;
+      return;
+    }
+    L.wait -= dt;
+    if (L.wait > 0) return;
+    // the nearest one within reach that is free to move, one in front of the view first
+    let pick: Enemy | null = null;
+    let best = Infinity;
+    for (const e of engaged) {
+      if (e.state !== 'approach' && e.state !== 'circle' && e.state !== 'recover' && e.state !== 'idle') continue;
+      const a = e.def.attacks.find((x) => x.damage > 0 && (x.kind === 'lunge' || x.kind === 'melee'));
+      if (!a) continue;
+      const d = Math.hypot(e.x - inp.x, e.z - inp.z);
+      if (d > a.range + TRAINING_LESSON.reach) continue;
+      const off = Math.abs(wrapAngle(headingOf(e.x - inp.x, e.z - inp.z) - inp.yaw));
+      const score = d + (off > 1 ? 3 : 0);
+      if (score < best) {
+        best = score;
+        pick = e;
+      }
+    }
+    if (!pick) return;
+    const a = pick.def.attacks.find((x) => x.damage > 0 && (x.kind === 'lunge' || x.kind === 'melee'))!;
+    pick.heading = headingOf(inp.x - pick.x, inp.z - pick.z);
+    L.by = pick.id;
+    L.rolled = false;
+    L.hit = false;
+    this.beginWindup(pick, a, inp, TRAINING_LESSON.telegraph);
+  }
+
+  private beginWindup(e: Enemy, a: EnemyAttackDef, inp: SimInput, length?: number): void {
+    const dur = length ?? telegraphTime(a, this.opt.gentle);
     e.attack = a;
     e.openingDodged = false;
     e.windup = dur;

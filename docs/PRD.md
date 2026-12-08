@@ -869,6 +869,15 @@ button when the tour teaches it. The prompts that teach attack and dodge stay on
 during that fight (other prompts hide while fighting). Details: `docs/design/tour/README.md`, "The first
 fifteen minutes, round twenty".
 
+Round twenty-one turned that fight into a short lesson: strike, then one clearly
+telegraphed lunge to roll out of (the game notices the roll), then free fighting, with a
+do-nothing player carried on well before 90 s; training enemies drop no loot. The station-1
+look now shows the palace's own silhouette from its footprint data (FIKTION), the group faces
+the visitor for the photo and three stars need it seen from the front, the deer stop moves on
+soon after a flight, and at 842 × 596 the photo result card no longer sits under the dialogue
+card or the touch controls. Details: `docs/design/tour/README.md`, "The first fifteen minutes,
+round twenty-one".
+
 On short touch screens the resting stick hint yields to captions. The gate
 choice names the current Laterne control, including when input changes while the
 card is open. Laub dates the scene once the visitor reaches 1796 at the
