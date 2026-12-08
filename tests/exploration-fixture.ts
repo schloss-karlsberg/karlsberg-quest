@@ -43,6 +43,7 @@ export function explorationSession(storage = new MemoryStorage()) {
     replaceChildren = vi.fn();
     remove = vi.fn();
     addEventListener = vi.fn();
+    querySelector = () => null;
   }
   vi.stubGlobal('Node', Element);
   const element = () => new Element();

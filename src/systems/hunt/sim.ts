@@ -31,9 +31,9 @@ import type { TrackField, TrailBreak } from './tracks';
 export const NOISE = { range: 20, look: 0.45, heard: 0.2 } as const;
 
 /** Game seconds to react to a patrol's first growl. */
-const PATROL_WARNING_SECONDS = 3;
+export const PATROL_WARNING_SECONDS = 3;
 /** After a growl has calmed down, the hounds take this long (s) to settle and turn away. */
-const PATROL_SETTLE_SECONDS = 6;
+export const PATROL_SETTLE_SECONDS = 6;
 /** Eye level (HUD alert) at the start of the settle; it drains to zero as the hounds turn away. */
 const SETTLE_ALERT = 0.3;
 /** A warning or settling patrol does not see a player this slow (m/s) with the lantern out. */
@@ -416,6 +416,19 @@ export class PackSim {
 
   get mode(): PackMode {
     return this.ctl?.mode ?? 'patrol';
+  }
+
+  /**
+   * Read-only view for the HUD alert meter: the share (1 → 0) of a patrol growl's warning window
+   * still to run, 0 when no warning is running (no growl, a wary patrol, a chestnut).
+   */
+  get warningLeft(): number {
+    return this.warningWindow ? Math.max(0, 1 - this.stateTime / PATROL_WARNING_SECONDS) : 0;
+  }
+
+  /** Read-only view for the HUD alert meter: the share (1 → 0) of the settle after a calmed growl. */
+  get settleLeft(): number {
+    return Math.max(0, Math.min(1, this.settleT / PATROL_SETTLE_SECONDS));
   }
 
   get leader(): Agent {

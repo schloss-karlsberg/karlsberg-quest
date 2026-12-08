@@ -1,0 +1,170 @@
+import { type Page, type TestInfo, expect, test } from '@playwright/test';
+import { layoutIssues } from '../tests/fixtures/phone-layout';
+import { ciScale } from './helpers/ci';
+import { drawOnce, logicPage } from './helpers/logic-page';
+import { waitForHooks } from './helpers/pause';
+
+/**
+ * The patrol alert meter (src/systems/hunt/alertMeter.ts) in the real game, keyboard and touch:
+ * hidden while calm, the growl's window running out, the eye half shut in the settle, the chase.
+ * Each state is forced through `kq.hunt` and checked against the HUD it must not cover (touch
+ * controls, stick, minimap, tracker, captions, notice dock, compass, vitals). Frames on request:
+ * every checked view draws one real frame. One screenshot per state is attached to the report
+ * (the JSON report is uploaded with every hosted run).
+ */
+
+/** The February Apfelallee; the pack patrols 200 m off, so nothing notices the player by itself. */
+const ALLEE = { x: 1452, z: -640, yaw: 330 };
+
+const OTHERS = [
+  '.kq-touch .kq-t-btn', '.kq-t-stick-ghost', '.kq-t-stick', '.kq-minimap', '[data-testid="quest-tracker"]',
+  '.kq-subtitles .line', '.kq-toasts > *', '.kq-compass-clip', '.kq-dock-vitals', '.kq-oil',
+].join(', ');
+
+async function boot(page: Page, touch: boolean): Promise<void> {
+  await logicPage(page);
+  await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
+  await waitForHooks(page, ['hunt', 'quests', 'story']);
+  await page.evaluate(({ a, touch }) => {
+    const k = window.kq!;
+    k.ctx.settings.update((s) => { s.touchControls = touch ? 'on' : 'off'; }, 'touchControls');
+    // touch runs with reduced motion: no pulse, the states still read
+    k.ctx.settings.update((s) => { s.reducedMotion = touch; }, 'reducedMotion');
+    k.ctx.ui.modals.closeAll();
+    k.ctx.ui.cards.clearToasts();
+    // count the growl hint (captions run on wall time, so a count is steadier than the screen)
+    const hud = k.ctx.ui.hud;
+    const subtitle = hud.subtitle.bind(hud);
+    const w = window as unknown as { kqHints: number };
+    w.kqHints = 0;
+    hud.subtitle = (who, text, ms, fiction) => {
+      if (text.includes('bis das Auge zu ist')) w.kqHints++;
+      return subtitle(who, text, ms, fiction);
+    };
+    k.setEra('1793-02');
+    k.teleport(a.x, a.z, a.yaw);
+    k.quests!.accept('q.k1.lohn');
+    k.hunt!.start({ x: a.x + 150, z: a.z - 140, radius: 30, intensity: 0.3, hounds: 3, pikeur: false, seed: 4 });
+    k.step(30);
+  }, { a: ALLEE, touch });
+  if (touch) await expect(page.locator('html[data-kq-touch]')).toHaveCount(1);
+  else await expect(page.locator('html[data-kq-touch]')).toHaveCount(0);
+}
+
+/** The meter's state as the DOM shows it. */
+const meterState = (page: Page) => page.getByTestId('hunt-meter').evaluate((el) => ({
+  cue: el.dataset.cue,
+  eye: Number(el.dataset.eye ?? -1),
+  label: el.querySelector('.kq-court-label')?.textContent ?? '',
+  bar: parseFloat((el.querySelector('.kq-court-fill') as HTMLElement).style.width || '0'),
+  pulse: el.hasAttribute('data-pulse'),
+  hidden: el.classList.contains('kq-court-off'),
+}));
+
+async function check(page: Page, info: TestInfo, state: string, sizes: { width: number; height: number; shot?: boolean }[], visible: boolean): Promise<void> {
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+    await drawOnce(page);
+    const meter = page.getByTestId('hunt-meter');
+    if (visible) await expect(meter, state).toBeVisible();
+    else await expect(meter, state).toBeHidden();
+    // the small top-centre threat eye stays shut while the chip shows its own
+    if (visible) expect(await page.locator('.kq-threat').evaluate((el) => getComputedStyle(el).opacity), state).toBe('0');
+    const issues = await page.evaluate(layoutIssues, {
+      selectors: `${OTHERS}, [data-testid="hunt-meter"]`,
+      geometryOnly: true,
+      inset: { top: 0, right: 0, bottom: 0, left: 0 },
+    });
+    const mine = issues.filter((issue) => issue.includes('hunt-meter'));
+    const boxes = mine.length ? await page.locator(`${OTHERS}, [data-testid="hunt-meter"]`).evaluateAll((elements) => elements
+      .filter((el) => el.checkVisibility())
+      .map((el) => {
+        const { left, top, right, bottom } = el.getBoundingClientRect();
+        return [el.getAttribute('data-testid') ?? el.className, ...[left, top, right, bottom].map(Math.round)];
+      })) : [];
+    expect.soft(mine, `${state} at ${size.width}×${size.height} ${boxes.length ? JSON.stringify(boxes) : ''}`.trim()).toEqual([]);
+    if (size.shot) {
+      await page.evaluate(() => window.kq!.screenshotReady(2));
+      await info.attach(`hunt-meter-${state}-${size.width}x${size.height}`, {
+        body: await page.screenshot({ timeout: ciScale(60_000) }),
+        contentType: 'image/png',
+      });
+    }
+  }
+}
+
+async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width: number; height: number; shot?: boolean }[]): Promise<void> {
+  // calm, the pack far away: nothing on screen
+  await check(page, info, 'calm-hidden', sizes, false);
+  expect((await meterState(page)).cue).toBe('hidden');
+
+  // the growl: the window runs out on the bar and in the word; the first growl teaches the answer
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.hunt!.setState('suspicious');
+    k.step(60);
+  });
+  const growl = await meterState(page);
+  expect(growl).toMatchObject({ cue: 'growl', eye: 1, label: 'Knurren · 2', pulse: !touch, hidden: false });
+  expect(growl.bar).toBeGreaterThan(55);
+  expect(growl.bar).toBeLessThan(75);
+  const hint = touch ? /^\[Knurren\] Stehen bleiben.* ducken \(Ducken\).*Dann warten, bis das Auge zu ist\.$/
+    : /^\[Knurren\] Stehen bleiben.* ducken \(C\).*Dann warten, bis das Auge zu ist\.$/;
+  await expect(page.locator('.kq-subtitles .line').filter({ hasText: hint })).toHaveCount(1);
+  expect(await page.evaluate(() => (window as unknown as { kqHints: number }).kqHints)).toBe(1);
+  // a notice in the dock at the same time
+  await page.evaluate(() => window.kq!.ctx.ui.toast('Das Öl geht zur Neige.', 600_000));
+  await check(page, info, 'growl', sizes, true);
+
+  // a calm answer: the eye closes over the six-second settle; half way it is half open
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.hunt!.setState('calm');
+    k.step(180);
+  });
+  const settle = await meterState(page);
+  expect(settle).toMatchObject({ cue: 'settle', label: 'Wachsam', pulse: false });
+  expect(settle.eye).toBeGreaterThan(0.4);
+  expect(settle.eye).toBeLessThan(0.6);
+  await check(page, info, 'settle-half', sizes, true);
+
+  // the chase
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.hunt!.setState('chasing');
+    k.step(2);
+  });
+  expect(await meterState(page)).toMatchObject({ cue: 'chase', eye: 1, label: 'Hetzt!', bar: 100, pulse: !touch });
+  await check(page, info, 'chase', sizes, true);
+
+  // a growl of the next patrol in the same session teaches nothing new
+  await page.evaluate((a) => {
+    const k = window.kq!;
+    k.hunt!.stop();
+    k.step(10);
+    k.hunt!.start({ x: a.x + 150, z: a.z - 140, radius: 30, intensity: 0.3, hounds: 3, pikeur: false, seed: 5 });
+    k.step(10);
+    k.hunt!.setState('suspicious');
+    k.step(10);
+  }, ALLEE);
+  expect((await meterState(page)).cue).toBe('growl');
+  expect(await page.evaluate(() => (window as unknown as { kqHints: number }).kqHints)).toBe(1);
+}
+
+test('hunt meter: keyboard states fit at 640×360 and 1280×720', async ({ page }, info) => {
+  test.setTimeout(ciScale(180_000));
+  await page.setViewportSize({ width: 640, height: 360 });
+  await boot(page, false);
+  await states(page, info, false, [{ width: 640, height: 360, shot: true }, { width: 1280, height: 720 }]);
+});
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 667, height: 375 } });
+
+  test('hunt meter: touch states fit at 667×375 and 842×596', async ({ page }, info) => {
+    test.setTimeout(ciScale(180_000));
+    await boot(page, true);
+    await states(page, info, true, [{ width: 667, height: 375, shot: true }, { width: 842, height: 596 }]);
+  });
+});

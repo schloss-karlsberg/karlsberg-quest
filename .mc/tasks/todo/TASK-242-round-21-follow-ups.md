@@ -92,6 +92,9 @@ and chapter 1 (about 42 min including five knockouts). Checked on that build:
 - July patrols, five ways each, matched the expected outcomes. On the Zwinger, walking on with the
   eye at 0.16 got through, because the hounds walk away. The draining eye is only the edge
   vignette and the "Hund" arrow, which does not read clearly as "still watching".
+  Follow-up: a patrol alert meter (eye, bar and word: „Knurren · 3“, „Wachsam“, „Ruhig“,
+  „Hetzt!“) now shows the warning window and the settle; the first growl names the answer once.
+  Recheck the five ways with it on keyboard and at 667 × 375.
 - July table → quarry and the February closing: no line cut. Karlslust from 1830/160 and 1860/160:
   the crouched marker follower went down x ≈ 1822–1838 (not the 1876 shore) and did not stall.
   The quest banners came 5.0 s apart.

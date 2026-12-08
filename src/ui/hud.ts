@@ -591,10 +591,13 @@ export class Hud {
     document.documentElement.style.setProperty('--sub-scale', String(px / 22));
   }
 
-  /** 0..1 threat; the eye opens, the screen edge reddens above 0.6. */
-  setThreat(level: number): void {
+  /**
+   * 0..1 threat; the eye opens, the screen edge reddens above 0.6. `eye: false` keeps the small
+   * top-centre eye shut while a feature shows its own (the hunt's patrol meter).
+   */
+  setThreat(level: number, eye = true): void {
     const v = Math.max(0, Math.min(1, level));
-    this.threatEl.style.opacity = v < 0.02 ? '0' : String(0.35 + 0.65 * v);
+    this.threatEl.style.opacity = v < 0.02 || !eye ? '0' : String(0.35 + 0.65 * v);
     const pupil = this.threatEl.querySelector('.pupil') as SVGCircleElement | null;
     pupil?.setAttribute('r', String(2 + 5 * v));
     this.threatEdge.style.opacity = String(Math.max(0, (v - 0.6) / 0.4));

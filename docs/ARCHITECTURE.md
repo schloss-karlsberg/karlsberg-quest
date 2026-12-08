@@ -413,7 +413,7 @@ above the oil gauge, top centre under the threat eye, right edge under the toast
 one below: story uses `'story'`, Chronik `'chronik'`), `subtitle(speaker, text, ms, fiction)`
 (at most three lines, of them at most two sound captions, so an era's sound bed does not stack three
 cues over the avatar; a full box lets the oldest line go only after it has been up 1.5 s, newer lines
-wait in order meanwhile), `setThreat(0..1)`,
+wait in order meanwhile), `setThreat(0..1, eye = true)` (`eye: false` keeps the small eye shut while a feature shows its own),
 `setLantern(oil|null, lit)`, `setStatus(text)`, `setStance`, `setEraLabel`, `noticeDock`,
 `stack(el, order)`. `hud.staged` is true while a boss reveal (`busy('reveal')`) or a staged climax
 (`busy('stage' | 'stage-…')`) holds the screen: edge markers (combat's attacker / wave arrows, the
@@ -1126,6 +1126,17 @@ Round-4 (polish: set dressing) integration rules:
   from 0.3 to zero, and a new growl inside the settle comes without a warning (`patrolWary`).
   The four sneak patrols (Karlslust `k1_11`, February `k2_2`, July garden `k3_6` and Zwinger
   `k3_7`) all walk authored `beats`.
+- Patrol alert meter (`alertMeter.ts`, round 21): a chip docked in `boss` (order 6) that wears the
+  court chip's classes (`kq-court-meter`, hidden with `kq-court-off`) and so takes its place in
+  every layout. `huntMeterView` (pure) maps the running `patrol` pack (`state`, the read-only
+  `PackSim.warningLeft` / `settleLeft` shares, `alert`, `time`) to a cue: hidden, `growl` (bar =
+  warning left, „Knurren · n“), `watch`, `settle` (eye = bar = settle left), `clear` (eye shut,
+  1.5 s game time), `search`, `chase`. Other modes, a catch and `hud.staged` hide it. The view is
+  computed every step (`updateMeter`) and drawn in `frame`; while it shows, `hud.setThreat(level,
+  false)` keeps the small threat eye shut (edge glow and vignette stay). The first growl of a
+  session (`MeterMemory.taught`) puts the answer up as a subtitle with `actionLabel` controls.
+  `data-cue`, `data-eye` and `data-pulse` on `[data-testid="hunt-meter"]` (the pulse is never set
+  with reduced motion or reduced flash); `e2e/hunt-meter.spec.ts` checks every state's layout.
 - Emits `hunt:alert`, `hunt:horn {signal, x, z, mode}`, `hunt:finale`, `hunt:start`, `hunt:end {reason}`,
   `hunt:tracking`, `hunt:goal`, `hunt:rest`, `hunt:read`, `lantern:toggle/oil/empty`,
   `player:caught {by:'pack', soft?}` (2.0 s into the caught sequence). Writes `flags.lanternLit`

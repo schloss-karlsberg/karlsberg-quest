@@ -62,7 +62,7 @@ function setup(storage?: MemoryStorage) {
     audio: { bus: () => null, noise: () => null },
     systems: { get: vi.fn() }, post: { uniforms: { uDesaturate: { value: 0 } } },
     data: { paths: { nodes: [], edges: [], kinds: [] } },
-    ui: { layer: element, modals, toast: vi.fn(), feedback: vi.fn(), hud: { busy: vi.fn(), setThreat: vi.fn(), setLantern: vi.fn() }, cards: { soft: vi.fn() } },
+    ui: { layer: element, modals, toast: vi.fn(), feedback: vi.fn(), hud: { busy: vi.fn(), setThreat: vi.fn(), setLantern: vi.fn(), dock: vi.fn() }, cards: { soft: vi.fn() } },
     world: {
       heightAt: () => 0, ceilingAt, surfaceAt: () => 'meadow', coverAt: () => 0,
       bounds: () => ({ x0: -500, x1: 500, z0: -500, z1: 500 }),

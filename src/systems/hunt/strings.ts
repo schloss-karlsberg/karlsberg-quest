@@ -76,6 +76,16 @@ addStrings('de', {
   'hunt.noise': '[Ein Hund hebt den Kopf und trabt zum Geräusch]',
   'hunt.kennel.prompt': 'Riegel ziehen',
   'hunt.kennel.gone': '[Das Bellen verliert sich in der Nacht]',
+  // patrol alert meter (alertMeter.ts): the chip's word per state, the first growl's answer
+  'hunt.meter.title': 'Die Meute',
+  'hunt.meter.growl': 'Knurren · {s}',
+  'hunt.meter.watch': 'Wittert',
+  'hunt.meter.settle': 'Wachsam',
+  'hunt.meter.clear': 'Ruhig',
+  'hunt.meter.search': 'Sucht',
+  'hunt.meter.chase': 'Hetzt!',
+  'hunt.meter.hint.lit': '[Knurren] Stehen bleiben, ducken ({crouch}) oder Laterne löschen ({lantern}). Dann warten, bis das Auge zu ist.',
+  'hunt.meter.hint': '[Knurren] Stehen bleiben oder ducken ({crouch}). Dann warten, bis das Auge zu ist.',
   // states (debug / screen readers)
   'hunt.state.calm': 'ruhig',
   'hunt.state.suspicious': 'wittert',

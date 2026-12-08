@@ -42,7 +42,7 @@ const playthroughs = [...tour, ...k1, ...k2, ...k3, ...k4, ...endings, 'quests',
 /** The placeholder story, quests and packs that feature specs boot instead of the real chapters. */
 const testContent = ['quests', 'pacing', 'npc', 'chronik', 'court', 'progression', 'hunt-ext', 'interiors', 'pol-flow', 'photo', 'touch', 'voice', 'integration'];
 const hudAndMenus = [
-  'accessibility', 'pacing', 'pol-flow', 'readability', 'desktop-layout', 'touch', 'touch-layout', 'minimap', 'perf', 'skills', 'chronik', 'notes',
+  'accessibility', 'pacing', 'pol-flow', 'readability', 'desktop-layout', 'touch', 'touch-layout', 'hunt-meter', 'minimap', 'perf', 'skills', 'chronik', 'notes',
   'progression', 'story', 'photo', 'party', 'quests', 'npc', 'tour-slice', 'chapter-prolog', 'kastanien', 'bauwagen', 'framerate',
 ];
 const touchUi = ['touch', 'touch-layout', 'cinematic', 'animals', 'minimap', 'photo', 'party', 'tour-slice', 'chapter-prolog', 'kastanien', 'bauwagen', 'pol-flow', 'readability'];
@@ -152,7 +152,7 @@ export const AREA_RULES: readonly AreaRule[] = [
   { paths: ['src/systems/chronik/**'], run: [handoffs, 'chapter-k1', 'chapter-k2', 'chapter-k3', 'chapter-k4', 'photo', 'chronik', 'twins-echo', 'stage-k2k4', 'bauwagen', 'npc', 'pacing', 'minimap', 'integration'], why: 'Chronik' },
   { paths: ['src/systems/cinematic/**'], run: [handoffs, 'chapter-k2', 'chapter-k4', 'stage-k2k4', 'cinematic', 'animals', 'party', 'tour-slice', 'photo', 'touch'], why: 'cinematics' },
   { paths: ['src/systems/combat/**'], run: fights, why: 'combat' },
-  { paths: ['src/systems/court/**', 'src/systems/court-k1/**'], run: ['court', 'chapter-k1-disguise', 'chapter-k1-quelle', 'chapter-k1', 'avatar-mpfb', 'integration'], why: 'court' },
+  { paths: ['src/systems/court/**', 'src/systems/court-k1/**'], run: ['court', 'hunt-meter', 'chapter-k1-disguise', 'chapter-k1-quelle', 'chapter-k1', 'avatar-mpfb', 'integration'], why: 'court' },
   { paths: ['src/systems/flaschen/**'], run: ['flaschen'], why: 'bottles' },
   { paths: ['src/systems/forage/**'], run: ['forage', 'kastanien', 'combat', 'touch', 'animals', 'hunt', 'tour-slice'], why: 'foraging: throwing chestnuts, cutting plants' },
   { paths: ['src/systems/footsteps/**'], run: ['notes', 'progression'], why: 'footsteps' },
@@ -164,7 +164,7 @@ export const AREA_RULES: readonly AreaRule[] = [
   { paths: ['src/systems/home.ts'], run: ['story', 'chapter-k2', 'hunt-ext', 'quelle', 'world', 'progression'], why: 'homecoming' },
   {
     paths: ['src/systems/hunt/**'],
-    run: [handoffs, 'chapter-k3', 'hunt', 'hunt-ext', 'chapter-k2', 'pikeur-credit', 'setpieces', 'stage-k2k4', 'readability', 'polish-art', 'k3-stage', 'skills', 'combat', 'npc', 'touch', 'chapter-k4', 'chapter-k1', 'integration'],
+    run: [handoffs, 'chapter-k3', 'hunt', 'hunt-ext', 'hunt-meter', 'chapter-k2', 'pikeur-credit', 'setpieces', 'stage-k2k4', 'readability', 'polish-art', 'k3-stage', 'skills', 'combat', 'npc', 'touch', 'chapter-k4', 'chapter-k1', 'integration'],
     why: 'hunt and lantern',
   },
   { paths: ['src/systems/interiors/**'], run: [handoffs, 'interiors', 'chapter-k3', 'chapter-k3-autosave', 'setpieces', 'polish-art', 'camera', 'story', 'perf', 'integration'], why: 'interiors' },
