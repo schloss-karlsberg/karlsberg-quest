@@ -49,6 +49,8 @@ import { actionLabel, objectiveInputText, storyPromptKey } from '../../ui/action
 import { activeCampaignWalk, CampaignRemarkCursor, isCampaignRemark } from '../walk/campaign';
 import { lineFree } from '../../world/route';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
+import { SKILL_REMARK_LATER } from '../skills/logic';
+import { inTourArrival } from './tourBeats';
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
 import { clearWakeSpot } from './wakeSpot';
@@ -411,7 +413,7 @@ class StoryRuntime {
         this.clearPrompt();
       },
       chapterCompleted: (f) => {
-        if (f.unlocks?.length || f.next) ctx.ui.toast(t('story.chapter.done') + ': ' + f.title_de, 3500, undefined, 'award');
+        if ((f.unlocks?.length || f.next) && !f.ownsCompletion) ctx.ui.toast(t('story.chapter.done') + ': ' + f.title_de, 3500, undefined, 'award');
         if (f.chapter === 'enden') this.pendingAutosave = true;
       },
     });
@@ -901,7 +903,7 @@ class StoryRuntime {
           this.slice.said = this.slice.said.filter((id) => !brief.has(id));
         }
       }
-      if (f.chapter === 'tour' && beat?.id === 't18' && ownsCoat) {
+      if (f.chapter === 'tour' && beat && inTourArrival({ active: true, chapter: 'tour', beat: beat.id }) && ownsCoat) {
         const opening = this.files.find((file) => file.chapter === 'k1')?.beats.find((entry) => entry.id === 'k1_0');
         if (opening) this.slice.said = [...new Set([...this.slice.said, ...sayLineIds(opening)])];
       }
@@ -1042,7 +1044,7 @@ class StoryRuntime {
   }
 
   private holdsBarks(): boolean {
-    return this.ctx.canBark?.() === false || this.overlays.holdsLines || (this.slice.active && this.slice.chapter === 'tour' && this.slice.beat === 't18') ||
+    return this.ctx.canBark?.() === false || this.overlays.holdsLines || inTourArrival(this.slice) ||
       this.presenter.authoredSpeech || this.queue.some((action) => action.speech) || this.gated.some((action) => action.speech);
   }
 
@@ -1188,6 +1190,7 @@ class StoryRuntime {
         this.setAnchor(a.to === null ? null : { to: a.to, x: a.x ?? ctx.player.position.x, z: a.z ?? ctx.player.position.z, r: a.r ?? 30 });
         return;
       case 'skill':
+        if (a.remark === 'use' && (ctx.state.state.skills[a.id] ?? 0) < a.tier) ctx.state.mutable.flags[`${SKILL_REMARK_LATER}${a.id}`] = a.tier;
         ctx.state.update((st) => (st.skills[a.id] = Math.max(st.skills[a.id] ?? 0, a.tier)), 'story');
         // the skills system shows its unlock card for every raise: the toast would say it twice
         if (a.toast && !ctx.systems.get('skills')) ctx.ui.toast(a.toast, undefined, undefined, 'award');
@@ -1225,7 +1228,8 @@ class StoryRuntime {
           ? objectiveInputText(a.text, actionLabel(ctx.input, 'shift', 0, 'KeyQ'), ctx.input)
           : a.text;
         // tips wait while a fight or chase is on (playtest round 2: "Halte [Q] …" over a boss kill)
-        if (!a.receipt && ctx.ui.hud.inAction) this.calmToasts.push({ text, ms: a.ms, valid });
+        if (a.award) ctx.ui.toast(text, a.ms, undefined, 'award', valid);
+        else if (!a.receipt && ctx.ui.hud.inAction) this.calmToasts.push({ text, ms: a.ms, valid });
         else ctx.ui.toast(text, a.ms, undefined, a.receipt ? 'receipt' : undefined, valid);
         return;
       }
@@ -1254,6 +1258,15 @@ class StoryRuntime {
         }
         return;
       case 'cue':
+        // A codex card as a story reward (the tour's five chestnuts): quietly, no XP, once.
+        if (a.id === 'codex:unlock') {
+          const fact = (a.data as { fact?: unknown } | undefined)?.fact;
+          if (typeof fact === 'string' && ctx.content.facts.has(fact) && !ctx.state.state.codex.facts.includes(fact)) {
+            ctx.state.mutable.codex.facts.push(fact);
+            ctx.events.emit('codex:unlocked', { factId: fact, noXp: true });
+          }
+          return;
+        }
         if (a.id === 'k1.enge.resume') {
           if (resume) {
             const groups = ctx.state.state.systems.combat?.groups;
@@ -1391,7 +1404,7 @@ class StoryRuntime {
         return;
       }
       case 'xp':
-        ctx.events.emit('xp:grant', { amount: a.amount, reason: a.reason ?? `story:${s.chapter ?? ''}` });
+        ctx.events.emit('xp:grant', { amount: a.amount, reason: a.reason ?? `story:${s.chapter ?? ''}`, ...(a.label ? { label: a.label } : {}) });
         return;
       case 'item': {
         const g: { item: string; count?: number; reason: string; quiet?: boolean } = { item: a.item, reason: `story:${s.chapter ?? ''}` };
@@ -1742,7 +1755,6 @@ class StoryRuntime {
       deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
       afterClueCard: p.afterClueCard,
       source: src ? (src.label ?? src.url) : undefined,
-      raised: this.slice.chapter === 'tour' && (sc?.beat ?? this.slice.beat) === 't6',
       beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,
       completesBeat: stones || undefined,
       where,
@@ -2228,6 +2240,8 @@ class StoryRuntime {
         return lineFree(p.x, p.z, x, z, (px, pz) => ctx.world.collider.hits?.(px, pz, 0.08, p.y) === true, 0.2);
       },
       photoClosedFor: this.photoClosedFor,
+      viewYaw: ctx.player.yaw,
+      noticesClear: ctx.ui.cards?.idle !== false,
     };
   }
 
@@ -2305,7 +2319,7 @@ class StoryRuntime {
     }
     if (returning) return;
     // The tour's first crossing still needs 1789 until it hands over to Der Hof.
-    if (this.slice.active && this.slice.chapter === 'tour' && this.slice.beat === 't18') {
+    if (inTourArrival(this.slice)) {
       this.qHold = 0;
       if (pressed) this.shiftRefused('story.shift.tour');
       return;

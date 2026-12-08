@@ -116,7 +116,7 @@ export function migrateLegacyPrologue(state: GameState): void {
 /** A saved tour can already be at or past the Weiher when the loan is introduced. */
 export function restoreTourStaff(state: GameState): void {
   const story = state.systems.story;
-  if (story?.chapter !== 'tour' || !/^t1[3-8]$/.test(story.beat ?? '')) return;
+  if (story?.chapter !== 'tour' || !/^t(?:1[3-9]|20)$/.test(story.beat ?? '')) return;
   const progression = state.systems.progression = normalizeSlice(state.systems.progression ?? createProgressionSlice());
   const staff = 'item.stab.esche';
   if ((progression.inventory[staff] ?? 0) > 0) return;

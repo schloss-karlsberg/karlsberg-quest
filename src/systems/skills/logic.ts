@@ -20,6 +20,31 @@ export const SKILL_MAX: Record<SkillId, number> = { relief: 3, kartograf: 3, bau
 
 export type Skills = Readonly<Record<string, number>>;
 
+/**
+ * Flag prefix `skills.laub.later.<skill>` = the tier whose remark Laub keeps for the tool's first
+ * use (story action `skill` with `remark: "use"`; round twenty, R20-3: the tour's hand-over
+ * explained „VAT“ in the first minute of chapter 2, long before the relief view was needed).
+ */
+export const SKILL_REMARK_LATER = 'skills.laub.later.';
+
+/** The tier whose remark waits for first use, or 0. */
+export function remarkLater(flags: Readonly<Record<string, unknown>>, skill: SkillId): number {
+  const tier = flags[`${SKILL_REMARK_LATER}${skill}`];
+  return typeof tier === 'number' && tier > 0 ? tier : 0;
+}
+
+/**
+ * Which kept remark the tool in use now releases: the relief view in the kept tier's own mode (a
+ * lower mode has its own bark), a map overlay for the Kartograf.
+ */
+export function remarkDue(flags: Readonly<Record<string, unknown>>, use: { scan: number; map: boolean }): { skill: SkillId; level: number } | null {
+  const relief = remarkLater(flags, 'relief');
+  if (relief > 0 && use.scan === relief) return { skill: 'relief', level: relief };
+  const kartograf = remarkLater(flags, 'kartograf');
+  if (kartograf > 0 && use.map) return { skill: 'kartograf', level: kartograf };
+  return null;
+}
+
 const ALIASES: Record<string, SkillId> = {
   relief: 'relief',
   reliefblick: 'relief',

@@ -112,6 +112,8 @@ class Progression {
   private time = 0;
   private started = false;
   private xpDirty = false;
+  /** The label of the xp grant being applied (`xp:grant.label`), for the level card it brings up. */
+  private levelLabel: string | undefined;
 
   constructor(private readonly ctx: GameContext) {
     this.questItems = questsInPlay(loadBundledQuests(), ctx.params.has('storytest')).items;
@@ -195,8 +197,11 @@ class Progression {
       disposeFns.push(off);
       return off;
     };
-    on('xp:grant', ({ amount, reason, x, z, receipt }) => {
+    on('xp:grant', ({ amount, reason, x, z, receipt, label }) => {
+      // level:up fires inside the grant: its card carries what the levels were earned for
+      this.levelLabel = label;
       const gained = this.core.grantXp(amount, reason, reason === 'debug');
+      this.levelLabel = undefined;
       if (receipt) receipt.amount = gained;
       if (gained <= 0) return;
       if (x !== undefined && z !== undefined && Number.isFinite(x) && Number.isFinite(z)) this.hud.float(`+${gained} EP`, x, ctx.world.heightAt(x, z) + 1.9, z);
@@ -209,7 +214,7 @@ class Progression {
       xpTick(ctx.audio);
     });
     on('level:up', ({ level }) => {
-      this.cards.push(level);
+      this.cards.push(level, this.levelLabel);
       this.pages.refresh();
     });
     on('item:grant', ({ item, count, reason, quiet, receipt }) => {
