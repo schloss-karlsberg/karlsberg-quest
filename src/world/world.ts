@@ -258,7 +258,7 @@ export class World {
   /** Optional lintel height lookup for an open door passage. */
   doorCeilingAt: ((x: number, z: number, y: number) => number | null) | null = null;
   /** Optional: is a point in the view through an open double door of the room `space` (interiors `doorViewAt`)? */
-  doorViewAt: ((x: number, z: number, y: number, space: number) => boolean) | null = null;
+  doorViewAt: ((x: number, z: number, y: number, space: number, view?: import('../player/camera').DoorView) => boolean) | null = null;
   /** Optional surface override (interiors: parquet / stone floors), null = land cover. */
   surfaceOverride: ((x: number, z: number) => string | null) | null = null;
   /**

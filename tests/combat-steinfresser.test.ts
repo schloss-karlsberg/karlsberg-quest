@@ -13,7 +13,7 @@ import { CombatSim, STONE_RECOVER, type SimInput } from '../src/systems/combat/s
 import { CRUST_LOOK, crustSeamGlow } from '../src/systems/combat/visuals';
 import { cacheGuardSpawn, generatePois } from '../src/systems/travel/pois';
 import { contentEncounters } from './combat-encounters';
-import { GOOD, HESITANT, IDLE, PLAYTEST, markerAttempt, markerAttempts, markerLevel, markerRow, markerRun, markerTable, markerXp, type MarkerRow, type MarkerSpec } from './combat-marker-bots';
+import { DODGE_PUNISH, GOOD, HESITANT, IDLE, PLAYTEST, markerAttempt, markerAttempts, markerLevel, markerRow, markerRun, markerTable, markerXp, type MarkerRow, type MarkerSpec } from './combat-marker-bots';
 
 const encounters = new Map(contentEncounters().map((e) => [e.id, e.enc]));
 const pair = cacheGuardSpawn(generatePois().find((p) => p.id === 'poi.k4-hinauf.2')!);
@@ -63,9 +63,106 @@ describe('chapter 4 Steinfresser on the marker route', () => {
     }
   });
 
+  it('reaches most recovery windows after a backward roll and a human reaction', () => {
+    const attempts = REGULAR.flatMap((spec) =>
+      Array.from({ length: 10 }, (_, seed) => markerAttempt(spec, DODGE_PUNISH, seed + 1)));
+    const openings = attempts.reduce((sum, attempt) => sum + attempt.openings, 0);
+    const punished = attempts.reduce((sum, attempt) => sum + attempt.punished, 0);
+    console.log(`Dodge and punish: ${punished}/${openings}`);
+    expect(openings).toBeGreaterThan(30);
+    expect(punished / openings).toBeGreaterThan(0.75);
+  });
+
+  it('leaves the Wachhäuser pack and player whole for 60 idle seconds', () => {
+    const { sim, groups } = markerRun(WACHHAEUSER);
+    const { x, z, time } = WACHHAEUSER.enc.field!;
+    const input: SimInput = {
+      x, y: 0, z: z + 4, yaw: 0, moveX: 0, moveZ: 0, attackDown: false, attackPressed: false,
+      bannPressed: false, dodgePressed: false, running: false, blocked: false, safe: null,
+      era: WACHHAEUSER.enc.era, time,
+      // Allow the authored pack to notice and approach, but isolate falling stones from its own blows.
+      briefing: true,
+    };
+    const hp = sim.p.hp;
+    let stoneHits = 0;
+    for (let frame = 0; frame < 60 * 60; frame++) {
+      for (const event of sim.step(1 / 60, input)) {
+        if (event.type === 'hazardHit' && event.kind === 'stone') {
+          stoneHits += event.enemies + Number(event.player);
+        }
+      }
+    }
+    expect(sim.p.inCombat).toBe(true);
+    expect(stoneHits).toBe(0);
+    expect(sim.p.hp).toBe(hp);
+    const pack = sim.live().filter((enemy) => enemy.group === WACHHAEUSER.enc.group);
+    expect(pack.length).toBeGreaterThan(0);
+    expect(groups[WACHHAEUSER.enc.group!]!.killed).toBe(0);
+    expect(pack.every((enemy) => enemy.hp === enemy.maxHp)).toBe(true);
+  });
+
+  it.each([0, 0.9, 1.1])('requires a full second of visible stone warning (%s s visible)', (shown) => {
+    let visible = false;
+    const { sim } = markerRun(WACHHAEUSER, () => visible);
+    const { x, z, time } = WACHHAEUSER.enc.field!;
+    const input: SimInput = {
+      x, y: 0, z: z + 4, yaw: 0, moveX: 0, moveZ: 0, attackDown: false, attackPressed: false,
+      bannPressed: false, dodgePressed: false, running: false, blocked: false, safe: null,
+      era: WACHHAEUSER.enc.era, time, briefing: true,
+    };
+    const dt = 1 / 60;
+    sim.step(dt, input);
+    const target = sim.live().find((enemy) => enemy.group === WACHHAEUSER.enc.group)!;
+    for (let frame = 0; frame < 60 && !target.engaged; frame++) {
+      sim.step(dt, { ...input, x: target.x, z: target.z + 1.7, attackPressed: true });
+    }
+    expect(target.engaged).toBe(true);
+    for (let frame = 0; frame < 60 * 15 && !sim.hazards.length; frame++) sim.step(dt, input);
+    const stone = sim.hazards[0]!;
+    expect(stone.kind).toBe('stone');
+    const before = sim.p.hp;
+    let landed = false;
+    while (sim.hazards.includes(stone)) {
+      visible = stone.dur - stone.t <= shown;
+      landed ||= sim.step(dt, { ...input, x: stone.x, z: stone.z })
+        .some((event) => event.type === 'hazardHit' && event.player);
+    }
+    expect(landed).toBe(shown >= 1);
+    expect(sim.p.hp < before).toBe(shown >= 1);
+  });
+
+  it('keeps the stones falling for a struck pack after the struck member is gone', () => {
+    // The player strikes one Steinfresser, fells it and fights the other two, which have not
+    // been hit yet: the pack was struck, so the stones keep coming.
+    const { sim } = markerRun(WACHHAEUSER);
+    const { x, z, time } = WACHHAEUSER.enc.field!;
+    const input: SimInput = {
+      x, y: 0, z: z + 4, yaw: 0, moveX: 0, moveZ: 0, attackDown: false, attackPressed: false,
+      bannPressed: false, dodgePressed: false, running: false, blocked: false, safe: null,
+      era: WACHHAEUSER.enc.era, time, briefing: true,
+    };
+    const dt = 1 / 60;
+    sim.step(dt, input);
+    const pack = () => sim.live().filter((enemy) => enemy.group === WACHHAEUSER.enc.group);
+    const struck = pack()[0]!;
+    for (let frame = 0; frame < 60 && !struck.engaged; frame++) {
+      sim.step(dt, { ...input, x: struck.x, z: struck.z + 1.7, attackPressed: true });
+    }
+    expect(struck.engaged).toBe(true);
+    struck.state = 'dissolve';
+    for (let frame = 0; frame < 60; frame++) sim.step(dt, input);
+    expect(pack().length).toBeGreaterThan(0);
+    expect(pack().every((enemy) => enemy.aggro && !enemy.engaged)).toBe(true);
+    let stones = 0;
+    for (let frame = 0; frame < 60 * 15; frame++) {
+      stones += sim.step(dt, input).filter((event) => event.type === 'hazard' && event.kind === 'stone').length;
+    }
+    expect(stones).toBeGreaterThan(0);
+  });
+
   it('lets a pack keep its wounds and its losses through a knockout', () => {
-    // a player who fights for 16 s, lets go of the keys, is knocked out and comes back
-    const tries = markerAttempts(BAUMAGAZIN, [{ ...GOOD, until: 16 }, GOOD], 1, 2);
+    // a player who fights for 15 s, lets go of the keys, is knocked out and comes back
+    const tries = markerAttempts(BAUMAGAZIN, [{ ...GOOD, until: 15 }, GOOD], 1, 2);
     expect(tries).toHaveLength(2);
     const [first, retry] = tries as [typeof tries[0], typeof tries[0]];
     expect(first).toMatchObject({ dead: true, won: false });
@@ -93,7 +190,7 @@ describe('chapter 4 Steinfresser on the marker route', () => {
 
   it('keeps the wounds for the session only: a load starts the survivors whole', () => {
     const run = markerRun(BAUMAGAZIN);
-    const first = markerAttempt(BAUMAGAZIN, { ...GOOD, until: 16 }, 1, run);
+    const first = markerAttempt(BAUMAGAZIN, { ...GOOD, until: 15 }, 1, run);
     expect(first.dead).toBe(true);
     expect(first.survivors.some((left) => left < 1)).toBe(true);
     run.sim.knockOut();

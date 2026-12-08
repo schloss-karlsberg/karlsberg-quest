@@ -3,6 +3,7 @@
  * ramps, door passages, outdoor steps), which room the player stands in. A spatial hash keeps
  * every query to the walls of a few 4 m cells. Collapsed rooms (fire) block their doors.
  */
+import type { DoorView } from '../../player/camera';
 import { PLAYER_RADIUS } from '../../world/crowd';
 import { closestOnSeg, pointInPoly } from './geom';
 import { roomFloorAt } from './layout';
@@ -220,7 +221,7 @@ export class PlanQuery {
    * middle of the frame). Only the double doors of a `festsaal` room (the Prunktreppe's door into
    * the hall): every other door keeps the lens in the character's own room.
    */
-  doorViewAt(x: number, z: number, y: number, space: number): boolean {
+  doorViewAt(x: number, z: number, y: number, space: number, view?: DoorView): boolean {
     if (space < 0) return false;
     for (const d of this.plan.doors) {
       if (d.kind !== 'inner' || d.width < DOOR_VIEW_MIN_WIDTH || (d.a !== space && d.b !== space) || d.b < 0) continue;
@@ -231,7 +232,18 @@ export class PlanQuery {
       // depth out of `space`: the door's normal points out of room a, and its passage runs 0 … depth
       const along = dx * d.nx + dz * d.nz;
       const out = d.a === space ? along : d.depth - along;
-      if (out >= -0.2 && out <= d.depth + DOOR_VIEW && Math.abs(dx * d.tx + dz * d.tz) < d.width / 2 - 0.1) return true;
+      const lateral = Math.abs(dx * d.tx + dz * d.tz);
+      if (view) {
+        const hallOnB = this.plan.rooms[d.b]!.kind === 'festsaal';
+        const into = hallOnB ? 1 : -1;
+        if (lateral >= d.width / 2 - 0.1 || Math.abs(along) > DOOR_VIEW + d.depth) continue;
+        view.x = d.cx + (hallOnB ? d.nx * d.depth : 0);
+        view.z = d.cz + (hallOnB ? d.nz * d.depth : 0);
+        view.nx = d.nx * into;
+        view.nz = d.nz * into;
+        view.width = d.width;
+      } else if (out < -0.2 || out > d.depth + DOOR_VIEW || lateral >= d.width / 2 - 0.1) continue;
+      return true;
     }
     return false;
   }

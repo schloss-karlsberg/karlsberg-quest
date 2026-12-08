@@ -212,6 +212,43 @@ describe('what the camera sees', () => {
     };
   }
 
+  it('fills the centre of the first frame with the hall, clear of the stair jambs', () => {
+    const h = hall();
+    const { entry, into, w, room } = h;
+    const cam = rig(h, false);
+    const yaw = Math.atan2(-into.x, -into.z);
+    const x = entry.cx + into.x * 0.5;
+    const z = entry.cz + into.z * 0.5;
+    cam.at(x, z, yaw);
+    cam.camera.updateMatrixWorld(true);
+    const at = cam.camera.position;
+    const depths = [-0.82, 0, 0.82].map((screenX) => {
+      const point = new Vector3(screenX, 0, 0.2).unproject(cam.camera);
+      const dx = point.x - at.x;
+      const dz = point.z - at.z;
+      const dy = point.y - at.y;
+      // Inspect the door width and the rendered wall at camera height, including the passage depth.
+      const hx = entry.cx + into.x * entry.depth;
+      const hz = entry.cz + into.z * entry.depth;
+      const end = ((hx - at.x) * into.x + (hz - at.z) * into.z) / (dx * into.x + dz * into.z);
+      for (let t = 0; t < end; t += 0.06 / Math.hypot(dx, dz)) {
+        if (w.collider.cameraHits(at.x + dx * t, at.z + dz * t, 0.02, at.y + dy * t - 0.06)) return false;
+      }
+      return true;
+    });
+    for (const height of [0, 1.65]) {
+      const avatar = new Vector3(x, room.floor + height, z).project(cam.camera);
+      expect(Math.abs(avatar.y), `avatar at ${height} m`).toBeLessThan(0.99);
+    }
+    for (const key of THINGS) {
+      const s = h.spot(key);
+      const screen = new Vector3(s.x, s.y, s.z).project(cam.camera);
+      expect(Math.abs(screen.x), key).toBeLessThan(0.97);
+      expect(Math.abs(screen.y), key).toBeLessThan(0.97);
+    }
+    expect(depths).toEqual([true, true, true]);
+  });
+
   it.each([[true], [false]])('follows the player through the stair door without pressing into it (reduced motion %s)', (reduced) => {
     const h = hall();
     const { entry, into } = h;
@@ -221,17 +258,21 @@ describe('what the camera sees', () => {
       const cam = rig(h, reduced);
       let shortest = Infinity;
       let nearest = Infinity;
+      let previous: Vector3 | undefined;
       for (let s = -2; s <= 5; s += 3.2 / 60) {
         cam.at(entry.cx + into.x * s + entry.tx * side, entry.cz + into.z * s + entry.tz * side, yaw);
+        if (previous) expect(cam.camera.position.distanceTo(previous), `camera travel at ${s.toFixed(2)} m, side ${side}`).toBeLessThan(reduced ? 0.36 : 0.22);
+        previous = cam.camera.position.clone();
         if (s < 0.2) continue;
         shortest = Math.min(shortest, cam.debug.distance);
         nearest = Math.min(nearest, cam.debug.head);
       }
-      // Before: 0.55 m from the first step inside, the lens 0 m from the head, and with the easing
-      // still 1.4 m after 2.5 m of walking: the character dithered over the middle of the frame.
-      expect(shortest, `boom at ${side}`).toBeGreaterThan(1.7);
-      // the character is drawn whole (it thins from FADE_NEAR m in)
-      expect(nearest, `lens to head at ${side}`).toBeGreaterThan(FADE_NEAR + 0.3);
+      // Keep space around the body even when the boom stays close to the opening.
+      expect(shortest, `boom at ${side}`).toBeGreaterThan(0.75);
+      // The lens stays outside the character’s head. Inside the doorway the short boom brings it
+      // to 1.07–1.21 m (the character thins to 78–90 % from FADE_NEAR); a longer boom puts the
+      // jambs back into the first frame. Hold that line: no closer than 0.25 m inside FADE_NEAR.
+      expect(nearest, `lens to head at ${side}`).toBeGreaterThan(FADE_NEAR - 0.25);
     }
   });
 
@@ -261,15 +302,15 @@ describe('what the camera sees', () => {
     for (const reduced of [false, true]) {
       player.reducedMotion = reduced;
       // a teleport, a wake or a Continue a step inside the door, looking into the hall (what the
-      // hosted spec does): the first frame already has the boom through the door
+      // hosted spec does): the first frame already has room around the avatar
       for (const [s, side] of [[0.34, 0], [0.8, 0.3], [1.5, -0.4], [2.2, 0]] as const) {
         put(s, side);
         player.rig.reset();
         player.applyCamera(camera, 1, 1 / 60);
-        expect(player.rig.debug.distance, `first frame ${s} m in (reduced motion ${reduced})`).toBeGreaterThan(1.7);
+        expect(player.rig.debug.distance, `first frame ${s} m in (reduced motion ${reduced})`).toBeGreaterThan(0.9);
         for (let i = 0; i < 90; i++) player.applyCamera(camera, 1, 1 / 60);
-        expect(player.rig.debug.distance, `settled ${s} m in`).toBeGreaterThan(1.7);
-        expect(player.rig.debug.head, `settled ${s} m in`).toBeGreaterThan(FADE_NEAR + 0.3);
+        expect(player.rig.debug.distance, `settled ${s} m in`).toBeGreaterThan(0.9);
+        expect(player.rig.debug.head, `settled ${s} m in`).toBeGreaterThan(FADE_NEAR - 0.25);
       }
       // walking in from the landing
       put(-2, 0);
@@ -280,7 +321,7 @@ describe('what the camera sees', () => {
         player.applyCamera(camera, 1, 1 / 60);
         if (s > 0.2) shortest = Math.min(shortest, player.rig.debug.distance);
       }
-      expect(shortest, `walking in (reduced motion ${reduced})`).toBeGreaterThan(1.7);
+      expect(shortest, `walking in (reduced motion ${reduced})`).toBeGreaterThan(0.9);
     }
     // and without the door view the same Player is pressed into the door, as before
     const { doorViewAt } = w;

@@ -77,3 +77,12 @@ Streuner encounter keeps its required fight clear of the new noise warning.
   the actual gold leads before changing paths, since the current paths time Laub's remarks.
 - [ ] Recheck long memories by hand on keyboard and touch, with sound. Check that the release
   hint is readable and the sourced captions remain understandable while walking.
+- [ ] Hand-play the Steinfresser counters on the uneven ground at the Wachhäuser and
+  Baumagazin. Try a backward roll, a sideways roll and walking out of the stomp. Try a
+  distant Mauerbrecher throw separately and check the directional falling-stone warning
+  while turning the camera.
+- [ ] Hand-play the Festsaal approach from both sides of the stair door with keyboard and touch,
+  including reduced motion. Check the first look, the next second of walking and the readable
+  timer during the joystick tutorial on a short touch screen.
+- [ ] Blow the Zwinger horn using the real Aktion button at 667 × 375, including releasing
+  a note early and pausing. Check the Morgengrauen cards after an uninterrupted ending.

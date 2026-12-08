@@ -165,6 +165,8 @@ addStrings('de', {
   'combat.wave.baumagazin': 'Am Steinhaufen regt sich noch etwas.',
   'combat.wave.side': 'Da kommen mehr – von der Seite!',
   'combat.hazard.fire': 'Glut fällt – raus aus dem Kreis!',
+  'combat.hazard.lure': 'Steinschlag! Raus aus dem Kreis. Lock Gegner hinein – die Steine treffen auch sie.',
+  'combat.hazard.behind': 'Steinschlag hinter dir!',
   'combat.hazard.stone': 'Steine lösen sich – raus aus dem Kreis!',
   'combat.skill.cooldown': '{name} – noch {s} s.',
   'combat.skill.tired': 'Zu wenig Atem für {name}.',

@@ -103,6 +103,7 @@ export interface NpcSlice {
 declare module '../../core/context' {
   interface GameContext {
     /** The drawable body used for this watcher's interactions, or null while it is hidden. */
+    npcIdleSpeaker?: (id: string) => boolean;
     npcWatcherBody?: (id: string) => (BodySpot & { floor: number }) | null;
     /** An escort can walk to the player across nearby clear ground in the same era. */
     npcEscortNear?: (id: string) => boolean;
@@ -209,6 +210,13 @@ class NpcRuntime {
     ctx.npcWatcherBody = (id) => {
       const f = this.figs.get(id);
       return f && this.visible(f) && this.drawn(f) ? this.spot(id, f) : null;
+    };
+    ctx.npcIdleSpeaker = (id) => {
+      const f = this.figs.get(id);
+      if (!f || !this.visible(f) || this.follow.has(id) || f.off || this.talking?.npc === id) return false;
+      const body = this.spot(id, f);
+      const at = ctx.player.position;
+      return this.drawn(f, id) && Math.abs(body.floor - at.y) < 2.4 && Math.hypot(body.x - at.x, body.z - at.z) < NEAR_R;
     };
     ctx.npcEscortNear = (id) => {
       const f = this.figs.get(id);
@@ -1046,6 +1054,7 @@ class NpcRuntime {
     if (i >= 0) this.ctx.quality.listeners.splice(i, 1);
     this.view.close();
     delete this.ctx.npcWatcherBody;
+    delete this.ctx.npcIdleSpeaker;
     delete this.ctx.npcEscortNear;
     delete this.ctx.npcTalkAvailable;
     this.glyphs.dispose();

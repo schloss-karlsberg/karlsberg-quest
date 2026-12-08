@@ -64,6 +64,7 @@ declare module '../../core/context' {
   interface GameContext {
     /** Living combat bodies in the current era, for the encounter's navigation lead. */
     combatTargets?: () => readonly import('../quests/wayfinding').EncounterTarget[];
+    combatTargetBar?: (id: string) => boolean;
     combatSavePose?: (player: PlayerState) => void;
   }
 }
@@ -263,6 +264,8 @@ class Combat {
   /** Smoothed camera pull-back out of a big body (m, visual only). */
   private clearPull = 0;
   private readonly clearDir = new Vector3();
+  private readonly stonePoint = new Vector3();
+  private readonly stoneForward = new Vector3();
 
   /**
    * Laub's opening lesson on its way: it counts as taught once her line has been shown whole
@@ -318,6 +321,7 @@ class Combat {
     this.audio = new CombatAudio(ctx.audio);
     this.sim = new CombatSim(
       {
+        stoneInView: (x, z) => this.stoneInView(x, z),
         hidesGroup: (group) => this.groupInChase(group),
         heightAt: (x, z, y) => ctx.world.heightAt(x, z, y),
         // Inside the palace the rooms' walls hold enemies as they hold the player (round 22). The
@@ -346,6 +350,7 @@ class Combat {
     this.visuals.setAssets(ctx.quality.level === 'low' ? null : ctx.assets);
     ctx.quality.listeners.push((_p, level) => this.visuals.setAssets(level === 'low' ? null : ctx.assets));
     this.hud = new CombatHud(ctx.ui.hud, ctx.ui.layer('combat'));
+    ctx.combatTargetBar = (id) => this.hud.hasPip?.(id) === true;
     ctx.ui.bossBand?.watch(this.hud.tell);
     this.targeting = new Targeting(ctx.scene, ctx.ui.layer('combat'));
     this.viewmodel.setStage(stageOf(ctx.state.state.systems.progression?.equipped?.weapon));
@@ -598,6 +603,7 @@ class Combat {
     delete this.ctx.combatKnockedOut;
     delete this.ctx.combatDodgeInvulnerable;
     delete this.ctx.combatSavePose;
+    delete this.ctx.combatTargetBar;
     this.visuals.dispose();
   }
 
@@ -1494,7 +1500,12 @@ class Combat {
       case 'hazard': {
         const d = Math.hypot(ev.x - inp.x, ev.z - inp.z);
         if (d < 18) this.audio.hazardWarn({ x: ev.x, y: ctx.world.heightAt(ev.x, ev.z) + 2, z: ev.z }, ev.kind);
-        if (d < ev.r + 4) this.captionOnce(`hazard.${ev.kind}`, t(`combat.hazard.${ev.kind}`), 'info', 10, 1800);
+        if (ev.kind === 'stone' && !this.lastCaption.has('hazard.lure') && st.subtitles !== false) {
+          this.lastCaption.set('hazard.lure', ctx.loop.time);
+          this.caption(t('combat.hazard.lure'), 'info', 3600, true);
+        } else if (d < ev.r + 4) {
+          this.captionOnce(`hazard.${ev.kind}`, t(`combat.hazard.${ev.kind}`), 'info', 10, 1800);
+        }
         break;
       }
       case 'hazardHit': {
@@ -1819,7 +1830,37 @@ class Combat {
     }
     const lowHp = p.dead ? 0 : Math.max(0, (0.3 - p.hp / p.max) / 0.3);
     this.hud.frame({ dt, camera: cam, reducedFlash: st.reducedFlash, reducedMotion: st.reducedMotion, lowHp, pips, dazzle: p.dazzle, staged: ctx.ui.hud.staged });
+    const stone = this.sim.hazards.find((hazard) => hazard.kind === 'stone' &&
+      Math.hypot(hazard.x - pl.position.x, hazard.z - pl.position.z) < hazard.r + 4);
+    cam.getWorldDirection(this.stoneForward);
+    const dx = stone ? stone.x - cam.position.x : 0;
+    const dz = stone ? stone.z - cam.position.z : 0;
+    const behind = !!stone && dx * this.stoneForward.x + dz * this.stoneForward.z < 0;
+    let cue: string | null = null;
+    if (behind && !ctx.ui.hud.staged) {
+      const right = -this.stoneForward.z * dx + this.stoneForward.x * dz > 0;
+      cue = right ? `${t('combat.hazard.behind')} ↱` : `↰ ${t('combat.hazard.behind')}`;
+    }
+    this.hud.setStoneCue?.(cue);
     this.audio.heartbeat(dt, lowHp);
+  }
+
+  private stoneInView(x: number, z: number): boolean {
+    const { camera, world } = this.ctx;
+    const y = world.heightAt(x, z);
+    this.stonePoint.set(x, y + 0.1, z).project(camera);
+    if (Math.abs(this.stonePoint.x) > 0.85 || Math.abs(this.stonePoint.y) > 0.85 ||
+        this.stonePoint.z < -1 || this.stonePoint.z > 1) return false;
+    const lens = camera.position;
+    const steps = Math.ceil(Math.hypot(x - lens.x, z - lens.z) / 0.5);
+    for (let i = 1; i < steps; i++) {
+      const f = i / steps;
+      const px = lens.x + (x - lens.x) * f;
+      const pz = lens.z + (z - lens.z) * f;
+      const py = lens.y + (y + 0.1 - lens.y) * f;
+      if (world.heightAt(px, pz) > py || world.collider.hits(px, pz, 0.08, py)) return false;
+    }
+    return true;
   }
 
   /**

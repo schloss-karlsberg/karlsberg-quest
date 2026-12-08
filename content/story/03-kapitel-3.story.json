@@ -467,7 +467,7 @@
           "id": "im-festsaal",
           "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Eines retten: Türgriff, Dukat oder Uhr. Oder ohne Fund zur Treppentür" }]
+          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Türgriff, Dukat oder Uhr retten. Sonst zur Treppentür." }]
         },
         {
           "id": "requisiten",

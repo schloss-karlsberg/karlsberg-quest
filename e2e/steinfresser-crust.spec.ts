@@ -107,3 +107,98 @@ for (const [label, reduced, viewport] of [
     expect(errors).toEqual([]);
   });
 }
+
+
+for (const viewport of [ciViewport, desktopViewport]) {
+  test(`the Wachhäuser lead gives the Steinfresser bar room (${viewport.width}×${viewport.height})`, async ({ page }, info) => {
+    await page.setViewportSize(viewport);
+    await page.goto('./?notitle&nosave&fresh&manual&q=low');
+    await page.waitForFunction(() => window.kq?.combat && window.kq?.quests && window.kq?.story, null, { timeout: 90_000 });
+    await page.evaluate((at) => {
+      const k = window.kq!;
+      const c = k.combat!;
+      k.story!.start('Alex');
+      k.story!.goto('k4', 'k4_2');
+      k.progression!.grant('item.stab.bann', 1, true);
+      k.step(480);
+      k.setEra('1796');
+      k.teleport(at.x, at.z, at.yaw, -8);
+      k.step(40);
+      k.quests!.progress('q.k4.karren', 'karren');
+      // Keep the shipped objective and group identity, stage the body far from the watchhouses’ walls.
+      c.freeze(true);
+      c.sim()!.despawn('q.k4.karren.fresser');
+      c.spawn('steinfresser', { dist: 9, angle: -3, group: 'q.k4.karren.fresser', tier: 2 });
+      k.step(40);
+      const e = c.sim()!.live().find((enemy) => enemy.group === 'q.k4.karren.fresser')!;
+      c.place(e.group, e.x, e.z, true);
+      e.aggro = false;
+      // The debug freeze restores position and pose while the AI can still notice the player.
+      // Keep the approach shot during the enemy's return, when it cannot aggro.
+      e.state = 'return';
+      e.t = 0;
+      k.step(40);
+    }, FIELD);
+    await page.evaluate(() => window.kq!.screenshotReady(3));
+    const marker = page.getByTestId('waymark');
+    await shot(page, info, '5-wachhaeuser-approach');
+    await expect(marker).not.toHaveClass(/kq-wm-bar-priority/, { timeout: 2_000 });
+    await expect(marker.locator('.kq-wm-dist')).toBeVisible({ timeout: 2_000 });
+    await expect(page.getByTestId('quest-tracker')).toContainText('Steinfresser');
+
+    await page.evaluate(() => {
+      const k = window.kq!;
+      const e = k.combat!.sim()!.live().find((enemy) => enemy.group === 'q.k4.karren.fresser')!;
+      e.aggro = true;
+      e.state = 'recover';
+      e.t = 0;
+      k.step(12);
+    });
+    await page.evaluate(() => window.kq!.screenshotReady(3));
+    await shot(page, info, '6-wachhaeuser-in-combat');
+    await expect(page.locator('.kqc-pips .tag')).toContainText('Riss – Wuchthieb!', { timeout: 2_000 });
+    await expect(marker.locator('.kq-wm-dist')).toBeHidden();
+    await expect(marker.locator('.kq-wm-label')).toBeHidden();
+    await expect(page.getByTestId('quest-tracker')).toContainText('Steinfresser');
+  });
+}
+
+test('a falling stone shows its ring ahead and gives a direction cue behind the lens', async ({ page }, info) => {
+  await page.setViewportSize(desktopViewport);
+  await page.goto('./?notitle&nosave&fresh&manual&q=low');
+  await page.waitForFunction(() => window.kq?.combat && window.kq?.avatar, null, { timeout: 90_000 });
+  await page.evaluate((at) => {
+    const k = window.kq!;
+    const c = k.combat!;
+    k.step(240);
+    k.setEra('1796');
+    k.teleport(at.x, at.z, at.yaw);
+    k.progression!.grant('item.stab.bann', 1, true);
+    c.god(true);
+    c.spawn('steinfresser', { dist: 5, count: 3, tier: 2, group: 'r22.stones' });
+    k.step(60);
+    const sim = c.sim()!;
+    const foe = sim.live().find((enemy) => enemy.group === 'r22.stones')!;
+    foe.engaged = true;
+    foe.aggro = true;
+    c.freeze(true);
+    for (let i = 0; i < 50 && !sim.hazards.length; i++) k.step(12);
+    const stone = sim.hazards.find((hazard) => hazard.kind === 'stone')!;
+    k.avatar!.setMode('first');
+    k.teleport(stone.x, stone.z + 4, 0, -21);
+    k.step(3);
+  }, FIELD);
+  await page.evaluate(() => window.kq!.screenshotReady(3));
+  const cue = page.locator('.kqc-stone-cue');
+  await expect(cue).toBeHidden();
+  await shot(page, info, '7-stone-ahead');
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.player.yaw = Math.PI;
+    k.step(3);
+  });
+  await page.evaluate(() => window.kq!.screenshotReady(3));
+  await expect(cue).toContainText('Steinschlag hinter dir!');
+  await expect(cue).toBeVisible();
+  await shot(page, info, '8-stone-behind');
+});
