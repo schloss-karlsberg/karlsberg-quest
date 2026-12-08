@@ -775,6 +775,8 @@ export class CombatSim {
    * again as they were left, for this session. `by` is the body that wears the wound now.
    */
   private readonly wounds = new Map<string, { frac: number; elite: boolean; by?: string }[]>();
+  /** Packs (root groups) the player has struck while their bodies stand: 1796 stones fall for them. */
+  private readonly struckPacks = new Set<string>();
   /** Second waves: per group, seconds of fight, kills when it began, when the wave steps out. */
   private readonly waveState = new Map<string, { t: number; killed0: number; due: number; x: number; z: number }>();
   private readonly waveDone = new Set<string>();
@@ -1016,6 +1018,8 @@ export class CombatSim {
     if (group) this.trenchBreaks.delete(group);
     else this.trenchBreaks.clear();
     for (const [id, list] of this.wounds) if (!group || id === group) for (const wound of list) delete wound.by;
+    if (group) this.struckPacks.delete(group);
+    else this.struckPacks.clear();
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (group === undefined || e.group === group || e.group === `${group}+adds` || e.group === `${group}+escort`) this.removeEnemy(i);
@@ -1628,7 +1632,10 @@ export class CombatSim {
     }
     this.immuneStreak = 0;
     if (e.boss) this.wake(e);
-    else e.engaged = true;
+    else {
+      e.engaged = true;
+      this.struckPacks.add(this.rootOf(e));
+    }
     const heavy = w.kind === 'heavy';
     const finisher = !heavy && !w.skill && w.combo >= COMBO.hits - 1;
     const from = { x: inp.x, z: inp.z };
@@ -3196,7 +3203,7 @@ export class CombatSim {
     for (const e of this.enemies) {
       if (e.state === 'dissolve' || !e.aggro) continue;
       if (e.boss) return undefined;
-      if (kind === 'stone' && !e.engaged) continue;
+      if (kind === 'stone' && !e.engaged && !this.struckPacks.has(this.rootOf(e))) continue;
       if (group !== undefined || Math.hypot(e.x - inp.x, e.z - inp.z) > 25) continue;
       const g = this.groups[this.rootOf(e)];
       if (g && packWorthy(g)) group = g.group;
