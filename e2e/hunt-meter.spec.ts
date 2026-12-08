@@ -195,6 +195,13 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
     k.hunt!.stop();
     // Start the announcement after the deliberately long captions from the forced states.
     (window as unknown as { kqClearCaptions: () => void }).kqClearCaptions();
+    // The first sniff is taught only into a free caption box: let Laub's horn remark finish.
+    const advance = document.querySelector<HTMLButtonElement>('.kqs-skip');
+    for (let line = 0; advance && line < 20 && k.story!.state().dialogue; line++) {
+      k.story!.finishTyping();
+      advance.click();
+    }
+    k.step(1);
     k.hunt!.start({ x: a.x, z: a.z, radius: 30, hounds: 3, pikeur: false, seed: 4 });
     const pack = k.hunt!.sim()!;
     pack.opt.nose = { hound: 0 };
@@ -205,7 +212,11 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
     k.step(45);
   }, ALLEE);
   await drawOnce(page);
-  expect(await meterState(page)).toMatchObject({ cue: 'sniff', label: 'Schnüffelt · still', pulse: false });
+  const box = await page.evaluate(() => {
+    const k = window.kq!;
+    return { lines: [...document.querySelectorAll('.kq-subtitles .line')].map((el) => el.textContent), dialogue: k.ctx.ui.cards.dialogueOpen?.() };
+  });
+  expect(await meterState(page), JSON.stringify(box)).toMatchObject({ cue: 'sniff', label: 'Schnüffelt · still', pulse: false });
   await expect(page.locator('.kq-hunt-nose')).toBeVisible();
   await expect(page.locator('.kq-subtitles .line').filter({ hasText: '[Schnüffeln]' })).toHaveCount(1);
   await check(page, info, 'sniff', sizes, true);
