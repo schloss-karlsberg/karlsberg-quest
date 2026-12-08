@@ -156,6 +156,9 @@ it.each([false, true])('keeps the deer flight caption in the finder and clears t
     seconds();
     expect(prompt).not.toHaveBeenCalled();
     state.mutable.flags['tour.reh.briefed'] = true;
+    events.emit('photo:open', {});
+    events.emit('photo:shot', { targets: [], good: [], stars: 0, noSignal: false });
+    events.emit('photo:close', {});
     animals.update(DT);
     expect(prompt).toHaveBeenLastCalledWith(expect.any(String), expect.stringContaining('Kastanie neben die Rehe'), 'deer-nut');
     events.emit('photo:open', {});

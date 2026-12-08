@@ -106,7 +106,7 @@ describe('k1 disguise: lines and codex', () => {
     const goal = inspection.on?.find((r) => r.id === 'k1_0c.damals')?.do.find((a) => a.do === 'objective');
     expect(goal).toMatchObject({
       id: 'k1.musterung',
-      text: 'Am Ehrenhofgitter: Laterne aus, stillstehen und den Brief vorzeigen (halten)',
+      text: 'Am Ehrenhofgitter: Laterne aus, stillstehen, Brief vorzeigen (halten)',
     });
     expect(q('q.k1.ankunft').objectives.find((step) => step.id === 'wechsel')?.text_de).toBe(goal?.do === 'objective' ? goal.text : null);
   });

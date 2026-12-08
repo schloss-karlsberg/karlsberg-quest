@@ -178,6 +178,7 @@ const touchKeyActions: Record<string, InputAction | null> = {
   'combat.tut.dodge.area': 'dodge',
   'combat.tut.dodge.ranged': 'dodge',
   'combat.bannFirst': 'bannlicht',
+  'combat.foliant.lesson': 'attack',
   'combat.ward': 'bannlicht',
   'combat.skill.unlock': 'skill1',
   'fx.smoke.hint': 'crouch',
@@ -188,6 +189,7 @@ const touchKeyActions: Record<string, InputAction | null> = {
   'chronik.noted': 'pause',
 };
 const runtimeCopy = {
+  'combat.foliant.lesson': () => t('combat.foliant.lesson.touch'),
   'fx.smoke.hint': () => t('fx.smoke.hintTouch', { key: actionLabel(touchInput, 'crouch') }),
   'forage.hint.cut': () => cutHintText(touchInput),
   'hunt.meter.hint': () => growlHintText(touchInput, false),
