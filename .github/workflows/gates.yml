@@ -41,7 +41,11 @@ jobs:
           mode=full
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git rev-parse --verify --quiet 'HEAD^2' > /dev/null; then
             git diff --no-renames --name-only -z 'HEAD^1' HEAD > "$RUNNER_TEMP/gates-paths"
-            if [[ "$(node scripts/ci/docs-only.ts < "$RUNNER_TEMP/gates-paths")" == true ]]; then
+            # The rule runs from this checkout: a pull request that edits it or a workflow is never
+            # judged by its own rule.
+            if grep -q -z -E '^(scripts/ci/|\.github/workflows/)' "$RUNNER_TEMP/gates-paths"; then
+              echo 'CI scripts or a workflow changed: every gate runs.'
+            elif [[ "$(node scripts/ci/docs-only.ts --gates < "$RUNNER_TEMP/gates-paths")" == true ]]; then
               mode=docs
             fi
           fi
@@ -98,6 +102,10 @@ jobs:
           fi
           echo "::error::Gates did not pass (selection: $CHANGES, mode: $MODE, unit: $UNIT, build: $BUILD)."
           exit 1
+      - uses: actions/checkout@v4
+        if: needs.changes.outputs.mode == 'full'
+        with:
+          sparse-checkout: tests
       - uses: actions/download-artifact@v4
         if: needs.changes.outputs.mode == 'full'
         with:
@@ -110,12 +118,18 @@ jobs:
           EXPECTED_SHARDS: ${{ inputs.unit_baseline && '[1]' || '[1, 2, 3, 4]' }}
         run: |
           reports=(unit-timings/*/unit-timings.json)
-          jq -se --argjson expected "$EXPECTED_SHARDS" '
+          # Every test file of the checkout (vite.config.ts test.include) ran in exactly one shard.
+          total=$(find tests -name '*.test.ts' | wc -l)
+          jq -se --argjson expected "$EXPECTED_SHARDS" --argjson total "$total" '
             (map(.shard) | sort) == $expected
             and all(.[]; (.files | length) > 0)
             and ([.[].files[].file] | length == (unique | length))
+            and ([.[].files[].file] | length == $total)
             and all(.[].files[].cases[]; .state == "passed" or .state == "skipped")
-          ' "${reports[@]}" > /dev/null
+          ' "${reports[@]}" > /dev/null || {
+            echo "::error::The unit shards did not run each of the $total test files exactly once, or a case did not pass."
+            exit 1
+          }
           {
             echo '### Unit tests'
             echo

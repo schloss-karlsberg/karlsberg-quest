@@ -32,8 +32,9 @@ pnpm assets:pack <in.glb> public/assets/models/<track>/<name>.glb        # pack 
 
 On a shared machine, wrap e2e and GPU runs in `scripts/dev/heavy.sh` if present.
 Every PR reports "Gates", "Quick browser checks" and "End-to-end tests". "Gates" combines
-four hosted unit shards and the typecheck, validate and build job. Docs-only and task-only
-PRs can pass without running the code gates or starting a browser. Feature changes run the
+four hosted unit shards and the typecheck, validate and build job. Task-only PRs and Markdown
+at the root or in `.github/` pass without running the code gates or starting a browser;
+`docs/` changes still run the unit tests (some read docs) but no browser. Feature changes run the
 covering specs. Shared code, unknown paths and the merge queue run the full suite. Preview
 a selection with `node scripts/ci/select-e2e.ts` and check the latest head with
 `gh pr checks <n>`.

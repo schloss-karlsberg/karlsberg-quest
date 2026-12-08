@@ -1,6 +1,6 @@
-import { globSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { docsOnly } from '../scripts/ci/docs-only.ts';
+import { docsOnly, gatesDocsOnly } from '../scripts/ci/docs-only.ts';
 import { balanceUnitFiles } from '../scripts/ci/unit-shards.ts';
 
 describe('hosted unit planning', () => {
@@ -24,5 +24,35 @@ describe('hosted unit planning', () => {
       'content/release-notes/v1.md', 'public/assets/README.md', 'tests/fixtures/example.md']) {
       expect(docsOnly(['docs/guide.md', path]), path).toBe(false);
     }
+  });
+
+  it('skips the code gates only for task files and Markdown that no gate reads', () => {
+    expect(gatesDocsOnly(['.mc/tasks/todo/TASK-1-x.md', 'README.md', 'CHANGELOG.md', '.github/pull_request_template.md',
+      '.claude/skills/contribute/SKILL.md', '.agents/skills/contribute/SKILL.md'])).toBe(true);
+    expect(gatesDocsOnly([])).toBe(false);
+    // Unit tests read these: campaign-text (glossary), quests-content-a (ACTION-RPG.md) and flaschen,
+    // which scans docs/, content/ and scripts/ for leaked label text.
+    for (const path of ['docs/design/glossary.md', 'docs/ACTION-RPG.md', 'docs/guide.txt', 'content/bible/01-prolog.md',
+      'content/story/README.md', 'scripts/chars/README.md', 'public/assets/LICENSES.json', 'package.json',
+      '.github/workflows/gates.yml', '.claude/skills/contribute/helper.ts', 'src/ui/news.md']) {
+      expect(gatesDocsOnly(['README.md', path]), path).toBe(false);
+    }
+  });
+
+  it('keeps every gate input out of the gate skip list', () => {
+    // A test, a validator or the Vite config naming a path that gatesDocsOnly skips could break on
+    // a pull request that ran no gate. The listed files only use such paths as sample strings.
+    const samples = new Set(['tests/e2e-select.test.ts', 'tests/unit-shards.test.ts', 'tests/viteWatch.test.ts',
+      'tests/releaseNotes.test.ts', 'vite.config.ts']);
+    const sources = [...globSync('tests/**/*.ts'), ...globSync('scripts/content-validation/**/*.ts'),
+      'scripts/validate-content.ts', 'vite.config.ts'].filter((file) => !samples.has(file.replaceAll('\\', '/')));
+    const reads: string[] = [];
+    for (const file of sources) {
+      for (const [, , text] of readFileSync(file, 'utf8').matchAll(/(['"`])((?:(?!\1)[^\n\\])*)\1/g)) {
+        const path = text!.replace(/^(?:\.{1,2}\/)+/, '');
+        if (/^\.(?:mc|claude|agents|github)(?:\/|$)/.test(path) || gatesDocsOnly([path])) reads.push(`${file}: ${text}`);
+      }
+    }
+    expect(reads).toEqual([]);
   });
 });

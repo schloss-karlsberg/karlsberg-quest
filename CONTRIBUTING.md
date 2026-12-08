@@ -155,15 +155,17 @@ decides:
 
 | The pull request changes | Browser coverage |
 | --- | --- |
-| Only docs, `.mc/` task files or Markdown outside the game and test inputs | Gates and both browser checks report success without starting Vitest or Chromium |
+| Only `.mc/` task files or Markdown at the root or in `.github/`, `.claude/`, `.agents/` | Gates, Quick browser checks and End-to-end tests report success without starting Vitest or Chromium |
+| Only other docs (`docs/`, the story bible, Markdown under `scripts/`) | Gates in full (unit tests read some docs); both browser checks report success without Chromium |
 | Only unit tests or developer tooling | Quick browser checks |
 | A feature system, content, a spec or an e2e helper | Quick browser checks, smoke and covering tests |
 | Shared code, a workflow, CI scripts or a path without a rule | Full merge suite, with quick checks reporting first |
 | Anything, from a fork | Full merge suite and quick checks |
 
-Documentation bypass applies to pull requests with a known, nonempty diff. Bundled release
-notes and other Markdown in game or test inputs still use the applicable checks. The
-`full-e2e` label and fork policy keep their full browser coverage.
+Documentation bypass applies to pull requests with a known, nonempty diff
+(`scripts/ci/docs-only.ts`). Bundled release notes and other Markdown in game or test inputs
+still use the applicable checks. A pull request that changes `scripts/ci/` or a workflow
+always runs every gate. The `full-e2e` label and fork policy keep their full browser coverage.
 
 - See what your branch will run, before you push: `node scripts/ci/select-e2e.ts` (committed
   changes against `origin/main`; `--base <ref>` picks another base). On the pull request, the
