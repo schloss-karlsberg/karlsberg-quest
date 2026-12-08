@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { touchGlyphPosition } from '../src/systems/npc/glyphs';
+import { glyphClearsPanel, touchGlyphPosition } from '../src/systems/npc/glyphs';
 import { touchEyePosition } from '../src/ui/touch-eye';
 
 const panels = [
@@ -20,4 +20,10 @@ it('places the eye inside asymmetric safe insets while still clearing the panels
   const safeArea = { left: 240, top: 24, right: 810, bottom: 368 };
   expect(touchEyePosition(212, 50, 50, 66, safeArea, panels)).toEqual({ x: 244, y: 109 });
   expect(touchEyePosition(790, 320, 50, 66, safeArea, panels)).toEqual({ x: 756, y: 298 });
+});
+
+it('hides an overlapping desktop glyph and moves its touch counterpart clear of the choice gauge', () => {
+  const gauge = { left: 220, top: 108, right: 440, bottom: 134 };
+  expect(glyphClearsPanel(360, 65, 50, 66, gauge)).toBe(false);
+  expect(touchGlyphPosition(360, 65, 50, 66, 667, 375, [gauge])).toEqual({ x: 360, y: 38 });
 });

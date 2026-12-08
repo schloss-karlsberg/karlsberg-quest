@@ -257,7 +257,7 @@ describe('the Festsaal choice in play', () => {
     g.step(DT * 2);
     expect(cues).toContain('festsaal:objects');
     g.step(1.5);
-    expect(g.state.state.systems.story?.objective).toMatchObject({ id: 'k3.wahl' });
+    expect(g.state.state.systems.story?.objective).toMatchObject({ id: 'k3.wahl', text: 'Türgriff, Dukat oder Uhr retten. Sonst zur Treppentür.' });
     expect(g.gauge()).toBeUndefined();
 
     // While a required line is up or waiting, the limit is not running: sample every quarter second.

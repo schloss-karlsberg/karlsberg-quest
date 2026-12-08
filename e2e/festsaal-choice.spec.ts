@@ -207,6 +207,48 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   // the tracker names the three things and the way out
   await expect.soft(page.getByTestId('quest-tracker')).toContainText('Türgriff, Dukat oder Uhr', { timeout: 2_000 });
 
+  // The actual Baumeister room label, lead text and question mark in the two short layouts.
+  for (const [width, height, touch] of [[640, 360, false], [667, 375, true]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((touch) => {
+      const k = window.kq!;
+      k.ctx.settings.update((settings) => { settings.touchControls = touch ? 'on' : 'off'; }, 'touchControls');
+      k.ctx.state.mutable.skills.baumeister = 1;
+      k.step(30);
+    }, touch);
+    await page.evaluate(() => window.kq!.screenshotReady(3));
+    await info.attach(`festsaal-layout-${width}x${height}${touch ? '-touch' : ''}`, {
+      body: await page.screenshot({ timeout: ciScale(60_000) }),
+      contentType: 'image/png',
+    });
+    const lead = page.locator('[data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead .kqq-tt');
+    await expect.soft(lead).toContainText('Sonst zur Treppentür.');
+    expect.soft(await lead.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const text = range.getBoundingClientRect();
+      const column = el.closest('.kq-tl')!.getBoundingClientRect();
+      return text.bottom <= column.bottom + 1 && text.right <= column.right + 1 && text.height > 0;
+    })).toBe(true);
+    const date = page.locator('.kq-era-label');
+    const roomTag = page.getByTestId('room-tag');
+    await expect.soft(date).toBeVisible();
+    await expect.soft(roomTag).toBeVisible();
+    const [day, name, glyph, chip] = await Promise.all([
+      date.boundingBox(), roomTag.boundingBox(), page.getByTestId('npc-glyph-hanne').boundingBox(),
+      page.getByTestId('gauge-k3.wahl').boundingBox(),
+    ]);
+    const apart = (a: NonNullable<typeof day>, b: NonNullable<typeof day>) =>
+      a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 ||
+      a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
+    expect.soft(day && name && apart(day, name)).toBe(true);
+    expect.soft(chip && (!glyph || apart(glyph, chip))).toBe(true);
+  }
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.settings.update((settings) => { settings.touchControls = 'off'; }, 'touchControls');
+  });
+
   // ---- 3. each thing: 1.3 m in front of it, the view a little to its left so that it shows
   // beside the character (the lens is over the right shoulder) -----------------------------------
   for (const key of ['tuergriff', 'dukat', 'uhr']) {

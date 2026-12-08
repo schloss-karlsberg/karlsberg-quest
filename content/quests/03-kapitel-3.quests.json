@@ -718,7 +718,7 @@
         {
           "id": "wahl",
           "type": "manual",
-          "text_de": "Eines retten: Türgriff, Dukat oder Uhr. Oder ohne Fund zur Treppentür",
+          "text_de": "Türgriff, Dukat oder Uhr retten. Sonst zur Treppentür.",
           "after": [
             "saal"
           ]

@@ -954,6 +954,20 @@ html[data-kq-reduced-motion] :is(
   html:not([data-kq-touch]) .kq-hud .kqq-lead .kqq-dist {
     display: none;
   }
+  .kq-tl:has([data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead) {
+    gap: 1px;
+  }
+  .kqq-tq[data-quest="q.k3.festsaal"]:has([data-obj="wahl"].kqq-lead) {
+    padding-block: 2px;
+  }
+  .kq-hud .kqq-tq[data-quest="q.k3.festsaal"]:has([data-obj="wahl"].kqq-lead) .kqq-to {
+    margin-top: 0;
+  }
+  .kq-tl:has([data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead) .kqq-tq:not(:has(.kqq-lead)),
+  .kq-tl:has([data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead) .kqq-to:not(.kqq-lead),
+  .kq-tl:has(> .kqt-room.kqt-show[data-room="B01.2.og-festsaal"]) [data-quest="q.k3.festsaal"]:has([data-obj="wahl"].kqq-lead) .kqq-tq-title {
+    display: none;
+  }
   /* Indoors the room name (Baumeister) wraps to two or three lines in this column and pushed the
      lead row below the clip, under the vitals (Festsaal, train 31 playtest): the step wins. */
   html:not([data-kq-touch]) .kq-hud .kq-tl:has(.kqq-lead) > .kqt-room {
