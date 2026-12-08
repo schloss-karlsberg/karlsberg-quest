@@ -36,3 +36,11 @@ updated: 2026-12-08
 - [ ] Hand-play the July escape retry and the February bend and Registratur entrance with
   physical input and recordings. Confirm that the room name is current at the Damm,
   Ehrenhof and Forsthaus and that the listening ring retires before Soll's arrival.
+- [ ] The quest feed (the „✓ …“ ticks at the right edge) meets the key prompt: at 640 × 360
+  keyboard the „Untersuchen“ pill covers the lower tick and a second tick runs off the bottom
+  edge; at 842 × 596 touch the Aktion pill sits on both ticks. Seen in the tracker screenshots
+  of `e2e/touch-layout.spec.ts` (two quest objectives ticked off next to an examine prompt).
+- [ ] Hand-check the tracker on short screens with two or three quests running: the lead row
+  must stay visible when it belongs to a later quest (a ready quest whose giver is in another
+  era, the main offer row above it), also in a fight. The e2e check moves the lead quest in
+  the DOM; play it with real quest states.
