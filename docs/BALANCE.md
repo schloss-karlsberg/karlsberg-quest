@@ -576,3 +576,24 @@ The two idle Wachhäuser runs without a knockout ended with the Steinschlag undo
 Steinfresser. The model is flat open ground: the stockpile, the carts, the slope and the camera
 are not in it, and neither bot uses an ability or a talent.
 
+
+### Round 22, Prunktreppe
+
+The four Glutlinge of the bonus objective stood at 1258.5/−1130: on the stair hall's north wall,
+under the upper west landing, spread 1.6 m to both sides of the wall. With the pack rules they
+brought a Raffschatten and a Scherbling and a second wave of three more Glutlinge, and the fight
+is fought crouched under the smoke, where there is no roll. Same harness as above, level 8 (4,531
+XP), Silberdraht, one Balsam, ten seeds, the player crouched:
+
+| Roster | Bot | Wins /10 | Knockouts /10 | Median win (s) | Median damage |
+| --- | --- | ---: | ---: | ---: | ---: |
+| before: 4 Glutlinge + Raffschatten + Scherbling + wave of 3 | good | 8 | 2 | 24.1 | 128 |
+| before | hesitant | 2 | 8 | 39.4 | 229 |
+| after: 4 Glutlinge | good | 10 | 0 | 7.1 | 54 |
+| after | hesitant | 10 | 0 | 18.2 | 67 |
+
+The four now stand on the first metres of the central flight (1261.5/−1133.4, radius 1.3), in
+sight of the door from the vestibule, with no escorts and no second wave. The walls, the stair and
+the smoke are not in this model; `tests/combat-interior-fights.test.ts` checks the placement and
+the walls on the real plan.
+

@@ -274,7 +274,7 @@
     },
     {
       "id": "fresser-tal",
-      "when": { "quest": { "id": "q.k4.karren", "objective": "fresser", "gte": 3 } },
+      "when": { "all": [{ "quest": { "id": "q.k4.karren", "objective": "fresser", "gte": 3 } }, { "fight": "over" }] },
       "do": [
         {
           "do": "say",

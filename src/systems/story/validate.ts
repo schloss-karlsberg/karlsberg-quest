@@ -293,6 +293,9 @@ function checkCond(c: Condition | undefined, file: string, where: string, err: R
     case 'notices':
       if (r.notices !== 'clear') err(file, where, "notices must be 'clear'");
       break;
+    case 'fight':
+      if (r.fight !== 'over') err(file, where, "fight must be 'over'");
+      break;
     case 'facing': {
       const q = r.facing as Record<string, unknown>;
       if (!q || typeof q !== 'object' || !isNum(q.x) || !isNum(q.z) || (q.within !== undefined && (!isNum(q.within) || q.within <= 0 || q.within > 180))) err(file, where, 'facing needs { x, z, within?: degrees 0…180 }');

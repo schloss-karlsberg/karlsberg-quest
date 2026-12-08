@@ -175,7 +175,8 @@ export type Condition =
   | QuestCond
   | LevelCond
   | FacingCond
-  | NoticesCond;
+  | NoticesCond
+  | FightCond;
 
 /**
  * Action-RPG (docs/ACTION-RPG.md §9.3): a quest's state (default 'done'), or an objective's count.
@@ -205,6 +206,14 @@ export interface LevelCond {
  */
 export interface NoticesCond {
   notices: 'clear';
+}
+/**
+ * No enemy has the player (combat's `combat:state`). A remark about a won fight waits on it beside
+ * its kill count, so it is not spoken while an escort is still striking (playtest round 22):
+ * `{ "all": [{ "quest": { … "gte": 4 } }, { "fight": "over" }] }`.
+ */
+export interface FightCond {
+  fight: 'over';
 }
 export interface FacingCond {
   facing: { x: number; z: number; within?: number };
@@ -255,6 +264,7 @@ export const CONDITION_KEYS = [
   'photo',
   'facing',
   'notices',
+  'fight',
 ] as const;
 
 // ---------------------------------------------------------------------------------------------

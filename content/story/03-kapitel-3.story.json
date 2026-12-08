@@ -226,7 +226,7 @@
     },
     {
       "id": "glut",
-      "when": { "quest": { "id": "q.k3.festsaal", "objective": "glut", "gte": 4 } },
+      "when": { "all": [{ "quest": { "id": "q.k3.festsaal", "objective": "glut", "gte": 4 } }, { "fight": "over" }] },
       "do": [
         {
           "do": "say",
@@ -239,7 +239,7 @@
     },
     {
       "id": "zwinger-hunde",
-      "when": { "quest": { "id": "q.k3.hunde", "objective": "streuner", "gte": 3 } },
+      "when": { "all": [{ "quest": { "id": "q.k3.hunde", "objective": "streuner", "gte": 3 } }, { "fight": "over" }] },
       "do": [
         {
           "do": "say",

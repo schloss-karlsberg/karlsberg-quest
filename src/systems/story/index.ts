@@ -538,6 +538,7 @@ class StoryRuntime {
     });
     ctx.events.on('clue:found', ({ id }) => this.noticeStone(id));
     ctx.events.on('combat:state', ({ inCombat }) => {
+      this.fighting = inCombat;
       if (!inCombat) this.presenter.expire((line) => line.id === 'laub.tut.dodge');
     });
     const dropWalkRemarks = () => this.presenter.expire((line) => isCampaignRemark(line.id));
@@ -583,6 +584,7 @@ class StoryRuntime {
       if (reason === 'load' || reason === 'new') this.cancelCaught();
     });
     ctx.events.on('save:loaded', () => {
+      this.fighting = false;
       // a curtain that was down belongs to the outgoing game: no wake teleport, meter reset or
       // shift home in the loaded one
       this.cancelCaught();
@@ -2258,9 +2260,12 @@ class StoryRuntime {
       photoClosedFor: this.photoClosedFor,
       viewYaw: ctx.player.yaw,
       noticesClear: !ctx.questRewardPending?.() && ctx.ui.cards?.storyIdle !== false,
+      fighting: this.fighting,
     };
   }
 
+  /** An enemy has the player (`fight` conditions): combat says so, a load or a wake starts calm. */
+  private fighting = false;
   /** Game seconds since photo mode closed (0 while open; `photo` conditions, round thirteen). */
   private photoClosedFor = Infinity;
   private photoOpen = false;

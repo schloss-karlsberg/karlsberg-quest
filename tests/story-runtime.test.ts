@@ -710,6 +710,25 @@ it('hands an empty player one Kräuterbalsam at the Taleingang and keeps the rec
   expect(granted).toHaveBeenCalledTimes(1);
 });
 
+it('keeps Laub’s line about the won Prunktreppe fight until nothing strikes any more (round 22)', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_3' };
+  initial.era = '1793-07';
+  const game = await boot(initial, { reducedMotion: true });
+  const heard: string[] = [];
+  game.events.on('dialogue:say', ({ text }) => heard.push(text));
+  game.events.emit('game:start', { resumed: true });
+  game.tick(0.1);
+  // the fourth Glutling falls while something still has the player
+  game.events.emit('combat:state', { inCombat: true });
+  game.state.mutable.flags['quest.q.k3.festsaal.glut'] = 4;
+  for (let i = 0; i < 40; i++) game.tick(0.25);
+  expect(heard.filter((line) => line.startsWith('Gelöscht.'))).toHaveLength(0);
+  game.events.emit('combat:state', { inCombat: false });
+  for (let i = 0; i < 12; i++) game.tick(0.25);
+  expect(heard.filter((line) => line.startsWith('Gelöscht.'))).toHaveLength(1);
+});
+
 it('hands out one Kräuterbalsam at Soll’s table before the Baumagazin fight, once (round 22)', async () => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_4' };

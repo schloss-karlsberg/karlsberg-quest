@@ -35,6 +35,7 @@ import { type SettingsRow, addSettingsRows } from '../../ui/settings';
 import { actionLabel, bannlichtKey } from '../../ui/actionLabel';
 import { Frustum, Matrix4, Quaternion, Vector3 } from 'three';
 import { atmosphere } from '../../world/atmosphere';
+import { lineFree } from '../../world/route';
 import { lanternPose } from '../hunt/lantern';
 import { CombatAudio } from './audio';
 import { FightLog, type FightReport, type FightView } from './fightlog';
@@ -219,6 +220,7 @@ class Combat {
   private deadT = -1;
   private caughtSent = false;
   private bossAttempt: { group: string; balms: number; approach: Pick<PlayerState, 'x' | 'y' | 'z' | 'yaw'> | null } | null = null;
+  private readonly barSight = new Map<string, { at: number; ok: boolean }>();
   private wakeBalms = 0;
   private trauma = 0;
   private shakeNow = 0;
@@ -298,7 +300,11 @@ class Combat {
     this.audio = new CombatAudio(ctx.audio);
     this.sim = new CombatSim(
       {
-        heightAt: (x, z) => ctx.world.heightAt(x, z),
+        heightAt: (x, z, y) => ctx.world.heightAt(x, z, y),
+        // Inside the palace the rooms' walls hold enemies as they hold the player (round 22); the
+        // probe is as cheap as the player's own and runs only for a fight in a building.
+        wallAt: (x, z, feetY) => typeof ctx.state.state.flags['interior.room'] === 'string' && ctx.world.collider.hits(x, z, ENEMY_WALL_R, feetY),
+        roomFloor: (room) => ctx.world.roomAnchor?.(room)?.y ?? null,
         isWater: (x, z) => ctx.world.surfaceAt(x, z) === 'water',
         waterDepth: (x, z) => ctx.world.water?.depthInside(x, z) ?? -Infinity,
         walkable: (x, z) => {
@@ -1781,11 +1787,32 @@ class Combat {
       const d = Math.hypot(e.x - pl.position.x, e.z - pl.position.z);
       const show = d < 32 && (e.aggro || e.hp < e.maxHp || e.stun > 0);
       // over the body's crown (not floating above it): the bar sits on the silhouette
-      pips.push({ id: e.id, x: e.x, y: e.y + this.visuals.topOf(e) + 0.05, z: e.z, frac: e.hp / e.maxHp, gebannt: e.stun > 0, immune: e.def.needsBann === true && e.stun <= 0, show: show || e.elite, dist: Math.hypot(e.x - cam.position.x, e.z - cam.position.z), title: e.title, finish: e.finishable, trait: traitOf(e) });
+      pips.push({ id: e.id, x: e.x, y: e.y + this.visuals.topOf(e) + 0.05, z: e.z, frac: e.hp / e.maxHp, gebannt: e.stun > 0, immune: e.def.needsBann === true && e.stun <= 0, show: (show || e.elite) && this.barInSight(e, cam.position), dist: Math.hypot(e.x - cam.position.x, e.z - cam.position.z), title: e.title, finish: e.finishable, trait: traitOf(e) });
     }
     const lowHp = p.dead ? 0 : Math.max(0, (0.3 - p.hp / p.max) / 0.3);
     this.hud.frame({ dt, camera: cam, reducedFlash: st.reducedFlash, reducedMotion: st.reducedMotion, lowHp, pips, dazzle: p.dazzle, staged: ctx.ui.hud.staged });
     this.audio.heartbeat(dt, lowHp);
+  }
+
+  /**
+   * No bar over an enemy the lens cannot see for a wall (round 22: a Glutkern's bar hung on the
+   * window wall of the vestibule). Checked every `BAR_SIGHT_EVERY` s per enemy with the collider's
+   * allocation-free probe, at the enemy's own storey; `barSight` forgets the bodies that are gone.
+   */
+  private barInSight(e: Enemy, lens: { x: number; z: number }): boolean {
+    const now = this.ctx.loop.time;
+    const seen = this.barSight.get(e.id);
+    if (seen && now - seen.at < BAR_SIGHT_EVERY) return seen.ok;
+    const feet = e.y - e.hover;
+    const ok = barSightFree(lens, e, (x, z) => this.ctx.world.collider.hits(x, z, 0.08, feet));
+    if (seen) {
+      seen.at = now;
+      seen.ok = ok;
+    } else {
+      if (this.barSight.size > 64) this.barSight.clear();
+      this.barSight.set(e.id, { at: now, ok });
+    }
+    return ok;
   }
 
   private openingCaption(e: Enemy): string {
@@ -1928,6 +1955,24 @@ class Combat {
     };
     window.kq.combat = hooks;
   }
+}
+
+/** Clearance (m) an enemy keeps from the walls of a palace room. */
+const ENEMY_WALL_R = 0.3;
+/** How often (s) a bar checks for a wall between the lens and its enemy. */
+const BAR_SIGHT_EVERY = 0.2;
+
+/**
+ * Is the way from the lens to an enemy free of walls? The last metre before each end is left out:
+ * the lens sits against walls all the time and a body may lean on one.
+ */
+export function barSightFree(lens: { x: number; z: number }, enemy: { x: number; z: number }, blocked: (x: number, z: number) => boolean): boolean {
+  const dx = enemy.x - lens.x;
+  const dz = enemy.z - lens.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 2.4) return true;
+  const a = 1 / d;
+  return lineFree(lens.x + dx * a, lens.z + dz * a, enemy.x - dx * a, enemy.z - dz * a, blocked, 0.3);
 }
 
 /** What the HP pip should say about an enemy (combat variety pass). */

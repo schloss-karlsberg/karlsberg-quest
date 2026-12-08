@@ -81,6 +81,8 @@ export interface MarkerSpec {
   weapon: string;
   /** Kräuterbalsam in the bag at the fight. */
   balsam: number;
+  /** The fight is in smoke: the player stays crouched, which also means no roll. */
+  crouched?: boolean;
 }
 
 export interface MarkerAttempt {
@@ -183,6 +185,7 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
   const sx = field.x + Math.cos(base) * far;
   const sz = field.z + Math.sin(base) * far;
   player.teleport(sx, sz, headingOf(field.x - sx, field.z - sz));
+  if (spec.crouched) player.setStance('crouch');
 
   const heal = itemDef('item.balsam')!.effect!.heal! * sim.opt.stats.healing;
   const hpStart = sim.p.hp;
@@ -237,7 +240,12 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
       for (const e of living) if (e.state !== 'windup') rolled.delete(e.id);
       const ring = [...sim.rings, ...sim.hazards].find((r) => Math.hypot(r.x - x, r.z - z) <= r.r + 0.5 && reads(`ring:${'id' in r ? r.id : r.ring}`, bot.rings));
       const holdBack = bot.waits && windups.some((e) => dist(e) < e.attack!.range + e.radius + 2.5);
-      if (threat && sim.p.st.stamina >= 20 && !sim.p.st.exhausted && !sim.p.dodge) {
+      if (threat && spec.crouched) {
+        // no roll while crouched: back away from it as fast as a crouch goes
+        rolled.add(threat.id);
+        hold = -1;
+        wish = { x: x - threat.x, z: z - threat.z };
+      } else if (threat && sim.p.st.stamina >= 20 && !sim.p.st.exhausted && !sim.p.dodge) {
         dodge = true;
         hold = -1;
         rolled.add(threat.id);
@@ -296,7 +304,7 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
     const inp: SimInput = {
       x, y, z, yaw: player.yaw, moveX: mx / ml, moveZ: mz / ml,
       attackPressed: press, attackDown: down, bannPressed: flare, dodgePressed: dodge, running: false, blocked: false,
-      safe: null, era: enc.era, time: field.time,
+      safe: null, era: enc.era, time: field.time, ...(spec.crouched ? { noDodge: true } : {}),
     };
     for (const event of sim.step(dt, inp)) {
       if (event.type === 'aggro' && event.on) contact ??= time;

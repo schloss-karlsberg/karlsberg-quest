@@ -502,6 +502,8 @@ export class QuestBook {
         time: s.time,
         quest: q.id,
         objective: o.id,
+        // a fight in a palace room stands on that room's floor (combat: `roomFloor`)
+        ...(o.where?.room ? { room: o.where.room } : {}),
         ...(s.escorts ? { escorts: s.escorts } : {}),
         ...(s.wave ? { wave: s.wave } : {}),
         ...(s.aggro ? { aggro: true } : {}),

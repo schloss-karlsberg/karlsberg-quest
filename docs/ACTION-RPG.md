@@ -267,6 +267,14 @@ telegraphs ×1.4, one attacker at a time, enemy HP ×0.75.
   (`ATTACK_GAP.stoneLand`), the fist comes every 2.8 s, the stomp every 7 s with a 1.4 s wind-up and
   a 3.8 m ring, and after each blow the Steinfresser needs 1.3 s to pull its fist out of the ground
   (`STONE_RECOVER`). That recovery is the opening a Wuchthieb fits into (§5.1).
+- **Inside the palace** (playtest round 22): while the player is in a room, the rooms' walls hold
+  enemies as they hold the player (`SimWorld.wallAt`, the collider's probe at the enemy's own
+  storey): no step, knock-back, blink, slip or body push goes through a wall, flyers included. An
+  enemy keeps to the floor under its feet (`heightAt` with its height as the hint), a group
+  declared in a room steps out on that room's floor (`roomFloor`), a spawn spot a wall stands in
+  is pulled towards the group's centre (`clearSpot`), and reinforcements out of the fog rise on the
+  player's floor with no wall between. A bar is hidden while a wall stands between the lens and
+  its enemy (checked five times a second per enemy, `barInSight`).
 - **Retreat and return**: hit-and-run kinds (Streuner, Mahnbrief, Raffschatten, Nebelling) back off for
   0.55–0.95 s after ~60 % of their strikes and come back from a shifted angle.
 - **Alert**: one member noticing you wakes the whole pack and its escort; the elite calls („Der

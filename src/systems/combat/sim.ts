@@ -439,13 +439,59 @@ export interface HurtSource {
 }
 
 export interface SimWorld {
-  heightAt(x: number, z: number): number;
+  /** Ground under x/z; `yHint` (feet height) picks the storey inside a walkable building. */
+  heightAt(x: number, z: number, yHint?: number): number;
   /** Running / standing water (the Pikeur balks at it). */
   isWater?(x: number, z: number): boolean;
   /** Can a walking enemy stand here (buildings, steep rock: no)? */
   walkable?(x: number, z: number): boolean;
   /** Metres inside open water (> 0 in a lake), for the shore clamp; optional. */
   waterDepth?(x: number, z: number): number;
+  /**
+   * A wall of the building the player is in stands here at body height above `feetY` (playtest
+   * round 22: inside the palace every enemy walked and spawned through walls). Flyers obey it too.
+   */
+  wallAt?(x: number, z: number, feetY: number): boolean;
+  /** Floor height of a palace room by its catalogue id (a group's `room`), null when unknown. */
+  roomFloor?(room: string): number | null;
+}
+
+/**
+ * Where member `index` of a group stands when it steps out (before any wall pulls it in): on a
+ * ring round the group's centre, seeded by the group id.
+ */
+export function memberSpot(g: Pick<EnemyGroupState, 'group' | 'x' | 'z' | 'count' | 'radius'>, index: number): { x: number; z: number } {
+  const count = Math.max(1, g.count);
+  const r = g.count > 1 ? (g.radius ?? 3 + count * 0.8) : 0;
+  const a = (index / count) * Math.PI * 2 + hashStr(g.group) * 6.283;
+  const rr = r * (0.55 + 0.45 * hash01(index + hashStr(g.group) * 97));
+  return { x: g.x + Math.cos(a) * rr, z: g.z + Math.sin(a) * rr };
+}
+
+/** Where escort `index` of `total` stands: behind the group as seen from its spawn, casters further back. */
+export function escortSpot(g: Pick<EnemyGroupState, 'group' | 'x' | 'z' | 'radius'>, kind: string, index: number, total: number): { x: number; z: number } {
+  const back = KITERS.has(kind) ? 5.5 : 2.4;
+  const a = hashStr(g.group) * 6.283 + Math.PI + ((index + 0.5) / Math.max(1, total) - 0.5) * 2.2;
+  const r = (g.radius ?? 3) + back;
+  return { x: g.x + Math.cos(a) * r, z: g.z + Math.sin(a) * r };
+}
+
+/**
+ * Pull a spawn spot towards the group's centre until no wall stands in it (round 22: Glutlinge
+ * stepped out inside the Prunktreppe's wall and on the far side of it). The centre itself is
+ * content's to get right (tests/combat-interior-fights.test.ts).
+ */
+export function clearSpot(world: Pick<SimWorld, 'wallAt'>, centre: { x: number; z: number }, spot: { x: number; z: number }, feetY: number): { x: number; z: number } {
+  if (!world.wallAt) return spot;
+  for (const k of [1, 0.75, 0.5, 0.25, 0]) {
+    const x = centre.x + (spot.x - centre.x) * k;
+    const z = centre.z + (spot.z - centre.z) * k;
+    // a body's width of air on the way from the centre, so nobody stands beyond a thin wall
+    let free = !world.wallAt(x, z, feetY);
+    for (let t = 0.2; free && t < 1; t += 0.2) free = !world.wallAt(centre.x + (x - centre.x) * t, centre.z + (z - centre.z) * t, feetY);
+    if (free) return { x, z };
+  }
+  return { x: centre.x, z: centre.z };
 }
 
 /** Closest a (non-boss) body settles to the player's feet (m, plus half its radius). */
@@ -1086,10 +1132,9 @@ export class CombatSim {
         if (defeated.includes(slot)) continue;
         if (this.live().length >= AI.maxActive) return;
         // casters stand back, behind the group as seen from its spawn; melee escorts mingle
-        const back = KITERS.has(x.kind) ? 5.5 : 2.4;
-        const a = hashStr(g.group) * 6.283 + Math.PI + ((i + 0.5) / Math.max(1, total) - 0.5) * 2.2;
-        const r = (g.radius ?? 3) + back;
-        const es = this.makeEnemy(def, `${g.group}+escort#${this.idSeq++}`, `${g.group}+escort`, g.x + Math.cos(a) * r, g.z + Math.sin(a) * r, { boss: false, tier: g.tier ?? 1, leash: g.leash ?? AI.leash, home: { x: g.x, z: g.z }, add: true, escort: true });
+        const floor = this.floorOf(g);
+        const at = clearSpot(this.world, g, escortSpot(g, x.kind, i, total), floor ?? this.world.heightAt(g.x, g.z));
+        const es = this.makeEnemy(def, `${g.group}+escort#${this.idSeq++}`, `${g.group}+escort`, at.x, at.z, { boss: false, tier: g.tier ?? 1, leash: g.leash ?? AI.leash, home: { x: g.x, z: g.z }, add: true, escort: true, floor });
         this.reinforcementSlots.set(es, slot);
         if (g.aggro) this.rouse(es);
       }
@@ -1102,12 +1147,10 @@ export class CombatSim {
     const n = this.seq.get(g.group) ?? 0;
     this.seq.set(g.group, n + 1);
     const idx = g.killed + this.enemies.filter((e) => e.group === g.group && e.state !== 'dissolve').length;
-    const count = Math.max(1, g.count);
-    const r = g.count > 1 ? (g.radius ?? 3 + count * 0.8) : 0;
-    const a = (idx / count) * Math.PI * 2 + hashStr(g.group) * 6.283;
-    const rr = r * (0.55 + 0.45 * hash01(idx + hashStr(g.group) * 97));
+    const floor = this.floorOf(g);
+    const at = clearSpot(this.world, g, memberSpot(g, idx), floor ?? this.world.heightAt(g.x, g.z));
     const elite = idx === eliteIndex(g);
-    const e = this.makeEnemy(def, `${g.group}#${n}`, g.group, g.x + Math.cos(a) * rr, g.z + Math.sin(a) * rr, { boss: g.boss === true || def.boss === true, tier: g.tier ?? 1, leash: g.leash ?? AI.leash, home: { x: g.x, z: g.z }, quest: g.quest, objective: g.objective, elite });
+    const e = this.makeEnemy(def, `${g.group}#${n}`, g.group, at.x, at.z, { boss: g.boss === true || def.boss === true, tier: g.tier ?? 1, leash: g.leash ?? AI.leash, home: { x: g.x, z: g.z }, quest: g.quest, objective: g.objective, elite, floor });
     if (e.boss) this.resetBossPhase(e);
     else this.takeWound(e);
     if (e.kind === 'pikeur' && this.flags[PIKEUR_DEPARTURE_FLAG + g.group] === true) {
@@ -1122,6 +1165,17 @@ export class CombatSim {
     }
     if (g.aggro && e.state !== 'leave') this.rouse(e);
     return e;
+  }
+
+  /** Floor of the palace room a group is declared in (its `room`), undefined outdoors. */
+  private floorOf(g: Pick<EnemyGroupState, 'room'>): number | undefined {
+    return (g.room ? this.world.roomFloor?.(g.room) : null) ?? undefined;
+  }
+
+  /** Can this body be at x/z: ground it may stand on, and no wall of the player's building in it. */
+  private free(e: Enemy, x: number, z: number): boolean {
+    if (e.hover <= 0.5 && this.world.walkable && !this.world.walkable(x, z)) return false;
+    return !this.world.wallAt?.(x, z, e.y - e.hover);
   }
 
   private resetBossPhase(e: Enemy): void {
@@ -1144,7 +1198,7 @@ export class CombatSim {
     this.out.push({ type: 'aggro', e, on: true });
   }
 
-  private makeEnemy(base: EnemyDef, id: string, group: string, x: number, z: number, o: { boss: boolean; tier: number; leash: number; home: { x: number; z: number }; add?: boolean; escort?: boolean; quest?: string; objective?: string; elite?: boolean }): Enemy {
+  private makeEnemy(base: EnemyDef, id: string, group: string, x: number, z: number, o: { boss: boolean; tier: number; leash: number; home: { x: number; z: number }; add?: boolean; escort?: boolean; quest?: string; objective?: string; elite?: boolean; floor?: number }): Enemy {
     const b = bodyOf(base.id);
     const el = o.elite ? ELITES[base.id] : undefined;
     // an elite is its kind, stronger, with one move of its own (and three times the XP)
@@ -1161,7 +1215,7 @@ export class CombatSim {
       tier: o.tier,
       add: o.add === true,
       x,
-      y: this.world.heightAt(x, z) + b.hover,
+      y: this.world.heightAt(x, z, o.floor) + b.hover,
       z,
       hover: b.hover,
       heading: seed * Math.PI * 2,
@@ -2233,10 +2287,9 @@ export class CombatSim {
   private moveBy(e: Enemy, mx: number, mz: number): void {
     const nx = e.x + mx;
     const nz = e.z + mz;
-    const fly = e.hover > 0.5;
-    if (!fly && this.world.walkable && !this.world.walkable(nx, nz)) {
-      if (this.world.walkable(nx, e.z)) e.x = nx;
-      else if (this.world.walkable(e.x, nz)) e.z = nz;
+    if (!this.free(e, nx, nz)) {
+      if (this.free(e, nx, e.z)) e.x = nx;
+      else if (this.free(e, e.x, nz)) e.z = nz;
       return;
     }
     e.x = nx;
@@ -2340,7 +2393,8 @@ export class CombatSim {
     const d = Math.hypot(dx, dz);
     const toP = headingOf(dx, dz);
     const sp = e.def.speed;
-    const ground = this.world.heightAt(e.x, e.z);
+    // its own storey: the floor under it that is at most a step above its feet
+    const ground = this.world.heightAt(e.x, e.z, e.y - e.hover);
     let hover = e.hover;
     // gebannt light / paper lies on the ground
     if (e.stun > 0 && (e.kind === 'irrlicht' || e.kind === 'mahnbrief')) hover = 0.25;
@@ -2407,7 +2461,7 @@ export class CombatSim {
         const away = { x: e.x - dx, z: e.z - dz };
         this.moveToward(e, away.x, away.z, sp * 1.15, dt, 0);
         const fromHome = Math.hypot(e.x - e.home.x, e.z - e.home.z);
-        const blocked = this.world.walkable ? !this.world.walkable(e.x - (dx / (d || 1)) * 1.2, e.z - (dz / (d || 1)) * 1.2) : false;
+        const blocked = !this.free(e, e.x - (dx / (d || 1)) * 1.2, e.z - (dz / (d || 1)) * 1.2);
         // one short dash away (playtest round 2: a long chase across the field was a chore)
         if (e.t > 1.4 || d < 2.2 || blocked || fromHome > e.leash * 0.6) {
           e.fled++;
@@ -2563,6 +2617,8 @@ export class CombatSim {
         const side = hash01(this.tick * 3 + e.seed) > 0.5 ? 1 : -1;
         const r = Math.cos(toP) * side * 4;
         const q = -Math.sin(toP) * side * 4;
+        // not through a wall of the room it is in
+        if (!this.free(e, e.x + r, e.z + q) || !this.free(e, e.x + r * 0.5, e.z + q * 0.5)) return;
         e.x += r;
         e.z += q;
         this.out.push({ type: 'blink', e, fromX: fx, fromZ: fz });
@@ -2576,10 +2632,15 @@ export class CombatSim {
       const b = Math.atan2(e.z - inp.z, e.x - inp.x) + e.orbitDir * 0.5;
       let nx = inp.x + Math.cos(b) * 8.5;
       let nz = inp.z + Math.sin(b) * 8.5;
-      if (this.world.walkable && !this.world.walkable(nx, nz)) {
+      if (!this.free(e, nx, nz)) {
         const l = d || 1;
         nx = e.x + ((e.x - inp.x) / l) * 4;
         nz = e.z + ((e.z - inp.z) / l) * 4;
+      }
+      // a room has no fog to slip into: it stays where it is when walls stand all round
+      if (this.world.wallAt && (!this.free(e, nx, nz) || !this.free(e, (e.x + nx) / 2, (e.z + nz) / 2))) {
+        e.slipCd = 2;
+        return;
       }
       e.x = nx;
       e.z = nz;
@@ -2983,7 +3044,14 @@ export class CombatSim {
       const off = (k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.38) + (seed - 0.5) * 0.3;
       const x = this.px + Math.cos(bearing + off) * dist;
       const z = this.pz + Math.sin(bearing + off) * dist;
-      if (!this.world.walkable || this.world.walkable(x, z)) return { x, z };
+      if (this.world.walkable && !this.world.walkable(x, z)) continue;
+      // inside the palace: on the player's floor, with no wall on the way from the player
+      if (this.world.wallAt) {
+        let free = true;
+        for (let t = 0.2; free && t <= 1; t += 0.2) free = !this.world.wallAt(this.px + (x - this.px) * t, this.pz + (z - this.pz) * t, this.py);
+        if (!free) continue;
+      }
+      return { x, z };
     }
     return null;
   }
@@ -2992,7 +3060,7 @@ export class CombatSim {
   private fromFog(kind: string, x: number, z: number, host: EnemyGroupState | undefined, root: string, o: { called?: boolean; wave?: boolean; tier: number }): Enemy | null {
     const def = enemyDef(kind);
     if (!def || this.live().length >= AI.maxActive) return null;
-    const e = this.makeEnemy(def, `${root}+escort#${this.idSeq++}`, `${root}+escort`, x, z, { boss: false, tier: o.tier, leash: host?.leash ?? AI.leash, home: { x: host?.x ?? x, z: host?.z ?? z }, add: true, escort: true });
+    const e = this.makeEnemy(def, `${root}+escort#${this.idSeq++}`, `${root}+escort`, x, z, { boss: false, tier: o.tier, leash: host?.leash ?? AI.leash, home: { x: host?.x ?? x, z: host?.z ?? z }, add: true, escort: true, floor: this.world.wallAt ? this.py : undefined });
     e.called = o.called === true;
     e.wave = o.wave === true;
     e.aggro = true;
@@ -3366,10 +3434,8 @@ export class CombatSim {
         const push = (min - d) * 0.5;
         const wa = a.boss ? 0.1 : 1;
         const wb = b.boss ? 0.1 : 1;
-        a.x -= (dx / d) * push * wa;
-        a.z -= (dz / d) * push * wa;
-        b.x += (dx / d) * push * wb;
-        b.z += (dz / d) * push * wb;
+        this.moveBy(a, -(dx / d) * push * wa, -(dz / d) * push * wa);
+        this.moveBy(b, (dx / d) * push * wb, (dz / d) * push * wb);
       }
   }
 

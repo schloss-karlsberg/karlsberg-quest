@@ -228,6 +228,7 @@ does when the departure scene closes. Clue discovery and quest credit require a 
 | `photo {within?}` | photo mode is open, or closed less than `within` s ago (game time) — e.g. a beat `timerWhile` that must not run out under the lens (tour t10) |
 | `facing {x, z, within?}` | the view heading is within `within` degrees (default 30) of the bearing to x/z, whatever the pitch: the tour's look prompt at the car park (t2) |
 | `notices: "clear"` | no card, notice or page is on the shared slot or waiting for it: the tour's last beat (t20) waits on it, with a timer beside it, so its completion card is read before the next title card |
+| `fight: "over"` | no enemy has the player (combat's `combat:state`): Laub's remark after the Prunktreppe waits on it beside the kill count, so it is not spoken while something still strikes |
 | `speed {gte?, lte?}` | the player's speed in m/s (walk 3.2, sprint 6.2; 0 while flying) — e.g. the guard who calls out runners |
 | `all`, `any`, `not` | combinations |
 | `manual` | never (only `kq.story.skip()`) |
