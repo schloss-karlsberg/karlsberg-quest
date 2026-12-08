@@ -97,9 +97,15 @@ export async function throughTour(page: Page, playRoute = false): Promise<void> 
   expect(await page.evaluate(() => window.kq!.story!.state().era)).toBe('1789');
   // the arrival lines in 1789, then the hand-over where the player stands
   const chapter = () => page.evaluate(() => window.kq!.story!.state().chapter as string);
-  for (let i = 0; i < 80 && (await chapter()) === 'tour'; i++) {
+  for (let i = 0; i < 140 && (await chapter()) === 'tour'; i++) {
     expect(await page.evaluate(() => window.kq!.story!.state().era), 'the look at 1789 never returns to the present').toBe('1789');
-    await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.story!.finishTyping();
+      // the tour's guided first fight (t19): undone here, played in the tour and combat specs
+      if (k.story!.state().beat === 't19') k.combat!.kill('tour.probe');
+      k.step(60);
+    });
   }
   await page.evaluate(() => window.kq!.step(2));
   const s = await page.evaluate(() => window.kq!.story!.state());

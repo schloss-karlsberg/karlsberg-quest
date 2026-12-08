@@ -520,7 +520,7 @@
         {
           "id": "t18.blick",
           "when": { "event": "shift:done", "match": { "to": "1789" } },
-          "do": [{ "do": "cinematic", "id": "tour.ankunft", "ref": "ankunft", "skippable": true }]
+          "do": [{ "do": "cinematic", "id": "tour.ankunft", "ref": "ankunft", "skippable": true, "lockInput": false }]
         }
       ],
       "complete": { "all": [{ "flag": "tour.ende" }, { "era": "1789" }] }

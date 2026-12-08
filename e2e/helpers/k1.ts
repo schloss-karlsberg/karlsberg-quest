@@ -360,11 +360,11 @@ export async function arriveAtSpring(page: Page, o: { screenshot?: (name: string
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt), 'no E at the water in 1789').toBe(false);
   // the lantern waits for the court
   expect(!!s.meters.oil, 'no lantern in the prelude').toBe(false);
-  // the prelude: both opening quests, the coat first
+  // the prelude: one new task, the coat (round twenty, R20-3); the way in follows at the Musterung
   await flush(page);
   await upd(page, 30);
   expect(await qs(page, 'q.k1.kleider')).toBe('active');
-  expect(await qs(page, 'q.k1.ankunft')).toBe('active');
+  expect(await qs(page, 'q.k1.ankunft')).not.toBe('active');
   expect((await story(page)).objective?.id).toBe('k1.rock');
   await o.screenshot?.('quelle-1789');
 }

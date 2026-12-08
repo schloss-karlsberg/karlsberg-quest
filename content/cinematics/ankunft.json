@@ -1,6 +1,7 @@
 {
   "id": "ankunft",
   "skippable": true,
+  "lockInput": false,
   "reduced": "stills",
   "keys": [
     { "t": 0, "eye": { "rel": "player", "back": 2.6, "up": 2.2 }, "look": { "x": 1216, "z": -1114, "y": 14 }, "fov": 58 },

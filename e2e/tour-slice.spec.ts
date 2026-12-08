@@ -821,7 +821,8 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(await page.evaluate(() => window.kq!.quelle!.info().find)).toBe(false);
   await captionShown(page, '[Messing klirrt auf Stein]');
   await expect(page.getByTestId('objective')).toContainText('Laub zuhören');
-  const laubIntro = ['laub.t.intro', 'player.q.laub', 'laub.t.intro.b', 'laub.t.quelle', 'laub.t.trog'];
+  // three lines, then the water is on offer (round twenty, R20-7); Laub introduces himself in 1789
+  const laubIntro = ['laub.t.intro', 'player.q.laub', 'laub.t.quelle'];
   const entrySave = await page.evaluate((ids) => {
     const { save } = window.kq!.ctx;
     const saved = save.peek();
@@ -898,13 +899,13 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
       coat: window.kq!.chronik!.status('clue.k1.rock'),
     };
   });
-  expect(arrivalGoal.text).toContain('Zur Bleiche gehen');
+  // Laub has the word on arrival; the Bleiche bearing follows the guided fight (round twenty)
+  expect(arrivalGoal.text).toContain('Laub zuhören');
   expect(arrivalGoal.text).not.toContain('das Wasser berühren');
-  expect(arrivalGoal.target).toMatchObject({ x: 1001.08, z: -880.9 });
   expect(arrivalGoal.coat).toBe('hidden');
   await expect(page.locator('.kq-prompt')).not.toContainText('Rock nehmen');
   expect(arrivalGoal.clipPath).toBe('none');
-  await expectObjectiveFits(page, 'Zur Bleiche gehen');
+  await expectObjectiveFits(page, 'Laub zuhören');
   await page.evaluate(() => window.kq!.step(300));
   expect(await page.evaluate(() => window.kq!.walk!.stats().visible)).toBe(0);
   expect(await page.evaluate(() => window.kq!.animals!.stats().visible)).toBe(0);
@@ -927,8 +928,10 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     const k = window.kq!;
     let black = false;
     let noticeOverDialogue = false;
-    for (let i = 0; i < 80 && k.story!.state().chapter === 'tour'; i++) {
+    for (let i = 0; i < 120 && k.story!.state().chapter === 'tour'; i++) {
       k.story!.finishTyping();
+      // the guided first fight is won here; combat.spec and the unit tests play it
+      if (k.story!.state().beat === 't19') k.combat!.kill('tour.probe');
       for (let j = 0; j < 6; j++) {
         k.step(10);
         if (document.querySelector<HTMLElement>('[data-testid="story-fade"]')?.dataset['to'] === '1') black = true;
@@ -945,7 +948,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
     back: false, black: false, noticeOverDialogue: false,
   });
   const s1 = await page.evaluate(() => window.kq!.story!.state());
-  const arrival = ['player.q.wo', 'laub.t.1789', 'laub.t.seite'];
+  const arrival = ['player.q.wo', 'laub.t.1789', 'laub.t.intro.b'];
   expect((await page.evaluate(() => window.kq!.story!.shown())).filter((id) => arrival.includes(id))).toEqual(arrival);
   expect(s1.completed).toContain('tour');
   expect(s1.chapter).toBe('k1');
@@ -972,7 +975,7 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   const rec = await page.evaluate(() => (window as unknown as { tourRec: { n: string; p: { beat?: string; resume?: boolean }; t: number }[] }).tourRec);
   const beatEvents = rec.filter((r) => r.n === 'story:beat');
   expect(beatEvents.filter((r) => !r.p.resume).map((r) => r.p.beat))
-    .toEqual([...Array.from({ length: 18 }, (_, i) => `t${i + 1}`), 'k1_0']);
+    .toEqual(['t1', 't2', 't2b', ...Array.from({ length: 18 }, (_, i) => `t${i + 3}`), 'k1_0']);
   const beats = beatEvents.map((r) => ({ beat: r.p.beat, t: +(r.t - t0).toFixed(1) }));
   const out = { beats, deerStart: +(tDeer0 - t0).toFixed(1), deerPhoto: +(tDeer - t0).toFixed(1), touch: +(tTouch - t0 - strayS).toFixed(1), strayS: +strayS.toFixed(1), barks: rec.filter((r) => r.n === 'walk:bark').map((r) => (r.p as unknown as { id: string }).id) };
   writeFileSync(`${OUT}/timings.json`, JSON.stringify(out, null, 2));
