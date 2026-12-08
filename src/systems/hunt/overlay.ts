@@ -269,19 +269,17 @@ export class HuntOverlay {
     const now = performance.now();
     if (!resized && now < this.blockerPollAt) return false;
     this.blockerPollAt = now + 250;
-    const visible = [...document.querySelectorAll(COMPACT_ARROW_BLOCKERS)].filter((el) => el.checkVisibility());
+    const visible = [...(document.querySelectorAll?.(COMPACT_ARROW_BLOCKERS) ?? [])].filter((el) => el.checkVisibility?.());
     const changed = visible.length !== this.blockerNodes.length || visible.some((el, i) => el !== this.blockerNodes[i]);
     if (changed) {
       this.blockerResize?.disconnect();
       for (const el of visible) this.blockerResize?.observe(el);
       this.blockerNodes = visible;
     }
-    const boxes = visible.map((el) => el.getBoundingClientRect());
-    const moved = boxes.some((box, i) => box.left !== this.blockerBoxes[i]?.left || box.top !== this.blockerBoxes[i]?.top);
-    if (!resized && !changed && !moved && !this.blockerDirty) return false;
+    if (!resized && !changed && !this.blockerDirty) return false;
     this.blockerWidth = w;
     this.blockerHeight = h;
-    this.blockerBoxes = boxes;
+    this.blockerBoxes = visible.map((el) => el.getBoundingClientRect());
     this.blockerDirty = false;
     return true;
   }
@@ -312,7 +310,7 @@ export class HuntOverlay {
     }
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const side = document.documentElement.hasAttribute('data-kq-touch') || (w <= 700 && h <= 430) ? 36 : 64;
+    const side = document.documentElement?.hasAttribute('data-kq-touch') || (w <= 700 && h <= 430) ? 36 : 64;
     const active = o.showArrows ? this.arrows.filter((a) => a.life > dt) : [];
     const countChanged = active.length !== this.compactArrowCount;
     if (countChanged && !this.compactArrowCount) this.blockerPollAt = 0;

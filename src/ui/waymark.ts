@@ -166,7 +166,7 @@ export class Waymark {
         this.lastText = text;
         this.distEl.textContent = text;
       }
-      if (want > 0 && typeof document !== 'undefined') {
+      if (want > 0 && typeof this.el.getBoundingClientRect === 'function') {
         const parts = [this.icon, this.arrow, this.distEl, this.labelEl]
           .map((part) => part.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
         const chips = worldLabelPanels();
