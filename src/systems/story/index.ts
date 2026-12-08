@@ -1610,7 +1610,10 @@ class StoryRuntime {
   }
 
   private teleport(x: number, z: number, yawDeg?: number, y?: number): void {
-    this.ctx.player.teleport(x, z, yawDeg === undefined ? undefined : (-yawDeg * Math.PI) / 180, y);
+    const yaw = yawDeg === undefined ? undefined : (-yawDeg * Math.PI) / 180;
+    // A floor hint only for the authored rooms that need one (the Festsaal retry).
+    if (y === undefined) this.ctx.player.teleport(x, z, yaw);
+    else this.ctx.player.teleport(x, z, yaw, y);
     this.ctx.world.forest.invalidate();
   }
 
