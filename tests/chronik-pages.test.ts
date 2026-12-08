@@ -201,11 +201,22 @@ describe('the Chronik system files a find as a page or as a note', () => {
     expect(state.state.systems.chronik!.echoes).toEqual(found);
   });
 
-  it('heard: an echo with no speech in it is noted even as the first memory of a save', () => {
-    const { pages, toast, hear, note } = session();
+  it('heard: an echo with no speech in it opens no page even as the first memory of a save', () => {
+    const { pages, toast, hear, state } = session();
     hear('echo.k4.rueckwaerts');
     expect(pages).not.toHaveBeenCalled();
-    expect(toast.mock.calls).toEqual([note('echo.k4.rueckwaerts')]);
+    expect(state.state.inventory.clues).toContain('echo.k4.rueckwaerts');
+    // it is a wandering stone: the story's „Wandernde Steine n/4“ is its receipt, not a second one here
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('leaves no second receipt for a wandering stone (the story names it „Wandernde Steine n/4“)', () => {
+    const { hooks, toast, note } = session();
+    hooks.examine('clue.k2.zaun');
+    hooks.examine('clue.k4.stein_karren');
+    expect(toast).not.toHaveBeenCalled();
+    hooks.examine('clue.k2.gaertnerei');
+    expect(toast.mock.calls).toEqual([note('clue.k2.gaertnerei')]);
   });
 
   it('a page that had to wait is not opened late over something else: it becomes the receipt', () => {

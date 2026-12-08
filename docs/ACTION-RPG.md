@@ -888,6 +888,8 @@ game, and one after nearly every echo and examine broke the flow (about 8 in „
   „Pause → Codex“; the label comes from `actionLabel`), 4.2 s in the notice dock, and the entry is
   in the Codex under Chronik. An entry with nothing to read never opens a page: the Kuppe memory
   whose transcript is the one caption „[Die Bussole tickt rückwärts]“ is noted even as a first echo.
+  A wandering stone (`src/systems/story/stones.ts`) has the story's receipt „Wandernde Steine n/4 –
+  …“ as its note, and the Chronik adds no second one.
 - **No late pages.** A page that waits because the player walked on, or that came by itself after
   an echo, opens only within 12 game seconds of its find (`PAGE_FRESH_S`). After that it becomes the
   receipt. A document the player asked for and still stands at opens whenever the slot is free; a
@@ -1122,7 +1124,7 @@ quest payouts and HUD toasts use the same slot. A requested Pause page can open 
 NPC conversations hold automatic notices back. Skill unlocks can ride on the level card.
 A find that opens no page (§8.5) leaves a receipt in the notice dock. The Westblick rewind follows
 its echo in the same update, so the slot is held while `k4.westblick.pending` is set and the
-receipts („Wandernde Steine 1/4“, the Chronik note) come up when the view is back in 1796.
+receipt („Wandernde Steine 1/4“, the stone's note) comes up when the view is back in 1796.
 A story beat marked `climax` (content/story/README.md) keeps the level card, the payout card and a
 standalone skill card back until the story has left it (round 22, R22-12: „Stufe XI“ over „Sich
 stellen“, the turn-in card before Jost's first word). The cards then show in their usual order,

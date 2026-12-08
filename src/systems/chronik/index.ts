@@ -53,6 +53,7 @@ import { ClueMarkers } from './world/markers';
 import { actionLabel } from '../../ui/actionLabel';
 import { gateFrom, scanAllowed } from '../skills/logic';
 import { hideWhileQuiet } from '../../core/quiet';
+import { WANDERING_STONES } from '../story/stones';
 
 /** Seconds E must be held to start listening to an echo. */
 export const HOLD_SECONDS = 0.9;
@@ -257,7 +258,8 @@ function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, tran
  */
 function note(ctx: GameContext, clue: ChronikClue): void {
   const key = actionLabel(ctx.input, 'pause', 0, 'Escape');
-  ctx.ui.toast(ctx.t('chronik.noted', { title: clue.title_de, key }), 4200, undefined, 'receipt');
+  // a wandering stone has the story's own receipt („Wandernde Steine n/4“): one is enough
+  if (!(clue.id in WANDERING_STONES)) ctx.ui.toast(ctx.t('chronik.noted', { title: clue.title_de, key }), 4200, undefined, 'receipt');
   ctx.events.emit('chronik:noted', { id: clue.id });
 }
 

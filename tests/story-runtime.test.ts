@@ -671,9 +671,9 @@ it('shows the Westblick receipt as soon as the rewind clears; the echo without s
   for (let i = 0; i < 400 && !hud.showToast.mock.calls.length; i++) cards.tick(1 / 60);
   expect(hud.showToast).toHaveBeenCalledOnce();
   expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining('Wandernde Steine 1/4'), 'receipt');
-  // The Chronik's own receipt follows it, whole.
-  for (let i = 0; i < 400 && hud.showToast.mock.calls.length < 2; i++) cards.tick(1 / 30);
-  expect(hud.showToast).toHaveBeenLastCalledWith(expect.stringMatching(/^Notiert · Chronik · Erinnerung: Rückwärts \(.+ → Codex\)$/), 'receipt');
+  // No second receipt for the same find: the stone's count is its note (review of PR 222).
+  for (let i = 0; i < 400; i++) cards.tick(1 / 30);
+  expect(hud.showToast).toHaveBeenCalledOnce();
 });
 
 it('counts collected stones in discovery order and suppresses a lower toast after loading', async () => {

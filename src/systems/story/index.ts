@@ -21,6 +21,7 @@ import { isBarkLine, pickSequence } from '../../content/triggers';
 import { isCleared } from '../../rpg/enemy-groups';
 import { assembleEpilogue } from './endings/assemble';
 import { isWrapped, meterLeft, newMeter, prominentMeters, tickMeter } from './meters';
+import { WANDERING_STONES } from './stones';
 import { Voice } from './dialogue/voice';
 import { VoiceClips, type VoiceClipStats } from './dialogue/voiceClips';
 import { sayLineIds } from './dialogue/voiceManifest';
@@ -231,12 +232,6 @@ const METER_THREAT: Record<string, ThreatKind> = { smoke: 'fire', vergessen: 'ob
  */
 const END_CARD_FLAG = 'story.endcard';
 const STONES_LINE = 'laub.k4.nur_steine';
-const WANDERING_STONES: Readonly<Record<string, string>> = {
-  'clue.k1.zeichen': 'story.stones.galerie',
-  'echo.k4.rueckwaerts': 'story.stones.westblick',
-  'clue.k4.stein_karren': 'story.stones.karren',
-  'clue.k4.foto': 'story.stones.foto',
-};
 const STONE_CLUES = Object.keys(WANDERING_STONES);
 /** Seconds ahead in which a due line or scripted step keeps waiting cards back (`lineDueSoon`). */
 export const LINE_LEAD = 1.5;
