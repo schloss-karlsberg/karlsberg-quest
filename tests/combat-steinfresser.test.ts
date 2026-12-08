@@ -13,7 +13,7 @@ import { CombatSim, STONE_RECOVER, type SimInput } from '../src/systems/combat/s
 import { CRUST_LOOK, crustSeamGlow } from '../src/systems/combat/visuals';
 import { cacheGuardSpawn, generatePois } from '../src/systems/travel/pois';
 import { contentEncounters } from './combat-encounters';
-import { GOOD, HESITANT, IDLE, PLAYTEST, markerAttempt, markerAttempts, markerLevel, markerRow, markerRun, markerTable, markerXp, type MarkerRow, type MarkerSpec } from './combat-marker-bots';
+import { DODGE_PUNISH, GOOD, HESITANT, IDLE, PLAYTEST, markerAttempt, markerAttempts, markerLevel, markerRow, markerRun, markerTable, markerXp, type MarkerRow, type MarkerSpec } from './combat-marker-bots';
 
 const encounters = new Map(contentEncounters().map((e) => [e.id, e.enc]));
 const pair = cacheGuardSpawn(generatePois().find((p) => p.id === 'poi.k4-hinauf.2')!);
@@ -63,9 +63,19 @@ describe('chapter 4 Steinfresser on the marker route', () => {
     }
   });
 
+  it('reaches most recovery windows after a backward roll and a human reaction', () => {
+    const attempts = REGULAR.flatMap((spec) =>
+      Array.from({ length: 10 }, (_, seed) => markerAttempt(spec, DODGE_PUNISH, seed + 1)));
+    const openings = attempts.reduce((sum, attempt) => sum + attempt.openings, 0);
+    const punished = attempts.reduce((sum, attempt) => sum + attempt.punished, 0);
+    console.log(`Dodge and punish: ${punished}/${openings}`);
+    expect(openings).toBeGreaterThan(30);
+    expect(punished / openings).toBeGreaterThan(0.75);
+  });
+
   it('lets a pack keep its wounds and its losses through a knockout', () => {
-    // a player who fights for 16 s, lets go of the keys, is knocked out and comes back
-    const tries = markerAttempts(BAUMAGAZIN, [{ ...GOOD, until: 16 }, GOOD], 1, 2);
+    // a player who fights for 13 s, lets go of the keys, is knocked out and comes back
+    const tries = markerAttempts(BAUMAGAZIN, [{ ...GOOD, until: 13 }, GOOD], 1, 2);
     expect(tries).toHaveLength(2);
     const [first, retry] = tries as [typeof tries[0], typeof tries[0]];
     expect(first).toMatchObject({ dead: true, won: false });
@@ -79,7 +89,7 @@ describe('chapter 4 Steinfresser on the marker route', () => {
 
   it('keeps the wounds for the session only: a load starts the survivors whole', () => {
     const run = markerRun(BAUMAGAZIN);
-    const first = markerAttempt(BAUMAGAZIN, { ...GOOD, until: 16 }, 1, run);
+    const first = markerAttempt(BAUMAGAZIN, { ...GOOD, until: 13 }, 1, run);
     expect(first.dead).toBe(true);
     expect(first.survivors.some((left) => left < 1)).toBe(true);
     run.sim.knockOut();

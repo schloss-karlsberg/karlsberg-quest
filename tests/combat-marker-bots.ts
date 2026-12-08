@@ -40,7 +40,8 @@ import type { Encounter } from './combat-bots';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export interface MarkerBot {
-  name: 'good' | 'hesitant' | 'idle' | 'playtest';
+  name: 'good' | 'hesitant' | 'idle' | 'playtest' | 'dodge and punish';
+  punish?: boolean;
   /** Seconds after contact before the first key press (Infinity = never). */
   think: number;
   /** Lets go of the keys this many seconds after contact (a player who gives up). */
@@ -72,6 +73,7 @@ export const GOOD: MarkerBot = { name: 'good', think: 0, swingEvery: 0.38, heavy
 export const HESITANT: MarkerBot = { name: 'hesitant', think: 4, swingEvery: 0.76, heavy: 0.25, reads: 0.5, rings: 0.35, react: 0.5, rollWithin: 0, waits: false, flinch: 0.8, flareEvery: 8, balmAt: 0.3, balmDelay: 1.5 };
 export const IDLE: MarkerBot = { name: 'idle', think: Infinity, swingEvery: Infinity, heavy: 0, reads: 0, rings: 0, react: 0, rollWithin: 0, waits: false, flinch: 0, flareEvery: Infinity, balmAt: 0, balmDelay: 0 };
 export const PLAYTEST: MarkerBot = { name: 'playtest', think: 0, swingEvery: 0.38, heavy: 0.25, reads: 1, rings: 0, react: 0, rollWithin: 5, waits: false, flinch: 0, flareEvery: 3, balmAt: 0.45, balmDelay: 0.3 };
+export const DODGE_PUNISH: MarkerBot = { ...GOOD, name: 'dodge and punish', reads: 1, react: 0.35, punish: true };
 export const MARKER_BOTS = [GOOD, HESITANT, IDLE] as const;
 
 export interface MarkerSpec {
@@ -98,6 +100,8 @@ export interface MarkerAttempt {
   survivors: number[];
   /** Lebenskraft of the group's members as they stood up for this attempt. */
   startedAt: number[];
+  openings: number;
+  punished: number;
 }
 
 function mulberry(seed: number): () => number {
@@ -171,7 +175,7 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
   const field = enc.field!;
   const group = enc.group!;
   const rng = mulberry(seed * 7919 + 17);
-  const keys = { forward: false, back: false, left: false, right: false };
+  const keys = { sprint: false, forward: false, back: false, left: false, right: false };
   const input = { isDown: (key: string) => keys[key as keyof typeof keys] === true, wasPressed: () => false } as unknown as Input;
   const player = new Player({
     heightAt: () => 0, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity,
@@ -199,6 +203,10 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
   let flinchUntil = 0;
   let healed = 0;
   let used = 0;
+  let openings = 0;
+  let punished = 0;
+  let pending: Enemy | undefined;
+  let punishAt = Infinity;
   const startedAt: number[] = [];
   const seen = new Set<string>();
   const rolled = new Set<string>();
@@ -217,10 +225,11 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
       startedAt.push(Math.round((e.hp / e.maxHp) * 100) / 100);
     }
     const dist = (e: { x: number; z: number }) => Math.hypot(e.x - x, e.z - z);
-    const target = [...living].sort((a, b) => dist(a) - dist(b))[0] as Enemy | undefined;
+    const target = (bot.punish && pending && living.includes(pending) ? pending : undefined) ?? [...living].sort((a, b) => dist(a) - dist(b))[0] as Enemy | undefined;
     const acting = contact !== undefined && time - contact >= bot.think && time - contact < (bot.until ?? Infinity) && time >= flinchUntil;
     let wish: { x: number; z: number } | null = null;
     let dodge = false;
+    let sprint = false;
     let press = false;
     let down = false;
     let flare = false;
@@ -249,7 +258,31 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
         dodge = true;
         hold = -1;
         rolled.add(threat.id);
+        if (bot.punish) {
+          pending = threat;
+          punishAt = Infinity;
+        }
         wish = { x: x - threat.x, z: z - threat.z };
+      } else if (bot.punish && pending === target && target && (target.state === 'windup' || target.state === 'strike' || target.state === 'recover')) {
+        if (target.state === 'recover' && punishAt === Infinity) {
+          openings++;
+          punishAt = time + bot.react;
+        }
+        if (!sim.p.dodge && time >= punishAt) {
+          if (hold >= 0) {
+            hold += dt;
+            down = hold < HEAVY.min + dt;
+            if (!down) hold = -1;
+          } else if (!sim.p.swing && sim.p.hold < 0) {
+            if (dist(target) > HEAVY.reach + target.radius - 0.10) {
+              wish = { x: target.x - x, z: target.z - z };
+              sprint = true;
+            } else {
+              hold = 0;
+              press = down = true;
+            }
+          }
+        }
       } else if (ring && hold < 0) {
         wish = Math.hypot(x - ring.x, z - ring.z) < 0.05 ? { x: 1, z: 0 } : { x: x - ring.x, z: z - ring.z };
       } else if (target) {
@@ -294,6 +327,7 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
     const len = wish ? Math.hypot(wish.x, wish.z) || 1 : 1;
     const along = wish ? (wish.x * fwd.x + wish.z * fwd.z) / len : 0;
     const across = wish ? (wish.x * right.x + wish.z * right.z) / len : 0;
+    keys.sprint = sprint;
     keys.forward = along > 0.38;
     keys.back = along < -0.38;
     keys.right = across > 0.38;
@@ -303,10 +337,15 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
     const ml = Math.hypot(mx, mz) || 1;
     const inp: SimInput = {
       x, y, z, yaw: player.yaw, moveX: mx / ml, moveZ: mz / ml,
-      attackPressed: press, attackDown: down, bannPressed: flare, dodgePressed: dodge, running: false, blocked: false,
+      attackPressed: press, attackDown: down, bannPressed: flare, dodgePressed: dodge, running: sprint, blocked: false,
       safe: null, era: enc.era, time: field.time, ...(spec.crouched ? { noDodge: true } : {}),
     };
+    const open = pending?.state === 'recover';
     for (const event of sim.step(dt, inp)) {
+      if (open && bot.punish && event.type === 'hit' && event.heavy && event.e === pending && punishAt < Infinity) {
+        punished++;
+        pending = undefined;
+      }
       if (event.type === 'aggro' && event.on) contact ??= time;
       if (event.type === 'playerHit') {
         flinchUntil = time + bot.flinch;
@@ -324,7 +363,7 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
     won: !sim.p.dead && cleared(), dead: sim.p.dead, seconds: Math.round((time - (contact ?? time)) * 10) / 10,
     damage: Math.round(hpStart + healed - sim.p.hp), hpLeft: Math.round(sim.p.hp), kills: groups[group]!.killed, balsamUsed: used,
     survivors: sim.live().filter((e) => e.group === group).map((e) => Math.round((e.hp / e.maxHp) * 100) / 100),
-    startedAt,
+    startedAt, openings, punished,
   };
   return out;
 }

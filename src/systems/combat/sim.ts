@@ -695,7 +695,7 @@ export function freshLesson(): TrainingLesson {
 /** Seconds an idle enemy's look for a wall between it and the player holds. */
 const SIGHT_EVERY = 0.2;
 /** Seconds a Steinfresser needs after a blow (the crust stands `cracked`, rules.ts `crustState`). */
-export const STONE_RECOVER = 1.3;
+export const STONE_RECOVER = 2.2;
 const ATTACK_GAP = { min: 0.5, spread: 0.3, gentle: 0.9, land: 1.0, gentleLand: 1.4, stoneLand: 2.4 } as const;
 
 /** Distance an enemy wants to keep while closing in for `a`. */
