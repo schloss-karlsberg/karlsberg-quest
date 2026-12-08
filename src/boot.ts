@@ -249,7 +249,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   const crowdWalls = (x: number, z: number, r: number) => world.collider.resolve(x, z, r);
   const player = new Player(
     {
-      heightAt: (x, z) => world.heightAt(x, z),
+      heightAt: (x, z, yHint) => world.heightAt(x, z, yHint),
       collide: (x, z, r) => world.collider.resolve(x, z, r),
       separate: (x, z, radius, from) => {
         const body = crowdBody;

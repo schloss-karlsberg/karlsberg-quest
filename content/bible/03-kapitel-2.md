@@ -208,6 +208,7 @@
 - `laub.k2.start`: „Februar. Ich mag den Februar nicht. Im November geht man verloren, im Februar wird man gesucht.“
 - `laub.k2.richtung` (am Zaun): „Rohrbach liegt im Südwesten. Die Spur kommt aus dem Südosten. Entweder hat er einen Umweg gemacht, oder die Erinnerung. Erinnerungen nehmen gern den schönen Weg.“ (Hinweis auf FIKTION: Der Laufweg ist erfunden.)
 - `laub.k2.augen` (W3, flüsternd): „Halt. Licht aus und runter. Dann am Rand zur Hecke.“
+- `laub.k2.augen.dunkel` (W3, flüsternd, die Laterne ist schon aus): „Halt. Runter, und bleiben Sie dunkel. Dann am Rand zur Hecke.“
 - `laub.k2.wache`: „Ein Wachfeuer im Ehrenhof. Damit der Feind weiß, wo er hinmuss.“
 - `laub.k2.schnupfen` (nach dem Leibarzt): „Bett und Tee. Die Kavallerie kommt durch den Wald, und der Leibarzt verschreibt Bett und Tee. Er hätte es weit gebracht in der Landesaufnahme.“
 - `laub.k2.dukat`: „Einen Dukaten für den Mann, der ihm das Leben rettet. Hanne hat für den Lohn ihres Mannes nicht mal einen Gulden bekommen. Sie sehen, der Herzog konnte großzügig sein.“

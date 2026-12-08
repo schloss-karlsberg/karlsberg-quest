@@ -31,6 +31,9 @@ afterEach(() => vi.unstubAllGlobals());
 const controlPlaceholders = /\{(?:key|control|interact|lantern|crouch|prone|listen|dodge)\}/;
 const duplicateControl = /(?<![\p{L}\p{N}])([\p{L}\p{N}]+)(?:\s+\p{L}+)?\s+\(\1(?:[\s)]|$)/iu;
 const touchInput = { touchMode: true };
+// Touch button names stand without quotes („Ausweichen antippen“; train 30 style decision). The
+// era button („„Epoche“ antippen“) predates the decision and is not covered yet.
+const quotedControl = /„(?:Hieb|Ausweichen|Bannlicht|Aktion|Ducken|Hinlegen|Laterne)“/;
 
 it('resolves shipped player-facing templates on keyboard and touch', () => {
   const shipped = import.meta.glob(['/content/credits.json', '/content/{cinematics,collectibles,packs,party,photo,quests,routes,story}/**/*.json'],
@@ -60,6 +63,7 @@ it('resolves shipped player-facing templates on keyboard and touch', () => {
             text = fillText(text, { name: 'Mara', year: 2026 });
           }
           if (touchMode && controlPlaceholders.test(value) && duplicateControl.test(text)) unresolved.push(`Duplicate control in ${file} ${path.join('.')}: ${text}`);
+          if (touchMode && quotedControl.test(text)) unresolved.push(`Quoted touch control in ${file} ${path.join('.')}: ${text}`);
           if (/\{[^{}]+\}/.test(text)) unresolved.push(`${file} ${path.join('.')} ${touchMode ? 'touch' : 'keyboard'}: ${text}`);
         } else if (Array.isArray(value)) {
           value.forEach((child, i) => visit(child, [...path, String(i)], context));
@@ -136,7 +140,7 @@ it('names the finale controls on both keyboards and touch', () => {
   const objective = 'Hinlegen ({prone}) und die Laterne an ({lantern}). Nicht weglaufen';
   expect(objectiveInputText(objective, 'Q')).toBe('Hinlegen (X) und die Laterne an (L). Nicht weglaufen');
   expect(objectiveInputText(objective, 'Epoche', { touchMode: true }))
-    .toBe('„Hinlegen“ antippen und „Laterne“ einschalten. Nicht weglaufen');
+    .toBe('Hinlegen antippen und Laterne einschalten. Nicht weglaufen');
 });
 
 const runtimeHold = ['chronik.prompt.listen', 'chronik.prompt.both', 'action.regroup.hold', 'court.inspect.prompt'];
@@ -208,4 +212,5 @@ it.each(tableText)('names the touch control once in $id', ({ id, text }) => {
   });
   expect(rendered).not.toBe(t('common.missingText'));
   expect(rendered).not.toMatch(duplicateControl);
+  expect(rendered).not.toMatch(quotedControl);
 });

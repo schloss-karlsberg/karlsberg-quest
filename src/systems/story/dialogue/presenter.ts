@@ -58,6 +58,8 @@ interface Active {
   clip: VoiceClip | null;
   /** This line became current while audio was paused. */
   voicePending: boolean;
+  /** Put aside for a payout: the line restarts from its beginning, recording included. */
+  restartVoice?: boolean;
   /** Clip length (s) and the game time the line has been up. */
   clipS: number;
   age: number;
@@ -243,6 +245,11 @@ export class DialoguePresenter {
     // A quest's own hand-in line and an urgent call keep the screen beside the payout.
     if (this.cur && !this.cur.item.turninQuest && this.cur.item.priority !== 'now') {
       this.cur.item.payoutDeferred = true;
+      // The line comes back whole after the payout: a voice that picked up mid-sentence after five
+      // seconds of silence read as a glitch (train 30 play judgement). Typing and recording restart.
+      const line = this.cur;
+      line.clip?.stop();
+      Object.assign(line, { clip: null, typed: 0, acc: 0, shownFor: 0, age: 0, clipS: 0, skipped: false, restartVoice: true });
       this.deferCurrent();
     }
   }
@@ -445,6 +452,11 @@ export class DialoguePresenter {
     if (paused) {
       this.pausedLines.delete(item);
       this.cur = paused;
+      if (paused.restartVoice) {
+        paused.restartVoice = false;
+        if (this.paused) paused.voicePending = true;
+        else this.startVoice(paused);
+      }
       this.syncClip();
     } else {
       const text = substituteName(item.text, this.o.name());

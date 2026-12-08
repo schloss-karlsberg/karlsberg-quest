@@ -431,6 +431,29 @@ test('keyboard HUD clears the vitals and the bottom edge at 640×360', async ({ 
   expect.soft(bounds.topColumn, 'tracker stays above the vitals').toBeLessThan(bounds.vitals);
   expect.soft(bounds.radio, 'dialogue fits inside the view').toBeLessThanOrEqual(360);
   expect.soft(bounds.caption, 'ambient caption fits inside the view').toBeLessThanOrEqual(360);
+  // Train 30: a tall payout under the map reached the Bussole in the bottom-right corner.
+  await page.evaluate(() => {
+    const game = window.kq!;
+    game.ctx.settings.update((settings) => { settings.minimap = true; }, 'minimap');
+    document.querySelector('.kqs-bussole')!.classList.add('kqs-show');
+  });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    const notice = document.createElement('div');
+    notice.className = 'kq-notice kqq-reward';
+    notice.innerHTML = '<strong>Aufgabe erfüllt</strong><div>Der Steinplatz</div><div>+450 EP</div><div>Messstab mit Laubs Lot</div><div>Neu im Codex (2)</div><div>Mehr dazu unter Pause → Aufgaben</div>';
+    document.querySelector('.kq-toasts')!.append(notice);
+  });
+  await page.waitForTimeout(400);
+  const payout = await page.evaluate(() => {
+    const notice = document.querySelector('.kq-toasts .kqq-reward')!;
+    const a = notice.getBoundingClientRect();
+    const bussole = document.querySelector<HTMLElement>('.kqs-bussole')!;
+    const b = bussole.getBoundingClientRect();
+    const overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    return { overlap, bussoleShown: Number(getComputedStyle(bussole).opacity) > 0.05 };
+  });
+  expect.soft(payout.overlap && payout.bussoleShown, `payout clear of the Bussole ${JSON.stringify(payout)}`).toBe(false);
 });
 
 for (const { width, height, touch } of [

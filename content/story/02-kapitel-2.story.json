@@ -314,6 +314,7 @@
             "all": [
               { "not": { "flag": "k2.augen" } },
               { "not": { "flag": "k2.patrol_clear" } },
+              { "lantern": true },
               { "enter": { "x": 1500, "z": -542, "r": 16, "era": "1793-02" } }
             ]
           },
@@ -323,6 +324,46 @@
             { "do": "flag", "set": { "chronik.noLoss": true, "k2.augen": true, "hunt.cones": true } },
             { "do": "sound", "sound": "horn", "signal": "anblasen", "x": 1560, "z": -470, "caption": "[Horn]" },
             { "do": "say", "line": "laub.k2.augen", "repeat": true, "delay": 0.4, "until": { "any": [
+              { "flag": "k2.patrol_clear" }, { "not": { "era": "1793-02" } },
+              { "all": [{ "lantern": false }, { "any": [{ "stance": "crouch" }, { "stance": "prone" }] }] }
+            ] } },
+            {
+              "do": "threat",
+              "kind": "pack",
+              "active": true,
+              "mode": "patrol",
+              "calm": 12,
+              "intensity": 0.25,
+              "hounds": 3,
+              "pikeur": false,
+              "from": { "x": 1500, "z": -566 },
+              "center": { "x": 1488, "z": -572 },
+              "radius": 34,
+              "beats": [
+                { "a": { "x": 1501, "z": -562 }, "b": { "x": 1485, "z": -556 } },
+                { "a": { "x": 1480, "z": -561 }, "b": { "x": 1496, "z": -569 }, "speed": 0.8 },
+                { "a": { "x": 1498, "z": -576 }, "b": { "x": 1483, "z": -566 } }
+              ],
+              "delay": 1
+            }
+          ]
+        },
+        {
+          "id": "k2_2-augen-dunkel",
+          "when": {
+            "all": [
+              { "not": { "flag": "k2.augen" } },
+              { "not": { "flag": "k2.patrol_clear" } },
+              { "lantern": false },
+              { "enter": { "x": 1500, "z": -542, "r": 16, "era": "1793-02" } }
+            ]
+          },
+          "repeat": true,
+          "sameEra": true,
+          "do": [
+            { "do": "flag", "set": { "chronik.noLoss": true, "k2.augen": true, "hunt.cones": true } },
+            { "do": "sound", "sound": "horn", "signal": "anblasen", "x": 1560, "z": -470, "caption": "[Horn]" },
+            { "do": "say", "line": "laub.k2.augen.dunkel", "repeat": true, "delay": 0.4, "until": { "any": [
               { "flag": "k2.patrol_clear" }, { "not": { "era": "1793-02" } },
               { "all": [{ "lantern": false }, { "any": [{ "stance": "crouch" }, { "stance": "prone" }] }] }
             ] } },
@@ -745,7 +786,7 @@
               "seconds": 60,
               "fallback": 1,
               "prompt": "Willst du den Wagen heimleuchten?",
-              "note": "Mit „{lantern}“ kannst du das Licht ausprobieren. Wähle mit 1 oder 2 oder tippe auf eine Antwort. Ohne Antwort bleibst du im Dunkeln.",
+              "note": "Mit {lantern} kannst du das Licht ausprobieren. Wähle mit 1 oder 2 oder tippe auf eine Antwort. Ohne Antwort bleibst du im Dunkeln.",
               "options": [
                 {
                   "label": "Laterne an: Den Flüchtenden den Weg zeigen",

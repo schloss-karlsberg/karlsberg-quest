@@ -115,18 +115,18 @@ it('names touch controls in stalled quest help, including authored action tips',
   expect(hintFor(obj({ type: 'kill' }), { ...h, otherEra: '1789', currentEra: 'today' })).toContain('„Epoche“ antippen');
   expect(hintFor(obj({ type: 'kill' }), { ...h, otherEra: '1789', currentEra: '1796' }))
     .toBe('Zuerst „Epoche“ halten, um zur Quelle im Heute zurückzukehren. Zum Ankerpunkt gehen, dort „Epoche“ antippen, um in den Sommer 1789 zu wechseln.');
-  expect(hintFor(obj({ type: 'kill' }), { ...h, needsBann: true })).toBe('Erst „Bannlicht“ antippen, dann mit „Hieb“ zuschlagen.');
-  expect(hintFor(obj({ type: 'collect' }), h)).toContain('„Aktion“ antippen');
-  expect(hintFor(obj({ type: 'talk' }), h)).toContain('„Aktion“ antippen');
+  expect(hintFor(obj({ type: 'kill' }), { ...h, needsBann: true })).toBe('Erst Bannlicht antippen, dann mit Hieb zuschlagen.');
+  expect(hintFor(obj({ type: 'collect' }), h)).toContain('Aktion antippen');
+  expect(hintFor(obj({ type: 'talk' }), h)).toContain('Aktion antippen');
   expect(hintFor(obj({ type: 'examine' }), { ...h, scan: 2 })).toContain('Unter „Erkunden“');
   expect(hintFor(obj({ type: 'examine' }), { ...h, scan: 1 })).toContain('„Schummerung“ wählen');
-  expect(hintFor(obj({ type: 'echo' }), { ...h, scan: 3 })).toContain('„Aktion“ zum Lauschen gedrückt halten');
+  expect(hintFor(obj({ type: 'echo' }), { ...h, scan: 3 })).toContain('Aktion zum Lauschen gedrückt halten');
   expect(hintFor(obj({ type: 'echo' }), { ...h, touch: false })).toContain('E zum Lauschen gedrückt halten');
   expect(hintFor(obj({ type: 'event', event: 'era:change' }), h)).toContain('„Epoche“');
-  expect(hintFor(obj({ type: 'calm' }), h)).toContain('„Ausweichen“ antippen');
+  expect(hintFor(obj({ type: 'calm' }), h)).toContain('Ausweichen antippen');
   expect(hintFor(obj({ type: 'photo' }), h)).toContain('„Fotomodus“ öffnen');
   expect(hintFor({ ...obj({ type: 'collect' }), hint_de: 'Hinter die Leine, dort E.' }, h))
-    .toBe('Hinter die Leine, dort „Aktion“ antippen.');
+    .toBe('Hinter die Leine, dort Aktion antippen.');
 });
 
 describe('StallWatch', () => {

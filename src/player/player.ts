@@ -9,7 +9,8 @@ import { STANCES, type Stance } from './stance';
 
 /** What the player controller needs from the world (keeps it testable without three scenes). */
 export interface PlayerWorld {
-  heightAt(x: number, z: number): number;
+  /** Ground height; `yHint` picks the storey nearest that height inside a building. */
+  heightAt(x: number, z: number, yHint?: number): number;
   /** Footprint collision (returns the corrected position). */
   collide(x: number, z: number, radius: number): { x: number; z: number; hit: boolean };
   /** Local moving-body collision before slope, water and static footprint checks. */
@@ -150,12 +151,12 @@ export class Player {
     return this.rig.thirdPerson;
   }
 
-  /** Place the player (feet on the ground unless flying). */
-  teleport(x: number, z: number, yaw?: number): void {
+  /** Place the player (feet on the ground unless flying); `yHint` picks the storey inside a building. */
+  teleport(x: number, z: number, yaw?: number, yHint?: number): void {
     const b = this.world.bounds();
     x = Math.min(b.x1, Math.max(b.x0, x));
     z = Math.min(b.z1, Math.max(b.z0, z));
-    const g = this.world.heightAt(x, z);
+    const g = this.world.heightAt(x, z, yHint);
     this.position.set(x, this.flying ? Math.max(this.position.y, g + 30) : g, z);
     this.prev.copy(this.position);
     if (yaw !== undefined) this.yaw = yaw;
