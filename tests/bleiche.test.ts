@@ -14,6 +14,7 @@ import {
   COAT_ITEM,
   COAT_REACH,
   COAT_XZ,
+  coatApproach,
   coatWorld,
   EXTENT,
   ITEMS,
@@ -88,6 +89,20 @@ describe('bleiche layout', () => {
       expect(w2).toBeCloseTo(w, 6);
     }
     expect(toWorld(0, 0)).toEqual([BLEICHE.x, BLEICHE.z]);
+  });
+
+  it('advances to the coat as soon as the player reaches the behind-line marker ring', () => {
+    const marker = coatApproach(...toWorld(6.8, 0))!;
+    const [u, w] = toLocal(marker.x, marker.z);
+    for (let short = 2; short >= -1; short -= 0.25) {
+      const result = coatApproach(...toWorld(u, w + short));
+      if (short > 1) expect(result, `stopped ${short} m short`).toEqual(marker);
+      else expect(result, `stopped ${short} m short`).toBeNull();
+    }
+    for (const degrees of [0, 30, 60, 90, 180, 270]) {
+      const angle = degrees * Math.PI / 180;
+      expect(coatApproach(...toWorld(u + Math.sin(angle), w + Math.cos(angle))), `${degrees}° on the ring`).toBeNull();
+    }
   });
 
   it('lies inside the terrain data, within EXTENT, on gentle open meadow (no forest, no water)', () => {

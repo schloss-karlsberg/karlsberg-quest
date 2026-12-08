@@ -1,9 +1,16 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { fillText } from '../src/content/triggers';
+import type { Action as InputAction } from '../src/player/input';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import { TOUCH_BUTTON_ACTIONS, touchPromptIcon } from '../src/player/touchMap';
-import { hasString, t } from '../src/i18n';
+import { hasString, t, tInput } from '../src/i18n';
 import '../src/systems/chronik/strings';
+import '../src/systems/combat/strings';
+import '../src/systems/fx/strings';
+import '../src/systems/quests/strings';
+import '../src/systems/tools/strings';
+import { growlHintText } from '../src/systems/hunt/alertMeter';
+import { cutHintText } from '../src/systems/forage';
 import '../src/systems/court/strings';
 import '../src/systems/hunt/strings';
 import '../src/systems/menagerie/strings';
@@ -16,10 +23,17 @@ import { FLASCHEN_DE } from '../src/systems/flaschen/strings';
 import { FESTSAAL_LABELS } from '../src/systems/interiors/festsaal';
 import { storiesInPlay, loadBundledStories } from '../src/systems/story/stories';
 import type { Action, PromptAction } from '../src/systems/story/types';
-import { actionLabel, objectiveInputText } from '../src/ui/actionLabel';
+import { actionHintText, actionLabel, objectiveInputText } from '../src/ui/actionLabel';
 import { playerFixture } from './player-fixture';
 
 afterEach(() => vi.unstubAllGlobals());
+
+const controlPlaceholders = /\{(?:key|control|interact|lantern|crouch|prone|listen|dodge)\}/;
+const duplicateControl = /(?<![\p{L}\p{N}])([\p{L}\p{N}]+)(?:\s+\p{L}+)?\s+\(\1(?:[\s)]|$)/iu;
+const touchInput = { touchMode: true };
+// Touch button names stand without quotes („Ausweichen antippen“; train 30 style decision). The
+// era button („„Epoche“ antippen“) predates the decision and is not covered yet.
+const quotedControl = /„(?:Hieb|Ausweichen|Bannlicht|Aktion|Ducken|Hinlegen|Laterne)“/;
 
 it('resolves shipped player-facing templates on keyboard and touch', () => {
   const shipped = import.meta.glob(['/content/credits.json', '/content/{cinematics,collectibles,packs,party,photo,quests,routes,story}/**/*.json'],
@@ -44,10 +58,12 @@ it('resolves shipped player-facing templates on keyboard and touch', () => {
             file.includes('/quests/') && (field === 'text_de' || field === 'hint_de')) {
             text = objectiveInputText(text, shift, input);
           } else if (context.do === 'toast' && field === 'text' && typeof context.action === 'string') {
-            text = text.replace('{key}', actionLabel(input, context.action as keyof typeof DEFAULT_BINDINGS));
+            text = actionHintText(text, input, context.action as InputAction);
           } else if (context.do === 'say' || typeof context.speaker === 'string' && field === 'text_de') {
             text = fillText(text, { name: 'Mara', year: 2026 });
           }
+          if (touchMode && controlPlaceholders.test(value) && duplicateControl.test(text)) unresolved.push(`Duplicate control in ${file} ${path.join('.')}: ${text}`);
+          if (touchMode && quotedControl.test(text)) unresolved.push(`Quoted touch control in ${file} ${path.join('.')}: ${text}`);
           if (/\{[^{}]+\}/.test(text)) unresolved.push(`${file} ${path.join('.')} ${touchMode ? 'touch' : 'keyboard'}: ${text}`);
         } else if (Array.isArray(value)) {
           value.forEach((child, i) => visit(child, [...path, String(i)], context));
@@ -124,7 +140,7 @@ it('names the finale controls on both keyboards and touch', () => {
   const objective = 'Hinlegen ({prone}) und die Laterne an ({lantern}). Nicht weglaufen';
   expect(objectiveInputText(objective, 'Q')).toBe('Hinlegen (X) und die Laterne an (L). Nicht weglaufen');
   expect(objectiveInputText(objective, 'Epoche', { touchMode: true }))
-    .toBe('Hinlegen (Hinlegen) und die Laterne an (Laterne). Nicht weglaufen');
+    .toBe('Hinlegen antippen und Laterne einschalten. Nicht weglaufen');
 });
 
 const runtimeHold = ['chronik.prompt.listen', 'chronik.prompt.both', 'action.regroup.hold', 'court.inspect.prompt'];
@@ -147,4 +163,54 @@ it.each(['fly.prompt', 'fly.prompt.touch'])('distinguishes the landing tap from 
   const [landing, ...movement] = t(label).split(' · ');
   expect(namesHold(landing!)).toBe(false);
   expect(namesHold(movement.join(' '))).toBe(true);
+});
+
+// The key is generic in a string table, so bind it to the action of its production caller.
+const touchKeyActions: Record<string, InputAction | null> = {
+  'ui.keys.scan.reverse': 'scan',
+  'ui.keys.scan.reverseOnly': 'scan',
+  'settings.keys.remove': null, // the binding editor names the physical key being removed
+  'scan.exit': 'scan',
+  'tools.measure.hint.end': 'measure',
+  'quest.combat.bannlicht': 'bannlicht',
+  'animals.hint.nut': 'throw',
+  'combat.tut.dodge': 'dodge',
+  'combat.tut.dodge.reminder': 'dodge',
+  'combat.tut.dodge.area': 'dodge',
+  'combat.tut.dodge.ranged': 'dodge',
+  'combat.bannFirst': 'bannlicht',
+  'combat.ward': 'bannlicht',
+  'combat.skill.unlock': 'skill1',
+  'fx.smoke.hint': 'crouch',
+  'fx.smoke.hintTouch': 'crouch',
+  'forage.hint.throw': 'throw',
+  'forage.hint.cut': 'attack',
+};
+const runtimeCopy = {
+  'fx.smoke.hint': () => t('fx.smoke.hintTouch', { key: actionLabel(touchInput, 'crouch') }),
+  'forage.hint.cut': () => cutHintText(touchInput),
+  'hunt.meter.hint': () => growlHintText(touchInput, false),
+  'hunt.meter.hint.lit': () => growlHintText(touchInput, true),
+} as Record<string, () => string>;
+
+const tableText = Object.values(import.meta.glob<string>([
+  '/src/**/strings.ts', '/src/i18n/de*.ts', '/src/systems/animals/index.ts',
+], { eager: true, query: '?raw', import: 'default' }))
+  .flatMap((source) => [...source.matchAll(/^\s*'([\w.]+)': '([^\n]*\{(?:key|control|interact|lantern|crouch|prone|listen|dodge)\}[^\n]*)',?$/gm)]
+    .map(([, id, text]) => ({ id: id!, text: text! })));
+
+it.each(tableText)('names the touch control once in $id', ({ id, text }) => {
+  if (text.includes('{key}')) expect(touchKeyActions).toHaveProperty([id]);
+  const action = touchKeyActions[id];
+  const key = action ? actionLabel(touchInput, action) : 'A';
+  const rendered = runtimeCopy[id]?.() ?? tInput(id, true, {
+    key, name: 'Ausfall', desc: '',
+    control: tInput('quest.combat.bannlicht', true, { key: actionLabel(touchInput, 'bannlicht') }),
+    interact: actionLabel(touchInput, 'listen'),
+    lantern: actionLabel(touchInput, 'lantern'),
+    crouch: actionLabel(touchInput, 'crouch'),
+  });
+  expect(rendered).not.toBe(t('common.missingText'));
+  expect(rendered).not.toMatch(duplicateControl);
+  expect(rendered).not.toMatch(quotedControl);
 });

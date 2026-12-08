@@ -197,7 +197,7 @@ export class ProgressionCore {
   }
 
   /** Raise the level to what the XP says; one `level:up` and one point per level. */
-  private syncLevel(): number[] {
+  private syncLevel(quiet = false): number[] {
     const s = this.s;
     const target = levelForXp(s.xp);
     const ups: number[] = [];
@@ -205,7 +205,7 @@ export class ProgressionCore {
       s.level++;
       s.points++;
       ups.push(s.level);
-      this.env.emit('level:up', { level: s.level, points: s.points });
+      if (!quiet) this.env.emit('level:up', { level: s.level, points: s.points });
     }
     if (ups.length) {
       this.env.setLevelFlag(s.level);
@@ -215,12 +215,12 @@ export class ProgressionCore {
   }
 
   /** Debug: jump to a level (up: level-ups as usual; down: talents reset, points = level − 1). */
-  setLevel(n: number): void {
+  setLevel(n: number, quiet = false): void {
     const lvl = Math.max(1, Math.min(MAX_LEVEL, Math.round(n)));
     const s = this.s;
     if (lvl >= s.level) {
       s.xp = Math.max(s.xp, LEVEL_XP[lvl - 1]!);
-      this.syncLevel();
+      this.syncLevel(quiet);
       return;
     }
     s.xp = LEVEL_XP[lvl - 1]!;

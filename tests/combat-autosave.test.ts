@@ -1,3 +1,5 @@
+import type { StoryFile } from '../src/systems/story/types';
+import february from '../content/story/02-kapitel-2.story.json';
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
@@ -932,4 +934,31 @@ describe('a fight that opens during a story line (round 14, R14-5)', () => {
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0]!).toBeLessThan(BRIEFING_MAX);
   });
+});
+
+it('suspends the real Lichter im Wald group and escort during the parforce, then restores survivors', () => {
+  const state = new GameStateStore(createInitialState());
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const quests = questsInPlay(loadBundledQuests(), false).quests;
+  const quest = quests.get('q.k2.lichter')!;
+  const spawn = quest.objectives.flatMap((objective) => objective.spawn ?? []).find((spec) => spec.group === 'k2.lichter.2')!;
+  const threat = (february as StoryFile).beats.find((beat) => beat.id === 'k2_10')!.on!
+    .flatMap((reaction) => reaction.do).find((action) => action.do === 'threat' && action.mode === 'parforce')!;
+  const { sim, step } = startCombat(state, events, save, new Vector3(spawn.x, 0, spawn.z), '1793-02');
+  events.emit('enemy:spawn', { ...spawn, group: spawn.group!, quest: quest.id });
+  step();
+  expect(sim.live().map((enemy) => enemy.kind)).toEqual(['irrlicht', 'irrlicht', 'nebelling']);
+  expect(sim.killNow(sim.live()[0]!.id)).toBe(1);
+  step();
+  Object.assign(state.mutable.systems, {
+    hunt: { pack: { era: '1793-02', opts: threat }, alert: 0 },
+  });
+  step();
+  expect(sim.live()).toEqual([]);
+  expect(sim.groups[spawn.group!]?.killed).toBe(1);
+
+  state.mutable.systems.hunt!.pack = null;
+  step();
+  expect(sim.live().map((enemy) => enemy.kind)).toEqual(['irrlicht', 'nebelling']);
 });

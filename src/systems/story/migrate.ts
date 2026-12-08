@@ -238,10 +238,14 @@ export function migrateInterruptedHunt(story: StorySlice, state: GameState): voi
   if (story.beat !== 'k2_10') return;
   const hunt: unknown = state.systems.hunt;
   const pack = isRecord(hunt) ? hunt.pack : undefined;
-  if (isRecord(pack) && pack.era === state.era && isRecord(pack.opts) && pack.opts.mode === 'parforce') return;
+  if (isRecord(pack) && pack.era === state.era && isRecord(pack.opts) && pack.opts.mode === 'parforce') {
+    state.flags['k2.jagd_active'] = true;
+    return;
+  }
+  delete state.flags['k2.jagd_active'];
   delete state.flags['k2.jagd_laeuft'];
   delete state.flags['k2.w4'];
-  delete state.flags['k2.wieder_da'];
+  delete state.flags['k2.jagd_arm'];
 }
 
 // Neither pack can belong to the current run until k1_14b starts.

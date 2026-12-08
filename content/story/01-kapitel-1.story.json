@@ -1729,6 +1729,7 @@
               "do": "say",
               "id": "liese.k1.dank",
               "speaker": "liese",
+              "turninQuest": "q.k1.kleider",
               "interrupt": true,
               "phoneDown": true,
               "text": "Da, nimm Er ihn. Steht Ihm besser als Kaspar. Sag Er keinem, woher, und bring Er ihn mir sauber wieder."

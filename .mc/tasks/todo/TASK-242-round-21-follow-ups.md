@@ -71,8 +71,8 @@ updated: 2026-12-08
   each fight. Log whether a reachable talk prompt can stop the encounter and whether it is
   actually on the same floor with line of sight. The validator uses horizontal distance.
 - [ ] In a fresh February run, verify the Abschied handoff with both the clue and quest paths.
-  Return to the Ehrenhof after a failed hunt and check Jost, the exit lead and the horn.
-  Continue an early July Festsaal choice and check the Brunnen anchor after returning from
+  After a failed hunt, check that Q from the Ehrenhof returns to the parterre, the tracker
+  and lead agree, and the horn re-arms within three seconds with no movement. Continue an early July Festsaal choice and check the Brunnen anchor after returning from
   1796. These exercise the progression validator's optional and recovery branch warnings.
 
 ## Round 21 hand play (train 28, 2026-12-08)
@@ -119,11 +119,25 @@ and chapter 1 (about 42 min including five knockouts). Checked on that build:
   while in combat. During the tour, pick up a chestnut at the dam and check that the queued
   chestnut and staff tips wait for the station talk. At the February spring, check both gate
   choices with recordings and on Continue.
-- [ ] Decide whether payouts outside chapter 1 should also take the next free slot. Only Der Hof
-  holds queued story lines for a waiting payout (`yieldingToPayout`). In the tour and chapters
-  2–4 a payout still waits for a break in the radio lines, which is what round 21 measured as
-  20–78 s in chapter 1. Extending it changes the order to payout first, then the giver's
-  thanks (for example the Abschied turn-in in chapter 2).
 - [ ] Time the Küchenhof fight with an active fighter by hand. The same controller cleared it in
   12.9 s before round 21 and in 24.2 s after, so a player who needed about 23 s before may now
   need clearly longer. Say whether that still reads as the first real fight or drags.
+
+
+## Round 22 notices and captions
+
+- The authored quest and beat table in `tests/story-runtime.test.ts` covers all 34 campaign
+  quests. The tour has no quest payout. Tested delays after the last blocker are 0.1–0.5 game
+  seconds, with a five-second reading window and the next banner behind it. The Abschied and
+  Liese turn-in tests exercise the giver’s line. Recorded timings on a physical short touch
+  screen remain part of the hand-play checks above.
+- `tests/hud-subtitles.test.ts` checks the remaining reading time across 30 seconds in Pause,
+  the seven-second growl lesson and deduplication. `tests/dialogue-presenter.test.ts` checks
+  the recording and page stay together. The former also checks a payout and receipt during
+  patrol watch, a payout held during a chase, and the full duration of the deferred tip.
+- `tests/prompt-input.test.ts` checks shipped control placeholders against their touch labels.
+  The live Karlslust scene checks the stealth toast. Spoken recordings still need the device
+  checks above.
+- The compact Bannlicht rows are covered by the live tracker test and the 640 × 360 keyboard
+  and 667 × 375 touch cases in `e2e/touch-layout.spec.ts`. The real-terrain Bleiche test
+  checks the marker hand-off every 0.25 m, from 2 m short to 1 m past.

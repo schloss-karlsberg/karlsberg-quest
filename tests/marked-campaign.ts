@@ -21,6 +21,7 @@ import { loadBundledQuests } from '../src/systems/quests/data';
 import { need, turninOf } from '../src/systems/quests/logic';
 import { bearingTo } from '../src/systems/quests/wayfinding';
 import { Tracker } from '../src/systems/quests/hud';
+import { combatRow } from '../src/systems/quests/combatRule';
 import story from '../src/systems/story';
 import { anchorInRange, isReturnHold, shiftAnchor } from '../src/systems/story/shiftAnchor';
 import type { EndingId } from '../src/systems/story/types';
@@ -293,7 +294,10 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       if (trail.at(-1) !== detail) trail.push(detail);
       if (beat === 't2' && !checkedImhoffText && s.objective?.text.includes('{listen}')) {
         const objective = vi.mocked(ctx.ui.hud.stack).mock.calls.find(([, order]) => order === 30)?.[0];
-        expect(objective?.textContent).toContain(`Gerold Imhoff zuhören (${actionLabel(ctx.input, 'listen', 0, 'KeyE')})`);
+        const listen = actionLabel(ctx.input, 'listen', 0, 'KeyE');
+        expect(objective?.textContent).toContain(ctx.input.touchMode
+          ? `Gerold Imhoff zuhören mit ${listen}`
+          : `Gerold Imhoff zuhören (${listen})`);
         expect(target?.label).not.toMatch(/\{[^{}]+\}/);
         checkedImhoffText = true;
       }
@@ -303,8 +307,22 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         if (era.current !== 'today') {
           expect(ctx.ui.hud.questLead?.shift, detail).toBe(true);
           expect(target, detail).toMatchObject(anchor?.point ?? {});
-          expect(lead?.label, detail).toMatch(/Q drücken.*ins Heute/);
+          expect(lead?.label, detail).toMatch(ctx.input.touchMode ? /„Epoche“ antippen.*ins Heute/ : /Q drücken.*ins Heute/);
         } else expect(lead?.objective, detail).toBe('treiben');
+      }
+      // Every step the marker leads to reads the same in the tracker: its lead row (a fight row adds
+      // its rule after „ · “) or the „→“ line under the quest (R22-6). This walks the shipped chains
+      // rather than the scripted-step registry.
+      if (lead?.quest && lead.objective) {
+        const block = (tracker.mock.lastCall?.[0] ?? []).find((b) => b.id === lead.quest);
+        const row = block?.objectives.find((o) => o.lead);
+        if (block) {
+          // a Bannlicht fight row may shorten its goal and put the rule on its own line (`bannFirst`)
+          const enemy = defs.get(lead.quest)?.objectives.find((x) => x.id === lead.objective)?.enemy;
+          const shortened = row?.bannFirst !== undefined && row.text === combatRow(lead.label, enemy, '', true).text;
+          const agrees = row?.text === lead.label || row?.text.startsWith(`${lead.label} · `) || shortened || block.via === lead.label;
+          expect(agrees ? null : { row: row?.text, via: block.via }, `${detail} tracker`).toBeNull();
+        }
       }
       if (target) {
         expect(lead, detail).toMatchObject({ x: target.x, z: target.z });
@@ -348,7 +366,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         const destinationEra = o.where?.era ?? o.to?.era ?? (clue && !clueEras(clue).includes(era.current)
           ? clueEras(clue)[0] : null);
         if (destinationEra && destinationEra !== era.current && !target) {
-          expect(isReturnHold(lead?.label ?? s.objective?.text ?? ''), detail).toBe(true);
+          expect(isReturnHold(s.objective?.text ?? '') || /(?:Q|Epoche) halten/.test(lead?.label ?? ''), detail).toBe(true);
         }
       }
       const near = target && distance(at, target) <= Math.max(target.r, 4.8);
@@ -368,7 +386,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         game.pressShift();
         continue;
       }
-      const hold = era.current !== 'today' && /Q halten/.test(lead?.label ?? s.objective?.text ?? '');
+      const hold = era.current !== 'today' && /(?:Q|Epoche) halten/.test(lead?.label ?? s.objective?.text ?? '');
       game.holdShift(hold);
       if (hold || takeOfferedListen()) continue;
 
@@ -408,7 +426,10 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         }
       }
 
-      if (o?.id === 'rock') player.setStance('crouch');
+      if (s.objective?.id === 'k2.reagieren') {
+        player.stats.lanternLit = false;
+        player.setStance('crouch');
+      } else if (o?.id === 'rock' || s.objective?.id === 'k2.leise') player.setStance('crouch');
       else if (player.stance === 'crouch') player.setStance('stand');
       if (q && near) {
         const questState = state.state.systems.quests?.quests[q.id]?.state;

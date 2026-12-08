@@ -239,7 +239,7 @@ Zufällig beim Laden. Keine Lösungen, keine echten Fundstellen.
 12. Erinnerungen sind keine Rekonstruktion. Was belegt ist, steht im Codex.
 13. Historische Personen sagen im Spiel nur, was überliefert ist.
 14. Der Karlsberg ist ein Bodendenkmal. Schauen, nicht graben.
-15. Im Feuerschein sieht keiner deine Laterne. Aber jeder hört deine Schritte.
+15. Auch im Feuerschein verrät dich die Laterne. Und jeder hört deine Schritte.
 16. Wenn dir alles zu viel wird: Der sanfte Modus ist kein Versagen.
 17. Mannlich hat Jahre später geschrieben. Wer zeitnah schrieb, irrte sich seltener im Datum.
 18. Gestellt ist nicht gerissen.

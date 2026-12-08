@@ -201,7 +201,7 @@
         {
           "id": "hohenburg",
           "type": "examine",
-          "text_de": "Von der Kuppe nach Südwesten zur Hohenburg schauen",
+          "text_de": "Auf der Kuppe den Blick zur Hohenburg untersuchen ({listen})",
           "clue": "clue.k4.hohenburg",
           "after": [
             "kuppe"

@@ -42,15 +42,10 @@ updated: 2026-12-08
 - [ ] At the Karlslust and February growls, try crouching and turning off the lantern
   separately in hand play. PR #213's controller table covers both. Review play verified the
   walk from Q at the Tschifflik to the pond and the marked route to the Rondell.
-- [ ] Repeat the Steinplatz payout on a short touch screen. Defeat the Steinbrecher, then pick up
-  the scorched page quickly while the Steinfraß warning, the Napoleon page and its history line
-  are still running. Expect the payout in the first gap after them (the runtime test measures
-  4.9–16.9 s depending on how soon the page is picked up) and Laub's Brunnen directions
-  („Eine Seite. In so einem Loch …“) only after the payout has gone. Also try it with an
-  earlier receipt or echo page in the shared slot. Round 21 measured 22–23 s of waiting
-  when a required clue line and the Gruslinge fight were both ahead of the payout. Check
-  that the full five-second payout remains readable while walking and that routine tips do
-  not delay the Brunnen directions.
+- [ ] Hand-play Steinplatz on a short touch screen with recorded speech. Pick up the page during the
+  Steinfraß warning and again with an echo page or an earlier receipt present. Check the full
+  five-second payout while walking, the resumed lines and the later Brunnen directions.
+
 
 ## Tour package (`feat/r20-tour-first-minutes`, 2026-12-08)
 
@@ -80,3 +75,17 @@ Touches the first and third checks above:
   lunges, the group photo (three stars from the front) and the result card at 842 × 596 on
   keyboard and touch and at 667 × 375 touch. Still open: the lesson timed by a person from the
   title, and a group pose (no clip yet).
+
+
+## Done in earlier PRs
+
+- Steinplatz payout reproduced with real queued dialogue: the shipped runtime test measured 4.9–16.9 s depending on pickup timing. Review on 2026-12-08 measured 15.6 game seconds, at the end of Laub’s 10 s line without overlap. A clear-lane pickup was still unverified in hand play.
+- Karlslust retry route verified in review on 2026-12-08: Q at the Tschifflik led back to the Schwanenweiher, the restored patrol warned 9 s later, and stopping upright and unlit calmed it twice in 3.0 s. Walking toward the pack caused a catch within 3 s. Waiting for calm led to the Rondell uncaught. PR #213’s controller table covers crouching and extinguishing separately.
+
+## Round 22 notices and captions
+
+- The required Steinplatz lines yield to the payout and resume afterwards. The runtime
+  test using the real `k4_6` backlog measures 0.1 s at all three pickup timings and checks the
+  later Brunnen directions. The trench-page regression also checks that a queued background
+  page yields during ordinary combat. Hand play with recordings and the short touch layout
+  remains open.

@@ -420,11 +420,14 @@ describe('party runtime', () => {
     const first = cine.plays[0];
     step(first.keys.at(-1).t);
     endCine(false);
-    expect(cine.playing).toBe(CREDITS_CINEMATIC);
+    expect(cine.playing).toBe(`${CREDITS_CINEMATIC}-encore-1`);
     expect(cine.plays).toHaveLength(2);
     expect(cine.plays[1].keys[0]).toMatchObject({ t: 0, eye: first.keys.at(-1).eye });
     expect(rt.spotlights).toHaveLength(9);
     expect(bus.of('credits:done')).toEqual([]);
+    step(rt.credits!.plan.seconds);
+    expect(bus.of('cinematic:end').filter(({ id }) => id === CREDITS_CINEMATIC)).toHaveLength(1);
+    expect(bus.of('credits:done')).toEqual([{ skipped: false }]);
   });
 
   it.each([false, true])('fills the skip hint on game time for one continuous hold (reduced motion: %s)', (reduced) => {

@@ -11,7 +11,7 @@ export interface UiClocks {
 
 /**
  * One fixed update (`dt` s of game time) for the shared UI clocks: the HUD's action linger (a
- * fight's +3 s), the card slot (gap, soft holds, toasts) and the action notices. The fixed update
+ * fight's +3 s), its captions, the card slot (gap, soft holds, toasts) and the action notices. The fixed update
  * calls it after the systems, so a page that waits for a free screen sees this step's prompts.
  * Rendered frames never call it with time: a frame drawn on request (`?manual`, frames on request)
  * or a slow software frame does not age a card. `paused`: no clock moves and nothing new comes up.

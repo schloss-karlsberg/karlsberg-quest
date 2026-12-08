@@ -565,13 +565,26 @@
       "id": "k3_5",
       "title_de": "Hinaus",
       "climax": true,
-      "checkpoint": "k3_2",
+      "wake": { "x": 1213, "z": -1111, "era": "today", "text": "Du wachst am Ehrenhof auf. Q bringt dich ins Vestibül zurück. Die Wahl bleibt." },
       "enter": [
         { "do": "flag", "set": { "fire.hold": false } },
         { "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "saal", "onResume": true },
         { "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "wahl", "onResume": true }
       ],
       "on": [
+        {
+          "id": "flucht-wiederholen",
+          "legacyRecovery": true,
+          "when": { "all": [{ "era": "1793-07" }, { "flag": "k3.hinaus_retry" }] },
+          "repeat": true,
+          "do": [{ "do": "teleport", "x": 1262.7, "z": -1126.3, "y": 346.2, "yaw": 260 }]
+        },
+        {
+          "id": "flucht-ab-vestibuel",
+          "when": { "all": [{ "flag": "k3.hinaus_retry" }, { "enter": { "x": 1262.7, "z": -1126.3, "r": 3, "era": "1793-07" } }] },
+          "repeat": true,
+          "do": [{ "do": "flag", "set": { "k3.hinaus_retry": null } }]
+        },
         {
           "id": "ehrenhof-anker",
           "when": { "era": "today" },
@@ -610,6 +623,7 @@
       "complete": {
         "all": [
           { "era": "1793-07" },
+          { "not": { "flag": "k3.hinaus_retry" } },
           { "not": { "flag": "interior.building" } },
           {
             "any": [

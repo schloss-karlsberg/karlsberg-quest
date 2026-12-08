@@ -57,7 +57,7 @@ const hints = [
   ['k1_12', 'extinguish the lantern', /Laterne löschen/],
   ['k1_13', 'light the lantern', /Laterne anzünden/],
   ['k2_1', 'light the lantern at the Parkzaun', /Laterne anzünden/],
-  ['k2_2', 'dark and crouched for the stealth approach', /Laterne aus.*Geduckt/],
+  ['k2_2', 'dark and crouched for the stealth approach', /Laterne aus.*Ducken/],
   ['k2_3', 'hear the memory that starts on arrival', /Mannlichs Fenster an der Orangerie lauschen$/],
   ['k2_5', 'reach the Kabinett in February 1793', /Q drücken, um in die Nacht zurückzukehren/],
   ['k2_5', 'reach the inner door and listen', /Tür zum Schreibkabinett.*lauschen/],
@@ -117,7 +117,7 @@ it.each(gatedClues)('$id cannot be found early and opens once its prerequisites 
 
 it.each([
   [false, /\(L\).*\(E halten\)/],
-  [true, /\(Laterne\).*\(Aktion halten\)/],
+  [true, /Laterne ausschalten.*Aktion halten/],
 ] as const)('resolves the Rondell tracker controls for touch=%s', (touchMode, controls) => {
   const objective = actions(beats.get('k1_12')!).find((action) => action.do === 'objective' && action.id === 'k1.feuerwerk');
   expect(objective?.do === 'objective' && objectiveInputText(objective.text!, 'Q', { touchMode })).toMatch(controls);
@@ -126,7 +126,7 @@ it.each([
 it('does not ask the player to toggle an already extinguished lantern at the Rondell', () => {
   const objective = actions(beats.get('k1_12')!).find((action) => action.do === 'objective' && action.id === 'k1.feuerwerk');
   expect(objective?.do === 'objective' && objectiveInputText(objective.text!, 'Epoche', { touchMode: true }, { lanternLit: false }))
-    .toBe('Am Rondell lauschen (Aktion halten)');
+    .toBe('Am Rondell lauschen · Aktion halten');
 });
 
 it('teaches dodging during the Karlslust chase with the active binding or touch label', () => {
@@ -134,7 +134,7 @@ it('teaches dodging during the Karlslust chase with the active binding or touch 
   if (chase?.do !== 'objective') throw new Error('Missing chase objective');
   const bindings = { ...DEFAULT_BINDINGS, dodge: ['KeyJ'] };
   expect(objectiveInputText(chase.text!, 'Q', { touchMode: false, bindings })).toContain('Weich Hundesprüngen aus (J)');
-  expect(objectiveInputText(chase.text!, 'Epoche', { touchMode: true, bindings })).toContain('Weich Hundesprüngen aus (Ausweichen)');
+  expect(objectiveInputText(chase.text!, 'Epoche', { touchMode: true, bindings })).toContain('Bei Sprüngen Ausweichen antippen');
   expect(actions(beats.get('k1_14')!).filter((action) => action.do === 'toast' && /Leertaste|Umschalt/.test(action.text))).toEqual([]);
 });
 
@@ -145,18 +145,20 @@ it('uses the touch or rebound listen control in objectives from older saves', ()
 });
 
 it.each([
-  [false, /Laterne aus \(P\).*Geduckt \(K\) am Rand zur Hecke/],
-  [true, /Laterne aus \(Laterne\).*Geduckt \(Ducken\) am Rand zur Hecke/],
+  [false, /Laterne aus \(P\).*Ducken \(K\)/],
+  [true, /Laterne ausschalten.*Ducken antippen/],
 ] as const)('names the frost patrol controls and safe route for touch=%s', (touchMode, controls) => {
-  const objective = actions(beats.get('k2_2')!).find((action) => action.do === 'objective' && action.id === 'k2.leise');
+  const objective = actions(beats.get('k2_2')!).find((action) => action.do === 'objective' && action.id === 'k2.reagieren');
+  const route = actions(beats.get('k2_2')!).find((action) => action.do === 'objective' && action.id === 'k2.leise');
+  expect(route?.do === 'objective' && route.text).toBe('Geduckt am Rand zur Hecke');
   const input = { touchMode, bindings: { ...DEFAULT_BINDINGS, lantern: ['KeyP'], crouch: ['KeyK'] } };
   expect(objective?.do === 'objective' && objectiveInputText(objective.text!, 'Q', input)).toMatch(controls);
 });
 
 it.each([
-  ['q.k1.karlslust', 'rondell', /Laterne löschen \(Laterne\).*Aktion gedrückt halten/, k1Quests],
-  ['q.k1.karlslust', 'seite', /Laterne anzünden \(Laterne\).*untersuchen \(Aktion\)/, k1Quests],
-  ['q.k2.spur', 'fetzen', /Laterne anzünden \(Laterne\).*Wollfetzen untersuchen \(Aktion\)/, k2Quests],
+  ['q.k1.karlslust', 'rondell', /Laterne ausschalten.*Aktion gedrückt halten/, k1Quests],
+  ['q.k1.karlslust', 'seite', /Laterne einschalten.*untersuchen mit Aktion/, k1Quests],
+  ['q.k2.spur', 'fetzen', /Laterne einschalten.*Wollfetzen untersuchen mit Aktion/, k2Quests],
 ] as const)('%s/%s has a touch hint when progress stalls', (questId, objectiveId, hint, file) => {
   const objective = (file as QuestFile).quests.find((quest) => quest.id === questId)?.objectives.find((step) => step.id === objectiveId);
   expect(objectiveInputText(objective?.hint_de ?? '', 'Epoche', { touchMode: true })).toMatch(hint);

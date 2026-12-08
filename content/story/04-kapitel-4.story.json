@@ -384,7 +384,7 @@
               "do": "say",
               "id": "laub.k4.x.kuppe", "until": {"any": [{"have": {"clue": "clue.k4.hohenburg"}}, {"not": {"era": "1796"}}]},
               "speaker": "laub",
-              "text": "Schauen Sie nach Südwesten. Über die Stadt hinweg. Nein, weiter links. Der Berg mit den Mauerresten."
+              "text": "Untersuchen Sie hier den Blick nach Südwesten. Über die Stadt hinweg, der Berg mit den Mauerresten."
             }
           ]
         },
@@ -520,13 +520,32 @@
       ],
       "on": [
         {
+          "id": "hof-nach-sturz",
+          "legacyRecovery": true,
+          "when": { "all": [{ "era": "1796" }, { "flag": "k4.hof_retry" }] },
+          "repeat": true,
+          "do": [
+            { "do": "objective", "id": "k4.hof-retry", "text": "Vom Ehrenhof zum Steinplatz gehen", "x": 1224, "z": -1116 },
+            { "do": "say", "id": "laub.k4.hof-retry", "speaker": "laub", "text": "Sie sind schon oben. Am Hang war die Karrenstraße, über die sie das Geröll hinunterfuhren. Sehen wir nach, was sie auf dem Steinplatz übrig ließen." }
+          ]
+        },
+        {
           "id": "hof-anker",
           "when": { "era": "today" },
           "repeat": true,
           "do": [{ "do": "objective", "id": "k4.hof-anker", "text": "Zum Ehrenhof. Dort Q / „Epoche“ – zurück nach 1796", "x": 1216, "z": -1114 }]
         }
       ],
-      "complete": { "enter": { "x": 1216, "z": -1114, "r": 40, "era": "1796" } }
+      "complete": {
+        "any": [
+          { "all": [{ "not": { "flag": "k4.hof_retry" } }, { "enter": { "x": 1216, "z": -1114, "r": 40, "era": "1796" } }] },
+          { "all": [{ "flag": "k4.hof_retry" }, { "enter": { "x": 1224, "z": -1116, "r": 3, "era": "1796" } }] }
+        ]
+      },
+      "exit": [
+        { "do": "flag", "set": { "k4.hof_retry": null } },
+        { "do": "objective", "text": null }
+      ]
     },
     {
       "id": "k4_6",

@@ -28,6 +28,11 @@ This is the single, living source of truth for the game. It lives in the repo, n
 | unreleased | 2026-12-08 | **Cards wait for the big moments (round 22).** Level, payout and skill cards no longer come up during a climax: the page on the Rondell steps and the first par force hunt, the choice at the gate, the hunt to the dam and the Pikeur, the burning stair, the Festsaal and the way out, Jost at the kennel in 1793, the Steinbrecher, the drive, „Sich stellen“, Jost at the end, and the endings. They show right after, each for its full time. At those moments a finished quest is handed over in the person's own words: Jost says „Ich bin’s. Jost.“ before any card. |
 | unreleased | 2026-12-08 | **The horn at the Zwinger (round 22).** After Jost hands over the horn, the player blows the hunt off: hold E (touch: Aktion) for three long notes. Three rings count them and each has a caption. A note let go early breaks off and is blown again. The resting hounds prop themselves up and settle one after another with the notes; with reduced motion only their eyes go out. After 25 s without a press Jost says how, and 12 s later the horn sounds by itself. Jost's last line follows the third note, then the dawn at the spring. The Museum choice now reads „Die Jagd bleibt abgeblasen“. |
 | unreleased | 2026-12-08 | **Back from the Westblick (round 22).** After the view from the Kuppe, Laub offers the map for the way back to Soll, the travel point „Taleingang“ is known from then on, and a tip names the map key. The trip leaves 53 m of the 333 m walk. The order of the two beats stays. |
+| unreleased | 2026-12-08 | **Bleiche wayfinding.** The coat marker advances anywhere within the one-metre waypoint ring behind the line. |
+| unreleased | 2026-12-08 | **Compact combat objectives.** The Irrlichter and Schuldbuch tracker rows name the target and put the bound Bannlicht control on its own line on narrow screens. Rows of one quest that differ only by place (the three Irrlicht lights on the chapter 2 slope) keep their own words, and a story label that already names the Bannlicht stays as written. |
+| unreleased | 2026-12-08 | **Touch control wording.** Story objectives, the patrol lesson and other hints name the actual touch button and the gesture, without quotes around the button name („Ducken antippen“, „Ausweichen antippen“). Keyboard and gamepad instructions retain their bindings and wording. The era button („„Epoche“ antippen“) keeps its older quoted form for now. |
+| unreleased | 2026-12-08 | **Caption timing.** Sound captions, speech and the first patrol growl lesson keep their reading time in Pause and other states that stop game time. Recorded dialogue pauses with its current page. |
+| unreleased | 2026-12-08 | **Campaign quest payouts.** After an open page or card and the giver’s hand-in line, the payout takes the first free slot and stays for five visible game seconds. Queued and interrupted radio lines follow it (an interrupted line starts again from its beginning, recording included); urgent calls in a fight (the dodge lesson, the boss opening) do not wait. At Steinplatz, the Brunnen directions follow the payout with the existing range and timeout. |
 | unreleased | 2026-12-08 | **Patrol alert meter.** While a sneak patrol has noticed the player or is still settling, a chip at the top centre (on phones above the bottom edge, where the court meter sits) shows an eye, a bar and a word: „Knurren · 3“ with the bar running out over the three-second warning, „Wachsam“ with the eye closing over the six-second settle, „Ruhig“ with the eye shut for a moment, then nothing; „Wittert“, „Sucht“ and „Hetzt!“ for the other states. The first growl of a session tells how to answer it, with the controls in use (with the lantern lit: put it out first). The small threat eye stays shut while the chip shows; the edge glow and the „Hund“ arrow stay. No rule or number changed. |
 | unreleased | 2026-12-08 | **Round 21 tour and Der Hof follow-ups.** The coat marker advances from behind line B. Soll offers the Matthes question after Hanne’s quest is accepted. A wake with an era return stays quiet about shortcuts and clears queued wading advice. The lantern and return instruction finishes its reading time before a routine receipt takes its place. The jaguar growl names its source. At the February spring Marlene greets the player before Laub recalls the gate choice. Routine tips wait during Imhoff’s Weiher talk; the crouch prompt starts on the deer approach. |
 | unreleased | 2026-12-08 | **Round 21 completion notices.** In Der Hof, a completion takes the first free notice slot before queued radio lines. An active line and required pages finish first. Routine tips already visible finish their allotted time, and their queue does not delay a story handoff. A completion stays readable for five game seconds while walking, before the next task banner. |
@@ -924,3 +929,20 @@ On short touch screens the resting stick hint yields to captions. The gate
 choice names the current Laterne control, including when input changes while the
 card is open. Laub dates the scene once the visitor reaches 1796 at the
 Taleingang. The VAT objective follows all three Gräben groups in the present.
+
+After a February parforce catch, Q takes the player from the Ehrenhof to the Orangerie parterre
+with the hunt re-armed. Optional
+encounters yield the active parforce corridor and can be completed when the hunt ends.
+
+The tracker and lead marker use the same active step and omit controls the player has
+already used. Unmarked bonus objectives stay in the quest log. They no longer look
+like the next required action in the tracker.
+
+February fills the lantern without lighting it. At the patrol the player stops and gets
+dark and low before the tracker points around the sentries to the hedge. July's firelight
+brief tells the player to leave the lantern off.
+
+The carriage choice stays quiet of idle remarks. Quest turn-in cards name the receiver,
+and travelling to an announced point counts as a quiet first visit. The Hohenburg clue
+asks for an examination. The February debug jump starts at level V without an award card
+and includes two balms and three chestnuts.

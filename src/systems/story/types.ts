@@ -301,6 +301,8 @@ export interface SayAction extends ActionBase {
   interrupt?: boolean;
   /** Put the phone away and keep it down through this line. */
   phoneDown?: boolean;
+  /** The giver’s hand-in line, heard before this quest’s payout. */
+  turninQuest?: string;
   /** Label: fiction (default true for fictional speakers) / echo of a memory. */
   echo?: boolean;
   /** Repeat even if already said. */
@@ -397,6 +399,9 @@ export interface TeleportAction extends ActionBase {
   x: number;
   z: number;
   yaw?: number;
+  /** Storey inside a building: the floor nearest this height (from afar the game would pick the
+   * clue room's floor, e.g. the Festsaal above the vestibule). */
+  y?: number;
   /** Skip if this save flag is set. Set it after the teleport runs. */
   onceFlag?: string;
 }
@@ -573,6 +578,8 @@ export interface MeterAction extends ActionBase {
   id: string;
   active: boolean;
   seconds?: number;
+  /** Keep a freshly filled oil meter unlit until the player uses the lantern. */
+  light?: boolean;
   label?: string;
   full?: 'return' | 'caught' | 'none';
   /** Curtain line when full ('return'). */

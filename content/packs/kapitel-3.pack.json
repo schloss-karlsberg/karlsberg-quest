@@ -1812,7 +1812,7 @@
     {
       "id": "laub.k3.draussen",
       "speaker": "laub",
-      "text_de": "Taghell. Und die Meute ist da, angelockt vom Lärm. Im Feuerschein sieht keiner Ihre Laterne. Aber jeder hört Ihre Schritte.",
+      "text_de": "Taghell. Und die Meute ist da, angelockt vom Lärm. Lassen Sie die Laterne aus. Das Licht verrät Sie, und Ihre Schritte tun es auch.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k3",

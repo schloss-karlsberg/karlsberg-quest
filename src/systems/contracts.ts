@@ -97,6 +97,8 @@ declare module '../core/events' {
       until?: unknown;
       /** Clue or echo whose page must get its turn before this line starts. */
       afterClueCard?: string;
+      /** The completion notice waits for this quest’s turn-in line. */
+      turninQuest?: string;
       /** Not bound to the current beat (quest turn-ins teach history: a beat change never drops them). */
       keep?: boolean;
       /**

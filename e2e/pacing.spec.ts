@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { SCREENS, trackErrors } from './helpers/common';
-import { logicPage } from './helpers/logic-page';
+import { drawOnce, logicPage } from './helpers/logic-page';
 import { openPause, waitForHooks } from './helpers/pause';
 import { newGame } from './helpers/prolog';
 
@@ -53,7 +53,7 @@ test('the tour gives the player movement during its opening card', async ({ page
   expect(errors).toEqual([]);
 });
 
-test('the test quest holds its payout during combat and shares the notice slot', async ({ page }) => {
+test('the test quest shows its payout during ordinary combat and keeps the skill card queued', async ({ page }) => {
   const errors = trackErrors(page);
   await newGame(page, 'Mara', false, './?nosave&fresh&manual&storytest');
   await waitForHooks(page, ['skills']);
@@ -84,11 +84,9 @@ test('the test quest holds its payout during combat and shares the notice slot',
       rewardPending: k.quests!.rewardPending(),
     };
   }, quest);
-  expect(during).toEqual({ inCombat: true, rewardOpen: false, rewardPending: 1 });
-  await page.evaluate((id) => window.kq!.combat!.kill(id), group);
-  await page.evaluate(() => window.kq!.story!.finishTyping());
-  await stepToCard(page, '[data-testid="quest-reward"]', 'present');
-  expect(await page.evaluate(() => window.kq!.combat!.state().inCombat)).toBe(false);
+  expect(during).toEqual({ inCombat: true, rewardOpen: true, rewardPending: 0 });
+  await drawOnce(page);
+  await expect(page.getByTestId('quest-reward')).toBeVisible();
   expect(await page.evaluate(() => window.kq!.ctx.ui.cards.showing)).toBe('reward');
   expect(await page.evaluate(() => window.kq!.skills!.card())).toBeNull();
   expect(await page.evaluate((id) => window.kq!.quests!.state().quests[id]?.state, quest)).toBe('done');

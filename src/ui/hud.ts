@@ -19,7 +19,6 @@ type SubtitleLine = {
   key: string;
   ms: number;
   shownAt: number;
-  timer: ReturnType<typeof setTimeout> | undefined;
   sound: boolean;
   ambient: boolean;
 };
@@ -59,7 +58,6 @@ export class Hud {
   private readonly subsEl: HTMLElement;
   private readonly subsShown: SubtitleLine[] = [];
   private readonly subsQueued: SubtitleLine[] = [];
-  private subsWake: ReturnType<typeof setTimeout> | undefined;
   private readonly threatEl: HTMLElement;
   private readonly threatEdge: HTMLElement;
   private readonly oilEl: HTMLElement;
@@ -131,9 +129,14 @@ export class Hud {
   /** Advance the linger clock (seconds). */
   tickCalm(dt: number): void {
     this.calmClock += dt;
+    const now = this.calmClock * 1000;
+    for (const line of [...this.subsShown]) {
+      if (now + 1e-6 >= line.shownAt + line.ms) this.dropSubtitle(line, false);
+    }
     for (const [k, v] of this.action) if (v !== Infinity && v <= this.calmClock) this.action.delete(k);
     this.applyMode();
     this.syncAmbientHold();
+    this.flushSubtitles();
   }
 
   /** Re-fit the zones (set once the observers exist). */
@@ -513,12 +516,8 @@ export class Hud {
     }
     const shown = this.subsShown.find((l) => l.key === key);
     if (shown) {
-      const now = performance.now();
-      if (now + ms > shown.shownAt + shown.ms) {
-        shown.ms = now + ms - shown.shownAt;
-        clearTimeout(shown.timer);
-        shown.timer = setTimeout(() => this.dropSubtitle(shown), ms);
-      }
+      const elapsed = this.calmClock * 1000 - shown.shownAt;
+      shown.ms = Math.max(shown.ms, elapsed + ms);
       return () => this.dropSubtitle(shown);
     }
     const line: SubtitleLine = {
@@ -527,7 +526,6 @@ export class Hud {
       key,
       ms,
       shownAt: 0,
-      timer: undefined,
       sound: speaker === null,
       ambient,
     };
@@ -543,10 +541,8 @@ export class Hud {
 
   /** Move queued lines into the box while there is a free slot or a line that had its minimum time. */
   private flushSubtitles(): void {
-    clearTimeout(this.subsWake);
-    this.subsWake = undefined;
     while (this.subsQueued.length) {
-      const now = performance.now();
+      const now = this.calmClock * 1000;
       const index = this.ambientHeld ? this.subsQueued.findIndex((line) => !line.ambient) : 0;
       if (index < 0) return;
       const next = this.subsQueued[index]!;
@@ -555,11 +551,7 @@ export class Hud {
         ? this.subsShown.find((line) => line.sound)
         : this.subsShown.length >= SUB_MAX ? this.subsShown[0] : undefined;
       if (outgoing) {
-        const wait = outgoing.shownAt + SUB_MIN_MS - now;
-        if (wait > 0) {
-          this.subsWake = setTimeout(() => this.flushSubtitles(), wait);
-          return;
-        }
+        if (now + 1e-6 < outgoing.shownAt + SUB_MIN_MS) return;
         this.dropSubtitle(outgoing, false);
       }
       this.subsQueued.splice(index, 1);
@@ -567,12 +559,10 @@ export class Hud {
       line.shownAt = now;
       this.subsShown.push(line);
       this.subsEl.append(line.el);
-      line.timer = setTimeout(() => this.dropSubtitle(line), line.ms);
     }
   }
 
   private dropSubtitle(line: SubtitleLine, flush = true): void {
-    clearTimeout(line.timer);
     const queued = this.subsQueued.indexOf(line);
     if (queued >= 0) {
       this.subsQueued.splice(queued, 1);

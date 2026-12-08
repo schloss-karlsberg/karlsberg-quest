@@ -19,13 +19,15 @@
  * the home base (the spring; src/systems/home.ts) and the 6 m around a placed NPC (safe zones).
  * State: `state.systems.combat` (CombatSlice, src/rpg/types.ts).
  */
+import { segmentDistance } from './rules';
+import { loadBundledQuests } from '../quests/data';
 import '../contracts';
 import './strings';
 import type { GameContext } from '../../core/context';
 import type { PlayerState } from '../../core/state';
 import type { Settings, SettingsStore } from '../../core/save';
 import { defineSystem } from '../../core/systems';
-import { t } from '../../i18n';
+import { t, tInput } from '../../i18n';
 import { enemyDef } from '../../rpg/enemies';
 import { itemDef } from '../../rpg/items';
 import { deriveStats } from '../../rpg/stats';
@@ -296,10 +298,27 @@ class Combat {
   }
   private readonly clearWakeOnStateChange: () => void;
 
+  private groupInChase(group: import('../../rpg/types').EnemyGroupState): boolean {
+    const pack = this.ctx.state.state.systems.hunt?.pack;
+    if (pack?.era !== group.era || pack.opts.mode !== 'parforce' || !pack.opts.target) return false;
+    if (!group.group.startsWith('poi.') && (!group.quest || !this.sideQuests.has(group.quest))) return false;
+    const points = [pack.opts.from ?? { x: pack.opts.x ?? group.x, z: pack.opts.z ?? group.z },
+      ...(pack.opts.via ?? []), pack.opts.target];
+    const clearance = 35 + (group.radius ?? 0);
+    return points.slice(1).some((b, i) => {
+      const a = points[i]!;
+      return segmentDistance(a.x, a.z, b.x, b.z, group.x, group.z).d <= clearance;
+    });
+  }
+
+  private readonly sideQuests = new Set(loadBundledQuests().flatMap(({ data }) =>
+    data.quests.filter((quest) => quest.kind === 'side').map((quest) => quest.id)));
+
   constructor(readonly ctx: GameContext) {
     this.audio = new CombatAudio(ctx.audio);
     this.sim = new CombatSim(
       {
+        hidesGroup: (group) => this.groupInChase(group),
         heightAt: (x, z, y) => ctx.world.heightAt(x, z, y),
         // Inside the palace the rooms' walls hold enemies as they hold the player (round 22). The
         // probe is the player's own; it runs while the player is in a room or the spot asked about
@@ -1032,7 +1051,7 @@ class Combat {
         const lesson = !e.boss && ev.attack.damage > 0 ? dodgeLessonKey(e.kind, ev.attack.kind) : null;
         if (lesson && ctx.state.state.flags['tut.dodge'] !== true && Math.hypot(e.x - inp.x, e.z - inp.z) <= ev.attack.range + 2.5) {
           ctx.state.update((s) => (s.flags['tut.dodge'] = true), 'combat');
-          const line = t(lesson, { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
+          const line = tInput(lesson, ctx.input.touchMode, { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
           if (ctx.state.state.flags['story.laub'] === true) this.emit('dialogue:say', { speaker: 'laub', text: line, id: 'laub.tut.dodge', ms: 2600, priority: 'now' });
           else this.caption(line, 'boss', Math.max(2200, ev.dur * 1000 + 900));
         }

@@ -369,6 +369,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
           err(file, where, 'say: wait must be a boolean and needs an id or line when enabled');
         if (a.requiresItem !== undefined && !isStr(a.requiresItem)) err(file, where, 'say: requiresItem must be an item id');
         if (a.interrupt !== undefined && typeof a.interrupt !== 'boolean') err(file, where, 'say: interrupt must be a boolean');
+        if (a.turninQuest !== undefined && !isStr(a.turninQuest)) err(file, where, 'say: turninQuest must be a quest id');
         if (a.phoneDown !== undefined && typeof a.phoneDown !== 'boolean') err(file, where, 'say: phoneDown must be a boolean');
         // shown, not told (playtest round 5): a stage direction is an event (sound, cue, staging), never a speaker card
         for (const txt of [a.text, ...(Array.isArray(a.variants) ? a.variants : [])]) {
@@ -429,6 +430,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         break;
       case 'teleport':
         if (!isNum(a.x) || !isNum(a.z)) err(file, where, 'teleport needs x/z');
+        if (a.y !== undefined && !isNum(a.y)) err(file, where, 'teleport y must be a number');
         if (a.onceFlag !== undefined && !isStr(a.onceFlag)) err(file, where, 'teleport onceFlag must be a flag name');
         break;
       case 'card':
@@ -498,6 +500,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         if (typeof a.active !== 'boolean') err(file, where, 'meter needs active: true/false');
         if (a.active && a.id !== 'oil' && !isNum(a.seconds) && a.id !== 'smoke' && a.id !== 'vergessen') err(file, where, `meter '${a.id}' needs seconds`);
         if (a.seconds !== undefined && (!isNum(a.seconds) || a.seconds <= 0)) err(file, where, 'meter seconds must be > 0');
+        if (a.light !== undefined && (a.id !== 'oil' || typeof a.light !== 'boolean')) err(file, where, 'meter light requires a boolean on the oil meter');
         if (a.full !== undefined && !METER_FULL.has(a.full)) err(file, where, `meter: unknown full '${String(a.full)}'`);
         if (a.prominent !== undefined && typeof a.prominent !== 'boolean') err(file, where, 'meter prominent must be true / false');
         if (a.prominent === true && (a.id === 'oil' || a.id === 'smoke' || a.id === 'vergessen')) err(file, where, `meter '${a.id}' has its own gauge: prominent is for story gauges`);

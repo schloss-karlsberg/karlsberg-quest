@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
-import { logicTest as test } from './helpers/logic-page';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 
@@ -52,7 +52,7 @@ async function watchCaptions(page: Page): Promise<void> {
   await page.evaluate(() => {
     const history: string[] = [];
     (window as unknown as CaptionHistory).courtCaptions = history;
-    // Captions wait for the shared HUD slot and expire on wall time, even under fixed steps.
+    // Capture each caption when it takes the HUD slot after the preceding line’s reading time.
     new MutationObserver((changes) => {
       for (const change of changes) {
         for (const line of change.addedNodes) history.push(line.textContent ?? '');
@@ -62,10 +62,17 @@ async function watchCaptions(page: Page): Promise<void> {
 }
 
 async function expectCaption(page: Page, ...parts: string[]): Promise<void> {
-  await expect.poll(async () => {
-    const captions = await page.evaluate(() => (window as unknown as CaptionHistory).courtCaptions);
-    return captions.some((line) => parts.every((part) => line.includes(part)));
-  }).toBe(true);
+  const captions = await page.evaluate(async (parts) => {
+    const history = (window as unknown as CaptionHistory).courtCaptions;
+    const matched = () => history.some((line) => parts.every((part) => line.includes(part)));
+    for (let frame = 0; frame < 360 && !matched(); frame += 15) {
+      window.kq!.step(15);
+      await Promise.resolve();
+    }
+    return history;
+  }, parts);
+  await drawOnce(page);
+  expect(captions.some((line) => parts.every((part) => line.includes(part))), JSON.stringify(captions)).toBe(true);
 }
 const setFlags = (page: Page, f: Record<string, boolean>) =>
   page.evaluate((f) => {

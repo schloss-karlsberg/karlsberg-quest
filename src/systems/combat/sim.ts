@@ -439,6 +439,7 @@ export interface HurtSource {
 }
 
 export interface SimWorld {
+  hidesGroup?(group: EnemyGroupState): boolean;
   /** Ground under x/z; `yHint` (feet height) picks the storey inside a walkable building. */
   heightAt(x: number, z: number, yHint?: number): number;
   /** Running / standing water (the Pikeur balks at it). */
@@ -1068,7 +1069,7 @@ export class CombatSim {
   /** Materialise groups near the player in their era / time; respawn; reinforcements under the cap. */
   sync(era: string, time: TimeOfDay, px: number, pz: number): void {
     for (const g of Object.values(this.groups)) {
-      const active = groupActive(g, era, time) && trenchPackReady(g.group, this.groups);
+      const active = groupActive(g, era, time) && !this.world.hidesGroup?.(g) && trenchPackReady(g.group, this.groups);
       const d = Math.hypot(px - g.x, pz - g.z);
       if (!active || d > AI.materialiseOff) {
         if (this.enemies.some((e) => this.rootOf(e) === g.group)) this.dematerialise(g.group);

@@ -35,6 +35,8 @@ addStrings('de', {
   'story.caught.driveRoute': 'Die Meute sperrt die Abkürzung. Am Brunnen beginnt der markierte Weg.',
   'story.caught.chaseRoute': 'Bleib auf dem markierten Weg. Wenn du zu lange anhältst, holt dich die Meute ein.',
   'story.caught.frostReturn': 'Die Hunde haben Sie gestellt. Folgen Sie der Nadel zurück in die Nacht.',
+  'story.caught.escapeRetry': 'Mit Q zurück ins Vestibül. Von dort musst du noch aus dem Schloss.',
+  'story.caught.quarryRetry': 'Du wachst am Ehrenhof auf. Wechsle dort zurück und geh zum Steinplatz.',
   'story.caught.fire': 'Das Feuer hat dich zurückgeworfen.',
   'story.caught.oblivion': 'Der Berg hat dich beinahe vergessen.',
   'story.caught.combat': 'Der Nebel hat dich niedergeworfen.',

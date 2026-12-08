@@ -1135,8 +1135,10 @@ ready is handed over as its conversation opens, in the person's own lines (`hand
 A card or notice does not come up until it can stay, and once up it is shown whole for its full
 time (round-twelve retest F-A1): a line that starts, or is about to start (a scheduled story step
 within 1.5 s), keeps a waiting card back but never makes one on screen flicker out and back. A
-payout, level or skill card that is ready goes before a waiting routine toast, but waits for a
-toast already on screen to finish. Only what covers the screen or takes the player's input (a
+level or skill card that is ready goes before waiting routine toasts. A payout takes precedence
+over radio lines and routine toasts, preserving their reading time. The same quest’s hand-in
+dialogue and open pages or cards go first. The side dock can show a payout in ordinary combat or
+while a pack is watching. Only what covers the screen or takes the player's input (a
 fight, a page, a menu, a curtain or title card, a conversation) still puts an up card aside, its
 clock stopped; a pickup notice still goes in front of a slide-in card.
 
@@ -1182,7 +1184,7 @@ at 640×360, 667×375, 844×390 and 932×430. Background clue pages yield to wor
 
 The payout names the quest and summarizes earned EP, items that fit in the inventory, skill gains
 and the number of newly unlocked Codex entries. Their sources and confidence badges are in the Codex. Quest items reported here skip the pickup row. Inventory-full feedback still appears.
-The payout lasts up to five visible seconds and can end sooner when the player walks away. Toasts
+The payout lasts five visible game seconds while the player walks on. Toasts
 deduplicate by text and queue up to six waiting messages.
 
 In free play Escape dismisses the visible payout or toast. A separate press opens pause when the
@@ -1515,6 +1517,10 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 | The dodge lesson describes a jump during other wind-ups (round sixteen) | Pick the instruction from the eligible attack. Use the active dodge control and keep the early HUD version before Laub is introduced. |
 | A route recalculation or a loading NPC can change a running objective’s wording (round sixteen) | Keep the goal text in the quest lead. Use the world mark for generic route directions, and resolve Soll’s approach and offer as one goal. |
 | The Wachhaus repeats its approach explanation and delays the first attack (round sixteen) | Give the instruction once, and let enemies take position during the reading grace with their next wind-up held. |
+| A paused caption could expire (round 22) | HUD captions and their queue run on game time. The recorded voice pauses with its subtitle page. |
+| Parenthesized key labels repeat a touch button’s name (round 22) | Goal and hint text uses a single button name with the touch gesture or intended action. |
+| Bannlicht crowds the tracker on a short screen (round 22) | Short objective labels and a separate control line leave room for the tracker, vitals, minimap and prompt. |
+| Radio lines delay payouts (round 22) | The side dock gives the payout five visible game seconds before deferred radio lines or the next banner. A giver’s hand-in and open pages go first. |
 | A player can spend their healing before reaching the Wachhäuser (round sixteen) | Hand over one Kräuterbalsam on approach to the Taleingang, in either era, and keep the receipt through Continue and retries. The chapter shortcut includes the late July quest payouts. |
 | The Baumagazin announces a return while another group is about to engage (round sixteen) | The Steinfresser clear first. An audiovisual warning gives six seconds before the Gruslinge arrive two at a time. Soll’s hand-in opens when all six are gone. The Bleiche Foliant folds away with the last Mahnbrief. |
 | A crouching player gets close to the frost sentries on the marked bypass (round sixteen) | Move the sentry beats away from the bypass. Keep the 12-second reading window and the upright risk in the cones. Repeat the warning on a new approach when needed. |
@@ -2210,3 +2216,30 @@ Erkunden opens the quest journal and equipment and includes view controls. Phone
 beneath the rotate hint and while the tab is hidden or WebGL is unavailable. Held inputs are
 canceled on interruption. Listening and letter inspection show progress on Aktion. Cinematics
 use a visible skip control on touch.
+
+### Parforce corridors and the February retry
+
+While a parforce hunt is active, optional quest and point-of-interest encounters within 35 m
+of a leg from the pack's start through its waypoints to its goal (plus the encounter's spawn
+radius) are out of play. Remaining enemies can return after the hunt. The rule includes escorts
+and reinforcements, and keeps any kills already recorded.
+
+A catch in the February chase wakes the player at the Ehrenhof in the present. Q returns the
+player straight to the Orangerie parterre and re-arms the hunt without waiting for Jost or movement. The tracked objective follows
+the chase's current route instruction.
+
+A catch during the Festsaal escape preserves the chosen object. Q from the Ehrenhof
+restarts the escape at the bottom of the Prunktreppe in the Vestibül. A knockout on
+the 1796 uphill leg wakes at the Ehrenhof. On return, Laub recaps the cart road and the
+player walks to the Steinplatz before starting the next beat. The wake bypasses any
+remaining walk remarks and roadside optional encounters. It bypasses no mandatory quest
+objective or clue.
+
+These retries apply to every way a catch can happen in those beats: the pack, the fire, a lost
+fight and the story's own curtain when the lantern runs dry (`StoryRuntime.caught`).
+
+The February carriage approach ends a few steps inside the Ehrenhof so returning at the
+wake spot does not start the departure. The two Karlslust parforce legs and the February
+hunt use the same corridor rule. On the shipped routes it covers the Karlslust cache
+`poi.k1-karlslust.3` on the first leg, no optional group on the second, and `k2.lichter.1`
+and `k2.lichter.2` in February, including their escorts and waves.

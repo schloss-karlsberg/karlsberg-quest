@@ -313,7 +313,7 @@ const dialogue = [
   // gesprochen von content/story/03-kapitel-3.story.json (Trigger '3.x' feuern nie von selbst).
   say('laub.k3.seite_offen', 'laub', 'Die Seite ist offen. Eintragen können Sie hier, bestätigen nur im Heute. Der Kommissär wartet im Ehrenhof. Er hat Zeit. Wir auch. Noch.', beat('3.5-seite'), { once: true }),
   say('laub.k3.kommissaer', 'laub', 'Der Kommissär ist da. Wenn Sie ihn lassen, sagt er, in wessen Namen. Danach brennt es. Gehen Sie hin, wenn Sie bereit sind, nicht vorher.', beat('3.7'), { once: true }),
-  say('laub.k3.draussen', 'laub', 'Taghell. Und die Meute ist da, angelockt vom Lärm. Im Feuerschein sieht keiner Ihre Laterne. Aber jeder hört Ihre Schritte.', beat('3.11'), { once: true }),
+  say('laub.k3.draussen', 'laub', 'Taghell. Und die Meute ist da, angelockt vom Lärm. Lassen Sie die Laterne aus. Das Licht verrät Sie, und Ihre Schritte tun es auch.', beat('3.11'), { once: true }),
   say('laub.k3.pforte', 'laub', 'Die Mauer hält sie ab. Hunde gehen nicht, wo Gärtner schimpfen. Atmen Sie. Dann nach Norden, zum Zwinger.', beat('3.11-pforte'), { once: true }),
   say('laub.k3.jaguar', 'laub', 'Augen. Gelb, auf Kniehöhe. Das ist kein Hund, das ist der Jaguar aus der Menagerie. Der Herzog hat ihn kommen lassen, damit man ihn ansieht. Jetzt sieht er uns an. Laterne an. Licht mag er nicht.', beat('3.11-jaguar'), { once: true }),
   say('laub.k3.jaguar_down', 'laub', 'Er wollte nur wissen, ob Sie echt sind. Sie sind es. Aufstehen. Leise.', beat('3.11-jaguar-down'), { once: true }),

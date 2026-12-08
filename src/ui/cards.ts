@@ -5,7 +5,8 @@
  * A card that does not get it waits in its own
  * queue; nothing stacks. While a fight, a chase, a boss reveal, the curtain or an NPC conversation
  * is on, the slot is *held*: no card comes up (a card already up steps aside — its own CSS — and
- * its clock stops), so cards never cover a fight or talk over a person.
+ * its clock stops). A quest payout uses the side dock during ordinary combat and patrol watch,
+ * after an open page or card and the quest’s own hand-in dialogue have finished.
  *
  * A card or notice does not come up until it can stay, and once it is up it is shown whole
  * (round-twelve retest F-A1): soft reasons (a line being spoken or about to start, a pack out) and
@@ -280,6 +281,7 @@ export class CardDirector {
    * opening never makes it flicker out and back (round-twelve retest F-A1).
    */
   get held(): boolean {
+    if (this.owner === 'reward') return this.rewardScreenHeld;
     if (this.owner !== null) return this.screenHeld || priorityToast(this.toast) ||
       (!this.toast && this.toasts[0]?.kind === 'pickup');
     return this.keptBack;
@@ -293,6 +295,11 @@ export class CardDirector {
   /** What puts a card that is up aside: the screen is covered or the player's input is taken. */
   get screenHeld(): boolean {
     return this.busy || this.screenCovered;
+  }
+
+  /** Payouts use the side dock during ordinary combat and patrol watch. */
+  get rewardScreenHeld(): boolean {
+    return this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction);
   }
 
   private get screenCovered(): boolean {
@@ -321,7 +328,7 @@ export class CardDirector {
 
   /** The token on screen now (null: none). */
   get showing(): string | null {
-    return this.modalOwner ?? (priorityToast(this.toast) ? 'toast' : this.owner);
+    return this.modalOwner ?? (priorityToast(this.toast) && this.owner !== 'reward' ? 'toast' : this.owner);
   }
 
   /**
@@ -342,20 +349,23 @@ export class CardDirector {
     // A waiting level card goes before a skill unlock and takes it along (one card, level first):
     // whichever asked first after a fight's hold used to win (round twenty, R20-3).
     const levelFirst = token === 'skill' && this.levelAskedAt >= 0 && this.clock - this.levelAskedAt <= PRIORITY_ASK_S;
+    const reward = token === 'reward';
+    // A queued page that cannot open during ordinary combat leaves the payout lane free.
+    const pageFirst = (!reward || !this.busy) && this.nextModal();
     const rewardFirst = token === 'level' && !!this.rewardWaiting?.();
-    if (this.gap > 0 || this.keptBack || this.nextModal() || levelFirst || rewardFirst) {
+    if (this.gap > 0 || (reward ? this.rewardScreenHeld : this.keptBack) || pageFirst || levelFirst || rewardFirst) {
       if (priority) this.askedAt = this.clock;
       return false;
     }
-    // A notice on screen keeps the slot until its time is up; an interrupted one (out of sight) gives
-    // it to a priority card and comes back afterwards.
-    const replacesToast = this.owner === 'toast' && priority && !this.toastVisible;
+    // A payout takes precedence over a toast, which keeps its remaining reading time. Other
+    // priority cards only take a toast’s slot while the toast is already out of sight.
+    const replacesToast = this.owner === 'toast' && priority && (reward || !this.toastVisible);
     if (this.owner !== null && !replacesToast) {
       if (priority) this.askedAt = this.clock;
       return false;
     }
     if (priority) this.askedAt = -1;
-    if (replacesToast) this.holdToastView(true);
+    if (replacesToast || (reward && this.toast)) this.holdToastView(true);
     this.owner = token;
     this.dismissOwner = dismiss ?? null;
     return true;
@@ -456,10 +466,10 @@ export class CardDirector {
     if (next?.kind === 'receipt' && subtitlesCover && !this.toast) {
       for (const toast of this.toasts) if (toast.kind === 'receipt') toast.queuedAt += dt;
     }
-    const priorityHeld = next?.kind === 'receipt'
+    const priorityHeld = this.owner === 'reward' || (next?.kind === 'receipt'
       ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) || subtitlesCover ||
         (!this.toast && this.dialogueHeld && this.clock - next.queuedAt < RECEIPT_DIALOGUE_WAIT)
-      : this.hardHeld;
+      : this.hardHeld);
     if (!this.toast) {
       if (suspended) return;
       // A pickup puts a slide-in card aside without taking away the card's ownership.
@@ -561,7 +571,7 @@ export class CardDirector {
   private pump(afterPrompts = false): void {
     // Check background pages after the gameplay systems have published this frame's prompts.
     const next = this.nextModal();
-    if (!next || (next.background?.() && (!afterPrompts || this.modals.count > 0)) ||
+    if (!next || (next.background?.() && (!afterPrompts || this.modals.count > 0 || this.owner === 'reward')) ||
         this.modalOwner !== null || this.gap > 0 || this.busy || this.extraHold?.()) return;
     this.queue.splice(this.queue.indexOf(next), 1);
     this.modalOwner = next.token;

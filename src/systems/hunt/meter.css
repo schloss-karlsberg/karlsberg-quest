@@ -1,5 +1,5 @@
 /* The patrol alert meter (alertMeter.ts). Place, size and phone layout come from the court chip
-   (`.kq-court-meter`, court.css); this sheet only draws the hunt's own eye, bar and states. */
+   (`.kq-court-meter`, court.css), with one adjustment for the subtitle stack on taller touch screens. */
 .kq-hunt-meter .kq-court-bar::before,
 .kq-hunt-meter .kq-court-bar::after {
   display: none;
@@ -42,4 +42,15 @@ html[data-kq-contrast] .kq-hunt-meter {
 }
 html[data-kq-contrast] .kq-hunt-meter .kq-court-eye svg path {
   stroke: #fff;
+}
+
+
+/* Three captions can reach above the usual boss-dock row. On taller touch screens, the
+   active patrol chip uses the space just below the compass instead. */
+@media (orientation: landscape) and (min-height: 431px) and (max-height: 650px) {
+  html[data-kq-touch] .kq-hunt-meter {
+    position: absolute;
+    top: -60px;
+    margin: 0;
+  }
 }
