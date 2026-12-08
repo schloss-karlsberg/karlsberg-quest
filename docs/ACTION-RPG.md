@@ -2112,3 +2112,10 @@ and reinforcements, and keeps any kills already recorded.
 A catch in the February chase wakes the player at the Ehrenhof in the present. Q returns the
 player straight to the Orangerie parterre and re-arms the hunt without waiting for Jost or movement. The tracked objective follows
 the chase's current route instruction.
+
+A catch during the Festsaal escape preserves the chosen object. Q from the Ehrenhof
+restarts the escape at the bottom of the Prunktreppe in the Vestibül. A knockout on
+the 1796 uphill leg wakes at the Ehrenhof. On return, Laub recaps the cart road and the
+player walks to the Steinplatz before starting the next beat. The wake bypasses any
+remaining walk remarks and roadside optional encounters. It bypasses no mandatory quest
+objective or clue.

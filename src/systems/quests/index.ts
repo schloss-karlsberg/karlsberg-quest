@@ -107,13 +107,15 @@ const KARLSLUST_STEPS = new Map([
   ['k1.feuerwerk', 'rondell'], ['k1.seite', 'seite'],
 ]);
 const PARFORCE_ROUTE_STEPS = new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm']);
-const STORY_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen', ...PATROL_ROUTE_STEPS, ...KARLSLUST_STEPS.keys(), ...PARFORCE_ROUTE_STEPS]);
+const QUARRY_RETRY_STEPS = new Set(['k4.hof-retry']);
+const STORY_TRACKER_STEPS = new Set([...QUARRY_RETRY_STEPS, 'k1.rock.caught', 'k1.rock.abholen', ...PATROL_ROUTE_STEPS, ...KARLSLUST_STEPS.keys(), ...PARFORCE_ROUTE_STEPS]);
 const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.kleider', new Set(['k1.rock.abholen'])],
   ['q.k1.karlslust', new Set(['k1.karlslust-retry', 'k1.rondell', 'k1.flucht', 'k1.enge', 'k1.wasser'])],
   ['q.k2.spur', PATROL_ROUTE_STEPS],
   ['q.k2.parforce', PARFORCE_ROUTE_STEPS],
   ['q.k3.festsaal', new Set(['k3.festsaal'])],
+  ['q.k4.steinplatz', QUARRY_RETRY_STEPS],
 ]);
 
 /** Rough reading time of a spoken line (game seconds). */

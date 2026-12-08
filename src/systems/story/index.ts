@@ -602,10 +602,16 @@ class StoryRuntime {
       const frost = by === 'pack' && this.slice.beat === 'k2_2';
       const chase = by === 'pack' && this.slice.threats.pack?.mode === 'parforce';
       if (chase && this.slice.beat === 'k2_10') ctx.state.mutable.flags['k2.jagd_retry'] = true;
+      const fireEscape = this.slice.beat === 'k3_5';
+      const quarryWalk = this.slice.beat === 'k4_5';
+      if (fireEscape) ctx.state.mutable.flags['k3.hinaus_retry'] = true;
+      if (quarryWalk) ctx.state.mutable.flags['k4.hof_retry'] = true;
       this.caught(by, {
         soft: soft === true,
         text: frost ? t('story.caught.frost') : key && hasString(key) ? t(key) : undefined,
-        sub: by === 'combat' ? t('story.caught.sub.combat') :
+        sub: fireEscape ? t('story.caught.escapeRetry') :
+          quarryWalk ? t('story.caught.quarryRetry') :
+          by === 'combat' ? t('story.caught.sub.combat') :
           frost ? t('story.caught.frostRoute') :
           by === 'pack' && soft && this.slice.beat === 'k4_9' ? t('story.caught.driveRoute') :
           chase ? t('story.caught.chaseRoute') : undefined,

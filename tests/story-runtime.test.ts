@@ -43,6 +43,8 @@ import { pausePages } from '../src/ui/pause-pages';
 import walk from '../src/systems/walk';
 import { CAMPAIGN_WALKS } from '../src/systems/walk/campaign';
 import { t } from '../src/i18n';
+import { PlanQuery } from '../src/systems/interiors/collide';
+import { cataloguePlan } from './interiors-runtime-fixture';
 import { runMarkedCampaign } from './marked-campaign';
 
 const noop = () => {};
@@ -3304,4 +3306,61 @@ it('waits past the ordinary dialogue timeout when a required line is queued befo
   expect(leave).toHaveBeenCalledOnce();
   expect(radio.shown().filter((id) => id.startsWith('test.'))).toEqual(['test.first', 'test.required']);
   expect(speaking).toBeGreaterThanOrEqual(4.4);
+});
+
+it('retries the Festsaal escape after a fire catch without changing the saved choice', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  Object.assign(initial.flags, { 'shift.allowed': true, 'shift.target': initial.era,
+    'shift.x': 1210, 'shift.z': -1114, 'shift.r': 25, 'festsaal.took': 'nichts', 'choice.k3.objekt': 'nichts' });
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  game.initQuests();
+  game.player.teleport(1266, -1127);
+  game.start();
+  game.events.emit('room:enter', { id: 'KB-B01/B01.2.og-festsaal', building: 'KB-B01', roomId: 'B01.2.og-festsaal', name: 'Festsaal' });
+  game.state.mutable.flags['interior.building'] = 'KB-B01';
+  game.events.emit('player:caught', { by: 'fire' });
+  game.tick(3);
+  expect(game.era.current).toBe('today');
+  game.state.mutable.flags['interior.building'] = '';
+  game.era.set('1793-07');
+  game.tick();
+  const floor = 346.2;
+  const { x, z } = game.player.position;
+  const room = new PlanQuery(cataloguePlan).roomAt(x, z, floor);
+  expect(cataloguePlan.rooms[room]?.roomId).toBe('B01.1.eg-vestibuel');
+  game.state.mutable.flags['interior.building'] = 'KB-B01';
+  for (let frame = 0; frame < 90; frame++) game.tick();
+  expect(game.state.state.systems.story?.beat).toBe('k3_5');
+  expect(game.player.position.x).toBeCloseTo(1262.7, 0);
+  expect(game.state.state.flags['choice.k3.objekt']).toBe('nichts');
+  expect(game.state.state.systems.quests?.quests['q.k3.festsaal']?.counts.hinaus ?? 0).toBe(0);
+  game.state.mutable.flags['interior.building'] = '';
+  game.player.teleport(1284, -1229);
+  game.tick();
+  expect(game.state.state.systems.story?.beat).toBe('k3_6');
+});
+
+it('keeps the quarry walk open after a knockout lands at its usual arrival anchor', async () => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_5' };
+  const game = await boot(initial, { reducedMotion: true });
+  game.initQuests();
+  game.player.teleport(722, -919);
+  const radio = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 80; i++) game.tick(0.1);
+  game.events.emit('player:caught', { by: 'combat' });
+  game.tick(3.3);
+  expect(game.era.current).toBe('today');
+  expect(Math.hypot(game.player.position.x - 1216, game.player.position.z + 1114)).toBeLessThan(12);
+  game.era.set('1796');
+  for (let i = 0; i < 80; i++) game.tick(0.1);
+  expect(radio.state().beat).toBe('k4_5');
+  expect(radio.state().objective?.id).toBe('k4.hof-retry');
+  game.player.teleport(1224, -1116);
+  game.tick();
+  expect(radio.state().beat).toBe('k4_6');
 });
