@@ -476,7 +476,8 @@ share one skill card (`skill-card-also`), and a fresh unlock waits 0.45 s (`SETT
 XP and skill land on one card. The payout (`RewardNotice.push`) and HUD toasts share the same slot
 and right-edge dock. The payout stays for 5 visible game seconds, also while the player walks on (round 21;
 it no longer leaves after 4.5 m of walking), and a new quest banner waits until it has gone. Across the campaign, an open page or card and the same quest's hand-in dialogue go first.
-The payout can take the side dock during ordinary combat or patrol watch. The presenter queues
+The payout can take the side dock during ordinary combat or patrol watch. Urgent `now` lines (a
+fight's dodge lesson, the boss opening, an interrupt) never wait for it. The presenter queues
 new lines, preserves required lines through the wait and resumes interrupted speech from its
 reading or recording position. Routine toasts keep their remaining time and come back when the
 dock frees. Combat captions: the first blocked

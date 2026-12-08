@@ -878,11 +878,19 @@ class QuestRuntime {
             let bannFirst: string | undefined;
             if (o.type === 'kill' && !this.book.objectiveDone(q, o)) {
               const enemy = o.enemy;
-              if (enemy === 'schuldbuch' || enemy === 'irrlicht') {
-                text = t(enemy === 'schuldbuch' ? 'quest.combat.schuldbuchGoal' : 'quest.combat.irrlichtGoal');
+              const needsBann = enemy === 'schuldbuch' || (!!enemy && !!enemyDef(enemy)?.needsBann);
+              // A row that already names the Bannlicht (the Karlslust story label) keeps its words.
+              const namesBann = /Bannlicht/i.test(text);
+              if (needsBann && !namesBann) {
+                // A short goal leaves room for the control. Rows of one quest that differ only by
+                // their place („Das erste/zweite Licht am Hang …“) keep their own words.
+                const alone = q.objectives.filter((x) => x.type === 'kill' && x.enemy === enemy).length === 1;
+                if (alone && text === o.text_de && (enemy === 'schuldbuch' || enemy === 'irrlicht')) {
+                  text = t(enemy === 'schuldbuch' ? 'quest.combat.schuldbuchGoal' : 'quest.combat.irrlichtGoal');
+                }
                 bannFirst = t('quest.combat.bannFirst', { control: this.bannlichtLabel });
               }
-              const rule = enemy === 'pikeur' ? t('quest.combat.pikeur', { control: this.bannlichtLabel })
+              const rule = enemy === 'pikeur' && !namesBann ? t('quest.combat.pikeur', { control: this.bannlichtLabel })
                 : enemy === 'strohmann' ? t('quest.combat.strohmann')
                 : enemy === 'steinbrecher' ? t('quest.combat.steinbrecher') : '';
               if (rule) text += ` · ${rule}`;

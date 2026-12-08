@@ -621,6 +621,9 @@ it.each([
   ['q.k2.parforce', { kalk: 1 }, 'k2', 'k2_11', '1793-02', 819, -875, false, 'Bannlicht (J)'],
   ['q.k3.strohmann', { hof: 1 }, 'k3', 'k3_5', '1793-07', 1222, -1114, false, 'Von hinten treffen'],
   ['q.k4.steinplatz', { anschlag: 1 }, 'k4', 'k4_5', '1796', 1224, -1116, true, 'Die Gelenke von der Seite'],
+  // three Irrlicht rows of one quest differ only by their place: each keeps its own words
+  ['q.k2.lichter', {}, 'k2', 'k2_4', '1793-02', 1138, -931, false, 'Das erste Licht am Hang: die Irrlichter bannen · erst Bannlicht (J)'],
+  ['q.k2.lichter', { licht1: 2 }, 'k2', 'k2_4', '1793-02', 1040, -902, true, 'Das zweite Licht am Hang: die Irrlichter bannen · erst Bannlicht antippen'],
 ] as const)('shows the combat prerequisite in the live tracker for %s', async (id, counts, chapter, step, era, x, z, touchMode, hint) => {
   const initial = createInitialState();
   initial.era = era;
@@ -2564,6 +2567,40 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(dialogue.state().dialogue).toBeNull();
     for (let frame = 0; frame < 10; frame++) tick();
     expect(cards.showing).toBe('clue:clue.k4.graben');
+  });
+
+  // Payouts now show during ordinary combat. The fight's urgent calls (the dodge lesson as
+  // combat/index.ts emits it, the boss opening) are 'now' lines: they must not wait behind it.
+  it('keeps the fight’s urgent dodge call on time while the Steinplatz payout shows in combat', async () => {
+    const id = 'q.k4.steinplatz';
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      [id]: { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1, graben: 1 }, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    const hud = { inAction: true, receiptBlocked: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    const dialogue = game.dialogue();
+    cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
+    game.player.teleport(1235, -1193);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: `${id}.seite.0` });
+    const tick = () => { game.tick(0.1); cards.tick(0.1); };
+    for (let i = 0; i < 30 && cards.showing !== 'reward'; i++) tick();
+    expect(cards.showing).toBe('reward');
+    const lesson = 'Er duckt sich, gleich springt er. Leertaste – zur Seite!';
+    game.events.emit('dialogue:say', { speaker: 'laub', text: lesson, id: 'laub.tut.dodge', ms: 2600, priority: 'now' });
+    tick();
+    expect(dialogue.state().dialogue?.text).toBe(lesson);
+    expect(cards.showing).toBe('reward');
+    // It stays up through the payout instead of being put aside mid-sentence.
+    for (let i = 0; i < 10; i++) tick();
+    expect(dialogue.state().dialogue?.text).toBe(lesson);
   });
 
   // Round 21 hand play: routine notices (run hint, a passage, the staff hint) kept the card slot

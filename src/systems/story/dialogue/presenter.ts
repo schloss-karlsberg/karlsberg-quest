@@ -235,7 +235,8 @@ export class DialoguePresenter {
 
   deferForPayout(): void {
     this.queue.keepForPayout();
-    if (this.cur && !this.cur.item.turninQuest) {
+    // A quest's own hand-in line and an urgent call keep the screen beside the payout.
+    if (this.cur && !this.cur.item.turninQuest && this.cur.item.priority !== 'now') {
       this.cur.item.payoutDeferred = true;
       this.deferCurrent();
     }

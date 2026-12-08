@@ -150,7 +150,7 @@ export class LineQueue<T extends QueuedLine> {
 
   keepForPayout(): void {
     for (const item of this.items) {
-      if (item.required && !item.turninQuest) item.payoutDeferred = true;
+      if (item.required && !item.turninQuest && item.priority !== 'now') item.payoutDeferred = true;
     }
   }
 

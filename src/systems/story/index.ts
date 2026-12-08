@@ -456,7 +456,8 @@ class StoryRuntime {
       // so does a chapter's title card while it shows and fades: the opening beat's own timeline
       // waits for it (run / releaseGate), this holds lines of other sources (a quest offer, barks)
       held: (item) =>
-        (!item.turninQuest && this.yieldingToPayout()) ||
+        // urgent calls (a fight's dodge lesson, the boss opening, an interrupt) never wait for a payout
+        (!item.turninQuest && item.priority !== 'now' && this.yieldingToPayout()) ||
         (isCampaignRemark(item.id) && this.walkRemarksHeld()) ||
         this.echoHold || (ctx.ui.modals?.count ?? 0) > 0 ||
         (!!item.afterClueCard && ctx.ui.cards.hasModal?.(`clue:${item.afterClueCard}`)) ||
