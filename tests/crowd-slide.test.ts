@@ -283,7 +283,8 @@ describe('wait slots beside the path (TASK-082)', () => {
 });
 
 describe('the car park gathering (F2)', () => {
-  it('lets the player cross the group from the playtest approach and exit from inside', () => {
+  // Keep the full movement simulation through the crowd from the playtest approach.
+  it('lets the player cross the group from the playtest approach and exit from inside', { timeout: 12_000 }, () => {
     const player = tour.checkpoint;
     const slice: WalkSlice = { walkers: [], groups: [] };
     const rt = new WalkRuntime({

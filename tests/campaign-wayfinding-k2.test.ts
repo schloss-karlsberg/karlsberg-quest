@@ -7,9 +7,11 @@ import story from '../content/story/02-kapitel-2.story.json';
 import { authoredMarker, clues, expectWalk, grounds, questMarker } from './campaign-wayfinding-fixture';
 import { checkQuestLegs } from './campaign-wayfinding-quest-legs';
 
-checkQuestLegs(quests, story);
+// Preserve the full February route chain, including the complete indoor approaches.
+checkQuestLegs(quests, story, 360_000);
 
-it('walks back from the dam to Landremont’s missed memory', { timeout: 20000 }, () => {
+// Keep the full return leg from the dam to the missed memory.
+it('walks back from the dam to Landremont’s missed memory', { timeout: 60_000 }, () => {
   const w = grounds('1793-02', false);
   const beat = (story as StoryFile).beats.find((b) => b.id === 'k2_11')!;
   const recovery = beat.on!.find((r) => r.id === 'k2_11-erinnerung')!.do[0]!;

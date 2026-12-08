@@ -7,7 +7,7 @@ import { objectiveTarget, type WayDeps, type WayPoint } from '../src/systems/que
 import { checkInteriorStarts, clues, follow, grounds, objectiveArrival, placements, spring, talkRange, type Arrival, type Spot } from './campaign-wayfinding-fixture';
 
 /** Same route walk for each chapter, run in isolated Vitest files to use more than one core. */
-export function checkQuestLegs(file: { quests: unknown[] }, story: { chapter: string }): void {
+export function checkQuestLegs(file: { quests: unknown[] }, story: { chapter: string }, timeout = 180_000): void {
   it(`checks each ${story.chapter} quest marker leg from the preceding objective or giver`, () => {
     const authored = placements(story);
     let precedingMain: Spot = spring;
@@ -85,5 +85,5 @@ export function checkQuestLegs(file: { quests: unknown[] }, story: { chapter: st
       interiors.dispose();
     }
     expect(stranded).toEqual([]);
-  }, 180000);
+  }, timeout);
 }

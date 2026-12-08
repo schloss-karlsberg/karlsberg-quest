@@ -905,6 +905,42 @@ restore. For a hosted single-job comparison on the same commit, dispatch Gates w
 `gh workflow run gates.yml -f unit_baseline=true --ref <branch>`. Local `pnpm test`
 still discovers and runs all files in one invocation.
 
+#### Round 13 hunt split and timeout audit
+
+The hunt cases are distributed across four files. The Karlslust file also covers the Bleiche
+approach. The chases file covers the frost patrol, the scripted chases and the present-day
+drive. The two July files divide both patrol routes by how the player responds to a warning.
+Both keep the authored walk and parameter matrices. Runtime Vitest collection before and after
+the split found 45 names each, with an empty sorted diff.
+
+Use the `wallMs` field in each shard artifact for the Vitest wall. For the Gates result, measure
+from the workflow attempt's start timestamp through completion of the final `Gates` job. This
+includes runner startup, dependency setup and the final report. Use the job and step timestamps
+to identify waits for runners and stalls during setup. A manual dispatch measures from dispatch,
+and a rerun measures from its own attempt start.
+
+| Before split | Vitest shard walls (s), 1 / 2 / 3 / 4 | Gates result (s) | Wait or setup on the critical path |
+| --- | --- | ---: | --- |
+| [48060664780, attempt 3](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48060664780/attempts/3) | 236.0 / 78.5 / 69.6 / 83.7 | 282 | Shard 1 reached Vitest 32 s after the attempt started |
+| [48082307185](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48082307185) | 143.5 / 76.9 / 88.4 / 55.0 | 188 | Shard 1 reached Vitest after 27 s |
+| [48084386990](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48084386990) | 185.6 / 104.2 / 73.7 / 69.4 | 767 | Shard 2 reached Vitest after 647 s, including a stalled pnpm cache restore |
+
+| [48102104629, train 31](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48102104629) | 123.4 / 55.2 / 90.8 / 105.4 | 237 | Shard 1 reached Vitest after 28 s. The aggregate job started 69 s after that shard finished |
+
+
+The [first hunt split run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48103082517)
+passed the aggregate check for all 305 files. Its Vitest shard walls were
+93.0 / 69.0 / 60.9 / 52.3 s. The indoor wayfinding file occupied 91.1 s on shard 1.
+The July indoor scenario now runs in its own file, preserving all five indoor cases.
+Gates took 326 s. Shard 1 started 83 s after dispatch and spent 133 s in setup before
+Vitest ran.
+
+Local train 31 baseline on a machine reporting 18 logical CPUs and load below 8 was 73.96 s
+for `pnpm test` (302 files and 4,682 cases, all passed). The local configuration keeps Vitest's
+default fork pool and worker selection (17 available workers on that machine). For a future local comparison on a busy machine, try an
+explicit lower `--maxWorkers` to test for contention. The round 13 package allows one full local
+run, so it uses hosted runs for the after measurement.
+
 The browser plan still builds Vite once and shares `e2e-dist` with Quick and all regular
 shards. The Chromium cache key is scoped to the runner OS, architecture and Playwright
 version, so unrelated lockfile changes can use it. A restored legacy key with the same

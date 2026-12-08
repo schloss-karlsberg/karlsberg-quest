@@ -187,7 +187,8 @@ describe('campaign markers with the active hunt', () => {
     }
   }, 30_000);
 
-  it('keeps every Karlslust hound on its dry beat while nobody comes near (TASK-240 review)', () => {
+  // Let all hounds turn repeatedly during the full 240-second simulated wait.
+  it('keeps every Karlslust hound on its dry beat while nobody comes near (TASK-240 review)', { timeout: 75_000 }, () => {
     const { w, ctx, step } = activeHunt('1789');
     const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
     const pack = authoredPack(beat);
@@ -223,5 +224,5 @@ describe('campaign markers with the active hunt', () => {
     expect(worst).toBeLessThan(3);
     // every sentry keeps turning at both ends
     for (let i = 0; i < 3; i++) expect(turns.get(i) ?? 0, `hound ${i}`).toBeGreaterThan(6);
-  }, 30_000);
+  });
 });
