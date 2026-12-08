@@ -442,7 +442,7 @@
       "climax": true,
       "checkpoint": "k3_2",
       "enter": [
-        { "do": "flag", "set": { "fire.hold": true } },
+        { "do": "flag", "set": { "fire.hold": true, "festsaal.erklaert": null } },
         { "do": "memorial", "id": "k3.festsaal", "room": "B01.2.og-festsaal" },
         { "do": "npc", "op": "spawn", "npc": "hanne", "room": "B01.2.og-festsaal", "x": 1264.99, "z": -1123.83, "era": "1793-07", "chapter": "k3h", "yaw": 5, "mood": "warm" },
         { "do": "flag", "set": { "npc.hush": "hanne" } },
@@ -499,8 +499,15 @@
               "wait": true,
               "until": { "any": [{ "not": { "era": "1793-07" } }, { "flag": "festsaal.took" }] }
             },
-            { "do": "meter", "id": "k3.wahl", "active": true, "seconds": 90, "label": "Hanne wartet", "full": "none", "prominent": true }
+            { "do": "flag", "set": { "festsaal.erklaert": true } }
           ]
+        },
+        {
+          "id": "uhr",
+          "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "flag": "festsaal.erklaert" }, { "not": { "flag": "festsaal.took" } }] },
+          "repeat": true,
+          "sameEra": true,
+          "do": [{ "do": "meter", "id": "k3.wahl", "active": true, "seconds": 90, "label": "Hanne wartet", "full": "none", "prominent": true }]
         },
         {
           "id": "arm",

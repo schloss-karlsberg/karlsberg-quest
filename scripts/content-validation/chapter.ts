@@ -125,6 +125,8 @@ export class Chapter {
   private readonly meters = new Set<string>();
   /** Gauges the settling beat starts itself (enter, reactions, exit). */
   private beatMeters = new Set<string>();
+  /** Flags a reaction of the settling beat sets after a line it waits for (the search never waits for one). */
+  private beatFlags = new Set<string>();
   private readonly history: Event[] = [];
   private beatStart = 0;
   private changed = false;
@@ -439,10 +441,13 @@ export class Chapter {
         message: `no reachable quest state for ${JSON.stringify(c.quest)} in this scope` }, seen);
     } else if (!negated && ('flag' in c || 'chosen' in c || 'reading' in c || 'meter' in c || 'have' in c || 'talked' in c)) {
       // The search acts at once (the Festsaal choice is taken as its things appear), so a gauge the
-      // beat starts after spoken lines never runs here: its start in this beat is its producer.
+      // beat starts after spoken lines never runs here: its start in this beat is its producer. The
+      // same for a flag a reaction of the beat sets once its lines are over (the Festsaal's
+      // `festsaal.erklaert`, which lets the gauge start only in the hall).
       this.findings.observe({ level: 'warning', file: this.input.file, id: where,
         message: `no reachable producer for ${JSON.stringify(c)} while this condition is in scope` },
-        this.possible(c, chapter) || ('meter' in c && this.beatMeters.has(c.meter.id)));
+        this.possible(c, chapter) || ('meter' in c && this.beatMeters.has(c.meter.id)) ||
+          ('flag' in c && c.eq === undefined && this.beatFlags.has(c.flag)));
     }
   }
 
@@ -900,6 +905,8 @@ export class Chapter {
     const reactions = [...story.on ?? [], ...beat.on ?? []];
     this.beatMeters = new Set([...beat.enter ?? [], ...(beat.on ?? []).flatMap(r => r.do), ...beat.exit ?? []]
       .flatMap(a => a.do === 'meter' && a.active ? [a.id] : []));
+    this.beatFlags = new Set((beat.on ?? []).flatMap(r => r.do.filter((_a, i) => r.do.slice(0, i).some(b => b.do === 'say' && b.wait)))
+      .flatMap(a => a.do === 'flag' ? Object.entries(a.set ?? {}).filter(([, v]) => v !== null && v !== false).map(([k]) => k) : []));
     const repeatCounts = new Map<Reaction, number>();
     const rearm = new Set<Reaction>();
     for (;;) {

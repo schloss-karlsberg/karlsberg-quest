@@ -230,10 +230,15 @@ describe('the Festsaal beat as written', () => {
     expect(retten.text_de).not.toContain('in der Mitte');
   });
 
-  it('starts the gauge after both explaining lines, in the same list, and ends the choice only by it', () => {
+  it('starts the gauge after both explaining lines, only in the hall, and ends the choice only by it', () => {
     const wahl = (k3_4.on ?? []).find((reaction) => reaction.id === 'wahl')!.do;
-    expect(wahl.map((a) => (a.do === 'say' ? `${a.line}${a.wait ? '+wait' : ''}` : a.do))).toEqual(['hanne.k3.05+wait', 'laub.k3.festsaal_wahl+wait', 'meter']);
-    const gauge = wahl[2] as Extract<Action, { do: 'meter' }>;
+    expect(wahl.map((a) => (a.do === 'say' ? `${a.line}${a.wait ? '+wait' : ''}` : a.do))).toEqual(['hanne.k3.05+wait', 'laub.k3.festsaal_wahl+wait', 'flag']);
+    expect(wahl[2]).toMatchObject({ set: { 'festsaal.erklaert': true } });
+    // the gauge waits on the explanation AND the hall: a list that ran to its end on the stair starts nothing
+    const uhr = (k3_4.on ?? []).find((reaction) => reaction.id === 'uhr')!;
+    expect(JSON.stringify(uhr.when)).toContain('"flag":"festsaal.erklaert"');
+    expect(JSON.stringify(uhr.when)).toContain(`"flag":"interior.room","eq":"${HALL}"`);
+    const gauge = uhr.do[0] as Extract<Action, { do: 'meter' }>;
     expect(gauge).toMatchObject({ id: 'k3.wahl', active: true, full: 'none', label: 'Hanne wartet' });
     expect(gauge.seconds).toBeGreaterThanOrEqual(90);
     const arm = (k3_4.on ?? []).find((reaction) => reaction.id === 'arm')!;
@@ -375,6 +380,36 @@ describe('the Festsaal choice in play', () => {
     g.step(3);
     expect(g.said.slice(lines).map((line) => line.id).filter((id) => EXPLAINING.includes(id))).toEqual([]);
     expect(g.gauge()!.value).toBeLessThan(0.05);
+  });
+
+  it('starts no limit outside the hall when the player steps out while the lines are still spoken', async () => {
+    // Review of PR 222: the gauge was the last action of the list that speaks the lines, so it
+    // started when the second line ended wherever the player was. The trigger that stops it
+    // outside fires on the way out only, so the limit ran on the stair and chose „nichts“ there.
+    const g = await game();
+    g.enterHall();
+    g.step(2);
+    expect(g.gauge()).toBeUndefined();
+    g.leaveHall();
+    g.step(150);
+    expect(g.gauge()).toBeUndefined();
+    expect(g.beat()).toBe('k3_4');
+    expect(g.state.state.flags['festsaal.took']).toBeUndefined();
+    // back in, the limit runs from empty
+    g.enterHall();
+    g.step(3);
+    expect(g.gauge()!.value).toBeLessThan(0.05);
+  });
+
+  it('starts no limit in today when the fire catches the player while the lines are spoken', async () => {
+    const g = await game();
+    g.enterHall();
+    g.step(2);
+    g.state.mutable.flags['interior.room'] = null as unknown as string;
+    g.era.set('today');
+    g.step(150);
+    expect(g.gauge()).toBeUndefined();
+    expect(g.state.state.flags['festsaal.took']).toBeUndefined();
   });
 
   it('takes a thing at once, also while the lines are still spoken, and drops the rest of the explanation', async () => {
