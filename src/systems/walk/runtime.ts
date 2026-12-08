@@ -180,6 +180,11 @@ interface GroupRt {
   waitSettle?: number;
   /** Implicit group of a single `follow` npc. */
   implicit?: boolean;
+  /**
+   * A gather that faces the player (the group photo): the heading of the arc, set once from where
+   * the player stood, so the group forms up beyond its guide and does not wheel as the player moves.
+   */
+  posedYaw?: number;
 }
 
 export interface WalkRuntimeOpts {
@@ -441,6 +446,7 @@ export class WalkRuntime {
       if (r.r) g.r = r.r;
       else delete g.r;
     }
+    delete g.posedYaw;
     g.assign = [];
   }
 
@@ -562,6 +568,12 @@ export class WalkRuntime {
 
   // ---- slots ---------------------------------------------------------------------------------
 
+  /** The npc leads or centres a group gathered to face the player (`gather … face: player`). */
+  private posesForPlayer(npc: string): boolean {
+    for (const g of this.groups.values()) if (g.mode === 'gather' && g.face === 'player' && (g.leader === npc || g.around === npc)) return true;
+    return false;
+  }
+
   private posOf(id: string | undefined): { x: number; z: number } | undefined {
     if (!id) return undefined;
     if (id === 'player') return this.o.world.player();
@@ -580,7 +592,10 @@ export class WalkRuntime {
       if (c === L && stop?.slots && stop.slots.length >= n) {
         return stop.slots.slice(0, n).map(([x, z]) => ({ x, z, yaw: headingOf(face.x - x, face.z - z) }));
       }
-      return gatherSlots(n, { x: c.x, z: c.z, yaw: (c === L ? w?.yaw : undefined) ?? c.yaw }, face, g.r ?? [3, 7]);
+      // facing the player (the group photo): the arc stands beyond the guide, seen from the player
+      if (g.face === 'player' && g.posedYaw === undefined && face !== c) g.posedYaw = Math.atan2(-(c.x - face.x), -(c.z - face.z));
+      const base = g.face === 'player' ? g.posedYaw : undefined;
+      return gatherSlots(n, { x: c.x, z: c.z, yaw: base ?? (c === L ? w?.yaw : undefined) ?? c.yaw }, face, g.r ?? [3, 7]);
     }
     if (mode === 'lane') return laneSlots(n, this.pathBehind(g.leader), hash(g.id));
     return followSlots(n, { x: L.x, z: L.z, yaw: w?.yaw ?? L.yaw }, g.spacing ?? [1.2, 4], hash(g.id));
@@ -739,7 +754,9 @@ export class WalkRuntime {
         n.speed = w.speedNow;
         const speaking = this.activeSpeaker !== null && this.activeSpeaker === speakerFor(w.npc);
         const address = speaking && n.speed === 0 && Math.hypot(p.x - n.x, p.z - n.z) < 12;
-        n.yaw = turnTo(n.yaw, address ? facing(n, p) : w.yaw, turn);
+        // a guide whose group gathers facing the player (the group photo) turns to the player too
+        const posing = n.speed === 0 && this.posesForPlayer(w.npc);
+        n.yaw = turnTo(n.yaw, address || posing ? facing(n, p) : w.yaw, turn);
       }
       for (const e of evs) this.walkEvent(w, e);
     }

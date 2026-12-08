@@ -9,7 +9,11 @@ import { EventBus } from '../src/core/events';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import animals from '../src/systems/animals';
 import { createStorySlice } from '../src/systems/story/engine';
+import photoTargets from '../content/photo/targets.json';
 import { ENEMIES } from '../src/rpg/enemies';
+import { CROWD_STAR, judgeShot, type PhotoView, type Vec3 } from '../src/systems/photo/core';
+import { targetFromData, validatePhotoTargets, type PhotoTargetData } from '../src/systems/photo/data';
+import { TIP_GROUP_DE, shotTip } from '../src/systems/photo/visibility';
 import { deriveStats } from '../src/rpg/stats';
 import type { EnemyGroupState } from '../src/rpg/types';
 import { headingOf, upsertGroup } from '../src/systems/combat/rules';
@@ -320,3 +324,50 @@ describe('the deer stop after a flight (R21-4)', () => {
     }
   });
 });
+
+describe('the group photo: the group faces the visitor, three stars from the front (R21-5)', () => {
+  const data = (photoTargets.targets as PhotoTargetData[]).find((t) => t.id === 'tour.gruppe')!;
+  const flat = { heightAt: () => 0 };
+  // Gerold at the origin facing south (+z, yaw π), his group in an arc 3 to 5 m behind him
+  const guide: Vec3 = { x: 0, y: 1.1, z: 0 };
+  const group: Vec3[] = [guide, ...[-2, -1, 0, 1, 2].map((i) => ({ x: i * 1.2, y: 1.1, z: -3.5 - Math.abs(i) * 0.3 }))];
+  // before the fix the visitors stood round him, to his sides
+  const around: Vec3[] = [guide, ...[-4, -3, 3, 4, 5].map((x) => ({ x, y: 1.1, z: 0.5 }))];
+  const gruppe = (yaw: number, crowd = group) => ({ ...targetFromData(data, flat.heightAt), at: () => guide, facing: () => yaw, crowd: () => crowd });
+  /** The lens `d` m south of Gerold (or north: `side` -1), looking at him. */
+  const lens = (d: number, side = 1, fovV = 60): PhotoView => ({ x: 0, y: 1.6, z: side * d, yaw: side > 0 ? 0 : Math.PI, pitch: 0, fovV, aspect: 16 / 9, angularSpeed: 0 });
+
+  it('asks the photo system for Gerold\'s front and the group in the frame', () => {
+    expect(data.frame).toMatchObject({ front: true, group: true });
+    expect(validatePhotoTargets('targets.json', photoTargets).errors).toEqual([]);
+    expect(t2bGather()).toEqual({ do: 'npc', op: 'gather', group: 'fuehrung', around: 'imhoff', face: 'player' });
+  });
+
+  it('gives a back view from 2 m two stars, not „Perfekt!“, and says how to get the third', () => {
+    const r = judgeShot([gruppe(Math.PI)], 'today', lens(2, -1), flat);
+    expect(r.good).toEqual(['tour.gruppe']);
+    expect(r.stars).toBe(2);
+    expect(r.details[0]!.short).toBe('back');
+    expect(shotTip(r, () => 26)).toBe(TIP_GROUP_DE);
+  });
+
+  it('gives Gerold alone from the front, the group cut off, two stars', () => {
+    const r = judgeShot([gruppe(Math.PI, around)], 'today', lens(2, 1, 30), flat);
+    expect(r.good).toEqual(['tour.gruppe']);
+    expect(r.stars).toBe(2);
+    expect(r.details[0]!.short).toBe('crowd');
+  });
+
+  it('gives the group from the front, roughly in the frame, three stars; still easy', () => {
+    const r = judgeShot([gruppe(Math.PI)], 'today', lens(7), flat);
+    expect(r).toMatchObject({ good: ['tour.gruppe'], stars: 3, verdict: 'perfekt' });
+    // a little off to the side is still the front, and part of the group may be cut off
+    const side = judgeShot([gruppe(Math.PI - 1)], 'today', lens(7), flat);
+    expect(side.stars).toBe(3);
+    expect(CROWD_STAR).toBeLessThanOrEqual(0.6);
+  });
+});
+
+function t2bGather(): Action | undefined {
+  return beat('t2b').enter!.find((a) => a.do === 'npc');
+}

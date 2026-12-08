@@ -401,13 +401,20 @@ class Photo {
     for (const d of (targetsFile as unknown as PhotoTargetFile).targets ?? []) {
       const speaker = d.npc;
       if (!speaker) continue;
+      const personNow = () => {
+        const person = ctx.era.current === d.era ? ctx.people?.bySpeaker(speaker) : undefined;
+        return person && person.root.visible ? person : null;
+      };
       this.offs.push(attachTarget(d.id, {
         at: () => {
-          const person = ctx.era.current === d.era ? ctx.people?.bySpeaker(speaker) : undefined;
-          if (!person || !person.root.visible) return null;
+          const person = personNow();
+          if (!person) return null;
           const { x, y, z } = person.root.position;
           return { x, y: y + person.info.height * 0.6, z };
         },
+        // the third star from the front, with the group in the picture (round 21)
+        ...(d.frame.front ? { facing: () => personNow()?.root.rotation.y ?? null } : {}),
+        ...(d.frame.group ? { crowd: () => (ctx.tourCrowd.visitors?.() ?? []).map((c) => ({ x: c.x, y: c.y + 1.1, z: c.z })) } : {}),
       }));
     }
     this.placeholders();

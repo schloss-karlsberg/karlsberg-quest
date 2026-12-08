@@ -39,8 +39,8 @@
       "label_de": "Die Gruppe am Wanderparkplatz",
       "npc": "imhoff",
       "r": 2.4,
-      "frame": { "minFrac": 0.1, "centre": "any", "maxDist": 26 },
-      "note": "The tour's first photo (t2b, round twenty): Gerold asks for a group photo at the car park. Anchored to the guide; the photo system follows his figure. Easy on purpose: the deer are the second, harder picture."
+      "frame": { "minFrac": 0.1, "centre": "any", "maxDist": 26, "front": true, "group": true },
+      "note": "The tour's first photo (t2b, round twenty): Gerold asks for a group photo at the car park. Anchored to the guide; the photo system follows his figure. Easy on purpose: the deer are the second, harder picture. Round 21: the group turns to the visitor (gather facing the player), and the third star needs Gerold from the front with most of the group in the frame; any good shot still gets his thanks."
     }
   ],
   "cards": []

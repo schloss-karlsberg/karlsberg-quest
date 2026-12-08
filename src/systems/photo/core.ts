@@ -84,6 +84,13 @@ export interface PhotoTargetDef {
   fallbackStars?: number;
   /** Other target ids that must be good in the same shot (both deer). */
   needAll?: string[];
+  /**
+   * Where the subject faces (radians, player convention: 0 faces −z), or null when unknown. When
+   * given, the third star needs the lens in front of it (within FRONT_STAR of its facing).
+   */
+  facing?: () => number | null;
+  /** The people a group picture is of (chest height). When given, the third star needs CROWD_STAR of them in the frame. */
+  crowd?: () => readonly Vec3[];
   /** False = alerted: the shot does not count (animals; WP-17 supplies it). */
   calm?: () => boolean;
   /**
@@ -166,7 +173,7 @@ export interface TargetJudgement {
   /** Measured targets only: the share (0..1) of the silhouette that nothing hid. */
   seen?: number;
   /** A good measured target without the third star: what it fell short of (cover first, then size, then distance). */
-  short?: 'cover' | 'size' | 'far';
+  short?: 'cover' | 'size' | 'far' | 'back' | 'crowd';
   /** Counted only because the fallback distance or framing threshold applied. */
   fallback: boolean;
   /** The target's `state()` at the shot (good targets with a getter only). */
@@ -204,6 +211,31 @@ export const SEEN_MIN = 0.35;
 export const SEEN_CLEAR = 0.7;
 /** … and the subject this many times its `minFrac` of the frame height (the deer: 2× from the sneak path, or very close). */
 export const BIG_STAR = 1.8;
+/** A subject with a `facing` earns the third star only from the front: the lens within this angle (radians) of where it faces. */
+export const FRONT_STAR = (80 * Math.PI) / 180;
+/** A group picture (`crowd`) earns the third star with this share of its people in the frame. */
+export const CROWD_STAR = 0.6;
+
+/** The lens is in front of a subject at `c` that faces `yaw` (player convention), within FRONT_STAR. */
+export function facesLens(yaw: number, c: { x: number; z: number }, lens: { x: number; z: number }): boolean {
+  const dx = lens.x - c.x;
+  const dz = lens.z - c.z;
+  if (Math.hypot(dx, dz) < 1e-6) return true;
+  const toLens = Math.atan2(-dx, -dz);
+  const d = Math.atan2(Math.sin(toLens - yaw), Math.cos(toLens - yaw));
+  return Math.abs(d) <= FRONT_STAR;
+}
+
+/** Share of the points inside the frame (in front of the lens, within the borders). */
+export function shareInFrame(v: PhotoView, points: readonly Vec3[]): number {
+  if (!points.length) return 1;
+  let n = 0;
+  for (const p of points) {
+    const q = project(v, p);
+    if (q.depth > 0 && Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1) n++;
+  }
+  return n / points.length;
+}
 
 const smooth = (v: number) => (Number.isFinite(v) ? v : 0);
 
@@ -321,6 +353,13 @@ export function judgeTarget(t: PhotoTargetDef, v: PhotoView, w: PhotoWorld, fall
         else if (frac < BIG_STAR * t.minFrac) out.short = 'size';
         else if (!close) out.short = 'far';
       }
+      // a person seen from behind, or a group picture with most of the group cut off, is a good
+      // picture but not „Perfekt!“ (round 21: Gerold's back from 2 m earned three stars)
+      if (!out.short && t.facing) {
+        const yaw = t.facing();
+        if (yaw !== null && Number.isFinite(yaw) && !facesLens(yaw, c, v)) out.short = 'back';
+      }
+      if (!out.short && t.crowd && shareInFrame(v, t.crowd()) < CROWD_STAR) out.short = 'crowd';
       const canVerifyPerfect = t.kind !== 'animal' || !w.seen || seen !== undefined;
       out.stars = close && !out.short && canVerifyPerfect ? 3 : 2;
       out.verdict = out.stars === 3 ? 'perfekt' : 'gut';
@@ -510,6 +549,9 @@ export interface PhotoLiveBinding {
   at: () => Vec3 | null;
   calm?: () => boolean;
   state?: () => string;
+  /** See PhotoTargetDef.facing / crowd. */
+  facing?: () => number | null;
+  crowd?: () => readonly Vec3[];
 }
 
 /**
@@ -555,7 +597,7 @@ function animalsReportDeer(a: Record<string, unknown>): boolean {
 export class PhotoCore {
   readonly targets = new Map<string, PhotoTargetDef>();
   /** Live bindings per target id, a stack of handles (the top one is active). */
-  private readonly bindings = new Map<string, { base: Pick<PhotoTargetDef, 'at' | 'calm' | 'state'>; stack: PhotoLiveBinding[] }>();
+  private readonly bindings = new Map<string, { base: Pick<PhotoTargetDef, 'at' | 'calm' | 'state' | 'facing' | 'crowd'>; stack: PhotoLiveBinding[] }>();
 
   /**
    * Bind a live position (and optionally calm / state) to a target by id. Bindings stack per id:
@@ -569,7 +611,7 @@ export class PhotoCore {
     if (!t) return null;
     let b = this.bindings.get(id);
     if (!b) {
-      b = { base: { at: t.at, calm: t.calm, state: t.state }, stack: [] };
+      b = { base: { at: t.at, calm: t.calm, state: t.state, facing: t.facing, crowd: t.crowd }, stack: [] };
       this.bindings.set(id, b);
     }
     const handle: PhotoLiveBinding = { ...live };
@@ -601,6 +643,8 @@ export class PhotoCore {
       t.at = top ? top.at : b.base.at;
       t.calm = top?.calm ?? b.base.calm;
       t.state = top?.state ?? b.base.state;
+      t.facing = top?.facing ?? b.base.facing;
+      t.crowd = top?.crowd ?? b.base.crowd;
     }
     if (!b.stack.length) this.bindings.delete(id);
   }
@@ -614,7 +658,7 @@ export class PhotoCore {
     // a replaced target keeps its live bindings: the new def is the base, the top handle stays active
     const b = this.bindings.get(t.id);
     if (b) {
-      b.base = { at: t.at, calm: t.calm, state: t.state };
+      b.base = { at: t.at, calm: t.calm, state: t.state, facing: t.facing, crowd: t.crowd };
       this.applyBinding(t.id);
     }
   }

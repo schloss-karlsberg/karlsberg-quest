@@ -549,6 +549,39 @@ describe('walk system', () => {
     expect(MEMBERS.some((m) => s.rt.npcs.get(m)!.speed > 0)).toBe(true);
   });
 
+  it('gather facing the player (the group photo): the group forms up beyond the guide, and he turns round too', () => {
+    const s = setup();
+    s.req({ op: 'walk', npc: 'imhoff', route: ROUTE.id, to: 'parkplatz' });
+    s.req({ op: 'group', group: 'fuehrung', leader: 'imhoff', members: MEMBERS });
+    s.step(20);
+    const L = s.rt.npcs.get('imhoff')!;
+    // the visitor stands behind the guide, who looks up the hill (round 21: his back was in the photo)
+    const back = s.rt.walkers.get('imhoff')!.yaw;
+    s.player.x = L.x + Math.sin(back) * 6;
+    s.player.z = L.z + Math.cos(back) * 6;
+    s.req({ op: 'gather', group: 'fuehrung', around: 'imhoff', face: 'player' });
+    s.step(15);
+    const toPlayer = (n: { x: number; z: number }) => Math.atan2(-(s.player.x - n.x), -(s.player.z - n.z));
+    const off = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    expect(off(L.yaw, toPlayer(L))).toBeLessThan(0.2);
+    const guideDist = Math.hypot(L.x - s.player.x, L.z - s.player.z);
+    for (const m of MEMBERS) {
+      const n = s.rt.npcs.get(m)!;
+      expect(Math.hypot(n.x - s.player.x, n.z - s.player.z)).toBeGreaterThan(guideDist);
+      expect(off(n.yaw, toPlayer(n))).toBeLessThan(0.35);
+    }
+    // the arc stays put while the visitor walks round to frame it
+    const before = MEMBERS.map((m) => ({ ...s.rt.npcs.get(m)! }));
+    s.player.x += 4;
+    s.step(3);
+    MEMBERS.forEach((m, i) => expect(Math.hypot(s.rt.npcs.get(m)!.x - before[i]!.x, s.rt.npcs.get(m)!.z - before[i]!.z)).toBeLessThan(0.3));
+    // walking on, the guide faces his way again
+    s.req({ op: 'release', group: 'fuehrung' });
+    s.req({ op: 'walk', npc: 'imhoff', route: 'p-fuehrung', to: 'abzweig' });
+    s.step(2);
+    expect(L.speed).toBeGreaterThan(0);
+  });
+
   it('despawn disposes the whole group', () => {
     const s = setup();
     demo(s);
