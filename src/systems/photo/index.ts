@@ -927,11 +927,21 @@ class Photo {
   private placeCard(dt: number): void {
     const c = this.card;
     // stubbed DOMs in unit tests have no layout
-    if (typeof c.getBoundingClientRect !== 'function' || typeof c.classList?.contains !== 'function' || c.classList.contains('kq-hidden')) return;
+    if (typeof c.getBoundingClientRect !== 'function' || typeof c.classList?.contains !== 'function') return;
+    const s = c.style;
+    if (c.classList.contains('kq-hidden')) {
+      // hidden: back to the CSS place for the next card
+      if (c.hasAttribute('data-moved')) {
+        s.left = s.top = s.right = s.bottom = s.scale = s.transformOrigin = '';
+        c.removeAttribute('data-moved');
+      }
+      this.cardPlaceKey = '';
+      this.cardPlaceIn = 0;
+      return;
+    }
     this.cardPlaceIn -= dt;
     if (this.cardPlaceIn > 0) return;
     this.cardPlaceIn = 0.1;
-    const s = c.style;
     s.left = s.top = s.right = s.bottom = s.scale = s.transformOrigin = '';
     const own = c.getBoundingClientRect();
     if (!own.width) return;
@@ -941,7 +951,9 @@ class Photo {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       const cs = getComputedStyle(el);
-      if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) < 0.05) continue;
+      // a card or prompt that is fading in counts at once; a tracker that stepped back does not
+      const coming = el.matches('.kqs-dlg.kqs-show, .kq-prompt.show');
+      if (cs.visibility === 'hidden' || cs.display === 'none' || (!coming && Number(cs.opacity) < 0.05)) continue;
       blockers.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
     }
     // the viewport inside the safe area: a fixed, invisible box with the safe insets as its edges

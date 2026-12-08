@@ -1031,8 +1031,14 @@ test('photo result card and dialogue card keep clear of each other and the contr
         + '<div class="kq-photo-verdict">Gutes Foto</div><div class="kq-photo-label">Die Gruppe am Wanderparkplatz</div>'
         + '<div class="kq-photo-tip">Für drei Sterne: von vorn, mit der ganzen Gruppe im Bild.</div>';
       card.classList.remove('kq-hidden');
-      for (let i = 0; i < 4; i++) k.step(0.15, { draw: false });
     }, touch);
+    // the photo system checks the card's place ten times a second of game time, between frames
+    for (let i = 0; i < 6; i++) {
+      await page.evaluate(() => new Promise<void>((ready) => {
+        window.kq!.step(0.15, { draw: false });
+        requestAnimationFrame(() => ready());
+      }));
+    }
     await drawOnce(page);
     await expect(page.locator(touch ? 'html[data-kq-touch]' : 'html:not([data-kq-touch])'), state).toHaveCount(1);
     const boxes = await page.evaluate(() => {
