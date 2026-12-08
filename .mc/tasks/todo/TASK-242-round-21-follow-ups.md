@@ -38,21 +38,36 @@ updated: 2026-12-08
 - [ ] At Karlslust, start north of the reported deep-water point around 1819/177. Keep the
   Rund and Bären counts open on an old save. Follow each gold detour from both banks and
   compare the tracker, map and world marker. The controller regression covers the real
-  Schwanenweiher-to-Rondell leg from 1852/248.
+  Schwanenweiher-to-Rondell leg from 1852/248. Review probe (marker follower, not committed):
+  from 1822/90, 1819/150, 1810/160, 1819/170 and 1845/165 the Rondell lead stays dry and
+  arrives; from 1830/160 and 1860/160 it runs down the east shore of the upper pond at
+  x ≈ 1876 and the controller, stepping exactly along the waterline, stalls at 1876/212.
+  Walk that east shore by hand and say whether a real player can get stuck there.
 - [ ] Time compulsory passive stretches with sound and without skipping. Check the Musterung
   and escorts in Der Hof, the Orangerie and Wachbuch echoes, the wagons, Jost and the spring
   closing card in Die Flucht, the Festsaal choice and kennel in Der Nachmittag, and the
   Westblick, Brunnen, kennel finale, and all three ending handoffs. Record start and release
-  game times, including any time when the objective marker allows onward movement. The
-  subtitle-only spring dialogue reached the completion-card beat in 15.4 s from a realistic
-  Continue. The 7 s completion beat and the actual recordings still need a contiguous timing
-  with the chosen gate branch.
-- [ ] Revisit the July patrols when leaving the palace for the Holländische Gärtnerei and
-  from its gate to the Streuner on the Zwinger approach. Stay crouched and unlit once, walk
-  upright and lit once, and compare stopping and continuing after a growl while unlit.
-  Repeat with arrival waits. Log where the eye fills or settles, and whether repeated stops
-  safely cross most of a patrol. Also check the marker when leaving a lit approach and when
-  the pack releases the player at the garden gate.
+  game times, including any time when the objective marker allows onward movement. Measured
+  subtitle-only (reduced motion, no recordings): the spring dialogue `k2_12` → `k2_13` →
+  `k2_13b` takes 13.7 s to the completion card (15.4 s on b5123f79, 17.6 s before #215); with the gate callback
+  (`k2_12-licht` / `k2_12-dunkel`) and the 7 s card `k2_13b` it stays above 20 s
+  (about 25 s). The July table `k3_10` plus the cold smoke `k3_11` now end when their lines
+  are heard (about 17 s instead of a fixed 30 s; `k3_11` keeps at least 10.5 s for the smoke).
+  With recordings the lines may run longer: time both from Continue at the spring and at the table.
+- [ ] July patrols (`k3_6` garden after the Festsaal, `k3_7` from the Pforte to the Streuner).
+  Both now use three sentry beats east of the marked route (garden around 1300/−1218 to
+  1310/−1256, Zwinger around 1278–1294/−1408 to −1460). Daytime: keep the lantern out. On
+  keyboard and on a 667 × 375 touch device, play each patrol five ways and log growls, chases
+  and catches:
+  1. Crouched all the way: expect no growl.
+  2. Upright, ignoring the growl: expect a growl most of the time and a chase every time.
+  3. Upright, crouch at the growl and keep going: expect no chase.
+  4. Upright, stop at the growl and wait until the eye has fully closed (about 9 s), then walk:
+     expect no chase. Check that the draining eye reads as "still watching".
+  5. Upright, stop at the growl and walk on as soon as the hounds go quiet (eye still half
+     full): expect a chase without a second growl. Say whether that reads as fair.
+  Also check the marker when the pack releases the player at the garden gate, and that no
+  hound walks into a wall, a hedge or the jaguar's path in a way that looks broken.
 - [ ] Check the July Raffschatten near Hanne in the Küchenhof and the Kabinett, Soll at the
   Registratur, and Peter by the chair. Start on the marker and advance toward the NPC during
   each fight. Log whether a reachable talk prompt can stop the encounter and whether it is

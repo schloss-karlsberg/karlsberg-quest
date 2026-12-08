@@ -1119,6 +1119,13 @@ Round-4 (polish: set dressing) integration rules:
   K2 sneak) pick up no prints at all; their sight cones and hearing decide the sneak. Once they have
   noticed you, the searching pack picks your prints up where it lost you (`PackSim.scanForTrail`). A cue with no valid positive stride uses the usual 1.4 m spacing.
   Each segment uses at most 1800 terrain samples, spread across its full length.
+- Patrol warning (`mode: 'patrol'`, `PackSim.think` / `perceive`): a growl gives three game
+  seconds. Stopping, crouching or putting out a lit lantern answers it; a player who is still
+  walking upright when the window ends is chased (`warningIgnored`). After the calm the hounds
+  settle for six seconds: a still, unlit player beyond 4 m stays unseen, the HUD alert drains
+  from 0.3 to zero, and a new growl inside the settle comes without a warning (`patrolWary`).
+  The four sneak patrols (Karlslust `k1_11`, February `k2_2`, July garden `k3_6` and Zwinger
+  `k3_7`) all walk authored `beats`.
 - Emits `hunt:alert`, `hunt:horn {signal, x, z, mode}`, `hunt:finale`, `hunt:start`, `hunt:end {reason}`,
   `hunt:tracking`, `hunt:goal`, `hunt:rest`, `hunt:read`, `lantern:toggle/oil/empty`,
   `player:caught {by:'pack', soft?}` (2.0 s into the caught sequence). Writes `flags.lanternLit`
