@@ -32,7 +32,7 @@ import { deriveStats } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyGroupState } from '../../rpg/types';
 import { h } from '../../ui/dom';
 import { type SettingsRow, addSettingsRows } from '../../ui/settings';
-import { actionLabel } from '../../ui/actionLabel';
+import { actionLabel, bannlichtKey } from '../../ui/actionLabel';
 import { Frustum, Matrix4, Quaternion, Vector3 } from 'three';
 import { atmosphere } from '../../world/atmosphere';
 import { lanternPose } from '../hunt/lantern';
@@ -842,25 +842,17 @@ class Combat {
     for (const c of this.deferredCaptions.splice(0)) this.hud.caption(c.text, c.cls, c.ms, true);
   }
 
-  /** The Bannlicht rule was shown within the last 12 s of game time. */
-  private immuneHintRecent(): boolean {
-    const last = this.lastCaption.get('immuneHint');
-    return last !== undefined && this.ctx.loop.time - last < 12;
-  }
-
-  /**
-   * „Ungreifbar – erst Bannlicht (G), dann zuschlagen.“ at the first bounced hit and again while the
-   * player keeps hitting in vain (every third bounce, the sim's immuneHint): pinned, also with
-   * subtitles off, and on touch the Bannlicht button lights up (round thirteen R13-10: a new player
-   * died at the Irrlichter without seeing the rule).
-   */
-  private showImmuneHint(refilled: boolean): void {
+  /** Give the prerequisite once per encounter, even with dialogue subtitles turned off. */
+  private showBannlichtHint(e: Enemy): void {
     const ctx = this.ctx;
-    this.lastCaption.set('immuneHint', ctx.loop.time);
-    const hint = t(ctx.input.touchMode ? 'combat.immuneHint.touch' : 'combat.immuneHint', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') });
-    // The player needs this instruction while the fight is holding back automatic notices.
-    this.caption(hint + (refilled ? ` ${t('combat.immuneRefill')}` : ''), 'info', 3200, true);
-    if (ctx.input.touchMode) ctx.events.emit('touch:cue', { button: 'bannlicht', ms: 3200 });
+    const id = `bannlicht:${e.group}`;
+    if (this.lastCaption.has(id)) return;
+    this.lastCaption.set(id, ctx.loop.time);
+    const hint = t(ctx.input.touchMode ? 'combat.bannFirst.touch' : 'combat.bannFirst', {
+      key: bannlichtKey(ctx.input),
+    });
+    this.caption(hint, 'info', 2400, true);
+    if (ctx.input.touchMode) ctx.events.emit('touch:cue', { button: 'bannlicht', ms: 2400 });
   }
 
   private captionOnce(key: string, text: string, cls = '', every = 4, ms = 1600): void {
@@ -1061,7 +1053,8 @@ class Combat {
         if (ev.armored) {
           if (!st.reducedMotion) this.visuals.glance(x, y, z);
           this.audio.clank(this.posOf(e, 1));
-          this.captionOnce('bounce', t('combat.bounce'), 'info', 2, 900);
+          if (e.kind === 'schuldbuch') this.showBannlichtHint(e);
+          else this.captionOnce('bounce', t('combat.bounce'), 'info', 2, 900);
         } else {
           if (!st.reducedMotion) this.visuals.hit(e.def.family, x, y, z, ev.dirX, ev.dirZ, ev.heavy || ev.finisher || ev.weak, st.reducedFlash);
           this.audio.hit(this.posOf(e, 1), e.def.family, ev.heavy, ev.finisher);
@@ -1110,8 +1103,7 @@ class Combat {
         if (!rm) this.visuals.glance(e.x, e.y + 0.5, e.z);
         this.audio.immune(this.posOf(e, 0.5));
         if (this.safe) this.captionOnce('safe', t('combat.safe'), 'info', 8);
-        else if (!this.immuneHintRecent()) this.showImmuneHint(false);
-        else this.captionOnce('immune', t(ctx.input.touchMode ? 'combat.immune.touch' : 'combat.immune', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') }), 'info', 6, 2600);
+        else this.showBannlichtHint(e);
         if (st.damageNumbers !== false) this.hud.number('–', e.x, e.y + 0.8, e.z, 'immune', undefined, this.numberSpan(e));
         break;
       }
@@ -1125,7 +1117,7 @@ class Combat {
       }
       case 'immuneHint': {
         this.audio.whiff();
-        this.showImmuneHint(ev.refilled);
+        if (ev.refilled) this.captionOnce('immuneRefill', t('combat.immuneRefill'), 'info', 12);
         break;
       }
       case 'reform': {

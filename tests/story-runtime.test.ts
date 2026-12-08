@@ -399,6 +399,39 @@ it.each([false, true])('teaches the Karlslust sneak when the final Irrlicht fall
   expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining(touchMode ? 'Ducken' : '(C)'), 'receipt');
 });
 
+it.each([
+  ['q.k1.lohn', { soll: 1, zeichen: 1 }, 'k1', 'k1_3', '1789', 1300, -1254, false, 'Bannlicht (J)'],
+  ['q.k1.karlslust', { terrasse: 1, rund: 1, baeren: 1 }, 'k1', 'k1_11', '1789', 1852, 248, true, 'Bannlicht antippen'],
+  ['q.k2.parforce', { kalk: 1 }, 'k2', 'k2_11', '1793-02', 819, -875, false, 'Bannlicht (J)'],
+  ['q.k3.strohmann', { hof: 1 }, 'k3', 'k3_5', '1793-07', 1222, -1114, false, 'Von hinten treffen'],
+  ['q.k4.steinplatz', { anschlag: 1 }, 'k4', 'k4_5', '1796', 1224, -1116, true, 'Die Gelenke von der Seite'],
+] as const)('shows the combat prerequisite in the live tracker for %s', async (id, counts, chapter, step, era, x, z, touchMode, hint) => {
+  const initial = createInitialState();
+  initial.era = era;
+  initial.systems.story = { ...createStorySlice(), active: true, chapter, beat: step };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
+    [id]: { state: 'active', counts: { ...counts }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true, withK3: true, reducedMotion: true });
+  Object.assign(game.ctx.input, { touchMode, bindings: { bannlicht: ['Mouse2', 'KeyJ'] } });
+  const player = new Player({
+    heightAt: () => 0, collide: (px, pz) => ({ x: px, z: pz, hit: false }), waterDepth: () => -Infinity,
+    bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+    coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+  }, game.ctx.input, game.events);
+  Object.assign(game.ctx, { player });
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  player.teleport(x, z);
+  for (let frame = 0; frame < 10; frame++) {
+    player.update(1 / 60);
+    game.tick();
+    quests.frame(1 / 60);
+  }
+  const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
+  expect(tracker.textContent).toContain(hint);
+});
+
 it('restarts the Karlslust patrol from the Schwanenweiher after a catch', async () => {
   const initial = createInitialState();
   initial.era = '1789';

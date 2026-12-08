@@ -102,8 +102,6 @@ export function dodgeLessonKey(enemy: string, attack: EnemyAttackDef['kind']): s
 
 addStrings('de', {
   'combat.bossGuard': 'Er sammelt sich – warte.',
-  'combat.immune': 'Der Stab geht hindurch – erst das Bannlicht ({key}).',
-  'combat.immune.touch': 'Der Stab geht hindurch – erst das Bannlicht.',
   'combat.bounce': 'Abgeprallt',
   'combat.bossOpening': '◆ {label} – jetzt zuschlagen!',
   'combat.open': 'Schwachstelle offen',
@@ -115,8 +113,8 @@ addStrings('de', {
   'combat.tut.dodge.ranged': 'Das Geschoss kommt. {key} – zur Seite!',
   'combat.safe': 'Hier wird nicht gekämpft.',
   'combat.lowered': 'Du hebst den Stab nicht.',
-  'combat.immuneHint': 'Ungreifbar – erst Bannlicht (RMB / {key}), dann zuschlagen.',
-  'combat.immuneHint.touch': 'Ungreifbar – erst das Bannlicht (der leuchtende Knopf), dann zuschlagen.',
+  'combat.bannFirst': 'Erst Bannlicht ({key}), dann zuschlagen.',
+  'combat.bannFirst.touch': 'Erst Bannlicht antippen, dann zuschlagen.',
   'combat.immuneRefill': 'Die Laterne gibt noch einen Funken her.',
   'combat.reform': 'Formt sich neu!',
   'combat.reform.tag': 'formt sich neu',

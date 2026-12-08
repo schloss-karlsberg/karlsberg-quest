@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Scene, Vector3 } from 'three';
+import { PerspectiveCamera, Scene } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
@@ -6,6 +6,8 @@ import { MemoryStorage, SaveManager, defaultSettings } from '../src/core/save';
 import { GameStateStore, createInitialState } from '../src/core/state';
 import type { KqHooks } from '../src/debug/hooks';
 import combatSystem from '../src/systems/combat';
+import { Player } from '../src/player/player';
+import { contentEncounters } from './combat-encounters';
 
 const { caption } = vi.hoisted(() => ({ caption: vi.fn() }));
 vi.mock('../src/systems/combat/hud', () => ({ CombatHud: class {
@@ -35,25 +37,36 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function fight(touchMode: boolean, subtitles: boolean) {
+function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
   const state = new GameStateStore(createInitialState());
   const events = new EventBus();
   const save = new SaveManager(state, new MemoryStorage(), events, () => 0, () => 0);
   const debug: Pick<KqHooks, 'combat'> = {};
   vi.stubGlobal('window', { kq: debug });
   let attack = false;
-  const position = new Vector3();
+  const { enc } = contentEncounters().find(({ id }) => id === (enemy === 'schuldbuch'
+    ? 'q.k1.lohn.buch' : 'q.k1.karlslust.lichter'))!;
+  const field = enc.field!;
+  const input = {
+    enabled: true, touchMode, isDown: () => false, wasPressed: (a: string) => a === 'attack' && attack,
+    wasCancelled: () => false, binding: () => 'KeyJ', bindings: { bannlicht: ['Mouse2', 'KeyJ'] },
+  };
+  const bounds = () => ({ x0: -2000, x1: 2000, z0: -2000, z1: 2000 });
+  const player = new Player({
+    heightAt: () => 0, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity,
+    bounds, coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+  }, input as unknown as GameContext['input'], events);
+  player.teleport(field.x, field.z + 2.4);
   const loop = { tick: 0, time: 0 };
   const ctx = {
     state, events, save, scene: new Scene(), camera: new PerspectiveCamera(), audio: { unlocked: false, noise: () => null },
-    settings: { state: { ...defaultSettings(), damageNumbers: false, soundIndicators: false, subtitles } }, quality: { level: 'low', listeners: [] },
-    player: { position, renderPos: position, yaw: 0, stats: { speed: 0 }, stance: 'stand', impulse() {} },
-    input: { enabled: true, touchMode, isDown: () => false, wasPressed: (a: string) => a === 'attack' && attack, wasCancelled: () => false, binding: () => 'KeyG', bindings: {} },
-    era: { current: '1793-02', info: { night: true } }, loop,
+    settings: { state: { ...defaultSettings(), damageNumbers: false, soundIndicators: false, reducedMotion: true, subtitles } }, quality: { level: 'low', listeners: [] },
+    player, input,
+    era: { current: '1789', info: { night: true } }, loop,
     pause: { reasons: new Set() },
     world: {
       heightAt: () => 0, surfaceAt: () => 'grass',
-      bounds: () => ({ x0: -2000, x1: 2000, z0: -2000, z1: 2000 }),
+      bounds,
       collider: { enabled: false, footprintAt: () => -1, hits: () => false },
       heightfield: { slopeDeg: () => 0 }, look: { sky: { stars: 0 }, sun: { elevation: 30 } },
     },
@@ -61,37 +74,47 @@ function fight(touchMode: boolean, subtitles: boolean) {
     renderer: { domElement: { addEventListener() {} } },
   } as unknown as GameContext;
   combatSystem.init(ctx);
-  const step = (frames = 1) => { for (let i = 0; i < frames; i++) { loop.tick++; loop.time += 1 / 60; combatSystem.update(1 / 60); } };
+  const step = (frames = 1) => { for (let i = 0; i < frames; i++) { loop.tick++; loop.time += 1 / 60; player.update(1 / 60); combatSystem.update(1 / 60); } };
   step();
   const combat = debug.combat!;
-  combat.spawn('irrlicht', { dist: 1.6 });
+  events.emit('enemy:spawn', {
+    group: enc.group!, kind: enemy, era: '1789', count: enc.count, tier: enc.tier,
+    x: field.x, z: field.z, ...enc.extra,
+  });
+  // Make contact while the real encounter starts, and let the Schuldbuch finish its reveal.
+  step();
+  if (enemy === 'schuldbuch') {
+    const boss = combat.sim()!.live().find((e) => e.kind === enemy)!;
+    for (let frame = 0; frame < 300 && boss.state === 'intro'; frame++) step();
+    expect(boss.state).not.toBe('intro');
+    expect(boss.exposed).toBe(0);
+  }
   const cues: string[] = [];
   events.on('touch:cue', ({ button }) => cues.push(button));
   const swing = () => {
-    const e = combat.sim()!.live()[0]!;
-    e.x = 0; e.z = -1.6; e.blinkT = 99;
+    const e = combat.sim()!.live().find((e) => e.kind === enemy)!;
+    player.teleport(e.x, e.z + (enemy === 'schuldbuch' ? 2.4 : 1.6));
     attack = true;
     step();
     attack = false;
     step(30);
   };
-  return { swing, cues, hints: () => caption.mock.calls.filter((c) => /Ungreifbar/.test(String(c[0]))) };
+  return { swing, cues, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
 }
 
-it('shows the Bannlicht rule pinned at the first bounced hit, also with subtitles off (R13-10)', () => {
-  const { swing, hints } = fight(false, false);
+it.each(['irrlicht', 'schuldbuch'])('gives one short Bannlicht hint on attacking the shipped %s with subtitles off', (enemy) => {
+  const { swing, hints } = fight(false, false, enemy);
   swing();
-  expect(hints().length).toBe(1);
-  expect(hints()[0]![0]).toMatch(/Bannlicht \(RMB \/ /);
-  expect(hints()[0]![3]).toBe(true);
-  // and again while the player keeps hitting in vain
-  for (let i = 0; i < 3; i++) swing();
-  expect(hints().length).toBe(2);
+  expect(hints()).toHaveLength(1);
+  expect(hints()[0]![0]).toMatch(/Bannlicht \(J\)/);
+  expect(hints()[0]![2]).toBeLessThanOrEqual(2600);
+  for (let i = 0; i < 4; i++) swing();
+  expect(hints()).toHaveLength(1);
 });
 
-it('on touch it names the button and lights it up', () => {
-  const { swing, hints, cues } = fight(true, true);
+it.each(['irrlicht', 'schuldbuch'])('names the touch control and lights it up against %s', (enemy) => {
+  const { swing, hints, cues } = fight(true, true, enemy);
   swing();
-  expect(hints()[0]![0]).toMatch(/leuchtende Knopf/);
+  expect(hints()[0]![0]).toMatch(/Bannlicht antippen/);
   expect(cues).toEqual(['bannlicht']);
 });

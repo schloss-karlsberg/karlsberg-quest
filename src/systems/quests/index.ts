@@ -20,7 +20,7 @@ import type { GameContext } from '../../core/context';
 import type { GameEvents } from '../../core/events';
 import { defineSystem } from '../../core/systems';
 import { t } from '../../i18n';
-import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
+import { actionLabel, bannlichtKey, objectiveInputText } from '../../ui/actionLabel';
 import { addPausePage, openPausePage, pausePageHandle, refreshPausePage } from '../../ui/pause-pages';
 import { itemDef, ITEMS } from '../../rpg/items';
 import type { GiverMark, ItemDef, QuestCard, QuestDef, QuestLine, QuestPlace, QuestSlice, QuestTopic } from '../../rpg/types';
@@ -192,6 +192,7 @@ class QuestRuntime {
   private leadDist = '';
   /** What the tracker's lead line was last rendered from (quest / objective / label). */
   private leadKey = '';
+  private bannlichtLabel = '';
   /**
    * A second, silver waymark over the nearest tracked side goal that is not the lead (playtest:
    * „Lichter am Weiher“ had a compass mark only; at night nobody found the Irrlichter).
@@ -730,6 +731,13 @@ class QuestRuntime {
       this.shiftLabel = shift;
       this.dirty = true;
     }
+    const bannlicht = ctx.input.touchMode
+      ? t('quest.combat.bannlicht.touch')
+      : t('quest.combat.bannlicht', { key: bannlichtKey(ctx.input) });
+    if (bannlicht !== this.bannlichtLabel) {
+      this.bannlichtLabel = bannlicht;
+      this.dirty = true;
+    }
     // Paused (a page, the menu): no game time passes, but the payout and banner still step aside.
     if (ctx.pause?.paused) this.tickNotices(0);
     const p = ctx.player.position;
@@ -863,7 +871,16 @@ class QuestRuntime {
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            const text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
+            let text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
+            if (o.type === 'kill' && !this.book.objectiveDone(q, o)) {
+              const enemy = o.enemy;
+              const rule = enemy === 'schuldbuch' || (enemy && enemyDef(enemy)?.needsBann)
+                ? t('quest.combat.bannFirst', { control: this.bannlichtLabel })
+                : enemy === 'pikeur' ? t('quest.combat.pikeur', { control: this.bannlichtLabel })
+                : enemy === 'strohmann' ? t('quest.combat.strohmann')
+                : enemy === 'steinbrecher' ? t('quest.combat.steinbrecher') : '';
+              if (rule) text += ` · ${rule}`;
+            }
             return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
