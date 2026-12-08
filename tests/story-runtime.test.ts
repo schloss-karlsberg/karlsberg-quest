@@ -2121,6 +2121,61 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(cards.showing, JSON.stringify([cards.holdReasons(), dialogue.state().dialogue])).toBe('reward');
   });
 
+  // The shipped k4_6 exit queues the Steinfraß warning, the Napoleon page with its history line and
+  // Marlene's call. They are required lines, not optional colour, so the payout takes the first gap.
+  it.each([4, 10, 16])('shows the Steinplatz payout before the Brunnen directions behind the real k4_6 backlog (pickup %s s later)', async (after) => {
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_6' };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 0, graben: 0 }, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
+    game.player.teleport(1232, -1188);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    const said: string[] = [];
+    game.events.on('dialogue:say', ({ id }) => { if (id) said.push(id); });
+    let shownAt = -1;
+    let relievedAt = -1;
+    let clock = 0;
+    const step = (seconds: number) => {
+      for (let i = 0; i < Math.round(seconds * 10); i++) {
+        game.tick(0.1);
+        cards.tick(0.1);
+        clock += 0.1;
+        if (shownAt < 0 && cards.showing === 'reward') shownAt = clock;
+        if (relievedAt < 0 && dialogue.state().dialogue?.id === 'laub.k4.x.relief') relievedAt = clock;
+      }
+    };
+    game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'brecher' });
+    step(0.2);
+    expect(beat(game)).toBe('k4/k4_7');
+    step(after / 2);
+    game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'graben' });
+    step(after / 2);
+    expect(dialogue.state().dialogue).not.toBeNull();
+    const pickedAt = clock;
+    game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: 'q.k4.steinplatz.seite.0' });
+    expect(game.state.state.systems.quests?.quests['q.k4.steinplatz']?.state).toBe('done');
+    step(40);
+    const result = JSON.stringify({ wait: shownAt - pickedAt, relievedAt, shownAt, said, lines: dialogue.shown() });
+    expect(beat(game), result).toBe('k4/k4_8');
+    // the payout takes the first free gap in the backlog (SOFT_MAX plus a line at most)
+    expect(shownAt, result).toBeGreaterThan(0);
+    expect(shownAt - pickedAt, result).toBeLessThan(18);
+    if (process.env.KQ_R21_REPORT) console.log(result);
+    // the directions to the Brunnen comment on the page: they come after the payout, never before
+    expect(said.filter((id) => id === 'laub.k4.x.relief'), result).toHaveLength(1);
+    expect(relievedAt, result).toBeGreaterThan(shownAt);
+  });
+
   it('keeps the timed trench hint available after a detour through the present', async () => {
     const initial = createInitialState();
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };

@@ -569,16 +569,7 @@
           ]
         }
       ],
-      "complete": { "quest": { "id": "q.k4.steinplatz", "state": "done" } },
-      "exit": [
-        {
-          "do": "say",
-          "id": "laub.k4.x.relief",
-          "speaker": "laub",
-          "text": "Eine Seite. In so einem Loch habe ich 1840 auch eine gefunden. Jetzt zum Brunnen am alten Forsthaus, nach Nordosten. Standpunkt siebzehn.",
-          "delay": 5
-        }
-      ]
+      "complete": { "quest": { "id": "q.k4.steinplatz", "state": "done" } }
     },
     {
       "id": "k4_8",
@@ -591,6 +582,19 @@
         { "do": "quest", "op": "start", "id": "q.k4.standpunkt", "onResume": true }
       ],
       "on": [
+        {
+          "id": "relief",
+          "when": { "all": [{ "timer": 2 }, { "notices": "clear" }] },
+          "do": [
+            {
+              "do": "say",
+              "id": "laub.k4.x.relief",
+              "speaker": "laub",
+              "text": "Eine Seite. In so einem Loch habe ich 1840 auch eine gefunden. Jetzt zum Brunnen am alten Forsthaus, nach Nordosten. Standpunkt siebzehn.",
+              "delay": 1
+            }
+          ]
+        },
         {
           "id": "brunnen-erreicht",
           "repeat": true,

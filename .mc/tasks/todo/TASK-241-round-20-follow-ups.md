@@ -44,10 +44,12 @@ updated: 2026-12-08
   crouching and putting out the lantern each read clearly on screen when the pack growls.
   At the February patrol, repeat all three reactions with the actual eye meter and sound.
 
-- [ ] Repeat the Steinplatz payout on a short touch screen with subtitles already on screen and
-  an earlier receipt or echo page occupying the shared slot. Time the first available free slot.
-  The runtime backlog test covers five simultaneous optional radio comments and the actual
-  pickup payout in a free card slot. The live layout check is still open.
+- [ ] Repeat the Steinplatz payout on a short touch screen. Defeat the Steinbrecher, then pick up
+  the scorched page quickly while the Steinfraß warning, the Napoleon page and its history line
+  are still running. Expect the payout in the first gap after them (the runtime test measures
+  4.9–16.9 s depending on how soon the page is picked up) and Laub's Brunnen directions
+  („Eine Seite. In so einem Loch …“) only after the payout has gone. Also try it with an
+  earlier receipt or echo page in the shared slot.
 
 ## Tour package (`feat/r20-tour-first-minutes`, 2026-12-08)
 
