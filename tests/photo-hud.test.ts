@@ -428,6 +428,16 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(opacity).toMatchObject({ opacity: '' });
   });
 
+  it('names the current keyboard shutter binding when the phone opens', () => {
+    const { tick, finder, input } = phoneHarness(walking);
+    const body = finder.appendChild.mock.calls[0]![0] as TestElement;
+    const hint = body.appendChild.mock.calls.map(([child]) => child as TestElement)
+      .find((child) => child.className.includes('kq-photo-keyboard-hint'));
+    input.bindings.listen = ['KeyJ'];
+    tick('photo');
+    expect(hint).toMatchObject({ textContent: expect.stringContaining('J oder Klick: Foto') });
+  });
+
   it('the shutter during the move skips to camera mode without taking a picture', () => {
     const { photo, rig, tick, frames } = phoneHarness(walking);
     tick('photo');

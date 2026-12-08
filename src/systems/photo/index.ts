@@ -301,6 +301,7 @@ class Photo {
   private readonly library: Promise<PhotoLibrary>;
   private readonly gallery: GalleryView;
   private readonly galleryBtn: HTMLButtonElement;
+  private readonly keyboardHint: HTMLElement;
   private saving: Promise<void> = Promise.resolve();
   private persistAsked = false;
   private readonly onKey = (e: KeyboardEvent) => {
@@ -336,13 +337,14 @@ class Photo {
     this.zoomBtns = ([1, 2] as const).map((k) =>
       h('button', { type: 'button', 'aria-pressed': String(k === 1), 'data-testid': `photo-zoom-${k}`, onclick: () => this.setZoom(k) }, `${k}×`),
     );
+    this.keyboardHint = h('div.kq-photo-hint.kq-photo-keyboard-hint');
     this.el = h('div.kq-photo.kq-hidden', { 'data-testid': 'photo', 'aria-hidden': 'true' }, [
       h('div.kq-photo-body', [
         h('div.kq-photo-grid'),
         h('div.kq-photo-focus'),
         h('div.kq-photo-status', [this.clock, h('span.kq-photo-net', [h('span.kq-photo-carrier', { 'data-testid': 'photo-net' }, ''), h('span.kq-photo-bars', [h('i'), h('i'), h('i'), h('i')]), h('span.kq-photo-batt')])]),
         h('div.kq-photo-nonet', { 'data-testid': 'photo-nonet', role: 'status' }, t('photo.nonet')),
-        h('div.kq-photo-hint.kq-photo-keyboard-hint', t('photo.hint', { key: actionLabel(ctx.input, 'listen', 0, 'KeyE') })),
+        this.keyboardHint,
         h('div.kq-photo-hint.kq-photo-touch-hint', t('photo.hint.touch')),
       ]),
     ]);
@@ -602,6 +604,8 @@ class Photo {
     this.raise.open(cut);
     if (instant) this.raise.snapOpen(true);
     this.setZoom(reversing ? this.zoomK : 1);
+    const key = actionLabel({ touchMode: false, bindings: this.ctx.input.bindings }, 'listen', 0, 'KeyE');
+    this.keyboardHint.textContent = t('photo.hint', { key });
     for (const a of MUTED) this.ctx.input.muted.add(a);
     showViewfinder(true, document.documentElement, this.el, this.zoomBar);
     this.finderShown = true;

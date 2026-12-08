@@ -48,8 +48,9 @@ test('story: campaign HUD copy fits its rendered boxes at 640×360', async ({ pa
   const tour = JSON.parse(readFileSync(new URL('../content/story/00-tour.story.json', import.meta.url), 'utf8')) as StoryFile;
   const patrol = winter.beats.find((beat) => beat.id === 'k2_2')!;
   const objective = patrol.on!.find((rule) => rule.id === 'k2_2-leise')!.do[0]!;
-  const deer = tour.beats.find((beat) => beat.id === 't10')!.enter!.find((action) => action.do === 'prompt')!;
-  if (objective.do !== 'objective' || deer.do !== 'prompt') throw new Error('Missing campaign HUD copy');
+  const deer = tour.beats.find((beat) => beat.id === 't10')?.on
+    ?.find((rule) => rule.id === 'reh-naht')?.do.find((action) => action.do === 'prompt');
+  if (objective.do !== 'objective' || deer?.do !== 'prompt') throw new Error('Missing campaign HUD copy');
   // The page's own links, plus the game bundle's sheet: main.ts loads boot lazily (#185), so its
   // CSS arrives with that chunk instead of a link in index.html.
   const bootStyles = readdirSync('dist/app').filter((file) => /^boot-.+\.css$/.test(file));
