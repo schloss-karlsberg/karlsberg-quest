@@ -3,7 +3,7 @@
  * real camera rig: where the four things are, what the E prompt offers from every place a player
  * can stand on, and what the third-person camera sees on the way in and at each thing.
  */
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '../src/core/events';
 import { CameraRig, type CameraWorld } from '../src/player/camera';
@@ -328,16 +328,24 @@ describe('what the camera sees', () => {
     const views: { name: string; x: number; z: number; yaw: number; target: FestsaalSpot | null }[] = [];
     // on entry: two steps into the room, looking along the door's axis
     views.push({ name: 'entry', x: h.entry.cx + h.into.x * 1.2, z: h.entry.cz + h.into.z * 1.2, yaw: Math.atan2(-h.into.x, -h.into.z), target: null });
-    // at each thing: 1.2 m from it on the room's side, looking at it
+    // at each thing, 1.2 m from it: coming from the middle of the room and coming straight from
+    // the stair door, looking at it and 25° to either side of it (the lens swings the other way).
+    // First hosted run: Hanne stood east of her door, 1.1 m from the lens of a player in front of
+    // the ducat, and was dithered away there.
     for (const key of THINGS) {
       const s = spot(key);
-      const dx = room.cx - s.x;
-      const dz = room.cz - s.z;
-      const l = Math.hypot(dx, dz);
-      const x = s.x + (dx / l) * 1.2;
-      const z = s.z + (dz / l) * 1.2;
-      expect(standable(x, z), `${key}: a place to stand in front of it`).toBe(true);
-      views.push({ name: key, x, z, yaw: Math.atan2(dx, dz), target: s });
+      const froms: [string, number, number][] = [['room', room.cx, room.cz], ['door', h.entry.cx + h.into.x, h.entry.cz + h.into.z]];
+      for (const [from, fx, fz] of froms) {
+        const dx = fx - s.x;
+        const dz = fz - s.z;
+        const l = Math.hypot(dx, dz);
+        const x = s.x + (dx / l) * 1.2;
+        const z = s.z + (dz / l) * 1.2;
+        expect(standable(x, z), `${key} from the ${from}: a place to stand in front of it`).toBe(true);
+        for (const turn of [-25, 0, 25]) {
+          views.push({ name: `${key} from the ${from}, ${turn}°`, x, z, yaw: Math.atan2(dx, dz) + (turn * Math.PI) / 180, target: turn === 0 ? s : null });
+        }
+      }
     }
     // at the door, turned to leave
     views.push({ name: 'nichts', x: h.entry.cx + h.into.x * 1.0, z: h.entry.cz + h.into.z * 1.0, yaw: Math.atan2(h.into.x, h.into.z), target: spot('nichts') });
@@ -363,6 +371,49 @@ describe('what the camera sees', () => {
           expect(Math.abs(projected.x), `${label}: in frame across`).toBeLessThan(0.9);
           expect(Math.abs(projected.y), `${label}: in frame up`).toBeLessThan(0.9);
           break camera;
+        }
+      }
+    }
+  });
+
+  it('keeps the set\'s seats out of the foreground of each thing\'s picture', () => {
+    // First hosted run: the canapé stood by the south wall beside the ducat's ledge, and in the
+    // picture of a player in front of the ducat it was a black block over the bottom right quarter.
+    const h = hall();
+    const { w, room, spot } = h;
+    const set = WORLD_SETS.find((s) => s.id === 'k3-festsaal')!;
+    const builder = new SetBuilder((x, z) => w.heightfield.heightAt(x, z));
+    set.build(builder, { era: '1793-07', gateOpen: 0 });
+    const props = builder.kit.build().getAttribute('position').array;
+    const point = new Vector3();
+    /** Distance to the nearest wall of the hall (a frame flat on a wall is no seat). */
+    const fromWall = (x: number, z: number) => Math.min(...room.poly.map(([ax, az], i) => {
+      const [bx, bz] = room.poly[(i + 1) % room.poly.length]!;
+      return Math.abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / Math.hypot(bx - ax, bz - az);
+    }));
+    for (const key of THINGS) {
+      const s = spot(key);
+      for (const [from, fx, fz] of [['room', room.cx, room.cz], ['door', h.entry.cx + h.into.x, h.entry.cz + h.into.z]] as const) {
+        const dx = fx - s.x;
+        const dz = fz - s.z;
+        const l = Math.hypot(dx, dz);
+        // looking at the thing, and 25° to either side of it (the hosted picture looked to its left)
+        for (const turn of [-25, 0, 25]) {
+          const cam = rig(h, true);
+          cam.at(s.x + (dx / l) * 1.2, s.z + (dz / l) * 1.2, Math.atan2(dx, dz) + (turn * Math.PI) / 180, 150);
+          cam.camera.updateMatrixWorld(true);
+          cam.camera.updateProjectionMatrix();
+          const lens = cam.camera.position;
+          let near = 0;
+          for (let i = 0; i < props.length; i += 3) {
+            const [x, y, z] = [props[i]!, props[i + 1]!, props[i + 2]!];
+            // seat height: floor clutter is lower, what hangs on the walls higher; not the thing's own ledge
+            if (y < room.floor + 0.45 || y > room.floor + 1.0 || Math.hypot(x - s.x, z - s.z) < 0.9 || fromWall(x, z) < 0.1) continue;
+            if (Math.hypot(x - lens.x, y - lens.y, z - lens.z) > 3.4) continue;
+            point.set(x, y, z).project(cam.camera);
+            if (point.z < 1 && Math.abs(point.x) < 1 && Math.abs(point.y) < 1) near++;
+          }
+          expect(near, `${key} from the ${from}, ${turn}°: seat vertices within 3.4 m of the lens, in the frame`).toBe(0);
         }
       }
     }

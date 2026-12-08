@@ -1971,8 +1971,9 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   3: two portraits on the north wall either side of the stair door, an askew painting in the west
   corner, pale patches where the stacked ones hung, two fauteuils and a canapé, the second
   chandelier still hanging with burning candles, its lowest crystal 2.9 m up; round 22: the pier
-  glass and the clock's console on the south wall west of the handle-less door, Hanne's place
-  east of it, the ducat's ledge at the southern window, `festsaalSpots()`; not solid — upper floor) and the Zwinger today (kennel footings in two rows with
+  glass and the clock's console on the south wall east of the handle-less door, Hanne's place
+  west of it, the ducat's ledge at the southern window, the canapé by the north wall, pale seat
+  silk, `festsaalSpots()`; not solid — upper floor) and the Zwinger today (kennel footings in two rows with
   thresholds and posts, not solid (the finale walks there), enamel bowls in a row, straw, the old kennel, a board "Hier
   standen die Hundezwinger", three lanterns). `ehrenhof-weg` (1789–1793-07): a finger post in the
   corner where the Corps de logis meets the north wing ("Zum Garten — durch die Durchfahrt") and
@@ -2503,7 +2504,7 @@ card, sound, toast, cue, chronik, ending, echo, grant):
 | `skill` | `id: relief \| kartograf \| baumeister \| roentgen \| spurenleser, tier` | unlock card (+ Laub once `story.laub`) |
 | `give` / `grant` | `clue \| noun \| item, kind?, toast?` / `clue, card?` | inventory (no nouns!) / Chronik discovery (nouns, facts); `card: true` shows the clue card |
 | `npc` | `op: spawn \| despawn, npc (hanne, jost, soll, … \| *), x?, z?, room?, era?, yaw?, chapter?, topics?, mood?, pose?, look?` | a person (solid; `look: 'ghost'` for an apparition) + conversation from pack `npc:talk` lines |
-| `meter` | `id: oil \| smoke \| vergessen \| <custom>, active, seconds?, label?, full?: return \| caught \| none, text?, lossless?, still?, intensity?, center?, radius?` | timers on game time |
+| `meter` | `id: oil \| smoke \| vergessen \| <custom>, active, seconds?, label?, full?: return \| caught \| none, text?, lossless?, still?, prominent?, intensity?, center?, radius?` | timers on game time; a custom gauge with `prominent` is a chip in the top-centre dock (`.kq-court-meter.kqs-wait`: hourglass, draining bar, „label · seconds“, hatched in the last quarter) instead of the bar under the tracker; `prominentMeters` reads the ids from the story files, nothing is added to the save |
 | `echo` | `id` | play a Chronik echo |
 | `memorial` | `id, active?, x?, z?, r?, era?, room?` | no barks there |
 | `readings` | `fill: "offen", cases?` | fill empty readings |

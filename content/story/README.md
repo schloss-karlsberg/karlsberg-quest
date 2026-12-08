@@ -189,8 +189,8 @@ Queued and active lines from those reactions also expire. K2 uses it for Jost's 
 parforce pack never spawns in the present.
 
 **Chapter 3 recovery.** The Festsaal restages its objects while the choice is still open in July
-1793. Hanne's and Laub's lines explain the choice; then the gauge `k3.wahl` („Hanne wartet“, 90 s)
-runs while the player is in the upper Festsaal in that era, and takes `nichts` when it is full.
+1793. Hanne's and Laub's lines explain the choice; then the gauge `k3.wahl` („Hanne wartet“, 90 s,
+`prominent`) runs while the player is in the upper Festsaal in that era, and takes `nichts` when it is full.
 Leaving the hall stops the gauge, and it starts again on the way back in. A saved
 `choice.k3.objekt` restores `festsaal.took` on load. A checkpoint retry or chapter replay keeps the
 completed choice and its original charm payout. The choice beat releases Hanne for the gate
@@ -268,7 +268,7 @@ except `say/shift/teleport/card/sound/toast/cue/chronik/ending/echo/grant`).
 | `cue`, `chronik`, `unlock`, `ending`, `autosave` | `cue {id, data?}` | `story:cue`, open the board, map table, endings. `cue menagerie:spawn` with `data {animal, x, z, id?, heading?, count?, era?}` places escaped animals. `menagerie:clear {id?, keepProgress?}` removes them and clears their partial flares by default. |
 | `choice` | `id, prompt, note?, options[], seconds?, fallback?, modal?` | see below |
 | `npc` | `op: spawn \| despawn, npc, x?, z?, room?, era?, yaw?, chapter?, topics?, mood?, pose?, look?` | place / remove a person (`npc:spawn` / `npc:despawn`; drawn solid, `look: "ghost"` makes it a translucent apparition and is required for `pose: "kneel"`; x/z default to the player (on the player's storey), era to the current one, chapter to the running one; `room` = a palace room id: its centre and its storey, upstairs too; `npc: "*"` removes all) |
-| `meter` | `id, active, seconds?, label?, full?, text?, lossless?, still?, intensity?, center?, radius?` | see below |
+| `meter` | `id, active, seconds?, label?, full?, text?, lossless?, still?, prominent?, intensity?, center?, radius?` | see below; `prominent` (story gauges): a chip at the top centre with the seconds left, for a limit the player must not miss |
 | `echo` | `id` | play a Chronik echo (`echo:play`). Heard out, it is filed in the Chronik with a receipt; only the first memory of a save opens its transcript as a page (docs/ACTION-RPG.md §8.5) |
 | `memorial` | `id, active?, x?, z?, r?, era?, room?` | a memorial place: no barks there (`memorial:set`; `room` = catalogue id, full id or building) |
 | `readings` | `fill: "offen", cases?` | every reading without an answer becomes `offen` ("Leer lassen") |

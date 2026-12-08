@@ -1,4 +1,5 @@
 import { type Page, type TestInfo, expect, test } from '@playwright/test';
+import { layoutIssues } from '../tests/fixtures/phone-layout';
 import { ciScale } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { logicPage } from './helpers/logic-page';
@@ -25,6 +26,32 @@ const LABEL: Record<string, string> = {
   uhr: 'Die Uhr mit dem Alabaster nehmen',
   nichts: 'Nichts nehmen. Hinaus.',
 };
+
+/** What the time-limit chip must not sit on: the HUD of a keyboard player, and the patrol chip. */
+const HUD = [
+  '.kq-minimap', '[data-testid="quest-tracker"]', '[data-testid="objective"]', '.kq-subtitles .line', '.kq-toasts > *',
+  '.kq-compass-clip', '.kq-dock-vitals', '.kq-oil', '.kq-prompt.show', '[data-testid="hunt-meter"]', '.kqs-dlg.kqs-show',
+].join(', ');
+
+/** The chip „Hanne wartet“ is on screen and clear of the rest of the HUD (soft: the run goes on). */
+async function chipIsClear(page: Page, where: string, size: { width: number; height: number }): Promise<void> {
+  const chip = page.getByTestId('gauge-k3.wahl');
+  await expect.soft(chip, where).toBeVisible({ timeout: 2_000 });
+  await expect.soft(chip, where).toContainText(/Hanne wartet · \d+/, { timeout: 2_000 });
+  const issues = await page.evaluate(layoutIssues, {
+    selectors: `${HUD}, [data-testid="gauge-k3.wahl"]`,
+    geometryOnly: true,
+    inset: { top: 0, right: 0, bottom: 0, left: 0 },
+  });
+  const mine = issues.filter((issue) => issue.includes('gauge-k3.wahl'));
+  const boxes = mine.length ? await page.locator(`${HUD}, [data-testid="gauge-k3.wahl"]`).evaluateAll((elements) => elements
+    .filter((el) => el.checkVisibility())
+    .map((el) => {
+      const { left, top, right, bottom } = el.getBoundingClientRect();
+      return [el.getAttribute('data-testid') ?? el.className, ...[left, top, right, bottom].map(Math.round)];
+    })) : [];
+  expect.soft(mine, `${where} at ${size.width}×${size.height} ${boxes.length ? JSON.stringify(boxes) : ''}`.trim()).toEqual([]);
+}
 
 /**
  * Draw the view at both sizes and attach each picture BEFORE its checks run, so a red run still
@@ -91,8 +118,15 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await page.evaluate((hall) => {
     const k = window.kq as Any;
     k.ctx.state.mutable.flags['barks.quiet'] = true;
+    // a player who comes up the stair has met the smoke in the vestibule: its lesson is not shown here
+    k.ctx.state.mutable.flags['fire.smokeTaught'] = true;
     k.story.start('Alex');
     k.story.goto('k3', 'k3_3');
+    // the jump shows the chapter's title card, which a player saw an hour ago: let it run out
+    // (it counts game time), at the chapter's start in the present
+    k.step(480);
+    // … and Laub's offer of the quest, which he speaks at the torch
+    for (let i = 0; i < 60 && (k.story.state().dialogue || k.story.state().pendingLines); i++) k.step(30);
     k.setEra('1793-07');
     k.step(4);
     k.ctx.events.emit('threat:configure', { kind: 'fire', active: true, seconds: 300 });
@@ -102,6 +136,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     k.interiors.enter(hall, { u: 0.5, v: 0.1 });
     k.interiors.fire(hall, 'smoke');
   }, HALL);
+  await expect.soft(page.locator('.kqs-card.kqs-show'), 'the chapter card is gone before the hall').toHaveCount(0);
 
   // ---- 1. on entry: a step inside the stair door, looking into the hall -------------------------
   const door = (await room(page)).door;
@@ -124,9 +159,12 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   }), { timeout: ciScale(60_000) }).toBe(1);
   await view(page, info, '1-entry', async () => {
     const now = await room(page);
-    // never the way out as the first prompt, and no prompt of the room at all at the door
+    // never the way out as the first prompt, and no prompt at all at the door: not the room's,
+    // and not „Untersuchen“ for the clue the story hands over after the choice
     expect.soft(now.offered).toBeNull();
-    expect.soft(now.prompt).not.toContain('Nichts');
+    expect.soft(now.prompt).toBe('');
+    await expect.soft(page.locator('.kqs-card.kqs-show')).toHaveCount(0);
+    await expect.soft(page.locator('.kq-subtitles .line').filter({ hasText: 'Rauch' })).toHaveCount(0);
     // the camera has come through the door with the player: the character is whole
     expect.soft(now.camera.distance).toBeGreaterThan(1.7);
     expect.soft(now.camera.head).toBeGreaterThan(1.6);
@@ -179,11 +217,11 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     tz /= l;
     // someone who looks at the thing from the room looks along −t; their left is (−tz, tx)
     await stand(page, s.x + tx * 1.3, s.z + tz * 1.3, -tx * 1.3 - tz * 0.6, -tz * 1.3 + tx * 0.6, -12);
-    await view(page, info, `2-${key}`, async () => {
+    await view(page, info, `2-${key}`, async (size) => {
       const now = await room(page);
       expect.soft(now.offered, key).toBe(key);
       expect.soft(now.prompt, key).toContain(LABEL[key]!);
-      await expect.soft(page.getByTestId('gauge-k3.wahl')).toBeVisible({ timeout: 2_000 });
+      await chipIsClear(page, key, size);
       expect.soft(now.camera.head, `${key}: lens to head`).toBeGreaterThan(1.3);
       expect.soft(now.camera.lensSpace, `${key}: lens in the hall`).toBe(now.camera.space);
       const at = now.screen[key]!;
@@ -203,11 +241,11 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await stand(page, door.x + door.nx * 1.0, door.z + door.nz * 1.0, door.nx, door.nz);
   expect.soft((await room(page)).offered).toBeNull();
   await stand(page, door.x + door.nx * 1.0, door.z + door.nz * 1.0, exit.out![0], exit.out![1], -6);
-  await view(page, info, '3-door', async () => {
+  await view(page, info, '3-door', async (size) => {
     const now = await room(page);
     expect.soft(now.offered).toBe('nichts');
     expect.soft(now.prompt).toContain(LABEL.nichts!);
-    await expect.soft(page.getByTestId('gauge-k3.wahl')).toBeVisible({ timeout: 2_000 });
+    await chipIsClear(page, 'door', size);
   });
 
   // ---- 5. the choice: E on the ducat -----------------------------------------------------------

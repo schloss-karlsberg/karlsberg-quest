@@ -499,6 +499,8 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         if (a.active && a.id !== 'oil' && !isNum(a.seconds) && a.id !== 'smoke' && a.id !== 'vergessen') err(file, where, `meter '${a.id}' needs seconds`);
         if (a.seconds !== undefined && (!isNum(a.seconds) || a.seconds <= 0)) err(file, where, 'meter seconds must be > 0');
         if (a.full !== undefined && !METER_FULL.has(a.full)) err(file, where, `meter: unknown full '${String(a.full)}'`);
+        if (a.prominent !== undefined && typeof a.prominent !== 'boolean') err(file, where, 'meter prominent must be true / false');
+        if (a.prominent === true && (a.id === 'oil' || a.id === 'smoke' || a.id === 'vergessen')) err(file, where, `meter '${a.id}' has its own gauge: prominent is for story gauges`);
         break;
       case 'echo':
         if (!isStr(a.id)) err(file, where, 'echo needs a clue id');
