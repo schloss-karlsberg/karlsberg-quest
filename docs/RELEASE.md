@@ -72,6 +72,53 @@ To release:
 
 New PRD changelog rows say `unreleased` until release-please cuts the version; the release PR relabels them.
 
+### Trains and release-please
+
+release-please (v17, bundled in `release-please-action@v4`) does not ask git which commits are
+new. It walks the history of `main` through the GitHub API, newest first **by commit date**, and
+stops at the first release commit it meets (`manifest.ts`: "Collecting commits since all latest
+releases"; no setting changes this walk, `last-release-sha` can only stop it earlier). A commit
+that reaches `main` after a release but was committed before it sits below the release commit in
+that order and is never read. Trains bring in branches that lived for hours, so this happens
+whenever a release PR merges while a train is being built. Seen on 2026-12-08: the train with
+#222, #224 and #225 landed after v0.12.1 with 4 `feat` and 33 `fix` commits; the release PR read
+the 19 commits dated after the release commit (14:28) and offered 0.12.2 with six fixes. v0.12.1
+itself had lost 24 of its 31 changelog commits the same way.
+
+The rule (CONTRIBUTING.md "How a pull request merges"): every PR in a train is merged with
+`scripts/release/train-merge.sh <N> [<head-sha>]` (`--print` shows the message only). Its merge
+commit is newer than any release, so release-please always reads it:
+
+```
+feat(combat): round 22 fights, the Festsaal choice, quieter cards and the horn (#222)
+
+Merge pull request #222 from schloss-karlsberg/feat/r22-fights-festsaal
+
+BEGIN_NESTED_COMMIT
+feat(story): let the player blow the horn at the Zwinger
+END_NESTED_COMMIT
+…
+```
+
+- The subject (the PR title) gives one changelog entry per PR and a bump for the PR as a whole.
+- Each nested block becomes its own changelog entry. The script lists only the PR's `feat`,
+  `fix`, `perf` and `docs` commits dated **before** the latest release tag; release-please reads
+  the newer ones itself. So each commit appears once, plus the PR's summary line.
+- If a release lands while the train is open, the merge commits made before it are older than the
+  release and are skipped again. Rebuild the train from the new `origin/main` (run the merges
+  again); merging `main` into the train does not help.
+- Do not put a commit-override section in a train PR's body: release-please applies a PR body
+  override to every commit associated with that PR, so each of them would repeat the whole list.
+- Land a train by fast-forward or a merge commit, never by squash: a squash rewrites the merge
+  commits' messages.
+- A missed commit can still be added later: a commit on `main` with nested blocks for the missed
+  subjects (and a `Release-As: X.Y.Z` footer if the bump was wrong) puts them into the next
+  release PR.
+
+A second limit: `commit-search-depth` (default 500 commits) caps the walk. v0.10.0 lost 411 of
+its 756 changelog commits because 1,299 commits had landed since v0.9.0. Release before a range
+grows that large; raising the depth costs one REST call per commit on every push to `main`.
+
 **First release:** the manifest says `0.1.0` (the current `package.json` version) and the config
 pins `"release-as": "0.5.0"`. **Remove `release-as` from `release-please-config.json` after v0.5.0
 has shipped**, or every later release PR stays at 0.5.0. From then on the version follows the
