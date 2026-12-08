@@ -3437,3 +3437,34 @@ it('resolves the visitor’s chosen name in the shipped Marlene dialogue state a
   expect(radio.state().dialogue).toMatchObject({ id: 'marlene.k4.ruf', text: 'Kim? Kim! Die Suppe wird kalt!' });
   expect(game.storyLayer.byTestId('dialogue')?.textContent).toContain('Kim? Kim! Die Suppe wird kalt!');
 });
+
+it('drops „hier ist es sicher“ when the player has left the Quelle before the toast could show (train 30)', async () => {
+  const initial = createInitialState();
+  initial.era = 'today';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_8' };
+  const game = await boot(initial, { reducedMotion: true });
+  const hud = { inAction: false, receiptBlocked: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  game.events.emit('game:start', { resumed: true });
+  const tick = (s: number) => { for (let i = 0; i < s * 10; i++) { game.tick(0.1); cards.tick(0.1); } };
+  const safe = () => hud.showToast.mock.calls.filter(([text]) => text === 'Quelle – hier ist es sicher.');
+  game.player.teleport(1059.3, -833.1);
+  tick(1);
+  game.player.teleport(1059.3 + 60, -833.1);
+  tick(1);
+  // a caption holds the toast slot while the player walks back in and straight out again
+  let held = true;
+  cards.dialogueOpen = () => held;
+  game.player.teleport(1059.3, -833.1);
+  tick(1);
+  game.player.teleport(1216, -1110);
+  tick(1);
+  held = false;
+  tick(5);
+  expect(safe()).toEqual([]);
+  // the next walk back in still says it
+  game.player.teleport(1059.3, -833.1);
+  tick(5);
+  expect(safe()).toHaveLength(1);
+});

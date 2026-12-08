@@ -1865,7 +1865,14 @@ class StoryRuntime {
     if (!inside) this.hubLeft = true;
     if (homeToastDue({ inside, left: this.hubLeft, shown: this.hubToastShown, chapter: this.slice.chapter })) {
       this.hubToastShown = true;
-      ui.toast(t('story.home.enterToast'), 3200);
+      // a toast queued behind a line is dropped if the player has walked on before it shows (train 30:
+      // „Quelle – hier ist es sicher“ came up at the Ehrenhof); the next walk back in says it again
+      const text = t('story.home.enterToast');
+      ui.toast(text, 3200, () => {
+        if (this.inHub) return text;
+        this.hubToastShown = false;
+        return null;
+      });
     }
   }
 
