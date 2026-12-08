@@ -156,6 +156,12 @@ export class CardDirector {
   toastHold: (() => boolean) | null = null;
   /** A story dialogue box is on screen. */
   dialogueOpen: (() => boolean) | null = null;
+  /**
+   * A quest payout waits to be shown (the quests system). The level card it pays for goes after
+   * it: cause before effect, and „Aufgabe erfüllt“ stays within its few seconds of the turn-in
+   * (train 29 play check: a level card first put the payout 6–8 s behind the closed page).
+   */
+  rewardWaiting: (() => boolean) | null = null;
   private dialogueWait = 0;
   private dialogueYielded = false;
   private readonly requestedCards = new Set<string>();
@@ -338,7 +344,8 @@ export class CardDirector {
     const reward = token === 'reward';
     // A queued page that cannot open during ordinary combat leaves the payout lane free.
     const pageFirst = (!reward || !this.busy) && this.nextModal();
-    if (this.gap > 0 || (reward ? this.rewardScreenHeld : this.keptBack) || pageFirst || levelFirst) {
+    const rewardFirst = token === 'level' && !!this.rewardWaiting?.();
+    if (this.gap > 0 || (reward ? this.rewardScreenHeld : this.keptBack) || pageFirst || levelFirst || rewardFirst) {
       if (priority) this.askedAt = this.clock;
       return false;
     }

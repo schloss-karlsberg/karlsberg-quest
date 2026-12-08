@@ -184,7 +184,9 @@ describe('the patrol alert meter', () => {
     // with the lantern already out, putting it out is no answer
     expect(growlHintText(keys, false)).toBe('[Knurren] Stehen bleiben oder ducken (C). Dann warten, bis das Auge zu ist.');
     expect(growlHintText({ touchMode: false, bindings: { crouch: ['ControlLeft'], lantern: ['KeyF'] } as never }, true)).toMatch(/Laterne löschen \(F\), dann stehen bleiben oder ducken \(Strg[^)]*\)/);
-    expect(growlHintText({ touchMode: true }, true)).toBe('[Knurren] Mit „Laterne“ das Licht löschen. Dann stehen bleiben oder „Ducken“ antippen. Warten, bis das Auge zu ist.');
+    // touch names the buttons once: „ducken (Ducken)“ read as a typo on the phone (train 29 play check)
+    expect(growlHintText({ touchMode: true }, true)).toBe('[Knurren] Laterne antippen, dann stehen bleiben oder Ducken antippen. Warten, bis das Auge zu ist.');
+    expect(growlHintText({ touchMode: true }, false)).toBe('[Knurren] Stehen bleiben oder Ducken antippen. Dann warten, bis das Auge zu ist.');
   });
 
   it('with the lantern lit, only putting it out answers the growl: standing or crouching beside it is chased', () => {

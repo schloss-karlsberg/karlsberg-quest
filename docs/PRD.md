@@ -877,9 +877,10 @@ after a calm answer, „Wachsam“ with the eye closing and the bar draining ove
 „Ruhig“ with the eye shut (lashes) for 1.5 s before the chip goes. „Wittert“ is a notice
 without a warning, „Sucht“ and „Hetzt!“ the search and the chase (hatched bar). The first growl
 of a session shows, once, „[Knurren] Stehen bleiben oder ducken (C). Dann warten, bis das Auge
-zu ist.“ with the keys or touch buttons in use; with the lantern lit it reads „[Knurren] Laterne
+zu ist.“ with the keys in use; with the lantern lit it reads „[Knurren] Laterne
 löschen (L), dann stehen bleiben oder ducken (C). Warten, bis das Auge zu ist.“, because a still
-or crouching figure beside a lit lantern is still seen. It shows also with captions off, takes the
+or crouching figure beside a lit lantern is still seen. On touch the buttons are named once
+(„Laterne antippen, dann stehen bleiben oder Ducken antippen“), not „ducken (Ducken)“. It shows also with captions off, takes the
 place of that growl's „[Knurren]“ caption, is not counted as a sound caption (later sounds do not
 push it out early) and waits while a boss reveal or staged climax holds the screen. On short
 keyboard screens a key prompt and the chip stack: the chip above the prompt, captions and the

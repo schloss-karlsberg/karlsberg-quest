@@ -17,7 +17,7 @@
  */
 import '../court/court.css';
 import './meter.css';
-import { t, tInput } from '../../i18n';
+import { t } from '../../i18n';
 import { type ActionLabelInput, actionLabel } from '../../ui/actionLabel';
 import { type PackMode, type PackState, PATROL_WARNING_SECONDS } from './sim';
 
@@ -130,10 +130,11 @@ export function huntMeterView(r: PatrolReading | null, mem: MeterMemory, o: { re
  * left out.
  */
 export function growlHintText(input: ActionLabelInput, lanternLit: boolean): string {
+  if (input.touchMode) return t(lanternLit ? 'hunt.meter.hint.lit.touch' : 'hunt.meter.hint.touch');
   const crouch = actionLabel(input, 'crouch', 0, 'KeyC');
   return lanternLit
-    ? tInput('hunt.meter.hint.lit', input.touchMode, { crouch, lantern: actionLabel(input, 'lantern', 0, 'KeyL') })
-    : tInput('hunt.meter.hint', input.touchMode, { crouch });
+    ? t('hunt.meter.hint.lit', { crouch, lantern: actionLabel(input, 'lantern', 0, 'KeyL') })
+    : t('hunt.meter.hint', { crouch });
 }
 
 const CUE_COLOR: Record<Exclude<HuntCue, 'hidden'>, string> = {

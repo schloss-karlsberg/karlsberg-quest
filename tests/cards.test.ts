@@ -33,6 +33,20 @@ function rig(worldPromptOwner?: () => string | null) {
 }
 
 describe('CardDirector', () => {
+  it('a quest payout waiting goes before the level card it pays for (train 29: „Aufgabe erfüllt“ 6–8 s late)', () => {
+    const { d } = rig();
+    let waiting = true;
+    d.rewardWaiting = () => waiting;
+    // the turn-in levels the player up: both cards ask on the first update after the conversation
+    expect(d.claim('level')).toBe(false);
+    expect(d.claim('reward')).toBe(true);
+    waiting = false;
+    expect(d.showing).toBe('reward');
+    d.release('reward');
+    d.tick(CARD_GAP);
+    expect(d.claim('level')).toBe(true);
+  });
+
   it('opens modal cards one after the other, never two at once', () => {
     const { d, card, top } = rig();
     const log: string[] = [];

@@ -28,6 +28,7 @@ import { acceptSound, objectiveSound, pageSound, readySound, tickSound, turninSo
 import { Beacons, type BeaconSpec } from './beacons';
 import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, storyMarkerRadius, storyStallHeld, targetVisible, whereText } from './wayfinding';
 import { enemyDef } from '../../rpg/enemies';
+import { combatRow } from './combatRule';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
 import type { ObjectiveState } from '../story/engine';
@@ -262,6 +263,7 @@ class QuestRuntime {
     ctx.ui.hud.dock('feed', this.feed.el, 20);
     this.reward = new RewardNotice(ctx.ui.hud.noticeDock, ctx.ui.cards);
     ctx.questRewardPending = () => this.reward.open || this.reward.pending > 0;
+    if (ctx.ui.cards) ctx.ui.cards.rewardWaiting = () => this.reward.pending > 0;
     this.beacons = new Beacons((x, z) => ctx.world.heightAt(x, z));
     ctx.scene.add(this.beacons.group);
     // 'world:quiet' (the party): the objective beacons hide, the tracker and compass stay
@@ -877,23 +879,8 @@ class QuestRuntime {
             let text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
             let bannFirst: string | undefined;
             if (o.type === 'kill' && !this.book.objectiveDone(q, o)) {
-              const enemy = o.enemy;
-              const needsBann = enemy === 'schuldbuch' || (!!enemy && !!enemyDef(enemy)?.needsBann);
-              // A row that already names the Bannlicht (the Karlslust story label) keeps its words.
-              const namesBann = /Bannlicht/i.test(text);
-              if (needsBann && !namesBann) {
-                // A short goal leaves room for the control. Rows of one quest that differ only by
-                // their place („Das erste/zweite Licht am Hang …“) keep their own words.
-                const alone = q.objectives.filter((x) => x.type === 'kill' && x.enemy === enemy).length === 1;
-                if (alone && text === o.text_de && (enemy === 'schuldbuch' || enemy === 'irrlicht')) {
-                  text = t(enemy === 'schuldbuch' ? 'quest.combat.schuldbuchGoal' : 'quest.combat.irrlichtGoal');
-                }
-                bannFirst = t('quest.combat.bannFirst', { control: this.bannlichtLabel });
-              }
-              const rule = enemy === 'pikeur' && !namesBann ? t('quest.combat.pikeur', { control: this.bannlichtLabel })
-                : enemy === 'strohmann' ? t('quest.combat.strohmann')
-                : enemy === 'steinbrecher' ? t('quest.combat.steinbrecher') : '';
-              if (rule) text += ` · ${rule}`;
+              const alone = q.objectives.filter((x) => x.type === 'kill' && x.enemy === o.enemy).length === 1;
+              ({ text, bannFirst } = combatRow(text, o.enemy, this.bannlichtLabel, alone, text === o.text_de));
             }
             return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), bannFirst, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
@@ -1409,6 +1396,7 @@ class QuestRuntime {
   dispose(): void {
     delete this.ctx.questClueActive;
     delete this.ctx.questRewardPending;
+    if (this.ctx.ui.cards) this.ctx.ui.cards.rewardWaiting = null;
     for (const off of this.offs.splice(0)) off();
     for (const id of ['quests', 'codex', 'sets']) pausePageHandle(id)?.close();
     this.reward.clear();

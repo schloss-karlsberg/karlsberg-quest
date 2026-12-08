@@ -475,7 +475,9 @@ same way through `cards.source('ability', …)`), unlocks that arrive together
 share one skill card (`skill-card-also`), and a fresh unlock waits 0.45 s (`SETTLE`) so a reward's
 XP and skill land on one card. The payout (`RewardNotice.push`) and HUD toasts share the same slot
 and right-edge dock. The payout stays for 5 visible game seconds, also while the player walks on (round 21;
-it no longer leaves after 4.5 m of walking), and a new quest banner waits until it has gone. Across the campaign, an open page or card and the same quest's hand-in dialogue go first.
+it no longer leaves after 4.5 m of walking), and a new quest banner waits until it has gone. Across the campaign, an open page or card and the same quest's hand-in dialogue go first. A level card
+waits while a payout is queued (`cards.rewardWaiting`), so a turn-in that levels the player up shows
+„Aufgabe erfüllt“ first and the level card after it (train 29: the level card first put the payout 6–8 s late).
 The payout can take the side dock during ordinary combat or patrol watch. Urgent `now` lines (a
 fight's dodge lesson, the boss opening, an interrupt) never wait for it. The presenter queues
 new lines, preserves required lines through the wait and resumes interrupted speech from its
