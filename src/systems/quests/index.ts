@@ -896,7 +896,8 @@ class QuestRuntime {
         here: this.here === id,
         // the story's own step leads (its place, its words): say it under the quest's goal, unless
         // it only rewords that goal (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
-        via: this.lead?.quest === q && !STORY_TRACKER_STEPS.has(this.lead.story?.id ?? '') ? viaLine(this.rawLead?.label ?? this.lead.label, this.lead.obj?.text_de) : undefined,
+        via: this.lead?.quest === q && !STORY_TRACKER_STEPS.has(this.lead.story?.id ?? '') &&
+          viaLine(this.rawLead?.label ?? this.lead.label, this.lead.obj?.text_de) ? this.lead.label : undefined,
       });
       first = false;
     }
@@ -1158,7 +1159,7 @@ class QuestRuntime {
     // said where to go)
     if (lead?.target) {
       const mk = lead.target.mark;
-      const label = shortLabel(objectiveInputText(lead.markerLabel ?? lead.label, this.shiftLabel, ctx.input));
+      const label = shortLabel(lead.markerLabel ? objectiveInputText(lead.markerLabel, this.shiftLabel, ctx.input) : lead.label);
       ctx.ui.hud.waymark.set({ x: mk?.x ?? lead.target.x, y: mk?.y ?? ctx.world.heightAt(lead.target.x, lead.target.z), z: mk?.z ?? lead.target.z, r: lead.target.r, label, kind: lead.target.kind, main: lead.quest?.kind !== 'side', ...(lead.story?.animal ? { lift: ANIMAL_MARK_LIFT } : {}) });
     } else ctx.ui.hud.waymark.set(null);
     // every other tracked quest keeps a (non-edge) compass mark too: a tracked side quest with no

@@ -3367,3 +3367,20 @@ it('keeps the quarry walk open after a knockout lands at its usual arrival ancho
   game.tick();
   expect(radio.state().beat).toBe('k4_6');
 });
+
+it('resolves the visitor’s chosen name in the shipped Marlene dialogue state and screen', async () => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.systems.story = { ...createStorySlice(), name: 'Kim', active: true, chapter: 'k4', beat: 'k4_6' };
+  initial.flags['quest.q.k4.steinplatz.brecher'] = 1;
+  initial.systems.quests = { ...createQuestSlice(), quests: { 'q.k4.steinplatz': {
+    state: 'active', counts: { brecher: 1 }, t: 0,
+  } } };
+  const game = await boot(initial, { reducedMotion: true });
+  const radio = game.dialogue();
+  game.start();
+  game.initQuests();
+  for (let frame = 0; frame < 500 && radio.state().dialogue?.id !== 'marlene.k4.ruf'; frame++) game.tick(0.1);
+  expect(radio.state().dialogue).toMatchObject({ id: 'marlene.k4.ruf', text: 'Kim? Kim! Die Suppe wird kalt!' });
+  expect(game.storyLayer.byTestId('dialogue')?.textContent).toContain('Kim? Kim! Die Suppe wird kalt!');
+});

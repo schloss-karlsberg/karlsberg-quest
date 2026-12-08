@@ -2409,7 +2409,7 @@ class StoryRuntime {
       goto: (chapter, beat) => this.goto(chapter, beat),
       state: () => ({
         ...structuredClone(this.slice),
-        dialogue: this.presenter.current,
+        dialogue: this.presenter.current && { ...this.presenter.current, text: this.presenter.currentText! },
         pendingLines: this.presenter.pending,
         inHub: this.inHub,
         scheduled: this.queue.length,
