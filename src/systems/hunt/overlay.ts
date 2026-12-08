@@ -66,7 +66,7 @@ function setArrowOpacity(arrow: Arrow, opacity: number): void {
 
 const COMPACT_ARROW_BLOCKERS = [
   '.kq-dock-vitals', '.kqq-tracker', '.kq-subtitles .line', '.kq-toasts > .kq-notice',
-  '.kq-hunt-meter', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass',
+  '.kq-hunt-meter', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
 ].join(', ');
 type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 const ARROW_SIDE = 36;

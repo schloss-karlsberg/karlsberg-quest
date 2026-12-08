@@ -227,6 +227,8 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
   await page.evaluate(() => {
     const k = window.kq!;
     k.step(310); // Let the five-second payout finish before inspecting the sound captions.
+    // The Bussole (bottom right, once the player carries it) is part of the short HUD too.
+    document.querySelector('.kqs-bussole')?.classList.add('kqs-show');
     // Reverse the viewing direction so the pack is behind on the left.
     k.teleport(1452, -640, 200);
     k.hunt!.horn('search');
@@ -249,7 +251,7 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
       markers.some((marker) => Number(getComputedStyle(marker).opacity) >= 0.99)), { timeout: ciScale(5_000) }).toBe(true);
   }
   const overlaps = await arrows.evaluateAll((elements) => {
-    const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter, .kqs-dlg.kqs-show, .kq-minimap, .kq-compass')]
+    const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter, .kqs-dlg.kqs-show, .kq-minimap, .kq-compass, .kqs-bussole.kqs-show')]
       .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
     return elements.filter((el) => Number(getComputedStyle(el).opacity) > 0)
       .flatMap((el) => [...el.children]).filter((el) => {
