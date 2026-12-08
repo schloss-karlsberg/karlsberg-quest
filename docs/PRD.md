@@ -832,3 +832,31 @@ gantt
 | D-003 | 2026-11-02 | **(Superseded by D-008, 2026-11-15)** No combat; tension comes from stealth, chases, time pressure and a corrupting threat | Keeps focus on exploration and deduction; no fights against historical people | IDEA.md (no rule) |
 | D-002 | 2026-11-02 | Core genre: mystery-exploration RPG (clues, deduction, eras), keeping quests, skills and codex | Deduction makes learning real facts feel like play | IDEA.md §4 (MMORPG-style quest focus) |
 | D-001 | 2026-11-02 | Audience: adults 16+, grim tone | Owner wants a darker game; drops the school/family audience as primary target | IDEA.md §9 Q1 (families, schools) |
+
+### Round 20 guided tour
+
+The guided tour uses current keyboard bindings and stick instructions for walking
+and sprinting. Completed movement and camera actions stop prompting the visitor.
+
+At the Steinplatz turn-in, the quest notice comes before Laub’s Brunnen handoff.
+Historical context stays available in the quest journal.
+
+Patrols growl and investigate in place for three game seconds before they can
+chase. Breaking contact in that window sheds suspicion quickly: crouching,
+putting out the lantern, or freezing. During the warning, and for six seconds
+after it calms down, a patrol does not see a still player with the lantern out
+beyond four metres, so the hounds settle and the player can walk on; a lit
+lantern is seen either way. Scripted chase
+set pieces keep their authored timings.
+
+Retrying the Karlslust from the Tschifflik terrace leads back to the
+Schwanenweiher before restarting the same patrol and route to the Rondell.
+
+Ground routes toward a moving kill target keep their search while it stays near
+the planned destination. The navigator updates its aim when the target moves
+farther or comes into direct reach, within the existing route budget.
+
+On short touch screens the resting stick hint yields to captions. The gate
+choice names the current Laterne control, including when input changes while the
+card is open. Laub dates the scene once the visitor reaches 1796 at the
+Taleingang. The VAT objective follows all three Gräben groups in the present.

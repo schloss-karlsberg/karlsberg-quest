@@ -12,6 +12,8 @@ const RETRY_SECONDS = 0.8;
 export const ROUTE_NODES_PER_FRAME = 1024;
 export const ROUTE_NODES_PER_SECOND = 4096;
 const START_CELL = 0.4;
+/** A patrolling enemy may move this far while a ground route is worked out. */
+const LIVE_GOAL_DRIFT = 4;
 const CLEARANCE = PLAYER_RADIUS + 0.06;
 
 /** Use the walking collider, including its height-aware interior overlay and scenery solids. */
@@ -92,6 +94,7 @@ export class QuestRoute {
   private groundGoal = '';
   private groundWaypoint = false;
   private roomGoal = '';
+  private movingGoal: { scope: string; point: Point } | null = null;
   private doorTraversal: DoorTraversal | undefined;
   private indoorApproach: RoomRoute | undefined;
   private path: Point[] = [];
@@ -149,7 +152,16 @@ export class QuestRoute {
   }
 
   next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge,
-    canSearch = () => true, now = 0, prefer?: Blocked, blockingState = '', budget?: RouteSearchBudget): Point | null {
+    canSearch = () => true, now = 0, prefer?: Blocked, blockingState = '', budget?: RouteSearchBudget, drift = 0): Point | null {
+    const liveGoal = goal;
+    if (drift > 0) {
+      if (this.movingGoal?.scope !== scope || distance(this.movingGoal.point, liveGoal) > drift) {
+        this.movingGoal = { scope, point: { x: liveGoal.x, z: liveGoal.z } };
+      }
+      goal = this.movingGoal.point;
+    } else {
+      this.movingGoal = null;
+    }
     const key = `${scope}/${goal.x}/${goal.z}`;
     if (this.key !== key) {
       this.key = key;
@@ -166,7 +178,17 @@ export class QuestRoute {
     // Apply the same passage preference to shortcuts as to search. Keep the fallback's
     // collision query when a safe ground approach must use a passage.
     const visible = (point: Point) => visibleLeg(from, point, this.usingPassage ? blocked : preferred, edgeFree);
+    if (drift > 0 && distance(from, goal) < drift + WAYPOINT_RADIUS) {
+      if (visible(liveGoal)) return liveGoal;
+      // At the end of the old route, search again if the enemy slipped around a wall.
+      if (distance(from, goal) < WAYPOINT_RADIUS && distance(goal, liveGoal) > 0.25) {
+        this.movingGoal = null;
+        return this.next(from, liveGoal, scope, blocked, edgeFree, canSearch, now, prefer, blockingState, budget);
+      }
+    }
     const isGoal = (point: Point) => point.x === goal.x && point.z === goal.z;
+    // On the final leg the marker sits on the enemy itself, not on the spot the route was planned to.
+    const arrive = () => liveGoal !== goal && visible(liveGoal) ? liveGoal : goal;
     const leadOnPath = (): Point | null => {
       const current = this.path[this.cursor];
       if (!current) return null;
@@ -175,7 +197,7 @@ export class QuestRoute {
       // Keep the final leg through small deviations near a bend or a door threshold.
       // A sustained obstruction still runs the normal stuck/replan check below.
       if (leg.deviation > (isGoal(current) ? OFF_FINAL_LEG : OFF_ROUTE)) return null;
-      if (isGoal(current)) return goal;
+      if (isGoal(current)) return arrive();
       const d = distance(from, current);
       if (!this.checkedAt || distance(this.checkedAt, from) >= 0.28) {
         this.checkedAt = { x: from.x, z: from.z };
@@ -187,7 +209,7 @@ export class QuestRoute {
             this.path[i - 1] = { x: from.x, z: from.z };
             this.cursor = i;
             this.approach = null;
-            return isGoal(point) ? goal : point;
+            return isGoal(point) ? arrive() : point;
           }
         }
       }
@@ -220,7 +242,7 @@ export class QuestRoute {
       this.pending = null;
       this.path = [{ x: from.x, z: from.z }, goal];
       this.cursor = 1;
-      return goal;
+      return arrive();
     }
     const failureKey = (origin: Point) =>
       `${key}/${Math.floor(origin.x / START_CELL)}/${Math.floor(origin.z / START_CELL)}/${blockingState}`;
@@ -301,7 +323,7 @@ export class QuestRoute {
 }
 
 export function questNavigation(
-  route: QuestRoute, world: World, from: Point & { y: number }, goal: Point & { room?: string | null },
+  route: QuestRoute, world: World, from: Point & { y: number }, goal: Point & { room?: string | null; liveEnemy?: boolean },
   era: string, now: number, canSearch?: () => boolean, avoid?: Blocked, budget?: RouteSearchBudget,
 ) {
   const transition = route.transition(world, from, goal, era);
@@ -320,7 +342,8 @@ export function questNavigation(
   const avoidPassages = door?.avoidPassages;
   const prefer = avoidPassages && ((x: number, z: number) => avoidPassages(x, z, height(x, z)));
   const blockingState = `${space}/${door?.traversal?.index}/${door?.traversal?.from}/${world.collider.routeRevision}/${world.collider.overlay?.routeRevision}`;
-  const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now, prefer, blockingState, budget);
+  const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now, prefer, blockingState, budget,
+    goal.liveEnemy && (!door || door.withinRoom) ? LIVE_GOAL_DRIFT : 0);
   const point = next ?? door ?? goal;
   const groundLeg = !door || door.outdoorApproach;
   const waypointLabel = groundLeg && route.labelAsWaypoint(goal, scope, next ?? door ?? null);

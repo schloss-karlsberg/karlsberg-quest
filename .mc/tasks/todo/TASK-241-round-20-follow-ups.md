@@ -1,0 +1,50 @@
+---
+id: TASK-241
+aliases:
+- TASK-241
+title: Round 20 follow-ups
+slug: round-20-follow-ups
+status: todo
+priority: 2
+owner: ''
+projects: []
+customers: []
+tags:
+- dev
+- bug
+sprint: ''
+milestone: ''
+depends_on: []
+due_date: ''
+created: 2026-12-08
+updated: 2026-12-08
+---
+
+# Round 20 follow-ups
+
+- [ ] Start a fresh guided tour from the title on keyboard and at 667 × 375 with touch. Record
+  game-clock time at the first voluntary movement, the 1789 handoff to Der Hof, and the first
+  fight. The hosted tour slice reported Der Hof at 618.7 s from its opening snapshot, including
+  a 64.2 s deliberate straying exercise and two Continue checks at the spring. It teleports
+  to the first marker, ends before combat, and cannot supply the other two timings.
+- [ ] Check the opening movement hint against the chapter card. Try moving during the card,
+  moving before looking, and opening Pause or the map before approaching Gerold. Verify that
+  looking, talking, the map and the journal are discoverable before they are needed. Check an
+  early trot before the Felsenpfad hint and entering the deer stop already crouched or with the
+  phone previously opened. Continue during the wind, deer briefing and spring instructions.
+- [ ] Time the stops where the group stands still. In the hosted tour slice the dog stop lasted
+  23.0 s and the spring station lasted 25.4 s, including dialogue. Check how much of each is dead
+  time after the last useful line, and whether the deer stop offers a clear next action if
+  the visitor leaves the lens closed. The deer timeout is part of the current optional photo flow.
+- [ ] Reproduce the Steinplatz payout with dialogue already queued from the preceding beat.
+  Check the notice within three game seconds where its lane is clear, and check its first available
+  subtitle gap on short touch screens. The runtime test isolates the real payout and handoff;
+  it does not place a conversation, echo or earlier notice on screen ahead of the payout.
+- [ ] On a reference GPU, repeat the Ehrenhof ignition and vestibule walk at Normal quality.
+  PR #212 measured Low and the vestibule during the review. Also follow the live Glutlinge marker
+  from the outer approach and watch it update when the nearest Glutling goes around a corner.
+- [ ] On the Karlslust retry, walk the marker from Q at the Tschifflik terrace to the
+  Schwanenweiher without teleporting. Verify that the marked route then passes through the
+  original patrol, and test stopping, crouching and putting out the lantern individually after
+  the growl in both patrols. The unit test covers losing contact during the warning, and the
+  controller tests cover the crouched and lit marker routes.

@@ -97,6 +97,12 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
     white-space: nowrap;
   }
 }
+/* A wrapped caption can use the stick hint's band on a landscape phone. */
+@media (max-height: 500px) {
+  html[data-kq-touch] .kq-root:has(.kq-subtitles:not(:empty)) .kq-t-stick-ghost {
+    display: none;
+  }
+}
 .kq-t-stick-ghost.kq-hidden,
 /* the ghost comes before the stick in the DOM, so a sibling selector cannot see the stick */
 .kq-touch:has(> .kq-t-stick:not(.kq-hidden)) > .kq-t-stick-ghost,

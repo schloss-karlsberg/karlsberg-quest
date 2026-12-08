@@ -45,7 +45,7 @@ import { pauseHooks } from '../../ui/menus';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { DEFAULT_BINDINGS } from '../../player/input';
-import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
+import { actionLabel, objectiveInputText, storyPromptKey } from '../../ui/actionLabel';
 import { activeCampaignWalk, CampaignRemarkCursor, isCampaignRemark } from '../walk/campaign';
 import { lineFree } from '../../world/route';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
@@ -1249,8 +1249,8 @@ class StoryRuntime {
           this.clearPrompt();
         } else {
           this.promptShown = a;
-          this.renderPrompt();
           this.storyPrompt = true;
+          this.renderPrompt();
         }
         return;
       case 'cue':
@@ -1291,7 +1291,7 @@ class StoryRuntime {
         return;
       case 'choice':
         this.choiceAction = a;
-        this.overlays.openChoice(a, (i) => this.applyChoice(a, i));
+        this.overlays.openChoice(a, (i) => this.applyChoice(a, i), this.choiceNote(a));
         return;
       case 'npc': {
         if (isWalkAction(a)) {
@@ -1410,6 +1410,10 @@ class StoryRuntime {
   }
 
   // ---- choices ------------------------------------------------------------------------------
+
+  private choiceNote(a: ChoiceAction): string | undefined {
+    return a.note?.replaceAll('{lantern}', actionLabel(this.ctx.input, 'lantern', 0, 'KeyL'));
+  }
 
   private applyChoice(a: ChoiceAction, i: number): void {
     if (this.choiceAction === a) this.choiceAction = null;
@@ -1632,7 +1636,7 @@ class StoryRuntime {
   private onEvent(name: string, payload: unknown): void {
     if (QUIET_EVENTS.has(name)) {
       // Keep hunt barks in their own system, but let the story react to being spotted.
-      if (name === 'hunt:alert') this.engine.onEvent(name, payload);
+      if (name === 'hunt:alert' || (name === 'player:step' && this.slice.chapter === 'tour')) this.engine.onEvent(name, payload);
       return;
     }
     if (name === 'room:enter' || name === 'room:leave') this.onRoom(name, payload);
@@ -2074,6 +2078,7 @@ class StoryRuntime {
     // Fähigkeit Kartograf“ for 0.7 s, then Laub's offer). Its linger bridges to the line itself.
     ctx.ui.cards.soft(SOFT_NEXT, this.lineDueSoon());
     ctx.ui.cards.hold('echo', this.echoHold);
+    if (this.choiceAction?.note?.includes('{lantern}')) this.overlays.setChoiceNote(this.choiceNote(this.choiceAction));
     this.overlays.tickChoice(dt);
     if (this.caughtBusy) {
       this.updateCaught(dt);
@@ -2115,6 +2120,7 @@ class StoryRuntime {
     this.tickMeters(dt);
     this.updateInlineChoice(env);
     this.engine.tick(dt, env);
+    if (this.promptShown?.until && evaluate(this.promptShown.until, env, {}, 'until', 0)) this.clearPrompt();
     const remark = !walkHeld && this.campaignRemarks.update(this.slice.active ? this.slice.beat : null, ctx.era.current,
       ctx.player.position, ctx.state.state.flags, ctx.canBark?.('laub') !== false && !this.presenter.busy && !this.lineDueSoon() && !this.holdsBarks() &&
       !this.echoHold && !this.talking && !this.photoOpen && !this.shifting && !ctx.ui.hud.inAction);
@@ -2144,13 +2150,17 @@ class StoryRuntime {
   private renderPrompt(): void {
     const p = this.promptShown;
     if (!p) return;
+    if (p.until && this.holds(p.until)) {
+      this.clearPrompt();
+      return;
+    }
     this.promptTouch = this.ctx.input.touchMode;
     // A call to talk: the person's own prompt carries E (npc system, ctx.storyTalkNpc).
     if (p.npc) {
       this.ctx.ui.hud.prompt(null, undefined, 'story');
       return;
     }
-    const key = p.action ? actionLabel(this.ctx.input, p.action) : p.key;
+    const key = storyPromptKey(this.ctx.input, p);
     const text = this.promptTouch && p.touch ? p.touch : p.text ?? '';
     if (p.action === 'shift' || p.key === 'Q') this.ctx.ui.hud.prompt(key ?? null, text, 'story', { objective: true });
     else this.ctx.ui.hud.prompt(key ?? null, text, 'story');

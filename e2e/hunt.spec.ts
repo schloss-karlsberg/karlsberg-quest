@@ -99,7 +99,7 @@ test.describe('hunt', () => {
   test('chase and caught sequence', async ({ page }) => {
     test.setTimeout(ciScale(360_000));
     const errors = trackErrors(page);
-    const chase = await page.evaluate((a) => {
+    const warning = await page.evaluate((a) => {
       const k = window.kq!;
       k.setEra('1793-02');
       k.teleport(a.x, a.z, a.yaw, 0);
@@ -117,7 +117,13 @@ test.describe('hunt', () => {
       k.step(90);
       return k.hunt!.state()!;
     }, ALLEE);
-    expect(chase.state).toBe('chasing');
+    expect(warning.state).toBe('suspicious');
+    const chase = await page.evaluate(() => {
+      const k = window.kq!;
+      for (let i = 0; i < 240 && k.hunt!.state()?.state !== 'chasing'; i++) k.step(1);
+      return k.hunt!.state();
+    });
+    expect(chase?.state).toBe('chasing');
     await shot(page, 'hunt-chase');
 
     // keep standing: the pack closes in and catches

@@ -111,7 +111,7 @@ class Element {
 
 async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false, storage = new MemoryStorage() } = {}) {
   vi.stubGlobal('Node', Element);
-  vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, removeEventListener: noop, body: new Element() });
+  vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, removeEventListener: noop, body: new Element(), documentElement: { hasAttribute: () => true } });
   vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: noop, removeEventListener: noop, setInterval: noop, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
   vi.stubGlobal('requestAnimationFrame', noop);
   vi.stubGlobal('fetch', undefined);
@@ -394,6 +394,38 @@ it.each([false, true])('teaches the Karlslust sneak when the final Irrlicht fall
   }
   expect(threat).not.toHaveBeenCalled();
   expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining(touchMode ? 'Ducken' : '(C)'), 'receipt');
+});
+
+it('restarts the Karlslust patrol from the Schwanenweiher after a catch', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_11' };
+  const id = 'q.k1.karlslust';
+  initial.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
+    [id]: { state: 'active', counts: { terrasse: 1, rund: 1, baeren: 1, lichter: 5 }, t: 0 },
+  } };
+  const game = await boot(initial, { reducedMotion: true });
+  const pack = vi.fn();
+  game.events.on('threat:configure', (p) => { if (p.kind === 'pack' && p.active) pack(p); });
+  game.initQuests();
+  game.player.teleport(1852, 248);
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 90; i++) game.tick(0.25);
+  expect(game.state.state.systems.story?.objective, JSON.stringify([game.era.current, game.state.state.flags])).toMatchObject({ id: 'k1.rondell' });
+
+  expect(pack).toHaveBeenCalledOnce();
+  game.events.emit('player:caught', { by: 'pack' });
+  for (let i = 0; i < 24; i++) game.tick(0.25);
+  expect(game.era.current).toBe('today');
+  pack.mockClear();
+  game.era.set('1789');
+  for (let i = 0; i < 90; i++) game.tick(0.25);
+  expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.karlslust-retry', x: 1852, z: 248 });
+  expect(pack).not.toHaveBeenCalled();
+  game.player.teleport(1852, 248);
+  for (let i = 0; i < 90; i++) game.tick(0.25);
+  expect(pack).toHaveBeenCalledOnce();
+  expect(game.state.state.systems.story?.objective?.id).toBe('k1.rondell');
 });
 
 it('retires the Taleingang stall hint as soon as the player starts listening', async () => {
@@ -1986,6 +2018,32 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k4.hof-anker', x: 1216, z: -1114 });
   });
 
+  it('shows the Steinplatz payout before the radio handoff to the Brunnen', async () => {
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1, graben: 0 }, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
+    game.player.teleport(1232, -1188);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    game.events.emit('quest:command', { op: 'complete', id: 'q.k4.steinplatz' });
+    for (let i = 0; i < 30 && cards.showing !== 'reward'; i++) {
+      game.tick(0.1);
+      cards.tick(0.1);
+    }
+    expect(beat(game)).toBe('k4/k4_8');
+    expect(cards.showing, JSON.stringify([cards.holdReasons(), dialogue.state().dialogue])).toBe('reward');
+  });
+
   it('keeps the timed trench hint available after a detour through the present', async () => {
     const initial = createInitialState();
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
@@ -2188,6 +2246,26 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(heard).toHaveBeenCalledWith(knigge);
   });
 
+  it('updates the visible gate card for rebound keys and touch without reopening the choice', async () => {
+    const initial = createInitialState();
+    initial.era = '1793-02';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_8' };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    Object.assign(game.ctx.input, { bindings: { lantern: ['KeyJ'] }, touchMode: false });
+    game.events.emit('game:start', { resumed: true });
+    game.tick(1);
+    game.events.emit('echo:end', { id: 'clue.k2.fackeln' });
+    game.tick(0.5);
+    const card = game.storyLayer.byTestId('story-choice');
+    expect(card?.textContent).toContain('Mit „J“');
+    Object.assign(game.ctx.input, { touchMode: true });
+    game.tick();
+    expect(game.storyLayer.byTestId('story-choice')).toBe(card);
+    expect(card?.textContent).toContain('Mit „Laterne“');
+    expect(dialogue.choice()).toBe('k2.tor');
+  });
+
   it('says the date at Taleingang and the Hohenburg fact at Westblick once each', async () => {
     const initial = createInitialState();
     initial.era = 'today';
@@ -2201,8 +2279,10 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.tick(0.1);
     game.events.emit('quest:command', { op: 'complete', id: 'q.k4.zettel' });
     game.tick(0.1);
-    expect(heard.filter((line) => /Siebzehnhundertsechsundneunzig/.test(line))).toHaveLength(1);
+    expect(heard.filter((line) => /Siebzehnhundertsechsundneunzig/.test(line))).toHaveLength(0);
     game.era.set('1796');
+    game.tick(0.1);
+    expect(heard.filter((line) => /Siebzehnhundertsechsundneunzig/.test(line))).toHaveLength(1);
     game.dialogue().goto('k4', 'k4_3');
     game.events.emit('quest:command', { op: 'start', id: 'q.k4.karren' });
     game.events.emit('clue:found', { id: 'clue.k4.hohenburg', kind: 'place' });

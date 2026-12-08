@@ -6,6 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { storyPromptKey } from '../src/ui/actionLabel';
+import { DEFAULT_BINDINGS } from '../src/player/input';
 import { touchPromptCopy, touchPromptIcon } from '../src/player/touchMap';
 import type { Action, PromptAction, StoryFile } from '../src/systems/story/types';
 import { validateStories } from '../src/systems/story/validate';
@@ -71,6 +73,22 @@ describe('story prompts on a touch screen', () => {
     expect(prompts.find((p) => p.key === 'Umschalt')?.touch).toBe('Zum Rennen ganz vor');
   });
 
+  it('uses the active walking and running bindings and keeps the hints off touch buttons', () => {
+    const walk = prompts.find((p) => p.action === 'forward')!;
+    const sprint = prompts.find((p) => p.action === 'sprint')!;
+    const input = {
+      touchMode: false,
+      bindings: { ...DEFAULT_BINDINGS, forward: ['KeyI'], left: ['KeyJ'], back: ['KeyK'], right: ['KeyL'], sprint: ['KeyR'] },
+    };
+    expect(storyPromptKey(input, walk)).toBe('I J K L');
+    expect(storyPromptKey(input, sprint)).toBe('R');
+    input.touchMode = true;
+    expect(touchPromptIcon(storyPromptKey(input, walk), walk.touch)).toBeNull();
+    expect(touchPromptIcon(storyPromptKey(input, sprint), sprint.touch)).toBeNull();
+    expect(walk.until).toEqual({ flag: 'tour.walked' });
+    expect(sprint.until).toEqual({ flag: 'tour.ran' });
+  });
+
   it('first sends touch players to the Fotomodus button during the deer encounter', () => {
     expect(prompts.find((p) => p.action === 'photo')?.touch).toBe('Fotomodus öffnen');
   });
@@ -89,4 +107,9 @@ describe('story prompts on a touch screen', () => {
     expect(validateStories([{ file: 'c.story.json', story: stick('Links ziehen: gehen · Rechts wischen: umsehen') }]).warnings).toEqual([]);
     expect(validateStories([{ file: 'c.story.json', story: stick('Links ziehen: gehen · Rechts wischen: umsehen · und noch mehr') }]).warnings.map((e) => e.message).join()).toMatch(/prompt lane/);
   });
+});
+
+it('keeps the resting joystick hint out of the caption band at 667 × 375', () => {
+  const css = readFileSync(`${ROOT}src/ui/touch.css`, 'utf8');
+  expect(css).toMatch(/@media \(max-height: 500px\)\s*\{\s*html\[data-kq-touch\] \.kq-root:has\(\.kq-subtitles:not\(:empty\)\) \.kq-t-stick-ghost\s*\{\s*display: none;/);
 });

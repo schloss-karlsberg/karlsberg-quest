@@ -97,12 +97,24 @@ test('chapter 1: no oil timer by day; caught in Teil A or by the pack in Teil B 
     k.step(2);
   });
   await shiftToPast(page);
+  const returnToPatrol = async () => {
+    await page.evaluate(() => window.kq!.step(2));
+    expect((await story(page)).objective).toMatchObject({ id: 'k1.karlslust-retry', x: 1852, z: 248 });
+    expect(await page.evaluate(() => window.kq!.hunt!.state())).toBeNull();
+    await page.evaluate(() => {
+      const k = window.kq!;
+      const goal = k.story!.state().objective!;
+      k.teleport(goal.x!, goal.z!, 175, 0);
+      k.step(2);
+    });
+  };
   const patrol = () =>
     page.evaluate(() => {
       const k = window.kq!;
       (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.hunt!.state()?.mode === 'patrol', 60);
       return k.hunt!.state()?.mode;
     });
+  await returnToPatrol();
   expect(await patrol()).toBe('patrol');
   await page.evaluate(() => window.kq!.chronik!.caught());
   await upd(page, 60);
@@ -121,6 +133,7 @@ test('chapter 1: no oil timer by day; caught in Teil A or by the pack in Teil B 
     window.kq!.step(2);
   });
   await shiftToPast(page);
+  await returnToPatrol();
   expect(await patrol()).toBe('patrol');
   expect(errors).toEqual([]);
 });

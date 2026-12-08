@@ -100,6 +100,7 @@ interface OpenChoice {
   total: number;
   fuse: HTMLElement;
   label: HTMLElement;
+  note: HTMLElement | null;
   fallback: () => void;
   pick: (i: number) => boolean;
   close: () => void;
@@ -283,7 +284,7 @@ export class StoryOverlays {
    * (option conditions) or `pickChoice`. `apply` receives the chosen option's index.
    * The fuse runs on the clock passed to `tickChoice` (game time; see StoryRuntime.uiTick).
    */
-  openChoice(a: ChoiceAction, apply: (index: number) => void): void {
+  openChoice(a: ChoiceAction, apply: (index: number) => void, noteText = a.note): void {
     this.closeChoice();
     let done = false;
     const modal = a.modal !== false;
@@ -305,9 +306,10 @@ export class StoryOverlays {
     const options = a.options.map((o, i) =>
       h(`${interactive ? 'button.kq-btn' : 'div'}.kqs-choice-btn`, { 'data-testid': `choice-${i}`, onclick: interactive ? () => pick(i) : undefined }, [h('span.kqs-choice-n', { 'aria-hidden': 'true' }, interactive ? String(i + 1) : '•'), o.label]),
     );
+    const note = noteText ? h('p.kqs-choice-note', noteText) : null;
     const body = h(`div.kqs-choice${modal ? '' : '.kqs-choice-inline'}`, [
       h('p.kqs-choice-prompt', a.prompt),
-      a.note ? h('p.kqs-choice-note', a.note) : null,
+      note,
       a.seconds ? h('div.kqs-fuse', [fuse, label]) : null,
       h('div.kqs-choice-options', options),
     ]);
@@ -346,6 +348,7 @@ export class StoryOverlays {
       total: a.seconds ?? 0,
       fuse,
       label,
+      note,
       fallback: () => pick(Math.min(a.options.length - 1, Math.max(0, a.fallback ?? 0))),
       pick,
       close: () => {
@@ -356,6 +359,11 @@ export class StoryOverlays {
     };
     if (!modal) this.inlineChoiceChanged(true);
     this.tickChoice(0);
+  }
+
+  setChoiceNote(text: string | undefined): void {
+    const note = this.choice?.note;
+    if (note && text !== undefined && note.textContent !== text) note.textContent = text;
   }
 
   get choiceOpen(): boolean {

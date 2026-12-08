@@ -319,6 +319,18 @@
       ],
       "on": [
         {
+          "id": "taleingang-date",
+          "when": { "era": "1796" },
+          "do": [
+            {
+              "do": "say",
+              "id": "laub.k4.taleingang.date",
+              "speaker": "laub",
+              "text": "Siebzehnhundertsechsundneunzig. Drei Jahre nach dem Feuer. Keiner heizt mehr, und trotzdem riecht es nach Rauch."
+            }
+          ]
+        },
+        {
           "id": "tal-anker",
           "when": { "era": "today" },
           "repeat": true,
@@ -563,8 +575,8 @@
           "do": "say",
           "id": "laub.k4.x.relief",
           "speaker": "laub",
-          "text": "Heute, im Relief-Blick drei, ist das eine Rinne mit zwei kleinen Wällen daneben. Wer will, schaut nachher nach. Ich muss jetzt woanders hin. Nach Nordosten. Zum Brunnen.",
-          "delay": 2
+          "text": "Eine Seite. In so einem Loch habe ich 1840 auch eine gefunden. Jetzt zum Brunnen am alten Forsthaus, nach Nordosten. Standpunkt siebzehn.",
+          "delay": 5
         }
       ]
     },

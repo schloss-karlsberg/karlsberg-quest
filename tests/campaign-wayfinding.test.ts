@@ -1,3 +1,5 @@
+import type { QuestFile } from '../src/rpg/types';
+
 import { describe, expect, it, vi } from 'vitest';
 import k1 from '../content/quests/01-kapitel-1.quests.json';
 import k2 from '../content/quests/02-kapitel-2.quests.json';
@@ -266,6 +268,31 @@ describe('quest route updates', () => {
     }
   });
 
+  it.each([{ x: 1195, z: -1075 }, { x: 1241, z: -1180 }])('finds a walking leg to moving July Glutlinge at $x/$z', (start) => {
+    const w = grounds('1793-07', false);
+    const spawn = (k3 as QuestFile).quests.find((q) => q.id === 'q.k3.festsaal')!.objectives.find((o) => o.id === 'glut')!.spawn![0]!;
+    const from = { ...start, y: w.heightAt(start.x, start.z) };
+    const route = new QuestRoute();
+    const budget = new RouteSearchBudget();
+    const blocked = questGroundBlocked(w);
+    const spend = vi.spyOn(budget, 'spend');
+    let next = null;
+    let charged = 0;
+    for (let frame = 0; frame < 60 && !next; frame++) {
+      const now = frame / 10;
+      budget.beginFrame(now);
+      spend.mockClear();
+      next = route.next(from, { x: spawn.x + Math.sin(now), z: spawn.z + Math.cos(now) },
+        '1793-07', blocked, undefined, undefined, now, undefined, '', budget, 4);
+      const expanded = spend.mock.calls.reduce((sum, [, count]) => sum + count, 0);
+      expect(expanded).toBeLessThanOrEqual(ROUTE_NODES_PER_FRAME);
+      charged += expanded;
+    }
+    expect(charged).toBeGreaterThan(ROUTE_NODES_PER_FRAME);
+    expect(next, `expanded ${charged} nodes`).not.toBeNull();
+    expect(next && visibleLeg(from, next, blocked)).toBe(true);
+  });
+
   it('uses the objective marker when the search budget is spent', () => {
     const route = new QuestRoute();
     const goal = { x: 4, z: 0 };
@@ -276,6 +303,23 @@ describe('quest route updates', () => {
     } as unknown as ReturnType<typeof grounds>;
     expect(questNavigation(route, w, { x: 0, y: 0, z: 0 }, goal, '1789', 0, () => false))
       .toEqual({ point: goal, kind: 'goal', waypointLabel: false });
+  });
+
+  it('keeps the marker on a moving enemy in plain view while the planned route is reused', () => {
+    const route = new QuestRoute();
+    const w = {
+      heightAt: () => 0, heightfield: { heightAt: () => 0 },
+      collider: { hits: () => false },
+      water: { depthInside: () => -Infinity },
+    } as unknown as ReturnType<typeof grounds>;
+    const from = { x: 0, y: 0, z: 0 };
+    // A Glutling 20 m away wanders inside the four-metre reuse radius.
+    for (const [i, at] of [{ x: 20, z: 0 }, { x: 21.5, z: 1 }, { x: 19, z: 2.5 }].entries()) {
+      const enemy = { ...at, liveEnemy: true };
+      const nav = questNavigation(route, w, from, enemy, '1793-07', i / 10);
+      expect(nav.kind).toBe('goal');
+      expect(nav.point).toBe(enemy);
+    }
   });
 
 });

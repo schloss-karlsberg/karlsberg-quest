@@ -40,6 +40,7 @@ it('resolves shipped player-facing templates on keyboard and touch', () => {
           let text = value;
           for (const { id } of blanks) text = text.replaceAll(`{${id}}`, '…');
           if ((context.do === 'objective' || context.do === 'toast' && context.action === undefined) && field === 'text' ||
+            (context.do === 'choice' && field === 'note') ||
             file.includes('/quests/') && (field === 'text_de' || field === 'hint_de')) {
             text = objectiveInputText(text, shift, input);
           } else if (context.do === 'toast' && field === 'text' && typeof context.action === 'string') {

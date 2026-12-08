@@ -201,7 +201,7 @@ describe('hunt: pack simulation', () => {
     let p = player({ x: 150, z: 0, lanternLit: true });
     packInFront(sim, p, 30);
     // get spotted, then run east into the water band (x 180…200) and stand there
-    run(sim, 3, p, log);
+    run(sim, 4, p, log);
     expect(sim.state).toBe('chasing');
     p = player({ x: 190, z: 0, lanternLit: false, visibility: 1, stance: 'stand' });
     let wet = false;
