@@ -174,6 +174,58 @@ export function hornCall(
   return t - start;
 }
 
+/**
+ * One held note of the natural horn: it sounds until `stop()` (the lips let go), and for at most
+ * `max` seconds if nobody stops it. Null without an audio context.
+ */
+export function hornSustain(
+  am: AudioManager,
+  dest: AudioNode | null,
+  o: { partial?: number; fundamental?: number; gain?: number; max?: number } = {},
+): { stop(release?: number): void } | null {
+  const ctx = am.ctx;
+  if (!ctx || !dest) return null;
+  const f = (o.fundamental ?? 58.3) * (o.partial ?? 4);
+  const t = ctx.currentTime;
+  const out = ctx.createGain();
+  out.gain.value = o.gain ?? 0.35;
+  out.connect(dest);
+  const osc = ctx.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(f * 0.97, t);
+  osc.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+  const vib = ctx.createOscillator();
+  vib.frequency.value = 5.2;
+  const vibG = ctx.createGain();
+  vibG.gain.value = f * 0.004;
+  vib.connect(vibG).connect(osc.frequency);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 3;
+  lp.frequency.setValueAtTime(f * 1.5, t);
+  lp.frequency.linearRampToValueAtTime(f * 4.2, t + 0.08);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.85, t + 0.05);
+  osc.connect(lp).connect(g).connect(out);
+  osc.start(t);
+  vib.start(t);
+  let stopped = false;
+  const stop = (release = 0.14): void => {
+    if (stopped) return;
+    stopped = true;
+    const now = ctx.currentTime;
+    g.gain.cancelScheduledValues(now);
+    g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + release);
+    osc.stop(now + release + 0.05);
+    vib.stop(now + release + 0.05);
+    setTimeout(() => out.disconnect(), (release + 0.4) * 1000);
+  };
+  setTimeout(() => stop(0.3), (o.max ?? 6) * 1000);
+  return { stop };
+}
+
 /** A small bird chirp (sine sweep). */
 export function chirp(am: AudioManager, dest: AudioNode | null, o: { base?: number; count?: number; when?: number; gain?: number } = {}): void {
   const ctx = am.ctx;

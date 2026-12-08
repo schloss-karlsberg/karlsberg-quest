@@ -27,7 +27,7 @@
 
 **4.1 – Der Taleingang.** Wechsel nach 1796. Die beiden Wachhäuser am Taleingang stehen noch, ohne Wache. Auf der Straße rollen Karren nach Westen, beladen mit behauenen Steinen. Echo `echo.k4.karren`.
 
-**4.2 – Der Blick nach Westen.** Am westlichen Rand des Spielbereichs (≈ 200/−905) steht man auf einer Kuppe. Im Südwesten, etwa zwei Kilometer weit, liegt ein Berg mit Mauerresten über einer kleinen Stadt: die Hohenburg über Homburg. Laub (`clue.k4.hohenburg`): Von dort kamen die Steine für den Karlsberg. Halte E: Die Karren auf der Straße fahren für zehn Sekunden **rückwärts**, mit den Steinen bergauf, zurück in die Jahre um 1780, dann wieder vorwärts (`echo.k4.rueckwaerts`). Die Hohenburg ist außerhalb des Spielbereichs und nur als Silhouette zu sehen.
+**4.2 – Der Blick nach Westen.** Am westlichen Rand des Spielbereichs (≈ 200/−905) steht man auf einer Kuppe. Im Südwesten, etwa zwei Kilometer weit, liegt ein Berg mit Mauerresten über einer kleinen Stadt: die Hohenburg über Homburg. Laub (`clue.k4.hohenburg`): Von dort kamen die Steine für den Karlsberg. Halte E: Die Karren auf der Straße fahren für zehn Sekunden **rückwärts**, mit den Steinen bergauf, zurück in die Jahre um 1780, dann wieder vorwärts (`echo.k4.rueckwaerts`). Die Hohenburg ist außerhalb des Spielbereichs und nur als Silhouette zu sehen. Für den Rückweg zum Baumagazin bietet Laub die Karte an (`laub.k4.x.rueckweg`); der Reisepunkt „Taleingang“ ist von da an bekannt.
 
 **4.3 – Das Baumagazin.** Das einzige Gebäude, das ganz steht (FAKT). Im Hof Steinhaufen, Holzstapel, eine Waage. **Soll** sitzt an einem Tisch im Tor und führt Buch, jetzt für die Pächter (`soll.k4.*`). **Peter**, Hannes Sohn, fünfzehn, lädt Steine auf seinen Karren (`peter.k4.*`). Auf einem Quader auf Peters Karren: das Zeichen von Matthes, offener Winkel mit drei Punkten (`clue.k4.stein_karren`, Stein 2/4). Danach ist Anker B frei.
 
@@ -41,7 +41,7 @@
 
 **4.8 – Feldstation (optional).** Die Fallseite. Wer die 2. Bestätigung schon hat, kann direkt zum Zwinger gehen. Ohne sie zeigt die Bussole nur Nebel, und Laub sagt: „Noch nicht. Wir wissen noch nicht genug, um uns hinzulegen.“
 
-**4.9 – Der Zwinger: Finale (Wow W8).** Heute, Nacht, Nebel. Vom Zwinger ist nur ein Rechteck im Relief und ein Stück Mauer übrig. Die Meute steht im Kreis um dich. Das Horn: drei lange Töne (Sammeln). Laub (`laub.k4.finale_1`): „Jetzt. Hinlegen.“ Der Spieler muss **X** (hinlegen) **und** **L** (Laterne an) drücken. Bis dahin passiert nichts, kein Zeitdruck. Dann: Ein Hund nach dem anderen legt sich, und ihre Augen gehen aus wie Lampen in einem Haus. Hufschlag, dann Stille. Der Pikeur steigt ab und nimmt den Hut ab: ein alter Mann mit dem Gesicht des Jungen aus Kapitel 1. **Jost** (`jost.k4.*`). Er hält dir das Horn hin, das Mundstück zuerst. Mit dem Horn ist die Chronik vollständig. Danach: die Wahl des Endes.
+**4.9 – Der Zwinger: Finale (Wow W8).** Heute, Nacht, Nebel. Vom Zwinger ist nur ein Rechteck im Relief und ein Stück Mauer übrig. Die Meute steht im Kreis um dich. Das Horn: drei lange Töne (Sammeln). Laub (`laub.k4.finale_1`): „Jetzt. Hinlegen.“ Der Spieler muss **X** (hinlegen) **und** **L** (Laterne an) drücken. Bis dahin passiert nichts, kein Zeitdruck. Dann: Ein Hund nach dem anderen legt sich, und ihre Augen gehen aus wie Lampen in einem Haus. Hufschlag, dann Stille. Der Pikeur steigt ab und nimmt den Hut ab: ein alter Mann mit dem Gesicht des Jungen aus Kapitel 1. **Jost** (`jost.k4.*`). Er hält dir das Horn hin, das Mundstück zuerst. Mit dem Horn ist die Chronik vollständig. **Abblasen (`k4_13b`):** Der Spieler bläst selbst, drei lange Töne (E halten). Die Hunde stützen sich auf, als das Horn hochgeht, und legen sich mit den Tönen einer nach dem anderen; nach dem dritten Ton sind alle Augen aus. Wer 25 s nichts tut, hört Jost einmal (`jost.k4.09`), danach klingt das Horn von selbst. Erst dann sagt Jost `jost.k4.08`, und der Morgen kommt. Danach: die Wahl des Endes.
 
 ---
 
@@ -202,7 +202,8 @@
 - `jost.k4.05` (zur Bussole): „Nur den Geometer nicht. Der hat sich nicht hingelegt.“
 - `jost.k4.06`: „Jetzt hat er's. Gut.“ (Er krault den Hund, der ihm am nächsten liegt.) „Diane. Sultan. Fanfare. Rauhreif. Bijou. Jetzt hat sie einer beim Namen genannt, der nicht ich bin.“
 - `jost.k4.07` (hält das Horn hin, Mundstück zuerst): „Da. Abblasen musst du. Ich kann's nicht. Ich hab's nie gelernt, ich kann nur anblasen.“
-- `jost.k4.08` (wenn der Spieler das Horn nimmt): „Die Chronik ist voll, glaub ich. Was du damit machst, ist deine Sache. Ich hab nur aufgepasst.“
+- `jost.k4.08` (nach dem dritten Ton): „Die Chronik ist voll, glaub ich. Was du damit machst, ist deine Sache. Ich hab nur aufgepasst.“
+- `jost.k4.09` (wenn der Spieler das Horn 25 s nicht bläst): „Tief Luft. Drei lange Töne, und jeden halten. Mehr ist es nicht.“
 
 **Marlene (Kapitel 4)**
 

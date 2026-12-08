@@ -26,7 +26,7 @@ gehören zur geplanten Inszenierung am Plateaurand.
 
 ## 3. Ende A: Ins Museum
 
-Marlene legt die Chronik in die Archivschachtel. Die Jagd wird abgeblasen und Laubs Nadel richtet
+Marlene legt die Chronik in die Archivschachtel. Die Jagd, die der Spieler am Zwinger abgeblasen hat (`k4_13b`), bleibt abgeblasen, und Laubs Nadel richtet
 sich nach Norden. Die Museumsfassung des Epilogs betont Namen, Belege und Quellen.
 
 - `laub.end.museum_1`: „Abgeblasen. Nach über zweihundertdreißig Jahren. Ich werde das als Überstunden einreichen.“

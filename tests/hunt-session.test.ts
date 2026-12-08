@@ -493,6 +493,112 @@ it('continues the earned kennel calm scene through to Jost without a second awar
   expect(state.state.systems.quests?.quests['q.k4.stellen']?.counts.hinlegen).toBe(1);
 });
 
+/** The real hunt and story systems at Jost's hand-over (k4_13, the quest handed in): the horn beat. */
+async function atHandover() {
+  const game = setup();
+  const { ctx, element, events, player, state, step } = game;
+  let down = false;
+  const prompt = vi.fn();
+  Object.assign(ctx.ui.hud, { prompt, promptProgress: vi.fn(), subtitle: vi.fn() });
+  Object.assign(ctx.ui.cards, { hold: vi.fn() });
+  Object.assign(ctx.input, { isDown: (action: string) => action === 'listen' && down, consumePress: () => false });
+  await initStory(ctx, element);
+  player.position.set(1216, 0, -1571);
+  Object.assign(state.mutable.player, { x: 1216, z: -1571 });
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_13' };
+  state.mutable.flags['quest.q.k4.stellen'] = 'done';
+  const blown: string[] = [];
+  events.on('hunt:blow', ({ phase, n }) => blown.push(`${phase}${n}`));
+  events.emit('game:start', { resumed: true });
+  const run = (seconds: number, held = false) => {
+    down = held;
+    for (let tick = 0; tick < Math.round(seconds * 60); tick++) {
+      step(1 / 60);
+      story.update(1 / 60);
+    }
+    down = false;
+  };
+  const beat = () => state.state.systems.story?.beat;
+  return { ...game, beat, blown, prompt, run };
+}
+
+it('hands the horn to the player: three held notes blow the hunt off, then the dawn', async () => {
+  const { beat, blown, ctx, pack, prompt, run, state } = await atHandover();
+  run(0.5);
+  expect(beat()).toBe('k4_13b');
+  expect(pack.tableau()).toMatchObject({ kind: 'rest' });
+  expect(pack.blow()).toMatchObject({ done: 0, sounding: false, finished: false });
+  expect(prompt).toHaveBeenLastCalledWith('E', 'hunt.blow.prompt', 'hunt-horn', { objective: true });
+  expect(state.state.flags['e.owner']).toBe('hunt-horn');
+
+  // a note let go early does not count
+  run(1.5, true);
+  run(0.2);
+  expect(blown).toEqual(['start1', 'broken1']);
+  expect(pack.blow()!.done).toBe(0);
+  // a centre card never opens into the held key
+  expect(ctx.ui.cards.hold).toHaveBeenCalledWith('hunt-horn', true);
+  expect(ctx.ui.cards.hold).toHaveBeenLastCalledWith('hunt-horn', false);
+
+  // one long hold: three notes
+  run(8, true);
+  expect(blown).toEqual(['start1', 'broken1', 'start1', 'end1', 'start2', 'end2', 'start3', 'end3', 'done3']);
+  expect(pack.blow()).toBeNull();
+  expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'hunt-horn');
+  expect(state.state.flags['e.owner']).toBeUndefined();
+  // the hounds stay down until the story clears the picture, then the dawn
+  expect(pack.tableau()).toMatchObject({ kind: 'rest' });
+  run(4);
+  expect(state.state.flags['k4.abgeblasen']).toBe(true);
+  expect(beat()).toBe('k4_14');
+  expect(pack.tableau()).toBeNull();
+});
+
+it('blows the horn for a player who does nothing, and waits while Jost still talks', async () => {
+  const { beat, blown, events, pack, prompt, run } = await atHandover();
+  // the hand-over happens inside the conversation: no prompt, no clock until it closes
+  events.emit('npc:conversation', { npc: 'pikeur', open: true });
+  run(40);
+  expect(beat()).toBe('k4_13b');
+  expect(blown).toEqual([]);
+  expect(prompt).not.toHaveBeenCalledWith('E', 'hunt.blow.prompt', 'hunt-horn', { objective: true });
+  events.emit('npc:conversation', { npc: 'pikeur', open: false });
+  run(24.5);
+  expect(blown).toEqual([]);
+  run(1);
+  expect(blown).toEqual(['nudge0']);
+  run(11);
+  expect(blown).toEqual(['nudge0']);
+  run(1.5);
+  expect(blown).toEqual(['nudge0', 'auto0', 'start1']);
+  expect(prompt).toHaveBeenLastCalledWith('E', 'hunt.blow.prompt.auto', 'hunt-horn', { objective: true });
+  run(8);
+  expect(blown.at(-1)).toBe('done3');
+  expect(pack.blow()).toBeNull();
+  run(4);
+  expect(beat()).toBe('k4_14');
+});
+
+it('asks for the horn again after a reload in the middle of the notes', async () => {
+  const { beat, blown, pack, run, save, state } = await atHandover();
+  run(0.5);
+  run(2.4, true);
+  expect(pack.blow()!.done).toBe(1);
+  expect(save.save('horn')).toBe(true);
+  expect(save.load('horn')).toBe(true);
+  run(0.5);
+  expect(beat()).toBe('k4_13b');
+  // the save keeps the beat, not the notes; the resting hounds are staged again
+  expect(pack.blow()).toMatchObject({ done: 0, finished: false });
+  expect(pack.tableau()).toMatchObject({ kind: 'rest' });
+  expect(state.state.flags['e.owner']).toBe('hunt-horn');
+  blown.length = 0;
+  run(8, true);
+  expect(blown.at(-1)).toBe('done3');
+  run(4);
+  expect(beat()).toBe('k4_14');
+});
+
 it('restores an opened kennel without restarting the saved release', () => {
   const { events, state, save, era, step, pack } = setup();
   era.set('1793-07');

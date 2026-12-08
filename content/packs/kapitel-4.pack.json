@@ -1520,6 +1520,17 @@
       "once": true
     },
     {
+      "id": "jost.k4.09",
+      "speaker": "jost",
+      "text_de": "Tief Luft. Drei lange Töne, und jeden halten. Mehr ist es nicht.",
+      "trigger": {
+        "event": "story:beat",
+        "chapter": "k4",
+        "beat": "4.9-horn-hilfe"
+      },
+      "once": true
+    },
+    {
       "id": "laub.k4.nur_steine",
       "speaker": "laub",
       "text_de": "Die Steine in Homburg? Das sind nur Steine. Was daran hängt, hängen wir dran.",

@@ -952,6 +952,8 @@ chronik ──echo:start / echo:line / echo:end──▶ fx/stage (staged memori
 story ──story:cue 'k2-frost' / 'k2-thaw' / 'k2-candle' / 'k4-quader' / 'end-prints' / 'k1-papers' / 'frost-breath' / 'stage-off'──▶ fx/stage
 story ──story:cue 'bussole:jolt {x,z|bearing,hold}' / 'bussole:tick {hold}' / 'bussole:open'──▶ story ObjectiveView (the HUD Bussole)
 story ──story:cue 'hunt:tableau' {kind: lie|eyes|rest|off}──▶ hunt (W8: the pack lies down; the endings)
+story ──story:cue 'hunt:blow' {tableau?}──▶ hunt (k4_13b: the player blows three long notes; hunt answers `hunt:blow {phase, n}`, hook `kq.hunt.blow()`)
+story ──story:cue 'travel:announce' {point}──▶ travel (a survey point becomes known without the walk: the way back from the Westblick)
 story ──menagerie:spawn / story:cue 'menagerie:spawn'──▶ menagerie (escaped animals, per era)
 chronik (clue card) ──chronik:open──▶ quests (opens the Codex page)
 chronik ──clue:found / echo:start──▶ fx (pushes the Steinfraß back), story (beat conditions)

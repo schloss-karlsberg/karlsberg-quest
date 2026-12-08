@@ -32,6 +32,16 @@ const CSS = `
   font-family: var(--hand); font-size: clamp(18px, 2vw, 26px); color: #b9a57c; margin: 14px 0 0; opacity: 0;
 }
 .kq-hunt-blink { position: absolute; inset: 0; background: #000; opacity: 0; }
+.kq-hunt-horn {
+  position: absolute; left: 50%; top: 62%; transform: translateX(-50%); display: flex; gap: 12px;
+  opacity: 0; transition: opacity 0.25s;
+}
+.kq-hunt-horn.show { opacity: 1; }
+.kq-hunt-horn svg { width: 38px; height: 38px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.9)); }
+.kq-hunt-horn circle { fill: none; stroke-width: 4; }
+.kq-hunt-horn .bg { stroke: rgba(239, 230, 210, 0.3); }
+.kq-hunt-horn .fg { stroke: #e3b964; stroke-linecap: round; }
+.kq-hunt-horn .done .bg { fill: rgba(227, 185, 100, 0.85); stroke: #e3b964; }
 .kq-hunt-caught .rule { width: min(420px, 50vw); height: 1px; margin-top: 18px; background: linear-gradient(90deg, transparent, rgba(185,165,124,0.6), transparent); opacity: 0; }
 `;
 
@@ -77,6 +87,9 @@ export class HuntOverlay {
   /** Seconds into a fade-out-and-in (−1 = none). */
   private blinkT = -1;
   private readonly defaults: { caught: string; caughtSub: string };
+  /** The horn's note rings (chapter 4): one per note, built on first use. */
+  private hornEl: HTMLElement | null = null;
+  private hornShown = '';
 
   constructor(layer: HTMLElement, text: { caught: string; caughtSub: string }) {
     if (!document.getElementById('kq-hunt-css')) {
@@ -116,6 +129,36 @@ export class HuntOverlay {
     this.root.append(this.caughtEl, this.blinkEl);
     layer.append(this.root);
     this.defaults = { ...text };
+  }
+
+  /**
+   * The horn the player blows (hornBlow.ts): one ring per note. A finished note is a filled disc,
+   * the sounding one fills its rim (`note` 0..1). Shape and fill carry it, nothing blinks.
+   */
+  horn(state: { done: number; note: number; of: number } | null): void {
+    const key = state ? `${state.of}|${state.done}|${Math.round(state.note * 50)}` : '';
+    if (key === this.hornShown) return;
+    this.hornShown = key;
+    if (!state) {
+      this.hornEl?.classList.remove('show');
+      return;
+    }
+    if (!this.hornEl || this.hornEl.childElementCount !== state.of) {
+      this.hornEl?.remove();
+      this.hornEl = document.createElement('div');
+      this.hornEl.className = 'kq-hunt-horn';
+      this.hornEl.dataset.testid = 'hunt-horn-notes';
+      this.hornEl.innerHTML = Array.from({ length: state.of }, () =>
+        '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="bg" cx="22" cy="22" r="17"/><circle class="fg" cx="22" cy="22" r="17" stroke-dasharray="106.8" stroke-dashoffset="106.8" transform="rotate(-90 22 22)"/></svg>').join('');
+      this.root.append(this.hornEl);
+    }
+    [...this.hornEl.children].forEach((ring, i) => {
+      const fill = i < state.done ? 1 : i === state.done ? state.note : 0;
+      ring.classList.toggle('done', i < state.done);
+      ring.querySelector('.fg')?.setAttribute('stroke-dashoffset', String(106.8 * (1 - fill)));
+    });
+    this.hornEl.dataset.done = String(state.done);
+    this.hornEl.classList.add('show');
   }
 
   /** Caught title/subtitle for the next sequence (null = the defaults). */

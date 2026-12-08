@@ -31,6 +31,7 @@ import { pointInRing } from '../../world/collision';
 import type { ThreatConfig } from '../contracts';
 import { enemyDef } from '../../rpg/enemies';
 import { HuntAudio } from './audio';
+import { HORN_BLOW, HornBlow, hornSettle } from './hornBlow';
 import { SightCones } from './cones';
 import { PathGraph } from './graph';
 import { LanternView } from './lantern';
@@ -166,6 +167,12 @@ declare module '../../core/events' {
     'hunt:bite': { n: number; max: number };
     /** parforce pacing: a breather starts / ends. */
     'hunt:rest': { on: boolean };
+    /**
+     * The player blows the horn at the Zwinger (story cue 'hunt:blow', hornBlow.ts): 'start' / 'end'
+     * of note `n`, 'broken' (let go early), 'nudge' (idle: Jost says how), 'auto' (the horn sounds
+     * by itself), 'done' (the third note ended: the hunt is blown off).
+     */
+    'hunt:blow': { phase: 'start' | 'end' | 'broken' | 'nudge' | 'auto' | 'done'; n: number };
     'hunt:pressure': { close: boolean };
     /** Spurenleser: the player read the pack's prints. */
     'hunt:read': { kind: 'paw' | 'hoof'; age: number; count: number; heading: number };
@@ -246,7 +253,9 @@ export interface HuntHooks {
   /** Finale / drive / parforce controller state. */
   mode(): { mode: PackMode; phase?: string; calm?: number; pressure?: number; rests?: number; rideIns?: number; bites?: number; lunges?: number } | null;
   /** The staged picture of the endings (cue 'hunt:tableau'): kind and per-hound lie/gone. */
-  tableau(): { kind: string; t: number; lie: number[]; gone: number[] } | null;
+  tableau(): { kind: string; t: number; lie: number[]; gone: number[]; dim: number[] } | null;
+  /** The horn the player blows at the Zwinger (cue 'hunt:blow'), or null. */
+  blow(): { done: number; sounding: boolean; auto: boolean; nudged: boolean; finished: boolean; idle: number; prompt: string | null } | null;
   /** The saved pack configuration (slice). */
   saved(): SavedPack | null;
 }
@@ -347,7 +356,9 @@ class Hunt {
   /** Closest a released hound came to the player (m; Infinity before the release). */
   private passNearest = Infinity;
   /** A staged picture without a simulation (story cue 'hunt:tableau', the endings). */
-  private tableau: { kind: 'lie' | 'eyes' | 'rest'; agents: Agent[]; t: number; horn: boolean; stagger?: number } | null = null;
+  private tableau: { kind: 'lie' | 'eyes' | 'rest'; agents: Agent[]; t: number; horn: boolean; stagger?: number; /** 'rest': blown off, all down and dark. */ blown?: boolean } | null = null;
+  /** The player blows the hunt off (story cue 'hunt:blow'): the notes, the sounding one, the prompt. */
+  private blow: { sm: HornBlow; beat: string | null; note: { stop(release?: number): void } | null; prompt: string | null; held: boolean; settled: number } | null = null;
 
   constructor(readonly ctx: GameContext) {
     ctx.huntThreatActive = () => !!this.sim && !['follow', 'finale'].includes(this.sim.mode);
@@ -409,6 +420,7 @@ class Hunt {
       // staged (ending) and dissolving hounds belong to the outgoing game; hunt runs before the
       // story, so a tableau the incoming slot sets again comes after this
       this.tableau = null;
+      this.endBlow();
       this.fading = null;
       this.visuals.clear();
       this.restorePending = true;
@@ -418,6 +430,7 @@ class Hunt {
       if (id === 'hunt:trail') this.layTrail(data ?? {});
       else if (id === 'lantern:set' && typeof data?.lit === 'boolean') this.setLit(data.lit, false);
       else if (id === 'hunt:release') this.releaseKennel('cue'); else if (id === 'hunt:tableau') this.setTableau(data ?? {});
+      else if (id === 'hunt:blow') this.startBlow(data ?? {});
       else if (id === 'hunt:hold') {
         const s = data?.['seconds'];
         this.holdReq = { seconds: typeof s === 'number' && s > 0 ? s : 8, waited: 0 };
@@ -988,6 +1001,7 @@ class Hunt {
     }
     if (!sim || held) this.updateMeter(sim);
     this.updateGate(sim);
+    this.updateBlow(dt);
     this.readTracks(dt);
     if (this.fading) {
       this.fading.t += dt / 2.4;
@@ -1048,6 +1062,116 @@ class Hunt {
       ctx.ui.hud.busy('stage-kennel', true, 0);
     }
     ctx.events.emit('hunt:release', { x: p.x, z: p.z, by });
+  }
+
+  // ---- the horn at the Zwinger (chapter 4, playtest round 22) ---------------------------------
+
+  /**
+   * Story cue 'hunt:blow' {tableau?}: Jost has handed over the horn and the player blows the hunt
+   * off: three long notes on the listen key (hornBlow.ts). The resting hounds prop themselves up and
+   * settle with the notes. `tableau` is the resting picture to stage when none stands (a Continue).
+   * The blow belongs to the beat that asked for it and starts from the first note after a load.
+   */
+  private startBlow(d: Record<string, unknown>): void {
+    this.endBlow();
+    const picture = d['tableau'];
+    if (!this.tableau && !this.sim && picture && typeof picture === 'object') this.setTableau(picture as Record<string, unknown>);
+    this.blow = { sm: new HornBlow(), beat: null, note: null, prompt: null, held: false, settled: 0 };
+  }
+
+  private endBlow(): void {
+    const b = this.blow;
+    if (!b) return;
+    this.blow = null;
+    b.note?.stop();
+    this.setBlowPrompt(b, null);
+  }
+
+  /** The hold prompt owns E while it shows (as the kennel gate does): Jost and clues wait. */
+  private setBlowPrompt(b: NonNullable<Hunt['blow']>, text: string | null): void {
+    const ctx = this.ctx;
+    const key = text ? actionLabel(ctx.input, 'listen', 0, 'KeyE') : '';
+    const shown = text ? `${key}|${text}` : null;
+    if (shown !== b.prompt) {
+      b.prompt = shown;
+      if (text) ctx.ui.hud.prompt(key, text, 'hunt-horn', { objective: true });
+      else ctx.ui.hud.prompt(null, undefined, 'hunt-horn');
+    }
+    const flags = ctx.state.mutable.flags;
+    if (text) flags['e.owner'] = 'hunt-horn';
+    else if (flags['e.owner'] === 'hunt-horn') delete flags['e.owner'];
+    // a centre card never opens into the held key (src/ui/cards.ts)
+    const held = !!text && b.sm.sounding;
+    if (held !== b.held) ctx.ui.cards.hold('hunt-horn', (b.held = held));
+  }
+
+  /** Fixed step: the held key blows, the idle clock helps a player who does nothing. */
+  private updateBlow(dt: number): void {
+    const b = this.blow;
+    const ctx = this.ctx;
+    if (!b) {
+      // a flag from a save written mid-blow must not keep E
+      if (ctx.state.state.flags['e.owner'] === 'hunt-horn') delete ctx.state.mutable.flags['e.owner'];
+      return;
+    }
+    const story = ctx.state.state.systems.story;
+    const beat = story?.active ? `${story.chapter}/${story.beat}` : null;
+    b.beat ??= beat;
+    if (beat !== b.beat) {
+      this.endBlow();
+      return;
+    }
+    // Jost still talks or a page is open: the horn waits and its clocks stand still (a note in
+    // the air breaks off). A spoken line only holds the idle clock.
+    const free = !this.talking && ctx.ui.modals.count === 0 && !ctx.player.frozen;
+    if (!free && !b.sm.sounding && !b.sm.auto) {
+      this.setBlowPrompt(b, null);
+      return;
+    }
+    const down = free && ctx.input.isDown('listen');
+    if (free) ctx.input.consumePress('listen');
+    for (const e of b.sm.step(dt, down, ctx.storySpeech?.active === true)) {
+      switch (e.type) {
+        case 'start':
+          b.note?.stop();
+          b.note = this.audio.blow(HORN_BLOW.note + 1.5);
+          this.hornCaption(ctx.t('hunt.blow.note', { n: e.n, of: HORN_BLOW.notes }), (HORN_BLOW.note + 0.4) * 1000);
+          break;
+        case 'end':
+          b.note?.stop(0.35);
+          b.note = null;
+          break;
+        case 'broken':
+          b.note?.stop(0.08);
+          b.note = null;
+          this.hornCaption(ctx.t('hunt.blow.broken'), 2200);
+          break;
+        case 'auto':
+          ctx.ui.feedback?.(ctx.t('hunt.blow.auto'), 3200);
+          break;
+        case 'done':
+          this.hornCaption(ctx.t('hunt.blow.done'), 4200);
+          break;
+        case 'nudge':
+          break;
+      }
+      ctx.events.emit('hunt:blow', { phase: e.type, n: 'n' in e ? e.n : b.sm.done });
+    }
+    if (b.sm.finished) {
+      // the hounds stay as the last note left them until the story clears the picture
+      if (this.tableau?.kind === 'rest') this.tableau.blown = true;
+      this.endBlow();
+      return;
+    }
+    b.settled = b.sm.progress;
+    this.setBlowPrompt(b, ctx.t(b.sm.auto ? 'hunt.blow.prompt.auto' : 'hunt.blow.prompt'));
+    ctx.ui.hud.promptProgress?.('hunt-horn', b.sm.noteProgress);
+  }
+
+  /** The horn's own captions are never throttled away: each note is told. */
+  private hornCaption(text: string, ms: number): void {
+    if (this.ctx.settings.state.subtitles === false) return;
+    this.ctx.ui.hud.subtitle(null, text, ms);
   }
 
   private setGatePrompt(on: boolean): void {
@@ -1571,7 +1695,15 @@ class Hunt {
     const t = T.t;
     const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
     T.agents.forEach((a, k) => {
-      if (T.kind === 'rest') {
+      if (T.kind === 'rest' && (this.blow || T.blown)) {
+        // the horn is raised: they prop themselves up and listen, then settle with the notes;
+        // blown off, they stay down and dark until the story clears the picture
+        const want = hornSettle(k, T.agents.length, T.blown ? 1 : this.blow!.settled, ctx.settings.state.reducedMotion);
+        const ease = ctx.loop.manual ? 1 : Math.min(1, dt * 2.2);
+        a.lie += (want.lie - a.lie) * ease;
+        a.dim += (want.dim - a.dim) * ease;
+        a.sniffing = false;
+      } else if (T.kind === 'rest') {
         // lying, eyes half shut; now and then one lifts its head (a sniff) and settles again
         a.lie = 1;
         a.dim = 0.75;
@@ -1708,6 +1840,8 @@ class Hunt {
     const showGauge = lanternAvailable && (L.lit || L.oil < 0.999 || !!sim || ctx.era.info.night);
     ctx.ui.hud.setLantern(showGauge ? L.oil : null, L.lit);
     this.overlay.frame({ dt, alert: this.hudAlert, reducedMotion, caught: this.caughtT, handoff: this.storyOwnsCaught(), showArrows: ctx.settings.state.soundIndicators !== false && !ctx.ui.hud.staged });
+    const blow = this.blow?.prompt ? this.blow.sm : null;
+    this.overlay.horn(blow ? { done: blow.done, note: blow.noteProgress, of: HORN_BLOW.notes } : null);
   }
 
   /** The Gittertüren, the view easing to the gate on release, a short shake as the pack goes by. */
@@ -1871,7 +2005,11 @@ class Hunt {
       },
       tableau() {
         const T = self.tableau;
-        return T ? { kind: T.kind, t: T.t, lie: T.agents.map((a) => a.lie), gone: T.agents.map((a) => a.gone) } : null;
+        return T ? { kind: T.kind, t: T.t, lie: T.agents.map((a) => a.lie), gone: T.agents.map((a) => a.gone), dim: T.agents.map((a) => a.dim) } : null;
+      },
+      blow() {
+        const b = self.blow;
+        return b ? { done: b.sm.done, sounding: b.sm.sounding, auto: b.sm.auto, nudged: b.sm.nudged, finished: b.sm.finished, idle: b.sm.idle, prompt: b.prompt } : null;
       },
     };
     window.kq.lantern = {
@@ -1897,6 +2035,7 @@ class Hunt {
   }
 
   dispose(): void {
+    this.endBlow();
     delete this.ctx.huntDriveWaypoint;
     delete this.ctx.huntThreatActive;
     this.visuals.object.removeFromParent();
