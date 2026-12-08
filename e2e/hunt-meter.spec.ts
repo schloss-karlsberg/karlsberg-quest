@@ -134,7 +134,7 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
     k.step(1);
   });
   const settle = await meterState(page);
-  expect(settle).toMatchObject({ cue: 'settle', label: 'Wachsam', pulse: false });
+  expect(settle).toMatchObject({ cue: 'settle', label: 'Warten', pulse: false });
   expect(settle.eye).toBeGreaterThan(0.4);
   expect(settle.eye).toBeLessThan(0.6);
   await check(page, info, 'settle-half', sizes, true);

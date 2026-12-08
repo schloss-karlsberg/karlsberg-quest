@@ -1145,6 +1145,7 @@ class Hunt {
     const s = ctx.settings.state;
     const view = huntMeterView(sim, this.meterMem, { reducedMotion: s.reducedMotion, reducedFlash: s.reducedFlash === true, staged: ctx.ui.hud.staged });
     this.meterView = view;
+    ctx.ui.cards.patrolReading = view.cue === 'growl' || view.cue === 'settle' || view.cue === 'clear';
     if (!view.teach) return;
     // the plain „[Knurren]“ of the same growl would only repeat the first word
     this.captionAt.set('hunt.sound.growl', ctx.loop.time);
@@ -1907,6 +1908,7 @@ class Hunt {
     this.trackVis.dispose();
     this.lanternView.dispose();
     this.overlay.dispose();
+    this.ctx.ui.cards.patrolReading = false;
     this.meter.dispose();
   }
 }
