@@ -263,6 +263,7 @@ class QuestRuntime {
     ctx.ui.hud.dock('feed', this.feed.el, 20);
     this.reward = new RewardNotice(ctx.ui.hud.noticeDock, ctx.ui.cards);
     ctx.questRewardPending = () => this.reward.open || this.reward.pending > 0;
+    if (ctx.ui.cards) ctx.ui.cards.rewardWaiting = () => this.reward.pending > 0;
     this.beacons = new Beacons((x, z) => ctx.world.heightAt(x, z));
     ctx.scene.add(this.beacons.group);
     // 'world:quiet' (the party): the objective beacons hide, the tracker and compass stay
@@ -1389,6 +1390,7 @@ class QuestRuntime {
   dispose(): void {
     delete this.ctx.questClueActive;
     delete this.ctx.questRewardPending;
+    if (this.ctx.ui.cards) this.ctx.ui.cards.rewardWaiting = null;
     for (const off of this.offs.splice(0)) off();
     for (const id of ['quests', 'codex', 'sets']) pausePageHandle(id)?.close();
     this.reward.clear();
