@@ -1,5 +1,67 @@
 # Changelog
 
+## [0.13.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.12.1...v0.13.0) (2026-12-08)
+
+
+### Features
+
+* **story:** hold level and payout cards through climax beats ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **story:** let the player blow the horn at the Zwinger ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **story:** offer the map for the way back from the Westblick ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** note echoes and finds in the Chronik instead of pausing on a page ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+
+
+### Bug Fixes
+
+* **camera:** pass the door view to the rig in the real game ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **chronik:** leave one receipt for a wandering stone ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ci:** run the unit gates for docs that tests read ([78d2f05](https://github.com/schloss-karlsberg/karlsberg-quest/commit/78d2f053e4776c687200850a9887dbd5e9d18f23))
+* **combat:** hide bars behind walls only inside a building ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **combat:** joint the Steinfresser's chest slabs so the lit seams read as cracks ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **combat:** keep enemies and their bars on the player's side of palace walls ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **combat:** let nothing notice or shoot the player through a palace wall ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **combat:** make the chapter 4 Steinfresser fights easier than their boss ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **interiors:** keep the building flag in a door passage between rooms ([fab0567](https://github.com/schloss-karlsberg/karlsberg-quest/commit/fab0567887aeb955c491fa527b14d795eab0b4c0))
+* **quests:** list a quest's open required steps before its bonus rows ([36769b0](https://github.com/schloss-karlsberg/karlsberg-quest/commit/36769b01f1d145f6dd3650879c2ef6103afbe9ea))
+* **story:** clear the ducat's view, the door's prompt and the corner gauge in the Festsaal ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **story:** hold the cards through the horn beat too ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **story:** keep Hanne's explanation in the queue and the limit chip clear at 640x360 ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **story:** leave the Strohmann's beat out of the climax hold ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **story:** make the Festsaal choice readable, reachable and honest about its time ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **story:** show all three Festsaal things through the stair door and prove it in a spec ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **story:** show the Strohmann payout before the burning palace ([5b903d2](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5b903d23d5ec605aff0df001f117aff35b41d7df))
+* **story:** start the deer close-up outside the notice radius ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **story:** start the Festsaal limit only in the hall ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **tour:** let Gerold shrug off a missed group photo ([a18c054](https://github.com/schloss-karlsberg/karlsberg-quest/commit/a18c054f29440f12bd9a90ff504b0b4ec82d4501))
+* **ui:** clear the patrol chip from the balm button ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** clear the patrol stick and keep sound cues away from HUD text ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** fit short-screen sound cues beside taller HUD stacks ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** give concise patrol instructions and defer routine tips ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** keep fast travel buttons inside the map panel ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** keep only the lead row when the tracker runs tight ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** keep short-screen sound cues off the Bussole ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** keep the lead row visible indoors at 640x360 ([0078e51](https://github.com/schloss-karlsberg/karlsberg-quest/commit/0078e519d4edeccca26d2ea73c24d1366ecc541a))
+* **ui:** keep the short keyboard tracker rule out of fights ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** leave the tight tracker to the fight rules during a fight ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** never fold the lead row when the tracker runs tight ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** reserve space for the active goal on short screens ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **validate:** count a guide walk still under way as a reachable arrival ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+
+
+### Documentation
+
+* **ci:** describe the narrower gate skip and plan the hunt split ([5e250c2](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5e250c2ef7bc23e9a20ae2d4a2f26f56ca1df244))
+* **main:** record calibrated unit gates and timeout results ([b230a56](https://github.com/schloss-karlsberg/karlsberg-quest/commit/b230a56954762060980e9c0abb19b347a027e1aa))
+* **main:** record hosted unit test baseline ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* record the tracker fold rule and the open feed overlap ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **ui:** record the remaining round 21 and 22 play checks ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+* **voice:** list the round 22 lines that need a clip ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+
+
+### Chores
+
+* **release:** release 0.13.0 with the commits release-please skipped ([f2f9d5c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f2f9d5c6645daaa5d7474f3b65503dae8d39862e))
+
 ## [0.12.1](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.12.0...v0.12.1) (2026-12-08)
 
 
