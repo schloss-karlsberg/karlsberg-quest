@@ -58,8 +58,8 @@ export async function waitForCluePage(page: Page, id: string): Promise<void> {
 }
 
 /**
- * A find is filed (step until it is): reading matter, the first thing examined and the first
- * memory heard open their page, which is then on screen; everything else leaves a receipt.
+ * Step until a find is filed. Reading matter and first finds can open a page.
+ * Long memories leave a receipt and their transcript goes to the Chronik.
  */
 export async function waitForFind(page: Page, id: string): Promise<'page' | 'note'> {
   for (let ticks = 0; ticks < 60 * 10; ticks += 15) {

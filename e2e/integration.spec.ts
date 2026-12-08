@@ -156,7 +156,8 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   await expect(page.getByTestId('dialogue')).toBeHidden();
   await shot(page, '09-echo');
   await page.evaluate(() => window.kq!.chronik!.advanceEcho(60));
-  await waitForCluePage(page, 'ct.echo.diener');
+  expect(await waitForFind(page, 'ct.echo.diener')).toBe('note');
+  expect(await payloads(page, 'chronik:noted')).toContainEqual({ id: 'ct.echo.diener' });
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.ui.modals.closeAll();
