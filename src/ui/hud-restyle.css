@@ -937,8 +937,10 @@ html[data-kq-reduced-motion] :is(
   html:not([data-kq-touch]) .kq-hud .kqq-tracker {
     width: 100%;
   }
-  html:not([data-kq-touch]) .kq-hud .kqq-tq:has(.kqq-lead) .kqq-to:not(.kqq-lead),
-  html:not([data-kq-touch]) .kq-hud .kqq-tracker:has(.kqq-lead) .kqq-tq:not(:has(.kqq-lead)) {
+  /* Outside a fight only: the fight zone rules (styles.css) keep the first or the local quest,
+     and hiding every quest without the lead on top of them could empty the tracker. */
+  html:not([data-kq-touch]) .kq-hud:not([data-kq-mode='combat']) .kqq-tq:has(.kqq-lead) .kqq-to:not(.kqq-lead),
+  html:not([data-kq-touch]) .kq-hud:not([data-kq-mode='combat']) .kqq-tracker:has(.kqq-lead) .kqq-tq:not(:has(.kqq-lead)) {
     display: none;
   }
   html:not([data-kq-touch]) .kq-hud .kqq-to.kqq-lead {
