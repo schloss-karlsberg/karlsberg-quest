@@ -404,10 +404,12 @@ it('restarts the Karlslust patrol from the Schwanenweiher after a catch', async 
   initial.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
     [id]: { state: 'active', counts: { terrasse: 1, rund: 1, baeren: 1, lichter: 5 }, t: 0 },
   } };
-  const game = await boot(initial, { reducedMotion: true });
+  // with the Chronik's packs loaded, the quest's own Rondell step has a place to point at
+  const game = await boot(initial, { reducedMotion: true, withChronik: true });
   const pack = vi.fn();
   game.events.on('threat:configure', (p) => { if (p.kind === 'pack' && p.active) pack(p); });
   game.initQuests();
+  game.dialogue();
   game.player.teleport(1852, 248);
   game.events.emit('game:start', { resumed: true });
   for (let i = 0; i < 90; i++) game.tick(0.25);
@@ -421,6 +423,13 @@ it('restarts the Karlslust patrol from the Schwanenweiher after a catch', async 
   game.era.set('1789');
   for (let i = 0; i < 90; i++) game.tick(0.25);
   expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.karlslust-retry', x: 1852, z: 248 });
+  // the marker and the tracker say the same (hand play: they led straight to the Rondell, where
+  // the beat cannot complete without the pond)
+  quests.frame(0.1);
+  expect(window.kq!.quests!.lead()).toMatchObject({ quest: id, x: 1852, z: 248, label: expect.stringContaining('Schwanenweiher') });
+  const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
+  expect(tracker.textContent).toContain('Zurück zum Schwanenweiher');
+  expect(tracker.textContent).not.toContain('Am Rondell');
   expect(pack).not.toHaveBeenCalled();
   game.player.teleport(1852, 248);
   for (let i = 0; i < 90; i++) game.tick(0.25);
