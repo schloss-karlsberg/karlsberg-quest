@@ -106,12 +106,13 @@ const KARLSLUST_STEPS = new Map([
   ['k1.lichter', 'lichter'], ['k1.karlslust-retry', 'rondell'], ['k1.rondell', 'rondell'],
   ['k1.feuerwerk', 'rondell'], ['k1.seite', 'seite'],
 ]);
-const STORY_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen', ...PATROL_ROUTE_STEPS, ...KARLSLUST_STEPS.keys()]);
+const PARFORCE_ROUTE_STEPS = new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm']);
+const STORY_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen', ...PATROL_ROUTE_STEPS, ...KARLSLUST_STEPS.keys(), ...PARFORCE_ROUTE_STEPS]);
 const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.kleider', new Set(['k1.rock.abholen'])],
   ['q.k1.karlslust', new Set(['k1.karlslust-retry', 'k1.rondell', 'k1.flucht', 'k1.enge', 'k1.wasser'])],
   ['q.k2.spur', PATROL_ROUTE_STEPS],
-  ['q.k2.parforce', new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm'])],
+  ['q.k2.parforce', PARFORCE_ROUTE_STEPS],
   ['q.k3.festsaal', new Set(['k3.festsaal'])],
 ]);
 

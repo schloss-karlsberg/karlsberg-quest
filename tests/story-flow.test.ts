@@ -470,18 +470,14 @@ describe('chapter content using the flow features', () => {
     for (const f of [k1, k2]) for (const b of f.beats) if (b.wake?.text) expect(b.wake.text, b.id).not.toMatch(/bestätigt/);
   });
 
-  it('k2: on a retry Hanne and Jost are back and the horn waits (talk, the passage or 20 s)', () => {
-    const b = k2.beats.find((x) => x.id === 'k2_10')!;
-    const horn = b.on!.find((r) => r.id === 'k2_10-horn')!;
+  it('k2: a catch arms the parterre retry only in February', () => {
+    const beat = k2.beats.find((entry) => entry.id === 'k2_10')!;
+    const retry = beat.on!.find((reaction) => reaction.id === 'k2_10-retry')!;
     const inCourt = env({ era: '1793-02', x: 1222, z: -1118 });
-    const ev = (flags: Record<string, boolean>) => evaluate(horn.when, { ...inCourt, flags }, {}, 'k', 0);
-    expect(ev({})).toBe(true); // first time: the horn at once
-    expect(ev({ 'k2.jagd_versuch': true })).toBe(false); // retry: wait
-    expect(ev({ 'k2.jagd_versuch': true, 'k2.jagd_los': true })).toBe(true);
-    const again = b.on!.find((r) => r.id === 'k2_10-wieder')!;
-    expect(again.do.filter((a) => a.do === 'npc').map((a) => (a as { npc: string }).npc).sort()).toEqual(['hanne', 'jost']);
-    expect(again.do.some((a) => a.do === 'flag' && a.delay === 20)).toBe(true);
-    const aus = k2.on!.find((r) => r.id === 'k2-jagd-aus')!;
-    expect(Object.keys((aus.do[0] as { set: Record<string, unknown> }).set)).toEqual(expect.arrayContaining(['k2.jagd_los', 'k2.wieder_da']));
+    expect(evaluate(retry.when, inCourt, {}, 'retry', 0)).toBe(false);
+    const caught = { ...inCourt, flags: { 'k2.jagd_retry': true } };
+    expect(evaluate(retry.when, caught, {}, 'retry', 0)).toBe(true);
+    expect(evaluate(retry.when, { ...caught, era: 'today' }, {}, 'retry', 0)).toBe(false);
+    expect(retry.do).toContainEqual({ do: 'teleport', x: 1272, z: -968, yaw: 180 });
   });
 });

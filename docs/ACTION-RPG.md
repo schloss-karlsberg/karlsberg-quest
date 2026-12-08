@@ -2101,3 +2101,14 @@ Erkunden opens the quest journal and equipment and includes view controls. Phone
 beneath the rotate hint and while the tab is hidden or WebGL is unavailable. Held inputs are
 canceled on interruption. Listening and letter inspection show progress on Aktion. Cinematics
 use a visible skip control on touch.
+
+### Parforce corridors and the February retry
+
+While a parforce hunt is active, optional quest and point-of-interest encounters within 35 m
+of a leg from the pack's start through its waypoints to its goal (plus the encounter's spawn
+radius) are out of play. Remaining enemies can return after the hunt. The rule includes escorts
+and reinforcements, and keeps any kills already recorded.
+
+A catch in the February chase wakes the player at the Ehrenhof in the present. Q returns the
+player straight to the Orangerie parterre and re-arms the hunt without waiting for Jost or movement. The tracked objective follows
+the chase's current route instruction.

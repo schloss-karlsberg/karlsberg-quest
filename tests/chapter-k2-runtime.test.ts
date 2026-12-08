@@ -141,7 +141,7 @@ describe('Chapter 2 story runtime: the parforce hunt', () => {
     expect(state.mutable).toBe(liveState);
     expect(state.state.flags['k2.jagd_laeuft']).toBeUndefined();
     step();
-    expect(state.state.flags['k2.wieder_da']).toBe(true);
+    expect(state.state.flags['k2.jagd_laeuft']).toBe(true);
     events.emit('npc:conversation', { npc: 'jost', open: false });
     step(35);
     expect(packSpawned).toHaveBeenCalledOnce();
@@ -172,10 +172,10 @@ describe('Chapter 2 story runtime: the parforce hunt', () => {
     step(35);
     expect(packSpawned).not.toHaveBeenCalled();
 
-    // back at the Ehrenhof: Hanne and Jost wait, and the horn sounds once the wait is over
+    // A voluntary return keeps the first run’s four-second lead-in.
     changeEra(night);
     step();
-    expect(state.state.flags['k2.wieder_da']).toBe(true);
+    expect(state.state.flags['k2.jagd_laeuft']).toBe(true);
     step(40);
     expect(packSpawned).toHaveBeenCalledExactlyOnceWith(night);
   });

@@ -914,3 +914,7 @@ On short touch screens the resting stick hint yields to captions. The gate
 choice names the current Laterne control, including when input changes while the
 card is open. Laub dates the scene once the visitor reaches 1796 at the
 Taleingang. The VAT objective follows all three Gräben groups in the present.
+
+After a February parforce catch, Q takes the player from the Ehrenhof to the Orangerie parterre
+with the hunt re-armed. Optional
+encounters yield the active parforce corridor and can be completed when the hunt ends.

@@ -601,6 +601,7 @@ class StoryRuntime {
       const key = family ? `story.caught.combat.${family}` : '';
       const frost = by === 'pack' && this.slice.beat === 'k2_2';
       const chase = by === 'pack' && this.slice.threats.pack?.mode === 'parforce';
+      if (chase && this.slice.beat === 'k2_10') ctx.state.mutable.flags['k2.jagd_retry'] = true;
       this.caught(by, {
         soft: soft === true,
         text: frost ? t('story.caught.frost') : key && hasString(key) ? t(key) : undefined,
