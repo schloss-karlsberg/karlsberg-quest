@@ -8,7 +8,8 @@
   "ownsCompletion": true,
   "next": "k1",
   "leave": [
-    { "do": "flag", "set": { "combat.disabled": null, "laub.silent": null, "tour.slice": null, "tour.ende": null, "tour.welcome": null, "tour.station1.ready": null, "tour.reh.briefed": null, "quelle.call": null, "quelle.guide": null, "quelle.find": null, "walk.find": null } },
+    { "do": "flag", "set": { "combat.disabled": null, "laub.silent": null, "tour.slice": null, "tour.ende": null, "tour.welcome": null, "tour.station1.ready": null, "tour.reh.briefed": null, "quelle.call": null, "quelle.guide": null, "quelle.find": null, "walk.find": null, "combat.training": null, "tour.probe.hieb": null, "tour.probe.sprung": null } },
+    { "do": "enemy", "op": "despawn", "group": "tour.probe" },
     { "do": "npc", "op": "despawn", "group": "fuehrung" },
     { "do": "npc", "op": "despawn", "npc": "imhoff" },
     { "do": "npc", "op": "despawn", "npc": "marlene" },
@@ -296,7 +297,7 @@
         {
           "id": "anpirschen",
           "when": { "all": [{ "any": [{ "stance": "crouch" }, { "stance": "prone" }] }, { "not": { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } } }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "not": { "flag": "tour.reh.nah" } }] },
-          "do": [{ "do": "prompt", "until": { "any": [{ "stance": "stand" }, { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Langsam heran. Wenn die Ricke schaut: stillhalten.", "touch": "Langsam heran, bei Blick stillhalten" }]
+          "do": [{ "do": "prompt", "until": { "any": [{ "stance": "stand" }, { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Langsam heran. Wenn die Ricke schaut: stillhalten.", "touch": "Bei Blick: stillhalten" }]
         },
         {
           "id": "handy",
