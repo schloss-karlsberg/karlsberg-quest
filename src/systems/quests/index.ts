@@ -37,7 +37,7 @@ import { Feed, RewardNotice, questBanner, Tracker, type RewardView, type Tracker
 import { Waymark } from '../../ui/waymark';
 import { hideWhileQuiet } from '../../core/quiet';
 import { focusFacts, focusNote, renderCodex, renderQuests, renderSets, type PageData } from './pages';
-import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, spokenLines, turninOf } from './logic';
+import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, requiredFirst, spokenLines, turninOf } from './logic';
 import { viaLine } from './stepText';
 import { QuestRoute, questNavigation, RouteSearchBudget, WAYPOINT_RADIUS } from './routeLead';
 import { coatApproach } from '../bleiche/layout';
@@ -885,7 +885,8 @@ class QuestRuntime {
         ready,
         readyText: ready && who ? t('quest.readyAt', { name: who }) : undefined,
         // the running objectives (done ones keep their tick); once ready only the open bonus ones
-        objectives: q.objectives
+        // (open required steps before open bonus rows: `requiredFirst`)
+        objectives: requiredFirst(q.objectives
           .filter((o) => this.book.objectiveActive(q, o) && !(o.hidden && this.book.objectiveDone(q, o)))
           .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o) &&
             (q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current))
@@ -902,7 +903,7 @@ class QuestRuntime {
             }
             return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), bannFirst, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
-          .filter((o) => o.text.trim() !== '')
+          .filter((o) => o.text.trim() !== ''))
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)
           .filter((o, _i, all) => first || (!o.done && o === all.find((x) => !x.done))),

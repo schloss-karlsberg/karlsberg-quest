@@ -1112,7 +1112,9 @@ XP brass). `e2e/pol-flow.spec.ts` overlap checks extend to the new boxes.
 top-left column ends 18 px above the bottom-left zone (vitals dock, or the oil gauge); in a fight
 (`data-kq-mode="combat"`, while `hud.acting('combat')`) the tracker shows only the tracked quest's
 title and its next goal; a column still too tall folds the other quests to their titles
-(`.kq-tl-tight`) before its bottom is cut with a fade. During a boss reveal or a staged climax
+(`.kq-tl-tight`) before its bottom is cut with a fade. Within a quest the open required steps come
+before its open bonus rows (`requiredFirst`, round 22: the Festsaal's choice was cut off under „Bonus:
+Glutlinge …“ at 640×360); done rows keep their place. During a boss reveal or a staged climax
 (`hud.staged`, `data-kq-mode="staged"`) the column's lines and the feed step back and **no edge
 markers** are drawn (combat's attacker / wave arrows, the hunt's sound arrows). Damage numbers are
 capped (`clamp(16px, 3.2vh, 25px)`, heavy ≤ 29 px) and sit beside the target's projected body,

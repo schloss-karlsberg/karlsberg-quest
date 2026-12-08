@@ -246,6 +246,16 @@ export function availableHolds(q: QuestDef, st: (id: string) => QuestState, flag
   return true;
 }
 
+/**
+ * Tracker order of a quest's rows: the open required steps before the open bonus ones, each in
+ * content order (round 22: the Festsaal's „Bonus: Glutlinge …“ row came first and the tight tracker
+ * at 640×360 cut the choice's own step off). Done rows keep their place.
+ */
+export function requiredFirst<T extends { optional: boolean; done: boolean }>(rows: readonly T[]): T[] {
+  const late = (r: T) => (r.optional && !r.done ? 1 : 0);
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => late(a.r) - late(b.r) || a.i - b.i).map(({ r }) => r);
+}
+
 /** The lines of a list that are spoken now: those without `when`, and those whose flag condition holds. */
 export function spokenLines<T extends QuestLine>(lines: readonly T[] | undefined, flags: Readonly<Record<string, FlagValue>>): T[] {
   return (lines ?? []).filter((l) => {

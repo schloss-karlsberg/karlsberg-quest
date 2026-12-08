@@ -117,3 +117,21 @@ describe('the main quest stays in the tracker and the quest log (F-30 / F-41)', 
     expect(b.mainOffer()?.id).toBe('q.k1.zwinger');
   });
 });
+
+describe('tracker row order (round 22 review)', () => {
+  it('lists the open required steps before the open bonus rows, done rows in place', async () => {
+    const { requiredFirst } = await import('../src/systems/quests/logic');
+    const rows = [
+      { id: 'glut', optional: true, done: false },
+      { id: 'saal', optional: false, done: true },
+      { id: 'wahl', optional: false, done: false },
+      { id: 'hinaus', optional: false, done: false },
+      { id: 'extra', optional: true, done: true },
+    ];
+    expect(requiredFirst(rows).map((r) => r.id)).toEqual(['saal', 'wahl', 'hinaus', 'extra', 'glut']);
+    // the Festsaal: the choice's step is the first open row, ahead of „Bonus: Glutlinge …“
+    const festsaal = file('03-kapitel-3.quests.json').quests.find((q) => q.id === 'q.k3.festsaal')!;
+    const open = festsaal.objectives.filter((o) => o.id !== 'saal').map((o) => ({ id: o.id, optional: !!o.optional, done: false }));
+    expect(requiredFirst(open).find((r) => !r.done)!.id).toBe('wahl');
+  });
+});
