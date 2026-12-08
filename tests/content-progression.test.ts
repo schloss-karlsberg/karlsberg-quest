@@ -288,6 +288,17 @@ describe('TASK-052 review regressions', () => {
     expect(errors(check(tours))).toContainEqual(at('tour/t3', 'beat cannot complete'));
   });
 
+  it('accepts a guide arrival offered beside a proximity shortcut while the walk is under way', () => {
+    const tours = loadStoryFiles(root).files.filter(s => s.story.chapter === 'tour');
+    const deer = tours[0].story.beats.find(b => b.id === 't9')!;
+    const arrival = at('tour/t9', 'no reachable walk arrival');
+    expect(deer.complete).toMatchObject({ any: [{ event: 'npc:arrived' }, { enter: { r: 34 } }] });
+    expect(check(tours)).not.toContainEqual(arrival);
+    // No walk goes to this stop: the arrival alternative is dead and still reported.
+    deer.complete = { any: [{ event: 'npc:arrived', match: { npc: 'imhoff', at: 'missing-stop' } }, { enter: { x: 698, z: -773, r: 34, era: 'today' } }] };
+    expect(check(tours)).toContainEqual(arrival);
+  });
+
   it('takes a matching placement once and credits its inventory to later use, not later collect', () => {
     const first = beat('pickup', picked, [pickup]);
     const second = beat('quest', done, [start, pickup]); // Re-declaring a taken placement is idempotent.
