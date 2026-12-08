@@ -886,7 +886,7 @@ it.each([...SCRIPTED_ROUTE_STEPS])('uses the lead’s authored text on each scri
   const tracker = vi.spyOn(Tracker.prototype, 'render');
   const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((definition) => definition.id === id)!;
   const { story } = loadBundledStories().find(({ story }) => story.chapter === id.split('.')[1])!;
-  era.current = quest.era;
+  era.current = quest.era ?? story.era ?? 'today';
   const active = { ...createStorySlice(), active: true, chapter: story.chapter };
   state.mutable.systems.story = active;
   start(false);
