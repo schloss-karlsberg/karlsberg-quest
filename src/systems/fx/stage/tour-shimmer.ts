@@ -4,21 +4,21 @@
  * Nobody in the group notices. FIKTION: a foreshadowing of the time shift, not a reconstruction;
  * the outline is a plain long front with a raised middle block, drawn by hand on a canvas.
  *
- * One additive plane far out on the bearing to the palace, drawn over the trees (no depth test),
+ * One pale plane far out on the bearing to the palace, drawn over the trees (no depth test),
  * facing the visitor. Reduced motion: a steady fade in and out without the flicker; reduced flash
  * caps its brightness.
  */
-import { AdditiveBlending, CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import type { GameContext } from '../../../core/context';
 import { type Piece, clamp01, smooth } from './common';
 
 /** Seconds: fade in, hold, fade out. */
 export const SHIMMER = { rise: 0.7, hold: 1.7, fall: 0.8 } as const;
 const DIST = 260;
-const WIDTH = 104;
-const HEIGHT = 17;
+const WIDTH = 210;
+const HEIGHT = 42;
 /** Degrees above the horizon: over the crowns at the car park. */
-const LIFT_DEG = 13;
+const LIFT_DEG = 15;
 
 /** Opacity over time (0 … 1), without the flicker. Exported for the unit test. */
 export function shimmerLevel(t: number): number {
@@ -33,11 +33,11 @@ export const SHIMMER_SECONDS = SHIMMER.rise + SHIMMER.hold + SHIMMER.fall;
 /** A long palace front in pale strokes: wings, a raised middle block, a mansard roof, window rows. */
 function drawOutline(c: CanvasRenderingContext2D, w: number, h: number): void {
   c.clearRect(0, 0, w, h);
-  c.strokeStyle = 'rgba(255, 240, 200, 0.95)';
-  c.fillStyle = 'rgba(255, 236, 190, 0.16)';
-  c.shadowColor = 'rgba(255, 226, 160, 0.9)';
-  c.shadowBlur = 10;
-  c.lineWidth = 2.2;
+  c.strokeStyle = 'rgba(255, 248, 226, 1)';
+  c.fillStyle = 'rgba(255, 244, 214, 0.42)';
+  c.shadowColor = 'rgba(255, 236, 190, 1)';
+  c.shadowBlur = 14;
+  c.lineWidth = 4;
   c.lineJoin = 'round';
   const base = h * 0.9;
   const block = (x0: number, x1: number, wall: number, roof: number): void => {
@@ -61,8 +61,8 @@ function drawOutline(c: CanvasRenderingContext2D, w: number, h: number): void {
   block(w * 0.62, w * 0.96, h * 0.36, h * 0.14);
   block(w * 0.36, w * 0.64, h * 0.5, h * 0.2);
   // windows: two rows of short strokes
-  c.shadowBlur = 4;
-  c.lineWidth = 1.6;
+  c.shadowBlur = 5;
+  c.lineWidth = 2.6;
   for (const [x0, x1, top] of [[0.05, 0.37, 0.36], [0.63, 0.95, 0.36], [0.37, 0.63, 0.5]] as const) {
     const n = Math.round((x1 - x0) * 46);
     for (let row = 0; row < 2; row++) {
@@ -92,11 +92,11 @@ export class TourShimmerPiece implements Piece {
   ) {
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
-    canvas.height = 168;
+    canvas.height = 204;
     const c = canvas.getContext('2d');
     if (c) drawOutline(c, canvas.width, canvas.height);
     this.texture = new CanvasTexture(canvas);
-    const mat = new MeshBasicMaterial({ map: this.texture, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: AdditiveBlending, fog: false, toneMapped: false });
+    const mat = new MeshBasicMaterial({ map: this.texture, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
     this.mesh = new Mesh(new PlaneGeometry(WIDTH, HEIGHT), mat);
     this.mesh.renderOrder = 900;
     this.mesh.frustumCulled = false;
@@ -114,7 +114,7 @@ export class TourShimmerPiece implements Piece {
     this.t += dt;
     const st = this.ctx.settings.state;
     const flicker = st.reducedMotion ? 1 : 0.82 + 0.18 * Math.sin(this.t * 23) * Math.sin(this.t * 7.3);
-    this.mesh.material.opacity = clamp01(shimmerLevel(this.t) * flicker) * (st.reducedFlash ? 0.5 : 0.85);
+    this.mesh.material.opacity = clamp01(shimmerLevel(this.t) * flicker) * (st.reducedFlash ? 0.6 : 0.92);
     if (this.t >= SHIMMER_SECONDS) this.done = true;
   }
 
