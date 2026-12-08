@@ -870,9 +870,38 @@
       "complete": { "quest": { "id": "q.k4.stellen", "state": "done" } },
       "exit": [
         { "do": "toast", "text": "Das Horn – Mundstück zuerst. Kalt und echt.", "ms": 4200 },
-        { "do": "flag", "set": { "flag.horn": true } },
-        { "do": "say", "line": "jost.k4.08", "delay": 1 },
-        { "do": "npc", "op": "despawn", "npc": "pikeur", "delay": 2 },
+        { "do": "flag", "set": { "flag.horn": true } }
+      ]
+    },
+    {
+      "id": "k4_13b",
+      "title_de": "Abblasen",
+      "checkpoint": "k4_11",
+      "enter": [
+        { "do": "flag", "set": { "combat.disabled": true, "flag.horn": true } },
+        { "do": "objective", "id": "k4.horn", "text": "Am Zwinger das Horn blasen: drei lange Töne", "x": 1216, "z": -1571 },
+        {
+          "do": "cue",
+          "id": "hunt:blow",
+          "data": { "tableau": { "kind": "rest", "n": 5, "x": 1216, "z": -1571, "r": 5, "face": 30, "near": { "x": 1218.4, "z": -1565.2 }, "nearHeading": 120 } },
+          "onResume": true
+        }
+      ],
+      "on": [
+        { "id": "jost-hilft", "when": { "event": "hunt:blow", "match": { "phase": "nudge" } }, "do": [{ "do": "say", "line": "jost.k4.09" }] },
+        {
+          "id": "abgeblasen",
+          "when": { "event": "hunt:blow", "match": { "phase": "done" } },
+          "do": [
+            { "do": "objective", "text": null },
+            { "do": "say", "line": "jost.k4.08", "delay": 1.2, "wait": true },
+            { "do": "flag", "set": { "k4.abgeblasen": true }, "delay": 0.6 }
+          ]
+        }
+      ],
+      "complete": { "flag": "k4.abgeblasen" },
+      "exit": [
+        { "do": "npc", "op": "despawn", "npc": "pikeur", "delay": 1 },
         { "do": "cue", "id": "hunt:tableau", "data": { "kind": "off" } },
         { "do": "memorial", "id": "k4.zwinger", "active": false }
       ]

@@ -265,6 +265,8 @@ const dialogue = [
   say('jost.k4.06', 'jost', 'Jetzt haben sie Namen. Gut. Diane. Sultan. Fanfare. Rauhreif. Bijou. Jetzt hat sie einer beim Namen genannt, der nicht ich bin.', talk('pikeur', 'namen')),
   say('jost.k4.07', 'jost', 'Da. Abblasen musst du. Ich kann’s nicht. Ich hab’s nie gelernt, ich kann nur anblasen.', talk('pikeur', 'bye')),
   say('jost.k4.08', 'jost', 'Die Chronik ist voll, glaub ich. Was du damit machst, ist deine Sache. Ich hab nur aufgepasst.', beat('4.9-horn'), { once: true }),
+  // k4_13b: the player has stood with the horn for 25 s without blowing (hunt:blow nudge)
+  say('jost.k4.09', 'jost', 'Tief Luft. Drei lange Töne, und jeden halten. Mehr ist es nicht.', beat('4.9-horn-hilfe'), { once: true }),
   // After the finale, at the spring
   say('laub.k4.nur_steine', 'laub', 'Die Steine in Homburg? Das sind nur Steine. Was daran hängt, hängen wir dran.', found('clue.k4.nur_steine', { step: 1 }), { once: true }),
   say('laub.k4.x.luecken', 'laub', 'Was Sie getan haben, steht im Feldbuch. Was Sie haben liegen lassen, auch. Beides zählt.', found('clue.k4.nur_steine', { step: 2 }), { once: true }),

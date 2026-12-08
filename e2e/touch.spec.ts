@@ -599,6 +599,49 @@ test.describe('touch at the Chapter 4 kennel', () => {
       expect(await page.evaluate(() => window.kq!.story!.state().beat)).toBe('k4_13');
     });
   }
+
+  test('the horn is blown by holding Aktion: three notes, then every pair of eyes is out', async ({ page }) => {
+    test.setTimeout(240_000);
+    await logicPage(page);
+    await page.goto('./?notitle&nosave&fresh&manual&q=low');
+    await waitForHooks(page, ['story', 'hunt', 'lantern']);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.story!.goto('k4', 'k4_13b');
+      k.teleport(1214, -1569, 30);
+    });
+    await run(page, 8);
+    const blow = () => page.evaluate(() => window.kq!.hunt!.blow());
+    const action = page.getByTestId('touch-interact');
+    expect(await blow()).toMatchObject({ done: 0, sounding: false, auto: false });
+    await expect(page.locator('.kq-prompt.show')).toContainText('Horn blasen');
+    // the Aktion button answers the prompt and carries its words
+    await expect(action).toContainText('Halten – Horn blasen');
+    await expect(action).toHaveClass(/\blit\b/);
+
+    const at = await center(page, 'touch-interact');
+    const finger = new Finger(await page.context().newCDPSession(page), 1);
+    await finger.start(at.x, at.y);
+    await run(page, 1);
+    expect(await blow()).toMatchObject({ done: 0, sounding: true });
+    const progress = await action.evaluate((el) => parseFloat(el.style.getPropertyValue('--kq-action-progress')));
+    expect(progress).toBeGreaterThan(25);
+    expect(progress).toBeLessThan(100);
+    // one long hold blows all three
+    await run(page, 7.5);
+    await finger.end();
+    expect(await blow()).toBeNull();
+    await expect(page.locator('.kq-prompt.show')).not.toContainText('Horn blasen');
+    // reduced motion: nobody moved, the eyes are out
+    await page.evaluate(() => window.kq!.screenshotReady(1));
+    const hounds = (await page.evaluate(() => window.kq!.hunt!.tableau()))!;
+    expect(hounds.kind).toBe('rest');
+    expect(Math.min(...hounds.lie)).toBe(1);
+    expect(Math.min(...hounds.dim)).toBeGreaterThan(0.98);
+    if (reviewShots) await page.screenshot({ path: `${SCREENS}/touch-k4-horn-blown.png` });
+    await run(page, 14);
+    expect(await page.evaluate(() => window.kq!.story!.state().beat)).toBe('k4_14');
+  });
 });
 
 test.describe('touch: title and settings by tap', () => {

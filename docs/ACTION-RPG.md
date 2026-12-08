@@ -97,6 +97,7 @@ cuts ferns and grass, and chestnuts can be thrown from the first one picked up (
 | **Kastanie werfen** (§7.1) | **F**: hold shows the arc and the landing ring, letting go throws; a tap throws at once | Needs a chestnut in the pack. Touch: the „Kastanie“ button in the thumb arc, shown with the count while there are chestnuts. |
 | **Fähigkeiten** (abilities, §4.2): Ausfall · Erdstoß · Wirbel | **T** · **Z** (Y on a US layout) · **U** | Unlocked at levels 2 · 4 · 6; one row of free keys; a HUD slot each with a cooldown ring |
 | Talk / examine / pick up / listen (hold) | **E** | Accept / turn in quests in the conversation |
+| **Das Horn blasen** (Chapter 5, at the Zwinger) | **hold E** (touch: hold Aktion) | Three long notes, 2.2 s each. One long hold blows all three; a note let go early breaks off and is blown again (§11.4) |
 | **Pause** | **Esc** or tap Pause | Aufgaben, Codex, Sammlungen (including Funde), Ausrüstung & Talente, Karte, Album and Kapitel. I opens Ausrüstung & Talente directly. |
 | Lantern | L | |
 | Era shift | Q (at an anchor), hold Q to return | Kept |
@@ -1308,7 +1309,7 @@ latch before the fallback and get the same credit.
 | `q.k4.baumagazin` "Das letzte Haus" | main | Soll (Baumagazin, 496/−842) → Soll | the lease letter (`clue.k4.pacht`); Peter's cart: Matthes' mark (`clue.k4.stein_karren`, stone 2/4); **5 Steinfresser** gnaw at the stockpile in the yard (478/−852) — defend it; bonus: 6 Gruslinge | steinfresser ×5, grusling ×6 | 300 XP | cx.32 Das Baumagazin, cx.30 |
 | `q.k4.steinplatz` "Der Steinplatz" | main | Laub → auto | Ehrenhof 1796 (1216/−1114): the notice on the pillar (`clue.k4.anschlag`, 1195/−1112); **Der Steinbrecher** (1224/−1116) — defeat it (W7 follows: the Steinfraß); the robbed-out trench (`clue.k4.graben`, 1240/−1193) and its page (`item.k4.seite`) | **steinbrecher** (boss) | 450 XP, **Messstab V (Laubs Lot)** | cx.29 Tod und Schulden (STRITTIG), rm.05 Ausbruchgraben |
 | `q.k4.standpunkt` "Standpunkt siebzehn" | main | Laub → auto | the Forsthausbrunnen (1386/−1477): Laub's echo of 1840 (`clue.k4.laub_1840`); Laub's confession (2); the pack **drives** you (lossless) to the Zwinger (today, 1216/−1571) | the pack (drive, threat) | 350 XP; stances `flag.k4_zerstoerer` | cx.33 (the 1840 survey Laub belonged to) |
-| `q.k4.stellen` "Sich stellen" | main | Laub (voice) → Jost (the Pikeur, Zwinger today) | **W8: lie down (X or Hinlegen) and light the lantern (L or Laterne) in either order.** One-key mode only needs the prone action. If the pack is still waiting, the reminder suggests landing, lying down or lighting the lantern according to the player's state. Combat is disabled. Jost takes off his hat; the horn. | — (no fight) | 800 XP, **Das Horn**; stance `flag.k4_meute` | cx.39 Der Karlsberg heute |
+| `q.k4.stellen` "Sich stellen" | main | Laub (voice) → Jost (the Pikeur, Zwinger today) | **W8: lie down (X or Hinlegen) and light the lantern (L or Laterne) in either order.** One-key mode only needs the prone action. If the pack is still waiting, the reminder suggests landing, lying down or lighting the lantern according to the player's state. Combat is disabled. Jost takes off his hat; the horn. After the hand-over the player **blows the hunt off** (beat `k4_13b`, below). | — (no fight) | 800 XP, **Das Horn**; stance `flag.k4_meute` | cx.39 Der Karlsberg heute |
 | `q.k4.zeichen` "Matthes' Zeichen" | side | Peter (Baumagazin, 494/−826) → auto (Laub) | the four marked stones: 1 (bonus: `clue.k1.zeichen`, counts if seen), 2 (Peter's cart, `clue.k4.stein_karren`), 3 in the Ehrenhof rubble 1796 (1240/−1105, guarded by Gruslinge), 4 today — seen from the road at the Karlsberger Hof (483/−839, private ground: look, never enter) | grusling ×8 | 300 XP, Matthes' Zeichen (charm); stance `flag.k4_steine` | cx.31 (Karlsberg stones in Homburg houses) |
 | `q.k4.graeben` "Gruslinge im Graben" | side | Laub (after `q.k4.steinplatz`) → auto | clear 3 robbed-out trenches of Grusling swarms (1232/−1188, 1236/−1180, 1226/−1194), compare with Relief 3 today (`clue.k4.graben_heute`) | grusling ×15 | 250 XP | rm.05 Ausbruchgraben (the "walls" of the prologue are trenches) |
 | `q.k4.pacht` "Die Pächter" | side | Soll (after `q.k4.baumagazin`) → Soll | recover 3 lease and demolition notices from Steinfresser lairs on the slope (650/−930, 800/−960, 1000/−1000; they drop them) | steinfresser ×3 | 250 XP | cx.30 Pacht und Abriss (1796) |
@@ -1321,6 +1322,40 @@ cutoff pays a ready quest and issues a failure only once. A save with the lie-do
 with the pack already gathered and plays the calm sequence through to Jost. The player still talks to Jost and turns in the quest for the horn. At dawn, Continue
 finishes an interrupted arrival or keeps the saved position and heading if the player already
 arrived. Both final clues are recorded before the chapter can end.
+
+**The horn (`k4_13b` „Abblasen“, playtest round 22):** Jost says „Abblasen musst du“, and the
+player does it. Handing in `q.k4.stellen` pays the horn and ends `k4_13`; Jost and the resting
+hounds stay. Once the conversation is closed, the prompt „E halten – Horn blasen“ owns E (Jost and
+clues wait, as at the kennel gate), three rings under the middle of the view count the notes, and
+each note has a caption („[Horn: lang – Ton 2 von 3]“). The horn is the synthesised natural horn the
+hunt already uses; it sounds while the key is down.
+
+- A note counts after **2.2 s**; a breath of **0.6 s** follows. A key kept down blows all three
+  (7.8 s); a press per note works too.
+- Letting go early breaks that note off („[Der Ton bricht ab]“). It is blown again; finished notes
+  stay.
+- The hounds prop themselves up when the horn is raised and settle one after another with the
+  notes, the last with the third; then all are down and their eyes are out. With reduced motion
+  nobody moves and the eyes go out one pair at a time.
+- A player who does nothing for **25 s** hears Jost once (`jost.k4.09`); **12 s** later the horn
+  sounds by itself. The idle clock restarts with every press and waits while a line is spoken or
+  the conversation is open.
+- After the third note Jost's last line (`jost.k4.08`) is heard out, he and the hounds fade, and
+  `k4_14` brings the dawn. A reload in the middle keeps the beat and starts the notes over.
+
+Rules live in `src/systems/hunt/hornBlow.ts`; the hunt system runs them on the story cue
+`hunt:blow` and reports `hunt:blow {phase, n}`. Tests: `tests/horn-blow.test.ts`,
+`tests/hunt-session.test.ts`.
+
+**Decisions the owner can reverse**
+
+- The horn uses the listen key (E, Aktion on touch) and takes it from Jost while the prompt shows.
+  The game has no gamepad input; the hold is bound to the action, so a later mapping covers it.
+- Note length 2.2 s, breath 0.6 s, idle help after 25 s and 12 s (`HORN_BLOW`).
+- An early release costs only the note in the air.
+- Notes are not saved: a reload asks for all three again.
+- The Museum ending's hint reads „Die Jagd bleibt abgeblasen“ now that the player has blown the
+  horn; Laub's voiced lines in the endings are unchanged.
 
 ### 11.5 Endings
 

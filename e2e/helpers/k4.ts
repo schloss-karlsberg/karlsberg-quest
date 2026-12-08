@@ -602,6 +602,52 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(await quest(page, 'q.k4.stellen')).toBe('done');
   expect((await items(page))['item.horn']).toBe(1);
   expect(await has(page, 'clue.k4.jost')).toBe(true);
+
+  // ---- the horn: „Abblasen musst du“ (round 22) --------------------------------------------------
+  o.profile?.('the horn: three long notes');
+  s = await story(page);
+  expect(s.beat).toBe('k4_13b');
+  // the conversation is over and its cards are read: the hold prompt owns E
+  for (let seconds = 0; seconds < 12 && !(await prompt.allTextContents()).some((text) => text.includes('Horn blasen')); seconds++) {
+    await putAwayPages(page);
+    await run(page, 1);
+  }
+  await expect(prompt).toContainText('halten – Horn blasen');
+  expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 0, finished: false, auto: false });
+  expect(await page.evaluate(() => window.kq!.quests!.lead()?.label ?? window.kq!.state().systems.story?.objective?.text))
+    .toContain('Horn blasen: drei lange Töne');
+  // a tap is no note: it breaks off and the hounds stay propped up, listening
+  await page.evaluate(() => window.kq!.press('KeyE', 30));
+  await run(page, 0.2);
+  expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 0, sounding: false });
+  expect(await events(page, 'hunt:blow')).toEqual([{ phase: 'start', n: 1 }, { phase: 'broken', n: 1 }]);
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+  const listening = await page.evaluate(() => window.kq!.hunt!.tableau());
+  expect(listening?.kind).toBe('rest');
+  expect(Math.max(...listening!.lie)).toBeLessThan(0.75);
+  // the first note held to its end, mid-way through the second for the picture
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.input.simulate('KeyE', true);
+    k.step(Math.round(60 * 3.6));
+  });
+  expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 1, sounding: true });
+  await expect(prompt).toContainText('Horn blasen');
+  await shot(page, 'horn-second-note');
+  await expect(page.getByTestId('hunt-horn-notes')).toHaveAttribute('data-done', '1');
+  // keep holding: the third note ends, the hounds are down and dark, the prompt is gone
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.step(Math.round(60 * 4.6));
+    k.ctx.input.simulate('KeyE', false);
+  });
+  expect((await events(page, 'hunt:blow')).at(-1)).toEqual({ phase: 'done', n: 3 });
+  expect(await page.evaluate(() => window.kq!.hunt!.blow())).toBeNull();
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+  const down = await page.evaluate(() => window.kq!.hunt!.tableau());
+  expect(Math.min(...down!.lie)).toBeGreaterThan(0.98);
+  expect(Math.min(...down!.dim)).toBeGreaterThan(0.98);
+  await shot(page, 'horn-blown');
   expect(await shownSince(page, shownMark, 'jost.k4.08', 20)).toBe(true);
 
   // ---- dawn at the Quelle -------------------------------------------------------------------------

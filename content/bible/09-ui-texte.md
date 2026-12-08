@@ -211,7 +211,7 @@ Handyfoto. Am Trog löst „Wasser berühren“ den ersten Wechsel aus.
 | --- | --- |
 | `ui.end.prompt` | Was wird aus der Chronik? |
 | `ui.end.museum` | Ins Museum geben |
-| `ui.end.museum_sub` | Die Wahrheit, mit Quellen. Die Jagd wird abgeblasen. |
+| `ui.end.museum_sub` | Die Wahrheit, mit Quellen. Die Jagd bleibt abgeblasen. |
 | `ui.end.burn` | Verbrennen |
 | `ui.end.burn_sub` | Ruhe für die Hunde. Stille für die Stimmen. |
 | `ui.end.keep` | Behalten |

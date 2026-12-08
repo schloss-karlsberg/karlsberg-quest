@@ -4,7 +4,7 @@
  * Every call is a no-op while audio is locked (before the game starts).
  */
 import type { AudioManager, Source3D } from '../../audio/audio';
-import { hornCall, noiseBurst } from '../../audio/synth';
+import { hornCall, hornSustain, noiseBurst } from '../../audio/synth';
 import type { HornSignal } from './sim';
 
 type V3 = { x: number; y: number; z: number };
@@ -46,6 +46,15 @@ export class HuntAudio {
         for (let i = 0; i < 3; i++) hornCall(this.am, s.input, { notes: [4], durations: [0.95], fundamental: f0, gain: g, when: i * 1.25 });
         return 3.5;
     }
+  }
+
+  /**
+   * The horn at the player's own lips (chapter 4, `hornBlow.ts`): one long note that sounds until
+   * `stop()`. Not positional: it is the player who blows.
+   */
+  blow(max: number): { stop(release?: number): void } | null {
+    if (!this.on) return null;
+    return hornSustain(this.am, this.am.bus('sfx'), { partial: 4, gain: 0.34, max });
   }
 
   /** A spectral hound voice: long howl, short bark or low growl. `pitch` varies per hound. */
