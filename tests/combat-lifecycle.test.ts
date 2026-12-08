@@ -157,6 +157,8 @@ describe('combat encounter lifecycle', () => {
     const pack = sim.spawnAt('grusling', 0, -8, { group: 'pack', era: stoneInput.era, count: 4 })!;
     pack.time = 'night';
     sim.p.god = true;
+    sim.step(DT, stoneInput);
+    sim.live().find((enemy) => enemy.group === pack.group)!.engaged = true;
     for (let n = 0; n < 720 && !sim.hazards.length; n++) sim.step(DT, stoneInput);
     expect(sim.hazards).toHaveLength(1);
     const hazard = sim.hazards[0]!;

@@ -34,7 +34,7 @@ import { itemDef } from '../src/rpg/items';
 import { deriveStats, levelForXp } from '../src/rpg/stats';
 import type { EnemyGroupState, QuestFile } from '../src/rpg/types';
 import { HEAVY, forwardOf, headingOf, isFrontal, upsertGroup } from '../src/systems/combat/rules';
-import { CombatSim, type Enemy, type SimInput } from '../src/systems/combat/sim';
+import { CombatSim, type Enemy, type SimInput, type SimWorld } from '../src/systems/combat/sim';
 import type { Encounter } from './combat-bots';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -158,13 +158,13 @@ export interface MarkerRun {
 }
 
 /** One sim and one bag for a fight and its retries, as one play session has them. */
-export function markerRun(spec: MarkerSpec): MarkerRun {
+export function markerRun(spec: MarkerSpec, stoneInView?: SimWorld['stoneInView']): MarkerRun {
   const { enc } = spec;
   const field = enc.field!;
   const groups: Record<string, EnemyGroupState> = {};
   upsertGroup(groups, { ...enc.extra, group: enc.group!, kind: enc.kind, count: enc.count, tier: enc.tier, era: enc.era as never, x: field.x, z: field.z });
   const stats = deriveStats({ level: spec.level, talents: {}, equipped: { weapon: spec.weapon, charms: [] } }, {});
-  const sim = new CombatSim({ heightAt: () => 0 }, groups, { stats, gentle: false, reducedMotion: true, sweep: false, konter: false, waerme: false, dritter: false });
+  const sim = new CombatSim({ heightAt: () => 0, stoneInView }, groups, { stats, gentle: false, reducedMotion: true, sweep: false, konter: false, waerme: false, dritter: false });
   return { sim, groups, balsam: spec.balsam };
 }
 

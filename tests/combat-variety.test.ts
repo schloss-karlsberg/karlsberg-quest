@@ -158,6 +158,10 @@ describe('combat variety: the second wave and the era hazards', () => {
     expect(hazardOf('1789')).toBeNull();
     const { s, groups } = sim();
     upsertGroup(groups, { group: 'g', kind: 'grusling', era: '1796', x: 0, z: -3, count: 4, tier: 1, radius: 1.5 });
+    runUntil(s, 0.1, () => ({ era: '1796' }));
+    const target = s.live().find((enemy) => enemy.group === 'g')!;
+    runUntil(s, 2, () => ({ era: '1796', ...facing(target), attackPressed: true }), () => target.engaged);
+    expect(target.engaged).toBe(true);
     const evs = runUntil(s, 25, () => ({ era: '1796' }));
     expect(evs.some((v) => v.type === 'hazard' && v.kind === 'stone')).toBe(true);
     expect(evs.some((v) => v.type === 'hazardHit')).toBe(true);

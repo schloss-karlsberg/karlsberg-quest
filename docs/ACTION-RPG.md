@@ -494,7 +494,10 @@ A group of **three or more** in the past (not today, not a boss) is a pack:
   enemies, elites half); **1796 Steinschlag** — one 2.1 m ring for 1.5 s, a dressed block falls onto
   it (14, 45 %). The second fire ring targets an enemy from the triggering pack. Enemies from
   other packs can also take damage if they enter a ring.
-  Removing the pack that triggered a hazard cancels its warning rings, any falling stone and the
+  In 1796, a player hit starts the falling-stone hazard for that fight. Stones can hurt the
+  engaged pack, and a one-time caption explains how to lure it into the ring. Player damage
+  requires a clear view of the landing marker for at least one continuous second. A directional
+  cue warns of a landing behind the camera. Removing the pack cancels its warning rings, any falling stone and the
   pending damage. Other encounters keep their attacks.
 
 **Balance (`tests/combat-balance.test.ts`, bots in `tests/combat-bots.ts`):** per chapter, at the

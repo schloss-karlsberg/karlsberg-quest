@@ -142,7 +142,7 @@ export interface Enemy {
   objective?: string;
   /** Rings this enemy owns (removed at strike / interrupt). */
   rings: number[];
-  /** Boss: the player has been close at least once (boss bar shows). */
+  /** Boss: awakened for its bar. Ordinary enemy: contacted by the player. */
   engaged: boolean;
   /** The pack's elite (named, glowing, an extra move; finishable below 25 %). */
   elite: boolean;
@@ -239,6 +239,7 @@ interface EraHazard {
   dur: number;
   ring: number;
   projectile?: number;
+  visibleFor?: number;
 }
 
 /** One blow of the staff (a swing, an ability): what the hit rules need. */
@@ -439,6 +440,8 @@ export interface HurtSource {
 }
 
 export interface SimWorld {
+  /** Whether a falling stone’s landing marker is readable in the current camera view. */
+  stoneInView?(x: number, z: number): boolean;
   hidesGroup?(group: EnemyGroupState): boolean;
   /** Ground under x/z; `yHint` (feet height) picks the storey inside a walkable building. */
   heightAt(x: number, z: number, yHint?: number): number;
@@ -1625,6 +1628,7 @@ export class CombatSim {
     }
     this.immuneStreak = 0;
     if (e.boss) this.wake(e);
+    else e.engaged = true;
     const heavy = w.kind === 'heavy';
     const finisher = !heavy && !w.skill && w.combo >= COMBO.hits - 1;
     const from = { x: inp.x, z: inp.z };
@@ -3187,11 +3191,12 @@ export class CombatSim {
   }
 
   /** The first eligible pack fighting the player. Boss fights suppress era hazards. */
-  private fightingPack(inp: SimInput): string | undefined {
+  private fightingPack(inp: SimInput, kind: EraHazard['kind']): string | undefined {
     let group: string | undefined;
     for (const e of this.enemies) {
       if (e.state === 'dissolve' || !e.aggro) continue;
       if (e.boss) return undefined;
+      if (kind === 'stone' && !e.engaged) continue;
       if (group !== undefined || Math.hypot(e.x - inp.x, e.z - inp.z) > 25) continue;
       const g = this.groups[this.rootOf(e)];
       if (g && packWorthy(g)) group = g.group;
@@ -3220,15 +3225,20 @@ export class CombatSim {
     for (let i = this.hazards.length - 1; i >= 0; i--) {
       const h = this.hazards[i]!;
       h.t += dt;
+      if (h.kind === 'stone') {
+        h.visibleFor = (this.world.stoneInView?.(h.x, h.z) ?? true) ? (h.visibleFor ?? 0) + dt : 0;
+      }
       if (h.t < h.dur) continue;
       this.hazards.splice(i, 1);
       const k = this.rings.findIndex((r) => r.id === h.ring);
       if (k >= 0) this.rings.splice(k, 1);
       const def = HAZARD[h.kind];
-      const hitP = !this.p.dead && Math.hypot(inp.x - h.x, inp.z - h.z) <= h.r + 0.3 && this.hurtPlayer(def.damage, h.kind === 'fire' ? 'funkenflug' : 'steinschlag', { x: h.x, z: h.z }, 1, true, { id: 'hazard', attack: h.kind }) > 0;
+      const warned = h.kind !== 'stone' || (h.visibleFor ?? 0) >= 1;
+      const hitP = warned && !this.p.dead && Math.hypot(inp.x - h.x, inp.z - h.z) <= h.r + 0.3 && this.hurtPlayer(def.damage, h.kind === 'fire' ? 'funkenflug' : 'steinschlag', { x: h.x, z: h.z }, 1, true, { id: 'hazard', attack: h.kind }) > 0;
       let n = 0;
       for (const e of [...this.enemies]) {
         if (e.boss || e.state === 'dissolve' || e.state === 'leave' || e.hover > 1) continue;
+        if (h.kind === 'stone' && (!e.aggro || this.rootOf(e) !== h.group)) continue;
         if (Math.hypot(e.x - h.x, e.z - h.z) > h.r + e.radius * 0.5) continue;
         n++;
         const dmg = Math.round(e.maxHp * def.enemyFrac * (e.elite ? 0.5 : 1));
@@ -3246,7 +3256,7 @@ export class CombatSim {
       this.out.push({ type: 'hazardHit', kind: h.kind, x: h.x, z: h.z, r: h.r, player: hitP, enemies: n });
     }
     const kind = hazardOf(inp.era);
-    const group = kind && !this.p.dead && this.p.inCombat && !this.safe ? this.fightingPack(inp) : undefined;
+    const group = kind && !this.p.dead && this.p.inCombat && !this.safe ? this.fightingPack(inp, kind) : undefined;
     if (!kind || group === undefined) {
       this.hazardT = 0;
       return;
