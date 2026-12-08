@@ -2079,12 +2079,12 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(result.seconds, JSON.stringify(result)).toBeLessThanOrEqual(16);
   });
 
-  it('shows the Steinplatz payout before the radio handoff to the Brunnen', async () => {
+  it.each([false, true])('shows the Steinplatz payout before the radio handoff (backlog: %s)', async (backlog) => {
     const initial = createInitialState();
     initial.era = '1796';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
     initial.systems.quests = { ...createQuestSlice(), quests: {
-      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1, graben: 0 }, t: 0 },
+      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1, graben: 1 }, t: 0 },
     } };
     const game = await boot(initial, { reducedMotion: true });
     const dialogue = game.dialogue();
@@ -2096,7 +2096,17 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.player.teleport(1232, -1188);
     game.initQuests();
     game.events.emit('game:start', { resumed: true });
-    game.events.emit('quest:command', { op: 'complete', id: 'q.k4.steinplatz' });
+    if (backlog) {
+      const flavour = ['laub.k4.taleingang', 'laub.k4.westblick', 'laub.k4.jaegersburg', 'laub.k4.merburg', 'laub.k4.napoleon'];
+      for (const id of flavour) {
+        const line = k4Pack.dialogue.find((entry) => entry.id === id)!;
+        game.events.emit('dialogue:say', { id, speaker: line.speaker, text: line.text_de, history: true });
+      }
+      expect(dialogue.state().dialogue?.id).toBe(flavour[0]);
+      expect(dialogue.state().pendingLines).toBeGreaterThan(0);
+    }
+    game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: 'q.k4.steinplatz.seite.0' });
+    expect(game.state.state.systems.quests?.quests['q.k4.steinplatz']?.state).toBe('done');
     for (let i = 0; i < 30 && cards.showing !== 'reward'; i++) {
       game.tick(0.1);
       cards.tick(0.1);

@@ -527,6 +527,11 @@ class StoryRuntime {
     // ---- events
     ctx.events.onAny((name, payload) => this.onEvent(name, payload));
     ctx.events.on('dialogue:say', (p) => this.showLine(p));
+    ctx.events.on('quest:completed', ({ id }) => {
+      // The Brunnen directions arrive after the Steinplatz receipt. Earlier colour can
+      // yield at the payout, including a history line that has already started.
+      if (id === 'q.k4.steinplatz') this.presenter.expire((line) => line.optional === true);
+    });
     ctx.events.on('clue:found', ({ id }) => this.noticeStone(id));
     ctx.events.on('combat:state', ({ inCombat }) => {
       if (!inCombat) this.presenter.expire((line) => line.id === 'laub.tut.dodge');
