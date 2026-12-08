@@ -1413,6 +1413,39 @@ html[data-kq-touch][data-kq-photo] .kq-t-arc .kq-t-btn:not(.attack) {
     bottom: calc(158px + var(--kq-safe-b));
   }
 }
+/* Short tablets and touch laptops (842 × 596 in round twenty-one, R21-7): 158 px up put the card
+   in the middle of the screen, on the avatar. Up to 820 px tall it docks in the top band instead,
+   like the phone layout: below the compass, left of the minimap and the top-row buttons, the
+   tracker and era label stepping back while a line is up. */
+@media (min-height: 501px) and (max-height: 820px) {
+  html[data-kq-touch] body .kq-root .kqs-dlg {
+    top: calc(62px + var(--kq-safe-t));
+    bottom: auto;
+    left: calc(8px + var(--kq-safe-l));
+    right: calc(170px + var(--kq-safe-r) + 112px * var(--kq-minimap-slot, 0));
+    width: auto;
+    align-items: flex-start;
+    transform: translateY(-10px);
+  }
+  html[data-kq-touch] body .kq-root .kqs-dlg.kqs-show {
+    transform: none;
+  }
+  /* a boss bar under the compass: the card goes below it */
+  html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])) body .kq-root .kqs-dlg {
+    top: max(calc(62px + var(--kq-safe-t)), calc(var(--kq-boss-bottom, 0px) + 8px));
+  }
+  html[data-kq-touch] body .kq-root .kqs-dlg .kqs-dlg-body {
+    min-width: 0;
+    max-height: 34vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kqq-tracker,
+  html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-tl {
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+}
 html[data-kq-touch] .kqs-dlg .kqs-skip {
   min-width: 44px;
   min-height: 44px;

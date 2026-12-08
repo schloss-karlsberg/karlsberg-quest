@@ -17,6 +17,7 @@ import { ENEMIES } from '../src/rpg/enemies';
 import { CROWD_STAR, judgeShot, type PhotoView, type Vec3 } from '../src/systems/photo/core';
 import { targetFromData, validatePhotoTargets, type PhotoTargetData } from '../src/systems/photo/data';
 import { TIP_GROUP_DE, shotTip } from '../src/systems/photo/visibility';
+import { CARD_GAP, type Box, placePhotoCard } from '../src/systems/photo/cardPlace';
 import { deriveStats } from '../src/rpg/stats';
 import type { EnemyGroupState } from '../src/rpg/types';
 import { headingOf, upsertGroup } from '../src/systems/combat/rules';
@@ -416,5 +417,97 @@ describe('the station-1 shimmer is the palace\'s own silhouette (R21-6, FIKTION)
     expect(shimmerLevel(0.3)).toBeLessThan(0.5);
     expect(shimmerLevel(SHIMMER_SECONDS - 0.3)).toBeLessThan(0.5);
     expect(SHIMMER_FILL).toBeLessThanOrEqual(0.2);
+  });
+});
+
+describe('the photo result card moves out of the way at 842 × 596 (R21-7)', () => {
+  // rectangles measured in the game at 842 × 596 (group photo, t2b)
+  const view: Box = { left: 0, top: 0, right: 842, bottom: 596 };
+  const card: Box = { left: 567, top: 324, right: 807, bottom: 526 };
+  const minimapDesk: Box = { left: 680, top: 52, right: 822, bottom: 195 };
+  const vitals: Box = { left: 18, top: 290, right: 208, bottom: 472 };
+  const overlaps = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const placed = (at: { left: number; top: number; scale: number }, from: Box = card): Box => ({
+    left: at.left, top: at.top, right: at.left + (from.right - from.left) * at.scale, bottom: at.top + (from.bottom - from.top) * at.scale,
+  });
+
+  it('stays where CSS put it while nothing covers it', () => {
+    expect(placePhotoCard(card, [minimapDesk, vitals], view)).toBeNull();
+  });
+
+  it('desktop: „Schön geworden. Danke!“ comes up under it, the card goes up the right edge, clear of the minimap', () => {
+    const dialogue: Box = { left: 220, top: 424, right: 622, bottom: 512 };
+    const at = placePhotoCard(card, [dialogue, minimapDesk, vitals], view)!;
+    expect(at).not.toBeNull();
+    const box = placed(at);
+    for (const b of [dialogue, minimapDesk, vitals]) expect(overlaps(box, b)).toBe(false);
+    expect(box.right).toBeGreaterThan(700);
+    expect(box.top).toBeGreaterThanOrEqual(minimapDesk.bottom + CARD_GAP);
+  });
+
+  it('touch: Aktion, crouch, sprint and lantern no longer cover it, nor the docked dialogue card or the minimap', () => {
+    const touchCard: Box = { left: 568, top: 283, right: 808, bottom: 490 };
+    const buttons: Box[] = [
+      { left: 767, top: 366, right: 819, bottom: 418 }, // crouch
+      { left: 705, top: 396, right: 755, bottom: 446 }, // sprint
+      { left: 619, top: 464, right: 669, bottom: 514 }, // lantern
+      { left: 656, top: 342, right: 759, bottom: 394 }, // Aktion
+      { left: 727, top: 10, right: 773, bottom: 55 }, // photo
+      { left: 783, top: 10, right: 829, bottom: 55 }, // pause
+      { left: 785, top: 63, right: 829, bottom: 107 }, // survey
+    ];
+    const minimap: Box = { left: 567, top: 43, right: 671, bottom: 147 };
+    const dialogue: Box = { left: 8, top: 61, right: 559, bottom: 204 };
+    const stick: Box = { left: 238, top: 478, right: 334, bottom: 574 };
+    const all = [...buttons, minimap, dialogue, vitals, stick];
+    const at = placePhotoCard(touchCard, all, view)!;
+    expect(at).not.toBeNull();
+    const box = placed(at);
+    for (const b of all) expect(overlaps(box, b)).toBe(false);
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.bottom).toBeLessThanOrEqual(596);
+    // still readable
+    expect(at.scale).toBeGreaterThanOrEqual(0.72);
+  });
+
+  it('667 × 375 touch: the CSS place (left, above the stick) stays when it is free', () => {
+    const phone: Box = { left: 0, top: 0, right: 667, bottom: 375 };
+    const c: Box = { left: 24, top: 160, right: 216, bottom: 297 };
+    expect(placePhotoCard(c, [{ left: 480, top: 200, right: 650, bottom: 370 }], phone)).toBeNull();
+  });
+
+  it('667 × 375 touch: off the vitals, the stick and its hint, the arc and the docked dialogue card', () => {
+    const phone: Box = { left: 0, top: 0, right: 667, bottom: 375 };
+    // measured in the game: the CSS place sat on the vitals dock
+    const c: Box = { left: 24, top: 143, right: 188, bottom: 297 };
+    const all: Box[] = [
+      { left: 7, top: 5, right: 314, bottom: 90 }, // dialogue
+      { left: 14, top: 170, right: 162, bottom: 325 }, // vitals
+      { left: 180, top: 257, right: 275, bottom: 353 }, // stick
+      { left: 176, top: 235, right: 280, bottom: 252 }, // „Hier ziehen: gehen“
+      { left: 598, top: 166, right: 645, bottom: 213 }, // crouch
+      { left: 543, top: 193, right: 588, bottom: 238 }, // sprint
+      { left: 465, top: 254, right: 510, bottom: 299 }, // lantern
+      { left: 498, top: 145, right: 591, bottom: 191 }, // Aktion
+      { left: 511, top: 10, right: 655, bottom: 53 }, // survey, photo, pause
+      { left: 422, top: 40, right: 492, bottom: 110 }, // minimap
+    ];
+    const at = placePhotoCard(c, all, phone)!;
+    expect(at).not.toBeNull();
+    const box = placed({ ...at }, c);
+    for (const b of all) expect(overlaps(box, b)).toBe(false);
+  });
+});
+
+describe('the touch dialogue card docks in the top band on short tablets (R21-7)', () => {
+  it('touch.css puts it under the compass, left of the minimap, from 501 to 820 px tall', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync(new URL('../src/ui/touch.css', import.meta.url), 'utf8');
+    const block = css.slice(css.indexOf('@media (min-height: 501px) and (max-height: 820px)'));
+    expect(block.length).toBeGreaterThan(0);
+    const rule = block.slice(0, block.indexOf('}'));
+    expect(rule).toMatch(/top: calc\(62px \+ var\(--kq-safe-t\)\)/);
+    expect(rule).toMatch(/bottom: auto/);
+    expect(rule).toMatch(/--kq-minimap-slot/);
   });
 });
