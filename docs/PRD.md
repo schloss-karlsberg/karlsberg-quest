@@ -884,7 +884,7 @@ cross a patrol. All four sneak patrols (Karlslust, February, the July garden and
 use authored sentry beats.
 
 The patrol alert meter (`src/systems/hunt/alertMeter.ts`) makes this readable: an eye that
-opens and closes, a bar and a word, shown only while a patrol has noticed the player or is
+opens and closes, a bar and a word, shown while a patrol sniffs, has noticed the player or is
 settling. A growl reads „Knurren · 3 … 1“ with the bar running out with the warning window;
 after a calm answer, „Warten“ with the eye closing and the bar draining over the settle, then
 „Weiter“ with the eye shut (lashes) for 1.5 s before the chip goes. „Wittert“ is a notice

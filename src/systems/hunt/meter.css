@@ -9,6 +9,10 @@
   transition: width 0.12s linear;
 }
 /* a chase does not rest on colour alone: the full bar is hatched */
+/* Leave room for the full instruction beside the touch controls and minimap. */
+.kq-hunt-meter[data-cue='sniff'] .kq-court-bar {
+  width: 90px;
+}
 .kq-hunt-meter[data-cue='chase'] .kq-court-fill {
   background: repeating-linear-gradient(135deg, var(--kq-court-col) 0 5px, rgba(20, 14, 8, 0.55) 5px 8px);
 }
@@ -58,7 +62,7 @@ html[data-kq-contrast] .kq-hunt-meter .kq-court-eye svg path {
 
 @media (orientation: landscape) and (max-width: 700px) and (max-height: 430px) {
   .kq-hunt-meter[data-cue='sniff'] .kq-court-bar {
-    width: 48px;
+    width: 24px;
   }
   /* Leave a gap to the dashed stick ring before the player first moves. */
   html[data-kq-touch] .kq-hunt-meter {
