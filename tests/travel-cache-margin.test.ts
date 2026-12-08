@@ -45,7 +45,7 @@ it('keeps every 1796 cache guard out of notice range of the chapter 4 marker rou
     expect(w.water.depthInside(poi.x, poi.z), poi.id).toBe(-Infinity);
     // and a player who leaves the route for it gets there on foot (no fence, wall or water between)
     const near = trace.reduce((best, p) => (Math.hypot(p.x - poi.x, p.z - poi.z) < Math.hypot(best.x - poi.x, best.z - poi.z) ? p : best));
-    const detour = follow(w, { x: near.x, z: near.z, r: 2 }, { x: poi.x, z: poi.z, r: 2.5 });
+    const detour = follow(w, { x: near.x, z: near.z }, { x: poi.x, z: poi.z, r: 2.5 });
     expect(detour.reached, `${poi.id} from the route: ${detour.trace}`).toBe(true);
   }
   console.log(report.join('\n'));
