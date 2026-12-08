@@ -755,16 +755,27 @@ describe('campaign markers on the shipped collision data', () => {
     const w = grounds('1793-07', false);
     const ctx = w.interiorContext;
     ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
-    ctx.events.emit('fire:room', { roomId: 'KB-B01/B01.1.eg-vestibuel', state: 'burning' });
+    const fire = new FireSim(createFireSchedule(ctx.data.rooms, ctx.data.footprints.buildings), 300);
+    const apply = (changes: ReturnType<typeof fire.advance>) => {
+      for (const change of changes) ctx.events.emit('fire:room', { roomId: change.unit.id, state: change.state });
+    };
+    const start = fire.advance(45);
+    expect(start).toContainEqual(expect.objectContaining({ unit: expect.objectContaining({ id: 'KB-B01/B01.1.eg-vestibuel' }), state: 'burning' }));
+    apply(start);
     const from = { x: 1265.8, z: -1126.8, room: 'B01.2.og-festsaal' };
     const beat = (k3Story as StoryFile).beats.find((beat) => beat.id === 'k3_5')!;
     const goal = { ...authoredMarker(beat, 'k3.hinaus', 'k3'), room: null };
     let vestibule = false;
-    const run = follow(w, from, goal, undefined, () => {
+    let peakSmoke = 0;
+    const run = follow(w, from, goal, undefined, ({ position: p }) => {
       vestibule ||= ctx.state.state.flags['interior.room'] === 'B01.1.eg-vestibuel';
-    });
+      apply(fire.advance(1 / 60));
+      fire.breathe(1 / 60, fire.exposure(p.x, p.y, p.z), false, false);
+      peakSmoke = Math.max(peakSmoke, fire.smoke);
+    }, undefined, { sprint: true });
     expect(run.reached, run.trace).toBe(true);
     expect(vestibule, run.trace).toBe(false);
+    expect(peakSmoke, run.trace).toBeLessThan(1);
   });
 
   // Keep the full set of ground-search updates under the live fire and quest systems.

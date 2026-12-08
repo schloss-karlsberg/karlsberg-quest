@@ -16,6 +16,7 @@ import { t } from '../src/i18n';
 import { PATROL_SNIFF } from '../src/systems/hunt/sniff';
 import { Rng, hashSeed } from '../src/systems/hunt/rng';
 import { DEFAULT_BINDINGS } from '../src/player/input';
+import { STANCES } from '../src/player/stance';
 import hunt from '../src/systems/hunt';
 import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
@@ -98,7 +99,7 @@ const patrols = [
   { chapter: 'k3', story: k3Story, id: 'k3_7', era: '1793-07', from: { x: 1270, z: -1293 }, quest: 'q.k3.hunde', objective: 'streuner', counts: {} },
 ] as const;
 
-const ways = ['watch', 'never', 'answer', 'late', 'upright', 'lit', 'random'] as const;
+const ways = ['watch', 'never', 'ignore', 'answer', 'late', 'upright', 'lit', 'random'] as const;
 type Way = typeof ways[number];
 const full = process.env.KQ_SNIFF_REPORT === '1';
 const gridReport = full || process.env.KQ_SNIFF_GRID === '1';
@@ -164,7 +165,9 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
     }
     const answer = ['watch', 'answer', 'late', 'upright', 'random'].includes(way) &&
       (way !== 'late' || time >= lateAt || sniffs === 0) && (hunt.warningLeft > 0 || hunt.settleLeft > 0);
-    const hold = answer || (way === 'watch' && sniff) || (way === 'late' && sniff && time >= lateAt) || (way === 'random' && time < idleUntil);
+    const idle = time < idleUntil && (way === 'random' ||
+      (way === 'ignore' && hunt.warningLeft === 0 && hunt.settleLeft === 0));
+    const hold = answer || (way === 'watch' && sniff) || (way === 'late' && sniff && time >= lateAt) || idle;
     Object.assign(stop, hold ? { at: (ticks - 0.5) / 60, seconds: Infinity } : { at: Infinity, seconds: 0 });
   }, undefined, {
     crouch, movementEvents: ctx.events, stop,
@@ -175,7 +178,7 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
       return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
     },
   });
-  const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace, state: sim()?.state ?? 'none', chased };
+  const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace, legs: [...walk.legs, walk.end], state: sim()?.state ?? 'none', chased };
   hunt.dispose();
   quests.dispose();
   vi.clearAllMocks();
@@ -211,7 +214,33 @@ describe('sniff on the real campaign marker', () => {
     expect(heard).toEqual([false, true]);
   });
 
+  it('tells an upright visitor in the Zwinger hound’s sight to crouch and lets the growl settle', () => {
+    const leg = patrols[3];
+    const { ctx, sim } = activeHunt(leg.era);
+    const pack = authoredPack((leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!);
+    ctx.events.emit('threat:configure', pack);
+    const patrol = sim()!;
+    const hound = patrol.hounds[0]!;
+    const x = hound.x + 1.5;
+    const z = hound.z;
+    const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'stand' as 'stand' | 'crouch',
+      speed: 0, noise: 0, visibility: 1, lanternLit: false, flying: false };
+    const dt = 1 / 60;
+    for (let frame = 0; frame < 60 && !patrol.warningCrouch; frame++) patrol.update(dt, p);
+    expect(patrol.warningCrouch).toBe(true);
+    p.stance = 'crouch';
+    p.visibility = STANCES.crouch.visibility;
+    for (let frame = 0; frame < 3.5 * 60; frame++) patrol.update(dt, p);
+    expect(patrol.settleLeft).toBeGreaterThan(0.75);
+    for (let frame = 0; frame < 5 * 60; frame++) {
+      const events = patrol.update(dt, p);
+      expect(events.some((event) => event.type === 'bay' && event.kind === 'growl')).toBe(false);
+    }
+    expect(patrol.caught).toBeNull();
+  });
+
   it.each(gridReport ? patrols : [patrols[1], patrols[3]])('$id protects a stationary reader near the sentries', (leg) => {
+    const route = gridReport ? cross(leg, 'watch', 0, true).legs : [];
     const { ctx, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
     const pack = authoredPack((leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!);
     const seed = pack.seed ?? hashSeed(pack.center!.x, pack.center!.z, pack.radius!, pack.hounds!);
@@ -227,13 +256,31 @@ describe('sniff on the real campaign marker', () => {
         for (const dx of [-4, 0, 4]) for (const dz of [-4, 0, 4]) add(x + dx, z + dz);
       }
     }
+    // Sample the approaches and departures as well as standing directly on each sentry beat.
+    // Outside the encounter's area, the full marked-route walk above covers the approach.
+    for (let i = 1; i < route.length; i++) {
+      const from = route[i - 1]!, to = route[i]!;
+      const dx = to.x - from.x, dz = to.z - from.z;
+      const length = Math.hypot(dx, dz);
+      if (length < 0.1) continue;
+      for (let along = 0; along <= length; along += 6) {
+        const x = from.x + dx * along / length;
+        const z = from.z + dz * along / length;
+        for (const side of [-12, -6, 0, 6, 12]) {
+          const px = x - dz * side / length;
+          const pz = z + dx * side / length;
+          if (within({ x: px, z: pz }, pack.center!, pack.radius! + 12)) add(px, pz);
+        }
+      }
+    }
     const failures: string[] = [];
     let crosses = 0;
     for (const [spot, { x, z }] of grid) {
       for (let offset = 0; offset < (gridReport ? 15 : 1); offset++) {
         ctx.events.emit('threat:configure', { ...pack, seed: seed + offset });
         const patrol = sim()!;
-        const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'crouch' as const, speed: 0, noise: 0, visibility: 0.45, lanternLit: false, flying: false };
+        const visibility = STANCES.crouch.visibility * (1 - 0.35 * ctx.world.coverAt(x, z));
+        const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'crouch' as const, speed: 0, noise: 0, visibility, lanternLit: false, flying: false };
         crosses++;
         let sawSettle = false;
         const hz = gridReport ? 30 : 60;
@@ -249,7 +296,7 @@ describe('sniff on the real campaign marker', () => {
   }, 300_000);
 
   it.each(patrols)('$id gives an attentive walker a safe crossing', (leg) => {
-    const rows = { obeyed: 0, neverStops: 0 };
+    const rows = { obeyed: 0, neverStops: 0, ignoresGrowls: 0 };
     for (const seed of routeReport ? Array.from({ length: 15 }, (_, i) => i) : [0, 4]) {
       const baseline = cross(leg, 'watch', seed, false);
       const watch = cross(leg, 'watch', seed, true);
@@ -257,6 +304,7 @@ describe('sniff on the real campaign marker', () => {
       const detail = JSON.stringify({ seed, baseline, watch, never });
       rows.obeyed += Number(watch.caught);
       rows.neverStops += Number(never.caught);
+      if (routeReport) rows.ignoresGrowls += Number(cross(leg, 'ignore', seed, true).caught);
       expect(watch.reached && !watch.caught, detail).toBe(true);
       expect(watch.growls, detail).toBe(0);
       expect(watch.sniffs, detail).toBeGreaterThanOrEqual(1);
@@ -265,7 +313,10 @@ describe('sniff on the real campaign marker', () => {
       // walking on through the nose's growl brings the chase (the growl has teeth)
       if (seed === 0) expect(never.growls > 0 && never.chased, detail).toBe(true);
     }
-    if (routeReport) console.table([{ patrol: leg.id, ...rows }]);
+    if (routeReport) {
+      console.table([{ patrol: leg.id, ...rows }]);
+      expect(rows.neverStops).toBeGreaterThanOrEqual(leg.id === 'k2_2' ? 1 : 8);
+    }
   }, 300_000);
 
   it.skipIf(!full).each(patrols)('$id reports 15 paired patrol seeds', (leg) => {

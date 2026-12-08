@@ -363,9 +363,9 @@ export const items = (page: Page) => page.evaluate(() => (window.kq as Any).prog
  * A quest exchange with an NPC (E, the quest topic, then the answer button): 'qa' accepts (the
  * offer card); otherwise the turn-in card is handed over ('qt'). Puts the reward card away.
  */
-export async function questTalk(page: Page, npc: string, id: string, answer?: string): Promise<string[]> {
+export async function questTalk(page: Page, npc: string, id: string, answer?: string, followup?: string): Promise<string[]> {
   const r = await page.evaluate(
-    ({ npc, id, answer }) => {
+    ({ npc, id, answer, followup }) => {
       const k = window.kq!;
       const { pause, ui: { cards, hud, modals } } = k.ctx;
       (window as Any).k3h.faceNpc(npc);
@@ -419,6 +419,13 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
       if (answer === 'qa') chose = conversation.choose(`qa:${id}`);
       else if (topics1.includes(`qt:${id}`)) chose = conversation.choose(`qt:${id}`);
       drain();
+      if (followup) {
+        const followupAnswer = `qa:${followup}`;
+        if (!conversation.state().topics.includes(followupAnswer) || !conversation.choose(followupAnswer)) {
+          throw new Error(`${npc}: expected to accept ${followup} during the hand-in conversation`);
+        }
+        drain();
+      }
       k.step(2);
       for (let i = 0; i < 6 && k.quests!.reward(); i++) {
         k.press('KeyE', 1);
@@ -434,7 +441,7 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
       k.step(4);
       return { heard, asked, chose, topics1 };
     },
-    { npc, id, answer },
+    { npc, id, answer, followup },
   );
   // the reward card may come after the conversation; in play E would talk again, so click it away
   await page.evaluate(() => (window.kq as Any).step(30));
@@ -897,7 +904,7 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(sneak.w.caught, JSON.stringify(sneak)).toBe(false);
   expect(await quest(page, 'q.k3.festsaal')).toBe('ready');
   expect(await page.evaluate(() => (window.kq as Any).hunt.state())).toBeNull();
-  await questTalk(page, 'hanne', 'q.k3.festsaal');
+  await questTalk(page, 'hanne', 'q.k3.festsaal', undefined, 'q.k3.jaguar');
   await page.evaluate(() => (window as Any).k3h.settle(30));
   expect(await quest(page, 'q.k3.festsaal')).toBe('done');
   s = await story(page);
@@ -906,8 +913,7 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(await quest(page, 'q.k3.hunde')).toBe('active');
 
   // side: the jaguar (Hanne asks: no blow, only light)
-  expect(await quest(page, 'q.k3.jaguar')).toBe('offered');
-  await questTalk(page, 'hanne', 'q.k3.jaguar', 'qa');
+  expect(await quest(page, 'q.k3.jaguar')).toBe('active');
   const calm = await page.evaluate(() => {
     const k = window.kq as Any;
     const h = (window as Any).k3h;

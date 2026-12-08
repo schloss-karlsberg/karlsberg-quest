@@ -815,6 +815,22 @@ it.each([
   expect(shifted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
 });
 
+it('can leave the kennel beat immediately with one hold when there is no unfinished side quest', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_8b' };
+  const game = await boot(initial);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  const shifted = vi.fn();
+  game.events.on('shift:request', shifted);
+  expect(game.state.state.systems.story?.objective?.id).toBe('k3.heim');
+  game.holdShift(true);
+  for (let frame = 0; frame < 100; frame++) game.tick();
+  expect(shifted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
+  expect(game.prompt.mock.calls.some(([, , owner]) => owner === 'return-deadline')).toBe(false);
+});
+
 it.each([true, false])('shows the tour’s first Codex card and XP by two minutes (group photo taken: %s)', async (takePhoto) => {
   const game = await boot(createInitialState(), { withChronik: true, reducedMotion: true });
   const dialogue = game.dialogue();
@@ -3978,6 +3994,27 @@ it.each(['laub.k4.x.grammatik', 'marlene.end.morgen'])('speaks the shipped radio
   expect(radio.shown().filter((shown) => shown === id)).toEqual([id]);
   game.events.emit('dialogue:say', { ...say, repeatable: true });
   expect(radio.shown().filter((shown) => shown === id)).toEqual([id, id]);
+});
+
+it('retires the shipped Kuppe listen instruction as soon as the echo is credited', async () => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.inventory.clues = ['clue.k4.hohenburg'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_3' };
+  const game = await boot(initial, { reducedMotion: true });
+  const radio = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(202, -904);
+  for (let i = 0; i < 80 && radio.state().dialogue?.id !== 'laub.k4.x.rueckwaerts'; i++) game.tick(0.25);
+  expect(radio.state().dialogue?.id).toBe('laub.k4.x.rueckwaerts');
+  const id = 'echo.k4.rueckwaerts';
+  game.events.emit('echo:start', { id });
+  game.state.mutable.inventory.clues.push(id);
+  game.events.emit('echo:end', { id, continues: true });
+  expect(radio.state().dialogue?.id).not.toBe('laub.k4.x.rueckwaerts');
+  game.events.emit('echo:over', { id });
+  for (let i = 0; i < 80; i++) game.tick(0.25);
+  expect(radio.shown().filter((line) => line === 'laub.k4.x.rueckwaerts')).toHaveLength(1);
 });
 
 it('drops Westblick’s map offer when a backlog delays it until the visitor reaches Soll', async () => {
