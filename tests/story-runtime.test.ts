@@ -3,6 +3,7 @@ import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import k1Pack from '../content/packs/kapitel-1.pack.json';
 import k2Pack from '../content/packs/kapitel-2.pack.json';
+import k3Pack from '../content/packs/kapitel-3.pack.json';
 import k4Pack from '../content/packs/kapitel-4.pack.json';
 import tourPack from '../content/packs/tour.pack.json';
 import { ContentDB } from '../src/content/db';
@@ -110,7 +111,7 @@ class Element {
   }
 }
 
-async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false, storage = new MemoryStorage() } = {}) {
+async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false, withK3 = false, storage = new MemoryStorage() } = {}) {
   vi.stubGlobal('Node', Element);
   vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, removeEventListener: noop, body: new Element(), documentElement: { hasAttribute: () => true } });
   vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: noop, removeEventListener: noop, setInterval: noop, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
@@ -163,6 +164,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       { file: 'kapitel-2.pack.json', pack: k2Pack as ContentPack },
       { file: 'kapitel-4.pack.json', pack: k4Pack as ContentPack },
       ...(withChronik ? [{ file: 'kapitel-1.pack.json', pack: k1Pack as ContentPack }] : []),
+      ...(withK3 ? [{ file: 'kapitel-3.pack.json', pack: k3Pack as ContentPack }] : []),
     ]),
     camera: new PerspectiveCamera(55),
     post: { uniforms: { uDesaturate: { value: 0 } } },
@@ -2053,7 +2055,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k4.hof-anker', x: 1216, z: -1114 });
   });
 
-  it('gets through the three closing lines at the spring within sixteen game seconds', async () => {
+  it('gets through the three closing lines at the spring within fourteen game seconds', async () => {
     const initial = createInitialState();
     initial.era = 'today';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_12', said: ['marlene.k2.morgen', 'laub.k2.start'] };
@@ -2082,7 +2084,41 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(result.lines.filter((id) => ['marlene.k2.abend', 'laub.k2.ende', 'laub.k2.ende.b'].includes(id)))
       .toEqual(['marlene.k2.abend', 'laub.k2.ende', 'laub.k2.ende.b']);
     if (process.env.KQ_R21_REPORT) console.log(result);
-    expect(result.seconds, JSON.stringify(result)).toBeLessThanOrEqual(16);
+    expect(result.seconds, JSON.stringify(result)).toBeLessThanOrEqual(14);
+  });
+
+  it.each(['tuergriff', 'nichts'])('hands the July table (%s) to the quarry once its two lines are heard', async (objekt) => {
+    const initial = createInitialState();
+    initial.era = 'today';
+    initial.flags['flag.k3_objekt'] = objekt;
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_10' };
+    const game = await boot(initial, { reducedMotion: true, withK3: true });
+    const dialogue = game.dialogue();
+    const player = new Player({
+      heightAt: () => 0, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity,
+      bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+      coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+    }, game.ctx.input, game.events);
+    player.teleport(HOME.spawn.x, HOME.spawn.z);
+    Object.assign(game.ctx, { player });
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    let frames = 0;
+    let endAt = -1;
+    while (frames < 1200 && beat(game).startsWith('k3/')) {
+      if (endAt < 0 && beat(game) === 'k3/k3_11') endAt = frames * 0.05;
+      player.update(0.05);
+      game.tick(0.05);
+      frames++;
+    }
+    const result = { objekt, seconds: frames * 0.05, endAt, step: beat(game), lines: dialogue.shown() };
+    if (process.env.KQ_R21_REPORT) console.log(JSON.stringify(result));
+    expect(result.lines, JSON.stringify(result)).toEqual(expect.arrayContaining([`laub.k3.heute.${objekt}`, 'laub.k3.ende']));
+    expect(result.step, JSON.stringify(result)).not.toMatch(/^k3\//);
+    // the cold smoke from the Bussole (k3:wisp, 9 s from 1.4 s) finishes before the chapter ends
+    expect(result.seconds - endAt, JSON.stringify(result)).toBeGreaterThanOrEqual(10.5);
+    // fixed 16 s and 14 s timers made this 30 s whatever was said
+    expect(result.seconds, JSON.stringify(result)).toBeLessThanOrEqual(20);
   });
 
   it.each([false, true])('shows the Steinplatz payout before the radio handoff (backlog: %s)', async (backlog) => {
