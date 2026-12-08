@@ -182,8 +182,13 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
     k.step(90);
   });
   expect((await payloads(page, 'hunt:start')).length).toBe(1);
-  const chase = await page.evaluate(() => window.kq!.hunt!.state());
-  expect(chase?.active).toBe(true);
+  const warning = await page.evaluate(() => window.kq!.hunt!.state());
+  expect(warning).toMatchObject({ active: true, state: 'suspicious' });
+  const chase = await page.evaluate(() => {
+    const k = window.kq!;
+    for (let i = 0; i < 240 && k.hunt!.state()?.state !== 'chasing'; i++) k.step(1);
+    return k.hunt!.state();
+  });
   expect(chase?.state).toBe('chasing');
   await shot(page, '10-hunt');
 
