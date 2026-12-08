@@ -158,7 +158,7 @@ measured times is in the pull request.
 - **The first photo (R20-1).** After the talk Gerold asks for a group photo (`t2b`). The group
   turns to the visitor, the photo prompt names the phone control, and a picture with the guide
   in it scores at once (target `tour.gruppe`, anchored to his figure). Without a photo the tour
-  sets out after 35 s. The deer are the second, harder picture.
+  sets out after 22 s. The deer are the second, harder picture.
 - **Less waiting (R20-1).** The group holds six seconds after the wind shot instead of sixteen.
   A line whose recording was heard out stays about two seconds, not its full reading time again,
   which shortens every stop's talk. A line longer than 120 characters shows sentence by sentence.

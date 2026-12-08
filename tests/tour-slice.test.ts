@@ -349,7 +349,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     // without a talk the group photo is still asked for, and without a photo the tour sets out
     expect(skipped.beat()).toBe('t2b');
     expect(skipped.flags['tour.station1.ready']).toBeFalsy();
-    skipped.tick(34);
+    skipped.tick(21);
     expect(skipped.beat()).toBe('t2b');
     skipped.tick(2);
     expect(skipped.beat()).toBe('t3');

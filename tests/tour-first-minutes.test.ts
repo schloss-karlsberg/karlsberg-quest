@@ -84,9 +84,9 @@ describe('the first photo: the group at the car park (R20-1)', () => {
     expect(t2b.enter).toContainEqual({ do: 'npc', op: 'gather', group: 'fuehrung', around: 'imhoff', face: 'player' });
     const taken = { 'tour.gruppenfoto': true, 'tour.gruppenfoto.fertig': true };
     expect(evaluate(t2b.complete, env({ flags: taken, photoClosedFor: 0 }), {}, 'c', 3)).toBe(true);
-    // no photo: on after 35 s, but never while the phone is up or just put away
-    expect(evaluate(t2b.complete, env({ photoClosedFor: Infinity }), {}, 'c', 34)).toBe(false);
-    expect(evaluate(t2b.complete, env({ photoClosedFor: Infinity }), {}, 'c', 35)).toBe(true);
+    // no photo: on after 22 s, but never while the phone is up or just put away
+    expect(evaluate(t2b.complete, env({ photoClosedFor: Infinity }), {}, 'c', 21)).toBe(false);
+    expect(evaluate(t2b.complete, env({ photoClosedFor: Infinity }), {}, 'c', 22)).toBe(true);
     expect(evaluate(t2b.complete, env({ photoClosedFor: 2 }), {}, 'c', 60)).toBe(false);
     // Gerold's thanks play out before the group sets off
     expect(evaluate(t2b.complete, env({ flags: { 'tour.gruppenfoto': true }, photoClosedFor: Infinity }), {}, 'c', 60)).toBe(false);

@@ -146,7 +146,7 @@
         }
       ],
       "timerWhile": { "not": { "photo": { "within": 8 } } },
-      "complete": { "any": [{ "flag": "tour.gruppenfoto.fertig" }, { "all": [{ "timer": 35 }, { "not": { "flag": "tour.gruppenfoto" } }, { "not": { "photo": { "within": 8 } } }] }] },
+      "complete": { "any": [{ "flag": "tour.gruppenfoto.fertig" }, { "all": [{ "timer": 22 }, { "not": { "flag": "tour.gruppenfoto" } }, { "not": { "photo": { "within": 8 } } }] }] },
       "exit": [{ "do": "prompt", "key": null, "text": null }]
     },
     {
