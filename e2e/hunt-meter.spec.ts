@@ -117,11 +117,19 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   await page.evaluate(() => window.kq!.ctx.ui.toast('Das Öl geht zur Neige.', 600_000));
   await check(page, info, 'growl', sizes, true);
 
-  // a calm answer: the eye closes over the six-second settle; half way it is half open
+  // a calm answer: the eye closes over the six-second settle; half way it is half open. The radio
+  // line is dismissed and a two-line caption is up, so the chip meets the captions on their own.
   await page.evaluate(() => {
     const k = window.kq!;
     k.hunt!.setState('calm');
     k.step(180);
+    const advance = document.querySelector<HTMLButtonElement>('.kqs-skip');
+    for (let line = 0; advance && line < 20 && k.story!.state().dialogue; line++) {
+      k.story!.finishTyping();
+      advance.click();
+    }
+    k.ctx.ui.hud.subtitle(null, '[Pfoten im Raureif] Die Hunde drehen ab, einer schaut noch einmal zurück in den Nebel.', 600_000);
+    k.step(1);
   });
   const settle = await meterState(page);
   expect(settle).toMatchObject({ cue: 'settle', label: 'Wachsam', pulse: false });

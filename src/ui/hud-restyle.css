@@ -806,6 +806,12 @@ html[data-kq-contrast] .kq-wm-dist {
     .kq-root:has(.kq-prompt.show):not(:has(.kqs-dlg.kqs-show)) .kq-hud .kq-subtitles {
     bottom: 86px;
   }
+  /* The court / patrol chip sits 74 px above the bottom edge on short screens: captions go above
+     it (the hunt meter's spec at 640×360). */
+  html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits])
+    .kq-root:has(.kq-court-meter:not(.kq-court-off)):not(:has(.kqs-dlg.kqs-show)) .kq-hud .kq-subtitles {
+    bottom: 82px;
+  }
   html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits])
     .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-subtitles {
     bottom: calc(var(--kq-short-radio-bottom) + var(--kq-short-radio-height) + 8px);
