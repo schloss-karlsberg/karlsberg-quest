@@ -438,3 +438,6 @@ the animals and their location.
 
 The group’s departure from the first station unlocks „Der Karlsberg heute“ in the Codex and shows a
 receipt on both photo paths. Five collected chestnuts earn their own receipt.
+
+The viewfinder appears as soon as the player opens photo mode. The camera still glides into place.
+E or click takes the photo on keyboard and mouse, and Aktion takes it on touch.

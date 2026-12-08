@@ -4,7 +4,7 @@
  * - **N toggles** the phone (one press up, one press down: works the same with the touch camera
  *   button; holding a key on a phone is awkward). Up: the phone frame overlay, the lens at the
  *   eyes (`CameraRig.setPhoto`), 1× / 2× zoom (mouse wheel or the chips; `CameraRig.setFovScale`).
- * - **Click** (or the touch attack button, which becomes the shutter) takes the picture: a flash,
+ * - **E or click** (or the touch Aktion button) takes the picture: a flash,
  *   then a card with 0–3 stars and the verdict. The core (`core.ts`) judges it geometrically;
  *   targets with a drawn body (the deer) are first measured by pixels, once per shot
  *   (`visibility.ts`: what ferns, grass or a rise hide does not count), and a weak shot's card
@@ -33,6 +33,7 @@ import { defineSystem } from '../../core/systems';
 import { addStrings, t } from '../../i18n';
 import type { Action, Input } from '../../player/input';
 import { cameraHints } from '../../player/camera';
+import { actionLabel } from '../../ui/actionLabel';
 import { phonePose, type PhonePose } from '../../player/pose';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
@@ -51,8 +52,9 @@ import { PhoneRaise, type RaisePhase } from './raise';
 import targetsFile from '../../../content/photo/targets.json';
 
 addStrings('de', {
-  'photo.hint': 'Klick: Foto · Mausrad: 1× / 2× · G: Galerie · N, Esc oder Rechtsklick: Handy weg',
+  'photo.hint': '{key} oder Klick: Foto · Mausrad: 1× / 2× · G: Galerie · N, Esc oder Rechtsklick: Handy weg',
   'photo.gallery': 'Galerie',
+  'photo.hint.touch': 'Aktion: Foto',
   'photo.gallery.open': 'Galerie öffnen',
   'photo.gallery.photo': 'Foto',
   'photo.gallery.loading': 'Fotos werden geladen …',
@@ -266,6 +268,7 @@ class Photo {
   private white: string | null = null;
   private lastShot: ShotResult | null = null;
   private cooldown = 0;
+  private pendingShutter = false;
   private combatNoticeCooldown = 0;
   private pendingThrow: (() => void) | null = null;
   private skippedCloseOnThrow = false;
@@ -339,7 +342,8 @@ class Photo {
         h('div.kq-photo-focus'),
         h('div.kq-photo-status', [this.clock, h('span.kq-photo-net', [h('span.kq-photo-carrier', { 'data-testid': 'photo-net' }, ''), h('span.kq-photo-bars', [h('i'), h('i'), h('i'), h('i')]), h('span.kq-photo-batt')])]),
         h('div.kq-photo-nonet', { 'data-testid': 'photo-nonet', role: 'status' }, t('photo.nonet')),
-        h('div.kq-photo-hint', t('photo.hint')),
+        h('div.kq-photo-hint.kq-photo-keyboard-hint', t('photo.hint', { key: actionLabel(ctx.input, 'listen', 0, 'KeyE') })),
+        h('div.kq-photo-hint.kq-photo-touch-hint', t('photo.hint.touch')),
       ]),
     ]);
     this.flash = h('div.kq-photo-flash', { 'aria-hidden': 'true' });
@@ -620,6 +624,7 @@ class Photo {
       return;
     }
     this.isOpen = false;
+    this.pendingShutter = false;
     this.ctx.player.rig.photoInput = false;
     for (const a of MUTED) this.ctx.input.muted.delete(a);
     this.ctx.ui.cards.hold('photo', false);
@@ -650,10 +655,9 @@ class Photo {
     const o = r.out;
     this.ctx.player.rig.setPhotoBlend(o.lens);
     this.applyPhonePose(o);
-    // the viewfinder fades in at the end of the opening and out at the start of the closing
-    const op = r.moving ? String(o.ui) : '';
-    this.el.style.opacity = op;
-    this.zoomBar.style.opacity = op;
+    // The frame is visible during the raise; the gallery and zoom wait for the placed lens.
+    this.el.style.opacity = this.isOpen || !r.moving ? '' : String(o.ui);
+    this.zoomBar.style.opacity = r.moving ? String(o.ui) : '';
     this.zoomBar.inert = r.phase !== 'open';
     if (this.finderShown && !this.isOpen && (o.ui <= 0 || r.phase === 'closed')) {
       showViewfinder(false, document.documentElement, this.el, this.zoomBar);
@@ -745,12 +749,14 @@ class Photo {
       this.close();
       return;
     }
-    if (inp.wasPressed('attack', true) || inp.wasPressed('interact', true)) {
-      // the shutter while the phone comes up: camera mode now (the next press takes the picture)
+    if (this.pendingShutter && this.shoot()) this.pendingShutter = false;
+    const listen = inp.wasPressed('listen', true);
+    if (listen || inp.wasPressed('attack', true) || inp.wasPressed('interact', true)) {
       if (this.raise.phase === 'opening') {
+        this.pendingShutter = listen || inp.touchMode;
         this.raise.skip();
         this.applyRaise();
-      } else this.shoot();
+      } else if (!this.pendingShutter) this.shoot();
     }
   }
 

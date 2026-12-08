@@ -117,8 +117,9 @@ function phoneHarness({ cameraMode = 'third', ...player }: Partial<Pick<Player, 
       photoSystem.frame!(1 / 60);
     }
   };
+  const finder = uiRoot.append.mock.calls[0]!.find((el: TestElement) => el.className.startsWith('kq-photo ')) as TestElement;
   const zoomBar = uiRoot.append.mock.calls[0]!.find((el: TestElement) => el.className.includes('kq-photo-zoom')) as TestElement;
-  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl, input, ctx, win, zoomBar, world };
+  return { photo: win.kq.photo, events, rig, root, modals, tick, frames, pl, input, ctx, win, zoomBar, world, finder };
 }
 
 afterEach(() => {
@@ -404,6 +405,27 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(phonePose).toEqual({ raise: 1, inHand: true });
     frames(0.15);
     expect(photo.state().phase).toBe('open');
+  });
+
+  it.each(['keyboard E', 'touch Aktion'])('shows the frame at N and takes the picture from %s', (control) => {
+    const { photo, tick, frames, finder, win, events, input } = phoneHarness(walking, '1789');
+    const shot = vi.fn();
+    events.on('photo:shot', shot);
+    input.touchMode = control === 'touch Aktion';
+    tick('photo');
+    const opacity = { ...finder.style };
+    if (input.touchMode) tick('attack', 'interact');
+    else {
+      win.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyE' }));
+      tick();
+      win.dispatchEvent(Object.assign(new Event('keyup'), { code: 'KeyE' }));
+    }
+    expect(shot).not.toHaveBeenCalled();
+    frames(OPEN_S + 1 / 60);
+    for (let i = 0; i < 20; i++) tick();
+    expect(shot).toHaveBeenCalledOnce();
+    expect(photo.state().lastShot?.signal).toBe(false);
+    expect(opacity).toMatchObject({ opacity: '' });
   });
 
   it('the shutter during the move skips to camera mode without taking a picture', () => {

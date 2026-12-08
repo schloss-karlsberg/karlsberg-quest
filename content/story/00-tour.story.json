@@ -131,7 +131,7 @@
         { "do": "npc", "op": "gather", "group": "fuehrung", "around": "imhoff", "face": "player" },
         { "do": "objective", "id": "tour", "text": "Ein Foto von der Gruppe machen", "x": 524, "z": -770 },
         { "do": "say", "id": "imhoff.t.foto", "speaker": "imhoff", "text": "Und jetzt ein Gruppenfoto. Du in der roten Jacke: Machst du eins?", "wait": true, "onResume": true },
-        { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.gruppenfoto" }, { "photo": {} }] }, "text": "Fotomodus öffnen, die Gruppe ins Bild nehmen, auslösen", "touch": "Fotomodus oben tippen" }
+        { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.gruppenfoto" }, { "photo": {} }] }, "text": "Fotomodus öffnen, die Gruppe ins Bild nehmen. {listen} oder Klick: Foto", "touch": "Fotomodus oben tippen" }
       ],
       "on": [
         {
@@ -332,7 +332,7 @@
           "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "timer": 60 }] },
           "do": [
             { "do": "say", "id": "imhoff.t.reh.tipp", "speaker": "imhoff", "text": "Wer noch ein Foto will: jetzt. Gleich gehen wir weiter." },
-            { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.phone-used" }, { "photo": {} }] }, "text": "Fotomodus öffnen, Ricke und Kitz ins Bild nehmen, auslösen", "touch": "Fotomodus oben tippen" }
+            { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.phone-used" }, { "photo": {} }] }, "text": "Fotomodus öffnen, Ricke und Kitz ins Bild nehmen. {listen} oder Klick: Foto", "touch": "Fotomodus oben tippen" }
           ]
         },
         {
