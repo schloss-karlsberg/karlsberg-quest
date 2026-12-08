@@ -75,13 +75,22 @@
         { "do": "animal", "op": "spawn", "kind": "hund", "look": "diane", "id": "diane", "follow": "npc:double.jost", "era": "today" },
         { "do": "animal", "op": "spawn", "kind": "hund", "look": "bijou", "id": "bijou", "follow": "npc:double.jost", "era": "today" },
         { "do": "prompt", "key": "W A S D", "action": "forward", "until": { "flag": "tour.walked" }, "text": "Zum Gehen halten", "touch": "Links ziehen: gehen · Rechts wischen: umsehen" },
-        { "do": "objective", "id": "tour", "text": "Zur Gruppe am Wanderparkplatz", "x": 524, "z": -770, "delay": 0.3 },
-        { "do": "say", "id": "imhoff.t.01", "speaker": "imhoff", "text": "So. Treffpunkt am Karlsberger Hof. Schön, dass ihr da seid.", "wait": true, "onResume": true, "delay": 1.5 },
+        { "do": "objective", "id": "tour", "text": "Zur Gruppe am Wanderparkplatz", "x": 524, "z": -770 },
+        { "do": "say", "id": "imhoff.t.01", "speaker": "imhoff", "text": "So. Treffpunkt am Karlsberger Hof. Schön, dass ihr da seid.", "wait": true, "onResume": true, "delay": 1.8 },
         { "do": "say", "id": "imhoff.t.01b", "speaker": "imhoff", "text": "Ich bin Gerold Imhoff. Kommt mal näher, dann hört ihr mich besser.", "wait": true, "onResume": true },
         { "do": "say", "id": "solld.t.01", "speaker": "solld", "text": "… dreizehn, vierzehn, fünfzehn. Stimmt.", "wait": true, "onResume": true },
         { "do": "say", "id": "mats.t.01", "speaker": "mats", "text": "Meiner zeigt nicht nach Norden.", "wait": true, "onResume": true },
         { "do": "flag", "set": { "tour.welcome": true } }
       ],
+      "on": [
+        {
+          "id": "am-treffpunkt",
+          "when": { "enter": { "x": 524, "z": -770, "r": 7, "era": "today" } },
+          "repeat": true,
+          "do": [{ "do": "objective", "text": null }]
+        }
+      ],
+      "exit": [{ "do": "objective", "text": null }],
       "complete": {
         "all": [
           { "flag": "tour.welcome" },
@@ -139,6 +148,7 @@
           "when": { "all": [{ "event": "photo:good", "match": { "id": "tour.gruppe" } }, { "not": { "flag": "tour.gruppenfoto.verpasst" } }] },
           "do": [
             { "do": "flag", "set": { "tour.gruppenfoto": true } },
+            { "do": "objective", "text": null },
             { "do": "prompt", "key": null, "text": null },
             { "do": "say", "id": "imhoff.t.foto.danke", "speaker": "imhoff", "text": "Schön geworden. Danke!", "phoneDown": true, "wait": true },
             { "do": "flag", "set": { "tour.gruppenfoto.fertig": true } }
@@ -149,6 +159,7 @@
           "when": { "all": [{ "timer": 22 }, { "not": { "flag": "tour.gruppenfoto" } }, { "not": { "photo": { "within": 8 } } }] },
           "do": [
             { "do": "flag", "set": { "tour.gruppenfoto.verpasst": true } },
+            { "do": "objective", "text": null },
             { "do": "prompt", "key": null, "text": null },
             { "do": "say", "id": "imhoff.t.foto.spaeter", "speaker": "imhoff", "text": "Na gut, dann später eins.", "wait": true },
             { "do": "flag", "set": { "tour.gruppenfoto.fertig": true } }
@@ -346,6 +357,7 @@
           "id": "foto-alert",
           "when": { "all": [{ "flag": "tour.reh.photo", "eq": "alert" }, { "not": { "flag": "tour.reh.done" } }] },
           "do": [
+            { "do": "objective", "text": null },
             { "do": "prompt", "key": null, "text": null },
             { "do": "say", "id": "imhoff.t.reh.alert", "speaker": "imhoff", "text": "Sie hat dich angesehen. Gutes Bild.", "phoneDown": true, "wait": true, "repeat": true },
             { "do": "flag", "set": { "tour.reh.done": true } }
@@ -355,6 +367,7 @@
           "id": "foto",
           "when": { "all": [{ "flag": "tour.reh.photo" }, { "not": { "flag": "tour.reh.photo", "eq": "alert" } }, { "not": { "flag": "tour.reh.done" } }] },
           "do": [
+            { "do": "objective", "text": null },
             { "do": "prompt", "key": null, "text": null },
             { "do": "say", "id": "player.photo.gut", "speaker": "player", "text": "Das ist es.", "phoneDown": true, "wait": true, "repeat": true },
             { "do": "say", "id": "imhoff.t.reh3", "speaker": "imhoff", "text": "Das ist besser als jedes Schloss. Fast.", "phoneDown": true, "wait": true, "repeat": true },

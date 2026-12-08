@@ -2171,7 +2171,7 @@
         {
           "id": "k1_2.damals",
           "when": {
-            "era": "1789"
+            "all": [{ "era": "1789" }, { "quest": { "id": "q.k1.registratur", "state": "offered" } }]
           },
           "repeat": true,
           "do": [
@@ -2195,15 +2195,13 @@
               "id": "laub.k1.registratur", "until": {"any": [{"talked": {"npc": "soll"}}, {"quest": {"id": "q.k1.registratur", "state": "done"}}, {"not": {"era": "1789"}}]},
               "speaker": "laub",
               "text": "Eine Registratur. Mein natürlicher Lebensraum. Halten Sie sich an den Mann mit den Ärmelschonern."
-            },
-            {
-              "do": "objective",
-              "id": "k1.registratur-suchen",
-              "text": "Mit Soll in der Registratur sprechen",
-              "x": 1203,
-              "z": -1154
             }
           ]
+        },
+        {
+          "id": "k1_2.angenommen",
+          "when": { "quest": { "id": "q.k1.registratur", "state": "active" } },
+          "do": [{ "do": "objective", "text": null }]
         },
         {
           "id": "k1_2.briefe",
@@ -2237,6 +2235,13 @@
           },
           "do": [
             {
+              "do": "objective",
+              "id": "k1.briefe",
+              "text": "Die Mahnbriefe im Küchenhof zerreißen",
+              "x": 1212,
+              "z": -1180
+            },
+            {
               "do": "sound",
               "sound": "match",
               "caption": "[Ein Fenster schlägt auf]",
@@ -2250,13 +2255,6 @@
                 "tz": -1180
               },
               "delay": 0.5
-            },
-            {
-              "do": "objective",
-              "id": "k1.briefe",
-              "text": "Die Mahnbriefe im Küchenhof zerreißen",
-              "x": 1212,
-              "z": -1180
             }
           ]
         }

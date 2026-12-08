@@ -528,6 +528,50 @@ it.each([
   if (id !== 'q.k1.brief') expect(next - shown, result).toBeGreaterThanOrEqual(5);
 });
 
+it('drops the completed first step from a delayed Registratur banner', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_2' };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  let free = false;
+  Object.assign(game.ctx.ui.cards, { claim: (slot: string) => slot === 'quest-banner' && free });
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('quest:accept', { id: 'q.k1.registratur', npc: 'soll' });
+  game.state.mutable.inventory.clues.push('clue.k1.rechenbrett');
+  game.events.emit('clue:found', { id: 'clue.k1.rechenbrett', kind: 'text' });
+  game.tick(0.1);
+  free = true;
+  game.tick(0.1);
+  const dock = game.ctx.ui.hud.questBannerDock as unknown as Element;
+  expect(dock.textContent).toContain('Der Kanzlist zählt');
+  expect(dock.textContent).not.toContain('Das Rechenbrett lesen');
+});
+
+it('retires the deer objective as soon as the real photo event succeeds', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  const radio = game.dialogue();
+  radio.goto('tour', 't10');
+  for (let frame = 0; frame < 60; frame++) game.tick(0.1);
+  expect(radio.state().objective?.id).toBe('tour.reh');
+  game.events.emit('photo:good', { id: 'reh.ricke', stars: 2, state: 'graze' });
+  game.tick(0.1);
+  expect(radio.state().beat).toBe('t10');
+  expect(radio.state().objective).toBeNull();
+});
+
+it('retires the tour arrival objective while the welcome is still playing', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  game.dialogue().goto('tour', 't1');
+  game.player.teleport(540, -770);
+  for (let frame = 0; frame < 70; frame++) game.tick(0.1);
+  expect(game.dialogue().state().objective?.text).toBe('Zur Gruppe am Wanderparkplatz');
+  game.player.teleport(524, -770);
+  game.tick(0.1);
+  expect(game.dialogue().state().beat).toBe('t1');
+  expect(game.dialogue().state().objective).toBeNull();
+});
+
 // One scenario for every shipped quest definition. The tour has no quest payout of its own.
 const completionBeat: Record<string, string> = {
   'q.k1.ankunft': 'k1_1', 'q.k1.kleider': 'k1_0b', 'q.k1.brief': 'k1_0b',

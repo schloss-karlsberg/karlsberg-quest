@@ -2330,3 +2330,7 @@ escorts dissolve immediately. The Rund keeps its three Mahnbriefe and its counti
 The two caches beside the garden approach field only their counted guards.
 
 At the Schuldbuch, Laub teaches Bannlicht to open the seal, then a strike during the opening.
+
+Quest banners resolve the current first open step when they appear. A quest that has
+already moved beyond its opening step shows a title-only banner. At the Registratur the
+tracker leads after acceptance, including when Soll’s paperwork gives way to the fight.
