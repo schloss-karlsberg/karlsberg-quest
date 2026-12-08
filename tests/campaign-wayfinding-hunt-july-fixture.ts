@@ -6,8 +6,8 @@ import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
 import type { StoryFile } from '../src/systems/story/types';
-import { follow, questMarker, within } from './campaign-wayfinding-fixture';
-import { activeHunt, authoredPack } from './campaign-wayfinding-hunt-fixture';
+import { questMarker, within } from './campaign-wayfinding-fixture';
+import { activeHunt, authoredPack, follow } from './campaign-wayfinding-hunt-fixture';
 
 // July daytime patrols (round 21 review). The real Player follows the live quest marker at 60 Hz
 // and computes its own speed, noise and visibility; the lantern stays out (it is day). Each way

@@ -5,6 +5,7 @@
  * (`PackSim.state`, `warningLeft`, `settleLeft`) and changes no rule:
  *
  * - hidden while the pack is calm and settled;
+ * - „Schnüffelt · still“: a nose and the time until the sniff ends;
  * - „Knurren · 3“: a growl, the bar runs out with the three-second warning window;
  * - „Wittert“: noticed without a warning (a wary patrol, a hound going to look);
  * - „Warten“: calmed down, the eye closes and the bar drains over the six-second settle;
@@ -21,7 +22,7 @@ import { t } from '../../i18n';
 import { type ActionLabelInput, actionLabel } from '../../ui/actionLabel';
 import { type PackMode, type PackState, PATROL_WARNING_SECONDS } from './sim';
 
-export type HuntCue = 'hidden' | 'growl' | 'watch' | 'settle' | 'clear' | 'search' | 'chase';
+export type HuntCue = 'hidden' | 'sniff' | 'growl' | 'watch' | 'settle' | 'clear' | 'search' | 'chase';
 
 /** What the meter reads from a running pack (`PackSim` fits). */
 export interface PatrolReading {
@@ -29,6 +30,7 @@ export interface PatrolReading {
   state: PackState;
   /** Share of the growl's warning window still to run (1 → 0; 0 = no warning running). */
   warningLeft: number;
+  sniffLeft?: number;
   /** Share of the settle after a calmed growl still to run (1 → 0). */
   settleLeft: number;
   /** The sim's 0..1 HUD alert. */
@@ -74,7 +76,8 @@ function liveCue(r: PatrolReading): HuntCue {
   if (r.state === 'chasing') return 'chase';
   if (r.state === 'searching') return 'search';
   if (r.state === 'suspicious') return r.warningLeft > 0 ? 'growl' : 'watch';
-  return r.settleLeft > 0 ? 'settle' : 'hidden';
+  if (r.settleLeft > 0) return 'settle';
+  return (r.sniffLeft ?? 0) > 0 ? 'sniff' : 'hidden';
 }
 
 /**
@@ -106,6 +109,8 @@ export function huntMeterView(r: PatrolReading | null, mem: MeterMemory, o: { re
   if (cue === 'hidden' || o.staged) return { ...HIDDEN_METER, teach };
   const pulse = (cue === 'growl' || cue === 'chase') && !o.reducedMotion && !o.reducedFlash;
   switch (cue) {
+    case 'sniff':
+      return { cue, eye: 0, bar: clamp01(r.sniffLeft ?? 0), label: t('hunt.meter.sniff'), pulse, teach };
     case 'growl': {
       const seconds = Math.max(1, Math.ceil(r.warningLeft * PATROL_WARNING_SECONDS - 1e-6));
       return { cue, eye: 1, bar: clamp01(r.warningLeft), label: t('hunt.meter.growl', { s: seconds }), pulse, teach };
@@ -129,7 +134,8 @@ export function huntMeterView(r: PatrolReading | null, mem: MeterMemory, o: { re
  * the lantern out), so with the lantern lit putting it out comes first. With the lantern out it is
  * left out.
  */
-export function growlHintText(input: ActionLabelInput, lanternLit: boolean): string {
+export function growlHintText(input: ActionLabelInput, lanternLit: boolean, crouched = false): string {
+  if (!lanternLit && crouched) return t('hunt.meter.hint.crouched');
   if (input.touchMode) return t(lanternLit ? 'hunt.meter.hint.lit.touch' : 'hunt.meter.hint.touch');
   const crouch = actionLabel(input, 'crouch', 0, 'KeyC');
   return lanternLit
@@ -138,6 +144,7 @@ export function growlHintText(input: ActionLabelInput, lanternLit: boolean): str
 }
 
 const CUE_COLOR: Record<Exclude<HuntCue, 'hidden'>, string> = {
+  sniff: '#e3b964',
   growl: '#e3b964',
   watch: '#e3b964',
   settle: '#d9c89c',
@@ -157,6 +164,7 @@ const EYE_MARKUP = `<svg viewBox="0 0 46 26" aria-hidden="true">
 <defs><clipPath id="kq-hunt-eye-clip"><path class="kq-hunt-eye-clip" d="${eyePath(1)}"/></clipPath></defs>
 <circle class="kq-hunt-pupil" cx="23" cy="13" r="6.5" clip-path="url(#kq-hunt-eye-clip)"/>
 <path class="kq-hunt-lids" d="${eyePath(1)}" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path class="kq-hunt-nose" d="M12 7Q23 3 34 7Q34 13 23 17Q12 13 12 7ZM23 17v4" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
 <path class="kq-hunt-lashes" d="M12 15.5l-2 4M23 16.5v4.5M34 15.5l2 4" fill="none" stroke-width="2" stroke-linecap="round"/>
 </svg>`;
 

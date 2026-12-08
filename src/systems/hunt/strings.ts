@@ -18,6 +18,9 @@ addStrings('de', {
   'hunt.sound.bark.near': '[Bellen, nah]',
   'hunt.sound.bark.far': '[Bellen, fern]',
   'hunt.sound.howl': '[Heulen, fern]',
+  'hunt.sound.sniff': '[Schnüffeln]',
+  'hunt.sniff.hint': '[Schnüffeln] Still stehen, bis der Hund weitergeht.',
+  'hunt.meter.sniff': 'Schnüffelt · still',
   'hunt.sound.growl': '[Knurren]',
   'hunt.sound.hooves': '[Hufschlag]',
   'hunt.sound.rush': '[Die Meute stürzt heran]',
@@ -93,6 +96,7 @@ addStrings('de', {
   'hunt.meter.search': 'Sucht',
   'hunt.meter.chase': 'Hetzt!',
   'hunt.meter.hint.lit': '[Knurren] Laterne löschen ({lantern}), dann stehen bleiben oder ducken ({crouch}). Warten, bis das Auge zu ist.',
+  'hunt.meter.hint.crouched': '[Knurren] Still stehen. Warten, bis das Auge zu ist.',
   'hunt.meter.hint': '[Knurren] Stehen bleiben oder ducken ({crouch}). Dann warten, bis das Auge zu ist.',
   // touch names the buttons once („ducken (Ducken)“ read as a typo)
   'hunt.meter.hint.lit.touch': '[Knurren] Laterne antippen, dann stehen bleiben oder Ducken antippen. Warten, bis das Auge zu ist.',

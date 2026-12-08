@@ -3,8 +3,7 @@ import k3 from '../content/quests/03-kapitel-3.quests.json';
 import k3Story from '../content/story/03-kapitel-3.story.json';
 import { PackSim } from '../src/systems/hunt/sim';
 import type { StoryFile } from '../src/systems/story/types';
-import { follow } from './campaign-wayfinding-fixture';
-import { activeHunt, authoredPack, cleanUpHuntAfterEach } from './campaign-wayfinding-hunt-fixture';
+import { activeHunt, authoredPack, cleanUpHuntAfterEach, follow } from './campaign-wayfinding-hunt-fixture';
 import { testJulyPatrols } from './campaign-wayfinding-hunt-july-fixture';
 
 describe('campaign markers with the active hunt', () => {

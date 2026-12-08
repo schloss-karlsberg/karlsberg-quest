@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-08 | **Sniffing hounds.** On the four sneak patrols, a hound lifts its head and „Schnüffelt · still“ tells a crouched, dark player when to stop. Moving nearby during the sniff draws the ordinary growl, and walking on through that growl brings the chase: crouching does not answer the nose, keeping still does. |
 | unreleased | 2026-12-08 | **Round 22 fights inside the palace.** Inside a building, walls hold enemies as they hold the player: nothing walks, is knocked, blinks or spawns through a wall, enemies stay on their own storey, and a health bar is hidden while a wall stands between the view and its enemy. The four Glutlinge of the Prunktreppe stand on the lower flight in sight of the vestibule door, without escorts or a second wave. Laub's remarks after the Prunktreppe, the Zwinger strays and the Wachhäuser wait until nothing is attacking any more. |
 | unreleased | 2026-12-08 | **Round 22 Steinfresser.** Steinfresser strike one after another, the stomp has a smaller ring and a longer wind-up, and after each blow a Steinfresser needs 1.3 s to recover. Its crust shows on the body: pale slabs while it holds (bar tag „Kruste“), lit seams and a stooped pose while it cannot strike („Riss – Wuchthieb!“), no slabs and a bare glowing heart for six seconds after a Wuchthieb („Kruste gebrochen“). A pack that knocked the player out keeps its wounds for the rest of the session. The three 1796 caches that stood on the marker's line now stand 27–36 m beside it, cache and Pächter Steinfresser are tier 2, and Soll's table holds one Kräuterbalsam before the Baumagazin fight. Measurements: docs/BALANCE.md, "Round 22". |
 | unreleased | 2026-12-08 | **Notes instead of pages (round 22).** A field-book page, which pauses the game, now opens only for what you read: letters, books, notices, plans, relief sheets and things with writing on them. The first thing you examine and the first memory you hear still open a page once, to show what the Chronik keeps. Everything else leaves the receipt „Notiert · Chronik · ‹Titel› (Esc → Codex)“ and can be read under Pause → Codex → Chronik, memories with their transcript. A memory nobody speaks in opens no page, and a page that had to wait more than twelve seconds becomes a receipt instead of opening late. Pages on the main route: „Der Hof“ 9 → 6, „Die Flucht“ 8 → 1, „Der Nachmittag“ 9 → 1, „Der Steinbruch“ 8 → 3. |
@@ -883,7 +884,7 @@ cross a patrol. All four sneak patrols (Karlslust, February, the July garden and
 use authored sentry beats.
 
 The patrol alert meter (`src/systems/hunt/alertMeter.ts`) makes this readable: an eye that
-opens and closes, a bar and a word, shown only while a patrol has noticed the player or is
+opens and closes, a bar and a word, shown while a patrol sniffs, has noticed the player or is
 settling. A growl reads „Knurren · 3 … 1“ with the bar running out with the warning window;
 after a calm answer, „Warten“ with the eye closing and the bar draining over the settle, then
 „Weiter“ with the eye shut (lashes) for 1.5 s before the chip goes. „Wittert“ is a notice
@@ -898,6 +899,27 @@ push it out early) and waits while a boss reveal or staged climax holds the scre
 keyboard screens a key prompt and the chip stack: the chip above the prompt, captions and the
 radio line above the chip. The chip has no pulse with reduced motion or reduced
 flash, and states never rest on colour alone.
+
+The Karlslust, February, July garden and Zwinger patrols each have one nose. On the sneak
+route it walks a short side beat and lifts its head before it sniffs. „Schnüffelt · still“,
+a nose icon and the directional „[Schnüffeln]“ caption mark the window. The hound announces
+it at least 1.25 game seconds early (2.5 seconds and a stillness hint on the first sniff of
+the session). The active sniff lasts 2.5 seconds, then the pack waits at least 7 seconds
+plus a seeded delay before another. Gentle mode uses a 1.5-second sniff and a minimum
+14-second gap. Karlslust and February sniff once per crossing. The July patrols can sniff twice.
+
+A crouched, dark player who keeps moving (faster than 0.2 m/s for 0.8 s of the sniff) within
+14 m draws the same three-second growl as before; a stop about 0.6 s late is forgiven. House
+and interior walls block the nose, fences do not, and a prone player can keep crawling. A
+nose's growl is answered only by keeping still, lying down or leaving its 14 m: crouching was
+never hidden from it. Walking on through it brings the chase, with the hunt's usual catch and
+retry. Staff strikes and combat impacts within 20 m of a hound draw one growl per fight; its
+window starts once the fight has been quiet for 4 s. The required Zwinger Streuner encounter
+has a quiet area around its authored ground. Paired runs over 15 seeds per patrol: stopping on
+the announcement 0 catches and 0 growls; walking through the sniff and the growl caught in
+15, 1, 11 and 15 of 15 (Karlslust, February, July garden, Zwinger; February's sniff comes just
+before the safe hedge); stopping at the growl or 0.6 s into the sniff 0 catches. The attentive
+routes took about 7–8% longer. The upright and lit routes kept their prior outcomes.
 
 Retrying the Karlslust from the Tschifflik terrace leads back to the
 Schwanenweiher before restarting the same patrol and route to the Rondell; the

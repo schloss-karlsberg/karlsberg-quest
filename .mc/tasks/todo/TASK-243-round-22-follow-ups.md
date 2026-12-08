@@ -26,9 +26,6 @@ updated: 2026-12-08
   (45 s) and Wache echo (34 s). The Wachbuch examine prompt advertised an action that could
   not run until the Wache echo had ended. Preserve the spoken evidence and make the
   interaction available when the prompt says it is.
-- [ ] Review stealth tension. The current design feels all or nothing: crouched and dark avoids
-  detection even while fighting beside a patrol. Seven hounds at the kennel pose little suspense. Repeat the five patrol
-  approaches in TASK-242 when testing a change.
 - [ ] Give the tour group a pose for the group photo and verify it through the viewfinder.
 - [ ] Review Marlene's portrait in the ending.
 - [ ] Record and check the replacement February and July radio takes. The authored wording
@@ -44,3 +41,24 @@ updated: 2026-12-08
   must stay visible when it belongs to a later quest (a ready quest whose giver is in another
   era, the main offer row above it), also in a fight. The e2e check moves the lead quest in
   the DOM; play it with real quest states.
+
+## Z3 patrol follow-up
+
+The four sneak patrols gained the sniff cue and nearby combat warning. Paired marked-route
+tests over 15 seeds per patrol reported no captures or growls when the player stopped on the
+announcement. A nose's growl is answered only by keeping still, lying down or leaving its
+range; walking on through it brings the chase (caught 15, 1, 11 and 15 of 15 runs). The Zwinger
+Streuner encounter keeps its required fight clear of the new noise warning.
+
+- [ ] Hand-play the four patrols with the nose: is the rhythm readable and fun or annoying,
+  and is a chase after an ignored nose growl fair? February's nose sniffs a few metres before
+  the safe hedge, so a chase there mostly loses the race; move its side beat earlier if that
+  feels toothless.
+- [ ] A prone crawl (0.6 m/s) is never sniffed. Decide whether that slow way should stay safe.
+
+- [ ] Design a kennel-specific tell at the gate. The pen and its seven hounds use a scripted
+  release with no capture. A patrol warning there would punish approaching the required latch.
+  A positional sniff or growl could add tension if it leaves the latch and release available.
+- [ ] Hand-play the 1796 lie-down after the patrol change. The finale gathers a lit, prone player
+  into a circle and prompts them to stay down. Any extra sniff would need a readable beat before
+  gathering that preserves the required lit lantern, the one-key option and the resumed calm.

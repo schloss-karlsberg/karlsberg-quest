@@ -8,8 +8,8 @@ import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
 import type { StoryFile } from '../src/systems/story/types';
-import { authoredMarker, follow, questMarker, type Spot, within } from './campaign-wayfinding-fixture';
-import { activeHunt, authoredPack, cleanUpHuntAfterEach } from './campaign-wayfinding-hunt-fixture';
+import { authoredMarker, questMarker, type Spot, within } from './campaign-wayfinding-fixture';
+import { activeHunt, authoredPack, cleanUpHuntAfterEach, follow } from './campaign-wayfinding-hunt-fixture';
 
 describe('campaign markers with the active hunt', () => {
   cleanUpHuntAfterEach();
@@ -43,6 +43,8 @@ describe('campaign markers with the active hunt', () => {
       step();
       const sim = update.mock.contexts.at(-1) as PackSim | undefined;
       if (sim && sim.calmT === 0) for (const hound of sim.hounds) {
+        // The nose deliberately comes within sniffing distance of the marker.
+        if (crouch && hound.idx === sim.opt.nose?.hound) continue;
         const distance = Math.hypot(hound.x - player.position.x, hound.z - player.position.z);
         clearance = Math.min(clearance, distance - sim.opt.sight);
       }

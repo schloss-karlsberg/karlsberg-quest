@@ -1,0 +1,241 @@
+import { PerspectiveCamera } from 'three';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import k3 from '../content/quests/03-kapitel-3.quests.json';
+import k3Story from '../content/story/03-kapitel-3.story.json';
+import k1Story from '../content/story/01-kapitel-1.story.json';
+import k2Story from '../content/story/02-kapitel-2.story.json';
+import type { Era } from '../src/core/era';
+import { EventBus } from '../src/core/events';
+import { createInitialState, GameStateStore } from '../src/core/state';
+import { MemoryStorage, SaveManager } from '../src/core/save';
+import { GROUND, GROUND_NAMES } from '../src/data/types';
+import { t } from '../src/i18n';
+import { PATROL_SNIFF } from '../src/systems/hunt/sniff';
+import { Rng, hashSeed } from '../src/systems/hunt/rng';
+import { DEFAULT_BINDINGS } from '../src/player/input';
+import hunt from '../src/systems/hunt';
+import quests from '../src/systems/quests';
+import { createQuestSlice } from '../src/systems/quests/logic';
+import { createStorySlice } from '../src/systems/story/engine';
+import type { Beat, StoryFile } from '../src/systems/story/types';
+import { classAt } from '../src/world/heightfield';
+import { authoredMarker, follow, grounds, questMarker, type Spot, within } from './campaign-wayfinding-fixture';
+import { explorationSession } from './exploration-fixture';
+import { loadWorldData } from './world-data';
+
+// The seeds share static terrain and collision geometry. Each crossing gets a new event bus and game state.
+let terrainFixture: ReturnType<typeof grounds> | null = null;
+
+function activeHunt(era: Era, extraSet?: string, withInteriors = true) {
+  const { element } = explorationSession();
+  // Only the HUD presentation is stubbed. Hunt and quest events, lead selection and movement are live.
+  vi.stubGlobal('document', {
+    ...document,
+    body: element(),
+    createElement: (tag: string) => Object.assign(element(), { querySelector: () => null }, tag === 'template' ? { content: { firstElementChild: element() } } : tag === 'canvas' ? { getContext: () => null } : {}),
+    querySelectorAll: () => [],
+  });
+  vi.stubGlobal('CSS', { escape: (s: string) => s });
+  const w = terrainFixture ??= grounds(era, false, extraSet, withInteriors);
+  const ctx = w.interiorContext;
+  const terrain = loadWorldData();
+  const ground = (x: number, z: number) => classAt(terrain.grid, terrain.ground, x, z);
+  Object.assign(w, {
+    bounds: () => w.heightfield.bounds,
+    look: { snow: era === '1793-02' ? 1 : 0 },
+    coverAt: (x: number, z: number) => ground(x, z) === GROUND.forest ? 1 : 0,
+    surfaceAt: (x: number, z: number) => era === 'today' && terrain.pathAt(x, z) > 0.3
+      ? 'gravel' : GROUND_NAMES[ground(x, z)] ?? 'meadow',
+  });
+  const initial = createInitialState();
+  initial.era = era;
+  const state = new GameStateStore(initial);
+  const events = new EventBus();
+  const loop = { tick: 0, time: 0 };
+  Object.assign(ctx, {
+    t, state, events, save: new SaveManager(state, new MemoryStorage(), events), loop, camera: new PerspectiveCamera(), pause: { paused: false, reasons: new Set() },
+    systems: { get: (id: string) => id === 'story' }, audio: { bus: () => null, noise: () => null },
+  });
+  Object.assign(ctx.data, { paths: terrain.graph });
+  Object.assign(ctx.settings.state, { subtitles: false, soundIndicators: false });
+  Object.assign(ctx.post.uniforms, { uDesaturate: { value: 0 } });
+  Object.assign(ctx.input, { bindings: DEFAULT_BINDINGS, touchMode: false });
+  Object.assign(ctx.content, { speakers: new Map() });
+  Object.assign(ctx.ui, { layer: element, modals: { count: 0 }, feedback: vi.fn() });
+  const hud = ctx.ui.hud;
+  let marker: (Spot & { label: string }) | null = null;
+  Object.assign(hud, {
+    waymark: { el: element(), set: (spec: typeof marker) => { marker = spec; }, frame() {} },
+    noticeDock: element(), questBannerDock: element(), stack() {}, dock() {}, setMarker() {},
+    busy() {}, subtitle() {}, acting: () => false, questBannerVisible() {},
+  });
+  Object.assign(ctx.ui.cards, { claim: () => false, release() {}, soft() {} });
+  hunt.init(ctx);
+  hunt.update(0);
+  let catchAt: Spot | null = null;
+  ctx.events.on('hunt:catch-start', () => { catchAt = { x: ctx.player.position.x, z: ctx.player.position.z }; });
+  const step = () => {
+    loop.time += 1 / 60;
+    loop.tick++;
+    hunt.update(1 / 60);
+  };
+  return { w, ctx, step, marker: () => marker, caught: () => catchAt, sim: () => window.kq!.hunt!.sim() };
+}
+
+function authoredPack(beat: Beat) {
+  const pack = beat.on?.flatMap((r) => r.do).find((a) => a.do === 'threat' && a.kind === 'pack' && a.active);
+  if (pack?.do !== 'threat') throw new Error(`Missing pack in ${beat.id}`);
+  return pack;
+}
+
+const patrols = [
+  { chapter: 'k1', story: k1Story, id: 'k1_11', era: '1789', from: { x: 1852, z: 248 }, objective: 'k1.rondell', reach: 12 },
+  { chapter: 'k2', story: k2Story, id: 'k2_2', era: '1793-02', from: { x: 1513, z: -533 }, objective: 'k2.leise', reach: 7 },
+  { chapter: 'k3', story: k3Story, id: 'k3_6', era: '1793-07', from: { x: 1300, z: -1170 }, quest: 'q.k3.festsaal', objective: 'pforte', counts: { saal: 1, wahl: 1, hinaus: 1 } },
+  { chapter: 'k3', story: k3Story, id: 'k3_7', era: '1793-07', from: { x: 1270, z: -1293 }, quest: 'q.k3.hunde', objective: 'streuner', counts: {} },
+] as const;
+
+const ways = ['watch', 'never', 'answer', 'late', 'upright', 'lit', 'random'] as const;
+type Way = typeof ways[number];
+const full = process.env.KQ_SNIFF_REPORT === '1';
+
+function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enabled: boolean) {
+  const { w, ctx, step, marker, caught, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
+  const beat = (leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!;
+  const pack = authoredPack(beat);
+  const seed = (pack.seed ?? hashSeed(pack.center!.x, pack.center!.z, pack.radius!, pack.hounds!)) + seedOffset;
+  const goal = 'quest' in leg
+    ? questMarker(k3, leg.quest, leg.objective)
+    : { ...authoredMarker(beat, leg.objective, leg.chapter), r: leg.reach };
+  ctx.state.mutable.systems.story = {
+    ...createStorySlice(), active: true, chapter: leg.chapter, beat: leg.id,
+    ...('quest' in leg ? {} : { objective: { id: leg.objective, text: 'Patrouille', x: goal.x, z: goal.z } }),
+  };
+  if ('quest' in leg) ctx.state.mutable.systems.quests = {
+    ...createQuestSlice(), tracked: [leg.quest], quests: { [leg.quest]: { state: 'active', counts: { ...leg.counts }, t: 0 } },
+  };
+  quests.init(ctx);
+  const crouch = way !== 'upright' && way !== 'lit';
+  const random = new Rng(seed);
+  let moveUntil = random.range(1, 5);
+  let idleUntil = 0;
+  let ticks = 0;
+  let growls = 0;
+  let sniffs = 0;
+  let wasSniffing = false;
+  let lateAt = Infinity;
+  let pastState = 'calm';
+  let started = false;
+  let minNose = Infinity;
+  let chased = false;
+  const stop = { at: Infinity, seconds: 0 };
+  const walk = follow(w, leg.from, goal, undefined, (player) => {
+    const time = ++ticks / 60;
+    player.stats.lanternLit = way === 'lit';
+    if (!started && (leg.id === 'k3_7' ? !within(player.position, leg.from, 22) : time >= pack.delay!)) {
+      started = true;
+      ctx.events.emit('threat:configure', { ...pack, seed });
+      if (!enabled) sim()!.opt.nose = undefined;
+    }
+    step();
+    const hunt = sim();
+    if (!hunt) return;
+    if (hunt.opt.nose) {
+      const nose = hunt.hounds[hunt.opt.nose.hound]!;
+      if (!hunt.calmT) minNose = Math.min(minNose, Math.hypot(nose.x - player.position.x, nose.z - player.position.z));
+    }
+    if (hunt.warningLeft > 0 && pastState !== 'suspicious') growls++;
+    chased ||= hunt.state === 'chasing';
+    pastState = hunt.state;
+    const sniff = hunt.sniffLeft > 0;
+    if (sniff && !wasSniffing) {
+      sniffs++;
+      lateAt = time + (sniffs === 1 ? PATROL_SNIFF.firstWarning : PATROL_SNIFF.warning) + 0.6;
+    }
+    wasSniffing = sniff;
+    if (time >= moveUntil && time >= idleUntil) {
+      idleUntil = time + random.range(0.5, 3.5);
+      moveUntil = idleUntil + random.range(2, 8);
+    }
+    const answer = ['watch', 'answer', 'late', 'upright', 'random'].includes(way) &&
+      (way !== 'late' || time >= lateAt || sniffs === 0) && (hunt.warningLeft > 0 || hunt.settleLeft > 0);
+    const hold = answer || (way === 'watch' && sniff) || (way === 'late' && sniff && time >= lateAt) || (way === 'random' && time < idleUntil);
+    Object.assign(stop, hold ? { at: (ticks - 0.5) / 60, seconds: Infinity } : { at: Infinity, seconds: 0 });
+  }, undefined, {
+    crouch, movementEvents: ctx.events, stop,
+    interrupted: () => !!caught() || ticks > (full ? 400 : 210) * 60,
+    lead: () => {
+      quests.frame(0.1);
+      const point = marker()!;
+      return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
+    },
+  });
+  const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace, state: sim()?.state ?? 'none', chased };
+  hunt.dispose();
+  quests.dispose();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+  return result;
+}
+
+afterEach(() => {
+  terrainFixture = null;
+  hunt.dispose();
+  quests.dispose();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('sniff on the real campaign marker', () => {
+  it.each(patrols)('$id gives an attentive walker a safe crossing', (leg) => {
+    for (const seed of full ? Array.from({ length: 15 }, (_, i) => i) : [0, 4]) {
+      const baseline = cross(leg, 'watch', seed, false);
+      const watch = cross(leg, 'watch', seed, true);
+      const never = cross(leg, 'never', seed, true);
+      const detail = JSON.stringify({ seed, baseline, watch, never });
+      expect(watch.reached && !watch.caught, detail).toBe(true);
+      expect(watch.growls, detail).toBe(0);
+      expect(watch.sniffs, detail).toBeGreaterThanOrEqual(1);
+      expect(watch.sniffs, detail).toBeLessThanOrEqual(leg.chapter === 'k3' ? 2 : 1);
+      expect(watch.seconds / baseline.seconds, detail).toBeLessThanOrEqual(1.27);
+      // walking on through the nose's growl brings the chase (the growl has teeth)
+      if (seed === 0) expect(never.growls > 0 && never.chased, detail).toBe(true);
+    }
+  }, 300_000);
+
+  it.skipIf(!full).each(patrols)('$id reports 15 paired patrol seeds', (leg) => {
+    const rows: Array<{
+      way: Way; enabled: boolean; caught: number; warned: number; reached: number;
+      minSniffs: number; maxSniffs: number; seconds: string; closest: string;
+    }> = [];
+    for (const way of ways) for (const enabled of [false, true]) {
+      const totals = { caught: 0, warned: 0, reached: 0, minSniffs: Infinity, maxSniffs: 0, seconds: 0, closest: Infinity };
+      for (let seed = 0; seed < 15; seed++) {
+        const run = cross(leg, way, seed, enabled);
+        if (!run.reached && !run.caught) console.log('unreached', leg.id, way, enabled, seed, run.seconds.toFixed(0), run.state);
+        totals.caught += Number(run.caught);
+        totals.warned += Number(run.growls > 0);
+        totals.reached += Number(run.reached);
+        totals.minSniffs = Math.min(totals.minSniffs, run.sniffs);
+        totals.maxSniffs = Math.max(totals.maxSniffs, run.sniffs);
+        totals.seconds += run.seconds / 15;
+        totals.closest = Math.min(totals.closest, run.minNose);
+      }
+      rows.push({ way, enabled, ...totals, seconds: totals.seconds.toFixed(1), closest: totals.closest.toFixed(1) });
+    }
+    console.table(rows);
+    const results = (way: Way, enabled: boolean) => rows.find((row) => row.way === way && row.enabled === enabled)!;
+    expect(results('watch', true)).toMatchObject({ caught: 0, warned: 0, reached: 15 });
+    expect(results('never', true).warned).toBeGreaterThan(7);
+    // February's nose sniffs a few metres before the hedge, where the patrol ends: the chase
+    // mostly loses that race. Everywhere else, walking on through the growl is caught.
+    expect(results('never', true).caught).toBeGreaterThanOrEqual(leg.id === 'k2_2' ? 1 : 8);
+    expect(results('answer', true).caught).toBe(0);
+    expect(results('late', true)).toMatchObject({ caught: 0, warned: 0 });
+    expect(results('random', true).caught).toBe(0);
+    for (const way of ['upright', 'lit'] as const) {
+      const { caught, warned } = results(way, false);
+      expect(results(way, true)).toMatchObject({ caught, warned });
+    }
+  }, 3_600_000);
+});

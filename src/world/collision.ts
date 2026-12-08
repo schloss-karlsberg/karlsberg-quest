@@ -263,6 +263,33 @@ export class FootprintCollider {
    * below it is passed over. Footprints always block. The interior overlay checks walls at the lens height.
    */
   hits(x: number, z: number, radius: number, feetY?: number, camera = false, above?: number): boolean {
+    if (this.footprintHits(x, z, radius, feetY, camera)) return true;
+    for (const q of this.solidFlat) {
+      if (above !== undefined && q.top !== undefined && q.top <= above) continue;
+      if (q.kind === 'circle') {
+        if (Math.hypot(x - q.x, z - q.z) < q.r + radius) return true;
+      } else if (overlapsBox(x, z, radius, q)) return true;
+    }
+    return this.overlayHits(x, z, radius, feetY, camera, above);
+  }
+
+  /**
+   * `hits` for building footprints and interior walls only. Fences, carts and other set-dressing
+   * solids are left out: a hound's nose reaches through a fence (hunt `scentClear`).
+   */
+  wallHits(x: number, z: number, radius: number, feetY?: number): boolean {
+    return this.footprintHits(x, z, radius, feetY, false) || this.overlayHits(x, z, radius, feetY, false);
+  }
+
+  private overlayHits(x: number, z: number, radius: number, feetY: number | undefined, camera: boolean, above?: number): boolean {
+    const o = this.overlay;
+    if (!o) return false;
+    if (camera && o.cameraHits) return o.cameraHits(x, z, radius, above);
+    if (o.hits) return o.hits(x, z, radius, feetY);
+    return (feetY === undefined ? o.resolve(x, z, radius) : o.resolve(x, z, radius, feetY)).hit;
+  }
+
+  private footprintHits(x: number, z: number, radius: number, feetY: number | undefined, camera: boolean): boolean {
     if (this.enabled || this.keep.size) {
       const s = this.cellSize;
       const passable = this.overlay?.passable;
@@ -286,17 +313,7 @@ export class FootprintCollider {
           }
         }
     }
-    for (const q of this.solidFlat) {
-      if (above !== undefined && q.top !== undefined && q.top <= above) continue;
-      if (q.kind === 'circle') {
-        if (Math.hypot(x - q.x, z - q.z) < q.r + radius) return true;
-      } else if (overlapsBox(x, z, radius, q)) return true;
-    }
-    const o = this.overlay;
-    if (!o) return false;
-    if (camera && o.cameraHits) return o.cameraHits(x, z, radius, above);
-    if (o.hits) return o.hits(x, z, radius, feetY);
-    return (feetY === undefined ? o.resolve(x, z, radius) : o.resolve(x, z, radius, feetY)).hit;
+    return false;
   }
 
   /** A gate of footprint `poly` contains the point. */

@@ -35,11 +35,17 @@ async function boot(page: Page, touch: boolean): Promise<void> {
     // Count hint emissions as well as captions, since the text stays in the HUD for seven game seconds.
     const hud = k.ctx.ui.hud;
     const subtitle = hud.subtitle.bind(hud);
-    const w = window as unknown as { kqHints: number };
+    const w = window as unknown as { kqHints: number; kqClearCaptions: () => void };
     w.kqHints = 0;
-    hud.subtitle = (who, text, ms, fiction) => {
-      if (text.includes('bis das Auge zu ist')) w.kqHints++;
-      return subtitle(who, text, ms, fiction);
+    const dismissCaptions: (() => void)[] = [];
+    w.kqClearCaptions = () => {
+      for (const dismiss of dismissCaptions.splice(0)) dismiss();
+    };
+    hud.subtitle = (...args) => {
+      if (args[1].includes('bis das Auge zu ist')) w.kqHints++;
+      const dismiss = subtitle(...args);
+      dismissCaptions.push(dismiss);
+      return dismiss;
     };
     k.setEra('1793-02');
     k.teleport(a.x, a.z, a.yaw);
@@ -183,6 +189,72 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   }, ALLEE);
   expect((await meterState(page)).cue).toBe('growl');
   expect(await page.evaluate(() => (window as unknown as { kqHints: number }).kqHints)).toBe(1);
+
+  await page.evaluate((a) => {
+    const k = window.kq!;
+    k.hunt!.stop();
+    // Start the announcement after the deliberately long captions from the forced states.
+    (window as unknown as { kqClearCaptions: () => void }).kqClearCaptions();
+    // The first sniff is taught only into a free caption box: let Laub's horn remark finish.
+    const advance = document.querySelector<HTMLButtonElement>('.kqs-skip');
+    for (let line = 0; advance && line < 20 && k.story!.state().dialogue; line++) {
+      k.story!.finishTyping();
+      advance.click();
+    }
+    k.step(1);
+    k.hunt!.start({ x: a.x, z: a.z, radius: 30, hounds: 3, pikeur: false, seed: 4 });
+    const pack = k.hunt!.sim()!;
+    pack.opt.nose = { hound: 0 };
+    pack.frozen = true;
+    k.lantern!.toggle(false);
+    k.ctx.player.setStance('crouch');
+    k.hunt!.placeInView(0, 10, 125);
+    // the announcement comes within 0.6 s once the caption box has room for its teaching line
+    for (let i = 0; i < 40 && !k.hunt!.sim()!.sniffLeft; i++) k.step(15);
+    k.step(15);
+  }, ALLEE);
+  await drawOnce(page);
+  const box = await page.evaluate(() => {
+    const k = window.kq!;
+    const hud = k.ctx.ui.hud;
+    return {
+      lines: [...document.querySelectorAll('.kq-subtitles .line')].map((el) => el.textContent),
+      shown: hud.subtitleLines, sounds: hud.captionLines, dialogue: k.ctx.ui.cards.dialogueOpen?.(), time: k.hunt!.sim()!.time,
+    };
+  });
+  expect(await meterState(page), JSON.stringify(box)).toMatchObject({ cue: 'sniff', label: 'Schnüffelt · still', pulse: false });
+  await expect(page.locator('.kq-hunt-nose')).toBeVisible();
+  await expect(page.locator('.kq-subtitles .line').filter({ hasText: '[Schnüffeln]' })).toHaveCount(1);
+  await check(page, info, 'sniff', sizes, true);
+  if (touch) {
+    // the sound markers („[Schnüffeln]“, „Horn“) keep clear of the touch buttons (round 22 review)
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+      await drawOnce(page);
+      const over = await page.evaluate(() => {
+        const buttons = [...document.querySelectorAll('.kq-touch .kq-t-btn')].filter((el) => el.checkVisibility())
+          .map((el) => el.getBoundingClientRect());
+        const out: string[] = [];
+        let shown = 0;
+        for (const arrow of document.querySelectorAll<HTMLElement>('.kq-hunt-arrow')) {
+          if (Number(arrow.style.opacity || 0) <= 0.05) continue;
+          shown++;
+          for (const part of arrow.querySelectorAll('svg, span')) {
+            const a = part.getBoundingClientRect();
+            if (a.width === 0 || a.height === 0) continue;
+            for (const b of buttons) {
+              if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1)
+                out.push(`${part.textContent || 'icon'} over a button at ${Math.round(b.left)},${Math.round(b.top)}`);
+            }
+          }
+        }
+        return { shown, out };
+      });
+      expect(over.shown, `markers at ${size.width}×${size.height}`).toBeGreaterThan(0);
+      expect.soft(over.out, `markers at ${size.width}×${size.height}`).toEqual([]);
+    }
+  }
 }
 
 test('hunt meter: keyboard states fit at 640×360 and 1280×720', async ({ page }, info) => {

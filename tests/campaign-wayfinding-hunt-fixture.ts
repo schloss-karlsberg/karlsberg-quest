@@ -9,9 +9,24 @@ import hunt from '../src/systems/hunt';
 import quests from '../src/systems/quests';
 import type { Beat } from '../src/systems/story/types';
 import { classAt } from '../src/world/heightfield';
-import { grounds, type Spot } from './campaign-wayfinding-fixture';
+import { follow as walkMarker, grounds, type Spot } from './campaign-wayfinding-fixture';
 import { explorationSession } from './exploration-fixture';
 import { loadWorldData } from './world-data';
+
+/**
+ * A crouched walker reads the patrol chip: while „Schnüffelt · still“ shows (a nose announces or
+ * runs its sniff), it keeps still, as the nose asks. Its own planned stops apply otherwise.
+ */
+export const follow: typeof walkMarker = (w, from, goal, arrival, onStep, avoid, options = {}) => {
+  if (!options.crouch) return walkMarker(w, from, goal, arrival, onStep, avoid, options);
+  const planned = options.stop;
+  const sniffing = () => (window.kq?.hunt?.sim()?.sniffLeft ?? 0) > 0;
+  const stop = {
+    get at() { return sniffing() ? 0 : planned?.at ?? Infinity; },
+    get seconds() { return sniffing() ? Infinity : planned?.seconds ?? 0; },
+  };
+  return walkMarker(w, from, goal, arrival, onStep, avoid, { ...options, stop });
+};
 
 export function activeHunt(era: Era, extraSet?: string, withInteriors = true) {
   const { element } = explorationSession();

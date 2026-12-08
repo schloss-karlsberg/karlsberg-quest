@@ -6,8 +6,8 @@ import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
 import type { StoryFile } from '../src/systems/story/types';
-import { authoredMarker, follow, within } from './campaign-wayfinding-fixture';
-import { activeHunt, authoredPack, cleanUpHuntAfterEach } from './campaign-wayfinding-hunt-fixture';
+import { authoredMarker, within } from './campaign-wayfinding-fixture';
+import { activeHunt, authoredPack, cleanUpHuntAfterEach, follow } from './campaign-wayfinding-hunt-fixture';
 
 describe('campaign markers with the active hunt', () => {
   cleanUpHuntAfterEach();

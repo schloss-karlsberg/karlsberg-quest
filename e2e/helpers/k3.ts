@@ -82,6 +82,13 @@ export async function install(page: Page): Promise<void> {
           const dz = t[1] - p.z;
           const d = Math.hypot(dx, dz);
           if (d < (t[2] ?? 0.7)) break;
+          if (document.querySelector('[data-testid="hunt-meter"][data-cue="sniff"]')) {
+            k.ctx.input.simulate('KeyW', false);
+            k.ctx.input.simulate('ShiftLeft', false);
+            k.step(chunk);
+            waited += chunk;
+            continue;
+          }
           // wary: a player who sees a hound close by (its marker) keeps still until it turns away
           if (o.wary && waited < 3600) {
             const h = k.hunt.state();

@@ -20,8 +20,9 @@ const CSS = `
   text-shadow: 0 1px 2px rgba(0,0,0,0.9);
 }
 @media (max-width: 700px) and (max-height: 430px) {
-  html:not([data-kq-touch]) .kq-hunt-arrow span { left: -32px; width: 64px; }
+  .kq-hunt-arrow span { left: -32px; width: 64px; }
 }
+html[data-kq-touch] .kq-hunt-arrow span { left: -32px; width: 64px; }
 .kq-hunt-caught {
   position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at center, rgba(4,3,2,0.86) 0%, rgba(0,0,0,0.97) 60%, #000 100%);
@@ -77,6 +78,8 @@ function setArrowOpacity(arrow: Arrow, opacity: number): void {
 const COMPACT_ARROW_BLOCKERS = [
   '.kq-dock-vitals', '.kqq-tracker', '.kq-subtitles .line', '.kq-toasts > .kq-notice',
   '.kq-hunt-meter', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
+  // touch: the action buttons (a sound marker over Bannlicht hid the button, round 22 review)
+  '.kq-touch .kq-t-btn',
 ].join(', ');
 type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 const ARROW_SIDE = 36;
@@ -272,7 +275,8 @@ export class HuntOverlay {
     }
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const compact = w <= 700 && h <= 430 && !document.documentElement?.hasAttribute('data-kq-touch');
+    // Touch places its markers around the buttons at every size; a keyboard only on short screens.
+    const compact = document.documentElement?.hasAttribute('data-kq-touch') || (w <= 700 && h <= 430);
     const layoutChanged = compact !== this.compact;
     this.compact = compact;
     const blockers: ArrowBlocker[] | null = compact && o.showArrows && this.arrows.some((a) => a.life > 0)

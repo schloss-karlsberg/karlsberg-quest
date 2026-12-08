@@ -232,6 +232,7 @@ export async function walk(page: Page, pts: [number, number][], o: { sprint?: bo
             }
           }
         }
+        if (document.querySelector('[data-testid="hunt-meter"][data-cue="sniff"]')) go = false;
         P.yaw = yaw;
         k.ctx.input.simulate('KeyW', go);
         k.ctx.input.simulate('ShiftLeft', !!o.sprint);
@@ -408,8 +409,8 @@ export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boole
   const hunt = await page.evaluate(() => window.kq!.hunt!.state());
   expect(hunt?.active).toBe(true);
   expect(await page.evaluate(() => window.kq!.ctx.state.state.flags['hunt.cones'])).toBe(true);
-  // the sentries walk their beats across the way: watch the cones, wait for a gap, slip through
-  const sneak = await walk(page, [[1478, -584]], { maxSeconds: 70, sneak: true });
+  // Take the marked bypass by the hedge. Read the patrol chip and the cones along the way.
+  const sneak = await walk(page, [[1466, -542], [1457, -569], [1474, -581]], { maxSeconds: 70, sneak: true });
   expect(sneak.reached, JSON.stringify(sneak)).toBe(true);
   expect(sneak.caught).toBe(false);
   expect(sneak.t).toBeLessThanOrEqual(60);
