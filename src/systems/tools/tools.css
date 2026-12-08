@@ -412,7 +412,7 @@ html[data-kq-reduced-motion] .kqt-sheet {
 }
 
 @media (orientation: landscape) and (max-width: 700px) and (max-height: 430px) {
-  .kq-hud .kq-tl > .kq-era-label {
+  .kq-hud .kq-tl:has(> .kqt-room.kqt-show[data-room="B01.2.og-festsaal"]) > .kq-era-label {
     flex-shrink: 0;
   }
   html .kq-hud .kq-tl:has(.kqq-lead) > .kqt-room.kqt-show[data-room="B01.2.og-festsaal"] {
