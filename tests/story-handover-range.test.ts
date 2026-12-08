@@ -29,6 +29,10 @@ it('keeps proximity steps within reach of their NPC talk prompts across the camp
     ];
     for (const { id, when } of conditions) for (const circle of circles(when)) for (const person of people) {
       if (circle.era && person.era && circle.era !== person.era) continue;
+      // A person placed in a palace room talks only inside that room, on its storey; an enter circle
+      // on the map is not there (round 22: Hanne at the Festsaal's far wall stands 3.4 m across from
+      // the vestibule spot of k3_5's escape retry, one storey above it, and leaves with k3_4).
+      if ((person as { room?: string }).room) continue;
       const offset = Math.hypot(person.x - circle.x, person.z - circle.z);
       // A watch or scenery trigger offset from the person is a separate place.
       if (offset >= QUEST_TALK_R) continue;

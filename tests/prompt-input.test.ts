@@ -185,12 +185,15 @@ const touchKeyActions: Record<string, InputAction | null> = {
   'fx.smoke.hintTouch': 'crouch',
   'forage.hint.throw': 'throw',
   'forage.hint.cut': 'attack',
+  // round 22: a find without a page names the way to the Codex (Pause button on touch)
+  'chronik.noted': 'pause',
 };
 const runtimeCopy = {
   'fx.smoke.hint': () => t('fx.smoke.hintTouch', { key: actionLabel(touchInput, 'crouch') }),
   'forage.hint.cut': () => cutHintText(touchInput),
   'hunt.meter.hint': () => growlHintText(touchInput, false),
   'hunt.meter.hint.lit': () => growlHintText(touchInput, true),
+  'chronik.noted': () => t('chronik.noted', { title: 'Der Zaun', key: actionLabel(touchInput, 'pause') }),
 } as Record<string, () => string>;
 
 const tableText = Object.values(import.meta.glob<string>([

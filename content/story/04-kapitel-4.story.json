@@ -445,7 +445,7 @@
           "text": "Soll sitzt unten am Taleingang, im Baumagazin. Den Weg dorthin kennen Sie schon. Die Karte bringt Sie hin, wenn Sie ihn nicht zweimal gehen wollen.",
           "delay": 0.6
         },
-        { "do": "toast", "action": "map", "text": "Schnellreise: {key} öffnet die Karte. Reisepunkt „Taleingang“ wählen, dann „Hinreisen“.", "ms": 8000, "delay": 0.4 },
+        { "do": "toast", "action": "map", "text": "Schnellreise: {key} drücken, Reisepunkt „Taleingang“ wählen, dann „Hinreisen“.", "ms": 8000, "delay": 0.4 },
         { "do": "flag", "set": { "barks.quiet": false }, "delay": 5 }
       ]
     },

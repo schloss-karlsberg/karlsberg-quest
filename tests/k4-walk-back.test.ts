@@ -10,6 +10,8 @@ import quests from '../content/quests/04-kapitel-4.quests.json';
 import type { QuestFile } from '../src/rpg/types';
 import type { Action, NpcAction, StoryFile } from '../src/systems/story/types';
 import { pointById } from '../src/systems/travel/points';
+import { actionHintText } from '../src/ui/actionLabel';
+import { DEFAULT_BINDINGS } from '../src/player/input';
 import { CAMPAIGN_WALKS } from '../src/systems/walk/campaign';
 import { disposeTravel, setupTravel } from './travel-fixture';
 
@@ -72,6 +74,12 @@ describe('Laub offers the map after the view from the Kuppe', () => {
     expect(toast.text).toContain('{key}');
     expect(toast.text).toContain(`„${tripod.name}“`);
     expect(toast.text).toContain('„Hinreisen“');
+    // on touch the key is the map button itself: it is named once, not „Karte öffnet die Karte“
+    for (const touchMode of [false, true]) {
+      const shown = actionHintText(toast.text, { touchMode, bindings: DEFAULT_BINDINGS } as never, 'map');
+      expect(shown.match(/Karte/g)?.length ?? 0, shown).toBeLessThanOrEqual(1);
+      expect(shown, shown).not.toContain('{');
+    }
     // the order of the story stays: the carts' echo, the view west, then Soll
     const ids = story.beats.map((b) => b.id);
     expect(ids.indexOf('k4_3')).toBe(ids.indexOf('k4_2') + 1);

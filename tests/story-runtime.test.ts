@@ -510,6 +510,8 @@ const completionBeat: Record<string, string> = {
   'q.k4.steinplatz': 'k4_7', 'q.k4.standpunkt': 'k4_10', 'q.k4.stellen': 'k4_13',
   'q.k4.zeichen': 'k4_8', 'q.k4.graeben': 'k4_8', 'q.k4.pacht': 'k4_8',
 };
+/** Turn-ins that land in a climax beat (the Strohmann's ends k3_2 and k3_3 begins). */
+const HELD_BY_CLIMAX = new Set(['q.k3.strohmann', 'q.k3.lehnstuhl', 'q.k4.standpunkt', 'q.k4.stellen']);
 const campaignQuests = loadBundledQuests().filter(({ data }) => !data.test)
   .flatMap(({ data }) => data.quests.map((quest) => ({ quest, chapter: data.chapter })));
 
@@ -539,6 +541,11 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
     const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
     const cards = new CardDirector(hud, game.ctx.ui.modals);
     cards.dialogueOpen = () => debug.state().dialogue !== null;
+    // A turn-in inside a climax beat (round 22) is held until the story leaves the beat: the story
+    // still sets the mark each tick, and the test ends the climax once it has seen the hold.
+    let storyClimax = false;
+    let climaxOver = false;
+    Object.defineProperty(cards, 'climax', { get: () => storyClimax && !climaxOver, set: (on: boolean) => { storyClimax = on; } });
     const dock = new Element();
     Object.assign(game.ctx.ui, { cards });
     Object.assign(game.ctx.ui.hud, { noticeDock: dock });
@@ -596,12 +603,16 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
     let first = -1;
     let visible = 0;
     let newBanner = Infinity;
+    let heldInClimax = 0;
     for (let frame = 0; frame < 500; frame++) {
       const current = debug.state().dialogue;
-      if (first < 0 && ((cards.rewardScreenHeld ?? cards.screenHeld) || cards.showing === 'quest-banner' || cards.showing === 'reward' || (id === 'q.k2.warnung' && current?.text === quest.turnin_lines?.[0]?.text))) lastBlocker = frame;
+      if (first < 0 && (cards.climax || (cards.rewardScreenHeld ?? cards.screenHeld) || cards.showing === 'quest-banner' || cards.showing === 'reward' || (id === 'q.k2.warnung' && current?.text === quest.turnin_lines?.[0]?.text))) lastBlocker = frame;
+      // three seconds of the climax hold are enough to see it: then the beat is over
+      if (cards.climax && ++heldInClimax >= 30) climaxOver = true;
       tick();
       const reward = dock.byTestId('quest-reward');
       if (reward?.textContent.includes(quest.title_de) && !(reward as unknown as HTMLElement).hidden) {
+        expect(cards.climax, `${id}: no payout while its climax beat runs`).toBe(false);
         if (first < 0) first = frame;
         visible++;
       }
@@ -612,6 +623,8 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
     const delay = first < 0 ? Infinity : (first - lastBlocker + 1) / 10;
     if (process.env.KQ_PAYOUT_REPORT) console.log(`PAYOUT ${id} ${delay.toFixed(1)}`);
     expect(complete, JSON.stringify(debug.state())).toHaveBeenCalledTimes(1);
+    // handed in where a climax beat runs or begins: held first, then shown whole
+    expect(heldInClimax > 0, `${id}: held by a climax beat`).toBe(HELD_BY_CLIMAX.has(id));
     expect(delay).toBeLessThanOrEqual(3);
     expect(visible / 10).toBeGreaterThanOrEqual(5);
     expect((newBanner - first) / 10).toBeGreaterThanOrEqual(5);
