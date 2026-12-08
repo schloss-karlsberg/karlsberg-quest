@@ -44,3 +44,13 @@ updated: 2026-12-08
   must stay visible when it belongs to a later quest (a ready quest whose giver is in another
   era, the main offer row above it), also in a fight. The e2e check moves the lead quest in
   the DOM; play it with real quest states.
+
+- [ ] Hand-play the Steinfresser counters on the uneven ground at the Wachhäuser and
+  Baumagazin. Try a backward roll, a sideways roll and walking out of the stomp. Try a
+  distant Mauerbrecher throw separately and check the directional falling-stone warning
+  while turning the camera.
+- [ ] Hand-play the Festsaal approach from both sides of the stair door with keyboard and touch,
+  including reduced motion. Check the first look, the next second of walking and the readable
+  timer during the joystick tutorial on a short touch screen.
+- [ ] Blow the Zwinger horn using the real Aktion button at 667 × 375, including releasing
+  a note early and pausing. Check the Morgengrauen cards after an uninterrupted ending.
