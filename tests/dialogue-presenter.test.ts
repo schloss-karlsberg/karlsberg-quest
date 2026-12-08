@@ -60,7 +60,8 @@ it.each([
   ['Rock', authored('laub.k1.rock.genommen'), authored('laub.k1.papier')],
   ['letter', authored('laub.k1.brief'), { ...letterTurnIn, id: 'letter-turn-in', required: true }],
   ['gate', authored('laub.k1.fluegel'), { ...gateTurnIn, id: 'gate-turn-in', required: true }],
-  ['Q return', authored('laub.k1.flug'), { ...authored('laub.k1.karlslust'), priority: 'now' }],
+  // the shipped Tschifflik line is an ordinary required line (no 'now')
+  ['Q return', authored('laub.k1.flug'), authored('laub.k1.karlslust')],
   ['chapter handoff', authored('marlene.k2.pfeiffer'), authored('marlene.k2.rohrbach')],
 ] as const)('reads both authored lines in order when they arrive together during %s', (_moment, first, second) => {
   const { presenter, shown } = setup();
@@ -79,6 +80,26 @@ it.each([
   expect(presenter.current?.id).toBe(second.id);
   presenter.update(12);
   expect(presenter.current).toBeNull();
+});
+
+it.each([
+  ['a fight holds his lore', (item: DialogueItem) => item.lore === true],
+  ['a payout holds his ordinary line', (item: DialogueItem) => item.priority !== 'now' && !item.turninQuest],
+] as const)('plays an urgent lesson at once when %s from the same tick', (_why, held) => {
+  const { presenter, shown } = setup(false, held);
+  // a Laub line that must wait, then the dodge lesson at the first wind-up, in the same tick
+  presenter.enqueue({ ...authored('laub.k1.fluegel'), lore: true });
+  presenter.enqueue(line('laub.tut.dodge', { priority: 'now', ms: 2600, text: 'Er duckt sich, gleich springt er. Leertaste – zur Seite!' }));
+  presenter.update(0.1);
+  expect(shown).toEqual(['laub.tut.dodge']);
+});
+
+it('lets an urgent interrupt cut a same-speaker line that started in the same tick', () => {
+  const { presenter, shown } = setup();
+  presenter.enqueue(authored('laub.k1.brief'));
+  presenter.enqueue(line('laub.tut.dodge', { priority: 'now', interrupt: true, text: 'Weich zur Seite aus!' }));
+  expect(shown).toEqual(['laub.k1.brief', 'laub.tut.dodge']);
+  expect(presenter.current?.id).toBe('laub.tut.dodge');
 });
 
 it('drops ambient repeats of a line said in the last three minutes of game time', () => {

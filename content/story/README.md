@@ -346,7 +346,8 @@ Lines with `step` play in order as one sequence. Who speaks what:
 The radio keeps a speaker's lines in emission order within a game tick. Routine remarks wait
 for the tick to end and give way when an instruction, plot line or turn-in arrives with them.
 If a payout waits for its own hand-in words while earlier radio lines are held, the hand-in
-can play. An explicit interruption from a later tick still works.
+can play. Urgent lines (`now`, such as a fight's dodge lesson) keep their exemption: they
+neither wait behind a held line of the same speaker nor lose their interruption.
 
 The radio trims optional history and ambient remarks first once more than two lines are waiting
 or an optional line has waited ten game seconds. Optional means a bark, a walk remark, a

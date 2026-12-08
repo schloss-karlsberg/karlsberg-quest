@@ -319,8 +319,7 @@ export class DialoguePresenter {
   private canInterrupt(item: DialogueItem): boolean {
     const current = this.cur?.item;
     return !this.suspended && item.priority === 'now' && current?.priority !== 'now' &&
-      item.interrupt === true && !item.deferStart && !this.held(item) &&
-      !(current?.speaker === item.speaker && current.queuedAt === this.queue.clock);
+      item.interrupt === true && !item.deferStart && !this.held(item);
   }
 
   enqueue(item: DialogueItem): void {

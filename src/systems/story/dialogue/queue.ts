@@ -111,7 +111,9 @@ export class LineQueue<T extends QueuedLine> {
   /** Queue a line, or return an urgent line that the presenter can play immediately. */
   push(item: T, playImmediately = false): T | undefined {
     item.queuedAt = this.clock;
-    const afterSpeaker = item.speaker === undefined ? 0 : this.items.findLastIndex(
+    // One speaker's lines of one tick keep their order. Urgent lines ('now') are exempt: a dodge
+    // lesson must not wait behind a remark that a fight or a payout holds.
+    const afterSpeaker = item.speaker === undefined || item.priority === 'now' ? 0 : this.items.findLastIndex(
       (waiting) => waiting.speaker === item.speaker && waiting.queuedAt === item.queuedAt,
     ) + 1;
     if (item.priority === 'now') {
@@ -204,7 +206,7 @@ export class LineQueue<T extends QueuedLine> {
       }
       const speakerFrame = item.speaker === undefined ? null : `${item.speaker}/${item.queuedAt}`;
       // A payout may be waiting on its own turn-in while it holds earlier radio lines.
-      if (held?.(item) || (item.group !== undefined && heldGroups.has(item.group)) || (speakerFrame && !item.turninQuest && heldSpeakers.has(speakerFrame))) {
+      if (held?.(item) || (item.group !== undefined && heldGroups.has(item.group)) || (speakerFrame && !item.turninQuest && item.priority !== 'now' && heldSpeakers.has(speakerFrame))) {
         if (item.group !== undefined) heldGroups.add(item.group);
         if (speakerFrame) heldSpeakers.add(speakerFrame);
         i++;
