@@ -1,5 +1,65 @@
 # Changelog
 
+## [0.11.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.10.0...v0.11.0) (2026-12-08)
+
+
+### Features
+
+* **animals:** let the doe look up once on a sneak approach ([903f5bd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/903f5bdd11ba116b810aae906dee630c3595452e))
+* **combat:** add a training floor and a dodge event for the first fight ([d318353](https://github.com/schloss-karlsberg/karlsberg-quest/commit/d3183537d5fe7987d0e7f95417835f030fdce6fc))
+* **photo:** follow a person with an npc-anchored photo target ([ba438a3](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ba438a345c3fa993cfc86816338425b37f7e6e2b))
+* **story:** add the pieces the tour's new first minutes need ([cea241d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/cea241d83983e351103adf8107239d54bc700e55))
+* **story:** page long subtitles and shorten the tail of spoken lines ([ba64939](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ba649397976086df974f77f8215317e3831f5007))
+* **story:** rework the tour's first fifteen minutes ([07880b1](https://github.com/schloss-karlsberg/karlsberg-quest/commit/07880b1286146b3cbe33c781e01f68716fa4f52e))
+
+
+### Bug Fixes
+
+* **content:** validate recovery branches and touch prompt lanes ([cc2126b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/cc2126bbdb24d276ec4cecbb45e626be1e3b699d))
+* **fx:** make the palace shimmer readable over the foliage ([ee3b0b1](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ee3b0b146a8f84bbc9fda5bed510435e27623df5))
+* **hunt:** keep the garden beat ends clear of the walk past the rotunda ([0643e48](https://github.com/schloss-karlsberg/karlsberg-quest/commit/0643e480ddce490b54ac64654eededc77148f3fb))
+* **hunt:** make the July patrols a fair stealth beat ([0e57ca1](https://github.com/schloss-karlsberg/karlsberg-quest/commit/0e57ca11f58fc259c7108faffc00d03178dd5c97))
+* **hunt:** move the Zwinger patrol off the jaguar's ground ([2991057](https://github.com/schloss-karlsberg/karlsberg-quest/commit/299105776c033c115599a0bbd03f749d8a38a539))
+* **quests:** keep the marker on a live enemy in plain view ([181f8f4](https://github.com/schloss-karlsberg/karlsberg-quest/commit/181f8f4c58f64d7138748ec16b8df7951b0ccf12))
+* **quests:** lead a Karlslust retry to the Schwanenweiher on screen ([9d5abde](https://github.com/schloss-karlsberg/karlsberg-quest/commit/9d5abdeea24aad7830c479e9f9308d0b26d70b15))
+* **story:** align the Karlslust lead and chapter guidance ([81bd74a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/81bd74a3d856a98ec9c3ff61cc82b791f7ed9445))
+* **story:** clarify gate, caption and Taleingang guidance ([2acad79](https://github.com/schloss-karlsberg/karlsberg-quest/commit/2acad795727feaa4fea9e7c0a97fdf7ceaa81376))
+* **story:** draw the station-1 shimmer as the palace's own silhouette ([84735dd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/84735dda60b9abb40e43df399b450a3a5358b4e1))
+* **story:** end the July table and the spring dialogue when their lines are heard ([cb301cb](https://github.com/schloss-karlsberg/karlsberg-quest/commit/cb301cb7e201f0d4760c878d0131d5d2375716b9))
+* **story:** give patrol warnings time for a reaction ([125d6e1](https://github.com/schloss-karlsberg/karlsberg-quest/commit/125d6e120bda4dc985665342d87820fe07058797))
+* **story:** give the Brunnen directions only after the Steinplatz payout ([a4ca6c0](https://github.com/schloss-karlsberg/karlsberg-quest/commit/a4ca6c017a3283e605654dd9c106dbe2b80dc6f5))
+* **story:** give the Brunnen directions without waiting on every notice ([c9b9405](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c9b940572068e26c62abcb1139a4e3d7e696423f))
+* **story:** give the Steinplatz payout its own moment ([9b97f1f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/9b97f1ff70d6fba15af175e4411fb55cc455da6f))
+* **story:** give the Steinplatz payout priority over colour dialogue ([de024cf](https://github.com/schloss-karlsberg/karlsberg-quest/commit/de024cf26ea56f3056785cc4b35e14d8b431646a))
+* **story:** keep freezing an answer to a growl, not a cloak ([69a374c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/69a374c59734df7277faf795a12ff4f5615e1f70))
+* **story:** key indoor routes by the selected doorway ([1947d7a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/1947d7a7e8d298e1a1e6a7c28bd06fefcc9551e1))
+* **story:** lead Karlslust retries back through the patrol ([2209c4c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/2209c4c192a79f4329d162f48f745bb653d5ca23))
+* **story:** let a frozen, unlit player calm a growling patrol ([2e9b5e8](https://github.com/schloss-karlsberg/karlsberg-quest/commit/2e9b5e80d9d9e15ac92dd9b31197e1701365ef42))
+* **story:** make the tour's first fight a short lesson ([2d7ea6c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/2d7ea6ca34323853831773c3a2e4d5842bf670c3))
+* **story:** move on from the group photo after 22 seconds without one ([65e27d3](https://github.com/schloss-karlsberg/karlsberg-quest/commit/65e27d386d6178c9ce9ff6a9869a9c77d480ea3e))
+* **story:** move the tour on soon after the deer have fled ([5b283ed](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5b283ed285695f02cad06983812e58e4c37003f9))
+* **story:** preserve chestnut distractions during patrol warnings ([69f6588](https://github.com/schloss-karlsberg/karlsberg-quest/commit/69f6588a5a7df167ce73290928bbba94cd416b28))
+* **story:** retain ground routes to moving enemies ([6db78f7](https://github.com/schloss-karlsberg/karlsberg-quest/commit/6db78f757ef3c4df218c6917706a3a1710a8dc25))
+* **story:** shorten the pauses in the February closing dialogue ([08e43c7](https://github.com/schloss-karlsberg/karlsberg-quest/commit/08e43c7bb7b9848f7198713089fc5710d862f3a7))
+* **story:** show the first fight's prompts and keep its floor in the tour ([7e207e2](https://github.com/schloss-karlsberg/karlsberg-quest/commit/7e207e2a58231a6b7441c33524b5b7011a2837b7))
+* **story:** teach tour movement with the active controls ([7182129](https://github.com/schloss-karlsberg/karlsberg-quest/commit/71821296d56fc6e112c2d4a6b46b28f9fde2c1b7))
+* **story:** turn the group to the visitor for the group photo ([05fab5d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/05fab5d4bef00aaee41690457d390689ed9fbcd1))
+* **travel:** lock fast travel while the guided tour runs ([1f91b9d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/1f91b9d62d0d833064fbdbefede1cedb1a6a9570))
+* **ui:** bring touch buttons in when the tour teaches them ([b205f93](https://github.com/schloss-karlsberg/karlsberg-quest/commit/b205f937c262124dda78e44a1b493a3cbcb584a5))
+* **ui:** keep ambient captions off the time-shift tunnel ([d689e56](https://github.com/schloss-karlsberg/karlsberg-quest/commit/d689e56521a57662f5d48c3836f2ad1ee7507240))
+* **ui:** keep the photo result card clear of dialogue and touch controls ([d226fbd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/d226fbdd0674e3dec35d3c3456582edaf8f51c3d))
+* **ui:** place the photo card against a dialogue card that is fading in ([0d7c607](https://github.com/schloss-karlsberg/karlsberg-quest/commit/0d7c607241bd323acf29b2d7bfe1ea6bb4c97f40))
+* **walk:** keep the guide quiet after a fade and land rejoins closer ([0038ff9](https://github.com/schloss-karlsberg/karlsberg-quest/commit/0038ff9c84fe64e6edf455bd5549c2924ea11a77))
+
+
+### Documentation
+
+* **story:** describe the patrol answers, the July beats and the remaining checks ([b7aa52d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/b7aa52d759086a9524524b40aee095331e287962))
+* **story:** describe the round twenty-one tour polish ([bec3937](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bec393755a828914fac139b2f108f41af1449c76))
+* **story:** record the remaining round 21 play checks ([b5123f7](https://github.com/schloss-karlsberg/karlsberg-quest/commit/b5123f79653b3d349df46d3b9c05c65a3c1a926b))
+* **story:** record the tour's round-twenty first fifteen minutes ([54af150](https://github.com/schloss-karlsberg/karlsberg-quest/commit/54af1502589b4b01bbb921746e64c53390fb5c37))
+* **tour:** record the round-20 review play ([e0504ee](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e0504ee1563fc6ba87d5274a509a944ddea3f3bb))
+
 ## [0.10.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.9.0...v0.10.0) (2026-12-04)
 
 
