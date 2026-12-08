@@ -81,7 +81,7 @@ async function check(page: Page, info: TestInfo, state: string, sizes: { width: 
       await expect(page.locator('.kq-t-btn.throw'), 'the touring player still carries chestnuts').toBeVisible();
     }
     await expectHudLayout(page, `${state} at ${size.width}×${size.height}`);
-    if (size.shot) {
+    if (size.shot || (state === 'growl' || state === 'sniff')) {
       await info.attach(`hunt-meter-${state}-${size.width}x${size.height}`, {
         body: await page.screenshot({ timeout: ciScale(60_000) }),
         contentType: 'image/png',
@@ -123,6 +123,7 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
       const k = window.kq!;
       const { camera, player, ui } = k.ctx;
       const waymark = ui.hud.waymark;
+      const original = waymark.target;
       const chip = document.querySelector('[data-testid="hunt-meter"]')!.getBoundingClientRect();
       camera.updateMatrixWorld(true);
       const projectOnChip = (screenY: number) => {
@@ -133,11 +134,13 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
         waymark.frame(1, camera, player.position.x, player.position.z, innerWidth, innerHeight);
         return getComputedStyle(waymark.el).visibility;
       };
-      return { clear: projectOnChip(chip.bottom + 90), blocked: projectOnChip((chip.top + chip.bottom) / 2) };
+      return { original, clear: projectOnChip(chip.bottom + 90), blocked: projectOnChip((chip.top + chip.bottom) / 2) };
     });
-    expect.soft(drawn).toEqual({ clear: 'visible', blocked: 'hidden' });
+    expect.soft({ clear: drawn.clear, blocked: drawn.blocked }).toEqual({ clear: 'visible', blocked: 'hidden' });
     await expectHudLayout(page, 'wide patrol with projected waypoint');
     await info.attach('hunt-waymark-1512x900', { body: await page.screenshot(), contentType: 'image/png' });
+    // The projected probe is local to this view. The patrol resumes with the real quest lead.
+    await page.evaluate((target) => window.kq!.ctx.ui.hud.waymark.set(target), drawn.original);
   }
 
 

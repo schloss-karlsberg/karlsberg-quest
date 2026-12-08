@@ -682,7 +682,8 @@ test.describe('production phone layout', () => {
         await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
         await drawOnce(page);
         await expectHudLayout(page, `${state} at ${width}×${height}`);
-        if (['smoke gauge and full caption', 'level card', 'boss, Laub lesson and refusal'].includes(state)) {
+        if (['smoke gauge and full caption', 'level card', 'boss, Laub lesson and refusal',
+          'boss, radio, two-line telegraph, notice and dialogue caption'].includes(state)) {
           await info.attach(`${state} ${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
         }
         const measured = await Promise.all([...elements, ...buttons].map(async (element) => {
@@ -839,7 +840,11 @@ test.describe('production phone layout', () => {
       k.progression!.level(k.progression!.state().level + 1);
     });
     await stepToCard(page, '.kqp-card.kqp-in:not(.kqp-held, .kqp-out)', 'present');
-    await fits('level card', [id('level-card')]);
+    const levelCard = id('level-card');
+    const unlock = levelCard.getByTestId('level-card-skill');
+    await expect(unlock).toHaveCount(1);
+    await expect(unlock).toContainText('Wirbel');
+    await fits('level card', [levelCard, unlock], [id('touch-throw')]);
 
     await page.evaluate(() => {
       const k = window.kq!;

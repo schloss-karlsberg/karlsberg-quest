@@ -3,6 +3,7 @@ import { expectHudLayout } from './helpers/hud-layout';
 import { type Page, expect, test } from '@playwright/test';
 import { PLAYER_RADIUS } from '../src/world/crowd';
 import { stepToCard } from './helpers/cards';
+import { drawOnce, logicPage } from './helpers/logic-page';
 import { openPause, waitForHooks } from './helpers/pause';
 
 const PLAY = './?notitle&nosave&fresh&manual';
@@ -167,6 +168,7 @@ test.describe('tall landscape touch layout', () => {
   test.use({ viewport: { width: 1024, height: 550 }, isMobile: true, hasTouch: true });
 
   test('fits a wrapped toast below the minimap and clear of the unlocked skills', async ({ page }) => {
+    await logicPage(page);
     await page.goto(PLAY);
     await applyCampaignHud(page, 'k3/k3_4');
     const notice = `${NOTICE}. Die Unterlagen sind jetzt in der Chronik unter Vermessung verzeichnet.`;
@@ -180,6 +182,7 @@ test.describe('tall landscape touch layout', () => {
     const toast = page.locator('.kq-toast', { hasText: notice });
     await expect(minimap).toBeVisible();
     await expect(toast).toBeVisible();
+    await drawOnce(page);
     await expectHudLayout(page, 'minimap with wrapped notice');
     const mapBox = (await minimap.boundingBox())!;
     const toastBox = (await toast.boundingBox())!;
@@ -199,6 +202,7 @@ test.describe('small landscape phone', () => {
   test.use({ viewport: { width: 667, height: 375 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
 
   test('minimap fits beside the controls and dialogue inside the safe area', async ({ page }, info) => {
+    await logicPage(page);
     await page.goto(PLAY);
     await applyCampaignHud(page, 'k3/k3_4');
     await waitForHooks(page, ['story']);
@@ -220,6 +224,7 @@ test.describe('small landscape phone', () => {
     await expect(action).toBeVisible();
     await expect(action).toHaveClass(/\blit\b/);
     await expect(action).toContainText(PROMPT);
+    await drawOnce(page);
     await expectHudLayout(page, 'minimap with notice and touch controls at 667×375');
     await info.attach('minimap with notice 667x375', { body: await page.screenshot(), contentType: 'image/png' });
     const toastBox = (await toast.boundingBox())!;
@@ -235,10 +240,12 @@ test.describe('small landscape phone', () => {
     });
     const survey = page.getByTestId('touch-survey');
     await survey.tap();
+    await drawOnce(page);
     await expect(survey).toHaveAttribute('aria-expanded', 'true');
     await expect(minimap).toBeHidden();
     expect((await sampleMinimap(page, 1)).calls.fillText).toBe(0);
     await survey.tap();
+    await drawOnce(page);
     await expect(minimap).toBeVisible();
     expect((await sampleMinimap(page, 1)).calls.fillText).toBe(1);
 
@@ -249,6 +256,8 @@ test.describe('small landscape phone', () => {
     }, DIALOGUE);
     const dialogue = page.getByTestId('dialogue');
     await expect(dialogue).toHaveClass(/kqs-show/);
+    await drawOnce(page);
+    await expectHudLayout(page, 'minimap and radio at 667×375');
     const box = (await minimap.boundingBox())!;
     expect(box.width).toBeLessThanOrEqual(80);
     expect(box.x).toBeGreaterThanOrEqual(47);
@@ -280,6 +289,7 @@ test.describe('shortest landscape phone', () => {
   test.use({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true });
 
   test('a lit action hides the map and returns its space to dialogue and notices', async ({ page }, info) => {
+    await logicPage(page);
     await page.goto(PLAY);
     await applyCampaignHud(page, 'k3/k3_4');
     await waitForHooks(page, ['story']);
@@ -297,6 +307,7 @@ test.describe('shortest landscape phone', () => {
     await expect(minimap).toBeVisible();
     await expect(dialogue).toHaveClass(/kqs-show/);
     await expect(toast).toBeVisible();
+    await drawOnce(page);
     await expectHudLayout(page, 'minimap before Aktion');
     const withMap = { dialogue: (await dialogue.boundingBox())!, toast: (await toast.boundingBox())! };
 
@@ -304,6 +315,7 @@ test.describe('shortest landscape phone', () => {
     await expect(action).toHaveClass(/\blit\b/);
     await expect(minimap).toBeHidden();
     expect((await sampleMinimap(page, 1)).calls.fillText).toBe(0);
+    await drawOnce(page);
     await expectHudLayout(page, 'Aktion with minimap hidden at 568×320');
     await info.attach('Aktion 568x320', { body: await page.screenshot(), contentType: 'image/png' });
     const wider = (await dialogue.boundingBox())!;
@@ -312,6 +324,7 @@ test.describe('shortest landscape phone', () => {
     expect(wider.x).toBeCloseTo(withMap.dialogue.x);
     expect(wider.width - withMap.dialogue.width).toBeCloseTo(84);
     expect(raised.y).toBeLessThan(withMap.toast.y - 50);
+    expect(pill.height).toBeGreaterThanOrEqual(44);
     expect(raised.x + raised.width).toBeLessThanOrEqual(pill.x - 4);
 
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt('Q', 'Epoche wechseln', 'minimap-test'));

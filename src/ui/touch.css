@@ -107,7 +107,7 @@ html[data-kq-touch] .kq-root:has(.kq-prompt.show):not(:has(.kq-t-btn.interact.li
   html[data-kq-touch] .kq-root:has(.kq-subtitles:not(:empty)) .kq-t-stick-ghost {
     display: none;
   }
-  html[data-kq-touch] .kq-root:has(:is(.kq-t-btn.interact.lit, .kq-toasts > .kq-notice:not([hidden], .kq-notice-out), .kq-action-notice:not([hidden]))) .kq-t-stick-ghost {
+  html[data-kq-touch] .kq-root:has(:is(.kq-t-btn.interact.lit, .kq-toasts > .kq-notice:not([hidden], .kq-notice-out), .kq-action-notice:not([hidden]), .kqp-card.kqp-in:not(.kqp-held, .kqp-out))) .kq-t-stick-ghost {
     visibility: hidden;
   }
   /* A story timer chip (the Festsaal's „Hanne wartet“) is wider than the patrol chip and sits in
@@ -1131,7 +1131,7 @@ html[data-kq-touch] .kqs-bussole {
     bottom: calc(6px + var(--kq-safe-b));
   }
   /* Short HUD priority is defined in hud-restyle.css. The compass remains above the caption lane. */
-  html[data-kq-touch] .kq-root:has(:is(.kq-subtitles:not(:empty), .kq-toasts > .kq-notice:not([hidden], .kq-notice-out), .kq-action-notice:not([hidden]), .kq-prompt.show)) .kqs-bussole {
+  html[data-kq-touch] .kq-root:has(:is(.kq-subtitles:not(:empty), .kq-toasts > .kq-notice:not([hidden], .kq-notice-out), .kq-action-notice:not([hidden]), .kq-prompt.show, .kqp-card.kqp-in:not(.kqp-held, .kqp-out))) .kqs-bussole {
     opacity: 0;
     transition: none;
   }
@@ -1928,6 +1928,17 @@ html[data-kq-touch] .kqs-curtain {
 }
 
 
+@media (orientation: landscape) and (max-width: 700px) and (max-height: 500px) {
+  /* Put the unlock heading above the skill on narrow level cards, giving the copy the full row. */
+  html[data-kq-touch] .kqp-card-skill {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    overflow-wrap: anywhere;
+  }
+  html[data-kq-touch] .kqp-card-skill-kick {
+    grid-row: auto;
+  }
+}
 @media (orientation: landscape) and (max-width: 700px) and (max-height: 430px) {
   /* Prominent story timers use the same gap left of Kastanie as the patrol chip. */
   html[data-kq-touch] .kq-hud .kqs-wait {
