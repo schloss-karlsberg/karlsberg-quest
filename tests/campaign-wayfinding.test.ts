@@ -305,6 +305,23 @@ describe('quest route updates', () => {
       .toEqual({ point: goal, kind: 'goal', waypointLabel: false });
   });
 
+  it('keeps the marker on a moving enemy in plain view while the planned route is reused', () => {
+    const route = new QuestRoute();
+    const w = {
+      heightAt: () => 0, heightfield: { heightAt: () => 0 },
+      collider: { hits: () => false },
+      water: { depthInside: () => -Infinity },
+    } as unknown as ReturnType<typeof grounds>;
+    const from = { x: 0, y: 0, z: 0 };
+    // A Glutling 20 m away wanders inside the four-metre reuse radius.
+    for (const [i, at] of [{ x: 20, z: 0 }, { x: 21.5, z: 1 }, { x: 19, z: 2.5 }].entries()) {
+      const enemy = { ...at, liveEnemy: true };
+      const nav = questNavigation(route, w, from, enemy, '1793-07', i / 10);
+      expect(nav.kind).toBe('goal');
+      expect(nav.point).toBe(enemy);
+    }
+  });
+
 });
 
 describe('campaign markers on the shipped collision data', () => {

@@ -187,6 +187,8 @@ export class QuestRoute {
       }
     }
     const isGoal = (point: Point) => point.x === goal.x && point.z === goal.z;
+    // On the final leg the marker sits on the enemy itself, not on the spot the route was planned to.
+    const arrive = () => liveGoal !== goal && visible(liveGoal) ? liveGoal : goal;
     const leadOnPath = (): Point | null => {
       const current = this.path[this.cursor];
       if (!current) return null;
@@ -195,7 +197,7 @@ export class QuestRoute {
       // Keep the final leg through small deviations near a bend or a door threshold.
       // A sustained obstruction still runs the normal stuck/replan check below.
       if (leg.deviation > (isGoal(current) ? OFF_FINAL_LEG : OFF_ROUTE)) return null;
-      if (isGoal(current)) return goal;
+      if (isGoal(current)) return arrive();
       const d = distance(from, current);
       if (!this.checkedAt || distance(this.checkedAt, from) >= 0.28) {
         this.checkedAt = { x: from.x, z: from.z };
@@ -207,7 +209,7 @@ export class QuestRoute {
             this.path[i - 1] = { x: from.x, z: from.z };
             this.cursor = i;
             this.approach = null;
-            return isGoal(point) ? goal : point;
+            return isGoal(point) ? arrive() : point;
           }
         }
       }
@@ -240,7 +242,7 @@ export class QuestRoute {
       this.pending = null;
       this.path = [{ x: from.x, z: from.z }, goal];
       this.cursor = 1;
-      return goal;
+      return arrive();
     }
     const failureKey = (origin: Point) =>
       `${key}/${Math.floor(origin.x / START_CELL)}/${Math.floor(origin.z / START_CELL)}/${blockingState}`;
