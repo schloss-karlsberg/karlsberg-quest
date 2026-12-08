@@ -1347,6 +1347,13 @@ Rules live in `src/systems/hunt/hornBlow.ts`; the hunt system runs them on the s
 `hunt:blow` and reports `hunt:blow {phase, n}`. Tests: `tests/horn-blow.test.ts`,
 `tests/hunt-session.test.ts`.
 
+**The way back from the Westblick (round 22):** `k4_3` leads 308 m west to the Kuppe and `k4_4`
+333 m back to Soll. The order stays: swapping the beats moves the same spur into the 801 m climb
+to the Ehrenhof (1,443 m in total either way) and breaks Laub's hand-overs („Gehen wir ihnen ein
+Stück nach“, „Oben im Ehrenhof …“). After the view Laub offers the map, the story makes the travel
+point „Taleingang“ known (cue `travel:announce`) and a tip names the map key. The trip leaves 53 m
+to Soll. A player who walks hears the `k4-magazin` remarks. Test: `tests/k4-walk-back.test.ts`.
+
 **Decisions the owner can reverse**
 
 - The horn uses the listen key (E, Aktion on touch) and takes it from Jost while the prompt shows.
@@ -1356,6 +1363,7 @@ Rules live in `src/systems/hunt/hornBlow.ts`; the hunt system runs them on the s
 - Notes are not saved: a reload asks for all three again.
 - The Museum ending's hint reads „Die Jagd bleibt abgeblasen“ now that the player has blown the
   horn; Laub's voiced lines in the endings are unchanged.
+- The way back from the Westblick is an offer (map travel), not an automatic move.
 
 ### 11.5 Endings
 

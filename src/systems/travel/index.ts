@@ -1155,6 +1155,15 @@ class Travel {
       const poi = this.pois.find((p) => p.id === group);
       if (poi && poi.kind === 'cache') this.openCache(poi);
     });
+    // The story offers the way back by map (k4_3: from the Westblick to Soll at the Taleingang):
+    // the point is known from then on, without Laub's own announcement on top of the story's line.
+    ev.on('story:cue', ({ id, data }) => {
+      if (id !== 'travel:announce') return;
+      const point = pointById(typeof data?.['point'] === 'string' ? data['point'] : '');
+      if (point && !point.known && !this.slice.activated.includes(point.id) && !this.slice.announced.includes(point.id)) {
+        this.slice.announced.push(point.id);
+      }
+    });
     ev.on('objective:set', ({ id }) => {
       if (id === 'tour.reh') this.clearSprintTip();
       if (id === 'k1.rock.caught') this.quietSprintTip();

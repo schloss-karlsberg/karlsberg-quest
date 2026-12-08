@@ -347,6 +347,26 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   await drainLines(page);
   expect((await story(page)).era).toBe('1796');
 
+  // the way back (round 22): Laub offers the map, the travel point beside the Baumagazin is known
+  // without the walk, and the trip works in 1796
+  await run(page, 9);
+  await drainLines(page);
+  await putAwayPages(page);
+  expect(await page.evaluate(() => window.kq!.story!.shown())).toContain('laub.k4.x.rueckweg');
+  expect(await page.evaluate(() => window.kq!.travel!.points().find((p) => p.id === 'taleingang')?.known)).toBe(true);
+  const trip = await page.evaluate(() => {
+    const travel = window.kq!.travel!;
+    return { block: travel.mapBlock(), state: travel.state().block, went: travel.go('taleingang') };
+  });
+  expect(trip, JSON.stringify(trip)).toMatchObject({ block: null, went: true });
+  await run(page, 2);
+  const arrived = await page.evaluate(() => {
+    const { x, z } = window.kq!.ctx.player.position;
+    return { x, z };
+  });
+  expect(Math.hypot(arrived.x - 509, arrived.z + 893), JSON.stringify(arrived)).toBeLessThan(6);
+  expect((await story(page)).era).toBe('1796');
+
   // ---- 4.3 the Baumagazin: Soll's stock (q.k4.baumagazin) ------------------------------------------
   o.profile?.("4.3 the Baumagazin: Soll's stock (q.k4.baumagazin)");
   await walk(page, 485, -838, 15);
