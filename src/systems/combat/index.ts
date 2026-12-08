@@ -64,6 +64,7 @@ declare module '../../core/context' {
   interface GameContext {
     /** Living combat bodies in the current era, for the encounter's navigation lead. */
     combatTargets?: () => readonly import('../quests/wayfinding').EncounterTarget[];
+    combatTargetBar?: (id: string) => boolean;
     combatSavePose?: (player: PlayerState) => void;
   }
 }
@@ -351,6 +352,7 @@ class Combat {
     ctx.quality.listeners.push((_p, level) => this.visuals.setAssets(level === 'low' ? null : ctx.assets));
     this.hud = new CombatHud(ctx.ui.hud, ctx.ui.layer('combat'));
     ctx.ui.layer('combat').append(this.stoneCue);
+    ctx.combatTargetBar = (id) => this.hud.hasPip(id);
     ctx.ui.bossBand?.watch(this.hud.tell);
     this.targeting = new Targeting(ctx.scene, ctx.ui.layer('combat'));
     this.viewmodel.setStage(stageOf(ctx.state.state.systems.progression?.equipped?.weapon));
@@ -603,6 +605,7 @@ class Combat {
     delete this.ctx.combatKnockedOut;
     delete this.ctx.combatDodgeInvulnerable;
     delete this.ctx.combatSavePose;
+    delete this.ctx.combatTargetBar;
     this.stoneCue.remove();
     this.visuals.dispose();
   }

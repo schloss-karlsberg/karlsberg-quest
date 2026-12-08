@@ -180,3 +180,10 @@ it('a story hint says how far the marker is in plain German and adds nothing at 
   expect(storyStallHeld(marker, { x: 0, z: -31 })).toBe(true);
   expect(storyStallHeld(marker, { x: 0, z: 0 })).toBe(false);
 });
+
+it('identifies the real combat body when a kill objective follows a Steinfresser', () => {
+  const objective = obj({ type: 'kill', enemy: 'steinfresser' });
+  const enemy = { id: 'mauerbrecher-1', x: 8, y: 1, z: 2, group: 'pack', kind: 'steinfresser', boss: false, aggro: true };
+  expect(objectiveTarget({ ...Q, era: '1796' }, objective, { ...deps({ era: '1796' }), enemies: [enemy] }))
+    .toMatchObject({ combatEnemy: enemy.id, mark: { x: 8, y: 1, z: 2 } });
+});

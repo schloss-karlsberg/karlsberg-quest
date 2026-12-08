@@ -321,6 +321,10 @@ export class CombatHud {
   private readonly bossTrack: HTMLElement;
   private readonly vignette: HTMLElement;
   private readonly low: HTMLElement;
+  hasPip(id: string): boolean {
+    return this.pipEls.has(id);
+  }
+
   /** The caption column (the phone boss band measures it: ui/bossBand.ts). */
   readonly tell: HTMLElement;
   private readonly nums: FloatNum[] = [];

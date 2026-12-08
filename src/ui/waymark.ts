@@ -24,6 +24,7 @@ export interface WaymarkSpec {
   main: boolean;
   /** Metres higher than usual (an animal: the distance never sits on it, TASK-080). */
   lift?: number;
+  combatEnemy?: string;
 }
 
 const ICON: Record<WaymarkSpec['kind'], string> = {
@@ -97,8 +98,9 @@ export class Waymark {
   }
 
   /** Per frame (real seconds). `px/pz`: the player (distance is measured on the ground). */
-  frame(dt: number, camera: PerspectiveCamera, px: number, pz: number, width: number, height: number): void {
+  frame(dt: number, camera: PerspectiveCamera, px: number, pz: number, width: number, height: number, enemyBarVisible?: (id: string) => boolean): void {
     const s = this.spec;
+    this.el.classList.toggle('kq-wm-bar-priority', !!s?.combatEnemy && enemyBarVisible?.(s.combatEnemy) === true);
     let want = 0;
     if (s && width > 0) {
       const d = Math.hypot(s.x - px, s.z - pz);

@@ -1115,6 +1115,9 @@ A beat's own on-screen instructions suppress generic tracker tips for that same 
 idle and proximity barks wait for a calm scene and a present idle speaker. Climaxes, choices,
 combat, chases, fire and smoke suppress the idle chatter.
 
+When the tracked Steinfresser's combat bar is visible, it takes the place of the attached
+world waymark. The objective stays in the tracker and on the compass and map.
+
 The Festsaal approach centres the third-person lens in the stair door and shortens the boom
 to fit the opening. The player's feet set the lower frame edge as long as the doorway
 framing is active. The regular indoor framing eases back in beyond the threshold.
