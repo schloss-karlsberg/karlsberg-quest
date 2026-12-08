@@ -89,7 +89,7 @@ async function game() {
   const settings = { reducedMotion: true, gentleMode: false };
   const content = loadBundledContent();
   const ctx = {
-    state, events, era, scene: new Scene(), params: new URLSearchParams(), content,
+    state, events, era, scene: new Scene(), camera: { position: new Vector3() }, params: new URLSearchParams(), content,
     systems: new Map(),
     assets: { licences: async () => null },
     save: { autosave() {}, hold() {} },
@@ -110,7 +110,7 @@ async function game() {
       hud: {
         questBannerDock: new Element(),
         stack() {}, dock(area: string, el: Element) { docked.push({ area, el }); }, prompt() {}, busy() {}, setMarker() {}, setEraLabel() {}, subtitle() {}, acting: () => false,
-        el: new Element(), waymark: { target: null }, questLead: null,
+        el: new Element(), waymark: { target: null, el: new Element(), set() {}, frame() {} }, questLead: null,
       },
       toast(text: string, _ms?: number, resolve?: () => string | null) {
         const shown = resolve ? resolve() : text;
@@ -127,10 +127,11 @@ async function game() {
   events.on('dialogue:say', ({ id }) => {
     if (id) said.push({ id, at: clock });
   });
-  function step(seconds: number) {
+  function step(seconds: number, draw = false) {
     for (let tick = 0; tick < Math.round(seconds / DT); tick++) {
       story.update(DT);
       quests.update(DT);
+      if (draw) quests.frame!(DT);
       clock += DT;
     }
   }
@@ -169,7 +170,7 @@ async function game() {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('Node', Element);
-  vi.stubGlobal('document', { body: new Element(), createElement: () => new Element(), createTextNode: () => new Element() });
+  vi.stubGlobal('document', { body: new Element(), querySelector: () => null, createElement: () => new Element(), createTextNode: () => new Element() });
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('CSS', { escape: (s: string) => s });
   vi.stubGlobal('fetch', undefined);
@@ -248,6 +249,19 @@ describe('the Festsaal beat as written', () => {
 });
 
 describe('the Festsaal choice in play', () => {
+  it('keeps the authored Festsaal instruction clear of the generic stall hint', async () => {
+    const g = await game();
+    g.events.emit('quest:command', { op: 'complete', id: 'q.k3.strohmann' });
+    g.events.emit('quest:command', { op: 'start', id: QUEST });
+    g.enterHall();
+    const hints: string[] = [];
+    g.events.on('quest:hint', (hint) => hints.push(hint.text));
+    g.step(85, true);
+    expect(g.beat()).toBe('k3_4');
+    expect(g.hooks.quests!.lead()).toMatchObject({ quest: QUEST, objective: 'wahl' });
+    expect(hints).toEqual([]);
+  });
+
   it('speaks Hanne and Laub first, shows no gauge while they speak, then gives 90 s on the gauge', async () => {
     const g = await game();
     g.enterHall();

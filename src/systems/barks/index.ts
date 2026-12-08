@@ -96,6 +96,7 @@ const NOISE = new Set(['player:step', 'dialogue:say', 'fire:progress', 'oblivion
 class BarksRuntime {
   private requests: Request[] = [];
   private inlineChoice = false;
+  private fireActive = false;
   private idleT = 0;
   private idleFired = false;
   private echo = false;
@@ -105,6 +106,7 @@ class BarksRuntime {
   /** Ids of the room the player is in (catalogue id, full id, building), null outside. */
   private room: string[] | null = null;
   private readonly burning = new Set<string>();
+  private readonly smoky = new Set<string>();
   private lastInput = { x: 0, z: 0, yaw: 0, pitch: 0 };
   private readonly spoken: { id: string; t: number }[] = [];
   private readonly mutedLines: Set<string>;
@@ -123,6 +125,9 @@ class BarksRuntime {
       if (reason !== 'load' && reason !== 'new') return;
       this.requests = [];
       this.inlineChoice = false;
+      this.fireActive = false;
+      this.smoky.clear();
+      this.burning.clear();
       this.dialogueUntil = this.curtainUntil = this.introUntil = 0;
       this.onInput();
     });
@@ -168,15 +173,25 @@ class BarksRuntime {
       }
     });
     ev.on('fire:room', ({ roomId, state }) => {
+      if (state === 'smoke' || state === 'burning') this.smoky.add(roomId);
+      else this.smoky.delete(roomId);
       if (state === 'burning') this.burning.add(roomId);
       else this.burning.delete(roomId);
     });
     ev.on('threat:configure', (c) => {
       if (c.kind === 'fire' && c.active) ev.emit('bark:enter-fire', {});
-      if (c.kind === 'fire' && !c.active) this.burning.clear();
+      if (c.kind === 'fire') {
+        this.fireActive = c.active;
+        if (!c.active) {
+          this.burning.clear();
+          this.smoky.clear();
+        }
+      }
     });
     ev.on('era:change', () => {
       this.burning.clear();
+      this.smoky.clear();
+      this.fireActive = false;
       this.requests = [];
     });
     window.addEventListener('keydown', this.onInput, true);
@@ -218,7 +233,7 @@ class BarksRuntime {
     const st = this.ctx.state.state;
     const story = st.systems.story;
     const c = { era: this.ctx.era.current, flags: st.flags, chapter: story?.chapter ?? null, beat: story?.beat ?? null, clues: st.inventory.clues };
-    const matching = lines.filter((l) => matchTrigger(l, name, payload, c) && this.allowedSpeaker(l.speaker) && this.allowed(l));
+    const matching = lines.filter((l) => matchTrigger(l, name, payload, c) && this.allowedRequest(l, name));
     if (!matching.length) return;
     const callout = calloutGroup(matching[0]!);
     // The guide's waiting bark and call-out share an event, but can both be pending.
@@ -229,6 +244,22 @@ class BarksRuntime {
       const ordinary = this.requests.findIndex((r) => r.callout === null);
       this.requests.splice(Math.max(0, ordinary), 1);
     }
+  }
+
+  private idleQuiet(): boolean {
+    const { state, ui } = this.ctx;
+    return !!ui.cards?.climax || !!ui.hud.acting?.('combat') || !!ui.hud.acting?.('hunt') ||
+      this.inlineChoice || this.fireActive || state.state.systems.fx?.fire?.active === true ||
+      this.room?.some((room) => this.smoky.has(room)) === true;
+  }
+
+  private allowedRequest(line: DialogueLine, event: string): boolean {
+    if (!this.allowedSpeaker(line.speaker) || !this.allowed(line)) return false;
+    if (event === 'bark:idle' || event === 'bark:npc-near') {
+      if (this.idleQuiet()) return false;
+      if (line.speaker !== 'laub' && this.ctx.npcIdleSpeaker?.(line.speaker) !== true) return false;
+    }
+    return true;
   }
 
   private allowed(line: DialogueLine): boolean {
@@ -295,7 +326,7 @@ class BarksRuntime {
     // idle: no movement, no look, no key / click
     const pl = ctx.player;
     const moved = Math.hypot(pl.position.x - this.lastInput.x, pl.position.z - this.lastInput.z) > 0.05 || Math.abs(pl.yaw - this.lastInput.yaw) > 0.01 || Math.abs(pl.pitch - this.lastInput.pitch) > 0.01;
-    if (moved) {
+    if (moved || this.idleQuiet()) {
       this.lastInput = { x: pl.position.x, z: pl.position.z, yaw: pl.yaw, pitch: pl.pitch };
       this.onInput();
     } else if (ctx.ui.modals.count === 0) {
@@ -314,7 +345,7 @@ class BarksRuntime {
     for (; i >= 0; i = this.nextRequest(s)) {
       const r = this.requests[i]!;
       this.requests.splice(i, 1);
-      const lines = r.lines.filter((l) => this.allowedSpeaker(l.speaker) && this.allowed(l));
+      const lines = r.lines.filter((l) => this.allowedRequest(l, r.key));
       const line = chooseBark(lines, s.mem, s.t, Math.random, r.callout ? CALLOUT_COOLDOWN : undefined);
       if (!line) continue;
       this.say(line);

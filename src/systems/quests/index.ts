@@ -1273,7 +1273,9 @@ class QuestRuntime {
     const o = lead?.obj ?? null;
     const q = lead?.quest ?? null;
     // a quest step, or (no quest objective leads) the story's own line
-    const key = q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${this.rawLead?.label ?? lead.label}` : '';
+    const instruction = ctx.state.state.systems.story?.objective;
+    const instructed = !!instruction?.text && !lead?.target && lead?.label === instruction.text;
+    const key = instructed ? '' : q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${this.rawLead?.label ?? lead.label}` : '';
     const p = ctx.player.position;
     const d = lead?.target ? Math.hypot(lead.target.x - p.x, lead.target.z - p.z) : null;
     const listening = this.listeningTo !== null && o?.clue === this.listeningTo;
