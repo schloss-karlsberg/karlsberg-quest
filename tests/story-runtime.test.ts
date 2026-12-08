@@ -1162,7 +1162,7 @@ describe('the frost patrol on Continue', () => {
     game.events.emit('game:start', { resumed: true });
     expect(packs).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: 'pack', active: true, mode: 'patrol' }));
     game.tick();
-    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.leise', x: 1478, z: -584 });
+    expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.reagieren', x: 1500, z: -542 });
 
     game.events.emit('hunt:alert', { level: 1, state: 'chasing' });
     game.tick();
@@ -1190,6 +1190,9 @@ describe('the frost patrol on Continue', () => {
     game.events.on('threat:configure', packs);
     game.player.teleport(1500, -542);
     game.events.emit('game:start', { resumed: true });
+    game.tick();
+    expect(game.state.state.systems.story?.objective?.id).toBe('k2.reagieren');
+    game.player.setStance('crouch');
     game.tick();
     expect(game.state.state.systems.story?.objective?.id).toBe('k2.leise');
     game.player.teleport(1478, -584);

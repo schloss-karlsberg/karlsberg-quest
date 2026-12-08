@@ -643,3 +643,18 @@ it.each([[1222, -1118], [1272, -968], [1040, -902], [843, -883]])(
     expect(state.state.systems.story?.objective?.id).toBe('k2.parterre');
   },
 );
+
+it('fills the February lantern on crossing the Parkzaun but leaves it for the player to light', async () => {
+  const { ctx, element, era, events, player, state, lamp } = setup();
+  await initStory(ctx, element);
+  player.position.set(1672, 0, -408);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_0' };
+  state.mutable.inventory.clues.push('clue.k2.marlene');
+  events.emit('game:start', { resumed: true });
+  lamp.setOil(0.25);
+  era.set('1793-02');
+  story.update(0.1);
+  story.update(0.1);
+  expect(state.state.systems.story?.beat).toBe('k2_1');
+  expect(lamp.state()).toMatchObject({ lit: false, oil: 1 });
+});

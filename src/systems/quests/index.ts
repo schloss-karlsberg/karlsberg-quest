@@ -101,7 +101,7 @@ const BEACON_RANGE = 200;
 /** A tracked side goal this close (m) gets its own silver waymark. */
 const SIDE_MARK_RANGE = 90;
 
-const PATROL_ROUTE_STEPS = new Set(['k2.allee', 'k2.leise', 'k2.lauf']);
+const PATROL_ROUTE_STEPS = new Set(['k2.allee', 'k2.reagieren', 'k2.leise', 'k2.lauf']);
 const KARLSLUST_STEPS = new Map([
   ['k1.lichter', 'lichter'], ['k1.karlslust-retry', 'rondell'], ['k1.rondell', 'rondell'],
   ['k1.feuerwerk', 'rondell'], ['k1.seite', 'seite'],

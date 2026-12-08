@@ -896,7 +896,7 @@
     {
       "id": "laub.k2.augen",
       "speaker": "laub",
-      "text_de": "Nicht bewegen. Licht aus. Die sehen das Licht, nicht Sie.",
+      "text_de": "Halt. Licht aus und runter. Dann am Rand zur Hecke.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k2",

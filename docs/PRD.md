@@ -922,3 +922,7 @@ encounters yield the active parforce corridor and can be completed when the hunt
 The tracker and lead marker use the same active step and omit controls the player has
 already used. Unmarked bonus objectives stay in the quest log. They no longer look
 like the next required action in the tracker.
+
+February fills the lantern without lighting it. At the patrol the player stops and gets
+dark and low before the tracker points around the sentries to the hedge. July's firelight
+brief tells the player to leave the lantern off.

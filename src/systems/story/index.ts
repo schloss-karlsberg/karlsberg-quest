@@ -1537,7 +1537,8 @@ class StoryRuntime {
       // hunt's lantern burns `seconds`; the pack (if any) keeps its configuration
       const pack = s.threats.pack;
       if (a.seconds) this.configureThreat(pack?.active ? { ...pack, seconds: a.seconds } : { kind: 'pack', active: false, seconds: a.seconds });
-      ctx.events.emit('lantern:request', { lit: true, refill: m.value === 0 });
+      const lit = a.light !== false || (!!prev && ctx.player.stats.lanternLit);
+      ctx.events.emit('lantern:request', { lit, refill: m.value === 0 });
     } else if (METER_THREAT[a.id]) {
       this.configureThreat({ kind: METER_THREAT[a.id]!, active: true, intensity: a.intensity, center: a.center, radius: a.radius, seconds: a.seconds });
     }
