@@ -989,9 +989,18 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
     window.kq!.step(4);
   });
   await shot(page, '02a-enge');
-  await fight(page, 'k1.enge', { hits: 4 });
-  await upd(page, 150);
-  await fight(page, 'k1.enge.2', { hits: 4 });
+  for (const [group, count] of [['k1.enge', 3], ['k1.enge.2', 4]] as const) {
+    const ready = await page.evaluate((id) => {
+      const k = window.kq!;
+      const { __cna } = window as unknown as import('./prolog').QW;
+      return __cna.until(() => k.combat!.enemies().some((e) => e.group === id), 30);
+    }, group);
+    expect(ready, group).toBe(true);
+    if (group === 'k1.enge') {
+      expect(await page.evaluate(() => window.kq!.story!.shown())).toContain('laub.k1.enge.kreis');
+    }
+    expect(await fight(page, group, { hits: 4 })).toBe(count);
+  }
   await upd(page, 20);
   expect(await beat(page)).toBe('k1_14c');
   expect(await page.evaluate(() => window.kq!.hunt!.state()?.mode)).toBe('parforce');
