@@ -906,7 +906,7 @@ a nose icon and the directional „[Schnüffeln]“ caption mark the window. The
 it at least 1.25 game seconds early (2.5 seconds and a stillness hint on the first sniff of
 the session). The active sniff lasts 2.5 seconds, then the pack waits at least 7 seconds
 plus a seeded delay before another. Gentle mode uses a 1.5-second sniff and a minimum
-14-second gap. Karlslust teaches once per crossing. The other patrols can sniff twice.
+14-second gap. Karlslust and February sniff once per crossing. The July patrols can sniff twice.
 
 A crouched, dark player moving faster than 0.2 m/s within 14 m can draw the same three-second
 growl as before. Walls block the sniff and a prone player can keep crawling. Staff strikes

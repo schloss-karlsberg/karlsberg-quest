@@ -50,6 +50,7 @@ export type FinaleOutcome = 'gathered' | 'returned' | 'calmed' | 'faded';
 export interface SimWorld extends SenseWorld {
   /** Push a circle out of buildings. */
   collide?(x: number, z: number, r: number): { x: number; z: number };
+  /** Clear of solid walls that the coarse sight raster can miss. */
   scentClear?(a: XZ, b: XZ): boolean;
   bounds?(): { x0: number; z0: number; x1: number; z1: number };
   /** Snow: where no print can be laid (and a trail ends). Default: water only. */
@@ -462,11 +463,13 @@ export class PackSim {
     this.sniffHound.noseUp = false;
     this.sniffHound = null;
     const gap = this.opt.gentle ? PATROL_SNIFF.gentleGap : PATROL_SNIFF.gap;
-    this.nextSniff = this.sniffs >= (this.opt.nose?.single ? 1 : PATROL_SNIFF.limit) ? Infinity : Math.max(this.time, this.sniffEnd) + gap + this.sniffRng.range(0, PATROL_SNIFF.jitter);
+    const limit = this.opt.nose?.single ? 1 : PATROL_SNIFF.limit;
+    this.nextSniff = this.sniffs >= limit ? Infinity : this.sniffEnd + gap + this.sniffRng.range(0, PATROL_SNIFF.jitter);
   }
 
   private clearPath(a: Agent, p: PlayerSense): boolean {
-    return this.world.scentClear?.(a, p) !== false && lineOfSight(this.world, a.x, a.y + 0.75, a.z, p.x, p.y + TARGET_HEIGHT[p.stance], p.z, 0.5) > 0;
+    return this.world.scentClear?.(a, p) !== false &&
+      lineOfSight(this.world, a.x, a.y + 0.75, a.z, p.x, p.y + TARGET_HEIGHT[p.stance], p.z, 0.5) > 0;
   }
 
   private patrolGrowl(a: Agent, p: XZ): void {
@@ -509,7 +512,7 @@ export class PackSim {
     }
     if (!sneaking || this.time < this.nextSniff) return;
     const nose = this.hounds[this.opt.nose.hound];
-    if (!nose || nose.scatterT || Math.hypot(nose.x - p.x, nose.z - p.z) > PATROL_SNIFF.range ||
+    if (!nose || (nose.scatterT ?? 0) > 0 || Math.hypot(nose.x - p.x, nose.z - p.z) > PATROL_SNIFF.range ||
         this.hounds.some((h) => Math.hypot(h.x - p.x, h.z - p.z) <= FREEZE_SEEN) || !this.clearPath(nose, p)) {
       this.sniffReady = null;
       return;
@@ -1566,6 +1569,8 @@ export class PackSim {
    * walks into its new places instead of re-appearing.
    */
   switchMode(o: Partial<PackOptions>, makeCtl: MakeController): void {
+    this.finishSniff();
+    this.noseOnSideBeat = false;
     this.opt = { ...this.opt, ...o };
     this.tune = makeTuning(this.opt);
     if (this.trail) this.endTrail(false);

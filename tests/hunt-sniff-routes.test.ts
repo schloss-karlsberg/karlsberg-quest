@@ -12,6 +12,7 @@ import { PATROL_SNIFF } from '../src/systems/hunt/sniff';
 import { Rng, hashSeed } from '../src/systems/hunt/rng';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import hunt from '../src/systems/hunt';
+import interiors from '../src/systems/interiors';
 import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
@@ -149,7 +150,7 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
     const answer = ['watch', 'answer', 'late', 'upright', 'random'].includes(way) &&
       (way !== 'late' || time >= lateAt || sniffs === 0) && (hunt.warningLeft > 0 || hunt.settleLeft > 0);
     const hold = answer || (way === 'watch' && sniff) || (way === 'late' && sniff && time >= lateAt) || (way === 'random' && time < idleUntil);
-    Object.assign(stop, hold ? { at: time, seconds: Infinity } : { at: Infinity, seconds: 0 });
+    Object.assign(stop, hold ? { at: (ticks - 0.5) / 60, seconds: Infinity } : { at: Infinity, seconds: 0 });
   }, undefined, {
     crouch, movementEvents: ctx.events, stop,
     interrupted: () => !!caught() || ticks > 210 * 60,
@@ -162,6 +163,9 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
   const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace };
   hunt.dispose();
   quests.dispose();
+  interiors.dispose();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
   return result;
 }
 
@@ -174,7 +178,7 @@ afterEach(() => {
 
 describe('sniff on the real campaign marker', () => {
   it.each(patrols)('$id gives an attentive walker a safe crossing', (leg) => {
-    for (const seed of full ? Array.from({ length: 15 }, (_, i) => i) : [0]) {
+    for (const seed of full ? Array.from({ length: 15 }, (_, i) => i) : [0, 4]) {
       const baseline = cross(leg, 'watch', seed, false);
       const watch = cross(leg, 'watch', seed, true);
       const never = cross(leg, 'never', seed, true);
@@ -182,14 +186,17 @@ describe('sniff on the real campaign marker', () => {
       expect(watch.reached && !watch.caught, detail).toBe(true);
       expect(watch.growls, detail).toBe(0);
       expect(watch.sniffs, detail).toBeGreaterThanOrEqual(1);
-      expect(watch.sniffs, detail).toBeLessThanOrEqual(leg.id === 'k1_11' ? 1 : 2);
+      expect(watch.sniffs, detail).toBeLessThanOrEqual(leg.chapter === 'k3' ? 2 : 1);
       expect(watch.seconds / baseline.seconds, detail).toBeLessThanOrEqual(1.27);
       if (seed === 0) expect(never.growls, detail).toBeGreaterThan(0);
     }
   }, 300_000);
 
   it.skipIf(!full).each(patrols)('$id reports 15 paired patrol seeds', (leg) => {
-    const rows = [];
+    const rows: Array<{
+      way: Way; enabled: boolean; caught: number; warned: number; reached: number;
+      minSniffs: number; maxSniffs: number; seconds: string; closest: string;
+    }> = [];
     for (const way of ways) for (const enabled of [false, true]) {
       const totals = { caught: 0, warned: 0, reached: 0, minSniffs: Infinity, maxSniffs: 0, seconds: 0, closest: Infinity };
       for (let seed = 0; seed < 15; seed++) {
@@ -205,5 +212,15 @@ describe('sniff on the real campaign marker', () => {
       rows.push({ way, enabled, ...totals, seconds: totals.seconds.toFixed(1), closest: totals.closest.toFixed(1) });
     }
     console.table(rows);
+    const results = (way: Way, enabled: boolean) => rows.find((row) => row.way === way && row.enabled === enabled)!;
+    expect(results('watch', true)).toMatchObject({ caught: 0, warned: 0, reached: 15 });
+    expect(results('never', true).warned).toBeGreaterThan(7);
+    expect(results('never', true).caught).toBeLessThanOrEqual(3);
+    expect(results('answer', true).caught).toBeLessThanOrEqual(2);
+    expect(results('late', true).caught).toBeLessThanOrEqual(3);
+    for (const way of ['upright', 'lit'] as const) {
+      const { caught, warned } = results(way, false);
+      expect(results(way, true)).toMatchObject({ caught, warned });
+    }
   }, 600_000);
 });

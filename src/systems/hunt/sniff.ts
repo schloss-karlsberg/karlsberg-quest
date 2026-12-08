@@ -27,7 +27,7 @@ export interface PatrolNose {
 export function patrolNose(era: string, center: XZ): PatrolNose | undefined {
   const { x, z } = center;
   if (era === '1789' && x === 1856 && z === 289) return { hound: 0, single: true, beat: { a: { x: 1848, z: 282 }, b: { x: 1848, z: 292 } } };
-  if (era === '1793-02' && x === 1488 && z === -572) return { hound: 0, beat: { a: { x: 1473, z: -570 }, b: { x: 1477, z: -573 } } };
+  if (era === '1793-02' && x === 1488 && z === -572) return { hound: 0, single: true, beat: { a: { x: 1473, z: -570 }, b: { x: 1477, z: -573 } } };
   if (era === '1793-07' && x === 1305 && z === -1237) return { hound: 1, beat: { a: { x: 1299, z: -1228 }, b: { x: 1301, z: -1232 } } };
   if (era === '1793-07' && x === 1285 && z === -1468) return {
     hound: 0,

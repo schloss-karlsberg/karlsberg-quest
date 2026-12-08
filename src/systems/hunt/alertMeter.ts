@@ -5,6 +5,7 @@
  * (`PackSim.state`, `warningLeft`, `settleLeft`) and changes no rule:
  *
  * - hidden while the pack is calm and settled;
+ * - „Schnüffelt · still“: a nose and the time until the sniff ends;
  * - „Knurren · 3“: a growl, the bar runs out with the three-second warning window;
  * - „Wittert“: noticed without a warning (a wary patrol, a hound going to look);
  * - „Warten“: calmed down, the eye closes and the bar drains over the six-second settle;
@@ -133,7 +134,8 @@ export function huntMeterView(r: PatrolReading | null, mem: MeterMemory, o: { re
  * the lantern out), so with the lantern lit putting it out comes first. With the lantern out it is
  * left out.
  */
-export function growlHintText(input: ActionLabelInput, lanternLit: boolean): string {
+export function growlHintText(input: ActionLabelInput, lanternLit: boolean, crouched = false): string {
+  if (!lanternLit && crouched) return t('hunt.meter.hint.crouched');
   if (input.touchMode) return t(lanternLit ? 'hunt.meter.hint.lit.touch' : 'hunt.meter.hint.touch');
   const crouch = actionLabel(input, 'crouch', 0, 'KeyC');
   return lanternLit

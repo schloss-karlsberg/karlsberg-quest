@@ -1283,6 +1283,7 @@ class Hunt {
     const s = ctx.settings.state;
     const view = huntMeterView(sim, this.meterMem, { reducedMotion: s.reducedMotion, reducedFlash: s.reducedFlash === true, staged: ctx.ui.hud.staged });
     this.meterView = view;
+    // The chip exposes its cue on game ticks, including when a browser test draws on request.
     if (this.meter.el.dataset.cue !== view.cue) this.meter.el.dataset.cue = view.cue;
     ctx.ui.cards.patrolReading = view.cue === 'sniff' || view.cue === 'growl' || view.cue === 'settle' || view.cue === 'clear';
     if (!view.teach) return;
@@ -1290,7 +1291,8 @@ class Hunt {
     this.captionAt.set('hunt.sound.growl', ctx.loop.time);
     // a teaching line, not a sound caption (speaker '' rather than null): the paws and barks that
     // follow a growl must not rotate it out of the caption box after its 1.5 s minimum
-    ctx.ui.hud.subtitle('', growlHintText(ctx.input, this.slice().lantern.lit && !this.lanternUnavailable()), 7000);
+    const lit = this.slice().lantern.lit && !this.lanternUnavailable();
+    ctx.ui.hud.subtitle('', growlHintText(ctx.input, lit, ctx.player.stance === 'crouch'), 7000);
   }
 
   private emitAlert(sim: PackSim): void {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { huntMeterView, MeterMemory } from '../src/systems/hunt/alertMeter';
+import { growlHintText, huntMeterView, MeterMemory } from '../src/systems/hunt/alertMeter';
+import { DEFAULT_BINDINGS } from '../src/player/input';
 import { makeMode } from '../src/systems/hunt/modes';
 import type { PlayerSense } from '../src/systems/hunt/perception';
 import { PackSim } from '../src/systems/hunt/sim';
@@ -99,6 +100,13 @@ describe('patrol nose', () => {
     sim.fightNoise(p.x, p.z, p);
     expect(step(dt).some((event) => event.type === 'bay')).toBe(false);
     expect(sim.state).toBe('calm');
+  });
+
+  it('teaches an already crouched player to stop, on keyboard and touch', () => {
+    for (const touchMode of [false, true]) {
+      expect(growlHintText({ touchMode, bindings: DEFAULT_BINDINGS }, false, true))
+        .toBe('[Knurren] Still stehen. Warten, bis das Auge zu ist.');
+    }
   });
 
   it('uses a non-pulsing nose cue even with motion and flash enabled', () => {

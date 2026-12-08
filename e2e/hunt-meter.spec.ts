@@ -194,7 +194,7 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
     k.lantern!.toggle(false);
     k.ctx.player.setStance('crouch');
     k.hunt!.placeInView(0, 10, 125);
-    k.step(10);
+    k.step(45);
   }, ALLEE);
   expect(await meterState(page)).toMatchObject({ cue: 'sniff', label: 'Schnüffelt · still', pulse: false });
   await drawOnce(page);
