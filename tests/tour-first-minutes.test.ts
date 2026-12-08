@@ -200,7 +200,7 @@ describe('the hand-over into „Der Hof“ (R20-3)', () => {
   const t20 = beat('t20');
   it('shows the tour\'s completion as one labelled level card and waits for the slot to clear', () => {
     expect(tour.ownsCompletion).toBe(true);
-    expect(t20.enter!.filter((a) => a.do === 'xp')).toEqual([{ do: 'xp', amount: 549, reason: 'story:tour', label: 'Die Führung abgeschlossen' }]);
+    expect(t20.enter!.filter((a) => a.do === 'xp')).toEqual([{ do: 'xp', amount: 539, reason: 'story:tour', label: 'Die Führung abgeschlossen' }]);
     expect(actionsOf(t20).some((a) => a.do === 'say')).toBe(false);
     const done = (t: number, noticesClear: boolean) => evaluate(t20.complete, env({ era: '1789', noticesClear }), {}, 'c', t);
     expect(done(4, true)).toBe(false);

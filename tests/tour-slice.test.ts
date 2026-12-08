@@ -321,7 +321,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     // the completion: one labelled level card, the skills with Laub's remarks kept for first use
     expect(h.beat()).toBe('t20');
     expect(h.flags['combat.training']).toBeUndefined();
-    expect(h.sent.map(({ a }) => a)).toContainEqual({ do: 'xp', amount: 549, reason: 'story:tour', label: 'Die Führung abgeschlossen' });
+    expect(h.sent.map(({ a }) => a)).toContainEqual({ do: 'xp', amount: 539, reason: 'story:tour', label: 'Die Führung abgeschlossen' });
     expect(h.sent.map(({ a }) => a).filter((a) => a.do === 'skill')).toEqual([
       { do: 'skill', id: 'relief', tier: 3, remark: 'use' },
       { do: 'skill', id: 'kartograf', tier: 1, remark: 'use' },

@@ -153,6 +153,11 @@
             { "do": "say", "id": "imhoff.t.foto.spaeter", "speaker": "imhoff", "text": "Na gut, dann später eins.", "wait": true },
             { "do": "flag", "set": { "tour.gruppenfoto.fertig": true } }
           ]
+        },
+        {
+          "id": "station1-xp",
+          "when": { "any": [{ "flag": "tour.gruppenfoto" }, { "flag": "tour.gruppenfoto.fertig" }] },
+          "do": [{ "do": "xp", "amount": 10, "reason": "story:tour", "label": "Erste Station geschafft" }]
         }
       ],
       "timerWhile": { "not": { "photo": { "within": 8 } } },
@@ -614,7 +619,7 @@
         { "do": "item", "item": "item.lampenoel", "count": 1, "quiet": true },
         { "do": "skill", "id": "relief", "tier": 3, "remark": "use" },
         { "do": "skill", "id": "kartograf", "tier": 1, "remark": "use" },
-        { "do": "xp", "amount": 549, "reason": "story:tour", "label": "Die Führung abgeschlossen" },
+        { "do": "xp", "amount": 539, "reason": "story:tour", "label": "Die Führung abgeschlossen" },
         { "do": "item", "item": "item.p.seite", "delay": 1 }
       ],
       "complete": { "all": [{ "timer": 5 }, { "any": [{ "notices": "clear" }, { "timer": 30 }] }] },

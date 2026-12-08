@@ -268,7 +268,7 @@ describe('saves from the old opening (a look at 1789, back to the present, a sec
     game.tick(14);
     expect(game.at()).toBe('k1/k1_0b');
     expect(game.current.era).toBe('1789');
-    expect(game.ran).toContainEqual({ do: 'xp', amount: 549, reason: 'story:tour', label: 'Die Führung abgeschlossen' });
+    expect(game.ran).toContainEqual({ do: 'xp', amount: 539, reason: 'story:tour', label: 'Die Führung abgeschlossen' });
     expect(game.ran.some((a) => a.do === 'fade' && a.to === 1)).toBe(false);
   });
 

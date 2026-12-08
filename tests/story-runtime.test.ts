@@ -701,7 +701,7 @@ it('keeps the February side quest and its map destination reachable under the re
   expect(game.ctx.ui.hud.questSideGoals).toContainEqual({ x: 1138, z: -931, text: 'Lichter im Wald' });
 });
 
-it.each([true, false])('shows the tour’s first Codex card by two minutes (group photo taken: %s)', async (takePhoto) => {
+it.each([true, false])('shows the tour’s first Codex card and XP by two minutes (group photo taken: %s)', async (takePhoto) => {
   const game = await boot(createInitialState(), { withChronik: true, reducedMotion: true });
   const dialogue = game.dialogue();
   const hud = { inAction: false, showToast: vi.fn(), holdToast: noop, closeToast: noop };
@@ -718,6 +718,8 @@ it.each([true, false])('shows the tour’s first Codex card by two minutes (grou
   let greeted = false;
   let tookPhoto = false;
   let rewardAt = Infinity;
+  const xp: { at: number; amount: number }[] = [];
+  game.events.on('xp:grant', ({ amount }) => xp.push({ at: elapsed, amount }));
   for (; elapsed < 120; elapsed += 0.1) {
     if (elapsed < 20 && dialogue.state().beat === 't1') player.teleport(524, -770);
     if (!greeted && game.state.state.flags['tour.station1.ready']) {
@@ -741,7 +743,12 @@ it.each([true, false])('shows the tour’s first Codex card by two minutes (grou
   expect(dialogue.state().beat).toBe('t3');
   expect(unlocked).toHaveBeenCalledExactlyOnceWith({ factId: 'cx.39', noXp: true });
   expect(rewardAt).toBeLessThan(120);
-  if (process.env.KQ_R22_REPORT) console.log({ takePhoto, rewardAt });
+  expect(xp).toEqual([{ at: expect.any(Number), amount: 10 }]);
+  expect(xp[0]!.at).toBeLessThan(120);
+  if (process.env.KQ_R23_REPORT) console.log({ takePhoto, firstXpAt: xp[0]!.at, rewardAt });
+  dialogue.goto('tour', 't20');
+  for (let i = 0; i < 80; i++) game.tick(0.1);
+  expect(xp.reduce((sum, grant) => sum + grant.amount, 0)).toBe(549);
 });
 
 it('ages the tour dog caption, guide barks and sprint hint while the visitor walks', async () => {

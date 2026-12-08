@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-08 | **First station XP.** The group photo or its lapse pays 10 XP and the tour’s completion grant is 539 XP. |
 | unreleased | 2026-12-08 | **Tour camera.** The viewfinder appears as the phone comes up and names the shutter. E, click and touch Aktion take the picture. |
 | unreleased | 2026-12-08 | **First Foliant.** A hold-and-release lesson and a slower attack teach Wuchthieb. Quest escorts dissolve with their defeated group. Two caches near the Zwinger route field at most three enemies. |
 | unreleased | 2026-12-08 | **Die Enge.** An amber boundary and Laub’s opening line explain where to fight. The pack warns on the first outward crossing before it can bite. |
