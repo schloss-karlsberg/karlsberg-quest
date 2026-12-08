@@ -2597,7 +2597,9 @@ Each RPG track adds its own subsection here when it fills its system in.
   player who reaches the ring or passes a bend advances along the path. Tight turns retain the
   incoming bearing until the outgoing leg opens. Search retries are paced and off-route movement
   can trigger a new search. A failed search keeps the direct objective marker in view.
-  The indoor door graph (`world.routeTo`) leads to the next entrance, room or stair. Outside
+  The indoor door graph (`world.routeTo`) leads to the next entrance, room or stair.
+  Live enemies reuse nearby ground goals. Indoor legs use the selected doorway and source room as
+  part of the route key, so changes of doorway cannot retain a previous crossing. Outside
   approaches prefer doors of the destination building connected to the target room. A doorway
   keeps its crossing direction through the reveal, and a room route stays in the room and its
   selected opening. Story marker coordinates inherit the quest objective's room even after the
