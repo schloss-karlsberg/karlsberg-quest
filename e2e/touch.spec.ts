@@ -639,7 +639,8 @@ test.describe('touch at the Chapter 4 kennel', () => {
     expect(Math.min(...hounds.lie)).toBe(1);
     expect(Math.min(...hounds.dim)).toBeGreaterThan(0.98);
     if (reviewShots) await page.screenshot({ path: `${SCREENS}/touch-k4-horn-blown.png` });
-    await run(page, 14);
+    // Jost's last line is heard out before the dawn
+    await run(page, 25);
     expect(await page.evaluate(() => window.kq!.story!.state().beat)).toBe('k4_14');
   });
 });

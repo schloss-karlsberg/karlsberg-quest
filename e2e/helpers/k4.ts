@@ -634,8 +634,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   }
   await expect(prompt).toContainText('halten – Horn blasen');
   expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 0, finished: false, auto: false });
-  expect(await page.evaluate(() => window.kq!.quests!.lead()?.label ?? window.kq!.state().systems.story?.objective?.text))
-    .toContain('Horn blasen: drei lange Töne');
+  expect(await page.evaluate(() => window.kq!.state().systems.story?.objective?.text)).toContain('Horn blasen: drei lange Töne');
   // a tap is no note: it breaks off and the hounds stay propped up, listening
   await page.evaluate(() => window.kq!.press('KeyE', 30));
   await run(page, 0.2);
