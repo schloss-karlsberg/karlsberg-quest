@@ -177,7 +177,8 @@ export class Waymark {
           const w = Math.max(...parts.map((r) => r.right)) - left;
           const h = Math.max(...parts.map((r) => r.bottom)) - top;
           const docks = visibleHudRects([
-            '.kq-dock-vitals', '.kq-dock-feed > * > *', '.kq-minimap', '.kq-touch .kq-t-btn',
+            // The compact consumable row can make the vital panels wider than their dock.
+            '.kq-dock-vitals > *', '.kq-dock-feed > * > *', '.kq-minimap', '.kq-touch .kq-t-btn',
             '.kqq-tq-title', '.kqq-to', '.kq-fx-gauge:not(.off)', '.kq-subtitles .line',
             '.kq-prompt.show', '.kqs-bussole.kqs-show', '.kq-hunt-arrow > :is(svg, span)',
           ].join(', '));
