@@ -953,7 +953,7 @@ export class FollowMode implements ModeController {
 // =============================================================================================
 
 /** Stand geometry (m): the arc behind, the blockers ahead, where breaking out begins. */
-export const STAND = { arc: 15, arcSpread: 2.4, block: 12, blockLat: 4.5, engage: 14, leash: 22, ahead: 7, behind: 8, side: 11 };
+export const STAND = { arc: 15, arcSpread: 2.4, block: 12, blockLat: 4.5, engage: 14, leash: 22, ahead: 7, behind: 8, side: 11, warningSeconds: 1.25 };
 
 /**
  * K1 finale "Die Enge": the pack has run you into a narrow place (`target`) and holds you there.
@@ -975,6 +975,9 @@ export class StandMode implements ModeController {
   private barkT = 1;
   /** The player's distance to the centre on the previous step (−1 = none yet). */
   private lastPd = -1;
+  private warned = false;
+  private warningLeft = 0;
+
 
   constructor(
     private readonly sim: PackSim,
@@ -1086,7 +1089,13 @@ export class StandMode implements ModeController {
       // of the ring or is pushed by a blow while fighting the strays is not slipping away
       const leaving = this.lastPd >= 0 && pd > this.lastPd + 0.004;
       const breaking = outside && leaving;
-      if (breaking && sim.canLunge() && !p.flying) {
+      this.warningLeft = Math.max(0, this.warningLeft - dt);
+      if (breaking && !p.flying && !this.warned && nearest) {
+        this.warned = true;
+        this.warningLeft = STAND.warningSeconds;
+        sim.emit({ type: 'stand-warning', idx: sim.agents.indexOf(nearest) });
+      }
+      if (breaking && this.warningLeft === 0 && sim.canLunge() && !p.flying) {
         // the nearest hound on that side springs
         let best: Agent | null = null;
         let bd = Infinity;
@@ -1100,7 +1109,7 @@ export class StandMode implements ModeController {
         }
         if (best && bd < 9) sim.beginLunge(best, p);
       }
-      if (pd > STAND.leash && nearest && !p.flying) sim.catchBy(nearest);
+      if (pd > STAND.leash && this.warningLeft === 0 && nearest && !p.flying) sim.catchBy(nearest);
       this.hornT -= dt;
       if (this.hornT <= 0) {
         this.hornT = sim.rng.range(13, 18);

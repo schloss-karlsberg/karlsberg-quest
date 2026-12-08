@@ -55,9 +55,8 @@ it('without a photo Gerold waits a minute before his last call, and the stop mov
   expect(evaluate(tip.when, env(Infinity, briefed), {}, 'w', 59)).toBe(false);
   expect(evaluate(tip.when, env(Infinity, briefed), {}, 'w', 60)).toBe(true);
   expect(evaluate(tip.when, env(Infinity, { ...briefed, 'tour.reh.photo': true }), {}, 'w', 40)).toBe(false);
-  // the hint names the photo action (its key or touch button) and leaves time to use it
-  const prompt = tip.do.find((a) => a.do === 'prompt') as { action?: string; touch?: string };
-  expect(prompt.action).toBe('photo');
-  expect(prompt.touch).toContain('Fotomodus');
-  expect(60 - 38).toBeGreaterThanOrEqual(15);
+  // The last call leaves the current instruction intact. The close-approach cue owns the button hint.
+  expect(tip.do.some((a) => a.do === 'prompt')).toBe(false);
+  const close = t10.on!.find((reaction) => reaction.id === 'handy')!;
+  expect(close.do).toContainEqual(expect.objectContaining({ do: 'prompt', action: 'photo', touch: 'Fotomodus öffnen' }));
 });

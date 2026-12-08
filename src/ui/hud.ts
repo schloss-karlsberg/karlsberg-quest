@@ -524,7 +524,7 @@ export class Hud {
     }
     const line: SubtitleLine = {
       // a sound caption („[Hitze …]“) is marked: the phone boss band folds older ones away (touch.css)
-      el: h(inViewfinder ? 'div.kq-finder-caption' : speaker === null ? 'div.kq-sub-sound' : 'div', h('span.line', [speaker ? h('span.who', speaker) : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
+      el: h(inViewfinder ? 'div.kq-finder-caption' : speaker === null ? 'div.kq-sub-sound' : 'div', h('span.line', [speaker ? h('span.who', speaker) : null, speaker ? ' · ' : null, text, fiction ? h('span.fiction', ' (Fiktion)') : null])),
       key,
       ms,
       shownAt: 0,

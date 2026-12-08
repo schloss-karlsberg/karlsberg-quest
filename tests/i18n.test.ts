@@ -43,6 +43,7 @@ describe('German string lookup', () => {
 
     const ctx = {
       params: new URLSearchParams(),
+      input: { bindings: {} },
       events: new EventBus(),
       state: new GameStateStore(createInitialState()),
       scene: new Scene(),

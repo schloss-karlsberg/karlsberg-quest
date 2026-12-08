@@ -98,8 +98,8 @@ test.describe('photo mode', () => {
     await page.screenshot({ path: `${SCREENS}/photo-frame-2x.png` });
     await page.evaluate(() => window.kq!.photo!.zoom(1));
     await page.waitForTimeout(600);
-    // The phone uses the attack binding as its shutter.
-    await page.keyboard.press('KeyK');
+    // E uses the same shutter as click and the touch action button.
+    await page.keyboard.press('KeyE');
     await expect(page.getByTestId('photo-card')).toBeVisible();
     const shot = await page.evaluate(() => window.kq!.photo!.state().lastShot);
     expect(shot, JSON.stringify(shot?.details)).not.toBeNull();

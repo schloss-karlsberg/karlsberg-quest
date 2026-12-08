@@ -44,7 +44,17 @@ vi.mock('../src/systems/progression/pages', () => ({
 }));
 vi.mock('../src/systems/story/dialogue/presenter', async (original) => ({
   ...await original<typeof import('../src/systems/story/dialogue/presenter')>(),
-  DialoguePresenter: class { clear() {} retireBeat() {} enqueue() {} update() {} expire() {} },
+  DialoguePresenter: class {
+    private ruleLeft = 0;
+    clear() { this.ruleLeft = 0; }
+    retireBeat() {}
+    enqueue(line: { id?: string }) {
+      if (line.id === 'laub.k1.enge.kreis') this.ruleLeft = 3;
+    }
+    hasLine(id: string) { return id === 'laub.k1.enge.kreis' && this.ruleLeft > 0; }
+    update(dt: number) { this.ruleLeft -= dt; }
+    expire() {}
+  },
 }));
 vi.mock('../src/systems/story/objectives', async (original) => ({
   ...await original<typeof import('../src/systems/story/objectives')>(),
@@ -74,7 +84,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function encounter(storage = new MemoryStorage(), continued?: 'auto' | 'manual') {
+async function encounter(storage = new MemoryStorage(), continued?: 'auto' | 'manual', settle = true) {
   const noop = () => {};
   const hooks: { combat?: CombatHooks } = {};
   vi.stubGlobal('window', { addEventListener: noop, removeEventListener: noop, setInterval: noop, kq: hooks });
@@ -150,6 +160,7 @@ async function encounter(storage = new MemoryStorage(), continued?: 'auto' | 'ma
   };
   tick();
   hooks.combat!.god(true);
+  if (settle && !continued) { tick(4); tick(); }
   return {
     autosaves, beats, clears, lines, live, tick, writeSave, reload, rewards, shift,
     combat: () => state.state.systems.combat!,
@@ -158,6 +169,27 @@ async function encounter(storage = new MemoryStorage(), continued?: 'auto' | 'ma
 }
 
 describe('Die Enge save and resume', () => {
+  it('states the boundary rule before the first Streuner can attack', async () => {
+    const game = await encounter(undefined, undefined, false);
+    expect(game.lines).toContain('laub.k1.enge.kreis');
+    expect(game.live(FIRST)).toHaveLength(0);
+    game.tick(4);
+    game.tick();
+    expect(game.live(FIRST)).toHaveLength(3);
+  });
+
+  it('states the boundary rule again when the player comes back after being caught', async () => {
+    const game = await encounter();
+    const rule = () => game.lines.filter((line) => line === 'laub.k1.enge.kreis').length;
+    expect(rule()).toBe(1);
+    // caught by the pack: woken today at the terrace, then back to 1789 at the Enge
+    game.shift('today', wake);
+    game.tick();
+    game.shift('1789', position);
+    game.tick();
+    expect(rule()).toBe(2);
+  });
+
   it('restores four reinforcements from a save made after the first group cleared', async () => {
     const storage = new MemoryStorage();
     const game = await encounter(storage);

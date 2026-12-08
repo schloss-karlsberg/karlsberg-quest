@@ -92,7 +92,7 @@ describe('story prompts on a touch screen', () => {
 
   it('first sends touch players to the Fotomodus button during the deer encounter', () => {
     // the first photo is the group at the car park (t2b); the deer keep their own cue
-    expect(prompts.filter((p) => p.action === 'photo').map((p) => p.touch)).toEqual(['Fotomodus oben tippen', 'Fotomodus öffnen', 'Fotomodus oben tippen']);
+    expect(prompts.filter((p) => p.action === 'photo').map((p) => p.touch)).toEqual(['Fotomodus oben tippen', 'Fotomodus öffnen']);
   });
 
   it('validator: touch must be a text, a long one warns', () => {

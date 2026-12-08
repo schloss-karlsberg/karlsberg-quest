@@ -314,6 +314,9 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       // its rule after „ · “) or the „→“ line under the quest (R22-6). This walks the shipped chains
       // rather than the scripted-step registry.
       if (lead?.quest && lead.objective) {
+        const objectiveView = vi.mocked(ctx.ui.hud.stack).mock.calls.find(([, order]) => order === 30)?.[0];
+        const control = actionLabel(ctx.input, 'shift', 0, 'KeyQ');
+        expect(objectiveView?.textContent, `${detail} story objective`).toContain(objectiveInputText(lead.label, control, ctx.input));
         const block = (tracker.mock.lastCall?.[0] ?? []).find((b) => b.id === lead.quest);
         const row = block?.objectives.find((o) => o.lead);
         if (block) {

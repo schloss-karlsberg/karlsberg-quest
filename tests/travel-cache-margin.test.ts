@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
+import k1 from '../content/quests/01-kapitel-1.quests.json';
+import k2 from '../content/quests/02-kapitel-2.quests.json';
+import k3 from '../content/quests/03-kapitel-3.quests.json';
 import quests from '../content/quests/04-kapitel-4.quests.json';
-import { escortsOf } from '../src/systems/combat/packs';
+import type { Era } from '../src/core/era';
+import { escortsOf, waveOf } from '../src/systems/combat/packs';
 import { noticeRadius } from '../src/systems/combat/sim';
 import { cacheGuardSpawn, generatePois, isMovedCache } from '../src/systems/travel/pois';
 import { follow, grounds, questMarker } from './campaign-wayfinding-fixture';
@@ -49,4 +53,50 @@ it('keeps every 1796 cache guard out of notice range of the chapter 4 marker rou
     expect(detour.reached, `${poi.id} from the route: ${detour.trace}`).toBe(true);
   }
   console.log(report.join('\n'));
+});
+
+const markedApproaches = [
+  {
+    era: '1789', chapter: 'k1',
+    points: [
+      questMarker(k1, 'q.k1.lohn', 'buch'),
+      { x: 1262, z: -1218.5, r: 4 },
+      questMarker(k1, 'q.k1.zwinger', 'bringen'),
+      questMarker(k1, 'q.k1.zwinger', 'streuner'),
+    ],
+  },
+  {
+    era: '1793-02', chapter: 'k2',
+    points: ['zaun', 'allee', 'orangerie'].map((step) => questMarker(k2, 'q.k2.spur', step)),
+  },
+  {
+    era: '1793-07', chapter: 'k3',
+    points: [
+      questMarker(k3, 'q.k3.festsaal', 'pforte'),
+      ...['streuner', 'zwinger', 'tueren'].map((step) => questMarker(k3, 'q.k3.hunde', step)),
+    ],
+  },
+] as const satisfies readonly { era: Era; chapter: string; points: readonly { x: number; z: number; r: number }[] }[];
+
+it.each(markedApproaches)('keeps large cache fights off the $chapter outdoor approaches', { timeout: 120_000 }, ({ era, chapter, points }) => {
+  const w = grounds(era, false);
+  const trace: { x: number; z: number }[] = [];
+  let from: { x: number; z: number } = points[0]!;
+  for (const goal of points.slice(1)) {
+    const walk = follow(w, from, goal, undefined, ({ position }) => {
+      trace.push({ x: position.x, z: position.z });
+    });
+    expect(walk.reached, walk.trace).toBe(true);
+    from = walk.end;
+  }
+  for (const poi of generatePois().filter((poi) => poi.era === era && poi.chapter === chapter && poi.kind === 'cache')) {
+    const request = cacheGuardSpawn(poi);
+    const group = { ...request, count: request.count! };
+    const escort = escortsOf(group);
+    const extras = [...escort, ...waveOf(group)].reduce((sum, enemy) => sum + enemy.n, 0);
+    if (group.count + extras <= 3) continue;
+    const notice = group.radius! + Math.max(noticeRadius(group.kind), ...escort.map(({ kind }) => noticeRadius(kind) + 5.5));
+    const off = trace.reduce((least, p) => Math.min(least, Math.hypot(p.x - poi.x, p.z - poi.z)), Infinity);
+    expect(off, `${poi.id} (${group.count + extras} enemies), ${off.toFixed(1)} m from route`).toBeGreaterThan(notice + 2);
+  }
 });

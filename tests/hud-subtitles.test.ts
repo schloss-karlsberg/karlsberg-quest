@@ -1,4 +1,6 @@
 import '../src/systems/hunt/strings';
+import '../src/systems/court-k1';
+import { t } from '../src/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RewardNotice } from '../src/systems/quests/hud';
 import '../src/systems/quests/strings';
@@ -79,6 +81,13 @@ function subtitleBox(hud: Hud) {
   const box = (hud.el as unknown as El).find((el) => el.className === 'kq-subtitles')!;
   return () => box.children.map((line) => line.textContent);
 }
+
+it('separates the guard’s name from the gate caption', () => {
+  const hud = new Hud();
+  const inspection = t('court.inspect.ok');
+  hud.subtitle('Ein Gardist', inspection);
+  expect(subtitleBox(hud)()).toEqual([`Ein Gardist · ${inspection}`]);
+});
 
 it('allows a keyboard tracker shorter than 80 px rather than overlapping the vitals', () => {
   expect(trackerHeight(52, 14, 1)).toBe(20);
@@ -194,21 +203,21 @@ describe('Hud subtitles', () => {
 
     // The two older dialogue lines have had their minimum time and make room; the caption stays and
     // the last line waits for a free slot.
-    expect(shown()).toEqual(['[Diane und Bijou bellen]', 'DuWas war das denn?', 'JostDiane! Bijou!']);
+    expect(shown()).toEqual(['[Diane und Bijou bellen]', 'Du · Was war das denn?', 'Jost · Diane! Bijou!']);
     hud.tickCalm(1499 / 1000);
-    expect(shown()).toEqual(['[Diane und Bijou bellen]', 'DuWas war das denn?', 'JostDiane! Bijou!']);
+    expect(shown()).toEqual(['[Diane und Bijou bellen]', 'Du · Was war das denn?', 'Jost · Diane! Bijou!']);
     // After 1.5 s the caption yields to the queued line, which is shown in order, not lost.
     hud.tickCalm(1 / 1000);
-    expect(shown()).toEqual(['DuWas war das denn?', 'JostDiane! Bijou!', 'JostDa ist doch nix.']);
+    expect(shown()).toEqual(['Du · Was war das denn?', 'Jost · Diane! Bijou!', 'Jost · Da ist doch nix.']);
   });
 
   it('queues lines in order while every visible line is still inside its minimum time', () => {
     const hud = new Hud();
     const shown = subtitleBox(hud);
     for (const n of [1, 2, 3, 4, 5]) hud.subtitle('A', `${n}`, 4000);
-    expect(shown()).toEqual(['A1', 'A2', 'A3']);
+    expect(shown()).toEqual(['A · 1', 'A · 2', 'A · 3']);
     hud.tickCalm(1500 / 1000);
-    expect(shown()).toEqual(['A3', 'A4', 'A5']);
+    expect(shown()).toEqual(['A · 3', 'A · 4', 'A · 5']);
     hud.tickCalm(4000 / 1000);
     expect(shown()).toEqual([]);
   });
@@ -244,11 +253,11 @@ describe('Hud subtitles', () => {
     hud.subtitle(null, '[1]', 4000);
     hud.subtitle(null, '[2]', 4000);
     hud.subtitle(null, '[2]', 4000);
-    expect(shown()).toEqual(['LaubJa.', 'DuJa.', '[1]']);
+    expect(shown()).toEqual(['Laub · Ja.', 'Du · Ja.', '[1]']);
     hud.tickCalm(1500 / 1000);
-    expect(shown()).toEqual(['DuJa.', '[1]', '[2]']);
+    expect(shown()).toEqual(['Du · Ja.', '[1]', '[2]']);
     hud.tickCalm(1500 / 1000);
-    expect(shown()).toEqual(['DuJa.', '[1]', '[2]']);
+    expect(shown()).toEqual(['Du · Ja.', '[1]', '[2]']);
   });
 
   it('hides prompts during a conversation and brings the story prompt back afterwards (TASK-093)', () => {
@@ -307,7 +316,7 @@ describe('Hud subtitles', () => {
     hud.subtitle('Laub', 'Willkommen.', 4000);
     expect(shown()).toEqual(['Wind rauscht.', 'Ein Bach plätschert.']);
     hud.tickCalm(1500 / 1000);
-    expect(shown()).toEqual(['Ein Bach plätschert.', 'Vögel zwitschern.', 'LaubWillkommen.']);
+    expect(shown()).toEqual(['Ein Bach plätschert.', 'Vögel zwitschern.', 'Laub · Willkommen.']);
     expect(hud.captionLines).toBe(2);
   });
 
@@ -320,9 +329,9 @@ describe('Hud subtitles', () => {
     hud.subtitle(null, 'Ein Bach plätschert.', 8000);
     hud.subtitle(null, 'Vögel zwitschern.', 8000);
     hud.tickCalm(1499 / 1000);
-    expect(shown()).toEqual(['LaubHier.', 'Wind rauscht.', 'Ein Bach plätschert.']);
+    expect(shown()).toEqual(['Laub · Hier.', 'Wind rauscht.', 'Ein Bach plätschert.']);
     hud.tickCalm(1 / 1000);
-    expect(shown()).toEqual(['LaubHier.', 'Ein Bach plätschert.', 'Vögel zwitschern.']);
+    expect(shown()).toEqual(['Laub · Hier.', 'Ein Bach plätschert.', 'Vögel zwitschern.']);
     expect(hud.captionLines).toBe(2);
     hud.tickCalm(8000 / 1000);
     expect(shown()).toEqual([]);
@@ -360,7 +369,7 @@ describe('Hud subtitles', () => {
     hud.subtitle('A', '[5]', 4000);
     cancel4();
     cancel1();
-    expect(shown()).toEqual(['A[2]', 'A[3]', 'A[5]']);
+    expect(shown()).toEqual(['A · [2]', 'A · [3]', 'A · [5]']);
     hud.tickCalm(4000 / 1000);
     expect(shown()).toEqual([]);
   });

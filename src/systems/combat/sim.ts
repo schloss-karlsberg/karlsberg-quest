@@ -390,6 +390,7 @@ export type SimEvent =
   /** A pack noticed the player together (one call for all). */
   | { type: 'packAlert'; e: Enemy; n: number }
   /** An escort drifts off once its group is undone. */
+  | { type: 'foliantLesson'; e: Enemy }
   | { type: 'drift'; e: Enemy }
   // ---- combat variety pass ----
   /** A light blow bounced off a guard (front). */
@@ -700,6 +701,12 @@ const SIGHT_EVERY = 0.2;
 /** Seconds a Steinfresser needs after a blow (the crust stands `cracked`, rules.ts `crustState`). */
 export const STONE_RECOVER = 2.2;
 const ATTACK_GAP = { min: 0.5, spread: 0.3, gentle: 0.9, land: 1.0, gentleLand: 1.4, stoneLand: 2.4 } as const;
+/**
+ * The save's first Foliant teaches the Wuchthieb (round 24b): it walks in slower, waits before its
+ * first blow, winds up longer and pulls its blows until a Wuchthieb or a flank hit has landed on it.
+ */
+export const FOLIANT_LESSON = { speedMul: 0.65, firstBlowAfter: 4.5, windup: 1.4, damageMul: 0.5, flag: 'combat.foliantLesson' } as const;
+const BLEICHE_PAPERS = 'q.k1.kleider.zettel';
 
 /** Distance an enemy wants to keep while closing in for `a`. */
 function wantDist(a: EnemyAttackDef): number {
@@ -742,6 +749,12 @@ export class CombatSim {
   slowmo = 0;
   time = 0;
   /** Seconds since start (unscaled); groups cleared at (for respawn). */
+  /**
+   * The save's first Foliant while it teaches the Wuchthieb: it stays (gently) until a Wuchthieb or
+   * a blow from the side has landed on it, then it is `taughtFoliant` and may leave with its group.
+   */
+  private lessonFoliant: Enemy | null = null;
+  private taughtFoliant: Enemy | null = null;
   private readonly clearedAt = new Map<string, number>();
   private readonly seq = new Map<string, number>();
   private readonly out: SimEvent[] = [];
@@ -1698,6 +1711,12 @@ export class CombatSim {
         weak = true;
         this.out.push({ type: 'flank', e });
       }
+      // the lesson is learnt once a Wuchthieb lands or a blow gets round the covers
+      if (e === this.lessonFoliant && (w.breaks || !isFrontal(e, from))) {
+        this.flags[FOLIANT_LESSON.flag] = true;
+        this.lessonFoliant = null;
+        this.taughtFoliant = e;
+      }
     }
     // mirror glass gives under light blows; a heavy one cracks it
     if (!e.boss && e.def.reflectsBann) {
@@ -2261,10 +2280,17 @@ export class CombatSim {
         if (e.elite) g.eliteDown = true;
         g.killed = Math.min(g.count, g.killed + 1);
         if (isCleared(g)) {
-          if (g.group === 'q.k1.kleider.zettel') {
-            // The Foliant folds away with its loose pages before Liese calls the player back.
+          if (g.quest) {
+            // Quest escorts depart when the last counted opponent falls.
             for (const escort of this.enemies) {
               if (escort.group !== g.group + '+escort' || escort.state === 'dissolve') continue;
+              // the teaching Foliant waits for its Wuchthieb (it leaves once that has landed); the
+              // Bleiche one folds away with its pages before Liese calls the player back
+              if (escort === this.lessonFoliant) {
+                if (g.group !== BLEICHE_PAPERS) continue;
+                this.lessonFoliant = null;
+                this.taughtFoliant = escort;
+              }
               this.out.push({ type: 'drift', e: escort });
               this.kill(escort, 'env');
             }
@@ -2405,7 +2431,8 @@ export class CombatSim {
     if (e.escort && e.state !== 'dissolve') {
       const host = this.groups[escortHost(e.group) ?? ''];
       const hostLive = this.enemies.some((x) => x.group === host?.group && x.state !== 'dissolve');
-      const engaged = e.aggro && Math.hypot(e.x - inp.x, e.z - inp.z) < 14;
+      // the teaching Foliant stays for its lesson; once taught it leaves with its cleared group
+      const engaged = e === this.lessonFoliant || (e !== this.taughtFoliant && e.aggro && Math.hypot(e.x - inp.x, e.z - inp.z) < 14);
       if (!host || (isCleared(host) && !hostLive && !engaged)) {
         e.orphan += dt;
         if (e.orphan > 1.1) {
@@ -2442,7 +2469,15 @@ export class CombatSim {
     // gebannt light / paper lies on the ground
     if (e.stun > 0 && (e.kind === 'irrlicht' || e.kind === 'mahnbrief')) hover = 0.25;
     e.y += (ground + hover - e.y) * Math.min(1, dt * (e.stun > 0 ? 6 : 4));
-    if (e.aggro) e.aggroT += dt;
+    if (e.aggro) {
+      // the lesson counts as done (save flag) only once it has landed: a Foliant that left untaught
+      // (the Bleiche one folds away with its pages, or the player walked off) hands it to the next
+      if (e.kind === 'foliant' && this.flags[FOLIANT_LESSON.flag] !== true && !this.lessonFoliant && e !== this.taughtFoliant) {
+        this.lessonFoliant = e;
+        this.out.push({ type: 'foliantLesson', e });
+      }
+      e.aggroT += dt;
+    }
     if (e.stun > 0) {
       e.stun = Math.max(0, e.stun - dt);
       if (e.stun <= 0 && e.state === 'gebannt') this.setState(e, e.aggro ? 'approach' : 'idle');
@@ -2457,6 +2492,11 @@ export class CombatSim {
       this.interruptAttack(e);
       this.out.push({ type: 'aggro', e, on: false });
       this.setState(e, 'return');
+      // a player who walks off ends the lesson: the Foliant no longer waits in an empty yard
+      if (e === this.lessonFoliant) {
+        this.lessonFoliant = null;
+        this.taughtFoliant = e;
+      }
     }
     switch (e.state) {
       case 'idle': {
@@ -2643,7 +2683,8 @@ export class CombatSim {
       this.setState(e, 'idle');
       return;
     }
-    const sp = e.def.speed * (e.enraged ? 1.25 : 1);
+    const teachingFoliant = e === this.lessonFoliant;
+    const sp = e.def.speed * (teachingFoliant ? FOLIANT_LESSON.speedMul : e.enraged ? 1.25 : 1);
     const a = this.pickAttack(e, d);
     // casters and callers with nothing ready keep their distance instead of walking in
     let want = a ? (a.kind === 'summon' ? Math.max(6, Math.min(d, 12)) : wantDist(a)) : KITERS.has(e.kind) ? 10 : 3.5;
@@ -2693,19 +2734,20 @@ export class CombatSim {
     }
     const inRange = a ? (a.kind === 'summon' ? true : d <= want + (a.kind === 'ranged' ? 3 : 0.4) && (a.kind !== 'ranged' || d > 3)) : false;
     // attacks come in a rhythm: one pack wind-up at a time starts, the next a moment later
-    const land = a ? this.time + telegraphTime(a, this.opt.gentle) + (a.kind === 'ranged' ? Math.min(1.1, d / 15) : 0) : 0;
+    const windup = a ? Math.max(teachingFoliant ? FOLIANT_LESSON.windup : 0, telegraphTime(a, this.opt.gentle)) : 0;
+    const land = a ? this.time + windup + (a.kind === 'ranged' ? Math.min(1.1, d / 15) : 0) : 0;
     const openingFight = this.rootOf(e) === KUECHENHOF_LETTERS;
     // Steinfresser take turns (playtest round 22): two fists and a stomp inside two seconds left no
     // moment to charge the Wuchthieb that breaks them
     const base = this.opt.gentle ? ATTACK_GAP.gentleLand : ATTACK_GAP.land;
     const landGap = openingFight ? 2.8 : e.kind === 'steinfresser' ? Math.max(base, ATTACK_GAP.stoneLand) : base;
     const gapOk = e.boss || a?.kind === 'summon' || (this.time >= this.nextAttackAt && land >= this.lastLand + landGap);
-    const ready = !openingFight || e.aggroT >= 2.5;
+    const ready = e.aggroT >= (teachingFoliant ? FOLIANT_LESSON.firstBlowAfter : openingFight ? 2.5 : 0);
     if (a && inRange && ready && e.tryT > 0.25 && gapOk && (!inp.briefing || e.boss) && !(this.lessonHolds && !e.boss)) {
       e.tryT = 0;
       const token = e.boss || a.kind === 'summon' || this.tokens.request(e.id);
       if (token) {
-        this.beginWindup(e, a, inp);
+        this.beginWindup(e, a, inp, windup);
         if (!e.boss) {
           this.nextAttackAt = this.time + (this.opt.gentle ? ATTACK_GAP.gentle : ATTACK_GAP.min + hash01(this.tick + e.seed * 7) * ATTACK_GAP.spread);
           this.lastLand = Math.max(this.lastLand, land);
@@ -2874,13 +2916,19 @@ export class CombatSim {
     if (e.t >= e.windup) this.strike(e, a, inp);
   }
 
+  /** Damage factor of an enemy's blows: the teaching Foliant pulls its blows. */
+  private pulled(e: Enemy): number {
+    return e === this.lessonFoliant ? FOLIANT_LESSON.damageMul : 1;
+  }
+
   private strike(e: Enemy, a: EnemyAttackDef, inp: SimInput): void {
     this.setState(e, 'strike');
     if (e.boss && a.damage > 0) e.lastBossAttack = a.id;
     this.out.push({ type: 'strike', e, attack: a });
     e.cd[a.id] = e.boss ? bossCooldown(a.cooldown, e.phase) : a.cooldown * (e.enraged ? 0.7 : 1);
     const by = e.kind;
-    const dmg = a.damage * e.dmgMul;
+    // the teaching Foliant pulls its blows (round 23: its surprise cost 45 % of the player's life)
+    const dmg = a.damage * e.dmgMul * this.pulled(e);
     const d = Math.hypot(inp.x - e.x, inp.z - e.z);
     switch (a.kind) {
       case 'melee': {
@@ -3046,7 +3094,7 @@ export class CombatSim {
       const radius = e.radius + (a?.kind === 'charge' ? 0.9 : 0.6);
       if (!D.hit && segmentDistance(x, z, e.x, e.z, inp.x, inp.z).d < radius) {
         D.hit = true;
-        this.hurtPlayer((a?.damage ?? 8) * e.dmgMul, e.kind, { x: e.x - D.vx * 0.05, z: e.z - D.vz * 0.05 }, e.tier, a?.kind === 'charge', { id: e.id, attack: a?.id ?? 'dash' });
+        this.hurtPlayer((a?.damage ?? 8) * e.dmgMul * this.pulled(e), e.kind, { x: e.x - D.vx * 0.05, z: e.z - D.vz * 0.05 }, e.tier, a?.kind === 'charge', { id: e.id, attack: a?.id ?? 'dash' });
       }
       if (D.t <= 0) e.dash = null;
       return;

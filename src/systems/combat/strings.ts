@@ -8,7 +8,7 @@ export const TELL: Record<string, string> = {
   'irrlicht.funke': 'Irrlicht sammelt Funken – ausweichen!',
   'streuner.sprung': 'Streuner duckt sich – Sprung!',
   'streuner.biss': 'Streuner schnappt',
-  'mahnbrief.schnitt': 'Mahnbrief zuckt – Schnitt!',
+  'mahnbrief.schnitt': 'Mahnbrief duckt sich – Schnitt!',
   'raffschatten.schlag': 'Raffschatten holt aus',
   'glutling.zerplatzen': 'Glutling bläht sich auf – weg da!',
   'grusling.kratzen': 'Grusling kratzt',
@@ -71,7 +71,7 @@ export const BOSS_OPENING_LABEL: Record<string, string> = {
 
 export function bossOpeningLesson(kind: string, bulletTime: boolean): string {
   const line = kind === 'schuldbuch'
-    ? 'Weichen Sie aus und treffen Sie dann das offene Siegel. Auch Bannlicht öffnet es.'
+    ? 'Erst Bannlicht. Das öffnet das Siegel. Dann schlagen Sie zu.'
     : 'Weichen Sie dem Angriff aus. Schlagen Sie zu, sobald die Raute erscheint.';
   return bulletTime ? `${line} Mit Bullet-Time erkennen Sie den richtigen Moment leichter.` : line;
 }
@@ -110,8 +110,8 @@ addStrings('de', {
   'combat.hurt': 'Du wurdest getroffen.',
   'combat.tut.dodge': 'Er duckt sich, gleich springt er. {key} – zur Seite!',
   'combat.tut.dodge.touch': 'Er duckt sich, gleich springt er. Ausweichen antippen!',
-  'combat.tut.dodge.reminder': 'Ausweichen ({key}), wenn der Mahnbrief sich duckt!',
-  'combat.tut.dodge.reminder.touch': 'Ausweichen antippen, wenn der Mahnbrief sich duckt!',
+  'combat.tut.dodge.reminder': 'Mahnbrief duckt sich – Schnitt! {key}: Ausweichen',
+  'combat.tut.dodge.reminder.touch': 'Mahnbrief duckt sich – Schnitt! Ausweichen antippen',
   'combat.tut.dodge.area': 'Raus aus dem Kreis! {key} – ausweichen.',
   'combat.tut.dodge.area.touch': 'Raus aus dem Kreis! Ausweichen antippen.',
   'combat.tut.dodge.ranged': 'Das Geschoss kommt. {key} – zur Seite!',
@@ -145,6 +145,9 @@ addStrings('de', {
   'combat.finisher': 'Gnadenstoß!',
   'combat.bossDown': '{name} – bezwungen.',
   // combat variety pass
+  'combat.foliant.laub': 'Ein Foliant. Brechen Sie mit einem Wuchthieb den Deckel auf, oder greifen Sie von der Seite an.',
+  'combat.foliant.lesson': '{key} halten und loslassen: Wuchthieb gegen den Folianten',
+  'combat.foliant.lesson.touch': 'Hieb halten und loslassen: Wuchthieb gegen den Folianten',
   'combat.blocked': 'Der Deckel hält – Wuchthieb (halten) oder von der Seite!',
   'combat.guardBreak': 'Deckung gebrochen!',
   'combat.crustBreak': 'Die Kruste ist gebrochen – jetzt trifft jeder Hieb.',
