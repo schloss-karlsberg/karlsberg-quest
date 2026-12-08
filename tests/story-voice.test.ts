@@ -152,6 +152,17 @@ it.each([1, 3])('restarts a yield before two thirds, then resumes the rest of a 
   expect(take).toHaveBeenCalledTimes(seconds === 3 ? 1 : 2);
 });
 
+it('can replay a recording immediately on an explicit voice audition', async () => {
+  const { hooks, take, dialogue } = await setupStoryVoice();
+  const text = 'Willkommen an der Quelle.';
+  hooks.say('imhoff', text, recording.id);
+  hooks.finishTyping();
+  dialogue.dispatchEvent(new Event('mousedown'));
+  hooks.say('imhoff', text, recording.id);
+  expect(take).toHaveBeenCalledTimes(2);
+  expect(hooks.voice.stats().playing).toBe(true);
+});
+
 it('shows missing-clip dialogue with a murmur even with sound captions disabled', async () => {
   const { hooks, input, audio, ac, dialogue, step, take } = await setupStoryVoice();
   input.touchMode = true;

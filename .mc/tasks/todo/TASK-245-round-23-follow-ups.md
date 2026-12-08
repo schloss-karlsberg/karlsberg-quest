@@ -60,3 +60,7 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
 - [ ] Hand-check the new return confirmation and held Festsaal chip on short
   touch and keyboard layouts during speech and while a different prompt is
   nearby. Check the stand-up prompt after the 1796 hounds lie down.
+- [ ] Recheck the intermittent binding-capture label in the browser accessibility
+  spec for pause and journal focus. On the first attempt at b3684764 the forward
+  binding still read „+ Taste“ when the test expected „Taste drücken“. Its retry
+  passed on the same commit.

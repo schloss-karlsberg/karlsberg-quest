@@ -2572,7 +2572,7 @@ class StoryRuntime {
         this.engine.skip();
       },
       start: (name) => this.start(name),
-      say: (speaker, text, id) => this.ctx.events.emit('dialogue:say', { speaker, text, ...(id ? { id } : {}) }),
+      say: (speaker, text, id) => this.ctx.events.emit('dialogue:say', { speaker, text, id, repeatable: true }),
       voice: {
         stats: () => ({
           ...(this.clips?.stats() ?? { manifest: 'none' as const, lines: 0, cached: 0, loading: 0, queued: 0, failed: 0, stale: 0, opus: false, lastFormat: null }),
