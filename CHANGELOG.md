@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.14.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.13.0...v0.14.0) (2026-12-08)
+
+
+### Features
+
+* **story:** give sneak patrols a sniffing hound ([2610812](https://github.com/schloss-karlsberg/karlsberg-quest/commit/26108127445e3d53f0fe6bc2d74a44785abe4226))
+* **story:** teach players to time patrol sniffs ([#231](https://github.com/schloss-karlsberg/karlsberg-quest/issues/231)) ([2610812](https://github.com/schloss-karlsberg/karlsberg-quest/commit/26108127445e3d53f0fe6bc2d74a44785abe4226))
+
+
+### Bug Fixes
+
+* **camera:** frame the hall through the Festsaal doorway ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **combat:** keep staffs in the pack and verify chapter follow-ups ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **combat:** keep stones falling for a struck pack after its first member falls ([186d2a7](https://github.com/schloss-karlsberg/karlsberg-quest/commit/186d2a78053bf0eb39e09436d3255249ee7ad71a))
+* **combat:** keep the first falling-stone warning readable ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **combat:** keep warning presentation in the combat HUD ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **combat:** make Steinfresser counters and falling-stone warnings reachable ([#233](https://github.com/schloss-karlsberg/karlsberg-quest/issues/233)) ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **combat:** make Steinfresser recovery reachable after a roll ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **combat:** protect idle packs and warn of falling stones ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **story:** address round 22 campaign pacing and guidance ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **story:** give the nose's growl teeth and keep sniffs fair ([2610812](https://github.com/schloss-karlsberg/karlsberg-quest/commit/26108127445e3d53f0fe6bc2d74a44785abe4226))
+* **story:** hold speech and staging until an early-credited memory ends ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **story:** keep idle chatter and generic tips out of the Festsaal ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **story:** keep the frost crossing inside its timing window ([2610812](https://github.com/schloss-karlsberg/karlsberg-quest/commit/26108127445e3d53f0fe6bc2d74a44785abe4226))
+* **story:** keep the sniff caption readable beside other cues ([2610812](https://github.com/schloss-karlsberg/karlsberg-quest/commit/26108127445e3d53f0fe6bc2d74a44785abe4226))
+* **story:** let the early-credit receipt show while speech still waits ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **story:** name the Chronik in the echo release prompt ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **story:** preserve the lantern on February retries ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **story:** smooth round 22 campaign pacing and guidance ([#230](https://github.com/schloss-karlsberg/karlsberg-quest/issues/230)) ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **story:** take the February walk around the Torhaus ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **story:** verify the Wachhaus hold and clear crowded sound cues ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **touch:** hide the resting stick hint while a story timer chip shows ([203cf77](https://github.com/schloss-karlsberg/karlsberg-quest/commit/203cf775c1ca61839e68eacf9e358dba06bb4a18))
+* **ui:** fit crowded quest ticks under the short minimap ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **ui:** fit the Festsaal choice on short screens ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **ui:** fit the sniff chip beside short-screen controls ([2610812](https://github.com/schloss-karlsberg/karlsberg-quest/commit/26108127445e3d53f0fe6bc2d74a44785abe4226))
+* **ui:** give the Steinfresser bar priority over its waymark ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **ui:** keep hunt sound markers off the touch buttons ([2610812](https://github.com/schloss-karlsberg/karlsberg-quest/commit/26108127445e3d53f0fe6bc2d74a44785abe4226))
+* **ui:** keep side quests reachable during an era return ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **ui:** lead from a noted memory to the fact card it unlocked ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **ui:** reserve the rotated sound cue footprint ([8182311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8182311b9038da0b7a97c18fb67e43ca2afcd534))
+* **ui:** scope the compact date layout to the Festsaal ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+
+
+### Documentation
+
+* **combat:** record the remaining train 31 hand checks ([60e748b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60e748b810708895f5e4f47d22c20a4e7c988af9))
+* **prd:** note the stone pack rule and the hidden stick hint ([1090326](https://github.com/schloss-karlsberg/karlsberg-quest/commit/109032605db33e114482841988cdd4a06936e819))
+* **story:** record the measured patrol crossings ([2610812](https://github.com/schloss-karlsberg/karlsberg-quest/commit/26108127445e3d53f0fe6bc2d74a44785abe4226))
+
 ## [0.13.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.12.1...v0.13.0) (2026-12-08)
 
 
