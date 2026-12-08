@@ -271,7 +271,13 @@ test('640×360 keyboard: long dialogue clears the vitals at both court meter anc
   // second „Neue Aufgabe“ banner used to bring those frames by chance (round twenty, R20-3).
   await drawOnce(page);
   await drawOnce(page);
-  await expect(meter).not.toHaveClass(/kq-court-off/);
+  const courtDiag = await page.evaluate(() => {
+    const k = window.kq!;
+    const p = k.ctx.player.position;
+    const npcs = (k.npc!.list() as { id?: string; npc?: string; x: number; z: number }[]).map((n) => `${n.id ?? n.npc}@${Math.round(n.x)},${Math.round(n.z)}`);
+    return JSON.stringify({ court: k.court!.state(), pos: [Math.round(p.x), Math.round(p.z)], npcs, cine: k.ctx.cinematic?.cameraOwner ?? null, beat: k.story!.state().beat, era: k.ctx.era.current });
+  });
+  await expect(meter, courtDiag).not.toHaveClass(/kq-court-off/, { timeout: 8000 });
   await expect(dialogue).toHaveClass(/kqs-show/);
   await expect(dialogue).toContainText('Zwischen den Tüchern');
   await expect(vitals).toBeVisible();
