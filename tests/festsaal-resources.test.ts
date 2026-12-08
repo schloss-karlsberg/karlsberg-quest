@@ -26,10 +26,10 @@ afterEach(() => vi.unstubAllGlobals());
 it('releases Festsaal props on every re-entry or clear, and keeps one texture until teardown', () => {
   const { scene, state, prompt, props } = setup();
   const spots: FestsaalSpot[] = [
-    { key: 'uhr', x: 0, y: 1.1, z: -1, yaw: 0 },
-    { key: 'dukat', x: 5, y: 1.1, z: -1, yaw: 0 },
-    { key: 'tuergriff', x: -5, y: 1.1, z: -1, yaw: 0 },
-    { key: 'nichts', x: 5, y: 1.1, z: -5, yaw: 0 },
+    { key: 'uhr', x: 0, y: 1.1, z: -1, yaw: 0, floor: 0 },
+    { key: 'dukat', x: 5, y: 1.1, z: -1, yaw: 0, floor: 0 },
+    { key: 'tuergriff', x: -5, y: 1.1, z: -1, yaw: 0, floor: 0 },
+    { key: 'nichts', x: 5, y: 1.1, z: -5, yaw: 0, floor: 0 },
   ];
   const texture = disposalCounts();
   const batches: ReturnType<typeof disposalCounts>[] = [];
@@ -43,7 +43,8 @@ it('releases Festsaal props on every re-entry or clear, and keeps one texture un
     batches.push(batch);
     expect(props.active).toBe(true);
     expect(props.spots()).toEqual(spots);
-    expect(glints().map((n) => n.material.map)).toEqual([map, map, map]);
+    // a glint and a column of light for each of the three things, none for the way out
+    expect(glints().map((n) => n.material.map)).toEqual([map, map, map, map, map, map]);
     expect(scene.children).toEqual([props.group]);
 
     if (i === 0) {

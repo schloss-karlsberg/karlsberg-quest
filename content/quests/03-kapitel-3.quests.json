@@ -598,7 +598,19 @@
         },
         {
           "speaker": "hanne",
-          "text": "Was Sie da tragen, behalten Sie. Irgendwas soll übrig bleiben."
+          "text": "Was Sie da tragen, behalten Sie. Irgendwas soll übrig bleiben.",
+          "when": {
+            "flag": "flag.k3_objekt",
+            "ne": "nichts"
+          }
+        },
+        {
+          "speaker": "hanne",
+          "text": "Leere Hände. Dann behalten Sie den Saal im Kopf, so wie er war. Irgendwas soll übrig bleiben.",
+          "when": {
+            "flag": "flag.k3_objekt",
+            "eq": "nichts"
+          }
         }
       ],
       "history": [
@@ -606,6 +618,31 @@
           "speaker": "laub",
           "text": "Im Winter 2018 lagen in Saarbrücken in einer Vitrine: ein Türgriff, ein Dukat mit dem Schloss darauf, eine vergoldete Uhr mit Alabaster. Ob einer davon Ihrer ist, weiß niemand. Ich würde es nicht ausschließen.",
           "fact": "cx.27",
+          "when": {
+            "flag": "flag.k3_objekt",
+            "ne": "nichts"
+          },
+          "sources": [
+            {
+              "url": "https://www.rheinpfalz.de/lokal/kreis-suedwestpfalz_artikel,-zerst%C3%B6rte-pracht-jetzt-wieder-sichtbar-_arid,1312894.html",
+              "label": "Die Rheinpfalz 2018: Zerstörte Pracht jetzt wieder sichtbar",
+              "note": "P"
+            },
+            {
+              "url": "https://www.historisches-museum.org/steinerne-macht",
+              "label": "Historisches Museum Saar: Steinerne Macht",
+              "note": "P"
+            }
+          ]
+        },
+        {
+          "speaker": "laub",
+          "text": "Im Winter 2018 lagen in Saarbrücken in einer Vitrine: ein Türgriff, ein Dukat mit dem Schloss darauf, eine vergoldete Uhr mit Alabaster. Von Ihnen ist keines davon. Übrig geblieben sind sie trotzdem.",
+          "fact": "cx.27",
+          "when": {
+            "flag": "flag.k3_objekt",
+            "eq": "nichts"
+          },
           "sources": [
             {
               "url": "https://www.rheinpfalz.de/lokal/kreis-suedwestpfalz_artikel,-zerst%C3%B6rte-pracht-jetzt-wieder-sichtbar-_arid,1312894.html",
@@ -681,7 +718,7 @@
         {
           "id": "wahl",
           "type": "manual",
-          "text_de": "Im Festsaal ein Stück retten oder ohne Fund gehen",
+          "text_de": "Eines retten: Türgriff, Dukat oder Uhr. Oder ohne Fund zur Treppentür",
           "after": [
             "saal"
           ]

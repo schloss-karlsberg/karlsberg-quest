@@ -20,7 +20,7 @@ import { BAUMAGAZIN_WAVE } from '../combat/packs';
 import { allOf, isOneOf, numberRecord } from '../../core/saved';
 import type { Era } from '../../core/era';
 import type { GameEvents } from '../../core/events';
-import type { CombatSlice, EnemyGroupState, FlagValue, ItemDef, QuestDef, QuestObjective, QuestPlace, QuestProgress, QuestRewards, QuestSlice, QuestState, QuestTopic, GiverMark, ProgressionSlice, SpawnSpec } from '../../rpg/types';
+import type { CombatSlice, EnemyGroupState, FlagValue, ItemDef, QuestDef, QuestLine, QuestObjective, QuestPlace, QuestProgress, QuestRewards, QuestSlice, QuestState, QuestTopic, GiverMark, ProgressionSlice, SpawnSpec } from '../../rpg/types';
 import { isCleared } from '../../rpg/enemy-groups';
 import '../contracts';
 import type { MenagerieSlice } from '../menagerie';
@@ -244,6 +244,16 @@ export function availableHolds(q: QuestDef, st: (id: string) => QuestState, flag
   if (a.era && era !== a.era) return false;
   if (a.level && Number(flags['rpg.level'] ?? 1) < a.level) return false;
   return true;
+}
+
+/** The lines of a list that are spoken now: those without `when`, and those whose flag condition holds. */
+export function spokenLines<T extends QuestLine>(lines: readonly T[] | undefined, flags: Readonly<Record<string, FlagValue>>): T[] {
+  return (lines ?? []).filter((l) => {
+    const w = l.when;
+    if (!w) return true;
+    const v = flags[w.flag];
+    return (w.eq === undefined || v === w.eq) && (w.ne === undefined || v !== w.ne);
+  });
 }
 
 const DEFAULT_ACCEPT = 'Ich kümmere mich darum.';
@@ -938,6 +948,7 @@ export class QuestBook {
   /** The quest topics an NPC offers now: ready turn-ins, main offers, offers, then progress. */
   topicsFor(npc: string): QuestTopic[] {
     const out: { rank: number; t: QuestTopic }[] = [];
+    const spoken = <T extends QuestLine>(lines: readonly T[] | undefined) => spokenLines(lines, this.env.flags);
     for (const q of this.defs.values()) {
       const st = this.state(q.id);
       const main = q.kind === 'main';
@@ -947,14 +958,14 @@ export class QuestBook {
       if (st === 'offered' && 'npc' in q.giver && q.giver.npc === npc)
         out.push({
           rank: main ? 1 : 2,
-          t: { quest: q.id, kind: 'offer', label, main, lines: q.offer, accept: q.accept_de ?? DEFAULT_ACCEPT, declinable: q.declinable ?? !main },
+          t: { quest: q.id, kind: 'offer', label, main, lines: spoken(q.offer), accept: q.accept_de ?? DEFAULT_ACCEPT, declinable: q.declinable ?? !main },
         });
       else if (st === 'ready' && atTurnin)
-        out.push({ rank: 0, t: { quest: q.id, kind: 'turnin', label, main, lines: q.turnin_lines ?? [], history: (q.history ?? []).slice(0, historyAtTurnin(q)) } });
-      else if (st === 'active' && atTurnin && q.progress?.length) out.push({ rank: 3, t: { quest: q.id, kind: 'progress', label, main, lines: q.progress } });
+        out.push({ rank: 0, t: { quest: q.id, kind: 'turnin', label, main, lines: spoken(q.turnin_lines), history: spoken(q.history).slice(0, historyAtTurnin(q)) } });
+      else if (st === 'active' && atTurnin && q.progress?.length) out.push({ rank: 3, t: { quest: q.id, kind: 'progress', label, main, lines: spoken(q.progress) } });
       // after a turn-in at this npc: the rest of the history, when the player wants it (§8.5.7)
-      else if (st === 'done' && atTurnin && (q.history?.length ?? 0) > historyAtTurnin(q) && !this.progressOf(q.id)?.told && (!this.chapter || q.chapter === this.chapter))
-        out.push({ rank: 4, t: { quest: q.id, kind: 'more', label: `Erzähl mehr: ${label}`, main, lines: (q.history ?? []).slice(historyAtTurnin(q)) } });
+      else if (st === 'done' && atTurnin && spoken(q.history).length > historyAtTurnin(q) && !this.progressOf(q.id)?.told && (!this.chapter || q.chapter === this.chapter))
+        out.push({ rank: 4, t: { quest: q.id, kind: 'more', label: `Erzähl mehr: ${label}`, main, lines: spoken(q.history).slice(historyAtTurnin(q)) } });
     }
     return out.sort((a, b) => a.rank - b.rank).map((x) => x.t);
   }

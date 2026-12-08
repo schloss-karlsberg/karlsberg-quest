@@ -36,7 +36,7 @@ import { Feed, RewardNotice, questBanner, Tracker, type RewardView, type Tracker
 import { Waymark } from '../../ui/waymark';
 import { hideWhileQuiet } from '../../core/quiet';
 import { focusFacts, focusNote, renderCodex, renderQuests, renderSets, type PageData } from './pages';
-import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, turninOf } from './logic';
+import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, spokenLines, turninOf } from './logic';
 import { viaLine } from './stepText';
 import { QuestRoute, questNavigation, RouteSearchBudget, WAYPOINT_RADIUS } from './routeLead';
 import { coatApproach } from '../bleiche/layout';
@@ -607,7 +607,8 @@ class QuestRuntime {
     if (!q) return;
     turninSound(this.ctx.audio, p.quiet);
     const ti = turninOf(q);
-    const hist = q.history ?? [];
+    const flags = this.ctx.state.state.flags;
+    const hist = spokenLines(q.history, flags);
     const view: RewardView = {
       title: p.title,
       xp: p.quiet ? 0 : p.xp,
@@ -622,7 +623,7 @@ class QuestRuntime {
       // a turn-in moment, not a lecture (playtest round 3): the thanks (one line) and one history
       // line, held back while a fight is on (the presenter's lore rule)
       // The thanks is the quest giver's line and always plays; the history line may yield to a backlog.
-      for (const l of (q.turnin_lines ?? []).slice(0, 1)) this.say(l, undefined, true, false, this.payoutClue);
+      for (const l of spokenLines(q.turnin_lines, flags).slice(0, 1)) this.say(l, undefined, true, false, this.payoutClue);
       for (const l of hist.slice(0, historyAtTurnin(q))) this.say(l, undefined, true, true, this.payoutClue);
     }
     this.dirty = true;

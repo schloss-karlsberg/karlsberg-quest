@@ -1,0 +1,351 @@
+/**
+ * The Festsaal as a room (round 22, R22-2), on the shipped palace plan, the dressed set and the
+ * real camera rig: where the four things are, what the E prompt offers from every place a player
+ * can stand on, and what the third-person camera sees on the way in and at each thing.
+ */
+import { PerspectiveCamera } from 'three';
+import { describe, expect, it } from 'vitest';
+import { CameraRig, type CameraWorld } from '../src/player/camera';
+import { PLAYER_RADIUS } from '../src/player/player';
+import { FADE_NEAR } from '../src/player/seeThrough';
+import { buildInterior, lookOf } from '../src/systems/interiors/builder';
+import { EXIT_AFTER, ITEM_REACH, type FestsaalKey, type FestsaalSpot, festsaalOffer, festsaalSpots } from '../src/systems/interiors/festsaal';
+import { pointInPoly } from '../src/systems/interiors/geom';
+import { PERSON_CLEAR } from '../src/systems/npc';
+import { LENS_FADE, lensDistance } from '../src/systems/npc/look';
+import { SetBuilder } from '../src/systems/scenery/builder';
+import { FESTSAAL_ROOM, WORLD_SETS, festsaalSpots as dressedSpots } from '../src/systems/scenery/worldsets';
+import { grounds } from './campaign-wayfinding-fixture';
+
+const THINGS: FestsaalKey[] = ['tuergriff', 'dukat', 'uhr'];
+/** The walking camera's lens indoors: 2.5 m above the floor at the full boom. */
+const LENS_UP = 2.5;
+
+function hall() {
+  const w = grounds('1793-07', false, 'k3-festsaal');
+  const plan = w.walkingPlan!;
+  const room = plan.rooms.find((r) => r.roomId === FESTSAAL_ROOM)!;
+  const doors = plan.doors.filter((d) => d.a === room.index || d.b === room.index);
+  const stair = plan.rooms.find((r) => r.roomId === 'B01.1.eg-prunktreppe')!;
+  const entry = doors.find((d) => d.a === stair.index || d.b === stair.index)!;
+  const spots = festsaalSpots(room, plan.doors, plan.windows, dressedSpots());
+  const spot = (key: FestsaalKey) => spots.find((s) => s.key === key)!;
+  const hanne = dressedSpots().hanne;
+  /** Can the player's body stand here: in the hall, clear of walls and furniture and of Hanne? */
+  const standable = (x: number, z: number) =>
+    w.spaceAt!(x, z, room.floor) === room.index && !w.collider.hits(x, z, PLAYER_RADIUS, room.floor) &&
+    Math.hypot(x - hanne[0], z - hanne[1]) >= PERSON_CLEAR;
+  const world: CameraWorld = {
+    heightAt: (x, z, y) => w.heightAt(x, z, y),
+    blocked: (x, z, r, y) => w.collider.cameraHits(x, z, r, y),
+    ceiling: (x, z, y) => w.ceilingAt?.(x, z, y) ?? null,
+    space: (x, z, y) => w.spaceAt!(x, z, y),
+    walkSpace: (x, z, y) => w.cameraSpaceAt!(x, z, y),
+    doorCeiling: (x, z, y) => w.doorCeilingAt!(x, z, y),
+    doorView: (x, z, y, space) => w.doorViewAt!(x, z, y, space),
+  };
+  /** Into the hall along the entry door's normal (the door's normal points out of its room a). */
+  const inward = entry.a === room.index ? -1 : 1;
+  const into = { x: entry.nx * inward, z: entry.nz * inward };
+  return { w, plan, room, doors, entry, spots, spot, hanne, standable, world, into };
+}
+
+describe('where the four things are', () => {
+  it('keeps the way out on the threshold of the stair door and every thing far from it and from each other', () => {
+    const { spots, spot, entry, doors } = hall();
+    expect(spots.map((s) => s.key).sort()).toEqual(['dukat', 'nichts', 'tuergriff', 'uhr']);
+    const exit = spot('nichts');
+    // the way out is the door the player came up by: within its opening, a step inside the face
+    expect(Math.hypot(exit.x - entry.cx, exit.z - entry.cz)).toBeLessThan(0.3);
+    expect(exit.out).toBeDefined();
+    // Round 22: the clock stood 0.54 m from the way out, both in the stair door.
+    for (const key of THINGS) {
+      const s = spot(key);
+      expect(Math.hypot(s.x - exit.x, s.z - exit.z), `${key} from the way out`).toBeGreaterThan(5);
+      // more than two reaches apart: no place where two things could be offered
+      for (const other of THINGS) if (other !== key) expect(Math.hypot(s.x - spot(other).x, s.z - spot(other).z), `${key}–${other}`).toBeGreaterThan(2 * ITEM_REACH);
+      // no thing, and no console under it, stands in a door opening or on the way through one
+      for (const d of doors) {
+        const along = Math.abs((s.x - d.cx) * d.tx + (s.z - d.cz) * d.tz);
+        const off = Math.abs((s.x - d.cx) * d.nx + (s.z - d.cz) * d.nz);
+        expect(along > d.width / 2 + 0.6 || off > 1.5, `${key} at door ${d.index}`).toBe(true);
+      }
+    }
+  });
+
+  it('shows all three through the stair door: the camera on the landing sees each past the jambs', () => {
+    const { spot, entry, into } = hall();
+    // The lens 2.3 m behind a player on the door's axis, half a metre to the right (the shoulder),
+    // from the first step into the hall (the beat starts there) to two metres in; after that the
+    // lens is in the hall itself. 70° vertical field of view is ±51° across at 16:9 and ±43° at 4:3.
+    const right = { x: -into.z, z: into.x };
+    for (const stepIn of [0.4, 0.8, 1.2, 1.6, 2]) {
+      const lens = { x: entry.cx + into.x * (stepIn - 2.3) + right.x * 0.5, z: entry.cz + into.z * (stepIn - 2.3) + right.z * 0.5 };
+      for (const key of THINGS) {
+        const s = spot(key);
+        const dx = s.x - lens.x;
+        const dz = s.z - lens.z;
+        const forward = dx * into.x + dz * into.z;
+        const angle = (Math.atan2(dx * right.x + dz * right.z, forward) * 180) / Math.PI;
+        expect(Math.abs(angle), `${key} from ${stepIn} m in`).toBeLessThan(40);
+        // where the sight line crosses the door's plane: inside the opening, clear of the jambs
+        const toPlane = ((entry.cx - lens.x) * into.x + (entry.cz - lens.z) * into.z) / forward;
+        const crossX = lens.x + dx * toPlane;
+        const crossZ = lens.z + dz * toPlane;
+        const lateral = Math.abs((crossX - entry.cx) * entry.tx + (crossZ - entry.cz) * entry.tz);
+        expect(lateral, `${key} from ${stepIn} m in: through the opening`).toBeLessThan(entry.width / 2 - 0.05);
+      }
+    }
+  });
+});
+
+describe('what the E prompt offers', () => {
+  const HEADINGS = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
+
+  it('offers each thing within 1.5 m from every side a player can stand on, whichever way they look', () => {
+    const { spot, standable } = hall();
+    const { spots } = hall();
+    expect(ITEM_REACH).toBe(1.5);
+    for (const key of THINGS) {
+      const s = spot(key);
+      let stood = 0;
+      const sectors = new Set<number>();
+      for (let a = 0; a < 32; a++) for (const r of [0.5, 0.8, 1.1, 1.45]) {
+        const angle = (a / 32) * Math.PI * 2;
+        const x = s.x + Math.cos(angle) * r;
+        const z = s.z + Math.sin(angle) * r;
+        if (!standable(x, z)) continue;
+        stood++;
+        sectors.add(Math.floor(a / 4));
+        for (const yaw of HEADINGS) {
+          expect(festsaalOffer(spots, x, z, -Math.sin(yaw), -Math.cos(yaw), true), `${key} from ${x.toFixed(2)}, ${z.toFixed(2)} heading ${yaw.toFixed(2)}`).toBe(key);
+        }
+      }
+      // a thing at a wall can be reached from the room's half, the handle from all round Hanne
+      expect(stood, `${key}: places to stand`).toBeGreaterThanOrEqual(40);
+      expect(sectors.size, `${key}: sides`).toBeGreaterThanOrEqual(key === 'tuergriff' ? 8 : 4);
+      // just outside the reach: not offered (no prompt from across the room)
+      let outside = 0;
+      for (let a = 0; a < 32; a++) {
+        const angle = (a / 32) * Math.PI * 2;
+        const x = s.x + Math.cos(angle) * (ITEM_REACH + 0.15);
+        const z = s.z + Math.sin(angle) * (ITEM_REACH + 0.15);
+        if (!standable(x, z)) continue;
+        outside++;
+        // (a neighbouring thing may be in reach there, never this one)
+        expect(festsaalOffer(spots, x, z, 0, -1, true)).not.toBe(key);
+      }
+      expect(outside).toBeGreaterThan(4);
+    }
+  });
+
+  it('answers the old failure: on the spots themselves nobody can stand, and the pushed-out player is offered the thing', () => {
+    // Round 22: „standing on the Türgriff and Dukat spots, facing them, gave no prompt“. The
+    // handle is inside Hanne's body and the ducat inside the ledge at the wall.
+    const { spot, standable, hanne, w, room, spots } = hall();
+    expect(standable(spot('tuergriff').x, spot('tuergriff').z)).toBe(false);
+    expect(standable(spot('dukat').x, spot('dukat').z)).toBe(false);
+    // Hanne pushes the player out along the line from her centre; the wall pushes them into the room.
+    const g = spot('tuergriff');
+    for (let a = 0; a < 16; a++) {
+      const angle = (a / 16) * Math.PI * 2;
+      const x = hanne[0] + Math.cos(angle) * (PERSON_CLEAR + 0.05);
+      const z = hanne[1] + Math.sin(angle) * (PERSON_CLEAR + 0.05);
+      if (!standable(x, z)) continue;
+      // looking away from her and from the handle
+      expect(festsaalOffer(spots, x, z, Math.cos(angle), Math.sin(angle), false), `beside Hanne at ${a}`).toBe('tuergriff');
+      expect(Math.hypot(x - g.x, z - g.z)).toBeLessThan(ITEM_REACH);
+    }
+    const d = spot('dukat');
+    const out = w.collider.resolve(d.x, d.z, PLAYER_RADIUS, room.floor);
+    expect(Math.hypot(out.x - d.x, out.z - d.z)).toBeLessThan(1);
+    for (const yaw of HEADINGS) expect(festsaalOffer(spots, out.x, out.z, -Math.sin(yaw), -Math.cos(yaw), false)).toBe('dukat');
+  });
+
+  it('never offers the way out on the way in, and offers it to a player who comes back to the door to leave', () => {
+    const { spots, spot, entry, into, standable } = hall();
+    const exit = spot('nichts');
+    // walking in along the door's axis and half a metre either side of it, looking into the room
+    // or up to 60° to either side: no prompt at all for the first metres
+    for (const side of [-0.6, 0, 0.6]) for (let s = -0.5; s <= 4; s += 0.1) {
+      const x = entry.cx + into.x * s + entry.tx * side;
+      const z = entry.cz + into.z * s + entry.tz * side;
+      const beenIn = Math.hypot(x - exit.x, z - exit.z) > EXIT_AFTER;
+      for (const turn of [-60, -30, 0, 30, 60]) {
+        const a = (turn * Math.PI) / 180;
+        const fx = into.x * Math.cos(a) - into.z * Math.sin(a);
+        const fz = into.x * Math.sin(a) + into.z * Math.cos(a);
+        // `beenIn` true is the worst case: the rule must hold by the facing alone as well
+        expect(festsaalOffer(spots, x, z, fx, fz, beenIn), `in at ${s.toFixed(1)}, ${side}, ${turn}°`).toBeNull();
+        expect(festsaalOffer(spots, x, z, fx, fz, true), `in at ${s.toFixed(1)}, ${side}, ${turn}° (been in)`).toBeNull();
+      }
+    }
+    // a player who never left the doorway and turns round is not offered it either
+    const at = { x: entry.cx + into.x * 0.8, z: entry.cz + into.z * 0.8 };
+    expect(standable(at.x, at.z)).toBe(true);
+    expect(festsaalOffer(spots, at.x, at.z, -into.x, -into.z, false)).toBeNull();
+    // back at the door after a look round the room, turned to leave: the way out, from the whole
+    // width of the door; turned back to the room: nothing
+    for (const side of [-0.7, 0, 0.7]) for (const s of [0.3, 0.8, 1.3]) {
+      const x = entry.cx + into.x * s + entry.tx * side;
+      const z = entry.cz + into.z * s + entry.tz * side;
+      expect(festsaalOffer(spots, x, z, -into.x, -into.z, true), `out at ${s}, ${side}`).toBe('nichts');
+      expect(festsaalOffer(spots, x, z, into.x, into.z, true)).toBeNull();
+    }
+    // and never beside a thing: at each thing the thing wins, whatever the facing
+    for (const key of THINGS) {
+      const s = spot(key);
+      expect(festsaalOffer(spots, s.x, s.z, -into.x, -into.z, true)).toBe(key);
+    }
+  });
+});
+
+describe('what the camera sees', () => {
+  function rig(h: ReturnType<typeof hall>, reducedMotion: boolean) {
+    const camera = new PerspectiveCamera(70, 16 / 9, 0.2, 1000);
+    const r = new CameraRig();
+    return {
+      camera, debug: r.debug,
+      at(x: number, z: number, yaw: number, frames = 1) {
+        const y = h.w.heightAt(x, z, h.room.floor);
+        h.w.interiorContext.player.position.set(x, y, z);
+        for (let i = 0; i < frames; i++) r.update(camera, { x, y, z, eye: 1.65, yaw, pitch: -0.15, dt: 1 / 60, reducedMotion, flying: false }, h.world);
+        return y;
+      },
+    };
+  }
+
+  it.each([[true], [false]])('follows the player through the stair door without pressing into it (reduced motion %s)', (reduced) => {
+    const h = hall();
+    const { entry, into } = h;
+    const yaw = Math.atan2(-into.x, -into.z);
+    // walking in at 3.2 m/s on the door's axis and up to half a metre either side of it
+    for (const side of [-0.5, -0.25, 0, 0.25, 0.5]) {
+      const cam = rig(h, reduced);
+      let shortest = Infinity;
+      let nearest = Infinity;
+      for (let s = -2; s <= 5; s += 3.2 / 60) {
+        cam.at(entry.cx + into.x * s + entry.tx * side, entry.cz + into.z * s + entry.tz * side, yaw);
+        if (s < 0.2) continue;
+        shortest = Math.min(shortest, cam.debug.distance);
+        nearest = Math.min(nearest, cam.debug.head);
+      }
+      // Before: 0.55 m from the first step inside, the lens 0 m from the head, and with the easing
+      // still 1.4 m after 2.5 m of walking: the character dithered over the middle of the frame.
+      expect(shortest, `boom at ${side}`).toBeGreaterThan(1.7);
+      // the character is drawn whole (it thins from FADE_NEAR m in)
+      expect(nearest, `lens to head at ${side}`).toBeGreaterThan(FADE_NEAR + 0.3);
+    }
+  });
+
+  it('keeps the old rule at every other door: the lens stays in the room', () => {
+    const h = hall();
+    const { plan, room, w } = h;
+    // the single doors of the hall (Audienzzimmer, Gardesaal) are no view doors
+    for (const d of h.doors.filter((door) => door !== h.entry)) {
+      const inward = d.a === room.index ? -1 : 1;
+      expect(w.doorViewAt!(d.cx - d.nx * inward * 1.2, d.cz - d.nz * inward * 1.2, room.floor, room.index), `door ${d.index}`).toBe(false);
+    }
+    // nor are the Prunktreppe's other double doors (vestibule, Gardesaal): only a state room's
+    const stair = plan.rooms.find((r) => r.roomId === 'B01.1.eg-prunktreppe')!;
+    const wide = plan.doors.filter((d) => d.kind === 'inner' && d.width >= 1.8);
+    expect(wide.map((d) => [plan.rooms[d.a]!.roomId, plan.rooms[d.b]!.roomId].sort().join(' | ')).sort()).toEqual([
+      'B01.1.eg-prunktreppe | B01.1.eg-vestibuel',
+      'B01.1.eg-prunktreppe | B01.2.og-festsaal',
+      'B01.1.eg-prunktreppe | B01.2.og-gardesaal',
+    ]);
+    for (const d of wide.filter((door) => door !== h.entry)) {
+      const other = d.a === stair.index ? d.b : d.a;
+      for (const depth of [-1.2, 1.2]) expect(w.doorViewAt!(d.cx + d.nx * depth, d.cz + d.nz * depth, d.floor, other), `door ${d.index}`).toBe(false);
+    }
+    // the view ends beside the opening and a few metres behind it
+    const e = h.entry;
+    expect(w.doorViewAt!(e.cx - h.into.x * 1.5, e.cz - h.into.z * 1.5, room.floor, room.index)).toBe(true);
+    expect(w.doorViewAt!(e.cx - h.into.x * 1.5 + e.tx * 1.05, e.cz - h.into.z * 1.5 + e.tz * 1.05, room.floor, room.index)).toBe(false);
+    expect(w.doorViewAt!(e.cx - h.into.x * 3.4, e.cz - h.into.z * 3.4, room.floor, room.index)).toBe(false);
+  });
+
+  it('shows the player and each thing with nobody and nothing in between', () => {
+    const h = hall();
+    const { spot, hanne, room, standable } = h;
+    const hanneFeet = { x: hanne[0], y: room.floor, z: hanne[1] };
+    const views: { name: string; x: number; z: number; yaw: number; target: FestsaalSpot | null }[] = [];
+    // on entry: two steps into the room, looking along the door's axis
+    views.push({ name: 'entry', x: h.entry.cx + h.into.x * 1.2, z: h.entry.cz + h.into.z * 1.2, yaw: Math.atan2(-h.into.x, -h.into.z), target: null });
+    // at each thing: 1.2 m from it on the room's side, looking at it
+    for (const key of THINGS) {
+      const s = spot(key);
+      const dx = room.cx - s.x;
+      const dz = room.cz - s.z;
+      const l = Math.hypot(dx, dz);
+      const x = s.x + (dx / l) * 1.2;
+      const z = s.z + (dz / l) * 1.2;
+      expect(standable(x, z), `${key}: a place to stand in front of it`).toBe(true);
+      views.push({ name: key, x, z, yaw: Math.atan2(dx, dz), target: s });
+    }
+    // at the door, turned to leave
+    views.push({ name: 'nichts', x: h.entry.cx + h.into.x * 1.0, z: h.entry.cz + h.into.z * 1.0, yaw: Math.atan2(h.into.x, h.into.z), target: spot('nichts') });
+    for (const reduced of [true, false]) for (const v of views) {
+      const cam = rig(h, reduced);
+      const y = cam.at(v.x, v.z, v.yaw, 150);
+      const lens = cam.camera.position;
+      const label = `${v.name} (reduced motion ${reduced})`;
+      // the lens stands back from the head: the character is whole, not a dithered shape at the lens
+      expect(cam.debug.head, label).toBeGreaterThan(FADE_NEAR);
+      // Hanne is not at the lens and not on the line from the lens to the player
+      const chest = { x: v.x, y: y + 1.1, z: v.z };
+      expect(lensDistance(lens, chest, hanneFeet, 1.7), `${label}: Hanne`).toBeGreaterThan(LENS_FADE.far);
+      // the thing is in front of the lens, inside the frame
+      if (v.target) {
+        camera: {
+          const p = cam.camera;
+          p.updateMatrixWorld(true);
+          p.updateProjectionMatrix();
+          const ndc = { x: v.target.x, y: v.target.y, z: v.target.z };
+          const projected = new (lens.constructor as typeof import('three').Vector3)(ndc.x, ndc.y, ndc.z).project(p);
+          expect(projected.z, `${label}: in front`).toBeLessThan(1);
+          expect(Math.abs(projected.x), `${label}: in frame across`).toBeLessThan(0.9);
+          expect(Math.abs(projected.y), `${label}: in frame up`).toBeLessThan(0.9);
+          break camera;
+        }
+      }
+    }
+  });
+
+  it('hangs nothing in the lens: no prop of the room or its set between head height and 2.85 m away from the walls', () => {
+    const { w, plan, room } = hall();
+    const [lo, hi] = [room.floor + 1.3, room.floor + 2.85];
+    expect(room.floor + LENS_UP).toBeLessThan(hi);
+    /** Inside the hall and more than 0.9 m from every wall (frames, mirrors and curtains are at the walls). */
+    const open = (x: number, z: number) => {
+      if (!pointInPoly(x, z, room.poly)) return false;
+      for (let i = 0; i < room.poly.length; i++) {
+        const [ax, az] = room.poly[i]!;
+        const [bx, bz] = room.poly[(i + 1) % room.poly.length]!;
+        const l = Math.hypot(bx - ax, bz - az);
+        if (Math.abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / l < 0.9) return false;
+      }
+      return true;
+    };
+    const inBand = (pos: ArrayLike<number>) => {
+      let n = 0;
+      for (let i = 0; i < pos.length; i += 3) if (pos[i + 1]! > lo && pos[i + 1]! < hi && open(pos[i]!, pos[i + 2]!)) n++;
+      return n;
+    };
+    // the room's own furniture at the tier the playtest ran (procedural chandelier) …
+    const built = buildInterior(plan, 'KB-B01', lookOf('1793-07', 'intact'), (x, z) => w.heightfield.heightAt(x, z));
+    expect(built.geo.pos.length).toBeGreaterThan(1000);
+    expect(inBand(built.geo.pos)).toBe(0);
+    // … and the dressed set (its second chandelier hung with its tip 1.5 m above the floor)
+    const set = WORLD_SETS.find((s) => s.id === 'k3-festsaal')!;
+    const builder = new SetBuilder((x, z) => w.heightfield.heightAt(x, z));
+    set.build(builder, { era: '1793-07', gateOpen: 0 });
+    const props = builder.kit.build().getAttribute('position').array;
+    expect(props.length).toBeGreaterThan(1000);
+    expect(inBand(props)).toBe(0);
+    // the chandeliers are still there, above the band
+    let above = 0;
+    for (let i = 0; i < props.length; i += 3) if (props[i + 1]! >= hi && open(props[i]!, props[i + 2]!)) above++;
+    expect(above).toBeGreaterThan(50);
+  });
+});

@@ -317,6 +317,13 @@ function checkLines(lines: QuestLine[] | undefined, what: string, file: string, 
       continue;
     }
     if (refs.speakers && !refs.speakers.has(l.speaker)) err(file, qid, `${what}: unknown speaker '${l.speaker}'`);
+    if (l.when !== undefined) {
+      const w = l.when as unknown;
+      const ok = !!w && typeof w === 'object' && isStr((w as { flag?: unknown }).flag) &&
+        Object.keys(w).every((k) => k === 'flag' || k === 'eq' || k === 'ne') &&
+        ((w as { eq?: unknown }).eq !== undefined) !== ((w as { ne?: unknown }).ne !== undefined);
+      if (!ok) err(file, qid, `${what}: 'when' needs a flag and exactly one of eq / ne`);
+    }
     // historical persons say only what the sources support (PRD §4.4 rule 2)
     if (refs.historical?.has(l.speaker) && !(l.sources ?? []).length) err(file, qid, `${what}: historical speaker '${l.speaker}' needs sources`);
     for (const s of l.sources ?? []) {

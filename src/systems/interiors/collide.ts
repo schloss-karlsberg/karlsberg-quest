@@ -33,6 +33,10 @@ function wallTouches(w: Wall, x: number, z: number, radius: number, lo: number, 
   return lo < Math.max(a, b) + 1;
 }
 
+/** How far (m) beyond an open double door of a state room the third-person lens may stay (`doorViewAt`). */
+export const DOOR_VIEW = 2.8;
+const DOOR_VIEW_MIN_WIDTH = 1.8;
+
 export class PlanQuery {
   routeRevision = 0;
   private readonly cells = new Map<number, Wall[]>();
@@ -206,6 +210,30 @@ export class PlanQuery {
       return depth >= -0.15 && depth <= d.depth + 0.15 && Math.abs(dx * d.tx + dz * d.tz) < d.width / 2;
     })) return -1;
     return space;
+  }
+
+  /**
+   * Is (x, z) in the view through an open double door of the state room `space`: inside the
+   * opening's width, from the passage to `DOOR_VIEW` m beyond it? The third-person lens may stay
+   * there while the character walks in or out (round 22: three steps into the Festsaal the boom
+   * was still pressed into the door behind, 0.55 m long, and the character dithered over the
+   * middle of the frame). Only the double doors of a `festsaal` room (the Prunktreppe's door into
+   * the hall): every other door keeps the lens in the character's own room.
+   */
+  doorViewAt(x: number, z: number, y: number, space: number): boolean {
+    if (space < 0) return false;
+    for (const d of this.plan.doors) {
+      if (d.kind !== 'inner' || d.width < DOOR_VIEW_MIN_WIDTH || (d.a !== space && d.b !== space) || d.b < 0) continue;
+      if (this.plan.rooms[d.a]!.kind !== 'festsaal' && this.plan.rooms[d.b]!.kind !== 'festsaal') continue;
+      if (this.blockedDoors.has(d.index) || Math.abs(y - d.floor) > 1.2) continue;
+      const dx = x - d.cx;
+      const dz = z - d.cz;
+      // depth out of `space`: the door's normal points out of room a, and its passage runs 0 … depth
+      const along = dx * d.nx + dz * d.nz;
+      const out = d.a === space ? along : d.depth - along;
+      if (out >= -0.2 && out <= d.depth + DOOR_VIEW && Math.abs(dx * d.tx + dz * d.tz) < d.width / 2 - 0.1) return true;
+    }
+    return false;
   }
 
   /** Lintel height inside an open door passage on the current storey. */

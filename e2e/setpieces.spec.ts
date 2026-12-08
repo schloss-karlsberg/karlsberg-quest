@@ -111,8 +111,8 @@ test.describe('set pieces', () => {
       const u = k.interiors.festsaal().spots.find((s: Any) => s.key === 'uhr');
       const p = k.ctx.player.position;
       const d = Math.hypot(u.x - p.x, u.z - p.z) || 1;
-      p.x = u.x - ((u.x - p.x) / d) * 1.5;
-      p.z = u.z - ((u.z - p.z) / d) * 1.5;
+      p.x = u.x - ((u.x - p.x) / d) * 1.3;
+      p.z = u.z - ((u.z - p.z) / d) * 1.3;
       k.ctx.player.yaw = Math.atan2(-(u.x - p.x), -(u.z - p.z));
       k.ctx.player.pitch = -0.3;
       k.step(4);

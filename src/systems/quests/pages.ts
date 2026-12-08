@@ -10,7 +10,7 @@ import type { ItemDef, QuestDef, QuestProgress } from '../../rpg/types';
 import { ENEMIES } from '../../rpg/enemies';
 import { COLLECTIONS } from '../../rpg/items';
 import type { Era } from '../../core/era';
-import { journalRunning, need } from './logic';
+import { journalRunning, need, spokenLines } from './logic';
 import { echoLinesOf, echoTranscript, type TranscriptLine } from '../chronik/logic';
 
 export interface PageData {
@@ -114,7 +114,8 @@ export function renderQuests(el: HTMLElement, d: PageData): void {
     const tracked = d.tracked().includes(q.id);
     const objs = q.objectives.filter((o) => !o.hidden || d.objectiveVisible(q, o.id) || s === 'done');
     const items = (q.rewards?.items ?? []).map((i) => `${(i.count ?? 1) > 1 ? `${i.count}× ` : ''}${d.item(i.item)?.name_de ?? t('common.unknownItem')}`);
-    const facts = s === 'done' ? (q.history ?? []) : [];
+    // the told history in the variant that was spoken (lines with `when`, e.g. the Festsaal's choice)
+    const facts = s === 'done' ? spokenLines(q.history, d.ctx.state.state.flags) : [];
     detail = h('div.kqj-qdetail', { dataset: { testid: 'journal-quest-detail', quest: q.id } }, [
       h('div.kqj-kick', [q.kind === 'main' ? t('journal.quests.main') : t('journal.quests.side'), q.era ? ` · ${eraLabel(q.era)}` : '']),
       h('h3', q.title_de),
