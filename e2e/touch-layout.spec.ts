@@ -503,6 +503,66 @@ for (const { width, height, touch } of [
   });
 }
 
+// The lead can sit in a later quest (a ready quest whose giver is in another era, the main offer
+// row above it). A column too tall for its zone folds the other quests, never the lead row.
+for (const { width, height, touch } of [
+  { width: 640, height: 360, touch: false },
+  { width: 667, height: 375, touch: true },
+  { width: 844, height: 390, touch: true },
+  { width: 800, height: 450, touch: false },
+]) {
+  test(`lead row in a later quest stays readable at ${width}×${height}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await logicPage(page);
+    await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
+    await waitForHooks(page, ['quests', 'combat']);
+    await page.evaluate((touch) => {
+      const k = window.kq!;
+      k.ctx.settings.update((s) => { s.touchControls = touch ? 'on' : 'off'; }, 'touchControls');
+      k.ctx.settings.update((s) => { s.reducedMotion = true; }, 'reducedMotion');
+      k.ctx.settings.update((s) => { s.minimap = true; }, 'minimap');
+      k.setEra('1789');
+      k.ctx.ui.hud.show(true);
+      k.ctx.ui.modals.closeAll();
+      k.teleport(760, -915);
+      for (const id of ['q.k1.kleider', 'q.k1.karlslust', 'q.k1.lohn']) k.quests!.accept(id);
+      k.step(10);
+    }, touch);
+    await drawOnce(page);
+    // Frames on request: nothing re-renders the tracker after this, so the moved quest stays last.
+    const lead = await page.evaluate(() => {
+      const row = document.querySelector<HTMLElement>('.kqq-tracker .kqq-to.kqq-lead');
+      const quest = row?.closest<HTMLElement>('.kqq-tq');
+      if (!row || !quest) return null;
+      quest.parentElement!.append(quest);
+      return { quest: quest.dataset.quest!, count: quest.parentElement!.children.length };
+    });
+    expect(lead, 'a lead row exists').not.toBeNull();
+    expect(lead!.count, 'three quests in the tracker').toBe(3);
+    await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+    await drawOnce(page);
+    const row = page.locator('.kqq-tracker .kqq-to.kqq-lead');
+    await expect(row).toBeVisible();
+    const geometry = await row.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const column = el.closest('.kq-tl')!.getBoundingClientRect();
+      const vitals = document.querySelector('.kq-dock-vitals')?.getBoundingClientRect();
+      return {
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+        inColumn: r.top >= column.top - 1 && r.bottom <= column.bottom + 1,
+        // the clip mask fades the last 34 px of a column that still overflows
+        unmasked: !el.closest('.kq-tl')!.classList.contains('kq-tl-clipped') || r.bottom <= column.bottom - 34,
+        aboveVitals: !vitals || r.bottom <= vitals.top,
+      };
+    });
+    await info.attach(`tracker-later-lead-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect.soft(geometry.width, lead!.quest).toBeGreaterThanOrEqual(160);
+    expect.soft(geometry.height, lead!.quest).toBeGreaterThan(10);
+    expect.soft(geometry, lead!.quest).toMatchObject({ inColumn: true, unmasked: true, aboveVitals: true });
+  });
+}
+
 test.describe('production phone layout', () => {
   test.use({ hasTouch: true, isMobile: true, reducedMotion: 'reduce', viewport: { width: 844, height: 390 } });
 
