@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.12.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.11.0...v0.12.0) (2026-12-08)
+
+
+### Features
+
+* **ui:** show a patrol alert meter for the hunts ([4e6c5f8](https://github.com/schloss-karlsberg/karlsberg-quest/commit/4e6c5f8b3477ec2cc545bdcc11af7ced51cf1401))
+
+
+### Bug Fixes
+
+* **combat:** name the touch dodge button once in the Küchenhof reminder ([452e668](https://github.com/schloss-karlsberg/karlsberg-quest/commit/452e6681ba2321535b7192d36edfbd36235b990a))
+* **combat:** pace the first Küchenhof fight ([93a0147](https://github.com/schloss-karlsberg/karlsberg-quest/commit/93a01478b0ffe945b20cc5fce24e266b2478a091))
+* **combat:** repeat the Bannlicht hint after a knockout ([149a12b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/149a12b5c046cbc1fab21b0be0552f847cb78ea0))
+* **combat:** surface combat prerequisites in the quest tracker ([1b63409](https://github.com/schloss-karlsberg/karlsberg-quest/commit/1b634095dc332f4bd31902055f809d0f577fb753))
+* **hunt:** name the lantern first in the growl hint and stack the chip over prompts ([08c2331](https://github.com/schloss-karlsberg/karlsberg-quest/commit/08c23310c5ca78b8c22dccd815e5186c020f155f))
+* **hunt:** name the touch buttons once in the first growl hint ([f43c092](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f43c092e628449f51f5e23e47e88df0fdd601bd9))
+* **quests:** skip the fight rule on tracker rows that name the Bannlicht ([51fcd09](https://github.com/schloss-karlsberg/karlsberg-quest/commit/51fcd0996dfaa4db70eab1ad511de4711802cd75))
+* **story:** clear round 21 guidance and notice snags ([637899e](https://github.com/schloss-karlsberg/karlsberg-quest/commit/637899e9954c27a3cb30b412196f4c74b6f6761d))
+* **ui:** give quest completions their reading time ([4cdb3ca](https://github.com/schloss-karlsberg/karlsberg-quest/commit/4cdb3cadc0d06cb0916fd231b7a481bb40e5aa96))
+* **ui:** lift short-screen captions above the court and patrol chip ([2c301b3](https://github.com/schloss-karlsberg/karlsberg-quest/commit/2c301b35a1ab658dc17812994b0405b59437d240))
+* **ui:** show the quest payout before the level card it pays for ([92bdb61](https://github.com/schloss-karlsberg/karlsberg-quest/commit/92bdb61e2221c3ac52e7213c5331f99ff9ec8732))
+
+
+### Documentation
+
+* **story:** list the payout scope and Küchenhof length checks in TASK-242 ([fa9902e](https://github.com/schloss-karlsberg/karlsberg-quest/commit/fa9902ee623c8c0bda0f480635abef4e75eb6661))
+* **story:** record remaining round 20 and 21 hand checks ([885dfa8](https://github.com/schloss-karlsberg/karlsberg-quest/commit/885dfa8ffd7665f853f3fb12cd280203b3c0ace0))
+* **ui:** describe the payout and Bannlicht hint timing after round 21 ([8838d54](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8838d54b6c53d1c453d000b1ccc660b07301bbc2))
+
 ## [0.11.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.10.0...v0.11.0) (2026-12-08)
 
 
