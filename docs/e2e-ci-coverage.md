@@ -968,15 +968,16 @@ change the order, so compare the worst duration for each case across comparable 
 | Steinbrecher lets a novice win within three tries and rewards practiced play | 5 / 1.67 | 2.99× | 25 / 1.90 | 13.13× |
 | checks each k1 quest marker leg from the preceding objective or giver | 180 / 57.92 | 3.11× | 300 / 59.28 | 5.06× |
 
-Three route cases outside that list were already tight on the slowest of four green hosted runs
-(the three calibrated attempts and the PR head run 48107253852). Their allowances aim for about
-4.5× that slowest duration, so a real slowdown still fails:
+Three route cases outside that list were already tight on the slowest of five green hosted runs
+(the three calibrated attempts and PR head runs 48107253852 and 48114014551; the last ran on
+slower runners, up to 1.4× the earlier durations). Their allowances aim for about 4× that slowest
+duration, so a real slowdown still fails:
 
 | Case | Before timeout | Slowest wall (s) | After timeout | After |
 | --- | ---: | ---: | ---: | ---: |
-| checks each k3 quest marker leg from the preceding objective or giver | 180 | 71.6 | 300 | 4.19× |
-| checks each k2 quest marker leg from the preceding objective or giver | 180 | 48.5 | 240 | 4.95× |
-| walks back from the dam to Landremont’s missed memory | 20 | 8.8 | 40 | 4.54× |
+| checks each k3 quest marker leg from the preceding objective or giver | 180 | 98.3 | 400 | 4.07× |
+| checks each k2 quest marker leg from the preceding objective or giver | 180 | 65.2 | 300 | 4.60× |
+| walks back from the dam to Landremont’s missed memory | 20 | 11.7 | 50 | 4.28× |
 
 Local train 31 baseline on a machine reporting 18 logical CPUs and load below 8 was 73.96 s
 for `pnpm test` (302 files and 4,682 cases, all passed). The local configuration keeps Vitest's
