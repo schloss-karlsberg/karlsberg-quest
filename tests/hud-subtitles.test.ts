@@ -1,4 +1,9 @@
+import '../src/systems/hunt/strings';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CardDirector } from '../src/ui/cards';
+import { tickUiGameTime } from '../src/ui/gameClock';
+import { FLASCHEN_DE } from '../src/systems/flaschen/strings';
+import { growlHintText } from '../src/systems/hunt/alertMeter';
 import { EventBus } from '../src/core/events';
 import '../src/systems/contracts';
 import { Hud, trackerHeight } from '../src/ui/hud';
@@ -116,13 +121,35 @@ it.each(['Q', 'Epoche'])('keeps the %s return prompt visible over a nearby talk 
 });
 
 describe('Hud subtitles', () => {
+  it.each([
+    [null, FLASCHEN_DE.card, 5200],
+    ['', growlHintText({ touchMode: false }, true), 7000],
+  ] as const)('freezes the remaining three seconds of %s %s', (speaker, text, duration) => {
+    const hud = new Hud();
+    const ui = { hud, cards: new CardDirector(hud, { count: 0 }), actionNotices: { tick() {} } };
+    hud.subtitle(speaker, text, duration);
+    const shown = subtitleBox(hud);
+    const step = (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      tickUiGameTime(ui, ms / 1000, false);
+    };
+    step(duration - 3000);
+    vi.advanceTimersByTime(30_000);
+    tickUiGameTime(ui, 30, true);
+    expect(shown()).toEqual([text]);
+    step(2999);
+    expect(shown()).toEqual([text]);
+    step(1);
+    expect(shown()).toEqual([]);
+  });
+
   it('marks only the requested caption for the viewfinder and expires it normally', () => {
     const hud = new Hud();
     hud.subtitle(null, '[Vögel zwitschern.]', 4000);
     hud.subtitle(null, '[Die Rehe flüchten.]', 2800, false, true);
     const box = (hud.el as unknown as El).find((el) => el.className === 'kq-subtitles')!;
     expect(box.children.map((line) => line.className)).toEqual(['kq-sub-sound', 'kq-finder-caption']);
-    vi.advanceTimersByTime(2800);
+    hud.tickCalm(2800 / 1000);
     expect(subtitleBox(hud)()).toEqual(['[Vögel zwitschern.]']);
   });
 
@@ -157,7 +184,7 @@ describe('Hud subtitles', () => {
     const shown = subtitleBox(hud);
     hud.subtitle('Jost', 'Hier lang.', 4000);
     hud.subtitle('Imhoff', 'Gleich sind wir da.', 4000);
-    vi.advanceTimersByTime(2000);
+    hud.tickCalm(2000 / 1000);
     hud.subtitle(null, '[Diane und Bijou bellen]', 3500);
     hud.subtitle('Du', 'Was war das denn?', 4000);
     hud.subtitle('Jost', 'Diane! Bijou!', 4000);
@@ -166,10 +193,10 @@ describe('Hud subtitles', () => {
     // The two older dialogue lines have had their minimum time and make room; the caption stays and
     // the last line waits for a free slot.
     expect(shown()).toEqual(['[Diane und Bijou bellen]', 'DuWas war das denn?', 'JostDiane! Bijou!']);
-    vi.advanceTimersByTime(1499);
+    hud.tickCalm(1499 / 1000);
     expect(shown()).toEqual(['[Diane und Bijou bellen]', 'DuWas war das denn?', 'JostDiane! Bijou!']);
     // After 1.5 s the caption yields to the queued line, which is shown in order, not lost.
-    vi.advanceTimersByTime(1);
+    hud.tickCalm(1 / 1000);
     expect(shown()).toEqual(['DuWas war das denn?', 'JostDiane! Bijou!', 'JostDa ist doch nix.']);
   });
 
@@ -178,9 +205,9 @@ describe('Hud subtitles', () => {
     const shown = subtitleBox(hud);
     for (const n of [1, 2, 3, 4, 5]) hud.subtitle('A', `${n}`, 4000);
     expect(shown()).toEqual(['A1', 'A2', 'A3']);
-    vi.advanceTimersByTime(1500);
+    hud.tickCalm(1500 / 1000);
     expect(shown()).toEqual(['A3', 'A4', 'A5']);
-    vi.advanceTimersByTime(4000);
+    hud.tickCalm(4000 / 1000);
     expect(shown()).toEqual([]);
   });
 
@@ -188,19 +215,19 @@ describe('Hud subtitles', () => {
     const hud = new Hud();
     const shown = subtitleBox(hud);
     hud.subtitle(null, '[Glas klirrt leise, vorn]', 2200);
-    vi.advanceTimersByTime(1000);
+    hud.tickCalm(1000 / 1000);
     const cancel = hud.subtitle(null, '[Glas klirrt leise, vorn]', 2200);
     expect(shown()).toEqual(['[Glas klirrt leise, vorn]']);
     // the repeat's own 2.2 s count from its call, not from the first line
-    vi.advanceTimersByTime(2000);
+    hud.tickCalm(2000 / 1000);
     expect(shown()).toEqual(['[Glas klirrt leise, vorn]']);
-    vi.advanceTimersByTime(200);
+    hud.tickCalm(200 / 1000);
     expect(shown()).toEqual([]);
 
     // a shorter repeat does not cut the first line short; cancelling it removes the one line
     hud.subtitle(null, '[Messing klirrt auf Stein]', 5000);
     const short = hud.subtitle(null, '[Messing klirrt auf Stein]', 1000);
-    vi.advanceTimersByTime(1500);
+    hud.tickCalm(1500 / 1000);
     expect(shown()).toEqual(['[Messing klirrt auf Stein]']);
     short();
     expect(shown()).toEqual([]);
@@ -216,9 +243,9 @@ describe('Hud subtitles', () => {
     hud.subtitle(null, '[2]', 4000);
     hud.subtitle(null, '[2]', 4000);
     expect(shown()).toEqual(['LaubJa.', 'DuJa.', '[1]']);
-    vi.advanceTimersByTime(1500);
+    hud.tickCalm(1500 / 1000);
     expect(shown()).toEqual(['DuJa.', '[1]', '[2]']);
-    vi.advanceTimersByTime(1500);
+    hud.tickCalm(1500 / 1000);
     expect(shown()).toEqual(['DuJa.', '[1]', '[2]']);
   });
 
@@ -277,7 +304,7 @@ describe('Hud subtitles', () => {
     // a spoken line still finds the free third slot
     hud.subtitle('Laub', 'Willkommen.', 4000);
     expect(shown()).toEqual(['Wind rauscht.', 'Ein Bach plätschert.']);
-    vi.advanceTimersByTime(1500);
+    hud.tickCalm(1500 / 1000);
     expect(shown()).toEqual(['Ein Bach plätschert.', 'Vögel zwitschern.', 'LaubWillkommen.']);
     expect(hud.captionLines).toBe(2);
   });
@@ -286,16 +313,16 @@ describe('Hud subtitles', () => {
     const hud = new Hud();
     const shown = subtitleBox(hud);
     hud.subtitle('Laub', 'Hier.', 8000);
-    vi.advanceTimersByTime(500);
+    hud.tickCalm(500 / 1000);
     hud.subtitle(null, 'Wind rauscht.', 8000);
     hud.subtitle(null, 'Ein Bach plätschert.', 8000);
     hud.subtitle(null, 'Vögel zwitschern.', 8000);
-    vi.advanceTimersByTime(1499);
+    hud.tickCalm(1499 / 1000);
     expect(shown()).toEqual(['LaubHier.', 'Wind rauscht.', 'Ein Bach plätschert.']);
-    vi.advanceTimersByTime(1);
+    hud.tickCalm(1 / 1000);
     expect(shown()).toEqual(['LaubHier.', 'Ein Bach plätschert.', 'Vögel zwitschern.']);
     expect(hud.captionLines).toBe(2);
-    vi.advanceTimersByTime(8000);
+    hud.tickCalm(8000 / 1000);
     expect(shown()).toEqual([]);
   });
 
@@ -311,7 +338,7 @@ describe('Hud subtitles', () => {
     for (const n of [1, 2, 3, 4]) hud.ambientCaption(`[Wind ${n}]`, 4000);
     hud.subtitle(null, '[Ein Angriff!]', 1000);
     expect(shown()).toEqual(['[Ein Angriff!]']);
-    vi.advanceTimersByTime(1000);
+    hud.tickCalm(1000 / 1000);
     hud.busy('combat', false);
     hud.questBannerVisible(true);
     hud.tickCalm(3);
@@ -332,7 +359,7 @@ describe('Hud subtitles', () => {
     cancel4();
     cancel1();
     expect(shown()).toEqual(['A[2]', 'A[3]', 'A[5]']);
-    vi.advanceTimersByTime(4000);
+    hud.tickCalm(4000 / 1000);
     expect(shown()).toEqual([]);
   });
 });

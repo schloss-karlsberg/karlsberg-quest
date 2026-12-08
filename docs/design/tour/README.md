@@ -358,7 +358,7 @@ the east. Browser and owner playthroughs cover camera, input, cue timing and pre
 - The deer shot hides the dotted route trail and the waymarks until the camera returns to the
   player. The roe’s white rump patch keeps a bright centre with a soft edge. Diane and Bijou
   dither at the third-person lens and stay solid when framed by the phone or a cinematic.
-- Sound captions expire on browser timers. Toasts, the card slot's gap and holds, action notices
+- Sound captions, toasts, the card slot's gap and holds, action notices
   and title cards count game time (fixed updates, `src/ui/gameClock.ts`), so 60 fps play, a slow
   renderer and bullet time see the same reading times. The clock stops while hidden, paused or
   held; rendered frames only let a toast step aside for a page and back.
