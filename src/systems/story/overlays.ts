@@ -12,6 +12,7 @@
 import { storyFadeSeconds } from '../../core/motion';
 import { t } from '../../i18n';
 import { h } from '../../ui/dom';
+import '../court/court.css';
 import type { Hud } from '../../ui/hud';
 import type { ModalManager } from '../../ui/modal';
 import type { ChoiceAction } from './types';
@@ -29,6 +30,9 @@ export const CARD_FADE_HOLD = 0.8;
 export function cardClockDt(source: 'update' | 'frame', _manual: boolean, _paused: boolean, dt: number): number {
   return source === 'update' ? dt : 0;
 }
+
+/** The chip gauge's hourglass (stroke only; `currentColor`). */
+const HOURGLASS = `<svg viewBox="0 0 16 20" width="14" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 1.5h10M3 18.5h10M4 1.5v3.2c0 1.6 4 3.6 4 5.3s-4 3.7-4 5.3v3.2M12 1.5v3.2c0 1.6-4 3.6-4 5.3s4 3.7 4 5.3v3.2"/><path d="M6.2 16.5h3.6" stroke-width="2.2"/></svg>`;
 
 /**
  * The title card's clock and its hold on the story (no DOM: unit-tested). `show` starts the card's
@@ -117,14 +121,14 @@ export class StoryOverlays {
   private readonly curtainSub: HTMLElement;
   private curtainTimer: number | undefined;
   private choice: OpenChoice | null = null;
-  private readonly gauges = new Map<string, { el: HTMLElement; fill: HTMLElement }>();
+  private readonly gauges = new Map<string, { el: HTMLElement; fill: HTMLElement; chip: boolean; text: HTMLElement | null; shown: string }>();
   private readonly gaugeBox: HTMLElement;
 
   constructor(
     private readonly layer: HTMLElement,
     private readonly modals: ModalManager,
     private readonly inlineChoiceChanged: (open: boolean) => void,
-    hud?: Hud,
+    private readonly hud?: Hud,
     private readonly reducedMotion: () => boolean = () => false,
     /** Real play caps a chapter card on wall time too; `?manual` stepping counts game time only. */
     private readonly wallCap: () => boolean = () => true,
@@ -254,8 +258,14 @@ export class StoryOverlays {
 
   // ---- story gauges (custom meters) --------------------------------------------------------
 
-  /** Show / update a gauge (0..1); null removes it. */
-  gauge(id: string, label: string, value: number | null): void {
+  /**
+   * Show / update a gauge (0..1); null removes it. With `left` (seconds left) it is a chip in the
+   * HUD's top-centre dock instead of the small bar under the tracker (a `prominent` meter): an
+   * hourglass, a bar that drains and „Hanne wartet · 42“. It takes its place and its phone and
+   * short-screen layout from the court and patrol chips (`.kq-court-meter`). Nothing in it moves
+   * but the bar; the last quarter is told by a hatched bar and a bold label, not by colour alone.
+   */
+  gauge(id: string, label: string, value: number | null, left?: number): void {
     let g = this.gauges.get(id);
     if (value === null) {
       if (g) {
@@ -264,16 +274,44 @@ export class StoryOverlays {
       }
       return;
     }
+    const chip = left !== undefined;
+    if (g && g.chip !== chip) {
+      g.el.remove();
+      this.gauges.delete(id);
+      g = undefined;
+    }
     if (!g) {
-      const fill = h('div.kqs-gauge-fill');
-      const el = h('div.kqs-gauge', { 'data-testid': `gauge-${id}`, 'data-meter': id }, [h('span.kqs-gauge-label', label), h('div.kqs-gauge-bar', fill)]);
-      this.gaugeBox.append(el);
-      g = { el, fill };
+      if (chip) {
+        const fill = h('div.kq-court-fill');
+        const text = h('div.kq-court-label');
+        const glass = h('div.kqs-wait-glass', { 'aria-hidden': 'true' });
+        glass.innerHTML = HOURGLASS;
+        const el = h('div.kq-court-meter.kqs-wait', { 'data-testid': `gauge-${id}`, 'data-meter': id, role: 'status' }, [glass, h('div.kq-court-bar', fill), text]);
+        if (this.hud) this.hud.dock('boss', el, 4);
+        else this.gaugeBox.append(el);
+        g = { el, fill, chip, text, shown: '' };
+      } else {
+        const fill = h('div.kqs-gauge-fill');
+        const el = h('div.kqs-gauge', { 'data-testid': `gauge-${id}`, 'data-meter': id }, [h('span.kqs-gauge-label', label), h('div.kqs-gauge-bar', fill)]);
+        this.gaugeBox.append(el);
+        g = { el, fill, chip, text: null, shown: '' };
+      }
       this.gauges.set(id, g);
     }
     const v = Math.max(0, Math.min(1, value));
-    g.fill.style.transform = `scaleX(${v.toFixed(3)})`;
-    g.el.classList.toggle('kqs-warn', v > 0.75);
+    if (!chip) {
+      g.fill.style.transform = `scaleX(${v.toFixed(3)})`;
+      g.el.classList.toggle('kqs-warn', v > 0.75);
+      return;
+    }
+    // written only when it changes: the bar in whole per cent, the number in whole seconds
+    const shown = `${Math.round((1 - v) * 100)}|${label} · ${Math.ceil(left)}`;
+    if (shown === g.shown) return;
+    g.shown = shown;
+    g.fill.style.width = `${Math.round((1 - v) * 100)}%`;
+    if (g.text) g.text.textContent = `${label} · ${Math.ceil(left)}`;
+    if (v > 0.75) g.el.dataset.warn = '';
+    else delete g.el.dataset.warn;
   }
 
   // ---- choices -----------------------------------------------------------------------------

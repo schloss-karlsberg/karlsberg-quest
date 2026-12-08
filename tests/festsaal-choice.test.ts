@@ -6,8 +6,10 @@
  * Laub's line about the Saarbrücken show-case, the table at home (k3_10) and the epilogue, for
  * the handle, the ducat, the clock, nothing, and nothing by running out of time.
  */
+import { fileURLToPath } from 'node:url';
 import { Scene, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import k3Pack from '../content/packs/kapitel-3.pack.json';
 import chapter3Quests from '../content/quests/03-kapitel-3.quests.json';
 import chapter3 from '../content/story/03-kapitel-3.story.json';
 import { loadBundledContent } from '../src/content/db';
@@ -17,27 +19,37 @@ import { EventBus } from '../src/core/events';
 import { createInitialState, GameStateStore } from '../src/core/state';
 import type { KqHooks } from '../src/debug/hooks';
 import type { QuestTopic } from '../src/rpg/types';
+import { clueStatus } from '../src/systems/chronik/logic';
+import type { ChronikClue } from '../src/systems/chronik/types';
 import { GREET, answer, talkLines } from '../src/systems/npc/logic';
 import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import { festsaalSpots as dressedSpots } from '../src/systems/scenery/worldsets';
 import story from '../src/systems/story';
 import { createStorySlice } from '../src/systems/story/engine';
+import { meterLeft, prominentMeters } from '../src/systems/story/meters';
+import { loadStoryFiles } from '../src/systems/story/validate-cli';
 import type { Action, Beat } from '../src/systems/story/types';
 
 class Element {
-  classList = { add() {}, remove() {}, toggle() {} };
-  style = {};
-  dataset = {};
+  classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+  style: Record<string, string> = {};
+  dataset: Record<string, string> = {};
   content = { firstElementChild: null };
-  append() {}
-  appendChild() {}
+  attrs: Record<string, string> = {};
+  children: Element[] = [];
+  className = '';
+  textContent = '';
+  innerHTML = '';
+  append(...nodes: Element[]) { this.children.push(...nodes); }
+  appendChild(node: Element) { this.children.push(node); }
   prepend() {}
   replaceChildren() {}
   remove() {}
-  setAttribute() {}
+  setAttribute(name: string, value: string) { this.attrs[name] = value; }
   addEventListener() {}
   querySelector() { return null; }
+  querySelectorAll() { return []; }
 }
 
 const DT = 1 / 60;
@@ -71,13 +83,15 @@ async function game() {
     },
   };
   const toasts: string[] = [];
+  const docked: { area: string; el: Element }[] = [];
+  const settings = { reducedMotion: true, gentleMode: false };
   const content = loadBundledContent();
   const ctx = {
     state, events, era, scene: new Scene(), params: new URLSearchParams(), content,
     systems: new Map(),
     assets: { licences: async () => null },
     save: { autosave() {}, hold() {} },
-    settings: { state: { reducedMotion: true } },
+    settings: { state: settings },
     loop: { manual: true },
     pause: { paused: false, reasons: new Set<string>() },
     input: { wasPressed: () => false, isDown: () => false },
@@ -93,7 +107,8 @@ async function game() {
       cards: { hold() {}, soft() {}, release() {}, claim: () => false, held: false },
       hud: {
         questBannerDock: new Element(),
-        stack() {}, dock() {}, prompt() {}, busy() {}, setMarker() {}, setEraLabel() {}, subtitle() {}, acting: () => false,
+        stack() {}, dock(area: string, el: Element) { docked.push({ area, el }); }, prompt() {}, busy() {}, setMarker() {}, setEraLabel() {}, subtitle() {}, acting: () => false,
+        el: new Element(), waymark: { target: null }, questLead: null,
       },
       toast(text: string, _ms?: number, resolve?: () => string | null) {
         const shown = resolve ? resolve() : text;
@@ -119,7 +134,15 @@ async function game() {
   }
   const s = () => hooks.story!;
   return {
-    state, events, position, era, hooks, step, toasts, said, content,
+    state, events, position, era, hooks, step, toasts, said, content, settings,
+    /** One drawn frame of the story's HUD, and the time-limit chip it keeps in the top-centre dock. */
+    chip() {
+      story.frame!(DT);
+      const el = docked.filter((d) => d.area === 'boss').map((d) => d.el).find((d) => d.attrs['data-testid'] === 'gauge-k3.wahl');
+      if (!el || !hooks.story!.meters()['k3.wahl']) return null;
+      const [, bar, label] = el.children;
+      return { classes: el.className, text: label!.textContent, bar: bar!.children[0]!.style.width, warn: 'warn' in el.dataset };
+    },
     get clock() { return clock; },
     beat: () => state.state.systems.story?.beat,
     gauge: () => s().meters()['k3.wahl'],
@@ -193,6 +216,18 @@ describe('the Festsaal beat as written', () => {
     expect(objective.text).not.toMatch(/\bE\b|\{/);
   });
 
+  it('offers no find at the door: the clue about the choice comes with the choice', () => {
+    // First hosted run: „E Untersuchen“ was the first prompt at the door. It was this clue, a find
+    // 6 m round the middle of the hall as soon as the hall's first clue was in, and its card
+    // waits behind the choice (the room holds the notice slot).
+    const retten = (k3Pack.clues as unknown as ChronikClue[]).find((clue) => clue.id === 'clue.k3.retten')!;
+    const env = { found: ['clue.k3.fackel', 'clue.k3.festsaal'], skills: {}, scanMode: 0 as const, lanternLit: false };
+    expect(clueStatus(retten, { ...env, flags: {} })).toBe('hidden');
+    expect(clueStatus(retten, { ...env, flags: { 'festsaal.took': 'uhr', 'flag.k3_objekt': 'uhr' } })).toBe('available');
+    expect(all.some((a) => a.do === 'grant' && a.clue === 'clue.k3.retten')).toBe(true);
+    expect(retten.text_de).not.toContain('in der Mitte');
+  });
+
   it('starts the gauge after both explaining lines, in the same list, and ends the choice only by it', () => {
     const wahl = (k3_4.on ?? []).find((reaction) => reaction.id === 'wahl')!.do;
     expect(wahl.map((a) => (a.do === 'say' ? `${a.line}${a.wait ? '+wait' : ''}` : a.do))).toEqual(['hanne.k3.05+wait', 'laub.k3.festsaal_wahl+wait', 'meter']);
@@ -233,6 +268,10 @@ describe('the Festsaal choice in play', () => {
     expect(spokenWhileGauge).toBe(0);
     expect(g.gauge()).toMatchObject({ seconds: 90, label: 'Hanne wartet', full: 'none' });
     expect(g.gauge()!.value).toBeLessThan(0.02);
+    // on screen it is the chip in the top-centre dock: a full bar and the seconds left
+    expect(g.chip()).toMatchObject({ classes: 'kq-court-meter kqs-wait', warn: false });
+    expect(g.chip()!.text).toMatch(/^Hanne wartet · (90|89)$/);
+    expect(Number.parseInt(g.chip()!.bar!, 10)).toBeGreaterThanOrEqual(99);
     // The old limit ended the choice 50 s after entry, lines included.
     expect(explained).toBeGreaterThan(8);
     expect(g.beat()).toBe('k3_4');
@@ -242,23 +281,41 @@ describe('the Festsaal choice in play', () => {
     expect(g.gauge()!.value).toBeCloseTo(60 / 90, 1);
     expect(g.state.state.flags['festsaal.took']).toBeUndefined();
     expect(g.toasts).toEqual([]);
+    expect(g.chip()).toMatchObject({ text: 'Hanne wartet · 30', bar: '33%', warn: false });
+    // the last quarter is marked on the chip (hatched bar, bold label: `data-warn`)
+    g.step(10);
+    expect(g.chip()).toMatchObject({ text: 'Hanne wartet · 20', bar: '22%', warn: true });
 
     // The gauge fills: Hanne takes the player by the arm. One notice, the outcome, nothing else.
-    g.step(31);
+    g.step(21);
     expect(g.state.state.flags).toMatchObject({ 'festsaal.took': 'nichts', 'flag.k3_objekt': 'nichts', 'choice.k3.objekt': 'nichts' });
     expect(g.beat()).toBe('k3_5');
     expect(g.gauge()).toBeUndefined();
+    expect(g.chip()).toBeNull();
     expect(g.toasts).toEqual(['Du nimmst nichts. Hanne nimmt dich am Arm.']);
     g.step(20);
     expect(g.toasts).toEqual(['Du nimmst nichts. Hanne nimmt dich am Arm.']);
     expect(g.clock - explained).toBeGreaterThanOrEqual(90);
   });
 
+  it('marks the limit as a chip gauge in the content, and only this one', () => {
+    const files = loadStoryFiles(fileURLToPath(new URL('..', import.meta.url))).files.map(({ story: file }) => file);
+    expect([...prominentMeters(files)]).toEqual(['k3.wahl']);
+    expect(meterLeft({ seconds: 90, value: 1 / 3 }, { gentle: false, rauhnacht: false })).toBeCloseTo(60, 5);
+    expect(meterLeft({ seconds: 90, value: 1 / 3 }, { gentle: true, rauhnacht: false })).toBeCloseTo(90, 5);
+  });
+
   it('gives more time in gentle mode and stops the gauge outside the hall', async () => {
     const g = await game();
     g.enterHall();
     listen(g);
-    g.step(30);
+    // gentle mode: half as much again, and the chip counts those seconds
+    g.settings.gentleMode = true;
+    expect(g.chip()!.text).toMatch(/^Hanne wartet · 13[45]$/);
+    g.step(45);
+    expect(g.gauge()!.value).toBeCloseTo(1 / 3, 1);
+    expect(g.chip()!.text).toMatch(/^Hanne wartet · (89|90)$/);
+    g.settings.gentleMode = false;
     const before = g.gauge()!.value;
     expect(before).toBeCloseTo(30 / 90, 1);
     // Out on the stair: the gauge is gone, and time there does not count.

@@ -680,6 +680,62 @@ body .kqs-dlg.kqs-dlg-raised {
   background: linear-gradient(90deg, #d9832f, #b0402a);
 }
 
+/* a `prominent` gauge: a chip in the top-centre dock. Place, size, phone and short-screen layout
+   come from the court chip (`.kq-court-meter`, court.css); here its own hourglass, bar and states */
+.kqs-wait {
+  font-size: 15px;
+  padding: 6px 14px 6px 10px;
+  border-color: rgba(233, 217, 184, 0.6);
+}
+.kqs-wait .kqs-wait-glass {
+  display: flex;
+  color: var(--kq-court-col);
+}
+.kqs-wait .kq-court-bar {
+  width: 150px;
+  height: 10px;
+}
+.kqs-wait .kq-court-bar::before,
+.kqs-wait .kq-court-bar::after {
+  display: none;
+}
+.kqs-wait .kq-court-fill {
+  background: var(--kq-court-col);
+  transition: none;
+}
+.kqs-wait .kq-court-label {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* the last quarter: not by colour alone, the bar is hatched and the words are bold; nothing blinks */
+.kqs-wait[data-warn] {
+  --kq-court-col: rgb(240, 150, 84);
+  border-color: var(--kq-court-col);
+}
+.kqs-wait[data-warn] .kq-court-fill {
+  background: repeating-linear-gradient(135deg, var(--kq-court-col) 0 5px, rgba(20, 14, 8, 0.55) 5px 8px);
+}
+.kqs-wait[data-warn] .kq-court-label {
+  color: var(--kq-court-col);
+  font-weight: 600;
+}
+html[data-kq-contrast] .kqs-wait {
+  background: #000;
+  border: 2px solid #fff;
+}
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 430px) {
+  .kqs-wait {
+    font-size: 13px;
+  }
+  .kqs-wait .kq-court-bar {
+    width: 84px;
+  }
+  /* a court or patrol chip at the same time keeps its place; this one sits above it */
+  .kq-dock-boss:has(.kq-court-meter:not(.kqs-wait):not(.kq-court-off)) .kqs-wait {
+    transform: translateY(-34px);
+  }
+}
+
 /* ---------- chapter selection ---------- */
 .kqs-chapters {
   list-style: none;

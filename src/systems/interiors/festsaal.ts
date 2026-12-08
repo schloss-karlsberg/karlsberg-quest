@@ -334,6 +334,9 @@ export class FestsaalObjects {
         marks.ring.position.set(spot.x + step[0] * RING_STEP, spot.floor + 0.03, spot.z + step[1] * RING_STEP);
         this.group.add(marks.glint, marks.beam, marks.ring);
       }
+      // the way out's light comes up with its offer: on the way in the player walks through that
+      // spot, and a ring round the character there reads as a prompt to something
+      if (spot.key === 'nichts') obj.visible = false;
       this.group.add(obj);
       this.items.push({ spot, obj, ...marks });
       this.spotList.push(spot);
@@ -405,8 +408,11 @@ export class FestsaalObjects {
     // on the things' storey (the hall is on the upper floor; the Kabinett lies under it)
     const here = Math.abs(this.items[0]!.spot.floor - p.y) <= 1.6;
     if (here && !this.beenIn) {
-      const exit = this.spotList.find((spot) => spot.key === 'nichts');
-      if (!exit || Math.hypot(exit.x - p.x, exit.z - p.z) > EXIT_AFTER) this.beenIn = true;
+      const exit = this.items.find((i) => i.spot.key === 'nichts');
+      if (!exit || Math.hypot(exit.spot.x - p.x, exit.spot.z - p.z) > EXIT_AFTER) {
+        this.beenIn = true;
+        if (exit) exit.obj.visible = true;
+      }
     }
     if (!here || pl.frozen || pl.flying || this.ctx.input.enabled === false || this.ctx.ui.modals.count > 0) {
       this.setPrompt(null);

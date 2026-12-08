@@ -20,7 +20,7 @@ import { creditSections } from '../party/creditContent';
 import { isBarkLine, pickSequence } from '../../content/triggers';
 import { isCleared } from '../../rpg/enemy-groups';
 import { assembleEpilogue } from './endings/assemble';
-import { isWrapped, newMeter, tickMeter } from './meters';
+import { isWrapped, meterLeft, newMeter, prominentMeters, tickMeter } from './meters';
 import { Voice } from './dialogue/voice';
 import { VoiceClips, type VoiceClipStats } from './dialogue/voiceClips';
 import { sayLineIds } from './dialogue/voiceManifest';
@@ -268,6 +268,8 @@ const PETER_REPLAY_QUESTS = ['q.k3.nachmittag', 'q.k3.buch', 'q.k3.strohmann'];
 class StoryRuntime {
   readonly engine: StoryEngine;
   readonly files: StoryFile[];
+  /** Gauges shown as a chip at the top centre (meters.ts `prominentMeters`), read once from `files`. */
+  private chipMeters: Set<string> | null = null;
   readonly layer: HTMLElement;
   readonly presenter: DialoguePresenter;
   readonly objectives: ObjectiveView;
@@ -2383,7 +2385,13 @@ class StoryRuntime {
     if (!ctx.loop.manual) this.overlays.tickCard(cardClockDt('frame', false, ctx.pause.paused, dt), performance.now());
     // a modal choice pauses the game: its fuse burns on in real time (kq.step drives it headless)
     if (ctx.pause.paused && !ctx.loop.manual && this.overlays.choiceOpen && !this.overlays.choiceInline) this.overlays.tickChoice(dt);
-    for (const m of Object.values(this.slice.meters)) if (!isWrapped(m.id)) this.overlays.gauge(m.id, m.label ?? m.id, m.value);
+    for (const m of Object.values(this.slice.meters)) {
+      if (isWrapped(m.id)) continue;
+      // a gauge the content marks `prominent` is a chip at the top centre with the seconds left
+      const chip = (this.chipMeters ??= prominentMeters(this.files)).has(m.id);
+      const st = ctx.settings.state;
+      this.overlays.gauge(m.id, m.label ?? m.id, m.value, chip ? meterLeft(m, { gentle: st.gentleMode, rauhnacht: st.rauhnacht === true || ctx.state.state.flags['rauhnacht'] === true }) : undefined);
+    }
     const p = ctx.player.position;
     const heading = ((-ctx.player.yaw * 180) / Math.PI + 360) % 360;
     const hudVisible = !ctx.ui.hud.el.classList.contains('kq-hidden');

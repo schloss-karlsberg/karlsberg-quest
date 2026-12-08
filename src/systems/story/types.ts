@@ -575,6 +575,13 @@ export interface MeterAction extends ActionBase {
   lossless?: boolean;
   /** Custom gauges: fill this much faster while the player stands still. */
   still?: number;
+  /**
+   * Custom gauges: show it as a chip in the HUD's top-centre dock (where the court and patrol
+   * chips are) with a draining bar and the seconds left, instead of the small bar under the
+   * tracker. For a limit the player must not miss: the Festsaal's „Hanne wartet“ (round 22: under
+   * the tracker it sat among the vitals, and at 640×360 a marker covered its label).
+   */
+  prominent?: boolean;
   /** fx threats (smoke, vergessen): forwarded intensity / center / radius. */
   intensity?: number;
   center?: { x: number; z: number };
