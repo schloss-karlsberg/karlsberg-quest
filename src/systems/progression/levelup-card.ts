@@ -18,6 +18,8 @@ export interface LevelCardRequest {
   gained: number;
   /** Unspent talent points after it. */
   points: number;
+  /** What the levels were earned for, in place of „Erfahrung gesammelt“ (the tour's completion). */
+  label?: string;
 }
 
 const MEDAL = (n: string) => `<svg viewBox="0 0 96 96" aria-hidden="true">
@@ -65,9 +67,10 @@ export class LevelCards {
     parent.append(this.root);
   }
 
-  push(level: number): void {
+  push(level: number, label?: string): void {
     const q = this.queued;
-    this.queued = { level: Math.max(level, q?.level ?? 0), gained: (q?.gained ?? 0) + 1 };
+    const kicker = label ?? q?.label;
+    this.queued = { level: Math.max(level, q?.level ?? 0), gained: (q?.gained ?? 0) + 1, ...(kicker ? { label: kicker } : {}) };
   }
 
   get showing(): LevelCardRequest | null {
@@ -142,7 +145,7 @@ export class LevelCards {
       [
         h('div.kqp-card-medal', svg(MEDAL(roman(req.level)))),
         h('div.kqp-card-body', [
-          h('div.kqp-card-kicker', 'Erfahrung gesammelt'),
+          h('div.kqp-card-kicker', req.label ?? 'Erfahrung gesammelt'),
           h('div.kqp-card-title', `Stufe ${roman(req.level)}`),
           h('div.kqp-card-gains', gains.map((g) => h('span', g))),
           h('div.kqp-card-points', [h('span.kqp-card-pip', '✦'), ` ${pts} `, h('span.kqp-card-hint', [h('kbd', 'I'), ' Talente'])]),

@@ -62,8 +62,11 @@ class Ambience {
     const onGround = Math.max(0, 1 - agl / 30);
     const pond = mix.pond * onGround;
     const brook = mix.brook * onGround;
-    if (this.ctx.settings.state.subtitles === false) {
+    if (this.ctx.settings.state.subtitles === false || this.shiftCovers) {
+      // No „Vögel zwitschern.“ over the time-shift tunnel (round twenty, R20-5): the sounds of the
+      // era left behind go, and the new era's captions start once the view has cleared.
       this.clearCaptions();
+      if (this.shiftCovers) this.birdCaptionWait = 0;
     } else {
       if (eraChanged || !this.windCaption) {
         this.windCaption?.();
@@ -101,8 +104,14 @@ class Ambience {
     this.brook?.setIntensity(brook);
   }
 
+  /** The era shift's effect is on the screen (the same reading the travel system uses). */
+  private get shiftCovers(): boolean {
+    return (this.ctx.post?.uniforms.uShift?.value ?? 0) > 0.02;
+  }
+
   private caption(cue: string, ms: number, fiction = false): (() => void) | null {
     const { settings, t, ui } = this.ctx;
+    if (this.shiftCovers) return null;
     return settings.state.subtitles !== false ? ui.hud.ambientCaption(t(`ambience.${cue}`), ms, fiction) : null;
   }
 

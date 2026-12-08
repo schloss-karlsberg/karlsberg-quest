@@ -402,7 +402,7 @@ describe('photo targets data (content/photo/targets.json, contract C3)', () => {
   it('the shipped file is valid; placeholders are flagged', () => {
     const r = validatePhotoTargets('targets.json', file, { facts: new Set(), bounds });
     expect(r.errors).toEqual([]);
-    expect([...r.ids].sort()).toEqual(['photo.parkplatz', 'reh.kitz', 'reh.ricke']);
+    expect([...r.ids].sort()).toEqual(['photo.parkplatz', 'reh.kitz', 'reh.ricke', 'tour.gruppe']);
     // only the car-park demo board is still a placeholder; the deer are driven by the animals system
     const flagged = file.targets.filter((t: { placeholder?: boolean }) => t.placeholder === true).map((t: { id: string }) => t.id);
     expect(flagged).toEqual(['photo.parkplatz']);
@@ -445,6 +445,18 @@ describe('photo targets data (content/photo/targets.json, contract C3)', () => {
     expect(ricke.fallbackAfterS).toBe(90);
   });
 
+  it('anchors the tour group photo to the guide and makes it an easy first picture (R20-1)', () => {
+    const data = file.targets.find((t: { id: string }) => t.id === 'tour.gruppe');
+    expect(data).toMatchObject({ kind: 'person', npc: 'imhoff', era: 'today' });
+    const group = { ...targetFromData(data, flat.heightAt), at: () => ({ x: 0, y: 1.1, z: -7 }) };
+    // seven metres from the guide at 1×, as a visitor stands in the gathering: a good picture at once
+    const near = judgeShot([group], 'today', view({ fovV: 60 }), flat);
+    expect(near.good).toEqual(['tour.gruppe']);
+    expect(near.stars).toBeGreaterThanOrEqual(2);
+    // out of the world until the photo system binds the guide's figure
+    expect(targetFromData(data, flat.heightAt).at()).toBeNull();
+  });
+
   it('rejects a fallback minimum frame fraction above the normal threshold', () => {
     const [park, ricke, kitz] = file.targets;
     const invalid = { ...ricke, frame: { ...ricke.frame, fallback: { ...ricke.frame.fallback, minFrac: 0.08 } } };
@@ -453,7 +465,7 @@ describe('photo targets data (content/photo/targets.json, contract C3)', () => {
   });
 
   const deerAt = (dist: number): PhotoTargetDef[] =>
-    file.targets.slice(1).map((data: Parameters<typeof targetFromData>[0], i: number) => ({
+    file.targets.slice(1, 3).map((data: Parameters<typeof targetFromData>[0], i: number) => ({
       ...targetFromData(data, flat.heightAt),
       at: () => ({ x: i === 0 ? -0.75 : 0.75, y: 1.6, z: -dist }),
     }));

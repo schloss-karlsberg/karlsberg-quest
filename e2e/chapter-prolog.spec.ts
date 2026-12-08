@@ -57,9 +57,11 @@ test.describe('landscape touch Continue with reduced motion', () => {
     await page.goto('./?manual&idle&q=low');
     await continueGame(page);
     await page.evaluate(() => window.kq!.step(120));
+    // the shift, then the arrival shot of the palace (game time): step until the view is back
     await page.waitForFunction(() => {
       const k = window.kq!;
-      return k.ctx.era.current === '1789' && !k.fx!.state().shift.active && !k.ctx.player.frozen;
+      if (k.ctx.era.current === '1789' && !k.fx!.state().shift.active) k.step(30);
+      return k.ctx.era.current === '1789' && !k.fx!.state().shift.active && !k.ctx.player.frozen && !k.cinematic!.playing();
     });
     const arrived = await page.evaluate(() => {
       const { position, yaw, pitch, lookLocked } = window.kq!.ctx.player;
@@ -86,7 +88,7 @@ test.describe('landscape touch Continue with reduced motion', () => {
       const k = window.kq!;
       k.step(6);
       k.story!.flush();
-      return k.story!.state().beat === 'k1_0b' && k.story!.state().objective?.id === 'k1.rock' && k.quests!.state().quests['q.k1.ankunft']?.state === 'active';
+      return k.story!.state().beat === 'k1_0b' && k.story!.state().objective?.id === 'k1.rock' && k.quests!.state().quests['q.k1.kleider']?.state === 'active';
     });
     expect(await story(page)).toMatchObject({ chapter: 'k1', beat: 'k1_0b', era: '1789', name: 'Mara', completed: ['tour'] });
     expect(await page.evaluate(() => window.kq!.quelle!.info().prompt), 'no touch is asked for').toBe(false);
@@ -103,9 +105,10 @@ test.describe('landscape touch Continue with reduced motion', () => {
     expect(counts.quests).toMatchObject({
       'q.p.feldstation': { state: 'done', counts: { stab: 1, nebel: 3 } },
       'q.p.relief': { state: 'active', counts: { damm: 1, mauer: 1 } },
-      'q.k1.ankunft': { state: 'active' },
+      'q.k1.kleider': { state: 'active' },
     });
-    expect([...counts.tracker].sort()).toEqual(['q.k1.ankunft', 'q.k1.kleider']);
+    // one new task at a time: the way in is offered at the Musterung (round twenty, R20-3)
+    expect([...counts.tracker].sort()).toEqual(['q.k1.kleider']);
     expect(counts.retiredGroups).toEqual([]);
     expect(counts.xp).toBe(549);
 
@@ -117,7 +120,7 @@ test.describe('landscape touch Continue with reduced motion', () => {
     await page.reload();
     await continueGame(page);
     expect(await story(page)).toMatchObject({ chapter: 'k1', beat: 'k1_0b', era: '1789', name: 'Mara' });
-    expect(await page.evaluate(() => window.kq!.quests!.state().quests['q.k1.ankunft']?.state)).toBe('active');
+    expect(await page.evaluate(() => window.kq!.quests!.state().quests['q.k1.kleider']?.state)).toBe('active');
     expect(await page.evaluate(() => window.kq!.progression!.state().xp)).toBe(549);
     expect(errors).toEqual([]);
   });

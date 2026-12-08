@@ -298,7 +298,7 @@ describe('tour sounds', () => {
     const subtitle = vi.fn();
     const ctx = { audio, settings, world: { heightAt: () => 280 }, ui: { hud: { subtitle } } } as unknown as GameContext;
     const cues = (tourStory as StoryFile).beats.flatMap((beat) => beat.enter ?? []).filter((a) => a.do === 'sound');
-    expect(cues.map((a) => a.sound)).toEqual(['wind', 'bark', 'deer-rustle', 'compass']);
+    expect(cues.map((a) => a.sound)).toEqual(['wind', 'bark', 'deer-rustle', 'compass', 'wind']);
     audio.setVolumes({ sfx: 0.27, master: 0.64 });
     const release = audio.holdVoice();
     for (const cue of cues) {

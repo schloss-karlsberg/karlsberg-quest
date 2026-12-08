@@ -5,6 +5,7 @@ import { reviewShots, ciScale } from './helpers/ci';
 import { expectChapterCard, stepPastSkillCards, stepToCard, waitForCluePage, watchChapterCards } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
 import { installQuestPlay, touchSpring } from './helpers/prolog';
+import { stepPastArrival } from './helpers/tour';
 import { SCREENS, trackErrors } from './helpers/common';
 
 // Cross-system play on the tour and K1, with the Chronik test pack enabled.
@@ -114,7 +115,7 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   expect(spring.scene).toBeGreaterThanOrEqual(1.5);
   expect(await payloads(page, 'shift:request')).toEqual([{ to: '1789', reason: 'quelle' }]);
   // the journey is one-way: the arrival lines, then „Der Hof“ begins right there, in 1789
-  for (let i = 0; i < 80 && (await story(page)).beat !== 'k1_0b'; i++) await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
+  await stepPastArrival(page);
   expect(await story(page)).toMatchObject({ chapter: 'k1', beat: 'k1_0b', era: '1789' });
   expect(await payloads(page, 'shift:request')).toEqual([{ to: '1789', reason: 'quelle' }]);
   const shiftLog = (await events(page)).filter(([n]) => (n.startsWith('shift:') && n !== 'shift:request') || n === 'era:change').map(([n]) => n);

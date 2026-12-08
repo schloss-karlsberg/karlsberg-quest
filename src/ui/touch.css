@@ -163,6 +163,16 @@ html[data-kq-photo] .kq-t-stick-ghost {
 .kq-t-btn.kq-hidden {
   display: none;
 }
+/* The guided tour keeps buttons back until they are taught (touch.ts syncStage, R20-8). */
+.kq-touch[data-withheld~='attack'] .kq-t-btn.attack,
+.kq-touch[data-withheld~='dodge'] .kq-t-btn.dodge,
+.kq-touch[data-withheld~='bannlicht'] .kq-t-btn.bannlicht,
+.kq-touch[data-withheld~='lock'] .kq-t-btn.lock,
+.kq-touch[data-withheld~='balm'] .kq-t-btn.balm,
+.kq-touch[data-withheld~='shift'] .kq-t-btn.shift,
+.kq-touch[data-withheld~='skills'] .kq-t-skills {
+  display: none;
+}
 .kq-t-btn.on {
   background: rgba(181, 139, 61, 0.5);
 }
@@ -1395,6 +1405,14 @@ html[data-kq-touch][data-kq-photo] .kq-t-arc .kq-t-btn:not(.attack) {
 }
 
 /* Keep the dialogue advance affordance full size even in compact dialogue. */
+/* Taller touch layouts (tablets, a touch laptop): the card sat on the resting stick and its
+   „Gehen“ label, portrait first (round twenty, R20-8). It clears the stick's band. The short
+   landscape layout above docks the card in the upper left instead. */
+@media (min-height: 501px) {
+  html[data-kq-touch] .kqs-dlg {
+    bottom: calc(158px + var(--kq-safe-b));
+  }
+}
 html[data-kq-touch] .kqs-dlg .kqs-skip {
   min-width: 44px;
   min-height: 44px;

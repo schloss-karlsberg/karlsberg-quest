@@ -270,8 +270,14 @@ class Travel {
       anchorInRange(anchor, ctx.player.position);
   }
 
+  /** The guided tour: the visitor walks with the group (round twenty, R20-4). */
+  private tourRunning(): boolean {
+    const story = this.ctx.state.state.systems.story;
+    return story?.active === true && story.chapter === 'tour';
+  }
+
   private storyLocksTravel(): boolean {
-    if (this.ctx.state.state.flags['travel.locked'] === true) return true;
+    if (this.ctx.state.state.flags['travel.locked'] === true || this.tourRunning()) return true;
     // The present keeps the map's way back to the anchor (after a capture or a Q-hold home).
     // Travel there cannot skip the segment: the crossing starts only at the anchor.
     return this.ctx.era.current !== 'today' && this.chaseSegment();
@@ -298,6 +304,7 @@ class Travel {
       flying: ctx.player.flying,
     });
     if (b === 'busy' && !transition) return TRAVEL_DE.block.talk!;
+    if (b === 'locked' && this.tourRunning()) return TRAVEL_DE.block.tour!;
     return b ? (TRAVEL_DE.block[b] ?? TRAVEL_DE.block.busy!) : null;
   }
 
@@ -1042,7 +1049,8 @@ class Travel {
       this.cardT -= dt;
       if (this.cardT <= 0 || (ctx.input.wasPressed('listen') && this.cardT < 11 && cardMayTakeE(ctx.state.state.flags))) this.hideCard();
     }
-    if (!this.card && ctx.era.current === 'today' && !this.quiet.quiet && !ctx.player.frozen) {
+    // On the tour a found point counts, but its banner would promise a journey the map refuses.
+    if (!this.card && ctx.era.current === 'today' && !this.quiet.quiet && !ctx.player.frozen && !this.tourRunning()) {
       // After an era change or load the ordinary banners are gone. Restore the unseen tutorial.
       const tip = this.slice.mapTipPoint ? pointById(this.slice.mapTipPoint) : undefined;
       if (tip && this.pendingActivations[0] !== tip) this.pendingActivations.unshift(tip);

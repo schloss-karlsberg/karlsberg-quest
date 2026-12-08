@@ -61,6 +61,10 @@ interface Active {
   /** Clip length (s) and the game time the line has been up. */
   clipS: number;
   age: number;
+  /** The pages a long line turns through (`subtitlePages`); one page for most lines. */
+  pages: [number, number][];
+  /** The player pressed on through the typing: the words were not heard, the full reading time applies. */
+  skipped?: boolean;
 }
 
 /** Recorded-voice counters (tests / debug). */
@@ -108,6 +112,44 @@ const PAUSE_S = 0.6;
 /** Placeholders: {Name}/{name}, {jahre:1793}, {jahr} (see content/triggers.ts fillText). */
 export function substituteName(text: string, name: string, year: number | null = Number(ERA_INFO.today.terrain)): string {
   return fillText(text, { name, year, fallbackName: t('story.name.default') });
+}
+
+/** Longest stretch of a line the card shows at once (characters): a longer line turns pages. */
+export const PAGE_CHARS = 120;
+
+/**
+ * The pages of a long line: whole sentences, gathered up to PAGE_CHARS each (round twenty, R20-7:
+ * one three-sentence subtitle stood for 25 s). `[start, end)` offsets into the text; a line that
+ * fits, or has no sentence break, is one page. The recording, the id and the text stay one line.
+ */
+export function subtitlePages(text: string): [number, number][] {
+  if (text.length <= PAGE_CHARS) return [[0, text.length]];
+  const ends: number[] = [];
+  const stop = /[.!?…][“”"»)]*\s+/gu;
+  for (let m = stop.exec(text); m; m = stop.exec(text)) ends.push(m.index + m[0].length);
+  ends.push(text.length);
+  const pages: [number, number][] = [];
+  let start = 0;
+  let last = 0;
+  for (const end of ends) {
+    if (end - start > PAGE_CHARS && last > start) {
+      pages.push([start, last]);
+      start = last;
+    }
+    last = end;
+  }
+  if (start < text.length) pages.push([start, text.length]);
+  return pages;
+}
+
+/** Seconds a line stays after its recording has spoken it to the end (the last page's characters). */
+export function voicedTail(chars: number): number {
+  return Math.min(2.6, 1 + chars * 0.016);
+}
+
+/** Seconds a finished page of a murmured line stays before the next page types. */
+function pageTurnSeconds(chars: number): number {
+  return 0.8 + chars * 0.03;
 }
 
 /** Seconds a fully typed line stays (reading time). */
@@ -287,7 +329,14 @@ export class DialoguePresenter {
     this.cur.voicePending = false;
     this.stopClip();
     if (!this.o.reducedMotion() && this.cur.typed < this.cur.text.length) {
-      this.cur.typed = this.cur.text.length;
+      // A paged line turns one page per press; the recording has stopped, so it types on.
+      const c = this.cur;
+      c.skipped = true;
+      const [, end] = this.page(c);
+      c.typed = c.typed < end ? end : this.page(c, c.typed + 1)[1];
+      c.rate = Math.max(c.rate, CHARS_PER_S);
+      const [from, to] = this.page(c);
+      c.acc = c.typed < c.text.length ? -pageTurnSeconds(to - from) * c.rate : 0;
       this.render();
     } else this.next();
   }
@@ -381,7 +430,10 @@ export class DialoguePresenter {
       this.syncClip();
     } else {
       const text = substituteName(item.text, this.o.name());
-      this.cur = { item, meta, text, typed: 0, hold: holdSeconds(text, item.ms), shownFor: 0, starts: syllableStarts(text), acc: 0, rate: CHARS_PER_S, clip: null, voicePending: this.paused, clipS: 0, age: 0 };
+      const pages = subtitlePages(text);
+      // A paged line holds its last page for that page's reading time: the rest was read on the way.
+      const hold = holdSeconds(text.slice(pages[pages.length - 1]![0]), item.ms);
+      this.cur = { item, meta, text, typed: 0, hold, shownFor: 0, starts: syllableStarts(text), acc: 0, rate: CHARS_PER_S, clip: null, voicePending: this.paused, clipS: 0, age: 0, pages };
       if (!this.paused) this.startVoice(this.cur);
     }
     this.hideTimer = 0;
@@ -459,12 +511,20 @@ export class DialoguePresenter {
     else this.skipEl.replaceChildren(h('kbd', 'Enter'), ` ${t('story.dialogue.next')}`);
   }
 
+  /** The page that holds the typing position (a finished page stays until the next one starts). */
+  private page(c: Active, typed = c.typed): [number, number] {
+    return c.pages.find(([, end]) => typed <= end) ?? c.pages[c.pages.length - 1]!;
+  }
+
   private render(): void {
     const c = this.cur;
     if (!c) return;
-    const typed = this.o.reducedMotion() ? c.text.length : c.typed;
-    const prefix = c.text.slice(0, typed);
-    const rest = c.text.slice(typed);
+    const still = this.o.reducedMotion();
+    const typed = still ? c.text.length : c.typed;
+    // Reduced motion shows the whole line at once, as before.
+    const [from, to] = still ? [0, c.text.length] : this.page(c);
+    const prefix = c.text.slice(from, typed);
+    const rest = c.text.slice(typed, to);
     if (this.typedEl.textContent !== prefix) this.typedEl.textContent = prefix;
     if (this.restEl.textContent !== rest) this.restEl.textContent = rest;
     this.el.classList.toggle('kqs-speaking', typed < c.text.length);
@@ -513,6 +573,12 @@ export class DialoguePresenter {
       const n = Math.max(0, Math.floor(c.acc));
       c.acc -= n;
       c.typed = Math.min(c.text.length, c.typed + n);
+      // Without a recording keeping the pace, a full page stays to be read before the next begins.
+      const [pageStart, pageEnd] = this.page(c, before);
+      if (!c.clip && !still && pageEnd < c.text.length && before < pageEnd && c.typed >= pageEnd) {
+        c.typed = pageEnd;
+        c.acc = -pageTurnSeconds(pageEnd - pageStart) * c.rate;
+      }
       // a pause in the line („…“ mid-sentence): the typing stops for a breath (playtest round 5:
       // no „(Pause.)“ written into a subtitle any more)
       const dots = c.text.indexOf('…', before);
@@ -538,6 +604,9 @@ export class DialoguePresenter {
     if (!still) c.shownFor += dt;
     // a clip still speaking keeps its line up (bounded: a stalled context never pins it)
     const speaking = !!c.clip?.playing && c.age < c.clipS + 1;
-    if (c.shownFor >= c.hold && !speaking) this.next();
+    // A recording typed the line at its own pace and was heard out: the tail after it is short
+    // (round twenty, R20-1: the full reading time after every spoken line made the stops drag).
+    const hold = c.clip && !c.skipped && c.item.ms === undefined ? Math.min(c.hold, voicedTail(c.text.length - c.pages[c.pages.length - 1]![0])) : c.hold;
+    if (c.shownFor >= hold && !speaking) this.next();
   }
 }

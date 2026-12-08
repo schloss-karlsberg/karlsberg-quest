@@ -26,8 +26,9 @@ The chapter ID is `tour`, the runtime eras are `today` and `1789`, and the next 
 | `t11–t12` Weg zum Weiher | Die zweite Abkürzung führt zum Damm und Marlene ruft der Gruppe zu. |
 | `t13` Station 3 | Marlene erscheint am Ufer und leiht den Eschenstab (`item.stab.esche`, `marlene.t.messstab`). Der Fund erscheint im HUD. Am Weiher bleiben Baujahr und Zweck offen. |
 | `t14–t15` Station 4 | Gerold spricht an der Quelle über den Karlsbergbach und das Wassertretbecken in der Nähe. Fassung und Schlossversorgung bleiben offen. Die Gruppe geht über `p-aufstieg` zum Plateau. |
-| `t16–t17` Pause und Bussole | Am Trog findet der Besucher die Bussole (`item.bussole`, `story.compass`, `story.laub`). Laub stellt sich vor und bittet darum, die Hand ins Wasser zu halten. „Wasser berühren“ löst `quelle:touch` aus und wechselt nach 1789. |
-| `t18` Sommer 1789 | Ankunft: der Zeitwechsel, dann „Wo sind die alle hin?“, Laub erklärt das Jahr und verweist auf das Blatt im Deckel (`laub.t.seite`). Der Besucher kann sich bewegen. Keine Abblende, keine Rückkehr: „Der Hof“ beginnt an Ort und Stelle. |
+| `t16–t17` Pause und Bussole | Am Trog findet der Besucher die Bussole (`item.bussole`, `story.compass`, `story.laub`). Laub meldet sich und bittet nach drei Sätzen darum, die Hand ins Wasser zu halten (vorgestellt hat er sich seit Runde zwanzig erst 1789). „Wasser berühren“ löst `quelle:touch` aus und wechselt nach 1789. |
+| `t18` Sommer 1789 | Ankunft: der Zeitwechsel, eine kurze Kamerafahrt zum Schloss, dann „Wo sind die alle hin?“, Laub erklärt das Jahr und stellt sich vor (`laub.t.intro.b`). Der Besucher kann sich bewegen. |
+| `t19`–`t20` Nebel am Wasser | Der geführte erste Kampf (FIKTION): drei Nebellinge am Wasser, Hieb und Ausweichen mit der Taste des Geräts, nicht zu verlieren. Danach die Karte „Die Führung abgeschlossen“ mit den Stufen und den Fähigkeiten. Keine Abblende, keine Rückkehr: „Der Hof“ beginnt an Ort und Stelle. |
 
 The tour has combat disabled. The closing scene in 1789 is the arrival, not a glimpse: the visitor
 stays, and K1 goes on where they stand with the route past Liese and the Orangerie (TASK-089; until
@@ -94,7 +95,7 @@ are described in [Der Hof](02-kapitel-1.md) and the [quest catalogue](../../docs
 
 ## 5. Übergabe und EP
 
-The tour grants **549 EP** at `t18`, which reaches level 3 (400 EP, level 4 at 750). The same exit
+The tour grants **549 EP** at `t20`, after the guided fight (up to 24 EP for its three Nebellinge), which reaches level 3 (400 EP, level 4 at 750). The same exit
 grants Relief 3, Kartograf 1, `item.p.seite` („Seite im Deckel der Bussole“), four Balsam and one
 Lampenöl, and unlocks `k1`. The Bussole and Messstab already belong to the player at that point.
 The chapter cleans up the group, animals and its combat lock when it leaves. The headless handover

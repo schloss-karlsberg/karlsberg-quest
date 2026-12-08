@@ -128,6 +128,31 @@ describe('ambience captions', () => {
     }
   });
 
+  it('keeps every ambient caption off the time-shift tunnel and starts the new era after it (R20-5)', () => {
+    const scene = captionScene();
+    try {
+      scene.move('quelle');
+      scene.tick(3);
+      expect(scene.outdoor).toEqual(['Wind rauscht.', 'Vögel zwitschern.']);
+      expect(scene.shown).toEqual(['Ein Bach plätschert.']);
+      // The tunnel covers the view, and the era changes at its midpoint.
+      scene.shift.value = 1;
+      scene.tick(0.4);
+      expect(scene.removed).toEqual(['Ein Bach plätschert.']);
+      expect(scene.retiredOutdoor).toEqual(['Wind rauscht.', 'Vögel zwitschern.']);
+      scene.era.current = '1789';
+      scene.tick(3.2);
+      expect(scene.outdoor).toHaveLength(2);
+      expect(scene.shown).toHaveLength(1);
+      scene.shift.value = 0;
+      scene.tick(0.4);
+      expect(scene.outdoor.at(-1)).toBe('Wind rauscht.');
+      expect(scene.outdoor).toHaveLength(3);
+    } finally {
+      ambience.dispose();
+    }
+  });
+
   it('captions birdsong when it starts and then at most every 30 s, not on every chirp', () => {
     // Math.random() = 0 gives the shortest chirp interval (2.5 s), the worst case for caption spam.
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
@@ -202,8 +227,10 @@ function captionScene() {
   const settings = { state: { subtitles: true } };
   const world = { heightAt: () => 0, look: undefined as ReturnType<typeof lookFor> | undefined };
   const retiredOutdoor: string[] = [];
+  const shift = { value: 0 };
   const ctx = {
     audio: { unlocked: false },
+    post: { uniforms: { uShift: shift } },
     player,
     era,
     settings,
@@ -224,6 +251,7 @@ function captionScene() {
     shown,
     outdoor,
     retiredOutdoor,
+    shift,
     world,
     removed,
     era,

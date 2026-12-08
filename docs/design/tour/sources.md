@@ -25,7 +25,17 @@ The coordinates are game coordinates in metres (x / z). Beat IDs come from the [
 | `t15` | `quelle`, station 4 | Gather for all four station lines and `imhoff.t.pause`. After the farewell finishes or is skipped, the group continues via `p-aufstieg` and the pause timer starts. |
 | `t16` | Trough 1059.3 / −833.1 | Gerold falls silent. Give the trough its pause. At 9 s the player notices the glint. After 10 s, entering the 1.6 m radius (or already standing there) advances to the compass. |
 | `t17` | Trough, handoff to Laub | The group and dogs despawn. The compass clink is captioned, then Laub speaks. The player touches the water to trigger the shift. Keep Gerold silent. |
-| `t18` | Spring in 1789, then handover | The player and Laub react while the player is free to look around; „Der Hof“ begins there (no fade, no return). Keep Gerold silent. |
+| `t18` | Spring in 1789 | The arrival shot of the palace, then the player and Laub react and Laub introduces himself while the player is free to look around. Keep Gerold silent. |
+| `t19`–`t20` | First fight and completion | **FIKTION.** Three Nebellinge rise at the water (`laub.t.probe`); then the completion card and the hand-over: „Der Hof“ begins there (no fade, no return). |
+
+### Round twenty additions
+
+| Beat | Line ID | Text | Label |
+| --- | --- | --- | --- |
+| `t2` | (no line) | The palace outline shimmers among the trunks when the visitor looks toward the hill. | **FIKTION** A foreshadowing of the time shift. The drawn outline is a plain long front, not a reconstruction. |
+| `t2b` | `imhoff.t.foto` | Und jetzt ein Gruppenfoto. Du in der roten Jacke: Machst du eins? | **FIKTION** Tour banter. |
+| `t2b` | `imhoff.t.foto.danke` | Schön geworden. Danke! | **FIKTION** Tour banter. |
+| `t19` | `laub.t.probe` | Achtung. Das Wasser hat etwas mitgebracht. Den Stab, bitte. Schlagen Sie zu. | **FIKTION** Laub and the Nebellinge are invented. |
 
 ## Station 1 · Wanderparkplatz (`t1`–`t2`)
 

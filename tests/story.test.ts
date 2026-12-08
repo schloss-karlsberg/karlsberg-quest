@@ -755,8 +755,11 @@ describe('story files', () => {
     step({ era: '1789', ...SPRING, flags: { 'k1.vorspiel': true, 'k1.angekommen': true, 'k1.karte': true } });
     expect(slice.beat).toBe('k1_0b');
     const k0bTalk = k1.beats.find((b) => b.id === 'k1_0b')!.enter!.filter((a) => a.do === 'say' || a.do === 'quest').map((a) => a.id);
-    // the way in first, the coat last: the newest quest leads the tracker, and the coat is the first thing to do
-    expect(k0bTalk).toEqual(['q.k1.ankunft', 'q.k1.kleider']);
+    // one new task at a time (round twenty, R20-3: two „Neue Aufgabe“ banners came 4.5 s apart): the
+    // coat is the first thing to do; the way in is offered with the letter done, at the Musterung
+    expect(k0bTalk).toEqual(['q.k1.kleider']);
+    const k0cOffers = k1.beats.find((b) => b.id === 'k1_0c')!.enter!.filter((a) => a.do === 'quest');
+    expect(k0cOffers).toEqual([{ do: 'quest', op: 'offer', id: 'q.k1.ankunft', onResume: true }]);
     // the prelude's people stand from the first tick of the chapter (the Bleiche is a 12 s run away)
     const early = k1.beats[0]!.enter!.filter((a): a is NpcAction => a.do === 'npc' && 'npc' in a).map((a) => a.npc);
     expect(early).toEqual(expect.arrayContaining(['liese', 'hofgaertner', 'gardist-tor', 'gardist', 'lakai']));

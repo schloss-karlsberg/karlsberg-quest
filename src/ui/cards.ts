@@ -109,6 +109,18 @@ export class CardDirector {
   private toastVisible = false;
   /** When (clock) a priority card last asked for the slot in vain (−1: none waiting). */
   private askedAt = -1;
+  /** When (clock) the level card last asked for the slot without having it (−1: never). */
+  private levelAskedAt = -1;
+
+  /**
+   * Nothing is on the slot and nothing waits for it: no card, no notice, no page, and no priority
+   * card that asked in the last moment. The story's `notices: "clear"` condition reads it, so a
+   * chapter can show its completion whole before the next chapter's card (round twenty, R20-3).
+   */
+  get idle(): boolean {
+    return this.owner === null && this.modalOwner === null && this.queue.length === 0 &&
+      this.toast === null && this.toasts.length === 0 && !this.priorityWaiting;
+  }
 
   /**
    * A priority card (reward, level, skill, quest banner) asked for the slot within the last update
@@ -298,12 +310,16 @@ export class CardDirector {
   claim(token: string, dismiss?: () => void): boolean {
     const priority = token === 'skill' || token === 'level' || token === 'reward' || token === 'quest-banner';
     if (priority) this.requestedCards.add(token);
+    if (token === 'level' && this.owner !== 'level') this.levelAskedAt = this.clock;
     if (this.owner === token) {
       // The touch UI can switch on while the card shows (a touch laptop's first tap): follow it.
       this.dismissOwner = dismiss ?? null;
       return true;
     }
-    if (this.gap > 0 || this.keptBack || this.nextModal()) {
+    // A waiting level card goes before a skill unlock and takes it along (one card, level first):
+    // whichever asked first after a fight's hold used to win (round twenty, R20-3).
+    const levelFirst = token === 'skill' && this.levelAskedAt >= 0 && this.clock - this.levelAskedAt <= PRIORITY_ASK_S;
+    if (this.gap > 0 || this.keptBack || this.nextModal() || levelFirst) {
       if (priority) this.askedAt = this.clock;
       return false;
     }

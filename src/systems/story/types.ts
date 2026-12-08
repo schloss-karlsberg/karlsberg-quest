@@ -173,7 +173,9 @@ export type Condition =
   | SpeedCond
   | PhotoCond
   | QuestCond
-  | LevelCond;
+  | LevelCond
+  | FacingCond
+  | NoticesCond;
 
 /**
  * Action-RPG (docs/ACTION-RPG.md §9.3): a quest's state (default 'done'), or an objective's count.
@@ -191,6 +193,22 @@ export interface LevelCond {
   level: number;
 }
 
+/**
+ * The view points at a place: the heading is within `within` degrees (default 30) of the bearing to
+ * x/z, whatever the pitch. The tour's first look prompt ends when the visitor turns to the hill
+ * (round twenty, R20-2): `{ "facing": { "x": 1216, "z": -1114, "within": 28 } }`.
+ */
+/**
+ * No card, notice or page is on screen or waiting for the shared slot (src/ui/cards.ts `idle`).
+ * The tour's last beat waits on it, with a timer beside it, so its completion card is read whole
+ * before the next chapter's title card: `{ "notices": "clear" }`.
+ */
+export interface NoticesCond {
+  notices: 'clear';
+}
+export interface FacingCond {
+  facing: { x: number; z: number; within?: number };
+}
 /**
  * The player's horizontal speed (m/s, flying excluded) is at least `gte` / at most `lte`.
  * Walking ≈ 3.2, running (Shift) ≈ 6.2: `{ "speed": { "gte": 4.5 } }` = running.
@@ -235,6 +253,8 @@ export const CONDITION_KEYS = [
   'quest',
   'level',
   'photo',
+  'facing',
+  'notices',
 ] as const;
 
 // ---------------------------------------------------------------------------------------------
@@ -329,6 +349,11 @@ export interface SkillAction extends ActionBase {
   tier: number;
   /** Toast text (German). */
   toast?: string;
+  /**
+   * `use`: Laub keeps his remark on this unlock until the tool is first used (the relief view's
+   * mode, a map overlay), instead of explaining it under the unlock card (round twenty, R20-3).
+   */
+  remark?: 'use';
 }
 export interface GiveAction extends ActionBase {
   do: 'give';
@@ -343,6 +368,8 @@ export interface ToastAction extends ActionBase {
   do: 'toast';
   /** A time-sensitive receipt of a pickup or count. */
   receipt?: boolean;
+  /** An award notice (a chapter's own completion line): shown in a fight's wake like other awards. */
+  award?: boolean;
   text: string;
   ms?: number;
   /** Replace {key} with the current keyboard binding or touch button. */
@@ -638,6 +665,11 @@ export interface XpAction extends ActionBase {
   do: 'xp';
   amount: number;
   reason?: string;
+  /**
+   * The kicker of the level card this grant brings up, in place of „Erfahrung gesammelt“: the
+   * tour's completion and its levels are one card („Die Führung abgeschlossen“, R20-3).
+   */
+  label?: string;
 }
 /** Put an RPG item into the inventory (`item:grant`), e.g. the Messstab in the prologue. */
 export interface ItemAction extends ActionBase {
@@ -782,6 +814,12 @@ export interface StoryFile {
    * own rules (no combat, Laub silent), so no later chapter starts under them.
    */
   leave?: Action[];
+  /**
+   * The last beats show the chapter's completion themselves (the tour: its notice, the level card
+   * and the skills come before the next chapter's card), so the automatic „Abgeschlossen: …“
+   * toast at the hand-over is left out.
+   */
+  ownsCompletion?: boolean;
   start: string;
   /** Where the chapter starts (teleport + era) when chosen at the map table. */
   checkpoint?: Checkpoint;

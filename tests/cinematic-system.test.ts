@@ -832,9 +832,10 @@ describe('cinematic system', () => {
   it('plays the bundled deer shot on live targets and holds aim after a lost target', () => {
     const files = loadBundledCinematics();
     const s = setup({ files });
-    const kitz = { x: 725.8, y: 11.6, z: -764 };
+    // straight ahead of the shot's first eye, and due east of its last (the close-up of R20-6)
+    const kitz = { x: 716.5, y: 11.6, z: -770.8 };
     const offKitz = registerTarget('animal:kitz', () => kitz);
-    const offRicke = registerTarget('animal:ricke', () => ({ x: 750, y: 11.6, z: -753.4 }));
+    const offRicke = registerTarget('animal:ricke', () => ({ x: 733, y: 11.5, z: -766 }));
     try {
       expect(s.rt.play({ id: 'reh', ref: 'reh' })).toBe(true);
       s.render();

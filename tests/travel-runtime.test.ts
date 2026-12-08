@@ -49,6 +49,38 @@ it.each([
   expect(heard).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(point));
 });
 
+describe('the guided tour locks journeys (round twenty, R20-4)', () => {
+  it('refuses the map trip, names the reason, and announces no shortcut', () => {
+    const { ctx, state, events, step, player, hooks } = setupTravel();
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't12' };
+    // The tour's goal lies at the Karlsbergquelle, 240 m ahead at the dam.
+    const quelle = { x: 1059.3, z: -833.1 };
+    ctx.ui.hud.questLead = { target: quelle, destination: quelle, label: 'Karlsbergquelle', tracker: false, shift: false };
+    player.teleport(829.5, -838.7);
+    const heard = vi.fn();
+    events.on('dialogue:say', ({ id }) => { if (id === 'laub.travel.map') heard(); });
+    for (let i = 0; i < 60; i++) step(0.1);
+    expect(heard).not.toHaveBeenCalled();
+    expect(hooks.state().announced).toEqual([]);
+    expect(hooks.state().block).toBe(TRAVEL_DE.block.tour);
+    expect(hooks.mapBlock()).toBe(TRAVEL_DE.block.tour);
+    expect(hooks.go('karlsbergquelle')).toBe(false);
+    expect(player.position.x).toBeCloseTo(829.5, 1);
+  });
+
+  it('counts a point found on the tour, holds its banner, and frees the map afterwards', () => {
+    const { state, step, hooks, ui } = setupTravel();
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't15' };
+    hooks.activate('karlsbergquelle');
+    for (let i = 0; i < 5; i++) step();
+    expect(hooks.state().activated).toEqual(['karlsbergquelle']);
+    expect(ui.add).not.toHaveBeenCalled();
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+    expect(hooks.state().block).toBeNull();
+    expect(hooks.points().find((p) => p.id === 'karlsbergquelle')).toMatchObject({ known: true, activated: true });
+  });
+});
+
 it('keeps the map quiet at the Ehrenhof era return after a trench knockout', () => {
   const { ctx, state, events, step, player, shift } = setupTravel();
   state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_8' };

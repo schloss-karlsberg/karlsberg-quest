@@ -5,9 +5,11 @@
   "sub_de": "Kapitel 1 · heute, ein Novembernachmittag",
   "era": "today",
   "start": "t1",
+  "ownsCompletion": true,
   "next": "k1",
   "leave": [
-    { "do": "flag", "set": { "combat.disabled": null, "laub.silent": null, "tour.slice": null, "tour.ende": null, "tour.welcome": null, "tour.station1.ready": null, "tour.reh.briefed": null, "quelle.call": null, "quelle.guide": null, "quelle.find": null, "walk.find": null } },
+    { "do": "flag", "set": { "combat.disabled": null, "laub.silent": null, "tour.slice": null, "tour.ende": null, "tour.welcome": null, "tour.station1.ready": null, "tour.reh.briefed": null, "quelle.call": null, "quelle.guide": null, "quelle.find": null, "walk.find": null, "combat.training": null, "tour.probe.hieb": null, "tour.probe.sprung": null } },
+    { "do": "enemy", "op": "despawn", "group": "tour.probe" },
     { "do": "npc", "op": "despawn", "group": "fuehrung" },
     { "do": "npc", "op": "despawn", "npc": "imhoff" },
     { "do": "npc", "op": "despawn", "npc": "marlene" },
@@ -25,7 +27,15 @@
     { "id": "ran", "when": { "event": "player:step", "match": { "running": true } }, "do": [{ "do": "flag", "set": { "tour.ran": true } }] },
     { "id": "phone-used", "when": { "event": "photo:open" }, "do": [{ "do": "flag", "set": { "tour.phone-used": true } }] },
     { "id": "kastanie-1", "when": { "event": "item:pickup", "match": { "item": "item.kastanie" } },
-      "do": [{ "do": "say", "id": "imhoff.t.kastanie1", "speaker": "imhoff", "text": "Esskastanien. Am Karlsberg gab es die Herzogskastanien. Die sollen über zweihundert Jahre alt gewesen sein." }] },
+      "do": [
+        { "do": "say", "id": "imhoff.t.kastanie1", "speaker": "imhoff", "text": "Esskastanien. Am Karlsberg gab es die Herzogskastanien. Die sollen über zweihundert Jahre alt gewesen sein." },
+        { "do": "toast", "text": "Am Weg liegen noch mehr Kastanien. Sammle fünf.", "ms": 4200, "delay": 9 }
+      ] },
+    { "id": "kastanie-5", "when": { "event": "item:pickup", "match": { "item": "item.kastanie" }, "gte": { "total": 5 } },
+      "do": [
+        { "do": "toast", "text": "Fünf Kastanien gesammelt. Neu im Codex: Der Karlsberg heute.", "ms": 4200, "award": true },
+        { "do": "cue", "id": "codex:unlock", "data": { "fact": "cx.39" } }
+      ] },
     { "id": "kastanie-12", "when": { "event": "item:pickup", "match": { "item": "item.kastanie" }, "gte": { "total": 12 } },
       "do": [{ "do": "say", "id": "solld.t.kastanie12", "speaker": "solld", "text": "Zwölf Kastanien. Ich zähl ja sowieso." }] },
     { "id": "kastanie-24", "when": { "event": "item:pickup", "match": { "item": "item.kastanie" }, "gte": { "total": 24 } },
@@ -65,7 +75,7 @@
         { "do": "npc", "op": "gather", "group": "fuehrung", "around": "imhoff" },
         { "do": "animal", "op": "spawn", "kind": "hund", "look": "diane", "id": "diane", "follow": "npc:double.jost", "era": "today" },
         { "do": "animal", "op": "spawn", "kind": "hund", "look": "bijou", "id": "bijou", "follow": "npc:double.jost", "era": "today" },
-        { "do": "prompt", "key": "W A S D", "action": "forward", "until": { "flag": "tour.walked" }, "text": "Zum Gehen halten · ins Bild klicken, dann mit der Maus schauen", "touch": "Links ziehen: gehen · Rechts wischen: umsehen" },
+        { "do": "prompt", "key": "W A S D", "action": "forward", "until": { "flag": "tour.walked" }, "text": "Zum Gehen halten", "touch": "Links ziehen: gehen · Rechts wischen: umsehen" },
         { "do": "objective", "id": "tour", "text": "Zur Gruppe am Wanderparkplatz", "x": 524, "z": -770, "delay": 0.3 },
         { "do": "say", "id": "imhoff.t.01", "speaker": "imhoff", "text": "So. Treffpunkt am Karlsberger Hof. Schön, dass ihr da seid.", "wait": true, "onResume": true, "delay": 1.5 },
         { "do": "say", "id": "imhoff.t.01b", "speaker": "imhoff", "text": "Ich bin Gerold Imhoff. Kommt mal näher, dann hört ihr mich besser.", "wait": true, "onResume": true },
@@ -84,11 +94,12 @@
       "id": "t2",
       "title_de": "Station 1: am Wanderparkplatz",
       "enter": [
-        { "do": "flag", "set": { "tour.station1.ready": null } },
+        { "do": "flag", "set": { "tour.station1.ready": null, "tour.blick.offen": null } },
         { "do": "say", "id": "imhoff.t.02", "speaker": "imhoff", "text": "Guckt mal hoch. Da oben stand das Schloss.", "wait": true, "onResume": true },
-        { "do": "prompt", "key": "Maus", "text": "Schauen · zum Berg hinauf (Osten)", "touch": "Wischen: Berg im Osten" },
+        { "do": "prompt", "key": "Maus", "until": { "flag": "tour.blick" }, "text": "Schauen · zum Berg hinauf (Osten)", "touch": "Wischen: Berg im Osten" },
+        { "do": "flag", "set": { "tour.blick.offen": true } },
         { "do": "say", "id": "jostd.t.01", "speaker": "jostd", "text": "Keine Angst, die tun nix. Diane passt auf, Bijou glaubt, er wär ein Hirsch.", "wait": true, "onResume": true },
-        { "do": "npc", "op": "spawn", "npc": "imhoff", "x": 524, "z": -770, "era": "today" },
+        { "do": "npc", "op": "spawn", "npc": "imhoff", "x": 524, "z": -770, "era": "today", "delay": 3 },
         { "do": "prompt", "npc": "imhoff" },
         { "do": "objective", "id": "tour", "text": "Gerold Imhoff zuhören ({listen})", "x": 524, "z": -770 },
         { "do": "flag", "set": { "tour.station1.ready": true } }
@@ -105,7 +116,39 @@
           ] }
         ]
       },
-      "exit": [{ "do": "prompt", "key": null, "text": null }, { "do": "flag", "set": { "tour.station1.ready": null } }]
+      "on": [
+        {
+          "id": "blick",
+          "when": { "all": [{ "flag": "tour.blick.offen" }, { "not": { "flag": "tour.blick" } }, { "facing": { "x": 1216, "z": -1114, "within": 32 } }] },
+          "do": [{ "do": "flag", "set": { "tour.blick": true } }, { "do": "cue", "id": "tour-shimmer", "data": { "x": 1216, "z": -1114 } }]
+        }
+      ],
+      "exit": [{ "do": "prompt", "key": null, "text": null }, { "do": "flag", "set": { "tour.station1.ready": null, "tour.blick.offen": null } }]
+    },
+    {
+      "id": "t2b",
+      "title_de": "Das Gruppenfoto",
+      "enter": [
+        { "do": "npc", "op": "gather", "group": "fuehrung", "around": "imhoff", "face": "player" },
+        { "do": "objective", "id": "tour", "text": "Ein Foto von der Gruppe machen", "x": 524, "z": -770 },
+        { "do": "say", "id": "imhoff.t.foto", "speaker": "imhoff", "text": "Und jetzt ein Gruppenfoto. Du in der roten Jacke: Machst du eins?", "wait": true, "onResume": true },
+        { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.gruppenfoto" }, { "photo": {} }] }, "text": "Fotomodus öffnen, die Gruppe ins Bild nehmen, auslösen", "touch": "Fotomodus oben tippen" }
+      ],
+      "on": [
+        {
+          "id": "gruppenfoto",
+          "when": { "event": "photo:good", "match": { "id": "tour.gruppe" } },
+          "do": [
+            { "do": "flag", "set": { "tour.gruppenfoto": true } },
+            { "do": "prompt", "key": null, "text": null },
+            { "do": "say", "id": "imhoff.t.foto.danke", "speaker": "imhoff", "text": "Schön geworden. Danke!", "phoneDown": true, "wait": true },
+            { "do": "flag", "set": { "tour.gruppenfoto.fertig": true } }
+          ]
+        }
+      ],
+      "timerWhile": { "not": { "photo": { "within": 8 } } },
+      "complete": { "any": [{ "flag": "tour.gruppenfoto.fertig" }, { "all": [{ "timer": 22 }, { "not": { "flag": "tour.gruppenfoto" } }, { "not": { "photo": { "within": 8 } } }] }] },
+      "exit": [{ "do": "prompt", "key": null, "text": null }]
     },
     {
       "id": "t3",
@@ -204,7 +247,7 @@
       "complete": {
         "any": [
           { "all": [{ "event": "animal:returned", "match": { "id": "diane" } }, { "event": "animal:returned", "match": { "id": "bijou" } }, { "timer": 8 }] },
-          { "timer": 30 }
+          { "timer": 12 }
         ]
       },
       "exit": [
@@ -234,11 +277,11 @@
       "id": "t10",
       "title_de": "Ricke und Kitz",
       "enter": [
-        { "do": "flag", "set": { "tour.reh.briefed": null }, "onResume": false },
+        { "do": "flag", "set": { "tour.reh.briefed": null, "tour.reh.nah": null }, "onResume": false },
         { "do": "npc", "op": "gather", "group": "fuehrung", "face": { "x": 698, "z": -773 } },
         { "do": "sound", "sound": "deer-rustle", "x": 704, "z": -779, "caption": "[Leises Rascheln im Laub]" },
         { "do": "cinematic", "id": "tour.reh", "ref": "reh", "skippable": true },
-        { "do": "prompt", "action": "crouch", "until": { "any": [{ "stance": "crouch" }, { "stance": "prone" }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }] }, "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" },
+        { "do": "prompt", "action": "crouch", "until": { "any": [{ "stance": "crouch" }, { "stance": "prone" }, { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }] }, "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" },
         { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz am Hang fotografieren", "animal": "ricke", "x": 698, "z": -773 }
       ],
       "on": [
@@ -252,13 +295,18 @@
           ]
         },
         {
+          "id": "anpirschen",
+          "when": { "all": [{ "any": [{ "stance": "crouch" }, { "stance": "prone" }] }, { "not": { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } } }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "not": { "flag": "tour.reh.nah" } }] },
+          "do": [{ "do": "prompt", "until": { "any": [{ "stance": "stand" }, { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Langsam heran. Wenn die Ricke schaut: stillhalten.", "touch": "Bei Blick: stillhalten" }]
+        },
+        {
           "id": "handy",
-          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 26, "era": "today" } }, { "timer": 20 }] }] },
-          "do": [{ "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.phone-used" }, { "photo": {} }] }, "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
+          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }, { "timer": 30 }] }] },
+          "do": [{ "do": "flag", "set": { "tour.reh.nah": true } }, { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
         },
         {
           "id": "zweiter-tipp",
-          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "timer": 38 }] },
+          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "timer": 60 }] },
           "do": [
             { "do": "say", "id": "imhoff.t.reh.tipp", "speaker": "imhoff", "text": "Wer noch ein Foto will: jetzt. Gleich gehen wir weiter." },
             { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.phone-used" }, { "photo": {} }] }, "text": "Fotomodus öffnen, Ricke und Kitz ins Bild nehmen, auslösen", "touch": "Fotomodus oben tippen" }
@@ -320,7 +368,7 @@
         "any": [
           { "flag": "tour.reh.done" },
           { "all": [
-            { "any": [{ "flag": "tour.reh.aus" }, { "timer": 60 }] },
+            { "any": [{ "flag": "tour.reh.aus" }, { "timer": 80 }, { "all": [{ "flag": "tour.reh.weg" }, { "timer": 60 }] }] },
             { "not": { "flag": "tour.reh.photo" } },
             { "not": { "photo": { "within": 25 } } }
           ] }
@@ -381,7 +429,6 @@
       "id": "t14",
       "title_de": "Zur Quelle",
       "enter": [
-        { "do": "npc", "op": "despawn", "npc": "marlene" },
         { "do": "npc", "op": "follow", "group": "fuehrung", "leader": "imhoff" },
         { "do": "npc", "op": "walk", "npc": "imhoff", "route": "p-fuehrung", "to": "quelle", "speed": 1.9, "wait": { "for": "player", "r": 25, "bark": "imhoff.bark.wait" } },
         { "do": "objective", "id": "tour", "text": "Der Gruppe folgen: hinauf zur Karlsbergquelle", "x": 1059.3, "z": -833.1 },
@@ -397,6 +444,7 @@
       "title_de": "Station 4: an der Karlsbergquelle",
       "enter": [
         { "do": "flag", "set": { "tour.aufbruch": null } },
+        { "do": "npc", "op": "despawn", "npc": "marlene" },
         { "do": "npc", "op": "gather", "group": "fuehrung", "around": "imhoff" },
         { "do": "say", "id": "imhoff.t.station4", "speaker": "imhoff", "text": "So. Hier beginnt der Karlsbergbach. Von der Quelle läuft er hinunter zum Karlsbergweiher.", "wait": true, "onResume": true },
         { "do": "say", "id": "imhoff.t.station4a", "speaker": "imhoff", "text": "Hört ihr das Wasser am Trog?", "wait": true, "onResume": true },
@@ -443,12 +491,11 @@
           "do": [
             { "do": "say", "id": "laub.t.intro", "speaker": "laub", "text": "Nicht fallen lassen. Ich bin schon einmal gefallen, das genügt.", "delay": 1.5, "wait": true },
             { "do": "say", "id": "player.q.laub", "speaker": "player", "text": "… Hat der Kompass gerade geredet?", "wait": true },
-            { "do": "say", "id": "laub.t.intro.b", "speaker": "laub", "text": "Laub, Quirin, königlich bayerischer Geometer, abgeordnet zur Landesaufnahme im Rheinkreis. Seit November 1840 verwaltungstechnisch verschollen. Sie haben mich aus dem Wasser gezogen. Danke. Es war kalt, und es war lang.", "wait": true },
             { "do": "say", "id": "laub.t.quelle", "speaker": "laub", "text": "Hören Sie das? Nein, natürlich nicht. Das Wasser. Es erinnert sich an etwas.", "wait": true },
-            { "do": "say", "id": "laub.t.trog", "until": {"not": {"era": "today"}}, "speaker": "laub", "text": "Halten Sie die Hand hinein. Nein, das ist nicht hygienisch. Tun Sie es trotzdem.", "wait": true },
             { "do": "flag", "set": { "quelle.guide": true, "quelle.call": true } },
             { "do": "objective", "id": "tour", "text": "Am Trog das Wasser berühren", "x": 1059.6, "z": -833.8 },
-            { "do": "autosave" }
+            { "do": "autosave" },
+            { "do": "say", "id": "laub.t.trog", "until": {"not": {"era": "today"}}, "speaker": "laub", "text": "Halten Sie die Hand hinein. Nein, das ist nicht hygienisch. Tun Sie es trotzdem." }
           ]
         }
       ],
@@ -467,26 +514,67 @@
         { "do": "shift", "to": "1789", "reason": "quelle", "onResume": true },
         { "do": "say", "id": "player.q.wo", "speaker": "player", "text": "Wo sind die alle hin?", "delay": 0.3, "wait": true, "phoneDown": true, "onResume": true },
         { "do": "say", "id": "laub.t.1789", "speaker": "laub", "text": "Nicht fort. Nur zweihundert Jahre weiter, je nachdem, wie man rechnet. Sommer 1789. Atmen Sie.", "ms": 2200, "wait": true, "phoneDown": true, "onResume": true },
-        { "do": "say", "id": "laub.t.seite", "speaker": "laub", "text": "Im Deckel der Bussole steckt ein Blatt. Unten steht meine Handschrift. Sie finden das Blatt in Ihrer Ausrüstung.", "ms": 4300, "wait": true, "phoneDown": true, "onResume": true },
-        { "do": "flag", "set": { "tour.ende": true }, "delay": 0.75, "onResume": true }
+        { "do": "say", "id": "laub.t.intro.b", "speaker": "laub", "text": "Laub, Quirin, königlich bayerischer Geometer, abgeordnet zur Landesaufnahme im Rheinkreis. Seit November 1840 verwaltungstechnisch verschollen. Sie haben mich aus dem Wasser gezogen. Danke. Es war kalt, und es war lang.", "wait": true, "onResume": true },
+        { "do": "flag", "set": { "tour.ende": true }, "delay": 0.4, "onResume": true }
       ],
       "on": [
         {
-          "id": "t18.bleiche",
-          "when": { "all": [{ "era": "1789" }, { "not": { "any": [{ "flag": "disguise.coat" }, { "have": { "clue": "clue.k1.rock" } }] } }] },
-          "do": [{ "do": "objective", "id": "k1.ankunft", "text": "Zur Bleiche gehen", "x": 1001.08, "z": -880.9 }]
+          "id": "t18.blick",
+          "when": { "event": "shift:done", "match": { "to": "1789" } },
+          "do": [{ "do": "cinematic", "id": "tour.ankunft", "ref": "ankunft", "skippable": true, "lockInput": false }]
         }
       ],
-      "complete": { "all": [{ "flag": "tour.ende" }, { "era": "1789" }] },
+      "complete": { "all": [{ "flag": "tour.ende" }, { "era": "1789" }] }
+    },
+    {
+      "id": "t19",
+      "title_de": "Nebel am Wasser",
+      "enter": [
+        { "do": "flag", "set": { "combat.disabled": null, "combat.training": true, "tour.probe.hieb": null, "tour.probe.sprung": null } },
+        { "do": "item", "item": "item.stab.esche", "quiet": true },
+        { "do": "sound", "sound": "wind", "caption": "[Am Wasser steigt Nebel auf]" },
+        { "do": "enemy", "op": "spawn", "group": "tour.probe", "kind": "nebelling", "x": 1068.5, "z": -846.5, "era": "1789", "count": 3, "radius": 3, "tier": 0, "leash": 30, "escorts": [], "wave": [], "aggro": true },
+        { "do": "objective", "id": "tour.probe", "text": "Die Nebellinge mit dem Messstab vertreiben", "x": 1068.5, "z": -846.5 },
+        { "do": "prompt", "action": "attack", "until": { "flag": "tour.probe.hieb" }, "text": "Zuschlagen: den Nebelling treffen", "touch": "Hieb: Nebelling treffen" },
+        { "do": "say", "id": "laub.t.probe", "speaker": "laub", "text": "Achtung. Das Wasser hat etwas mitgebracht. Den Stab, bitte. Schlagen Sie zu.", "ms": 1800, "onResume": true }
+      ],
+      "on": [
+        {
+          "id": "hieb",
+          "when": { "event": "combat:hit", "match": { "target": "enemy" } },
+          "do": [
+            { "do": "flag", "set": { "tour.probe.hieb": true } },
+            { "do": "prompt", "action": "dodge", "until": { "flag": "tour.probe.sprung" }, "text": "Ausweichen, wenn er sich duckt", "touch": "Ausweichen, wenn er sich duckt", "delay": 0.6 }
+          ]
+        },
+        {
+          "id": "sprung",
+          "when": { "event": "combat:dodge" },
+          "do": [{ "do": "flag", "set": { "tour.probe.sprung": true } }]
+        }
+      ],
+      "complete": { "any": [{ "event": "enemy:cleared", "match": { "group": "tour.probe" } }, { "timer": 90 }] },
       "exit": [
-        { "do": "skill", "id": "relief", "tier": 3 },
-        { "do": "skill", "id": "kartograf", "tier": 1 },
-        { "do": "item", "item": "item.p.seite" },
+        { "do": "prompt", "key": null, "text": null },
+        { "do": "enemy", "op": "despawn", "group": "tour.probe" },
+        { "do": "flag", "set": { "combat.training": null, "tour.probe.hieb": null, "tour.probe.sprung": null } }
+      ]
+    },
+    {
+      "id": "t20",
+      "title_de": "Geschafft",
+      "enter": [
+        { "do": "flag", "set": { "combat.training": null } },
+        { "do": "objective", "id": "k1.ankunft", "text": "Zur Bleiche gehen", "x": 1001.08, "z": -880.9 },
         { "do": "item", "item": "item.balsam", "count": 4, "quiet": true },
         { "do": "item", "item": "item.lampenoel", "count": 1, "quiet": true },
-        { "do": "xp", "amount": 549, "reason": "story:tour" },
-        { "do": "unlock", "chapter": "k1" }
-      ]
+        { "do": "skill", "id": "relief", "tier": 3, "remark": "use" },
+        { "do": "skill", "id": "kartograf", "tier": 1, "remark": "use" },
+        { "do": "xp", "amount": 549, "reason": "story:tour", "label": "Die Führung abgeschlossen" },
+        { "do": "item", "item": "item.p.seite", "delay": 1 }
+      ],
+      "complete": { "all": [{ "timer": 5 }, { "any": [{ "notices": "clear" }, { "timer": 30 }] }] },
+      "exit": [{ "do": "unlock", "chapter": "k1" }]
     }
   ]
 }

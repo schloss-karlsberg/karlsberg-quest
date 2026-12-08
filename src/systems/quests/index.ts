@@ -100,10 +100,10 @@ const BEACON_RANGE = 200;
 const SIDE_MARK_RANGE = 90;
 
 const PATROL_ROUTE_STEPS = new Set(['k2.allee', 'k2.leise', 'k2.lauf']);
-const STORY_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen', ...PATROL_ROUTE_STEPS]);
+const STORY_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen', 'k1.karlslust-retry', ...PATROL_ROUTE_STEPS]);
 const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.kleider', new Set(['k1.rock.abholen'])],
-  ['q.k1.karlslust', new Set(['k1.flucht', 'k1.enge', 'k1.wasser'])],
+  ['q.k1.karlslust', new Set(['k1.flucht', 'k1.enge', 'k1.wasser', 'k1.karlslust-retry'])],
   ['q.k2.spur', PATROL_ROUTE_STEPS],
   ['q.k2.parforce', new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm'])],
   ['q.k3.festsaal', new Set(['k3.festsaal'])],
@@ -316,7 +316,15 @@ class QuestRuntime {
       }),
       ev.on('clue:found', () => { this.markIn = 0; this.dirty = true; }),
       ev.on('enemy:spawned', () => { this.markIn = 0; }),
-      ev.on('player:teleport', () => this.resetRoutes()),
+      ev.on('player:teleport', () => {
+        this.resetRoutes();
+        // „Die Markierung ist 60 m entfernt“ counted before a fade moved the player (R20-12)
+        this.stall.reset();
+        if (this.hint) {
+          this.hint = null;
+          this.dirty = true;
+        }
+      }),
       ev.on('era:change', () => {
         this.availIn = 0;
         this.resetRoutes();

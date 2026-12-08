@@ -44,6 +44,7 @@ import { type Agent, type HornSignal, MAX_HOUNDS, type PackMode, type PackOption
 import { TrackVisuals } from './trackVisuals';
 import { type PackReading, TrackField, type TrailBreak, ageWord, compassWord } from './tracks';
 import { PackVisuals } from './visuals';
+import { inTourArrival } from '../story/tourBeats';
 
 /** Horn signal → call id of the bible captions (ui.horn.<call>, ui.horn.<call>.tracker). */
 const HORN_CALL: Record<HornSignal, string> = { search: 'anblasen', found: 'faehrte', lost: 'verloren', 'call-off': 'sammeln' };
@@ -564,7 +565,7 @@ class Hunt {
     if (era.current !== '1789') return false;
     const { story } = state.state.systems;
     if (!story?.active) return false;
-    if (story.chapter === 'tour') return story.beat === 't18';
+    if (story.chapter === 'tour') return inTourArrival(story);
     const flags = state.state.flags;
     return story.chapter === 'k1' && !flags['k1.b'] && !flags['court.admitted'] &&
       (story.beat === 'k1_0' || story.beat === 'k1_0b' || story.beat === 'k1_0c');

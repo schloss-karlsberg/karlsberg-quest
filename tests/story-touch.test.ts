@@ -63,8 +63,9 @@ describe('story prompts on a touch screen', () => {
     // no button answers it: the line sits in the prompt lane, already capitalised
     expect(touchPromptIcon(first.key!, first.touch)).toBeNull();
     expect(touchPromptCopy(first.touch!)).toBe(first.touch);
-    // the keyboard text is unchanged
-    expect(first.text).toBe('Zum Gehen halten · ins Bild klicken, dann mit der Maus schauen');
+    // the keyboard text leaves the mouse to the click-to-look chip above it (round twenty, R20-10:
+    // two mouse hints stood on screen at once)
+    expect(first.text).toBe('Zum Gehen halten');
     // the swipe is practised at the next stop
     expect(prompts.find((p) => p.key === 'Maus')?.touch).toMatch(/^Wischen/);
   });
@@ -90,7 +91,8 @@ describe('story prompts on a touch screen', () => {
   });
 
   it('first sends touch players to the Fotomodus button during the deer encounter', () => {
-    expect(prompts.find((p) => p.action === 'photo')?.touch).toBe('Fotomodus öffnen');
+    // the first photo is the group at the car park (t2b); the deer keep their own cue
+    expect(prompts.filter((p) => p.action === 'photo').map((p) => p.touch)).toEqual(['Fotomodus oben tippen', 'Fotomodus öffnen', 'Fotomodus oben tippen']);
   });
 
   it('validator: touch must be a text, a long one warns', () => {

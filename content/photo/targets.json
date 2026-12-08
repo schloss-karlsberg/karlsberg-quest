@@ -31,6 +31,16 @@
       "r": 0.65,
       "frame": { "minFrac": 0.044, "maxDist": 27, "needAll": ["reh.ricke"], "fallback": { "afterS": 90, "maxDist": 32, "minFrac": 0.036, "stars": 2 } },
       "note": "Anchored to the animal 'kitz'; see reh.ricke."
+    },
+    {
+      "id": "tour.gruppe",
+      "kind": "person",
+      "era": "today",
+      "label_de": "Die Gruppe am Wanderparkplatz",
+      "npc": "imhoff",
+      "r": 2.4,
+      "frame": { "minFrac": 0.1, "centre": "any", "maxDist": 26 },
+      "note": "The tour's first photo (t2b, round twenty): Gerold asks for a group photo at the car park. Anchored to the guide; the photo system follows his figure. Easy on purpose: the deer are the second, harder picture."
     }
   ],
   "cards": []

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DialoguePresenter, MAX_QUEUE, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
+import { DialoguePresenter, MAX_QUEUE, PAGE_CHARS, subtitlePages, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
 import { speakerMeta } from '../src/systems/story/dialogue/speakers';
 import '../src/systems/story/strings';
 
@@ -406,4 +406,54 @@ it('drops a current aside that has not shown a word when the next memory starts'
   presenter.enqueue(line('plot'));
   expect(shown).toEqual(['unstarted', 'plot']);
   expect(presenter.current?.id).toBe('plot');
+});
+
+describe('long lines turn pages (round twenty, R20-7)', () => {
+  const intro = 'Laub, Quirin, königlich bayerischer Geometer, abgeordnet zur Landesaufnahme im Rheinkreis. Seit November 1840 verwaltungstechnisch verschollen. Sie haben mich aus dem Wasser gezogen. Danke. Es war kalt, und es war lang.';
+  const boxOf = (presenter: DialoguePresenter): string => {
+    const p = presenter as unknown as { typedEl: { textContent?: string }; restEl: { textContent?: string } };
+    return `${p.typedEl.textContent ?? ''}${p.restEl.textContent ?? ''}`;
+  };
+
+  it('shows a long murmured line page by page, each page whole for a moment, as one line', () => {
+    const { presenter, shown } = setup(false, undefined, { reducedMotion: () => false });
+    presenter.enqueue(line('laub.t.intro.b', { text: intro }));
+    const pages: string[] = [];
+    const heldFor = new Map<string, number>();
+    for (let t = 0; t < 40 && presenter.current; t += 0.05) {
+      presenter.update(0.05);
+      const box = boxOf(presenter);
+      if (!presenter.current) break;
+      expect(box.length).toBeLessThanOrEqual(PAGE_CHARS);
+      if (box !== pages.at(-1)) pages.push(box);
+      heldFor.set(box, (heldFor.get(box) ?? 0) + 0.05);
+    }
+    expect(shown).toEqual(['laub.t.intro.b']);
+    expect(pages.join('')).toBe(intro);
+    expect(pages.length).toBeGreaterThanOrEqual(2);
+    // every page had time to be read: its typing, then a pause or the final hold
+    for (const page of pages) expect(heldFor.get(page)!).toBeGreaterThan(page.length / 42 + 0.7);
+    expect(presenter.current).toBeNull();
+  });
+
+  it('turns one page per press and then moves on', () => {
+    const { presenter } = setup(false, undefined, { reducedMotion: () => false });
+    presenter.enqueue(line('laub.t.intro.b', { text: intro }));
+    presenter.update(0.05);
+    const [first, second] = subtitlePages(intro).map(([from, to]) => intro.slice(from, to));
+    presenter.skip();
+    expect(boxOf(presenter)).toBe(first);
+    presenter.skip();
+    expect(boxOf(presenter)).toBe(second);
+    for (let i = 0; i < 6 && presenter.current; i++) presenter.skip();
+    expect(presenter.current).toBeNull();
+  });
+
+  it('leaves a short line and reduced motion as they were: the whole text at once', () => {
+    expect(subtitlePages('Kommt, wir kürzen ab.')).toEqual([[0, 21]]);
+    const { presenter } = setup();
+    presenter.enqueue(line('laub.t.intro.b', { text: intro }));
+    presenter.update(0.05);
+    expect(boxOf(presenter)).toBe(intro);
+  });
 });

@@ -3,7 +3,7 @@ import type { EventBus } from '../core/events';
 import type { SettingsStore } from '../core/save';
 import { addStrings, t } from '../i18n';
 import type { Action, Input } from '../player/input';
-import { TOUCH_BUTTON_ACTIONS, TOUCH_SETTINGS, type TouchSetting, diffHeld, isTouchSetting, lookDelta, crouchButtonMode, rotateWanted, stickToMove, touchActive, touchPromptCopy, touchPromptIcon, touchPromptName } from '../player/touchMap';
+import { TOUCH_BUTTON_ACTIONS, TOUCH_SETTINGS, type TouchSetting, type TouchStage, diffHeld, isTouchSetting, lookDelta, crouchButtonMode, rotateWanted, stickToMove, touchActive, touchPromptCopy, touchPromptIcon, touchPromptName, withheldButtons } from '../player/touchMap';
 import { h, svg } from './dom';
 import type { Hud } from './hud';
 import { PointerTap } from './pointerTap';
@@ -125,6 +125,8 @@ export interface TouchDeps {
   measuring(): boolean;
   /** Ability n (1 Ausfall, 2 Erdstoß, 3 Wirbel) learnt? Its button hides until then. Absent: always shown. */
   skillUnlocked?(n: 1 | 2 | 3): boolean;
+  /** The guided tour's stage: which buttons it still keeps back (`withheldButtons`). Absent: none. */
+  stage?(): Omit<TouchStage, 'photoOpen' | 'groupOffer'>;
   /** The player's stance ('stand' | 'crouch' | 'prone'): the crouch button's state after a load. */
   stance?(): string;
   /** Chestnuts in the pack: the throw button shows only while there are some. Absent: hidden until `forage:nuts`. */
@@ -177,6 +179,8 @@ export class TouchControls {
   private rotated = false;
   private touchSeen = false;
   private photoOpen = false;
+  private groupOffer = false;
+  private withheld = '';
   private readonly coarse: boolean;
   private stickId: number | null = null;
   private stickOrigin = { x: 0, y: 0 };
@@ -217,6 +221,8 @@ export class TouchControls {
     shift.el.append(h('i.kq-t-ring'));
     deps.events.on('group:find', ({ prompt }) => {
       shift.el.setAttribute('aria-label', t(prompt ? 'action.regroup.hold' : 'touch.shift'));
+      this.groupOffer = prompt;
+      this.syncStage();
     });
     const attack = btn('attack', I.attack, t('touch.attack'), ['attack', 'interact']);
     attack.el.append(h('i.kq-t-ring'));
@@ -466,9 +472,23 @@ export class TouchControls {
     this.attackBtn.classList.toggle('shutter', on);
     this.attackBtn.replaceChildren(svg(on ? TOUCH_ICONS.shutter : TOUCH_ICONS.attack), h('i.kq-t-ring'));
     this.attackBtn.setAttribute('aria-label', t(on ? 'touch.shutter' : 'touch.attack'));
+    this.syncStage();
     this.syncPromptControls();
     const prompt = this.deps.hud.promptShown();
     this.setPrompt(prompt?.key ?? null, prompt?.text ?? null);
+  }
+
+  /**
+   * Keep back the buttons the tour has not taught yet (round twenty, R20-8: ten combat and ability
+   * buttons stood on screen from the first second, with combat off). Cheap: called every step.
+   */
+  syncStage(): void {
+    const stage = this.deps.stage?.();
+    const withheld = stage ? withheldButtons({ ...stage, photoOpen: this.photoOpen, groupOffer: this.groupOffer }).join(' ') : '';
+    if (withheld === this.withheld) return;
+    this.withheld = withheld;
+    if (withheld) this.el.dataset.withheld = withheld;
+    else delete this.el.dataset.withheld;
   }
 
   /** The throw button: there only while chestnuts are in the pack. */

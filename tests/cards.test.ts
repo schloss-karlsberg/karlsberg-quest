@@ -617,6 +617,21 @@ describe('toast vs the subtitle box (TASK-085)', () => {
   });
 });
 
+describe('CardDirector: what the hand-over waits on (round twenty, R20-3)', () => {
+  it('is idle only with no card, notice or waiting priority card, and lets a skill card follow a lone ask', () => {
+    const { d } = rig();
+    expect(d.idle).toBe(true);
+    // a skill card alone is not held back by a level card that never asked
+    expect(d.claim('skill')).toBe(true);
+    expect(d.idle).toBe(false);
+    d.release('skill');
+    d.tick(CARD_GAP);
+    expect(d.idle).toBe(true);
+    d.enqueueToast('Abgeschlossen: Die Führung');
+    expect(d.idle).toBe(false);
+  });
+});
+
 describe('CardDirector soft holds (playtest round 5)', () => {
   it('a line being spoken keeps slide-in cards back (with a short linger), but a page asked for still opens', async () => {
     const { SOFT_LINGER } = await import('../src/ui/cards');
@@ -730,17 +745,18 @@ describe('CardDirector soft holds (playtest round 5)', () => {
     expect(toast()).toBeNull();
     box = false;
     d.soft('dialogue', false);
-    expect(d.claim('skill')).toBe(true);
-    expect(d.claim('level')).toBe(false);
+    // The level card asked a moment ago: it goes before the skill unlock (round twenty, R20-3).
+    expect(d.claim('skill')).toBe(false);
+    expect(d.claim('level')).toBe(true);
     d.tick(1);
     expect(toast()).toBeNull();
-    d.release('skill');
-    // the level system asks on every update while its card waits: it goes before the notices
-    expect(d.claim('level')).toBe(false);
-    d.tick(CARD_GAP);
-    expect(d.claim('level')).toBe(true);
-    expect(toast()).toBeNull();
     d.release('level');
+    // the skill system asks on every update while its card waits: it goes before the notices
+    expect(d.claim('skill')).toBe(false);
+    d.tick(CARD_GAP);
+    expect(d.claim('skill')).toBe(true);
+    expect(toast()).toBeNull();
+    d.release('skill');
     d.tick(CARD_GAP);
     expect(toast()).toBe('Abgeschlossen: Die Führung');
     d.tick(3);

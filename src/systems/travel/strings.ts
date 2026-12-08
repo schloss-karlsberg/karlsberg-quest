@@ -21,6 +21,8 @@ export const TRAVEL_DE = {
     hunt: 'Die Meute ist zu nah. Erst entkommen, dann reisen.',
     threat: 'Diese Erinnerung hält dich fest. Erst das hier, dann die Reise.',
     locked: 'Laub: „Nicht jetzt. Hier passiert gerade etwas.“',
+    /** The guided tour (round twenty, R20-4): found points count, journeys wait until it is over. */
+    tour: 'Während der Führung bleibst du bei der Gruppe. Reisen kannst du danach.',
     busy: 'Der Übergang läuft. Warte kurz und versuche es erneut.',
     /** A story line is playing (it waits while the map pauses the game). */
     talk: 'Gerade spricht jemand. Hör erst zu Ende, dann kannst du reisen.',

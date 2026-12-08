@@ -50,8 +50,11 @@ function field(group: string, x: number, z: number, era: string, time?: string):
 
 /** The build a player has in each chapter. */
 export function buildOf(chapter: string): Build {
-  return CHAPTERS[chapter]!.build;
+  return chapter === 'tour' ? TOUR_BUILD : CHAPTERS[chapter]!.build;
 }
+
+/** The visitor at the tour's guided first fight in 1789: level 1 with Marlene's staff, no talents. */
+export const TOUR_BUILD: Build = { level: 1, weapon: 'item.stab.esche', talents: {} };
 
 const chapterOfFile = (f: string): string => {
   const n = Number(f.slice(0, 2));

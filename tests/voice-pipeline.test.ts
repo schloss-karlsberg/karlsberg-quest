@@ -164,8 +164,10 @@ describe('real content', () => {
   const byId = new Map(lines.map((l) => [l.id, l]));
   it('maps the guided tour’s spring beats to their inline lines', () => {
     const of = (b: string) => lines.filter((l) => l.beats.includes(b)).map((l) => l.id);
-    expect(of('tour:t17')).toEqual(['laub.t.intro', 'player.q.laub', 'laub.t.intro.b', 'laub.t.quelle', 'laub.t.trog']);
-    expect(of('tour:t18')).toEqual(['player.q.wo', 'laub.t.1789', 'laub.t.seite']);
+    // Round twenty (R20-7): the touch is offered after three lines; Laub introduces himself in 1789.
+    expect(of('tour:t17')).toEqual(['laub.t.intro', 'player.q.laub', 'laub.t.quelle', 'laub.t.trog']);
+    expect(of('tour:t18')).toEqual(['player.q.wo', 'laub.t.1789', 'laub.t.intro.b']);
+    expect(of('tour:t19')).toEqual(['laub.t.probe']);
   });
   it('ids are unique; inline story lines and quest lines are included; test chapters are excluded', () => {
     expect(byId.size).toBe(lines.length);
@@ -177,11 +179,11 @@ describe('real content', () => {
     const sel = selectLines(lines, priority as PriorityConfig);
     expect(sel.slice(0, 6).map((s) => s.line.id)).toEqual([
       'laub.t.intro',
-      'laub.t.intro.b',
       'laub.t.quelle',
       'laub.t.trog',
       'laub.t.1789',
-      'laub.t.seite',
+      'laub.t.intro.b',
+      'laub.t.probe',
     ]);
     expect(new Set(sel.map((s) => s.line.speaker))).toEqual(new Set(['laub', 'marlene', 'player']));
   });

@@ -307,6 +307,15 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
     stance: () => player.stance,
     nuts: () => state.state.systems.progression?.inventory?.['item.kastanie'] ?? 0,
     skillUnlocked: (n) => skillsForLevel(state.state.systems.progression?.level ?? 1).includes(SKILL_IDS[n - 1]!),
+    stage: () => {
+      const { flags, systems: { story, progression } } = state.state;
+      const weapon = progression?.equipped?.weapon;
+      return {
+        tour: story?.active === true && story.chapter === 'tour',
+        combatOff: flags['combat.disabled'] === true,
+        armed: !!weapon && (progression?.inventory?.[weapon] ?? 0) > 0,
+      };
+    },
   });
   const renderNotice = LoaderView.inGame(loader.compass);
   renderNotice.el.classList.add('kq-loader--context');
@@ -467,6 +476,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       // (src/ui/cards.ts): a rendered frame never ages them, so `?manual` steps and slow renderers
       // see the same timing as 60 fps play.
       ui.tickGameTime(dt, pause.paused);
+      touch.syncStage();
       player.writeState(state.mutable.player);
       state.mutable.meta.playSeconds += dt;
       if (started) save.retryAutosave();

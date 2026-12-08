@@ -33,6 +33,7 @@ import { QuaderPiece } from './k4-quader';
 import { REWIND_SECONDS, RewindPiece } from './k4-rewind';
 import { PrintsPiece } from './end-prints';
 import { PapersPiece } from './k1-papers';
+import { TourShimmerPiece } from './tour-shimmer';
 import type { Piece } from './common';
 import './stage.css';
 
@@ -142,6 +143,7 @@ export class StageDirector {
     else if (id === 'k4-quader') this.add(new QuaderPiece(this.ctx, num('x', p.x), num('z', p.z)));
     else if (id === 'end-prints') this.add(new PrintsPiece(this.ctx, num('x', p.x), num('z', p.z), num('n', 5), num('r', 1.6), d['ring'] !== false));
     else if (id === 'k1-papers') this.add(new PapersPiece(this.ctx, num('tx', p.x), num('tz', p.z)));
+    else if (id === 'tour-shimmer') this.add(new TourShimmerPiece(this.ctx, num('x', p.x), num('z', p.z - 1)));
     else if (id === 'frost-breath') {
       this.frost.set(true);
       this.breath = num('s', 8);

@@ -120,6 +120,7 @@ export function validateStories(files: { file: string; story: StoryFile }[], ref
     if (s.checkpoint) checkPoint(s.checkpoint, file, ch, err);
     if (s.continues !== undefined && typeof s.continues !== 'boolean') err(file, ch, 'continues must be true or false');
     if (s.continues === true && !s.checkpoint) err(file, ch, 'continues: the chapter needs a checkpoint for replays and jumps');
+    if (s.ownsCompletion !== undefined && typeof s.ownsCompletion !== 'boolean') err(file, ch, 'ownsCompletion must be true or false');
     if (s.leave !== undefined) lines += checkActions(s.leave, file, `${ch}:leave`, err, warn, refs, chapters);
     if (s.wake !== undefined) {
       checkPoint(s.wake, file, `${ch}:wake`, err);
@@ -286,6 +287,14 @@ function checkCond(c: Condition | undefined, file: string, where: string, err: R
       if (!q || typeof q !== 'object' || (q.gte === undefined && q.lte === undefined) || (q.gte !== undefined && !isNum(q.gte)) || (q.lte !== undefined && !isNum(q.lte))) err(file, where, 'speed needs numeric gte and/or lte');
       break;
     }
+    case 'notices':
+      if (r.notices !== 'clear') err(file, where, "notices must be 'clear'");
+      break;
+    case 'facing': {
+      const q = r.facing as Record<string, unknown>;
+      if (!q || typeof q !== 'object' || !isNum(q.x) || !isNum(q.z) || (q.within !== undefined && (!isNum(q.within) || q.within <= 0 || q.within > 180))) err(file, where, 'facing needs { x, z, within?: degrees 0…180 }');
+      break;
+    }
     case 'photo': {
       const q = r.photo as Record<string, unknown>;
       if (!q || typeof q !== 'object' || (q.within !== undefined && (!isNum(q.within) || q.within < 0))) err(file, where, 'photo needs { within?: seconds >= 0 }');
@@ -397,6 +406,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         break;
       case 'skill':
         if (!isStr(a.id) || !isNum(a.tier)) err(file, where, 'skill needs id and tier');
+        if (a.remark !== undefined && a.remark !== 'use') err(file, where, "skill remark must be 'use'");
         break;
       case 'give':
         if (!isStr(a.clue) && !isStr(a.noun) && !isStr(a.item)) err(file, where, 'give needs clue, noun or item');
@@ -406,6 +416,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
       case 'toast':
         if (!isStr(a.text)) err(file, where, 'toast needs text');
         if (a.receipt !== undefined && typeof a.receipt !== 'boolean') err(file, where, 'toast receipt must be a boolean');
+        if (a.award !== undefined && typeof a.award !== 'boolean') err(file, where, 'toast award must be a boolean');
         if (a.onceFlag !== undefined && !isStr(a.onceFlag)) err(file, where, 'toast onceFlag must be a flag name');
         if (a.action !== undefined && !Object.hasOwn(DEFAULT_BINDINGS, a.action)) err(file, where, 'toast action must be an input action');
         break;
@@ -435,8 +446,9 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         if (a.npc !== undefined && (!isStr(a.npc) || !ID_RE.test(a.npc))) err(file, where, 'prompt npc must name a person');
         if (a.touch !== undefined) {
           if (!isStr(a.touch)) err(file, where, 'prompt touch must be a text');
-          // an interact prompt's text labels the Aktion button on a touch screen
-          else if (touchPromptIcon(isStr(a.key) ? a.key : null, a.touch) === 'interact') {
+          // an interact prompt's text labels the Aktion button on a touch screen; a prompt for
+          // another action (attack, dodge) names its own button and is not a label
+          else if ((a.action === undefined || a.action === 'interact' || a.action === 'listen') && touchPromptIcon(isStr(a.key) ? a.key : null, a.touch) === 'interact') {
             if (a.touch.length > 22) warn(file, where, `prompt touch '${a.touch}' is longer than the Aktion button (22 characters)`);
           }
           // a stick or button prompt only shows in the phone prompt lane: two short lines at 640×360
@@ -541,6 +553,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         break;
       case 'xp':
         if (!isNum(a.amount) || a.amount <= 0) err(file, where, 'xp needs an amount > 0');
+        if (a.label !== undefined && !isStr(a.label)) err(file, where, 'xp label must be a string');
         break;
       case 'cinematic': {
         if (a.ref !== undefined && a.keys === undefined && a.orbit === undefined) {

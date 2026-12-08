@@ -25,7 +25,7 @@ import { hasString } from '../../i18n';
 import { stampChime } from './audio';
 import { captionCoversCard, SHORT_LAYOUT_MAX_H } from '../../ui/cards';
 import { UnlockCards } from './card';
-import { type Gate, SKILL_IDS, SKILL_MAX, type SkillId, gateFrom, levelOf, parseSkill, roman, setFreeOverride, skillIncreases } from './logic';
+import { type Gate, SKILL_IDS, SKILL_MAX, SKILL_REMARK_LATER, type SkillId, gateFrom, levelOf, parseSkill, remarkDue, remarkLater, roman, setFreeOverride, skillIncreases } from './logic';
 import { installSettings } from './settings';
 
 export interface SkillsHooks {
@@ -111,7 +111,9 @@ function onUnlocked(ctx: GameContext, skill: SkillId, level: number): void {
 }
 
 /** Laub's comment on an unlock; skipped when that skill level has no line (exported for tests). */
-export function laubLine(ctx: GameContext, skill: SkillId, level: number): void {
+export function laubLine(ctx: GameContext, skill: SkillId, level: number, used = false): void {
+  // Kept for the tool's first use (story `skill` action with `remark: "use"`): see `useRemark`.
+  if (!used && remarkLater(ctx.state.state.flags, skill) >= level) return;
   const laubTalks = ctx.state.state.flags['story.laub'] === true || !storyRunning(ctx);
   if (!laubTalks) return;
   const key = `skills.laub.${skill}.${level}`;
@@ -119,6 +121,14 @@ export function laubLine(ctx: GameContext, skill: SkillId, level: number): void 
   if (!hasString(key)) return;
   said.push(key);
   ctx.events.emit('dialogue:say', { speaker: 'laub', text: ctx.t(key), id: `laub.skill.${skill}.${level}`, fiction: true });
+}
+
+/** A tool in use for the first time: Laub says what he kept back at the unlock, once. */
+export function useRemark(ctx: GameContext): void {
+  const due = remarkDue(ctx.state.state.flags, { scan: ctx.world?.scanMode ?? 0, map: (ctx.world?.mapMix ?? 0) > 0.5 });
+  if (!due) return;
+  ctx.state.update((st) => delete st.flags[`${SKILL_REMARK_LATER}${due.skill}`], 'skills-remark');
+  laubLine(ctx, due.skill, due.level, true);
 }
 
 export default defineSystem({
@@ -185,6 +195,7 @@ export default defineSystem({
     }
   },
   update(dt, ctx) {
+    useRemark(ctx);
     tickCards(ctx.pause.paused ? 0 : dt, ctx);
   },
   attachDebug(kq: KqHooks) {

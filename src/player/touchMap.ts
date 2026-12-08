@@ -73,6 +73,38 @@ export function touchActive(setting: TouchSetting | undefined, coarse: boolean, 
   return coarse || touchSeen;
 }
 
+/** Buttons the guided tour keeps back until they are taught or usable (round twenty, R20-8). */
+export type TouchWithheld = 'attack' | 'dodge' | 'bannlicht' | 'lock' | 'balm' | 'shift' | 'skills';
+
+export interface TouchStage {
+  /** The guided tour is running. */
+  tour: boolean;
+  /** `combat.disabled`: no fighting yet. */
+  combatOff: boolean;
+  /** The borrowed staff is in the pack (it cuts ferns from the Weiher on). */
+  armed: boolean;
+  /** The phone is up: the attack button is the shutter. */
+  photoOpen: boolean;
+  /** „Zur Gruppe“ is on offer (`group:find`): the Epoche button carries it. */
+  groupOffer: boolean;
+}
+
+/**
+ * The tour starts with stick, look, Aktion, crouch and the phone. The attack button comes with the
+ * staff (or as the shutter), Ausweichen with the first fight in 1789, Bannlicht, Zielen, Balsam,
+ * the abilities and Epoche when the tour is over. Epoche also shows while it offers „Zur Gruppe“.
+ */
+export function withheldButtons(s: TouchStage): TouchWithheld[] {
+  if (!s.tour) return [];
+  const out: TouchWithheld[] = ['bannlicht', 'lock', 'balm', 'skills'];
+  if (!s.groupOffer) out.push('shift');
+  if (s.combatOff) {
+    out.push('dodge');
+    if (!s.armed && !s.photoOpen) out.push('attack');
+  }
+  return out;
+}
+
 /** Below this short side (CSS px) a device counts as a phone: tablets keep portrait. */
 export const ROTATE_MAX_SHORT_SIDE = 600;
 

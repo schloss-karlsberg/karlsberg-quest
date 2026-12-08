@@ -129,6 +129,10 @@ export interface StoryEnv {
   speed?: number;
   /** Seconds of game time since photo mode closed: 0 while it is open, Infinity when not used. */
   photoClosedFor?: number;
+  /** No card, notice or page is up or waiting (the card director's `idle`). */
+  noticesClear?: boolean;
+  /** Compass-free view heading in radians: the player looks along (−sin, −cos) in x/z. */
+  viewYaw?: number;
   /** Whether walls leave a direct sight line from the player to a destination. */
   sightTo?(x: number, z: number): boolean;
 }
@@ -350,6 +354,16 @@ export function evaluate(c: Condition, env: StoryEnv, latched: Record<string, nu
   if ('speed' in c) {
     const v = env.speed ?? 0;
     return (c.speed.gte === undefined || v >= c.speed.gte) && (c.speed.lte === undefined || v <= c.speed.lte);
+  }
+  if ('notices' in c) return env.noticesClear !== false;
+  if ('facing' in c) {
+    if (env.viewYaw === undefined) return false;
+    const dx = c.facing.x - env.x;
+    const dz = c.facing.z - env.z;
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-6) return true;
+    const dot = (-Math.sin(env.viewYaw) * dx - Math.cos(env.viewYaw) * dz) / len;
+    return dot >= Math.cos(((c.facing.within ?? 30) * Math.PI) / 180);
   }
   if ('quest' in c) return questHolds(c.quest, env.flags);
   if ('level' in c) return Number(env.flags['rpg.level'] ?? 1) >= c.level;

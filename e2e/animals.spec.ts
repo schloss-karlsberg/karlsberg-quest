@@ -130,7 +130,7 @@ test('animals (a): demo deer; walking upright straight at them → animal:alert,
   expect(errors).toEqual([]);
 });
 
-test('animals (b): after a restore, a crouched sneak to ≤ 22 m → no alert, no flight', async ({ page }) => {
+test('animals (b): after a restore, a crouched sneak to ≤ 22 m → one look, held still, no flight', async ({ page }) => {
   const errors = trackErrors(page);
   await boot(page);
   await page.evaluate(() => window.kq!.animals!.demo());
@@ -144,8 +144,10 @@ test('animals (b): after a restore, a crouched sneak to ≤ 22 m → no alert, n
   await lineUp(page, 30, 'crouch');
   await step(page, 10);
   let d = await doeDist(page);
-  for (let i = 0; i < 80 && d.dist > 22; i++) {
-    await page.evaluate(() => window.kq!.press('KeyW', 15));
+  // round twenty (R20-6): she looks up once as the sneak crosses 24 m; the visitor holds still
+  for (let i = 0; i < 120 && d.dist > 22; i++) {
+    if (d.state === 'alert') await step(page, 15);
+    else await page.evaluate(() => window.kq!.press('KeyW', 15));
     d = await doeDist(page);
   }
   const speed = await page.evaluate(() => window.kq!.ctx.player.stance);
@@ -155,7 +157,7 @@ test('animals (b): after a restore, a crouched sneak to ≤ 22 m → no alert, n
   await drawOnce(page);
   expect(d.dist).toBeLessThanOrEqual(22);
   expect(await events(page, 'animal:fled')).toEqual([]);
-  expect(await events(page, 'animal:alert')).toEqual([]);
+  expect((await events(page, 'animal:alert')).filter((e) => (e as { id?: string }).id === 'ricke')).toHaveLength(1);
   expect(d.state).toBe('graze');
   expect(errors).toEqual([]);
 });

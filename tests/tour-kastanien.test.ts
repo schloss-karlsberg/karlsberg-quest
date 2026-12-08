@@ -112,14 +112,23 @@ describe('the tour chestnuts (TASK-002)', () => {
     for (const p of chestnuts) for (const q of chestnuts) if (p !== q) expect(Math.hypot(p.a.x! - q.a.x!, p.a.z! - q.a.z!), `${p.a.id} / ${q.a.id}`).toBeGreaterThan(1.4);
   });
 
-  it('three lines, on the first, the twelfth and the last; no XP, no items; leftovers cleared at the end', () => {
-    expect(reactions.map((r) => r.id)).toEqual(['kastanie-1', 'kastanie-12', 'kastanie-24']);
+  it('three lines, on the first, the twelfth and the last, and a codex card for five; no XP, no items; leftovers cleared at the end', () => {
+    expect(reactions.map((r) => r.id)).toEqual(['kastanie-1', 'kastanie-5', 'kastanie-12', 'kastanie-24']);
     const totals = reactions.map((r) => (r.when as { gte?: { total?: number } }).gte?.total ?? 1);
-    expect(totals).toEqual([1, 12, chestnuts.length]);
+    expect(totals).toEqual([1, 5, 12, chestnuts.length]);
+    // The first chestnut names a small goal for the walks (round twenty, R20-1); five of them
+    // bring the codex card that mentions the Herzogskastanien, without XP.
+    const first = reactions[0]!.do as Action[];
+    expect(first.filter((a) => a.do === 'toast').map((a) => (a as { text: string }).text)).toEqual(['Am Weg liegen noch mehr Kastanien. Sammle fünf.']);
+    const five = reactions[1]!.do as Action[];
+    expect(five).toEqual([
+      expect.objectContaining({ do: 'toast', award: true, text: expect.stringContaining('Der Karlsberg heute') }),
+      { do: 'cue', id: 'codex:unlock', data: { fact: 'cx.39' } },
+    ]);
     for (const r of reactions as Reaction[]) {
       expect(r.repeat).toBeFalsy();
       expect(r.when).toMatchObject({ event: 'item:pickup', match: { item: ITEM } });
-      for (const a of r.do as Action[]) {
+      for (const a of (r.do as Action[]).filter((action) => action.do === 'say')) {
         expect(a.do).toBe('say');
         expect(['imhoff', 'solld']).toContain((a as SayAction).speaker);
         expect((a as SayAction).text).toMatch(/[äöüßÄÖÜ]|Kastanie|Eichhörnchen/);

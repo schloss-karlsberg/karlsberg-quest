@@ -40,10 +40,16 @@ export const FIND = {
   rejoinDist: 80,
   /** Hold the key this long (s) to rejoin. */
   hold: 1.2,
-  /** The player lands this far (m) behind the group's last member, on the route. */
-  behind: 4,
-  /** The group's tail is assumed at most this far (m) behind the guide. */
-  maxTail: 20,
+  /**
+   * The player lands this far (m) behind the group's last member, on the route, and the tail is
+   * assumed at most `maxTail` m behind the guide: together inside the guide's 12 m resume radius,
+   * so a rejoined group walks on at once (round twenty, R20-12: 24 m put the player at the edge
+   * of the 25 m wait radius, and the guide called „Kommst du?“ at the moment of rejoining).
+   */
+  behind: 2,
+  maxTail: 9,
+  /** After a rejoin: seconds without a call-out and without counting the player as apart (the fade). */
+  rejoinGrace: 8,
 } as const;
 
 export type FindConfig = { -readonly [K in keyof typeof FIND]: number };
@@ -63,6 +69,8 @@ export interface FindState {
   held: number;
   /** Distance of the last step (for walking away). */
   lastDist: number | null;
+  /** Seconds of quiet left after a rejoin (see FIND.rejoinGrace). */
+  grace: number;
 }
 
 export interface FindInput {
@@ -99,7 +107,7 @@ export interface FindOutput {
 }
 
 export function createFindState(): FindState {
-  return { marker: false, apart: 0, away: 0, called: false, prompt: false, held: 0, lastDist: null };
+  return { marker: false, apart: 0, away: 0, called: false, prompt: false, held: 0, lastDist: null, grace: 0 };
 }
 
 /** Signed smallest angle a − b in degrees (−180 … 180). */
@@ -109,6 +117,13 @@ export function angleDiff(a: number, b: number): number {
 
 export function stepFind(s: FindState, i: FindInput, cfg: FindConfig = FIND): FindOutput {
   const { dist, dt } = i;
+  // The story fades before it moves the player: until then the old distance says nothing.
+  if (s.grace > 0) {
+    s.grace = Math.max(0, s.grace - dt);
+    s.lastDist = null;
+    if (dist < cfg.markerHide) s.grace = 0;
+    else return { marker: null, call: false, prompt: false, progress: 0, rejoin: false };
+  }
   const offView = Math.abs(angleDiff(i.bearing, i.heading)) > cfg.behindAngle;
   // marker (hysteresis on the distance; out of sight counts from behindDist)
   if (dist > cfg.markerDist || (dist > cfg.behindDist && offView)) s.marker = true;
@@ -146,6 +161,7 @@ export function stepFind(s: FindState, i: FindInput, cfg: FindConfig = FIND): Fi
       s.called = false;
       s.marker = false;
       s.lastDist = null;
+      s.grace = cfg.rejoinGrace;
     }
   } else s.held = 0;
   return {

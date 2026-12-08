@@ -68,6 +68,24 @@ async function reachSpring(page: Page): Promise<void> {
   expect(await page.evaluate(() => window.kq!.story!.state().beat)).toBe('t17');
 }
 
+/**
+ * From the arrival in 1789 on to a beat of „Der Hof“: Laub's lines are skipped as they come, and
+ * the tour's guided first fight (t19) is undone at once. The tour and combat specs play it.
+ */
+export async function stepPastArrival(page: Page, beat = 'k1_0b', seconds = 160): Promise<void> {
+  for (let i = 0; i < seconds; i++) {
+    const done = await page.evaluate((target) => {
+      const k = window.kq!;
+      if (k.story!.state().beat === target) return true;
+      k.story!.finishTyping();
+      if (k.story!.state().beat === 't19') k.combat!.kill('tour.probe');
+      k.step(60);
+      return false;
+    }, beat);
+    if (done) return;
+  }
+}
+
 /** Follow the route in the painted campaign, or start at the spring for the autosave chain. */
 export async function throughTour(page: Page, playRoute = false): Promise<void> {
   const st = await page.evaluate(() => window.kq!.story!.state());
@@ -97,9 +115,15 @@ export async function throughTour(page: Page, playRoute = false): Promise<void> 
   expect(await page.evaluate(() => window.kq!.story!.state().era)).toBe('1789');
   // the arrival lines in 1789, then the hand-over where the player stands
   const chapter = () => page.evaluate(() => window.kq!.story!.state().chapter as string);
-  for (let i = 0; i < 80 && (await chapter()) === 'tour'; i++) {
+  for (let i = 0; i < 140 && (await chapter()) === 'tour'; i++) {
     expect(await page.evaluate(() => window.kq!.story!.state().era), 'the look at 1789 never returns to the present').toBe('1789');
-    await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.story!.finishTyping();
+      // the tour's guided first fight (t19): undone here, played in the tour and combat specs
+      if (k.story!.state().beat === 't19') k.combat!.kill('tour.probe');
+      k.step(60);
+    });
   }
   await page.evaluate(() => window.kq!.step(2));
   const s = await page.evaluate(() => window.kq!.story!.state());

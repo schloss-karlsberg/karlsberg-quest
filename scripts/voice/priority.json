@@ -4,7 +4,7 @@
     {
       "name": "1-quelle",
       "speakers": ["laub", "marlene"],
-      "select": [{ "beats": ["tour:t17", "tour:t18"] }]
+      "select": [{ "beats": ["tour:t17", "tour:t18", "tour:t19"] }]
     },
     {
       "name": "2-barks",
