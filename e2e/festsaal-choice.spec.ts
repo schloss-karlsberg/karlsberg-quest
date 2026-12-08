@@ -165,9 +165,10 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     expect.soft(now.prompt).toBe('');
     await expect.soft(page.locator('.kqs-card.kqs-show')).toHaveCount(0);
     await expect.soft(page.locator('.kq-subtitles .line').filter({ hasText: 'Rauch' })).toHaveCount(0);
-    // the camera has come through the door with the player: the character is whole
-    expect.soft(now.camera.distance).toBeGreaterThan(1.7);
-    expect.soft(now.camera.head).toBeGreaterThan(1.6);
+    // The lens is clear of the character and the opening frames the room.
+    expect.soft(now.camera.distance).toBeGreaterThan(0.9);
+    // Inside FADE_NEAR (1.3 m) the character thins; the doorway boom keeps it at 78–90 %.
+    expect.soft(now.camera.head).toBeGreaterThan(1.05);
     // all three things are in the frame, in front of the lens
     for (const key of ['tuergriff', 'dukat', 'uhr']) {
       const at = now.screen[key]!;
@@ -183,15 +184,24 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   const walk = await page.evaluate(() => {
     const k = window.kq as Any;
     const seen: { boom: number; head: number; offered: string | null }[] = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       k.press('KeyW', 6);
       seen.push({ boom: k.camera.state().distance, head: k.camera.state().head, offered: k.interiors.festsaal().offered });
     }
     return seen;
   });
-  expect.soft(walk.map((s) => s.offered)).toEqual(Array(8).fill(null));
-  expect.soft(Math.min(...walk.map((s) => s.boom))).toBeGreaterThan(1.7);
-  expect.soft(Math.min(...walk.map((s) => s.head))).toBeGreaterThan(1.6);
+  expect.soft(walk.map((s) => s.offered)).toEqual(Array(10).fill(null));
+  expect.soft(Math.min(...walk.map((s) => s.boom))).toBeGreaterThan(0.9);
+  expect.soft(Math.min(...walk.map((s) => s.head))).toBeGreaterThan(1.05);
+
+  await view(page, info, '1-walking-one-second', async () => {
+    const now = await room(page);
+    for (const key of ['tuergriff', 'dukat', 'uhr']) {
+      const at = now.screen[key]!;
+      expect.soft(at.z, key).toBeLessThan(1);
+      expect.soft(Math.abs(at.x), key).toBeLessThan(1);
+    }
+  });
 
   // ---- 2. the explanation is spoken, then the gauge of the time limit comes up -------------------
   const said = await page.evaluate(() => {
@@ -206,6 +216,54 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await expect.soft(page.getByTestId('gauge-k3.wahl')).toContainText('Hanne wartet', { timeout: 2_000 });
   // the tracker names the three things and the way out
   await expect.soft(page.getByTestId('quest-tracker')).toContainText('Türgriff, Dukat oder Uhr', { timeout: 2_000 });
+
+  // The actual Baumeister room label, lead text and question mark in the two short layouts.
+  for (const [width, height, touch] of [[640, 360, false], [667, 375, true]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((touch) => {
+      const k = window.kq!;
+      k.ctx.settings.update((settings) => { settings.touchControls = touch ? 'on' : 'off'; }, 'touchControls');
+      k.ctx.state.mutable.skills.baumeister = 1;
+      k.step(30);
+    }, touch);
+    await page.evaluate(() => window.kq!.screenshotReady(3));
+    await info.attach(`festsaal-layout-${width}x${height}${touch ? '-touch' : ''}`, {
+      body: await page.screenshot({ timeout: ciScale(60_000) }),
+      contentType: 'image/png',
+    });
+    const lead = page.locator('[data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead .kqq-tt');
+    await expect.soft(lead).toContainText('Sonst zur Treppentür.');
+    expect.soft(await lead.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const text = range.getBoundingClientRect();
+      const column = el.closest('.kq-tl')!.getBoundingClientRect();
+      return text.bottom <= column.bottom + 1 && text.right <= column.right + 1 && text.height > 0;
+    })).toBe(true);
+    const date = page.locator('.kq-era-label');
+    const roomTag = page.getByTestId('room-tag');
+    await expect.soft(date).toBeVisible();
+    await expect.soft(roomTag).toBeVisible();
+    const [day, name, glyph, chip] = await Promise.all([
+      date.boundingBox(), roomTag.boundingBox(), page.getByTestId('npc-glyph-hanne').boundingBox(),
+      page.getByTestId('gauge-k3.wahl').boundingBox(),
+    ]);
+    const apart = (a: NonNullable<typeof day>, b: NonNullable<typeof day>) =>
+      a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 ||
+      a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
+    expect.soft(day && name && apart(day, name)).toBe(true);
+    expect.soft(chip && (!glyph || apart(glyph, chip))).toBe(true);
+    if (touch) {
+      // the resting joystick hint (shown until the stick first moves, e.g. after a Continue in
+      // the hall) keeps out of the timer's band
+      const ghost = await page.getByTestId('touch-stick-ghost').boundingBox();
+      expect.soft(chip && (!ghost || apart(ghost, chip)), 'stick hint clear of the timer').toBe(true);
+    }
+  }
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.settings.update((settings) => { settings.touchControls = 'off'; }, 'touchControls');
+  });
 
   // ---- 3. each thing: 1.3 m in front of it, the view a little to its left so that it shows
   // beside the character (the lens is over the right shoulder) -----------------------------------

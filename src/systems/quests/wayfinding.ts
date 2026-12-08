@@ -15,6 +15,7 @@ import type { QuestDef, QuestObjective, QuestPlace } from '../../rpg/types';
 import { killMatches, spawnGroup } from './logic';
 
 export interface EncounterTarget {
+  id?: string;
   x: number;
   y: number;
   z: number;
@@ -44,6 +45,8 @@ export interface WayPoint {
   /** An engaged enemy is an aim point, even if it is off the walking route. */
   engaged?: boolean;
   liveEnemy?: boolean;
+  /** The Steinfresser whose health bar can take over from the world waymark. */
+  combatEnemy?: string;
   /** World height of a routed point, including the stair landing or storey it uses. */
   mark?: { x: number; y: number; z: number };
 }
@@ -98,6 +101,7 @@ function killTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjective, d: WayDe
   return living ? {
     x: living.x, z: living.z, r: 2, era: d.era,
     kind: 'dest', room: o.where?.room ?? null, mark: { x: living.x, y: living.y, z: living.z }, liveEnemy: true, engaged: living.aggro,
+    ...(living.kind === 'steinfresser' && living.id ? { combatEnemy: living.id } : {}),
   } : null;
 }
 

@@ -597,3 +597,27 @@ sight of the door from the vestibule, with no escorts and no second wave. The wa
 the smoke are not in this model; `tests/combat-interior-fights.test.ts` checks the placement and
 the walls on the real plan.
 
+
+
+### Train 31 follow-up: reaching the Steinfresser opening
+
+The roll travels 4.5 m in 0.35 s. An upright player walks at 3.2 m/s or sprints at
+6.2 m/s. A minimum Wuchthieb takes 0.45 s to charge and 0.20 s to connect, reaching
+3 m plus the target radius. Allow 0.35 s to recognize the opening. The table uses
+3 m of centre-to-centre reach as a conservative bound and counts the whole roll
+even if it starts before impact.
+
+| Defence | Return to reach | Time from impact through reaction and Wuchthieb |
+| --- | --- | --- |
+| Roll back from the 2.6 m fist | 7.1 m to 3 m, sprint 0.66 s | 2.01 s |
+| Roll sideways from the fist | 5.2 m to 3 m, sprint 0.36 s | 1.71 s |
+| Walk out of the 3.8 m stomp | 4.7 m to 3 m, walk 0.53 s | 1.53 s |
+| Stay in reach | No return needed | 1.00 s |
+| Take the fist standing at 2.6 m | Up to 1.2 m knockback, then 0.8 m walking | Up to about 1.50 s |
+
+The strike animation finishes 0.16 s after impact. The following recovery and
+its visible crust tag now last 2.2 s. The backward-roll bot sees each close
+wind-up, waits 0.35 s after recovery starts and sprints back into Wuchthieb
+range. It landed in 2 of 121 windows before the change and 100 of 119 after
+it, across the three regular marker-route fights. After the falling-stone correction the
+same bot landed in 88 of 101 windows.

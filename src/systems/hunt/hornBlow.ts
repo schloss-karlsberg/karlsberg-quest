@@ -9,7 +9,7 @@
  *  - After a finished note comes a breath. A key kept down starts the next note after it, so one
  *    long hold blows all three; pressing again for each note works as well.
  *  - Nobody is stuck: after `nudge` seconds without the key Jost says how, and `auto` seconds after
- *    that the horn sounds by itself. The idle clock restarts whenever the key goes down and waits
+ *    his line finishes the horn sounds by itself. The idle clock restarts whenever the key goes down and waits
  *    while a line is spoken.
  */
 export const HORN_BLOW = {
@@ -20,7 +20,7 @@ export const HORN_BLOW = {
   breath: 0.6,
   /** Idle seconds until Jost's prompt. */
   nudge: 25,
-  /** Idle seconds after his prompt until the horn sounds by itself. */
+  /** Idle seconds from the end of Jost’s prompt until the horn sounds by itself. */
   auto: 12,
 } as const;
 

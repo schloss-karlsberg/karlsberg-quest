@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import voices from '../content/packs/voices.pack.json';
 import { ContentDB } from '../src/content/db';
 import type { DialogueLine } from '../src/content/types';
 import type { GameContext } from '../src/core/context';
@@ -30,11 +31,13 @@ function setupBarks() {
   const era: { current: Era } = { current: 'today' };
   const modals = { count: 0 };
   const subtitle = vi.fn();
+  const acting = vi.fn(() => false);
+  const cards = { climax: false };
   const ctx = { events, state, content, era, params: new URLSearchParams(), systems: new Map(),
-    player: { position: { x: 0, z: 0 }, yaw: 0, pitch: 0, stats: { lanternLit: false } }, ui: { modals, hud: { subtitle } } } as unknown as GameContext;
+    player: { position: { x: 0, z: 0 }, yaw: 0, pitch: 0, stats: { lanternLit: false } }, ui: { modals, cards, hud: { subtitle, acting } } } as unknown as GameContext;
   barks.init(ctx);
   barks.frame();
-  return { ctx, window, era, events, state, save, line, modals, subtitle, idle, said, hooks: kq.barks!, step: (dt: number) => barks.update(dt) };
+  return { content, ctx, window, era, events, state, save, line, modals, subtitle, acting, cards, idle, said, hooks: kq.barks!, step: (dt: number) => barks.update(dt) };
 }
 
 afterEach(() => {
@@ -315,4 +318,35 @@ it('resets the idle clock while the February carriage choice is open', () => {
   events.emit('story:inline-choice', { open: false });
   step(2);
   expect(idle).not.toHaveBeenCalled();
+});
+
+it('discards Hanne’s real near-bark when she leaves before it can speak', () => {
+  const { ctx, content, events, step, modals, said, hooks } = setupBarks();
+  for (const bark of voices.dialogue) {
+    if (bark.id === 'hanne.bark.03') content.dialogue.set(bark.id, bark as DialogueLine);
+  }
+  let present = true;
+  ctx.npcIdleSpeaker = (speaker) => speaker === 'hanne' && present;
+  modals.count = 1;
+  events.emit('bark:npc-near', { npc: 'hanne', era: '1793-07' });
+  expect(hooks.state().pending).toContain('bark:npc-near');
+  present = false;
+  modals.count = 0;
+  step(1);
+  expect(said).not.toHaveBeenCalled();
+});
+
+it.each(['climax', 'choice', 'combat', 'hunt', 'fire', 'smoke'] as const)('holds idle chatter during %s', (busy) => {
+  const { acting, cards, events, line, step, said } = setupBarks();
+  line('laub.bark.idle.1', 'bark:idle');
+  if (busy === 'climax') cards.climax = true;
+  if (busy === 'choice') events.emit('story:inline-choice', { open: true });
+  if (busy === 'combat' || busy === 'hunt') acting.mockReturnValue(true);
+  if (busy === 'fire') events.emit('threat:configure', { kind: 'fire', active: true });
+  if (busy === 'smoke') {
+    events.emit('room:enter', { roomId: 'stair', id: 'stair', building: 'palace', name: 'Stair' });
+    events.emit('fire:room', { roomId: 'stair', state: 'smoke' });
+  }
+  step(61);
+  expect(said).not.toHaveBeenCalled();
 });

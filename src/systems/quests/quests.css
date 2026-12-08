@@ -1023,3 +1023,9 @@ html[data-kq-contrast] .kqj-card {
 .kq-hud[data-kq-mode='combat'] .kqq-tracker .kqq-to.kqq-via {
   display: none;
 }
+
+
+/* The selected Steinfresser’s bar and crust tag own their part of the view during a fight. */
+.kq-waymark.kq-wm-bar-priority {
+  display: none;
+}

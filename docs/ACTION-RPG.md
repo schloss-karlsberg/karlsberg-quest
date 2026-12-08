@@ -266,7 +266,7 @@ telegraphs ×1.4, one attacker at a time, enemy HP ×0.75.
   each can be read and dodged (unit-tested: no two blows within 0.5 s).
 - **Steinfresser take turns** (playtest round 22): two Steinfresser blows land at least 2.4 s apart
   (`ATTACK_GAP.stoneLand`), the fist comes every 2.8 s, the stomp every 7 s with a 1.4 s wind-up and
-  a 3.8 m ring, and after each blow the Steinfresser needs 1.3 s to pull its fist out of the ground
+  a 3.8 m ring, and after each blow the Steinfresser needs 2.2 s to pull its fist out of the ground
   (`STONE_RECOVER`). That recovery is the opening a Wuchthieb fits into (§5.1).
 - **Inside the palace** (playtest round 22): while the player is in a room, the rooms' walls hold
   enemies as they hold the player (`SimWorld.wallAt`, the collider's probe at the enemy's own
@@ -347,7 +347,7 @@ All invented, all spectral, all with German names. Data: `src/rpg/enemies.ts` (i
 | `raffschatten` | Raffschatten (greed shade) | 1793-07 | carries a sack, flees, fights when cornered | corner it; drops what it grabbed | ash |
 | `glutling` | Glutling | 1793-07 (burning rooms, Ehrenhof) | leaps, swells, bursts | kill before it swells / dodge the burst | sparks |
 | `grusling` | Grusling | 1796 | crumb swarm from robbed-out trenches | sweep (Wuchthieb, Laubs Lot) | grit rising upward |
-| `steinfresser` | Steinfresser | 1796 | slow, frontal armour, ground slam; they take turns | Wuchthieb breaks the crust; hit the back. **The crust shows on the body** (round 22, `crustState`): *closed* = pale slabs over chest, belly and shoulders, bar tag „Kruste“; *cracked* = for 1.3 s after its own blow, while it reels or is held by the Bannlicht, the seams across the chest slab are lit pale gold and it stays bent over its fist, tag „Riss – Wuchthieb!“ (the wind-up is the raised fist and the ember tell, a different pose and colour); *broken* = for 6 s after a Wuchthieb the slabs are gone, the dark rock and the bare glowing heart show, tag „Kruste gebrochen“ and the caption „Die Kruste ist gebrochen – jetzt trifft jeder Hieb.“ No pulse carries any of it, so reduced motion and reduced flash see the same three looks | grit rising upward (W7) |
+| `steinfresser` | Steinfresser | 1796 | slow, frontal armour, ground slam; they take turns | Wuchthieb breaks the crust; hit the back. **The crust shows on the body** (round 22, `crustState`): *closed* = pale slabs over chest, belly and shoulders, bar tag „Kruste“; *cracked* = for 2.2 s after its own blow, while it reels or is held by the Bannlicht, the seams across the chest slab are lit pale gold and it stays bent over its fist, tag „Riss – Wuchthieb!“ (the wind-up is the raised fist and the ember tell, a different pose and colour); *broken* = for 6 s after a Wuchthieb the slabs are gone, the dark rock and the bare glowing heart show, tag „Kruste gebrochen“ and the caption „Die Kruste ist gebrochen – jetzt trifft jeder Hieb.“ No pulse carries any of it, so reduced motion and reduced flash see the same three looks | grit rising upward (W7) |
 | `nebelweber` | Nebelweber (fun pass) | 1789, 1793-02, 1793-07, 1796 (escort only) | **caster**: keeps 8–16 m away, spins a slow *Frostkugel* that lands where you stood (landing ring) and quick *Eisnadeln*; slips away when you close in; lays a **Schleier** on up to 3 of its pack within 10 m (9 s, blows ×0.25; pip tag „Schleier“) | run it down between casts, dodge sideways off the ring; the **Bannlicht tears the veil** | mist |
 | `foliant` | Foliant (combat variety pass) | 1789, 1793-02 (escort) | **front blocker**: carries its board before it — a light blow from the front bounces off (6 Atem, „Deckung“ tag), it turns slowly; *Zuklappen* and a short *Rammen* lunge | a **Wuchthieb** or the **Erdstoß** breaks the guard (5 s, ×1.25, staggers); **from the side or back** ×1.15; hit it while it swings (the board is open) | paper |
 | `scherbling` | Scherbling (combat variety pass) | 1793-07, 1796 (escort) | **mirror**: hovering shards, a splinter fan and a splinter ring; **throws the Bannlicht back** (dazzle + 6) while uncracked, blows on it ×0.6 („Spiegel“) | a Wuchthieb or the Erdstoß **cracks** it (then ×1.3 and the flare works); never flare with it in the cone | sparks |
@@ -488,13 +488,17 @@ A group of **three or more** in the past (not today, not a boss) is a pack:
   caches the marker's line passed within 2–10 m of (`poi.k4-west.1`, `poi.k4-hinauf.2`,
   `poi.k4-standpunkt.1`) stand 27–36 m off it, outside what the guards and their escorts notice
   (`ROUTE_CACHES`; `tests/travel-cache-margin.test.ts` walks the real marker legs). A cache fight
-  is something the player turns off the path for. The Pächter's three Steinfresser are tier 2 too.
+  is something the player turns off the path for. The Tour grants and equips the Messstab, and
+  weapons stay in the pack through subsequent chapters. The Pächter's three Steinfresser are tier 2 too.
 - **Era hazards** (`hazardOf` / `HAZARD`): in a pack fight, every 6.5 s: **1793-07 Glut** — two 2.3 m
   rings fill for 1.4 s with embers falling into them, then burn (10 to you, 30 % of their HP to
   enemies, elites half); **1796 Steinschlag** — one 2.1 m ring for 1.5 s, a dressed block falls onto
   it (14, 45 %). The second fire ring targets an enemy from the triggering pack. Enemies from
   other packs can also take damage if they enter a ring.
-  Removing the pack that triggered a hazard cancels its warning rings, any falling stone and the
+  In 1796, a player hit starts the falling-stone hazard for that fight. Stones can hurt the
+  engaged pack, and a one-time caption explains how to lure it into the ring. Player damage
+  requires a clear view of the landing marker for at least one continuous second. A directional
+  cue warns of a landing behind the camera. Removing the pack cancels its warning rings, any falling stone and the
   pending damage. Other encounters keep their attacks.
 
 **Balance (`tests/combat-balance.test.ts`, bots in `tests/combat-bots.ts`):** per chapter, at the
@@ -1119,6 +1123,17 @@ Field-book look (ink, paper, brass), high-contrast rules for every new piece (so
 ≥ 4.5 : 1), no meaning by red vs green alone (HP red-orange + a notch pattern, Atem pale blue,
 XP brass). `e2e/pol-flow.spec.ts` overlap checks extend to the new boxes.
 
+A beat's own on-screen instructions suppress generic tracker tips for that same step. Ambient
+idle and proximity barks wait for a calm scene and a present idle speaker. Climaxes, choices,
+combat, chases, fire and smoke suppress the idle chatter.
+
+When the tracked Steinfresser's combat bar is visible, it takes the place of the attached
+world waymark. The objective stays in the tracker and on the compass and map.
+
+The Festsaal approach centres the third-person lens in the stair door and shortens the boom
+to fit the opening. The player's feet set the lower frame edge as long as the doorway
+framing is active. The regular indoor framing eases back in beyond the threshold.
+
 **Zones** (round 6, `src/ui/hud.ts`): the areas above are zones that never share pixels. The
 top-left column ends 18 px above the bottom-left zone (vitals dock, or the oil gauge); in a fight
 (`data-kq-mode="combat"`, while `hud.acting('combat')`) the tracker shows only the tracked quest's
@@ -1416,7 +1431,7 @@ hunt already uses; it sounds while the key is down.
 - The hounds prop themselves up when the horn is raised and settle one after another with the
   notes, the last with the third; then all are down and their eyes are out. With reduced motion
   nobody moves and the eyes go out one pair at a time.
-- A player who does nothing for **25 s** hears Jost once (`jost.k4.09`); **12 s** later the horn
+- A player who does nothing for **25 s** hears Jost once (`jost.k4.09`); **12 s** after his line finishes, the horn
   sounds by itself. The idle clock restarts with every press and waits while a line is spoken or
   the conversation is open.
 - After the third note Jost's last line (`jost.k4.08`) is heard out, he and the hounds fade, and
@@ -1437,7 +1452,7 @@ to Soll. A player who walks hears the `k4-magazin` remarks. Test: `tests/k4-walk
 
 - The horn uses the listen key (E, Aktion on touch) and takes it from Jost while the prompt shows.
   The game has no gamepad input; the hold is bound to the action, so a later mapping covers it.
-- Note length 2.2 s, breath 0.6 s, idle help after 25 s and 12 s (`HORN_BLOW`).
+- Note length 2.2 s, breath 0.6 s, idle prompt after 25 s and automatic playing 12 s after the prompt finishes (`HORN_BLOW`).
 - An early release costs only the note in the air.
 - Notes are not saved: a reload asks for all three again.
 - The Museum ending's hint reads „Die Jagd bleibt abgeblasen“ now that the player has blown the

@@ -29,6 +29,11 @@ function glyphSvg(mark: Exclude<GiverMark, null>): SVGSVGElement {
 
 type Panel = Pick<DOMRectReadOnly, 'left' | 'right' | 'top' | 'bottom'>;
 
+export function glyphClearsPanel(x: number, y: number, width: number, height: number, panel: Panel, gap = 4): boolean {
+  return x >= panel.right + gap || x + width <= panel.left - gap ||
+    y >= panel.bottom + gap || y + height <= panel.top - gap;
+}
+
 /** Find the nearest on-screen position where the whole glyph clears the touch HUD panels. */
 export function touchGlyphPosition(
   x: number, y: number, width: number, height: number, viewportWidth: number, viewportHeight: number,
@@ -47,8 +52,7 @@ export function touchGlyphPosition(
   let bestDistance = Infinity;
   for (const left of xs) for (const top of ys) {
     if (left < gap || left > maxX || top < gap || top > maxY) continue;
-    if (panels.some((p) => left < p.right + gap && left + width > p.left - gap &&
-      top < p.bottom + gap && top + height > p.top - gap)) continue;
+    if (panels.some((p) => !glyphClearsPanel(left, top, width, height, p, gap))) continue;
     const distance = (left - x) ** 2 + (top - y) ** 2;
     if (distance >= bestDistance) continue;
     bestDistance = distance;
@@ -109,8 +113,9 @@ export class GiverGlyphs {
     this.time += dt;
     const w = window.innerWidth;
     const hgt = window.innerHeight;
-    const panels = touch && this.list.size
-      ? [...document.querySelectorAll<HTMLElement>('.kqs-dlg.kqs-show, [data-testid="hud-vitals"]')]
+    const gauge = '[data-testid^="gauge-"]';
+    const panels = this.list.size
+      ? [...document.querySelectorAll<HTMLElement>(touch ? `${gauge}, .kqs-dlg.kqs-show, [data-testid="hud-vitals"]` : gauge)]
         .filter((el) => getComputedStyle(el).visibility === 'visible')
         .map((el) => el.getBoundingClientRect())
         .filter((r) => r.width > 0 && r.height > 0)
@@ -132,7 +137,8 @@ export class GiverGlyphs {
           const fade = d > MAX_D - 15 ? (MAX_D - d) / 15 : 1;
           const height = size * 1.33;
           const position = { x: sx - size / 2, y: sy - height };
-          const placed = touch ? touchGlyphPosition(position.x, position.y, size, height, w, hgt, panels) : position;
+          const placed = touch ? touchGlyphPosition(position.x, position.y, size, height, w, hgt, panels)
+            : panels.every((panel) => glyphClearsPanel(position.x, position.y, size, height, panel)) ? position : null;
           if (placed) {
             g.el.style.transform = `translate(${placed.x}px, ${placed.y}px)`;
             g.el.style.width = `${size}px`;

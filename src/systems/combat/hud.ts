@@ -112,6 +112,18 @@ html[data-kq-contrast] .kqc-skills { background: #0d0a07; opacity: 1; border: 1p
 .kqc-vnum { transform: translate(0, -50%); font-size: clamp(16px, 3vh, 22px); }
 .kqc-vnum.player { color: #ff7a5c; }
 .kqc-num.immune { font-size: 20px; color: #bfe6ff; }
+.kqc-stone-cue {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff3d4;
+  background: #42220f;
+  border: 1px solid #ffc67b;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font: 16px var(--sc);
+}
 .kqc-pips { position: absolute; transform: translate(-50%, -100%); transform-origin: 50% 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .kqc-pips .bar { width: 46px; height: 6px; border: 1px solid rgba(0,0,0,0.85); background: rgba(10,8,6,0.75); box-shadow: 0 0 0 1px rgba(240,226,196,0.45); position: relative; }
 .kqc-pips .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, #f08a3c 0 7px, #8f2c10 7px 8px); }
@@ -309,6 +321,17 @@ export class CombatHud {
   private readonly bossTrack: HTMLElement;
   private readonly vignette: HTMLElement;
   private readonly low: HTMLElement;
+  private readonly stoneCue = el('div', 'kqc-stone-cue');
+
+  setStoneCue(text: string | null): void {
+    this.stoneCue.hidden = text === null;
+    if (text !== null && this.stoneCue.textContent !== text) this.stoneCue.textContent = text;
+  }
+
+  hasPip(id: string): boolean {
+    return this.pipEls.has(id);
+  }
+
   /** The caption column (the phone boss band measures it: ui/bossBand.ts). */
   readonly tell: HTMLElement;
   private readonly nums: FloatNum[] = [];
@@ -326,6 +349,9 @@ export class CombatHud {
   private readonly dazzleEl: HTMLElement;
 
   constructor(docker: Docker, layer: HTMLElement) {
+    this.stoneCue.setAttribute('role', 'status');
+    this.stoneCue.hidden = true;
+    layer.append(this.stoneCue);
     installCss();
     this.layer = layer;
     layer.classList.remove('kq-hidden');

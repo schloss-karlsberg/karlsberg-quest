@@ -830,8 +830,8 @@ class QuestRuntime {
     const canvas = ctx.renderer?.domElement;
     const cw = canvas?.clientWidth || window.innerWidth;
     const ch = canvas?.clientHeight || window.innerHeight;
-    ctx.ui.hud.waymark.frame(Math.min(dt, 0.1), ctx.camera, p.x, p.z, cw, ch);
-    this.sideMark.frame(Math.min(dt, 0.1), ctx.camera, p.x, p.z, cw, ch);
+    ctx.ui.hud.waymark.frame(Math.min(dt, 0.1), ctx.camera, p.x, p.z, cw, ch, ctx.combatTargetBar);
+    this.sideMark.frame(Math.min(dt, 0.1), ctx.camera, p.x, p.z, cw, ch, ctx.combatTargetBar);
   }
 
   private bannerApplies(id: string): boolean {
@@ -1215,7 +1215,7 @@ class QuestRuntime {
     if (lead?.target) {
       const mk = lead.target.mark;
       const label = shortLabel(lead.markerLabel ? objectiveInputText(lead.markerLabel, this.shiftLabel, ctx.input) : lead.label);
-      ctx.ui.hud.waymark.set({ x: mk?.x ?? lead.target.x, y: mk?.y ?? ctx.world.heightAt(lead.target.x, lead.target.z), z: mk?.z ?? lead.target.z, r: lead.target.r, label, kind: lead.target.kind, main: lead.quest?.kind !== 'side', ...(lead.story?.animal ? { lift: ANIMAL_MARK_LIFT } : {}) });
+      ctx.ui.hud.waymark.set({ x: mk?.x ?? lead.target.x, y: mk?.y ?? ctx.world.heightAt(lead.target.x, lead.target.z), z: mk?.z ?? lead.target.z, r: lead.target.r, label, kind: lead.target.kind, main: lead.quest?.kind !== 'side', combatEnemy: lead.target.combatEnemy, ...(lead.story?.animal ? { lift: ANIMAL_MARK_LIFT } : {}) });
     } else ctx.ui.hud.waymark.set(null);
     // every other tracked quest keeps a (non-edge) compass mark too: a tracked side quest with no
     // marker at all read as "Wird verfolgt" and nowhere to go (playtest: the Irrlichter at the lake)
@@ -1264,7 +1264,7 @@ class QuestRuntime {
       this.dirty = true;
     }
     this.sideMark.set(side ? { x: side.x, y: side.mark?.y ?? ctx.world.heightAt(side.x, side.z), z: side.z, r: side.r,
-      label: shortLabel(objectiveInputText(side.label, this.shiftLabel, ctx.input)), kind: side.kind, main: false } : null);
+      label: shortLabel(objectiveInputText(side.label, this.shiftLabel, ctx.input)), kind: side.kind, main: false, combatEnemy: side.combatEnemy } : null);
     if (!this.sideMark.el.isConnected) ctx.ui.hud.waymark.el.parentElement?.append(this.sideMark.el);
     for (const npc of this.book.npcs()) {
       const mark = this.book.markFor(npc);
@@ -1331,7 +1331,9 @@ class QuestRuntime {
     const o = lead?.obj ?? null;
     const q = lead?.quest ?? null;
     // a quest step, or (no quest objective leads) the story's own line
-    const key = q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${this.rawLead?.label ?? lead.label}` : '';
+    const instruction = ctx.state.state.systems.story?.objective;
+    const instructed = !!instruction?.text && !lead?.target && lead?.label === instruction.text;
+    const key = instructed ? '' : q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${this.rawLead?.label ?? lead.label}` : '';
     const p = ctx.player.position;
     const d = lead?.target ? Math.hypot(lead.target.x - p.x, lead.target.z - p.z) : null;
     const listening = this.listeningTo !== null && o?.clue === this.listeningTo;

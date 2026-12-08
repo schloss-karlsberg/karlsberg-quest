@@ -231,7 +231,11 @@ export class Plans {
       const r = roomNames && inPast ? roomAt(ctx.data.rooms, p.x, p.y, p.z) : null;
       if (r !== this.currentRoom) {
         this.currentRoom = r;
-        if (r) this.roomTag.textContent = `${r.name_de}${r.storey_de ? ` · ${r.storey_de}` : ''}`;
+        if (r) {
+          this.roomTag.dataset.room = r.roomId;
+          this.roomTag.replaceChildren(h('span.kqt-room-full', `${r.name_de}${r.storey_de ? ` · ${r.storey_de}` : ''}`));
+          if (r.roomId === 'B01.2.og-festsaal') this.roomTag.append(h('span.kqt-room-short', 'Festsaal'));
+        }
         this.roomTag.classList.toggle('kqt-show', !!r);
       }
     }

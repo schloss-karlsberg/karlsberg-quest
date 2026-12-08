@@ -836,7 +836,7 @@ function installWorldHooks(ctx: GameContext): void {
     return cur && rt && rt.mode !== 'today' ? cur.query.cameraSpaceAt(x, z, y) : -1;
   };
   w.doorCeilingAt = (x, z, y) => walkPlan()?.query.doorCeilingAt(x, z, y) ?? null;
-  w.doorViewAt = (x, z, y, space) => (rt?.mode === 'intact' && current()?.query.doorViewAt(x, z, y, space)) || false;
+  w.doorViewAt = (x, z, y, space, view) => (rt?.mode === 'intact' && current()?.query.doorViewAt(x, z, y, space, view)) || false;
   w.roomAnchor = (id) => {
     const cur = current();
     const ri = findRoom(id);

@@ -64,10 +64,13 @@ describe('the hold: three long notes', () => {
 });
 
 describe('nobody is stuck with the horn', () => {
-  it('after 25 s of nothing Jost says how, once; 12 s later the horn sounds by itself', () => {
+  it('the horn sounds by itself 12 idle seconds after Jost finishes his reminder', () => {
     const blow = new HornBlow();
     expect(run(blow, HORN_BLOW.nudge - 0.1, false)).toEqual([]);
-    expect(run(blow, 0.2, false)).toEqual(['nudge']);
+    expect(blow.step(0.11, false)).toEqual([{ type: 'nudge' }]);
+    const prompt = chapterPack.dialogue.find((line) => line.id === 'jost.k4.09')!;
+    expect(run(blow, holdSeconds(prompt.text_de), false, true)).toEqual([]);
+    expect(blow.idle).toBe(0);
     expect(run(blow, HORN_BLOW.auto - 0.3, false)).toEqual([]);
     expect(run(blow, 0.3, false)).toEqual(['auto', 'start1']);
     expect(blow.auto).toBe(true);
@@ -75,7 +78,7 @@ describe('nobody is stuck with the horn', () => {
     expect(run(blow, 5.1, false)).toEqual(['end1', 'start2', 'end2']);
     expect(run(blow, 3, true)).toEqual(['start3', 'end3', 'done']);
     expect(blow.finished).toBe(true);
-    // 25 + 12 + 7.8 s at the longest
+    // The idle and note clocks together, excluding speech.
     expect(HORN_BLOW.nudge + HORN_BLOW.auto + 7.8).toBeLessThan(46);
   });
 
