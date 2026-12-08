@@ -84,6 +84,8 @@ Touches the first and third checks above:
 
 ## Round 22 notices and captions
 
-- Decision: the required Steinplatz lines yield to the payout and resume afterwards. The runtime
+- The required Steinplatz lines yield to the payout and resume afterwards. The runtime
   test using the real `k4_6` backlog measures 0.1 s at all three pickup timings and checks the
-  later Brunnen directions. Hand play with recordings and the short touch layout remains open.
+  later Brunnen directions. The trench-page regression also checks that a queued background
+  page yields during ordinary combat. Hand play with recordings and the short touch layout
+  remains open.

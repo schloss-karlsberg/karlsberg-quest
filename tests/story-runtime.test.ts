@@ -2524,6 +2524,48 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(relievedAt, result).toBeGreaterThan(shownAt);
   });
 
+  it('lets the Steinplatz payout through while combat holds the earlier trench page', async () => {
+    const id = 'q.k4.steinplatz';
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      [id]: { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1 }, t: 0 },
+    } };
+    const game = await boot(initial, { withChronik: true, reducedMotion: true });
+    const hud = { inAction: true, receiptBlocked: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    const dock = new Element();
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: dock });
+    game.player.teleport(1240, -1193);
+    const dialogue = game.dialogue();
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    chronik.frame(0, game.ctx);
+    expect(window.kq!.chronik!.examine('clue.k4.graben')).toBe(true);
+    expect(cards.pending).toBe(1);
+    expect(game.ctx.ui.modals.count).toBe(0);
+    game.player.teleport(1235, -1193);
+    game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: `${id}.seite.0` });
+    expect(game.state.state.systems.quests?.quests[id]?.state).toBe('done');
+    const tick = () => { game.tick(0.1); cards.tick(0.1); };
+    let elapsed = 0;
+    while (cards.showing !== 'reward' && elapsed < 30) {
+      tick();
+      elapsed++;
+    }
+    expect(cards.showing).toBe('reward');
+    expect(game.ctx.ui.modals.count).toBe(0);
+    hud.inAction = false;
+    for (let frame = 0; frame < 49; frame++) tick();
+    expect(cards.showing).toBe('reward');
+    expect(game.ctx.ui.modals.count).toBe(0);
+    expect(dialogue.state().dialogue).toBeNull();
+    for (let frame = 0; frame < 10; frame++) tick();
+    expect(cards.showing).toBe('clue:clue.k4.graben');
+  });
+
   // Round 21 hand play: routine notices (run hint, a passage, the staff hint) kept the card slot
   // busy for about 90 s after the payout, so the Brunnen directions came after the player had
   // walked there. They wait for a free slot, but not forever, and are dropped once there.

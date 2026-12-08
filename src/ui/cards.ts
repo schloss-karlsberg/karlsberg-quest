@@ -336,7 +336,9 @@ export class CardDirector {
     // whichever asked first after a fight's hold used to win (round twenty, R20-3).
     const levelFirst = token === 'skill' && this.levelAskedAt >= 0 && this.clock - this.levelAskedAt <= PRIORITY_ASK_S;
     const reward = token === 'reward';
-    if (this.gap > 0 || (reward ? this.rewardScreenHeld : this.keptBack) || this.nextModal() || levelFirst) {
+    // A queued page that cannot open during ordinary combat leaves the payout lane free.
+    const pageFirst = (!reward || !this.busy) && this.nextModal();
+    if (this.gap > 0 || (reward ? this.rewardScreenHeld : this.keptBack) || pageFirst || levelFirst) {
       if (priority) this.askedAt = this.clock;
       return false;
     }
@@ -554,7 +556,7 @@ export class CardDirector {
   private pump(afterPrompts = false): void {
     // Check background pages after the gameplay systems have published this frame's prompts.
     const next = this.nextModal();
-    if (!next || (next.background?.() && (!afterPrompts || this.modals.count > 0)) ||
+    if (!next || (next.background?.() && (!afterPrompts || this.modals.count > 0 || this.owner === 'reward')) ||
         this.modalOwner !== null || this.gap > 0 || this.busy || this.extraHold?.()) return;
     this.queue.splice(this.queue.indexOf(next), 1);
     this.modalOwner = next.token;

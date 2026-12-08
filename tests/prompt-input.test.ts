@@ -28,7 +28,7 @@ import { playerFixture } from './player-fixture';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const controlPlaceholders = /\{(?:key|lantern|crouch|prone|listen|dodge)\}/;
+const controlPlaceholders = /\{(?:key|control|interact|lantern|crouch|prone|listen|dodge)\}/;
 const duplicateControl = /(?<![\p{L}\p{N}])([\p{L}\p{N}]+)(?:\s+\p{L}+)?\s+\(\1(?:[\s)]|$)/iu;
 const touchInput = { touchMode: true };
 
@@ -192,14 +192,20 @@ const runtimeCopy = {
 const tableText = Object.values(import.meta.glob<string>([
   '/src/**/strings.ts', '/src/i18n/de*.ts', '/src/systems/animals/index.ts',
 ], { eager: true, query: '?raw', import: 'default' }))
-  .flatMap((source) => [...source.matchAll(/^\s*'([\w.]+)': '([^\n]*\{(?:key|lantern|crouch|prone|listen|dodge)\}[^\n]*)',?$/gm)]
+  .flatMap((source) => [...source.matchAll(/^\s*'([\w.]+)': '([^\n]*\{(?:key|control|interact|lantern|crouch|prone|listen|dodge)\}[^\n]*)',?$/gm)]
     .map(([, id, text]) => ({ id: id!, text: text! })));
 
 it.each(tableText)('names the touch control once in $id', ({ id, text }) => {
   if (text.includes('{key}')) expect(touchKeyActions).toHaveProperty([id]);
   const action = touchKeyActions[id];
   const key = action ? actionLabel(touchInput, action) : 'A';
-  const rendered = runtimeCopy[id]?.() ?? tInput(id, true, { key, name: 'Ausfall', desc: '', lantern: 'Laterne', crouch: 'Ducken' });
+  const rendered = runtimeCopy[id]?.() ?? tInput(id, true, {
+    key, name: 'Ausfall', desc: '',
+    control: tInput('quest.combat.bannlicht', true, { key: actionLabel(touchInput, 'bannlicht') }),
+    interact: actionLabel(touchInput, 'listen'),
+    lantern: actionLabel(touchInput, 'lantern'),
+    crouch: actionLabel(touchInput, 'crouch'),
+  });
   expect(rendered).not.toBe(t('common.missingText'));
   expect(rendered).not.toMatch(duplicateControl);
 });
