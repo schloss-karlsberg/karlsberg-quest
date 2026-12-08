@@ -130,6 +130,7 @@ export function huntMeterView(r: PatrolReading | null, mem: MeterMemory, o: { re
  * left out.
  */
 export function growlHintText(input: ActionLabelInput, lanternLit: boolean): string {
+  if (input.touchMode) return t(lanternLit ? 'hunt.meter.hint.lit.touch' : 'hunt.meter.hint.touch');
   const crouch = actionLabel(input, 'crouch', 0, 'KeyC');
   return lanternLit
     ? t('hunt.meter.hint.lit', { crouch, lantern: actionLabel(input, 'lantern', 0, 'KeyL') })
