@@ -50,7 +50,7 @@ export type FinaleOutcome = 'gathered' | 'returned' | 'calmed' | 'faded';
 export interface SimWorld extends SenseWorld {
   /** Push a circle out of buildings. */
   collide?(x: number, z: number, r: number): { x: number; z: number };
-  /** Clear of solid walls that the coarse sight raster can miss. */
+  /** Clear of building and interior walls that the coarse sight raster can miss (fences do not block a nose). */
   scentClear?(a: XZ, b: XZ): boolean;
   bounds?(): { x0: number; z0: number; x1: number; z1: number };
   /** Snow: where no print can be laid (and a trail ends). Default: water only. */
@@ -299,6 +299,14 @@ export class PackSim {
   private noseOnSideBeat = false;
   private fightingUntil = 0;
   private fightHeard = false;
+  /** Seconds the player has moved inside the current sniff (within range, scent clear). */
+  private sniffMoved = 0;
+  /**
+   * What raised the current growl. A growl from the nose or from fight noise is answered only by
+   * keeping still (or lying down): crouching is what the nose already heard through.
+   */
+  private growlBy: 'eyes' | 'nose' | 'fight' = 'eyes';
+  private growlHound: Agent | null = null;
   /** Seconds a patrol that has just calmed down keeps overlooking a frozen player. */
   private settleT = 0;
   /**
@@ -472,11 +480,13 @@ export class PackSim {
       lineOfSight(this.world, a.x, a.y + 0.75, a.z, p.x, p.y + TARGET_HEIGHT[p.stance], p.z, 0.5) > 0;
   }
 
-  private patrolGrowl(a: Agent, p: XZ): void {
+  private patrolGrowl(a: Agent, p: XZ, by: 'nose' | 'fight'): void {
     a.awareness = Math.max(a.awareness, 0.3);
     this.lastNoise = this.lastKnown = { x: p.x, z: p.z };
     this.contactAge = 0;
     this.setState('suspicious');
+    this.growlBy = by;
+    this.growlHound = a;
   }
 
   /** Swings and impacts within earshot alert a calm patrol once per fight. */
@@ -491,10 +501,10 @@ export class PackSim {
     this.fightingUntil = this.time + PATROL_SNIFF.fightQuiet;
     if (this.fightHeard || this.state !== 'calm' || this.calmT > 0 || this.settleT > 0) return;
     this.fightHeard = true;
-    this.patrolGrowl(hound, p);
+    this.patrolGrowl(hound, p, 'fight');
   }
 
-  private stepSniff(p: PlayerSense, first: boolean, staged: boolean): void {
+  private stepSniff(dt: number, p: PlayerSense, first: boolean, staged: boolean, hold: boolean): void {
     if (!PATROL_SNIFF.enabled || !this.opt.nose || this.mode !== 'patrol') return;
     if (staged || this.state !== 'calm' || this.caught || this.calmT > 0 || this.settleT > 0) {
       this.finishSniff();
@@ -506,11 +516,14 @@ export class PackSim {
       if (this.time >= this.sniffEnd) this.finishSniff();
       else if (this.sniffActive && sneaking && p.speed > FREEZE_SPEED &&
           Math.hypot(a.x - p.x, a.z - p.z) <= PATROL_SNIFF.range && this.clearPath(a, p)) {
-        this.patrolGrowl(a, p);
+        // A late but real stop is safe: the nose needs movement it can follow, not one step.
+        this.sniffMoved += dt;
+        if (this.sniffMoved >= PATROL_SNIFF.moveNeeded) this.patrolGrowl(a, p, 'nose');
       }
       return;
     }
-    if (!sneaking || this.time < this.nextSniff) return;
+    // `hold`: a story line or another teaching line is on screen; no new sniff starts under it
+    if (!sneaking || hold || this.time < this.nextSniff) return;
     const nose = this.hounds[this.opt.nose.hound];
     if (!nose || (nose.scatterT ?? 0) > 0 || Math.hypot(nose.x - p.x, nose.z - p.z) > PATROL_SNIFF.range ||
         this.hounds.some((h) => Math.hypot(h.x - p.x, h.z - p.z) <= FREEZE_SEEN) || !this.clearPath(nose, p)) {
@@ -521,6 +534,7 @@ export class PackSim {
     if (this.time < this.sniffReady) return;
     this.sniffReady = null;
     this.sniffs++;
+    this.sniffMoved = 0;
     const lead = first ? PATROL_SNIFF.firstWarning : PATROL_SNIFF.warning;
     this.sniffStart = this.time;
     this.sniffAt = this.time + lead;
@@ -621,6 +635,8 @@ export class PackSim {
     quiet ||= this.pacedHorns;
     this.state = to;
     this.stateTime = 0;
+    this.growlBy = 'eyes';
+    this.growlHound = null;
     if (to !== 'suspicious') this.patrolDistracted = false;
     this.patrolWary = to === 'suspicious' && from === 'calm' && this.mode === 'patrol' && this.settleT > 0;
     if (to === 'suspicious') this.growlLit = this.playerLit;
@@ -659,9 +675,11 @@ export class PackSim {
   }
 
   /** Advance one fixed step. Returns the events of this step. */
-  update(dt: number, p: PlayerSense, firstSniff = false, staged = false): SimEvent[] {
+  update(dt: number, p: PlayerSense, firstSniff = false, staged = false, holdSniff = false): SimEvent[] {
     this.time += dt;
-    this.stateTime += dt;
+    // A growl raised by fight noise waits for the fight: its window starts when the swings stop.
+    if (this.growlBy === 'fight' && this.state === 'suspicious' && this.time < this.fightingUntil) this.stateTime = 0;
+    else this.stateTime += dt;
     this.tracks?.tick(dt);
     this.layScent(p);
     if (this.pPrev && dt > 0) {
@@ -688,7 +706,7 @@ export class PackSim {
     } else if (!this.ctl?.step?.(dt, p)) {
       this.perceive(dt, p);
       if (!this.ctl?.think?.(dt, p)) this.think(dt, p);
-      this.stepSniff(p, firstSniff, staged);
+      this.stepSniff(dt, p, firstSniff, staged, holdSniff);
       if (!this.frozen)
         for (const a of this.agents) {
           if (a.lunge) continue;
@@ -947,7 +965,16 @@ export class PackSim {
   private warningIgnored(dt: number, p: PlayerSense): boolean {
     if (this.mode !== 'patrol' || this.patrolDistracted || this.patrolWary) return false;
     if (this.stateTime < PATROL_WARNING_SECONDS || this.stateTime - dt >= PATROL_WARNING_SECONDS) return false;
-    const answered = p.speed < FREEZE_SPEED || p.stance !== 'stand' || (this.growlLit && !p.lanternLit) || p.flying;
+    const still = p.speed < FREEZE_SPEED || p.flying;
+    if (this.growlBy !== 'eyes') {
+      // The nose (or the ears, after a fight) found a mover: only keeping still, lying down or
+      // getting out of its range answers. Crouching was never hidden from it.
+      const h = this.growlHound;
+      const range = this.growlBy === 'nose' ? PATROL_SNIFF.range : NOISE.range;
+      const away = !h || Math.hypot(h.x - p.x, h.z - p.z) > range;
+      return !(still || p.stance === 'prone' || away);
+    }
+    const answered = still || p.stance !== 'stand' || (this.growlLit && !p.lanternLit);
     return !answered;
   }
 

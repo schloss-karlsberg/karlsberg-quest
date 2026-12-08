@@ -46,8 +46,15 @@ updated: 2026-12-08
 
 The four sneak patrols gained the sniff cue and nearby combat warning. Paired marked-route
 tests over 15 seeds per patrol reported no captures or growls when the player stopped on the
-announcement and a growl in all 60 uninterrupted crouched runs. The Zwinger Streuner encounter
-keeps its required fight clear of the new noise warning.
+announcement. A nose's growl is answered only by keeping still, lying down or leaving its
+range; walking on through it brings the chase (caught 15, 1, 11 and 15 of 15 runs). The Zwinger
+Streuner encounter keeps its required fight clear of the new noise warning.
+
+- [ ] Hand-play the four patrols with the nose: is the rhythm readable and fun or annoying,
+  and is a chase after an ignored nose growl fair? February's nose sniffs a few metres before
+  the safe hedge, so a chase there mostly loses the race; move its side beat earlier if that
+  feels toothless.
+- [ ] A prone crawl (0.6 m/s) is never sniffed. Decide whether that slow way should stay safe.
 
 - [ ] Design a kennel-specific tell at the gate. The pen and its seven hounds use a scripted
   release with no capture. A patrol warning there would punish approaching the required latch.

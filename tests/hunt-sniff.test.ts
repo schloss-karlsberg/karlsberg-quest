@@ -6,6 +6,8 @@ import type { PlayerSense } from '../src/systems/hunt/perception';
 import { PackSim } from '../src/systems/hunt/sim';
 import { PATROL_SNIFF } from '../src/systems/hunt/sniff';
 import '../src/systems/hunt/strings';
+import { lineFree } from '../src/world/route';
+import { FootprintCollider } from '../src/world/collision';
 
 const dt = 1 / 60;
 
@@ -26,8 +28,8 @@ function patrol(gentle = false) {
   sim.place(0, 0, 0, 0);
   sim.place(1, -30, -10, 0);
   sim.place(2, -30, 10, 0);
-  const step = (s: number, first = false) =>
-    Array.from({ length: Math.round(s / dt) }, () => sim.update(dt, p, first)).flat();
+  const step = (s: number, first = false, hold = false) =>
+    Array.from({ length: Math.round(s / dt) }, () => sim.update(dt, p, first, false, hold)).flat();
   return { sim, p, step, wall: (b: boolean) => { wall = b; } };
 }
 
@@ -40,7 +42,7 @@ describe('patrol nose', () => {
     expect(sim.agents[0]!.noseUp).toBe(true);
     expect(sim.sniffActive).toBe(false);
     expect(sim.state).toBe('calm');
-    const events = step(PATROL_SNIFF.firstWarning);
+    const events = step(PATROL_SNIFF.firstWarning + PATROL_SNIFF.moveNeeded + 0.1);
     expect(events).toContainEqual({ type: 'bay', kind: 'growl', idx: 0 });
     expect(sim.state).toBe('suspicious');
     expect(sim.warningLeft).toBeGreaterThan(0.75);
@@ -66,6 +68,50 @@ describe('patrol nose', () => {
     expect(sim.agents[0]!.noseUp).toBe(false);
   });
 
+  it('chases a crouched, dark player who keeps moving through the nose growl', () => {
+    const { sim, p, step } = patrol();
+    p.speed = 1.6;
+    step(0.65 + PATROL_SNIFF.warning + PATROL_SNIFF.moveNeeded + 0.1);
+    expect(sim.state).toBe('suspicious');
+    expect(sim.warningLeft).toBeGreaterThan(0.8);
+    step(PATROL_SNIFF.duration + 1);
+    expect(sim.state).toBe('chasing');
+  });
+
+  it.each(['stops', 'lies down', 'leaves the range'])('lets a player who %s in the window go after a nose growl', (how) => {
+    const { sim, p, step } = patrol();
+    p.speed = 1.6;
+    step(0.65 + PATROL_SNIFF.warning + PATROL_SNIFF.moveNeeded + 0.1);
+    expect(sim.state).toBe('suspicious');
+    if (how === 'stops') p.speed = 0;
+    if (how === 'lies down') p.stance = 'prone';
+    if (how === 'leaves the range') p.x = PATROL_SNIFF.range + 1;
+    step(3.5);
+    expect(sim.state).toBe('calm');
+    expect(sim.caught).toBeNull();
+  });
+
+  it('forgives a stop 0.6 s into the active sniff', () => {
+    const { sim, p, step } = patrol();
+    p.speed = 1.6;
+    const announced = step(0.65).some((event) => event.type === 'sniff');
+    expect(announced).toBe(true);
+    // the announcement started at most 0.6 s in: walk on 0.6 s into the active sniff
+    for (let i = 0; i < 300 && !sim.sniffActive; i++) step(dt);
+    expect(sim.sniffActive).toBe(true);
+    step(0.6);
+    p.speed = 0;
+    step(PATROL_SNIFF.duration);
+    expect(sim.state).toBe('calm');
+  });
+
+  it('holds the taught first sniff while a story line is on screen', () => {
+    const { sim, step } = patrol();
+    expect(step(4, true, true).some((event) => event.type === 'sniff')).toBe(false);
+    expect(sim.sniffLeft).toBe(0);
+    expect(step(1, true).some((event) => event.type === 'sniff')).toBe(true);
+  });
+
   it('uses a shorter active sniff and a longer quiet interval on gentle mode', () => {
     const { sim, step } = patrol(true);
     expect(step(0.65)).toContainEqual({
@@ -77,20 +123,38 @@ describe('patrol nose', () => {
     expect(step(6).some((event) => event.type === 'sniff')).toBe(true);
   });
 
-  it('hears a fight at 18 m without a sniff and warns once per continuous fight', () => {
+  it('hears a fight at 18 m without a sniff, warns once per fight and starts the window when it ends', () => {
     const { sim, p, step } = patrol();
     p.x = 18;
+    p.speed = 2;
     sim.fightNoise(p.x, p.z, p);
     expect(step(dt)).toContainEqual({ type: 'bay', idx: 0, kind: 'growl' });
     expect(sim.warningLeft).toBeGreaterThan(0.95);
+    // nobody stands still while a Streuner swings: the window waits for the fight
     for (let i = 0; i < 12; i++) {
       sim.fightNoise(p.x, p.z, p);
       expect(step(1).some((event) => event.type === 'bay' && event.kind === 'growl')).toBe(false);
+      expect(sim.state).toBe('suspicious');
+      expect(sim.warningLeft).toBeGreaterThan(0.95);
     }
+    p.speed = 0;
+    step(PATROL_SNIFF.fightQuiet + 3.2);
     expect(sim.state).toBe('calm');
-    step(PATROL_SNIFF.fightQuiet);
+    expect(sim.caught).toBeNull();
+    step(10);
     sim.fightNoise(p.x, p.z, p);
     expect(step(dt)).toContainEqual({ type: 'bay', idx: 0, kind: 'growl' });
+  });
+
+  it('chases a player who walks on after the fight that drew the growl', () => {
+    const { sim, p, step } = patrol();
+    p.x = 18;
+    p.speed = 1.6;
+    sim.fightNoise(p.x, p.z, p);
+    step(PATROL_SNIFF.fightQuiet + 2.9);
+    expect(sim.state).toBe('suspicious');
+    const events = step(0.2);
+    expect(events).toContainEqual({ type: 'state', from: 'suspicious', to: 'chasing' });
   });
 
   it('keeps combat noise on the required Streuner ground out of the patrol warning', () => {
@@ -114,5 +178,16 @@ describe('patrol nose', () => {
     step(0.65);
     expect(huntMeterView(sim, new MeterMemory(), { reducedMotion: false, reducedFlash: false }))
       .toMatchObject({ cue: 'sniff', label: 'Schnüffelt · still', pulse: false });
+  });
+
+  it('smells through a fence but not through a house wall', () => {
+    // a 4 m house between x 4 and 8, and a fence box across the open line at z 10
+    const collider = new FootprintCollider([[[4, -2], [8, -2], [8, 2], [4, 2]]]);
+    collider.setSolids('fence', [{ kind: 'box', x: 6, z: 10, ux: 0, uz: 1, hu: 3, hv: 0.12 }]);
+    const scent = (az: number) => lineFree(0, az, 12, az, (x, z) => collider.wallHits(x, z, 0.18, 0), 0.25);
+    expect(scent(0)).toBe(false);
+    expect(scent(10)).toBe(true);
+    // the movement collider still stops the player at the fence
+    expect(collider.hits(6, 10, 0.18, 0)).toBe(true);
   });
 });

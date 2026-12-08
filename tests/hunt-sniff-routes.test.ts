@@ -127,6 +127,7 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
   let pastState = 'calm';
   let started = false;
   let minNose = Infinity;
+  let chased = false;
   const stop = { at: Infinity, seconds: 0 };
   const walk = follow(w, leg.from, goal, undefined, (player) => {
     const time = ++ticks / 60;
@@ -144,6 +145,7 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
       if (!hunt.calmT) minNose = Math.min(minNose, Math.hypot(nose.x - player.position.x, nose.z - player.position.z));
     }
     if (hunt.warningLeft > 0 && pastState !== 'suspicious') growls++;
+    chased ||= hunt.state === 'chasing';
     pastState = hunt.state;
     const sniff = hunt.sniffLeft > 0;
     if (sniff && !wasSniffing) {
@@ -161,14 +163,14 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
     Object.assign(stop, hold ? { at: (ticks - 0.5) / 60, seconds: Infinity } : { at: Infinity, seconds: 0 });
   }, undefined, {
     crouch, movementEvents: ctx.events, stop,
-    interrupted: () => !!caught() || ticks > 210 * 60,
+    interrupted: () => !!caught() || ticks > (full ? 400 : 210) * 60,
     lead: () => {
       quests.frame(0.1);
       const point = marker()!;
       return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
     },
   });
-  const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace };
+  const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace, state: sim()?.state ?? 'none', chased };
   hunt.dispose();
   quests.dispose();
   vi.clearAllMocks();
@@ -196,7 +198,8 @@ describe('sniff on the real campaign marker', () => {
       expect(watch.sniffs, detail).toBeGreaterThanOrEqual(1);
       expect(watch.sniffs, detail).toBeLessThanOrEqual(leg.chapter === 'k3' ? 2 : 1);
       expect(watch.seconds / baseline.seconds, detail).toBeLessThanOrEqual(1.27);
-      if (seed === 0) expect(never.growls, detail).toBeGreaterThan(0);
+      // walking on through the nose's growl brings the chase (the growl has teeth)
+      if (seed === 0) expect(never.growls > 0 && never.chased, detail).toBe(true);
     }
   }, 300_000);
 
@@ -209,6 +212,7 @@ describe('sniff on the real campaign marker', () => {
       const totals = { caught: 0, warned: 0, reached: 0, minSniffs: Infinity, maxSniffs: 0, seconds: 0, closest: Infinity };
       for (let seed = 0; seed < 15; seed++) {
         const run = cross(leg, way, seed, enabled);
+        if (!run.reached && !run.caught) console.log('unreached', leg.id, way, enabled, seed, run.seconds.toFixed(0), run.state);
         totals.caught += Number(run.caught);
         totals.warned += Number(run.growls > 0);
         totals.reached += Number(run.reached);
@@ -223,12 +227,15 @@ describe('sniff on the real campaign marker', () => {
     const results = (way: Way, enabled: boolean) => rows.find((row) => row.way === way && row.enabled === enabled)!;
     expect(results('watch', true)).toMatchObject({ caught: 0, warned: 0, reached: 15 });
     expect(results('never', true).warned).toBeGreaterThan(7);
-    expect(results('never', true).caught).toBeLessThanOrEqual(3);
-    expect(results('answer', true).caught).toBeLessThanOrEqual(2);
-    expect(results('late', true).caught).toBeLessThanOrEqual(3);
+    // February's nose sniffs a few metres before the hedge, where the patrol ends: the chase
+    // mostly loses that race. Everywhere else, walking on through the growl is caught.
+    expect(results('never', true).caught).toBeGreaterThanOrEqual(leg.id === 'k2_2' ? 1 : 8);
+    expect(results('answer', true).caught).toBe(0);
+    expect(results('late', true)).toMatchObject({ caught: 0, warned: 0 });
+    expect(results('random', true).caught).toBe(0);
     for (const way of ['upright', 'lit'] as const) {
       const { caught, warned } = results(way, false);
       expect(results(way, true)).toMatchObject({ caught, warned });
     }
-  }, 600_000);
+  }, 3_600_000);
 });

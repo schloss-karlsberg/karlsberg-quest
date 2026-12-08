@@ -13,6 +13,8 @@ export const PATROL_SNIFF = {
   approachJitter: 0.6,
   limit: 2,
   fightQuiet: 4,
+  /** Seconds of movement inside one sniff before the nose growls (a stop 0.6 s late is safe). */
+  moveNeeded: 0.8,
 } as const;
 
 export interface PatrolNose {

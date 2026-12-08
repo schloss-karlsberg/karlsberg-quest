@@ -19,7 +19,22 @@ import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
 import type { Beat, StoryFile } from '../src/systems/story/types';
 import { classAt } from '../src/world/heightfield';
-import { authoredMarker, follow, grounds, questMarker, type Spot, within } from './campaign-wayfinding-fixture';
+import { authoredMarker, follow as walkMarker, grounds, questMarker, type Spot, within } from './campaign-wayfinding-fixture';
+
+/**
+ * A crouched walker reads the patrol chip: while „Schnüffelt · still“ shows (a nose announces or
+ * runs its sniff), it keeps still, as the nose asks. Its own planned stops apply otherwise.
+ */
+const follow: typeof walkMarker = (w, from, goal, arrival, onStep, avoid, options = {}) => {
+  if (!options.crouch) return walkMarker(w, from, goal, arrival, onStep, avoid, options);
+  const planned = options.stop;
+  const sniffing = () => (window.kq?.hunt?.sim()?.sniffLeft ?? 0) > 0;
+  const stop = {
+    get at() { return sniffing() ? 0 : planned?.at ?? Infinity; },
+    get seconds() { return sniffing() ? Infinity : planned?.seconds ?? 0; },
+  };
+  return walkMarker(w, from, goal, arrival, onStep, avoid, { ...options, stop });
+};
 import { explorationSession } from './exploration-fixture';
 import { loadWorldData } from './world-data';
 

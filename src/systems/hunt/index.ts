@@ -293,6 +293,8 @@ class Hunt {
   private readonly meterMem = new MeterMemory();
   private meterView: MeterView | null = null;
   private taughtSniff = false;
+  /** Takes the first sniff's teaching line down when a growl's hint replaces it. */
+  private sniffHintOff: (() => void) | null = null;
   sim: PackSim | null = null;
   /** Sight cones on the ground (K2 sneak: flags['hunt.cones']). */
   private readonly cones = new SightCones();
@@ -862,7 +864,7 @@ class Hunt {
       coverAt: (x, z) => w.coverAt(x, z),
       obstacleAt: obstacle,
       scentClear: (a, b) => lineFree(a.x, a.z, b.x, b.z,
-        (x, z) => w.collider.hits(x, z, 0.18, w.heightAt(x, z)), 0.25),
+        (x, z) => w.collider.wallHits(x, z, 0.18, w.heightAt(x, z)), 0.25),
       collide: (x, z, r) => w.collider.resolve(x, z, r),
       bounds: () => w.bounds(),
       trailBreakAt: this.trailBreakAt,
@@ -1004,7 +1006,10 @@ class Hunt {
         const lead = this.ctx.ui.hud.questLead;
         sim.ctl.guidePlayer(dt, player, lead?.story ? lead.target : null, this.ctx.player.pushed);
       }
-      const evs = sim.update(dt, player, !this.taughtSniff, this.ctx.ui.hud.staged);
+      // the first sniff is taught: it waits for a free caption box (no story line, no other hint)
+      const hud = this.ctx.ui.hud;
+      const holdSniff = !this.taughtSniff && (this.ctx.ui.cards.dialogueOpen?.() === true || hud.subtitleLines > hud.captionLines);
+      const evs = sim.update(dt, player, !this.taughtSniff, hud.staged, holdSniff);
       // before the events: the first growl's hint replaces the growl's own „[Knurren]“ caption,
       // which the same step's bay event would otherwise put up first
       this.updateMeter(sim);
@@ -1292,6 +1297,9 @@ class Hunt {
     // a teaching line, not a sound caption (speaker '' rather than null): the paws and barks that
     // follow a growl must not rotate it out of the caption box after its 1.5 s minimum
     const lit = this.slice().lantern.lit && !this.lanternUnavailable();
+    // one teaching line at a time: the growl's hint replaces the sniff's
+    this.sniffHintOff?.();
+    this.sniffHintOff = null;
     ctx.ui.hud.subtitle('', growlHintText(ctx.input, lit, ctx.player.stance === 'crouch'), 7000);
   }
 
@@ -1385,7 +1393,7 @@ class Hunt {
         this.arrow('hound', a.x, a.z, sniff, e.duration, true);
         if (e.teach) {
           this.taughtSniff = true;
-          ctx.ui.hud.subtitle('', ctx.t('hunt.sniff.hint'), e.duration * 1000);
+          this.sniffHintOff = ctx.ui.hud.subtitle('', ctx.t('hunt.sniff.hint'), e.duration * 1000) ?? null;
         } else this.caption('hunt.sound.sniff', sniff, 0, e.duration * 1000);
         break;
       }

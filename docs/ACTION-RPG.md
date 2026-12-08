@@ -2255,10 +2255,27 @@ lasts 2.5 seconds and teaches stillness, with subsequent announcements lasting 1
 The game waits at least 7 seconds plus a seeded offset before repeating. Gentle mode shortens
 the sniff to 1.5 seconds and raises that wait to 14 seconds.
 
-An unlit, crouched player moving above 0.2 m/s within 14 m and on a clear line can draw the
-ordinary three-second growl. Prone movement stays hidden. A hound within 20 m of a staff swing
-or combat impact can also warn once per fight. The Zwinger Streuner encounter ground is exempt.
-The kennel release and the 1796 lie-down keep their own rules.
+An unlit, crouched player who moves above 0.2 m/s for 0.8 s of the active sniff, within 14 m
+and with no building wall between, draws the ordinary three-second growl. A stop up to about
+0.6 s into the sniff is forgiven. Fences, carts and other set dressing do not block the nose;
+house and interior walls do. Prone movement stays hidden.
+
+A growl raised by the nose has teeth. Crouching is what the nose already heard through, so
+only keeping still (below 0.2 m/s), lying down or being more than 14 m from the nose when the
+three seconds run out answers it. A player who keeps moving is found: the pack chases, as it
+does for an upright player who ignores a growl, and a catch ends in that hunt's usual wake
+place and retry. The first growl of a session that comes from the nose teaches „[Knurren]
+Still stehen. Warten, bis das Auge zu ist.“, and that line replaces the first sniff's hint.
+The first sniff of a session waits while a story line or another teaching line is in the
+caption box.
+
+A hound within 20 m of a staff swing or combat impact (clear of building walls) can warn once
+per fight. Its three-second window waits until the fight has been quiet for 4 s, so nobody has
+to stand still while a Streuner swings; after that it is answered like a nose growl. The
+required Zwinger Streuner encounter ground is exempt, and no other required fight lies within
+20 m of a patrol nose, so on the shipped routes the fight warning comes only from a fight that
+is dragged into a patrol. The kennel release and the 1796 lie-down keep their own rules.
+`PATROL_SNIFF.enabled` (`src/systems/hunt/sniff.ts`) switches the nose and the fight warning off.
 
 | Sneak patrol | Nose | Side beat (x/z) |
 | --- | --- | --- |
@@ -2267,13 +2284,23 @@ The kennel release and the 1796 lie-down keep their own rules.
 | July garden | Sultan | 1299/−1228 to 1301/−1232 |
 | Zwinger | Diane | 1273/−1460 to 1276/−1462 |
 
-Over 15 paired seeds per marked approach, each attentive walk finished without a growl or
-capture. Walking through the cue drew a growl in every run. The ordinary rules let the
-still-crouched walker escape these samples even when they ignored that growl. A late stop
-(0.6 seconds into the active sniff) drew the same warning and ended without a capture.
-Upright walkers who answered their growls reached every marker. A lit lantern was caught
-in all 15 seeds of each route before and after the change. One random-stop Zwinger run
-hit the 210-second test limit after a warning.
+Fifteen paired seeds per marked approach (`KQ_SNIFF_REPORT=1 pnpm exec vitest run
+tests/hunt-sniff-routes.test.ts`), with the shipped patrol settings, give caught / growled of
+15 with the nose:
+
+| Way of crossing (crouched, dark unless named) | Karlslust | February | July garden | Zwinger |
+| --- | --- | --- | --- | --- |
+| Freezes on every announcement | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Never stops, ignores the growl | 15 / 15 | 1 / 15 | 11 / 15 | 15 / 15 |
+| Walks until a growl, then answers it | 0 / 15 | 0 / 15 | 0 / 15 | 0 / 15 |
+| Stops 0.6 s into the active sniff | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Upright, answers growls (unchanged) | 0 / 15 | 0 / 0 | 0 / 15 | 0 / 15 |
+| Lantern lit (unchanged) | 15 / 15 | 15 / 15 | 15 / 15 | 15 / 15 |
+| Stops at random, answers growls | 0 / 12 | 0 / 14 | 0 / 15 | 0 / 14 |
+
+February's nose sniffs a few metres before the hedge where the patrol ends, so a chase there
+mostly loses the race to it. Random stops are slow, not stuck: the slowest Zwinger run took
+longer than the old 210-second test cap and arrived.
 
 | Attentive crossing | Mean before (s) | Mean with sniff (s) |
 | --- | ---: | ---: |
