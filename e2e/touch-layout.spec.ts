@@ -741,6 +741,7 @@ test.describe('production phone layout', () => {
     // The test steps the caption clock to a quiet HUD rather than waiting at a frozen view.
     await page.evaluate(() => {
       const k = window.kq!;
+      k.teleport(1452, -640);
       k.ctx.settings.update((s) => { s.subtitles = false; }, 'subtitles');
       for (let i = 0; i < 10 && k.ctx.ui.hud.subtitleLines; i++) k.step(60);
       k.ctx.settings.update((s) => { s.subtitles = true; }, 'subtitles');
@@ -829,10 +830,12 @@ test.describe('production phone layout', () => {
     await fits('level card', [id('level-card')]);
 
     await page.evaluate(() => {
-      const { hud } = window.kq!.ctx.ui;
+      const k = window.kq!;
+      const { hud } = k.ctx.ui;
       // Keep the captions present for the layout sweep and cancel them before the next view.
       const drops = [hud.subtitle(null, '[Wind rauscht.]', 600_000), hud.subtitle(null, '[Vögel zwitschern.]', 600_000)];
       Object.assign(window, { kqLayoutCaptions: () => drops.forEach((drop) => drop()) });
+      k.step(1, { draw: false });
     });
     await fits('two subtitle lines', [subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' })], [], true);
     await finishDialogue();

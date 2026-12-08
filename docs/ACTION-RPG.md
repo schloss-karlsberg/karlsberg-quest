@@ -1133,7 +1133,9 @@ world waymark. The objective stays in the tracker and on the compass and map.
 The patrol chip fits between the resting stick and chestnut control on compact touch
 screens. Patrol, court and story timer chips have priority over projected giver glyphs
 and waypoint labels. On short keyboard views the Festsaal choice reserves space for the
-whole instruction above the full vitals dock.
+whole instruction above the full vitals dock. On short keyboard views the quick-use
+and chestnut slots share a row. A payout takes the right reading lane while the
+caption band keeps clear. The touch Bussole sits right of the resting stick.
 
 The Festsaal approach centres the third-person lens in the stair door and shortens the boom
 to fit the opening. The player's feet set the lower frame edge as long as the doorway

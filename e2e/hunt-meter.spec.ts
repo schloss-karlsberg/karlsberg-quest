@@ -21,6 +21,8 @@ async function boot(page: Page, touch: boolean): Promise<void> {
   await logicPage(page);
   await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
   await waitForHooks(page, ['hunt', 'quests', 'story']);
+  // Measure the settled dialogue at each device size while retaining the meter's motion cues.
+  await page.addStyleTag({ content: '.kqs-dlg { transition: none !important; }' });
   await page.evaluate(({ a, touch }) => {
     const k = window.kq!;
     k.ctx.settings.update((s) => { s.touchControls = touch ? 'on' : 'off'; }, 'touchControls');

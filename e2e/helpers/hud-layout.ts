@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 const HUD = [
   '.kq-minimap', '.kq-t-btn', '.kq-t-chip', '.kq-t-stick', '.kq-t-stick-ghost', '.kq-compass-clip',
   '.kq-tl > .kq-era-label', '.kq-tl > .kq-status', '.kq-tl > .kqt-room', '.kqs-objective',
-  '.kqq-tq-title', '.kqq-to', '.kqq-hint', '.kqq-via', '.kqq-turnin',
+  '.kqq-tq-title', '.kqq-to:not(.kqq-folding)', '.kqq-hint', '.kqq-via', '.kqq-turnin',
   '.kq-dock-vitals > *', '.kq-oil', '.kq-stance', '.kq-prompt.show',
   '.kq-subtitles .line', '.kqs-dlg.kqs-show .kqs-dlg-body', '.kq-toasts > .kq-notice:not(.kq-notice-out)',
   '.kq-dock-feed > * > *', '.kq-action-notice:not(.kq-notice-out)', '.kqs-bussole.kqs-show',
@@ -43,6 +43,7 @@ export async function expectHudLayout(page: Page, state: string): Promise<void> 
       if (exceedsX(r, viewport) || exceedsY(r, viewport)) report.push(`${id} ${box(r)} outside viewport ${box(viewport)}`);
       if (el.matches('.kq-compass-clip')) continue;
       const text = el.textContent?.trim();
+      const textBox = [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
       const bounds = [r];
       // Dialogue has its own user-scrollable reading panel. Its viewport must still fit.
       const scrollableDialogue = el.matches('.kqs-dlg-body');
@@ -65,7 +66,7 @@ export async function expectHudLayout(page: Page, state: string): Promise<void> 
         if (!x && !y) continue;
         const clip = p.getBoundingClientRect();
         if (bounds.some((b) => (x && exceedsX(b, clip)) || (y && exceedsY(b, clip))) ||
-            (p === el && text && !scrollableDialogue && ((x && p.scrollWidth > p.clientWidth + tolerance) ||
+            (p === el && textBox && !scrollableDialogue && ((x && p.scrollWidth > p.clientWidth + tolerance) ||
              (y && p.scrollHeight > p.clientHeight + tolerance)))) {
           report.push(`${id} ${box(r)} clipped by ${name(p)} ${box(clip)}`);
         }

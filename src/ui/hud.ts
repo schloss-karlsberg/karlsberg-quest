@@ -33,6 +33,16 @@ export function trackerHeight(vitalsTop: number, headerTop: number, zoom: number
   return Math.max(0, Math.floor((vitalsTop - ZONE_GAP - headerTop) / zoom));
 }
 
+/** Prefer full quest names, then the active instruction, as available space narrows. */
+export function fitTrackerColumn(column: Pick<HTMLElement, 'classList' | 'clientHeight' | 'scrollHeight'>): void {
+  column.classList.remove('kq-tl-tight', 'kq-tl-priority', 'kq-tl-lead-only');
+  const overflows = () => column.scrollHeight > column.clientHeight + 1;
+  if (overflows()) column.classList.add('kq-tl-tight');
+  if (overflows()) column.classList.add('kq-tl-priority');
+  if (overflows()) column.classList.add('kq-tl-lead-only');
+  column.classList.toggle('kq-tl-clipped', overflows());
+}
+
 /** Retire a status immediately for reduced motion, or give it a short opacity fade. */
 export function retireNotice(el: HTMLElement): void {
   if (el.hidden || document.documentElement.hasAttribute('data-kq-reduced-motion')) {
@@ -304,12 +314,7 @@ export class Hud {
         const tlTop = this.tl.getBoundingClientRect().top || 12;
         const zoom = parseFloat(getComputedStyle(this.el).zoom) || 1;
         this.tl.style.maxHeight = `${trackerHeight(top, tlTop, zoom)}px`;
-        this.tl.classList.remove('kq-tl-tight', 'kq-tl-priority', 'kq-tl-lead-only');
-        const overflows = () => this.tl.scrollHeight > this.tl.clientHeight + 1;
-        if (overflows()) this.tl.classList.add('kq-tl-tight');
-        if (overflows()) this.tl.classList.add('kq-tl-priority');
-        if (overflows()) this.tl.classList.add('kq-tl-lead-only');
-        this.tl.classList.toggle('kq-tl-clipped', overflows());
+        fitTrackerColumn(this.tl);
         this.afterFit?.();
       };
       this.fit = fit;

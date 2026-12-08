@@ -560,6 +560,7 @@ UPDATE_CAMPAIGN_HUD=1 pnpm exec vitest run tests/story-runtime.test.ts -t 'campa
 Draw each checked view, then call `expectHudLayout(page, state)`. It checks visible HUD
 controls and text for intersections, viewport and ancestor clipping, and fade masks. Its
 selector list and intentional stacking exceptions live in `e2e/helpers/hud-layout.ts`.
+Dialogue scrolls within its reading panel and active modals own the screen.
 Failures report the elements and their boxes. Attach screenshots to existing cases and
 adjust the case weights when a view adds meaningful hosted time.
 

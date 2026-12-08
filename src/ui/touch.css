@@ -1137,6 +1137,7 @@ html[data-kq-touch] .kqs-bussole {
   }
   html[data-kq-touch] .kq-root:has(.kq-prompt.show):not(:has(.kq-t-btn.interact.lit:not(.kq-t-long))) .kqs-bussole {
     opacity: 0;
+    transition: none;
   }
 }
 /* ---- M-08: modals keep clear of the notch and the home indicator */
@@ -1608,7 +1609,7 @@ html[data-kq-touch] .kqs-end-choices {
 
 @media (orientation: landscape) and (max-width: 600px) and (max-height: 430px) {
   html[data-kq-touch] .kq-hud .kq-toasts {
-    right: max(var(--kq-t-notice-right), calc((204px + var(--kq-safe-r)) / var(--kq-t-hud-zoom) - var(--kq-safe-r)));
+    --kq-t-notice-base-right: calc((208px + var(--kq-safe-r)) / var(--kq-t-hud-zoom) - var(--kq-safe-r));
   }
 }
 
@@ -1629,6 +1630,7 @@ html[data-kq-touch] .kqs-end-choices {
     --kq-compact-r: calc(168px / var(--kq-t-hud-zoom));
   }
   html[data-kq-touch] .kq-hud .kq-tl {
+    width: calc(var(--kq-compact-l) - 20px);
     max-width: calc(var(--kq-compact-l) - 20px);
     overflow-wrap: anywhere;
   }
@@ -1922,5 +1924,25 @@ html[data-kq-touch] .kqs-curtain {
   }
   html[data-kq-touch][data-kq-band-full] .kq-t-btn.interact {
     visibility: hidden;
+  }
+}
+
+
+@media (orientation: landscape) and (max-width: 700px) and (max-height: 430px) {
+  /* Prominent story timers use the same gap left of Kastanie as the patrol chip. */
+  html[data-kq-touch] .kq-hud .kqs-wait {
+    translate: calc(-22px / var(--kq-t-hud-zoom));
+  }
+}
+
+
+@media (orientation: landscape) and (max-width: 600px) and (max-height: 335px) {
+  /* The action pill needs a few more pixels below the middle row on ultrashort phones. */
+  html[data-kq-touch] .kq-t-btn.interact {
+    bottom: 177px;
+  }
+  html[data-kq-touch] .kqs-bussole.kqs-show {
+    opacity: 0;
+    transition: none;
   }
 }

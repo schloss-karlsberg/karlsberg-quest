@@ -10,7 +10,7 @@
  */
 import { type Camera, Vector3 } from 'three';
 import { EYE_SVG, h, svg } from '../../ui/dom';
-import { clearsHudPanel, worldLabelPanels } from '../../ui/worldLabelPanels';
+import { clearsHudPanel, placeWorldLabel, worldLabelPanels } from '../../ui/worldLabelPanels';
 import type { GiverMark } from '../../rpg/types';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -28,36 +28,9 @@ function glyphSvg(mark: Exclude<GiverMark, null>): SVGSVGElement {
   return s;
 }
 
-type Panel = Pick<DOMRectReadOnly, 'left' | 'right' | 'top' | 'bottom'>;
-
 export { clearsHudPanel as glyphClearsPanel };
 
-/** Find the nearest on-screen position where the whole glyph clears the touch HUD panels. */
-export function touchGlyphPosition(
-  x: number, y: number, width: number, height: number, viewportWidth: number, viewportHeight: number,
-  panels: readonly Panel[],
-): { x: number; y: number } | null {
-  const gap = 4;
-  const maxX = viewportWidth - width - gap;
-  const maxY = viewportHeight - height - gap;
-  const xs = [Math.max(gap, Math.min(x, maxX))];
-  const ys = [Math.max(gap, Math.min(y, maxY))];
-  for (const panel of panels) {
-    xs.push(panel.left - width - gap, panel.right + gap);
-    ys.push(panel.top - height - gap, panel.bottom + gap);
-  }
-  let best: { x: number; y: number } | null = null;
-  let bestDistance = Infinity;
-  for (const left of xs) for (const top of ys) {
-    if (left < gap || left > maxX || top < gap || top > maxY) continue;
-    if (panels.some((p) => !clearsHudPanel(left, top, width, height, p, gap))) continue;
-    const distance = (left - x) ** 2 + (top - y) ** 2;
-    if (distance >= bestDistance) continue;
-    bestDistance = distance;
-    best = { x: left, y: top };
-  }
-  return best;
-}
+export { placeWorldLabel as touchGlyphPosition } from '../../ui/worldLabelPanels';
 
 interface Glyph {
   el: HTMLElement;
@@ -111,7 +84,7 @@ export class GiverGlyphs {
     this.time += dt;
     const w = window.innerWidth;
     const hgt = window.innerHeight;
-    const panels = this.list.size ? worldLabelPanels('.kq-dock-feed > * > *') : [];
+    const panels = this.list.size ? worldLabelPanels('.kq-dock-feed > * > *, .kq-minimap, .kq-fx-gauge:not(.off)') : [];
     if (touch && this.list.size) {
       for (const el of document.querySelectorAll('.kqs-dlg.kqs-show, [data-testid="hud-vitals"]')) {
         if (el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) panels.push(el.getBoundingClientRect());
@@ -134,8 +107,10 @@ export class GiverGlyphs {
           const fade = d > MAX_D - 15 ? (MAX_D - d) / 15 : 1;
           const height = size * 1.33;
           const position = { x: sx - size / 2, y: sy - height };
-          const placed = touch ? touchGlyphPosition(position.x, position.y, size, height, w, hgt, panels)
-            : panels.every((panel) => clearsHudPanel(position.x, position.y, size, height, panel)) ? position : null;
+          const inView = position.x >= 0 && position.y >= 0 && position.x + size <= w && position.y + height <= hgt;
+          const placed = touch ? placeWorldLabel(position.x, position.y, size, height, w, hgt, panels)
+            : inView &&
+              panels.every((panel) => clearsHudPanel(position.x, position.y, size, height, panel)) ? position : null;
           if (placed) {
             g.el.style.transform = `translate(${placed.x}px, ${placed.y}px)`;
             g.el.style.width = `${size}px`;

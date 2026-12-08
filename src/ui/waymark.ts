@@ -9,7 +9,7 @@
  */
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { h, svg } from './dom';
-import { clearsHudPanel, worldLabelPanels } from './worldLabelPanels';
+import { clearsHudPanel, placeWorldLabel, visibleHudRects, worldLabelPanels } from './worldLabelPanels';
 
 export interface WaymarkSpec {
   x: number;
@@ -166,13 +166,27 @@ export class Waymark {
         this.lastText = text;
         this.distEl.textContent = text;
       }
-      const panels = want > 0 && typeof document !== 'undefined' ? worldLabelPanels('.kq-dock-vitals > *, .kq-dock-feed > * > *, .kq-minimap, .kq-touch .kq-t-btn, .kqq-tq-title, .kqq-to') : [];
-      if (panels.length) {
-        obstructed = [this.icon, this.arrow, this.distEl, this.labelEl].some((part) => {
-          const r = part.getBoundingClientRect();
-          return r.width > 0 && r.height > 0 &&
-            panels.some((panel) => !clearsHudPanel(r.x, r.y, r.width, r.height, panel));
-        });
+      if (want > 0 && typeof document !== 'undefined') {
+        const parts = [this.icon, this.arrow, this.distEl, this.labelEl]
+          .map((part) => part.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+        const chips = worldLabelPanels();
+        obstructed = parts.some((r) => chips.some((panel) => !clearsHudPanel(r.x, r.y, r.width, r.height, panel)));
+        if (!obstructed && parts.length) {
+          const left = Math.min(...parts.map((r) => r.left));
+          const top = Math.min(...parts.map((r) => r.top));
+          const w = Math.max(...parts.map((r) => r.right)) - left;
+          const h = Math.max(...parts.map((r) => r.bottom)) - top;
+          const docks = visibleHudRects('.kq-dock-vitals > *, .kq-dock-feed > * > *, .kq-minimap, .kq-touch .kq-t-btn, .kqq-tq-title, .kqq-to, .kq-fx-gauge:not(.off), .kq-subtitles .line');
+          const panels = [...chips, ...docks];
+          if (left < 0 || top < 0 || left + w > width || top + h > height ||
+              panels.some((p) => !clearsHudPanel(left, top, w, h, p))) {
+            const place = placeWorldLabel(left, top, w, h, width, height, panels);
+            if (place) {
+              const zoom = Number(getComputedStyle(this.el.closest('.kq-hud') ?? this.el).zoom) || 1;
+              this.el.style.transform = `translate(${(sx + (place.x - left) / zoom).toFixed(1)}px, ${(sy + (place.y - top) / zoom).toFixed(1)}px)`;
+            }
+          }
+        }
       }
     }
     this.alpha += (want - this.alpha) * Math.min(1, dt * 6);

@@ -8,7 +8,7 @@ import { FLASCHEN_DE } from '../src/systems/flaschen/strings';
 import { growlHintText } from '../src/systems/hunt/alertMeter';
 import { EventBus } from '../src/core/events';
 import '../src/systems/contracts';
-import { Hud, trackerHeight } from '../src/ui/hud';
+import { Hud, fitTrackerColumn, trackerHeight } from '../src/ui/hud';
 import { blockPromptsDuringScenes } from '../src/ui/promptBlocks';
 
 /** A DOM stub that keeps real parent/child links, so `remove()` takes a line out of the subtitle box. */
@@ -451,4 +451,31 @@ it('waits out readable patrol cues even after the soft hold yields, while requir
   expect(dockText()).toContain('Stab ziehen');
   cards.tick(0.02);
   expect(dockText()).not.toContain('Stab ziehen');
+});
+
+it('fits the lead as a whole and restores quest titles when the vitals leave room', () => {
+  const classes = new Set<string>();
+  const classList = {
+    add: (...values: string[]) => values.forEach((value) => classes.add(value)),
+    remove: (...values: string[]) => values.forEach((value) => classes.delete(value)),
+    toggle: (value: string, on: boolean) => { if (on) classes.add(value); else classes.delete(value); },
+  } as unknown as DOMTokenList;
+  const column = {
+    classList,
+    clientHeight: 65,
+    get scrollHeight() {
+      if (classes.has('kq-tl-lead-only')) return 60;
+      if (classes.has('kq-tl-priority')) return 75;
+      if (classes.has('kq-tl-tight')) return 125;
+      return 240;
+    },
+  };
+  fitTrackerColumn(column);
+  expect([...classes]).toEqual(['kq-tl-tight', 'kq-tl-priority', 'kq-tl-lead-only']);
+  column.clientHeight = 130;
+  fitTrackerColumn(column);
+  expect([...classes]).toEqual(['kq-tl-tight']);
+  column.clientHeight = 260;
+  fitTrackerColumn(column);
+  expect([...classes]).toEqual([]);
 });
