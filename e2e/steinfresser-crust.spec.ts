@@ -133,13 +133,18 @@ for (const viewport of [ciViewport, desktopViewport]) {
       const e = c.sim()!.live().find((enemy) => enemy.group === 'q.k4.karren.fresser')!;
       c.place(e.group, e.x, e.z, true);
       e.aggro = false;
+      // The debug freeze restores position and pose while the AI can still notice the player.
+      // Keep the approach shot during the enemy's return, when it cannot aggro.
+      e.state = 'return';
+      e.t = 0;
       k.step(40);
     }, FIELD);
     await page.evaluate(() => window.kq!.screenshotReady(3));
     const marker = page.getByTestId('waymark');
-    await expect(marker.locator('.kq-wm-dist')).toBeVisible();
-    await expect(page.getByTestId('quest-tracker')).toContainText('Steinfresser');
     await shot(page, info, '5-wachhaeuser-approach');
+    await expect(marker).not.toHaveClass(/kq-wm-bar-priority/, { timeout: 2_000 });
+    await expect(marker.locator('.kq-wm-dist')).toBeVisible({ timeout: 2_000 });
+    await expect(page.getByTestId('quest-tracker')).toContainText('Steinfresser');
 
     await page.evaluate(() => {
       const k = window.kq!;
@@ -150,11 +155,11 @@ for (const viewport of [ciViewport, desktopViewport]) {
       k.step(12);
     });
     await page.evaluate(() => window.kq!.screenshotReady(3));
-    await expect(page.locator('.kqc-pips .tag')).toContainText('Riss – Wuchthieb!');
+    await shot(page, info, '6-wachhaeuser-in-combat');
+    await expect(page.locator('.kqc-pips .tag')).toContainText('Riss – Wuchthieb!', { timeout: 2_000 });
     await expect(marker.locator('.kq-wm-dist')).toBeHidden();
     await expect(marker.locator('.kq-wm-label')).toBeHidden();
     await expect(page.getByTestId('quest-tracker')).toContainText('Steinfresser');
-    await shot(page, info, '6-wachhaeuser-in-combat');
   });
 }
 
