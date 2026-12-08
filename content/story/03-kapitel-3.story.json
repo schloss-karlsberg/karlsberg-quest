@@ -624,12 +624,19 @@
               "do": "threat",
               "kind": "pack",
               "active": true,
-              "hounds": 5,
+              "mode": "patrol",
+              "hounds": 3,
               "pikeur": false,
               "intensity": 0.45,
               "sight": 16,
-              "center": { "x": 1302, "z": -1262 },
-              "radius": 42,
+              "center": { "x": 1305, "z": -1237 },
+              "radius": 30,
+              "from": { "x": 1308, "z": -1240 },
+              "beats": [
+                { "a": { "x": 1302, "z": -1218 }, "b": { "x": 1318, "z": -1222 } },
+                { "a": { "x": 1298, "z": -1234 }, "b": { "x": 1314, "z": -1238 }, "speed": 0.8 },
+                { "a": { "x": 1293, "z": -1252 }, "b": { "x": 1309, "z": -1256 } }
+              ],
               "seed": 31,
               "delay": 2
             }
@@ -686,12 +693,19 @@
               "do": "threat",
               "kind": "pack",
               "active": true,
+              "mode": "patrol",
               "hounds": 3,
               "pikeur": false,
               "intensity": 0.45,
               "sight": 16,
-              "center": { "x": 1268, "z": -1470 },
-              "radius": 40,
+              "center": { "x": 1286, "z": -1440 },
+              "radius": 34,
+              "from": { "x": 1290, "z": -1440 },
+              "beats": [
+                { "a": { "x": 1278, "z": -1408 }, "b": { "x": 1294, "z": -1412 } },
+                { "a": { "x": 1278, "z": -1432 }, "b": { "x": 1294, "z": -1436 }, "speed": 0.8 },
+                { "a": { "x": 1278, "z": -1456 }, "b": { "x": 1294, "z": -1460 } }
+              ],
               "seed": 47
             }
           ]

@@ -1135,7 +1135,8 @@ class Hunt {
     const caged = sim.ctl instanceof KennelMode;
     const level = Math.round((caged ? Math.min(sim.alert, 0.45) : sim.alert) * 100) / 100;
     const state = caged && sim.state === 'chasing' ? 'searching' : sim.state;
-    if (state !== L.state || (Math.abs(level - L.level) >= 0.05 && now - L.at >= 0.25)) {
+    // a closed eye is always reported: the settling patrol's eye drains to zero (round 21 review)
+    if (state !== L.state || (Math.abs(level - L.level) >= 0.05 && now - L.at >= 0.25) || (level === 0 && L.level > 0 && now - L.at >= 0.25)) {
       this.lastAlert = { level, state, at: now };
       this.slice().alert = level;
       this.ctx.events.emit('hunt:alert', { level, state });

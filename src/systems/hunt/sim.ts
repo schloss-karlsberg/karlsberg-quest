@@ -34,6 +34,8 @@ export const NOISE = { range: 20, look: 0.45, heard: 0.2 } as const;
 const PATROL_WARNING_SECONDS = 3;
 /** After a growl has calmed down, the hounds take this long (s) to settle and turn away. */
 const PATROL_SETTLE_SECONDS = 6;
+/** Eye level (HUD alert) at the start of the settle; it drains to zero as the hounds turn away. */
+const SETTLE_ALERT = 0.3;
 /** A warning or settling patrol does not see a player this slow (m/s) with the lantern out. */
 const FREEZE_SPEED = 0.2;
 /** A frozen player is still seen this close (m). */
@@ -282,6 +284,16 @@ export class PackSim {
   private patrolDistracted = false;
   /** Seconds a patrol that has just calmed down keeps overlooking a frozen player. */
   private settleT = 0;
+  /**
+   * The patrol noticed the player again while it was still settling from a growl: this time it
+   * gives no warning. Standing still answers a growl; walking on before the hounds have turned
+   * away does not earn a second one (round 21 review: stop-and-go crossed a whole patrol).
+   */
+  private patrolWary = false;
+  /** The lantern was lit at the growl (putting it out then answers the warning). */
+  private growlLit = false;
+  /** The player's lantern at the last perception step. */
+  private playerLit = false;
   /** The sight range (m) at which a calm hound would notice you right now (cone visuals). */
   lastSight = 0;
   /** 0..1 HUD threat level. */
@@ -496,6 +508,8 @@ export class PackSim {
     this.state = to;
     this.stateTime = 0;
     if (to !== 'suspicious') this.patrolDistracted = false;
+    this.patrolWary = to === 'suspicious' && from === 'calm' && this.mode === 'patrol' && this.settleT > 0;
+    if (to === 'suspicious') this.growlLit = this.playerLit;
     this.settleT = to === 'calm' && from === 'suspicious' && this.mode === 'patrol' ? PATROL_SETTLE_SECONDS : 0;
     this.pending.push({ type: 'state', from, to });
     for (const a of this.agents) {
@@ -729,6 +743,7 @@ export class PackSim {
   private perceive(dt: number, p: PlayerSense): void {
     // The calm is time to read and to act (lantern out, down low). A player who walks on without
     // doing so ends it, so nobody strolls lit and upright past the patrol inside the window.
+    this.playerLit = p.lanternLit;
     const hidden = !p.lanternLit && p.stance !== 'stand';
     if (this.calmT > 0 && !hidden && Math.hypot(p.x - this.origin.x, p.z - this.origin.z) > CALM_ROAM) this.calmT = 0;
     if (this.calmT > 0) {
@@ -801,7 +816,20 @@ export class PackSim {
   // pack decisions
 
   private get warningWindow(): boolean {
-    return this.mode === 'patrol' && this.state === 'suspicious' && !this.patrolDistracted && this.stateTime < PATROL_WARNING_SECONDS;
+    return this.mode === 'patrol' && this.state === 'suspicious' && !this.patrolDistracted && !this.patrolWary &&
+      this.stateTime < PATROL_WARNING_SECONDS;
+  }
+
+  /**
+   * The warning has just run out and the player did not answer it: still walking upright, the
+   * lantern as it was. The hounds come, even for a walker who got out of earshot inside the three
+   * seconds (round 21 review: July walkers who walked on after the growl reached the gate).
+   */
+  private warningIgnored(dt: number, p: PlayerSense): boolean {
+    if (this.mode !== 'patrol' || this.patrolDistracted || this.patrolWary) return false;
+    if (this.stateTime < PATROL_WARNING_SECONDS || this.stateTime - dt >= PATROL_WARNING_SECONDS) return false;
+    const answered = p.speed < FREEZE_SPEED || p.stance !== 'stand' || (this.growlLit && !p.lanternLit) || p.flying;
+    return !answered;
   }
 
   private think(dt: number, p: PlayerSense): void {
@@ -819,6 +847,7 @@ export class PackSim {
         break;
       case 'suspicious':
         if (full && !this.warningWindow) this.setState('chasing');
+        else if (this.warningIgnored(dt, p)) this.setState('chasing');
         else if (this.packAw < 0.1 && this.stateTime >= PATROL_WARNING_SECONDS) this.setState('calm');
         break;
       case 'chasing':
@@ -1390,7 +1419,8 @@ export class PackSim {
     for (const a of this.agents) minD = Math.min(minD, Math.hypot(p.x - a.x, p.z - a.z));
     switch (this.state) {
       case 'calm':
-        this.alert = 0.4 * this.packAw;
+        // a settling patrol drains the eye: moving before it is empty draws an unwarned chase
+        this.alert = Math.max(0.4 * this.packAw, SETTLE_ALERT * this.settleT / PATROL_SETTLE_SECONDS);
         break;
       case 'suspicious':
         this.alert = 0.3 + 0.3 * this.packAw;

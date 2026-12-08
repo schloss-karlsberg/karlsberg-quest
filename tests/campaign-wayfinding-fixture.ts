@@ -186,6 +186,7 @@ export function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & {
   const legs: Spot[] = [from];
   const entranceLegs: Spot[] = [];
   let checkpoint = { x: p.x, z: p.z };
+  let stoppedInWindow = false;
 
   let near = 0;
   let longestNear = 0;
@@ -253,9 +254,12 @@ export function follow(w: ReturnType<typeof grounds>, from: Spot, goal: Spot & {
     }
     onStep?.(player);
     if (options.interrupted?.()) break;
+    stoppedInWindow ||= stopped;
     if (i % 180 === 179) {
-      if (!stopped && Math.hypot(p.x - checkpoint.x, p.z - checkpoint.z) < 0.4) break;
+      // A stop that ends inside the three seconds is no dead end: walking resumed only just now.
+      if (!stoppedInWindow && Math.hypot(p.x - checkpoint.x, p.z - checkpoint.z) < 0.4) break;
       checkpoint = { x: p.x, z: p.z };
+      stoppedInWindow = false;
     }
   }
   const end = { x: p.x, z: p.z, y: p.y };
