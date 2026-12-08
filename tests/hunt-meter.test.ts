@@ -104,7 +104,7 @@ describe('the patrol alert meter', () => {
     expect(half.bar).toBeCloseTo(half.eye, 5);
     for (let i = 1; i < settle.length; i++) expect(settle[i]!.eye).toBeLessThanOrEqual(settle[i - 1]!.eye);
     expect(settle.at(-1)).toMatchObject({ cue: 'clear', eye: 0, label: 'Weiter' });
-    // shut („Ruhig“, lashes) for a moment in game time, then nothing (out of sight: a still,
+    // shut („Weiter“, lashes) for a moment in game time, then nothing (out of sight: a still,
     // upright figure in the open is noticed again once the settle is over)
     me.z = -200;
     const after = run(sim, me, mem, CLEAR_SECONDS + 0.5);
@@ -211,7 +211,7 @@ describe('the patrol alert meter', () => {
     expect(mem.taught).toBe(false);
   });
 
-  it('starts a new pack without the last one’s „Ruhig“ moment (its clock starts again at 0)', () => {
+  it('starts a new pack without the last one’s „Weiter“ moment (its clock starts again at 0)', () => {
     const { me, sim, mem } = toGrowl();
     Object.assign(me, still);
     run(sim, me, mem, 6, () => sim.state === 'calm');

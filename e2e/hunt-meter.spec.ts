@@ -156,6 +156,12 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'hunt-meter-spec'));
   }
 
+  // The go signal is a separate visible state and still owns the reading window.
+  await page.evaluate(() => window.kq!.step(181));
+  expect(await meterState(page)).toMatchObject({ cue: 'clear', eye: 0, label: 'Weiter' });
+  await check(page, info, 'clear', sizes, true);
+  await expect(page.locator('.kq-toasts')).not.toContainText('Das Öl geht zur Neige.');
+
   // the chase
   await page.evaluate(() => {
     const k = window.kq!;
@@ -222,6 +228,7 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
     const k = window.kq!;
     // Reverse the viewing direction so the pack is behind on the left.
     k.teleport(1452, -640, 200);
+    for (let i = 0; i < 3; i++) k.hunt!.placeInView(i, 18 + i, -140);
     k.hunt!.horn('search');
     k.hunt!.setState('suspicious');
     k.step(1);
@@ -229,6 +236,7 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
   await drawOnce(page);
   const arrows = page.locator('.kq-hunt-arrow');
   await expect(arrows.filter({ hasText: 'Horn' }).first()).toHaveCSS('opacity', '1');
+  await expect(arrows.filter({ hasText: 'Hund' }).first()).toHaveCSS('opacity', '1');
   const overlaps = await arrows.evaluateAll((elements) => {
     const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line')]
       .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
