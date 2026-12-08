@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import k1Story from '../content/story/01-kapitel-1.story.json';
+import k2Story from '../content/story/02-kapitel-2.story.json';
+import k3Story from '../content/story/03-kapitel-3.story.json';
 import '../src/systems/hunt/strings';
 import { CLEAR_SECONDS, type MeterView, MeterMemory, eyePath, growlHintText, huntMeterView } from '../src/systems/hunt/alertMeter';
 import { makeMode } from '../src/systems/hunt/modes';
 import type { PlayerSense } from '../src/systems/hunt/perception';
+import { hashSeed } from '../src/systems/hunt/rng';
 import { type PackOptions, PackSim, type SimWorld } from '../src/systems/hunt/sim';
+import type { StoryFile, ThreatAction } from '../src/systems/story/types';
 
 /**
  * The patrol alert meter (round 21 hand play: the draining eye did not read as "still watching")
@@ -14,7 +19,7 @@ const meadow: SimWorld = {
   heightAt: () => 300,
   surfaceAt: () => 'meadow',
   coverAt: () => 0,
-  bounds: () => ({ x0: 0, z0: -3000, x1: 3000, z1: 0 }),
+  bounds: () => ({ x0: 0, z0: -3000, x1: 3000, z1: 3000 }),
   trailBreakAt: () => null,
 };
 const BEATS = [
@@ -40,7 +45,7 @@ function patrol(me: PlayerSense, o: Partial<PackOptions> = {}): PackSim {
 const motion = { reducedMotion: false, reducedFlash: false };
 
 /** Step `sim` until `until` holds or `seconds` pass; returns every meter view on the way. */
-function run(sim: PackSim, me: PlayerSense, mem: MeterMemory, seconds: number, until?: () => boolean, o = motion): MeterView[] {
+function run(sim: PackSim, me: PlayerSense, mem: MeterMemory, seconds: number, until?: () => boolean, o: typeof motion & { staged?: boolean } = motion): MeterView[] {
   const views: MeterView[] = [];
   for (let i = 0; i < seconds / DT; i++) {
     sim.update(DT, me);
@@ -51,8 +56,8 @@ function run(sim: PackSim, me: PlayerSense, mem: MeterMemory, seconds: number, u
 }
 
 /** Walk upright into the beats until the first growl. */
-function toGrowl(o = motion) {
-  const me = player({ ...walk });
+function toGrowl(o: typeof motion & { staged?: boolean } = motion, extra: Partial<PlayerSense> = {}) {
+  const me = player({ ...walk, ...extra });
   const sim = patrol(me);
   const mem = new MeterMemory();
   const before = run(sim, me, mem, 20, () => sim.state === 'suspicious', o);
@@ -174,16 +179,107 @@ describe('the patrol alert meter', () => {
 
   it('names the answer with the controls of the device in use', () => {
     const keys = { touchMode: false, bindings: { crouch: ['KeyC'], lantern: ['KeyL'] } as never };
-    expect(growlHintText(keys, true)).toBe('[Knurren] Stehen bleiben, ducken (C) oder Laterne löschen (L). Dann warten, bis das Auge zu ist.');
+    // a lit lantern first: standing still beside it is no answer (next test)
+    expect(growlHintText(keys, true)).toBe('[Knurren] Laterne löschen (L), dann stehen bleiben oder ducken (C). Warten, bis das Auge zu ist.');
     // with the lantern already out, putting it out is no answer
     expect(growlHintText(keys, false)).toBe('[Knurren] Stehen bleiben oder ducken (C). Dann warten, bis das Auge zu ist.');
-    expect(growlHintText({ touchMode: false, bindings: { crouch: ['ControlLeft'], lantern: ['KeyF'] } as never }, true)).toMatch(/ducken \(Strg[^)]*\) oder Laterne löschen \(F\)/);
-    expect(growlHintText({ touchMode: true }, true)).toBe('[Knurren] Stehen bleiben, ducken (Ducken) oder Laterne löschen (Laterne). Dann warten, bis das Auge zu ist.');
+    expect(growlHintText({ touchMode: false, bindings: { crouch: ['ControlLeft'], lantern: ['KeyF'] } as never }, true)).toMatch(/Laterne löschen \(F\), dann stehen bleiben oder ducken \(Strg[^)]*\)/);
+    expect(growlHintText({ touchMode: true }, true)).toBe('[Knurren] Laterne löschen (Laterne), dann stehen bleiben oder ducken (Ducken). Warten, bis das Auge zu ist.');
+  });
+
+  it('with the lantern lit, only putting it out answers the growl: standing or crouching beside it is chased', () => {
+    // review of PR #219: the first hint offered „Stehen bleiben, ducken oder Laterne löschen“ as
+    // equal choices, and a player who stood still with the lantern lit was caught
+    const outcome = (react: 'stop' | 'crouch' | 'out') => {
+      const { me, sim, mem } = toGrowl(motion, { lanternLit: true, visibility: 1 });
+      Object.assign(me, still, { lanternLit: react !== 'out' });
+      if (react === 'crouch') me.stance = 'crouch';
+      const views = run(sim, me, mem, 8, () => sim.state !== 'suspicious');
+      return { state: sim.state, last: views.at(-1)!.cue };
+    };
+    expect(outcome('stop')).toEqual({ state: 'chasing', last: 'chase' });
+    expect(outcome('crouch')).toEqual({ state: 'chasing', last: 'chase' });
+    expect(outcome('out')).toEqual({ state: 'calm', last: 'settle' });
+  });
+
+  it('gives no hint behind a staged screen and keeps it for the next growl', () => {
+    const { mem, before, growl } = toGrowl({ ...motion, staged: true });
+    expect(before.every((v) => v.cue === 'hidden' && !v.teach)).toBe(true);
+    expect(growl.teach).toBe(false);
+    expect(mem.taught).toBe(false);
+  });
+
+  it('starts a new pack without the last one’s „Ruhig“ moment (its clock starts again at 0)', () => {
+    const { me, sim, mem } = toGrowl();
+    Object.assign(me, still);
+    run(sim, me, mem, 6, () => sim.state === 'calm');
+    const settle = run(sim, me, mem, 10, () => sim.settleLeft === 0);
+    expect(settle.at(-1)!.cue).toBe('clear');
+    // the next patrol (a retry, the July Zwinger after the garden) is armed in the same step
+    const far = player({ z: -200 });
+    const next = patrol(far);
+    next.update(DT, far);
+    expect(huntMeterView(next, mem, motion).cue).toBe('hidden');
   });
 
   it('draws a shut eye as a flat line and an open one round', () => {
     expect(eyePath(0)).toBe('M2 13C9 13.0 37 13.0 44 13C37 13.0 9 13.0 2 13Z');
     expect(eyePath(1)).toBe('M2 13C9 3.0 37 3.0 44 13C37 23.0 9 23.0 2 13Z');
+  });
+});
+
+/**
+ * The four shipped sneak patrols with their authored options, as `Hunt.start` builds them (the
+ * era's senses where the beat sets none: 1789 dusk 40/20, frost fog 15/65, July fire light 24/5).
+ */
+const SHIPPED = [
+  { beat: 'k1_11', story: k1Story, sense: { sight: 40, beacon: 20 } },
+  { beat: 'k2_2', story: k2Story, sense: { sight: 15, beacon: 65 } },
+  { beat: 'k3_6', story: k3Story, sense: { sight: 24, beacon: 5 } },
+  { beat: 'k3_7', story: k3Story, sense: { sight: 24, beacon: 5 } },
+] as const;
+
+function shippedPatrol(beatId: string, story: unknown, sense: { sight: number; beacon: number }, me: PlayerSense): PackSim {
+  const beat = (story as StoryFile).beats.find((b) => b.id === beatId)!;
+  const c = beat.on!.flatMap((r) => r.do).find((a): a is ThreatAction => a.do === 'threat' && a.kind === 'pack' && a.active && a.mode === 'patrol')!;
+  const x = c.center!.x;
+  const z = c.center!.z;
+  const radius = c.radius!;
+  const hounds = c.hounds!;
+  const opts: PackOptions = {
+    x, z, radius, intensity: c.intensity!, hounds, pikeur: !!c.pikeur, seed: c.seed ?? hashSeed(x, z, radius, hounds),
+    sight: c.sight ?? sense.sight, beacon: sense.beacon, gentle: false, rauhnacht: false, mode: 'patrol',
+    from: c.from ? { x: c.from.x, z: c.from.z } : null, beats: c.beats!.map((b) => ({ a: { ...b.a }, b: { ...b.b }, ...(b.speed !== undefined ? { speed: b.speed } : {}) })),
+    ...(c.calm ? { calm: c.calm } : {}),
+  };
+  return new PackSim(meadow, null, opts, me, null, makeMode);
+}
+
+describe('the patrol alert meter in the four shipped sneak patrols', () => {
+  it.each(SHIPPED)('$beat: growl, a calm answer, the settle and „Ruhig“', ({ beat, story, sense }) => {
+    const c = (story as StoryFile).beats.find((b) => b.id === beat)!.on!.flatMap((r) => r.do).find((a): a is ThreatAction => a.do === 'threat' && a.kind === 'pack' && a.active === true)!;
+    // the walker comes from 45 m south, upright and without a lantern, once the quiet start is over
+    const me = player({ x: c.center!.x, z: c.center!.z - 45 });
+    const sim = shippedPatrol(beat, story, sense, me);
+    const mem = new MeterMemory();
+    const quiet = run(sim, me, mem, (c.calm ?? 0) + 0.5);
+    expect(quiet.every((v) => v.cue === 'hidden'), beat).toBe(true);
+    Object.assign(me, walk);
+    let views: MeterView[] = [];
+    for (let i = 0; i < 30 / DT && sim.state === 'calm'; i++) {
+      me.z += 3.2 * DT;
+      views = run(sim, me, mem, DT);
+    }
+    expect(sim.state, beat).toBe('suspicious');
+    expect(views.at(-1), beat).toMatchObject({ cue: 'growl', label: 'Knurren · 3', teach: true });
+    Object.assign(me, still);
+    const growl = run(sim, me, mem, 8, () => sim.state !== 'suspicious');
+    expect(sim.state, beat).toBe('calm');
+    expect(growl.slice(0, -1).every((v) => v.cue === 'growl'), beat).toBe(true);
+    expect(growl.at(-1)!.cue, beat).toBe('settle');
+    const settle = run(sim, me, mem, 7, () => sim.settleLeft === 0 || sim.state !== 'calm');
+    expect(settle.slice(0, -1).every((v) => v.cue === 'settle'), beat).toBe(true);
+    expect(settle.at(-1), beat).toMatchObject({ cue: 'clear', label: 'Ruhig', eye: 0 });
   });
 });
 

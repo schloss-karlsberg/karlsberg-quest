@@ -63,6 +63,8 @@ export class MeterMemory {
   clearUntil = -1;
   /** The once-per-session growl hint was given. */
   taught = false;
+  /** The pack the memory belongs to: a new pack starts without the old one's „Ruhig“ moment. */
+  source: unknown = null;
 }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -85,13 +87,20 @@ export function huntMeterView(r: PatrolReading | null, mem: MeterMemory, o: { re
     mem.clearUntil = -1;
     return HIDDEN_METER;
   }
+  if (mem.source !== r) {
+    // a new pack (a retry, the next patrol): its clock starts at 0, the last pack's cue is gone
+    mem.source = r;
+    mem.last = 'hidden';
+    mem.clearUntil = -1;
+  }
   let cue = liveCue(r);
   if (cue === 'hidden') {
     if (mem.last !== 'hidden' && mem.last !== 'clear') mem.clearUntil = r.time + CLEAR_SECONDS;
     if (mem.clearUntil >= 0 && r.time < mem.clearUntil) cue = 'clear';
     else mem.clearUntil = -1;
   } else mem.clearUntil = -1;
-  const teach = cue === 'growl' && mem.last !== 'growl' && !mem.taught;
+  // not behind a staged screen: the hint would come up over a reveal and be spent there
+  const teach = cue === 'growl' && mem.last !== 'growl' && !mem.taught && !o.staged;
   if (teach) mem.taught = true;
   mem.last = cue;
   if (cue === 'hidden' || o.staged) return { ...HIDDEN_METER, teach };
@@ -115,8 +124,10 @@ export function huntMeterView(r: PatrolReading | null, mem: MeterMemory, o: { re
 }
 
 /**
- * The once-only answer to the first growl, with the controls of the device in use. With the lantern
- * out, putting it out is no answer, so it is left out.
+ * The once-only answer to the first growl, with the controls of the device in use. A lit lantern is
+ * a beacon: standing still or crouching beside it does not hide the player (the sim's freeze needs
+ * the lantern out), so with the lantern lit putting it out comes first. With the lantern out it is
+ * left out.
  */
 export function growlHintText(input: ActionLabelInput, lanternLit: boolean): string {
   const crouch = actionLabel(input, 'crouch', 0, 'KeyC');

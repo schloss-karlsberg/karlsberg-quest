@@ -84,7 +84,7 @@ addStrings('de', {
   'hunt.meter.clear': 'Ruhig',
   'hunt.meter.search': 'Sucht',
   'hunt.meter.chase': 'Hetzt!',
-  'hunt.meter.hint.lit': '[Knurren] Stehen bleiben, ducken ({crouch}) oder Laterne löschen ({lantern}). Dann warten, bis das Auge zu ist.',
+  'hunt.meter.hint.lit': '[Knurren] Laterne löschen ({lantern}), dann stehen bleiben oder ducken ({crouch}). Warten, bis das Auge zu ist.',
   'hunt.meter.hint': '[Knurren] Stehen bleiben oder ducken ({crouch}). Dann warten, bis das Auge zu ist.',
   // states (debug / screen readers)
   'hunt.state.calm': 'ruhig',

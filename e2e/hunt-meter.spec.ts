@@ -109,8 +109,9 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   expect(growl).toMatchObject({ cue: 'growl', eye: 1, label: 'Knurren · 2', pulse: !touch, hidden: false });
   expect(growl.bar).toBeGreaterThan(55);
   expect(growl.bar).toBeLessThan(75);
-  const hint = touch ? /^\[Knurren\] Stehen bleiben.* ducken \(Ducken\).*Dann warten, bis das Auge zu ist\.$/
-    : /^\[Knurren\] Stehen bleiben.* ducken \(C\).*Dann warten, bis das Auge zu ist\.$/;
+  // with the lantern lit, putting it out comes first („Laterne löschen (L), dann stehen bleiben …“)
+  const hint = touch ? /^\[Knurren\] .*ducken \(Ducken\)\. .*bis das Auge zu ist\.$/
+    : /^\[Knurren\] .*ducken \(C\)\. .*bis das Auge zu ist\.$/;
   await expect(page.locator('.kq-subtitles .line').filter({ hasText: hint })).toHaveCount(1);
   expect(await page.evaluate(() => (window as unknown as { kqHints: number }).kqHints)).toBe(1);
   // a notice in the dock at the same time
@@ -136,6 +137,23 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   expect(settle.eye).toBeGreaterThan(0.4);
   expect(settle.eye).toBeLessThan(0.6);
   await check(page, info, 'settle-half', sizes, true);
+
+  if (!touch) {
+    // a key prompt at the same time on the short keyboard screen: the chip goes above the prompt
+    // and the captions above the chip (they shared the bottom band before)
+    await page.setViewportSize({ width: 640, height: 360 });
+    await page.evaluate(() => window.kq!.ctx.ui.hud.prompt('E', 'Lauschen', 'hunt-meter-spec'));
+    await drawOnce(page);
+    await expect(page.locator('.kq-prompt.show')).toBeVisible();
+    await expect(page.getByTestId('hunt-meter')).toBeVisible();
+    const crowd = '.kq-prompt.show, .kq-subtitles .line, [data-testid="hunt-meter"], [data-testid="quest-tracker"], .kq-dock-vitals';
+    const issues = await page.evaluate(layoutIssues, { selectors: crowd, geometryOnly: true, inset: { top: 0, right: 0, bottom: 0, left: 0 } });
+    const boxes = issues.length ? await page.locator(crowd).evaluateAll((elements) => elements
+      .filter((el) => el.checkVisibility())
+      .map((el) => [el.getAttribute('data-testid') ?? el.className, ...Object.values(el.getBoundingClientRect().toJSON()).map((v) => Math.round(Number(v)))])) : [];
+    expect.soft(issues, `prompt + chip at 640×360 ${boxes.length ? JSON.stringify(boxes) : ''}`.trim()).toEqual([]);
+    await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'hunt-meter-spec'));
+  }
 
   // the chase
   await page.evaluate(() => {

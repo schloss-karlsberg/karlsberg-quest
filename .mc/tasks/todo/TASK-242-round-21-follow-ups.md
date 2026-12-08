@@ -94,7 +94,9 @@ and chapter 1 (about 42 min including five knockouts). Checked on that build:
   vignette and the "Hund" arrow, which does not read clearly as "still watching".
   Follow-up: a patrol alert meter (eye, bar and word: „Knurren · 3“, „Wachsam“, „Ruhig“,
   „Hetzt!“) now shows the warning window and the settle; the first growl names the answer once.
-  Recheck the five ways with it on keyboard and at 667 × 375.
+  Recheck the five ways with it on keyboard and at 667 × 375. Review of PR #219: with the
+  lantern lit the hint now says to put it out first (standing still beside it is chased), the hint
+  replaces the growl's own caption, and a key prompt plus the chip stack at 640 × 360.
 - July table → quarry and the February closing: no line cut. Karlslust from 1830/160 and 1860/160:
   the crouched marker follower went down x ≈ 1822–1838 (not the 1876 shore) and did not stall.
   The quest banners came 5.0 s apart.

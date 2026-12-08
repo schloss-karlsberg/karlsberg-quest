@@ -1134,7 +1134,10 @@ Round-4 (polish: set dressing) integration rules:
   1.5 s game time), `search`, `chase`. Other modes, a catch and `hud.staged` hide it. The view is
   computed every step (`updateMeter`) and drawn in `frame`; while it shows, `hud.setThreat(level,
   false)` keeps the small threat eye shut (edge glow and vignette stay). The first growl of a
-  session (`MeterMemory.taught`) puts the answer up as a subtitle with `actionLabel` controls.
+  session (`MeterMemory.taught`, not while `hud.staged`) puts the answer up as a subtitle with
+  `actionLabel` controls: speaker `''`, so it is no sound caption the next paws or barks rotate out,
+  computed before the step's sim events so it replaces that growl's „[Knurren]“ caption. A new
+  `PackSim` resets the meter memory (`MeterMemory.source`) except `taught`.
   `data-cue`, `data-eye` and `data-pulse` on `[data-testid="hunt-meter"]` (the pulse is never set
   with reduced motion or reduced flash); `e2e/hunt-meter.spec.ts` checks every state's layout.
 - Emits `hunt:alert`, `hunt:horn {signal, x, z, mode}`, `hunt:finale`, `hunt:start`, `hunt:end {reason}`,

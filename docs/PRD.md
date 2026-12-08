@@ -22,7 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
-| unreleased | 2026-12-08 | **Patrol alert meter.** While a sneak patrol has noticed the player or is still settling, a chip at the top centre (on phones above the bottom edge, where the court meter sits) shows an eye, a bar and a word: „Knurren · 3“ with the bar running out over the three-second warning, „Wachsam“ with the eye closing over the six-second settle, „Ruhig“ with the eye shut for a moment, then nothing; „Wittert“, „Sucht“ and „Hetzt!“ for the other states. The first growl of a session tells how to answer it, with the controls in use. The small threat eye stays shut while the chip shows; the edge glow and the „Hund“ arrow stay. No rule or number changed. |
+| unreleased | 2026-12-08 | **Patrol alert meter.** While a sneak patrol has noticed the player or is still settling, a chip at the top centre (on phones above the bottom edge, where the court meter sits) shows an eye, a bar and a word: „Knurren · 3“ with the bar running out over the three-second warning, „Wachsam“ with the eye closing over the six-second settle, „Ruhig“ with the eye shut for a moment, then nothing; „Wittert“, „Sucht“ and „Hetzt!“ for the other states. The first growl of a session tells how to answer it, with the controls in use (with the lantern lit: put it out first). The small threat eye stays shut while the chip shows; the edge glow and the „Hund“ arrow stay. No rule or number changed. |
 | unreleased | 2026-12-08 | **July patrols.** The garden and Zwinger hounds walk three sentry beats each beside the marked route, like the Karlslust and February patrols; the Zwinger pack no longer stands pinned against a wall. A patrol whose growl is walked on chases. A patrol that is still settling gives no second warning, and its eye drains over the settle: walk on once it has closed. |
 | unreleased | 2026-12-08 | **Steinplatz payout.** The Brunnen directions wait until the payout has been shown. With the Steinfraß lines still running, the payout takes the first gap in them. Optional radio comments give way at the payout. |
 | unreleased | 2026-12-08 | **February and July handoffs.** At the spring, the three closing lines start after shorter pauses; the chapter completion card keeps its full duration. The July table and the cold smoke end once their lines are heard (the smoke plays out in full) instead of after fixed 16 s and 14 s. |
@@ -867,9 +867,14 @@ settling. A growl reads „Knurren · 3 … 1“ with the bar running out with t
 after a calm answer, „Wachsam“ with the eye closing and the bar draining over the settle, then
 „Ruhig“ with the eye shut (lashes) for 1.5 s before the chip goes. „Wittert“ is a notice
 without a warning, „Sucht“ and „Hetzt!“ the search and the chase (hatched bar). The first growl
-of a session shows, once, „[Knurren] Stehen bleiben, ducken (C) oder Laterne löschen (L). Dann
-warten, bis das Auge zu ist.“ with the keys or touch buttons in use (the lantern part only with
-the lantern lit), also with captions off. The chip has no pulse with reduced motion or reduced
+of a session shows, once, „[Knurren] Stehen bleiben oder ducken (C). Dann warten, bis das Auge
+zu ist.“ with the keys or touch buttons in use; with the lantern lit it reads „[Knurren] Laterne
+löschen (L), dann stehen bleiben oder ducken (C). Warten, bis das Auge zu ist.“, because a still
+or crouching figure beside a lit lantern is still seen. It shows also with captions off, takes the
+place of that growl's „[Knurren]“ caption, is not counted as a sound caption (later sounds do not
+push it out early) and waits while a boss reveal or staged climax holds the screen. On short
+keyboard screens a key prompt and the chip stack: the chip above the prompt, captions and the
+radio line above the chip. The chip has no pulse with reduced motion or reduced
 flash, and states never rest on colour alone.
 
 Retrying the Karlslust from the Tschifflik terrace leads back to the

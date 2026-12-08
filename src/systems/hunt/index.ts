@@ -978,12 +978,15 @@ class Hunt {
         sim.ctl.guidePlayer(dt, player, lead?.story ? lead.target : null, this.ctx.player.pushed);
       }
       const evs = sim.update(dt, player);
+      // before the events: the first growl's hint replaces the growl's own „[Knurren]“ caption,
+      // which the same step's bay event would otherwise put up first
+      this.updateMeter(sim);
       for (const e of evs) this.onSimEvent(e, sim);
       this.sounds(dt, sim);
       this.emitAlert(sim);
       this.updateModes(dt, sim, player);
     }
-    this.updateMeter(sim);
+    if (!sim || held) this.updateMeter(sim);
     this.updateGate(sim);
     this.readTracks(dt);
     if (this.fading) {
@@ -1145,7 +1148,9 @@ class Hunt {
     if (!view.teach) return;
     // the plain „[Knurren]“ of the same growl would only repeat the first word
     this.captionAt.set('hunt.sound.growl', ctx.loop.time);
-    ctx.ui.hud.subtitle(null, growlHintText(ctx.input, this.slice().lantern.lit && !this.lanternUnavailable()), 7000);
+    // a teaching line, not a sound caption (speaker '' rather than null): the paws and barks that
+    // follow a growl must not rotate it out of the caption box after its 1.5 s minimum
+    ctx.ui.hud.subtitle('', growlHintText(ctx.input, this.slice().lantern.lit && !this.lanternUnavailable()), 7000);
   }
 
   private emitAlert(sim: PackSim): void {

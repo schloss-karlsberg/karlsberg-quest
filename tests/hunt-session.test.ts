@@ -586,3 +586,25 @@ it('holds the pack and its horn until the complete memory releases it', () => {
   expect(horn).toHaveBeenCalled();
   expect(pack.state()!.agents).not.toEqual(start.agents);
 });
+
+describe('the patrol meter’s first-growl hint', () => {
+  it('replaces the growl’s own caption and is not a sound caption that later sounds can rotate out', () => {
+    const { ctx, era, player, step, pack } = setup();
+    const subtitle = vi.fn();
+    Object.assign(ctx.ui.hud, { subtitle, staged: false });
+    Object.assign(ctx.settings.state, { subtitles: true, reducedMotion: false, reducedFlash: false });
+    era.set('1793-02');
+    Object.assign(player.stats, { speed: 3.2, noise: 0.45, visibility: 1, lanternLit: false });
+    pack.start({
+      x: 0, z: 14, radius: 30, intensity: 0.3, hounds: 3, pikeur: false, seed: 11,
+      beats: [{ a: { x: -8, z: 10 }, b: { x: 8, z: 12 } }, { a: { x: 8, z: 16 }, b: { x: -8, z: 18 } }, { a: { x: -6, z: 20 }, b: { x: 6, z: 22 } }],
+    });
+    for (let i = 0; i < 20 * 60 && pack.state()!.state === 'calm'; i++) step(1 / 60);
+    expect(pack.state()!.state).toBe('suspicious');
+    const lines = subtitle.mock.calls.map(([who, text]) => ({ who, text: String(text) }));
+    const hints = lines.filter((l) => l.text.includes('bis das Auge zu ist'));
+    expect(hints).toEqual([{ who: '', text: '[Knurren] Stehen bleiben oder ducken (C). Dann warten, bis das Auge zu ist.' }]);
+    // the plain growl caption (ctx.t is the key here) does not come up beside it
+    expect(lines.filter((l) => l.text === 'hunt.sound.growl')).toEqual([]);
+  });
+});
