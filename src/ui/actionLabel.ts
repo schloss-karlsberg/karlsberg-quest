@@ -90,14 +90,13 @@ function touchObjectiveText(text: string): string {
     .replace(/\b(?:Schleichen|[Dd]ucken) \(\{crouch\}\)/g, '„{crouch}“ antippen')
     .replace(/\bGeduckt \(\{crouch\}\) /g, '„{crouch}“ antippen, dann ')
     .replace(/\b[Hh]inlegen \(\{prone\}\)/g, '„{prone}“ antippen')
-    .replace(/(?:\bdie )?Laterne (?:anzünden|an) \(\{lantern\}\)/g, 'mit „{lantern}“ das Licht einschalten')
-    .replace(/(?:\bdie )?Laterne (?:löschen|aus) \(\{lantern\}\)/g, 'mit „{lantern}“ das Licht löschen')
+    .replace(/(?:\bdie )?Laterne (?:anzünden|an) \(\{lantern\}\)/g, '„{lantern}“ einschalten')
+    .replace(/(?:\bdie )?Laterne (?:löschen|aus) \(\{lantern\}\)/g, '„{lantern}“ ausschalten')
     .replace(/\bLaterne \(\{lantern\}\)/g, '„{lantern}“ antippen, falls sie brennt')
-    .replace(/\bmit „\{lantern\}“/g, (copy, offset: number, source: string) =>
-      offset === 0 || /[.!?] $/.test(source.slice(0, offset)) ? copy.replace('mit', 'Mit') : copy)
-    .replace(/ \(\{listen\} halten\)/g, ' · „{listen}“ gedrückt halten')
+    .replace(/ \(\{listen\} halten\)/g, ' · „{listen}“ halten')
     .replace(/ \(\{listen\}\)/g, ' mit „{listen}“')
-    .replace(/Weich Hundesprüngen aus \(\{dodge\}\)/g, 'Bei einem Hundesprung „{dodge}“ antippen');
+    .replace(/\{listen\} gedrückt halten/g, '„{listen}“ gedrückt halten')
+    .replace(/Weich Hundesprüngen aus \(\{dodge\}\)/g, 'Bei Sprüngen „{dodge}“ antippen');
 }
 
 /** Resolve controls in authored objective text using the active input mode. */

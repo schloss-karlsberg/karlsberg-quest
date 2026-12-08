@@ -6,7 +6,7 @@ addStrings('de', {
   'forage.hud.name': 'Kastanie',
   // one hint, the first time a chestnut is picked up; {key} is the key cap
   'forage.hint.throw': 'Kastanien kannst du werfen: {key} drücken. Halten zeigt die Flugbahn.',
-  'forage.hint.throw.touch': 'Kastanien kannst du werfen: „Kastanie“ antippen. Halten zeigt die Flugbahn.',
+  'forage.hint.throw.touch': 'Kastanien kannst du werfen: Tippe auf die Kastanie. Halten zeigt die Flugbahn.',
   // one hint, the first time the staff is in the hand
   // round 14 (R14-12): the hint names the key (or the touch button), like the throw hint
   'forage.hint.cut': 'Mit dem Stab ({key}) schlägst du Farn und Gestrüpp ab. Manchmal liegt eine Kastanie darunter.',

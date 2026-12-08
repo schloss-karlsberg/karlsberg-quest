@@ -136,7 +136,7 @@ it('names the finale controls on both keyboards and touch', () => {
   const objective = 'Hinlegen ({prone}) und die Laterne an ({lantern}). Nicht weglaufen';
   expect(objectiveInputText(objective, 'Q')).toBe('Hinlegen (X) und die Laterne an (L). Nicht weglaufen');
   expect(objectiveInputText(objective, 'Epoche', { touchMode: true }))
-    .toBe('„Hinlegen“ antippen und mit „Laterne“ das Licht einschalten. Nicht weglaufen');
+    .toBe('„Hinlegen“ antippen und „Laterne“ einschalten. Nicht weglaufen');
 });
 
 const runtimeHold = ['chronik.prompt.listen', 'chronik.prompt.both', 'action.regroup.hold', 'court.inspect.prompt'];
