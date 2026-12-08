@@ -50,6 +50,7 @@ Use the current text from `content/story/00-tour.story.json` with the existing c
 | `t13` | `marlene.t.messstab` | Marlene | Hier, nimm den Messstab mit. Beim Fest gibst du ihn mir zurück. |
 | `t2b` | `imhoff.t.foto` | Gerold Imhoff | Und jetzt ein Gruppenfoto. Du in der roten Jacke: Machst du eins? |
 | `t2b` | `imhoff.t.foto.danke` | Gerold Imhoff | Schön geworden. Danke! |
+| `t2b` | `imhoff.t.foto.spaeter` | Gerold Imhoff | Na gut, dann später eins. |
 | `t19` | `laub.t.probe` | Laub | Achtung. Das Wasser hat etwas mitgebracht. Den Stab, bitte. Schlagen Sie zu. |
 
 Round twenty (2026-12-08, the tour's first fifteen minutes): the three lines above need a clip
