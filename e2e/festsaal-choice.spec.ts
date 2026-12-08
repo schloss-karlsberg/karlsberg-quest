@@ -26,17 +26,20 @@ const LABEL: Record<string, string> = {
   nichts: 'Nichts nehmen. Hinaus.',
 };
 
-/** Draw the view at both sizes, attach each, and check what must be on screen in both. */
+/**
+ * Draw the view at both sizes and attach each picture BEFORE its checks run, so a red run still
+ * shows what was on screen. The checks inside are soft: one run gives all ten pictures.
+ */
 async function view(page: Page, info: TestInfo, name: string, check: (size: { width: number; height: number }) => Promise<void>): Promise<void> {
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
     await page.evaluate(() => window.kq!.screenshotReady(2));
-    await check(size);
     await info.attach(`festsaal-${name}-${size.width}x${size.height}`, {
       body: await page.screenshot({ timeout: ciScale(60_000) }),
       contentType: 'image/png',
     });
+    await check(size);
   }
 }
 
@@ -114,7 +117,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   // Hanne waits at the far end of the hall beside the door her handle came from, not in the middle of it
   expect(Math.hypot(r.hanne.x - door.x, r.hanne.z - door.z)).toBeGreaterThan(5.5);
   // her body is in (the model has loaded and faded in)
-  await expect.poll(() => page.evaluate(() => {
+  await expect.configure({ soft: true }).poll(() => page.evaluate(() => {
     const k = window.kq as Any;
     k.step(2);
     return k.npc.list().find((f: Any) => f.npc === 'hanne')?.alpha ?? 0;
@@ -122,20 +125,20 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await view(page, info, '1-entry', async () => {
     const now = await room(page);
     // never the way out as the first prompt, and no prompt of the room at all at the door
-    expect(now.offered).toBeNull();
-    expect(now.prompt).not.toContain('Nichts');
+    expect.soft(now.offered).toBeNull();
+    expect.soft(now.prompt).not.toContain('Nichts');
     // the camera has come through the door with the player: the character is whole
-    expect(now.camera.distance).toBeGreaterThan(1.7);
-    expect(now.camera.head).toBeGreaterThan(1.6);
+    expect.soft(now.camera.distance).toBeGreaterThan(1.7);
+    expect.soft(now.camera.head).toBeGreaterThan(1.6);
     // all three things are in the frame, in front of the lens
     for (const key of ['tuergriff', 'dukat', 'uhr']) {
       const at = now.screen[key]!;
-      expect(at.z, key).toBeLessThan(1);
-      expect(Math.abs(at.x), `${key} across`).toBeLessThan(0.97);
-      expect(Math.abs(at.y), `${key} up`).toBeLessThan(0.97);
+      expect.soft(at.z, key).toBeLessThan(1);
+      expect.soft(Math.abs(at.x), `${key} across`).toBeLessThan(0.97);
+      expect.soft(Math.abs(at.y), `${key} up`).toBeLessThan(0.97);
     }
     // Hanne is drawn whole: not at the lens, not between it and the player
-    expect(now.hanne.lens).toBe(1);
+    expect.soft(now.hanne.lens).toBe(1);
   });
 
   // walking in: the lens follows through the door, and the room offers nothing on the way
@@ -148,9 +151,9 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     }
     return seen;
   });
-  expect(walk.map((s) => s.offered)).toEqual(Array(8).fill(null));
-  expect(Math.min(...walk.map((s) => s.boom))).toBeGreaterThan(1.7);
-  expect(Math.min(...walk.map((s) => s.head))).toBeGreaterThan(1.6);
+  expect.soft(walk.map((s) => s.offered)).toEqual(Array(8).fill(null));
+  expect.soft(Math.min(...walk.map((s) => s.boom))).toBeGreaterThan(1.7);
+  expect.soft(Math.min(...walk.map((s) => s.head))).toBeGreaterThan(1.6);
 
   // ---- 2. the explanation is spoken, then the gauge of the time limit comes up -------------------
   const said = await page.evaluate(() => {
@@ -158,13 +161,13 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     for (let i = 0; i < 90 && !k.story.meters()['k3.wahl']; i++) k.step(30);
     return k.story.shown() as string[];
   });
-  expect(said).toEqual(expect.arrayContaining(['hanne.k3.05', 'laub.k3.festsaal_wahl']));
+  expect.soft(said).toEqual(expect.arrayContaining(['hanne.k3.05', 'laub.k3.festsaal_wahl']));
   r = await room(page);
-  expect(r.gauge).toBe(true);
-  expect(r.beat).toBe('k3_4');
-  await expect(page.getByTestId('gauge-k3.wahl')).toContainText('Hanne wartet');
+  expect.soft(r.gauge).toBe(true);
+  expect.soft(r.beat).toBe('k3_4');
+  await expect.soft(page.getByTestId('gauge-k3.wahl')).toContainText('Hanne wartet', { timeout: 2_000 });
   // the tracker names the three things and the way out
-  await expect(page.getByTestId('quest-tracker')).toContainText('Türgriff, Dukat oder Uhr');
+  await expect.soft(page.getByTestId('quest-tracker')).toContainText('Türgriff, Dukat oder Uhr', { timeout: 2_000 });
 
   // ---- 3. each thing: 1.3 m in front of it, the view a little to its left so that it shows
   // beside the character (the lens is over the right shoulder) -----------------------------------
@@ -178,33 +181,33 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     await stand(page, s.x + tx * 1.3, s.z + tz * 1.3, -tx * 1.3 - tz * 0.6, -tz * 1.3 + tx * 0.6, -12);
     await view(page, info, `2-${key}`, async () => {
       const now = await room(page);
-      expect(now.offered, key).toBe(key);
-      expect(now.prompt, key).toContain(LABEL[key]!);
-      await expect(page.getByTestId('gauge-k3.wahl')).toBeVisible();
-      expect(now.camera.head, `${key}: lens to head`).toBeGreaterThan(1.3);
-      expect(now.camera.lensSpace, `${key}: lens in the hall`).toBe(now.camera.space);
+      expect.soft(now.offered, key).toBe(key);
+      expect.soft(now.prompt, key).toContain(LABEL[key]!);
+      await expect.soft(page.getByTestId('gauge-k3.wahl')).toBeVisible({ timeout: 2_000 });
+      expect.soft(now.camera.head, `${key}: lens to head`).toBeGreaterThan(1.3);
+      expect.soft(now.camera.lensSpace, `${key}: lens in the hall`).toBe(now.camera.space);
       const at = now.screen[key]!;
-      expect(at.z, key).toBeLessThan(1);
-      expect(Math.abs(at.x), `${key} across`).toBeLessThan(0.9);
-      expect(Math.abs(at.y), `${key} up`).toBeLessThan(0.9);
+      expect.soft(at.z, key).toBeLessThan(1);
+      expect.soft(Math.abs(at.x), `${key} across`).toBeLessThan(0.9);
+      expect.soft(Math.abs(at.y), `${key} up`).toBeLessThan(0.9);
       // Hanne is drawn whole: she is not at the lens or between it and the player
-      expect(now.hanne.lens, `${key}: Hanne`).toBe(1);
+      expect.soft(now.hanne.lens, `${key}: Hanne`).toBe(1);
     });
     // from the edge of the reach, with the back to the thing: still offered (no facing test)
     await stand(page, s.x + tx * 1.25, s.z + tz * 1.25, tx, tz);
-    expect((await room(page)).offered, `${key} with the back to it`).toBe(key);
+    expect.soft((await room(page)).offered, `${key} with the back to it`).toBe(key);
   }
 
   // ---- 4. the way out: back at the stair door, turned to leave ----------------------------------
   const exit = r.spots.nichts!;
   await stand(page, door.x + door.nx * 1.0, door.z + door.nz * 1.0, door.nx, door.nz);
-  expect((await room(page)).offered).toBeNull();
+  expect.soft((await room(page)).offered).toBeNull();
   await stand(page, door.x + door.nx * 1.0, door.z + door.nz * 1.0, exit.out![0], exit.out![1], -6);
   await view(page, info, '3-door', async () => {
     const now = await room(page);
-    expect(now.offered).toBe('nichts');
-    expect(now.prompt).toContain(LABEL.nichts!);
-    await expect(page.getByTestId('gauge-k3.wahl')).toBeVisible();
+    expect.soft(now.offered).toBe('nichts');
+    expect.soft(now.prompt).toContain(LABEL.nichts!);
+    await expect.soft(page.getByTestId('gauge-k3.wahl')).toBeVisible({ timeout: 2_000 });
   });
 
   // ---- 5. the choice: E on the ducat -----------------------------------------------------------

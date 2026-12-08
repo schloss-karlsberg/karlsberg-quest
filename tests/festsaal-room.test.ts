@@ -5,8 +5,11 @@
  */
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
+import { EventBus } from '../src/core/events';
 import { CameraRig, type CameraWorld } from '../src/player/camera';
-import { PLAYER_RADIUS } from '../src/player/player';
+import type { Input } from '../src/player/input';
+import { PLAYER_RADIUS, Player } from '../src/player/player';
+import { type CameraSource, worldCamera } from '../src/player/worldCamera';
 import { FADE_NEAR } from '../src/player/seeThrough';
 import { buildInterior, lookOf } from '../src/systems/interiors/builder';
 import { EXIT_AFTER, ITEM_REACH, type FestsaalKey, type FestsaalSpot, festsaalOffer, festsaalSpots } from '../src/systems/interiors/festsaal';
@@ -35,15 +38,8 @@ function hall() {
   const standable = (x: number, z: number) =>
     w.spaceAt!(x, z, room.floor) === room.index && !w.collider.hits(x, z, PLAYER_RADIUS, room.floor) &&
     Math.hypot(x - hanne[0], z - hanne[1]) >= PERSON_CLEAR;
-  const world: CameraWorld = {
-    heightAt: (x, z, y) => w.heightAt(x, z, y),
-    blocked: (x, z, r, y) => w.collider.cameraHits(x, z, r, y),
-    ceiling: (x, z, y) => w.ceilingAt?.(x, z, y) ?? null,
-    space: (x, z, y) => w.spaceAt!(x, z, y),
-    walkSpace: (x, z, y) => w.cameraSpaceAt!(x, z, y),
-    doorCeiling: (x, z, y) => w.doorCeilingAt!(x, z, y),
-    doorView: (x, z, y, space) => w.doorViewAt!(x, z, y, space),
-  };
+  // the camera's world exactly as the game wires it (src/boot.ts uses the same function)
+  const world: CameraWorld = worldCamera(w as unknown as CameraSource);
   /** Into the hall along the entry door's normal (the door's normal points out of its room a). */
   const inward = entry.a === room.index ? -1 : 1;
   const into = { x: entry.nx * inward, z: entry.nz * inward };
@@ -235,6 +231,66 @@ describe('what the camera sees', () => {
       expect(shortest, `boom at ${side}`).toBeGreaterThan(1.7);
       // the character is drawn whole (it thins from FADE_NEAR m in)
       expect(nearest, `lens to head at ${side}`).toBeGreaterThan(FADE_NEAR + 0.3);
+    }
+  });
+
+  it('does so through the game\'s own Player and wiring, walking in and after a teleport or a load inside the door', () => {
+    // Round 22, first hosted run: the rig got the door view in the unit tests, which built their
+    // own camera world, and never in the game: the Player copied the world's camera hooks field by
+    // field and dropped the new one. The boom at the entry was 0.55 m. This runs the real Player.
+    const h = hall();
+    const { entry, into, w, room } = h;
+    const idle = { isDown: () => false, wasPressed: () => false, consumePress: () => false } as unknown as Input;
+    const player = new Player({
+      heightAt: (x, z) => w.heightAt(x, z), bounds: () => w.heightfield.bounds,
+      collide: (x, z, r) => w.collider.resolve(x, z, r), canFly: () => false,
+      surfaceAt: () => 'wood', coverAt: () => 0,
+      camera: worldCamera(w as unknown as CameraSource),
+    }, idle, new EventBus());
+    const camera = new PerspectiveCamera(70, 16 / 9, 0.2, 1000);
+    const yaw = Math.atan2(-into.x, -into.z);
+    const put = (s: number, side: number) => {
+      const x = entry.cx + into.x * s + entry.tx * side;
+      const z = entry.cz + into.z * s + entry.tz * side;
+      player.position.set(x, w.heightAt(x, z, room.floor), z);
+      w.interiorContext.player.position.copy(player.position);
+      player.yaw = yaw;
+      player.pitch = -0.15;
+    };
+    for (const reduced of [false, true]) {
+      player.reducedMotion = reduced;
+      // a teleport, a wake or a Continue a step inside the door, looking into the hall (what the
+      // hosted spec does): the first frame already has the boom through the door
+      for (const [s, side] of [[0.34, 0], [0.8, 0.3], [1.5, -0.4], [2.2, 0]] as const) {
+        put(s, side);
+        player.rig.reset();
+        player.applyCamera(camera, 1, 1 / 60);
+        expect(player.rig.debug.distance, `first frame ${s} m in (reduced motion ${reduced})`).toBeGreaterThan(1.7);
+        for (let i = 0; i < 90; i++) player.applyCamera(camera, 1, 1 / 60);
+        expect(player.rig.debug.distance, `settled ${s} m in`).toBeGreaterThan(1.7);
+        expect(player.rig.debug.head, `settled ${s} m in`).toBeGreaterThan(FADE_NEAR + 0.3);
+      }
+      // walking in from the landing
+      put(-2, 0);
+      player.rig.reset();
+      let shortest = Infinity;
+      for (let s = -2; s <= 5; s += 3.2 / 60) {
+        put(s, 0);
+        player.applyCamera(camera, 1, 1 / 60);
+        if (s > 0.2) shortest = Math.min(shortest, player.rig.debug.distance);
+      }
+      expect(shortest, `walking in (reduced motion ${reduced})`).toBeGreaterThan(1.7);
+    }
+    // and without the door view the same Player is pressed into the door, as before
+    const { doorViewAt } = w;
+    w.doorViewAt = null;
+    try {
+      put(0.34, 0);
+      player.rig.reset();
+      player.applyCamera(camera, 1, 1 / 60);
+      expect(player.rig.debug.distance).toBeLessThan(0.8);
+    } finally {
+      w.doorViewAt = doorViewAt;
     }
   });
 

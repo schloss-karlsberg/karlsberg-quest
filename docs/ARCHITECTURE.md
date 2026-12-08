@@ -250,7 +250,8 @@ lens is passed over) and `space` (`world.spaceAt`:
 space, so no lens through a door, the Durchfahrt or into a stair block; the one exception is
 `doorView`, interiors' `doorViewAt`: through the double door of a `festsaal` room the lens may
 stay up to 2.8 m beyond the opening, inside its width, and a boom whose shoulder side ends at the
-jamb swings in behind the head, so the camera follows the player through that door) end it; terrain does not:
+jamb swings in behind the head, so the camera follows the player through that door; the game
+and the tests wire all of these hooks through `src/player/worldCamera.ts`) end it; terrain does not:
 rising ground **cranes** the boom up (the lift `max(deficit / t) · length`, ≤ 2.6 m, else the boom
 ends where it still fits) → in at once, out gently → an enemy within 1.3 m of the lens lifts it
 over the body (≤ 1.3 m) → ground and ceiling clamps → the view is the player's yaw and pitch with
