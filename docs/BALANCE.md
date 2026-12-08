@@ -612,10 +612,12 @@ even if it starts before impact.
 | Roll back from the 2.6 m fist | 7.1 m to 3 m, sprint 0.66 s | 2.01 s |
 | Roll sideways from the fist | 5.2 m to 3 m, sprint 0.36 s | 1.71 s |
 | Walk out of the 3.8 m stomp | 4.7 m to 3 m, walk 0.53 s | 1.53 s |
-| Stand within reach | No return needed | 1.00 s before any knockback |
+| Stay in reach | No return needed | 1.00 s |
+| Take the fist standing at 2.6 m | Up to 1.2 m knockback, then 0.8 m walking | Up to about 1.50 s |
 
 The strike animation finishes 0.16 s after impact. The following recovery and
 its visible crust tag now last 2.2 s. The backward-roll bot sees each close
 wind-up, waits 0.35 s after recovery starts and sprints back into Wuchthieb
 range. It landed in 2 of 121 windows before the change and 100 of 119 after
-it, across the three regular marker-route fights.
+it, across the three regular marker-route fights. After the falling-stone correction the
+same bot landed in 88 of 101 windows.

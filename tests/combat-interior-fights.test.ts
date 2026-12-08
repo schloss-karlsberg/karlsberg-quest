@@ -20,7 +20,7 @@ import { spawnGroup } from '../src/systems/quests/logic';
 import { lineFree } from '../src/world/route';
 import { grounds } from './campaign-wayfinding-fixture';
 import { contentEncounters } from './combat-encounters';
-import { GOOD, HESITANT, markerLevel, markerRow, markerTable, type MarkerSpec } from './combat-marker-bots';
+import { GOOD, HESITANT, markerLevel, markerRow, markerRun, markerTable, type MarkerSpec } from './combat-marker-bots';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const WALL_R = 0.3;
@@ -182,10 +182,16 @@ describe('fights inside the palace', () => {
     expect(enc.extra).toMatchObject({ escorts: [], wave: [] });
     const spec: MarkerSpec = { name: 'k3_3 Prunktreppe (crouched)', enc, level: markerLevel('q.k3.festsaal', 'glut'), weapon: 'item.stab.silber', balsam: 1, crouched: true };
     expect(spec.level).toBe(8);
+    const { sim } = markerRun(spec);
+    const field = enc.field!;
+    sim.sync(enc.era, field.time, field.x, field.z);
+    const pack = sim.live().filter((enemy) => enemy.group === enc.group);
+    expect(pack).toHaveLength(4);
+    expect(pack.filter((enemy) => enemy.elite)).toMatchObject([{ title: 'Glutkern', maxHp: 125 }]);
     const rows = [GOOD, HESITANT].map((bot) => markerRow(spec, bot));
     console.log(markerTable(rows));
     expect(rows[0]).toMatchObject({ wins: 10, knockouts: 0 });
-    expect(rows[1]!.wins).toBeGreaterThanOrEqual(9);
+    expect(rows[1]).toMatchObject({ wins: 10, knockouts: 0 });
     expect(rows[1]!.damage).toBeLessThanOrEqual(110);
   });
 });

@@ -305,6 +305,7 @@ export class ProgressionCore {
 
   /** Take items out of the pack (a thrown chestnut). Returns how many were there to take. */
   remove(id: string, count = 1): number {
+    if (this.env.item(id)?.kind === 'weapon') return 0;
     const s = this.s;
     const took = Math.min(this.count(id), Math.max(0, Math.round(count)));
     if (took <= 0) return 0;

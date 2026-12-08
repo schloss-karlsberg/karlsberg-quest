@@ -5,6 +5,7 @@
  */
 import { type BufferGeometry, type Material, type Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import tour from '../content/story/00-tour.story.json';
 import { ENEMIES } from '../src/rpg/enemies';
 import { COLLECTIONS, ITEMS, LOOT, itemDef } from '../src/rpg/items';
 import { LEVEL_XP, MAX_LEVEL, TALENTS, charmSlots, deriveStats, weaponPower } from '../src/rpg/stats';
@@ -162,6 +163,21 @@ describe('items and equipment', () => {
     ]);
     expect(t.slice.inventory[staff]).toBe(1);
     expect(t.slice.equipped.weapon).toBe(staff);
+  });
+
+  it('keeps the Tour’s granted staff equipped and in the pack through the campaign', () => {
+    const t = setup();
+    const lesson = tour.beats.find((beat) => beat.id === 't19')!;
+    const grant = lesson.enter!.find((action) => action.do === 'item' && 'item' in action);
+    const staff = grant && 'item' in grant ? String(grant.item) : '';
+    expect(staff).toBe('item.stab.esche');
+    expect(t.core.grantItem(staff, 1, { reason: 'story:tour' })).toBe(1);
+    expect(t.core.unequip(staff)).toBe(false);
+    expect(t.core.remove(staff)).toBe(0);
+    t.slice = structuredClone(t.slice);
+    t.core.restore();
+    expect(t.slice.equipped.weapon).toBe(staff);
+    expect(t.core.count(staff)).toBe(1);
   });
 
   it('a weapon equips itself only when it is stronger', () => {

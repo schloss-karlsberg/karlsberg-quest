@@ -488,7 +488,8 @@ A group of **three or more** in the past (not today, not a boss) is a pack:
   caches the marker's line passed within 2–10 m of (`poi.k4-west.1`, `poi.k4-hinauf.2`,
   `poi.k4-standpunkt.1`) stand 27–36 m off it, outside what the guards and their escorts notice
   (`ROUTE_CACHES`; `tests/travel-cache-margin.test.ts` walks the real marker legs). A cache fight
-  is something the player turns off the path for. The Pächter's three Steinfresser are tier 2 too.
+  is something the player turns off the path for. The Tour grants and equips the Messstab, and
+  weapons stay in the pack through subsequent chapters. The Pächter's three Steinfresser are tier 2 too.
 - **Era hazards** (`hazardOf` / `HAZARD`): in a pack fight, every 6.5 s: **1793-07 Glut** — two 2.3 m
   rings fill for 1.4 s with embers falling into them, then burn (10 to you, 30 % of their HP to
   enemies, elites half); **1796 Steinschlag** — one 2.1 m ring for 1.5 s, a dressed block falls onto
@@ -1419,7 +1420,7 @@ hunt already uses; it sounds while the key is down.
 - The hounds prop themselves up when the horn is raised and settle one after another with the
   notes, the last with the third; then all are down and their eyes are out. With reduced motion
   nobody moves and the eyes go out one pair at a time.
-- A player who does nothing for **25 s** hears Jost once (`jost.k4.09`); **12 s** later the horn
+- A player who does nothing for **25 s** hears Jost once (`jost.k4.09`); **12 s** after his line finishes, the horn
   sounds by itself. The idle clock restarts with every press and waits while a line is spoken or
   the conversation is open.
 - After the third note Jost's last line (`jost.k4.08`) is heard out, he and the hounds fade, and
@@ -1440,7 +1441,7 @@ to Soll. A player who walks hears the `k4-magazin` remarks. Test: `tests/k4-walk
 
 - The horn uses the listen key (E, Aktion on touch) and takes it from Jost while the prompt shows.
   The game has no gamepad input; the hold is bound to the action, so a later mapping covers it.
-- Note length 2.2 s, breath 0.6 s, idle help after 25 s and 12 s (`HORN_BLOW`).
+- Note length 2.2 s, breath 0.6 s, idle prompt after 25 s and automatic playing 12 s after the prompt finishes (`HORN_BLOW`).
 - An early release costs only the note in the air.
 - Notes are not saved: a reload asks for all three again.
 - The Museum ending's hint reads „Die Jagd bleibt abgeblasen“ now that the player has blown the
