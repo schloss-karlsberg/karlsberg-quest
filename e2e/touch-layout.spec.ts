@@ -444,11 +444,9 @@ for (const { width, height, touch } of [
     await waitForHooks(page, ['quests', 'combat']);
     await page.evaluate((touch) => {
       const k = window.kq!;
-      k.ctx.settings.update((s) => {
-        s.touchControls = touch ? 'on' : 'off';
-        s.reducedMotion = true;
-        s.minimap = true;
-      });
+      k.ctx.settings.update((s) => { s.touchControls = touch ? 'on' : 'off'; }, 'touchControls');
+      k.ctx.settings.update((s) => { s.reducedMotion = true; }, 'reducedMotion');
+      k.ctx.settings.update((s) => { s.minimap = true; }, 'minimap');
       k.setEra('1789');
       k.ctx.ui.hud.show(true);
       k.ctx.ui.modals.closeAll();
@@ -481,6 +479,7 @@ for (const { width, height, touch } of [
         return {
           atMostTwo: text.offsetHeight <= Math.ceil(2 * Number.parseFloat(getComputedStyle(text).lineHeight)),
           whole: text.scrollWidth <= text.clientWidth + 1 && r.bottom <= column.bottom + 1,
+          bounds: [r.top, r.bottom, column.bottom, document.querySelector('.kq-dock-vitals')?.getBoundingClientRect().top],
           overlaps: blockers.filter((other) => {
             const b = other.getBoundingClientRect();
             return getComputedStyle(other).visibility === 'visible' &&
@@ -489,7 +488,9 @@ for (const { width, height, touch } of [
           }).map((other) => other.className),
         };
       });
-      expect(geometry).toEqual({ atMostTwo: true, whole: true, overlaps: [] });
+      expect(geometry, `${goal.quest} ${JSON.stringify(geometry.bounds)}`).toMatchObject({
+        atMostTwo: true, whole: true, overlaps: [],
+      });
     }
   });
 }
@@ -581,6 +582,13 @@ test.describe('production phone layout', () => {
     await id('dialogue').locator('.kqs-skip').tap();
     await finishDialogue();
     // Round thirteen (R13-4): before the first touch the stick's place is shown, clear of the arc.
+    // The test steps the caption clock to a quiet HUD rather than waiting at a frozen view.
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.settings.update((s) => { s.subtitles = false; }, 'subtitles');
+      for (let i = 0; i < 10 && k.ctx.ui.hud.subtitleLines; i++) k.step(60);
+      k.ctx.settings.update((s) => { s.subtitles = true; }, 'subtitles');
+    });
     await fits('stick hint', [id('touch-stick-ghost')], [id('touch-attack'), id('touch-dodge'), id('touch-interact')], true);
 
     expect(await page.evaluate(() => window.kq!.quests!.accept('q.k1.lohn'))).toBe(true);
