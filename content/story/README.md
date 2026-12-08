@@ -176,7 +176,7 @@ clue's triggered line to reserve reading time before the next action (see the ph
 
 **`sameEra` reactions.** On a chapter or beat reaction, `sameEra: true` drops the reaction's pending
 (delayed) actions when a shift starts or the era changes, instead of running them in the other era.
-Queued and active lines from those reactions also expire. K2 uses it for Jost's horn lead-in and the Ehrenhof retry, so the
+Queued and active lines from those reactions also expire. K2 uses it for Jost's horn lead-in and the pack's arming, so the
 parforce pack never spawns in the present.
 
 **Chapter 3 recovery.** The Festsaal restages its objects while the choice is still open in July
