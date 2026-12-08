@@ -80,7 +80,7 @@ const COMPACT_ARROW_BLOCKERS = [
 ].join(', ');
 type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 const ARROW_SIDE = 35;
-const ARROW_ABOVE = 26;
+const ARROW_ABOVE = 34;
 const ARROW_BELOW = 48;
 
 function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } {
@@ -115,7 +115,7 @@ export class HuntOverlay {
   private readonly caughtRule: HTMLElement;
   private readonly arrows: Arrow[] = [];
   private compact = false;
-  private blockerPoll = 0;
+  private blockerPollAt = 0;
   private blockerWidth = 0;
   private blockerHeight = 0;
   private blockerNodes: Element[] = [];
@@ -242,7 +242,7 @@ export class HuntOverlay {
       a.width = -1;
       // A new cue can share the frame with a new HUD element before the regular poll.
       // All of that frame's cues share the same refreshed bounds.
-      this.blockerPoll = 0;
+      this.blockerPollAt = 0;
     }
     if (a.angle !== angleDeg) a.width = -1;
     a.key = key;
@@ -262,11 +262,12 @@ export class HuntOverlay {
     }
   }
 
-  private updateBlockers(w: number, h: number, dt: number): boolean {
+  private updateBlockers(w: number, h: number): boolean {
     const resized = w !== this.blockerWidth || h !== this.blockerHeight;
-    this.blockerPoll -= dt;
-    if (!resized && this.blockerPoll > 0) return false;
-    this.blockerPoll = 0.25;
+    // HUD layout can change while the visual game clock is held (Pause or a requested frame).
+    const now = performance.now();
+    if (!resized && now < this.blockerPollAt) return false;
+    this.blockerPollAt = now + 250;
     const visible = [...document.querySelectorAll(COMPACT_ARROW_BLOCKERS)].filter((el) => el.checkVisibility());
     const changed = visible.length !== this.blockerNodes.length || visible.some((el, i) => el !== this.blockerNodes[i]);
     if (changed) {
@@ -313,9 +314,9 @@ export class HuntOverlay {
     this.compact = compact;
     const active = compact && o.showArrows ? this.arrows.filter((a) => a.life > dt) : [];
     const countChanged = active.length !== this.compactArrowCount;
-    if (countChanged && !this.compactArrowCount) this.blockerPoll = 0;
+    if (countChanged && !this.compactArrowCount) this.blockerPollAt = 0;
     this.compactArrowCount = active.length;
-    const blockersChanged = active.length > 0 && this.updateBlockers(w, h, dt);
+    const blockersChanged = active.length > 0 && this.updateBlockers(w, h);
     const blockers = active.length && (blockersChanged || countChanged || layoutChanged ||
       active.some((a) => a.width !== w || a.height !== h)) ? [...this.blockerBoxes] : null;
     for (const a of this.arrows) {
