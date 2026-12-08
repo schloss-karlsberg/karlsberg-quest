@@ -492,3 +492,31 @@ describe('long lines turn pages (round twenty, R20-7)', () => {
     expect(boxOf(presenter)).toBe(intro);
   });
 });
+
+it('restarts a line put aside for a payout from its beginning, text and recording (train 30)', () => {
+  const clip = { playing: true, done: false, pause: vi.fn(), start: vi.fn(), stop: vi.fn() };
+  const clips = {
+    preload: vi.fn(),
+    take: (id: string) => ({ id, seconds: 6, buffer: {} }),
+  } as unknown as PresenterOptions['clips'];
+  const playClip = vi.fn(() => clip);
+  const voice = { playClip } as unknown as PresenterOptions['voice'];
+  let payout = false;
+  const { presenter, shown } = setup(false, () => payout, { voice, clips, reducedMotion: () => false });
+  presenter.enqueue(line('grau', { text: 'Sehen Sie das Grau am Rand? Das ist der Steinfraß. Wo er steht, lösen sich die Steine auf.' }));
+  for (let i = 0; i < 2 * 60; i++) presenter.update(1 / 60);
+  expect(presenter.current?.id).toBe('grau');
+  payout = true;
+  presenter.deferForPayout();
+  expect(presenter.current).toBeNull();
+  expect(clip.stop).toHaveBeenCalledOnce();
+  for (let i = 0; i < 5 * 60; i++) presenter.update(1 / 60);
+  expect(presenter.current).toBeNull();
+  payout = false;
+  presenter.update(1 / 60);
+  expect(presenter.current?.id).toBe('grau');
+  // the recording starts again from the top, and the typing is back at the first words
+  expect(playClip).toHaveBeenCalledTimes(2);
+  expect((presenter as unknown as { cur: { typed: number } }).cur.typed).toBeLessThan(5);
+  expect(shown).toEqual(['grau']);
+});
