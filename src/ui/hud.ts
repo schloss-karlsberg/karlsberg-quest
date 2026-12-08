@@ -400,9 +400,9 @@ export class Hud {
    * at once (`owner`, e.g. the story's "Q – Zeitwechsel" and the Chronik's "E – Untersuchen"): the
    * most recently set one is shown, and clearing yours reveals the one below instead of hiding all.
    */
-  prompt(key: string | null, text?: string, owner = '_', opts: { low?: boolean; objective?: boolean } = {}): void {
+  prompt(key: string | null, text?: string, owner = '_', opts: { low?: boolean; objective?: boolean; fight?: boolean } = {}): void {
     this.prompts.delete(owner);
-    if (key || text) this.prompts.set(owner, { key, text: text ?? '', low: !!opts.low, objective: !!opts.objective });
+    if (key || text) this.prompts.set(owner, { key, text: text ?? '', low: !!opts.low, objective: !!opts.objective, fight: !!opts.fight });
     this.renderPrompt();
   }
 
@@ -441,6 +441,8 @@ export class Hud {
     // Touch shows no key cap: words written to follow one start the line („Halten – Lauschen“).
     const copy = this.touchIcon && !name ? touchPromptCopy(top.text) : top.text;
     this.promptEl.replaceChildren(...(cap ? [cap] : []), h('span.kq-prompt-copy', [name, copy]));
+    // A prompt that teaches a fighting control stays readable in the fight it is for (styles.css).
+    this.promptEl.classList.toggle('kq-prompt--fight', top.fight);
     this.promptEl.classList.add('show');
   }
 
@@ -461,7 +463,7 @@ export class Hud {
   }
 
   private readonly promptBlocks = new Set<string>();
-  private readonly prompts = new Map<string, { key: string | null; text: string; low: boolean; objective: boolean }>();
+  private readonly prompts = new Map<string, { key: string | null; text: string; low: boolean; objective: boolean; fight: boolean }>();
   private promptTop: string | null = null;
 
   objectivePrompt(): boolean {

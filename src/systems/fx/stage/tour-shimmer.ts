@@ -4,8 +4,10 @@
  * Nobody in the group notices. FIKTION: a foreshadowing of the time shift, not a reconstruction;
  * the outline is a plain long front with a raised middle block, drawn by hand on a canvas.
  *
- * One pale plane far out on the bearing to the palace, drawn over the trees (no depth test),
- * facing the visitor. Reduced motion: a steady fade in and out without the flicker; reduced flash
+ * One pale plane far out on the bearing to the palace, drawn over the trees (no depth test: the
+ * distant tree cards would hide it), facing the visitor. Strokes carry it; the fill stays faint
+ * (SHIMMER_FILL), so it reads as an outline seen through the trunks and not as three white boxes
+ * over them (review of round twenty, hand play at low quality). Reduced motion: a steady fade in and out without the flicker; reduced flash
  * caps its brightness.
  */
 import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
@@ -14,6 +16,8 @@ import { type Piece, clamp01, smooth } from './common';
 
 /** Seconds: fade in, hold, fade out. */
 export const SHIMMER = { rise: 0.7, hold: 1.7, fall: 0.8 } as const;
+/** Opacity of the blocks' fill under the strokes. */
+export const SHIMMER_FILL = 0.14;
 const DIST = 260;
 const WIDTH = 210;
 const HEIGHT = 42;
@@ -34,7 +38,7 @@ export const SHIMMER_SECONDS = SHIMMER.rise + SHIMMER.hold + SHIMMER.fall;
 function drawOutline(c: CanvasRenderingContext2D, w: number, h: number): void {
   c.clearRect(0, 0, w, h);
   c.strokeStyle = 'rgba(255, 248, 226, 1)';
-  c.fillStyle = 'rgba(255, 244, 214, 0.42)';
+  c.fillStyle = `rgba(255, 244, 214, ${SHIMMER_FILL})`;
   c.shadowColor = 'rgba(255, 236, 190, 1)';
   c.shadowBlur = 14;
   c.lineWidth = 4;

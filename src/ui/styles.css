@@ -400,6 +400,10 @@ body {
 body.kq-in-combat .kq-prompt.show {
   opacity: 0;
 }
+/* except a prompt that teaches the fight's own controls (the tour's first fight: attack, dodge) */
+body.kq-in-combat .kq-prompt.show.kq-prompt--fight {
+  opacity: 1;
+}
 .kq-prompt kbd {
   font-family: var(--sc);
   border: 1px solid rgba(239, 230, 210, 0.7);

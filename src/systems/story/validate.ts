@@ -449,8 +449,10 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         if (a.npc !== undefined && (!isStr(a.npc) || !ID_RE.test(a.npc))) err(file, where, 'prompt npc must name a person');
         if (a.touch !== undefined) {
           if (!isStr(a.touch)) err(file, where, 'prompt touch must be a text');
-          // an interact prompt's text labels the Aktion button on a touch screen
-          else if (touchPromptIcon(storyPromptKey({ touchMode: true, bindings: DEFAULT_BINDINGS }, a), a.touch) === 'interact') {
+          // an interact prompt's text labels the Aktion button on a touch screen; a prompt for
+          // another action (attack, dodge) names its own button and is not a label
+          else if ((a.action === undefined || a.action === 'interact' || a.action === 'listen') &&
+            touchPromptIcon(storyPromptKey({ touchMode: true, bindings: DEFAULT_BINDINGS }, a), a.touch) === 'interact') {
             if (a.touch.length > 22) warn(file, where, `prompt touch '${a.touch}' is longer than the Aktion button (22 characters)`);
           }
           // a stick or button prompt only shows in the phone prompt lane: two short lines at 640×360

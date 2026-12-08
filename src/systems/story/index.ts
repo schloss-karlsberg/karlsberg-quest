@@ -51,6 +51,9 @@ import { lineFree } from '../../world/route';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
 import { SKILL_REMARK_LATER } from '../skills/logic';
 import { inTourArrival } from './tourBeats';
+
+/** Story prompts for these actions teach a fighting control and show during the fight. */
+export const FIGHT_PROMPT_ACTIONS: ReadonlySet<string> = new Set(['attack', 'dodge', 'bannlicht', 'quickUse', 'lockOn']);
 import { type Action, type Checkpoint, type ChoiceAction, type Condition, type EndingId, type FlagValue, type LookTime, type MeterAction, type NpcAction, type PromptAction, type StoryFile, isWalkAction } from './types';
 import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from './shiftAnchor';
 import { clearWakeSpot } from './wakeSpot';
@@ -2180,6 +2183,9 @@ class StoryRuntime {
     const key = storyPromptKey(this.ctx.input, p);
     const text = this.promptTouch && p.touch ? p.touch : p.text ?? '';
     if (p.action === 'shift' || p.key === 'Q') this.ctx.ui.hud.prompt(key ?? null, text, 'story', { objective: true });
+    // The tour's first fight teaches attack and dodge while the fight is on: the combat HUD
+    // hides other prompts then, these must stay (review of round twenty's tour package).
+    else if (p.action && FIGHT_PROMPT_ACTIONS.has(p.action)) this.ctx.ui.hud.prompt(key ?? null, text, 'story', { fight: true });
     else this.ctx.ui.hud.prompt(key ?? null, text, 'story');
   }
 
