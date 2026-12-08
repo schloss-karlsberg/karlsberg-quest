@@ -47,7 +47,8 @@ function hall() {
 }
 
 describe('where the four things are', () => {
-  it('keeps the way out on the threshold of the stair door and every thing far from it and from each other', () => {
+  // Build the shipped hall before checking all four placements.
+  it('keeps the way out on the threshold of the stair door and every thing far from it and from each other', { timeout: 12_000 }, () => {
     const { spots, spot, entry, doors } = hall();
     expect(spots.map((s) => s.key).sort()).toEqual(['dukat', 'nichts', 'tuergriff', 'uhr']);
     const exit = spot('nichts');
@@ -360,7 +361,8 @@ describe('what the camera sees', () => {
     expect(w.doorViewAt!(e.cx - h.into.x * 3.4, e.cz - h.into.z * 3.4, room.floor, room.index)).toBe(false);
   });
 
-  it('shows the player and each thing with nobody and nothing in between', () => {
+  // Settle the camera at every approach and facing for each choice.
+  it('shows the player and each thing with nobody and nothing in between', { timeout: 12_000 }, () => {
     const h = hall();
     const { spot, hanne, room, standable } = h;
     const hanneFeet = { x: hanne[0], y: room.floor, z: hanne[1] };

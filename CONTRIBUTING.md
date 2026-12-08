@@ -136,10 +136,17 @@ Pull requests from forks run the full suite anyway.
   when it is ready for review, and as a draft before that. About five agent pull requests are open
   at once at most: before you open another, get an open one merged by reviewing it.
 - **A pile of ready pull requests** goes in as one train. Branch `integrate/<name>` from
-  `origin/main`, merge each reviewed head with a merge commit
-  (`git merge --no-ff -m "Merge pull request #N from schloss-karlsberg/<branch>" <head-sha>`),
+  `origin/main`, merge each reviewed head with `scripts/release/train-merge.sh <N> [<head-sha>]`,
   resolve the seams, run the four gates, push, and open one pull request from that branch. It is
   one queue entry with one full run, and GitHub marks every pull request in it as merged.
+- **Train merge commits feed the changelog.** The script's merge commit is titled
+  `<PR title> (#N)` (a Conventional Commit, never "Merge pull request …") and lists, in
+  release-please's nested-commit blocks, the PR's `feat`/`fix`/`perf`/`docs` commits that are
+  committed (committer date) before the latest release commit. release-please reads `main` newest first by date and stops at
+  the last release commit, so without these two parts a branch that lived across a release loses
+  its older commits from `CHANGELOG.md` and from the version bump (v0.12.1 lost 24 changelog commits
+  this way). If a release lands while a train is open, rebuild the train from the new `origin/main`;
+  merging `main` into it is not enough. `docs/RELEASE.md` §0b has the details.
 - **A failed queue run is never re-run.** Its branch is gone, so the result would count for
   nothing. Fix the pull request and queue it again. GitHub removes the failing entry and rebuilds
   the entries behind it, so the first one that fails is the one to look at.
@@ -471,7 +478,9 @@ docs(release): how to cut a release
   leave it out.
 - **Merges into `main`** use `git merge --no-ff`, and the merge commit's summary is itself a
   conventional summary for the whole branch (e.g. `feat(touch): touch controls phase 1`), not
-  "Merge branch …". On GitHub, use "Squash and merge" or keep the PR title as the merge summary.
+  "Merge branch …". In a train, `scripts/release/train-merge.sh` writes it from the PR title
+  (see "How a pull request merges"). On GitHub, use "Squash and merge" or keep the PR title as
+  the merge summary.
   That summary is what release-please reads for `CHANGELOG.md` and the GitHub Release: `feat`,
   `fix`, `perf` and `docs` appear there; `refactor`, `test`, `build`, `ci` and `chore` stay hidden.
 - The PR title is checked by the "PR title" workflow (`.github/workflows/pr-lint.yml`).

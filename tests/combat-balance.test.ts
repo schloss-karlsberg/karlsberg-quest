@@ -198,6 +198,7 @@ describe('combat balance per content encounter', () => {
 });
 
 describe('required campaign fights with main-quest gear and unspent talents', () => {
+  // Keep all 50 seeds and the full novice retries and practiced fights per encounter.
   it.each(markerRouteFights())('$name lets a novice win within three tries and rewards practiced play', ({ build, enc, boss, balsam }) => {
     const seeds = Array.from({ length: 50 }, (_, i) => i + 1);
     const novice = seeds.map((seed) => humanAttempts(build, enc, seed, { ...NOVICE, balsam }));
@@ -216,7 +217,7 @@ describe('required campaign fights with main-quest gear and unspent talents', ()
     expect([...novice, ...competent.map((r) => [r])].every(([first]) => first!.phaseTwoNewAttack)).toBe(true);
     expect(novice.filter((r) => r.some((a) => a.windupSwings > 0)).length).toBeGreaterThanOrEqual(40);
     expect(competent.filter((r) => r.hitsTaken > 0).length).toBeGreaterThanOrEqual(45);
-  });
+  }, 25_000);
 
   // Lower bounds from the tour and preceding mandatory payouts and kills. Each level is specified
   // before the encounter's XP, without side quests, bonuses, drops or Codex XP.

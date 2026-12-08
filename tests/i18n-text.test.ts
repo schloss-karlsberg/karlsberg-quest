@@ -39,7 +39,8 @@ function contentLeftovers(text: unknown, file: string, path: string[] = []): str
 }
 
 describe('German player-facing text', () => {
-  it('keeps English UI words and retired surveyor terms out of registered translations', async () => {
+  // Load and scan the complete runtime translation registry.
+  it('keeps English UI words and retired surveyor terms out of registered translations', { timeout: 12_000 }, async () => {
     const registrations = vi.spyOn(i18n, 'addStrings');
     let featureTables: Record<string, string>[];
     try {

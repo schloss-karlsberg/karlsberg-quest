@@ -8,6 +8,7 @@ To be folded into `docs/RELEASE.md` (branch `release/pages-prep`) as the section
 | `private/mailmap.txt` (untracked) | old author email to the GitHub noreply address |
 | `private/replace-text.txt` (untracked) | exact rules for the home path and the owner's first name in old blobs and commit messages |
 | `publish.sh` | every later publish until the in-place rewrite: fresh `--no-local` clone of main → rewrite → verify → fast-forward push (never force); `--dry-run` stops before the push |
+| `train-merge.sh` | merge one PR into a train with a message release-please reads: PR title as the subject, nested blocks for commits older than the latest release (`docs/RELEASE.md` §0b "Trains and release-please"); `--print` shows the message only |
 | `setup-github.sh` | `gh repo create`, discussions, topics, push, Pages, private vulnerability reporting |
 
 `private/mailmap.txt` and `private/replace-text.txt` hold the strings they remove, so they are

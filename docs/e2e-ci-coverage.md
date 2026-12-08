@@ -905,6 +905,86 @@ restore. For a hosted single-job comparison on the same commit, dispatch Gates w
 `gh workflow run gates.yml -f unit_baseline=true --ref <branch>`. Local `pnpm test`
 still discovers and runs all files in one invocation.
 
+#### Round 13 hunt split and timeout audit
+
+The hunt cases are distributed across four files. The Karlslust file also covers the Bleiche
+approach. The chases file covers the frost patrol, the scripted chases and the present-day
+drive. The two July files divide both patrol routes by how the player responds to a warning.
+Both keep the authored walk and parameter matrices. Runtime Vitest collection before and after
+the split found 45 names each, with an empty sorted diff.
+
+Use the `wallMs` field in each shard artifact for the Vitest wall. For the Gates result, measure
+from the workflow attempt's start timestamp through completion of the final `Gates` job. This
+includes runner startup, dependency setup and the final report. Use the job and step timestamps
+to identify waits for runners and stalls during setup. A manual dispatch measures from dispatch,
+and a rerun measures from its own attempt start.
+
+| Before split | Vitest shard walls (s), 1 / 2 / 3 / 4 | Gates result (s) | Wait or setup on the critical path |
+| --- | --- | ---: | --- |
+| [48060664780, attempt 3](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48060664780/attempts/3) | 236.0 / 78.5 / 69.6 / 83.7 | 282 | Shard 1 reached Vitest 32 s after the attempt started |
+| [48082307185](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48082307185) | 143.5 / 76.9 / 88.4 / 55.0 | 188 | Shard 1 reached Vitest after 27 s |
+| [48084386990](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48084386990) | 185.6 / 104.2 / 73.7 / 69.4 | 767 | Shard 2 reached Vitest after 647 s, including a stalled pnpm cache restore |
+| [48102104629, train 31](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48102104629) | 123.4 / 55.2 / 90.8 / 105.4 | 237 | Shard 1 reached Vitest after 28 s. The aggregate job started 69 s after that shard finished |
+
+The [first hunt split run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48103082517)
+passed the aggregate check for all 305 files. Its Vitest shard walls were
+93.0 / 69.0 / 60.9 / 52.3 s. The indoor wayfinding file occupied 91.1 s on shard 1.
+The July indoor scenario now runs in its own file, preserving all five indoor cases.
+Gates took 326 s. Shard 1 started 83 s after dispatch and spent 133 s in setup before
+Vitest ran.
+
+The [July indoor split run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48104456025)
+passed all 306 files and returned Gates in 142 s. Vitest shards took
+52.3 / 74.8 / 69.9 / 99.3 s. The two July hunt files shared the final shard and were
+its two longest files, at 96.0 and 95.8 s. The refreshed weights take the median of
+the two green runs for each hunt file and use the first measured time for each new
+indoor file. With those weights the two July hunt files start on different shards.
+
+The calibrated commit passed Gates three times in a row under three minutes. Each run
+checked 306 files (4,677 passed cases and five pre-existing skips). Two shard samples
+were below the 60 s lower end of the target band. The longest sample was 95.8 s.
+
+| Calibrated Gates attempt | Vitest shard walls (s), 1 / 2 / 3 / 4 | Gates result (s) | Shard startup / aggregate wait (s) |
+| --- | --- | ---: | --- |
+| [48105179242, attempt 1](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48105179242/attempts/1) | 93.8 / 70.6 / 86.3 / 55.2 | 140 | 13 / 3 |
+| [48105179242, attempt 2](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48105179242/attempts/2) | 90.9 / 95.8 / 66.8 / 67.1 | 145 | 15 / 3 |
+| [48105179242, attempt 3](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48105179242/attempts/3) | 68.6 / 66.1 / 89.5 / 54.4 | 160 | 13 / 24 |
+
+For timeout headroom, divide the effective test timeout by the case duration from the
+artifact. The table follows the ten tightest cases in the first hunt split run.
+Each retained its walk, camera positions or simulation samples. Further samples can
+change the order, so compare the worst duration for each case across comparable runs.
+
+| Case | Before timeout / wall (s) | Before | After timeout / slowest wall (s) | After |
+| --- | ---: | ---: | ---: | ---: |
+| checks room directions in k3 | 90 / 53.35 | 1.69× | 280 / 62.23 | 4.50× |
+| recovers from every round-3 stall and follows the Nordflügel passage to Hanne | 15 / 6.05 | 2.48× | 45 / 8.14 | 5.53× |
+| leads around B03 to the Waffensammlung from either end of its passage | 30 / 11.90 | 2.52× | 80 / 19.99 | 4.00× |
+| keeps every Karlslust hound on its dry beat while nobody comes near (TASK-240 review) | 30 / 11.42 | 2.63× | 75 / 17.41 | 4.31× |
+| F-35: in the Küchenhof by the Nordflügel stairs the lens never ends up inside the wing | 5 / 1.89 | 2.65× | 15 / 3.16 | 4.74× |
+| walks from the Hofgärtner’s table to the inspection point around the west end | 5 / 1.87 | 2.67× | 20 / 2.30 | 8.70× |
+| bounds ground-search work while the player stands in the burning Ehrenhof | 5 / 1.77 | 2.82× | 20 / 2.60 | 7.69× |
+| Schuldbuch lets a novice win within three tries and rewards practiced play | 5 / 1.74 | 2.88× | 25 / 2.62 | 9.54× |
+| Steinbrecher lets a novice win within three tries and rewards practiced play | 5 / 1.67 | 2.99× | 25 / 1.90 | 13.13× |
+| checks each k1 quest marker leg from the preceding objective or giver | 180 / 57.92 | 3.11× | 300 / 59.28 | 5.06× |
+
+Three route cases outside that list were already tight on the slowest of five green hosted runs
+(the three calibrated attempts and PR head runs 48107253852 and 48114014551; the last ran on
+slower runners, up to 1.4× the earlier durations). Their allowances aim for about 4× that slowest
+duration, so a real slowdown still fails:
+
+| Case | Before timeout | Slowest wall (s) | After timeout | After |
+| --- | ---: | ---: | ---: | ---: |
+| checks each k3 quest marker leg from the preceding objective or giver | 180 | 98.3 | 400 | 4.07× |
+| checks each k2 quest marker leg from the preceding objective or giver | 180 | 65.2 | 300 | 4.60× |
+| walks back from the dam to Landremont’s missed memory | 20 | 11.7 | 50 | 4.28× |
+
+Local train 31 baseline on a machine reporting 18 logical CPUs and load below 8 was 73.96 s
+for `pnpm test` (302 files and 4,682 cases, all passed). The local configuration keeps Vitest's
+default fork pool and worker selection (17 available workers on that machine). For a future local comparison on a busy machine, try an
+explicit lower `--maxWorkers` to test for contention. The round 13 package allows one full local
+run, so it uses hosted runs for the after measurement.
+
 The browser plan still builds Vite once and shares `e2e-dist` with Quick and all regular
 shards. The Chromium cache key is scoped to the runner OS, architecture and Playwright
 version, so unrelated lockfile changes can use it. A restored legacy key with the same
