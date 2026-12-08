@@ -527,9 +527,11 @@ for (const { width, height, touch } of [
         const ticks = await feed.evaluateAll((rows, touchMode) => {
           const prompt = document.querySelector(touchMode ? '.kq-t-btn.interact.lit' : '.kq-prompt.show');
           const pill = prompt?.getBoundingClientRect();
+          const map = document.querySelector('.kq-minimap');
+          const blockers = [pill, map?.checkVisibility() ? map.getBoundingClientRect() : undefined];
           return { prompt: !!pill && pill.width > 0 && pill.height > 0, rows: rows.map((row) => {
             const r = row.getBoundingClientRect();
-            const overlap = pill && r.left < pill.right && r.right > pill.left && r.top < pill.bottom && r.bottom > pill.top;
+            const overlap = blockers.some((b) => b && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top);
             return { text: row.textContent, fits: r.width > 0 && r.left >= 0 && r.top >= 0 &&
               r.right <= innerWidth && r.bottom <= innerHeight && !overlap };
           }) };
