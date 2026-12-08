@@ -906,6 +906,18 @@
       "priority": 10
     },
     {
+      "id": "laub.k2.augen.dunkel",
+      "speaker": "laub",
+      "text_de": "Halt. Runter, und bleiben Sie dunkel. Dann am Rand zur Hecke.",
+      "trigger": {
+        "event": "story:beat",
+        "chapter": "k2",
+        "beat": "2.2"
+      },
+      "once": true,
+      "priority": 10
+    },
+    {
       "id": "echo.k2.orangerie.01",
       "speaker": "diener",
       "text_de": "Die Wagen sind gepackt, seit drei Tagen schon. Und Pferde zum Wechseln stehen auf dem ganzen Weg nach Mannheim.",

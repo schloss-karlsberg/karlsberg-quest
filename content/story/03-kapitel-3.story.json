@@ -555,7 +555,7 @@
           "legacyRecovery": true,
           "when": { "all": [{ "era": "1793-07" }, { "flag": "k3.hinaus_retry" }] },
           "repeat": true,
-          "do": [{ "do": "teleport", "x": 1262.7, "z": -1126.3, "yaw": 260 }]
+          "do": [{ "do": "teleport", "x": 1262.7, "z": -1126.3, "y": 346.2, "yaw": 260 }]
         },
         {
           "id": "flucht-ab-vestibuel",

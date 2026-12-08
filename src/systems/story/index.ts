@@ -1253,7 +1253,7 @@ class StoryRuntime {
         return;
       }
       case 'teleport':
-        runTeleport(a, ctx.state.mutable.flags, (x, z, yaw) => this.teleport(x, z, yaw));
+        runTeleport(a, ctx.state.mutable.flags, (x, z, yaw, y) => this.teleport(x, z, yaw, y));
         ctx.player.writeState(ctx.state.mutable.player);
         return;
       case 'card':
@@ -1609,8 +1609,8 @@ class StoryRuntime {
     ctx.state.notify('story');
   }
 
-  private teleport(x: number, z: number, yawDeg?: number): void {
-    this.ctx.player.teleport(x, z, yawDeg === undefined ? undefined : (-yawDeg * Math.PI) / 180);
+  private teleport(x: number, z: number, yawDeg?: number, y?: number): void {
+    this.ctx.player.teleport(x, z, yawDeg === undefined ? undefined : (-yawDeg * Math.PI) / 180, y);
     this.ctx.world.forest.invalidate();
   }
 
@@ -1869,7 +1869,14 @@ class StoryRuntime {
     if (!inside) this.hubLeft = true;
     if (homeToastDue({ inside, left: this.hubLeft, shown: this.hubToastShown, chapter: this.slice.chapter })) {
       this.hubToastShown = true;
-      ui.toast(t('story.home.enterToast'), 3200);
+      // a toast queued behind a line is dropped if the player has walked on before it shows (train 30:
+      // „Quelle – hier ist es sicher“ came up at the Ehrenhof); the next walk back in says it again
+      const text = t('story.home.enterToast');
+      ui.toast(text, 3200, () => {
+        if (this.inHub) return text;
+        this.hubToastShown = false;
+        return null;
+      });
     }
   }
 

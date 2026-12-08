@@ -426,6 +426,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         break;
       case 'teleport':
         if (!isNum(a.x) || !isNum(a.z)) err(file, where, 'teleport needs x/z');
+        if (a.y !== undefined && !isNum(a.y)) err(file, where, 'teleport y must be a number');
         if (a.onceFlag !== undefined && !isStr(a.onceFlag)) err(file, where, 'teleport onceFlag must be a flag name');
         break;
       case 'card':

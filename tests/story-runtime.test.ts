@@ -1340,7 +1340,7 @@ describe('the frost patrol on Continue', () => {
     });
     const radio = game.dialogue();
     const warning = vi.fn();
-    game.events.on('dialogue:say', ({ id }) => { if (id === 'laub.k2.augen') warning(); });
+    game.events.on('dialogue:say', ({ id }) => { if (id === 'laub.k2.augen' || id === 'laub.k2.augen.dunkel') warning(); });
     game.player.teleport(1500, -542);
     game.events.emit('game:start', { resumed: true });
     game.tick();
@@ -2358,7 +2358,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     for (let i = 0; i < 12; i++) game.tick(0.25);
     expect(game.state.state.flags['k2.augen']).toBe(true);
     const heardIds = () => heard.mock.calls.map(([line]) => line.id);
-    expect(heardIds().includes('laub.k2.augen')).toBe(!crouched);
+    const warned = heardIds().some((id) => id === 'laub.k2.augen' || id === 'laub.k2.augen.dunkel');
+    expect(warned).toBe(!crouched);
 
     dialogue.flush();
     game.player.setStance('stand');
@@ -2366,6 +2367,24 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     for (let i = 0; i < 12; i++) game.tick(0.25);
     expect(game.state.state.flags['k2.patrol_clear']).toBe(true);
     expect(heardIds()).not.toContain('laub.k2.aufstehen');
+  });
+
+  it.each([true, false])('never tells the player to put out a dark lantern at the frost patrol (lit: %s)', async (lit) => {
+    const initial = createInitialState();
+    initial.era = '1793-02';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2' };
+    const game = await boot(initial, { reducedMotion: true });
+    const heard = vi.fn();
+    game.events.on('dialogue:say', heard);
+    game.player.stats.lanternLit = lit;
+    game.player.setStance('stand');
+    game.player.teleport(1500, -542);
+    game.events.emit('game:start', { resumed: true });
+    for (let i = 0; i < 12; i++) game.tick(0.25);
+    expect(game.state.state.flags['k2.augen']).toBe(true);
+    const lines = heard.mock.calls.map(([line]) => line as { id?: string; text: string });
+    expect(lines.map((line) => line.id)).toContain(lit ? 'laub.k2.augen' : 'laub.k2.augen.dunkel');
+    if (!lit) expect(lines.filter((line) => /Licht aus|Laterne aus/.test(line.text))).toEqual([]);
   });
 
   it('gives one mid-route remark when slipping dark and low around the frost patrol', async () => {
@@ -3539,6 +3558,33 @@ it('retries the Festsaal escape after a fire catch without changing the saved ch
   expect(game.state.state.systems.story?.beat).toBe('k3_6');
 });
 
+it('puts the Festsaal retry on the vestibule floor, not on the Festsaal above it (train 30)', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  Object.assign(initial.flags, { 'shift.allowed': true, 'shift.target': initial.era,
+    'shift.x': 1210, 'shift.z': -1114, 'shift.r': 25, 'festsaal.took': 'nichts', 'choice.k3.objekt': 'nichts' });
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  // Like the interiors hook: from afar, without a storey hint, the palace's floor there is the clue
+  // room's (the Festsaal, 351.4); with a hint the floor nearest it (the vestibule, 346.2).
+  const inPalace = (x: number, z: number) => Math.abs(x - 1264) < 12 && Math.abs(z + 1127) < 12;
+  const floor = (x: number, z: number, yHint?: number) => !inPalace(x, z) ? 345 : yHint !== undefined && yHint < 348.8 ? 346.2 : 351.4;
+  const player = game.player as unknown as { position: { x: number; y: number; z: number }; teleport(x: number, z: number, yaw?: number, yHint?: number): void };
+  player.teleport = (x, z, _yaw, yHint) => Object.assign(player.position, { x, z, y: floor(x, z, yHint) });
+  game.initQuests();
+  game.player.teleport(1266, -1127);
+  game.start();
+  game.state.mutable.flags['interior.building'] = 'KB-B01';
+  game.events.emit('player:caught', { by: 'fire' });
+  game.tick(3);
+  expect(game.era.current).toBe('today');
+  game.state.mutable.flags['interior.building'] = '';
+  game.era.set('1793-07');
+  game.tick();
+  expect(game.player.position.x).toBeCloseTo(1262.7, 0);
+  expect(game.player.position.y).toBeCloseTo(346.2, 1);
+});
+
 // An empty lantern returns the player through the story's own curtain, not `player:caught`.
 it('retries the Festsaal escape after the lantern runs dry in the burning palace', async () => {
   const initial = createInitialState();
@@ -3605,4 +3651,35 @@ it('resolves the visitor’s chosen name in the shipped Marlene dialogue state a
   for (let frame = 0; frame < 500 && radio.state().dialogue?.id !== 'marlene.k4.ruf'; frame++) game.tick(0.1);
   expect(radio.state().dialogue).toMatchObject({ id: 'marlene.k4.ruf', text: 'Kim? Kim! Die Suppe wird kalt!' });
   expect(game.storyLayer.byTestId('dialogue')?.textContent).toContain('Kim? Kim! Die Suppe wird kalt!');
+});
+
+it('drops „hier ist es sicher“ when the player has left the Quelle before the toast could show (train 30)', async () => {
+  const initial = createInitialState();
+  initial.era = 'today';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_8' };
+  const game = await boot(initial, { reducedMotion: true });
+  const hud = { inAction: false, receiptBlocked: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  game.events.emit('game:start', { resumed: true });
+  const tick = (s: number) => { for (let i = 0; i < s * 10; i++) { game.tick(0.1); cards.tick(0.1); } };
+  const safe = () => hud.showToast.mock.calls.filter(([text]) => text === 'Quelle – hier ist es sicher.');
+  game.player.teleport(1059.3, -833.1);
+  tick(1);
+  game.player.teleport(1059.3 + 60, -833.1);
+  tick(1);
+  // a caption holds the toast slot while the player walks back in and straight out again
+  let held = true;
+  cards.dialogueOpen = () => held;
+  game.player.teleport(1059.3, -833.1);
+  tick(1);
+  game.player.teleport(1216, -1110);
+  tick(1);
+  held = false;
+  tick(5);
+  expect(safe()).toEqual([]);
+  // the next walk back in still says it
+  game.player.teleport(1059.3, -833.1);
+  tick(5);
+  expect(safe()).toHaveLength(1);
 });

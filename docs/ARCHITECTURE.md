@@ -2870,7 +2870,10 @@ Contextual hints still expire when their place or explicit condition stops apply
 
 Room title notices are tied to the player's current room visit. A delayed notice is
 discarded if the player leaves before it first appears.
+The Quelle's „hier ist es sicher“ toast follows the same rule: queued behind a line, it is dropped
+when the player has walked out of the Quelle before it shows, and the next walk back in says it.
 
-Ground guidance can advance a bend when the player is already on its next walkable leg.
+A ground bend advances through the shortcut rule: once a later route point is in clear sight the
+marker moves on, so cutting a corner by a few metres does not hold it (train 30 play check).
 Entering the destination wing releases the saved exterior approach. A beacon for a clue
 already in the Chronik retires while its quest receipt settles.

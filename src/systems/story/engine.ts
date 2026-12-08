@@ -184,10 +184,10 @@ export function runsOnResume(a: Action): boolean {
   return a.onResume ?? !ONE_SHOT.has(a.do);
 }
 
-export function runTeleport(action: TeleportAction, flags: Record<string, FlagValue>, teleport: (x: number, z: number, yaw?: number) => void): void {
-  const { onceFlag, x, z, yaw } = action;
+export function runTeleport(action: TeleportAction, flags: Record<string, FlagValue>, teleport: (x: number, z: number, yaw?: number, y?: number) => void): void {
+  const { onceFlag, x, z, yaw, y } = action;
   if (onceFlag && flags[onceFlag]) return;
-  teleport(x, z, yaw);
+  teleport(x, z, yaw, y);
   if (onceFlag) flags[onceFlag] = true;
 }
 
