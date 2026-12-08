@@ -670,6 +670,21 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     }
   });
 
+  it('lets the group photo lapse with a word from Gerold (R22d-1)', () => {
+    const h = harness();
+    h.engine.goto('tour', 't2b');
+    for (let i = 0; i < 43; i++) h.tick();
+    expect(h.beat()).toBe('t2b');
+    expect(h.said).not.toContain('imhoff.t.foto.spaeter');
+    for (let i = 0; i < 4 && h.beat() === 't2b'; i++) h.tick();
+    expect(h.said).toContain('imhoff.t.foto.spaeter');
+    expect(h.said).not.toContain('imhoff.t.foto.danke');
+    expect(h.beat()).toBe('t3');
+    // a late photo after the shrug draws no thanks
+    h.ev('photo:good', { id: 'tour.gruppe', stars: 3 });
+    expect(h.said).not.toContain('imhoff.t.foto.danke');
+  });
+
   it('t10 prepares the sneak prompt and objective at once, including on Continue', () => {
     const setup = tour.beats.find((b) => b.id === 't10')!.enter!;
     expect(setup.map((a) => a.do)).toEqual(['flag', 'npc', 'sound', 'cinematic', 'prompt', 'objective']);

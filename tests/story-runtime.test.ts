@@ -524,8 +524,12 @@ const completionBeat: Record<string, string> = {
   'q.k4.steinplatz': 'k4_7', 'q.k4.standpunkt': 'k4_10', 'q.k4.stellen': 'k4_13',
   'q.k4.zeichen': 'k4_8', 'q.k4.graeben': 'k4_8', 'q.k4.pacht': 'k4_8',
 };
-/** Turn-ins that land in a climax beat (the Strohmann's ends k3_2 and k3_3 begins). */
-const HELD_BY_CLIMAX = new Set(['q.k3.strohmann', 'q.k3.lehnstuhl', 'q.k4.standpunkt', 'q.k4.stellen']);
+/**
+ * Turn-ins that land in a climax beat. Not the Strohmann's (it ends k3_2) nor the Lehnstuhl's (in
+ * k3_3): the way up the stair is no climax, so their payout and level card show within seconds,
+ * before the Festsaal (train 31: they waited through the whole palace).
+ */
+const HELD_BY_CLIMAX = new Set(['q.k4.standpunkt', 'q.k4.stellen']);
 const campaignQuests = loadBundledQuests().filter(({ data }) => !data.test)
   .flatMap(({ data }) => data.quests.map((quest) => ({ quest, chapter: data.chapter })));
 
@@ -1228,9 +1232,9 @@ it('marks the climax beats of the campaign and nothing in the tour', () => {
   expect(marked('01-kapitel-1.story.json')).toEqual(['k1_13', 'k1_14', 'k1_14b', 'k1_14c']);
   expect(marked('02-kapitel-2.story.json')).toEqual(['k2_8', 'k2_10', 'k2_11']);
   // Not k3_2 (review of PR 222): the Strohmann's beat is open ground with side quests in it (the
-  // Kabinett, after the grey book), and k3_3 to k3_5 follow it marked, so a payout earned there
-  // waited through the whole burning palace until the garden.
-  expect(marked('03-kapitel-3.story.json')).toEqual(['k3_3', 'k3_4', 'k3_5', 'k3_8']);
+  // Kabinett, after the grey book). Not k3_3 either (train 31): the Strohmann's payout and level
+  // card come on the way up the stair, within seconds of the fight, not after the whole palace.
+  expect(marked('03-kapitel-3.story.json')).toEqual(['k3_4', 'k3_5', 'k3_8']);
   expect(marked('04-kapitel-4.story.json')).toEqual(['k4_6', 'k4_9', 'k4_10', 'k4_11', 'k4_12', 'k4_13', 'k4_13b']);
   expect(marked('05-enden.story.json')).toEqual(['e1', 'e2', 'e3']);
 });
