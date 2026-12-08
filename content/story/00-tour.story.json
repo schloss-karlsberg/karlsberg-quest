@@ -168,7 +168,7 @@
         {
           "id": "station1-xp",
           "when": { "any": [{ "flag": "tour.gruppenfoto" }, { "flag": "tour.gruppenfoto.fertig" }] },
-          "do": [{ "do": "xp", "amount": 10, "reason": "story:tour", "label": "Erste Station geschafft" }]
+          "do": [{ "do": "xp", "amount": 10, "reason": "story:tour", "label": "Am Treffpunkt" }]
         }
       ],
       "timerWhile": { "not": { "photo": { "within": 8 } } },
@@ -486,7 +486,7 @@
           ] },
           "do": [
             { "do": "cue", "id": "codex:unlock", "data": { "fact": "cx.41" } },
-            { "do": "toast", "text": "Im Codex: Die Karlsbergquelle und ihr Bach.", "ms": 3400, "receipt": true }
+            { "do": "toast", "text": "Neu im Codex: Die Karlsbergquelle.", "ms": 3400, "receipt": true }
           ]
         }
       ],

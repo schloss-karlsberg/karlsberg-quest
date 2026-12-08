@@ -23,13 +23,13 @@ This is the single, living source of truth for the game. It lives in the repo, n
 | Version | Date | Change |
 | --- | --- | --- |
 | unreleased | 2026-12-08 | **Turn-in dialogue.** Same-tick lines from one speaker keep their order and routine remarks yield to required speech. |
-| unreleased | 2026-12-08 | **Return guidance.** Tschifflik-Terrasse leads immediately on returning to the present. Optional travel advice waits for seven quiet seconds without progress toward the lead. |
+| unreleased | 2026-12-08 | **Return guidance.** Tschifflik-Terrasse leads immediately on returning to the present. Optional travel advice waits for seven quiet seconds without progress toward the lead, or twelve quiet seconds of walking towards it, so it is deferred, never lost. |
 | unreleased | 2026-12-08 | **Current objectives.** Delayed quest banners shorten to the title after progress, and completed tour arrival and photo objectives retire as they happen. |
 | unreleased | 2026-12-08 | **Schuldbuch lesson.** Laub tells the player to open the seal with Bannlicht and then strike. |
 | unreleased | 2026-12-08 | **Deer guidance.** The crouch cue starts at the deer objective in view. Approach and photo cues follow in order. The optional chestnut cue waits for a photo attempt, and the marker sits beside the animals. |
 | unreleased | 2026-12-08 | **Weiher walk.** Looking back after Gerold’s remark unlocks the Codex entry on the spring and its stream while the group walks on. |
 | unreleased | 2026-12-08 | **First station XP.** The group photo or its lapse pays 10 XP and the tour’s completion grant is 539 XP. |
-| unreleased | 2026-12-08 | **Tour camera.** The viewfinder appears as the phone comes up and names the shutter. E, click and touch Aktion take the picture. |
+| unreleased | 2026-12-08 | **Tour camera.** The viewfinder appears as the phone comes up and names the shutter. E, click and the touch shutter (Auslöser) take the picture. |
 | unreleased | 2026-12-08 | **First Foliant.** A hold-and-release lesson and a slower attack teach Wuchthieb. Quest escorts dissolve with their defeated group. Two caches near the Zwinger route field at most three enemies. |
 | unreleased | 2026-12-08 | **Die Enge.** An amber boundary and Laub’s opening line explain where to fight. The pack warns on the first outward crossing before it can bite. |
 | unreleased | 2026-12-08 | **Sniffing hounds.** On the four sneak patrols, a hound lifts its head and „Schnüffelt · still“ tells a crouched, dark player when to stop. Moving nearby during the sniff draws the ordinary growl, and walking on through that growl brings the chase: crouching does not answer the nose, keeping still does. |
