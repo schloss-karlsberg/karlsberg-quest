@@ -1065,3 +1065,11 @@ passes when a synchronous render/readback crosses 64 ms. Further shots in that
 session use sight rays. The overshoot of one already-issued WebGL pass is
 included in the measured duration. This policy was tested with a simulated
 slow readback. Device GPU time remains unmeasured.
+
+
+## Campaign wayfinding fixtures
+
+The five route-heavy campaign suites share the decoded terrain, palace shell, indoor plans,
+building inputs and light grids within each test file. Each traversal still gets its own player
+and navigation state, and each world gets fresh collision overlays, fire state and save state.
+The route assertions continue to use the shipped collision geometry.

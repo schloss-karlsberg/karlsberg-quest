@@ -38,6 +38,62 @@ import { loadPalaceData, loadPalaceFootprints } from './interiors-fixture';
 import { interiorGame } from './interiors-runtime-fixture';
 import { loadWorldData } from './world-data';
 
+// Each file uses one real palace shell, terrain and catalogue. Reuse their derived data while
+// every grounds() call still gets a fresh collider overlay, PlanQuery, player and systems state.
+const sharedShell = vi.hoisted(() => ({ openings: null as readonly unknown[] | null }));
+vi.mock('../src/systems/interiors/shell', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/systems/interiors/shell')>();
+  const cache = new WeakMap<Parameters<typeof real.extractOpenings>[0], ReturnType<typeof real.extractOpenings>>();
+  return { ...real, extractOpenings: ((geometry, buildings) => {
+    const existing = cache.get(geometry);
+    if (existing) return existing;
+    const value = real.extractOpenings(geometry, buildings);
+    cache.set(geometry, value);
+    return value;
+  }) satisfies typeof real.extractOpenings };
+});
+
+vi.mock('../src/systems/interiors/layout', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/systems/interiors/layout')>();
+  const plans = new Map<string, ReturnType<typeof real.buildPlan>>();
+  return { ...real, buildPlan: ((input) => {
+    // Only the runtime plan of the shared shell uses this cache. All of these worlds have the
+    // same catalogue and fixed terrain for each mode, including the intact passage floor.
+    if (!sharedShell.openings || input.openings !== sharedShell.openings) return real.buildPlan(input);
+    let plan = plans.get(input.mode);
+    if (!plan) plans.set(input.mode, plan = real.buildPlan(input));
+    return plan;
+  }) satisfies typeof real.buildPlan };
+});
+
+vi.mock('../src/systems/interiors/builder', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/systems/interiors/builder')>();
+  const buildings = new WeakMap<Parameters<typeof real.buildInterior>[0], Map<string, ReturnType<typeof real.buildInterior>>>();
+  return { ...real, buildInterior: ((plan, id, look, terrain) => {
+    let cache = buildings.get(plan);
+    if (!cache) buildings.set(plan, cache = new Map());
+    const key = JSON.stringify([id, look]);
+    let data = cache.get(key);
+    if (!data) cache.set(key, data = real.buildInterior(plan, id, look, terrain));
+    // The builder data supplies collision and rendering inputs. Geometry, fire and materials
+    // are still created afresh by interiors for each world.
+    return data;
+  }) satisfies typeof real.buildInterior };
+});
+
+vi.mock('../src/systems/interiors/lightmap', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/systems/interiors/lightmap')>();
+  const grids = new WeakMap<Parameters<typeof real.bakeLight>[0], Map<string, ReturnType<typeof real.bakeLight>>>();
+  return { ...real, bakeLight: ((plan, id, sun, cell) => {
+    let cache = grids.get(plan);
+    if (!cache) grids.set(plan, cache = new Map());
+    const key = JSON.stringify([id, sun.x, sun.y, sun.z, cell]);
+    let grid = cache.get(key);
+    if (!grid) cache.set(key, grid = real.bakeLight(plan, id, sun, cell));
+    return grid;
+  }) satisfies typeof real.bakeLight };
+});
+
 export type Spot = { x: number; z: number; y?: number; room?: string | null };
 export type Arrival = (player: Vector3, world: ReturnType<typeof grounds>) => boolean;
 export const inRange = (point: Spot, radius: number): Arrival =>
@@ -75,6 +131,10 @@ export function placements(node: unknown): Placement[] {
 }
 
 const palace = new Palace();
+const { rooms, footprints } = loadPalaceData();
+const openGroundRings = footprints.map((f) => OPEN_GROUND.includes(f.id) ? [] : f.ring);
+const footprintsById = new Map(footprints.map(({ id }, index) => [id, index]));
+const dressing = new Map<string, ReturnType<SetBuilder['build']>['solids']>();
 export let shippedPlan: ReturnType<typeof buildPlan>;
 export let ruinPlan: ReturnType<typeof buildPlan>;
 beforeAll(async () => {
@@ -82,13 +142,14 @@ beforeAll(async () => {
   vi.stubGlobal('ProgressEvent', class extends Event {});
   const glb = readFileSync(new URL('../public/data/palace/buildings.glb', import.meta.url));
   await palace.load(`data:application/octet-stream;base64,${glb.toString('base64')}`, loadPalaceFootprints());
-  const { rooms, footprints, h1789 } = loadPalaceData();
+  const { h1789 } = loadWorldData();
   const detailed = new Set(footprints.filter((f) => f.interior === 'detailed').map((f) => f.id));
   const byIndex = new Map(palace.buildings.filter((b) => detailed.has(b.id)).map((b) => [b.index, b.id]));
   const openings = extractOpenings(palaceMesh(palace.object)!.geometry, byIndex);
   const inputs = { rooms, footprints, terrain: (x: number, z: number) => h1789.heightAt(x, z), openings };
   shippedPlan = buildPlan({ ...inputs, mode: 'intact' });
   ruinPlan = buildPlan({ ...inputs, mode: 'ruin' });
+  sharedShell.openings = openings;
 });
 
 /** A remote outdoor leg can use the shipped terrain and solid shells without streaming rooms. */
@@ -97,11 +158,10 @@ export function grounds(era: Era, gateOpen: boolean, extraSet?: string, withInte
   initial.era = era;
   const g = interiorGame(initial, true, palace, withInteriors);
   const w = g.ctx.world;
-  const footprints = g.ctx.data.footprints.buildings;
-  const index = (id: string) => footprints.findIndex((f) => f.id === id);
+  const index = (id: string) => footprintsById.get(id) ?? -1;
   const mode = ERA_INFO[era].palace;
   const overlay = w.collider.overlay;
-  Object.assign(w, { collider: new FootprintCollider(footprints.map((f) => OPEN_GROUND.includes(f.id) ? [] : f.ring)) });
+  Object.assign(w, { collider: new FootprintCollider(openGroundRings) });
   w.collider.overlay = overlay;
   w.collider.enabled = mode === 'intact';
   w.collider.keep = mode === 'ruin' ? new Set(RUIN_KEEP.map(index)) : new Set();
@@ -117,9 +177,14 @@ export function grounds(era: Era, gateOpen: boolean, extraSet?: string, withInte
   w.heightAt = (x, z, y) => w.floorPatch?.(x, z, w.heightfield.heightAt(x, z)) ?? heightAt(x, z, y);
   const sets = [...SETS, ...WORLD_SETS.filter((set) => set.id === extraSet)];
   for (const set of sets.filter((s) => s.eras.includes(era))) {
-    const builder = new SetBuilder((x, z) => w.heightfield.heightAt(x, z));
-    set.build(builder, { era, gateOpen: Number(gateOpen) });
-    w.collider.setSolids(set.id, builder.build(set.id).solids);
+    const key = JSON.stringify([set.id, era, gateOpen]);
+    let solids = dressing.get(key);
+    if (!solids) {
+      const builder = new SetBuilder((x, z) => w.heightfield.heightAt(x, z));
+      set.build(builder, { era, gateOpen: Number(gateOpen) });
+      dressing.set(key, solids = builder.build(set.id).solids);
+    }
+    w.collider.setSolids(set.id, solids);
   }
   if (withInteriors) interiors.frame(0, g.ctx);
   if (withInteriors && mode !== 'hidden') {
