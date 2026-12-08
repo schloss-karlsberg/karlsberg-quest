@@ -209,12 +209,18 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
     k.lantern!.toggle(false);
     k.ctx.player.setStance('crouch');
     k.hunt!.placeInView(0, 10, 125);
-    k.step(45);
+    // the announcement comes within 0.6 s once the caption box has room for its teaching line
+    for (let i = 0; i < 40 && !k.hunt!.sim()!.sniffLeft; i++) k.step(15);
+    k.step(15);
   }, ALLEE);
   await drawOnce(page);
   const box = await page.evaluate(() => {
     const k = window.kq!;
-    return { lines: [...document.querySelectorAll('.kq-subtitles .line')].map((el) => el.textContent), dialogue: k.ctx.ui.cards.dialogueOpen?.() };
+    const hud = k.ctx.ui.hud;
+    return {
+      lines: [...document.querySelectorAll('.kq-subtitles .line')].map((el) => el.textContent),
+      shown: hud.subtitleLines, sounds: hud.captionLines, dialogue: k.ctx.ui.cards.dialogueOpen?.(), time: k.hunt!.sim()!.time,
+    };
   });
   expect(await meterState(page), JSON.stringify(box)).toMatchObject({ cue: 'sniff', label: 'Schnüffelt · still', pulse: false });
   await expect(page.locator('.kq-hunt-nose')).toBeVisible();
