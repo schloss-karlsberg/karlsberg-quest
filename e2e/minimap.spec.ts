@@ -198,7 +198,7 @@ test.describe('tall landscape touch layout', () => {
 test.describe('small landscape phone', () => {
   test.use({ viewport: { width: 667, height: 375 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
 
-  test('minimap fits beside the controls and dialogue inside the safe area', async ({ page }) => {
+  test('minimap fits beside the controls and dialogue inside the safe area', async ({ page }, info) => {
     await page.goto(PLAY);
     await applyCampaignHud(page, 'k3/k3_4');
     await waitForHooks(page, ['story']);
@@ -220,7 +220,8 @@ test.describe('small landscape phone', () => {
     await expect(action).toBeVisible();
     await expect(action).toHaveClass(/\blit\b/);
     await expect(action).toContainText(PROMPT);
-    await expectHudLayout(page, 'minimap with dialogue and touch controls');
+    await expectHudLayout(page, 'minimap with notice and touch controls at 667×375');
+    await info.attach('minimap with notice 667x375', { body: await page.screenshot(), contentType: 'image/png' });
     const toastBox = (await toast.boundingBox())!;
     const actionBox = (await action.boundingBox())!;
     expect(actionBox.width).toBeGreaterThan(160);
@@ -278,7 +279,7 @@ test.describe('small landscape phone', () => {
 test.describe('shortest landscape phone', () => {
   test.use({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true });
 
-  test('a lit action hides the map and returns its space to dialogue and notices', async ({ page }) => {
+  test('a lit action hides the map and returns its space to dialogue and notices', async ({ page }, info) => {
     await page.goto(PLAY);
     await applyCampaignHud(page, 'k3/k3_4');
     await waitForHooks(page, ['story']);
@@ -303,7 +304,8 @@ test.describe('shortest landscape phone', () => {
     await expect(action).toHaveClass(/\blit\b/);
     await expect(minimap).toBeHidden();
     expect((await sampleMinimap(page, 1)).calls.fillText).toBe(0);
-    await expectHudLayout(page, 'Aktion with minimap hidden');
+    await expectHudLayout(page, 'Aktion with minimap hidden at 568×320');
+    await info.attach('Aktion 568x320', { body: await page.screenshot(), contentType: 'image/png' });
     const wider = (await dialogue.boundingBox())!;
     const raised = (await toast.boundingBox())!;
     const pill = (await action.boundingBox())!;

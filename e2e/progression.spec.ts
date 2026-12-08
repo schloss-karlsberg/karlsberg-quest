@@ -175,6 +175,8 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
   await expect(card).not.toHaveClass(/kqp-held/);
 
   await applyCampaignHud(page, 'k1/k1_0');
+  // A pickup receipt follows a field scavenging step. Advance past the level cards first.
+  await stepToCard(page, '.kqp-card:not(.kqp-out)', 'absent');
   // HUD boxes: no overlap at 1280×720 and 1024×768
   for (const [vw, vh] of [
     [1280, 720],
@@ -182,7 +184,7 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
   ] as const) {
     await page.setViewportSize({ width: vw, height: vh });
     await page.evaluate(() => {
-      window.kq!.progression!.grant('item.lampenoel', 2);
+      window.kq!.progression!.grant('item.riechsalz', 1);
       window.kq!.ctx.ui.toast('Gespeichert.');
       window.kq!.step(2);
     });

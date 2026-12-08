@@ -527,7 +527,6 @@ for (const { width, height, touch } of [
       expect.soft(geometry, `${goal.quest} ${JSON.stringify(geometry.bounds)}`).toMatchObject({
         onScreen: true, ...(goal.bann && width <= 700 ? { atMostTwo: true } : {}), whole: true, overlaps: [],
       });
-      await drawOnce(page);
       if (goal.objective === 'buch' && (width === 640 || width === 842)) {
         const feed = page.locator('[data-testid="quest-feed"] .kqq-fi-done');
         expect(await feed.count()).toBeGreaterThanOrEqual(2);
@@ -652,7 +651,7 @@ for (const { width, height, touch } of [
 test.describe('production phone layout', () => {
   test.use({ hasTouch: true, isMobile: true, reducedMotion: 'reduce', viewport: { width: 844, height: 390 } });
 
-  test('campaign overlays and controls fit the real game at compact sizes', async ({ page }) => {
+  test('campaign overlays and controls fit the real game at compact sizes', async ({ page }, info) => {
     test.setTimeout(ciScale(300_000));
     // Frames on request: the case measures DOM boxes and hit targets. Every checked view still
     // draws one real frame at every size (`drawOnce` in fits() and apart()), so a draw error at a
@@ -681,6 +680,9 @@ test.describe('production phone layout', () => {
         await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
         await drawOnce(page);
         await expectHudLayout(page, `${state} at ${width}×${height}`);
+        if (['smoke gauge and full caption', 'level card', 'boss, Laub lesson and refusal'].includes(state)) {
+          await info.attach(`${state} ${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
+        }
         const measured = [];
         for (const element of [...elements, ...buttons]) {
           await expect(element, state).toBeVisible();
@@ -823,6 +825,10 @@ test.describe('production phone layout', () => {
 
     await page.evaluate(() => {
       const k = window.kq!;
+      // Earn the level away from the tour's relief panel. This is the quiet
+      // between-objectives window where the card director can present the level.
+      k.teleport(1452, -640);
+      k.step(2);
       k.ctx.ui.cards.clearToasts();
       k.progression!.level(k.progression!.state().level + 1);
     });

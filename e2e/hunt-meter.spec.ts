@@ -82,7 +82,6 @@ async function check(page: Page, info: TestInfo, state: string, sizes: { width: 
     }
     await expectHudLayout(page, `${state} at ${size.width}×${size.height}`);
     if (size.shot) {
-      await page.evaluate(() => window.kq!.screenshotReady(2));
       await info.attach(`hunt-meter-${state}-${size.width}x${size.height}`, {
         body: await page.screenshot({ timeout: ciScale(60_000) }),
         contentType: 'image/png',

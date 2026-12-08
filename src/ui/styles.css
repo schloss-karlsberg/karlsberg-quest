@@ -362,12 +362,19 @@ body {
 .kq-hud:not([data-kq-mode='combat']) .kq-tl.kq-tl-tight .kqq-tracker:has(.kqq-lead) .kqq-to:not(.kqq-lead) {
   display: none;
 }
+.kq-tl .kqq-tracker {
+  align-self: stretch;
+}
+.kq-tl.kq-tl-priority .kqq-to.kqq-done:not(.kqq-lead),
+.kq-tl.kq-tl-lead-only > .kq-status,
+.kq-tl.kq-tl-lead-only .kqq-tq-title {
+  display: none;
+}
 /* Keep side quest titles when they fit. In a shorter lane the tracked instruction
    has the available height to itself. */
 .kq-hud:not([data-kq-mode='combat']) .kq-tl.kq-tl-priority .kqq-tracker:has(.kqq-lead) .kqq-tq:not(:has(.kqq-lead)),
 .kq-tl.kq-tl-priority .kqq-tracker:not(:has(.kqq-lead)) .kqq-tq ~ .kqq-tq,
-.kq-tl.kq-tl-priority .kqq-hint,
-.kq-tl.kq-tl-lead-only .kqq-tq:has(.kqq-lead) .kqq-tq-title {
+.kq-tl.kq-tl-priority .kqq-hint {
   display: none;
 }
 .kq-hud[data-kq-mode='staged'] .kq-tl > *:not(.kq-era-label),
@@ -375,8 +382,13 @@ body {
   opacity: 0;
 }
 .kq-tl.kq-tl-clipped {
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
+  /* Last resort on short screens: keep the complete lead and give up the era ornament. */
+  & > .kq-era-label {
+    display: none;
+  }
+  & .kqq-tq {
+    padding-block: 0;
+  }
 }
 .kq-era-label {
   font-family: var(--hand);

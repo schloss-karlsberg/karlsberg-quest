@@ -176,15 +176,23 @@ export class Waymark {
           const top = Math.min(...parts.map((r) => r.top));
           const w = Math.max(...parts.map((r) => r.right)) - left;
           const h = Math.max(...parts.map((r) => r.bottom)) - top;
-          const docks = visibleHudRects('.kq-dock-vitals > *, .kq-dock-feed > * > *, .kq-minimap, .kq-touch .kq-t-btn, .kqq-tq-title, .kqq-to, .kq-fx-gauge:not(.off), .kq-subtitles .line');
+          const docks = visibleHudRects([
+            '.kq-dock-vitals', '.kq-dock-feed > * > *', '.kq-minimap', '.kq-touch .kq-t-btn',
+            '.kqq-tq-title', '.kqq-to', '.kq-fx-gauge:not(.off)', '.kq-subtitles .line',
+            '.kq-prompt.show', '.kqs-bussole.kqs-show', '.kq-hunt-arrow > :is(svg, span)',
+          ].join(', '));
+          // During a resize the canvas can still have its previous dimensions.
+          const viewportWidth = Math.min(width, window.innerWidth);
+          const viewportHeight = Math.min(height, window.innerHeight);
           const panels = [...chips, ...docks];
-          if (left < 0 || top < 0 || left + w > width || top + h > height ||
+          if (left < 0 || top < 0 || left + w > viewportWidth || top + h > viewportHeight ||
               panels.some((p) => !clearsHudPanel(left, top, w, h, p))) {
-            const place = placeWorldLabel(left, top, w, h, width, height, panels);
+            const place = placeWorldLabel(left, top, w, h, viewportWidth, viewportHeight, panels);
             if (place) {
               const zoom = Number(getComputedStyle(this.el.closest('.kq-hud') ?? this.el).zoom) || 1;
               this.el.style.transform = `translate(${(sx + (place.x - left) / zoom).toFixed(1)}px, ${(sy + (place.y - top) / zoom).toFixed(1)}px)`;
             }
+            obstructed = !place;
           }
         }
       }

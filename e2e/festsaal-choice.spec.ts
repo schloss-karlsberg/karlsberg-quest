@@ -42,7 +42,7 @@ async function view(page: Page, info: TestInfo, name: string, check: (size: { wi
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
-    await page.evaluate(() => window.kq!.screenshotReady(2));
+    await page.evaluate(() => window.kq!.screenshotReady(1));
     await info.attach(`festsaal-${name}-${size.width}x${size.height}`, {
       body: await page.screenshot({ timeout: ciScale(60_000) }),
       contentType: 'image/png',
@@ -211,7 +211,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
       k.ctx.settings.update((settings) => { settings.touchControls = touch ? 'on' : 'off'; }, 'touchControls');
       k.step(30);
     }, touch);
-    await page.evaluate(() => window.kq!.screenshotReady(3));
+    await page.evaluate(() => window.kq!.screenshotReady(1));
     await info.attach(`festsaal-layout-${width}x${height}${touch ? '-touch' : ''}`, {
       body: await page.screenshot({ timeout: ciScale(60_000) }),
       contentType: 'image/png',

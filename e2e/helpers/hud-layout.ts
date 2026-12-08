@@ -38,6 +38,17 @@ export async function expectHudLayout(page: Page, state: string): Promise<void> 
     const nodes = [...document.querySelectorAll<HTMLElement>(selector)]
       .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
       .map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0 && r.height > 0);
+    const ancestorClips = new Map<HTMLElement, { x: boolean; y: boolean; mask: boolean; box: DOMRect | null }>();
+    const clipFor = (el: HTMLElement) => {
+      const cached = ancestorClips.get(el);
+      if (cached) return cached;
+      const style = getComputedStyle(el);
+      const x = style.overflowX !== 'visible';
+      const y = style.overflowY !== 'visible';
+      const clip = { x, y, mask: style.maskImage !== 'none', box: x || y ? el.getBoundingClientRect() : null };
+      ancestorClips.set(el, clip);
+      return clip;
+    };
     for (const { el, r } of nodes) {
       const id = name(el);
       if (exceedsX(r, viewport) || exceedsY(r, viewport)) report.push(`${id} ${box(r)} outside viewport ${box(viewport)}`);
@@ -59,20 +70,19 @@ export async function expectHudLayout(page: Page, state: string): Promise<void> 
         }
       }
       for (let p: HTMLElement | null = el; p; p = p.parentElement) {
-        const style = getComputedStyle(p);
-        if (text && style.maskImage !== 'none') report.push(`${id} ${box(r)} masked by ${name(p)}`);
-        const x = style.overflowX !== 'visible';
-        const y = style.overflowY !== 'visible';
-        if (!x && !y) continue;
-        const clip = p.getBoundingClientRect();
-        if (bounds.some((b) => (x && exceedsX(b, clip)) || (y && exceedsY(b, clip))) ||
+        const { x, y, mask, box: clip } = clipFor(p);
+        if (text && mask) report.push(`${id} ${box(r)} masked by ${name(p)}`);
+        if (!clip) continue;
+        const outside = bounds.find((b) => (x && exceedsX(b, clip)) || (y && exceedsY(b, clip)));
+        if (outside ||
             (p === el && textBox && !scrollableDialogue && ((x && p.scrollWidth > p.clientWidth + tolerance) ||
              (y && p.scrollHeight > p.clientHeight + tolerance)))) {
-          report.push(`${id} ${box(r)} clipped by ${name(p)} ${box(clip)}`);
+          report.push(`${id} ${box(r)} clipped by ${name(p)} ${box(clip)} (overflow at ${box(outside ?? r)})`);
         }
       }
     }
-    for (const [i, a] of nodes.entries()) for (const b of nodes.slice(i + 1)) {
+    for (const [i, a] of nodes.entries()) for (let j = i + 1; j < nodes.length; j++) {
+      const b = nodes[j]!;
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
       // The angled SVG and word are parts of one directional cue.
       if (a.el.parentElement === b.el.parentElement && a.el.parentElement?.matches('.kq-hunt-arrow')) continue;

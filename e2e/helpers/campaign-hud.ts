@@ -19,7 +19,7 @@ export async function applyCampaignHud(page: Page, beat: HudBeat): Promise<void>
     progression.level(loadout.level, true);
     Object.assign(state.skills, loadout.skills);
     for (const [item, count] of Object.entries(loadout.consumables)) {
-      const current = progression.state().inventory[item] ?? 0;
+      const current = slice.inventory[item] ?? 0;
       if (count > current) k.ctx.events.emit('item:grant', { item, count: count - current, quiet: true, reason: 'debug' });
       else if (count < current) k.ctx.events.emit('item:take', { item, count: current - count });
     }

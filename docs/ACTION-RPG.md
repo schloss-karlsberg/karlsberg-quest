@@ -1195,6 +1195,12 @@ the skill row holds crouch, prone and the Aktion pill); that wait does not age t
 in the next gap instead of being dropped. A transcript, crossing or staged scene still holds them
 back.
 
+On short screens the active tracker instruction, prompts and story chips have priority
+alongside the fixed touch controls. Captions get the next available space, followed by
+whole notices and receipts. Secondary navigation, item labels and decoration yield
+first. The Bussole steps aside when a prompt or caption needs its space, and the world
+waypoint moves or hides to keep projected labels clear of the HUD and sound cues.
+
 **Boss band on a landscape phone** (≤ 500 px tall, touch; round-twelve retest). One centred
 column: the boss bar on top and exactly one slot 8 px under it, as wide as the bar and 8 px clear of
 the Epoche button. A telegraph caption owns the slot while it is up (16 px type, two lines fit at
