@@ -1,4 +1,4 @@
-import type { CameraWorld } from './camera';
+import type { CameraWorld, DoorView } from './camera';
 
 /** What the third-person camera reads from the world (src/world/world.ts and the hooks the interiors system sets on it). */
 export interface CameraSource {
@@ -9,7 +9,7 @@ export interface CameraSource {
   spaceAt?: ((x: number, z: number, y: number) => number) | null;
   cameraSpaceAt?: ((x: number, z: number, y: number) => number) | null;
   doorCeilingAt?: ((x: number, z: number, y: number) => number | null) | null;
-  doorViewAt?: ((x: number, z: number, y: number, space: number) => boolean) | null;
+  doorViewAt?: ((x: number, z: number, y: number, space: number, view?: DoorView) => boolean) | null;
 }
 
 /**
@@ -28,6 +28,6 @@ export function worldCamera(world: CameraSource): CameraWorld {
     space: (x, z, y) => world.spaceAt?.(x, z, y) ?? -1,
     walkSpace: (x, z, y) => world.cameraSpaceAt?.(x, z, y) ?? world.spaceAt?.(x, z, y) ?? -1,
     doorCeiling: (x, z, y) => world.doorCeilingAt?.(x, z, y) ?? null,
-    doorView: (x, z, y, space) => world.doorViewAt?.(x, z, y, space) ?? false,
+    doorView: (x, z, y, space, view) => world.doorViewAt?.(x, z, y, space, view) ?? false,
   };
 }

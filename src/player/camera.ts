@@ -50,6 +50,15 @@ declare module '../debug/hooks' {
   }
 }
 
+export interface DoorView {
+  x: number;
+  z: number;
+  /** Unit normal into the hall. */
+  nx: number;
+  nz: number;
+  width: number;
+}
+
 export interface CameraWorld {
   /** Ground height; `y` (optional) picks the storey near that height inside a walkable building. */
   heightAt(x: number, z: number, y?: number): number;
@@ -82,7 +91,7 @@ export interface CameraWorld {
    * walking through such a door the camera follows through it instead of being pressed into the
    * wall behind the character (round 22, the Festsaal's door from the Prunktreppe).
    */
-  doorView?(x: number, z: number, feetY: number, space: number): boolean;
+  doorView?(x: number, z: number, feetY: number, space: number, view?: DoorView): boolean;
 }
 
 /** Written by systems each frame (one frame late is fine): what the camera should frame. */
@@ -279,6 +288,7 @@ export class CameraRig {
   /** Smoothed shoulder offset (shrinks when a wall is at the right shoulder, and in a two-shot). */
   private shoulder = SHOULDER;
   private readonly pivot = new Vector3();
+  private readonly door: DoorView = { x: 0, z: 0, nx: 0, nz: 0, width: 0 };
   private readonly boomSweep = { free: 0, craneK: 0 };
   private pivotInit = false;
   /** 0..1 how far a conversation's two-shot has taken over the view. */
@@ -669,7 +679,7 @@ export class CameraRig {
     const fe = o.reducedMotion ? 1 : Math.min(1, dt * (wantPull > this.pull ? 2.2 : 1.1));
     this.pull += (wantPull - this.pull) * fe;
     this.lift += (wantLift - this.lift) * fe;
-    const boom = this.zoom + this.pull + (Math.min(this.zoom, INDOOR_BOOM) - this.zoom) * ind;
+    let boom = this.zoom + this.pull + (Math.min(this.zoom, INDOOR_BOOM) - this.zoom) * ind;
     let wantShoulder = hints.fight.length || hints.boss > 0 ? SHOULDER_FIGHT : SHOULDER;
     wantShoulder += (INDOOR_SHOULDER - wantShoulder) * ind;
 
@@ -689,7 +699,28 @@ export class CameraRig {
     const closeShoulder = Math.min(offset, allowed);
     this.shoulder = Math.min(this.shoulder, allowed);
     this.shoulder += (closeShoulder - this.shoulder) * Math.min(1, dt * 6);
-    _s.copy(this.pivot).addScaledVector(_r, this.shoulder);
+    let shoulder = this.shoulder;
+    let doorFraming = 0;
+    const door = this.door;
+    door.width = 0;
+    if (!focus && space0 >= 0 &&
+        world.doorView?.(o.x, o.z, o.y, space0, door) && door.width > 0) {
+      const along = (o.x - door.x) * door.nx + (o.z - door.z) * door.nz;
+      const into = _f.x * door.nx + _f.z * door.nz;
+      if (into > 0.8) {
+        const halfFov = Math.tan((camera.fov || 70) * Math.PI / 360) * camera.aspect;
+        const maxBack = Math.min(0.9, (door.width / 2 - 0.08) / Math.max(0.8, halfFov * 0.9));
+        const approach = smooth01(-2.2, 0, along);
+        const overhang = boom * into - along;
+        doorFraming = approach * (1 - smooth01(0, 0.5, -overhang));
+        const through = Math.max(0.9, (along + maxBack) / into);
+        boom -= Math.max(0, boom - through) * approach;
+        const across = (o.x - _f.x * boom - door.x) * door.nz - (o.z - _f.z * boom - door.z) * door.nx;
+        const right = _r.x * door.nz - _r.z * door.nx;
+        shoulder += (-across / right - shoulder) * doorFraming;
+      }
+    }
+    _s.copy(this.pivot).addScaledVector(_r, shoulder);
     _s.y += LIFT + this.lift + INDOOR_LIFT * ind;
     if (ceil !== null) _s.y = Math.min(_s.y, Math.max(this.pivot.y, ceil - CLEAR - 0.1));
     // a big body (a boss) between the lens and the character: the boom goes over it, not through
@@ -709,7 +740,7 @@ export class CameraRig {
     this.bodyLift += (Math.max(0, needLift) - this.bodyLift) * Math.min(1, dt * (needLift > this.bodyLift ? 4 : 1.2));
     _s.y += this.bodyLift;
     let { free, craneK } = this.sweepBoom(world, o.y, space0, boom);
-    if (o.reducedMotion && free > this.distance) {
+    if (!door.width && o.reducedMotion && free > this.distance) {
       // Extending widens the shoulder. Test the resulting path before cutting there so a
       // stationary corner cannot alternate between clearing the narrow boom and hitting the wide one.
       const extended = this.clearShoulder(world, wantShoulder, free, o.y, space0);
@@ -725,7 +756,7 @@ export class CameraRig {
       }
     }
     let side = 0;
-    if (space0 >= 0 && !focus && free < boom - 0.25 && this.shoulder > 0.05 &&
+    if (!doorFraming && space0 >= 0 && !focus && free < boom - 0.25 && this.shoulder > 0.05 &&
         world.doorView?.(this.pivot.x - _f.x * boom, this.pivot.z - _f.z * boom, o.y, space0)) {
       // The full boom straight behind the head ends in the view through an open double door, and
       // the shoulder's side of it ends at the jamb: swing the far end in behind the head (then to
@@ -782,7 +813,11 @@ export class CameraRig {
     // the view: the player's look, tilted just enough to keep the head in frame
     const fov = camera.fov || 70;
     const headFraming = smooth01(BOOM_MIN, NEAR_COMFORT, this.distance);
-    const wantTilt = headFraming * frameTilt(_c.x, _c.y, _c.z, this.pivot.x, this.pivot.y, this.pivot.z, o.yaw, o.pitch, fov, -0.5);
+    let wantTilt = headFraming * frameTilt(_c.x, _c.y, _c.z, this.pivot.x, this.pivot.y, this.pivot.z, o.yaw, o.pitch, fov, -0.5);
+    if (doorFraming) {
+      const feetTilt = frameTilt(_c.x, _c.y, _c.z, o.x, o.y, o.z, o.yaw, o.pitch, fov, -0.92);
+      wantTilt += (Math.min(wantTilt, feetTilt) - wantTilt) * doorFraming;
+    }
     this.tilt = ease(this.tilt, wantTilt, 10, 10, dt, instant);
     let yaw = o.yaw;
     const nearPitchMin = Math.min(o.pitch, NEAR_PITCH_MIN);

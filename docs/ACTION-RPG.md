@@ -1111,16 +1111,20 @@ Field-book look (ink, paper, brass), high-contrast rules for every new piece (so
 ≥ 4.5 : 1), no meaning by red vs green alone (HP red-orange + a notch pattern, Atem pale blue,
 XP brass). `e2e/pol-flow.spec.ts` overlap checks extend to the new boxes.
 
+A beat's own on-screen instructions suppress generic tracker tips for that same step. Ambient
+idle and proximity barks wait for a calm scene and a present idle speaker. Climaxes, choices,
+combat, chases, fire and smoke suppress the idle chatter.
+
+The Festsaal approach centres the third-person lens in the stair door and shortens the boom
+to fit the opening. The player's feet set the lower frame edge as long as the doorway
+framing is active. The regular indoor framing eases back in beyond the threshold.
+
 **Zones** (round 6, `src/ui/hud.ts`): the areas above are zones that never share pixels. The
 top-left column ends 18 px above the bottom-left zone (vitals dock, or the oil gauge); in a fight
 (`data-kq-mode="combat"`, while `hud.acting('combat')`) the tracker shows only the tracked quest's
 title and its next goal; a column still too tall folds the other quests to their titles
 (`.kq-tl-tight`) before its bottom is cut with a fade. Within a quest the open required steps come
-before its open bonus rows. A beat’s own on-screen instructions suppress generic tracker tips for
-that same step. Ambient idle and proximity barks wait for a calm scene and a present idle speaker.
-Climaxes, choices, combat, chases, fire and smoke suppress the idle chatter.
-
-Open required rows sort before bonus rows (`requiredFirst`, round 22: the Festsaal's choice was cut off under „Bonus:
+before its open bonus rows (`requiredFirst`, round 22: the Festsaal's choice was cut off under „Bonus:
 Glutlinge …“ at 640×360); done rows keep their place. During a boss reveal or a staged climax
 (`hud.staged`, `data-kq-mode="staged"`) the column's lines and the feed step back and **no edge
 markers** are drawn (combat's attacker / wave arrows, the hunt's sound arrows). Damage numbers are

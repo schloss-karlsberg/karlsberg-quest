@@ -165,9 +165,9 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     expect.soft(now.prompt).toBe('');
     await expect.soft(page.locator('.kqs-card.kqs-show')).toHaveCount(0);
     await expect.soft(page.locator('.kq-subtitles .line').filter({ hasText: 'Rauch' })).toHaveCount(0);
-    // the camera has come through the door with the player: the character is whole
-    expect.soft(now.camera.distance).toBeGreaterThan(1.7);
-    expect.soft(now.camera.head).toBeGreaterThan(1.6);
+    // The lens is clear of the character and the opening frames the room.
+    expect.soft(now.camera.distance).toBeGreaterThan(0.9);
+    expect.soft(now.camera.head).toBeGreaterThan(1);
     // all three things are in the frame, in front of the lens
     for (const key of ['tuergriff', 'dukat', 'uhr']) {
       const at = now.screen[key]!;
@@ -183,15 +183,24 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   const walk = await page.evaluate(() => {
     const k = window.kq as Any;
     const seen: { boom: number; head: number; offered: string | null }[] = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       k.press('KeyW', 6);
       seen.push({ boom: k.camera.state().distance, head: k.camera.state().head, offered: k.interiors.festsaal().offered });
     }
     return seen;
   });
-  expect.soft(walk.map((s) => s.offered)).toEqual(Array(8).fill(null));
-  expect.soft(Math.min(...walk.map((s) => s.boom))).toBeGreaterThan(1.7);
-  expect.soft(Math.min(...walk.map((s) => s.head))).toBeGreaterThan(1.6);
+  expect.soft(walk.map((s) => s.offered)).toEqual(Array(10).fill(null));
+  expect.soft(Math.min(...walk.map((s) => s.boom))).toBeGreaterThan(0.9);
+  expect.soft(Math.min(...walk.map((s) => s.head))).toBeGreaterThan(1);
+
+  await view(page, info, '1-walking-one-second', async () => {
+    const now = await room(page);
+    for (const key of ['tuergriff', 'dukat', 'uhr']) {
+      const at = now.screen[key]!;
+      expect.soft(at.z, key).toBeLessThan(1);
+      expect.soft(Math.abs(at.x), key).toBeLessThan(1);
+    }
+  });
 
   // ---- 2. the explanation is spoken, then the gauge of the time limit comes up -------------------
   const said = await page.evaluate(() => {
