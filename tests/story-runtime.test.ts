@@ -3856,3 +3856,27 @@ it('drops „hier ist es sicher“ when the player has left the Quelle before th
   tick(5);
   expect(safe()).toHaveLength(1);
 });
+
+it('puts no radio line aside for a payout the climax hold keeps back (round 22 with train 30)', async () => {
+  async function heard(beat: string) {
+    const initial = createInitialState();
+    initial.era = '1793-07';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat };
+    const game = await boot(initial, { reducedMotion: true });
+    const debug = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    Object.assign(game.ctx.ui, { cards });
+    // a payout waits to be shown, and nothing else holds the screen
+    game.ctx.questRewardPending = () => true;
+    game.events.emit('game:start', { resumed: true });
+    game.tick(0.1);
+    game.events.emit('dialogue:say', { speaker: 'laub', text: 'Hören Sie mich?', id: 'test.radio' });
+    for (let i = 0; i < 10; i++) { game.tick(0.1); cards.tick(0.1); }
+    return { climax: cards.climax, spoken: debug.shown().includes('test.radio') || debug.state().dialogue?.id === 'test.radio' };
+  }
+  // in a climax beat the payout cannot show, so the line is not put aside for it
+  expect(await heard('k4_13')).toEqual({ climax: true, spoken: true });
+  // outside one the line waits for the payout (#221)
+  expect(await heard('k4_14')).toEqual({ climax: false, spoken: false });
+});
