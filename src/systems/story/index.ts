@@ -1251,7 +1251,7 @@ class StoryRuntime {
         return;
       }
       case 'teleport':
-        runTeleport(a, ctx.state.mutable.flags, (x, z, yaw) => this.teleport(x, z, yaw));
+        runTeleport(a, ctx.state.mutable.flags, (x, z, yaw, y) => this.teleport(x, z, yaw, y));
         ctx.player.writeState(ctx.state.mutable.player);
         return;
       case 'card':
@@ -1607,8 +1607,8 @@ class StoryRuntime {
     ctx.state.notify('story');
   }
 
-  private teleport(x: number, z: number, yawDeg?: number): void {
-    this.ctx.player.teleport(x, z, yawDeg === undefined ? undefined : (-yawDeg * Math.PI) / 180);
+  private teleport(x: number, z: number, yawDeg?: number, y?: number): void {
+    this.ctx.player.teleport(x, z, yawDeg === undefined ? undefined : (-yawDeg * Math.PI) / 180, y);
     this.ctx.world.forest.invalidate();
   }
 

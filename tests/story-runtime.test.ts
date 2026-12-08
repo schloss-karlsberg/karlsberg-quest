@@ -3370,6 +3370,33 @@ it('retries the Festsaal escape after a fire catch without changing the saved ch
   expect(game.state.state.systems.story?.beat).toBe('k3_6');
 });
 
+it('puts the Festsaal retry on the vestibule floor, not on the Festsaal above it (train 30)', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  Object.assign(initial.flags, { 'shift.allowed': true, 'shift.target': initial.era,
+    'shift.x': 1210, 'shift.z': -1114, 'shift.r': 25, 'festsaal.took': 'nichts', 'choice.k3.objekt': 'nichts' });
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  // Like the interiors hook: from afar, without a storey hint, the palace's floor there is the clue
+  // room's (the Festsaal, 351.4); with a hint the floor nearest it (the vestibule, 346.2).
+  const inPalace = (x: number, z: number) => Math.abs(x - 1264) < 12 && Math.abs(z + 1127) < 12;
+  const floor = (x: number, z: number, yHint?: number) => !inPalace(x, z) ? 345 : yHint !== undefined && yHint < 348.8 ? 346.2 : 351.4;
+  const player = game.player as unknown as { position: { x: number; y: number; z: number }; teleport(x: number, z: number, yaw?: number, yHint?: number): void };
+  player.teleport = (x, z, _yaw, yHint) => Object.assign(player.position, { x, z, y: floor(x, z, yHint) });
+  game.initQuests();
+  game.player.teleport(1266, -1127);
+  game.start();
+  game.state.mutable.flags['interior.building'] = 'KB-B01';
+  game.events.emit('player:caught', { by: 'fire' });
+  game.tick(3);
+  expect(game.era.current).toBe('today');
+  game.state.mutable.flags['interior.building'] = '';
+  game.era.set('1793-07');
+  game.tick();
+  expect(game.player.position.x).toBeCloseTo(1262.7, 0);
+  expect(game.player.position.y).toBeCloseTo(346.2, 1);
+});
+
 // An empty lantern returns the player through the story's own curtain, not `player:caught`.
 it('retries the Festsaal escape after the lantern runs dry in the burning palace', async () => {
   const initial = createInitialState();
