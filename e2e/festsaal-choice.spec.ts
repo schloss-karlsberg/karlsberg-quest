@@ -253,6 +253,12 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
       a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
     expect.soft(day && name && apart(day, name)).toBe(true);
     expect.soft(chip && (!glyph || apart(glyph, chip))).toBe(true);
+    if (touch) {
+      // the resting joystick hint (shown until the stick first moves, e.g. after a Continue in
+      // the hall) keeps out of the timer's band
+      const ghost = await page.getByTestId('touch-stick-ghost').boundingBox();
+      expect.soft(chip && (!ghost || apart(ghost, chip)), 'stick hint clear of the timer').toBe(true);
+    }
   }
   await page.evaluate(() => {
     const k = window.kq!;
