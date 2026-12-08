@@ -2863,3 +2863,6 @@ Art assets (D-009): CC0 1.0 only (downloads from the allowed sites, or own work 
 
 Required radio dialogue survives the ordinary waiting timeout and natural beat retirement.
 Contextual hints still expire when their place or explicit condition stops applying.
+
+Room title notices are tied to the player's current room visit. A delayed notice is
+discarded if the player leaves before it first appears.
