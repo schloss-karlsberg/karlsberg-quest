@@ -1,5 +1,7 @@
 import { PerspectiveCamera } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import k3 from '../content/quests/03-kapitel-3.quests.json';
+import k3Story from '../content/story/03-kapitel-3.story.json';
 import k4 from '../content/quests/04-kapitel-4.quests.json';
 import k1Story from '../content/story/01-kapitel-1.story.json';
 import k2Story from '../content/story/02-kapitel-2.story.json';
@@ -308,6 +310,76 @@ describe('campaign markers with the active hunt', () => {
       expect(run.reached && run.valid, run.trace).toBe(true);
     }
   }, 30_000);
+
+  const julyStyles = ['crouched and unlit', 'upright and lit', 'stop unlit at growl', 'walk on unlit'] as const;
+  const julyPatrols = [
+    { beatId: 'k3_6', from: { x: 1300, z: -1170 }, quest: 'q.k3.festsaal', goalId: 'pforte', counts: { saal: 1, wahl: 1, hinaus: 1 } },
+    { beatId: 'k3_7', from: { x: 1270, z: -1293 }, quest: 'q.k3.hunde', goalId: 'streuner', counts: {} as Record<string, number> },
+  ];
+  it.each(julyPatrols.flatMap((leg) => julyStyles.map((style) => ({ ...leg, style }))))(
+    'follows the $beatId patrol marker ($style)', ({ beatId, from, quest, goalId, counts, style }) => {
+      const beat = (k3Story as StoryFile).beats.find((b) => b.id === beatId)!;
+      const pack = authoredPack(beat);
+      const goal = questMarker(k3, quest, goalId);
+      const results = { reached: 0, warned: 0, chased: 0, caught: 0, repeatedStops: 0, stranded: 0, warnedAndReached: 0 };
+      const full = process.env.KQ_R21_REPORT === '1';
+      for (const dx of full ? [-2, -1, 0, 1, 2] : [0]) for (const wait of full ? [0, 6, 12] : [0]) {
+        const { w, ctx, step, caught, marker } = activeHunt('1793-07');
+        ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: beatId };
+        ctx.state.mutable.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+          [quest]: { state: 'active', counts, t: 0 },
+        } };
+        quests.init(ctx);
+        let spawnAt = beatId === 'k3_6' ? pack.delay! : Infinity;
+        let spawned = false;
+        let growls = 0;
+        let chased = false;
+        let lastAlert = 'calm';
+        const stop = { at: beatId === 'k3_6' ? 0 : 14, seconds: wait };
+        ctx.events.on('hunt:alert', ({ state }) => {
+          if (state === lastAlert) return;
+          lastAlert = state;
+          if (state === 'suspicious') {
+            growls++;
+            if (style === 'stop unlit at growl') Object.assign(stop, { at: ctx.loop.time, seconds: 6 });
+          }
+          if (state === 'calm' && growls && style === 'stop unlit at growl') {
+            Object.assign(stop, { at: ctx.loop.time, seconds: 2 });
+          }
+          if (state === 'chasing') chased = true;
+        });
+        const run = follow(w, { x: from.x + dx, z: from.z }, goal, undefined, (player) => {
+          if (beatId === 'k3_7' && !within(player.position, from, 22)) spawnAt = Math.min(spawnAt, ctx.loop.time);
+          player.stats.lanternLit = style === 'upright and lit';
+          if (!spawned && ctx.loop.time >= spawnAt) {
+            spawned = true;
+            ctx.events.emit('threat:configure', pack);
+          }
+          step();
+        }, undefined, {
+          crouch: style === 'crouched and unlit', movementEvents: ctx.events, stop,
+          interrupted: () => !!caught() || ctx.loop.time > 160,
+          lead: () => {
+            quests.frame(0.1);
+            const point = marker()!;
+            return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
+          },
+        });
+        results.reached += Number(run.reached);
+        results.warned += Number(growls > 0);
+        results.chased += Number(chased);
+        results.caught += Number(!!caught());
+        results.repeatedStops += Number(style === 'stop unlit at growl' && growls > 1);
+        results.stranded += Number(!run.reached && !caught());
+        results.warnedAndReached += Number(growls > 0 && run.reached);
+        hunt.dispose();
+        quests.dispose();
+      }
+      if (process.env.KQ_R21_REPORT) console.log({ beatId, style, ...results });
+      expect(results.stranded, JSON.stringify(results)).toBe(0);
+      if (style === 'walk on unlit') expect(results.warnedAndReached).toBe(0);
+    }, 120_000,
+  );
 
   it('keeps every Karlslust hound on its dry beat while nobody comes near (TASK-240 review)', () => {
     const { w, ctx, step } = activeHunt('1789');

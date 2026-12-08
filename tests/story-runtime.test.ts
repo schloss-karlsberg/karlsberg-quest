@@ -583,16 +583,22 @@ it('hands an empty player one Kräuterbalsam at the Taleingang and keeps the rec
   expect(granted).toHaveBeenCalledTimes(1);
 });
 
-it.each(['keep', 'burn', 'museum'] as const)('follows the campaign lead to the %s credits across fresh beat and objective Continues', { timeout: 90000 }, async (ending) => {
-  const storage = new MemoryStorage();
-  const launch = () => boot(createInitialState(), { campaign: true, reducedMotion: true, withChronik: true, storage });
-  await runMarkedCampaign(launch, () => {
-    chronik.dispose();
-    quests.dispose();
-    walk.dispose();
-    story.dispose();
-  }, ending);
-});
+it.each((['keep', 'burn', 'museum'] as const).flatMap((ending) => [false, true].map((touchMode) => ({ ending, touchMode }))))(
+  'follows the campaign lead to the $ending credits with Continues (touch $touchMode)', { timeout: 90000 }, async ({ ending, touchMode }) => {
+    const storage = new MemoryStorage();
+    const launch = async () => {
+      const game = await boot(createInitialState(), { campaign: true, reducedMotion: true, withChronik: true, storage });
+      game.ctx.input.touchMode = touchMode;
+      return game;
+    };
+    await runMarkedCampaign(launch, () => {
+      chronik.dispose();
+      quests.dispose();
+      walk.dispose();
+      story.dispose();
+    }, ending);
+  },
+);
 
 it.each(['v0.6.0', 'v0.7.0', 'v0.8.0', 'v0.9.0', 'e8c26a4c'])(
   'Continues the first autosave captured from %s', async (release) => {
