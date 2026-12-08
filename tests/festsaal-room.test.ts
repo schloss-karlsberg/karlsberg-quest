@@ -269,8 +269,10 @@ describe('what the camera sees', () => {
       }
       // Keep space around the body even when the boom stays close to the opening.
       expect(shortest, `boom at ${side}`).toBeGreaterThan(0.75);
-      // The lens stays outside the character’s head.
-      expect(nearest, `lens to head at ${side}`).toBeGreaterThan(1);
+      // The lens stays outside the character’s head. Inside the doorway the short boom brings it
+      // to 1.07–1.21 m (the character thins to 78–90 % from FADE_NEAR); a longer boom puts the
+      // jambs back into the first frame. Hold that line: no closer than 0.25 m inside FADE_NEAR.
+      expect(nearest, `lens to head at ${side}`).toBeGreaterThan(FADE_NEAR - 0.25);
     }
   });
 
@@ -308,7 +310,7 @@ describe('what the camera sees', () => {
         expect(player.rig.debug.distance, `first frame ${s} m in (reduced motion ${reduced})`).toBeGreaterThan(0.9);
         for (let i = 0; i < 90; i++) player.applyCamera(camera, 1, 1 / 60);
         expect(player.rig.debug.distance, `settled ${s} m in`).toBeGreaterThan(0.9);
-        expect(player.rig.debug.head, `settled ${s} m in`).toBeGreaterThan(1);
+        expect(player.rig.debug.head, `settled ${s} m in`).toBeGreaterThan(FADE_NEAR - 0.25);
       }
       // walking in from the landing
       put(-2, 0);

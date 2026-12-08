@@ -167,7 +167,8 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     await expect.soft(page.locator('.kq-subtitles .line').filter({ hasText: 'Rauch' })).toHaveCount(0);
     // The lens is clear of the character and the opening frames the room.
     expect.soft(now.camera.distance).toBeGreaterThan(0.9);
-    expect.soft(now.camera.head).toBeGreaterThan(1);
+    // Inside FADE_NEAR (1.3 m) the character thins; the doorway boom keeps it at 78–90 %.
+    expect.soft(now.camera.head).toBeGreaterThan(1.05);
     // all three things are in the frame, in front of the lens
     for (const key of ['tuergriff', 'dukat', 'uhr']) {
       const at = now.screen[key]!;
@@ -191,7 +192,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   });
   expect.soft(walk.map((s) => s.offered)).toEqual(Array(10).fill(null));
   expect.soft(Math.min(...walk.map((s) => s.boom))).toBeGreaterThan(0.9);
-  expect.soft(Math.min(...walk.map((s) => s.head))).toBeGreaterThan(1);
+  expect.soft(Math.min(...walk.map((s) => s.head))).toBeGreaterThan(1.05);
 
   await view(page, info, '1-walking-one-second', async () => {
     const now = await room(page);
