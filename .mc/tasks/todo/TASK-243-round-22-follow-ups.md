@@ -26,11 +26,12 @@ updated: 2026-12-08
   (45 s) and Wache echo (34 s). The Wachbuch examine prompt advertised an action that could
   not run until the Wache echo had ended. Preserve the spoken evidence and make the
   interaction available when the prompt says it is.
-- [ ] Review stealth tension. Crouched and dark currently avoids detection even while fighting
-  beside a patrol. Seven hounds at the kennel pose little suspense. Repeat the five patrol
+- [ ] Review stealth tension. The current design feels all or nothing: crouched and dark avoids
+  detection even while fighting beside a patrol. Seven hounds at the kennel pose little suspense. Repeat the five patrol
   approaches in TASK-242 when testing a change.
 - [ ] R22-19. Fit the map's „Hinreisen“ button at a 951 × 576 viewport and check the same row
   at 667 × 375 with touch controls.
+- [ ] Give the tour group a pose for the group photo and verify it through the viewfinder.
 - [ ] Review Marlene's portrait in the ending.
 - [ ] Record and check the replacement February and July radio takes. The authored wording
   changed for the patrol reaction, the carriage approach and the warning about lantern light.
