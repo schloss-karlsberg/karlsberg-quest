@@ -84,7 +84,7 @@ async function setupStoryVoice() {
   const frame = () => story.frame(0);
   frame();
   events.emit('game:start', { resumed: false });
-  return { events, audio, era, pause, settings, input, save, frame, take, preload, state, content, player, busy,
+  return { ctx, events, audio, era, pause, settings, input, save, frame, take, preload, state, content, player, busy,
     ac: audio.ctx as unknown as Context, hooks: kq.story!, dialogue: layer.querySelector('.kqs-dlg')!,
     curtain: layer.querySelector('.kqs-curtain')!,
     step: (dt: number) => story.update(dt) };
@@ -131,6 +131,25 @@ it('paces the subtitle to a recording and pauses the same clip across a menu and
   step(0.1);
   expect(dialogue.querySelector('.kqs-typed')?.textContent).toBe(text);
   expect(duckGain(audio, 'music')).toBe(1);
+});
+
+it.each([1, 3])('restarts a yield before two thirds, then resumes the rest of a required take (%s s heard)', async (seconds) => {
+  const { ctx, ac, hooks, step, take } = await setupStoryVoice();
+  let payout = false;
+  ctx.questRewardPending = () => payout;
+  Object.assign(ctx.ui.cards, { rewardScreenHeld: false });
+  hooks.say('imhoff', 'Willkommen an der Quelle.', recording.id);
+  const started = ac.currentTime;
+  ac.currentTime = started + seconds;
+  step(seconds);
+  payout = true;
+  step(1 / 60);
+  expect(hooks.voice.stats().playing).toBe(false);
+  payout = false;
+  ac.currentTime += 1;
+  step(1 / 60);
+  expect(ac.sources.at(-1)?.start).toHaveBeenLastCalledWith(ac.currentTime, seconds === 3 ? 3 : 0);
+  expect(take).toHaveBeenCalledTimes(seconds === 3 ? 1 : 2);
 });
 
 it('shows missing-clip dialogue with a murmur even with sound captions disabled', async () => {

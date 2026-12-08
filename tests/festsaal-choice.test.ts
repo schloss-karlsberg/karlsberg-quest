@@ -27,7 +27,6 @@ import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import { festsaalSpots as dressedSpots } from '../src/systems/scenery/worldsets';
 import story from '../src/systems/story';
-import { NORMAL_TTL } from '../src/systems/story/dialogue/queue';
 import { createStorySlice } from '../src/systems/story/engine';
 import { meterLeft, prominentMeters } from '../src/systems/story/meters';
 import { loadStoryFiles } from '../src/systems/story/validate-cli';
@@ -47,7 +46,8 @@ class Element {
   appendChild(node: Element) { this.children.push(node); }
   prepend() {}
   replaceChildren() {}
-  remove() {}
+  removed = false;
+  remove() { this.removed = true; }
   setAttribute(name: string, value: string) { this.attrs[name] = value; }
   addEventListener() {}
   querySelector() { return null; }
@@ -60,10 +60,10 @@ const QUEST = 'q.k3.festsaal';
 const EXPLAINING = ['hanne.k3.05', 'laub.k3.festsaal_wahl'];
 const k3_4 = (chapter3.beats as unknown as Beat[]).find((beat) => beat.id === 'k3_4')!;
 
-async function game() {
+async function game(start = 'k3_4') {
   const initial = createInitialState();
   initial.era = '1793-07';
-  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_4' };
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: start };
   initial.systems.quests = createQuestSlice();
   // the hall's own line plays once when its clue is found
   initial.inventory.clues.push('clue.k3.fackel');
@@ -141,8 +141,8 @@ async function game() {
     /** One drawn frame of the story's HUD, and the time-limit chip it keeps in the top-centre dock. */
     chip() {
       story.frame!(DT);
-      const el = docked.filter((d) => d.area === 'boss').map((d) => d.el).find((d) => d.attrs['data-testid'] === 'gauge-k3.wahl');
-      if (!el || !hooks.story!.meters()['k3.wahl']) return null;
+      const el = docked.filter((d) => d.area === 'boss').map((d) => d.el).findLast((d) => d.attrs['data-testid'] === 'gauge-k3.wahl');
+      if (!el || el.removed) return null;
       const [, bar, label] = el.children;
       return { classes: el.className, text: label!.textContent, bar: bar!.children[0]!.style.width, warn: 'warn' in el.dataset };
     },
@@ -262,7 +262,24 @@ describe('the Festsaal choice in play', () => {
     expect(hints).toEqual([]);
   });
 
-  it('speaks Hanne and Laub first, shows no gauge while they speak, then gives 90 s on the gauge', async () => {
+  it('opens the actual hall choice immediately after the grey book turn-in', async () => {
+    const g = await game('k3_3');
+    g.events.emit('game:start', { resumed: true });
+    const book = 'q.k3.buch';
+    g.position.set(1198, 349, -1152);
+    g.events.emit('quest:command', { op: 'start', id: book });
+    g.events.emit('quest:command', { op: 'complete', id: book });
+    g.position.set(1265.7, 351.4, -1130.4);
+    g.enterHall();
+    g.step(0.5);
+    expect(g.speaking()).toBe('hanne.k3.05');
+    expect(g.chip()?.text).toBe('Hanne wartet');
+    expect(g.gauge()).toBeUndefined();
+    listen(g);
+    expect(g.chip()?.text).toMatch(/^Hanne wartet · (90|89)$/);
+  });
+
+  it('shows a held chip while Hanne and Laub speak, then gives 90 s', async () => {
     const g = await game();
     g.enterHall();
     // The hall's things are placed at once, and the objective says what to do.
@@ -273,6 +290,7 @@ describe('the Festsaal choice in play', () => {
     g.step(1.5);
     expect(g.state.state.systems.story?.objective).toMatchObject({ id: 'k3.wahl', text: 'Türgriff, Dukat oder Uhr retten. Sonst zur Treppentür.' });
     expect(g.gauge()).toBeUndefined();
+    expect(g.chip()?.text).toBe('Hanne wartet');
 
     // While a required line is up or waiting, the limit is not running: sample every quarter second.
     let spokenWhileGauge = 0;
@@ -355,13 +373,9 @@ describe('the Festsaal choice in play', () => {
       if (seen.includes('hanne.k3.05') && now !== 'hanne.k3.05') hanneDone = Math.min(hanneDone, g.clock);
       if (g.gauge()) gaugeAt = g.clock;
     }
-    // what the player saw, in order: Laub on the fire and the hall, Hanne, Laub's rule
-    expect(seen).toEqual(['laub.k3.feuer', 'laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl']);
+    expect(seen).toEqual(EXPLAINING);
     expect(g.hooks.story!.shown().filter((id) => seen.includes(id))).toEqual(seen);
-    // she was asked for 2.2 s after entry and came on more than 20 s later: an ordinary line of
-    // the beat is dropped by then (queue.ts NORMAL_TTL), one that the script waits for is not
-    const asked = g.said.find((said) => said.id === 'hanne.k3.05')!.at;
-    expect(hanneFrom - asked).toBeGreaterThan(NORMAL_TTL);
+    expect(hanneFrom).toBeLessThan(0.5);
     // she stayed up long enough to be read, and the limit started only after her and Laub's rule
     expect(hanneDone - hanneFrom).toBeGreaterThan(5);
     expect(gaugeAt).toBeGreaterThan(hanneDone);
@@ -377,7 +391,7 @@ describe('the Festsaal choice in play', () => {
     expect(g.chip()!.text).toMatch(/^Hanne wartet · 13[45]$/);
     g.step(45);
     expect(g.gauge()!.value).toBeCloseTo(1 / 3, 1);
-    expect(g.chip()!.text).toMatch(/^Hanne wartet · (89|90)$/);
+    expect(g.chip()!.text).toMatch(/^Hanne wartet · (90|91)$/);
     g.settings.gentleMode = false;
     const before = g.gauge()!.value;
     expect(before).toBeCloseTo(30 / 90, 1);

@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Scene } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
+import type { Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
 import { MemoryStorage, SaveManager, defaultSettings } from '../src/core/save';
 import { GameStateStore, createInitialState } from '../src/core/state';
@@ -45,7 +46,7 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
   vi.stubGlobal('window', { kq: debug });
   let attack = false;
   const { enc } = contentEncounters().find(({ id }) => id === (enemy === 'schuldbuch'
-    ? 'q.k1.lohn.buch' : enemy === 'mahnbrief' ? 'q.k1.registratur.briefe' : 'q.k1.karlslust.lichter'))!;
+    ? 'q.k1.lohn.buch' : enemy === 'mahnbrief' ? 'q.k1.registratur.briefe' : enemy === 'steinbrecher' ? 'q.k4.steinplatz.brecher' : 'q.k1.karlslust.lichter'))!;
   const field = enc.field!;
   const input = {
     enabled: true, touchMode, isDown: () => false, wasPressed: (a: string) => a === 'attack' && attack,
@@ -56,13 +57,13 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
     heightAt: () => 0, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity,
     bounds, coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
   }, input as unknown as GameContext['input'], events);
-  player.teleport(field.x, field.z + 2.4);
+  player.teleport(field.x, field.z + (enemy === 'steinbrecher' ? 13 : 2.4));
   const loop = { tick: 0, time: 0 };
   const ctx = {
     state, events, save, scene: new Scene(), camera: new PerspectiveCamera(), audio: { unlocked: false, noise: () => null },
     settings: { state: { ...defaultSettings(), damageNumbers: false, soundIndicators: false, reducedMotion: true, subtitles } }, quality: { level: 'low', listeners: [] },
     player, input,
-    era: { current: '1789', info: { night: true } }, loop,
+    era: { current: enc.era, info: { night: true } }, loop,
     pause: { reasons: new Set() },
     world: {
       heightAt: () => 0, surfaceAt: () => 'grass',
@@ -78,7 +79,7 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
   step();
   const combat = debug.combat!;
   events.emit('enemy:spawn', {
-    group: enc.group!, kind: enemy, era: '1789', count: enc.count, tier: enc.tier,
+    group: enc.group!, kind: enemy, era: enc.era as Era, count: enc.count, tier: enc.tier,
     x: field.x, z: field.z, ...enc.extra,
   });
   // Make contact while the real encounter starts, and let the Schuldbuch finish its reveal.
@@ -169,4 +170,14 @@ it('names the touch dodge button once in the Küchenhof reminder and lights it u
   expect(reminders()).toHaveLength(1);
   expect(String(reminders()[0]![0])).toBe('Mahnbrief duckt sich – Schnitt! Ausweichen antippen');
   expect(cues).toContain('dodge');
+});
+
+it.each([false, true])('teaches the Steinbrecher’s first throw once (touch: %s)', (touch) => {
+  const { combat, step, cues } = fight(touch, false, 'steinbrecher');
+  combat.god(true);
+  for (let i = 0; i < 1200; i++) step();
+  const dodge = caption.mock.calls.filter(([text]) => String(text).startsWith('Der Steinbrecher wirft!'));
+  expect(dodge).toHaveLength(1);
+  expect(dodge[0]![0]).toContain(touch ? 'Ausweichen antippen' : 'zur Seite ausweichen');
+  expect(cues).toEqual(touch ? ['dodge'] : []);
 });

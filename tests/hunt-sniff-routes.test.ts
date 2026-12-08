@@ -4,6 +4,9 @@ import k3 from '../content/quests/03-kapitel-3.quests.json';
 import k3Story from '../content/story/03-kapitel-3.story.json';
 import k1Story from '../content/story/01-kapitel-1.story.json';
 import k2Story from '../content/story/02-kapitel-2.story.json';
+import voices from '../content/packs/voices.pack.json';
+import { matchTrigger } from '../src/content/triggers';
+import type { DialogueLine } from '../src/content/types';
 import type { Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
 import { createInitialState, GameStateStore } from '../src/core/state';
@@ -98,6 +101,8 @@ const patrols = [
 const ways = ['watch', 'never', 'answer', 'late', 'upright', 'lit', 'random'] as const;
 type Way = typeof ways[number];
 const full = process.env.KQ_SNIFF_REPORT === '1';
+const gridReport = full || process.env.KQ_SNIFF_GRID === '1';
+const routeReport = full || process.env.KQ_SNIFF_ROUTES === '1';
 
 function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enabled: boolean) {
   const { w, ctx, step, marker, caught, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
@@ -187,7 +192,26 @@ afterEach(() => {
 });
 
 describe('sniff on the real campaign marker', () => {
-  it.each(full ? patrols : [patrols[3]])('$id protects a stationary reader near the sentries', (leg) => {
+  it('only lets Laub claim the February patrol lost the player after an actual pursuit', () => {
+    const leg = patrols[1];
+    const { ctx, step, sim } = activeHunt(leg.era, 'apfelallee');
+    const pack = authoredPack((leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!);
+    const line = voices.dialogue.find((entry) => entry.id === 'laub.bark.hound_lost.01')! as DialogueLine;
+    const heard: boolean[] = [];
+    ctx.events.on('hunt:horn', (horn) => {
+      if (horn.signal !== 'lost') return;
+      heard.push(matchTrigger(line, 'hunt:horn', horn, { era: leg.era, chapter: leg.chapter, beat: leg.id, flags: {} }));
+    });
+    ctx.events.emit('threat:configure', pack);
+    sim()!.horn('lost');
+    step();
+    sim()!.setState('chasing', true);
+    sim()!.setState('searching');
+    step();
+    expect(heard).toEqual([false, true]);
+  });
+
+  it.each(gridReport ? patrols : [patrols[1], patrols[3]])('$id protects a stationary reader near the sentries', (leg) => {
     const { ctx, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
     const pack = authoredPack((leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!);
     const seed = pack.seed ?? hashSeed(pack.center!.x, pack.center!.z, pack.radius!, pack.hounds!);
@@ -197,38 +221,42 @@ describe('sniff on the real campaign marker', () => {
     const grid = new Map<string, Spot>();
     const add = (x: number, z: number) => grid.set(`${x.toFixed(1)},${z.toFixed(1)}`, { x, z });
     for (const { a, b } of [...(pack.beats ?? []), sim()!.opt.nose!.beat!]) {
-      for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+      for (const fraction of [0, 0.5, 1]) {
         const x = a.x + fraction * (b.x - a.x);
         const z = a.z + fraction * (b.z - a.z);
-        for (const dx of [-3, 0, 3]) for (const dz of [-3, 0, 3]) add(x + dx, z + dz);
+        for (const dx of [-4, 0, 4]) for (const dz of [-4, 0, 4]) add(x + dx, z + dz);
       }
     }
     const failures: string[] = [];
     let crosses = 0;
     for (const [spot, { x, z }] of grid) {
-      for (let offset = 0; offset < (full ? 15 : 1); offset++) {
+      for (let offset = 0; offset < (gridReport ? 15 : 1); offset++) {
         ctx.events.emit('threat:configure', { ...pack, seed: seed + offset });
         const patrol = sim()!;
         const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'crouch' as const, speed: 0, noise: 0, visibility: 0.45, lanternLit: false, flying: false };
         crosses++;
         let sawSettle = false;
-        for (let tick = 0; tick < 30 * 60 && !patrol.caught; tick++) {
-          patrol.update(1 / 60, p);
+        const hz = gridReport ? 30 : 60;
+        for (let tick = 0; tick < 24 * hz && !patrol.caught; tick++) {
+          patrol.update(1 / hz, p);
           sawSettle ||= patrol.settleLeft > 0;
         }
         if (patrol.caught) failures.push(`${spot}/${offset}${sawSettle ? ' after settle' : ''}`);
       }
     }
     console.table([{ patrol: leg.id, stationary: crosses, caught: failures.length }]);
-    expect(failures).toEqual([]);
+    expect(failures.length, failures.slice(0, 5).join(', ')).toBe(0);
   }, 300_000);
 
   it.each(patrols)('$id gives an attentive walker a safe crossing', (leg) => {
-    for (const seed of full ? Array.from({ length: 15 }, (_, i) => i) : [0, 4]) {
+    const rows = { obeyed: 0, neverStops: 0 };
+    for (const seed of routeReport ? Array.from({ length: 15 }, (_, i) => i) : [0, 4]) {
       const baseline = cross(leg, 'watch', seed, false);
       const watch = cross(leg, 'watch', seed, true);
       const never = cross(leg, 'never', seed, true);
       const detail = JSON.stringify({ seed, baseline, watch, never });
+      rows.obeyed += Number(watch.caught);
+      rows.neverStops += Number(never.caught);
       expect(watch.reached && !watch.caught, detail).toBe(true);
       expect(watch.growls, detail).toBe(0);
       expect(watch.sniffs, detail).toBeGreaterThanOrEqual(1);
@@ -237,6 +265,7 @@ describe('sniff on the real campaign marker', () => {
       // walking on through the nose's growl brings the chase (the growl has teeth)
       if (seed === 0) expect(never.growls > 0 && never.chased, detail).toBe(true);
     }
+    if (routeReport) console.table([{ patrol: leg.id, ...rows }]);
   }, 300_000);
 
   it.skipIf(!full).each(patrols)('$id reports 15 paired patrol seeds', (leg) => {

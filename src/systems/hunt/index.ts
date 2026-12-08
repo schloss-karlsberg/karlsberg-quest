@@ -1401,11 +1401,11 @@ class Hunt {
     const p = ctx.player.position;
     switch (e.type) {
       case 'horn': {
-        ctx.events.emit('hunt:horn', { signal: e.signal, x: e.x, z: e.z, mode: sim.mode });
+        ctx.events.emit('hunt:horn', { signal: e.signal, x: e.x, z: e.z, mode: sim.mode, ...(e.pursued ? { pursued: true } : {}) });
         const dur = this.audio.horn(e.signal, this.pos3(e.x, e.z, 2.6));
         this.hornGlowDur = Math.max(0.8, dur || (e.signal === 'search' ? 2.8 : e.signal === 'call-off' ? 3.5 : e.signal === 'lost' ? 2.6 : 0.8));
         this.hornGlowT = this.hornGlowDur;
-        const meaning = (ctx.state.state.skills['spurenleser'] ?? 0) >= 1 || ctx.settings.state.gentleMode;
+        const meaning = (e.signal !== 'lost' || e.pursued) && ((ctx.state.state.skills['spurenleser'] ?? 0) >= 1 || ctx.settings.state.gentleMode);
         // bible captions (09-ui-texte §6): ui.horn.<call>[.tracker] with Spurenleser 1; own strings as fallback.
         // A driving pack's 'search' is the beaters' horn from behind (not "the hunt begins").
         const call = HORN_CALL[e.signal];

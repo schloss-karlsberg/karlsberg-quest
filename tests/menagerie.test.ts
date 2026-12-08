@@ -322,13 +322,12 @@ describe('jaguar save round-trip', () => {
     }
   });
 
-  it('calms the jaguar on the third flare across a reload, using the saved count', () => {
+  it('calms the jaguar on the second flare across a reload, using the saved count', () => {
     vi.stubGlobal('document', { createElement: () => ({ style: {}, remove() {} }) });
     try {
       const first = runtime('1793-07');
       start(first);
       first.events.emit('story:cue', cue);
-      first.events.emit('combat:bann', flare);
       first.events.emit('combat:bann', flare);
       const resumed = runtime('1793-07', deserializeState(serializeState(first.state.mutable)));
       start(resumed);
@@ -345,7 +344,7 @@ describe('jaguar save round-trip', () => {
     }
   });
 
-  it('keeps two flares across chapter selection and calms the jaguar with the next one', () => {
+  it('keeps a flare across chapter selection and calms the jaguar with the next one', () => {
     vi.stubGlobal('document', { createElement: () => ({ style: {}, remove() {} }) });
     try {
       const game = runtime('1793-07');
@@ -361,10 +360,9 @@ describe('jaguar save round-trip', () => {
       });
       engine.goto('k3', 'k3_6');
       game.events.emit('combat:bann', flare);
-      game.events.emit('combat:bann', flare);
       engine.goto('k2');
       expect(game.ctx.scene.children).toHaveLength(0);
-      expect(game.state.state.systems.menagerie?.flares?.['k3.jaguar']).toBe(2);
+      expect(game.state.state.systems.menagerie?.flares?.['k3.jaguar']).toBe(1);
       engine.goto('k3', 'k3_6');
       game.events.emit('combat:bann', flare);
       expect(game.state.state.systems.menagerie?.calmed).toContain('k3.jaguar');

@@ -187,7 +187,7 @@ export interface Lunge {
 
 export type SimEvent =
   | { type: 'state'; from: PackState; to: PackState }
-  | { type: 'horn'; signal: HornSignal; x: number; z: number }
+  | { type: 'horn'; signal: HornSignal; x: number; z: number; pursued?: true }
   | { type: 'bay'; idx: number; kind: 'howl' | 'bark' | 'growl' }
   | { type: 'sniff'; idx: number; duration: number; teach: boolean }
   | { type: 'caught'; by: number; soft?: boolean }
@@ -464,6 +464,7 @@ export class PackSim {
   }
 
   private standingInSight = false;
+  private pursued = false;
 
   /** Remaining share of the warning and sniff, for the patrol chip. */
   get sniffLeft(): number {
@@ -627,7 +628,9 @@ export class PackSim {
       x = l.x + Math.sin(l.heading) * 70;
       z = l.z + Math.cos(l.heading) * 70;
     }
-    this.pending.push({ type: 'horn', signal, x, z });
+    const pursued = signal === 'lost' && this.pursued;
+    this.pending.push({ type: 'horn', signal, x, z, ...(pursued ? { pursued: true as const } : {}) });
+    if (signal === 'lost' || signal === 'call-off') this.pursued = false;
   }
 
   /** Change the pack state (horn, awareness, cleared targets). `quiet` skips the horn. */
@@ -660,6 +663,7 @@ export class PackSim {
     }
     if (to !== 'searching' && this.trail) this.endTrail(false);
     if (to === 'chasing') {
+      this.pursued = true;
       if (!quiet) this.horn('found');
       this.barkT = 0.2;
       for (const h of this.hounds) h.awareness = 1;
@@ -1131,7 +1135,7 @@ export class PackSim {
     const approaching = dx * (a.target.x - a.x) + dz * (a.target.z - a.z) > 0;
     if (!p.lanternLit && p.stance !== 'stand' && p.speed < FREEZE_SPEED && approaching &&
         Math.hypot(dx, dz) <= FREEZE_SEEN + speed * dt && this.clearPath(a, p)) {
-      if (this.settleT <= 0) this.patrolGrowl(a, p, 'nose');
+      if (this.calmT <= 0 && this.settleT <= 0) this.patrolGrowl(a, p, 'nose');
       else a.target = Math.hypot(b.a.x - p.x, b.a.z - p.z) > Math.hypot(b.b.x - p.x, b.b.z - p.z) ? { ...b.a } : { ...b.b };
       a.speed = 0;
       return;

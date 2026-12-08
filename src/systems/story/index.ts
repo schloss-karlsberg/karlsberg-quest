@@ -220,6 +220,9 @@ function pageDocument(): Document | null {
   return typeof document !== 'undefined' && typeof document.addEventListener === 'function' ? document : null;
 }
 
+const FESTSAAL_ROOM = 'B01.2.og-festsaal';
+const FESTSAAL_METER = 'k3.wahl';
+const FESTSAAL_EXPLANATION = new Set(['hanne.k3.05', 'laub.k3.festsaal_wahl']);
 const FROST_CATCH_LINE = 'laub.k2.patrouille-gestellt';
 const CAUGHT_KEY: Record<ThreatKind, string> = { pack: 'story.caught.pack', fire: 'story.caught.fire', oblivion: 'story.caught.oblivion', combat: 'story.caught.combat' };
 /** Wrapped meter → the threat it starts (oil drives hunt's lantern via lantern:request). */
@@ -382,6 +385,7 @@ class StoryRuntime {
         // the last beat's delayed lines are stale now; its delayed state changes happen at once
         this.retireScheduled(b.id);
         this.presenter.retireBeat(b.id);
+        if (b.id === 'k3_4' && this.inFestsaalChoice()) this.retireFestsaalBacklog();
         this.campaignRemarks.reset();
         // the chapter card is up: this opening beat's timeline waits for it (M-11)
         this.gateBeat = this.gatePending ? b.id : null;
@@ -459,7 +463,9 @@ class StoryRuntime {
         (!item.turninQuest && item.priority !== 'now' && this.yieldingToPayout()) ||
         (isCampaignRemark(item.id) && this.walkRemarksHeld()) ||
         this.echoHold || (ctx.ui.modals?.count ?? 0) > 0 ||
-        (!!item.afterClueCard && ctx.ui.cards.hasModal?.(`clue:${item.afterClueCard}`)) ||
+        (item.priority !== 'now' && this.inFestsaalChoice() && !FESTSAAL_EXPLANATION.has(item.id ?? '')) ||
+        (!!item.afterClueCard && (ctx.ui.cards.hasModal?.(`clue:${item.afterClueCard}`) ||
+          (!item.turninQuest && this.presenter.turninForCluePending(item.afterClueCard)))) ||
         // Start the arrival voice once the shift has returned movement to the player.
         (item.beat === 't18' && this.shifting) ||
         (item.priority !== 'now' && (ctx.ui.hud.acting('reveal') || this.overlays.holdsLines)) ||
@@ -592,6 +598,7 @@ class StoryRuntime {
       this.cancelCaught();
       this.resync();
       this.presenter.clear();
+      this.presenter.resetHistory();
       // a load during play (the pause menu's „Ende noch einmal wählen“) resumes the beat like a
       // boot does — e1's onResume opens the choice at the table (playtest round 4: it never came)
       if (this.started && !ctx.pause.reasons.has('title') && this.slice.active) this.resume();
@@ -674,9 +681,13 @@ class StoryRuntime {
     ctx.events.on('echo:end', ({ continues }) => {
       this.echoCards = false;
       ctx.ui.cards.hold('echo', false);
+      this.presenter.expire();
       if (!continues) this.echoHold = false;
     });
-    ctx.events.on('echo:over', () => { this.echoHold = false; });
+    ctx.events.on('echo:over', () => {
+      this.presenter.expire();
+      this.echoHold = false;
+    });
     // readings: mirror the Chronik's reading flag into the entry's story flag (CaseEntry.flag)
     ctx.events.on('chronik:fill', ({ caseId, entryId }) => this.mirrorReading(caseId, entryId));
     ctx.events.on('npc:conversation', ({ open }) => (this.talking = open));
@@ -712,7 +723,10 @@ class StoryRuntime {
   // ------------------------------------------------------------------------------------------
 
   private onStart(resumed: boolean): void {
-    if (!resumed) this.mostStonesShown = 0;
+    if (!resumed) {
+      this.mostStonesShown = 0;
+      this.presenter.resetHistory();
+    }
     this.cancelScheduled();
     this.presenter.clear();
     this.started = true;
@@ -1749,6 +1763,18 @@ class StoryRuntime {
     const s = this.slice;
     if (name === 'room:enter') s.room = id;
     else if (s.room === id) s.room = null;
+    if (name === 'room:enter' && id === FESTSAAL_ROOM && this.inFestsaalChoice()) this.retireFestsaalBacklog();
+  }
+
+  private inFestsaalChoice(): boolean {
+    return this.slice.beat === 'k3_4' && this.slice.room === FESTSAAL_ROOM &&
+      this.ctx.era.current === '1793-07' && !this.ctx.state.state.flags['festsaal.took'];
+  }
+
+  private retireFestsaalBacklog(): void {
+    // The hall is a new timed scene. Its explanation has the floor; local remarks from
+    // earlier beats, including a delayed quest turn-in, have lost both their beat and place.
+    this.presenter.expire((line) => line.priority !== 'now' && !!line.originBeat && line.originBeat !== 'k3_4');
   }
 
   private showLine(p: GameEvents['dialogue:say']): void {
@@ -1763,7 +1789,7 @@ class StoryRuntime {
     const bark = p.id !== undefined && isBarkLine(p.id);
     const ambient = low || (p.priority === 'low' && p.speaker === 'laub');
     if ((ambient && this.ctx.canBark?.(p.speaker, walking) === false) || (bark && !walking && this.holdsBarks())) return;
-    const expired = this.expiry(p, line?.trigger?.event);
+    const expired = p.id === 'laub.return.deadline' ? () => this.returnDeadline() === 0 : this.expiry(p, line?.trigger?.event);
     const pos = this.ctx.player.position;
     const where = stones || walking ? null : sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
     const walkBeat = this.slice.beat;
@@ -1792,6 +1818,7 @@ class StoryRuntime {
       turninQuest: p.turninQuest,
       payoutDeferred: !optional && !p.turninQuest && this.yieldingToPayout(),
       source: src ? (src.label ?? src.url) : undefined,
+      originBeat: sc ? sc.beat ?? this.slice.beat : this.slice.beat,
       beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,
       completesBeat: stones || undefined,
       where,
@@ -1931,6 +1958,7 @@ class StoryRuntime {
   private caughtHold = 2400;
   /** The curtain is down for a lost fight (its sub line stays on the way up). */
   private caughtCombat = false;
+  private caughtFire = false;
 
   /**
    * The curtain: down at once, the threats stop, the player stands still; after `caughtHold` of
@@ -1967,6 +1995,7 @@ class StoryRuntime {
     this.caughtHoldS = Math.max(this.caughtHold / 1000, by === 'combat' ? 3.2 : 0);
     this.caughtHold = 2400;
     this.caughtCombat = by === 'combat';
+    this.caughtFire = by === 'fire';
   }
 
   /** A load or new game under the curtain: drop the pending wake (teleport, meter reset, shift home, wake lines). */
@@ -1975,6 +2004,7 @@ class StoryRuntime {
     this.wakeLines = [];
     this.caughtAt = null;
     this.caughtCombat = false;
+    this.caughtFire = false;
     this.overlays.clearCurtain();
     if (this.caughtBusy) {
       this.caughtBusy = false;
@@ -2049,8 +2079,10 @@ class StoryRuntime {
     }
     // a fight lost says so on the way up too (playtest round 9: "no visible KO card, I was just at
     // the wake spot") — the wake line under „Niedergeworfen. Nicht verloren.“
-    this.overlays.curtainUp(wake?.text ?? t('story.caught.wake'), this.caughtCombat ? t('story.caught.sub.combat') : undefined);
+    const cause = this.caughtCombat ? t('story.caught.sub.combat') : this.caughtFire ? t('story.caught.fire') : undefined;
+    this.overlays.curtainUp(wake?.text ?? t('story.caught.wake'), cause);
     this.caughtCombat = false;
+    this.caughtFire = false;
     if (frostCatch && ctx.era.current === 'today') {
       const line = atAnchor ? undefined : ctx.content.dialogue.get(FROST_CATCH_LINE);
       this.withScope({ beat: null, where: null, eraVisit: this.eraVisit }, () => ctx.events.emit('dialogue:say', {
@@ -2186,6 +2218,7 @@ class StoryRuntime {
     this.tickMeters(dt);
     this.updateInlineChoice(env);
     this.engine.tick(dt, env);
+    this.syncFinaleStandPrompt();
     // After the tick: systems that update later in this frame already see the beat it moved to.
     ctx.ui.cards.climax = this.slice.active && this.engine.beat()?.climax === true;
     // The Westblick rewind follows its echo in the same update (k4_3's exit): with no transcript
@@ -2315,6 +2348,53 @@ class StoryRuntime {
   private photoClosedFor = Infinity;
   private photoOpen = false;
 
+  private finaleStandKey = '';
+
+  private syncFinaleStandPrompt(): void {
+    const ctx = this.ctx;
+    const key = this.slice.active && this.slice.beat === 'k4_13' && ctx.player.stance === 'prone'
+      ? actionLabel(ctx.input, 'prone', 0, 'KeyX') : '';
+    if (key === this.finaleStandKey) return;
+    this.finaleStandKey = key;
+    if (key) ctx.ui.hud.prompt(key, t(ctx.input.touchMode ? 'story.finale.stand.touch' : 'story.finale.stand', { key }), 'finale-stand', { objective: true });
+    else ctx.ui.hud.prompt(null, undefined, 'finale-stand');
+  }
+
+  private warnedReturn: string | null = null;
+  private returnConfirm: { beat: string; count: number; until: number } | null = null;
+  private returnPromptText = '';
+
+  private returnDeadline(): number {
+    const { chapter, beat, active } = this.slice;
+    if (!active || this.ctx.era.current === 'today' || !chapter) return 0;
+    // K4 crosses automatically after its Brunnen warning. Only the Pikeur's defeat
+    // commits the February return; until then the player can return to the Damm.
+    const februaryEnd = beat === 'k2_11' && this.holds({ quest: { id: 'q.k2.parforce', objective: 'pikeur' } });
+    if (beat !== 'k1_15' && !februaryEnd && beat !== 'k3_8b') return 0;
+    return this.ctx.questReturnDeadline?.(chapter) ?? 0;
+  }
+
+  private confirmsReturn(count: number): boolean {
+    const confirmation = this.returnConfirm;
+    return !!confirmation && confirmation.beat === this.slice.beat &&
+      confirmation.count === count && confirmation.until > this.time;
+  }
+
+  private syncReturnPrompt(count: number): void {
+    const ctx = this.ctx;
+    const touch = ctx.input.touchMode;
+    const key = count ? actionLabel(ctx.input, 'shift', 0, 'KeyQ') : '';
+    const label = count ? [
+      t(this.confirmsReturn(count) ? 'story.return.confirm' : 'story.return.hold'),
+      t(count === 1 ? 'story.return.deadline.one' : 'story.return.deadline.many', { count }),
+    ].join(' ') : '';
+    const signature = key && `${key}:${touch}:${label}`;
+    if (signature === this.returnPromptText) return;
+    this.returnPromptText = signature;
+    if (count) ctx.ui.hud.prompt(key, label, 'return-deadline', { objective: true });
+    else ctx.ui.hud.prompt(null, undefined, 'return-deadline');
+  }
+
   private anchorPromptKey = '';
 
   private shiftBlocked(): boolean {
@@ -2354,6 +2434,13 @@ class StoryRuntime {
     if (this.qNeedsRelease && !ctx.input.isDown('shift')) this.qNeedsRelease = false;
     const era = ctx.era.current;
     const returning = inPlaceReturn(ctx.state.state.flags, era);
+    const deadline = this.returnDeadline();
+    if (!deadline) this.returnConfirm = null;
+    this.syncReturnPrompt(deadline);
+    if (deadline && this.warnedReturn !== this.slice.beat) {
+      this.warnedReturn = this.slice.beat;
+      ctx.events.emit('dialogue:say', { id: 'laub.return.deadline', speaker: 'laub', text: t('story.return.warning') });
+    }
     // An ordinary hold can carry through a guard escort. The court clears its own freeze when
     // that shift begins. The dedicated crossing and the approach from today still need a tap
     // while the player is free to act.
@@ -2406,6 +2493,13 @@ class StoryRuntime {
       this.qHold += dt;
       if (this.qHold > 1.2) {
         this.qHold = 0;
+        if (deadline && !this.confirmsReturn(deadline)) {
+          this.returnConfirm = { beat: this.slice.beat!, count: deadline, until: this.time + 10 };
+          this.qNeedsRelease = true;
+          this.syncReturnPrompt(deadline);
+          return;
+        }
+        this.returnConfirm = null;
         // WP-04: the 'return' reason brings you home to the Quelle when the shift is done
         this.requestShift('today', 'return');
       }
@@ -2422,6 +2516,9 @@ class StoryRuntime {
     if (!ctx.loop.manual) this.overlays.tickCard(cardClockDt('frame', false, ctx.pause.paused, dt), performance.now());
     // a modal choice pauses the game: its fuse burns on in real time (kq.step drives it headless)
     if (ctx.pause.paused && !ctx.loop.manual && this.overlays.choiceOpen && !this.overlays.choiceInline) this.overlays.tickChoice(dt);
+    if (!this.slice.meters[FESTSAAL_METER]) {
+      this.overlays.gauge(FESTSAAL_METER, t('story.festsaal.wait'), this.inFestsaalChoice() ? 0 : null, null);
+    }
     for (const m of Object.values(this.slice.meters)) {
       if (isWrapped(m.id)) continue;
       // a gauge the content marks `prominent` is a chip at the top centre with the seconds left
@@ -2526,6 +2623,8 @@ class StoryRuntime {
     delete this.ctx.storySpeech;
     delete this.ctx.storyTalkNpc;
     if (this.anchorPromptKey) this.ctx.ui.hud.prompt(null, undefined, 'shift-anchor');
+    if (this.returnPromptText) this.ctx.ui.hud.prompt(null, undefined, 'return-deadline');
+    if (this.finaleStandKey) this.ctx.ui.hud.prompt(null, undefined, 'finale-stand');
     window.removeEventListener('keydown', this.onKey);
     this.overlays.closeChoice();
     this.unwatchState();

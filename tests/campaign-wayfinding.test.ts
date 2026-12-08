@@ -61,7 +61,7 @@ vi.mock('../src/ui/dom', async (importOriginal) => ({
 describe('story checkpoints reached by the displayed marker', () => {
   const cases: {
     story: unknown; beat: string; from: Spot; era: Era;
-    marker: string | WayPoint; room?: string; flags?: StoryEnv['flags'];
+    marker: string | WayPoint; room?: string | null; flags?: StoryEnv['flags'];
   }[] = [
     { story: tourStory, beat: 't1', from: tourStory.checkpoint, era: 'today', marker: 'tour', flags: { 'tour.welcome': true } },
     { story: k1Story, beat: 'k1_8', from: { x: 1822, z: 70 }, era: '1789', marker: 'k1.amphitheater' },
@@ -71,7 +71,7 @@ describe('story checkpoints reached by the displayed marker', () => {
     { story: k2Story, beat: 'k2_2', from: { x: 1478, z: -584 }, era: '1793-02', marker: 'k2.orangerie', flags: { 'k2.patrol_clear': true } },
     { story: k2Story, beat: 'k2_7', from: { x: 1268.3, z: -1113.5, room: 'B01.1.eg-schlafzimmer' }, era: '1793-02', marker: 'k2.abfahrt' },
     { story: k3Story, beat: 'k3_3', from: { x: 1225, z: -1118 }, era: '1793-07', marker: 'k3.festsaal', room: 'B01.2.og-festsaal' },
-    { story: k3Story, beat: 'k3_5', from: { x: 1265.8, z: -1126.8, room: 'B01.2.og-festsaal' }, era: '1793-07', marker: 'k3.hinaus' },
+    { story: k3Story, beat: 'k3_5', from: { x: 1265.8, z: -1126.8, room: 'B01.2.og-festsaal' }, era: '1793-07', marker: 'k3.hinaus', room: null },
     { story: k3Story, beat: 'k3_7', from: { x: 1270, z: -1293 }, era: '1793-07', marker: questMarker(k3, 'q.k3.hunde', 'zwinger') },
     { story: k3Story, beat: 'k3_9', from: { x: 1072, z: -840 }, era: 'today', marker: 'k3.quelle' },
     { story: k4Story, beat: 'k4_5', from: { x: 496, z: -842 }, era: '1796', marker: questMarker(k4, 'q.k4.steinplatz', 'hof') },
@@ -749,6 +749,22 @@ describe('campaign markers on the shipped collision data', () => {
     expect(y).toBeCloseTo(w.roomAnchor!(target.room)!.y);
     const exit = { x: 1225, z: -1118 };
     expectWalk(w, target, exit);
+  });
+
+  it('leads the shipped Festsaal escape around the burning vestibule', () => {
+    const w = grounds('1793-07', false);
+    const ctx = w.interiorContext;
+    ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
+    ctx.events.emit('fire:room', { roomId: 'KB-B01/B01.1.eg-vestibuel', state: 'burning' });
+    const from = { x: 1265.8, z: -1126.8, room: 'B01.2.og-festsaal' };
+    const beat = (k3Story as StoryFile).beats.find((beat) => beat.id === 'k3_5')!;
+    const goal = { ...authoredMarker(beat, 'k3.hinaus', 'k3'), room: null };
+    let vestibule = false;
+    const run = follow(w, from, goal, undefined, () => {
+      vestibule ||= ctx.state.state.flags['interior.room'] === 'B01.1.eg-vestibuel';
+    });
+    expect(run.reached, run.trace).toBe(true);
+    expect(vestibule, run.trace).toBe(false);
   });
 
   // Keep the full set of ground-search updates under the live fire and quest systems.

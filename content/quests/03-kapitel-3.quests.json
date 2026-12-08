@@ -566,6 +566,7 @@
     {
       "id": "q.k3.festsaal",
       "kind": "main",
+      "next": "q.k3.jaguar",
       "era": "1793-07",
       "title_de": "Der Festsaal",
       "summary_de": "Das Schloss brennt von unten nach oben. Hanne ist hinauf in den Festsaal, die Prunktreppe hält noch eine Weile. Eines ist zu retten, mehr nicht. Dann hinaus, zur Pforte der Holländischen Gärtnerei.",
@@ -896,7 +897,7 @@
       "kind": "side",
       "era": "1793-07",
       "title_de": "Der Jaguar",
-      "summary_de": "Der Jaguar aus der Menagerie ist los und streicht nördlich der Gärtnerei durch die Hecken. Hanne bittet: kein Hieb, nur Licht. Dreimal hell, dann geht er heim.",
+      "summary_de": "Der Jaguar aus der Menagerie ist los und streicht nördlich der Gärtnerei durch die Hecken. Hanne bittet: kein Hieb, nur Licht. Zwei Bannlichter treiben ihn heim.",
       "giver": {
         "npc": "hanne"
       },
@@ -910,13 +911,13 @@
         },
         {
           "speaker": "hanne",
-          "text": "Tun Sie ihm nichts. Er kann nichts dafür, dass er hier ist. Licht mag er nicht. Dreimal hell, sagt der Gärtner, dann geht er heim."
+          "text": "Tun Sie ihm nichts. Er kann nichts dafür, dass er hier ist. Richten Sie den Stab auf ihn. Zwei Bannlichter, sagt der Gärtner, dann geht er heim."
         }
       ],
       "progress": [
         {
           "speaker": "hanne",
-          "text": "Im Norden, zwischen den Hecken. Laterne an, und dann hell. Nicht hauen, hören Sie?"
+          "text": "Im Norden, zwischen den Hecken. Richten Sie den Stab auf ihn und wirken Sie zweimal Bannlicht. Nicht hauen, hören Sie?"
         }
       ],
       "turnin_lines": [
@@ -948,7 +949,7 @@
         {
           "id": "jaguar",
           "type": "calm",
-          "text_de": "Jaguar mit Bannlicht heimtreiben. Nicht zuschlagen.",
+          "text_de": "Auf den Jaguar zielen, dann zweimal Bannlicht wirken.",
           "animal": "jaguar",
           "where": {
             "x": 1276,

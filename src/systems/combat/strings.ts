@@ -114,6 +114,8 @@ addStrings('de', {
   'combat.tut.dodge.reminder.touch': 'Mahnbrief duckt sich – Schnitt! Ausweichen antippen',
   'combat.tut.dodge.area': 'Raus aus dem Kreis! {key} – ausweichen.',
   'combat.tut.dodge.area.touch': 'Raus aus dem Kreis! Ausweichen antippen.',
+  'combat.tut.quaderwurf': 'Der Steinbrecher wirft! {key} – zur Seite ausweichen.',
+  'combat.tut.quaderwurf.touch': 'Der Steinbrecher wirft! Ausweichen antippen.',
   'combat.tut.dodge.ranged': 'Das Geschoss kommt. {key} – zur Seite!',
   'combat.safe': 'Hier wird nicht gekämpft.',
   'combat.lowered': 'Du hebst den Stab nicht.',

@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-09 | **Round 24 campaign.** Sentries warn and turn away before closing on a still, dark visitor. The final Q return in the court, February and July shows the expiring side-quest count and asks for a second hold. Hanne’s waiting chip appears with her explanation and the 90-second limit starts after it. The kennel return and February handoffs give their directions at once. The Festsaal escape leads around the burning vestibule, and the wake names the fire. At the Zwinger, standing up follows the lie-down before the approach to Jost. Radio yields avoid replaying a largely heard line and expire instructions whose destination or action is already reached. |
 | unreleased | 2026-12-08 | **Turn-in dialogue.** Same-tick lines from one speaker keep their order and routine remarks yield to required speech. |
 | unreleased | 2026-12-08 | **Return guidance.** Tschifflik-Terrasse leads immediately on returning to the present. Optional travel advice waits for seven quiet seconds without progress toward the lead, or twelve quiet seconds of walking towards it, so it is deferred, never lost. |
 | unreleased | 2026-12-08 | **Current objectives.** Delayed quest banners shorten to the title after progress, and completed tour arrival and photo objectives retire as they happen. |
@@ -925,7 +926,7 @@ A crouched, dark player who keeps moving (faster than 0.2 m/s for 0.8 s of the s
 and interior walls block the nose, fences do not, and a prone player can keep crawling. A
 nose's growl is answered only by keeping still, lying down or leaving its 14 m: crouching was
 never hidden from it. Walking on through it brings the chase, with the hunt's usual catch and
-retry. Staff strikes and combat impacts within 20 m of a hound draw one growl per fight; its
+retry. Staff swings within 20 m of a hound draw one growl per fight; its
 window starts once the fight has been quiet for 4 s. The required Zwinger Streuner encounter
 has a quiet area around its authored ground. Paired runs over 15 seeds per patrol: stopping on
 the announcement 0 catches and 0 growls; walking through the sniff and the growl caught in

@@ -478,7 +478,7 @@
         {
           "id": "wahl",
           "when": {
-            "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.took" } }, { "timer": 1 }]
+            "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.took" } }, { "not": { "flag": "festsaal.erklaert" } }]
           },
           "repeat": true,
           "sameEra": true,
@@ -486,8 +486,9 @@
             {
               "do": "say",
               "line": "hanne.k3.05",
-              "delay": 1.2,
+              "interrupt": true,
               "wait": true,
+              "repeat": true,
               "until": { "any": [{ "not": { "era": "1793-07" } }, { "flag": "festsaal.took" }] }
             },
             {
@@ -495,6 +496,7 @@
               "line": "laub.k3.festsaal_wahl",
               "delay": 0.4,
               "wait": true,
+              "repeat": true,
               "until": { "any": [{ "not": { "era": "1793-07" } }, { "flag": "festsaal.took" }] }
             },
             { "do": "flag", "set": { "festsaal.erklaert": true } }
@@ -598,9 +600,9 @@
             {
               "do": "objective",
               "id": "k3.hinaus",
-              "text": "In den Garten fliehen: Prunktreppe oder südliche Dienertreppe",
-              "x": 1285,
-              "z": -1150
+              "text": "Aus dem Schloss fliehen. Folge dem Wegpunkt.",
+              "x": 1232,
+              "z": -1098
             }
           ]
         },
@@ -613,8 +615,8 @@
               "do": "objective",
               "id": "k3.hinaus",
               "text": "Über die Treppen oder durchs Tempelzimmer in den Garten",
-              "x": 1285,
-              "z": -1150
+              "x": 1232,
+              "z": -1098
             }
           ]
         }
@@ -629,6 +631,7 @@
               { "enter": { "x": 1284, "z": -1229, "r": 5 } },
               { "enter": { "x": 1300, "z": -1170, "r": 58 } },
               { "enter": { "x": 1215, "z": -1120, "r": 22 } },
+              { "enter": { "x": 1232, "z": -1098, "r": 7 } },
               { "enter": { "x": 1215, "z": -1187, "r": 16 } },
               { "leave": { "x": 1232, "z": -1165, "r": 75 } }
             ]
@@ -833,13 +836,13 @@
       "title_de": "Neun Kerben",
       "checkpoint": "k3_7",
       "enter": [
+        { "do": "objective", "id": "k3.heim", "text": "Q halten: zurück zur Quelle", "onResume": true },
         { "do": "cue", "id": "menagerie:clear", "onResume": true, "data": { "id": "k3.jaguar" }, "delay": 2 },
         { "do": "say", "line": "jost.k3.04", "delay": 0.5 },
         { "do": "cue", "id": "k3:jost-run", "data": { "x": 1250, "z": -1568, "toX": 1150, "toZ": -1700 }, "delay": 3.5 },
         { "do": "npc", "op": "despawn", "npc": "jost", "delay": 3.6 },
         { "do": "sound", "sound": "horn", "signal": "verloren", "x": 1150, "z": -1700, "caption": "[Horn, weit weg]", "delay": 11 },
-        { "do": "say", "line": "laub.k3.alle", "delay": 14 },
-        { "do": "objective", "id": "k3.heim", "text": "Q halten: zurück zur Quelle", "delay": 2 }
+        { "do": "say", "line": "laub.k3.alle", "delay": 14 }
       ],
       "complete": { "era": "today" },
       "exit": [{ "do": "meter", "id": "smoke", "active": false }, { "do": "meter", "id": "oil", "active": false }]

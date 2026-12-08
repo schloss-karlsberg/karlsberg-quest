@@ -27,6 +27,8 @@ export interface DialogueItem extends QueuedLine {
   /** A prompt the player can need to hear again after another attempt. */
   repeatable?: boolean;
   authored?: boolean;
+  /** Beat of emission, including lines otherwise allowed to follow the visitor. */
+  originBeat?: string | null;
   id?: string;
   speaker: string;
   text: string;
@@ -98,7 +100,8 @@ export interface PresenterOptions {
   touch?: () => boolean;
 }
 
-const REPEAT_GAP_S = 180;
+const REPEAT_GAP_S = 30;
+const AMBIENT_REPEAT_GAP_S = 180;
 
 function spokenKey(item: DialogueItem): string {
   return `${item.speaker}:${item.text.toLocaleLowerCase('de').replace(/[\p{P}\s]+/gu, ' ').trim()}`;
@@ -174,7 +177,7 @@ export class DialoguePresenter {
   private skipTouch: boolean | null = null;
   /** Waiting lines (cap, stale and place rules: ./queue.ts). */
   private readonly queue: LineQueue<DialogueItem>;
-  private readonly recentLines = new Map<string, { item: DialogueItem; until: number }>();
+  private readonly recentLines = new Map<string, { item: DialogueItem; at: number }>();
   private readonly pausedLines = new WeakMap<DialogueItem, Active>();
   private readonly interruptedGroups = new Set<number>();
   private cur: Active | null = null;
@@ -246,9 +249,16 @@ export class DialoguePresenter {
     // A quest's own hand-in line and an urgent call keep the screen beside the payout.
     if (this.cur && !this.cur.item.turninQuest && this.cur.item.priority !== 'now') {
       this.cur.item.payoutDeferred = true;
+      const line = this.cur;
+      const progress = line.clip ? line.clip.progress :
+        line.age / (line.hold + (this.o.reducedMotion() ? 0 : line.text.length / CHARS_PER_S));
+      if (progress >= 2 / 3) {
+        if (line.item.required || line.item.awaited || line.item.completesBeat) this.deferCurrent();
+        else this.expire((item) => item === line.item);
+        return;
+      }
       // The line comes back whole after the payout: a voice that picked up mid-sentence after five
       // seconds of silence read as a glitch (train 30 play judgement). Typing and recording restart.
-      const line = this.cur;
       line.clip?.stop();
       Object.assign(line, { clip: null, typed: 0, acc: 0, shownFor: 0, age: 0, clipS: 0, skipped: false, restartVoice: true });
       this.deferCurrent();
@@ -282,15 +292,13 @@ export class DialoguePresenter {
     return !!this.cur?.clip?.playing;
   }
 
-  /**
-   * Only ambient lines (barks, walk remarks and other low-priority asides) give way to a recent
-   * line with the same words. Player-initiated talk, quest and story lines, prompts and lessons
-   * always play: a conversation opened again must say its lines again, and a beat may wait for them.
-   */
+  /** Coalesce duplicate radio deliveries, with a longer cooldown for optional chatter. */
   private repeated(item: DialogueItem): boolean {
-    if (item.repeatable || item.priority !== 'low') return false;
+    if (item.repeatable) return false;
     const previous = this.recentLines.get(spokenKey(item));
-    return !!previous && previous.item !== item && previous.until > this.queue.clock;
+    if (!previous || previous.item === item) return false;
+    const gap = item.priority === 'low' ? AMBIENT_REPEAT_GAP_S : REPEAT_GAP_S;
+    return this.queue.clock - previous.at < gap;
   }
 
   private readonly held = (item: DialogueItem): boolean =>
@@ -344,6 +352,12 @@ export class DialoguePresenter {
     }
   }
 
+  /** An examine's saved turn-in must speak before a radio aside about the same find. */
+  turninForCluePending(clue: string): boolean {
+    const matches = (item: DialogueItem) => !!item.turninQuest && item.afterClueCard === clue;
+    return (this.cur !== null && matches(this.cur.item)) || this.queue.some(matches);
+  }
+
   /** A beat began: waiting lines of other beats retire (./queue.ts). */
   retireBeat(beat: string): void {
     this.queue.retireBeat(beat);
@@ -362,6 +376,10 @@ export class DialoguePresenter {
     this.stopClip();
     this.cur = null;
     this.el.classList.remove('kqs-show', 'kqs-speaking');
+  }
+
+  resetHistory(): void {
+    this.recentLines.clear();
   }
 
   /** Finish typing, or advance to the next line. */
@@ -504,10 +522,10 @@ export class DialoguePresenter {
     this.render();
     if (paused) return;
     for (const [key, previous] of this.recentLines) {
-      if (previous.until <= this.queue.clock) this.recentLines.delete(key);
+      if (this.queue.clock - previous.at >= AMBIENT_REPEAT_GAP_S) this.recentLines.delete(key);
     }
     // Every shown line counts as said, so an ambient remark with the same words stays quiet.
-    this.recentLines.set(spokenKey(item), { item, until: this.queue.clock + REPEAT_GAP_S });
+    this.recentLines.set(spokenKey(item), { item, at: this.queue.clock });
     this.queue.prune((waiting) => this.repeated(waiting));
     this.o.onShow?.(item);
   }
