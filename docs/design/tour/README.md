@@ -434,3 +434,6 @@ moves, and the sprint hint stays suppressed once the visitor has run. The deer
 stop skips the crouch hint if the visitor is already low and skips the phone
 hint once the visitor has opened the camera. The photo objective still names
 the animals and their location.
+
+The group’s departure from the first station unlocks „Der Karlsberg heute“ in the Codex and shows a
+receipt on both photo paths. Five collected chestnuts earn their own receipt.

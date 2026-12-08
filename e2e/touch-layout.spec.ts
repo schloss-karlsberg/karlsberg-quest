@@ -521,6 +521,22 @@ for (const { width, height, touch } of [
         onScreen: true, ...(goal.bann && width <= 700 ? { atMostTwo: true } : {}), whole: true, overlaps: [],
       });
       await drawOnce(page);
+      if (goal.objective === 'buch' && (width === 640 || width === 842)) {
+        const feed = page.locator('[data-testid="quest-feed"] .kqq-fi-done');
+        expect(await feed.count()).toBeGreaterThanOrEqual(2);
+        const ticks = await feed.evaluateAll((rows, touchMode) => {
+          const prompt = document.querySelector(touchMode ? '.kq-t-btn.interact.lit' : '.kq-prompt.show');
+          const pill = prompt?.getBoundingClientRect();
+          return { prompt: !!pill && pill.width > 0 && pill.height > 0, rows: rows.map((row) => {
+            const r = row.getBoundingClientRect();
+            const overlap = pill && r.left < pill.right && r.right > pill.left && r.top < pill.bottom && r.bottom > pill.top;
+            return { text: row.textContent, fits: r.width > 0 && r.left >= 0 && r.top >= 0 &&
+              r.right <= innerWidth && r.bottom <= innerHeight && !overlap };
+          }) };
+        }, touch);
+        expect(ticks.prompt).toBe(true);
+        expect(ticks.rows.filter((tick) => !tick.fits)).toEqual([]);
+      }
       await info.attach(`tracker-${goal.objective}-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
     }
   });

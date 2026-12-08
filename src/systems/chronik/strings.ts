@@ -75,6 +75,8 @@ export const CHRONIK_DE: Record<string, string> = {
 
   'chronik.prompt.examine': 'Untersuchen',
   'chronik.prompt.listen': 'halten – Lauschen',
+  'chronik.prompt.keepListening': 'Weiter halten, um früher weiterzugehen',
+  'chronik.prompt.releaseListening': 'Loslassen. Die Erinnerung bleibt im Feldbuch.',
   'chronik.prompt.dark': 'Zum Lesen die Laterne anzünden',
   'chronik.prompt.scan.1': 'Schummerung einschalten',
   'chronik.prompt.scan.2': 'Lokales Relief wählen',

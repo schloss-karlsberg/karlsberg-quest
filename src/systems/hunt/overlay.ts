@@ -76,26 +76,30 @@ function setArrowOpacity(arrow: Arrow, opacity: number): void {
 
 const COMPACT_ARROW_BLOCKERS = [
   '.kq-dock-vitals', '.kqq-tracker', '.kq-subtitles .line', '.kq-toasts > .kq-notice',
-  '.kq-hunt-meter', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
+  '.kq-hunt-meter', '.kq-prompt.show', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
 ].join(', ');
 type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 const ARROW_SIDE = 36;
 const ARROW_ABOVE = 36;
 const ARROW_BELOW = 52;
 
-function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } | null {
+function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } {
   // Reserve the rotated icon, its label and a four-pixel gap around both.
   const xs = [x, ...blockers.flatMap((box) => [box.left - ARROW_SIDE, box.right + ARROW_SIDE])];
   const ys = [y, ARROW_ABOVE, height - ARROW_BELOW, ...blockers.flatMap((box) => [box.top - ARROW_BELOW, box.bottom + ARROW_ABOVE])];
-  let nearest: { x: number; y: number } | null = null;
+  let nearest = { x, y };
+  let area = Infinity;
   let distance = Infinity;
   for (const px of xs) for (const py of ys) {
     if (px < ARROW_SIDE || px > width - ARROW_SIDE || py < ARROW_ABOVE || py > height - ARROW_BELOW) continue;
     // Keep a sound on its original side of the screen and prefer a slide along that edge.
     if ((px < width / 2) !== (x < width / 2)) continue;
     const cost = Math.hypot(1.3 * (px - x), py - y);
-    if (cost >= distance || blockers.some((box) =>
-      px + ARROW_SIDE > box.left && px - ARROW_SIDE < box.right && py + ARROW_BELOW > box.top && py - ARROW_ABOVE < box.bottom)) continue;
+    const overlap = blockers.reduce((sum, box) => sum +
+      Math.max(0, Math.min(px + ARROW_SIDE, box.right) - Math.max(px - ARROW_SIDE, box.left)) *
+      Math.max(0, Math.min(py + ARROW_BELOW, box.bottom) - Math.max(py - ARROW_ABOVE, box.top)), 0);
+    if (overlap > area || (overlap === area && cost >= distance)) continue;
+    area = overlap;
     nearest = { x: px, y: py };
     distance = cost;
   }
@@ -111,6 +115,15 @@ export class HuntOverlay {
   private readonly caughtRule: HTMLElement;
   private readonly arrows: Arrow[] = [];
   private compact = false;
+  private blockerPoll = 0;
+  private blockerWidth = 0;
+  private blockerHeight = 0;
+  private blockerNodes: Element[] = [];
+  private blockerBoxes: ArrowBlocker[] = [];
+  private blockerDirty = false;
+  private readonly blockerResize = typeof ResizeObserver === 'undefined' ? null :
+    new ResizeObserver(() => { this.blockerDirty = true; });
+  private compactArrowCount = 0;
   private pulse = 0;
   private vignetteOpacityThousandths = -1;
   private curtainOpacity = NaN;
@@ -246,6 +259,26 @@ export class HuntOverlay {
     }
   }
 
+  private updateBlockers(w: number, h: number, dt: number): boolean {
+    const resized = w !== this.blockerWidth || h !== this.blockerHeight;
+    this.blockerPoll -= dt;
+    if (!resized && this.blockerPoll > 0) return false;
+    this.blockerPoll = 0.25;
+    const visible = [...document.querySelectorAll(COMPACT_ARROW_BLOCKERS)].filter((el) => el.checkVisibility());
+    const changed = visible.length !== this.blockerNodes.length || visible.some((el, i) => el !== this.blockerNodes[i]);
+    if (changed) {
+      this.blockerResize?.disconnect();
+      for (const el of visible) this.blockerResize?.observe(el);
+      this.blockerNodes = visible;
+    }
+    if (!resized && !changed && !this.blockerDirty) return false;
+    this.blockerWidth = w;
+    this.blockerHeight = h;
+    this.blockerBoxes = visible.map((el) => el.getBoundingClientRect());
+    this.blockerDirty = false;
+    return true;
+  }
+
   /**
    * `handoff`: a story system shows its own caught curtain (title + wake-up) from CAUGHT_EMIT on;
    * the overlay then only fades to black and leaves the words to the story.
@@ -275,12 +308,16 @@ export class HuntOverlay {
     const compact = w <= 700 && h <= 430 && !document.documentElement?.hasAttribute('data-kq-touch');
     const layoutChanged = compact !== this.compact;
     this.compact = compact;
-    const blockers: ArrowBlocker[] | null = compact && o.showArrows && this.arrows.some((a) => a.life > 0)
-      ? [...document.querySelectorAll(COMPACT_ARROW_BLOCKERS)].filter((el) => el.checkVisibility())
-        .map((el) => el.getBoundingClientRect())
-      : null;
+    const active = compact && o.showArrows ? this.arrows.filter((a) => a.life > dt) : [];
+    const countChanged = active.length !== this.compactArrowCount;
+    if (countChanged && !this.compactArrowCount) this.blockerPoll = 0;
+    this.compactArrowCount = active.length;
+    const blockersChanged = active.length > 0 && this.updateBlockers(w, h, dt);
+    const blockers = active.length && (blockersChanged || countChanged || layoutChanged ||
+      active.some((a) => a.width !== w || a.height !== h)) ? [...this.blockerBoxes] : null;
     for (const a of this.arrows) {
-      if (a.life <= 0 || !o.showArrows) {
+      if (a.life <= dt || !o.showArrows) {
+        if (a.life <= dt) a.life = 0;
         setArrowOpacity(a, 0);
         continue;
       }
@@ -292,10 +329,6 @@ export class HuntOverlay {
         const x = w / 2 + Math.sin(r) * w * 0.4;
         const y = h / 2 - Math.cos(r) * h * 0.36;
         const position = blockers ? compactArrowPosition(x, y, w, h, blockers) : { x, y };
-        if (!position) {
-          setArrowOpacity(a, 0);
-          continue;
-        }
         a.el.style.left = `${position.x.toFixed(1)}px`;
         a.el.style.top = `${position.y.toFixed(1)}px`;
         // Keep the next indication from sharing the slot already occupied by this icon and label.
@@ -322,6 +355,7 @@ export class HuntOverlay {
   }
 
   dispose(): void {
+    this.blockerResize?.disconnect();
     this.root.remove();
   }
 }

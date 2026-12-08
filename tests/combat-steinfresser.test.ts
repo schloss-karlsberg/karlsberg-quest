@@ -77,6 +77,20 @@ describe('chapter 4 Steinfresser on the marker route', () => {
     expect(retry.seconds).toBeLessThan(first.seconds);
   });
 
+  it('keeps a wounded quest pack member after leaving its leash and materialisation range', () => {
+    const run = markerRun(BAUMAGAZIN);
+    const { x, z, time } = BAUMAGAZIN.enc.field!;
+    const era = BAUMAGAZIN.enc.era;
+    run.sim.sync(era, time, x, z);
+    const wounded = run.sim.live().find((enemy) => enemy.group === BAUMAGAZIN.enc.group)!;
+    wounded.hp = Math.floor(wounded.maxHp / 2);
+    const before = wounded.hp;
+    run.sim.sync(era, time, x + 250, z);
+    expect(run.sim.live()).toHaveLength(0);
+    run.sim.sync(era, time, x, z);
+    expect(run.sim.live().find((enemy) => enemy.group === wounded.group && enemy.elite === wounded.elite)?.hp).toBe(before);
+  });
+
   it('keeps the wounds for the session only: a load starts the survivors whole', () => {
     const run = markerRun(BAUMAGAZIN);
     const first = markerAttempt(BAUMAGAZIN, { ...GOOD, until: 16 }, 1, run);

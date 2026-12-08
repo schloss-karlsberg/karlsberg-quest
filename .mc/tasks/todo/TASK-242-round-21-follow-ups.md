@@ -144,3 +144,17 @@ and chapter 1 (about 42 min including five knockouts). Checked on that build:
 - The compact Bannlicht rows are covered by the live tracker test and the 640 × 360 keyboard
   and 667 × 375 touch cases in `e2e/touch-layout.spec.ts`. The real-terrain Bleiche test
   checks the marker hand-off every 0.25 m, from 2 m short to 1 m past.
+
+## Round 22 runtime evidence
+
+- The gate payout is one of the 34 quest rows. The table measures from the last presentation
+  blocker. A separate gate sequence with the authored permission line and the Wache page
+  measured 0.6 game seconds from page close to payout. The historical 8.2-second run still
+  needs a physical input trace to identify its exact hold.
+- The tour’s first Codex receipt appeared at 44.0 game seconds with the group photo and 60.4
+  seconds after the lapse. In the runtime timing test, the dog line and two wait barks
+  lasted 4.8, 2.7 and 3.9 seconds without recordings. The sprint prompt cleared by 12.2
+  seconds. Repeat with physical input and recordings if a line stays on screen again.
+- The Festsaal doorway stays within the building during the transition to the Prunktreppe.
+  The interior fixture walks the actual doorway and confirms that the building flag clears
+  outdoors. The other room-leave reaction only removes the Festsaal choice prompt.

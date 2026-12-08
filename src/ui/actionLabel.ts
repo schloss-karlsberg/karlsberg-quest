@@ -103,7 +103,7 @@ function touchObjectiveText(text: string): string {
 export function objectiveInputText(text: string, shiftLabel: string, input: ActionLabelInput = { touchMode: false }, state: ObjectiveState = objectiveState()): string {
   const remaining = dropDoneSteps(text, state);
   const copy = input.touchMode ? touchObjectiveText(remaining) : remaining;
-  return copy.replace(/\bQ drücken\b/g, () => input.touchMode ? `„${shiftLabel}“ antippen` : `${shiftLabel} drücken`)
+  return copy.replace(/\bQ drücken\b/g, () => input.touchMode ? `${shiftLabel} antippen` : `${shiftLabel} drücken`)
     .replace(/\bQ\b(?: \/ „Epoche“)?/g, () => shiftLabel)
     .replace(/\{lantern\}/g, () => actionLabel(input, 'lantern', 0, 'KeyL'))
     .replace(/\{listen\}|\bE(?= halten\b)/g, () => actionLabel(input, 'listen', 0, 'KeyE'))

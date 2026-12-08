@@ -33,8 +33,7 @@
       ] },
     { "id": "kastanie-5", "when": { "event": "item:pickup", "match": { "item": "item.kastanie" }, "gte": { "total": 5 } },
       "do": [
-        { "do": "toast", "text": "Fünf Kastanien gesammelt. Neu im Codex: Der Karlsberg heute.", "ms": 4200, "award": true },
-        { "do": "cue", "id": "codex:unlock", "data": { "fact": "cx.39" } }
+        { "do": "toast", "text": "Fünf Kastanien gesammelt.", "ms": 4200, "award": true }
       ] },
     { "id": "kastanie-12", "when": { "event": "item:pickup", "match": { "item": "item.kastanie" }, "gte": { "total": 12 } },
       "do": [{ "do": "say", "id": "solld.t.kastanie12", "speaker": "solld", "text": "Zwölf Kastanien. Ich zähl ja sowieso." }] },
@@ -158,6 +157,8 @@
         { "do": "npc", "op": "follow", "group": "fuehrung", "leader": "imhoff" },
         { "do": "npc", "op": "walk", "npc": "imhoff", "route": "p-fuehrung", "to": "abzweig", "speed": 1.9, "wait": { "for": "player", "r": 25, "bark": "imhoff.bark.wait" } },
         { "do": "objective", "id": "tour", "text": "Der Gruppe folgen", "x": 515.2, "z": -729.9 },
+        { "do": "cue", "id": "codex:unlock", "data": { "fact": "cx.39" } },
+        { "do": "toast", "text": "Erste Station geschafft. Neu im Codex: Der Karlsberg heute.", "ms": 4200, "award": true },
         { "do": "loot", "id": "tour.kastanie.01", "item": "item.kastanie", "x": 509.2, "z": -760.1, "era": "today", "group": "tour.kastanien" },
         { "do": "loot", "id": "tour.kastanie.02", "item": "item.kastanie", "x": 510.9, "z": -758.5, "era": "today", "group": "tour.kastanien" },
         { "do": "loot", "id": "tour.kastanie.03", "item": "item.kastanie", "x": 505.9, "z": -754, "era": "today", "group": "tour.kastanien" }

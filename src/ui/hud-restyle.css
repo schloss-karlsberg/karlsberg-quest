@@ -791,6 +791,10 @@ html[data-kq-contrast] .kq-wm-dist {
     overscroll-behavior: contain;
     padding: 6px 12px;
   }
+  html:not([data-kq-touch]) .kq-hud .kq-dock-feed {
+    top: auto;
+    bottom: 102px;
+  }
   html:not([data-kq-touch]) .kq-hud .kq-prompt {
     left: calc((100% + var(--kq-short-left) - var(--kq-short-right)) / 2);
     bottom: 32px;

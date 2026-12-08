@@ -75,6 +75,10 @@ reassess its wording before the next chapter 4 batch.
 
 ### Re-recording requested
 
+- `laub.k4.graben.ambush` is unvoiced. “Vorsicht. Da regt sich was im Graben.” plays at the
+  trench after the Steinplatz receipt. Record it with Laub’s next batch.
+- `laub.k4.x.kuppe` has new wording again. Use the live southwest view line for its replacement take.
+
 - `laub.k4.x.relief`: The current directions in `04-kapitel-4.story.json` lead northeast to the well.
   The recording predates that route change and is already rejected by its subtitle hash. Use the live dialogue.
 - Round 22 (PR #220) rewrote four voiced Laub lines; their old clips are rejected by the subtitle

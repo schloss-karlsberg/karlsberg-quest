@@ -40,11 +40,12 @@ function setupOverlay() {
   const viewport = { innerWidth: 800, innerHeight: 600 };
   vi.stubGlobal('window', viewport);
   const head = new FakeElement();
-  vi.stubGlobal('document', { head, getElementById: () => null, createElement: () => new FakeElement() });
+  const blockers: { checkVisibility: () => boolean; getBoundingClientRect: () => object }[] = [];
+  vi.stubGlobal('document', { head, querySelectorAll: () => blockers, getElementById: () => null, createElement: () => new FakeElement() });
   const layer = new FakeElement();
   const overlay = new HuntOverlay(layer as unknown as HTMLElement, { caught: '', caughtSub: '' });
   const frame = { dt: 1 / 60, alert: 0, caught: -1, reducedMotion: true, showArrows: true };
-  return { overlay, root: layer.children[0]!, frame, viewport, query, write, css: head.children[0]!.textContent };
+  return { overlay, root: layer.children[0]!, frame, viewport, blockers, query, write, css: head.children[0]!.textContent };
 }
 
 it('keeps the chase warning neutral and outside the centre of the frame', () => {
@@ -110,4 +111,28 @@ it('writes the reduced-motion vignette only when its displayed opacity changes',
   overlay.frame(frame);
   expect(vignette.style.opacity).toBe('0.749');
   expect(write.mock.calls).toEqual([['opacity', '0.749']]);
+});
+
+it('caches compact blocker bounds and keeps a sound visible when every slot is obstructed', () => {
+  const { overlay, root, frame, viewport, blockers } = setupOverlay();
+  Object.assign(viewport, { innerWidth: 640, innerHeight: 360 });
+  let visible = true;
+  const full = vi.fn(() => ({ left: 0, right: viewport.innerWidth, top: 0, bottom: viewport.innerHeight }));
+  blockers.push({ checkVisibility: () => visible, getBoundingClientRect: full });
+  const arrow = root.children.find((el) => el.className === 'kq-hunt-arrow')!;
+  overlay.arrow('sound', 'horn', 90, 'Horn', 4);
+  overlay.frame(frame);
+  expect(arrow.style.opacity).toBe('1.00');
+  for (let i = 0; i < 60; i++) overlay.frame(frame);
+  expect(full).toHaveBeenCalledTimes(1);
+  visible = false;
+  for (let i = 0; i < 20; i++) overlay.frame(frame);
+  expect(arrow.style.left).toBe('576.0px');
+  visible = true;
+  for (let i = 0; i < 20; i++) overlay.frame(frame);
+  expect(full).toHaveBeenCalledTimes(2);
+  viewport.innerWidth = 680;
+  overlay.frame(frame);
+  expect(full).toHaveBeenCalledTimes(3);
+  expect(arrow.style.opacity).toBe('1.00');
 });

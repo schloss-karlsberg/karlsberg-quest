@@ -985,17 +985,18 @@ export class CombatSim {
    * being fought keeps what it lost: a retry does not start from zero. Bosses have their phases.
    */
   knockOut(): void {
-    for (const g of Object.values(this.groups)) {
-      if (g.boss || g.count < 2) continue;
-      const left = this.enemies.filter((e) => e.group === g.group && !e.add && !e.boss && e.state !== 'dissolve' && e.state !== 'leave');
-      if (!left.length) continue;
-      if (left.some((e) => e.hp < e.maxHp)) this.wounds.set(g.group, left.map((e) => ({ frac: e.hp / e.maxHp, elite: e.elite })));
-      else this.wounds.delete(g.group);
-    }
-    this.dematerialise();
+    this.dematerialise(undefined, true);
   }
 
-  /** A member stepping out again takes up a wound its pack carried out of a knockout. */
+  private rememberPackWounds(g: EnemyGroupState): void {
+    if (g.boss || g.count < 2) return;
+    const left = this.enemies.filter((e) => e.group === g.group && !e.add && !e.boss && e.state !== 'dissolve' && e.state !== 'leave');
+    if (!left.length) return;
+    if (left.some((e) => e.hp < e.maxHp)) this.wounds.set(g.group, left.map((e) => ({ frac: e.hp / e.maxHp, elite: e.elite })));
+    else this.wounds.delete(g.group);
+  }
+
+  /** A member stepping out again takes up a wound its pack carried out of the last fight. */
   private takeWound(e: Enemy): void {
     const wound = this.wounds.get(e.group)?.find((w) => w.by === undefined && w.elite === e.elite);
     if (!wound) return;
@@ -1008,7 +1009,12 @@ export class CombatSim {
   }
 
   /** Drop runtime bodies without undoing kills (distance, era change or knockout). */
-  dematerialise(group?: string): void {
+  dematerialise(group?: string, knockout = false): void {
+    const groups = group ? [this.groups[group]] : Object.values(this.groups);
+    for (const g of groups) {
+      if (g && (knockout || (g.kind === 'steinfresser' && keepsWounds({ boss: !!g.boss, quest: g.quest, tier: g.tier ?? 1 }))))
+        this.rememberPackWounds(g);
+    }
     if (!group || group === BAUMAGAZIN_WAVE) this.baumagazinWaveAt = null;
     if (group) this.trenchBreaks.delete(group);
     else this.trenchBreaks.clear();

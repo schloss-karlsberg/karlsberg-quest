@@ -937,11 +937,11 @@ export class QuestBook {
   }
 
   /** Offer the side quests of `chapter` whose `available` holds now. Returns the ids offered. */
-  offerAvailable(chapter: string | null, era: Era | null): string[] {
+  offerAvailable(chapter: string | null, era: Era | null, deferred?: string): string[] {
     if (!chapter) return [];
     const out: string[] = [];
     for (const q of this.defs.values()) {
-      if (q.kind !== 'side' || q.chapter !== chapter) continue;
+      if (q.kind !== 'side' || q.chapter !== chapter || q.id === deferred) continue;
       const state = this.state(q.id);
       if (state !== 'hidden' && state !== 'failed') continue;
       if (this.env.sideClosed?.(q.id)) continue;

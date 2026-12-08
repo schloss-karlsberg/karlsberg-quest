@@ -469,6 +469,7 @@ class StoryRuntime {
         const line = story.presenter.current;
         return !!line && line.priority !== 'low';
       },
+      get currentId() { return story.presenter.current?.id; },
       get reading() { return this.active && story.presenter.reading; },
       get holdsBarks() { return story.holdsBarks(); },
       turninPending: (id) => story.presenter.turninPending(id),
@@ -1276,7 +1277,7 @@ class StoryRuntime {
         }
         return;
       case 'cue':
-        // A codex card as a story reward (the tour's five chestnuts): quietly, no XP, once.
+        // A codex card as a story reward (the tour's first station): quietly, no XP, once.
         if (a.id === 'codex:unlock') {
           const fact = (a.data as { fact?: unknown } | undefined)?.fact;
           if (typeof fact === 'string' && ctx.content.facts.has(fact) && !ctx.state.state.codex.facts.includes(fact)) {
