@@ -758,10 +758,11 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(unseen.every((e: Any) => !e.aggro), JSON.stringify(unseen)).toBe(true);
   // They stand where the game put them: on the first metres of the central flight, a step above the
   // stair hall's floor at most, in the doorway's view. The spec does not move them.
+  // (an idle one drifts a few decimetres on its spot: the bounds are the central flight's lower half)
   for (const e of unseen) {
-    expect(Math.hypot(e.x - 1261.5, e.z + 1133.4), JSON.stringify(e)).toBeLessThan(1.6);
+    expect(Math.hypot(e.x - 1261.5, e.z + 1133.4), JSON.stringify(e)).toBeLessThan(2.4);
     expect(e.y, JSON.stringify(e)).toBeGreaterThan(346.1);
-    expect(e.y, JSON.stringify(e)).toBeLessThan(347.2);
+    expect(e.y, JSON.stringify(e)).toBeLessThan(347.6);
   }
   await page.evaluate(() => (window.kq as Any).combat.freeze(true));
   const toDoor = await page.evaluate(() => (window as Any).k3h.walk([[1262.2, -1127.6]], { chunk: 4 }));
