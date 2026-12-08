@@ -3683,19 +3683,6 @@
           "do": "cue",
           "id": "k1.enge.resume",
           "onResume": true
-        },
-        {
-          "do": "say",
-          "id": "laub.k1.enge", "until": { "any": [{ "enter": { "x": 1812, "z": 203, "r": 10, "era": "1789" } }, { "not": { "era": "1789" } }] },
-          "speaker": "laub",
-          "text": "Sie stellen Sie. Die Meute schlägt man nicht, aber die Streuner sind aus Fleisch genug für den Stab. Rücken an die Bäume.",
-          "delay": 0.6
-        },
-        {
-          "do": "toast",
-          "text": "Die Meute hält den Kreis. Kämpfe gegen die Streuner. Wer ausbricht, wird gebissen.",
-          "ms": 5200,
-          "delay": 1.5
         }
       ],
       "on": [
@@ -3731,6 +3718,20 @@
               }
             },
             {
+              "do": "objective",
+              "id": "k1.enge",
+              "text": "Die Enge: Im Kreis bleiben und die Streuner abwehren",
+              "x": 1810,
+              "z": 274
+            },
+            {
+              "do": "say",
+              "id": "laub.k1.enge.kreis",
+              "speaker": "laub",
+              "text": "Bleiben Sie im Kreis. Wer hinausläuft, den beißt die Meute.",
+              "wait": true
+            },
+            {
               "do": "enemy",
               "op": "spawn",
               "group": "k1.enge",
@@ -3743,13 +3744,6 @@
               "leash": 30,
               "escorts": [],
               "wave": []
-            },
-            {
-              "do": "objective",
-              "id": "k1.enge",
-              "text": "Die Enge: die Streuner abwehren. Die Meute nicht reizen",
-              "x": 1810,
-              "z": 274
             }
           ]
         },

@@ -237,3 +237,5 @@ batches, pick one seed per role by ear and run `moss-run` for the auditions (com
 "Owner commands"). After that, agents can queue chapter batches; the 333 ungenerated lines of the
 already cast speakers also need an owner `moss-run`.
 %% mc-links: [[SPR-001]] %%
+
+- Record `laub.k1.enge.kreis`, the short boundary rule Laub gives before the first Die Enge wave.

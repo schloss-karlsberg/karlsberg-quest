@@ -77,6 +77,7 @@ addStrings('de', {
   'hunt.blow.auto': 'Du setzt das Horn an.',
   // K1 finale: lunges, the stand; K3: the kennel gates
   'hunt.lunge.first': '[Knurren – ein Hund duckt sich zum Sprung] Leertaste: ausweichen!',
+  'hunt.stand.warning': '[Ein Hund schnappt] Zurück in den Kreis!',
   'hunt.lunge': '[Knurren – er springt gleich]',
   'hunt.lunge.dodged': '[Ausgewichen – er schlittert vorbei]',
   'hunt.bite': '[Zähne im Mantel – du stolperst] Noch {left} Bisse, dann haben sie dich.',

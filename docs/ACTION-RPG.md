@@ -2319,3 +2319,7 @@ longer than the old 210-second test cap and arrived.
 | February | 59.8 | 64.8 |
 | July garden | 74.8 | 79.8 |
 | Zwinger | 133.2 | 142.0 |
+
+Die Enge marks the pack’s boundary with a steady amber outline. Laub explains the rule
+before the first wave spawns. The first outward crossing draws an audible warning and a
+caption, with 1.25 game seconds before the pack can lunge or catch the player.
