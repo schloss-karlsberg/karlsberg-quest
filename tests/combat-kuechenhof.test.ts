@@ -7,8 +7,35 @@ import type { EnemyGroupState } from '../src/rpg/types';
 import { forwardOf, headingOf, upsertGroup } from '../src/systems/combat/rules';
 import { CombatSim } from '../src/systems/combat/sim';
 import { contentEncounters } from './combat-encounters';
+import { MARKER_BOTS, markerRow, markerRun, markerTable } from './combat-marker-bots';
 
 const { enc } = contentEncounters().find(({ id }) => id === 'q.k1.registratur.briefe')!;
+const spec = { name: 'Küchenhof', enc, level: 4, weapon: 'item.stab.esche', balsam: 0 };
+
+it('reports marker-route fight measurements', () => {
+  const rows = MARKER_BOTS.map((bot) => markerRow(spec, bot));
+  if (process.env.BALANCE_REPORT) console.log(markerTable(rows));
+  expect(rows[0]!.wins).toBe(10);
+});
+
+it('introduces the escort and clears it with the counted Mahnbriefe', () => {
+  const { groups, sim } = markerRun(spec);
+  const { x, z } = enc.field!;
+  const input = {
+    x, y: 0, z, yaw: 0, moveX: 0, moveZ: 0, attackPressed: false, attackDown: false,
+    bannPressed: false, dodgePressed: false, running: false, blocked: false,
+    safe: null, era: '1789' as const, time: 'day' as const,
+  };
+  const host = groups[enc.group!]!;
+  sim.step(1 / 60, input);
+  for (const enemy of sim.live()) sim.killNow(enemy.id);
+  const opening = sim.step(1 / 60, input);
+  expect(sim.live().some((enemy) => enemy.kind === 'foliant')).toBe(true);
+  for (const enemy of sim.live().filter((enemy) => !enemy.escort)) sim.killNow(enemy.id);
+  expect(host.killed).toBe(6);
+  expect(sim.live()).toHaveLength(0);
+  expect(opening).toContainEqual(expect.objectContaining({ type: 'foliantLesson' }));
+});
 
 function play(thinkFor: number) {
   const field = enc.field!;
@@ -97,6 +124,6 @@ it('gives a still player forty seconds from contact and keeps an active Küchenh
   expect(hesitant.kills, results).toBe(6);
   expect(hesitant.hp, results).toBeGreaterThan(0);
   expect(fighting.kills, results).toBe(6);
-  expect(fighting.ended, results).toBeGreaterThanOrEqual(17);
+  expect(fighting.ended, results).toBeGreaterThanOrEqual(10);
   expect(fighting.ended, results).toBeLessThanOrEqual(30);
 });

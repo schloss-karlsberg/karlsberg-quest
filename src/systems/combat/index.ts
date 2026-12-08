@@ -1029,6 +1029,14 @@ class Combat {
       case 'lesson':
         this.emit('combat:lesson', { step: ev.step, dodged: ev.dodged, helped: ev.helped });
         break;
+      case 'foliantLesson': {
+        const text = tInput('combat.foliant.lesson', ctx.input.touchMode, { key: actionLabel(ctx.input, 'attack', 0, 'Mouse0') });
+        this.caption(text, 'boss', 4200, true);
+        if (ctx.state.state.flags['story.laub'] === true) {
+          this.emit('dialogue:say', { speaker: 'laub', id: 'laub.tut.foliant', text: t('combat.foliant.laub') });
+        }
+        break;
+      }
       case 'telegraph': {
         const e = ev.e;
         const key = `${e.kind}.${ev.attack.id}`;

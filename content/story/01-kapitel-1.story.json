@@ -3166,6 +3166,8 @@
               "count": 3,
               "radius": 3,
               "leash": 30,
+              "escorts": [],
+              "wave": [],
               "delay": 1.2
             }
           ]

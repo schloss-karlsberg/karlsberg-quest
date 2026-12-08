@@ -2323,3 +2323,8 @@ longer than the old 210-second test cap and arrived.
 Die Enge marks the pack’s boundary with a steady amber outline. Laub explains the rule
 before the first wave spawns. The first outward crossing draws an audible warning and a
 caption, with 1.25 game seconds before the pack can lunge or catch the player.
+
+The first Foliant gives Laub’s Wuchthieb lesson with the current hold control, approaches
+slowly and gives a longer attack tell. When a quest enemy group is defeated, its remaining
+escorts dissolve immediately. The Rund keeps its three Mahnbriefe and its counting receipt.
+The two caches beside the garden approach field only their counted guards.

@@ -145,6 +145,9 @@ addStrings('de', {
   'combat.finisher': 'Gnadenstoß!',
   'combat.bossDown': '{name} – bezwungen.',
   // combat variety pass
+  'combat.foliant.laub': 'Ein Foliant. Brechen Sie mit einem Wuchthieb den Deckel auf, oder greifen Sie von der Seite an.',
+  'combat.foliant.lesson': '{key} halten und loslassen: Wuchthieb gegen den Folianten',
+  'combat.foliant.lesson.touch': 'Hieb halten und loslassen: Wuchthieb gegen den Folianten',
   'combat.blocked': 'Der Deckel hält – Wuchthieb (halten) oder von der Seite!',
   'combat.guardBreak': 'Deckung gebrochen!',
   'combat.crustBreak': 'Die Kruste ist gebrochen – jetzt trifft jeder Hieb.',
