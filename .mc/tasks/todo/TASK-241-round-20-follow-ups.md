@@ -48,3 +48,17 @@ updated: 2026-12-08
   original patrol, and test stopping, crouching and putting out the lantern individually after
   the growl in both patrols. The unit test covers losing contact during the warning, and the
   controller tests cover the crouched and lit marker routes.
+
+## Tour package (`feat/r20-tour-first-minutes`, 2026-12-08)
+
+The first-fifteen-minutes package changes what the first three checks above look at:
+
+- The tour now has a first fight: beat `t19`, about half a minute after the arrival in 1789
+  (three tier-0 Nebellinge, no blow below 30 % life). Time it from the title on keyboard and touch.
+- The wind stop holds six seconds after the shot; the trough offers the water after three lines;
+  spoken lines keep a two-second tail. Re-time the stops on a build with sound.
+- Hand play covered station 1 (look, shimmer, talk, group photo), the deer close-up and the
+  look on a sneak approach, the trough, the arrival shot, the fight, the hand-over notices and
+  the touch layout at 957 × 677 with touch forced on. Still open: a real phone at 667 × 375, a
+  full walk from the title without jumps, and the recordings for the three new lines (TASK-014).
+

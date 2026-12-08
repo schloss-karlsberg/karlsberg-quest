@@ -48,7 +48,14 @@ Use the current text from `content/story/00-tour.story.json` with the existing c
 | Beat | Line ID | Speaker | Text |
 | --- | --- | --- | --- |
 | `t13` | `marlene.t.messstab` | Marlene | Hier, nimm den Messstab mit. Beim Fest gibst du ihn mir zurück. |
-| `t18` | `laub.t.seite` | Laub | Im Deckel der Bussole steckt ein Blatt. Unten steht meine Handschrift. Sie finden das Blatt in Ihrer Ausrüstung. |
+| `t2b` | `imhoff.t.foto` | Gerold Imhoff | Und jetzt ein Gruppenfoto. Du in der roten Jacke: Machst du eins? |
+| `t2b` | `imhoff.t.foto.danke` | Gerold Imhoff | Schön geworden. Danke! |
+| `t19` | `laub.t.probe` | Laub | Achtung. Das Wasser hat etwas mitgebracht. Den Stab, bitte. Schlagen Sie zu. |
+
+Round twenty (2026-12-08, the tour's first fifteen minutes): the three lines above need a clip
+and murmur until then. `laub.t.seite` left the tour (the page is announced by its pickup line),
+so it no longer needs one. No voiced line changed its text: `laub.t.intro.b` moved from the
+trough (`t17`) to the arrival (`t18`) and keeps its clip, and the stops' lines keep theirs.
 
 ### Re-recording requested
 

@@ -27,7 +27,7 @@ define shipped content.
 2. The guide is big, skinny and bald, modelled on a real living guide whose consent is pending. **Placeholder name: Gerold Imhoff** in all docs and dialogue; the swap is one name. No real name, no personal details.
 3. Route: meet at the car park at the forest edge (Wanderparkplatz; the building there is the Karlsberger Hof) → the hook along the farm track to the Felsenpfad → along the Karlsbergweiher → the Karlsbergquelle. The place name "Karlsberger Hof" may be named as a location (guide dialogue, map label, docs); no logo, signage, slogans, products, advertising tone or beer talk; FAKT texts stay neutral and sourced.
 4. The group has 15 people, including modern doubles of the Duke, Mannlich, Hanne, Jost and Soll, plus Peter and Liese; modern Jost has two dogs. The circle closes at the party.
-5. The tour teaches walking, camera, talking, map, codex, photo mode and sneaking. No combat in the tour; the first fight is a short guided training in 1789.
+5. The tour teaches walking, camera, talking, map, codex, photo mode and sneaking. No combat in the present-day tour; the first fight is a short guided training in 1789. Since round twenty that training is the tour's own last part, right after the arrival (see "The first fifteen minutes, round twenty").
 6. A mysterious moment: the wind picks up and the two dogs run barking into the forest (foreshadowing the Meute).
 7. The deer scene is the first wow moment and the sneak tutorial: a roe doe and her fawn (November: no spots, grey winter coat, still following the doe), a good smartphone photo, may be a cinematic. Roe deer, not red deer.
 8. Smartphone photo mode in the present; good photos fill an album and unlock codex cards; no signal in the past (running joke).
@@ -53,10 +53,11 @@ are pending; PRD D-012.
 
 - **Chapter numbers.** The tour is chapter 1, „Der Hof“ is chapter 2, and the remaining chapters
   are numbered 3–5. The testing aid `?kapitel=2…5` follows those numbers.
-- **One touch.** The touch ends `t17`. Movement returns when the shift finishes. During `t18`,
-  the visitor asks where the group went. Laub answers and explains the page in the Bussole lid.
-  The title card waits for those three lines in both motion modes. Continue picks up at the
-  interrupted line. The tracker shows „Laub zuhören“ through the dialogue and card.
+- **One touch.** The touch ends `t17`. Movement returns after the shift and the short arrival
+  shot. During `t18` the visitor asks where the group went, Laub answers and introduces himself.
+  The guided fight (`t19`) and the completion card (`t20`) follow before the title card of
+  „Der Hof“. Continue picks up at the interrupted line. The tracker shows „Laub zuhören“
+  through the arrival lines.
 - **„Der Hof“ continues where the visitor stands** (`continues` in the story file). Its first beat
   `k1_0` sets up the chapter under the card. Laub gives the coat and papers brief and Bleiche directions
   after the card fades, including on a direct start.
@@ -67,8 +68,11 @@ are pending; PRD D-012.
 - **Arrival spot:** the spring itself, the invented Brunnenstube (cx.42), about 310 m from the
   palace gate. Positions come from the shared home constant (`src/systems/story/hub/home.ts`).
 - **Arrival view:** during the shift the visitor takes six steps from the water and turns to the
-  palace, so it stands on the horizon when 1789 shows and the camera has room. Place and yaw are
-  computed from the stand to the Corps de logis.
+  palace. Place and yaw are computed from the stand to the Corps de logis. From there the slope
+  hides all but a roof line, so a five-second shot (`content/cinematics/ankunft.json`, skippable,
+  two stills with reduced motion) rises above the slope and closes in on the palace front before
+  the view returns to the visitor (round twenty, R20-5). Ambient sound captions stay off the
+  time-shift tunnel and start again in 1789 once it has cleared.
 - **Cut:** the dawn opening, Marlene's radio line and Laub's „Ein zweites Mal also“, the arrival
   quest's „das Wasser berühren“ step. The next-morning framing also broke the one-afternoon rule.
 - **How far "stay" reaches:** the first jump is one-way and the day part of „Der Hof“ has no oil
@@ -113,10 +117,10 @@ fail state) stands.
   3. The flight: „[Die Rehe springen ab]“, then „Und weg.“ and Gerold's „Zu schnell.“ at any
      distance. The flight caption is visible in the phone viewfinder. Upright walking inside 20 m, running, or creeping on once she has stepped aside.
   Standing still when she looks up ends the alert, as the guide says. The pair stops 25 m on, on
-  open ground where there is some, and grazes again; the stop waits 60 s after a flight before the
-  tour moves on (60 s without one, 120 s at the latest; 180 s and 260 s before round 14, R14-2). At
-  38 s without a photo Gerold says „Wer noch ein Foto will: jetzt. Gleich gehen wir weiter.“ and the
-  photo prompt comes back with its key and the touch button („Fotomodus oben tippen“). Those clocks stand still while photo mode
+  open ground where there is some, and grazes again; after a flight the stop moves on at 60 s,
+  without one at 80 s (180 s and 260 s before round 14, R14-2). At 60 s without a photo Gerold
+  says „Wer noch ein Foto will: jetzt. Gleich gehen wir weiter.“ (38 s until round twenty, when
+  the call came with the visitor still 25 m out, R20-6). Those clocks stand still while photo mode
   is open and for 25 s after it closes, and the stop never ends (or moves the player to the group)
   under the lens (round thirteen, R13-7: the timeout fired while the player searched in the
   viewfinder). The winter coat is a darker grey-brown than the November haze, so the pair and the
@@ -132,6 +136,70 @@ fail state) stands.
   angesehen.“ One that hits a deer sends both running („Und weg.“). A toast says so once, when the
   player stalks the deer with a chestnut in the pack.
 - At 1× the pair is still small in a wide picture.
+
+## The first fifteen minutes, round twenty (2026-12-08)
+
+Round twenty played the live build by hand and rated the tour 6/10 and a new player's first
+fifteen minutes 5.5/10: about eight minutes of listening and walking, an empty first station, no
+early reward, no fight, and a pile of notices at the hand-over. The scope below was set by the
+coordinator under the owner's standing word („pick what you think is best“). The step list with
+measured times is in the pull request.
+
+- **No fast travel on the tour (R20-4).** While the tour chapter runs, the map names the reason
+  („Während der Führung bleibst du bei der Gruppe. Reisen kannst du danach.“), no shortcut is
+  announced and discovery banners wait. A point found on the way counts afterwards.
+- **Station 1 (R20-2).** The look prompt ends when the view turns to within 32° of the bearing to
+  the palace, or when Gerold calls the visitor over after Jost's line and three more seconds.
+  When the visitor looks, the palace's outline stands among the trunks for about three seconds
+  and is gone. Nobody in the group notices. **FIKTION**: a foreshadowing of the time shift, drawn
+  as a plain long front with a raised middle block, not a reconstruction. Reduced motion fades it
+  in and out without the flicker. Gerold's talk at the car park (the Baumagazin, the fire of
+  1793) is the real exchange behind „Gerold Imhoff zuhören“.
+- **The first photo (R20-1).** After the talk Gerold asks for a group photo (`t2b`). The group
+  turns to the visitor, the photo prompt names the phone control, and a picture with the guide
+  in it scores at once (target `tour.gruppe`, anchored to his figure). Without a photo the tour
+  sets out after 35 s. The deer are the second, harder picture.
+- **Less waiting (R20-1).** The group holds six seconds after the wind shot instead of sixteen.
+  A line whose recording was heard out stays about two seconds, not its full reading time again,
+  which shortens every stop's talk. A line longer than 120 characters shows sentence by sentence.
+  The first chestnut names a small goal („Sammle fünf“), and five bring the codex card „Der
+  Karlsberg heute“ (cx.39, which mentions the Herzogskastanien), without XP. The running count
+  shows in the pickup line. The throw keeps its uses: turning the doe's head at the deer stop and
+  drawing Liese away at the Bleiche.
+- **The deer (R20-6).** The close-up starts on the line from the stop to the glade and ends about
+  twelve metres from the doe, so the pair read as deer. A crouched visitor who crosses 24 m
+  gets one real look: the doe raises her head for about two and a half seconds. Holding still
+  lets it pass. Creeping on makes her step aside, which costs the framing; she flees only by
+  the rules above. The crouch cue stays through the approach, the photo cue comes within 22 m
+  (or after 30 s).
+- **Marlene (R20-9)** stays at the Weiher until the group has reached the spring, so the visitor
+  can talk to her after Gerold's stop.
+- **The trough (R20-7).** The water is offered after three lines, about 17 s after the find
+  (98 s before). Laub's instruction plays with the offer up. He introduces himself in 1789.
+- **The first fight (R20-14).** About half a minute after the arrival, mist rises at the water:
+  three Nebellinge of the prologue tier (tier 0: 60 % life and damage, no re-forming). The staff
+  prompt and then the dodge prompt name the control of the device in use. While the story flag
+  `combat.training` is set, no blow takes the visitor below 30 % of the life bar. The beat ends
+  with the last one undone, or by itself after 90 s. **FIKTION**, like every enemy.
+- **The hand-over (R20-3).** One thing at a time: the level card carries the tour's completion
+  („Die Führung abgeschlossen“, one card for both levels, with the Kartograf unlock on it), then
+  the Relief-Blick card, then the title card of „Der Hof“, then Laub's brief alone with its
+  marker, then one „Neue Aufgabe“ banner for the coat. Laub's remark on a new tool waits for the
+  tool's first use (the VAT view, a map overlay). The way in („Zu Fuß, außer einem“) is offered
+  with the letter done, at the Musterung. The tour's last beat waits until the notice slot is
+  clear (at most 30 s), so the title card never interrupts a card.
+- **Touch (R20-8).** The tour starts with stick, look, Aktion, crouch, prone, lantern and the
+  phone. The attack button comes with the staff (or as the shutter), Ausweichen with the first
+  fight, Bannlicht, Zielen, Balsam, the abilities and Epoche when the tour is over. Epoche also
+  shows while it offers „Zur Gruppe“. On taller touch layouts the dialogue card clears the
+  resting stick and its label.
+- **Small things.** One mouse hint at the start (R20-10). A rejoin lands inside the guide's
+  resume radius and keeps his call-outs quiet through the fade; a teleport drops a pending stall
+  tip (R20-12). The Felsenpfad stop's dialogue sits where every other stop's does (R20-13). No
+  come-along bark for 18 s after a fade sets the visitor down (R20-15).
+- **Checked, unchanged (R20-16).** „Der Karlsbergweiher hier ist von der Schlossanlage
+  geblieben.“ is sourced as a surviving feature ([sources](sources.md)); it states neither the
+  pond's date nor its purpose, which the next two lines mark as open (decision 15).
 
 ## Between stops (TASK-231)
 

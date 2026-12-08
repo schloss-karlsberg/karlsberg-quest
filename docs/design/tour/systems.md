@@ -128,8 +128,9 @@ when muted, or the player advances it. If a save is loaded before Gerold sets ou
 he starts the line again. Once he has set out, the saved route progress carries over. Muted
 subtitles type silently. At Felsenpfad, fourteen authored slots follow the trail and reserve space
 from scattered boulders. The camera checks the final lens path for terrain and solid scenery after
-framing, pulls in immediately, and eases out again when the path clears. Felsenpfad dialogue and
-radio captions sit in the upper band on desktop and landscape phones. The tour browser spec
+framing, pulls in immediately, and eases out again when the path clears. Since round twenty the
+Felsenpfad dialogue sits in the same place as at every other stop (R20-13); radio speakers keep
+the upper band. The tour browser spec
 emulates touch to check the portrait rotate prompt and that a landscape tap advances dialogue.
 The player and dogs share the visitors' collision circles. The
 circles' ground heights are refreshed when the visitors move.
@@ -217,7 +218,9 @@ The Museum tableau holds for 7.5 seconds and shows the hounds settling nearby. L
 
 ## 7. Training fight flag
 
-**What it does.** During t12 the player's HP never drops below 30 % (`training` flag), the Nebelinge use long telegraphs (×1.5 wind-up), and each lesson caption stays pinned until performed. Clears when `q.p.training` completes.
+**As built (round twenty, R20-14).** The tour's beat `t19` sets the story flag `combat.training`: no blow takes the player below 30 % of the life bar (`TRAINING_HP_FLOOR` in `src/systems/combat/sim.ts`). Three tier-0 Nebellinge spawn at the 1789 spring (60 % life and damage, no re-forming, one attacker at a time at level 1). The story shows the attack prompt until the first hit and then the dodge prompt until the first roll (`combat:dodge`), both with the label of the device in use. The flag clears when the beat ends: with the last one undone, or after 90 s.
+
+**Original proposal.** During t12 the player's HP never drops below 30 % (`training` flag), the Nebelinge use long telegraphs (×1.5 wind-up), and each lesson caption stays pinned until performed. Clears when `q.p.training` completes.
 
 **Reusable code.** `combat.disabled` (`src/systems/combat/index.ts:17, :467, :496`) shows the flag pattern; pinned lesson captions exist for the reform rule (playtest round 10).
 
@@ -520,3 +523,5 @@ declare module '../../debug/hooks' {
 | prologue end (`unlock k1`) | ≤ 12 min | 18–22 min |
 
 Also: never more than 90 s of walking without a line, a photo target, a prompt or a beat; never two centre cards at once (the old card-discipline check stays). The touch must stay ≤ 15 min for humans because the time travel is the game's premise.
+
+**As built, round twenty.** The first photo is the group at the car park (`t2b`, about 1.5 min in), the deer the second. The first fight is the tour's beat `t19`, about half a minute after the touch, which meets the ≤ 90 s target that the game had drifted from (the first enemy stood at chapter-two beat `k1_9`). Measured times are in the tour README's round-twenty section and the pull request.

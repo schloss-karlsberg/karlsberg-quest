@@ -99,6 +99,7 @@ The small authoring fixtures and the campaign regression run in
 | `chapter`, `order`, `title_de`, `sub_de?` | id, play order, title card (5.5 s; the opening beat's `enter` timeline starts counting once it has faded, so its sounds, lines, objectives and quest offers keep their relative timing and need no extra `delay`, and its `timer` / `chapterTimer` conditions count from that moment too; only silent setup at time 0 — look, flag, npc, item, anchor, threat, shift, skill, teleport … — runs under the card; lines from other sources wait for it too) |
 | `start`, `next?`, `unlocks?` | first beat; chapter that follows; chapters unlocked at the map table |
 | `era?`, `checkpoint? {x,z,yaw?,era?}` | chapter era; start position (also where being caught returns to) |
+| `ownsCompletion?` | `true`: the chapter's last beats show its completion themselves (the tour's labelled level card), so the automatic „Abgeschlossen: …“ toast at the hand-over is left out |
 | `continues?` | `true`: when the story runs into the chapter from the one before, the checkpoint is not applied and the player keeps their era and place. A replay or a jump still starts at the checkpoint. „Der Hof“ goes on in 1789 where the tour's touch of the spring left the player |
 | `placeholder?` | skeleton chapter (title card says so) |
 | `test?` | test chapter (`99-test.story.json`): validated, but loaded only with `?storytest` |
@@ -110,10 +111,13 @@ The small authoring fixtures and the campaign regression run in
 Starting or replaying a chapter resets reaction cooldowns and rising-edge state.
 
 **One journey.** The tour's `t17` ends on `quelle:touch`; `t18` shifts to 1789 (`onResume`, so a
-Continue from its autosave finishes the jump), points the free player to the Bleiche while the
-arrival lines play, and hands over. „Der Hof“ `continues`: `k1_0` sets the chapter up under the
-card (all its people stand at once), then Laub says where you are and what is needed while you
-can keep walking toward the Bleiche. `k1_0b` follows with the quests and allows the coat pickup.
+Continue from its autosave finishes the jump), plays the arrival shot and Laub's arrival lines.
+`t19` is the guided first fight (it ends with the mist undone, or after 90 s), `t20` shows the
+tour's completion and points to the Bleiche, then hands over once the notice slot is clear.
+„Der Hof“ `continues`: `k1_0` sets the chapter up under the card (all its people stand at
+once), then Laub says where you are and what is needed while you can keep walking toward the
+Bleiche. `k1_0b` follows with the coat quest and allows the pickup; the way in (`q.k1.ankunft`)
+is offered in `k1_0c`, with the letter done.
 Started from the chapter list, `k1_0` runs in the present and its `k1_0.heute` reaction makes the
 spring the Q anchor and `k1.karte` holds the beat until its chapter card clears. The spring's
 „Wasser berühren“ is offered in `t17`. During the day in „Der Hof“, the story clears any old oil
@@ -220,6 +224,8 @@ does when the departure scene closes. Clue discovery and quest credit require a 
 | `quest {id, state?, objective?, gte?}` | Action-RPG (docs/ACTION-RPG.md §9.3): the quest is in `state` (default `done`; `active` also holds while `ready`; `offered`, `ready`, `failed`), or its `objective` count ≥ `gte` (default 1). Reads flags `quest.<id>` / `quest.<id>.<objective>` |
 | `level` | the player's level (flag `rpg.level`) is at least n (1–12) |
 | `photo {within?}` | photo mode is open, or closed less than `within` s ago (game time) — e.g. a beat `timerWhile` that must not run out under the lens (tour t10) |
+| `facing {x, z, within?}` | the view heading is within `within` degrees (default 30) of the bearing to x/z, whatever the pitch: the tour's look prompt at the car park (t2) |
+| `notices: "clear"` | no card, notice or page is on the shared slot or waiting for it: the tour's last beat (t20) waits on it, with a timer beside it, so its completion card is read before the next title card |
 | `speed {gte?, lte?}` | the player's speed in m/s (walk 3.2, sprint 6.2; 0 while flying) — e.g. the guard who calls out runners |
 | `all`, `any`, `not` | combinations |
 | `manual` | never (only `kq.story.skip()`) |
@@ -240,9 +246,9 @@ except `say/shift/teleport/card/sound/toast/cue/chronik/ending/echo/grant`).
 | `threat` | `kind, active, intensity?, center?, radius?, seconds?, …` | `threat:configure`; every ThreatConfig field passes through. Pack extras: `mode` patrol \| drive \| finale \| parforce \| follow, `target`, `via`, `from`, `headStart`, `goalRadius`, `heel`, `burst`, `keepPace`, `snow`, `hounds`, `pikeur`, `sight`, `seed` (docs/ARCHITECTURE.md §12) |
 | `flag` | `set {flag: value \| null}` | write / delete flags |
 | `shift`, `anchor` | `to, reason?, instant?` / `to \| null, x, z, r` | era shift / Q anchor |
-| `skill`, `give` | `id, tier` / `clue \| noun \| item, kind?, toast?` | skills, inventory |
+| `skill`, `give` | `id, tier, remark?` / `clue \| noun \| item, kind?, toast?` | skills, inventory. `remark: "use"` keeps Laub's line on the unlock for the tool's first use (the relief view in that tier's mode, a map overlay) |
 | `grant` | `clue` | discover a clue the Chronik way (`clue:grant`: nouns, codex, flags; no card) |
-| `toast`, `card`, `prompt`, `sound` | as before | presentation |
+| `toast`, `card`, `prompt`, `sound` | as before; `toast {award?}`, `prompt {until?}` | presentation. An `award` toast is not held back as a tip after a fight. A prompt with `until` (a live condition) hides when it holds. `cue {id: "codex:unlock", data: {fact}}` adds a codex card quietly, without XP |
 | `teleport` | `x, z, yaw?, onceFlag?` | move the player and optionally set the heading. With `onceFlag`, skip the move if that flag is set and record it after moving. Use with `onResume` for arrivals that Continue should finish once. |
 | `look` | `time: day \| dawn \| dusk \| night, era?` | time of day (`dawn` = Morgengrauen: chapter 4's end, the endings): the present (home at the Karlsbergquelle) or, with `era`, that past era (e.g. 1789 dusk / night in the Karlslust; `day` restores the era's preset). Persisted, re-applied whenever that era is entered |
 | `cue`, `chronik`, `unlock`, `ending`, `autosave` | `cue {id, data?}` | `story:cue`, open the board, map table, endings. `cue menagerie:spawn` with `data {animal, x, z, id?, heading?, count?, era?}` places escaped animals. `menagerie:clear {id?, keepProgress?}` removes them and clears their partial flares by default. |
@@ -255,7 +261,7 @@ except `say/shift/teleport/card/sound/toast/cue/chronik/ending/echo/grant`).
 | `quest` | `op: offer \| start \| progress \| complete \| fail \| reset, id, objective?, n?, afterShift?` | Action-RPG: `quest:command` to the quests system (`offer`: the giver shows `!`; `start`: active at once; `progress`: +n on an objective, for `manual` objectives). A deadline with `afterShift: true` waits for the preceding era shift to finish. One-shot on resume unless `onResume` |
 | `enemy` | `op: spawn \| despawn, group, kind, x?, z?, era?, count?, radius?, boss?, tier?, leash?, respawn?, time?, room?, escorts?, wave?, aggro?, veiled?, near?` | `enemy:spawn` / `enemy:despawn` to combat (kinds: `src/rpg/enemies.ts`; x/z default to the player, era to the current one; `group: "*"` despawns all). `escorts` / `wave`: the pack's company and second wave (`[]` = none); `aggro`: an ambush, it closes in at once; `veiled`: only the Bannlicht tears its veil; `near`: spawn that many m from the player on the line towards x/z. Idempotent by group |
 | `loot` | `id?, item?, x?, z?, era?, count?, room?, group?, clear?` | `id` and `item` place a glowing pickup (`loot:place`). `group` can tag it. With `clear: true`, supply exactly one of `id` or `group` to remove matching pickups (`loot:clear`) |
-| `xp`, `item` | `amount, reason?` / `item, count?, quiet?` | XP and items to the progression system (`xp:grant`, `item:grant`; ids: `src/rpg/items.ts` or a quest file's `items`). One-shots |
+| `xp`, `item` | `amount, reason?, label?` / `item, count?, quiet?` | XP and items to the progression system (`xp:grant`, `item:grant`; ids: `src/rpg/items.ts` or a quest file's `items`). `label` replaces „Erfahrung gesammelt“ on the level card the grant brings up („Die Führung abgeschlossen“). One-shots |
 
 **Prompts on a touch screen.** `prompt {key, text, touch?}`: `touch` replaces `text` in touch mode
 (Touch-Steuerung, read when the prompt shows and again when the mode switches). Write it in touch

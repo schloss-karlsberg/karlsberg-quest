@@ -852,6 +852,17 @@ Ground routes toward a moving kill target keep their search while it stays near
 the planned destination. The navigator updates its aim when the target moves
 farther or comes into direct reach, within the existing route budget.
 
+The first fifteen minutes were reworked after the round-twenty playtest (tour 6/10):
+no fast travel during the tour; a look at station 1 that shows the palace's outline for
+a moment (FIKTION); a group photo at the car park as the first, easy picture; shorter
+holds and shorter tails on spoken lines; a doe that looks up once on a sneak approach;
+the water offered after three lines at the trough; an arrival shot of the palace in 1789;
+a guided first fight against three Nebellinge that cannot be lost, about half a minute
+after the arrival; and a hand-over that shows one thing at a time (the tour's completion
+with its levels, the new skills, then Laub's first task alone). Touch players get each
+button when the tour teaches it. Details: `docs/design/tour/README.md`, "The first
+fifteen minutes, round twenty".
+
 On short touch screens the resting stick hint yields to captions. The gate
 choice names the current Laterne control, including when input changes while the
 card is open. Laub dates the scene once the visitor reaches 1796 at the
