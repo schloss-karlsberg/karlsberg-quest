@@ -908,6 +908,8 @@ still discovers and runs all files in one invocation.
 The browser plan still builds Vite once and shares `e2e-dist` with Quick and all regular
 shards. The Chromium cache key is scoped to the runner OS, architecture and Playwright
 version, so unrelated lockfile changes can use it. A restored legacy key with the same
-Playwright version also supplies Chromium. Docs-only and task-only changes can report all
-three named checks without a build, Vitest or Chromium. Forks and the `full-e2e` label still
+Playwright version also supplies Chromium. Task files and Markdown at the root or in `.github/`, `.claude/` and
+`.agents/` report all three named checks without a build, Vitest or Chromium. Other docs (`docs/`,
+the story bible, Markdown under `scripts/`) skip Chromium but run every Gates job, because unit
+tests read them (`scripts/ci/docs-only.ts`). Forks and the `full-e2e` label still
 get full browser coverage.
