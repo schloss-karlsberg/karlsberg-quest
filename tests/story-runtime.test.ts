@@ -3824,6 +3824,24 @@ it('does not start K2 memory comments under a card or carry them into the next m
   expect(dialogue.shown()).toEqual(['laub.k2.sichern']);
 });
 
+it('keeps story speech behind a memory credited early until its captions are over', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.systems.story = { ...createStorySlice(), chapter: 'k2', beat: 'k2_5' };
+  const game = await boot(initial);
+  const dialogue = game.dialogue();
+  game.events.emit('echo:start', { id: 'clue.k2.abschied' });
+  game.tick(1);
+  // Released after 12 s of listening: credited (echo:end, the clue filed) while the captions play on.
+  game.events.emit('echo:end', { id: 'clue.k2.abschied', continues: true });
+  game.events.emit('clue:found', { id: 'clue.k2.abschied', kind: 'echo' });
+  game.tick(3);
+  expect(dialogue.shown()).not.toContain('laub.k2.sichern');
+  game.events.emit('echo:over', { id: 'clue.k2.abschied' });
+  game.tick(1);
+  expect(dialogue.shown()).toEqual(['laub.k2.sichern']);
+});
+
 it.each(['flight', 'travel'] as const)('resumes a walk remark after a freeze while deferring for %s', async (mode) => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_7' };

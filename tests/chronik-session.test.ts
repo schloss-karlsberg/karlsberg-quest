@@ -691,6 +691,8 @@ it.each(['clue.k2.wache', 'clue.k3.galerie', 'clue.k4.karren'])('credits a long 
   events.on('chronik:noted', notes);
   events.on('echo:line', lines);
   events.on('echo:end', ends);
+  const overs = vi.fn();
+  events.on('echo:over', overs);
   chronik.frame(0.2, ctx);
   const tick = (s: number) => { for (let i = 0; i < Math.round(s * 60); i++) chronik.update(1 / 60, ctx); };
   pressed.mockReturnValueOnce(true);
@@ -701,11 +703,46 @@ it.each(['clue.k2.wache', 'clue.k3.galerie', 'clue.k4.karren'])('credits a long 
   tick(0.1);
   expect(state.state.inventory.clues).toContain(id);
   expect(notes).toHaveBeenCalledExactlyOnceWith({ id });
-  expect(ends).toHaveBeenCalledExactlyOnceWith({ id });
+  // Credited, but the captions play on: the scene's holds wait for echo:over.
+  expect(ends).toHaveBeenCalledExactlyOnceWith({ id, continues: true });
+  expect(overs).not.toHaveBeenCalled();
   ctx.player.position.x += 2;
   tick(60);
   expect(lines.mock.calls.length).toBeGreaterThan(before);
   expect(ends).toHaveBeenCalledTimes(1);
+  expect(overs).toHaveBeenCalledExactlyOnceWith({ id });
+});
+
+it('ends an early-credited memory once the player leaves earshot', () => {
+  const { ctx, state, events, pressed, held } = setup();
+  const id = 'clue.k3.galerie';
+  const clue = ctx.content.clues.get(id)!;
+  const { x, z, era } = clue.where;
+  ctx.era.set([era].flat()[0]!);
+  ctx.player.position.set(x, 0, z);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: clue.chapter!, beat: '' };
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id);
+  for (const flag of clue.requires?.flags ?? []) state.mutable.flags[flag] = true;
+  ctx.player.stats.lanternLit = (clue.requires?.lantern ?? clue.needsLantern) === true;
+  const overs = vi.fn();
+  events.on('echo:over', overs);
+  chronik.frame(0.2, ctx);
+  const tick = (s: number) => { for (let i = 0; i < Math.round(s * 60); i++) chronik.update(1 / 60, ctx); };
+  pressed.mockReturnValueOnce(true);
+  tick(13);
+  held.mockReturnValue(false);
+  tick(0.1);
+  expect(state.state.inventory.clues).toContain(id);
+  expect(overs).not.toHaveBeenCalled();
+  // Earshot is the memory's leash (at least 16 m, or its radius plus 10 m) round its centre.
+  const leash = Math.max(16, (clue.where.radius ?? 0) + 10);
+  ctx.player.position.x += leash - 2;
+  tick(0.1);
+  expect(overs).not.toHaveBeenCalled();
+  ctx.player.position.x += 4;
+  tick(0.1);
+  expect(overs).toHaveBeenCalledExactlyOnceWith({ id });
+  expect(window.kq!.chronik!.echo().id).toBeNull();
 });
 
 it('offers the Wachbuch key as soon as the February memory is credited', () => {

@@ -621,7 +621,9 @@ class StoryRuntime {
       const when = this.echoDate(id);
       if (when) ctx.ui.hud.setEraLabel(when);
     });
-    ctx.events.on('echo:end', () => ctx.ui.hud.setEraLabel(t(ERA_INFO[ctx.era.current].labelKey)));
+    const echoLabelOff = () => ctx.ui.hud.setEraLabel(t(ERA_INFO[ctx.era.current].labelKey));
+    ctx.events.on('echo:end', ({ continues }) => { if (!continues) echoLabelOff(); });
+    ctx.events.on('echo:over', echoLabelOff);
     ctx.events.on('era:change', ({ to }) => {
       this.frostCatchPending = false;
       this.leaveEraVisit();
@@ -663,10 +665,13 @@ class StoryRuntime {
       this.echoHold = true;
       ctx.ui.cards.hold('echo', true);
     });
-    ctx.events.on('echo:end', () => {
+    // A memory credited early keeps its captions up within earshot: nothing speaks over them.
+    const echoOver = () => {
       this.echoHold = false;
       ctx.ui.cards.hold('echo', false);
-    });
+    };
+    ctx.events.on('echo:end', ({ continues }) => { if (!continues) echoOver(); });
+    ctx.events.on('echo:over', echoOver);
     // readings: mirror the Chronik's reading flag into the entry's story flag (CaseEntry.flag)
     ctx.events.on('chronik:fill', ({ caseId, entryId }) => this.mirrorReading(caseId, entryId));
     ctx.events.on('npc:conversation', ({ open }) => (this.talking = open));

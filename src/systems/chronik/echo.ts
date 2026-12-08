@@ -106,7 +106,7 @@ export class EchoDirector {
     const clue = this.clue;
     const credit = clue && this.releaseHint === 'release' && !cancelled;
     this.heldAtStart = 0;
-    if (credit) this.credit(clue, true);
+    if (credit) this.credit(clue, true, true);
   }
 
   start(clue: ChronikClue, requireFullPlayback = false, heldAtStart = 0): void {
@@ -337,15 +337,19 @@ export class EchoDirector {
     this.label.classList.remove('show');
     this.clearCaption?.();
     this.clearCaption = undefined;
-    if (this.credited) return;
+    if (this.credited) {
+      this.ctx.events.emit('echo:over', { id: clue.id });
+      return;
+    }
     if (aborted) this.ctx.events.emit('echo:end', { id: clue.id, aborted: true });
     else this.credit(clue, this.walked || this.total > LONG_ECHO_SECONDS);
   }
 
-  private credit(clue: ChronikClue, walked: boolean): void {
-    this.credited = true;
+  private credit(clue: ChronikClue, walked: boolean, continues = false): void {
+    this.credited = continues;
     const transcript = this.cues.map((c) => ({ speaker: c.speaker ? speakerMeta(c.speaker, this.ctx.content).name : null, text: c.text, citation: c.citation }));
-    this.ctx.events.emit('echo:end', { id: clue.id });
+    // Credited early, the captions keep playing: its holds stay until `echo:over`.
+    this.ctx.events.emit('echo:end', continues ? { id: clue.id, continues: true } : { id: clue.id });
     this.onDone(clue, transcript, walked);
   }
 

@@ -132,7 +132,8 @@ class BarksRuntime {
       !(keepDuringStage ? this.sceneDrops() : this.sceneQuiet()) && this.allowedSpeaker(speaker);
     ev.onAny((name, payload) => this.onEvent(name, payload));
     ev.on('echo:start', () => (this.echo = true));
-    ev.on('echo:end', () => (this.echo = false));
+    ev.on('echo:end', ({ continues }) => { if (!continues) this.echo = false; });
+    ev.on('echo:over', () => (this.echo = false));
     // A queued wait line may be overtaken by the player catching up or the guide arriving.
     const clearWait = () => { this.requests = this.requests.filter((r) => r.key !== 'walk:bark'); };
     ev.on('group:resumed', clearWait);
