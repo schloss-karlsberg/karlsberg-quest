@@ -1,6 +1,8 @@
 import '../src/systems/hunt/strings';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CardDirector } from '../src/ui/cards';
+import { RewardNotice } from '../src/systems/quests/hud';
+import '../src/systems/quests/strings';
+import { CARD_GAP, CardDirector, SOFT_LINGER } from '../src/ui/cards';
 import { tickUiGameTime } from '../src/ui/gameClock';
 import { FLASCHEN_DE } from '../src/systems/flaschen/strings';
 import { growlHintText } from '../src/systems/hunt/alertMeter';
@@ -362,6 +364,51 @@ describe('Hud subtitles', () => {
     hud.tickCalm(4000 / 1000);
     expect(shown()).toEqual([]);
   });
+});
+
+it('lets receipts and payouts use the patrol dock, then gives a held tip its full time', () => {
+  const hud = new Hud();
+  const cards = new CardDirector(hud, { count: 0 });
+  const reward = new RewardNotice(hud.noticeDock, cards);
+  vi.spyOn(document.documentElement, 'hasAttribute').mockReturnValue(true);
+  const dockText = () => (hud.noticeDock as unknown as El).textContent;
+  // The Hunt system publishes a soft hold while a patrol is out. An actual chase adds a
+  // hard HUD hold. Reading clocks are shared by the same dock used for the receipts.
+  cards.soft('hunt', true);
+  cards.enqueueToast(FLASCHEN_DE.toast(1, 21), 2600, undefined, 'receipt');
+  cards.enqueueToast('Laufschritt', 2600);
+  cards.tick(0.1);
+  expect(dockText()).toContain('Fläschchen 1/21');
+  expect(dockText()).not.toContain('Laufschritt');
+  expect(cards.claim('level')).toBe(false);
+  expect(cards.claim('skill')).toBe(false);
+  expect(cards.claim('quest-banner')).toBe(false);
+  expect(cards.dismissNotice()).toBe(true);
+  cards.tick(CARD_GAP);
+
+  reward.push({ title: 'Die Karlslust bei Nacht', xp: 80, items: [], codex: 0, skills: [], more: false });
+  hud.busy('hunt', true);
+  reward.tick(0.1);
+  expect(reward.open).toBe(false);
+  hud.busy('hunt', false, 0);
+  reward.tick(0.1);
+  expect(cards.showing).toBe('reward');
+  expect(dockText()).toContain('Aufgabe erfüllt');
+  reward.tick(4.99);
+  cards.tick(4.99);
+  expect(reward.open).toBe(true);
+  reward.tick(0.02);
+  expect(reward.open).toBe(false);
+  cards.tick(CARD_GAP);
+  expect(dockText()).not.toContain('Laufschritt');
+
+  cards.soft('hunt', false);
+  cards.tick(SOFT_LINGER + 0.01);
+  expect(dockText()).toContain('Laufschritt');
+  cards.tick(2.59);
+  expect(dockText()).toContain('Laufschritt');
+  cards.tick(0.02);
+  expect(dockText()).not.toContain('Laufschritt');
 });
 
 it('changes the HUD mode when a staged reason starts or ends without linger, not one tick later', () => {

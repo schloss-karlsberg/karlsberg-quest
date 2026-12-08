@@ -663,7 +663,7 @@ test.describe('production phone layout', () => {
 
     await page.evaluate(() => {
       const { hud } = window.kq!.ctx.ui;
-      // Captions expire on wall time; a software-rendered runner needs minutes for all sizes.
+      // Keep the captions present for the layout sweep and cancel them before the next view.
       const drops = [hud.subtitle(null, '[Wind rauscht.]', 600_000), hud.subtitle(null, '[Vögel zwitschern.]', 600_000)];
       Object.assign(window, { kqLayoutCaptions: () => drops.forEach((drop) => drop()) });
     });

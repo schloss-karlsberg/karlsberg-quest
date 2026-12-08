@@ -32,7 +32,7 @@ async function boot(page: Page, touch: boolean): Promise<void> {
     k.ctx.settings.update((s) => { s.reducedMotion = touch; }, 'reducedMotion');
     k.ctx.ui.modals.closeAll();
     k.ctx.ui.cards.clearToasts();
-    // count the growl hint (captions run on wall time, so a count is steadier than the screen)
+    // Count hint emissions as well as captions, since the text stays in the HUD for seven game seconds.
     const hud = k.ctx.ui.hud;
     const subtitle = hud.subtitle.bind(hud);
     const w = window as unknown as { kqHints: number };
@@ -110,11 +110,12 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   expect(growl.bar).toBeGreaterThan(55);
   expect(growl.bar).toBeLessThan(75);
   // with the lantern lit, putting it out comes first („Laterne löschen (L), dann stehen bleiben …“)
-  const hint = touch ? /^\[Knurren\] .*ducken \(Ducken\)\. .*bis das Auge zu ist\.$/
+  const hint = touch ? /^\[Knurren\] .*„Ducken“ antippen\. .*bis das Auge zu ist\.$/
     : /^\[Knurren\] .*ducken \(C\)\. .*bis das Auge zu ist\.$/;
+  await drawOnce(page);
   await expect(page.locator('.kq-subtitles .line').filter({ hasText: hint })).toHaveCount(1);
   expect(await page.evaluate(() => (window as unknown as { kqHints: number }).kqHints)).toBe(1);
-  // a notice in the dock at the same time
+  // Queue a routine tip while the patrol has the screen.
   await page.evaluate(() => window.kq!.ctx.ui.toast('Das Öl geht zur Neige.', 600_000));
   await check(page, info, 'growl', sizes, true);
 
