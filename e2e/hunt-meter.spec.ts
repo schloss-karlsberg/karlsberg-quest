@@ -232,8 +232,8 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
     // Reverse the viewing direction so the pack is behind on the left.
     k.teleport(1452, -640, 200);
     k.hunt!.horn('search');
-    // Use the opposite rear edge for the hound. Crowded cues from a single side can wait
-    // for a free position on that side.
+    // Use the opposite rear edge for the hound. Each cue keeps its bearing if the HUD crowds
+    // its preferred edge.
     for (let i = 0; i < 3; i++) k.hunt!.placeInView(i, 18 + i, 130);
     k.hunt!.setState('suspicious');
     k.step(1);

@@ -136,3 +136,17 @@ it('caches compact blocker bounds and keeps a sound visible when every slot is o
   expect(full).toHaveBeenCalledTimes(3);
   expect(arrow.style.opacity).toBe('1.00');
 });
+
+it('uses a free spot on the other edge when the preferred side is full', () => {
+  const { overlay, root, frame, viewport, blockers } = setupOverlay();
+  Object.assign(viewport, { innerWidth: 640, innerHeight: 360 });
+  blockers.push({
+    checkVisibility: () => true,
+    getBoundingClientRect: () => ({ left: 320, right: 640, top: 0, bottom: 360 }),
+  });
+  const arrow = root.children.find((el) => el.className === 'kq-hunt-arrow')!;
+  overlay.arrow('sound', 'horn', 90, 'Horn', 4);
+  overlay.frame(frame);
+  expect(Number.parseFloat(arrow.style.left ?? '')).toBeLessThan(320);
+  expect(arrow.svg?.style.transform).toBe('rotate(90.0deg)');
+});

@@ -79,22 +79,22 @@ const COMPACT_ARROW_BLOCKERS = [
   '.kq-hunt-meter', '.kq-prompt.show', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
 ].join(', ');
 type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
-const ARROW_SIDE = 36;
-const ARROW_ABOVE = 36;
-const ARROW_BELOW = 52;
+const ARROW_SIDE = 35;
+const ARROW_ABOVE = 26;
+const ARROW_BELOW = 48;
 
 function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } {
   // Reserve the rotated icon, its label and a four-pixel gap around both.
-  const xs = [x, ...blockers.flatMap((box) => [box.left - ARROW_SIDE, box.right + ARROW_SIDE])];
+  const xs = [x, ARROW_SIDE, width - ARROW_SIDE, ...blockers.flatMap((box) => [box.left - ARROW_SIDE, box.right + ARROW_SIDE])];
   const ys = [y, ARROW_ABOVE, height - ARROW_BELOW, ...blockers.flatMap((box) => [box.top - ARROW_BELOW, box.bottom + ARROW_ABOVE])];
   let nearest = { x, y };
   let area = Infinity;
   let distance = Infinity;
   for (const px of xs) for (const py of ys) {
     if (px < ARROW_SIDE || px > width - ARROW_SIDE || py < ARROW_ABOVE || py > height - ARROW_BELOW) continue;
-    // Keep a sound on its original side of the screen and prefer a slide along that edge.
-    if ((px < width / 2) !== (x < width / 2)) continue;
-    const cost = Math.hypot(1.3 * (px - x), py - y);
+    // Prefer the original edge. If it is full, a cue can use the other edge and keep its bearing.
+    const otherEdge = (px < width / 2) !== (x < width / 2);
+    const cost = Math.hypot(1.3 * (px - x), py - y) + (otherEdge ? width : 0);
     const overlap = blockers.reduce((sum, box) => sum +
       Math.max(0, Math.min(px + ARROW_SIDE, box.right) - Math.max(px - ARROW_SIDE, box.left)) *
       Math.max(0, Math.min(py + ARROW_BELOW, box.bottom) - Math.max(py - ARROW_ABOVE, box.top)), 0);
@@ -240,6 +240,9 @@ export class HuntOverlay {
       a.el.insertAdjacentHTML('afterbegin', ARROW_SVG(ARROW_COLOR[kind]));
       a.svg = a.el.querySelector('svg');
       a.width = -1;
+      // A new cue can share the frame with a new HUD element before the regular poll.
+      // All of that frame's cues share the same refreshed bounds.
+      this.blockerPoll = 0;
     }
     if (a.angle !== angleDeg) a.width = -1;
     a.key = key;
