@@ -350,14 +350,16 @@ body {
 /* zones (round 6, docs/ACTION-RPG.md §10): in a fight the tracker shows the tracked quest's title
    and its next goal only (it ran under the vitals in the K1 Rund at 720 px); a column too tall for
    its zone folds the quests to their titles and keeps only the lead row, which can sit in a later
-   quest or below another open row (without a lead: the first quest's next goal); a boss reveal or a staged
+   quest or below another open row (without a lead, and in a fight, where the fight rules pick
+   the rows: the first quest's next goal, so the column never goes empty); a boss reveal or a staged
    climax lets the column and the feed step back */
 .kq-hud[data-kq-mode='combat'] .kqq-tracker .kqq-tq ~ .kqq-tq,
 .kq-hud[data-kq-mode='combat'] .kqq-tracker .kqq-to:not(.kqq-done) ~ .kqq-to,
 .kq-hud[data-kq-mode='combat'] .kqq-tracker .kqq-to.kqq-done,
 .kq-tl.kq-tl-tight .kqq-tracker:not(:has(.kqq-lead)) .kqq-tq ~ .kqq-tq .kqq-to,
 .kq-tl.kq-tl-tight .kqq-tracker:not(:has(.kqq-lead)) .kqq-to:not(.kqq-done) ~ .kqq-to:not(.kqq-done),
-.kq-tl.kq-tl-tight .kqq-tracker:has(.kqq-lead) .kqq-to:not(.kqq-lead) {
+.kq-hud[data-kq-mode='combat'] .kq-tl.kq-tl-tight .kqq-tracker .kqq-tq ~ .kqq-tq .kqq-to,
+.kq-hud:not([data-kq-mode='combat']) .kq-tl.kq-tl-tight .kqq-tracker:has(.kqq-lead) .kqq-to:not(.kqq-lead) {
   display: none;
 }
 .kq-hud[data-kq-mode='staged'] .kq-tl > *:not(.kq-era-label),
