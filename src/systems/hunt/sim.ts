@@ -32,6 +32,10 @@ export const NOISE = { range: 20, look: 0.45, heard: 0.2 } as const;
 
 /** Game seconds to react to a patrol's first growl. */
 const PATROL_WARNING_SECONDS = 3;
+/** A calm or warning patrol does not see a player this slow (m/s) with the lantern out. */
+const FREEZE_SPEED = 0.2;
+/** A frozen player is still seen this close (m). */
+const FREEZE_SEEN = 4;
 
 export type PackState = 'calm' | 'suspicious' | 'searching' | 'chasing';
 export type HornSignal = 'search' | 'found' | 'lost' | 'call-off';
@@ -738,6 +742,9 @@ export class PackSim {
     const st = this.state;
     const alertMul = st === 'chasing' ? 1.35 : st === 'searching' ? 1.15 : 1;
     const damp = this.ctl?.awareness?.() ?? 1;
+    // Freezing answers the growl: a patrol that has not found anyone loses a still, unlit figure
+    // unless it stands close, so the hounds can settle and turn away before the player moves on.
+    const frozen = this.mode === 'patrol' && (st === 'calm' || this.warningWindow) && !p.lanternLit && p.speed < FREEZE_SPEED;
     let any = false;
     for (const a of this.agents) {
       const pik = a.kind === 'pikeur';
@@ -745,12 +752,13 @@ export class PackSim {
       const fov = st === 'chasing' ? 230 : st === 'searching' ? 180 : pik ? 110 : 140;
       const s = look(w, { x: a.x, z: a.z, eyeY, heading: a.heading, fovDeg: fov, nearSense: pik ? 1.5 : 2.5 }, p, baseRange * alertMul * (pik ? 1.1 : 1));
       a.sees = waterSafe ? s.strength * 0.3 : s.strength;
+      const sees = frozen && s.dist > FREEZE_SEEN ? 0 : a.sees;
       const hearR = hr * (pik ? 0.7 : 1);
       const heard = s.dist < hearR && !waterSafe;
       const loud = heard ? 1 - s.dist / hearR : 0;
       const g = this.tune.gain * (st === 'chasing' || st === 'searching' ? 2 : 1) * damp;
       let aw = a.awareness;
-      if (a.sees > 0) aw += dt * (0.45 + 2.3 * a.sees) * g;
+      if (sees > 0) aw += dt * (0.45 + 2.3 * sees) * g;
       if (heard) {
         const cap = loud > 0.6 ? 1 : 0.85;
         if (aw < cap) aw = Math.min(cap, aw + dt * (0.25 + 1.1 * loud) * g);
@@ -758,11 +766,11 @@ export class PackSim {
         const e = s.dist * 0.12;
         this.lastNoise = { x: p.x + this.rng.range(-e, e), z: p.z + this.rng.range(-e, e) };
       }
-      if (a.sees <= 0 && !heard) aw -= dt * (this.warningWindow ? 1 : st === 'calm' ? 0.05 : 0.03);
+      if (sees <= 0 && !heard) aw -= dt * (this.warningWindow ? 1 : st === 'calm' ? 0.05 : 0.03);
       if (waterSafe) aw = Math.min(aw, 0.6);
       a.awareness = Math.max(0, Math.min(1, aw));
-      if (a.sees > 0 || heard) any = true;
-      if (a.sees > 0 && (!this.lastKnown || st !== 'chasing')) this.lastNoise = { x: p.x, z: p.z };
+      if (sees > 0 || heard) any = true;
+      if (sees > 0 && (!this.lastKnown || st !== 'chasing')) this.lastNoise = { x: p.x, z: p.z };
     }
     // contact bookkeeping for the chase
     const out = Math.hypot(p.x - this.opt.x, p.z - this.opt.z) > this.opt.radius * 1.5;
