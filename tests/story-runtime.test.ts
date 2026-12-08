@@ -3316,7 +3316,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
   });
 
   it.each([[false, 'Taste V'], [true, 'Unter „Erkunden“ auf „Geisterblick“ tippen']])(
-    'gives the Geisterblick instruction for the active controls (touch: %s)', async (touchMode, instruction) => {
+    'waits for calm after the Karlslust return before giving the Geisterblick instruction (touch: %s)', async (touchMode, instruction) => {
       const initial = createInitialState();
       initial.era = '1789';
       initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_6' };
@@ -3324,9 +3324,15 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       Object.assign(game.ctx.input, { touchMode, bindings: { fly: ['KeyV'] } });
       const line = vi.fn();
       game.events.on('dialogue:say', ({ id, text }) => { if (id === 'laub.k1.flug') line(text); });
+      game.initQuests();
       game.era.set('today');
       game.tick();
-      for (let i = 0; i < 12; i++) game.tick(0.25);
+      for (let i = 0; i < 20; i++) game.tick(0.25);
+      expect(line).not.toHaveBeenCalled();
+      quests.frame(0.25);
+      expect(game.ctx.ui.hud.questLead?.label).toMatch(touchMode ? /Tschifflik-Terrasse.*Epoche/ : /Tschifflik-Terrasse.*Q/);
+      game.events.emit('travel:route-help', {});
+      game.tick(0.25);
       expect(line).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(instruction));
     },
   );

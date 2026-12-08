@@ -74,6 +74,7 @@ declare module '../../core/events' {
     /** A survey point was eingemessen (walked up to). */
     'travel:activated': { id: string };
     'travel:map-open': Record<string, never>;
+    'travel:route-help': Record<string, never>;
     /** A journey ended at a survey point. */
     'travel:arrived': { id: string; from: { x: number; z: number } };
     /** Ask the survey system to lay a historic map on the terrain (0 off). */
@@ -171,7 +172,10 @@ class Travel {
   private readonly journeyLocks = new Set<'shift' | 'camera' | 'knockout'>();
   private courtAlert = false;
   private sprintQuietUntil = -Infinity;
-  private wakeAt = -1;
+  private wakeHintPending = false;
+  private offCourseFor = 0;
+  private lastLeadDistance: { x: number; z: number; distance: number } | null = null;
+  private travelTipsAfter = 0;
   /** Live quest / story spawns (not route caches): cache guards keep clear of them. */
   private readonly questSpawns = new Map<string, { x: number; z: number; era: string }>();
   private graceT = 0;
@@ -1027,7 +1031,19 @@ class Travel {
     if (!this.guidanceCovered) this.updateTrail(dt);
     // Laub announces the point beside a far goal
     this.openingQuiet = openingQuiet(this.openingQuiet, dt, ctx.storySpeech);
-    if (!this.caughtPending && !this.quiet.quiet && !this.storyLocksTravel() && !this.chaseSegment() && !this.readyToReturnToPast()) {
+    const canOfferTravel = ctx.era.current === 'today' && !this.caughtPending && !this.quiet.quiet &&
+      !this.journeyLocks.size && !ctx.player.frozen && !ctx.player.flying && ctx.ui.modals.count === 0;
+    const lead = this.currentGoal();
+    const previous = this.lastLeadDistance;
+    const distance = lead ? Math.hypot(lead.x - ctx.player.position.x, lead.z - ctx.player.position.z) : 0;
+    const movingAway = !!lead && !!previous && lead.x === previous.x && lead.z === previous.z && distance > previous.distance + dt * 0.3;
+    this.lastLeadDistance = lead && { x: lead.x, z: lead.z, distance };
+    const wasWaiting = this.offCourseFor >= 7;
+    const waiting = ctx.player.stats.speed < 0.3 || movingAway;
+    this.offCourseFor = canOfferTravel && this.openingQuiet > 0 && waiting ? this.offCourseFor + dt : 0;
+    const routeHelp = this.offCourseFor >= 7;
+    if (routeHelp && !wasWaiting) ctx.events.emit('travel:route-help', {});
+    if (routeHelp && !this.storyLocksTravel() && !this.chaseSegment() && !this.readyToReturnToPast()) {
       const story = ctx.state.state.systems.story;
       const beat = story?.active ? (story.beat ?? '') : '';
       const known = [...this.slice.activated, ...this.slice.announced];
@@ -1042,9 +1058,9 @@ class Travel {
         });
       }
     }
-    if (this.wakeAt >= 0) {
-      this.wakeAt -= dt;
-      if (this.wakeAt < 0) this.wakeHint();
+    if (routeHelp && this.wakeHintPending) {
+      this.wakeHintPending = false;
+      this.wakeHint();
     }
     if (this.quiet.photoOpen) return;
     if (this.card) {
@@ -1055,7 +1071,7 @@ class Travel {
       if (this.cardT <= 0 || (ctx.input.wasPressed('listen') && this.cardT < 11 && cardMayTakeE(ctx.state.state.flags))) this.hideCard();
     }
     // On the tour a found point counts, but its banner would promise a journey the map refuses.
-    if (!this.card && ctx.era.current === 'today' && !this.quiet.quiet && !ctx.player.frozen && !this.tourRunning()) {
+    if (!this.card && ctx.era.current === 'today' && !this.quiet.quiet && !ctx.player.frozen && !this.tourRunning() && this.time >= this.travelTipsAfter) {
       // After an era change or load the ordinary banners are gone. Restore the unseen tutorial.
       const tip = this.slice.mapTipPoint ? pointById(this.slice.mapTipPoint) : undefined;
       if (tip && this.pendingActivations[0] !== tip) this.pendingActivations.unshift(tip);
@@ -1107,7 +1123,15 @@ class Travel {
       this.endJourney();
     };
     ev.on('shift:begin', () => lockJourney('shift'));
-    ev.on('shift:done', () => this.journeyLocks.delete('shift'));
+    const quietAfterReturn = () => {
+      this.offCourseFor = 0;
+      this.lastLeadDistance = null;
+      this.travelTipsAfter = this.time + 5.1;
+    };
+    ev.on('shift:done', () => {
+      this.journeyLocks.delete('shift');
+      quietAfterReturn();
+    });
     ev.on('shift:cancel', () => this.journeyLocks.delete('shift'));
     ev.on('camera:override', ({ active }) => {
       if (active) lockJourney('camera');
@@ -1149,7 +1173,8 @@ class Travel {
       this.graceT = ARRIVAL_GRACE;
       if (!this.caughtPending) return;
       this.caughtPending = false;
-      this.wakeAt = 1.5;
+      quietAfterReturn();
+      this.wakeHintPending = true;
       this.quietSprintTip();
     });
     ev.on('enemy:cleared', ({ group }) => {
@@ -1170,6 +1195,8 @@ class Travel {
       if (id === 'k1.rock.caught') this.quietSprintTip();
     });
     ev.on('era:change', () => {
+      this.offCourseFor = 0;
+      this.lastLeadDistance = null;
       this.endJourney();
       this.pendingActivations.length = 0;
       if (this.cardBanner) this.hideCard();
@@ -1184,7 +1211,10 @@ class Travel {
       this.journeyLocks.delete('shift');
       this.journeyLocks.delete('knockout');
       this.caughtPending = false;
-      this.wakeAt = -1;
+      this.wakeHintPending = false;
+      this.offCourseFor = 0;
+      this.lastLeadDistance = null;
+      this.travelTipsAfter = 0;
       this.sprintQuietUntil = -Infinity;
       this.sprintTipRequested = false;
       this.endJourney();

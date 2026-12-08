@@ -2334,3 +2334,8 @@ At the Schuldbuch, Laub teaches Bannlicht to open the seal, then a strike during
 Quest banners resolve the current first open step when they appear. A quest that has
 already moved beyond its opening step shows a title-only banner. At the Registratur the
 tracker leads after acceptance, including when Soll’s paperwork gives way to the fight.
+
+On the return to the present before the Karlslust, the terrace’s Q instruction is the
+lead from the first controllable moment. The Karlslust is available in the travel list,
+and alternate travel tips wait until seven quiet seconds of standing or moving away from
+the active waypoint. A wake or crossing resets that timer.
