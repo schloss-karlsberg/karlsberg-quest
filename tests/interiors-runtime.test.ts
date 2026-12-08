@@ -35,6 +35,31 @@ describe('occupied palace rooms', () => {
     expect(g.state.state.flags).toMatchObject({ 'interior.room': '', 'interior.building': '' });
   });
 
+  it('keeps the building flag through the door passage between two rooms (k3_5 completed upstairs)', () => {
+    // Review of PR 222: between the Festsaal and the Prunktreppe the player stood in no room for a
+    // frame, both flags went empty, and k3_5's escape („not in a building“, inside its 58 m ring)
+    // completed on the upper floor.
+    const g = interiorGame(past());
+    const rooms = cataloguePlan.rooms;
+    const door = cataloguePlan.doors.find(d => d.kind === 'inner' && d.b >= 0 &&
+      [rooms[d.a]?.roomId, rooms[d.b]?.roomId].includes(hall) && [rooms[d.a]?.roomId, rooms[d.b]?.roomId].some(id => id?.includes('prunktreppe')))!;
+    expect(door).toBeDefined();
+    g.enter(hall);
+    const seen: string[] = [];
+    for (let k = -1.5; k <= door.depth + 1.5; k += 0.05) {
+      const out = rooms[door.a]!.roomId === hall ? k : door.depth - k;
+      g.player.position.set(door.cx + door.nx * out, door.floor, door.cz + door.nz * out);
+      g.step();
+      seen.push(String(g.state.state.flags['interior.building']));
+    }
+    expect(seen.filter(b => b !== 'KB-B01')).toEqual([]);
+    // fully outside, both clear as before
+    g.player.teleport(800, -800);
+    g.step();
+    g.step();
+    expect(g.state.state.flags).toMatchObject({ 'interior.room': '', 'interior.building': '' });
+  });
+
   it('leaves the original room when its upper storey disappears in the present', () => {
     const g = interiorGame(past());
     g.enter(hall);

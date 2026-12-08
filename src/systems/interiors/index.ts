@@ -133,6 +133,11 @@ interface Runtime {
   pendingBlock: Set<number>;
   room: number;
   roomVisit: number;
+  /**
+   * The player stepped out of a room into a door passage of the same building: the story flags still
+   * name that room until the player is in the next room or really outside (`updateRoom`).
+   */
+  heldExit?: boolean;
   fpIndex: Map<string, number>;
   time: number;
 }
@@ -559,7 +564,15 @@ function updateRoom(ctx: GameContext, force = false, previousRoom?: IRoom): void
   const cur = current();
   const p = ctx.player.position;
   const ri = cur && rt.mode !== 'today' ? cur.query.roomAt(p.x, p.z, p.y) : -1;
-  if (ri === rt.room && !force) return;
+  // in a door passage between two rooms the building has not been left (review of PR 222: k3_5's
+  // escape completed on that one empty frame upstairs, between the Festsaal and the Prunktreppe)
+  // (a door passage, or the wall's thickness round it inside the outline of the intact building)
+  const inPassage = () => !!cur && rt!.mode !== 'today' && (cur.query.doorCeilingAt(p.x, p.z, p.y) !== null ||
+    (rt!.mode === 'intact' && cur.query.spaceAt(p.x, p.z, p.y) === -2));
+  if (ri === rt.room && !force) {
+    if (rt.heldExit && ri < 0 && !inPassage()) clearRoomFlags(ctx);
+    return;
+  }
   const prev = rt.room;
   rt.room = ri;
   // Room indices are local to a plan. A vanished upper floor can leave its index to another wing.
@@ -575,6 +588,7 @@ function updateRoom(ctx: GameContext, force = false, previousRoom?: IRoom): void
     }
   }
   if (room) {
+    rt.heldExit = false;
     if (changed) ctx.events.emit('room:enter', { roomId: room.roomId, building: room.building, id: room.id, name: room.name });
     ctx.state.update((s) => {
       s.flags['interior.room'] = room.roomId;
@@ -595,11 +609,17 @@ function updateRoom(ctx: GameContext, force = false, previousRoom?: IRoom): void
       }, 'routine', () => shown || stillHere());
     }
   } else if (ri < 0 && (prev >= 0 || force)) {
-    ctx.state.update((s) => {
-      s.flags['interior.room'] = '';
-      s.flags['interior.building'] = '';
-    }, 'interiors');
+    if (!force && prev >= 0 && inPassage()) rt.heldExit = true;
+    else clearRoomFlags(ctx);
   }
+}
+
+function clearRoomFlags(ctx: GameContext): void {
+  if (rt) rt.heldExit = false;
+  ctx.state.update((s) => {
+    s.flags['interior.room'] = '';
+    s.flags['interior.building'] = '';
+  }, 'interiors');
 }
 
 // ---- per frame: builds, shell, lights ---------------------------------------------------------------
