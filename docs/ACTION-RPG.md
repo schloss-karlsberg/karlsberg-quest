@@ -1070,8 +1070,10 @@ NPC conversations hold automatic notices back. Skill unlocks can ride on the lev
 A card or notice does not come up until it can stay, and once up it is shown whole for its full
 time (round-twelve retest F-A1): a line that starts, or is about to start (a scheduled story step
 within 1.5 s), keeps a waiting card back but never makes one on screen flicker out and back. A
-payout, level or skill card that is ready goes before a waiting routine toast, but waits for a
-toast already on screen to finish. Only what covers the screen or takes the player's input (a
+level or skill card that is ready goes before waiting routine toasts. A payout takes precedence
+over radio lines and routine toasts, preserving their reading time. The same quest’s hand-in
+dialogue and open pages or cards go first. The side dock can show a payout in ordinary combat or
+while a pack is watching. Only what covers the screen or takes the player's input (a
 fight, a page, a menu, a curtain or title card, a conversation) still puts an up card aside, its
 clock stopped; a pickup notice still goes in front of a slide-in card.
 
@@ -1117,7 +1119,7 @@ at 640×360, 667×375, 844×390 and 932×430. Background clue pages yield to wor
 
 The payout names the quest and summarizes earned EP, items that fit in the inventory, skill gains
 and the number of newly unlocked Codex entries. Their sources and confidence badges are in the Codex. Quest items reported here skip the pickup row. Inventory-full feedback still appears.
-The payout lasts up to five visible seconds and can end sooner when the player walks away. Toasts
+The payout lasts five visible game seconds while the player walks on. Toasts
 deduplicate by text and queue up to six waiting messages.
 
 In free play Escape dismisses the visible payout or toast. A separate press opens pause when the
@@ -1408,6 +1410,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 | The dodge lesson describes a jump during other wind-ups (round sixteen) | Pick the instruction from the eligible attack. Use the active dodge control and keep the early HUD version before Laub is introduced. |
 | A route recalculation or a loading NPC can change a running objective’s wording (round sixteen) | Keep the goal text in the quest lead. Use the world mark for generic route directions, and resolve Soll’s approach and offer as one goal. |
 | The Wachhaus repeats its approach explanation and delays the first attack (round sixteen) | Give the instruction once, and let enemies take position during the reading grace with their next wind-up held. |
+| Radio lines delay payouts (round 22) | The side dock gives the payout five visible game seconds before deferred radio lines or the next banner. A giver’s hand-in and open pages go first. |
 | A player can spend their healing before reaching the Wachhäuser (round sixteen) | Hand over one Kräuterbalsam on approach to the Taleingang, in either era, and keep the receipt through Continue and retries. The chapter shortcut includes the late July quest payouts. |
 | The Baumagazin announces a return while another group is about to engage (round sixteen) | The Steinfresser clear first. An audiovisual warning gives six seconds before the Gruslinge arrive two at a time. Soll’s hand-in opens when all six are gone. The Bleiche Foliant folds away with the last Mahnbrief. |
 | A crouching player gets close to the frost sentries on the marked bypass (round sixteen) | Move the sentry beats away from the bypass. Keep the 12-second reading window and the upright risk in the cones. Repeat the warning on a new approach when needed. |

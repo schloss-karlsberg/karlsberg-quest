@@ -30,7 +30,9 @@ import { answer, availableTopics, talkLines } from '../src/systems/npc/logic';
 import quests from '../src/systems/quests';
 import forage, { cutHintText } from '../src/systems/forage';
 import { itemDef } from '../src/rpg/items';
-import { createQuestSlice } from '../src/systems/quests/logic';
+import { loadBundledQuests } from '../src/systems/quests/data';
+import { loadBundledStories } from '../src/systems/story/stories';
+import { createQuestSlice, need, turninOf } from '../src/systems/quests/logic';
 import story from '../src/systems/story';
 import { ENDING_SLOT } from '../src/systems/story/title/actions';
 import { createStorySlice, staysAtHandover } from '../src/systems/story/engine';
@@ -487,6 +489,129 @@ it.each([
   expect(visibleFor, result).toBeGreaterThanOrEqual(5);
   if (id !== 'q.k1.brief') expect(next - shown, result).toBeGreaterThanOrEqual(5);
 });
+
+// One scenario for every shipped quest definition. The tour has no quest payout of its own.
+const completionBeat: Record<string, string> = {
+  'q.k1.ankunft': 'k1_1', 'q.k1.kleider': 'k1_0b', 'q.k1.brief': 'k1_0b',
+  'q.k1.registratur': 'k1_2', 'q.k1.lohn': 'k1_3', 'q.k1.zwinger': 'k1_5',
+  'q.k1.karlslust': 'k1_16', 'q.k1.kasuar': 'k1_12', 'q.k1.festplaene': 'k1_5',
+  'q.k1.hundenamen': 'k1_5',
+  'q.k2.spur': 'k2_3', 'q.k2.wachbuch': 'k2_4', 'q.k2.warnung': 'k2_6',
+  'q.k2.parforce': 'k2_12', 'q.k2.bodenbrett': 'k2_4', 'q.k2.lichter': 'k2_4', 'q.k2.kisten': 'k2_3',
+  'q.k3.nachmittag': 'k3_1', 'q.k3.buch': 'k3_2', 'q.k3.strohmann': 'k3_2',
+  'q.k3.festsaal': 'k3_6', 'q.k3.hunde': 'k3_8', 'q.k3.jaguar': 'k3_7',
+  'q.k3.kabinett': 'k3_2', 'q.k3.lehnstuhl': 'k3_3',
+  'q.k4.zettel': 'k4_1', 'q.k4.karren': 'k4_3', 'q.k4.baumagazin': 'k4_4',
+  'q.k4.steinplatz': 'k4_7', 'q.k4.standpunkt': 'k4_10', 'q.k4.stellen': 'k4_13',
+  'q.k4.zeichen': 'k4_8', 'q.k4.graeben': 'k4_8', 'q.k4.pacht': 'k4_8',
+};
+const campaignQuests = loadBundledQuests().filter(({ data }) => !data.test)
+  .flatMap(({ data }) => data.quests.map((quest) => ({ quest, chapter: data.chapter })));
+
+it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
+  'shows the shipped $id payout in its first free slot',
+  async ({ id, quest, chapter }) => {
+    const ti = turninOf(quest);
+    const npc = ti !== 'auto' && 'npc' in ti ? ti.npc : null;
+    const final = quest.objectives.filter((o) => !o.optional).at(-1)!;
+    const initial = createInitialState();
+    initial.era = final.where?.era ?? quest.era ?? 'today';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter, beat: completionBeat[id]! };
+    initial.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
+      [id]: {
+        state: npc ? 'ready' : 'active',
+        counts: Object.fromEntries(quest.objectives
+          .filter((o) => !o.optional && (npc || o !== final))
+          .map((o) => [o.id, need(o)])),
+        t: 0,
+      },
+    } };
+    expect(loadBundledStories().find(({ story }) => story.chapter === chapter)?.story.beats.some((b) => b.id === completionBeat[id])).toBe(true);
+    // Keep already inspected objects in the journal so the same reaction is not fired twice.
+    initial.inventory.clues = quest.objectives.filter((o) => o !== final && !o.optional && o.clue).map((o) => o.clue!);
+    const game = await boot(initial, { withChronik: true, withK3: true, reducedMotion: true });
+    const debug = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    cards.dialogueOpen = () => debug.state().dialogue !== null;
+    const dock = new Element();
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: dock });
+    const clue = final.clue ? game.ctx.content.clues.get(final.clue) : undefined;
+    const place = final.where ?? final.place?.[0] ?? clue?.where;
+    if (place) game.player.teleport(place.x, place.z);
+    const complete = vi.fn();
+    game.events.on('quest:completed', ({ id: finished }) => { if (finished === id) complete(); });
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    // Drive the real beat and its entry actions before the completion event. For NPC quests the
+    // input boundary is the already-ready hand-in accepted by the NPC panel.
+    chronik.frame(0, game.ctx);
+    const tick = () => { game.tick(0.1); cards.tick(0.1); };
+    if (final.type !== 'reach' || npc) for (let i = 0; i < 10 && !complete.mock.calls.length; i++) tick();
+    if (npc) {
+      cards.hold('talk', true);
+      game.events.emit('quest:turnin', { id, npc });
+      tick();
+      expect(dock.byTestId('quest-reward')?.textContent ?? '').not.toContain(quest.title_de);
+      cards.hold('talk', false);
+    } else {
+      switch (final.type) {
+        case 'reach': tick(); break;
+        case 'examine':
+        case 'echo':
+          game.state.mutable.inventory.clues.push(final.clue!);
+          game.events.emit('clue:found', { id: final.clue!, kind: clue?.kind ?? 'text' });
+          if (final.type === 'echo') game.events.emit('echo:end', { id: final.clue! });
+          break;
+        case 'collect':
+          game.events.emit('item:pickup', { item: final.item!, count: need(final), total: need(final), id: `${id}.${final.id}.0` });
+          break;
+        case 'calm':
+          game.events.emit('menagerie:calmed', { id: final.animal!, animal: 'jaguar' });
+          break;
+        case 'manual':
+          expect(id).toBe('q.k1.kleider');
+          game.state.mutable.inventory.clues.push('clue.k1.rock');
+          game.events.emit('clue:found', { id: 'clue.k1.rock', kind: 'text' });
+          tick();
+          break;
+        case 'event':
+          if (final.event === 'era:change') {
+            game.era.set('today');
+          } else {
+            expect(final.event).toBe('hunt:goal');
+            game.events.emit('hunt:goal', { mode: 'drive', x: game.player.position.x, z: game.player.position.z });
+          }
+          break;
+        default: throw new Error(`Unhandled completion ${final.type}`);
+      }
+    }
+    let lastBlocker = 0;
+    let first = -1;
+    let visible = 0;
+    let newBanner = Infinity;
+    for (let frame = 0; frame < 500; frame++) {
+      const current = debug.state().dialogue;
+      if (first < 0 && ((cards.rewardScreenHeld ?? cards.screenHeld) || cards.showing === 'quest-banner' || cards.showing === 'reward' || (id === 'q.k2.warnung' && current?.text === quest.turnin_lines?.[0]?.text))) lastBlocker = frame;
+      tick();
+      const reward = dock.byTestId('quest-reward');
+      if (reward?.textContent.includes(quest.title_de) && !(reward as unknown as HTMLElement).hidden) {
+        if (first < 0) first = frame;
+        visible++;
+      }
+      if (first >= 0 && cards.showing === 'quest-banner') newBanner = Math.min(newBanner, frame);
+      // A test-driven open clue page is read and closed by the player.
+      if (cards.showing?.startsWith('clue:')) game.ctx.ui.modals.closeAll();
+    }
+    const delay = first < 0 ? Infinity : (first - lastBlocker + 1) / 10;
+    if (process.env.KQ_PAYOUT_REPORT) console.log(`PAYOUT ${id} ${delay.toFixed(1)}`);
+    expect(complete, JSON.stringify(debug.state())).toHaveBeenCalledTimes(1);
+    expect(delay).toBeLessThanOrEqual(3);
+    expect(visible / 10).toBeGreaterThanOrEqual(5);
+    expect((newBanner - first) / 10).toBeGreaterThanOrEqual(5);
+  },
+);
 
 it.each([
   ['q.k1.lohn', { soll: 1, zeichen: 1 }, 'k1', 'k1_3', '1789', 1300, -1254, false, 'Bannlicht (J)'],
@@ -2343,44 +2468,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(result.seconds, JSON.stringify(result)).toBeLessThanOrEqual(20);
   });
 
-  it.each([false, true])('shows the Steinplatz payout before the radio handoff (backlog: %s)', async (backlog) => {
-    const initial = createInitialState();
-    initial.era = '1796';
-    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
-    initial.systems.quests = { ...createQuestSlice(), quests: {
-      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1, graben: 1 }, t: 0 },
-    } };
-    const game = await boot(initial, { reducedMotion: true });
-    const dialogue = game.dialogue();
-    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
-    const cards = new CardDirector(hud, game.ctx.ui.modals);
-    cards.dialogueOpen = () => dialogue.state().dialogue !== null;
-    Object.assign(game.ctx.ui, { cards });
-    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
-    game.player.teleport(1232, -1188);
-    game.initQuests();
-    game.events.emit('game:start', { resumed: true });
-    if (backlog) {
-      const flavour = ['laub.k4.taleingang', 'laub.k4.westblick', 'laub.k4.jaegersburg', 'laub.k4.merburg', 'laub.k4.napoleon'];
-      for (const id of flavour) {
-        const line = k4Pack.dialogue.find((entry) => entry.id === id)!;
-        game.events.emit('dialogue:say', { id, speaker: line.speaker, text: line.text_de, history: true });
-      }
-      expect(dialogue.state().dialogue?.id).toBe(flavour[0]);
-      expect(dialogue.state().pendingLines).toBeGreaterThan(0);
-    }
-    game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: 'q.k4.steinplatz.seite.0' });
-    expect(game.state.state.systems.quests?.quests['q.k4.steinplatz']?.state).toBe('done');
-    for (let i = 0; i < 30 && cards.showing !== 'reward'; i++) {
-      game.tick(0.1);
-      cards.tick(0.1);
-    }
-    expect(beat(game)).toBe('k4/k4_8');
-    expect(cards.showing, JSON.stringify([cards.holdReasons(), dialogue.state().dialogue])).toBe('reward');
-  });
-
   // The shipped k4_6 exit queues the Steinfraß warning, the Napoleon page with its history line and
-  // Marlene's call. They are required lines, not optional colour, so the payout takes the first gap.
+  // Marlene's call. The payout goes first, and the required lines continue afterwards.
   it.each([4, 10, 16])('shows the Steinplatz payout before the Brunnen directions behind the real k4_6 backlog (pickup %s s later)', async (after) => {
     const initial = createInitialState();
     initial.era = '1796';
@@ -2425,9 +2514,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     step(40);
     const result = JSON.stringify({ wait: shownAt - pickedAt, relievedAt, shownAt, said, lines: dialogue.shown() });
     expect(beat(game), result).toBe('k4/k4_8');
-    // the payout takes the first free gap in the backlog (SOFT_MAX plus a line at most)
     expect(shownAt, result).toBeGreaterThan(0);
-    expect(shownAt - pickedAt, result).toBeLessThan(18);
+    expect(shownAt - pickedAt, result).toBeLessThanOrEqual(3);
     if (process.env.KQ_R21_REPORT) console.log(result);
     // the directions to the Brunnen comment on the page: they come after the payout, never before
     expect(said.filter((id) => id === 'laub.k4.x.relief'), result).toHaveLength(1);
@@ -2630,6 +2718,15 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
     const game = await boot(initial, { withChronik: true });
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    const dock = new Element();
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: dock });
+    game.initQuests();
+    const dialogue = game.dialogue();
+    game.events.emit('game:start', { resumed: true });
+    game.events.emit('quest:command', { op: 'start', id: 'q.k1.kleider' });
     const flags = game.state.mutable.flags;
     const handover = { npc: 'liese', handled: false };
     game.player.teleport(LIESE.x + 5.2, LIESE.z);
@@ -2646,6 +2743,16 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       expect(handover.handled).toBe(true);
     }
     expect(flags['flag.k1_kleid']).toBe('geliehen');
+    const tick = () => { game.tick(0.1); cards.tick(0.1); };
+    tick();
+    expect(dialogue.state().dialogue?.id).toBe('liese.k1.dank');
+    expect(cards.showing).not.toBe('reward');
+    for (let i = 0; i < 180 && dialogue.state().dialogue?.id === 'liese.k1.dank'; i++) {
+      expect(cards.showing).not.toBe('reward');
+      tick();
+    }
+    for (let frame = 0; frame < 30 && cards.showing !== 'reward'; frame++) tick();
+    expect(cards.showing).toBe('reward');
   });
 
   it.each([[false, 'Taste V'], [true, 'Unter „Erkunden“ auf „Geisterblick“ tippen']])(

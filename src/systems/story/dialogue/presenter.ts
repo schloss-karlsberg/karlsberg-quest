@@ -229,6 +229,18 @@ export class DialoguePresenter {
       || current.shownFor < current.hold);
   }
 
+  turninPending(id: string): boolean {
+    return this.cur?.item.turninQuest === id || this.queue.some((item) => item.turninQuest === id);
+  }
+
+  deferForPayout(): void {
+    this.queue.keepForPayout();
+    if (this.cur && !this.cur.item.turninQuest) {
+      this.cur.item.payoutDeferred = true;
+      this.deferCurrent();
+    }
+  }
+
   get pending(): number {
     return this.queue.length;
   }

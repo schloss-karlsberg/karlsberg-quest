@@ -392,3 +392,5 @@ The full list of actions, conditions and recipes for wiring chapters: `docs/ARCH
 `.meters()`, `.meter(id, v)`, `.room(id | null)`, `.caught(by, holdMs)` (the curtain holds
 `holdMs` of game time), `.epilogue(id)`; `kq.npc.list/spawn/despawn/talk/ask/advance/finish/drain/close/state`;
 `kq.barks.state/advance/reset`.
+
+A scripted giver hand-in can set `turninQuest` on its `say` action. The quest payout waits for that line to finish.
