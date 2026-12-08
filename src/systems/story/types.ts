@@ -579,7 +579,7 @@ export interface MeterAction extends ActionBase {
   active: boolean;
   seconds?: number;
   /** Keep a freshly filled oil meter unlit until the player uses the lantern. */
-  light?: boolean;
+  light?: boolean | 'keep';
   label?: string;
   full?: 'return' | 'caught' | 'none';
   /** Curtain line when full ('return'). */

@@ -1535,7 +1535,7 @@ class StoryRuntime {
       // hunt's lantern burns `seconds`; the pack (if any) keeps its configuration
       const pack = s.threats.pack;
       if (a.seconds) this.configureThreat(pack?.active ? { ...pack, seconds: a.seconds } : { kind: 'pack', active: false, seconds: a.seconds });
-      const lit = a.light !== false || (!!prev && ctx.player.stats.lanternLit);
+      const lit = a.light === 'keep' ? ctx.player.stats.lanternLit : a.light !== false || (!!prev && ctx.player.stats.lanternLit);
       ctx.events.emit('lantern:request', { lit, refill: m.value === 0 });
     } else if (METER_THREAT[a.id]) {
       this.configureThreat({ kind: METER_THREAT[a.id]!, active: true, intensity: a.intensity, center: a.center, radius: a.radius, seconds: a.seconds });
@@ -2024,7 +2024,9 @@ class StoryRuntime {
       m.value = 0;
       m.done = false;
     }
-    if (this.slice.meters['oil']) ctx.events.emit('lantern:request', { lit: false, refill: true });
+    if (this.slice.meters['oil']) {
+      ctx.events.emit('lantern:request', { lit: this.slice.chapter === 'k2' && ctx.player.stats.lanternLit, refill: true });
+    }
     this.caughtBusy = false;
     this.ctx.ui.hud.busy('caught', false, 2);
     this.resume(true);
