@@ -1381,11 +1381,12 @@ class Hunt {
       case 'sniff': {
         const a = sim.agents[e.idx]!;
         this.audio.pant(this.pos3(a.x, a.z, 0.8), 0.2, true);
-        this.arrow('hound', a.x, a.z, ctx.t('hunt.arrow.hound'), e.duration, true);
+        const sniff = ctx.t('hunt.sound.sniff');
+        this.arrow('hound', a.x, a.z, sniff, e.duration, true);
         if (e.teach) {
           this.taughtSniff = true;
           ctx.ui.hud.subtitle('', ctx.t('hunt.sniff.hint'), e.duration * 1000);
-        } else this.caption('hunt.sound.sniff', ctx.t('hunt.sound.sniff'), 0, e.duration * 1000);
+        } else this.caption('hunt.sound.sniff', sniff, 0, e.duration * 1000);
         break;
       }
       case 'bay': {

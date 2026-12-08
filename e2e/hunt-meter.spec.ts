@@ -35,11 +35,17 @@ async function boot(page: Page, touch: boolean): Promise<void> {
     // Count hint emissions as well as captions, since the text stays in the HUD for seven game seconds.
     const hud = k.ctx.ui.hud;
     const subtitle = hud.subtitle.bind(hud);
-    const w = window as unknown as { kqHints: number };
+    const w = window as unknown as { kqHints: number; kqClearCaptions: () => void };
     w.kqHints = 0;
-    hud.subtitle = (who, text, ms, fiction) => {
-      if (text.includes('bis das Auge zu ist')) w.kqHints++;
-      return subtitle(who, text, ms, fiction);
+    const dismissCaptions: (() => void)[] = [];
+    w.kqClearCaptions = () => {
+      for (const dismiss of dismissCaptions.splice(0)) dismiss();
+    };
+    hud.subtitle = (...args) => {
+      if (args[1].includes('bis das Auge zu ist')) w.kqHints++;
+      const dismiss = subtitle(...args);
+      dismissCaptions.push(dismiss);
+      return dismiss;
     };
     k.setEra('1793-02');
     k.teleport(a.x, a.z, a.yaw);
@@ -187,6 +193,8 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   await page.evaluate((a) => {
     const k = window.kq!;
     k.hunt!.stop();
+    // Start the announcement after the deliberately long captions from the forced states.
+    (window as unknown as { kqClearCaptions: () => void }).kqClearCaptions();
     k.hunt!.start({ x: a.x, z: a.z, radius: 30, hounds: 3, pikeur: false, seed: 4 });
     const pack = k.hunt!.sim()!;
     pack.opt.nose = { hound: 0 };
