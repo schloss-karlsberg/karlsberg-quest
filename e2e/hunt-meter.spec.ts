@@ -195,3 +195,70 @@ test.describe('touch', () => {
     await states(page, info, true, [{ width: 667, height: 375, shot: true }, { width: 842, height: 596 }]);
   });
 });
+
+
+test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ page }, info) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await boot(page, false);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.settings.update((s) => { s.reducedMotion = true; }, 'reducedMotion');
+    k.quests!.accept('q.k1.kleider');
+    k.quests!.complete('q.k1.kleider');
+    k.step(60);
+  });
+  const payout = page.getByTestId('quest-reward');
+  await drawOnce(page);
+  await expect(payout).toBeVisible();
+  for (const compass of await page.locator('.kq-compass, .kq-fx-compass').all()) {
+    if (!await compass.isVisible()) continue;
+    const a = (await payout.boundingBox())!;
+    const b = (await compass.boundingBox())!;
+    expect.soft(a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height).toBe(true);
+  }
+  await info.attach('payout-compass-640x360', { body: await page.screenshot(), contentType: 'image/png' });
+
+  await page.evaluate(() => {
+    const k = window.kq!;
+    // Reverse the viewing direction so the pack is behind on the left.
+    k.teleport(1452, -640, 200);
+    k.hunt!.horn('search');
+    k.hunt!.setState('suspicious');
+    k.step(1);
+  });
+  await drawOnce(page);
+  const arrows = page.locator('.kq-hunt-arrow');
+  await expect(arrows.filter({ hasText: 'Horn' }).first()).toHaveCSS('opacity', '1');
+  const overlaps = await arrows.evaluateAll((elements) => {
+    const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line')]
+      .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
+    return elements.filter((el) => Number(getComputedStyle(el).opacity) > 0)
+      .flatMap((el) => [...el.children]).filter((el) => {
+        const a = el.getBoundingClientRect();
+        return blockers.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+      }).map((el) => el.parentElement?.textContent);
+  });
+  expect.soft(overlaps).toEqual([]);
+  await info.attach('rear-sound-cues-640x360', { body: await page.screenshot(), contentType: 'image/png' });
+});
+
+test('667×375 touch patrol chip clears the resting stick ring', async ({ page }, info) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await boot(page, true);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.hunt!.setState('suspicious');
+    k.step(1);
+    // Inspect the resting ring in a gap between captions, when the ring is shown.
+    document.querySelector('.kq-subtitles')!.replaceChildren();
+  });
+  await drawOnce(page);
+  const stick = page.getByTestId('touch-stick-ghost');
+  const chip = page.getByTestId('hunt-meter');
+  await expect(stick).toBeVisible();
+  await expect(chip).toBeVisible();
+  const a = (await stick.boundingBox())!;
+  const b = (await chip.boundingBox())!;
+  expect.soft(b.x - a.x - a.width).toBeGreaterThanOrEqual(4);
+  await info.attach('patrol-stick-667x375', { body: await page.screenshot(), contentType: 'image/png' });
+});

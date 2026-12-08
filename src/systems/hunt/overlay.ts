@@ -19,6 +19,9 @@ const CSS = `
   font-family: var(--hand); font-size: 18px; color: #efe6d2;
   text-shadow: 0 1px 2px rgba(0,0,0,0.9);
 }
+@media (max-width: 700px) and (max-height: 430px) {
+  html:not([data-kq-touch]) .kq-hunt-arrow span { left: -32px; width: 64px; }
+}
 .kq-hunt-caught {
   position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at center, rgba(4,3,2,0.86) 0%, rgba(0,0,0,0.97) 60%, #000 100%);
@@ -61,6 +64,23 @@ function setArrowOpacity(arrow: Arrow, opacity: number): void {
   arrow.el.style.opacity = opacity.toFixed(2);
 }
 
+const COMPACT_ARROW_BLOCKERS = '.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line';
+
+function compactArrowY(x: number, y: number, height: number, blockers: readonly DOMRect[]): number {
+  // The arrow extends 22 px up, and its label ends 44 px below the anchor.
+  const relevant = blockers.filter((box) => x + 34 > box.left && x - 34 < box.right);
+  const candidates = [y, 26, height - 48, ...relevant.flatMap((box) => [box.top - 48, box.bottom + 26])];
+  let nearest = y;
+  let distance = Infinity;
+  for (const candidate of candidates) {
+    if (candidate < 26 || candidate > height - 48 || Math.abs(candidate - y) >= distance) continue;
+    if (relevant.some((box) => candidate + 44 > box.top && candidate - 22 < box.bottom)) continue;
+    nearest = candidate;
+    distance = Math.abs(candidate - y);
+  }
+  return nearest;
+}
+
 export class HuntOverlay {
   readonly root: HTMLElement;
   private readonly vignette: HTMLElement;
@@ -69,6 +89,7 @@ export class HuntOverlay {
   private readonly caughtSub: HTMLElement;
   private readonly caughtRule: HTMLElement;
   private readonly arrows: Arrow[] = [];
+  private compact = false;
   private pulse = 0;
   private vignetteOpacityThousandths = -1;
   private curtainOpacity = NaN;
@@ -197,20 +218,27 @@ export class HuntOverlay {
     }
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const compact = w <= 700 && h <= 430 && !document.documentElement?.hasAttribute('data-kq-touch');
+    const layoutChanged = compact !== this.compact;
+    this.compact = compact;
+    const blockers = compact && o.showArrows && this.arrows.some((a) => a.life > 0)
+      ? [...document.querySelectorAll(COMPACT_ARROW_BLOCKERS)].filter((el) => el.checkVisibility())
+        .map((el) => el.getBoundingClientRect())
+      : null;
     for (const a of this.arrows) {
       if (a.life <= 0 || !o.showArrows) {
         setArrowOpacity(a, 0);
         continue;
       }
       a.life -= dt;
-      if (a.width !== w || a.height !== h) {
+      if (a.width !== w || a.height !== h || layoutChanged || blockers) {
         a.width = w;
         a.height = h;
         const r = (a.angle * Math.PI) / 180;
         const x = w / 2 + Math.sin(r) * w * 0.4;
         const y = h / 2 - Math.cos(r) * h * 0.36;
         a.el.style.left = `${x.toFixed(1)}px`;
-        a.el.style.top = `${y.toFixed(1)}px`;
+        a.el.style.top = `${(blockers ? compactArrowY(x, y, h, blockers) : y).toFixed(1)}px`;
         if (a.svg) a.svg.style.transform = `rotate(${a.angle.toFixed(1)}deg)`;
       }
       setArrowOpacity(a, Math.max(0, Math.min(1, (a.life / a.ttl) * 2)));
