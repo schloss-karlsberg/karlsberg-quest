@@ -3251,3 +3251,57 @@ it('applies bark quiet to walk and skill remarks delivered directly to story dia
   }
 });
 
+
+it('finishes Laub’s confession after Marlene’s two Zettel lines and leaving the Quelle', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_0' };
+  const game = await boot(initial);
+  const radio = game.dialogue();
+  game.initQuests();
+  game.player.teleport(1062.9, -832.5);
+  game.start();
+  for (let i = 0; i < 80; i++) game.tick(0.1);
+  game.state.mutable.inventory.clues.push('clue.k4.marlene');
+  game.events.emit('clue:found', { id: 'clue.k4.marlene', kind: 'letter' });
+  const confession = 'laub.k4.gestaendnis_1';
+  const emitted = vi.fn();
+  const leave = vi.fn();
+  game.events.on('dialogue:say', ({ id }) => { if (id === confession) emitted(); });
+  game.events.on('hub:leave', leave);
+  for (let i = 0; i < 26; i++) game.tick(0.1);
+  expect(emitted).toHaveBeenCalledOnce();
+  expect(radio.state().dialogue?.id).toBe('marlene.k4.zettel');
+  game.player.teleport(1080, -832.5);
+  let speaking = 0;
+  for (let i = 0; i < 500; i++) {
+    game.player.teleport(1080 - i * 0.5, -850);
+    game.tick(0.1);
+    if (radio.state().dialogue?.id === confession) speaking += 0.1;
+  }
+  expect(leave).toHaveBeenCalledOnce();
+  expect(radio.shown()).toContain(confession);
+  expect(speaking).toBeGreaterThan(10);
+});
+
+it('waits past the ordinary dialogue timeout when a required line is queued before leaving the hub', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_1' };
+  const game = await boot(initial, { reducedMotion: true });
+  const radio = game.dialogue();
+  game.player.teleport(HOME.x, HOME.z);
+  game.start();
+  for (let i = 0; i < 80; i++) game.tick(0.1);
+  game.events.emit('dialogue:say', { id: 'test.first', speaker: 'marlene', text: 'Ich bin noch nicht fertig.', ms: 25000 });
+  game.events.emit('dialogue:say', { id: 'test.required', speaker: 'laub', text: 'Ein Geständnis.', ms: 4500 });
+  const leave = vi.fn();
+  game.events.on('hub:leave', leave);
+  game.player.teleport(HOME.x + 60, HOME.z);
+  let speaking = 0;
+  for (let i = 0; i < 320; i++) {
+    game.tick(0.1);
+    if (radio.state().dialogue?.id === 'test.required') speaking += 0.1;
+  }
+  expect(leave).toHaveBeenCalledOnce();
+  expect(radio.shown().filter((id) => id.startsWith('test.'))).toEqual(['test.first', 'test.required']);
+  expect(speaking).toBeGreaterThanOrEqual(4.4);
+});

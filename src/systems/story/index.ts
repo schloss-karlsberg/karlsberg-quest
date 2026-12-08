@@ -1765,7 +1765,8 @@ class StoryRuntime {
       phoneDown: p.phoneDown,
       aside: line?.aside,
       optional,
-      required: !optional,
+      // Plot dialogue without a place or an explicit expiry can be heard while walking on.
+      required: !optional && !where && !expired,
       deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
       afterClueCard: p.afterClueCard,
       source: src ? (src.label ?? src.url) : undefined,

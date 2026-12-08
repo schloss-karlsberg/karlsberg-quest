@@ -2860,3 +2860,6 @@ Art assets (D-009): CC0 1.0 only (downloads from the allowed sites, or own work 
 `art/`, TASK-003 and TASK-004), each recorded in `public/assets/LICENSES.json` (read by
 `ctx.assets.licences()` at boot, shown in „Lizenzen & Quellen“ under „Grafik“, checked by
 `tests/assets.test.ts`); the Draco / Basis decoders bundled from three.js examples are Apache-2.0.
+
+Required radio dialogue survives the ordinary waiting timeout and natural beat retirement.
+Contextual hints still expire when their place or explicit condition stops applying.
