@@ -299,6 +299,17 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
           expect(lead?.label, detail).toMatch(ctx.input.touchMode ? /„Epoche“ antippen.*ins Heute/ : /Q drücken.*ins Heute/);
         } else expect(lead?.objective, detail).toBe('treiben');
       }
+      // Every step the marker leads to reads the same in the tracker: its lead row (a fight row adds
+      // its rule after „ · “) or the „→“ line under the quest (R22-6). This walks the shipped chains
+      // rather than the scripted-step registry.
+      if (lead?.quest && lead.objective) {
+        const block = (tracker.mock.lastCall?.[0] ?? []).find((b) => b.id === lead.quest);
+        const row = block?.objectives.find((o) => o.lead);
+        if (block) {
+          const agrees = row?.text === lead.label || row?.text.startsWith(`${lead.label} · `) || block.via === lead.label;
+          expect(agrees ? null : { row: row?.text, via: block.via }, `${detail} tracker`).toBeNull();
+        }
+      }
       if (target) {
         expect(lead, detail).toMatchObject({ x: target.x, z: target.z });
         const trackerTarget = (tracker.mock.contexts.at(-1) as Tracker).el.dataset;
