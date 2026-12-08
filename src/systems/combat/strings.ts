@@ -71,7 +71,7 @@ export const BOSS_OPENING_LABEL: Record<string, string> = {
 
 export function bossOpeningLesson(kind: string, bulletTime: boolean): string {
   const line = kind === 'schuldbuch'
-    ? 'Weichen Sie aus und treffen Sie dann das offene Siegel. Auch Bannlicht öffnet es.'
+    ? 'Erst Bannlicht. Das öffnet das Siegel. Dann schlagen Sie zu.'
     : 'Weichen Sie dem Angriff aus. Schlagen Sie zu, sobald die Raute erscheint.';
   return bulletTime ? `${line} Mit Bullet-Time erkennen Sie den richtigen Moment leichter.` : line;
 }

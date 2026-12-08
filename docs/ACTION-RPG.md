@@ -2328,3 +2328,5 @@ The first Foliant gives Laub’s Wuchthieb lesson with the current hold control,
 slowly and gives a longer attack tell. When a quest enemy group is defeated, its remaining
 escorts dissolve immediately. The Rund keeps its three Mahnbriefe and its counting receipt.
 The two caches beside the garden approach field only their counted guards.
+
+At the Schuldbuch, Laub teaches Bannlicht to open the seal, then a strike during the opening.

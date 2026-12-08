@@ -240,3 +240,4 @@ already cast speakers also need an owner `moss-run`.
 
 - Record `laub.k1.enge.kreis`, the short boundary rule Laub gives before the first Die Enge wave.
 - Record `laub.tut.foliant` for the first Foliant. The control prompt is a separate caption.
+- Record the revised Schuldbuch lesson `laub.combat.bossOpening.q.k1.lohn.buch`. Laub names Bannlicht before the strike.
