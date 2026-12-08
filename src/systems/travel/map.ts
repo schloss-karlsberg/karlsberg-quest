@@ -18,6 +18,7 @@ export interface MapModel {
   pois: (Poi & { state: 'seen' | 'done' })[];
   player: { x: number; z: number; yaw: number };
   goal: { x: number; z: number; text?: string } | null;
+  sideGoals?: readonly { x: number; z: number; text: string }[];
   /** Why travel is not possible now (null: it is). */
   block: string | null;
   /** Map overlays the player may lay on the terrain (Kartograf). */
@@ -43,6 +44,10 @@ function fitView(m: MapModel, W: number, H: number): MapView {
   if (m.goal) {
     xs.push(m.goal.x);
     zs.push(m.goal.z);
+  }
+  for (const goal of m.sideGoals ?? []) {
+    xs.push(goal.x);
+    zs.push(goal.z);
   }
   const x0 = Math.min(...xs) - 120;
   const x1 = Math.max(...xs) + 120;
@@ -132,6 +137,18 @@ export function renderMap(ctx: GameContext, root: HTMLElement, model: () => MapM
         g.strokeRect(-4, -3, 8, 6);
       }
       g.restore();
+    }
+    for (const goal of m.sideGoals ?? []) {
+      const [x, y] = toPx(goal.x, goal.z);
+      const px = Math.max(8, Math.min(W - 8, x));
+      const py = Math.max(8, Math.min(H - 8, y));
+      drawMapGoal(g, px, py, 5);
+      g.fillStyle = '#2a2118';
+      g.font = '600 13px "IM Fell English", Georgia, serif';
+      g.textAlign = px > W / 2 ? 'right' : 'left';
+      g.textBaseline = 'middle';
+      g.fillText(goal.text, px + (px > W / 2 ? -10 : 10), py);
+      g.textAlign = 'left';
     }
     // the goal
     if (m.goal) {

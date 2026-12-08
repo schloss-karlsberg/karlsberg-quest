@@ -673,6 +673,28 @@ it.each([
   expect(tracker.textContent).toContain(hint);
 });
 
+it('keeps the February side quest and its map destination reachable under the return hold', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.inventory.clues = ['clue.k2.landremont', 'clue.k2.laterne'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_11' };
+  const id = 'q.k2.lichter';
+  initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k2.parforce', id], quests: {
+    'q.k2.parforce': { state: 'active', counts: { kalk: 1, pikeur: 1 }, t: 0 },
+    [id]: { state: 'active', counts: {}, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true });
+  game.player.teleport(819, -875);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.tick(0.1);
+  quests.frame(0.1);
+  expect(game.ctx.ui.hud.questLead).toMatchObject({ shift: true, label: expect.stringContaining('Q halten') });
+  const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
+  expect(tracker.textContent).toContain('Lichter im Wald');
+  expect(game.ctx.ui.hud.questSideGoals).toContainEqual({ x: 1138, z: -931, text: 'Lichter im Wald' });
+});
+
 it('restarts the Karlslust patrol from the Schwanenweiher after a catch', async () => {
   const initial = createInitialState();
   initial.era = '1789';

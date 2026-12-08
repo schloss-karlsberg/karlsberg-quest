@@ -196,6 +196,7 @@ class QuestRuntime {
   private listeningTo: string | null = null;
   private hint: { quest: string; obj: string; text: string; touch: boolean; shift: string } | null = null;
   private shiftLabel = 'Q';
+  private shiftSideQuests: TrackerQuest[] = [];
   private leadDist = '';
   /** What the tracker's lead line was last rendered from (quest / objective / label). */
   private leadKey = '';
@@ -860,7 +861,8 @@ class QuestRuntime {
       const text = objectiveInputText(this.rawLead?.label ?? returning.label, this.shiftLabel, this.ctx.input);
       const row = { id: 'shift', text, count: 0, need: 1, done: false, optional: false, lead: true, dist: this.leadDist };
       const quest = returning.quest;
-      this.tracker.render(quest ? [{ id: quest.id, title: quest.title_de, main: true, ready: false, objectives: [row] }] : []);
+      if (quest) list.push({ id: quest.id, title: quest.title_de, main: true, ready: false, objectives: [row] });
+      this.tracker.render([...list, ...this.shiftSideQuests].slice(0, 3));
       return;
     }
     if (offer) {
@@ -1180,6 +1182,24 @@ class QuestRuntime {
     // every other tracked quest keeps a (non-edge) compass mark too: a tracked side quest with no
     // marker at all read as "Wird verfolgt" and nowhere to go (playtest: the Irrlichter at the lake)
     const deps = this.wayDeps();
+    const sideQuests: TrackerQuest[] = [];
+    const sideGoals = [];
+    if (lead?.shift) {
+      for (const q of this.book.running()) {
+        if (q.kind !== 'side') continue;
+        const ready = this.book.state(q.id) === 'ready';
+        const turnin = turninOf(q);
+        const target = ready && typeof turnin === 'object' && 'npc' in turnin
+          ? this.npcLead(q, turnin.npc, 'quest.readyAt')?.target
+          : this.primaryObjectives(q).map((objective) => this.targetOf(q, objective, deps)).find(Boolean);
+        if (!target && q.era !== era) continue;
+        sideQuests.push({ id: q.id, title: q.title_de, main: false, ready, objectives: [] });
+        if (target) sideGoals.push({ x: target.x, z: target.z, text: q.title_de });
+      }
+    }
+    if (sideQuests.map((q) => q.id).join() !== this.shiftSideQuests.map((q) => q.id).join()) this.dirty = true;
+    this.shiftSideQuests = sideQuests;
+    ctx.ui.hud.questSideGoals = sideGoals;
     let side: (WayPoint & { d: number; label: string }) | null = null;
     let here: string | null = null;
     for (const id of this.book.tracked()) {

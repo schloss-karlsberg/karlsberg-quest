@@ -519,6 +519,7 @@ class Travel {
       pois: this.pois.filter((p) => seen.has(p.id) || done.has(p.id)).map((p) => ({ ...p, state: done.has(p.id) ? ('done' as const) : ('seen' as const) })),
       player: { x: ctx.player.position.x, z: ctx.player.position.z, yaw: -ctx.player.yaw },
       goal: this.currentGoal(),
+      sideGoals: ctx.ui.hud.questSideGoals,
       block: this.blockReason(true),
       layers,
     };
