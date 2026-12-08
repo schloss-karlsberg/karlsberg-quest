@@ -91,10 +91,11 @@ beforeAll(async () => {
   ruinPlan = buildPlan({ ...inputs, mode: 'ruin' });
 });
 
-export function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
+/** A remote outdoor leg can use the shipped terrain and solid shells without streaming rooms. */
+export function grounds(era: Era, gateOpen: boolean, extraSet?: string, withInteriors = true) {
   const initial = createInitialState();
   initial.era = era;
-  const g = interiorGame(initial, true, palace);
+  const g = interiorGame(initial, true, palace, withInteriors);
   const w = g.ctx.world;
   const footprints = g.ctx.data.footprints.buildings;
   const index = (id: string) => footprints.findIndex((f) => f.id === id);
@@ -109,7 +110,7 @@ export function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
   if (mode === 'intact') {
     const pass = passageCollision(index('KB-B07'));
     w.collider.setSolids('open', [...OPEN_SOLIDS, ...pass.solids]);
-    w.collider.setPassZones('open', gateOpen ? [...pass.zones, { poly: index('KB-B39'), x: GATE_CENTER[0], z: GATE_CENTER[1], r: 1.75 }] : pass.zones);
+    courtGate(w.collider, footprints, gateOpen);
     Object.assign(w, { floorPatch: passageFloor });
   }
   const heightAt = w.heightAt.bind(w);
@@ -120,8 +121,8 @@ export function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
     set.build(builder, { era, gateOpen: Number(gateOpen) });
     w.collider.setSolids(set.id, builder.build(set.id).solids);
   }
-  interiors.frame(0, g.ctx);
-  if (mode !== 'hidden') {
+  if (withInteriors) interiors.frame(0, g.ctx);
+  if (withInteriors && mode !== 'hidden') {
     // Warm the palace interiors so the follower also meets their streamed furniture colliders.
     Object.assign(g.ctx, { assets: { model: async () => ({ scene: new Group(), animations: [] }) } });
     const original = g.player.position.clone();
@@ -131,7 +132,18 @@ export function grounds(era: Era, gateOpen: boolean, extraSet?: string) {
     }
     g.player.position.copy(original);
   }
-  return Object.assign(w, { interiorContext: g.ctx, walkingPlan: mode === 'intact' ? shippedPlan : mode === 'ruin' ? ruinPlan : null });
+  return Object.assign(w, { interiorContext: g.ctx, walkingPlan: !withInteriors ? null : mode === 'intact' ? shippedPlan : mode === 'ruin' ? ruinPlan : null });
+}
+
+function courtGate(collider: FootprintCollider, footprints: { id: string }[], open: boolean): void {
+  const index = (id: string) => footprints.findIndex((f) => f.id === id);
+  const { zones } = passageCollision(index('KB-B07'));
+  collider.setPassZones('open', open ? [...zones, { poly: index('KB-B39'), x: GATE_CENTER[0], z: GATE_CENTER[1], r: 1.75 }] : zones);
+}
+
+/** Change only the admitted gate while the same visitor continues through it. */
+export function openCourtGate(w: ReturnType<typeof grounds>): void {
+  courtGate(w.collider, w.interiorContext.data.footprints.buildings, true);
 }
 
 afterEach(() => interiors.dispose());

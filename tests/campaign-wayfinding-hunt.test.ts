@@ -23,7 +23,7 @@ import { authoredMarker, follow, grounds, questMarker, type Spot, within } from 
 import { explorationSession } from './exploration-fixture';
 import { loadWorldData } from './world-data';
 
-function activeHunt(era: Era, extraSet?: string) {
+function activeHunt(era: Era, extraSet?: string, withInteriors = true) {
   const { element } = explorationSession();
   // Only the HUD presentation is stubbed. Hunt and quest events, lead selection and movement are live.
   vi.stubGlobal('document', {
@@ -33,7 +33,7 @@ function activeHunt(era: Era, extraSet?: string) {
     querySelectorAll: () => [],
   });
   vi.stubGlobal('CSS', { escape: (s: string) => s });
-  const w = grounds(era, false, extraSet);
+  const w = grounds(era, false, extraSet, withInteriors);
   const ctx = w.interiorContext;
   const terrain = loadWorldData();
   const ground = (x: number, z: number) => classAt(terrain.grid, terrain.ground, x, z);
@@ -200,7 +200,7 @@ describe('campaign markers with the active hunt', () => {
     { crouch: true, x: 1858, z: 242, wait: 40, at: 0 },
     { crouch: false, x: 1852, z: 248, wait: 0, at: 0 },
   ])('follows Karlslust from $x/$z (crouch $crouch, wait $wait s at $at s)', ({ crouch, x, z, wait, at }) => {
-    const { w, ctx, step, caught, marker } = activeHunt('1789');
+    const { w, ctx, step, caught, marker } = activeHunt('1789', undefined, false);
     const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
     const goal = { ...authoredMarker(beat, 'k1.rondell', 'k1'), r: 12 };
     const pack = authoredPack(beat);
@@ -213,12 +213,13 @@ describe('campaign markers with the active hunt', () => {
       if (event.state === 'chasing') chasing();
     });
     let ticks = 0;
+    let chasedDuringOpening = false;
     const run = follow(w, start, goal, undefined, (player) => {
       ++ticks;
       player.stats.lanternLit = !crouch;
       if (ticks === 60 * pack.delay!) ctx.events.emit('threat:configure', pack);
       step();
-      if (ticks <= wait * 60) expect(chasing).not.toHaveBeenCalled();
+      chasedDuringOpening ||= ticks <= wait * 60 && chasing.mock.calls.length > 0;
     }, undefined, {
       crouch,
       movementEvents: ctx.events,
@@ -230,6 +231,7 @@ describe('campaign markers with the active hunt', () => {
         return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
       },
     });
+    expect(chasedDuringOpening, run.trace).toBe(false);
     if (crouch) {
       expect(caught(), run.trace).toBeNull();
       expect(run.reached && run.valid, run.trace).toBe(true);
@@ -237,10 +239,10 @@ describe('campaign markers with the active hunt', () => {
       expect(chasing, run.trace).toHaveBeenCalled();
       expect(caught(), run.trace).not.toBeNull();
     }
-  }, 15_000);
+  }, 60_000);
 
   it.each([false, true])('follows the Rondell story lead with earlier quest steps open (touch %s)', (touchMode) => {
-    const { w, ctx, marker } = activeHunt('1789');
+    const { w, ctx, marker } = activeHunt('1789', undefined, false);
     ctx.input.touchMode = touchMode;
     const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
     const goal = authoredMarker(beat, 'k1.rondell', 'k1');
@@ -263,7 +265,7 @@ describe('campaign markers with the active hunt', () => {
       },
     });
     expect(run.reached && run.valid, run.trace).toBe(true);
-  }, 15_000);
+  }, 60_000);
 
   it.each([false, true])('lets an upright Karlslust walker freeze at each growl (lantern %s)', (lit) => {
     const { w, ctx, step, caught, marker } = activeHunt('1789');

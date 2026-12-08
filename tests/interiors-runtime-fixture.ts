@@ -28,7 +28,7 @@ export function savedRoom(roomId: string): GameState {
   return slot;
 }
 
-export function interiorGame(initial: GameState = createInitialState(), shellReady = true, shippedPalace?: GameContext['world']['palace']) {
+export function interiorGame(initial: GameState = createInitialState(), shellReady = true, shippedPalace?: GameContext['world']['palace'], withInteriors = true) {
   const state = new GameStateStore(initial);
   const events = new EventBus();
   const save = new SaveManager(state, new MemoryStorage(), events);
@@ -67,7 +67,7 @@ export function interiorGame(initial: GameState = createInitialState(), shellRea
     content: { clues: new Map() }, settings: { state: { reducedMotion: true } },
     camera: { position: new Vector3() }, post: { uniforms: {} },
   } as unknown as GameContext;
-  interiors.init(ctx);
+  if (withInteriors) interiors.init(ctx);
   return {
     ctx, state, player, events, ui, log, input, save,
     get hooks() { return kq.interiors!; },

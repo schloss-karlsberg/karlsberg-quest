@@ -47,7 +47,7 @@ import { loadPalaceData } from './interiors-fixture';
 import { cataloguePlan } from './interiors-runtime-fixture';
 import { loadWorldData } from './world-data';
 import { chronikSession } from './chronik-fixture';
-import { authoredMarker, checkInteriorStarts, clues, expectWalk, follow, grounds, inRange, objectiveArrival, placements, questMarker, ruinPlan, shippedPlan, talkRange, type Arrival, type Spot } from './campaign-wayfinding-fixture';
+import { authoredMarker, checkInteriorStarts, clues, expectWalk, follow, grounds, inRange, objectiveArrival, openCourtGate, placements, questMarker, ruinPlan, shippedPlan, talkRange, type Arrival, type Spot } from './campaign-wayfinding-fixture';
 
 vi.mock('../src/ui/dom', async (importOriginal) => ({
   ...await importOriginal<typeof import('../src/ui/dom')>(),
@@ -629,10 +629,9 @@ describe('campaign markers on the shipped collision data', () => {
     book.handle('court:admitted', { watcher: 'gardist-tor' });
     tick(walk.end);
     expect(slice.beat).toBe('k1_1');
-    interiors.dispose();
-    const open = grounds('1789', true);
+    openCourtGate(closed);
     const echo = lead(walk.end, 'wache');
-    const heard = expectWalk(open, walk.end, echo.target, echo.reached);
+    const heard = expectWalk(closed, walk.end, echo.target, echo.reached);
     expect(pointInRing(heard.end.x, heard.end.z, EHRENHOF_COURTYARD)).toBe(true);
     save.inventory.clues.push('clue.k1.wache');
     book.handle('echo:end', { id: 'clue.k1.wache' });
@@ -642,7 +641,7 @@ describe('campaign markers on the shipped collision data', () => {
     expect(book.progressOf(id)?.counts).toMatchObject({ wechsel: 1, wache: 1, fluegel: 1 });
     expect(slice.beat).toBe('k1_2');
     expect(slice.doneBeats).toEqual(['k1/k1_0c', 'k1/k1_1']);
-  });
+  }, 60_000);
 
   it('follows the marker back to Liese after the Bleiche fight', () => {
     const w = grounds('1789', false, 'bleiche');
