@@ -108,6 +108,16 @@ export const DEER = {
   LEAVE_DIST: 30,
   /** Vigilance glance while grazing: in this range of the player, GLANCE_S head up every GLANCE_MIN–GLANCE_MAX s. */
   GLANCE_RANGE: 45,
+  /**
+   * The sneak approach's one real look (round twenty, R20-6: a crouched visitor crept from 35 m
+   * to 14 m and the doe never raised her head, so „stillhalten, wenn sie guckt“ taught nothing).
+   * The first time a sneaking player comes this close in her sight she looks up for SECURE_S.
+   * Holding still lets it pass. Creeping on fills the meter at SECURE_RISE: a step aside after
+   * about a second, the flight if the player still does not stop.
+   */
+  SECURE_AT: 24,
+  SECURE_S: 2.4,
+  SECURE_RISE: 0.3,
   GLANCE_S: 2,
   GLANCE_MIN: 7,
   GLANCE_MAX: 11,
@@ -155,6 +165,9 @@ export interface Deer {
   glance: number;
   nextGlance: number;
   glances: number;
+  /** The sneak approach's look (not saved): seconds of it left, and whether this approach had it. */
+  secure: number;
+  secured: boolean;
 }
 
 export interface DeerPlayer {
@@ -221,6 +234,8 @@ export function createDeer(op: AnimalSpawnOp, at?: { x: number; z: number; yaw?:
     motion: { tx: x, tz: z, speed: 0, yaw, clip: 'graze', gaze: null },
     gaze: { x, z, h: 0 },
     glance: 0,
+    secure: 0,
+    secured: false,
     nextGlance: NaN,
     glances: 0,
   };
@@ -393,6 +408,18 @@ export function stepDeer(d: Deer, dt: number, input: DeerInput, out: AnimalEvent
 
   if (d.state === 'graze' || d.state === 'alert' || d.state === 'settled') {
     let rate = meterRate(d.shy, dist, radial, input);
+    // The one look of a sneak approach: she watches, and what the player does now decides.
+    // (coming in from outside: an approach that starts closer keeps the plain rules)
+    if (d.state === 'graze' && !d.secured && d.calm <= 0 && input.los !== false && isSneaking(p) && dist <= DEER.SECURE_AT && dist - radial * dt > DEER.SECURE_AT) {
+      d.secured = true;
+      d.secure = DEER.SECURE_S;
+      d.meter = Math.max(d.meter, DEER.ALERT_AT + 0.05);
+    }
+    if (d.secure > 0) {
+      d.secure = Math.max(0, d.secure - dt);
+      if (d.state !== 'alert' && d.state !== 'graze') d.secure = 0;
+      else if (dist > noticeRadius(d.shy, p)) rate = p.speed < DEER.FREEZE_SPEED || radial > DEER.BACKOFF_SPEED ? 0 : DEER.SECURE_RISE;
+    }
     if (calm && rate > 0) rate *= DEER.CALM_RISE;
     let m = d.meter + rate * dt;
     // out there an unhurried player is watched, not fled from
@@ -456,6 +483,8 @@ export function stepDeer(d: Deer, dt: number, input: DeerInput, out: AnimalEvent
     d.heardT = Math.max(0, d.heardT - dt);
     if (d.heardT <= 0) d.heard = null;
   }
+  // a new approach from outside her sight range gets its look again
+  if (dist > DEER.SECURE_AT + 12) d.secured = false;
   glanceStep(d, dt, dist);
   updateMotion(d, p);
   return out;

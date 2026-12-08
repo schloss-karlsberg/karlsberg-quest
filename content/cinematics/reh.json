@@ -3,8 +3,8 @@
   "skippable": true,
   "face": "animal:ricke",
   "keys": [
-    { "t": 0, "eye": { "x": 725.8, "z": -753.4, "y": 1.6 }, "look": { "target": "animal:kitz" }, "fov": 40 },
-    { "t": 2.5, "fov": 18 },
-    { "t": 6, "fov": 18, "look": { "target": "animal:ricke" } }
+    { "t": 0, "eye": { "x": 716.5, "z": -760.2, "y": 1.6 }, "look": { "target": "animal:kitz" }, "fov": 40 },
+    { "t": 2.5, "eye": { "x": 709.2, "z": -765.4, "y": 1.5 }, "fov": 18 },
+    { "t": 6, "eye": { "x": 708.4, "z": -766, "y": 1.5 }, "fov": 18, "look": { "target": "animal:ricke" } }
   ]
 }

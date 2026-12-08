@@ -98,13 +98,40 @@ describe('deer: approach', () => {
     expect(tFled - tAlert).toBeGreaterThanOrEqual(DEER.TELL_S - 1e-9);
   });
 
-  it('a sneaking approach reaches photo range without an alert or a flight', () => {
+  /** Like `approach`, but the player holds still while the doe looks („stillhalten, wenn sie guckt“). */
+  function patient(stance: DeerPlayer['stance'], speed: number, z0: number, stopAt: number) {
+    const walk = approach(stance, speed, z0, stopAt);
+    let last: DeerPlayer | null = null;
+    return (h: Deer[]): DeerPlayer => {
+      if (h[0]!.state === 'alert' && last) return { ...last, speed: 0 };
+      last = { ...walk(h) };
+      return last;
+    };
+  }
+
+  it('a sneaking approach meets one look at 24 m; holding still lets it pass and photo range is reached (R20-6)', () => {
     const h = herd();
-    const log = run(h, 40, approach('crouch', 1.5, 40, 22));
+    const log = run(h, 40, patient('crouch', 1.5, 40, 22));
     expect(log.minDist).toBeLessThanOrEqual(22);
-    expect(log.events).toEqual([]);
+    // she raised her head once, nobody fled, and she grazes again
+    expect(count(log.events, 'animal:alert', 'ricke')).toBe(1);
+    expect(log.events.every((e) => e.type === 'animal:alert')).toBe(true);
     expect(h[0]!.state).toBe('graze');
-    expect(h[0]!.meter).toBe(0);
+    expect(h[0]!.meter).toBeLessThan(DEER.ALERT_AT);
+    // the same approach again without leaving her range: no second look
+    const again = run(h, 6, patient('crouch', 1.5, 23, 21));
+    expect(again.events).toEqual([]);
+  });
+
+  it('creeping on while she looks costs the picture: she steps aside, and only a stop ends the alert (R20-6)', () => {
+    const h = herd();
+    const home = { x: h[0]!.x, z: h[0]!.z };
+    const log = run(h, 3.4, approach('crouch', 1.5, 25, 5));
+    expect(count(log.events, 'animal:alert', 'ricke')).toBe(1);
+    expect(Math.hypot(h[0]!.x - home.x, h[0]!.z - home.z)).toBeGreaterThan(DEER.STEP_LEN * 0.8);
+    expect(h[0]!.state).toBe('alert');
+    // out of her flight range an unhurried visitor is watched, never fled from
+    expect(count(log.events, 'animal:fled', 'ricke')).toBe(0);
   });
 
   it('a nearby runner and an upright player build alert faster than a crouching player', () => {
@@ -127,8 +154,9 @@ describe('deer: approach', () => {
   });
 
   it('prone and slow works too; crouched but rushing does not', () => {
-    const prone = run(herd(), 60, approach('prone', 0.6, 30, 12));
-    expect(prone.events).toEqual([]);
+    const prone = run(herd(), 60, patient('prone', 0.6, 30, 12));
+    expect(count(prone.events, 'animal:alert', 'ricke')).toBe(1);
+    expect(prone.events.every((e) => e.type === 'animal:alert')).toBe(true);
     const rush = run(herd(), 20, approach('crouch', 3.8, 40, 8));
     expect(count(rush.events, 'animal:fled', 'ricke')).toBe(1);
   });
