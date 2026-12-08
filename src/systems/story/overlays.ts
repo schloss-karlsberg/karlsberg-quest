@@ -261,9 +261,10 @@ export class StoryOverlays {
   /**
    * Show / update a gauge (0..1); null removes it. With `left` (seconds left) it is a chip in the
    * HUD's top-centre dock instead of the small bar under the tracker (a `prominent` meter): an
-   * hourglass, a bar that drains and „Hanne wartet · 42“. It takes its place and its phone and
-   * short-screen layout from the court and patrol chips (`.kq-court-meter`). Nothing in it moves
-   * but the bar; the last quarter is told by a hatched bar and a bold label, not by colour alone.
+   * hourglass, a bar that drains and „Hanne wartet · 42“. It looks like the court and patrol
+   * chips and stays at the top centre at every keyboard size (`.kqs-wait`, story.css). Nothing in
+   * it moves but the bar; the last quarter is told by a hatched bar and a bold label, not by
+   * colour alone.
    */
   gauge(id: string, label: string, value: number | null, left?: number): void {
     let g = this.gauges.get(id);
@@ -286,7 +287,7 @@ export class StoryOverlays {
         const text = h('div.kq-court-label');
         const glass = h('div.kqs-wait-glass', { 'aria-hidden': 'true' });
         glass.innerHTML = HOURGLASS;
-        const el = h('div.kq-court-meter.kqs-wait', { 'data-testid': `gauge-${id}`, 'data-meter': id, role: 'status' }, [glass, h('div.kq-court-bar', fill), text]);
+        const el = h('div.kqs-wait', { 'data-testid': `gauge-${id}`, 'data-meter': id, role: 'status' }, [glass, h('div.kq-court-bar', fill), text]);
         if (this.hud) this.hud.dock('boss', el, 4);
         else this.gaugeBox.append(el);
         g = { el, fill, chip, text, shown: '' };

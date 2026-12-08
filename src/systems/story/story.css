@@ -680,12 +680,27 @@ body .kqs-dlg.kqs-dlg-raised {
   background: linear-gradient(90deg, #d9832f, #b0402a);
 }
 
-/* a `prominent` gauge: a chip in the top-centre dock. Place, size, phone and short-screen layout
-   come from the court chip (`.kq-court-meter`, court.css); here its own hourglass, bar and states */
+/* a `prominent` gauge: a chip in the top-centre dock, under the compass and the threat eye. It
+   looks like the court and patrol chips (court.css) but has its own place rules: those chips go
+   down to the prompt on a short screen, and squeezed in there between the vitals and the prompt
+   this one touched both at 640×360 (round 22, third hosted run). It stays at the top centre at
+   every keyboard size; on a phone it takes the court chip's own slot. */
 .kqs-wait {
-  font-size: 15px;
+  --kq-court-col: rgb(236, 226, 190);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 40px auto 0;
   padding: 6px 14px 6px 10px;
-  border-color: rgba(233, 217, 184, 0.6);
+  border-radius: 999px;
+  background: rgba(20, 14, 8, 0.72);
+  border: 1px solid rgba(233, 217, 184, 0.6);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  color: #efe3c8;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  width: max-content;
+  pointer-events: none;
 }
 .kqs-wait .kqs-wait-glass {
   display: flex;
@@ -723,15 +738,36 @@ html[data-kq-contrast] .kqs-wait {
   background: #000;
   border: 2px solid #fff;
 }
+/* a raised radio line goes below the chip's band, as for the court chip (hud-restyle.css) */
+@media (min-height: 501px) or (min-width: 951px) {
+  html:not([data-kq-touch]) .kq-root:has(.kqs-wait) .kqs-dlg.kqs-dlg-raised {
+    top: max(196px, calc(56px + env(safe-area-inset-top, 0px)));
+  }
+}
 @media (orientation: landscape) and (max-width: 950px) and (max-height: 430px) {
+  /* keyboard: at the top of the dock (108 px), a narrow chip between the tracker's column and the
+     minimap, above the vitals */
   .kqs-wait {
+    margin: 0 auto;
+    gap: 5px;
+    padding: 2px 10px 2px 7px;
     font-size: 13px;
   }
   .kqs-wait .kq-court-bar {
-    width: 84px;
+    width: 60px;
+    height: 8px;
   }
-  /* a court or patrol chip at the same time keeps its place; this one sits above it */
-  .kq-dock-boss:has(.kq-court-meter:not(.kqs-wait):not(.kq-court-off)) .kqs-wait {
+  .kqs-wait .kqs-wait-glass svg {
+    width: 11px;
+    height: 14px;
+  }
+  /* a phone: the court chip's slot above the bottom edge (court.css), sized by the touch HUD's zoom */
+  html[data-kq-touch] .kqs-wait {
+    position: absolute;
+    top: calc((100dvh - 74px) / var(--kq-t-hud-zoom, 1) - 108px);
+  }
+  /* … and above a court or patrol chip that is up at the same time */
+  html[data-kq-touch] .kq-dock-boss:has(.kq-court-meter:not(.kq-court-off)) .kqs-wait {
     transform: translateY(-34px);
   }
 }

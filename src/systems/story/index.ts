@@ -1165,7 +1165,7 @@ class StoryRuntime {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
         } else if (id && !(this.persistAfterReading(this.scope?.beat) && a.wait) && !s.said.includes(id)) s.said.push(id);
-        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat });
+        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat, awaited: a.wait === true && id !== undefined ? true : undefined });
         return;
       }
       case 'objective': {
@@ -1769,6 +1769,7 @@ class StoryRuntime {
       aside: line?.aside,
       optional,
       required: !optional,
+      awaited: p.awaited,
       deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
       afterClueCard: p.afterClueCard,
       source: src ? (src.label ?? src.url) : undefined,

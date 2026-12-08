@@ -47,6 +47,13 @@ export interface QueuedLine {
   completesBeat?: boolean;
   /** History / lore: held while a fight is on (see above), never a reason to lag. */
   lore?: boolean;
+  /**
+   * Something waits for this line to be said (a story `say` with `wait`: the rest of its action
+   * list, e.g. the Festsaal's time limit). It is not dropped for having waited NORMAL_TTL: round
+   * 22, third hosted run, Hanne's explanation of the choice was queued behind two of Laub's lines
+   * about the hall (22 s) and never came on screen, and the limit started without it.
+   */
+  awaited?: boolean;
 }
 
 /** Waiting limit behind the current line. Protected continuations may exceed it. */
@@ -240,7 +247,7 @@ export class LineQueue<T extends QueuedLine> {
     if (q.staleAt !== undefined && this.clock > q.staleAt) return false;
     const waited = this.clock - (q.queuedAt ?? this.clock);
     if (q.priority === 'low' && waited > LOW_TTL) return false;
-    if (q.lore ? waited > LORE_TTL : q.priority !== 'now' && q.beat !== null && waited > NORMAL_TTL) return false;
+    if (q.lore ? waited > LORE_TTL : q.priority !== 'now' && q.beat !== null && !q.awaited && waited > NORMAL_TTL) return false;
     return this.valid?.(q) ?? true;
   }
 }

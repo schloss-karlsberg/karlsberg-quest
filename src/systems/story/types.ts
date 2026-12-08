@@ -290,7 +290,12 @@ export interface SayAction extends ActionBase {
   requiresItem?: string;
   /** Display time override (ms). */
   ms?: number;
-  /** Start the rest of this action list once this line has finished or been skipped. Needs `id` or `line`. */
+  /**
+   * Start the rest of this action list once this line has finished or been skipped. Needs `id` or
+   * `line`. A line that is waited for keeps its turn in the queue however long the talk ahead of
+   * it takes (an ordinary line of a beat is dropped after 20 s); its `until`, a beat change and an
+   * era change still end it.
+   */
   wait?: boolean;
   /** Speak before ordinary dialogue, pausing and later resuming the interrupted line. */
   interrupt?: boolean;
