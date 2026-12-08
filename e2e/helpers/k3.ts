@@ -871,8 +871,19 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   const sneak = await page.evaluate(() => {
     const k = window.kq as Any;
     const h = (window as Any).k3h;
+    // Like a player: crouch to the gallery's east side, watch the patrol, and go when the hounds of
+    // the two near beats are away from the corner by the rotunda (the patrol starts with k3_6, which
+    // begins once the player is really out of the palace: its phase on arrival is not fixed).
+    const first = h.walk([[1290, -1180]], { crouch: true, chunk: 24, max: 3000, wary: 18 });
+    if (first.caught) return { w: first, beat: k.story.state().beat };
+    const corner = [[1293, -1226], [1291, -1238], [1280, -1245]];
+    const clear = () => {
+      const st = k.hunt.state();
+      return !st || st.agents.every((a: { x: number; z: number }) => corner.every(([x, z]) => Math.hypot(a.x - x, a.z - z) > 16));
+    };
+    for (let i = 0; i < 250 && !clear(); i++) k.step(12);
     // (round the rotunda KB-B07's portico and steps, not across them)
-    const w = h.walk([[1290, -1180], [1293, -1226], [1291, -1238], [1267, -1252], [1266.5, -1285], [1270.5, -1290.5]], { crouch: true, chunk: 24, max: 3000, wary: 18 });
+    const w = h.walk([[1293, -1226], [1291, -1238], [1267, -1252], [1266.5, -1285], [1270.5, -1290.5]], { crouch: true, chunk: 24, max: 3000, wary: 18 });
     k.step(30);
     return { w, beat: k.story.state().beat };
   });
