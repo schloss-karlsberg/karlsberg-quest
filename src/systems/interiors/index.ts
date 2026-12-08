@@ -132,6 +132,7 @@ interface Runtime {
   fires: Map<string, FireState>;
   pendingBlock: Set<number>;
   room: number;
+  roomVisit: number;
   fpIndex: Map<string, number>;
   time: number;
 }
@@ -565,6 +566,7 @@ function updateRoom(ctx: GameContext, force = false, previousRoom?: IRoom): void
   const r = previousRoom ?? cur?.plan.rooms[prev];
   const room = cur?.plan.rooms[ri];
   const changed = r?.id !== room?.id;
+  if (changed) rt.roomVisit++;
   if (r && cur && changed) {
     ctx.events.emit('room:leave', { roomId: r.roomId, building: r.building, id: r.id });
     if (rt.pendingBlock.has(prev)) {
@@ -579,7 +581,19 @@ function updateRoom(ctx: GameContext, force = false, previousRoom?: IRoom): void
       s.flags['interior.building'] = room.building;
     }, 'interiors');
     const skilled = (ctx.state.state.skills.baumeister ?? 0) >= 1 || ctx.debug || ctx.params.has('rooms');
-    if (skilled && changed) ctx.ui.toast(t('interiors.room', { name: room.name }), 2200);
+    if (skilled && changed) {
+      const visit = rt.roomVisit;
+      const owner = rt;
+      const text = t('interiors.room', { name: room.name });
+      let shown = false;
+      const stillHere = () => rt === owner && owner.roomVisit === visit && owner.era === ctx.era.current &&
+        cur?.query.roomAt(p.x, p.z, p.y) === ri;
+      ctx.ui.toast(text, 2200, () => {
+        if (!stillHere()) return null;
+        shown = true;
+        return text;
+      }, 'routine', () => shown || stillHere());
+    }
   } else if (ri < 0 && (prev >= 0 || force)) {
     ctx.state.update((s) => {
       s.flags['interior.room'] = '';
@@ -994,6 +1008,7 @@ export default defineSystem({
       fires: new Map(),
       pendingBlock: new Set(),
       room: -1,
+      roomVisit: 0,
       fpIndex: new Map(),
       time: 0,
       catalogue: new Map(),

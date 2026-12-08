@@ -19,6 +19,8 @@
  * the home base (the spring; src/systems/home.ts) and the 6 m around a placed NPC (safe zones).
  * State: `state.systems.combat` (CombatSlice, src/rpg/types.ts).
  */
+import { segmentDistance } from './rules';
+import { loadBundledQuests } from '../quests/data';
 import '../contracts';
 import './strings';
 import type { GameContext } from '../../core/context';
@@ -294,10 +296,27 @@ class Combat {
   }
   private readonly clearWakeOnStateChange: () => void;
 
+  private groupInChase(group: import('../../rpg/types').EnemyGroupState): boolean {
+    const pack = this.ctx.state.state.systems.hunt?.pack;
+    if (pack?.era !== group.era || pack.opts.mode !== 'parforce' || !pack.opts.target) return false;
+    if (!group.group.startsWith('poi.') && (!group.quest || !this.sideQuests.has(group.quest))) return false;
+    const points = [pack.opts.from ?? { x: pack.opts.x ?? group.x, z: pack.opts.z ?? group.z },
+      ...(pack.opts.via ?? []), pack.opts.target];
+    const clearance = 35 + (group.radius ?? 0);
+    return points.slice(1).some((b, i) => {
+      const a = points[i]!;
+      return segmentDistance(a.x, a.z, b.x, b.z, group.x, group.z).d <= clearance;
+    });
+  }
+
+  private readonly sideQuests = new Set(loadBundledQuests().flatMap(({ data }) =>
+    data.quests.filter((quest) => quest.kind === 'side').map((quest) => quest.id)));
+
   constructor(readonly ctx: GameContext) {
     this.audio = new CombatAudio(ctx.audio);
     this.sim = new CombatSim(
       {
+        hidesGroup: (group) => this.groupInChase(group),
         heightAt: (x, z) => ctx.world.heightAt(x, z),
         isWater: (x, z) => ctx.world.surfaceAt(x, z) === 'water',
         waterDepth: (x, z) => ctx.world.water?.depthInside(x, z) ?? -Infinity,

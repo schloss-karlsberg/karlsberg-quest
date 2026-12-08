@@ -191,7 +191,7 @@ const dialogue = [
   // Parkzaun, Allee
   say('laub.k2.zaun', 'laub', 'Über den Zaun. Nicht durchs Tor. Wer durchs Tor geht, muss erklären, wer er ist.', found('clue.k2.zaun'), { once: true }),
   say('laub.k2.richtung', 'laub', 'Rohrbach liegt im Südwesten. Die Spur kommt aus dem Südosten. Entweder hat er einen Umweg gemacht, oder die Erinnerung. Erinnerungen nehmen gern den schönen Weg.', beat('2.1'), { once: true }),
-  say('laub.k2.augen', 'laub', 'Nicht bewegen. Licht aus. Die sehen das Licht, nicht Sie.', beat('2.2'), { once: true, priority: 10 }),
+  say('laub.k2.augen', 'laub', 'Halt. Licht aus und runter. Dann am Rand zur Hecke.', beat('2.2'), { once: true, priority: 10 }),
   // Orangerie
   ...seq(echo('clue.k2.orangerie'), [
     ['echo.k2.orangerie.01', 'diener', 'Die Wagen sind gepackt, seit drei Tagen schon. Und Pferde zum Wechseln stehen auf dem ganzen Weg nach Mannheim.', [P('S. 422')]],
@@ -224,7 +224,7 @@ const dialogue = [
   ...seq(echo('clue.k2.abschied'), [
     ['herzog.05', 'herzog', 'Adieu, mein lieber Mannlich. Er wache über meine Galerie.', [Z('S. 423 f., gekürzt')]],
   ]),
-  say('laub.k2.sichern', 'laub', 'Wenn Sie jetzt zurückgehen, behalten Sie, was Sie gefunden haben. Wenn Sie bleiben, sehen Sie die Abfahrt. Ich würde zurückgehen. Ich bin damals geblieben.', found('clue.k2.abschied'), { once: true }),
+  say('laub.k2.sichern', 'laub', 'Die Wagen stehen noch da. Gehen wir hin, bevor sie abfahren. Damals bin ich stehen geblieben. Diesmal möchte ich sehen, wer ihnen leuchtet.', found('clue.k2.abschied'), { once: true }),
   ...seq(found('clue.k2.jagdmesser'), [
     ['laub.k2.jagdmesser', 'laub', 'Er hat ein kleines Jagdmesser mitgenommen. Für die Reise.', [P('S. 423 f.')]],
     ['laub.k2.jagdmesser.b', 'laub', 'Von seinen tausend Hunden hat er keinen mitgenommen.'],
@@ -238,7 +238,7 @@ const dialogue = [
   say('hanne.k2.06', 'hanne', 'Der Kanzlist war vorhin in der Galerie. Mit einer Kerze, um die Zeit. Der hat was versteckt. Ich frag nicht, was.', talk('hanne', 'galerie', { flag: 'flag.k2_versteck_gesehen' })),
   say('jost.k2.01', 'jost', 'Du schon wieder. Du riechst immer noch nach Regen von morgen.', talk('jost', 'greet'), { once: true }),
   say('jost.k2.02', 'jost', 'Der Bauer? Der hatte Angst, das hab ich gesehen. Wer Angst hat, rennt schneller als einer, der treu ist.', talk('jost', 'bauer')),
-  say('jost.k2.03', 'jost', 'Die Reiter wollten einen aus dem Dorf, der sie führt. Hätte er ja machen können. Für Geld. Hat er nicht.', talk('jost', 'fuehrer'), { src: [P('S. 423: „einen Führer verlangt“')] }),
+  say('jost.k2.03', 'jost', 'Für Geld hätte er ihnen den Weg zeigen können. Hat er nicht. Ich hätte mich auch nicht getraut.', talk('jost', 'fuehrer')),
   // Abfahrt: Fackeln (Erinnerung, erfunden)
   ...seq(echo('clue.k2.fackeln'), [
     ['echo.k2.fackeln.01', 'geraeusch', '[Räder im Raureif]'],

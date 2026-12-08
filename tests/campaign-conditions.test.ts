@@ -57,7 +57,7 @@ const hints = [
   ['k1_12', 'extinguish the lantern', /Laterne löschen/],
   ['k1_13', 'light the lantern', /Laterne anzünden/],
   ['k2_1', 'light the lantern at the Parkzaun', /Laterne anzünden/],
-  ['k2_2', 'dark and crouched for the stealth approach', /Laterne aus.*Geduckt/],
+  ['k2_2', 'dark and crouched for the stealth approach', /Laterne aus.*Ducken/],
   ['k2_3', 'hear the memory that starts on arrival', /Mannlichs Fenster an der Orangerie lauschen$/],
   ['k2_5', 'reach the Kabinett in February 1793', /Q drücken, um in die Nacht zurückzukehren/],
   ['k2_5', 'reach the inner door and listen', /Tür zum Schreibkabinett.*lauschen/],
@@ -144,10 +144,12 @@ it('uses the touch or rebound listen control in objectives from older saves', ()
 });
 
 it.each([
-  [false, /Laterne aus \(P\).*Geduckt \(K\) am Rand zur Hecke/],
-  [true, /„Laterne“ ausschalten.*„Ducken“ antippen, dann am Rand zur Hecke/],
+  [false, /Laterne aus \(P\).*Ducken \(K\)/],
+  [true, /„Laterne“ ausschalten.*„Ducken“ antippen/],
 ] as const)('names the frost patrol controls and safe route for touch=%s', (touchMode, controls) => {
-  const objective = actions(beats.get('k2_2')!).find((action) => action.do === 'objective' && action.id === 'k2.leise');
+  const objective = actions(beats.get('k2_2')!).find((action) => action.do === 'objective' && action.id === 'k2.reagieren');
+  const route = actions(beats.get('k2_2')!).find((action) => action.do === 'objective' && action.id === 'k2.leise');
+  expect(route?.do === 'objective' && route.text).toBe('Geduckt am Rand zur Hecke');
   const input = { touchMode, bindings: { ...DEFAULT_BINDINGS, lantern: ['KeyP'], crouch: ['KeyK'] } };
   expect(objective?.do === 'objective' && objectiveInputText(objective.text!, 'Q', input)).toMatch(controls);
 });

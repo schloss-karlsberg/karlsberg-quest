@@ -299,8 +299,19 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         if (era.current !== 'today') {
           expect(ctx.ui.hud.questLead?.shift, detail).toBe(true);
           expect(target, detail).toMatchObject(anchor?.point ?? {});
-          expect(lead?.label, detail).toMatch(/Q drücken.*ins Heute/);
+          expect(lead?.label, detail).toMatch(ctx.input.touchMode ? /„Epoche“ antippen.*ins Heute/ : /Q drücken.*ins Heute/);
         } else expect(lead?.objective, detail).toBe('treiben');
+      }
+      // Every step the marker leads to reads the same in the tracker: its lead row (a fight row adds
+      // its rule after „ · “) or the „→“ line under the quest (R22-6). This walks the shipped chains
+      // rather than the scripted-step registry.
+      if (lead?.quest && lead.objective) {
+        const block = (tracker.mock.lastCall?.[0] ?? []).find((b) => b.id === lead.quest);
+        const row = block?.objectives.find((o) => o.lead);
+        if (block) {
+          const agrees = row?.text === lead.label || row?.text.startsWith(`${lead.label} · `) || block.via === lead.label;
+          expect(agrees ? null : { row: row?.text, via: block.via }, `${detail} tracker`).toBeNull();
+        }
       }
       if (target) {
         expect(lead, detail).toMatchObject({ x: target.x, z: target.z });
@@ -344,7 +355,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         const destinationEra = o.where?.era ?? o.to?.era ?? (clue && !clueEras(clue).includes(era.current)
           ? clueEras(clue)[0] : null);
         if (destinationEra && destinationEra !== era.current && !target) {
-          expect(isReturnHold(lead?.label ?? s.objective?.text ?? ''), detail).toBe(true);
+          expect(isReturnHold(s.objective?.text ?? '') || /(?:Q|Epoche) halten/.test(lead?.label ?? ''), detail).toBe(true);
         }
       }
       const near = target && distance(at, target) <= Math.max(target.r, 4.8);
@@ -364,7 +375,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         game.pressShift();
         continue;
       }
-      const hold = era.current !== 'today' && /Q halten/.test(lead?.label ?? s.objective?.text ?? '');
+      const hold = era.current !== 'today' && /(?:Q|Epoche) halten/.test(lead?.label ?? s.objective?.text ?? '');
       game.holdShift(hold);
       if (hold || takeOfferedListen()) continue;
 
@@ -404,7 +415,10 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         }
       }
 
-      if (o?.id === 'rock') player.setStance('crouch');
+      if (s.objective?.id === 'k2.reagieren') {
+        player.stats.lanternLit = false;
+        player.setStance('crouch');
+      } else if (o?.id === 'rock' || s.objective?.id === 'k2.leise') player.setStance('crouch');
       else if (player.stance === 'crouch') player.setStance('stand');
       if (q && near) {
         const questState = state.state.systems.quests?.quests[q.id]?.state;

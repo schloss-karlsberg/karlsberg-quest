@@ -66,6 +66,7 @@ async function game(beat: string, withStory = false) {
     player: {
       position, stats: { lanternLit: false, speed: 0 }, stance: 'stand',
       teleport: (x: number, z: number) => position.set(x, position.y, z),
+      writeState() {},
     },
     world: { forest: { invalidate() {} }, heightAt: () => 0, applyLook() {} },
     audio: { bindVoiceEmitter: () => () => {}, createSource3D: () => null, bus: () => null },
@@ -414,7 +415,7 @@ describe('Chapter 3 quest recovery', () => {
     expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.wahl' });
   });
 
-  it('offers and accepts Hanne’s turn-in after the saved clock choice finishes the retry’s beat in one tick', async () => {
+  it('offers Hanne’s turn-in after retrying the escape with the saved clock choice', async () => {
     const { state, events, position, era, hooks, step } = await game('k3_3', true);
     let hanne: QuestTopic[] = [];
     const gardenHanne = vi.fn();

@@ -181,7 +181,7 @@ describe('Chapter 2 progress and resume', () => {
     expect(store.state.flags['k2.jagd_laeuft']).toBeUndefined();
     expect(game.book.count('q.k2.parforce', 'kalk')).toBe(1);
     tick(1222, -1118);
-    expect(store.state.flags['k2.wieder_da']).toBe(true);
+    expect(store.state.flags['k2.jagd_laeuft']).toBe(true);
   });
 
   it('keeps an already active parforce pack on reload instead of replaying the horn', () => {
@@ -189,11 +189,13 @@ describe('Chapter 2 progress and resume', () => {
     const { engine, store, runs, tick } = game;
     engine.goto('k2', 'k2_10');
     tick(1222, -1118);
+    store.mutable.flags['k2.jagd_arm'] = true;
+    tick(1222, -1118);
     store.mutable.systems.hunt = { pack: { era: night, opts: { mode: 'parforce' } } } as unknown as NonNullable<GameState['systems']['hunt']>;
     game.reload();
     tick(1222, -1118);
     expect(store.state.flags['k2.jagd_laeuft']).toBe(true);
-    expect(runs.filter((run) => run.kinds.includes('threat') && run.source.endsWith('-horn'))).toHaveLength(1);
+    expect(runs.filter((run) => run.kinds.includes('threat') && run.source.endsWith('-pack'))).toHaveLength(1);
   });
 });
 
@@ -260,9 +262,8 @@ describe('Chapter 3 recovery', () => {
 
     state.flags['quest.q.k3.strohmann'] = 'done';
     story.engine.resume(true);
-    expect(story.slice.beat).toBe('k3_2');
-    for (const step of [1, 2, 3]) story.engine.tick(step, context);
     expect(story.slice.beat).toBe('k3_5');
+    expect(rewards).toEqual(['item.charm.uhr']);
 
     state.flags['quest.q.k3.nachmittag'] = 'done';
     state.flags['quest.q.k3.buch'] = 'done';

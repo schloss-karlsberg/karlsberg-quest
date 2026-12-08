@@ -4,6 +4,7 @@
  * - MAX_QUEUE is the waiting limit unless a playing sequence alone exceeds it; low-priority lines
  *   (barks, hints) are dropped first, then the
  *   oldest waiting ordinary line outside a sequence that has started, then urgent lines;
+ * - required story lines and completing reactions can wait through any reading backlog;
  * - a low-priority line that waited longer than LOW_TTL seconds is dropped;
  * - when a beat begins, waiting lines of other beats retire: low ones at once, the rest get
  *   STALE_GRACE seconds to start (`retireBeat`); the event that completed a beat keeps its group;
@@ -162,7 +163,7 @@ export class LineQueue<T extends QueuedLine> {
   retireBeat(beat: string): void {
     for (let i = this.items.length - 1; i >= 0; i--) {
       const q = this.items[i]!;
-      if (q.beat === undefined || q.beat === null || q.beat === beat || q.completesBeat || q.payoutDeferred || this.started(q)) continue;
+      if (q.beat === undefined || q.beat === null || q.beat === beat || q.required || q.completesBeat || q.payoutDeferred || this.started(q)) continue;
       if (q.priority === 'low') {
         this.items.splice(i, 1);
         this.dropped++;
@@ -245,7 +246,7 @@ export class LineQueue<T extends QueuedLine> {
 
   private fresh(q: T): boolean {
     if (q.expired?.() || this.expiredAside(q)) return false;
-    if (this.started(q)) return true;
+    if (q.required || q.completesBeat || this.started(q)) return true;
     if (q.payoutDeferred) return this.valid?.(q) ?? true;
     if (q.staleAt !== undefined && this.clock > q.staleAt) return false;
     const waited = this.clock - (q.queuedAt ?? this.clock);

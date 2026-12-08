@@ -71,8 +71,8 @@ updated: 2026-12-08
   each fight. Log whether a reachable talk prompt can stop the encounter and whether it is
   actually on the same floor with line of sight. The validator uses horizontal distance.
 - [ ] In a fresh February run, verify the Abschied handoff with both the clue and quest paths.
-  Return to the Ehrenhof after a failed hunt and check Jost, the exit lead and the horn.
-  Continue an early July Festsaal choice and check the Brunnen anchor after returning from
+  After a failed hunt, check that Q from the Ehrenhof returns to the parterre, the tracker
+  and lead agree, and the horn re-arms within three seconds with no movement. Continue an early July Festsaal choice and check the Brunnen anchor after returning from
   1796. These exercise the progression validator's optional and recovery branch warnings.
 
 ## Round 21 hand play (train 28, 2026-12-08)

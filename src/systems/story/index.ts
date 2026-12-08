@@ -603,10 +603,14 @@ class StoryRuntime {
       const key = family ? `story.caught.combat.${family}` : '';
       const frost = by === 'pack' && this.slice.beat === 'k2_2';
       const chase = by === 'pack' && this.slice.threats.pack?.mode === 'parforce';
+      const fireEscape = this.slice.beat === 'k3_5';
+      const quarryWalk = this.slice.beat === 'k4_5';
       this.caught(by, {
         soft: soft === true,
         text: frost ? t('story.caught.frost') : key && hasString(key) ? t(key) : undefined,
-        sub: by === 'combat' ? t('story.caught.sub.combat') :
+        sub: fireEscape ? t('story.caught.escapeRetry') :
+          quarryWalk ? t('story.caught.quarryRetry') :
+          by === 'combat' ? t('story.caught.sub.combat') :
           frost ? t('story.caught.frostRoute') :
           by === 'pack' && soft && this.slice.beat === 'k4_9' ? t('story.caught.driveRoute') :
           chase ? t('story.caught.chaseRoute') : undefined,
@@ -1059,7 +1063,7 @@ class StoryRuntime {
   }
 
   private holdsBarks(): boolean {
-    return this.ctx.canBark?.() === false || this.overlays.holdsLines || inTourArrival(this.slice) ||
+    return this.ctx.canBark?.() === false || this.overlays.holdsLines || this.overlays.choiceOpen || inTourArrival(this.slice) ||
       this.presenter.authoredSpeech || this.queue.some((action) => action.speech) || this.gated.some((action) => action.speech);
   }
 
@@ -1532,7 +1536,8 @@ class StoryRuntime {
       // hunt's lantern burns `seconds`; the pack (if any) keeps its configuration
       const pack = s.threats.pack;
       if (a.seconds) this.configureThreat(pack?.active ? { ...pack, seconds: a.seconds } : { kind: 'pack', active: false, seconds: a.seconds });
-      ctx.events.emit('lantern:request', { lit: true, refill: m.value === 0 });
+      const lit = a.light !== false || (!!prev && ctx.player.stats.lanternLit);
+      ctx.events.emit('lantern:request', { lit, refill: m.value === 0 });
     } else if (METER_THREAT[a.id]) {
       this.configureThreat({ kind: METER_THREAT[a.id]!, active: true, intensity: a.intensity, center: a.center, radius: a.radius, seconds: a.seconds });
     }
@@ -1766,7 +1771,8 @@ class StoryRuntime {
       phoneDown: p.phoneDown,
       aside: line?.aside,
       optional,
-      required: !optional,
+      // Plot dialogue without a place or an explicit expiry can be heard while walking on.
+      required: !optional && !where && !expired,
       deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
       afterClueCard: p.afterClueCard,
       turninQuest: p.turninQuest,
@@ -1923,6 +1929,13 @@ class StoryRuntime {
     this.overlays.closeChoice();
     this.choiceAction = null;
     this.wakeLines = [];
+    // A catch never finishes the walk it interrupted (R22-13). Every path lands here: a pack, a fire
+    // or a fight (`player:caught`) and the story's own curtain for an empty lantern.
+    const flags = ctx.state.mutable.flags;
+    const pack = this.slice.threats.pack;
+    if (this.slice.beat === 'k2_10' && pack?.active && pack.mode === 'parforce') flags['k2.jagd_retry'] = true;
+    if (this.slice.beat === 'k3_5') flags['k3.hinaus_retry'] = true;
+    if (this.slice.beat === 'k4_5') flags['k4.hof_retry'] = true;
     const noLoss = ctx.state.state.flags['chronik.noLoss'] === true;
     const homed = opts.soft === true || (noLoss && by === 'pack');
     const line = opts.text ?? (homed ? t('ui.homed.title') : t(CAUGHT_KEY[by] ?? CAUGHT_KEY.pack));
@@ -2403,14 +2416,18 @@ class StoryRuntime {
   attachDebug(kq: KqHooks): void {
     kq.story = {
       goto: (chapter, beat) => this.goto(chapter, beat),
-      state: () => ({
-        ...structuredClone(this.slice),
-        dialogue: this.presenter.current,
-        pendingLines: this.presenter.pending,
-        inHub: this.inHub,
-        scheduled: this.queue.length,
-        era: this.ctx.era.current,
-      }),
+      state: () => {
+        const dialogue = this.presenter.current;
+        const text = this.presenter.currentText;
+        return {
+          ...structuredClone(this.slice),
+          dialogue: dialogue && text !== null && text !== dialogue.text ? { ...dialogue, text } : dialogue,
+          pendingLines: this.presenter.pending,
+          inHub: this.inHub,
+          scheduled: this.queue.length,
+          era: this.ctx.era.current,
+        };
+      },
       shown: () => [...this.shownIds],
       skip: () => {
         this.cancelScheduled();

@@ -207,11 +207,11 @@
 
 - `laub.k2.start`: „Februar. Ich mag den Februar nicht. Im November geht man verloren, im Februar wird man gesucht.“
 - `laub.k2.richtung` (am Zaun): „Rohrbach liegt im Südwesten. Die Spur kommt aus dem Südosten. Entweder hat er einen Umweg gemacht, oder die Erinnerung. Erinnerungen nehmen gern den schönen Weg.“ (Hinweis auf FIKTION: Der Laufweg ist erfunden.)
-- `laub.k2.augen` (W3, flüsternd): „Nicht bewegen. Licht aus. Die sehen das Licht, nicht Sie.“
+- `laub.k2.augen` (W3, flüsternd): „Halt. Licht aus und runter. Dann am Rand zur Hecke.“
 - `laub.k2.wache`: „Ein Wachfeuer im Ehrenhof. Damit der Feind weiß, wo er hinmuss.“
 - `laub.k2.schnupfen` (nach dem Leibarzt): „Bett und Tee. Die Kavallerie kommt durch den Wald, und der Leibarzt verschreibt Bett und Tee. Er hätte es weit gebracht in der Landesaufnahme.“
 - `laub.k2.dukat`: „Einen Dukaten für den Mann, der ihm das Leben rettet. Hanne hat für den Lohn ihres Mannes nicht mal einen Gulden bekommen. Sie sehen, der Herzog konnte großzügig sein.“
-- `laub.k2.sichern` (nach dem Abschied): „Wenn Sie jetzt zurückgehen, behalten Sie, was Sie gefunden haben. Wenn Sie bleiben, sehen Sie die Abfahrt. Ich würde zurückgehen. Ich bin damals geblieben.“
+- `laub.k2.sichern` (nach dem Abschied): „Die Wagen stehen noch da. Gehen wir hin, bevor sie abfahren. Damals bin ich stehen geblieben. Diesmal möchte ich sehen, wer ihnen leuchtet.“
 - `laub.k2.tor_licht` (nur wenn `flag.k2_tor = leuchten`, erst am Damm): „Sie haben ihm heimgeleuchtet. Das war freundlich. Sie wissen, wem.“
 - `laub.k2.tor_dunkel` (nur wenn `flag.k2_tor = dunkel`, erst am Damm): „Sie haben im Dunkeln gestanden. Die Pferde haben Sie trotzdem gesehen. Pferde sehen alles.“
 - `laub.k2.pikeur` (beim ersten Anblick): „Ein Pikeur. Der führt die Meute. Er hat kein Gesicht, oder er zeigt es nicht. Laufen Sie trotzdem.“
@@ -322,7 +322,7 @@ Die Köder „Gulden“ und „Louis d'or“ in 2-4 sind Substantive aus Kapitel
   - Hohlweg KB-10 (1172/−1238), falls man nach Norden flieht: Die Luft steht, Gehör der Hunde halbiert. Danach das Becken am Marstall als Wasserziel.
 - **Fließendes Wasser:** Der Überlauf am Damm des Karlsbergweihers und das Becken am Marstall. Der Pikeur kommt nicht hinüber, die Hunde verlieren die Spur. Das ist das Ende der Jagd.
 - **Gestellt:** Ein Hund hat 2 s Sicht auf dich und ist näher als 4 m, oder der Pikeur ist näher als 6 m. Text: „Die Meute hat dich gestellt …“ Du wachst nicht in der Feldstation auf, sondern am Anker des Abschnitts, im Heute (Beat-Feld `wake`): bis zum Wachbuch (2.1–2.4) am Parkzaun, ab dann (2.5–2.10) am Ehrenhof, direkt an Anker B. Q bringt dich sofort zurück.
-- **Nochmal (zweiter Versuch):** Hanne und Jost stehen wieder am Gitter und sind ansprechbar (Reaktion `k2_10-wieder`). Das Horn wartet, bis das Gespräch mit Jost endet, bis du zur Durchfahrt gehst oder höchstens 20 s (Flag `k2.jagd_los`). Jost wiederholt seine Ansage nicht (Zeilen mit id fallen weg und kosten keine Lesezeit). Wer ins Heute geht, setzt den Versuch zurück (`k2-jagd-aus`).
+- **Nochmal (zweiter Versuch):** Wer während der Jagd gestellt, niedergeworfen oder vom leeren Öl zurückgeholt wird, wacht am Ehrenhof im Heute auf (Flag `k2.jagd_retry`). Q bringt ihn direkt ans Orangerie-Parterre, die Meute ist sofort wieder los (Reaktion `k2_10-retry`), ohne Jost und ohne den Weg durch den Südflügel. Wer freiwillig ins Heute geht, setzt den Versuch zurück (`k2-jagd-aus`) und hört beim nächsten Mal wieder das Horn im Ehrenhof mit vier Sekunden Vorlauf.
 - Die W4-Sequenz (8 s) friert die Meute ein. Sie darf nie direkt vor einem Stellen ausgelöst werden (Mindestabstand 15 m zum nächsten Hund, sonst 2 s verzögern).
 
 **Tuning-Ziel:** Die Jagd dauert 60–90 s. Ein Spieler, der zur Orangerie und dann zum Damm rennt und einmal im Mauerschatten liegt, kommt beim ersten oder zweiten Versuch durch. Im sanften Modus sind Hunde und Pikeur 30 % langsamer, und die Jagd endet schon am Fuß der Orangerie.

@@ -196,7 +196,7 @@ export const deContent: Record<string, string> = {
   'ui.tip.12': 'Erinnerungen sind keine Rekonstruktion. Was belegt ist, steht im Codex.',
   'ui.tip.13': 'Historische Personen sagen im Spiel nur, was überliefert ist.',
   'ui.tip.14': 'Der Karlsberg ist ein Bodendenkmal. Schauen, nicht graben.',
-  'ui.tip.15': 'Im Feuerschein sieht keiner deine Laterne. Aber jeder hört deine Schritte.',
+  'ui.tip.15': 'Auch im Feuerschein verrät dich die Laterne. Und jeder hört deine Schritte.',
   'ui.tip.16': 'Wenn dir alles zu viel wird: Der sanfte Modus ist kein Versagen.',
   'ui.tip.17': 'Mannlich hat Jahre später geschrieben. Wer zeitnah schrieb, irrte sich seltener im Datum.',
   'ui.tip.18': 'Gestellt ist nicht gerissen.',

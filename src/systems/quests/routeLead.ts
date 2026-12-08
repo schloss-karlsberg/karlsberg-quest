@@ -7,6 +7,8 @@ type Blocked = (x: number, z: number) => boolean;
 
 export const WAYPOINT_RADIUS = 1.6;
 const OFF_ROUTE = WAYPOINT_RADIUS * 2;
+/** Ground legs can pass a road bend without touching the displayed point. */
+const BEND_RADIUS = 2.8;
 const OFF_FINAL_LEG = OFF_ROUTE + WAYPOINT_RADIUS;
 const RETRY_SECONDS = 0.8;
 export const ROUTE_NODES_PER_FRAME = 1024;
@@ -214,7 +216,10 @@ export class QuestRoute {
         }
       }
       const ahead = this.path[this.cursor + 1];
-      if (d <= 0.18 || (leg.progress >= distance(before, current) && leg.deviation < WAYPOINT_RADIUS)) {
+      const nextLeg = ahead && projection(current, ahead, from);
+      const pastBend = !!nextLeg && nextLeg.progress > 0 && nextLeg.deviation < leg.deviation &&
+        nextLeg.deviation <= BEND_RADIUS && visible(ahead!);
+      if (d <= 0.18 || pastBend || (leg.progress >= distance(before, current) && leg.deviation < WAYPOINT_RADIUS)) {
         this.cursor++;
         this.checkedAt = null;
         this.approach = null;

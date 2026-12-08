@@ -48,3 +48,10 @@ it('starts the Orangerie memory within sight and range of its marker', () => {
     return testGate(conditions(x, z, (tx, tz) => lineFree(x, z, tx, tz, (px, pz) => w.collider.hits(px, pz, 0.08, y), 0.2)));
   });
 });
+
+it('continues down the shipped frost trail when approaching short of the report’s bend', () => {
+  const w = grounds('1793-02', false);
+  const target = authoredMarker((story as StoryFile).beats.find((beat) => beat.id === 'k2_2')!, 'k2.allee');
+  const route = expectWalk(w, { x: 1628.5, z: -408 }, target);
+  expect(route.seconds).toBeLessThan(80);
+});

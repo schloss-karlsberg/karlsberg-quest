@@ -370,6 +370,11 @@ export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boole
     k.teleport(1674, -405.5, 323, -24);
     for (let i = 0; i < 16; i++) k.step(1);
   });
+  expect(await page.evaluate(() => window.kq!.chronik!.status('clue.k2.zaun'))).toBe('needs-lantern');
+  await page.evaluate(() => {
+    window.kq!.press('KeyL', 1);
+    window.kq!.step(3);
+  });
   expect(await page.evaluate(() => window.kq!.chronik!.status('clue.k2.zaun'))).toBe('available');
   await page.evaluate(() => {
     window.kq!.press('KeyE', 2);

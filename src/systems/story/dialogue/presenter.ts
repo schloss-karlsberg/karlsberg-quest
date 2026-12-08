@@ -223,6 +223,11 @@ export class DialoguePresenter {
     return this.cur?.item ?? null;
   }
 
+  /** The current line as heard, with the visitor's name and date filled. */
+  get currentText(): string | null {
+    return this.cur?.text ?? null;
+  }
+
   get reading(): boolean {
     const current = this.cur;
     return !!current && ((!this.o.reducedMotion() && current.typed < current.text.length)
