@@ -546,10 +546,11 @@ and the chain's shard at 26.1 (estimates, slowest samples).
 A HUD check uses the realistic loadout for its beat. Call
 `applyCampaignHud(page, 'chapter/beat')` after staging the scene and its main quest.
 The checked-in loadouts record the marker follower's level, XP, unlocked skills, pack,
-Bussole and lantern state. The fixture accepts up to two side quests available on that
+Bussole and lantern state. The fixture seeds up to two accepted side quests available on that
 route to exercise the crowded tracker. The scene keeps its era, input mode and main lead. Apply the loadout once per test.
 The helper writes XP and skills directly and uses the existing quiet hooks to refresh
-the visible level and pack. It needs one fixed step and no campaign traversal.
+the visible level and pack. Already accepted side quests seed the tracker without
+replaying acceptance announcements. The helper needs one fixed step and no campaign traversal.
 Isolated CSS stress fixtures should say why they use a fixed HUD.
 
 `tests/story-runtime.test.ts` compares the checked-in loadouts with the marked campaign.
@@ -568,6 +569,10 @@ adjust the case weights when a view adds meaningful hosted time. The short HUD g
 the current instruction and fixed controls first claim on space, then captions,
 then whole notices and receipts. Secondary navigation, item labels and decoration
 yield first. This includes the Bussole when the prompt or captions need its corner.
+
+The long-echo coverage in `tests/chronik-session.test.ts` checks that credited memories
+finish their captions without reopening their prompt. The receipt coverage in
+`tests/cards.test.ts` checks waiting, continuous display and the full timer.
 
 ### Frames on request (TASK-094, package Q2/Q3)
 

@@ -528,7 +528,9 @@ for (const { width, height, touch } of [
         onScreen: true, ...(goal.bann && width <= 700 ? { atMostTwo: true } : {}), whole: true, overlaps: [],
       });
       if (goal.objective === 'buch' && (width === 640 || width === 842)) {
-        const feed = page.locator('[data-testid="quest-feed"] .kqq-fi-done');
+        // Earlier Karlslust ticks may still be attached when the compact dock folds them away.
+        // The two newest ticks are from the Schuldbuch, and must both fit.
+        const feed = page.locator('[data-testid="quest-feed"] .kqq-fi-done:nth-last-child(-n+2)');
         expect(await feed.count()).toBeGreaterThanOrEqual(2);
         const ticks = await feed.evaluateAll((rows, touchMode) => {
           const prompt = document.querySelector(touchMode ? '.kq-t-btn.interact.lit' : '.kq-prompt.show');
@@ -683,25 +685,25 @@ test.describe('production phone layout', () => {
         if (['smoke gauge and full caption', 'level card', 'boss, Laub lesson and refusal'].includes(state)) {
           await info.attach(`${state} ${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
         }
-        const measured = [];
-        for (const element of [...elements, ...buttons]) {
-          await expect(element, state).toBeVisible();
-          const box = await element.boundingBox();
-          expect(box, state).not.toBeNull();
-          if (!box) throw new Error(`Missing ${state} box`);
+        const measured = await Promise.all([...elements, ...buttons].map(async (element) => {
+          // One browser read per element keeps geometry and hit testing on the same frame.
+          const { box, isVisible, hit } = await element.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return { box: { x: r.x, y: r.y, width: r.width, height: r.height },
+              isVisible: el.checkVisibility() && r.width > 0 && r.height > 0, hit: el.contains(top) };
+          });
+          expect.soft(isVisible, `${state}: ${element}`).toBe(true);
           expect.soft(box.x, state).toBeGreaterThanOrEqual(safe.left - 1);
           expect.soft(box.y, state).toBeGreaterThanOrEqual(safe.top - 1);
           expect.soft(box.x + box.width, state).toBeLessThanOrEqual(width - safe.right + 1);
           expect.soft(box.y + box.height, state).toBeLessThanOrEqual(height - safe.bottom + 1);
           if (buttons.includes(element)) {
             expect.soft(Math.min(box.width, box.height), state).toBeGreaterThanOrEqual(44);
-            expect.soft(await element.evaluate((el) => {
-              const r = el.getBoundingClientRect();
-              return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-            }), state).toBe(true);
+            expect.soft(hit, state).toBe(true);
           }
-          measured.push({ ...box, element });
-        }
+          return { ...box, element };
+        }));
         if (separated) {
           for (const [i, a] of measured.entries()) for (const b of measured.slice(i + 1)) {
             expect.soft(
@@ -759,6 +761,10 @@ test.describe('production phone layout', () => {
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'shift-anchor'));
     const subtitles = page.locator('.kq-subtitles .line');
 
+    // Smoke in the Festsaal follows the approach. Let the unrelated Kapitel 2 quest
+    // acceptance, used to stage the preceding tracker view, finish first.
+    await stepToCard(page, '.kqq-banner:not([hidden])', 'absent');
+    await finishDialogue();
     const clearSmoke = await page.evaluateHandle(() => {
       const gauge = document.querySelector('.kq-fx-gauge.smoke')!;
       gauge.classList.remove('off');

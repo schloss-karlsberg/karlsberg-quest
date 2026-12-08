@@ -472,6 +472,12 @@ it('fits the lead as a whole and restores quest titles when the vitals leave roo
   };
   fitTrackerColumn(column);
   expect([...classes]).toEqual(['kq-tl-tight', 'kq-tl-priority', 'kq-tl-lead-only']);
+  column.clientHeight = 50;
+  fitTrackerColumn(column);
+  expect(classes.has('kq-tl-clipped')).toBe(true);
+  column.clientHeight = 65;
+  fitTrackerColumn(column);
+  expect(classes.has('kq-tl-clipped')).toBe(false);
   column.clientHeight = 130;
   fitTrackerColumn(column);
   expect([...classes]).toEqual(['kq-tl-tight']);

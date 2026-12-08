@@ -22,9 +22,6 @@ updated: 2026-12-08
 
 # Round 22 follow-ups
 
-- [x] R22-15. Clear the listen prompt after early credit and make the Wachbuch key
-  available immediately. Evidence: the shipped long-echo and Wachbuch cases in
-  `tests/chronik-session.test.ts`.
 - [ ] Review stealth tension. The current design feels all or nothing: crouched and dark avoids
   detection even while fighting beside a patrol. Seven hounds at the kennel pose little suspense. Repeat the five patrol
   approaches in TASK-242 when testing a change.

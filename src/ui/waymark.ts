@@ -166,7 +166,7 @@ export class Waymark {
         this.lastText = text;
         this.distEl.textContent = text;
       }
-      if (want > 0 && typeof this.el.getBoundingClientRect === 'function') {
+      if ((want > 0 || this.alpha > 0.01) && typeof this.el.getBoundingClientRect === 'function') {
         const parts = [this.icon, this.arrow, this.distEl, this.labelEl]
           .map((part) => part.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
         const chips = worldLabelPanels();
@@ -199,6 +199,6 @@ export class Waymark {
     }
     this.alpha += (want - this.alpha) * Math.min(1, dt * 6);
     this.el.style.opacity = this.alpha.toFixed(3);
-    this.el.style.visibility = obstructed || this.alpha < 0.01 ? 'hidden' : '';
+    this.el.style.visibility = !s || obstructed || this.alpha < 0.01 ? 'hidden' : '';
   }
 }

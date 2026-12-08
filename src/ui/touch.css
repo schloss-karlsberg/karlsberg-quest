@@ -1626,8 +1626,8 @@ html[data-kq-touch] .kqs-end-choices {
     --kq-compact-r: calc(168px / var(--kq-t-hud-zoom));
   }
   html[data-kq-touch] .kq-hud .kq-tl {
-    width: calc(var(--kq-compact-l) - 14px);
-    max-width: calc(var(--kq-compact-l) - 14px);
+    width: calc(var(--kq-compact-l) - 20px);
+    max-width: calc(var(--kq-compact-l) - 20px);
     overflow-wrap: anywhere;
   }
   html[data-kq-touch] .kq-hud .kqq-tq {
@@ -1844,6 +1844,10 @@ html[data-kq-touch] .kqs-curtain {
 @media (max-height: 500px) {
   html[data-kq-touch] {
     --kq-t-epoche-clear: calc(var(--kq-t-arc-inset) + 8px + 212px * var(--kq-t-arc-scale) + var(--kq-safe-r));
+    --kq-t-captions-clear: var(--kq-t-epoche-clear);
+  }
+  html[data-kq-touch]:has(.kq-touch .kq-t-btn.throw:not(.kq-hidden)) {
+    --kq-t-captions-clear: calc(var(--kq-t-arc-inset) + 8px + 272px * var(--kq-t-arc-scale) + var(--kq-safe-r));
   }
   html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])):not(:has(.kqs-dlg.kqs-show)) {
     & .kq-hud .kq-dock-boss:has(.kqc-boss:not([style*='display: none'])) {
@@ -1915,7 +1919,7 @@ html[data-kq-touch] .kqs-curtain {
     :has(.kq-action-notice:not([hidden])).kq-root {
     --kq-phone-dialogue-cap: 48px;
     & .kq-hud .kq-subtitles {
-      right: calc(var(--kq-t-epoche-clear) / var(--kq-t-hud-zoom));
+      right: calc(var(--kq-t-captions-clear) / var(--kq-t-hud-zoom));
     }
   }
   html[data-kq-touch][data-kq-band-full] .kq-t-btn.interact {
@@ -1935,7 +1939,8 @@ html[data-kq-touch] .kqs-curtain {
 @media (orientation: landscape) and (max-width: 600px) and (max-height: 335px) {
   /* The action pill needs a few more pixels below the middle row on ultrashort phones. */
   html[data-kq-touch] .kq-t-btn.interact {
-    bottom: 184px;
+    bottom: 183px;
+    height: 49px;
   }
   html[data-kq-touch] .kqs-bussole.kqs-show {
     opacity: 0;
@@ -1946,15 +1951,10 @@ html[data-kq-touch] .kqs-curtain {
 @media (orientation: landscape) and (max-height: 500px) {
   /* The smoke warning runs between the vitals and the arc, below the gauge. */
   html[data-kq-touch] .kq-root:has(.kq-fx-gauge.smoke:not(.off)) .kq-hud .kq-subtitles {
-    left: calc(158px / var(--kq-t-hud-zoom));
+    left: calc(166px / var(--kq-t-hud-zoom));
     right: calc(224px / var(--kq-t-hud-zoom));
   }
   html[data-kq-touch] .kq-root:has(.kq-fx-gauge.smoke:not(.off), .kqp-card.kqp-in:not(.kqp-held, .kqp-out)) > .kq-minimap {
-    visibility: hidden;
-  }
-  /* Reserve the chestnut button's edge even when a boss puts the captions at the bottom. */
-  html[data-kq-touch]:not([data-kq-photo]) .kq-root:has(.kqc-boss:not([style*='display: none'])):has(.kq-t-btn.throw:not(.kq-hidden)) .kq-hud .kq-subtitles {
-    right: max(var(--kq-caption-right, 0px),
-      calc((var(--kq-t-arc-inset) + 8px + 272px * var(--kq-t-arc-scale) + var(--kq-safe-r)) / var(--kq-t-hud-zoom)));
+    display: none;
   }
 }

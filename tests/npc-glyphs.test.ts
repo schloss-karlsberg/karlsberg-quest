@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { glyphClearsPanel, touchGlyphPosition } from '../src/systems/npc/glyphs';
-import { clearsHudPanel } from '../src/ui/worldLabelPanels';
+import { clearsHudPanel, placeWorldLabel } from '../src/ui/worldLabelPanels';
 import { touchEyePosition } from '../src/ui/touch-eye';
 
 const panels = [
@@ -34,4 +34,13 @@ it('makes the whole waypoint yield when its distance or text crosses a patrol ch
   expect(clearsHudPanel(742, 110, 30, 30, patrol)).toBe(true);
   expect(clearsHudPanel(735, 144, 44, 18, patrol)).toBe(false);
   expect(clearsHudPanel(735, 188, 44, 18, patrol)).toBe(true);
+});
+
+it('keeps a world label inside a resized viewport and clear of the sound cue', () => {
+  const cue = { left: 533, top: 170, right: 598, bottom: 192 };
+  const place = placeWorldLabel(619, 179, 42, 19, 640, 360, [cue]);
+  expect(place).toEqual({ x: 594, y: 196 });
+  expect(placeWorldLabel(619, 179, 42, 19, 640, 360, [
+    { left: 0, top: 0, right: 640, bottom: 360 },
+  ])).toBeNull();
 });
