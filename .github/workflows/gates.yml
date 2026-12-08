@@ -1,6 +1,4 @@
-# The four gates (CONTRIBUTING.md "The four gates") on every pull request: the first signal a
-# reviewer gets, about a minute after a push. Also runs in the merge queue, so the check can be
-# required there. Pushes to main run the same commands in pages.yml before the deploy.
+# The four gates on every pull request and merge-group commit.
 name: Gates
 
 on:
@@ -8,6 +6,11 @@ on:
     types: [opened, synchronize, reopened]
   merge_group:
   workflow_dispatch:
+    inputs:
+      unit_baseline:
+        description: Run Vitest in one job for a same-commit comparison
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,30 +20,112 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  gates:
-    name: Gates
+  changes:
+    name: Decide which gates to run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.paths.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'pull_request'
+        with:
+          node-version: 24
+      - name: Check changed paths
+        id: paths
+        run: |
+          mode=full
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git rev-parse --verify --quiet 'HEAD^2' > /dev/null; then
+            git diff --no-renames --name-only -z 'HEAD^1' HEAD > "$RUNNER_TEMP/gates-paths"
+            if [[ "$(node scripts/ci/docs-only.ts < "$RUNNER_TEMP/gates-paths")" == true ]]; then
+              mode=docs
+            fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+  unit:
+    name: Unit tests
+    needs: changes
+    if: needs.changes.outputs.mode == 'full'
+    uses: ./.github/workflows/unit.yml
+    with:
+      shards: ${{ inputs.unit_baseline && '[1]' || '[1, 2, 3, 4]' }}
+
+  build:
+    name: Typecheck, validate and build
+    needs: changes
+    if: needs.changes.outputs.mode == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - name: Install the WebP encoder for the asset packer regression
-        timeout-minutes: 2
-        run: |
-          if ! command -v cwebp > /dev/null; then
-            archive="$RUNNER_TEMP/libwebp.tar.gz"
-            curl --fail --silent --show-error --location --connect-timeout 5 --max-time 30 --retry 2 --retry-max-time 45 \
-              https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0-linux-x86-64.tar.gz -o "$archive"
-            echo "1c5ffab71efecefa0e3c23516c3a3a1dccb45cc310ae1095c6f14ae268e38067  $archive" | sha256sum --check
-            tar -xzf "$archive" -C "$RUNNER_TEMP" --strip-components=2 libwebp-1.6.0-linux-x86-64/bin/cwebp
-            echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-          fi
-      - run: pnpm test
       - run: pnpm validate
-      - run: pnpm build
+      - run: pnpm exec vite build
+
+  gates:
+    name: Gates
+    needs: [changes, unit, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check gate results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          MODE: ${{ needs.changes.outputs.mode }}
+          UNIT: ${{ needs.unit.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          if [[ "$CHANGES" == success ]]; then
+            if [[ "$MODE" == docs && "$UNIT" == skipped && "$BUILD" == skipped ]]; then
+              echo 'Documentation and task changes need no code gates.' | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [[ "$MODE" == full && "$UNIT" == success && "$BUILD" == success ]]; then
+              exit 0
+            fi
+          fi
+          echo "::error::Gates did not pass (selection: $CHANGES, mode: $MODE, unit: $UNIT, build: $BUILD)."
+          exit 1
+      - uses: actions/download-artifact@v4
+        if: needs.changes.outputs.mode == 'full'
+        with:
+          pattern: unit-timings-*
+          path: unit-timings
+      - name: Report test counts and timings
+        if: needs.changes.outputs.mode == 'full'
+        shell: bash
+        env:
+          EXPECTED_SHARDS: ${{ inputs.unit_baseline && '[1]' || '[1, 2, 3, 4]' }}
+        run: |
+          reports=(unit-timings/*/unit-timings.json)
+          jq -se --argjson expected "$EXPECTED_SHARDS" '
+            (map(.shard) | sort) == $expected
+            and all(.[]; (.files | length) > 0)
+            and ([.[].files[].file] | length == (unique | length))
+            and all(.[].files[].cases[]; .state == "passed" or .state == "skipped")
+          ' "${reports[@]}" > /dev/null
+          {
+            echo '### Unit tests'
+            echo
+            echo '| Shard | Files | Passed | Skipped | Wall (s) | Sum of file time (s) | Cores | Workers |'
+            echo '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
+            jq -sr 'sort_by(.shard)[] | [.shard, (.files | length),
+              ([.files[].cases[] | select(.state == "passed")] | length),
+              ([.files[].cases[] | select(.state == "skipped")] | length),
+              (.wallMs / 1000), (([.files[].ms] | add | round) / 1000), .cores, .maxWorkers]
+              | "| " + (map(tostring) | join(" | ")) + " |"' "${reports[@]}"
+            echo
+            jq -sr '"Passed across all shards: \([.[].files[].cases[] | select(.state == "passed")] | length)"' "${reports[@]}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

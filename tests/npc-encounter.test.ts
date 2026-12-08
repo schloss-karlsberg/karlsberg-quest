@@ -68,7 +68,7 @@ const stepNpc = (dt: number) => {
   npc.lateUpdate(dt);
 };
 
-function campaignCast(): Set<string> {
+const campaignCast = (() => {
   const cast = new Set<string>(['peter']);
   const collect = (node: unknown): void => {
     if (!node || typeof node !== 'object') return;
@@ -84,7 +84,7 @@ function campaignCast(): Set<string> {
   }
   cast.delete('*');
   return cast;
-}
+})();
 
 describe('campaign NPC encounters', () => {
   it('prioritises every campaign quest hand-in over every nearby speaker or escort', () => {
@@ -98,7 +98,7 @@ describe('campaign NPC encounters', () => {
         const giver = handIn.npc;
         events.emit('npc:spawn', { npc: giver, chapter: data.chapter, x: 2, z: 0 });
         events.emit('npc:topics', { npc: giver, topics: [{ quest: q.id, kind: 'turnin', label: q.title_de, main: q.kind === 'main', lines: [] }] });
-        for (const id of campaignCast()) {
+        for (const id of campaignCast) {
           if (id === giver) continue;
           events.emit('npc:spawn', { npc: id, x: 1, z: 0 });
           if (id === 'peter') events.emit('npc:follow', { npc: id, follow: true });
@@ -115,7 +115,7 @@ describe('campaign NPC encounters', () => {
   it('leaves every authored campaign clue or echo objective to Chronik with any nearby actor', () => {
     const { ctx, events, state, prompt, hold } = encounter();
     const content = loadBundledContent();
-    const cast = campaignCast();
+    const cast = campaignCast;
     const objectives = loadBundledQuests().filter(({ data }) => !data.test).flatMap(({ data }) =>
       data.quests.flatMap((quest) => quest.objectives.filter((o) => o.type === 'examine' || o.type === 'echo')));
     for (const { clue: id } of objectives) {
@@ -142,7 +142,7 @@ describe('campaign NPC encounters', () => {
     () => {
       const { ctx, events, state, prompt, hold } = encounter();
       Object.assign(ctx.ui.hud, { objectivePrompt: () => true });
-      for (const actor of campaignCast()) {
+      for (const actor of campaignCast) {
         events.emit('npc:spawn', { npc: actor, x: 2.4, z: 0 });
         if (actor === 'peter') events.emit('npc:follow', { npc: actor, follow: true });
         stepNpc(1 / 60);

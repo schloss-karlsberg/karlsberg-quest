@@ -1,0 +1,60 @@
+# Hosted Vitest matrix shared by Gates and the Pages deployment.
+name: Unit tests
+
+on:
+  workflow_call:
+    inputs:
+      shards:
+        type: string
+        default: '[1, 2, 3, 4]'
+
+permissions:
+  contents: read
+
+jobs:
+  shard:
+    name: Unit shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install the WebP encoder for the asset packer regression
+        timeout-minutes: 2
+        run: |
+          if ! command -v cwebp > /dev/null; then
+            archive="$RUNNER_TEMP/libwebp.tar.gz"
+            curl --fail --silent --show-error --location --connect-timeout 5 --max-time 30 --retry 2 --retry-max-time 45 \
+              https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0-linux-x86-64.tar.gz -o "$archive"
+            echo "1c5ffab71efecefa0e3c23516c3a3a1dccb45cc310ae1095c6f14ae268e38067  $archive" | sha256sum --check
+            tar -xzf "$archive" -C "$RUNNER_TEMP" --strip-components=2 libwebp-1.6.0-linux-x86-64/bin/cwebp
+            echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          fi
+      - name: Run unit shard
+        env:
+          KQ_UNIT_TIMINGS: ${{ runner.temp }}/unit-timings.json
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: |
+          args=()
+          if [[ "$SHARD" != 1/1 ]]; then
+            args=(--shard="$SHARD" --config vitest.config.ci.ts)
+          fi
+          pnpm run test "${args[@]}" \
+            --reporter=default --reporter=github-actions --reporter=./scripts/ci/unit-timings.ts
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: unit-timings-${{ matrix.shard }}
+          path: ${{ runner.temp }}/unit-timings.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7

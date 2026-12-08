@@ -192,6 +192,7 @@ describe('Fläschchen: the 24 spots', () => {
 
   it('sits on the terrain: inside the map, dry, not inside a scenery solid', { timeout: 30_000 }, () => {
     const T = loadTerrain(ROOT.replace(/\/$/, ''));
+    const colliders = new Map<string, FootprintCollider>();
     for (const s of FLASCHEN) {
       const p = T.probe(s.x, s.z) as { h2025: number; h1789: number; ground: string };
       const h = s.era === 'today' ? p.h2025 : p.h1789;
@@ -203,10 +204,15 @@ describe('Fläschchen: the 24 spots', () => {
       if ((s.dy ?? 0) > 0.3) continue;
       for (const def of SETS) {
         if (!def.eras.includes(s.era) || Math.hypot(def.x - s.x, def.z - s.z) > def.range + 50) continue;
-        const b = new SetBuilder(() => 300);
-        def.build(b, { era: s.era, gateOpen: 0 });
-        const c = new FootprintCollider([]);
-        c.setSolids(def.id, b.build(def.id).solids);
+        const key = `${def.id}/${s.era}`;
+        let c = colliders.get(key);
+        if (!c) {
+          const b = new SetBuilder(() => 300);
+          def.build(b, { era: s.era, gateOpen: 0 });
+          c = new FootprintCollider([]);
+          c.setSolids(def.id, b.build(def.id).solids);
+          colliders.set(key, c);
+        }
         expect(c.solidAt(s.x, s.z, 0.1), `${s.id} inside ${def.id}`).toBe(false);
       }
     }

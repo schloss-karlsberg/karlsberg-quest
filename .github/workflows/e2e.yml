@@ -1,7 +1,7 @@
 # Hosted Playwright runs (CONTRIBUTING.md "What runs on a pull request").
 #
 # Pull request: quick checks and the specs its changed paths can affect, plus smoke (scripts/ci/e2e-areas.ts). Shared
-#   code runs the full suite; docs, task files and unit tests run the quick tier. The `full-e2e` label
+#   code runs the full suite, unit tests run the quick tier, and docs and tasks can pass without a browser. The `full-e2e` label
 #   forces the full suite.
 # Merge queue (`merge_group`): the full suite on the merge result, once for every queued pull
 #   request together with the ones ahead of it. `main` only moves to a commit that passed it.
@@ -142,7 +142,12 @@ jobs:
           KQ_E2E_SPECS: ${{ steps.select.outputs.specs }}
         run: |
           if [[ "$MODE" == none ]]; then
-            echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
+            # A docs-only PR still needs the named Quick browser checks job to succeed.
+            if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+              echo 'matrix={"include":[{"quick":true,"shard":1,"tests":"","specs":""}]}' >> "$GITHUB_OUTPUT"
+            else
+              echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
           export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/e2e-discovery.json"
@@ -191,7 +196,7 @@ jobs:
   e2e:
     name: ${{ matrix.quick && 'Quick browser checks' || format('Playwright shard {0}', matrix.shard) }}
     needs: plan
-    if: needs.plan.outputs.mode != 'none'
+    if: needs.plan.outputs.mode != 'none' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.quick && 6 || 40 }}
     strategy:
@@ -205,11 +210,14 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       PR_HEAD: ${{ github.event.pull_request.head.sha }}
     steps:
+      - name: Report the docs-only check
+        if: matrix.tests == ''
+        run: echo 'Documentation and task changes need no browser tests.' >> "$GITHUB_STEP_SUMMARY"
       # The group above only acts once the new run has planned a shard with this number. Until
       # then, and for shards the new run does not have, a shard stops itself: here before it does
       # any work, and once a minute while Playwright runs. It always stops as a failure.
       - name: Stop if a newer push replaced this commit
-        if: github.event_name == 'pull_request'
+        if: matrix.tests != '' && github.event_name == 'pull_request'
         run: |
           head=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/pull/$PR/head" 2> /dev/null | cut -f1) || head=
           if [[ -n "$head" && "$head" != "$PR_HEAD" ]]; then
@@ -228,27 +236,34 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v4
+        if: matrix.tests != ''
       - uses: actions/download-artifact@v4
+        if: matrix.tests != ''
         with:
           name: e2e-dist
           path: dist/
       - uses: pnpm/action-setup@v4
+        if: matrix.tests != ''
       - uses: actions/setup-node@v4
+        if: matrix.tests != ''
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: matrix.tests != ''
+        run: pnpm install --frozen-lockfile
       - name: Read Playwright version
+        if: matrix.tests != ''
         id: playwright
         run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
+        if: matrix.tests != ''
         id: browser-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
           restore-keys: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-
       - name: Install Chromium on a cache miss
-        if: steps.browser-cache.outputs.cache-hit != 'true'
+        if: matrix.tests != '' && steps.browser-cache.outputs.cache-hit == ''
         run: pnpm exec playwright install --no-shell chromium
       - name: Install the voice spec's encoder
         if: contains(matrix.specs, 'voice.spec.ts')
@@ -264,6 +279,7 @@ jobs:
             sudo install -m 755 "$RUNNER_TEMP/ffmpeg" /usr/local/bin/ffmpeg
           fi
       - name: Run Playwright
+        if: matrix.tests != ''
         env:
           TEST_LIST: ${{ matrix.tests }}
           KQ_E2E_QUICK: ${{ matrix.quick && '1' || '0' }}
@@ -306,7 +322,7 @@ jobs:
             done ) &
           pnpm exec playwright test --test-list "$RUNNER_TEMP/e2e-specs.txt" --workers=1
       - name: Record the spec timings
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.tests != '' }}
         env:
           SHARD: ${{ matrix.shard }}
         run: |
@@ -315,14 +331,14 @@ jobs:
             cp test-results/e2e-report.json "$RUNNER_TEMP/report-$SHARD-$GITHUB_RUN_ATTEMPT.json"
           fi
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.tests != '' }}
         with:
           name: e2e-timings-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/report-${{ matrix.shard }}-${{ github.run_attempt }}.json
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/upload-artifact@v4
-        if: failure() && env.KQ_SUPERSEDED != '1'
+        if: failure() && matrix.tests != '' && env.KQ_SUPERSEDED != '1'
         with:
           name: e2e-results-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: test-results/
@@ -342,20 +358,20 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-        if: needs.e2e.result != 'skipped'
+        if: needs.plan.outputs.mode != 'none' && needs.e2e.result != 'skipped'
       - uses: actions/setup-node@v4
-        if: needs.e2e.result != 'skipped'
+        if: needs.plan.outputs.mode != 'none' && needs.e2e.result != 'skipped'
         with:
           node-version: 24
       - uses: actions/download-artifact@v4
-        if: needs.e2e.result != 'skipped'
+        if: needs.plan.outputs.mode != 'none' && needs.e2e.result != 'skipped'
         continue-on-error: true
         with:
           pattern: e2e-timings-*
           path: timings
           merge-multiple: true
       - name: Merge test timings across shards
-        if: needs.e2e.result != 'skipped'
+        if: needs.plan.outputs.mode != 'none' && needs.e2e.result != 'skipped'
         run: |
           # A rerun can replace just one shard. Select the last report available for each shard.
           shopt -s nullglob
@@ -376,7 +392,7 @@ jobs:
             node scripts/ci/e2e-timings.ts "${reports[0]}" timings/summary.tsv "${reports[@]:1}"
           fi
       - uses: actions/upload-artifact@v4
-        if: needs.e2e.result != 'skipped'
+        if: needs.plan.outputs.mode != 'none' && needs.e2e.result != 'skipped'
         with:
           name: e2e-case-timings-${{ github.run_attempt }}
           path: timings/summary.tsv.cases.json
@@ -458,9 +474,12 @@ jobs:
             echo "::error::Selecting the specs or building the game did not succeed ($PLAN)."
             exit 1
           fi
-          if [[ "$MODE" == none && "$E2E" == skipped ]]; then
-            echo "No end-to-end tests needed: $REASON"
-            exit 0
+          if [[ "$MODE" == none ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == pull_request && "$E2E" == success ]] ||
+               [[ "$GITHUB_EVENT_NAME" != pull_request && "$E2E" == skipped ]]; then
+              echo "No end-to-end tests needed: $REASON"
+              exit 0
+            fi
           fi
           if [[ "$MODE" != none && "$E2E" == success ]]; then
             echo "End-to-end tests passed ($MODE): $REASON"

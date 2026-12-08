@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { Mesh, ShaderMaterial } from 'three';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import tour from '../content/routes/p-fuehrung.json';
 import type { Footprint } from '../src/data/types';
 import { roofQuads, underRoof } from '../src/systems/fx/ambient/ambient';
@@ -175,21 +175,31 @@ describe('collider extensions', () => {
 });
 
 describe('sets', () => {
+  /** The flat-ground cases only read built meshes and solids. Each gets a fresh collider. */
   const flat = () => 300;
+  function buildFlatSets() {
+    return SETS.map((def) => ({
+      def,
+      variants: def.eras.map((era) => {
+        const builder = new SetBuilder(flat);
+        def.build(builder, { era, gateOpen: 0 });
+        return { era, ...builder.build(def.id) };
+      }),
+    }));
+  }
+  let builtSets: ReturnType<typeof buildFlatSets>;
+  beforeAll(() => { builtSets = buildFlatSets(); });
 
   it('every set builds, has unique ids and stays clear of the places it must leave free', { timeout: 30_000 }, () => {
     const ids = new Set<string>();
-    for (const def of SETS) {
+    for (const { def, variants } of builtSets) {
       expect(ids.has(def.id)).toBe(false);
       ids.add(def.id);
-      for (const era of def.eras) {
-        const b = new SetBuilder(flat);
-        def.build(b, { era, gateOpen: 0 });
-        const built = b.build(def.id);
+      for (const built of variants) {
         expect(built.group.children.length).toBeGreaterThan(0);
         const c = new FootprintCollider([]);
         c.setSolids('set', built.solids);
-        for (const [x, z, r] of def.keepFree ?? []) expect(c.solidAt(x, z, r), `${def.id} ${era} blocks ${x}/${z}`).toBe(false);
+        for (const [x, z, r] of def.keepFree ?? []) expect(c.solidAt(x, z, r), `${def.id} ${built.era} blocks ${x}/${z}`).toBe(false);
       }
     }
   });
@@ -210,10 +220,8 @@ describe('sets', () => {
     ];
     const c = new FootprintCollider([]);
     const all = [];
-    for (const def of SETS) {
-      const b = new SetBuilder(flat);
-      def.build(b, { era: def.eras[0]!, gateOpen: 0 });
-      all.push(...b.build(def.id).solids);
+    for (const { variants } of builtSets) {
+      all.push(...variants[0]!.solids);
     }
     c.setSolids('all', all);
     for (const [x, z, r] of spots) expect(c.solidAt(x, z, r), `${x}/${z}`).toBe(false);

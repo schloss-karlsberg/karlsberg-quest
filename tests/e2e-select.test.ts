@@ -56,11 +56,17 @@ describe('glob matching', () => {
 });
 
 describe('e2e selection for a pull request', () => {
-  it('runs the quick check even for docs, task files, unit tests and an empty diff', () => {
+  it('runs the quick check for unit tests and an empty diff', () => {
     const selection = pr(['.mc/tasks/todo/TASK-094-x.md', 'docs/PRD.md', 'CONTRIBUTING.md', 'tests/photo.test.ts', '.github/pull_request_template.md']);
     expect(selection).toMatchObject({ mode: 'selected', specs: ['quick'] });
     expect(selection.rows.map((row) => row.run)).toEqual(['none', 'none', 'none', 'none', 'none']);
     expect(pr([])).toMatchObject({ mode: 'selected', specs: ['quick'] });
+  });
+
+  it('skips Playwright for documentation-only and task-only pull requests', () => {
+    for (const paths of [['docs/PRD.md'], ['.mc/tasks/todo/TASK-094-x.md'], ['CONTRIBUTING.md', '.github/pull_request_template.md']]) {
+      expect(pr(paths)).toMatchObject({ mode: 'none', specs: [] });
+    }
   });
 
   it('runs the specs of the changed area plus smoke', () => {
@@ -90,7 +96,7 @@ describe('e2e selection for a pull request', () => {
     expect(fork(['docs/PRD.md'])).toMatchObject({ mode: 'full', specs: [], reason: 'pull request from a fork' });
     expect(fork(['src/systems/minimap/draw.ts'])).toMatchObject({ mode: 'full' });
     expect(fork([])).toMatchObject({ mode: 'full' });
-    expect(selectE2e({ event: 'pull_request', changed: ['docs/PRD.md'], fork: false, repo })).toMatchObject({ mode: 'selected', specs: ['quick'] });
+    expect(selectE2e({ event: 'pull_request', changed: ['docs/PRD.md'], fork: false, repo })).toMatchObject({ mode: 'none', specs: [] });
   });
 
   it('runs the specs that read a fixture, although unit tests run nothing', () => {
@@ -110,7 +116,7 @@ describe('e2e selection for a pull request', () => {
   it('keeps a bundled Markdown file out of the docs rule', () => {
     // The fake checkout has no accessibility spec: a path of the game still runs smoke.
     expect(pr(['content/release-notes/v0.9.0.md'])).toMatchObject({ mode: 'selected', specs: ['quick', 'smoke'] });
-    expect(pr(['content/bible/01-prolog.md']).specs).toEqual(['quick']);
+    expect(pr(['content/bible/01-prolog.md'])).toMatchObject({ mode: 'none', specs: [] });
   });
 
   it('selects a changed spec, and for a helper every spec that imports it', () => {
@@ -184,7 +190,7 @@ describe('shard plan of a selection', () => {
   const minutes = (selection: ReturnType<typeof pr>, shardMinutes = 8) => planSelection(selection, repo, { shardMinutes });
 
   it('sizes a selected run by its work and excludes the uninterrupted campaign from the full plan', () => {
-    expect(minutes(pr(['docs/PRD.md'])).map(({ specs }) => specs)).toEqual(['quick.spec.ts']);
+    expect(minutes(pr(['docs/PRD.md']))).toEqual([]);
     const small = minutes(pr(['src/systems/minimap/draw.ts']));
     expect(small.map((shard) => shard.specs)).toEqual(['quick.spec.ts', 'minimap.spec.ts smoke.spec.ts']);
     const full = planSelection(pr(['src/boot.ts']), repo, { maxShards: 4, shardMinutes: 8 });

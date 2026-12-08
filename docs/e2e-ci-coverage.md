@@ -888,3 +888,26 @@ other workers run, so the ratio is not a CPU utilization percentage.
 | `tests/camera-palace.test.ts` | 2.54 | 0.3% |
 | `tests/flaschen.test.ts` | 2.31 | 0.3% |
 | `tests/interiors-runtime.test.ts` | 1.72 | 0.2% |
+
+### Round 13 hosted unit layout
+
+Four Vitest jobs use `--shard=i/4`. The CI sequencer assigns discovered files by descending
+weight from `scripts/ci/unit-file-ms.json`, with a small fallback for new and fast files.
+Each file runs on one shard. The unweighted four-way hash split from the latest PR file set
+was estimated at 34 / 564 / 179 / 49 seconds of summed file time, before runner startup.
+The largest file sets the floor for the longest shard. Keep the weights current by taking
+medians from comparable green runs and keeping entries of at least one second.
+
+Each shard publishes `unit-timings-<n>` with file and case times, case timeouts, worker count
+and runner core count. The final Gates job checks all four reports and prints the total passes.
+GitHub Actions also reports the wall time of each job and step, including setup and cache
+restore. For a hosted single-job comparison on the same commit, dispatch Gates with
+`gh workflow run gates.yml -f unit_baseline=true --ref <branch>`. Local `pnpm test`
+still discovers and runs all files in one invocation.
+
+The browser plan still builds Vite once and shares `e2e-dist` with Quick and all regular
+shards. The Chromium cache key is scoped to the runner OS, architecture and Playwright
+version, so unrelated lockfile changes can use it. A restored legacy key with the same
+Playwright version also supplies Chromium. Docs-only and task-only changes can report all
+three named checks without a build, Vitest or Chromium. Forks and the `full-e2e` label still
+get full browser coverage.
