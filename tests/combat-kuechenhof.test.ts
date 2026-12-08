@@ -4,7 +4,7 @@ import type { Input } from '../src/player/input';
 import { Player } from '../src/player/player';
 import { deriveStats } from '../src/rpg/stats';
 import type { EnemyGroupState } from '../src/rpg/types';
-import { forwardOf, headingOf, upsertGroup } from '../src/systems/combat/rules';
+import { HEAVY, forwardOf, headingOf, upsertGroup } from '../src/systems/combat/rules';
 import { CombatSim } from '../src/systems/combat/sim';
 import { contentEncounters } from './combat-encounters';
 import { MARKER_BOTS, markerRow, markerRun, markerTable } from './combat-marker-bots';
@@ -18,23 +18,74 @@ it('reports marker-route fight measurements', () => {
   expect(rows[0]!.wins).toBe(10);
 });
 
-it('introduces the escort and clears it with the counted Mahnbriefe', () => {
-  const { groups, sim } = markerRun(spec);
-  const { x, z } = enc.field!;
-  const input = {
-    x, y: 0, z, yaw: 0, moveX: 0, moveZ: 0, attackPressed: false, attackDown: false,
+function standingInput(x: number, z: number, yaw = 0) {
+  return {
+    x, y: 0, z, yaw, moveX: 0, moveZ: 0, attackPressed: false, attackDown: false,
     bannPressed: false, dodgePressed: false, running: false, blocked: false,
     safe: null, era: '1789' as const, time: 'day' as const,
   };
-  const host = groups[enc.group!]!;
+}
+
+/** Clear the six counted Mahnbriefe at once; returns the run, the opening events and the Foliant. */
+function clearCountedLetters() {
+  const run = markerRun(spec);
+  const { sim, groups } = run;
+  const { x, z } = enc.field!;
+  const input = standingInput(x, z);
   sim.step(1 / 60, input);
   for (const enemy of sim.live()) sim.killNow(enemy.id);
   const opening = sim.step(1 / 60, input);
-  expect(sim.live().some((enemy) => enemy.kind === 'foliant')).toBe(true);
+  const foliant = sim.live().find((enemy) => enemy.kind === 'foliant');
   for (const enemy of sim.live().filter((enemy) => !enemy.escort)) sim.killNow(enemy.id);
+  return { sim, host: groups[enc.group!]!, opening, foliant, input };
+}
+
+it('introduces the escort and keeps the first Foliant until its lesson has landed', () => {
+  const { sim, host, opening, foliant, input } = clearCountedLetters();
+  expect(foliant).toBeDefined();
   expect(host.killed).toBe(6);
-  expect(sim.live()).toHaveLength(0);
   expect(opening).toContainEqual(expect.objectContaining({ type: 'foliantLesson' }));
+  // the counted papers are gone, the teaching Foliant is not (round 24b: it left unseen at 11 m)
+  const hits: number[] = [];
+  for (let t = 0; t < 12; t += 1 / 60) {
+    for (const event of sim.step(1 / 60, input)) {
+      if (event.type === 'drift') throw new Error('the teaching Foliant drifted off before its lesson');
+      if (event.type === 'playerHit') hits.push(event.damage);
+    }
+  }
+  expect(sim.live().map((enemy) => enemy.id)).toEqual([foliant!.id]);
+  // it closes in and strikes, but pulls its blows (14 → 7)
+  expect(Math.hypot(foliant!.x - input.x, foliant!.z - input.z)).toBeLessThan(4);
+  expect(hits.length).toBeGreaterThan(0);
+  const strongest = Math.max(...foliant!.def.attacks.map((a) => a.damage)) * foliant!.dmgMul;
+  expect(Math.max(...hits)).toBeLessThanOrEqual(Math.ceil(strongest / 2));
+});
+
+it('lets the first Foliant leave with its group once a Wuchthieb has landed on it', () => {
+  const { sim, foliant } = clearCountedLetters();
+  const f = foliant!;
+  // stand in front of it, hold the attack for a full Wuchthieb, release
+  let drifted = false;
+  let broke = false;
+  let held = 0;
+  for (let t = 0; t < 8 && !drifted; t += 1 / 60) {
+    const dir = forwardOf(f.heading);
+    const px = f.x + dir.x * 1.6;
+    const pz = f.z + dir.z * 1.6;
+    const input = standingInput(px, pz, headingOf(f.x - px, f.z - pz));
+    const holding = !broke && held < HEAVY.full + 0.1;
+    input.attackPressed = held === 0 && !broke;
+    input.attackDown = holding;
+    if (holding) held += 1 / 60;
+    for (const event of sim.step(1 / 60, input)) {
+      if (event.type === 'guardBreak' && event.e === f) broke = true;
+      if (event.type === 'drift' && event.e === f) drifted = true;
+    }
+    if (!holding && !broke) held = 0;
+  }
+  expect(broke).toBe(true);
+  expect(drifted).toBe(true);
+  expect(sim.live()).toHaveLength(0);
 });
 
 function play(thinkFor: number) {
@@ -126,4 +177,29 @@ it('gives a still player forty seconds from contact and keeps an active Küchenh
   expect(fighting.kills, results).toBe(6);
   expect(fighting.ended, results).toBeGreaterThanOrEqual(10);
   expect(fighting.ended, results).toBeLessThanOrEqual(30);
+});
+
+it('lets an untaught Bleiche Foliant fold away with its pages and keeps the lesson for the next one', () => {
+  const bleiche = contentEncounters().find(({ id }) => id === 'q.k1.kleider.zettel')!.enc;
+  const run = markerRun({ ...spec, name: 'Bleiche', enc: bleiche });
+  const flags: Record<string, boolean> = {};
+  run.sim.loadGroups(run.groups, flags);
+  const { x, z } = bleiche.field!;
+  const input = standingInput(x, z);
+  const lessons: string[] = [];
+  let foliant: string | undefined;
+  let drifted = false;
+  for (let t = 0; t < 3; t += 1 / 60) {
+    for (const event of run.sim.step(1 / 60, input)) if (event.type === 'foliantLesson') lessons.push(event.e.id);
+    foliant ??= run.sim.live().find((enemy) => enemy.kind === 'foliant')?.id;
+  }
+  expect(foliant).toBeDefined();
+  expect(lessons).toEqual([foliant]);
+  for (const enemy of run.sim.live().filter((enemy) => !enemy.escort)) run.sim.killNow(enemy.id);
+  for (let t = 0; t < 2; t += 1 / 60) {
+    for (const event of run.sim.step(1 / 60, input)) if (event.type === 'drift' && event.e.id === foliant) drifted = true;
+  }
+  expect(drifted).toBe(true);
+  expect(run.sim.live()).toHaveLength(0);
+  expect(flags['combat.foliantLesson']).toBeUndefined();
 });

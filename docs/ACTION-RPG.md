@@ -2340,8 +2340,11 @@ before the first wave spawns. The first outward crossing draws an audible warnin
 caption, with 1.25 game seconds before the pack can lunge or catch the player.
 
 The first Foliant gives Laub’s Wuchthieb lesson with the current hold control, approaches
-slowly and gives a longer attack tell. When a quest enemy group is defeated, its remaining
-escorts dissolve immediately. The Rund keeps its three Mahnbriefe and its counting receipt.
+slowly and gives a longer attack tell. It stays, with its blows halved, until a Wuchthieb or a
+blow from the side has landed on it, and then leaves with its defeated group (round 24b: the
+Küchenhof Foliant left with the last paper before it ever reached the player). The Bleiche
+Foliant still folds away with its pages; an untaught one hands the lesson to the next. When a
+quest enemy group is defeated, its other remaining escorts dissolve immediately. The Rund keeps its three Mahnbriefe and its counting receipt.
 The two caches beside the garden approach field only their counted guards.
 
 At the Schuldbuch, Laub teaches Bannlicht to open the seal, then a strike during the opening.
