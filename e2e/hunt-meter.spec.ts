@@ -209,6 +209,35 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   await expect(page.locator('.kq-hunt-nose')).toBeVisible();
   await expect(page.locator('.kq-subtitles .line').filter({ hasText: '[Schnüffeln]' })).toHaveCount(1);
   await check(page, info, 'sniff', sizes, true);
+  if (touch) {
+    // the sound markers („[Schnüffeln]“, „Horn“) keep clear of the touch buttons (round 22 review)
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+      await drawOnce(page);
+      const over = await page.evaluate(() => {
+        const buttons = [...document.querySelectorAll('.kq-touch .kq-t-btn')].filter((el) => el.checkVisibility())
+          .map((el) => el.getBoundingClientRect());
+        const out: string[] = [];
+        let shown = 0;
+        for (const arrow of document.querySelectorAll<HTMLElement>('.kq-hunt-arrow')) {
+          if (Number(arrow.style.opacity || 0) <= 0.05) continue;
+          shown++;
+          for (const part of arrow.querySelectorAll('svg, span')) {
+            const a = part.getBoundingClientRect();
+            if (a.width === 0 || a.height === 0) continue;
+            for (const b of buttons) {
+              if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1)
+                out.push(`${part.textContent || 'icon'} over a button at ${Math.round(b.left)},${Math.round(b.top)}`);
+            }
+          }
+        }
+        return { shown, out };
+      });
+      expect(over.shown, `markers at ${size.width}×${size.height}`).toBeGreaterThan(0);
+      expect.soft(over.out, `markers at ${size.width}×${size.height}`).toEqual([]);
+    }
+  }
 }
 
 test('hunt meter: keyboard states fit at 640×360 and 1280×720', async ({ page }, info) => {
