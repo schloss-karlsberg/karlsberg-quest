@@ -109,7 +109,8 @@ fail state) stands.
   tall: what reads there is the white rump and the raised head. The slower-device shutter cost
   stays with TASK-202.
 - **Chestnut prompt.** A visitor carrying a chestnut gets the throw prompt once Gerold has
-  finished the briefing and while the deer are still at the stop.
+  finished the briefing and while the deer are still at the stop. After a flight it does not come
+  (round twenty-one, R21-4: it used to come when the pair had already gone).
 - **Her reactions, in the order they escalate.**
   1. Head up, a look at the player: „[Die Ricke hebt den Kopf]“. Upright and walking: from about
      27 m. Crouched and slow: from about 10 m. Outside 20 m she only watches, however long.
@@ -117,8 +118,9 @@ fail state) stands.
   3. The flight: „[Die Rehe springen ab]“, then „Und weg.“ and Gerold's „Zu schnell.“ at any
      distance. The flight caption is visible in the phone viewfinder. Upright walking inside 20 m, running, or creeping on once she has stepped aside.
   Standing still when she looks up ends the alert, as the guide says. The pair stops 25 m on, on
-  open ground where there is some, and grazes again; after a flight the stop moves on at 60 s,
-  without one at 80 s (180 s and 260 s before round 14, R14-2). At 60 s without a photo Gerold
+  open ground where there is some, and grazes again; after a flight the stop moves on within
+  about 25 s, once „Und weg.“, „Zu schnell.“ and Gerold's tip have played (round twenty-one,
+  R21-4; 60 s until then), without one at 80 s (180 s and 260 s before round 14, R14-2). At 60 s without a photo Gerold
   says „Wer noch ein Foto will: jetzt. Gleich gehen wir weiter.“ (38 s until round twenty, when
   the call came with the visitor still 25 m out, R20-6). Those clocks stand still while photo mode
   is open and for 25 s after it closes, and the stop never ends (or moves the player to the group)
@@ -151,12 +153,17 @@ measured times is in the pull request.
 - **Station 1 (R20-2).** The look prompt ends when the view turns to within 32° of the bearing to
   the palace, or when Gerold calls the visitor over after Jost's line and three more seconds.
   When the visitor looks, the palace's outline stands among the trunks for about three seconds
-  and is gone. Nobody in the group notices. **FIKTION**: a foreshadowing of the time shift, drawn
-  as a plain long front with a raised middle block, not a reconstruction. Reduced motion fades it
-  in and out without the flicker. Gerold's talk at the car park (the Baumagazin, the fire of
+  and is gone. Nobody in the group notices. **FIKTION**: a foreshadowing of the time shift, not a
+  reconstruction. Since round twenty-one (R21-6) it is the palace's own silhouette, projected
+  from the footprint data the 1789 palace is built on (`public/data/palace/footprints.json`: the
+  corps de logis, its wings and the Ehrenhof pavilions, walls to the eaves and hipped roofs to
+  the ridge) as seen from the visitor's side, a faint glowing body with eaves, storey and corner
+  lines on the walls that face the visitor. It fades in over 0.9 s, holds 1.4 s and fades out
+  over 1 s. Reduced motion shows it without the flicker; reduced flash caps its brightness. Gerold's talk at the car park (the Baumagazin, the fire of
   1793) is the real exchange behind „Gerold Imhoff zuhören“.
 - **The first photo (R20-1).** After the talk Gerold asks for a group photo (`t2b`). The group
-  turns to the visitor, the photo prompt names the phone control, and a picture with the guide
+  turns to the visitor (since R21-5 the half circle opens towards the visitor and Gerold faces
+  them), the photo prompt names the phone control, and a picture with the guide
   in it scores at once (target `tour.gruppe`, anchored to his figure). Without a photo the tour
   sets out after 22 s. The deer are the second, harder picture.
 - **Less waiting (R20-1).** The group holds six seconds after the wind shot instead of sixteen.
@@ -179,8 +186,8 @@ measured times is in the pull request.
 - **The first fight (R20-14).** About half a minute after the arrival, mist rises at the water:
   three Nebellinge of the prologue tier (tier 0: 60 % life and damage, no re-forming). The staff
   prompt and then the dodge prompt name the control of the device in use. While the story flag
-  `combat.training` is set, no blow takes the visitor below 30 % of the life bar. The beat ends
-  with the last one undone, or by itself after 90 s. **FIKTION**, like every enemy.
+  `combat.training` is set, no blow takes the visitor below 30 % of the life bar. Since round
+  twenty-one the fight is a lesson (see below). **FIKTION**, like every enemy.
 - **The hand-over (R20-3).** One thing at a time: the level card carries the tour's completion
   („Die Führung abgeschlossen“, one card for both levels, with the Kartograf unlock on it), then
   the Relief-Blick card, then the title card of „Der Hof“, then Laub's brief alone with its
@@ -191,8 +198,8 @@ measured times is in the pull request.
 - **Touch (R20-8).** The tour starts with stick, look, Aktion, crouch, prone, lantern and the
   phone. The attack button comes with the staff (or as the shutter), Ausweichen with the first
   fight, Bannlicht, Zielen, Balsam, the abilities and Epoche when the tour is over. Epoche also
-  shows while it offers „Zur Gruppe“. On taller touch layouts the dialogue card clears the
-  resting stick and its label.
+  shows while it offers „Zur Gruppe“. On touch layouts taller than 820 px the dialogue card
+  clears the resting stick and its label; from 501 to 820 px it docks in the top band (R21-7).
 - **Small things.** One mouse hint at the start (R20-10). A rejoin lands inside the guide's
   resume radius and keeps his call-outs quiet through the fade; a teleport drops a pending stall
   tip (R20-12). The Felsenpfad stop's dialogue sits where every other stop's does (R20-13). No
@@ -200,6 +207,45 @@ measured times is in the pull request.
 - **Checked, unchanged (R20-16).** „Der Karlsbergweiher hier ist von der Schlossanlage
   geblieben.“ is sourced as a surviving feature ([sources](sources.md)); it states neither the
   pond's date nor its purpose, which the next two lines mark as open (decision 15).
+
+## The first fifteen minutes, round twenty-one (2026-12-08)
+
+Leftovers from the review of round twenty (TASK-241).
+
+- **The first fight is a lesson (R21-1, `t19`).** Three steps, run by the combat sim while
+  `combat.training` is set (`TRAINING_LESSON` in `src/systems/combat/sim.ts`):
+  1. *Strike.* „Zuschlagen: den Nebelling treffen“ with the attack control of the device in use.
+     The Nebellinge come close but do not attack. A hit leaves them at least half their life, so
+     the lesson's later steps still have someone to fight.
+  2. *Dodge.* After the first hit (or 12 s of fighting without one) the nearest Nebelling in
+     front of the visitor crouches for 1.6 s, a clear telegraph, before it lunges; the prompt
+     reads „Ausweichen, wenn er sich duckt“ with the dodge control. A roll during the crouch or
+     the lunge counts (event `combat:lesson` with `dodged: true`, prompt „Ausgewichen! Jetzt die
+     Nebellinge vertreiben“). A missed dodge gets one more lunge 2.2 s later; after two the
+     lesson moves on by itself (`helped: true`).
+  3. *Free.* Normal fighting until the three are undone. A visitor who never struck is prompted
+     again once the lesson frees them (about 18 s in) and the beat ends at 32 s; any visitor is
+     carried on at 45 s (90 s before). A bot with average timing clears the fight in about 9 s of game time with
+     perfect aim; a person needs about 20–30 s.
+  `combat.training` and the lesson flags are cleared on the beat's exit and when the tour is left;
+  no other fight sees them. The objective no longer carries a marker (it pointed at the empty
+  spawn point before the mist rose).
+- **No loot from training enemies (R21-2).** Enemy groups whose id starts with `tour.` drop
+  nothing (`isTrainingGroup`).
+- **Deer (R21-4).** See the deer stop above: the stop moves on within about 25 s of a flight,
+  and the chestnut prompt does not come after one.
+- **Group photo (R21-5).** The gathered group forms its half circle towards the visitor and Gerold
+  turns to them. Three stars need the group seen from the front (the lens within 80° of Gerold's
+  facing) and at least 60 % of the visitors in the frame; otherwise the shot keeps two stars and
+  the card says „Für drei Sterne: von vorn, mit der ganzen Gruppe im Bild.“ A small pose (a wave)
+  was not added: the walk bodies have no clip for it yet.
+- **Station-1 shimmer (R21-6).** The palace's own silhouette, see station 1 above.
+- **Layout at 842 × 596 (R21-7).** The photo result card keeps its place while that is free; when
+  the dialogue card, a touch control, the minimap, the vitals, the tracker or the prompt covers
+  it, it moves (its own column, the right edge, the left edge, across) and shrinks to 85 % or
+  72 % if it must (`src/systems/photo/cardPlace.ts`). On touch layouts from 501 to 820 px tall the
+  dialogue card docks in the top band. `e2e/touch-layout.spec.ts` checks both at 842 × 596
+  (keyboard and touch) and 667 × 375 touch.
 
 ## Between stops (TASK-231)
 
