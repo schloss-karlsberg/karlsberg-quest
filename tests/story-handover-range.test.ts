@@ -36,5 +36,6 @@ it('keeps proximity steps within reach of their NPC talk prompts across the camp
       checked.add(person.npc);
     }
   }
-  expect(checked).toEqual(new Set(['imhoff', 'liese', 'gardist-tor', 'gaertner', 'hanne', 'solld']));
+  // `soll`: the Balsam at his table in the Baumagazin yard (k4, 14 m round him)
+  expect(checked).toEqual(new Set(['imhoff', 'liese', 'gardist-tor', 'gaertner', 'hanne', 'solld', 'soll']));
 });
