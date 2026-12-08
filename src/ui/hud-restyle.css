@@ -710,6 +710,11 @@ html[data-kq-contrast] .kq-wm-dist {
     top: calc(66px + 58px * var(--kq-minimap-slot, 0));
     max-width: min(185px, 24vw);
   }
+  /* A payout under the map reaches the Bussole's corner (train 30 play check at 640×360): the
+     Bussole steps back while a notice is up; the compass band still points the way. */
+  html:not([data-kq-touch]) .kq-root:has(.kq-hud .kq-toasts .kq-notice:not(.kq-notice-out, [hidden])) .kqs-bussole {
+    opacity: 0;
+  }
   html:not([data-kq-touch]) .kq-hud :is(.kq-compass, .kq-dock-boss:has(.kqc-boss:not([style*='display: none']))),
   html:not([data-kq-touch]) .kq-root .kqc-tell {
     left: var(--kq-short-left);
