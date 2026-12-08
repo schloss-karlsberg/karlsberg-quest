@@ -19,8 +19,9 @@
  * lie flat with the lantern lit), 'parforce' (Ch. 2 "Die Flucht": the long paced chase).
  */
 import type { PathGraph } from './graph';
-import { type PlayerSense, type SenseTuning, type SenseWorld, hearRange, hollowness, look, sightRange } from './perception';
+import { type PlayerSense, type SenseTuning, type SenseWorld, hearRange, hollowness, lineOfSight, look, sightRange, TARGET_HEIGHT } from './perception';
 import { Rng } from './rng';
+import { PATROL_SNIFF, type PatrolNose } from './sniff';
 import type { TrackField, TrailBreak } from './tracks';
 
 /**
@@ -49,6 +50,7 @@ export type FinaleOutcome = 'gathered' | 'returned' | 'calmed' | 'faded';
 export interface SimWorld extends SenseWorld {
   /** Push a circle out of buildings. */
   collide?(x: number, z: number, r: number): { x: number; z: number };
+  scentClear?(a: XZ, b: XZ): boolean;
   bounds?(): { x0: number; z0: number; x1: number; z1: number };
   /** Snow: where no print can be laid (and a trail ends). Default: water only. */
   trailBreakAt?(x: number, z: number): TrailBreak;
@@ -106,6 +108,7 @@ export interface PackOptions {
   beats?: { a: XZ; b: XZ; speed?: number }[];
   /** Seconds after the start in which nobody notices the player (a patrol's reading window). */
   calm?: number;
+  nose?: PatrolNose;
 }
 
 /** How far (m) a lit or upright player may move from the patrol's start spot before its opening calm ends. */
@@ -138,6 +141,7 @@ export interface Agent {
   pathI: number;
   wait: number;
   sniffing: boolean;
+  noseUp?: boolean;
   /** Formation offset relative to the leader (right, forward) in m. */
   off: { r: number; f: number };
   node: number;
@@ -184,6 +188,7 @@ export type SimEvent =
   | { type: 'state'; from: PackState; to: PackState }
   | { type: 'horn'; signal: HornSignal; x: number; z: number }
   | { type: 'bay'; idx: number; kind: 'howl' | 'bark' | 'growl' }
+  | { type: 'sniff'; idx: number; duration: number; teach: boolean }
   | { type: 'caught'; by: number; soft?: boolean }
   | { type: 'drive-retreat' }
   /** Snow: the pack picked up / lost your trail. */
@@ -282,6 +287,17 @@ export class PackSim {
   stateTime = 0;
   /** A landing chestnut still sends a hound to investigate the actual sound. */
   private patrolDistracted = false;
+  private readonly sniffRng: Rng;
+  private sniffAt = 0;
+  private sniffEnd = 0;
+  private nextSniff = 0;
+  private sniffStart = 0;
+  private sniffs = 0;
+  private sniffReady: number | null = null;
+  private sniffHound: Agent | null = null;
+  private noseOnSideBeat = false;
+  private fightingUntil = 0;
+  private fightHeard = false;
   /** Seconds a patrol that has just calmed down keeps overlooking a frozen player. */
   private settleT = 0;
   /**
@@ -351,6 +367,7 @@ export class PackSim {
     makeCtl?: MakeController,
   ) {
     this.rng = new Rng(opt.seed);
+    this.sniffRng = new Rng(opt.seed ^ 0x551ff);
     this.tune = makeTuning(opt);
     this.origin = { x: player.x, z: player.z };
     this.howlT = this.rng.range(6, 14);
@@ -429,6 +446,86 @@ export class PackSim {
   /** Read-only view for the HUD alert meter: the share (1 → 0) of the settle after a calmed growl. */
   get settleLeft(): number {
     return Math.max(0, Math.min(1, this.settleT / PATROL_SETTLE_SECONDS));
+  }
+
+  /** Remaining share of the warning and sniff, for the patrol chip. */
+  get sniffLeft(): number {
+    return this.sniffHound ? (this.sniffEnd - this.time) / (this.sniffEnd - this.sniffStart) : 0;
+  }
+
+  get sniffActive(): boolean {
+    return this.sniffHound !== null && this.time >= this.sniffAt;
+  }
+
+  private finishSniff(): void {
+    if (!this.sniffHound) return;
+    this.sniffHound.noseUp = false;
+    this.sniffHound = null;
+    const gap = this.opt.gentle ? PATROL_SNIFF.gentleGap : PATROL_SNIFF.gap;
+    this.nextSniff = this.sniffs >= (this.opt.nose?.single ? 1 : PATROL_SNIFF.limit) ? Infinity : Math.max(this.time, this.sniffEnd) + gap + this.sniffRng.range(0, PATROL_SNIFF.jitter);
+  }
+
+  private clearPath(a: Agent, p: PlayerSense): boolean {
+    return this.world.scentClear?.(a, p) !== false && lineOfSight(this.world, a.x, a.y + 0.75, a.z, p.x, p.y + TARGET_HEIGHT[p.stance], p.z, 0.5) > 0;
+  }
+
+  private patrolGrowl(a: Agent, p: XZ): void {
+    a.awareness = Math.max(a.awareness, 0.3);
+    this.lastNoise = this.lastKnown = { x: p.x, z: p.z };
+    this.contactAge = 0;
+    this.setState('suspicious');
+  }
+
+  /** Swings and impacts within earshot alert a calm patrol once per fight. */
+  fightNoise(x: number, z: number, p: PlayerSense): void {
+    if (!PATROL_SNIFF.enabled || !this.opt.nose || this.mode !== 'patrol' || p.flying || p.stance === 'prone') return;
+    const quiet = this.opt.nose.quietFight;
+    if (quiet && Math.hypot(x - quiet.x, z - quiet.z) <= quiet.radius) return;
+    if (this.time >= this.fightingUntil) this.fightHeard = false;
+    const hound = this.hounds.find((a) => Math.hypot(a.x - x, a.z - z) <= NOISE.range &&
+      this.clearPath(a, { ...p, x, z, y: this.world.heightAt(x, z) }));
+    if (!hound) return;
+    this.fightingUntil = this.time + PATROL_SNIFF.fightQuiet;
+    if (this.fightHeard || this.state !== 'calm' || this.calmT > 0 || this.settleT > 0) return;
+    this.fightHeard = true;
+    this.patrolGrowl(hound, p);
+  }
+
+  private stepSniff(p: PlayerSense, first: boolean, staged: boolean): void {
+    if (!PATROL_SNIFF.enabled || !this.opt.nose || this.mode !== 'patrol') return;
+    if (staged || this.state !== 'calm' || this.caught || this.calmT > 0 || this.settleT > 0) {
+      this.finishSniff();
+      return;
+    }
+    const a = this.sniffHound;
+    const sneaking = !p.lanternLit && p.stance === 'crouch' && !p.flying;
+    if (a) {
+      if (this.time >= this.sniffEnd) this.finishSniff();
+      else if (this.sniffActive && sneaking && p.speed > FREEZE_SPEED &&
+          Math.hypot(a.x - p.x, a.z - p.z) <= PATROL_SNIFF.range && this.clearPath(a, p)) {
+        this.patrolGrowl(a, p);
+      }
+      return;
+    }
+    if (!sneaking || this.time < this.nextSniff) return;
+    const nose = this.hounds[this.opt.nose.hound];
+    if (!nose || nose.scatterT || Math.hypot(nose.x - p.x, nose.z - p.z) > PATROL_SNIFF.range ||
+        this.hounds.some((h) => Math.hypot(h.x - p.x, h.z - p.z) <= FREEZE_SEEN) || !this.clearPath(nose, p)) {
+      this.sniffReady = null;
+      return;
+    }
+    this.sniffReady ??= this.time + this.sniffRng.range(0, PATROL_SNIFF.approachJitter);
+    if (this.time < this.sniffReady) return;
+    this.sniffReady = null;
+    this.sniffs++;
+    const lead = first ? PATROL_SNIFF.firstWarning : PATROL_SNIFF.warning;
+    this.sniffStart = this.time;
+    this.sniffAt = this.time + lead;
+    const duration = lead + (this.opt.gentle ? PATROL_SNIFF.gentleDuration : PATROL_SNIFF.duration);
+    this.sniffEnd = this.time + duration;
+    this.sniffHound = nose;
+    nose.noseUp = true;
+    this.emit({ type: 'sniff', idx: this.agents.indexOf(nose), duration, teach: first });
   }
 
   get leader(): Agent {
@@ -517,6 +614,7 @@ export class PackSim {
   setState(to: PackState, quiet = false): void {
     if (to === this.state) return;
     const from = this.state;
+    this.finishSniff();
     quiet ||= this.pacedHorns;
     this.state = to;
     this.stateTime = 0;
@@ -558,7 +656,7 @@ export class PackSim {
   }
 
   /** Advance one fixed step. Returns the events of this step. */
-  update(dt: number, p: PlayerSense): SimEvent[] {
+  update(dt: number, p: PlayerSense, firstSniff = false, staged = false): SimEvent[] {
     this.time += dt;
     this.stateTime += dt;
     this.tracks?.tick(dt);
@@ -587,6 +685,7 @@ export class PackSim {
     } else if (!this.ctl?.step?.(dt, p)) {
       this.perceive(dt, p);
       if (!this.ctl?.think?.(dt, p)) this.think(dt, p);
+      this.stepSniff(p, firstSniff, staged);
       if (!this.frozen)
         for (const a of this.agents) {
           if (a.lunge) continue;
@@ -786,7 +885,11 @@ export class PackSim {
       const eyeY = a.y + (pik ? 2.7 : 0.75);
       const fov = st === 'chasing' ? 230 : st === 'searching' ? 180 : pik ? 110 : 140;
       const s = look(w, { x: a.x, z: a.z, eyeY, heading: a.heading, fovDeg: fov, nearSense: pik ? 1.5 : 2.5 }, p, baseRange * alertMul * (pik ? 1.1 : 1));
-      a.sees = waterSafe ? s.strength * 0.3 : s.strength;
+      // The detached nose is reading scent. Closing its distance to a sneak route cannot
+      // turn its eyes into a second, unannounced detector on that route.
+      const scentOnly = this.mode === 'patrol' && this.noseOnSideBeat && !pik &&
+        a.idx === this.opt.nose?.hound && hidden && s.dist > FREEZE_SEEN;
+      a.sees = scentOnly ? 0 : waterSafe ? s.strength * 0.3 : s.strength;
       const sees = frozen && s.dist > FREEZE_SEEN ? 0 : a.sees;
       const hearR = hr * (pik ? 0.7 : 1);
       const heard = s.dist < hearR && !waterSafe;
@@ -887,6 +990,10 @@ export class PackSim {
   private act(a: Agent, dt: number, p: PlayerSense): void {
     const T = this.tune;
     const pik = a.kind === 'pikeur';
+    if (a === this.sniffHound) {
+      a.speed = Math.max(0, a.speed - dt * 4);
+      return;
+    }
     if (a.wait > 0) {
       a.wait -= dt;
       a.speed = Math.max(0, a.speed - dt * 8);
@@ -901,7 +1008,7 @@ export class PackSim {
       case 'calm':
         // sentry beats (K2 sneak, playtest round 5): with `beats`, each hound walks its own line
         // across the way and back, so a straight walk meets a cone and has to wait or go round
-        if (!pik && this.onBeats) this.sentry(a, dt, T.speed.patrol);
+        if (!pik && this.onBeats) this.sentry(a, dt, T.speed.patrol, p);
         else if (a === this.leader) this.patrol(a, dt, pik ? T.pikeurSpeed.patrol : T.speed.patrol);
         else this.follow(a, dt);
         break;
@@ -960,9 +1067,16 @@ export class PackSim {
   }
 
   /** A sentry: back and forth on its beat (`opt.beats[idx]`), a look-round at each end. */
-  private sentry(a: Agent, dt: number, speed: number): void {
+  private sentry(a: Agent, dt: number, speed: number, p: PlayerSense): void {
     const beats = this.opt.beats!;
-    const b = beats[a.idx % beats.length]!;
+    let b = beats[a.idx % beats.length]!;
+    const nose = PATROL_SNIFF.enabled ? this.opt.nose : undefined;
+    if (nose?.beat && a.idx === nose.hound) {
+      const side = !p.lanternLit && p.stance === 'crouch';
+      if (side !== this.noseOnSideBeat) a.target = null;
+      this.noseOnSideBeat = side;
+      if (side) b = nose.beat;
+    }
     // the hound starts at the end nearer to it, then turns at each end
     if (!a.target) {
       const toA = Math.hypot(b.a.x - a.x, b.a.z - a.z);

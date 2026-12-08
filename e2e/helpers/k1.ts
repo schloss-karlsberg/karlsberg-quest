@@ -85,6 +85,11 @@ export const HELPERS = `(() => {
       if (k.ctx.ui.modals.count > 0) break;
       // Stop for an automatic memory so its scripted assertions can read it at the gate.
       if (k.chronik.echo().id) break;
+      if (document.querySelector('[data-testid="hunt-meter"][data-cue="sniff"]')) {
+        h.upd(10);
+        mark = { x: p.x, z: p.z, i };
+        continue;
+      }
       h.face(x, z);
       for (const c of keys) inp.simulate(c, true);
       // short strides near the goal (one stride of 10 updates is 0.5–1 m)

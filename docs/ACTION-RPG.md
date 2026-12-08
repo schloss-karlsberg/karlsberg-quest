@@ -2245,3 +2245,24 @@ wake spot does not start the departure. The two Karlslust parforce legs and the 
 hunt use the same corridor rule. On the shipped routes it covers the Karlslust cache
 `poi.k1-karlslust.3` on the first leg, no optional group on the second, and `k2.lichter.1`
 and `k2.lichter.2` in February, including their escorts and waves.
+
+### Sniffing hounds
+
+On a sneak patrol one sentry takes a short beat beside the marked approach while the
+player crouches with the lantern out. The nose stops with its head up. Its direction marker,
+caption and the nose chip appear together before the 2.5-second sniff. The first announcement
+lasts 2.5 seconds and teaches stillness, with subsequent announcements lasting 1.25 seconds.
+The game waits at least 7 seconds plus a seeded offset before repeating. Gentle mode shortens
+the sniff to 1.5 seconds and raises that wait to 14 seconds.
+
+An unlit, crouched player moving above 0.2 m/s within 14 m and on a clear line can draw the
+ordinary three-second growl. Prone movement stays hidden. A hound within 20 m of a staff swing
+or combat impact can also warn once per fight. The Zwinger Streuner encounter ground is exempt.
+The kennel release and the 1796 lie-down keep their own rules.
+
+| Sneak patrol | Nose | Side beat (x/z) |
+| --- | --- | --- |
+| Karlslust | Diane | 1848/282 to 1848/292 |
+| February | Diane | 1473/−570 to 1477/−573 |
+| July garden | Sultan | 1299/−1228 to 1301/−1232 |
+| Zwinger | Diane | 1273/−1460 to 1276/−1462 |

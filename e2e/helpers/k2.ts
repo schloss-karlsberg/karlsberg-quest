@@ -232,6 +232,7 @@ export async function walk(page: Page, pts: [number, number][], o: { sprint?: bo
             }
           }
         }
+        if (document.querySelector('[data-testid="hunt-meter"][data-cue="sniff"]')) go = false;
         P.yaw = yaw;
         k.ctx.input.simulate('KeyW', go);
         k.ctx.input.simulate('ShiftLeft', !!o.sprint);

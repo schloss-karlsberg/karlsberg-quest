@@ -183,6 +183,24 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   }, ALLEE);
   expect((await meterState(page)).cue).toBe('growl');
   expect(await page.evaluate(() => (window as unknown as { kqHints: number }).kqHints)).toBe(1);
+
+  await page.evaluate((a) => {
+    const k = window.kq!;
+    k.hunt!.stop();
+    k.hunt!.start({ x: a.x, z: a.z, radius: 30, hounds: 3, pikeur: false, seed: 4 });
+    const pack = k.hunt!.sim()!;
+    pack.opt.nose = { hound: 0 };
+    pack.frozen = true;
+    k.lantern!.toggle(false);
+    k.ctx.player.setStance('crouch');
+    k.hunt!.placeInView(0, 10, 125);
+    k.step(10);
+  }, ALLEE);
+  expect(await meterState(page)).toMatchObject({ cue: 'sniff', label: 'Schnüffelt · still', pulse: false });
+  await drawOnce(page);
+  await expect(page.locator('.kq-hunt-nose')).toBeVisible();
+  await expect(page.locator('.kq-subtitles .line').filter({ hasText: '[Schnüffeln]' })).toHaveCount(1);
+  await check(page, info, 'sniff', sizes, true);
 }
 
 test('hunt meter: keyboard states fit at 640×360 and 1280×720', async ({ page }, info) => {

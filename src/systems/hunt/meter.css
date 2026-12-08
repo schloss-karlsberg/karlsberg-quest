@@ -63,3 +63,8 @@ html[data-kq-contrast] .kq-hunt-meter .kq-court-eye svg path {
     translate: calc(20px / var(--kq-t-hud-zoom));
   }
 }
+
+.kq-hunt-meter:not([data-cue='sniff']) .kq-hunt-nose,
+.kq-hunt-meter[data-cue='sniff'] :is(.kq-hunt-lids, .kq-hunt-lashes, .kq-hunt-pupil) {
+  display: none;
+}

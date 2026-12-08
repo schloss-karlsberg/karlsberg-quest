@@ -120,6 +120,8 @@ describe('campaign markers with the active hunt', () => {
       step();
       const sim = update.mock.contexts.at(-1) as PackSim | undefined;
       if (sim && sim.calmT === 0) for (const hound of sim.hounds) {
+        // The nose deliberately comes within sniffing distance of the marker.
+        if (crouch && hound.idx === sim.opt.nose?.hound) continue;
         const distance = Math.hypot(hound.x - player.position.x, hound.z - player.position.z);
         clearance = Math.min(clearance, distance - sim.opt.sight);
       }

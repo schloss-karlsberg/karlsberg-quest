@@ -42,6 +42,8 @@ import type { PlayerSense } from './perception';
 import { KENNEL_GATE_NEAR, KENNEL_YARD, KennelGate, gateFrame, kennelPromptAt } from './kennelGate';
 import { DriveMode, FinaleMode, KENNEL_DOOR_S, KennelMode, ParforceMode, StandMode, makeMode } from './modes';
 import { hashSeed } from './rng';
+import { lineFree } from '../../world/route';
+import { patrolNose } from './sniff';
 import { type Agent, type HornSignal, MAX_HOUNDS, type PackMode, type PackOptions, PackSim, type PackState, type SimEvent, type SimWorld, type XZ, headingTo } from './sim';
 import { TrackVisuals } from './trackVisuals';
 import { type PackReading, TrackField, type TrailBreak, ageWord, compassWord } from './tracks';
@@ -290,6 +292,7 @@ class Hunt {
   readonly meter = new HuntAlertMeter();
   private readonly meterMem = new MeterMemory();
   private meterView: MeterView | null = null;
+  private taughtSniff = false;
   sim: PackSim | null = null;
   /** Sight cones on the ground (K2 sneak: flags['hunt.cones']). */
   private readonly cones = new SightCones();
@@ -437,6 +440,8 @@ class Hunt {
       }
     });
     // the Bannlicht flare scatters the hounds in its cone for 4 s (they are never damaged)
+    ev.on('combat:swing', ({ x, z }) => this.fightNoise(x, z));
+    ev.on('combat:hit', ({ x, z }) => this.fightNoise(x, z));
     ev.on('combat:bann', ({ x, z, yaw, range, angle }) => {
       const n = this.sim?.scatter(x, z, yaw, range, angle, 4) ?? 0;
       if (n > 0) this.caption('scatter', ctx.t('combat.hounds'), 30, 2800);
@@ -759,6 +764,7 @@ class Hunt {
       gentle: mode.gentle,
       rauhnacht: mode.rauhnacht,
       mode: o.mode ?? 'patrol',
+      nose: patrolNose(ctx.era.current, { x, z }),
       target: o.target ?? null,
       via: o.via ?? [],
       from: o.from ?? null,
@@ -819,6 +825,7 @@ class Hunt {
     this.returnTo = null;
     if (!s) return;
     this.sim = null;
+    this.meter.el.dataset.cue = 'hidden';
     this.slice().alert = 0;
     if (!silent) this.fading = { agents: s.agents, state: s.state, t: 0 };
     this.ctx.events.emit('hunt:alert', { level: 0, state: 'calm' });
@@ -854,6 +861,8 @@ class Hunt {
       surfaceAt: (x, z) => w.surfaceAt(x, z),
       coverAt: (x, z) => w.coverAt(x, z),
       obstacleAt: obstacle,
+      scentClear: (a, b) => lineFree(a.x, a.z, b.x, b.z,
+        (x, z) => w.collider.hits(x, z, 0.18, w.heightAt(x, z)), 0.25),
       collide: (x, z, r) => w.collider.resolve(x, z, r),
       bounds: () => w.bounds(),
       trailBreakAt: this.trailBreakAt,
@@ -944,6 +953,11 @@ class Hunt {
     T.addTrail(path, T.now, num('step', 1.4), num('depth', 1), num('hold', 0), (x, z) => !this.trailBreakAt(x, z));
   }
 
+  private fightNoise(x: number, z: number): void {
+    if (!this.sim?.opt.nose || this.ctx.ui.hud.staged) return;
+    this.sim.fightNoise(x, z, this.playerSense());
+  }
+
   private playerSense(): PlayerSense {
     const pl = this.ctx.player;
     return {
@@ -990,7 +1004,7 @@ class Hunt {
         const lead = this.ctx.ui.hud.questLead;
         sim.ctl.guidePlayer(dt, player, lead?.story ? lead.target : null, this.ctx.player.pushed);
       }
-      const evs = sim.update(dt, player);
+      const evs = sim.update(dt, player, !this.taughtSniff, this.ctx.ui.hud.staged);
       // before the events: the first growl's hint replaces the growl's own „[Knurren]“ caption,
       // which the same step's bay event would otherwise put up first
       this.updateMeter(sim);
@@ -1269,7 +1283,8 @@ class Hunt {
     const s = ctx.settings.state;
     const view = huntMeterView(sim, this.meterMem, { reducedMotion: s.reducedMotion, reducedFlash: s.reducedFlash === true, staged: ctx.ui.hud.staged });
     this.meterView = view;
-    ctx.ui.cards.patrolReading = view.cue === 'growl' || view.cue === 'settle' || view.cue === 'clear';
+    if (this.meter.el.dataset.cue !== view.cue) this.meter.el.dataset.cue = view.cue;
+    ctx.ui.cards.patrolReading = view.cue === 'sniff' || view.cue === 'growl' || view.cue === 'settle' || view.cue === 'clear';
     if (!view.teach) return;
     // the plain „[Knurren]“ of the same growl would only repeat the first word
     this.captionAt.set('hunt.sound.growl', ctx.loop.time);
@@ -1359,6 +1374,16 @@ class Hunt {
         this.caption(`horn-${e.signal}`, hornText, 1.5, 4200);
         // the glowing brass horn of a Pikeur in plain view is its own visual cue
         this.arrow('horn', e.x, e.z, ctx.t('hunt.arrow.horn'), 3.2, !sim?.pikeur);
+        break;
+      }
+      case 'sniff': {
+        const a = sim.agents[e.idx]!;
+        this.audio.pant(this.pos3(a.x, a.z, 0.8), 0.2, true);
+        this.arrow('hound', a.x, a.z, ctx.t('hunt.arrow.hound'), e.duration, true);
+        if (e.teach) {
+          this.taughtSniff = true;
+          ctx.ui.hud.subtitle('', ctx.t('hunt.sniff.hint'), e.duration * 1000);
+        } else this.caption('hunt.sound.sniff', ctx.t('hunt.sound.sniff'), 0, e.duration * 1000);
         break;
       }
       case 'bay': {

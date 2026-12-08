@@ -715,7 +715,7 @@ export class PackVisuals {
       if (o.dissolve >= 0) target = Math.min(target, o.dissolve < (a.idx + (a.kind === 'pikeur' ? n : 0) + 1) / (n + 2) ? 1 : 0);
       v.presence += (target - v.presence) * (o.snap && o.dissolve < 0 ? 1 : Math.min(1, dt * (target > v.presence ? 1.2 : 2.5)));
       if (a.gone > 0) v.presence = Math.min(v.presence, 1 - a.gone);
-      v.sniff += ((a.sniffing ? 1 : 0) - v.sniff) * (o.snap ? 1 : Math.min(1, dt * 4));
+      v.sniff += ((a.noseUp ? -0.65 : a.sniffing ? 1 : 0) - v.sniff) * (o.snap || o.reducedMotion ? 1 : Math.min(1, dt * 4));
       // blinking
       v.blinkT -= dt;
       if (v.blinkT <= 0) {
