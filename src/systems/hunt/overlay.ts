@@ -66,17 +66,24 @@ function setArrowOpacity(arrow: Arrow, opacity: number): void {
 
 const COMPACT_ARROW_BLOCKERS = '.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line';
 
-function compactArrowY(x: number, y: number, height: number, blockers: readonly DOMRect[]): number {
-  // The arrow extends 22 px up, and its label ends 44 px below the anchor.
-  const relevant = blockers.filter((box) => x + 34 > box.left && x - 34 < box.right);
-  const candidates = [y, 26, height - 48, ...relevant.flatMap((box) => [box.top - 48, box.bottom + 26])];
-  let nearest = y;
+function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly DOMRect[]): { x: number; y: number } | null {
+  // Reserve the rotated icon, its label and a four-pixel gap around both.
+  const side = 36;
+  const above = 36;
+  const below = 52;
+  const xs = [x, ...blockers.flatMap((box) => [box.left - side, box.right + side])];
+  const ys = [y, above, height - below, ...blockers.flatMap((box) => [box.top - below, box.bottom + above])];
+  let nearest: { x: number; y: number } | null = null;
   let distance = Infinity;
-  for (const candidate of candidates) {
-    if (candidate < 26 || candidate > height - 48 || Math.abs(candidate - y) >= distance) continue;
-    if (relevant.some((box) => candidate + 44 > box.top && candidate - 22 < box.bottom)) continue;
-    nearest = candidate;
-    distance = Math.abs(candidate - y);
+  for (const px of xs) for (const py of ys) {
+    if (px < side || px > width - side || py < above || py > height - below) continue;
+    // Keep a sound on its original side of the screen and prefer a slide along that edge.
+    if ((px < width / 2) !== (x < width / 2)) continue;
+    const cost = Math.hypot(1.3 * (px - x), py - y);
+    if (cost >= distance || blockers.some((box) =>
+      px + side > box.left && px - side < box.right && py + below > box.top && py - above < box.bottom)) continue;
+    nearest = { x: px, y: py };
+    distance = cost;
   }
   return nearest;
 }
@@ -237,8 +244,13 @@ export class HuntOverlay {
         const r = (a.angle * Math.PI) / 180;
         const x = w / 2 + Math.sin(r) * w * 0.4;
         const y = h / 2 - Math.cos(r) * h * 0.36;
-        a.el.style.left = `${x.toFixed(1)}px`;
-        a.el.style.top = `${(blockers ? compactArrowY(x, y, h, blockers) : y).toFixed(1)}px`;
+        const position = blockers ? compactArrowPosition(x, y, w, h, blockers) : { x, y };
+        if (!position) {
+          setArrowOpacity(a, 0);
+          continue;
+        }
+        a.el.style.left = `${position.x.toFixed(1)}px`;
+        a.el.style.top = `${position.y.toFixed(1)}px`;
         if (a.svg) a.svg.style.transform = `rotate(${a.angle.toFixed(1)}deg)`;
       }
       setArrowOpacity(a, Math.max(0, Math.min(1, (a.life / a.ttl) * 2)));

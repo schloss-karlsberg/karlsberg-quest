@@ -226,10 +226,11 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
 
   await page.evaluate(() => {
     const k = window.kq!;
+    k.step(310); // Let the five-second payout finish before inspecting the sound captions.
     // Reverse the viewing direction so the pack is behind on the left.
     k.teleport(1452, -640, 200);
-    for (let i = 0; i < 3; i++) k.hunt!.placeInView(i, 18 + i, -140);
     k.hunt!.horn('search');
+    for (let i = 0; i < 3; i++) k.hunt!.placeInView(i, 18 + i, -110);
     k.hunt!.setState('suspicious');
     k.step(1);
   });
