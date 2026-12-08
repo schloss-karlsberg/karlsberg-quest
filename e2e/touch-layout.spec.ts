@@ -436,8 +436,10 @@ test('keyboard HUD clears the vitals and the bottom edge at 640×360', async ({ 
 for (const { width, height, touch } of [
   { width: 640, height: 360, touch: false },
   { width: 667, height: 375, touch: true },
+  { width: 842, height: 596, touch: true },
+  { width: 1280, height: 720, touch: false },
 ]) {
-  test(`Bannlicht tracker rows fit beside the HUD at ${width}×${height}`, async ({ page }) => {
+  test(`Active tracker rows fit beside the HUD at ${width}×${height}`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     await logicPage(page);
     await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
@@ -453,8 +455,9 @@ for (const { width, height, touch } of [
     }, touch);
     let previous: string | undefined;
     for (const goal of [
-      { quest: 'q.k1.karlslust', objective: 'lichter', before: ['terrasse', 'rund', 'baeren'], name: 'Irrlichter bannen', x: 1795, z: 248 },
-      { quest: 'q.k1.lohn', objective: 'buch', before: ['soll', 'zeichen'], name: 'Schuldbuch bezwingen', x: 1240, z: -1254 },
+      { quest: 'q.k1.kleider', objective: 'rock', before: [], name: 'Rock', x: 760, z: -915, bann: false },
+      { quest: 'q.k1.karlslust', objective: 'lichter', before: ['terrasse', 'rund', 'baeren'], name: 'Irrlichter bannen', x: 1795, z: 248, bann: true },
+      { quest: 'q.k1.lohn', objective: 'buch', before: ['soll', 'zeichen'], name: 'Schuldbuch bezwingen', x: 1240, z: -1254, bann: true },
     ]) {
       await page.evaluate(({ goal, previous }) => {
         const k = window.kq!;
@@ -470,27 +473,32 @@ for (const { width, height, touch } of [
       const row = page.locator(`[data-quest="${goal.quest}"] [data-obj="${goal.objective}"]`);
       await expect(row).toBeVisible();
       await expect(row).toContainText(goal.name);
-      await expect(row).toContainText(touch ? 'Bannlicht antippen' : 'Bannlicht (G)');
+      if (goal.bann) await expect(row).toContainText(touch ? 'Bannlicht antippen' : 'Bannlicht (G)');
       const geometry = await row.evaluate((el) => {
         const text = el.querySelector<HTMLElement>('.kqq-tt')!;
         const r = el.getBoundingClientRect();
         const column = el.closest('.kq-tl')!.getBoundingClientRect();
-        const blockers = [...document.querySelectorAll('.kq-minimap, .kq-dock-vitals, .kq-prompt.show')];
+        const blockers = [...document.querySelectorAll('.kq-minimap, .kq-dock-vitals, .kq-prompt.show, .kq-compass, .kq-hunt-meter, .kq-toasts')];
         return {
+          width: r.width,
+          onScreen: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
           atMostTwo: text.offsetHeight <= Math.ceil(2 * Number.parseFloat(getComputedStyle(text).lineHeight)),
           whole: text.scrollWidth <= text.clientWidth + 1 && r.bottom <= column.bottom + 1,
           bounds: [r.top, r.bottom, column.bottom, document.querySelector('.kq-dock-vitals')?.getBoundingClientRect().top],
           overlaps: blockers.filter((other) => {
             const b = other.getBoundingClientRect();
-            return getComputedStyle(other).visibility === 'visible' &&
+            return other.checkVisibility() &&
               Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 &&
               Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1;
           }).map((other) => other.className),
         };
       });
-      expect(geometry, `${goal.quest} ${JSON.stringify(geometry.bounds)}`).toMatchObject({
-        atMostTwo: true, whole: true, overlaps: [],
+      expect.soft(geometry.width, goal.quest).toBeGreaterThanOrEqual(160);
+      expect.soft(geometry, `${goal.quest} ${JSON.stringify(geometry.bounds)}`).toMatchObject({
+        onScreen: true, ...(goal.bann && width <= 700 ? { atMostTwo: true } : {}), whole: true, overlaps: [],
       });
+      await drawOnce(page);
+      await info.attach(`tracker-${goal.objective}-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
     }
   });
 }
