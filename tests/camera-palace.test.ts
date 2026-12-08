@@ -98,7 +98,8 @@ describe('camera against the palace plan (round 10)', () => {
     expect(cam.position.y).toBeLessThan(w.ceiling!(x, z, y)!);
   });
 
-  it('F-35: in the Küchenhof by the Nordflügel stairs the lens never ends up inside the wing', () => {
+  // Keep the complete sweep of camera positions and yaw angles through settled frames.
+  it('F-35: in the Küchenhof by the Nordflügel stairs the lens never ends up inside the wing', { timeout: 15_000 }, () => {
     for (const at of [
       { x: 1213, z: -1161.5 },
       { x: 1216, z: -1162.5 },

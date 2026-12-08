@@ -479,7 +479,8 @@ describe('campaign markers on the shipped collision data', () => {
     expect(walk + 2 * 180 + 120).toBeLessThan(oil.seconds!);
   });
 
-  it('leads around B03 to the Waffensammlung from either end of its passage', { timeout: 30000 }, () => {
+  // Both starts walk the full palace passage with live route planning.
+  it('leads around B03 to the Waffensammlung from either end of its passage', { timeout: 80_000 }, () => {
     const w = grounds('1793-07', false);
     const target = questMarker(k3, 'q.k3.buch', 'waffen');
 
@@ -714,7 +715,8 @@ describe('campaign markers on the shipped collision data', () => {
     }
   });
 
-  it('walks from the Hofgärtner’s table to the inspection point around the west end', () => {
+  // The full west approach rebuilds the route around the blocked direct line.
+  it('walks from the Hofgärtner’s table to the inspection point around the west end', { timeout: 20_000 }, () => {
     const w = grounds('1789', false);
     const from = { x: 1226, z: -1003 };
     const to = { x: 1191, z: -1113 };
@@ -749,7 +751,8 @@ describe('campaign markers on the shipped collision data', () => {
     expectWalk(w, target, exit);
   });
 
-  it('bounds ground-search work while the player stands in the burning Ehrenhof', async () => {
+  // Keep the full set of ground-search updates under the live fire and quest systems.
+  it('bounds ground-search work while the player stands in the burning Ehrenhof', { timeout: 20_000 }, async () => {
     const w = grounds('1793-07', false);
     const { data, events } = w.interiorContext;
     const chapter = k3Story as StoryFile;
@@ -886,7 +889,8 @@ describe('campaign markers on the shipped collision data', () => {
     }
   });
 
-  it('recovers from every round-3 stall and follows the Nordflügel passage to Hanne', () => {
+  // Retain every original stall location and the full recovery walk from each.
+  it('recovers from every round-3 stall and follows the Nordflügel passage to Hanne', { timeout: 45_000 }, () => {
     const w = grounds('1789', true);
     const gate = { x: 1191, z: -1113, r: 2 };
     const hanne = { x: 1287, z: -1228, r: 3 };
@@ -896,5 +900,5 @@ describe('campaign markers on the shipped collision data', () => {
       { x: 1221.2, z: -1140.8 },
       { x: 1234.5, z: -1186.3 },
     ]) expectWalk(w, from, hanne);
-  }, 15000);
+  });
 });

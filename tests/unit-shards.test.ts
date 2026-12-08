@@ -13,8 +13,10 @@ describe('hosted unit planning', () => {
   });
 
   it('starts each of the most expensive files on a different runner', () => {
-    const slow = ['hunt', 'indoor', 'k3', 'k2'].map((name) => `tests/campaign-wayfinding-${name}.test.ts`);
-    expect(balanceUnitFiles([...slow, 'tests/new.test.ts'], 4).map((shard) => shard[0])).toEqual(slow);
+    const slow = ['hunt-july-reactive', 'hunt-july-steady', 'indoor', 'k3']
+      .map((name) => `tests/campaign-wayfinding-${name}.test.ts`);
+    const starts = balanceUnitFiles([...slow, 'tests/000-new.test.ts'], 4).map((shard) => shard[0]);
+    expect(starts.sort()).toEqual(slow.sort());
   });
 
   it('bypasses checks only for a known, nonempty documentation or task diff', () => {

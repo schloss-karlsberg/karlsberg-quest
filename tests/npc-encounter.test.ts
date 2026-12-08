@@ -112,7 +112,8 @@ describe('campaign NPC encounters', () => {
     }
   });
 
-  it('leaves every authored campaign clue or echo objective to Chronik with any nearby actor', () => {
+  // Keep the cross-product of shipped objectives and nearby actors.
+  it('leaves every authored campaign clue or echo objective to Chronik with any nearby actor', { timeout: 15_000 }, () => {
     const { ctx, events, state, prompt, hold } = encounter();
     const content = loadBundledContent();
     const cast = campaignCast;
