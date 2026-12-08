@@ -254,12 +254,14 @@ export async function examineAt(page: Page, id: string, at: [number, number], o:
           const { cards } = k.ctx.ui;
           // Read the requested page at its source, before walking into a talk prompt that
           // can legitimately keep the page queued. A preceding page can leave a card gap.
-          for (let i = 0; i < 120 && cards.showing !== `clue:${id}`; i++) {
+          // An object that is not the save's first find leaves a note, not a page (round 22): a
+          // chapter booted by itself pages here, one continued from the chapter before does not.
+          for (let i = 0; i < 120 && cards.showing !== `clue:${id}` && (i < 8 || cards.hasModal(`clue:${id}`)); i++) {
             if (k.story.choice()) break;
             if (modals.count > 0) modals.closeAll();
             k.step(1);
           }
-          if (cards.showing !== `clue:${id}`) {
+          if (cards.showing !== `clue:${id}` && cards.hasModal(`clue:${id}`)) {
             throw new Error(`${id}: requested page did not open (${JSON.stringify({
               pending: cards.pending, showing: cards.showing, holds: cards.holdReasons(),
               prompt: k.ctx.ui.hud.promptShown(), pause: [...k.ctx.pause.reasons],
