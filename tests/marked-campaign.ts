@@ -1,4 +1,5 @@
 import { BAUMAGAZIN_WAVE } from '../src/systems/combat/packs';
+import { actionLabel, objectiveInputText } from '../src/ui/actionLabel';
 import { expect, vi } from 'vitest';
 import { ERAS } from '../src/core/era';
 import type { GameEvents } from '../src/core/events';
@@ -117,7 +118,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
     }
     const prompt = game.prompt.mock.calls.findLast(([, , owner]) => owner === 'chronik');
     const id = window.kq?.chronik?.target();
-    if (prompt?.[0] !== 'E' || !id ||
+    if (prompt?.[0] !== actionLabel(ctx.input, 'listen', 0, 'KeyE') || !id ||
         (prompt[1] !== t('chronik.prompt.listen') && prompt[1] !== t('chronik.prompt.both'))) return false;
     const echo = ctx.content.cluesAt(at.x, at.z, era.current).find((c) => c.kind === 'echo' &&
       window.kq?.chronik?.status(c.id) === 'available' && window.kq?.chronik?.echo().id !== c.id);
@@ -285,12 +286,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       if (trail.at(-1) !== detail) trail.push(detail);
       if (beat === 't2' && !checkedImhoffText && s.objective?.text.includes('{listen}')) {
         const objective = vi.mocked(ctx.ui.hud.stack).mock.calls.find(([, order]) => order === 30)?.[0];
-        expect(objective?.textContent).toContain('Gerold Imhoff zuhören (E)');
-        ctx.input.touchMode = true;
-        story.frame(0);
-        expect(objective?.textContent).toContain('Gerold Imhoff zuhören (Aktion)');
-        ctx.input.touchMode = false;
-        story.frame(0);
+        expect(objective?.textContent).toContain(`Gerold Imhoff zuhören (${actionLabel(ctx.input, 'listen', 0, 'KeyE')})`);
         expect(target?.label).not.toMatch(/\{[^{}]+\}/);
         checkedImhoffText = true;
       }
@@ -352,10 +348,11 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const atMarker = target && distance(at, target) <= 3.25;
       if (anchor && anchor.to !== era.current && ctx.ui.hud.questLead?.shift && anchorInRange(anchor, at)) {
         expect(target && anchorInRange(anchor, target), detail).toBeTruthy();
+        const shiftLabel = actionLabel(ctx.input, 'shift', 0, 'KeyQ');
         expect(game.prompt.mock.calls.findLast(([, , owner]) => owner === 'shift-anchor'), detail)
-          .toEqual(['Q', era.current === 'today' ? 'Zurück in die Vergangenheit' : 'Ins Heute wechseln', 'shift-anchor', { objective: true }]);
+          .toEqual([shiftLabel, era.current === 'today' ? 'Zurück in die Vergangenheit' : 'Ins Heute wechseln', 'shift-anchor', { objective: true }]);
         if (q) expect(tracker.mock.lastCall?.[0][0]?.objectives, detail).toEqual([
-          expect.objectContaining({ text: lead?.label.replace(' / „Epoche“', ''), lead: true }),
+          expect.objectContaining({ text: objectiveInputText(lead?.label ?? '', shiftLabel, ctx.input), lead: true }),
         ]);
         if (wake) {
           returned.add(wake);

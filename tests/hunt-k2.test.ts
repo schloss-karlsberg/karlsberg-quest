@@ -316,6 +316,56 @@ describe('the K2 patrol gives a reading window (round 14, R14-3)', () => {
     expect(seen).toBe(true);
   });
 
+  // Round 21 review: in the July garden a walker who kept walking after the growl and got out of
+  // earshot inside the three seconds was let go, and reached the gate.
+  it.each(['walks on', 'stops'] as const)('a growl that is walked away from still brings the hounds (%s)', (reaction) => {
+    const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, sight: 24, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS });
+    const me = player({ x: 1500, z: -545, speed: 3.2, noise: 0.45, visibility: 1, lanternLit: false });
+    const sim = new PackSim(meadow, null, o, me, null, makeMode);
+    for (let i = 0; i < 20 / DT && sim.state === 'calm'; i++) sim.update(DT, me);
+    expect(sim.state).toBe('suspicious');
+    if (reaction === 'stops') Object.assign(me, { speed: 0, noise: 0 });
+    for (let i = 0; i < 3.2 / DT; i++) {
+      // straight away from the beats at walking pace
+      if (reaction === 'walks on') me.z += 3.2 * DT;
+      sim.update(DT, me);
+    }
+    expect(sim.state).toBe(reaction === 'stops' ? 'calm' : 'chasing');
+  });
+
+  // Round 21 review: a walker who stopped at every growl and walked on two seconds after the calm
+  // crossed a whole patrol in a loop of growls (21 in one July garden run) and was never chased.
+  it.each(['impatient', 'patient'] as const)('stopping answers a growl, stop-and-go does not (%s)', (style) => {
+    const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, sight: 24, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS });
+    const walk = { stance: 'stand' as const, speed: 3.2, noise: 0.45, visibility: 1, lanternLit: false };
+    const still = { speed: 0, noise: 0, visibility: 1, lanternLit: false };
+    const me = player({ x: 1500, z: -545, ...walk });
+    const sim = new PackSim(meadow, null, o, me, null, makeMode);
+    let calmAt = -1;
+    let last = sim.state;
+    let growls = 0;
+    let chasedAt = -1;
+    const eye: number[] = [];
+    for (let i = 0; i < 60 / DT && chasedAt < 0; i++) {
+      const t = i * DT;
+      const waiting = style === 'impatient' ? t - calmAt < 2 : sim.alert > 0.01;
+      Object.assign(me, growls > 0 && (sim.state !== 'calm' || waiting) ? still : walk);
+      sim.update(DT, me);
+      if (sim.state !== last) {
+        if (sim.state === 'suspicious') growls++;
+        if (sim.state === 'calm') calmAt = t;
+        if (sim.state === 'chasing') chasedAt = t;
+        last = sim.state;
+      }
+      if (calmAt >= 0 && growls === 1) eye.push(sim.alert);
+    }
+    expect(growls).toBeGreaterThan(0);
+    if (style === 'impatient') expect(chasedAt).toBeGreaterThan(0);
+    else expect(chasedAt).toBe(-1);
+    // the eye drains over the settle instead of dropping to nothing at the calm
+    expect(eye[6]).toBeGreaterThan(0.25);
+  });
+
   it('the calm is a reading window, not a free pass: walking on lit and upright ends it', () => {
     const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS, calm: 12 });
     const me = player({ x: 1500, z: -542, lanternLit: true, visibility: 1, noise: 0.4, speed: 3.2 });

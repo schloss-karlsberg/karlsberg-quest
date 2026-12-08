@@ -57,6 +57,14 @@ updated: 2026-12-08
   upright and unlit at a growl calmed it in 3.0 s (twice); walking on toward the hounds was caught
   within 3 s; walking on along the route after the calm reached the Rondell uncaught. Crouching and the
   lantern were not tried individually by hand (the controller table in PR #213 covers them).
+- [ ] Repeat the Steinplatz payout on a short touch screen. Defeat the Steinbrecher, then pick up
+  the scorched page quickly while the Steinfraß warning, the Napoleon page and its history line
+  are still running. Expect the payout in the first gap after them (the runtime test measures
+  4.9–16.9 s depending on how soon the page is picked up) and Laub's Brunnen directions
+  („Eine Seite. In so einem Loch …“) only after the payout has gone. Also try it with an
+  earlier receipt or echo page in the shared slot. A required story line still holds the payout
+  until it ends (the 15.6 s in the review play above); only optional radio comments give way.
+  Say whether that wait reads as fair or whether the payout should cut in.
 
 ## Tour package (`feat/r20-tour-first-minutes`, 2026-12-08)
 

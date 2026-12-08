@@ -325,6 +325,35 @@ describe('quest route updates', () => {
 });
 
 describe('campaign markers on the shipped collision data', () => {
+  it('re-keys the route when a living target changes rooms', () => {
+    const w = grounds('1793-07', true);
+    const from = w.interiorContext.player.position;
+    const plan = w.walkingPlan!;
+    const route = new QuestRoute();
+    const search = vi.spyOn(route, 'next');
+    for (const room of plan.rooms) {
+      const start = w.roomAnchor!(room.roomId)!;
+      from.set(start.x, start.y, start.z);
+      const exits = plan.rooms.flatMap((other) => {
+        if (other.roomId === room.roomId || other.building !== room.building) return [];
+        const point = w.roomAnchor!(other.roomId)!;
+        const goal = { ...point, room: other.roomId, liveEnemy: true };
+        const leg = w.routeTo!(goal.x, goal.z, from.x, from.z, from.y, goal.room);
+        return leg?.withinRoom ? [{ goal, leg }] : [];
+      });
+      const before = exits[0];
+      const after = exits.find(({ leg }) => leg.traversal?.index !== before?.leg.traversal?.index);
+      if (!before || !after) continue;
+      questNavigation(route, w, from, before.goal, '1793-07', 0);
+      questNavigation(route, w, from, after.goal, '1793-07', 0.1);
+      expect(search.mock.calls.at(-2)?.[1]).toMatchObject({ traversal: before.leg.traversal });
+      expect(search.mock.calls.at(-1)?.[1]).toMatchObject({ traversal: after.leg.traversal });
+      expect(search.mock.calls.slice(-2).map((args) => args.at(-1))).toEqual([0, 0]);
+      return;
+    }
+    throw new Error('Expected shipped geometry with two door legs from one room');
+  });
+
   it('leads to Peter with the chair outdoors from the Ehrenhof and from the vestibule', () => {
     const w = grounds('1793-07', true);
     const chair = questMarker(k3, 'q.k3.nachmittag', 'stuhl');

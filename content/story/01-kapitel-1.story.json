@@ -1202,6 +1202,7 @@
         },
         {
           "id": "k1_0.rock-da",
+          "legacyRecovery": true,
           "when": { "all": [{ "era": "1789" }, { "any": [{ "flag": "disguise.coat" }, { "have": { "clue": "clue.k1.rock" } }] }, { "not": { "flag": "disguise.letter" } }] },
           "repeat": true,
           "do": [{ "do": "objective", "id": "k1.papier", "text": "Den Hofgärtner vor der Orangerie nach Papier und Siegel fragen", "x": 1221, "z": -993 }]
@@ -2551,7 +2552,7 @@
           "do": [
             {
               "do": "toast",
-              "text": "[C]: Schleichen. [X]: Hinlegen. [L]: Laterne. Wasser, Hohlwege und große Steine verbergen dich.",
+              "text": "Schleichen ({crouch}), hinlegen ({prone}), Laterne ({lantern}). Wasser, Hohlwege und große Steine verbergen dich.",
               "ms": 7000
             }
           ]
@@ -3609,14 +3610,9 @@
             {
               "do": "objective",
               "id": "k1.flucht",
-              "text": "Die Kaskade hinunter! Springt einer, weich aus ({dodge})",
+              "text": "Steh auf und renn zur Kaskade. Weich Hundesprüngen aus ({dodge})",
               "x": 1810,
               "z": 274
-            },
-            {
-              "do": "toast",
-              "text": "Aufstehen: [Leertaste]. Rennen: [Umschalt]. Duckt sich ein Hund zum Sprung: [Leertaste] zur Seite.",
-              "ms": 6000
             }
           ]
         },

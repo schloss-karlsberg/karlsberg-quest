@@ -95,15 +95,20 @@ declare module '../../debug/hooks' {
 export { createQuestSlice };
 
 const OFFER_RANGE = 150;
+const BANNER_START_GAP = 5;
 const BEACON_RANGE = 200;
 /** A tracked side goal this close (m) gets its own silver waymark. */
 const SIDE_MARK_RANGE = 90;
 
 const PATROL_ROUTE_STEPS = new Set(['k2.allee', 'k2.leise', 'k2.lauf']);
-const STORY_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen', 'k1.karlslust-retry', ...PATROL_ROUTE_STEPS]);
+const KARLSLUST_STEPS = new Map([
+  ['k1.lichter', 'lichter'], ['k1.karlslust-retry', 'rondell'], ['k1.rondell', 'rondell'],
+  ['k1.feuerwerk', 'rondell'], ['k1.seite', 'seite'],
+]);
+const STORY_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen', ...PATROL_ROUTE_STEPS, ...KARLSLUST_STEPS.keys()]);
 const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.kleider', new Set(['k1.rock.abholen'])],
-  ['q.k1.karlslust', new Set(['k1.flucht', 'k1.enge', 'k1.wasser', 'k1.karlslust-retry'])],
+  ['q.k1.karlslust', new Set(['k1.karlslust-retry', 'k1.rondell', 'k1.flucht', 'k1.enge', 'k1.wasser'])],
   ['q.k2.spur', PATROL_ROUTE_STEPS],
   ['q.k2.parforce', new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm'])],
   ['q.k3.festsaal', new Set(['k3.festsaal'])],
@@ -158,6 +163,7 @@ class QuestRuntime {
   private readonly restoredPayouts: QuestPayout[] = [];
   private restoring = false;
   private payoutClue: string | undefined;
+  private bannerGap = 0;
   private readonly bannerQ: (() => QuestBannerView | null)[] = [];
   private banner: QuestBannerView | null = null;
   private readonly beacons: Beacons;
@@ -676,7 +682,7 @@ class QuestRuntime {
 
   /** The payout card and the banner: `dt` of game time (none while paused). */
   private tickNotices(dt: number): void {
-    if (!this.reward.open && !this.reward.pending && !this.banner && !this.bannerQ.length) return;
+    if (!this.reward.open && !this.reward.pending && !this.banner && !this.bannerQ.length && this.bannerGap === 0) return;
     if (this.ctx.pause.paused) dt = 0;
     this.reward.tick(dt, this.ctx.player.position);
     this.tickBanner(dt);
@@ -764,6 +770,7 @@ class QuestRuntime {
   }
 
   private tickBanner(dt: number): void {
+    this.bannerGap = Math.max(0, this.bannerGap - dt);
     if (!this.banner && !this.bannerQ.length) return;
     const { ui: { cards, hud }, pause } = this.ctx;
     const payout = this.reward.open || this.reward.pending;
@@ -781,12 +788,13 @@ class QuestRuntime {
       this.banner.left -= dt;
       if (this.banner.left <= 0) this.closeBanner();
       else if (this.banner.left <= 0.8) this.banner.el.classList.add('kqq-out');
-    } else if (!held && cards.claim('quest-banner')) {
+    } else if (!held && this.bannerGap === 0 && cards.claim('quest-banner')) {
       this.banner = this.bannerQ.shift()!();
       if (!this.banner) {
         cards.release('quest-banner');
         return;
       }
+      this.bannerGap = BANNER_START_GAP;
       hud.questBannerDock.append(this.banner.el);
       hud.questBannerVisible(true);
     }
@@ -801,6 +809,7 @@ class QuestRuntime {
   }
 
   private clearBanner(): void {
+    this.bannerGap = 0;
     if (!this.banner && this.bannerQ.length === 0) return;
     this.bannerQ.length = 0;
     if (this.banner) this.closeBanner();
@@ -1006,16 +1015,20 @@ class QuestRuntime {
       }
       if (st !== 'active') continue;
       const open = this.primaryObjectives(q);
-      const first = open[0];
+      // A retry or old save can leave the Rund and Bären counts open after the story moved on.
+      const storyStep = q.id === 'q.k1.karlslust' && so?.id ? KARLSLUST_STEPS.get(so.id) : undefined;
+      const storyObjective = storyStep && open.find((o) => o.id === storyStep);
+      const current = storyObjective ? [storyObjective] : open;
+      const first = current[0];
       if (first?.type === 'kill') {
         const living = this.targetOf(q, first, deps);
         if (living?.liveEnemy) return { quest: q, obj: first, target: living, label: first.text_de };
       }
       if (so?.id && SCRIPTED_ROUTE_STEPS.get(q.id)?.has(so.id)) {
-        const step = storyLead(q, open[0] ?? null);
+        const step = storyLead(q, first ?? null);
         if (step) return step;
       }
-      for (const o of open) {
+      for (const o of current) {
         const tg = this.targetOf(q, o, deps);
         if (tg) {
           if (q.kind === 'main' && tg.anyEra && toPast && (tg.era ?? q.era) === toPast.to) return anchorLead();

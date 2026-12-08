@@ -624,12 +624,19 @@
               "do": "threat",
               "kind": "pack",
               "active": true,
-              "hounds": 5,
+              "mode": "patrol",
+              "hounds": 3,
               "pikeur": false,
               "intensity": 0.45,
               "sight": 16,
-              "center": { "x": 1302, "z": -1262 },
-              "radius": 42,
+              "center": { "x": 1305, "z": -1237 },
+              "radius": 30,
+              "from": { "x": 1308, "z": -1240 },
+              "beats": [
+                { "a": { "x": 1304, "z": -1218 }, "b": { "x": 1318, "z": -1222 } },
+                { "a": { "x": 1302, "z": -1234 }, "b": { "x": 1316, "z": -1238 }, "speed": 0.8 },
+                { "a": { "x": 1293, "z": -1252 }, "b": { "x": 1309, "z": -1256 } }
+              ],
               "seed": 31,
               "delay": 2
             }
@@ -686,12 +693,19 @@
               "do": "threat",
               "kind": "pack",
               "active": true,
+              "mode": "patrol",
               "hounds": 3,
               "pikeur": false,
               "intensity": 0.45,
               "sight": 16,
-              "center": { "x": 1268, "z": -1470 },
-              "radius": 40,
+              "center": { "x": 1285, "z": -1468 },
+              "radius": 30,
+              "from": { "x": 1289, "z": -1468 },
+              "beats": [
+                { "a": { "x": 1276, "z": -1452 }, "b": { "x": 1292, "z": -1454 }, "speed": 0.7 },
+                { "a": { "x": 1277, "z": -1466 }, "b": { "x": 1293, "z": -1468 }, "speed": 0.6 },
+                { "a": { "x": 1276, "z": -1480 }, "b": { "x": 1292, "z": -1482 }, "speed": 0.7 }
+              ],
               "seed": 47
             }
           ]
@@ -813,14 +827,15 @@
     {
       "id": "k3_10",
       "title_de": "Auf dem Tisch",
-      "enter": [],
+      "enter": [{ "do": "flag", "set": { "k3.heute.heard": null }, "onResume": false }],
       "on": [
         {
           "id": "tuergriff",
           "when": { "flag": "flag.k3_objekt", "eq": "tuergriff" },
           "do": [
             { "do": "give", "item": "item.k3.tuergriff", "toast": "Auf dem Tisch, neben der Bussole: ein Türgriff aus Messing.", "delay": 1 },
-            { "do": "say", "line": "laub.k3.heute.tuergriff", "delay": 1 }
+            { "do": "say", "line": "laub.k3.heute.tuergriff", "delay": 1, "wait": true },
+            { "do": "flag", "set": { "k3.heute.heard": true } }
           ]
         },
         {
@@ -828,7 +843,8 @@
           "when": { "flag": "flag.k3_objekt", "eq": "dukat" },
           "do": [
             { "do": "give", "item": "item.k3.dukat", "toast": "Auf dem Tisch, neben der Bussole: ein Dukat mit dem Schloss darauf.", "delay": 1 },
-            { "do": "say", "line": "laub.k3.heute.dukat", "delay": 1 }
+            { "do": "say", "line": "laub.k3.heute.dukat", "delay": 1, "wait": true },
+            { "do": "flag", "set": { "k3.heute.heard": true } }
           ]
         },
         {
@@ -836,7 +852,8 @@
           "when": { "flag": "flag.k3_objekt", "eq": "uhr" },
           "do": [
             { "do": "give", "item": "item.k3.uhr", "toast": "Auf dem Tisch, neben der Bussole: die vergoldete Uhr. Sie tickt.", "delay": 1 },
-            { "do": "say", "line": "laub.k3.heute.uhr", "delay": 1 }
+            { "do": "say", "line": "laub.k3.heute.uhr", "delay": 1, "wait": true },
+            { "do": "flag", "set": { "k3.heute.heard": true } }
           ]
         },
         {
@@ -846,10 +863,11 @@
               "any": [{ "flag": "flag.k3_objekt", "eq": "tuergriff" }, { "flag": "flag.k3_objekt", "eq": "dukat" }, { "flag": "flag.k3_objekt", "eq": "uhr" }]
             }
           },
-          "do": [{ "do": "toast", "text": "Der Tisch neben der Bussole ist leer.", "delay": 1 }, { "do": "say", "line": "laub.k3.heute.nichts", "delay": 1 }]
+          "do": [{ "do": "toast", "text": "Der Tisch neben der Bussole ist leer.", "delay": 1 }, { "do": "say", "line": "laub.k3.heute.nichts", "delay": 1, "wait": true },
+            { "do": "flag", "set": { "k3.heute.heard": true } }]
         }
       ],
-      "complete": { "all": [{ "era": "today" }, { "timer": 16 }] }
+      "complete": { "all": [{ "era": "today" }, { "any": [{ "flag": "k3.heute.heard" }, { "timer": 16 }] }] }
     },
     {
       "id": "k3_11",
@@ -858,10 +876,12 @@
         { "do": "look", "time": "night" },
         { "do": "cue", "id": "k3:wisp", "delay": 1.4 },
         { "do": "sound", "sound": "compass", "caption": "[Kalter Rauch]", "delay": 1.5 },
-        { "do": "say", "line": "laub.k3.ende", "delay": 1.5 },
-        { "do": "autosave" }
+        { "do": "autosave" },
+        { "do": "flag", "set": { "k3.ende.heard": null }, "onResume": false },
+        { "do": "say", "line": "laub.k3.ende", "delay": 1.5, "wait": true },
+        { "do": "flag", "set": { "k3.ende.heard": true } }
       ],
-      "complete": { "timer": 14 }
+      "complete": { "all": [{ "timer": 10.5 }, { "any": [{ "flag": "k3.ende.heard" }, { "timer": 14 }] }] }
     }
   ]
 }

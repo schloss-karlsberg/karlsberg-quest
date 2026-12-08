@@ -691,6 +691,26 @@ it('delays the court task banner through combat and radio, and pauses it when co
 });
 
 
+it('leaves five game seconds between new task banners accepted together', () => {
+  vi.stubGlobal('document', { querySelector: () => null });
+  vi.stubGlobal('window', { innerWidth: 800, innerHeight: 600 });
+  const { events, cards, hud, unpause } = setup();
+  const shows = vi.spyOn(hud.questBannerDock, 'append');
+  unpause();
+  events.emit('quest:command', { op: 'start', id: 'q.k1.ankunft' });
+  events.emit('quest:command', { op: 'start', id: 'q.k1.karlslust' });
+  let elapsed = 0;
+  const starts: number[] = [];
+  shows.mockImplementation(() => { starts.push(elapsed); });
+  for (let frame = 0; frame < 420; frame++) {
+    elapsed = frame / 60;
+    quests.update(1 / 60);
+    cards.tick(1 / 60);
+  }
+  expect(starts).toHaveLength(2);
+  expect(starts[1]! - starts[0]!).toBeGreaterThanOrEqual(5);
+});
+
 it('retires a shown task banner if the quest finishes during a fight', () => {
   vi.stubGlobal('document', { querySelector: () => null, documentElement: { hasAttribute: () => true } });
   vi.stubGlobal('window', { innerWidth: 800, innerHeight: 600 });

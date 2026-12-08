@@ -342,8 +342,9 @@ export function questNavigation(
   const avoidPassages = door?.avoidPassages;
   const prefer = avoidPassages && ((x: number, z: number) => avoidPassages(x, z, height(x, z)));
   const blockingState = `${space}/${door?.traversal?.index}/${door?.traversal?.from}/${world.collider.routeRevision}/${world.collider.overlay?.routeRevision}`;
-  const next = route.next(from, door ?? goal, door ? era : scope, blocked, questGrade(height), canSearch, now, prefer, blockingState, budget,
-    goal.liveEnemy && (!door || door.withinRoom) ? LIVE_GOAL_DRIFT : 0);
+  const legScope = door && !door.outdoorApproach ? `${era}/door/${door.traversal?.index}/${door.traversal?.from}` : door ? era : scope;
+  const next = route.next(from, door ?? goal, legScope, blocked, questGrade(height), canSearch, now, prefer, blockingState, budget,
+    goal.liveEnemy && !door ? LIVE_GOAL_DRIFT : 0);
   const point = next ?? door ?? goal;
   const groundLeg = !door || door.outdoorApproach;
   const waypointLabel = groundLeg && route.labelAsWaypoint(goal, scope, next ?? door ?? null);

@@ -3,6 +3,7 @@ import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import k1Pack from '../content/packs/kapitel-1.pack.json';
 import k2Pack from '../content/packs/kapitel-2.pack.json';
+import k3Pack from '../content/packs/kapitel-3.pack.json';
 import k4Pack from '../content/packs/kapitel-4.pack.json';
 import tourPack from '../content/packs/tour.pack.json';
 import { ContentDB } from '../src/content/db';
@@ -13,6 +14,7 @@ import { ERA_INFO, type Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
 import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, type GameState } from '../src/core/state';
+import { Player } from '../src/player/player';
 import { STANCES } from '../src/player/stance';
 import barks from '../src/systems/barks';
 import { COAT_REACH, LIESE, toWorld } from '../src/systems/bleiche/layout';
@@ -109,7 +111,7 @@ class Element {
   }
 }
 
-async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false, storage = new MemoryStorage() } = {}) {
+async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false, withK3 = false, storage = new MemoryStorage() } = {}) {
   vi.stubGlobal('Node', Element);
   vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, removeEventListener: noop, body: new Element(), documentElement: { hasAttribute: () => true } });
   vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: noop, removeEventListener: noop, setInterval: noop, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
@@ -162,6 +164,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       { file: 'kapitel-2.pack.json', pack: k2Pack as ContentPack },
       { file: 'kapitel-4.pack.json', pack: k4Pack as ContentPack },
       ...(withChronik ? [{ file: 'kapitel-1.pack.json', pack: k1Pack as ContentPack }] : []),
+      ...(withK3 ? [{ file: 'kapitel-3.pack.json', pack: k3Pack as ContentPack }] : []),
     ]),
     camera: new PerspectiveCamera(55),
     post: { uniforms: { uDesaturate: { value: 0 } } },
@@ -591,16 +594,22 @@ it('hands an empty player one Kräuterbalsam at the Taleingang and keeps the rec
   expect(granted).toHaveBeenCalledTimes(1);
 });
 
-it.each(['keep', 'burn', 'museum'] as const)('follows the campaign lead to the %s credits across fresh beat and objective Continues', { timeout: 90000 }, async (ending) => {
-  const storage = new MemoryStorage();
-  const launch = () => boot(createInitialState(), { campaign: true, reducedMotion: true, withChronik: true, storage });
-  await runMarkedCampaign(launch, () => {
-    chronik.dispose();
-    quests.dispose();
-    walk.dispose();
-    story.dispose();
-  }, ending);
-});
+it.each((['keep', 'burn', 'museum'] as const).flatMap((ending) => [false, true].map((touchMode) => ({ ending, touchMode }))))(
+  'follows the campaign lead to the $ending credits with Continues (touch $touchMode)', { timeout: 90000 }, async ({ ending, touchMode }) => {
+    const storage = new MemoryStorage();
+    const launch = async () => {
+      const game = await boot(createInitialState(), { campaign: true, reducedMotion: true, withChronik: true, storage });
+      game.ctx.input.touchMode = touchMode;
+      return game;
+    };
+    await runMarkedCampaign(launch, () => {
+      chronik.dispose();
+      quests.dispose();
+      walk.dispose();
+      story.dispose();
+    }, ending);
+  },
+);
 
 it.each(['v0.6.0', 'v0.7.0', 'v0.8.0', 'v0.9.0', 'e8c26a4c'])(
   'Continues the first autosave captured from %s', async (release) => {
@@ -2017,12 +2026,78 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k4.hof-anker', x: 1216, z: -1114 });
   });
 
-  it('shows the Steinplatz payout before the radio handoff to the Brunnen', async () => {
+  it('gets through the three closing lines at the spring within fourteen game seconds', async () => {
+    const initial = createInitialState();
+    initial.era = 'today';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_12', said: ['marlene.k2.morgen', 'laub.k2.start'] };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      'q.k2.parforce': { state: 'done', counts: {}, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const player = new Player({
+      heightAt: () => 0, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity,
+      bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+      coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+    }, game.ctx.input, game.events);
+    player.teleport(HOME.spawn.x, HOME.spawn.z);
+    Object.assign(game.ctx, { player });
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    let frames = 0;
+    while (frames < 1200 && beat(game) !== 'k2/k2_13b') {
+      player.update(0.05);
+      game.tick(0.05);
+      frames++;
+    }
+    const result = { seconds: frames * 0.05, step: beat(game), lines: dialogue.shown() };
+    expect(result.step, JSON.stringify(result)).toBe('k2/k2_13b');
+    expect(result.lines.filter((id) => ['marlene.k2.abend', 'laub.k2.ende', 'laub.k2.ende.b'].includes(id)))
+      .toEqual(['marlene.k2.abend', 'laub.k2.ende', 'laub.k2.ende.b']);
+    if (process.env.KQ_R21_REPORT) console.log(result);
+    expect(result.seconds, JSON.stringify(result)).toBeLessThanOrEqual(14);
+  });
+
+  it.each(['tuergriff', 'nichts'])('hands the July table (%s) to the quarry once its two lines are heard', async (objekt) => {
+    const initial = createInitialState();
+    initial.era = 'today';
+    initial.flags['flag.k3_objekt'] = objekt;
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_10' };
+    const game = await boot(initial, { reducedMotion: true, withK3: true });
+    const dialogue = game.dialogue();
+    const player = new Player({
+      heightAt: () => 0, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity,
+      bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+      coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+    }, game.ctx.input, game.events);
+    player.teleport(HOME.spawn.x, HOME.spawn.z);
+    Object.assign(game.ctx, { player });
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    let frames = 0;
+    let endAt = -1;
+    while (frames < 1200 && beat(game).startsWith('k3/')) {
+      if (endAt < 0 && beat(game) === 'k3/k3_11') endAt = frames * 0.05;
+      player.update(0.05);
+      game.tick(0.05);
+      frames++;
+    }
+    const result = { objekt, seconds: frames * 0.05, endAt, step: beat(game), lines: dialogue.shown() };
+    if (process.env.KQ_R21_REPORT) console.log(JSON.stringify(result));
+    expect(result.lines, JSON.stringify(result)).toEqual(expect.arrayContaining([`laub.k3.heute.${objekt}`, 'laub.k3.ende']));
+    expect(result.step, JSON.stringify(result)).not.toMatch(/^k3\//);
+    // the cold smoke from the Bussole (k3:wisp, 9 s from 1.4 s) finishes before the chapter ends
+    expect(result.seconds - endAt, JSON.stringify(result)).toBeGreaterThanOrEqual(10.5);
+    // fixed 16 s and 14 s timers made this 30 s whatever was said
+    expect(result.seconds, JSON.stringify(result)).toBeLessThanOrEqual(20);
+  });
+
+  it.each([false, true])('shows the Steinplatz payout before the radio handoff (backlog: %s)', async (backlog) => {
     const initial = createInitialState();
     initial.era = '1796';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
     initial.systems.quests = { ...createQuestSlice(), quests: {
-      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1, graben: 0 }, t: 0 },
+      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1, graben: 1 }, t: 0 },
     } };
     const game = await boot(initial, { reducedMotion: true });
     const dialogue = game.dialogue();
@@ -2034,13 +2109,126 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.player.teleport(1232, -1188);
     game.initQuests();
     game.events.emit('game:start', { resumed: true });
-    game.events.emit('quest:command', { op: 'complete', id: 'q.k4.steinplatz' });
+    if (backlog) {
+      const flavour = ['laub.k4.taleingang', 'laub.k4.westblick', 'laub.k4.jaegersburg', 'laub.k4.merburg', 'laub.k4.napoleon'];
+      for (const id of flavour) {
+        const line = k4Pack.dialogue.find((entry) => entry.id === id)!;
+        game.events.emit('dialogue:say', { id, speaker: line.speaker, text: line.text_de, history: true });
+      }
+      expect(dialogue.state().dialogue?.id).toBe(flavour[0]);
+      expect(dialogue.state().pendingLines).toBeGreaterThan(0);
+    }
+    game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: 'q.k4.steinplatz.seite.0' });
+    expect(game.state.state.systems.quests?.quests['q.k4.steinplatz']?.state).toBe('done');
     for (let i = 0; i < 30 && cards.showing !== 'reward'; i++) {
       game.tick(0.1);
       cards.tick(0.1);
     }
     expect(beat(game)).toBe('k4/k4_8');
     expect(cards.showing, JSON.stringify([cards.holdReasons(), dialogue.state().dialogue])).toBe('reward');
+  });
+
+  // The shipped k4_6 exit queues the Steinfraß warning, the Napoleon page with its history line and
+  // Marlene's call. They are required lines, not optional colour, so the payout takes the first gap.
+  it.each([4, 10, 16])('shows the Steinplatz payout before the Brunnen directions behind the real k4_6 backlog (pickup %s s later)', async (after) => {
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_6' };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 0, graben: 0 }, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
+    game.player.teleport(1232, -1188);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    const said: string[] = [];
+    game.events.on('dialogue:say', ({ id }) => { if (id) said.push(id); });
+    let shownAt = -1;
+    let relievedAt = -1;
+    let clock = 0;
+    const step = (seconds: number) => {
+      for (let i = 0; i < Math.round(seconds * 10); i++) {
+        game.tick(0.1);
+        cards.tick(0.1);
+        clock += 0.1;
+        if (shownAt < 0 && cards.showing === 'reward') shownAt = clock;
+        if (relievedAt < 0 && dialogue.state().dialogue?.id === 'laub.k4.x.relief') relievedAt = clock;
+      }
+    };
+    game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'brecher' });
+    step(0.2);
+    expect(beat(game)).toBe('k4/k4_7');
+    step(after / 2);
+    game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'graben' });
+    step(after / 2);
+    expect(dialogue.state().dialogue).not.toBeNull();
+    const pickedAt = clock;
+    game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: 'q.k4.steinplatz.seite.0' });
+    expect(game.state.state.systems.quests?.quests['q.k4.steinplatz']?.state).toBe('done');
+    step(40);
+    const result = JSON.stringify({ wait: shownAt - pickedAt, relievedAt, shownAt, said, lines: dialogue.shown() });
+    expect(beat(game), result).toBe('k4/k4_8');
+    // the payout takes the first free gap in the backlog (SOFT_MAX plus a line at most)
+    expect(shownAt, result).toBeGreaterThan(0);
+    expect(shownAt - pickedAt, result).toBeLessThan(18);
+    if (process.env.KQ_R21_REPORT) console.log(result);
+    // the directions to the Brunnen comment on the page: they come after the payout, never before
+    expect(said.filter((id) => id === 'laub.k4.x.relief'), result).toHaveLength(1);
+    expect(relievedAt, result).toBeGreaterThan(shownAt);
+  });
+
+  // Round 21 hand play: routine notices (run hint, a passage, the staff hint) kept the card slot
+  // busy for about 90 s after the payout, so the Brunnen directions came after the player had
+  // walked there. They wait for a free slot, but not forever, and are dropped once there.
+  it.each([false, true])('gives the Brunnen directions while routine notices keep coming (walk there: %s)', async (walk) => {
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1, graben: 1 }, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
+    game.player.teleport(1236, -1186);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    const said: string[] = [];
+    game.events.on('dialogue:say', ({ id }) => { if (id) said.push(id); });
+    game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: 'q.k4.steinplatz.seite.0' });
+    let clock = 0;
+    let shownAt = -1;
+    let relievedAt = -1;
+    for (let i = 0; i < (walk ? 900 : 600); i++) {
+      // a routine notice every two seconds, as on the walk out of the trenches (then quiet)
+      if (i % 20 === 0 && i < 600) cards.enqueueToast(`Hinweis ${i}`, 2600);
+      if (walk && i === 150) game.player.teleport(1386, -1477);
+      game.tick(0.1);
+      cards.tick(0.1);
+      clock += 0.1;
+      if (shownAt < 0 && cards.showing === 'reward') shownAt = clock;
+      if (relievedAt < 0 && dialogue.state().dialogue?.id === 'laub.k4.x.relief') relievedAt = clock;
+    }
+    const result = JSON.stringify({ shownAt, relievedAt, said });
+    expect(beat(game), result).toBe('k4/k4_8');
+    expect(shownAt, result).toBeGreaterThan(0);
+    if (walk) {
+      // at the Brunnen at 15 s: "jetzt zum Brunnen" would come too late, even once it is quiet
+      expect(said, result).not.toContain('laub.k4.x.relief');
+    } else {
+      expect(relievedAt, result).toBeGreaterThan(shownAt);
+      expect(relievedAt, result).toBeLessThan(35);
+    }
   });
 
   it('keeps the timed trench hint available after a detour through the present', async () => {

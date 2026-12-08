@@ -1119,6 +1119,13 @@ Round-4 (polish: set dressing) integration rules:
   K2 sneak) pick up no prints at all; their sight cones and hearing decide the sneak. Once they have
   noticed you, the searching pack picks your prints up where it lost you (`PackSim.scanForTrail`). A cue with no valid positive stride uses the usual 1.4 m spacing.
   Each segment uses at most 1800 terrain samples, spread across its full length.
+- Patrol warning (`mode: 'patrol'`, `PackSim.think` / `perceive`): a growl gives three game
+  seconds. Stopping, crouching or putting out a lit lantern answers it; a player who is still
+  walking upright when the window ends is chased (`warningIgnored`). After the calm the hounds
+  settle for six seconds: a still, unlit player beyond 4 m stays unseen, the HUD alert drains
+  from 0.3 to zero, and a new growl inside the settle comes without a warning (`patrolWary`).
+  The four sneak patrols (Karlslust `k1_11`, February `k2_2`, July garden `k3_6` and Zwinger
+  `k3_7`) all walk authored `beats`.
 - Emits `hunt:alert`, `hunt:horn {signal, x, z, mode}`, `hunt:finale`, `hunt:start`, `hunt:end {reason}`,
   `hunt:tracking`, `hunt:goal`, `hunt:rest`, `hunt:read`, `lantern:toggle/oil/empty`,
   `player:caught {by:'pack', soft?}` (2.0 s into the caught sequence). Writes `flags.lanternLit`
@@ -2597,7 +2604,9 @@ Each RPG track adds its own subsection here when it fills its system in.
   player who reaches the ring or passes a bend advances along the path. Tight turns retain the
   incoming bearing until the outgoing leg opens. Search retries are paced and off-route movement
   can trigger a new search. A failed search keeps the direct objective marker in view.
-  The indoor door graph (`world.routeTo`) leads to the next entrance, room or stair. Outside
+  The indoor door graph (`world.routeTo`) leads to the next entrance, room or stair.
+  Live enemies reuse nearby ground goals. Indoor legs use the selected doorway and source room as
+  part of the route key, so changes of doorway cannot retain a previous crossing. Outside
   approaches prefer doors of the destination building connected to the target room. A doorway
   keeps its crossing direction through the reveal, and a room route stays in the room and its
   selected opening. Story marker coordinates inherit the quest objective's room even after the

@@ -1,5 +1,7 @@
 import { PerspectiveCamera } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import k3 from '../content/quests/03-kapitel-3.quests.json';
+import k3Story from '../content/story/03-kapitel-3.story.json';
 import k4 from '../content/quests/04-kapitel-4.quests.json';
 import k1Story from '../content/story/01-kapitel-1.story.json';
 import k2Story from '../content/story/02-kapitel-2.story.json';
@@ -230,6 +232,32 @@ describe('campaign markers with the active hunt', () => {
     }
   }, 15_000);
 
+  it.each([false, true])('follows the Rondell story lead with earlier quest steps open (touch %s)', (touchMode) => {
+    const { w, ctx, marker } = activeHunt('1789');
+    ctx.input.touchMode = touchMode;
+    const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
+    const goal = authoredMarker(beat, 'k1.rondell', 'k1');
+    const objective = beat.on!.flatMap((reaction) => reaction.do).find((action) => action.do === 'objective' && action.id === 'k1.rondell');
+    if (objective?.do !== 'objective') throw new Error('Missing Rondell objective');
+    ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: beat.id,
+      objective: { id: objective.id, text: objective.text!, x: goal.x, z: goal.z } };
+    const id = 'q.k1.karlslust';
+    ctx.state.mutable.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
+      [id]: { state: 'active', counts: { terrasse: 1, lichter: 5 }, t: 0 },
+    } };
+    quests.init(ctx);
+    const run = follow(w, { x: 1852, z: 248 }, goal, undefined, undefined, undefined, {
+      crouch: true,
+      lead: () => {
+        quests.frame(0.1);
+        expect(ctx.ui.hud.questLead?.destination).toMatchObject({ x: goal.x, z: goal.z });
+        const point = marker()!;
+        return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
+      },
+    });
+    expect(run.reached && run.valid, run.trace).toBe(true);
+  }, 15_000);
+
   it.each([false, true])('lets an upright Karlslust walker freeze at each growl (lantern %s)', (lit) => {
     const { w, ctx, step, caught, marker } = activeHunt('1789');
     const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
@@ -239,25 +267,25 @@ describe('campaign markers with the active hunt', () => {
       objective: { id: 'k1.rondell', text: 'Zum Rondell', x: goal.x, z: goal.z } };
     quests.init(ctx);
     let state = 'calm';
-    let calmSince = 0;
+    let eye = 0;
     let growls = 0;
     let chased = false;
     let ticks = 0;
     ctx.events.on('hunt:alert', (event) => {
+      eye = event.level;
       if (event.state === state) return;
       state = event.state;
       if (state === 'suspicious') growls++;
       if (state === 'chasing') chased = true;
-      if (state === 'calm') calmSince = ticks;
     });
-    // Stop at every growl, wait two seconds after the pack settles, then walk on.
+    // Stop at every growl and walk on once the eye has closed (the hounds have settled and turned away).
     const stop = { at: Infinity, seconds: 0 };
     const run = follow(w, { x: 1852, z: 248 }, goal, undefined, (player) => {
       ++ticks;
       player.stats.lanternLit = lit;
       if (ticks === 60 * pack.delay!) ctx.events.emit('threat:configure', pack);
       step();
-      const hold = growls > 0 && (state !== 'calm' || ticks - calmSince < 120);
+      const hold = growls > 0 && (state !== 'calm' || eye > 0);
       if (hold && stop.at === Infinity) Object.assign(stop, { at: ticks / 60, seconds: Infinity });
       if (!hold) Object.assign(stop, { at: Infinity, seconds: 0 });
     }, undefined, {
@@ -281,6 +309,165 @@ describe('campaign markers with the active hunt', () => {
       expect(caught(), run.trace).toBeNull();
       expect(run.reached && run.valid, run.trace).toBe(true);
     }
+  }, 30_000);
+
+  // July daytime patrols (round 21 review). The real Player follows the live quest marker at 60 Hz
+  // and computes its own speed, noise and visibility; the lantern stays out (it is day). Each way
+  // of playing reacts to the hunt's own alert events like a player watching the eye.
+  const julyWays = {
+    'sneaks crouched': { crouch: true, react: 'none' },
+    'walks upright and ignores the growl': { crouch: false, react: 'none' },
+    'crouches at the growl': { crouch: false, react: 'crouch' },
+    'stops at the growl until the eye closes': { crouch: false, react: 'stop' },
+  } as const;
+  const julyPatrols = [
+    { beatId: 'k3_6', from: { x: 1300, z: -1170 }, quest: 'q.k3.festsaal', goalId: 'pforte', counts: { saal: 1, wahl: 1, hinaus: 1 } as Record<string, number> },
+    { beatId: 'k3_7', from: { x: 1270, z: -1293 }, quest: 'q.k3.hunde', goalId: 'streuner', counts: {} as Record<string, number> },
+  ];
+  it.each(julyPatrols.flatMap((leg) => (Object.keys(julyWays) as (keyof typeof julyWays)[]).map((way) => ({ ...leg, way }))))(
+    'plays the $beatId patrol on the marked route: $way', ({ beatId, from, quest, goalId, counts, way }) => {
+      const beat = (k3Story as StoryFile).beats.find((b) => b.id === beatId)!;
+      const pack = authoredPack(beat);
+      const goal = questMarker(k3, quest, goalId);
+      const { crouch, react } = julyWays[way];
+      const results = { runs: 0, reached: 0, warned: 0, chased: 0, caught: 0, stranded: 0, growls: 0 };
+      // The full matrix (5 starts × 3 arrival waits) runs with KQ_R21_REPORT=1; the gate runs a subset
+      // under the same assertions.
+      const full = process.env.KQ_R21_REPORT === '1';
+      const runs = full ? [-2, -1, 0, 1, 2].flatMap((dx) => [0, 6, 12].map((wait) => ({ dx, wait }))) : [{ dx: -2, wait: 0 }, { dx: 0, wait: 6 }, { dx: 2, wait: 12 }];
+      for (const { dx, wait } of runs) {
+        const { w, ctx, step, caught, marker } = activeHunt('1793-07');
+        ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: beatId };
+        ctx.state.mutable.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+          [quest]: { state: 'active', counts, t: 0 },
+        } };
+        quests.init(ctx);
+        const start = { x: from.x + dx, z: from.z };
+        // k3_6 arms the pack two seconds into the beat; k3_7 when the player leaves the gate (22 m)
+        const armed = (t: number, at: { x: number; z: number }) => beatId === 'k3_6' ? t >= pack.delay! : !within(at, from, 22);
+        let spawned = false;
+        let state = 'calm';
+        let eye = 0;
+        let growls = 0;
+        let chased = false;
+        let ticks = 0;
+        ctx.events.on('hunt:alert', (event) => {
+          eye = event.level;
+          if (event.state === state) return;
+          state = event.state;
+          if (state === 'suspicious') growls++;
+          if (state === 'chasing') chased = true;
+        });
+        // the arrival wait: standing at the start (k3_6) or 14 s into the walk (k3_7)
+        const arrival = beatId === 'k3_6' ? 0 : 14;
+        const stop = { at: wait ? arrival : Infinity, seconds: wait };
+        const run = follow(w, start, goal, undefined, (player) => {
+          ++ticks;
+          player.stats.lanternLit = false;
+          if (!spawned && armed(ticks / 60, player.position)) {
+            spawned = true;
+            ctx.events.emit('threat:configure', pack);
+          }
+          if (react === 'crouch' && growls > 0 && player.stance !== 'crouch') player.setStance('crouch');
+          step();
+          if (react === 'stop' && ticks > (arrival + wait) * 60) {
+            const hold = growls > 0 && (state !== 'calm' || eye > 0);
+            if (hold && stop.at === Infinity) Object.assign(stop, { at: ticks / 60, seconds: Infinity });
+            if (!hold) Object.assign(stop, { at: Infinity, seconds: 0 });
+          }
+        }, undefined, {
+          crouch, movementEvents: ctx.events, stop,
+          interrupted: () => !!caught() || ticks > 200 * 60,
+          lead: () => {
+            quests.frame(0.1);
+            const point = marker()!;
+            return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
+          },
+        });
+        results.runs++;
+        results.reached += Number(run.reached && !caught());
+        results.warned += Number(growls > 0);
+        results.chased += Number(chased);
+        results.caught += Number(!!caught());
+        results.stranded += Number(!run.reached && !caught());
+        results.growls = Math.max(results.growls, growls);
+        hunt.dispose();
+        quests.dispose();
+      }
+      if (process.env.KQ_R21_REPORT) console.log({ beatId, way, ...results });
+      const detail = JSON.stringify(results);
+      // nobody ends between the gate and the hounds: every run arrives or is caught
+      expect(results.stranded, detail).toBe(0);
+      if (way === 'walks upright and ignores the growl') {
+        // noticed most of the time, and whoever walks on after the growl is caught
+        expect(results.warned, detail).toBeGreaterThan(results.runs / 2);
+        expect(results.caught, detail).toBe(results.warned);
+      } else {
+        // sneaking, crouching at the growl and freezing until the eye closes all get through
+        expect(results.caught, detail).toBe(0);
+      }
+    }, 300_000,
+  );
+
+  it.each(['k3_6', 'k3_7'])('keeps every %s hound on its beat, clear of walls and water', (beatId) => {
+    const { w, ctx, step } = activeHunt('1793-07');
+    const beat = (k3Story as StoryFile).beats.find((b) => b.id === beatId)!;
+    const pack = authoredPack(beat);
+    const beats = pack.beats!;
+    expect(beats, 'authored sentry beats').toHaveLength(3);
+    const update = vi.spyOn(PackSim.prototype, 'update');
+    const offBeat = (h: { x: number; z: number }, b: (typeof beats)[number]) => {
+      const vx = b.b.x - b.a.x;
+      const vz = b.b.z - b.a.z;
+      const t = Math.max(0, Math.min(1, ((h.x - b.a.x) * vx + (h.z - b.a.z) * vz) / (vx * vx + vz * vz)));
+      return Math.hypot(b.a.x + t * vx - h.x, b.a.z + t * vz - h.z);
+    };
+    let ticks = 0;
+    let worst = 0;
+    const turns = [0, 0, 0];
+    const lastTarget: (string | undefined)[] = [];
+    const ends = beats.flatMap((b) => [b.a, b.b]);
+    if (beatId === 'k3_6') {
+      // The walk past the rotunda's east side (the k3 e2e line) is a fair crouched way through:
+      // no beat end within 10 m of it (crouched sight is about 9.5 m). A near end 6 m off it caught
+      // the crouched e2e walker while it waited for the hounds to turn away.
+      const line = [{ x: 1290, z: -1180 }, { x: 1293, z: -1226 }, { x: 1291, z: -1238 }];
+      for (const end of ends) for (let i = 1; i < line.length; i++) {
+        expect(offBeat(end, { a: line[i - 1]!, b: line[i]! }), `beat end ${end.x}/${end.z}`).toBeGreaterThanOrEqual(10);
+      }
+    }
+    if (beatId === 'k3_7') {
+      // Hanne's jaguar is calmed with a lit lantern inside its area: no hound may patrol there
+      // (the Zwinger beats once ran straight through it and caught every jaguar run).
+      const area = k3.quests.find((q) => q.id === 'q.k3.jaguar')!.objectives[0]!.where as { x: number; z: number; r: number };
+      for (const end of ends) {
+        expect(Math.hypot(end.x - area.x, end.z - area.z), `beat end ${end.x}/${end.z}`).toBeGreaterThan(area.r);
+      }
+    }
+    // the player waits far away (the palace terrace or the gate)
+    const away = beatId === 'k3_6' ? { x: 1290, z: -1150 } : { x: 1270, z: -1300 };
+    follow(w, away, { x: away.x + 50, z: away.z, r: 1 }, undefined, () => {
+      ++ticks;
+      if (ticks === 60) ctx.events.emit('threat:configure', pack);
+      step();
+      const sim = update.mock.contexts.at(-1) as PackSim | undefined;
+      if (!sim) return;
+      if (ticks === 61) for (const end of ends) {
+        expect(sim.isWater(end.x, end.z), `${end.x}/${end.z} water`).toBe(false);
+        expect(w.collider.hits(end.x, end.z, 0.6, w.heightAt(end.x, end.z)), `${end.x}/${end.z} wall`).toBe(false);
+      }
+      if (ticks < 60 * 25) return;
+      expect(sim.state).toBe('calm');
+      sim.hounds.forEach((h, i) => {
+        worst = Math.max(worst, offBeat(h, beats[i % beats.length]!));
+        const key = h.target ? `${h.target.x}/${h.target.z}` : undefined;
+        if (key && lastTarget[i] !== undefined && key !== lastTarget[i]) turns[i]!++;
+        if (key) lastTarget[i] = key;
+      });
+    }, undefined, { stop: { at: 0, seconds: 240 } });
+    expect(worst).toBeLessThan(2);
+    // every sentry keeps turning at both ends (a hound pinned against a wall never turns)
+    turns.forEach((n, i) => expect(n, `hound ${i}`).toBeGreaterThan(6));
   }, 30_000);
 
   it('keeps every Karlslust hound on its dry beat while nobody comes near (TASK-240 review)', () => {

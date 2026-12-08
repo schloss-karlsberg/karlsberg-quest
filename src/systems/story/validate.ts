@@ -8,6 +8,7 @@ import { ERAS } from '../../core/era';
 import type { Issue } from '../../content/validate';
 import { DEFAULT_BINDINGS } from '../../player/input';
 import { touchPromptIcon } from '../../player/touchMap';
+import { storyPromptKey } from '../../ui/actionLabel';
 import { ENEMY_IDS } from '../../rpg/enemies';
 import { ITEM_IDS } from '../../rpg/items';
 import { normalize as normalizeCinematic } from '../cinematic/keys';
@@ -149,6 +150,7 @@ export function validateStories(files: { file: string; story: StoryFile }[], ref
       checkCond(r.when, file, `${ch}:on/${r.id}`, err);
       if (r.cooldown !== undefined && (!isNum(r.cooldown) || r.cooldown < 0 || !r.repeat)) err(file, ch, `reaction '${r.id}': cooldown needs repeat and a number ≥ 0`);
       if (r.sameEra !== undefined && typeof r.sameEra !== 'boolean') err(file, ch, `reaction '${r.id}': sameEra must be a boolean`);
+      if (r.legacyRecovery !== undefined && typeof r.legacyRecovery !== 'boolean') err(file, ch, `reaction '${r.id}': legacyRecovery must be a boolean`);
       lines += checkActions(r.do, file, `${ch}:on/${r.id}`, err, warn, refs, chapters);
     }
     for (const b of s.beats) {
@@ -178,6 +180,7 @@ export function validateStories(files: { file: string; story: StoryFile }[], ref
         checkCond(r.when, file, `${where}:on/${r.id}`, err);
         if (r.cooldown !== undefined && (!isNum(r.cooldown) || r.cooldown < 0 || !r.repeat)) err(file, where, `reaction '${r.id}': cooldown needs repeat and a number ≥ 0`);
         if (r.sameEra !== undefined && typeof r.sameEra !== 'boolean') err(file, where, `reaction '${r.id}': sameEra must be a boolean`);
+        if (r.legacyRecovery !== undefined && typeof r.legacyRecovery !== 'boolean') err(file, where, `reaction '${r.id}': legacyRecovery must be a boolean`);
         lines += checkActions(r.do, file, `${where}:on/${r.id}`, err, warn, refs, chapters);
       }
     }
@@ -448,7 +451,8 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
           if (!isStr(a.touch)) err(file, where, 'prompt touch must be a text');
           // an interact prompt's text labels the Aktion button on a touch screen; a prompt for
           // another action (attack, dodge) names its own button and is not a label
-          else if ((a.action === undefined || a.action === 'interact' || a.action === 'listen') && touchPromptIcon(isStr(a.key) ? a.key : null, a.touch) === 'interact') {
+          else if ((a.action === undefined || a.action === 'interact' || a.action === 'listen') &&
+            touchPromptIcon(storyPromptKey({ touchMode: true, bindings: DEFAULT_BINDINGS }, a), a.touch) === 'interact') {
             if (a.touch.length > 22) warn(file, where, `prompt touch '${a.touch}' is longer than the Aktion button (22 characters)`);
           }
           // a stick or button prompt only shows in the phone prompt lane: two short lines at 640×360

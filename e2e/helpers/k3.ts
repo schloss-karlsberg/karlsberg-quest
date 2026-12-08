@@ -885,6 +885,12 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   expect((await events('menagerie:calmed')).length).toBeGreaterThan(0);
 
   // ---- 3.11 north to the Zwinger: Streuner on the road, then Jost --------------------------------------
+  // the Zwinger pack patrols beside the road: the jaguar's light goes out before the sneak
+  await page.evaluate(() => {
+    const k = window.kq as Any;
+    k.ctx.events.emit('lantern:request', { lit: false });
+    k.step(2);
+  });
   const north = await page.evaluate(() => (window as Any).k3h.walk([[1262, -1450], [1262, -1505]], { crouch: true, chunk: 24, max: 3000, wary: 16 }));
   expect(north.caught, JSON.stringify(north)).toBe(false);
   await killGroup(page, 'q.k3.hunde.streuner', 3);
@@ -972,7 +978,8 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(s.era).toBe('today');
   // the Q-hold brings you home to the Quelle (WP-04): inside the hub, so k3_9 („Zur Quelle“)
   // completes on its hub:enter by itself
-  expect(['k3_9', 'k3_10']).toContain(s.beat);
+  // (k3_10 ends once Laub's table line is heard, so a fast run may already stand in k3_11)
+  expect(['k3_9', 'k3_10', 'k3_11']).toContain(s.beat);
   const home = await page.evaluate(() => (window.kq as Any).ctx.player.position as { x: number; z: number });
   expect(Math.hypot(home.x - 1059.3, home.z + 833.1)).toBeLessThan(3);
   await page.evaluate(() => {
@@ -982,29 +989,30 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
     k.step(120);
   });
   s = await story(page);
-  expect(s.beat).toBe('k3_10');
+  expect(['k3_10', 'k3_11']).toContain(s.beat);
   expect((await inv(page)).items).toContain('item.k3.uhr');
   expect(await said()).toContain('laub.k3.heute.uhr');
   await page.evaluate(() => (window as Any).k3h.look(1058.5, -831, -10));
   await shot(page, '11-tisch-uhr');
-  // the chapter continues on its own
-  await page.evaluate(() => {
+  // the chapter continues on its own: the table and the cold smoke end once their lines are heard
+  // (fallback timers 16 s and 14 s), so the quarry comes well inside half a minute
+  const onward = await page.evaluate(() => {
     const k = window.kq as Any;
-    k.step(17 * 60);
+    let frames = 0;
+    let smoke = false;
+    while (frames < 32 * 60 && k.story.state().chapter === 'k3') {
+      k.step(30);
+      frames += 30;
+      smoke ||= k.story.state().beat === 'k3_11';
+    }
     k.story.flush();
     k.step(10);
+    return { seconds: frames / 60, smoke };
   });
-  s = await story(page);
-  expect(s.beat).toBe('k3_11');
+  expect(onward.smoke, JSON.stringify(onward)).toBe(true);
   expect(await said()).toContain('laub.k3.ende');
-  await page.evaluate(() => {
-    const k = window.kq as Any;
-    k.step(14 * 60 + 30);
-    k.story.flush();
-    k.step(10);
-  });
   s = await story(page);
-  expect(s.chapter).toBe('k4');
+  expect(s.chapter, JSON.stringify(onward)).toBe('k4');
   const done = await page.evaluate(() => (window.kq as Any).quests.state().quests);
   const afternoonSides = process.env.K3_FROM === 'strohmann' ? [] : ['q.k3.kabinett', 'q.k3.lehnstuhl'];
   for (const id of ['q.k3.nachmittag', 'q.k3.buch', 'q.k3.strohmann', 'q.k3.festsaal', 'q.k3.hunde', 'q.k3.jaguar', ...afternoonSides]) expect(done[id]?.state, id).toBe('done');

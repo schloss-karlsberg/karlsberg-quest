@@ -1137,7 +1137,7 @@
         { "do": "objective", "id": "k2.ende", "text": "An der Quelle. Die Nacht ist vorbei." },
         { "do": "autosave" },
         { "do": "flag", "set": { "k2.marlene.heard": null }, "onResume": false },
-        { "do": "say", "line": "marlene.k2.abend", "delay": 2.5, "wait": true, "onResume": true },
+        { "do": "say", "line": "marlene.k2.abend", "delay": 0.3, "wait": true, "onResume": true },
         { "do": "flag", "set": { "k2.marlene.heard": true } }
       ],
       "on": [
@@ -1165,8 +1165,8 @@
         { "do": "cue", "id": "k2-thaw", "delay": 1.5 },
         { "do": "sound", "sound": "compass", "caption": "[Eis taut]" },
         { "do": "flag", "set": { "k2.closing.heard": null }, "onResume": false },
-        { "do": "say", "line": "laub.k2.ende", "delay": 1.5, "wait": true, "onResume": true },
-        { "do": "say", "line": "laub.k2.ende.b", "delay": 1.2, "wait": true, "onResume": true },
+        { "do": "say", "line": "laub.k2.ende", "delay": 0.6, "wait": true, "onResume": true },
+        { "do": "say", "line": "laub.k2.ende.b", "delay": 0.4, "wait": true, "onResume": true },
         { "do": "flag", "set": { "k2.closing.heard": true } }
       ],
       "complete": { "any": [{ "flag": "k2.closing.heard" }, { "timer": 22 }] }

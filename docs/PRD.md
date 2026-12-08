@@ -22,6 +22,10 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-08 | **July patrols.** The garden and Zwinger hounds walk three sentry beats each beside the marked route, like the Karlslust and February patrols; the Zwinger pack no longer stands pinned against a wall. A patrol whose growl is walked on chases. A patrol that is still settling gives no second warning, and its eye drains over the settle: walk on once it has closed. |
+| unreleased | 2026-12-08 | **Steinplatz payout.** The Brunnen directions wait until the payout has been shown. With the Steinfraß lines still running, the payout takes the first gap in them. Optional radio comments give way at the payout. |
+| unreleased | 2026-12-08 | **February and July handoffs.** At the spring, the three closing lines start after shorter pauses; the chapter completion card keeps its full duration. The July table and the cold smoke end once their lines are heard (the smoke plays out in full) instead of after fixed 16 s and 14 s. |
+| unreleased | 2026-12-08 | **Karlslust guidance.** The active story step keeps its marker when earlier Karlslust checks remain open. The Rondell hides the lantern control once the lantern is out, and the chase names the current dodge control. Quest banners start at least five game seconds apart. |
 | unreleased | 2026-12-04 | **Patrol and retry instructions.** The Karlslust shows stealth controls after the last Irrlicht. July fire wakes name the Ehrenhof and combat takes precedence once Lebenskraft reaches zero. The trench retry keeps the map hint quiet at the era anchor, and the Taleingang listen hint clears when its memory starts. |
 | unreleased | 2026-12-04 | **Discovery receipts.** The Rund count can show during the Mahnbrief fight. On short touch screens a receipt waits in the notice dock while subtitles fill its band and shows in the next gap. The Westblick receipt waits through its transcript and the rewind, then takes the first free notice slot. |
 | unreleased | 2026-12-04 | **Karlslust patrol.** The hounds patrol the dry shore east of the marked approach to the Rondell. The approach is clear at crouch speed with the lantern out, including after stopping to read; walking upright without the lantern is risky, and a lit, upright walker is caught. The shore Wegstein now stands on the meadow west of the Schwanenweiher. |
@@ -848,6 +852,13 @@ after it calms down, a patrol does not see a still player with the lantern out
 beyond four metres, so the hounds settle and the player can walk on; a lit
 lantern is seen either way. Scripted chase
 set pieces keep their authored timings.
+
+Round 21 review: a growl is answered by stopping, crouching or putting out a lit lantern. A
+player who walks on upright when the three seconds run out is chased, even out of earshot.
+The eye drains over the six seconds of settling; moving in the open before it has closed
+draws a chase without a second warning, so stopping answers a growl but stop-and-go does not
+cross a patrol. All four sneak patrols (Karlslust, February, the July garden and the Zwinger)
+use authored sentry beats.
 
 Retrying the Karlslust from the Tschifflik terrace leads back to the
 Schwanenweiher before restarting the same patrol and route to the Rondell; the
