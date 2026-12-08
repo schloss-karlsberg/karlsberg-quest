@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test';
-import { logicTest as test } from './helpers/logic-page';
+import quests from '../content/quests/03-kapitel-3.quests.json';
+import { stepToCard } from './helpers/cards';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { ciScale } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
@@ -128,7 +130,21 @@ test('loading a stranded save pays once even after the jaguar spawn was cleared'
   expect(await presentation()).toEqual({ speaker: null, pendingLines: 0, reward: 0 });
   await page.getByTestId('title-continue').click();
   await expect(page.getByTestId('title')).toBeHidden();
-  expect(await presentation()).toMatchObject({ speaker: 'laub', reward: 1 });
+  expect(await presentation()).toMatchObject({ speaker: null, reward: 1 });
+  const notice = '[data-testid="quest-reward"]:not(.kq-notice-out)';
+  await stepToCard(page, notice, 'present');
+  await drawOnce(page);
+  await expect(page.locator(notice)).toContainText('Der Jaguar');
+  expect(await presentation()).toMatchObject({ speaker: null, reward: 1 });
+  await stepToCard(page, notice, 'absent');
+  const line = await page.evaluate(() => {
+    const k = window.kq!;
+    for (let i = 0; i < 60 && !k.story!.state().dialogue; i++) k.step(1);
+    return k.story!.state().dialogue?.text;
+  });
+  const quest = quests.quests.find(({ id }) => id === QUEST)!;
+  expect(line).toBe(quest.turnin_lines[0]!.text);
+  expect(await presentation()).toMatchObject({ reward: 0 });
 
   await boot(page, false);
   const reloaded = await result(page);
