@@ -26,6 +26,21 @@
       ]
     },
     {
+      "id": "baumagazin-balsam",
+      "when": {
+        "all": [
+          { "not": { "flag": "k4.baumagazin_balsam" } },
+          { "quest": { "id": "q.k4.karren", "state": "done" } },
+          { "not": { "quest": { "id": "q.k4.baumagazin", "objective": "fresser", "gte": 3 } } },
+          { "enter": { "x": 496, "z": -842, "r": 14, "era": "1796" } }
+        ]
+      },
+      "do": [
+        { "do": "flag", "set": { "k4.baumagazin_balsam": true } },
+        { "do": "item", "item": "item.balsam", "count": 1 }
+      ]
+    },
+    {
       "id": "steinfrass",
       "repeat": true,
       "when": { "all": [{ "era": "1796" }, { "flag": "k4.frass" }] },

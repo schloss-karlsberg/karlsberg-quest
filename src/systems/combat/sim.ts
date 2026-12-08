@@ -49,6 +49,7 @@ import {
   type SafeReason,
   type StaminaState,
   applyDamage,
+  CRUST_BROKEN,
   armorFactor,
   isFrontal,
   assistYaw,
@@ -394,6 +395,8 @@ export type SimEvent =
   | { type: 'blocked'; e: Enemy; skill: SkillId | null }
   /** A heavy blow knocked a guard open. */
   | { type: 'guardBreak'; e: Enemy }
+  /** A Wuchthieb knocked the slabs off a Steinfresser's chest (`CRUST_BROKEN` s). */
+  | { type: 'crustBreak'; e: Enemy }
   /** A blow to the flank / back of a guard. */
   | { type: 'flank'; e: Enemy }
   /** A Nebelweber veils its pack. */
@@ -523,6 +526,11 @@ const BODY: Record<string, { r: number; hover: number; aggro: number; turn: numb
 };
 const bodyOf = (kind: string) => BODY[kind] ?? { r: 0.6, hover: 0, aggro: AI.aggro, turn: 5 };
 
+/** How near (m) the player has to come before one of this kind notices. */
+export function noticeRadius(kind: string): number {
+  return bodyOf(kind).aggro;
+}
+
 /** Seconds of a boss's reveal (it turns, rises and roars; it neither attacks nor takes harm). */
 export const BOSS_INTRO = 2.6;
 /** Kinds that strike and fall back a few metres before they come again (hit and run). */
@@ -637,7 +645,9 @@ export interface TrainingLesson {
 export function freshLesson(): TrainingLesson {
   return { step: 'attack', t: 0, wait: 0, by: null, rolled: false, hit: false, misses: 0, dodged: false, helped: false };
 }
-const ATTACK_GAP = { min: 0.5, spread: 0.3, gentle: 0.9, land: 1.0, gentleLand: 1.4 } as const;
+/** Seconds a Steinfresser needs after a blow (the crust stands `cracked`, rules.ts `crustState`). */
+export const STONE_RECOVER = 1.3;
+const ATTACK_GAP = { min: 0.5, spread: 0.3, gentle: 0.9, land: 1.0, gentleLand: 1.4, stoneLand: 2.4 } as const;
 
 /** Distance an enemy wants to keep while closing in for `a`. */
 function wantDist(a: EnemyAttackDef): number {
@@ -706,6 +716,11 @@ export class CombatSim {
   /** Local to the encounter. A retry or Continue before the first kill gives the warning again. */
   private baumagazinWaveAt: number | null = null;
   private readonly trenchBreaks = new Map<string, { killed: number; until: number }>();
+  /**
+   * Wounds a pack carried out of a knockout, by group (playtest round 22): its survivors stand up
+   * again as they were left, for this session. `by` is the body that wears the wound now.
+   */
+  private readonly wounds = new Map<string, { frac: number; elite: boolean; by?: string }[]>();
   /** Second waves: per group, seconds of fight, kills when it began, when the wave steps out. */
   private readonly waveState = new Map<string, { t: number; killed0: number; due: number; x: number; z: number }>();
   private readonly waveDone = new Set<string>();
@@ -858,12 +873,14 @@ export class CombatSim {
     if (all) {
       for (const k of Object.keys(this.groups)) delete this.groups[k];
       this.clearedAt.clear();
+      this.wounds.clear();
       for (const flag of Object.keys(this.flags)) {
         if (flag.startsWith(REINFORCEMENT_FLAG) || flag.startsWith(PIKEUR_DEPARTURE_FLAG)) delete this.flags[flag];
       }
     } else {
       delete this.groups[group];
       this.clearedAt.delete(group);
+      this.wounds.delete(group);
       delete this.flags[REINFORCEMENT_FLAG + group];
       delete this.flags[PIKEUR_DEPARTURE_FLAG + group];
     }
@@ -903,6 +920,7 @@ export class CombatSim {
     for (const id of SKILL_IDS) this.p.cds[id] = 0;
     this.groups = groups;
     this.clearedAt.clear();
+    this.wounds.clear();
     this.flags = flags;
   }
 
@@ -911,11 +929,39 @@ export class CombatSim {
     return typeof saved === 'string' ? saved.split(',') : [];
   }
 
+  /**
+   * The player went down. The bodies go as on any other exit, but a pack of two or more that was
+   * being fought keeps what it lost: a retry does not start from zero. Bosses have their phases.
+   */
+  knockOut(): void {
+    for (const g of Object.values(this.groups)) {
+      if (g.boss || g.count < 2) continue;
+      const left = this.enemies.filter((e) => e.group === g.group && !e.add && !e.boss && e.state !== 'dissolve' && e.state !== 'leave');
+      if (!left.length) continue;
+      if (left.some((e) => e.hp < e.maxHp)) this.wounds.set(g.group, left.map((e) => ({ frac: e.hp / e.maxHp, elite: e.elite })));
+      else this.wounds.delete(g.group);
+    }
+    this.dematerialise();
+  }
+
+  /** A member stepping out again takes up a wound its pack carried out of a knockout. */
+  private takeWound(e: Enemy): void {
+    const wound = this.wounds.get(e.group)?.find((w) => w.by === undefined && w.elite === e.elite);
+    if (!wound) return;
+    wound.by = e.id;
+    e.hp = Math.max(1, Math.round(e.maxHp * wound.frac));
+    if (e.elite) {
+      e.enraged = e.hp <= e.maxHp * 0.5;
+      e.finishable = e.hp <= e.maxHp * 0.25;
+    }
+  }
+
   /** Drop runtime bodies without undoing kills (distance, era change or knockout). */
   dematerialise(group?: string): void {
     if (!group || group === BAUMAGAZIN_WAVE) this.baumagazinWaveAt = null;
     if (group) this.trenchBreaks.delete(group);
     else this.trenchBreaks.clear();
+    for (const [id, list] of this.wounds) if (!group || id === group) for (const wound of list) delete wound.by;
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (group === undefined || e.group === group || e.group === `${group}+adds` || e.group === `${group}+escort`) this.removeEnemy(i);
@@ -983,6 +1029,7 @@ export class CombatSim {
           g.killed = 0;
           this.dematerialise(g.group);
           this.clearedAt.delete(g.group);
+          this.wounds.delete(g.group);
           delete this.flags[REINFORCEMENT_FLAG + g.group];
         } else continue;
       }
@@ -1062,6 +1109,7 @@ export class CombatSim {
     const elite = idx === eliteIndex(g);
     const e = this.makeEnemy(def, `${g.group}#${n}`, g.group, g.x + Math.cos(a) * rr, g.z + Math.sin(a) * rr, { boss: g.boss === true || def.boss === true, tier: g.tier ?? 1, leash: g.leash ?? AI.leash, home: { x: g.x, z: g.z }, quest: g.quest, objective: g.objective, elite });
     if (e.boss) this.resetBossPhase(e);
+    else this.takeWound(e);
     if (e.kind === 'pikeur' && this.flags[PIKEUR_DEPARTURE_FLAG + g.group] === true) {
       e.hp = applyDamage(e.kind, e.hp, e.maxHp, e.maxHp);
       this.setState(e, 'leave');
@@ -1533,7 +1581,10 @@ export class CombatSim {
     } else {
       armor = armorFactor(e.def, w.breaks ? 'heavy' : w.kind, e, from, e.armorBroken > 0);
       armored = armor < 1;
-      if (w.breaks && e.def.armor && e.def.armorFrontal) e.armorBroken = 6;
+      if (w.breaks && e.def.armor && e.def.armorFrontal) {
+        if (e.armorBroken <= 0) this.out.push({ type: 'crustBreak', e });
+        e.armorBroken = CRUST_BROKEN;
+      }
     }
     // a boss rising into its next phase (roar) or revealing itself cannot be hurt
     if (e.boss && (e.state === 'roar' || e.state === 'intro')) {
@@ -2124,6 +2175,12 @@ export class CombatSim {
     this.out.push({ type: 'killed', e, by, ...(fixedDefeat ? { fixedDefeat } : {}) });
     if (!e.add) {
       const g = this.groups[e.group];
+      const carried = this.wounds.get(e.group);
+      if (carried) {
+        const rest = carried.filter((w) => w.by !== e.id);
+        if (rest.length) this.wounds.set(e.group, rest);
+        else this.wounds.delete(e.group);
+      }
       if (g) {
         if (e.elite) g.eliteDown = true;
         g.killed = Math.min(g.count, g.killed + 1);
@@ -2373,7 +2430,8 @@ export class CombatSim {
           e.exposed = Math.max(0, e.exposed - dt);
           if (e.exposed > 0) break;
         }
-        const rec = e.boss ? 0.95 : e.kind === 'streuner' ? 0.85 : e.kind === 'grusling' ? 0.4 : AI.recover;
+        // the Steinfresser pulls its fist out of the ground: long enough to charge a Wuchthieb (round 22)
+        const rec = e.boss ? 0.95 : e.kind === 'streuner' ? 0.85 : e.kind === 'grusling' ? 0.4 : e.kind === 'steinfresser' ? STONE_RECOVER : AI.recover;
         if (e.t >= rec) {
           this.tokens.release(e.id);
           // hit and run: some fall back after a blow and come again from another side
@@ -2533,7 +2591,10 @@ export class CombatSim {
     // attacks come in a rhythm: one pack wind-up at a time starts, the next a moment later
     const land = a ? this.time + telegraphTime(a, this.opt.gentle) + (a.kind === 'ranged' ? Math.min(1.1, d / 15) : 0) : 0;
     const openingFight = this.rootOf(e) === KUECHENHOF_LETTERS;
-    const landGap = openingFight ? 2.8 : this.opt.gentle ? ATTACK_GAP.gentleLand : ATTACK_GAP.land;
+    // Steinfresser take turns (playtest round 22): two fists and a stomp inside two seconds left no
+    // moment to charge the Wuchthieb that breaks them
+    const base = this.opt.gentle ? ATTACK_GAP.gentleLand : ATTACK_GAP.land;
+    const landGap = openingFight ? 2.8 : e.kind === 'steinfresser' ? Math.max(base, ATTACK_GAP.stoneLand) : base;
     const gapOk = e.boss || a?.kind === 'summon' || (this.time >= this.nextAttackAt && land >= this.lastLand + landGap);
     const ready = !openingFight || e.aggroT >= 2.5;
     if (a && inRange && ready && e.tryT > 0.25 && gapOk && (!inp.briefing || e.boss) && !(this.lessonHolds && !e.boss)) {

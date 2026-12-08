@@ -48,13 +48,13 @@ const hudAndMenus = [
 const touchUi = ['touch', 'touch-layout', 'cinematic', 'animals', 'minimap', 'photo', 'party', 'tour-slice', 'chapter-prolog', 'kastanien', 'bauwagen', 'pol-flow', 'readability'];
 const fights = [
   handoffs, 'chapter-k2', 'chapter-k3', 'touch', 'touch-layout',
-  'combat', 'combat-variety', 'fun-combat', 'readability', 'camera', 'pilot', 'progression', 'enge-save', 'jaguar-quest',
+  'combat', 'combat-variety', 'fun-combat', 'steinfresser-crust', 'readability', 'camera', 'pilot', 'progression', 'enge-save', 'jaguar-quest',
   'pikeur-credit', 'world', 'pacing', 'chapter-k1', 'chapter-k4', 'epilogue-resume', 'forage',
 ];
 const models = [
   'art', 'polish-art', 'scenery', 'perf', 'avatar-mpfb', 'interiors', 'flaschen', 'readability', 'animals', 'world', 'party', 'walk',
   // enemy models
-  'combat', 'combat-variety', 'fun-combat',
+  'combat', 'combat-variety', 'fun-combat', 'steinfresser-crust',
   // tree models and their shadows
   'turn-light',
 ];

@@ -323,6 +323,24 @@ export function armorFactor(def: Pick<EnemyDef, 'armor' | 'armorFrontal'>, kind:
   return isFrontal(enemy, from) ? a : 1;
 }
 
+/** How long a Wuchthieb keeps a crust off (s). */
+export const CRUST_BROKEN = 6;
+
+/**
+ * What a crusted enemy (the Steinfresser) shows (playtest round 22: the trick was told, not seen):
+ * `closed` slabs over the chest; `cracked` while it cannot strike (it pulls its fist out of the
+ * ground after a blow, reels or is held by the Bannlicht), the moment to charge the Wuchthieb, with
+ * the seams lit and the body stooped; `broken` once a Wuchthieb has knocked the slabs off and the
+ * heart lies bare. Bosses have their own openings (bosses.ts).
+ */
+export type CrustState = 'none' | 'closed' | 'cracked' | 'broken';
+
+export function crustState(e: { def: Pick<EnemyDef, 'armor' | 'armorFrontal'>; boss: boolean; armorBroken: number; state: string }): CrustState {
+  if (e.boss || !e.def.armor || !e.def.armorFrontal || e.state === 'dissolve') return 'none';
+  if (e.armorBroken > 0) return 'broken';
+  return e.state === 'recover' || e.state === 'stagger' || e.state === 'gebannt' ? 'cracked' : 'closed';
+}
+
 /** Is `from` in front of the enemy (within ±90° of its heading)? Heading: forward = (−sin h, −cos h). */
 export function isFrontal(enemy: { x: number; z: number; heading: number }, from: { x: number; z: number }): boolean {
   const fx = -Math.sin(enemy.heading);

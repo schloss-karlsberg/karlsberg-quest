@@ -710,6 +710,36 @@ it('hands an empty player one Kräuterbalsam at the Taleingang and keeps the rec
   expect(granted).toHaveBeenCalledTimes(1);
 });
 
+it('hands out one Kräuterbalsam at Soll’s table before the Baumagazin fight, once (round 22)', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_4' };
+  initial.flags['k4.taleingang_balsam'] = true;
+  const game = await boot(initial, { reducedMotion: true });
+  window.kq = {} as KqHooks;
+  game.initQuests();
+  const granted = vi.fn();
+  game.events.on('item:grant', (event) => { if (event.item === 'item.balsam') granted(event); });
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('quest:command', { op: 'start', id: 'q.k4.karren' });
+  game.events.emit('quest:command', { op: 'complete', id: 'q.k4.karren' });
+  game.era.set('1796');
+  // on the road past the yard: nothing yet
+  game.player.teleport(497, -900);
+  game.tick();
+  expect(granted).not.toHaveBeenCalled();
+  game.player.teleport(495, -846);
+  game.tick();
+  expect(granted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ count: 1 }));
+  expect(game.state.state.flags['k4.baumagazin_balsam']).toBe(true);
+  // a knockout and the walk back do not pay again
+  game.events.emit('player:caught', { by: 'combat' });
+  for (let i = 0; i < 20; i++) game.tick(0.25);
+  game.era.set('1796');
+  game.player.teleport(495, -846);
+  game.tick();
+  expect(granted).toHaveBeenCalledTimes(1);
+});
+
 it.each((['keep', 'burn', 'museum'] as const).flatMap((ending) => [false, true].map((touchMode) => ({ ending, touchMode }))))(
   'follows the campaign lead to the $ending credits with Continues (touch $touchMode)', { timeout: 90000 }, async ({ ending, touchMode }) => {
     const storage = new MemoryStorage();

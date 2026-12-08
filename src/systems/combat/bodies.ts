@@ -15,7 +15,7 @@ import type { Shape } from './visuals-shapes';
 export type PartKind = 'puff' | 'glow' | 'solid';
 
 /** Animation channel a part follows. */
-export type Bone = 'body' | 'head' | 'armL' | 'armR' | 'legs' | 'tail' | 'core' | 'flap' | 'seal' | 'rider' | 'hound' | 'orbit';
+export type Bone = 'body' | 'head' | 'armL' | 'armR' | 'legs' | 'tail' | 'core' | 'flap' | 'seal' | 'rider' | 'hound' | 'orbit' | 'crust' | 'seam';
 
 export interface BodyPart {
   kind: PartKind;
@@ -405,6 +405,21 @@ export function steinfresser(seed: number): BodyTemplate {
   b.shape('crystal', [0, 1.18, 0.36], [0.22, 0.46, 0.2], [0.2, 0.08, 0.03], { bone: 'seal', mat: MAT.crystal, em: HOTC, rz: 0.15 })
     .shape('crystal', [0.15, 1.04, 0.33], [0.1, 0.26, 0.1], [0.2, 0.08, 0.03], { bone: 'seal', mat: MAT.crystal, em: HOTC, rz: -0.6 })
     .shape('crystal', [-0.13, 1.3, 0.32], [0.09, 0.22, 0.09], [0.2, 0.08, 0.03], { bone: 'seal', mat: MAT.crystal, em: HOTC, rz: 0.7 });
+  // the crust (playtest round 22: the trick has to show on the body): pale dressed slabs over
+  // chest, belly and shoulders that hide the heart while they hold. They are drawn only on an
+  // intact crust (visuals.ts): a Wuchthieb knocks them off and the dark rock and the bare heart
+  // are what is left. Across the chest slab runs a forked crack (bone `seam`) that lights up
+  // while the thing cannot strike.
+  const SLAB: V3 = [0.6 * k, 0.56 * k, 0.48 * k];
+  const SLAB2: V3 = [0.5 * k, 0.46 * k, 0.4 * k];
+  b.shape('block', [0, 1.2, 0.5], [0.84, 0.72, 0.14], SLAB, { bone: 'crust', mat: MAT.stone, rx: 0.1 })
+    .shape('block', [0, 0.76, 0.44], [0.62, 0.3, 0.14], SLAB2, { bone: 'crust', mat: MAT.stone, rx: -0.08 })
+    .shape('block', [0.52, 1.52, 0.34], [0.46, 0.4, 0.14], SLAB2, { bone: 'crust', mat: MAT.stone, ry: -0.55, rz: -0.12 })
+    .shape('block', [-0.52, 1.52, 0.34], [0.46, 0.4, 0.14], SLAB2, { bone: 'crust', mat: MAT.stone, ry: 0.55, rz: 0.12 });
+  const SEAM: V3 = [1, 0.82, 0.4];
+  b.solid([0.04, 1.2, 0.585], [0.055, 0.66, 0.03], [0.1, 0.06, 0.03], { bone: 'seam', em: SEAM, rz: 0.36, mat: MAT.smooth })
+    .solid([-0.17, 1.38, 0.585], [0.045, 0.32, 0.03], [0.1, 0.06, 0.03], { bone: 'seam', em: SEAM, rz: -0.72, mat: MAT.smooth })
+    .solid([0.21, 1.0, 0.585], [0.045, 0.28, 0.03], [0.1, 0.06, 0.03], { bone: 'seam', em: SEAM, rz: -0.9, mat: MAT.smooth });
   for (const [x, y, z, rz] of [
     [0.28, 1.45, -0.42, -0.35],
     [-0.24, 1.55, -0.4, 0.3],

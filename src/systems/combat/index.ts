@@ -39,7 +39,7 @@ import { lanternPose } from '../hunt/lantern';
 import { CombatAudio } from './audio';
 import { FightLog, type FightReport, type FightView } from './fightlog';
 import { CombatHud, type PipTarget, type SkillSlot } from './hud';
-import { CAMPAIGN_BOSS_BALMS, DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
+import { CAMPAIGN_BOSS_BALMS, DODGE, SHAKE, crustState, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
 import { BAUMAGAZIN_WAVE } from './packs';
 import { CombatSim, type Enemy, canReform, KINDS, type SimEvent, type SimInput, type TimeOfDay, touchable } from './sim';
 import { KUECHENHOF_LETTERS } from './packs';
@@ -931,7 +931,7 @@ class Combat {
         const def = enemyDef(this.sim.lastHitBy);
         const fam = def?.family;
         const boss = def?.boss === true || this.sim.live().some((e) => e.boss && e.aggro);
-        this.sim.dematerialise();
+        this.sim.knockOut();
         this.emit('player:caught', { by: 'combat', ...(fam ? { family: fam } : {}), ...(boss ? { boss: true } : {}) });
       }
       // no story to wake us (or it never teleports): get up after a while
@@ -1387,6 +1387,11 @@ class Combat {
         this.audio.guardBreak(this.posOf(ev.e, 1));
         this.addShake(SHAKE.heavy * 0.6);
         this.captionOnce('guardBreak', t('combat.guardBreak'), 'boss', 3, 1300);
+        break;
+      case 'crustBreak':
+        if (!rm) this.visuals.guardBreak(ev.e.x, ev.e.y + 1.2, ev.e.z);
+        this.audio.guardBreak(this.posOf(ev.e, 1.2));
+        this.captionOnce('crustBreak', t('combat.crustBreak'), 'info', 8, 1600);
         break;
       case 'flank':
         this.captionOnce('flank', t('combat.flank'), 'info', 10, 1000);
@@ -1930,6 +1935,8 @@ function traitOf(e: Enemy): PipTarget['trait'] {
   if (e.ward > 0) return 'veil';
   // paper and mist that will pull together once more: said on the bar before it happens (round 10)
   if (canReform(e) && e.hp <= e.maxHp * 0.5) return 'reform';
+  const crust = crustState(e);
+  if (crust !== 'none') return crust === 'closed' ? 'crust' : crust === 'cracked' ? 'cracked' : 'bare';
   if (e.def.guard && e.guardBroken <= 0) return 'guard';
   if (e.def.reflectsBann && !e.cracked) return 'mirror';
   if (e.kind === 'rufer') return 'caller';

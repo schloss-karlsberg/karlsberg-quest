@@ -1086,7 +1086,8 @@
               "z": -930,
               "era": "1796",
               "count": 1,
-              "radius": 2
+              "radius": 2,
+              "tier": 2
             },
             {
               "kind": "steinfresser",
@@ -1094,7 +1095,8 @@
               "z": -960,
               "era": "1796",
               "count": 1,
-              "radius": 2
+              "radius": 2,
+              "tier": 2
             },
             {
               "kind": "steinfresser",
@@ -1102,7 +1104,8 @@
               "z": -1000,
               "era": "1796",
               "count": 1,
-              "radius": 2
+              "radius": 2,
+              "tier": 2
             }
           ],
           "where": {

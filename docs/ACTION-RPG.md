@@ -263,6 +263,10 @@ telegraphs ×1.4, one attacker at a time, enemy HP ×0.75.
 - **Rhythm**: besides the two tokens, a blow may only *land* ≥ 0.85 s after the previous one
   (1.3 s gentle) and wind-ups start ≥ 0.45–0.75 s apart, so a pack's blows come one after another and
   each can be read and dodged (unit-tested: no two blows within 0.5 s).
+- **Steinfresser take turns** (playtest round 22): two Steinfresser blows land at least 2.4 s apart
+  (`ATTACK_GAP.stoneLand`), the fist comes every 2.8 s, the stomp every 7 s with a 1.4 s wind-up and
+  a 3.8 m ring, and after each blow the Steinfresser needs 1.3 s to pull its fist out of the ground
+  (`STONE_RECOVER`). That recovery is the opening a Wuchthieb fits into (§5.1).
 - **Retreat and return**: hit-and-run kinds (Streuner, Mahnbrief, Raffschatten, Nebelling) back off for
   0.55–0.95 s after ~60 % of their strikes and come back from a shifted angle.
 - **Alert**: one member noticing you wakes the whole pack and its escort; the elite calls („Der
@@ -279,7 +283,12 @@ dich niedergeworfen.") → wake at the beat's `wake` place / the chapter checkpo
 level third-person view with the smoothing settled and the player's chosen zoom kept
 (`Player.resetView`, round thirteen R13-9).
 Quest progress, items and XP carry through a knockout. Only surviving encounter members can
-rematerialise after a knockout or era shift. Surviving regular enemies can return at full health.
+rematerialise after a knockout or era shift. A pack of two or more that was being fought keeps its
+wounds through a knockout for the rest of the session (`CombatSim.knockOut`, playtest round 22: a
+234 HP Mauerbrecher stood up whole three times): the survivors return with the Lebenskraft they
+were left with, an elite also with its rage or its Gnadenstoß mark. The wounds are not in the
+save, so Continue starts the survivors whole with the saved kills. Single enemies and packs the
+player merely walked away from return at full health.
 Bosses rematerialise at the start of the recorded phase after a knockout or era return. Continue
 restores primary kills and boss phases from the save and skips a reveal the player already saw.
 The main-route encounters top up Kräuterbalsam once per boss, to four for the Schuldbuch, three for
@@ -328,7 +337,7 @@ All invented, all spectral, all with German names. Data: `src/rpg/enemies.ts` (i
 | `raffschatten` | Raffschatten (greed shade) | 1793-07 | carries a sack, flees, fights when cornered | corner it; drops what it grabbed | ash |
 | `glutling` | Glutling | 1793-07 (burning rooms, Ehrenhof) | leaps, swells, bursts | kill before it swells / dodge the burst | sparks |
 | `grusling` | Grusling | 1796 | crumb swarm from robbed-out trenches | sweep (Wuchthieb, Laubs Lot) | grit rising upward |
-| `steinfresser` | Steinfresser | 1796 | slow, frontal armour, ground slam | Wuchthieb breaks the crust; hit the back | grit rising upward (W7) |
+| `steinfresser` | Steinfresser | 1796 | slow, frontal armour, ground slam; they take turns | Wuchthieb breaks the crust; hit the back. **The crust shows on the body** (round 22, `crustState`): *closed* = pale slabs over chest, belly and shoulders, bar tag „Kruste“; *cracked* = for 1.3 s after its own blow, while it reels or is held by the Bannlicht, the seams across the chest slab are lit pale gold and it stays bent over its fist, tag „Riss – Wuchthieb!“ (the wind-up is the raised fist and the ember tell, a different pose and colour); *broken* = for 6 s after a Wuchthieb the slabs are gone, the dark rock and the bare glowing heart show, tag „Kruste gebrochen“ and the caption „Die Kruste ist gebrochen – jetzt trifft jeder Hieb.“ No pulse carries any of it, so reduced motion and reduced flash see the same three looks | grit rising upward (W7) |
 | `nebelweber` | Nebelweber (fun pass) | 1789, 1793-02, 1793-07, 1796 (escort only) | **caster**: keeps 8–16 m away, spins a slow *Frostkugel* that lands where you stood (landing ring) and quick *Eisnadeln*; slips away when you close in; lays a **Schleier** on up to 3 of its pack within 10 m (9 s, blows ×0.25; pip tag „Schleier“) | run it down between casts, dodge sideways off the ring; the **Bannlicht tears the veil** | mist |
 | `foliant` | Foliant (combat variety pass) | 1789, 1793-02 (escort) | **front blocker**: carries its board before it — a light blow from the front bounces off (6 Atem, „Deckung“ tag), it turns slowly; *Zuklappen* and a short *Rammen* lunge | a **Wuchthieb** or the **Erdstoß** breaks the guard (5 s, ×1.25, staggers); **from the side or back** ×1.15; hit it while it swings (the board is open) | paper |
 | `scherbling` | Scherbling (combat variety pass) | 1793-07, 1796 (escort) | **mirror**: hovering shards, a splinter fan and a splinter ring; **throws the Bannlicht back** (dazzle + 6) while uncracked, blows on it ×0.6 („Spiegel“) | a Wuchthieb or the Erdstoß **cracks** it (then ×1.3 and the flare works); never flare with it in the cone | sparks |
@@ -464,6 +473,12 @@ A group of **three or more** in the past (not today, not a boss) is a pack:
   towards x / z). Hounds fight with hounds. The K3 basket thieves are
   Raffschatten only. A boss that reached phase 2 or 3 resumes there after a death
   (`EnemyGroupState.bossPhase`), and big bosses (radius ≥ 2.5) keep you 1.4 m off their body.
+- **Cache guards beside the marker route** (playtest round 22): Steinfresser guarding a cache
+  stand at tier 2 at most (`cacheGuardTier`), like the marker route's own, and the three 1796
+  caches the marker's line passed within 2–10 m of (`poi.k4-west.1`, `poi.k4-hinauf.2`,
+  `poi.k4-standpunkt.1`) stand 27–36 m off it, outside what the guards and their escorts notice
+  (`ROUTE_CACHES`; `tests/travel-cache-margin.test.ts` walks the real marker legs). A cache fight
+  is something the player turns off the path for. The Pächter's three Steinfresser are tier 2 too.
 - **Era hazards** (`hazardOf` / `HAZARD`): in a pack fight, every 6.5 s: **1793-07 Glut** — two 2.3 m
   rings fill for 1.4 s with embers falling into them, then burn (10 to you, 30 % of their HP to
   enemies, elites half); **1796 Steinschlag** — one 2.1 m ring for 1.5 s, a dressed block falls onto
@@ -1305,7 +1320,7 @@ latch before the fallback and get the same credit.
 | --- | --- | --- | --- | --- | --- | --- |
 | `q.k4.zettel` "Ein Zettel auf der Stufe" | main | Marlene (note) → auto | read Marlene's note (`clue.k4.marlene`); Laub's confession (1); Q at the Taleingang (497/−900) | — | 100 XP | — |
 | `q.k4.karren` "Die Karren nach Westen" | main | Laub → auto | hold E or Aktion for the carts echo (`clue.k4.karren`); **3 Steinfresser** gnaw the valley guard houses (KB-B63/64, 508/−900) — stop them; the west viewpoint (200/−905): the Hohenburg (`clue.k4.hohenburg`), the carts run backwards (`echo.k4.rueckwaerts`) | Two tier-1 Steinfresser, then the elite; no escorts or extra wave. At the nearby Baumagazin the elite also waits for the first two Steinfresser to fall. | 250 XP | cx.31 Steine auf Wanderschaft |
-| `q.k4.baumagazin` "Das letzte Haus" | main | Soll (Baumagazin, 496/−842) → Soll | the lease letter (`clue.k4.pacht`); Peter's cart: Matthes' mark (`clue.k4.stein_karren`, stone 2/4); **5 Steinfresser** gnaw at the stockpile in the yard (478/−852) — defend it; bonus: 6 Gruslinge | steinfresser ×5, grusling ×6 | 300 XP | cx.32 Das Baumagazin, cx.30 |
+| `q.k4.baumagazin` "Das letzte Haus" | main | Soll (Baumagazin, 496/−842) → Soll | the lease letter (`clue.k4.pacht`); Peter's cart: Matthes' mark (`clue.k4.stein_karren`, stone 2/4); **3 Steinfresser** (tier 2: two, then the Mauerbrecher) gnaw at the stockpile in the yard (478/−852); then 6 Gruslinge in pairs. One Kräuterbalsam is handed out at Soll's table before the fight (`baumagazin-balsam`, once) | steinfresser ×3, grusling ×6 | 300 XP | cx.32 Das Baumagazin, cx.30 |
 | `q.k4.steinplatz` "Der Steinplatz" | main | Laub → auto | Ehrenhof 1796 (1216/−1114): the notice on the pillar (`clue.k4.anschlag`, 1195/−1112); **Der Steinbrecher** (1224/−1116) — defeat it (W7 follows: the Steinfraß); the robbed-out trench (`clue.k4.graben`, 1240/−1193) and its page (`item.k4.seite`) | **steinbrecher** (boss) | 450 XP, **Messstab V (Laubs Lot)** | cx.29 Tod und Schulden (STRITTIG), rm.05 Ausbruchgraben |
 | `q.k4.standpunkt` "Standpunkt siebzehn" | main | Laub → auto | the Forsthausbrunnen (1386/−1477): Laub's echo of 1840 (`clue.k4.laub_1840`); Laub's confession (2); the pack **drives** you (lossless) to the Zwinger (today, 1216/−1571) | the pack (drive, threat) | 350 XP; stances `flag.k4_zerstoerer` | cx.33 (the 1840 survey Laub belonged to) |
 | `q.k4.stellen` "Sich stellen" | main | Laub (voice) → Jost (the Pikeur, Zwinger today) | **W8: lie down (X or Hinlegen) and light the lantern (L or Laterne) in either order.** One-key mode only needs the prone action. If the pack is still waiting, the reminder suggests landing, lying down or lighting the lantern according to the player's state. Combat is disabled. Jost takes off his hat; the horn. | — (no fight) | 800 XP, **Das Horn**; stance `flag.k4_meute` | cx.39 Der Karlsberg heute |

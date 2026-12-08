@@ -494,3 +494,85 @@ The Pikeur calls at most two Streuner per phase and fields at most two at once. 
 25% health, including the phase-change roar. The seeded fight is already between the other
 bosses in incoming pressure, so the 12% departure and the reached-phase retry are retained.
 The approach provides one of the three guaranteed balms earlier, before the fight starts.
+
+
+### Round 22, Steinfresser on the marker route
+
+The round-22 sitting was knocked out twice at the Baumagazin and once at the cache pair uphill,
+and found the Steinbrecher easier than both. `tests/combat-steinfresser.test.ts` measures the three
+Steinfresser encounters against the boss with the bots of `tests/combat-marker-bots.ts`: the real
+`Player` walks in on key presses, the real `CombatSim` builds the group from the quest or cache
+spawn, and a knockout goes through the game's own `knockOut`. Ten seeds per row.
+
+- **good** sees 85 % of wind-ups and rings, rolls 0.3 s into a wind-up, waits for the blow before
+  stepping back in, answers an intact crust with a Wuchthieb 70 % of the time, heals below 45 %.
+- **hesitant** stands 4 s after contact, swings half as often, sees half the wind-ups and a third
+  of the rings, rolls 0.5 s in and walks straight back, freezes 0.8 s when hit, tries the Wuchthieb
+  on one crust in four, heals below 30 % after 1.5 s.
+- **idle** presses nothing. **playtest** is the tester's bot (rolls the moment anything within 5 m
+  winds up, walks straight back in, swings every 0.38 s, no eye for rings).
+
+Levels are the floor the marker route has paid by then (the tour's grant, earlier main quests'
+rewards and counted kills; no side quests, caches, codex cards or escorts): 5,506 XP at k4_2
+(level 9), 5,906 at k4_4 (level 9), 6,388 at k4_5 and the boss (level 10). The sitting had level
+9, 10 and 10. Staff: Bannkerben, no talents spent. Balsam: one at the Wachhäuser, none at the
+Baumagazin and the cache before, one at the Baumagazin after, four at the boss. Damage counts
+healing back in.
+
+Before (base of this round):
+
+| Fight | Lvl | Bot | Wins /10 | Knockouts /10 | Median win (s) | Median knockout (s) | Median damage | Won by 2nd try /10 |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| k4_2 Wachhäuser | 9 | good | 10 | 0 | 34.3 | – | 18 | 10 |
+| k4_2 Wachhäuser | 9 | hesitant | 10 | 0 | 30.3 | – | 68 | 10 |
+| k4_2 Wachhäuser | 9 | idle | 0 | 10 | – | 26.9 | 196 | 0 |
+| k4_2 Wachhäuser | 9 | playtest | 10 | 0 | 25.2 | – | 78 | 10 |
+| k4_4 Baumagazin | 9 | good | 10 | 0 | 47.1 | – | 0 | 10 |
+| k4_4 Baumagazin | 9 | hesitant | 10 | 0 | 37.4 | – | 88 | 10 |
+| k4_4 Baumagazin | 9 | idle | 0 | 10 | – | 25.4 | 196 | 0 |
+| k4_4 Baumagazin | 9 | playtest | 9 | 1 | 28.5 | 41.2 | 126 | 10 |
+| k4_5 cache pair | 10 | good | 10 | 0 | 46.9 | – | 0 | 10 |
+| k4_5 cache pair | 10 | hesitant | 10 | 0 | 32.4 | – | 136 | 10 |
+| k4_5 cache pair | 10 | idle | 0 | 10 | – | 23.6 | 208 | 0 |
+| k4_5 cache pair | 10 | playtest | 7 | 3 | 28.8 | 39.6 | 157 | 10 |
+| k4_6 Steinbrecher | 10 | good | 10 | 0 | 57.8 | – | 48 | 10 |
+| k4_6 Steinbrecher | 10 | hesitant | 10 | 0 | 67.6 | – | 104 | 10 |
+| k4_6 Steinbrecher | 10 | idle | 0 | 10 | – | 80.2 | 208 | 0 |
+| k4_6 Steinbrecher | 10 | playtest | 10 | 0 | 50.4 | – | 128 | 10 |
+
+The harness reproduces the direction of the sitting, not its count: the tester's bot loses one
+Baumagazin run in ten and three at the cache pair, where the sitting lost two and one. The
+clearest number is the still player: three Steinfresser knock one out in 25 s, the boss in 80 s.
+The damage comes from the stomp's 4.5 m ring, two fists inside two seconds and the Steinschlag.
+
+After:
+
+| Fight | Lvl | Bot | Wins /10 | Knockouts /10 | Median win (s) | Median knockout (s) | Median damage | Won by 2nd try /10 |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| k4_2 Wachhäuser | 9 | good | 10 | 0 | 21.4 | – | 0 | 10 |
+| k4_2 Wachhäuser | 9 | hesitant | 10 | 0 | 22.9 | – | 37 | 10 |
+| k4_2 Wachhäuser | 9 | idle | 0 | 8 | – | 33.7 | 196 | 0 |
+| k4_2 Wachhäuser | 9 | playtest | 10 | 0 | 23.7 | – | 90 | 10 |
+| k4_4 Baumagazin | 9 | good | 10 | 0 | 28.5 | – | 14 | 10 |
+| k4_4 Baumagazin | 9 | hesitant | 10 | 0 | 32 | – | 53 | 10 |
+| k4_4 Baumagazin | 9 | idle | 0 | 10 | – | 30.9 | 196 | 0 |
+| k4_4 Baumagazin | 9 | playtest | 10 | 0 | 22 | – | 74 | 10 |
+| k4_5 cache pair | 10 | good | 10 | 0 | 8.5 | – | 0 | 10 |
+| k4_5 cache pair | 10 | hesitant | 10 | 0 | 18.3 | – | 17 | 10 |
+| k4_5 cache pair | 10 | idle | 0 | 10 | – | 35.6 | 208 | 0 |
+| k4_5 cache pair | 10 | playtest | 10 | 0 | 16.3 | – | 18 | 10 |
+| k4_6 Steinbrecher | 10 | good | 10 | 0 | 57.8 | – | 48 | 10 |
+| k4_6 Steinbrecher | 10 | hesitant | 10 | 0 | 67.6 | – | 104 | 10 |
+| k4_6 Steinbrecher | 10 | idle | 0 | 10 | – | 80.2 | 208 | 0 |
+| k4_6 Steinbrecher | 10 | playtest | 10 | 0 | 50.4 | – | 128 | 10 |
+
+What changed: Steinfresser blows land at least 2.4 s apart; the fist has a 2.8 s cooldown (2.4);
+the stomp winds up for 1.4 s (1.1), reaches 3.8 m (4.5) and comes every 7 s (6); a Steinfresser
+recovers for 1.3 s after a blow (0.7), which is the window the cracked look announces; the
+Mauerbrecher has ×1.6 Lebenskraft (×1.9: 197 instead of 234 at the Baumagazin); cache and Pächter
+Steinfresser are tier 2 (tier 4: 200 HP and 23 per fist each); the cache pair stands 27 m off the
+marker route (2 m); a pack keeps its wounds through a knockout; one more Balsam at the Baumagazin.
+The two idle Wachhäuser runs without a knockout ended with the Steinschlag undoing the last
+Steinfresser. The model is flat open ground: the stockpile, the carts, the slope and the camera
+are not in it, and neither bot uses an ability or a talent.
+
