@@ -1,0 +1,267 @@
+/**
+ * Round twenty-one: the play review's leftovers from the round-twenty tour package (PR #214), with
+ * the real tour content, the real combat simulation and the real progression core.
+ */
+import { describe, expect, it } from 'vitest';
+import tourJson from '../content/story/00-tour.story.json';
+import { ENEMIES } from '../src/rpg/enemies';
+import { deriveStats } from '../src/rpg/stats';
+import type { EnemyGroupState } from '../src/rpg/types';
+import { headingOf, upsertGroup } from '../src/systems/combat/rules';
+import { CombatSim, TRAINING_HP_FLOOR, TRAINING_LESSON, type SimInput, type TrainingStep } from '../src/systems/combat/sim';
+import { ProgressionCore, createProgressionSlice, isTrainingGroup } from '../src/systems/progression/logic';
+import { evaluate, type StoryEnv } from '../src/systems/story/engine';
+import type { Action, Beat, EnemyAction, StoryFile } from '../src/systems/story/types';
+import { TOUR_BUILD } from './combat-encounters';
+
+const tour = tourJson as unknown as StoryFile;
+const beat = (id: string): Beat => tour.beats.find((b) => b.id === id)!;
+const env = (over: Partial<StoryEnv> = {}): StoryEnv => ({
+  era: '1789', x: 1068, z: -840, flags: {}, inventory: { clues: [], nouns: [], items: [] }, chronik: {},
+  scan: 0, map: false, stance: 'stand', lantern: false, caseFacts: () => null, ...over,
+});
+
+type Player = 'ordinary' | 'masher' | 'idle';
+interface LessonRun {
+  steps: { step: TrainingStep; at: number; dodged: boolean; helped: boolean }[];
+  telegraphs: { at: number; dur: number }[];
+  firstHit: number | null;
+  killedBeforeFree: number;
+  cleared: number | null;
+  minHp: number;
+  max: number;
+  dead: boolean;
+}
+
+/**
+ * t19 as the tour spawns it (its enemy action), fought in the real simulation under the training
+ * floor and its lesson by the visitor at the tour's build (level 1, Marlene's staff):
+ *  - ordinary: walks up, strikes about twice a second, and rolls aside half a second into a wind-up
+ *    it can see (a new player who reads the prompt);
+ *  - masher: walks up and hammers the attack key, never rolls;
+ *  - idle: stands where the fight starts and does nothing.
+ */
+function lesson(player: Player, seconds = 60): LessonRun {
+  const spawn = beat('t19').enter!.find((a): a is EnemyAction => a.do === 'enemy' && a.op === 'spawn')!;
+  const groups: Record<string, EnemyGroupState> = {};
+  const stats = deriveStats({ level: TOUR_BUILD.level, talents: {}, equipped: { weapon: TOUR_BUILD.weapon, charms: [] } }, {});
+  const sim = new CombatSim({ heightAt: () => 0 }, groups, { gentle: false, reducedMotion: false, stats, sweep: false, konter: false, waerme: false, dritter: false });
+  sim.setNovice(true);
+  sim.training = true;
+  // the visitor stands about 7 m from the spawn point, as at the arrival
+  upsertGroup(groups, { group: spawn.group, kind: spawn.kind!, era: '1789', x: 0, z: -7, count: spawn.count!, radius: spawn.radius!, tier: spawn.tier!, leash: spawn.leash!, escorts: [], wave: [], aggro: spawn.aggro! });
+  const run: LessonRun = { steps: [], telegraphs: [], firstHit: null, killedBeforeFree: 0, cleared: null, minHp: sim.p.hp, max: sim.p.max, dead: false };
+  const dt = 1 / 30;
+  let px = 0;
+  let pz = 0;
+  let cd = 0;
+  let push = { vx: 0, vz: 0, t: 0, dur: 1 };
+  let killed = 0;
+  for (let time = 0; time < seconds; time += dt) {
+    const live = sim.live();
+    if (time > 1 && !live.length && !sim.enemies.some((e) => e.state !== 'dissolve')) {
+      run.cleared = time;
+      break;
+    }
+    let target = live[0] ?? null;
+    for (const e of live) if (Math.hypot(e.x - px, e.z - pz) < Math.hypot(target!.x - px, target!.z - pz)) target = e;
+    const inp: SimInput = {
+      x: px, y: 0, z: pz, yaw: target ? headingOf(target.x - px, target.z - pz) : 0, moveX: 0, moveZ: 0, attackDown: false, attackPressed: false,
+      attackCancelled: false, bannPressed: false, dodgePressed: false, skill: null, running: false, hunted: false, blocked: false, noDodge: false,
+      safe: null, era: '1789', time: 'day',
+    };
+    cd -= dt;
+    if (player !== 'idle' && target) {
+      const d = Math.hypot(target.x - px, target.z - pz);
+      if (d > 2.2) {
+        inp.moveX = (target.x - px) / d;
+        inp.moveZ = (target.z - pz) / d;
+      }
+      if (d < 3.4 && cd <= 0) {
+        inp.attackPressed = true;
+        cd = player === 'masher' ? 0.14 : 0.45;
+      }
+      const winding = player === 'ordinary' && live.find((e) => e.state === 'windup' && e.t >= 0.5 && Math.hypot(e.x - px, e.z - pz) < 5);
+      if (winding && !sim.p.dodge) {
+        const l = Math.hypot(winding.x - px, winding.z - pz) || 1;
+        inp.moveX = -(winding.z - pz) / l;
+        inp.moveZ = (winding.x - px) / l;
+        inp.dodgePressed = true;
+        inp.attackPressed = false;
+      }
+    }
+    for (const ev of sim.step(dt, inp)) {
+      if (ev.type === 'lesson') run.steps.push({ step: ev.step, at: time, dodged: ev.dodged, helped: ev.helped });
+      if (ev.type === 'telegraph') run.telegraphs.push({ at: time, dur: ev.dur });
+      if (ev.type === 'hit' && run.firstHit === null) run.firstHit = time;
+      if (ev.type === 'killed') {
+        killed++;
+        if (!run.steps.some((s) => s.step === 'free')) run.killedBeforeFree = killed;
+      }
+      if (ev.type === 'dodge' || ev.type === 'playerHit') {
+        const vx = ev.type === 'dodge' ? ev.vx : ev.pushX;
+        const vz = ev.type === 'dodge' ? ev.vz : ev.pushZ;
+        push = { vx, vz, t: ev.type === 'dodge' ? ev.dur : 0.25, dur: ev.type === 'dodge' ? ev.dur : 0.25 };
+      }
+    }
+    run.minHp = Math.min(run.minHp, sim.p.hp);
+    run.dead ||= sim.p.dead;
+    const speed = sim.p.swing ? 1.2 : 3.2;
+    px += inp.moveX * speed * sim.moveScale * dt;
+    pz += inp.moveZ * speed * sim.moveScale * dt;
+    if (push.t > 0) {
+      px += push.vx * (push.t / push.dur) * dt;
+      pz += push.vz * (push.t / push.dur) * dt;
+      push.t -= dt;
+    }
+  }
+  return run;
+}
+
+describe('the first fight is a short lesson: strike, then one clear lunge to roll out of (R21-1)', () => {
+  it('teaches the attack first: no enemy attacks and nobody is undone before the dodge was shown', () => {
+    const run = lesson('ordinary');
+    expect(run.firstHit).not.toBeNull();
+    expect(run.steps[0]).toMatchObject({ step: 'dodge', helped: false });
+    // the step changes on the first blow that lands, and no wind-up came before it
+    expect(run.steps[0]!.at).toBeCloseTo(run.firstHit!, 1);
+    expect(run.telegraphs.filter((t) => t.at < run.firstHit!)).toEqual([]);
+    expect(run.killedBeforeFree).toBe(0);
+  });
+
+  it('then one long, clear wind-up comes, and the roll out of it is noticed', () => {
+    const run = lesson('ordinary');
+    const lunge = ENEMIES.find((e) => e.id === 'nebelling')!.attacks[0]!;
+    const first = run.telegraphs[0]!;
+    expect(first.dur).toBe(TRAINING_LESSON.telegraph);
+    expect(first.dur).toBeGreaterThanOrEqual(2 * lunge.telegraph);
+    // shortly after the dodge prompt (the prompt comes with the step change)
+    expect(first.at - run.steps[0]!.at).toBeLessThan(2);
+    expect(run.steps[1]).toMatchObject({ step: 'free', dodged: true, helped: false });
+    expect(run.steps[1]!.at).toBeLessThan(first.at + first.dur + 1);
+    expect(run.steps).toHaveLength(2);
+  });
+
+  it('is a fight, not a formality: about 9 s for a bot with perfect aim, against 4 s before', () => {
+    // A bot walks straight in, never misses and reacts at once. An ordinary player also hears
+    // Laub's line, reads two prompts and turns the camera to each Nebelling: about 20 to 30 s.
+    const run = lesson('ordinary');
+    expect(run.cleared).not.toBeNull();
+    expect(run.cleared!).toBeGreaterThanOrEqual(7);
+    expect(run.cleared!).toBeLessThanOrEqual(20);
+    // the lesson itself: from the first blow to the roll, a few seconds
+    const free = run.steps.find((s) => s.step === 'free')!;
+    expect(free.at - run.firstHit!).toBeGreaterThanOrEqual(2.5);
+    expect(run.dead).toBe(false);
+    expect(run.minHp).toBeGreaterThanOrEqual(Math.ceil(run.max * TRAINING_HP_FLOOR));
+  });
+
+  it('lets a masher through after two lesson blows, and the fight ends well within the beat', () => {
+    const run = lesson('masher');
+    expect(run.steps.map((s) => [s.step, s.dodged])).toEqual([['dodge', false], ['free', false]]);
+    expect(run.telegraphs.slice(0, 2).map((t) => t.dur)).toEqual([TRAINING_LESSON.telegraph, TRAINING_LESSON.telegraph]);
+    expect(run.cleared!).toBeLessThan(30);
+    expect(run.dead).toBe(false);
+  });
+
+  it('moves a player who does nothing on: the lunge comes anyway, then the beat ends after 32 s', () => {
+    const run = lesson('idle', 40);
+    expect(run.firstHit).toBeNull();
+    expect(run.steps[0]).toMatchObject({ step: 'dodge', helped: true });
+    expect(run.steps[0]!.at).toBeCloseTo(TRAINING_LESSON.attackWait, 0);
+    expect(run.steps[1]).toMatchObject({ step: 'free', dodged: false, helped: true });
+    expect(run.steps[1]!.at).toBeLessThan(25);
+    expect(run.dead).toBe(false);
+    expect(run.minHp).toBeGreaterThanOrEqual(Math.ceil(run.max * TRAINING_HP_FLOOR));
+    // the story: the passive path ends the beat at 32 s (was 90), any path at 45 s
+    const t19 = beat('t19');
+    const passive = { 'tour.probe.passiv': true };
+    expect(evaluate(t19.complete, env({ flags: passive }), {}, 'c', 31)).toBe(false);
+    expect(evaluate(t19.complete, env({ flags: passive }), {}, 'c', 32)).toBe(true);
+    expect(evaluate(t19.complete, env({ flags: { 'tour.probe.geschlagen': true } }), {}, 'c', 44)).toBe(false);
+    expect(evaluate(t19.complete, env(), {}, 'c', 45)).toBe(true);
+  });
+
+  it('keeps the floor and the lesson out of every other fight', () => {
+    const stats = deriveStats({ level: 1, talents: {}, equipped: { weapon: 'item.stab.esche', charms: [] } }, {});
+    const sim = new CombatSim({ heightAt: () => 0 }, {}, { gentle: false, reducedMotion: false, stats, sweep: false, konter: false, waerme: false, dritter: false });
+    expect(sim.training).toBe(false);
+    // a new training starts the lesson from the top; leaving it ends the holds
+    sim.training = true;
+    expect(sim.lesson.step).toBe('attack');
+    sim.training = false;
+    expect((sim as unknown as { lessonHolds: boolean }).lessonHolds).toBe(false);
+  });
+});
+
+describe('t19 follows the lesson on screen (R21-1)', () => {
+  const t19 = beat('t19');
+  const rule = (id: string) => t19.on!.find((r) => r.id === id)!;
+  const prompts = (as: Action[]) => as.filter((a): a is Extract<Action, { do: 'prompt' }> => a.do === 'prompt');
+
+  it('asks for the attack, then the dodge when the lunge comes, then the rest of the fight', () => {
+    expect(prompts(t19.enter!)).toEqual([expect.objectContaining({ action: 'attack', text: 'Zuschlagen: den Nebelling treffen', until: { flag: 'tour.probe.hieb' } })]);
+    expect(rule('hieb').when).toEqual({ event: 'combat:lesson', match: { step: 'dodge' } });
+    const dodge = prompts(rule('hieb').do)[0]!;
+    // the label comes from the binding or the touch button in use, never a fixed key
+    expect(dodge).toMatchObject({ action: 'dodge', text: 'Ausweichen, wenn er sich duckt', until: { flag: 'tour.probe.sprung' } });
+    expect(dodge.key).toBeUndefined();
+    expect(rule('sprung').when).toEqual({ event: 'combat:lesson', match: { step: 'free', dodged: true } });
+    expect(prompts(rule('sprung').do)[0]).toMatchObject({ action: 'attack', text: expect.stringMatching(/^Ausgewichen!/) });
+    // a roll before the lunge proves nothing: the old rule on any combat:dodge is gone
+    expect(t19.on!.some((r) => JSON.stringify(r.when).includes('combat:dodge'))).toBe(false);
+  });
+
+  it('repeats the attack prompt for a visitor who never struck, and marks the passive path', () => {
+    const passive = rule('passiv');
+    expect(prompts(passive.do)[0]).toMatchObject({ action: 'attack', text: 'Zuschlagen: den Nebelling treffen' });
+    expect(passive.do).toContainEqual({ do: 'flag', set: { 'tour.probe.sprung': false, 'tour.probe.passiv': true } });
+    // both wait on the lesson's end without a roll (latched as the first condition) and split on a blow
+    const ended = { 'r.0': 1 };
+    const free = { event: 'combat:lesson', match: { step: 'free', dodged: false } };
+    expect(passive.when).toEqual({ all: [free, { not: { flag: 'tour.probe.geschlagen' } }] });
+    expect(rule('weiter').when).toEqual({ all: [free, { flag: 'tour.probe.geschlagen' }] });
+    const struck = { 'tour.probe.geschlagen': true };
+    expect(evaluate(passive.when, env(), ended, 'r', 0)).toBe(true);
+    expect(evaluate(passive.when, env({ flags: struck }), ended, 'r', 0)).toBe(false);
+    expect(evaluate(rule('weiter').when, env({ flags: struck }), ended, 'r', 0)).toBe(true);
+    expect(evaluate(rule('weiter').when, env({ flags: struck }), {}, 'r', 0)).toBe(false);
+  });
+
+  it('clears every lesson flag on the way out and when the tour is left', () => {
+    const lessonFlags = ['combat.training', 'tour.probe.hieb', 'tour.probe.sprung', 'tour.probe.geschlagen', 'tour.probe.passiv'];
+    const exitSet = t19.exit!.find((a) => a.do === 'flag') as { set: Record<string, unknown> };
+    const leaveSet = tour.leave!.find((a) => a.do === 'flag') as { set: Record<string, unknown> };
+    for (const f of lessonFlags) {
+      expect(exitSet.set).toHaveProperty([f], null);
+      expect(leaveSet.set).toHaveProperty([f], null);
+    }
+  });
+});
+
+describe('the training Nebellinge drop nothing (R21-2)', () => {
+  it('rolls no loot for a tour group, and the same kill elsewhere still can', () => {
+    const slice = createProgressionSlice();
+    const events: string[] = [];
+    const core = new ProgressionCore(() => slice, {
+      emit: (name) => events.push(name), item: () => undefined, setMembers: () => [], statOptions: () => ({}), setLevelFlag: () => {},
+    });
+    const def = ENEMIES.find((e) => e.id === 'nebelling')!;
+    expect(isTrainingGroup('tour.probe')).toBe(true);
+    for (let i = 0; i < 40; i++) {
+      expect(core.enemyKilled({ id: `tour.probe#${i}`, group: 'tour.probe', kind: 'nebelling', x: 0, z: 0, era: '1789', boss: false, by: 'light' }, def)).toEqual([]);
+    }
+    expect(events).not.toContain('loot:drop');
+    expect(slice.drops).toBe(0);
+    let dropped = 0;
+    for (let i = 0; i < 80; i++) dropped += core.enemyKilled({ id: `k1.pack#${i}`, group: 'k1.pack', kind: 'nebelling', x: 0, z: 0, era: '1789', boss: false, by: 'light' }, def).length;
+    expect(dropped).toBeGreaterThan(0);
+  });
+});
+
+describe('the first fight points at nothing that is not there (R21-3)', () => {
+  it('names the goal without a place: the Nebellinge stand in view, the beam and „9 m“ stood on their empty spawn point', () => {
+    const obj = beat('t19').enter!.find((a) => a.do === 'objective')!;
+    expect(obj).toEqual({ do: 'objective', id: 'tour.probe', text: 'Die Nebellinge mit dem Messstab vertreiben' });
+  });
+});

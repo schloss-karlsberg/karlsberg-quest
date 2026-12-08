@@ -8,7 +8,7 @@
   "ownsCompletion": true,
   "next": "k1",
   "leave": [
-    { "do": "flag", "set": { "combat.disabled": null, "laub.silent": null, "tour.slice": null, "tour.ende": null, "tour.welcome": null, "tour.station1.ready": null, "tour.reh.briefed": null, "quelle.call": null, "quelle.guide": null, "quelle.find": null, "walk.find": null, "combat.training": null, "tour.probe.hieb": null, "tour.probe.sprung": null } },
+    { "do": "flag", "set": { "combat.disabled": null, "laub.silent": null, "tour.slice": null, "tour.ende": null, "tour.welcome": null, "tour.station1.ready": null, "tour.reh.briefed": null, "quelle.call": null, "quelle.guide": null, "quelle.find": null, "walk.find": null, "combat.training": null, "tour.probe.hieb": null, "tour.probe.sprung": null, "tour.probe.geschlagen": null, "tour.probe.passiv": null } },
     { "do": "enemy", "op": "despawn", "group": "tour.probe" },
     { "do": "npc", "op": "despawn", "group": "fuehrung" },
     { "do": "npc", "op": "despawn", "npc": "imhoff" },
@@ -530,34 +530,58 @@
       "id": "t19",
       "title_de": "Nebel am Wasser",
       "enter": [
-        { "do": "flag", "set": { "combat.disabled": null, "combat.training": true, "tour.probe.hieb": null, "tour.probe.sprung": null } },
+        { "do": "flag", "set": { "combat.disabled": null, "combat.training": true, "tour.probe.hieb": null, "tour.probe.sprung": null, "tour.probe.geschlagen": null, "tour.probe.passiv": null } },
         { "do": "item", "item": "item.stab.esche", "quiet": true },
         { "do": "sound", "sound": "wind", "caption": "[Am Wasser steigt Nebel auf]" },
         { "do": "enemy", "op": "spawn", "group": "tour.probe", "kind": "nebelling", "x": 1068.5, "z": -846.5, "era": "1789", "count": 3, "radius": 3, "tier": 0, "leash": 30, "escorts": [], "wave": [], "aggro": true },
-        { "do": "objective", "id": "tour.probe", "text": "Die Nebellinge mit dem Messstab vertreiben", "x": 1068.5, "z": -846.5 },
+        { "do": "objective", "id": "tour.probe", "text": "Die Nebellinge mit dem Messstab vertreiben" },
         { "do": "prompt", "action": "attack", "until": { "flag": "tour.probe.hieb" }, "text": "Zuschlagen: den Nebelling treffen", "touch": "Hieb: Nebelling treffen" },
         { "do": "say", "id": "laub.t.probe", "speaker": "laub", "text": "Achtung. Das Wasser hat etwas mitgebracht. Den Stab, bitte. Schlagen Sie zu.", "ms": 1800, "onResume": true }
       ],
       "on": [
         {
-          "id": "hieb",
+          "id": "geschlagen",
           "when": { "event": "combat:hit", "match": { "target": "enemy" } },
+          "do": [{ "do": "flag", "set": { "tour.probe.geschlagen": true } }]
+        },
+        {
+          "id": "hieb",
+          "when": { "event": "combat:lesson", "match": { "step": "dodge" } },
           "do": [
             { "do": "flag", "set": { "tour.probe.hieb": true } },
-            { "do": "prompt", "action": "dodge", "until": { "flag": "tour.probe.sprung" }, "text": "Ausweichen, wenn er sich duckt", "touch": "Ausweichen, wenn er sich duckt", "delay": 0.6 }
+            { "do": "prompt", "action": "dodge", "until": { "flag": "tour.probe.sprung" }, "text": "Ausweichen, wenn er sich duckt", "touch": "Ausweichen, wenn er sich duckt" }
           ]
         },
         {
           "id": "sprung",
-          "when": { "event": "combat:dodge" },
-          "do": [{ "do": "flag", "set": { "tour.probe.sprung": true } }]
+          "when": { "event": "combat:lesson", "match": { "step": "free", "dodged": true } },
+          "do": [
+            { "do": "flag", "set": { "tour.probe.sprung": true } },
+            { "do": "prompt", "action": "attack", "text": "Ausgewichen! Jetzt die Nebellinge vertreiben", "touch": "Ausgewichen! Hieb: vertreiben" }
+          ]
+        },
+        {
+          "id": "weiter",
+          "when": { "all": [{ "event": "combat:lesson", "match": { "step": "free", "dodged": false } }, { "flag": "tour.probe.geschlagen" }] },
+          "do": [
+            { "do": "flag", "set": { "tour.probe.sprung": false } },
+            { "do": "prompt", "action": "attack", "text": "Zuschlagen: die Nebellinge vertreiben", "touch": "Hieb: Nebellinge vertreiben" }
+          ]
+        },
+        {
+          "id": "passiv",
+          "when": { "all": [{ "event": "combat:lesson", "match": { "step": "free", "dodged": false } }, { "not": { "flag": "tour.probe.geschlagen" } }] },
+          "do": [
+            { "do": "flag", "set": { "tour.probe.sprung": false, "tour.probe.passiv": true } },
+            { "do": "prompt", "action": "attack", "text": "Zuschlagen: den Nebelling treffen", "touch": "Hieb: Nebelling treffen" }
+          ]
         }
       ],
-      "complete": { "any": [{ "event": "enemy:cleared", "match": { "group": "tour.probe" } }, { "timer": 90 }] },
+      "complete": { "any": [{ "event": "enemy:cleared", "match": { "group": "tour.probe" } }, { "all": [{ "flag": "tour.probe.passiv" }, { "timer": 32 }] }, { "timer": 45 }] },
       "exit": [
         { "do": "prompt", "key": null, "text": null },
         { "do": "enemy", "op": "despawn", "group": "tour.probe" },
-        { "do": "flag", "set": { "combat.training": null, "tour.probe.hieb": null, "tour.probe.sprung": null } }
+        { "do": "flag", "set": { "combat.training": null, "tour.probe.hieb": null, "tour.probe.sprung": null, "tour.probe.geschlagen": null, "tour.probe.passiv": null } }
       ]
     },
     {

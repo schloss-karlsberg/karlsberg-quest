@@ -145,11 +145,12 @@ describe('the guided first fight in 1789 (R20-14)', () => {
     expect(t19.enter![0]).toMatchObject({ do: 'flag', set: { 'combat.disabled': null, 'combat.training': true } });
     const prompts = actionsOf(t19).filter((a) => a.do === 'prompt' && a.action);
     // labels come from the binding or the touch button (PromptAction.action), never a fixed key
-    expect(prompts.map((a) => (a as { action: string }).action)).toEqual(['attack', 'dodge']);
+    expect(prompts.map((a) => (a as { action: string }).action).slice(0, 2)).toEqual(['attack', 'dodge']);
+    expect(prompts.every((a) => ['attack', 'dodge'].includes((a as { action: string }).action))).toBe(true);
     for (const p of prompts) expect((p as { key?: string }).key).toBeUndefined();
     // it ends on the last one undone, or by itself: nobody is stuck in a fight they will not take
-    expect(evaluate(t19.complete, env({ era: '1789' }), {}, 'c', 89)).toBe(false);
-    expect(evaluate(t19.complete, env({ era: '1789' }), {}, 'c', 90)).toBe(true);
+    expect(evaluate(t19.complete, env({ era: '1789' }), {}, 'c', 44)).toBe(false);
+    expect(evaluate(t19.complete, env({ era: '1789' }), {}, 'c', 45)).toBe(true);
     expect(t19.exit).toContainEqual({ do: 'enemy', op: 'despawn', group: 'tour.probe' });
     expect(t19.exit).toContainEqual(expect.objectContaining({ do: 'flag', set: expect.objectContaining({ 'combat.training': null }) }));
     expect(inTourArrival({ active: true, chapter: 'tour', beat: 't19' })).toBe(true);

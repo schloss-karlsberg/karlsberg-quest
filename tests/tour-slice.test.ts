@@ -311,6 +311,10 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.completed()).not.toContain('tour');
     h.ev('combat:hit', { target: 'enemy', id: 'tour.probe#0', kind: 'nebelling', damage: 12, heavy: false, x: 0, z: 0 });
     h.tick(1);
+    expect(h.flags['tour.probe.geschlagen']).toBe(true);
+    // the combat lesson moves on after the first blow (CombatSim TRAINING_LESSON): the dodge prompt
+    h.ev('combat:lesson', { step: 'dodge', dodged: false, helped: false });
+    h.tick(1);
     expect(h.flags['tour.probe.hieb']).toBe(true);
     expect(h.sent.map(({ a }) => a)).toContainEqual(expect.objectContaining({ do: 'prompt', action: 'dodge' }));
     h.ev('enemy:cleared', { group: 'tour.probe', kind: 'nebelling' });

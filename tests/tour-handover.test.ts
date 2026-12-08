@@ -259,8 +259,10 @@ describe('saves from the old opening (a look at 1789, back to the present, a sec
     expect(game.current.era).toBe('1789');
     game.tick(4);
     expect(game.at()).toBe('tour/t19');
-    // a visitor who never fights: the mist gives up after a minute and a half
-    game.tick(182);
+    // a visitor who never fights: the fight ends by itself after 45 s at the latest (round 21)
+    game.tick(84);
+    expect(game.at()).toBe('tour/t19');
+    game.tick(8);
     expect(game.at()).toBe('tour/t20');
     expect(game.ran).toContainEqual({ do: 'enemy', op: 'despawn', group: 'tour.probe' });
     game.tick(14);

@@ -78,6 +78,12 @@ declare module '../../core/events' {
     /** The player rolled aside (the tour's first fight waits on it). */
     'combat:dodge': { perfect: boolean; stumble: boolean };
     /**
+     * The tour's guided first fight moved on (CombatSim TRAINING_LESSON): `dodge` after the first
+     * blow that landed (or `helped` after the wait), `free` after the lesson blow (`dodged`: rolled
+     * out of it; `helped`: the lesson ran out).
+     */
+    'combat:lesson': { step: 'attack' | 'dodge' | 'free'; dodged: boolean; helped: boolean };
+    /**
      * combat → forage: the staff came down. A swing sweeps `arcDeg` around `yaw` out to `reach`
      * from x/z; an ability's ring is a full circle (`arcDeg` 360). Plants are cut there.
      */
@@ -997,6 +1003,9 @@ class Combat {
           } else if (this.bossAttempt?.group === ev.e.group) this.bossAttempt = null;
         }
         this.emit('enemy:aggro', { id: ev.e.id, kind: ev.e.kind, on: ev.on });
+        break;
+      case 'lesson':
+        this.emit('combat:lesson', { step: ev.step, dodged: ev.dodged, helped: ev.helped });
         break;
       case 'telegraph': {
         const e = ev.e;
