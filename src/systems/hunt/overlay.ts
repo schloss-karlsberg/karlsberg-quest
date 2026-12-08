@@ -64,7 +64,7 @@ function setArrowOpacity(arrow: Arrow, opacity: number): void {
   arrow.el.style.opacity = opacity.toFixed(2);
 }
 
-const COMPACT_ARROW_BLOCKERS = '.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line';
+const COMPACT_ARROW_BLOCKERS = '.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter';
 
 function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly DOMRect[]): { x: number; y: number } | null {
   // Reserve the rotated icon, its label and a four-pixel gap around both.

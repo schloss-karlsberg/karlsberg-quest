@@ -64,25 +64,32 @@ test.describe('world', () => {
     await shot(page, 'tripod-activated');
     // the map: M opens it, the activated points have a "Hinreisen" button
     await page.evaluate(() => window.kq!.travel!.map(true));
+    await expect(page.getByTestId('travel-go-ehrenhof')).toBeVisible();
     const viewport = page.viewportSize()!;
-    const go = page.getByTestId('travel-go-ehrenhof');
+    const go = page.getByTestId('travel-go-karlsbergquelle');
     for (const [width, height, touch] of [[640, 360, false], [667, 375, true], [951, 576, false], [1024, 600, false], [1280, 720, false], [1920, 1080, false]] as const) {
       await page.setViewportSize({ width, height });
       await page.evaluate((touch) => {
         const k = window.kq!;
         k.ctx.settings.update((s) => { s.touchControls = touch ? 'on' : 'off'; }, 'touchControls');
       }, touch);
+      await go.scrollIntoViewIfNeeded();
       await shot(page, `map-${width}`);
-      await expect(go).toBeVisible();
+      await expect(go).toBeEnabled();
       const bounds = await go.evaluate((el) => {
         const button = el.getBoundingClientRect();
         const panel = el.closest('.kqt-map-modal')!.getBoundingClientRect();
         const list = el.closest('.kqt-map-side')!;
         const listRight = list.getBoundingClientRect().left + list.clientWidth;
-        return { left: button.left - panel.left, right: Math.min(panel.right, listRight, innerWidth) - button.right };
+        return {
+          left: button.left - panel.left,
+          right: Math.min(panel.right, listRight, innerWidth) - button.right,
+          hit: el.contains(document.elementFromPoint(button.right - 2, button.top + button.height / 2)),
+        };
       });
       expect.soft(bounds.left, `Hinreisen at ${width}px`).toBeGreaterThanOrEqual(0);
       expect.soft(bounds.right, `Hinreisen at ${width}px`).toBeGreaterThanOrEqual(0);
+      expect.soft(bounds.hit, `Hinreisen receives input at its right edge at ${width}px`).toBe(true);
       await info.attach(`travel-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
     }
     await page.setViewportSize(viewport);

@@ -239,7 +239,7 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
   await expect(arrows.filter({ hasText: 'Horn' }).first()).toHaveCSS('opacity', '1');
   await expect(arrows.filter({ hasText: 'Hund' }).first()).toHaveCSS('opacity', '1');
   const overlaps = await arrows.evaluateAll((elements) => {
-    const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line')]
+    const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter')]
       .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
     return elements.filter((el) => Number(getComputedStyle(el).opacity) > 0)
       .flatMap((el) => [...el.children]).filter((el) => {
