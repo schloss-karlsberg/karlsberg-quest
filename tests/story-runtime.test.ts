@@ -965,7 +965,10 @@ it('marks the climax beats of the campaign and nothing in the tour', () => {
   expect(marked('00-tour.story.json')).toEqual([]);
   expect(marked('01-kapitel-1.story.json')).toEqual(['k1_13', 'k1_14', 'k1_14b', 'k1_14c']);
   expect(marked('02-kapitel-2.story.json')).toEqual(['k2_8', 'k2_10', 'k2_11']);
-  expect(marked('03-kapitel-3.story.json')).toEqual(['k3_2', 'k3_3', 'k3_4', 'k3_5', 'k3_8']);
+  // Not k3_2 (review of PR 222): the Strohmann's beat is open ground with side quests in it (the
+  // Kabinett, after the grey book), and k3_3 to k3_5 follow it marked, so a payout earned there
+  // waited through the whole burning palace until the garden.
+  expect(marked('03-kapitel-3.story.json')).toEqual(['k3_3', 'k3_4', 'k3_5', 'k3_8']);
   expect(marked('04-kapitel-4.story.json')).toEqual(['k4_6', 'k4_9', 'k4_10', 'k4_11', 'k4_12', 'k4_13', 'k4_13b']);
   expect(marked('05-enden.story.json')).toEqual(['e1', 'e2', 'e3']);
 });
