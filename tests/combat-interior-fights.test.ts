@@ -127,6 +127,37 @@ describe('fights inside the palace', () => {
     expect(seen).toBeGreaterThan(600);
   });
 
+  it('lets nothing notice or shoot the player through a wall', () => {
+    const w = world('1793-07');
+    const enc = fights.find((c) => c.id === 'q.k3.festsaal.glut')!.enc;
+    const room = rooms.get(enc.group!)!;
+    const floor = w.roomAnchor!(room)!.y;
+    const groups: Record<string, EnemyGroupState> = {};
+    upsertGroup(groups, { ...enc.extra, room, group: enc.group!, kind: enc.kind, count: enc.count, tier: enc.tier, era: enc.era as never, x: enc.field!.x, z: enc.field!.z });
+    const stats = deriveStats({ level: 8, talents: {}, equipped: { weapon: 'item.stab.silber', charms: [] } }, {});
+    const sim = new CombatSim({
+      heightAt: (x, z, y) => w.heightAt(x, z, y),
+      wallAt: (x, z, feetY) => w.collider.hits(x, z, WALL_R, feetY),
+      roomFloor: (id) => w.roomAnchor?.(id)?.y ?? null,
+    }, groups, { stats, gentle: false, reducedMotion: true, sweep: false, konter: false, waerme: false, dritter: false });
+    sim.p.god = true;
+    const at = (x: number, z: number): SimInput => ({ x, y: w.heightAt(x, z, floor), z, yaw: 0, moveX: 0, moveZ: 0, attackDown: false, attackPressed: false, bannPressed: false, dodgePressed: false, running: false, blocked: false, safe: null, era: enc.era, time: 'day' });
+    const count = (inp: SimInput, seconds: number) => {
+      const seen = { aggro: 0, shots: 0 };
+      for (let i = 0; i < 60 * seconds; i++) {
+        for (const event of sim.step(1 / 60, inp)) if (event.type === 'aggro' && event.on) seen.aggro++;
+        seen.shots = Math.max(seen.shots, sim.projectiles.length);
+      }
+      return seen;
+    };
+    // in the vestibule beside the door, eight metres from the Glutlinge with the stair hall's wall between
+    const hidden = at(1257, -1125.5);
+    expect(Math.hypot(hidden.x - enc.field!.x, hidden.z - enc.field!.z)).toBeLessThan(10);
+    expect(count(hidden, 12)).toEqual({ aggro: 0, shots: 0 });
+    // in the doorway they see the player and come
+    expect(count(at(1262.2, -1128.6), 6).aggro).toBeGreaterThan(0);
+  });
+
   it('draws no bar through a wall', () => {
     const w = world('1793-07');
     const floor = w.roomAnchor!('B01.1.eg-prunktreppe')!.y;

@@ -691,6 +691,8 @@ export interface TrainingLesson {
 export function freshLesson(): TrainingLesson {
   return { step: 'attack', t: 0, wait: 0, by: null, rolled: false, hit: false, misses: 0, dodged: false, helped: false };
 }
+/** Seconds an idle enemy's look for a wall between it and the player holds. */
+const SIGHT_EVERY = 0.2;
 /** Seconds a Steinfresser needs after a blow (the crust stands `cracked`, rules.ts `crustState`). */
 export const STONE_RECOVER = 1.3;
 const ATTACK_GAP = { min: 0.5, spread: 0.3, gentle: 0.9, land: 1.0, gentleLand: 1.4, stoneLand: 2.4 } as const;
@@ -762,6 +764,8 @@ export class CombatSim {
   /** Local to the encounter. A retry or Continue before the first kill gives the warning again. */
   private baumagazinWaveAt: number | null = null;
   private readonly trenchBreaks = new Map<string, { killed: number; until: number }>();
+  /** Last look for a wall between an idle enemy and the player, by enemy id (`inSight`). */
+  private readonly sight = new Map<string, { at: number; ok: boolean }>();
   /**
    * Wounds a pack carried out of a knockout, by group (playtest round 22): its survivors stand up
    * again as they were left, for this session. `by` is the body that wears the wound now.
@@ -2275,7 +2279,28 @@ export class CombatSim {
 
   private canAggro(e: Enemy, d: number): boolean {
     if (this.safe || this.p.dead) return false;
-    return d < bodyOf(e.kind).aggro;
+    return d < bodyOf(e.kind).aggro && this.inSight(e);
+  }
+
+  /**
+   * No wall between an enemy and the player (round 22: Glutlinge noticed the player through the
+   * stair hall's wall and spat through it). Asked only for an idle enemy within its notice radius,
+   * and answered from the last look for `SIGHT_EVERY` s.
+   */
+  private inSight(e: Enemy): boolean {
+    const wallAt = this.world.wallAt;
+    if (!wallAt) return true;
+    const last = this.sight.get(e.id);
+    if (last && this.time - last.at < SIGHT_EVERY) return last.ok;
+    const feet = e.y - e.hover;
+    const dx = this.px - e.x;
+    const dz = this.pz - e.z;
+    const n = Math.ceil(Math.hypot(dx, dz) / 0.5);
+    let ok = true;
+    for (let i = 1; ok && i < n; i++) ok = !wallAt.call(this.world, e.x + (dx * i) / n, e.z + (dz * i) / n, feet);
+    if (this.sight.size > 64) this.sight.clear();
+    this.sight.set(e.id, { at: this.time, ok });
+    return ok;
   }
 
   private turnTo(e: Enemy, h: number, rate: number, dt: number): void {
@@ -2947,6 +2972,12 @@ export class CombatSim {
         continue;
       }
       pr.y += pr.vy * flight;
+      // a bolt ends at a wall of the building the player is in
+      if (this.world.wallAt?.(pr.x, pr.z, this.py)) {
+        this.out.push({ type: 'impact', p: pr, hitPlayer: false });
+        this.projectiles.splice(i, 1);
+        continue;
+      }
       const g = this.world.heightAt(pr.x, pr.z);
       if (pr.y < g + 0.6) {
         pr.y = g + 0.6;

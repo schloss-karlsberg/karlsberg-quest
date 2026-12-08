@@ -301,9 +301,11 @@ class Combat {
     this.sim = new CombatSim(
       {
         heightAt: (x, z, y) => ctx.world.heightAt(x, z, y),
-        // Inside the palace the rooms' walls hold enemies as they hold the player (round 22); the
-        // probe is as cheap as the player's own and runs only for a fight in a building.
-        wallAt: (x, z, feetY) => typeof ctx.state.state.flags['interior.room'] === 'string' && ctx.world.collider.hits(x, z, ENEMY_WALL_R, feetY),
+        // Inside the palace the rooms' walls hold enemies as they hold the player (round 22). The
+        // probe is the player's own; it runs while the player is in a room or the spot asked about
+        // lies in a walkable building, so a fight in the open pays one bounds check per question.
+        wallAt: (x, z, feetY) => (typeof ctx.state.state.flags['interior.room'] === 'string' || (ctx.world.spaceAt?.(x, z, feetY) ?? -1) !== -1)
+          && ctx.world.collider.hits(x, z, ENEMY_WALL_R, feetY),
         roomFloor: (room) => ctx.world.roomAnchor?.(room)?.y ?? null,
         isWater: (x, z) => ctx.world.surfaceAt(x, z) === 'water',
         waterDepth: (x, z) => ctx.world.water?.depthInside(x, z) ?? -Infinity,

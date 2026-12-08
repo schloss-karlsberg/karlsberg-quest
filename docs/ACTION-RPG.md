@@ -274,8 +274,9 @@ telegraphs ×1.4, one attacker at a time, enemy HP ×0.75.
   enemy keeps to the floor under its feet (`heightAt` with its height as the hint), a group
   declared in a room steps out on that room's floor (`roomFloor`), a spawn spot a wall stands in
   is pulled towards the group's centre (`clearSpot`), and reinforcements out of the fog rise on the
-  player's floor with no wall between. A bar is hidden while a wall stands between the lens and
-  its enemy (checked five times a second per enemy, `barInSight`).
+  player's floor with no wall between. An idle enemy does not notice the player through a wall
+  (`inSight`, five looks a second), and a bolt ends at a wall. A bar is hidden while a wall stands
+  between the lens and its enemy (checked five times a second per enemy, `barInSight`).
 - **Retreat and return**: hit-and-run kinds (Streuner, Mahnbrief, Raffschatten, Nebelling) back off for
   0.55–0.95 s after ~60 % of their strikes and come back from a shifted angle.
 - **Alert**: one member noticing you wakes the whole pack and its escort; the elite calls („Der
