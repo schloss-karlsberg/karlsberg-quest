@@ -771,9 +771,17 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
     k.step(4);
   });
   await shot(page, 'glutlinge-treppe');
-  // the same view for the report of a hosted run: four bodies on the stair, each with its bar
-  await page.evaluate(() => window.kq!.screenshotReady(3));
+  // the same view for the report of a hosted run, at 1280×720 so the notices leave the doorway
+  // free: four bodies on the stair, each with its bar
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+  await page.evaluate(() => {
+    (window.kq as Any).story?.finishTyping();
+    return window.kq!.screenshotReady(3);
+  });
   await test.info().attach('k3-prunktreppe-glutlinge', { body: await page.screenshot({ timeout: ciScale(60_000) }), contentType: 'image/png' });
+  if (size) await page.setViewportSize(size);
   await page.evaluate(() => (window.kq as Any).combat.freeze(false));
   await killGroup(page, 'q.k3.festsaal.glut', 4);
   const up = await page.evaluate(() =>
