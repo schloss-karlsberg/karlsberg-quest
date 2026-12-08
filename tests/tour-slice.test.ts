@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import type { DialogueLine } from '../src/content/types';
 import { createInitialState, deserializeState, serializeState } from '../src/core/state';
 import { DEER, createDeer, stepDeer } from '../src/systems/animals/deer';
-import { restoreAnimals, serializeAnimals } from '../src/systems/animals/save';
+import { serializeAnimals } from '../src/systems/animals/save';
 import { toRequest } from '../src/systems/animals/types';
 import type { CinematicFile } from '../src/systems/cinematic/types';
 import { answer } from '../src/systems/npc/logic';
@@ -82,6 +82,7 @@ function harness(onAction?: (a: Action) => void | false, saved = createInitialSt
     scan: 0,
     map: false,
     stance: 'stand',
+    viewYaw: 0,
     lantern: false,
     caseFacts: () => null,
   });
@@ -467,7 +468,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.beat()).toBe('t11');
   });
 
-  it('resolves the continued t10 objective at the pre-branch saved doe position', () => {
+  it('keeps the continued t10 marker beside the animals as the doe moves', () => {
     const h = harness();
     h.engine.goto('tour', 't10');
     h.sent.length = 0;
@@ -475,9 +476,8 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     const action = h.sent.find(({ a }) => a.do === 'objective')?.a;
     if (action?.do !== 'objective') throw new Error('t10 must restore its objective on Continue');
     const save = serializeAnimals([createDeer({ op: 'spawn', id: 'ricke', kind: 'reh', x: 704, z: -779 })], []);
-    const [restored] = restoreAnimals(save).deer;
-    expect(objectivePoint(action, save)).toEqual({ x: restored!.x, z: restored!.z });
-    expect(objectivePoint(action)).toEqual({ x: 698, z: -773 });
+    expect(objectivePoint(action, save)).toEqual({ x: 716, z: -761 });
+    expect(objectivePoint(action)).toEqual({ x: 716, z: -761 });
   });
 
   it('updates the Bussole objective on pickup, then offers the water when Laub finishes', () => {
@@ -556,7 +556,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     const kinds = h.sent.map((s) => s.kind);
     const cine = h.sent.find((s) => s.kind === 'cinematic')?.a as { ref?: string; skippable?: boolean } | undefined;
     expect(cine).toMatchObject({ ref: 'reh', skippable: true });
-    expect(kinds.indexOf('cinematic')).toBeLessThan(kinds.indexOf('prompt'));
+    expect(kinds.indexOf('cinematic')).toBeLessThan(kinds.indexOf('objective'));
   });
 
   it('leaves on-screen deer directions and cues the configured photo control after the briefing', () => {
@@ -569,6 +569,8 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     const h = harness(undefined, undefined, true);
     h.engine.goto('tour', 't10');
     expect(h.objective()?.text).toBe('Ricke und Kitz am Hang fotografieren');
+    Object.assign(h.pos, { x: 698, z: -737 });
+    h.tick();
     expect(h.sent.map(({ a }) => a)).toContainEqual(expect.objectContaining({ do: 'prompt', action: 'crouch', touch: 'Geduckt anpirschen' }));
     for (let i = 0; i < 50; i++) h.tick();
     const photoPrompt = expect.objectContaining({ do: 'prompt', action: 'photo', touch: 'Fotomodus öffnen' });
@@ -685,11 +687,10 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.said).not.toContain('imhoff.t.foto.danke');
   });
 
-  it('t10 prepares the sneak prompt and objective at once, including on Continue', () => {
+  it('t10 prepares the offset objective at once, including on Continue', () => {
     const setup = tour.beats.find((b) => b.id === 't10')!.enter!;
-    expect(setup.map((a) => a.do)).toEqual(['flag', 'npc', 'sound', 'cinematic', 'prompt', 'objective']);
+    expect(setup.map((a) => a.do)).toEqual(['flag', 'npc', 'sound', 'cinematic', 'objective']);
     expect(setup.every((a) => (a.delay ?? 0) === 0)).toBe(true);
-    expect(setup.find((a) => a.do === 'prompt')).toMatchObject({ action: 'crouch' });
 
     const h = harness();
     h.engine.goto('tour', 't10');
@@ -699,8 +700,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.beat()).toBe('t10');
     expect(h.sent.map(({ a }) => a)).toMatchObject([
       { do: 'npc', op: 'gather', group: 'fuehrung' },
-      { do: 'prompt', action: 'crouch', touch: 'Geduckt anpirschen' },
-      { do: 'objective', id: 'tour.reh', x: 698, z: -773 },
+      { do: 'objective', id: 'tour.reh', x: 716, z: -761 },
     ]);
     expect(h.said).toEqual([]);
   });

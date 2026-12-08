@@ -287,13 +287,6 @@
         { "do": "loot", "id": "tour.kastanie.17", "item": "item.kastanie", "x": 652.8, "z": -695.3, "era": "today", "group": "tour.kastanien" },
         { "do": "loot", "id": "tour.kastanie.18", "item": "item.kastanie", "x": 660.4, "z": -690.1, "era": "today", "group": "tour.kastanien" }
       ],
-      "on": [
-        {
-          "id": "reh-naht",
-          "when": { "all": [{ "stance": "stand" }, { "enter": { "x": 698, "z": -773, "r": 70, "era": "today" } }] },
-          "do": [{ "do": "prompt", "action": "crouch", "until": { "any": [{ "stance": "crouch" }, { "stance": "prone" }] }, "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" }]
-        }
-      ],
       "complete": {
         "any": [
           { "event": "npc:arrived", "match": { "npc": "imhoff", "at": "reh" } },
@@ -309,10 +302,20 @@
         { "do": "npc", "op": "gather", "group": "fuehrung", "face": { "x": 698, "z": -773 } },
         { "do": "sound", "sound": "deer-rustle", "x": 704, "z": -779, "caption": "[Leises Rascheln im Laub]" },
         { "do": "cinematic", "id": "tour.reh", "ref": "reh", "skippable": true },
-        { "do": "prompt", "action": "crouch", "until": { "any": [{ "stance": "crouch" }, { "stance": "prone" }, { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }] }, "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" },
-        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz am Hang fotografieren", "animal": "ricke", "x": 698, "z": -773 }
+        { "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz am Hang fotografieren", "x": 716, "z": -761 }
       ],
       "on": [
+        {
+          "id": "reh-naht",
+          "when": { "all": [
+            { "stance": "stand" },
+            { "enter": { "x": 698, "z": -773, "r": 42, "era": "today" } },
+            { "facing": { "x": 698, "z": -773, "within": 55 } },
+            { "not": { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } } },
+            { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }
+          ] },
+          "do": [{ "do": "prompt", "action": "crouch", "until": { "any": [{ "stance": "crouch" }, { "stance": "prone" }, { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" }]
+        },
         {
           "id": "briefing",
           "when": { "all": [{ "not": { "flag": "tour.reh.briefed" } }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }] },
@@ -329,15 +332,14 @@
         },
         {
           "id": "handy",
-          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "any": [{ "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }, { "timer": 30 }] }] },
+          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }] },
           "do": [{ "do": "flag", "set": { "tour.reh.nah": true } }, { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
         },
         {
           "id": "zweiter-tipp",
           "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "timer": 60 }] },
           "do": [
-            { "do": "say", "id": "imhoff.t.reh.tipp", "speaker": "imhoff", "text": "Wer noch ein Foto will: jetzt. Gleich gehen wir weiter." },
-            { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.phone-used" }, { "photo": {} }] }, "text": "Fotomodus öffnen, Ricke und Kitz ins Bild nehmen. {listen} oder Klick: Foto", "touch": "Fotomodus oben tippen" }
+            { "do": "say", "id": "imhoff.t.reh.tipp", "speaker": "imhoff", "text": "Wer noch ein Foto will: jetzt. Gleich gehen wir weiter." }
           ]
         },
         {

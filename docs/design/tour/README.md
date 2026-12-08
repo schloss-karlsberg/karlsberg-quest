@@ -448,3 +448,7 @@ its 22-second lapse. The completion grant is 539 XP, for 549 scripted XP across 
 On the walk uphill, Gerold points back to the Weiher. Looking back after his remark unlocks
 „Die Karlsbergquelle“ in the Codex, which describes how the stream joins the two stops.
 The tour keeps moving while the visitor looks.
+
+The crouch cue belongs to the deer objective and appears when the visitor looks towards the
+animals in range. The photo cue follows the approach. After an unsuccessful photo, putting
+the phone away can reveal the optional chestnut hint. The marker stays on the approach.

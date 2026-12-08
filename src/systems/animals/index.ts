@@ -110,6 +110,7 @@ class AnimalsSystem {
   private saidAt = -Infinity;
   private nutHintT = 0;
   private tourNutLeft = 0;
+  private triedDeerPhoto = false;
   /** The phone is up: the HUD is behind the viewfinder, so captions and the hint wait or are skipped. */
   private phoneUp = false;
   private readonly offs: (() => void)[] = [];
@@ -173,6 +174,15 @@ class AnimalsSystem {
       ctx.events.on('animal:fled', ({ id }) => say('fled', id)),
       ctx.events.on('photo:open', () => (this.phoneUp = true)),
       ctx.events.on('photo:close', () => (this.phoneUp = false)),
+      ctx.events.on('photo:shot', () => {
+        if (ctx.state.state.systems.story?.beat === 't10') this.triedDeerPhoto = true;
+      }),
+      ctx.events.on('story:beat', () => { this.triedDeerPhoto = false; }),
+      ctx.events.on('forage:throw', () => {
+        if (this.tourNutLeft <= 0) return;
+        ctx.ui.hud.prompt(null, undefined, TOUR_NUT_PROMPT);
+        this.tourNutLeft = 0;
+      }),
     );
     this.rt.restore();
   }
@@ -203,8 +213,8 @@ class AnimalsSystem {
       }
     }
     if (flags[NUT_HINT_FLAG] === true || this.rt.paused) return;
-    // While the group is leading the tour, the throw lesson belongs to the actual photo stop.
-    if (story?.chapter === 'tour' && (!atTourStop || !flags['tour.reh.briefed'])) return;
+    // While the group is leading the tour, offer the optional throw only after the visitor has tried taking a picture.
+    if (story?.chapter === 'tour' && (!atTourStop || !flags['tour.reh.briefed'] || !this.triedDeerPhoto)) return;
     const near = this.rt.deer.some((d) => (d.state === 'graze' || d.state === 'alert') &&
       Math.hypot(d.x - pl.position.x, d.z - pl.position.z) <= (atTourStop ? 40 : NUT_HINT_R));
     if (!near || nuts <= 0 || this.phoneUp || pl.frozen || pl.flying || ctx.ui.modals.count > 0) {

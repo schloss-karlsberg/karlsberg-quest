@@ -1302,7 +1302,7 @@ it('shows the shipped lantern and return instruction once when a receipt arrives
   expect(hud.showToast).toHaveBeenCalledWith('Gezählt: 19 Häuschen', 'receipt');
 });
 
-it('teaches crouching on the last tour leg before a standing player can flush the shipped doe', async () => {
+it('shows the crouch prompt only at the deer objective, before a standing player can flush the shipped doe', async () => {
   const game = await boot(createInitialState(), { reducedMotion: true });
   const dialogue = game.dialogue();
   const herd: Deer[] = [];
@@ -1327,7 +1327,11 @@ it('teaches crouching on the last tour leg before a standing player can flush th
   for (let frame = 0; frame < 1500 && flightAt < 0; frame++) {
     player.update(1 / 60);
     game.tick();
-    if (promptedAt < 0 && game.prompt.mock.calls.some(([, text]) => typeof text === 'string' && text.startsWith('Geduckt heran'))) promptedAt = frame;
+    if (promptedAt < 0 && game.prompt.mock.calls.some(([, text]) => typeof text === 'string' && text.startsWith('Geduckt heran'))) {
+      expect(dialogue.state().beat).toBe('t10');
+      expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'tour.reh' });
+      promptedAt = frame;
+    }
     const events = stepDeerHerd(herd, 1 / 60, {
       player: { x: player.position.x, z: player.position.z, speed: player.stats.speed, stance: player.stance },
     });

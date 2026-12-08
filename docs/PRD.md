@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-08 | **Deer guidance.** The crouch cue starts at the deer objective in view. Approach and photo cues follow in order. The optional chestnut cue waits for a photo attempt, and the marker sits beside the animals. |
 | unreleased | 2026-12-08 | **Weiher walk.** Looking back after Gerold’s remark unlocks the Codex entry on the spring and its stream while the group walks on. |
 | unreleased | 2026-12-08 | **First station XP.** The group photo or its lapse pays 10 XP and the tour’s completion grant is 539 XP. |
 | unreleased | 2026-12-08 | **Tour camera.** The viewfinder appears as the phone comes up and names the shutter. E, click and touch Aktion take the picture. |
