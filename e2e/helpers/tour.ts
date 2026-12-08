@@ -68,6 +68,24 @@ async function reachSpring(page: Page): Promise<void> {
   expect(await page.evaluate(() => window.kq!.story!.state().beat)).toBe('t17');
 }
 
+/**
+ * From the arrival in 1789 on to a beat of „Der Hof“: Laub's lines are skipped as they come, and
+ * the tour's guided first fight (t19) is undone at once. The tour and combat specs play it.
+ */
+export async function stepPastArrival(page: Page, beat = 'k1_0b', seconds = 160): Promise<void> {
+  for (let i = 0; i < seconds; i++) {
+    const done = await page.evaluate((target) => {
+      const k = window.kq!;
+      if (k.story!.state().beat === target) return true;
+      k.story!.finishTyping();
+      if (k.story!.state().beat === 't19') k.combat!.kill('tour.probe');
+      k.step(60);
+      return false;
+    }, beat);
+    if (done) return;
+  }
+}
+
 /** Follow the route in the painted campaign, or start at the spring for the autosave chain. */
 export async function throughTour(page: Page, playRoute = false): Promise<void> {
   const st = await page.evaluate(() => window.kq!.story!.state());

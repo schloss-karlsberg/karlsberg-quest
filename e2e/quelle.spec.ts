@@ -4,6 +4,7 @@ import { ciScale } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { boot } from './helpers/k1';
 import { QUELLE_STAND, flag, holdHome, story } from './helpers/prolog';
+import { stepPastArrival } from './helpers/tour';
 import { ARRIVAL_STEP, PIECES, QUELLE, REACH, yawToPalace, toLocal, toWorld, touchLocal } from '../src/systems/quelle/layout';
 import { HOME } from '../src/systems/story/hub/home';
 
@@ -171,9 +172,10 @@ test('Karlsbergquelle: E at the trough, the still moment, the one shift to 1789,
   });
   expect(moved).toBeGreaterThan(0.3);
   await drawOnce(page);
-  await expect(page.getByTestId('objective')).toContainText('Zur Bleiche gehen');
+  // Laub has the word on arrival; the Bleiche bearing follows the guided fight (round twenty)
+  await expect(page.getByTestId('objective')).toContainText('Laub zuhören');
   // the arrival lines, then „Der Hof“ begins where the player stands: no way back, no second touch
-  for (let i = 0; i < 80 && (await story(page)).beat !== 'k1_0b'; i++) await page.evaluate(() => (window.kq!.story!.finishTyping(), window.kq!.step(60)));
+  await stepPastArrival(page);
   expect(await story(page)).toMatchObject({ chapter: 'k1', beat: 'k1_0b', era: '1789' });
   expect(await qlog()).toEqual(['quelle:dip:today', 'quelle:touch:today', 'shift:begin', 'era:change', 'shift:midpoint', 'shift:done']);
   await page.evaluate(() => {

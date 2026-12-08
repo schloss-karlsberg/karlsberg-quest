@@ -267,6 +267,10 @@ test('640×360 keyboard: long dialogue clears the vitals at both court meter anc
   const meter = page.getByTestId('court-meter');
   const dialogue = page.getByTestId('dialogue');
   const vitals = page.getByTestId('hud-vitals');
+  // The court sets the meter on drawn frames, and a watcher counts once its figure is drawn. The
+  // second „Neue Aufgabe“ banner used to bring those frames by chance (round twenty, R20-3).
+  await drawOnce(page);
+  await drawOnce(page);
   await expect(meter).not.toHaveClass(/kq-court-off/);
   await expect(dialogue).toHaveClass(/kqs-show/);
   await expect(dialogue).toContainText('Zwischen den Tüchern');
