@@ -170,6 +170,13 @@ describe('fights inside the palace', () => {
     expect(barSightFree({ x: 0, z: 0 }, { x: 1.5, z: 0 }, () => true)).toBe(true);
   });
 
+  it('keeps every bar outdoors, where the probe also answers for fences, carts and trunks', () => {
+    // a fence post on the line from the lens to a hound in the Zwinger: the bar stays
+    const fence = (x: number) => Math.abs(x - 5) < 0.15;
+    expect(barSightFree({ x: 0, z: 0 }, { x: 10, z: 0 }, fence, false)).toBe(true);
+    expect(barSightFree({ x: 0, z: 0 }, { x: 10, z: 0 }, fence, true)).toBe(false);
+  });
+
   it('lets the hesitant player win the Prunktreppe crouched in the smoke', { timeout: 60_000 }, () => {
     const enc = fights.find((c) => c.id === 'q.k3.festsaal.glut')!.enc;
     expect(enc.extra).toMatchObject({ escorts: [], wave: [] });

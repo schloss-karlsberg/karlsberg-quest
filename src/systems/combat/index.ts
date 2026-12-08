@@ -1806,7 +1806,8 @@ class Combat {
     const seen = this.barSight.get(e.id);
     if (seen && now - seen.at < BAR_SIGHT_EVERY) return seen.ok;
     const feet = e.y - e.hover;
-    const ok = barSightFree(lens, e, (x, z) => this.ctx.world.collider.hits(x, z, 0.08, feet));
+    const indoors = typeof this.ctx.state.state.flags['interior.room'] === 'string';
+    const ok = barSightFree(lens, e, (x, z) => this.ctx.world.collider.hits(x, z, 0.08, feet), indoors);
     if (seen) {
       seen.at = now;
       seen.ok = ok;
@@ -1966,9 +1967,13 @@ const BAR_SIGHT_EVERY = 0.2;
 
 /**
  * Is the way from the lens to an enemy free of walls? The last metre before each end is left out:
- * the lens sits against walls all the time and a body may lean on one.
+ * the lens sits against walls all the time and a body may lean on one. Only while the player is in
+ * a room (`indoors`): outdoors the collider's probe also answers for fences, carts, benches and tree
+ * trunks, which a bar is seen over or past (review of PR 222: the Zwinger's and the Baumagazin's
+ * bars would blink out behind every fence post and cart).
  */
-export function barSightFree(lens: { x: number; z: number }, enemy: { x: number; z: number }, blocked: (x: number, z: number) => boolean): boolean {
+export function barSightFree(lens: { x: number; z: number }, enemy: { x: number; z: number }, blocked: (x: number, z: number) => boolean, indoors = true): boolean {
+  if (!indoors) return true;
   const dx = enemy.x - lens.x;
   const dz = enemy.z - lens.z;
   const d = Math.hypot(dx, dz);
