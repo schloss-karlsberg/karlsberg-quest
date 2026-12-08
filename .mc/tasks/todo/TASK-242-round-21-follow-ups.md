@@ -78,3 +78,36 @@ updated: 2026-12-08
   Return to the Ehrenhof after a failed hunt and check Jost, the exit lead and the horn.
   Continue an early July Festsaal choice and check the Brunnen anchor after returning from
   1796. These exercise the progression validator's optional and recovery branch warnings.
+
+## Round 21 hand play (train 28, 2026-12-08)
+
+Played on `?q=low`, one unbroken run from the title through the tour (854 s, round 20: 1069 s)
+and chapter 1 (about 42 min including five knockouts). Checked on that build:
+
+- Steinplatz: the payout came 22–23 s after a quick pickup (required clue line plus the
+  Gruslinge in the trench hold it). Fair, since a fight is on; owner can reverse. The Brunnen
+  directions (`laub.k4.x.relief`) waited about 90 s for a free card slot while routine notices kept
+  coming, so they arrived after the Brunnen. Fixed: they wait for a free slot for at most 24 s and
+  are dropped once the player is within 90 m of the Brunnen.
+- July patrols, five ways each, matched the expected outcomes. On the Zwinger, walking on with the
+  eye at 0.16 got through, because the hounds walk away. The draining eye is only the edge
+  vignette and the "Hund" arrow, which does not read clearly as "still watching".
+- July table → quarry and the February closing: no line cut. Karlslust from 1830/160 and 1860/160:
+  the crouched marker follower went down x ≈ 1822–1838 (not the 1876 shore) and did not stall.
+  The quest banners came 5.0 s apart.
+
+Still open (next package, by harm):
+
+- [ ] Chapter 1 boss and Irrlichter: the quest tracker shows "Das Schuldbuch … bezwingen" /
+  "Irrlichter … bannen" and hides the story objective that says how (Bannlicht first). Without
+  Bannlicht, the fight bot was knocked out at the Schuldbuch and at the Irrlichter.
+- [ ] First real fight (Küchenhof, six Mahnbriefe and a Foliant, about 12 min into chapter 1)
+  knocks out a hesitant player in about 25 s, right after the gentle tour lesson.
+- [ ] "Aufgabe erfüllt" notices arrive 20–78 s late in chapter 1 and only 1.5 s before the next
+  "Neue Aufgabe" banner.
+- [ ] Small things: the Bleiche coat lead sticks at a waypoint until the player walks on. Soll's
+  "Nach Matthes fragen" shows as asked before the quest is taken. The garden POI ambush wake line
+  names M while the objective says Q (R19-6). "Die Laterne brennt nicht ewig" is shown twice.
+  A stale "Zu tief zum Waten" toast appears after waking. A "[Knurren, ganz nah]" caption appears
+  near the jaguar while the pack is calm. At the spring, Laub's lantern callback comes before
+  Marlene's greeting.

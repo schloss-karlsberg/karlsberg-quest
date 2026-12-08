@@ -2221,6 +2221,54 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(relievedAt, result).toBeGreaterThan(shownAt);
   });
 
+  // Round 21 hand play: routine notices (run hint, a passage, the staff hint) kept the card slot
+  // busy for about 90 s after the payout, so the Brunnen directions came after the player had
+  // walked there. They wait for a free slot, but not forever, and are dropped once there.
+  it.each([false, true])('gives the Brunnen directions while routine notices keep coming (walk there: %s)', async (walk) => {
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      'q.k4.steinplatz': { state: 'active', counts: { hof: 1, anschlag: 1, brecher: 1, graben: 1 }, t: 0 },
+    } };
+    const game = await boot(initial, { reducedMotion: true });
+    const dialogue = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
+    game.player.teleport(1236, -1186);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    const said: string[] = [];
+    game.events.on('dialogue:say', ({ id }) => { if (id) said.push(id); });
+    game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: 'q.k4.steinplatz.seite.0' });
+    let clock = 0;
+    let shownAt = -1;
+    let relievedAt = -1;
+    for (let i = 0; i < (walk ? 900 : 600); i++) {
+      // a routine notice every two seconds, as on the walk out of the trenches (then quiet)
+      if (i % 20 === 0 && i < 600) cards.enqueueToast(`Hinweis ${i}`, 2600);
+      if (walk && i === 150) game.player.teleport(1386, -1477);
+      game.tick(0.1);
+      cards.tick(0.1);
+      clock += 0.1;
+      if (shownAt < 0 && cards.showing === 'reward') shownAt = clock;
+      if (relievedAt < 0 && dialogue.state().dialogue?.id === 'laub.k4.x.relief') relievedAt = clock;
+    }
+    const result = JSON.stringify({ shownAt, relievedAt, said });
+    expect(beat(game), result).toBe('k4/k4_8');
+    expect(shownAt, result).toBeGreaterThan(0);
+    if (walk) {
+      // at the Brunnen at 15 s: "jetzt zum Brunnen" would come too late, even once it is quiet
+      expect(said, result).not.toContain('laub.k4.x.relief');
+    } else {
+      expect(relievedAt, result).toBeGreaterThan(shownAt);
+      expect(relievedAt, result).toBeLessThan(35);
+    }
+  });
+
   it('keeps the timed trench hint available after a detour through the present', async () => {
     const initial = createInitialState();
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_7' };

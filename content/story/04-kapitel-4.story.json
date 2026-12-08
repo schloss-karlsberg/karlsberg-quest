@@ -584,11 +584,18 @@
       "on": [
         {
           "id": "relief",
-          "when": { "all": [{ "timer": 2 }, { "notices": "clear" }] },
+          "when": {
+            "all": [
+              { "timer": 2 },
+              { "any": [{ "notices": "clear" }, { "timer": 24 }] },
+              { "not": { "enter": { "x": 1386, "z": -1477, "r": 90 } } }
+            ]
+          },
           "do": [
             {
               "do": "say",
               "id": "laub.k4.x.relief",
+              "until": { "enter": { "x": 1386, "z": -1477, "r": 90 } },
               "speaker": "laub",
               "text": "Eine Seite. In so einem Loch habe ich 1840 auch eine gefunden. Jetzt zum Brunnen am alten Forsthaus, nach Nordosten. Standpunkt siebzehn.",
               "delay": 1
