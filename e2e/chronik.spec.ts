@@ -30,6 +30,7 @@ async function boot(page: Page): Promise<void> {
       'echo:end',
       'echo:play',
       'chronik:opened',
+      'chronik:noted',
       'chronik:closed',
       'chronik:fill',
       'chronik:batch',
@@ -127,9 +128,15 @@ test.describe('chronik', () => {
     await shot(page, 'echo');
     await page.evaluate(() => window.kq!.chronik!.advanceEcho(60));
     expect(await events(page, 'echo:end')).toEqual([{ id: 'ct.echo.diener' }]);
-    await waitForCluePage(page, 'ct.echo.diener');
-    await expect(card).toContainText('Serenissimus');
-    await shot(page, 'echo-card');
+    expect(await events(page, 'chronik:noted')).toEqual([{ id: 'ct.echo.diener' }]);
+    await expect(card).toHaveCount(0);
+    await page.evaluate(() => window.kq!.chronik!.open());
+    await page.getByTestId('codex-filter-notes').click();
+    await page.getByTestId('codex-note-ct.echo.diener').click();
+    await shot(page, 'echo-note');
+    const note = page.getByTestId('codex-note');
+    await expect(note).toHaveAttribute('data-clue', 'ct.echo.diener');
+    await expect(note.locator('.kqj-transcript')).toContainText('Serenissimus');
     await page.evaluate(() => window.kq!.ctx.ui.modals.closeAll());
 
     // --- caught: nothing is lost any more (docs/ACTION-RPG.md §12)
