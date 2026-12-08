@@ -3734,7 +3734,8 @@
               "id": "laub.k1.enge.kreis",
               "speaker": "laub",
               "text": "Bleiben Sie im Kreis. Wer hinausläuft, den beißt die Meute.",
-              "wait": true
+              "wait": true,
+              "repeat": true
             },
             {
               "do": "enemy",
