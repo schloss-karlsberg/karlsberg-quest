@@ -289,7 +289,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         const objective = vi.mocked(ctx.ui.hud.stack).mock.calls.find(([, order]) => order === 30)?.[0];
         const listen = actionLabel(ctx.input, 'listen', 0, 'KeyE');
         expect(objective?.textContent).toContain(ctx.input.touchMode
-          ? `Gerold Imhoff zuhören mit „${listen}“`
+          ? `Gerold Imhoff zuhören mit ${listen}`
           : `Gerold Imhoff zuhören (${listen})`);
         expect(target?.label).not.toMatch(/\{[^{}]+\}/);
         checkedImhoffText = true;

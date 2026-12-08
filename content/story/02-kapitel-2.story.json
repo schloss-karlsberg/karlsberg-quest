@@ -745,7 +745,7 @@
               "seconds": 60,
               "fallback": 1,
               "prompt": "Willst du den Wagen heimleuchten?",
-              "note": "Mit „{lantern}“ kannst du das Licht ausprobieren. Wähle mit 1 oder 2 oder tippe auf eine Antwort. Ohne Antwort bleibst du im Dunkeln.",
+              "note": "Mit {lantern} kannst du das Licht ausprobieren. Wähle mit 1 oder 2 oder tippe auf eine Antwort. Ohne Antwort bleibst du im Dunkeln.",
               "options": [
                 {
                   "label": "Laterne an: Den Flüchtenden den Weg zeigen",
