@@ -113,7 +113,7 @@ END_NESTED_COMMIT
   commits' messages.
 - A missed commit can still be added later: a commit on `main` with nested blocks for the missed
   subjects (and a `Release-As: X.Y.Z` footer if the bump was wrong) puts them into the next
-  release PR.
+  release PR. That is how 0.13.0 got the commits 0.12.2 had missed.
 
 A second limit: `commit-search-depth` (default 500 commits) caps the walk. v0.10.0 lost 411 of
 its 756 changelog commits because 1,299 commits had landed since v0.9.0. Release before a range
