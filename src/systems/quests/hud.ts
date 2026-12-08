@@ -162,15 +162,13 @@ export interface RewardView {
   more: boolean;
 }
 
-/** Seconds the payout stays; metres you walk away before it goes by itself. */
+/** Full visible reading time of a payout. */
 const REWARD_SECONDS = 5;
-const REWARD_WALK_AWAY = 4.5;
 
 export class RewardNotice {
   private el: HTMLElement | null = null;
   private shown = 0;
   private readonly waiting: RewardView[] = [];
-  private anchor: { x: number; z: number } | null = null;
 
   constructor(
     private readonly dock: HTMLElement,
@@ -189,8 +187,7 @@ export class RewardNotice {
     this.waiting.push(view);
   }
 
-  private show(view: RewardView, at: { x: number; z: number }): void {
-    this.anchor = { x: at.x, z: at.z };
+  private show(view: RewardView): void {
     this.shown = 0;
     const gains = [...view.items.map(({ name, count }) => count > 1 ? `${count}× ${name}` : name), ...view.skills];
     this.el = h('div.kqq-reward.kq-notice', { 'data-testid': 'quest-reward', role: 'status' }, [
@@ -204,20 +201,17 @@ export class RewardNotice {
     this.dock.append(this.el);
   }
 
-  /** Count only visible time. Walking away can dismiss after a moment to read. */
-  tick(dt: number, at: { x: number; z: number }): void {
+  /** Count only visible game time. */
+  tick(dt: number): void {
     if (!this.el) {
-      if (this.waiting.length && this.cards.claim('reward', this.close)) this.show(this.waiting.shift()!, at);
+      if (dt > 0 && this.waiting.length && this.cards.claim('reward', this.close)) this.show(this.waiting.shift()!);
       return;
     }
     const held = this.cards.held;
     this.el.hidden = held;
     if (held) return;
     this.shown += dt;
-    const anchor = this.anchor!;
-    if (this.shown >= REWARD_SECONDS || (this.shown > 1.2 && Math.hypot(at.x - anchor.x, at.z - anchor.z) > REWARD_WALK_AWAY)) {
-      this.close();
-    }
+    if (this.shown >= REWARD_SECONDS) this.close();
   }
 
   private readonly close = (): void => {

@@ -122,6 +122,14 @@ export class CardDirector {
       this.toast === null && this.toasts.length === 0 && !this.priorityWaiting;
   }
 
+  /** Routine tips may be queued when the story needs to advance after a notice. */
+  get storyIdle(): boolean {
+    const owner = this.owner === 'toast' && !this.toastVisible ? null : this.owner;
+    return owner === null && this.modalOwner === null && this.queue.length === 0 &&
+      (this.toast === null || this.toast.kind === 'routine') &&
+      !this.toasts.some((toast) => toast.kind !== 'routine') && !this.priorityWaiting;
+  }
+
   /**
    * A priority card (reward, level, skill, quest banner) asked for the slot within the last update
    * or so: card systems ask on every update while they wait. A routine notice then lets it go first
@@ -270,7 +278,7 @@ export class CardDirector {
   }
 
   /** What puts a card that is up aside: the screen is covered or the player's input is taken. */
-  private get screenHeld(): boolean {
+  get screenHeld(): boolean {
     return this.busy || this.screenCovered;
   }
 

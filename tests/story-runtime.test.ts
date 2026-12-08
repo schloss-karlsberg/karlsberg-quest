@@ -400,6 +400,87 @@ it.each([false, true])('teaches the Karlslust sneak when the final Irrlicht fall
 });
 
 it.each([
+  ['q.k1.kleider', 'k1_0b', {}, COAT_REACH.x, COAT_REACH.z],
+  ['q.k1.brief', 'k1_0b', { papier: 1 }, 1230, -930],
+  ['q.k1.ankunft', 'k1_1', { wechsel: 1, wache: 1 }, 1218, -1100],
+  ['q.k1.registratur', 'k1_2', { rechenbrett: 1, kaufbrief: 1, heft: 1, briefe: 6 }, 1225, -1130],
+] as const)('presents the chapter-one payout at the first free slot and spaces its next banner (%s)', async (id, step, counts, x, z) => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: step };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
+    [id]: { state: id === 'q.k1.registratur' ? 'ready' : 'active', counts: { ...counts }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const dialogue = game.dialogue();
+  const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+  Object.assign(game.ctx.ui, { cards });
+  const dock = new Element();
+  Object.assign(game.ctx.ui.hud, { noticeDock: dock });
+  const player = new Player({
+    heightAt: () => 0, collide: (px, pz) => ({ x: px, z: pz, hit: false }), waterDepth: () => -Infinity,
+    bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+    coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+  }, game.ctx.input, game.events);
+  Object.assign(game.ctx, { player });
+  player.teleport(x, z);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  for (let frame = 0; frame < 250; frame++) {
+    // Let any entry lines or cards drain before the player finishes this objective.
+    game.tick(0.1);
+    cards.tick(0.1);
+  }
+  expect(game.state.state.systems.quests?.quests[id]?.state).not.toBe('done');
+  const takeClue = (clue: string) => {
+    game.state.mutable.inventory.clues.push(clue);
+    game.events.emit('clue:found', { id: clue, kind: 'text' });
+  };
+  const completions = {
+    'q.k1.kleider': () => takeClue('clue.k1.rock'),
+    'q.k1.brief': () => takeClue('clue.k1.brief'),
+    'q.k1.ankunft': () => takeClue('clue.k1.fluegel'),
+    'q.k1.registratur': () => game.events.emit('quest:turnin', { id: 'q.k1.registratur', npc: 'soll' }),
+  };
+  cards.enqueueToast('Laufschritt', 2600);
+  cards.tick(0.1);
+  cards.enqueueToast('Durchfahrt', 2600);
+  completions[id]();
+  let shown = -1;
+  let next = -1;
+  let visibleFor = 0;
+  let accepted = false;
+  const offered = id === 'q.k1.ankunft' ? ['q.k1.registratur', 'soll'] as const
+    : id === 'q.k1.registratur' ? ['q.k1.lohn', 'hanne'] as const : null;
+  for (let frame = 0; frame < 350; frame++) {
+    const clock = frame * 0.1;
+    player.update(0.1);
+    game.tick(0.1);
+    cards.tick(0.1);
+    if (offered && !accepted && game.state.state.systems.quests?.quests[offered[0]]?.state === 'offered') {
+      game.events.emit('quest:accept', { id: offered[0], npc: offered[1] });
+      accepted = true;
+    }
+    const notice = dock.byTestId('quest-reward');
+    if (cards.showing === 'reward' && notice && !(notice as unknown as HTMLElement).hidden) {
+      if (shown < 0) shown = clock;
+      visibleFor += 0.1;
+      // Leaving the pickup or conversation behind must leave the notice readable.
+      if (visibleFor >= 1.3 && visibleFor < 1.4) player.teleport(x + 5, z);
+    }
+    if (shown >= 0 && next < 0 && cards.showing === 'quest-banner') next = clock;
+  }
+  expect(game.state.state.systems.quests?.quests[id]?.state).toBe('done');
+  const result = JSON.stringify({ shown, visibleFor, next, reason: cards.holdReasons() });
+  expect(shown, result).toBeGreaterThanOrEqual(0);
+  expect(shown, result).toBeLessThanOrEqual(3.2);
+  expect(visibleFor, result).toBeGreaterThanOrEqual(5);
+  if (id !== 'q.k1.brief') expect(next - shown, result).toBeGreaterThanOrEqual(5);
+});
+
+it.each([
   ['q.k1.lohn', { soll: 1, zeichen: 1 }, 'k1', 'k1_3', '1789', 1300, -1254, false, 'Bannlicht (J)'],
   ['q.k1.karlslust', { terrasse: 1, rund: 1, baeren: 1 }, 'k1', 'k1_11', '1789', 1852, 248, true, 'Bannlicht antippen'],
   ['q.k2.parforce', { kalk: 1 }, 'k2', 'k2_11', '1793-02', 819, -875, false, 'Bannlicht (J)'],
@@ -2245,7 +2326,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     for (let i = 0; i < (walk ? 900 : 600); i++) {
       // a routine notice every two seconds, as on the walk out of the trenches (then quiet)
       if (i % 20 === 0 && i < 600) cards.enqueueToast(`Hinweis ${i}`, 2600);
-      if (walk && i === 150) game.player.teleport(1386, -1477);
+      if (walk && i === 80) game.player.teleport(1386, -1477);
       game.tick(0.1);
       cards.tick(0.1);
       clock += 0.1;
@@ -2256,11 +2337,11 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(beat(game), result).toBe('k4/k4_8');
     expect(shownAt, result).toBeGreaterThan(0);
     if (walk) {
-      // at the Brunnen at 15 s: "jetzt zum Brunnen" would come too late, even once it is quiet
+      // Once the player reaches the Brunnen, the directions are no longer relevant.
       expect(said, result).not.toContain('laub.k4.x.relief');
     } else {
       expect(relievedAt, result).toBeGreaterThan(shownAt);
-      expect(relievedAt, result).toBeLessThan(35);
+      expect(relievedAt, result).toBeLessThan(18);
     }
   });
 

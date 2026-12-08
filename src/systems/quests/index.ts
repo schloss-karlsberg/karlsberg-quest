@@ -45,6 +45,7 @@ import { pointInRing } from '../../world/collision';
 
 declare module '../../core/context' {
   interface GameContext {
+    questRewardPending?: () => boolean;
     questClueActive?: (id: string) => boolean;
   }
 }
@@ -260,6 +261,7 @@ class QuestRuntime {
     ctx.ui.hud.stack(this.tracker.el, 35);
     ctx.ui.hud.dock('feed', this.feed.el, 20);
     this.reward = new RewardNotice(ctx.ui.hud.noticeDock, ctx.ui.cards);
+    ctx.questRewardPending = () => this.reward.open || this.reward.pending > 0;
     this.beacons = new Beacons((x, z) => ctx.world.heightAt(x, z));
     ctx.scene.add(this.beacons.group);
     // 'world:quiet' (the party): the objective beacons hide, the tracker and compass stay
@@ -685,7 +687,7 @@ class QuestRuntime {
   private tickNotices(dt: number): void {
     if (!this.reward.open && !this.reward.pending && !this.banner && !this.bannerQ.length && this.bannerGap === 0) return;
     if (this.ctx.pause.paused) dt = 0;
-    this.reward.tick(dt, this.ctx.player.position);
+    this.reward.tick(dt);
     this.tickBanner(dt);
   }
 
@@ -782,13 +784,12 @@ class QuestRuntime {
     if (!this.banner && !this.bannerQ.length) return;
     const { ui: { cards, hud }, pause } = this.ctx;
     const payout = this.reward.open || this.reward.pending;
-    const held = pause.paused || this.bleicheCaught() || payout;
+    const held = pause.paused || this.bleicheCaught();
     if (this.banner) {
       if (!this.bannerApplies(this.banner.id)) {
         this.closeBanner();
         return;
       }
-      if (payout) cards.release('quest-banner');
       const visible = !held && cards.claim('quest-banner') && !cards.held;
       this.banner.el.hidden = !visible;
       hud.questBannerVisible(visible);
@@ -796,7 +797,7 @@ class QuestRuntime {
       this.banner.left -= dt;
       if (this.banner.left <= 0) this.closeBanner();
       else if (this.banner.left <= 0.8) this.banner.el.classList.add('kqq-out');
-    } else if (!held && this.bannerGap === 0 && cards.claim('quest-banner')) {
+    } else if (!held && !payout && this.bannerGap === 0 && cards.claim('quest-banner')) {
       this.banner = this.bannerQ.shift()!();
       if (!this.banner) {
         cards.release('quest-banner');
@@ -1394,6 +1395,7 @@ class QuestRuntime {
 
   dispose(): void {
     delete this.ctx.questClueActive;
+    delete this.ctx.questRewardPending;
     for (const off of this.offs.splice(0)) off();
     for (const id of ['quests', 'codex', 'sets']) pausePageHandle(id)?.close();
     this.reward.clear();
