@@ -64,6 +64,8 @@ declare module '../../core/events' {
     'chronik:closed': Record<string, never>;
     /** A noun was placed into / removed from a blank (nounId null = cleared). */
     'chronik:fill': { caseId: string; entryId: string; blankId: string; nounId: string | null };
+    /** A find or memory was filed without a page (a receipt names it): the Codex shows it first. */
+    'chronik:noted': { id: string };
     /** Clues/nouns lost after being caught (PRD §3.1). */
     'chronik:lost': { clues: string[]; nouns: string[] };
   }

@@ -440,7 +440,10 @@ pauses any card already up until the finger releases the stick.
 
 **Card discipline** (`src/ui/cards.ts`, `ctx.ui.cards`). The clue card (a modal field-book page,
 `cards.modal('clue:<id>', open)`) goes in front of a card or notice, whose countdown pauses until
-the page closes. Clue pages queue behind each other, 0.35 s apart. Cards ask for the slot every frame
+the page closes. Since round 22 the Chronik opens it for reading matter and for the first find and
+first memory of a save; other finds leave a `receipt` toast and emit `chronik:noted`, which makes
+the Codex open on its Chronik list (docs/ACTION-RPG.md §8.5). A story beat marked `climax` sets
+`cards.climax`, which refuses the level, payout and skill cards until the beat is over (§10 there). Clue pages queue behind each other, 0.35 s apart. Cards ask for the slot every frame
 (`cards.claim('reward' | 'level' | 'skill')`, `cards.release(…)` when gone). The slot is *held*
 while `hud.inAction` (a fight + 3 s, a chase, a boss reveal, being knocked down, a staged climax
 while it plays, no linger — the memory's own page comes right after: the fx `StageDirector`'s

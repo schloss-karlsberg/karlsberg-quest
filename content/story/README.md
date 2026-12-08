@@ -266,7 +266,7 @@ except `say/shift/teleport/card/sound/toast/cue/chronik/ending/echo/grant`).
 | `choice` | `id, prompt, note?, options[], seconds?, fallback?, modal?` | see below |
 | `npc` | `op: spawn \| despawn, npc, x?, z?, room?, era?, yaw?, chapter?, topics?, mood?, pose?, look?` | place / remove a person (`npc:spawn` / `npc:despawn`; drawn solid, `look: "ghost"` makes it a translucent apparition and is required for `pose: "kneel"`; x/z default to the player (on the player's storey), era to the current one, chapter to the running one; `room` = a palace room id: its centre and its storey, upstairs too; `npc: "*"` removes all) |
 | `meter` | `id, active, seconds?, label?, full?, text?, lossless?, still?, intensity?, center?, radius?` | see below |
-| `echo` | `id` | play a Chronik echo (`echo:play`) |
+| `echo` | `id` | play a Chronik echo (`echo:play`). Heard out, it is filed in the Chronik with a receipt; only the first memory of a save opens its transcript as a page (docs/ACTION-RPG.md §8.5) |
 | `memorial` | `id, active?, x?, z?, r?, era?, room?` | a memorial place: no barks there (`memorial:set`; `room` = catalogue id, full id or building) |
 | `readings` | `fill: "offen", cases?` | every reading without an answer becomes `offen` ("Leer lassen") |
 | `quest` | `op: offer \| start \| progress \| complete \| fail \| reset, id, objective?, n?, afterShift?` | Action-RPG: `quest:command` to the quests system (`offer`: the giver shows `!`; `start`: active at once; `progress`: +n on an objective, for `manual` objectives). A deadline with `afterShift: true` waits for the preceding era shift to finish. One-shot on resume unless `onResume` |

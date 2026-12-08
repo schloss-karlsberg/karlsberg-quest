@@ -627,10 +627,15 @@ it.each([false, true])('shows the real Rund count receipt during the count and M
   expect(hud.closeToast).toHaveBeenCalledOnce();
 });
 
-it('shows the Westblick receipt as soon as the rewind clears after its transcript', async () => {
+it('shows the Westblick receipt as soon as the rewind clears; the echo without speech opens no page', async () => {
+  const quest = 'q.k4.karren';
   const initial = createInitialState();
   initial.era = '1796';
+  initial.inventory.clues = ['clue.k4.karren', 'clue.k4.hohenburg'];
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_3' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+    [quest]: { state: 'active', counts: { karren: 1, fresser: 3, kuppe: 1, hohenburg: 1 }, t: 0 },
+  } };
   const game = await boot(initial, { withChronik: true });
   const hud = { inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
   const cards = new CardDirector(hud, game.ctx.ui.modals);
@@ -644,16 +649,31 @@ it('shows the Westblick receipt as soon as the rewind clears after its transcrip
   game.player.teleport(position.x, position.z);
   expect(window.kq!.chronik!.examine(clue)).toBe(true);
   window.kq!.chronik!.skipEcho();
-  expect(cards.showing).toBe(`clue:${clue}`);
-  cards.tick(1);
+  // Round 22 (R22-5): its page held one sound caption, „[Die Bussole tickt rückwärts]“. No page now.
+  expect(cards.showing).toBeNull();
+  expect(cards.pending).toBe(0);
+  expect(open).not.toHaveBeenCalled();
+  expect(window.kq!.quests!.state().quests[quest]!.state).toBe('done');
+  // The same update ends the beat and starts the rewind: nothing comes up for a moment before it.
+  game.tick();
+  expect(game.state.state.systems.story!.beat).toBe('k4_4');
+  expect(game.state.state.flags['k4.westblick.pending']).toBe(true);
+  expect(cards.holdReasons()).toContain('westblick');
+  cards.tick(1 / 60);
   cards.hold('shift', true);
-  open.mock.results[0]!.value.close();
   cards.tick(SHIFT_DURATION);
   expect(hud.showToast).not.toHaveBeenCalled();
+  // Back in 1796: the flag is cleared with the second crossing, and the receipts get the slot.
+  game.state.mutable.flags['k4.westblick.pending'] = false;
+  game.tick();
   cards.hold('shift', false);
-  cards.tick(1 / 60);
+  expect(cards.holdReasons()).not.toContain('westblick');
+  for (let i = 0; i < 400 && !hud.showToast.mock.calls.length; i++) cards.tick(1 / 60);
   expect(hud.showToast).toHaveBeenCalledOnce();
   expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining('Wandernde Steine 1/4'), 'receipt');
+  // The Chronik's own receipt follows it, whole.
+  for (let i = 0; i < 400 && hud.showToast.mock.calls.length < 2; i++) cards.tick(1 / 30);
+  expect(hud.showToast).toHaveBeenLastCalledWith(expect.stringMatching(/^Notiert · Chronik · Erinnerung: Rückwärts \(.+ → Codex\)$/), 'receipt');
 });
 
 it('counts collected stones in discovery order and suppresses a lower toast after loading', async () => {

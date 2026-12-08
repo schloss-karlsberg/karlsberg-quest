@@ -38,8 +38,11 @@ import {
   entryComplete,
   requiredScan,
   evaluateBatch,
+  hasFind,
   hasRealContent,
+  hasSpokenText,
   nounFits,
+  opensPage,
   setBlank,
 } from './logic';
 import { type ChronikBlank, type ChronikClue, type ChronikSlice, createSlice } from './types';
@@ -55,6 +58,14 @@ import { hideWhileQuiet } from '../../core/quiet';
 export const HOLD_SECONDS = 0.9;
 const MARKER_RANGE = 95;
 const RONDELL_ECHO = 'clue.k1.feuerwerk';
+/**
+ * A page that waits (the player walked on, or it came by itself after an echo) opens only while its
+ * find is this fresh, in game seconds. Later it is a note in the Chronik instead of a page that
+ * stops the player in the middle of something else (round 22: a page 29 s after its echo).
+ */
+export const PAGE_FRESH_S = 12;
+/** The page slot's answer for a page that became a note. */
+const NO_PAGE: ModalHandle = { el: null as unknown as HTMLElement, setBody() {}, close() {}, closed: true };
 
 export interface ChronikHooks {
   /** Opens Codex via `chronik:open`. */
@@ -116,6 +127,8 @@ let shifting = false;
 let rondellWait = 0;
 let rondellReminded = false;
 let refreshIn = 0;
+/** Game seconds this system has run (pages count their freshness in it). */
+let clock = 0;
 /** A measuring clue waiting for its card (game seconds, so the tape shows first). */
 let measured: { clue: ChronikClue; t: number } | null = null;
 let target: { clue: ChronikClue; status: ClueStatus } | null = null;
@@ -208,26 +221,57 @@ function doDiscover(ctx: GameContext, clue: ChronikClue, quiet = false): Discove
   return found;
 }
 
-function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, transcript?: TranscriptLine[], automatic = false): void {
+function showCard(ctx: GameContext, clue: ChronikClue, d: Discovery | null, transcript?: TranscriptLine[], automatic = false, keep = false): void {
   const era = ctx.era.current;
   const { x, z } = ctx.player.position;
+  const asked = clock;
   // A requested page stays eligible at its source. Once the player has moved on, its
   // delivery must yield to the interaction they are approaching.
   const background = () => automatic || ctx.era.current !== era ||
     Math.hypot(ctx.player.position.x - x, ctx.player.position.z - z) > 3;
-  ctx.ui.cards.modal(`clue:${clue.id}`, () => (clueCard = openClueCard(
-    {
-      t: ctx.t,
-      open: (o) => ctx.ui.modals.open(o),
-      content,
-      heightAt: (x, z) => ctx.world.heightAt(x, z),
-      reducedMotion: ctx.settings.state.reducedMotion,
-      onCodex: () => queueMicrotask(() => ctx.events.emit('chronik:open', {})),
-    },
-    clue,
-    d,
-    transcript,
-  )), background);
+  ctx.ui.cards.modal(`clue:${clue.id}`, () => {
+    // Its moment has passed: the find is in the Chronik, and the receipt says so.
+    if (!keep && background() && clock - asked > PAGE_FRESH_S) {
+      note(ctx, clue);
+      return (clueCard = NO_PAGE);
+    }
+    return (clueCard = openClueCard(
+      {
+        t: ctx.t,
+        open: (o) => ctx.ui.modals.open(o),
+        content,
+        heightAt: (x, z) => ctx.world.heightAt(x, z),
+        reducedMotion: ctx.settings.state.reducedMotion,
+        onCodex: () => queueMicrotask(() => ctx.events.emit('chronik:open', {})),
+      },
+      clue,
+      d,
+      transcript,
+    ));
+  }, background);
+}
+
+/**
+ * A find or a memory is in the Chronik without a page: a receipt names it and the way there
+ * (the Pause key or the touch Pause button, then Codex → Chronik).
+ */
+function note(ctx: GameContext, clue: ChronikClue): void {
+  const key = actionLabel(ctx.input, 'pause', 0, 'Escape');
+  ctx.ui.toast(ctx.t('chronik.noted', { title: clue.title_de, key }), 4200, undefined, 'receipt');
+  ctx.events.emit('chronik:noted', { id: clue.id });
+}
+
+/** Has anything been examined in this save yet? Asked before a discovery is filed. */
+function firstFind(ctx: GameContext): boolean {
+  return !hasFind(ctx.state.state.inventory.clues, content.clues);
+}
+
+/** A thing examined (E, the tape, a debug call): filed, then a page for reading matter or a note. */
+function found(ctx: GameContext, clue: ChronikClue): void {
+  const page = opensPage(clue, { firstFind: firstFind(ctx), firstEcho: false });
+  const d = doDiscover(ctx, clue);
+  if (page) showCard(ctx, clue, d);
+  else if (d) note(ctx, clue);
 }
 
 function examine(ctx: GameContext, clue: ChronikClue): boolean {
@@ -235,8 +279,7 @@ function examine(ctx: GameContext, clue: ChronikClue): boolean {
   if (st !== 'available') return false;
   if (clue.kind === 'echo') return startEcho(ctx, clue);
   director?.finishAsHeard();
-  const d = doDiscover(ctx, clue);
-  showCard(ctx, clue, d);
+  found(ctx, clue);
   return true;
 }
 
@@ -281,11 +324,13 @@ function startEcho(ctx: GameContext, clue: ChronikClue, scripted = false, automa
 
 function echoDone(ctx: GameContext, clue: ChronikClue, transcript: TranscriptLine[], walked = false): void {
   const sl = slice(ctx);
+  // The first memory heard out opens its transcript as a page (it shows what the Chronik keeps);
+  // later ones, one heard while walking on, and one with no speech in it are noted (R22-5).
+  const page = !walked && opensPage(clue, { firstFind: false, firstEcho: sl.echoes.length === 0, spoken: hasSpokenText(transcript) });
   if (!sl.echoes.includes(clue.id)) sl.echoes.push(clue.id);
   const d = doDiscover(ctx, clue);
-  // heard while walking on: no card that stops you mid-stride, the Codex has the transcript
-  if (walked) ctx.ui.toast(ctx.t('chronik.echo.noted', { title: clue.title_de }), 3200);
-  else showCard(ctx, clue, d, transcript, automaticEcho);
+  if (page) showCard(ctx, clue, d, transcript, automaticEcho);
+  else note(ctx, clue);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -515,8 +560,7 @@ function installHooks(ctx: GameContext): void {
       const c = getClue(id);
       if (!c) return false;
       if (c.kind === 'echo') return startEcho(ctx, c, true, false);
-      const d = doDiscover(ctx, c);
-      showCard(ctx, c, d);
+      found(ctx, c);
       return true;
     },
     listen: (id) => {
@@ -559,6 +603,7 @@ export default defineSystem({
     rondellWait = 0;
     rondellReminded = false;
     refreshIn = 0;
+    clock = 0;
     nearId = null;
     const include = !hasRealContent(ctx.content.packs) || ctx.params.has('placeholder');
     content = buildContent(ctx.content.packs, include);
@@ -650,12 +695,14 @@ export default defineSystem({
         if (!c) return;
         const d = doDiscover(ctx, c, !card);
         // story grant {card: true}: show the field-book card like an examined clue (newly found only)
-        if (card && d) showCard(ctx, c, d, undefined, true);
+        // (an authored page: it waits for its turn however long that takes)
+        if (card && d) showCard(ctx, c, d, undefined, true, true);
       }),
     );
   },
 
   update(dt, ctx) {
+    clock += dt;
     if (shifting) return;
     director?.update(dt);
     const memory = director?.clue;

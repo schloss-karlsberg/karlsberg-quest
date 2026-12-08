@@ -35,7 +35,7 @@ import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from '../stor
 import { Feed, RewardNotice, questBanner, Tracker, type RewardView, type TrackerQuest } from './hud';
 import { Waymark } from '../../ui/waymark';
 import { hideWhileQuiet } from '../../core/quiet';
-import { renderCodex, renderQuests, renderSets, type PageData } from './pages';
+import { focusFacts, focusNote, renderCodex, renderQuests, renderSets, type PageData } from './pages';
 import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, turninOf } from './logic';
 import { viaLine } from './stepText';
 import { QuestRoute, questNavigation, RouteSearchBudget, WAYPOINT_RADIUS } from './routeLead';
@@ -324,6 +324,11 @@ class QuestRuntime {
         if (this.listeningTo === id) this.listeningTo = null;
       }),
       ev.on('clue:found', () => { this.markIn = 0; this.dirty = true; }),
+      // What was just noted without a page is what the Codex shows first (its Chronik list).
+      ev.on('chronik:noted', ({ id }) => {
+        focusNote(id);
+        refreshPausePage('codex');
+      }),
       ev.on('enemy:spawned', () => { this.markIn = 0; }),
       ev.on('player:teleport', () => {
         this.resetRoutes();
@@ -341,7 +346,10 @@ class QuestRuntime {
       }),
       ev.on('story:beat', () => (this.availIn = 0)),
       ev.on('level:up', () => (this.availIn = 0)),
-      ev.on('chronik:open', () => openPausePage(ctx.ui.modals, 'codex')),
+      ev.on('chronik:open', () => {
+        focusFacts();
+        openPausePage(ctx.ui.modals, 'codex');
+      }),
       ev.on('game:start', ({ resumed }) => {
         if (resumed) this.presentRestoredPayouts();
         else this.restoredPayouts.length = 0;

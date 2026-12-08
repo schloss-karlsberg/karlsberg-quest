@@ -830,7 +830,11 @@ No stance cards, no answer grids: see §8.6.
 - **Pause** opens **Aufgaben** (quests, tracking and turn-in history), **Codex** (sourced history,
   confidence labels and fiction disclosures), **Sammlungen** (sets, bestiary, Fläschchen and Funde),
   **Ausrüstung & Talente**, **Karte**, **Album** and **Kapitel**. Back or Esc closes the page and
-  returns focus to the Pause entry. Clue cards can also open Codex. Selecting another unlocked
+  returns focus to the Pause entry. Clue cards can also open Codex. The Codex has a fourth filter,
+  **Chronik**: everything the player has examined, read or heard, newest first, each with its text
+  and, for a memory, its transcript („Mitschrift“, sourced quotations with their page). After a
+  find that left a receipt the Codex opens on that entry; „Codex öffnen“ on a field-book page
+  opens the fact cards (`chronikNotes`, `focusNote` in `src/systems/quests/pages.ts`). Selecting another unlocked
   chapter asks for confirmation before replay. K3 replay starts fresh opening main-quest attempts and
   retains earned rewards. Peter stays in the Ehrenhof through the opening quests. A completed
   ending saves its free-roam hint. On load the hint points to Pause → Sammlungen and Codex,
@@ -845,6 +849,30 @@ No stance cards, no answer grids: see §8.6.
 3. **Echoes** (hold E, kept): voices of what happened here, labelled "Erinnerung (Fiktion)", quotes
    marked.
 4. **Examined documents and objects** (E, kept): the Rechenbrett, the Kaufbrief, the Wachbuch …
+
+**A page for what is read, a note for the rest (round 22, R22-5).** A field-book page pauses the
+game, and one after nearly every echo and examine broke the flow (about 8 in „Die Flucht“, 10 in
+„Der Nachmittag“; „Das graue Buch“ alone five in four minutes). The rule is `opensPage` in
+`src/systems/chronik/logic.ts`, from what the packs already say about a clue:
+
+- **Reading matter opens its page**: kind `document`, `map` or `relief`, or a thing with writing on
+  it (`prop` book, paper, scroll or tablet: the Rechenbrett, the grey book of 1789).
+- **The first thing examined and the first memory heard open a page once each** per save. They show
+  what the Chronik keeps (the sketch, the transcript, „Neu im Codex“).
+- **Everything else is noted**: a receipt „Notiert · Chronik · ‹Titel› (Esc → Codex)“ (on touch
+  „Pause → Codex“; the label comes from `actionLabel`), 4.2 s in the notice dock, and the entry is
+  in the Codex under Chronik. An entry with nothing to read never opens a page: the Kuppe memory
+  whose transcript is the one caption „[Die Bussole tickt rückwärts]“ is noted even as a first echo.
+- **No late pages.** A page that waits because the player walked on, or that came by itself after
+  an echo, opens only within 12 game seconds of its find (`PAGE_FRESH_S`). After that it becomes the
+  receipt. A document the player asked for and still stands at opens whenever the slot is free; a
+  page the story grants with `card: true` always opens.
+
+Quest objectives, clue prerequisites, facts and nouns do not depend on the page: the find is filed
+the moment it is examined or heard out. Pages for a marker-following player (main quests and beat
+conditions, `tests/chronik-pages.test.ts`): tour 0 → 0, „Der Hof“ 9 → 6 (10 → 7 with the coat taken
+from the line instead of lent), „Die Flucht“ 8 → 1 (the Wachbuch), „Der Nachmittag“ 9 → 1 (the grey
+book), „Der Steinbruch“ 8 → 3 (Marlene's note, the Pachtbrief, the Anschlag).
 5. **Lore collectibles** with short texts (collars, pages, stones, plan sheets).
 6. **Laub's remarks and Marlene's radio** (kept): the dry footnote, the present-day context.
 7. **Optional "Erzähl mehr" topic** at a giver after turn-in: deeper sourced lines, no XP needed.
@@ -1067,6 +1095,9 @@ boss bar.
 **Shared card slot** (`src/ui/cards.ts`, docs/ARCHITECTURE.md §5). Clue pages, level and skill cards,
 quest payouts and HUD toasts use the same slot. A requested Pause page can open in front of a notice. A covered notice resumes with its remaining reading time. Fights, chases, boss reveals and
 NPC conversations hold automatic notices back. Skill unlocks can ride on the level card.
+A find that opens no page (§8.5) leaves a receipt in the notice dock. The Westblick rewind follows
+its echo in the same update, so the slot is held while `k4.westblick.pending` is set and the
+receipts („Wandernde Steine 1/4“, the Chronik note) come up when the view is back in 1796.
 A story beat marked `climax` (content/story/README.md) keeps the level card, the payout card and a
 standalone skill card back until the story has left it (round 22, R22-12: „Stufe XI“ over „Sich
 stellen“, the turn-in card before Jost's first word). The cards then show in their usual order,

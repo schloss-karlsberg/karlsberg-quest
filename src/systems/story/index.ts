@@ -2147,6 +2147,10 @@ class StoryRuntime {
     this.engine.tick(dt, env);
     // After the tick: systems that update later in this frame already see the beat it moved to.
     ctx.ui.cards.climax = this.slice.active && this.engine.beat()?.climax === true;
+    // The Westblick rewind follows its echo in the same update (k4_3's exit): with no transcript
+    // page in between, notices wait here until the view has come back (R22-5).
+    ctx.ui.cards.hold('westblick', this.slice.chapter === 'k4' && this.slice.beat === 'k4_4' &&
+      ctx.state.state.flags['k4.westblick.pending'] === true);
     if (this.promptShown?.until && evaluate(this.promptShown.until, env, {}, 'until', 0)) this.clearPrompt();
     const remark = !walkHeld && this.campaignRemarks.update(this.slice.active ? this.slice.beat : null, ctx.era.current,
       ctx.player.position, ctx.state.state.flags, ctx.canBark?.('laub') !== false && !this.presenter.busy && !this.lineDueSoon() && !this.holdsBarks() &&

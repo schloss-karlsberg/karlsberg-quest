@@ -7,9 +7,9 @@ import { lineFree } from '../../world/route';
  */
 import { Group, Mesh, type PerspectiveCamera, type ShaderMaterial, Vector3 } from 'three';
 import type { GameContext } from '../../core/context';
-import type { DialogueLine, SourceRef } from '../../content/types';
+import type { DialogueLine } from '../../content/types';
 import { type BreathLoop, breathing, echoSwell, whisper } from './audio';
-import { figureSpeakers, isStageDirection, lineMs } from './logic';
+import { echoCue, figureSpeakers, lineMs, type QuoteCitation, type TranscriptLine } from './logic';
 import { type EchoMark, type EchoStaging, NO_FIGURE, echoStaging } from './staging';
 import type { ChronikClue } from './types';
 import { GhostFigure } from './world/ghosts';
@@ -17,16 +17,7 @@ import { type EchoFigureLike, type EchoTwin, twinEcho } from '../npc/twins';
 import { speakerMeta } from '../story/dialogue/speakers';
 import { disposeTree, drapedDisc, lin, mistMaterial } from './world/gfx';
 
-export interface TranscriptLine {
-  speaker: string | null;
-  text: string;
-  citation?: QuoteCitation;
-}
-
-interface QuoteCitation {
-  short: string;
-  source: SourceRef;
-}
+export type { TranscriptLine } from './logic';
 
 interface Cue {
   /** Dialogue line id (echo:line). */
@@ -154,17 +145,8 @@ export class EchoDirector {
     let t = intro;
     const list: DialogueLine[] = lines.length ? lines : [{ id: '', speaker: '', text_de: `(${clue.text_de ?? clue.title_de})`, trigger: { event: 'echo:start' } }];
     for (const l of list) {
-      // sounds ("geraeusch", stage directions) are captions without a figure
-      const stage = isStageDirection(l.text_de) || !l.speaker || l.speaker === 'geraeusch';
+      const { stage, text, citation } = echoCue(l);
       const figure = stage ? -1 : speakers.indexOf(l.speaker);
-      // The content bible uses Z for quotations and P for paraphrases.
-      const source = stage ? undefined : l.sources?.find((ref) => ref.note?.startsWith('Z · '));
-      const page = source?.note?.slice(4).split(' (')[0];
-      const citation = source && page
-        ? { source, short: source.label?.startsWith('M1910:') ? `Mannlich, 1910, ${page}` : [source.label, page].filter(Boolean).join(', ') }
-        : undefined;
-      const words = stage ? l.text_de : l.text_de.replace(/^„(.*)“$/s, '$1');
-      const text = citation ? `„${words}“` : words;
       const dur = Math.max(2, (lineMs(l.text_de) / 1000) * pace);
       this.cues.push({ id: l.id, start: t, dur, figure, speaker: stage ? null : l.speaker, text, citation, shown: false });
       t += dur + GAP * pace;
