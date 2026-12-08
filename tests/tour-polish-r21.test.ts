@@ -10,6 +10,9 @@ import { createInitialState, GameStateStore } from '../src/core/state';
 import animals from '../src/systems/animals';
 import { createStorySlice } from '../src/systems/story/engine';
 import photoTargets from '../content/photo/targets.json';
+import footprints from '../public/data/palace/footprints.json';
+import type { Footprint } from '../src/data/types';
+import { PALACE_R, SHIMMER_FILL, SHIMMER_SECONDS, palaceSilhouette, shimmerLevel } from '../src/systems/fx/stage/tour-shimmer';
 import { ENEMIES } from '../src/rpg/enemies';
 import { CROWD_STAR, judgeShot, type PhotoView, type Vec3 } from '../src/systems/photo/core';
 import { targetFromData, validatePhotoTargets, type PhotoTargetData } from '../src/systems/photo/data';
@@ -371,3 +374,47 @@ describe('the group photo: the group faces the visitor, three stars from the fro
 function t2bGather(): Action | undefined {
   return beat('t2b').enter!.find((a) => a.do === 'npc');
 }
+
+describe('the station-1 shimmer is the palace\'s own silhouette (R21-6, FIKTION)', () => {
+  const buildings = footprints.buildings as unknown as Footprint[];
+  const cue = beat('t2').on!.find((r) => r.id === 'blick')!.do.find((a) => a.do === 'cue') as unknown as { data: { x: number; z: number } };
+  const carPark = { x: 524, z: -770 };
+
+  it('is built from the footprints round the cue point: the corps de logis and its wings, not the gardens', () => {
+    const sil = palaceSilhouette(buildings, cue.data, carPark)!;
+    expect(sil).not.toBeNull();
+    const centre = (b: Footprint) => [b.ring.reduce((n, p) => n + p[0], 0) / b.ring.length, b.ring.reduce((n, p) => n + p[1], 0) / b.ring.length] as const;
+    const used = buildings.filter((b) => b.cls !== 'WALL' && b.cls !== 'GARD' && Math.hypot(centre(b)[0] - cue.data.x, centre(b)[1] - cue.data.z) <= PALACE_R).map((b) => b.id);
+    expect(used).toEqual(expect.arrayContaining(['KB-B01', 'KB-B02', 'KB-B03']));
+    expect(used).not.toContain('KB-B87');
+    // walls, a hipped roof per building
+    expect(sil.faces.length).toBeGreaterThan(used.length * 8);
+    // a long front, not a tower and not a strip
+    expect(sil.aspect).toBeGreaterThan(3);
+    expect(sil.aspect).toBeLessThan(10);
+    for (const f of sil.faces) for (const [u, v] of f) {
+      expect(u).toBeGreaterThanOrEqual(0);
+      expect(u).toBeLessThanOrEqual(1);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('draws lines only on the walls that face the visitor, so it reads as a building and not a wire frame', () => {
+    const front = palaceSilhouette(buildings, cue.data, carPark)!;
+    const behind = palaceSilhouette(buildings, cue.data, { x: 2 * cue.data.x - carPark.x, z: 2 * cue.data.z - carPark.z })!;
+    // every wall edge has an eaves and a storey line on one side only
+    const edges = front.faces.length;
+    expect(front.lines.length).toBeLessThan(edges);
+    expect(front.lines.length).toBeGreaterThan(0);
+    expect(behind.lines.length).toBeGreaterThan(0);
+  });
+
+  it('fades in and out softly within about three seconds, the fill faint', () => {
+    expect(SHIMMER_SECONDS).toBeLessThanOrEqual(3.5);
+    expect(shimmerLevel(0.3)).toBeGreaterThan(0);
+    expect(shimmerLevel(0.3)).toBeLessThan(0.5);
+    expect(shimmerLevel(SHIMMER_SECONDS - 0.3)).toBeLessThan(0.5);
+    expect(SHIMMER_FILL).toBeLessThanOrEqual(0.2);
+  });
+});
