@@ -57,6 +57,30 @@ it.each([
   expect(heard).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(point));
 });
 
+it.each([
+  { chapter: 'k2', beat: 'k2_0', x: 1680, z: -400, point: 'Carlsluster Torhaus' },
+  { chapter: 'k4', beat: 'k4_1', x: 497, z: -900, point: 'Taleingang' },
+])('still offers the $beat shortcut to a visitor who walks straight towards the far goal', ({ chapter, beat, x, z, point }) => {
+  const { ctx, state, events, step, player } = setupTravel();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter, beat };
+  ctx.ui.hud.questLead = { target: { x, z }, destination: { x, z }, label: point, tracker: false, shift: false };
+  player.teleport(1059, -833);
+  ctx.storySpeech = { active: false, holdsBarks: false };
+  let elapsed = 0;
+  const heard: number[] = [];
+  events.on('dialogue:say', ({ id }) => { if (id === 'laub.travel.map') heard.push(elapsed); });
+  for (; elapsed < 20; elapsed += 0.1) {
+    // obeys the lead: walks towards it the whole time, never idle and never away from it
+    const d = Math.hypot(x - player.position.x, z - player.position.z);
+    player.position.x += ((x - player.position.x) / d) * 0.4;
+    player.position.z += ((z - player.position.z) / d) * 0.4;
+    player.stats.speed = 4;
+    step(0.1);
+  }
+  expect(heard).toHaveLength(1);
+  expect(heard[0]!).toBeGreaterThan(5);
+});
+
 describe('the guided tour locks journeys (round twenty, R20-4)', () => {
   it('refuses the map trip, names the reason, and announces no shortcut', () => {
     const { ctx, state, events, step, player, hooks } = setupTravel();

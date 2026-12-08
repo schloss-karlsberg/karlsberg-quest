@@ -125,6 +125,9 @@ const GUARD_CLEAR_POINT = 40;
 const GUARD_CLEAR_QUEST = 40;
 /** Seconds after a fast travel or a wake before any cache guards rise. */
 const ARRIVAL_GRACE = 3;
+/** Seconds idle or off the lead, or of quiet walking, before other ways to travel are offered. */
+const ROUTE_HELP_WAITING = 7;
+const ROUTE_HELP_WALKING = 12;
 const CHAPTER_ORDER = ['prolog', 'k1', 'k2', 'k3', 'k4', 'enden'];
 
 type PoiState = 'hidden' | 'seen' | 'done';
@@ -173,7 +176,14 @@ class Travel {
   private courtAlert = false;
   private sprintQuietUntil = -Infinity;
   private wakeHintPending = false;
+  /** Seconds standing still or walking away from the lead: other ways to travel are offered at 7. */
   private offCourseFor = 0;
+  /**
+   * Seconds of quiet play in the present (story silent, nothing locks a journey). A visitor who
+   * walks straight towards a far lead still hears the shortcut once, later (at 12): "a chapter never
+   * starts with a march across the land", and the Karlslust lies a good hour away on foot.
+   */
+  private quietFor = 0;
   private lastLeadDistance: { x: number; z: number; distance: number } | null = null;
   private travelTipsAfter = 0;
   /** Live quest / story spawns (not route caches): cache guards keep clear of them. */
@@ -1038,11 +1048,13 @@ class Travel {
     const distance = lead ? Math.hypot(lead.x - ctx.player.position.x, lead.z - ctx.player.position.z) : 0;
     const movingAway = !!lead && !!previous && lead.x === previous.x && lead.z === previous.z && distance > previous.distance + dt * 0.3;
     this.lastLeadDistance = lead && { x: lead.x, z: lead.z, distance };
-    const wasWaiting = this.offCourseFor >= 7;
+    const helped = this.offCourseFor >= ROUTE_HELP_WAITING || this.quietFor >= ROUTE_HELP_WALKING;
     const waiting = ctx.player.stats.speed < 0.3 || movingAway;
-    this.offCourseFor = canOfferTravel && this.openingQuiet > 0 && waiting ? this.offCourseFor + dt : 0;
-    const routeHelp = this.offCourseFor >= 7;
-    if (routeHelp && !wasWaiting) ctx.events.emit('travel:route-help', {});
+    const quiet = canOfferTravel && this.openingQuiet > 0;
+    this.offCourseFor = quiet && waiting ? this.offCourseFor + dt : 0;
+    this.quietFor = quiet ? this.quietFor + dt : 0;
+    const routeHelp = this.offCourseFor >= ROUTE_HELP_WAITING || this.quietFor >= ROUTE_HELP_WALKING;
+    if (routeHelp && !helped) ctx.events.emit('travel:route-help', {});
     if (routeHelp && !this.storyLocksTravel() && !this.chaseSegment() && !this.readyToReturnToPast()) {
       const story = ctx.state.state.systems.story;
       const beat = story?.active ? (story.beat ?? '') : '';
@@ -1125,6 +1137,7 @@ class Travel {
     ev.on('shift:begin', () => lockJourney('shift'));
     const quietAfterReturn = () => {
       this.offCourseFor = 0;
+      this.quietFor = 0;
       this.lastLeadDistance = null;
       this.travelTipsAfter = this.time + 5.1;
     };
@@ -1196,6 +1209,7 @@ class Travel {
     });
     ev.on('era:change', () => {
       this.offCourseFor = 0;
+      this.quietFor = 0;
       this.lastLeadDistance = null;
       this.endJourney();
       this.pendingActivations.length = 0;
@@ -1213,6 +1227,7 @@ class Travel {
       this.caughtPending = false;
       this.wakeHintPending = false;
       this.offCourseFor = 0;
+      this.quietFor = 0;
       this.lastLeadDistance = null;
       this.travelTipsAfter = 0;
       this.sprintQuietUntil = -Infinity;

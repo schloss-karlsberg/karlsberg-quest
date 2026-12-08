@@ -2353,4 +2353,6 @@ tracker leads after acceptance, including when Soll’s paperwork gives way to t
 On the return to the present before the Karlslust, the terrace’s Q instruction is the
 lead from the first controllable moment. The Karlslust is available in the travel list,
 and alternate travel tips wait until seven quiet seconds of standing or moving away from
-the active waypoint. A wake or crossing resets that timer.
+the active waypoint, or twelve quiet seconds of walking towards it (a visitor who obeys the
+lead still hears the shortcut once: the Karlslust is a long walk, and the chapter openings
+must not start with a march). A wake or crossing resets both timers.
