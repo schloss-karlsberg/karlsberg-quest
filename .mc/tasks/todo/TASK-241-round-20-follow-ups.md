@@ -36,35 +36,21 @@ updated: 2026-12-08
   23.0 s and the spring station lasted 25.4 s, including dialogue. Check how much of each is dead
   time after the last useful line, and whether the deer stop offers a clear next action if
   the visitor leaves the lens closed. The deer timeout is part of the current optional photo flow.
-- [x] Reproduce the Steinplatz payout with dialogue already queued from the preceding beat.
-  Check the notice within three game seconds where its lane is clear, and check its first available
-  subtitle gap on short touch screens. The runtime test isolates the real payout and handoff;
-  it does not place a conversation, echo or earlier notice on screen ahead of the payout.
-  Review play 2026-12-08 (local build, objectives by helper): with Laub's line due at the
-  payout, „Aufgabe erfüllt“ came 15.6 game s after it, the moment his 10 s line ended; nothing
-  overlapped. A clear-lane payout was not reproduced by hand.
 - [ ] On a reference GPU, repeat the Ehrenhof ignition and vestibule walk at Normal quality.
   PR #212 measured Low and the vestibule during the review. Also follow the live Glutlinge marker
   from the outer approach and watch it update when the nearest Glutling goes around a corner.
-- [x] On the Karlslust retry, walk the marker from Q at the Tschifflik terrace to the
-  Schwanenweiher without teleporting. Verify that the marked route then passes through the
-  original patrol, and test stopping, crouching and putting out the lantern individually after
-  the growl in both patrols. The unit test covers losing contact during the warning, and the
-  controller tests cover the crouched and lit marker routes.
-  Review play 2026-12-08: caught once, woke at the terrace, Q, followed the marker: it led to the
-  Schwanenweiher only after the review fix (before, marker and tracker pointed at the Rondell, where
-  the beat cannot complete); the pack re-armed there and the marked route warned 9 s later. Stopping
-  upright and unlit at a growl calmed it in 3.0 s (twice); walking on toward the hounds was caught
-  within 3 s; walking on along the route after the calm reached the Rondell uncaught. Crouching and the
-  lantern were not tried individually by hand (the controller table in PR #213 covers them).
+- [ ] At the Karlslust and February growls, try crouching and turning off the lantern
+  separately in hand play. PR #213's controller table covers both. Review play verified the
+  walk from Q at the Tschifflik to the pond and the marked route to the Rondell.
 - [ ] Repeat the Steinplatz payout on a short touch screen. Defeat the Steinbrecher, then pick up
   the scorched page quickly while the Steinfraß warning, the Napoleon page and its history line
   are still running. Expect the payout in the first gap after them (the runtime test measures
   4.9–16.9 s depending on how soon the page is picked up) and Laub's Brunnen directions
   („Eine Seite. In so einem Loch …“) only after the payout has gone. Also try it with an
-  earlier receipt or echo page in the shared slot. A required story line still holds the payout
-  until it ends (the 15.6 s in the review play above); only optional radio comments give way.
-  Say whether that wait reads as fair or whether the payout should cut in.
+  earlier receipt or echo page in the shared slot. Round 21 measured 22–23 s of waiting
+  when a required clue line and the Gruslinge fight were both ahead of the payout. Check
+  that the full five-second payout remains readable while walking and that routine tips do
+  not delay the Brunnen directions.
 
 ## Tour package (`feat/r20-tour-first-minutes`, 2026-12-08)
 
