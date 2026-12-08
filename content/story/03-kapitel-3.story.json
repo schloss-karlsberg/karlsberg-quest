@@ -441,7 +441,7 @@
       "enter": [
         { "do": "flag", "set": { "fire.hold": true } },
         { "do": "memorial", "id": "k3.festsaal", "room": "B01.2.og-festsaal" },
-        { "do": "npc", "op": "spawn", "npc": "hanne", "room": "B01.2.og-festsaal", "era": "1793-07", "chapter": "k3h", "yaw": 250, "mood": "warm" },
+        { "do": "npc", "op": "spawn", "npc": "hanne", "room": "B01.2.og-festsaal", "x": 1266.24, "z": -1124.15, "era": "1793-07", "chapter": "k3h", "yaw": 355, "mood": "warm" },
         { "do": "flag", "set": { "npc.hush": "hanne" } },
         { "do": "grant", "clue": "clue.k3.festsaal", "onResume": true, "delay": 0.5 }
       ],
@@ -457,13 +457,16 @@
           "id": "festsaal",
           "when": { "all": [{ "era": "1793-07" }, { "not": { "flag": "interior.room", "eq": "B01.2.og-festsaal" } }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.festsaal", "text": "Durchs Vestibül und über die Prunktreppe zum Festsaal", "x": 1265.8, "z": -1126.8 }]
+          "do": [
+            { "do": "objective", "id": "k3.festsaal", "text": "Durchs Vestibül und über die Prunktreppe zum Festsaal", "x": 1265.8, "z": -1126.8 },
+            { "do": "meter", "id": "k3.wahl", "active": false }
+          ]
         },
         {
           "id": "im-festsaal",
           "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Rette den Türgriff, den Dukaten oder die Uhr. Oder geh zur Tür." }]
+          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Rette eines: den Türgriff, den Dukaten oder die Uhr. Oder geh mit leeren Händen zur Treppentür." }]
         },
         {
           "id": "requisiten",
@@ -473,24 +476,32 @@
         },
         {
           "id": "wahl",
-          "when": { "all": [{ "era": "1793-07" }, { "room": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.took" } }, { "timer": 1 }] },
+          "when": {
+            "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.took" } }, { "timer": 1 }]
+          },
           "repeat": true,
           "sameEra": true,
           "do": [
-            { "do": "say", "line": "hanne.k3.05", "delay": 7, "until": { "not": { "era": "1793-07" } } },
-            { "do": "say", "line": "laub.k3.festsaal_wahl", "delay": 0.8, "until": { "not": { "era": "1793-07" } } },
             {
-              "do": "toast",
-              "text": "Drei Dinge sind zu retten. Geh hin und sieh dir eines an, um es mitzunehmen. Oder geh zur Tür.",
-              "onceFlag": "k3.festsaal.wahl.tip",
-              "ms": 7000,
-              "delay": 2
-            }
+              "do": "say",
+              "line": "hanne.k3.05",
+              "delay": 1.2,
+              "wait": true,
+              "until": { "any": [{ "not": { "era": "1793-07" } }, { "flag": "festsaal.took" }] }
+            },
+            {
+              "do": "say",
+              "line": "laub.k3.festsaal_wahl",
+              "delay": 0.4,
+              "wait": true,
+              "until": { "any": [{ "not": { "era": "1793-07" } }, { "flag": "festsaal.took" }] }
+            },
+            { "do": "meter", "id": "k3.wahl", "active": true, "seconds": 90, "label": "Hanne wartet", "full": "none" }
           ]
         },
         {
           "id": "arm",
-          "when": { "all": [{ "not": { "flag": "festsaal.took" } }, { "timer": 50 }] },
+          "when": { "all": [{ "not": { "flag": "festsaal.took" } }, { "meter": { "id": "k3.wahl", "full": true } }] },
           "do": [{ "do": "flag", "set": { "festsaal.took": "nichts" } }]
         },
         {
@@ -532,6 +543,7 @@
       "complete": { "flag": "festsaal.took" },
       "exit": [
         { "do": "cue", "id": "festsaal:clear" },
+        { "do": "meter", "id": "k3.wahl", "active": false },
         { "do": "flag", "set": { "npc.hush": null } },
         { "do": "grant", "clue": "clue.k3.retten" },
         { "do": "memorial", "id": "k3.festsaal", "active": false },

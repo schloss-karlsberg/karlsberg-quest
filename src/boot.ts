@@ -282,6 +282,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
         space: (x, z, y) => world.spaceAt?.(x, z, y) ?? -1,
         walkSpace: (x, z, y) => world.cameraSpaceAt?.(x, z, y) ?? world.spaceAt?.(x, z, y) ?? -1,
         doorCeiling: (x, z, y) => world.doorCeilingAt?.(x, z, y) ?? null,
+        doorView: (x, z, y, space) => world.doorViewAt?.(x, z, y, space) ?? false,
       },
     },
     input,

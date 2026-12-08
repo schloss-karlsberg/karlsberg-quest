@@ -65,7 +65,7 @@ export interface InteriorHooks {
   /** Floor height the interiors report at x/z for a body at height y. */
   floorAt(x: number, z: number, y?: number): number | null;
   /** The Festsaal choice objects (K3): where they are and what was taken. */
-  festsaal(): { active: boolean; taken: string | null; spots: { key: string; x: number; y: number; z: number }[] };
+  festsaal(): { active: boolean; taken: string | null; offered: string | null; spots: { key: string; x: number; y: number; z: number; out?: [number, number]; toRoom?: [number, number] }[] };
   /** Take one (as if E was pressed in front of it). */
   festsaalTake(key: string): boolean;
 }
@@ -154,7 +154,7 @@ function placeFestsaal(ctx: GameContext, roomId: string): boolean {
   festsaalShown = { room: roomId, era: ctx.era.current };
   festsaal ??= new FestsaalObjects(ctx);
   const room = cur.plan.rooms[ri]!;
-  // the Festsaal is dressed by the world sets: its clock and ducat stand on that console / ledge
+  // the Festsaal is dressed by the world sets: its clock, ducat and handle are on that console, ledge and in Hanne's hand
   const anchors = room.roomId === FESTSAAL_ROOM ? dressedFestsaalSpots() : undefined;
   festsaal.show(festsaalSpots(room, cur.plan.doors, cur.plan.windows, anchors));
   return true;
@@ -802,6 +802,7 @@ function installWorldHooks(ctx: GameContext): void {
     return cur && rt && rt.mode !== 'today' ? cur.query.cameraSpaceAt(x, z, y) : -1;
   };
   w.doorCeilingAt = (x, z, y) => walkPlan()?.query.doorCeilingAt(x, z, y) ?? null;
+  w.doorViewAt = (x, z, y, space) => (rt?.mode === 'intact' && current()?.query.doorViewAt(x, z, y, space)) || false;
   w.roomAnchor = (id) => {
     const cur = current();
     const ri = findRoom(id);
@@ -970,7 +971,7 @@ function installHooks(ctx: GameContext): void {
       return cur.query.floorAt(x, z, y ?? ctx.player.position.y, ctx.world.heightfield.heightAt(x, z));
     },
     festsaal() {
-      return { active: !!festsaal?.active, taken: festsaal?.taken ?? null, spots: festsaal?.spots().map(({ key, x, y, z }) => ({ key, x, y, z })) ?? [] };
+      return { active: !!festsaal?.active, taken: festsaal?.taken ?? null, offered: festsaal?.offered ?? null, spots: festsaal?.spots().map(({ key, x, y, z, out, toRoom }) => ({ key, x, y, z, ...(out ? { out } : {}), ...(toRoom ? { toRoom } : {}) })) ?? [] };
     },
     festsaalTake(key) {
       return !!festsaal?.take(key as FestsaalKey);
@@ -1079,6 +1080,7 @@ export default defineSystem({
     ctx.world.spaceAt = null;
     ctx.world.cameraSpaceAt = null;
     ctx.world.doorCeilingAt = null;
+    ctx.world.doorViewAt = null;
     ctx.world.surfaceOverride = null;
     ctx.world.roomAnchor = null;
     ctx.world.entranceFor = null;

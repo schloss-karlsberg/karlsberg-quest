@@ -165,7 +165,12 @@ class Kit {
       return;
     }
     const yTop = this.r.ceiling;
-    const y = yTop - hang * size;
+    // The procedural one keeps the same rule (round 22: in the Festsaal it hung 1.9 m above the
+    // floor, in the walking camera's lens 2.5 m up): the lowest drop ≥ 2.9 m, smaller in low rooms.
+    const drop = 0.22;
+    const bottom = Math.max(this.floor + 2.9, yTop - hang * size - drop);
+    if (bottom + drop + 0.5 * size > yTop - 0.05) size = Math.max(0.45, (yTop - 0.05 - bottom - drop) / 0.5);
+    const y = Math.min(bottom + drop, yTop - 0.5 * size - 0.05);
     const gilt = this.S(C.gilt, M.GILT);
     this.g.prism(x, y + 0.3 * size, z, 0.025, yTop - y - 0.3 * size, 4, gilt);
     this.g.prism(x, y - 0.1 * size, z, 0.12 * size, 0.55 * size, 6, gilt, 0.04 * size);
