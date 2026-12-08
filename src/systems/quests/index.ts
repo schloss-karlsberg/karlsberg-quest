@@ -316,7 +316,15 @@ class QuestRuntime {
       }),
       ev.on('clue:found', () => { this.markIn = 0; this.dirty = true; }),
       ev.on('enemy:spawned', () => { this.markIn = 0; }),
-      ev.on('player:teleport', () => this.resetRoutes()),
+      ev.on('player:teleport', () => {
+        this.resetRoutes();
+        // „Die Markierung ist 60 m entfernt“ counted before a fade moved the player (R20-12)
+        this.stall.reset();
+        if (this.hint) {
+          this.hint = null;
+          this.dirty = true;
+        }
+      }),
       ev.on('era:change', () => {
         this.availIn = 0;
         this.resetRoutes();

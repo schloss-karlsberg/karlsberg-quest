@@ -27,7 +27,7 @@ import { t } from '../../i18n';
 import { actionLabel } from '../../ui/actionLabel';
 import { peopleOf, peopleSpecs, walkBodies } from './bodies';
 import { FIND, createFindState, stepFind, type FindState } from './find';
-import { PEOPLE_SPECS, WalkRuntime, speakerFor, type WalkBus } from './runtime';
+import { ARRIVAL_QUIET_S, PEOPLE_SPECS, WalkRuntime, speakerFor, type WalkBus } from './runtime';
 import type { Route, WalkSlice } from './types';
 
 declare module '../../core/state' {
@@ -197,6 +197,7 @@ class WalkSystem {
     if (out.rejoin) {
       const pose = this.rt.rejoinPose(g.group);
       if (!pose) return;
+      this.rt.quietBarks(ARRIVAL_QUIET_S);
       ctx.events.emit('group:rejoin', { group: g.group, ...pose });
       // nobody fades (no story): go at once
       if (!ctx.systems.get('story')) ctx.player.teleport(pose.x, pose.z, pose.yaw);

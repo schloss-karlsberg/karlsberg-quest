@@ -5,6 +5,9 @@
  * tests/walk-system.test.ts drives it with fakes. index.ts wires it to the game.
  */
 import { FIND, LEAD, groupLeadPoint, rejoinArc } from './find';
+
+/** Seconds without a come-along bark after a fade placed the player with the group. */
+export const ARRIVAL_QUIET_S = 18;
 import { VISITOR_RADIUS, type CrowdCircle } from '../../world/crowd';
 import { buildRoute, type BuiltRoute } from './route';
 import { MEMBER_SPEEDS, assignSlots, followSlots, gatherSlots, laneSlots, pushOutOfTrunks, separate, stepMember, straightBehind, type MemberSpeeds, type PathBehind, type Slot, type TrunksNear } from './group';
@@ -318,6 +321,7 @@ export class WalkRuntime {
           return this.opDespawn(r.group);
         case 'warp':
           this.warp(r.group, r.to, r.route);
+          this.quietBarks(ARRIVAL_QUIET_S);
           return;
         default:
           this.warn(`unknown op ${(r as { op: string }).op}`);
@@ -875,6 +879,15 @@ export class WalkRuntime {
     const d = this.serialize();
     s.walkers = d.walkers;
     s.groups = d.groups;
+  }
+
+  /**
+   * A fade has just set the player down beside the group (a shortcut, „Zur Gruppe“): the guide may
+   * stop and wait as usual, but his „Kommst du?“ keeps for a moment. The stray call-out of the
+   * find state has its own grace (`FindState.grace`).
+   */
+  quietBarks(seconds: number): void {
+    for (const w of this.walkers.values()) w.quietUntil = Math.max(w.quietUntil ?? -Infinity, this.now + seconds);
   }
 
   /** Throw everything away and rebuild from the slice (no events; waiting walkers don't bark at once). */

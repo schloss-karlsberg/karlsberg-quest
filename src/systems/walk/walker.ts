@@ -63,6 +63,8 @@ export interface Walker {
   arrived: boolean;
   /** `now` of the last bark (−Infinity: none yet). */
   lastBark: number;
+  /** No come-along bark before this `now` (a fade just placed the player: round twenty, R20-12 / R20-15). Not saved. */
+  quietUntil?: number;
   // pose, updated by stepWalker / snapAhead / restore
   x: number;
   z: number;
@@ -191,7 +193,7 @@ export function stepWalker(
       w.waiting = false;
       out.push({ type: 'resumed' });
     }
-    if (w.waiting && canBark && w.wait.bark && now - w.lastBark >= BARK_EVERY) {
+    if (w.waiting && canBark && w.wait.bark && now - w.lastBark >= BARK_EVERY && now >= (w.quietUntil ?? -Infinity)) {
       out.push({ type: 'bark', id: w.wait.bark });
       w.lastBark = now;
     }
