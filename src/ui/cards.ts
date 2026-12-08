@@ -161,6 +161,12 @@ export class CardDirector {
   climax = false;
   /** A story dialogue box is on screen. */
   dialogueOpen: (() => boolean) | null = null;
+  /**
+   * A quest payout waits to be shown (the quests system). The level card it pays for goes after
+   * it: cause before effect, and „Aufgabe erfüllt“ stays within its few seconds of the turn-in
+   * (train 29 play check: a level card first put the payout 6–8 s behind the closed page).
+   */
+  rewardWaiting: (() => boolean) | null = null;
   private dialogueWait = 0;
   private dialogueYielded = false;
   private readonly requestedCards = new Set<string>();
@@ -336,7 +342,8 @@ export class CardDirector {
     // A waiting level card goes before a skill unlock and takes it along (one card, level first):
     // whichever asked first after a fight's hold used to win (round twenty, R20-3).
     const levelFirst = token === 'skill' && this.levelAskedAt >= 0 && this.clock - this.levelAskedAt <= PRIORITY_ASK_S;
-    if (this.gap > 0 || this.keptBack || this.nextModal() || levelFirst) {
+    const rewardFirst = token === 'level' && !!this.rewardWaiting?.();
+    if (this.gap > 0 || this.keptBack || this.nextModal() || levelFirst || rewardFirst) {
       if (priority) this.askedAt = this.clock;
       return false;
     }

@@ -110,7 +110,7 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   expect(growl.bar).toBeGreaterThan(55);
   expect(growl.bar).toBeLessThan(75);
   // with the lantern lit, putting it out comes first („Laterne löschen (L), dann stehen bleiben …“)
-  const hint = touch ? /^\[Knurren\] .*ducken \(Ducken\)\. .*bis das Auge zu ist\.$/
+  const hint = touch ? /^\[Knurren\] .*Ducken antippen\. .*bis das Auge zu ist\.$/
     : /^\[Knurren\] .*ducken \(C\)\. .*bis das Auge zu ist\.$/;
   await expect(page.locator('.kq-subtitles .line').filter({ hasText: hint })).toHaveCount(1);
   expect(await page.evaluate(() => (window as unknown as { kqHints: number }).kqHints)).toBe(1);
