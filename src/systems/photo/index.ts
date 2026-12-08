@@ -396,6 +396,20 @@ class Photo {
         console.warn('[photo] bad target in content/photo/targets.json', err);
       }
     }
+    // npc anchors (contract C3): the figure of that speaker in the target's era, at chest height.
+    // The tour's group photo follows the guide this way (round twenty, R20-1).
+    for (const d of (targetsFile as unknown as PhotoTargetFile).targets ?? []) {
+      const speaker = d.npc;
+      if (!speaker) continue;
+      this.offs.push(attachTarget(d.id, {
+        at: () => {
+          const person = ctx.era.current === d.era ? ctx.people?.bySpeaker(speaker) : undefined;
+          if (!person || !person.root.visible) return null;
+          const { x, y, z } = person.root.position;
+          return { x, y: y + person.info.height * 0.6, z };
+        },
+      }));
+    }
     this.placeholders();
     const ev = ctx.events;
     this.offs.push(
