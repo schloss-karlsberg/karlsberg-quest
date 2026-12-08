@@ -23,11 +23,13 @@ import { COAT_REACH, LIESE, toWorld } from '../src/systems/bleiche/layout';
 import chronik from '../src/systems/chronik';
 import court from '../src/systems/court';
 import type { QuestProgress } from '../src/rpg/types';
-import { createProgressionSlice } from '../src/systems/progression/logic';
+import { createProgressionSlice, ProgressionCore } from '../src/systems/progression/logic';
 import { SHIFT_DURATION, SHIFT_DURATION_REDUCED, SHIFT_MID, SHIFT_MID_REDUCED } from '../src/systems/fx/shift/timeline';
 import { arrivalSpot } from '../src/systems/quelle/layout';
 import { answer, availableTopics, talkLines } from '../src/systems/npc/logic';
 import quests from '../src/systems/quests';
+import forage, { cutHintText } from '../src/systems/forage';
+import { itemDef } from '../src/rpg/items';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import story from '../src/systems/story';
 import { ENDING_SLOT } from '../src/systems/story/title/actions';
@@ -245,6 +247,16 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
 
 export type CampaignGame = Awaited<ReturnType<typeof boot>>;
 
+function installVisitor(game: CampaignGame): Player {
+  const player = new Player({
+    heightAt: () => 0, collide: (px, pz) => ({ x: px, z: pz, hit: false }), waterDepth: () => -Infinity,
+    bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+    coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+  }, game.ctx.input, game.events);
+  Object.assign(game.ctx, { player });
+  return player;
+}
+
 it('plays an approaching tour remark only once and only in its authored beat', async () => {
   const game = await boot(createInitialState());
   const seen: string[] = [];
@@ -421,13 +433,7 @@ it.each([
   Object.assign(game.ctx.ui, { cards });
   const dock = new Element();
   Object.assign(game.ctx.ui.hud, { noticeDock: dock });
-  const player = new Player({
-    heightAt: () => 0, collide: (px, pz) => ({ x: px, z: pz, hit: false }), waterDepth: () => -Infinity,
-    bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
-    coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
-  }, game.ctx.input, game.events);
-  Object.assign(game.ctx, { player });
-  player.teleport(x, z);
+  const player = installVisitor(game);  player.teleport(x, z);
   game.initQuests();
   game.events.emit('game:start', { resumed: true });
   for (let frame = 0; frame < 250; frame++) {
@@ -497,13 +503,7 @@ it.each([
   } };
   const game = await boot(initial, { withChronik: true, withK3: true, reducedMotion: true });
   Object.assign(game.ctx.input, { touchMode, bindings: { bannlicht: ['Mouse2', 'KeyJ'] } });
-  const player = new Player({
-    heightAt: () => 0, collide: (px, pz) => ({ x: px, z: pz, hit: false }), waterDepth: () => -Infinity,
-    bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
-    coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
-  }, game.ctx.input, game.events);
-  Object.assign(game.ctx, { player });
-  game.initQuests();
+  const player = installVisitor(game);  game.initQuests();
   game.events.emit('game:start', { resumed: true });
   player.teleport(x, z);
   for (let frame = 0; frame < 10; frame++) {
@@ -900,15 +900,29 @@ it('lets the Imhoff lines finish before showing queued chestnut and staff tips a
   const cards = new CardDirector(hud, game.ctx.ui.modals);
   cards.dialogueOpen = () => game.storyLayer.byTestId('dialogue')?.classList.contains('kqs-show') === true;
   Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
-  game.events.emit('game:start', { resumed: true });
-  game.events.emit('item:pickup', { item: 'item.kastanie', count: 1, total: 1 });
-  game.events.emit('npc:arrived', { npc: 'imhoff', at: 'weiher', route: 'p-fuehrung', skipped: false });
-  // The cut hint comes from the forage system after its wait for a gap in speech.
-  const { cutHintText } = await import('../src/systems/forage');
-  for (let frame = 0; frame < 550; frame++) {
-    if (frame === 120) cards.enqueueToast(cutHintText(game.ctx.input), 7000);
-    game.tick(0.1);
-    cards.tick(0.1);
+  const player = installVisitor(game);
+  player.teleport(895.5, -843.5);
+  Object.assign(game.ctx.input, { enabled: true, muted: new Set() });
+  Object.assign(game.ctx, { quality: { level: 'high', listeners: [] } });
+  const pack = game.state.slice('progression', createProgressionSlice);
+  const items = new ProgressionCore(() => pack, {
+    emit: (name, payload) => game.events.emit(name, payload), item: itemDef,
+    setMembers: () => [], statOptions: () => ({}), setLevelFlag: noop,
+  });
+  game.events.on('item:grant', ({ item, count, reason, quiet }) => items.grantItem(item, count, { reason, quiet }));
+  forage.init(game.ctx);
+  try {
+    game.events.emit('game:start', { resumed: true });
+    items.grantItem('item.kastanie', 1, { reason: 'pickup' });
+    game.events.emit('npc:arrived', { npc: 'imhoff', at: 'weiher', route: 'p-fuehrung', skipped: false });
+    for (let frame = 0; frame < 550; frame++) {
+      player.update(0.1);
+      game.tick(0.1);
+      forage.update(0.1);
+      cards.tick(0.1);
+    }
+  } finally {
+    forage.dispose();
   }
   expect(dialogue.shown()).toContain('imhoff.t.station3c');
   expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining('Sammle fünf'));

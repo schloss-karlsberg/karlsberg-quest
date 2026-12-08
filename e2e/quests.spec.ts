@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
-import { logicTest as test } from './helpers/logic-page';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
@@ -324,7 +324,7 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeGreaterThan(0.1);
   expect(Math.abs(after.yaw - before.yaw)).toBeGreaterThan(0.1);
   await expect(reward).toBeVisible();
-  // walking away takes it away by itself
+  // Walking away leaves the rest of the payout readable.
   await page.evaluate(() => {
     const k = window.kq!;
     for (let i = 0; i < 90; i++) k.step(1);
@@ -332,6 +332,11 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
     k.teleport(p.x + 6, p.z, 0);
     for (let i = 0; i < 4; i++) k.step(1);
   });
+  await drawOnce(page);
+  await expect(reward).toBeVisible();
+  expect(await page.evaluate(() => window.kq!.quests!.reward())).toBe(true);
+  await stepToCard(page, '[data-testid="quest-reward"]:not(.kq-notice-out)', 'absent');
+  await drawOnce(page);
   await expect(reward).toBeHidden();
 
   // ---- the story moves on --------------------------------------------------------------------

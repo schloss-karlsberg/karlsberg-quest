@@ -100,8 +100,8 @@ and chapter 1 (about 42 min including five knockouts). Checked on that build:
   attack, then strike while the seal is open. If it stalls near 323/390, record the boss
   state, phase, seal and exposure timers, attack and any live bolt; note whether the boss is
   attacking, whether hits land, and whether Laub’s or the supply notice is visible. The marker-route
-  simulator defeated the Schuldbuch on retries from phases 1 and 3. It did not reproduce the
-  hand-play stall.
+  simulator advanced from a phase-1 retry to phase 3 and defeated the Schuldbuch on a phase-3
+  retry. It did not reproduce the hand-play stall.
 - [ ] Test Küchenhof from the Nordflügel on keyboard and a small touch screen. Let the initial
   three Mahnbriefe close in and wait eight seconds before reacting. Time the first hit and the
   full clear, and check that the bound dodge prompt appears with the telegraph. The real-player

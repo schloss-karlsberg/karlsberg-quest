@@ -641,7 +641,7 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   await walk(page, [[1205, -1151.6]], { tol: 0.3 });
   await examine(page, 'clue.k1.kaufbrief');
   expect(await qn(page, 'q.k1.registratur', 'heft')).toBe(1);
-  // the window bangs open: six Mahnbriefe flutter out into the Küchenhof
+  // The six Mahnbriefe arrive in two waves. The Foliant joins the second.
   w = await walk(page, [
     [1202.3, -1148.6],
     [1203.2, -1147.4],
@@ -654,9 +654,9 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   await page.evaluate(() => {
     const k = window.kq!;
     k.teleport(1214, -1172, 180, -4);
-    (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().filter((e) => e.kind === 'mahnbrief').length >= 4, 10);
+    (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => k.combat!.enemies().filter((e) => e.kind === 'mahnbrief').length >= 3, 10);
   });
-  expect(await page.evaluate(() => window.kq!.combat!.enemies().filter((e) => e.kind === 'mahnbrief').length)).toBe(4);
+  expect(await page.evaluate(() => window.kq!.combat!.enemies().filter((e) => e.kind === 'mahnbrief').length)).toBe(3);
   await fight(page, 'mahnbrief', { hits: 4, shot: 'k1-mahnbriefe' });
   await fight(page, 'mahnbrief', { hits: 4 });
   expect(await qn(page, 'q.k1.registratur', 'briefe')).toBe(6);
