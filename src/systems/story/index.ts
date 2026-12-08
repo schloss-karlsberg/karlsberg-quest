@@ -132,7 +132,7 @@ export interface StoryHooks {
   };
   /** Complete typing of the current line (screenshots). */
   finishTyping(): void;
-  /** Run all delayed actions now. */
+  /** Reset dialogue timing for a debug fixture and run all delayed actions now. */
   flush(): void;
   /** Emit player:caught; `holdMs` keeps the black curtain down longer (screenshots). */
   caught(by?: ThreatKind, holdMs?: number): void;
@@ -2584,7 +2584,10 @@ class StoryRuntime {
         cached: (id) => this.clips?.cached(id) === true,
       },
       finishTyping: () => this.presenter.finishTyping(),
-      flush: () => this.flush(),
+      flush: () => {
+        this.presenter.resetHistory();
+        this.flush();
+      },
       caught: (by = 'pack', holdMs) => {
         if (holdMs) this.caughtHold = holdMs;
         this.ctx.events.emit('player:caught', { by });

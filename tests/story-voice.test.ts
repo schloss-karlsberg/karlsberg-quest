@@ -163,6 +163,26 @@ it('can replay a recording immediately on an explicit voice audition', async () 
   expect(hooks.voice.stats().playing).toBe(true);
 });
 
+it('uses fresh dialogue timing after advancing a debug fixture', async () => {
+  const { events, hooks, dialogue } = await setupStoryVoice();
+  const interruption = { speaker: 'laub', interrupt: true, text: 'Und schau dir die Siegel an.' };
+  const show = () => {
+    hooks.say('laub', 'Hier hat er gesessen.');
+    events.emit('dialogue:say', interruption);
+  };
+  show();
+  expect(hooks.state().dialogue?.text).toBe(interruption.text);
+  for (let i = 0; i < 2; i++) {
+    hooks.finishTyping();
+    dialogue.dispatchEvent(new Event('mousedown'));
+  }
+  expect(hooks.state().dialogue).toBeNull();
+
+  hooks.flush();
+  show();
+  expect(hooks.state().dialogue?.text).toBe(interruption.text);
+});
+
 it('shows missing-clip dialogue with a murmur even with sound captions disabled', async () => {
   const { hooks, input, audio, ac, dialogue, step, take } = await setupStoryVoice();
   input.touchMode = true;
