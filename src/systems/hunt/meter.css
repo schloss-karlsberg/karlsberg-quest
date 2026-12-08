@@ -1,0 +1,45 @@
+/* The patrol alert meter (alertMeter.ts). Place, size and phone layout come from the court chip
+   (`.kq-court-meter`, court.css); this sheet only draws the hunt's own eye, bar and states. */
+.kq-hunt-meter .kq-court-bar::before,
+.kq-hunt-meter .kq-court-bar::after {
+  display: none;
+}
+.kq-hunt-meter .kq-court-fill {
+  background: var(--kq-court-col);
+  transition: width 0.12s linear;
+}
+/* a chase does not rest on colour alone: the full bar is hatched */
+.kq-hunt-meter[data-cue='chase'] .kq-court-fill {
+  background: repeating-linear-gradient(135deg, var(--kq-court-col) 0 5px, rgba(20, 14, 8, 0.55) 5px 8px);
+}
+.kq-hunt-meter .kq-hunt-pupil {
+  fill: var(--kq-court-col);
+}
+.kq-hunt-meter .kq-court-label {
+  min-width: 5.2em;
+  font-variant-numeric: tabular-nums;
+}
+.kq-hunt-meter:is([data-cue='growl'], [data-cue='chase']) .kq-court-label {
+  color: var(--kq-court-col);
+  font-weight: 600;
+}
+.kq-hunt-meter:is([data-cue='growl'], [data-cue='chase']) {
+  border-color: var(--kq-court-col);
+}
+/* growl and chase breathe; never with reduced motion or reduced flash (the attribute is not set
+   then, and the HUD's reduced-motion rule stops animations as well) */
+.kq-hunt-meter[data-pulse]:not(.kq-court-off) {
+  animation: kq-hunt-pulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes kq-hunt-pulse {
+  to {
+    box-shadow: 0 0 0 2px var(--kq-court-col), 0 2px 10px rgba(0, 0, 0, 0.35);
+  }
+}
+html[data-kq-contrast] .kq-hunt-meter {
+  background: #000;
+  border: 2px solid #fff;
+}
+html[data-kq-contrast] .kq-hunt-meter .kq-court-eye svg path {
+  stroke: #fff;
+}

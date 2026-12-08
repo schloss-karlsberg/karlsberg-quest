@@ -35,6 +35,7 @@ import { SightCones } from './cones';
 import { PathGraph } from './graph';
 import { LanternView } from './lantern';
 import { type LanternState, drain, newLantern, refill, toggle } from './lanternLogic';
+import { HIDDEN_METER, HuntAlertMeter, MeterMemory, type MeterView, growlHintText, huntMeterView } from './alertMeter';
 import { type ArrowKind, HuntOverlay } from './overlay';
 import type { PlayerSense } from './perception';
 import { KENNEL_GATE_NEAR, KENNEL_YARD, KennelGate, gateFrame, kennelPromptAt } from './kennelGate';
@@ -276,6 +277,10 @@ class Hunt {
   readonly visuals = new PackVisuals();
   readonly lanternView: LanternView;
   readonly overlay: HuntOverlay;
+  /** The patrol alert chip (boss dock): an eye that opens and closes, a bar, a word. */
+  readonly meter = new HuntAlertMeter();
+  private readonly meterMem = new MeterMemory();
+  private meterView: MeterView | null = null;
   sim: PackSim | null = null;
   /** Sight cones on the ground (K2 sneak: flags['hunt.cones']). */
   private readonly cones = new SightCones();
@@ -355,6 +360,7 @@ class Hunt {
     ctx.scene.add(this.gate.object);
     this.visuals.object.visible = false;
     this.overlay = new HuntOverlay(ctx.ui.layer('hunt'), { caught: ctx.t('hunt.caught.title'), caughtSub: ctx.t('hunt.caught.sub') });
+    ctx.ui.hud.dock('boss', this.meter.el, 6);
     const ev = ctx.events;
     ev.onAny((name, payload) => {
       if (/^(hunt:|lantern:|player:caught|threat:configure)/.test(name)) {
@@ -972,11 +978,15 @@ class Hunt {
         sim.ctl.guidePlayer(dt, player, lead?.story ? lead.target : null, this.ctx.player.pushed);
       }
       const evs = sim.update(dt, player);
+      // before the events: the first growl's hint replaces the growl's own „[Knurren]“ caption,
+      // which the same step's bay event would otherwise put up first
+      this.updateMeter(sim);
       for (const e of evs) this.onSimEvent(e, sim);
       this.sounds(dt, sim);
       this.emitAlert(sim);
       this.updateModes(dt, sim, player);
     }
+    if (!sim || held) this.updateMeter(sim);
     this.updateGate(sim);
     this.readTracks(dt);
     if (this.fading) {
@@ -1123,6 +1133,24 @@ class Hunt {
   private karlslustChase(sim: PackSim): boolean {
     // Keep the clue page out of the scripted sprint, even during the head start.
     return this.ctx.era.current === '1789' && sim.ctl instanceof ParforceMode && sim.ctl.phase !== 'escaped';
+  }
+
+  /**
+   * The patrol meter follows the sim every step (frames on request draw it later), and the first
+   * growl of a session tells how to answer it, once, with this device's controls. The hint is a
+   * teaching line, not a sound caption: it shows with captions off too.
+   */
+  private updateMeter(sim: PackSim | null): void {
+    const ctx = this.ctx;
+    const s = ctx.settings.state;
+    const view = huntMeterView(sim, this.meterMem, { reducedMotion: s.reducedMotion, reducedFlash: s.reducedFlash === true, staged: ctx.ui.hud.staged });
+    this.meterView = view;
+    if (!view.teach) return;
+    // the plain „[Knurren]“ of the same growl would only repeat the first word
+    this.captionAt.set('hunt.sound.growl', ctx.loop.time);
+    // a teaching line, not a sound caption (speaker '' rather than null): the paws and barks that
+    // follow a growl must not rotate it out of the caption box after its 1.5 s minimum
+    ctx.ui.hud.subtitle('', growlHintText(ctx.input, this.slice().lantern.lit && !this.lanternUnavailable()), 7000);
   }
 
   private emitAlert(sim: PackSim): void {
@@ -1643,8 +1671,11 @@ class Hunt {
     // HUD threat meter (only while we own it, so fire/oblivion can use the slot too)
     const target = this.caughtT >= 0 ? 1 : sim ? sim.alert : 0;
     this.hudAlert += (target - this.hudAlert) * (snap ? 1 : Math.min(1, dt * 4));
+    // the patrol chip has its own eye: the small top-centre one would say the same thing twice
+    if (this.meterView) this.meter.render(sim ? this.meterView : HIDDEN_METER);
+    const eye = !this.meter.visible;
     if (sim || this.caughtT >= 0 || this.fading) {
-      ctx.ui.hud.setThreat(this.hudAlert);
+      ctx.ui.hud.setThreat(this.hudAlert, eye);
       this.threatOwned = true;
     } else if (this.threatOwned) {
       ctx.ui.hud.setThreat(this.hudAlert);
@@ -1876,6 +1907,7 @@ class Hunt {
     this.trackVis.dispose();
     this.lanternView.dispose();
     this.overlay.dispose();
+    this.meter.dispose();
   }
 }
 
