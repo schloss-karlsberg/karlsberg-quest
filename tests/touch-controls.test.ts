@@ -79,7 +79,7 @@ describe('touch prompt cues', () => {
     events.emit('photo:open', {});
     expect(camera.classList.contains('cue')).toBe(false);
     expect(shutter.classList.contains('cue')).toBe(true);
-    expect(shutter.attributes.get('aria-label')).toBe('Auslöser: Foto machen');
+    expect(shutter.attributes.get('aria-label')).toBe('Aktion: Foto machen');
     events.emit('photo:close', {});
     expect(shutter.classList.contains('cue')).toBe(false);
     expect(camera.classList.contains('cue')).toBe(true);

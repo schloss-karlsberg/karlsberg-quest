@@ -1,0 +1,48 @@
+---
+id: TASK-245
+aliases:
+- TASK-245
+title: Round 23 follow-ups
+slug: round-23-follow-ups
+status: todo
+priority: 2
+owner: ''
+projects: []
+customers: []
+tags:
+- dev
+- bug
+sprint: ''
+milestone: ''
+depends_on: []
+due_date: ''
+created: 2026-12-08
+updated: 2026-12-08
+---
+
+# Round 23 follow-ups
+
+- [ ] Hand-play the tour and the first court quests on touch at 667 × 375 and keyboard at
+  640 × 360 with two or three live quests. Check the lead row, dialogue footer, viewfinder
+  shutter, and the Die Enge warning beside the vitals.
+- [ ] Replay the deer stop upright, crouched, after a miss and a chestnut, and after the
+  animals flee. Time the cues and verify the offset marker leaves both animals clear.
+- [ ] Time the fights with a first-time human player. Check the first Foliant lesson and the
+  Küchenhof exit, the Rund count, the Schuldbuch opening, and Die Enge from both an initial
+  approach and a retry. The marker bots measure pacing under repeatable controls.
+- [ ] Hand-play the Bleiche with Liese watching, looking away and distracted. Try the favour
+  path, then complete the actual Musterung at the Ehrenhofgitter. Decide whether the Bleiche
+  teaches timing clearly enough when a visitor takes the easiest route.
+
+One E press can intentionally take the Rock at the Bleiche. The clue requires
+`k1.rock.frei` in reach of the coat. A standing approach into Liese's watched part of
+the wash pulls that permission if she can see the visitor. The route behind the laundry
+or a gap in her watch can preserve it, and asking Liese opens the favour. The Musterung
+is the later held-E letter inspection at the Ehrenhofgitter. See `k1_0b` and `k1_0c`
+in the shipped Chapter 1 story and the Bleiche runtime tests.
+
+- [ ] Hand-check the alternate travel hint after several return points in each chapter.
+  The unit cases check the travel system at the authored wake points. Time the full HUD
+  and speech together when a player holds Q, pauses, heads off the marker, or gets caught.
+- [ ] Listen to the revised Laub clips after TASK-014, especially over a payout or a
+  same-tick turn-in. The presenter tests use the live text from the five scenes.
