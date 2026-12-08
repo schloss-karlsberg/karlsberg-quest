@@ -885,6 +885,12 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   expect((await events('menagerie:calmed')).length).toBeGreaterThan(0);
 
   // ---- 3.11 north to the Zwinger: Streuner on the road, then Jost --------------------------------------
+  // the Zwinger pack patrols beside the road: the jaguar's light goes out before the sneak
+  await page.evaluate(() => {
+    const k = window.kq as Any;
+    k.ctx.events.emit('lantern:request', { lit: false });
+    k.step(2);
+  });
   const north = await page.evaluate(() => (window as Any).k3h.walk([[1262, -1450], [1262, -1505]], { crouch: true, chunk: 24, max: 3000, wary: 16 }));
   expect(north.caught, JSON.stringify(north)).toBe(false);
   await killGroup(page, 'q.k3.hunde.streuner', 3);

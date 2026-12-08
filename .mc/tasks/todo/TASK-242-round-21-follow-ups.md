@@ -55,8 +55,10 @@ updated: 2026-12-08
   are heard (about 17 s instead of a fixed 30 s; `k3_11` keeps at least 10.5 s for the smoke).
   With recordings the lines may run longer: time both from Continue at the spring and at the table.
 - [ ] July patrols (`k3_6` garden after the Festsaal, `k3_7` from the Pforte to the Streuner).
-  Both now use three sentry beats east of the marked route (garden around 1300/−1218 to
-  1310/−1256, Zwinger around 1278–1294/−1408 to −1460). Daytime: keep the lantern out. On
+  Both now use three sentry beats east of the marked route (garden 1293–1318/−1218 to −1256,
+  about 10 m clear of the walk past the rotunda; Zwinger 1276–1293/−1452 to −1482, north of
+  the jaguar's area, so Hanne's lantern errand is not watched). Daytime: keep the lantern out,
+  and put it out again after the jaguar before the road north. On
   keyboard and on a 667 × 375 touch device, play each patrol five ways and log growls, chases
   and catches:
   1. Crouched all the way: expect no growl.

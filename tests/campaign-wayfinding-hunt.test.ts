@@ -436,6 +436,14 @@ describe('campaign markers with the active hunt', () => {
         expect(offBeat(end, { a: line[i - 1]!, b: line[i]! }), `beat end ${end.x}/${end.z}`).toBeGreaterThanOrEqual(10);
       }
     }
+    if (beatId === 'k3_7') {
+      // Hanne's jaguar is calmed with a lit lantern inside its area: no hound may patrol there
+      // (the Zwinger beats once ran straight through it and caught every jaguar run).
+      const area = k3.quests.find((q) => q.id === 'q.k3.jaguar')!.objectives[0]!.where as { x: number; z: number; r: number };
+      for (const end of ends) {
+        expect(Math.hypot(end.x - area.x, end.z - area.z), `beat end ${end.x}/${end.z}`).toBeGreaterThan(area.r);
+      }
+    }
     // the player waits far away (the palace terrace or the gate)
     const away = beatId === 'k3_6' ? { x: 1290, z: -1150 } : { x: 1270, z: -1300 };
     follow(w, away, { x: away.x + 50, z: away.z, r: 1 }, undefined, () => {
