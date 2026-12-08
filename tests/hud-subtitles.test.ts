@@ -419,3 +419,36 @@ it('changes the HUD mode when a staged reason starts or ends without linger, not
   hud.busy('stage-door-crack', false, 0);
   expect(hud.el.dataset.kqMode).toBeUndefined();
 });
+
+it('waits out readable patrol cues even after the soft hold yields, while required notices pass', () => {
+  const hud = new Hud();
+  const cards = new CardDirector(hud, { count: 0 });
+  const reward = new RewardNotice(hud.noticeDock, cards);
+  vi.spyOn(document.documentElement, 'hasAttribute').mockReturnValue(true);
+  const dockText = () => (hud.noticeDock as unknown as El).textContent;
+  cards.patrolReading = true;
+  cards.soft('hunt', true);
+  cards.enqueueToast('Stab ziehen', 2600);
+  cards.tick(0.1);
+  cards.tick(9);
+  expect(dockText()).not.toContain('Stab ziehen');
+
+  cards.enqueueToast('Fläschchen 1/21', 2600, undefined, 'receipt');
+  cards.tick(0.1);
+  expect(dockText()).toContain('Fläschchen 1/21');
+  cards.dismissNotice();
+  cards.tick(CARD_GAP);
+  reward.push({ title: 'Die Karlslust bei Nacht', xp: 80, items: [], codex: 0, skills: [], more: false });
+  reward.tick(0.1);
+  expect(dockText()).toContain('Aufgabe erfüllt');
+  reward.tick(5.1);
+  cards.tick(CARD_GAP);
+  expect(dockText()).not.toContain('Stab ziehen');
+
+  cards.patrolReading = false;
+  cards.tick(0.1);
+  cards.tick(2.59);
+  expect(dockText()).toContain('Stab ziehen');
+  cards.tick(0.02);
+  expect(dockText()).not.toContain('Stab ziehen');
+});

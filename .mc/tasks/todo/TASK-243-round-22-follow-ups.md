@@ -26,14 +26,21 @@ updated: 2026-12-08
   (45 s) and Wache echo (34 s). The Wachbuch examine prompt advertised an action that could
   not run until the Wache echo had ended. Preserve the spoken evidence and make the
   interaction available when the prompt says it is.
-- [ ] Review stealth tension. Crouched and dark currently avoids detection even while fighting
-  beside a patrol. Seven hounds at the kennel pose little suspense. Repeat the five patrol
+- [ ] Review stealth tension. The current design feels all or nothing: crouched and dark avoids
+  detection even while fighting beside a patrol. Seven hounds at the kennel pose little suspense. Repeat the five patrol
   approaches in TASK-242 when testing a change.
-- [ ] R22-19. Fit the map's „Hinreisen“ button at a 951 × 576 viewport and check the same row
-  at 667 × 375 with touch controls.
+- [ ] Give the tour group a pose for the group photo and verify it through the viewfinder.
 - [ ] Review Marlene's portrait in the ending.
 - [ ] Record and check the replacement February and July radio takes. The authored wording
   changed for the patrol reaction, the carriage approach and the warning about lantern light.
 - [ ] Hand-play the July escape retry and the February bend and Registratur entrance with
   physical input and recordings. Confirm that the room name is current at the Damm,
   Ehrenhof and Forsthaus and that the listening ring retires before Soll's arrival.
+- [ ] The quest feed (the „✓ …“ ticks at the right edge) meets the key prompt: at 640 × 360
+  keyboard the „Untersuchen“ pill covers the lower tick and a second tick runs off the bottom
+  edge; at 842 × 596 touch the Aktion pill sits on both ticks. Seen in the tracker screenshots
+  of `e2e/touch-layout.spec.ts` (two quest objectives ticked off next to an examine prompt).
+- [ ] Hand-check the tracker on short screens with two or three quests running: the lead row
+  must stay visible when it belongs to a later quest (a ready quest whose giver is in another
+  era, the main offer row above it), also in a fight. The e2e check moves the lead quest in
+  the DOM; play it with real quest states.

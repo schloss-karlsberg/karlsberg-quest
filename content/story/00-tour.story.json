@@ -278,7 +278,12 @@
           "do": [{ "do": "prompt", "action": "crouch", "until": { "any": [{ "stance": "crouch" }, { "stance": "prone" }] }, "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" }]
         }
       ],
-      "complete": { "event": "npc:arrived", "match": { "npc": "imhoff", "at": "reh" } }
+      "complete": {
+        "any": [
+          { "event": "npc:arrived", "match": { "npc": "imhoff", "at": "reh" } },
+          { "enter": { "x": 698, "z": -773, "r": 34, "era": "today" } }
+        ]
+      }
     },
     {
       "id": "t10",

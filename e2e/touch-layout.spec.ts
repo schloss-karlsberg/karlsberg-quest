@@ -459,8 +459,10 @@ test('keyboard HUD clears the vitals and the bottom edge at 640×360', async ({ 
 for (const { width, height, touch } of [
   { width: 640, height: 360, touch: false },
   { width: 667, height: 375, touch: true },
+  { width: 842, height: 596, touch: true },
+  { width: 1280, height: 720, touch: false },
 ]) {
-  test(`Bannlicht tracker rows fit beside the HUD at ${width}×${height}`, async ({ page }) => {
+  test(`Active tracker rows fit beside the HUD at ${width}×${height}`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     await logicPage(page);
     await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
@@ -476,8 +478,9 @@ for (const { width, height, touch } of [
     }, touch);
     let previous: string | undefined;
     for (const goal of [
-      { quest: 'q.k1.karlslust', objective: 'lichter', before: ['terrasse', 'rund', 'baeren'], name: 'Irrlichter bannen', x: 1795, z: 248 },
-      { quest: 'q.k1.lohn', objective: 'buch', before: ['soll', 'zeichen'], name: 'Schuldbuch bezwingen', x: 1240, z: -1254 },
+      { quest: 'q.k1.kleider', objective: 'rock', before: [], name: 'Rock', x: 760, z: -915, bann: false },
+      { quest: 'q.k1.karlslust', objective: 'lichter', before: ['terrasse', 'rund', 'baeren'], name: 'Irrlichter bannen', x: 1795, z: 248, bann: true },
+      { quest: 'q.k1.lohn', objective: 'buch', before: ['soll', 'zeichen'], name: 'Schuldbuch bezwingen', x: 1240, z: -1254, bann: true },
     ]) {
       await page.evaluate(({ goal, previous }) => {
         const k = window.kq!;
@@ -493,28 +496,102 @@ for (const { width, height, touch } of [
       const row = page.locator(`[data-quest="${goal.quest}"] [data-obj="${goal.objective}"]`);
       await expect(row).toBeVisible();
       await expect(row).toContainText(goal.name);
-      await expect(row).toContainText(touch ? 'Bannlicht antippen' : 'Bannlicht (G)');
+      if (goal.bann) await expect(row).toContainText(touch ? 'Bannlicht antippen' : 'Bannlicht (G)');
       const geometry = await row.evaluate((el) => {
         const text = el.querySelector<HTMLElement>('.kqq-tt')!;
         const r = el.getBoundingClientRect();
         const column = el.closest('.kq-tl')!.getBoundingClientRect();
-        const blockers = [...document.querySelectorAll('.kq-minimap, .kq-dock-vitals, .kq-prompt.show')];
+        const blockers = [...document.querySelectorAll('.kq-minimap, .kq-dock-vitals, .kq-prompt.show, .kq-compass, .kq-hunt-meter, .kq-toasts')];
         return {
+          width: r.width,
+          onScreen: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
           atMostTwo: text.offsetHeight <= Math.ceil(2 * Number.parseFloat(getComputedStyle(text).lineHeight)),
           whole: text.scrollWidth <= text.clientWidth + 1 && r.bottom <= column.bottom + 1,
           bounds: [r.top, r.bottom, column.bottom, document.querySelector('.kq-dock-vitals')?.getBoundingClientRect().top],
           overlaps: blockers.filter((other) => {
             const b = other.getBoundingClientRect();
-            return getComputedStyle(other).visibility === 'visible' &&
+            return other.checkVisibility() &&
               Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 &&
               Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1;
           }).map((other) => other.className),
         };
       });
-      expect(geometry, `${goal.quest} ${JSON.stringify(geometry.bounds)}`).toMatchObject({
-        atMostTwo: true, whole: true, overlaps: [],
+      expect.soft(geometry.width, goal.quest).toBeGreaterThanOrEqual(160);
+      expect.soft(geometry, `${goal.quest} ${JSON.stringify(geometry.bounds)}`).toMatchObject({
+        onScreen: true, ...(goal.bann && width <= 700 ? { atMostTwo: true } : {}), whole: true, overlaps: [],
       });
+      await drawOnce(page);
+      await info.attach(`tracker-${goal.objective}-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
     }
+  });
+}
+
+// The lead can sit in a later quest (a ready quest whose giver is in another era, the main offer
+// row above it). A column too tall for its zone folds the other quests, never the lead row.
+for (const { width, height, touch } of [
+  { width: 640, height: 360, touch: false },
+  { width: 667, height: 375, touch: true },
+  { width: 844, height: 390, touch: true },
+  { width: 800, height: 450, touch: false },
+]) {
+  test(`lead row in a later quest stays readable at ${width}×${height}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await logicPage(page);
+    await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
+    await waitForHooks(page, ['quests', 'combat']);
+    await page.evaluate((touch) => {
+      const k = window.kq!;
+      k.ctx.settings.update((s) => { s.touchControls = touch ? 'on' : 'off'; }, 'touchControls');
+      k.ctx.settings.update((s) => { s.reducedMotion = true; }, 'reducedMotion');
+      k.ctx.settings.update((s) => { s.minimap = true; }, 'minimap');
+      k.setEra('1789');
+      k.ctx.ui.hud.show(true);
+      k.ctx.ui.modals.closeAll();
+      k.teleport(760, -915);
+      for (const id of ['q.k1.kleider', 'q.k1.karlslust', 'q.k1.lohn']) k.quests!.accept(id);
+      k.step(10);
+    }, touch);
+    await drawOnce(page);
+    // Frames on request: nothing re-renders the tracker after this, so the moved quest stays last.
+    const lead = await page.evaluate(() => {
+      const row = document.querySelector<HTMLElement>('.kqq-tracker .kqq-to.kqq-lead');
+      const quest = row?.closest<HTMLElement>('.kqq-tq');
+      if (!row || !quest) return null;
+      quest.parentElement!.append(quest);
+      return { quest: quest.dataset.quest!, count: quest.parentElement!.children.length };
+    });
+    expect(lead, 'a lead row exists').not.toBeNull();
+    expect(lead!.count, 'three quests in the tracker').toBe(3);
+    await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+    await drawOnce(page);
+    const row = page.locator('.kqq-tracker .kqq-to.kqq-lead');
+    await expect(row).toBeVisible();
+    const geometry = await row.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const column = el.closest('.kq-tl')!.getBoundingClientRect();
+      const vitals = document.querySelector('.kq-dock-vitals')?.getBoundingClientRect();
+      return {
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+        inColumn: r.top >= column.top - 1 && r.bottom <= column.bottom + 1,
+        // the clip mask fades the last 34 px of a column that still overflows
+        unmasked: !el.closest('.kq-tl')!.classList.contains('kq-tl-clipped') || r.bottom <= column.bottom - 34,
+        aboveVitals: !vitals || r.bottom <= vitals.top,
+      };
+    });
+    await info.attach(`tracker-later-lead-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect.soft(geometry.width, lead!.quest).toBeGreaterThanOrEqual(160);
+    expect.soft(geometry.height, lead!.quest).toBeGreaterThan(10);
+    expect.soft(geometry, lead!.quest).toMatchObject({ inColumn: true, unmasked: true, aboveVitals: true });
+
+    // In a fight the zone rules keep the first quest's next goal: the tracker never goes empty.
+    await page.evaluate(() => { document.querySelector<HTMLElement>('.kq-hud')!.dataset.kqMode = 'combat'; });
+    await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+    await drawOnce(page);
+    const fightRows = await page.locator('.kqq-tracker .kqq-to').evaluateAll((rows) =>
+      rows.filter((el) => el.checkVisibility() && el.getBoundingClientRect().height > 10).map((el) => el.textContent));
+    await info.attach(`tracker-later-lead-fight-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect.soft(fightRows, 'a goal row in a fight').not.toEqual([]);
   });
 }
 

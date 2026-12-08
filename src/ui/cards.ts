@@ -156,6 +156,8 @@ export class CardDirector {
   toastHold: (() => boolean) | null = null;
   /** A story dialogue box is on screen. */
   dialogueOpen: (() => boolean) | null = null;
+  /** A patrol cue is giving the player an instruction. Deferred tips keep their full reading time. */
+  patrolReading = false;
   /**
    * A quest payout waits to be shown (the quests system). The level card it pays for goes after
    * it: cause before effect, and „Aufgabe erfüllt“ stays within its few seconds of the turn-in
@@ -451,7 +453,8 @@ export class CardDirector {
     const covered = !pickup && subtitlesCover;
     // Routine advice waits for the conversation to finish, including when a required
     // card has been allowed through at a line boundary.
-    const dialogueFirst = !!next && routineNotice(next.kind) && !!this.dialogueOpen?.();
+    const adviceWaits = (next?.kind === 'routine' && this.patrolReading) ||
+      (!!next && routineNotice(next.kind) && !!this.dialogueOpen?.());
     // On a short touch layout the right column below the skills holds crouch, prone and the Aktion
     // pill, so a receipt keeps the notice dock and waits there while subtitles fill the band. The
     // wait does not age it: it shows in the next gap instead of being dropped (review of TASK-240).
@@ -465,7 +468,7 @@ export class CardDirector {
     if (!this.toast) {
       if (suspended) return;
       // A pickup puts a slide-in card aside without taking away the card's ownership.
-      const mayShow = pickup ? !priorityHeld : !covered && !dialogueFirst && this.toasts.length > 0 && !this.priorityWaiting && this.claim('toast', this.closeToast);
+      const mayShow = pickup ? !priorityHeld : !covered && !adviceWaits && this.toasts.length > 0 && !this.priorityWaiting && this.claim('toast', this.closeToast);
       if (mayShow) {
         this.toast = this.toasts.shift()!;
         const text = this.toast.onShow ? this.toast.onShow() : this.toast.text;
@@ -482,7 +485,7 @@ export class CardDirector {
     }
     // Resume an interrupted toast only when it can be seen, leaving the slot free meanwhile.
     if (!pickup && this.owner !== 'toast') {
-      if (!suspended && !covered && !dialogueFirst && !this.priorityWaiting && this.claim('toast', this.closeToast)) this.holdToastView(false);
+      if (!suspended && !covered && !adviceWaits && !this.priorityWaiting && this.claim('toast', this.closeToast)) this.holdToastView(false);
       return;
     }
     const held = pickup ? priorityHeld : this.held || covered;

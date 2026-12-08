@@ -371,15 +371,15 @@ const CSS = `
 .kqt-map-pane { display: contents; }
 .kqt-map-zoom { display: none; }
 .kqt-map-wrap { display: flex; gap: 18px; align-items: flex-start; }
-.kqt-map-canvas { flex: 0 1 auto; max-width: min(640px, 62vw); height: auto; border: 1.5px solid var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,0.25); cursor: grab; touch-action: none; background: #e8dcc0; }
+.kqt-map-canvas { flex: 0 1 auto; min-width: 0; max-width: min(640px, 62vw); height: auto; border: 1.5px solid var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,0.25); cursor: grab; touch-action: none; background: #e8dcc0; }
 .kqt-map-side { flex: 1 1 220px; min-width: 200px; max-height: 520px; overflow: auto; font-size: 15px; }
 .kqt-map-hint { font-style: italic; color: var(--ink-soft); margin: 0 0 8px; font-size: 14px; line-height: 1.35; }
 .kqt-map-block { margin: 0 0 10px; padding: 6px 10px; border-left: 3px solid var(--accent); background: rgba(140,47,31,0.08); font-size: 15px; }
 .kqt-map-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.kqt-map-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--ink-faint); border-radius: 3px; background: rgba(243,234,214,0.5); }
+.kqt-map-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--ink-faint); border-radius: 3px; background: rgba(243,234,214,0.5); }
 .kqt-map-list li.sel { border-color: var(--accent); background: rgba(181,139,61,0.18); }
 .kqt-map-list small { grid-column: 1 / 2; color: var(--ink-soft); font-size: 13px; line-height: 1.25; }
-.kqt-map-pick { grid-column: 1 / 2; display: flex; justify-content: space-between; gap: 8px; border: none; background: none; padding: 0; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.kqt-map-pick { grid-column: 1 / 2; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; overflow-wrap: anywhere; border: none; background: none; padding: 0; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
 .kqt-map-pick span { color: var(--ink-soft); font-size: 13px; white-space: nowrap; }
 .kqt-map-go { grid-column: 2 / 3; grid-row: 1 / 3; padding: 4px 10px; font-size: 14px; }
 .kqt-map-go:disabled { opacity: 0.4; cursor: default; }

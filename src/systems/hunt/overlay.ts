@@ -19,6 +19,9 @@ const CSS = `
   font-family: var(--hand); font-size: 18px; color: #efe6d2;
   text-shadow: 0 1px 2px rgba(0,0,0,0.9);
 }
+@media (max-width: 700px) and (max-height: 430px) {
+  html:not([data-kq-touch]) .kq-hunt-arrow span { left: -32px; width: 64px; }
+}
 .kq-hunt-caught {
   position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at center, rgba(4,3,2,0.86) 0%, rgba(0,0,0,0.97) 60%, #000 100%);
@@ -61,6 +64,34 @@ function setArrowOpacity(arrow: Arrow, opacity: number): void {
   arrow.el.style.opacity = opacity.toFixed(2);
 }
 
+const COMPACT_ARROW_BLOCKERS = [
+  '.kq-dock-vitals', '.kqq-tracker', '.kq-subtitles .line', '.kq-toasts > .kq-notice',
+  '.kq-hunt-meter', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
+].join(', ');
+type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+const ARROW_SIDE = 36;
+const ARROW_ABOVE = 36;
+const ARROW_BELOW = 52;
+
+function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } | null {
+  // Reserve the rotated icon, its label and a four-pixel gap around both.
+  const xs = [x, ...blockers.flatMap((box) => [box.left - ARROW_SIDE, box.right + ARROW_SIDE])];
+  const ys = [y, ARROW_ABOVE, height - ARROW_BELOW, ...blockers.flatMap((box) => [box.top - ARROW_BELOW, box.bottom + ARROW_ABOVE])];
+  let nearest: { x: number; y: number } | null = null;
+  let distance = Infinity;
+  for (const px of xs) for (const py of ys) {
+    if (px < ARROW_SIDE || px > width - ARROW_SIDE || py < ARROW_ABOVE || py > height - ARROW_BELOW) continue;
+    // Keep a sound on its original side of the screen and prefer a slide along that edge.
+    if ((px < width / 2) !== (x < width / 2)) continue;
+    const cost = Math.hypot(1.3 * (px - x), py - y);
+    if (cost >= distance || blockers.some((box) =>
+      px + ARROW_SIDE > box.left && px - ARROW_SIDE < box.right && py + ARROW_BELOW > box.top && py - ARROW_ABOVE < box.bottom)) continue;
+    nearest = { x: px, y: py };
+    distance = cost;
+  }
+  return nearest;
+}
+
 export class HuntOverlay {
   readonly root: HTMLElement;
   private readonly vignette: HTMLElement;
@@ -69,6 +100,7 @@ export class HuntOverlay {
   private readonly caughtSub: HTMLElement;
   private readonly caughtRule: HTMLElement;
   private readonly arrows: Arrow[] = [];
+  private compact = false;
   private pulse = 0;
   private vignetteOpacityThousandths = -1;
   private curtainOpacity = NaN;
@@ -197,20 +229,34 @@ export class HuntOverlay {
     }
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const compact = w <= 700 && h <= 430 && !document.documentElement?.hasAttribute('data-kq-touch');
+    const layoutChanged = compact !== this.compact;
+    this.compact = compact;
+    const blockers: ArrowBlocker[] | null = compact && o.showArrows && this.arrows.some((a) => a.life > 0)
+      ? [...document.querySelectorAll(COMPACT_ARROW_BLOCKERS)].filter((el) => el.checkVisibility())
+        .map((el) => el.getBoundingClientRect())
+      : null;
     for (const a of this.arrows) {
       if (a.life <= 0 || !o.showArrows) {
         setArrowOpacity(a, 0);
         continue;
       }
       a.life -= dt;
-      if (a.width !== w || a.height !== h) {
+      if (a.width !== w || a.height !== h || layoutChanged || blockers) {
         a.width = w;
         a.height = h;
         const r = (a.angle * Math.PI) / 180;
         const x = w / 2 + Math.sin(r) * w * 0.4;
         const y = h / 2 - Math.cos(r) * h * 0.36;
-        a.el.style.left = `${x.toFixed(1)}px`;
-        a.el.style.top = `${y.toFixed(1)}px`;
+        const position = blockers ? compactArrowPosition(x, y, w, h, blockers) : { x, y };
+        if (!position) {
+          setArrowOpacity(a, 0);
+          continue;
+        }
+        a.el.style.left = `${position.x.toFixed(1)}px`;
+        a.el.style.top = `${position.y.toFixed(1)}px`;
+        // Keep the next indication from sharing the slot already occupied by this icon and label.
+        blockers?.push({ left: position.x - 32, right: position.x + 32, top: position.y - 32, bottom: position.y + 48 });
         if (a.svg) a.svg.style.transform = `rotate(${a.angle.toFixed(1)}deg)`;
       }
       setArrowOpacity(a, Math.max(0, Math.min(1, (a.life / a.ttl) * 2)));

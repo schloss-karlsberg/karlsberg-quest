@@ -61,7 +61,8 @@ updated: 2026-12-08
   2. Upright, ignoring the growl: expect a growl most of the time and a chase every time.
   3. Upright, crouch at the growl and keep going: expect no chase.
   4. Upright, stop at the growl and wait until the eye has fully closed (about 9 s), then walk:
-     expect no chase. Check that the draining eye reads as "still watching".
+     expect no chase. Check on both devices that „Warten“ reads as an instruction and „Weiter“
+     makes the release clear.
   5. Upright, stop at the growl and walk on as soon as the hounds go quiet (eye still half
      full): expect a chase without a second growl. Say whether that reads as fair.
   Also check the marker when the pack releases the player at the garden gate, and that no
@@ -132,7 +133,9 @@ and chapter 1 (about 42 min including five knockouts). Checked on that build:
   Liese turn-in tests exercise the giver’s line. Recorded timings on a physical short touch
   screen remain part of the hand-play checks above.
 - `tests/hud-subtitles.test.ts` checks the remaining reading time across 30 seconds in Pause,
-  the seven-second growl lesson and deduplication. `tests/dialogue-presenter.test.ts` checks
+  the seven-second growl lesson and deduplication. The real HUD test also checks that the
+  patrol reading window outlasts the soft hold without holding a receipt or payout.
+  `tests/hunt-meter.test.ts` checks „Warten“ and „Weiter“ on all four shipped patrols. `tests/dialogue-presenter.test.ts` checks
   the recording and page stay together. The former also checks a payout and receipt during
   patrol watch, a payout held during a chase, and the full duration of the deferred tip.
 - `tests/prompt-input.test.ts` checks shipped control placeholders against their touch labels.

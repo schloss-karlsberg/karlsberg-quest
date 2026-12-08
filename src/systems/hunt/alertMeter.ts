@@ -7,8 +7,8 @@
  * - hidden while the pack is calm and settled;
  * - „Knurren · 3“: a growl, the bar runs out with the three-second warning window;
  * - „Wittert“: noticed without a warning (a wary patrol, a hound going to look);
- * - „Wachsam“: calmed down, the eye closes and the bar drains over the six-second settle;
- * - „Ruhig“: the eye is shut (lashes), shown for a moment after the settle, then the chip goes;
+ * - „Warten“: calmed down, the eye closes and the bar drains over the six-second settle;
+ * - „Weiter“: the eye is shut (lashes), shown for a moment after the settle, then the chip goes;
  * - „Sucht“ / „Hetzt!“: searching and chasing.
  *
  * It shares the court chip's classes (`kq-court-meter`, `kq-court-off`), so it takes the court
@@ -33,7 +33,7 @@ export interface PatrolReading {
   settleLeft: number;
   /** The sim's 0..1 HUD alert. */
   alert: number;
-  /** Sim time (s): the „Ruhig“ moment is timed in game time, also with frames on request. */
+  /** Sim time (s): the „Weiter“ moment is timed in game time, also with frames on request. */
   time: number;
   caught: unknown;
 }
@@ -51,7 +51,7 @@ export interface MeterView {
   teach: boolean;
 }
 
-/** Seconds the shut eye („Ruhig“) stays up after the settle or a search ended. */
+/** Seconds the shut eye („Weiter“) stays up after the settle or a search ended. */
 export const CLEAR_SECONDS = 1.5;
 
 export const HIDDEN_METER: MeterView = { cue: 'hidden', eye: 0, bar: 0, label: '', pulse: false, teach: false };
@@ -59,17 +59,17 @@ export const HIDDEN_METER: MeterView = { cue: 'hidden', eye: 0, bar: 0, label: '
 /** The meter's memory between frames. */
 export class MeterMemory {
   last: HuntCue = 'hidden';
-  /** Sim time until which „Ruhig“ shows (−1 = none). */
+  /** Sim time until which „Weiter“ shows (−1 = none). */
   clearUntil = -1;
   /** The once-per-session growl hint was given. */
   taught = false;
-  /** The pack the memory belongs to: a new pack starts without the old one's „Ruhig“ moment. */
+  /** The pack the memory belongs to: a new pack starts without the old one's „Weiter“ moment. */
   source: unknown = null;
 }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-/** The cue of a reading, without the „Ruhig“ moment. */
+/** The cue of a reading, without the „Weiter“ moment. */
 function liveCue(r: PatrolReading): HuntCue {
   if (r.state === 'chasing') return 'chase';
   if (r.state === 'searching') return 'search';

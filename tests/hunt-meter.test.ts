@@ -95,7 +95,7 @@ describe('the patrol alert meter', () => {
     run(sim, me, mem, 6, () => sim.state === 'calm');
     expect(sim.state).toBe('calm');
     const settle = run(sim, me, mem, 10, () => sim.settleLeft === 0);
-    expect(settle[0]).toMatchObject({ cue: 'settle', label: 'Wachsam' });
+    expect(settle[0]).toMatchObject({ cue: 'settle', label: 'Warten' });
     expect(settle[0]!.eye).toBeGreaterThan(0.95);
     const half = settle[Math.round(3 / DT)]!;
     expect(half.cue).toBe('settle');
@@ -103,8 +103,8 @@ describe('the patrol alert meter', () => {
     expect(half.eye).toBeLessThan(0.6);
     expect(half.bar).toBeCloseTo(half.eye, 5);
     for (let i = 1; i < settle.length; i++) expect(settle[i]!.eye).toBeLessThanOrEqual(settle[i - 1]!.eye);
-    expect(settle.at(-1)).toMatchObject({ cue: 'clear', eye: 0, label: 'Ruhig' });
-    // shut („Ruhig“, lashes) for a moment in game time, then nothing (out of sight: a still,
+    expect(settle.at(-1)).toMatchObject({ cue: 'clear', eye: 0, label: 'Weiter' });
+    // shut („Weiter“, lashes) for a moment in game time, then nothing (out of sight: a still,
     // upright figure in the open is noticed again once the settle is over)
     me.z = -200;
     const after = run(sim, me, mem, CLEAR_SECONDS + 0.5);
@@ -211,7 +211,7 @@ describe('the patrol alert meter', () => {
     expect(mem.taught).toBe(false);
   });
 
-  it('starts a new pack without the last one’s „Ruhig“ moment (its clock starts again at 0)', () => {
+  it('starts a new pack without the last one’s „Weiter“ moment (its clock starts again at 0)', () => {
     const { me, sim, mem } = toGrowl();
     Object.assign(me, still);
     run(sim, me, mem, 6, () => sim.state === 'calm');
@@ -258,7 +258,7 @@ function shippedPatrol(beatId: string, story: unknown, sense: { sight: number; b
 }
 
 describe('the patrol alert meter in the four shipped sneak patrols', () => {
-  it.each(SHIPPED)('$beat: growl, a calm answer, the settle and „Ruhig“', ({ beat, story, sense }) => {
+  it.each(SHIPPED)('$beat: growl, a calm answer, the settle and „Weiter“', ({ beat, story, sense }) => {
     const c = (story as StoryFile).beats.find((b) => b.id === beat)!.on!.flatMap((r) => r.do).find((a): a is ThreatAction => a.do === 'threat' && a.kind === 'pack' && a.active === true)!;
     // the walker comes from 45 m south, upright and without a lantern, once the quiet start is over
     const me = player({ x: c.center!.x, z: c.center!.z - 45 });
@@ -278,10 +278,10 @@ describe('the patrol alert meter in the four shipped sneak patrols', () => {
     const growl = run(sim, me, mem, 8, () => sim.state !== 'suspicious');
     expect(sim.state, beat).toBe('calm');
     expect(growl.slice(0, -1).every((v) => v.cue === 'growl'), beat).toBe(true);
-    expect(growl.at(-1)!.cue, beat).toBe('settle');
+    expect(growl.at(-1), beat).toMatchObject({ cue: 'settle', label: 'Warten' });
     const settle = run(sim, me, mem, 7, () => sim.settleLeft === 0 || sim.state !== 'calm');
     expect(settle.slice(0, -1).every((v) => v.cue === 'settle'), beat).toBe(true);
-    expect(settle.at(-1), beat).toMatchObject({ cue: 'clear', label: 'Ruhig', eye: 0 });
+    expect(settle.at(-1), beat).toMatchObject({ cue: 'clear', label: 'Weiter', eye: 0 });
   });
 });
 

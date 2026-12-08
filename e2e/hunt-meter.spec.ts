@@ -134,7 +134,7 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
     k.step(1);
   });
   const settle = await meterState(page);
-  expect(settle).toMatchObject({ cue: 'settle', label: 'Wachsam', pulse: false });
+  expect(settle).toMatchObject({ cue: 'settle', label: 'Warten', pulse: false });
   expect(settle.eye).toBeGreaterThan(0.4);
   expect(settle.eye).toBeLessThan(0.6);
   await check(page, info, 'settle-half', sizes, true);
@@ -155,6 +155,12 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
     expect.soft(issues, `prompt + chip at 640×360 ${boxes.length ? JSON.stringify(boxes) : ''}`.trim()).toEqual([]);
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'hunt-meter-spec'));
   }
+
+  // The go signal is a separate visible state and still owns the reading window.
+  await page.evaluate(() => window.kq!.step(181));
+  expect(await meterState(page)).toMatchObject({ cue: 'clear', eye: 0, label: 'Weiter' });
+  await check(page, info, 'clear', sizes, true);
+  await expect(page.locator('.kq-toasts')).not.toContainText('Das Öl geht zur Neige.');
 
   // the chase
   await page.evaluate(() => {
@@ -194,4 +200,86 @@ test.describe('touch', () => {
     await boot(page, true);
     await states(page, info, true, [{ width: 667, height: 375, shot: true }, { width: 842, height: 596 }]);
   });
+});
+
+
+test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ page }, info) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await boot(page, false);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.settings.update((s) => { s.reducedMotion = true; }, 'reducedMotion');
+    k.quests!.accept('q.k1.kleider');
+    k.quests!.complete('q.k1.kleider');
+    k.step(60);
+  });
+  const payout = page.getByTestId('quest-reward');
+  await drawOnce(page);
+  await expect(payout).toBeVisible();
+  for (const compass of await page.locator('.kq-compass, .kq-fx-compass').all()) {
+    if (!await compass.isVisible()) continue;
+    const a = (await payout.boundingBox())!;
+    const b = (await compass.boundingBox())!;
+    expect.soft(a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height).toBe(true);
+  }
+  await info.attach('payout-compass-640x360', { body: await page.screenshot(), contentType: 'image/png' });
+
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.step(310); // Let the five-second payout finish before inspecting the sound captions.
+    // The Bussole (bottom right, once the player carries it) is part of the short HUD too.
+    document.querySelector('.kqs-bussole')?.classList.add('kqs-show');
+    // Reverse the viewing direction so the pack is behind on the left.
+    k.teleport(1452, -640, 200);
+    k.hunt!.horn('search');
+    // Use the opposite rear edge for the hound. Crowded cues from a single side can wait
+    // for a free position on that side.
+    for (let i = 0; i < 3; i++) k.hunt!.placeInView(i, 18 + i, 130);
+    k.hunt!.setState('suspicious');
+    k.step(1);
+    // Inspect the directional cues between radio lines, with the sound captions still on screen.
+    const advance = document.querySelector<HTMLButtonElement>('.kqs-skip');
+    for (let line = 0; advance && line < 20 && k.story!.state().dialogue; line++) {
+      k.story!.finishTyping();
+      advance.click();
+    }
+  });
+  await drawOnce(page);
+  const arrows = page.locator('.kq-hunt-arrow');
+  for (const label of ['Horn', 'Hund']) {
+    await expect.poll(() => arrows.filter({ hasText: label }).evaluateAll((markers) =>
+      markers.some((marker) => Number(getComputedStyle(marker).opacity) >= 0.99)), { timeout: ciScale(5_000) }).toBe(true);
+  }
+  const overlaps = await arrows.evaluateAll((elements) => {
+    const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter, .kqs-dlg.kqs-show, .kq-minimap, .kq-compass, .kqs-bussole.kqs-show')]
+      .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
+    return elements.filter((el) => Number(getComputedStyle(el).opacity) > 0)
+      .flatMap((el) => [...el.children]).filter((el) => {
+        const a = el.getBoundingClientRect();
+        return blockers.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+      }).map((el) => el.parentElement?.textContent);
+  });
+  expect.soft(overlaps).toEqual([]);
+  await info.attach('rear-sound-cues-640x360', { body: await page.screenshot(), contentType: 'image/png' });
+});
+
+test('667×375 touch patrol chip clears the resting stick ring', async ({ page }, info) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await boot(page, true);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.hunt!.setState('suspicious');
+    k.step(1);
+    // Inspect the resting ring in a gap between captions, when the ring is shown.
+    document.querySelector('.kq-subtitles')!.replaceChildren();
+  });
+  await drawOnce(page);
+  const stick = page.getByTestId('touch-stick-ghost');
+  const chip = page.getByTestId('hunt-meter');
+  await expect(stick).toBeVisible();
+  await expect(chip).toBeVisible();
+  const a = (await stick.boundingBox())!;
+  const b = (await chip.boundingBox())!;
+  expect.soft(b.x - a.x - a.width).toBeGreaterThanOrEqual(4);
+  await info.attach('patrol-stick-667x375', { body: await page.screenshot(), contentType: 'image/png' });
 });

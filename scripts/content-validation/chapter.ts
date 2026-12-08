@@ -310,6 +310,15 @@ export class Chapter {
     return true;
   }
 
+  /** Arrival payloads of the walks still under way that would satisfy this condition. */
+  private pendingArrivals(c: EventCond) {
+    if (!this.eras.has('today')) return [];
+    return [...this.walks].flatMap(([npc, walk]) => {
+      const payload = [false, true].map(skipped => ({ npc, ...walk, skipped })).find(p => eventMatches(c, 'npc:arrived', p));
+      return payload ? [payload] : [];
+    });
+  }
+
   private produceEvents(c: Condition, chapter = false) {
     if ('all' in c || 'any' in c) {
       for (const child of 'all' in c ? c.all : c.any) {
@@ -323,10 +332,7 @@ export class Chapter {
     if (c.event === 'item:pickup') {
       this.pickupForEvent(c, needed);
     } else if (c.event === 'npc:arrived' && this.eras.has('today')) {
-      const arrivals = [...this.walks].flatMap(([npc, walk]) => {
-        const payload = [false, true].map(skipped => ({ npc, ...walk, skipped })).find(p => eventMatches(c, 'npc:arrived', p));
-        return payload ? [payload] : [];
-      });
+      const arrivals = this.pendingArrivals(c);
       if (arrivals.length < needed) return;
       for (const payload of arrivals.slice(0, needed)) {
         this.walks.delete(payload.npc);
@@ -422,7 +428,10 @@ export class Chapter {
         message: `no known runtime emitter for '${c.event}'` }, false);
     } else if (!negated && 'event' in c && c.event === 'npc:arrived') {
       this.findings.observe({ level: 'warning', file: this.input.file, id: where,
-        message: `no reachable walk arrival matches ${JSON.stringify(c)} in this scope` }, this.possible(c, chapter));
+        message: `no reachable walk arrival matches ${JSON.stringify(c)} in this scope` },
+      // A walk still under way counts: an `any` that the player's movement can satisfy first
+      // leaves the arrival unsimulated, yet the guide still arrives in play.
+      this.possible(c, chapter) || this.pendingArrivals(c).length >= Math.max(1, (c.times ?? 1) - this.eventCount(c, chapter)));
     } else if (!negated && ('confirmed' in c || 'caseComplete' in c ||
         ('event' in c && ['chronik:case-complete', 'chronik:batch'].includes(c.event)) || ('flag' in c && legacyFlags.has(c.flag)))) {
       this.findings.observe({ level: 'warning', file: this.input.file, id: where,
