@@ -1108,6 +1108,9 @@ class StoryRuntime {
   }
 
   private cancelScheduled(): void {
+    if (this.returnConfirm) this.qHold = 0;
+    this.returnConfirm = null;
+    this.warnedReturn = null;
     this.gen++;
     this.queue = [];
     this.gated = [];

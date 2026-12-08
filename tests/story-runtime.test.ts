@@ -815,6 +815,36 @@ it.each([
   expect(shifted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
 });
 
+it('clears the February return confirmation when continuing the same checkpoint', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.inventory.clues = ['clue.k2.landremont', 'clue.k2.laterne'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_11' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k2.lichter'], quests: {
+    'q.k2.parforce': { state: 'active', counts: { kalk: 1, pikeur: 1 }, t: 0 },
+    'q.k2.lichter': { state: 'active', counts: {}, t: 0 },
+  } };
+  const game = await boot(initial);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  const shifted = vi.fn();
+  game.events.on('shift:request', shifted);
+  game.tick();
+  expect(game.save.save('before-confirmation')).toBe(true);
+  const hold = () => {
+    game.holdShift(true);
+    for (let frame = 0; frame < 100; frame++) game.tick();
+    game.holdShift(false);
+    game.tick();
+  };
+  hold();
+  expect(game.save.load('before-confirmation')).toBe(true);
+  hold();
+  expect(shifted).not.toHaveBeenCalled();
+  hold();
+  expect(shifted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
+});
+
 it('can leave the kennel beat immediately with one hold when there is no unfinished side quest', async () => {
   const initial = createInitialState();
   initial.era = '1793-07';

@@ -601,8 +601,8 @@
               "do": "objective",
               "id": "k3.hinaus",
               "text": "Renn aus dem Schloss. Folge dem Wegpunkt.",
-              "x": 1232,
-              "z": -1098
+              "x": 1233,
+              "z": -1103
             }
           ]
         },
@@ -615,8 +615,8 @@
               "do": "objective",
               "id": "k3.hinaus",
               "text": "Über die Treppen oder durchs Tempelzimmer in den Garten",
-              "x": 1232,
-              "z": -1098
+              "x": 1233,
+              "z": -1103
             }
           ]
         }
@@ -631,7 +631,7 @@
               { "enter": { "x": 1284, "z": -1229, "r": 5 } },
               { "enter": { "x": 1300, "z": -1170, "r": 58 } },
               { "enter": { "x": 1215, "z": -1120, "r": 22 } },
-              { "enter": { "x": 1232, "z": -1098, "r": 7 } },
+              { "enter": { "x": 1233, "z": -1103, "r": 7 } },
               { "enter": { "x": 1215, "z": -1187, "r": 16 } },
               { "leave": { "x": 1232, "z": -1165, "r": 75 } }
             ]

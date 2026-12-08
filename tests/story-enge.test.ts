@@ -47,6 +47,7 @@ vi.mock('../src/systems/story/dialogue/presenter', async (original) => ({
   DialoguePresenter: class {
     private ruleLeft = 0;
     clear() { this.ruleLeft = 0; }
+    resetHistory() {}
     retireBeat() {}
     enqueue(line: { id?: string }) {
       if (line.id === 'laub.k1.enge.kreis') this.ruleLeft = 3;
