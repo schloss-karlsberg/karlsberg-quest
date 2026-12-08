@@ -266,6 +266,51 @@ describe('CardDirector', () => {
     expect(d.claim('reward')).toBe(true);
   });
 
+  it('a climax beat keeps level, payout and skill cards back; pages, banners and notices go on (R22-12)', () => {
+    const { d, card, top, toast } = rig();
+    const log: string[] = [];
+    d.climax = true;
+    for (const token of ['level', 'reward', 'skill']) expect(d.claim(token), token).toBe(false);
+    expect(d.holdReasons()).toEqual(['climax']);
+    // A waiting card neither holds a routine notice back nor counts as a card on the slot.
+    d.enqueueToast('Drei Dinge sind zu retten.', 2000, undefined, 'instruction');
+    d.tick(0.05);
+    expect(toast()).toBe('Drei Dinge sind zu retten.');
+    d.tick(2);
+    expect(toast()).toBeNull();
+    d.tick(CARD_GAP);
+    // A page the player asked for and a quest banner are not what the climax holds.
+    d.modal('clue:a', card(log, 'a'));
+    expect(log).toEqual(['a']);
+    top().close();
+    d.tick(CARD_GAP + 0.01);
+    d.tick(CARD_GAP + 0.01);
+    expect(d.claim('quest-banner')).toBe(true);
+    d.release('quest-banner');
+    d.tick(CARD_GAP);
+    // Pause: nothing moves and nothing is dropped.
+    for (let i = 0; i < 60; i++) d.tick(1 / 60, true);
+    expect(d.claim('level')).toBe(false);
+    d.climax = false;
+    expect(d.holdReasons()).toEqual([]);
+    expect(d.claim('level')).toBe(true);
+    expect(d.showing).toBe('level');
+  });
+
+  it('a card that is up when the climax starts stays and is shown whole', () => {
+    const { d } = rig();
+    expect(d.claim('reward')).toBe(true);
+    d.climax = true;
+    expect(d.claim('reward')).toBe(true);
+    expect(d.held).toBe(false);
+    expect(d.claim('level')).toBe(false);
+    d.release('reward');
+    d.tick(CARD_GAP + 0.01);
+    expect(d.claim('level')).toBe(false);
+    d.climax = false;
+    expect(d.claim('level')).toBe(true);
+  });
+
   it('skill unlocks ride along on the level card (drain)', () => {
     const { d } = rig();
     let waiting = ['relief 2', 'kartograf 1'];

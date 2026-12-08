@@ -21,6 +21,7 @@ import { AVATAR_MODELS, Avatar, type AvatarModelId, avatarModelParam } from './p
 import { cameraHints } from './player/camera';
 import { Input, isTyping } from './player/input';
 import { Player } from './player/player';
+import { worldCamera } from './player/worldCamera';
 import { actionPose } from './player/pose';
 import { applySeeThrough, type SeeInput } from './player/seeThrough';
 import { bindRenderContext, renderWorldMaps } from './render/context';
@@ -272,17 +273,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
       coverAt: (x, z) => world.coverAt(x, z),
       canFly: () => ERA_INFO[world.currentEra].spiritView,
       waterDepth: (x, z) => (world.surfaceOverride?.(x, z) ? -Infinity : world.water.depthInside(x, z)),
-      // third-person camera collision: footprints, props, interior walls, walkable spaces (rooms /
-      // outdoors), room ceilings, the storey-aware ground; trunks are dithered, not collided
-      camera: {
-        heightAt: (x, z, y) => world.heightAt(x, z, y),
-        blocked: (x, z, r, y) => world.collider.cameraHits(x, z, r, y),
-        trunks: (x, z, r, fn) => world.forest.trunksNear(x, z, r, fn),
-        ceiling: (x, z, y) => world.ceilingAt?.(x, z, y) ?? null,
-        space: (x, z, y) => world.spaceAt?.(x, z, y) ?? -1,
-        walkSpace: (x, z, y) => world.cameraSpaceAt?.(x, z, y) ?? world.spaceAt?.(x, z, y) ?? -1,
-        doorCeiling: (x, z, y) => world.doorCeilingAt?.(x, z, y) ?? null,
-      },
+      // third-person camera collision and spaces (src/player/worldCamera.ts)
+      camera: worldCamera(world),
     },
     input,
     events,

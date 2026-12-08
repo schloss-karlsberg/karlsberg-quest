@@ -35,6 +35,10 @@ The guided tour uses story beats. Surveyor quest history and pending payouts for
   `scripts/content-build/epilogue-deeds.mjs`.
 - History: the first `history` line is told at turn-in, the rest on „Erzähl mehr“ and in the
   journal, so put the most vivid, sourced line first.
+- A line may carry `"when": { "flag": "<story flag>", "eq": <value> }` or `"ne"`: it is spoken only
+  while the flag equals `eq`, or does not equal `ne` (an unset flag passes `ne`). Two lines with
+  opposite conditions are variants of one line and count as one for the history told at turn-in.
+  Variants of a history line carry the same `fact` (`q.k3.festsaal`: what was carried out of the hall).
 - Objectives (`type`): `kill`, `collect`, `reach`, `talk`, `room`, `examine`, `echo`, `calm`,
   `escort`, `survive`, `use`, `event`, `manual`. `after` orders them; `optional` + `bonus_xp` for bonus
   objectives. Spawns name enemy kinds from `src/rpg/enemies.ts`; positions must be inside the playable

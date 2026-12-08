@@ -319,25 +319,50 @@ export const FESTSAAL = {
   floor: 351.4,
 };
 
-/** Where the three things lie (local frame; the e2e and the story's highlight use them). */
-export function festsaalSpots(): { uhr: [number, number]; dukat: [number, number]; tuer: [number, number] } {
+/**
+ * Where along their walls Hanne (south, west of the door her handle came from), the clock's
+ * console (south, east of that door) and the ducat's ledge (east, A→B) stand.
+ */
+const FESTSAAL_HANNE_T = 0.32;
+const FESTSAAL_UHR_T = 0.7;
+const FESTSAAL_DUKAT_T = 0.16;
+
+/**
+ * Where the three things lie and where Hanne stands (local frame; interiors `festsaal.ts`, the
+ * story's placement of Hanne and the tests use them). All three are at the far end of the hall as
+ * seen from the door of the Prunktreppe in the north wall (the way in), inside what the camera
+ * sees through that door from the landing: Hanne with the handle to the right of the door it came
+ * from, the clock on its console under the pier glass to the left of it, the ducat on the ledge of
+ * the far left window. Nothing stands in a doorway (round 22: the console stood in the stair door,
+ * 0.5 m from the way out), the three are more than 3 m apart, so their prompts never overlap, and
+ * Hanne stands at the far side of the clock from the ducat: the camera of a player who walks up
+ * to the ducat from the room does not pass her (first hosted run: she stood beside its lens).
+ */
+export function festsaalSpots(): { uhr: [number, number]; dukat: [number, number]; tuer: [number, number]; hanne: [number, number]; griff: [number, number] } {
   const [A, B, Cc, D] = FESTSAAL.poly as [[number, number], [number, number], [number, number], [number, number]];
-  const lerp = (p: [number, number], q: [number, number], t: number): [number, number] => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-  const inward = (p: [number, number], q: [number, number], d: number): [number, number] => {
-    const cx = (A[0] + Cc[0]) / 2;
-    const cz = (A[1] + Cc[1]) / 2;
-    const m = lerp(p, q, 0.5);
+  const cx = (A[0] + Cc[0]) / 2;
+  const cz = (A[1] + Cc[1]) / 2;
+  /** The point at `t` along the wall p → q, `d` m towards the room's centre. */
+  const inward = (p: [number, number], q: [number, number], d: number, t = 0.5): [number, number] => {
+    const m: [number, number] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
     const l = Math.hypot(cx - m[0], cz - m[1]);
     return [m[0] + ((cx - m[0]) / l) * d, m[1] + ((cz - m[1]) / l) * d];
   };
-  void D;
-  // the clock on a console against the north wall (B→C), the ducat on the east ledge (A→B), the
-  // door Hanne's handle came from on the south wall (D→A)
-  const uhr = inward(B, Cc, 0.45);
-  const dukat = inward(A, B, 0.22);
-  const tuer = inward(FESTSAAL.poly[3]!, A, 0.12);
-  return { uhr, dukat, tuer };
+  // the room's doors are at the middle of the north, west and south walls
+  const uhr = inward(D, A, 0.5, FESTSAAL_UHR_T);
+  const dukat = inward(A, B, 0.24, FESTSAAL_DUKAT_T);
+  const tuer = inward(D, A, 0.12);
+  // Hanne a good step into the room, the handle in her hand towards its middle
+  const hanne = inward(D, A, 1.2, FESTSAAL_HANNE_T);
+  const griff = inward(D, A, 1.75, FESTSAAL_HANNE_T);
+  return { uhr, dukat, tuer, hanne, griff };
 }
+
+/**
+ * The green silk of the Festsaal's seats. Pale: under the fire's orange light the old dark green
+ * (0x3e6a4a) drew as black, and a canapé in the corner of the frame read as a black block.
+ */
+const SILK = 0x9dbb98;
 
 const festsaal: SetDef = {
   id: 'k3-festsaal',
@@ -357,7 +382,7 @@ const festsaal: SetDef = {
     // festsaal.ts places them on these spots during the fire night); here only the ledge
     {
       const [x, z] = spots.dukat;
-      k.place(x, y0 + 0.92, z, 0);
+      k.place(x, y0 + 0.92, z, face(degOf(cx - x, cz - z)));
       k.box(0.6, 0.05, 0.28, 0, 0, 0, 0xd8cfc0);
     }
     // the door without its handle: a pale outline where the brass was
@@ -392,13 +417,13 @@ const festsaal: SetDef = {
       }
     });
     {
-      // the toppled gilded chair
-      const x = cx - 1.2;
-      const z = cz + 1.6;
+      // the toppled gilded chair (in the north-west of the room, clear of Hanne's place)
+      const x = cx - 2.9;
+      const z = cz - 1.5;
       k.place(x, y0 + 0.3, z, 0.8, { z: 1.45 });
-      k.box(0.55, 0.08, 0.5, 0, 0, 0, 0x3e6a4a);
+      k.box(0.55, 0.08, 0.5, 0, 0, 0, SILK);
       k.box(0.6, 0.06, 0.55, 0, -0.06, 0, 0xc9a24a);
-      k.box(0.55, 0.6, 0.06, 0, 0, -0.25, 0x3e6a4a);
+      k.box(0.55, 0.6, 0.06, 0, 0, -0.25, SILK);
       for (const [sx, sz] of [[-0.25, -0.22], [0.25, -0.22], [-0.25, 0.22], [0.25, 0.22]] as const) k.box(0.04, -0.4, 0.04, sx, 0, sz, 0xc9a24a);
       // the chandelier on the floor: a gilt ring, crystal drops spilled round it
       const lx = cx + 1.0;
@@ -467,11 +492,12 @@ const festsaal: SetDef = {
     // west wall: the pale squares above the stacks they came from
     patch(Cc, D, 0.25, 2.35, 1.3, 1.0);
     patch(Cc, D, 0.65, 2.25, 1.15, 0.9);
-    // north wall: a pier glass over the clock console, two portraits the looters left (too big)
+    // north wall, either side of the stair door: two portraits the looters left (too big); south
+    // wall, east of the handle-less door: the pier glass over the clock console
     hang(B, Cc, 0.2, 2.25, 1.0, 1.3, 61);
     hang(B, Cc, 0.8, 2.3, 1.0, 1.3, 62, 0.04);
     {
-      const [x, z, deg] = onWall(B, Cc, 0.5, 0.15);
+      const [x, z, deg] = onWall(FESTSAAL.poly[3]!, A, FESTSAAL_UHR_T, 0.15);
       k.place(x, y0 + 1.05, z, face(deg));
       k.box(0.9, 1.95, 0.04, 0, 0.12, 0, 0x9fb4c0, undefined, 0.25);
       k.box(1.08, 0.12, 0.07, 0, 0.0, 0.01, GILT);
@@ -479,18 +505,18 @@ const festsaal: SetDef = {
       for (const sx of [-1, 1]) k.box(0.1, 2.2, 0.07, sx * 0.5, 0.0, 0.01, GILT);
       k.cone(0.22, 0.32, 0, 2.18, 0.01, GILT, 6);
     }
-    // south wall, beside the door: one more painting, hanging askew on one nail
-    hang(FESTSAAL.poly[3]!, A, 0.22, 2.2, 1.2, 0.9, 63, -0.12);
-    // two fauteuils by the console and a canapé under the portraits (green silk, gilt wood)
+    // west wall, in the corner: one more painting, hanging askew on one nail
+    hang(Cc, D, 0.85, 2.2, 1.2, 0.9, 63, -0.12);
+    // two fauteuils either side of the stair door and a canapé under the east portrait (green silk, gilt wood)
     const fauteuil = (x: number, z: number, deg: number) => {
       k.place(x, y0, z, face(deg));
-      k.box(0.62, 0.1, 0.56, 0, 0.38, 0, 0x3e6a4a);
+      k.box(0.62, 0.1, 0.56, 0, 0.38, 0, SILK);
       k.box(0.66, 0.06, 0.6, 0, 0.34, 0, GILT);
-      k.box(0.6, 0.62, 0.08, 0, 0.42, -0.26, 0x3e6a4a);
+      k.box(0.6, 0.62, 0.08, 0, 0.42, -0.26, SILK);
       k.box(0.66, 0.06, 0.1, 0, 1.04, -0.27, GILT);
       for (const sx of [-1, 1]) {
         k.box(0.06, 0.24, 0.5, sx * 0.31, 0.48, 0, GILT);
-        k.box(0.08, 0.04, 0.5, sx * 0.31, 0.72, 0, 0x3e6a4a);
+        k.box(0.08, 0.04, 0.5, sx * 0.31, 0.72, 0, SILK);
       }
       for (const [sx, sz] of [[-0.28, -0.24], [0.28, -0.24], [-0.28, 0.24], [0.28, 0.24]] as const) k.cyl(0.025, 0.02, 0.34, sx, 0, sz, GILT, undefined, 6);
     };
@@ -500,12 +526,13 @@ const festsaal: SetDef = {
       b.model('architecture.armchair', () => fauteuil(x, z, deg), { scale: 1.05 });
     }
     {
-      // the canapé along the south wall, east of the door
-      const [x, z, deg] = onWall(FESTSAAL.poly[3]!, A, 0.72, 0.5);
+      // the canapé along the north wall, in the corner east of the stair door: away from the three
+      // things (by the south wall it stood at the lens of a player in front of the ducat)
+      const [x, z, deg] = onWall(B, Cc, 0.14, 0.5);
       k.place(x, y0, z, face(deg));
-      k.box(1.7, 0.12, 0.62, 0, 0.36, 0, 0x3e6a4a);
+      k.box(1.7, 0.12, 0.62, 0, 0.36, 0, SILK);
       k.box(1.76, 0.06, 0.66, 0, 0.32, 0, GILT);
-      k.box(1.7, 0.55, 0.1, 0, 0.42, -0.28, 0x3e6a4a);
+      k.box(1.7, 0.55, 0.1, 0, 0.42, -0.28, SILK);
       k.box(1.76, 0.07, 0.12, 0, 0.97, -0.29, GILT);
       for (const sx of [-1, 1]) k.box(0.08, 0.3, 0.6, sx * 0.86, 0.4, 0, GILT);
       for (const sx of [-0.8, -0.27, 0.27, 0.8]) for (const sz of [-0.26, 0.26]) k.cyl(0.025, 0.02, 0.32, sx, 0, sz, GILT, undefined, 6);
@@ -518,14 +545,19 @@ const festsaal: SetDef = {
       const hx = mx + (cx - mx) * 0.75;
       const hz = mz + (cz - mz) * 0.75;
       const ceil = 355.5;
-      const yb = ceil - 1.75;
+      // Its lowest crystal hangs 2.9 m above the floor, like the rooms' own chandeliers
+      // (interiors/props.ts): clear of the walking camera's lens, 2.5 m up (round 22).
+      const low = y0 + 2.9;
+      const yb = low + 0.58;
       const kitLamp = !b.detailed;
       if (b.detailed) {
-        // detailed tiers: a CC0 brass-and-crystal candle chandelier on its chain
-        k.place(hx, ceil - 0.25, hz, 0.4);
-        b.model('architecture.chandelier', undefined, { scale: 1.6 });
+        // detailed tiers: a CC0 brass-and-crystal candle chandelier on its chain (1.04 m tall at scale 1)
+        const scale = Math.min(1.6, (ceil - 0.1 - low) / 1.04);
+        const top = low + 1.04 * scale;
+        k.place(hx, top, hz, 0.4);
+        b.model('architecture.chandelier', undefined, { scale });
         k.place(hx, 0, hz, 0.4);
-        k.cyl(0.015, 0.015, 0.3, 0, ceil - 0.3, 0, 0x8a6a2a, undefined, 4);
+        k.cyl(0.015, 0.015, ceil - top, 0, top, 0, 0x8a6a2a, undefined, 4);
       } else {
         k.place(hx, 0, hz, 0.4);
         k.cyl(0.015, 0.015, ceil - yb - 0.4, 0, yb + 0.4, 0, 0x8a6a2a, undefined, 4);
@@ -552,9 +584,9 @@ const festsaal: SetDef = {
       if (kitLamp) {
         for (let i = 0; i < 6; i++) {
           const a = (i / 6) * Math.PI * 2;
-          k.beam(Math.cos(a) * 0.45, yb + 0.02, Math.sin(a) * 0.45, Math.cos(a) * 0.12, yb - 0.38, Math.sin(a) * 0.12, 0.012, 0xdfe8ee);
+          k.beam(Math.cos(a) * 0.45, yb + 0.02, Math.sin(a) * 0.45, Math.cos(a) * 0.12, yb - 0.3, Math.sin(a) * 0.12, 0.012, 0xdfe8ee);
         }
-        k.cone(0.09, 0.22, 0, yb - 0.6, 0, 0xe8f0f4, 6, [Math.PI, 0, 0]);
+        k.cone(0.09, 0.2, 0, yb - 0.38, 0, 0xe8f0f4, 6, [Math.PI, 0, 0]);
       }
       b.glow(hx, yb + 0.1, hz, 1.6, new Color(0.9, 0.6, 0.28));
     }

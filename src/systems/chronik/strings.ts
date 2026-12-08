@@ -83,7 +83,7 @@ export const CHRONIK_DE: Record<string, string> = {
   'chronik.rondell.reminder': 'Löschen Sie die Laterne. Dann können wir hier lauschen.',
   'chronik.prompt.both': 'Untersuchen · gedrückt halten – Lauschen',
   'chronik.echo.abort': 'Die Erinnerung verweht.',
-  'chronik.echo.noted': 'Erinnerung notiert: {title}',
+  'chronik.noted': 'Notiert · Chronik · {title} ({key} → Codex)',
   'chronik.echo.caption': '[Leises Flüstern und Atmen]',
   'chronik.echo.whisper': '[Flüstern verklingt]',
 

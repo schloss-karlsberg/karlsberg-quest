@@ -64,6 +64,14 @@ addStrings('de', {
   'hunt.finale.eyes': '[Die Augen gehen aus, eins nach dem anderen]',
   'hunt.finale.silence': '[Stille]',
   'hunt.finale.return': '[Die Meute bringt dich in den Kreis zurück]',
+  // the horn at the Zwinger (chapter 4): the player blows the hunt off
+  // short: on touch the Aktion button carries these words; the rings and captions count the notes
+  'hunt.blow.prompt': 'halten – Horn blasen',
+  'hunt.blow.prompt.auto': 'Das Horn klingt',
+  'hunt.blow.note': '[Horn: lang – Ton {n} von {of}]',
+  'hunt.blow.broken': '[Der Ton bricht ab]',
+  'hunt.blow.done': '[Horn: drei lange Töne. Die Hunde legen sich. Abgeblasen.]',
+  'hunt.blow.auto': 'Du setzt das Horn an.',
   // K1 finale: lunges, the stand; K3: the kennel gates
   'hunt.lunge.first': '[Knurren – ein Hund duckt sich zum Sprung] Leertaste: ausweichen!',
   'hunt.lunge': '[Knurren – er springt gleich]',

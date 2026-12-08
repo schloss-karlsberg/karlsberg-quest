@@ -215,9 +215,11 @@ describe('Chapter 3 recovery', () => {
     expect(cues).toContain('festsaal:objects');
   });
 
-  it('counts only time spent in the July Festsaal toward the fallback', () => {
+  it('takes nothing only when Hanne’s visible gauge is full, however long the beat has run', () => {
     const flags = createInitialState().flags;
+    const meters: string[] = [];
     const story = harness([chapter], (action) => {
+      if (action.do === 'meter') meters.push(`${action.id}:${action.active}`);
       if (action.do === 'flag') {
         for (const [id, value] of Object.entries(action.set)) {
           if (value === null) delete flags[id];
@@ -225,20 +227,33 @@ describe('Chapter 3 recovery', () => {
         }
       }
     });
-    const hall = env({ era: '1793-07', room: 'B01.2.og-festsaal', flags });
+    flags['interior.room'] = 'B01.2.og-festsaal';
+    const hall = (meter?: number) => env({ era: '1793-07', room: 'B01.2.og-festsaal', flags, ...(meter === undefined ? {} : { meters: { 'k3.wahl': meter } }) });
     story.engine.goto('k3', 'k3_4');
-    story.engine.onEvent('room:enter', { roomId: hall.room });
-    story.engine.tick(12, hall);
-    story.engine.tick(60, env({ era: 'today', flags }));
-    story.engine.tick(15, env({ era: '1793-07', room: 'B01.1.eg-prunktreppe', flags }));
-    story.engine.tick(37, hall);
-    expect(story.slice.beatTime).toBe(49);
+    story.engine.onEvent('room:enter', { roomId: 'B01.2.og-festsaal' });
+    // Round 22: the old limit was 50 s of beat time from entry, with no gauge. Two minutes in the
+    // hall before the gauge runs (the lines are still spoken, or the player reads) take nothing.
+    story.engine.tick(12, hall());
+    story.engine.tick(108, hall());
     expect(story.slice.beat).toBe('k3_4');
     expect(flags['choice.k3.objekt']).toBeUndefined();
+    // The gauge starts after Hanne's and Laub's lines, in the same reaction.
+    expect(meters).toEqual(['k3.wahl:true']);
+    story.engine.tick(1, hall(0.99));
+    expect(flags['choice.k3.objekt']).toBeUndefined();
 
-    story.engine.tick(1, hall);
+    // Leaving the hall in July stops the gauge (it starts again on the way back in).
+    delete flags['interior.room'];
+    story.engine.tick(1, env({ era: '1793-07', room: 'B01.1.eg-prunktreppe', flags }));
+    expect(meters).toEqual(['k3.wahl:true', 'k3.wahl:false']);
+    flags['interior.room'] = 'B01.2.og-festsaal';
+    story.engine.tick(1, hall(0));
+    expect(meters).toEqual(['k3.wahl:true', 'k3.wahl:false', 'k3.wahl:true']);
+
+    story.engine.tick(1, hall(1));
     expect(flags['choice.k3.objekt']).toBe('nichts');
     expect(story.slice.beat).toBe('k3_5');
+    expect(meters.at(-1)).toBe('k3.wahl:false');
   });
 
   it('keeps the Festsaal choice and does not pay for it again after a checkpoint retry or chapter replay', () => {

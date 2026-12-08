@@ -9,6 +9,7 @@
  * Gentle mode +50 % time, Rauhnacht −30 % (bible chapter headers).
  */
 import type { MeterState } from './engine';
+import type { StoryFile } from './types';
 
 export const WRAPPED_METERS = ['oil', 'smoke', 'vergessen'] as const;
 export type WrappedMeter = (typeof WRAPPED_METERS)[number];
@@ -63,4 +64,30 @@ export function newMeter(id: string, o: Partial<MeterState> & { seconds?: number
   if (o.still !== undefined) m.still = o.still;
   if (o.era !== undefined) m.era = o.era;
   return m;
+}
+
+/**
+ * The ids of the gauges some `meter` action of these chapters marks `prominent` (shown as a chip
+ * at the top centre). Read from the content, not kept with the running gauge: the save format
+ * stays as it is, and a gauge loaded from a save is a chip from its first frame.
+ */
+export function prominentMeters(files: readonly StoryFile[]): Set<string> {
+  const out = new Set<string>();
+  const visit = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child);
+      return;
+    }
+    const o = node as Record<string, unknown>;
+    if (o.do === 'meter' && o.prominent === true && typeof o.id === 'string') out.add(o.id);
+    for (const child of Object.values(o)) visit(child);
+  };
+  for (const file of files) visit(file.beats), visit(file.on), visit(file.leave);
+  return out;
+}
+
+/** Seconds left on a story gauge at its plain rate (the chip's number). */
+export function meterLeft(m: Pick<MeterState, 'seconds' | 'value'>, mode: MeterMode): number {
+  return Math.max(0, 1 - m.value) * meterSeconds(m, mode);
 }

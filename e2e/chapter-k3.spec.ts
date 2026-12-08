@@ -76,7 +76,10 @@ test('chapter 3 replay from Pause leaves time to accept Peter’s chair quest', 
   expect(errors).toEqual([]);
 });
 
-/** W5 without a choice: after 40 s Hanne takes you by the arm, nothing is saved; that is no failure. */
+/**
+ * W5 without a choice: Hanne and Laub explain, then the gauge „Hanne wartet“ runs (90 s in the
+ * hall); when it is full Hanne takes you by the arm, nothing is saved; that is no failure.
+ */
 test('chapter 3: the Festsaal fuse runs out → "nichts", and the table stays empty', async ({ page }) => {
   test.setTimeout(ciScale(600_000));
   const errors = trackErrors(page);
@@ -101,14 +104,27 @@ test('chapter 3: the Festsaal fuse runs out → "nichts", and the table stays em
   });
   expect((await story(page)).beat).toBe('k3_4');
   expect(await page.evaluate(() => (window.kq as Any).interiors.festsaal().active)).toBe(true);
+  // the limit starts after the explaining lines and shows as a gauge
+  const lines = await page.evaluate(() => {
+    const k = window.kq as Any;
+    for (let i = 0; i < 90 && !k.story.meters()['k3.wahl']; i++) k.step(30);
+    return k.story.shown() as string[];
+  });
+  expect(lines).toEqual(expect.arrayContaining(['hanne.k3.05', 'laub.k3.festsaal_wahl']));
+  await expect(page.getByTestId('gauge-k3.wahl')).toContainText('Hanne wartet');
+  // the old silent limit (50 s after entry) has passed by now: nothing is taken yet
+  await page.evaluate(() => (window.kq as Any).step(51 * 60));
+  expect((await flags(page))['festsaal.took']).toBeUndefined();
+  expect((await story(page)).beat).toBe('k3_4');
   await page.evaluate(() => {
     const k = window.kq as Any;
-    k.step(51 * 60);
+    k.step(40 * 60);
     k.story.flush();
     k.step(10);
   });
   expect(await flags(page)).toMatchObject({ 'flag.k3_objekt': 'nichts' });
   expect((await story(page)).beat).toBe('k3_5');
+  await expect(page.getByTestId('gauge-k3.wahl')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -140,6 +156,10 @@ test('chapter 3: Continue on a fresh page restores the Festsaal floor and allows
     const k = window.kq as Any;
     const room = k.interiors.list().find((r: Any) => r.roomId === 'B01.2.og-festsaal');
     const handle = k.interiors.festsaal().spots.find((s: Any) => s.key === 'tuergriff');
+    // a step in front of the handle in Hanne's hand (she stands at the far end of the hall)
+    const hanne = k.npc.list().find((f: Any) => f.npc === 'hanne');
+    const d = Math.hypot(handle.x - hanne.x, handle.z - hanne.z);
+    k.interiors.enter('B01.2.og-festsaal', { x: handle.x + ((handle.x - hanne.x) / d) * 0.9, z: handle.z + ((handle.z - hanne.z) / d) * 0.9 });
     const p = k.ctx.player.position;
     k.ctx.player.yaw = Math.atan2(p.x - handle.x, p.z - handle.z);
     k.step(1);

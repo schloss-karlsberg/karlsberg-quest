@@ -3490,6 +3490,7 @@
     {
       "id": "k1_13",
       "title_de": "Die Seite",
+      "climax": true,
       "wake": {
         "x": 1817,
         "z": 76,
@@ -3555,6 +3556,7 @@
     {
       "id": "k1_14",
       "title_de": "Die Parforcejagd",
+      "climax": true,
       "wake": {
         "x": 1817,
         "z": 76,
@@ -3668,6 +3670,7 @@
     {
       "id": "k1_14b",
       "title_de": "Die Enge",
+      "climax": true,
       "wake": {
         "x": 1817,
         "z": 76,
@@ -3823,6 +3826,7 @@
     {
       "id": "k1_14c",
       "title_de": "Zum Wasser",
+      "climax": true,
       "wake": {
         "x": 1817,
         "z": 76,

@@ -170,6 +170,7 @@ export function validateStories(files: { file: string; story: StoryFile }[], ref
       if (b.resumeTimer !== undefined && (typeof b.resumeTimer !== 'boolean' || !b.timerWhile)) {
         err(file, where, 'resumeTimer: expected a boolean on a beat with timerWhile');
       }
+      if (b.climax !== undefined && typeof b.climax !== 'boolean') err(file, where, 'climax: expected a boolean');
       lines += checkActions(b.enter, file, `${where}:enter`, err, warn, refs, chapters);
       lines += checkActions(b.exit, file, `${where}:exit`, err, warn, refs, chapters);
       const rids = new Set<string>();
@@ -292,6 +293,9 @@ function checkCond(c: Condition | undefined, file: string, where: string, err: R
     }
     case 'notices':
       if (r.notices !== 'clear') err(file, where, "notices must be 'clear'");
+      break;
+    case 'fight':
+      if (r.fight !== 'over') err(file, where, "fight must be 'over'");
       break;
     case 'facing': {
       const q = r.facing as Record<string, unknown>;
@@ -498,6 +502,8 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         if (a.seconds !== undefined && (!isNum(a.seconds) || a.seconds <= 0)) err(file, where, 'meter seconds must be > 0');
         if (a.light !== undefined && (a.id !== 'oil' || typeof a.light !== 'boolean')) err(file, where, 'meter light requires a boolean on the oil meter');
         if (a.full !== undefined && !METER_FULL.has(a.full)) err(file, where, `meter: unknown full '${String(a.full)}'`);
+        if (a.prominent !== undefined && typeof a.prominent !== 'boolean') err(file, where, 'meter prominent must be true / false');
+        if (a.prominent === true && (a.id === 'oil' || a.id === 'smoke' || a.id === 'vergessen')) err(file, where, `meter '${a.id}' has its own gauge: prominent is for story gauges`);
         break;
       case 'echo':
         if (!isStr(a.id)) err(file, where, 'echo needs a clue id');

@@ -45,16 +45,45 @@ const FROST_CACHES: Readonly<Record<string, { x: number; z: number }>> = {
   'poi.k2-allee.4': { x: 1504, z: -802 },
 };
 
+/**
+ * Playtest round 22: the generator offsets a cache from the route polylines below, but the
+ * marker leads along the walk graph, and in 1796 that passed 2 m from two caches and 10 m from a
+ * third: their guards met every player on the main route. These stand where the marker route
+ * stays outside the guards' notice (their kind's radius, the 4.5 m they spread over and their
+ * escorts'; `tests/travel-cache-margin.test.ts` walks the legs). Ids and loot stay as saved.
+ */
+const ROUTE_CACHES: Readonly<Record<string, { x: number; z: number }>> = {
+  'poi.k4-west.1': { x: 398, z: -936.3 },
+  'poi.k4-hinauf.2': { x: 721.4, z: -905.9 },
+  'poi.k4-standpunkt.1': { x: 1336.8, z: -1279.6 },
+};
+
+const MOVED_CACHES: Readonly<Record<string, { x: number; z: number }>> = { ...FROST_CACHES, ...ROUTE_CACHES };
+
+/** A cache that stands somewhere else than older saves recorded its guards and supplies. */
+export function isMovedCache(poi: Pick<Poi, 'id' | 'kind'>): boolean {
+  return poi.kind === 'cache' && !!MOVED_CACHES[poi.id];
+}
+
 // Keep the Wegstein clear of the Karlslust patrol without changing the saved POI sequence. The
 // spot must pass the generator's own checks (KEEP_CLEAR, spacing, terrain), or the stone is dropped:
 // the meadow west of the Schwanenweiher, 30 m from the last Irrlichter and 40 m from the hounds.
 const KARLSLUST_SHRINE = { x: 1820, z: 248 };
 
+/**
+ * Tier of a cache's guards: the chapter's, except Steinfresser, which stand at the tier of the
+ * marker route's own (playtest round 22: a tier-4 pair beside the way uphill hit harder than the
+ * Steinbrecher that follows it).
+ */
+export function cacheGuardTier(poi: Pick<Poi, 'chapter' | 'enemy'>): number {
+  return poi.enemy === 'steinfresser' ? Math.min(2, CHAPTER_TIER[poi.chapter]) : CHAPTER_TIER[poi.chapter];
+}
+
 export function cacheGuardSpawn(poi: Poi): SpawnRequest {
   const frost = !!FROST_CACHES[poi.id];
   return {
     group: poi.id, kind: poi.enemy ?? 'nebelling', x: poi.x, z: poi.z, era: poi.era,
-    count: poi.count ?? 2, radius: 4.5, tier: CHAPTER_TIER[poi.chapter],
+    count: poi.count ?? 2, radius: 4.5, tier: cacheGuardTier(poi),
     leash: frost ? 22 : 30,
     ...(poi.id === 'poi.k2-allee.1' ? { escorts: [], wave: [] } : {}),
   };
@@ -242,7 +271,7 @@ export function generatePois(routes: readonly Route[] = ROUTES, opts: PoiOptions
       }
       if (lore) poi.lore = lore;
       const detour = poi.id === 'poi.k1-karlslust.2' ? KARLSLUST_SHRINE :
-        kind === 'cache' ? FROST_CACHES[poi.id] : undefined;
+        kind === 'cache' ? MOVED_CACHES[poi.id] : undefined;
       if (detour && !clear(detour.x, detour.z, route.era, route.gap)) continue;
       if (detour) Object.assign(poi, detour);
       out.push(poi);

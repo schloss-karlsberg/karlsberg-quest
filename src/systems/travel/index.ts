@@ -39,7 +39,7 @@ import { type MapModel, injectTravelCss, renderMap } from './map';
 import { SURVEY_POINTS, TRIPOD_SEED_BASE, type SurveyPoint, announceFor, cardMayTakeE, knownPoints, mayActivate, nearestPoint, isOpenWater, openingQuiet, OPENING_QUIET, openingTravelPoint, pointById, travelBlock, wayLineBlocked, wayStartBlocked } from './points';
 import { type QuietGate, hideWhileQuiet } from '../../core/quiet';
 import { LAUF_DELAY, LAUF_RISE, laufschrittTarget } from './laufschritt';
-import { CHAPTER_TIER, type Poi, cacheGuardSpawn, cacheLoot, generatePois, poiXp } from './pois';
+import { CHAPTER_TIER, type Poi, cacheGuardSpawn, cacheLoot, generatePois, isMovedCache, poiXp } from './pois';
 import { anchorInRange, shiftAnchor } from '../story/shiftAnchor';
 import { MAP_HINT_LINE, TRAVEL_DE } from './strings';
 import { Trail } from './trail';
@@ -111,7 +111,6 @@ declare module '../../debug/hooks' {
   }
 }
 
-const isFrostCache = (poi: Poi): boolean => poi.kind === 'cache' && poi.id.startsWith('poi.k2-allee.');
 
 const POI_BUILD = 190;
 const POI_DROP = 230;
@@ -609,7 +608,7 @@ class Travel {
       if (poi.kind === 'cache' && !done) {
         const saved = ctx.state.state.systems.combat?.groups[poi.id];
         // Older autosaves could record the last guard's kill before the cache payout.
-        if (d < GUARD_SPAWN && isFrostCache(poi) && saved && isCleared(saved)) {
+        if (d < GUARD_SPAWN && isMovedCache(poi) && saved && isCleared(saved)) {
           this.openCache(poi);
           continue;
         }
@@ -1156,6 +1155,15 @@ class Travel {
       const poi = this.pois.find((p) => p.id === group);
       if (poi && poi.kind === 'cache') this.openCache(poi);
     });
+    // The story offers the way back by map (k4_3: from the Westblick to Soll at the Taleingang):
+    // the point is known from then on, without Laub's own announcement on top of the story's line.
+    ev.on('story:cue', ({ id, data }) => {
+      if (id !== 'travel:announce') return;
+      const point = pointById(typeof data?.['point'] === 'string' ? data['point'] : '');
+      if (point && !point.known && !this.slice.activated.includes(point.id) && !this.slice.announced.includes(point.id)) {
+        this.slice.announced.push(point.id);
+      }
+    });
     ev.on('objective:set', ({ id }) => {
       if (id === 'tour.reh') this.clearSprintTip();
       if (id === 'k1.rock.caught') this.quietSprintTip();
@@ -1184,10 +1192,10 @@ class Travel {
       this.hideCard();
       this.dropAllVisuals();
       this.guards.clear();
-      // Bring saved guards and uncollected supplies along with the two moved caches.
+      // Bring saved guards and uncollected supplies along with the moved caches.
       const { combat, progression } = this.ctx.state.state.systems;
       for (const poi of this.pois) {
-        if (!isFrostCache(poi)) continue;
+        if (!isMovedCache(poi)) continue;
         if (this.slice.done.includes(poi.id)) {
           cacheLoot(poi.id).forEach((_item, i, items) => {
             const pickup = progression?.placed?.[`${poi.id}.${i}`];

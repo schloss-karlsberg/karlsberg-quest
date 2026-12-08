@@ -34,6 +34,16 @@ separately for routes with a spec in `scripts/content-build/routes/`. Placeholde
 A beat with `timerWhile` can set `resumeTimer: true` to keep its counted seconds on Continue.
 Older saves without gated clock progress and checkpoint retries start that timer at zero.
 
+A beat can mark itself a climax with `"climax": true` (a reveal, a boss arrival, a chase, a timed
+choice, the finale, the endings). While it runs, the level card, the quest payout card and a
+standalone skill card wait and come up whole once the story is in a beat without the mark; a card
+already on screen stays. Pages the player opens, quest banners and toasts are not held. A quest
+that is ready when its turn-in person is addressed is handed over in that person's own lines, with
+no turn-in card and no „Übergeben“ button. Mark short beats that are the moment itself, and leave
+an unmarked beat after them for the held cards. Do not mark a beat with open ground and side quests
+in it: `k3_2` (the Strohmann) stays unmarked, or a Kabinett payout would wait through `k3_3`–`k3_5`. Marked today: `k1_13`–`k1_14c`, `k2_8`, `k2_10`,
+`k2_11`, `k3_3`–`k3_5`, `k3_8`, `k4_6`, `k4_9`–`k4_13b`, `e1`–`e3`.
+
 ## Chapter ids and the numbers on the cards
 
 The player sees five numbered chapters. The ids in files, saves, quests, clues and voice clips are
@@ -108,7 +118,7 @@ The small authoring fixtures and the campaign regression run in
 | `dev?` | dev chapter: loaded only with the URL switch of that name, and a new game then starts in it |
 | `leave?` | actions run once when the story leaves the chapter for another, whichever way (last beat, chapter list, debug jump): the tour sends its group home and lifts its rules (no combat, Laub silent) |
 | `on?` | chapter-wide reactions `{id, when, do, repeat?, cooldown?, sameEra?}` (`cooldown`: with `repeat`, not again within that many seconds; `sameEra`: see below) |
-| `beats` | `{id, title_de?, enter?, complete, exit?, next?, checkpoint?, wake?, on?, placeholder?}` |
+| `beats` | `{id, title_de?, enter?, complete, exit?, next?, checkpoint?, wake?, on?, placeholder?, climax?}` |
 
 Starting or replaying a chapter resets reaction cooldowns and rising-edge state.
 
@@ -180,7 +190,9 @@ Queued and active lines from those reactions also expire. K2 uses it for Jost's 
 parforce pack never spawns in the present.
 
 **Chapter 3 recovery.** The Festsaal restages its objects while the choice is still open in July
-1793. The fallback counts 50 seconds spent in the upper Festsaal in that era. A saved
+1793. Hanne's and Laub's lines explain the choice; then the gauge `k3.wahl` („Hanne wartet“, 90 s,
+`prominent`) runs while the player is in the upper Festsaal in that era, and takes `nichts` when it is full.
+Leaving the hall stops the gauge, and it starts again on the way back in. A saved
 `choice.k3.objekt` restores `festsaal.took` on load. A checkpoint retry or chapter replay keeps the
 completed choice and its original charm payout. The choice beat releases Hanne for the gate
 turn-in when it exits. The garden, gate and kennel beats reassert the same jaguar spawn in July
@@ -228,6 +240,7 @@ does when the departure scene closes. Clue discovery and quest credit require a 
 | `photo {within?}` | photo mode is open, or closed less than `within` s ago (game time) — e.g. a beat `timerWhile` that must not run out under the lens (tour t10) |
 | `facing {x, z, within?}` | the view heading is within `within` degrees (default 30) of the bearing to x/z, whatever the pitch: the tour's look prompt at the car park (t2) |
 | `notices: "clear"` | no card, notice or page is on the shared slot or waiting for it: the tour's last beat (t20) waits on it, with a timer beside it, so its completion card is read before the next title card |
+| `fight: "over"` | no enemy has the player (combat's `combat:state`): Laub's remark after the Prunktreppe waits on it beside the kill count, so it is not spoken while something still strikes |
 | `speed {gte?, lte?}` | the player's speed in m/s (walk 3.2, sprint 6.2; 0 while flying) — e.g. the guard who calls out runners |
 | `all`, `any`, `not` | combinations |
 | `manual` | never (only `kq.story.skip()`) |
@@ -256,8 +269,8 @@ except `say/shift/teleport/card/sound/toast/cue/chronik/ending/echo/grant`).
 | `cue`, `chronik`, `unlock`, `ending`, `autosave` | `cue {id, data?}` | `story:cue`, open the board, map table, endings. `cue menagerie:spawn` with `data {animal, x, z, id?, heading?, count?, era?}` places escaped animals. `menagerie:clear {id?, keepProgress?}` removes them and clears their partial flares by default. |
 | `choice` | `id, prompt, note?, options[], seconds?, fallback?, modal?` | see below |
 | `npc` | `op: spawn \| despawn, npc, x?, z?, room?, era?, yaw?, chapter?, topics?, mood?, pose?, look?` | place / remove a person (`npc:spawn` / `npc:despawn`; drawn solid, `look: "ghost"` makes it a translucent apparition and is required for `pose: "kneel"`; x/z default to the player (on the player's storey), era to the current one, chapter to the running one; `room` = a palace room id: its centre and its storey, upstairs too; `npc: "*"` removes all) |
-| `meter` | `id, active, seconds?, label?, full?, text?, lossless?, still?, intensity?, center?, radius?` | see below |
-| `echo` | `id` | play a Chronik echo (`echo:play`) |
+| `meter` | `id, active, seconds?, label?, full?, text?, lossless?, still?, prominent?, intensity?, center?, radius?` | see below; `prominent` (story gauges): a chip at the top centre with the seconds left, for a limit the player must not miss |
+| `echo` | `id` | play a Chronik echo (`echo:play`). Heard out, it is filed in the Chronik with a receipt; only the first memory of a save opens its transcript as a page (docs/ACTION-RPG.md §8.5) |
 | `memorial` | `id, active?, x?, z?, r?, era?, room?` | a memorial place: no barks there (`memorial:set`; `room` = catalogue id, full id or building) |
 | `readings` | `fill: "offen", cases?` | every reading without an answer becomes `offen` ("Leer lassen") |
 | `quest` | `op: offer \| start \| progress \| complete \| fail \| reset, id, objective?, n?, afterShift?` | Action-RPG: `quest:command` to the quests system (`offer`: the giver shows `!`; `start`: active at once; `progress`: +n on an objective, for `manual` objectives). A deadline with `afterShift: true` waits for the preceding era shift to finish. One-shot on resume unless `onResume` |

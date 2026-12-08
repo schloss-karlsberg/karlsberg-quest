@@ -33,6 +33,13 @@ export interface QuestLine {
    * history line that states a fact). Same shape as pack dialogue sources.
    */
   sources?: { url: string; label: string; note?: string }[];
+  /**
+   * Speak this line only while a story flag holds: it equals `eq`, or (with `ne`) it does not
+   * equal `ne` (an unset flag passes `ne`). Two lines with opposite conditions are variants of one
+   * line: Hanne's thanks after the Festsaal names what the player carries, or that they carry
+   * nothing (`flag.k3_objekt`, round 22). Without it the line is always spoken.
+   */
+  when?: { flag: string; eq?: FlagValue; ne?: FlagValue };
 }
 
 /** A history line told at turn-in: a fact in the giver's words, linked to its codex card. */

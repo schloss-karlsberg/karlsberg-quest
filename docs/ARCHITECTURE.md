@@ -247,7 +247,11 @@ steps: `blocked` (footprints, solids and interior walls from the knee to 3.4 m o
 the allocation-free `FootprintCollider.hits` / `PlanQuery.hits`; a solid with a `top` below the
 lens is passed over) and `space` (`world.spaceAt`:
 −1 outdoors, a room index, −2 a door reveal / wall mass; the boom never leaves the character's
-space, so no lens through a door, the Durchfahrt or into a stair block) end it; terrain does not:
+space, so no lens through a door, the Durchfahrt or into a stair block; the one exception is
+`doorView`, interiors' `doorViewAt`: through the double door of a `festsaal` room the lens may
+stay up to 2.8 m beyond the opening, inside its width, and a boom whose shoulder side ends at the
+jamb swings in behind the head, so the camera follows the player through that door; the game
+and the tests wire all of these hooks through `src/player/worldCamera.ts`) end it; terrain does not:
 rising ground **cranes** the boom up (the lift `max(deficit / t) · length`, ≤ 2.6 m, else the boom
 ends where it still fits) → in at once, out gently → an enemy within 1.3 m of the lens lifts it
 over the body (≤ 1.3 m) → ground and ceiling clamps → the view is the player's yaw and pitch with
@@ -440,7 +444,10 @@ pauses any card already up until the finger releases the stick.
 
 **Card discipline** (`src/ui/cards.ts`, `ctx.ui.cards`). The clue card (a modal field-book page,
 `cards.modal('clue:<id>', open)`) goes in front of a card or notice, whose countdown pauses until
-the page closes. Clue pages queue behind each other, 0.35 s apart. Cards ask for the slot every frame
+the page closes. Since round 22 the Chronik opens it for reading matter and for the first find and
+first memory of a save; other finds leave a `receipt` toast and emit `chronik:noted`, which makes
+the Codex open on its Chronik list (docs/ACTION-RPG.md §8.5). A story beat marked `climax` sets
+`cards.climax`, which refuses the level, payout and skill cards until the beat is over (§10 there). Clue pages queue behind each other, 0.35 s apart. Cards ask for the slot every frame
 (`cards.claim('reward' | 'level' | 'skill')`, `cards.release(…)` when gone). The slot is *held*
 while `hud.inAction` (a fight + 3 s, a chase, a boss reveal, being knocked down, a staged climax
 while it plays, no linger — the memory's own page comes right after: the fx `StageDirector`'s
@@ -956,6 +963,8 @@ chronik ──echo:start / echo:line / echo:end──▶ fx/stage (staged memori
 story ──story:cue 'k2-frost' / 'k2-thaw' / 'k2-candle' / 'k4-quader' / 'end-prints' / 'k1-papers' / 'frost-breath' / 'stage-off'──▶ fx/stage
 story ──story:cue 'bussole:jolt {x,z|bearing,hold}' / 'bussole:tick {hold}' / 'bussole:open'──▶ story ObjectiveView (the HUD Bussole)
 story ──story:cue 'hunt:tableau' {kind: lie|eyes|rest|off}──▶ hunt (W8: the pack lies down; the endings)
+story ──story:cue 'hunt:blow' {tableau?}──▶ hunt (k4_13b: the player blows three long notes; hunt answers `hunt:blow {phase, n}`, hook `kq.hunt.blow()`)
+story ──story:cue 'travel:announce' {point}──▶ travel (a survey point becomes known without the walk: the way back from the Westblick)
 story ──menagerie:spawn / story:cue 'menagerie:spawn'──▶ menagerie (escaped animals, per era)
 chronik (clue card) ──chronik:open──▶ quests (opens the Codex page)
 chronik ──clue:found / echo:start──▶ fx (pushes the Steinfraß back), story (beat conditions)
@@ -1431,7 +1440,8 @@ Round-4 (polish: set dressing) integration rules:
   leaves or its era ends, and is not drawn beyond the people draw limit (`drawnAt`, 60 m / back at
   58 m). A model that fails to load is a capsule. Ghost (`figure.ts` `GhostFigure`, below) is the
   deliberate apparition and the only look that kneels (`kneels`); the story uses it once, for the
-  old Pikeur at the kennel today (k4_13). `kq.npc.list()` reports each figure's `look`.
+  old Pikeur at the kennel today (k4_13). `kq.npc.list()` reports each figure's `look`, and `lens`:
+  what the third-person lens leaves of a solid body (1 = whole; `e2e/festsaal-choice.spec.ts`).
 - `npc:spawn {npc, x, z, era?, yaw?, chapter?, topics?, mood?, room?, y?, pose?}` / `npc:despawn {npc}`
   (`pose: 'kneel'`: down on one knee — legs folded in the figure shader (`uKneel`), the figure
   lowered by the knee height; asked about `namen` he scratches the hound before him)
@@ -1873,8 +1883,12 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   (`beams.ts`: they tip at one end, swing, fall and lie glowing; no collider; reduced motion: just
   there). The Festsaal choice (K3, `festsaal.ts`): story cue `festsaal:objects {room}` places four
   things — the handle in Hanne's hand, the ducat on the sill, the gilt clock on its console, the
-  way out at the door — each with a glint drawn after the smoke (in `B01.2.og-festsaal` the clock
-  and the ducat stand on the world set's console / ledge: `festsaalSpots(…, anchors)`); facing one in reach shows
+  way out on the threshold of the stair door — the three things each with a glint, a still column
+  of light and a floor ring drawn after the smoke (in `B01.2.og-festsaal` the clock, the ducat and
+  the handle are on the world set's console, ledge and in Hanne's hand: `festsaalSpots(…, anchors)`).
+  `festsaalOffer` (pure): the nearest thing within `ITEM_REACH` 1.5 m is offered whichever way the
+  player looks; else the way out, within 1.5 m of the door, to a player who has been `EXIT_AFTER`
+  2.5 m into the room and looks towards the door. The offer shows
   „E – …“ (`e.owner` flag: the Chronik and Hanne (`npc.hush`) leave E alone), E sets
   `festsaal.took` = tuergriff | dukat | uhr | nichts; `festsaal:clear` removes them. Hooks
   `kq.interiors.festsaal()` / `festsaalTake(key)`. Cleared on `threat:configure {fire, active:false}`
@@ -1961,9 +1975,12 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   menagerie (barred cages with name plates, the iron bear boxes, a paddock, "Menagerie" / "Bären" /
   "Das Rund" boards), the Festsaal on 28 July 1793 (the ledge and the spots for the clock and
   the ducat — the pickups themselves are interiors' `festsaal.ts` — the handle-less door, stacked paintings, a toppled chair, the fallen chandelier; round
-  3: two portraits and a pier glass on the north wall, an askew painting by the door, pale patches
-  where the stacked ones hung, two fauteuils and a canapé, the second chandelier still hanging with
-  burning candles; not solid — upper floor) and the Zwinger today (kennel footings in two rows with
+  3: two portraits on the north wall either side of the stair door, an askew painting in the west
+  corner, pale patches where the stacked ones hung, two fauteuils and a canapé, the second
+  chandelier still hanging with burning candles, its lowest crystal 2.9 m up; round 22: the pier
+  glass and the clock's console on the south wall east of the handle-less door, Hanne's place
+  west of it, the ducat's ledge at the southern window, the canapé by the north wall, pale seat
+  silk, `festsaalSpots()`; not solid — upper floor) and the Zwinger today (kennel footings in two rows with
   thresholds and posts, not solid (the finale walks there), enamel bowls in a row, straw, the old kennel, a board "Hier
   standen die Hundezwinger", three lanterns). `ehrenhof-weg` (1789–1793-07): a finger post in the
   corner where the Corps de logis meets the north wing ("Zum Garten — durch die Durchfahrt") and
@@ -2494,7 +2511,7 @@ card, sound, toast, cue, chronik, ending, echo, grant):
 | `skill` | `id: relief \| kartograf \| baumeister \| roentgen \| spurenleser, tier` | unlock card (+ Laub once `story.laub`) |
 | `give` / `grant` | `clue \| noun \| item, kind?, toast?` / `clue, card?` | inventory (no nouns!) / Chronik discovery (nouns, facts); `card: true` shows the clue card |
 | `npc` | `op: spawn \| despawn, npc (hanne, jost, soll, … \| *), x?, z?, room?, era?, yaw?, chapter?, topics?, mood?, pose?, look?` | a person (solid; `look: 'ghost'` for an apparition) + conversation from pack `npc:talk` lines |
-| `meter` | `id: oil \| smoke \| vergessen \| <custom>, active, seconds?, label?, full?: return \| caught \| none, text?, lossless?, still?, intensity?, center?, radius?` | timers on game time |
+| `meter` | `id: oil \| smoke \| vergessen \| <custom>, active, seconds?, label?, full?: return \| caught \| none, text?, lossless?, still?, prominent?, intensity?, center?, radius?` | timers on game time; a custom gauge with `prominent` is a chip in the top-centre dock (`.kqs-wait`: hourglass, draining bar, „label · seconds“, hatched in the last quarter; at the top centre at every keyboard size, in the court chip's slot on a phone) instead of the bar under the tracker; `prominentMeters` reads the ids from the story files, nothing is added to the save |
 | `echo` | `id` | play a Chronik echo |
 | `memorial` | `id, active?, x?, z?, r?, era?, room?` | no barks there |
 | `readings` | `fill: "offen", cases?` | fill empty readings |

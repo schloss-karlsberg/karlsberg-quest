@@ -26,6 +26,21 @@
       ]
     },
     {
+      "id": "baumagazin-balsam",
+      "when": {
+        "all": [
+          { "not": { "flag": "k4.baumagazin_balsam" } },
+          { "quest": { "id": "q.k4.karren", "state": "done" } },
+          { "not": { "quest": { "id": "q.k4.baumagazin", "objective": "fresser", "gte": 3 } } },
+          { "enter": { "x": 496, "z": -842, "r": 14, "era": "1796" } }
+        ]
+      },
+      "do": [
+        { "do": "flag", "set": { "k4.baumagazin_balsam": true } },
+        { "do": "item", "item": "item.balsam", "count": 1 }
+      ]
+    },
+    {
       "id": "steinfrass",
       "repeat": true,
       "when": { "all": [{ "era": "1796" }, { "flag": "k4.frass" }] },
@@ -259,7 +274,7 @@
     },
     {
       "id": "fresser-tal",
-      "when": { "quest": { "id": "q.k4.karren", "objective": "fresser", "gte": 3 } },
+      "when": { "all": [{ "quest": { "id": "q.k4.karren", "objective": "fresser", "gte": 3 } }, { "fight": "over" }] },
       "do": [
         {
           "do": "say",
@@ -422,7 +437,16 @@
           "text": "Zurück in die Gegenwart. Also in Ihre Vergangenheit. Also in meine Zukunft. Ich hasse diese Grammatik.",
           "delay": 0.8
         },
-        { "do": "flag", "set": { "barks.quiet": false }, "delay": 9 }
+        { "do": "cue", "id": "travel:announce", "data": { "point": "taleingang" } },
+        {
+          "do": "say",
+          "id": "laub.k4.x.rueckweg",
+          "speaker": "laub",
+          "text": "Soll sitzt unten am Taleingang, im Baumagazin. Den Weg dorthin kennen Sie schon. Die Karte bringt Sie hin, wenn Sie ihn nicht zweimal gehen wollen.",
+          "delay": 0.6
+        },
+        { "do": "toast", "action": "map", "text": "Schnellreise: {key} drücken, Reisepunkt „Taleingang“ wählen, dann „Hinreisen“.", "ms": 8000, "delay": 0.4 },
+        { "do": "flag", "set": { "barks.quiet": false }, "delay": 5 }
       ]
     },
     {
@@ -526,6 +550,7 @@
     {
       "id": "k4_6",
       "title_de": "Der Steinbrecher",
+      "climax": true,
       "checkpoint": "k4_5",
       "enter": [
         { "do": "quest", "op": "start", "id": "q.k4.steinplatz", "onResume": true },
@@ -697,6 +722,7 @@
     {
       "id": "k4_9",
       "title_de": "Die Meute treibt",
+      "climax": true,
       "wake": {
         "x": 1383,
         "z": -1477,
@@ -770,6 +796,7 @@
     {
       "id": "k4_10",
       "title_de": "Die Frage",
+      "climax": true,
       "on": [],
       "complete": { "quest": { "id": "q.k4.standpunkt", "state": "done" } },
       "enter": [{ "do": "anchor", "to": null }, { "do": "threat", "kind": "pack", "active": false }]
@@ -777,6 +804,7 @@
     {
       "id": "k4_11",
       "title_de": "Zum Zwinger",
+      "climax": true,
       "enter": [
         { "do": "flag", "set": { "combat.disabled": true } },
         { "do": "look", "time": "night" },
@@ -787,6 +815,7 @@
     {
       "id": "k4_12",
       "title_de": "Sich stellen",
+      "climax": true,
       "checkpoint": "k4_11",
       "enter": [
         { "do": "flag", "set": { "combat.disabled": true } },
@@ -861,6 +890,7 @@
     {
       "id": "k4_13",
       "title_de": "Jost",
+      "climax": true,
       "checkpoint": "k4_11",
       "enter": [
         { "do": "flag", "set": { "combat.disabled": true } },
@@ -889,9 +919,39 @@
       "complete": { "quest": { "id": "q.k4.stellen", "state": "done" } },
       "exit": [
         { "do": "toast", "text": "Das Horn – Mundstück zuerst. Kalt und echt.", "ms": 4200 },
-        { "do": "flag", "set": { "flag.horn": true } },
-        { "do": "say", "line": "jost.k4.08", "delay": 1 },
-        { "do": "npc", "op": "despawn", "npc": "pikeur", "delay": 2 },
+        { "do": "flag", "set": { "flag.horn": true } }
+      ]
+    },
+    {
+      "id": "k4_13b",
+      "title_de": "Abblasen",
+      "climax": true,
+      "checkpoint": "k4_11",
+      "enter": [
+        { "do": "flag", "set": { "combat.disabled": true, "flag.horn": true } },
+        { "do": "objective", "id": "k4.horn", "text": "Am Zwinger das Horn blasen: drei lange Töne", "x": 1216, "z": -1571 },
+        {
+          "do": "cue",
+          "id": "hunt:blow",
+          "data": { "tableau": { "kind": "rest", "n": 5, "x": 1216, "z": -1571, "r": 5, "face": 30, "near": { "x": 1218.4, "z": -1565.2 }, "nearHeading": 120 } },
+          "onResume": true
+        }
+      ],
+      "on": [
+        { "id": "jost-hilft", "when": { "event": "hunt:blow", "match": { "phase": "nudge" } }, "do": [{ "do": "say", "line": "jost.k4.09" }] },
+        {
+          "id": "abgeblasen",
+          "when": { "event": "hunt:blow", "match": { "phase": "done" } },
+          "do": [
+            { "do": "objective", "text": null },
+            { "do": "say", "line": "jost.k4.08", "delay": 1.2, "wait": true },
+            { "do": "flag", "set": { "k4.abgeblasen": true }, "delay": 0.6 }
+          ]
+        }
+      ],
+      "complete": { "flag": "k4.abgeblasen" },
+      "exit": [
+        { "do": "npc", "op": "despawn", "npc": "pikeur", "delay": 1 },
         { "do": "cue", "id": "hunt:tableau", "data": { "kind": "off" } },
         { "do": "memorial", "id": "k4.zwinger", "active": false }
       ]

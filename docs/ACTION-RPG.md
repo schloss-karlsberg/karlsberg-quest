@@ -97,6 +97,7 @@ cuts ferns and grass, and chestnuts can be thrown from the first one picked up (
 | **Kastanie werfen** (§7.1) | **F**: hold shows the arc and the landing ring, letting go throws; a tap throws at once | Needs a chestnut in the pack. Touch: the „Kastanie“ button in the thumb arc, shown with the count while there are chestnuts. |
 | **Fähigkeiten** (abilities, §4.2): Ausfall · Erdstoß · Wirbel | **T** · **Z** (Y on a US layout) · **U** | Unlocked at levels 2 · 4 · 6; one row of free keys; a HUD slot each with a cooldown ring |
 | Talk / examine / pick up / listen (hold) | **E** | Accept / turn in quests in the conversation |
+| **Das Horn blasen** (Chapter 5, at the Zwinger) | **hold E** (touch: hold Aktion) | Three long notes, 2.2 s each. One long hold blows all three; a note let go early breaks off and is blown again (§11.4) |
 | **Pause** | **Esc** or tap Pause | Aufgaben, Codex, Sammlungen (including Funde), Ausrüstung & Talente, Karte, Album and Kapitel. I opens Ausrüstung & Talente directly. |
 | Lantern | L | |
 | Era shift | Q (at an anchor), hold Q to return | Kept |
@@ -263,6 +264,19 @@ telegraphs ×1.4, one attacker at a time, enemy HP ×0.75.
 - **Rhythm**: besides the two tokens, a blow may only *land* ≥ 0.85 s after the previous one
   (1.3 s gentle) and wind-ups start ≥ 0.45–0.75 s apart, so a pack's blows come one after another and
   each can be read and dodged (unit-tested: no two blows within 0.5 s).
+- **Steinfresser take turns** (playtest round 22): two Steinfresser blows land at least 2.4 s apart
+  (`ATTACK_GAP.stoneLand`), the fist comes every 2.8 s, the stomp every 7 s with a 1.4 s wind-up and
+  a 3.8 m ring, and after each blow the Steinfresser needs 1.3 s to pull its fist out of the ground
+  (`STONE_RECOVER`). That recovery is the opening a Wuchthieb fits into (§5.1).
+- **Inside the palace** (playtest round 22): while the player is in a room, the rooms' walls hold
+  enemies as they hold the player (`SimWorld.wallAt`, the collider's probe at the enemy's own
+  storey): no step, knock-back, blink, slip or body push goes through a wall, flyers included. An
+  enemy keeps to the floor under its feet (`heightAt` with its height as the hint), a group
+  declared in a room steps out on that room's floor (`roomFloor`), a spawn spot a wall stands in
+  is pulled towards the group's centre (`clearSpot`), and reinforcements out of the fog rise on the
+  player's floor with no wall between. An idle enemy does not notice the player through a wall
+  (`inSight`, five looks a second), and a bolt ends at a wall. A bar is hidden while a wall stands
+  between the lens and its enemy (checked five times a second per enemy, `barInSight`).
 - **Retreat and return**: hit-and-run kinds (Streuner, Mahnbrief, Raffschatten, Nebelling) back off for
   0.55–0.95 s after ~60 % of their strikes and come back from a shifted angle.
 - **Alert**: one member noticing you wakes the whole pack and its escort; the elite calls („Der
@@ -279,7 +293,12 @@ dich niedergeworfen.") → wake at the beat's `wake` place / the chapter checkpo
 level third-person view with the smoothing settled and the player's chosen zoom kept
 (`Player.resetView`, round thirteen R13-9).
 Quest progress, items and XP carry through a knockout. Only surviving encounter members can
-rematerialise after a knockout or era shift. Surviving regular enemies can return at full health.
+rematerialise after a knockout or era shift. A pack of two or more that was being fought keeps its
+wounds through a knockout for the rest of the session (`CombatSim.knockOut`, playtest round 22: a
+234 HP Mauerbrecher stood up whole three times): the survivors return with the Lebenskraft they
+were left with, an elite also with its rage or its Gnadenstoß mark. The wounds are not in the
+save, so Continue starts the survivors whole with the saved kills. Single enemies and packs the
+player merely walked away from return at full health.
 Bosses rematerialise at the start of the recorded phase after a knockout or era return. Continue
 restores primary kills and boss phases from the save and skips a reveal the player already saw.
 The main-route encounters top up Kräuterbalsam once per boss, to four for the Schuldbuch, three for
@@ -328,7 +347,7 @@ All invented, all spectral, all with German names. Data: `src/rpg/enemies.ts` (i
 | `raffschatten` | Raffschatten (greed shade) | 1793-07 | carries a sack, flees, fights when cornered | corner it; drops what it grabbed | ash |
 | `glutling` | Glutling | 1793-07 (burning rooms, Ehrenhof) | leaps, swells, bursts | kill before it swells / dodge the burst | sparks |
 | `grusling` | Grusling | 1796 | crumb swarm from robbed-out trenches | sweep (Wuchthieb, Laubs Lot) | grit rising upward |
-| `steinfresser` | Steinfresser | 1796 | slow, frontal armour, ground slam | Wuchthieb breaks the crust; hit the back | grit rising upward (W7) |
+| `steinfresser` | Steinfresser | 1796 | slow, frontal armour, ground slam; they take turns | Wuchthieb breaks the crust; hit the back. **The crust shows on the body** (round 22, `crustState`): *closed* = pale slabs over chest, belly and shoulders, bar tag „Kruste“; *cracked* = for 1.3 s after its own blow, while it reels or is held by the Bannlicht, the seams across the chest slab are lit pale gold and it stays bent over its fist, tag „Riss – Wuchthieb!“ (the wind-up is the raised fist and the ember tell, a different pose and colour); *broken* = for 6 s after a Wuchthieb the slabs are gone, the dark rock and the bare glowing heart show, tag „Kruste gebrochen“ and the caption „Die Kruste ist gebrochen – jetzt trifft jeder Hieb.“ No pulse carries any of it, so reduced motion and reduced flash see the same three looks | grit rising upward (W7) |
 | `nebelweber` | Nebelweber (fun pass) | 1789, 1793-02, 1793-07, 1796 (escort only) | **caster**: keeps 8–16 m away, spins a slow *Frostkugel* that lands where you stood (landing ring) and quick *Eisnadeln*; slips away when you close in; lays a **Schleier** on up to 3 of its pack within 10 m (9 s, blows ×0.25; pip tag „Schleier“) | run it down between casts, dodge sideways off the ring; the **Bannlicht tears the veil** | mist |
 | `foliant` | Foliant (combat variety pass) | 1789, 1793-02 (escort) | **front blocker**: carries its board before it — a light blow from the front bounces off (6 Atem, „Deckung“ tag), it turns slowly; *Zuklappen* and a short *Rammen* lunge | a **Wuchthieb** or the **Erdstoß** breaks the guard (5 s, ×1.25, staggers); **from the side or back** ×1.15; hit it while it swings (the board is open) | paper |
 | `scherbling` | Scherbling (combat variety pass) | 1793-07, 1796 (escort) | **mirror**: hovering shards, a splinter fan and a splinter ring; **throws the Bannlicht back** (dazzle + 6) while uncracked, blows on it ×0.6 („Spiegel“) | a Wuchthieb or the Erdstoß **cracks** it (then ×1.3 and the flare works); never flare with it in the cone | sparks |
@@ -464,6 +483,12 @@ A group of **three or more** in the past (not today, not a boss) is a pack:
   towards x / z). Hounds fight with hounds. The K3 basket thieves are
   Raffschatten only. A boss that reached phase 2 or 3 resumes there after a death
   (`EnemyGroupState.bossPhase`), and big bosses (radius ≥ 2.5) keep you 1.4 m off their body.
+- **Cache guards beside the marker route** (playtest round 22): Steinfresser guarding a cache
+  stand at tier 2 at most (`cacheGuardTier`), like the marker route's own, and the three 1796
+  caches the marker's line passed within 2–10 m of (`poi.k4-west.1`, `poi.k4-hinauf.2`,
+  `poi.k4-standpunkt.1`) stand 27–36 m off it, outside what the guards and their escorts notice
+  (`ROUTE_CACHES`; `tests/travel-cache-margin.test.ts` walks the real marker legs). A cache fight
+  is something the player turns off the path for. The Pächter's three Steinfresser are tier 2 too.
 - **Era hazards** (`hazardOf` / `HAZARD`): in a pack fight, every 6.5 s: **1793-07 Glut** — two 2.3 m
   rings fill for 1.4 s with embers falling into them, then burn (10 to you, 30 % of their HP to
   enemies, elites half); **1796 Steinschlag** — one 2.1 m ring for 1.5 s, a dressed block falls onto
@@ -830,7 +855,11 @@ No stance cards, no answer grids: see §8.6.
 - **Pause** opens **Aufgaben** (quests, tracking and turn-in history), **Codex** (sourced history,
   confidence labels and fiction disclosures), **Sammlungen** (sets, bestiary, Fläschchen and Funde),
   **Ausrüstung & Talente**, **Karte**, **Album** and **Kapitel**. Back or Esc closes the page and
-  returns focus to the Pause entry. Clue cards can also open Codex. Selecting another unlocked
+  returns focus to the Pause entry. Clue cards can also open Codex. The Codex has a fourth filter,
+  **Chronik**: everything the player has examined, read or heard, newest first, each with its text
+  and, for a memory, its transcript („Mitschrift“, sourced quotations with their page). After a
+  find that left a receipt the Codex opens on that entry; „Codex öffnen“ on a field-book page
+  opens the fact cards (`chronikNotes`, `focusNote` in `src/systems/quests/pages.ts`). Selecting another unlocked
   chapter asks for confirmation before replay. K3 replay starts fresh opening main-quest attempts and
   retains earned rewards. Peter stays in the Ehrenhof through the opening quests. A completed
   ending saves its free-roam hint. On load the hint points to Pause → Sammlungen and Codex,
@@ -845,6 +874,32 @@ No stance cards, no answer grids: see §8.6.
 3. **Echoes** (hold E, kept): voices of what happened here, labelled "Erinnerung (Fiktion)", quotes
    marked.
 4. **Examined documents and objects** (E, kept): the Rechenbrett, the Kaufbrief, the Wachbuch …
+
+**A page for what is read, a note for the rest (round 22, R22-5).** A field-book page pauses the
+game, and one after nearly every echo and examine broke the flow (about 8 in „Die Flucht“, 10 in
+„Der Nachmittag“; „Das graue Buch“ alone five in four minutes). The rule is `opensPage` in
+`src/systems/chronik/logic.ts`, from what the packs already say about a clue:
+
+- **Reading matter opens its page**: kind `document`, `map` or `relief`, or a thing with writing on
+  it (`prop` book, paper, scroll or tablet: the Rechenbrett, the grey book of 1789).
+- **The first thing examined and the first memory heard open a page once each** per save. They show
+  what the Chronik keeps (the sketch, the transcript, „Neu im Codex“).
+- **Everything else is noted**: a receipt „Notiert · Chronik · ‹Titel› (Esc → Codex)“ (on touch
+  „Pause → Codex“; the label comes from `actionLabel`), 4.2 s in the notice dock, and the entry is
+  in the Codex under Chronik. An entry with nothing to read never opens a page: the Kuppe memory
+  whose transcript is the one caption „[Die Bussole tickt rückwärts]“ is noted even as a first echo.
+  A wandering stone (`src/systems/story/stones.ts`) has the story's receipt „Wandernde Steine n/4 –
+  …“ as its note, and the Chronik adds no second one.
+- **No late pages.** A page that waits because the player walked on, or that came by itself after
+  an echo, opens only within 12 game seconds of its find (`PAGE_FRESH_S`). After that it becomes the
+  receipt. A document the player asked for and still stands at opens whenever the slot is free; a
+  page the story grants with `card: true` always opens.
+
+Quest objectives, clue prerequisites, facts and nouns do not depend on the page: the find is filed
+the moment it is examined or heard out. Pages for a marker-following player (main quests and beat
+conditions, `tests/chronik-pages.test.ts`): tour 0 → 0, „Der Hof“ 9 → 6 (10 → 7 with the coat taken
+from the line instead of lent), „Die Flucht“ 8 → 1 (the Wachbuch), „Der Nachmittag“ 9 → 1 (the grey
+book), „Der Steinbruch“ 8 → 3 (Marlene's note, the Pachtbrief, the Anschlag).
 5. **Lore collectibles** with short texts (collars, pages, stones, plan sheets).
 6. **Laub's remarks and Marlene's radio** (kept): the dry footnote, the present-day context.
 7. **Optional "Erzähl mehr" topic** at a giver after turn-in: deeper sourced lines, no XP needed.
@@ -977,7 +1032,7 @@ items. Abridged example (full: `content/quests/99-test.quests.json`):
     "giver": { "npc": "hanne" }, "turnin": "giver",
     "offer": [{ "speaker": "hanne", "text": "…" }],
     "progress": [{ "speaker": "hanne", "text": "…" }],
-    "turnin_lines": [{ "speaker": "hanne", "text": "…" }],
+    "turnin_lines": [{ "speaker": "hanne", "text": "…" }],   // a line may carry "when": { "flag": "…", "eq" | "ne": … }
     "history": [{ "speaker": "hanne", "text": "Zwei Tage arbeitet ein Geselle für einen Gulden …", "fact": "cx.08" }],
     "objectives": [
       { "id": "soll", "type": "talk", "text_de": "Den Kanzlisten nach Matthes fragen", "npc": "soll", "topic": "matthes" },
@@ -1057,7 +1112,9 @@ XP brass). `e2e/pol-flow.spec.ts` overlap checks extend to the new boxes.
 top-left column ends 18 px above the bottom-left zone (vitals dock, or the oil gauge); in a fight
 (`data-kq-mode="combat"`, while `hud.acting('combat')`) the tracker shows only the tracked quest's
 title and its next goal; a column still too tall folds the other quests to their titles
-(`.kq-tl-tight`) before its bottom is cut with a fade. During a boss reveal or a staged climax
+(`.kq-tl-tight`) before its bottom is cut with a fade. Within a quest the open required steps come
+before its open bonus rows (`requiredFirst`, round 22: the Festsaal's choice was cut off under „Bonus:
+Glutlinge …“ at 640×360); done rows keep their place. During a boss reveal or a staged climax
 (`hud.staged`, `data-kq-mode="staged"`) the column's lines and the feed step back and **no edge
 markers** are drawn (combat's attacker / wave arrows, the hunt's sound arrows). Damage numbers are
 capped (`clamp(16px, 3.2vh, 25px)`, heavy ≤ 29 px) and sit beside the target's projected body,
@@ -1067,6 +1124,16 @@ boss bar.
 **Shared card slot** (`src/ui/cards.ts`, docs/ARCHITECTURE.md §5). Clue pages, level and skill cards,
 quest payouts and HUD toasts use the same slot. A requested Pause page can open in front of a notice. A covered notice resumes with its remaining reading time. Fights, chases, boss reveals and
 NPC conversations hold automatic notices back. Skill unlocks can ride on the level card.
+A find that opens no page (§8.5) leaves a receipt in the notice dock. The Westblick rewind follows
+its echo in the same update, so the slot is held while `k4.westblick.pending` is set and the
+receipt („Wandernde Steine 1/4“, the stone's note) comes up when the view is back in 1796.
+A story beat marked `climax` (content/story/README.md) keeps the level card, the payout card and a
+standalone skill card back until the story has left it (round 22, R22-12: „Stufe XI“ over „Sich
+stellen“, the turn-in card before Jost's first word). The cards then show in their usual order,
+each for its full time. A card that is already up when the climax starts stays. Pause does not
+drop a waiting card, and a level card still does not survive a load. In such a beat a quest that is
+ready is handed over as its conversation opens, in the person's own lines (`handOver` in
+`src/systems/npc/index.ts`); outside one, the turn-in card with „Übergeben“ opens first as before.
 A card or notice does not come up until it can stay, and once up it is shown whole for its full
 time (round-twelve retest F-A1): a line that starts, or is about to start (a scheduled story step
 within 1.5 s), keeps a waiting card back but never makes one on screen flicker out and back. A
@@ -1285,7 +1352,7 @@ return. The combat payout belongs to the original fight.
 | `q.k3.nachmittag` "Der Nachmittag" | main | Laub → Hanne | Q at the Ehrenhof (1210/−1114); the straw echo (`clue.k3.stroh`); examine the gilded armchair or ask Peter about it (`clue.k3.lehnstuhl`); Küchenhof (1212/−1180): **5 Raffschatten** snatch Hanne's basket — drive them off, bring the basket back | raffschatten ×5 | 350 XP; stance `flag.k3_pluenderer` | cx.23 Die Plünderung, cx.22 (straw from Metz) |
 | `q.k3.buch` "Das graue Buch" | main | Soll (empty Registratur, inside by the desk at 1198.8/−1152.6) → auto | Waffensammlung (B04.1.eg-waffensammlung, empty); Naturalienkabinett crates (B04.2.og-naturalienkabinett, `clue.k3.kisten`, bonus `clue.k3.koenig`); the gallery (W6, `clue.k3.galerie`); bonus: **measure the gallery** (R, `clue.k3.messen`), the Tempelzimmer (`clue.k3.papier`); the loose board (`clue.k3.falltuer`) → the grey book (`clue.k3.chronik`) → pick up **the one page** (`item.k3.seite`, Chronikseiten) | raffschatten ×3 at the Durchfahrt (1201/−1163: the gallery floor is above the terrain, no fights up there) | 400 XP, Baumeister 1 + 2 | cx.20 Rettung der Sammlungen, cx.21 Das abbestellte Naturalienkabinett, cx.24 Bibliothek (STRITTIG), cx.25, cx.26 |
 | `q.k3.strohmann` "Der Strohmann" | main | Laub → auto | dusk: the straw carts in the Ehrenhof (1214/−1110) rise as **Der Strohmann** — defeat it; then the commissioner's torch (`clue.k3.fackel`, 1225/−1118): the fire starts | **strohmann** (boss; its own Glutlinge) | 350 XP | cx.22 Der Brand |
-| `q.k3.festsaal` "Der Festsaal" | main | Laub (voice, at the torch) → Hanne (at the Gärtnerei gate 1270/−1293) | up the Prunktreppe under the smoke meter, bonus: **Glutlinge** on the stairs (1258/−1138; not in the Festsaal: memorial); W5 — **choose the object** (`k3.objekt`: Türgriff / Dukat / Uhr / nichts → charm, given by the choice); out by (a) / (b) / (c) (the Tempelzimmer passage); sneak through the garden (the pack by ear) to the gate | glutling ×4 (bonus) | 500 XP, the chosen charm | cx.27 Ein Türgriff, ein Dukat, eine Uhr; cx.28 Was schnell gebaut wurde (paper marble) |
+| `q.k3.festsaal` "Der Festsaal" | main | Laub (voice, at the torch) → Hanne (at the Gärtnerei gate 1270/−1293) | up the Prunktreppe under the smoke meter, bonus: **Glutlinge** on the stairs (1258/−1138; not in the Festsaal: memorial); W5 — **choose the object** (`k3.objekt`: Türgriff / Dukat / Uhr / nichts → charm, given by the choice; each thing is offered within 1.5 m, „nichts“ at the stair door when leaving, or when the 90-s gauge „Hanne wartet“ is full); out by (a) / (b) / (c) (the Tempelzimmer passage); sneak through the garden (the pack by ear) to the gate | glutling ×4 (bonus) | 500 XP, the chosen charm | cx.27 Ein Türgriff, ein Dukat, eine Uhr; cx.28 Was schnell gebaut wurde (paper marble) |
 | `q.k3.hunde` "Die Hunde los" | main | Laub (voice, at the gate) → Jost (Zwinger, 1250/−1568) | north past Marstall and Remisen (the pack by ear), **3 Streuner** on the road (1263/−1520), the Zwinger (1258/−1566); Jost and the cages (`clue.k3.jost`) | streuner ×3, the pack (threat) | 300 XP, **Messstab IV (Bannkerben)**, Röntgenblick | cx.06 (the kennel, its end) |
 | `q.k3.jaguar` "Der Jaguar" | side | Hanne (at the gate, after `q.k3.festsaal`; the gardener has no roster figure yet) → auto (Laub) | the jaguar (1276/−1418) circles outside your light: keep the lantern lit, **three Bannlicht flares** drive it home — never hurt it | — (menagerie) | 200 XP | cx.12 (the menagerie's end) |
 | `q.k3.kabinett` "Abbestellt" | side | Soll (after `q.k3.buch`) → Soll (Registratur, later at the gate) | 4 Raffschatten in the Küchenhof (1222/−1172) drop the 4 specimen labels (`item.k3.etikett`) | raffschatten ×4 | 200 XP | cx.21 (the cabinet sold to Holland, then cancelled — `clue.k3.holandre`) |
@@ -1307,10 +1374,10 @@ latch before the fallback and get the same credit.
 | --- | --- | --- | --- | --- | --- | --- |
 | `q.k4.zettel` "Ein Zettel auf der Stufe" | main | Marlene (note) → auto | read Marlene's note (`clue.k4.marlene`); Laub's confession (1); Q at the Taleingang (497/−900) | — | 100 XP | — |
 | `q.k4.karren` "Die Karren nach Westen" | main | Laub → auto | hold E or Aktion for the carts echo (`clue.k4.karren`); **3 Steinfresser** gnaw the valley guard houses (KB-B63/64, 508/−900) — stop them; the west viewpoint (200/−905): the Hohenburg (`clue.k4.hohenburg`), the carts run backwards (`echo.k4.rueckwaerts`) | Two tier-1 Steinfresser, then the elite; no escorts or extra wave. At the nearby Baumagazin the elite also waits for the first two Steinfresser to fall. | 250 XP | cx.31 Steine auf Wanderschaft |
-| `q.k4.baumagazin` "Das letzte Haus" | main | Soll (Baumagazin, 496/−842) → Soll | the lease letter (`clue.k4.pacht`); Peter's cart: Matthes' mark (`clue.k4.stein_karren`, stone 2/4); **5 Steinfresser** gnaw at the stockpile in the yard (478/−852) — defend it; bonus: 6 Gruslinge | steinfresser ×5, grusling ×6 | 300 XP | cx.32 Das Baumagazin, cx.30 |
+| `q.k4.baumagazin` "Das letzte Haus" | main | Soll (Baumagazin, 496/−842) → Soll | the lease letter (`clue.k4.pacht`); Peter's cart: Matthes' mark (`clue.k4.stein_karren`, stone 2/4); **3 Steinfresser** (tier 2: two, then the Mauerbrecher) gnaw at the stockpile in the yard (478/−852); then 6 Gruslinge in pairs. One Kräuterbalsam is handed out at Soll's table before the fight (`baumagazin-balsam`, once) | steinfresser ×3, grusling ×6 | 300 XP | cx.32 Das Baumagazin, cx.30 |
 | `q.k4.steinplatz` "Der Steinplatz" | main | Laub → auto | Ehrenhof 1796 (1216/−1114): the notice on the pillar (`clue.k4.anschlag`, 1195/−1112); **Der Steinbrecher** (1224/−1116) — defeat it (W7 follows: the Steinfraß); the robbed-out trench (`clue.k4.graben`, 1240/−1193) and its page (`item.k4.seite`) | **steinbrecher** (boss) | 450 XP, **Messstab V (Laubs Lot)** | cx.29 Tod und Schulden (STRITTIG), rm.05 Ausbruchgraben |
 | `q.k4.standpunkt` "Standpunkt siebzehn" | main | Laub → auto | the Forsthausbrunnen (1386/−1477): Laub's echo of 1840 (`clue.k4.laub_1840`); Laub's confession (2); the pack **drives** you (lossless) to the Zwinger (today, 1216/−1571) | the pack (drive, threat) | 350 XP; stances `flag.k4_zerstoerer` | cx.33 (the 1840 survey Laub belonged to) |
-| `q.k4.stellen` "Sich stellen" | main | Laub (voice) → Jost (the Pikeur, Zwinger today) | **W8: lie down (X or Hinlegen) and light the lantern (L or Laterne) in either order.** One-key mode only needs the prone action. If the pack is still waiting, the reminder suggests landing, lying down or lighting the lantern according to the player's state. Combat is disabled. Jost takes off his hat; the horn. | — (no fight) | 800 XP, **Das Horn**; stance `flag.k4_meute` | cx.39 Der Karlsberg heute |
+| `q.k4.stellen` "Sich stellen" | main | Laub (voice) → Jost (the Pikeur, Zwinger today) | **W8: lie down (X or Hinlegen) and light the lantern (L or Laterne) in either order.** One-key mode only needs the prone action. If the pack is still waiting, the reminder suggests landing, lying down or lighting the lantern according to the player's state. Combat is disabled. Jost takes off his hat; the horn. After the hand-over the player **blows the hunt off** (beat `k4_13b`, below). | — (no fight) | 800 XP, **Das Horn**; stance `flag.k4_meute` | cx.39 Der Karlsberg heute |
 | `q.k4.zeichen` "Matthes' Zeichen" | side | Peter (Baumagazin, 494/−826) → auto (Laub) | the four marked stones: 1 (bonus: `clue.k1.zeichen`, counts if seen), 2 (Peter's cart, `clue.k4.stein_karren`), 3 in the Ehrenhof rubble 1796 (1240/−1105, guarded by Gruslinge), 4 today — seen from the road at the Karlsberger Hof (483/−839, private ground: look, never enter) | grusling ×8 | 300 XP, Matthes' Zeichen (charm); stance `flag.k4_steine` | cx.31 (Karlsberg stones in Homburg houses) |
 | `q.k4.graeben` "Gruslinge im Graben" | side | Laub (after `q.k4.steinplatz`) → auto | clear 3 robbed-out trenches of Grusling swarms (1232/−1188, 1236/−1180, 1226/−1194), compare with Relief 3 today (`clue.k4.graben_heute`) | grusling ×15 | 250 XP | rm.05 Ausbruchgraben (the "walls" of the prologue are trenches) |
 | `q.k4.pacht` "Die Pächter" | side | Soll (after `q.k4.baumagazin`) → Soll | recover 3 lease and demolition notices from Steinfresser lairs on the slope (650/−930, 800/−960, 1000/−1000; they drop them) | steinfresser ×3 | 250 XP | cx.30 Pacht und Abriss (1796) |
@@ -1323,6 +1390,48 @@ cutoff pays a ready quest and issues a failure only once. A save with the lie-do
 with the pack already gathered and plays the calm sequence through to Jost. The player still talks to Jost and turns in the quest for the horn. At dawn, Continue
 finishes an interrupted arrival or keeps the saved position and heading if the player already
 arrived. Both final clues are recorded before the chapter can end.
+
+**The horn (`k4_13b` „Abblasen“, playtest round 22):** Jost says „Abblasen musst du“, and the
+player does it. Handing in `q.k4.stellen` pays the horn and ends `k4_13`; Jost and the resting
+hounds stay. Once the conversation is closed, the prompt „E halten – Horn blasen“ owns E (Jost and
+clues wait, as at the kennel gate), three rings under the middle of the view count the notes, and
+each note has a caption („[Horn: lang – Ton 2 von 3]“). The horn is the synthesised natural horn the
+hunt already uses; it sounds while the key is down.
+
+- A note counts after **2.2 s**; a breath of **0.6 s** follows. A key kept down blows all three
+  (7.8 s); a press per note works too.
+- Letting go early breaks that note off („[Der Ton bricht ab]“). It is blown again; finished notes
+  stay.
+- The hounds prop themselves up when the horn is raised and settle one after another with the
+  notes, the last with the third; then all are down and their eyes are out. With reduced motion
+  nobody moves and the eyes go out one pair at a time.
+- A player who does nothing for **25 s** hears Jost once (`jost.k4.09`); **12 s** later the horn
+  sounds by itself. The idle clock restarts with every press and waits while a line is spoken or
+  the conversation is open.
+- After the third note Jost's last line (`jost.k4.08`) is heard out, he and the hounds fade, and
+  `k4_14` brings the dawn. A reload in the middle keeps the beat and starts the notes over.
+
+Rules live in `src/systems/hunt/hornBlow.ts`; the hunt system runs them on the story cue
+`hunt:blow` and reports `hunt:blow {phase, n}`. Tests: `tests/horn-blow.test.ts`,
+`tests/hunt-session.test.ts`.
+
+**The way back from the Westblick (round 22):** `k4_3` leads 308 m west to the Kuppe and `k4_4`
+333 m back to Soll. The order stays: swapping the beats moves the same spur into the 801 m climb
+to the Ehrenhof (1,443 m in total either way) and breaks Laub's hand-overs („Gehen wir ihnen ein
+Stück nach“, „Oben im Ehrenhof …“). After the view Laub offers the map, the story makes the travel
+point „Taleingang“ known (cue `travel:announce`) and a tip names the map key. The trip leaves 53 m
+to Soll. A player who walks hears the `k4-magazin` remarks. Test: `tests/k4-walk-back.test.ts`.
+
+**Decisions the owner can reverse**
+
+- The horn uses the listen key (E, Aktion on touch) and takes it from Jost while the prompt shows.
+  The game has no gamepad input; the hold is bound to the action, so a later mapping covers it.
+- Note length 2.2 s, breath 0.6 s, idle help after 25 s and 12 s (`HORN_BLOW`).
+- An early release costs only the note in the air.
+- Notes are not saved: a reload asks for all three again.
+- The Museum ending's hint reads „Die Jagd bleibt abgeblasen“ now that the player has blown the
+  horn; Laub's voiced lines in the endings are unchanged.
+- The way back from the Westblick is an offer (map travel), not an automatic move.
 
 ### 11.5 Endings
 
@@ -1555,6 +1664,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 | Phone notices and ending credits crowd the controls (TASK-020, 2026-11-26) | On short touch screens, the standalone skill card and combat callouts share the clearance below dialogue and to the left of the thumb arc; callouts also stay right of the vitals column. The skill card yields to the floating stick and dismisses on a tap on the play surface. Phone credits hide gameplay controls and keep the scrollable reduced-motion list and the Skip button inside the safe area. |
 | Phone credit gestures and skill notice timing (TASK-020 review, 2026-11-26) | Drags outside the credit strip and Skip button can take back the camera while the crawl continues. The skill card waits for the stick to be released and resumes its reading time if movement interrupts it. Early dismissal still queues Laub's eligible remarks. |
 | Touch surface during the credits orbit (TASK-020, 2026-11-26) | The unlocked orbit keeps the touch surface active while the phone controls are hidden. The crawl continues to advance after the player drags to take back the camera. |
+| The Festsaal choice runs out silently and two things cannot be taken (round 22, R22-2, 2026-12-08) | The clock's console stood in the stair door, 0.54 m from the way out; the tip was a notice, and the room holds the notice slot during the choice, so it came after the 50-s limit; the prompts needed a ±57° facing at a point inside Hanne or the wall ledge. The three things now stand at the far end of the hall with a glint, a light column and a floor ring each, and are offered within 1.5 m from any side. The way out is the stair door, for a player who has been in and has turned to leave. Hanne's and Laub's lines come first; then the gauge „Hanne wartet“ runs 90 s in the hall (it stops outside it and starts again on the way back in). Quest lines can carry `when: {flag, eq / ne}`: Hanne's thanks and Laub's show-case line have a variant for empty hands. The camera follows through the hall's double door (`doorView`), and the low tier's chandeliers hang with their lowest drop 2.9 m up. The limit is a chip in the top-centre dock (meter action `prominent`), not the small bar under the tracker; a line the script waits for (`say` with `wait`) is no longer dropped after 20 s in the queue (with Laub's recorded lines about the fire and the hall ahead of her, Hanne's explanation never came on screen and the limit started without it); `clue.k3.retten` requires `flag.k3_objekt`, so the door has no „Untersuchen“. **Decisions the owner can reverse:** 90 s on the gauge; the things lined up along the far wall, more than 3 m apart, Hanne west of her door and the clock east of it; no facing test for a thing; the way out only at the stair door; the limit as a chip with the seconds left; pale seat silk. Tests: `tests/festsaal-room.test.ts`, `tests/festsaal-choice.test.ts`, `e2e/festsaal-choice.spec.ts`. |
 | Festsaal retry, Continue, and jaguar quest ordering (TASK-043 review, 2026-11-26) | Hanne accepts the gate turn-in after a retry with a saved choice. The 50-second fallback runs only while the player is in the July Festsaal. Partial flares survive a visit to an earlier chapter and clear when the encounter or quest ends. |
 | Chapter 3 loses the Festsaal choice or jaguar progress (TASK-043, 2026-11-26) | Continuing restages the Festsaal objects only while the choice is open. A committed choice and its charm survive a checkpoint retry or chapter replay. The jaguar is restored in July 1793 until the kennel turn-in, without respawning a calmed animal. Saves retain successful Bannlicht flares, and the tracker hint names the flare instead of dodging. |
 | Early well echo and repeated dawn arrival (TASK-044, 2026-11-26) | The 1840 echo also credits the well visit, including in older drive and kennel saves. The drive cutoff pays a ready Pacht quest and records failure once. Dawn records the spring teleport so Continue keeps the player's saved position and heading after arrival. |
@@ -1771,7 +1881,8 @@ Results: Steinbrecher win 68 → 88 %, Raffschatten pack HP left 39 → 46 %. Th
   willow, palm, crossette, crackle with strobing glitter and late pops, salvos), trails, powder
   smoke lit by the next bursts, stronger light on snow and pavilions, sound arriving late, the view
   framed up to the bursts for 4.5 s. K3: the Festsaal choice as four things in the room (E; flag
-  `festsaal.took`, the fuse: 40 s after the offer Hanne takes you by the arm → `nichts`); charred
+  `festsaal.took`, the fuse: 40 s after the offer Hanne takes you by the arm → `nichts`; since round
+  22 a 90-s gauge after the spoken explanation); charred
   beams fall in rooms that catch fire near you; Glutling cores and every enemy's eyes drawn after
   the smoke; the Zwinger pack behind bars (`kennel`) bursts out of the gate past you when Jost is
   done. K4: the Steinfraß edge — the ground lifts off as grains in a band that moves in with the

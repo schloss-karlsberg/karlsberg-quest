@@ -20,7 +20,8 @@ import { creditSections } from '../party/creditContent';
 import { isBarkLine, pickSequence } from '../../content/triggers';
 import { isCleared } from '../../rpg/enemy-groups';
 import { assembleEpilogue } from './endings/assemble';
-import { isWrapped, newMeter, tickMeter } from './meters';
+import { isWrapped, meterLeft, newMeter, prominentMeters, tickMeter } from './meters';
+import { WANDERING_STONES } from './stones';
 import { Voice } from './dialogue/voice';
 import { VoiceClips, type VoiceClipStats } from './dialogue/voiceClips';
 import { sayLineIds } from './dialogue/voiceManifest';
@@ -231,12 +232,6 @@ const METER_THREAT: Record<string, ThreatKind> = { smoke: 'fire', vergessen: 'ob
  */
 const END_CARD_FLAG = 'story.endcard';
 const STONES_LINE = 'laub.k4.nur_steine';
-const WANDERING_STONES: Readonly<Record<string, string>> = {
-  'clue.k1.zeichen': 'story.stones.galerie',
-  'echo.k4.rueckwaerts': 'story.stones.westblick',
-  'clue.k4.stein_karren': 'story.stones.karren',
-  'clue.k4.foto': 'story.stones.foto',
-};
 const STONE_CLUES = Object.keys(WANDERING_STONES);
 /** Seconds ahead in which a due line or scripted step keeps waiting cards back (`lineDueSoon`). */
 export const LINE_LEAD = 1.5;
@@ -268,6 +263,8 @@ const PETER_REPLAY_QUESTS = ['q.k3.nachmittag', 'q.k3.buch', 'q.k3.strohmann'];
 class StoryRuntime {
   readonly engine: StoryEngine;
   readonly files: StoryFile[];
+  /** Gauges shown as a chip at the top centre (meters.ts `prominentMeters`), read once from `files`. */
+  private chipMeters: Set<string> | null = null;
   readonly layer: HTMLElement;
   readonly presenter: DialoguePresenter;
   readonly objectives: ObjectiveView;
@@ -540,6 +537,7 @@ class StoryRuntime {
     });
     ctx.events.on('clue:found', ({ id }) => this.noticeStone(id));
     ctx.events.on('combat:state', ({ inCombat }) => {
+      this.fighting = inCombat;
       if (!inCombat) this.presenter.expire((line) => line.id === 'laub.tut.dodge');
     });
     const dropWalkRemarks = () => this.presenter.expire((line) => isCampaignRemark(line.id));
@@ -585,6 +583,7 @@ class StoryRuntime {
       if (reason === 'load' || reason === 'new') this.cancelCaught();
     });
     ctx.events.on('save:loaded', () => {
+      this.fighting = false;
       // a curtain that was down belongs to the outgoing game: no wake teleport, meter reset or
       // shift home in the loaded one
       this.cancelCaught();
@@ -1050,7 +1049,7 @@ class StoryRuntime {
    * line waits in the presenter's queue, or a scheduled step of this run is about due?
    */
   private yieldingToPayout(): boolean {
-    return this.ctx.questRewardPending?.() === true && this.ctx.ui.cards.rewardScreenHeld === false;
+    return this.ctx.questRewardPending?.() === true && this.ctx.ui.cards.rewardScreenHeld === false && !this.ctx.ui.cards.climax;
   }
 
   private lineDueSoon(): boolean {
@@ -1167,7 +1166,7 @@ class StoryRuntime {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
         } else if (id && !(this.persistAfterReading(this.scope?.beat) && a.wait) && !s.said.includes(id)) s.said.push(id);
-        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat, turninQuest: a.turninQuest });
+        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat, turninQuest: a.turninQuest, awaited: a.wait === true && id !== undefined ? true : undefined });
         return;
       }
       case 'objective': {
@@ -1776,6 +1775,7 @@ class StoryRuntime {
       optional,
       // Plot dialogue without a place or an explicit expiry can be heard while walking on.
       required: !optional && !where && !expired,
+      awaited: p.awaited,
       deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
       afterClueCard: p.afterClueCard,
       turninQuest: p.turninQuest,
@@ -2173,6 +2173,12 @@ class StoryRuntime {
     this.tickMeters(dt);
     this.updateInlineChoice(env);
     this.engine.tick(dt, env);
+    // After the tick: systems that update later in this frame already see the beat it moved to.
+    ctx.ui.cards.climax = this.slice.active && this.engine.beat()?.climax === true;
+    // The Westblick rewind follows its echo in the same update (k4_3's exit): with no transcript
+    // page in between, notices wait here until the view has come back (R22-5).
+    ctx.ui.cards.hold('westblick', this.slice.chapter === 'k4' && this.slice.beat === 'k4_4' &&
+      ctx.state.state.flags['k4.westblick.pending'] === true);
     if (this.promptShown?.until && evaluate(this.promptShown.until, env, {}, 'until', 0)) this.clearPrompt();
     const remark = !walkHeld && this.campaignRemarks.update(this.slice.active ? this.slice.beat : null, ctx.era.current,
       ctx.player.position, ctx.state.state.flags, ctx.canBark?.('laub') !== false && !this.presenter.busy && !this.lineDueSoon() && !this.holdsBarks() &&
@@ -2286,9 +2292,12 @@ class StoryRuntime {
       photoClosedFor: this.photoClosedFor,
       viewYaw: ctx.player.yaw,
       noticesClear: !ctx.questRewardPending?.() && ctx.ui.cards?.storyIdle !== false,
+      fighting: this.fighting,
     };
   }
 
+  /** An enemy has the player (`fight` conditions): combat says so, a load or a wake starts calm. */
+  private fighting = false;
   /** Game seconds since photo mode closed (0 while open; `photo` conditions, round thirteen). */
   private photoClosedFor = Infinity;
   private photoOpen = false;
@@ -2400,7 +2409,13 @@ class StoryRuntime {
     if (!ctx.loop.manual) this.overlays.tickCard(cardClockDt('frame', false, ctx.pause.paused, dt), performance.now());
     // a modal choice pauses the game: its fuse burns on in real time (kq.step drives it headless)
     if (ctx.pause.paused && !ctx.loop.manual && this.overlays.choiceOpen && !this.overlays.choiceInline) this.overlays.tickChoice(dt);
-    for (const m of Object.values(this.slice.meters)) if (!isWrapped(m.id)) this.overlays.gauge(m.id, m.label ?? m.id, m.value);
+    for (const m of Object.values(this.slice.meters)) {
+      if (isWrapped(m.id)) continue;
+      // a gauge the content marks `prominent` is a chip at the top centre with the seconds left
+      const chip = (this.chipMeters ??= prominentMeters(this.files)).has(m.id);
+      const st = ctx.settings.state;
+      this.overlays.gauge(m.id, m.label ?? m.id, m.value, chip ? meterLeft(m, { gentle: st.gentleMode, rauhnacht: st.rauhnacht === true || ctx.state.state.flags['rauhnacht'] === true }) : undefined);
+    }
     const p = ctx.player.position;
     const heading = ((-ctx.player.yaw * 180) / Math.PI + 360) % 360;
     const hudVisible = !ctx.ui.hud.el.classList.contains('kq-hidden');

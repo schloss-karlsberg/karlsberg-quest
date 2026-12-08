@@ -118,8 +118,11 @@ const clues = [
   }),
   clue('clue.k3.retten', {
     title: 'Eines retten', kind: 'object', room: 'B01.2.og-festsaal', r: 6, era: E, chapter: ch, fiction: true,
-    text: 'Hanne steht in der Mitte mit einem Türgriff in der Hand. Drei Dinge sind zu retten, und man kann nur eines tragen: den Türgriff aus Hannes Hand, einen Dukaten mit dem Bild des Schlosses im Fensterbrett, eine vergoldete Uhr mit Alabaster auf einer Konsole, die noch tickt. Wer zu lange wählt, den nimmt Hanne am Arm.',
-    facts: ['cx.27'], req: { clues: ['clue.k3.festsaal'] },
+    text: 'Hanne steht am Ende des Saals mit einem Türgriff in der Hand. Drei Dinge sind zu retten, und man kann nur eines tragen: den Türgriff aus Hannes Hand, einen Dukaten mit dem Bild des Schlosses im Fensterbrett, eine vergoldete Uhr mit Alabaster auf einer Konsole, die noch tickt. Wer zu lange wählt, den nimmt Hanne am Arm.',
+    // The story grants it when the choice is made (k3_4 exit). Until then it is no find: with only
+    // the hall's first clue required, „E Untersuchen“ was the first prompt at the door, 6 m round
+    // the middle of the room, and its card waits behind the choice (round 22, first hosted run).
+    facts: ['cx.27'], req: { clues: ['clue.k3.festsaal'], flags: ['flag.k3_objekt'] },
   }),
   clue('clue.k3.wirtschaft', {
     title: 'Was morgen noch steht', kind: 'dialogue', at: [1275, -1306], r: 9, era: E, anchor: 'KB-B27', chapter: ch, fiction: false,

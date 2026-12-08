@@ -522,6 +522,8 @@ const completionBeat: Record<string, string> = {
   'q.k4.steinplatz': 'k4_7', 'q.k4.standpunkt': 'k4_10', 'q.k4.stellen': 'k4_13',
   'q.k4.zeichen': 'k4_8', 'q.k4.graeben': 'k4_8', 'q.k4.pacht': 'k4_8',
 };
+/** Turn-ins that land in a climax beat (the Strohmann's ends k3_2 and k3_3 begins). */
+const HELD_BY_CLIMAX = new Set(['q.k3.strohmann', 'q.k3.lehnstuhl', 'q.k4.standpunkt', 'q.k4.stellen']);
 const campaignQuests = loadBundledQuests().filter(({ data }) => !data.test)
   .flatMap(({ data }) => data.quests.map((quest) => ({ quest, chapter: data.chapter })));
 
@@ -551,6 +553,11 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
     const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
     const cards = new CardDirector(hud, game.ctx.ui.modals);
     cards.dialogueOpen = () => debug.state().dialogue !== null;
+    // A turn-in inside a climax beat (round 22) is held until the story leaves the beat: the story
+    // still sets the mark each tick, and the test ends the climax once it has seen the hold.
+    let storyClimax = false;
+    let climaxOver = false;
+    Object.defineProperty(cards, 'climax', { get: () => storyClimax && !climaxOver, set: (on: boolean) => { storyClimax = on; } });
     const dock = new Element();
     Object.assign(game.ctx.ui, { cards });
     Object.assign(game.ctx.ui.hud, { noticeDock: dock });
@@ -608,12 +615,16 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
     let first = -1;
     let visible = 0;
     let newBanner = Infinity;
+    let heldInClimax = 0;
     for (let frame = 0; frame < 500; frame++) {
       const current = debug.state().dialogue;
-      if (first < 0 && ((cards.rewardScreenHeld ?? cards.screenHeld) || cards.showing === 'quest-banner' || cards.showing === 'reward' || (id === 'q.k2.warnung' && current?.text === quest.turnin_lines?.[0]?.text))) lastBlocker = frame;
+      if (first < 0 && (cards.climax || (cards.rewardScreenHeld ?? cards.screenHeld) || cards.showing === 'quest-banner' || cards.showing === 'reward' || (id === 'q.k2.warnung' && current?.text === quest.turnin_lines?.[0]?.text))) lastBlocker = frame;
+      // three seconds of the climax hold are enough to see it: then the beat is over
+      if (cards.climax && ++heldInClimax >= 30) climaxOver = true;
       tick();
       const reward = dock.byTestId('quest-reward');
       if (reward?.textContent.includes(quest.title_de) && !(reward as unknown as HTMLElement).hidden) {
+        expect(cards.climax, `${id}: no payout while its climax beat runs`).toBe(false);
         if (first < 0) first = frame;
         visible++;
       }
@@ -624,6 +635,8 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
     const delay = first < 0 ? Infinity : (first - lastBlocker + 1) / 10;
     if (process.env.KQ_PAYOUT_REPORT) console.log(`PAYOUT ${id} ${delay.toFixed(1)}`);
     expect(complete, JSON.stringify(debug.state())).toHaveBeenCalledTimes(1);
+    // handed in where a climax beat runs or begins: held first, then shown whole
+    expect(heldInClimax > 0, `${id}: held by a climax beat`).toBe(HELD_BY_CLIMAX.has(id));
     expect(delay).toBeLessThanOrEqual(3);
     expect(visible / 10).toBeGreaterThanOrEqual(5);
     expect((newBanner - first) / 10).toBeGreaterThanOrEqual(5);
@@ -772,10 +785,15 @@ it.each([false, true])('shows the real Rund count receipt during the count and M
   expect(hud.closeToast).toHaveBeenCalledOnce();
 });
 
-it('shows the Westblick receipt as soon as the rewind clears after its transcript', async () => {
+it('shows the Westblick receipt as soon as the rewind clears; the echo without speech opens no page', async () => {
+  const quest = 'q.k4.karren';
   const initial = createInitialState();
   initial.era = '1796';
+  initial.inventory.clues = ['clue.k4.karren', 'clue.k4.hohenburg'];
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_3' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+    [quest]: { state: 'active', counts: { karren: 1, fresser: 3, kuppe: 1, hohenburg: 1 }, t: 0 },
+  } };
   const game = await boot(initial, { withChronik: true });
   const hud = { inAction: false, showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn() };
   const cards = new CardDirector(hud, game.ctx.ui.modals);
@@ -789,16 +807,31 @@ it('shows the Westblick receipt as soon as the rewind clears after its transcrip
   game.player.teleport(position.x, position.z);
   expect(window.kq!.chronik!.examine(clue)).toBe(true);
   window.kq!.chronik!.skipEcho();
-  expect(cards.showing).toBe(`clue:${clue}`);
-  cards.tick(1);
+  // Round 22 (R22-5): its page held one sound caption, „[Die Bussole tickt rückwärts]“. No page now.
+  expect(cards.showing).toBeNull();
+  expect(cards.pending).toBe(0);
+  expect(open).not.toHaveBeenCalled();
+  expect(window.kq!.quests!.state().quests[quest]!.state).toBe('done');
+  // The same update ends the beat and starts the rewind: nothing comes up for a moment before it.
+  game.tick();
+  expect(game.state.state.systems.story!.beat).toBe('k4_4');
+  expect(game.state.state.flags['k4.westblick.pending']).toBe(true);
+  expect(cards.holdReasons()).toContain('westblick');
+  cards.tick(1 / 60);
   cards.hold('shift', true);
-  open.mock.results[0]!.value.close();
   cards.tick(SHIFT_DURATION);
   expect(hud.showToast).not.toHaveBeenCalled();
+  // Back in 1796: the flag is cleared with the second crossing, and the receipts get the slot.
+  game.state.mutable.flags['k4.westblick.pending'] = false;
+  game.tick();
   cards.hold('shift', false);
-  cards.tick(1 / 60);
+  expect(cards.holdReasons()).not.toContain('westblick');
+  for (let i = 0; i < 400 && !hud.showToast.mock.calls.length; i++) cards.tick(1 / 60);
   expect(hud.showToast).toHaveBeenCalledOnce();
   expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining('Wandernde Steine 1/4'), 'receipt');
+  // No second receipt for the same find: the stone's count is its note (review of PR 222).
+  for (let i = 0; i < 400; i++) cards.tick(1 / 30);
+  expect(hud.showToast).toHaveBeenCalledOnce();
 });
 
 it('counts collected stones in discovery order and suppresses a lower toast after loading', async () => {
@@ -852,6 +885,55 @@ it('hands an empty player one Kräuterbalsam at the Taleingang and keeps the rec
   game.player.teleport(510, -886);
   game.tick();
   expect(game.state.state.flags['k4.taleingang_balsam']).toBe(true);
+  expect(granted).toHaveBeenCalledTimes(1);
+});
+
+it('keeps Laub’s line about the won Prunktreppe fight until nothing strikes any more (round 22)', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_3' };
+  initial.era = '1793-07';
+  const game = await boot(initial, { reducedMotion: true });
+  const heard: string[] = [];
+  game.events.on('dialogue:say', ({ text }) => heard.push(text));
+  game.events.emit('game:start', { resumed: true });
+  game.tick(0.1);
+  // the fourth Glutling falls while something still has the player
+  game.events.emit('combat:state', { inCombat: true });
+  game.state.mutable.flags['quest.q.k3.festsaal.glut'] = 4;
+  for (let i = 0; i < 40; i++) game.tick(0.25);
+  expect(heard.filter((line) => line.startsWith('Gelöscht.'))).toHaveLength(0);
+  game.events.emit('combat:state', { inCombat: false });
+  for (let i = 0; i < 12; i++) game.tick(0.25);
+  expect(heard.filter((line) => line.startsWith('Gelöscht.'))).toHaveLength(1);
+});
+
+it('hands out one Kräuterbalsam at Soll’s table before the Baumagazin fight, once (round 22)', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_4' };
+  initial.flags['k4.taleingang_balsam'] = true;
+  const game = await boot(initial, { reducedMotion: true });
+  window.kq = {} as KqHooks;
+  game.initQuests();
+  const granted = vi.fn();
+  game.events.on('item:grant', (event) => { if (event.item === 'item.balsam') granted(event); });
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('quest:command', { op: 'start', id: 'q.k4.karren' });
+  game.events.emit('quest:command', { op: 'complete', id: 'q.k4.karren' });
+  game.era.set('1796');
+  // on the road past the yard: nothing yet
+  game.player.teleport(497, -900);
+  game.tick();
+  expect(granted).not.toHaveBeenCalled();
+  game.player.teleport(495, -846);
+  game.tick();
+  expect(granted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ count: 1 }));
+  expect(game.state.state.flags['k4.baumagazin_balsam']).toBe(true);
+  // a knockout and the walk back do not pay again
+  game.events.emit('player:caught', { by: 'combat' });
+  for (let i = 0; i < 20; i++) game.tick(0.25);
+  game.era.set('1796');
+  game.player.teleport(495, -846);
+  game.tick();
   expect(granted).toHaveBeenCalledTimes(1);
 });
 
@@ -956,6 +1038,97 @@ it('keeps waiting cards back for a line that is about due (round-twelve retest F
   const before = held.filter(([at]) => at >= firstLine - 1.4 && at < firstLine);
   expect(before.length).toBeGreaterThan(20);
   expect(before.every(([, on]) => on)).toBe(true);
+});
+
+it('holds the payout and level cards through „Sich stellen“, Jost and the horn and lets them go at Morgengrauen (R22-12)', async () => {
+  const quest = 'q.k4.stellen';
+  const initial = createInitialState();
+  initial.era = 'today';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_12' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [quest], quests: {
+    [quest]: { state: 'active', counts: { zwinger: 1 }, t: 0 },
+  } };
+  const game = await boot(initial, { reducedMotion: true });
+  const cards = new CardDirector(game.ctx.ui.hud, game.ctx.ui.modals);
+  Object.assign(game.ctx.ui, { cards });
+  game.initQuests();
+  const dialogue = game.dialogue();
+  const beatNow = () => game.state.state.systems.story!.beat;
+  game.events.emit('game:start', { resumed: true });
+  game.tick();
+
+  // „Sich stellen“: the level card earned on the way in („Stufe XI“ in round 22) asks and waits.
+  expect(beatNow()).toBe('k4_12');
+  expect(cards.climax).toBe(true);
+  // Nothing else holds the slot at this moment: the climax alone keeps the cards back.
+  expect(cards.holdReasons()).toEqual(['climax']);
+  for (const token of ['level', 'skill', 'reward']) expect(cards.claim(token), token).toBe(false);
+  // Pause: no clock moves, and nothing is dropped. The cards still wait when play goes on.
+  for (let i = 0; i < 120; i++) cards.tick(1 / 60, true);
+  expect(cards.claim('level')).toBe(false);
+
+  game.events.emit('hunt:finale', { outcome: 'calmed' });
+  game.tick();
+  game.events.emit('hunt:finale', { outcome: 'faded' });
+  game.tick();
+  game.tick();
+  expect(beatNow()).toBe('k4_13');
+  expect(cards.climax).toBe(true);
+
+  // Jost: the conversation holds the slot; the hand-over pays out, and the payout card waits.
+  game.events.emit('npc:talk', { npc: 'pikeur', chapter: 'k4', topic: 'greet' });
+  game.tick();
+  expect(window.kq!.quests!.state().quests[quest]!.state).toBe('ready');
+  cards.hold('talk', true);
+  game.events.emit('quest:turnin', { id: quest, npc: 'pikeur' });
+  expect(window.kq!.quests!.state().quests[quest]!.state).toBe('done');
+  expect(window.kq!.quests!.rewardPending()).toBe(1);
+  expect(cards.holdReasons()).toContain('climax');
+
+  // The horn is still part of the moment: the cards wait through the three notes too.
+  for (let i = 0; i < 400 && beatNow() !== 'k4_13b'; i++) game.tick(1 / 60);
+  expect(beatNow()).toBe('k4_13b');
+  game.tick();
+  expect(cards.climax).toBe(true);
+  expect(cards.claim('reward')).toBe(false);
+  game.events.emit('hunt:blow', { phase: 'done', n: 3 });
+  // Morgengrauen: the climax hold lets go, the payout is still whole.
+  for (let i = 0; i < 2400 && beatNow() !== 'k4_14'; i++) {
+    dialogue.finishTyping();
+    game.tick(1 / 60);
+  }
+  expect(beatNow()).toBe('k4_14');
+  game.tick();
+  expect(cards.climax).toBe(false);
+  expect(cards.holdReasons()).not.toContain('climax');
+  expect(window.kq!.quests!.rewardPending()).toBe(1);
+  expect(window.kq!.quests!.reward()).toBe(false);
+  // Once the conversation closes and nobody speaks, the waiting cards get the slot.
+  cards.hold('talk', false);
+  for (let i = 0; i < 2400 && cards.holdReasons().length; i++) {
+    cards.hold('talk', true);
+    dialogue.finishTyping();
+    game.tick(0.25);
+    cards.tick(0.25);
+    cards.hold('talk', false);
+  }
+  expect(cards.holdReasons()).toEqual([]);
+  expect(cards.claim('reward')).toBe(true);
+  expect(cards.showing).toBe('reward');
+});
+
+it('marks the climax beats of the campaign and nothing in the tour', () => {
+  const marked = (file: string) => (JSON.parse(readFileSync(new URL(`../content/story/${file}`, import.meta.url), 'utf8')) as { beats: { id: string; climax?: boolean }[] })
+    .beats.filter((entry) => entry.climax).map((entry) => entry.id);
+  expect(marked('00-tour.story.json')).toEqual([]);
+  expect(marked('01-kapitel-1.story.json')).toEqual(['k1_13', 'k1_14', 'k1_14b', 'k1_14c']);
+  expect(marked('02-kapitel-2.story.json')).toEqual(['k2_8', 'k2_10', 'k2_11']);
+  // Not k3_2 (review of PR 222): the Strohmann's beat is open ground with side quests in it (the
+  // Kabinett, after the grey book), and k3_3 to k3_5 follow it marked, so a payout earned there
+  // waited through the whole burning palace until the garden.
+  expect(marked('03-kapitel-3.story.json')).toEqual(['k3_3', 'k3_4', 'k3_5', 'k3_8']);
+  expect(marked('04-kapitel-4.story.json')).toEqual(['k4_6', 'k4_9', 'k4_10', 'k4_11', 'k4_12', 'k4_13', 'k4_13b']);
+  expect(marked('05-enden.story.json')).toEqual(['e1', 'e2', 'e3']);
 });
 
 it('introduces Nikel Pfeiffer before Marlene mentions the street named after him', async () => {
@@ -3694,4 +3867,28 @@ it('drops „hier ist es sicher“ when the player has left the Quelle before th
   game.player.teleport(1059.3, -833.1);
   tick(5);
   expect(safe()).toHaveLength(1);
+});
+
+it('puts no radio line aside for a payout the climax hold keeps back (round 22 with train 30)', async () => {
+  async function heard(beat: string) {
+    const initial = createInitialState();
+    initial.era = '1793-07';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat };
+    const game = await boot(initial, { reducedMotion: true });
+    const debug = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    Object.assign(game.ctx.ui, { cards });
+    // a payout waits to be shown, and nothing else holds the screen
+    game.ctx.questRewardPending = () => true;
+    game.events.emit('game:start', { resumed: true });
+    game.tick(0.1);
+    game.events.emit('dialogue:say', { speaker: 'laub', text: 'Hören Sie mich?', id: 'test.radio' });
+    for (let i = 0; i < 10; i++) { game.tick(0.1); cards.tick(0.1); }
+    return { climax: cards.climax, spoken: debug.shown().includes('test.radio') || debug.state().dialogue?.id === 'test.radio' };
+  }
+  // in a climax beat the payout cannot show, so the line is not put aside for it
+  expect(await heard('k4_13')).toEqual({ climax: true, spoken: true });
+  // outside one the line waits for the payout (#221)
+  expect(await heard('k4_14')).toEqual({ climax: false, spoken: false });
 });

@@ -619,7 +619,7 @@
       "id": "clue.k3.retten",
       "title_de": "Eines retten",
       "kind": "object",
-      "text_de": "Hanne steht in der Mitte mit einem Türgriff in der Hand. Drei Dinge sind zu retten, und man kann nur eines tragen: den Türgriff aus Hannes Hand, einen Dukaten mit dem Bild des Schlosses im Fensterbrett, eine vergoldete Uhr mit Alabaster auf einer Konsole, die noch tickt. Wer zu lange wählt, den nimmt Hanne am Arm.",
+      "text_de": "Hanne steht am Ende des Saals mit einem Türgriff in der Hand. Drei Dinge sind zu retten, und man kann nur eines tragen: den Türgriff aus Hannes Hand, einen Dukaten mit dem Bild des Schlosses im Fensterbrett, eine vergoldete Uhr mit Alabaster auf einer Konsole, die noch tickt. Wer zu lange wählt, den nimmt Hanne am Arm.",
       "where": {
         "x": 1265.8,
         "z": -1126.8,
@@ -635,6 +635,9 @@
       "requires": {
         "clues": [
           "clue.k3.festsaal"
+        ],
+        "flags": [
+          "flag.k3_objekt"
         ]
       },
       "fiction": true,

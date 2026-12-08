@@ -76,6 +76,13 @@ export interface CameraWorld {
   walkSpace?(x: number, z: number, feetY: number): number;
   /** Lintel height inside an open door passage, or null outside one. */
   doorCeiling?(x: number, z: number, feetY: number): number | null;
+  /**
+   * Is a point outside the room `space` in the view through one of its open double doors (the
+   * passage and a few metres beyond it, inside the opening's width)? The boom may stay there:
+   * walking through such a door the camera follows through it instead of being pressed into the
+   * wall behind the character (round 22, the Festsaal's door from the Prunktreppe).
+   */
+  doorView?(x: number, z: number, feetY: number, space: number): boolean;
 }
 
 /** Written by systems each frame (one frame late is fine): what the camera should frame. */
@@ -473,7 +480,7 @@ export class CameraRig {
   private free(world: CameraWorld, x: number, z: number, feetY: number, space0: number, photo = false, y?: number): boolean {
     if (world.blocked(x, z, CLEAR * 0.8, y === undefined ? undefined : y - CLEAR)) return false;
     const space = photo ? world.space : world.walkSpace ?? world.space;
-    if (space && space0 !== -2 && space(x, z, feetY) !== space0) return false;
+    if (space && space0 !== -2 && space(x, z, feetY) !== space0 && !(!photo && world.doorView?.(x, z, feetY, space0))) return false;
     return true;
   }
 
@@ -718,7 +725,21 @@ export class CameraRig {
       }
     }
     let side = 0;
-    if (space0 === -1 && !focus && free < NEAR_COMFORT && craneK * boom > CRANE_MAX) {
+    if (space0 >= 0 && !focus && free < boom - 0.25 && this.shoulder > 0.05 &&
+        world.doorView?.(this.pivot.x - _f.x * boom, this.pivot.z - _f.z * boom, o.y, space0)) {
+      // The full boom straight behind the head ends in the view through an open double door, and
+      // the shoulder's side of it ends at the jamb: swing the far end in behind the head (then to
+      // the other shoulder), through the door.
+      for (const k of [1, 2]) {
+        const candidate = (-k * this.shoulder) / boom;
+        const clearance = this.sweepBoom(world, o.y, space0, boom, candidate);
+        if (clearance.free <= free + 0.5) continue;
+        free = clearance.free;
+        craneK = clearance.craneK;
+        side = candidate;
+        if (free >= boom) break;
+      }
+    } else if (space0 === -1 && !focus && free < NEAR_COMFORT && craneK * boom > CRANE_MAX) {
       // A sharp ridge can leave room on one side. Prefer a verified longer path at the
       // existing shoulder, and still sweep from the player's head to the final lens below.
       for (const candidate of RIDGE_SIDES) {

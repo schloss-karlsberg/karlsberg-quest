@@ -175,7 +175,8 @@ export type Condition =
   | QuestCond
   | LevelCond
   | FacingCond
-  | NoticesCond;
+  | NoticesCond
+  | FightCond;
 
 /**
  * Action-RPG (docs/ACTION-RPG.md §9.3): a quest's state (default 'done'), or an objective's count.
@@ -205,6 +206,14 @@ export interface LevelCond {
  */
 export interface NoticesCond {
   notices: 'clear';
+}
+/**
+ * No enemy has the player (combat's `combat:state`). A remark about a won fight waits on it beside
+ * its kill count, so it is not spoken while an escort is still striking (playtest round 22):
+ * `{ "all": [{ "quest": { … "gte": 4 } }, { "fight": "over" }] }`.
+ */
+export interface FightCond {
+  fight: 'over';
 }
 export interface FacingCond {
   facing: { x: number; z: number; within?: number };
@@ -255,6 +264,7 @@ export const CONDITION_KEYS = [
   'photo',
   'facing',
   'notices',
+  'fight',
 ] as const;
 
 // ---------------------------------------------------------------------------------------------
@@ -280,7 +290,12 @@ export interface SayAction extends ActionBase {
   requiresItem?: string;
   /** Display time override (ms). */
   ms?: number;
-  /** Start the rest of this action list once this line has finished or been skipped. Needs `id` or `line`. */
+  /**
+   * Start the rest of this action list once this line has finished or been skipped. Needs `id` or
+   * `line`. A line that is waited for keeps its turn in the queue however long the talk ahead of
+   * it takes (an ordinary line of a beat is dropped after 20 s); its `until`, a beat change and an
+   * era change still end it.
+   */
   wait?: boolean;
   /** Speak before ordinary dialogue, pausing and later resuming the interrupted line. */
   interrupt?: boolean;
@@ -572,6 +587,13 @@ export interface MeterAction extends ActionBase {
   lossless?: boolean;
   /** Custom gauges: fill this much faster while the player stands still. */
   still?: number;
+  /**
+   * Custom gauges: show it as a chip in the HUD's top-centre dock (where the court and patrol
+   * chips are) with a draining bar and the seconds left, instead of the small bar under the
+   * tracker. For a limit the player must not miss: the Festsaal's „Hanne wartet“ (round 22: under
+   * the tracker it sat among the vitals, and at 640×360 a marker covered its label).
+   */
+  prominent?: boolean;
   /** fx threats (smoke, vergessen): forwarded intensity / center / radius. */
   intensity?: number;
   center?: { x: number; z: number };
@@ -785,6 +807,12 @@ export interface Beat {
   timerWhile?: Condition;
   /** Keep this gated timer on Continue. A checkpoint retry starts a new timer. */
   resumeTimer?: boolean;
+  /**
+   * A climax (a reveal, the finale, a timed choice): while this beat runs, the level card, the
+   * quest payout card and a standalone skill card wait and show whole right after it, and a quest
+   * handed in at the start of a conversation is taken in the person's own words (no turn-in card).
+   */
+  climax?: boolean;
   complete: Condition;
   exit?: Action[];
   /** Next beat id (default: the following beat in the list; none = chapter complete). */

@@ -36,8 +36,8 @@ import { anchorInRange, inPlaceReturn, isReturnHold, shiftAnchor } from '../stor
 import { Feed, RewardNotice, questBanner, Tracker, type RewardView, type TrackerQuest } from './hud';
 import { Waymark } from '../../ui/waymark';
 import { hideWhileQuiet } from '../../core/quiet';
-import { renderCodex, renderQuests, renderSets, type PageData } from './pages';
-import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, turninOf } from './logic';
+import { focusFacts, focusNote, renderCodex, renderQuests, renderSets, type PageData } from './pages';
+import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId, historyAtTurnin, need, objectiveEvents, normaliseSlice, recordItemDeed, requiredFirst, spokenLines, turninOf } from './logic';
 import { viaLine } from './stepText';
 import { QuestRoute, questNavigation, RouteSearchBudget, WAYPOINT_RADIUS } from './routeLead';
 import { coatApproach } from '../bleiche/layout';
@@ -331,6 +331,11 @@ class QuestRuntime {
         if (this.listeningTo === id) this.listeningTo = null;
       }),
       ev.on('clue:found', () => { this.markIn = 0; this.dirty = true; }),
+      // What was just noted without a page is what the Codex shows first (its Chronik list).
+      ev.on('chronik:noted', ({ id }) => {
+        focusNote(id);
+        refreshPausePage('codex');
+      }),
       ev.on('enemy:spawned', () => { this.markIn = 0; }),
       ev.on('player:teleport', () => {
         this.resetRoutes();
@@ -348,7 +353,10 @@ class QuestRuntime {
       }),
       ev.on('story:beat', () => (this.availIn = 0)),
       ev.on('level:up', () => (this.availIn = 0)),
-      ev.on('chronik:open', () => openPausePage(ctx.ui.modals, 'codex')),
+      ev.on('chronik:open', () => {
+        focusFacts();
+        openPausePage(ctx.ui.modals, 'codex');
+      }),
       ev.on('game:start', ({ resumed }) => {
         if (resumed) this.presentRestoredPayouts();
         else this.restoredPayouts.length = 0;
@@ -606,7 +614,8 @@ class QuestRuntime {
     if (!q) return;
     turninSound(this.ctx.audio, p.quiet);
     const ti = turninOf(q);
-    const hist = q.history ?? [];
+    const flags = this.ctx.state.state.flags;
+    const hist = spokenLines(q.history, flags);
     const view: RewardView = {
       title: p.title,
       ready: () => !this.ctx.storySpeech?.turninPending?.(p.id),
@@ -623,7 +632,7 @@ class QuestRuntime {
       // line, held back while a fight is on (the presenter's lore rule)
       // Explicit voice hand-ins and Laub’s Abschied response speak before their payout.
       // Other automatic turn-in remarks describe a pickup or a destination and follow the payout.
-      for (const l of (q.turnin_lines ?? []).slice(0, 1)) this.say(l, undefined, true, false, this.payoutClue, ti !== 'auto' || q.id === 'q.k2.warnung' ? q.id : undefined);
+      for (const l of spokenLines(q.turnin_lines, flags).slice(0, 1)) this.say(l, undefined, true, false, this.payoutClue, ti !== 'auto' || q.id === 'q.k2.warnung' ? q.id : undefined);
       for (const l of hist.slice(0, historyAtTurnin(q))) this.say(l, undefined, true, true, this.payoutClue);
     }
     this.dirty = true;
@@ -876,7 +885,8 @@ class QuestRuntime {
         ready,
         readyText: ready && who ? t('quest.readyAt', { name: who }) : undefined,
         // the running objectives (done ones keep their tick); once ready only the open bonus ones
-        objectives: q.objectives
+        // (open required steps before open bonus rows: `requiredFirst`)
+        objectives: requiredFirst(q.objectives
           .filter((o) => this.book.objectiveActive(q, o) && !(o.hidden && this.book.objectiveDone(q, o)))
           .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o) &&
             (q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current))
@@ -893,7 +903,7 @@ class QuestRuntime {
             }
             return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), bannFirst, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
-          .filter((o) => o.text.trim() !== '')
+          .filter((o) => o.text.trim() !== ''))
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)
           .filter((o, _i, all) => first || (!o.done && o === all.find((x) => !x.done))),

@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
 import { logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale } from './helpers/ci';
-import { expectChapterCard, stepPastSkillCards, stepToCard, waitForCluePage, watchChapterCards } from './helpers/cards';
+import { expectChapterCard, stepPastSkillCards, stepToCard, waitForCluePage, waitForFind, watchChapterCards } from './helpers/cards';
 import { openPause, waitForHooks } from './helpers/pause';
 import { installQuestPlay, touchSpring } from './helpers/prolog';
 import { stepPastArrival } from './helpers/tour';
@@ -418,8 +418,9 @@ test('integration: round 2 tour (interiors, npc, skills/tools, snow tracks)', as
   expect((await page.evaluate(() => window.kq!.state().flags))['measured.KB-B06']).toBeGreaterThan(70);
   expect(await page.evaluate(() => window.kq!.ctx.era.current)).toBe('1793-07');
   await shot(page, 'r2-04-measure-gallery');
-  // the Chronik's measuring clue: its card comes 1.2 s (game time) after the tape
-  await waitForCluePage(page, 'clue.k3.messen');
+  // the Chronik's measuring clue is filed 1.2 s (game time) after the tape: a thing looked at, so a
+  // receipt (a page only when it is the first find of the save)
+  await waitForFind(page, 'clue.k3.messen');
   expect(await payloads(page, 'clue:found')).toContainEqual({ id: 'clue.k3.messen', kind: 'object' });
   await shot(page, 'r2-05-measure-clue');
   await page.evaluate(() => window.kq!.ctx.ui.modals.closeAll());

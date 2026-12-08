@@ -126,14 +126,11 @@ export class Player {
     private readonly events: EventBus,
   ) {
     const w = world;
+    // every hook the world gives is kept (round 22: a field-by-field copy dropped `doorView`)
     this.camWorld = {
+      ...w.camera,
       heightAt: w.camera?.heightAt ?? ((x, z) => w.heightAt(x, z)),
       blocked: w.camera?.blocked ?? (() => false),
-      trunks: w.camera?.trunks,
-      ceiling: w.camera?.ceiling,
-      space: w.camera?.space,
-      walkSpace: w.camera?.walkSpace,
-      doorCeiling: w.camera?.doorCeiling,
     };
   }
 

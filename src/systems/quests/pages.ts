@@ -1,6 +1,6 @@
 /** The quest log, Codex and collections renderers. */
 import type { GameContext } from '../../core/context';
-import type { Confidence, Fact } from '../../content/types';
+import type { Clue, Confidence, Fact } from '../../content/types';
 import { t } from '../../i18n';
 import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
 import { h } from '../../ui/dom';
@@ -10,7 +10,8 @@ import type { ItemDef, QuestDef, QuestProgress } from '../../rpg/types';
 import { ENEMIES } from '../../rpg/enemies';
 import { COLLECTIONS } from '../../rpg/items';
 import type { Era } from '../../core/era';
-import { journalRunning, need } from './logic';
+import { journalRunning, need, spokenLines } from './logic';
+import { echoLinesOf, echoTranscript, type TranscriptLine } from '../chronik/logic';
 
 export interface PageData {
   ctx: GameContext;
@@ -113,7 +114,8 @@ export function renderQuests(el: HTMLElement, d: PageData): void {
     const tracked = d.tracked().includes(q.id);
     const objs = q.objectives.filter((o) => !o.hidden || d.objectiveVisible(q, o.id) || s === 'done');
     const items = (q.rewards?.items ?? []).map((i) => `${(i.count ?? 1) > 1 ? `${i.count}× ` : ''}${d.item(i.item)?.name_de ?? t('common.unknownItem')}`);
-    const facts = s === 'done' ? (q.history ?? []) : [];
+    // the told history in the variant that was spoken (lines with `when`, e.g. the Festsaal's choice)
+    const facts = s === 'done' ? spokenLines(q.history, d.ctx.state.state.flags) : [];
     detail = h('div.kqj-qdetail', { dataset: { testid: 'journal-quest-detail', quest: q.id } }, [
       h('div.kqj-kick', [q.kind === 'main' ? t('journal.quests.main') : t('journal.quests.side'), q.era ? ` · ${eraLabel(q.era)}` : '']),
       h('h3', q.title_de),
@@ -163,8 +165,81 @@ export function renderQuests(el: HTMLElement, d: PageData): void {
 // ---------------------------------------------------------------------------------------------
 // 20 Codex
 
-let codexFilter: 'all' | 'new' | 'relief' = 'all';
+let codexFilter: 'all' | 'new' | 'relief' | 'notes' = 'all';
 let codexSel: string | null = null;
+let noteSel: string | null = null;
+
+/** One entry of the Chronik list: a thing found, read or heard, with what there is to read of it. */
+export interface ChronikNote {
+  clue: Clue;
+  /** An echo's transcript (the same lines its subtitles showed); empty for everything else. */
+  transcript: TranscriptLine[];
+}
+
+/** What the player has noted so far, newest first (the order of `inventory.clues`, reversed). */
+export function chronikNotes(d: Pick<PageData, 'ctx' | 'speaker'>): ChronikNote[] {
+  const { content, state } = d.ctx;
+  const out: ChronikNote[] = [];
+  for (const id of state.state.inventory.clues) {
+    const clue = content.clues.get(id);
+    if (!clue) continue;
+    const transcript = clue.kind === 'echo' ? echoTranscript(echoLinesOf(content.dialogue.values(), id), (speaker) => d.speaker(speaker)) : [];
+    out.unshift({ clue, transcript });
+  }
+  return out;
+}
+
+/** The next time the Codex opens it shows the Chronik list with this note selected (a find was just noted). */
+export function focusNote(id: string): void {
+  codexFilter = 'notes';
+  noteSel = id;
+}
+
+/** „Codex öffnen“ on a field-book page leads to the fact cards it just added, not to the Chronik list. */
+export function focusFacts(): void {
+  if (codexFilter === 'notes') codexFilter = 'all';
+}
+
+function noteDetail(n: ChronikNote): HTMLElement {
+  const { clue, transcript } = n;
+  const text = transcript.length
+    ? [h('h4', t('journal.codex.notes.transcript')), h('ul.kqj-transcript', transcript.map((l) => {
+        if (l.speaker === null) return h('li.kqj-stage', l.text);
+        const source = l.citation ? h('a', { href: l.citation.source.url, target: '_blank', rel: 'noopener' }, l.citation.short) : null;
+        return h('li', [h('b', `${l.speaker}: `), l.text, source ? ' ' : null, source]);
+      }))]
+    : [];
+  const about = (clue.text_de ?? '').split(/\n\n+/).filter((para) => para.trim()).map((para) => h('p', para));
+  return h('article.kqj-cdetail', { dataset: { testid: 'codex-note', clue: clue.id } }, [
+    h('div.kqj-ctop', [h('span.kqj-cw', t(`journal.codex.notes.kind.${clue.kind}`)), clue.fiction ? label('FIKTION') : null]),
+    h('h3', clue.title_de),
+    ...about,
+    ...text,
+  ]);
+}
+
+function renderNotes(d: PageData, rerender: () => void): [HTMLElement, HTMLElement] {
+  const notes = chronikNotes(d);
+  if (!notes.some((n) => n.clue.id === noteSel)) noteSel = notes[0]?.clue.id ?? null;
+  const grid = h('div.kqj-cgrid', { dataset: { testid: 'codex-notes' } });
+  for (const { clue } of notes) {
+    grid.append(h(`button.kqj-card${noteSel === clue.id ? '.kqj-on' : ''}`, {
+      type: 'button',
+      dataset: { clue: clue.id, testid: `codex-note-${clue.id}` },
+      'aria-pressed': String(noteSel === clue.id),
+      onclick: () => {
+        noteSel = clue.id;
+        rerender();
+      },
+    }, [
+      h('span.kqj-ctop', [h('span.kqj-cw', t(`journal.codex.notes.kind.${clue.kind}`)), clue.fiction ? label('FIKTION') : null]),
+      h('span.kqj-ct', clue.title_de),
+      h('span.kqj-cx', clue.text_de ?? ''),
+    ]));
+  }
+  const sel = notes.find((n) => n.clue.id === noteSel);
+  return [grid, sel ? noteDetail(sel) : h('article.kqj-cdetail.kqj-empty', t('journal.codex.notes.empty'))];
+}
 
 export function renderCodex(el: HTMLElement, d: PageData): void {
   const facts = [...d.ctx.content.facts.values()];
@@ -186,9 +261,13 @@ export function renderCodex(el: HTMLElement, d: PageData): void {
       rerender();
     } }, text);
   const count = (l: Fact[]) => t('journal.codex.count', { n: l.filter((f) => have.has(f.id)).length, total: l.length });
+  const nNotes = d.ctx.state.state.inventory.clues.filter((id) => d.ctx.content.clues.has(id)).length;
 
   const side = h('aside.kqj-cside', [
-    h('div.kqj-filters', [filt('all', `${t('journal.codex.all')} · ${count(cards)}`), filt('new', `${t('journal.codex.new')} · ${nNew}`), filt('relief', `${t('journal.codex.relief')} · ${count(relief)}`)]),
+    h('div.kqj-filters', [
+      filt('all', `${t('journal.codex.all')} · ${count(cards)}`), filt('new', `${t('journal.codex.new')} · ${nNew}`),
+      filt('relief', `${t('journal.codex.relief')} · ${count(relief)}`), filt('notes', `${t('journal.codex.notes')} · ${nNotes}`),
+    ]),
     // one scale shown (how true is it?); the source confidence D / I / N / U explains itself on
     // hover over each card's badge (playtest round 3: two legends read like an exam key)
     h('h4', t('journal.codex.legend')),
@@ -197,6 +276,12 @@ export function renderCodex(el: HTMLElement, d: PageData): void {
     ]),
     h('p.kqj-legend-hint', t('journal.codex.confHint')),
   ]);
+
+  if (codexFilter === 'notes') {
+    const [list, note] = renderNotes(d, rerender);
+    el.replaceChildren(h('div.kqj-codex', [side, h('div.kqj-cmain', [list]), note]));
+    return;
+  }
 
   const grid = h('div.kqj-cgrid', { dataset: { testid: 'codex-grid' } });
   for (const f of sorted) {

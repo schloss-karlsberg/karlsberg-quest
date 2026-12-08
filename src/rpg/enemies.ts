@@ -133,8 +133,10 @@ export const ENEMIES: readonly EnemyDef[] = [
     armorFrontal: true,
     bannStun: 1.5,
     attacks: [
-      { id: 'hieb', telegraph: 0.9, damage: 16, range: 2.6, kind: 'melee', cooldown: 2.4 },
-      { id: 'stampfen', telegraph: 1.1, damage: 15, range: 4.5, kind: 'area', cooldown: 6 },
+      // playtest round 22: three of them knocked a still player out in 25 s, the Steinbrecher in 80 s.
+      // The fist comes less often, and the stomp's ring is one a walking player gets out of.
+      { id: 'hieb', telegraph: 0.9, damage: 16, range: 2.6, kind: 'melee', cooldown: 2.8 },
+      { id: 'stampfen', telegraph: 1.4, damage: 15, range: 3.8, kind: 'area', cooldown: 7 },
     ],
     xp: 30,
     loot: 'loot.stein',
@@ -347,7 +349,7 @@ export const ELITES: Record<string, EliteDef> = {
   raffschatten: { kind: 'raffschatten', name_de: 'Goldraffer', hpMul: 2.3, dmgMul: 1.25, size: 1.3, aura: [1, 0.78, 0.25], extra: { id: 'goldwirbel', telegraph: 1.0, damage: 16, range: 3.6, kind: 'area', cooldown: 5 } },
   glutling: { kind: 'glutling', name_de: 'Glutkern', hpMul: 3, dmgMul: 1.2, size: 1.6, aura: [1, 0.85, 0.4], extra: { id: 'funkenspei', telegraph: 0.7, damage: 8, range: 12, kind: 'ranged', cooldown: 2.6 } },
   grusling: { kind: 'grusling', name_de: 'Grusvater', hpMul: 4, dmgMul: 1.4, size: 1.6, aura: [1, 0.6, 0.25], extra: { id: 'grusstoss', telegraph: 0.8, damage: 10, range: 2.8, kind: 'area', cooldown: 4 } },
-  steinfresser: { kind: 'steinfresser', name_de: 'Mauerbrecher', hpMul: 1.9, dmgMul: 1.2, size: 1.25, aura: [1, 0.5, 0.12], extra: { id: 'brocken', telegraph: 1.0, damage: 15, range: 16, kind: 'ranged', cooldown: 5 } },
+  steinfresser: { kind: 'steinfresser', name_de: 'Mauerbrecher', hpMul: 1.6, dmgMul: 1.2, size: 1.25, aura: [1, 0.5, 0.12], extra: { id: 'brocken', telegraph: 1.0, damage: 15, range: 16, kind: 'ranged', cooldown: 5 } },
   nebelweber: { kind: 'nebelweber', name_de: 'Nebelspinnerin', hpMul: 2.2, dmgMul: 1.2, size: 1.3, aura: [0.6, 0.9, 1], extra: { id: 'frostkranz', telegraph: 1.0, damage: 12, range: 4, kind: 'area', cooldown: 6 } },
 };
 

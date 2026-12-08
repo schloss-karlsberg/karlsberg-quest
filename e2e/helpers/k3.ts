@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { ciScale } from './ci';
 import { stepPastSkillCards, stepToCard } from './cards';
 import { type PlayOptions, SCREENS } from './common';
@@ -254,12 +254,14 @@ export async function examineAt(page: Page, id: string, at: [number, number], o:
           const { cards } = k.ctx.ui;
           // Read the requested page at its source, before walking into a talk prompt that
           // can legitimately keep the page queued. A preceding page can leave a card gap.
-          for (let i = 0; i < 120 && cards.showing !== `clue:${id}`; i++) {
+          // An object that is not the save's first find leaves a note, not a page (round 22): a
+          // chapter booted by itself pages here, one continued from the chapter before does not.
+          for (let i = 0; i < 120 && cards.showing !== `clue:${id}` && (i < 8 || cards.hasModal(`clue:${id}`)); i++) {
             if (k.story.choice()) break;
             if (modals.count > 0) modals.closeAll();
             k.step(1);
           }
-          if (cards.showing !== `clue:${id}`) {
+          if (cards.showing !== `clue:${id}` && cards.hasModal(`clue:${id}`)) {
             throw new Error(`${id}: requested page did not open (${JSON.stringify({
               pending: cards.pending, showing: cards.showing, holds: cards.holdReasons(),
               prompt: k.ctx.ui.hud.promptShown(), pause: [...k.ctx.pause.reasons],
@@ -393,7 +395,9 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
       const menu = conversation.state();
       const topic = `q:${id}`;
       const ready = menu.topics.includes(`qt:${id}`);
-      if (!menu.open || menu.npc !== npc || (!ready && !menu.topics.includes(topic))) {
+      // In a climax beat the giver takes the quest in their own words as the conversation opens.
+      const handed = !answer && k.quests!.state().quests[id]?.state === 'done';
+      if (!handed && (!menu.open || menu.npc !== npc || (!ready && !menu.topics.includes(topic)))) {
         const story = k.story!.state();
         throw new Error(`${npc}: expected ${topic} in the open conversation (${JSON.stringify({
           menu, quest: k.quests!.state().quests[id]?.state, era: story.era,
@@ -401,7 +405,7 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
           before, after: inputState(),
         })})`);
       }
-      const asked = ready || conversation.ask(topic);
+      const asked = handed || ready || conversation.ask(topic);
       drain();
       const topics1 = conversation.state().topics;
       let chose = true;
@@ -742,20 +746,45 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(await quest(page, 'q.k3.festsaal')).toBe('active');
 
   // ---- 3.7 Hinauf: the burning vestibule, Glutlinge on the Prunktreppe ----------------------------------
-  const toVest = await page.evaluate(() => (window as Any).k3h.walk([[1250, -1125], [1254.8, -1125, 0.5], [1258.5, -1126.5]], { sprint: true, chunk: 4 }));
+  const toVest = await page.evaluate(() => (window as Any).k3h.walk([[1250, -1125], [1254.8, -1125, 0.5], [1257.5, -1126.5]], { sprint: true, chunk: 4 }));
   expect(toVest.room, JSON.stringify(toVest)).toBe('B01.1.eg-vestibuel');
-  await page.evaluate(() => {
+  // Beside the door, behind the stair hall's wall: nothing has noticed the player (round 22).
+  const unseen = await page.evaluate(() => {
     const k = window.kq as Any;
     k.step(20);
-    const g = k.combat.enemies().filter((e: Any) => e.kind === 'glutling');
-    k.combat.freeze(true);
-    // at the foot of the stair, on the vestibule floor in front of the player
-    g.forEach((e: Any, i: number) => k.combat.place(e.id, 1257.2 + i * 1.3, -1129 - (i % 2) * 0.8, true));
-    k.step(2);
-    (window as Any).k3h.look(1259, -1129.4, -10);
+    return k.combat.sim().enemies.filter((e: Any) => e.kind === 'glutling').map((e: Any) => ({ aggro: e.aggro, x: e.x, y: e.y, z: e.z }));
   });
-  expect(await page.evaluate(() => (window.kq as Any).combat.enemies().filter((e: Any) => e.kind === 'glutling').length)).toBe(4);
+  expect(unseen).toHaveLength(4);
+  expect(unseen.every((e: Any) => !e.aggro), JSON.stringify(unseen)).toBe(true);
+  // They stand where the game put them: on the first metres of the central flight, a step above the
+  // stair hall's floor at most, in the doorway's view. The spec does not move them.
+  // (an idle one drifts a few decimetres on its spot: the bounds are the central flight's lower half)
+  for (const e of unseen) {
+    expect(Math.hypot(e.x - 1261.5, e.z + 1133.4), JSON.stringify(e)).toBeLessThan(2.4);
+    expect(e.y, JSON.stringify(e)).toBeGreaterThan(346.1);
+    expect(e.y, JSON.stringify(e)).toBeLessThan(347.6);
+  }
+  await page.evaluate(() => (window.kq as Any).combat.freeze(true));
+  const toDoor = await page.evaluate(() => (window as Any).k3h.walk([[1262.2, -1127.6]], { chunk: 4 }));
+  expect(toDoor.stuck, JSON.stringify(toDoor)).toBe(false);
+  await page.evaluate(() => {
+    const k = window.kq as Any;
+    for (const e of k.combat.sim().enemies) if (e.kind === 'glutling') e.aggro = true;
+    (window as Any).k3h.look(1261.5, -1133.4, -4);
+    k.step(4);
+  });
   await shot(page, 'glutlinge-treppe');
+  // the same view for the report of a hosted run, at 1280×720 so the notices leave the doorway
+  // free: four bodies on the stair, each with its bar
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+  await page.evaluate(() => {
+    (window.kq as Any).story?.finishTyping();
+    return window.kq!.screenshotReady(3);
+  });
+  await test.info().attach('k3-prunktreppe-glutlinge', { body: await page.screenshot({ timeout: ciScale(60_000) }), contentType: 'image/png' });
+  if (size) await page.setViewportSize(size);
   await page.evaluate(() => (window.kq as Any).combat.freeze(false));
   await killGroup(page, 'q.k3.festsaal.glut', 4);
   const up = await page.evaluate(() =>
@@ -842,8 +871,19 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   const sneak = await page.evaluate(() => {
     const k = window.kq as Any;
     const h = (window as Any).k3h;
+    // Like a player: crouch to the gallery's east side, watch the patrol, and go when the hounds of
+    // the two near beats are away from the corner by the rotunda (the patrol starts with k3_6, which
+    // begins once the player is really out of the palace: its phase on arrival is not fixed).
+    const first = h.walk([[1290, -1180]], { crouch: true, chunk: 24, max: 3000, wary: 18 });
+    if (first.caught) return { w: first, beat: k.story.state().beat };
+    const corner = [[1293, -1226], [1291, -1238], [1280, -1245]];
+    const clear = () => {
+      const st = k.hunt.state();
+      return !st || st.agents.every((a: { x: number; z: number }) => corner.every(([x, z]) => Math.hypot(a.x - x, a.z - z) > 16));
+    };
+    for (let i = 0; i < 250 && !clear(); i++) k.step(12);
     // (round the rotunda KB-B07's portico and steps, not across them)
-    const w = h.walk([[1290, -1180], [1293, -1226], [1291, -1238], [1267, -1252], [1266.5, -1285], [1270.5, -1290.5]], { crouch: true, chunk: 24, max: 3000, wary: 18 });
+    const w = h.walk([[1293, -1226], [1291, -1238], [1267, -1252], [1266.5, -1285], [1270.5, -1290.5]], { crouch: true, chunk: 24, max: 3000, wary: 18 });
     k.step(30);
     return { w, beat: k.story.state().beat };
   });

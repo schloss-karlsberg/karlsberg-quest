@@ -9,6 +9,7 @@ import { itemDef } from '../src/rpg/items';
 import type { QuestDef } from '../src/rpg/types';
 import { clueEras, requiredScan } from '../src/systems/chronik/logic';
 import { upsertGroup } from '../src/systems/combat/rules';
+import { HornBlow } from '../src/systems/hunt/hornBlow';
 import { createCombatSlice } from '../src/systems/combat';
 import { INSPECT_R } from '../src/systems/court/logic';
 import { TALK_R } from '../src/systems/npc';
@@ -57,6 +58,8 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   const cues: GameEvents['story:cue'][] = [];
   let pack: GameEvents['threat:configure'] | null = null;
   let packSpent = false;
+  /** The horn Jost hands over (story cue 'hunt:blow'): this harness stands in for the hunt system. */
+  const horn: { blow: HornBlow | null } = { blow: null };
   const configuredPack = () => pack as GameEvents['threat:configure'] | null;
   let at = player.position;
   let marker = vi.mocked(ctx.ui.hud.setMarker);
@@ -96,7 +99,11 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
     });
     events.on('echo:end', ({ id, aborted }) => { if (!aborted) heard.add(id); });
     events.on('era:change', () => room(null));
-    events.on('story:cue', (cue) => cues.push(cue));
+    events.on('story:cue', (cue) => {
+      cues.push(cue);
+      // a Continue asks again and the notes start over
+      if (cue.id === 'hunt:blow') horn.blow = new HornBlow();
+    });
     events.on('threat:configure', (config) => {
       if (config.kind !== 'pack') return;
       const removed = !!pack && !config.active;
@@ -456,6 +463,14 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         }
       }
 
+      const blow = horn.blow;
+      if (blow) {
+        // The marker names the horn; standing at it, the player holds the key for three notes.
+        expect(lead?.label ?? s.objective?.text, detail).toMatch(/Horn blasen: drei lange Töne/);
+        expect(target, detail).not.toBeNull();
+        for (const e of blow.step(dt, !!near)) events.emit('hunt:blow', { phase: e.type, n: 'n' in e ? e.n : blow.done });
+        if (blow.finished) horn.blow = null;
+      }
       const activePack = configuredPack();
       if (activePack?.mode === 'finale' && !packSpent && activePack.target &&
           distance(at, activePack.target) <= 20 && o?.event === 'hunt:finale') {

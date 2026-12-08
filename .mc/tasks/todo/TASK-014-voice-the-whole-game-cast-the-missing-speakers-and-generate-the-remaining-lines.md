@@ -57,6 +57,22 @@ and murmur until then. `laub.t.seite` left the tour (the page is announced by it
 so it no longer needs one. No voiced line changed its text: `laub.t.intro.b` moved from the
 trough (`t17`) to the arrival (`t18`) and keeps its clip, and the stops' lines keep theirs.
 
+### Round 22 lines without a clip
+
+New in round 22 (2026-12-08, the Festsaal, the horn and the way back from the Kuppe). Each murmurs
+until it has a clip; the Festsaal's explaining lines (`hanne.k3.05`, `laub.k3.festsaal_wahl`) kept
+their words and their clips.
+
+| Beat | Line ID | Speaker | Text |
+| --- | --- | --- | --- |
+| `k4_13b` | `jost.k4.09` | Jost (old, `pikeur`) | Tief Luft. Drei lange Töne, und jeden halten. Mehr ist es nicht. |
+| `k4_3` exit | `laub.k4.x.rueckweg` | Laub | Soll sitzt unten am Taleingang, im Baumagazin. Den Weg dorthin kennen Sie schon. Die Karte bringt Sie hin, wenn Sie ihn nicht zweimal gehen wollen. |
+| `q.k3.festsaal` turn-in | `turnin_lines.2` (flag `flag.k3_objekt` = `nichts`) | Hanne | Leere Hände. Dann behalten Sie den Saal im Kopf, so wie er war. Irgendwas soll übrig bleiben. |
+| `q.k3.festsaal` turn-in | `history.1` (flag `flag.k3_objekt` = `nichts`) | Laub | Im Winter 2018 lagen in Saarbrücken in einer Vitrine: ein Türgriff, ein Dukat mit dem Schloss darauf, eine vergoldete Uhr mit Alabaster. Von Ihnen ist keines davon. Übrig geblieben sind sie trotzdem. |
+
+Laub's voiced Keep line „Dann bleibt die Jagd offen“ now follows a horn the player has blown;
+reassess its wording before the next chapter 4 batch.
+
 ### Re-recording requested
 
 - `laub.k4.x.relief`: The current directions in `04-kapitel-4.story.json` lead northeast to the well.

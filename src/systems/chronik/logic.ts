@@ -4,7 +4,7 @@
  * tests/chronik.test.ts. Everything works on plain JSON state so it can be saved as is.
  */
 import type { CaseProgress } from '../../core/state';
-import type { ChronikCase, CaseEntry, Clue, ContentPack, DialogueLine, Fact, Hint, Noun } from '../../content/types';
+import type { ChronikCase, CaseEntry, Clue, ContentPack, DialogueLine, Fact, Hint, Noun, SourceRef } from '../../content/types';
 import type { ChronikBlank, ChronikClue, ChronikSlice, NounLike } from './types';
 import type { Era } from '../../core/era';
 
@@ -45,14 +45,107 @@ export function buildContent(packs: { pack: ContentPack }[], includePlaceholder 
     for (const cs of pack.cases ?? []) c.cases.set(cs.id, cs);
     for (const h of pack.hints ?? []) c.hints.set(h.id, h);
   }
-  const seq = (d: DialogueLine, idx: number) => (typeof d.trigger.seq === 'number' ? (d.trigger.seq as number) : 1000 + idx);
-  for (const { d } of lines.sort((a, b) => seq(a.d, a.i) - seq(b.d, b.i))) {
+  for (const { d } of lines.sort((a, b) => echoSeq(a.d, a.i) - echoSeq(b.d, b.i))) {
     if (d.trigger.event !== 'echo:start' || typeof d.trigger.id !== 'string') continue;
     const list = c.echoLines.get(d.trigger.id) ?? [];
     list.push(d);
     c.echoLines.set(d.trigger.id, list);
   }
   return c;
+}
+
+const echoSeq = (d: DialogueLine, idx: number) => (typeof d.trigger.seq === 'number' ? (d.trigger.seq as number) : 1000 + idx);
+
+/** The lines of one echo in playing order, from all dialogue lines in pack order (as `buildContent` files them). */
+export function echoLinesOf(dialogue: Iterable<DialogueLine>, id: string): DialogueLine[] {
+  const lines = [...dialogue].map((d, i) => ({ d, i })).filter(({ d }) => d.trigger.event === 'echo:start' && d.trigger.id === id);
+  return lines.sort((a, b) => echoSeq(a.d, a.i) - echoSeq(b.d, b.i)).map(({ d }) => d);
+}
+
+// ---------------------------------------------------------------------------------------------
+// what a find leaves behind: a field-book page, or a note in the Chronik (round 22, R22-5)
+
+export interface QuoteCitation {
+  short: string;
+  source: SourceRef;
+}
+
+/** One line of an echo as it is filed: `speaker` null for a sound or a stage direction. */
+export interface TranscriptLine {
+  speaker: string | null;
+  text: string;
+  citation?: QuoteCitation;
+}
+
+/** How an echo line is shown and filed: a sound or stage direction, or speech (a sourced quotation keeps its marks). */
+export function echoCue(l: DialogueLine): { stage: boolean; text: string; citation?: QuoteCitation } {
+  // sounds ("geraeusch", stage directions) are captions without a figure
+  const stage = isStageDirection(l.text_de) || !l.speaker || l.speaker === 'geraeusch';
+  // The content bible uses Z for quotations and P for paraphrases.
+  const source = stage ? undefined : l.sources?.find((ref) => ref.note?.startsWith('Z · '));
+  const page = source?.note?.slice(4).split(' (')[0];
+  const citation = source && page
+    ? { source, short: source.label?.startsWith('M1910:') ? `Mannlich, 1910, ${page}` : [source.label, page].filter(Boolean).join(', ') }
+    : undefined;
+  const words = stage ? l.text_de : l.text_de.replace(/^„(.*)“$/s, '$1');
+  return { stage, text: citation ? `„${words}“` : words, citation };
+}
+
+/** The transcript of an echo from its lines (the Chronik page of a memory; the same text the echo showed). */
+export function echoTranscript(lines: readonly DialogueLine[], name: (speaker: string) => string): TranscriptLine[] {
+  return lines.map((l) => {
+    const cue = echoCue(l);
+    return { speaker: cue.stage ? null : name(l.speaker), text: cue.text, ...(cue.citation ? { citation: cue.citation } : {}) };
+  });
+}
+
+/** Somebody speaks in it: a transcript of sound captions alone („[Die Bussole tickt rückwärts]“) is no text to read. */
+export function hasSpokenText(transcript: readonly TranscriptLine[]): boolean {
+  return transcript.some((l) => l.speaker !== null && !isStageDirection(l.text) && l.text.trim().length > 0);
+}
+
+const READ_PROPS: ReadonlySet<string> = new Set(['book', 'paper', 'scroll', 'tablet']);
+
+/** Something the player examines (E, the tape, the relief view): not a memory heard and not a thing told. */
+export function isFind(c: Pick<Clue, 'kind'>): boolean {
+  return c.kind !== 'echo' && c.kind !== 'dialogue';
+}
+
+/**
+ * Reading matter: a document, a plan, a relief sheet, or a thing with writing on it (a book, a
+ * sheet, a scroll, a slate; the clue's `prop`). The player reads it, so it opens as a page.
+ */
+export function isReadingMatter(c: Pick<ChronikClue, 'kind' | 'prop'>): boolean {
+  return c.kind === 'document' || c.kind === 'map' || c.kind === 'relief' || READ_PROPS.has(c.prop ?? '');
+}
+
+export interface PageRule {
+  /** Nothing has been examined in this save before (no earlier find). */
+  firstFind: boolean;
+  /** No memory has been heard out in this save before. */
+  firstEcho: boolean;
+  /** An echo's transcript has speech in it (`hasSpokenText`). */
+  spoken?: boolean;
+}
+
+/**
+ * Does finding `clue` open the field-book page (it pauses the game), or leave a note? A page for
+ * what the player reads, and once each for the first thing examined and the first memory heard:
+ * those two show what the Chronik keeps. Everything else, and anything without text of its own,
+ * is noted with a receipt that names the way to the Chronik.
+ */
+export function opensPage(clue: Pick<ChronikClue, 'kind' | 'prop' | 'text_de'>, r: PageRule): boolean {
+  if (clue.kind === 'echo') return r.firstEcho && r.spoken === true;
+  if (!clue.text_de?.trim()) return false;
+  return isReadingMatter(clue) || (isFind(clue) && r.firstFind);
+}
+
+/** Has the player examined anything yet (a find among the clues they hold)? */
+export function hasFind(found: readonly string[], clues: ReadonlyMap<string, Pick<Clue, 'kind'>>): boolean {
+  return found.some((id) => {
+    const c = clues.get(id);
+    return !!c && isFind(c);
+  });
 }
 
 export function clueEras(c: Clue): Era[] {

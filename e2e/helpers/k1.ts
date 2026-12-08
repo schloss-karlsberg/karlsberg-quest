@@ -2,7 +2,7 @@ import { type Page, expect } from '@playwright/test';
 import { ciScale } from './ci';
 import { type PlayOptions, SCREENS } from './common';
 import { waitForHooks } from './pause';
-import { expectChapterCard, waitForCluePage, watchChapterCards } from './cards';
+import { expectChapterCard, waitForFind, watchChapterCards } from './cards';
 import { cna, fight, flag, holdHome, installQuestPlay, pickUp, putAwayPages, qn, qs, talkQuest, until, untilQuest } from './prolog';
 import { QUELLE } from '../../src/systems/quelle/layout';
 import { HOME } from '../../src/systems/story/hub/home';
@@ -171,7 +171,7 @@ export async function holdQ(page: Page): Promise<void> {
   await frames(page, 60);
   expect((await story(page)).era).toBe('today');
 }
-/** E next to a clue → its card → close. */
+/** E next to a clue → its page (reading matter, the first find) or its receipt → close. */
 export async function examine(page: Page, id: string): Promise<void> {
   expect(await page.evaluate(() => window.kq!.chronik!.target())).toBe(id);
   await page.evaluate(() => window.kq!.press('KeyE', 1));
@@ -191,7 +191,7 @@ export async function examine(page: Page, id: string): Promise<void> {
     return reasons;
   });
   if (held.length) console.log(`[k1] ${id}: the page waited for ${held.join(', ')}`);
-  await waitForCluePage(page, id);
+  await waitForFind(page, id);
   await page.evaluate(() => {
     window.kq!.ctx.ui.modals.closeAll();
     window.kq!.step(2);

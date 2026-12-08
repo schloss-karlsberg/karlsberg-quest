@@ -131,6 +131,8 @@ export interface StoryEnv {
   photoClosedFor?: number;
   /** No card, notice or page is up or waiting (the card director's `idle`). */
   noticesClear?: boolean;
+  /** An enemy has the player (combat's `combat:state`). */
+  fighting?: boolean;
   /** Compass-free view heading in radians: the player looks along (−sin, −cos) in x/z. */
   viewYaw?: number;
   /** Whether walls leave a direct sight line from the player to a destination. */
@@ -356,6 +358,7 @@ export function evaluate(c: Condition, env: StoryEnv, latched: Record<string, nu
     return (c.speed.gte === undefined || v >= c.speed.gte) && (c.speed.lte === undefined || v <= c.speed.lte);
   }
   if ('notices' in c) return env.noticesClear !== false;
+  if ('fight' in c) return env.fighting !== true;
   if ('facing' in c) {
     if (env.viewYaw === undefined) return false;
     const dx = c.facing.x - env.x;

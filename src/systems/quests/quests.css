@@ -832,6 +832,21 @@ html[data-kq-reduced-motion] .kqq-to.kqq-folding {
   font-style: italic;
   color: var(--ink-soft);
 }
+/* the Chronik list: an echo's transcript, sound captions in italics */
+.kqj-transcript {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kqj-transcript li {
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 0 0 6px;
+}
+.kqj-transcript li.kqj-stage {
+  font-style: italic;
+  color: var(--ink-soft);
+}
 .kqj-contested {
   background: rgba(122, 74, 16, 0.1);
   padding: 4px 8px;

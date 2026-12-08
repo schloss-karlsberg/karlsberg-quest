@@ -97,7 +97,8 @@ addStrings('de', {
   'story.end.sound.keep': '[Die Bussole klingt leise nach]',
   'story.end.museum': 'Ins Museum',
   'story.end.museum.obj': 'Die graue Archivschachtel, die Marlene mitgebracht hat',
-  'story.end.museum.hint': 'Die Wahrheit, mit Quellen. Die Jagd wird abgeblasen.',
+  // the player blew the hunt off at the Zwinger (k4_13b): the museum keeps it that way
+  'story.end.museum.hint': 'Die Wahrheit, mit Quellen. Die Jagd bleibt abgeblasen.',
   'story.end.burn': 'Verbrennen',
   'story.end.burn.obj': 'Die Chronik dem Feuer übergeben',
   'story.end.burn.hint': 'Ruhe für die Hunde. Stille für die Stimmen.',

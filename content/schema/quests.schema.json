@@ -23,6 +23,13 @@
         "speaker": { "type": "string" },
         "text": { "type": "string", "minLength": 1 },
         "fact": { "type": "string", "description": "history lines: codex fact id (cx.NN / rm.NN)" },
+        "when": {
+          "type": "object",
+          "description": "speak this line only while the story flag equals eq, or does not equal ne",
+          "required": ["flag"],
+          "additionalProperties": false,
+          "properties": { "flag": { "type": "string" }, "eq": { "type": ["string", "number", "boolean"] }, "ne": { "type": ["string", "number", "boolean"] } }
+        },
         "sources": {
           "type": "array",
           "items": {

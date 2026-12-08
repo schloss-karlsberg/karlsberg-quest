@@ -147,6 +147,7 @@ addStrings('de', {
   // combat variety pass
   'combat.blocked': 'Der Deckel hält – Wuchthieb (halten) oder von der Seite!',
   'combat.guardBreak': 'Deckung gebrochen!',
+  'combat.crustBreak': 'Die Kruste ist gebrochen – jetzt trifft jeder Hieb.',
   'combat.flank': 'Von der Seite!',
   'combat.ward': 'Ein Schleier liegt um sie – das Bannlicht ({key}) zerreißt ihn.',
   'combat.ward.touch': 'Ein Schleier liegt um sie. Bannlicht antippen, um ihn zu zerreißen.',

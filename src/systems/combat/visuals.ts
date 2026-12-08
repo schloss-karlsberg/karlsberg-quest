@@ -38,6 +38,7 @@ import { ELITES } from '../../rpg/enemies';
 import { ATMOS_GLSL, atmosphere } from '../../world/atmosphere';
 import { setDuck } from '../../world/vegetation/duck';
 import type { AssetLoader } from '../../assets/loader';
+import { type CrustState, crustState } from './rules';
 import { type BodyPart, type BodyTemplate, bodyTemplate, MAT } from './bodies';
 import { bossOpeningVisible } from './bosses';
 import { EnemyRigs } from './rigged';
@@ -1718,6 +1719,12 @@ export class CombatVisuals {
         break;
       case 'recover':
         lean = 0.15 * Math.max(0, 1 - e.t * 2);
+        // the Steinfresser stays bent over the fist it drove into the ground
+        if (e.kind === 'steinfresser') {
+          lean = 0.34;
+          arm = -0.6;
+          sink = 0.1;
+        }
         break;
       case 'stagger':
         lean = Math.sin(e.t * 28) * 0.12;
@@ -1801,7 +1808,11 @@ export class CombatVisuals {
     const wakeK = e.aggro ? 1 : 0.65;
     // weak point open (seal) / armour broken: glows harder. A closed seal throbs slowly (balance
     // round 2026-11-20, docs/BALANCE.md: the one thing that matters on the Schuldbuch must look it)
-    const sealK = e.kind === 'schuldbuch' ? (e.sealOpen > 0 || e.exposed > 0 ? 2.4 : f.reducedMotion ? 1 : sealClosedPulse(f.time, f.reducedFlash)) : e.armorBroken > 0 ? 1.8 : 1;
+    // A crust (rules.ts `crustState`): the heart is dull behind closed slabs and bare once they are
+    // off; the seams light up, steady, while the thing cannot strike. Shape and colour carry it,
+    // no pulse (reduced motion and reduced flash see the same three looks).
+    const crust = crustState(e);
+    const sealK = e.kind === 'schuldbuch' ? (e.sealOpen > 0 || e.exposed > 0 ? 2.4 : f.reducedMotion ? 1 : sealClosedPulse(f.time, f.reducedFlash)) : crust === 'broken' ? CRUST_LOOK.bare : crust !== 'none' ? CRUST_LOOK.hidden : e.armorBroken > 0 ? 1.8 : 1;
     const rise = dissolving ? v.fade * 0.8 : 0;
     // the heart seen through the spectral pieces: it rides the core channel, swells with the tell
     const tc = v.t.core;
@@ -1817,6 +1828,8 @@ export class CombatVisuals {
       // on a rig only the extras draw, plus the template's smoke as a faint fraying aura
       if (rigged && !p.onRig && (p.kind !== 'puff' || (p.style ?? 0) > 0.5)) continue;
       const aura = rigged && !p.onRig ? 0.2 : 1;
+      // the slabs and their seams are there only while the crust holds
+      if ((p.bone === 'crust' || p.bone === 'seam') && crust === 'broken') continue;
       this.bodyMatrix(e, v, p, _m);
       _p.set(0, 0, 0).applyMatrix4(_m);
       _p.y += rise * (0.5 + p.seed);
@@ -1868,7 +1881,7 @@ export class CombatVisuals {
         const spectral = p.mat === MAT.spectral;
         const pool = shaped ? this.shapes.get(p.shape!)! : this.solids;
         // the spectral rim flares with the telegraph and the hit; a stunned body goes cold
-        const ek = seal * (1 + tellK * (spectral ? 1.4 : 1)) * (spectral && stunned ? 0.6 : 1);
+        const ek = p.bone === 'seam' ? crustSeamGlow(crust, f.reducedFlash) : seal * (1 + tellK * (spectral ? 1.4 : 1)) * (spectral && stunned ? 0.6 : 1);
         pool.push(_m2, p.col[0] + fl * (spectral ? 0.15 : 1), p.col[1] + fl * (spectral ? 0.15 : 1), p.col[2] + fl * (spectral ? 0.15 : 1), em[0] * ek + fl * 0.5 + (spectral && stunned ? 0.1 : 0), em[1] * ek + fl * 0.5 + (spectral && stunned ? 0.18 : 0), em[2] * ek + fl * 0.5 + (spectral && stunned ? 0.3 : 0), p.mat ?? 0, vis, !thin, dis, p.fray ?? 0, spectral && core ? _core : null, coreR);
       }
     }
@@ -1914,6 +1927,15 @@ export class CombatVisuals {
     if (e.def.reflectsBann && !dissolving) {
       const I = mirrorCoreGlow(f.time, e.cracked, f.reducedFlash);
       this.glows.push(e.x, e.y, e.z, 0.2, (f.reducedFlash ? Math.min(I, 1) : I) * 0.9, 0.92, 0.97, 1, 4);
+    }
+    // the crust read from a distance: a pale gold light on the chest while the seams stand open, a
+    // hot one on the bare heart
+    if ((crust === 'cracked' || crust === 'broken') && !dissolving) {
+      this.bodyMatrix(e, v, CORE_PART(1.2 * e.size, 0.62 * e.size), _m);
+      _p.setFromMatrixPosition(_m);
+      const bare = crust === 'broken';
+      // (faint over the lit seams, so the joints keep their shape)
+      this.glows.push(_p.x, _p.y, _p.z, (bare ? 0.5 : 0.34) * e.size, (bare ? (f.reducedFlash ? 1.1 : 1.7) : 0.55) * (0.45 + 0.55 * vis) * lens, 1, bare ? 0.42 : 0.82, bare ? 0.1 : 0.4, 6);
     }
     // gebannt: a turning pale ring under it
     if (stunned && !dissolving) {
@@ -1984,6 +2006,15 @@ export class CombatVisuals {
 export function sealClosedPulse(time: number, reducedFlash = false): number {
   const w = 0.5 + 0.5 * Math.sin(time * 4.5);
   return reducedFlash ? 0.6 + 0.25 * w : 0.5 + 0.9 * w;
+}
+
+/** Heart glow of a crusted enemy: dull behind the slabs, bare once they are off. */
+export const CRUST_LOOK = { hidden: 0.35, bare: 2.6 } as const;
+
+/** Emission of the joints between the chest slabs: dark while closed, lit while it cannot strike. */
+export function crustSeamGlow(state: CrustState, steady: boolean): number {
+  if (state === 'cracked') return steady ? 2.4 : 3.6;
+  return state === 'closed' ? 0.12 : 0;
 }
 
 export function mirrorCoreGlow(time: number, cracked: boolean, steady: boolean): number {

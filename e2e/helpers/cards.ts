@@ -57,6 +57,25 @@ export async function waitForCluePage(page: Page, id: string): Promise<void> {
   await expect(page.locator(selector)).toBeVisible();
 }
 
+/**
+ * A find is filed (step until it is): reading matter, the first thing examined and the first
+ * memory heard open their page, which is then on screen; everything else leaves a receipt.
+ */
+export async function waitForFind(page: Page, id: string): Promise<'page' | 'note'> {
+  for (let ticks = 0; ticks < 60 * 10; ticks += 15) {
+    const found = await page.evaluate(({ id, steps }) => {
+      const k = window.kq!;
+      for (let i = 0; i < steps && !k.ctx.pause.paused; i++) k.ctx.loop.advance(1);
+      return k.state().inventory.clues.includes(id);
+    }, { id, steps: ticks ? 15 : 0 });
+    if (found) break;
+  }
+  expect(await page.evaluate((id) => window.kq!.state().inventory.clues.includes(id), id), `${id} is filed`).toBe(true);
+  if (!(await page.evaluate((id) => window.kq!.ctx.ui.cards.hasModal(`clue:${id}`), id))) return 'note';
+  await waitForCluePage(page, id);
+  return 'page';
+}
+
 export function stepPastSkillCards(page: Page): Promise<void> {
   return advanceTo(page, 'skills idle');
 }

@@ -347,6 +347,26 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   await drainLines(page);
   expect((await story(page)).era).toBe('1796');
 
+  // the way back (round 22): Laub offers the map, the travel point beside the Baumagazin is known
+  // without the walk, and the trip works in 1796
+  await run(page, 9);
+  await drainLines(page);
+  await putAwayPages(page);
+  expect(await page.evaluate(() => window.kq!.story!.shown())).toContain('laub.k4.x.rueckweg');
+  expect(await page.evaluate(() => window.kq!.travel!.points().find((p) => p.id === 'taleingang')?.known)).toBe(true);
+  const trip = await page.evaluate(() => {
+    const travel = window.kq!.travel!;
+    return { block: travel.mapBlock(), state: travel.state().block, went: travel.go('taleingang') };
+  });
+  expect(trip, JSON.stringify(trip)).toMatchObject({ block: null, went: true });
+  await run(page, 2);
+  const arrived = await page.evaluate(() => {
+    const { x, z } = window.kq!.ctx.player.position;
+    return { x, z };
+  });
+  expect(Math.hypot(arrived.x - 509, arrived.z + 893), JSON.stringify(arrived)).toBeLessThan(6);
+  expect((await story(page)).era).toBe('1796');
+
   // ---- 4.3 the Baumagazin: Soll's stock (q.k4.baumagazin) ------------------------------------------
   o.profile?.("4.3 the Baumagazin: Soll's stock (q.k4.baumagazin)");
   await walk(page, 485, -838, 15);
@@ -580,11 +600,20 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
     return k.npc!.state().near;
   });
   expect(near).toBe('pikeur');
-  await page.evaluate(() => {
+  // Jost's farewell is counted if it was on screen at any point after the hand-over
+  const shownMark = await page.evaluate(() => window.kq!.story!.shown().length);
+  // A climax beat (round 22): Jost takes the quest in his own lines as the conversation opens,
+  // with no turn-in card before his first word. The payout card waits for Morgengrauen.
+  const jost = await page.evaluate(() => {
     const k = window.kq!;
     k.npc!.talk('pikeur');
+    const first = k.npc!.state().line?.id ?? null;
+    const card = k.ctx.ui.cards.showing;
     k.npc!.drain();
+    return { first, card };
   });
+  expect(jost.first, JSON.stringify(jost)).toBeTruthy();
+  expect(jost.card, JSON.stringify(jost)).not.toBe('reward');
   await shot(page, '05-jost');
   await page.evaluate(() => {
     const k = window.kq!;
@@ -592,16 +621,55 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
     k.npc!.drain();
     k.npc!.close();
   });
-  await run(page, 1);
-  expect(await quest(page, 'q.k4.stellen')).toBe('ready');
-  // Jost's farewell plays while the reward and level cards are clicked away (their real-time animation
-  // costs game time): count it if it was on screen at any point after the turn-in
-  const shownMark = await page.evaluate(() => window.kq!.story!.shown().length);
-  await questTalk(page, 'pikeur', 'q.k4.stellen');
   await run(page, 2);
   expect(await quest(page, 'q.k4.stellen')).toBe('done');
   expect((await items(page))['item.horn']).toBe(1);
   expect(await has(page, 'clue.k4.jost')).toBe(true);
+
+  // ---- the horn: „Abblasen musst du“ (round 22) --------------------------------------------------
+  o.profile?.('the horn: three long notes');
+  s = await story(page);
+  expect(s.beat).toBe('k4_13b');
+  // the conversation is over and its cards are read: the hold prompt owns E
+  for (let seconds = 0; seconds < 12 && !(await prompt.allTextContents()).some((text) => text.includes('Horn blasen')); seconds++) {
+    await putAwayPages(page);
+    await run(page, 1);
+  }
+  await expect(prompt).toContainText('halten – Horn blasen');
+  expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 0, finished: false, auto: false });
+  expect(await page.evaluate(() => window.kq!.state().systems.story?.objective?.text)).toContain('Horn blasen: drei lange Töne');
+  // a tap is no note: it breaks off and the hounds stay propped up, listening
+  await page.evaluate(() => window.kq!.press('KeyE', 30));
+  await run(page, 0.2);
+  expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 0, sounding: false });
+  expect(await events(page, 'hunt:blow')).toEqual([{ phase: 'start', n: 1 }, { phase: 'broken', n: 1 }]);
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+  const listening = await page.evaluate(() => window.kq!.hunt!.tableau());
+  expect(listening?.kind).toBe('rest');
+  expect(Math.max(...listening!.lie)).toBeLessThan(0.75);
+  // the first note held to its end, mid-way through the second for the picture
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.input.simulate('KeyE', true);
+    k.step(Math.round(60 * 3.6));
+  });
+  expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 1, sounding: true });
+  await expect(prompt).toContainText('Horn blasen');
+  await shot(page, 'horn-second-note');
+  await expect(page.getByTestId('hunt-horn-notes')).toHaveAttribute('data-done', '1');
+  // keep holding: the third note ends, the hounds are down and dark, the prompt is gone
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.step(Math.round(60 * 4.6));
+    k.ctx.input.simulate('KeyE', false);
+  });
+  expect((await events(page, 'hunt:blow')).at(-1)).toEqual({ phase: 'done', n: 3 });
+  expect(await page.evaluate(() => window.kq!.hunt!.blow())).toBeNull();
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+  const down = await page.evaluate(() => window.kq!.hunt!.tableau());
+  expect(Math.min(...down!.lie)).toBeGreaterThan(0.98);
+  expect(Math.min(...down!.dim)).toBeGreaterThan(0.98);
+  await shot(page, 'horn-blown');
   expect(await shownSince(page, shownMark, 'jost.k4.08', 20)).toBe(true);
 
   // ---- dawn at the Quelle -------------------------------------------------------------------------

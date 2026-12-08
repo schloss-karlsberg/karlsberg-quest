@@ -107,3 +107,57 @@ it('shows the current unspent talent points after a level card was held', () => 
   cards.frame(0, true, false);
   expect(cards.showing?.points).toBe(1);
 });
+
+it('keeps a level card earned in a climax beat through Pause, shows it whole after, and drops it on a load (R22-12)', () => {
+  vi.stubGlobal('requestAnimationFrame', vi.fn());
+  const director = new CardDirector({ inAction: false, showToast: vi.fn(), closeToast: vi.fn(), holdToast: vi.fn() }, { count: 0 });
+  const cards = new LevelCards({ append: vi.fn() } as unknown as HTMLElement, () => 10);
+  let paused = false;
+  // The progression system's card step (tickCard in src/systems/progression/index.ts).
+  const step = (seconds: number) => {
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      const dt = paused ? 0 : 1 / 60;
+      let hold = paused;
+      if (!cards.wants) director.release('level');
+      else {
+        if (!hold && !director.claim('level')) hold = true;
+        cards.frame(dt, true, hold || director.held);
+        if (!cards.wants) director.release('level');
+      }
+      director.tick(1 / 60, paused);
+    }
+  };
+  director.climax = true;
+  cards.push(11);
+  step(20);
+  expect(cards.showing).toBeNull();
+  expect(cards.wants).toBe(true);
+  paused = true;
+  step(5);
+  paused = false;
+  step(1);
+  expect(cards.showing).toBeNull();
+  expect(cards.wants).toBe(true);
+
+  director.climax = false;
+  step(0.1);
+  expect(cards.showing).toMatchObject({ level: 11, points: 10 });
+  expect(director.showing).toBe('level');
+  // Whole: the full reading time, counted from the moment it came up.
+  step(LevelCards.DURATION - 0.3);
+  expect(cards.showing?.level).toBe(11);
+  step(0.4);
+  expect(cards.showing).toBeNull();
+  expect(director.showing).toBeNull();
+
+  // The reload rule: a held level card does not survive a load (ProgressionSystem.restore clears it).
+  director.climax = true;
+  cards.push(12);
+  step(1);
+  cards.clear();
+  director.clear();
+  director.climax = false;
+  step(1);
+  expect(cards.showing).toBeNull();
+  expect(cards.wants).toBe(false);
+});
