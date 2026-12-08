@@ -80,16 +80,21 @@ describe('the first photo: the group at the car park (R20-1)', () => {
   it('sits between the talk and the walk, teaches the phone and never blocks', () => {
     const ids = tour.beats.map((b) => b.id);
     expect(ids.slice(ids.indexOf('t2'), ids.indexOf('t3') + 1)).toEqual(['t2', 't2b', 't3']);
-    expect(says(t2b).map((a) => a.id)).toEqual(['imhoff.t.foto', 'imhoff.t.foto.danke']);
+    expect(says(t2b).map((a) => a.id)).toEqual(['imhoff.t.foto', 'imhoff.t.foto.danke', 'imhoff.t.foto.spaeter']);
     expect(t2b.enter).toContainEqual({ do: 'npc', op: 'gather', group: 'fuehrung', around: 'imhoff', face: 'player' });
     const taken = { 'tour.gruppenfoto': true, 'tour.gruppenfoto.fertig': true };
     expect(evaluate(t2b.complete, env({ flags: taken, photoClosedFor: 0 }), {}, 'c', 3)).toBe(true);
-    // no photo: on after 22 s, but never while the phone is up or just put away
-    expect(evaluate(t2b.complete, env({ photoClosedFor: Infinity }), {}, 'c', 21)).toBe(false);
-    expect(evaluate(t2b.complete, env({ photoClosedFor: Infinity }), {}, 'c', 22)).toBe(true);
-    expect(evaluate(t2b.complete, env({ photoClosedFor: 2 }), {}, 'c', 60)).toBe(false);
-    // Gerold's thanks play out before the group sets off
+    // Gerold's thanks (or his shrug) play out before the group sets off
     expect(evaluate(t2b.complete, env({ flags: { 'tour.gruppenfoto': true }, photoClosedFor: Infinity }), {}, 'c', 60)).toBe(false);
+    expect(evaluate(t2b.complete, env({ photoClosedFor: Infinity }), {}, 'c', 60)).toBe(false);
+    // no photo: Gerold lets it go after 22 s with a word (R22d-1), never while the phone is up or just put away
+    const lapse = t2b.on!.find((r) => r.id === 'verpasst')!;
+    expect(lapse.do.map((a) => (a.do === 'say' ? a.text : a.do))).toEqual(['flag', 'prompt', 'Na gut, dann später eins.', 'flag']);
+    expect(lapse.do.at(-1)).toEqual({ do: 'flag', set: { 'tour.gruppenfoto.fertig': true } });
+    expect(evaluate(lapse.when, env({ photoClosedFor: Infinity }), {}, 'c', 21)).toBe(false);
+    expect(evaluate(lapse.when, env({ photoClosedFor: Infinity }), {}, 'c', 22)).toBe(true);
+    expect(evaluate(lapse.when, env({ photoClosedFor: 2 }), {}, 'c', 60)).toBe(false);
+    expect(evaluate(lapse.when, env({ flags: { 'tour.gruppenfoto': true }, photoClosedFor: Infinity }), {}, 'c', 60)).toBe(false);
   });
 });
 

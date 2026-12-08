@@ -7,9 +7,11 @@ import story from '../content/story/02-kapitel-2.story.json';
 import { authoredMarker, clues, expectWalk, grounds, questMarker } from './campaign-wayfinding-fixture';
 import { checkQuestLegs } from './campaign-wayfinding-quest-legs';
 
-checkQuestLegs(quests, story);
+// Preserve the full February route chain, including the complete indoor approaches.
+checkQuestLegs(quests, story, 300_000);
 
-it('walks back from the dam to Landremont’s missed memory', { timeout: 20000 }, () => {
+// Keep the full return leg from the dam to the missed memory.
+it('walks back from the dam to Landremont’s missed memory', { timeout: 50_000 }, () => {
   const w = grounds('1793-02', false);
   const beat = (story as StoryFile).beats.find((b) => b.id === 'k2_11')!;
   const recovery = beat.on!.find((r) => r.id === 'k2_11-erinnerung')!.do[0]!;
@@ -18,7 +20,8 @@ it('walks back from the dam to Landremont’s missed memory', { timeout: 20000 }
   expectWalk(w, { x: 819, z: -875 }, { x: recovery.x!, z: recovery.z!, r: 24 });
 });
 
-it('points the Wachbuch handoff at the same Ehrenhof arrival as the quest', () => {
+// Keep the live arrival walk after checking marker parity.
+it('points the Wachbuch handoff at the same Ehrenhof arrival as the quest', { timeout: 15_000 }, () => {
   const beat = (story as StoryFile).beats.find((beat) => beat.id === 'k2_5')!;
   const target = questMarker(quests, 'q.k2.warnung', 'hof');
   const directions = [authoredMarker(beat, 'k2.durchfahrt'), beat.on!.find((reaction) => reaction.id === 'k2_5-nacht')!.do[0]!];

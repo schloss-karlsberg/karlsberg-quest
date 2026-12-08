@@ -137,17 +137,27 @@
       "on": [
         {
           "id": "gruppenfoto",
-          "when": { "event": "photo:good", "match": { "id": "tour.gruppe" } },
+          "when": { "all": [{ "event": "photo:good", "match": { "id": "tour.gruppe" } }, { "not": { "flag": "tour.gruppenfoto.verpasst" } }] },
           "do": [
             { "do": "flag", "set": { "tour.gruppenfoto": true } },
             { "do": "prompt", "key": null, "text": null },
             { "do": "say", "id": "imhoff.t.foto.danke", "speaker": "imhoff", "text": "Schön geworden. Danke!", "phoneDown": true, "wait": true },
             { "do": "flag", "set": { "tour.gruppenfoto.fertig": true } }
           ]
+        },
+        {
+          "id": "verpasst",
+          "when": { "all": [{ "timer": 22 }, { "not": { "flag": "tour.gruppenfoto" } }, { "not": { "photo": { "within": 8 } } }] },
+          "do": [
+            { "do": "flag", "set": { "tour.gruppenfoto.verpasst": true } },
+            { "do": "prompt", "key": null, "text": null },
+            { "do": "say", "id": "imhoff.t.foto.spaeter", "speaker": "imhoff", "text": "Na gut, dann später eins.", "wait": true },
+            { "do": "flag", "set": { "tour.gruppenfoto.fertig": true } }
+          ]
         }
       ],
       "timerWhile": { "not": { "photo": { "within": 8 } } },
-      "complete": { "any": [{ "flag": "tour.gruppenfoto.fertig" }, { "all": [{ "timer": 22 }, { "not": { "flag": "tour.gruppenfoto" } }, { "not": { "photo": { "within": 8 } } }] }] },
+      "complete": { "flag": "tour.gruppenfoto.fertig" },
       "exit": [{ "do": "prompt", "key": null, "text": null }]
     },
     {

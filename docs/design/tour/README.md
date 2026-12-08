@@ -165,7 +165,8 @@ measured times is in the pull request.
   turns to the visitor (since R21-5 the half circle opens towards the visitor and Gerold faces
   them), the photo prompt names the phone control, and a picture with the guide
   in it scores at once (target `tour.gruppe`, anchored to his figure). Without a photo the tour
-  sets out after 22 s. The deer are the second, harder picture.
+  sets out after 22 s, after Gerold's „Na gut, dann später eins.“ (R22d-1: it lapsed without a
+  word before). The deer are the second, harder picture.
 - **Less waiting (R20-1).** The group holds six seconds after the wind shot instead of sixteen.
   A line whose recording was heard out stays about two seconds, not its full reading time again,
   which shortens every stop's talk. A line longer than 120 characters shows sentence by sentence.

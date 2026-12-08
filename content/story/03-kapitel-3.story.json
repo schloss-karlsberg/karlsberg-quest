@@ -405,7 +405,6 @@
     {
       "id": "k3_3",
       "title_de": "Hinauf",
-      "climax": true,
       "checkpoint": "k3_2",
       "enter": [
         { "do": "flag", "set": { "fire.hold": false } },

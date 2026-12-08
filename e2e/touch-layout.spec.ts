@@ -584,6 +584,32 @@ for (const { width, height, touch } of [
     expect.soft(geometry.height, lead!.quest).toBeGreaterThan(10);
     expect.soft(geometry, lead!.quest).toMatchObject({ inColumn: true, unmasked: true, aboveVitals: true });
 
+    if (!touch && width <= 700) {
+      // Indoors the room name joins the column (Baumeister): it must not push the lead row out.
+      await page.evaluate(() => {
+        const tag = document.querySelector<HTMLElement>('.kq-tl > .kqt-room')!;
+        tag.textContent = 'Salon / Festsaal · Beletage (Paradeappartement)';
+        tag.classList.add('kqt-show');
+        window.dispatchEvent(new Event('resize'));
+      });
+      await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+      await drawOnce(page);
+      const indoors = await row.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const column = el.closest('.kq-tl')!;
+        const box = column.getBoundingClientRect();
+        const vitals = document.querySelector('.kq-dock-vitals')?.getBoundingClientRect();
+        return {
+          inColumn: r.top >= box.top - 1 && r.bottom <= box.bottom + 1,
+          unmasked: !column.classList.contains('kq-tl-clipped') || r.bottom <= box.bottom - 34,
+          aboveVitals: !vitals || r.bottom <= vitals.top,
+        };
+      });
+      await info.attach(`tracker-later-lead-indoors-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
+      expect.soft(indoors, `${lead!.quest} with a room name`).toMatchObject({ inColumn: true, unmasked: true, aboveVitals: true });
+      await page.evaluate(() => document.querySelector('.kq-tl > .kqt-room')!.classList.remove('kqt-show'));
+    }
+
     // In a fight the zone rules keep the first quest's next goal: the tracker never goes empty.
     await page.evaluate(() => { document.querySelector<HTMLElement>('.kq-hud')!.dataset.kqMode = 'combat'; });
     await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
