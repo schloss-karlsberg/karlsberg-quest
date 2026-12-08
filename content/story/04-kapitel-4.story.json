@@ -906,6 +906,7 @@
     {
       "id": "k4_13b",
       "title_de": "Abblasen",
+      "climax": true,
       "checkpoint": "k4_11",
       "enter": [
         { "do": "flag", "set": { "combat.disabled": true, "flag.horn": true } },

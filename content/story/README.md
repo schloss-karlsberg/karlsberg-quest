@@ -41,7 +41,7 @@ already on screen stays. Pages the player opens, quest banners and toasts are no
 that is ready when its turn-in person is addressed is handed over in that person's own lines, with
 no turn-in card and no „Übergeben“ button. Mark short beats that are the moment itself, and leave
 an unmarked beat after them for the held cards. Marked today: `k1_13`–`k1_14c`, `k2_8`, `k2_10`,
-`k2_11`, `k3_2`–`k3_5`, `k3_8`, `k4_6`, `k4_9`–`k4_13`, `e1`–`e3`.
+`k2_11`, `k3_2`–`k3_5`, `k3_8`, `k4_6`, `k4_9`–`k4_13b`, `e1`–`e3`.
 
 ## Chapter ids and the numbers on the cards
 
