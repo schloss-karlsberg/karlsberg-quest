@@ -23,10 +23,6 @@ updated: 2026-12-08
 
 # Pipeline speed follow-ups
 
-- [ ] Verify four Vitest shards at 60–110 seconds and three consecutive hosted Gates results
-      under three minutes. Record per-shard execution, runner waits and setup separately.
-      If runner waits or dependency setup still keep Gates over three minutes, review runner
-      capacity and cache performance with the owner.
 - [ ] Measure post-split local `pnpm test` wall time in a separate session that can run the
       full suite again. Compare to the 73.96 s train 31 baseline at load below 8.
 - [ ] Recalibrate browser weights in a separate package when fresh full-suite runs show a slow
@@ -51,5 +47,9 @@ updated: 2026-12-08
   Vitest shard walls were 52.3 / 74.8 / 69.9 / 99.3 s. Measured weights place the two
   July patrol files on separate shards.
 - The ten tightest cases from the first split run measured 1.69×–3.11× headroom.
-  Their full simulations measured 5.10×–14.17× with the new timeouts on the indoor
-  split run. See the per-case ratios in the CI notes.
+  Their full simulations measured 4.00×–13.13× with the new timeouts across the three
+  calibrated attempts. See the per-case ratios in the CI notes.
+- The [three calibrated attempts](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48105179242)
+  passed Gates in 140, 145 and 160 s. All shards finished within 110 s. Ten of twelve
+  shard samples fell in the 60–110 s target band, with the other two finishing at
+  55.2 and 54.4 s. The CI notes record startup and aggregate waits separately.

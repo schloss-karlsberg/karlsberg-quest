@@ -942,6 +942,16 @@ its two longest files, at 96.0 and 95.8 s. The refreshed weights take the median
 the two green runs for each hunt file and use the first measured time for each new
 indoor file. With those weights the two July hunt files start on different shards.
 
+The calibrated commit passed Gates three times in a row under three minutes. Each run
+checked 306 files (4,677 passed cases and five pre-existing skips). Two shard samples
+were below the 60 s lower end of the target band. The longest sample was 95.8 s.
+
+| Calibrated Gates attempt | Vitest shard walls (s), 1 / 2 / 3 / 4 | Gates result (s) | Shard startup / aggregate wait (s) |
+| --- | --- | ---: | --- |
+| [48105179242, attempt 1](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48105179242/attempts/1) | 93.8 / 70.6 / 86.3 / 55.2 | 140 | 13 / 3 |
+| [48105179242, attempt 2](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48105179242/attempts/2) | 90.9 / 95.8 / 66.8 / 67.1 | 145 | 15 / 3 |
+| [48105179242, attempt 3](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48105179242/attempts/3) | 68.6 / 66.1 / 89.5 / 54.4 | 160 | 13 / 24 |
+
 For timeout headroom, divide the effective test timeout by the case duration from the
 artifact. The table follows the ten tightest cases in the first hunt split run.
 Each retained its walk, camera positions or simulation samples. Further samples can
@@ -949,16 +959,17 @@ change the order, so compare the worst duration for each case across comparable 
 
 | Case | Before timeout / wall (s) | Before | After timeout / slowest wall (s) | After |
 | --- | ---: | ---: | ---: | ---: |
-| checks room directions in k3 | 90 / 53.35 | 1.69× | 280 / 54.92 | 5.10× |
-| recovers from every round-3 stall and follows the Nordflügel passage to Hanne | 15 / 6.05 | 2.48× | 45 / 4.36 | 10.32× |
-| leads around B03 to the Waffensammlung from either end of its passage | 30 / 11.90 | 2.52× | 80 / 7.69 | 10.40× |
-| keeps every Karlslust hound on its dry beat while nobody comes near (TASK-240 review) | 30 / 11.42 | 2.63× | 75 / 11.24 | 6.67× |
-| F-35: in the Küchenhof by the Nordflügel stairs the lens never ends up inside the wing | 5 / 1.89 | 2.65× | 15 / 2.53 | 5.92× |
-| walks from the Hofgärtner’s table to the inspection point around the west end | 5 / 1.87 | 2.67× | 20 / 1.59 | 12.60× |
-| bounds ground-search work while the player stands in the burning Ehrenhof | 5 / 1.77 | 2.82× | 20 / 1.41 | 14.17× |
-| Schuldbuch lets a novice win within three tries and rewards practiced play | 5 / 1.74 | 2.88× | 25 / 2.83 | 8.85× |
-| Steinbrecher lets a novice win within three tries and rewards practiced play | 5 / 1.67 | 2.99× | 25 / 2.24 | 11.14× |
-| checks each k1 quest marker leg from the preceding objective or giver | 180 / 57.92 | 3.11× | 300 / 31.04 | 9.67× |
+| checks room directions in k3 | 90 / 53.35 | 1.69× | 280 / 62.23 | 4.50× |
+| recovers from every round-3 stall and follows the Nordflügel passage to Hanne | 15 / 6.05 | 2.48× | 45 / 8.14 | 5.53× |
+| leads around B03 to the Waffensammlung from either end of its passage | 30 / 11.90 | 2.52× | 80 / 19.99 | 4.00× |
+| keeps every Karlslust hound on its dry beat while nobody comes near (TASK-240 review) | 30 / 11.42 | 2.63× | 75 / 17.41 | 4.31× |
+| F-35: in the Küchenhof by the Nordflügel stairs the lens never ends up inside the wing | 5 / 1.89 | 2.65× | 15 / 3.16 | 4.74× |
+| walks from the Hofgärtner’s table to the inspection point around the west end | 5 / 1.87 | 2.67× | 20 / 2.30 | 8.70× |
+| bounds ground-search work while the player stands in the burning Ehrenhof | 5 / 1.77 | 2.82× | 20 / 2.60 | 7.69× |
+| Schuldbuch lets a novice win within three tries and rewards practiced play | 5 / 1.74 | 2.88× | 25 / 2.62 | 9.54× |
+| Steinbrecher lets a novice win within three tries and rewards practiced play | 5 / 1.67 | 2.99× | 25 / 1.90 | 13.13× |
+| checks each k1 quest marker leg from the preceding objective or giver | 180 / 57.92 | 3.11× | 300 / 59.28 | 5.06× |
+
 
 Local train 31 baseline on a machine reporting 18 logical CPUs and load below 8 was 73.96 s
 for `pnpm test` (302 files and 4,682 cases, all passed). The local configuration keeps Vitest's
