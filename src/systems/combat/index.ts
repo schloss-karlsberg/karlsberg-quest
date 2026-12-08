@@ -1493,8 +1493,12 @@ class Combat {
       case 'hazard': {
         const d = Math.hypot(ev.x - inp.x, ev.z - inp.z);
         if (d < 18) this.audio.hazardWarn({ x: ev.x, y: ctx.world.heightAt(ev.x, ev.z) + 2, z: ev.z }, ev.kind);
-        if (d < ev.r + 4) this.captionOnce(`hazard.${ev.kind}`, t(`combat.hazard.${ev.kind}`), 'info', 10, 1800);
-        if (ev.kind === 'stone') this.captionOnce('hazard.lure', t('combat.hazard.lure'), 'info', Infinity, 3600);
+        if (ev.kind === 'stone' && !this.lastCaption.has('hazard.lure') && st.subtitles !== false) {
+          this.lastCaption.set('hazard.lure', ctx.loop.time);
+          this.caption(t('combat.hazard.lure'), 'info', 3600, true);
+        } else if (d < ev.r + 4) {
+          this.captionOnce(`hazard.${ev.kind}`, t(`combat.hazard.${ev.kind}`), 'info', 10, 1800);
+        }
         break;
       }
       case 'hazardHit': {
