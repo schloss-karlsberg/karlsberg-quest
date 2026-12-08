@@ -36,18 +36,18 @@ updated: 2026-12-08
   23.0 s and the spring station lasted 25.4 s, including dialogue. Check how much of each is dead
   time after the last useful line, and whether the deer stop offers a clear next action if
   the visitor leaves the lens closed. The deer timeout is part of the current optional photo flow.
-- [ ] Reproduce the Steinplatz payout with dialogue already queued from the preceding beat.
-  Check the notice within three game seconds where its lane is clear, and check its first available
-  subtitle gap on short touch screens. The runtime test isolates the real payout and handoff;
-  it does not place a conversation, echo or earlier notice on screen ahead of the payout.
 - [ ] On a reference GPU, repeat the Ehrenhof ignition and vestibule walk at Normal quality.
   PR #212 measured Low and the vestibule during the review. Also follow the live Glutlinge marker
   from the outer approach and watch it update when the nearest Glutling goes around a corner.
-- [ ] On the Karlslust retry, walk the marker from Q at the Tschifflik terrace to the
-  Schwanenweiher without teleporting. Verify that the marked route then passes through the
-  original patrol, and test stopping, crouching and putting out the lantern individually after
-  the growl in both patrols. The unit test covers losing contact during the warning, and the
-  controller tests cover the crouched and lit marker routes.
+- [ ] Walk the complete Karlslust retry from Q at the Tschifflik terrace to the Schwanenweiher
+  without teleporting. Verify that it re-enters the original patrol and that stopping,
+  crouching and putting out the lantern each read clearly on screen when the pack growls.
+  At the February patrol, repeat all three reactions with the actual eye meter and sound.
+
+- [ ] Repeat the Steinplatz payout on a short touch screen with subtitles already on screen and
+  an earlier receipt or echo page occupying the shared slot. Time the first available free slot.
+  The runtime backlog test covers five simultaneous optional radio comments and the actual
+  pickup payout in a free card slot. The live layout check is still open.
 
 ## Tour package (`feat/r20-tour-first-minutes`, 2026-12-08)
 
