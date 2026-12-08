@@ -354,13 +354,10 @@
           "do": [
             { "do": "prompt", "key": null, "text": null },
             { "do": "objective", "id": "tour.reh", "text": "Bei der Gruppe bleiben", "x": 727.4, "z": -751.5 },
-            { "do": "say", "id": "imhoff.t.reh.flucht", "speaker": "imhoff", "text": "Jetzt sind sie im Wald. Wir bleiben hier und gehen gleich weiter." }
+            { "do": "say", "id": "imhoff.t.reh.flucht", "speaker": "imhoff", "text": "Jetzt sind sie im Wald. Wir bleiben hier und gehen gleich weiter.", "wait": true },
+            { "do": "say", "id": "imhoff.t.reh.flucht.tipp", "speaker": "imhoff", "text": "Beim nächsten Mal: stehen bleiben, sobald ein Reh zu euch rüberschaut. Nicht hinterher.", "wait": true },
+            { "do": "flag", "set": { "tour.reh.aus": true }, "delay": 3 }
           ]
-        },
-        {
-          "id": "tipp-nach-flucht",
-          "when": { "all": [{ "flag": "tour.reh.weg" }, { "not": { "flag": "tour.reh.photo" } }, { "timer": 38 }] },
-          "do": [{ "do": "say", "id": "imhoff.t.reh.flucht.tipp", "speaker": "imhoff", "text": "Beim nächsten Mal: stehen bleiben, sobald ein Reh zu euch rüberschaut. Nicht hinterher." }]
         }
       ],
       "timerWhile": { "not": { "photo": { "within": 25 } } },

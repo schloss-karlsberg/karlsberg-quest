@@ -191,7 +191,8 @@ class AnimalsSystem {
     const { ctx } = this;
     const flags = ctx.state.state.flags;
     const story = ctx.state.state.systems.story;
-    const atTourStop = story?.chapter === 'tour' && story.beat === 't10' && !flags['tour.reh.photo'];
+    // after a flight the group moves on: a hint for the next approach would come too late (R21-4)
+    const atTourStop = story?.chapter === 'tour' && story.beat === 't10' && !flags['tour.reh.photo'] && !flags['tour.reh.weg'];
     const pl = ctx.player;
     const nuts = ctx.state.state.systems.progression?.inventory?.[NUT] ?? 0;
     if (this.tourNutLeft > 0) {

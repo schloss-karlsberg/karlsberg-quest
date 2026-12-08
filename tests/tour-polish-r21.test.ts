@@ -2,8 +2,13 @@
  * Round twenty-one: the play review's leftovers from the round-twenty tour package (PR #214), with
  * the real tour content, the real combat simulation and the real progression core.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import tourJson from '../content/story/00-tour.story.json';
+import type { GameContext } from '../src/core/context';
+import { EventBus } from '../src/core/events';
+import { createInitialState, GameStateStore } from '../src/core/state';
+import animals from '../src/systems/animals';
+import { createStorySlice } from '../src/systems/story/engine';
 import { ENEMIES } from '../src/rpg/enemies';
 import { deriveStats } from '../src/rpg/stats';
 import type { EnemyGroupState } from '../src/rpg/types';
@@ -263,5 +268,55 @@ describe('the first fight points at nothing that is not there (R21-3)', () => {
   it('names the goal without a place: the Nebellinge stand in view, the beam and „9 m“ stood on their empty spawn point', () => {
     const obj = beat('t19').enter!.find((a) => a.do === 'objective')!;
     expect(obj).toEqual({ do: 'objective', id: 'tour.probe', text: 'Die Nebellinge mit dem Messstab vertreiben' });
+  });
+});
+
+describe('the deer stop after a flight (R21-4)', () => {
+  const t10 = beat('t10');
+  it('moves the group on a few seconds after Gerold\'s two lines, not at the minute', () => {
+    const flight = t10.on!.find((r) => r.id === 'bei-der-gruppe')!;
+    expect(flight.when).toEqual({ flag: 'tour.reh.weg' });
+    const steps = flight.do.map((a) => (a.do === 'say' ? `${a.id}${a.wait ? ' (wait)' : ''}` : a.do === 'flag' ? `flag ${Object.keys(a.set).join()} +${a.delay}s` : a.do));
+    expect(steps).toEqual(['prompt', 'objective', 'imhoff.t.reh.flucht (wait)', 'imhoff.t.reh.flucht.tipp (wait)', 'flag tour.reh.aus +3s']);
+    // the tip is no longer on the stop's clock (it came at 38 s, sometimes after the group had gone)
+    expect(t10.on!.some((r) => r.id === 'tipp-nach-flucht')).toBe(false);
+    expect(evaluate(t10.complete, env({ era: 'today', flags: { 'tour.reh.weg': true, 'tour.reh.aus': true }, photoClosedFor: Infinity }), {}, 'c', 1)).toBe(true);
+  });
+
+  it('offers the chestnut while the deer are there to be stalked, never after they have fled', () => {
+    vi.stubGlobal('window', {});
+    const state = new GameStateStore(createInitialState());
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10' };
+    state.slice('progression', createProgressionSlice).inventory['item.kastanie'] = 2;
+    const events = new EventBus();
+    const prompt = vi.fn();
+    const toast = vi.fn();
+    const ctx = {
+      events, state, era: { current: 'today' }, tourCrowd: {},
+      player: { position: { x: 36, y: 300, z: 0 }, stats: { speed: 0 }, stance: 'stand' },
+      world: { heightAt: () => 300, coverAt: () => 0, surfaceAt: () => 'meadow', collider: { enabled: false }, heightfield: { slopeDeg: () => 0 } },
+      settings: { state: { reducedMotion: true } },
+      ui: { hud: { prompt, subtitle: vi.fn() }, toast, modals: { count: 0 } },
+      input: { touchMode: false, bindings: { throw: ['KeyF'] } },
+      loop: { time: 0 },
+    } as unknown as GameContext;
+    const hint = () => prompt.mock.calls.filter((c) => typeof c[1] === 'string' && c[1].includes('Kastanie neben die Rehe'));
+    try {
+      animals.init(ctx);
+      events.emit('animal:request', { do: 'animal', op: 'spawn', kind: 'reh', look: 'ricke', id: 'tour-doe', x: 0, z: 0, yaw: 0, era: 'today', shy: { notice: 30, flee: 20, settle: 25 } });
+      // the doe has fled before the briefing ended: the hint would only come once she grazes again
+      state.mutable.flags['tour.reh.weg'] = true;
+      state.mutable.flags['tour.reh.briefed'] = true;
+      for (let i = 0; i < 600; i++) animals.update(1 / 60);
+      expect(hint()).toEqual([]);
+      expect(toast).not.toHaveBeenCalled();
+      // calm deer, before any flight: the hint comes at once
+      delete state.mutable.flags['tour.reh.weg'];
+      animals.update(1 / 60);
+      expect(hint()).toHaveLength(1);
+    } finally {
+      animals.dispose();
+      vi.unstubAllGlobals();
+    }
   });
 });

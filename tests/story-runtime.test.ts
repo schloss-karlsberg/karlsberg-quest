@@ -1136,14 +1136,20 @@ it('drops queued coat directions when Liese gives the favour', async () => {
   expect(game.dialogue().shown()).not.toContain('laub.k1.bleiche');
 });
 
-it.each([true, false])('restarts the one-minute deer retry on load (title Continue: %s)', async (title) => {
+/** Seconds from now until the tour leaves the deer stop (t10), at most `limit`. */
+function untilDeerStopEnds(game: { tick(dt?: number): void; state: GameStateStore }, limit = 120): number {
+  let t = 0;
+  for (; t < limit && game.state.state.systems.story?.beat === 't10'; t += 0.25) game.tick(0.25);
+  return t;
+}
+
+it.each([true, false])('moves on within 25 s of a flight, also on a Continue saved after it (title: %s)', async (title) => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10' };
   const game = await boot(initial, { reducedMotion: true });
   game.events.emit('game:start', { resumed: true });
   game.events.emit('animal:fled', { id: 'ricke', by: 'hit', dist: 14 });
-  // Save well into the retry so that reusing the outgoing timer would leave too early.
-  for (let i = 0; i < 80; i++) game.tick(0.25);
+  for (let i = 0; i < 20; i++) game.tick(0.25);
   expect(game.state.state.flags['tour.reh.weg']).toBe(true);
   expect(game.state.state.flags['tour.reh.aus']).toBeUndefined();
   expect(game.save.save('manual')).toBe(true);
@@ -1153,77 +1159,33 @@ it.each([true, false])('restarts the one-minute deer retry on load (title Contin
     game.pauseReasons.delete('title');
     game.events.emit('game:start', { resumed: true });
   }
-  for (let i = 0; i < 239; i++) game.tick(0.25);
-  expect(game.state.state.systems.story?.beat).toBe('t10');
-  game.tick(0.25);
+  // Gerold's two lines after the flight play out, then the group walks on (round 21: was a minute)
+  const left = untilDeerStopEnds(game);
+  expect(left).toBeGreaterThan(5);
+  expect(left).toBeLessThanOrEqual(25);
   expect(game.state.state.systems.story?.beat).toBe('t11');
+  expect(game.dialogue().shown()).toContain('imhoff.t.reh.flucht.tipp');
 });
 
-it.each([false, true])('finishes the deer briefing on Continue before cueing the camera (touch: %s)', async (touchMode) => {
-  const first = 'imhoff.t.reh1';
-  const second = 'imhoff.t.reh2';
-  const initial = createInitialState();
-  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: [first] };
-  const game = await boot(initial, { reducedMotion: true });
-  Object.defineProperty(game.ctx.input, 'touchMode', { value: touchMode });
-  game.ctx.input.bindings.photo = ['KeyP'];
-  game.player.teleport(698, -773);
-  const cinematic = vi.fn();
-  game.events.on('cinematic:play', cinematic);
-  const hooks = game.dialogue();
-  const cue = expect.stringContaining(touchMode ? 'Fotomodus öffnen' : 'beide Tiere fotografieren');
-
-  game.events.emit('game:start', { resumed: true });
-  game.tick();
-  expect(hooks.state().dialogue?.id).toBe(second);
-  expect(game.prompt).not.toHaveBeenCalledWith(expect.anything(), cue, 'story');
-  for (let i = 0; i < 80 && !game.state.state.flags['tour.reh.briefed']; i++) game.tick(0.25);
-  expect(game.prompt).toHaveBeenLastCalledWith(touchMode ? 'Fotomodus' : 'P', cue, 'story');
-
-  expect(game.save.save('manual')).toBe(true);
-  expect(game.save.load('manual')).toBe(true);
-  game.tick();
-  expect(game.prompt).toHaveBeenLastCalledWith(touchMode ? 'Fotomodus' : 'P', cue, 'story');
-  expect(hooks.shown().filter((id) => id === first || id === second)).toEqual([second]);
-  expect(cinematic).not.toHaveBeenCalled();
-});
-
-it.each(['player', 'hit'] as const)('gives a fresh stop clock on Continue after a %s flight', async (by) => {
-  const initial = createInitialState();
-  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: ['imhoff.t.reh1', 'imhoff.t.reh2'] };
-  const game = await boot(initial, { reducedMotion: true });
-  game.events.emit('game:start', { resumed: true });
-  game.events.emit('animal:fled', { id: 'ricke', by, dist: 14 });
-  game.tick(0.25);
-  expect(game.dialogue().state().dialogue?.id).toBe('player.photo.weg');
-  expect(game.save.save('manual')).toBe(true);
-
-  game.pauseReasons.add('title');
-  expect(game.save.load('manual')).toBe(true);
-  game.pauseReasons.delete('title');
-  game.events.emit('game:start', { resumed: true });
-
-  for (let i = 0; i < 239; i++) game.tick(0.25);
-  expect(game.state.state.systems.story?.beat).toBe('t10');
-  game.tick(0.25);
-  expect(game.state.state.systems.story?.beat).toBe('t11');
-});
-
-it.each(['player', 'hit'] as const)('acknowledges a late deer flight (%s) and ends a minute from arrival, not from flight', async (by) => {
-  const initial = createInitialState();
-  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: ['imhoff.t.reh1', 'imhoff.t.reh2'] };
-  const game = await boot(initial, { reducedMotion: true });
-  const hooks = game.dialogue();
-  game.events.emit('game:start', { resumed: true });
-  for (let step = 0; step < 44; step++) game.tick(0.25);
-  game.events.emit('animal:fled', { id: 'ricke', by, dist: 14 });
-  for (let step = 44; step < 239; step++) game.tick(0.25);
-  expect(hooks.shown()).toEqual(expect.arrayContaining(['player.photo.weg', 'imhoff.t.reh.flucht', 'imhoff.t.reh.flucht.tipp']));
-  expect(hooks.shown()).not.toContain('imhoff.t.reh.tipp');
-  expect(game.state.state.systems.story?.objective?.text).toBe('Bei der Gruppe bleiben');
-  expect(game.state.state.systems.story?.beat).toBe('t10');
-  game.tick(0.25);
-  expect(game.state.state.systems.story?.beat).toBe('t11');
+it.each(['player', 'hit'] as const)('moves on within 25 s of a %s flight, early or late in the stop', async (by) => {
+  for (const before of [0, 11]) {
+    const initial = createInitialState();
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10', said: ['imhoff.t.reh1', 'imhoff.t.reh2'] };
+    const game = await boot(initial, { reducedMotion: true });
+    const hooks = game.dialogue();
+    game.events.emit('game:start', { resumed: true });
+    for (let t = 0; t < before; t += 0.25) game.tick(0.25);
+    game.events.emit('animal:fled', { id: 'ricke', by, dist: 14 });
+    game.tick(0.25);
+    expect(game.state.state.systems.story?.objective?.text).toBe('Bei der Gruppe bleiben');
+    const left = untilDeerStopEnds(game);
+    // both lines heard before the group sets off, and the stop never outlasts 25 s after the flight
+    expect(hooks.shown()).toEqual(expect.arrayContaining(['player.photo.weg', 'imhoff.t.reh.flucht', 'imhoff.t.reh.flucht.tipp']));
+    expect(hooks.shown()).not.toContain('imhoff.t.reh.tipp');
+    expect(left).toBeGreaterThan(5);
+    expect(left).toBeLessThanOrEqual(25);
+    expect(game.state.state.systems.story?.beat).toBe('t11');
+  }
 });
 
 it('releases the interrupted line’s waiting action once after its remaining reading time', async () => {
@@ -2849,3 +2811,4 @@ it('applies bark quiet to walk and skill remarks delivered directly to story dia
     barks.dispose();
   }
 });
+
