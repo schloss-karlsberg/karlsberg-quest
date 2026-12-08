@@ -80,6 +80,7 @@ export const QUESTS_DE: Record<string, string> = {
   'journal.codex.notes': 'Chronik',
   'journal.codex.notes.empty': 'Noch nichts notiert. Was du untersuchst, liest oder hörst, steht hier.',
   'journal.codex.notes.transcript': 'Mitschrift',
+  'journal.codex.notes.facts': 'Im Codex',
   'journal.codex.notes.kind.object': 'Gegenstand',
   'journal.codex.notes.kind.echo': 'Erinnerung',
   'journal.codex.notes.kind.document': 'Schriftstück',

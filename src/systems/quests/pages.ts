@@ -200,8 +200,31 @@ export function focusFacts(): void {
   if (codexFilter === 'notes') codexFilter = 'all';
 }
 
-function noteDetail(n: ChronikNote): HTMLElement {
+function noteDetail(n: ChronikNote, d: PageData, rerender: () => void): HTMLElement {
   const { clue, transcript } = n;
+  // The Codex opens on the note just filed; a fact card the same find unlocked must not hide
+  // behind the „Alle“ filter, so the note names it and leads to it.
+  const have = new Set(d.ctx.state.state.codex.facts);
+  const unseen = new Set(d.unseen());
+  const facts = (clue.reveals?.facts ?? []).flatMap((id) => {
+    const f = have.has(id) ? d.ctx.content.facts.get(id) : undefined;
+    return f ? [f] : [];
+  });
+  const unlocked = facts.length
+    ? [h('h4', t('journal.codex.notes.facts')), h('div.kqj-cgrid', facts.map((f) => h(`button.kqj-card${unseen.has(f.id) ? '.kqj-new' : ''}`, {
+        type: 'button',
+        dataset: { fact: f.id, testid: `codex-note-fact-${f.id}` },
+        onclick: () => {
+          codexFilter = 'all';
+          codexSel = f.id;
+          d.seen(f.id);
+          rerender();
+        },
+      }, [
+        h('span.kqj-ct', f.title_de),
+        unseen.has(f.id) ? h('span.kqj-fresh', t('journal.codex.fresh')) : null,
+      ])))]
+    : [];
   const text = transcript.length
     ? [h('h4', t('journal.codex.notes.transcript')), h('ul.kqj-transcript', transcript.map((l) => {
         if (l.speaker === null) return h('li.kqj-stage', l.text);
@@ -214,6 +237,7 @@ function noteDetail(n: ChronikNote): HTMLElement {
     h('div.kqj-ctop', [h('span.kqj-cw', t(`journal.codex.notes.kind.${clue.kind}`)), clue.fiction ? label('FIKTION') : null]),
     h('h3', clue.title_de),
     ...about,
+    ...unlocked,
     ...text,
   ]);
 }
@@ -238,7 +262,7 @@ function renderNotes(d: PageData, rerender: () => void): [HTMLElement, HTMLEleme
     ]));
   }
   const sel = notes.find((n) => n.clue.id === noteSel);
-  return [grid, sel ? noteDetail(sel) : h('article.kqj-cdetail.kqj-empty', t('journal.codex.notes.empty'))];
+  return [grid, sel ? noteDetail(sel, d, rerender) : h('article.kqj-cdetail.kqj-empty', t('journal.codex.notes.empty'))];
 }
 
 export function renderCodex(el: HTMLElement, d: PageData): void {

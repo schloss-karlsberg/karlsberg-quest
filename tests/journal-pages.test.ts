@@ -211,3 +211,23 @@ it('lists what was noted in the Codex under Chronik, newest first, with an echoâ
   expect(root.all((node) => node.dataset.testid === 'codex-note')).toHaveLength(0);
   expect(root.byId('codex-grid').children.length).toBeGreaterThan(10);
 });
+
+it('leads from a just-noted echo to the fact card it unlocked instead of hiding it behind Alle', () => {
+  const { root, data, unread } = journal();
+  const content = loadBundledContent();
+  // A shipped echo that reveals a fact: the Codex opens on its note (chronik:noted â†’ focusNote).
+  const clue = [...content.clues.values()].find((c) => c.kind === 'echo' && c.reveals.facts?.length)!;
+  const fact = clue.reveals.facts![0]!;
+  unread.add(fact);
+  Object.assign(data.ctx, { content, state: { state: { codex: { facts: [fact] }, inventory: { clues: [clue.id] } } } });
+  focusNote(clue.id);
+  renderCodex(root.element, data);
+  expect(root.byId('codex-note').dataset.clue).toBe(clue.id);
+  const link = root.byId(`codex-note-fact-${fact}`);
+  expect(link.textContent).toContain(content.facts.get(fact)!.title_de);
+  link.click();
+  expect(root.byId('codex-filter-all').getAttribute('aria-pressed')).toBe('true');
+  expect(root.byId(`codex-card-${fact}`)).toBeTruthy();
+  expect(root.byId('codex-detail').dataset.fact).toBe(fact);
+  expect(unread.has(fact)).toBe(false);
+});
