@@ -601,11 +601,8 @@ class StoryRuntime {
       const key = family ? `story.caught.combat.${family}` : '';
       const frost = by === 'pack' && this.slice.beat === 'k2_2';
       const chase = by === 'pack' && this.slice.threats.pack?.mode === 'parforce';
-      if (chase && this.slice.beat === 'k2_10') ctx.state.mutable.flags['k2.jagd_retry'] = true;
       const fireEscape = this.slice.beat === 'k3_5';
       const quarryWalk = this.slice.beat === 'k4_5';
-      if (fireEscape) ctx.state.mutable.flags['k3.hinaus_retry'] = true;
-      if (quarryWalk) ctx.state.mutable.flags['k4.hof_retry'] = true;
       this.caught(by, {
         soft: soft === true,
         text: frost ? t('story.caught.frost') : key && hasString(key) ? t(key) : undefined,
@@ -1928,6 +1925,13 @@ class StoryRuntime {
     this.overlays.closeChoice();
     this.choiceAction = null;
     this.wakeLines = [];
+    // A catch never finishes the walk it interrupted (R22-13). Every path lands here: a pack, a fire
+    // or a fight (`player:caught`) and the story's own curtain for an empty lantern.
+    const flags = ctx.state.mutable.flags;
+    const pack = this.slice.threats.pack;
+    if (this.slice.beat === 'k2_10' && pack?.active && pack.mode === 'parforce') flags['k2.jagd_retry'] = true;
+    if (this.slice.beat === 'k3_5') flags['k3.hinaus_retry'] = true;
+    if (this.slice.beat === 'k4_5') flags['k4.hof_retry'] = true;
     const noLoss = ctx.state.state.flags['chronik.noLoss'] === true;
     const homed = opts.soft === true || (noLoss && by === 'pack');
     const line = opts.text ?? (homed ? t('ui.homed.title') : t(CAUGHT_KEY[by] ?? CAUGHT_KEY.pack));

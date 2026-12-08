@@ -644,6 +644,34 @@ it.each([[1222, -1118], [1272, -968], [1040, -902], [843, -883]])(
   },
 );
 
+// The empty lantern ends the chase through the story's own curtain (no `player:caught`), and the
+// wake line promises the parterre for every catch in the hunt.
+it('re-arms the February parforce at the parterre after the lantern runs dry in the chase', async () => {
+  const { ctx, element, era, events, player, state, pack } = setup();
+  vi.mocked(ctx.systems.get).mockReturnValue(story);
+  await initStory(ctx, element);
+  era.set('1793-02');
+  player.position.set(1222, 0, -1118);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_10' };
+  state.mutable.flags['k2.anker_b'] = true;
+  events.on('shift:request', ({ to }) => era.set(to));
+  events.emit('game:start', { resumed: true });
+  story.update(0.1);
+  story.update(4.1);
+  expect(pack.mode()?.mode).toBe('parforce');
+  expect(state.state.systems.story?.meters.oil).toBeDefined();
+
+  player.position.set(1040, 0, -902);
+  events.emit('lantern:empty', {});
+  story.update(3);
+  expect(era.current).toBe('today');
+  story.update(0.1);
+  era.set('1793-02');
+  for (let frame = 0; frame < 30; frame++) story.update(0.1);
+  expect(player.position.distanceTo(new Vector3(1272, 0, -968))).toBeLessThan(8);
+  expect(pack.mode()?.mode).toBe('parforce');
+});
+
 it('fills the February lantern on crossing the Parkzaun but leaves it for the player to light', async () => {
   const { ctx, element, era, events, player, state, lamp } = setup();
   await initStory(ctx, element);

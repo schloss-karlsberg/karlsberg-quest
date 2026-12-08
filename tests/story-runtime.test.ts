@@ -34,6 +34,7 @@ import { createQuestSlice } from '../src/systems/quests/logic';
 import story from '../src/systems/story';
 import { ENDING_SLOT } from '../src/systems/story/title/actions';
 import { createStorySlice, staysAtHandover } from '../src/systems/story/engine';
+import { newMeter } from '../src/systems/story/meters';
 import { HOME } from '../src/systems/story/hub/home';
 import { ObjectiveView } from '../src/systems/story/objectives';
 import { CardDirector } from '../src/ui/cards';
@@ -3348,6 +3349,34 @@ it('retries the Festsaal escape after a fire catch without changing the saved ch
   game.player.teleport(1284, -1229);
   game.tick();
   expect(game.state.state.systems.story?.beat).toBe('k3_6');
+});
+
+// An empty lantern returns the player through the story's own curtain, not `player:caught`.
+it('retries the Festsaal escape after the lantern runs dry in the burning palace', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  Object.assign(initial.flags, { 'shift.allowed': true, 'shift.target': initial.era,
+    'shift.x': 1210, 'shift.z': -1114, 'shift.r': 25, 'festsaal.took': 'nichts', 'choice.k3.objekt': 'nichts' });
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5',
+    meters: { oil: newMeter('oil', { seconds: 900, era: '1793-07' }) } };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  game.initQuests();
+  game.player.teleport(1266, -1127);
+  game.start();
+  game.state.mutable.flags['interior.building'] = 'KB-B01';
+  game.events.emit('lantern:empty', {});
+  game.tick(3);
+  expect(game.era.current).toBe('today');
+  game.state.mutable.flags['interior.building'] = '';
+  game.era.set('1793-07');
+  game.tick();
+  // No interiors system here: the vestibule sets the building flag as soon as the player is in it.
+  if (Math.hypot(game.player.position.x - 1262.7, game.player.position.z + 1126.3) < 3) {
+    game.state.mutable.flags['interior.building'] = 'KB-B01';
+  }
+  for (let frame = 0; frame < 30; frame++) game.tick();
+  expect(game.state.state.systems.story?.beat).toBe('k3_5');
+  expect(game.player.position.x).toBeCloseTo(1262.7, 0);
 });
 
 it('keeps the quarry walk open after a knockout lands at its usual arrival anchor', async () => {

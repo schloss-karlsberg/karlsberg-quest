@@ -2120,6 +2120,9 @@ player walks to the Steinplatz before starting the next beat. The wake bypasses 
 remaining walk remarks and roadside optional encounters. It bypasses no mandatory quest
 objective or clue.
 
+These retries apply to every way a catch can happen in those beats: the pack, the fire, a lost
+fight and the story's own curtain when the lantern runs dry (`StoryRuntime.caught`).
+
 The February carriage approach ends a few steps inside the Ehrenhof so returning at the
 wake spot does not start the departure. The two Karlslust parforce legs and the February
 hunt use the same corridor rule. On the shipped routes it covers the Karlslust cache
