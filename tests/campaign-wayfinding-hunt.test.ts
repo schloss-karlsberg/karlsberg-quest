@@ -427,6 +427,15 @@ describe('campaign markers with the active hunt', () => {
     const turns = [0, 0, 0];
     const lastTarget: (string | undefined)[] = [];
     const ends = beats.flatMap((b) => [b.a, b.b]);
+    if (beatId === 'k3_6') {
+      // The walk past the rotunda's east side (the k3 e2e line) is a fair crouched way through:
+      // no beat end within 10 m of it (crouched sight is about 9.5 m). A near end 6 m off it caught
+      // the crouched e2e walker while it waited for the hounds to turn away.
+      const line = [{ x: 1290, z: -1180 }, { x: 1293, z: -1226 }, { x: 1291, z: -1238 }];
+      for (const end of ends) for (let i = 1; i < line.length; i++) {
+        expect(offBeat(end, { a: line[i - 1]!, b: line[i]! }), `beat end ${end.x}/${end.z}`).toBeGreaterThanOrEqual(10);
+      }
+    }
     // the player waits far away (the palace terrace or the gate)
     const away = beatId === 'k3_6' ? { x: 1290, z: -1150 } : { x: 1270, z: -1300 };
     follow(w, away, { x: away.x + 50, z: away.z, r: 1 }, undefined, () => {
