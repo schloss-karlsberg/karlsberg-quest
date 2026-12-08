@@ -13,7 +13,7 @@ addStrings('de', {
   'menagerie.dromedary.wait': 'Sie lassen sich nicht schieben. Vielleicht mit Geduld.',
   'menagerie.jaguar.seen': '[Zwei Augen am Rand des Lichts]',
   'menagerie.jaguar.saw': '[Ein raues Sägen in der Dunkelheit]',
-  'menagerie.jaguar.growl': '[Knurren, ganz nah]',
+  'menagerie.jaguar.growl': '[Der Jaguar knurrt]',
   'menagerie.jaguar.hiss': '[Fauchen – es weicht vor dem Licht zurück]',
   'menagerie.jaguar.down': 'Etwas Schweres stößt dich um – und ist fort.',
   'menagerie.cassowary.tired': '[Der Kasuar steht still und pumpt. Er ist müde – führ ihn heim]',

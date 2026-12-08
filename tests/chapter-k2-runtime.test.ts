@@ -225,7 +225,7 @@ describe('Campaign transitions', () => {
     const history = quest.history![0]!;
     const spokenAtHandoff = vi.fn();
     events.on('story:chapter', ({ id }) => { if (id === 'k3') spokenAtHandoff([...story.shown()]); });
-    const closing = ['test.parforce.return', 'laub.k2.tor_licht', 'marlene.k2.abend', 'laub.k2.ende', 'laub.k2.ende.b'];
+    const closing = ['test.parforce.return', 'marlene.k2.abend', 'laub.k2.tor_licht', 'laub.k2.ende', 'laub.k2.ende.b'];
     Object.assign(ctx.ui.modals, { count: 1 });
     // As the quest system sends them: both lines are lore, only the history line is optional.
     events.emit('dialogue:say', { id: closing[0], speaker: 'laub', text: quest.turnin_lines![0]!.text, keep: true, lore: true });

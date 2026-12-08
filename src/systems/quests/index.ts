@@ -20,7 +20,7 @@ import type { GameContext } from '../../core/context';
 import type { GameEvents } from '../../core/events';
 import { defineSystem } from '../../core/systems';
 import { t } from '../../i18n';
-import { actionLabel, objectiveInputText } from '../../ui/actionLabel';
+import { actionLabel, bannlichtKey, objectiveInputText } from '../../ui/actionLabel';
 import { addPausePage, openPausePage, pausePageHandle, refreshPausePage } from '../../ui/pause-pages';
 import { itemDef, ITEMS } from '../../rpg/items';
 import type { GiverMark, ItemDef, QuestCard, QuestDef, QuestLine, QuestPlace, QuestSlice, QuestTopic } from '../../rpg/types';
@@ -45,6 +45,7 @@ import { pointInRing } from '../../world/collision';
 
 declare module '../../core/context' {
   interface GameContext {
+    questRewardPending?: () => boolean;
     questClueActive?: (id: string) => boolean;
   }
 }
@@ -192,6 +193,7 @@ class QuestRuntime {
   private leadDist = '';
   /** What the tracker's lead line was last rendered from (quest / objective / label). */
   private leadKey = '';
+  private bannlichtLabel = '';
   /**
    * A second, silver waymark over the nearest tracked side goal that is not the lead (playtest:
    * „Lichter am Weiher“ had a compass mark only; at night nobody found the Irrlichter).
@@ -259,6 +261,7 @@ class QuestRuntime {
     ctx.ui.hud.stack(this.tracker.el, 35);
     ctx.ui.hud.dock('feed', this.feed.el, 20);
     this.reward = new RewardNotice(ctx.ui.hud.noticeDock, ctx.ui.cards);
+    ctx.questRewardPending = () => this.reward.open || this.reward.pending > 0;
     this.beacons = new Beacons((x, z) => ctx.world.heightAt(x, z));
     ctx.scene.add(this.beacons.group);
     // 'world:quiet' (the party): the objective beacons hide, the tracker and compass stay
@@ -684,7 +687,7 @@ class QuestRuntime {
   private tickNotices(dt: number): void {
     if (!this.reward.open && !this.reward.pending && !this.banner && !this.bannerQ.length && this.bannerGap === 0) return;
     if (this.ctx.pause.paused) dt = 0;
-    this.reward.tick(dt, this.ctx.player.position);
+    this.reward.tick(dt);
     this.tickBanner(dt);
   }
 
@@ -728,6 +731,13 @@ class QuestRuntime {
     const shift = actionLabel(ctx.input, 'shift', 0, 'KeyQ');
     if (shift !== this.shiftLabel) {
       this.shiftLabel = shift;
+      this.dirty = true;
+    }
+    const bannlicht = ctx.input.touchMode
+      ? t('quest.combat.bannlicht.touch')
+      : t('quest.combat.bannlicht', { key: bannlichtKey(ctx.input) });
+    if (bannlicht !== this.bannlichtLabel) {
+      this.bannlichtLabel = bannlicht;
       this.dirty = true;
     }
     // Paused (a page, the menu): no game time passes, but the payout and banner still step aside.
@@ -774,13 +784,12 @@ class QuestRuntime {
     if (!this.banner && !this.bannerQ.length) return;
     const { ui: { cards, hud }, pause } = this.ctx;
     const payout = this.reward.open || this.reward.pending;
-    const held = pause.paused || this.bleicheCaught() || payout;
+    const held = pause.paused || this.bleicheCaught();
     if (this.banner) {
       if (!this.bannerApplies(this.banner.id)) {
         this.closeBanner();
         return;
       }
-      if (payout) cards.release('quest-banner');
       const visible = !held && cards.claim('quest-banner') && !cards.held;
       this.banner.el.hidden = !visible;
       hud.questBannerVisible(visible);
@@ -788,7 +797,7 @@ class QuestRuntime {
       this.banner.left -= dt;
       if (this.banner.left <= 0) this.closeBanner();
       else if (this.banner.left <= 0.8) this.banner.el.classList.add('kqq-out');
-    } else if (!held && this.bannerGap === 0 && cards.claim('quest-banner')) {
+    } else if (!held && !payout && this.bannerGap === 0 && cards.claim('quest-banner')) {
       this.banner = this.bannerQ.shift()!();
       if (!this.banner) {
         cards.release('quest-banner');
@@ -863,7 +872,16 @@ class QuestRuntime {
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            const text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
+            let text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
+            if (o.type === 'kill' && !this.book.objectiveDone(q, o)) {
+              const enemy = o.enemy;
+              const rule = enemy === 'schuldbuch' || (enemy && enemyDef(enemy)?.needsBann)
+                ? t('quest.combat.bannFirst', { control: this.bannlichtLabel })
+                : enemy === 'pikeur' ? t('quest.combat.pikeur', { control: this.bannlichtLabel })
+                : enemy === 'strohmann' ? t('quest.combat.strohmann')
+                : enemy === 'steinbrecher' ? t('quest.combat.steinbrecher') : '';
+              if (rule) text += ` · ${rule}`;
+            }
             return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           // the focused (first) quest lists its objectives; the others only their next open one
@@ -1377,6 +1395,7 @@ class QuestRuntime {
 
   dispose(): void {
     delete this.ctx.questClueActive;
+    delete this.ctx.questRewardPending;
     for (const off of this.offs.splice(0)) off();
     for (const id of ['quests', 'codex', 'sets']) pausePageHandle(id)?.close();
     this.reward.clear();

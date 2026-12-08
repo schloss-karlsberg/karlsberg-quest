@@ -83,7 +83,8 @@ export function subtitlesCoverToast(touch: boolean, viewportH: number, subtitleL
   return touch && viewportH <= SHORT_LAYOUT_MAX_H && subtitleLines > 0;
 }
 
-export type NoticeKind = 'routine' | 'award' | 'pickup' | 'receipt';
+export type NoticeKind = 'routine' | 'instruction' | 'award' | 'pickup' | 'receipt';
+const routineNotice = (kind: NoticeKind) => kind === 'routine' || kind === 'instruction';
 
 const RECEIPT_DIALOGUE_WAIT = 3;
 const RECEIPT_MAX_AGE = 20;
@@ -120,6 +121,14 @@ export class CardDirector {
   get idle(): boolean {
     return this.owner === null && this.modalOwner === null && this.queue.length === 0 &&
       this.toast === null && this.toasts.length === 0 && !this.priorityWaiting;
+  }
+
+  /** Routine tips may be queued when the story needs to advance after a notice. */
+  get storyIdle(): boolean {
+    const owner = this.owner === 'toast' && !this.toastVisible ? null : this.owner;
+    return owner === null && this.modalOwner === null && this.queue.length === 0 &&
+      (this.toast === null || routineNotice(this.toast.kind)) &&
+      !this.toasts.some((toast) => !routineNotice(toast.kind)) && !this.priorityWaiting;
   }
 
   /**
@@ -270,7 +279,7 @@ export class CardDirector {
   }
 
   /** What puts a card that is up aside: the screen is covered or the player's input is taken. */
-  private get screenHeld(): boolean {
+  get screenHeld(): boolean {
     return this.busy || this.screenCovered;
   }
 
@@ -362,7 +371,8 @@ export class CardDirector {
     const notice = { text, left: ms / 1000, onShow, kind, valid, queuedAt: this.clock };
     if (priorityToast(notice)) {
       // A pickup goes ahead of routine notices and keeps their remaining reading time.
-      if (this.toast && !priorityToast(this.toast)) {
+      if (this.toast && !priorityToast(this.toast) &&
+          !(this.toast.kind === 'instruction' && this.toastVisible)) {
         this.toasts.unshift(this.toast);
         this.holdToastView(true);
         this.closeToast();
@@ -422,6 +432,9 @@ export class CardDirector {
     const pickup = priorityToast(next);
     const subtitlesCover = !!this.toastHold?.();
     const covered = !pickup && subtitlesCover;
+    // Routine advice waits for the conversation to finish, including when a required
+    // card has been allowed through at a line boundary.
+    const dialogueFirst = !!next && routineNotice(next.kind) && !!this.dialogueOpen?.();
     // On a short touch layout the right column below the skills holds crouch, prone and the Aktion
     // pill, so a receipt keeps the notice dock and waits there while subtitles fill the band. The
     // wait does not age it: it shows in the next gap instead of being dropped (review of TASK-240).
@@ -435,7 +448,7 @@ export class CardDirector {
     if (!this.toast) {
       if (suspended) return;
       // A pickup puts a slide-in card aside without taking away the card's ownership.
-      const mayShow = pickup ? !priorityHeld : !covered && this.toasts.length > 0 && !this.priorityWaiting && this.claim('toast', this.closeToast);
+      const mayShow = pickup ? !priorityHeld : !covered && !dialogueFirst && this.toasts.length > 0 && !this.priorityWaiting && this.claim('toast', this.closeToast);
       if (mayShow) {
         this.toast = this.toasts.shift()!;
         const text = this.toast.onShow ? this.toast.onShow() : this.toast.text;
@@ -452,7 +465,7 @@ export class CardDirector {
     }
     // Resume an interrupted toast only when it can be seen, leaving the slot free meanwhile.
     if (!pickup && this.owner !== 'toast') {
-      if (!suspended && !covered && !this.priorityWaiting && this.claim('toast', this.closeToast)) this.holdToastView(false);
+      if (!suspended && !covered && !dialogueFirst && !this.priorityWaiting && this.claim('toast', this.closeToast)) this.holdToastView(false);
       return;
     }
     const held = pickup ? priorityHeld : this.held || covered;

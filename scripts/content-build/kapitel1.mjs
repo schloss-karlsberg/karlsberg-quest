@@ -268,7 +268,7 @@ const dialogue = [
   ]),
   // Soll
   say('soll.k1.01', 'soll', 'Nicht stören. Ich bin bei den Millionen.', talk('soll', 'greet'), { once: true }),
-  say('soll.k1.02', 'soll', 'Matthes, Steinhauer, Galerieflügel. Lohnrest: angewiesen. Nicht ausgezahlt. Das ist ein großer Unterschied, mein Herr, meine Dame, mein … Sie. Angewiesen heißt, dass jemand will. Ausgezahlt heißt, dass jemand kann.', talk('soll', 'matthes')),
+  say('soll.k1.02', 'soll', 'Matthes, Steinhauer, Galerieflügel. Lohnrest: angewiesen. Nicht ausgezahlt. Das ist ein großer Unterschied, mein Herr, meine Dame, mein … Sie. Angewiesen heißt, dass jemand will. Ausgezahlt heißt, dass jemand kann.', { ...talk('soll', 'matthes'), flag: 'quest.q.k1.lohn', value: ['active', 'ready', 'done'] }),
   ...seq(talk('soll', 'warum'), [
     ['soll.k1.03', 'soll', 'Weil die Kasse leer ist. Alle Kassen. Auch die der Witwen und Waisen. Die hat der Herr Präsident Creuzer geleert, um Bilder und Vögel zu kaufen, und als das nicht reichte, hat er die einen mit Versprechungen bezahlt.', [P('S. 377')]],
     ['soll.k1.04', 'soll', 'Und dann ist er bei Nacht verreist. Vorher hat er ein paar Stöße Papier verbrannt und beinahe das Haus angesteckt. Andere hat er in sichere Hände gegeben. Welche Hände, steht nirgends.', [P('S. 396 f.')]],

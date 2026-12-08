@@ -22,6 +22,13 @@ export function actionLabel(input: ActionLabelInput, action: Action, slot = 0, f
   return code ? keyLabel(code) : '';
 }
 
+/** Prefer a bound keyboard key for instructions, with the pointer binding as a fallback. */
+export function bannlichtKey(input: ActionLabelInput): string {
+  const keys = input.bindings?.bannlicht;
+  const code = keys?.find((key) => !key.startsWith('Mouse')) ?? keys?.[0] ?? 'KeyG';
+  return keyLabel(code);
+}
+
 /** A stick tutorial uses all four movement bindings on desktop. Its touch key routes it to the stick. */
 export function storyPromptKey(input: ActionLabelInput, prompt: { action?: Action; key?: string | null }): string | null {
   if (!prompt.action || (input.touchMode && (prompt.action === 'forward' || prompt.action === 'sprint'))) {

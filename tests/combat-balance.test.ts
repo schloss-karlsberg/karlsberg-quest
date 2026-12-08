@@ -110,7 +110,7 @@ describe('combat balance per content encounter', () => {
   }
 
   it.each([
-    ['q.k1.registratur.briefe', 3, 'item.stab.esche', 5, 4, 'foliant'],
+    ['q.k1.registratur.briefe', 3, 'item.stab.esche', 4, 3, 'foliant'],
     ['q.k1.karlslust.lichter', 5, 'item.stab.eisen', 4, 3, 'irrlicht*'],
     ['q.k2.spur.streuner', 5, 'item.stab.eisen', 2, 2, 'streuner*'],
     ['poi.k2-allee.1', 5, 'item.stab.eisen', 2, 2, 'streuner*'],

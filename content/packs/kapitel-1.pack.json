@@ -1072,7 +1072,13 @@
         "event": "npc:talk",
         "npc": "soll",
         "chapter": "k1",
-        "topic": "matthes"
+        "topic": "matthes",
+        "flag": "quest.q.k1.lohn",
+        "value": [
+          "active",
+          "ready",
+          "done"
+        ]
       }
     },
     {

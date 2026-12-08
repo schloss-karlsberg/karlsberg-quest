@@ -16,16 +16,20 @@ import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, type GameState } from '../src/core/state';
 import { Player } from '../src/player/player';
 import { STANCES } from '../src/player/stance';
+import { createDeer, stepDeerHerd, type Deer } from '../src/systems/animals/deer';
+import { toRequest } from '../src/systems/animals/types';
 import barks from '../src/systems/barks';
 import { COAT_REACH, LIESE, toWorld } from '../src/systems/bleiche/layout';
 import chronik from '../src/systems/chronik';
 import court from '../src/systems/court';
 import type { QuestProgress } from '../src/rpg/types';
-import { createProgressionSlice } from '../src/systems/progression/logic';
+import { createProgressionSlice, ProgressionCore } from '../src/systems/progression/logic';
 import { SHIFT_DURATION, SHIFT_DURATION_REDUCED, SHIFT_MID, SHIFT_MID_REDUCED } from '../src/systems/fx/shift/timeline';
 import { arrivalSpot } from '../src/systems/quelle/layout';
 import { answer, availableTopics, talkLines } from '../src/systems/npc/logic';
 import quests from '../src/systems/quests';
+import forage, { cutHintText } from '../src/systems/forage';
+import { itemDef } from '../src/rpg/items';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import story from '../src/systems/story';
 import { ENDING_SLOT } from '../src/systems/story/title/actions';
@@ -243,6 +247,16 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
 
 export type CampaignGame = Awaited<ReturnType<typeof boot>>;
 
+function installVisitor(game: CampaignGame): Player {
+  const player = new Player({
+    heightAt: () => 0, collide: (px, pz) => ({ x: px, z: pz, hit: false }), waterDepth: () => -Infinity,
+    bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+    coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+  }, game.ctx.input, game.events);
+  Object.assign(game.ctx, { player });
+  return player;
+}
+
 it('plays an approaching tour remark only once and only in its authored beat', async () => {
   const game = await boot(createInitialState());
   const seen: string[] = [];
@@ -397,6 +411,108 @@ it.each([false, true])('teaches the Karlslust sneak when the final Irrlicht fall
   }
   expect(threat).not.toHaveBeenCalled();
   expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining(touchMode ? 'Ducken' : '(C)'), 'receipt');
+});
+
+it.each([
+  ['q.k1.kleider', 'k1_0b', {}, COAT_REACH.x, COAT_REACH.z],
+  ['q.k1.brief', 'k1_0b', { papier: 1 }, 1230, -930],
+  ['q.k1.ankunft', 'k1_1', { wechsel: 1, wache: 1 }, 1218, -1100],
+  ['q.k1.registratur', 'k1_2', { rechenbrett: 1, kaufbrief: 1, heft: 1, briefe: 6 }, 1225, -1130],
+] as const)('presents the chapter-one payout at the first free slot and spaces its next banner (%s)', async (id, step, counts, x, z) => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: step };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
+    [id]: { state: id === 'q.k1.registratur' ? 'ready' : 'active', counts: { ...counts }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const dialogue = game.dialogue();
+  const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+  Object.assign(game.ctx.ui, { cards });
+  const dock = new Element();
+  Object.assign(game.ctx.ui.hud, { noticeDock: dock });
+  const player = installVisitor(game);  player.teleport(x, z);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  for (let frame = 0; frame < 250; frame++) {
+    // Let any entry lines or cards drain before the player finishes this objective.
+    game.tick(0.1);
+    cards.tick(0.1);
+  }
+  expect(game.state.state.systems.quests?.quests[id]?.state).not.toBe('done');
+  const takeClue = (clue: string) => {
+    game.state.mutable.inventory.clues.push(clue);
+    game.events.emit('clue:found', { id: clue, kind: 'text' });
+  };
+  const completions = {
+    'q.k1.kleider': () => takeClue('clue.k1.rock'),
+    'q.k1.brief': () => takeClue('clue.k1.brief'),
+    'q.k1.ankunft': () => takeClue('clue.k1.fluegel'),
+    'q.k1.registratur': () => game.events.emit('quest:turnin', { id: 'q.k1.registratur', npc: 'soll' }),
+  };
+  cards.enqueueToast('Laufschritt', 2600);
+  cards.tick(0.1);
+  cards.enqueueToast('Durchfahrt', 2600);
+  completions[id]();
+  let shown = -1;
+  let next = -1;
+  let visibleFor = 0;
+  let accepted = false;
+  const offered = id === 'q.k1.ankunft' ? ['q.k1.registratur', 'soll'] as const
+    : id === 'q.k1.registratur' ? ['q.k1.lohn', 'hanne'] as const : null;
+  for (let frame = 0; frame < 350; frame++) {
+    const clock = frame * 0.1;
+    player.update(0.1);
+    game.tick(0.1);
+    cards.tick(0.1);
+    if (offered && !accepted && game.state.state.systems.quests?.quests[offered[0]]?.state === 'offered') {
+      game.events.emit('quest:accept', { id: offered[0], npc: offered[1] });
+      accepted = true;
+    }
+    const notice = dock.byTestId('quest-reward');
+    if (cards.showing === 'reward' && notice && !(notice as unknown as HTMLElement).hidden) {
+      if (shown < 0) shown = clock;
+      visibleFor += 0.1;
+      // Leaving the pickup or conversation behind must leave the notice readable.
+      if (visibleFor >= 1.3 && visibleFor < 1.4) player.teleport(x + 5, z);
+    }
+    if (shown >= 0 && next < 0 && cards.showing === 'quest-banner') next = clock;
+  }
+  expect(game.state.state.systems.quests?.quests[id]?.state).toBe('done');
+  const result = JSON.stringify({ shown, visibleFor, next, reason: cards.holdReasons() });
+  expect(shown, result).toBeGreaterThanOrEqual(0);
+  expect(shown, result).toBeLessThanOrEqual(3.2);
+  expect(visibleFor, result).toBeGreaterThanOrEqual(5);
+  if (id !== 'q.k1.brief') expect(next - shown, result).toBeGreaterThanOrEqual(5);
+});
+
+it.each([
+  ['q.k1.lohn', { soll: 1, zeichen: 1 }, 'k1', 'k1_3', '1789', 1300, -1254, false, 'Bannlicht (J)'],
+  ['q.k1.karlslust', { terrasse: 1, rund: 1, baeren: 1 }, 'k1', 'k1_11', '1789', 1852, 248, true, 'Bannlicht antippen'],
+  ['q.k2.parforce', { kalk: 1 }, 'k2', 'k2_11', '1793-02', 819, -875, false, 'Bannlicht (J)'],
+  ['q.k3.strohmann', { hof: 1 }, 'k3', 'k3_5', '1793-07', 1222, -1114, false, 'Von hinten treffen'],
+  ['q.k4.steinplatz', { anschlag: 1 }, 'k4', 'k4_5', '1796', 1224, -1116, true, 'Die Gelenke von der Seite'],
+] as const)('shows the combat prerequisite in the live tracker for %s', async (id, counts, chapter, step, era, x, z, touchMode, hint) => {
+  const initial = createInitialState();
+  initial.era = era;
+  initial.systems.story = { ...createStorySlice(), active: true, chapter, beat: step };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
+    [id]: { state: 'active', counts: { ...counts }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true, withK3: true, reducedMotion: true });
+  Object.assign(game.ctx.input, { touchMode, bindings: { bannlicht: ['Mouse2', 'KeyJ'] } });
+  const player = installVisitor(game);  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  player.teleport(x, z);
+  for (let frame = 0; frame < 10; frame++) {
+    player.update(1 / 60);
+    game.tick();
+    quests.frame(1 / 60);
+  }
+  const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
+  expect(tracker.textContent).toContain(hint);
 });
 
 it('restarts the Karlslust patrol from the Schwanenweiher after a catch', async () => {
@@ -707,6 +823,141 @@ it('introduces Nikel Pfeiffer before Marlene mentions the street named after him
   for (let step = 0; step < 160; step++) game.tick(0.25);
   expect(game.dialogue().shown().filter(id => id.startsWith('marlene.k2.') && !id.endsWith('.morgen')))
     .toEqual(['marlene.k2.pfeiffer', 'marlene.k2.rohrbach']);
+});
+
+it('shows the shipped lantern and return instruction once when a receipt arrives during it', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.flags['k1.b'] = true;
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_3' };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const hud = { inAction: false, holdToast: noop, closeToast: noop, showToast: vi.fn<(text: string, kind?: string) => void>() };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  const lampTips = () => hud.showToast.mock.calls.filter(([text]) => String(text).startsWith('Die Laterne brennt nicht ewig'));
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  game.events.emit('game:start', { resumed: true });
+  for (let frame = 0; frame < 500 && !lampTips().length; frame++) {
+    game.tick(0.1);
+    cards.tick(0.1);
+  }
+  expect(lampTips()).toHaveLength(1);
+  cards.enqueueToast('Gezählt: 19 Häuschen', 2600, undefined, 'receipt');
+  for (let frame = 0; frame < 140; frame++) {
+    game.tick(0.1);
+    cards.tick(0.1);
+  }
+  expect(lampTips()).toHaveLength(1);
+  expect(hud.showToast).toHaveBeenCalledWith('Gezählt: 19 Häuschen', 'receipt');
+});
+
+it('teaches crouching on the last tour leg before a standing player can flush the shipped doe', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  const dialogue = game.dialogue();
+  const herd: Deer[] = [];
+  game.events.on('animal:request', (action) => {
+    const req = toRequest(action);
+    if (req?.op === 'spawn' && req.kind === 'reh' && req.id === 'ricke') herd.push(createDeer(req));
+  });
+  const player = new Player({
+    heightAt: () => 0, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity,
+    bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+    coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+  }, game.ctx.input, game.events);
+  Object.assign(game.ctx, { player });
+  Object.assign(game.ctx.input, { isDown: (action: string) => action === 'forward' });
+  dialogue.goto('tour', 't9');
+  for (let frame = 0; frame < 100 && !herd.length; frame++) game.tick(0.1);
+  expect(herd).toHaveLength(1);
+  const doe = herd[0]!;
+  player.teleport(doe.x, doe.z + 75, 0);
+  let promptedAt = -1;
+  let flightAt = -1;
+  for (let frame = 0; frame < 1500 && flightAt < 0; frame++) {
+    player.update(1 / 60);
+    game.tick();
+    if (promptedAt < 0 && game.prompt.mock.calls.some(([, text]) => typeof text === 'string' && text.startsWith('Geduckt heran'))) promptedAt = frame;
+    const events = stepDeerHerd(herd, 1 / 60, {
+      player: { x: player.position.x, z: player.position.z, speed: player.stats.speed, stance: player.stance },
+    });
+    if (events.some((event) => event.type === 'animal:fled')) flightAt = frame;
+  }
+  expect(flightAt).toBeGreaterThan(0);
+  expect(promptedAt).toBeGreaterThanOrEqual(0);
+  expect(promptedAt).toBeLessThan(flightAt);
+});
+
+it('lets the Imhoff lines finish before showing queued chestnut and staff tips at the Weiher', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't12' };
+  const game = await boot(initial);
+  const dialogue = game.dialogue();
+  const hud = {
+    inAction: false, holdToast: noop, closeToast: noop,
+    showToast: vi.fn((text: string) => {
+      if (/Sammle fünf|Stab/.test(text)) expect(dialogue.state().dialogue).toBeNull();
+    }),
+  };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  cards.dialogueOpen = () => game.storyLayer.byTestId('dialogue')?.classList.contains('kqs-show') === true;
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  const player = installVisitor(game);
+  player.teleport(895.5, -843.5);
+  Object.assign(game.ctx.input, { enabled: true, muted: new Set() });
+  Object.assign(game.ctx, { quality: { level: 'high', listeners: [] } });
+  const pack = game.state.slice('progression', createProgressionSlice);
+  const items = new ProgressionCore(() => pack, {
+    emit: (name, payload) => game.events.emit(name, payload), item: itemDef,
+    setMembers: () => [], statOptions: () => ({}), setLevelFlag: noop,
+  });
+  game.events.on('item:grant', ({ item, count, reason, quiet }) => items.grantItem(item, count, { reason, quiet }));
+  forage.init(game.ctx);
+  try {
+    game.events.emit('game:start', { resumed: true });
+    items.grantItem('item.kastanie', 1, { reason: 'pickup' });
+    game.events.emit('npc:arrived', { npc: 'imhoff', at: 'weiher', route: 'p-fuehrung', skipped: false });
+    for (let frame = 0; frame < 550; frame++) {
+      player.update(0.1);
+      game.tick(0.1);
+      forage.update(0.1);
+      cards.tick(0.1);
+    }
+  } finally {
+    forage.dispose();
+  }
+  expect(dialogue.shown()).toContain('imhoff.t.station3c');
+  expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining('Sammle fünf'));
+  expect(hud.showToast).toHaveBeenCalledWith(cutHintText(game.ctx.input));
+});
+
+it.each(['leuchten', 'dunkel'] as const)('starts the spring greeting before the %s lantern callback', async (choice) => {
+  const initial = createInitialState();
+  initial.flags['flag.k2_tor'] = choice;
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_12' };
+  const game = await boot(initial, { reducedMotion: true });
+  const dialogue = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  for (let frame = 0; frame < 250; frame++) game.tick(0.1);
+  const callback = choice === 'leuchten' ? 'laub.k2.tor_licht' : 'laub.k2.tor_dunkel';
+  expect(dialogue.shown().filter((id) => id === 'marlene.k2.abend' || id === callback))
+    .toEqual(['marlene.k2.abend', callback]);
+});
+
+it('offers the shipped Matthes question only once Hanne’s quest is accepted', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_3' };
+  const game = await boot(initial, { withChronik: true });
+  game.initQuests();
+  const lines = talkLines(game.ctx.content.dialogue.values(), 'soll', 'k1');
+  const topics = () => availableTopics(lines, 'soll', 'k1', {
+    era: '1789', chapter: 'k1', beat: 'k1_3', flags: game.state.state.flags,
+  });
+  game.events.emit('quest:command', { op: 'offer', id: 'q.k1.lohn' });
+  expect(topics()).not.toContain('matthes');
+  game.events.emit('quest:accept', { id: 'q.k1.lohn', npc: 'hanne' });
+  expect(topics()).toContain('matthes');
+  game.events.emit('npc:talk', { chapter: 'k1', npc: 'soll', topic: 'matthes' });
+  expect(game.state.state.systems.quests?.quests['q.k1.lohn']?.counts.soll).toBe(1);
 });
 
 it('holds Laub’s Küchenhof directions before the next speaker on Continue', async () => {
@@ -2212,7 +2463,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     for (let i = 0; i < (walk ? 900 : 600); i++) {
       // a routine notice every two seconds, as on the walk out of the trenches (then quiet)
       if (i % 20 === 0 && i < 600) cards.enqueueToast(`Hinweis ${i}`, 2600);
-      if (walk && i === 150) game.player.teleport(1386, -1477);
+      if (walk && i === 80) game.player.teleport(1386, -1477);
       game.tick(0.1);
       cards.tick(0.1);
       clock += 0.1;
@@ -2223,11 +2474,11 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(beat(game), result).toBe('k4/k4_8');
     expect(shownAt, result).toBeGreaterThan(0);
     if (walk) {
-      // at the Brunnen at 15 s: "jetzt zum Brunnen" would come too late, even once it is quiet
+      // Once the player reaches the Brunnen, the directions are no longer relevant.
       expect(said, result).not.toContain('laub.k4.x.relief');
     } else {
       expect(relievedAt, result).toBeGreaterThan(shownAt);
-      expect(relievedAt, result).toBeLessThan(35);
+      expect(relievedAt, result).toBeLessThan(18);
     }
   });
 

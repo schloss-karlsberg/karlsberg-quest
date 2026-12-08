@@ -9,6 +9,7 @@ import { createStorySlice } from '../src/systems/story/engine';
 import { CameraTakeover, HANDBACK_S, OverrideSlot } from '../src/systems/cinematic/takeover';
 import travel from '../src/systems/travel';
 import { TRAVEL_DE } from '../src/systems/travel/strings';
+import { loadWorldData } from './world-data';
 import { disposeTravel, setupTravel } from './travel-fixture';
 
 afterEach(disposeTravel);
@@ -100,6 +101,52 @@ it('keeps the map quiet at the Ehrenhof era return after a trench knockout', () 
   step(0.1); // Travel can see the outgoing lead until the quest frame refreshes it.
   expect(heard).not.toHaveBeenCalled();
   expect(ctx.ui.toast).not.toHaveBeenCalled();
+});
+
+it('clears a wading warning still in the queue when a fight knocks the visitor out', () => {
+  const { water } = loadWorldData();
+  const z = 212; // east bank of the upper Karlslust pond
+  const x = Array.from({ length: 40 }, (_, i) => 1860 + i)
+    .find((x) => !water(x, z) && water(x - 1, z));
+  expect(x).toBeDefined();
+  const { ctx, events, player, step, keys } = setupTravel((x, z) => water(x, z) ? 1 : -Infinity);
+  player.teleport(x! + 1, z, Math.PI / 2);
+  keys.add('forward');
+  const shown = vi.fn();
+  const hud = { inAction: true, showToast: shown, holdToast() {}, closeToast() {} };
+  const cards = new CardDirector(hud, ctx.ui.modals);
+  Object.assign(ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  for (let frame = 0; frame < 60 && !player.stats.deepWater; frame++) player.update(1 / 60);
+  expect(player.stats.deepWater).toBe(true);
+  keys.delete('forward');
+  step(11);
+  events.emit('player:caught', { by: 'combat' });
+  player.teleport(1227, -1123);
+  // Release the fight hold without routing through another era, as a present-day wake does.
+  hud.inAction = false;
+  cards.tick(0.1);
+  expect(cards.storyIdle).toBe(true);
+  expect(cards.idle).toBe(true);
+  expect(shown).not.toHaveBeenCalled();
+});
+
+it('keeps the shortcut hint quiet while Q is the next wake-up step outside its activation circle', () => {
+  const { ctx, state, events, step, player, shift, hooks } = setupTravel();
+  state.mutable.systems.story = {
+    ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_3',
+    objective: { id: 'k1.zurueck-a', text: 'Zurück in den Sommer 1789: Q am Ehrenhof', x: 1222, z: -1119 },
+  };
+  Object.assign(state.mutable.flags, {
+    'shift.allowed': true, 'shift.target': '1789', 'shift.x': 1222, 'shift.z': -1119, 'shift.r': 16,
+  });
+  hooks.activate('ehrenhof');
+  ctx.ui.hud.questLead = { target: { x: 1222, z: -1119 }, destination: { x: 1222, z: -1119 }, label: 'Q am Ehrenhof', shift: true, tracker: true };
+  shift('1789');
+  events.emit('player:caught', { by: 'combat' });
+  shift('today');
+  player.teleport(1059, -833);
+  for (let frame = 0; frame < 20; frame++) step(0.1);
+  expect(ctx.ui.toast).not.toHaveBeenCalledWith(expect.stringContaining('Ehrenhof'), 6500);
 });
 
 it('suspends the trail through a photo shot and its camera hand-back', () => {

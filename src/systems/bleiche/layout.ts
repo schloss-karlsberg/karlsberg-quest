@@ -247,7 +247,8 @@ const BEHIND_LINE = spot(6.8, -2.9, 0);
 
 export function coatApproach(x: number, z: number): { x: number; z: number; r: number } | null {
   const [u, w] = toLocal(x, z);
-  if (w <= -2.35) return null;
+  // At this clearance the line and its posts are behind the player's path to the coat.
+  if (w <= -2.08) return null;
   const at = w > 2.6 && u < 6.45 ? OUTSIDE_LINE : BEHIND_LINE;
   return { x: at.x, z: at.z, r: 0.75 };
 }

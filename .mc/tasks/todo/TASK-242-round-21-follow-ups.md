@@ -35,14 +35,10 @@ updated: 2026-12-08
   Record replacement takes with device-neutral speech if the direction changes. Verify that
   each matching prompt still gives the bound control. The Geisterblick line already uses
   the active binding or the touch survey menu.
-- [ ] At Karlslust, start north of the reported deep-water point around 1819/177. Keep the
-  Rund and Bären counts open on an old save. Follow each gold detour from both banks and
-  compare the tracker, map and world marker. The controller regression covers the real
-  Schwanenweiher-to-Rondell leg from 1852/248. Review probe (marker follower, not committed):
-  from 1822/90, 1819/150, 1810/160, 1819/170 and 1845/165 the Rondell lead stays dry and
-  arrives; from 1830/160 and 1860/160 it runs down the east shore of the upper pond at
-  x ≈ 1876 and the controller, stepping exactly along the waterline, stalls at 1876/212.
-  Walk that east shore by hand and say whether a real player can get stuck there.
+- [ ] At Karlslust, load an old save with the Rund and Bären counts still open. Follow each
+  gold detour and compare tracker, map and world marker on keyboard and touch. The round-21
+  crouched marker walks from 1830/160 and 1860/160 stayed dry past 1819/177. Check the
+  east waterline if a different approach still leads to it.
 - [ ] Time compulsory passive stretches with sound and without skipping. Check the Musterung
   and escorts in Der Hof, the Orangerie and Wachbuch echoes, the wagons, Jost and the spring
   closing card in Die Flucht, the Festsaal choice and kennel in Der Nachmittag, and the
@@ -101,18 +97,33 @@ and chapter 1 (about 42 min including five knockouts). Checked on that build:
   the crouched marker follower went down x ≈ 1822–1838 (not the 1876 shore) and did not stall.
   The quest banners came 5.0 s apart.
 
-Still open (next package, by harm):
+## Round 21 follow-up hand checks
 
-- [ ] Chapter 1 boss and Irrlichter: the quest tracker shows "Das Schuldbuch … bezwingen" /
-  "Irrlichter … bannen" and hides the story objective that says how (Bannlicht first). Without
-  Bannlicht, the fight bot was knocked out at the Schuldbuch and at the Irrlichter.
-- [ ] First real fight (Küchenhof, six Mahnbriefe and a Foliant, about 12 min into chapter 1)
-  knocks out a hesitant player in about 25 s, right after the gentle tour lesson.
-- [ ] "Aufgabe erfüllt" notices arrive 20–78 s late in chapter 1 and only 1.5 s before the next
-  "Neue Aufgabe" banner.
-- [ ] Small things: the Bleiche coat lead sticks at a waypoint until the player walks on. Soll's
-  "Nach Matthes fragen" shows as asked before the quest is taken. The garden POI ambush wake line
-  names M while the objective says Q (R19-6). "Die Laterne brennt nicht ewig" is shown twice.
-  A stale "Zu tief zum Waten" toast appears after waking. A "[Knurren, ganz nah]" caption appears
-  near the jaguar while the pack is calm. At the spring, Laub's lantern callback comes before
-  Marlene's greeting.
+- [ ] Reproduce the Schuldbuch stall after a knockout. At the Bauplatz in 1789, fight without
+  Bannlicht until the boss has lost part of its health, let it defeat you, then return via Q
+  from the Ehrenhof. On the retry, try Bannlicht outside the reveal and again after the first
+  attack, then strike while the seal is open. If it stalls near 323/390, record the boss
+  state, phase, seal and exposure timers, attack and any live bolt; note whether the boss is
+  attacking, whether hits land, and whether Laub’s or the supply notice is visible. The marker-route
+  simulator advanced from a phase-1 retry to phase 3 and defeated the Schuldbuch on a phase-3
+  retry. It did not reproduce the hand-play stall.
+- [ ] Test Küchenhof from the Nordflügel on keyboard and a small touch screen. Let the initial
+  three Mahnbriefe close in and wait eight seconds before reacting. Time the first hit and the
+  full clear, and check that the bound dodge prompt appears with the telegraph. The real-player
+  controller simulation measured 24.2 s fighting, 30.4 s after an eight-second hesitation,
+  and 68.2 s to an idle knockout.
+- [ ] Follow the coat, letter, gate and Soll in order with recorded speech and a 667 × 375
+  touch viewport. Log completion notices from the action and from the first free slot. Keep
+  moving and open Pause while a payout is visible. Expect five visible game seconds and the
+  next task banner after it. Try a Rund receipt during the lantern instruction and again
+  while in combat. During the tour, pick up a chestnut at the dam and check that the queued
+  chestnut and staff tips wait for the station talk. At the February spring, check both gate
+  choices with recordings and on Continue.
+- [ ] Decide whether payouts outside chapter 1 should also take the next free slot. Only Der Hof
+  holds queued story lines for a waiting payout (`yieldingToPayout`). In the tour and chapters
+  2–4 a payout still waits for a break in the radio lines, which is what round 21 measured as
+  20–78 s in chapter 1. Extending it changes the order to payout first, then the giver's
+  thanks (for example the Abschied turn-in in chapter 2).
+- [ ] Time the Küchenhof fight with an active fighter by hand. The same controller cleared it in
+  12.9 s before round 21 and in 24.2 s after, so a player who needed about 23 s before may now
+  need clearly longer. Say whether that still reads as the first real fight or drags.

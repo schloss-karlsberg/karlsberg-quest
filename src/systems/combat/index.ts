@@ -32,7 +32,7 @@ import { deriveStats } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyGroupState } from '../../rpg/types';
 import { h } from '../../ui/dom';
 import { type SettingsRow, addSettingsRows } from '../../ui/settings';
-import { actionLabel } from '../../ui/actionLabel';
+import { actionLabel, bannlichtKey } from '../../ui/actionLabel';
 import { Frustum, Matrix4, Quaternion, Vector3 } from 'three';
 import { atmosphere } from '../../world/atmosphere';
 import { lanternPose } from '../hunt/lantern';
@@ -42,6 +42,7 @@ import { CombatHud, type PipTarget, type SkillSlot } from './hud';
 import { CAMPAIGN_BOSS_BALMS, DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
 import { BAUMAGAZIN_WAVE } from './packs';
 import { CombatSim, type Enemy, canReform, KINDS, type SimEvent, type SimInput, type TimeOfDay, touchable } from './sim';
+import { KUECHENHOF_LETTERS } from './packs';
 import { dodgeLessonKey, BOSS_GUARD, BOSS_OPENING_LABEL, BOSS_TITLE, TELL, bossOpeningLesson, reformLessonKey } from './strings';
 import { BOSS_OPENING_TAUGHT, bossOpeningVisible } from './bosses';
 import { CombatVisuals, type DissolveKind, hullDistance } from './visuals';
@@ -545,6 +546,8 @@ class Combat {
       this.wakePending = true;
       // no damage tally left floating over the curtain into the wake (playtest round 5: "−117")
       this.hud.clearWorld();
+      // The retry is a new encounter: its first blocked hit names the Bannlicht again.
+      for (const key of [...this.lastCaption.keys()]) if (key.startsWith('bannlicht:')) this.lastCaption.delete(key);
     });
     ev.on('hunt:alert', ({ state }) => (this.hunted = state === 'chasing'));
     ev.on('hunt:end', () => (this.hunted = false));
@@ -842,25 +845,17 @@ class Combat {
     for (const c of this.deferredCaptions.splice(0)) this.hud.caption(c.text, c.cls, c.ms, true);
   }
 
-  /** The Bannlicht rule was shown within the last 12 s of game time. */
-  private immuneHintRecent(): boolean {
-    const last = this.lastCaption.get('immuneHint');
-    return last !== undefined && this.ctx.loop.time - last < 12;
-  }
-
-  /**
-   * „Ungreifbar – erst Bannlicht (G), dann zuschlagen.“ at the first bounced hit and again while the
-   * player keeps hitting in vain (every third bounce, the sim's immuneHint): pinned, also with
-   * subtitles off, and on touch the Bannlicht button lights up (round thirteen R13-10: a new player
-   * died at the Irrlichter without seeing the rule).
-   */
-  private showImmuneHint(refilled: boolean): void {
+  /** Give the prerequisite once per encounter, even with dialogue subtitles turned off. */
+  private showBannlichtHint(e: Enemy): void {
     const ctx = this.ctx;
-    this.lastCaption.set('immuneHint', ctx.loop.time);
-    const hint = t(ctx.input.touchMode ? 'combat.immuneHint.touch' : 'combat.immuneHint', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') });
-    // The player needs this instruction while the fight is holding back automatic notices.
-    this.caption(hint + (refilled ? ` ${t('combat.immuneRefill')}` : ''), 'info', 3200, true);
-    if (ctx.input.touchMode) ctx.events.emit('touch:cue', { button: 'bannlicht', ms: 3200 });
+    const id = `bannlicht:${e.group}`;
+    if (this.lastCaption.has(id)) return;
+    this.lastCaption.set(id, ctx.loop.time);
+    const hint = t(ctx.input.touchMode ? 'combat.bannFirst.touch' : 'combat.bannFirst', {
+      key: bannlichtKey(ctx.input),
+    });
+    this.caption(hint, 'info', 2400, true);
+    if (ctx.input.touchMode) ctx.events.emit('touch:cue', { button: 'bannlicht', ms: 2400 });
   }
 
   private captionOnce(key: string, text: string, cls = '', every = 4, ms = 1600): void {
@@ -1016,6 +1011,14 @@ class Combat {
           else this.captionOnce(`tell:${key}`, text, '', 2.5, Math.max(900, ev.dur * 1000 + 200));
         }
         this.audio.telegraph(this.posOf(e), e.def.family, e.boss, ev.dur);
+        if (e.group === KUECHENHOF_LETTERS && !this.lastCaption.has('kuechenhof-dodge')) {
+          this.lastCaption.set('kuechenhof-dodge', ctx.loop.time);
+          // On touch the button is named once ("Ausweichen (Ausweichen)" read as a typo).
+          const reminder = ctx.input.touchMode ? t('combat.tut.dodge.reminder.touch')
+            : t('combat.tut.dodge.reminder', { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
+          this.caption(reminder, 'info', 2200, true);
+          if (ctx.input.touchMode) this.emit('touch:cue', { button: 'dodge', ms: 2200 });
+        }
         // A wind-up with a useful lesson teaches dodge once per save. Before meeting
         // Laub this is a HUD caption so the encounter does not reveal him early.
         const lesson = !e.boss && ev.attack.damage > 0 ? dodgeLessonKey(e.kind, ev.attack.kind) : null;
@@ -1061,7 +1064,9 @@ class Combat {
         if (ev.armored) {
           if (!st.reducedMotion) this.visuals.glance(x, y, z);
           this.audio.clank(this.posOf(e, 1));
-          this.captionOnce('bounce', t('combat.bounce'), 'info', 2, 900);
+          // Only a sealed book needs the Bannlicht; a chestnut also glances off an open one.
+          if (e.kind === 'schuldbuch' && e.sealOpen <= 0 && e.exposed <= 0) this.showBannlichtHint(e);
+          else this.captionOnce('bounce', t('combat.bounce'), 'info', 2, 900);
         } else {
           if (!st.reducedMotion) this.visuals.hit(e.def.family, x, y, z, ev.dirX, ev.dirZ, ev.heavy || ev.finisher || ev.weak, st.reducedFlash);
           this.audio.hit(this.posOf(e, 1), e.def.family, ev.heavy, ev.finisher);
@@ -1110,8 +1115,7 @@ class Combat {
         if (!rm) this.visuals.glance(e.x, e.y + 0.5, e.z);
         this.audio.immune(this.posOf(e, 0.5));
         if (this.safe) this.captionOnce('safe', t('combat.safe'), 'info', 8);
-        else if (!this.immuneHintRecent()) this.showImmuneHint(false);
-        else this.captionOnce('immune', t(ctx.input.touchMode ? 'combat.immune.touch' : 'combat.immune', { key: actionLabel(ctx.input, 'bannlicht', 1, 'KeyG') }), 'info', 6, 2600);
+        else this.showBannlichtHint(e);
         if (st.damageNumbers !== false) this.hud.number('–', e.x, e.y + 0.8, e.z, 'immune', undefined, this.numberSpan(e));
         break;
       }
@@ -1125,7 +1129,7 @@ class Combat {
       }
       case 'immuneHint': {
         this.audio.whiff();
-        this.showImmuneHint(ev.refilled);
+        if (ev.refilled) this.captionOnce('immuneRefill', t('combat.immuneRefill'), 'info', 12);
         break;
       }
       case 'reform': {

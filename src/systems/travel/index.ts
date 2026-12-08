@@ -985,8 +985,12 @@ class Travel {
   // ---- after being caught ---------------------------------------------------------------------
 
   private wakeHint(): void {
-    if (this.storyLocksTravel() || this.chaseSegment() || this.readyToReturnToPast()) return;
     const ctx = this.ctx;
+    const anchor = shiftAnchor(ctx.state.state.flags);
+    // A close point is useful on an ordinary walk. A wake with a past-era anchor already
+    // has a return instruction, even when the wake spot is outside the anchor's range.
+    if (this.storyLocksTravel() || this.chaseSegment() ||
+        (ctx.era.current === 'today' && anchor && anchor.to !== 'today')) return;
     const goal = this.destination();
     if (!goal) return;
     const p = ctx.player.position;
@@ -1005,7 +1009,7 @@ class Travel {
     const ps = ctx.player.stats;
     if (ps.deepWater) {
       ps.deepWater = false;
-      if (this.time - this.deepToastAt > 10) {
+      if (!this.caughtPending && !ctx.player.frozen && this.time - this.deepToastAt > 10) {
         this.deepToastAt = this.time;
         ctx.ui.toast(TRAVEL_DE.deepWater, 3200);
       }
@@ -1118,6 +1122,8 @@ class Travel {
     ev.on('player:died', () => lockJourney('knockout'));
     ev.on('player:caught', () => {
       this.caughtPending = true;
+      ctx.player.stats.deepWater = false;
+      ctx.ui.cards.discardToast(TRAVEL_DE.deepWater);
       this.endJourney();
       this.quietSprintTip();
       this.closeMap();

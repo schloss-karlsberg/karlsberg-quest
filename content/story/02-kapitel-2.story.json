@@ -1138,19 +1138,9 @@
         { "do": "autosave" },
         { "do": "flag", "set": { "k2.marlene.heard": null }, "onResume": false },
         { "do": "say", "line": "marlene.k2.abend", "delay": 0.3, "wait": true, "onResume": true },
+        { "do": "say", "line": "laub.k2.tor_licht", "until": { "not": { "flag": "flag.k2_tor", "eq": "leuchten" } }, "wait": true, "onResume": true },
+        { "do": "say", "line": "laub.k2.tor_dunkel", "until": { "not": { "flag": "flag.k2_tor", "eq": "dunkel" } }, "wait": true, "onResume": true },
         { "do": "flag", "set": { "k2.marlene.heard": true } }
-      ],
-      "on": [
-        {
-          "id": "k2_12-licht",
-          "when": { "flag": "flag.k2_tor", "eq": "leuchten" },
-          "do": [{ "do": "say", "line": "laub.k2.tor_licht" }]
-        },
-        {
-          "id": "k2_12-dunkel",
-          "when": { "flag": "flag.k2_tor", "eq": "dunkel" },
-          "do": [{ "do": "say", "line": "laub.k2.tor_dunkel" }]
-        }
       ],
       "complete": {
         "all": [{ "era": "today" }, { "any": [{ "quest": { "id": "q.k2.parforce" } }, { "flag": "debug.k2" }] }, { "any": [{ "flag": "k2.marlene.heard" }, { "timer": 30 }] }]

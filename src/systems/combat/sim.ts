@@ -12,7 +12,7 @@ import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
 import { segmentCylinderEntry } from '../../world/collision';
-import { BAUMAGAZIN_WAVE, callOf, eliteIndex, escortHost, escortsOf, hazardOf, isTrenchPack, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
+import { BAUMAGAZIN_WAVE, KUECHENHOF_LETTERS, callOf, eliteIndex, escortHost, escortsOf, hazardOf, isTrenchPack, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
 import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_OPENING_TAUGHT, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, pikeurSummonSlots, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
@@ -1018,7 +1018,8 @@ export class CombatSim {
         need--;
       }
       // mixed packs: the escorts step out with the group (once per materialisation)
-      if (!this.escorted.has(g.group) && g.count >= 2 && this.enemies.some((e) => e.group === g.group && e.state !== 'dissolve')) {
+      const escortDue = g.group !== KUECHENHOF_LETTERS || g.killed >= opening;
+      if (escortDue && !this.escorted.has(g.group) && g.count >= 2 && this.enemies.some((e) => e.group === g.group && e.state !== 'dissolve')) {
         this.escorted.add(g.group);
         this.makeEscorts(g);
       }
@@ -2531,8 +2532,11 @@ export class CombatSim {
     const inRange = a ? (a.kind === 'summon' ? true : d <= want + (a.kind === 'ranged' ? 3 : 0.4) && (a.kind !== 'ranged' || d > 3)) : false;
     // attacks come in a rhythm: one pack wind-up at a time starts, the next a moment later
     const land = a ? this.time + telegraphTime(a, this.opt.gentle) + (a.kind === 'ranged' ? Math.min(1.1, d / 15) : 0) : 0;
-    const gapOk = e.boss || a?.kind === 'summon' || (this.time >= this.nextAttackAt && land >= this.lastLand + (this.opt.gentle ? ATTACK_GAP.gentleLand : ATTACK_GAP.land));
-    if (a && inRange && e.tryT > 0.25 && gapOk && (!inp.briefing || e.boss) && !(this.lessonHolds && !e.boss)) {
+    const openingFight = this.rootOf(e) === KUECHENHOF_LETTERS;
+    const landGap = openingFight ? 2.8 : this.opt.gentle ? ATTACK_GAP.gentleLand : ATTACK_GAP.land;
+    const gapOk = e.boss || a?.kind === 'summon' || (this.time >= this.nextAttackAt && land >= this.lastLand + landGap);
+    const ready = !openingFight || e.aggroT >= 2.5;
+    if (a && inRange && ready && e.tryT > 0.25 && gapOk && (!inp.briefing || e.boss) && !(this.lessonHolds && !e.boss)) {
       e.tryT = 0;
       const token = e.boss || a.kind === 'summon' || this.tokens.request(e.id);
       if (token) {

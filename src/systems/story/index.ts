@@ -456,6 +456,7 @@ class StoryRuntime {
       // so does a chapter's title card while it shows and fades: the opening beat's own timeline
       // waits for it (run / releaseGate), this holds lines of other sources (a quest offer, barks)
       held: (item) =>
+        (item.priority !== 'now' && this.yieldingToPayout()) ||
         (isCampaignRemark(item.id) && this.walkRemarksHeld()) ||
         this.echoHold || (ctx.ui.modals?.count ?? 0) > 0 ||
         (!!item.afterClueCard && ctx.ui.cards.hasModal?.(`clue:${item.afterClueCard}`)) ||
@@ -1042,6 +1043,10 @@ class StoryRuntime {
    * Is a line coming within LINE_LEAD seconds: the chapter card still holds the opening lines, a
    * line waits in the presenter's queue, or a scheduled step of this run is about due?
    */
+  private yieldingToPayout(): boolean {
+    return this.slice.chapter === 'k1' && this.ctx.questRewardPending?.() === true && !this.ctx.ui.cards.screenHeld;
+  }
+
   private lineDueSoon(): boolean {
     if (this.overlays.holdsLines || this.presenter.pending > 0) return true;
     return this.queue.some((q) => q.gen === this.gen && q.at - this.time <= LINE_LEAD && (!q.ready || q.ready()));
@@ -1229,7 +1234,7 @@ class StoryRuntime {
               ctx.state.update((s) => (s.flags[onceFlag] = true), 'story');
             }
             return action ? a.text.replace('{key}', actionLabel(ctx.input, action)) : a.text;
-          }, a.receipt ? 'receipt' : undefined, valid);
+          }, a.receipt ? 'receipt' : onceFlag ? 'instruction' : undefined, valid);
           return;
         }
         const text = a.text.includes('{')
@@ -2096,7 +2101,7 @@ class StoryRuntime {
     // A line or a scripted step (a quest offer speaks) is due in a moment: a card that came up now
     // would be talked over at once and then wait half a minute (round-twelve retest F-A1: „Neue
     // Fähigkeit Kartograf“ for 0.7 s, then Laub's offer). Its linger bridges to the line itself.
-    ctx.ui.cards.soft(SOFT_NEXT, this.lineDueSoon());
+    ctx.ui.cards.soft(SOFT_NEXT, !this.yieldingToPayout() && this.lineDueSoon());
     ctx.ui.cards.hold('echo', this.echoHold);
     if (this.choiceAction?.note?.includes('{lantern}')) this.overlays.setChoiceNote(this.choiceNote(this.choiceAction));
     this.overlays.tickChoice(dt);
@@ -2252,7 +2257,7 @@ class StoryRuntime {
       },
       photoClosedFor: this.photoClosedFor,
       viewYaw: ctx.player.yaw,
-      noticesClear: ctx.ui.cards?.idle !== false,
+      noticesClear: !ctx.questRewardPending?.() && ctx.ui.cards?.storyIdle !== false,
     };
   }
 

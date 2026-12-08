@@ -474,8 +474,12 @@ unlocks that wait as a level card comes up ride along on it (`cards.source('skil
 same way through `cards.source('ability', …)`), unlocks that arrive together
 share one skill card (`skill-card-also`), and a fresh unlock waits 0.45 s (`SETTLE`) so a reward's
 XP and skill land on one card. The payout (`RewardNotice.push`) and HUD toasts share the same slot
-and right-edge dock. The payout times out after 5 s or goes away after a short reading interval
-when the player has moved 4.5 m. Toasts deduplicate by text. Above six waiting messages, the oldest routine notice
+and right-edge dock. The payout stays for 5 visible game seconds, also while the player walks on (round 21;
+it no longer leaves after 4.5 m of walking), and a new quest banner waits until it has gone. In
+chapter 1 a waiting payout also holds queued story lines that are not `now` (`yieldingToPayout` in
+`src/systems/story/index.ts`), so it takes the next free slot. Combat captions: the first blocked
+staff hit at a sealed Schuldbuch or an unpinned Irrlicht names the Bannlicht once per encounter; a
+knockout starts a new encounter. Toasts deduplicate by text. Above six waiting messages, the oldest routine notice
 is evicted, and awards and unlocks stay queued. Payouts and unlock cards can take the slot from a toast. It resumes ahead of waiting
 toasts when the slot frees. Visibility changes and pause transitions reset the visible-toast
 clock. An idle pause can satisfy the gap between notices while preserving their reading time.
