@@ -850,7 +850,8 @@ lantern is seen either way. Scripted chase
 set pieces keep their authored timings.
 
 Retrying the Karlslust from the Tschifflik terrace leads back to the
-Schwanenweiher before restarting the same patrol and route to the Rondell.
+Schwanenweiher before restarting the same patrol and route to the Rondell; the
+marker and the quest tracker both name the Schwanenweiher until the pack is armed.
 
 Ground routes toward a moving kill target keep their search while it stays near
 the planned destination. The navigator updates its aim when the target moves
@@ -864,7 +865,8 @@ the water offered after three lines at the trough; an arrival shot of the palace
 a guided first fight against three Nebellinge that cannot be lost, about half a minute
 after the arrival; and a hand-over that shows one thing at a time (the tour's completion
 with its levels, the new skills, then Laub's first task alone). Touch players get each
-button when the tour teaches it. Details: `docs/design/tour/README.md`, "The first
+button when the tour teaches it. The prompts that teach attack and dodge stay on screen
+during that fight (other prompts hide while fighting). Details: `docs/design/tour/README.md`, "The first
 fifteen minutes, round twenty".
 
 On short touch screens the resting stick hint yields to captions. The gate
