@@ -262,9 +262,8 @@ describe('Chapter 3 recovery', () => {
 
     state.flags['quest.q.k3.strohmann'] = 'done';
     story.engine.resume(true);
-    expect(story.slice.beat).toBe('k3_2');
-    for (const step of [1, 2, 3]) story.engine.tick(step, context);
     expect(story.slice.beat).toBe('k3_5');
+    expect(rewards).toEqual(['item.charm.uhr']);
 
     state.flags['quest.q.k3.nachmittag'] = 'done';
     state.flags['quest.q.k3.buch'] = 'done';

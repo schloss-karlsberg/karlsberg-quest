@@ -296,7 +296,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         if (era.current !== 'today') {
           expect(ctx.ui.hud.questLead?.shift, detail).toBe(true);
           expect(target, detail).toMatchObject(anchor?.point ?? {});
-          expect(lead?.label, detail).toMatch(/Q drücken.*ins Heute/);
+          expect(lead?.label, detail).toMatch(ctx.input.touchMode ? /„Epoche“ antippen.*ins Heute/ : /Q drücken.*ins Heute/);
         } else expect(lead?.objective, detail).toBe('treiben');
       }
       if (target) {
@@ -341,7 +341,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         const destinationEra = o.where?.era ?? o.to?.era ?? (clue && !clueEras(clue).includes(era.current)
           ? clueEras(clue)[0] : null);
         if (destinationEra && destinationEra !== era.current && !target) {
-          expect(isReturnHold(lead?.label ?? s.objective?.text ?? ''), detail).toBe(true);
+          expect(isReturnHold(s.objective?.text ?? '') || /(?:Q|Epoche) halten/.test(lead?.label ?? ''), detail).toBe(true);
         }
       }
       const near = target && distance(at, target) <= Math.max(target.r, 4.8);
@@ -361,7 +361,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         game.pressShift();
         continue;
       }
-      const hold = era.current !== 'today' && /Q halten/.test(lead?.label ?? s.objective?.text ?? '');
+      const hold = era.current !== 'today' && /(?:Q|Epoche) halten/.test(lead?.label ?? s.objective?.text ?? '');
       game.holdShift(hold);
       if (hold || takeOfferedListen()) continue;
 
@@ -401,7 +401,10 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         }
       }
 
-      if (o?.id === 'rock') player.setStance('crouch');
+      if (s.objective?.id === 'k2.reagieren') {
+        player.stats.lanternLit = false;
+        player.setStance('crouch');
+      } else if (o?.id === 'rock' || s.objective?.id === 'k2.leise') player.setStance('crouch');
       else if (player.stance === 'crouch') player.setStance('stand');
       if (q && near) {
         const questState = state.state.systems.quests?.quests[q.id]?.state;

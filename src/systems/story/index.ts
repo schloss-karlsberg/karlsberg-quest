@@ -2407,14 +2407,18 @@ class StoryRuntime {
   attachDebug(kq: KqHooks): void {
     kq.story = {
       goto: (chapter, beat) => this.goto(chapter, beat),
-      state: () => ({
-        ...structuredClone(this.slice),
-        dialogue: this.presenter.current && { ...this.presenter.current, text: this.presenter.currentText! },
-        pendingLines: this.presenter.pending,
-        inHub: this.inHub,
-        scheduled: this.queue.length,
-        era: this.ctx.era.current,
-      }),
+      state: () => {
+        const dialogue = this.presenter.current;
+        const text = this.presenter.currentText;
+        return {
+          ...structuredClone(this.slice),
+          dialogue: dialogue && text !== null && text !== dialogue.text ? { ...dialogue, text } : dialogue,
+          pendingLines: this.presenter.pending,
+          inHub: this.inHub,
+          scheduled: this.queue.length,
+          era: this.ctx.era.current,
+        };
+      },
       shown: () => [...this.shownIds],
       skip: () => {
         this.cancelScheduled();

@@ -108,7 +108,7 @@ const KARLSLUST_STEPS = new Map([
 ]);
 const PARFORCE_ROUTE_STEPS = new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm']);
 const QUARRY_RETRY_STEPS = new Set(['k4.hof-retry']);
-const SCRIPTED_ROUTE_STEPS = new Map([
+export const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.kleider', new Set(['k1.rock.abholen'])],
   ['q.k1.karlslust', new Set(['k1.karlslust-retry', 'k1.rondell', 'k1.flucht', 'k1.enge', 'k1.wasser'])],
   ['q.k2.spur', PATROL_ROUTE_STEPS],
@@ -880,8 +880,9 @@ class QuestRuntime {
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            let text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.rawLead!.label : o.text_de;
-            if (o.type === 'kill' && !this.book.objectiveDone(q, o)) {
+            const scripted = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '');
+            let text = scripted ? this.rawLead!.label : o.text_de;
+            if (!scripted && o.type === 'kill' && !this.book.objectiveDone(q, o)) {
               const enemy = o.enemy;
               const rule = enemy === 'schuldbuch' || (enemy && enemyDef(enemy)?.needsBann)
                 ? t('quest.combat.bannFirst', { control: this.bannlichtLabel })
@@ -1262,7 +1263,7 @@ class QuestRuntime {
     const o = lead?.obj ?? null;
     const q = lead?.quest ?? null;
     // a quest step, or (no quest objective leads) the story's own line
-    const key = q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${lead.label}` : '';
+    const key = q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${this.rawLead?.label ?? lead.label}` : '';
     const p = ctx.player.position;
     const d = lead?.target ? Math.hypot(lead.target.x - p.x, lead.target.z - p.z) : null;
     const listening = this.listeningTo !== null && o?.clue === this.listeningTo;
@@ -1281,7 +1282,7 @@ class QuestRuntime {
       ? t('quest.detourHint', { where: whereText(lead.target, p) })
       : q && o
         ? objectiveInputText(hintFor(o, this.hintContext(q, o, lead.target)), this.shiftLabel, ctx.input)
-        : storyHint(objectiveInputText(lead.label, this.shiftLabel, this.ctx.input), lead.target, p);
+        : storyHint(objectiveInputText(this.rawLead?.label ?? lead.label, this.shiftLabel, this.ctx.input), lead.target, p);
     this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text, touch, shift: this.shiftLabel };
     this.dirty = true;
     if (!due) return;

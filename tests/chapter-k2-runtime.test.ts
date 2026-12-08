@@ -263,7 +263,11 @@ describe('Campaign transitions', () => {
     Object.assign(position, { x: 1241, z: -1123 });
     step(2);
     expect(story.state().beat).toBe('k2_7');
-    Object.assign(position, { x: 1222, z: -1118 });
+    // A catch wakes only a few steps away. The epoch crossing alone cannot start the departure.
+    Object.assign(position, { x: 1226, z: -1122 });
+    step();
+    expect(story.state().beat).toBe('k2_7');
+    Object.assign(position, { x: 1215, z: -1117 });
     step();
     expect(story.state().beat).toBe('k2_8');
   });

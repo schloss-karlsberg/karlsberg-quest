@@ -7,9 +7,10 @@ import { MemoryStorage, SaveManager } from '../src/core/save';
 import { GameStateStore, createInitialState } from '../src/core/state';
 import { itemDef } from '../src/rpg/items';
 import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
-import quests, { createQuestSlice } from '../src/systems/quests';
+import quests, { createQuestSlice, SCRIPTED_ROUTE_STEPS } from '../src/systems/quests';
 import { Feed, RewardNotice, Tracker } from '../src/systems/quests/hud';
 import { createStorySlice } from '../src/systems/story/engine';
+import { loadBundledStories } from '../src/systems/story/stories';
 import { h } from '../src/ui/dom';
 import { bearingTo, distanceText, objectiveTarget } from '../src/systems/quests/wayfinding';
 import { loadBundledQuests } from '../src/systems/quests/data';
@@ -874,4 +875,38 @@ it('names Hanne on the real afternoon turn-in card', () => {
       quest: id, kind: 'turnin', card: expect.objectContaining({ giver: 'Hanne' }),
     })]),
   }));
+});
+
+it.each([...SCRIPTED_ROUTE_STEPS])('uses the lead’s authored text on each scripted step of %s', (id, ids) => {
+  const { events, state, era, start } = setup();
+  const kq = {} as KqHooks;
+  vi.stubGlobal('window', { kq });
+  vi.stubGlobal('document', { querySelector: () => null });
+  quests.attachDebug(kq);
+  const tracker = vi.spyOn(Tracker.prototype, 'render');
+  const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((definition) => definition.id === id)!;
+  const { story } = loadBundledStories().find(({ story }) => story.chapter === id.split('.')[1])!;
+  era.current = quest.era;
+  const active = { ...createStorySlice(), active: true, chapter: story.chapter };
+  state.mutable.systems.story = active;
+  start(false);
+  events.emit('quest:command', { op: 'start', id });
+
+  const tested = new Set<string>();
+  for (const beat of story.beats) {
+    for (const action of [...(beat.enter ?? []), ...(beat.on ?? []).flatMap((reaction) => reaction.do), ...(beat.exit ?? [])]) {
+      if (action.do !== 'objective' || !action.id || !ids.has(action.id) || !action.text) continue;
+      if (action.id === 'k2.jagd' && action.text === 'Im Ehrenhof') continue;
+      active.beat = beat.id;
+      active.objective = { id: action.id, text: action.text, x: action.x, z: action.z };
+      events.emit('objective:set', { text: action.text, id: action.id });
+      quests.frame(0.11);
+      const lead = kq.quests!.lead()!;
+      const row = tracker.mock.lastCall?.[0].find((block) => block.id === id)?.objectives.find((step) => step.lead);
+      expect(lead.quest, action.id).toBe(id);
+      expect(row?.text, action.id).toBe(lead.label);
+      tested.add(action.id);
+    }
+  }
+  expect(tested).toEqual(ids);
 });

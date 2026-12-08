@@ -679,7 +679,7 @@
       "wake": { "x": 1226, "z": -1122, "yaw": 270, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
       "enter": [
         { "do": "npc", "op": "spawn", "npc": "hanne", "x": 1201, "z": -1112, "era": "1793-02", "yaw": 270 },
-        { "do": "objective", "id": "k2.abfahrt", "text": "Die Abfahrt: in den Ehrenhof", "x": 1222, "z": -1118, "delay": 6 }
+        { "do": "objective", "id": "k2.abfahrt", "text": "Die Abfahrt: in den Ehrenhof", "x": 1215, "z": -1117, "delay": 6 }
       ],
       "on": [
         {
@@ -708,10 +708,10 @@
           "id": "k2_7-nacht",
           "when": { "era": "1793-02" },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k2.abfahrt", "text": "Die Abfahrt: in den Ehrenhof", "x": 1222, "z": -1118 }]
+          "do": [{ "do": "objective", "id": "k2.abfahrt", "text": "Die Abfahrt: in den Ehrenhof", "x": 1215, "z": -1117 }]
         }
       ],
-      "complete": { "enter": { "x": 1222, "z": -1118, "r": 10, "era": "1793-02" } }
+      "complete": { "enter": { "x": 1215, "z": -1117, "r": 9, "era": "1793-02" } }
     },
     {
       "id": "k2_8",

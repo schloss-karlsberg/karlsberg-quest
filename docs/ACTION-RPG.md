@@ -2119,3 +2119,9 @@ the 1796 uphill leg wakes at the Ehrenhof. On return, Laub recaps the cart road 
 player walks to the Steinplatz before starting the next beat. The wake bypasses any
 remaining walk remarks and roadside optional encounters. It bypasses no mandatory quest
 objective or clue.
+
+The February carriage approach ends a few steps inside the Ehrenhof so returning at the
+wake spot does not start the departure. The two Karlslust parforce legs and the February
+hunt use the same corridor rule. On the shipped routes it covers the Karlslust cache
+`poi.k1-karlslust.3` on the first leg, no optional group on the second, and `k2.lichter.1`
+and `k2.lichter.2` in February, including their escorts and waves.

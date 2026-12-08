@@ -225,7 +225,7 @@ export class QuestRoute {
         this.approach = null;
         return leadOnPath();
       }
-      if (d > BEND_RADIUS) return current;
+      if (d > WAYPOINT_RADIUS) return current;
       // A tight turn can be inside the ring before there is room to cut the corner. Keep the
       // bearing down the incoming leg until the next leg opens, with the lead beyond the ring.
       if (ahead && (!this.approach || distance(from, this.approach) <= WAYPOINT_RADIUS)) {

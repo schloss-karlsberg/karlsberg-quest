@@ -2199,6 +2199,11 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     quests.frame(0.1);
     expect(window.kq!.quests!.state().quests[id]?.counts.allee).toBe(1);
     expect(game.state.state.flags['k2.augen']).toBe(true);
+    expect(window.kq!.quests!.lead()).toMatchObject({ x: 1500, z: -542 });
+    game.player.stats.lanternLit = false;
+    game.player.setStance('crouch');
+    game.tick(0.2);
+    quests.frame(0.2);
     expect(window.kq!.quests!.lead()).toMatchObject({ x: 1478, z: -584 });
 
     game.player.teleport(1478, -584);
