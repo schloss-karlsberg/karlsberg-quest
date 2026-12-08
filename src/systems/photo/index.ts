@@ -4,7 +4,7 @@
  * - **N toggles** the phone (one press up, one press down: works the same with the touch camera
  *   button; holding a key on a phone is awkward). Up: the phone frame overlay, the lens at the
  *   eyes (`CameraRig.setPhoto`), 1× / 2× zoom (mouse wheel or the chips; `CameraRig.setFovScale`).
- * - **E or click** (or the touch Aktion button) takes the picture: a flash,
+ * - **E or click** (or the touch shutter, the attack button in photo mode) takes the picture: a flash,
  *   then a card with 0–3 stars and the verdict. The core (`core.ts`) judges it geometrically;
  *   targets with a drawn body (the deer) are first measured by pixels, once per shot
  *   (`visibility.ts`: what ferns, grass or a rise hide does not count), and a weak shot's card
@@ -54,7 +54,7 @@ import targetsFile from '../../../content/photo/targets.json';
 addStrings('de', {
   'photo.hint': '{key} oder Klick: Foto · Mausrad: 1× / 2× · G: Galerie · N, Esc oder Rechtsklick: Handy weg',
   'photo.gallery': 'Galerie',
-  'photo.hint.touch': 'Aktion: Foto',
+  'photo.hint.touch': 'Auslöser: Foto',
   'photo.gallery.open': 'Galerie öffnen',
   'photo.gallery.photo': 'Foto',
   'photo.gallery.loading': 'Fotos werden geladen …',

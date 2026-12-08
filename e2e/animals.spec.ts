@@ -361,7 +361,7 @@ for (const s of [
       expect(await page.evaluate(() => window.kq!.photo!.open())).toBe(true);
       await drawOnce(page);
       await expect(shutter).toHaveClass(/\bcue\b/);
-      await expect(shutter).toHaveAccessibleName('Aktion: Foto machen');
+      await expect(shutter).toHaveAccessibleName('Auslöser: Foto machen');
       await expect(camera).not.toHaveClass(/\bcue\b/);
       await page.evaluate(() => window.kq!.photo!.close());
       await drawOnce(page);

@@ -514,7 +514,7 @@ test.describe('photo mode on a phone (iPhone 13 landscape)', () => {
     await page.getByTestId('touch-pause').tap({ trial: true });
     await expect(page.getByTestId('touch-crouch')).toBeHidden();
     await expect(page.getByTestId('photo-zoom-2')).toBeVisible();
-    await expect(page.getByTestId('touch-attack')).toHaveAttribute('aria-label', 'Aktion: Foto machen');
+    await expect(page.getByTestId('touch-attack')).toHaveAttribute('aria-label', 'Auslöser: Foto machen');
     await page.waitForTimeout(700);
     const surface = { x: 460, y: 174 };
     expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('data-testid'), surface)).toBe('touch');

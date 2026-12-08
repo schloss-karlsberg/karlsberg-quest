@@ -12,6 +12,7 @@ import { CameraRig, cameraHints } from '../src/player/camera';
 import { Input, type Action } from '../src/player/input';
 import type { Player } from '../src/player/player';
 import { phonePose } from '../src/player/pose';
+import { touchPromptName } from '../src/player/touchMap';
 import forageSystem, { type ForageHooks } from '../src/systems/forage';
 import { NUT, THROW } from '../src/systems/forage/logic';
 import { SYSTEM_LOADERS } from '../src/systems';
@@ -407,11 +408,11 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     expect(photo.state().phase).toBe('open');
   });
 
-  it.each(['keyboard E', 'touch Aktion'])('shows the frame at N and takes the picture from %s', (control) => {
+  it.each(['keyboard E', 'touch shutter'])('shows the frame at N and takes the picture from %s', (control) => {
     const { photo, tick, frames, finder, win, events, input } = phoneHarness(walking, '1789');
     const shot = vi.fn();
     events.on('photo:shot', shot);
-    input.touchMode = control === 'touch Aktion';
+    input.touchMode = control === 'touch shutter';
     tick('photo');
     const opacity = { ...finder.style };
     if (input.touchMode) tick('attack', 'interact');
@@ -436,6 +437,12 @@ describe('the phone comes out of the pocket (TASK-005)', () => {
     input.bindings.listen = ['KeyJ'];
     tick('photo');
     expect(hint).toMatchObject({ textContent: expect.stringContaining('J oder Klick: Foto') });
+  });
+
+  it('names the touch button that stays visible as the shutter (the Aktion pill hides in photo mode)', () => {
+    phoneHarness(walking);
+    const shutter = touchPromptName('attack', { photoOpen: true, flying: false });
+    expect(t('photo.hint.touch')).toBe(`${shutter}: Foto`);
   });
 
   it('the shutter during the move skips to camera mode without taking a picture', () => {

@@ -46,7 +46,7 @@ addStrings('de', {
   'touch.pause': 'Pause',
   'touch.photo': 'Fotomodus',
   'touch.throw': 'Kastanie werfen (halten: zielen)',
-  'touch.shutter': 'Aktion: Foto machen',
+  'touch.shutter': 'Auslöser: Foto machen',
   'touch.relief': 'Relief',
   'touch.relief.0': 'Aus',
   'touch.relief.1': 'Schummerung',
