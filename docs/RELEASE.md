@@ -102,13 +102,15 @@ END_NESTED_COMMIT
 
 - The subject (the PR title) gives one changelog entry per PR and a bump for the PR as a whole.
 - Each nested block becomes its own changelog entry. The script lists only the PR's `feat`,
-  `fix`, `perf` and `docs` commits dated **before** the latest release tag; release-please reads
-  the newer ones itself. So each commit appears once, plus the PR's summary line.
+  `fix`, `perf` and `docs` commits whose committer date is **before** the latest release commit's;
+  release-please reads the newer ones itself. So each commit appears once, plus the PR's summary line.
 - If a release lands while the train is open, the merge commits made before it are older than the
   release and are skipped again. Rebuild the train from the new `origin/main` (run the merges
   again); merging `main` into the train does not help.
 - Do not put a commit-override section in a train PR's body: release-please applies a PR body
   override to every commit associated with that PR, so each of them would repeat the whole list.
+- On a conflict the script stops with a normal conflicted merge and the message in
+  `.git/MERGE_MSG`; resolve, `git add`, then `git commit --no-edit --cleanup=strip`.
 - Land a train by fast-forward or a merge commit, never by squash: a squash rewrites the merge
   commits' messages.
 - A missed commit can still be added later: a commit on `main` with nested blocks for the missed

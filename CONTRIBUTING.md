@@ -142,10 +142,10 @@ Pull requests from forks run the full suite anyway.
 - **Train merge commits feed the changelog.** The script's merge commit is titled
   `<PR title> (#N)` (a Conventional Commit, never "Merge pull request …") and lists, in
   release-please's nested-commit blocks, the PR's `feat`/`fix`/`perf`/`docs` commits that are
-  dated before the latest release. release-please reads `main` newest first by date and stops at
+  committed (committer date) before the latest release commit. release-please reads `main` newest first by date and stops at
   the last release commit, so without these two parts a branch that lived across a release loses
-  its older commits from `CHANGELOG.md` and from the version bump (v0.12.1 lost 24 fixes this
-  way). If a release lands while a train is open, rebuild the train from the new `origin/main`;
+  its older commits from `CHANGELOG.md` and from the version bump (v0.12.1 lost 24 changelog commits
+  this way). If a release lands while a train is open, rebuild the train from the new `origin/main`;
   merging `main` into it is not enough. `docs/RELEASE.md` §0b has the details.
 - **A failed queue run is never re-run.** Its branch is gone, so the result would count for
   nothing. Fix the pull request and queue it again. GitHub removes the failing entry and rebuilds
