@@ -322,10 +322,10 @@
             { "stance": "stand" },
             { "enter": { "x": 698, "z": -773, "r": 42, "era": "today" } },
             { "facing": { "x": 698, "z": -773, "within": 55 } },
-            { "not": { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } } },
+            { "not": { "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } } },
             { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }
           ] },
-          "do": [{ "do": "prompt", "action": "crouch", "until": { "any": [{ "stance": "crouch" }, { "stance": "prone" }, { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" }]
+          "do": [{ "do": "prompt", "action": "crouch", "until": { "any": [{ "stance": "crouch" }, { "stance": "prone" }, { "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" }]
         },
         {
           "id": "briefing",
@@ -338,12 +338,12 @@
         },
         {
           "id": "anpirschen",
-          "when": { "all": [{ "any": [{ "stance": "crouch" }, { "stance": "prone" }] }, { "not": { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } } }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "not": { "flag": "tour.reh.nah" } }] },
-          "do": [{ "do": "prompt", "until": { "any": [{ "stance": "stand" }, { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Langsam heran. Wenn die Ricke schaut: stillhalten.", "touch": "Bei Blick: stillhalten" }]
+          "when": { "all": [{ "any": [{ "stance": "crouch" }, { "stance": "prone" }] }, { "not": { "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } } }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "not": { "flag": "tour.reh.nah" } }] },
+          "do": [{ "do": "prompt", "until": { "any": [{ "stance": "stand" }, { "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Langsam heran. Wenn die Ricke schaut: stillhalten.", "touch": "Bei Blick: stillhalten" }]
         },
         {
           "id": "handy",
-          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "enter": { "x": 698, "z": -773, "r": 22, "era": "today" } }] },
+          "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } }] },
           "do": [{ "do": "flag", "set": { "tour.reh.nah": true } }, { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
         },
         {

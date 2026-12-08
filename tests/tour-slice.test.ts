@@ -580,9 +580,9 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.sent.map(({ a }) => a)).not.toContainEqual(photoPrompt);
     h.finishLine();
     h.tick();
-    // the crouch cue stays through the approach; the photo cue comes within 22 m (R20-6)
+    // The camera cue comes on at the near edge of the offset marker.
     expect(h.sent.map(({ a }) => a)).not.toContainEqual(photoPrompt);
-    Object.assign(h.pos, { x: 698 + 15, z: -773 + 10 });
+    Object.assign(h.pos, { x: 718.5, z: -760 });
     h.tick();
     expect(h.sent.map(({ a }) => a)).toContainEqual(photoPrompt);
   });

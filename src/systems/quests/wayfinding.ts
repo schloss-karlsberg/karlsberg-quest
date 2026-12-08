@@ -168,9 +168,9 @@ export function objectiveTarget(q: Pick<QuestDef, 'id' | 'era'>, o: QuestObjecti
   }
 }
 
-/** The guide's moving marker and the Quelle interaction need to stay visible up close. */
+/** The guide’s moving marker, photo approach and Quelle interaction stay visible up close. */
 export function storyMarkerRadius(chapter: string | null | undefined, beat: string | null | undefined, movingGroup: boolean): number {
-  return movingGroup || (chapter === 'tour' && (beat === 't16' || beat === 't17')) ? 3 : 6;
+  return movingGroup || (chapter === 'tour' && (beat === 't10' || beat === 't16' || beat === 't17')) ? 3 : 6;
 }
 
 /** Is this target shown in the current era (including room objectives reachable through a door)? */
