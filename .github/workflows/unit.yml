@@ -16,6 +16,10 @@ jobs:
     name: Unit shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # A stalled pnpm store download held one shard for its default 10 minutes (run 48084386990).
+      # Give up after two and let pnpm install fetch the packages instead.
+      SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
     strategy:
       fail-fast: false
       matrix:
