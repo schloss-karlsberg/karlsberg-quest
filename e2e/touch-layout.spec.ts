@@ -560,6 +560,15 @@ for (const { width, height, touch } of [
     expect.soft(geometry.width, lead!.quest).toBeGreaterThanOrEqual(160);
     expect.soft(geometry.height, lead!.quest).toBeGreaterThan(10);
     expect.soft(geometry, lead!.quest).toMatchObject({ inColumn: true, unmasked: true, aboveVitals: true });
+
+    // In a fight the zone rules keep the first quest's next goal: the tracker never goes empty.
+    await page.evaluate(() => { document.querySelector<HTMLElement>('.kq-hud')!.dataset.kqMode = 'combat'; });
+    await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+    await drawOnce(page);
+    const fightRows = await page.locator('.kqq-tracker .kqq-to').evaluateAll((rows) =>
+      rows.filter((el) => el.checkVisibility() && el.getBoundingClientRect().height > 10).map((el) => el.textContent));
+    await info.attach(`tracker-later-lead-fight-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect.soft(fightRows, 'a goal row in a fight').not.toEqual([]);
   });
 }
 
