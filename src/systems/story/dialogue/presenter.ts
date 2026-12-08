@@ -322,7 +322,7 @@ export class DialoguePresenter {
   clear(keepCompleting = false): void {
     this.queue.clear(keepCompleting);
     this.interruptedGroups.clear();
-    if (keepCompleting && (this.cur?.item.completesBeat || this.cur?.item.required)) return;
+    if (keepCompleting && this.cur?.item.completesBeat) return;
     this.stopClip();
     this.cur = null;
     this.el.classList.remove('kqs-show', 'kqs-speaking');

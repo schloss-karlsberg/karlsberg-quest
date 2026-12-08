@@ -457,3 +457,14 @@ describe('long lines turn pages (round twenty, R20-7)', () => {
     expect(boxOf(presenter)).toBe(intro);
   });
 });
+
+it('drops ordinary chapter dialogue on handoff while retaining the completing group', () => {
+  const { presenter, shown } = setup();
+  presenter.enqueue(line('marlene.k1.abend', { required: true }));
+  presenter.enqueue(line('required-previous', { required: true }));
+  presenter.enqueue(line('completing', { required: true, completesBeat: true }));
+  presenter.clear(true);
+  expect(presenter.current).toBeNull();
+  presenter.update(0.1);
+  expect(shown).toEqual(['marlene.k1.abend', 'completing']);
+});

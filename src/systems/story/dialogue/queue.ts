@@ -202,7 +202,7 @@ export class LineQueue<T extends QueuedLine> {
       return;
     }
     for (let i = this.items.length - 1; i >= 0; i--) {
-      if (!this.items[i]!.completesBeat && !this.items[i]!.required) this.items.splice(i, 1);
+      if (!this.items[i]!.completesBeat) this.items.splice(i, 1);
     }
   }
 
