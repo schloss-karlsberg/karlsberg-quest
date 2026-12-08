@@ -1226,6 +1226,7 @@ class QuestRuntime {
       if (this.book.state(q.id) !== 'active') continue;
       if (lead?.shift && q.kind === 'main') continue;
       for (const o of this.book.openObjectives(q)) {
+        if (this.clueAlreadyKnown(o)) continue;
         if (STORY_TRACKER_STEPS.has(lead?.story?.id ?? '') && lead?.quest === q && lead.obj === o) continue;
         const tg = this.targetOf(q, o, deps);
         if (!tg) continue;

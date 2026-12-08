@@ -832,3 +832,26 @@ it('uses the same finale instruction for the active row and lead as the lantern 
     setObjectiveStateSource(() => ({}));
   }
 });
+
+it('retires the Strohkarren floor beacon as soon as the real clue is in the Chronik', () => {
+  const { events, state, era, position } = setup();
+  const kq = {} as KqHooks;
+  vi.stubGlobal('window', { kq });
+  vi.stubGlobal('document', { querySelector: () => null });
+  quests.attachDebug(kq);
+  era.current = '1793-07';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const id = 'q.k3.nachmittag';
+  const clue = 'clue.k3.stroh';
+  const step = loadBundledQuests().flatMap(({ data }) => data.quests).find((quest) => quest.id === id)!
+    .objectives.find((objective) => objective.clue === clue)!;
+  Object.assign(position, step.where);
+  events.emit('quest:command', { op: 'start', id });
+  events.emit('quest:command', { op: 'progress', id, objective: 'ehrenhof' });
+  quests.frame(0.11);
+  const marker = `${id}.${step.id}`;
+  expect(kq.quests!.beacons().some((beacon) => beacon.id === marker)).toBe(true);
+  state.mutable.inventory.clues.push(clue);
+  for (let frame = 0; frame < 60; frame++) quests.frame(0.11);
+  expect(kq.quests!.beacons().some((beacon) => beacon.id === marker)).toBe(false);
+});

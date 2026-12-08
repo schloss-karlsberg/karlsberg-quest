@@ -2866,3 +2866,7 @@ Contextual hints still expire when their place or explicit condition stops apply
 
 Room title notices are tied to the player's current room visit. A delayed notice is
 discarded if the player leaves before it first appears.
+
+Ground guidance can advance a bend when the player is already on its next walkable leg.
+Entering the destination wing releases the saved exterior approach. A beacon for a clue
+already in the Chronik retires while its quest receipt settles.
