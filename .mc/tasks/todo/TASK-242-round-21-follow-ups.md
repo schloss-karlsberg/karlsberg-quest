@@ -114,3 +114,11 @@ and chapter 1 (about 42 min including five knockouts). Checked on that build:
   while in combat. During the tour, pick up a chestnut at the dam and check that the queued
   chestnut and staff tips wait for the station talk. At the February spring, check both gate
   choices with recordings and on Continue.
+- [ ] Decide whether payouts outside chapter 1 should also take the next free slot. Only Der Hof
+  holds queued story lines for a waiting payout (`yieldingToPayout`). In the tour and chapters
+  2–4 a payout still waits for a break in the radio lines, which is what round 21 measured as
+  20–78 s in chapter 1. Extending it changes the order to payout first, then the giver's
+  thanks (for example the Abschied turn-in in chapter 2).
+- [ ] Time the Küchenhof fight with an active fighter by hand. The same controller cleared it in
+  12.9 s before round 21 and in 24.2 s after, so a player who needed about 23 s before may now
+  need clearly longer. Say whether that still reads as the first real fight or drags.
