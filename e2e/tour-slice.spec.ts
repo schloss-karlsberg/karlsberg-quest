@@ -411,7 +411,8 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(nextToGuide.prompt).not.toMatch(/sprechen/);
   await viewGroup(page);
   const card = page.getByTestId('dialogue');
-  await expect(card).toHaveClass(/kqs-dlg-raised/);
+  // The Felsenpfad stop's dialogue sits where every other stop's does (round twenty, R20-13).
+  await expect(card).not.toHaveClass(/kqs-dlg-raised/);
   const desktop = page.viewportSize()!;
   await expect(page.locator('html')).toHaveAttribute('data-kq-touch', '');
   const rotate = page.getByTestId('rotate');

@@ -201,6 +201,13 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     h.tick();
     expect(h.beat()).toBe('t2');
     h.ev('npc:conversation', { npc: 'imhoff', open: false });
+    // the first photo: Gerold asks for one of the group, and thanks for it (round twenty, R20-1)
+    expect(h.beat()).toBe('t2b');
+    expect(h.said).toContain('imhoff.t.foto');
+    expect(h.sent.map(({ a }) => a)).toContainEqual(expect.objectContaining({ do: 'prompt', action: 'photo', touch: 'Fotomodus oben tippen' }));
+    h.ev('photo:good', { id: 'tour.gruppe', stars: 3 });
+    h.tick();
+    expect(h.said).toContain('imhoff.t.foto.danke');
     expect(h.beat()).toBe('t3');
     h.ev('npc:arrived', { npc: 'imhoff', at: 'abzweig', route: 'p-fuehrung', skipped: false });
     expect(h.beat()).toBe('t4');
@@ -290,9 +297,32 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(h.sent.some((s) => s.kind === 'card')).toBe(false);
     const arrival = h.sent.length;
     for (let i = 0; i < 80 && h.beat() === 't18'; i++) h.tick();
-    expect(h.said).toEqual(expect.arrayContaining(['player.q.wo', 'laub.t.1789', 'laub.t.seite']));
+    // Laub introduces himself here, behind the shift, not at the trough (R20-7)
+    expect(h.said).toEqual(expect.arrayContaining(['player.q.wo', 'laub.t.1789', 'laub.t.intro.b']));
+    expect(h.said).not.toContain('laub.t.seite');
     expect(h.sent.slice(arrival).some(({ a }) => a.do === 'fade' && a.to === 1)).toBe(false);
     expect(h.era()).toBe('1789');
+    // the guided first fight (R20-14): combat opens under the training floor, three tier-0 Nebellinge
+    expect(h.beat()).toBe('t19');
+    expect(h.flags['combat.disabled']).toBeUndefined();
+    expect(h.flags['combat.training']).toBe(true);
+    expect(h.sent.map(({ a }) => a)).toContainEqual(expect.objectContaining({ do: 'enemy', op: 'spawn', group: 'tour.probe', kind: 'nebelling', count: 3, tier: 0, era: '1789' }));
+    expect(h.said).toContain('laub.t.probe');
+    expect(h.completed()).not.toContain('tour');
+    h.ev('combat:hit', { target: 'enemy', id: 'tour.probe#0', kind: 'nebelling', damage: 12, heavy: false, x: 0, z: 0 });
+    h.tick(1);
+    expect(h.flags['tour.probe.hieb']).toBe(true);
+    expect(h.sent.map(({ a }) => a)).toContainEqual(expect.objectContaining({ do: 'prompt', action: 'dodge' }));
+    h.ev('enemy:cleared', { group: 'tour.probe', kind: 'nebelling' });
+    // the completion: one labelled level card, the skills with Laub's remarks kept for first use
+    expect(h.beat()).toBe('t20');
+    expect(h.flags['combat.training']).toBeUndefined();
+    expect(h.sent.map(({ a }) => a)).toContainEqual({ do: 'xp', amount: 549, reason: 'story:tour', label: 'Die Führung abgeschlossen' });
+    expect(h.sent.map(({ a }) => a).filter((a) => a.do === 'skill')).toEqual([
+      { do: 'skill', id: 'relief', tier: 3, remark: 'use' },
+      { do: 'skill', id: 'kartograf', tier: 1, remark: 'use' },
+    ]);
+    for (let i = 0; i < 80 && h.beat() === 't20'; i++) h.tick(0.25);
     expect(h.flags['combat.disabled']).toBeUndefined();
     expect(h.flags['tour.slice']).toBeUndefined();
     expect(h.flags['walk.find']).toBeUndefined();
@@ -316,8 +346,13 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(skipped.beat()).toBe('t2');
     expect(skipped.flags['tour.station1.ready']).toBe(true);
     skipped.tick(1);
-    expect(skipped.beat()).toBe('t3');
+    // without a talk the group photo is still asked for, and without a photo the tour sets out
+    expect(skipped.beat()).toBe('t2b');
     expect(skipped.flags['tour.station1.ready']).toBeFalsy();
+    skipped.tick(34);
+    expect(skipped.beat()).toBe('t2b');
+    skipped.tick(2);
+    expect(skipped.beat()).toBe('t3');
 
     const resumed = harness();
     resumed.engine.goto('tour', 't2');
@@ -325,7 +360,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     resumed.flags['talked.tour.imhoff'] = true;
     resumed.engine.resume();
     resumed.tick();
-    expect(resumed.beat()).toBe('t3');
+    expect(resumed.beat()).toBe('t2b');
   });
 
   it('the deer never block the tour: a plain good photo praises, a flight close by says „Zu schnell.“ and moves on', () => {
@@ -355,10 +390,14 @@ describe('tour slice v0 (00-tour.story.json)', () => {
 
     const c = harness();
     go(c);
-    // no photo and no flight: about a minute (round 14 R14-2; 180 s before)
+    // no photo and no flight: Gerold's last call at a minute, the stop ends twenty seconds on
+    // (round 14 R14-2: 180 s before; round twenty R20-6: the call no longer comes at 38 s)
     c.tick(59);
-    expect(c.beat()).toBe('t10');
+    expect(c.said).not.toContain('imhoff.t.reh.tipp');
     c.tick(2);
+    expect(c.said).toContain('imhoff.t.reh.tipp');
+    expect(c.beat()).toBe('t10');
+    c.tick(20);
     expect(c.beat()).not.toBe('t10');
 
     // a late flight still leaves the rest of the minute for a photo
@@ -463,7 +502,7 @@ describe('tour slice v0 (00-tour.story.json)', () => {
   });
 
   it.each([0, 2])('resumes t17 with %i dialogue lines already in the save', (heard) => {
-    const ids = ['laub.t.intro', 'player.q.laub', 'laub.t.intro.b', 'laub.t.quelle', 'laub.t.trog'];
+    const ids = ['laub.t.intro', 'player.q.laub', 'laub.t.quelle'];
     const initial = harness(undefined, createInitialState(), true);
     initial.engine.goto('tour', 't17');
     if (heard > 0) {
@@ -505,10 +544,17 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     expect(eye.rel).toBeUndefined();
     const t9 = tour.beats.find((b) => b.id === 't9')!;
     const doe = (t9.enter ?? []).find((a) => a.do === 'animal' && (a as { id: string }).id === 'ricke') as unknown as { x: number; z: number };
+    // Round twenty (R20-6): from the stop the pair were specks in the shot. The camera starts on
+    // the line from the stop to the deer and closes in until the doe stands tall in the frame.
     const fromStop = Math.hypot(eye.x - reh.x, eye.z - reh.z);
     expect(fromStop).toBeGreaterThan(1);
-    expect(fromStop).toBeLessThan(4);
     expect(Math.hypot(eye.x - doe.x, eye.z - doe.z)).toBeLessThan(Math.hypot(reh.x - doe.x, reh.z - doe.z));
+    const last = shot.keys!.at(-1)!;
+    const end = last.eye as { x: number; z: number };
+    const reach = Math.hypot(end.x - doe.x, end.z - doe.z);
+    expect(reach).toBeGreaterThan(9); // outside the glade the stop keeps clear, and no closer than a visitor gets
+    const frameHeight = 2 * reach * Math.tan(((last.fov ?? 40) * Math.PI) / 360);
+    expect(0.75 / frameHeight).toBeGreaterThan(0.15);
     const spawned = (t9.enter ?? []).filter((a) => a.do === 'animal').map((a) => `animal:${(a as { id: string }).id}`);
     const looks = shot.keys!.map((k) => (k.look as { target?: string } | undefined)?.target).filter(Boolean);
     expect(looks.length).toBeGreaterThan(0);
@@ -540,6 +586,10 @@ describe('tour slice v0 (00-tour.story.json)', () => {
     h.tick();
     expect(h.sent.map(({ a }) => a)).not.toContainEqual(photoPrompt);
     h.finishLine();
+    h.tick();
+    // the crouch cue stays through the approach; the photo cue comes within 22 m (R20-6)
+    expect(h.sent.map(({ a }) => a)).not.toContainEqual(photoPrompt);
+    Object.assign(h.pos, { x: 698 + 15, z: -773 + 10 });
     h.tick();
     expect(h.sent.map(({ a }) => a)).toContainEqual(photoPrompt);
   });

@@ -1620,10 +1620,27 @@ it('continues at the Brunnen if an older save has already dismissed the caught p
 describe('the first time travel in the story runtime (TASK-089)', () => {
   type Game = Awaited<ReturnType<typeof boot>>;
   const beat = (game: Game) => `${game.state.state.systems.story?.chapter}/${game.state.state.systems.story?.beat}`;
-  const arrivalLines = ['player.q.wo', 'laub.t.1789', 'laub.t.seite'];
+  // Round twenty: Laub introduces himself here (R20-7), then the mist rises for the guided fight.
+  const arrivalLines = ['player.q.wo', 'laub.t.1789', 'laub.t.intro.b'];
+  const fightLine = 'laub.t.probe';
+  /**
+   * The guided first fight (tour/t19, R20-14) is won on the tick it starts: this harness has no
+   * combat system, and these tests are about the arrival and the hand-over around it.
+   */
+  const winFirstFight = (game: Game): void => {
+    const tick = game.tick.bind(game);
+    let won = false;
+    game.tick = ((dt?: number) => {
+      tick(dt);
+      if (!won && beat(game) === 'tour/t19') {
+        won = true;
+        game.events.emit('enemy:cleared', { group: 'tour.probe', kind: 'nebelling' });
+      }
+    }) as Game['tick'];
+  };
   const placed = (game: Game) => game.state.slice('npc', () => ({ placed: {}, said: [] })).placed as Record<string, { x: number; z: number; y?: number; room?: string }>;
 
-  it.each([['tour', 't18'], ['k1', 'k1_0']])(
+  it.each([['tour', 't20'], ['k1', 'k1_0']])(
     'gives a walking player the Bleiche bearing during %s/%s arrival dialogue',
     async (chapter, beat) => {
       const initial = createInitialState();
@@ -1653,6 +1670,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't17', unlocked: ['tour'], objective: { id: 'tour', text: 'Am Trog das Wasser berühren' } };
     initial.flags = { 'quelle.call': true, 'quelle.guide': true, 'story.laub': true, 'story.compass': true, 'combat.disabled': true };
     const game = await boot(initial, { withChronik: true });
+    winFirstFight(game);
     game.dialogue();
     game.initQuests();
     Object.assign(game.player.position, { x: HOME.spawn.x, z: HOME.spawn.z });
@@ -1672,7 +1690,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(beat(game)).toBe('tour/t18');
     expect(game.era.current).toBe('1789');
     game.tick(); // the first free frame updates the lead after the shift
-    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Zur Bleiche gehen', x: COAT_REACH.x, z: COAT_REACH.z });
+    // Laub has the word until the mist rises; the Bleiche bearing follows the fight (tour/t20)
+    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
     expect(window.kq!.chronik!.status('clue.k1.rock')).toBe('hidden');
     // free to walk on during Laub's lines: 80 m down the brook
     Object.assign(game.player.position, { x: HOME.spawn.x - 70, z: HOME.spawn.z - 40 });
@@ -1711,7 +1730,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     for (let i = 0; i < 120; i++) game.tick(0.5);
     const book = game.state.state.systems.quests!.quests;
     expect(book['q.k1.kleider']?.state).toBe('active');
-    expect(book['q.k1.ankunft']?.state).toBe('active');
+    // one new task at a time (R20-3): the way in is offered at the Musterung, with the letter done
+    expect(book['q.k1.ankunft']?.state ?? 'hidden').toBe('hidden');
     expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k1.rock' });
     expect(game.state.state.systems.story?.said).toEqual(expect.arrayContaining(['laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche']));
 
@@ -1736,6 +1756,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       initial.systems.progression.inventory['item.kastanie'] = 3;
     }
     const game = await boot(initial, { withFx: true, reducedMotion, withChronik: true });
+    winFirstFight(game);
     game.initQuests();
     Object.assign(game.player.position, { x: HOME.spawn.x, z: HOME.spawn.z });
     game.events.on('shift:request', ({ to }) => game.events.emit('shift:begin', { to, from: 'today' }));
@@ -1791,21 +1812,21 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     runTo(COAT_REACH.x, COAT_REACH.z);
     expect(p).toMatchObject({ x: COAT_REACH.x, z: COAT_REACH.z });
 
-    expect(['tour/t18', 'k1/k1_0']).toContain(beat(game));
-    expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Zur Bleiche gehen', x: COAT_REACH.x, z: COAT_REACH.z });
+    expect(['tour/t18', 'tour/t19', 'tour/t20']).toContain(beat(game));
+    expect(['Laub zuhören', 'Die Nebellinge mit dem Messstab vertreiben', 'Zur Bleiche gehen']).toContain(game.state.state.systems.story?.objective?.text);
     expect(window.kq!.chronik!.target()).not.toBe('clue.k1.rock');
     expect(game.prompt).not.toHaveBeenCalledWith('E', 'Rock nehmen', 'chronik');
     game.pressInteract();
     game.tick();
     expect(game.state.state.inventory.clues).not.toContain('clue.k1.rock');
 
-    // The chapter card can start within the three-line tour sequence's time budget.
-    while (elapsed < duration + 17 && beat(game) === 'tour/t18') tickFor(0.25);
+    // The chapter card follows the three arrival lines, the fight and the completion card.
+    while (elapsed < duration + 50 && game.state.state.systems.story?.chapter === 'tour') tickFor(0.25);
     expect(beat(game)).toBe('k1/k1_0');
-    expect(atCard?.lines).toEqual(arrivalLines);
+    expect(atCard?.lines).toEqual([...arrivalLines, fightLine]);
     expect(dialogue.shown()).not.toContain('laub.bark.enter_1789.01');
-    expect(atCard!.elapsed).toBeLessThanOrEqual(duration + 17.25);
-    while (elapsed < 70 && beat(game) !== 'k1/k1_0b') tickFor(0.25);
+    expect(atCard!.elapsed).toBeLessThanOrEqual(duration + 50.25);
+    while (elapsed < 120 && beat(game) !== 'k1/k1_0b') tickFor(0.25);
     expect(beat(game)).toBe('k1/k1_0b');
     expect(dialogue.shown().filter((id) => id?.startsWith('laub.k1.'))).toEqual([
       'laub.k1.brunnenstube', 'laub.k1.fremde', 'laub.k1.bleiche',
@@ -1839,8 +1860,13 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       game.tick(0.1);
       elapsed += 0.1;
     }
+    // every tap turns a page or a line; the long introduction takes one tap per page
+    expect(beat(game)).toBe('tour/t19');
+    expect(dialogue.shown().slice(0, 3)).toEqual(arrivalLines);
+    winFirstFight(game);
+    for (let i = 0; i < 200 && game.state.state.systems.story?.chapter === 'tour'; i++) game.tick(0.1);
     expect(beat(game)).toBe('k1/k1_0');
-    expect(dialogue.shown()).toEqual(arrivalLines);
+    expect(dialogue.shown()).toEqual([...arrivalLines, fightLine]);
     expect(game.storyLayer.byTestId('story-card')?.textContent).toContain('Der Hof');
     expect(game.ctx.storySpeech?.holdsBarks).toBe(true);
     for (let i = 0; i < 120; i++) game.tick(0.5);
@@ -1877,31 +1903,33 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.systems.progression.inventory['item.kastanie'] = 1;
     const duringCard = during === 'chapter card';
     const first = await boot(initial, { reducedMotion: duringCard });
+    winFirstFight(first);
     const before = first.dialogue();
     first.events.emit('game:start', { resumed: true });
 
     if (duringCard) {
-      for (let i = 0; i < 600 && beat(first) !== 'k1/k1_0'; i++) first.tick(0.1);
+      for (let i = 0; i < 900 && beat(first) !== 'k1/k1_0'; i++) first.tick(0.1);
       expect(first.storyLayer.byTestId('story-card')?.textContent).toContain('Der Hof');
-      expect(first.save.peek()?.systems.story).toMatchObject({ chapter: 'k1', beat: 'k1_0', said: ['test.earlier', ...arrivalLines] });
+      expect(first.save.peek()?.systems.story).toMatchObject({ chapter: 'k1', beat: 'k1_0', said: ['test.earlier', ...arrivalLines, fightLine] });
     } else if (during === 'tour reply') {
       for (let i = 0; i < 600 && before.state().dialogue?.id !== arrivalLines[1]; i++) first.tick(0.1);
       expect(before.state().dialogue?.id).toBe(arrivalLines[1]);
       expect(first.save.save('manual')).toBe(true);
       expect(first.save.peek('manual')?.systems.story).toMatchObject({ chapter: 'tour', beat: 't18', said: ['test.earlier', arrivalLines[0]] });
     } else {
-      for (let i = 0; i < 600 && before.state().dialogue?.id !== brief[2]; i++) first.tick(0.1);
+      for (let i = 0; i < 1400 && before.state().dialogue?.id !== brief[2]; i++) first.tick(0.1);
       expect(before.state().dialogue?.id).toBe(brief[2]);
       expect(first.save.save('manual')).toBe(true);
-      expect(first.save.peek('manual')?.systems.story).toMatchObject({ chapter: 'k1', beat: 'k1_0', said: ['test.earlier', ...arrivalLines, ...brief.slice(0, 3)] });
+      expect(first.save.peek('manual')?.systems.story).toMatchObject({ chapter: 'k1', beat: 'k1_0', said: ['test.earlier', ...arrivalLines, fightLine, ...brief.slice(0, 3)] });
     }
 
     const game = await boot(first.save.peek(duringCard ? 'auto' : 'manual')!, { withChronik: true, reducedMotion: duringCard });
+    winFirstFight(game);
     game.initQuests();
     const after = game.dialogue();
     game.events.emit('game:start', { resumed: true });
     if (duringCard) expect(game.storyLayer.byTestId('story-card')).toBeUndefined();
-    for (let i = 0; i < 700 && beat(game) !== 'k1/k1_0b'; i++) {
+    for (let i = 0; i < 1500 && beat(game) !== 'k1/k1_0b'; i++) {
       expect(game.state.state.flags['k1.rock.frei']).toBeUndefined();
       game.tick(0.1);
     }
@@ -2113,9 +2141,16 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     quests.frame(0.1);
     expect(game.state.state.systems.story?.objective?.id).toBe('k1.rock');
     expect(game.state.state.systems.quests?.quests['q.k1.kleider']?.state).toBe('active');
-    // the banner counts game time (fixed updates), not rendered frames
-    for (let i = 0; i < 60; i++) game.tick(0.1);
-    expect(game.questBannerDock.children.some((child) => child.byTestId('quest-banner')?.textContent.includes('Kleider machen Leute'))).toBe(true);
+    // the banner counts game time (fixed updates), not rendered frames; it is the only one (R20-3)
+    const banners = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      game.tick(0.1);
+      for (const child of game.questBannerDock.children) {
+        const text = child.byTestId('quest-banner')?.textContent;
+        if (text) banners.add(text.includes('Kleider machen Leute') ? 'kleider' : text);
+      }
+    }
+    expect([...banners]).toEqual(['kleider']);
   });
 
   it.each(['genommen', 'geliehen'])('hides Liese’s coat topic after the coat is obtained (%s)', async (route) => {
@@ -2602,7 +2637,6 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     const hooks = game.dialogue();
     game.events.emit('dialogue:say', { speaker: 'laub', text: 'Wir sind an der Quelle.', ms: 12500, interrupt: true });
     game.events.emit('quest:command', { op: 'start', id: 'q.k1.kleider' });
-    expect(hooks.state().pendingLines).toBeGreaterThan(0);
 
     if (accepted) {
       game.state.mutable.flags['talked.k1.liese.rock'] = true;
@@ -2653,12 +2687,13 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     initial.flags['k1.rock.frei'] = true;
     if (worn) Object.assign(initial.flags, { 'disguise.coat': true, 'flag.k1_kleid': 'genommen' });
     const game = await boot(deserializeState(JSON.stringify(initial)));
+    winFirstFight(game);
     game.initQuests();
     game.events.emit('game:start', { resumed: true });
     expect(game.state.state.systems.story?.objective).toEqual({ id: 'k1.ankunft', text: 'Laub zuhören' });
     expect(game.state.state.flags['k1.rock.frei']).toBeUndefined();
 
-    for (let i = 0; i < 200 && beat(game) !== 'k1/k1_0b'; i++) game.tick(0.5);
+    for (let i = 0; i < 300 && beat(game) !== 'k1/k1_0b'; i++) game.tick(0.5);
     game.tick();
     game.tick();
     expect(beat(game)).toBe('k1/k1_0b');

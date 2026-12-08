@@ -109,7 +109,10 @@ describe('the tour hands over into chapter 2', () => {
     const tour = story('00-tour');
     const t17 = tour.beats.find((b) => b.id === 't17')!;
     const t18 = tour.beats.find((b) => b.id === 't18')!;
-    expect(tour.beats.at(-1)).toBe(t18);
+    // the crossing, the guided first fight and the completion card, then „Der Hof“ (round twenty)
+    expect(tour.beats.slice(-3).map((b) => b.id)).toEqual(['t18', 't19', 't20']);
+    expect(tour.beats.at(-1)!.exit).toEqual([{ do: 'unlock', chapter: 'k1' }]);
+    expect(tour.ownsCompletion).toBe(true);
     expect(t17.complete).toEqual({ event: 'quelle:touch' });
     // the shift belongs to the arrival beat, so a Continue from its autosave (era still today) finishes it
     expect(t17.exit!.some((a) => a.do === 'shift')).toBe(false);
@@ -117,7 +120,7 @@ describe('the tour hands over into chapter 2', () => {
     expect(t18.enter!.some((a) => a.do === 'fade')).toBe(false);
     expect(t18.complete).toEqual({ all: [{ flag: 'tour.ende' }, { era: '1789' }] });
     const says = t18.enter!.filter((a) => a.do === 'say');
-    expect(says.map((a) => a.id)).toEqual(['player.q.wo', 'laub.t.1789', 'laub.t.seite']);
+    expect(says.map((a) => a.id)).toEqual(['player.q.wo', 'laub.t.1789', 'laub.t.intro.b']);
     expect(says.every((a) => a.onResume === true)).toBe(true);
     expect(JSON.stringify(t18)).not.toContain('genügt ein Blick');
     // nothing after the tour sends the player back or asks for the water again before the court
@@ -227,13 +230,23 @@ describe('saves from the old opening (a look at 1789, back to the present, a sec
     expect(game.at()).toBe('tour/t18');
     expect(game.current.era).toBe('1789');
     game.tick(4);
+    // the first fight stands between the arrival and the hand-over; nothing here can lose it
+    expect(game.at()).toBe('tour/t19');
+    expect(game.current.flags['combat.disabled']).toBeUndefined();
+    expect(game.current.flags['combat.training']).toBe(true);
+    game.engine.onEvent('enemy:cleared', { group: 'tour.probe', kind: 'nebelling' });
+    game.tick();
+    expect(game.at()).toBe('tour/t20');
+    game.tick(14);
     expect(game.at()).toBe('k1/k1_0b');
     expect(game.current.era).toBe('1789');
     expect(game.current.systems.story!.completed).toContain('tour');
     expect(game.current.flags['quelle.call']).toBeUndefined();
     expect(game.current.flags['combat.disabled']).toBeUndefined();
+    expect(game.current.flags['combat.training']).toBeUndefined();
     expect(game.current.flags['k1.vorspiel']).toBe(true);
-    expect(game.book.state('q.k1.ankunft')).toBe('active');
+    expect(game.book.state('q.k1.kleider')).toBe('active');
+    expect(game.book.tracked()).not.toContain('q.k1.ankunft');
     expect(game.current.systems.story!.objective?.text).toBe('Kaspars Rock an der Bleiche holen');
   });
 
@@ -245,9 +258,15 @@ describe('saves from the old opening (a look at 1789, back to the present, a sec
     expect(game.ran).toContainEqual({ do: 'shift', to: '1789', reason: 'quelle', onResume: true });
     expect(game.current.era).toBe('1789');
     game.tick(4);
+    expect(game.at()).toBe('tour/t19');
+    // a visitor who never fights: the mist gives up after a minute and a half
+    game.tick(182);
+    expect(game.at()).toBe('tour/t20');
+    expect(game.ran).toContainEqual({ do: 'enemy', op: 'despawn', group: 'tour.probe' });
+    game.tick(14);
     expect(game.at()).toBe('k1/k1_0b');
     expect(game.current.era).toBe('1789');
-    expect(game.ran).toContainEqual({ do: 'xp', amount: 549, reason: 'story:tour' });
+    expect(game.ran).toContainEqual({ do: 'xp', amount: 549, reason: 'story:tour', label: 'Die Führung abgeschlossen' });
     expect(game.ran.some((a) => a.do === 'fade' && a.to === 1)).toBe(false);
   });
 
@@ -434,8 +453,8 @@ describe('retired prologue saves', () => {
     }
     expect(engine.beat()?.id).toBe('k1_0b');
     expect(current.era).toBe('1789');
-    expect([...book.tracked()].sort()).toEqual(['q.k1.ankunft', 'q.k1.kleider']);
-    expect(book.state('q.k1.ankunft')).toBe('active');
+    expect([...book.tracked()].sort()).toEqual(['q.k1.kleider']);
+    expect(book.state('q.k1.kleider')).toBe('active');
 
     expect(saves.save()).toBe(true);
     expect(saves.load()).toBe(true);
