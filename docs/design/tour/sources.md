@@ -118,7 +118,7 @@ Short optional lines on the six walks (TASK-231), one about every 30 m of route 
 | `t9` | 655 m | `solld.t.walk.hang-ruhe` | Herr Soll: „Hier hört man mal keine Autos. Dafür bin ich hochgekommen.“ |
 | `t9` | 685 m | `imhoff.t.walk.hang-leise` | Gerold: „Ab hier ein bisschen leiser, ja? Unten am Hang stehen manchmal Rehe.“ |
 | `t12` | 897 m | `imhoff.t.walk.damm-ufer` | Gerold: „Vorne am Ufer bleiben wir stehen. Da könnt ihr euch in Ruhe umsehen.“ |
-| `t14` | 950 m | `imhoff.t.walk.quelle-weiher` | Gerold: „Wer sich noch einmal zum Weiher umdrehen will: Jetzt sieht man ihn noch.“ |
+| `t14` | 950 m | `imhoff.t.walk.quelle-weiher` | Gerold: „Wer sich noch einmal zum Weiher umdrehen will: Jetzt sieht man ihn noch.“ Looking back unlocks [cx.41][cx41], which covers the stream that links the two stops. |
 | `t14` | 980 m | `solld.t.walk.quelle-fund` | Herr Soll: „Da drüben im Laub liegen Kastanien. Die sehen noch gut aus.“ |
 | `t14` | 1010 m | `imhoff.t.walk.quelle-messstab` | Gerold: „Pass gut auf Marlenes Messstab auf. Den will sie beim Fest heil zurück.“ |
 | `t14` | 1040 m | `mats.t.walk.quelle-wasser` | Mats: „Ich hör schon Wasser! Sind wir gleich da?“ |

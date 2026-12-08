@@ -462,6 +462,19 @@
         { "do": "loot", "id": "tour.kastanie.23", "item": "item.kastanie", "x": 981.1, "z": -855.8, "era": "today", "group": "tour.kastanien" },
         { "do": "loot", "id": "tour.kastanie.24", "item": "item.kastanie", "x": 1009.7, "z": -858.6, "era": "today", "group": "tour.kastanien" }
       ],
+      "on": [
+        {
+          "id": "blick-zum-weiher",
+          "when": { "all": [
+            { "event": "walk:remark", "match": { "id": "imhoff.t.walk.quelle-weiher" } },
+            { "facing": { "x": 897.2, "z": -845.3, "within": 35 } }
+          ] },
+          "do": [
+            { "do": "cue", "id": "codex:unlock", "data": { "fact": "cx.41" } },
+            { "do": "toast", "text": "Im Codex: Die Karlsbergquelle und ihr Bach.", "ms": 3400, "receipt": true }
+          ]
+        }
+      ],
       "complete": { "event": "npc:arrived", "match": { "npc": "imhoff", "at": "quelle" } }
     },
     {

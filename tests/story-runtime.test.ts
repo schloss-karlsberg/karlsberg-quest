@@ -294,6 +294,25 @@ it('plays an approaching tour remark only once and only in its authored beat', a
   expect(seen).toEqual([remark.id, spring.id]);
 });
 
+it('unlocks the spring codex receipt when the visitor looks back on the Weiher leg', async () => {
+  const game = await boot(createInitialState(), { withChronik: true });
+  const player = installVisitor(game);
+  const radio = game.dialogue();
+  const unlocked = vi.fn();
+  game.events.on('codex:unlocked', unlocked);
+  radio.goto('tour', 't14');
+  player.teleport(944, -850);
+  player.yaw = -Math.PI / 2;
+  game.events.emit('walk:remark', { npc: 'imhoff', id: 'imhoff.t.walk.quelle-weiher' });
+  game.tick(0.1);
+  expect(unlocked).not.toHaveBeenCalled();
+  player.yaw = Math.PI / 2;
+  game.tick(0.1);
+  game.tick(2);
+  expect(unlocked).toHaveBeenCalledExactlyOnceWith({ factId: 'cx.41', noXp: true });
+  expect(radio.state().beat).toBe('t14');
+});
+
 it('finishes the Abschied card before speaking the actual automatic quest turn-in', async () => {
   const clue = 'clue.k2.abschied';
   const quest = 'q.k2.warnung';

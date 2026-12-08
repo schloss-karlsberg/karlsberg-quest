@@ -444,3 +444,7 @@ E or click takes the photo on keyboard and mouse, and Aktion takes it on touch.
 
 The first station pays 10 XP when the group photo succeeds, or when Gerold moves on after
 its 22-second lapse. The completion grant is 539 XP, for 549 scripted XP across the tour.
+
+On the walk uphill, Gerold points back to the Weiher. Looking back after his remark unlocks
+„Die Karlsbergquelle“ in the Codex, which describes how the stream joins the two stops.
+The tour keeps moving while the visitor looks.
