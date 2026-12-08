@@ -39,7 +39,7 @@ export const PATROL_SETTLE_SECONDS = 6;
 const SETTLE_ALERT = 0.3;
 /** A warning or settling patrol does not see a player this slow (m/s) with the lantern out. */
 const FREEZE_SPEED = 0.2;
-/** A frozen player is still seen this close (m). */
+/** Sentries warn and turn away before entering this close range (m). */
 const FREEZE_SEEN = 4;
 
 export type PackState = 'calm' | 'suspicious' | 'searching' | 'chasing';
@@ -457,6 +457,13 @@ export class PackSim {
   get settleLeft(): number {
     return Math.max(0, Math.min(1, this.settleT / PATROL_SETTLE_SECONDS));
   }
+
+  /** The current eye warning requires getting low if the sentry still sees an upright visitor. */
+  get warningCrouch(): boolean {
+    return this.warningLeft > 0 && this.standingInSight;
+  }
+
+  private standingInSight = false;
 
   /** Remaining share of the warning and sniff, for the patrol chip. */
   get sniffLeft(): number {
@@ -896,11 +903,14 @@ export class PackSim {
     const st = this.state;
     const alertMul = st === 'chasing' ? 1.35 : st === 'searching' ? 1.15 : 1;
     const damp = this.ctl?.awareness?.() ?? 1;
-    // Freezing answers the growl: a warning patrol loses a still, unlit figure unless it stands
-    // close, and keeps overlooking it while the hounds settle and turn away after calming down.
+    // Keep protection through the final tick of both timers. A hound cannot turn a
+    // visitor's stillness into fresh evidence by walking closer on its own.
+    const settling = this.settleT > 0;
     this.settleT = Math.max(0, this.settleT - dt);
-    const frozen = this.mode === 'patrol' && (this.warningWindow || (st === 'calm' && this.settleT > 0)) &&
-      !p.lanternLit && p.speed < FREEZE_SPEED;
+    const warned = st === 'suspicious' && !this.patrolWary && !this.patrolDistracted &&
+      this.stateTime - dt < PATROL_WARNING_SECONDS;
+    const frozen = this.mode === 'patrol' && !p.lanternLit && p.speed < FREEZE_SPEED;
+    this.standingInSight = false;
     let any = false;
     for (const a of this.agents) {
       const pik = a.kind === 'pikeur';
@@ -912,9 +922,11 @@ export class PackSim {
       const scentOnly = this.mode === 'patrol' && this.noseOnSideBeat && !pik &&
         a.idx === this.opt.nose?.hound && hidden && s.dist > FREEZE_SEEN;
       a.sees = scentOnly ? 0 : waterSafe ? s.strength * 0.3 : s.strength;
-      const sees = frozen && s.dist > FREEZE_SEEN ? 0 : a.sees;
+      const waiting = frozen && (settling || (warned && (hidden || s.dist > FREEZE_SEEN)));
+      const sees = waiting ? 0 : a.sees;
+      this.standingInSight ||= !hidden && !p.lanternLit && sees > 0 && s.dist <= FREEZE_SEEN;
       const hearR = hr * (pik ? 0.7 : 1);
-      const heard = s.dist < hearR && !waterSafe;
+      const heard = !waiting && s.dist < hearR && !waterSafe;
       const loud = heard ? 1 - s.dist / hearR : 0;
       const g = this.tune.gain * (st === 'chasing' || st === 'searching' ? 2 : 1) * damp;
       let aw = a.awareness;
@@ -926,7 +938,7 @@ export class PackSim {
         const e = s.dist * 0.12;
         this.lastNoise = { x: p.x + this.rng.range(-e, e), z: p.z + this.rng.range(-e, e) };
       }
-      if (sees <= 0 && !heard) aw -= dt * (this.warningWindow ? 1 : st === 'calm' ? 0.05 : 0.03);
+      if (sees <= 0 && !heard) aw -= dt * (waiting || this.warningWindow ? 1 : st === 'calm' ? 0.05 : 0.03);
       if (waterSafe) aw = Math.min(aw, 0.6);
       a.awareness = Math.max(0, Math.min(1, aw));
       if (sees > 0 || heard) any = true;
@@ -1113,6 +1125,16 @@ export class PackSim {
       const toA = Math.hypot(b.a.x - a.x, b.a.z - a.z);
       const toB = Math.hypot(b.b.x - a.x, b.b.z - a.z);
       a.target = toA > toB ? { ...b.a } : { ...b.b };
+    }
+    const dx = p.x - a.x;
+    const dz = p.z - a.z;
+    const approaching = dx * (a.target.x - a.x) + dz * (a.target.z - a.z) > 0;
+    if (!p.lanternLit && p.stance !== 'stand' && p.speed < FREEZE_SPEED && approaching &&
+        Math.hypot(dx, dz) <= FREEZE_SEEN + speed * dt && this.clearPath(a, p)) {
+      if (this.settleT <= 0) this.patrolGrowl(a, p, 'nose');
+      else a.target = Math.hypot(b.a.x - p.x, b.a.z - p.z) > Math.hypot(b.b.x - p.x, b.b.z - p.z) ? { ...b.a } : { ...b.b };
+      a.speed = 0;
+      return;
     }
     if (this.moveToward(a, a.target.x, a.target.z, speed * (b.speed ?? 1), dt, 1.5, 0.8)) {
       const atA = Math.hypot(b.a.x - a.target.x, b.a.z - a.target.z) < 0.5;

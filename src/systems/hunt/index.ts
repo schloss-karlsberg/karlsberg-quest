@@ -445,7 +445,6 @@ class Hunt {
     });
     // the Bannlicht flare scatters the hounds in its cone for 4 s (they are never damaged)
     ev.on('combat:swing', ({ x, z }) => this.fightNoise(x, z));
-    ev.on('combat:hit', ({ x, z }) => this.fightNoise(x, z));
     ev.on('combat:bann', ({ x, z, yaw, range, angle }) => {
       const n = this.sim?.scatter(x, z, yaw, range, angle, 4) ?? 0;
       if (n > 0) this.caption('scatter', ctx.t('combat.hounds'), 30, 2800);

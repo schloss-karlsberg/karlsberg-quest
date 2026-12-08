@@ -187,6 +187,42 @@ afterEach(() => {
 });
 
 describe('sniff on the real campaign marker', () => {
+  it.each(full ? patrols : [patrols[3]])('$id protects a stationary reader near the sentries', (leg) => {
+    const { ctx, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
+    const pack = authoredPack((leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!);
+    const seed = pack.seed ?? hashSeed(pack.center!.x, pack.center!.z, pack.radius!, pack.hounds!);
+    const player = ctx.player;
+    player.position.set(leg.from.x, ctx.world.heightAt(leg.from.x, leg.from.z), leg.from.z);
+    ctx.events.emit('threat:configure', { ...pack, seed });
+    const grid = new Map<string, Spot>();
+    const add = (x: number, z: number) => grid.set(`${x.toFixed(1)},${z.toFixed(1)}`, { x, z });
+    for (const { a, b } of [...(pack.beats ?? []), sim()!.opt.nose!.beat!]) {
+      for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+        const x = a.x + fraction * (b.x - a.x);
+        const z = a.z + fraction * (b.z - a.z);
+        for (const dx of [-3, 0, 3]) for (const dz of [-3, 0, 3]) add(x + dx, z + dz);
+      }
+    }
+    const failures: string[] = [];
+    let crosses = 0;
+    for (const [spot, { x, z }] of grid) {
+      for (let offset = 0; offset < (full ? 15 : 1); offset++) {
+        ctx.events.emit('threat:configure', { ...pack, seed: seed + offset });
+        const patrol = sim()!;
+        const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'crouch' as const, speed: 0, noise: 0, visibility: 0.45, lanternLit: false, flying: false };
+        crosses++;
+        let sawSettle = false;
+        for (let tick = 0; tick < 30 * 60 && !patrol.caught; tick++) {
+          patrol.update(1 / 60, p);
+          sawSettle ||= patrol.settleLeft > 0;
+        }
+        if (patrol.caught) failures.push(`${spot}/${offset}${sawSettle ? ' after settle' : ''}`);
+      }
+    }
+    console.table([{ patrol: leg.id, stationary: crosses, caught: failures.length }]);
+    expect(failures).toEqual([]);
+  }, 300_000);
+
   it.each(patrols)('$id gives an attentive walker a safe crossing', (leg) => {
     for (const seed of full ? Array.from({ length: 15 }, (_, i) => i) : [0, 4]) {
       const baseline = cross(leg, 'watch', seed, false);
