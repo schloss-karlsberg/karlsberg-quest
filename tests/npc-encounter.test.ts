@@ -385,6 +385,31 @@ describe('campaign NPC encounters', () => {
     expect(say.mock.lastCall?.[0][0]).toMatchObject({ text: 'Danke.' });
   });
 
+  it('in a climax beat Jost takes „Sich stellen“ in his own words: no turn-in card before his first line (R22-12)', () => {
+    const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((q) => q.id === 'q.k4.stellen')!;
+    expect(turninOf(quest)).toEqual({ npc: 'pikeur' });
+    const { ctx, events } = encounter();
+    Object.assign(ctx.ui.cards, { climax: true });
+    const turnedIn = vi.fn();
+    events.on('quest:turnin', turnedIn);
+    events.emit('npc:spawn', { npc: 'pikeur', chapter: 'k4', x: 2, y: 10, z: 0 });
+    events.emit('npc:topics', { npc: 'pikeur', topics: [
+      { quest: quest.id, kind: 'turnin', label: quest.title_de, main: true, lines: quest.turnin_lines ?? [] },
+    ] });
+    Object.assign(ctx, { chronikTapAvailable: () => true });
+    stepNpc(1 / 60);
+    expect(setCard).not.toHaveBeenCalled();
+    expect(setTopics).not.toHaveBeenCalled();
+    expect(turnedIn).toHaveBeenCalledExactlyOnceWith({ id: quest.id, npc: 'pikeur' });
+    const [lines, done] = say.mock.lastCall!;
+    expect(lines.map((line: { text: string }) => line.text)).toEqual([
+      expect.stringMatching(/^Ich bin’s\. Jost\./), expect.stringMatching(/^Nimm das Horn\./),
+    ]);
+    // his words done, the ordinary topics follow (the farewell „Abblasen musst du“ among them)
+    done();
+    expect(setTopics.mock.lastCall![0].map((topic: { id: string }) => topic.id)).toContain('bye');
+  });
+
   it('a thrown chestnut bounces off a placed person, where it stands now (TASK-095)', () => {
     const kq: { npc?: { list(): { npc: string; x: number; z: number }[] } } = {};
     const { events, state } = encounter({ kq });

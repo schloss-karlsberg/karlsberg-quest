@@ -393,7 +393,9 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
       const menu = conversation.state();
       const topic = `q:${id}`;
       const ready = menu.topics.includes(`qt:${id}`);
-      if (!menu.open || menu.npc !== npc || (!ready && !menu.topics.includes(topic))) {
+      // In a climax beat the giver takes the quest in their own words as the conversation opens.
+      const handed = !answer && k.quests!.state().quests[id]?.state === 'done';
+      if (!handed && (!menu.open || menu.npc !== npc || (!ready && !menu.topics.includes(topic)))) {
         const story = k.story!.state();
         throw new Error(`${npc}: expected ${topic} in the open conversation (${JSON.stringify({
           menu, quest: k.quests!.state().quests[id]?.state, era: story.era,
@@ -401,7 +403,7 @@ export async function questTalk(page: Page, npc: string, id: string, answer?: st
           before, after: inputState(),
         })})`);
       }
-      const asked = ready || conversation.ask(topic);
+      const asked = handed || ready || conversation.ask(topic);
       drain();
       const topics1 = conversation.state().topics;
       let chose = true;

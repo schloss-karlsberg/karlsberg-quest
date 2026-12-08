@@ -367,6 +367,7 @@
     {
       "id": "k3_2",
       "title_de": "Der Strohmann",
+      "climax": true,
       "checkpoint": "k3_2",
       "wake": { "x": 1213, "z": -1111, "yaw": 315, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
       "enter": [
@@ -405,6 +406,7 @@
     {
       "id": "k3_3",
       "title_de": "Hinauf",
+      "climax": true,
       "checkpoint": "k3_2",
       "enter": [
         { "do": "flag", "set": { "fire.hold": false } },
@@ -437,6 +439,7 @@
     {
       "id": "k3_4",
       "title_de": "Der Festsaal",
+      "climax": true,
       "checkpoint": "k3_2",
       "enter": [
         { "do": "flag", "set": { "fire.hold": true } },
@@ -543,6 +546,7 @@
     {
       "id": "k3_5",
       "title_de": "Hinaus",
+      "climax": true,
       "checkpoint": "k3_2",
       "enter": [
         { "do": "flag", "set": { "fire.hold": false } },
@@ -723,6 +727,7 @@
     {
       "id": "k3_8",
       "title_de": "Der Zwinger",
+      "climax": true,
       "checkpoint": "k3_7",
       "resumeTimer": true,
       "timerWhile": { "enter": { "x": 1238, "z": -1570, "r": 35, "era": "1793-07" } },

@@ -788,6 +788,12 @@ export interface Beat {
   timerWhile?: Condition;
   /** Keep this gated timer on Continue. A checkpoint retry starts a new timer. */
   resumeTimer?: boolean;
+  /**
+   * A climax (a reveal, the finale, a timed choice): while this beat runs, the level card, the
+   * quest payout card and a standalone skill card wait and show whole right after it, and a quest
+   * handed in at the start of a conversation is taken in the person's own words (no turn-in card).
+   */
+  climax?: boolean;
   complete: Condition;
   exit?: Action[];
   /** Next beat id (default: the following beat in the list; none = chapter complete). */

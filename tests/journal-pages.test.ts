@@ -5,7 +5,9 @@ import type { GameContext } from '../src/core/context';
 import { itemDef } from '../src/rpg/items';
 import type { ItemDef, QuestProgress } from '../src/rpg/types';
 import type { QuestDefIn } from '../src/systems/quests/logic';
-import { type PageData, renderCodex, renderQuests, renderSets } from '../src/systems/quests/pages';
+import { loadBundledContent } from '../src/content/db';
+import { type PageData, chronikNotes, focusNote, renderCodex, renderQuests, renderSets } from '../src/systems/quests/pages';
+import '../src/systems/chronik/strings';
 import '../src/systems/quests/strings';
 import { installPageDom } from './ui-fixture';
 
@@ -22,7 +24,7 @@ function journal() {
   const quests = testPack.quests.map(quest => ({ ...quest, chapter: testPack.chapter }) as QuestDefIn);
   const items = testPack.items as ItemDef[];
   const data: PageData = {
-    ctx: { input: { touchMode: false }, content: { facts }, state: { state: { codex } } } as GameContext,
+    ctx: { input: { touchMode: false }, content: { facts, clues: new Map(), dialogue: new Map() }, state: { state: { codex, inventory: { clues: [] } } } } as unknown as GameContext,
     quests: () => quests, progress: id => progress[id], count: (id, obj) => progress[id]?.counts[obj] ?? 0,
     objectiveVisible: () => true, tracked: () => [], track: vi.fn(),
     item: id => itemDef(id) ?? items.find(item => item.id === id), questItems: () => items, owned: id => owned[id] ?? 0,
@@ -172,4 +174,40 @@ it('counts distinct collection members, not copies, and reveals bestiary entries
   expect(set().className).toContain('kqj-complete');
   expect(enemy().textContent).toContain('2× aufgelöst');
   expect(enemy().textContent).toContain('Epochen:');
+});
+
+it('lists what was noted in the Codex under Chronik, newest first, with an echo’s transcript (R22-5)', () => {
+  const { root, data } = journal();
+  const content = loadBundledContent();
+  const found = ['clue.k3.waffen', 'clue.k2.wache', 'echo.k4.rueckwaerts'];
+  Object.assign(data.ctx, { content, state: { state: { codex: { facts: [] }, inventory: { clues: found } } } });
+  Object.assign(data, { speaker: (id: string) => content.speakers.get(id)?.name_de ?? id });
+
+  const notes = chronikNotes(data);
+  expect(notes.map((note) => note.clue.id)).toEqual([...found].reverse());
+  // The memory nobody speaks in keeps its description; its transcript is the one sound caption.
+  expect(notes[0]!.transcript).toEqual([{ speaker: null, text: '[Die Bussole tickt rückwärts]' }]);
+  expect(notes[0]!.clue.text_de).toContain('rollen rückwärts');
+  expect(notes[1]!.transcript.length).toBeGreaterThanOrEqual(4);
+  expect(notes[1]!.transcript.some((line) => line.speaker !== null)).toBe(true);
+  expect(notes[2]!.transcript).toEqual([]);
+
+  // A find that was just noted is what the Codex opens on.
+  focusNote('clue.k2.wache');
+  renderCodex(root.element, data);
+  expect(root.byId('codex-filter-notes').textContent).toBe('Chronik · 3');
+  expect(root.byId('codex-notes').children.map((card) => card.dataset.clue)).toEqual([...found].reverse());
+  const detail = () => root.byId('codex-note');
+  expect(detail().dataset.clue).toBe('clue.k2.wache');
+  expect(detail().textContent).toContain('Erinnerung: Die Wache am Feuer');
+  expect(detail().textContent).toContain('Mitschrift');
+  expect(detail().textContent).toContain(notes[1]!.transcript.find((line) => line.speaker !== null)!.text);
+  root.byId('codex-note-clue.k3.waffen').click();
+  expect(detail().dataset.clue).toBe('clue.k3.waffen');
+  expect(detail().textContent).toContain(content.clues.get('clue.k3.waffen')!.text_de!);
+  expect(detail().textContent).not.toContain('Mitschrift');
+  // The fact cards are still one filter away.
+  root.byId('codex-filter-all').click();
+  expect(root.all((node) => node.dataset.testid === 'codex-note')).toHaveLength(0);
+  expect(root.byId('codex-grid').children.length).toBeGreaterThan(10);
 });

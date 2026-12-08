@@ -46,6 +46,7 @@
     {
       "id": "e1",
       "title_de": "Die Wahl",
+      "climax": true,
       "enter": [
         {
           "do": "cue",
@@ -100,6 +101,7 @@
     {
       "id": "e2",
       "title_de": "Epilog",
+      "climax": true,
       "enter": [
         {
           "do": "flag",
@@ -118,6 +120,7 @@
     {
       "id": "e3",
       "title_de": "Das Fest",
+      "climax": true,
       "wake": { "x": 1200, "z": -1095, "yaw": 40 },
       "enter": [
         {
