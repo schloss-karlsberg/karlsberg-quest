@@ -98,8 +98,11 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   await page.evaluate(() => {
     const k = window.kq!;
     k.hunt!.setState('suspicious');
-    k.step(60);
+    k.step(1);
   });
+  expect(await meterState(page)).toMatchObject({ cue: 'growl', label: 'Knurren · 3' });
+  await check(page, info, 'growl', sizes, true);
+  await page.evaluate(() => window.kq!.step(59));
   const growl = await meterState(page);
   expect(growl).toMatchObject({ cue: 'growl', eye: 1, label: 'Knurren · 2', pulse: !touch, hidden: false });
   expect(growl.bar).toBeGreaterThan(55);
@@ -112,7 +115,6 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   expect(await page.evaluate(() => (window as unknown as { kqHints: number }).kqHints)).toBe(1);
   // Queue a routine tip while the patrol has the screen.
   await page.evaluate(() => window.kq!.ctx.ui.toast('Das Öl geht zur Neige.', 600_000));
-  await check(page, info, 'growl', sizes, true);
   if (!touch) {
     await page.setViewportSize({ width: 1512, height: 900 });
     await drawOnce(page);
@@ -324,19 +326,6 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
     await expect.poll(() => arrows.filter({ hasText: label }).evaluateAll((markers) =>
       markers.some((marker) => Number(getComputedStyle(marker).opacity) >= 0.99)), { timeout: ciScale(5_000) }).toBe(true);
   }
-  const overlaps = () => arrows.evaluateAll((elements) => {
-    const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter, .kqs-dlg.kqs-show, .kq-minimap, .kq-compass, .kqs-bussole.kqs-show')]
-      .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
-    return elements.filter((el) => Number(getComputedStyle(el).opacity) > 0)
-      .flatMap((el) => [...el.children]).filter((el) => {
-        const a = el.getBoundingClientRect();
-        return blockers.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
-      }).map((el) => el.parentElement?.textContent);
-  });
-  await expect.poll(async () => {
-    await drawOnce(page);
-    return overlaps();
-  }, { timeout: ciScale(5_000) }).toEqual([]);
   await expectHudLayout(page, 'rear sound cues at 640×360');
   await info.attach('rear-sound-cues-640x360', { body: await page.screenshot(), contentType: 'image/png' });
 });

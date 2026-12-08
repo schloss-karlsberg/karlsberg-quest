@@ -304,9 +304,12 @@ export class Hud {
         const tlTop = this.tl.getBoundingClientRect().top || 12;
         const zoom = parseFloat(getComputedStyle(this.el).zoom) || 1;
         this.tl.style.maxHeight = `${trackerHeight(top, tlTop, zoom)}px`;
-        this.tl.classList.remove('kq-tl-tight');
-        if (this.tl.scrollHeight > this.tl.clientHeight + 1) this.tl.classList.add('kq-tl-tight');
-        this.tl.classList.toggle('kq-tl-clipped', this.tl.scrollHeight > this.tl.clientHeight + 1);
+        this.tl.classList.remove('kq-tl-tight', 'kq-tl-priority', 'kq-tl-lead-only');
+        const overflows = () => this.tl.scrollHeight > this.tl.clientHeight + 1;
+        if (overflows()) this.tl.classList.add('kq-tl-tight');
+        if (overflows()) this.tl.classList.add('kq-tl-priority');
+        if (overflows()) this.tl.classList.add('kq-tl-lead-only');
+        this.tl.classList.toggle('kq-tl-clipped', overflows());
         this.afterFit?.();
       };
       this.fit = fit;

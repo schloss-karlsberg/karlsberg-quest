@@ -1,4 +1,4 @@
-import { applyCampaignHud } from './helpers/campaign-hud';
+import { applyCampaignHud, campaignHudLoadout } from './helpers/campaign-hud';
 import { expectHudLayout } from './helpers/hud-layout';
 import { type Page, type TestInfo, expect, test } from '@playwright/test';
 import { ciScale } from './helpers/ci';
@@ -122,6 +122,9 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await expect.soft(page.locator('.kqs-card.kqs-show'), 'the chapter card is gone before the hall').toHaveCount(0);
 
   // ---- 1. on entry: a step inside the stair door, looking into the hall -------------------------
+  await expect(page.getByTestId('hud-xp')).toHaveAttribute('data-level', String(campaignHudLoadout('k3/k3_4').level));
+  await expect(page.locator('.kqc-skills .kqc-skill')).toHaveCount(3);
+  await expect(page.getByTestId('hud-quick')).toHaveAttribute('data-item', 'item.balsam');
   const door = (await room(page)).door;
   await stand(page, door.x + door.nx * 0.5, door.z + door.nz * 0.5, door.nx, door.nz);
   await page.evaluate(() => {

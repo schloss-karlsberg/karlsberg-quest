@@ -111,7 +111,7 @@ export class GiverGlyphs {
     this.time += dt;
     const w = window.innerWidth;
     const hgt = window.innerHeight;
-    const panels = this.list.size ? worldLabelPanels() : [];
+    const panels = this.list.size ? worldLabelPanels('.kq-dock-feed > * > *') : [];
     if (touch && this.list.size) {
       for (const el of document.querySelectorAll('.kqs-dlg.kqs-show, [data-testid="hud-vitals"]')) {
         if (el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) panels.push(el.getBoundingClientRect());

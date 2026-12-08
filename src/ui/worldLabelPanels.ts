@@ -1,6 +1,6 @@
 /** Screen-space chips have priority over labels projected into the world. */
-export function worldLabelPanels(): DOMRect[] {
-  return [...document.querySelectorAll('.kqs-wait, .kq-court-meter:not(.kq-court-off)')]
+export function worldLabelPanels(extra = ''): DOMRect[] {
+  return [...document.querySelectorAll(`.kqs-wait, .kqs-gauge, .kq-court-meter:not(.kq-court-off)${extra ? ', ' + extra : ''}`)]
     .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
     .map((el) => el.getBoundingClientRect());
 }

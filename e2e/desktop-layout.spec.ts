@@ -21,7 +21,7 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
   });
   await expect(page.locator('html[data-kq-touch]')).toHaveCount(0);
 
-  await applyCampaignHud(page, 'k1/k1_7');
+  await applyCampaignHud(page, 'k4/k4_2');
   const hud = '.kq-compass-clip, .kq-era-label, .kq-dock-vitals, .kq-minimap';
   const fit = async (state: string, required: string[], others = hud) => {
     for (const size of sizes) {

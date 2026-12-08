@@ -8,6 +8,7 @@
   --kq-t-big: 84px;
   --kq-t-arc-inset: 18px;
   --kq-t-arc-scale: 1;
+  --kq-t-resting-stick-x: max(calc(34vw + var(--kq-safe-l) / 2), calc(214px + var(--kq-safe-l)));
   --kq-t-hud-zoom: 1;
   --kq-t-action-right: 64px;
   --kq-t-action-max-width: 220px;
@@ -73,7 +74,7 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
 /* the stick's resting hint until it first moves the player (round thirteen R13-4) */
 .kq-t-stick-ghost {
   position: absolute;
-  left: calc(34vw + var(--kq-safe-l) / 2);
+  left: var(--kq-t-resting-stick-x);
   bottom: calc(22px + var(--kq-safe-b));
   width: 96px;
   height: 96px;
@@ -97,8 +98,12 @@ html[data-kq-touch] .kq-root > .kq-loader--game {
     white-space: nowrap;
   }
 }
-/* A wrapped caption can use the stick hint's band on a landscape phone. */
-@media (max-height: 500px) {
+/* A prompt in the middle answers the current interaction before the resting hint. */
+html[data-kq-touch] .kq-root:has(.kq-prompt.show):not(:has(.kq-t-btn.interact.lit:not(.kq-t-long))) .kq-t-stick-ghost {
+  visibility: hidden;
+}
+/* A wrapped caption can use the stick hint's band on a landscape phone or tablet. */
+@media (max-height: 650px) {
   html[data-kq-touch] .kq-root:has(.kq-subtitles:not(:empty)) .kq-t-stick-ghost {
     display: none;
   }
@@ -492,8 +497,9 @@ html[data-kq-touch] .kq-crosshair {
     --kq-phone-notice-top: calc(12px + var(--kq-safe-t) + var(--kq-phone-dialogue-cap));
     --kq-phone-dialogue-width: min(410px, 46vw, calc(100vw - var(--kq-safe-l) - var(--kq-safe-r) - 290px));
     /* Leave 4 px above the 52 px Aktion pill, which sits 184 px up the scaled arc. */
-    --kq-t-skills-top: min(calc(64px + var(--kq-safe-t)),
-      calc(100dvh - var(--kq-safe-b) - 18px - 236px * var(--kq-t-arc-scale) - 48px));
+    --kq-t-skills-top: clamp(calc(48px + var(--kq-safe-t)),
+      calc(100dvh - var(--kq-safe-b) - 18px - 236px * var(--kq-t-arc-scale) - 48px),
+      calc(64px + var(--kq-safe-t)));
     --kq-t-top-inset: clamp(var(--kq-safe-t), calc(var(--kq-t-skills-top) - 48px), calc(10px + var(--kq-safe-t)));
   }
   /* every tap target stays >= 44 CSS px after the arc's scale (M-12, M-16) */
@@ -569,11 +575,11 @@ html[data-kq-touch] .kq-crosshair {
       height: 38px;
     }
   }
-  /* Reserve the vitals on the left and Balsam and Ausweichen on the right.
+  /* Reserve the vitals on the left and the full thumb arc on the right.
      Convert the physical offsets to the HUD's zoomed coordinates. */
   html[data-kq-touch] .kq-hud .kq-prompt {
     --prompt-left: calc((174px + var(--kq-safe-l)) / var(--kq-t-hud-zoom) - var(--kq-safe-l));
-    --prompt-right: calc((222px + var(--kq-safe-r)) / var(--kq-t-hud-zoom) - var(--kq-safe-r));
+    --prompt-right: calc((270px + var(--kq-safe-r)) / var(--kq-t-hud-zoom) - var(--kq-safe-r));
     left: var(--prompt-left);
     right: var(--prompt-right);
     width: max-content;
@@ -1115,28 +1121,24 @@ html[data-kq-touch] .kqp-q-key {
   }
 }
 
-/* ---- the Bussole sat under the attack button on every touch layout: bottom-left (right of the
-   lamp-oil gauge), smaller (M-13) */
+/* Keep the Bussole beyond the stick and stance, in the gap before the thumb arc. */
 html[data-kq-touch] .kqs-bussole {
   right: auto;
-  left: calc(128px + var(--kq-safe-l));
+  left: calc(var(--kq-t-resting-stick-x) + 54px);
   bottom: calc(12px + var(--kq-safe-b));
   width: 72px;
   height: 72px;
 }
 @media (max-height: 500px) {
   html[data-kq-touch] .kqs-bussole {
-    width: 60px;
-    height: 60px;
+    width: 40px;
+    height: 40px;
     bottom: calc(6px + var(--kq-safe-b));
   }
-}
-@media (max-height: 390px) {
-  html[data-kq-touch] .kq-root:has(.kq-oil.kq-hidden) .kqs-bussole {
-    left: calc(174px + var(--kq-safe-l));
+  html[data-kq-touch] .kq-root:has(.kq-prompt.show):not(:has(.kq-t-btn.interact.lit:not(.kq-t-long))) .kqs-bussole {
+    opacity: 0;
   }
 }
-
 /* ---- M-08: modals keep clear of the notch and the home indicator */
 html[data-kq-touch] .kq-modal-layer {
   padding: calc(6px + var(--kq-safe-t)) calc(6px + var(--kq-safe-r)) calc(6px + var(--kq-safe-b)) calc(6px + var(--kq-safe-l));
@@ -1441,6 +1443,13 @@ html[data-kq-touch][data-kq-photo] .kq-t-arc .kq-t-btn:not(.attack) {
   html[data-kq-touch] body .kq-root .kqs-dlg.kqs-show {
     transform: none;
   }
+  html[data-kq-touch] body .kq-root:has(.kq-hunt-meter:not(.kq-court-off)) .kqs-dlg {
+    top: calc(90px + var(--kq-safe-t));
+    left: calc(214px + var(--kq-safe-l));
+  }
+  html[data-kq-touch] .kq-root:has(.kq-hunt-meter:not(.kq-court-off)):has(.kqs-dlg.kqs-show) .kq-hud .kq-subtitles {
+    bottom: calc(96px + var(--kq-safe-b));
+  }
   /* a boss bar under the compass: the card goes below it */
   html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])) body .kq-root .kqs-dlg {
     top: max(calc(62px + var(--kq-safe-t)), calc(var(--kq-boss-bottom, 0px) + 8px));
@@ -1594,6 +1603,21 @@ html[data-kq-touch] .kqs-end-choices {
       margin: 2px 0 0;
       font-size: 12px;
     }
+  }
+}
+
+@media (orientation: landscape) and (max-width: 600px) and (max-height: 430px) {
+  html[data-kq-touch] .kq-hud .kq-toasts {
+    right: max(var(--kq-t-notice-right), calc((204px + var(--kq-safe-r)) / var(--kq-t-hud-zoom) - var(--kq-safe-r)));
+  }
+}
+
+@media (orientation: landscape) and (min-height: 501px) and (max-width: 950px) {
+  html[data-kq-touch] .kq-hud .kq-compass {
+    left: 232px;
+    right: 180px;
+    width: auto;
+    transform: none;
   }
 }
 

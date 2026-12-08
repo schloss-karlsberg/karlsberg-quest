@@ -79,7 +79,7 @@ const COMPACT_ARROW_BLOCKERS = [
   '.kq-dock-vitals', '.kqq-tracker', '.kq-subtitles .line', '.kq-toasts > .kq-notice',
   '.kq-hunt-meter', '.kq-prompt.show', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
   // touch: the action buttons (a sound marker over Bannlicht hid the button, round 22 review)
-  '.kq-touch .kq-t-btn',
+  '.kq-touch .kq-t-btn', '.kq-t-stick-ghost', '.kq-dock-feed > * > *', '.kqs-wait',
 ].join(', ');
 type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 const ARROW_SIDE = 35;

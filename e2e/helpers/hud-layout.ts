@@ -27,7 +27,7 @@ export async function expectHudLayout(page: Page, state: string): Promise<void> 
     const tolerance = 2;
     const report: string[] = [];
     // The full-screen menu owns the surface while open.
-    if (document.querySelector('.kq-pause')?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return report;
+    if (document.querySelector('.kq-modal')?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return report;
     const viewport = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
     type Edges = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
     const box = ({ left, top, right, bottom }: Edges) => JSON.stringify([left, top, right, bottom].map((n) => Math.round(n * 10) / 10));
@@ -44,11 +44,14 @@ export async function expectHudLayout(page: Page, state: string): Promise<void> 
       if (el.matches('.kq-compass-clip')) continue;
       const text = el.textContent?.trim();
       const bounds = [r];
-      if (text) {
+      // Dialogue has its own user-scrollable reading panel. Its viewport must still fit.
+      const scrollableDialogue = el.matches('.kqs-dlg-body');
+      if (text && !scrollableDialogue) {
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
         const range = document.createRange();
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           if (!node.textContent?.trim() || !(node.parentElement instanceof HTMLElement) ||
+              node.parentElement.closest('.kqk-stamp') ||
               !node.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
           range.selectNodeContents(node);
           bounds.push(...range.getClientRects());
@@ -62,7 +65,7 @@ export async function expectHudLayout(page: Page, state: string): Promise<void> 
         if (!x && !y) continue;
         const clip = p.getBoundingClientRect();
         if (bounds.some((b) => (x && exceedsX(b, clip)) || (y && exceedsY(b, clip))) ||
-            (p === el && text && ((x && p.scrollWidth > p.clientWidth + tolerance) ||
+            (p === el && text && !scrollableDialogue && ((x && p.scrollWidth > p.clientWidth + tolerance) ||
              (y && p.scrollHeight > p.clientHeight + tolerance)))) {
           report.push(`${id} ${box(r)} clipped by ${name(p)} ${box(clip)}`);
         }
@@ -70,6 +73,8 @@ export async function expectHudLayout(page: Page, state: string): Promise<void> 
     }
     for (const [i, a] of nodes.entries()) for (const b of nodes.slice(i + 1)) {
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // The angled SVG and word are parts of one directional cue.
+      if (a.el.parentElement === b.el.parentElement && a.el.parentElement?.matches('.kq-hunt-arrow')) continue;
       if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) <= tolerance ||
           Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) <= tolerance) continue;
       if (stacks.some(([x, y]) => (a.el.matches(x!) && b.el.matches(y!)) || (b.el.matches(x!) && a.el.matches(y!)))) continue;

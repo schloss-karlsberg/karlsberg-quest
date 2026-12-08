@@ -835,6 +835,7 @@ test.describe('production phone layout', () => {
       Object.assign(window, { kqLayoutCaptions: () => drops.forEach((drop) => drop()) });
     });
     await fits('two subtitle lines', [subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' })], [], true);
+    await finishDialogue();
     // The Rund receipt shows during an ordinary fight (TASK-240). On these short layouts it waits in
     // the notice dock while the subtitles fill its band, then shows clear of every touch button
     // (skill row, thumb arc with crouch, prone and the Aktion pill, top row), the minimap, the
@@ -849,11 +850,11 @@ test.describe('production phone layout', () => {
       k.step(1, { draw: true });
     });
     expect(await page.evaluate(() => window.kq!.combat!.state().inCombat), 'the receipt is checked inside a fight').toBe(true);
-    const receipt = page.locator('.kq-hud .kq-toasts .kq-notice');
+    const receipt = page.locator('.kq-hud .kq-toasts .kq-notice', { hasText: 'Gezählt: 19 Häuschen im Rund' });
     await expect(receipt, 'the receipt waits while subtitles fill the band').toHaveCount(0);
     await page.evaluate(() => {
       (window as unknown as { kqLayoutCaptions: () => void }).kqLayoutCaptions();
-      window.kq!.step(2, { draw: true });
+      window.kq!.step(180, { draw: true });
     });
     await fits('Rund receipt in a fight', [receipt], [], true, async (width, height) => {
       const crossed = await page.evaluate(() => {
@@ -1228,7 +1229,7 @@ test.describe('production phone layout', () => {
 // its CSS place when something covers it (src/systems/photo/cardPlace.ts) and the touch dialogue
 // card docks in the top band up to 820 px tall. Checked in the real game, keyboard and touch,
 // together with the 667 × 375 touch layout.
-test('photo result card and dialogue card keep clear of each other and the controls at 842×596 and 667×375', async ({ page }) => {
+test('photo result card and dialogue card keep clear of each other and the controls at 842×596 and 667×375', async ({ page }, info) => {
   test.setTimeout(ciScale(120_000));
   await page.setViewportSize({ width: 842, height: 596 });
   await logicPage(page);
@@ -1270,6 +1271,9 @@ test('photo result card and dialogue card keep clear of each other and the contr
     }
     await drawOnce(page);
     await expect(page.locator(touch ? 'html[data-kq-touch]' : 'html:not([data-kq-touch])'), state).toHaveCount(1);
+    if (width === 667) {
+      await info.attach('photo-result-caption-667x375', { body: await page.screenshot(), contentType: 'image/png' });
+    }
     await expectHudLayout(page, state);
     const boxes = await page.evaluate(() => {
       const shown = (el: Element) => {

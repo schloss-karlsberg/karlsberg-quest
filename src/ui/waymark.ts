@@ -166,7 +166,7 @@ export class Waymark {
         this.lastText = text;
         this.distEl.textContent = text;
       }
-      const panels = want > 0 && typeof document !== 'undefined' ? worldLabelPanels() : [];
+      const panels = want > 0 && typeof document !== 'undefined' ? worldLabelPanels('.kq-dock-vitals > *, .kq-dock-feed > * > *, .kq-minimap, .kq-touch .kq-t-btn, .kqq-tq-title, .kqq-to') : [];
       if (panels.length) {
         obstructed = [this.icon, this.arrow, this.distEl, this.labelEl].some((part) => {
           const r = part.getBoundingClientRect();

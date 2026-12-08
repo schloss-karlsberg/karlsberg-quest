@@ -693,6 +693,27 @@ html[data-kq-contrast] .kq-wm-dist {
   html:not([data-kq-touch]) .kq-hud .kq-dock-vitals :is(.kqc-vitals, .kqc-bann, .kqc-skills, .kqp-xp, .kqp-quick) {
     padding-block: 4px;
   }
+  /* The two consumables share one row on short keyboard screens. Keep the keys,
+     names and counts, and use the space from the duplicate item icons. */
+  html:not([data-kq-touch]) .kq-dock-vitals:has(.kqf-nut:not([hidden])) {
+    display: grid;
+    grid-template-columns: 102px minmax(0, 1fr);
+  }
+  html:not([data-kq-touch]) .kq-dock-vitals:has(.kqf-nut:not([hidden])) > :not(.kqp-quick) {
+    grid-column: 1 / -1;
+  }
+  html:not([data-kq-touch]) .kq-dock-vitals:has(.kqf-nut:not([hidden])) .kqp-quick {
+    box-sizing: border-box;
+    gap: 4px;
+    padding-inline: 3px 4px;
+  }
+  html:not([data-kq-touch]) .kq-dock-vitals:has(.kqf-nut:not([hidden])) .kqp-q-icon {
+    display: none;
+  }
+  html:not([data-kq-touch]) .kq-dock-vitals:has(.kqf-nut:not([hidden])) .kqp-q-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   html:not([data-kq-touch]) .kq-hud :is(.kq-oil, .kq-stance) {
     bottom: 14px;
   }
@@ -792,25 +813,14 @@ html[data-kq-contrast] .kq-wm-dist {
     padding: 6px 12px;
   }
   html:not([data-kq-touch]) .kq-hud .kq-dock-feed {
-    top: auto;
-    bottom: 102px;
-    max-width: min(220px, 34vw);
+    top: calc(55px + 66px * var(--kq-minimap-slot, 0));
+    bottom: auto;
+    max-width: min(185px, 24vw);
   }
-  /* A burst of ticks must fit in the gap between the minimap and the key prompt. */
-  html:not([data-kq-touch]) .kq-dock-feed .kqq-feed:has(.kqq-fi:nth-child(3)) .kqq-fi {
-    display: block;
-    box-sizing: border-box;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  html:not([data-kq-touch]) .kq-hud .kq-prompt {
-    left: calc((100% + var(--kq-short-left) - var(--kq-short-right)) / 2);
-    bottom: 32px;
-    max-width: calc(100% - var(--kq-short-left) - var(--kq-short-right));
-    font-size: 15px;
-    white-space: normal;
+  /* The newest tick of each kind fits below the map. A payout owns the same reading lane. */
+  html:not([data-kq-touch]) .kq-dock-feed > * > :not(:last-child),
+  html:not([data-kq-touch]) .kq-hud:has(.kq-toasts .kq-notice:not(.kq-notice-out, [hidden])) .kq-dock-feed {
+    display: none;
   }
   html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits]) .kq-root .kq-hud .kq-subtitles {
     left: var(--kq-short-left);
@@ -820,6 +830,11 @@ html[data-kq-contrast] .kq-wm-dist {
     transform: none;
     font-size: calc(18px * var(--sub-scale, 1));
     overflow-wrap: anywhere;
+  }
+  /* A tall payout can reach the lower caption band even when the Bussole has stepped aside. */
+  html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits])
+    .kq-root:has(.kq-toasts .kq-notice:not(.kq-notice-out, [hidden])) .kq-hud .kq-subtitles {
+    right: calc(var(--kq-short-right) + min(185px, 24vw) + 6px);
   }
   html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits]) body:not(.kq-in-combat)
     .kq-root:has(.kq-prompt.show):not(:has(.kqs-dlg.kqs-show)) .kq-hud .kq-subtitles {

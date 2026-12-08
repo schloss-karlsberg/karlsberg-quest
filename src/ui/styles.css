@@ -362,6 +362,14 @@ body {
 .kq-hud:not([data-kq-mode='combat']) .kq-tl.kq-tl-tight .kqq-tracker:has(.kqq-lead) .kqq-to:not(.kqq-lead) {
   display: none;
 }
+/* Keep side quest titles when they fit. In a shorter lane the tracked instruction
+   has the available height to itself. */
+.kq-hud:not([data-kq-mode='combat']) .kq-tl.kq-tl-priority .kqq-tracker:has(.kqq-lead) .kqq-tq:not(:has(.kqq-lead)),
+.kq-tl.kq-tl-priority .kqq-tracker:not(:has(.kqq-lead)) .kqq-tq ~ .kqq-tq,
+.kq-tl.kq-tl-priority .kqq-hint,
+.kq-tl.kq-tl-lead-only .kqq-tq:has(.kqq-lead) .kqq-tq-title {
+  display: none;
+}
 .kq-hud[data-kq-mode='staged'] .kq-tl > *:not(.kq-era-label),
 .kq-hud[data-kq-mode='staged'] .kq-dock-feed {
   opacity: 0;

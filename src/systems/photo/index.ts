@@ -946,7 +946,7 @@ class Photo {
     const own = c.getBoundingClientRect();
     if (!own.width) return;
     const blockers: Box[] = [];
-    const sel = '.kqs-dlg.kqs-show, .kq-touch:not(.kq-hidden) :is(.kq-t-btn, .kq-t-stick, .kq-t-stick-ghost), .kq-minimap, .kq-dock-vitals, .kqq-tracker, .kq-prompt.show';
+    const sel = '.kqs-dlg.kqs-show, .kq-touch:not(.kq-hidden) :is(.kq-t-btn, .kq-t-stick, .kq-t-stick-ghost), .kq-minimap, .kq-dock-vitals, .kqq-tracker, .kq-prompt.show, .kq-subtitles .line';
     for (const el of this.ctx.ui.root.querySelectorAll<HTMLElement>(sel)) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
