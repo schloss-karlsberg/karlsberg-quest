@@ -184,7 +184,7 @@ export const AREA_RULES: readonly AreaRule[] = [
     why: 'progression',
   },
   { paths: ['src/systems/quelle/**'], run: [handoffs, 'chapter-k1', 'chapter-k2', 'chapter-k3', 'chapter-k4', 'quelle', 'chapter-k1-quelle', 'chapter-prolog', 'tour-slice', 'touch', 'scenery', 'story', 'integration'], why: 'Karlsbergquelle' },
-  { paths: ['src/systems/scenery/**'], run: [handoffs, 'scenery', 'bauwagen', 'setpieces', 'world', 'court', 'readability', 'chapter-k1-disguise', 'flaschen', 'perf'], why: 'scenery' },
+  { paths: ['src/systems/scenery/**'], run: [handoffs, 'scenery', 'bauwagen', 'setpieces', 'festsaal-choice', 'world', 'court', 'readability', 'chapter-k1-disguise', 'flaschen', 'perf'], why: 'scenery' },
   { paths: ['src/systems/skills/**'], run: ['skills', 'progression', 'pacing', 'pol-flow', 'photo', 'minimap', 'combat-variety', 'hunt-ext', 'chapter-k4', 'integration'], why: 'skills' },
   { paths: ['src/systems/survey/**', 'src/systems/tools/**'], run: ['skills', 'touch', 'world', 'photo', 'party', 'chronik', 'minimap', 'chapter-k3', 'integration'], why: 'survey tools' },
   { paths: ['src/systems/travel/**'], run: ['travel-paths', 'travel-session', 'world', 'court', 'bauwagen', 'minimap', 'pacing', 'party', 'photo', 'skills', 'chronik'], why: 'fast travel and Wegweiser' },

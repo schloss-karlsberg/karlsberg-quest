@@ -1427,7 +1427,8 @@ Round-4 (polish: set dressing) integration rules:
   leaves or its era ends, and is not drawn beyond the people draw limit (`drawnAt`, 60 m / back at
   58 m). A model that fails to load is a capsule. Ghost (`figure.ts` `GhostFigure`, below) is the
   deliberate apparition and the only look that kneels (`kneels`); the story uses it once, for the
-  old Pikeur at the kennel today (k4_13). `kq.npc.list()` reports each figure's `look`.
+  old Pikeur at the kennel today (k4_13). `kq.npc.list()` reports each figure's `look`, and `lens`:
+  what the third-person lens leaves of a solid body (1 = whole; `e2e/festsaal-choice.spec.ts`).
 - `npc:spawn {npc, x, z, era?, yaw?, chapter?, topics?, mood?, room?, y?, pose?}` / `npc:despawn {npc}`
   (`pose: 'kneel'`: down on one knee — legs folded in the figure shader (`uKneel`), the figure
   lowered by the knee height; asked about `namen` he scratches the hound before him)

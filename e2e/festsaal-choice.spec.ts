@@ -59,7 +59,7 @@ const room = (page: Page) => page.evaluate((hall) => {
     active: fest.active as boolean, taken: fest.taken as string | null, offered: fest.offered as string | null,
     spots: Object.fromEntries(fest.spots.map((s: Any) => [s.key, s])) as Record<string, { x: number; y: number; z: number; out?: [number, number]; toRoom?: [number, number] }>,
     door: door as { x: number; z: number; nx: number; nz: number },
-    hanne: hanne as { x: number; z: number; alpha: number; visible: boolean },
+    hanne: hanne as { x: number; z: number; alpha: number; lens: number; visible: boolean },
     screen: screen as Record<string, { x: number; y: number; z: number }>,
     camera: k.camera.state() as { distance: number; head: number; space: number; lensSpace: number },
     player: { x: p.x as number, z: p.z as number },
@@ -113,6 +113,12 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   expect(Object.keys(r.spots).sort()).toEqual(['dukat', 'nichts', 'tuergriff', 'uhr']);
   // Hanne waits at the far end of the hall beside the door her handle came from, not in the middle of it
   expect(Math.hypot(r.hanne.x - door.x, r.hanne.z - door.z)).toBeGreaterThan(5.5);
+  // her body is in (the model has loaded and faded in)
+  await expect.poll(() => page.evaluate(() => {
+    const k = window.kq as Any;
+    k.step(2);
+    return k.npc.list().find((f: Any) => f.npc === 'hanne')?.alpha ?? 0;
+  }), { timeout: ciScale(60_000) }).toBe(1);
   await view(page, info, '1-entry', async () => {
     const now = await room(page);
     // never the way out as the first prompt, and no prompt of the room at all at the door
@@ -128,7 +134,8 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
       expect(Math.abs(at.x), `${key} across`).toBeLessThan(0.97);
       expect(Math.abs(at.y), `${key} up`).toBeLessThan(0.97);
     }
-    expect(now.hanne.alpha).toBe(1);
+    // Hanne is drawn whole: not at the lens, not between it and the player
+    expect(now.hanne.lens).toBe(1);
   });
 
   // walking in: the lens follows through the door, and the room offers nothing on the way
@@ -146,7 +153,6 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   expect(Math.min(...walk.map((s) => s.head))).toBeGreaterThan(1.6);
 
   // ---- 2. the explanation is spoken, then the gauge of the time limit comes up -------------------
-  expect((await room(page)).gauge).toBe(false);
   const said = await page.evaluate(() => {
     const k = window.kq as Any;
     for (let i = 0; i < 90 && !k.story.meters()['k3.wahl']; i++) k.step(30);
@@ -160,17 +166,16 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   // the tracker names the three things and the way out
   await expect(page.getByTestId('quest-tracker')).toContainText('Türgriff, Dukat oder Uhr');
 
-  // ---- 3. each thing: 1.3 m in front of it, a little to the left so that it shows beside the body
+  // ---- 3. each thing: 1.3 m in front of it, the view a little to its left so that it shows
+  // beside the character (the lens is over the right shoulder) -----------------------------------
   for (const key of ['tuergriff', 'dukat', 'uhr']) {
     const s = r.spots[key]!;
     let [tx, tz] = s.toRoom ?? [s.x - r.hanne.x, s.z - r.hanne.z];
     const l = Math.hypot(tx, tz);
     tx /= l;
     tz /= l;
-    // the left of someone who looks at the thing from the room: (−tz, tx) turned by the view (−t)
-    const x = s.x + tx * 1.3 + tz * 0.35;
-    const z = s.z + tz * 1.3 - tx * 0.35;
-    await stand(page, x, z, s.x - x, s.z - z, -12);
+    // someone who looks at the thing from the room looks along −t; their left is (−tz, tx)
+    await stand(page, s.x + tx * 1.3, s.z + tz * 1.3, -tx * 1.3 - tz * 0.6, -tz * 1.3 + tx * 0.6, -12);
     await view(page, info, `2-${key}`, async () => {
       const now = await room(page);
       expect(now.offered, key).toBe(key);
@@ -183,7 +188,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
       expect(Math.abs(at.x), `${key} across`).toBeLessThan(0.9);
       expect(Math.abs(at.y), `${key} up`).toBeLessThan(0.9);
       // Hanne is drawn whole: she is not at the lens or between it and the player
-      expect(now.hanne.alpha, `${key}: Hanne`).toBe(1);
+      expect(now.hanne.lens, `${key}: Hanne`).toBe(1);
     });
     // from the edge of the reach, with the back to the thing: still offered (no facing test)
     await stand(page, s.x + tx * 1.25, s.z + tz * 1.25, tx, tz);

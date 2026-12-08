@@ -32,6 +32,10 @@ export class SolidFigure implements NpcFigure {
   private near = true;
   /** Smoothed lens fade (1 = whole; look.ts `lensFade`). */
   private lensK = 1;
+  /** How much of the body the lens leaves (1 = whole; `lensFade`): pressed against the camera or between it and the player it thins away. */
+  get lens(): number {
+    return this.lensK;
+  }
 
   constructor(readonly look: NpcLook) {
     this.object.name = `npc-${look.id}`;

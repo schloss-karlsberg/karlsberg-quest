@@ -119,7 +119,8 @@ declare module '../../core/state' {
 
 export interface NpcHooks {
   /** y = the floor the figure stands on (its storey inside the palace). */
-  list(): { npc: string; x: number; z: number; y: number; era: string; visible: boolean; alpha: number; dist: number; bound: string | null; look: 'solid' | 'ghost' }[];
+  /** `alpha`: the appear / leave fade; `lens`: what the third-person lens leaves of a solid body (1 = whole). */
+  list(): { npc: string; x: number; z: number; y: number; era: string; visible: boolean; alpha: number; lens: number; dist: number; bound: string | null; look: 'solid' | 'ghost' }[];
   spawn(p: NpcPlacement): void;
   despawn(npc: string): void;
   /** Open the conversation with an NPC (ignores the distance). */
@@ -990,6 +991,7 @@ class NpcRuntime {
             era: f.p.era,
             visible: this.visible(f),
             alpha: f.fig.alpha,
+            lens: f.fig instanceof SolidFigure ? f.fig.lens : 1,
             dist: Math.hypot(this.ctx.player.position.x - b.x, this.ctx.player.position.z - b.z),
             bound: this.person(npc)?.id ?? null,
             look: f.fig.kind,

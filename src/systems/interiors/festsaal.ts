@@ -268,6 +268,8 @@ interface Marks {
 export class FestsaalObjects {
   readonly group = new Group();
   private items: ({ spot: FestsaalSpot; obj: Object3D } & Marks)[] = [];
+  /** The spots of `items`, kept as a list: the fixed step reads them without allocating. */
+  private spotList: FestsaalSpot[] = [];
   private tex: CanvasTexture | null = null;
   /** Shared by the three things, built with them and freed with them. */
   private beamMat: SpriteMaterial | null = null;
@@ -293,7 +295,7 @@ export class FestsaalObjects {
   }
 
   spots(): FestsaalSpot[] {
-    return this.items.map((i) => i.spot);
+    return this.spotList.slice();
   }
 
   show(spots: FestsaalSpot[]): void {
@@ -334,6 +336,7 @@ export class FestsaalObjects {
       }
       this.group.add(obj);
       this.items.push({ spot, obj, ...marks });
+      this.spotList.push(spot);
     }
     if (!this.group.parent) this.ctx.scene.add(this.group);
   }
@@ -360,6 +363,7 @@ export class FestsaalObjects {
     this.ringGeo?.dispose();
     this.beamMat = this.ringMat = this.ringGeo = null;
     this.items = [];
+    this.spotList = [];
     this.setPrompt(null);
   }
 
@@ -400,13 +404,15 @@ export class FestsaalObjects {
     const p = pl.position;
     // on the things' storey (the hall is on the upper floor; the Kabinett lies under it)
     const here = Math.abs(this.items[0]!.spot.floor - p.y) <= 1.6;
-    const exit = this.items.find((i) => i.spot.key === 'nichts')?.spot;
-    if (here && !this.beenIn && (!exit || Math.hypot(exit.x - p.x, exit.z - p.z) > EXIT_AFTER)) this.beenIn = true;
+    if (here && !this.beenIn) {
+      const exit = this.spotList.find((spot) => spot.key === 'nichts');
+      if (!exit || Math.hypot(exit.x - p.x, exit.z - p.z) > EXIT_AFTER) this.beenIn = true;
+    }
     if (!here || pl.frozen || pl.flying || this.ctx.input.enabled === false || this.ctx.ui.modals.count > 0) {
       this.setPrompt(null);
       return;
     }
-    const best = festsaalOffer(this.spots(), p.x, p.z, -Math.sin(pl.yaw), -Math.cos(pl.yaw), this.beenIn);
+    const best = festsaalOffer(this.spotList, p.x, p.z, -Math.sin(pl.yaw), -Math.cos(pl.yaw), this.beenIn);
     this.setPrompt(best);
     if (best && this.ctx.input.consumePress('listen')) this.take(best);
   }
