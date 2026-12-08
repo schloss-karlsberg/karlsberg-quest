@@ -16,6 +16,8 @@ import { MemoryStorage, SAVE_KEY, SaveManager } from '../src/core/save';
 import { createInitialState, deserializeState, GameStateStore, type GameState } from '../src/core/state';
 import { Player } from '../src/player/player';
 import { STANCES } from '../src/player/stance';
+import { createDeer, stepDeerHerd, type Deer } from '../src/systems/animals/deer';
+import { toRequest } from '../src/systems/animals/types';
 import barks from '../src/systems/barks';
 import { COAT_REACH, LIESE, toWorld } from '../src/systems/bleiche/layout';
 import chronik from '../src/systems/chronik';
@@ -821,6 +823,127 @@ it('introduces Nikel Pfeiffer before Marlene mentions the street named after him
   for (let step = 0; step < 160; step++) game.tick(0.25);
   expect(game.dialogue().shown().filter(id => id.startsWith('marlene.k2.') && !id.endsWith('.morgen')))
     .toEqual(['marlene.k2.pfeiffer', 'marlene.k2.rohrbach']);
+});
+
+it('shows the shipped lantern and return instruction once when a receipt arrives during it', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.flags['k1.b'] = true;
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_3' };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const hud = { inAction: false, holdToast: noop, closeToast: noop, showToast: vi.fn<(text: string, kind?: string) => void>() };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  const lampTips = () => hud.showToast.mock.calls.filter(([text]) => String(text).startsWith('Die Laterne brennt nicht ewig'));
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  game.events.emit('game:start', { resumed: true });
+  for (let frame = 0; frame < 500 && !lampTips().length; frame++) {
+    game.tick(0.1);
+    cards.tick(0.1);
+  }
+  expect(lampTips()).toHaveLength(1);
+  cards.enqueueToast('Gezählt: 19 Häuschen', 2600, undefined, 'receipt');
+  for (let frame = 0; frame < 140; frame++) {
+    game.tick(0.1);
+    cards.tick(0.1);
+  }
+  expect(lampTips()).toHaveLength(1);
+  expect(hud.showToast).toHaveBeenCalledWith('Gezählt: 19 Häuschen', 'receipt');
+});
+
+it('teaches crouching on the last tour leg before a standing player can flush the shipped doe', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  const dialogue = game.dialogue();
+  const herd: Deer[] = [];
+  game.events.on('animal:request', (action) => {
+    const req = toRequest(action);
+    if (req?.op === 'spawn' && req.kind === 'reh' && req.id === 'ricke') herd.push(createDeer(req));
+  });
+  const player = new Player({
+    heightAt: () => 0, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity,
+    bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+    coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+  }, game.ctx.input, game.events);
+  Object.assign(game.ctx, { player });
+  Object.assign(game.ctx.input, { isDown: (action: string) => action === 'forward' });
+  dialogue.goto('tour', 't9');
+  for (let frame = 0; frame < 100 && !herd.length; frame++) game.tick(0.1);
+  expect(herd).toHaveLength(1);
+  const doe = herd[0]!;
+  player.teleport(doe.x, doe.z + 75, 0);
+  let promptedAt = -1;
+  let flightAt = -1;
+  for (let frame = 0; frame < 1500 && flightAt < 0; frame++) {
+    player.update(1 / 60);
+    game.tick();
+    if (promptedAt < 0 && game.prompt.mock.calls.some(([, text]) => typeof text === 'string' && text.startsWith('Geduckt heran'))) promptedAt = frame;
+    const events = stepDeerHerd(herd, 1 / 60, {
+      player: { x: player.position.x, z: player.position.z, speed: player.stats.speed, stance: player.stance },
+    });
+    if (events.some((event) => event.type === 'animal:fled')) flightAt = frame;
+  }
+  expect(flightAt).toBeGreaterThan(0);
+  expect(promptedAt).toBeGreaterThanOrEqual(0);
+  expect(promptedAt).toBeLessThan(flightAt);
+});
+
+it('lets the Imhoff lines finish before showing queued chestnut and staff tips at the Weiher', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't12' };
+  const game = await boot(initial);
+  const dialogue = game.dialogue();
+  const hud = {
+    inAction: false, holdToast: noop, closeToast: noop,
+    showToast: vi.fn((text: string) => {
+      if (/Sammle fünf|Stab/.test(text)) expect(dialogue.state().dialogue).toBeNull();
+    }),
+  };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  cards.dialogueOpen = () => game.storyLayer.byTestId('dialogue')?.classList.contains('kqs-show') === true;
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('item:pickup', { item: 'item.kastanie', count: 1, total: 1 });
+  game.events.emit('npc:arrived', { npc: 'imhoff', at: 'weiher', route: 'p-fuehrung', skipped: false });
+  // The cut hint comes from the forage system after its wait for a gap in speech.
+  const { cutHintText } = await import('../src/systems/forage');
+  for (let frame = 0; frame < 550; frame++) {
+    if (frame === 120) cards.enqueueToast(cutHintText(game.ctx.input), 7000);
+    game.tick(0.1);
+    cards.tick(0.1);
+  }
+  expect(dialogue.shown()).toContain('imhoff.t.station3c');
+  expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining('Sammle fünf'));
+  expect(hud.showToast).toHaveBeenCalledWith(cutHintText(game.ctx.input));
+});
+
+it.each(['leuchten', 'dunkel'] as const)('starts the spring greeting before the %s lantern callback', async (choice) => {
+  const initial = createInitialState();
+  initial.flags['flag.k2_tor'] = choice;
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_12' };
+  const game = await boot(initial, { reducedMotion: true });
+  const dialogue = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  for (let frame = 0; frame < 250; frame++) game.tick(0.1);
+  const callback = choice === 'leuchten' ? 'laub.k2.tor_licht' : 'laub.k2.tor_dunkel';
+  expect(dialogue.shown().filter((id) => id === 'marlene.k2.abend' || id === callback))
+    .toEqual(['marlene.k2.abend', callback]);
+});
+
+it('offers the shipped Matthes question only once Hanne’s quest is accepted', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_3' };
+  const game = await boot(initial, { withChronik: true });
+  game.initQuests();
+  const lines = talkLines(game.ctx.content.dialogue.values(), 'soll', 'k1');
+  const topics = () => availableTopics(lines, 'soll', 'k1', {
+    era: '1789', chapter: 'k1', beat: 'k1_3', flags: game.state.state.flags,
+  });
+  game.events.emit('quest:command', { op: 'offer', id: 'q.k1.lohn' });
+  expect(topics()).not.toContain('matthes');
+  game.events.emit('quest:accept', { id: 'q.k1.lohn', npc: 'hanne' });
+  expect(topics()).toContain('matthes');
+  game.events.emit('npc:talk', { chapter: 'k1', npc: 'soll', topic: 'matthes' });
+  expect(game.state.state.systems.quests?.quests['q.k1.lohn']?.counts.soll).toBe(1);
 });
 
 it('holds Laub’s Küchenhof directions before the next speaker on Continue', async () => {

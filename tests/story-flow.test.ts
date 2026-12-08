@@ -432,12 +432,12 @@ describe('chapter content using the flow features', () => {
     ['leuchten', 'laub.k2.tor_licht'],
     ['dunkel', 'laub.k2.tor_dunkel'],
   ])('k2: the Pikeur callback reflects the confirmed gate choice %s', (answer, line) => {
-    const { engine, runs } = engineWith(k2);
-    engine.goto('k2', 'k2_12');
-    engine.tick(1, env({
-      flags: { 'flag.k2_tor': answer },
-    }));
-    expect(runs.flatMap((run) => run.texts).filter((text) => text.startsWith('laub.k2.tor_'))).toEqual([line]);
+    const spring = k2.beats.find((beat) => beat.id === 'k2_12')!;
+    const flags = { 'flag.k2_tor': answer };
+    const lines = spring.enter!.filter((action) => action.do === 'say' &&
+      (!action.until || !evaluate(action.until, env({ flags }), {}, '', 0)));
+    expect(lines.map((action) => action.do === 'say' && action.line))
+      .toEqual(['marlene.k2.abend', line]);
   });
 
   it('k1: the guard warns a runner once at the 1789 Ehrenhof and stays quiet on Continue', () => {

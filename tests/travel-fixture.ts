@@ -11,7 +11,7 @@ import { DEFAULT_BINDINGS, type Input } from '../src/player/input';
 import { Player } from '../src/player/player';
 import travel, { type TravelHooks } from '../src/systems/travel';
 
-export function setupTravel() {
+export function setupTravel(waterDepth?: (x: number, z: number) => number) {
   const events = new EventBus();
   const state = new GameStateStore(createInitialState());
   const keys = new Set<string>();
@@ -27,7 +27,7 @@ export function setupTravel() {
     heightAt: ground.heightAt,
     collide: (x, z) => ({ x, z, hit: false }),
     bounds: () => ({ x0: -3000, x1: 3000, z0: -3000, z1: 3000 }),
-    surfaceAt: () => 'meadow', coverAt: () => 0, canFly: () => true,
+    surfaceAt: () => 'meadow', coverAt: () => 0, canFly: () => true, waterDepth,
   }, input as unknown as Input, events);
   player.teleport(-2000, -2000);
   player.writeState(state.mutable.player);

@@ -1234,7 +1234,7 @@ class StoryRuntime {
               ctx.state.update((s) => (s.flags[onceFlag] = true), 'story');
             }
             return action ? a.text.replace('{key}', actionLabel(ctx.input, action)) : a.text;
-          }, a.receipt ? 'receipt' : undefined, valid);
+          }, a.receipt ? 'receipt' : onceFlag ? 'instruction' : undefined, valid);
           return;
         }
         const text = a.text.includes('{')

@@ -232,8 +232,10 @@ Leftovers from the review of round twenty (TASK-241).
   spawn point before the mist rose).
 - **No loot from training enemies (R21-2).** Enemy groups whose id starts with `tour.` drop
   nothing (`isTrainingGroup`).
-- **Deer (R21-4).** See the deer stop above: the stop moves on within about 25 s of a flight,
-  and the chestnut prompt does not come after one.
+- **Deer (R21-4).** The crouch prompt appears on the approach at 70 m, before the doe’s
+  notice radius. The photo stop moves on within about 25 s of a flight, and the chestnut
+  prompt does not come after one.
+- **Weiher (R21).** The chestnut and staff tips wait for the gap after Imhoff’s station talk.
 - **Group photo (R21-5).** The gathered group forms its half circle towards the visitor and Gerold
   turns to them. Three stars need the group seen from the front (the lens within 80° of Gerold's
   facing) and at least 60 % of the visitors in the frame; otherwise the shot keeps two stars and

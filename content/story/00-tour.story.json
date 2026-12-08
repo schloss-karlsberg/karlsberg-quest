@@ -271,6 +271,13 @@
         { "do": "loot", "id": "tour.kastanie.17", "item": "item.kastanie", "x": 652.8, "z": -695.3, "era": "today", "group": "tour.kastanien" },
         { "do": "loot", "id": "tour.kastanie.18", "item": "item.kastanie", "x": 660.4, "z": -690.1, "era": "today", "group": "tour.kastanien" }
       ],
+      "on": [
+        {
+          "id": "reh-naht",
+          "when": { "all": [{ "stance": "stand" }, { "enter": { "x": 698, "z": -773, "r": 70, "era": "today" } }] },
+          "do": [{ "do": "prompt", "action": "crouch", "until": { "any": [{ "stance": "crouch" }, { "stance": "prone" }] }, "text": "Geduckt heran. Wenn die Ricke schaut, stillhalten.", "touch": "Geduckt anpirschen" }]
+        }
+      ],
       "complete": { "event": "npc:arrived", "match": { "npc": "imhoff", "at": "reh" } }
     },
     {

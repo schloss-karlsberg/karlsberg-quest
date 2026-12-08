@@ -2,10 +2,15 @@ import { Scene } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import type { Era } from '../src/core/era';
+import type { Input } from '../src/player/input';
+import { Player } from '../src/player/player';
+import k3Story from '../content/story/03-kapitel-3.story.json';
+import { t } from '../src/i18n';
 import { EventBus } from '../src/core/events';
 import { createInitialState, deserializeState, GameStateStore, serializeState } from '../src/core/state';
 import menagerie from '../src/systems/menagerie';
 import { CASSOWARY, DROMEDARY, JAGUAR, Menagerie, type MenagerieEvent, type MenageriePlayer, createAnimals, groupId } from '../src/systems/menagerie/logic';
+import type { StoryFile } from '../src/systems/story/types';
 import { createStorySlice, StoryEngine } from '../src/systems/story/engine';
 import { loadBundledStories, storiesInPlay } from '../src/systems/story/stories';
 
@@ -246,6 +251,40 @@ function runtime(era: Era, save = createInitialState()) {
   } as unknown as GameContext;
   return { state, events, worldEra, ctx };
 }
+
+it('identifies the growl from the shipped jaguar while no pack is chasing', () => {
+  const cue = (k3Story as StoryFile).beats.flatMap((beat) => beat.enter ?? [])
+    .find((a) => a.do === 'cue' && a.id === 'menagerie:spawn' && a.data?.animal === 'jaguar');
+  if (cue?.do !== 'cue') throw new Error('Missing jaguar cue');
+  vi.stubGlobal('document', { createElement: () => ({ style: {}, remove() {} }) });
+  vi.stubGlobal('window', {});
+  try {
+    const { ctx, events } = runtime('1793-07');
+    const subtitle = vi.fn();
+    Object.assign(ctx, { t });
+    Object.assign(ctx.world, { surfaceAt: () => 'meadow', collider: { enabled: false, solidAt: () => false }, heightfield: { slopeDeg: () => 0 } });
+    Object.assign(ctx.ui, { hud: { subtitle } });
+    Object.assign(ctx.settings.state, { subtitles: true });
+    const visitor = new Player({
+      heightAt: () => 0, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity,
+      bounds: () => ({ x0: 0, x1: 2000, z0: -2000, z1: 2000 }),
+      coverAt: () => 0, surfaceAt: () => 'meadow', canFly: () => false,
+    }, { isDown: () => false, wasPressed: () => false } as unknown as Input, events);
+    visitor.teleport(1282, -1418);
+    Object.assign(ctx, { player: visitor });
+    menagerie.init(ctx);
+    events.emit('story:cue', { id: 'menagerie:spawn', data: cue.data });
+    for (let frame = 0; frame < 60; frame++) {
+      Object.assign(ctx.loop, { time: (frame + 1) * DT });
+      visitor.update(DT);
+      menagerie.update(DT);
+    }
+    expect(subtitle).toHaveBeenCalledWith(null, '[Der Jaguar knurrt]', expect.any(Number));
+  } finally {
+    menagerie.dispose();
+    vi.unstubAllGlobals();
+  }
+});
 
 describe('jaguar save round-trip', () => {
   const cue = { id: 'menagerie:spawn', data: { id: 'k3.jaguar', animal: 'jaguar', x: 1276, z: -1418, era: '1793-07' } };
