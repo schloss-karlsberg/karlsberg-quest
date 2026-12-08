@@ -5,6 +5,8 @@ import k3Story from '../content/story/03-kapitel-3.story.json';
 import k1Story from '../content/story/01-kapitel-1.story.json';
 import k2Story from '../content/story/02-kapitel-2.story.json';
 import type { Era } from '../src/core/era';
+import { EventBus } from '../src/core/events';
+import { createInitialState, GameStateStore } from '../src/core/state';
 import { MemoryStorage, SaveManager } from '../src/core/save';
 import { GROUND, GROUND_NAMES } from '../src/data/types';
 import { t } from '../src/i18n';
@@ -12,7 +14,6 @@ import { PATROL_SNIFF } from '../src/systems/hunt/sniff';
 import { Rng, hashSeed } from '../src/systems/hunt/rng';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import hunt from '../src/systems/hunt';
-import interiors from '../src/systems/interiors';
 import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
@@ -21,6 +22,9 @@ import { classAt } from '../src/world/heightfield';
 import { authoredMarker, follow, grounds, questMarker, type Spot, within } from './campaign-wayfinding-fixture';
 import { explorationSession } from './exploration-fixture';
 import { loadWorldData } from './world-data';
+
+// The seeds share static terrain and collision geometry. Each crossing gets a new event bus and game state.
+let terrainFixture: ReturnType<typeof grounds> | null = null;
 
 function activeHunt(era: Era, extraSet?: string, withInteriors = true) {
   const { element } = explorationSession();
@@ -32,7 +36,7 @@ function activeHunt(era: Era, extraSet?: string, withInteriors = true) {
     querySelectorAll: () => [],
   });
   vi.stubGlobal('CSS', { escape: (s: string) => s });
-  const w = grounds(era, false, extraSet, withInteriors);
+  const w = terrainFixture ??= grounds(era, false, extraSet, withInteriors);
   const ctx = w.interiorContext;
   const terrain = loadWorldData();
   const ground = (x: number, z: number) => classAt(terrain.grid, terrain.ground, x, z);
@@ -43,9 +47,13 @@ function activeHunt(era: Era, extraSet?: string, withInteriors = true) {
     surfaceAt: (x: number, z: number) => era === 'today' && terrain.pathAt(x, z) > 0.3
       ? 'gravel' : GROUND_NAMES[ground(x, z)] ?? 'meadow',
   });
+  const initial = createInitialState();
+  initial.era = era;
+  const state = new GameStateStore(initial);
+  const events = new EventBus();
   const loop = { tick: 0, time: 0 };
   Object.assign(ctx, {
-    t, save: new SaveManager(ctx.state, new MemoryStorage(), ctx.events), loop, camera: new PerspectiveCamera(), pause: { paused: false, reasons: new Set() },
+    t, state, events, save: new SaveManager(state, new MemoryStorage(), events), loop, camera: new PerspectiveCamera(), pause: { paused: false, reasons: new Set() },
     systems: { get: (id: string) => id === 'story' }, audio: { bus: () => null, noise: () => null },
   });
   Object.assign(ctx.data, { paths: terrain.graph });
@@ -163,13 +171,13 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
   const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace };
   hunt.dispose();
   quests.dispose();
-  interiors.dispose();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
   return result;
 }
 
 afterEach(() => {
+  terrainFixture = null;
   hunt.dispose();
   quests.dispose();
   vi.unstubAllGlobals();

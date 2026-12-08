@@ -196,8 +196,8 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
     k.hunt!.placeInView(0, 10, 125);
     k.step(45);
   }, ALLEE);
-  expect(await meterState(page)).toMatchObject({ cue: 'sniff', label: 'Schnüffelt · still', pulse: false });
   await drawOnce(page);
+  expect(await meterState(page)).toMatchObject({ cue: 'sniff', label: 'Schnüffelt · still', pulse: false });
   await expect(page.locator('.kq-hunt-nose')).toBeVisible();
   await expect(page.locator('.kq-subtitles .line').filter({ hasText: '[Schnüffeln]' })).toHaveCount(1);
   await check(page, info, 'sniff', sizes, true);

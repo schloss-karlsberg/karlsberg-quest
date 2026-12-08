@@ -911,7 +911,10 @@ plus a seeded delay before another. Gentle mode uses a 1.5-second sniff and a mi
 A crouched, dark player moving faster than 0.2 m/s within 14 m can draw the same three-second
 growl as before. Walls block the sniff and a prone player can keep crawling. Staff strikes
 and combat impacts within 20 m of a hound draw one growl per continuous fight. The required
-Zwinger Streuner encounter has a quiet area around its authored ground.
+Zwinger Streuner encounter has a quiet area around its authored ground. Paired runs over
+15 seeds per patrol produced zero catches and zero growls when the player stopped on the
+announcement. Continuing through the sniff warned in all 60 runs, and the attentive routes
+took about 7–8% longer. The upright and lit routes kept their prior outcomes.
 
 Retrying the Karlslust from the Tschifflik terrace leads back to the
 Schwanenweiher before restarting the same patrol and route to the Rondell; the

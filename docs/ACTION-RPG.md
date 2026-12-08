@@ -2266,3 +2266,18 @@ The kennel release and the 1796 lie-down keep their own rules.
 | February | Diane | 1473/−570 to 1477/−573 |
 | July garden | Sultan | 1299/−1228 to 1301/−1232 |
 | Zwinger | Diane | 1273/−1460 to 1276/−1462 |
+
+Over 15 paired seeds per marked approach, each attentive walk finished without a growl or
+capture. Walking through the cue drew a growl in every run. The ordinary rules let the
+still-crouched walker escape these samples even when they ignored that growl. A late stop
+(0.6 seconds into the active sniff) drew the same warning and ended without a capture.
+Upright walkers who answered their growls reached every marker. A lit lantern was caught
+in all 15 seeds of each route before and after the change. One random-stop Zwinger run
+hit the 210-second test limit after a warning.
+
+| Attentive crossing | Mean before (s) | Mean with sniff (s) |
+| --- | ---: | ---: |
+| Karlslust | 59.2 | 64.2 |
+| February | 59.8 | 64.8 |
+| July garden | 74.8 | 79.8 |
+| Zwinger | 133.2 | 142.0 |

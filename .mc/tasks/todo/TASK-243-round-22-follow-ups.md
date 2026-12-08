@@ -44,6 +44,11 @@ updated: 2026-12-08
 
 ## Z3 patrol follow-up
 
+The four sneak patrols gained the sniff cue and nearby combat warning. Paired marked-route
+tests over 15 seeds per patrol reported no captures or growls when the player stopped on the
+announcement and a growl in all 60 uninterrupted crouched runs. The Zwinger Streuner encounter
+keeps its required fight clear of the new noise warning.
+
 - [ ] Design a kennel-specific tell at the gate. The pen and its seven hounds use a scripted
   release with no capture. A patrol warning there would punish approaching the required latch.
   A positional sniff or growl could add tension if it leaves the latch and release available.
