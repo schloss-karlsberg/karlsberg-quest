@@ -1142,7 +1142,7 @@
     {
       "id": "laub.k2.sichern",
       "speaker": "laub",
-      "text_de": "Wenn Sie jetzt zurückgehen, behalten Sie, was Sie gefunden haben. Wenn Sie bleiben, sehen Sie die Abfahrt. Ich würde zurückgehen. Ich bin damals geblieben.",
+      "text_de": "Die Wagen stehen noch da. Gehen wir hin, bevor sie abfahren. Damals bin ich stehen geblieben. Diesmal möchte ich sehen, wer ihnen leuchtet.",
       "trigger": {
         "event": "clue:found",
         "id": "clue.k2.abschied"
@@ -1274,20 +1274,13 @@
     {
       "id": "jost.k2.03",
       "speaker": "jost",
-      "text_de": "Die Reiter wollten einen aus dem Dorf, der sie führt. Hätte er ja machen können. Für Geld. Hat er nicht.",
+      "text_de": "Für Geld hätte er ihnen den Weg zeigen können. Hat er nicht. Ich hätte mich auch nicht getraut.",
       "trigger": {
         "event": "npc:talk",
         "npc": "jost",
         "chapter": "k2",
         "topic": "fuehrer"
-      },
-      "sources": [
-        {
-          "url": "https://archive.org/details/eindeutschermale00mann",
-          "label": "M1910: Mannlich, Ein deutscher Maler und Hofmann (hg. Stollreither, 1910)",
-          "note": "P · S. 423: „einen Führer verlangt“"
-        }
-      ]
+      }
     },
     {
       "id": "echo.k2.fackeln.01",

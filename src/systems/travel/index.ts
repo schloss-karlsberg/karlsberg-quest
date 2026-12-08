@@ -457,6 +457,7 @@ class Travel {
       // tip on the first one) would name a place far behind at the arrival (round thirteen R13-11:
       // „Karlsbergquelle“ at the Carlsluster Torhaus). Only a trip that lands does this: a trip cut
       // off by an era shift, a cinematic or a knockout keeps the banners and the tip.
+      if (this.known().some((point) => point.id === id)) this.activate(id, true);
       this.pendingActivations.length = 0;
       if (this.cardBanner && this.card?.dataset.testid === 'travel-card-activated') this.hideCard();
       if (!this.slice.tips.includes('map')) this.slice.tips.push('map');

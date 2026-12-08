@@ -1064,7 +1064,7 @@ class StoryRuntime {
   }
 
   private holdsBarks(): boolean {
-    return this.ctx.canBark?.() === false || this.overlays.holdsLines || inTourArrival(this.slice) ||
+    return this.ctx.canBark?.() === false || this.overlays.holdsLines || this.overlays.choiceOpen || inTourArrival(this.slice) ||
       this.presenter.authoredSpeech || this.queue.some((action) => action.speech) || this.gated.some((action) => action.speech);
   }
 

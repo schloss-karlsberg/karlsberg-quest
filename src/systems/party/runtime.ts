@@ -112,6 +112,7 @@ interface Credits {
   spot: number;
   /** The camera: asked for, playing, or not (rejected / ended / no cinematic system). */
   cam: 'pending' | 'on' | 'off';
+  cameraId: string;
   reduced: boolean;
   /** Where the player stood / looked when the orbit took the camera (movement or look → hand-back). */
   base: Required<PartyPlayer> | null;
@@ -154,14 +155,14 @@ export class PartyRuntime {
     });
     bus.on('cinematic:start', (p: { id: string }) => {
       const c = this.credits;
-      if (p?.id !== CREDITS_CINEMATIC || c?.cam !== 'pending') return;
+      if (c?.cam !== 'pending' || p?.id !== c.cameraId) return;
       c.cam = 'on';
       c.base = this.playerPose();
       this.deps.strip?.camera?.(true);
     });
     bus.on('cinematic:end', (p: { id: string; skipped: boolean }) => {
       const c = this.credits;
-      if (p?.id !== CREDITS_CINEMATIC || !c) return;
+      if (!c || p?.id !== c.cameraId) return;
       const was = c.cam;
       c.cam = 'off';
       this.deps.strip?.camera?.(false);
@@ -330,7 +331,7 @@ export class PartyRuntime {
     const centre = this.party?.layout.centre ?? TF01;
     const plan = creditsPlan(centre, round, lines.length, last);
     const reduced = this.deps.reduced();
-    const c: Credits = { owner: this.slice, plan, t: 0, spot: 0, cam: 'off', reduced, base: null, handedBack: false, nextPass: 0, skipHeld: null };
+    const c: Credits = { owner: this.slice, plan, t: 0, spot: 0, cam: 'off', cameraId: CREDITS_CINEMATIC, reduced, base: null, handedBack: false, nextPass: 0, skipHeld: null };
     this.credits = c;
     this.spotlights.length = 0;
     c.owner.credits = 'playing';
@@ -347,7 +348,8 @@ export class PartyRuntime {
 
   private playCamera(c: Credits, keys: CinematicKey[]): void {
     c.cam = 'pending';
-    const spec: CinematicPlay = { id: CREDITS_CINEMATIC, keys, skippable: false, lockInput: false };
+    c.cameraId = c.nextPass ? `${CREDITS_CINEMATIC}-encore-${c.nextPass}` : CREDITS_CINEMATIC;
+    const spec: CinematicPlay = { id: c.cameraId, keys, skippable: false, lockInput: false };
     this.deps.bus.emit('cinematic:play', spec);
     if (this.credits === c && c.cam === 'pending') c.cam = 'off';
   }
@@ -372,7 +374,7 @@ export class PartyRuntime {
     c.cam = 'off';
     c.handedBack = true;
     this.deps.strip?.camera?.(false);
-    this.deps.bus.emit('cinematic:stop', { id: CREDITS_CINEMATIC });
+    this.deps.bus.emit('cinematic:stop', { id: c.cameraId });
     return true;
   }
 
@@ -388,7 +390,7 @@ export class PartyRuntime {
     this.deps.strip?.hide();
     if (c.cam !== 'off') {
       c.cam = 'off';
-      this.deps.bus.emit('cinematic:stop', { id: CREDITS_CINEMATIC });
+      this.deps.bus.emit('cinematic:stop', { id: c.cameraId });
     }
     this.setQuiet(false);
     return c;

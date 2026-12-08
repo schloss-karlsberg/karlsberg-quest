@@ -855,3 +855,23 @@ it('retires the Strohkarren floor beacon as soon as the real clue is in the Chro
   for (let frame = 0; frame < 60; frame++) quests.frame(0.11);
   expect(kq.quests!.beacons().some((beacon) => beacon.id === marker)).toBe(false);
 });
+
+it('names Hanne on the real afternoon turn-in card', () => {
+  const { events, state, era, start } = setup();
+  const id = 'q.k3.nachmittag';
+  era.current = '1793-07';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const topics = vi.fn();
+  events.on('npc:topics', (payload) => topics(payload));
+  start(false);
+  events.emit('quest:command', { op: 'start', id });
+  const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((definition) => definition.id === id)!;
+  for (const step of quest.objectives.filter((objective) => !objective.optional)) {
+    events.emit('quest:command', { op: 'progress', id, objective: step.id, n: step.count ?? 1 });
+  }
+  expect(topics).toHaveBeenCalledWith(expect.objectContaining({
+    npc: 'hanne', topics: expect.arrayContaining([expect.objectContaining({
+      quest: id, kind: 'turnin', card: expect.objectContaining({ giver: 'Hanne' }),
+    })]),
+  }));
+});

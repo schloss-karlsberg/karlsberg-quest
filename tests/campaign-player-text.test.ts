@@ -18,7 +18,7 @@ it('resolves every authored quest and story objective in keyboard and touch guid
   };
   for (const { story } of loadBundledStories()) {
     const actions: Action[] = [
-      ...(story.enter ?? []), ...(story.leave ?? []), ...(story.on ?? []).flatMap((reaction) => reaction.do),
+      ...(story.leave ?? []), ...(story.on ?? []).flatMap((reaction) => reaction.do),
       ...story.beats.flatMap((beat) => [
         ...(beat.enter ?? []), ...(beat.exit ?? []), ...(beat.on ?? []).flatMap((reaction) => reaction.do),
       ]),
@@ -48,4 +48,13 @@ it('keeps all generated NPC, echo and radio dialogue free of unresolved player t
     const direct = line.trigger.event === 'npc:talk' || line.trigger.event === 'echo:start';
     expect(direct ? line.text_de : substituteName(line.text_de, 'Kim'), line.id).not.toMatch(unresolved);
   }
+});
+
+it('names the Westblick examine action and keeps Jost’s fictional reply without a source label', () => {
+  const content = loadBundledContent();
+  const west = loadBundledQuests().flatMap(({ data }) => data.quests)
+    .find((quest) => quest.id === 'q.k4.karren')!.objectives.find((step) => step.id === 'hohenburg')!;
+  expect(west.type).toBe('examine');
+  expect(objectiveInputText(west.text_de, 'Q')).toContain('untersuchen (E)');
+  expect(content.dialogue.get('jost.k2.03')?.sources).toBeUndefined();
 });

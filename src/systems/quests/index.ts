@@ -634,7 +634,10 @@ class QuestRuntime {
     if (!q) return undefined;
     const r = this.book.slice.replay?.quests[id] ? {} : q.rewards ?? {};
     const facts = new Set([...(q.history ?? []).map((l) => l.fact).filter((f): f is string => !!f), ...(r.codex ?? [])]);
-    const g = giverOf(q);
+    const receiver = turninOf(q);
+    const g = turnin && typeof receiver === 'object'
+      ? ('npc' in receiver ? receiver.npc : receiver.voice)
+      : giverOf(q);
     return {
       title: q.title_de,
       giver: this.ctx.content.speakers.get(g)?.name_de ?? t('common.unknownPerson'),
@@ -889,6 +892,7 @@ class QuestRuntime {
             }
             return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
+          .filter((o) => o.text.trim() !== '')
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)
           .filter((o, _i, all) => first || (!o.done && o === all.find((x) => !x.done))),

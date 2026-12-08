@@ -566,3 +566,15 @@ describe('the outdoor sprint boost', () => {
     expect(player.moveScale).toBeCloseTo(0.7 * 1.45);
   });
 });
+
+it('silently activates the already announced Carlsluster Torhaus when travelling to it', () => {
+  const { state, hooks, events, step } = setupTravel();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_0' };
+  state.mutable.systems.travel!.announced.push('torhaus');
+  const discovered = vi.fn();
+  events.on('travel:activated', discovered);
+  expect(hooks.go('torhaus')).toBe(true);
+  for (let frame = 0; frame < 60; frame++) step(0.1);
+  expect(hooks.points().find((point) => point.id === 'torhaus')).toMatchObject({ activated: true });
+  expect(discovered).not.toHaveBeenCalled();
+});

@@ -926,3 +926,8 @@ like the next required action in the tracker.
 February fills the lantern without lighting it. At the patrol the player stops and gets
 dark and low before the tracker points around the sentries to the hedge. July's firelight
 brief tells the player to leave the lantern off.
+
+The carriage choice stays quiet of idle remarks. Quest turn-in cards name the receiver,
+and travelling to an announced point counts as a quiet first visit. The Hohenburg clue
+asks for an examination. The February debug jump starts at level V without an award card
+and includes two balms and three chestnuts.

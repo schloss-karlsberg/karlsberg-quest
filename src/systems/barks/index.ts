@@ -95,6 +95,7 @@ const NOISE = new Set(['player:step', 'dialogue:say', 'fire:progress', 'oblivion
 
 class BarksRuntime {
   private requests: Request[] = [];
+  private inlineChoice = false;
   private idleT = 0;
   private idleFired = false;
   private echo = false;
@@ -121,6 +122,7 @@ class BarksRuntime {
     this.unwatchState = ctx.state.subscribe((_state, reason) => {
       if (reason !== 'load' && reason !== 'new') return;
       this.requests = [];
+      this.inlineChoice = false;
       this.dialogueUntil = this.curtainUntil = this.introUntil = 0;
       this.onInput();
     });
@@ -136,6 +138,10 @@ class BarksRuntime {
     ev.on('group:resumed', clearWait);
     ev.on('npc:arrived', ({ npc }) => { if (npc === 'imhoff') clearWait(); });
     ev.on('npc:conversation', ({ open }) => (this.conversation = open));
+    ev.on('story:inline-choice', ({ open }) => {
+      this.inlineChoice = open;
+      if (open) this.onInput();
+    });
     ev.on('dialogue:say', ({ text, ms, id }) => {
       // our own barks count as dialogue as well (nothing talks over them)
       this.dialogueUntil = Math.max(this.dialogueUntil, this.now + lineSeconds(text, ms) + (id && isBarkLine(id) ? 0 : 0.5));
@@ -242,6 +248,7 @@ class BarksRuntime {
     const { story, cinematic } = this.ctx.state.state.systems;
     if (story?.chapter === 'enden' && !story.finished) return 'ending';
     if (cinematic?.playing) return 'cinematic';
+    if (this.inlineChoice) return 'choice';
     if (this.worldQuiet.quiet) return 'world';
     if (this.ctx.player.frozen) return 'stage';
     return null;
