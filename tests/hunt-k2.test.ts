@@ -303,6 +303,19 @@ describe('the K2 patrol gives a reading window (round 14, R14-3)', () => {
     expect(sim.state).toBe(caught ? 'chasing' : 'calm');
   });
 
+  it('freezing is an answer to a growl, not a cloak: a patrol that has not growled sees a still figure', () => {
+    const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, sight: 24, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS });
+    // Standing still, upright and unlit, a few metres beyond the near sense of the first beat.
+    const still = player({ x: 1493, z: -548 });
+    const sim = new PackSim(meadow, null, o, still, null, makeMode);
+    let seen = false;
+    for (let i = 0; i < 20 / DT && !seen; i++) {
+      sim.update(DT, still);
+      seen = sim.state !== 'calm';
+    }
+    expect(seen).toBe(true);
+  });
+
   it('the calm is a reading window, not a free pass: walking on lit and upright ends it', () => {
     const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS, calm: 12 });
     const me = player({ x: 1500, z: -542, lanternLit: true, visibility: 1, noise: 0.4, speed: 3.2 });

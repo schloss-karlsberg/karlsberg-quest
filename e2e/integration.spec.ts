@@ -186,7 +186,8 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   expect(warning).toMatchObject({ active: true, state: 'suspicious' });
   const chase = await page.evaluate(() => {
     const k = window.kq!;
-    for (let i = 0; i < 240 && k.hunt!.state()?.state !== 'chasing'; i++) k.step(1);
+    // Walking on through the growl (a frozen player would calm the patrol) ends in the chase.
+    for (let i = 0; i < 24 && k.hunt!.state()?.state !== 'chasing'; i++) k.press('KeyW', 10);
     return k.hunt!.state();
   });
   expect(chase?.state).toBe('chasing');
