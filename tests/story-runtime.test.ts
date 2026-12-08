@@ -413,7 +413,7 @@ it.each([false, true])('teaches the Karlslust sneak when the final Irrlicht fall
   }
   expect(threat).not.toHaveBeenCalled();
   expect(hud.showToast).toHaveBeenCalledWith(touchMode
-    ? '„Ducken“ antippen, „Hinlegen“ antippen, „Laterne“ ausschalten. Wasser verwischt die Spur.'
+    ? 'Ducken antippen, Hinlegen antippen, Laterne ausschalten. Wasser verwischt die Spur.'
     : 'Schleichen (C), hinlegen (X), Laterne löschen (L). Wasser verwischt die Spur.', 'receipt');
 });
 
@@ -2891,11 +2891,11 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.events.emit('echo:end', { id: 'clue.k2.fackeln' });
     game.tick(0.5);
     const card = game.storyLayer.byTestId('story-choice');
-    expect(card?.textContent).toContain('Mit „J“');
+    expect(card?.textContent).toContain('Mit J kannst');
     Object.assign(game.ctx.input, { touchMode: true });
     game.tick();
     expect(game.storyLayer.byTestId('story-choice')).toBe(card);
-    expect(card?.textContent).toContain('Mit „Laterne“');
+    expect(card?.textContent).toContain('Mit Laterne');
     expect(dialogue.choice()).toBe('k2.tor');
   });
 
