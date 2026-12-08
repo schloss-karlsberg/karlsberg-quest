@@ -20,6 +20,7 @@ import { loadBundledQuests } from '../src/systems/quests/data';
 import { need, turninOf } from '../src/systems/quests/logic';
 import { bearingTo } from '../src/systems/quests/wayfinding';
 import { Tracker } from '../src/systems/quests/hud';
+import { combatRow } from '../src/systems/quests/combatRule';
 import story from '../src/systems/story';
 import { anchorInRange, isReturnHold, shiftAnchor } from '../src/systems/story/shiftAnchor';
 import type { EndingId } from '../src/systems/story/types';
@@ -309,7 +310,10 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         const block = (tracker.mock.lastCall?.[0] ?? []).find((b) => b.id === lead.quest);
         const row = block?.objectives.find((o) => o.lead);
         if (block) {
-          const agrees = row?.text === lead.label || row?.text.startsWith(`${lead.label} · `) || block.via === lead.label;
+          // a Bannlicht fight row may shorten its goal and put the rule on its own line (`bannFirst`)
+          const enemy = defs.get(lead.quest)?.objectives.find((x) => x.id === lead.objective)?.enemy;
+          const shortened = row?.bannFirst !== undefined && row.text === combatRow(lead.label, enemy, '', true).text;
+          const agrees = row?.text === lead.label || row?.text.startsWith(`${lead.label} · `) || shortened || block.via === lead.label;
           expect(agrees ? null : { row: row?.text, via: block.via }, `${detail} tracker`).toBeNull();
         }
       }
