@@ -20,7 +20,8 @@ it('walks back from the dam to Landremont’s missed memory', { timeout: 60_000 
   expectWalk(w, { x: 819, z: -875 }, { x: recovery.x!, z: recovery.z!, r: 24 });
 });
 
-it('points the Wachbuch handoff at the same Ehrenhof arrival as the quest', () => {
+// Keep the live arrival walk after checking marker parity.
+it('points the Wachbuch handoff at the same Ehrenhof arrival as the quest', { timeout: 15_000 }, () => {
   const beat = (story as StoryFile).beats.find((beat) => beat.id === 'k2_5')!;
   const target = questMarker(quests, 'q.k2.warnung', 'hof');
   const directions = [authoredMarker(beat, 'k2.durchfahrt'), beat.on!.find((reaction) => reaction.id === 'k2_5-nacht')!.do[0]!];

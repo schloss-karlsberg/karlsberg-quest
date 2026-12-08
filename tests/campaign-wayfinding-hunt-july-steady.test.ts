@@ -11,6 +11,7 @@ describe('campaign markers with the active hunt', () => {
   cleanUpHuntAfterEach();
   testJulyPatrols(['sneaks crouched', 'walks upright and ignores the growl']);
 
+  // Preserve all 240 seconds of simulation at each patrol site to see every turn.
   it.each(['k3_6', 'k3_7'])('keeps every %s hound on its beat, clear of walls and water', (beatId) => {
     const { w, ctx, step } = activeHunt('1793-07');
     const beat = (k3Story as StoryFile).beats.find((b) => b.id === beatId)!;
@@ -70,5 +71,5 @@ describe('campaign markers with the active hunt', () => {
     expect(worst).toBeLessThan(2);
     // every sentry keeps turning at both ends (a hound pinned against a wall never turns)
     turns.forEach((n, i) => expect(n, `hound ${i}`).toBeGreaterThan(6));
-  }, 30_000);
+  }, 60_000);
 });

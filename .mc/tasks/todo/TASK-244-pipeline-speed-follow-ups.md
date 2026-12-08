@@ -27,8 +27,6 @@ updated: 2026-12-08
       under three minutes. Record per-shard execution, runner waits and setup separately.
       If runner waits or dependency setup still keep Gates over three minutes, review runner
       capacity and cache performance with the owner.
-- [ ] Confirm at least 4× timeout headroom for the ten cases that were tightest after the hunt
-      split using the hosted `unit-timings-*` artifacts. Record the slowest sample for each.
 - [ ] Measure post-split local `pnpm test` wall time in a separate session that can run the
       full suite again. Compare to the 73.96 s train 31 baseline at load below 8.
 - [ ] Recalibrate browser weights in a separate package when fresh full-suite runs show a slow
@@ -48,3 +46,10 @@ updated: 2026-12-08
   walls were 93.0 / 69.0 / 60.9 / 52.3 s. The largest remaining file was indoor wayfinding at
   91.1 s. The July indoor case is now in its own file, with all five original names preserved
   across both files. Gates took 326 s, including 83 s to start shard 1 and 133 s of its setup.
+- The [indoor split run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48104456025)
+  passed all 306 files, with 4,677 passes and five existing skips. Gates took 142 s.
+  Vitest shard walls were 52.3 / 74.8 / 69.9 / 99.3 s. Measured weights place the two
+  July patrol files on separate shards.
+- The ten tightest cases from the first split run measured 1.69×–3.11× headroom.
+  Their full simulations measured 5.10×–14.17× with the new timeouts on the indoor
+  split run. See the per-case ratios in the CI notes.

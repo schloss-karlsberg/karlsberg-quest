@@ -935,6 +935,31 @@ The July indoor scenario now runs in its own file, preserving all five indoor ca
 Gates took 326 s. Shard 1 started 83 s after dispatch and spent 133 s in setup before
 Vitest ran.
 
+The [July indoor split run](https://github.com/schloss-karlsberg/karlsberg-quest/actions/runs/48104456025)
+passed all 306 files and returned Gates in 142 s. Vitest shards took
+52.3 / 74.8 / 69.9 / 99.3 s. The two July hunt files shared the final shard and were
+its two longest files, at 96.0 and 95.8 s. The refreshed weights take the median of
+the two green runs for each hunt file and use the first measured time for each new
+indoor file. With those weights the two July hunt files start on different shards.
+
+For timeout headroom, divide the effective test timeout by the case duration from the
+artifact. The table follows the ten tightest cases in the first hunt split run.
+Each retained its walk, camera positions or simulation samples. Further samples can
+change the order, so compare the worst duration for each case across comparable runs.
+
+| Case | Before timeout / wall (s) | Before | After timeout / slowest wall (s) | After |
+| --- | ---: | ---: | ---: | ---: |
+| checks room directions in k3 | 90 / 53.35 | 1.69× | 280 / 54.92 | 5.10× |
+| recovers from every round-3 stall and follows the Nordflügel passage to Hanne | 15 / 6.05 | 2.48× | 45 / 4.36 | 10.32× |
+| leads around B03 to the Waffensammlung from either end of its passage | 30 / 11.90 | 2.52× | 80 / 7.69 | 10.40× |
+| keeps every Karlslust hound on its dry beat while nobody comes near (TASK-240 review) | 30 / 11.42 | 2.63× | 75 / 11.24 | 6.67× |
+| F-35: in the Küchenhof by the Nordflügel stairs the lens never ends up inside the wing | 5 / 1.89 | 2.65× | 15 / 2.53 | 5.92× |
+| walks from the Hofgärtner’s table to the inspection point around the west end | 5 / 1.87 | 2.67× | 20 / 1.59 | 12.60× |
+| bounds ground-search work while the player stands in the burning Ehrenhof | 5 / 1.77 | 2.82× | 20 / 1.41 | 14.17× |
+| Schuldbuch lets a novice win within three tries and rewards practiced play | 5 / 1.74 | 2.88× | 25 / 2.83 | 8.85× |
+| Steinbrecher lets a novice win within three tries and rewards practiced play | 5 / 1.67 | 2.99× | 25 / 2.24 | 11.14× |
+| checks each k1 quest marker leg from the preceding objective or giver | 180 / 57.92 | 3.11× | 300 / 31.04 | 9.67× |
+
 Local train 31 baseline on a machine reporting 18 logical CPUs and load below 8 was 73.96 s
 for `pnpm test` (302 files and 4,682 cases, all passed). The local configuration keeps Vitest's
 default fork pool and worker selection (17 available workers on that machine). For a future local comparison on a busy machine, try an

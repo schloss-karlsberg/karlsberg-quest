@@ -24,7 +24,8 @@ function cameraAt(w: ReturnType<typeof grounds>) {
   };
 }
 
-it('keeps the third-person lens in the Festsaal doorway and Prunktreppe sightlines', () => {
+// Settle the camera at every shipped Festsaal and stair sightline.
+it('keeps the third-person lens in the Festsaal doorway and Prunktreppe sightlines', { timeout: 12_000 }, () => {
   const w = grounds('1793-07', false);
   const plan = w.walkingPlan!;
   const stair = plan.rooms.find((room) => room.roomId === 'B01.1.eg-prunktreppe')!;
@@ -100,7 +101,8 @@ it.each([
   }
 });
 
-it('keeps the indoor fight camera behind the player in the vestibule and at the Prunktreppe foot', () => {
+// Preserve both indoor camera sweeps through the full settling interval.
+it('keeps the indoor fight camera behind the player in the vestibule and at the Prunktreppe foot', { timeout: 15_000 }, () => {
   // Round 17: an enemy standing a step up behind the player lifted a short boom against the room's
   // ceiling: the camera looked down from above and the avatar dithered away.
   const w = grounds('1793-07', false);
@@ -144,7 +146,8 @@ it('keeps the indoor fight camera behind the player in the vestibule and at the 
   }
 });
 
-it('keeps the third-person lens out from the Orangerie wall on the February escape route', () => {
+// Settle the camera at each facing along the live escape route.
+it('keeps the third-person lens out from the Orangerie wall on the February escape route', { timeout: 12_000 }, () => {
   const w = grounds('1793-02', false);
   const measure = cameraAt(w);
   // Samples from the Parforce escape route (ESCAPE in e2e/helpers/k2.ts).
