@@ -45,7 +45,7 @@ import { pauseHooks } from '../../ui/menus';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { DEFAULT_BINDINGS } from '../../player/input';
-import { actionLabel, objectiveInputText, storyPromptKey } from '../../ui/actionLabel';
+import { actionHintText, actionLabel, objectiveInputText, storyPromptKey } from '../../ui/actionLabel';
 import { activeCampaignWalk, CampaignRemarkCursor, isCampaignRemark } from '../walk/campaign';
 import { lineFree } from '../../world/route';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
@@ -1234,7 +1234,7 @@ class StoryRuntime {
               if (ctx.state.state.flags[onceFlag]) return null;
               ctx.state.update((s) => (s.flags[onceFlag] = true), 'story');
             }
-            return action ? a.text.replace('{key}', actionLabel(ctx.input, action)) : a.text;
+            return action ? actionHintText(a.text, ctx.input, action) : a.text;
           }, a.receipt ? 'receipt' : onceFlag ? 'instruction' : undefined, valid);
           return;
         }

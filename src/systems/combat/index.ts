@@ -25,7 +25,7 @@ import type { GameContext } from '../../core/context';
 import type { PlayerState } from '../../core/state';
 import type { Settings, SettingsStore } from '../../core/save';
 import { defineSystem } from '../../core/systems';
-import { t } from '../../i18n';
+import { t, tInput } from '../../i18n';
 import { enemyDef } from '../../rpg/enemies';
 import { itemDef } from '../../rpg/items';
 import { deriveStats } from '../../rpg/stats';
@@ -1024,7 +1024,7 @@ class Combat {
         const lesson = !e.boss && ev.attack.damage > 0 ? dodgeLessonKey(e.kind, ev.attack.kind) : null;
         if (lesson && ctx.state.state.flags['tut.dodge'] !== true && Math.hypot(e.x - inp.x, e.z - inp.z) <= ev.attack.range + 2.5) {
           ctx.state.update((s) => (s.flags['tut.dodge'] = true), 'combat');
-          const line = t(lesson, { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
+          const line = tInput(lesson, ctx.input.touchMode, { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
           if (ctx.state.state.flags['story.laub'] === true) this.emit('dialogue:say', { speaker: 'laub', text: line, id: 'laub.tut.dodge', ms: 2600, priority: 'now' });
           else this.caption(line, 'boss', Math.max(2200, ev.dur * 1000 + 900));
         }

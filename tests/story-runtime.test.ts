@@ -412,7 +412,9 @@ it.each([false, true])('teaches the Karlslust sneak when the final Irrlicht fall
     cards.tick(0.1);
   }
   expect(threat).not.toHaveBeenCalled();
-  expect(hud.showToast).toHaveBeenCalledWith(expect.stringContaining(touchMode ? 'Ducken' : '(C)'), 'receipt');
+  expect(hud.showToast).toHaveBeenCalledWith(touchMode
+    ? '„Ducken“ antippen, „Hinlegen“ antippen, mit „Laterne“ das Licht löschen. Wasser verwischt die Spur.'
+    : 'Schleichen (C), hinlegen (X), Laterne löschen (L). Wasser verwischt die Spur.', 'receipt');
 });
 
 it.each([
