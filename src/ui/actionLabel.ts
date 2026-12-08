@@ -58,7 +58,7 @@ export function dropDoneSteps(text: string, state: ObjectiveState): string {
   let out = text;
   if (state.lanternLit) out = out.replace(/(?:die )?Laterne anzünden \(\{lantern\}\)(?:,? (?:dann |und )?)?/g, '');
   // „Laterne aus (L).“ with the lantern already out: pressing L would light it
-  if (state.lanternLit === false) out = out.replace(/Laterne aus \(\{lantern\}\)(?:[.,] ?| und )?/g, '');
+  if (state.lanternLit === false) out = out.replace(/(?:die )?Laterne (?:aus|löschen) \(\{lantern\}\)(?:[.,] ?| und )?/g, '');
   if (state.stance === 'prone') out = out.replace(/Hinlegen \(\{prone\}\)(?:,? (?:dann |und )?)?/g, '');
   // „Geduckt (C) am Rand“ while crouching: the word stays, the key that would stand up goes
   if (state.stance === 'crouch') out = out.replace(/ \(\{crouch\}\)/g, '');

@@ -55,7 +55,7 @@
         },
         {
           "do": "toast",
-          "text": "Steinfraß: Wo das Grau steht, lösen sich die Steine auf. Es frisst vom Rand nach innen. Spuren [E] und Echos drängen es zurück. Ziel: durch die Bresche im Nordflügel zu den Gräben.",
+          "text": "Steinfraß: Wo das Grau steht, lösen sich die Steine auf. Es frisst vom Rand nach innen. Spuren untersuchen ({listen}) und Echos hören, um es zurückzudrängen. Ziel: durch die Bresche im Nordflügel zu den Gräben.",
           "ms": 9000,
           "delay": 4
         }

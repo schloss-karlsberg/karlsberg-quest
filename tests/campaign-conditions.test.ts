@@ -120,6 +120,21 @@ it.each([
   expect(objective?.do === 'objective' && objectiveInputText(objective.text!, 'Q', { touchMode })).toMatch(controls);
 });
 
+it('does not ask the player to toggle an already extinguished lantern at the Rondell', () => {
+  const objective = actions(beats.get('k1_12')!).find((action) => action.do === 'objective' && action.id === 'k1.feuerwerk');
+  expect(objective?.do === 'objective' && objectiveInputText(objective.text!, 'Epoche', { touchMode: true }, { lanternLit: false }))
+    .toBe('Am Rondell lauschen (Aktion halten)');
+});
+
+it('teaches dodging during the Karlslust chase with the active binding or touch label', () => {
+  const chase = actions(beats.get('k1_14')!).find((action) => action.do === 'objective' && action.id === 'k1.flucht');
+  if (chase?.do !== 'objective') throw new Error('Missing chase objective');
+  const bindings = { ...DEFAULT_BINDINGS, dodge: ['KeyJ'] };
+  expect(objectiveInputText(chase.text!, 'Q', { touchMode: false, bindings })).toContain('Weich Hundesprüngen aus (J)');
+  expect(objectiveInputText(chase.text!, 'Epoche', { touchMode: true, bindings })).toContain('Weich Hundesprüngen aus (Ausweichen)');
+  expect(actions(beats.get('k1_14')!).filter((action) => action.do === 'toast' && /Leertaste|Umschalt/.test(action.text))).toEqual([]);
+});
+
 it('uses the touch or rebound listen control in objectives from older saves', () => {
   const text = 'In Mannlichs Fenstern brennt Licht (E halten: lauschen)';
   expect(objectiveInputText(text, 'Epoche', { touchMode: true })).toContain('(Aktion halten: lauschen)');

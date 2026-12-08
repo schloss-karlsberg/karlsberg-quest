@@ -230,6 +230,32 @@ describe('campaign markers with the active hunt', () => {
     }
   }, 15_000);
 
+  it.each([false, true])('follows the Rondell story lead with earlier quest steps open (touch %s)', (touchMode) => {
+    const { w, ctx, marker } = activeHunt('1789');
+    ctx.input.touchMode = touchMode;
+    const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
+    const goal = authoredMarker(beat, 'k1.rondell', 'k1');
+    const objective = beat.on!.flatMap((reaction) => reaction.do).find((action) => action.do === 'objective' && action.id === 'k1.rondell');
+    if (objective?.do !== 'objective') throw new Error('Missing Rondell objective');
+    ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: beat.id,
+      objective: { id: objective.id, text: objective.text!, x: goal.x, z: goal.z } };
+    const id = 'q.k1.karlslust';
+    ctx.state.mutable.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
+      [id]: { state: 'active', counts: { terrasse: 1, lichter: 5 }, t: 0 },
+    } };
+    quests.init(ctx);
+    const run = follow(w, { x: 1852, z: 248 }, goal, undefined, undefined, undefined, {
+      crouch: true,
+      lead: () => {
+        quests.frame(0.1);
+        expect(ctx.ui.hud.questLead?.destination).toMatchObject({ x: goal.x, z: goal.z });
+        const point = marker()!;
+        return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
+      },
+    });
+    expect(run.reached && run.valid, run.trace).toBe(true);
+  }, 15_000);
+
   it.each([false, true])('lets an upright Karlslust walker freeze at each growl (lantern %s)', (lit) => {
     const { w, ctx, step, caught, marker } = activeHunt('1789');
     const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;

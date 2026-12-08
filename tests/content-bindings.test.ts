@@ -20,12 +20,6 @@ it('matches key instructions in dialogue, quest hints and Codex to the action th
     ['scan', /Taste (\w+) \((?:Lokales Relief|VAT)\)/g],
     ['shift', /\b([A-Z]) (?:halten|drücken)(?=[:.,]|\b)|Halten Sie ([A-Z]), bevor|\b([A-Z]) \/ „Epoche“/g],
     ['map', /Karte verglichen\? ([A-Z])\./g],
-    ['crouch', /\[(\w+)\]: Schleichen/g],
-    ['prone', /\[(\w+)\]: Hinlegen/g],
-    ['lantern', /\[(\w+)\]: Laterne/g],
-    ['up', /Aufstehen: \[(\w+)\]/g],
-    ['sprint', /Rennen: \[(\w+)\]/g],
-    ['dodge', /\[(\w+)\] zur Seite/g],
   ];
   for (const [action, pattern] of checks) {
     const matches = instructions.filter((line) => action !== 'shift' || !/Kommissär, [A-Z] halten/.test(line))
@@ -33,6 +27,7 @@ it('matches key instructions in dialogue, quest hints and Codex to the action th
     expect(matches.length, action).toBeGreaterThan(0);
     for (const { line, key } of matches) expect(key, line).toBe(binding(action));
   }
+  expect(instructions.filter((text) => /\[(?:[ECXL]|Leertaste|Umschalt)\]/.test(text))).toEqual([]);
   expect(instructions.flatMap((s) => [...s.matchAll(/Kommissär, ([A-Z]) halten|Halten Sie ([A-Z])\. Ich halte die Luft/g)])
     .map((m) => m[1] ?? m[2])).toEqual([binding('listen'), binding('listen')]);
 });
