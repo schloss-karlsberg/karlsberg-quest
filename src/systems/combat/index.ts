@@ -546,6 +546,8 @@ class Combat {
       this.wakePending = true;
       // no damage tally left floating over the curtain into the wake (playtest round 5: "−117")
       this.hud.clearWorld();
+      // The retry is a new encounter: its first blocked hit names the Bannlicht again.
+      for (const key of [...this.lastCaption.keys()]) if (key.startsWith('bannlicht:')) this.lastCaption.delete(key);
     });
     ev.on('hunt:alert', ({ state }) => (this.hunted = state === 'chasing'));
     ev.on('hunt:end', () => (this.hunted = false));
@@ -1060,7 +1062,8 @@ class Combat {
         if (ev.armored) {
           if (!st.reducedMotion) this.visuals.glance(x, y, z);
           this.audio.clank(this.posOf(e, 1));
-          if (e.kind === 'schuldbuch') this.showBannlichtHint(e);
+          // Only a sealed book needs the Bannlicht; a chestnut also glances off an open one.
+          if (e.kind === 'schuldbuch' && e.sealOpen <= 0 && e.exposed <= 0) this.showBannlichtHint(e);
           else this.captionOnce('bounce', t('combat.bounce'), 'info', 2, 900);
         } else {
           if (!st.reducedMotion) this.visuals.hit(e.def.family, x, y, z, ev.dirX, ev.dirZ, ev.heavy || ev.finisher || ev.weak, st.reducedFlash);

@@ -99,7 +99,14 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
     attack = false;
     step(30);
   };
-  return { swing, cues, step, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
+  const pelt = () => {
+    const e = combat.sim()!.live().find((e) => e.kind === enemy)!;
+    const receipt: { hit: boolean } = { hit: false };
+    events.emit('combat:pelt', { ax: e.x, ay: 1, az: e.z + 4, bx: e.x, by: 1, bz: e.z - 4, receipt } as never);
+    step(30);
+    return receipt;
+  };
+  return { swing, pelt, cues, step, events, combat, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
 }
 
 it.each(['irrlicht', 'schuldbuch'])('gives one short Bannlicht hint on attacking the shipped %s with subtitles off', (enemy) => {
@@ -127,4 +134,28 @@ it('reminds the player to dodge once, as the first Küchenhof attack is telegrap
   expect(reminders()).toHaveLength(1);
   step(600);
   expect(reminders()).toHaveLength(1);
+});
+
+it.each(['irrlicht', 'schuldbuch'])('names the Bannlicht again on the retry after a knockout at the shipped %s', (enemy) => {
+  const { swing, hints, events, step } = fight(false, false, enemy);
+  swing();
+  swing();
+  expect(hints()).toHaveLength(1);
+  // The combat knockout's curtain: the next attempt is a new encounter for a player who missed the hint.
+  events.emit('player:caught', { by: 'combat' });
+  step();
+  swing();
+  expect(hints()).toHaveLength(2);
+});
+
+it('keeps the Bannlicht hint for the sealed Schuldbuch when a chestnut glances off its open seal', () => {
+  const { pelt, hints, combat, swing } = fight(false, false, 'schuldbuch');
+  const boss = combat.sim()!.live().find((e) => e.kind === 'schuldbuch')!;
+  boss.sealOpen = 5;
+  expect(pelt().hit).toBe(true);
+  expect(hints()).toHaveLength(0);
+  boss.sealOpen = 0;
+  boss.exposed = 0;
+  swing();
+  expect(hints()).toHaveLength(1);
 });
