@@ -322,6 +322,8 @@ class StoryRuntime {
   private shifting = false;
   /** A Chronik echo is playing (between echo:start and echo:end). */
   private echoHold = false;
+  /** The card slot's echo hold: released at the credit, even while early-credited captions play on. */
+  private echoCards = false;
   private caughtBusy = false;
   /** Story toasts held back until the action calms down. */
   private calmToasts: { text: string; ms?: number; valid?: () => boolean }[] = [];
@@ -663,15 +665,18 @@ class StoryRuntime {
     // (the card hold follows at once: the memory's own page is queued on echo:end and opens then)
     ctx.events.on('echo:start', () => {
       this.echoHold = true;
+      this.echoCards = true;
       ctx.ui.cards.hold('echo', true);
     });
-    // A memory credited early keeps its captions up within earshot: nothing speaks over them.
-    const echoOver = () => {
-      this.echoHold = false;
+    // A memory credited early keeps its captions up within earshot: no story line speaks over
+    // them until echo:over. Its receipt and payout may show at the credit (a receipt held for the
+    // rest of a 45 s memory would age out unseen).
+    ctx.events.on('echo:end', ({ continues }) => {
+      this.echoCards = false;
       ctx.ui.cards.hold('echo', false);
-    };
-    ctx.events.on('echo:end', ({ continues }) => { if (!continues) echoOver(); });
-    ctx.events.on('echo:over', echoOver);
+      if (!continues) this.echoHold = false;
+    });
+    ctx.events.on('echo:over', () => { this.echoHold = false; });
     // readings: mirror the Chronik's reading flag into the entry's story flag (CaseEntry.flag)
     ctx.events.on('chronik:fill', ({ caseId, entryId }) => this.mirrorReading(caseId, entryId));
     ctx.events.on('npc:conversation', ({ open }) => (this.talking = open));
@@ -2138,7 +2143,7 @@ class StoryRuntime {
     // would be talked over at once and then wait half a minute (round-twelve retest F-A1: „Neue
     // Fähigkeit Kartograf“ for 0.7 s, then Laub's offer). Its linger bridges to the line itself.
     ctx.ui.cards.soft(SOFT_NEXT, !this.yieldingToPayout() && this.lineDueSoon());
-    ctx.ui.cards.hold('echo', this.echoHold);
+    ctx.ui.cards.hold('echo', this.echoCards);
     if (this.choiceAction?.note?.includes('{lantern}')) this.overlays.setChoiceNote(this.choiceNote(this.choiceAction));
     this.overlays.tickChoice(dt);
     if (this.caughtBusy) {

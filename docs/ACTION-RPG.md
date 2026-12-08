@@ -891,8 +891,8 @@ game, and one after nearly every echo and examine broke the flow (about 8 in „
   go straight to the field book as notes. After 12 seconds of holding Listen, releasing credits the
   memory and lets its remaining captions run within earshot (the memory's leash round its centre:
   at least 16 m, or its radius plus 10 m). Until those captions end or the player leaves earshot
-  (`echo:over`), story speech, cards, barks and the memory's staging still wait, so nothing is
-  spoken over them. Scripted and danger-bound sequences
+  (`echo:over`), story speech, barks and the memory's staging still wait, so nothing is spoken
+  over them; the receipt „Notiert · Chronik“ and a payout may show at the release. Scripted and danger-bound sequences
   play through. At the February Wachhaus, listen at the fire to make the Wachbuch interaction
   available.
 - **Everything else is noted**: a receipt „Notiert · Chronik · ‹Titel› (Esc → Codex)“ (on touch

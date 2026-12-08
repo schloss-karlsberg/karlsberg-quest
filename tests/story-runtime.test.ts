@@ -3830,13 +3830,18 @@ it('keeps story speech behind a memory credited early until its captions are ove
   initial.systems.story = { ...createStorySlice(), chapter: 'k2', beat: 'k2_5' };
   const game = await boot(initial);
   const dialogue = game.dialogue();
+  const holds = new Map<string, boolean>();
+  Object.assign(game.ctx.ui.cards, { hold: (reason: string, on: boolean) => holds.set(reason, on) });
   game.events.emit('echo:start', { id: 'clue.k2.abschied' });
   game.tick(1);
+  expect(holds.get('echo')).toBe(true);
   // Released after 12 s of listening: credited (echo:end, the clue filed) while the captions play on.
   game.events.emit('echo:end', { id: 'clue.k2.abschied', continues: true });
   game.events.emit('clue:found', { id: 'clue.k2.abschied', kind: 'echo' });
   game.tick(3);
   expect(dialogue.shown()).not.toContain('laub.k2.sichern');
+  // The receipt and a payout may show at the credit: a 20 s receipt must not age out behind the captions.
+  expect(holds.get('echo')).toBe(false);
   game.events.emit('echo:over', { id: 'clue.k2.abschied' });
   game.tick(1);
   expect(dialogue.shown()).toEqual(['laub.k2.sichern']);
