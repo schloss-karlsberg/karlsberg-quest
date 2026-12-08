@@ -1013,8 +1013,10 @@ class Combat {
         this.audio.telegraph(this.posOf(e), e.def.family, e.boss, ev.dur);
         if (e.group === KUECHENHOF_LETTERS && !this.lastCaption.has('kuechenhof-dodge')) {
           this.lastCaption.set('kuechenhof-dodge', ctx.loop.time);
-          const key = actionLabel(ctx.input, 'dodge', 0, 'Space');
-          this.caption(t('combat.tut.dodge.reminder', { key }), 'info', 2200, true);
+          // On touch the button is named once ("Ausweichen (Ausweichen)" read as a typo).
+          const reminder = ctx.input.touchMode ? t('combat.tut.dodge.reminder.touch')
+            : t('combat.tut.dodge.reminder', { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
+          this.caption(reminder, 'info', 2200, true);
           if (ctx.input.touchMode) this.emit('touch:cue', { button: 'dodge', ms: 2200 });
         }
         // A wind-up with a useful lesson teaches dodge once per save. Before meeting

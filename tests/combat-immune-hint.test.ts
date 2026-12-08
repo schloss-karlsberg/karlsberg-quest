@@ -159,3 +159,12 @@ it('keeps the Bannlicht hint for the sealed Schuldbuch when a chestnut glances o
   swing();
   expect(hints()).toHaveLength(1);
 });
+
+it('names the touch dodge button once in the Küchenhof reminder and lights it up', () => {
+  const { step, cues } = fight(true, true, 'mahnbrief');
+  const reminders = () => caption.mock.calls.filter(([text]) => String(text).includes('Mahnbrief sich duckt'));
+  for (let frame = 0; frame < 600 && reminders().length === 0; frame++) step();
+  expect(reminders()).toHaveLength(1);
+  expect(String(reminders()[0]![0])).toBe('Ausweichen antippen, wenn der Mahnbrief sich duckt!');
+  expect(cues).toContain('dodge');
+});
