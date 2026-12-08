@@ -1202,6 +1202,7 @@
         },
         {
           "id": "k1_0.rock-da",
+          "legacyRecovery": true,
           "when": { "all": [{ "era": "1789" }, { "any": [{ "flag": "disguise.coat" }, { "have": { "clue": "clue.k1.rock" } }] }, { "not": { "flag": "disguise.letter" } }] },
           "repeat": true,
           "do": [{ "do": "objective", "id": "k1.papier", "text": "Den Hofgärtner vor der Orangerie nach Papier und Siegel fragen", "x": 1221, "z": -993 }]

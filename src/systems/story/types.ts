@@ -755,6 +755,8 @@ export const ACTION_KINDS = [
 
 /** Reaction inside a beat or chapter: when `when` becomes true, run `do` once. */
 export interface Reaction {
+  /** Its prerequisites are supplied by old saves rather than a fresh campaign route. */
+  legacyRecovery?: boolean;
   id: string;
   when: Condition;
   do: Action[];

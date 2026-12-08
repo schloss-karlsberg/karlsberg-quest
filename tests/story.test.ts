@@ -645,6 +645,12 @@ describe('story files', () => {
     expect(order.at(-1)!.epilogue).toBeTruthy();
   });
 
+  it('validates the shipped attack and dodge hints against the lane their action uses', () => {
+    const { warnings } = validateStories(files);
+    expect(warnings.filter((issue) => issue.id?.startsWith('tour/t19') && issue.message.includes('Aktion button')))
+      .toEqual([]);
+  });
+
   it('includes test and dev chapters only with their switches', () => {
     const files = [...loadStoryFiles(ROOT).files, { story: { ...chapterA, dev: 'storydev' } }];
     const normal = storiesInPlay(files, new URLSearchParams());

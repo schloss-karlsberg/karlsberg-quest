@@ -42,6 +42,19 @@ describe('static story and quest progression', () => {
     expect(issues.filter((issue) => issue.id === 'k1/k1_0/k1_0.rock-da')).toEqual([]);
   });
 
+  it('audits a fresh reaction and allows an explicitly marked old-save recovery', () => {
+    const arrival = beat('arrival');
+    const reaction: Reaction = {
+      id: 'restore-a-later-item', when: { flag: 'item.already-earned' },
+      do: [{ do: 'objective', text: 'Zur Tür gehen', x: 1, z: 2 }],
+    };
+    arrival.on = [reaction];
+    const story = chapter([arrival, beat('item', { timer: 1 }, [{ do: 'flag', set: { 'item.already-earned': true } }])]);
+    expect(check([story])).toContainEqual(at('k1/arrival/restore-a-later-item', 'no reachable producer'));
+    Object.assign(reaction, { legacyRecovery: true });
+    expect(check([story])).not.toContainEqual(at('k1/arrival/restore-a-later-item', 'no reachable producer'));
+  });
+
   it('rejects a line scheduled after an automatic beat handoff but allows a player to stay and listen', () => {
     const line: Action = { do: 'say', id: 'test.late', speaker: 'laub', text: 'Warten Sie.', delay: 3.5, wait: true };
     const fixed = beat('gate', { flag: 'ready' }, [{ ...flag, delay: 1.6 }, line]);

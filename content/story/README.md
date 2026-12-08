@@ -66,6 +66,8 @@ Run `pnpm validate` after editing beats, quests or packs. Each progression findi
 file and the chapter/beat, reaction, or quest/objective id.
 
 - A chapter starts at `start`. The check follows `next`, fallthrough and forward checkpoints.
+  A reaction marked `legacyRecovery: true` can read prerequisites earned later in old saves.
+  Its condition still runs normally in the game and is exempt from the fresh-path reachability audit.
   A delayed exit cue arrives in the following beat. An immediate exit cue belongs to the
   outgoing beat. A timer that completes the beat also cuts off reactions that would fire later.
 - An `npc:arrived` wait must match a reachable walk's NPC, route and destination. Pickup waits
