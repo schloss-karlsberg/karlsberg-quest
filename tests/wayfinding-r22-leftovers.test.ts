@@ -20,6 +20,9 @@ const starts = [
   { start: { x: 1680, z: -400 }, beat: 'k2_2', objective: 'k2.allee' },
   { start: { x: 1628, z: -407 }, beat: 'k2_2', objective: 'k2.allee' },
   { start: { x: 1626, z: -408 }, beat: 'k2_2', objective: 'k2.allee' },
+  // Round 22d's screenshot: running west along the Torhaus wall, 0.7 m off it, towards the corner gap.
+  { start: { x: 1639.8, z: -415.0 }, beat: 'k2_2', objective: 'k2.allee' },
+  { start: { x: 1629.1, z: -409.6 }, beat: 'k2_2', objective: 'k2.allee' },
   { start: { x: 1628, z: -407 }, beat: 'k2_1', objective: 'k2.zaun' },
   { start: { x: 1626, z: -408 }, beat: 'k2_1', objective: 'k2.zaun' },
   { start: { x: 1611, z: -415 }, beat: 'k2_1', objective: 'k2.zaun' },
