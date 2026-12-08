@@ -22,7 +22,7 @@ import { Vector3 } from 'three';
 import type { GameContext } from '../../core/context';
 import type { GameEvents } from '../../core/events';
 import { defineSystem } from '../../core/systems';
-import { t } from '../../i18n';
+import { t, tInput } from '../../i18n';
 import { actionLabel } from '../../ui/actionLabel';
 import { h, svg } from '../../ui/dom';
 import { addControlKeys } from '../../ui/menus';
@@ -103,7 +103,7 @@ const THROW_BUFFER = 0.4;
 /** The staff hint with the attack key, or the touch button's name (round 14, R14-12). */
 export function cutHintText(input: Parameters<typeof actionLabel>[0]): string {
   const key = actionLabel(input, 'attack');
-  return key ? t('forage.hint.cut', { key }) : t('forage.hint.cut.nokey');
+  return key ? tInput('forage.hint.cut', input.touchMode, { key }) : t('forage.hint.cut.nokey');
 }
 
 class Forage {
@@ -231,7 +231,7 @@ class Forage {
     const key = actionLabel(input, 'throw');
     this.chipKey.textContent = key;
     this.throwHintTouch = input.touchMode;
-    if (!this.throwHint.hidden) this.throwHint.textContent = input.touchMode ? t('forage.hint.throw.touch') : t('forage.hint.throw', { key });
+    if (!this.throwHint.hidden) this.throwHint.textContent = tInput('forage.hint.throw', input.touchMode, { key });
   }
 
   private syncCount(force = false): void {

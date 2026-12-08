@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialoguePresenter, MAX_QUEUE, PAGE_CHARS, subtitlePages, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
+import tour from '../content/story/00-tour.story.json';
+import type { SayAction, StoryFile } from '../src/systems/story/types';
 import { speakerMeta } from '../src/systems/story/dialogue/speakers';
 import '../src/systems/story/strings';
 
@@ -409,7 +411,9 @@ it('drops a current aside that has not shown a word when the next memory starts'
 });
 
 describe('long lines turn pages (round twenty, R20-7)', () => {
-  const intro = 'Laub, Quirin, königlich bayerischer Geometer, abgeordnet zur Landesaufnahme im Rheinkreis. Seit November 1840 verwaltungstechnisch verschollen. Sie haben mich aus dem Wasser gezogen. Danke. Es war kalt, und es war lang.';
+  const id = 'laub.t.intro.b';
+  const intro = (tour as StoryFile).beats.flatMap((beat) => beat.enter ?? [])
+    .find((action): action is SayAction => action.do === 'say' && action.id === id)!.text!;
   const boxOf = (presenter: DialoguePresenter): string => {
     const p = presenter as unknown as { typedEl: { textContent?: string }; restEl: { textContent?: string } };
     return `${p.typedEl.textContent ?? ''}${p.restEl.textContent ?? ''}`;
@@ -436,6 +440,37 @@ describe('long lines turn pages (round twenty, R20-7)', () => {
     expect(presenter.current).toBeNull();
   });
 
+  it('pauses the recording on its current page and resumes the same line once', () => {
+    vi.useFakeTimers();
+    try {
+      const clip = {
+        playing: true, done: false,
+        pause: vi.fn(() => { clip.playing = false; }),
+        start: vi.fn(() => { clip.playing = true; }),
+        stop: vi.fn(),
+      };
+      const voice = { playClip: vi.fn(() => clip) } as unknown as PresenterOptions['voice'];
+      const clips = { preload: vi.fn(), take: () => ({ id, seconds: 12, buffer: {} }) } as unknown as PresenterOptions['clips'];
+      const { presenter, shown } = setup(false, undefined, { voice, clips, reducedMotion: () => false });
+      presenter.enqueue(line(id, { text: intro }));
+      presenter.update(0.5);
+      const page = boxOf(presenter);
+      expect(page.length).toBeLessThan(intro.length);
+      presenter.setPaused(true);
+      vi.advanceTimersByTime(30_000);
+      expect(presenter.clipPlaying).toBe(false);
+      expect(clip.pause).toHaveBeenCalledOnce();
+      expect(boxOf(presenter)).toBe(page);
+      presenter.setPaused(false);
+      expect(presenter.clipPlaying).toBe(true);
+      expect(clip.start).toHaveBeenCalledOnce();
+      expect(boxOf(presenter)).toBe(page);
+      expect(shown).toEqual([id]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('turns one page per press and then moves on', () => {
     const { presenter } = setup(false, undefined, { reducedMotion: () => false });
     presenter.enqueue(line('laub.t.intro.b', { text: intro }));
@@ -456,4 +491,43 @@ describe('long lines turn pages (round twenty, R20-7)', () => {
     presenter.update(0.05);
     expect(boxOf(presenter)).toBe(intro);
   });
+});
+
+it('drops ordinary chapter dialogue on handoff while retaining the completing group', () => {
+  const { presenter, shown } = setup();
+  presenter.enqueue(line('marlene.k1.abend', { required: true }));
+  presenter.enqueue(line('required-previous', { required: true }));
+  presenter.enqueue(line('completing', { required: true, completesBeat: true }));
+  presenter.clear(true);
+  expect(presenter.current).toBeNull();
+  presenter.update(0.1);
+  expect(shown).toEqual(['marlene.k1.abend', 'completing']);
+});
+
+it('restarts a line put aside for a payout from its beginning, text and recording (train 30)', () => {
+  const clip = { playing: true, done: false, pause: vi.fn(), start: vi.fn(), stop: vi.fn() };
+  const clips = {
+    preload: vi.fn(),
+    take: (id: string) => ({ id, seconds: 6, buffer: {} }),
+  } as unknown as PresenterOptions['clips'];
+  const playClip = vi.fn(() => clip);
+  const voice = { playClip } as unknown as PresenterOptions['voice'];
+  let payout = false;
+  const { presenter, shown } = setup(false, () => payout, { voice, clips, reducedMotion: () => false });
+  presenter.enqueue(line('grau', { text: 'Sehen Sie das Grau am Rand? Das ist der Steinfraß. Wo er steht, lösen sich die Steine auf.' }));
+  for (let i = 0; i < 2 * 60; i++) presenter.update(1 / 60);
+  expect(presenter.current?.id).toBe('grau');
+  payout = true;
+  presenter.deferForPayout();
+  expect(presenter.current).toBeNull();
+  expect(clip.stop).toHaveBeenCalledOnce();
+  for (let i = 0; i < 5 * 60; i++) presenter.update(1 / 60);
+  expect(presenter.current).toBeNull();
+  payout = false;
+  presenter.update(1 / 60);
+  expect(presenter.current?.id).toBe('grau');
+  // the recording starts again from the top, and the typing is back at the first words
+  expect(playClip).toHaveBeenCalledTimes(2);
+  expect((presenter as unknown as { cur: { typed: number } }).cur.typed).toBeLessThan(5);
+  expect(shown).toEqual(['grau']);
 });

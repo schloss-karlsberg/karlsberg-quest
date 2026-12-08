@@ -4,6 +4,7 @@
  * - MAX_QUEUE is the waiting limit unless a playing sequence alone exceeds it; low-priority lines
  *   (barks, hints) are dropped first, then the
  *   oldest waiting ordinary line outside a sequence that has started, then urgent lines;
+ * - required story lines and completing reactions can wait through any reading backlog;
  * - a low-priority line that waited longer than LOW_TTL seconds is dropped;
  * - when a beat begins, waiting lines of other beats retire: low ones at once, the rest get
  *   STALE_GRACE seconds to start (`retireBeat`); the event that completed a beat keeps its group;
@@ -37,6 +38,9 @@ export interface QueuedLine {
   required?: boolean;
   /** True when a previously shown line waits to resume. */
   resuming?: boolean;
+  /** Given a later turn because a quest completion owned the screen. */
+  payoutDeferred?: boolean;
+  turninQuest?: string;
   /** Queue clock when queued (set by `push`). */
   queuedAt?: number;
   /** Dropped if it has not started by this queue time. */
@@ -92,7 +96,7 @@ export class LineQueue<T extends QueuedLine> {
   resume(item: T): void {
     item.resuming = true;
     let at = 0;
-    while (at < this.items.length && this.items[at]!.priority === 'now') at++;
+    while (item.priority !== 'now' && at < this.items.length && this.items[at]!.priority === 'now') at++;
     this.items.splice(at, 0, item);
   }
 
@@ -145,6 +149,12 @@ export class LineQueue<T extends QueuedLine> {
     return undefined;
   }
 
+  keepForPayout(): void {
+    for (const item of this.items) {
+      if (item.required && !item.turninQuest && item.priority !== 'now') item.payoutDeferred = true;
+    }
+  }
+
   keepCompletingGroup(group: number): void {
     for (const item of this.items) if (item.group === group) item.completesBeat = true;
   }
@@ -153,7 +163,7 @@ export class LineQueue<T extends QueuedLine> {
   retireBeat(beat: string): void {
     for (let i = this.items.length - 1; i >= 0; i--) {
       const q = this.items[i]!;
-      if (q.beat === undefined || q.beat === null || q.beat === beat || q.completesBeat || this.started(q)) continue;
+      if (q.beat === undefined || q.beat === null || q.beat === beat || q.required || q.completesBeat || q.payoutDeferred || this.started(q)) continue;
       if (q.priority === 'low') {
         this.items.splice(i, 1);
         this.dropped++;
@@ -236,7 +246,8 @@ export class LineQueue<T extends QueuedLine> {
 
   private fresh(q: T): boolean {
     if (q.expired?.() || this.expiredAside(q)) return false;
-    if (this.started(q)) return true;
+    if (q.required || q.completesBeat || this.started(q)) return true;
+    if (q.payoutDeferred) return this.valid?.(q) ?? true;
     if (q.staleAt !== undefined && this.clock > q.staleAt) return false;
     const waited = this.clock - (q.queuedAt ?? this.clock);
     if (q.priority === 'low' && waited > LOW_TTL) return false;

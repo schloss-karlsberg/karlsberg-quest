@@ -257,12 +257,12 @@ export function storyStallHeld(t: WayPoint | null, player: { x: number; z: numbe
  * `hint_de` wins; otherwise one is built from its type, the place and the keys.
  */
 export function hintFor(o: QuestObjective & { hint_de?: string }, h: HintContext): string {
-  const interact = h.touch ? '„Aktion“ antippen' : 'E drücken';
+  const interact = h.touch ? 'Aktion antippen' : 'E drücken';
   const shift = h.touch ? '„Epoche“' : (h.shiftLabel ?? 'Q');
   const tapShift = `${shift} ${h.touch ? 'antippen' : 'drücken'}`;
   const returnHome = `${shift} halten, um zur Quelle im Heute zurückzukehren.`;
   if (o.hint_de) return h.touch
-    ? o.hint_de.replace(/\bdort E([.?!])/g, `dort ${interact}$1`).replace(/\(E\)/g, '(„Aktion“)')
+    ? o.hint_de.replace(/\bdort E([.?!])/g, `dort ${interact}$1`).replace(/\(E\)/g, '(Aktion)')
     : o.hint_de;
   const where = whereText(h.target, h.player);
   const go = where ? ` (${where})` : '';
@@ -275,8 +275,8 @@ export function hintFor(o: QuestObjective & { hint_de?: string }, h: HintContext
   switch (o.type) {
     case 'kill': {
       if (h.touch) return h.needsBann
-        ? `Erst „Bannlicht“ antippen, dann mit „Hieb“ zuschlagen${go}.`
-        : `Zur Markierung gehen${go} und „Hieb“ antippen. Halten löst einen Wuchthieb aus.`;
+        ? `Erst Bannlicht antippen, dann mit Hieb zuschlagen${go}.`
+        : `Zur Markierung gehen${go} und Hieb antippen. Halten löst einen Wuchthieb aus.`;
       if (h.needsBann) return `Erst mit dem Bannlicht blenden (Rechtsklick oder G), dann mit dem Stab zuschlagen (Klick oder K)${go}.`;
       return `Zur Markierung gehen${go} und mit dem Stab zuschlagen: Klick oder K, gehalten ein Wuchthieb.`;
     }
@@ -287,7 +287,7 @@ export function hintFor(o: QuestObjective & { hint_de?: string }, h: HintContext
     case 'examine':
     case 'echo': {
       const action = o.type === 'echo'
-        ? `${h.touch ? '„Aktion“' : 'E'} zum Lauschen gedrückt halten`
+        ? `${h.touch ? 'Aktion' : 'E'} zum Lauschen gedrückt halten`
         : interact;
       if (h.touch) return h.scan
         ? `Unter „Erkunden“ → „Relief“ den Modus „${h.scan === 1 ? 'Schummerung' : SCAN_NAME[h.scan] ?? 'Relief'}“ wählen. Zur Markierung gehen${go} und ${action}.`
@@ -300,7 +300,7 @@ export function hintFor(o: QuestObjective & { hint_de?: string }, h: HintContext
       return where ? `Zur Markierung gehen${go}.` : 'Folge der Aufgabenanzeige.';
     case 'calm':
       if (o.animal === 'jaguar' || o.animal === 'k3.jaguar') return `Laterne anlassen, den Jaguar anvisieren und das Bannlicht dreimal auslösen${go}. Nicht zuschlagen.`;
-      return `${h.touch ? '„Ausweichen“ antippen' : 'Ausweichen (Leertaste)'}, bis es müde wird, nicht zuschlagen${go}.`;
+      return `${h.touch ? 'Ausweichen antippen' : 'Ausweichen (Leertaste)'}, bis es müde wird, nicht zuschlagen${go}.`;
     case 'escort':
       return `Vorausgehen, die Person folgt dir${go}.`;
     case 'room':

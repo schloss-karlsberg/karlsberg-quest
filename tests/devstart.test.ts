@@ -69,6 +69,17 @@ describe('dev start flags', () => {
     expect(progression.inventory).toMatchObject({ 'item.stab.esche': 1, 'item.p.seite': 1, 'item.balsam': 4, 'item.lampenoel': 1, 'item.kastanie': 3 });
   });
 
+  it('seeds the February shortcut with consumables and sets the level quietly', () => {
+    const grant = vi.fn();
+    const level = vi.fn();
+    const goto = vi.fn();
+    const hooks = { story: { goto }, skills: { grant: vi.fn() }, progression: { grant, level }, quests: { ids: () => [] } };
+    startAtChapter(hooks as unknown as KqHooks, kapitelJump(p('kapitel=3'))!);
+    expect(grant.mock.calls).toEqual([['item.balsam', 2, true], ['item.kastanie', 3, true]]);
+    expect(level).toHaveBeenCalledExactlyOnceWith(5, true);
+    expect(goto).toHaveBeenCalledExactlyOnceWith('k2', 'k2_0');
+  });
+
   it('stocks the Der Steinbruch shortcut with the late July quest payouts', () => {
     const grant = vi.fn();
     const goto = vi.fn();

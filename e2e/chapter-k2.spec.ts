@@ -112,17 +112,19 @@ test('chapter 2: caught in the hunt → home, nothing lost, anchor B back into t
   expect(await clues(page)).toContain('clue.k2.wachbuch'); // nothing is lost any more
   expect(await qs(page, 'q.k2.parforce')).toBe('active');
   expect(s.objective).toMatchObject({ id: 'k2.heim', x: 1222, z: -1118 });
-  // anchor B: straight back into the court, the horn sounds again
+  // The return restores the chase at the parterre without another conversation or a walk.
   await page.evaluate(() => window.kq!.ctx.ui.modals.closeAll());
   await shiftAt(page, 1222, -1118, 270);
-  await page.evaluate(() => {
+  const retry = await page.evaluate(() => {
     const k = window.kq!;
-    for (let i = 0; i < 160 && !k.hunt!.state(); i++) {
-      k.step(15);
-      k.story!.finishTyping();
-    }
+    k.step(120);
+    const { x, z } = k.ctx.player.position;
+    return { x, z, mode: k.hunt!.mode()?.mode, objective: k.story!.state().objective, lead: k.quests!.lead() };
   });
-  expect(await page.evaluate(() => window.kq!.hunt!.mode()?.mode)).toBe('parforce');
+  expect(Math.hypot(retry.x - 1272, retry.z + 968)).toBeLessThan(8);
+  expect(retry.mode).toBe('parforce');
+  expect(retry.objective?.id).toBe('k2.parterre');
+  expect(retry.lead?.label).toBe(retry.objective?.text);
   expect((await payloads(page, 'hunt:start')).length).toBe(2);
   expect(errors).toEqual([]);
 });

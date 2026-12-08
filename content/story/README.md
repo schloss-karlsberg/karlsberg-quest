@@ -137,7 +137,7 @@ objectives a catalogue room id or use a clue anchored to its room. Outdoor quest
 open carriage arches and route around enclosed rooms. Place the destination on the player's side of
 a barrier for prompts such as a door-spy echo or a clue read from outside an enclosure. Use landmarks
 for directions that the player can follow from different approaches. Objective placeholders
-`{lantern}`, `{listen}`, `{crouch}` and `{prone}` display the current control. A step the player
+`{lantern}`, `{listen}`, `{crouch}` and `{prone}` display the current control. On touch, the formatter turns the relevant verb and parenthesized control into a single button instruction. A step the player
 has already done leaves the line (`dropDoneSteps` in `src/ui/actionLabel.ts`): „Laterne anzünden
 ({lantern})“ with the lantern lit, „Laterne aus ({lantern})“ with it out, „Hinlegen ({prone})“ lying
 down; write those steps in these exact words so the rule finds them. Clues with
@@ -176,7 +176,7 @@ clue's triggered line to reserve reading time before the next action (see the ph
 
 **`sameEra` reactions.** On a chapter or beat reaction, `sameEra: true` drops the reaction's pending
 (delayed) actions when a shift starts or the era changes, instead of running them in the other era.
-Queued and active lines from those reactions also expire. K2 uses it for Jost's horn lead-in and the Ehrenhof retry, so the
+Queued and active lines from those reactions also expire. K2 uses it for Jost's horn lead-in and the pack's arming, so the
 parforce pack never spawns in the present.
 
 **Chapter 3 recovery.** The Festsaal restages its objects while the choice is still open in July
@@ -392,3 +392,5 @@ The full list of actions, conditions and recipes for wiring chapters: `docs/ARCH
 `.meters()`, `.meter(id, v)`, `.room(id | null)`, `.caught(by, holdMs)` (the curtain holds
 `holdMs` of game time), `.epilogue(id)`; `kq.npc.list/spawn/despawn/talk/ask/advance/finish/drain/close/state`;
 `kq.barks.state/advance/reset`.
+
+A scripted giver hand-in can set `turninQuest` on its `say` action. The quest payout waits for that line to finish.

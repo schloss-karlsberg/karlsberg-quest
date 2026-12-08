@@ -110,7 +110,8 @@ export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number
   // A carriage passage in another wing carries a ground leg. Its side rooms are not
   // an approach to a destination that has its own connected exterior door.
   const passage = sourceRoom?.kind === 'passage' && sourceRoom.building !== targetBuilding;
-  const retainedEntry = connected.find((d) => d.index === approach);
+  // Once the player occupies the target wing, the old outdoor approach has been passed.
+  const retainedEntry = sourceRoom?.building === targetBuilding ? undefined : connected.find((d) => d.index === approach);
   const indoor = from >= 0 && toGoal?.hops.has(from) && !retainedEntry && !(passage && local.length);
   if (retainedEntry || (passage && !indoor)) from = -1;
   let entry: Door | undefined;

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.1](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.12.0...v0.12.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **story:** drop the Quelle safety toast once the player has walked on ([479e01a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/479e01a1d72831f2379c3a04e59ea05ccd32bc46))
+* **story:** land the Festsaal escape retry in the vestibule, not the Festsaal ([40742b8](https://github.com/schloss-karlsberg/karlsberg-quest/commit/40742b830da7fcd140730a8a386d094df97cc984))
+* **story:** no „Licht aus“ at the frost patrol when the lantern is already out ([8ebed6b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8ebed6bbec4d2797c867a79ff6f741c7e9131acf))
+* **story:** pass a floor hint to the player only when the teleport names one ([c802765](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c8027659c9a9c604f767013ae729c4a5aeab5981))
+* **story:** restart a radio line that yielded to a payout from its beginning ([9e3ccbd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/9e3ccbdb5e2dca257b8db7032bbdd7bcb75e5d19))
+* **ui:** keep the Bussole out from under a payout at 640×360 ([5da3361](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5da3361ae1a66da78c1712a3cb1dbb93f5d536c7))
+* **ui:** name touch buttons without quotes ([afb08fd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/afb08fd851b8b0202620cf3f6c41040dfa5c4cc6))
+
 ## [0.12.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.11.0...v0.12.0) (2026-12-08)
 
 

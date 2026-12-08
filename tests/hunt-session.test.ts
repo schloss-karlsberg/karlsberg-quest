@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import chapter1 from '../content/story/01-kapitel-1.story.json';
+import chapter2 from '../content/story/02-kapitel-2.story.json';
 import chapter4 from '../content/story/04-kapitel-4.story.json';
 import type { GameContext } from '../src/core/context';
 import { MemoryStorage } from '../src/core/save';
@@ -37,6 +38,9 @@ vi.mock('../src/systems/story/stories', async (importOriginal) => ({
       beats: ['k1_3', 'k1_7'].map((id) => ({ id, complete: { manual: true } })),
     } satisfies StoryFile,
   }, {
+    file: '02-kapitel-2.story.json',
+    story: chapter2 as StoryFile,
+  }, {
     file: '04-kapitel-4.story.json',
     story: chapter4 as StoryFile,
   }],
@@ -54,6 +58,7 @@ function setup(storage?: MemoryStorage) {
     frozen: false, pushed: false, lookLocked: false, position: new Vector3(), stance: 'stand', yaw: 0, flying: false,
     stats: { speed: 0, noise: 0, visibility: 1, lanternLit: false },
     teleport: vi.fn((x: number, z: number) => player.position.set(x, 0, z)),
+    writeState: vi.fn(),
   };
   const ceilingAt = vi.fn<() => number | null>(() => null);
   const loop = { time: 0, tick: 0 };
@@ -339,7 +344,7 @@ describe('the Chapter 2 lantern on Continue', () => {
     story.update(0);
     story.update(9);
     cards.tick(1);
-    expect(hud.showToast).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(touch ? 'Halte Epoche,' : 'Halte Q,'));
+    expect(hud.showToast).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(touch ? 'Halte Epoche gedrückt,' : 'Halte Q,'));
     expect(state.state.flags[flag]).toBe(true);
     save.save('shown');
     expect(save.load('shown')).toBe(true);
@@ -607,4 +612,77 @@ describe('the patrol meter’s first-growl hint', () => {
     // the plain growl caption (ctx.t is the key here) does not come up beside it
     expect(lines.filter((l) => l.text === 'hunt.sound.growl')).toEqual([]);
   });
+});
+
+it.each([[1222, -1118], [1272, -968], [1040, -902], [843, -883]])(
+  're-arms the February parforce at the parterre after a catch at %s/%s', async (x, z) => {
+    const { ctx, element, era, events, player, state, step, pack } = setup();
+    vi.mocked(ctx.systems.get).mockReturnValue(story);
+    await initStory(ctx, element);
+    era.set('1793-02');
+    player.position.set(1222, 0, -1118);
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_10' };
+    state.mutable.flags['k2.anker_b'] = true;
+    events.on('shift:request', ({ to }) => era.set(to));
+    events.emit('game:start', { resumed: true });
+    story.update(0.1);
+    story.update(4.1);
+    expect(pack.mode()?.mode).toBe('parforce');
+
+    player.position.set(x, 0, z);
+    pack.catch();
+    step(2.2);
+    step(0);
+    story.update(3);
+    expect(era.current).toBe('today');
+    story.update(0.1);
+    era.set('1793-02');
+    for (let frame = 0; frame < 30; frame++) story.update(0.1);
+    expect(player.position.distanceTo(new Vector3(1272, 0, -968))).toBeLessThan(8);
+    expect(pack.mode()?.mode).toBe('parforce');
+    expect(state.state.systems.story?.objective?.id).toBe('k2.parterre');
+  },
+);
+
+// The empty lantern ends the chase through the story's own curtain (no `player:caught`), and the
+// wake line promises the parterre for every catch in the hunt.
+it('re-arms the February parforce at the parterre after the lantern runs dry in the chase', async () => {
+  const { ctx, element, era, events, player, state, pack } = setup();
+  vi.mocked(ctx.systems.get).mockReturnValue(story);
+  await initStory(ctx, element);
+  era.set('1793-02');
+  player.position.set(1222, 0, -1118);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_10' };
+  state.mutable.flags['k2.anker_b'] = true;
+  events.on('shift:request', ({ to }) => era.set(to));
+  events.emit('game:start', { resumed: true });
+  story.update(0.1);
+  story.update(4.1);
+  expect(pack.mode()?.mode).toBe('parforce');
+  expect(state.state.systems.story?.meters.oil).toBeDefined();
+
+  player.position.set(1040, 0, -902);
+  events.emit('lantern:empty', {});
+  story.update(3);
+  expect(era.current).toBe('today');
+  story.update(0.1);
+  era.set('1793-02');
+  for (let frame = 0; frame < 30; frame++) story.update(0.1);
+  expect(player.position.distanceTo(new Vector3(1272, 0, -968))).toBeLessThan(8);
+  expect(pack.mode()?.mode).toBe('parforce');
+});
+
+it('fills the February lantern on crossing the Parkzaun but leaves it for the player to light', async () => {
+  const { ctx, element, era, events, player, state, lamp } = setup();
+  await initStory(ctx, element);
+  player.position.set(1672, 0, -408);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_0' };
+  state.mutable.inventory.clues.push('clue.k2.marlene');
+  events.emit('game:start', { resumed: true });
+  lamp.setOil(0.25);
+  era.set('1793-02');
+  story.update(0.1);
+  story.update(0.1);
+  expect(state.state.systems.story?.beat).toBe('k2_1');
+  expect(lamp.state()).toMatchObject({ lit: false, oil: 1 });
 });

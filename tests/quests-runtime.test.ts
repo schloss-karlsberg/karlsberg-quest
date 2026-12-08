@@ -7,15 +7,17 @@ import { MemoryStorage, SaveManager } from '../src/core/save';
 import { GameStateStore, createInitialState } from '../src/core/state';
 import { itemDef } from '../src/rpg/items';
 import { ProgressionCore, createProgressionSlice } from '../src/systems/progression/logic';
-import quests, { createQuestSlice } from '../src/systems/quests';
+import quests, { createQuestSlice, SCRIPTED_ROUTE_STEPS } from '../src/systems/quests';
 import { Feed, RewardNotice, Tracker } from '../src/systems/quests/hud';
 import { createStorySlice } from '../src/systems/story/engine';
+import { loadBundledStories } from '../src/systems/story/stories';
 import { h } from '../src/ui/dom';
 import { bearingTo, distanceText, objectiveTarget } from '../src/systems/quests/wayfinding';
 import { loadBundledQuests } from '../src/systems/quests/data';
 import { anchorInRange, shiftAnchor } from '../src/systems/story/shiftAnchor';
 import { need, spawnGroup } from '../src/systems/quests/logic';
 import type { EncounterTarget } from '../src/systems/quests/wayfinding';
+import { setObjectiveStateSource } from '../src/ui/actionLabel';
 import { CardDirector } from '../src/ui/cards';
 import * as routeLead from '../src/systems/quests/routeLead';
 
@@ -775,4 +777,136 @@ it('marks only the history line of a voiced turn-in as optional; the giver’s t
   expect(thanks).toMatchObject({ lore: true });
   expect(thanks?.history).toBeUndefined();
   expect(history).toMatchObject({ lore: true, history: true });
+});
+
+it('keeps the active book step in the tracker as the real July clues are discovered', () => {
+  const { events, state, era, start } = setup();
+  const kq = {} as KqHooks;
+  vi.stubGlobal('window', { kq });
+  vi.stubGlobal('document', { querySelector: () => null });
+  quests.attachDebug(kq);
+  const tracked = vi.spyOn(Tracker.prototype, 'render');
+  const id = 'q.k3.buch';
+  era.current = '1793-07';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const book = loadBundledQuests().flatMap(({ data }) => data.quests).find((quest) => quest.id === id)!;
+  start(false);
+  events.emit('quest:command', { op: 'start', id });
+  for (const step of book.objectives.filter((objective) => !objective.optional && objective.id !== 'seite')) {
+    quests.frame(0.11);
+    const lead = kq.quests!.lead()!;
+    const rows = tracked.mock.lastCall?.[0].find((entry) => entry.id === id)?.objectives ?? [];
+    expect(rows.filter((row) => !row.done).map((row) => row.id)).not.toContain('koenig');
+    expect(rows.find((row) => row.lead)?.text).toBe(lead.label);
+    expect(lead.objective).toBe(step.id);
+    // The real quest runtime consumes the same objective receipt the story emits for these clues.
+    events.emit('quest:command', { op: 'progress', id, objective: step.id, n: step.count ?? 1 });
+  }
+});
+
+it('uses the same finale instruction for the active row and lead as the lantern changes', () => {
+  const { events, state, era, start } = setup();
+  const kq = {} as KqHooks;
+  vi.stubGlobal('window', { kq });
+  vi.stubGlobal('document', { querySelector: () => null });
+  quests.attachDebug(kq);
+  const tracker = vi.spyOn(Tracker.prototype, 'render');
+  const id = 'q.k4.stellen';
+  era.current = 'today';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_12' };
+  let lanternLit = false;
+  setObjectiveStateSource(() => ({ lanternLit, stance: 'stand' }));
+  try {
+    start(false);
+    events.emit('quest:command', { op: 'start', id });
+    events.emit('quest:command', { op: 'progress', id, objective: 'zwinger' });
+    for (lanternLit of [false, true, false]) {
+      events.emit('lantern:toggle', { lit: lanternLit });
+      quests.frame(0.11);
+      const lead = kq.quests!.lead()!;
+      const row = tracker.mock.lastCall?.[0].find((quest) => quest.id === id)?.objectives.find((step) => step.lead);
+      expect(lead.objective).toBe('hinlegen');
+      expect(row?.text).toBe(lead.label);
+      expect(lead.label.includes('Laterne anzünden (L)')).toBe(!lanternLit);
+    }
+  } finally {
+    setObjectiveStateSource(() => ({}));
+  }
+});
+
+it('retires the Strohkarren floor beacon as soon as the real clue is in the Chronik', () => {
+  const { events, state, era, position } = setup();
+  const kq = {} as KqHooks;
+  vi.stubGlobal('window', { kq });
+  vi.stubGlobal('document', { querySelector: () => null });
+  quests.attachDebug(kq);
+  era.current = '1793-07';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const id = 'q.k3.nachmittag';
+  const clue = 'clue.k3.stroh';
+  const step = loadBundledQuests().flatMap(({ data }) => data.quests).find((quest) => quest.id === id)!
+    .objectives.find((objective) => objective.clue === clue)!;
+  Object.assign(position, step.where);
+  events.emit('quest:command', { op: 'start', id });
+  events.emit('quest:command', { op: 'progress', id, objective: 'ehrenhof' });
+  quests.frame(0.11);
+  const marker = `${id}.${step.id}`;
+  expect(kq.quests!.beacons().some((beacon) => beacon.id === marker)).toBe(true);
+  state.mutable.inventory.clues.push(clue);
+  for (let frame = 0; frame < 60; frame++) quests.frame(0.11);
+  expect(kq.quests!.beacons().some((beacon) => beacon.id === marker)).toBe(false);
+});
+
+it('names Hanne on the real afternoon turn-in card', () => {
+  const { events, state, era, start } = setup();
+  const id = 'q.k3.nachmittag';
+  era.current = '1793-07';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const topics = vi.fn();
+  events.on('npc:topics', (payload) => topics(payload));
+  start(false);
+  events.emit('quest:command', { op: 'start', id });
+  const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((definition) => definition.id === id)!;
+  for (const step of quest.objectives.filter((objective) => !objective.optional)) {
+    events.emit('quest:command', { op: 'progress', id, objective: step.id, n: step.count ?? 1 });
+  }
+  expect(topics).toHaveBeenCalledWith(expect.objectContaining({
+    npc: 'hanne', topics: expect.arrayContaining([expect.objectContaining({
+      quest: id, kind: 'turnin', card: expect.objectContaining({ giver: 'Hanne' }),
+    })]),
+  }));
+});
+
+it.each([...SCRIPTED_ROUTE_STEPS])('uses the lead’s authored text on each scripted step of %s', (id, ids) => {
+  const { events, state, era, start } = setup();
+  const kq = {} as KqHooks;
+  vi.stubGlobal('window', { kq });
+  vi.stubGlobal('document', { querySelector: () => null });
+  quests.attachDebug(kq);
+  const tracker = vi.spyOn(Tracker.prototype, 'render');
+  const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((definition) => definition.id === id)!;
+  const { story } = loadBundledStories().find(({ story }) => story.chapter === id.split('.')[1])!;
+  era.current = quest.era ?? story.era ?? 'today';
+  const active = { ...createStorySlice(), active: true, chapter: story.chapter };
+  state.mutable.systems.story = active;
+  start(false);
+  events.emit('quest:command', { op: 'start', id });
+
+  const tested = new Set<string>();
+  for (const beat of story.beats) {
+    for (const action of [...(beat.enter ?? []), ...(beat.on ?? []).flatMap((reaction) => reaction.do), ...(beat.exit ?? [])]) {
+      if (action.do !== 'objective' || !action.id || !ids.has(action.id) || !action.text) continue;
+      if (action.id === 'k2.jagd' && action.text === 'Im Ehrenhof') continue;
+      active.beat = beat.id;
+      active.objective = { id: action.id, text: action.text, x: action.x, z: action.z };
+      events.emit('objective:set', { text: action.text, id: action.id });
+      quests.frame(0.11);
+      const lead = kq.quests!.lead()!;
+      const row = tracker.mock.lastCall?.[0].find((block) => block.id === id)?.objectives.find((step) => step.lead);
+      expect(lead.quest, action.id).toBe(id);
+      expect(row?.text, action.id).toBe(lead.label);
+      tested.add(action.id);
+    }
+  }
+  expect(tested).toEqual(ids);
 });

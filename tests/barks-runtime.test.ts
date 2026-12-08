@@ -304,3 +304,15 @@ it('holds an era shift\'s arrival and return barks while the shift freezes the p
   step(70);
   expect(idle).not.toHaveBeenCalled();
 });
+
+it('resets the idle clock while the February carriage choice is open', () => {
+  const { events, state, step, idle } = setupBarks();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_8' };
+  step(58);
+  events.emit('story:inline-choice', { open: true });
+  step(34);
+  expect(idle).not.toHaveBeenCalled();
+  events.emit('story:inline-choice', { open: false });
+  step(2);
+  expect(idle).not.toHaveBeenCalled();
+});

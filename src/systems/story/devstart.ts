@@ -33,7 +33,7 @@ export function startAtChapter(k: Pick<KqHooks, 'ctx' | 'story' | 'skills' | 'pr
   const skills: [string, number][] = n === 1 ? [['relief', 3], ['kartograf', 1]] : [['relief', 2], ['kartograf', 2]];
   if (n >= 2) skills.push(['baumeister', 1], ['spurenleser', 1]);
   for (const [id, tier] of skills) k.skills.grant(id, tier, true);
-  k.progression.level(n * 2 + 1);
+  k.progression.level(n * 2 + 1, true);
   if (n === 1) {
     k.ctx.state.update((s) => {
       s.flags['story.compass'] = true;
@@ -43,6 +43,11 @@ export function startAtChapter(k: Pick<KqHooks, 'ctx' | 'story' | 'skills' | 'pr
     k.progression.grant('item.p.seite', 1, true);
     k.progression.grant('item.balsam', 4, true);
     k.progression.grant('item.lampenoel', 1, true);
+    k.progression.grant(NUT, 3, true);
+  }
+  if (n === 2) {
+    // A modest reserve after the 1789 fights and the tour’s chestnuts.
+    k.progression.grant('item.balsam', 2, true);
     k.progression.grant(NUT, 3, true);
   }
   // The Strohmann and Festsaal payouts give two each. Skip earlier reserves,

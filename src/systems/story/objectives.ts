@@ -175,7 +175,7 @@ export class ObjectiveView {
     const text = label ? objectiveInputText(label, this.shiftLabel, this.input) : '';
     if (this.textEl.textContent !== text) this.textEl.textContent = text;
     const dup = !!lead?.tracker && !caughtFallback;
-    this.el.classList.toggle('kqs-show', !!label);
+    this.el.classList.toggle('kqs-show', !!text.trim());
     this.el.classList.toggle('kqs-dup', dup);
     this.hud.storyTarget = opts.visible && !lead ? o : null;
     let target: number | null = null;

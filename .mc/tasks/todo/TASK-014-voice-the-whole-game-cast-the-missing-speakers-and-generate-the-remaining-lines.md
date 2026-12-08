@@ -61,6 +61,12 @@ trough (`t17`) to the arrival (`t18`) and keeps its clip, and the stops' lines k
 
 - `laub.k4.x.relief`: The current directions in `04-kapitel-4.story.json` lead northeast to the well.
   The recording predates that route change and is already rejected by its subtitle hash. Use the live dialogue.
+- Round 22 (PR #220) rewrote four voiced Laub lines; their old clips are rejected by the subtitle
+  hash and murmur until re-recorded from the live text: `laub.k2.augen` (patrol reaction),
+  `laub.k2.sichern` (carriage approach), `laub.k3.draussen` (July lantern warning) and
+  `laub.k4.x.kuppe` (Westblick). New and unvoiced: `laub.k4.hof-retry` (the quarry wake recap) and `laub.k2.augen.dunkel` (the patrol
+  warning when the lantern is already out).
+  Changed text in speakers without a voice yet: `jost.k2.03` and Soll's first `q.k3.buch` offer line.
 - TASK-208 refreshed six subtitle hashes for typography and matched `laub.k4.x.brecher` to the
   words in its shipped recording. Those seven clips can stay in use.
 - When Chapter 4 is re-recorded, replace the literal E instructions in `laub.k3.x.strohmann_2`

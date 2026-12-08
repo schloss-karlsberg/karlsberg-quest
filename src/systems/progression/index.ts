@@ -60,7 +60,7 @@ export interface ProgressionHooks {
   /** Grant XP as `xp:grant {reason:'debug'}` (not multiplied). */
   xp(n: number, at?: { x: number; z: number }): void;
   /** Jump to a level (down: talents reset). */
-  level(n: number): void;
+  level(n: number, quiet?: boolean): void;
   /** `item:grant`. */
   grant(item: string, n?: number, quiet?: boolean): void;
   equip(item: string): boolean;
@@ -503,8 +503,8 @@ export default defineSystem({
     hooks = {
       state: () => structuredClone(p.core.slice()),
       xp: (n, at) => ctx.events.emit('xp:grant', { amount: n, reason: 'debug', x: at?.x, z: at?.z }),
-      level: (n) => {
-        p.core.setLevel(n);
+      level: (n, quiet) => {
+        p.core.setLevel(n, quiet);
         // setLevel grants no XP (no xp:gain): show the new level and XP at once (`?kapitel`, TASK-086)
         p.refreshXp();
       },

@@ -391,15 +391,15 @@ describe('HUD toast slot', () => {
 
   it('puts a slide-in card aside for the pickup and gives it back the slot afterwards', () => {
     const { d, toast } = rig();
-    const dismiss = () => d.release('reward');
-    expect(d.claim('reward', dismiss)).toBe(true);
+    const dismiss = () => d.release('level');
+    expect(d.claim('level', dismiss)).toBe(true);
     d.enqueueToast('Eine Messing-Bussole', 4200, undefined, 'pickup');
     expect(d.held).toBe(true);
     d.tick(0.1);
     expect(d.showing).toBe('toast');
     expect(toast()).toBe('Eine Messing-Bussole');
     expect(d.dismissNotice()).toBe(true);
-    expect(d.showing).toBe('reward');
+    expect(d.showing).toBe('level');
     expect(d.held).toBe(false);
     expect(d.dismissNotice()).toBe(true);
   });
@@ -425,7 +425,7 @@ describe('HUD toast slot', () => {
     d.enqueueToast('First'); d.enqueueToast('Waiting'); d.tick(0);
     expect(toast()).toBe('First');
     // The notice on screen keeps the slot until its time is up (round-twelve retest F-A1).
-    expect(d.claim('reward')).toBe(false);
+    expect(d.claim('level')).toBe(false);
     hud.inAction = true;
     d.modal('clue:old', card(opened, 'Old clue'));
     d.clear(); hud.inAction = false; d.tick(5);
@@ -661,36 +661,36 @@ describe('CardDirector soft holds (playtest round 5)', () => {
     d.tick(CARD_GAP + 0.01);
     d.soft('dialogue', false);
     d.tick(SOFT_LINGER * 0.5);
-    expect(d.claim('reward')).toBe(false);
+    expect(d.claim('level')).toBe(false);
     d.tick(SOFT_LINGER);
     expect(d.held).toBe(false);
-    expect(d.claim('reward')).toBe(true);
+    expect(d.claim('level')).toBe(true);
     // a card on the slot stays whole while a pack comes out (round-twelve retest F-A1)
     d.soft('hunt', true);
     expect(d.held).toBe(false);
-    expect(d.claim('reward')).toBe(true);
+    expect(d.claim('level')).toBe(true);
   });
 
   it('a long spell of talk does not bury a waiting card (SOFT_MAX), which still waits for a break in the lines', () => {
     const { d } = rig();
     d.soft('dialogue', true);
     d.tick(0.1);
-    expect(d.claim('reward')).toBe(false);
+    expect(d.claim('level')).toBe(false);
     for (let t = 0; t < SOFT_MAX; t += 0.5) d.tick(0.5);
     // TASK-085: the line on screen is not covered, the card comes in the break after it
-    expect(d.claim('reward')).toBe(false);
+    expect(d.claim('level')).toBe(false);
     expect(d.held).toBe(true);
     d.soft('dialogue', false);
     d.tick(0.1);
-    expect(d.claim('reward')).toBe(true);
+    expect(d.claim('level')).toBe(true);
     expect(d.held).toBe(false);
     // once through, it stays up over the next line of the same spell (no flicker in and out)
     d.soft('dialogue', true);
     d.tick(0.5);
     expect(d.held).toBe(false);
-    expect(d.claim('reward')).toBe(true);
+    expect(d.claim('level')).toBe(true);
     // after a break in the talk, the next spell keeps the next card back again
-    d.release('reward');
+    d.release('level');
     d.soft('dialogue', false);
     for (let t = 0; t < 2; t += 0.5) d.tick(0.5);
     d.soft('dialogue', true);
@@ -755,7 +755,7 @@ describe('CardDirector soft holds (playtest round 5)', () => {
     d.tick(0.05);
     expect(d.held).toBe(true);
     expect(d.pending).toBe(0);
-    for (const token of ['skill', 'level', 'reward']) expect(d.claim(token)).toBe(false);
+    for (const token of ['skill', 'level', 'level']) expect(d.claim(token)).toBe(false);
     expect(toast()).toBeNull();
     box = false;
     d.soft('dialogue', false);
@@ -836,9 +836,9 @@ describe('CardDirector soft holds (playtest round 5)', () => {
     const { d } = rig();
     d.soft('hunt', true);
     d.tick(0.1);
-    expect(d.claim('reward')).toBe(false);
+    expect(d.claim('level')).toBe(false);
     for (let t = 0; t < SOFT_MAX; t += 0.5) d.tick(0.5);
-    expect(d.claim('reward')).toBe(true);
+    expect(d.claim('level')).toBe(true);
   });
 
   it.each(['level', 'skill'])('dismisses a %s card claimed with a touch callback only while it is visible', (token) => {

@@ -28,7 +28,7 @@ import { acceptSound, objectiveSound, pageSound, readySound, tickSound, turninSo
 import { Beacons, type BeaconSpec } from './beacons';
 import { type HintContext, type WayDeps, type WayPoint, StallWatch, distanceText, hintFor, objectiveTarget, storyHint, storyMarkerRadius, storyStallHeld, targetVisible, whereText } from './wayfinding';
 import { enemyDef } from '../../rpg/enemies';
-import { withCombatRule } from './combatRule';
+import { combatRow } from './combatRule';
 import { giverPlacedIn, loadBundledQuests, questsInPlay, sideQuestClosed } from './data';
 import { loadBundledStories } from '../story/stories';
 import type { ObjectiveState } from '../story/engine';
@@ -102,18 +102,23 @@ const BEACON_RANGE = 200;
 /** A tracked side goal this close (m) gets its own silver waymark. */
 const SIDE_MARK_RANGE = 90;
 
-const PATROL_ROUTE_STEPS = new Set(['k2.allee', 'k2.leise', 'k2.lauf']);
+const PATROL_ROUTE_STEPS = new Set(['k2.allee', 'k2.reagieren', 'k2.leise', 'k2.lauf']);
 const KARLSLUST_STEPS = new Map([
   ['k1.lichter', 'lichter'], ['k1.karlslust-retry', 'rondell'], ['k1.rondell', 'rondell'],
   ['k1.feuerwerk', 'rondell'], ['k1.seite', 'seite'],
 ]);
-const STORY_TRACKER_STEPS = new Set(['k1.rock.caught', 'k1.rock.abholen', ...PATROL_ROUTE_STEPS, ...KARLSLUST_STEPS.keys()]);
-const SCRIPTED_ROUTE_STEPS = new Map([
+const PARFORCE_ROUTE_STEPS = new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm']);
+const QUARRY_RETRY_STEPS = new Set(['k4.hof-retry']);
+export const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.kleider', new Set(['k1.rock.abholen'])],
   ['q.k1.karlslust', new Set(['k1.karlslust-retry', 'k1.rondell', 'k1.flucht', 'k1.enge', 'k1.wasser'])],
   ['q.k2.spur', PATROL_ROUTE_STEPS],
-  ['q.k2.parforce', new Set(['k2.jagd', 'k2.mauer', 'k2.parterre', 'k2.hang', 'k2.damm'])],
+  ['q.k2.parforce', PARFORCE_ROUTE_STEPS],
   ['q.k3.festsaal', new Set(['k3.festsaal'])],
+  ['q.k4.steinplatz', QUARRY_RETRY_STEPS],
+]);
+const STORY_TRACKER_STEPS = new Set([
+  'k1.rock.caught', ...KARLSLUST_STEPS.keys(), ...[...SCRIPTED_ROUTE_STEPS.values()].flatMap((ids) => [...ids]),
 ]);
 
 /** Rough reading time of a spoken line (game seconds). */
@@ -604,6 +609,7 @@ class QuestRuntime {
     const hist = q.history ?? [];
     const view: RewardView = {
       title: p.title,
+      ready: () => !this.ctx.storySpeech?.turninPending?.(p.id),
       xp: p.quiet ? 0 : p.xp,
       items: p.items.map((i) => ({ name: this.itemName(i.item), count: i.count })),
       codex: p.codex.length,
@@ -615,8 +621,9 @@ class QuestRuntime {
     if (ti === 'auto' || 'voice' in ti) {
       // a turn-in moment, not a lecture (playtest round 3): the thanks (one line) and one history
       // line, held back while a fight is on (the presenter's lore rule)
-      // The thanks is the quest giver's line and always plays; the history line may yield to a backlog.
-      for (const l of (q.turnin_lines ?? []).slice(0, 1)) this.say(l, undefined, true, false, this.payoutClue);
+      // Explicit voice hand-ins and Laub’s Abschied response speak before their payout.
+      // Other automatic turn-in remarks describe a pickup or a destination and follow the payout.
+      for (const l of (q.turnin_lines ?? []).slice(0, 1)) this.say(l, undefined, true, false, this.payoutClue, ti !== 'auto' || q.id === 'q.k2.warnung' ? q.id : undefined);
       for (const l of hist.slice(0, historyAtTurnin(q))) this.say(l, undefined, true, true, this.payoutClue);
     }
     this.dirty = true;
@@ -631,7 +638,10 @@ class QuestRuntime {
     if (!q) return undefined;
     const r = this.book.slice.replay?.quests[id] ? {} : q.rewards ?? {};
     const facts = new Set([...(q.history ?? []).map((l) => l.fact).filter((f): f is string => !!f), ...(r.codex ?? [])]);
-    const g = giverOf(q);
+    const receiver = turninOf(q);
+    const g = turnin && typeof receiver === 'object'
+      ? ('npc' in receiver ? receiver.npc : receiver.voice)
+      : giverOf(q);
     return {
       title: q.title_de,
       giver: this.ctx.content.speakers.get(g)?.name_de ?? t('common.unknownPerson'),
@@ -647,10 +657,10 @@ class QuestRuntime {
     };
   }
 
-  private say(l: QuestLine, until?: unknown, lore = false, history = false, afterClueCard?: string): void {
+  private say(l: QuestLine, until?: unknown, lore = false, history = false, afterClueCard?: string, turninQuest?: string): void {
     this.ctx.events.emit('dialogue:say', {
       speaker: l.speaker, text: l.text, ms: Math.round(lineSeconds(l.text) * 1000), until, keep: true,
-      lore: lore || undefined, history: history || undefined, ...(afterClueCard ? { afterClueCard } : {}),
+      lore: lore || undefined, history: history || undefined, turninQuest, ...(afterClueCard ? { afterClueCard } : {}),
     });
   }
 
@@ -868,16 +878,22 @@ class QuestRuntime {
         // the running objectives (done ones keep their tick); once ready only the open bonus ones
         objectives: q.objectives
           .filter((o) => this.book.objectiveActive(q, o) && !(o.hidden && this.book.objectiveDone(q, o)))
-          .filter((o) => !this.clueAlreadyKnown(o) &&
+          .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o) &&
             (q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current))
           .filter((o) => q.id !== 'q.k1.kleider' || this.lead?.quest !== q || this.lead.obj?.id !== 'zettel' || o.id === 'zettel')
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
-            let text = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '') ? this.lead!.label : o.text_de;
-            if (o.type === 'kill' && !this.book.objectiveDone(q, o)) text = withCombatRule(text, o.enemy, this.bannlichtLabel);
-            return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
+            const scripted = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '');
+            let text = scripted ? this.rawLead!.label : o.text_de;
+            let bannFirst: string | undefined;
+            if (!scripted && o.type === 'kill' && !this.book.objectiveDone(q, o)) {
+              const alone = q.objectives.filter((x) => x.type === 'kill' && x.enemy === o.enemy).length === 1;
+              ({ text, bannFirst } = combatRow(text, o.enemy, this.bannlichtLabel, alone, text === o.text_de));
+            }
+            return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), bannFirst, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
+          .filter((o) => o.text.trim() !== '')
           // the focused (first) quest lists its objectives; the others only their next open one
           // (playtest: three quests ran 9+ lines into the vitals)
           .filter((o, _i, all) => first || (!o.done && o === all.find((x) => !x.done))),
@@ -885,7 +901,8 @@ class QuestRuntime {
         here: this.here === id,
         // the story's own step leads (its place, its words): say it under the quest's goal, unless
         // it only rewords that goal (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
-        via: this.lead?.quest === q && !STORY_TRACKER_STEPS.has(this.lead.story?.id ?? '') ? viaLine(this.rawLead?.label ?? this.lead.label, this.lead.obj?.text_de) : undefined,
+        via: this.lead?.quest === q && !STORY_TRACKER_STEPS.has(this.lead.story?.id ?? '') &&
+          viaLine(this.rawLead?.label ?? this.lead.label, this.lead.obj?.text_de) ? this.lead.label : undefined,
       });
       first = false;
     }
@@ -1115,7 +1132,8 @@ class QuestRuntime {
     const p = ctx.player.position;
     const lead0 = this.computeLead();
     this.rawLead = lead0;
-    const lead = lead0 && this.navigate(lead0, 'main');
+    const routed = lead0 && this.navigate(lead0, 'main');
+    const lead = routed && { ...routed, label: objectiveInputText(routed.label, this.shiftLabel, ctx.input) };
     const detour = !!lead?.target && lead.target !== lead0?.target;
     if (detour !== this.leadDetour || (detour && (lead.target?.x !== this.lead?.target?.x || lead.target?.z !== this.lead?.target?.z))) {
       this.stall.reset();
@@ -1125,7 +1143,7 @@ class QuestRuntime {
     this.lead = lead;
     this.leadDetour = detour;
     // the tracker's „→“ line reads the lead, which can change without a quest event
-    const leadKey = lead0 ? `${lead0.quest?.id ?? ''}/${lead0.obj?.id ?? ''}/${lead0.label}` : '';
+    const leadKey = lead0 ? `${lead0.quest?.id ?? ''}/${lead0.obj?.id ?? ''}/${lead?.label}` : '';
     if (leadKey !== this.leadKey) {
       this.leadKey = leadKey;
       this.dirty = true;
@@ -1146,7 +1164,7 @@ class QuestRuntime {
     // said where to go)
     if (lead?.target) {
       const mk = lead.target.mark;
-      const label = shortLabel(objectiveInputText(lead.markerLabel ?? lead.label, this.shiftLabel, ctx.input));
+      const label = shortLabel(lead.markerLabel ? objectiveInputText(lead.markerLabel, this.shiftLabel, ctx.input) : lead.label);
       ctx.ui.hud.waymark.set({ x: mk?.x ?? lead.target.x, y: mk?.y ?? ctx.world.heightAt(lead.target.x, lead.target.z), z: mk?.z ?? lead.target.z, r: lead.target.r, label, kind: lead.target.kind, main: lead.quest?.kind !== 'side', ...(lead.story?.animal ? { lift: ANIMAL_MARK_LIFT } : {}) });
     } else ctx.ui.hud.waymark.set(null);
     // every other tracked quest keeps a (non-edge) compass mark too: a tracked side quest with no
@@ -1213,6 +1231,7 @@ class QuestRuntime {
       if (this.book.state(q.id) !== 'active') continue;
       if (lead?.shift && q.kind === 'main') continue;
       for (const o of this.book.openObjectives(q)) {
+        if (this.clueAlreadyKnown(o)) continue;
         if (STORY_TRACKER_STEPS.has(lead?.story?.id ?? '') && lead?.quest === q && lead.obj === o) continue;
         const tg = this.targetOf(q, o, deps);
         if (!tg) continue;
@@ -1244,7 +1263,7 @@ class QuestRuntime {
     const o = lead?.obj ?? null;
     const q = lead?.quest ?? null;
     // a quest step, or (no quest objective leads) the story's own line
-    const key = q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${lead.label}` : '';
+    const key = q && o ? `${q.id}/${o.id}/${this.book.count(q.id, o.id)}/${ctx.era.current}` : lead?.target ? `story/${this.rawLead?.label ?? lead.label}` : '';
     const p = ctx.player.position;
     const d = lead?.target ? Math.hypot(lead.target.x - p.x, lead.target.z - p.z) : null;
     const listening = this.listeningTo !== null && o?.clue === this.listeningTo;
@@ -1263,7 +1282,7 @@ class QuestRuntime {
       ? t('quest.detourHint', { where: whereText(lead.target, p) })
       : q && o
         ? objectiveInputText(hintFor(o, this.hintContext(q, o, lead.target)), this.shiftLabel, ctx.input)
-        : storyHint(objectiveInputText(lead.label, this.shiftLabel, this.ctx.input), lead.target, p);
+        : storyHint(objectiveInputText(this.rawLead?.label ?? lead.label, this.shiftLabel, this.ctx.input), lead.target, p);
     this.hint = { quest: q?.id ?? '', obj: o?.id ?? '', text, touch, shift: this.shiftLabel };
     this.dirty = true;
     if (!due) return;

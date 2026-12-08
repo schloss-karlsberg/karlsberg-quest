@@ -45,7 +45,7 @@ import { pauseHooks } from '../../ui/menus';
 import { h } from '../../ui/dom';
 import { addPausePage } from '../../ui/pause-pages';
 import { DEFAULT_BINDINGS } from '../../player/input';
-import { actionLabel, objectiveInputText, storyPromptKey } from '../../ui/actionLabel';
+import { actionHintText, actionLabel, objectiveInputText, storyPromptKey } from '../../ui/actionLabel';
 import { activeCampaignWalk, CampaignRemarkCursor, isCampaignRemark } from '../walk/campaign';
 import { lineFree } from '../../world/route';
 import { SOFT_LINE, SOFT_NEXT } from '../../ui/cards';
@@ -456,7 +456,8 @@ class StoryRuntime {
       // so does a chapter's title card while it shows and fades: the opening beat's own timeline
       // waits for it (run / releaseGate), this holds lines of other sources (a quest offer, barks)
       held: (item) =>
-        (item.priority !== 'now' && this.yieldingToPayout()) ||
+        // urgent calls (a fight's dodge lesson, the boss opening, an interrupt) never wait for a payout
+        (!item.turninQuest && item.priority !== 'now' && this.yieldingToPayout()) ||
         (isCampaignRemark(item.id) && this.walkRemarksHeld()) ||
         this.echoHold || (ctx.ui.modals?.count ?? 0) > 0 ||
         (!!item.afterClueCard && ctx.ui.cards.hasModal?.(`clue:${item.afterClueCard}`)) ||
@@ -473,6 +474,7 @@ class StoryRuntime {
       },
       get reading() { return this.active && story.presenter.reading; },
       get holdsBarks() { return story.holdsBarks(); },
+      turninPending: (id) => story.presenter.turninPending(id),
     };
     ctx.storyTalkNpc = () => this.promptShown?.npc ?? null;
     this.objectives = new ObjectiveView(this.layer, ctx.ui.hud, ctx.input);
@@ -601,10 +603,14 @@ class StoryRuntime {
       const key = family ? `story.caught.combat.${family}` : '';
       const frost = by === 'pack' && this.slice.beat === 'k2_2';
       const chase = by === 'pack' && this.slice.threats.pack?.mode === 'parforce';
+      const fireEscape = this.slice.beat === 'k3_5';
+      const quarryWalk = this.slice.beat === 'k4_5';
       this.caught(by, {
         soft: soft === true,
         text: frost ? t('story.caught.frost') : key && hasString(key) ? t(key) : undefined,
-        sub: by === 'combat' ? t('story.caught.sub.combat') :
+        sub: fireEscape ? t('story.caught.escapeRetry') :
+          quarryWalk ? t('story.caught.quarryRetry') :
+          by === 'combat' ? t('story.caught.sub.combat') :
           frost ? t('story.caught.frostRoute') :
           by === 'pack' && soft && this.slice.beat === 'k4_9' ? t('story.caught.driveRoute') :
           chase ? t('story.caught.chaseRoute') : undefined,
@@ -1044,7 +1050,7 @@ class StoryRuntime {
    * line waits in the presenter's queue, or a scheduled step of this run is about due?
    */
   private yieldingToPayout(): boolean {
-    return this.slice.chapter === 'k1' && this.ctx.questRewardPending?.() === true && !this.ctx.ui.cards.screenHeld;
+    return this.ctx.questRewardPending?.() === true && this.ctx.ui.cards.rewardScreenHeld === false;
   }
 
   private lineDueSoon(): boolean {
@@ -1057,7 +1063,7 @@ class StoryRuntime {
   }
 
   private holdsBarks(): boolean {
-    return this.ctx.canBark?.() === false || this.overlays.holdsLines || inTourArrival(this.slice) ||
+    return this.ctx.canBark?.() === false || this.overlays.holdsLines || this.overlays.choiceOpen || inTourArrival(this.slice) ||
       this.presenter.authoredSpeech || this.queue.some((action) => action.speech) || this.gated.some((action) => action.speech);
   }
 
@@ -1161,7 +1167,7 @@ class StoryRuntime {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
         } else if (id && !(this.persistAfterReading(this.scope?.beat) && a.wait) && !s.said.includes(id)) s.said.push(id);
-        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat });
+        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat, turninQuest: a.turninQuest });
         return;
       }
       case 'objective': {
@@ -1233,7 +1239,7 @@ class StoryRuntime {
               if (ctx.state.state.flags[onceFlag]) return null;
               ctx.state.update((s) => (s.flags[onceFlag] = true), 'story');
             }
-            return action ? a.text.replace('{key}', actionLabel(ctx.input, action)) : a.text;
+            return action ? actionHintText(a.text, ctx.input, action) : a.text;
           }, a.receipt ? 'receipt' : onceFlag ? 'instruction' : undefined, valid);
           return;
         }
@@ -1247,7 +1253,7 @@ class StoryRuntime {
         return;
       }
       case 'teleport':
-        runTeleport(a, ctx.state.mutable.flags, (x, z, yaw) => this.teleport(x, z, yaw));
+        runTeleport(a, ctx.state.mutable.flags, (x, z, yaw, y) => this.teleport(x, z, yaw, y));
         ctx.player.writeState(ctx.state.mutable.player);
         return;
       case 'card':
@@ -1530,7 +1536,8 @@ class StoryRuntime {
       // hunt's lantern burns `seconds`; the pack (if any) keeps its configuration
       const pack = s.threats.pack;
       if (a.seconds) this.configureThreat(pack?.active ? { ...pack, seconds: a.seconds } : { kind: 'pack', active: false, seconds: a.seconds });
-      ctx.events.emit('lantern:request', { lit: true, refill: m.value === 0 });
+      const lit = a.light !== false || (!!prev && ctx.player.stats.lanternLit);
+      ctx.events.emit('lantern:request', { lit, refill: m.value === 0 });
     } else if (METER_THREAT[a.id]) {
       this.configureThreat({ kind: METER_THREAT[a.id]!, active: true, intensity: a.intensity, center: a.center, radius: a.radius, seconds: a.seconds });
     }
@@ -1602,8 +1609,11 @@ class StoryRuntime {
     ctx.state.notify('story');
   }
 
-  private teleport(x: number, z: number, yawDeg?: number): void {
-    this.ctx.player.teleport(x, z, yawDeg === undefined ? undefined : (-yawDeg * Math.PI) / 180);
+  private teleport(x: number, z: number, yawDeg?: number, y?: number): void {
+    const yaw = yawDeg === undefined ? undefined : (-yawDeg * Math.PI) / 180;
+    // A floor hint only for the authored rooms that need one (the Festsaal retry).
+    if (y === undefined) this.ctx.player.teleport(x, z, yaw);
+    else this.ctx.player.teleport(x, z, yaw, y);
     this.ctx.world.forest.invalidate();
   }
 
@@ -1764,9 +1774,12 @@ class StoryRuntime {
       phoneDown: p.phoneDown,
       aside: line?.aside,
       optional,
-      required: !optional,
+      // Plot dialogue without a place or an explicit expiry can be heard while walking on.
+      required: !optional && !where && !expired,
       deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
       afterClueCard: p.afterClueCard,
+      turninQuest: p.turninQuest,
+      payoutDeferred: !optional && !p.turninQuest && this.yieldingToPayout(),
       source: src ? (src.label ?? src.url) : undefined,
       beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,
       completesBeat: stones || undefined,
@@ -1859,7 +1872,14 @@ class StoryRuntime {
     if (!inside) this.hubLeft = true;
     if (homeToastDue({ inside, left: this.hubLeft, shown: this.hubToastShown, chapter: this.slice.chapter })) {
       this.hubToastShown = true;
-      ui.toast(t('story.home.enterToast'), 3200);
+      // a toast queued behind a line is dropped if the player has walked on before it shows (train 30:
+      // „Quelle – hier ist es sicher“ came up at the Ehrenhof); the next walk back in says it again
+      const text = t('story.home.enterToast');
+      ui.toast(text, 3200, () => {
+        if (this.inHub) return text;
+        this.hubToastShown = false;
+        return null;
+      });
     }
   }
 
@@ -1919,6 +1939,13 @@ class StoryRuntime {
     this.overlays.closeChoice();
     this.choiceAction = null;
     this.wakeLines = [];
+    // A catch never finishes the walk it interrupted (R22-13). Every path lands here: a pack, a fire
+    // or a fight (`player:caught`) and the story's own curtain for an empty lantern.
+    const flags = ctx.state.mutable.flags;
+    const pack = this.slice.threats.pack;
+    if (this.slice.beat === 'k2_10' && pack?.active && pack.mode === 'parforce') flags['k2.jagd_retry'] = true;
+    if (this.slice.beat === 'k3_5') flags['k3.hinaus_retry'] = true;
+    if (this.slice.beat === 'k4_5') flags['k4.hof_retry'] = true;
     const noLoss = ctx.state.state.flags['chronik.noLoss'] === true;
     const homed = opts.soft === true || (noLoss && by === 'pack');
     const line = opts.text ?? (homed ? t('ui.homed.title') : t(CAUGHT_KEY[by] ?? CAUGHT_KEY.pack));
@@ -2087,6 +2114,7 @@ class StoryRuntime {
       this.campaignRemarks.reset();
       if (isCampaignRemark(this.presenter.current?.id)) this.presenter.deferCurrent();
     }
+    if (this.yieldingToPayout()) this.presenter.deferForPayout();
     this.presenter.update(this.echoHold ? 0 : dt);
     // centre cards wait while someone is talking (a soft hold: a page asked for still opens) and
     // during an echo (playtest round 5: the level card over Laub's „Jetzt. Hinlegen …“ and over the
@@ -2398,14 +2426,18 @@ class StoryRuntime {
   attachDebug(kq: KqHooks): void {
     kq.story = {
       goto: (chapter, beat) => this.goto(chapter, beat),
-      state: () => ({
-        ...structuredClone(this.slice),
-        dialogue: this.presenter.current,
-        pendingLines: this.presenter.pending,
-        inHub: this.inHub,
-        scheduled: this.queue.length,
-        era: this.ctx.era.current,
-      }),
+      state: () => {
+        const dialogue = this.presenter.current;
+        const text = this.presenter.currentText;
+        return {
+          ...structuredClone(this.slice),
+          dialogue: dialogue && text !== null && text !== dialogue.text ? { ...dialogue, text } : dialogue,
+          pendingLines: this.presenter.pending,
+          inHub: this.inHub,
+          scheduled: this.queue.length,
+          era: this.ctx.era.current,
+        };
+      },
       shown: () => [...this.shownIds],
       skip: () => {
         this.cancelScheduled();

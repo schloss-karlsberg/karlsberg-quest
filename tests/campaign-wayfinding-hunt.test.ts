@@ -13,7 +13,7 @@ import { PackSim } from '../src/systems/hunt/sim';
 import { t } from '../src/i18n';
 import { DEFAULT_BINDINGS } from '../src/player/input';
 import hunt from '../src/systems/hunt';
-import { COAT_REACH, toLocal, toWorld } from '../src/systems/bleiche/layout';
+import { coatApproach, COAT_REACH, toLocal, toWorld } from '../src/systems/bleiche/layout';
 import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
 import { createStorySlice } from '../src/systems/story/engine';
@@ -159,12 +159,17 @@ describe('campaign markers with the active hunt', () => {
       'q.k1.kleider': { state: 'active', counts: {}, t: 0 },
     } };
     quests.init(ctx);
-    // The marker should hand off when the player reaches the open ground behind line B.
-    const [standX, standZ] = toWorld(6.8, -2.13);
-    ctx.player.teleport(standX, standZ);
-    ctx.player.update(1 / 60);
-    quests.frame(0.1);
-    expect(marker()).toMatchObject({ x: goal.x, z: goal.z });
+    // Approach the actual waypoint in small stops, as a marker follower might do.
+    const behind = coatApproach(...toWorld(6.8, 0))!;
+    const [u, w0] = toLocal(behind.x, behind.z);
+    for (let short = 2; short >= -1; short -= 0.25) {
+      const [standX, standZ] = toWorld(u, w0 + short);
+      ctx.player.teleport(standX, standZ);
+      ctx.player.update(1 / 60);
+      quests.frame(0.1);
+      const point = marker()!;
+      expect(within(point, goal, 0.01), `stopped ${short} m short at ${JSON.stringify(point)}`).toBe(short <= 1);
+    }
 
     const start = { x: 1035.7, z: -855.1 }; // path from the spring down to the Bleiche
     let clearance = Infinity;

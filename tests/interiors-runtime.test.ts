@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInitialState, deserializeState, serializeState } from '../src/core/state';
 import { createStorySlice } from '../src/systems/story/engine';
 import interiors from '../src/systems/interiors';
+import { CardDirector } from '../src/ui/cards';
 import { PLAYER_RADIUS } from '../src/player/player';
 import { roomFloorAt } from '../src/systems/interiors/layout';
 import { PlanQuery } from '../src/systems/interiors/collide';
@@ -329,4 +330,31 @@ it('returns to the saved floor and a clear standing point in each intact palace 
     expect(resumed.ctx.world.collider.hits(p.x, p.z, PLAYER_RADIUS, p.y), room.id).toBe(false);
     interiors.dispose();
   }
+});
+
+it.each([
+  ['Damm', 830, -870, 'B02.1.eg-durchfahrt'],
+  ['Forsthaus well', 1386, -1477, 'B05.1.eg-konditorei'],
+  ['Ehrenhof', 1222, -1118, 'B01.1.eg-gelber-salon'],
+] as const)('discards a room announcement held until after the player reaches %s', (_place, x, z, room) => {
+  const initial = past();
+  initial.skills.baumeister = 1;
+  const game = interiorGame(initial);
+  const hud = { showToast: vi.fn(), holdToast: vi.fn(), closeToast: vi.fn(), inAction: false };
+  const notices = new CardDirector(hud, { count: 0 });
+  game.ui.toast.mockImplementation((...args: Parameters<CardDirector['enqueueToast']>) => notices.enqueueToast(...args));
+  notices.hold('busy', true);
+  game.enter(room);
+  expect(game.hooks.room()?.roomId).toBe(room);
+  expect(game.ui.toast).toHaveBeenCalledOnce();
+  game.player.teleport(x, z);
+  game.step();
+  expect(game.hooks.room()).toBeNull();
+  notices.hold('busy', false);
+  notices.tick(0.1);
+  expect(hud.showToast).not.toHaveBeenCalled();
+
+  game.enter(room);
+  notices.tick(0.1);
+  expect(hud.showToast).toHaveBeenCalledOnce();
 });
