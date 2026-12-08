@@ -471,7 +471,7 @@ const k1Quests = {
       history: [ln('laub', 'Nur der Herzog durfte zum Schloss hinauffahren. Alle anderen gingen zu Fuß, und Singen war verboten. Ein Zeitgenosse fand die ganze Gegend „wie betäubt“.', { fact: 'cx.11', src: [src('RLS', 'P')] })],
       objectives: [
         // Keep wechsel's saved id, but credit it only when the guard passes the inspection.
-        { id: 'wechsel', type: 'event', event: 'court:admitted', text_de: 'Am Ehrenhofgitter: Laterne aus, stillstehen, „Brief vorzeigen“ halten', where: place(1191.5, -1112.5, 0.6),
+        { id: 'wechsel', type: 'event', event: 'court:admitted', text_de: 'Am Ehrenhofgitter: Laterne aus, stillstehen und den Brief vorzeigen (halten)', where: place(1191.5, -1112.5, 0.6),
           hint_de: 'Geh zu Fuß westlich um das Schloss zum Ehrenhofgitter. Mach die Laterne aus, bleib stehen und halte „Brief vorzeigen“ gedrückt, ohne zu zielen oder zuzuschlagen.' },
         { id: 'wache', type: 'echo', clue: 'clue.k1.wache', text_de: 'Am Gitter: der Wache zuhören', after: ['wechsel'] },
         { id: 'fluegel', type: 'examine', clue: 'clue.k1.fluegel', text_de: 'Die beiden Flügel ansehen', after: ['wache'] },

@@ -1909,7 +1909,7 @@
             {
               "do": "objective",
               "id": "k1.musterung",
-              "text": "Am Ehrenhofgitter: Laterne aus, stillstehen, „Brief vorzeigen“ halten",
+              "text": "Am Ehrenhofgitter: Laterne aus, stillstehen und den Brief vorzeigen (halten)",
               "x": 1191.5,
               "z": -1112.5
             }
@@ -2171,7 +2171,14 @@
         {
           "id": "k1_2.damals",
           "when": {
-            "all": [{ "era": "1789" }, { "quest": { "id": "q.k1.registratur", "state": "offered" } }]
+            "all": [
+              { "era": "1789" },
+              { "not": { "any": [
+                { "quest": { "id": "q.k1.registratur", "state": "active" } },
+                { "quest": { "id": "q.k1.registratur", "state": "ready" } },
+                { "quest": { "id": "q.k1.registratur", "state": "done" } }
+              ] } }
+            ]
           },
           "repeat": true,
           "do": [

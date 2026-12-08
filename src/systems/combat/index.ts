@@ -1041,19 +1041,18 @@ class Combat {
         const e = ev.e;
         const key = `${e.kind}.${ev.attack.id}`;
         const text = TELL[key];
-        if (text) {
+        const kitchenTell = e.group === KUECHENHOF_LETTERS && key === 'mahnbrief.schnitt' && !this.lastCaption.has('kuechenhof-dodge');
+        if (kitchenTell) {
+          this.lastCaption.set('kuechenhof-dodge', ctx.loop.time);
+          this.lastCaption.set(`tell:${key}`, ctx.loop.time);
+          const reminder = tInput('combat.tut.dodge.reminder', ctx.input.touchMode, { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
+          this.caption(reminder, 'info', 2200, true);
+          if (ctx.input.touchMode) this.emit('touch:cue', { button: 'dodge', ms: 2200 });
+        } else if (text) {
           if (e.boss) this.captionOnce(`tell:${key}`, text, 'boss', 0.5, Math.max(1200, ev.dur * 1000 + 300));
           else this.captionOnce(`tell:${key}`, text, '', 2.5, Math.max(900, ev.dur * 1000 + 200));
         }
         this.audio.telegraph(this.posOf(e), e.def.family, e.boss, ev.dur);
-        if (e.group === KUECHENHOF_LETTERS && !this.lastCaption.has('kuechenhof-dodge')) {
-          this.lastCaption.set('kuechenhof-dodge', ctx.loop.time);
-          // On touch the button is named once ("Ausweichen (Ausweichen)" read as a typo).
-          const reminder = ctx.input.touchMode ? t('combat.tut.dodge.reminder.touch')
-            : t('combat.tut.dodge.reminder', { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
-          this.caption(reminder, 'info', 2200, true);
-          if (ctx.input.touchMode) this.emit('touch:cue', { button: 'dodge', ms: 2200 });
-        }
         // A wind-up with a useful lesson teaches dodge once per save. Before meeting
         // Laub this is a HUD caption so the encounter does not reveal him early.
         const lesson = !e.boss && ev.attack.damage > 0 ? dodgeLessonKey(e.kind, ev.attack.kind) : null;

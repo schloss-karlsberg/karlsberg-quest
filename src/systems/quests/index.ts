@@ -1075,7 +1075,12 @@ class QuestRuntime {
         if (approach) return approach;
       }
       const at = this.npcLead(offer, offer.giver.npc, 'quest.offerAt');
-      if (at) return at;
+      if (at) {
+        if (so?.id === 'k1.registratur' && offer.id === 'q.k1.registratur' && at.target?.room !== this.ctx.state.state.flags['interior.room']) {
+          return { ...at, label: so.text, story: so };
+        }
+        return at;
+      }
       if (toPast && offer.era === toPast.to) return anchorLead();
     }
     for (const q of tracked) {

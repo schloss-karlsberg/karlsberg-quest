@@ -7,13 +7,14 @@ import { installProgressionPages } from '../src/systems/progression/pages';
 import { explorationSession } from './exploration-fixture';
 
 const setXp = vi.fn();
+const feed = vi.fn();
 vi.mock('../src/systems/progression/hud', () => ({
   ProgressionHud: class {
     clearFloats() {}
     setXp(...args: unknown[]) { setXp(...args); }
     setQuick() {}
     quickPulse() {}
-    line() {}
+    line(...args: unknown[]) { feed(...args); }
     gain() {}
     frame() {}
   },
@@ -55,6 +56,13 @@ function boot() {
   progression.attachDebug(window.kq!);
   return { state, events, player, pause, speech, cinematic, modals, hooks: window.kq!.progression! };
 }
+
+it('shows only the running total for a single chestnut picked up on the tour', () => {
+  const { hooks } = boot();
+  hooks.grant('item.kastanie', 1);
+  hooks.grant('item.kastanie', 1);
+  expect(feed).toHaveBeenLastCalledWith('item', '+ Kastanie', expect.anything(), '(2)');
+});
 
 it('a debug level jump shows the new level and XP in the XP widget at once', () => {
   const { hooks } = boot();

@@ -528,6 +528,23 @@ it.each([
   if (id !== 'q.k1.brief') expect(next - shown, result).toBeGreaterThanOrEqual(5);
 });
 
+it('names the west door on the quest marker for Soll', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_2' };
+  const id = 'q.k1.registratur';
+  initial.systems.quests = { ...createQuestSlice(), quests: { [id]: { state: 'offered', counts: {}, t: 0 } } };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const radio = game.dialogue();
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(1212, -1166);
+  game.tick(0.25);
+  quests.frame(0.25);
+  expect(game.ctx.ui.hud.questLead?.label).toBe(radio.state().objective?.text);
+  expect(game.ctx.ui.hud.questLead?.label).toContain('Westtür');
+});
+
 it('drops the completed first step from a delayed Registratur banner', async () => {
   const initial = createInitialState();
   initial.era = '1789';
