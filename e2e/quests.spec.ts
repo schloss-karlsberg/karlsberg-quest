@@ -1,3 +1,5 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
 import { drawOnce, logicTest as test } from './helpers/logic-page';
@@ -87,6 +89,7 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   test.setTimeout(ciScale(900_000));
   const errors = trackErrors(page);
   await boot(page);
+  await applyCampaignHud(page, 'tour/t2');
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.state.mutable.flags['barks.quiet'] = true;
@@ -215,6 +218,9 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   await expect(tracker.locator('[data-obj="marke"]')).toHaveCount(0);
   await expect(tracker.locator('.kqq-turnin')).toContainText('Zurück zu Hanne');
   await expect(page.getByTestId('quest-feed')).toContainText('bereit zur Abgabe');
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+  await expectHudLayout(page, 'quest ready feed');
+
 
   // ---- back to Hanne: ? ---------------------------------------------------------------------------
   await page.evaluate(() => {

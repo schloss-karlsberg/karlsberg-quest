@@ -1,3 +1,5 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { type Page, expect } from '@playwright/test';
 import { logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
@@ -172,6 +174,7 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
   });
   await expect(card).not.toHaveClass(/kqp-held/);
 
+  await applyCampaignHud(page, 'k1/k1_0');
   // HUD boxes: no overlap at 1280×720 and 1024×768
   for (const [vw, vh] of [
     [1280, 720],
@@ -184,6 +187,8 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
       window.kq!.step(2);
     });
     await page.waitForTimeout(400);
+    await page.evaluate(() => window.kq!.screenshotReady(1));
+    await expectHudLayout(page, `progression HUD at ${vw}×${vh}`);
     const bs = await boxes(page, HUD_BOXES);
     expect(bs.some((b) => b.name.startsWith('vitals'))).toBe(true);
     expect(bs.some((b) => b.name.startsWith('feed'))).toBe(true);

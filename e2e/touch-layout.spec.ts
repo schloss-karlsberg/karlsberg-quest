@@ -260,6 +260,7 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
 });
 
 test('compact HUD and paper pages fit campaign text and asymmetric safe areas', async ({ page }) => {
+  // Deliberately fixed HUD and paper fixtures for the complete notch/viewport matrix.
   test.setTimeout(ciScale(90_000));
   const shipped = longestShippedHudText();
   const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -480,6 +481,7 @@ for (const { width, height, touch } of [
       k.ctx.ui.hud.show(true);
       k.ctx.ui.modals.closeAll();
     }, touch);
+    await applyCampaignHud(page, 'k1/k1_2');
     let previous: string | undefined;
     for (const goal of [
       { quest: 'q.k1.kleider', objective: 'rock', before: [], name: 'Rock', x: 760, z: -915, bann: false },
@@ -497,6 +499,7 @@ for (const { width, height, touch } of [
       }, { goal, previous });
       previous = goal.quest;
       await drawOnce(page);
+      await expectHudLayout(page, `tracker at ${goal.quest} ${width}×${height}`);
       const row = page.locator(`[data-quest="${goal.quest}"] [data-obj="${goal.objective}"]`);
       await expect(row).toBeVisible();
       await expect(row).toContainText(goal.name);
@@ -574,6 +577,8 @@ for (const { width, height, touch } of [
       k.step(10);
     }, touch);
     await drawOnce(page);
+    await applyCampaignHud(page, 'k1/k1_2');
+    await drawOnce(page);
     // Frames on request: nothing re-renders the tracker after this, so the moved quest stays last.
     const lead = await page.evaluate(() => {
       const row = document.querySelector<HTMLElement>('.kqq-tracker .kqq-to.kqq-lead');
@@ -582,6 +587,7 @@ for (const { width, height, touch } of [
       quest.parentElement!.append(quest);
       return { quest: quest.dataset.quest!, count: quest.parentElement!.children.length };
     });
+    await expectHudLayout(page, `lead in a later quest at ${width}×${height}`);
     expect(lead, 'a lead row exists').not.toBeNull();
     expect(lead!.count, 'three quests in the tracker').toBe(3);
     await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
@@ -793,6 +799,9 @@ test.describe('production phone layout', () => {
     await close();
 
     await id('touch-survey').tap();
+    await expect(id('touch-map')).toBeVisible();
+    await drawOnce(page);
+    await expectHudLayout(page, 'survey with map button');
     await id('touch-journal').tap();
     await expect(id('page-quests')).toBeVisible();
     await fits('journal', [modal()]);

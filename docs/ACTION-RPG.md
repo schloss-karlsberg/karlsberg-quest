@@ -1130,6 +1130,11 @@ combat, chases, fire and smoke suppress the idle chatter.
 When the tracked Steinfresser's combat bar is visible, it takes the place of the attached
 world waymark. The objective stays in the tracker and on the compass and map.
 
+The patrol chip fits between the resting stick and chestnut control on compact touch
+screens. Patrol, court and story timer chips have priority over projected giver glyphs
+and waypoint labels. On short keyboard views the Festsaal choice reserves space for the
+whole instruction above the full vitals dock.
+
 The Festsaal approach centres the third-person lens in the stair door and shortens the boom
 to fit the opening. The player's feet set the lower frame edge as long as the doorway
 framing is active. The regular indoor framing eases back in beyond the threshold.
@@ -1150,7 +1155,8 @@ boss bar.
 **Shared card slot** (`src/ui/cards.ts`, docs/ARCHITECTURE.md §5). Clue pages, level and skill cards,
 quest payouts and HUD toasts use the same slot. A requested Pause page can open in front of a notice. A covered notice resumes with its remaining reading time. Fights, chases, boss reveals and
 NPC conversations hold automatic notices back. Skill unlocks can ride on the level card.
-A find that opens no page (§8.5) leaves a receipt in the notice dock. The Westblick rewind follows
+A find that opens no page (§8.5) leaves a receipt in the notice dock. Captions delay an unseen receipt and a payout
+waits for a visible receipt to finish. The Westblick rewind follows
 its echo in the same update, so the slot is held while `k4.westblick.pending` is set and the
 receipt („Wandernde Steine 1/4“, the stone's note) comes up when the view is back in 1796.
 A story beat marked `climax` (content/story/README.md) keeps the level card, the payout card and a

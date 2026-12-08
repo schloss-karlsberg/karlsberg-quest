@@ -541,6 +541,28 @@ Fix: every full suite plans on up to 14 runners, the weights are the slowest sam
 never reached are listed as a planning failure. Planned now: 12 regular shards of 25.6 minutes
 and the chain's shard at 26.1 (estimates, slowest samples).
 
+### Campaign HUD checks
+
+A HUD check uses the realistic loadout for its beat. Call
+`applyCampaignHud(page, 'chapter/beat')` after staging the scene and its main quest.
+The checked-in loadouts record the marker follower's level, XP, unlocked skills, pack,
+Bussole and lantern state. The fixture accepts up to two side quests available on that
+route to exercise the crowded tracker. The scene keeps its era, input mode and main lead.
+Isolated CSS stress fixtures should say why they use a fixed HUD.
+
+`tests/story-runtime.test.ts` compares the checked-in loadouts with the marked campaign.
+After intentional campaign changes, regenerate them with:
+
+```sh
+UPDATE_CAMPAIGN_HUD=1 pnpm exec vitest run tests/story-runtime.test.ts -t 'campaign lead to the keep credits with Continues \(touch false\)'
+```
+
+Draw each checked view, then call `expectHudLayout(page, state)`. It checks visible HUD
+controls and text for intersections, viewport and ancestor clipping, and fade masks. Its
+selector list and intentional stacking exceptions live in `e2e/helpers/hud-layout.ts`.
+Failures report the elements and their boxes. Attach screenshots to existing cases and
+adjust the case weights when a view adds meaningful hosted time.
+
 ### Frames on request (TASK-094, package Q2/Q3)
 
 Most hosted cases assert game state or DOM layout, but every fixed step and every browser

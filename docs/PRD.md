@@ -458,7 +458,14 @@ Ambient remarks leave the oil running.
 
 The Baumagazin gives a sound caption as its second-wave break starts. The Wachhaus briefing releases its reading hold after the caption, while the voice recording can finish. Laub's hound warning to douse the lantern expires when the light goes out, and the crouched route around the winter patrol has a midpoint remark.
 
+At 640×360 the Festsaal choice fits above the player's full vitals dock. On compact
+touch screens the patrol chip clears the chestnut button. Projected wayfinding labels
+yield to patrol, court and story timer chips.
+
 ### 3.3 The Chronik (deduction)
+
+An early-credited memory keeps playing its captions without offering the same listen
+prompt. A visible Chronik receipt keeps its reading time when captions or a payout arrive.
 
 > Historical design from 0.2. The campaign awards sourced Codex entries through quests, discoveries and conversations.
 

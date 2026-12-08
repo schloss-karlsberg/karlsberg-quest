@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import loadouts from './campaign-hud-loadouts.json';
+import loadouts from './campaign-hud-loadouts.json' with { type: 'json' };
 
 export type HudBeat = keyof typeof loadouts;
 
