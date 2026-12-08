@@ -326,7 +326,7 @@ describe('the Chapter 2 lantern on Continue', () => {
     cards.hold('other-card', true);
     story.update(9);
     cards.tick(1);
-    expect(ctx.ui.toast).toHaveBeenCalledWith(expect.stringContaining('Die Laterne'), 6500, expect.any(Function), undefined, expect.any(Function));
+    expect(ctx.ui.toast).toHaveBeenCalledWith(expect.stringContaining('Die Laterne'), 6500, expect.any(Function), 'instruction', expect.any(Function));
     expect(hud.showToast).not.toHaveBeenCalled();
     expect(state.state.flags[flag]).toBeUndefined();
 

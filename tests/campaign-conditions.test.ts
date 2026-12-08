@@ -37,6 +37,7 @@ const hints = [
   ['t2', 'look up to where the palace stood', /Schauen · zum Berg hinauf/],
   ['t3', 'wait for the guide and follow the group', /Der Gruppe folgen/],
   ['t6', 'listen at the Felsenpfad', /Das hier ist der Felsenpfad/],
+  ['t9', 'crouch before the deer stop', /geduckt.*stillhalten/i],
   ['t10', 'crouch and hold still', /geduckt.*stillhalten/i],
   ['t10', 'phone down for the guide while he briefs the player', /Pssst\. Da unten\. Nicht bewegen/],
   ['t13', 'listen at the pond', /Der Karlsbergweiher hier ist/],
