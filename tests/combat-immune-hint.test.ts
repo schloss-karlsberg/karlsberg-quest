@@ -45,7 +45,7 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
   vi.stubGlobal('window', { kq: debug });
   let attack = false;
   const { enc } = contentEncounters().find(({ id }) => id === (enemy === 'schuldbuch'
-    ? 'q.k1.lohn.buch' : 'q.k1.karlslust.lichter'))!;
+    ? 'q.k1.lohn.buch' : enemy === 'mahnbrief' ? 'q.k1.registratur.briefe' : 'q.k1.karlslust.lichter'))!;
   const field = enc.field!;
   const input = {
     enabled: true, touchMode, isDown: () => false, wasPressed: (a: string) => a === 'attack' && attack,
@@ -99,7 +99,7 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
     attack = false;
     step(30);
   };
-  return { swing, cues, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
+  return { swing, cues, step, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
 }
 
 it.each(['irrlicht', 'schuldbuch'])('gives one short Bannlicht hint on attacking the shipped %s with subtitles off', (enemy) => {
@@ -117,4 +117,14 @@ it.each(['irrlicht', 'schuldbuch'])('names the touch control and lights it up ag
   swing();
   expect(hints()[0]![0]).toMatch(/Bannlicht antippen/);
   expect(cues).toEqual(['bannlicht']);
+});
+
+it('reminds the player to dodge once, as the first Küchenhof attack is telegraphed', () => {
+  const { step } = fight(false, false, 'mahnbrief');
+  const reminders = () => caption.mock.calls.filter(([text]) => String(text).includes('Ausweichen'));
+  expect(reminders()).toHaveLength(0);
+  for (let frame = 0; frame < 600 && reminders().length === 0; frame++) step();
+  expect(reminders()).toHaveLength(1);
+  step(600);
+  expect(reminders()).toHaveLength(1);
 });

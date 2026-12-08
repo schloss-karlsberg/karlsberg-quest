@@ -109,6 +109,7 @@ addStrings('de', {
   'combat.dodged': 'Ausgewichen',
   'combat.hurt': 'Du wurdest getroffen.',
   'combat.tut.dodge': 'Er duckt sich, gleich springt er. {key} – zur Seite!',
+  'combat.tut.dodge.reminder': 'Ausweichen ({key}), wenn der Mahnbrief sich duckt!',
   'combat.tut.dodge.area': 'Raus aus dem Kreis! {key} – ausweichen.',
   'combat.tut.dodge.ranged': 'Das Geschoss kommt. {key} – zur Seite!',
   'combat.safe': 'Hier wird nicht gekämpft.',

@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-08 | **Round 21 Küchenhof fight.** Three Mahnbriefe close in first. The last three and the Foliant follow once the first wave is cleared. Attack windups start after a short approach and hits are spaced out. The first telegraph repeats the tour's dodge instruction with the active control. |
 | unreleased | 2026-12-08 | **Round 21 combat guidance.** The active kill objectives keep the combat instruction in the tracker. Use the bound Bannlicht key or touch button on the Schuldbuch and Irrlichter, flank or use Bannlicht on the Pikeur, and aim for the Strohmann’s back or the Steinbrecher’s joints. The first blocked staff hit at a sealed Schuldbuch or an unpinned Irrlicht gives a brief combat hint. |
 | unreleased | 2026-12-08 | **July patrols.** The garden and Zwinger hounds walk three sentry beats each beside the marked route, like the Karlslust and February patrols; the Zwinger pack no longer stands pinned against a wall. A patrol whose growl is walked on chases. A patrol that is still settling gives no second warning, and its eye drains over the settle: walk on once it has closed. |
 | unreleased | 2026-12-08 | **Steinplatz payout.** The Brunnen directions wait until the payout has been shown. With the Steinfraß lines still running, the payout takes the first gap in them. Optional radio comments give way at the payout. |

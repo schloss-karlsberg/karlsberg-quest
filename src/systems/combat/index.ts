@@ -42,6 +42,7 @@ import { CombatHud, type PipTarget, type SkillSlot } from './hud';
 import { CAMPAIGN_BOSS_BALMS, DODGE, SHAKE, SKILLS, SKILL_IDS, type SafeReason, type SkillId, forageOnly, forwardOf, safeReason, segmentHitsBody, skillCooldown, skillsForLevel, upsertGroup, wrapAngle, headingOf } from './rules';
 import { BAUMAGAZIN_WAVE } from './packs';
 import { CombatSim, type Enemy, canReform, KINDS, type SimEvent, type SimInput, type TimeOfDay, touchable } from './sim';
+import { KUECHENHOF_LETTERS } from './packs';
 import { dodgeLessonKey, BOSS_GUARD, BOSS_OPENING_LABEL, BOSS_TITLE, TELL, bossOpeningLesson, reformLessonKey } from './strings';
 import { BOSS_OPENING_TAUGHT, bossOpeningVisible } from './bosses';
 import { CombatVisuals, type DissolveKind, hullDistance } from './visuals';
@@ -1008,6 +1009,12 @@ class Combat {
           else this.captionOnce(`tell:${key}`, text, '', 2.5, Math.max(900, ev.dur * 1000 + 200));
         }
         this.audio.telegraph(this.posOf(e), e.def.family, e.boss, ev.dur);
+        if (e.group === KUECHENHOF_LETTERS && !this.lastCaption.has('kuechenhof-dodge')) {
+          this.lastCaption.set('kuechenhof-dodge', ctx.loop.time);
+          const key = actionLabel(ctx.input, 'dodge', 0, 'Space');
+          this.caption(t('combat.tut.dodge.reminder', { key }), 'info', 2200, true);
+          if (ctx.input.touchMode) this.emit('touch:cue', { button: 'dodge', ms: 2200 });
+        }
         // A wind-up with a useful lesson teaches dodge once per save. Before meeting
         // Laub this is a HUD caption so the encounter does not reveal him early.
         const lesson = !e.boss && ev.attack.damage > 0 ? dodgeLessonKey(e.kind, ev.attack.kind) : null;
