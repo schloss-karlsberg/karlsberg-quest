@@ -284,7 +284,8 @@ describe('the K2 patrol gives a reading window (round 14, R14-3)', () => {
     expect(chaseAt(12)).toBeGreaterThanOrEqual(12);
   });
 
-  it.each(['stop', 'crouch', 'lantern', 'ignore'] as const)('gives time to %s after the first growl', (reaction) => {
+  // Reactions use the stats Player.update produces on open meadow (stance visibility × 1.1 while moving).
+  it.each(['stop', 'crouch', 'lantern', 'ignore', 'stop-lit'] as const)('gives time to %s after the first growl', (reaction) => {
     const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, sight: 24, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS });
     const me = { ...lit, speed: 3.2, noise: 0.4 };
     const sim = new PackSim(meadow, null, o, me, null, makeMode);
@@ -293,11 +294,26 @@ describe('the K2 patrol gives a reading window (round 14, R14-3)', () => {
     for (let i = 0; i < 2 / DT; i++) sim.update(DT, me);
     expect(sim.state).toBe('suspicious');
     // React outside the unlit sight cone, or stop where the growl came from hearing.
-    if (reaction === 'stop') Object.assign(me, { speed: 0, noise: 0, visibility: 0.25, lanternLit: false });
-    if (reaction === 'crouch') Object.assign(me, { stance: 'crouch', speed: 1.6, noise: 0.18, visibility: 0.46, lanternLit: false });
-    if (reaction === 'lantern') Object.assign(me, { lanternLit: false, visibility: 0.57 });
-    for (let i = 0; i < (reaction === 'ignore' ? 3 : 2) / DT; i++) sim.update(DT, me);
-    expect(sim.state).toBe(reaction === 'ignore' ? 'chasing' : 'calm');
+    if (reaction === 'stop') Object.assign(me, { speed: 0, noise: 0, visibility: 1, lanternLit: false });
+    if (reaction === 'stop-lit') Object.assign(me, { speed: 0, noise: 0, visibility: 1 });
+    if (reaction === 'crouch') Object.assign(me, { stance: 'crouch', speed: 1.6, noise: 0.18, visibility: 0.605, lanternLit: false });
+    if (reaction === 'lantern') Object.assign(me, { lanternLit: false, visibility: 1 });
+    const caught = reaction === 'ignore' || reaction === 'stop-lit';
+    for (let i = 0; i < (caught ? 3 : 2) / DT; i++) sim.update(DT, me);
+    expect(sim.state).toBe(caught ? 'chasing' : 'calm');
+  });
+
+  it('freezing is an answer to a growl, not a cloak: a patrol that has not growled sees a still figure', () => {
+    const o = opts({ x: 1488, z: -572, radius: 34, intensity: 0.25, sight: 24, hounds: 3, from: { x: 1500, z: -566 }, beats: BEATS });
+    // Standing still, upright and unlit, a few metres beyond the near sense of the first beat.
+    const still = player({ x: 1493, z: -548 });
+    const sim = new PackSim(meadow, null, o, still, null, makeMode);
+    let seen = false;
+    for (let i = 0; i < 20 / DT && !seen; i++) {
+      sim.update(DT, still);
+      seen = sim.state !== 'calm';
+    }
+    expect(seen).toBe(true);
   });
 
   it('the calm is a reading window, not a free pass: walking on lit and upright ends it', () => {

@@ -230,6 +230,59 @@ describe('campaign markers with the active hunt', () => {
     }
   }, 15_000);
 
+  it.each([false, true])('lets an upright Karlslust walker freeze at each growl (lantern %s)', (lit) => {
+    const { w, ctx, step, caught, marker } = activeHunt('1789');
+    const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;
+    const goal = { ...authoredMarker(beat, 'k1.rondell', 'k1'), r: 12 };
+    const pack = authoredPack(beat);
+    ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: beat.id,
+      objective: { id: 'k1.rondell', text: 'Zum Rondell', x: goal.x, z: goal.z } };
+    quests.init(ctx);
+    let state = 'calm';
+    let calmSince = 0;
+    let growls = 0;
+    let chased = false;
+    let ticks = 0;
+    ctx.events.on('hunt:alert', (event) => {
+      if (event.state === state) return;
+      state = event.state;
+      if (state === 'suspicious') growls++;
+      if (state === 'chasing') chased = true;
+      if (state === 'calm') calmSince = ticks;
+    });
+    // Stop at every growl, wait two seconds after the pack settles, then walk on.
+    const stop = { at: Infinity, seconds: 0 };
+    const run = follow(w, { x: 1852, z: 248 }, goal, undefined, (player) => {
+      ++ticks;
+      player.stats.lanternLit = lit;
+      if (ticks === 60 * pack.delay!) ctx.events.emit('threat:configure', pack);
+      step();
+      const hold = growls > 0 && (state !== 'calm' || ticks - calmSince < 120);
+      if (hold && stop.at === Infinity) Object.assign(stop, { at: ticks / 60, seconds: Infinity });
+      if (!hold) Object.assign(stop, { at: Infinity, seconds: 0 });
+    }, undefined, {
+      movementEvents: ctx.events,
+      stop,
+      interrupted: () => !!caught(),
+      lead: () => {
+        quests.frame(0.1);
+        const point = marker()!;
+        return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
+      },
+    });
+    // The upright walk down the marked route is noticed and warned.
+    expect(growls, run.trace).toBeGreaterThan(0);
+    if (lit) {
+      // A lit lantern is a beacon: standing still does not hide it.
+      expect(chased, run.trace).toBe(true);
+      expect(caught(), run.trace).not.toBeNull();
+    } else {
+      expect(chased, run.trace).toBe(false);
+      expect(caught(), run.trace).toBeNull();
+      expect(run.reached && run.valid, run.trace).toBe(true);
+    }
+  }, 30_000);
+
   it('keeps every Karlslust hound on its dry beat while nobody comes near (TASK-240 review)', () => {
     const { w, ctx, step } = activeHunt('1789');
     const beat = (k1Story as StoryFile).beats.find((b) => b.id === 'k1_11')!;

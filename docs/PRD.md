@@ -842,7 +842,11 @@ At the Steinplatz turn-in, the quest notice comes before Laub’s Brunnen handof
 Historical context stays available in the quest journal.
 
 Patrols growl and investigate in place for three game seconds before they can
-chase. Breaking contact in that window sheds suspicion quickly. Scripted chase
+chase. Breaking contact in that window sheds suspicion quickly: crouching,
+putting out the lantern, or freezing. During the warning, and for six seconds
+after it calms down, a patrol does not see a still player with the lantern out
+beyond four metres, so the hounds settle and the player can walk on; a lit
+lantern is seen either way. Scripted chase
 set pieces keep their authored timings.
 
 Retrying the Karlslust from the Tschifflik terrace leads back to the
