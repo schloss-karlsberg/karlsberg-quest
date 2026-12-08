@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialoguePresenter, MAX_QUEUE, PAGE_CHARS, subtitlePages, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
+import hofPack from '../content/packs/kapitel-1.pack.json';
+import fluchtPack from '../content/packs/kapitel-2.pack.json';
+import hofQuests from '../content/quests/01-kapitel-1.quests.json';
 import tour from '../content/story/00-tour.story.json';
 import type { SayAction, StoryFile } from '../src/systems/story/types';
 import { speakerMeta } from '../src/systems/story/dialogue/speakers';
@@ -42,6 +45,40 @@ function setup(touch = false, held?: (item: DialogueItem) => boolean, options?: 
 
 const line = (id: string, extra: Partial<DialogueItem> = {}): DialogueItem => ({
   id, speaker: 'laub', text: `Weiter geht es. ${id}`, ...extra,
+});
+
+const briefings = [...hofPack.dialogue, ...fluchtPack.dialogue];
+function authored(id: string): DialogueItem {
+  const spoken = briefings.find((line) => line.id === id)!;
+  return { id, speaker: spoken.speaker, text: spoken.text_de, required: true };
+}
+
+const gateTurnIn = hofQuests.quests.find((quest) => quest.id === 'q.k1.ankunft')!.turnin_lines![0]!;
+const letterTurnIn = hofQuests.quests.find((quest) => quest.id === 'q.k1.brief')!.turnin_lines![0]!;
+
+it.each([
+  ['Rock', authored('laub.k1.rock.genommen'), authored('laub.k1.papier')],
+  ['letter', authored('laub.k1.brief'), { ...letterTurnIn, id: 'letter-turn-in', required: true }],
+  ['gate', authored('laub.k1.fluegel'), { ...gateTurnIn, id: 'gate-turn-in', required: true }],
+  ['Q return', authored('laub.k1.flug'), { ...authored('laub.k1.karlslust'), priority: 'now' }],
+  ['chapter handoff', authored('marlene.k2.pfeiffer'), authored('marlene.k2.rohrbach')],
+] as const)('reads both authored lines in order when they arrive together during %s', (_moment, first, second) => {
+  const { presenter, shown } = setup();
+  // The first line shares its frame with a page; the second line must wait behind it.
+  presenter.enqueue({ ...first, deferStart: true });
+  presenter.enqueue({ ...first, id: 'routine', text: 'Eine Nebenbemerkung.', required: false, optional: true });
+  presenter.enqueue(second);
+  expect(shown).toEqual([]);
+  presenter.update(0.1);
+  expect(shown).toEqual([first.id]);
+  presenter.update(1);
+  expect(presenter.current?.id).toBe(first.id);
+  presenter.update(12);
+  expect(shown).toEqual([first.id, second.id]);
+  presenter.update(1);
+  expect(presenter.current?.id).toBe(second.id);
+  presenter.update(12);
+  expect(presenter.current).toBeNull();
 });
 
 it('drops ambient repeats of a line said in the last three minutes of game time', () => {
@@ -161,6 +198,7 @@ describe('urgent dialogue presentation', () => {
     for (const id of continuations.slice(0, -1)) presenter.enqueue(line(id, { group: 1 }));
     presenter.enqueue(line(continuations.at(-1)!, { group: 1, priority: 'low' }));
     expect(presenter.pending).toBe(MAX_QUEUE);
+    presenter.update(0.1);
 
     presenter.enqueue(line('laub.tut.dodge', { priority: 'now', interrupt: true, text: 'Weich zur Seite aus!' }));
 
@@ -186,6 +224,7 @@ describe('urgent dialogue presentation', () => {
     presenter.enqueue(line('oil-warning', { priority: 'now' }));
     const story = Array.from({ length: MAX_QUEUE }, (_, i) => `story-${i + 1}`);
     for (const id of story.slice(0, -1)) presenter.enqueue(line(id));
+    presenter.update(0.1);
     presenter.enqueue(line('laub.tut.dodge', { priority: 'now' }));
     presenter.enqueue(line(story.at(-1)!));
 
@@ -200,6 +239,7 @@ describe('urgent dialogue presentation', () => {
     presenter.enqueue(line('opening'));
     presenter.enqueue(line('bark', { priority: 'low' }));
     presenter.enqueue(line('story'));
+    presenter.update(0.1);
     presenter.enqueue(line('first-tip', { priority: 'now' }));
     presenter.enqueue(line('second-tip', { priority: 'now' }));
     expect(shown).toEqual(['opening']);

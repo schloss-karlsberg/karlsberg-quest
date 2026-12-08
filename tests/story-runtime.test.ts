@@ -1633,6 +1633,7 @@ it.each([false, true])('keeps the Brunnen return reachable on Continue (touch: %
 it('holds the oil for dialogue but lets it burn through a low-oil bark', async () => {
   const { ctx, events, tick } = await boot(createInitialState());
   events.emit('dialogue:say', { id: 'laub.bark.lantern_low.01', speaker: 'laub', text: 'Ihr Öl geht zur Neige.' });
+  tick(0.1);
   expect(ctx.storySpeech?.active).toBe(false);
   events.emit('dialogue:say', { id: 'laub.story.oil.low', speaker: 'laub', text: 'Das Öl wird knapp.', priority: 'now' });
   expect(ctx.storySpeech?.active).toBe(false);
@@ -2016,6 +2017,7 @@ describe('dialogue around map travel', () => {
     const game = await boot(createInitialState(), { reducedMotion: true });
     const radio = game.dialogue();
     game.events.emit('dialogue:say', { id: 'laub.travel.map', speaker: 'laub', text: 'Drücken Sie M.', priority: 'low' });
+    game.tick(0.1);
     expect(radio.state().dialogue?.id).toBe('laub.travel.map');
     game.events.emit('travel:map-open', {});
     expect(radio.state().dialogue).toBeNull();
@@ -3463,6 +3465,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.events.on('walk:remark', remarks);
     place(first!.at - 1);
     place(first!.at + 1);
+    game.tick(0.1);
     expect(remarks).toHaveBeenCalledWith({ npc: 'laub', id: first!.line });
     expect(dialogue.state().dialogue?.id).toBe(first!.line);
 

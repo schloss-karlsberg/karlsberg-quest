@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-08 | **Turn-in dialogue.** Same-tick lines from one speaker keep their order and routine remarks yield to required speech. |
 | unreleased | 2026-12-08 | **Return guidance.** Tschifflik-Terrasse leads immediately on returning to the present. Optional travel advice waits for seven quiet seconds without progress toward the lead. |
 | unreleased | 2026-12-08 | **Current objectives.** Delayed quest banners shorten to the title after progress, and completed tour arrival and photo objectives retire as they happen. |
 | unreleased | 2026-12-08 | **Schuldbuch lesson.** Laub tells the player to open the seal with Bannlicht and then strike. |

@@ -25,6 +25,7 @@
  */
 
 export interface QueuedLine {
+  speaker?: string;
   /** Beat the line belongs to (null / undefined = chapter-wide). */
   beat?: string | null;
   priority?: 'low' | 'normal' | 'now';
@@ -110,6 +111,9 @@ export class LineQueue<T extends QueuedLine> {
   /** Queue a line, or return an urgent line that the presenter can play immediately. */
   push(item: T, playImmediately = false): T | undefined {
     item.queuedAt = this.clock;
+    const afterSpeaker = item.speaker === undefined ? 0 : this.items.findLastIndex(
+      (waiting) => waiting.speaker === item.speaker && waiting.queuedAt === item.queuedAt,
+    ) + 1;
     if (item.priority === 'now') {
       // Queue behind other urgent lines and clear unstarted barks.
       for (let i = this.items.length - 1; i >= 0; i--) {
@@ -121,6 +125,7 @@ export class LineQueue<T extends QueuedLine> {
       }
       let at = 0;
       while (at < this.items.length && this.items[at]!.priority === 'now') at++;
+      at = Math.max(at, afterSpeaker);
       if (playImmediately && at === 0) {
         if (this.fresh(item)) return item;
         this.dropped++;
@@ -130,8 +135,8 @@ export class LineQueue<T extends QueuedLine> {
     } else if (item.priority !== 'low' && !item.lore && item.beat) {
       // a beat's own line goes ahead of waiting lore (a quest's history must not make the beat's
       // line miss its moment: K4 echo, integration round 3)
-      let after = this.items.length;
-      while (after > 0 && !this.items[after - 1]!.completesBeat) after--;
+      let after = this.items.findLastIndex((waiting) => waiting.completesBeat) + 1;
+      after = Math.max(after, afterSpeaker);
       if (item.group !== undefined) after = Math.max(after, this.items.findLastIndex((q) => q.group === item.group) + 1);
       const at = this.items.findIndex((q, i) => i >= after && q.lore && q.priority !== 'now' && !this.started(q));
       if (at < 0) this.items.push(item);
@@ -185,6 +190,7 @@ export class LineQueue<T extends QueuedLine> {
    */
   take(held?: (item: T) => boolean, matches?: (item: T) => boolean): T | undefined {
     const heldGroups = new Set<number>();
+    const heldSpeakers = new Set<string>();
     for (let i = 0; i < this.items.length; ) {
       const item = this.items[i]!;
       if (matches && !matches(item)) {
@@ -196,8 +202,11 @@ export class LineQueue<T extends QueuedLine> {
         this.dropped++;
         continue;
       }
-      if (held?.(item) || (item.group !== undefined && heldGroups.has(item.group))) {
+      const speakerFrame = item.speaker === undefined ? null : `${item.speaker}/${item.queuedAt}`;
+      // A payout may be waiting on its own turn-in while it holds earlier radio lines.
+      if (held?.(item) || (item.group !== undefined && heldGroups.has(item.group)) || (speakerFrame && !item.turninQuest && heldSpeakers.has(speakerFrame))) {
         if (item.group !== undefined) heldGroups.add(item.group);
+        if (speakerFrame) heldSpeakers.add(speakerFrame);
         i++;
         continue;
       }
