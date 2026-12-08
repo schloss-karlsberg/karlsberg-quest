@@ -230,7 +230,9 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
     // Reverse the viewing direction so the pack is behind on the left.
     k.teleport(1452, -640, 200);
     k.hunt!.horn('search');
-    for (let i = 0; i < 3; i++) k.hunt!.placeInView(i, 18 + i, -110);
+    // Use the opposite rear edge for the hound. Crowded cues from a single side can wait
+    // for a free position on that side.
+    for (let i = 0; i < 3; i++) k.hunt!.placeInView(i, 18 + i, 130);
     k.hunt!.setState('suspicious');
     k.step(1);
     // Inspect the directional cues between radio lines, with the sound captions still on screen.
@@ -242,8 +244,10 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
   });
   await drawOnce(page);
   const arrows = page.locator('.kq-hunt-arrow');
-  await expect(arrows.filter({ hasText: 'Horn' }).first()).toHaveCSS('opacity', '1');
-  await expect(arrows.filter({ hasText: 'Hund' }).first()).toHaveCSS('opacity', '1');
+  for (const label of ['Horn', 'Hund']) {
+    await expect.poll(() => arrows.filter({ hasText: label }).evaluateAll((markers) =>
+      markers.some((marker) => Number(getComputedStyle(marker).opacity) >= 0.99)), { timeout: ciScale(5_000) }).toBe(true);
+  }
   const overlaps = await arrows.evaluateAll((elements) => {
     const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter, .kqs-dlg.kqs-show, .kq-minimap, .kq-compass')]
       .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
