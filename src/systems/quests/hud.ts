@@ -158,6 +158,7 @@ export function questBanner(kicker: string, title: string, main: boolean, sub: s
 
 export interface RewardView {
   ready?: () => boolean;
+  onRead?: () => void;
   title: string;
   xp: number;
   items: { name: string; count: number }[];
@@ -173,6 +174,7 @@ const REWARD_SECONDS = 5;
 export class RewardNotice {
   private el: HTMLElement | null = null;
   private shown = 0;
+  private onRead?: () => void;
   private readonly waiting: RewardView[] = [];
 
   constructor(
@@ -194,6 +196,7 @@ export class RewardNotice {
 
   private show(view: RewardView): void {
     this.shown = 0;
+    this.onRead = view.onRead;
     const gains = [...view.items.map(({ name, count }) => count > 1 ? `${count}× ${name}` : name), ...view.skills];
     this.el = h('div.kqq-reward.kq-notice', { 'data-testid': 'quest-reward', role: 'status' }, [
       h('div.kqq-r-kick', t('quest.done')),
@@ -217,11 +220,18 @@ export class RewardNotice {
     this.el.hidden = held;
     if (held) return;
     this.shown += dt;
+    if (this.shown >= 3) this.markRead();
     if (this.shown >= REWARD_SECONDS) this.close();
+  }
+
+  private markRead(): void {
+    this.onRead?.();
+    this.onRead = undefined;
   }
 
   private readonly close = (): void => {
     if (!this.el) return;
+    this.markRead();
     retireNotice(this.el);
     this.el = null;
     this.cards.release('reward');
@@ -230,6 +240,7 @@ export class RewardNotice {
   /** Drop everything (a new game, a load). */
   clear(): void {
     this.waiting.length = 0;
+    this.onRead = undefined;
     this.close();
   }
 }

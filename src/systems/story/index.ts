@@ -322,6 +322,8 @@ class StoryRuntime {
   private shifting = false;
   /** A Chronik echo is playing (between echo:start and echo:end). */
   private echoHold = false;
+  /** The card slot's echo hold: released at the credit, even while early-credited captions play on. */
+  private echoCards = false;
   private caughtBusy = false;
   /** Story toasts held back until the action calms down. */
   private calmToasts: { text: string; ms?: number; valid?: () => boolean }[] = [];
@@ -469,6 +471,7 @@ class StoryRuntime {
         const line = story.presenter.current;
         return !!line && line.priority !== 'low';
       },
+      get currentId() { return story.presenter.current?.id; },
       get reading() { return this.active && story.presenter.reading; },
       get holdsBarks() { return story.holdsBarks(); },
       turninPending: (id) => story.presenter.turninPending(id),
@@ -620,7 +623,9 @@ class StoryRuntime {
       const when = this.echoDate(id);
       if (when) ctx.ui.hud.setEraLabel(when);
     });
-    ctx.events.on('echo:end', () => ctx.ui.hud.setEraLabel(t(ERA_INFO[ctx.era.current].labelKey)));
+    const echoLabelOff = () => ctx.ui.hud.setEraLabel(t(ERA_INFO[ctx.era.current].labelKey));
+    ctx.events.on('echo:end', ({ continues }) => { if (!continues) echoLabelOff(); });
+    ctx.events.on('echo:over', echoLabelOff);
     ctx.events.on('era:change', ({ to }) => {
       this.frostCatchPending = false;
       this.leaveEraVisit();
@@ -660,12 +665,18 @@ class StoryRuntime {
     // (the card hold follows at once: the memory's own page is queued on echo:end and opens then)
     ctx.events.on('echo:start', () => {
       this.echoHold = true;
+      this.echoCards = true;
       ctx.ui.cards.hold('echo', true);
     });
-    ctx.events.on('echo:end', () => {
-      this.echoHold = false;
+    // A memory credited early keeps its captions up within earshot: no story line speaks over
+    // them until echo:over. Its receipt and payout may show at the credit (a receipt held for the
+    // rest of a 45 s memory would age out unseen).
+    ctx.events.on('echo:end', ({ continues }) => {
+      this.echoCards = false;
       ctx.ui.cards.hold('echo', false);
+      if (!continues) this.echoHold = false;
     });
+    ctx.events.on('echo:over', () => { this.echoHold = false; });
     // readings: mirror the Chronik's reading flag into the entry's story flag (CaseEntry.flag)
     ctx.events.on('chronik:fill', ({ caseId, entryId }) => this.mirrorReading(caseId, entryId));
     ctx.events.on('npc:conversation', ({ open }) => (this.talking = open));
@@ -1276,7 +1287,7 @@ class StoryRuntime {
         }
         return;
       case 'cue':
-        // A codex card as a story reward (the tour's five chestnuts): quietly, no XP, once.
+        // A codex card as a story reward (the tour's first station): quietly, no XP, once.
         if (a.id === 'codex:unlock') {
           const fact = (a.data as { fact?: unknown } | undefined)?.fact;
           if (typeof fact === 'string' && ctx.content.facts.has(fact) && !ctx.state.state.codex.facts.includes(fact)) {
@@ -1535,7 +1546,7 @@ class StoryRuntime {
       // hunt's lantern burns `seconds`; the pack (if any) keeps its configuration
       const pack = s.threats.pack;
       if (a.seconds) this.configureThreat(pack?.active ? { ...pack, seconds: a.seconds } : { kind: 'pack', active: false, seconds: a.seconds });
-      const lit = a.light !== false || (!!prev && ctx.player.stats.lanternLit);
+      const lit = a.light === 'keep' ? ctx.player.stats.lanternLit : a.light !== false || (!!prev && ctx.player.stats.lanternLit);
       ctx.events.emit('lantern:request', { lit, refill: m.value === 0 });
     } else if (METER_THREAT[a.id]) {
       this.configureThreat({ kind: METER_THREAT[a.id]!, active: true, intensity: a.intensity, center: a.center, radius: a.radius, seconds: a.seconds });
@@ -2024,7 +2035,9 @@ class StoryRuntime {
       m.value = 0;
       m.done = false;
     }
-    if (this.slice.meters['oil']) ctx.events.emit('lantern:request', { lit: false, refill: true });
+    if (this.slice.meters['oil']) {
+      ctx.events.emit('lantern:request', { lit: this.slice.chapter === 'k2' && ctx.player.stats.lanternLit, refill: true });
+    }
     this.caughtBusy = false;
     this.ctx.ui.hud.busy('caught', false, 2);
     this.resume(true);
@@ -2130,7 +2143,7 @@ class StoryRuntime {
     // would be talked over at once and then wait half a minute (round-twelve retest F-A1: „Neue
     // Fähigkeit Kartograf“ for 0.7 s, then Laub's offer). Its linger bridges to the line itself.
     ctx.ui.cards.soft(SOFT_NEXT, !this.yieldingToPayout() && this.lineDueSoon());
-    ctx.ui.cards.hold('echo', this.echoHold);
+    ctx.ui.cards.hold('echo', this.echoCards);
     if (this.choiceAction?.note?.includes('{lantern}')) this.overlays.setChoiceNote(this.choiceNote(this.choiceAction));
     this.overlays.tickChoice(dt);
     if (this.caughtBusy) {

@@ -807,6 +807,10 @@ E near a giver opens the field-book conversation. Quest topics come first, marke
    available under Aufgaben. Voiced or automatic turn-ins say one thanks line and one history
    line. Combat holds those lines back. The notice points to Codex for the unlocked history.
 
+The Steinplatz receipt gets three visible game seconds, or until the player walks over four metres
+from the pickup. Laub warns before the trench quest and its first wave arrive. During an era
+return, the tracker still names local open side quests and the map shows their destinations.
+
 No stance cards, no answer grids: see §8.6.
 
 ### 8.3 Markers
@@ -883,7 +887,14 @@ game, and one after nearly every echo and examine broke the flow (about 8 in „
 - **Reading matter opens its page**: kind `document`, `map` or `relief`, or a thing with writing on
   it (`prop` book, paper, scroll or tablet: the Rechenbrett, the grey book of 1789).
 - **The first thing examined and the first memory heard open a page once each** per save. They show
-  what the Chronik keeps (the sketch, the transcript, „Neu im Codex“).
+  what the Chronik keeps (the sketch, the transcript, „Neu im Codex“). Echoes over 20 seconds
+  go straight to the field book as notes. After 12 seconds of holding Listen, releasing credits the
+  memory and lets its remaining captions run within earshot (the memory's leash round its centre:
+  at least 16 m, or its radius plus 10 m). Until those captions end or the player leaves earshot
+  (`echo:over`), story speech, barks and the memory's staging still wait, so nothing is spoken
+  over them; the receipt „Notiert · Chronik“ and a payout may show at the release. Scripted and danger-bound sequences
+  play through. At the February Wachhaus, listen at the fire to make the Wachbuch interaction
+  available.
 - **Everything else is noted**: a receipt „Notiert · Chronik · ‹Titel› (Esc → Codex)“ (on touch
   „Pause → Codex“; the label comes from `actionLabel`), 4.2 s in the notice dock, and the entry is
   in the Codex under Chronik. An entry with nothing to read never opens a page: the Kuppe memory

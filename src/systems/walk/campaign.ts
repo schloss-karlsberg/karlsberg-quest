@@ -96,7 +96,9 @@ const SOURCE: readonly Leg[] = [
   },
   {
     id: 'k2-allee', beat: 'k2_2', era: '1793-02', when: { flag: 'k2.augen', set: false },
-    points: [[1672, -408], [1635, -447], [1600, -470], [1500, -542]],
+    // The Torhaus is solid in February. Follow the north side and the open park fence.
+    points: [[1672, -408], [1674, -404], [1650, -401], [1614.3, -401],
+      [1611.6, -402.5], [1610, -403], [1575, -410], [1537, -476], [1500, -542]],
     lines: [
       'Gehen Sie auf festem Boden. Ihre Spur ist auf dem hellen Grund gut zu sehen.',
       'Wenn Sie etwas hören, warten Sie einen Atemzug. Sie müssen nicht jedem Geräusch entgegengehen.',

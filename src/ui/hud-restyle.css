@@ -791,6 +791,20 @@ html[data-kq-contrast] .kq-wm-dist {
     overscroll-behavior: contain;
     padding: 6px 12px;
   }
+  html:not([data-kq-touch]) .kq-hud .kq-dock-feed {
+    top: auto;
+    bottom: 102px;
+    max-width: min(220px, 34vw);
+  }
+  /* A burst of ticks must fit in the gap between the minimap and the key prompt. */
+  html:not([data-kq-touch]) .kq-dock-feed .kqq-feed:has(.kqq-fi:nth-child(3)) .kqq-fi {
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   html:not([data-kq-touch]) .kq-hud .kq-prompt {
     left: calc((100% + var(--kq-short-left) - var(--kq-short-right)) / 2);
     bottom: 32px;

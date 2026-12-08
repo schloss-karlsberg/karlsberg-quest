@@ -77,28 +77,32 @@ function setArrowOpacity(arrow: Arrow, opacity: number): void {
 
 const COMPACT_ARROW_BLOCKERS = [
   '.kq-dock-vitals', '.kqq-tracker', '.kq-subtitles .line', '.kq-toasts > .kq-notice',
-  '.kq-hunt-meter', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
+  '.kq-hunt-meter', '.kq-prompt.show', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
   // touch: the action buttons (a sound marker over Bannlicht hid the button, round 22 review)
   '.kq-touch .kq-t-btn',
 ].join(', ');
 type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
-const ARROW_SIDE = 36;
-const ARROW_ABOVE = 36;
-const ARROW_BELOW = 52;
+const ARROW_SIDE = 35;
+const ARROW_ABOVE = 34;
+const ARROW_BELOW = 48;
 
-function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } | null {
+function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } {
   // Reserve the rotated icon, its label and a four-pixel gap around both.
-  const xs = [x, ...blockers.flatMap((box) => [box.left - ARROW_SIDE, box.right + ARROW_SIDE])];
+  const xs = [x, ARROW_SIDE, width - ARROW_SIDE, ...blockers.flatMap((box) => [box.left - ARROW_SIDE, box.right + ARROW_SIDE])];
   const ys = [y, ARROW_ABOVE, height - ARROW_BELOW, ...blockers.flatMap((box) => [box.top - ARROW_BELOW, box.bottom + ARROW_ABOVE])];
-  let nearest: { x: number; y: number } | null = null;
+  let nearest = { x, y };
+  let area = Infinity;
   let distance = Infinity;
   for (const px of xs) for (const py of ys) {
     if (px < ARROW_SIDE || px > width - ARROW_SIDE || py < ARROW_ABOVE || py > height - ARROW_BELOW) continue;
-    // Keep a sound on its original side of the screen and prefer a slide along that edge.
-    if ((px < width / 2) !== (x < width / 2)) continue;
-    const cost = Math.hypot(1.3 * (px - x), py - y);
-    if (cost >= distance || blockers.some((box) =>
-      px + ARROW_SIDE > box.left && px - ARROW_SIDE < box.right && py + ARROW_BELOW > box.top && py - ARROW_ABOVE < box.bottom)) continue;
+    // Prefer the original edge. If it is full, a cue can use the other edge and keep its bearing.
+    const otherEdge = (px < width / 2) !== (x < width / 2);
+    const cost = Math.hypot(1.3 * (px - x), py - y) + (otherEdge ? width : 0);
+    const overlap = blockers.reduce((sum, box) => sum +
+      Math.max(0, Math.min(px + ARROW_SIDE, box.right) - Math.max(px - ARROW_SIDE, box.left)) *
+      Math.max(0, Math.min(py + ARROW_BELOW, box.bottom) - Math.max(py - ARROW_ABOVE, box.top)), 0);
+    if (overlap > area || (overlap === area && cost >= distance)) continue;
+    area = overlap;
     nearest = { x: px, y: py };
     distance = cost;
   }
@@ -114,6 +118,15 @@ export class HuntOverlay {
   private readonly caughtRule: HTMLElement;
   private readonly arrows: Arrow[] = [];
   private compact = false;
+  private blockerPollAt = 0;
+  private blockerWidth = 0;
+  private blockerHeight = 0;
+  private blockerNodes: Element[] = [];
+  private blockerBoxes: ArrowBlocker[] = [];
+  private blockerDirty = false;
+  private readonly blockerResize = typeof ResizeObserver === 'undefined' ? null :
+    new ResizeObserver(() => { this.blockerDirty = true; });
+  private compactArrowCount = 0;
   private pulse = 0;
   private vignetteOpacityThousandths = -1;
   private curtainOpacity = NaN;
@@ -230,6 +243,9 @@ export class HuntOverlay {
       a.el.insertAdjacentHTML('afterbegin', ARROW_SVG(ARROW_COLOR[kind]));
       a.svg = a.el.querySelector('svg');
       a.width = -1;
+      // A new cue can share the frame with a new HUD element before the regular poll.
+      // All of that frame's cues share the same refreshed bounds.
+      this.blockerPollAt = 0;
     }
     if (a.angle !== angleDeg) a.width = -1;
     a.key = key;
@@ -247,6 +263,27 @@ export class HuntOverlay {
       a.key = '';
       setArrowOpacity(a, 0);
     }
+  }
+
+  private updateBlockers(w: number, h: number): boolean {
+    const resized = w !== this.blockerWidth || h !== this.blockerHeight;
+    // HUD layout can change while the visual game clock is held (Pause or a requested frame).
+    const now = performance.now();
+    if (!resized && now < this.blockerPollAt) return false;
+    this.blockerPollAt = now + 250;
+    const visible = [...document.querySelectorAll(COMPACT_ARROW_BLOCKERS)].filter((el) => el.checkVisibility());
+    const changed = visible.length !== this.blockerNodes.length || visible.some((el, i) => el !== this.blockerNodes[i]);
+    if (changed) {
+      this.blockerResize?.disconnect();
+      for (const el of visible) this.blockerResize?.observe(el);
+      this.blockerNodes = visible;
+    }
+    if (!resized && !changed && !this.blockerDirty) return false;
+    this.blockerWidth = w;
+    this.blockerHeight = h;
+    this.blockerBoxes = visible.map((el) => el.getBoundingClientRect());
+    this.blockerDirty = false;
+    return true;
   }
 
   /**
@@ -279,12 +316,16 @@ export class HuntOverlay {
     const compact = document.documentElement?.hasAttribute('data-kq-touch') || (w <= 700 && h <= 430);
     const layoutChanged = compact !== this.compact;
     this.compact = compact;
-    const blockers: ArrowBlocker[] | null = compact && o.showArrows && this.arrows.some((a) => a.life > 0)
-      ? [...document.querySelectorAll(COMPACT_ARROW_BLOCKERS)].filter((el) => el.checkVisibility())
-        .map((el) => el.getBoundingClientRect())
-      : null;
+    const active = compact && o.showArrows ? this.arrows.filter((a) => a.life > dt) : [];
+    const countChanged = active.length !== this.compactArrowCount;
+    if (countChanged && !this.compactArrowCount) this.blockerPollAt = 0;
+    this.compactArrowCount = active.length;
+    const blockersChanged = active.length > 0 && this.updateBlockers(w, h);
+    const blockers = active.length && (blockersChanged || countChanged || layoutChanged ||
+      active.some((a) => a.width !== w || a.height !== h)) ? [...this.blockerBoxes] : null;
     for (const a of this.arrows) {
-      if (a.life <= 0 || !o.showArrows) {
+      if (a.life <= dt || !o.showArrows) {
+        if (a.life <= dt) a.life = 0;
         setArrowOpacity(a, 0);
         continue;
       }
@@ -296,10 +337,6 @@ export class HuntOverlay {
         const x = w / 2 + Math.sin(r) * w * 0.4;
         const y = h / 2 - Math.cos(r) * h * 0.36;
         const position = blockers ? compactArrowPosition(x, y, w, h, blockers) : { x, y };
-        if (!position) {
-          setArrowOpacity(a, 0);
-          continue;
-        }
         a.el.style.left = `${position.x.toFixed(1)}px`;
         a.el.style.top = `${position.y.toFixed(1)}px`;
         // Keep the next indication from sharing the slot already occupied by this icon and label.
@@ -326,6 +363,7 @@ export class HuntOverlay {
   }
 
   dispose(): void {
+    this.blockerResize?.disconnect();
     this.root.remove();
   }
 }

@@ -43,6 +43,8 @@ interface Figure {
 const INTRO = 1.9;
 const GAP = 0.45;
 const OUTRO = 2.4;
+const LONG_ECHO_SECONDS = 20;
+const RELEASE_SECONDS = 12;
 
 export class EchoDirector {
   clue: ChronikClue | null = null;
@@ -57,6 +59,8 @@ export class EchoDirector {
   private readonly stopWhispers = new Set<() => void>();
   /** Finished by departure or by taking another clue, without opening a card. */
   private walked = false;
+  private credited = false;
+  private heldAtStart = 0;
   private clearCaption?: () => void;
   private desat0 = 0;
   private mist: Mesh | null = null;
@@ -91,12 +95,28 @@ export class EchoDirector {
 
   private requireFullPlayback = false;
 
-  start(clue: ChronikClue, requireFullPlayback = false): void {
+  get releaseHint(): 'hold' | 'release' | null {
+    if (!this.clue || !this.heldAtStart || this.total <= LONG_ECHO_SECONDS || this.requireFullPlayback) return null;
+    return this.t + this.heldAtStart >= RELEASE_SECONDS ? 'release' : 'hold';
+  }
+
+  get heard(): boolean { return this.credited; }
+
+  releaseListen(cancelled: boolean): void {
+    const clue = this.clue;
+    const credit = clue && this.releaseHint === 'release' && !cancelled;
+    this.heldAtStart = 0;
+    if (credit) this.credit(clue, true, true);
+  }
+
+  start(clue: ChronikClue, requireFullPlayback = false, heldAtStart = 0): void {
     this.finishAsHeard();
     const ctx = this.ctx;
     this.clue = clue;
     this.t = 0;
     this.walked = false;
+    this.credited = false;
+    this.heldAtStart = heldAtStart;
     this.requireFullPlayback = requireFullPlayback;
     const lines = this.lines(clue.id);
     const st = (this.staging = echoStaging(clue.id) ?? {});
@@ -187,7 +207,7 @@ export class EchoDirector {
     const t = this.t;
     const p = ctx.player.position;
     // Leaving the staging area files the transcript and releases the story and card slot.
-    const room = this.staging.roomBound ? clue.where.anchor : null;
+    const room = !this.credited && this.staging.roomBound ? clue.where.anchor : null;
     const anchor = room && ctx.world.roomAnchor?.(room);
     const spaceAt = ctx.world.spaceAt;
     const roomSpace = anchor && spaceAt ? spaceAt(anchor.x, anchor.z, anchor.y) : -1;
@@ -317,12 +337,20 @@ export class EchoDirector {
     this.label.classList.remove('show');
     this.clearCaption?.();
     this.clearCaption = undefined;
-    const walked = this.walked;
-    this.ctx.events.emit('echo:end', aborted ? { id: clue.id, aborted: true } : { id: clue.id });
-    if (!aborted) {
-      const transcript = this.cues.map((c) => ({ speaker: c.speaker ? speakerMeta(c.speaker, this.ctx.content).name : null, text: c.text, citation: c.citation }));
-      this.onDone(clue, transcript, walked);
+    if (this.credited) {
+      this.ctx.events.emit('echo:over', { id: clue.id });
+      return;
     }
+    if (aborted) this.ctx.events.emit('echo:end', { id: clue.id, aborted: true });
+    else this.credit(clue, this.walked || this.total > LONG_ECHO_SECONDS);
+  }
+
+  private credit(clue: ChronikClue, walked: boolean, continues = false): void {
+    this.credited = continues;
+    const transcript = this.cues.map((c) => ({ speaker: c.speaker ? speakerMeta(c.speaker, this.ctx.content).name : null, text: c.text, citation: c.citation }));
+    // Credited early, the captions keep playing: its holds stay until `echo:over`.
+    this.ctx.events.emit('echo:end', continues ? { id: clue.id, continues: true } : { id: clue.id });
+    this.onDone(clue, transcript, walked);
   }
 
   dispose(): void {

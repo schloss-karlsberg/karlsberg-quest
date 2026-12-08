@@ -159,7 +159,10 @@ in-place crossing from the past. At the Brunnen the authored crossing can start 
 within the anchor or be started with a tap of the era control there. A quest's authored
 `hint_de` can use the same placeholders to explain a required lantern state in a stalled hint.
 
-**Listening, fighting and crossing.** Echo duration uses fixed game ticks. Leaving the staging
+**Listening, fighting and crossing.** Echo duration uses fixed game ticks. For a memory over 20 s
+started with the listen hold, releasing the control after 12 s credits the memory and files its
+transcript as a note. Its remaining captions continue within earshot. Scripted and danger-bound
+memories keep their full playback. The Wachbuch can be examined after the Wache memory is credited. Leaving the staging
 area ends the memory, saves the transcript quietly and releases its dialogue and card holds.
 Another interactable clue can take E while an echo is playing and file the old transcript. A
 prerequisite echo also files when the player leaves its place and reaches the dependent clue.

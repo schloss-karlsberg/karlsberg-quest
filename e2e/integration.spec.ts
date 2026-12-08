@@ -156,7 +156,8 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   await expect(page.getByTestId('dialogue')).toBeHidden();
   await shot(page, '09-echo');
   await page.evaluate(() => window.kq!.chronik!.advanceEcho(60));
-  await waitForCluePage(page, 'ct.echo.diener');
+  expect(await waitForFind(page, 'ct.echo.diener')).toBe('note');
+  expect(await payloads(page, 'chronik:noted')).toContainEqual({ id: 'ct.echo.diener' });
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.ui.modals.closeAll();
@@ -252,6 +253,14 @@ test('integration: the tour and K1 across story, fx, hunt and chronik', async ({
   expect(await page.evaluate(() => window.kq!.ctx.ui.modals.count)).toBe(2);
   const facts = await page.evaluate(() => window.kq!.state().codex.facts);
   expect(facts.length).toBeGreaterThan(0);
+  // The Codex opens on the Chronik after the long memory was noted. The note names the fact card
+  // that memory unlocked and leads to it, so the new card is not hidden behind „Alle“.
+  await expect(page.getByTestId('codex-filter-notes')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('codex-note-ct.echo.diener').click();
+  await page.getByTestId('codex-note-fact-ct.cx.serenissimus').click();
+  await expect(page.getByTestId('codex-filter-all')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('codex-card-ct.cx.serenissimus')).toBeVisible();
+  await expect(page.getByTestId('codex-detail')).toHaveAttribute('data-fact', 'ct.cx.serenissimus');
   // relief patterns (rm.NN) have their own filter; everything else shows under "Alle"
   const relief = facts.filter((f) => /(^|\.)rm\.\d+/.test(f));
   if (relief[0]) {

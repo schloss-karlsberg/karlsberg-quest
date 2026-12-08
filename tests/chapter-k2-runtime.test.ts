@@ -119,6 +119,30 @@ async function setup(chapter = 'k2', beat = 'k2_10', initialEra: Era = night, st
 }
 
 describe('Chapter 2 story runtime: the parforce hunt', () => {
+  it.each([true, false])('darkens the first Parkzaun arrival and preserves a %s lantern on the chase retry', async (lit) => {
+    const { ctx, story, events, step, changeEra, position } = await setup('k2', 'k2_0', 'today');
+    events.on('lantern:request', (request) => { ctx.player.stats.lanternLit = request.lit; });
+    events.on('story:cue', ({ id, data }) => {
+      if (id === 'lantern:set' && typeof data?.lit === 'boolean') ctx.player.stats.lanternLit = data.lit;
+    });
+    changeEra(night);
+    step(1);
+    expect(story.state().beat).toBe('k2_1');
+    expect(ctx.player.stats.lanternLit).toBe(false);
+
+    story.goto('k2', 'k2_10');
+    Object.assign(position, { x: 1272, z: -968 });
+    step(1);
+    ctx.player.stats.lanternLit = lit;
+    events.emit('player:caught', { by: 'pack' });
+    step(6);
+    expect(ctx.era.current).toBe('today');
+    changeEra(night);
+    step(1);
+    expect(story.state().beat).toBe('k2_10');
+    expect(ctx.player.stats.lanternLit).toBe(lit);
+  });
+
   it('points to the terrace at once and starts the hunt after the four-second lead-in', async () => {
     const { story, step, packSpawned } = await setup();
     step();

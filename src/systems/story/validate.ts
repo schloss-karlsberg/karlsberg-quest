@@ -500,7 +500,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
         if (typeof a.active !== 'boolean') err(file, where, 'meter needs active: true/false');
         if (a.active && a.id !== 'oil' && !isNum(a.seconds) && a.id !== 'smoke' && a.id !== 'vergessen') err(file, where, `meter '${a.id}' needs seconds`);
         if (a.seconds !== undefined && (!isNum(a.seconds) || a.seconds <= 0)) err(file, where, 'meter seconds must be > 0');
-        if (a.light !== undefined && (a.id !== 'oil' || typeof a.light !== 'boolean')) err(file, where, 'meter light requires a boolean on the oil meter');
+        if (a.light !== undefined && (a.id !== 'oil' || (typeof a.light !== 'boolean' && a.light !== 'keep'))) err(file, where, 'meter light requires a boolean or keep on the oil meter');
         if (a.full !== undefined && !METER_FULL.has(a.full)) err(file, where, `meter: unknown full '${String(a.full)}'`);
         if (a.prominent !== undefined && typeof a.prominent !== 'boolean') err(file, where, 'meter prominent must be true / false');
         if (a.prominent === true && (a.id === 'oil' || a.id === 'smoke' || a.id === 'vergessen')) err(file, where, `meter '${a.id}' has its own gauge: prominent is for story gauges`);

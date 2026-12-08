@@ -114,12 +114,8 @@ export class StageDirector {
       ev.on('echo:line', ({ line, dur }) => {
         for (const p of this.pieces) p.line?.(line, dur);
       }),
-      ev.on('echo:end', ({ id }) => {
-        const want = id === 'echo.k4.rueckwaerts' ? 'k4-rewind' : id === 'clue.k4.laub_1840' ? 'k4-1840' : id === 'clue.k2.fackeln' ? 'k2-abfahrt' : id.startsWith('clue.k2.') ? 'k2-door' : null;
-        for (const p of this.pieces) if (p.id === want) p.end?.();
-        // the memory is over: its page may come (what still fades or rides off is no climax)
-        for (const p of this.pieces) if (MOMENTS.has(p.id)) this.ended.add(p);
-      }),
+      ev.on('echo:end', ({ id, continues }) => { if (!continues) this.echoOver(id); }),
+      ev.on('echo:over', ({ id }) => this.echoOver(id)),
       ev.on('story:cue', ({ id, data }) => this.cue(id, data ?? {})),
       // a shift or a load takes the stage down (the frost stays: it is on the compass)
       ev.on('shift:begin', () => this.clear(['k2-candle', 'k4-quader', 'end-prints'])),
@@ -132,6 +128,14 @@ export class StageDirector {
         else if (chapter !== 'k2' && this.frost.on) this.frost.set(false);
       }),
     ];
+  }
+
+  /** The memory has stopped playing (heard, walked away, or its early credit's captions ran out). */
+  private echoOver(id: string): void {
+    const want = id === 'echo.k4.rueckwaerts' ? 'k4-rewind' : id === 'clue.k4.laub_1840' ? 'k4-1840' : id === 'clue.k2.fackeln' ? 'k2-abfahrt' : id.startsWith('clue.k2.') ? 'k2-door' : null;
+    for (const p of this.pieces) if (p.id === want) p.end?.();
+    // the memory is over: its page may come (what still fades or rides off is no climax)
+    for (const p of this.pieces) if (MOMENTS.has(p.id)) this.ended.add(p);
   }
 
   private cue(id: string, d: Record<string, unknown>): void {

@@ -307,7 +307,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         if (era.current !== 'today') {
           expect(ctx.ui.hud.questLead?.shift, detail).toBe(true);
           expect(target, detail).toMatchObject(anchor?.point ?? {});
-          expect(lead?.label, detail).toMatch(ctx.input.touchMode ? /„Epoche“ antippen.*ins Heute/ : /Q drücken.*ins Heute/);
+          expect(lead?.label, detail).toMatch(ctx.input.touchMode ? /Epoche antippen.*ins Heute/ : /Q drücken.*ins Heute/);
         } else expect(lead?.objective, detail).toBe('treiben');
       }
       // Every step the marker leads to reads the same in the tracker: its lead row (a fight row adds

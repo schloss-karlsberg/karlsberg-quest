@@ -278,7 +278,7 @@ function found(ctx: GameContext, clue: ChronikClue): void {
 
 function examine(ctx: GameContext, clue: ChronikClue): boolean {
   const st = statusOf(ctx, clue);
-  if (st !== 'available') return false;
+  if (st !== 'available' || !echoFree(clue)) return false;
   if (clue.kind === 'echo') return startEcho(ctx, clue);
   director?.finishAsHeard();
   found(ctx, clue);
@@ -312,7 +312,7 @@ function onMeasured(ctx: GameContext, m: { a: { x: number; z: number }; b: { x: 
   }
 }
 
-function startEcho(ctx: GameContext, clue: ChronikClue, scripted = false, automatic = scripted || clue.auto === true): boolean {
+function startEcho(ctx: GameContext, clue: ChronikClue, scripted = false, automatic = scripted || clue.auto === true, heldAtStart = 0): boolean {
   if (!director || !echoFree(clue) || (!scripted && statusOf(ctx, clue) !== 'available')) return false;
   holding = null;
   ctx.ui.hud.prompt(null, undefined, 'chronik');
@@ -320,7 +320,7 @@ function startEcho(ctx: GameContext, clue: ChronikClue, scripted = false, automa
   automaticEcho = automatic;
   const fullPlayback = clue.id === 'clue.k2.landremont' ||
     ctx.huntThreatActive?.() === true || ctx.ui.hud.acting?.('combat') === true || ctx.combatBossActive?.() === true;
-  director.start(clue, fullPlayback);
+  director.start(clue, fullPlayback, heldAtStart);
   return true;
 }
 
@@ -466,7 +466,9 @@ function startAutoEcho(ctx: GameContext): void {
 
 /** A memory only occupies its own interaction. Another clue can take over at any distance. */
 function echoFree(clue: ChronikClue): boolean {
-  return director?.clue?.id !== clue.id;
+  const playing = director?.clue?.id;
+  return playing !== clue.id &&
+    !(playing === 'clue.k2.wache' && !director?.heard && clue.id === 'clue.k2.wachbuch');
 }
 
 function clueInputAvailable(ctx: GameContext): boolean {
@@ -488,7 +490,11 @@ function updatePrompt(ctx: GameContext): void {
   let key = '';
   let text = '';
   const objective = !!target && ctx.questClueActive?.(target.clue.id) === true;
-  if (ctx.input.touchMode && holding && clueInputAvailable(ctx)) {
+  const release = director?.releaseHint;
+  if (release && clueInputAvailable(ctx)) {
+    key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
+    text = ctx.t(release === 'hold' ? 'chronik.prompt.keepListening' : 'chronik.prompt.releaseListening');
+  } else if (ctx.input.touchMode && holding && clueInputAvailable(ctx)) {
     // Aktion owns the hold meter and stays visible until the attempt finishes.
     key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
     text = ctx.t('chronik.prompt.listen');
@@ -707,6 +713,9 @@ export default defineSystem({
     clock += dt;
     if (shifting) return;
     director?.update(dt);
+    if (director?.releaseHint && (!ctx.input.isDown('listen') || ctx.input.wasCancelled('listen'))) {
+      director.releaseListen(ctx.input.wasCancelled('listen') || !clueInputAvailable(ctx));
+    }
     const memory = director?.clue;
     const pos = ctx.player.position;
     // If the next place needs the memory as a prerequisite, walking there counts as listening.
@@ -766,7 +775,7 @@ export default defineSystem({
         if (attempt.tap && tapTarget(ctx) === attempt.tap && examine(ctx, attempt.tap)) refreshTarget(ctx);
       } else {
         attempt.t += dt;
-        if (attempt.t >= HOLD_SECONDS && startEcho(ctx, attempt.clue)) refreshTarget(ctx);
+        if (attempt.t >= HOLD_SECONDS && startEcho(ctx, attempt.clue, false, false, attempt.t)) refreshTarget(ctx);
       }
     }
     // The hold meter replaces the prompt while E is down: a waiting page must not open into the

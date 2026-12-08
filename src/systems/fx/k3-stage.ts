@@ -162,14 +162,16 @@ export class K3Stage {
       this.lookT = 0;
       this.thrown = false;
     });
-    ev.on('echo:end', ({ id }) => {
+    const over = (id: string) => {
       if (id !== FACKEL_ECHO) return;
       this.echoOn = false;
       // heard to the end: the windows keep burning until the fire runs; walked away: they go out
       const found = ctx.state.state.inventory.clues.includes(FACKEL_ECHO);
       this.thrown = found || this.torchT >= FLIGHT;
       if (!this.thrown) this.torchT = -100;
-    });
+    };
+    ev.on('echo:end', ({ id, continues }) => { if (!continues) over(id); });
+    ev.on('echo:over', ({ id }) => over(id));
     ev.on('enemy:spawned', ({ kind }) => {
       if (kind === 'strohmann' && this.strohAt < 0) this.strohAt = this.T;
     });

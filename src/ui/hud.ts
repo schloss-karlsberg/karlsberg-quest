@@ -78,6 +78,8 @@ export class Hud {
   storyTarget: MapTarget | null = null;
   questLead: { target: Readonly<{ x: number; z: number; room?: string | null }> | null; destination?: Readonly<{ x: number; z: number }> | null; story?: MapTarget; label: string; tracker: boolean; shift: boolean; movingGroup?: boolean } | null = null;
 
+  questSideGoals: { x: number; z: number; text: string }[] = [];
+
   get objectiveTarget(): Readonly<{ x: number; z: number }> | null {
     if (this.questLead) return this.questLead.target;
     const { x, z } = this.storyTarget ?? {};

@@ -258,7 +258,7 @@ export function storyStallHeld(t: WayPoint | null, player: { x: number; z: numbe
  */
 export function hintFor(o: QuestObjective & { hint_de?: string }, h: HintContext): string {
   const interact = h.touch ? 'Aktion antippen' : 'E drücken';
-  const shift = h.touch ? '„Epoche“' : (h.shiftLabel ?? 'Q');
+  const shift = h.touch ? 'Epoche' : (h.shiftLabel ?? 'Q');
   const tapShift = `${shift} ${h.touch ? 'antippen' : 'drücken'}`;
   const returnHome = `${shift} halten, um zur Quelle im Heute zurückzukehren.`;
   if (o.hint_de) return h.touch

@@ -86,7 +86,7 @@ describe('campaign text authoring', () => {
     expect(objectiveInputText('Q drücken. Dann lauschen ({listen} halten) und ausweichen ({dodge}).', 'Z', { touchMode: false, bindings }))
       .toBe('Z drücken. Dann lauschen (F halten) und ausweichen (R).');
     expect(objectiveInputText('Q drücken oder Q halten.', 'Epoche', { touchMode: true }))
-      .toBe('„Epoche“ antippen oder Epoche halten.');
+      .toBe('Epoche antippen oder Epoche halten.');
   });
 
   it('the hunt catch at the Brunnen says why to follow the waymarks, within 72 characters', () => {

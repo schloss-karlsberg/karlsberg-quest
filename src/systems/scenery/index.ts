@@ -700,7 +700,10 @@ export default defineSystem({
         cartsCut = false;
       }
     });
-    ctx.events.on('echo:end', ({ id }) => {
+    ctx.events.on('echo:end', ({ id, continues }) => {
+      if (id === FIREWORKS_ECHO && !continues) fireworks?.stop();
+    });
+    ctx.events.on('echo:over', ({ id }) => {
       if (id === FIREWORKS_ECHO) fireworks?.stop();
     });
     ctx.events.on('story:cue', ({ id, data }) => {

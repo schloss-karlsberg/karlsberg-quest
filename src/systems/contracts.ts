@@ -183,7 +183,12 @@ declare module '../core/events' {
     'noun:learned': { id: string };
     'echo:start': { id: string };
     /** Releases the echo scene. `aborted` distinguishes interruptions from heard or skipped echoes. */
-    'echo:end': { id: string; aborted?: true };
+    'echo:end': { id: string; aborted?: true; continues?: true };
+    /**
+     * A memory credited early (`echo:end` with `continues`) has stopped playing its captions. The
+     * scene's holds (story speech, cards, barks, staging) wait for this instead of that `echo:end`.
+     */
+    'echo:over': { id: string };
     /** A memory's line comes up (subtitle shown): set pieces stage what the line is about. */
     'echo:line': { id: string; line: string; i: number; dur: number };
     'chronik:batch': { caseId: string; correct: boolean; confirmed: string[] };

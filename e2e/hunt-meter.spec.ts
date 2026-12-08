@@ -304,8 +304,8 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
     // Reverse the viewing direction so the pack is behind on the left.
     k.teleport(1452, -640, 200);
     k.hunt!.horn('search');
-    // Use the opposite rear edge for the hound. Crowded cues from a single side can wait
-    // for a free position on that side.
+    // Use the opposite rear edge for the hound. Each cue keeps its bearing if the HUD crowds
+    // its preferred edge.
     for (let i = 0; i < 3; i++) k.hunt!.placeInView(i, 18 + i, 130);
     k.hunt!.setState('suspicious');
     k.step(1);
@@ -322,7 +322,7 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
     await expect.poll(() => arrows.filter({ hasText: label }).evaluateAll((markers) =>
       markers.some((marker) => Number(getComputedStyle(marker).opacity) >= 0.99)), { timeout: ciScale(5_000) }).toBe(true);
   }
-  const overlaps = await arrows.evaluateAll((elements) => {
+  const overlaps = () => arrows.evaluateAll((elements) => {
     const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter, .kqs-dlg.kqs-show, .kq-minimap, .kq-compass, .kqs-bussole.kqs-show')]
       .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
     return elements.filter((el) => Number(getComputedStyle(el).opacity) > 0)
@@ -331,7 +331,10 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
         return blockers.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
       }).map((el) => el.parentElement?.textContent);
   });
-  expect.soft(overlaps).toEqual([]);
+  await expect.poll(async () => {
+    await drawOnce(page);
+    return overlaps();
+  }, { timeout: ciScale(5_000) }).toEqual([]);
   await info.attach('rear-sound-cues-640x360', { body: await page.screenshot(), contentType: 'image/png' });
 });
 

@@ -387,7 +387,7 @@ it.each(echoSuccessors)('lets the next clue take E after %s → %s', (id, nextId
   const sharesPlace = Math.hypot(next.where.x - echo.where.x, next.where.z - echo.where.z) <= echo.where.radius;
   // For shared-location prerequisites, wait for the memory to finish. Leaving for a distinct
   // clue with no prerequisite lets the player interact immediately, even inside a large leash.
-  if (firstEra !== nextEra || (sharesPlace && next.requires?.clues?.includes(id))) {
+  if (firstEra !== nextEra || id === 'clue.k2.wache' || (sharesPlace && next.requires?.clues?.includes(id))) {
     for (let i = 0; i < 60 * 90 && !end.mock.calls.length; i++) chronik.update(1 / 60, ctx);
     expect(end).toHaveBeenCalledExactlyOnceWith({ id });
   }
@@ -673,4 +673,115 @@ it('starts Landremont’s hunt memory only inside the clue’s own radius', () =
   const zone = JSON.stringify(rule.when).match(/"enter":\{"x":([-\d.]+),"z":([-\d.]+),"r":([\d.]+)/)!.slice(1).map(Number);
   const [x, z, r] = zone as [number, number, number];
   expect(Math.hypot(x - clue.where.x, z - clue.where.z) + r).toBeLessThanOrEqual(clue.where.radius ?? 0);
+});
+
+it.each(['clue.k2.wache', 'clue.k3.galerie', 'clue.k4.karren'])('credits a long shipped echo on release while its captions play on (%s)', (id) => {
+  const { ctx, state, events, pressed, held } = setup();
+  const clue = ctx.content.clues.get(id)!;
+  const { x, z, era } = clue.where;
+  ctx.era.set([era].flat()[0]!);
+  ctx.player.position.set(x, 0, z);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: clue.chapter!, beat: id === 'clue.k2.wache' ? 'k2_4' : '' };
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id);
+  for (const flag of clue.requires?.flags ?? []) state.mutable.flags[flag] = true;
+  ctx.player.stats.lanternLit = (clue.requires?.lantern ?? clue.needsLantern) === true;
+  const notes = vi.fn();
+  const lines = vi.fn();
+  const ends = vi.fn();
+  events.on('chronik:noted', notes);
+  events.on('echo:line', lines);
+  events.on('echo:end', ends);
+  const overs = vi.fn();
+  events.on('echo:over', overs);
+  chronik.frame(0.2, ctx);
+  const tick = (s: number) => { for (let i = 0; i < Math.round(s * 60); i++) chronik.update(1 / 60, ctx); };
+  pressed.mockReturnValueOnce(true);
+  tick(13);
+  expect(state.state.inventory.clues).not.toContain(id);
+  const before = lines.mock.calls.length;
+  held.mockReturnValue(false);
+  tick(0.1);
+  expect(state.state.inventory.clues).toContain(id);
+  expect(notes).toHaveBeenCalledExactlyOnceWith({ id });
+  // Credited, but the captions play on: the scene's holds wait for echo:over.
+  expect(ends).toHaveBeenCalledExactlyOnceWith({ id, continues: true });
+  expect(overs).not.toHaveBeenCalled();
+  ctx.player.position.x += 2;
+  tick(60);
+  expect(lines.mock.calls.length).toBeGreaterThan(before);
+  expect(ends).toHaveBeenCalledTimes(1);
+  expect(overs).toHaveBeenCalledExactlyOnceWith({ id });
+});
+
+it('ends an early-credited memory once the player leaves earshot', () => {
+  const { ctx, state, events, pressed, held } = setup();
+  const id = 'clue.k3.galerie';
+  const clue = ctx.content.clues.get(id)!;
+  const { x, z, era } = clue.where;
+  ctx.era.set([era].flat()[0]!);
+  ctx.player.position.set(x, 0, z);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: clue.chapter!, beat: '' };
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id);
+  for (const flag of clue.requires?.flags ?? []) state.mutable.flags[flag] = true;
+  ctx.player.stats.lanternLit = (clue.requires?.lantern ?? clue.needsLantern) === true;
+  const overs = vi.fn();
+  events.on('echo:over', overs);
+  chronik.frame(0.2, ctx);
+  const tick = (s: number) => { for (let i = 0; i < Math.round(s * 60); i++) chronik.update(1 / 60, ctx); };
+  pressed.mockReturnValueOnce(true);
+  tick(13);
+  held.mockReturnValue(false);
+  tick(0.1);
+  expect(state.state.inventory.clues).toContain(id);
+  expect(overs).not.toHaveBeenCalled();
+  // Earshot is the memory's leash (at least 16 m, or its radius plus 10 m) round its centre.
+  const leash = Math.max(16, (clue.where.radius ?? 0) + 10);
+  ctx.player.position.x += leash - 2;
+  tick(0.1);
+  expect(overs).not.toHaveBeenCalled();
+  ctx.player.position.x += 4;
+  tick(0.1);
+  expect(overs).toHaveBeenCalledExactlyOnceWith({ id });
+  expect(window.kq!.chronik!.echo().id).toBeNull();
+});
+
+it('offers the Wachbuch key as soon as the February memory is credited', () => {
+  const { ctx, state, pressed, held, prompt } = setup();
+  const echo = 'clue.k2.wache';
+  const id = 'clue.k2.wachbuch';
+  const p = ctx.content.clues.get(id)!.where;
+  ctx.player.position.set(p.x, 0, p.z);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_4' };
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((key) => key !== id && key !== echo);
+  state.mutable.flags['k2.wache_frei'] = true;
+  ctx.questClueActive = (key) => key === (state.state.inventory.clues.includes(echo) ? id : echo);
+  chronik.frame(0.2, ctx);
+  pressed.mockReturnValueOnce(true);
+  const tick = (s: number) => { for (let i = 0; i < Math.round(s * 60); i++) chronik.update(1 / 60, ctx); };
+  tick(13);
+  expect(prompt.mock.lastCall?.[1]).not.toBe('Wachbuch lesen');
+  held.mockReturnValue(false);
+  tick(0.1);
+  expect(prompt).toHaveBeenLastCalledWith('E', 'Wachbuch lesen', 'chronik', { objective: true });
+  pressed.mockReturnValueOnce(true);
+  tick(0.1);
+  expect(state.state.inventory.clues).toContain(id);
+});
+
+it('measures the authored runtime durations of long echoes in chapters 1–4', () => {
+  const { ctx, events } = setup();
+  chronik.frame(0, ctx);
+  const hooks = window.kq!.chronik!;
+  const durations: Record<string, number> = {};
+  for (const clue of ctx.content.clues.values()) {
+    if (!/^k[1-4]$/.test(clue.chapter ?? '') || clue.kind !== 'echo') continue;
+    ctx.era.set([clue.where.era].flat()[0]!);
+    ctx.player.position.set(clue.where.x, 0, clue.where.z);
+    events.emit('echo:play', { id: clue.id });
+    const echo = hooks.echo();
+    expect(echo.id).toBe(clue.id);
+    if (echo.total > 20) durations[clue.id] = Math.round(echo.total * 10) / 10;
+  }
+  expect(Object.keys(durations)).toEqual(expect.arrayContaining(['clue.k2.wache', 'clue.k3.galerie', 'clue.k4.karren']));
+  if (process.env.KQ_R22_REPORT) console.log(durations);
 });

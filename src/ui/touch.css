@@ -443,6 +443,12 @@ html[data-kq-touch] .kq-hud .kq-toasts {
 html[data-kq-touch]:has(.kq-touch:not(.kq-hidden) .kq-t-btn.interact.lit) .kq-hud .kq-toasts {
   --kq-t-notice-action-right: calc((var(--kq-safe-r) + var(--kq-t-action-reach) + 8px) / var(--kq-t-hud-zoom) - var(--kq-safe-r));
 }
+/* Keep receipts inside the safe area and clear of the widest Aktion pill. */
+html[data-kq-touch] .kq-hud .kq-dock-feed {
+  right: calc((var(--kq-safe-r) + var(--kq-t-action-reach) + 8px) / var(--kq-t-hud-zoom) - var(--kq-safe-r));
+  top: min(300px, 42vh);
+  max-width: min(260px, 29vw);
+}
 html[data-kq-touch] .kq-hud .kq-prompt {
   bottom: 18px;
 }

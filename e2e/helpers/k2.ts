@@ -502,14 +502,22 @@ export async function playK2(page: Page, o: PlayOptions & { keepViewport?: boole
   expect(await qn(page, 'q.k2.wachbuch', 'lichter')).toBe(4);
   await page.evaluate(() => {
     const k = window.kq!;
-    k.teleport(1184, -1113, 200, 0);
-    for (let i = 0; i < 40 && !k.chronik!.echo().id; i++) {
-      k.step(15);
-      k.story!.finishTyping();
-    }
+    const where = k.ctx.content.clues.get('clue.k2.wache')!.where;
+    k.teleport(where.x, where.z, 200, 0);
+    (window as unknown as QW).__cna.until(() => !k.combat!.state().inCombat, 6);
+    k.step(2);
   });
-  expect((await page.evaluate(() => window.kq!.chronik!.echo())).id).toBe('clue.k2.wache');
-  await endEcho(page);
+  await putAwayPages(page);
+  const memory = await page.evaluate(() => {
+    const k = window.kq!;
+    k.press('KeyE', 60 * 12 + 6);
+    k.step(2);
+    return {
+      echo: k.chronik!.echo().id,
+      credited: k.state().inventory.clues.includes('clue.k2.wache'),
+    };
+  });
+  expect(memory).toEqual({ echo: 'clue.k2.wache', credited: true });
   await page.evaluate(() => {
     const k = window.kq!;
     k.teleport(1181.5, -1121.5, 225, -25);

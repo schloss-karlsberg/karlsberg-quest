@@ -384,7 +384,7 @@
               "do": "say",
               "id": "laub.k4.x.kuppe", "until": {"any": [{"have": {"clue": "clue.k4.hohenburg"}}, {"not": {"era": "1796"}}]},
               "speaker": "laub",
-              "text": "Untersuchen Sie hier den Blick nach Südwesten. Über die Stadt hinweg, der Berg mit den Mauerresten."
+              "text": "Schauen Sie nach Südwesten, über die Stadt hinweg. Sehen Sie den Berg mit den Mauerresten? Den meine ich."
             }
           ]
         },

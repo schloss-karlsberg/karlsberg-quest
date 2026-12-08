@@ -473,8 +473,10 @@ story step is due within 1.5 s), an active pack outside the ending's resting tab
 card up stays through them. A waiting priority card (payout, level, skill, quest banner) never takes
 the slot from a toast on screen, and a routine toast lets a priority card that is asking go first.
 Hard holds also cover the Festsaal
-(`festsaal`) and a playing echo (`echo`, set on `echo:start` / `echo:end`; releasing a hold
-opens a waiting page at once). The level and skill cards also wait while `cards.held`. Slide-in cards also wait for the chapter title card (from the frame it is added until its fade has ended) / curtain and
+(`festsaal`) and a playing echo (`echo`, set on `echo:start` / `echo:end`; a long echo credited
+early sends `echo:end` with `continues`, which releases this hold for its receipt while story speech
+waits for `echo:over`, when its captions end or the player leaves earshot; releasing a hold opens a
+waiting page at once). The level and skill cards also wait while `cards.held`. Slide-in cards also wait for the chapter title card (from the frame it is added until its fade has ended) / curtain and
 other modals. A clue page may open over Pause. Merging: skill
 unlocks that wait as a level card comes up ride along on it (`cards.source('skill', …)` /
 `cards.drain('skill')` → "Freigeschaltet" rows, `level-card-skill`; combat's new abilities the

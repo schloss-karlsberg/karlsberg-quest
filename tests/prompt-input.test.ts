@@ -31,9 +31,8 @@ afterEach(() => vi.unstubAllGlobals());
 const controlPlaceholders = /\{(?:key|control|interact|lantern|crouch|prone|listen|dodge)\}/;
 const duplicateControl = /(?<![\p{L}\p{N}])([\p{L}\p{N}]+)(?:\s+\p{L}+)?\s+\(\1(?:[\s)]|$)/iu;
 const touchInput = { touchMode: true };
-// Touch button names stand without quotes („Ausweichen antippen“; train 30 style decision). The
-// era button („„Epoche“ antippen“) predates the decision and is not covered yet.
-const quotedControl = /„(?:Hieb|Ausweichen|Bannlicht|Aktion|Ducken|Hinlegen|Laterne)“/;
+// Touch button names stand without quotes.
+const quotedControl = /„(?:Hieb|Ausweichen|Bannlicht|Aktion|Ducken|Hinlegen|Laterne)“|„Epoche“ (?=antippen|halten)/;
 
 it('resolves shipped player-facing templates on keyboard and touch', () => {
   const shipped = import.meta.glob(['/content/credits.json', '/content/{cinematics,collectibles,packs,party,photo,quests,routes,story}/**/*.json'],
@@ -216,4 +215,13 @@ it.each(tableText)('names the touch control once in $id', ({ id, text }) => {
   expect(rendered).not.toBe(t('common.missingText'));
   expect(rendered).not.toMatch(duplicateControl);
   expect(rendered).not.toMatch(quotedControl);
+});
+
+it('names the touch era button without quotes in the shipped Parkzaun direction', () => {
+  const k2 = storiesInPlay(loadBundledStories(), new URLSearchParams()).find(({ chapter }) => chapter === 'k2')!;
+  const beat = k2.beats.find(({ id }) => id === 'k2_1')!;
+  const prompt = beat.on!.find(({ id }) => id === 'k2_1-heim-a')!.do[0]!;
+  if (prompt.do !== 'objective') throw new Error('Missing Parkzaun direction');
+  expect(objectiveInputText(prompt.text!, 'Epoche', touchInput)).toContain('Epoche antippen');
+  expect(objectiveInputText(prompt.text!, 'Epoche', touchInput)).not.toContain('„Epoche“');
 });

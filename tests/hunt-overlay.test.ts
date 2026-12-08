@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { HuntOverlay } from '../src/systems/hunt/overlay';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 function setupOverlay() {
   const write = vi.fn();
@@ -40,11 +40,12 @@ function setupOverlay() {
   const viewport = { innerWidth: 800, innerHeight: 600 };
   vi.stubGlobal('window', viewport);
   const head = new FakeElement();
-  vi.stubGlobal('document', { head, getElementById: () => null, createElement: () => new FakeElement() });
+  const blockers: { checkVisibility: () => boolean; getBoundingClientRect: () => object }[] = [];
+  vi.stubGlobal('document', { head, querySelectorAll: () => blockers, getElementById: () => null, createElement: () => new FakeElement() });
   const layer = new FakeElement();
   const overlay = new HuntOverlay(layer as unknown as HTMLElement, { caught: '', caughtSub: '' });
   const frame = { dt: 1 / 60, alert: 0, caught: -1, reducedMotion: true, showArrows: true };
-  return { overlay, root: layer.children[0]!, frame, viewport, query, write, css: head.children[0]!.textContent };
+  return { overlay, root: layer.children[0]!, frame, viewport, blockers, query, write, css: head.children[0]!.textContent };
 }
 
 it('keeps the chase warning neutral and outside the centre of the frame', () => {
@@ -110,4 +111,59 @@ it('writes the reduced-motion vignette only when its displayed opacity changes',
   overlay.frame(frame);
   expect(vignette.style.opacity).toBe('0.749');
   expect(write.mock.calls).toEqual([['opacity', '0.749']]);
+});
+
+it('caches compact blocker bounds and keeps a sound visible when every slot is obstructed', () => {
+  const { overlay, root, frame, viewport, blockers } = setupOverlay();
+  Object.assign(viewport, { innerWidth: 640, innerHeight: 360 });
+  let visible = true;
+  const full = vi.fn(() => ({ left: 0, right: viewport.innerWidth, top: 0, bottom: viewport.innerHeight }));
+  blockers.push({ checkVisibility: () => visible, getBoundingClientRect: full });
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const draw = () => { overlay.frame({ ...frame, dt: 0 }); now += 1000 / 60; };
+  const arrow = root.children.find((el) => el.className === 'kq-hunt-arrow')!;
+  overlay.arrow('sound', 'horn', 90, 'Horn', 4);
+  draw();
+  expect(arrow.style.opacity).toBe('1.00');
+  for (let i = 0; i < 60; i++) draw();
+  expect(full).toHaveBeenCalledTimes(1);
+  visible = false;
+  for (let i = 0; i < 20; i++) draw();
+  expect(arrow.style.left).toBe('576.0px');
+  visible = true;
+  for (let i = 0; i < 20; i++) draw();
+  expect(full).toHaveBeenCalledTimes(2);
+  viewport.innerWidth = 680;
+  draw();
+  expect(full).toHaveBeenCalledTimes(3);
+  expect(arrow.style.opacity).toBe('1.00');
+});
+
+it('uses a free spot on the other edge when the preferred side is full', () => {
+  const { overlay, root, frame, viewport, blockers } = setupOverlay();
+  Object.assign(viewport, { innerWidth: 640, innerHeight: 360 });
+  blockers.push({
+    checkVisibility: () => true,
+    getBoundingClientRect: () => ({ left: 320, right: 640, top: 0, bottom: 360 }),
+  });
+  const arrow = root.children.find((el) => el.className === 'kq-hunt-arrow')!;
+  overlay.arrow('sound', 'horn', 90, 'Horn', 4);
+  overlay.frame(frame);
+  expect(Number.parseFloat(arrow.style.left ?? '')).toBeLessThan(320);
+  expect(arrow.svg?.style.transform).toBe('rotate(90.0deg)');
+});
+
+it('reserves the bounding box of the rotated cue beside a short-screen radio card', () => {
+  const { overlay, root, frame, viewport, blockers } = setupOverlay();
+  Object.assign(viewport, { innerWidth: 640, innerHeight: 360 });
+  const radio = { left: 215, right: 537, top: 198, bottom: 278 };
+  blockers.push({ checkVisibility: () => true, getBoundingClientRect: () => radio });
+  const arrow = root.children.find((el) => el.className === 'kq-hunt-arrow')!;
+  overlay.arrow('sound', 'hound', 135, 'Hund', 4);
+  overlay.frame(frame);
+  const x = Number.parseFloat(arrow.style.left ?? '');
+  const y = Number.parseFloat(arrow.style.top ?? '');
+  const radius = 22 * Math.SQRT2; // The rotated 44 px square SVG includes its transparent corners.
+  expect(x - radius >= radio.right || x + radius <= radio.left || y - radius >= radio.bottom || y + radius <= radio.top).toBe(true);
 });

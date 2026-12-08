@@ -26,6 +26,9 @@ updated: 2026-12-08
   (45 s) and Wache echo (34 s). The Wachbuch examine prompt advertised an action that could
   not run until the Wache echo had ended. Preserve the spoken evidence and make the
   interaction available when the prompt says it is.
+- [ ] Review stealth tension. The current design feels all or nothing: crouched and dark avoids
+  detection even while fighting beside a patrol. Seven hounds at the kennel pose little suspense. Repeat the five patrol
+  approaches in TASK-242 when testing a change.
 - [ ] Give the tour group a pose for the group photo and verify it through the viewfinder.
 - [ ] Review Marlene's portrait in the ending.
 - [ ] Record and check the replacement February and July radio takes. The authored wording
@@ -33,10 +36,6 @@ updated: 2026-12-08
 - [ ] Hand-play the July escape retry and the February bend and Registratur entrance with
   physical input and recordings. Confirm that the room name is current at the Damm,
   Ehrenhof and Forsthaus and that the listening ring retires before Soll's arrival.
-- [ ] The quest feed (the „✓ …“ ticks at the right edge) meets the key prompt: at 640 × 360
-  keyboard the „Untersuchen“ pill covers the lower tick and a second tick runs off the bottom
-  edge; at 842 × 596 touch the Aktion pill sits on both ticks. Seen in the tracker screenshots
-  of `e2e/touch-layout.spec.ts` (two quest objectives ticked off next to an examine prompt).
 - [ ] Hand-check the tracker on short screens with two or three quests running: the lead row
   must stay visible when it belongs to a later quest (a ready quest whose giver is in another
   era, the main offer row above it), also in a fight. The e2e check moves the lead quest in
@@ -62,3 +61,19 @@ Streuner encounter keeps its required fight clear of the new noise warning.
 - [ ] Hand-play the 1796 lie-down after the patrol change. The finale gathers a lit, prone player
   into a circle and prompts them to stay down. Any extra sniff would need a readable beat before
   gathering that preserves the required lit lantern, the one-key option and the resumed calm.
+- [ ] Walk the February Parkzaun in play from both sides of the Torhaus and along the
+  approach to the hedge. The painted trail now avoids the sentry box. The fixed-update
+  marker follower passed from the reported wall positions with the February collision data
+  and route budget. Capture the precise gold lead and pose if the stall recurs.
+- [ ] Extend the segment audit to every dynamically generated outdoor quest lead, including
+  alternate approach positions and scenery that changes on interaction. The fixed polyline
+  audit covers the shipped tour walks, the painted frost trail and the authored player chase directions. The three kennel-release segments intersect July
+  yard solids in the straight-line probe. They are the released hounds’ run, so check their
+  movement with the gate open in the kennel playtest.
+- [ ] Align the remaining approximate radio walk paths with walkable ground. The solid
+  segment audit currently records 16 crossings on the Zwinger approach in 1789 (5),
+  February Orangerie and Wachhaus walks (2 each), present-day Taleingang walk (3),
+  and the 1796 Westblick, Baumagazin, Steinplatz and Brunnen walks (1 each). Compare with
+  the actual gold leads before changing paths, since the current paths time Laub's remarks.
+- [ ] Recheck long memories by hand on keyboard and touch, with sound. Check that the release
+  hint is readable and the sourced captions remain understandable while walking.

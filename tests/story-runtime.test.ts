@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import codexPack from '../content/packs/codex.pack.json';
 import k1Pack from '../content/packs/kapitel-1.pack.json';
 import k2Pack from '../content/packs/kapitel-2.pack.json';
 import k3Pack from '../content/packs/kapitel-3.pack.json';
@@ -130,6 +131,7 @@ function storyContent(campaign: boolean, withChronik: boolean, withK3: boolean):
   const content = campaign ? new ContentDB(Object.entries(import.meta.glob<ContentPack>('/content/packs/*.pack.json', { eager: true, import: 'default' }))
     .map(([file, pack]) => ({ file, pack }))) : new ContentDB([
     { file: 'tour.pack.json', pack: tourPack as ContentPack },
+    { file: 'codex.pack.json', pack: codexPack as ContentPack },
     { file: 'kapitel-2.pack.json', pack: k2Pack as ContentPack },
     { file: 'kapitel-4.pack.json', pack: k4Pack as ContentPack },
     ...(withChronik ? [{ file: 'kapitel-1.pack.json', pack: k1Pack as ContentPack }] : []),
@@ -675,6 +677,108 @@ it.each([
   }
   const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
   expect(tracker.textContent).toContain(hint);
+});
+
+it('keeps the February side quest and its map destination reachable under the return hold', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.inventory.clues = ['clue.k2.landremont', 'clue.k2.laterne'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_11' };
+  const id = 'q.k2.lichter';
+  initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k2.parforce', id], quests: {
+    'q.k2.parforce': { state: 'active', counts: { kalk: 1, pikeur: 1 }, t: 0 },
+    [id]: { state: 'active', counts: {}, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true });
+  game.player.teleport(819, -875);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.tick(0.1);
+  quests.frame(0.1);
+  expect(game.ctx.ui.hud.questLead).toMatchObject({ shift: true, label: expect.stringContaining('Q halten') });
+  const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
+  expect(tracker.textContent).toContain('Lichter im Wald');
+  expect(game.ctx.ui.hud.questSideGoals).toContainEqual({ x: 1138, z: -931, text: 'Lichter im Wald' });
+});
+
+it.each([true, false])('shows the tour’s first Codex card by two minutes (group photo taken: %s)', async (takePhoto) => {
+  const game = await boot(createInitialState(), { withChronik: true, reducedMotion: true });
+  const dialogue = game.dialogue();
+  const hud = { inAction: false, showToast: vi.fn(), holdToast: noop, closeToast: noop };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  const unlocked = vi.fn();
+  game.events.on('codex:unlocked', unlocked);
+  const player = installVisitor(game);
+  game.initQuests();
+  game.ctx.params.set('story', '');
+  game.start();
+  let elapsed = 0;
+  let greeted = false;
+  let tookPhoto = false;
+  let rewardAt = Infinity;
+  for (; elapsed < 120; elapsed += 0.1) {
+    if (elapsed < 20 && dialogue.state().beat === 't1') player.teleport(524, -770);
+    if (!greeted && game.state.state.flags['tour.station1.ready']) {
+      greeted = true;
+      game.events.emit('npc:conversation', { npc: 'imhoff', open: true });
+      game.events.emit('npc:conversation', { npc: 'imhoff', open: false });
+    }
+    if (takePhoto && !tookPhoto && dialogue.state().beat === 't2b' && dialogue.shown().includes('imhoff.t.foto')) {
+      tookPhoto = true;
+      game.events.emit('photo:good', { id: 'tour.gruppe', stars: 2 });
+    }
+    player.update(0.1);
+    game.tick(0.1);
+    cards.tick(0.1);
+    if (hud.showToast.mock.calls.some(([line]) => String(line).includes('Neu im Codex: Der Karlsberg heute'))) {
+      rewardAt = elapsed;
+      break;
+    }
+  }
+  expect(tookPhoto).toBe(takePhoto);
+  expect(dialogue.state().beat).toBe('t3');
+  expect(unlocked).toHaveBeenCalledExactlyOnceWith({ factId: 'cx.39', noXp: true });
+  expect(rewardAt).toBeLessThan(120);
+  if (process.env.KQ_R22_REPORT) console.log({ takePhoto, rewardAt });
+});
+
+it('ages the tour dog caption, guide barks and sprint hint while the visitor walks', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't2' };
+  const game = await boot(initial, { reducedMotion: true });
+  const radio = game.dialogue();
+  const player = installVisitor(game);
+  Object.assign(game.ctx.input, { isDown: (action: string) => action === 'forward' });
+  game.events.emit('game:start', { resumed: true });
+  const step = () => { player.update(0.1); game.tick(0.1); };
+  const visibleFor = (id: string) => {
+    for (let i = 0; i < 250 && radio.state().dialogue?.id !== id; i++) step();
+    expect(radio.state().dialogue?.id).toBe(id);
+    let ticks = 0;
+    while (ticks < 250 && radio.state().dialogue?.id === id) { step(); ticks++; }
+    return ticks / 10;
+  };
+  const dog = visibleFor('jostd.t.01');
+  expect(dog).toBeLessThan(9);
+  // These are the shipped lines selected by walk:bark and passed to the dialogue presenter.
+  const waits = tourPack.dialogue.filter((line) => /^imhoff\.bark\.wait\.0[12]$/.test(line.id));
+  expect(waits).toHaveLength(2);
+  const durations = waits.map((line) => {
+    game.events.emit('dialogue:say', { id: line.id, speaker: line.speaker, text: line.text_de });
+    const duration = visibleFor(line.id);
+    expect(duration).toBeLessThan(8);
+    return duration;
+  });
+
+  radio.goto('tour', 't5');
+  for (let i = 0; i < 50; i++) step();
+  const sprint = () => game.prompt.mock.calls.filter(([, , src]) => src === 'story').at(-1)?.[1];
+  expect(sprint()).toContain('Zum Rennen halten');
+  for (let i = 0; i < 72; i++) step();
+  expect(sprint()).toBeUndefined();
+  if (process.env.KQ_R22_REPORT) console.log({ dog, barks: durations, sprintGoneBy: 12.2 });
 });
 
 it('restarts the Karlslust patrol from the Schwanenweiher after a catch', async () => {
@@ -1600,6 +1704,40 @@ describe('the frost patrol on Continue', () => {
     expect(radio).toHaveBeenCalledWith(expect.objectContaining({ text: 'Die Hunde haben Sie gestellt. Folgen Sie der Nadel zurück in die Nacht.' }));
     expect(radio).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'laub.k2.patrouille-gestellt' }));
   });
+});
+
+it('lets the player release the real k2_4 listen hold and read the Wachbuch at once', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.inventory.clues = ['clue.k2.orangerie'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_4' };
+  const id = 'q.k2.wachbuch';
+  initial.systems.quests = { ...createQuestSlice(), tracked: [id], quests: {
+    'q.k2.spur': { state: 'done', counts: {}, t: 0 },
+    [id]: { state: 'active', counts: { lichter: 4 }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true });
+  const radio = game.dialogue();
+  game.initQuests();
+  const book = game.ctx.content.clues.get('clue.k2.wachbuch')!;
+  game.player.teleport(book.where.x, book.where.z);
+  game.events.emit('game:start', { resumed: true });
+  const tick = (s: number) => { for (let i = 0; i < Math.round(s * 10); i++) game.tick(0.1); };
+  tick(1);
+  expect(window.kq!.chronik!.echo().id).toBeNull();
+  game.pressInteract();
+  game.holdListen(true);
+  tick(12.1);
+  expect(window.kq!.chronik!.echo().id).toBe('clue.k2.wache');
+  expect(game.state.state.inventory.clues).not.toContain('clue.k2.wache');
+  expect(game.prompt.mock.calls.filter(([, , src]) => src === 'chronik').at(-1)?.[1]).not.toBe('Wachbuch lesen');
+  game.holdListen(false);
+  tick(0.1);
+  expect(game.prompt).toHaveBeenLastCalledWith('E', 'Wachbuch lesen', 'chronik', { objective: true });
+  game.pressInteract();
+  tick(0.2);
+  expect(game.state.state.systems.quests?.quests[id]?.state).toBe('done');
+  expect(radio.state().beat).toBe('k2_5');
 });
 
 it('briefs the Wachhaus fight once on the final approach', async () => {
@@ -2746,6 +2884,54 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(relievedAt, result).toBeGreaterThan(shownAt);
   });
 
+  it.each([false, true])('warns before spawning the real trench pack after the Steinplatz payout (walk away: %s)', async (walkAway) => {
+    const id = 'q.k4.steinplatz';
+    const initial = createInitialState();
+    initial.era = '1796';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_6' };
+    initial.systems.quests = { ...createQuestSlice(), quests: {
+      [id]: { state: 'active', counts: { hof: 1, anschlag: 1 }, t: 0 },
+    } };
+    const game = await boot(initial, { withChronik: true, reducedMotion: true });
+    const dialogue = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
+    game.player.teleport(1235, -1193);
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    let clock = 0;
+    let rewardAt = Infinity;
+    let warningAt = Infinity;
+    let spawnAt = Infinity;
+    game.events.on('enemy:spawn', ({ group }) => {
+      if (group === 'q.k4.graeben.west') spawnAt = Math.min(clock, spawnAt);
+    });
+    const step = (s: number) => {
+      for (let i = 0; i < Math.round(s * 10); i++) {
+        clock += 0.1;
+        game.tick(0.1);
+        cards.tick(0.1);
+        if (cards.showing === 'reward') rewardAt = Math.min(clock, rewardAt);
+        if (dialogue.state().dialogue?.id === 'laub.k4.graben.ambush') warningAt = Math.min(clock, warningAt);
+      }
+    };
+    game.events.emit('quest:command', { op: 'progress', id, objective: 'brecher' });
+    step(3);
+    game.events.emit('quest:command', { op: 'progress', id, objective: 'graben' });
+    game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: `${id}.seite.0` });
+    step(0.3);
+    expect(game.state.state.systems.quests?.quests[id]?.state).toBe('done');
+    if (walkAway) game.player.teleport(1230, -1193);
+    step(10);
+    expect(spawnAt).toBeLessThan(Infinity);
+    expect(warningAt).toBeLessThan(spawnAt);
+    if (walkAway) expect(warningAt - rewardAt).toBeLessThan(3);
+    else expect(warningAt - rewardAt).toBeGreaterThanOrEqual(2.9);
+  });
+
   it('lets the Steinplatz payout through while combat holds the earlier trench page', async () => {
     const id = 'q.k4.steinplatz';
     const initial = createInitialState();
@@ -2783,7 +2969,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     for (let frame = 0; frame < 49; frame++) tick();
     expect(cards.showing).toBe('reward');
     expect(game.ctx.ui.modals.count).toBe(0);
-    expect(dialogue.state().dialogue).toBeNull();
+    expect(dialogue.state().dialogue?.id).toBe('laub.k4.graben.ambush');
     for (let frame = 0; frame < 10; frame++) tick();
     expect(cards.showing).toBe('clue:clue.k4.graben');
   });
@@ -3096,6 +3282,43 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.state.mutable.inventory.clues.push('clue.k1.wache');
     game.tick(1);
     expect(heard).toHaveBeenCalledWith(knigge);
+  });
+
+  it('shows the gate payout promptly after the first echo page closes with the permission line still pending', async () => {
+    const initial = createInitialState();
+    initial.era = '1789';
+    initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
+    const game = await boot(initial, { withChronik: true, reducedMotion: true });
+    const dialogue = game.dialogue();
+    const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+    const cards = new CardDirector(hud, game.ctx.ui.modals);
+    cards.dialogueOpen = () => dialogue.state().dialogue !== null;
+    Object.assign(game.ctx.ui, { cards });
+    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
+    game.initQuests();
+    game.events.emit('game:start', { resumed: true });
+    dialogue.goto('k1', 'k1_0c');
+    game.era.set('1789');
+    game.player.teleport(1191.5, -1112.5);
+    const tick = () => { game.tick(0.1); cards.tick(0.1); };
+    for (let i = 0; i < 250 && dialogue.state().dialogue?.id !== 'laub.k1.erlaubnis'; i++) tick();
+    expect(dialogue.state().dialogue?.id).toBe('laub.k1.erlaubnis');
+    const id = 'q.k1.ankunft';
+    game.events.emit('quest:command', { op: 'start', id });
+    game.state.mutable.flags['court.admitted'] = true;
+    game.events.emit('court:admitted', { watcher: 'gardist-tor' });
+    tick();
+    const echo = game.ctx.content.clues.get('clue.k1.wache')!;
+    game.player.teleport(echo.where.x, echo.where.z);
+    for (let i = 0; i < 300 && game.ctx.ui.modals.count === 0; i++) tick();
+    expect(cards.showing, JSON.stringify({ echo: window.kq?.chronik?.echo(), story: dialogue.state(), q: game.state.state.systems.quests?.quests[id], holds: cards.holdReasons() })).toBe('clue:clue.k1.wache');
+    expect(game.state.state.systems.quests?.quests[id]?.state).toBe('done');
+    game.ctx.ui.modals.closeAll();
+    let seconds = 0;
+    while (seconds < 3 && cards.showing !== 'reward') { tick(); seconds += 0.1; }
+    expect(cards.showing).toBe('reward');
+    expect(seconds).toBeLessThan(1.5);
+    if (process.env.KQ_R22_REPORT) console.log({ gateAfterPage: seconds });
   });
 
   it('updates the visible gate card for rebound keys and touch without reopening the choice', async () => {
@@ -3597,6 +3820,29 @@ it('does not start K2 memory comments under a card or carry them into the next m
   game.tick(1);
   expect(dialogue.shown()).not.toContain('laub.k2.sichern');
   card.close();
+  game.tick(1);
+  expect(dialogue.shown()).toEqual(['laub.k2.sichern']);
+});
+
+it('keeps story speech behind a memory credited early until its captions are over', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.systems.story = { ...createStorySlice(), chapter: 'k2', beat: 'k2_5' };
+  const game = await boot(initial);
+  const dialogue = game.dialogue();
+  const holds = new Map<string, boolean>();
+  Object.assign(game.ctx.ui.cards, { hold: (reason: string, on: boolean) => holds.set(reason, on) });
+  game.events.emit('echo:start', { id: 'clue.k2.abschied' });
+  game.tick(1);
+  expect(holds.get('echo')).toBe(true);
+  // Released after 12 s of listening: credited (echo:end, the clue filed) while the captions play on.
+  game.events.emit('echo:end', { id: 'clue.k2.abschied', continues: true });
+  game.events.emit('clue:found', { id: 'clue.k2.abschied', kind: 'echo' });
+  game.tick(3);
+  expect(dialogue.shown()).not.toContain('laub.k2.sichern');
+  // The receipt and a payout may show at the credit: a 20 s receipt must not age out behind the captions.
+  expect(holds.get('echo')).toBe(false);
+  game.events.emit('echo:over', { id: 'clue.k2.abschied' });
   game.tick(1);
   expect(dialogue.shown()).toEqual(['laub.k2.sichern']);
 });

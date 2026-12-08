@@ -413,9 +413,7 @@ describe('chapter content using the flow features', () => {
     expect(choiceReady()).toBe(true);
   });
 
-  it('k2: arriving at the departure in 1793 starts the oil meter, which lights the lantern', () => {
-    // e2e/chapter-k2.spec.ts put the lantern out before its first step into 1793-02: the oil
-    // meter (k2-oel, rising edge on the era) then lit it again and the gate went to 'leuchten'
+  it('k2: arriving at the departure in 1793 starts the oil meter without changing the lantern', () => {
     const { engine, runs } = engineWith(k2);
     engine.goto('k2', 'k2_0');
     engine.tick(1, env());
@@ -423,9 +421,8 @@ describe('chapter content using the flow features', () => {
     expect(runs.some((r) => r.src === 'k2/c:k2-oel')).toBe(false);
     engine.tick(1, env({ era: '1793-02' }));
     expect(runs.filter((r) => r.src === 'k2/c:k2-oel')).toHaveLength(1);
-    // story/index.ts startMeter: an `oil` meter requests the lantern lit
     const meter = k2.on!.find((r) => r.id === 'k2-oel')!.do[0] as Extract<Action, { do: 'meter' }>;
-    expect([meter.do, meter.id]).toEqual(['meter', 'oil']);
+    expect(meter).toMatchObject({ do: 'meter', id: 'oil', light: 'keep' });
   });
 
   it.each([

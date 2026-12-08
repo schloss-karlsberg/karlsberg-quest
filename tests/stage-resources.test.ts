@@ -139,7 +139,7 @@ describe('staged set piece resources', () => {
       active: undefined,
       sceneObjects: 0,
       lastHold: ['stage', false, 0],
-      subscriptionsRemoved: ['echo:end', 'echo:line', 'echo:start', 'player:caught', 'save:loaded', 'shift:begin', 'story:beat', 'story:cue'],
+      subscriptionsRemoved: ['echo:end', 'echo:line', 'echo:over', 'echo:start', 'player:caught', 'save:loaded', 'shift:begin', 'story:beat', 'story:cue'],
     });
   });
 });

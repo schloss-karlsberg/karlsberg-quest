@@ -98,6 +98,10 @@ export { createQuestSlice };
 
 const OFFER_RANGE = 150;
 const BANNER_START_GAP = 5;
+const TRENCH_QUEST = 'q.k4.graeben';
+const TRENCH_WARNING = 'laub.k4.graben.ambush';
+
+interface TrenchGrace { x: number; z: number; rewardRead: boolean; warned: boolean; spawnAt?: number }
 const BEACON_RANGE = 200;
 /** A tracked side goal this close (m) gets its own silver waymark. */
 const SIDE_MARK_RANGE = 90;
@@ -196,6 +200,8 @@ class QuestRuntime {
   private listeningTo: string | null = null;
   private hint: { quest: string; obj: string; text: string; touch: boolean; shift: string } | null = null;
   private shiftLabel = 'Q';
+  private shiftSideQuests: TrackerQuest[] = [];
+  private trenchGrace: TrenchGrace | null = null;
   private leadDist = '';
   /** What the tracker's lead line was last rendered from (quest / objective / label). */
   private leadKey = '';
@@ -455,6 +461,7 @@ class QuestRuntime {
 
   /** Load / init: slice → book, flag mirror, spawns and pickups re-declared, npc topics re-sent. */
   restore(): void {
+    this.trenchGrace = null;
     this.resetRoutes();
     this.book.slice = this.slice();
     const { combat, progression, story } = this.ctx.state.state.systems;
@@ -626,6 +633,12 @@ class QuestRuntime {
       // voices tell one line; the rest is in the quest log (an npc offers "Erzähl mehr")
       more: p.codex.length > 0 || ((ti === 'auto' || 'voice' in ti) && hist.length > historyAtTurnin(q)),
     };
+    if (p.id === 'q.k4.steinplatz' && this.ctx.era.current === '1796' && this.book.state(TRENCH_QUEST) === 'hidden') {
+      const { x, z } = this.ctx.player.position;
+      const grace: TrenchGrace = { x, z, rewardRead: false, warned: false };
+      this.trenchGrace = grace;
+      view.onRead = () => { grace.rewardRead = true; };
+    }
     this.reward.push(view);
     if (ti === 'auto' || 'voice' in ti) {
       // a turn-in moment, not a lecture (playtest round 3): the thanks (one line) and one history
@@ -695,13 +708,39 @@ class QuestRuntime {
     }
     this.book.tick(dt, { x: p.x, z: p.z, era: ctx.era.current, room }, (npc, to) => this.npcDistance(npc, to));
     this.book.chapter = this.chapter();
+    this.tickTrenchGrace();
     if ((this.availIn -= dt) <= 0) {
       this.availIn = 1;
-      this.book.offerAvailable(this.chapter(), ctx.era.current);
+      this.book.offerAvailable(this.chapter(), ctx.era.current, this.trenchGrace ? TRENCH_QUEST : undefined);
     }
     // The payout card and the quest banner count game time (src/ui/cards.ts): rendered frames do
     // not age them. The director holds the payout during a conversation.
     this.tickNotices(dt);
+  }
+
+  private tickTrenchGrace(): void {
+    const grace = this.trenchGrace;
+    if (!grace) return;
+    const ctx = this.ctx;
+    if (ctx.era.current !== '1796' || this.chapter() !== 'k4') {
+      this.trenchGrace = null;
+      return;
+    }
+    if (ctx.pause.paused || ctx.ui.modals.count > 0) return;
+    const p = ctx.player.position;
+    if (!grace.warned && (grace.rewardRead || Math.hypot(p.x - grace.x, p.z - grace.z) > 4)) {
+      grace.warned = true;
+      ctx.events.emit('dialogue:say', {
+        id: TRENCH_WARNING, speaker: 'laub', text: t('quest.trenchWarning'), priority: 'now',
+        until: { not: { era: '1796' } },
+      });
+    }
+    if (grace.warned && grace.spawnAt === undefined && (!ctx.storySpeech || ctx.storySpeech.currentId === TRENCH_WARNING))
+      grace.spawnAt = this.gameTime + 1;
+    if (grace.spawnAt !== undefined && this.gameTime >= grace.spawnAt) {
+      this.trenchGrace = null;
+      this.availIn = 0;
+    }
   }
 
   /** The payout card and the banner: `dt` of game time (none while paused). */
@@ -860,7 +899,8 @@ class QuestRuntime {
       const text = objectiveInputText(this.rawLead?.label ?? returning.label, this.shiftLabel, this.ctx.input);
       const row = { id: 'shift', text, count: 0, need: 1, done: false, optional: false, lead: true, dist: this.leadDist };
       const quest = returning.quest;
-      this.tracker.render(quest ? [{ id: quest.id, title: quest.title_de, main: true, ready: false, objectives: [row] }] : []);
+      if (quest) list.push({ id: quest.id, title: quest.title_de, main: true, ready: false, objectives: [row] });
+      this.tracker.render([...list, ...this.shiftSideQuests].slice(0, 3));
       return;
     }
     if (offer) {
@@ -1180,6 +1220,24 @@ class QuestRuntime {
     // every other tracked quest keeps a (non-edge) compass mark too: a tracked side quest with no
     // marker at all read as "Wird verfolgt" and nowhere to go (playtest: the Irrlichter at the lake)
     const deps = this.wayDeps();
+    const sideQuests: TrackerQuest[] = [];
+    const sideGoals = [];
+    if (lead?.shift) {
+      for (const q of this.book.running()) {
+        if (q.kind !== 'side') continue;
+        const ready = this.book.state(q.id) === 'ready';
+        const turnin = turninOf(q);
+        const target = ready && typeof turnin === 'object' && 'npc' in turnin
+          ? this.npcLead(q, turnin.npc, 'quest.readyAt')?.target
+          : this.primaryObjectives(q).map((objective) => this.targetOf(q, objective, deps)).find(Boolean);
+        if (!target && q.era !== era) continue;
+        sideQuests.push({ id: q.id, title: q.title_de, main: false, ready, objectives: [] });
+        if (target) sideGoals.push({ x: target.x, z: target.z, text: q.title_de });
+      }
+    }
+    if (sideQuests.map((q) => q.id).join() !== this.shiftSideQuests.map((q) => q.id).join()) this.dirty = true;
+    this.shiftSideQuests = sideQuests;
+    ctx.ui.hud.questSideGoals = sideGoals;
     let side: (WayPoint & { d: number; label: string }) | null = null;
     let here: string | null = null;
     for (const id of this.book.tracked()) {
