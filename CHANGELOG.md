@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.16.1](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.16.0...v0.16.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **interiors:** close a collapsed room behind the player, not in their door ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **render:** retire expired hound breath before drawing ([d2e57ba](https://github.com/schloss-karlsberg/karlsberg-quest/commit/d2e57ba9d29a2a59431ae86701c07ecbe84372dd))
+* **render:** retire expired hound breath before drawing ([#250](https://github.com/schloss-karlsberg/karlsberg-quest/issues/250)) ([d2e57ba](https://github.com/schloss-karlsberg/karlsberg-quest/commit/d2e57ba9d29a2a59431ae86701c07ecbe84372dd))
+* **story:** keep the handle's line and say where every Festsaal charm went ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **story:** keep the retry on the lower landing and bound payout holds ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **story:** lead out of the Festsaal and keep campaign handoffs readable ([#248](https://github.com/schloss-karlsberg/karlsberg-quest/issues/248)) ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **story:** lead out of the palace and carry chapter directions forward ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **story:** let the handle's receipt stand alone again ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **story:** name the north passage for an escape from the gallery wing ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **story:** reserve the wrong-way warning for escape detours ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **ui:** clear the talent reminder through its data attribute ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **ui:** give radio and the touch talent shortcut reading time ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **ui:** let the main tracker take priority over projected question marks ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **ui:** report where the Festsaal handle and overflow rewards went ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+
+
+### Documentation
+
+* **ci:** record the review run shard times in TASK-244 ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* **env:** record full browser shard measurements ([e092554](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e09255435b6b9334276b874f771e0c2d0f2ab781))
+* link the landing page and the trailer in the README ([#252](https://github.com/schloss-karlsberg/karlsberg-quest/issues/252)) ([4cf4daa](https://github.com/schloss-karlsberg/karlsberg-quest/commit/4cf4daa0c8adac2f0534257f60314ff98fa6f883))
+* **readme:** link the landing page and the trailer ([4cf4daa](https://github.com/schloss-karlsberg/karlsberg-quest/commit/4cf4daa0c8adac2f0534257f60314ff98fa6f883))
+
 ## [0.16.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.15.3...v0.16.0) (2026-12-09)
 
 
