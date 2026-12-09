@@ -173,6 +173,7 @@ const touchKeyActions: Record<string, InputAction | null> = {
   'tools.measure.hint.end': 'measure',
   'quest.combat.bannlicht': 'bannlicht',
   'animals.hint.nut': 'throw',
+  'menagerie.cassowary.dodge': 'dodge',
   'combat.tut.dodge': 'dodge',
   'combat.tut.dodge.reminder': 'dodge',
   'combat.tut.dodge.area': 'dodge',
@@ -192,6 +193,7 @@ const touchKeyActions: Record<string, InputAction | null> = {
   'chronik.noted': 'pause',
 };
 const runtimeCopy = {
+  'menagerie.cassowary.dodge': () => t('menagerie.cassowary.dodgeTouch'),
   'combat.foliant.lesson': () => t('combat.foliant.lesson.touch'),
   'fx.smoke.hint': () => t('fx.smoke.hintTouch', { key: actionLabel(touchInput, 'crouch') }),
   'forage.hint.cut': () => cutHintText(touchInput),

@@ -382,9 +382,11 @@ body {
   opacity: 0;
 }
 .kq-tl.kq-tl-clipped {
-  /* Last resort on short screens: keep the complete lead and give up the era ornament. */
+  /* Keep the date and lead in the column by giving up vertical padding. */
+  gap: 1px;
   & > .kq-era-label {
-    display: none;
+    min-height: 0;
+    padding-bottom: 0;
   }
   & .kqq-tq {
     padding-block: 0;

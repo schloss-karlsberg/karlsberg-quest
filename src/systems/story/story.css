@@ -1539,3 +1539,10 @@ html[data-kq-reduced-motion] .kqs-stage-era.on { animation: none; opacity: 1; }
   15%, 80% { opacity: 1; }
   100% { opacity: 0; }
 }
+
+/* Short screens: „Ducken“ stands in for the escape line while upright in smoke (quests.css). */
+@media (max-height: 500px) {
+  .kq-hud:has(.kq-prompt.show[data-owner='smoke-crouch']) .kqs-objective[data-objective='k3.hinaus'] {
+    display: none;
+  }
+}

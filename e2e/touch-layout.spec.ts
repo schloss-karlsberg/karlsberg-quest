@@ -759,7 +759,11 @@ test.describe('production phone layout', () => {
     });
     await fits('stick hint', [id('touch-stick-ghost')], [id('touch-attack'), id('touch-dodge'), id('touch-interact')], true);
 
-    expect(await page.evaluate(() => window.kq!.quests!.accept('q.k1.lohn'))).toBe(true);
+    expect(await page.evaluate(() => {
+      const k = window.kq!;
+      k.setEra('1789');
+      return k.quests!.accept('q.k1.lohn');
+    })).toBe(true);
     await page.evaluate(() => {
       const k = window.kq!;
       k.ctx.ui.hud.prompt('Q', 'Gedrückt halten: zur Quelle im Heute', 'shift-anchor');
@@ -775,14 +779,18 @@ test.describe('production phone layout', () => {
     const clearSmoke = await page.evaluateHandle(() => {
       const gauge = document.querySelector('.kq-fx-gauge.smoke')!;
       gauge.classList.remove('off');
-      const caption = window.kq!.ctx.ui.hud.subtitle(null, 'Rauch steigt auf. Geh an die frische Luft und geh in die Hocke, um im Rauch länger durchzuhalten.', 600_000);
-      return () => { gauge.classList.add('off'); caption(); };
+      const hud = window.kq!.ctx.ui.hud;
+      hud.prompt('Ducken', 'Ducken', 'smoke-crouch', { low: true });
+      const caption = hud.subtitle(null, 'Rauch steigt auf. Geh an die frische Luft und geh in die Hocke, um im Rauch länger durchzuhalten.', 600_000);
+      return () => { gauge.classList.add('off'); caption(); hud.prompt(null, undefined, 'smoke-crouch'); };
     });
     await fits('smoke gauge and full caption', [
       page.locator('.kq-fx-gauge.smoke .kq-fx-gauge-tube'),
       page.locator('.kq-fx-gauge.smoke .kq-fx-gauge-label'),
       subtitles.filter({ hasText: 'Rauch steigt auf' }),
     ], [], true);
+    await expect(id('touch-crouch')).toHaveClass(/cue/);
+    await expect(id('touch-crouch')).toHaveCSS('animation-name', 'none');
     await clearSmoke.evaluate((clear) => clear());
     await clearSmoke.dispose();
 
@@ -838,11 +846,19 @@ test.describe('production phone layout', () => {
 
     await page.evaluate(() => {
       const k = window.kq!;
-      // Earn the level away from the tour's relief panel. This is the quiet
-      // between-objectives window where the card director can present the level.
+      // A quiet July leg after the Festsaal, with the level-nine loadout for that visit.
+      const { events, ui } = k.ctx;
+      events.emit('quest:command', { op: 'reset', id: 'q.k1.lohn' });
+      k.setEra('1793-07');
       k.teleport(1452, -640);
+
+      // Finish the resting-stick hint with the same gesture a player uses.
+      const surface = document.querySelector<HTMLElement>('.kq-touch')!;
+      for (const [type, x] of [['pointerdown', 130], ['pointermove', 163], ['pointerup', 163]] as const) {
+        surface.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 7, clientX: x, clientY: 235, bubbles: true }));
+      }
       k.step(2);
-      k.ctx.ui.cards.clearToasts();
+      ui.cards.clearToasts();
       k.progression!.level(k.progression!.state().level + 1);
     });
     await stepToCard(page, '.kqp-card.kqp-in:not(.kqp-held, .kqp-out)', 'present');
@@ -851,6 +867,26 @@ test.describe('production phone layout', () => {
     await expect(unlock).toHaveCount(1);
     await expect(unlock).toContainText('Wirbel');
     await fits('level card', [levelCard, unlock], [id('touch-throw')]);
+    await expect(levelCard).toContainText('1 Talentpunkt');
+    await stepToCard(page, '.kqp-card:not(.kqp-out)', 'absent');
+    const talentChip = id('hud-talent-chip');
+    await page.setViewportSize({ width: 640, height: 360 });
+    await drawOnce(page);
+    await info.attach('round25-talents-phone', { body: await page.screenshot(), contentType: 'image/png' });
+    await expect(talentChip).toBeVisible({ timeout: ciScale(2_000) });
+    await expect(talentChip).toHaveAccessibleName(/Talentpunkte/);
+    const talentBox = (await talentChip.boundingBox())!;
+    expect(Math.min(talentBox.width, talentBox.height)).toBeGreaterThanOrEqual(44);
+    await expectHudLayout(page, 'talent shortcut beside the XP bar');
+    await talentChip.tap({ timeout: ciScale(5_000) });
+    await expect(page.getByRole('heading', { name: 'Talente', exact: true })).toBeFocused();
+    await close();
+    await page.evaluate(() => window.kq!.ctx.ui.hud.prompt('Aktion', 'Untersuchen', 'round25-review', { objective: true }));
+    await drawOnce(page);
+    await expect(talentChip).toBeHidden();
+    await expectHudLayout(page, 'objective prompt with unspent talent points');
+    await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'round25-review'));
+
 
     await page.evaluate(() => {
       const k = window.kq!;
@@ -868,8 +904,19 @@ test.describe('production phone layout', () => {
     // vitals, the tracker and the stick's left 42 %.
     await page.evaluate(() => {
       const k = window.kq!;
+      const { events } = k.ctx;
+      k.setEra('1789');
+      // The receipt follows the count, so the count spot's own „Untersuchen“ is spent.
+      k.ctx.state.mutable.inventory.clues.push('clue.k1.amphitheater');
+      events.emit('quest:command', { op: 'start', id: 'q.k1.karlslust' });
+      for (const objective of ['terrasse', 'rund']) {
+        events.emit('quest:command', { op: 'progress', id: 'q.k1.karlslust', objective, n: 1 });
+      }
+      // On the west bank at the count marker, looking west along the dry approach: a spawn in front
+      // of an east-facing visitor landed among the Rund's houses and the moat, and no fight began.
+      k.teleport(1900, 87, 90);
       k.combat!.god(true);
-      k.combat!.spawn('streuner', { dist: 9, group: 'layout-rund' });
+      k.combat!.spawn('streuner', { x: 1891, z: 87, group: 'layout-rund' });
       k.combat!.freeze(true);
       k.step(30);
       k.ctx.ui.toast('Gezählt: 19 Häuschen im Rund', 600_000, undefined, 'receipt');
@@ -895,7 +942,12 @@ test.describe('production phone layout', () => {
           hits: others.filter((el) => {
             const r = el.getBoundingClientRect();
             return Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1;
-          }).map((el) => el.getAttribute('data-testid') ?? el.className),
+          }).map((el) => {
+            // name, text and both boxes, so a red run says what lies where
+            const r = el.getBoundingClientRect();
+            const box = (b: DOMRect) => `[${[b.left, b.top, b.right, b.bottom].map((v) => v.toFixed(1)).join(',')}]`;
+            return `${el.getAttribute('data-testid') ?? el.className} “${(el.textContent ?? '').trim().slice(0, 40)}” ${box(r)} vs receipt ${box(a)}`;
+          }),
         };
       });
       expect.soft(crossed.count, `HUD measured at ${width}×${height}`).toBeGreaterThan(3);
@@ -914,6 +966,9 @@ test.describe('production phone layout', () => {
     await page.evaluate(() => {
       const k = window.kq!;
       k.setEra('1793-02');
+      k.ctx.events.emit('quest:command', { op: 'reset', id: 'q.k1.karlslust' });
+      // An active main quest gives the radio card its goal line, as in play (the July leg reset it).
+      k.quests!.accept('q.k1.lohn');
       k.teleport(1452, -640, 330, -7);
       k.combat!.god(true);
       k.combat!.spawn('pikeur', { boss: true, dist: 13, group: 'layout-boss' });

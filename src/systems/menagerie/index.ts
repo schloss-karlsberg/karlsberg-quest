@@ -26,6 +26,7 @@ import { atmosphere } from '../../world/atmosphere';
 import type { MenagerieAnimal } from '../contracts';
 import { MenagerieAudio } from './audio';
 import { type Animal, type MenagerieEvent, type MenageriePlayer, Menagerie, groupId } from './logic';
+import { actionLabel } from '../../ui/actionLabel';
 import { type AnimalRig, animalMaterial, cassowary, disposeRig, dromedary, eyeMaterial, jaguar } from './models';
 
 /** A spawn as saved (JSON). */
@@ -277,6 +278,8 @@ class MenagerieSystem {
       lightRadius: pl.stats.lanternLit ? (atmosphere.uLanternRadius.value as number) : 4,
       down: this.down !== null || pl.frozen,
       flying: pl.flying,
+      training: this.kasuarErrand(),
+      dodgeInvulnerable: this.ctx.combatDodgeInvulnerable?.(),
     };
   }
 
@@ -298,8 +301,13 @@ class MenagerieSystem {
     return this.down !== null;
   }
 
+  private kasuarErrand(): boolean {
+    return this.ctx.state.state.systems.quests?.quests['q.k1.kasuar']?.state === 'active';
+  }
+
   private readonly staysHome = (id: string): boolean =>
-    id === 'k3.jaguar' && this.ctx.state.state.systems.quests?.quests['q.k3.jaguar']?.state !== 'active';
+    (id === 'k3.jaguar' && this.ctx.state.state.systems.quests?.quests['q.k3.jaguar']?.state !== 'active') ||
+    (id === 'kasuar' && this.kasuarErrand() && calmingCount(this.slice().misses, id) >= 3);
 
   update(dt: number): void {
     this.installHooks();
@@ -384,7 +392,10 @@ class MenagerieSystem {
         break;
       case 'charge':
         this.audio.hiss(this.pos3(e.x, e.z, 1.2));
-        this.caption('cas-charge', t('menagerie.cassowary.charge'), 4, 2400);
+        if (this.kasuarErrand()) {
+          const key = actionLabel(ctx.input, 'dodge', 0, 'Space');
+          this.caption('cas-charge', t(ctx.input.touchMode ? 'menagerie.cassowary.dodgeTouch' : 'menagerie.cassowary.dodge', { key }), 0, 1700);
+        } else this.caption('cas-charge', t('menagerie.cassowary.charge'), 4, 2400);
         break;
       case 'miss': {
         const sl = this.slice();
@@ -395,6 +406,10 @@ class MenagerieSystem {
         break;
       }
       case 'bored':
+        if (e.abandoned && this.kasuarErrand()) {
+          this.forgetProgress(e.id);
+          ctx.events.emit('quest:command', { op: 'fail', id: 'q.k1.kasuar' });
+        }
         this.caption('cas-bored', t('menagerie.cassowary.bored'), 20);
         break;
       case 'grumble': {

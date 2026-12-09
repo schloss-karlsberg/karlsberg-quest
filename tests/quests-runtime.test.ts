@@ -1,4 +1,4 @@
-import { Scene } from 'three';
+import { PerspectiveCamera, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KqHooks } from '../src/debug/hooks';
 import type { GameContext } from '../src/core/context';
@@ -95,7 +95,7 @@ function setup(stranded = false) {
     world,
     player: { position },
     input: { touchMode: false },
-    camera: { position: { y: 0 } },
+    camera: new PerspectiveCamera(),
     settings: { state: { reducedMotion: true } },
     audio: { ctx: null },
     content: { speakers: new Map([['hanne', { name_de: 'Hanne' }]]), clues: new Map() },
@@ -173,6 +173,30 @@ it('hides world beacons throughout the deer shot and camera hand-back', () => {
   expect(beacons.visible).toBe(false);
   events.emit('world:quiet', { on: false, reason: 'party' });
   expect(beacons.visible).toBe(true);
+});
+
+it('records the real July overflow and Jost’s stowed charm in their payouts', () => {
+  const { events, progression, pushReward } = setup();
+  progression.grantItem('item.balsam', 9);
+  progression.grantItem('item.charm.rechenpfennig');
+  events.on('item:grant', ({ item, count, receipt }) => {
+    if (!receipt) return;
+    if (item === 'item.balsam' && (count ?? 1) > receipt.amount) Object.assign(receipt, { bag: 'full' });
+    if (item === 'item.charm.hundemarke' && !progression.slice().equipped.charms.includes(item)) {
+      Object.assign(receipt, { bag: 'stowed' });
+    }
+  });
+  events.emit('quest:command', { op: 'complete', id: 'q.k3.nachmittag' });
+  expect(pushReward).toHaveBeenLastCalledWith(expect.objectContaining({
+    items: [],
+    itemNotes: ['Kräuterbalsam: Beutel voll'],
+  }));
+  events.emit('quest:command', { op: 'complete', id: 'q.k1.zwinger' });
+  expect(pushReward).toHaveBeenLastCalledWith(expect.objectContaining({
+    items: [{ name: 'Josts Hundemarke', count: 1 }],
+    itemNotes: ['Josts Hundemarke: Im Beutel · Ausrüstung (I)'],
+  }));
+  expect(progression.slice().equipped.charms).toEqual(['item.charm.rechenpfennig']);
 });
 
 it('checkpoints the whole quest payout before saving progression from its rewards', () => {
@@ -910,6 +934,53 @@ it.each([...SCRIPTED_ROUTE_STEPS])('uses the lead’s authored text on each scri
     }
   }
   expect(tested).toEqual(ids);
+});
+
+it('keeps the active 1789 dog-tag errand visible on a mid-chapter return to the present', () => {
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720 });
+  const { events, state, era, unpause } = setup();
+  const id = 'q.k1.hundenamen';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_6' };
+  const tracked = vi.spyOn(Tracker.prototype, 'render');
+  unpause();
+  events.emit('quest:command', { op: 'start', id });
+  quests.frame(0);
+  expect(tracked).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ id, title: 'Die Namen der Hunde' })]));
+  state.mutable.flags = { 'shift.allowed': true, 'shift.target': '1789', 'shift.x': 1059.3, 'shift.z': -833.1, 'shift.r': 10 };
+  era.current = 'today';
+  events.emit('era:change', { from: '1789', to: 'today' });
+  quests.frame(0.25);
+  expect(tracked).toHaveBeenLastCalledWith(expect.arrayContaining([
+    expect.objectContaining({ id, title: 'Die Namen der Hunde (1789)', dormant: true, objectives: [] }),
+  ]));
+  era.current = '1789';
+  events.emit('era:change', { from: 'today', to: '1789' });
+  quests.frame(0.25);
+  expect(tracked).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ id, title: 'Die Namen der Hunde' })]));
+});
+
+it('keeps the February gallery objective in the tracker beside the chapter return', () => {
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720 });
+  const { events, state, era, unpause, position } = setup();
+  position.x = 1215;
+  position.z = -1201;
+  const id = 'q.k2.bodenbrett';
+  era.current = '1793-02';
+  const story = loadBundledStories().find(({ story }) => story.chapter === 'k2')!.story;
+  const beat = story.beats.find(({ id }) => id === 'k2_11')!;
+  const objective = beat.on?.find(({ id }) => id === 'k2_11-weg')?.do.find((action) => action.do === 'objective');
+  if (objective?.do !== 'objective' || !objective.text) throw new Error('Missing February return objective');
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: beat.id,
+    objective: { id: objective.id, text: objective.text, x: objective.x, z: objective.z } };
+  const tracked = vi.spyOn(Tracker.prototype, 'render');
+  unpause();
+  events.emit('quest:command', { op: 'start', id });
+  quests.frame(0.25);
+  expect(tracked).toHaveBeenLastCalledWith(expect.arrayContaining([
+    expect.objectContaining({ id, objectives: expect.arrayContaining([
+      expect.objectContaining({ id: 'lichter', text: 'Die Irrlichter vor den Galeriefenstern bannen' }),
+    ]) }),
+  ]));
 });
 
 it('offers the errand a hand-in unlocks within the hand-in, before the next offer check', () => {

@@ -143,7 +143,7 @@ describe('pointer-lock input', () => {
     const { canvas, doc, input } = inputSurface();
     const openPause = vi.fn();
     const dismissal = createPlayDismissal({ dismissCredits: () => false, dismissNotice: () => false, openPause });
-    doc.addEventListener('pointerlockchange', () => dismissal.pointerLockChanged(input.locked, input.takeSelfRelease(), true, true));
+    doc.addEventListener('pointerlockchange', () => dismissal.pointerLockChanged(input.locked, input.takeSelfRelease(), true));
     const change = (locked: boolean) => {
       doc.pointerLockElement = locked ? canvas : null;
       doc.dispatchEvent(new Event('pointerlockchange'));

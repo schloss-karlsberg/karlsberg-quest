@@ -55,7 +55,7 @@ export interface MeterView {
 }
 
 /** Seconds the shut eye („Weiter“) stays up after the settle or a search ended. */
-export const CLEAR_SECONDS = 1.5;
+export const CLEAR_SECONDS = 3;
 
 export const HIDDEN_METER: MeterView = { cue: 'hidden', eye: 0, bar: 0, label: '', pulse: false, teach: false };
 

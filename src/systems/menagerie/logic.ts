@@ -96,6 +96,8 @@ export interface MenageriePlayer {
   /** Knocked down / frozen in a cut-scene: animals leave the player alone. */
   down: boolean;
   flying?: boolean;
+  training?: boolean;
+  dodgeInvulnerable?: boolean;
 }
 
 export interface MenagerieWorld {
@@ -109,7 +111,7 @@ export type MenagerieEvent =
   | { type: 'charge'; id: string; x: number; z: number; n: number }
   | { type: 'miss'; id: string; x: number; z: number }
   | { type: 'knockdown'; id: string; kind: AnimalKind; x: number; z: number; seconds: number; dx: number; dz: number }
-  | { type: 'bored'; id: string; x: number; z: number }
+  | { type: 'bored'; id: string; x: number; z: number; abandoned?: boolean }
   | { type: 'grumble'; id: string; x: number; z: number }
   | { type: 'yield'; id: string; x: number; z: number }
   | { type: 'seen'; id: string; kind: AnimalKind; x: number; z: number }
@@ -126,6 +128,8 @@ export const CASSOWARY = {
   noticeRange: 22,
   /** Bored animals ignore the player for this long. */
   cooldown: 26,
+  errandRetry: 4,
+  errandWindup: 0.6,
   noticeT: 1.1,
   displayT: 1.5,
   chargeSpeed: 8.6,
@@ -428,6 +432,11 @@ export class Menagerie {
     const d = Math.hypot(dx, dz);
     const toP = headingOf(dx, dz);
     const ignore = p.flying === true || a.cool > 0;
+    const errand = p.training === true;
+    if (errand && ['notice', 'display', 'charge', 'turn'].includes(a.state) && d > C.noticeRange * 1.6) {
+      this.bored(a, ev, true);
+      return;
+    }
     a.pose += ((a.state === 'display' || a.state === 'notice' ? 1 : 0) - a.pose) * Math.min(1, dt * 4);
     switch (a.state) {
       case 'idle':
@@ -452,38 +461,50 @@ export class Menagerie {
         if (a.t > C.displayT) {
           a.charges++;
           a.from = { x: a.x, z: a.z };
-          // commit to a point beyond the player: it overshoots when you step aside
+          // In the errand, the warning commits the charge before the visitor rolls.
+          if (errand) a.h = toP;
           a.goal = { x: p.x + (dx / (d || 1)) * C.overshoot, z: p.z + (dz / (d || 1)) * C.overshoot };
           this.set(a, 'charge');
           ev.push({ type: 'charge', id: a.id, x: a.x, z: a.z, n: a.charges });
         }
         break;
       case 'charge': {
+        const runningFor = a.t - (errand ? C.errandWindup : 0);
+        if (runningFor <= 0) break;
         const sp = this.gentle ? C.gentleChargeSpeed : C.chargeSpeed;
-        const ramp = Math.min(1, 0.35 + a.t * 1.6);
+        const ramp = Math.min(1, 0.35 + runningFor * 1.6);
         // aim at the player while far, but with a slow turn: a side-step makes it miss
-        if (d > 3) this.turnTo(a, toP, C.chargeTurn, dt);
+        if (!errand && d > 3) this.turnTo(a, toP, C.chargeTurn, dt);
         const ok = this.forward(a, sp * ramp, dt);
         if (!p.down && !p.flying && d < C.hitRange + 0.3) {
+          if (errand && p.dodgeInvulnerable) {
+            ev.push({ type: 'miss', id: a.id, x: a.x, z: a.z });
+            this.set(a, 'turn');
+            break;
+          }
           const kx = -Math.sin(a.h);
           const kz = -Math.cos(a.h);
           ev.push({ type: 'knockdown', id: a.id, kind: a.kind, x: a.x, z: a.z, seconds: this.gentle ? C.gentleKnockdown : C.knockdown, dx: kx, dz: kz });
-          this.bored(a, ev);
+          if (errand) {
+            a.cool = C.errandRetry;
+            this.set(a, 'turn');
+          } else this.bored(a, ev);
           break;
         }
         const run = Math.hypot(a.x - a.from.x, a.z - a.from.z);
         const passed = Math.cos(wrapAngle(toP - a.h)) < 0 && d > 2.5;
-        if (!ok || a.t > C.maxChargeT || (passed && run > 6)) {
+        if (!ok || runningFor > C.maxChargeT || (passed && run > 6)) {
           ev.push({ type: 'miss', id: a.id, x: a.x, z: a.z });
           this.set(a, 'turn');
         }
         break;
       }
       case 'turn':
+        if (errand && (p.down || a.cool > 0)) break;
         this.turnTo(a, toP, 2.2, dt);
         this.forward(a, Math.max(0, 3 - a.t * 4), dt); // skidding out
         if (a.t > C.turnT) {
-          if (a.charges >= (this.gentle ? 2 : C.maxCharges) || p.down || d > C.noticeRange * 1.6) this.bored(a, ev);
+          if (!errand && (a.charges >= (this.gentle ? 2 : C.maxCharges) || p.down || d > C.noticeRange * 1.6)) this.bored(a, ev);
           else this.set(a, 'display');
         }
         break;
@@ -497,11 +518,11 @@ export class Menagerie {
     }
   }
 
-  private bored(a: Animal, ev: MenagerieEvent[]): void {
+  private bored(a: Animal, ev: MenagerieEvent[], abandoned = false): void {
     a.cool = CASSOWARY.cooldown;
     a.goal = null;
     this.set(a, 'bored');
-    ev.push({ type: 'bored', id: a.id, x: a.x, z: a.z });
+    ev.push({ type: 'bored', id: a.id, x: a.x, z: a.z, ...(abandoned ? { abandoned } : {}) });
   }
 
   // ---- dromedary ---------------------------------------------------------------------------

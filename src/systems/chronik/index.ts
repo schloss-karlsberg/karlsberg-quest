@@ -271,12 +271,13 @@ function firstFind(ctx: GameContext): boolean {
 
 /** A thing examined (E, the tape, a debug call): filed, then a page for reading matter or a note. */
 function found(ctx: GameContext, clue: ChronikClue): void {
-  const page = opensPage(clue, { firstFind: firstFind(ctx), firstEcho: false });
+  const candleInspection = clue.id === 'clue.k2.soll';
+  const page = candleInspection || opensPage(clue, { firstFind: firstFind(ctx), firstEcho: false });
   const d = doDiscover(ctx, clue);
   if (d && clue.pickupReceipt_de) {
     ctx.ui.toast(clue.pickupReceipt_de, 2200, undefined, 'acknowledgement');
     ctx.events.emit('chronik:noted', { id: clue.id });
-  } else if (page) showCard(ctx, clue, d);
+  } else if (page) showCard(ctx, clue, d, undefined, false, candleInspection);
   else if (d) note(ctx, clue);
 }
 
@@ -448,8 +449,13 @@ function refreshTarget(ctx: GameContext): void {
       ['available', 'needs-dark', 'needs-lantern', 'needs-scan'].includes(statusOf(ctx, clue, e));
   });
   const running = runningChapter(ctx);
-  // Active objectives come first, then current-chapter clues, then the closest relative distance.
-  let best = Infinity;
+  // Active objectives and the current chapter take priority. Within that tier, a small
+  // distance margin prevents the prompt changing when the player turns at the object itself.
+  const forwardX = -Math.sin(ctx.player.yaw);
+  const forwardZ = -Math.cos(ctx.player.yaw);
+  let bestRank = Infinity;
+  let bestDistance = Infinity;
+  let bestAim = -Infinity;
   for (const raw of nearby) {
     const c = content.clues.get(raw.id);
     if (!c || (localEcho && c.kind === 'echo' && !echoInRoom(ctx, c)) || c.requires?.skill === 'kartograf:3' || npcOwnsTalk(ctx, c) || !echoFree(c)) continue;
@@ -457,11 +463,17 @@ function refreshTarget(ctx: GameContext): void {
     if (st !== 'available' && st !== 'needs-lantern' && st !== 'needs-dark' && st !== 'needs-scan') continue;
     const other = running !== null && c.chapter !== undefined && c.chapter !== running ? 1 : 0;
     const objective = ctx.questClueActive?.(c.id) ? 0 : 2;
-    const d = clueDistance(c, x, z) / c.where.radius + other + objective;
-    if (d < best) {
-      best = d;
-      target = { clue: c, status: st };
-    }
+    const rank = other + objective;
+    const dx = c.where.x - x;
+    const dz = c.where.z - z;
+    const distance = Math.hypot(dx, dz) / c.where.radius;
+    const aim = distance <= 0.08 ? 1 : (dx * forwardX + dz * forwardZ) / Math.hypot(dx, dz);
+    if (rank > bestRank || (rank === bestRank &&
+        (distance > bestDistance + 0.08 || (distance >= bestDistance - 0.08 && aim <= bestAim)))) continue;
+    bestRank = rank;
+    bestDistance = distance;
+    bestAim = aim;
+    target = { clue: c, status: st };
   }
 }
 
@@ -502,6 +514,13 @@ function tapTarget(ctx: GameContext): ChronikClue | null {
     ? target.clue : null;
 }
 
+function prerequisiteText(ctx: GameContext, entry: NonNullable<typeof target>): string | null {
+  if (entry.status === 'needs-scan') return ctx.t(`chronik.prompt.scan.${requiredScan(entry.clue)}`);
+  if (entry.status === 'needs-lantern') return ctx.t('chronik.prompt.dark');
+  if (entry.status === 'needs-dark') return ctx.t('chronik.prompt.light');
+  return null;
+}
+
 function updatePrompt(ctx: GameContext): void {
   let key = '';
   let text = '';
@@ -519,10 +538,10 @@ function updatePrompt(ctx: GameContext): void {
     key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
     if (target.status === 'needs-scan') {
       key = actionLabel(ctx.input, 'scan', 0, 'Digit2');
-      text = ctx.t(`chronik.prompt.scan.${requiredScan(target.clue)}`);
+      text = prerequisiteText(ctx, target)!;
     } else if (target.status === 'needs-lantern' || target.status === 'needs-dark') {
       key = actionLabel(ctx.input, 'lantern', 0, 'KeyL');
-      text = ctx.t(target.status === 'needs-lantern' ? 'chronik.prompt.dark' : 'chronik.prompt.light');
+      text = prerequisiteText(ctx, target)!;
     } else if (target.clue.kind === 'echo') {
       text = ctx.t(shortHold?.id === target.clue.id ? 'chronik.prompt.longer' : 'chronik.prompt.listen');
     } else {
@@ -786,6 +805,13 @@ export default defineSystem({
       return;
     }
     const objective = !!target && ctx.questClueActive?.(target.clue.id) === true;
+    if (pressE && target && clueHasInput(ctx, target.clue)) {
+      const blocked = prerequisiteText(ctx, target);
+      if (blocked) {
+        inp.consumePress('listen');
+        ctx.ui.feedback?.(blocked);
+      }
+    }
     if ((pressE || (inp.wasPressed('interact') && inp.locked)) && target?.status === 'available' &&
         clueHasInput(ctx, target.clue)) {
       const echo = pressE ? echoTargetNear(ctx, objective) : null;

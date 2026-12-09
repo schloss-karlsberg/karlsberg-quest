@@ -93,15 +93,17 @@ describe('bleiche layout', () => {
 
   it('advances to the coat as soon as the player reaches the behind-line marker ring', () => {
     const marker = coatApproach(...toWorld(6.8, 0))!;
+    expect(marker.r).toBeGreaterThanOrEqual(2.5);
+    expect(coatApproach(...toWorld(3, 5))!.r).toBeGreaterThanOrEqual(2.5);
     const [u, w] = toLocal(marker.x, marker.z);
-    for (let short = 2; short >= -1; short -= 0.25) {
+    for (let short = 3.25; short >= -1; short -= 0.25) {
       const result = coatApproach(...toWorld(u, w + short));
-      if (short > 1) expect(result, `stopped ${short} m short`).toEqual(marker);
+      if (short > 2.5) expect(result, `stopped ${short} m short`).toEqual(marker);
       else expect(result, `stopped ${short} m short`).toBeNull();
     }
     for (const degrees of [0, 30, 60, 90, 180, 270]) {
       const angle = degrees * Math.PI / 180;
-      expect(coatApproach(...toWorld(u + Math.sin(angle), w + Math.cos(angle))), `${degrees}° on the ring`).toBeNull();
+      expect(coatApproach(...toWorld(u + 2.5 * Math.sin(angle), w + 2.5 * Math.cos(angle))), `${degrees}° on the ring`).toBeNull();
     }
   });
 
