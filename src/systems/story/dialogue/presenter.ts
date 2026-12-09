@@ -306,7 +306,9 @@ export class DialoguePresenter {
     const progress = line.clip ? (line.clip.done ? 1 : line.clip.progress) :
       line.age / (line.hold + (this.o.reducedMotion() ? 0 : line.text.length / CHARS_PER_S));
     line.clip?.stop();
-    if (this.routine(line.item) || ((progress >= 2 / 3 || line.item.expired !== undefined) &&
+    // A situational line whose step, place or phase has already passed is not brought back. One
+    // that still applies restarts like any other line: it may carry the only instruction.
+    if (this.routine(line.item) || line.item.expired?.() === true || (progress >= 2 / 3 &&
         !line.item.required && !line.item.awaited && !line.item.completesBeat && !line.item.turninQuest)) return;
 
     // Restart from the beginning. If most of the line was already heard, give the reader its
