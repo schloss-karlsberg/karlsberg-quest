@@ -308,6 +308,7 @@ class StoryRuntime {
   private promptTouch = false;
   private shiftPending: { to: Era; age: number; reason?: string } | null = null;
   private qHold = 0;
+  private showingReturnProgress = false;
   /** The walk system offers „Zur Gruppe“ (group:find): Q is its hold then. */
   private findPrompt = false;
   /** „Zur Gruppe“ under way: the teleport when the fade is black (game time; never dropped). */
@@ -2228,6 +2229,7 @@ class StoryRuntime {
       this.overlays.fade(0, 0.8);
     }
     const returnHeld = this.updateShiftKey(dt);
+    this.syncReturnProgress();
     this.updateHome();
     this.updateAfterword();
     // Refresh prompts with input-specific labels when Touch-Steuerung switches.
@@ -2453,6 +2455,17 @@ class StoryRuntime {
 
   private shiftRefused(text: string): void {
     this.ctx.ui.feedback(t(text));
+  }
+
+  private syncReturnProgress(): void {
+    const { ui: { hud }, input } = this.ctx;
+    const visible = !input.touchMode && this.qHold > 0 && !this.returnPromptText;
+    if (visible !== this.showingReturnProgress) {
+      this.showingReturnProgress = visible;
+      if (visible) hud.prompt(actionLabel(input, 'shift', 0, 'KeyQ'), t('story.shift.returnHold'), 'return-progress', { low: true });
+      else hud.prompt(null, undefined, 'return-progress');
+    }
+    if (!input.touchMode) hud.promptProgress?.(this.returnPromptText ? 'return-deadline' : 'return-progress', this.qHold / 1.2);
   }
 
   /** Tap at an authored anchor to cross. Hold in the past to return to the spring. */

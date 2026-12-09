@@ -2415,3 +2415,30 @@ and alternate travel tips wait until seven quiet seconds of standing or moving a
 the active waypoint, or twelve quiet seconds of walking towards it (a visitor who obeys the
 lead still hears the shortcut once: the Karlslust is a long walk, and the chapter openings
 must not start with a march). A wake or crossing resets both timers.
+
+
+### Round 25 dialogue, notice and hold rules
+
+A situational line uses the authored `until` condition to name the quest step, choice or
+world state that retires it. Local reactions also retire when the player leaves their
+area. An urgent horn interpretation belongs to the signal that caused it. Starting an
+echo pauses the current radio recording immediately. The early Chronik credit releases
+the card slot, and the final echo caption releases the radio.
+
+At the Festsaal, Laub introduces the room before Hanne and Laub explain the choice.
+The props remain in view. Interaction and the choice clock open together after the
+explanation. A saved explanation remains credited on Continue. The escape leads south
+via the servants’ stair. The first July visit has no ambient fire before the torch scene.
+
+A queued quest banner is relevant for up to ten game seconds. Finishing its first step
+drops it. An accepted side quest can use the next open banner slot during the main
+banner spacing interval. Pause → Aufgaben lists unaccepted side quests under „Angebote“.
+Karlslust earns the reward on reaching the Tosbecken. The subsequent Q hold returns
+the player to the Quelle. Chapter completion is announced once and expires ten game
+seconds after completion if it has yet to appear.
+
+The horn shows one tracker count and a progress bar for the current 2.2-second note.
+Releasing early updates the prompt with „Länger halten.“ A short listen is treated the
+same way when the gesture did not also examine an object. The listen hold still takes
+0.9 seconds. Short landscape touch radio measures the available text width and pages
+whole rows, with the goal footer yielding to two rows of speech.

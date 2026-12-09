@@ -258,7 +258,7 @@ Nach der Wahl sagt Hanne „Raus jetzt“ und geht voran. **Hanne kommt in jedem
 
 **Marlene (Kapitel 3)**
 
-- `marlene.k3.morgen`: „Du siehst aus, als hättest du ein Feuer gelöscht. Hast du heut Nacht geträumt? Du hast im Schlaf ‚Obacht‘ gesagt.“
+- The morning callback `marlene.k3.morgen` plays at the opening of K4 after the visitor has returned from July.
 - `marlene.k3.ausstellung`: siehe `clue.k3.marlene`.
 - `marlene.k3.abend` (nach der Rückkehr aus Teil B): „Du riechst nach Rauch. Hier hat niemand ein Feuer gemacht. Ich frag auch nicht.“ (Pause.) „Doch, ich frag. Morgen.“
 

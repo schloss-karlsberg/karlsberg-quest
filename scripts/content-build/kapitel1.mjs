@@ -650,7 +650,7 @@ const k1Quests = {
         { id: 'seite', type: 'examine', clue: 'clue.k1.seite', after: ['rondell'], text_de: 'Auf den Tempelstufen Laterne anzünden ({lantern}) und die Seite lesen',
           hint_de: 'An den Stufen des Tempelplatzes die Laterne anzünden ({lantern}), dann die Seite untersuchen ({listen}).' },
         { id: 'flucht', type: 'reach', after: ['seite'], text_de: 'Hinunter zum Tosbecken! Wasser verwischt die Spur', where: place(1812, 203, 12) },
-        { id: 'heim', type: 'event', event: 'era:change', match: { to: 'today' }, after: ['flucht'], text_de: 'Q halten: zurück zur Quelle' },
+        { id: 'heim', type: 'event', event: 'era:change', match: { to: 'today' }, after: ['flucht'], text_de: 'Am Tosbecken der Meute entkommen' },
       ],
       rewards: { xp: 180, skills: [{ id: 'kartograf', tier: 2 }] },
     },

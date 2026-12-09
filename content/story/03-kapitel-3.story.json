@@ -24,17 +24,17 @@
       "when": { "all": [{ "have": { "clue": "clue.k3.fackel" } }, { "room": "KB-B01" }, { "era": "1793-07" }] },
       "do": [{ "do": "grant", "clue": "clue.k3.feuer" }]
     },
-    { "id": "jaguar-gesehen", "when": { "event": "menagerie:seen", "match": { "animal": "jaguar" } }, "do": [{ "do": "say", "line": "laub.k3.jaguar", "until": { "any": [{ "flag": "k3.jaguar.calmed" }, { "quest": { "id": "q.k3.jaguar", "objective": "jaguar" } }] } }]
-    },
     {
       "id": "jaguar-beruhigt",
       "when": { "event": "menagerie:calmed", "match": { "animal": "jaguar" } },
       "do": [{ "do": "flag", "set": { "k3.jaguar.calmed": true } }]
     },
+    { "id": "jaguar-gesehen", "when": { "event": "menagerie:seen", "match": { "animal": "jaguar" } }, "do": [{ "do": "say", "line": "laub.k3.jaguar", "until": { "any": [{ "flag": "k3.jaguar.calmed" }, { "quest": { "id": "q.k3.jaguar", "objective": "jaguar" } }] } }]
+    },
     {
       "id": "jaguar-stoss",
       "when": { "event": "menagerie:knockdown", "match": { "animal": "jaguar" } },
-      "do": [{ "do": "say", "line": "laub.k3.jaguar_down", "delay": 1.5 }]
+      "do": [{ "do": "say", "line": "laub.k3.jaguar_down", "until": {"flag": "k3.jaguar.calmed"}, "delay": 1.5 }]
     },
     {
       "id": "settle-stroh",
@@ -196,7 +196,7 @@
       "do": [
         {
           "do": "say",
-          "id": "laub.k3.x.korb",
+          "id": "laub.k3.x.korb", "until": {"quest": {"id": "q.k3.nachmittag", "objective": "korb"}},
           "speaker": "laub",
           "text": "Da liegt er. Der Korb. Die Schatten lassen alles fallen, wenn man sie verscheucht. Gier hat keine Hände, nur Griffe.",
           "delay": 1
@@ -229,7 +229,7 @@
       "do": [
         {
           "do": "say",
-          "id": "laub.k3.x.strohmann_2",
+          "id": "laub.k3.x.strohmann_2", "until": {"have": {"clue": "clue.k3.fackel"}},
           "speaker": "laub",
           "text": "Liegen geblieben. Jetzt zum Kommissär, E halten. Ich wünschte, ich könnte Ihnen sagen, dass es diesmal anders ausgeht.",
           "delay": 1.5
@@ -242,7 +242,7 @@
       "do": [
         {
           "do": "say",
-          "id": "laub.k3.x.glut",
+          "id": "laub.k3.x.glut", "until": {"quest": {"id": "q.k3.festsaal", "objective": "saal"}},
           "speaker": "laub",
           "text": "Gelöscht. Die Treppe hält Sie noch. Oben ist kein Platz für Hiebe, oben wird nur gewählt.",
           "delay": 0.5
@@ -255,7 +255,7 @@
       "do": [
         {
           "do": "say",
-          "id": "laub.k3.x.streuner",
+          "id": "laub.k3.x.streuner", "until": {"quest": {"id": "q.k3.hunde", "objective": "streuner"}},
           "speaker": "laub",
           "text": "Keine Meute. Streuner, aus Rauch und Hunger. Weiter, das Bellen kommt von vorn.",
           "delay": 0.8
@@ -274,6 +274,7 @@
       "title_de": "An der Quelle",
       "enter": [
         { "do": "look", "time": "day" },
+        { "do": "objective", "id": "k3.ehrenhof-anker", "text": "Zum Ehrenhof. Q / „Epoche“ – in den Juli 1793", "x": 1210, "z": -1114 },
         { "do": "flag", "set": { "story.laub": true } },
         { "do": "skill", "id": "kartograf", "tier": 3 },
         { "do": "anchor", "to": "1793-07", "x": 1210, "z": -1114, "r": 35 },
@@ -382,6 +383,7 @@
       "checkpoint": "k3_2",
       "wake": { "x": 1213, "z": -1111, "yaw": 315, "era": "today", "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren." },
       "enter": [
+        { "do": "objective", "id": "k3.strohmann", "text": "Zurück in den Ehrenhof" },
         { "do": "look", "time": "dusk", "era": "1793-07" },
         { "do": "anchor", "to": "1793-07", "x": 1210, "z": -1114, "r": 35 },
         { "do": "meter", "id": "oil", "active": true, "seconds": 720, "text": "Die Laterne ist leer. Die Erinnerung lässt dich los …" },
@@ -402,7 +404,7 @@
               { "enter": { "x": 1220, "z": -1120, "r": 24, "era": "1793-07" } }
             ]
           },
-          "do": [{ "do": "say", "line": "laub.k3.kommissaer", "delay": 2.5 }]
+          "do": [{ "do": "say", "line": "laub.k3.kommissaer", "until": {"have": {"clue": "clue.k3.fackel"}}, "delay": 2.5 }]
         }
       ],
       "complete": { "quest": { "id": "q.k3.strohmann", "state": "done" } },
@@ -410,7 +412,7 @@
         { "do": "flag", "set": { "k3.fackel_gesehen": true, "fire.hold": false } },
         { "do": "meter", "id": "oil", "active": true, "seconds": 900 },
         { "do": "meter", "id": "smoke", "active": true, "seconds": 300, "lossless": true },
-        { "do": "say", "line": "laub.k3.hinauf" },
+        { "do": "say", "line": "laub.k3.hinauf", "until": {"quest": {"id": "q.k3.festsaal", "objective": "saal"}} },
         { "do": "autosave" }
       ]
     },
@@ -719,7 +721,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k3.x.hanne_pforte",
+              "id": "laub.k3.x.hanne_pforte", "until": {"quest": {"id": "q.k3.festsaal", "objective": "pforte"}},
               "speaker": "laub",
               "text": "Hanne steht an der Pforte. Sprechen Sie mit ihr, E. Sie wartet nicht auf Dank. Sie wartet darauf, dass jemand fragt."
             }
@@ -879,8 +881,8 @@
         { "do": "npc", "op": "despawn", "npc": "*" },
         { "do": "look", "time": "dusk" },
         { "do": "anchor", "to": null },
-        { "do": "say", "line": "marlene.k3.abend", "delay": 3 },
-        { "do": "objective", "id": "k3.quelle", "text": "Zur Quelle", "x": 1059.3, "z": -833.1, "delay": 1 }
+        { "do": "objective", "id": "k3.quelle", "text": "Zur Quelle", "x": 1059.3, "z": -833.1 },
+        { "do": "say", "line": "marlene.k3.abend" }
       ],
       "complete": { "any": [{ "event": "hub:enter" }, { "enter": { "x": 1058.5, "z": -831, "r": 12, "era": "today" } }] }
     },

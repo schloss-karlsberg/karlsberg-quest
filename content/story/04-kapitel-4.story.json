@@ -366,7 +366,7 @@
       "exit": [
         {
           "do": "say",
-          "id": "laub.k4.x.westwaerts",
+          "id": "laub.k4.x.westwaerts", "until": {"quest": {"id": "q.k4.karren", "objective": "kuppe"}},
           "speaker": "laub",
           "text": "Die Steine fahren nach Westen, in die Stadt. Gehen wir ihnen ein Stück nach. Vom Waldrand drüben sieht man, wo sie waren, bevor sie hier waren.",
           "delay": 1.5
@@ -487,7 +487,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k4.x.soll",
+              "id": "laub.k4.x.soll", "until": {"quest": {"id": "q.k4.baumagazin", "objective": "pacht"}},
               "speaker": "laub",
               "text": "Der Mann am Tisch. Ärmelschoner, Tintenfinger. Wenn das nicht Soll ist, fresse ich meinen Theodoliten."
             }
@@ -499,7 +499,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k4.x.karren",
+              "id": "laub.k4.x.karren", "until": {"quest": {"id": "q.k4.baumagazin", "objective": "stein"}},
               "speaker": "laub",
               "text": "Der Karren, nicht der Junge. Sehen Sie sich die Steine an. Einer davon schaut zurück."
             }
@@ -855,7 +855,7 @@
           "id": "weggerannt",
           "repeat": true,
           "when": { "event": "hunt:finale", "match": { "outcome": "returned" } },
-          "do": [{ "do": "say", "line": "laub.k4.nicht_noch_einmal", "repeat": true, "delay": 1 }]
+          "do": [{ "do": "say", "line": "laub.k4.nicht_noch_einmal", "until": {"all": [{"stance": "prone"}, {"lantern": true}]}, "repeat": true, "delay": 1 }]
         },
         {
           "id": "hingelegt",
@@ -950,7 +950,7 @@
       "on": [
         { "id": "zweiter-ton", "when": { "event": "hunt:blow", "match": { "phase": "end", "n": 1 } }, "do": [{ "do": "objective", "id": "k4.horn", "text": "Horn: Ton 2 von 3", "x": 1216, "z": -1571 }] },
         { "id": "dritter-ton", "when": { "event": "hunt:blow", "match": { "phase": "end", "n": 2 } }, "do": [{ "do": "objective", "id": "k4.horn", "text": "Horn: Ton 3 von 3", "x": 1216, "z": -1571 }] },
-        { "id": "jost-hilft", "when": { "event": "hunt:blow", "match": { "phase": "nudge" } }, "do": [{ "do": "say", "line": "jost.k4.09" }] },
+        { "id": "jost-hilft", "when": { "event": "hunt:blow", "match": { "phase": "nudge" } }, "do": [{ "do": "say", "line": "jost.k4.09", "until": {"flag": "k4.abgeblasen"} }] },
         {
           "id": "abgeblasen",
           "when": { "event": "hunt:blow", "match": { "phase": "done" } },

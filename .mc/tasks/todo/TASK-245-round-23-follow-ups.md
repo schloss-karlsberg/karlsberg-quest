@@ -112,3 +112,14 @@ and the next key press.
   buttons. Check hit targets while the floating stick is moving.
 - [ ] Play Der Hof at 640 × 360 with two or three active quests and follow a lead
   belonging to a later row through a fight.
+
+## Round 25 dialogue and HUD follow-ups
+
+- [x] Retire late positional instructions and combat advice with authored expiry conditions. The story runtime checks the Zwinger stance, the Steinbrecher payout, the February-to-July seam and replacement horn signals.
+- [x] Explain the Festsaal choice before it accepts E. The Festsaal runtime tests verify the three spoken lines and 90-second clock.
+- [x] Keep Soll’s farewell errand to one delivery before meeting Hanne. The shipped dialogue test covers both the prior delivery and the Hanne visit.
+- [x] Count the three horn notes in the tracker and report short holds. The marker campaign checks the tracker and the horn unit cases use exact 2.2-second holds.
+- [x] Retire quest banners with an already completed first step and pay the Karlslust quest on reaching the Tosbecken. The story runtime covers both with shipped quests.
+- [x] Resolve room echoes and accept known conversation topics. The Chronik test pits the König against the overlapping Küchenhof echo. The story runtime credits the early Jost lesson.
+- [ ] Review the revised radio lines with installed clips during the July gallery and before the Festsaal choice. Check the phone pages at 568 × 320 and 667 × 375 on real devices, including the last line of each page.
+- [ ] Hand-play the optional detour after the Karlslust payout and verify delayed quest notices during both chapter returns.

@@ -1369,7 +1369,7 @@ it.each((['keep', 'burn', 'museum'] as const).flatMap((ending) => [false, true].
       quests.dispose();
       walk.dispose();
       story.dispose();
-    }, ending);
+    }, ending, ending === 'keep' && !touchMode ? 'campaign' : false);
     if (ending === 'keep' && !touchMode) {
       const fixture = new URL('../e2e/helpers/campaign-hud-loadouts.json', import.meta.url);
       const entries = Object.entries(loadouts).map(([beat, loadout]) => `  ${JSON.stringify(beat)}: ${JSON.stringify(loadout)}`);
@@ -1384,7 +1384,7 @@ it('measures dialogue lag on an uninterrupted marker walk through the tour and D
   const { radioLines: lines } = await runMarkedCampaign(
     () => boot(createInitialState(), { campaign: true, withChronik: true }),
     () => { chronik.dispose(); quests.dispose(); walk.dispose(); story.dispose(); },
-    'keep', true,
+    'keep', 'first-hour',
   );
   const started = lines.flatMap(({ start, emit, id, optional }) => start === undefined ? [] : [{ id, optional, lag: start - emit }])
     .sort((a, b) => b.lag - a.lag);
@@ -4862,4 +4862,38 @@ it('pays the Karlslust quest on reaching the Tosbecken before the return hold', 
   expect(game.era.current).toBe('1789');
   expect(game.state.state.systems.quests?.quests['q.k1.karlslust']?.state).toBe('done');
   expect(granted.mock.calls.filter(([p]) => p.amount === 180)).toHaveLength(1);
+});
+
+it('waits out the credited gallery echo before Laub comments on the trapdoor', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  const radio = game.dialogue();
+  const id = 'clue.k3.galerie';
+  game.events.emit('echo:start', { id });
+  game.events.emit('echo:end', { id, continues: true });
+  game.events.emit('echo:end', { id: 'clue.k3.kuechenhof' });
+  game.events.emit('clue:found', { id: 'clue.k3.falltuer', kind: 'object' });
+  game.tick(1);
+  expect(radio.shown()).not.toContain('laub.k3.falltuer');
+  game.events.emit('echo:over', { id });
+  game.tick(1);
+  expect(radio.shown()).toContain('laub.k3.falltuer');
+});
+
+it('drops the real Jaguar briefing once the player calms it behind a busy radio', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_7' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  const radio = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('dialogue:say', { id: 'marlene.test.backlog', speaker: 'marlene', text: 'Warte kurz.', ms: 5000 });
+  game.events.emit('menagerie:seen', { id: 'k3.jaguar', animal: 'jaguar' });
+  game.tick(0.1);
+  game.events.emit('menagerie:calmed', { id: 'k3.jaguar', animal: 'jaguar' });
+  for (let i = 0; i < 80; i++) game.tick(0.1);
+  expect(radio.shown()).toContain('marlene.test.backlog');
+  expect(radio.shown()).not.toContain('laub.k3.jaguar');
 });

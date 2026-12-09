@@ -1357,6 +1357,7 @@ test.describe('production phone layout', () => {
           const k = window.kq!;
           k.ctx.ui.cards.clearToasts();
           k.story!.goto('k3', 'k3_7');
+          k.setEra('1793-07');
           k.step(60 * 6);
           const line = k.ctx.content.dialogue.get('laub.k3.jaguar')!;
           k.ctx.events.emit('dialogue:say', { id: line.id, speaker: line.speaker, text: line.text_de, interrupt: true, repeatable: true });

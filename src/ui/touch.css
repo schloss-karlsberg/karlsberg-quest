@@ -1938,6 +1938,9 @@ html[data-kq-touch] .kqs-curtain {
   html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])):has(.kqc-tell > .boss:not(.gone))
     :has(.kq-action-notice:not([hidden])).kq-root {
     --kq-phone-dialogue-cap: 48px;
+    & .kqs-dlg.kqs-two-rows .kqs-dlg-head {
+      display: none;
+    }
     & .kq-hud .kq-subtitles {
       right: calc(var(--kq-t-captions-clear) / var(--kq-t-hud-zoom));
     }

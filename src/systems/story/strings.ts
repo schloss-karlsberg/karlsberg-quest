@@ -70,6 +70,7 @@ addStrings('de', {
   'story.meter.returnSub': 'Das Licht reicht nicht weiter.',
 
   // shift fallback (when no era-shift feature is installed)
+  'story.shift.returnHold': 'halten – zurück zur Quelle',
   'story.shift.backPast': 'Zurück in die Vergangenheit',
   'story.shift.notHere': 'Hier ist kein Ankerpunkt. Geh zur Markierung.',
   'story.shift.drive': 'Die Meute ist zu nah. Erst entkommen, dann reisen.',

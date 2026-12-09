@@ -266,3 +266,9 @@ already cast speakers also need an owner `moss-run`.
   warning plays at the final Q hold with unfinished side quests.
 - [ ] Re-record `laub.k3.jaguar` and Hanne's changed jaguar quest lines. The errand now
   teaches aiming and two Bannlichter in that order.
+
+### Round 25 recording
+
+- [ ] Re-record `laub.k3.draussen` with the shorter garden warning from the July pack.
+- [ ] Record the updated `skills.laub.relief.3` in the present-day relief mode. The DGM1 Codex entry supplies the description of the relief features.
+- [ ] Review the existing `laub.k3.festsaal` and `marlene.k3.morgen` clips in their new places. Their recorded words still match.

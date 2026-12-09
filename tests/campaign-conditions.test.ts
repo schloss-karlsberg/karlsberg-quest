@@ -70,7 +70,7 @@ const hints = [
   ['k3_3', 'reach the upstairs Festsaal and crouch in the smoke', /geduckt über die Prunktreppe zum Festsaal/],
   ['k3_4', 'enter the upper Festsaal in July 1793', /Prunktreppe zum Festsaal/],
   ['k4_8', 'return to 1796 to hear the well echo', /zurück nach 1796/],
-  ['k4_13b', 'blow the horn Jost hands over', /Horn blasen: drei lange Töne/],
+  ['k4_13b', 'blow the horn Jost hands over', /Horn: Ton 1 von 3/],
 ] as const;
 
 it.each(hints)('%s tells the player how to %s', (id, _condition, hint) => {
