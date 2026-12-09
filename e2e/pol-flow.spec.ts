@@ -1,3 +1,5 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { type Page, expect } from '@playwright/test';
 import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale, desktopViewport, isCI } from './helpers/ci';
@@ -84,6 +86,7 @@ function overlaps(bs: Box[]): string[] {
 test('HUD: the top-left column, skill cards, dialogue and subtitles do not overlap (3 sizes)', async ({ page }) => {
   const errors = trackErrors(page);
   await bootK1(page, 'k1_2');
+  await applyCampaignHud(page, 'k1/k1_2');
   // final positions, not mid-transition (the cards slide in; manual frames do not run CSS time)
   await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
   // in the Registratur in 1789: room name (Baumeister 1), objective, oil gauge
@@ -142,6 +145,7 @@ test('HUD: the top-left column, skill cards, dialogue and subtitles do not overl
     expect(bs.map((b) => b.name)).toEqual(expect.arrayContaining(['hud-vitals', 'hud-feed']));
     expect(overlaps(bs), `${vw}×${vh}: ${JSON.stringify(bs)}`).toEqual([]);
     await shot(page, `hud-${vw}x${vh}`);
+    await expectHudLayout(page, `Registratur HUD at ${vw}×${vh}`);
     await page.evaluate(() => {
       const k = window.kq!;
       // the next size gets a fresh unlock card (Baumeister stays for the room name)

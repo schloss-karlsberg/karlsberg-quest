@@ -60,14 +60,37 @@ html[data-kq-contrast] .kq-hunt-meter .kq-court-eye svg path {
 }
 
 
+/* The resting stick and its hint take the lower middle when captions are absent.
+   Put the chip above both while that hint is on screen. */
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 430px) {
+  html[data-kq-touch]
+    .kq-root:has(.kq-touch:not(.kq-hidden) > .kq-t-stick-ghost:not(.kq-hidden)):not(:has(.kq-subtitles:not(:empty), .kq-t-stick:not(.kq-hidden)))
+    .kq-hunt-meter {
+    top: calc((100dvh - 177px - var(--kq-safe-b)) / var(--kq-meter-hud-zoom) - 108px);
+  }
+}
+
 @media (orientation: landscape) and (max-width: 700px) and (max-height: 430px) {
   .kq-hunt-meter[data-cue='sniff'] .kq-court-bar {
     width: 24px;
   }
-  /* Leave a gap to the dashed stick ring before the player first moves. */
+}
+/* Keep the whole chip, however long its text („Knurren · ducken · 3“), 8 px left of Kastanie.
+   The chip is centred on the HUD (boss dock): `-50%` puts its right edge on that centre, the rest
+   moves the edge to the Kastanie button's left (arc inset 18 px, the button's far edge 222 + 50 px
+   up the scaled arc, 8 px gap), converted to the zoomed HUD. `min` keeps a chip that already fits
+   centred. */
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 430px) {
   html[data-kq-touch] .kq-hunt-meter {
-    margin-left: 32px;
-    translate: calc(20px / var(--kq-t-hud-zoom));
+    translate: min(0px, calc(-50% + (50vw - (var(--kq-safe-l) + var(--kq-safe-r)) / 2 - 26px - 272px * var(--kq-t-arc-scale)) / var(--kq-t-hud-zoom)));
+  }
+}
+/* At 568×320 the lane between the vitals (Bannlicht ends at 162 px) and Kastanie (305 px) is too
+   short for the eye, the bar and „Knurren · ducken · 3“: the growl keeps its colour, border and
+   countdown in words, without eye and bar. */
+@media (orientation: landscape) and (max-width: 600px) and (max-height: 430px) {
+  html[data-kq-touch] .kq-hunt-meter[data-cue='growl'] :is(.kq-hunt-eye, .kq-court-bar) {
+    display: none;
   }
 }
 

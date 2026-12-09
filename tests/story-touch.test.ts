@@ -111,7 +111,7 @@ describe('story prompts on a touch screen', () => {
   });
 });
 
-it('keeps the resting joystick hint out of the caption band at 667 × 375', () => {
+it('keeps the resting joystick hint out of the phone and short tablet caption bands', () => {
   const css = readFileSync(`${ROOT}src/ui/touch.css`, 'utf8');
-  expect(css).toMatch(/@media \(max-height: 500px\)\s*\{\s*html\[data-kq-touch\] \.kq-root:has\(\.kq-subtitles:not\(:empty\)\) \.kq-t-stick-ghost\s*\{\s*display: none;/);
+  expect(css).toMatch(/@media \(max-height: 650px\)\s*\{\s*html\[data-kq-touch\] \.kq-root:has\(\.kq-subtitles:not\(:empty\)\) \.kq-t-stick-ghost\s*\{\s*display: none;/);
 });

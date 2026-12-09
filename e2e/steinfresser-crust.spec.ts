@@ -1,3 +1,5 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { type Page, type TestInfo, expect } from '@playwright/test';
 import { ciScale, ciViewport, desktopViewport } from './helpers/ci';
 import { trackErrors } from './helpers/common';
@@ -139,9 +141,11 @@ for (const viewport of [ciViewport, desktopViewport]) {
       e.t = 0;
       k.step(40);
     }, FIELD);
+    await applyCampaignHud(page, 'k4/k4_2');
     await page.evaluate(() => window.kq!.screenshotReady(3));
     const marker = page.getByTestId('waymark');
     await shot(page, info, '5-wachhaeuser-approach');
+    await expectHudLayout(page, 'Wachhäuser approach');
     await expect(marker).not.toHaveClass(/kq-wm-bar-priority/, { timeout: 2_000 });
     await expect(marker.locator('.kq-wm-dist')).toBeVisible({ timeout: 2_000 });
     await expect(page.getByTestId('quest-tracker')).toContainText('Steinfresser');
@@ -156,6 +160,7 @@ for (const viewport of [ciViewport, desktopViewport]) {
     });
     await page.evaluate(() => window.kq!.screenshotReady(3));
     await shot(page, info, '6-wachhaeuser-in-combat');
+    await expectHudLayout(page, 'Wachhäuser in combat');
     await expect(page.locator('.kqc-pips .tag')).toContainText('Riss – Wuchthieb!', { timeout: 2_000 });
     await expect(marker.locator('.kq-wm-dist')).toBeHidden();
     await expect(marker.locator('.kq-wm-label')).toBeHidden();

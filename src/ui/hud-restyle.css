@@ -661,9 +661,9 @@ html[data-kq-contrast] .kq-wm-dist {
   border-color: #fff;
 }
 
-/* Compact keyboard HUD: the left column ends above the vitals. The compass and boss
-   band sit between that column and the minimap. Dialogue, captions and the prompt
-   use the wider lower band, clear of the vitals. */
+/* Short HUD priority (shared with touch.css): preserve the current instruction and fixed
+   controls, then captions, then whole notices and receipts. Secondary navigation, item labels
+   and decoration give up space first. */
 @media (orientation: landscape) and (max-width: 950px) and (max-height: 500px) {
   html:not([data-kq-touch]) .kq-root {
     --kq-short-left: 216px;
@@ -693,6 +693,27 @@ html[data-kq-contrast] .kq-wm-dist {
   html:not([data-kq-touch]) .kq-hud .kq-dock-vitals :is(.kqc-vitals, .kqc-bann, .kqc-skills, .kqp-xp, .kqp-quick) {
     padding-block: 4px;
   }
+  /* The two consumables share one row on short keyboard screens. Keep the keys,
+     names and counts, and use the space from the duplicate item icons. */
+  html:not([data-kq-touch]) .kq-dock-vitals:has(.kqf-nut:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) max-content;
+  }
+  html:not([data-kq-touch]) .kq-dock-vitals:has(.kqf-nut:not([hidden])) > :not(.kqp-quick) {
+    grid-column: 1 / -1;
+  }
+  html:not([data-kq-touch]) .kq-dock-vitals:has(.kqf-nut:not([hidden])) .kqp-quick {
+    box-sizing: border-box;
+    gap: 4px;
+    padding-inline: 3px 4px;
+  }
+  html:not([data-kq-touch]) .kq-dock-vitals:has(.kqf-nut:not([hidden])) .kqp-q-icon {
+    display: none;
+  }
+  html:not([data-kq-touch]) .kq-dock-vitals:has(.kqf-nut:not([hidden])) .kqp-q-name {
+    white-space: nowrap;
+    font-size: 13px;
+  }
   html:not([data-kq-touch]) .kq-hud :is(.kq-oil, .kq-stance) {
     bottom: 14px;
   }
@@ -710,10 +731,10 @@ html[data-kq-contrast] .kq-wm-dist {
     top: calc(66px + 58px * var(--kq-minimap-slot, 0));
     max-width: min(185px, 24vw);
   }
-  /* A payout under the map reaches the Bussole's corner (train 30 play check at 640×360): the
-     Bussole steps back while a notice is up; the compass band still points the way. */
-  html:not([data-kq-touch]) .kq-root:has(.kq-hud .kq-toasts .kq-notice:not(.kq-notice-out, [hidden])) .kqs-bussole {
+  /* The compass band stays available while a prompt, notice or receipt uses this corner. */
+  html:not([data-kq-touch]) .kq-root:has(:is(.kq-prompt.show, .kq-toasts .kq-notice:not(.kq-notice-out, [hidden]), .kq-dock-feed > * > :not(.kqq-out))) .kqs-bussole {
     opacity: 0;
+    transition: none;
   }
   html:not([data-kq-touch]) .kq-hud :is(.kq-compass, .kq-dock-boss:has(.kqc-boss:not([style*='display: none']))),
   html:not([data-kq-touch]) .kq-root .kqc-tell {
@@ -792,25 +813,18 @@ html[data-kq-contrast] .kq-wm-dist {
     padding: 6px 12px;
   }
   html:not([data-kq-touch]) .kq-hud .kq-dock-feed {
-    top: auto;
-    bottom: 102px;
-    max-width: min(220px, 34vw);
+    top: calc(55px + 66px * var(--kq-minimap-slot, 0));
+    bottom: auto;
+    max-width: min(185px, 24vw);
   }
-  /* A burst of ticks must fit in the gap between the minimap and the key prompt. */
-  html:not([data-kq-touch]) .kq-dock-feed .kqq-feed:has(.kqq-fi:nth-child(3)) .kqq-fi {
-    display: block;
-    box-sizing: border-box;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  html:not([data-kq-touch]) .kq-dock-feed :is(.kqq-fi, .kqp-line) {
+    font-size: 14px;
+    padding-inline: 8px;
   }
-  html:not([data-kq-touch]) .kq-hud .kq-prompt {
-    left: calc((100% + var(--kq-short-left) - var(--kq-short-right)) / 2);
-    bottom: 32px;
-    max-width: calc(100% - var(--kq-short-left) - var(--kq-short-right));
-    font-size: 15px;
-    white-space: normal;
+  /* The newest tick of each kind fits below the map. A payout owns the same reading lane. */
+  html:not([data-kq-touch]) .kq-dock-feed > * > :not(:nth-last-child(-n+2)),
+  html:not([data-kq-touch]) .kq-hud:has(.kq-toasts .kqq-reward:not(.kq-notice-out, [hidden])) .kq-dock-feed {
+    display: none;
   }
   html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits]) .kq-root .kq-hud .kq-subtitles {
     left: var(--kq-short-left);
@@ -820,6 +834,11 @@ html[data-kq-contrast] .kq-wm-dist {
     transform: none;
     font-size: calc(18px * var(--sub-scale, 1));
     overflow-wrap: anywhere;
+  }
+  /* A tall payout can reach the lower caption band even when the Bussole has stepped aside. */
+  html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits])
+    .kq-root:has(.kq-toasts .kq-notice:not(.kq-notice-out, [hidden])) .kq-hud .kq-subtitles {
+    right: calc(var(--kq-short-right) + min(185px, 24vw) + 6px);
   }
   html:not([data-kq-touch], [data-kq-photo], [data-kq-cinematic], [data-kq-credits]) body:not(.kq-in-combat)
     .kq-root:has(.kq-prompt.show):not(:has(.kqs-dlg.kqs-show)) .kq-hud .kq-subtitles {
@@ -968,6 +987,15 @@ html[data-kq-reduced-motion] :is(
   html:not([data-kq-touch]) .kq-hud .kqq-lead .kqq-dist {
     display: none;
   }
+  /* Reserve the compact column for the complete instruction, even above a full vitals dock. */
+  html:not([data-kq-touch]) .kq-hud .kq-tl:has([data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead) {
+    width: 198px;
+    max-width: 198px;
+  }
+  html:not([data-kq-touch]) .kq-hud .kqq-to[data-obj="wahl"].kqq-lead {
+    font-size: 13px;
+    line-height: 1.15;
+  }
   .kq-tl:has([data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead) {
     gap: 1px;
   }
@@ -1020,5 +1048,47 @@ html[data-kq-reduced-motion] :is(
     top: max(var(--kq-phone-notice-top), calc(var(--kq-boss-bottom, 0px) + 8px));
     left: calc(174px + var(--kq-safe-l));
     right: calc(172px + var(--kq-safe-r));
+  }
+}
+
+
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 500px) {
+  html:not([data-kq-touch]) .kq-root .kq-hud .kq-prompt.show {
+    left: calc((100% + var(--kq-short-left) - var(--kq-short-right)) / 2);
+    max-width: calc(100% - var(--kq-short-left) - var(--kq-short-right));
+  }
+  html:not([data-kq-touch]) .kq-root .kq-hud .kq-tl > .kqs-objective {
+    font-size: 13px;
+    line-height: 1.15;
+  }
+  html:not([data-kq-touch]) .kq-root:has(.kqs-bussole.kqs-show) .kq-hud .kq-subtitles {
+    right: max(var(--kq-short-band-right), 126px);
+  }
+  html:not([data-kq-touch]) .kq-root:has(.kq-hunt-meter:not(.kq-court-off)) .kq-hud .kq-subtitles > .kq-sub-sound:not(:nth-last-child(-n+2)) {
+    display: none;
+  }
+  html:not([data-kq-touch]) .kq-root:has(.kqs-dlg.kqs-show) .kq-court-meter:not(.kq-hunt-meter) {
+    margin-left: 28px;
+  }
+}
+
+/* The quest acceptance banner stamps between the left column and the right reading lane (the
+   minimap with the quest feed and payouts under it) on short keyboard screens: centred it
+   covered the vitals, the map and the feed for its three seconds. */
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 500px) {
+  html:not([data-kq-touch]) .kqq-banner {
+    --kq-banner-right: calc(var(--kq-short-right) + min(185px, 24vw) + 8px);
+    left: calc((100% + var(--kq-short-left) - var(--kq-banner-right)) / 2);
+    box-sizing: border-box;
+    max-width: calc(100% - var(--kq-short-left) - var(--kq-banner-right) - 16px);
+    padding-inline: 8px;
+  }
+  html:not([data-kq-touch]) .kqq-banner .kqq-b-title {
+    font-size: 22px;
+  }
+  /* Pickup lines wrap inside the reading lane under the map instead of running out of it. */
+  html:not([data-kq-touch]) .kq-dock-feed .kqp-line-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
