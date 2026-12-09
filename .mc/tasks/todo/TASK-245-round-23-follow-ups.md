@@ -214,6 +214,17 @@ and the next key press.
 - [ ] Decide whether to join the gallery wing to the south escape route. The
   real graph takes that start through the Sammlungsflügel and the north
   passage. Walking that route gets outdoors without the Prunktreppe or either Kabinett.
+  Review: in KB-B03, KB-B04 and KB-B06 the objective now reads „Geduckt zur
+  nördlichen Durchfahrt“, so it matches that lead.
+- [x] Review: a collapsed room no longer walls the player into its own door. The
+  walker now runs the fire during the walk and also starts at fire time 110 s,
+  when the south stair collapses under a crouched player from the Festsaal.
+- [ ] Review, residual: the fire clock runs from the start of the climb (k3_3) and only stops in
+  the Festsaal. A player who reaches the Festsaal after about 114 s of fire finds the south stair
+  collapsed (128.4 s) before reaching it, and after 121.4 s the Prunktreppe is gone on the way
+  up. Crouched they are never caught and stay upstairs until they stand and the smoke takes them
+  (then the retry starts a fresh fire). Decide whether the escape stairs should stand until the
+  escape is over.
 - [x] Teach Ducken on the climb with at least twenty seconds from an empty
   gauge. `fx-fire.test.ts` starts the shipped Prunktreppe at fire time zero.
 - [x] Require a fresh press for each horn note and name the next step after

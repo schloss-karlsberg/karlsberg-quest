@@ -2458,7 +2458,11 @@ The Festsaal lead uses the south servants’ stair and the south Durchfahrt. The
 route from the Festsaal goes via the Audienzzimmer, Paradeschlafzimmer and
 Garderobe. The Kabinett has its own door onto the upper landing. Laub’s wrong-way warning
 is reserved for the burning rooms that the marked escape skirts. On a short screen the main tracker takes priority over projected giver marks. The gallery
-can reach the Ehrenhof via the Sammlungsflügel and the north passage.
+can reach the Ehrenhof via the Sammlungsflügel and the north passage; while the player is in the
+north wing, the Sammlungsflügel or the gallery, the objective says „Geduckt zur nördlichen
+Durchfahrt“ instead of naming the south stair. A room that collapses around the player (a stair
+hall at 121–128 s of fire) closes once the player is in another room or outside, never while they
+stand in one of its own door passages.
 
 Smoke from the vestibule reaches the Prunktreppe before it ignites. An upright
 climb raises the gauge at a rate that gives at least twenty seconds from an

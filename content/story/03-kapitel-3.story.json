@@ -632,7 +632,7 @@
         },
         {
           "id": "hinaus",
-          "when": { "all": [{ "era": "1793-07" }, { "not": { "have": { "clue": "clue.k3.papier" } } }] },
+          "when": { "all": [{ "era": "1793-07" }, { "not": { "have": { "clue": "clue.k3.papier" } } }, { "not": { "any": [{ "flag": "interior.building", "eq": "KB-B03" }, { "flag": "interior.building", "eq": "KB-B04" }, { "flag": "interior.building", "eq": "KB-B06" }] } }] },
           "repeat": true,
           "do": [
             {
@@ -646,13 +646,27 @@
         },
         {
           "id": "tempel",
-          "when": { "all": [{ "era": "1793-07" }, { "have": { "clue": "clue.k3.papier" } }] },
+          "when": { "all": [{ "era": "1793-07" }, { "have": { "clue": "clue.k3.papier" } }, { "not": { "any": [{ "flag": "interior.building", "eq": "KB-B03" }, { "flag": "interior.building", "eq": "KB-B04" }, { "flag": "interior.building", "eq": "KB-B06" }] } }] },
           "repeat": true,
           "do": [
             {
               "do": "objective",
               "id": "k3.hinaus",
               "text": "Südliche Dienertreppe, dann Durchfahrt. Tempelzimmer ist offen.",
+              "x": 1233,
+              "z": -1103
+            }
+          ]
+        },
+        {
+          "id": "hinaus-nord",
+          "when": { "all": [{ "era": "1793-07" }, { "any": [{ "flag": "interior.building", "eq": "KB-B03" }, { "flag": "interior.building", "eq": "KB-B04" }, { "flag": "interior.building", "eq": "KB-B06" }] }] },
+          "repeat": true,
+          "do": [
+            {
+              "do": "objective",
+              "id": "k3.hinaus",
+              "text": "Geduckt zur nördlichen Durchfahrt",
               "x": 1233,
               "z": -1103
             }

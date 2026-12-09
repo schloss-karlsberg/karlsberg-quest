@@ -5,7 +5,7 @@ import { GARDEN_VIA, gardenApproach } from '../src/systems/court/zones';
 import { festsaalSpots } from '../src/systems/interiors/festsaal';
 import { createFireSchedule } from '../src/systems/fx/fire/schedule';
 import { FireSim } from '../src/systems/fx/fire/sim';
-import { createStorySlice } from '../src/systems/story/engine';
+import { createStorySlice, evaluate, type StoryEnv } from '../src/systems/story/engine';
 import { QuestRoute, questNavigation } from '../src/systems/quests/routeLead';
 import type { StoryFile } from '../src/systems/story/types';
 import { follow, grounds } from './campaign-wayfinding-fixture';
@@ -90,6 +90,15 @@ it.each([45, 110])('walks the shipped escape from each Festsaal prop, the stair 
   const galleryRoute = ['B06.1.bildergalerie', 'B06.1.vorraum-west', 'B04.1.eg-treppe-nord',
     'B04.2.og-bibliothek', 'B04.2.og-naturalienkabinett', 'B04.2.og-physik', 'B04.2.og-kupferstich',
     'B04.1.eg-treppe-sued', 'B03.1.eg-registratur', 'B03.1.eg-korridor-west', 'B03.1.eg-durchfahrt'];
+  // The k3_5 objective a player reads in each room: it names the way the lead takes.
+  const escape = (story as unknown as StoryFile).beats.find((beat) => beat.id === 'k3_5')!;
+  const objective = (flags: Record<string, unknown>) => {
+    const env = { era: '1793-07', flags, inventory: { clues: [], nouns: [], items: [] } } as unknown as StoryEnv;
+    const texts = (escape.on ?? []).filter((rule) => evaluate(rule.when, env, {}, rule.id, 0))
+      .flatMap((rule) => rule.do).flatMap((action) => action.do === 'objective' && action.id === 'k3.hinaus' ? [action.text] : []);
+    expect(texts, JSON.stringify(flags)).toHaveLength(1);
+    return texts[0];
+  };
   let collapsedOnStair = 0;
   for (const start of starts) {
     // A fresh world for each walk: a collapse blocks its room for the rest of the fire.
@@ -99,7 +108,9 @@ it.each([45, 110])('walks the shipped escape from each Festsaal prop, the stair 
     const fire = new FireSim(createFireSchedule(ctx.data.rooms, ctx.data.footprints.buildings), 300);
     for (const change of fire.advance(clock)) ctx.events.emit('fire:room', { roomId: change.unit.id, state: change.state });
     const rooms: string[] = [];
+    const read = new Set<string | null | undefined>();
     const result = follow(w, start, goal, undefined, () => {
+      if (ctx.state.state.flags['interior.room']) read.add(objective(ctx.state.state.flags));
       for (const change of fire.advance(1 / 60)) {
         ctx.events.emit('fire:room', { roomId: change.unit.id, state: change.state });
         if (change.state === 'collapsed' && ctx.state.state.flags['interior.room'] === 'B01.1.eg-dienertreppe-sued') collapsedOnStair++;
@@ -112,6 +123,7 @@ it.each([45, 110])('walks the shipped escape from each Festsaal prop, the stair 
     const expected = start.key === 'gallery' ? galleryRoute :
       start.key === 'kabinett' ? [start.room, ...southWing] : start.key === 'retry' ? southWing : hallRoute;
     expect(rooms, start.key).toEqual(expected);
+    expect([...read], start.key).toEqual([start.key === 'gallery' ? 'Geduckt zur nördlichen Durchfahrt' : 'Südliche Dienertreppe, dann Durchfahrt']);
   }
   if (clock === 110) expect(collapsedOnStair).toBeGreaterThan(0);
 });
