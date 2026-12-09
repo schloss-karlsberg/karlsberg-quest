@@ -85,6 +85,14 @@ html[data-kq-contrast] .kq-hunt-meter .kq-court-eye svg path {
     translate: min(0px, calc(-50% + (50vw - (var(--kq-safe-l) + var(--kq-safe-r)) / 2 - 26px - 272px * var(--kq-t-arc-scale)) / var(--kq-t-hud-zoom)));
   }
 }
+/* At 568×320 the lane between the vitals (Bannlicht ends at 162 px) and Kastanie (305 px) is too
+   short for the eye, the bar and „Knurren · ducken · 3“: the growl keeps its colour, border and
+   countdown in words, without eye and bar. */
+@media (orientation: landscape) and (max-width: 600px) and (max-height: 430px) {
+  html[data-kq-touch] .kq-hunt-meter[data-cue='growl'] :is(.kq-hunt-eye, .kq-court-bar) {
+    display: none;
+  }
+}
 
 .kq-hunt-meter:not([data-cue='sniff']) .kq-hunt-nose,
 .kq-hunt-meter[data-cue='sniff'] :is(.kq-hunt-lids, .kq-hunt-lashes, .kq-hunt-pupil) {

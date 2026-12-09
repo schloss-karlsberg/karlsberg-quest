@@ -1132,7 +1132,8 @@ world waymark. The objective stays in the tracker and on the compass and map.
 
 The patrol chip fits between the resting stick and chestnut control on compact touch
 screens (landscape up to 950×430): its right edge stays at least 8 px left of Kastanie
-whatever the text length („Knurren · ducken · 3“). Patrol, court and story timer chips have priority over projected giver glyphs
+whatever the text length („Knurren · ducken · 3“); up to 600 px wide the growl chip shows
+the words without eye and bar. Patrol, court and story timer chips have priority over projected giver glyphs
 and waypoint labels. On short keyboard views the Festsaal choice reserves space for the
 whole instruction above the full vitals dock. On short keyboard views the quick-use
 and chestnut slots share a row. A payout takes the right reading lane while the
