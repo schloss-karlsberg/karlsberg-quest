@@ -224,12 +224,11 @@ and the next key press.
 - [x] Review: a collapsed room no longer walls the player into its own door. The
   walker now runs the fire during the walk and also starts at fire time 110 s,
   when the south stair collapses under a crouched player from the Festsaal.
-- [ ] Review, residual: the fire clock runs from the start of the climb (k3_3) and only stops in
-  the Festsaal. A player who reaches the Festsaal after about 114 s of fire finds the south stair
-  collapsed (128.4 s) before reaching it, and after 121.4 s the Prunktreppe is gone on the way
-  up. Crouched they are never caught and stay upstairs until they stand and the smoke takes them
-  (then the retry starts a fresh fire). Decide whether the escape stairs should stand until the
-  escape is over.
+- [x] Keep the marked climb and both escape routes walkable until the escape
+  beat advances. The real-controller delay and Continue grid in
+  `campaign-wayfinding-k3-fire.test.ts` checks the late climb, the choice,
+  the two passages and the fresh south-stair retry. A crouched visitor
+  left still indoors gets the smoke warning and wake after about a minute.
 - [x] Teach Ducken on the climb with at least twenty seconds from an empty
   gauge. `fx-fire.test.ts` starts the shipped Prunktreppe at fire time zero.
 - [x] Require a fresh press for each horn note and name the next step after
@@ -252,6 +251,10 @@ and the next key press.
   servants’ stair. Check turns and wall clearance, room names and fire, then
   read the catch curtain and follow Q onto the retry landing. Check the first
   upright climb and a crouched climb with combat and voice active.
+- [ ] At 640 × 360, inspect the Prunktreppe lighting and smoke on the climb.
+  The review found the stairs washed out. On a slow escape, watch the
+  Rauch gauge rise while crouched and check how the overdue collapses read
+  once the visitor is outside.
 - [ ] Hear the Strohmann payout and Hinauf in order. At Jost’s July hand-in,
   hold Q as early as allowed and listen for the handover once. Check the dark
   return to the Quelle, the table receipt and the chapter change with clips installed.

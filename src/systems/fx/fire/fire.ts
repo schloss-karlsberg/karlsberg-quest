@@ -16,9 +16,13 @@ import { ATMOS_GLSL } from '../../../world/atmosphere';
 import { SRC_STRIDE, buildEmitters } from './emitters';
 import { FireMap, rasterizeUnits } from './firemap';
 import { PalaceFireGlow } from './palaceGlow';
+import { PALACE_ROUTE_ROOMS, palaceFireRoute } from './palace-route';
 import { FIRE_BASE_SECONDS, FIRE_CENTER, type FireUnit, createFireSchedule, sootAt } from './schedule';
 import { type Exposure, FireSim, SMOKE_FIGHT_RANGE, SMOKE_RATES } from './sim';
 import { FireVisuals } from './visuals';
+
+const ESCAPE_IDLE_LIMIT = 60;
+const ESCAPE_IDLE_WARNING_SECONDS = 8;
 
 const SMOKE_SCREEN = /* glsl */ `
 ${ATMOS_GLSL}
@@ -85,6 +89,10 @@ export class FireController {
   private readonly glowBase = new Color('#ff5a14').multiplyScalar(1.5);
   private readonly tmp = new Vector3();
   private pendingCollapses: number[] = [];
+  private escapeIdle = 0;
+  private routeCheckIn = 0;
+  private routeMissing = false;
+  private readonly lastFeet = new Vector3();
 
   constructor(
     private readonly ctx: GameContext,
@@ -116,6 +124,7 @@ export class FireController {
     const d = this.ctx.data;
     this.units = createFireSchedule(d.rooms, d.footprints.buildings, cfg);
     this.sim = new FireSim(this.units, cfg.seconds);
+    this.syncProtectedRooms();
     this.glow = new PalaceFireGlow(this.ctx.world.palace.material, new FireMap(rasterizeUnits(this.units)));
     this.buildVisuals();
     const changes = this.sim.setClock(clock);
@@ -150,6 +159,10 @@ export class FireController {
   stop(silent = false): void {
     if (!this.sim) return;
     this.sim = null;
+    this.pendingCollapses.length = 0;
+    this.escapeIdle = 0;
+    this.routeCheckIn = 0;
+    this.routeMissing = false;
     if (this.visuals) {
       this.ctx.scene.remove(this.visuals.object);
       this.visuals.dispose();
@@ -178,8 +191,24 @@ export class FireController {
     if (!silent) this.cfg = null;
   }
 
+  /** A slot supplies its own clock and room states, including during an in-play load. */
+  restore(saved: FireSlice | null | undefined): void {
+    this.stop();
+    this.ctx.events.emit('fire:reset', {});
+    this.caughtCooldown = 0;
+    if (saved?.active && this.ctx.era.current === '1793-07') {
+      this.start({ seconds: saved.seconds, center: { x: saved.cx, z: saved.cz }, radius: saved.radius }, saved.clock);
+    }
+  }
+
+  private syncProtectedRooms(): void {
+    if (!this.sim || this.ambient) return;
+    this.sim.protectedRooms = palaceFireRoute(this.ctx.state.state.systems.story) ? PALACE_ROUTE_ROOMS : undefined;
+  }
+
   setClock(t: number): void {
     if (!this.sim) return;
+    this.syncProtectedRooms();
     const changes = this.sim.setClock(t);
     this.handleChanges(changes);
   }
@@ -235,6 +264,7 @@ export class FireController {
       this.smokeHintFor -= dt;
       if (this.smokeHintFor <= 0) this.ui.setSmokeHint(null);
     }
+    this.syncProtectedRooms();
     const before = sim.smoke;
     this.exposure = sim.exposure(pl.x, pl.y, pl.z);
     this.handleChanges(sim.advance(dt));
@@ -274,6 +304,11 @@ export class FireController {
     if (needsCrouch && !this.crouchPromptKey) this.ui.setGauge('smoke', before);
     this.syncCrouchPrompt(needsCrouch);
     const escape = story?.active && story.chapter === 'k3' && story.beat === 'k3_5';
+    if (escape && typeof flags['interior.building'] === 'string') {
+      const moving = this.lastFeet.distanceToSquared(pl) > (0.05 * dt) ** 2;
+      this.escapeIdle = moving ? 0 : this.escapeIdle + dt;
+      this.lastFeet.copy(pl);
+    } else this.escapeIdle = 0;
     if (escape && low) sim.smoke = Math.max(0, before - dt * SMOKE_RATES.recover);
     else sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode, !!retry && flags[retry] === true, fighting, sheltered);
     if (climbing) sim.smoke = Math.min(sim.smoke, before + dt / 20);
@@ -289,7 +324,10 @@ export class FireController {
       const key = actionLabel(ctx.input, 'crouch', 0, 'KeyC');
       this.ui.setSmokeHint(ctx.t(ctx.input.touchMode ? 'fx.smoke.hintTouch' : 'fx.smoke.hint', { key }));
     }
-    if (sim.smoke >= 1) {
+    // Give a crouched visitor the existing gauge warning before still air ends the attempt.
+    const idleSmoke = 1 - (ESCAPE_IDLE_LIMIT - this.escapeIdle) / ESCAPE_IDLE_WARNING_SECONDS;
+    sim.smoke = Math.max(sim.smoke, Math.min(1, idleSmoke));
+    if (sim.smoke >= 1 || this.stranded(dt)) {
       this.caughtBySmoke = true;
       this.syncCrouchPrompt(false);
       if (retry) flags[retry] = true;
@@ -300,6 +338,34 @@ export class FireController {
       return true;
     }
     return false;
+  }
+
+  /** A collapsed side room can isolate a detour even while the marked corridors stand. */
+  private stranded(dt: number): boolean {
+    const { state, player, world } = this.ctx;
+    const objective = state.state.systems.story?.objective;
+    const room = state.state.flags['interior.room'];
+    const building = state.state.flags['interior.building'];
+    if (!this.sim?.protectedRooms || typeof room !== 'string' || typeof building !== 'string' ||
+        PALACE_ROUTE_ROOMS.has(`${building}/${room}`) || !objective ||
+        (objective.id !== 'k3.festsaal' && objective.id !== 'k3.hinaus') ||
+        objective.x === undefined || objective.z === undefined) {
+      this.routeMissing = false;
+      this.routeCheckIn = 0;
+      return false;
+    }
+    this.routeCheckIn -= dt;
+    if (this.routeCheckIn > 0) return false;
+    this.routeCheckIn = 0.25;
+    const hall = 'B01.2.og-festsaal';
+    const target = objective.id === 'k3.festsaal' ? hall : null;
+    const { x, y, z } = player.position;
+    // The passages use a ground leg to the exit. A doorway reveal can last one room-tracking tick.
+    const missing = this.sim.states.includes('collapsed') && room !== target && !(target === null && room.endsWith('-durchfahrt')) &&
+      (world.spaceAt?.(x, z, y) ?? -1) >= 0 && !world.routeTo?.(objective.x, objective.z, x, z, y, target);
+    const stranded = missing && this.routeMissing;
+    this.routeMissing = missing;
+    return stranded;
   }
 
   private startAudio(): void {

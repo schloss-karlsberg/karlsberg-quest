@@ -1099,6 +1099,7 @@ export default defineSystem({
         ctx.world.collider.overlay = null;
       }
     });
+    ctx.events.on('fire:reset', () => clearFires(ctx));
     ctx.events.on('fire:room', ({ roomId, state }) => setFire(ctx, roomId, state));
     ctx.events.on('story:cue', ({ id, data }) => {
       if (id === 'festsaal:objects') {

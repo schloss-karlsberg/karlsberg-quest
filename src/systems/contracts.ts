@@ -141,6 +141,7 @@ declare module '../core/events' {
     'shift:cancel': Record<string, never>;
     /** The freeze guard (src/core/freeze-guard.ts): a stalled crossing should finish now. */
     'shift:settle': Record<string, never>;
+    'fire:reset': Record<string, never>;
     'fire:room': { roomId: string; state: 'smoke' | 'burning' | 'collapsed' };
     'fire:progress': { t: number };
     'oblivion:progress': { t: number };
