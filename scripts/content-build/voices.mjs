@@ -53,11 +53,12 @@ const dialogue = [
     '1789. Atmen Sie ein. Es riecht nach Kalk und Geld.',
     'Kein Wald. Den hat man erst hinterher gepflanzt.',
   ]),
-  ...group('laub.bark.enter_fire', 'laub', { event: 'bark:enter-fire' }, [
-    'Geduckt. Rauch geht nach oben, Sie gehen nach unten.',
-    'Nicht da lang. Da ist Stroh.',
-    'Das Feuer hat einen Plan. Wir haben einen besseren. Hoffe ich.',
-  ]),
+  say('laub.bark.enter_fire.01', 'laub', 'Geduckt. Rauch geht nach oben, Sie gehen nach unten.', { event: 'bark:enter-fire' }, { once: false }),
+  say('laub.bark.enter_fire.02', 'laub', 'Nicht da lang. Da ist Stroh.', {
+    event: 'bark:enter-fire', chapter: 'k3', beat: 'k3_5',
+    roomId: ['B01.1.eg-kabinett', 'B01.2.og-kabinett', 'B01.1.eg-vestibuel', 'B01.1.eg-prunktreppe'],
+  }, { once: false }),
+  say('laub.bark.enter_fire.03', 'laub', 'Das Feuer hat einen Plan. Wir haben einen besseren. Hoffe ich.', { event: 'bark:enter-fire' }, { once: false }),
   ...group('laub.bark.return', 'laub', { event: 'hub:enter' }, [
     'Wieder im November. Ich mag den November. Im November ist alles, was passieren konnte, schon passiert.',
     'Zurück. Schreiben Sie auf, bevor Sie vergessen. Vergessen geht schneller, als man denkt.',

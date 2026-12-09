@@ -295,7 +295,15 @@
       "speaker": "laub",
       "text_de": "Nicht da lang. Da ist Stroh.",
       "trigger": {
-        "event": "bark:enter-fire"
+        "event": "bark:enter-fire",
+        "chapter": "k3",
+        "beat": "k3_5",
+        "roomId": [
+          "B01.1.eg-kabinett",
+          "B01.2.og-kabinett",
+          "B01.1.eg-vestibuel",
+          "B01.1.eg-prunktreppe"
+        ]
       },
       "once": false
     },
