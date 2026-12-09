@@ -1,13 +1,14 @@
-import { Scene } from 'three';
+import { Mesh, PerspectiveCamera, Scene, ShaderMaterial } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { createInitialState, deserializeState, GameStateStore } from '../src/core/state';
+import { assertGpu } from '../src/render/assertGpu';
 import menagerie from '../src/systems/menagerie';
 
 afterEach(() => { menagerie.dispose(); vi.unstubAllGlobals(); });
 
-function pen() {
+function pen(slope = 50) {
   vi.stubGlobal('document', { createElement: () => ({ style: {}, remove() {} }) });
   vi.stubGlobal('window', { kq: {} });
   const events = new EventBus();
@@ -16,11 +17,11 @@ function pen() {
   const position = { x: 0, y: 0, z: 0 };
   const interact = vi.fn(() => false);
   const ctx = {
-    state, events, era, scene: new Scene(), loop: { tick: 0, time: 0 }, audio: { unlocked: false },
+    state, events, era, scene: new Scene(), camera: new PerspectiveCamera(), loop: { tick: 0, time: 0 }, audio: { unlocked: false },
     settings: { state: { subtitles: false, gentleMode: false } }, t: (key: string) => key,
     ui: { layer: () => ({ append() {} }), hud: { prompt() {} } },
-    player: { position, stats: { lanternLit: false, speed: 0 }, stance: 'stand' }, input: { wasPressed: interact, consumePress: interact },
-    world: { heightAt: () => 0, surfaceAt: () => 'meadow', collider: { enabled: false, solidAt: () => false }, heightfield: { slopeDeg: () => 50 } },
+    player: { position, frozen: false, stats: { lanternLit: false, speed: 0 }, stance: 'stand' }, input: { wasPressed: interact, consumePress: interact },
+    world: { heightAt: () => 0, surfaceAt: () => 'meadow', collider: { enabled: false, solidAt: () => false }, heightfield: { slopeDeg: () => slope } },
   };
   menagerie.init(ctx as unknown as GameContext);
   const step = () => { ctx.loop.tick++; ctx.loop.time += 1 / 60; menagerie.update(1 / 60); };
@@ -34,7 +35,7 @@ function pen() {
     state.replace(deserializeState(snapshot));
     events.emit('save:loaded', { slot: 'manual' });
   };
-  return { events, state, era, position, calmed, flare, hooks, step, miss, interact, load };
+  return { scene: ctx.scene, events, state, era, position, calmed, flare, hooks, step, miss, interact, load };
 }
 
 describe('menagerie encounters', () => {
@@ -137,4 +138,29 @@ describe('menagerie encounters', () => {
     expect(calmed).toHaveBeenCalledTimes(2);
     expect(calmed).toHaveBeenLastCalledWith({ animal: 'cassowary', id: 'bird' });
   });
+});
+
+it('keeps the Kasuar rig finite while the charge moves it', () => {
+  const { events, hooks, scene, step } = pen(0);
+  events.emit('menagerie:spawn', { animal: 'cassowary', id: 'bird', x: 0, z: -13, heading: 0 });
+  hooks.setState('bird', 'charge');
+  const start = hooks.state()[0]!;
+  let movingFrames = 0;
+  for (let frame = 0; frame < 16; frame++) {
+    step();
+    step();
+    const bird = hooks.state()[0]!;
+    if (bird.state === 'charge' && Math.hypot(bird.x - start.x, bird.z - start.z) > 0.1) movingFrames++;
+    for (const dt of [2 / 60, 0]) {
+      menagerie.frame(dt);
+      scene.updateMatrixWorld(true);
+      scene.traverseVisible((object) => {
+        assertGpu('Kasuar draw matrix', object.matrixWorld.elements);
+        assertGpu('Kasuar scale', object.scale.toArray(), 0.001, 10);
+        if (!(object instanceof Mesh) || !(object.material instanceof ShaderMaterial)) return;
+        assertGpu('Kasuar alpha', [object.material.opacity, object.material.uniforms.uFade!.value], 0, 1);
+      });
+    }
+  }
+  expect(movingFrames).toBeGreaterThan(0);
 });

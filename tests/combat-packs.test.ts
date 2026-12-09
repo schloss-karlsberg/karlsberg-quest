@@ -3,12 +3,15 @@
  * surround, the rhythm of the pack's blows, the short Raffschatten dash, the boss reveal and the
  * Gnadenstoß.
  */
+import { InstancedBufferGeometry, Mesh, PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 import k4 from '../content/quests/04-kapitel-4.quests.json';
 import { ELITES, ENEMIES, enemyDef } from '../src/rpg/enemies';
 import { deriveStats } from '../src/rpg/stats';
 import type { EnemyGroupState, QuestFile } from '../src/rpg/types';
 import { eliteIndex, escortsOf, packWorthy } from '../src/systems/combat/packs';
+import { assertGpu } from '../src/render/assertGpu';
+import { CombatVisuals } from '../src/systems/combat/visuals';
 import { telegraphTime, upsertGroup } from '../src/systems/combat/rules';
 import { BOSS_INTRO, CombatSim, type SimEvent, type SimInput, reforms } from '../src/systems/combat/sim';
 
@@ -309,4 +312,50 @@ describe('playtest round 4: fights that ask something', () => {
     expect(evs.filter((e) => e.type === 'immune').length).toBeGreaterThanOrEqual(3);
     expect(evs.some((e) => e.type === 'immuneHint')).toBe(true);
   });
+});
+
+it('keeps Streuner smoke and ember inputs finite through Hetzjagd', () => {
+  const { s, groups } = sim();
+  upsertGroup(groups, { group: 'charge', kind: 'streuner', era: '1793-02', x: 0, z: -13, count: 4, tier: 2 });
+  const player = input();
+  const dt = 1 / 60;
+  s.step(dt, player);
+  const elite = s.live().find((enemy) => enemy.elite)!;
+  // Select Hetzjagd; the authored attack and movement are still run by CombatSim.
+  const attack = elite.def.attacks.find((a) => a.id === 'hetzjagd')!;
+  Object.assign(elite, { attack, windup: attack.telegraph, aim: player, state: 'windup', t: 0 });
+  const visuals = new CombatVisuals();
+  const camera = new PerspectiveCamera();
+  camera.position.set(6, 2, 2);
+  camera.lookAt(0, 0, -8);
+  let chargeFrames = 0;
+  let sprites = 0;
+  try {
+    for (let tick = 0; tick < 120; tick += 2) {
+      s.step(dt, player);
+      s.step(dt, player);
+      if (elite.attack === attack && elite.dash) chargeFrames++;
+      for (const frameDt of [2 * dt, 0]) {
+        visuals.frame({ enemies: [elite], rings: s.rings, projectiles: s.projectiles, camera,
+          viewportH: 360, time: tick * dt, dt: frameDt, frozen: frameDt === 0,
+          heightAt: flat.heightAt, reducedFlash: false, bann: null });
+        visuals.object.updateMatrixWorld(true);
+        visuals.object.traverseVisible((object) => {
+          assertGpu('Streuner draw matrix', object.matrixWorld.elements);
+          if (!(object instanceof Mesh) || !(object.geometry instanceof InstancedBufferGeometry)) return;
+          const geo = object.geometry;
+          for (const [name, attr] of Object.entries(geo.attributes)) {
+            if (!name.startsWith('i')) continue;
+            const values = attr.array.subarray(0, geo.instanceCount * attr.itemSize);
+            assertGpu(name, values, ['iAlb', 'iCol', 'iEm'].includes(name) ? 0 : -Infinity);
+          }
+          if (geo.hasAttribute('iAlb')) sprites += geo.instanceCount;
+        });
+      }
+    }
+    expect(chargeFrames).toBeGreaterThan(0);
+    expect(sprites).toBeGreaterThan(0);
+  } finally {
+    visuals.dispose();
+  }
 });

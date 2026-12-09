@@ -1081,6 +1081,9 @@ Round-4 (polish: set dressing) integration rules:
   story requests and Wegsteine. A numeric refill adds that fraction of a tank up to capacity.
   Hunt updates oil after combat, so the current boss state is available. Dialogue, cinematics,
   stage holds and boss fights pause the drain. Ambient captions and barks leave it running.
+- Pack smoke and muzzle breath are CPU-aged instanced billboards. Publish breath only
+  during its active lifetime, so a presentation that crosses expiry cannot send a
+  negative base through the fractional fade power and upload a non-finite alpha.
 - **Modes** (`modes.ts`, pure): `patrol` (default); `drive` (Ch. 4: arc of hounds 12–20 m behind and
   beside the player, horn from behind / a flank, they give 5 m when you turn back, pushing through
   = soft catch `player:caught {by:'pack', soft:true}`, story curtain "Die Meute hat dich
