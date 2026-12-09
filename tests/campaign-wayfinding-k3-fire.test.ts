@@ -37,6 +37,8 @@ interface Scenario {
   escapeRoom?: string;
   reload?: boolean;
   clockBefore?: string;
+  /** Start this long after the room's scheduled collapse: a slot written on main, route already rubble there. */
+  clockPast?: [string, number];
 }
 
 afterEach(() => {
@@ -223,6 +225,12 @@ async function session() {
       updateFire(0);
     };
     if (scenario.clockBefore && scenario.clockBefore !== SOUTH) approachCollapse(scenario.clockBefore);
+    if (scenario.clockPast) {
+      const [roomId, after] = scenario.clockPast;
+      const roomUnit = fire.units.find((candidate) => candidate.id.endsWith(roomId))!;
+      fire.setClock(roomUnit.collapse! + after);
+      updateFire(0);
+    }
     step(DT);
 
     let detail = '';
@@ -331,6 +339,8 @@ it('keeps the burning palace escapable after slow walks and Continue', { timeout
     { label: 'gallery at 240', waits: [0, 0, 0, 240, 0], crouch: true, choice: 'uhr', escapeRoom: GALLERY, reload: true },
     { label: 'gallery midway', waits: [0, 0, 0, 15, 150], crouch: true, choice: 'nichts', escapeRoom: GALLERY, reload: true },
     { label: 'gallery upright', waits: [0, 0, 0, 0, 45], crouch: false, choice: 'nichts', escapeRoom: GALLERY },
+    { label: 'old slot, south stair fallen', waits: [0, 0, 0, 0, 0], crouch: true, choice: 'dukat', escapeRoom: HALL, clockPast: [SOUTH, 30], reload: true },
+    { label: 'old slot, gallery stair fallen', waits: [0, 0, 0, 0, 0], crouch: true, choice: 'uhr', escapeRoom: GALLERY, clockPast: ['B04.1.eg-treppe-sued', 10], reload: true },
   );
   const results = scenarios.map((scenario) => {
     try {
