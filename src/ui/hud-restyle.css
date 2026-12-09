@@ -1086,4 +1086,9 @@ html[data-kq-reduced-motion] :is(
   html:not([data-kq-touch]) .kqq-banner .kqq-b-title {
     font-size: 22px;
   }
+  /* Pickup lines wrap inside the reading lane under the map instead of running out of it. */
+  html:not([data-kq-touch]) .kq-dock-feed .kqp-line-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
