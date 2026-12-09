@@ -98,7 +98,7 @@ const HUD_BOXES: [string, string][] = [
   ['oil', '.kq-oil:not(.kq-hidden)'],
 ];
 
-test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag', async ({ page }) => {
+test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag', async ({ page }, info) => {
   const errors = trackErrors(page);
   await logicPage(page);
   await boot(page);
@@ -201,6 +201,7 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
     expect(bs.some((b) => b.name.startsWith('vitals'))).toBe(true);
     expect(bs.some((b) => b.name.startsWith('feed'))).toBe(true);
     expect(overlaps(bs), `${vw}×${vh}: ${JSON.stringify(bs)}`).toEqual([]);
+    await info.attach(`progression HUD ${vw}x${vh}`, { body: await page.screenshot(), contentType: 'image/png' });
     await shot(page, `hud-${vw}x${vh}`);
   }
   await page.setViewportSize({ width: 1280, height: 720 });

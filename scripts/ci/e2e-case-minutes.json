@@ -40,7 +40,7 @@
   "chapter-k3.spec.ts › chapter 3 replay from Pause leaves time to accept Peter’s chair quest": 0.1,
   "chapter-k3.spec.ts › chapter 3: Continue on a fresh page restores the Festsaal floor and allows a pickup": 0.2,
   "chapter-k3.spec.ts › chapter 3: the Festsaal fuse runs out → \"nichts\", and the table stays empty": 0.2,
-  "chapter-k3.spec.ts › chapter 4 \"Der Nachmittag\": played through": 0.7,
+  "chapter-k3.spec.ts › chapter 4 \"Der Nachmittag\": played through": 2.4,
   "chapter-k3.spec.ts › the Küchenhof memory gives E to the Naturalienkabinett crates": 0.6,
   "chapter-k4.spec.ts › chapter 4: Der Steinbruch, from the station to the kennel, and the endings": 2.1,
   "chapter-k4.spec.ts › chapter 4: the threats are fair (Steinfraß catch, soft homecoming, the empty lantern)": 0.4,
