@@ -959,6 +959,37 @@ it('waits for the Pikeur’s departure caption before arming the compact Februar
   expect(shifted).not.toHaveBeenCalled();
 });
 
+it('asks before the February return while the defeated Pikeur is still riding off', async () => {
+  // Train 35 play check: his kill counts only when he is gone (about 3.4 s after the defeat).
+  // A hold in that ride used to return at once and close the chapter over open side quests.
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.inventory.clues = ['clue.k2.landremont', 'clue.k2.laterne'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_11' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k2.lichter'], quests: {
+    'q.k2.parforce': { state: 'active', counts: { kalk: 1 }, t: 0 },
+    'q.k2.lichter': { state: 'active', counts: {}, t: 0 },
+  } };
+  const game = await boot(initial);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  Object.assign(window, { innerWidth: 1280 });
+  let leaving = true;
+  game.ctx.combatBossLeaving = () => leaving;
+  const shifted = vi.fn();
+  game.events.on('shift:request', shifted);
+  const step = (frames: number) => { for (let i = 0; i < frames; i++) game.tick(); };
+
+  game.holdShift(true);
+  step(120);
+  expect(shifted).not.toHaveBeenCalled();
+  expect(game.ctx.ui.hud.promptShown()?.text).toContain('Erneut halten');
+  leaving = false;
+  step(30);
+  expect(shifted).not.toHaveBeenCalled();
+  expect(game.ctx.ui.hud.promptShown()).toBeNull();
+});
+
 it('clears the February return confirmation when continuing the same checkpoint', async () => {
   const initial = createInitialState();
   initial.era = '1793-02';
