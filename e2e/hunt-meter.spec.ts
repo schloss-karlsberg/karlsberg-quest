@@ -352,3 +352,69 @@ test('667×375 touch patrol chip clears the resting stick ring', async ({ page }
   await expectHudLayout(page, 'patrol with resting stick at 667×375');
   await info.attach('patrol-stick-667x375', { body: await page.screenshot(), contentType: 'image/png' });
 });
+
+test.describe('touch, widest chip', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 667, height: 375 } });
+
+  test('the widest growl chip stays clear of Kastanie, the stick and the touch buttons', async ({ page }, info) => {
+    test.setTimeout(ciScale(180_000));
+    await boot(page, true);
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.hunt!.setState('suspicious');
+      k.step(1);
+    });
+    expect(await meterState(page)).toMatchObject({ cue: 'growl', label: 'Knurren · 3' });
+    // The crouch growl („Knurren · ducken · {s}“, hunt.meter.growl.crouch) comes with the chapter
+    // patrols on main and is not part of this branch's strings, so the state API cannot produce it
+    // here: the label is set in the DOM. It is about 50 px wider than „Knurren · 3“ (train 34, the
+    // Zwinger patrol at 667×375: the chip ran 13 px under Kastanie).
+    const widest = 'Knurren · ducken · 3';
+    const sizes = [
+      { width: 568, height: 320 }, { width: 667, height: 375 }, { width: 710, height: 400 },
+      { width: 740, height: 360 }, { width: 844, height: 390 },
+    ];
+    // With the growl's caption up (the stick hint steps back, the chip takes the bottom band) and
+    // with the captions cleared (the resting stick hint is back, the chip goes above it).
+    for (const captions of [true, false]) {
+      if (!captions) await page.evaluate(() => document.querySelector('.kq-subtitles')!.replaceChildren());
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
+        await drawOnce(page);
+        const where = `${size.width}×${size.height}, captions=${captions}`;
+        await expect(page.locator('.kq-t-btn.throw'), `the touring player carries chestnuts at ${where}`).toBeVisible();
+        const geometry = await page.evaluate((text) => {
+          const chip = document.querySelector<HTMLElement>('[data-testid="hunt-meter"]')!;
+          chip.querySelector('.kq-court-label')!.textContent = text;
+          const rect = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom) };
+          };
+          const a = chip.getBoundingClientRect();
+          const over: string[] = [];
+          for (const el of document.querySelectorAll('.kq-touch .kq-t-btn, .kq-t-stick, .kq-t-stick-ghost')) {
+            if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+            const b = el.getBoundingClientRect();
+            if (b.width === 0 || b.height === 0) continue;
+            if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+              over.push(`${el.getAttribute('class')} ${JSON.stringify(rect(el))}`);
+          }
+          return { label: chip.querySelector('.kq-court-label')!.textContent, chip: rect(chip),
+            throw: rect(document.querySelector('.kq-t-btn.throw')!), over };
+        }, widest);
+        await info.attach(`widest-growl-chip-${size.width}x${size.height}-captions-${captions}.json`, {
+          body: JSON.stringify(geometry), contentType: 'application/json',
+        });
+        expect(geometry.label).toBe(widest);
+        expect.soft(geometry.over, `chip ${JSON.stringify(geometry.chip)} at ${where}`).toEqual([]);
+        await expectHudLayout(page, `widest growl chip at ${where}`);
+        if (size.width === 667 || size.width === 710) {
+          await info.attach(`widest-growl-chip-${size.width}x${size.height}-captions-${captions}`, {
+            body: await page.screenshot({ timeout: ciScale(60_000) }), contentType: 'image/png',
+          });
+        }
+      }
+    }
+  });
+});
