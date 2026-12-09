@@ -87,3 +87,15 @@ it('keeps every choice out of reach until the hall explanation is credited', () 
   expect(props.offered).toBe('tuergriff');
   expect(props.take('tuergriff')).toBe(true);
 });
+
+it('leaves „Nichts“ at the stair door open while the explanation still runs', () => {
+  const { state, props } = setup();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_4' };
+  props.show([
+    { key: 'tuergriff', x: 0, y: 1.1, z: -1, yaw: 0, floor: 0 },
+    { key: 'nichts', x: 5, y: 1.1, z: -5, yaw: 0, floor: 0 },
+  ]);
+  expect(props.take('tuergriff')).toBe(false);
+  expect(props.take('nichts')).toBe(true);
+  expect(state.state.flags[FESTSAAL_FLAG]).toBe('nichts');
+});

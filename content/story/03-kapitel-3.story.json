@@ -525,6 +525,13 @@
           ]
         },
         {
+          "id": "erklaert-spaet",
+          "when": {
+            "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.took" } }, { "not": { "flag": "festsaal.erklaert" } }, { "timer": 45 }]
+          },
+          "do": [{ "do": "flag", "set": { "festsaal.erklaert": true } }]
+        },
+        {
           "id": "uhr",
           "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "flag": "festsaal.erklaert" }, { "not": { "flag": "festsaal.took" } }] },
           "repeat": true,

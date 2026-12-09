@@ -2427,7 +2427,8 @@ the card slot, and the final echo caption releases the radio.
 
 At the Festsaal, Laub introduces the room before Hanne and Laub explain the choice.
 The props remain in view. Interaction and the choice clock open together after the
-explanation. A saved explanation remains credited on Continue. The escape leads south
+explanation, or after 45 seconds in the hall if the explanation is held up. „Nichts“ at the
+stair door is available at once. A saved explanation remains credited on Continue. The escape leads south
 via the servants’ stair. The first July visit has no ambient fire before the torch scene.
 
 A queued quest banner is relevant for up to ten game seconds. Finishing its first step

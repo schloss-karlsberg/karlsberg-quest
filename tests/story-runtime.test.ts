@@ -4853,6 +4853,24 @@ it('introduces the Festsaal before starting the choice clock', async () => {
   expect(radio.shown()).toEqual(expect.arrayContaining(['laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl']));
 });
 
+it('opens the Festsaal choice after 45 s in the hall even when the explanation is held up', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_4' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  game.events.emit('game:start', { resumed: true });
+  // a long required line holds the radio for the whole minute
+  game.events.emit('dialogue:say', { id: 'marlene.test.backlog', speaker: 'marlene', text: 'Warte.', ms: 120000 });
+  game.state.mutable.flags['interior.room'] = 'B01.2.og-festsaal';
+  game.events.emit('room:enter', { id: 'KB-B01/B01.2.og-festsaal', building: 'KB-B01', roomId: 'B01.2.og-festsaal', name: 'Festsaal' });
+  for (let i = 0; i < 440; i++) game.tick(0.1);
+  expect(game.state.state.flags['festsaal.erklaert']).toBeUndefined();
+  for (let i = 0; i < 20; i++) game.tick(0.1);
+  expect(game.state.state.flags['festsaal.erklaert']).toBe(true);
+  // the 90 s gauge runs from the fallback
+  expect(game.state.state.systems.story?.meters['k3.wahl']?.value).toBeGreaterThan(0);
+});
+
 it('drops an old lost-horn interpretation when the patrol picks up the trail again', async () => {
   const game = await boot(createInitialState(), { campaign: true, reducedMotion: true });
   const radio = game.dialogue();
