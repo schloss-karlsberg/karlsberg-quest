@@ -112,3 +112,15 @@ and the next key press.
   buttons. Check hit targets while the floating stick is moving.
 - [ ] Play Der Hof at 640 × 360 with two or three active quests and follow a lead
   belonging to a later row through a fight.
+
+## Round 25 world and progress
+
+- [x] Put both Orangerie servants, Sultan's mark and the gallery encounter on reachable outdoor approaches. The real-world follower checks the four approaches in `campaign-r25-wayfinding.test.ts`.
+- [x] Make the gallery candle an explicit examination with a page, even after earlier finds. See the Bodenbrett case in `chronik-session.test.ts`.
+- [x] Lead from Hanne to the Quader before Soll. The wayfinding regression resolves the first authored objective through the quest runtime.
+- [x] Move the Lehnstuhl pack out of the solid at (1195, −1097). The placement audit checks its new ground at (1203, −1102).
+- [ ] Rewalk the Bleiche head-on and with a short stop before each drying line. Confirm the moment `k1_0b` starts with voice on, and identify any other tight arrival circles.
+- [ ] Rewalk to the July vestibule from the south with fire and speech active. The geometry test enters the Festsaal from (1297, −1160) via a door.
+- [ ] Hand-check these audit points before moving them. The 1789 Rund clue and Mahnbriefe (1935, 87) and lead (1918, 72) overlap footprints in the park. In 1796 the Baumagazin pact (495, −845) and cart stone (496.5, −822) overlap their scenery. Check the chronicle page (1236, −1186) and trench pack (1240, −1105) against the 1796 ruin geometry.
+- [ ] Hand-play Behalten and the credits, the Steinfresser stoop, the first Steinfresser group and the first Strohmann phase.
+- [ ] Hand-play Kisten, Lehnstuhl, Kabinett and Gruslinge, then take a fresh look at the Kasuar.

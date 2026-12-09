@@ -546,16 +546,16 @@
           "group": "k2.galerie",
           "text_de": "Die Irrlichter vor den Galeriefenstern bannen",
           "where": {
-            "x": 1205,
-            "z": -1205,
+            "x": 1215,
+            "z": -1201,
             "r": 20,
             "era": "1793-02"
           },
           "spawn": [
             {
               "kind": "irrlicht",
-              "x": 1205,
-              "z": -1205,
+              "x": 1215,
+              "z": -1201,
               "era": "1793-02",
               "count": 2,
               "radius": 5,

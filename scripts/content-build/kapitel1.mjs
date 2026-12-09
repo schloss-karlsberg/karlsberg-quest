@@ -45,7 +45,7 @@ const clues = [
     title: 'Kaspars Rock', kind: 'object', at: DZ.coatReach, r: 1.4, era: E, chapter: ch, fiction: true,
     // „Rock nehmen“, and only while Liese has not caught you at her lines (story k1_0b sets `k1.rock.frei`)
     prompt: 'Rock nehmen', pickupReceipt: 'Genommen.', req: { flags: ['k1.rock.frei'] },
-    text: 'Auf der hinteren Leine, zwischen Laken und Hemden, hängt ein dunkelblauer Rock mit Messingknöpfen, an den Ärmeln etwas zu lang. Liese schaut zum Weg. Hinter der zweiten Leine sieht sie dich nicht. (Fiktion: Liese, Kaspar und sein Rock sind erfunden.)',
+    text: 'Auf der hinteren Leine, zwischen Laken und Hemden, hängt ein dunkelblauer Rock mit Messingknöpfen, an den Ärmeln etwas zu lang. Vom Weg aus verdecken die Laken den Rock. (Fiktion: Liese, Kaspar und sein Rock sind erfunden.)',
     facts: ['cx.46'],
   }),
   clue('clue.k1.papier', {
@@ -428,7 +428,7 @@ export const K1_SPOTS = {
   kasuar: [1966, 92],
   festgarten: [1274, -986], // the Orangerie garden south of the Pfeilersaal
   festplaene: [[1282, -971], [1286, -958], [1272, -988]],
-  marken: { diane: [1169, -1636], sultan: [1227, -1466], fanfare: [1264, -1302], rauhreif: [1298, -1016], bijou: [1268, -950] },
+  marken: { diane: [1169, -1636], sultan: [1256, -1460], fanfare: [1264, -1302], rauhreif: [1298, -1016], bijou: [1268, -950] },
 };
 const KS = K1_SPOTS;
 const DOG = { diane: 'Diane', sultan: 'Sultan', fanfare: 'Fanfare', rauhreif: 'Rauhreif', bijou: 'Bijou' };
@@ -574,8 +574,8 @@ const k1Quests = {
         ln('hanne', 'Die Leute sagen Tränenberg zu dem Berg hier. Ob das so heißt, weiß ich nicht. Geweint wird jedenfalls.', { fact: 'cx.09', src: [src('HIB', 'Hobbyseite, Legende, unbelegt')] }),
       ],
       objectives: [
-        { id: 'soll', type: 'talk', npc: 'soll', topic: 'matthes', text_de: 'Den Kanzlisten nach Matthes fragen' },
         { id: 'zeichen', type: 'examine', clue: 'clue.k1.zeichen', text_de: 'Matthes’ Zeichen am Quader bei der Galerie untersuchen' },
+        { id: 'soll', type: 'talk', npc: 'soll', topic: 'matthes', text_de: 'Den Kanzlisten nach Matthes fragen' },
         {
           id: 'buch', type: 'kill', enemy: 'schuldbuch', count: 1, after: ['soll', 'zeichen'],
           text_de: 'Das Schuldbuch am Bauplatz bezwingen',

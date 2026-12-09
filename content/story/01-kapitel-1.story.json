@@ -1009,9 +1009,8 @@
           "do": "npc",
           "op": "spawn",
           "npc": "diener",
-          "room": "B10.1.s-pfeilersaal",
-          "x": 1241.9,
-          "z": -967.1,
+          "x": 1260,
+          "z": -972,
           "era": "1789",
           "chapter": "k1",
           "yaw": 180

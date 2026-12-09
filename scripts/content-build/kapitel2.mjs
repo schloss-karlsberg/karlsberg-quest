@@ -52,9 +52,9 @@ const clues = [
     nouns: ['n.gartenmauer'],
   }),
   clue('clue.k2.soll', {
-    title: 'Kerzenlicht in der Galerie', kind: 'object', at: [1205, -1207], r: 6, era: E, anchor: 'KB-B06', chapter: ch, fiction: true,
+    title: 'Kerzenlicht in der Galerie', prompt: 'Nach der Kerze schauen', kind: 'object', at: [1215, -1207], r: 6, era: E, anchor: 'KB-B06', chapter: ch, fiction: true,
     text: 'Durch die Fenster der Bildergalerie fällt ein einzelnes Kerzenlicht. Drinnen kniet Gottlob Soll am Westende und hebt ein Bodenbrett neben der Falltür des Büchsenmachers an. Er legt ein graues Buch hinein und klopft das Brett mit dem Handballen fest. Er sieht dich nicht.',
-    flags: ['flag.k2_versteck_gesehen'],
+    flags: ['flag.k2_versteck_gesehen'], req: { flags: ['quest.q.k2.bodenbrett.lichter'] },
   }),
   clue('clue.k2.warnung', {
     title: 'Erinnerung: Die Warnung', kind: 'echo', room: KAB, r: 6, era: E, chapter: ch, fiction: true,
@@ -330,7 +330,7 @@ const spawn = (kind, [x, z], count, radius, extra = {}) => ({ kind, x, z, era: E
 export const K2_SPOTS = {
   allee: [1415, -815], // the optional hounds hold east of the marker route
   wachhaus: [1182, -1122], // in front of the north guardhouse KB-B38
-  galerie: [1205, -1205], // under the gallery windows (KB-B06)
+  galerie: [1215, -1201], // under the gallery windows (KB-B06)
   lichter: [[1138, -931], [1040, -902], [1232, -872]], // the lights on the slope below the Orangerie
   kisten: [[1304, -992], [1312, -1000], [1292, -1006], [1320, -984]], // Orangeriehof, the loading yard
   kistenhof: [1310, -995],

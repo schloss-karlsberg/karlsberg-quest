@@ -326,7 +326,7 @@
       "kind": "object",
       "text_de": "Durch die Fenster der Bildergalerie fällt ein einzelnes Kerzenlicht. Drinnen kniet Gottlob Soll am Westende und hebt ein Bodenbrett neben der Falltür des Büchsenmachers an. Er legt ein graues Buch hinein und klopft das Brett mit dem Handballen fest. Er sieht dich nicht.",
       "where": {
-        "x": 1205,
+        "x": 1215,
         "z": -1207,
         "radius": 6,
         "era": "1793-02",
@@ -337,7 +337,13 @@
           "flag.k2_versteck_gesehen"
         ]
       },
+      "requires": {
+        "flags": [
+          "quest.q.k2.bodenbrett.lichter"
+        ]
+      },
       "fiction": true,
+      "prompt_de": "Nach der Kerze schauen",
       "chapter": "k2"
     },
     {

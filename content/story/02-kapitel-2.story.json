@@ -174,7 +174,7 @@
         { "do": "flag", "set": { "k2.patrol_clear": null }, "onResume": false },
         { "do": "quest", "op": "offer", "id": "q.k2.spur", "onResume": true },
         { "do": "item", "item": "item.stab.esche", "quiet": true },
-        { "do": "npc", "op": "spawn", "npc": "diener", "x": 1268, "z": -950, "era": "1793-02", "chapter": "k2", "yaw": 200 },
+        { "do": "npc", "op": "spawn", "npc": "diener", "x": 1294, "z": -986, "era": "1793-02", "chapter": "k2", "yaw": 200 },
         { "do": "anchor", "to": "1793-02", "x": 1680, "z": -400, "r": 30 },
         {
           "do": "objective",

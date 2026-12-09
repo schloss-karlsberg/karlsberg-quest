@@ -602,17 +602,17 @@
       ],
       "objectives": [
         {
+          "id": "zeichen",
+          "type": "examine",
+          "clue": "clue.k1.zeichen",
+          "text_de": "Matthes’ Zeichen am Quader bei der Galerie untersuchen"
+        },
+        {
           "id": "soll",
           "type": "talk",
           "npc": "soll",
           "topic": "matthes",
           "text_de": "Den Kanzlisten nach Matthes fragen"
-        },
-        {
-          "id": "zeichen",
-          "type": "examine",
-          "clue": "clue.k1.zeichen",
-          "text_de": "Matthes’ Zeichen am Quader bei der Galerie untersuchen"
         },
         {
           "id": "buch",
@@ -1419,16 +1419,16 @@
           "text_de": "Sultans Marke (auf der Nordterrasse)",
           "place": [
             {
-              "x": 1227,
-              "z": -1466,
+              "x": 1256,
+              "z": -1460,
               "era": "1789"
             }
           ],
           "spawn": [
             {
               "kind": "streuner",
-              "x": 1227,
-              "z": -1466,
+              "x": 1256,
+              "z": -1460,
               "era": "1789",
               "count": 1,
               "radius": 3,

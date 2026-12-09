@@ -1,0 +1,160 @@
+import { expect, it } from 'vitest';
+import tourStory from '../content/story/00-tour.story.json';
+import k4Story from '../content/story/04-kapitel-4.story.json';
+import k3 from '../content/quests/03-kapitel-3.quests.json';
+import k4 from '../content/quests/04-kapitel-4.quests.json';
+import k1 from '../content/quests/01-kapitel-1.quests.json';
+import k2 from '../content/quests/02-kapitel-2.quests.json';
+import k1Story from '../content/story/01-kapitel-1.story.json';
+import k3Story from '../content/story/03-kapitel-3.story.json';
+import k2Story from '../content/story/02-kapitel-2.story.json';
+import { PICKUP_REACH } from '../src/systems/progression';
+import type { Era } from '../src/core/era';
+import { ERA_INFO } from '../src/core/era';
+import { PLAYER_RADIUS } from '../src/player/player';
+import { roomForGoal } from './campaign-wayfinding-fixture';
+import type { Beat } from '../src/systems/story/types';
+import type { QuestFile } from '../src/rpg/types';
+import { objectiveTarget } from '../src/systems/quests/wayfinding';
+import { authoredMarker, clues, follow, grounds, inRange, placements, talkRange } from './campaign-wayfinding-fixture';
+
+it.each([
+  { story: k1Story, era: '1789', from: { x: 1221, z: -993 } },
+  { story: k2Story, era: '1793-02', from: clues.get('clue.k2.orangerie')!.where },
+] as const)('leads directly outdoors to the $era Orangerie servant', ({ story, era, from }) => {
+  const giver = placements(story).find((p) => p.npc === 'diener' && p.era === era)!;
+  const target = { x: giver.x!, z: giver.z!, room: giver.room ?? null, r: 2.5 };
+  const world = grounds(era, true);
+  expect(target.room, 'The servant stands on the loading route').toBeNull();
+  const result = follow(world, from, target, talkRange(target));
+  expect(result.reached && result.valid, result.trace).toBe(true);
+});
+
+it('places the Bodenbrett encounter and its candle together on the window side of the gallery', () => {
+  const quest = (k2 as QuestFile).quests.find((q) => q.id === 'q.k2.bodenbrett')!;
+  const candle = clues.get('clue.k2.soll')!.where;
+  const [spawn] = quest.objectives[0]!.spawn!;
+  const world = grounds('1793-02', true);
+  // The picture gallery has its windows on the south face (the room catalogue).
+  expect(candle.z).toBeGreaterThan(-1210);
+  expect(spawn!.z).toBeGreaterThan(-1210);
+  expect(candle.x).toBeGreaterThan(1210);
+  expect(spawn!.x).toBeGreaterThan(1210);
+  expect(Math.hypot(spawn!.x - candle.x, spawn!.z - candle.z)).toBeLessThan(12);
+  for (const point of [spawn!, candle]) {
+    expect(world.collider.footprintAt(point.x, point.z)).toBe(-1);
+  }
+  const result = follow(world, { x: 1212, z: -1117 }, { ...candle, room: null, r: 4 });
+  expect(result.reached && result.valid, result.trace).toBe(true);
+});
+
+it('leads from Hanne to the quader before sending the player back to Soll', () => {
+  const q = (k1 as QuestFile).quests.find((quest) => quest.id === 'q.k1.lohn')!;
+  const clue = clues.get('clue.k1.zeichen')!;
+  const target = objectiveTarget(q, q.objectives[0]!, {
+    era: '1789', player: clue.where, npc: () => null, pickups: () => [],
+    clue: (id) => id === clue.id ? { ...clue.where, r: clue.where.radius, eras: ['1789'] } : null,
+  });
+  expect(target).toMatchObject({ x: clue.where.x, z: clue.where.z, kind: 'clue' });
+});
+
+it('leads along the open terrace to Sultan’s mark', () => {
+  const quest = (k1 as QuestFile).quests.find((q) => q.id === 'q.k1.hundenamen')!;
+  const target = { ...quest.objectives.find((o) => o.id === 'sultan')!.place![0]!, room: null, r: PICKUP_REACH };
+  const world = grounds('1789', true);
+  const approach = { x: 1256, z: -1530 };
+  const walked = follow(world, approach, target, inRange(target, PICKUP_REACH));
+  expect(walked.reached && walked.valid, walked.trace).toBe(true);
+  expect(world.collider.footprintEntry(approach.x, approach.z, target.x, target.z)).toBeNull();
+});
+
+it('leads to the Festsaal from south of the palace through a door', () => {
+  const beat = k3Story.beats.find((beat) => beat.id === 'k3_3')! as Beat;
+  const marker = authoredMarker(beat, 'k3.festsaal', 'k3');
+  const world = grounds('1793-07', true);
+  const walked = follow(world, { x: 1297, z: -1160 }, { ...marker, room: 'B01.2.og-festsaal' });
+  expect(walked.reached && walked.valid, walked.trace).toBe(true);
+  expect(walked.entranceLegs.length, walked.trace).toBeGreaterThan(0);
+});
+
+type Point = { x: number; z: number; room?: string; era?: Era };
+type Placement = Point & { id: string; text?: string; type: 'spawn' | 'pickup' | 'giver' | 'clue' | 'lead' };
+
+function authoredActions(node: unknown): Record<string, unknown>[] {
+  if (Array.isArray(node)) return node.flatMap(authoredActions);
+  if (!node || typeof node !== 'object') return [];
+  const obj = node as Record<string, unknown>;
+  return [...('do' in obj && typeof obj.do === 'string' ? [obj] : []), ...Object.values(obj).flatMap(authoredActions)];
+}
+
+it('audits authored campaign placements against the shipped rooms and footprint collision', () => {
+  const points: Placement[] = [];
+  for (const [story, file] of [[tourStory, null], [k1Story, k1], [k2Story, k2], [k3Story, k3], [k4Story, k4]] as const) {
+    const defaultEra = story.chapter === 'tour' ? 'today' : story.era as Era;
+    const quests = (file as QuestFile | null)?.quests ?? [];
+    const givers = new Set(quests.flatMap((quest) => 'npc' in quest.giver ? [quest.giver.npc] : []));
+    for (const action of authoredActions(story)) {
+      if (typeof action.x !== 'number' || typeof action.z !== 'number') continue;
+      const point = { x: action.x, z: action.z, era: (action.era ?? defaultEra) as Era, room: action.room as string | undefined };
+      if (action.do === 'npc' && action.op === 'spawn' && givers.has(String(action.npc))) {
+        points.push({ ...point, id: `${story.chapter}.${action.npc}`, type: 'giver' });
+      } else if (action.do === 'objective') {
+        points.push({ ...point, id: String(action.id), type: 'lead', text: String(action.text) });
+      } else if (action.do === 'loot' || action.do === 'enemy') {
+        points.push({ ...point, id: String(action.id ?? action.item ?? action.kind), type: action.do === 'loot' ? 'pickup' : 'spawn' });
+      }
+    }
+    for (const quest of quests) for (const objective of quest.objectives) {
+      const id = `${quest.id}.${objective.id}`;
+      const era = (quest.era ?? defaultEra) as Era;
+      for (const point of objective.spawn ?? []) points.push({ ...point, era: (point.era ?? era) as Era, id, type: 'spawn', text: objective.text_de });
+      for (const point of objective.place ?? []) points.push({ ...point, era: (point.era ?? era) as Era, id, type: 'pickup', text: objective.text_de });
+      if (objective.where) points.push({ ...objective.where, era: (objective.where.era ?? era) as Era, id, type: 'lead', text: objective.text_de });
+      const clue = clues.get(objective.clue ?? '');
+      if (clue && clue.where.anchor !== 'portable') {
+        const { anchor, x, z } = clue.where;
+        points.push({ x, z, era, room: anchor?.match(/B\d+[a-z]?\.\d+\.[\w-]+$/)?.[0], id, type: 'clue', text: objective.text_de });
+      }
+    }
+  }
+
+  const findings = new Set<string>();
+  for (const era of new Set(points.map((point) => point.era!))) {
+    if (ERA_INFO[era].palace === 'hidden') continue;
+    const world = grounds(era, true);
+    for (const point of points.filter((point) => point.era === era)) {
+      const footprint = world.collider.footprintAt(point.x, point.z);
+      const room = world.collider.enabled || point.room ? roomForGoal(world, point) : undefined;
+      const label = `${era} ${point.type} ${point.id} (${point.x}, ${point.z})`;
+      if (footprint < 0 && !room) {
+        if (world.collider.hits(point.x, point.z, PLAYER_RADIUS)) findings.add(`${label}: overlaps a solid`);
+        continue;
+      }
+      if (!room) {
+        if (world.collider.enabled || world.collider.keep.has(footprint)) findings.add(`${label}: footprint without a room`);
+        continue;
+      }
+      if (/vor den Galeriefenstern|durchs Fenster/i.test(point.text ?? '')) {
+        findings.add(`${label}: outdoor instruction in ${room.roomId}`);
+      }
+      if (world.walkingPlan?.rooms.some((entry) => entry.index === room.index && entry.kind === 'passage')) continue;
+      const door = world.routeTo?.(point.x, point.z, 1330, -1080, world.heightAt(1330, -1080), room.roomId);
+      if (!door) findings.add(`${label}: no exterior approach to ${room.roomId}`);
+    }
+  }
+  // Follow-up approaches needing a hand check are kept with their coordinates in TASK-245.
+  // Limit this list to existing findings so a newly misplaced objective still fails the audit.
+  const followUp = [
+    '1789 clue q.k1.karlslust.rund (1935, 87): footprint without a room',
+    '1789 lead k1.zaehlen (1918, 72): footprint without a room',
+    '1789 spawn mahnbrief (1935, 87): footprint without a room',
+    '1796 clue q.k4.baumagazin.pacht (495, -845): overlaps a solid',
+    '1796 clue q.k4.baumagazin.stein (496.5, -822): overlaps a solid',
+    '1796 lead q.k4.baumagazin.pacht (495, -845): overlaps a solid',
+    '1796 lead q.k4.baumagazin.stein (496.5, -822): overlaps a solid',
+    '1796 lead q.k4.zeichen.krumen (1240, -1105): overlaps a solid',
+    '1796 pickup q.k4.steinplatz.seite (1236, -1186): overlaps a solid',
+    '1796 spawn q.k4.zeichen.krumen (1240, -1105): overlaps a solid',
+  ];
+  expect([...findings].filter((finding) => !followUp.includes(finding)).sort()).toEqual([]);
+});

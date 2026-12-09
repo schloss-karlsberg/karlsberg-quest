@@ -831,3 +831,22 @@ it('measures the authored runtime durations of long echoes in chapters 1–4', (
   expect(Object.keys(durations)).toEqual(expect.arrayContaining(['clue.k2.wache', 'clue.k3.galerie', 'clue.k4.karren']));
   if (process.env.KQ_R22_REPORT) console.log(durations);
 });
+
+it('opens the Bodenbrett candle page after an explicit examine even with earlier Chronik finds', () => {
+  const { ctx, state, pressed, prompt } = setup();
+  const id = 'clue.k2.soll';
+  const clue = ctx.content.clues.get(id)!;
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_11' };
+  state.mutable.flags['quest.q.k2.bodenbrett.lichter'] = 2;
+  state.mutable.inventory.clues.push('clue.k2.wachbuch');
+  ctx.questClueActive = (target) => target === id;
+  ctx.player.position.set(clue.where.x, 0, clue.where.z);
+  ctx.ui.hud.prompt('Q', 'Rückkehr zur Quelle', 'return-deadline', { low: true });
+  chronik.update(1 / 60, ctx);
+  expect(state.state.inventory.clues).not.toContain(id);
+  expect(prompt).toHaveBeenLastCalledWith('E', 'Nach der Kerze schauen', 'chronik', { objective: true });
+  pressed.mockImplementationOnce((action) => action === 'listen');
+  chronik.update(1 / 60, ctx);
+  expect(state.state.inventory.clues).toContain(id);
+  expect(ctx.ui.cards.modal).toHaveBeenCalledExactlyOnceWith(`clue:${id}`, expect.any(Function), expect.any(Function));
+});
