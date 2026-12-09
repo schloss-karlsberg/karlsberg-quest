@@ -44,7 +44,8 @@ export function bossOpeningTime(phase: number, dodged: boolean): number {
   return BOSS_OPENING.seconds[phase - 1]! + (dodged ? BOSS_OPENING.dodgeBonus : 0);
 }
 
-export function bossOpeningVisible(b: { state: string; exposed: number; sealOpen: number }): boolean {
+export function bossOpeningVisible(b: { state: string; exposed: number; sealOpen: number; knotClosed?: boolean }): boolean {
+  if (b.knotClosed) return false;
   return b.exposed > 0 || (b.sealOpen > 0 && b.state !== 'roar' && b.state !== 'intro' && b.state !== 'dissolve');
 }
 
