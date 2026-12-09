@@ -11,7 +11,8 @@ By contributing you agree that your code and texts are released under the MIT Li
 [`.mc/tasks/`](.mc/tasks/) (MissionControl: `mc list tasks --open --tag community`,
 or just read the Markdown files). With Claude Code or Codex, say "I want to contribute" or run
 `/contribute`: the `contribute` skill (`.claude/skills/contribute/`, `.agents/skills/contribute/`)
-lists them and guides you through plan, implementation and pull request. Agents also read
+lists the ones nobody has claimed yet, claims yours with a draft pull request when you start, and
+guides you through plan, implementation and pull request. Agents also read
 [`AGENTS.md`](AGENTS.md).
 
 ## Setup
@@ -90,8 +91,9 @@ Live activation of the branch rules is tracked in TASK-098.
 
 **As an outside contributor, this is all you do:**
 
-1. Open the pull request against `main` with a Conventional Commits title (see below). Open it as
-   a draft while you are still working on it.
+1. Open the pull request against `main` with a Conventional Commits title (see below), as a
+   draft as soon as you start a task. The draft names the task (`Task: TASK-00X`) and claims it, so
+   nobody else picks it; closing it releases the task. Mark it ready for review when you are done.
 2. Wait for the checks. On your first pull request a maintainer has to approve the workflows
    before they run. Fork pull requests get the full merge suite and its separate early "Quick
    browser checks" result.
@@ -132,9 +134,11 @@ Pull requests from forks run the full suite anyway.
   admins can merge one pull request past these rules. That exists for the release pull request:
   the Actions bot opens it, so its workflows wait for "Approve workflows to run". Agents never use
   it (`gh pr merge --admin` is off limits).
-- **Few open pull requests.** Bundle related changes into one pull request. Open a pull request
-  when it is ready for review, and as a draft before that. About five agent pull requests are open
-  at once at most: before you open another, get an open one merged by reviewing it.
+- **Few open pull requests.** Bundle related changes into one pull request. Starting a task opens
+  a draft pull request that claims it; it is marked ready for review at the end. About five agent
+  pull requests are ready for review at once at most. Claim drafts don't count, but each
+  contributor or session holds one claim at a time. Before you mark another one ready, get an open
+  one merged by reviewing it.
 - **A pile of ready pull requests** goes in as one train. Branch `integrate/<name>` from
   `origin/main`, merge each reviewed head with `scripts/release/train-merge.sh <N> [<head-sha>]`,
   resolve the seams, run the four gates, push, and open one pull request from that branch. It is
@@ -488,7 +492,8 @@ docs(release): how to cut a release
 ## Pull requests
 
 - Open pull requests against `main`, with a Conventional Commits title (see above). Bundle related
-  changes into one pull request, and open it as a draft until it is ready for review.
+  changes into one pull request. Open it as a draft when you start the task (it claims the task)
+  and mark it ready for review when you are done.
 - "How a pull request merges" says what happens next: checks, review, the merge queue.
 - Fill in the pull request template: gates, asset credits, FIKTION labels.
 - For bugs, include the browser, GPU and URL flags, and if you can, the F8 note from the game.
