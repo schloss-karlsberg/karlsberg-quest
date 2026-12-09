@@ -296,11 +296,13 @@ it('plays an approaching tour remark only once and only in its authored beat', a
   expect(seen).toEqual([remark.id, spring.id]);
 });
 
-it('unlocks the spring codex receipt when the visitor looks back on the Weiher leg', async () => {
+it('links the Weiher look-back, the brook and the arrival to the real tour places', async () => {
   const game = await boot(createInitialState(), { withChronik: true });
   const player = installVisitor(game);
   const radio = game.dialogue();
   const unlocked = vi.fn();
+  const toast = vi.fn();
+  Object.assign(game.ctx.ui, { toast });
   game.events.on('codex:unlocked', unlocked);
   radio.goto('tour', 't14');
   player.teleport(944, -850);
@@ -310,9 +312,23 @@ it('unlocks the spring codex receipt when the visitor looks back on the Weiher l
   expect(unlocked).not.toHaveBeenCalled();
   player.yaw = Math.PI / 2;
   game.tick(0.1);
-  game.tick(2);
-  expect(unlocked).toHaveBeenCalledExactlyOnceWith({ factId: 'cx.41', noXp: true });
+  expect(unlocked.mock.calls).toEqual([[{ factId: 'rm.08', noXp: true }]]);
   expect(radio.state().beat).toBe('t14');
+
+  player.teleport(1013.9, -867.5);
+  player.yaw = Math.PI;
+  game.events.emit('walk:remark', { npc: 'imhoff', id: 'mats.t.walk.quelle-wasser' });
+  game.tick(0.1);
+  expect(toast.mock.calls.map(([text]) => text)).not.toContain('Hier fließt der Karlsbergbach zum Weiher hinab.');
+  player.yaw = Math.atan2(1013.9 - 1039, -867.5 + 849);
+  game.tick(0.1);
+  expect(toast.mock.calls.map(([text]) => text)).toContain('Hier fließt der Karlsbergbach zum Weiher hinab.');
+
+  game.events.emit('npc:arrived', { npc: 'imhoff', route: 'p-fuehrung', at: 'quelle', skipped: false });
+  game.tick(0.1);
+  radio.flush();
+  expect(radio.state().beat).toBe('t15');
+  expect(unlocked.mock.calls).toEqual([[{ factId: 'rm.08', noXp: true }], [{ factId: 'cx.41', noXp: true }]]);
 });
 
 it('finishes the Abschied card before speaking the actual automatic quest turn-in', async () => {

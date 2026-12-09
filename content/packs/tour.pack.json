@@ -37,7 +37,7 @@
       "trigger": { "event": "walk:remark", "id": "solld.t.walk.quelle-fund", "chapter": "tour", "beat": "t14" }, "once": true },
     { "id": "imhoff.t.walk.quelle-messstab", "speaker": "imhoff", "text_de": "Pass gut auf Marlenes Messstab auf. Den will sie beim Fest heil zurück.",
       "trigger": { "event": "walk:remark", "id": "imhoff.t.walk.quelle-messstab", "chapter": "tour", "beat": "t14" }, "once": true },
-    { "id": "mats.t.walk.quelle-wasser", "speaker": "mats", "text_de": "Ich hör schon Wasser! Sind wir gleich da?",
+    { "id": "mats.t.walk.quelle-wasser", "speaker": "mats", "text_de": "Da unten plätschert es. Seht ihr den Bach?",
       "trigger": { "event": "walk:remark", "id": "mats.t.walk.quelle-wasser", "chapter": "tour", "beat": "t14" }, "once": true },
     { "id": "imhoff.t.walk.quelle-kurve", "speaker": "imhoff", "text_de": "Gleich hinter der Kurve kommt die Quelle. Dann habt ihr es geschafft.",
       "trigger": { "event": "walk:remark", "id": "imhoff.t.walk.quelle-kurve", "chapter": "tour", "beat": "t14" }, "once": true },

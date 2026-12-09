@@ -494,9 +494,18 @@
             { "facing": { "x": 897.2, "z": -845.3, "within": 35 } }
           ] },
           "do": [
-            { "do": "cue", "id": "codex:unlock", "data": { "fact": "cx.41" } },
-            { "do": "toast", "text": "Neu im Codex: Die Karlsbergquelle.", "ms": 3400, "receipt": true }
+            { "do": "cue", "id": "codex:unlock", "data": { "fact": "rm.08" } },
+            { "do": "toast", "text": "Neu im Codex: Weiher und Damm.", "ms": 3400, "receipt": true }
           ]
+        },
+        {
+          "id": "blick-zum-bach",
+          "when": { "all": [
+            { "event": "walk:remark", "match": { "id": "mats.t.walk.quelle-wasser" } },
+            { "enter": { "x": 1039, "z": -849, "r": 36, "era": "today" } },
+            { "facing": { "x": 1039, "z": -849, "within": 40 } }
+          ] },
+          "do": [{ "do": "toast", "text": "Hier fließt der Karlsbergbach zum Weiher hinab.", "ms": 3400, "receipt": true }]
         }
       ],
       "complete": { "event": "npc:arrived", "match": { "npc": "imhoff", "at": "quelle" } }
@@ -505,6 +514,8 @@
       "id": "t15",
       "title_de": "Station 4: an der Karlsbergquelle",
       "enter": [
+        { "do": "cue", "id": "codex:unlock", "data": { "fact": "cx.41" } },
+        { "do": "toast", "text": "Neu im Codex: Die Karlsbergquelle.", "ms": 3400, "receipt": true, "onceFlag": "tour.quelle.receipt" },
         { "do": "flag", "set": { "tour.aufbruch": null } },
         { "do": "npc", "op": "despawn", "npc": "marlene" },
         { "do": "npc", "op": "gather", "group": "fuehrung", "around": "imhoff" },
