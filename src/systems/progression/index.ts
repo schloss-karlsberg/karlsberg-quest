@@ -429,6 +429,9 @@ class Progression {
     if (!ctx.player.flying) {
       for (const p of this.core.pickups()) {
         if (!this.shown(p)) continue;
+        // A drop saved on the wrong storey before the stair landing fix waits until the choice is over.
+        if (p.drop && !p.room && ctx.state.state.systems.story?.beat === 'k3_4' &&
+          ctx.state.state.flags['interior.room'] === 'B01.2.og-festsaal') continue;
         const d = Math.hypot(pl.x - p.x, pl.z - p.z);
         if (this.core.room(p.item) <= 0) {
           // A full stack offers no prompt (two of them flickered in the palace, round 25); the

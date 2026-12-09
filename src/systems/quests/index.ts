@@ -123,7 +123,7 @@ export const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k4.steinplatz', QUARRY_RETRY_STEPS],
 ]);
 const STORY_TRACKER_STEPS = new Set([
-  'k1.rock.caught', ...KARLSLUST_STEPS.keys(), ...[...SCRIPTED_ROUTE_STEPS.values()].flatMap((ids) => [...ids]),
+  'k1.rock.caught', 'k3.wahl', ...KARLSLUST_STEPS.keys(), ...[...SCRIPTED_ROUTE_STEPS.values()].flatMap((ids) => [...ids]),
 ]);
 
 /** Rough reading time of a spoken line (game seconds). */
@@ -1158,6 +1158,9 @@ class QuestRuntime {
       if (first?.type === 'kill') {
         const living = this.targetOf(q, first, deps);
         if (living?.liveEnemy) return { quest: q, obj: first, target: living, label: first.text_de };
+      }
+      if (q.id === 'q.k3.festsaal' && so?.id === 'k3.wahl' && first?.id === 'wahl') {
+        return { quest: q, obj: first, target: null, label: so.text, story: so };
       }
       if (so?.id && SCRIPTED_ROUTE_STEPS.get(q.id)?.has(so.id)) {
         const step = storyLead(q, first ?? null);

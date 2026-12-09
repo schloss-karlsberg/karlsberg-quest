@@ -413,11 +413,13 @@ export class ProgressionCore {
     this.env.emit('loot:drop', { x: e.x, z: e.z, era: e.era, items, from: e.kind });
     const out: PlacedPickup[] = [];
     items.forEach((it, i) => {
-      const at = dropSpot(e.x, e.z, i, n);
-      const p: PlacedPickup = { id: `drop.${n}.${i}`, item: it.item, count: it.count, x: at.x, z: at.z, era: e.era, drop: true };
+      const origin = e.dropAt ?? e;
+      const at = dropSpot(origin.x, origin.z, i, n);
+      const p: PlacedPickup = { id: `drop.${n}.${i}`, item: it.item, count: it.count, era: e.era, drop: true,
+        ...(e.dropAt && { y: e.dropAt.y, room: e.dropAt.room }), ...at };
       this.place(p);
       out.push(p);
-      this.env.emit('loot:place', { id: p.id, item: p.item, x: p.x, z: p.z, era: p.era, count: p.count });
+      this.env.emit('loot:place', { ...p });
     });
     return out;
   }

@@ -327,6 +327,20 @@ describe('loot', () => {
     expect(ordinary.core.pickups().length).toBeGreaterThan(0);
   });
 
+  it('places stair loot on its room’s landing instead of beside the upstairs player', () => {
+    const t = setup();
+    const glutling = ENEMIES.find((e) => e.id === 'glutling')!;
+    const dropAt = { x: 1258.4, y: 346.2, z: -1126, room: 'B01.1.eg-vestibuel' };
+    const drops = Array.from({ length: 16 }, (_, i) => t.core.enemyKilled({
+      ...kill(`glutling-${i}`), kind: 'glutling', x: 1265.65, z: -1125.1, era: '1793-07', dropAt,
+    }, glutling)).flat();
+    expect(drops.length).toBeGreaterThan(0);
+    for (const drop of drops) {
+      expect(drop).toMatchObject({ y: dropAt.y, room: dropAt.room });
+      expect(Math.hypot(drop.x - dropAt.x, drop.z - dropAt.z)).toBeLessThan(3);
+    }
+  });
+
   it('enemy:killed → loot:drop then one loot:place per item; bad-luck protection guarantees a drop', () => {
     const t = setup();
     let drops: ReturnType<typeof t.core.enemyKilled> = [];

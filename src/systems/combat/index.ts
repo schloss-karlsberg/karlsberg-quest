@@ -1298,7 +1298,10 @@ class Combat {
         const g = this.slice().groups[e.group];
         // an escort that drifted off after its pack was not undone by anyone: no fact to report
         if (e.escort && ev.by === 'env') break;
-        this.emit('enemy:killed', { id: e.id, group: e.group, kind: e.kind, x: e.x, z: e.z, era: ctx.era.current, boss: e.boss, by: ev.by === 'skill' || ev.by === 'hazard' ? 'heavy' : ev.by, ...(g?.quest ? { quest: g.quest } : {}), ...(g?.objective ? { objective: g.objective } : {}), ...(e.escort ? { escort: true } : {}) });
+        const stairLoot = (g?.quest === 'q.k3.festsaal' && g.objective === 'glut') ||
+          (e.escort && e.group === 'q.k3.festsaal.glut+escort');
+        const dropAt = stairLoot ? { x: 1258.4, y: 346.2, z: -1126, room: 'B01.1.eg-vestibuel' } : undefined;
+        this.emit('enemy:killed', { id: e.id, group: e.group, kind: e.kind, x: e.x, z: e.z, era: ctx.era.current, boss: e.boss, by: ev.by === 'skill' || ev.by === 'hazard' ? 'heavy' : ev.by, ...(g?.quest ? { quest: g.quest } : {}), ...(g?.objective ? { objective: g.objective } : {}), ...(e.escort ? { escort: true } : {}), ...(dropAt ? { dropAt } : {}) });
         // escorts give XP too; nothing for what drifted off or burst by itself
         // …but nothing for what a Rufer called out of the fog (no farming a caller)
         if ((!e.add || e.escort) && !e.called && ev.by !== 'env' && e.def.xp > 0) this.emit('xp:grant', { amount: Math.round(e.def.xp), reason: `enemy:${e.kind}`, x: e.x, z: e.z });
