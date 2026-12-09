@@ -1471,9 +1471,10 @@ class StoryRuntime {
         ctx.events.emit('xp:grant', { amount: a.amount, reason: a.reason ?? `story:${s.chapter ?? ''}`, ...(a.label ? { label: a.label } : {}) });
         return;
       case 'item': {
-        const g: { item: string; count?: number; reason: string; quiet?: boolean } = { item: a.item, reason: `story:${s.chapter ?? ''}` };
+        const g: GameEvents['item:grant'] = { item: a.item, reason: `story:${s.chapter ?? ''}` };
         if (a.count !== undefined) g.count = a.count;
         if (a.quiet) g.quiet = true;
+        if (a.receipt) g.announce = true;
         ctx.events.emit('item:grant', g);
         return;
       }

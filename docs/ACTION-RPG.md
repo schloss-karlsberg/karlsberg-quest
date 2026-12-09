@@ -2466,3 +2466,6 @@ empty gauge. The escape still uses the normal fire rates.
 The standing instructions at the Quelle carry the visitor from the completed
 chapter into the next. After the final horn note, the instruction asks the
 visitor to hear Jost out.
+
+The Festsaal handle’s receipt names its equipment slot or the bag. A reward
+that partly fits names the amount taken and the overflow together on one row.

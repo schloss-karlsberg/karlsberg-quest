@@ -1,7 +1,9 @@
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
+import chapter from '../content/story/03-kapitel-3.story.json';
 import { LEVEL_XP } from '../src/rpg/stats';
+import type { StoryFile } from '../src/systems/story/types';
 import progression from '../src/systems/progression';
 import { installProgressionPages } from '../src/systems/progression/pages';
 import { explorationSession } from './exploration-fixture';
@@ -57,7 +59,7 @@ function boot() {
   } as unknown as GameContext;
   progression.init(ctx);
   progression.attachDebug(window.kq!);
-  return { state, events, player, pause, speech, cinematic, modals, hooks: window.kq!.progression! };
+  return { state, events, player, pause, speech, cinematic, modals, toast: ctx.ui.toast, hooks: window.kq!.progression! };
 }
 
 it('shows only the running total for a single chestnut picked up on the tour', () => {
@@ -65,6 +67,16 @@ it('shows only the running total for a single chestnut picked up on the tour', (
   hooks.grant('item.kastanie', 1);
   hooks.grant('item.kastanie', 1);
   expect(feed).toHaveBeenLastCalledWith('item', '+ Kastanie', expect.anything(), '(2)');
+});
+
+it.each([[false, 'angelegt'], [true, 'im Beutel']])('reports where the real Festsaal charm goes (full slot %s)', (full, location) => {
+  const { events, hooks, toast } = boot();
+  if (full) hooks.grant('item.charm.rechenpfennig');
+  const action = (chapter as StoryFile).beats.find((beat) => beat.id === 'k3_4')?.on
+    ?.find((reaction) => reaction.id === 'took_tuergriff')?.do.find((act) => act.do === 'item');
+  expect(action).toBeDefined();
+  events.emit('item:grant', { item: action!.item, reason: 'story:k3', announce: action!.receipt === true });
+  expect(toast).toHaveBeenLastCalledWith(`Der Türgriff · ${location}`, 4200, undefined, 'receipt');
 });
 
 it('a debug level jump shows the new level and XP in the XP widget at once', () => {

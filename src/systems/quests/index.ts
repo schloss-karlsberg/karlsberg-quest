@@ -644,10 +644,14 @@ class QuestRuntime {
       duringClimax: p.id === 'q.k4.stellen',
       ready: () => this.ctx.storySpeech?.payoutReady !== false && !this.ctx.storySpeech?.turninPending?.(p.id),
       xp: p.quiet ? 0 : p.xp,
-      items: p.items.map((i) => ({ name: this.itemName(i.item), count: i.count })),
+      items: p.items.filter((i) => !p.itemNotes?.some((note) => note.item === i.item && note.bag === 'full'))
+        .map((i) => ({ name: this.itemName(i.item), count: i.count })),
       itemNotes: p.itemNotes?.map(({ item, bag }) => {
         const name = this.itemName(item);
-        if (bag === 'full') return `${name}: Beutel voll`;
+        if (bag === 'full') {
+          const count = p.items.find((i) => i.item === item)?.count;
+          return count ? `${name} ×${count} · Rest: Beutel voll` : `${name}: Beutel voll`;
+        }
         const key = this.ctx.input.touchMode ? '' : ` (${actionLabel(this.ctx.input, 'inventory', 0, 'KeyI')})`;
         return `${name}: Im Beutel · Ausrüstung${key}`;
       }),

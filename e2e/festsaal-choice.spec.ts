@@ -294,22 +294,26 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     await chipIsClear(page, 'door');
   });
 
-  // ---- 5. the choice: E on the ducat -----------------------------------------------------------
-  const coin = r.spots.dukat!;
-  await stand(page, coin.x + coin.toRoom![0] * 1.1, coin.z + coin.toRoom![1] * 1.1, -coin.toRoom![0], -coin.toRoom![1], -12);
-  expect((await room(page)).offered).toBe('dukat');
-  await page.evaluate(() => {
+  // ---- 5. the choice: take Hanne's door handle and read where it went --------------------------
+  const handle = r.spots.tuergriff!;
+  const [tx, tz] = handle.toRoom ?? [0, -1];
+  await stand(page, handle.x + tx * 1.1, handle.z + tz * 1.1, -tx, -tz, -12);
+  expect((await room(page)).offered).toBe('tuergriff');
+  const after = await page.evaluate(() => {
     const k = window.kq as Any;
     k.press('KeyE', 1);
     k.step(6);
+    const id = 'item.charm.tuergriff';
+    const progress = k.progression.state();
+    return { flags: k.state().flags, beat: k.story.state().beat, gauge: !!k.story.meters()['k3.wahl'],
+      active: k.interiors.festsaal().active, charm: progress.inventory[id] ?? 0, equipped: progress.equipped.charms.includes(id) };
   });
-  const after = await page.evaluate(() => {
-    const k = window.kq as Any;
-    return { flags: k.state().flags, beat: k.story.state().beat, gauge: !!k.story.meters()['k3.wahl'], active: k.interiors.festsaal().active, charm: k.progression.state().inventory['item.charm.dukat'] ?? 0 };
-  });
-  expect(after.flags).toMatchObject({ 'festsaal.took': 'dukat', 'flag.k3_objekt': 'dukat', 'choice.k3.objekt': 'dukat' });
+  expect(after.flags).toMatchObject({ 'festsaal.took': 'tuergriff', 'flag.k3_objekt': 'tuergriff', 'choice.k3.objekt': 'tuergriff' });
   expect(after).toMatchObject({ beat: 'k3_5', gauge: false, active: false, charm: 1 });
   await expect(page.getByTestId('gauge-k3.wahl')).toHaveCount(0);
+  await view(page, info, '4-handle-receipt', async () => {
+    await expect.soft(page.locator('.kq-toast')).toContainText(`Der Türgriff · ${after.equipped ? 'angelegt' : 'im Beutel'}`);
+  });
   // After the choice, step onto the smoky stair and crouch to read the route.
   await page.setViewportSize(SIZES[0]!);
   await page.evaluate(() => {

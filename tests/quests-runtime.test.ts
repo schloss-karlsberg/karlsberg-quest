@@ -236,6 +236,19 @@ it('records the real July overflow and Jost’s stowed charm in their payouts', 
   expect(progression.slice().equipped.charms).toEqual(['item.charm.rechenpfennig']);
 });
 
+it('puts a partly fitting Strohmann reward in one receipt row', () => {
+  const { events, progression, pushReward } = setup();
+  progression.grantItem('item.balsam', 8);
+  events.on('item:grant', ({ item, count, receipt }) => {
+    if (item === 'item.balsam' && receipt && (count ?? 1) > receipt.amount) receipt.bag = 'full';
+  });
+  events.emit('quest:command', { op: 'complete', id: 'q.k3.strohmann' });
+  expect(pushReward).toHaveBeenLastCalledWith(expect.objectContaining({
+    items: [{ name: 'Lampenöl', count: 1 }],
+    itemNotes: ['Kräuterbalsam ×1 · Rest: Beutel voll'],
+  }));
+});
+
 it('checkpoints the whole quest payout before saving progression from its rewards', () => {
   const { events, save, state } = setup();
   const id = 'q.k3.festsaal';
