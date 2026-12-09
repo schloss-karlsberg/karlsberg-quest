@@ -87,14 +87,28 @@ export class Waymark {
   private box: { dx: number; dy: number; w: number; h: number; zoom: number } | null = null;
   private boxKey = '';
 
+  private hudWatch: MutationObserver | null = null;
+  private panelsDirty = false;
+
+  /** A HUD element shown, hidden or restyled by class marks the cached panels stale (not per frame). */
+  private watchHud(): void {
+    if (this.hudWatch || typeof MutationObserver !== 'function' || typeof document === 'undefined' || !document.body) return;
+    this.hudWatch = new MutationObserver((records) => {
+      if (records.some((r) => !this.el.contains(r.target))) this.panelsDirty = true;
+    });
+    this.hudWatch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  }
+
   /** Chips and HUD panels the mark keeps clear of, re-measured four times a second or on resize. */
   private labelPanels(): { chips: DOMRect[]; panels: DOMRect[]; fresh: boolean } {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     // Frames on request (and a returning tab) arrive far apart: measure again after any long gap.
-    const fresh = now - this.panelsAt >= 250 || now - this.frameAt > 100 ||
+    this.watchHud();
+    const fresh = this.panelsDirty || now - this.panelsAt >= 250 || now - this.frameAt > 100 ||
       window.innerWidth !== this.panelsW || window.innerHeight !== this.panelsH;
     this.frameAt = now;
     if (fresh) {
+      this.panelsDirty = false;
       this.panelsAt = now;
       this.panelsW = window.innerWidth;
       this.panelsH = window.innerHeight;
