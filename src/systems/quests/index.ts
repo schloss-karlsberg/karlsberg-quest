@@ -308,7 +308,12 @@ class QuestRuntime {
       ev.on('lantern:toggle', () => (this.dirty = true)),
       ev.on('player:stance', () => (this.dirty = true)),
       ev.on('quest:told', ({ id }) => this.book.told(id)),
-      ev.on('quest:turnin', ({ id }) => this.book.complete(id)),
+      ev.on('quest:turnin', ({ id }) => {
+        this.book.complete(id);
+        // An errand this hand-in unlocks is on offer at once, so the giver's conversation can lead
+        // into it (npc handOver) instead of closing before the once-a-second offer check runs.
+        this.offerAvailable();
+      }),
       ev.on('story:cue', ({ id, data }) => {
         if (id !== 'quest:deadline-warning' || typeof data?.chapter !== 'string') return;
         const chapter = data.chapter;
@@ -714,13 +719,15 @@ class QuestRuntime {
     this.book.tick(dt, { x: p.x, z: p.z, era: ctx.era.current, room }, (npc, to) => this.npcDistance(npc, to));
     this.book.chapter = this.chapter();
     this.tickTrenchGrace();
-    if ((this.availIn -= dt) <= 0) {
-      this.availIn = 1;
-      this.book.offerAvailable(this.chapter(), ctx.era.current, this.trenchGrace ? TRENCH_QUEST : undefined);
-    }
+    if ((this.availIn -= dt) <= 0) this.offerAvailable();
     // The payout card and the quest banner count game time (src/ui/cards.ts): rendered frames do
     // not age them. The director holds the payout during a conversation.
     this.tickNotices(dt);
+  }
+
+  private offerAvailable(): void {
+    this.availIn = 1;
+    this.book.offerAvailable(this.chapter(), this.ctx.era.current, this.trenchGrace ? TRENCH_QUEST : undefined);
   }
 
   private tickTrenchGrace(): void {
