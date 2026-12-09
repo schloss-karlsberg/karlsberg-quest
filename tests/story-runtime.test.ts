@@ -2134,6 +2134,19 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
   expect(receipt && receipt.time - admitted, JSON.stringify({ lines, toasts, admitted })).toBeLessThanOrEqual(2);
 });
 
+it('clears the deer approach marker while keeping the photo objective ahead of the visitor', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  const radio = game.dialogue();
+  game.player.teleport(727.4, -751.5);
+  radio.goto('tour', 't10');
+  for (let frame = 0; frame < 60; frame++) game.tick(0.1);
+  const goal = game.state.state.systems.story?.objective;
+  expect(goal).toMatchObject({ id: 'tour.reh', x: 716, z: -761 });
+  game.player.teleport(715, -762);
+  game.tick();
+  expect(game.state.state.systems.story?.objective).toEqual({ id: 'tour.reh', text: goal?.text });
+});
+
 it('drops queued inspection advice as soon as the guard admits the player', async () => {
   const initial = createInitialState();
   initial.era = '1789';

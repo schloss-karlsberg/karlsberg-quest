@@ -347,6 +347,15 @@
           "do": [{ "do": "flag", "set": { "tour.reh.nah": true } }, { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
         },
         {
+          "id": "am-fotopunkt-vorbei",
+          "when": { "all": [
+            { "enter": { "x": 698, "z": -773, "r": 21.5, "era": "today" } },
+            { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }
+          ] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz am Hang fotografieren" }]
+        },
+        {
           "id": "zweiter-tipp",
           "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "timer": 60 }] },
           "do": [

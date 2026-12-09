@@ -93,7 +93,9 @@ export function shotTip(r: ShotResult, range: (id: string) => number | undefined
     if (r.stars >= 3) return null;
     const short = r.details.filter((d) => d.good && d.short).map((d) => d.short);
     if (short.includes('back') || short.includes('crowd')) return TIP_GROUP_DE;
-    return short.includes('cover') ? TIP_PARTLY_DE : short.length ? TIP_BIGGER_DE : null;
+    if (short.includes('cover')) return TIP_PARTLY_DE;
+    if (short.includes('far') && r.good.includes('reh.ricke')) return 'Für drei Sterne: geduckt näher heran.';
+    return short.length ? TIP_BIGGER_DE : null;
   }
   const meant = r.details.filter((d) => d.inFrame && !d.good && d.dist <= (range(d.id) ?? Infinity) * MEANT_WITHIN);
   if (!meant.length) return null;

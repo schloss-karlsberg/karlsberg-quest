@@ -137,7 +137,10 @@ fail state) stands.
   („[Die Ricke horcht auf]“): a photo in that time is the one Gerold praises with „Sie hat dich
   angesehen.“ One that hits a deer sends both running („Und weg.“). A toast says so once, when the
   player stalks the deer with a chestnut in the pack.
-- At 1× the pair is still small in a wide picture.
+- At the deer stop the phone opens at 2×, so the pair can earn two stars from the marked spot
+  just outside the doe's 20 m flee distance. The arrow clears as the visitor moves past the spot
+  towards the deer. The objective stays in the tracker, and a distant successful shot can suggest
+  moving closer while crouched for a third star.
 
 ## The first fifteen minutes, round twenty (2026-12-08)
 
