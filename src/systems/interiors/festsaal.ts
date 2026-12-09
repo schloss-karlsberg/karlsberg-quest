@@ -42,7 +42,7 @@ import type { Door, IRoom, Win } from './types';
 export type FestsaalKey = 'tuergriff' | 'dukat' | 'uhr' | 'nichts';
 export const FESTSAAL_FLAG = 'festsaal.took';
 export const FESTSAAL_LABELS: Record<FestsaalKey, string> = {
-  tuergriff: 'Türgriff · Erinnerung an Hannes Saal',
+  tuergriff: 'Türgriff · aus Matthes’ Wand',
   dukat: 'Dukat · der Lohn',
   uhr: 'Uhr · sie tickt weiter',
   nichts: 'Nichts nehmen. Hinaus.',

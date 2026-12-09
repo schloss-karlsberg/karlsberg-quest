@@ -22,7 +22,7 @@ type Any = any;
 const HALL = 'B01.2.og-festsaal';
 const SIZES = [{ width: 640, height: 360 }, { width: 1280, height: 720 }];
 const LABEL: Record<string, string> = {
-  tuergriff: 'Türgriff · Erinnerung an Hannes Saal',
+  tuergriff: 'Türgriff · aus Matthes’ Wand',
   dukat: 'Dukat · der Lohn',
   uhr: 'Uhr · sie tickt weiter',
   nichts: 'Nichts nehmen. Hinaus.',
