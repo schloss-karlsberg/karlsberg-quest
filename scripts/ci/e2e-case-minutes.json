@@ -238,7 +238,7 @@
   "steinfresser-crust.spec.ts › the Wachhäuser lead gives the Steinfresser bar room (1280×720)": 0.5,
   "steinfresser-crust.spec.ts › the Wachhäuser lead gives the Steinfresser bar room (640×360)": 0.5,
   "story.spec.ts › story: campaign HUD copy fits its rendered boxes at 640×360": 0,
-  "story.spec.ts › story: caught by the pack → home at the Quelle": 0.2,
+  "story.spec.ts › story: caught by the pack → home at the Quelle": 0.3,
   "story.spec.ts › story: ending, epilogue and credits": 0.2,
   "story.spec.ts › story: home at the Quelle by day and night, dialogue portraits": 0.1,
   "story.spec.ts › story: new game flow (warning → name → tour map) starts the tour": 0.1,

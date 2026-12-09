@@ -77,7 +77,7 @@ function setArrowOpacity(arrow: Arrow, opacity: number): void {
 }
 
 const COMPACT_ARROW_BLOCKERS = [
-  '.kq-dock-vitals', '.kqq-tracker', '.kq-subtitles .line', '.kq-toasts > .kq-notice',
+  '.kq-dock-vitals > *', '.kqq-tracker', '.kq-subtitles .line', '.kq-toasts > .kq-notice',
   '.kq-hunt-meter', '.kq-prompt.show', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
   // touch: the action buttons (a sound marker over Bannlicht hid the button, round 22 review)
   '.kq-touch .kq-t-btn', '.kq-t-stick-ghost', '.kq-dock-feed > * > *', '.kqs-wait',

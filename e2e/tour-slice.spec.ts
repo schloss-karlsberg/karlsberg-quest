@@ -381,7 +381,20 @@ test('tour: car park → Felsenpfad → wind and dogs → the deer photo → Wei
   expect(departure).toMatchObject({ line: 'imhoff.t.los', to: 'parkplatz' });
   expect(departure.elapsed).toBeGreaterThan(5.52);
   expect(departure.during).toBe(departure.before);
-  await page.keyboard.press('Enter');
+  // The compact touch radio can have another page. The awaited line still gates departure
+  // until its final page is dismissed.
+  const departureLine = () => page.evaluate(() => window.kq!.story!.state().dialogue?.id);
+  for (let pageIndex = 0; pageIndex < 3 && await departureLine() === 'imhoff.t.los'; pageIndex++) {
+    await page.keyboard.press('Enter');
+    if (await departureLine() === 'imhoff.t.los') {
+      expect(await page.evaluate(() => {
+        const k = window.kq!;
+        k.step(1);
+        return k.walk!.walker('imhoff')!.to;
+      })).toBe('parkplatz');
+    }
+  }
+  expect(await departureLine()).not.toBe('imhoff.t.los');
   const walking = await page.evaluate(() => {
     const k = window.kq!;
     k.step(60);
