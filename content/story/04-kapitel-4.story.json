@@ -261,7 +261,7 @@
           "id": "laub.k4.x.brecher",
           "until": { "any": [{ "flag": "k4.brecher.phase2" }, { "quest": { "id": "q.k4.steinplatz", "objective": "brecher" } }] },
           "speaker": "laub",
-          "text": "Hinter Ihnen. Der da ist aus der Hofmauer gemacht. Achten Sie auf die Fugen! Wo der Mörtel leuchtet.",
+          "text": "Achten Sie auf die Fugen.",
           "delay": 1.5
         }
       ]

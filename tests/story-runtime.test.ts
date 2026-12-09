@@ -5083,6 +5083,23 @@ it.each(['k3_3', 'k3_4', 'k3_5'])('arms smoke even when starting directly at %s'
   expect(game.state.state.flags['fire.hold']).toBe(beat === 'k3_4');
 });
 
+it('uses a direction-independent warning for the Steinbrecher while the visitor turns', async () => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_6' };
+  const game = await boot(initial, { reducedMotion: true });
+  const lines: string[] = [];
+  game.events.on('dialogue:say', ({ text }) => lines.push(text));
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('quest:command', { op: 'start', id: 'q.k4.steinplatz' });
+  game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'hof', n: 1 });
+  game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'anschlag', n: 1 });
+  for (let i = 0; i < 80; i++) game.tick(0.25);
+  expect(lines).toContain('Achten Sie auf die Fugen.');
+  expect(lines.some((line) => line.startsWith('Hinter Ihnen'))).toBe(false);
+});
+
 it.each([true, false])('credits the stair fight without praising a Glutling that burst by itself (%s)', async (spent) => {
   const initial = createInitialState();
   initial.era = '1793-07';

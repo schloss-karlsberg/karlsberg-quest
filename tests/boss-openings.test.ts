@@ -80,6 +80,38 @@ describe('boss openings', () => {
     expect(opened).toMatchObject({ extended: true, seconds: 4.4 });
   });
 
+  it.each([2.9, 4, 5.2])('clears the Garbe from %sm with a dodge late in the tell', (range) => {
+    const { sim, boss } = setup('strohmann', range, 'garbe');
+    waitFor(sim, 'telegraph');
+    boss.x = 0;
+    boss.z = -range;
+    boss.t = boss.windup - 0.39;
+    steps(sim, 1, { ...input, dodgePressed: true, moveX: 1 });
+    const events = steps(sim, 30);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'evade', attack: 'garbe' }));
+    expect(events.some((event) => event.type === 'playerHit')).toBe(false);
+  });
+
+  it('commits the Quaderwurf before the final sidestep and keeps that impact point through flight', () => {
+    const { sim, boss } = setup('steinbrecher', 9, 'quaderwurf');
+    waitFor(sim, 'telegraph');
+    steps(sim, Math.ceil(boss.windup * 0.7 / DT) + 1);
+    steps(sim, 1, { ...input, dodgePressed: true, moveX: 1 });
+    const side = { ...input, x: 4.5 };
+    const shot = waitFor(sim, 'shot', side);
+    expect(shot.p.tx).toBeCloseTo(0);
+    expect(waitFor(sim, 'impact', side).hitPlayer).toBe(false);
+  });
+
+  it('buffers a light click immediately after releasing a Wuchthieb', () => {
+    const { sim } = setup('strohmann', 5);
+    steps(sim, 1, { ...input, attackPressed: true, attackDown: true });
+    steps(sim, 34, { ...input, attackDown: true });
+    expect(steps(sim, 1)).toContainEqual(expect.objectContaining({ type: 'swing', kind: 'heavy' }));
+    const events = [...steps(sim, 1, { ...input, attackPressed: true }), ...steps(sim, 40)];
+    expect(events).toContainEqual(expect.objectContaining({ type: 'swing', kind: 'light', combo: 0 }));
+  });
+
   it('an unrelated dodge outside every ring does not extend the opening', () => {
     const { sim, boss } = setup('strohmann', 4.6, 'funkenregen');
     waitFor(sim, 'telegraph');

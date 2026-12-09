@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-09 | **Boss openings.** The Strohmann’s first phase takes two attack cycles. A roll in the last four tenths of the Garbe tell clears the sweep. The Steinbrecher commits his throw before the late dodge cue, and a light click after a Wuchthieb waits for recovery. |
 | unreleased | 2026-12-09 | **The Prunktreppe.** A caption explains when Glutlinge burst. Laub’s warning expires with the encounter, and his praise follows an actual clear by the player. |
 | unreleased | 2026-12-09 | **Festsaal instructions.** The tracker asks the visitor to listen until the explanation unlocks the three props. Their prompts say what the item represents. Stair loot drops downstairs. |
 | unreleased | 2026-12-09 | **July fire.** The palace fire starts on entry to the marked climb and restores on a direct jump or retry. The Festsaal shows the Rauch gauge while the choice holds the fire. Crouching clears breath during the escape. A catch returns the player to the present Ehrenhof, and Q retries at the foot of the south servants’ stair. |

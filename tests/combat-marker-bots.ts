@@ -94,6 +94,8 @@ export interface MarkerAttempt {
   seconds: number;
   damage: number;
   phaseDamage: [number, number, number];
+  phaseSeconds: [number, number, number];
+  phaseStrikes: [number, number, number];
   hpLeft: number;
   kills: number;
   balsamUsed: number;
@@ -199,6 +201,8 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
   let contact: number | undefined;
   let phase = 1;
   const phaseDamage: [number, number, number] = [0, 0, 0];
+  const phaseSeconds: [number, number, number] = [0, 0, 0];
+  const phaseStrikes: [number, number, number] = [0, 0, 0];
   let nextSwing = 0;
   let nextFlare = 0;
   let hold = -1;
@@ -351,6 +355,10 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
       }
       if (event.type === 'aggro' && event.on) contact ??= time;
       if (event.type === 'phase' && event.e.group === group) phase = event.phase;
+      if (event.type === 'strike' && event.e.group === group) {
+        const index = Math.min(2, phase - 1);
+        phaseStrikes[index] = (phaseStrikes[index] ?? 0) + 1;
+      }
       if (event.type === 'playerHit') {
         const index = Math.min(2, phase - 1);
         phaseDamage[index] = (phaseDamage[index] ?? 0) + event.damage;
@@ -361,6 +369,10 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
       if (event.type === 'step' || event.type === 'dodge') player.impulse(event.vx, event.vz, event.dur);
       if (event.type === 'bump') player.impulse(event.vx, event.vz, 0.12);
     }
+    if (contact !== undefined) {
+      const index = Math.min(2, phase - 1);
+      phaseSeconds[index] = (phaseSeconds[index] ?? 0) + dt;
+    }
     player.moveScale = sim.moveScale;
     player.update(dt);
     if (sim.p.dead || (contact !== undefined && cleared())) break;
@@ -369,7 +381,7 @@ export function markerAttempt(spec: MarkerSpec, bot: MarkerBot, seed: number, ru
     won: !sim.p.dead && cleared(), dead: sim.p.dead, seconds: Math.round((time - (contact ?? time)) * 10) / 10,
     damage: Math.round(hpStart + healed - sim.p.hp), hpLeft: Math.round(sim.p.hp), kills: groups[group]!.killed, balsamUsed: used,
     survivors: sim.live().filter((e) => e.group === group).map((e) => Math.round((e.hp / e.maxHp) * 100) / 100),
-    startedAt, openings, punished, phaseDamage,
+    startedAt, openings, punished, phaseDamage, phaseSeconds, phaseStrikes,
   };
   return out;
 }

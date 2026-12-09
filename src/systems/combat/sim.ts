@@ -124,6 +124,7 @@ export interface Enemy {
   exposed: number;
   openingDodged: boolean;
   lastBossAttack: string | null;
+  openingsThisPhase: number;
   armorBroken: number;
   poise: number;
   orbit: number;
@@ -1219,6 +1220,7 @@ export class CombatSim {
     e.exposed = 0;
     e.openingDodged = false;
     e.lastBossAttack = null;
+    e.openingsThisPhase = 0;
   }
 
   /** An ambush: it comes out already aware of the player and closes in after a short notice. */
@@ -1273,6 +1275,7 @@ export class CombatSim {
       exposed: 0,
       openingDodged: false,
       lastBossAttack: null,
+      openingsThisPhase: 0,
       armorBroken: 0,
       poise: 0,
       orbit: seed * Math.PI * 2,
@@ -1469,11 +1472,12 @@ export class CombatSim {
       this.tryDodge(inp);
     }
     if (inp.bannPressed) this.tryBann(inp);
-    // attack: tap = Hieb, hold ≥ 0.45 s = Wuchthieb. A press during a light swing's last part queues
-    // the next Hieb; an earlier one (or one during a heavy swing or hit-stop) stays buffered
+    // A press during recovery queues the next Hieb. Earlier presses stay buffered through impact and hit-stop.
     if (attackPressed) {
       if (p.swing) {
-        if (p.swing.kind === 'light' && p.swing.dur - p.swing.t <= COMBO.buffer + 0.15) {
+        const { kind, t, dur } = p.swing;
+        const queue = kind === 'heavy' ? inp.attackPressed && dur - t > INPUT_BUFFER : dur - t <= COMBO.buffer + 0.15;
+        if (queue) {
           p.queued = true;
           p.bufAtk = 0;
         }
@@ -1756,7 +1760,7 @@ export class CombatSim {
     const banned = (e.stun > 0 || e.lastBann > -99) && !e.boss;
     // the flare's bonus: one blow per flare, and that blow wakes it (an Irrlicht stays down)
     const gebannt = e.stun > 0 && !e.boss && e.bannBonus;
-    const dmg = hitDamage(this.opt.stats, { kind: w.kind, combo: w.combo, charge: w.charge, gebannt, armor, counter, mul: mul * cleave, jitter: hash01(this.tick * 13 + e.seed * 1000) });
+    let dmg = hitDamage(this.opt.stats, { kind: w.kind, combo: w.combo, charge: w.charge, gebannt, armor, counter, mul: mul * cleave, jitter: hash01(this.tick * 13 + e.seed * 1000) });
     if (e.stun > 0 && !e.boss) {
       e.bannBonus = false;
       if (!e.def.needsBann) {
@@ -1764,6 +1768,11 @@ export class CombatSim {
         if (e.state === 'gebannt') this.setState(e, 'stagger');
         e.stagger = Math.max(e.stagger, 0.25);
       }
+    }
+    // A single opening cannot end the Strohmann's first lesson.
+    if (e.kind === 'strohmann' && e.phase === 1 && e.openingsThisPhase < 2) {
+      const halfway = Math.ceil(e.maxHp * (1 + e.def.phases![0]!) / 2);
+      dmg = Math.min(dmg, Math.max(0, e.hp - halfway));
     }
     e.hp = applyDamage(e.kind, e.hp, e.maxHp, dmg);
     // the guided fight's lesson: nobody is worn down before the dodge has been shown (the fight
@@ -1921,9 +1930,9 @@ export class CombatSim {
   /** Check the perfect dodge and associate nearby threats with the boss that committed to them. */
   private incomingWithin(inp: SimInput): boolean {
     let perfect = false;
-    const note = (left: number, boss?: Enemy) => {
+    const note = (left: number, boss?: Enemy, lead: number = BOSS_OPENING.dodgeLead) => {
       if (isPerfectDodge(left)) perfect = true;
-      if (boss?.boss && left >= 0 && left <= BOSS_OPENING.dodgeLead) boss.openingDodged = true;
+      if (boss?.boss && left >= 0 && left <= lead) boss.openingDodged = true;
     };
     for (const e of this.enemies) {
       if (e.state !== 'windup' || !e.attack) continue;
@@ -1940,7 +1949,7 @@ export class CombatSim {
           if (r && Math.hypot(r.x - inp.x, r.z - inp.z) <= r.r + 0.5) note(left, e);
         }
       } else if (e.boss && a.kind === 'melee' && inCone(e.x, e.z, e.heading, a.range + 0.5, e.kind === 'strohmann' ? 170 : 110, inp.x, inp.z, 0.5)) {
-        note(left, e);
+        note(left, e, a.id === 'garbe' ? 0.4 : BOSS_OPENING.dodgeLead);
       } else if (e.boss && a.kind === 'charge' && inCone(e.x, e.z, e.heading, a.range, 45, inp.x, inp.z, 0.5)) {
         note(left + Math.max(0, d - e.radius - 0.9) / 16, e);
       }
@@ -2116,7 +2125,7 @@ export class CombatSim {
     const p = this.p;
     if (p.dead || this.safe) return 0;
     const attacker = src && this.enemies.find((e) => e.boss && e.id === src.id && e.attack?.id === src.attack);
-    const dodged = this.dodgeInvulnerable;
+    const dodged = this.dodgeInvulnerable || (src?.attack === 'garbe' && attacker?.openingDodged === true);
     const lessonBlow = this.lessonHolds && !!src && src.id === this.lessonState.by;
     if (dodged || this.skillInvulnerable()) {
       if (lessonBlow) this.lessonState.rolled = true;
@@ -2217,6 +2226,7 @@ export class CombatSim {
 
   private exposeBoss(e: Enemy, minimum = 0): void {
     const seconds = Math.max(minimum, bossOpeningTime(e.phase, e.openingDodged));
+    e.openingsThisPhase++;
     this.setState(e, 'recover');
     e.exposed = seconds;
     this.out.push({ type: 'bossOpening', e, seconds, extended: e.openingDodged });
@@ -2989,9 +2999,11 @@ export class CombatSim {
       // a block / a ball of frost lobbed at where you stand, with a landing ring: move!
       const life = e.kind === 'steinbrecher' ? 1.15 : 1.05;
       const r = a.id === 'frostkugel' ? 1.9 : 1.8;
-      const pr = this.addProjectile(e, a, e.x, e.y + (e.kind === 'steinbrecher' ? 3.2 : 1.4), e.z, (inp.x - e.x) / life, 4.5, (inp.z - e.z) / life, life, true, inp.x, inp.z, r);
+      // A late roll slips the point the Steinbrecher committed to during the throw.
+      const aim = e.kind === 'steinbrecher' ? e.aim : inp;
+      const pr = this.addProjectile(e, a, e.x, e.y + (e.kind === 'steinbrecher' ? 3.2 : 1.4), e.z, (aim.x - e.x) / life, 4.5, (aim.z - e.z) / life, life, true, aim.x, aim.z, r);
       pr.damage *= e.dmgMul;
-      pr.ring = this.addRing(e, inp.x, inp.z, r, life, 'landing');
+      pr.ring = this.addRing(e, aim.x, aim.z, r, life, 'landing');
       e.rings = e.rings.filter((id) => id !== pr.ring);
       return;
     }
