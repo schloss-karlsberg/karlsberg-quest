@@ -2392,7 +2392,7 @@ class StoryRuntime {
       : (compact ? 'story.return.hold.touch' : 'story.return.hold');
     const label = count ? [
       t(action),
-      !compact && count <= 2
+      window.innerWidth > 700 && count <= 2
         ? t('story.return.deadline.titles', { titles: deadline.map((q) => q.title_de).join(', ') })
         : t(count === 1 ? 'story.return.deadline.one' : 'story.return.deadline.many', { count }),
     ].join(' ') : '';

@@ -504,7 +504,8 @@ class Combat {
       if (key === 'graphics') this.visuals.setQuality(ctx.quality.level);
     });
     ctx.combatBossActive = () => this.sim.bossFightActive();
-    ctx.combatDepartureCaption = () => this.hud.tell.querySelector('.departure:not(.gone)') !== null;
+    ctx.combatDepartureCaption = () => this.deferredCaptions.some((caption) => caption.cls === 'boss departure') ||
+      this.hud.tell.querySelector('.departure:not(.gone)') !== null;
     ctx.combatKnockedOut = () => this.sim.p.dead;
     ctx.combatDodgeInvulnerable = () => this.sim.dodgeInvulnerable;
     ctx.combatSavePose = (pose) => {
@@ -1344,7 +1345,7 @@ class Combat {
       case 'leave':
         ctx.save.autosave('pikeur-departure', true);
         this.audio.verloren(this.posOf(ev.e, 2.4));
-        this.hud.caption(t('combat.leave'), 'boss departure', 3600, true);
+        this.caption(t('combat.leave'), 'boss departure', 3600, true);
         break;
       case 'burst':
         this.visuals.burst(ev.e.x, ctx.world.heightAt(ev.e.x, ev.e.z), ev.e.z, st.reducedFlash);

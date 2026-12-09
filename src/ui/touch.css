@@ -2091,6 +2091,14 @@ html[data-kq-touch] .kqs-curtain {
     .kq-root:not(:has(.kq-photo-card:not(.kq-hidden))):has(.kqs-dlg.kqs-show) .kq-hud .kq-dock-vitals {
     bottom: 41px;
   }
+  html[data-kq-touch]:not([data-kq-photo])
+    .kq-root:not(:has(.kq-photo-card:not(.kq-hidden))):has(.kqs-dlg.kqs-show) .kq-hud .kq-oil {
+    bottom: 6px;
+  }
+  html[data-kq-touch]:not([data-kq-photo])
+    .kq-root:not(:has(.kq-photo-card:not(.kq-hidden))):has(.kqs-dlg.kqs-show) .kq-hud .kq-oil-gauge {
+    height: 29px;
+  }
   /* Leave the whole reading lane clear of these fixed buttons. */
   html[data-kq-touch] .kq-t-btn.shift { right: 132px; }
   html[data-kq-touch] .kq-t-btn.bannlicht { right: 70px; }

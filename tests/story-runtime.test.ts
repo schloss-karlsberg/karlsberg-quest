@@ -809,6 +809,11 @@ it.each([
   step(4);
   const names = { k1: 'Der Kasuar', k2: 'Das Bodenbrett, Lichter im Wald', k3: 'Abbestellt' };
   expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining(`Verfallen: ${names[chapter]}`), 'return-deadline', { low: true });
+  Object.assign(window, { innerWidth: 640 });
+  step(0.1);
+  expect(game.ctx.ui.hud.promptShown()?.text).toContain(open.length === 1 ? '1 offene Aufgabe verfällt' : '2 offene Aufgaben verfallen');
+  Object.assign(window, { innerWidth: 1280 });
+  step(0.1);
   game.holdShift(true);
   step(1.25);
   expect(shifted).not.toHaveBeenCalled();
