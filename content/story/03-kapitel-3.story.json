@@ -638,14 +638,17 @@
           }
         ]
       },
-      "exit": [{ "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "hinaus", "onResume": true }, { "do": "autosave" }]
+      "exit": [
+        { "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "hinaus", "onResume": true },
+        { "do": "objective", "id": "k3.garten", "text": "Ums Schloss herum in den Garten", "x": 1300, "z": -1170 },
+        { "do": "autosave" }
+      ]
     },
     {
       "id": "k3_6",
       "title_de": "Der Garten",
       "checkpoint": "k3_6",
       "enter": [
-        { "do": "objective", "text": null, "onResume": true },
         { "do": "anchor", "to": "1793-07", "x": 1292, "z": -1175, "r": 25 },
         { "do": "cue", "id": "menagerie:spawn", "onResume": true, "data": { "animal": "jaguar", "x": 1276, "z": -1418, "id": "k3.jaguar", "era": "1793-07" } },
         { "do": "npc", "op": "spawn", "npc": "hanne", "x": 1270.5, "z": -1293, "era": "1793-07", "chapter": "k3g", "yaw": 150, "mood": "warm" },
@@ -695,6 +698,7 @@
         {
           "id": "im-garten",
           "when": { "enter": { "x": 1300, "z": -1170, "r": 20, "era": "1793-07" } },
+          "repeat": true,
           "do": [{ "do": "flag", "set": { "k3.garten": true } }, { "do": "objective", "text": null }]
         },
         {

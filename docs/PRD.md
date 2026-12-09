@@ -882,12 +882,17 @@ Historical context stays available in the quest journal.
 
 Patrols growl and investigate in place for three game seconds before they can
 chase. Breaking contact in that window sheds suspicion quickly: crouching,
-putting out the lantern, or freezing. During the warning, and for six seconds
-after it calms down, a patrol overlooks a still, crouched player with the lantern out,
-even at close range. A sentry about to walk within four metres of that player warns
-and turns away. The chip adds „ducken“ when a growling hound can still see an upright
-player at close range. A lit lantern remains visible. Scripted chase
-set pieces keep their authored timings.
+putting out the lantern, or freezing. During the warning a patrol overlooks a still,
+crouched player with the lantern out at any range (a still, upright one beyond four
+metres), and for six seconds after it calms down any still player with the lantern
+out. A crouched or prone player who calmed a growl and stays on that spot (within
+1.5 m, still, dark) is then left alone: no hound growls at them again, and a sentry
+whose beat would bring it within four metres turns back at that distance. A sentry
+that meets a still, low, dark player it has not growled at stops four metres short
+and growls instead of finding them. The chip adds „ducken“ („Knurren · ducken · 3“)
+when stillness no longer answers: a growling hound sees an upright player within four
+metres, or growls again at an upright player who stood still through the last growl.
+A lit lantern remains visible. Scripted chase set pieces keep their authored timings.
 
 Round 21 review: a growl is answered by stopping, crouching or putting out a lit lantern. A
 player who walks on upright when the three seconds run out is chased, even out of earshot.
