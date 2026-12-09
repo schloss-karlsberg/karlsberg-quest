@@ -161,6 +161,7 @@ interface QuestBannerView {
   id: string;
   el: HTMLElement;
   left: number;
+  introducedAfterCompletion: boolean;
 }
 
 class QuestRuntime {
@@ -569,7 +570,7 @@ class QuestRuntime {
         ? [objectiveInputText(current.text_de, this.shiftLabel, this.ctx.input), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ')
         : '';
       const el = questBanner(q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
-      return { id, el, left: sub ? 4.2 : 3.4 };
+      return { id, el, left: sub ? 4.2 : 3.4, introducedAfterCompletion: state === 'done' };
     });
     // voice givers speak their request (the dialogue presenter queues it)
     // (they lose their point once the first step is done: "Geh zum Damm" while you stand on it)
@@ -843,9 +844,9 @@ class QuestRuntime {
     this.sideMark.frame(Math.min(dt, 0.1), ctx.camera, p.x, p.z, cw, ch, ctx.combatTargetBar);
   }
 
-  private bannerApplies(id: string): boolean {
-    const state = this.book.state(id);
-    return state === 'active' || state === 'ready' || state === 'done';
+  private bannerApplies(banner: QuestBannerView): boolean {
+    const state = this.book.state(banner.id);
+    return state === 'active' || state === 'ready' || (state === 'done' && banner.introducedAfterCompletion);
   }
 
   private tickBanner(dt: number): void {
@@ -855,7 +856,7 @@ class QuestRuntime {
     const payout = this.reward.open || this.reward.pending;
     const held = pause.paused || this.bleicheCaught();
     if (this.banner) {
-      if (!this.bannerApplies(this.banner.id)) {
+      if (!this.bannerApplies(this.banner)) {
         this.closeBanner();
         return;
       }

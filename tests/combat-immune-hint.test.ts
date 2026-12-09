@@ -38,7 +38,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = true) {
+function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = true, awardPending = false) {
   const state = new GameStateStore(createInitialState());
   const events = new EventBus();
   const save = new SaveManager(state, new MemoryStorage(), events, () => 0, () => 0);
@@ -59,6 +59,7 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = t
   }, input as unknown as GameContext['input'], events);
   player.teleport(field.x, field.z + (enemy === 'steinbrecher' ? 13 : 2.4));
   const loop = { tick: 0, time: 0 };
+  const notices = { awardPending };
   const ctx = {
     state, events, save, scene: new Scene(), camera: new PerspectiveCamera(), audio: { unlocked: false, noise: () => null },
     settings: { state: { ...defaultSettings(), damageNumbers: false, soundIndicators: false, reducedMotion: true, subtitles } }, quality: { level: 'low', listeners: [] },
@@ -71,7 +72,7 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = t
       collider: { enabled: false, footprintAt: () => -1, hits: () => false },
       heightfield: { slopeDeg: () => 0 }, look: { sky: { stars: 0 }, sun: { elevation: 30 } },
     },
-    ui: { actionAward: vi.fn(), layer: () => null, hud: { busy() {} }, modals: { count: 0 }, cards: { source() {} } },
+    ui: { actionNotices: notices, actionAward: vi.fn(), layer: () => null, hud: { busy() {} }, modals: { count: 0 }, cards: { source() {} } },
     renderer: { domElement: { addEventListener() {} } },
   } as unknown as GameContext;
   combatSystem.init(ctx);
@@ -107,7 +108,7 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = t
     step(30);
     return receipt;
   };
-  return { swing, pelt, cues, step, events, combat, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
+  return { swing, pelt, cues, step, events, combat, notices, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
 }
 
 it('explains both openings of the real Schuldbuch before a chestnut can damage it', () => {
@@ -130,6 +131,22 @@ it('explains both openings of the real Schuldbuch before a chestnut can damage i
   throwAtBook();
   step();
   expect(boss.hp).toBeLessThan(boss.maxHp);
+});
+
+it('lets the Schuldbuch fallback briefing finish after the supply notice frees its slot', () => {
+  const { combat, events, step, notices } = fight(false, true, 'schuldbuch', false, true);
+  const boss = combat.sim()!.live().find((enemy) => enemy.kind === 'schuldbuch')!;
+  step(420);
+  expect(boss.state).toBe('intro');
+  expect(caption).not.toHaveBeenCalled();
+  notices.awardPending = false;
+  step();
+  expect(caption).toHaveBeenCalledWith(
+    'Bannlicht öffnet das Siegel. Oder schlagen Sie nach seinem Hieb zu.', 'boss', 3500, true);
+  events.emit('combat:pelt', { ax: boss.x, ay: 1, az: boss.z + 4, bx: boss.x, by: 1, bz: boss.z - 4,
+    receipt: { hit: false } } as never);
+  step();
+  expect(boss.hp).toBe(boss.maxHp);
 });
 
 it.each(['irrlicht', 'schuldbuch'])('gives one short Bannlicht hint on attacking the shipped %s with subtitles off', (enemy) => {

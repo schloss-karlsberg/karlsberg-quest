@@ -890,6 +890,7 @@ class Combat {
     const ctx = this.ctx;
     const radio = ctx.storySpeech && ctx.state.state.flags['story.laub'] === true;
     if (!brief.presenting) {
+      if (!radio && this.holdingForAward) return;
       brief.presenting = true;
       const text = bossOpeningLesson('schuldbuch', false);
       if (radio) {
@@ -905,6 +906,7 @@ class Combat {
     if (showing) brief.seen = true;
     if (brief.left > 0 && (!brief.seen || showing)) return;
     if (!brief.seen && !brief.caption) {
+      if (this.holdingForAward) return;
       this.caption(bossOpeningLesson('schuldbuch', false), 'boss', 3500, true);
       brief.left = 3.5;
       brief.caption = true;
