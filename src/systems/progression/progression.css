@@ -349,7 +349,7 @@
   perspective: 900px;
 }
 /* a boss bar (top 108 px, about 80 px with its phase line) keeps the card below it */
-body:has(.kq-dock-boss:not(:empty)) .kqp-cards {
+body:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])) .kqp-cards {
   top: max(206px, 29vh);
 }
 /* TASK-085: a radio line (the raised dialogue card under the compass, about 56 px + min(130px, 24vh)
@@ -927,7 +927,13 @@ html[data-kq-reduced-motion] .kqp-xp-plus.show {
 .kqp-talent-chip[hidden] { display: none; }
 html[data-kq-touch] .kqp-talent-chip { min-height: 44px; }
 @media (max-height: 500px) {
-  html:not([data-kq-touch]) .kqp-card-title { font-size: 24px; }
+  html:not([data-kq-touch]) {
+    .kqp-card { gap: 12px; padding: 8px 16px 9px 10px; }
+    .kqp-card-medal { width: 60px; height: 60px; flex-basis: 60px; }
+    .kqp-card-kicker { font-size: 15px; }
+    .kqp-card-title { font-size: 24px; }
+    .kqp-card-skill { margin-top: 4px; padding-top: 4px; }
+  }
   .kq-root:has(:is(.kq-prompt.show, .kq-subtitles .line, .kqs-dlg.kqs-show, .kqc-boss:not([style*='display: none']), .kqp-card:not(.kqp-out, .kqp-held))) .kqp-talent-chip {
     display: none;
   }
