@@ -138,9 +138,12 @@ fail state) stands.
   angesehen.“ One that hits a deer sends both running („Und weg.“). A toast says so once, when the
   player stalks the deer with a chestnut in the pack.
 - At the deer stop the phone opens at 2×, so the pair can earn two stars from the marked spot
-  just outside the doe's 20 m flee distance. The arrow clears as the visitor moves past the spot
+  just outside the doe's 20 m flee distance. The approach cue stays visible if the visitor pauses and stands again. The arrow clears as the visitor moves past the spot
   towards the deer. The objective stays in the tracker, and a distant successful shot can suggest
   moving closer while crouched for a third star.
+
+The first nearby chestnut prompt says to walk over it. At the spring, the trough instruction
+gets its own turn before the proximity pickup hands over the Bussole.
 
 ## The first fifteen minutes, round twenty (2026-12-08)
 

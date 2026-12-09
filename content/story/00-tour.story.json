@@ -339,7 +339,7 @@
         {
           "id": "anpirschen",
           "when": { "all": [{ "any": [{ "stance": "crouch" }, { "stance": "prone" }] }, { "not": { "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } } }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "not": { "flag": "tour.reh.nah" } }] },
-          "do": [{ "do": "prompt", "until": { "any": [{ "stance": "stand" }, { "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Langsam heran. Wenn die Ricke schaut: stillhalten.", "touch": "Bei Blick: stillhalten" }]
+          "do": [{ "do": "prompt", "until": { "any": [{ "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Langsam heran. Wenn die Ricke schaut: stillhalten.", "touch": "Bei Blick: stillhalten" }]
         },
         {
           "id": "handy",
@@ -542,7 +542,10 @@
         {
           "id": "glanz",
           "when": { "timer": 9 },
-          "do": [{ "do": "flag", "set": { "quelle.find": true } }, { "do": "objective", "id": "tour", "text": "Vorn an den Trog treten und ins Wasser schauen", "x": 1059.6, "z": -833.8 }]
+          "do": [
+            { "do": "objective", "id": "tour", "text": "Vorn an den Trog treten und ins Wasser schauen", "x": 1059.6, "z": -833.8 },
+            { "do": "flag", "set": { "quelle.find": true }, "delay": 0.8 }
+          ]
         }
       ],
       "complete": { "event": "quelle:find" },

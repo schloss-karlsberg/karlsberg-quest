@@ -563,6 +563,59 @@ it('names the west door on the quest marker for Soll', async () => {
   expect(game.ctx.ui.hud.questLead?.label).toContain('Westtür');
 });
 
+it.each([false, true])('introduces Zu Fuß if the quest settles before its name is visible (tracker shown: %s)', async (tracker) => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const hud = { inAction: false, showToast: noop, holdToast: noop, closeToast: noop };
+  const cards = new CardDirector(hud, game.ctx.ui.modals);
+  const dock = new Element();
+  Object.assign(game.ctx.ui, { cards });
+  Object.assign(game.ctx.ui.hud, { noticeDock: dock });
+  game.initQuests();
+  cards.hold('test', true);
+  const id = 'q.k1.ankunft';
+  game.events.emit('quest:command', { op: 'start', id });
+  if (tracker) quests.frame(0.1);
+  game.events.emit('court:admitted', { watcher: 'gardist-tor' });
+  game.events.emit('echo:end', { id: 'clue.k1.wache' });
+  game.events.emit('clue:found', { id: 'clue.k1.fluegel', kind: 'text' });
+  expect(game.state.state.systems.quests?.quests[id]?.state).toBe('done');
+  cards.hold('test', false);
+  const seen: string[] = [];
+  for (let frame = 0; frame < 500; frame++) {
+    game.tick(0.1);
+    cards.tick(0.1);
+    const banner = game.questBannerDock.byTestId('quest-banner');
+    if (banner && !seen.includes(banner.textContent)) seen.push(banner.textContent);
+  }
+  expect(seen, JSON.stringify({ reasons: cards.holdReasons(), slot: cards.showing, reward: dock.textContent,
+    radio: game.dialogue().state().dialogue })).toEqual(tracker ? [] : ['Neue AufgabeZu Fuß, außer einem']);
+});
+
+it('gives the trough approach a turn before its proximity handover', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  const radio = game.dialogue();
+  radio.goto('tour', 't16');
+  game.player.teleport(1059.6, -833.8);
+  const objectives: { text: string | null; tick: number }[] = [];
+  let tick = 0;
+  let finding = false;
+  game.events.on('objective:set', ({ text }) => objectives.push({ text, tick }));
+  for (tick = 0; tick < 240; tick++) {
+    game.tick(0.1);
+    if (!finding && game.state.state.flags['quelle.find'] === true) {
+      finding = true;
+      game.events.emit('quelle:find', { era: 'today' });
+    }
+  }
+  const approach = objectives.find(({ text }) => text?.startsWith('Vorn an den Trog'));
+  const handover = objectives.find(({ text }) => text === 'Laub zuhören');
+  expect(approach).toBeDefined();
+  expect(handover!.tick - approach!.tick).toBeGreaterThanOrEqual(6);
+});
+
 it('drops the completed first step from a delayed Registratur banner', async () => {
   const initial = createInitialState();
   initial.era = '1789';
@@ -2148,6 +2201,25 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
   expect(bark.start === undefined || bark.start - bark.emit <= 0.4, JSON.stringify(lines)).toBe(true);
   const receipt = toasts.find(({ text }) => text === 'Eingelassen.');
   expect(receipt && receipt.time - admitted, JSON.stringify({ lines, toasts, admitted })).toBeLessThanOrEqual(2);
+});
+
+it('keeps the deer approach instruction while a new croucher stops and briefly stands', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  const player = installVisitor(game);
+  game.dialogue().goto('tour', 't10');
+  player.teleport(727.4, -751.5, Math.atan2(727.4 - 698, -751.5 + 773));
+  for (let frame = 0; frame < 60; frame++) game.tick(0.1);
+  player.setStance('crouch');
+  game.tick(0.1);
+  const approach = game.prompt.mock.calls.findLast(([, , owner]) => owner === 'story');
+  expect(approach?.[1]).toContain('Langsam heran');
+  player.setStance('stand');
+  for (let frame = 0; frame < 60; frame++) game.tick(0.1);
+  expect(game.prompt.mock.calls.findLast(([, , owner]) => owner === 'story')).toEqual(approach);
+  player.setStance('crouch');
+  player.teleport(716, -761);
+  for (let frame = 0; frame < 100; frame++) game.tick(0.1);
+  expect(game.prompt.mock.calls.findLast(([, , owner]) => owner === 'story')?.[1]).toContain('Fotomodus');
 });
 
 it('clears the deer approach marker while keeping the photo objective ahead of the visitor', async () => {

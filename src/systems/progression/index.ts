@@ -90,6 +90,8 @@ declare module '../../debug/hooks' {
 /** Pick-up radius when walking over a pickup (m); drops a little more generous. */
 const WALK_R = 1.3;
 const WALK_R_DROP = 1.9;
+const CHESTNUT = 'item.kastanie';
+const CHESTNUT_PICKUP_HINT = 'progression.chestnutWalkHint';
 /** E reaches this far. */
 export const PICKUP_REACH = 2.7;
 /** Same storey: |Δy| (m). */
@@ -414,6 +416,8 @@ class Progression {
           this.take(p.id);
           continue;
         }
+        if (p.item === CHESTNUT && this.core.room(p.item) > 0 &&
+            ctx.state.state.flags[CHESTNUT_PICKUP_HINT] && this.promptFor !== p.id) continue;
         if (d < PICKUP_REACH && (!near || d < near.d)) near = { p, d };
       }
     }
@@ -422,7 +426,7 @@ class Progression {
     // a low prompt (the home's rest prompt) gives way: the pickup's E comes first
     const shownText = promptEl?.classList.contains('show') && !hud.promptFree() ? (promptEl.textContent ?? '') : '';
     const ours = !!this.promptFor && hud.promptOwner() === 'progression';
-    if (near && ours && ctx.input.wasPressed('listen')) {
+    if (near && near.p.item !== CHESTNUT && ours && ctx.input.wasPressed('listen')) {
       this.take(near.p.id);
       near = null;
     }
@@ -432,8 +436,11 @@ class Progression {
         // a full stack cannot take more: say so instead of offering E
         const full = this.core.room(near!.p.item) <= 0;
         // the prompt names the action (playtest 2026-11-19): "E  Messstab nehmen"
-        this.promptText = full ? `${this.name(near!.p.item)}: voll` : `${this.name(near!.p.item)} ${this.verb(near!.p.item)}`;
-        hud.prompt(full ? null : this.key('listen'), this.promptText, 'progression');
+        const walking = !full && near!.p.item === CHESTNUT;
+        if (walking) ctx.state.mutable.flags[CHESTNUT_PICKUP_HINT] = true;
+        this.promptText = walking ? 'Kastanie: Lauf einfach drüber.'
+          : full ? `${this.name(near!.p.item)}: voll` : `${this.name(near!.p.item)} ${this.verb(near!.p.item)}`;
+        hud.prompt(full || walking ? null : this.key('listen'), this.promptText, 'progression');
         this.promptFor = want;
       } else if (!want) {
         hud.prompt(null, undefined, 'progression');

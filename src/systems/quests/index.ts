@@ -175,6 +175,7 @@ class QuestRuntime {
   private readonly restoredPayouts: QuestPayout[] = [];
   private restoring = false;
   private payoutClue: string | undefined;
+  private readonly namedQuests = new Set<string>();
   private bannerGap = 0;
   private readonly bannerQ: (() => QuestBannerView | null)[] = [];
   private banner: QuestBannerView | null = null;
@@ -463,6 +464,7 @@ class QuestRuntime {
 
   /** Load / init: slice → book, flag mirror, spawns and pickups re-declared, npc topics re-sent. */
   restore(): void {
+    this.namedQuests.clear();
     this.trenchGrace = null;
     this.resetRoutes();
     this.book.slice = this.slice();
@@ -558,9 +560,11 @@ class QuestRuntime {
     const first = q.objectives.find((o) => !o.optional && !o.hidden && !(o.after ?? []).length);
     const xp = this.book.slice.replay?.quests[id] ? 0 : q.rewards?.xp ?? 0;
     this.bannerQ.push(() => {
-      // A saved calm can finish the quest on acceptance: no "Nebenaufgabe" banner after its payout.
-      if (!this.bannerApplies(id)) return null;
-      const current = this.primaryObjectives(q).find((objective) => !objective.hidden);
+      const state = this.book.state(id);
+      // A quest finished before the first banner still gets its name if it was never on the tracker.
+      if (state !== 'active' && state !== 'ready' &&
+          (state !== 'done' || q.kind !== 'main' || this.namedQuests.has(id))) return null;
+      const current = state === 'done' ? undefined : this.primaryObjectives(q).find((objective) => !objective.hidden);
       const sub = current && current === first
         ? [objectiveInputText(current.text_de, this.shiftLabel, this.ctx.input), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ')
         : '';
@@ -841,7 +845,7 @@ class QuestRuntime {
 
   private bannerApplies(id: string): boolean {
     const state = this.book.state(id);
-    return state === 'active' || state === 'ready';
+    return state === 'active' || state === 'ready' || state === 'done';
   }
 
   private tickBanner(dt: number): void {
@@ -905,7 +909,7 @@ class QuestRuntime {
       const row = { id: 'shift', text, count: 0, need: 1, done: false, optional: false, lead: true, dist: this.leadDist };
       const quest = returning.quest;
       if (quest) list.push({ id: quest.id, title: quest.title_de, main: true, ready: false, objectives: [row] });
-      this.tracker.render([...list, ...this.shiftSideQuests].slice(0, 3));
+      this.showTracker([...list, ...this.shiftSideQuests]);
       return;
     }
     if (offer) {
@@ -962,7 +966,15 @@ class QuestRuntime {
       first = false;
     }
     // at most three blocks (the offer takes the place of the last side quest)
-    this.tracker.render(list.slice(0, 3));
+    this.showTracker(list);
+  }
+
+  private showTracker(list: TrackerQuest[]): void {
+    const visible = list.slice(0, 3);
+    if (!this.ctx.pause.paused && this.ctx.ui.modals.count === 0) {
+      for (const quest of visible) this.namedQuests.add(quest.id);
+    }
+    this.tracker.render(visible);
   }
 
   private bearing(x: number, z: number): number {

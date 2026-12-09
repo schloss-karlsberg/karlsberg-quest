@@ -338,19 +338,16 @@ Karlsberg Quest is a grim first-person **action RPG** for adults, set in the rea
 
 1. **The land remembers.** The real 1 m LiDAR terrain is the world. Every era is the same place seen again: calm in 1789, burning in 1793, overgrown today.
 2. **People ask, you act.** Every task comes from a person with a reason. Objectives are verbs you do — fight, collect, reach, calm, escort, survive. No quizzes, no word games, no blanks to fill (D-008).
-The deer stop opens the phone at 2× for a photo from the marked spot.
-
-The Schuldbuch explains both openings during its first reveal. Bannlicht opens the seal, and
-the book becomes vulnerable after its attack.
-
-Die Enge gives a player shoved over its boundary a second to recover control. The pack then
-responds to an outward step the player takes.
-
-The court radio gives live instructions on the approach to the Musterung and drops late action acknowledgements.
 
 3. **Short, readable, juicy fights.** Telegraphed attacks, a dodge roll, the lantern's Bannlicht, hit-stop and knockback against invented spectral enemies that dissolve into mist, ash or grit. The hound pack stays a threat you escape, not a fight (D-008 replaces D-003).
 4. **History is the reward.** Turning in a quest earns XP and loot *and* the true story, told by the giver with sources and stored as a codex card. Grim truth, labelled fiction: no gore, no real person is ever an enemy, and the player never commits atrocities.
 5. **Dark world, warm home.** The first journey is one-way: the touch at the Karlsbergquelle takes the visitor to 1789, „Der Hof“ begins there, and nothing sends them back before the story itself goes home after the day at the court (D-012). After that each descent into the past ends back at the Karlsbergquelle in the present, the home base and wake spot, where people react and a dry voice finds the joke in power and vanity. Every ending closes with a party with the guide and the tour group (D-010).
+
+The first hour uses contextual instructions. The deer stop opens the phone at 2×, and the trough
+approach is shown before the compass handover. Laub gives the Musterung directions on the
+approach and late acknowledgements expire. The Schuldbuch explains both openings before the
+fight. Die Enge gives a visitor shoved over the boundary one second to regain control before
+it can count their next outward step.
 
 ### 1.2 Audience & rating
 

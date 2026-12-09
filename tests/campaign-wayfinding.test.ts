@@ -731,6 +731,24 @@ describe('campaign markers on the shipped collision data', () => {
     expectWalk(w, { x: 1272, z: -988 }, target);
   });
 
+  it('advances the Registratur lead as the visitor crosses the inner passage door', () => {
+    const w = grounds('1789', true);
+    const soll = placements(k1Story).find((p) => p.npc === 'soll' && p.room === 'B03.1.eg-registratur')!;
+    const goal = { x: soll.x!, z: soll.z!, room: soll.room };
+    const plan = w.walkingPlan!;
+    const passage = plan.rooms.find((room) => room.roomId === 'B04.1.eg-durchfahrt')!;
+    const stairs = plan.rooms.find((room) => room.roomId === 'B04.1.eg-treppe-sued')!;
+    const door = plan.doors.find((door) => door.a === stairs.index && door.b === passage.index)!;
+    const route = new QuestRoute();
+    const at = (normal: number) => ({ x: door.cx + door.nx * normal, z: door.cz + door.nz * normal, y: door.floor });
+    const approach = questNavigation(route, w, at(1.35), goal, '1789', 1);
+    expect(approach.point.z).toBeGreaterThan(door.cz);
+    const crossed = at(-0.45);
+    expect(Math.hypot(crossed.x - approach.point.x, crossed.z - approach.point.z)).toBeGreaterThan(0.5);
+    const next = questNavigation(route, w, crossed, goal, '1789', 1.2);
+    expect(next.point.z).toBeGreaterThan(approach.point.z + 1);
+  });
+
   it('walks from the Ehrenhof into the Registratur through the north passage and back to the kitchens', () => {
     const w = grounds('1789', true);
     const from = { x: 1203, z: -1115 };

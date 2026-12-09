@@ -2363,9 +2363,11 @@ The two caches beside the garden approach field only their counted guards.
 At the Schuldbuch, Laub teaches two ways to open a damage window. Bannlicht opens the seal,
 and the book also opens after its attack. The first reveal protects the book through this briefing.
 
-Quest banners resolve the current first open step when they appear. A quest that has
-already moved beyond its opening step shows a title-only banner. At the Registratur the
-tracker leads after acceptance, including when Soll’s paperwork gives way to the fight.
+Quest banners resolve the current first open step when they appear. A quest that has already
+moved beyond its opening step shows a title-only banner. If a main quest settles before its
+title reaches the tracker, its title-only banner can follow the payout. At the Registratur the
+tracker follows the inner doorway when the player crosses it from the west passage and then
+leads through Soll’s paperwork and the fight.
 
 On the return to the present before the Karlslust, the terrace’s Q instruction is the
 lead from the first controllable moment. The Karlslust is available in the travel list,

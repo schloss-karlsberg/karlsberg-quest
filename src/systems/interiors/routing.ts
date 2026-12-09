@@ -109,9 +109,12 @@ export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number
   const sourceRoom = plan.rooms[from];
   // A carriage passage in another wing carries a ground leg. Its side rooms are not
   // an approach to a destination that has its own connected exterior door.
-  const passage = sourceRoom?.kind === 'passage' && sourceRoom.building !== targetBuilding;
+  // The west passage already connects to the Registratur through the south stair.
+  const fromWestPassage = plan.rooms[goal]?.roomId === 'B03.1.eg-registratur' &&
+    sourceRoom?.building === 'KB-B04' && (toGoal?.hops.get(from) ?? Infinity) <= 2;
+  const passage = !fromWestPassage && sourceRoom?.kind === 'passage' && sourceRoom.building !== targetBuilding;
   // Once the player occupies the target wing, the old outdoor approach has been passed.
-  const retainedEntry = sourceRoom?.building === targetBuilding ? undefined : connected.find((d) => d.index === approach);
+  const retainedEntry = fromWestPassage || sourceRoom?.building === targetBuilding ? undefined : connected.find((d) => d.index === approach);
   const indoor = from >= 0 && toGoal?.hops.has(from) && !retainedEntry && !(passage && local.length);
   if (retainedEntry || (passage && !indoor)) from = -1;
   let entry: Door | undefined;

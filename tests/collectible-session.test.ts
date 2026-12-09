@@ -1,3 +1,5 @@
+import tour from '../content/story/00-tour.story.json';
+import type { StoryFile } from '../src/systems/story/types';
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
@@ -38,7 +40,7 @@ function setup() {
   progression.attachDebug(window.kq!);
   const frame = () => { loop.time += 1; progression.frame(1); };
   frame();
-  return { state, events, save, era, frame, hooks: window.kq!.progression! };
+  return { state, events, save, era, frame, ctx, hooks: window.kq!.progression! };
 }
 
 afterEach(() => {
@@ -48,6 +50,23 @@ afterEach(() => {
 });
 
 const pile = { item: 'item.kastanie', id: 'test.pile', count: 5, era: 'today', x: 0, z: 0 } as const;
+
+it('explains that the first tour chestnut is collected by walking over it', () => {
+  const { ctx, events, hooks } = setup();
+  const nuts = (tour as StoryFile).beats.find(({ id }) => id === 't3')!.enter!
+    .filter((a) => a.do === 'loot' && a.item === 'item.kastanie');
+  for (const [i, nut] of nuts.slice(0, 2).entries()) {
+    if (nut.do !== 'loot' || !nut.item) throw new Error('Tour chestnut missing');
+    events.emit('loot:place', { ...nut, id: nut.id!, item: nut.item, x: nut.x!, z: nut.z!, era: 'today' });
+    Object.assign(ctx.player.position, { x: nut.x! + 1.8, z: nut.z });
+    progression.update(1 / 60);
+    if (!i) expect(ctx.ui.hud.prompt).toHaveBeenLastCalledWith(null, 'Kastanie: Lauf einfach drüber.', 'progression');
+    Object.assign(ctx.player.position, { x: nut.x, z: nut.z });
+    progression.update(1 / 60);
+    expect(hooks.state().inventory[nut.item]).toBe(i + 1);
+  }
+  expect(vi.mocked(ctx.ui.hud.prompt).mock.calls.filter(([, text]) => !!text)).toHaveLength(1);
+});
 
 it('leaves the uncollected part of a stack visible when the pack fills', () => {
   const { events, frame, hooks } = setup();
