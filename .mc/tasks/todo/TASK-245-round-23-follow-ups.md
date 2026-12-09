@@ -72,9 +72,10 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
   match and page. Check for the visitor's glasses intersecting the camera before
   adjusting the framing or lighting. Round 24 screenshot 06 shows the issue.
   The staged endings now take the camera slot with the character hidden (the
-  loops were the visitor's glasses: the lens stood inside the head), and the
-  scene opens on a close-up of the last page with a match whose flame lights
-  it (`endings/match.ts`). `e2e/endings-pictures.spec.ts` attaches the frames.
+  lens stood inside the head, so the loops were most likely the glasses; not
+  reproduced), and the scene opens on a close-up of the last page with a match
+  whose flame lights it (`endings/match.ts`). `e2e/endings-pictures.spec.ts`
+  attaches the frames.
 - [ ] Hand-play Behalten from the choice through the party and credits into
   free exploration. Round 24 played Verbrennen and verified its recap and
   credits, leaving Behalten for a separate run.

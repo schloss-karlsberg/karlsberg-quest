@@ -383,8 +383,8 @@ export class EndingStage {
     this.eyes = false;
     this.posed = false;
     this.fov0 = ctx.camera.fov;
-    // the view is the player's own: the camera slot hides the character (its glasses and hair
-    // stood in the lens) and holds the pose this stage wrote in its last frame
+    // the view is the player's own: the camera slot hides the character (the lens stands inside
+    // its head) and holds the pose this stage wrote in its last frame
     // (a headless context without the camera slot plays the stage as before, by writing the camera)
     this.took = ctx.cinematic?.takeCamera?.(STAGE_CAMERA, (cam) => this.shoot(cam), { showAvatar: false, freeze: false, onRelease: () => (this.took = false) }) === true;
     pl.frozen = true;
