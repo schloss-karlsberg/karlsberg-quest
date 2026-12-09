@@ -71,13 +71,14 @@ it('shows only the running total for a single chestnut picked up on the tour', (
 });
 
 it.each(['tuergriff', 'dukat', 'uhr'].flatMap((thing) => [false, true].map((full) => ({ thing, full }))))(
-  'reports where the real Festsaal $thing goes after its own line (full slot $full)', ({ thing, full }) => {
+  'reports where the real Festsaal $thing goes (full slot $full)', ({ thing, full }) => {
     const { events, hooks, toast } = boot();
     if (full) hooks.grant('item.charm.rechenpfennig');
     const reaction = (chapter as StoryFile).beats.find((beat) => beat.id === 'k3_4')?.on?.find((r) => r.id === `took_${thing}`);
-    const kinds = reaction?.do.map((act) => act.do);
-    // The thing's own words first, then where it went.
-    expect(kinds?.indexOf('toast')).toBeLessThan(kinds?.indexOf('item') ?? -1);
+    const kinds = reaction?.do.map((act) => act.do) ?? [];
+    // The ducat and the watch keep their own words first; the handle's receipt stands alone
+    // (its long line covered Hanne's last words at 640×360).
+    if (thing !== 'tuergriff') expect(kinds.indexOf('toast')).toBeLessThan(kinds.indexOf('item'));
     const action = reaction?.do.find((act) => act.do === 'item');
     expect(action?.receipt).toBe(true);
     events.emit('item:grant', { item: action!.item, reason: 'story:k3', announce: true });

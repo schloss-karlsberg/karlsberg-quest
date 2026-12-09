@@ -557,7 +557,6 @@
           "when": { "all": [{ "flag": "festsaal.took", "eq": "tuergriff" }, { "not": { "chosen": "k3.objekt" } }] },
           "do": [
             { "do": "flag", "set": { "flag.k3_objekt": "tuergriff", "choice.k3.objekt": "tuergriff" } },
-            { "do": "toast", "receipt": true, "text": "Du nimmst ihr den Türgriff ab. Messing, noch warm von ihrer Hand.", "ms": 4200 },
             { "do": "item", "item": "item.charm.tuergriff", "receipt": true }
           ]
         },
