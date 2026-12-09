@@ -1931,6 +1931,30 @@ it('briefs the Wachhaus fight once on the final approach', async () => {
     .toEqual([expect.stringContaining('was kein Funke ist')]);
 });
 
+it('leads the July escapee from the south-west exit round to the garden patrol before the Pforte', async () => {
+  // The escape now ends outside the south-west door (k3.hinaus at 1233,-1103). A straight lead from
+  // there to the Pforte passes 30 m west of the garden sentries, so the patrol would never be met.
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_6' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k3.festsaal'], quests: {
+    'q.k3.festsaal': { state: 'active', counts: { saal: 1, wahl: 1, hinaus: 1 }, t: 0 },
+  } };
+  const game = await boot(initial, { reducedMotion: true });
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(1233, -1103);
+  game.tick(0.25);
+  quests.frame(0.25);
+  expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k3.garten', x: 1300, z: -1170 });
+  expect(game.ctx.ui.hud.questLead?.target).toMatchObject({ x: 1300, z: -1170 });
+  game.player.teleport(1298, -1172);
+  game.tick(0.25);
+  quests.frame(0.25);
+  expect(game.state.state.systems.story?.objective?.id).not.toBe('k3.garten');
+  expect(game.ctx.ui.hud.questLead?.target).toMatchObject({ x: 1270, z: -1293 });
+});
+
 it('leads straight from the vestibule to the actual Schreibkabinett listening position', async () => {
   const initial = createInitialState();
   initial.era = '1793-02';

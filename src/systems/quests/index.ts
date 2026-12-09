@@ -119,7 +119,7 @@ export const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.karlslust', new Set(['k1.karlslust-retry', 'k1.rondell', 'k1.flucht', 'k1.enge', 'k1.wasser'])],
   ['q.k2.spur', PATROL_ROUTE_STEPS],
   ['q.k2.parforce', PARFORCE_ROUTE_STEPS],
-  ['q.k3.festsaal', new Set(['k3.festsaal', 'k3.hinaus'])],
+  ['q.k3.festsaal', new Set(['k3.festsaal', 'k3.hinaus', 'k3.garten'])],
   ['q.k4.steinplatz', QUARRY_RETRY_STEPS],
 ]);
 const STORY_TRACKER_STEPS = new Set([

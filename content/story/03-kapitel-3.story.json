@@ -687,6 +687,17 @@
           "do": [{ "do": "objective", "id": "k3.garten-anker", "text": "Östlich vom Schloss Q drücken: zurück in den Garten", "x": 1292, "z": -1175 }]
         },
         {
+          "id": "garten",
+          "when": { "all": [{ "era": "1793-07" }, { "not": { "flag": "k3.garten" } }, { "not": { "enter": { "x": 1300, "z": -1170, "r": 20 } } }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.garten", "text": "Ums Schloss herum in den Garten", "x": 1300, "z": -1170 }]
+        },
+        {
+          "id": "im-garten",
+          "when": { "enter": { "x": 1300, "z": -1170, "r": 20, "era": "1793-07" } },
+          "do": [{ "do": "flag", "set": { "k3.garten": true } }, { "do": "objective", "text": null }]
+        },
+        {
           "id": "an-der-pforte",
           "repeat": true,
           "when": { "enter": { "x": 1270, "z": -1293, "r": 7, "era": "1793-07" } },

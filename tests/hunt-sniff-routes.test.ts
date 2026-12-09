@@ -239,6 +239,35 @@ describe('sniff on the real campaign marker', () => {
     expect(patrol.caught).toBeNull();
   });
 
+  it.each(patrols)('$id leaves a visitor near a beat after one growl when they follow the chip', (leg) => {
+    // Round 24: an upright visitor a few metres off a beat was growled at every ten seconds and the
+    // chip never said why; once low, the hound came back along its beat and growled again.
+    const { ctx, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
+    const pack = authoredPack((leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!);
+    const loops: string[] = [];
+    for (const [beat, { a, b }] of (pack.beats ?? []).entries()) for (const side of [3, 5, 7, 9, 12]) {
+      ctx.events.emit('threat:configure', { ...pack, active: false });
+      ctx.events.emit('threat:configure', { ...pack });
+      const patrol = sim()!;
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      const x = (a.x + b.x) / 2 - (b.z - a.z) / length * side;
+      const z = (a.z + b.z) / 2 + (b.x - a.x) / length * side;
+      const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'stand' as 'stand' | 'crouch',
+        speed: 0, noise: 0, visibility: 1, lanternLit: false, flying: false };
+      let growls = 0;
+      let previous = patrol.state;
+      for (let tick = 0; tick < 90 * 30 && !patrol.caught; tick++) {
+        patrol.update(1 / 30, p);
+        if (patrol.warningLeft > 0 && previous !== 'suspicious') growls++;
+        previous = patrol.state;
+        // obeying: still on „Knurren“, and down low when the chip says „ducken“
+        if (patrol.warningCrouch) Object.assign(p, { stance: 'crouch', visibility: STANCES.crouch.visibility });
+      }
+      if (patrol.caught || growls > 1) loops.push(`beat ${beat} ${side} m: ${growls} growls${patrol.caught ? ', caught' : ''}`);
+    }
+    expect(loops).toEqual([]);
+  }, 300_000);
+
   it.each(gridReport ? patrols : [patrols[1], patrols[3]])('$id protects a stationary reader near the sentries', (leg) => {
     const route = gridReport ? cross(leg, 'watch', 0, true).legs : [];
     const { ctx, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
@@ -277,8 +306,12 @@ describe('sniff on the real campaign marker', () => {
     let crosses = 0;
     for (const [spot, { x, z }] of grid) {
       for (let offset = 0; offset < (gridReport ? 15 : 1); offset++) {
+        // A fresh patrol for every stop and seed: re-configuring the same area only retunes the
+        // running one, which would carry one spot's patrol (or its catch) into the next.
+        ctx.events.emit('threat:configure', { ...pack, active: false });
         ctx.events.emit('threat:configure', { ...pack, seed: seed + offset });
         const patrol = sim()!;
+        expect(patrol.time).toBe(0);
         const visibility = STANCES.crouch.visibility * (1 - 0.35 * ctx.world.coverAt(x, z));
         const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'crouch' as const, speed: 0, noise: 0, visibility, lanternLit: false, flying: false };
         crosses++;
