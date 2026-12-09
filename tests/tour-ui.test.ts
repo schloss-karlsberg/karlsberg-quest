@@ -333,6 +333,32 @@ describe('tour compass', () => {
     expect(y(ANIMAL_MARK_LIFT)).toBeLessThan(y() - 10);
   });
 
+  it('measures the HUD panels for the waymark four times a second, not every frame', () => {
+    vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720 });
+    vi.stubGlobal('getComputedStyle', () => ({ zoom: '1' }));
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const query = vi.fn(() => []);
+    (document as unknown as { querySelectorAll: typeof query }).querySelectorAll = query;
+    const cam = new PerspectiveCamera(80, 1280 / 720, 0.1, 1000);
+    cam.position.set(0, 1.6, 36);
+    cam.lookAt(0, 0.5, 0);
+    cam.updateMatrixWorld();
+    const w = new Waymark();
+    const rect = { left: 600, top: 300, right: 640, bottom: 330, x: 600, y: 300, width: 40, height: 30 };
+    const parts = { getBoundingClientRect: vi.fn(() => rect) };
+    Object.assign(w.el, { getBoundingClientRect: () => rect, closest: () => null });
+    for (const child of (w.el as unknown as ElementStub).children) Object.assign(child, parts);
+    w.set({ x: 20, y: 0, z: 0, r: 6, label: 'Reh', kind: 'zone', main: true });
+    for (let i = 0; i < 10; i++) w.frame(1 / 60, cam, 0, 36, 1280, 720);
+    // the tracker rects (twice a second), the chips and the dock panels: one query each
+    expect(query).toHaveBeenCalledTimes(3);
+    expect(parts.getBoundingClientRect).toHaveBeenCalledTimes(4);
+    now += 300;
+    w.frame(1 / 60, cam, 0, 36, 1280, 720);
+    expect(query).toHaveBeenCalledTimes(5);
+  });
+
   it('keeps the guide on the second row when looking ahead or when both markers clamp to the same edge', () => {
     const hud = new Hud();
     hud.setMarker('objective', 25, undefined, { kind: 'obj', edge: true, dist: 120 });

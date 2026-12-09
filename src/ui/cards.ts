@@ -150,8 +150,8 @@ export class CardDirector {
   /** A screen that covers the card or notice, such as a title card or a curtain. */
   extraHold: (() => boolean) | null = null;
   /**
-   * Keeps the toast back (and steps an up one aside, its clock stopped) while it would share the
-   * screen with the subtitle box: on a landscape phone a long tip reaches the captions (TASK-085).
+   * Keeps tips and unseen receipts back while the subtitle box needs the band. A receipt
+   * already on screen keeps reading time when a later caption arrives.
    */
   toastHold: (() => boolean) | null = null;
   /**
@@ -359,8 +359,10 @@ export class CardDirector {
       if (priority) this.askedAt = this.clock;
       return false;
     }
-    // A payout takes precedence over a toast, which keeps its remaining reading time. Other
-    // priority cards only take a toast’s slot while the toast is already out of sight.
+    // A visible receipt has the rest of its reading window. Other notices still yield to a
+    // payout and keep their remaining time. Skill and level cards only take a free slot.
+    const receiptReading = this.toast?.kind === 'receipt' && this.toastVisible;
+    if (reward && receiptReading) return false;
     const replacesToast = this.owner === 'toast' && priority && (reward || !this.toastVisible);
     if (this.owner !== null && !replacesToast) {
       if (priority) this.askedAt = this.clock;
@@ -470,7 +472,7 @@ export class CardDirector {
       for (const toast of this.toasts) if (toast.kind === 'receipt') toast.queuedAt += dt;
     }
     const priorityHeld = this.owner === 'reward' || (next?.kind === 'receipt'
-      ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) || subtitlesCover ||
+      ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) || (subtitlesCover && !this.toast) ||
         (!this.toast && this.dialogueHeld && this.clock - next.queuedAt < RECEIPT_DIALOGUE_WAIT)
       : this.hardHeld);
     if (!this.toast) {

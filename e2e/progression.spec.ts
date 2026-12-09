@@ -1,7 +1,10 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { type Page, expect } from '@playwright/test';
 import { logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { stepToCard } from './helpers/cards';
+import { drawOnce, logicPage } from './helpers/logic-page';
 import { openPause, waitForHooks } from './helpers/pause';
 import { SCREENS, trackErrors } from './helpers/common';
 
@@ -95,8 +98,9 @@ const HUD_BOXES: [string, string][] = [
   ['oil', '.kq-oil:not(.kq-hidden)'],
 ];
 
-test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag', async ({ page }) => {
+test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag', async ({ page }, info) => {
   const errors = trackErrors(page);
+  await logicPage(page);
   await boot(page);
   expect((await flags(page))['rpg.level']).toBe(1);
   await quiet(page);
@@ -172,22 +176,33 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
   });
   await expect(card).not.toHaveClass(/kqp-held/);
 
+  await applyCampaignHud(page, 'k1/k1_0');
+  // A pickup receipt follows a field scavenging step. Advance past the level cards first.
+  await stepToCard(page, '.kqp-card:not(.kqp-out)', 'absent');
+  await page.evaluate(() => window.kq!.ctx.settings.update((s) => { s.reducedMotion = true; }, 'reducedMotion'));
   // HUD boxes: no overlap at 1280×720 and 1024×768
   for (const [vw, vh] of [
     [1280, 720],
     [1024, 768],
   ] as const) {
     await page.setViewportSize({ width: vw, height: vh });
+    // Resize and warm the scene before creating the short-lived inventory feed.
+    await drawOnce(page);
     await page.evaluate(() => {
-      window.kq!.progression!.grant('item.lampenoel', 2);
+      window.kq!.progression!.grant('item.riechsalz', 1);
       window.kq!.ctx.ui.toast('Gespeichert.');
       window.kq!.step(2);
     });
-    await page.waitForTimeout(400);
+    const pickup = page.getByTestId('feed-line').filter({ hasText: 'Riechsalz' }).last();
+    await expect(pickup).toHaveCSS('opacity', '1');
+    // The feed line lives 3.6 real seconds: measure it at once, while a player would read it.
     const bs = await boxes(page, HUD_BOXES);
+    await expectHudLayout(page, `progression HUD at ${vw}×${vh}`);
     expect(bs.some((b) => b.name.startsWith('vitals'))).toBe(true);
     expect(bs.some((b) => b.name.startsWith('feed'))).toBe(true);
     expect(overlaps(bs), `${vw}×${vh}: ${JSON.stringify(bs)}`).toEqual([]);
+    await drawOnce(page);
+    await info.attach(`progression HUD ${vw}x${vh}`, { body: await page.screenshot(), contentType: 'image/png' });
     await shot(page, `hud-${vw}x${vh}`);
   }
   await page.setViewportSize({ width: 1280, height: 720 });

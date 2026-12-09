@@ -64,3 +64,10 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
   spec for pause and journal focus. On the first attempt at b3684764 the forward
   binding still read „+ Taste“ when the test expected „Taste drücken“. Its retry
   passed on the same commit.
+
+## Realistic HUD hand checks (PR #237)
+
+- [ ] Play the Festsaal choice inside the room on touch from arrival through the stair door.
+  Check the lead, all object prompts and the timer with the complete player HUD.
+- [ ] On a real 844×390 phone, carry chestnuts and read the patrol chip through sniff, growl,
+  settle, clear and chase. Check both the resting and moving stick and reduced motion.

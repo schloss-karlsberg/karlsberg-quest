@@ -541,6 +541,46 @@ Fix: every full suite plans on up to 14 runners, the weights are the slowest sam
 never reached are listed as a planning failure. Planned now: 12 regular shards of 25.6 minutes
 and the chain's shard at 26.1 (estimates, slowest samples).
 
+### Campaign HUD checks
+
+A HUD check uses the realistic loadout for its beat. Call
+`applyCampaignHud(page, 'chapter/beat')` after staging the scene and its main quest.
+The checked-in loadouts record the marker follower's level, XP, unlocked skills, pack,
+Bussole and lantern state. The fixture seeds up to two side quests that are active, ready or
+offered in that chapter on the marker route, all as active tracked quests, to exercise the
+crowded tracker. Level and skill changes are applied quietly, so the level and unlock cards
+that a real player sees at a level-up are not on screen; stage those cards explicitly (the
+production phone sweep in `touch-layout` does). The scene keeps its era, input mode and main lead. Apply the loadout once per test.
+The helper writes XP and skills directly and uses the existing quiet hooks to refresh
+the visible level and pack. Already accepted side quests seed the tracker without
+replaying acceptance announcements. The helper needs one fixed step and no campaign traversal.
+Isolated CSS stress fixtures should say why they use a fixed HUD.
+
+`tests/story-runtime.test.ts` compares the checked-in loadouts with the marked campaign.
+After intentional campaign changes, regenerate them with:
+
+```sh
+UPDATE_CAMPAIGN_HUD=1 pnpm exec vitest run tests/story-runtime.test.ts -t 'campaign lead to the keep credits with Continues \(touch false\)'
+```
+
+Draw each checked view, then call `expectHudLayout(page, state)`. It checks visible HUD
+controls and text for intersections, viewport and ancestor clipping, and fade masks. Its
+selector list and intentional stacking exceptions live in `e2e/helpers/hud-layout.ts`.
+Dialogue scrolls within its reading panel (its footer scrolls with it) and active modals own the screen.
+Text inside a pill, chip, notice, card or caption line must also stay inside that box.
+Failures report the elements and their boxes. Attach screenshots to existing cases and
+adjust the case weights when a view adds meaningful hosted time. The short HUD gives
+the current instruction and fixed controls first claim on space, then captions,
+then whole notices and receipts. Secondary navigation, item labels and decoration
+yield first. This includes the Bussole when the prompt or captions need its corner.
+Runtime placement code that keeps world labels clear of HUD panels (`src/ui/waymark.ts`,
+`src/systems/npc/glyphs.ts`, `src/systems/hunt/overlay.ts`) caches the panel boxes and
+re-measures them at most four times a second or on resize, never every frame.
+
+The long-echo coverage in `tests/chronik-session.test.ts` checks that credited memories
+finish their captions without reopening their prompt. The receipt coverage in
+`tests/cards.test.ts` checks waiting, continuous display and the full timer.
+
 ### Frames on request (TASK-094, package Q2/Q3)
 
 Most hosted cases assert game state or DOM layout, but every fixed step and every browser

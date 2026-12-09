@@ -1,3 +1,5 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { type CDPSession, type Page, devices, expect, test } from '@playwright/test';
 import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
@@ -78,6 +80,7 @@ test.describe('photo mode', () => {
     const errors = trackErrors(page);
     await boot(page);
     await standAtBoard(page);
+    await applyCampaignHud(page, 'tour/t1');
     await expectGameplayHud(page, true);
     expect(await page.evaluate(() => window.kq!.photo!.targets().find((t) => t.id === 'photo.parkplatz')?.inWorld)).toBe(true);
     await page.keyboard.press('KeyN');
@@ -107,6 +110,8 @@ test.describe('photo mode', () => {
     expect(shot!.stars).toBeGreaterThanOrEqual(2);
     await expect(page.getByTestId('photo-card').locator('[data-stars]')).toHaveAttribute('data-stars', String(shot!.stars));
     await page.waitForTimeout(400);
+    await page.evaluate(() => window.kq!.screenshotReady(1));
+    await expectHudLayout(page, 'car park photo result');
     await page.screenshot({ path: `${SCREENS}/photo-result.png` });
     const album = await page.evaluate(() => window.kq!.photo!.album());
     expect(album).toHaveLength(1);

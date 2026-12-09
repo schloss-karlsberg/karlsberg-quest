@@ -1,5 +1,6 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { type Page, type TestInfo, expect, test } from '@playwright/test';
-import { layoutIssues } from '../tests/fixtures/phone-layout';
 import { ciScale } from './helpers/ci';
 import { drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
@@ -16,15 +17,12 @@ import { waitForHooks } from './helpers/pause';
 /** The February Apfelallee; the pack patrols 200 m off, so nothing notices the player by itself. */
 const ALLEE = { x: 1452, z: -640, yaw: 330 };
 
-const OTHERS = [
-  '.kq-touch .kq-t-btn', '.kq-t-stick-ghost', '.kq-t-stick', '.kq-minimap', '[data-testid="quest-tracker"]',
-  '.kq-subtitles .line', '.kq-toasts > *', '.kq-compass-clip', '.kq-dock-vitals', '.kq-oil',
-].join(', ');
-
 async function boot(page: Page, touch: boolean): Promise<void> {
   await logicPage(page);
   await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
   await waitForHooks(page, ['hunt', 'quests', 'story']);
+  // Measure the settled dialogue at each device size while retaining the meter's motion cues.
+  await page.addStyleTag({ content: '.kqs-dlg { transition: none !important; }' });
   await page.evaluate(({ a, touch }) => {
     const k = window.kq!;
     k.ctx.settings.update((s) => { s.touchControls = touch ? 'on' : 'off'; }, 'touchControls');
@@ -53,6 +51,8 @@ async function boot(page: Page, touch: boolean): Promise<void> {
     k.hunt!.start({ x: a.x + 150, z: a.z - 140, radius: 30, intensity: 0.3, hounds: 3, pikeur: false, seed: 4 });
     k.step(30);
   }, { a: ALLEE, touch });
+  await applyCampaignHud(page, 'k1/k1_5');
+  await page.evaluate(() => window.kq!.lantern!.toggle(true));
   if (touch) await expect(page.locator('html[data-kq-touch]')).toHaveCount(1);
   else await expect(page.locator('html[data-kq-touch]')).toHaveCount(0);
 }
@@ -77,21 +77,11 @@ async function check(page: Page, info: TestInfo, state: string, sizes: { width: 
     else await expect(meter, state).toBeHidden();
     // the small top-centre threat eye stays shut while the chip shows its own
     if (visible) expect(await page.locator('.kq-threat').evaluate((el) => getComputedStyle(el).opacity), state).toBe('0');
-    const issues = await page.evaluate(layoutIssues, {
-      selectors: `${OTHERS}, [data-testid="hunt-meter"]`,
-      geometryOnly: true,
-      inset: { top: 0, right: 0, bottom: 0, left: 0 },
-    });
-    const mine = issues.filter((issue) => issue.includes('hunt-meter'));
-    const boxes = mine.length ? await page.locator(`${OTHERS}, [data-testid="hunt-meter"]`).evaluateAll((elements) => elements
-      .filter((el) => el.checkVisibility())
-      .map((el) => {
-        const { left, top, right, bottom } = el.getBoundingClientRect();
-        return [el.getAttribute('data-testid') ?? el.className, ...[left, top, right, bottom].map(Math.round)];
-      })) : [];
-    expect.soft(mine, `${state} at ${size.width}×${size.height} ${boxes.length ? JSON.stringify(boxes) : ''}`.trim()).toEqual([]);
-    if (size.shot) {
-      await page.evaluate(() => window.kq!.screenshotReady(2));
+    if (visible && await page.locator('html[data-kq-touch]').count()) {
+      await expect(page.locator('.kq-t-btn.throw'), 'the touring player still carries chestnuts').toBeVisible();
+    }
+    await expectHudLayout(page, `${state} at ${size.width}×${size.height}`);
+    if (size.shot || (state === 'growl' || state === 'sniff')) {
       await info.attach(`hunt-meter-${state}-${size.width}x${size.height}`, {
         body: await page.screenshot({ timeout: ciScale(60_000) }),
         contentType: 'image/png',
@@ -109,8 +99,11 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   await page.evaluate(() => {
     const k = window.kq!;
     k.hunt!.setState('suspicious');
-    k.step(60);
+    k.step(1);
   });
+  expect(await meterState(page)).toMatchObject({ cue: 'growl', label: 'Knurren · 3' });
+  await check(page, info, 'growl', sizes, true);
+  await page.evaluate(() => window.kq!.step(59));
   const growl = await meterState(page);
   expect(growl).toMatchObject({ cue: 'growl', eye: 1, label: 'Knurren · 2', pulse: !touch, hidden: false });
   expect(growl.bar).toBeGreaterThan(55);
@@ -123,7 +116,33 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
   expect(await page.evaluate(() => (window as unknown as { kqHints: number }).kqHints)).toBe(1);
   // Queue a routine tip while the patrol has the screen.
   await page.evaluate(() => window.kq!.ctx.ui.toast('Das Öl geht zur Neige.', 600_000));
-  await check(page, info, 'growl', sizes, true);
+  if (!touch) {
+    await page.setViewportSize({ width: 1512, height: 900 });
+    await drawOnce(page);
+    const drawn = await page.evaluate(() => {
+      const k = window.kq!;
+      const { camera, player, ui } = k.ctx;
+      const waymark = ui.hud.waymark;
+      const original = waymark.target;
+      const chip = document.querySelector('[data-testid="hunt-meter"]')!.getBoundingClientRect();
+      camera.updateMatrixWorld(true);
+      const projectOnChip = (screenY: number) => {
+        const point = camera.position.clone().set(0, 1 - 2 * screenY / innerHeight, 0.99).unproject(camera);
+        const d = Math.hypot(point.x - player.position.x, point.z - player.position.z);
+        waymark.set({ x: point.x, y: point.y - 2.2 - Math.min(10, d * 0.06), z: point.z,
+          kind: 'zone', main: true, label: 'Zur Apfelallee', r: 0 });
+        waymark.frame(1, camera, player.position.x, player.position.z, innerWidth, innerHeight);
+        return getComputedStyle(waymark.el).visibility;
+      };
+      return { original, clear: projectOnChip(chip.bottom + 90), blocked: projectOnChip((chip.top + chip.bottom) / 2) };
+    });
+    expect.soft({ clear: drawn.clear, blocked: drawn.blocked }).toEqual({ clear: 'visible', blocked: 'hidden' });
+    await expectHudLayout(page, 'wide patrol with projected waypoint');
+    await info.attach('hunt-waymark-1512x900', { body: await page.screenshot(), contentType: 'image/png' });
+    // The projected probe is local to this view. The patrol resumes with the real quest lead.
+    await page.evaluate((target) => window.kq!.ctx.ui.hud.waymark.set(target), drawn.original);
+  }
+
 
   // a calm answer: the eye closes over the six-second settle; half way it is half open. The radio
   // line is dismissed and a two-line caption is up, so the chip meets the captions on their own.
@@ -153,12 +172,7 @@ async function states(page: Page, info: TestInfo, touch: boolean, sizes: { width
     await drawOnce(page);
     await expect(page.locator('.kq-prompt.show')).toBeVisible();
     await expect(page.getByTestId('hunt-meter')).toBeVisible();
-    const crowd = '.kq-prompt.show, .kq-subtitles .line, [data-testid="hunt-meter"], [data-testid="quest-tracker"], .kq-dock-vitals';
-    const issues = await page.evaluate(layoutIssues, { selectors: crowd, geometryOnly: true, inset: { top: 0, right: 0, bottom: 0, left: 0 } });
-    const boxes = issues.length ? await page.locator(crowd).evaluateAll((elements) => elements
-      .filter((el) => el.checkVisibility())
-      .map((el) => [el.getAttribute('data-testid') ?? el.className, ...Object.values(el.getBoundingClientRect().toJSON()).map((v) => Math.round(Number(v)))])) : [];
-    expect.soft(issues, `prompt + chip at 640×360 ${boxes.length ? JSON.stringify(boxes) : ''}`.trim()).toEqual([]);
+    await expectHudLayout(page, 'prompt and patrol chip at 640×360');
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'hunt-meter-spec'));
   }
 
@@ -267,10 +281,10 @@ test('hunt meter: keyboard states fit at 640×360 and 1280×720', async ({ page 
 test.describe('touch', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 667, height: 375 } });
 
-  test('hunt meter: touch states fit at 667×375 and 842×596', async ({ page }, info) => {
+  test('hunt meter: touch states fit at 667×375, 844×390 and 842×596', async ({ page }, info) => {
     test.setTimeout(ciScale(180_000));
     await boot(page, true);
-    await states(page, info, true, [{ width: 667, height: 375, shot: true }, { width: 842, height: 596 }]);
+    await states(page, info, true, [{ width: 667, height: 375, shot: true }, { width: 844, height: 390, shot: true }, { width: 842, height: 596 }]);
   });
 });
 
@@ -288,19 +302,13 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
   const payout = page.getByTestId('quest-reward');
   await drawOnce(page);
   await expect(payout).toBeVisible();
-  for (const compass of await page.locator('.kq-compass, .kq-fx-compass').all()) {
-    if (!await compass.isVisible()) continue;
-    const a = (await payout.boundingBox())!;
-    const b = (await compass.boundingBox())!;
-    expect.soft(a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height).toBe(true);
-  }
+  await expectHudLayout(page, 'payout at 640×360');
   await info.attach('payout-compass-640x360', { body: await page.screenshot(), contentType: 'image/png' });
 
   await page.evaluate(() => {
     const k = window.kq!;
     k.step(310); // Let the five-second payout finish before inspecting the sound captions.
     // The Bussole (bottom right, once the player carries it) is part of the short HUD too.
-    document.querySelector('.kqs-bussole')?.classList.add('kqs-show');
     // Reverse the viewing direction so the pack is behind on the left.
     k.teleport(1452, -640, 200);
     k.hunt!.horn('search');
@@ -322,19 +330,7 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
     await expect.poll(() => arrows.filter({ hasText: label }).evaluateAll((markers) =>
       markers.some((marker) => Number(getComputedStyle(marker).opacity) >= 0.99)), { timeout: ciScale(5_000) }).toBe(true);
   }
-  const overlaps = () => arrows.evaluateAll((elements) => {
-    const blockers = [...document.querySelectorAll('.kq-dock-vitals, .kqq-tracker, .kq-subtitles .line, .kq-toasts > .kq-notice, .kq-hunt-meter, .kqs-dlg.kqs-show, .kq-minimap, .kq-compass, .kqs-bussole.kqs-show')]
-      .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect());
-    return elements.filter((el) => Number(getComputedStyle(el).opacity) > 0)
-      .flatMap((el) => [...el.children]).filter((el) => {
-        const a = el.getBoundingClientRect();
-        return blockers.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
-      }).map((el) => el.parentElement?.textContent);
-  });
-  await expect.poll(async () => {
-    await drawOnce(page);
-    return overlaps();
-  }, { timeout: ciScale(5_000) }).toEqual([]);
+  await expectHudLayout(page, 'rear sound cues at 640×360');
   await info.attach('rear-sound-cues-640x360', { body: await page.screenshot(), contentType: 'image/png' });
 });
 
@@ -353,8 +349,6 @@ test('667×375 touch patrol chip clears the resting stick ring', async ({ page }
   const chip = page.getByTestId('hunt-meter');
   await expect(stick).toBeVisible();
   await expect(chip).toBeVisible();
-  const a = (await stick.boundingBox())!;
-  const b = (await chip.boundingBox())!;
-  expect.soft(b.x - a.x - a.width).toBeGreaterThanOrEqual(4);
+  await expectHudLayout(page, 'patrol with resting stick at 667×375');
   await info.attach('patrol-stick-667x375', { body: await page.screenshot(), contentType: 'image/png' });
 });

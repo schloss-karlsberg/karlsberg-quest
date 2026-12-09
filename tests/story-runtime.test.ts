@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import codexPack from '../content/packs/codex.pack.json';
@@ -1221,12 +1221,19 @@ it.each((['keep', 'burn', 'museum'] as const).flatMap((ending) => [false, true].
       game.ctx.input.touchMode = touchMode;
       return game;
     };
-    await runMarkedCampaign(launch, () => {
+    const loadouts = await runMarkedCampaign(launch, () => {
       chronik.dispose();
       quests.dispose();
       walk.dispose();
       story.dispose();
     }, ending);
+    if (ending === 'keep' && !touchMode) {
+      const fixture = new URL('../e2e/helpers/campaign-hud-loadouts.json', import.meta.url);
+      const entries = Object.entries(loadouts).map(([beat, loadout]) => `  ${JSON.stringify(beat)}: ${JSON.stringify(loadout)}`);
+      const json = `{\n${entries.join(',\n')}\n}\n`;
+      if (process.env.UPDATE_CAMPAIGN_HUD === '1') writeFileSync(fixture, json);
+      else expect(loadouts).toEqual(JSON.parse(readFileSync(fixture, 'utf8')));
+    }
   },
 );
 

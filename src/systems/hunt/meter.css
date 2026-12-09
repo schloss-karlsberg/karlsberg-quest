@@ -60,14 +60,23 @@ html[data-kq-contrast] .kq-hunt-meter .kq-court-eye svg path {
 }
 
 
+/* The resting stick and its hint take the lower middle when captions are absent.
+   Put the chip above both while that hint is on screen. */
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 430px) {
+  html[data-kq-touch]
+    .kq-root:has(.kq-touch:not(.kq-hidden) > .kq-t-stick-ghost:not(.kq-hidden)):not(:has(.kq-subtitles:not(:empty), .kq-t-stick:not(.kq-hidden)))
+    .kq-hunt-meter {
+    top: calc((100dvh - 177px - var(--kq-safe-b)) / var(--kq-meter-hud-zoom) - 108px);
+  }
+}
+
 @media (orientation: landscape) and (max-width: 700px) and (max-height: 430px) {
   .kq-hunt-meter[data-cue='sniff'] .kq-court-bar {
     width: 24px;
   }
-  /* Leave a gap to the dashed stick ring before the player first moves. */
+  /* Keep the full chip to the left of Kastanie. */
   html[data-kq-touch] .kq-hunt-meter {
-    margin-left: 32px;
-    translate: calc(20px / var(--kq-t-hud-zoom));
+    translate: calc(-26px / var(--kq-t-hud-zoom));
   }
 }
 

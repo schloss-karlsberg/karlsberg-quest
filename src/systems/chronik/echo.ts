@@ -96,7 +96,7 @@ export class EchoDirector {
   private requireFullPlayback = false;
 
   get releaseHint(): 'hold' | 'release' | null {
-    if (!this.clue || !this.heldAtStart || this.total <= LONG_ECHO_SECONDS || this.requireFullPlayback) return null;
+    if (!this.clue || this.credited || !this.heldAtStart || this.total <= LONG_ECHO_SECONDS || this.requireFullPlayback) return null;
     return this.t + this.heldAtStart >= RELEASE_SECONDS ? 'release' : 'hold';
   }
 

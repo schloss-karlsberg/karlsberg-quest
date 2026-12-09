@@ -710,8 +710,14 @@ it('starts Landremont’s hunt memory only inside the clue’s own radius', () =
   expect(Math.hypot(x - clue.where.x, z - clue.where.z) + r).toBeLessThanOrEqual(clue.where.radius ?? 0);
 });
 
-it.each(['clue.k2.wache', 'clue.k3.galerie', 'clue.k4.karren'])('credits a long shipped echo on release while its captions play on (%s)', (id) => {
-  const { ctx, state, events, pressed, held } = setup();
+it.each([
+  { id: 'clue.k2.wache', touch: false },
+  { id: 'clue.k3.galerie', touch: false },
+  { id: 'clue.k3.galerie', touch: true },
+  { id: 'clue.k4.karren', touch: false },
+])('credits a long echo without restoring its prompt ($id, touch $touch)', ({ id, touch }) => {
+  const { ctx, state, events, pressed, held, prompt } = setup();
+  ctx.input.touchMode = touch;
   const clue = ctx.content.clues.get(id)!;
   const { x, z, era } = clue.where;
   ctx.era.set([era].flat()[0]!);
@@ -741,6 +747,11 @@ it.each(['clue.k2.wache', 'clue.k3.galerie', 'clue.k4.karren'])('credits a long 
   // Credited, but the captions play on: the scene's holds wait for echo:over.
   expect(ends).toHaveBeenCalledExactlyOnceWith({ id, continues: true });
   expect(overs).not.toHaveBeenCalled();
+  expect(window.kq!.chronik!.echo().id).toBe(id);
+  expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'chronik');
+  pressed.mockReturnValueOnce(true);
+  tick(0.1);
+  expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'chronik');
   ctx.player.position.x += 2;
   tick(60);
   expect(lines.mock.calls.length).toBeGreaterThan(before);

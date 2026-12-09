@@ -1,5 +1,6 @@
+import { applyCampaignHud, campaignHudLoadout } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { type Page, type TestInfo, expect, test } from '@playwright/test';
-import { layoutIssues } from '../tests/fixtures/phone-layout';
 import { ciScale } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { logicPage } from './helpers/logic-page';
@@ -27,30 +28,10 @@ const LABEL: Record<string, string> = {
   nichts: 'Nichts nehmen. Hinaus.',
 };
 
-/** What the time-limit chip must not sit on: the HUD of a keyboard player, and the patrol chip. */
-const HUD = [
-  '.kq-minimap', '[data-testid="quest-tracker"]', '[data-testid="objective"]', '.kq-subtitles .line', '.kq-toasts > *',
-  '.kq-compass-clip', '.kq-dock-vitals', '.kq-oil', '.kq-prompt.show', '[data-testid="hunt-meter"]', '.kqs-dlg.kqs-show',
-].join(', ');
-
-/** The chip „Hanne wartet“ is on screen and clear of the rest of the HUD (soft: the run goes on). */
-async function chipIsClear(page: Page, where: string, size: { width: number; height: number }): Promise<void> {
+async function chipIsClear(page: Page, where: string): Promise<void> {
   const chip = page.getByTestId('gauge-k3.wahl');
   await expect.soft(chip, where).toBeVisible({ timeout: 2_000 });
   await expect.soft(chip, where).toContainText(/Hanne wartet · \d+/, { timeout: 2_000 });
-  const issues = await page.evaluate(layoutIssues, {
-    selectors: `${HUD}, [data-testid="gauge-k3.wahl"]`,
-    geometryOnly: true,
-    inset: { top: 0, right: 0, bottom: 0, left: 0 },
-  });
-  const mine = issues.filter((issue) => issue.includes('gauge-k3.wahl'));
-  const boxes = mine.length ? await page.locator(`${HUD}, [data-testid="gauge-k3.wahl"]`).evaluateAll((elements) => elements
-    .filter((el) => el.checkVisibility())
-    .map((el) => {
-      const { left, top, right, bottom } = el.getBoundingClientRect();
-      return [el.getAttribute('data-testid') ?? el.className, ...[left, top, right, bottom].map(Math.round)];
-    })) : [];
-  expect.soft(mine, `${where} at ${size.width}×${size.height} ${boxes.length ? JSON.stringify(boxes) : ''}`.trim()).toEqual([]);
 }
 
 /**
@@ -61,11 +42,12 @@ async function view(page: Page, info: TestInfo, name: string, check: (size: { wi
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
-    await page.evaluate(() => window.kq!.screenshotReady(2));
+    await page.evaluate(() => window.kq!.screenshotReady(1));
     await info.attach(`festsaal-${name}-${size.width}x${size.height}`, {
       body: await page.screenshot({ timeout: ciScale(60_000) }),
       contentType: 'image/png',
     });
+    await expectHudLayout(page, `Festsaal ${name} at ${size.width}×${size.height}`);
     await check(size);
   }
 }
@@ -136,9 +118,13 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     k.interiors.enter(hall, { u: 0.5, v: 0.1 });
     k.interiors.fire(hall, 'smoke');
   }, HALL);
+  await applyCampaignHud(page, 'k3/k3_4');
   await expect.soft(page.locator('.kqs-card.kqs-show'), 'the chapter card is gone before the hall').toHaveCount(0);
 
   // ---- 1. on entry: a step inside the stair door, looking into the hall -------------------------
+  await expect(page.getByTestId('hud-xp')).toHaveAttribute('data-level', String(campaignHudLoadout('k3/k3_4').level));
+  await expect(page.locator('.kqc-skills .kqc-skill')).toHaveCount(3);
+  await expect(page.getByTestId('hud-quick')).toHaveAttribute('data-item', 'item.balsam');
   const door = (await room(page)).door;
   await stand(page, door.x + door.nx * 0.5, door.z + door.nz * 0.5, door.nx, door.nz);
   await page.evaluate(() => {
@@ -223,14 +209,14 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     await page.evaluate((touch) => {
       const k = window.kq!;
       k.ctx.settings.update((settings) => { settings.touchControls = touch ? 'on' : 'off'; }, 'touchControls');
-      k.ctx.state.mutable.skills.baumeister = 1;
       k.step(30);
     }, touch);
-    await page.evaluate(() => window.kq!.screenshotReady(3));
+    await page.evaluate(() => window.kq!.screenshotReady(1));
     await info.attach(`festsaal-layout-${width}x${height}${touch ? '-touch' : ''}`, {
       body: await page.screenshot({ timeout: ciScale(60_000) }),
       contentType: 'image/png',
     });
+    await expectHudLayout(page, `Festsaal choice at ${width}×${height}`);
     const lead = page.locator('[data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead .kqq-tt');
     await expect.soft(lead).toContainText('Sonst zur Treppentür.');
     expect.soft(await lead.evaluate((el) => {
@@ -275,11 +261,11 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     tz /= l;
     // someone who looks at the thing from the room looks along −t; their left is (−tz, tx)
     await stand(page, s.x + tx * 1.3, s.z + tz * 1.3, -tx * 1.3 - tz * 0.6, -tz * 1.3 + tx * 0.6, -12);
-    await view(page, info, `2-${key}`, async (size) => {
+    await view(page, info, `2-${key}`, async () => {
       const now = await room(page);
       expect.soft(now.offered, key).toBe(key);
       expect.soft(now.prompt, key).toContain(LABEL[key]!);
-      await chipIsClear(page, key, size);
+      await chipIsClear(page, key);
       expect.soft(now.camera.head, `${key}: lens to head`).toBeGreaterThan(1.3);
       expect.soft(now.camera.lensSpace, `${key}: lens in the hall`).toBe(now.camera.space);
       const at = now.screen[key]!;
@@ -299,11 +285,11 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await stand(page, door.x + door.nx * 1.0, door.z + door.nz * 1.0, door.nx, door.nz);
   expect.soft((await room(page)).offered).toBeNull();
   await stand(page, door.x + door.nx * 1.0, door.z + door.nz * 1.0, exit.out![0], exit.out![1], -6);
-  await view(page, info, '3-door', async (size) => {
+  await view(page, info, '3-door', async () => {
     const now = await room(page);
     expect.soft(now.offered).toBe('nichts');
     expect.soft(now.prompt).toContain(LABEL.nichts!);
-    await chipIsClear(page, 'door', size);
+    await chipIsClear(page, 'door');
   });
 
   // ---- 5. the choice: E on the ducat -----------------------------------------------------------
