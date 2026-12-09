@@ -23,7 +23,7 @@ export const QUESTS_DE: Record<string, string> = {
   'quest.combat.bannlicht': 'Bannlicht ({key})',
   'quest.combat.bannlicht.touch': 'Bannlicht antippen',
   'quest.combat.bannFirst': 'erst {control}',
-  'quest.combat.schuldbuch': '{control} / nach Hieb',
+  'quest.combat.schuldbuch': '{control} / Konter',
   'quest.combat.schuldbuchGoal': 'Schuldbuch bezwingen',
   'quest.combat.irrlichtGoal': 'Irrlichter bannen',
   'quest.combat.pikeur': '{control}, dann zuschlagen oder von der Seite angreifen',
