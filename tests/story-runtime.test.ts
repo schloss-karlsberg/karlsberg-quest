@@ -1311,6 +1311,7 @@ it('measures dialogue lag on an uninterrupted marker walk through the tour and D
     ['imhoff.t.foto', 'The photo invitation waits for Imhoff to finish the station introduction.'],
   ]);
   console.info('Longest radio waits (game seconds)', started.slice(0, 10));
+  expect(started.map(({ id }) => id)).not.toContain('laub.k1.umgang');
   expect(started.filter(({ optional, lag, id }) => optional ? lag > 6 : lag > 12 && !allowedLate.has(id))).toEqual([]);
   const flashes = lines!.flatMap(({ id, views }) => views.filter(({ start, end, action }) =>
     end !== undefined && end - start < 1.5 && !action).map((view) => ({ id, ...view })));
@@ -2274,6 +2275,22 @@ it('clears the deer approach marker while keeping the photo objective ahead of t
   game.player.teleport(715, -762);
   game.tick();
   expect(game.state.state.systems.story?.objective).toEqual({ id: 'tour.reh', text: goal?.text });
+});
+
+it('offers the shipped Knigge aside only if the visitor stays at the writing table after the letter', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
+  const game = await boot(initial, { reducedMotion: true, withChronik: true });
+  const radio = game.dialogue();
+  const table = game.ctx.content.clues.get('clue.k1.brief')!.where;
+  game.player.teleport(table.x, table.z);
+  game.events.emit('game:start', { resumed: true });
+  for (let frame = 0; frame < 100 && radio.state().objective?.id !== 'k1.musterung'; frame++) game.tick(0.25);
+  expect(radio.state().objective?.id).toBe('k1.musterung');
+  expect(radio.shown()).not.toContain('laub.k1.umgang');
+  for (let frame = 0; frame < 30; frame++) game.tick(0.25);
+  expect(radio.shown()).toContain('laub.k1.umgang');
 });
 
 it('drops queued inspection advice as soon as the guard admits the player', async () => {

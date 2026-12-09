@@ -1901,7 +1901,6 @@
           "id": "k1_0c.am-schreibtisch",
           "when": { "all": [
             { "flag": "k1.brief.gehoert" },
-            { "timer": 24 },
             { "enter": { "x": 1226, "z": -1003, "r": 8, "era": "1789" } }
           ] },
           "sameEra": true,
@@ -1910,6 +1909,8 @@
               "do": "say",
               "id": "laub.k1.umgang",
               "routine": true,
+              "delay": 6,
+              "until": { "not": { "enter": { "x": 1226, "z": -1003, "r": 8, "era": "1789" } } },
               "speaker": "laub",
               "text": "Ein echtes Buch über den Umgang mit Menschen gibt es schon, vom Freiherrn Knigge, letztes Jahr erschienen. Seinen Namen leihen wir uns nicht."
             }
