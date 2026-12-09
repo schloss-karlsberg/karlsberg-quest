@@ -221,20 +221,32 @@ describe('smoke teaching and retries', () => {
   });
 
   it('warns during the last eight seconds of a still crouched escape before a catch', () => {
-    const { fire, ctx, caught, state } = attempt(createInitialState(), false, true, 'KB-B01', 'eg-dienertreppe-sued');
+    const { fire, ctx, caught, state, caption } = attempt(createInitialState(), false, true, 'KB-B01', 'eg-dienertreppe-sued');
     state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
     state.mutable.flags['interior.building'] = 'KB-B01';
     fire.update(1 / 60);
-    for (let tick = 0; tick < 54 * 60; tick++) fire.update(1 / 60);
+    for (let tick = 0; tick < 51.9 * 60; tick++) fire.update(1 / 60);
+    expect(caption).not.toHaveBeenCalledWith('fx.smoke.warning', expect.anything(), expect.anything());
+    for (let tick = 0; tick < 2.1 * 60; tick++) fire.update(1 / 60);
+    // The crouched visitor gets a truthful cue (no „Ducken“): the existing warning, once.
+    expect(caption).toHaveBeenCalledExactlyOnceWith('fx.smoke.warning', 0, 8000);
     expect(caught).not.toHaveBeenCalled();
     expect(fire.sim!.smoke).toBeCloseTo(0.25);
     ctx.player.position.x += 0.1;
     fire.update(1 / 60);
     expect(fire.sim!.smoke).toBeLessThan(0.25);
+    // A frozen visitor (a story hold) and a fight do not count as standing about.
+    Object.assign(ctx.player, { frozen: true });
+    for (let tick = 0; tick < 90 * 60; tick++) fire.update(1 / 60);
+    Object.assign(ctx.player, { frozen: false });
+    Object.assign(ctx, { combatTargets: () => [{ x: ctx.player.position.x + 1, y: ctx.player.position.y, z: ctx.player.position.z }] });
+    for (let tick = 0; tick < 90 * 60; tick++) fire.update(1 / 60);
+    Object.assign(ctx, { combatTargets: () => [] });
     for (let tick = 0; tick < 59 * 60; tick++) fire.update(1 / 60);
     expect(caught).not.toHaveBeenCalled();
     for (let tick = 0; tick < 61; tick++) fire.update(1 / 60);
     expect(caught).toHaveBeenCalledExactlyOnceWith({ by: 'fire' });
+    expect(caption).toHaveBeenCalledTimes(2);
   });
 
   it('lets the overdue route collapses follow one by one after the escape', () => {

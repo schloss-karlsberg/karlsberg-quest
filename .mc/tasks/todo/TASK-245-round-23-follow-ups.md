@@ -253,8 +253,11 @@ and the next key press.
   upright climb and a crouched climb with combat and voice active.
 - [ ] At 640 × 360, inspect the Prunktreppe lighting and smoke on the climb.
   The review found the stairs washed out. On a slow escape, watch the
-  Rauch gauge rise while crouched and check how the overdue collapses read
-  once the visitor is outside.
+  Rauch gauge rise while crouched (with the „Rauch: Raus an die Luft!“
+  caption) and check how the overdue collapses read once the visitor is
+  outside: they come down one by one, 1.2 s apart, behind the visitor. While
+  the escape runs, an overdue route room is drawn fully ablaze next to
+  collapsed neighbours: judge whether that reads as threatened.
 - [ ] Hear the Strohmann payout and Hinauf in order. At Jost’s July hand-in,
   hold Q as early as allowed and listen for the handover once. Check the dark
   return to the Quelle, the table receipt and the chapter change with clips installed.

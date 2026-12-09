@@ -1046,11 +1046,14 @@ During the climb, choice and escape, the marked routes keep their doors and
 stairs walkable. The fire still spreads on its original clock, and rooms off
 those routes can collapse on schedule. Once the escape ends, any overdue
 collapses on the routes can happen. The Festsaal remains a shelter while the
-choice is open.
+choice is open. Once the visitor is outside, the overdue collapses on the
+routes follow one by one behind them.
 
 During the escape, a visitor who stays still indoors for about a minute is
-caught by smoke, even while crouched. The Rauch gauge warns in the last eight
-seconds. If a collapse cuts off a detour, the fire catch returns the visitor
+caught by smoke, even while crouched. The minute runs on game time only: not
+in the Pause menu, a card, a document or a conversation, and not during a
+fight. In the last eight seconds the Rauch gauge rises and shows „Rauch: Raus
+an die Luft!“, also as a caption. If a collapse cuts off a detour, the fire catch returns the visitor
 to the Ehrenhof. After the choice, Q starts a fresh fire at the foot of the
 south servants’ stair and keeps the choice. Continue restores the saved fire clock and applies
 the same route protection to the saved story beat.

@@ -95,6 +95,7 @@ export class FireController {
   private routeCheckIn = 0;
   private routeMissing = false;
   private readonly lastFeet = new Vector3();
+  private idleWarned = false;
   /** Overdue route rooms still standing after the escape ended, in schedule order. */
   private releaseQueue: number[] = [];
   private readonly releaseHeld = new Set<string>();
@@ -169,6 +170,7 @@ export class FireController {
     this.escapeIdle = 0;
     this.routeCheckIn = 0;
     this.routeMissing = false;
+    this.idleWarned = false;
     this.releaseQueue.length = 0;
     this.releaseHeld.clear();
     if (this.visuals) {
@@ -344,10 +346,17 @@ export class FireController {
     this.syncCrouchPrompt(needsCrouch);
     const escape = story?.active && story.chapter === 'k3' && story.beat === 'k3_5';
     if (escape && typeof flags['interior.building'] === 'string') {
+      // Paused play (Pause, cards, documents, conversations, a hidden tab) runs no fixed step.
+      // A held visitor (frozen) or one in a fight is not standing about.
       const moving = this.lastFeet.distanceToSquared(pl) > (0.05 * dt) ** 2;
-      this.escapeIdle = moving ? 0 : this.escapeIdle + dt;
+      if (moving) this.escapeIdle = 0;
+      else if (!ctx.player.frozen && !fighting) this.escapeIdle += dt;
       this.lastFeet.copy(pl);
     } else this.escapeIdle = 0;
+    const idleWarning = this.escapeIdle > ESCAPE_IDLE_LIMIT - ESCAPE_IDLE_WARNING_SECONDS;
+    // The crouch prompt does not apply to a crouched visitor: the warning says to get out.
+    if (idleWarning && !this.idleWarned) this.ui.caption('fx.smoke.warning', 0, ESCAPE_IDLE_WARNING_SECONDS * 1000);
+    this.idleWarned = idleWarning;
     if (escape && low) sim.smoke = Math.max(0, before - dt * SMOKE_RATES.recover);
     else sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode, !!retry && flags[retry] === true, fighting, sheltered);
     if (climbing) sim.smoke = Math.min(sim.smoke, before + dt / 20);
@@ -483,7 +492,7 @@ export class FireController {
     const amount = Math.max(0, sim.smoke * 1.05 - 0.05);
     this.screen.visible = amount > 0.001;
     (this.screen.material as ShaderMaterial).uniforms.uAmount!.value = amount;
-    if (!this.cfg?.ambient) this.ui.setGauge('smoke', this.exposure.state !== 'none' || sim.smoke > 0.01 ? sim.smoke : 0);
+    if (!this.cfg?.ambient) this.ui.setGauge('smoke', this.exposure.state !== 'none' || sim.smoke > 0.01 ? sim.smoke : 0, this.idleWarned);
     // camera shake (not with reduced motion)
     if (this.shake > 0.001 && !ctx.settings.state.reducedMotion) {
       const s = this.shake * 0.12;
