@@ -413,7 +413,7 @@ describe('actionable quest markers', () => {
     expect(hud.waymark.set.mock.lastCall?.[0]).toBeNull();
   });
 
-  it('keeps already read and wrong-era objectives out of the July and 1796 leads', () => {
+  it('keeps already read objectives out of the July leads', () => {
     const { state, era, events, hud } = setup();
     vi.stubGlobal('window', {});
     vi.stubGlobal('document', { querySelector: () => null });
@@ -444,25 +444,6 @@ describe('actionable quest markers', () => {
       expect(seen('Strohkarren')).toBe(false);
       expect(hud).not.toMatchObject({ questLead: { label: expect.stringContaining('Strohkarren') } });
     }
-
-    const trenches = 'q.k4.graeben';
-    story.chapter = 'k4';
-    story.beat = 'k4_8';
-    era.current = '1796';
-    slice.tracked = [trenches];
-    slice.quests = { [trenches]: { state: 'active', counts: { west: 5, nord: 5, sued: 4 }, t: 0 } };
-    render();
-    expect(seen('Rinne im Reliefmodus')).toBe(false);
-    slice.quests[trenches]!.counts.sued = 5;
-    render();
-    expect(seen('Rinne im Reliefmodus')).toBe(false);
-    era.current = 'today';
-    events.emit('era:change', { from: '1796', to: 'today' });
-    render();
-    expect(seen('Rinne im Reliefmodus')).toBe(true);
-    state.mutable.inventory.clues.push('clue.k4.graben_heute');
-    render();
-    expect(seen('Rinne im Reliefmodus')).toBe(false);
   });
 
   it('follows the living objective enemy for each shipped kill objective, then the nearest survivor', () => {

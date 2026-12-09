@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-09 | **Gruslinge im Graben.** Laub pays out after the third trench is clear. The view of the ditch in the present is an independent Relief discovery. |
 | unreleased | 2026-12-09 | **Kisten für Mannheim.** Two pairs of hounds approach with a pause between them. The tracker counts the hounds before the crates and keeps the Diener’s job visible until hand-in or expiry. |
 | unreleased | 2026-12-09 | **Round 25 dialogue and HUD.** Situational instructions expire with their task, phase, place or horn call. The Festsaal props are visible from the entrance and become interactive when the three explaining lines finish. The 90-second limit starts then. Echoes keep exclusive use of speech through their final caption. The July arrival starts in daylight without fire ambience. The Zwinger tracks all three horn notes and reports progress while held. Pause → Aufgaben lists available side quests with their givers and locations. Quest banners expire after ten game seconds and drop if their first step is complete. The Karlslust pays at the Tosbecken. Short touch radio pages give their first two rows to the spoken line. |
 | unreleased | 2026-12-09 | **Round 25 wayfinding.** The July vestibule lead takes the outdoor approach before pointing through the door. The winter gallery quest keeps its next objective beside the return. The first Küchenhof ambush comes from farther inside the yard. |

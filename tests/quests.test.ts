@@ -14,7 +14,7 @@ import type { EnemyGroupState, FlagValue, QuestDef, QuestFile } from '../src/rpg
 import { remaining, upsertGroup } from '../src/systems/combat/rules';
 import type { MenagerieSlice } from '../src/systems/menagerie';
 import { giverPlacedIn, questsInPlay, sideQuestClosed } from '../src/systems/quests/data';
-import { QuestBook, type QuestDefIn, type QuestEnv, availableHolds, createQuestSlice, normaliseSlice, seededRng, spawnGroup, turninOf } from '../src/systems/quests/logic';
+import { QuestBook, type QuestDefIn, type QuestEnv, availableHolds, createQuestSlice, normaliseSlice, need, seededRng, spawnGroup, turninOf } from '../src/systems/quests/logic';
 import type { StoryFile } from '../src/systems/story/types';
 import k1Quests from '../content/quests/01-kapitel-1.quests.json';
 import k2Quests from '../content/quests/02-kapitel-2.quests.json';
@@ -168,6 +168,61 @@ it('pays the Raureif bonus once when an older save recorded the final hound firs
   b.reassert(combat);
   expect(b.count(id, 'streuner')).toBe(3);
   expect(of('xp:grant')).toEqual([{ amount: 40, reason: `quest:${id}:streuner` }]);
+});
+
+it('pays for the three trench packs in 1796 on the final Grusling', () => {
+  const { b, of } = book((k4Quests as QuestFile).quests, 'k4');
+  const id = 'q.k4.graeben';
+  b.complete('q.k4.steinplatz', true);
+  expect(b.offerAvailable('k4', '1796')).toContain(id);
+  for (const [index, objective] of ['west', 'nord', 'sued'].entries()) {
+    expect(of('enemy:spawn').filter((p) => p.quest === id).map((p) => p.objective))
+      .toEqual(['west', 'nord', 'sued'].slice(0, index + 1));
+    expect(b.openObjectives(b.def(id)!).map((o) => o.id)).toEqual([objective]);
+    for (let count = 0; count < 5; count++) kill(b, { quest: id, objective, kind: 'grusling', era: '1796' });
+  }
+  expect(b.state(id)).toBe('done');
+  expect(of('xp:grant')).toContainEqual(expect.objectContaining({ reason: `quest:${id}`, amount: 250 }));
+  expect(b.tracked()).not.toContain(id);
+});
+
+it('settles an old trench save waiting on the retired present-day step', () => {
+  const { b, of } = book((k4Quests as QuestFile).quests, 'k4');
+  const id = 'q.k4.graeben';
+  b.slice.quests[id] = { state: 'active', counts: { west: 5, nord: 5, sued: 5 }, t: 0 };
+  b.reassert();
+  b.reassert();
+  expect(b.state(id)).toBe('done');
+  expect(of('xp:grant').filter((p) => p.reason === `quest:${id}`)).toHaveLength(1);
+});
+
+it('opens and spawns every authored campaign quest step in prerequisite order', () => {
+  const problems: string[] = [];
+  for (const [index, raw] of [k1Quests, k2Quests, k3Quests, k4Quests].entries()) {
+    for (const q of (raw as QuestFile).quests) {
+      const { b, of } = book([q], `k${index + 1}`);
+      b.accept(q.id);
+      const def = b.def(q.id)!;
+      const visited = new Set<string>();
+      while (true) {
+        const available = b.openObjectives(def).filter((objective) => !visited.has(objective.id));
+        const open = available.find((objective) => objective.optional) ?? available[0];
+        if (!open) break;
+        visited.add(open.id);
+        const label = `${q.id}.${open.id}`;
+        if (!open.text_de.trim()) problems.push(`${label}: no tracker text`);
+        for (const [i, spawn] of (open.spawn ?? []).entries()) {
+          const group = spawnGroup(q, open, spawn, i);
+          if (!of('enemy:spawn').some((p) => p.group === group)) problems.push(`${label}: did not spawn ${group}`);
+        }
+        b.progress(q.id, open.id, need(open));
+      }
+      for (const objective of q.objectives) {
+        if (!visited.has(objective.id)) problems.push(`${q.id}.${objective.id}: never opened`);
+      }
+    }
+  }
+  expect(problems).toEqual([]);
 });
 
 it('recovers old trench kills in order when combat was saved before the quest events', () => {

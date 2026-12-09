@@ -544,6 +544,9 @@ export class QuestBook {
   /** After a load: re-declare the spawns and pickups of every running objective. */
   reassert(combat?: CombatSlice, progression?: ProgressionSlice): void {
     if (combat?.groups) this.recoverCombat(combat.groups, progression);
+    // Older builds required a present-day scan after the last trench kill.
+    const trenches = this.def('q.k4.graeben');
+    if (trenches) this.checkReady(trenches);
     for (const q of this.running()) for (const o of this.openObjectives(q)) {
       // The old optional wave could already be saved while Soll was waiting for hand-in.
       if (q.id === 'q.k4.baumagazin' && o.id === 'krumen' && this.state(q.id) === 'ready') {
