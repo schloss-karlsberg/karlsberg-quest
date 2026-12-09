@@ -117,10 +117,11 @@ function hudOverStage(page: Page): Promise<string[]> {
   });
 }
 
-const STAGE_FRAMES: Record<Ending, { t: number; name: string; big?: boolean }[]> = {
+/** The moments of each scene: `shot` false only reads the view (a frame costs seconds on a hosted runner). */
+const STAGE_FRAMES: Record<Ending, { t: number; name: string; big?: boolean; shot?: boolean }[]> = {
   museum: [
     { t: 1.2, name: 'hounds-standing' },
-    { t: 4.4, name: 'lying-down' },
+    { t: 4.4, name: 'lying-down', shot: false },
     { t: 6.8, name: 'all-down-sunrise', big: true },
   ],
   burn: [
@@ -129,14 +130,14 @@ const STAGE_FRAMES: Record<Ending, { t: number; name: string; big?: boolean }[]>
     { t: 1.3, name: 'flame', big: true },
     { t: 2.1, name: 'paper-catches' },
     { t: 2.9, name: 'page-burning-view-lifts' },
-    { t: 4.2, name: 'pages-in-the-air' },
-    { t: 5.8, name: 'first-memory' },
+    { t: 4.2, name: 'pages-in-the-air', shot: false },
+    { t: 5.8, name: 'first-memory', shot: false },
   ],
   keep: [
-    { t: 1.2, name: 'trough' },
-    { t: 4.0, name: 'turning-down' },
+    { t: 1.2, name: 'trough', shot: false },
+    { t: 4.0, name: 'turning-down', shot: false },
     { t: 6.4, name: 'five-prints', big: true },
-    { t: 9.0, name: 'lifting-eyes-open' },
+    { t: 9.0, name: 'lifting-eyes-open', shot: false },
     { t: 11.0, name: 'prints-and-eyes' },
   ],
 };
@@ -173,7 +174,7 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     for (const [i, f] of STAGE_FRAMES[id].entries()) {
       const t = await stageTo(page, f.t);
       expect(t, `${id}: the scene is still playing at ${f.t} s`).toBeGreaterThanOrEqual(f.t - 0.02);
-      await frame(page, info, `${id}-stage-${i + 1}-${f.name}-${f.t}s`, f.big);
+      if (f.shot !== false) await frame(page, info, `${id}-stage-${i + 1}-${f.name}-${f.t}s`, f.big);
       const v = (views[f.name] = await stageView(page));
       // the picture is the player's own view: no character in the lens, no HUD over it
       expect(v, `${id} at ${f.t} s`).toMatchObject({ stage: id, owner: 'ending-stage' });
@@ -217,19 +218,21 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
       await page.evaluate(() => window.kq!.screenshotReady(1));
       return page.evaluate(() => ({ owner: window.kq!.ctx.cinematic.cameraOwner, fov: window.kq!.ctx.camera.fov }));
     }, { timeout: ciScale(20_000) }).toEqual({ owner: null, fov: fov0 });
-    await frame(page, info, `${id}-card`);
     await page.getByTestId('ending-next').click();
     await expect(page.getByTestId('epilogue')).toBeVisible();
     // the button says where it goes: the party (the credits roll there)
     const button = page.getByTestId('ending-credits');
     await expect(button).toHaveText('Zum Fest');
     await button.scrollIntoViewIfNeeded();
-    await frame(page, info, `${id}-epilogue-button`);
+    if (id === 'museum') await frame(page, info, `${id}-epilogue-button`);
     expect(errors).toEqual([]);
   });
 
+  // Museum plays the credits to their end; the other two skip them by holding Enter, the way a
+  // player does, and must land on the same last picture and card.
   test(`${id}: the party from the arrival to the closing card`, async ({ page }, info) => {
     const errors = trackErrors(page);
+    const whole = id === 'museum';
     await toChoice(page);
     await choose(page, id);
     await page.evaluate(() => (window.kq as Any).story.stageSkip());
@@ -253,9 +256,10 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
       await Promise.all(people.list().map((p) => p.ready));
     });
     await run(2.5);
-    await frame(page, info, `${id}-party-1-arrival`, true);
+    await frame(page, info, `${id}-party-1-arrival`, id !== 'keep');
     // every line before the credits: who speaks stands near, in the group, before the player
     const said: string[] = [];
+    const seen = new Set<string>();
     let lastLine = 0;
     for (let i = 0; i < 8 && !(await rec('credits:start')).length; i++) {
       const before = (await rec('dialogue:say')).length;
@@ -280,7 +284,9 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
         return { d: Math.round(d * 10) / 10, offDeg: Math.round((Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI), near };
       }, line.speaker);
       said.push(`${line.id} ${line.speaker} ${JSON.stringify(where)}`);
-      await frame(page, info, `${id}-party-2-line-${i + 1}-${line.speaker}`);
+      // one frame per speaker who stands there
+      if (where && !seen.has(line.speaker ?? '')) await frame(page, info, `${id}-party-2-line-${i + 1}-${line.speaker}`);
+      seen.add(line.speaker ?? '');
       if (where) {
         // (round 26: Gerold spoke from 22 to 27 m away, Jost from 24 m at 25° off the view)
         expect(where.d, `${line.id}: metres from the player`).toBeLessThan(9);
@@ -307,20 +313,32 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     expect(await rec('cinematic:end')).toEqual([]);
     await expect(page.getByTestId('party-credits')).toBeVisible();
     await frame(page, info, `${id}-credits-1-opening-key-held`);
-    const seconds = (await rec('credits:start'))[0].seconds as number;
-    for (let i = 0; i < 9; i++) {
-      const n = (await rec('party:spotlight')).length;
-      await run(30, 'party:spotlight');
-      const spots = await rec('party:spotlight');
-      if (spots.length === n) break;
-      await run(2.2);
-      if (i % 2 === 0 || i === 8) await frame(page, info, `${id}-credits-2-spot-${i + 1}-${(spots.at(-1) as { who: string }).who}`);
+    if (whole) {
+      const seconds = (await rec('credits:start'))[0].seconds as number;
+      for (let i = 0; i < 9; i++) {
+        const n = (await rec('party:spotlight')).length;
+        await run(30, 'party:spotlight');
+        const spots = await rec('party:spotlight');
+        if (spots.length === n) break;
+        await run(2.2);
+        if (i === 0 || i === 8) await frame(page, info, `${id}-credits-2-spot-${i + 1}-${(spots.at(-1) as { who: string }).who}`);
+      }
+      expect((await rec('party:spotlight')).length, 'every spotlight played with the camera on it').toBe(9);
+      expect((await rec('cinematic:end')).filter((e) => e.skipped)).toEqual([]);
+      // on to the end of the strip: the last picture and the closing card
+      await run(seconds, 'credits:done');
+      expect(await rec('credits:done')).toEqual([{ skipped: false }]);
+    } else {
+      // a tap on Enter leaves the credits running; holding it for a second skips them
+      await run(2);
+      await page.keyboard.press('Enter');
+      await run(1.25);
+      expect(await rec('credits:done')).toEqual([]);
+      await page.keyboard.down('Enter');
+      await run(1.25);
+      await page.keyboard.up('Enter');
+      expect(await rec('credits:done')).toEqual([{ skipped: true }]);
     }
-    expect((await rec('party:spotlight')).length, 'every spotlight played with the camera on it').toBe(9);
-    expect((await rec('cinematic:end')).filter((e) => e.skipped)).toEqual([]);
-    // on to the end of the strip: the last picture and the closing card
-    await run(seconds, 'credits:done');
-    expect(await rec('credits:done')).toEqual([{ skipped: false }]);
     const card = page.getByTestId('party-end');
     await expect(card).toBeVisible();
     await expect(card).toContainText('Ende');
@@ -357,7 +375,7 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     expect(picture.close).toBeGreaterThan(0.8);
     expect(picture.camera).toBeGreaterThan(6);
     expect(picture.cardTop).toBeGreaterThan(0.36);
-    await frame(page, info, `${id}-credits-3-closing-card`, true);
+    await frame(page, info, `${id}-credits-3-closing-card`, whole);
     // „Frei erkunden": the camera comes back, the guests go to their places, the player is free
     await page.keyboard.press('Enter');
     await expect(explore).toHaveCount(0);
@@ -377,7 +395,7 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     expect(after.far).toBeGreaterThan(3);
     expect(after.walked).toBeGreaterThan(0.3);
     expect(after).toMatchObject({ finished: true, attr: false });
-    await frame(page, info, `${id}-credits-4-free-play`);
+    if (whole) await frame(page, info, `${id}-credits-4-free-play`);
     expect(errors).toEqual([]);
   });
 }
