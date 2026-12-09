@@ -447,6 +447,8 @@ html:not([data-kq-reduced-motion]) .kq-root:has(.kq-prompt.show[data-owner='smok
 
 /* ---- the HUD in touch mode: safe areas, room for the controls, smaller on phones */
 html[data-kq-touch] .kq-hud {
+  /* The fixed root sets the bounds. A HUD button can then stack above the touch surface. */
+  position: absolute;
   inset: var(--kq-safe-t) var(--kq-safe-r) var(--kq-safe-b) var(--kq-safe-l);
 }
 html[data-kq-touch] .kqn-glyph-caught {

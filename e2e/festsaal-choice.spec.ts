@@ -250,8 +250,8 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     })).toBe(true);
     const date = page.locator('.kq-era-label');
     const roomTag = page.getByTestId('room-tag');
-    await expect.soft(date).toBeVisible();
-    await expect.soft(roomTag).toBeVisible();
+    await expect.soft(date).toBeVisible({ timeout: ciScale(3_000) });
+    await expect.soft(roomTag).toBeVisible({ timeout: ciScale(3_000) });
     const [day, name, glyph, chip] = await Promise.all([
       date.boundingBox(), roomTag.boundingBox(), page.getByTestId('npc-glyph-hanne').boundingBox(),
       page.getByTestId('gauge-k3.wahl').boundingBox(),

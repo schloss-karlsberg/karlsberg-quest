@@ -417,9 +417,6 @@ html[data-kq-reduced-motion] .kqt-sheet {
   }
   html .kq-hud .kq-tl:has(.kqq-lead) > .kqt-room.kqt-show[data-room="B01.2.og-festsaal"] {
     display: block;
-    position: absolute;
-    top: 0;
-    right: 0;
     font-size: 13px;
     line-height: 1.05;
   }

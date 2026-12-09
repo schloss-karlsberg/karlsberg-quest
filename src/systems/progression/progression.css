@@ -925,16 +925,29 @@ html[data-kq-reduced-motion] .kqp-xp-plus.show {
   white-space: nowrap;
 }
 .kqp-talent-chip[hidden] { display: none; }
-html[data-kq-touch] .kqp-talent-chip { min-height: 44px; }
+html[data-kq-touch] .kqp-talent-chip {
+  position: relative;
+  z-index: 15;
+  min-height: calc(44px / var(--kq-t-hud-zoom, 1));
+  font-size: calc(12px / var(--kq-t-hud-zoom, 1));
+}
 @media (max-height: 500px) {
   html:not([data-kq-touch]) {
     .kqp-card { gap: 12px; padding: 8px 16px 9px 10px; }
     .kqp-card-medal { width: 60px; height: 60px; flex-basis: 60px; }
     .kqp-card-kicker { font-size: 15px; }
     .kqp-card-title { font-size: 24px; }
+    .kqp-card-stamp {
+      top: 3px;
+      right: 9px;
+      padding: 1px 5px;
+      font-size: 10px;
+      line-height: 1;
+    }
+    .kqp-card.kqp-stamped .kqp-card-stamp { transform: rotate(-4deg); }
     .kqp-card-skill { margin-top: 4px; padding-top: 4px; }
   }
-  .kq-root:has(:is(.kq-prompt.show, .kq-subtitles .line, .kqs-dlg.kqs-show, .kqc-boss:not([style*='display: none']), .kqp-card:not(.kqp-out, .kqp-held))) .kqp-talent-chip {
+  .kq-root:has(:is(.kq-prompt.show, .kq-subtitles .line, .kqs-gauge[data-meter="k3.wahl"], .kqs-dlg.kqs-show, .kqc-boss:not([style*='display: none']), .kqp-card:not(.kqp-out, .kqp-held))) .kqp-talent-chip {
     display: none;
   }
 }
