@@ -472,6 +472,8 @@ export class PackSim {
    * calmed patrol leaves them be: no fresh growl every pass of the same beat (round 24's loop).
    */
   private quietSpot: XZ | null = null;
+  /** An upright, dark visitor stood still through a growl's settle and has not moved since. */
+  private uprightStill = false;
 
   /** Remaining share of the warning and sniff, for the patrol chip. */
   get sniffLeft(): number {
@@ -925,6 +927,8 @@ export class PackSim {
     if (this.quietSpot && (!frozen || !hidden || st === 'chasing' ||
         Math.hypot(p.x - this.quietSpot.x, p.z - this.quietSpot.z) > QUIET_SPOT_RADIUS)) this.quietSpot = null;
     const quiet = this.quietSpot !== null;
+    if (!frozen || hidden) this.uprightStill = false;
+    else if (settling) this.uprightStill = true;
     this.standingInSight = false;
     let any = false;
     for (const a of this.agents) {
@@ -939,9 +943,10 @@ export class PackSim {
       a.sees = scentOnly ? 0 : waterSafe ? s.strength * 0.3 : s.strength;
       const waiting = frozen && (settling || quiet || (warned && (hidden || s.dist > FREEZE_SEEN)));
       const sees = waiting ? 0 : a.sees;
-      // Upright and in a hound's sight, stillness alone cannot end the warnings: the chip asks for
-      // the crouch at any distance (round 24: four growls in 40 s at a few metres off the beat).
-      this.standingInSight ||= !hidden && !p.lanternLit && a.sees > 0;
+      // Stillness alone does not answer a hound that still sees an upright visitor close by, nor
+      // one that growls again at a visitor who already stood still through a growl (round 24: four
+      // growls in 40 s a few metres off the beat). Then the chip asks for the crouch.
+      this.standingInSight ||= !hidden && !p.lanternLit && a.sees > 0 && (s.dist <= FREEZE_SEEN || this.uprightStill);
       const hearR = hr * (pik ? 0.7 : 1);
       const heard = !waiting && s.dist < hearR && !waterSafe;
       const loud = heard ? 1 - s.dist / hearR : 0;

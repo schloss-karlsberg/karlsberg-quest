@@ -239,7 +239,7 @@ describe('sniff on the real campaign marker', () => {
     expect(patrol.caught).toBeNull();
   });
 
-  it.each(patrols)('$id leaves a visitor near a beat after one growl when they follow the chip', (leg) => {
+  it.each(patrols)('$id leaves a visitor near a beat after at most two growls when they follow the chip', (leg) => {
     // Round 24: an upright visitor a few metres off a beat was growled at every ten seconds and the
     // chip never said why; once low, the hound came back along its beat and growled again.
     const { ctx, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
@@ -255,15 +255,20 @@ describe('sniff on the real campaign marker', () => {
       const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'stand' as 'stand' | 'crouch',
         speed: 0, noise: 0, visibility: 1, lanternLit: false, flying: false };
       let growls = 0;
+      let uprightGrowls = 0;
       let previous = patrol.state;
       for (let tick = 0; tick < 90 * 30 && !patrol.caught; tick++) {
         patrol.update(1 / 30, p);
-        if (patrol.warningLeft > 0 && previous !== 'suspicious') growls++;
+        if (patrol.warningLeft > 0 && previous !== 'suspicious') {
+          growls++;
+          if (p.stance === 'stand') uprightGrowls++;
+        }
         previous = patrol.state;
         // obeying: still on „Knurren“, and down low when the chip says „ducken“
         if (patrol.warningCrouch) Object.assign(p, { stance: 'crouch', visibility: STANCES.crouch.visibility });
       }
-      if (patrol.caught || growls > 1) loops.push(`beat ${beat} ${side} m: ${growls} growls${patrol.caught ? ', caught' : ''}`);
+      // at most one growl answered by stillness alone, then one that asks for the crouch; never a loop
+      if (patrol.caught || growls > 2 || uprightGrowls > 2) loops.push(`beat ${beat} ${side} m: ${growls} growls${patrol.caught ? ', caught' : ''}`);
     }
     expect(loops).toEqual([]);
   }, 300_000);
