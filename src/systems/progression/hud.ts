@@ -190,7 +190,7 @@ export class ProgressionHud {
     if (!touch || !points) {
       this.talentSample = 0;
       this.talentClock.update(0, 0, false);
-      this.talents.removeAttribute('data-reminder');
+      delete this.talents.dataset.reminder;
       return;
     }
     // Sample actual HUD visibility at 4 Hz, independently of rendering and wall time.
@@ -198,7 +198,8 @@ export class ProgressionHud {
     if (this.talentSample < 0.25) return;
     const visible = this.talents.checkVisibility?.({ visibilityProperty: true }) ?? this.talents.getClientRects().length > 0;
     const remind = this.talentClock.update(this.talentSample, points, visible);
-    this.talents.toggleAttribute('data-reminder', remind);
+    if (remind) this.talents.dataset.reminder = '';
+    else delete this.talents.dataset.reminder;
     this.talentSample = 0;
   }
 
