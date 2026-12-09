@@ -138,6 +138,27 @@ describe('boss openings', () => {
     expect(events).toContainEqual(expect.objectContaining({ type: 'swing', kind: 'light', combo: 0 }));
   });
 
+  it('queues one Hieb for clicks spammed through a Wuchthieb and charges a press still held', () => {
+    const { sim } = setup('strohmann', 5);
+    const heavy = () => {
+      steps(sim, 1, { ...input, attackPressed: true, attackDown: true });
+      steps(sim, 34, { ...input, attackDown: true });
+      expect(steps(sim, 1)).toContainEqual(expect.objectContaining({ type: 'swing', kind: 'heavy' }));
+    };
+    heavy();
+    // five clicks during the swing: one Hieb follows, and only one
+    const spam = Array.from({ length: 5 }, () => [...steps(sim, 1, { ...input, attackPressed: true }), ...steps(sim, 3)]).flat();
+    const after = [...spam, ...steps(sim, 120)];
+    expect(after.filter((e) => e.type === 'swing')).toEqual([expect.objectContaining({ kind: 'light', combo: 0 })]);
+    // a press held through the end of the next Wuchthieb starts a charge instead of a stray Hieb
+    heavy();
+    steps(sim, 1, { ...input, attackPressed: true, attackDown: true });
+    const held = steps(sim, 70, { ...input, attackDown: true });
+    expect(held.filter((e) => e.type === 'swing')).toEqual([]);
+    expect(held).toContainEqual(expect.objectContaining({ type: 'charge', on: true }));
+    expect(steps(sim, 1)).toContainEqual(expect.objectContaining({ type: 'swing', kind: 'heavy' }));
+  });
+
   it('an unrelated dodge outside every ring does not extend the opening', () => {
     const { sim, boss } = setup('strohmann', 4.6, 'funkenregen');
     waitFor(sim, 'telegraph');

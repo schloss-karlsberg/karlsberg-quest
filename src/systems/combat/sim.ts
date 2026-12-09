@@ -1459,7 +1459,9 @@ export class CombatSim {
         p.sinceSwing = 0;
         if (p.queued) {
           p.queued = false;
-          this.startLight(inp);
+          // a press still held after a Wuchthieb becomes the next charge, not a stray Hieb
+          if (w.kind === 'heavy' && inp.attackDown) p.hold = 0;
+          else this.startLight(inp);
         }
       }
     } else p.sinceSwing += dt;
