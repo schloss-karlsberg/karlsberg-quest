@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.15.1](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.15.0...v0.15.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **hunt:** ask for the crouch only when stillness no longer answers ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **hunt:** end the growl loop for a still visitor and keep the garden patrol on the route ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **hunt:** fit the widest growl chip between vitals and Kastanie at 568×320 ([d1dddce](https://github.com/schloss-karlsberg/karlsberg-quest/commit/d1dddce27b16b38fedec1e19661ed9139ddfec87))
+* **hunt:** keep the longest growl chip clear of the chestnut button on phones ([72e196c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/72e196cc452fed42547fe568795789e4f9c9814a))
+* **quests:** lead the July garden walk round the palace, not through the vestibule ([d890468](https://github.com/schloss-karlsberg/karlsberg-quest/commit/d890468f6b207b95e71ce513b17d904bd5dd9c74))
+* **story:** allow explicit debug dialogue replay ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **story:** clarify chapter exits, radio and encounter cues ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **story:** keep the July exit outdoors and reset return confirmation on load ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **story:** name the July escape's real way out in its objective ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **story:** protect patrol waits and chapter handoffs ([#236](https://github.com/schloss-karlsberg/karlsberg-quest/issues/236)) ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **story:** protect waiting players from approaching patrols ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **story:** reset dialogue timing for debug fixtures ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **story:** say which button stands the prone player up on touch ([cad5bec](https://github.com/schloss-karlsberg/karlsberg-quest/commit/cad5beca3f306c2a0881cdf58f660cbec07b60f2))
+* **story:** set the July garden waypoint at the escape's end so Continue keeps it ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **story:** show a mostly heard line whole without a second take; let side-quest prompts win over the return warning ([10eee8d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/10eee8d0ec39b9cb65e9bc4d4e36c7e7ed190bac))
+* **ui:** clear compact level cards and world labels ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** clear touch timers and preserve visible waypoints ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** exercise the campaign HUD and keep cues readable ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** fit crowded HUD lanes at short viewports ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** fit the level-up unlock on short phones ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** fit the shortest touch lanes and seed earned HUD state quietly ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** give short HUD instructions and controls room ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** keep quest banners and the stick hint clear of the HUD ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** keep the campaign HUD readable on short screens ([#237](https://github.com/schloss-karlsberg/karlsberg-quest/issues/237)) ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** keep the short keyboard banner left of the feed lane ([724aa7a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/724aa7ab639f59c53223481a2522b6d6cd583f50))
+* **ui:** let the lit Aktion pill use its reserved reach ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** re-measure label panels after a frame gap and avoid quest banners ([b90863c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/b90863c5f617f3cc7835761badbec8d85791398c))
+* **ui:** re-measure waymark panels when the HUD changes ([bba5fc1](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bba5fc18bdc6844004cb7160225ef1ab84292017))
+* **ui:** support HUD layout without browser measurements ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+* **ui:** wrap pickup lines inside the short keyboard feed lane ([eb5b6f6](https://github.com/schloss-karlsberg/karlsberg-quest/commit/eb5b6f63301bfa85a6b812c9bf3872395c6011b6))
+
+
+### Performance
+
+* **ui:** cache the HUD panels the waymark and giver glyphs avoid ([3153acd](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3153acd64f60e88b3c5874f487b78ca4bea9468f))
+
 ## [0.15.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.14.0...v0.15.0) (2026-12-09)
 
 
