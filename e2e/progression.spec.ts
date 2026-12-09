@@ -150,7 +150,10 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
   await expect(page.getByTestId('hud-quick')).toHaveAttribute('data-count', '3');
   await page.waitForTimeout(700);
   await drawOnce(page);
-  await info.attach('round25-level-and-talents-desktop', { body: await page.screenshot(), contentType: 'image/png' });
+  const cardBox = await card.boundingBox();
+  expect(cardBox?.y, 'level receipt top').toBeGreaterThanOrEqual(0);
+  expect(cardBox!.y + cardBox!.height, 'level receipt bottom').toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+  await info.attach('round25-level-desktop', { body: await page.screenshot(), contentType: 'image/png' });
   await shot(page, 'levelup-card');
   if (reviewShots) await page.locator('[data-testid="hud-vitals"]').screenshot({ path: `${SCREENS}/prg-vitals.png` });
 

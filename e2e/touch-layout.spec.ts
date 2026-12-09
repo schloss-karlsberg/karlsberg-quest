@@ -862,7 +862,7 @@ test.describe('production phone layout', () => {
     await expect(talentChip).toBeVisible();
     await expectHudLayout(page, 'talent shortcut beside the XP bar');
     await info.attach('round25-talents-phone', { body: await page.screenshot(), contentType: 'image/png' });
-    await talentChip.tap();
+    await talentChip.tap({ timeout: ciScale(5_000) });
     await expect(page.getByRole('heading', { name: 'Talente', exact: true })).toBeFocused();
     await close();
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt('Aktion', 'Untersuchen', 'round25-review', { objective: true }));

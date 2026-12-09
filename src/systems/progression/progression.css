@@ -921,12 +921,13 @@ html[data-kq-reduced-motion] .kqp-xp-plus.show {
   border-radius: 999px;
   background: var(--hud-glass, #221b11);
   color: #f1e6cc;
-  font: 600 12px/1.2 var(--ui);
+  font: 600 12px/1.2 var(--serif);
   white-space: nowrap;
 }
 .kqp-talent-chip[hidden] { display: none; }
 html[data-kq-touch] .kqp-talent-chip { min-height: 44px; }
 @media (max-height: 500px) {
+  html:not([data-kq-touch]) .kqp-card-title { font-size: 24px; }
   .kq-root:has(:is(.kq-prompt.show, .kq-subtitles .line, .kqs-dlg.kqs-show, .kqc-boss:not([style*='display: none']), .kqp-card:not(.kqp-out, .kqp-held))) .kqp-talent-chip {
     display: none;
   }
