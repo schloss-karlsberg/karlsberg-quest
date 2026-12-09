@@ -2007,15 +2007,15 @@ html[data-kq-touch] .kqs-curtain {
 @media (orientation: landscape) and (max-width: 700px) and (max-height: 390px) {
   /* Put reading above the left end of the thumb arc, so Kastanie keeps its hit target. */
   html[data-kq-touch]:not([data-kq-photo]) .kq-root {
-    --kq-reading-left: 164px;
-    --kq-reading-right: 174px;
-    --kq-reading-top: 66px;
+    --kq-reading-left: var(--kq-compact-side, 186px);
+    --kq-reading-right: var(--kq-t-epoche-clear);
+    --kq-reading-top: 86px;
     --kq-reading-dock-right: calc((var(--kq-t-epoche-clear) - var(--kq-safe-r)) / var(--kq-t-hud-zoom));
   }
   html[data-kq-touch]:not([data-kq-photo]) .kq-root:has(.kqs-dlg.kqs-show) {
-    --kq-reading-top: max(66px, calc(14px + var(--kq-phone-dialogue-cap)));
+    --kq-reading-top: max(86px, calc(14px + var(--kq-phone-dialogue-cap)));
   }
-  html[data-kq-touch]:not([data-kq-photo]) .kq-root:has(
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root:not(:has(.kq-photo-card:not(.kq-hidden))):has(
     .kq-caption-stack :is(.kq-subtitles:not(:empty), .kqq-banner:not([hidden])),
     .kq-toasts > .kq-notice:not([hidden], .kq-notice-out),
     .kqc-tell > .departure:not(.gone),
@@ -2024,15 +2024,19 @@ html[data-kq-touch] .kqs-curtain {
     --kq-minimap-slot: 0;
     & > .kq-minimap { display: none; }
   }
-  html[data-kq-touch]:not([data-kq-photo]) .kq-root
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root:not(:has(.kq-photo-card:not(.kq-hidden)))
     :is(.kq-hud .kq-subtitles, .kq-hud .kq-caption-stack:has(.kqq-banner:not([hidden]))) {
     left: calc(var(--kq-reading-left) / var(--kq-t-hud-zoom));
-    right: calc(var(--kq-reading-right) / var(--kq-t-hud-zoom));
+    right: calc((var(--kq-reading-right) - var(--kq-safe-r)) / var(--kq-t-hud-zoom));
     top: calc(var(--kq-reading-top) / var(--kq-t-hud-zoom));
     bottom: auto;
   }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root:not(:has(.kq-photo-card:not(.kq-hidden))) .kq-hud .kq-subtitles {
+    font-size: calc(15px * var(--sub-scale, 1) / var(--kq-t-hud-zoom));
+    line-height: 1.25;
+  }
   /* The smoke gauge and boss band already have dedicated lanes. */
-  html[data-kq-touch]:not([data-kq-photo]) .kq-root:has(.kq-fx-gauge.smoke:not(.off), .kqc-boss:not([style*='display: none']))
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root:not(:has(.kq-photo-card:not(.kq-hidden))):has(.kq-fx-gauge.smoke:not(.off), .kqc-boss:not([style*='display: none']))
     .kq-hud .kq-subtitles {
     top: auto;
     bottom: calc(60px / var(--kq-t-hud-zoom));
@@ -2061,9 +2065,13 @@ html[data-kq-touch] .kqs-curtain {
   }
   html[data-kq-touch]:not([data-kq-photo]) .kq-root:not(:has(.kqc-boss:not([style*='display: none'])))
     .kqc-tell:has(> .departure) {
-    inset: calc(var(--kq-reading-top) + var(--kq-safe-t)) calc(var(--kq-reading-right) + var(--kq-safe-r)) auto
+    inset: calc(var(--kq-reading-top) + var(--kq-safe-t)) var(--kq-reading-right) auto
       calc(var(--kq-reading-left) + var(--kq-safe-l));
     transform: none;
+  }
+  html[data-kq-touch] .kq-root:has(.kqc-tell > .departure:not(.gone)) .kq-t-stick-ghost,
+  html[data-kq-touch] .kq-root:has(.kq-toasts > .kq-notice:not([hidden], .kq-notice-out)) :is(.kq-wm-dist, .kq-wm-label) {
+    visibility: hidden;
   }
   html[data-kq-touch]:not([data-kq-photo]) .kqc-tell > .departure {
     box-sizing: border-box;
@@ -2075,4 +2083,11 @@ html[data-kq-touch] .kqs-curtain {
   html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-compass {
     display: none;
   }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root {
+    --kq-reading-left: 164px;
+    --kq-reading-right: calc(184px + var(--kq-safe-r));
+  }
+  /* Leave the whole reading lane clear of these fixed buttons. */
+  html[data-kq-touch] .kq-t-btn.shift { right: 132px; }
+  html[data-kq-touch] .kq-t-btn.lantern { right: 126px; }
 }

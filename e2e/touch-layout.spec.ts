@@ -1261,6 +1261,8 @@ test.describe('production phone layout', () => {
       if (chapter === 'k3') k.teleport(1285, -1470);
       if (chapter === 'k2') {
         k.teleport(819, -875);
+        k.ctx.state.mutable.inventory.clues.push('clue.k2.landremont', 'clue.k2.laterne');
+        k.combat!.god(true);
         k.quests!.progress('q.k2.parforce', 'kalk', 1);
       }
       k.step(60 * 6);
@@ -1331,16 +1333,15 @@ test.describe('production phone layout', () => {
     } else {
       await page.evaluate(() => {
         const k = window.kq!;
-        k.combat!.god(true);
-        k.combat!.spawn('pikeur', { boss: true, x: 821, z: -881, group: 'phone-pikeur' });
         k.combat!.freeze(true);
-        k.step(45);
+        k.step(240);
         k.ctx.ui.hud.showToast('✓ Kalkbrennen am Karlsberg · +80 EP', 'receipt');
       });
       for (const [width, height] of sizes) {
         await size(width, height);
         await view('boss-and-payout', width, height);
         await expect(page.getByTestId('combat-boss')).toBeVisible();
+        await expect(page.locator('.kqc-title.show')).toHaveCount(0);
         await expect(page.locator('.kq-notice', { hasText: '+80 EP' })).toBeVisible();
       }
       const departure = page.locator('.kqc-tell > .departure:not(.gone)');
@@ -1350,20 +1351,21 @@ test.describe('production phone layout', () => {
         const k = window.kq!;
         k.ctx.ui.hud.closeToast();
         k.combat!.freeze(false);
-        k.combat!.kill('phone-pikeur');
-        k.quests!.progress('q.k2.parforce', 'pikeur', 1);
-        k.step(3);
+        k.combat!.kill('k2.pikeur');
+        k.step(210);
       });
+      expect(await page.evaluate(() => window.kq!.quests!.state().quests['q.k2.parforce']?.counts.pikeur)).toBe(1);
       await expect(departure).toBeVisible();
       await expect(deadline).toBeHidden();
       await view('pikeur-departs', 568, 320);
       await expect(departure.locator('bdi')).toHaveText('„verloren“');
       await expect(departure).toHaveCount(0, { timeout: ciScale(10_000) });
-      await page.evaluate(() => window.kq!.step(6));
+      await page.evaluate(() => window.kq!.step(180));
       for (const [width, height] of sizes) {
         await size(width, height);
         await view('chapter-return', width, height);
         await expect(deadline).toContainText(/\d offene Aufgaben verfallen/);
+        await expect(deadline).toHaveCSS('opacity', '1');
         const lines = await deadline.locator('.kq-prompt-copy').evaluate((copy) => {
           const range = document.createRange();
           range.selectNodeContents(copy);

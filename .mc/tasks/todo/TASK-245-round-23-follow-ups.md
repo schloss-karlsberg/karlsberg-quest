@@ -71,3 +71,19 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
   Check the lead, all object prompts and the timer with the complete player HUD.
 - [ ] On a real 844×390 phone, carry chestnuts and read the patrol chip through sniff, growl,
   settle, clear and chase. Check both the resting and moving stick and reduced motion.
+
+## Train 34 follow-up
+
+- [x] Guard the chapter-end hold across the hand-in tick and wait for a fresh hold.
+  The story runtime test places the held key on the Zwinger hand-in tick and verifies
+  that the new beat requests confirmation before crossing.
+- [x] Close quest exchanges after their last line. The authored NPC tests cover
+  Hanne's chained Festsaal offer and the Pikeur's farewell before close.
+- [ ] Hand-check a nearby talk or listen prompt against the deadline prompt, including
+  releasing and trying the return again after leaving interaction range.
+- [ ] Interrupt a required radio line both early and late with a payout. Listen for
+  the whole silent line after the payout has cleared.
+- [ ] Play with physical touch input when a payout or level card appears beside the
+  buttons. Check hit targets while the floating stick is moving.
+- [ ] Play Der Hof at 640 × 360 with two or three active quests and follow a lead
+  belonging to a later row through a fight.
