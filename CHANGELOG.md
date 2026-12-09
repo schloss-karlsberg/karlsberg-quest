@@ -1,5 +1,59 @@
 # Changelog
 
+## [0.15.3](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.15.2...v0.15.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* **combat:** make the Kasuar charge and retry readable ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **progression:** keep the refusal spacing from the session start ([8032821](https://github.com/schloss-karlsberg/karlsberg-quest/commit/80328211f96132f671e70268412a12d4d6f13e76))
+* **progression:** one level receipt for levels earned in one grant ([5b44f5f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5b44f5f47d12b06f336790d7717e6955a5fa8e2b))
+* **progression:** say once why a full bag leaves a pickup lying ([f3e6521](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f3e65212eec0e99279fca464c458ce0e728d6ff3))
+* **quests:** give a dormant side quest a short date on the tracker ([17e7bfa](https://github.com/schloss-karlsberg/karlsberg-quest/commit/17e7bfacf23acd6871c48c8d4d876860426742e4))
+* **quests:** say the Strohmann's weak spot once ([9015252](https://github.com/schloss-karlsberg/karlsberg-quest/commit/9015252ee0b53ad2c712b1d00ef84246f00ea488))
+* **story:** bring back a live situational line after an interruption ([e1e4e41](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e1e4e41d7eb0dd4bbe797e7ad472ca5dcecd8889))
+* **story:** clear audited quest placements and order level receipts ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **story:** clear quest approaches and surface player progress ([#243](https://github.com/schloss-karlsberg/karlsberg-quest/issues/243)) ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **story:** cover late campaign cues and handoffs ([e1e4e41](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e1e4e41d7eb0dd4bbe797e7ad472ca5dcecd8889))
+* **story:** keep campaign speech and HUD in step ([#242](https://github.com/schloss-karlsberg/karlsberg-quest/issues/242)) ([e1e4e41](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e1e4e41d7eb0dd4bbe797e7ad472ca5dcecd8889))
+* **story:** keep chapter instructions in context ([e1e4e41](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e1e4e41d7eb0dd4bbe797e7ad472ca5dcecd8889))
+* **story:** keep the Festsaal choice reachable when its explanation stalls ([e1e4e41](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e1e4e41d7eb0dd4bbe797e7ad472ca5dcecd8889))
+* **story:** land chestnuts short of the tour deer ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **story:** open obstructed quest approaches in the palace grounds ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **story:** open the gallery candle after both Irrlichter ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **story:** preserve doorway listening and campaign checks ([e1e4e41](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e1e4e41d7eb0dd4bbe797e7ad472ca5dcecd8889))
+* **story:** preserve side-quest guidance through a return ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **story:** reconcile horn captions and quest tracker checks ([e1e4e41](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e1e4e41d7eb0dd4bbe797e7ad472ca5dcecd8889))
+* **story:** retire Marlene's fire remark instead of moving it to the K4 night ([47f1a0b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/47f1a0bc894aee9e9291b8bbe9416d28227445bd))
+* **story:** take the clear approach to palace entrances ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **story:** tie the Jaguar briefing to the calm flag only ([e1e4e41](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e1e4e41d7eb0dd4bbe797e7ad472ca5dcecd8889))
+* **ui:** announce each level and expose unspent talents ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **ui:** clarify blocked interactions and hide full pickups ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **ui:** clear the talent shortcut from captions and touch controls ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **ui:** fit the level receipt on short displays ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **ui:** give the patrol clear cue three seconds ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **ui:** keep quest notices and hold prompts current ([e1e4e41](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e1e4e41d7eb0dd4bbe797e7ad472ca5dcecd8889))
+* **ui:** keep short desktop level cards within the viewport ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **ui:** keep the escape line beside „Ducken“ on tall screens ([aedb9fa](https://github.com/schloss-karlsberg/karlsberg-quest/commit/aedb9fa3d0dd030689a7444a9e97797dceec7236))
+* **ui:** keep the waymark label off a whole receipt ([2b23311](https://github.com/schloss-karlsberg/karlsberg-quest/commit/2b23311e57225369355cccd9c280d469a683483b))
+* **ui:** keep the whole escape line in the Festsaal at 640×360 ([02db137](https://github.com/schloss-karlsberg/karlsberg-quest/commit/02db1376b851c4ece2e00ee91103dbc1a66ab2ca))
+* **ui:** keep timed radio and horn cues clear at compact sizes ([e1e4e41](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e1e4e41d7eb0dd4bbe797e7ad472ca5dcecd8889))
+* **ui:** let the smoke gauge win the short right edge over the tick feed ([630664d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/630664d642b53e3d7e05f09fb316b3f2b9adcccb))
+* **ui:** lift the talent chip above the touch surface ([ee10c14](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ee10c14dfa4c34618e462057e71eb1e7568d50af))
+* **ui:** make the talent shortcut tappable in the touch HUD ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **ui:** preserve compact quest instructions and vitals ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **ui:** show full supplies and stowed charms on receipts ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **ui:** start a phone notice below a lit Aktion pill ([60b2675](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60b2675eb4efe3f9c0a6c23c84d1232e27621e2f))
+* **ui:** warn upright visitors as the palace smoke rises ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+
+
+### Documentation
+
+* **env:** record remaining compact HUD and shard checks ([583258f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/583258fa3ac93a04494ddd0874f2eb62ebc4cbc0))
+* **prd:** note the short dormant dates and the receipt layout ([b922c3f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/b922c3f5a9ca602962169d2d6007c9a0036b9d1d))
+* **prd:** record the level receipt grouping, the chip tap and the feed rule ([9606f98](https://github.com/schloss-karlsberg/karlsberg-quest/commit/9606f98a1223629e81abadee4328662e9c5aef01))
+* **skills:** source the plain relief line and list the trimmed Strohmann offer ([7c5bad2](https://github.com/schloss-karlsberg/karlsberg-quest/commit/7c5bad2da6054f97ece2362df0f8b1cc046a41d9))
+
 ## [0.15.2](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.15.1...v0.15.2) (2026-12-09)
 
 
