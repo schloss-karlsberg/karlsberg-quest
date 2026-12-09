@@ -45,6 +45,10 @@ updated: 2026-12-08
   reached 622 seconds in the Playwright step and 650 seconds including setup
   and artifact upload. Shard 11 spent 597 seconds in Playwright including a
   Festsaal layout retry. Quick took 62 seconds in Playwright.
+- Review run on 4c65e635 (48314267033): Playwright step per shard 2–18 was 339, 510, 446,
+  590, 399, 320, 511, 397, 291, 326, 376, 304, 508, 346, 537, 593 and 396 seconds; the
+  slowest job (shard 17) took 624 s with setup and upload, shard 5 608 s. All under ten
+  minutes, but shards 5 and 17 keep only about 30 s of margin.
 
 ## Progress
 
