@@ -6,10 +6,13 @@ Goal: the task claimed by a draft PR, and an approved plan in the task file. No 
 
 1. **Claim it** (the claim is the open PR, see SKILL.md "Claims"):
    1. Re-run the claim check for this task. Someone else's open PR → stop, link it, back to Welcome.
+      Your own open PR → don't open another: after asking (SKILL.md "Claims"), switch to its branch
+      and continue at the first unticked `## Status` box.
    2. `git fetch origin && git switch -c fix/task-00x-short-slug origin/main` (`feat/...`, `docs/...`,
       `refactor/...` as fits). Already on a branch for this task (e.g. a worktree)? Keep it.
-   3. `mc task move TASK-00X in-progress` (collection tasks and epics keep their status, see SKILL.md),
-      add `## Progress` with `- Branch: <branch>`, and commit only the task file:
+   3. `mc task move TASK-00X in-progress` (collection tasks keep `todo`; epics: SKILL.md "Epics"),
+      add `## Progress` (collection tasks: `## Progress: <contributor> - <model>`) with
+      `- Branch: <branch>`, and commit only the task file:
       `chore: claim TASK-00X` with the body `Refs: TASK-00X`.
    4. `git push -u origin <branch>`, then
       `gh pr create --draft --base main --title "<type>(<scope>): <working summary>" --body-file <tmp file>`.
@@ -24,8 +27,8 @@ Goal: the task claimed by a draft PR, and an approved plan in the task file. No 
       - [ ] Ready for review
       ```
 
-   5. Add `- PR: <url> (draft)` to `## Progress`. Two open PRs for the task (opened at the same
-      moment)? The higher number yields: `gh pr close <number> --comment "Claimed in #<lower>."`.
+   5. Add `- PR: <url> (draft)` to `## Progress`. Re-run the claim check: two open PRs for the task
+      (opened at the same moment) → the higher number yields: `gh pr close <number> --comment "Claimed in #<lower>."`.
    Blocked from pushing or `gh` (SKILL.md "Sandboxed agents")? Hand the contributor these commands:
    the task is not claimed until the draft PR exists.
 2. **Show the task:** summarise context and acceptance criteria in a few lines.
