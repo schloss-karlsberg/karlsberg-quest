@@ -47,6 +47,22 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
 - [ ] Listen to the revised Laub clips after TASK-014, especially over a payout or a
   same-tick turn-in. The presenter tests use the live text from the five scenes.
 
+## Train 33 follow-up
+
+- [ ] Walk the complete Musterung from the Bleiche on a normal build and listen across both
+  payouts. The headless tests walk the real gate and the campaign marker route. Check the
+  timing with installed voice clips, including whether the coat acknowledgement is heard.
+- [ ] Hand-play the Karlslust Q return and check the opening tips at the start of chapter 2
+  (the chapter displayed as „Kapitel 3“). The train-33 visit did not reach these screens.
+- [ ] At touch 667 × 375, check the tour group photo, the deer cue and 2× opening, and the
+  Wuchthieb prompt in the Küchenhof. At keyboard 640 × 360, check the first court chapter
+  with several tracked quests, including the Schuldbuch rule and the Registratur doorway.
+- [ ] Check the amber Die Enge outline at night. Train 33 checked dusk only. Also check that
+  a Streuner shove across the boundary leaves the player time to regain control.
+- [ ] Check the later Weiher–Quelle brook look and its caption while walking with the group,
+  and the trough direction before the Bussole pickup. The story regression checks the
+  actual receipt events and ordering. The terrain, framing and reading time need a live pass.
+
 ## Round 24 follow-up
 
 - [ ] Review the opening match shot of ending stage `burn` (Verbrennen), at the

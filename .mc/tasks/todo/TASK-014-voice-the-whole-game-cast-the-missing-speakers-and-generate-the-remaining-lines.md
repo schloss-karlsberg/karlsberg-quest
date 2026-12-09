@@ -18,12 +18,22 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-11-25
-updated: 2026-11-28
+updated: 2026-12-09
 ---
 
 # Voice the whole game: cast the missing speakers and generate the remaining lines
 
 > Core dev team task (not community).
+
+## Train 33 recording follow-up
+
+- Record Mats's revised `mats.t.walk.quelle-wasser` line at the upper brook approach using the
+  text in `content/packs/tour.pack.json`.
+- Record Laub's revised Schuldbuch opening lesson for
+  `laub.combat.bossOpening.q.k1.lohn.buch`. The shipped reveal uses the short
+  `bossOpeningLesson('schuldbuch', false)` version in `src/systems/combat/strings.ts`.
+  Check the finished clip against the protected reveal and both openings.
+
 
 ## Description
 
