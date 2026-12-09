@@ -803,11 +803,12 @@ it.each([
   game.events.on('shift:request', shifted);
   const step = (seconds: number) => { for (let i = 0; i < seconds * 60; i++) game.tick(); };
   step(4);
-  expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining(open.length === 1 ? '1 offene Aufgabe verfällt' : '2 offene Aufgaben verfallen'), 'return-deadline', { objective: true });
+  // An ordinary prompt (no `objective`): the side quest's talk and examine prompts must win over it.
+  expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining(open.length === 1 ? '1 offene Aufgabe verfällt' : '2 offene Aufgaben verfallen'), 'return-deadline');
   game.holdShift(true);
   step(4);
   expect(shifted).not.toHaveBeenCalled();
-  expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining('Erneut halten'), 'return-deadline', { objective: true });
+  expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining('Erneut halten'), 'return-deadline');
   game.holdShift(false);
   step(0.1);
   game.holdShift(true);

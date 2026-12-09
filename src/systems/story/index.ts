@@ -2394,7 +2394,9 @@ class StoryRuntime {
     const signature = key && `${key}:${touch}:${label}`;
     if (signature === this.returnPromptText) return;
     this.returnPromptText = signature;
-    if (count) ctx.ui.hud.prompt(key, label, 'return-deadline', { objective: true });
+    // Not an objective prompt: it stays up for the whole beat, and a side quest's own talk or
+    // examine prompt nearby must still show (and light the touch button) while the player finishes it.
+    if (count) ctx.ui.hud.prompt(key, label, 'return-deadline');
     else ctx.ui.hud.prompt(null, undefined, 'return-deadline');
   }
 

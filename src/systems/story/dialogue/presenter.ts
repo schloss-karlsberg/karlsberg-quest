@@ -253,8 +253,14 @@ export class DialoguePresenter {
       const progress = line.clip ? line.clip.progress :
         line.age / (line.hold + (this.o.reducedMotion() ? 0 : line.text.length / CHARS_PER_S));
       if (progress >= 2 / 3) {
-        if (line.item.required || line.item.awaited || line.item.completesBeat) this.deferCurrent();
-        else this.expire((item) => item === line.item);
+        // Mostly heard: the voice is not played again, neither whole nor from the middle of a
+        // sentence (train 30 judged a mid-sentence pickup a glitch). A line the story needs comes
+        // back after the payout as whole, silent text for its reading time; an optional one ends.
+        if (line.item.required || line.item.awaited || line.item.completesBeat) {
+          line.clip?.stop();
+          Object.assign(line, { clip: null, typed: line.text.length, acc: 0, shownFor: 0, skipped: false, restartVoice: false });
+          this.deferCurrent();
+        } else this.expire((item) => item === line.item);
         return;
       }
       // The line comes back whole after the payout: a voice that picked up mid-sentence after five

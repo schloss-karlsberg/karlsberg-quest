@@ -133,12 +133,13 @@ it('paces the subtitle to a recording and pauses the same clip across a menu and
   expect(duckGain(audio, 'music')).toBe(1);
 });
 
-it.each([1, 3])('restarts a yield before two thirds, then resumes the rest of a required take (%s s heard)', async (seconds) => {
-  const { ctx, ac, hooks, step, take } = await setupStoryVoice();
+it.each([1, 3])('restarts a yield before two thirds; a mostly heard required take returns whole and silent (%s s heard)', async (seconds) => {
+  const { ctx, ac, hooks, step, take, dialogue } = await setupStoryVoice();
   let payout = false;
   ctx.questRewardPending = () => payout;
   Object.assign(ctx.ui.cards, { rewardScreenHeld: false });
-  hooks.say('imhoff', 'Willkommen an der Quelle.', recording.id);
+  const text = 'Willkommen an der Quelle.';
+  hooks.say('imhoff', text, recording.id);
   const started = ac.currentTime;
   ac.currentTime = started + seconds;
   step(seconds);
@@ -148,8 +149,18 @@ it.each([1, 3])('restarts a yield before two thirds, then resumes the rest of a 
   payout = false;
   ac.currentTime += 1;
   step(1 / 60);
-  expect(ac.sources.at(-1)?.start).toHaveBeenLastCalledWith(ac.currentTime, seconds === 3 ? 3 : 0);
-  expect(take).toHaveBeenCalledTimes(seconds === 3 ? 1 : 2);
+  expect(hooks.state().dialogue?.text).toBe(text);
+  if (seconds === 1) {
+    // a quarter heard: the line and its recording start again from the beginning
+    expect(ac.sources.at(-1)?.start).toHaveBeenLastCalledWith(ac.currentTime, 0);
+    expect(take).toHaveBeenCalledTimes(2);
+  } else {
+    // three quarters heard: no second take and no pickup mid-sentence, the words stand whole
+    expect(ac.sources).toHaveLength(1);
+    expect(take).toHaveBeenCalledTimes(1);
+    expect(hooks.voice.stats().playing).toBe(false);
+    expect(dialogue.querySelector('.kqs-typed')?.textContent).toBe(text);
+  }
 });
 
 it('can replay a recording immediately on an explicit voice audition', async () => {
