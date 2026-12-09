@@ -1072,13 +1072,15 @@ html[data-kq-reduced-motion] :is(
   }
 }
 
-/* The quest acceptance banner stamps between the left column and the minimap on short
-   keyboard screens: centred it covered the vitals and the map for its three seconds. */
+/* The quest acceptance banner stamps between the left column and the right reading lane (the
+   minimap with the quest feed and payouts under it) on short keyboard screens: centred it
+   covered the vitals, the map and the feed for its three seconds. */
 @media (orientation: landscape) and (max-width: 950px) and (max-height: 500px) {
   html:not([data-kq-touch]) .kqq-banner {
-    left: calc((100% + var(--kq-short-left) - var(--kq-short-band-right)) / 2);
+    --kq-banner-right: calc(var(--kq-short-right) + min(185px, 24vw) + 8px);
+    left: calc((100% + var(--kq-short-left) - var(--kq-banner-right)) / 2);
     box-sizing: border-box;
-    max-width: calc(100% - var(--kq-short-left) - var(--kq-short-band-right) - 16px);
+    max-width: calc(100% - var(--kq-short-left) - var(--kq-banner-right) - 16px);
     padding-inline: 8px;
   }
   html:not([data-kq-touch]) .kqq-banner .kqq-b-title {

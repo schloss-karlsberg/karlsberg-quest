@@ -112,7 +112,8 @@ export class Waymark {
       this.panelsAt = now;
       this.panelsW = window.innerWidth;
       this.panelsH = window.innerHeight;
-      this.chipRects = worldLabelPanels();
+      // The quest acceptance banner is a few seconds' stamp: the mark waits while it shows.
+      this.chipRects = worldLabelPanels('.kqq-banner');
       this.panelRects = [...this.chipRects, ...visibleHudRects(WAYMARK_PANELS)];
     }
     return { chips: this.chipRects, panels: this.panelRects, fresh };
