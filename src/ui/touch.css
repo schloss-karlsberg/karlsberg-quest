@@ -2003,3 +2003,76 @@ html[data-kq-touch] .kqs-curtain {
     font-size: 22px;
   }
 }
+
+@media (orientation: landscape) and (max-width: 700px) and (max-height: 390px) {
+  /* Put reading above the left end of the thumb arc, so Kastanie keeps its hit target. */
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root {
+    --kq-reading-left: 164px;
+    --kq-reading-right: 174px;
+    --kq-reading-top: 66px;
+    --kq-reading-dock-right: calc((var(--kq-t-epoche-clear) - var(--kq-safe-r)) / var(--kq-t-hud-zoom));
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root:has(.kqs-dlg.kqs-show) {
+    --kq-reading-top: max(66px, calc(14px + var(--kq-phone-dialogue-cap)));
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root:has(
+    .kq-caption-stack :is(.kq-subtitles:not(:empty), .kqq-banner:not([hidden])),
+    .kq-toasts > .kq-notice:not([hidden], .kq-notice-out),
+    .kqc-tell > .departure:not(.gone),
+    .kq-prompt.show[data-owner='return-deadline']
+  ) {
+    --kq-minimap-slot: 0;
+    & > .kq-minimap { display: none; }
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root
+    :is(.kq-hud .kq-subtitles, .kq-hud .kq-caption-stack:has(.kqq-banner:not([hidden]))) {
+    left: calc(var(--kq-reading-left) / var(--kq-t-hud-zoom));
+    right: calc(var(--kq-reading-right) / var(--kq-t-hud-zoom));
+    top: calc(var(--kq-reading-top) / var(--kq-t-hud-zoom));
+    bottom: auto;
+  }
+  /* The smoke gauge and boss band already have dedicated lanes. */
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root:has(.kq-fx-gauge.smoke:not(.off), .kqc-boss:not([style*='display: none']))
+    .kq-hud .kq-subtitles {
+    top: auto;
+    bottom: calc(60px / var(--kq-t-hud-zoom));
+    right: var(--kq-reading-dock-right);
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root .kq-hud .kq-toasts {
+    left: calc(var(--kq-reading-left) / var(--kq-t-hud-zoom));
+    right: var(--kq-reading-dock-right);
+    top: calc(144px / var(--kq-t-hud-zoom));
+    width: auto;
+    max-width: none;
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root:has(.kqc-boss:not([style*='display: none'])) .kq-hud .kq-toasts {
+    top: calc((max(144px, var(--kq-boss-bottom, 0px) + 10px, var(--kq-tell-bottom, 0px) + 6px) - var(--kq-safe-t)) / var(--kq-t-hud-zoom));
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root .kq-hud .kq-notice {
+    hyphens: none;
+    overflow-wrap: break-word;
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root .kq-hud .kq-prompt[data-owner='return-deadline'] {
+    left: calc(var(--kq-reading-left) / var(--kq-t-hud-zoom));
+    right: var(--kq-reading-dock-right);
+    max-width: none;
+    width: auto;
+    border-radius: 12px;
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kq-root:not(:has(.kqc-boss:not([style*='display: none'])))
+    .kqc-tell:has(> .departure) {
+    inset: calc(var(--kq-reading-top) + var(--kq-safe-t)) calc(var(--kq-reading-right) + var(--kq-safe-r)) auto
+      calc(var(--kq-reading-left) + var(--kq-safe-l));
+    transform: none;
+  }
+  html[data-kq-touch]:not([data-kq-photo]) .kqc-tell > .departure {
+    box-sizing: border-box;
+    font-size: calc(16px * var(--sub-scale, 1));
+  }
+}
+
+@media (orientation: landscape) and (max-width: 600px) and (max-height: 390px) {
+  html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-compass {
+    display: none;
+  }
+}

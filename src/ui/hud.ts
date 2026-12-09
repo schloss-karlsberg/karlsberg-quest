@@ -437,6 +437,8 @@ export class Hud {
     this.promptTop = topEntry?.[0] ?? null;
     if (previous !== this.promptTop) this.onPromptProgress?.(0);
     const top = topEntry?.[1];
+    if (this.promptTop) this.promptEl.dataset.owner = this.promptTop;
+    else delete this.promptEl.dataset.owner;
     this.onPrompt?.(top?.key ?? null, top ? top.text || null : null);
     if (!top) {
       if (this.promptBlocks.size) this.promptEl.replaceChildren();

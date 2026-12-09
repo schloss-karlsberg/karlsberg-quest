@@ -167,3 +167,23 @@ it('reserves the bounding box of the rotated cue beside a short-screen radio car
   const radius = 22 * Math.SQRT2; // The rotated 44 px square SVG includes its transparent corners.
   expect(x - radius >= radio.right || x + radius <= radio.left || y - radius >= radio.bottom || y + radius <= radio.top).toBe(true);
 });
+
+it('lets the controls and reading bands keep their space when a short touch screen has no cue slot', () => {
+  const { overlay, root, frame, viewport, blockers } = setupOverlay();
+  Object.assign(viewport, { innerWidth: 568, innerHeight: 320 });
+  Object.assign(document, { documentElement: { hasAttribute: (name: string) => name === 'data-kq-touch' } });
+  let crowded = true;
+  blockers.push({
+    checkVisibility: () => crowded,
+    getBoundingClientRect: () => ({ left: 0, right: 568, top: 0, bottom: 320 }),
+  });
+  const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+  const arrow = root.children.find((el) => el.className === 'kq-hunt-arrow')!;
+  overlay.arrow('sound', 'hound', 90, 'Hund', 4);
+  overlay.frame(frame);
+  expect(arrow.style.opacity).toBe('0.00');
+  crowded = false;
+  now.mockReturnValue(251);
+  overlay.frame(frame);
+  expect(arrow.style.opacity).toBe('1.00');
+});

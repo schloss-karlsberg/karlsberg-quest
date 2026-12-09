@@ -1241,6 +1241,139 @@ test.describe('production phone layout', () => {
     const rotateCard = page.locator('.kq-rotate-card');
     await expect(rotateCard).toBeInViewport({ ratio: 1 });
   });
+  const shortCases = [
+    { name: 'tour banner', chapter: 'tour', beat: 't1', loadout: 'tour/t1', era: 'today' },
+    { name: 'patrol growl', chapter: 'k3', beat: 'k3_7', loadout: 'k3/k3_7', era: '1793-07' },
+    { name: 'Pikeur payout and return', chapter: 'k2', beat: 'k2_11', loadout: 'k2/k2_11', era: '1793-02' },
+  ] as const;
+  for (const scene of shortCases) test(`shortest phone: ${scene.name}`, async ({ page }, info) => {
+    test.setTimeout(ciScale(150_000));
+    await logicPage(page);
+    await page.goto('./?notitle&nosave&fresh&manual&holdvisuals&q=low&placeholder');
+    await waitForHooks(page, ['combat', 'story', 'progression', 'lantern', 'quests', 'hunt']);
+    await page.evaluate(({ chapter, beat, era }) => {
+      const k = window.kq!;
+      k.ctx.settings.update((s) => { s.touchControls = 'on'; }, 'touchControls');
+      k.ctx.settings.update((s) => { s.reducedMotion = true; }, 'reducedMotion');
+      k.ctx.ui.modals.closeAll();
+      if (chapter !== 'tour') k.story!.goto(chapter, beat);
+      k.setEra(era);
+      if (chapter === 'k3') k.teleport(1285, -1470);
+      if (chapter === 'k2') {
+        k.teleport(819, -875);
+        k.quests!.progress('q.k2.parforce', 'kalk', 1);
+      }
+      k.step(60 * 6);
+      k.ctx.ui.cards.clearToasts();
+    }, scene);
+    await applyCampaignHud(page, scene.loadout);
+
+    const view = async (label: string, width: number, height: number) => {
+      await drawOnce(page);
+      await info.attach(`${label}-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
+      await expectHudLayout(page, `${label} at ${width}×${height}`);
+    };
+    const size = async (width: number, height: number) => {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((inset) => {
+        for (const [edge, value] of Object.entries(inset)) {
+          document.documentElement.style.setProperty(`--kq-safe-${edge}`, `${value}px`);
+        }
+      }, width === 667 ? { l: 47, t: 10, r: 0, b: 21 } : { l: 0, t: 0, r: 0, b: 0 });
+    };
+    const sizes = [[568, 320], [667, 375]] as const;
+
+    if (scene.chapter === 'tour') {
+      // The tour has a story lead with no QuestBook banner. Stage the shared banner with
+      // the tour's actual title and directions while keeping the tour's loadout and scene.
+      await page.evaluate(() => {
+        const { hud } = window.kq!.ctx.ui;
+        const banner = document.createElement('div');
+        banner.className = 'kqq-banner';
+        banner.innerHTML = '<div class="kqq-b-kicker">Hauptaufgabe</div><div class="kqq-b-title">Die Führung</div>';
+        hud.questBannerDock.append(banner);
+        hud.questBannerVisible(true);
+      });
+      for (const [width, height] of sizes) {
+        await size(width, height);
+        await view('tour-banner', width, height);
+        await expect(page.locator('.kqq-banner')).toBeVisible();
+      }
+    } else if (scene.chapter === 'k3') {
+      await page.evaluate(() => {
+        const k = window.kq!;
+        k.lantern!.toggle(false);
+        const patrol = k.hunt!.sim()!;
+        patrol.setState('calm');
+        patrol.setState('suspicious');
+        k.step(2);
+      });
+      for (const [width, height] of sizes) {
+        await size(width, height);
+        await view('patrol-growl', width, height);
+        await expect(page.getByTestId('hunt-meter')).toContainText(/Knurren.*3/);
+        await expect(page.getByTestId('touch-throw')).toBeVisible();
+        const lane = await page.locator('.kq-subtitles').boundingBox();
+        expect.soft(lane?.width, 'caption lane').toBeGreaterThanOrEqual(220);
+      }
+      await page.evaluate(() => {
+        const k = window.kq!;
+        k.hunt!.stop();
+        k.ctx.ui.hud.showToast('Codex: Die Geschichte der Karlsbergquelle', 'receipt');
+      });
+      for (const [width, height] of sizes) {
+        await size(width, height);
+        await view('codex-notice', width, height);
+        const notice = page.locator('.kq-notice', { hasText: 'Die Geschichte der Karlsbergquelle' });
+        await expect(notice).toBeVisible();
+        expect.soft((await notice.boundingBox())?.width, 'Codex notice width').toBeGreaterThanOrEqual(160);
+      }
+    } else {
+      await page.evaluate(() => {
+        const k = window.kq!;
+        k.combat!.god(true);
+        k.combat!.spawn('pikeur', { boss: true, x: 821, z: -881, group: 'phone-pikeur' });
+        k.combat!.freeze(true);
+        k.step(45);
+        k.ctx.ui.hud.showToast('✓ Kalkbrennen am Karlsberg · +80 EP', 'receipt');
+      });
+      for (const [width, height] of sizes) {
+        await size(width, height);
+        await view('boss-and-payout', width, height);
+        await expect(page.getByTestId('combat-boss')).toBeVisible();
+        await expect(page.locator('.kq-notice', { hasText: '+80 EP' })).toBeVisible();
+      }
+      const departure = page.locator('.kqc-tell > .departure:not(.gone)');
+      const deadline = page.locator('.kq-prompt.show[data-owner="return-deadline"]');
+      await size(568, 320);
+      await page.evaluate(() => {
+        const k = window.kq!;
+        k.ctx.ui.hud.closeToast();
+        k.combat!.freeze(false);
+        k.combat!.kill('phone-pikeur');
+        k.quests!.progress('q.k2.parforce', 'pikeur', 1);
+        k.step(3);
+      });
+      await expect(departure).toBeVisible();
+      await expect(deadline).toBeHidden();
+      await view('pikeur-departs', 568, 320);
+      await expect(departure.locator('bdi')).toHaveText('„verloren“');
+      await expect(departure).toHaveCount(0, { timeout: ciScale(10_000) });
+      await page.evaluate(() => window.kq!.step(6));
+      for (const [width, height] of sizes) {
+        await size(width, height);
+        await view('chapter-return', width, height);
+        await expect(deadline).toContainText(/\d offene Aufgaben verfallen/);
+        const lines = await deadline.locator('.kq-prompt-copy').evaluate((copy) => {
+          const range = document.createRange();
+          range.selectNodeContents(copy);
+          return new Set([...range.getClientRects()].map((rect) => rect.top)).size;
+        });
+        expect.soft(lines, 'return prompt lines').toBeLessThanOrEqual(4);
+      }
+    }
+  });
+
 });
 
 // Round twenty-one (R21-7): at 842 × 596 the dialogue card after a shot covered the photo result
