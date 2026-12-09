@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.3](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.16.2...v0.16.3) (2026-12-09)
+
+
+### Documentation
+
+* **env:** claim a task with a draft pull request in the contribute skill ([abef4d2](https://github.com/schloss-karlsberg/karlsberg-quest/commit/abef4d28f25e09a5ecacb1c070be94044d794636))
+* **env:** claim a task with a draft pull request in the contribute skill ([851b8e6](https://github.com/schloss-karlsberg/karlsberg-quest/commit/851b8e6d33323345420e64100469b2d450272ba8))
+* **env:** one epic slice at a time and tighter claim matching ([9a5e0a9](https://github.com/schloss-karlsberg/karlsberg-quest/commit/9a5e0a911a69de45ccdbb700c08f47978aa2a5dc))
+
 ## [0.16.2](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.16.1...v0.16.2) (2026-12-09)
 
 
