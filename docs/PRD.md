@@ -1020,3 +1020,7 @@ The carriage choice stays quiet of idle remarks. Quest turn-in cards name the re
 and travelling to an announced point counts as a quiet first visit. The Hohenburg clue
 asks for an examination. The February debug jump starts at level V without an award card
 and includes two balms and three chestnuts.
+
+On short HUDs, unspent talent points use a compact shortcut beside XP that yields to instructions,
+captions, receipts and boss readouts without moving the vitals. During the Festsaal escape, standing
+in smoke replaces the escape text with the crouch instruction while retaining the world marker.

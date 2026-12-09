@@ -54,6 +54,9 @@ export class ProgressionHud {
   private plusSum = 0;
   readonly history: FeedEntry[] = [];
 
+  private readonly talentCount = h('span.kqp-talent-count');
+  private readonly talentLabel = h('span.kqp-talent-label');
+
   constructor(
     hud: Hud,
     private readonly layer: HTMLElement,
@@ -70,8 +73,9 @@ export class ProgressionHud {
     this.xp = h('div.kqp-xp', { 'data-testid': 'hud-xp' }, [this.lvl, h('div.kqp-xp-main', [h('div.kqp-xp-top', [this.name, this.num]), this.bar]), this.plus]);
 
     this.talents = h('button.kqp-talent-chip', {
-      type: 'button', 'data-testid': 'hud-talent-chip', 'aria-label': 'Talente öffnen', onclick: openTalents, hidden: true,
-    });
+      type: 'button', 'data-testid': 'hud-talent-chip', onclick: openTalents, hidden: true,
+    }, [this.talentCount, this.talentLabel]);
+    this.xp.append(this.talents);
 
     this.qKey = h('kbd.kqp-q-key', 'H');
     this.qIcon = h('span.kqp-q-icon');
@@ -81,7 +85,6 @@ export class ProgressionHud {
 
     this.feed = h('div.kqp-feed', { 'data-testid': 'hud-feed-lines', 'aria-live': 'polite' });
     hud.dock('vitals', this.xp, 30);
-    hud.dock('vitals', this.talents, 31);
     hud.dock('vitals', this.quick, 40);
     hud.dock('feed', this.feed, 10);
   }
@@ -157,8 +160,11 @@ export class ProgressionHud {
 
   setTalentPoints(points: number, key: string): void {
     const label = points > 0 ? `${points} Talentpunkt${points === 1 ? '' : 'e'}${key ? ` · ${key}` : ''}` : '';
-    if (this.talents.textContent === label) return;
-    this.talents.textContent = label;
+    if (this.talents.title === label) return;
+    this.talents.title = label;
+    this.talents.setAttribute('aria-label', label ? `Talente öffnen · ${label}` : 'Talente öffnen');
+    this.talentCount.textContent = String(points);
+    this.talentLabel.textContent = label.slice(String(points).length);
     this.talents.hidden = points <= 0;
   }
 

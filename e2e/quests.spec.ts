@@ -298,8 +298,7 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   await expect(reward).toHaveAttribute('role', 'status');
   await expect(reward).toContainText('Aufgabe erfüllt');
   await expect(page.getByTestId('quest-reward-xp')).toHaveText('+120 EP');
-  await expect(reward.locator('.kqq-r-gains')).toContainText('Kräuterbalsam');
-  await expect(reward).toContainText('Kräuterbalsam: Beutel voll');
+  await expect(reward.locator('.kqq-r-gains')).toHaveText(['Kräuterbalsam', 'Kräuterbalsam: Beutel voll']);
   await expect(page.getByTestId('quest-reward-codex')).toHaveText('Neu im Codex (2)');
   await expect(reward).toContainText('Mehr dazu unter Pause → Aufgaben');
   await page.waitForTimeout(700);

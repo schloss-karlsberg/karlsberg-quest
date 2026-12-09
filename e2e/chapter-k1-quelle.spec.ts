@@ -31,7 +31,7 @@ test('chapter 1 at the Karlsbergquelle: no second touch, Q into summer 1789, the
   });
   expect(await page.evaluate(() => window.kq!.quelle!.info().prompt), 'no "Wasser berühren"').toBe(false);
   expect(await page.evaluate(() => window.kq!.state().flags['quelle.call'])).toBeUndefined();
-  // nobody stands on the arriving player (the servant waits in the Pfeilersaal of the Orangerie)
+  // nobody stands on the arriving player (the servant waits outside the Orangerie)
   const people = await page.evaluate(() => {
     const p = window.kq!.ctx.player.position;
     return window.kq!.npc!.list().map((n) => ({ npc: n.npc, x: n.x, z: n.z, d: Math.hypot(n.x - p.x, n.z - p.z) })).sort((a, b) => a.d - b.d);
@@ -47,9 +47,18 @@ test('chapter 1 at the Karlsbergquelle: no second touch, Q into summer 1789, the
   expect((await story(page)).era).toBe('today');
   const near = await openAtSpring(page);
   expect(near, 'no enemy within 40 m of the walk').toBeGreaterThan(40);
-  // in 1789 the servant is in his room, not at the spring
-  const diener = await page.evaluate(() => window.kq!.npc!.list().find((n) => n.npc === 'diener')!);
-  expect(Math.hypot(diener.x - 1241.9, diener.z + 967.1), 'the servant stands in the Pfeilersaal').toBeLessThan(1);
+  const diener = await page.evaluate(() => {
+    const { npc, ctx } = window.kq!;
+    const servant = npc!.list().find((person) => person.npc === 'diener')!;
+    const { x, z } = servant;
+    return { x, z, footprint: ctx.world.collider.footprintAt(x, z) };
+  });
+  expect(diener).toMatchObject({ x: 1260, z: -972, footprint: -1 });
+  await page.evaluate(() => window.kq!.teleport(1221, -993));
+  const approach = await walk(page, [[1260, -972]], { tol: 2 });
+  expect(approach.d, 'the marked approach reaches the servant outdoors').toBeLessThan(3);
+  await drawOnce(page);
+  await shot(page, 'orangerie-servant-outdoors');
   expect(errors).toEqual([]);
 });
 

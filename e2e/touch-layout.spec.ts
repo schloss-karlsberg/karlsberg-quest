@@ -759,7 +759,11 @@ test.describe('production phone layout', () => {
     });
     await fits('stick hint', [id('touch-stick-ghost')], [id('touch-attack'), id('touch-dodge'), id('touch-interact')], true);
 
-    expect(await page.evaluate(() => window.kq!.quests!.accept('q.k1.lohn'))).toBe(true);
+    expect(await page.evaluate(() => {
+      const k = window.kq!;
+      k.setEra('1789');
+      return k.quests!.accept('q.k1.lohn');
+    })).toBe(true);
     await page.evaluate(() => {
       const k = window.kq!;
       k.ctx.ui.hud.prompt('Q', 'Gedrückt halten: zur Quelle im Heute', 'shift-anchor');
@@ -842,9 +846,9 @@ test.describe('production phone layout', () => {
 
     await page.evaluate(() => {
       const k = window.kq!;
-      // Earn the level away from the tour's relief panel. This is the quiet
-      // between-objectives window where the card director can present the level.
-      k.teleport(1452, -640);
+      // Earn the level during a quiet moment on the 1789 Quader leg.
+      k.setEra('1789');
+      k.teleport(1294, -1218.5);
       k.step(2);
       k.ctx.ui.cards.clearToasts();
       k.progression!.level(k.progression!.state().level + 1);
@@ -858,8 +862,12 @@ test.describe('production phone layout', () => {
     await expect(levelCard).toContainText('1 Talentpunkt');
     await stepToCard(page, '.kqp-card:not(.kqp-out)', 'absent');
     const talentChip = id('hud-talent-chip');
+    await page.setViewportSize({ width: 640, height: 360 });
     await drawOnce(page);
     await expect(talentChip).toBeVisible();
+    await expect(talentChip).toHaveAccessibleName(/Talentpunkte/);
+    const talentBox = (await talentChip.boundingBox())!;
+    expect(Math.min(talentBox.width, talentBox.height)).toBeGreaterThanOrEqual(44);
     await expectHudLayout(page, 'talent shortcut beside the XP bar');
     await info.attach('round25-talents-phone', { body: await page.screenshot(), contentType: 'image/png' });
     await talentChip.tap({ timeout: ciScale(5_000) });
@@ -888,6 +896,13 @@ test.describe('production phone layout', () => {
     // vitals, the tracker and the stick's left 42 %.
     await page.evaluate(() => {
       const k = window.kq!;
+      const { events } = k.ctx;
+      events.emit('quest:command', { op: 'reset', id: 'q.k1.lohn' });
+      events.emit('quest:command', { op: 'start', id: 'q.k1.karlslust' });
+      for (const objective of ['terrasse', 'rund']) {
+        events.emit('quest:command', { op: 'progress', id: 'q.k1.karlslust', objective, n: 1 });
+      }
+      k.teleport(1900, 87);
       k.combat!.god(true);
       k.combat!.spawn('streuner', { dist: 9, group: 'layout-rund' });
       k.combat!.freeze(true);
@@ -934,6 +949,7 @@ test.describe('production phone layout', () => {
     await page.evaluate(() => {
       const k = window.kq!;
       k.setEra('1793-02');
+      k.ctx.events.emit('quest:command', { op: 'reset', id: 'q.k1.karlslust' });
       k.teleport(1452, -640, 330, -7);
       k.combat!.god(true);
       k.combat!.spawn('pikeur', { boss: true, dist: 13, group: 'layout-boss' });

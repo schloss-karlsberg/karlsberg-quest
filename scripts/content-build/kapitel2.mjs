@@ -333,7 +333,7 @@ export const K2_SPOTS = {
   galerie: [1215, -1201], // under the gallery windows (KB-B06)
   lichter: [[1138, -931], [1040, -902], [1232, -872]], // the lights on the slope below the Orangerie
   kisten: [[1304, -992], [1312, -1000], [1292, -1006], [1320, -984]], // Orangeriehof, the loading yard
-  kistenhof: [1310, -995],
+  kistenhof: [1313, -996],
   damm: [819, -875], // the dam of the Karlsbergweiher
 };
 const KS2 = K2_SPOTS;

@@ -877,16 +877,16 @@
           "group": "k2.kisten",
           "text_de": "Die Streuner zwischen den Kisten verscheuchen",
           "where": {
-            "x": 1310,
-            "z": -995,
+            "x": 1313,
+            "z": -996,
             "r": 22,
             "era": "1793-02"
           },
           "spawn": [
             {
               "kind": "streuner",
-              "x": 1310,
-              "z": -995,
+              "x": 1313,
+              "z": -996,
               "era": "1793-02",
               "count": 4,
               "radius": 8,

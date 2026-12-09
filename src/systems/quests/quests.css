@@ -1043,3 +1043,9 @@ html[data-kq-contrast] .kqj-card {
 .kq-waymark.kq-wm-bar-priority {
   display: none;
 }
+
+/* Smoke supplies the immediate instruction while the escape route stays marked in the world. */
+.kq-hud:has(.kq-prompt.show[data-owner='smoke-crouch'])
+  [data-quest='q.k3.festsaal'] [data-obj='hinaus'].kqq-lead {
+  display: none;
+}

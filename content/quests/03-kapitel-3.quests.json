@@ -727,7 +727,7 @@
         {
           "id": "hinaus",
           "type": "manual",
-          "text_de": "Hinaus in den Garten, bevor die Treppe fällt",
+          "text_de": "Hinaus über die südliche Dienertreppe",
           "after": [
             "wahl"
           ]

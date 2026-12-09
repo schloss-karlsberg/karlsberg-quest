@@ -299,7 +299,7 @@ export class Hud {
         // zones (round 6, docs/ACTION-RPG.md §10): the top-left column ends a gap above the
         // bottom-left zone (vitals, Bannlicht, abilities, level, quick slot — and the oil gauge
         // under them); too little room → the tracker goes compact (titles and the next goal),
-        // with the era label also yielding if the instruction needs its space
+        // with vertical padding yielding if the instruction needs more space
         const top = this.bottomLeftTop();
         // the phone dialogue card ends above this zone too (touch.css reads --kq-bl-top)
         document.documentElement.style.setProperty('--kq-bl-top', `${Math.round(top)}px`);

@@ -600,7 +600,7 @@
             {
               "do": "objective",
               "id": "k3.hinaus",
-              "text": "Über die südliche Dienertreppe und die Durchfahrt hinaus",
+              "text": "Zur südlichen Dienertreppe, dann zur Durchfahrt",
               "x": 1233,
               "z": -1103
             }
@@ -614,7 +614,7 @@
             {
               "do": "objective",
               "id": "k3.hinaus",
-              "text": "Über die Dienertreppe oder durchs Tempelzimmer ins Freie",
+              "text": "Zur südlichen Dienertreppe oder zum Tempelzimmer",
               "x": 1233,
               "z": -1103
             }
