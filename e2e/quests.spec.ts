@@ -511,3 +511,38 @@ for (const [kapitel, quest, objective, before] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('Kisten für Mannheim tracks the hounds before the crates', async ({ page }, info) => {
+  await page.setViewportSize({ width: 900, height: 520 });
+  await boot(page);
+  await waitForHooks(page, ['combat', 'progression']);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.story!.goto('k2', 'k2_4');
+    k.setEra('1793-02');
+    k.teleport(1294, -986, 298);
+    k.step(60 * 6);
+    k.quests!.complete('q.k2.spur');
+  });
+  const id = 'q.k2.kisten';
+  const accepted = await page.evaluate((quest) => window.kq!.quests!.accept(quest), id);
+  expect(accepted).toBe(true);
+  await applyCampaignHud(page, 'k2/k2_4');
+  await page.evaluate(() => window.kq!.step(30));
+  const tracker = page.getByTestId('quest-tracker').locator(`[data-quest="${id}"]`);
+  await drawOnce(page);
+  await info.attach('kisten-hunde-900x520', { body: await page.screenshot(), contentType: 'image/png' });
+  await expect(tracker.locator('[data-obj="hunde"]')).toContainText('0/4');
+  await expect(tracker.locator('[data-obj="kisten"]')).toHaveCount(0);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.combat!.god(true);
+    k.combat!.kill('k2.kisten');
+    k.step(270);
+    k.combat!.kill('k2.kisten');
+    k.step(10);
+  });
+  await drawOnce(page);
+  await info.attach('kisten-kisten-900x520', { body: await page.screenshot(), contentType: 'image/png' });
+  await expect(tracker.locator('[data-obj="kisten"]')).toContainText('0/4');
+});

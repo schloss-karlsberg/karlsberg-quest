@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-09 | **Short-screen HUD.** Palace room labels stay on one line, and the shortest phone hides compass distances during the radio. Indoor lead bends advance with a clear next leg within 1.6 m. The staff tutorial waits during fire and fights. Room announcements expire on leaving, and a pickup notice covered by the radio for its entire lifetime is dropped. |
 | unreleased | 2026-12-09 | **At the Zwinger.** The payout can show once Jost’s conversation closes. Each of the three horn tones takes a fresh hold. Laub’s comment about the Zwingerhaus expires on leaving the site. |
 | unreleased | 2026-12-09 | **Boss openings.** The Strohmann’s first phase takes two attack cycles. A roll in the last four tenths of the Garbe tell clears the sweep. The Steinbrecher commits his throw before the late dodge cue, and a light click after a Wuchthieb waits for recovery. |
 | unreleased | 2026-12-09 | **The Prunktreppe.** A caption explains when Glutlinge burst. Laub’s warning expires with the encounter, and his praise follows an actual clear by the player. |

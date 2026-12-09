@@ -98,6 +98,7 @@ interface Toast {
   left: number;
   kind: NoticeKind;
   queuedAt: number;
+  coveredFor?: number;
   /** Resolve the text at display time, or return null to discard a stale notice. */
   onShow?: () => string | null;
   /** The instruction still applies to the player's current location or state. */
@@ -163,6 +164,7 @@ export class CardDirector {
    * already on screen keeps reading time when a later caption arrives.
    */
   toastHold: (() => boolean) | null = null;
+  pickupsCovered: (() => boolean) | null = null;
   /**
    * A climax beat is running (the story sets it from the beat's `climax`): the level card, the
    * payout card and a standalone skill card do not come up until it is over. One that is up
@@ -492,6 +494,13 @@ export class CardDirector {
   }
 
   private tickToast(dt: number, suspended: boolean): void {
+    const pickupsCovered = this.pickupsCovered?.() === true;
+    for (let i = this.toasts.length - 1; i >= 0; i--) {
+      const queued = this.toasts[i]!;
+      if (queued.kind !== 'pickup') continue;
+      queued.coveredFor = pickupsCovered ? (queued.coveredFor ?? 0) + dt : 0;
+      if (queued.coveredFor >= queued.left) this.toasts.splice(i, 1);
+    }
     const next = this.toast ?? this.toasts[0];
     const pickup = priorityToast(next);
     const subtitlesCover = !!this.toastHold?.();
@@ -509,7 +518,7 @@ export class CardDirector {
     const priorityHeld = this.owner === 'reward' || this.owner === 'level' || (receipt(next)
       ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) || (subtitlesCover && !this.toast) ||
         (!this.toast && !acknowledgement(next) && this.dialogueHeld && this.clock - next!.queuedAt < RECEIPT_DIALOGUE_WAIT)
-      : this.hardHeld);
+      : this.hardHeld || (next?.kind === 'pickup' && pickupsCovered));
     if (!this.toast) {
       if (suspended) return;
       // A pickup puts a slide-in card aside without taking away the card's ownership.

@@ -1,3 +1,4 @@
+import { touchHoldPrompt } from '../src/player/touchMap';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -126,4 +127,13 @@ it('the objective diamond is followed by a space when the line is read as text (
   const { OBJECTIVE_MARK } = await import('../src/systems/story/objectives');
   expect(`${OBJECTIVE_MARK}Laub zuhören`).toBe('◆ Laub zuhören');
   expect(`${OBJECTIVE_MARK}Laub zuhören`.replace(/\s/g, ' ')).toBe('◆ Laub zuhören');
+});
+
+it.each([
+  ['halten – Lauschen', 'Aktion', 'Aktion halten – Lauschen'],
+  ['halten – Horn blasen', 'Aktion', 'Aktion halten – Horn blasen'],
+  ['halten: Brief vorzeigen', 'Aktion', 'Aktion halten: Brief vorzeigen'],
+  ['Gedrückt halten: zur Quelle', 'Epoche', 'Epoche halten: zur Quelle'],
+])('names the answering control as part of the hold %s', (prompt, control, expected) => {
+  expect(touchHoldPrompt(prompt, control)).toBe(expected);
 });

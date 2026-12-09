@@ -132,6 +132,29 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page },
   await fit('Pause', ['[data-testid="pause-menu"]', '.kq-pause .kq-menu button', '.kq-pause .close'], '');
   await page.evaluate(() => window.kq!.ctx.ui.modals.closeAll());
 
+  await waitForHooks(page, ['interiors', 'skills']);
+  await page.setViewportSize({ width: 900, height: 520 });
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.setEra('1793-07');
+    k.skills!.grant('baumeister', 1, true);
+    k.interiors!.enter('B01.1.eg-vestibuel', { x: 1260, z: -1125 });
+    k.step(30);
+  });
+  await drawOnce(page);
+  const room = page.getByTestId('room-tag');
+  await info.attach('vestibule-room-name-900x520', { body: await page.screenshot(), contentType: 'image/png' });
+  await expect(room).toBeVisible();
+  await expect(room).toContainText('Vestibül');
+  const roomText = await room.locator('.kqt-room-full').evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { ellipsis: style.textOverflow, wraps: style.whiteSpace !== 'nowrap' };
+  });
+  expect(roomText).toEqual({ ellipsis: 'ellipsis', wraps: false });
+  const [roomBox, compassBox] = await Promise.all([room.boundingBox(), page.locator('.kq-compass-clip').boundingBox()]);
+  expect(roomBox!.x + roomBox!.width).toBeLessThanOrEqual(compassBox!.x);
+  await expectHudLayout(page, 'vestibule room name at 900×520');
+
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.ui.hud.setBulletTime(false);

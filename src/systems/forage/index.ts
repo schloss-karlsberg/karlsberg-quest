@@ -259,7 +259,8 @@ class Forage {
     if (!this.throwHint.hidden && (this.time >= this.throwHintUntil || this.inPack() <= 0)) this.throwHint.hidden = true;
     if (!this.cutHintPending) return;
     const { ctx } = this;
-    if (ctx.ui.modals.count > 0 || ctx.player.frozen || this.talking) {
+    const fire = ctx.era.current === '1793-07' && ctx.state.state.systems.story?.threats.fire?.active;
+    if (ctx.ui.modals.count > 0 || ctx.player.frozen || this.talking || ctx.ui.hud.inAction || fire) {
       this.quiet = 0;
       return;
     }

@@ -1,3 +1,4 @@
+import { createStorySlice } from '../src/systems/story/engine';
 import tour from '../content/story/00-tour.story.json';
 import { AnimalsRuntime, type AnimalsBus } from '../src/systems/animals/runtime';
 import { toRequest } from '../src/systems/animals/types';
@@ -75,6 +76,27 @@ afterEach(() => {
   npc.dispose();
   people.dispose();
   vi.unstubAllGlobals();
+});
+
+it.each(['fire', 'fight', 'chase'] as const)('waits with the staff tutorial during %s', (hazard) => {
+  const { ctx, events, step } = setup();
+  const toast = vi.fn();
+  ctx.ui.toast = toast;
+  const story = createStorySlice();
+  ctx.state.mutable.systems.story = story;
+  let action = hazard !== 'fire';
+  Object.defineProperty(ctx.ui.hud, 'inAction', { get: () => action });
+  if (hazard === 'fire') {
+    Object.assign(ctx.era, { current: '1793-07' });
+    story.threats.fire = { kind: 'fire', active: true };
+  }
+  events.emit('equip:change', { slot: 'weapon', item: 'item.stab.silber' });
+  step(1200);
+  expect(toast).not.toHaveBeenCalled();
+  delete story.threats.fire;
+  action = false;
+  step(1200);
+  expect(toast).toHaveBeenCalledOnce();
 });
 
 describe('forage projectile collision', () => {

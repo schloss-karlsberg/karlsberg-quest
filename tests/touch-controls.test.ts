@@ -121,7 +121,7 @@ describe('touch prompt cues', () => {
     const label = () => button('shift').attributes.get('aria-label');
     expect(label()).toBe('Epoche wechseln (halten: zur Quelle im Heute)');
     events.emit('group:find', { group: 'fuehrung', prompt: true });
-    expect(label()).toBe('Halten: zur Gruppe');
+    expect(label()).toBe('Epoche halten: zurück zur Gruppe');
     events.emit('group:find', { group: 'fuehrung', prompt: false });
     expect(label()).toBe('Epoche wechseln (halten: zur Quelle im Heute)');
   });

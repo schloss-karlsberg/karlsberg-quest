@@ -402,9 +402,22 @@ html[data-kq-reduced-motion] .kqt-sheet {
   position: relative;
   top: auto;
   left: auto;
+  max-width: 100%;
 }
 .kq-tl > .kqt-room:not(.kqt-show) {
   display: none;
+}
+
+html:not([data-kq-touch]) .kq-tl > .kqt-room {
+  max-width: min(100%, calc((100vw - min(540px, 62vw)) / 2 - 30px));
+}
+
+.kqt-room-full {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kqt-room-short {

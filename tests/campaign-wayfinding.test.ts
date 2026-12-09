@@ -163,6 +163,32 @@ describe('quest route updates', () => {
     expect(route.next({ x: 3.8, z: 0 }, goal, 'today/-1', () => false)).toBe(goal);
   });
 
+  it('advances to the next visible indoor bend without pointing across the corner', () => {
+    const route = new QuestRoute();
+    const from = { x: 1255, z: -1126 };
+    const first = { x: 1256, z: -1126 };
+    const next = { x: 1256.4, z: -1126.4 };
+    const goal = { x: 1265.8, z: -1126.8 };
+    // These are short legs on the approach from the vestibule to the Festsaal. Feed the search
+    // result directly so this test isolates arrival tolerance from the shape of the A* route.
+    const search = vi.spyOn(groundSearch, 'findRouteSteps').mockImplementation(function* () {
+      yield { expanded: 0 };
+      return { points: [[from.x, from.z], [first.x, first.z], [next.x, next.z], [goal.x, goal.z]],
+        complete: true, straight: false, expanded: 1 };
+    });
+    let nextVisible = false;
+    const edge = (_ax: number, _az: number, bx: number, bz: number) => bx === first.x && bz === first.z ||
+      (nextVisible && bx === next.x && bz === next.z);
+    const lead = (p: typeof from) => route.next(p, goal, '1793-07/vestibule', () => false, edge,
+      undefined, 0, undefined, '', undefined, 0, true);
+    try {
+      expect(lead(from)).not.toEqual(goal);
+      expect(lead(from)).not.toEqual(next);
+      nextVisible = true;
+      expect(lead(from)).toEqual(next);
+    } finally { search.mockRestore(); }
+  });
+
   it('replans only after leaving the route or being stopped by a new obstruction', () => {
     const route = new QuestRoute();
     const goal = { x: 12, z: 0 };

@@ -39,6 +39,8 @@ describe('static story and quest progression', () => {
   it('runs on the same files and runtime emitters as the CLI', () => {
     const issues = validateProgression(loadStoryFiles(root).files, loadQuestFiles(root).files, loadPacks(root).packs, events);
     expect(errors(issues)).toEqual([]);
+    // Campaign quest diagnostics include flags, world clues and the producers of kill events.
+    expect(issues.filter((issue) => /content\/quests\/0[0-4]-/.test(issue.file))).toEqual([]);
     expect(issues.filter((issue) => issue.id === 'k1/k1_0/k1_0.rock-da')).toEqual([]);
     // The Musterung's gate marker waits for a flag its enter list sets after the awaited table briefing.
     expect(issues.filter((issue) => issue.id?.startsWith('k1/k1_0c/'))).toEqual([]);
