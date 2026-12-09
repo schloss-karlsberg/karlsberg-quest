@@ -84,7 +84,7 @@ declare module '../../core/events' {
     /**
      * End cinematic `id` now if it plays (no grace, ignores `skippable`): the 0.4 s hand-back and
      * `cinematic:end {id, skipped: true}`. Lets a feature route the input itself (the party credits:
-     * moving hands the camera back) with `skippable: false`.
+     * holding Enter, Escape or their button end the camera way) with `skippable: false`.
      */
     'cinematic:stop': { id: string };
     'cinematic:start': { id: string; seconds: number };

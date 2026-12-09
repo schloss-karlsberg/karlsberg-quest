@@ -145,7 +145,7 @@ html[data-kq-touch] .kq-party-strip {
   left: calc(12px + var(--kq-safe-l));
   border-radius: 5px;
 }
-/* Keep the band above the lower letterbox, including during the camera hand-back. */
+/* Keep the band above the lower letterbox. */
 html[data-kq-touch][data-kq-credits="crawl"] {
   --kq-credits-bottom: calc(7vh + 4px + var(--kq-safe-b));
 }
