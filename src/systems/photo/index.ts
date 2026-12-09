@@ -877,7 +877,7 @@ class Photo {
     const tip = shotTip(r, (id) => {
       const d = core.targets.get(id);
       return d && Math.max(d.maxDist, d.fallbackDist ?? 0);
-    });
+    }, this.zoomK);
     if (!tip) return;
     this.card.append(h('div.kq-photo-tip', { 'data-testid': 'photo-card-tip' }, tip));
     window.clearTimeout(this.cardTimer);

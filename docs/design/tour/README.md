@@ -458,3 +458,5 @@ The tour keeps moving while the visitor looks.
 The crouch cue belongs to the deer objective and appears when the visitor looks towards the
 animals in range. The photo cue follows the approach. After an unsuccessful photo, putting
 the phone away can reveal the optional chestnut hint. The marker stays on the approach.
+
+The photo card only suggests 2× zoom when the shot used 1×. At the deer stop the phone opens at 2×.

@@ -76,6 +76,8 @@ describe('photo visibility: the tip under a weak shot', () => {
     expect(shotTip(shot('gut', [partly], 2), range)).toBe(TIP_PARTLY_DE);
     const small = detail({ good: true, stars: 2, verdict: 'gut', seen: 0.9, short: 'size' });
     expect(shotTip(shot('gut', [small], 2), range)).toBe(TIP_BIGGER_DE);
+    expect(shotTip(shot('gut', [small], 2), range, 2)).toBe('Für drei Sterne: näher heran.');
+    expect(shotTip(shot('zu-klein', [detail({ verdict: 'zu-klein' })]), range, 2)).toBe('Geh näher heran.');
     expect(shotTip(shot('gut', [{ ...small, short: 'far' }], 2), range)).toBe('Für drei Sterne: geduckt näher heran.');
     // cover first: zooming in on half a deer does not help
     expect(shotTip(shot('gut', [small, { ...partly, id: 'reh.kitz' }], 2), range)).toBe(TIP_PARTLY_DE);
