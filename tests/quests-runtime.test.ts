@@ -911,3 +911,23 @@ it.each([...SCRIPTED_ROUTE_STEPS])('uses the lead’s authored text on each scri
   }
   expect(tested).toEqual(ids);
 });
+
+it('offers the errand a hand-in unlocks within the hand-in, before the next offer check', () => {
+  // Train 35 play check: Jost's Zwinger hand-in closed the conversation because the five marks
+  // were offered only by the next once-a-second check, after the npc runtime had looked for them.
+  const { events, state } = setup();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_6' };
+  state.mutable.systems.npc = { said: [], placed: { jost: { npc: 'jost', x: 1177, z: -1571, era: '1789' } } };
+  events.emit('quest:command', { op: 'start', id: 'q.k1.zwinger' });
+  for (const [objective, n] of [['lehre', 1], ['fleisch', 5], ['bringen', 1], ['streuner', 4]] as const) {
+    events.emit('quest:command', { op: 'progress', id: 'q.k1.zwinger', objective, n });
+  }
+  expect(state.state.systems.quests?.quests['q.k1.zwinger']?.state).toBe('ready');
+  const offers: string[] = [];
+  events.on('npc:topics', ({ npc, topics }) => {
+    if (npc === 'jost') offers.push(...topics.filter((topic) => topic.kind === 'offer').map((topic) => topic.quest));
+  });
+  events.emit('quest:turnin', { id: 'q.k1.zwinger', npc: 'jost' });
+  expect(state.state.systems.quests?.quests['q.k1.hundenamen']?.state).toBe('offered');
+  expect(offers).toContain('q.k1.hundenamen');
+});

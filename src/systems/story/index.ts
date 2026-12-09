@@ -2393,8 +2393,10 @@ class StoryRuntime {
     const { chapter, beat, active } = this.slice;
     if (!active || this.ctx.era.current === 'today' || !chapter) return [];
     // K4 crosses automatically after its Brunnen warning. Only the Pikeur's defeat
-    // commits the February return; until then the player can return to the Damm.
-    const februaryEnd = beat === 'k2_11' && this.holds({ quest: { id: 'q.k2.parforce', objective: 'pikeur' } });
+    // commits the February return; until then the player can return to the Damm. His kill
+    // only counts once he has ridden off, and a return held during that ride lands after it.
+    const februaryEnd = beat === 'k2_11' && (this.ctx.combatBossLeaving?.() === true ||
+      this.holds({ quest: { id: 'q.k2.parforce', objective: 'pikeur' } }));
     if (beat !== 'k1_15' && !februaryEnd && beat !== 'k3_8b') return [];
     return this.ctx.questReturnDeadline?.(chapter) ?? [];
   }
