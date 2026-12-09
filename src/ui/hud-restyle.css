@@ -1112,4 +1112,11 @@ html[data-kq-reduced-motion] :is(
     .kq-hud .kq-toasts {
     right: 224px;
   }
+  /* A threat gauge is a current-danger readout and wins the right edge (docs/e2e-ci-coverage.md,
+     crowded screens). The tick feed under the map shares that lane, so it steps aside while a
+     gauge is up, as it does for a payout: the receipt beside the gauges, the XP bar's „+N“ and the
+     tracker carry the same news (Festsaal escape, 640 × 360). */
+  html:not([data-kq-touch]) .kq-root:has(.kq-fx-gauge:not(.off)) .kq-hud .kq-dock-feed {
+    display: none;
+  }
 }
