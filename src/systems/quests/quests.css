@@ -1044,8 +1044,11 @@ html[data-kq-contrast] .kqj-card {
   display: none;
 }
 
-/* Smoke supplies the immediate instruction while the escape route stays marked in the world. */
-.kq-hud:has(.kq-prompt.show[data-owner='smoke-crouch'])
-  [data-quest='q.k3.festsaal'] [data-obj='hinaus'].kqq-lead {
-  display: none;
+/* On a short screen „Ducken“ takes the escape line's place while the player stands in smoke; the
+   route stays marked in the world and the line returns once they crouch. Taller screens keep both. */
+@media (max-height: 500px) {
+  .kq-hud:has(.kq-prompt.show[data-owner='smoke-crouch'])
+    [data-quest='q.k3.festsaal'] [data-obj='hinaus'].kqq-lead {
+    display: none;
+  }
 }

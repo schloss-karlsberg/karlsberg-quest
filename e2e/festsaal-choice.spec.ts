@@ -319,9 +319,11 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     k.step(10);
   });
   const escape = page.locator('[data-quest="q.k3.festsaal"] [data-obj="hinaus"].kqq-lead');
-  await view(page, info, '4-upright-smoke', async () => {
+  await view(page, info, '4-upright-smoke', async ({ height }) => {
     await expect(page.locator('.kq-prompt.show[data-owner="smoke-crouch"]')).toContainText('Ducken', { timeout: ciScale(2_000) });
-    await expect(escape).toBeHidden();
+    // a short screen gives the escape line's place to „Ducken“; a tall one shows both
+    if (height <= 500) await expect(escape).toBeHidden();
+    else await expect(escape).toBeVisible();
     await expect(page.locator('.kq-fx-gauge.smoke:not(.off)')).toBeVisible();
   });
   await page.evaluate(() => window.kq!.press('KeyC', 1));
